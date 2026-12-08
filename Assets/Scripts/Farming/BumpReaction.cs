@@ -52,6 +52,7 @@ public class BumpReaction : MonoBehaviour
         fleeLeft = FleeTime; State = Phase.Flee; Tilt = 0f;
     }
 
+    private FarmAnimal animal;
     private void Pause()
     {
         if (!paused)
@@ -62,7 +63,7 @@ public class BumpReaction : MonoBehaviour
             paused = true;
             Origin = transform.position;
             returnAfter = mover == null || (a != null && a.mode == ActorMode.Stand);
-            var fa = GetComponent<FarmAnimal>();
+            var fa = animal = GetComponent<FarmAnimal>();
             fleeSpeed = a != null ? Mathf.Clamp(a.speed * 3f, 2.5f, 6f) : fa != null ? (fa.animalId == "cow" ? 2.6f : 3.2f) : 2.5f;
         }
         yawRot = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
@@ -101,7 +102,7 @@ public class BumpReaction : MonoBehaviour
             {
                 fleeLeft -= dt;
                 Vector3 next = transform.position + fleeDir * fleeSpeed * dt;
-                var fa = GetComponent<FarmAnimal>();
+                var fa = animal;   // cached in Pause (was a GetComponent every frame of a flee)
                 if (fa != null && fa.pen != null && !fa.pen.Contains(next))
                 {
                     Vector3 c = fa.pen.transform.position - transform.position; c.y = 0f;   // run along inside the pen instead

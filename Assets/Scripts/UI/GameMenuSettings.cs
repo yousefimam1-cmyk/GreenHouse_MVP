@@ -135,6 +135,7 @@ public partial class GameMenu
             MenuRow.Setting(() => UiText.T("FPS limit"), () => GameSettings.FpsLimit > 0 ? GameSettings.FpsLimit + " FPS" : UiText.T("Unlimited"), d => GameSettings.FpsLimit = GameSettings.Cycle(GameSettings.FpsLimits, GameSettings.FpsLimit, d)),
             Toggle(() => UiText.T("VSync"), () => GameSettings.VSync, v => GameSettings.VSync = v),
             MenuRow.Setting(() => UiText.T("Render scale"), () => GameSettings.RenderScale > 0 ? GameSettings.RenderScale + "%" : Auto(), d => GameSettings.RenderScale = GameSettings.Cycle(GameSettings.RenderScales, GameSettings.RenderScale, d)),
+            MenuRow.Setting(() => UiText.T("Dynamic resolution"), () => GameSettings.DynamicResTarget > 0 ? GameSettings.DynamicResTarget + " FPS" : UiText.T("Off"), d => GameSettings.DynamicResTarget = GameSettings.Cycle(GameSettings.DynamicResTargets, GameSettings.DynamicResTarget, d)),
             MenuRow.Setting(() => UiText.T("Brightness"), () => Pct(GameSettings.Brightness), d => GameSettings.Brightness = GameSettings.Brightness + d * 0.1f),
         };
     }

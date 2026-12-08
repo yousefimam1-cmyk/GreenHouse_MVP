@@ -558,6 +558,8 @@ public class FarmFields : MonoBehaviour
     {
         where = GridCenter;
         FarmField best = null; Vector3 bestAt = Vector3.zero; int bestRank = 0;
+        // Scene scans hoisted out of the per-cell loop (was a FindObjectsByType per dry cell: a hitch every worker tick)
+        int wellState = -1, seedState = -1;
         foreach (var f in Fields)
         {
             for (int i = 0; i < f.Cells; i += 3)
@@ -565,9 +567,9 @@ public class FarmFields : MonoBehaviour
                 int rank = 0;
                 var g = (Ground)f.ground[i];
                 if (FarmSim.Ripe(f, i)) rank = 4;
-                else if (g == Ground.Sown && !f.Has(i, CellFlags.Withered) && f.Get(FieldLayer.Moisture, i) < 0.35f && !FarmModifiers.IrrigationBanned && WellRunning()) rank = 3;
-                else if ((g == Ground.Cultivated || g == Ground.Ploughed) && HasAnySeed()) rank = 2;
-                else if ((g == Ground.Untilled || g == Ground.Stubble) && HasAnySeed()) rank = 1;
+                else if (g == Ground.Sown && !f.Has(i, CellFlags.Withered) && f.Get(FieldLayer.Moisture, i) < 0.35f && !FarmModifiers.IrrigationBanned && (wellState >= 0 ? wellState == 1 : (wellState = WellRunning() ? 1 : 0) == 1)) rank = 3;
+                else if ((g == Ground.Cultivated || g == Ground.Ploughed) && (seedState >= 0 ? seedState == 1 : (seedState = HasAnySeed() ? 1 : 0) == 1)) rank = 2;
+                else if ((g == Ground.Untilled || g == Ground.Stubble) && (seedState >= 0 ? seedState == 1 : (seedState = HasAnySeed() ? 1 : 0) == 1)) rank = 1;
                 if (rank > bestRank) { bestRank = rank; best = f; bestAt = f.CellCenter(i); }
             }
         }

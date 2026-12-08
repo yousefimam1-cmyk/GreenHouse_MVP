@@ -7,6 +7,8 @@ using UnityEngine;
 /// One JSON save file (persistentDataPath/mazraa_save.json) with a PlayerPrefs-style API.
 /// Old PlayerPrefs values are read once as a fallback, so existing progress carries over.
 /// Writes are batched: Save() marks the file dirty and it is flushed at most every 2 s and on quit.
+/// The timed flush serialises on the main thread and writes the file on a worker thread (no disk hitch in a frame);
+/// every other file access waits for that write first (WaitForWrite).
 /// </summary>
 public static class SaveData
 {
@@ -46,6 +48,7 @@ public static class SaveData
     /// <summary>Read one save file; false if it is missing, empty or not a save (truncated by a crash, edited by hand...).</summary>
     private static bool TryRead(string file, Dictionary<string, Entry> into)
     {
+        WaitForWrite();
         try
         {
             if (!File.Exists(file)) return false;
@@ -92,7 +95,7 @@ public static class SaveData
     }
 
     /// <summary>Forget the in-memory values and read the file again (after a save slot was copied over it).</summary>
-    public static void Reload() { map = null; dirty = false; LoadedVersion = 0; }
+    public static void Reload() { WaitForWrite(); map = null; dirty = false; LoadedVersion = 0; }
 
     private static readonly System.Globalization.CultureInfo Inv = System.Globalization.CultureInfo.InvariantCulture;
 
@@ -153,17 +156,41 @@ public static class SaveData
     /// <summary>Mark for writing (flushed within ~2 s).</summary>
     public static void Save() => dirty = true;
 
-    public static void Flush(bool force = false)
+    public static void Flush(bool force = false) => Flush(force, false);
+
+    private static System.Threading.Tasks.Task pendingWrite;
+    private static readonly object writeLock = new object();
+
+    /// <summary>Block until a background save write has finished (before touching the save file directly).</summary>
+    public static void WaitForWrite()
+    {
+        var t = pendingWrite;
+        if (t == null) return;
+        try { t.Wait(); } catch (Exception) { }
+        pendingWrite = null;
+    }
+
+    private static void Flush(bool force, bool background)
     {
         if (map == null || (!dirty && !force)) return;
+        WaitForWrite();
         try
         {
             var f = new FileData { version = SchemaVersion, savedAt = DateTime.UtcNow.ToString("o") };   // [Core] schema version
             f.entries.AddRange((homeMap ?? map).Values);   // during a co-op session only the player's own farm is written
-            WriteAtomic(Path, JsonUtility.ToJson(f, true));
+            string json = JsonUtility.ToJson(f, true), file = Path;
             dirty = false;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            background = false;   // no threads on WebGL
+#endif
+            if (!background) { lock (writeLock) WriteAtomic(file, json); return; }
+            pendingWrite = System.Threading.Tasks.Task.Run(() =>
+            {
+                try { lock (writeLock) WriteAtomic(file, json); }
+                catch (Exception ex) { dirty = true; Debug.LogWarning("[SaveData] Could not write save: " + ex.Message); }
+            });
         }
-        catch (Exception ex) { Debug.LogWarning("[SaveData] Could not write save: " + ex.Message); }
+        catch (Exception ex) { dirty = true; Debug.LogWarning("[SaveData] Could not write save: " + ex.Message); }
     }
 
     /// <summary>
@@ -199,5 +226,5 @@ public static class SaveData
     }
 
     /// <summary>Called every frame by SaveFlusher.</summary>
-    public static void Tick() { if (dirty && Time.unscaledTime - lastFlush > 2f) { lastFlush = Time.unscaledTime; Flush(); } }
+    public static void Tick() { if (dirty && Time.unscaledTime - lastFlush > 2f) { lastFlush = Time.unscaledTime; Flush(false, true); } }
 }

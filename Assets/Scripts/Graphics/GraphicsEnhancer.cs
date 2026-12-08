@@ -239,7 +239,7 @@ public class GraphicsEnhancer : MonoBehaviour
     {
         if (scalerSet) return;
         scalerSet = true;
-        DynamicResolutionHandler.SetDynamicResScaler(() => Mathf.Clamp(EffectiveRenderScale, 0.5f, 1f) * 100f, DynamicResScalePolicyType.ReturnsPercentage);
+        DynamicResolutionHandler.SetDynamicResScaler(() => DynamicResolution.Scale(EffectiveRenderScale) * 100f, DynamicResScalePolicyType.ReturnsPercentage);   // + adaptive target FPS (Settings > Display)
     }
 
     /// <summary>Turn on post-processing and anti-aliasing for a camera (also used by the truck camera).</summary>

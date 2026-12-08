@@ -99,8 +99,15 @@ public class FarmFieldRenderer : MonoBehaviour
                         ch.count++;
                     }
             }
-        ch.arrays.Clear();
-        foreach (var kv in ch.lists) if (kv.Value.Count > 0) ch.arrays[kv.Key] = kv.Value.ToArray();
+        // reuse each key's instance array when its size did not change (growth ticks rebuild chunks all day: no garbage)
+        foreach (var kv in ch.lists)
+        {
+            int cnt = kv.Value.Count;
+            Matrix4x4[] arr;
+            if (cnt == 0) { if (ch.arrays.ContainsKey(kv.Key)) ch.arrays.Remove(kv.Key); continue; }
+            if (ch.arrays.TryGetValue(kv.Key, out arr) && arr != null && arr.Length == cnt) kv.Value.CopyTo(arr);
+            else ch.arrays[kv.Key] = kv.Value.ToArray();
+        }
         if (minX <= maxX)
         {
             var min = new Vector3(minX, minY, minZ); var max = new Vector3(maxX, maxY, maxZ);

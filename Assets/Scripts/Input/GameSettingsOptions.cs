@@ -89,10 +89,13 @@ public static partial class GameSettings
     /// <summary>Render scale in percent (50..200), 0 = Auto (preset).</summary>
     public static readonly int[] RenderScales = { 0, 50, 60, 70, 80, 90, 100, 125, 150, 175, 200 };
     public static int RenderScale { get => Pick(RenderScales, GetI("renderScale", 0), 0); set => SetI("renderScale", Pick(RenderScales, value, 0)); }
+    /// <summary>Dynamic resolution: target FPS the render scale adapts to (DynamicResolution), 0 = off.</summary>
+    public static readonly int[] DynamicResTargets = { 0, 30, 45, 60 };
+    public static int DynamicResTarget { get => Pick(DynamicResTargets, GetI("dynRes", 0), 0); set => SetI("dynRes", Pick(DynamicResTargets, value, 0)); }
     /// <summary>Brightness 0.5..1.5 (1 = normal), as post-exposure.</summary>
     public static float Brightness { get => Get("brightness", 1f); set => Set("brightness", Mathf.Clamp(Mathf.Round(value * 10f) / 10f, 0.5f, 1.5f)); }
 
-    public static void ResetDisplayDefaults() => Delete("windowMode", "resW", "resH", "fps", "vsync", "renderScale", "brightness");
+    public static void ResetDisplayDefaults() => Delete("windowMode", "resW", "resH", "fps", "vsync", "renderScale", "dynRes", "brightness");
 
     // ================================================================== GRAPHICS (overrides of the preset; -1 = Auto)
     public static readonly string[] ShadowQualityNames = { "Off", "Low", "Medium", "High" };
