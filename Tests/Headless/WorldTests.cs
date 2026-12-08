@@ -242,6 +242,7 @@ static class WorldTests
         T.Check("Roads: the ground beside the carriageway is level with it (shoulder + flat pad)", Math.Abs(w.Shape.Final(onRoad.x, onRoad.z) - w.Shape.Final(onRoad.x + WorldLayout.HighwayWidth * 0.5f + 1.5f, onRoad.z)) < 0.25f);
         T.Check("View: game cameras see the whole world (far clip), haze capped", Camera.main.farClipPlane >= w.ViewDistance && w.ViewDistance >= 2000f && OpenWorld.FogCap < 0.003f, Camera.main.farClipPlane + "");
         T.Check("Edge dunes: the closed ring of dunes is gone (the open world is the horizon)", DesertDressing.Instance == null || DesertDressing.Instance.Dunes == 0);
+        GroundChecks(w);
 
         // ---- the town
         var tn = w.Town;
@@ -313,5 +314,86 @@ static class WorldTests
         FakeEngine.Run(0.5f);
         T.Check("New game: land sold back, places undiscovered", w.BuiltRegion == "najd" && WorldLand.Instance.OwnedCount == 0 && !w.Seen(w.Layout.Poi("town")));
         T.Check("Open world: no errors", FakeEngine.Errors.Count == e0, string.Join(" | ", FakeEngine.Errors.Skip(e0).Take(3)));
+    }
+
+    /// <summary>Props on the drawn ground (no floating / sunk trees, signs, places), ground everywhere to the horizon, far clip per preset.</summary>
+    static void GroundChecks(OpenWorld w)
+    {
+        var L = w.Layout;
+        // ---- GroundSnap: the terrain under the point (not Terrain.activeTerrain), raycast, then 0
+        var ta = new GameObject("Snap Test A").AddComponent<Terrain>(); var tb = new GameObject("Snap Test B").AddComponent<Terrain>();
+        ta.terrainData = new TerrainData { heightmapResolution = 33, size = new Vector3(100f, 100f, 100f) };
+        tb.terrainData = new TerrainData { heightmapResolution = 33, size = new Vector3(100f, 100f, 100f) };
+        var ha = new float[33, 33]; var hb = new float[33, 33];
+        for (int z = 0; z < 33; z++) for (int x = 0; x < 33; x++) { ha[z, x] = 0.2f; hb[z, x] = 0.5f + 0.3f * x / 32f; }   // A flat at 20 m, B a 30 % slope from 50 m
+        ta.terrainData.SetHeights(0, 0, ha); tb.terrainData.SetHeights(0, 0, hb);
+        ta.transform.position = new Vector3(50000f, 10f, 50000f); tb.transform.position = new Vector3(50100f, 10f, 50000f);
+        var oldActive = Terrain.activeTerrain; Terrain.activeTerrain = ta;
+        GroundSnap.Invalidate();
+        T.Check("GroundSnap: height of the terrain under the point, not Terrain.activeTerrain", Math.Abs(GroundSnap.GroundY(new Vector3(50150f, 0f, 50050f)) - (10f + 65f)) < 0.5f
+            && Math.Abs(GroundSnap.GroundY(new Vector3(50050f, 0f, 50050f)) - 30f) < 0.01f, GroundSnap.GroundY(new Vector3(50150f, 0f, 50050f)) + "");
+        T.Check("GroundSnap: no terrain -> ground raycast (flat test ground at 0)", Math.Abs(GroundSnap.GroundY(new Vector3(90000f, 0f, 90000f))) < 0.01f);
+        var floating = new GameObject("Floating crate"); floating.AddComponent<MeshRenderer>(); floating.transform.localScale = new Vector3(1f, 2f, 1f);
+        floating.transform.position = new Vector3(50040f, 45f, 50040f);
+        var sunk = new GameObject("Sunk crate"); sunk.AddComponent<MeshRenderer>();
+        sunk.transform.position = new Vector3(50150f, 20f, 50040f);
+        GroundSnap.Snap(floating); GroundSnap.Snap(sunk, 0.02f, true);
+        float tilt = Quaternion.Angle(sunk.transform.rotation, Quaternion.identity);
+        T.Check("GroundSnap: Snap puts the renderer bottom on the ground (floating and sunk props, within 0.25 m)", Math.Abs(GroundSnap.BottomGap(floating)) <= GroundSnap.Tolerance && Math.Abs(GroundSnap.BottomGap(sunk)) <= GroundSnap.Tolerance,
+            GroundSnap.BottomGap(floating) + " / " + GroundSnap.BottomGap(sunk));
+        T.Check("GroundSnap: slope align tilts a small prop to the ground (max 20 deg)", tilt > 5f && tilt <= 20.5f, tilt + "");
+        foreach (var o in new[] { floating, sunk, ta.gameObject, tb.gameObject }) UnityEngine.Object.Destroy(o);
+        Terrain.activeTerrain = oldActive;
+        FakeEngine.Tick(0.02f);
+        GroundSnap.Invalidate();
+
+        // ---- props of the built world on the drawn ground
+        float worstTree = 0f;
+        foreach (var b in w.TreeBases) worstTree = Math.Max(worstTree, b.y - w.TerrainY(b));   // > 0 = floating
+        float sunkTree = 0f;
+        foreach (var b in w.TreeBases) sunkTree = Math.Max(sunkTree, w.TerrainY(b) - b.y);
+        T.Check("Ground: open-world trees, palms and shrubs stand on the drawn tiles (none floats, sunk < 0.25 m + slope)", w.TreeBases.Count >= 50 && worstTree <= 0.01f && sunkTree < 1.2f, $"{w.TreeBases.Count} float {worstTree} sunk {sunkTree}");
+        float worstGap = 0f; int props = 0; string worstName = "";
+        System.Action<string, Vector3> gap = (n, at) => { float g = Math.Abs(at.y - w.TerrainY(at)); props++; if (g > worstGap) { worstGap = g; worstName = n; } };
+        foreach (var sign in w.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("Sign ") && t.parent != null && t.parent.name == "Signposts")) gap(sign.name, sign.position);
+        foreach (var kv in w.Places) gap(kv.Key, kv.Value.position);
+        T.Check("Ground: signposts and places sit on the drawn ground (within 0.25 m)", props > 10 && worstGap <= GroundSnap.Tolerance, props + " worst " + worstGap + " " + worstName);
+        // farm dressing (palms, trees, house, sell points): prop roots stand on GroundSnap's ground
+        var dd = DesertDressing.Instance; int ddProps = 0; float ddWorst = 0f;
+        var ddRoot = dd != null ? dd.transform.Find("Desert Dressing") : null;
+        if (ddRoot != null)
+            foreach (Transform c in ddRoot)
+            {
+                if (c.GetComponent<Collider>() == null) continue;
+                ddProps++; ddWorst = Math.Max(ddWorst, Math.Abs(c.position.y - GroundSnap.GroundY(c.position)));
+            }
+        T.Check("Ground: farm dressing props (trees, palms, sell points) stand on the ground (within 0.25 m)", ddProps > 5 && ddWorst <= GroundSnap.Tolerance, ddProps + " worst " + ddWorst);
+        var probe = new Vector3(L.Center.x + L.Half * 0.6f, 0f, L.Center.z - L.Half * 0.55f);
+        T.Check("Ground: world GroundY is the drawn tile height (what props are placed with)", Math.Abs(w.GroundY(probe) - w.TerrainY(probe)) < 1e-3f && Math.Abs(GroundSnap.GroundY(probe) - w.TerrainY(probe)) < 1e-3f);
+
+        // ---- ground everywhere: the play area and a horizon ring around it
+        int holes = 0, samples = 0; string first = "";
+        float reach = L.Half + Math.Min(w.HorizonReach, 3000f) * 0.95f;
+        for (float x = -reach; x <= reach; x += reach / 24f)
+            for (float z = -reach; z <= reach; z += reach / 24f)
+            {
+                var p = new Vector3(L.Center.x + x, 0f, L.Center.z + z); samples++;
+                if (!w.HasGroundAt(p)) { holes++; if (first == "") first = p.ToString(); }
+            }
+        T.Check("Ground: no holes on a grid across the world and out to the horizon", samples > 2000 && holes == 0, holes + "/" + samples + " first " + first);
+        T.Check("Ground: horizon ring built (no shadows) at least 2.5 km past the world's edge", w.Horizon != null && w.HorizonReach >= 2500f && w.Horizon.GetComponentsInChildren<MeshRenderer>().Length > 0
+            && w.Horizon.GetComponentsInChildren<MeshRenderer>().All(r => r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off));
+        T.Check("Ground: every world tile uses the preset's terrain LOD (fine pixel error)", w.Tiles.All(t => Math.Abs(t.heightmapPixelError - GraphicsEnhancer.PresetPixelError(GraphicsEnhancer.Preset)) < 1e-3f && t.heightmapPixelError <= 8f));
+
+        // ---- view distance per preset
+        bool presetsOk = true; string pv = "";
+        for (int p = 0; p < GraphicsEnhancer.PresetCount; p++)
+        {
+            float v = GraphicsEnhancer.PresetViewDistance(p); pv += v + " ";
+            if (v < (p == GraphicsEnhancer.PresetLow ? 1000f : 1500f) || (p > 0 && v < GraphicsEnhancer.PresetViewDistance(p - 1))) presetsOk = false;
+            if (p >= GraphicsEnhancer.PresetMedium && v < L.Half * 1.5f) presetsOk = false;   // farm to the far rim
+        }
+        T.Check("View: far clip per preset (Low >= 1 km, Medium+ >= 1.5 km and the whole world)", presetsOk, pv);
+        T.Check("View: game camera far clip >= the preset's and the world's view distance", Camera.main.farClipPlane >= GraphicsEnhancer.PresetViewDistance(GraphicsEnhancer.Preset) - 0.01f && Camera.main.farClipPlane >= w.ViewDistance - 0.01f, Camera.main.farClipPlane + "");
     }
 }
