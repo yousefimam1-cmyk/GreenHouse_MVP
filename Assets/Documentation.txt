@@ -392,7 +392,7 @@ MAZRAA ACADEMY - CONTROLS TUTORIAL + AUDIT FIXES (Oct 16 2026)
 --- Pause menu (P): same left-column look as the main menu over the lightly dimmed game, HUD hidden, live Farm overview
     on the right (day, season, time, weather, money, chapter %, current mission). New rows: Map, Farm overview, Inventory,
     Campaign (chapter list with progress; Enter replays an unlocked chapter's story).
---- Performance tools (Graphics/PerfStats.cs, MazraaBenchmark.cs, ShaderPrewarm.cs). F3 toggles the frame-time overlay:
+--- Performance tools (Graphics/PerfStats.cs, PerfOverlay.cs, MazraaBenchmark.cs, ShaderPrewarm.cs). F3 toggles the frame-time overlay:
     average FPS and 1% low (average of the slowest 1% of the last ~600 frames), frame ms, worst frame, GC KB allocated
     this frame, RAM, current render scale. Shift+F3 (or Mazraa > Benchmark in the editor, or the player command line
     -mazraa-benchmark [-mazraa-benchmark-seconds N], which quits when done) flies a camera loop over the farm, pen,
