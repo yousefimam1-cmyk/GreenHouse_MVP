@@ -70,14 +70,14 @@ Material:
     - _MaterialID: 1
     - _Metallic: 1
     - _MetallicRemapMax: 1
-    - _MetallicRemapMin: 1
+    - _MetallicRemapMin: 0
     - _NormalScale: 1
     - _ReceivesSSR: 1
     - _ReceivesSSRTransparent: 0
     - _ShadowCasting: 1
     - _Smoothness: 0.5
     - _SmoothnessRemapMax: 0.5
-    - _SmoothnessRemapMin: 0.5
+    - _SmoothnessRemapMin: 0
     - _SrcBlend: 1
     - _SupportDecals: 1
     - _SurfaceType: 0
