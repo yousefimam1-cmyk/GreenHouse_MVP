@@ -144,11 +144,11 @@ public class DesertDressing : MonoBehaviour
         }
     }
 
-    public float Ground(Vector3 p)
-    {
-        if (terrain != null) return terrain.SampleHeight(p) + terrain.transform.position.y;
-        return Build.GroundY(p);
-    }
+    /// <summary>
+    /// Drawn ground at p (GroundSnap: the terrain under p, scene terrain or open-world tile, else ground raycast). The
+    /// scene terrain alone was wrong (clamped to its edge) for anything placed past it.
+    /// </summary>
+    public float Ground(Vector3 p) => GroundSnap.GroundY(p);
 
     private void Keep(Vector3 p, float r, bool major = true) => keep.Add(new KeepOut(new Vector3(p.x, 0f, p.z), r, major));
 
@@ -326,7 +326,8 @@ public class DesertDressing : MonoBehaviour
         for (int i = path.Count == 0 ? 0 : 1; i <= n; i++) path.Add(Vector3.Lerp(a, b, i / (float)n));
     }
 
-    private Vector3 OnGround(Vector3 p) => new Vector3(p.x, Ground(p), p.z);
+    /// <summary>Foot of a prop: the lowest ground under its trunk / footing (no side floats on a slope).</summary>
+    private Vector3 OnGround(Vector3 p) => new Vector3(p.x, GroundSnap.GroundY(p, 0.35f), p.z);
 
     private GameObject MeshPiece(string name, Mesh mesh, Vector3 pos, Color color, bool collider)
     {

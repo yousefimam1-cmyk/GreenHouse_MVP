@@ -143,7 +143,7 @@ namespace UnityEngine
     {
         public static Terrain[] activeTerrains => FindObjectsByType<Terrain>(FindObjectsSortMode.None);
         public Material materialTemplate;
-        public float basemapDistance = 1000f;
+        public float basemapDistance = 1000f, detailObjectDistance = 80f;
     }
     public partial class TerrainData
     {

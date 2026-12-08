@@ -62,6 +62,9 @@ public class OpenWorld : MonoBehaviour
     {
         Instance = this;
         CoreTerrain = Terrain.activeTerrain;
+        // Open the rim now, before the farm's systems place anything in their Start: lowering the berms at world build
+        // (0.4 s later) left whatever stood on them (props, animals, parked implements) floating metres above the ground.
+        try { WorldRim.Open(CoreTerrain); } catch (System.Exception e) { Debug.LogWarning("[OpenWorld] rim: " + e.Message); }
         var inputs = FindAnyObjectByType<StarterAssetsInputs>();
         start = inputs != null ? inputs.transform.position : transform.position;
     }
@@ -104,7 +107,9 @@ public class OpenWorld : MonoBehaviour
         if (root != null) Destroy(root.gameObject);
         root = null;
         foreach (var o in owned) if (o != null) Destroy(o);
-        owned.Clear(); Tiles.Clear(); culled.Clear(); Places.Clear(); EdgeWalls.Clear(); Town = null;
+        owned.Clear(); Tiles.Clear(); culled.Clear(); Places.Clear(); EdgeWalls.Clear(); TreeBases.Clear(); Town = null;
+        Horizon = null; HorizonReach = 0f;
+        GroundSnap.Invalidate();
         Layout = null;
     }
 
@@ -119,11 +124,29 @@ public class OpenWorld : MonoBehaviour
 
     private float CoreHeight(Vector3 p) => CoreTerrain != null ? CoreTerrain.SampleHeight(new Vector3(p.x, 0f, p.z)) : 0f;
 
-    /// <summary>World ground height at p (scene terrain inside it, the open world's ground outside).</summary>
+    /// <summary>
+    /// World ground height at p (scene terrain inside it, the open world's ground outside). Outside the scene terrain
+    /// it is the drawn tile height (the low-res heightmap), not the exact shape: props placed with it sit on what is
+    /// rendered (the shape and the tile differ by up to ~1.5 m on dunes, which left trees and signs floating or sunk).
+    /// </summary>
     public float GroundY(Vector3 p)
     {
         if (Shape == null || Layout == null || Layout.InCore(p)) return Build.GroundY(p);
+        if (TileY(p, out float y)) return y;
         return BaseY + Shape.Final(p.x, p.z);
+    }
+
+    /// <summary>Height of the world tile under p as drawn (false outside every tile).</summary>
+    private bool TileY(Vector3 p, out float y)
+    {
+        foreach (var t in Tiles)
+        {
+            if (t == null || t.terrainData == null) continue;
+            Vector3 o = t.transform.position, sz = t.terrainData.size;
+            if (p.x >= o.x && p.x <= o.x + sz.x && p.z >= o.z && p.z <= o.z + sz.z) { y = t.SampleHeight(p) + o.y; return true; }
+        }
+        y = 0f;
+        return false;
     }
 
     public Vector3 OnGround(Vector3 p, float lift = 0f) => new Vector3(p.x, GroundY(p) + lift, p.z);
@@ -145,11 +168,13 @@ public class OpenWorld : MonoBehaviour
             Layout = WorldLayout.Create(region, cmin, cmax, pad, Obstacles(), CoreHeight, Shape.Raw);
             Shape.AddFeatures(Layout);
             BuildTerrain();
+            GroundSnap.Invalidate();   // the new tiles count for GroundSnap / Build.GroundY right away
             BuildRoads();
             BuildPlaces();
             BuildSigns();
             BuildScenery();
             BuildEdge();
+            BuildHorizon();
         }
         catch (System.Exception e) { Debug.LogWarning("[OpenWorld] " + e); }
         Minimap.MaxFullRange = Layout != null ? Layout.Half + 60f : 400f;
@@ -252,9 +277,8 @@ public class OpenWorld : MonoBehaviour
         go.transform.position = new Vector3(x0, BaseY + WorldShape.MinH, z0);
         var t = go.GetComponent<Terrain>();
         if (CoreTerrain != null && CoreTerrain.materialTemplate != null) t.materialTemplate = CoreTerrain.materialTemplate;
-        t.basemapDistance = 220f;
-        t.heightmapPixelError = 6f;
         t.drawTreesAndFoliage = false;
+        GraphicsEnhancer.ConfigureTerrain(t);   // pixel error / basemap distance of the preset (fine LOD: no cracks at the seams)
         t.drawInstanced = true;
         t.allowAutoConnect = false;
         t.groupingID = 7177;
@@ -290,12 +314,8 @@ public class OpenWorld : MonoBehaviour
     public float TerrainY(Vector3 p)
     {
         if (Layout != null && Layout.InCore(p) && CoreTerrain != null) return CoreTerrain.SampleHeight(p) + CoreTerrain.transform.position.y;
-        foreach (var t in Tiles)
-        {
-            if (t == null || t.terrainData == null) continue;
-            Vector3 o = t.transform.position, sz = t.terrainData.size;
-            if (p.x >= o.x && p.x <= o.x + sz.x && p.z >= o.z && p.z <= o.z + sz.z) return t.SampleHeight(p) + o.y;
-        }
+        if (TileY(p, out float y)) return y;
+        if (Layout != null && !Layout.InCore(p) && Shape != null) return BaseY + Shape.Final(p.x, p.z);   // beyond the tiles: not the clamped scene terrain
         if (CoreTerrain != null) return CoreTerrain.SampleHeight(p) + CoreTerrain.transform.position.y;
         return GroundY(p);
     }
@@ -576,14 +596,14 @@ public class OpenWorld : MonoBehaviour
                 float dr = S.RoadDistance(p, out _, out _);
                 bool near = (dc > 7f && dc < 13f) || (dr > 9f && dr < 14f);
                 if (!near && rnd.NextDouble() > 0.15) continue;
-                cell(p).Eucalyptus(OnGround(p), rnd);
+                cell(p).Eucalyptus(Base(p, 0.3f), rnd);
             }
             else
             {
                 // acacias gather in the wadi, palms near the oasis, shrubs everywhere else
                 float wadi = S.WadiMask(p.x, p.z);
-                if (wadi > 0.2f || rnd.NextDouble() < 0.35) cell(p).Acacia(OnGround(p), rnd);
-                else cell(p).Shrub(OnGround(p), rnd, new Color(0.45f, 0.47f, 0.28f));
+                if (wadi > 0.2f || rnd.NextDouble() < 0.35) cell(p).Acacia(Base(p, 0.25f), rnd);
+                else cell(p).Shrub(Base(p, 0.9f), rnd, new Color(0.45f, 0.47f, 0.28f));
             }
             Trees++;
         }
@@ -596,7 +616,7 @@ public class OpenWorld : MonoBehaviour
             {
                 Vector3 q = S.Pond + Quaternion.Euler(0f, i * 360f / 14f + (float)rnd.NextDouble() * 10f, 0f) * Vector3.forward * (S.PondRadius + 3f + (float)rnd.NextDouble() * 6f);
                 if (S.RoadDistance(q, out _, out _) < 8f) continue;
-                m.DatePalm(OnGround(q), rnd); Trees++;
+                m.DatePalm(Base(q, 0.3f), rnd); Trees++;
             }
         }
         // Delta canals: water strips (no colliders) in the canal beds
@@ -634,6 +654,22 @@ public class OpenWorld : MonoBehaviour
         }
     }
 
+    /// <summary>Foot of a tree / shrub: the lowest drawn ground under its trunk (radius r) minus a few cm, so no side floats on a slope.</summary>
+    public Vector3 Base(Vector3 p, float r)
+    {
+        float y = GroundY(p);
+        for (int i = 0; i < 4; i++)
+        {
+            float a = i * Mathf.PI * 0.5f;
+            y = Mathf.Min(y, GroundY(new Vector3(p.x + Mathf.Sin(a) * r, 0f, p.z + Mathf.Cos(a) * r)));
+        }
+        TreeBases.Add(new Vector3(p.x, y - 0.05f, p.z));
+        return new Vector3(p.x, y - 0.05f, p.z);
+    }
+
+    /// <summary>Where every open-world tree / shrub / palm was planted (tests: on the drawn ground).</summary>
+    public readonly List<Vector3> TreeBases = new List<Vector3>();
+
     /// <summary>Open ground for a prop: in the world, off the scene terrain, roads, places and canals.</summary>
     public bool FreeSpot(Vector3 p, float r)
     {
@@ -669,6 +705,102 @@ public class OpenWorld : MonoBehaviour
             bc.size = size; bc.center = Vector3.zero;
             EdgeWalls.Add(wall);
         }
+    }
+
+    // ------------------------------------------------------------------ horizon skirt and seams
+
+    /// <summary>The low-detail ground ring around the world (null before the world is built).</summary>
+    public GameObject Horizon { get; private set; }
+    /// <summary>How far past the world's edge the horizon ground reaches (m).</summary>
+    public float HorizonReach { get; private set; }
+    public const float HorizonDistance = 3600f;
+
+    /// <summary>
+    /// Ground all the way to the horizon: a ring of plain desert (or fields) from just under the world's rim out to
+    /// HorizonDistance past it, so no camera sees the void beyond the 24 tiles; and a skirt hanging under the scene
+    /// terrain's edge, which hides the cracks where its finer heightmap meets the coarser tiles at a distance.
+    /// </summary>
+    private void BuildHorizon()
+    {
+        var L = Layout;
+        Color ground = Shape.LayerColors(RegionLook.C(Regions.Look.ground, DesertDressing.SandColor))[0];
+        var mat = WorldMesh.Mat(ground * 0.97f, 0.05f);
+        var m = new WorldMesh();
+        const int n = 256;   // a multiple of 8: the square's corners are exact samples
+        float[] reach = { -2f, 150f, 600f, HorizonDistance };
+        var loops = new Vector3[reach.Length][];
+        float rimSum = 0f;
+        var rim = new float[n];
+        for (int i = 0; i < n; i++)
+        {
+            Vector3 d = Dir(i, n);
+            Vector3 q = L.Center + d * ((L.Half - 2f) / Mathf.Max(Mathf.Abs(d.x), Mathf.Abs(d.z)));
+            rim[i] = TerrainY(q);
+            rimSum += rim[i] - BaseY;
+        }
+        float rimAvg = rimSum / n;
+        for (int k = 0; k < reach.Length; k++)
+        {
+            loops[k] = new Vector3[n];
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 d = Dir(i, n);
+                Vector3 q = L.Center + d * ((L.Half + reach[k]) / Mathf.Max(Mathf.Abs(d.x), Mathf.Abs(d.z)));
+                float y = k == 0 ? rim[i] - 0.4f                                   // tucked under the tile's last row
+                    : k == 1 ? rim[i] - 1.5f                                       // the rim carries on a little
+                    : k == 2 ? BaseY + Mathf.Lerp(rim[i] - BaseY, rimAvg, 0.6f) * 0.7f
+                    : BaseY + rimAvg * 0.35f;                                      // far plain, under the haze
+                loops[k][i] = new Vector3(q.x, y, q.z);
+            }
+        }
+        for (int k = 0; k + 1 < reach.Length; k++)
+            for (int i = 0; i < n; i++)
+            {
+                int j = (i + 1) % n;
+                m.AddQuad(mat, loops[k][i], loops[k + 1][i], loops[k + 1][j], loops[k][j]);
+            }
+        // skirt under the scene terrain's edge (both faces), 6 m deep
+        if (CoreTerrain != null)
+        {
+            Vector3 a0 = L.CoreMin, a1 = L.CoreMax;
+            var corners = new[] { new Vector3(a0.x, 0f, a0.z), new Vector3(a0.x, 0f, a1.z), new Vector3(a1.x, 0f, a1.z), new Vector3(a1.x, 0f, a0.z) };
+            for (int c = 0; c < 4; c++)
+            {
+                Vector3 s0 = corners[c], s1 = corners[(c + 1) % 4];
+                int steps = Mathf.Max(1, Mathf.CeilToInt(Flat(s1 - s0).magnitude / 4f));
+                for (int i = 0; i < steps; i++)
+                {
+                    Vector3 p0 = Vector3.Lerp(s0, s1, i / (float)steps), p1 = Vector3.Lerp(s0, s1, (i + 1) / (float)steps);
+                    float y0 = TerrainY(p0) - 0.05f, y1 = TerrainY(p1) - 0.05f;
+                    Vector3 t0 = new Vector3(p0.x, y0, p0.z), t1 = new Vector3(p1.x, y1, p1.z), b0 = t0 - Vector3.up * 6f, b1 = t1 - Vector3.up * 6f;
+                    m.AddQuad(mat, t0, t1, b1, b0);
+                    m.AddQuad(mat, t1, t0, b0, b1);
+                }
+            }
+        }
+        var go = new GameObject("Horizon Ground");
+        go.transform.SetParent(root, false);
+        m.Emit(go.transform, "Horizon", false);
+        foreach (var r in go.GetComponentsInChildren<MeshRenderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        Horizon = go;
+        HorizonReach = HorizonDistance;
+    }
+
+    private static Vector3 Dir(int i, int n)
+    {
+        float a = i * Mathf.PI * 2f / n;
+        return new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+    }
+
+    /// <summary>Is any ground drawn at (x, z)? Scene terrain, a world tile or the horizon ring (tests: no holes).</summary>
+    public bool HasGroundAt(Vector3 p)
+    {
+        if (TileY(p, out _)) return true;
+        if (Layout == null) return GroundSnap.TerrainAt(p) != null || GroundSnap.TryRaycastY(p, out _);
+        if (Layout.InCore(p)) return CoreTerrain != null ? GroundSnap.TerrainAt(p) != null || GroundSnap.TryRaycastY(p, out _) : GroundSnap.TryRaycastY(p, out _);
+        if (Horizon == null) return false;
+        float e = Mathf.Max(Mathf.Abs(p.x - Layout.Center.x), Mathf.Abs(p.z - Layout.Center.z));
+        return e >= Layout.Half - 2f && e <= Layout.Half + HorizonReach;
     }
 
     // ------------------------------------------------------------------ discovery, selling, fuel, workshop
@@ -716,7 +848,7 @@ public class OpenWorld : MonoBehaviour
     public void EnsureView()
     {
         if (Layout == null || GameSettings.ViewDistance > 0) return;
-        float far = ViewDistance;
+        float far = Mathf.Max(ViewDistance, GraphicsEnhancer.PresetViewDistance(GraphicsEnhancer.Preset));
         foreach (var cam in Camera.allCameras)
         {
             if (cam == null || cam.orthographic || cam.targetTexture != null || cam.name.Contains("Menu")) continue;

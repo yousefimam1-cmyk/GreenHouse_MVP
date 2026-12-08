@@ -31,6 +31,22 @@ public class GraphicsEnhancer : MonoBehaviour
         new PresetData { shadow = 90f, scale = 1f,    msaa = 4, post = true,  smaa = true,  volume = 1f,   dressing = 1f },
         new PresetData { shadow = 150f, scale = 1f,   msaa = 4, post = true,  smaa = true,  volume = 1f,   dressing = 1f },   // Ultra
     };
+    /// <summary>
+    /// Camera far clip per preset when Settings > View distance is Auto (m). The scene camera's own 500 m cut the
+    /// ground off in the middle of the 2.4 km world; Medium and up see past the world's rim onto the horizon ring.
+    /// </summary>
+    private static readonly float[] presetView = { 1200f, 2000f, 2600f, 3200f };
+    /// <summary>Terrain LOD per preset: heightmap pixel error (lower = finer, fewer cracks / popping) and basemap distance.</summary>
+    private static readonly float[] presetPixelError = { 8f, 5f, 3f, 2f };
+    private static readonly float[] presetBasemap = { 150f, 220f, 280f, 300f };
+    private static readonly float[] presetDetail = { 50f, 80f, 120f, 160f };
+
+    public static float PresetViewDistance(int preset) => presetView[Mathf.Clamp(preset, 0, PresetCount - 1)];
+    public static float PresetPixelError(int preset) => presetPixelError[Mathf.Clamp(preset, 0, PresetCount - 1)];
+    public static float PresetBasemapDistance(int preset) => presetBasemap[Mathf.Clamp(preset, 0, PresetCount - 1)];
+    /// <summary>Far clip game cameras get now (Settings > View distance, else the preset's; the open world may raise it).</summary>
+    public static float EffectiveViewDistance => GameSettings.ViewDistance > 0 ? GameSettings.ViewDistance : PresetViewDistance(Preset);
+
     /// <summary>LOD bias per preset when Settings > Level of detail is Auto (multiplies the project's own bias).</summary>
     private static readonly float[] presetLodBias = { 0.7f, 1f, 1.3f, 1.8f };
 
@@ -203,6 +219,7 @@ public class GraphicsEnhancer : MonoBehaviour
         }
         ApplySettingsOverrides();
         foreach (var cam in FindObjectsByType<Camera>(FindObjectsSortMode.None)) { ConfigureCamera(cam); ConfigureView(cam); }
+        foreach (var t in Terrain.activeTerrains ?? new Terrain[0]) ConfigureTerrain(t);
         ApplyRenderScale();
         if (HdrpLook.Instance != null) HdrpLook.Instance.MarkDirty();
     }
@@ -345,6 +362,16 @@ public class GraphicsEnhancer : MonoBehaviour
         Vector2 orig;
         if (!camOrig.TryGetValue(cam, out orig)) { orig = new Vector2(cam.fieldOfView, cam.farClipPlane); camOrig[cam] = orig; }
         cam.fieldOfView = GameSettings.CameraFov > 0 ? GameSettings.CameraFov : orig.x;
-        cam.farClipPlane = GameSettings.ViewDistance > 0 ? GameSettings.ViewDistance : orig.y;
+        float world = OpenWorld.Instance != null ? OpenWorld.Instance.ViewDistance : 0f;
+        cam.farClipPlane = GameSettings.ViewDistance > 0 ? GameSettings.ViewDistance : Mathf.Max(orig.y, EffectiveViewDistance, world);
+    }
+
+    /// <summary>Terrain LOD of the current preset (scene terrain and open-world tiles).</summary>
+    public static void ConfigureTerrain(Terrain t)
+    {
+        if (t == null) return;
+        t.heightmapPixelError = PresetPixelError(Preset);
+        t.basemapDistance = PresetBasemapDistance(Preset);
+        t.detailObjectDistance = Mathf.Max(t.detailObjectDistance, presetDetail[Mathf.Clamp(Preset, 0, PresetCount - 1)]);
     }
 }
