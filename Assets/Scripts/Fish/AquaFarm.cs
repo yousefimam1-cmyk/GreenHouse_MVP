@@ -148,14 +148,23 @@ public class AquaFarm : MonoBehaviour
         root.transform.SetPositionAndRotation(pos, rot);
         tankRoot = root.transform;
         var concrete = Build.Mat(new Color(0.7f, 0.69f, 0.66f), 0.2f);
-        var water = Build.Mat(new Color(0.16f, 0.45f, 0.42f), 0.95f);
+        var water = MaxLook.TintedWater(new Color(0.16f, 0.45f, 0.42f));   // see-through: the fish swim below the surface
         var fishMat = Build.Mat(new Color(0.55f, 0.58f, 0.6f), 0.7f, 0.3f);
         var blue = Build.Mat(new Color(0.2f, 0.4f, 0.75f), 0.4f);
         var spot = FishSpot.Create("Fish Tank", root.transform, Vector3.zero, new Vector3(0, 0.5f, 0), new Vector3(9f, 1f, 4.2f), Prompt, () => Use());
         foreach (float x in new[] { -2.6f, 2.6f })
         {
-            Build.Part(PrimitiveType.Cylinder, spot.transform, new Vector3(x, 0.45f, 0), new Vector3(4f, 0.45f, 4f), concrete, "Tank");
-            Build.Part(PrimitiveType.Cylinder, spot.transform, new Vector3(x, 0.86f, 0), new Vector3(3.7f, 0.03f, 3.7f), water, "Water");
+            // The tank body stops below the fish (y 0.78) and the water column sits on it up to 0.92; the old water disc was
+            // inside the solid tank cylinder (top 0.9) and never drew. A ring of coping blocks makes the tank wall.
+            Build.Part(PrimitiveType.Cylinder, spot.transform, new Vector3(x, 0.33f, 0), new Vector3(4f, 0.33f, 4f), concrete, "Tank");
+            var w = Build.Part(PrimitiveType.Cylinder, spot.transform, new Vector3(x, 0.79f, 0), new Vector3(3.7f, 0.13f, 3.7f), water, "Water");
+            w.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            for (int i = 0; i < 20; i++)
+            {
+                float a = i * Mathf.PI * 2f / 20f;
+                Build.Part(PrimitiveType.Cube, spot.transform, new Vector3(x + Mathf.Cos(a) * 1.93f, 0.5f, Mathf.Sin(a) * 1.93f),
+                    new Vector3(0.16f, 0.98f, 0.66f), concrete, "Tank wall", new Vector3(0f, -a * Mathf.Rad2Deg, 0f));
+            }
         }
         // Feed bin and aerator pipe
         Build.Part(PrimitiveType.Cube, root.transform, new Vector3(0, 0.5f, 2.6f), new Vector3(0.9f, 1f, 0.7f), blue, "Feed bin");

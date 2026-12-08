@@ -1197,6 +1197,24 @@ static class Program
         T.Check("Reservoir, tank, apiary and dovecote are E-interactable (layer 7)", UnityEngine.Object.FindObjectsByType<FishSpot>(FindObjectsSortMode.None).Count(x => x.gameObject.layer == 7) >= 4);
         T.Check("Reservoir is clear of the pen, loading bay and fields", fm.Pond != null && Vector3.Distance(fm.Pond.position, AnimalPen.Instance.transform.position) > 20f
             && Vector3.Distance(fm.Pond.position, DeliveryZone.LoadingBay.transform.position) > 14f && Vector3.Distance(fm.Pond.position, FarmFields.Instance.Fields[0].center) > 20f);
+        {
+            var wr = fm.WaterRenderer; var wm = wr != null ? wr.sharedMaterial : null;
+            Color wc = wm != null ? Rp.GetColor(wm) : new Color(0f, 0f, 0f, 0f);
+            bool transparent = wm != null && (!Rp.IsHdrpMaterial(wm) || (wm.GetFloat("_SurfaceType") == 1f && wm.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT") && wm.renderQueue >= 2900));
+            T.Check("Reservoir water: HDRP/Lit transparent, blue-green, alpha 0.5-0.95, glossy but not a mirror (" + (wm != null ? wm.shader.name : "none") + ", a=" + wc.a + ")",
+                wm != null && wm.shader.name == "HDRP/Lit" && transparent && wc.a > 0.5f && wc.a < 0.95f && wc.b > wc.r && wc.g > wc.r
+                && Rp.GetSmoothness(wm) >= 0.7f && Rp.GetSmoothness(wm) < 0.93f && wr.enabled && wr.gameObject.activeInHierarchy);
+            float top = wr != null ? wr.transform.position.y + wr.transform.lossyScale.y : 0f;
+            bool above = true;
+            foreach (var r in fm.Pond.GetComponentsInChildren<Renderer>())
+                if (r.name == "Rim" || r.name == "Bank" || r.name == "Basin floor") above &= r.transform.position.y + r.transform.lossyScale.y < top - 0.01f;
+            float ground = Build.GroundY(fm.Pond.position);
+            T.Check("Reservoir water sits above its basin floor, rim and the ground (top " + top.ToString("F2") + ", ground " + ground.ToString("F2") + ")", above && top > ground + 0.1f);
+            var tankWater = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Where(r => r.name == "Water" && r.transform.parent != null && r.transform.parent.name == "Fish Tank").ToList();
+            var tank = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).FirstOrDefault(r => r.name == "Tank");
+            T.Check("Fish tank water is transparent and above the tank body (fish visible)", tankWater.Count == 2 && tank != null
+                && tankWater.All(r => Rp.GetColor(r.sharedMaterial).a > 0.5f && r.sharedMaterial.renderQueue >= 2900 && r.transform.position.y + r.transform.lossyScale.y > tank.transform.position.y + tank.transform.lossyScale.y + 0.1f));
+        }
         T.Check("fish.json: 5 species, 2 rods, 2 baits", fm.Data.species.Length == 5 && fm.Data.rods.Length == 2 && fm.Data.baits.Length == 2);
         T.Check("Economy pack: fish goods, coast fish sell much higher", eco.Good("fish_tilapia") != null && eco.Good("fish_hamour").price > eco.Good("fish_tilapia").price * 3 && eco.Good("fish_najil").price > eco.Good("fish_carp").price * 3);
         T.Check("Economy pack: processed goods + dates + honey + squab", new[] { "dates", "packed_dates", "laban", "cheese", "flour", "juice", "honey", "squab", "manure", "camel_milk", "goat_milk" }.All(g => eco.Good(g) != null));

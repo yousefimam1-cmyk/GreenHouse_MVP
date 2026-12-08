@@ -553,9 +553,13 @@ namespace UnityEngine
     public enum MaterialGlobalIlluminationFlags { None }
     public partial class Material : Object
     {
-        public Material(Shader s) { shader = s; } public Material(Material m) { shader = m != null ? m.shader : null; if (m != null) { mainTexture = m.mainTexture; renderQueue = m.renderQueue; enableInstancing = m.enableInstancing; foreach (var kv in m.texs) texs[kv.Key] = kv.Value; } } public Shader shader;
+        public Material(Shader s) { shader = s; } public Material(Material m) { shader = m != null ? m.shader : null; if (m != null) { mainTexture = m.mainTexture; renderQueue = m.renderQueue; enableInstancing = m.enableInstancing; color = m.color; foreach (var kv in m.texs) texs[kv.Key] = kv.Value; foreach (var kv in m.floats) floats[kv.Key] = kv.Value; foreach (var k in m.keywords) keywords.Add(k); } } public Shader shader;
+        // floats / keywords are recorded (unset floats still read 1, as before) so material setup can be tested
+        internal readonly System.Collections.Generic.Dictionary<string, float> floats = new System.Collections.Generic.Dictionary<string, float>();
+        internal readonly System.Collections.Generic.HashSet<string> keywords = new System.Collections.Generic.HashSet<string>();
+        public bool IsKeywordEnabled(string k) => keywords.Contains(k);
         public Color color; public MaterialGlobalIlluminationFlags globalIlluminationFlags; public int renderQueue; public Texture mainTexture; public void SetTexture(string n, Texture t) { if (n != "_BumpMap" && n != "_NormalMap" && n != "_MaskMap" && n != "_HeightMap" && n != "_OcclusionMap" && n != "_MetallicGlossMap" && n != "_ParallaxMap" && !n.StartsWith("_Detail")) mainTexture = t; texs[n] = t; }
-        public void SetColor(string n, Color c) { } public void SetFloat(string n, float v) { } public float GetFloat(string n) => 1; public bool HasProperty(string n) => true; public void EnableKeyword(string k) { }
+        public void SetColor(string n, Color c) { } public void SetFloat(string n, float v) { floats[n] = v; } public float GetFloat(string n) => floats.TryGetValue(n, out var v) ? v : 1; public bool HasProperty(string n) => true; public void EnableKeyword(string k) { keywords.Add(k); }
     }
     public partial class Mesh : Object { public int subMeshCount = 1; public Bounds bounds; public int vertexCount => vertices.Length; public void CombineMeshes(CombineInstance[] c, bool merge, bool useMatrices) { } public Vector3[] vertices = new Vector3[0]; public int[] triangles = new int[0]; public Rendering.IndexFormat indexFormat; public void RecalculateNormals() { } public void RecalculateBounds() { } }
     public class MeshCollider : Collider { public Mesh sharedMesh; }

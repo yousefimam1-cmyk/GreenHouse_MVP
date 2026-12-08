@@ -83,8 +83,8 @@ public class DesertWeatherFX : MonoBehaviour
         if (template != null && template.shader != null && template.shader.isSupported) m = new Material(template);
         else
         {
-            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
-            if (shader == null) return Build.Mat(DustColor, 0f);
+            var shader = Rp.Unlit();   // HDRP/Unlit, else URP / built-in particles (a URP-only name is null on HDRP)
+            if (shader == null || shader == Rp.Lit()) return Build.Mat(DustColor, 0f);
             m = new Material(shader);
             Rp.MakeTransparent(m);
         }

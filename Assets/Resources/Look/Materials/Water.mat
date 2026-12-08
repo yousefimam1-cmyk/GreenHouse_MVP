@@ -51,6 +51,7 @@ Material:
     - _DoubleSidedNormalMode: 1
     - _DstBlend: 10
     - _EmissiveExposureWeight: 1
+    - _EnableBlendModePreserveSpecularLighting: 1
     - _EmissiveIntensity: 1
     - _EnableFogOnTransparent: 1
     - _MaterialID: 1
@@ -60,8 +61,9 @@ Material:
     - _NormalScale: 1
     - _ReceivesSSR: 1
     - _ReceivesSSRTransparent: 1
+    - _RenderQueueType: 4
     - _ShadowCasting: 1
-    - _Smoothness: 0.94
+    - _Smoothness: 0.86
     - _SmoothnessRemapMax: 1
     - _SmoothnessRemapMin: 0
     - _SrcBlend: 1
@@ -72,10 +74,11 @@ Material:
     - _UseEmissiveIntensity: 0
     - _UseShadowThreshold: 0
     - _ZTestDepthEqualForOpaque: 4
+    - _ZTestTransparent: 4
     - _ZWrite: 0
     m_Colors:
-    - _BaseColor: {r: 0.18, g: 0.27, b: 0.23, a: 0.7}
-    - _Color: {r: 0.18, g: 0.27, b: 0.23, a: 0.7}
+    - _BaseColor: {r: 0.14, g: 0.42, b: 0.44, a: 0.8}
+    - _Color: {r: 0.14, g: 0.42, b: 0.44, a: 0.8}
     - _DoubleSidedConstants: {r: 1, g: 1, b: -1, a: 0}
     - _EmissiveColor: {r: 0, g: 0, b: 0, a: 1}
     - _EmissiveColorLDR: {r: 0, g: 0, b: 0, a: 1}

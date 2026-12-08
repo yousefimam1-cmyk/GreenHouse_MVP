@@ -214,23 +214,57 @@ public class FishingManager : MonoBehaviour
 
     // ---------------- world ----------------
 
+    /// <summary>Top of the reservoir water above the root (the bobber floats here).</summary>
+    public const float WaterTop = 0.24f;
+    /// <summary>The water renderer of the reservoir (tests / diagnostics).</summary>
+    public Renderer WaterRenderer { get; private set; }
+
     private void BuildPond(Vector3 pos, Quaternion rot)
     {
+        // The ground under a 14 m pond is rarely flat (dunes, slopes): the old 4 cm water slab sat at the centre's height
+        // and was buried wherever the ground rose. Sit the reservoir on the highest ground under it and run its stone
+        // basin wall down to the lowest point, so the water is always above the terrain and never floats.
+        float lo = pos.y, hi = pos.y;
+        for (int ring = 1; ring <= 2; ring++)
+            for (int i = 0; i < 16; i++)
+            {
+                float a = i * Mathf.PI / 8f;
+                Vector3 q = pos + rot * new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * ((PondRadius + 1.2f) * ring * 0.5f);
+                var t = Terrain.activeTerrain;   // terrain first: a raycast can land on a nearby building or fence
+                float gy = t != null ? t.SampleHeight(q) + t.transform.position.y : Build.GroundY(q);
+                if (float.IsNaN(gy) || float.IsInfinity(gy) || Mathf.Abs(gy - pos.y) > 20f) continue;
+                lo = Mathf.Min(lo, gy); hi = Mathf.Max(hi, gy);
+            }
+        float lift = Mathf.Clamp(hi - pos.y, 0f, 2.5f);
         var root = new GameObject("Fish Reservoir");
-        root.transform.SetPositionAndRotation(pos, rot);
+        root.transform.SetPositionAndRotation(pos + Vector3.up * lift, rot);
         Pond = root.transform;
+        float bottom = (lo - pos.y) - lift - 0.25f;   // local y of the lowest ground, a little below it
         var sand = Build.Mat(new Color(0.82f, 0.71f, 0.5f), 0.1f);
         var stone = Build.Mat(new Color(0.62f, 0.58f, 0.52f), 0.2f);
-        var water = Build.Mat(new Color(0.12f, 0.36f, 0.45f), 0.95f);
+        var floor = Build.Mat(new Color(0.07f, 0.16f, 0.15f), 0.3f);
+        var water = MaxLook.TintedWater(MaxLook.StillWaterColor);   // HDRP/Lit transparent, blue-green, alpha 0.8
         var reed = Build.Mat(new Color(0.35f, 0.55f, 0.22f), 0.1f);
         var wood = Build.Mat(new Color(0.5f, 0.34f, 0.2f), 0.15f);
         float d = PondRadius * 2f;
-        Build.Part(PrimitiveType.Cylinder, root.transform, new Vector3(0, 0.03f, 0), new Vector3(d + 2.4f, 0.03f, d + 2.4f), sand, "Bank");
-        Build.Part(PrimitiveType.Cylinder, root.transform, new Vector3(0, 0.07f, 0), new Vector3(d + 0.6f, 0.05f, d + 0.6f), stone, "Rim");
+        System.Func<float, float, Vector3> span = (y0, y1) => new Vector3(0f, (y0 + y1) * 0.5f, 0f);
+        Build.Part(PrimitiveType.Cylinder, root.transform, span(bottom, 0.06f), new Vector3(d + 2.4f, (0.06f - bottom) * 0.5f, d + 2.4f), sand, "Bank");
+        Build.Part(PrimitiveType.Cylinder, root.transform, span(bottom, 0.12f), new Vector3(d + 0.6f, (0.12f - bottom) * 0.5f, d + 0.6f), stone, "Rim");
+        // dark basin floor seen through the water (depth), then the coping stones that hold the water in
+        Build.Part(PrimitiveType.Cylinder, root.transform, span(0.1f, 0.13f), new Vector3(d - 0.2f, 0.015f, d - 0.2f), floor, "Basin floor");
+        for (int i = 0; i < 28; i++)
+        {
+            float a = i * Mathf.PI * 2f / 28f;
+            var c = Build.Part(PrimitiveType.Cube, root.transform, new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (PondRadius + 0.16f) + new Vector3(0f, 0.21f, 0f),
+                new Vector3(0.34f, 0.2f, PondRadius * 2f * Mathf.PI / 28f + 0.06f), stone, "Coping", new Vector3(0f, -a * Mathf.Rad2Deg, 0f));
+            c.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
 
         // The water is the interactable: look at it from the bank and press E.
         var spot = FishSpot.Create("Reservoir Water", root.transform, Vector3.zero, new Vector3(0, 0.3f, 0), new Vector3(d * 0.9f, 0.6f, d * 0.9f), Prompt, () => Use());
-        Build.Part(PrimitiveType.Cylinder, spot.transform, new Vector3(0, 0.11f, 0), new Vector3(d, 0.04f, d), water, "Water");
+        var w = Build.Part(PrimitiveType.Cylinder, spot.transform, span(0.14f, WaterTop), new Vector3(d, (WaterTop - 0.14f) * 0.5f, d), water, "Water");
+        WaterRenderer = w.GetComponent<Renderer>();
+        WaterRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;   // see-through water casts no shadow on its own floor
         FishSite.SetLayer(spot.gameObject, 7);
 
         for (int i = 0; i < 14; i++)
@@ -248,7 +282,7 @@ public class FishingManager : MonoBehaviour
 
         bobber = new GameObject("Bobber").transform;
         bobber.SetParent(root.transform, false);
-        waterY = 0.16f;
+        waterY = WaterTop + 0.01f;
         bobber.localPosition = new Vector3(0, waterY, 0);
         Build.Part(PrimitiveType.Sphere, bobber, Vector3.zero, Vector3.one * 0.18f, Build.Mat(new Color(0.9f, 0.12f, 0.1f), 0.6f), "Float");
         Build.Part(PrimitiveType.Sphere, bobber, new Vector3(0, 0.07f, 0), Vector3.one * 0.1f, Build.Mat(Color.white, 0.6f), "Float top");

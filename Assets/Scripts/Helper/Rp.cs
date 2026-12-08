@@ -144,11 +144,17 @@ public static class Rp
         if (m == null) return;
         if (IsHdrpMaterial(m))
         {
-            m.SetFloat("_SurfaceType", 1f); m.SetFloat("_BlendMode", 0f);
-            m.SetFloat("_ZWrite", 0f); m.SetFloat("_TransparentZWrite", 0f);
+            m.SetFloat("_SurfaceType", 1f); m.SetFloat("_BlendMode", 0f); m.SetFloat("_RenderQueueType", 4f);   // HDRenderQueue Transparent
+            m.SetFloat("_ZWrite", 0f); m.SetFloat("_TransparentZWrite", 0f); m.SetFloat("_ZTestTransparent", 4f);
             m.SetFloat("_SrcBlend", 1f); m.SetFloat("_DstBlend", 10f); m.SetFloat("_AlphaSrcBlend", 1f); m.SetFloat("_AlphaDstBlend", 10f);
             m.SetFloat("_ZTestDepthEqualForOpaque", 4f); m.SetFloat("_EnableFogOnTransparent", 1f);
             m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.EnableKeyword("_BLENDMODE_ALPHA"); m.EnableKeyword("_ENABLE_FOG_ON_TRANSPARENT");
+            if (IsHdrpLit(m))
+            {
+                // same keyword set as the shipped Water material, so the player has this variant
+                m.SetFloat("_EnableBlendModePreserveSpecularLighting", 1f); m.EnableKeyword("_BLENDMODE_PRESERVE_SPECULAR_LIGHTING");
+            }
+            m.DisableKeyword("_ALPHATEST_ON");
             m.SetOverrideTag("RenderType", "Transparent");
             m.renderQueue = 3000;
             Validate(m);

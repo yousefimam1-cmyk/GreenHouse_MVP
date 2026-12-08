@@ -31,9 +31,34 @@ public static class MaxLook
     private static int lastPreset = -1;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { shaderWater = null; waterTried = false; lastPreset = -1; Applied = WaterSwaps = CharacterSwaps = 0; }
+    private static void ResetStatics() { shaderWater = null; waterTried = false; tinted.Clear(); lastPreset = -1; Applied = WaterSwaps = CharacterSwaps = 0; }
 
     public static Material PlainWater => Build.Mat(PlainWaterColor, PlainWaterSmoothness);
+
+    /// <summary>Default look of still water (reservoir, fish tanks): blue-green, see-through, glossy but not a mirror.</summary>
+    public static readonly Color StillWaterColor = new Color(0.14f, 0.42f, 0.44f);
+    public const float StillWaterAlpha = 0.8f, StillWaterSmoothness = 0.86f;
+    private static readonly System.Collections.Generic.Dictionary<string, Material> tinted = new System.Collections.Generic.Dictionary<string, Material>();
+
+    /// <summary>
+    /// Transparent water of a given tint on every preset (reservoir, fish tanks): a copy of the shipped Water material, so the
+    /// HDRP/Lit transparent shader variant is the one in the build (a runtime-only keyword set can be stripped and draw nothing).
+    /// Alpha is never 0; smoothness stays below a mirror (with SSR a near-1 dark surface just reflects the sand and reads as
+    /// "no water"). Falls back to an opaque Build.Mat of the same tint when the Water material is missing.
+    /// </summary>
+    public static Material TintedWater(Color tint, float alpha = StillWaterAlpha, float smoothness = StillWaterSmoothness)
+    {
+        alpha = Mathf.Clamp(alpha, 0.35f, 1f);
+        string key = ColorUtility.ToHtmlStringRGB(tint) + alpha.ToString("F2") + smoothness.ToString("F2");
+        if (tinted.TryGetValue(key, out var m) && m != null) return m;
+        var src = ShaderWater();
+        if (src == null) return tinted[key] = Build.Mat(tint, smoothness);
+        m = new Material(src) { name = "Water (" + key + ")" };
+        Rp.SetColor(m, new Color(tint.r, tint.g, tint.b, alpha));
+        Rp.SetSmoothness(m, smoothness);
+        Rp.MakeTransparent(m);
+        return tinted[key] = m;
+    }
 
     /// <summary>The Water material (Resources/Look/Materials/Water, HDRP/Lit transparent), or null when missing / unsupported.</summary>
     public static Material ShaderWater()
