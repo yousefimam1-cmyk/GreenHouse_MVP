@@ -1211,7 +1211,7 @@ static class Program
             float ground = Build.GroundY(fm.Pond.position);
             T.Check("Reservoir water sits above its basin floor, rim and the ground (top " + top.ToString("F2") + ", ground " + ground.ToString("F2") + ")", above && top > ground + 0.1f);
             var tankWater = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Where(r => r.name == "Water" && r.transform.parent != null && r.transform.parent.name == "Fish Tank").ToList();
-            var tank = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).FirstOrDefault(r => r.name == "Tank");
+            var tank = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).FirstOrDefault(r => r.name == "Tank" && r.transform.parent != null && r.transform.parent.name == "Fish Tank");
             T.Check("Fish tank water is transparent and above the tank body (fish visible)", tankWater.Count == 2 && tank != null
                 && tankWater.All(r => Rp.GetColor(r.sharedMaterial).a > 0.5f && r.sharedMaterial.renderQueue >= 2900 && r.transform.position.y + r.transform.lossyScale.y > tank.transform.position.y + tank.transform.lossyScale.y + 0.1f));
         }
