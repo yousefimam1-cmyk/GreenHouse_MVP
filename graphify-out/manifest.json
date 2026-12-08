@@ -1,0 +1,1400 @@
+{
+  "Audio/AmbientAudio.cs": {
+    "mtime": 1796754866.313654,
+    "seen": 1796754896.6069071,
+    "ast_hash": "e7212505275708f85a024b00d05f962f",
+    "semantic_hash": ""
+  },
+  "Audio/MazraaAudio.cs": {
+    "mtime": 1796754866.3137648,
+    "seen": 1796754896.606916,
+    "ast_hash": "b42e42bf8f0c6600e24bbf9ba7de2468",
+    "semantic_hash": ""
+  },
+  "Audio/MenuMusic.cs": {
+    "mtime": 1796754866.3137648,
+    "seen": 1796754896.6069188,
+    "ast_hash": "b7f631e8ac6be7046e9d21517e669a80",
+    "semantic_hash": ""
+  },
+  "Audio/ProceduralAudio.cs": {
+    "mtime": 1796754866.3137648,
+    "seen": 1796754896.6069207,
+    "ast_hash": "c9bbd466e0947b0b5cdadb1756e647ea",
+    "semantic_hash": ""
+  },
+  "Base/ConfigurationData.cs": {
+    "mtime": 1796754866.3137648,
+    "seen": 1796754896.606922,
+    "ast_hash": "5df376c4da37ce8ed0fd3ab257f3fd31",
+    "semantic_hash": ""
+  },
+  "Base/ControllStation.cs": {
+    "mtime": 1796754866.3140616,
+    "seen": 1796754896.606923,
+    "ast_hash": "a08b15144abce1cfeae2a14d8f90d2eb",
+    "semantic_hash": ""
+  },
+  "Base/Cropbed.cs": {
+    "mtime": 1796754866.3140616,
+    "seen": 1796754896.6069243,
+    "ast_hash": "e3daff287b01a900b864e1d47cdf1012",
+    "semantic_hash": ""
+  },
+  "Base/DataPacks.cs": {
+    "mtime": 1796754866.3140616,
+    "seen": 1796754896.6069252,
+    "ast_hash": "dcfe24d42128275580d25ad91b68821d",
+    "semantic_hash": ""
+  },
+  "Base/GameEvents.cs": {
+    "mtime": 1796754866.3140616,
+    "seen": 1796754896.6069264,
+    "ast_hash": "6143ed73cce2a445082e3e6e292fd0d4",
+    "semantic_hash": ""
+  },
+  "Base/IInteractable.cs": {
+    "mtime": 1796754866.3140616,
+    "seen": 1796754896.6069276,
+    "ast_hash": "161cb191d98a341a162ab61f5bd1ff36",
+    "semantic_hash": ""
+  },
+  "Base/Interactable.cs": {
+    "mtime": 1796754866.3140616,
+    "seen": 1796754896.6069288,
+    "ast_hash": "2f18b403af2db711f847af20e635ccd3",
+    "semantic_hash": ""
+  },
+  "Base/Module.cs": {
+    "mtime": 1796754866.3140616,
+    "seen": 1796754896.6069312,
+    "ast_hash": "36aa2ed03e26f657694500ab5765c909",
+    "semantic_hash": ""
+  },
+  "Base/SaveData.cs": {
+    "mtime": 1796754866.3140616,
+    "seen": 1796754896.6069326,
+    "ast_hash": "d27a0767f9213d73360053f5da21b671",
+    "semantic_hash": ""
+  },
+  "Base/SaveFlusher.cs": {
+    "mtime": 1796754866.3140616,
+    "seen": 1796754896.6069348,
+    "ast_hash": "903ff4dc146063c2ba7cbd68ed24d86b",
+    "semantic_hash": ""
+  },
+  "Controllers/InteractionController.cs": {
+    "mtime": 1796754866.3151956,
+    "seen": 1796754896.606936,
+    "ast_hash": "8bcbdca5fe6368e120880571f6eec317",
+    "semantic_hash": ""
+  },
+  "Controllers/WellController.cs": {
+    "mtime": 1796754866.3157942,
+    "seen": 1796754896.6069372,
+    "ast_hash": "7b55956c50528df8f01a8a2b50bde293",
+    "semantic_hash": ""
+  },
+  "Core/ContentPacks.cs": {
+    "mtime": 1796754866.3157942,
+    "seen": 1796754896.606938,
+    "ast_hash": "678be724c813546864e8e6636c2aaed4",
+    "semantic_hash": ""
+  },
+  "Core/SaveMigrations.cs": {
+    "mtime": 1796754866.315978,
+    "seen": 1796754896.6069396,
+    "ast_hash": "928f5fb0a75a238bd971f8ab7d7c8800",
+    "semantic_hash": ""
+  },
+  "Core/Signals.cs": {
+    "mtime": 1796754866.315978,
+    "seen": 1796754896.6069407,
+    "ast_hash": "5141859e4a5f0431741a2552ecb94dd2",
+    "semantic_hash": ""
+  },
+  "Core/TickDriver.cs": {
+    "mtime": 1796754866.315978,
+    "seen": 1796754896.6069417,
+    "ast_hash": "4b05675bf1db31280e3bc69971bdecf0",
+    "semantic_hash": ""
+  },
+  "Core/TickScheduler.cs": {
+    "mtime": 1796754866.315978,
+    "seen": 1796754896.6069427,
+    "ast_hash": "2ee218af4624978d970b6ed430a01449",
+    "semantic_hash": ""
+  },
+  "Cozy/Appearance.cs": {
+    "mtime": 1796754866.315978,
+    "seen": 1796754896.606944,
+    "ast_hash": "615da625b2e8cce26219af2122cbe8d7",
+    "semantic_hash": ""
+  },
+  "Cozy/AppearancePanel.cs": {
+    "mtime": 1796754866.316402,
+    "seen": 1796754896.6069458,
+    "ast_hash": "ce6b008ba6afe808399de750d77d52f2",
+    "semantic_hash": ""
+  },
+  "Cozy/CollectionBook.cs": {
+    "mtime": 1796754866.316402,
+    "seen": 1796754896.6069467,
+    "ast_hash": "0f04d32459f0d64c5db8f91c76a4be74",
+    "semantic_hash": ""
+  },
+  "Cozy/CozyFx.cs": {
+    "mtime": 1796754875.767196,
+    "seen": 1796754896.606948,
+    "ast_hash": "e9cc351426cd0e5c9154527a6396b8b3",
+    "semantic_hash": ""
+  },
+  "Cozy/CozyKeys.cs": {
+    "mtime": 1796754866.316402,
+    "seen": 1796754896.6069486,
+    "ast_hash": "bda9a01a2bb3898acea58905c355a2a8",
+    "semantic_hash": ""
+  },
+  "Cozy/CozyLabel.cs": {
+    "mtime": 1796754866.316402,
+    "seen": 1796754896.60695,
+    "ast_hash": "aa2aacef97dbf368198533f15fda934b",
+    "semantic_hash": ""
+  },
+  "Cozy/CozyPanel.cs": {
+    "mtime": 1796754866.316402,
+    "seen": 1796754896.6069512,
+    "ast_hash": "14ad689d45ad830d0a21b114372b71cf",
+    "semantic_hash": ""
+  },
+  "Cozy/CozyProp.cs": {
+    "mtime": 1796754866.316402,
+    "seen": 1796754896.6069527,
+    "ast_hash": "799a24f2be3d7f3ff0b1e9eb84efed64",
+    "semantic_hash": ""
+  },
+  "Cozy/DailyQuests.cs": {
+    "mtime": 1796754866.316402,
+    "seen": 1796754896.6069536,
+    "ast_hash": "f1539777ec3f0bad970619e3c97be34a",
+    "semantic_hash": ""
+  },
+  "Cozy/Decorations.cs": {
+    "mtime": 1796754875.767196,
+    "seen": 1796754896.6069553,
+    "ast_hash": "28c0917d0045f2dfd8abc227967f6685",
+    "semantic_hash": ""
+  },
+  "Cozy/PetSystem.cs": {
+    "mtime": 1796754866.316402,
+    "seen": 1796754896.6069562,
+    "ast_hash": "9cca24cb64033a72bd7169af58a6b105",
+    "semantic_hash": ""
+  },
+  "Cozy/SeasonalEvents.cs": {
+    "mtime": 1796754875.767196,
+    "seen": 1796754896.606958,
+    "ast_hash": "5a1ac8ce204b0c6a0f591b0f6613a2dc",
+    "semantic_hash": ""
+  },
+  "Cozy/Villagers.cs": {
+    "mtime": 1796754866.316402,
+    "seen": 1796754896.6069593,
+    "ast_hash": "194732d7ae2c43fe4bc7eb5deaff447e",
+    "semantic_hash": ""
+  },
+  "Crops/CropCareManager.cs": {
+    "mtime": 1796754866.316402,
+    "seen": 1796754896.6069613,
+    "ast_hash": "e137d4003490a473522e1acfceb927b4",
+    "semantic_hash": ""
+  },
+  "Crops/CropsData.cs": {
+    "mtime": 1796754866.3174226,
+    "seen": 1796754896.6069624,
+    "ast_hash": "5977208e6f7ae70443a94578bda7e6cc",
+    "semantic_hash": ""
+  },
+  "Crops/OrchardManager.cs": {
+    "mtime": 1796754866.3174226,
+    "seen": 1796754896.6069634,
+    "ast_hash": "aa3e46f81f427eb3d5e13519fd04d4e1",
+    "semantic_hash": ""
+  },
+  "Crops/TreeSlot.cs": {
+    "mtime": 1796754866.3174226,
+    "seen": 1796754896.606965,
+    "ast_hash": "1e70a20f394d008524a2cc3748e8ea62",
+    "semantic_hash": ""
+  },
+  "Data/CropProfiles.cs": {
+    "mtime": 1796754866.3177822,
+    "seen": 1796754896.6069663,
+    "ast_hash": "0194cf6088dc9cdf20a64249ace00741",
+    "semantic_hash": ""
+  },
+  "Events/EventDirector.cs": {
+    "mtime": 1796754866.3182359,
+    "seen": 1796754896.6069674,
+    "ast_hash": "6efdf8b8eb862fbe899f66e9ddb0e306",
+    "semantic_hash": ""
+  },
+  "Events/FarmModifiers.cs": {
+    "mtime": 1796754866.3185222,
+    "seen": 1796754896.606969,
+    "ast_hash": "218f42094f94ad48f058d747f05a6983",
+    "semantic_hash": ""
+  },
+  "Events/VentSwitch.cs": {
+    "mtime": 1796754866.3185222,
+    "seen": 1796754896.60697,
+    "ast_hash": "e33d873553e9330c6a1ee8f971af5cea",
+    "semantic_hash": ""
+  },
+  "FarmCore/EventFields.cs": {
+    "mtime": 1796754866.3185222,
+    "seen": 1796754896.6069717,
+    "ast_hash": "d37cce1cfd8bfdbcf8fa09f3bb47cc60",
+    "semantic_hash": ""
+  },
+  "FarmCore/FarmAgronomy.cs": {
+    "mtime": 1796754866.3187008,
+    "seen": 1796754896.606976,
+    "ast_hash": "b83250da5a92b6e5fbf794c5e2d6d05d",
+    "semantic_hash": ""
+  },
+  "FarmCore/FarmCoreData.cs": {
+    "mtime": 1796754866.3187008,
+    "seen": 1796754896.6069775,
+    "ast_hash": "db94101c19cdec95d8aee422b0d61ccc",
+    "semantic_hash": ""
+  },
+  "FarmCore/FarmCoreMenu.cs": {
+    "mtime": 1796754866.3187008,
+    "seen": 1796754896.6069784,
+    "ast_hash": "23ffcca435f0947130c3a919be1c9c4b",
+    "semantic_hash": ""
+  },
+  "FarmCore/FarmField.cs": {
+    "mtime": 1796754866.3187008,
+    "seen": 1796754896.6069796,
+    "ast_hash": "e6d1bb64816cc0128a05cd23ed08a5d6",
+    "semantic_hash": ""
+  },
+  "FarmCore/FarmFieldObject.cs": {
+    "mtime": 1796754875.767196,
+    "seen": 1796754896.6069803,
+    "ast_hash": "a5167adbd623692017560990a50cf76d",
+    "semantic_hash": ""
+  },
+  "FarmCore/FarmFieldRenderer.cs": {
+    "mtime": 1796754866.3187008,
+    "seen": 1796754896.6069815,
+    "ast_hash": "5fad676ea9e44dd0178f44dc5a3ea7b8",
+    "semantic_hash": ""
+  },
+  "FarmCore/FarmFields.cs": {
+    "mtime": 1796754866.3187008,
+    "seen": 1796754896.606983,
+    "ast_hash": "e852c65315a1d30c04047f287a2ebad4",
+    "semantic_hash": ""
+  },
+  "FarmCore/FarmNet.cs": {
+    "mtime": 1796754866.3187008,
+    "seen": 1796754896.6069844,
+    "ast_hash": "f33818e65855f0c4aa3f5089a9453ab3",
+    "semantic_hash": ""
+  },
+  "FarmCore/FarmSim.cs": {
+    "mtime": 1796754866.3187008,
+    "seen": 1796754896.6069856,
+    "ast_hash": "d2f64f20e1318738d3240b3a15e556ef",
+    "semantic_hash": ""
+  },
+  "FarmCore/FarmTools.cs": {
+    "mtime": 1796754866.3191955,
+    "seen": 1796754896.6069865,
+    "ast_hash": "feb64e532be7a2bcf6e3ef52954dfe65",
+    "semantic_hash": ""
+  },
+  "FarmCore/FieldEvents.cs": {
+    "mtime": 1796754866.3191955,
+    "seen": 1796754896.6069875,
+    "ast_hash": "fffad56ee6f567b3892372224dc89579",
+    "semantic_hash": ""
+  },
+  "FarmCore/FieldPests.cs": {
+    "mtime": 1796754866.3191955,
+    "seen": 1796754896.606989,
+    "ast_hash": "04104deafa65b61b3d2d458e3340929a",
+    "semantic_hash": ""
+  },
+  "FarmCore/FieldWork.cs": {
+    "mtime": 1796754866.3191955,
+    "seen": 1796754896.6069899,
+    "ast_hash": "c3675294c087c580624b0bb3ca83a8be",
+    "semantic_hash": ""
+  },
+  "FarmCore/FieldsPage.cs": {
+    "mtime": 1796754866.3191955,
+    "seen": 1796754896.606991,
+    "ast_hash": "c2c35a7d45fbc68cb733fd75c0370aa2",
+    "semantic_hash": ""
+  },
+  "FarmCore/IrrigationNetwork.cs": {
+    "mtime": 1796754866.3191955,
+    "seen": 1796754896.6069925,
+    "ast_hash": "d66b5fd0d27b508bc03d3d758dc08874",
+    "semantic_hash": ""
+  },
+  "FarmCore/IrrigationPlanner.cs": {
+    "mtime": 1796754866.3191955,
+    "seen": 1796754896.6069937,
+    "ast_hash": "2202fb1a0eeae7682e477cd8d78527c0",
+    "semantic_hash": ""
+  },
+  "FarmCore/IrrigationSystem.cs": {
+    "mtime": 1796754866.3191955,
+    "seen": 1796754896.6069946,
+    "ast_hash": "78f0a6f5f5d3f32aae98a788e4f823d9",
+    "semantic_hash": ""
+  },
+  "FarmLife/CelebrationCard.cs": {
+    "mtime": 1796754866.3191955,
+    "seen": 1796754896.606996,
+    "ast_hash": "faec9ed37a0137ce077abafa332e5fdb",
+    "semantic_hash": ""
+  },
+  "FarmLife/CropMastery.cs": {
+    "mtime": 1796754866.3202739,
+    "seen": 1796754896.6069968,
+    "ast_hash": "e378bf970449f42d1f64e1b865412470",
+    "semantic_hash": ""
+  },
+  "FarmLife/DailyGift.cs": {
+    "mtime": 1796754866.3202739,
+    "seen": 1796754896.6069977,
+    "ast_hash": "5ed29ad19590407b49029a9ad082b19f",
+    "semantic_hash": ""
+  },
+  "FarmLife/FarmBeauty.cs": {
+    "mtime": 1796754866.3202739,
+    "seen": 1796754896.6069984,
+    "ast_hash": "ad8178cab5b22625d9dffc6b1cd1532c",
+    "semantic_hash": ""
+  },
+  "FarmLife/FarmDecor.cs": {
+    "mtime": 1796754875.767196,
+    "seen": 1796754896.607,
+    "ast_hash": "854b20dd5f8523ca1055d851556caeb0",
+    "semantic_hash": ""
+  },
+  "FarmLife/FarmLevel.cs": {
+    "mtime": 1796754866.3202739,
+    "seen": 1796754896.607001,
+    "ast_hash": "8ecfc85f81056b17abe48000cf9af3bf",
+    "semantic_hash": ""
+  },
+  "FarmLife/FarmLifeData.cs": {
+    "mtime": 1796754866.3202739,
+    "seen": 1796754896.6070023,
+    "ast_hash": "e3ed3db7e476da1ef4365d29615ec0b3",
+    "semantic_hash": ""
+  },
+  "FarmLife/FarmLifeScreen.cs": {
+    "mtime": 1796754866.3202739,
+    "seen": 1796754896.6070032,
+    "ast_hash": "48a1f19cf0c4ec0d51211cf602cbc216",
+    "semantic_hash": ""
+  },
+  "FarmLife/Festivals.cs": {
+    "mtime": 1796754866.3202739,
+    "seen": 1796754896.6070042,
+    "ast_hash": "76772ebd5a1ccb97ff0948cebfab8332",
+    "semantic_hash": ""
+  },
+  "FarmLife/Friendship.cs": {
+    "mtime": 1796754866.3202739,
+    "seen": 1796754896.6070054,
+    "ast_hash": "090518d10519798747eec9a1ee7615b7",
+    "semantic_hash": ""
+  },
+  "FarmLife/PhotoMode.cs": {
+    "mtime": 1796754875.767196,
+    "seen": 1796754896.6070065,
+    "ast_hash": "081c11f1eb15a8426d77d6b612201c97",
+    "semantic_hash": ""
+  },
+  "FarmLife/RoadsideStand.cs": {
+    "mtime": 1796754866.3202739,
+    "seen": 1796754896.6070075,
+    "ast_hash": "c1bf8ef788625213ef92998a25cd5037",
+    "semantic_hash": ""
+  },
+  "Farming/Actor.cs": {
+    "mtime": 1796754866.3202739,
+    "seen": 1796754896.6070087,
+    "ast_hash": "03104ce9c14b898ea2e247d61b3cad1c",
+    "semantic_hash": ""
+  },
+  "Farming/AmbientLife.cs": {
+    "mtime": 1796754866.3212895,
+    "seen": 1796754896.6070096,
+    "ast_hash": "45bef130b2a507cdbcde10a3fe9f7d72",
+    "semantic_hash": ""
+  },
+  "Farming/AnimalPen.cs": {
+    "mtime": 1796754866.3212895,
+    "seen": 1796754896.6070108,
+    "ast_hash": "46e79a89bc70bdca5d219f9c1b2afc74",
+    "semantic_hash": ""
+  },
+  "Farming/BumpReaction.cs": {
+    "mtime": 1796754866.3212895,
+    "seen": 1796754896.6070118,
+    "ast_hash": "c97e071d4b342064e7f035ab7917e064",
+    "semantic_hash": ""
+  },
+  "Farming/FarmAnimal.cs": {
+    "mtime": 1796754866.3212895,
+    "seen": 1796754896.6070132,
+    "ast_hash": "abe08d1814f43293e591f349a8bdd302",
+    "semantic_hash": ""
+  },
+  "Farming/NpcBump.cs": {
+    "mtime": 1796754866.3212895,
+    "seen": 1796754896.607014,
+    "ast_hash": "d81515ea4546335ff2ac691a5ad08219",
+    "semantic_hash": ""
+  },
+  "Farming/PenCrate.cs": {
+    "mtime": 1796754866.3212895,
+    "seen": 1796754896.6070151,
+    "ast_hash": "c07f35ccee9ad84b998b9cca9490e1d2",
+    "semantic_hash": ""
+  },
+  "Farming/PenTask.cs": {
+    "mtime": 1796754866.3212895,
+    "seen": 1796754896.6070166,
+    "ast_hash": "5eed6fc567aa3be91dbf32f83ac8b465",
+    "semantic_hash": ""
+  },
+  "Farming/ShopStall.cs": {
+    "mtime": 1796754866.3212895,
+    "seen": 1796754896.6070178,
+    "ast_hash": "eb584b3496143dcf0c08666ef38b99fa",
+    "semantic_hash": ""
+  },
+  "Farming/WorldClock.cs": {
+    "mtime": 1796754866.3212895,
+    "seen": 1796754896.6070185,
+    "ast_hash": "6c29f75bf83b882be6224fbf5a8dcf36",
+    "semantic_hash": ""
+  },
+  "Finance/BankManager.cs": {
+    "mtime": 1796754866.3212895,
+    "seen": 1796754896.6070197,
+    "ast_hash": "975a66719cc9f28cf7624bd0ba73ce88",
+    "semantic_hash": ""
+  },
+  "Finance/BankSign.cs": {
+    "mtime": 1796754866.3222084,
+    "seen": 1796754896.6070209,
+    "ast_hash": "9cde649d8e099e3b6540564d5acdb70d",
+    "semantic_hash": ""
+  },
+  "Finance/FinSigns.cs": {
+    "mtime": 1796754866.3222084,
+    "seen": 1796754896.6070218,
+    "ast_hash": "d76df0e85332c5c19e993bdfca1b3a63",
+    "semantic_hash": ""
+  },
+  "Finance/FinanceLedger.cs": {
+    "mtime": 1796754866.3222084,
+    "seen": 1796754896.6070228,
+    "ast_hash": "21bb4b277c8a250a867d6cd01eb04dc0",
+    "semantic_hash": ""
+  },
+  "Finance/LandOffice.cs": {
+    "mtime": 1796754866.3222084,
+    "seen": 1796754896.6070251,
+    "ast_hash": "cf2275a59073f95e02f8b58b4a0da930",
+    "semantic_hash": ""
+  },
+  "Finance/LandOfficeSign.cs": {
+    "mtime": 1796754866.3222084,
+    "seen": 1796754896.6070263,
+    "ast_hash": "49395c2825b2f9f2a0bd680b7c419932",
+    "semantic_hash": ""
+  },
+  "Finance/WorkerManager.cs": {
+    "mtime": 1796754866.3222084,
+    "seen": 1796754896.6070275,
+    "ast_hash": "d45aea8635dfa3c99bf611d98cf01c5c",
+    "semantic_hash": ""
+  },
+  "Fish/AquaFarm.cs": {
+    "mtime": 1796754866.3222084,
+    "seen": 1796754896.6070285,
+    "ast_hash": "14000df1780a1b6e109f92795451bdff",
+    "semantic_hash": ""
+  },
+  "Fish/Dovecote.cs": {
+    "mtime": 1796754866.3232856,
+    "seen": 1796754896.6070292,
+    "ast_hash": "1c43589ca8bc28fa2694e1793618a456",
+    "semantic_hash": ""
+  },
+  "Fish/FishData.cs": {
+    "mtime": 1796754875.767196,
+    "seen": 1796754896.6070309,
+    "ast_hash": "71aee6f059182a22b7fec1cb3c8f7a54",
+    "semantic_hash": ""
+  },
+  "Fish/FishSpot.cs": {
+    "mtime": 1796754866.3232856,
+    "seen": 1796754896.6070316,
+    "ast_hash": "3c3cbfaa4a08da4e82022bf602ea6437",
+    "semantic_hash": ""
+  },
+  "Fish/FishingManager.cs": {
+    "mtime": 1796754866.3232856,
+    "seen": 1796754896.6070328,
+    "ast_hash": "73da798684f03568fe48a641616ce196",
+    "semantic_hash": ""
+  },
+  "Fish/HiveFarm.cs": {
+    "mtime": 1796754866.3232856,
+    "seen": 1796754896.6070335,
+    "ast_hash": "d592ea94775603150abe89c0c95c5ed0",
+    "semantic_hash": ""
+  },
+  "Fish/ProcessingYard.cs": {
+    "mtime": 1796754866.3232856,
+    "seen": 1796754896.607035,
+    "ast_hash": "9d38b8d4a694e73467c755c96e3c830c",
+    "semantic_hash": ""
+  },
+  "Fish/SaudiAnimals.cs": {
+    "mtime": 1796754866.3232856,
+    "seen": 1796754896.6070356,
+    "ast_hash": "21be0a931d066149ec09ad9f752472b1",
+    "semantic_hash": ""
+  },
+  "Graphics/CropVisuals.cs": {
+    "mtime": 1796754866.3232856,
+    "seen": 1796754896.6070366,
+    "ast_hash": "f99be4c2cd07cd6b41bb0838f9a06ba3",
+    "semantic_hash": ""
+  },
+  "Graphics/CropbedVisuals.cs": {
+    "mtime": 1796754866.3246474,
+    "seen": 1796754896.6070375,
+    "ast_hash": "e0f0bf2eb891ebcc0dd3b67642c6c5bb",
+    "semantic_hash": ""
+  },
+  "Graphics/DayNightCycle.cs": {
+    "mtime": 1796754875.767196,
+    "seen": 1796754896.6070385,
+    "ast_hash": "21296fbb1cca731402c0f62fcf6e112d",
+    "semantic_hash": ""
+  },
+  "Graphics/DesertDressing.cs": {
+    "mtime": 1796754866.3246474,
+    "seen": 1796754896.6070392,
+    "ast_hash": "a173c3b7b3aadd1e489c0149ff34a681",
+    "semantic_hash": ""
+  },
+  "Graphics/DesertProps.cs": {
+    "mtime": 1796754866.3246474,
+    "seen": 1796754896.607041,
+    "ast_hash": "a8a9c14b9a3f614a570ec008a931e107",
+    "semantic_hash": ""
+  },
+  "Graphics/DesertWeatherFX.cs": {
+    "mtime": 1796754875.767196,
+    "seen": 1796754896.6070416,
+    "ast_hash": "b29fc6ab1e2c6fd4119c443394252c77",
+    "semantic_hash": ""
+  },
+  "Graphics/FeedbackFX.cs": {
+    "mtime": 1796754866.3246474,
+    "seen": 1796754896.6070428,
+    "ast_hash": "ae6adf9283ca324200c4a9e1621a8c1e",
+    "semantic_hash": ""
+  },
+  "Graphics/GraphicsEnhancer.cs": {
+    "mtime": 1796754875.767196,
+    "seen": 1796754896.6070435,
+    "ast_hash": "824a73ce406da66f4d822baedf8a0677",
+    "semantic_hash": ""
+  },
+  "Graphics/HdrpLook.cs": {
+    "mtime": 1796754875.767196,
+    "seen": 1796754896.6070447,
+    "ast_hash": "2256cc842eccf38f7e94e3f8e7a21099",
+    "semantic_hash": ""
+  },
+  "Graphics/Look/AtmosphereLook.cs": {
+    "mtime": 1796754875.767196,
+    "seen": 1796754896.6070454,
+    "ast_hash": "fbf6a5f59790d991017c31f84d1c7ae8",
+    "semantic_hash": ""
+  },
+  "Graphics/Look/BoneFollower.cs": {
+    "mtime": 1796754866.3256226,
+    "seen": 1796754896.6070466,
+    "ast_hash": "98191e2688c4898b3a221faa6665980c",
+    "semantic_hash": ""
+  },
+  "Graphics/Look/FoliageGrass.cs": {
+    "mtime": 1796754875.767196,
+    "seen": 1796754896.6070473,
+    "ast_hash": "ce5f7aba51ce9cf252fb6fb50d0404b7",
+    "semantic_hash": ""
+  },
+  "Graphics/Look/FoliageMeshes.cs": {
+    "mtime": 1796754875.767196,
+    "seen": 1796754896.6070487,
+    "ast_hash": "5d99eb3136a863ebcab1ca9f49eecf9f",
+    "semantic_hash": ""
+  },
+  "Graphics/Look/GroundLook.cs": {
+    "mtime": 1796754866.3256226,
+    "seen": 1796754896.6070497,
+    "ast_hash": "9dbd7696f79d067acf2e6c3c58bf3678",
+    "semantic_hash": ""
+  },
+  "Graphics/Look/LookLibrary.cs": {
+    "mtime": 1796754875.767196,
+    "seen": 1796754896.6070507,
+    "ast_hash": "0b2de573e004402125f051e8544bb526",
+    "semantic_hash": ""
+  },
+  "Graphics/Look/MaxLook.cs": {
+    "mtime": 1796754875.767196,
+    "seen": 1796754896.6070518,
+    "ast_hash": "f0b308c54425424dcf31ba91f75a95a8",
+    "semantic_hash": ""
+  },
+  "Graphics/Look/ModelLook.cs": {
+    "mtime": 1796754875.767196,
+    "seen": 1796754896.6070528,
+    "ast_hash": "d678a751094cffb19a8e6b2cf4d9611e",
+    "semantic_hash": ""
+  },
+  "Graphics/Look/NpcWardrobe.cs": {
+    "mtime": 1796754875.767196,
+    "seen": 1796754896.6070538,
+    "ast_hash": "e2683e8ba6ab45ee1827f4d1c86f6bd5",
+    "semantic_hash": ""
+  },
+  "Graphics/Look/Vegetation.cs": {
+    "mtime": 1796754866.3256226,
+    "seen": 1796754896.6070547,
+    "ast_hash": "a337d49b230dceda2e39d0662dec8945",
+    "semantic_hash": ""
+  },
+  "Graphics/ProcMesh.cs": {
+    "mtime": 1796754866.3256226,
+    "seen": 1796754896.607056,
+    "ast_hash": "fbdf823398fc2120fceb3ad36677c3a4",
+    "semantic_hash": ""
+  },
+  "Helper/Build.cs": {
+    "mtime": 1796754875.767196,
+    "seen": 1796754896.6070566,
+    "ast_hash": "853fe3b4f418ddbbef05a529595db9bc",
+    "semantic_hash": ""
+  },
+  "Helper/GreenHouseHelper.cs": {
+    "mtime": 1796754866.3267615,
+    "seen": 1796754896.6070576,
+    "ast_hash": "1b1b2036660e8a4da990f0f7335539a5",
+    "semantic_hash": ""
+  },
+  "Helper/LocalizedLabel.cs": {
+    "mtime": 1796754866.3267615,
+    "seen": 1796754896.6070588,
+    "ast_hash": "95682c966f3242073027c73c7ff2184e",
+    "semantic_hash": ""
+  },
+  "Helper/ModelCatalog.cs": {
+    "mtime": 1796754866.3267615,
+    "seen": 1796754896.6070595,
+    "ast_hash": "f154cd588cd045b6d6abdfac3265ad8a",
+    "semantic_hash": ""
+  },
+  "Helper/Rp.cs": {
+    "mtime": 1796754875.767196,
+    "seen": 1796754896.6070602,
+    "ast_hash": "5edd168a0b78205e4ee361aded92c27d",
+    "semantic_hash": ""
+  },
+  "Input/GameInput.cs": {
+    "mtime": 1796754866.3267615,
+    "seen": 1796754896.6070611,
+    "ast_hash": "b85368c914e0597cc50b1e0edac46825",
+    "semantic_hash": ""
+  },
+  "Input/GameSettings.cs": {
+    "mtime": 1796754866.3270786,
+    "seen": 1796754896.6070623,
+    "ast_hash": "e9031de5adc4c80f04828a71c0ecda07",
+    "semantic_hash": ""
+  },
+  "Input/GameSettingsOptions.cs": {
+    "mtime": 1796754866.3271954,
+    "seen": 1796754896.6070635,
+    "ast_hash": "a2cbc509535ec9ac3e14ea0ec76dd948",
+    "semantic_hash": ""
+  },
+  "Input/GamepadBridge.cs": {
+    "mtime": 1796754866.3271954,
+    "seen": 1796754896.6070647,
+    "ast_hash": "68df137af3a5da1db2c61b4d1a41113f",
+    "semantic_hash": ""
+  },
+  "Input/Glyphs.cs": {
+    "mtime": 1796754866.3271954,
+    "seen": 1796754896.607066,
+    "ast_hash": "652aa144f7d9e5b31f3f193ccc335ca9",
+    "semantic_hash": ""
+  },
+  "Input/MenuNav.cs": {
+    "mtime": 1796754866.3271954,
+    "seen": 1796754896.6070666,
+    "ast_hash": "3c7b4a17905416e3da26dc1ce229af8a",
+    "semantic_hash": ""
+  },
+  "Input/MoveFeel.cs": {
+    "mtime": 1796754866.3271954,
+    "seen": 1796754896.6070678,
+    "ast_hash": "e64f8adf9f420e61a4747a8150c43564",
+    "semantic_hash": ""
+  },
+  "Input/SettingsApplier.cs": {
+    "mtime": 1796754866.3271954,
+    "seen": 1796754896.6070688,
+    "ast_hash": "8a4592d8e3369713f2a48cd4f08e4827",
+    "semantic_hash": ""
+  },
+  "Input/ThirdPersonView.cs": {
+    "mtime": 1796754866.3271954,
+    "seen": 1796754896.6070697,
+    "ast_hash": "14f17ca60e3c874086aa0ccb157ec7d4",
+    "semantic_hash": ""
+  },
+  "Learn/CozyAnalytics.cs": {
+    "mtime": 1796754866.3271954,
+    "seen": 1796754896.6070707,
+    "ast_hash": "44a87aa35590945bf910a8d65c613f54",
+    "semantic_hash": ""
+  },
+  "Learn/LearnMode.cs": {
+    "mtime": 1796754866.3284993,
+    "seen": 1796754896.6070716,
+    "ast_hash": "fc019cdc25508da1a63e2c79e3d2eb2f",
+    "semantic_hash": ""
+  },
+  "Life/Carriable.cs": {
+    "mtime": 1796754866.3284993,
+    "seen": 1796754896.6070726,
+    "ast_hash": "a61f6779c64b2e0093a8c450c496b469",
+    "semantic_hash": ""
+  },
+  "Life/HerdManager.cs": {
+    "mtime": 1796754866.3286645,
+    "seen": 1796754896.6070735,
+    "ast_hash": "d34e132dfe0b55c570443daa3af3dab8",
+    "semantic_hash": ""
+  },
+  "Life/LifeModels.cs": {
+    "mtime": 1796754866.3286645,
+    "seen": 1796754896.6070745,
+    "ast_hash": "5640f064376c95f137d21750dfc3986e",
+    "semantic_hash": ""
+  },
+  "Life/LifeUI.cs": {
+    "mtime": 1796754866.3286645,
+    "seen": 1796754896.6070757,
+    "ast_hash": "86e495f67d0a07cf559d01cae327a886",
+    "semantic_hash": ""
+  },
+  "Life/PenBoard.cs": {
+    "mtime": 1796754866.3286645,
+    "seen": 1796754896.6070766,
+    "ast_hash": "d945bfef583ad34f5291028a6e95b9e0",
+    "semantic_hash": ""
+  },
+  "Life/PlayerLife.cs": {
+    "mtime": 1796754866.3286645,
+    "seen": 1796754896.6070776,
+    "ast_hash": "3efbb8b8dade7ec6629aaf32390b70e5",
+    "semantic_hash": ""
+  },
+  "Life/PropSpinner.cs": {
+    "mtime": 1796754866.3286645,
+    "seen": 1796754896.6070786,
+    "ast_hash": "311fbdcc8343519018e56f26af191f14",
+    "semantic_hash": ""
+  },
+  "Localization/ArabicShaper.cs": {
+    "mtime": 1796754866.3286645,
+    "seen": 1796754896.6070797,
+    "ast_hash": "a7501ff2adc425392c104220b066ee42",
+    "semantic_hash": ""
+  },
+  "Localization/Loc.cs": {
+    "mtime": 1796754866.3298101,
+    "seen": 1796754896.6070805,
+    "ast_hash": "17aaed1d2735cd644ff500f51da69b60",
+    "semantic_hash": ""
+  },
+  "Managers/AchievementManager.cs": {
+    "mtime": 1796754866.3298101,
+    "seen": 1796754896.6070814,
+    "ast_hash": "d196af28dacad5282af608b4bc5d0363",
+    "semantic_hash": ""
+  },
+  "Managers/AudioManager.cs": {
+    "mtime": 1796754866.330034,
+    "seen": 1796754896.6070826,
+    "ast_hash": "426cef3c40dadc201e1b11c65ddaccbb",
+    "semantic_hash": ""
+  },
+  "Managers/CampaignManager.cs": {
+    "mtime": 1796754866.330034,
+    "seen": 1796754896.6070836,
+    "ast_hash": "9a4bffa3ecd9efdb2234cb26006a20ab",
+    "semantic_hash": ""
+  },
+  "Managers/Career.cs": {
+    "mtime": 1796754866.330034,
+    "seen": 1796754896.6070843,
+    "ast_hash": "73a1bf7c710bd3f69784288b9b3d579f",
+    "semantic_hash": ""
+  },
+  "Managers/EconomyManager.cs": {
+    "mtime": 1796754866.330034,
+    "seen": 1796754896.6070855,
+    "ast_hash": "9c73dbbfdcc6a43e80bb300a05e6270f",
+    "semantic_hash": ""
+  },
+  "Managers/GameManager.cs": {
+    "mtime": 1796754866.330034,
+    "seen": 1796754896.607087,
+    "ast_hash": "c53aad0aaa0019244c30e661168b78f0",
+    "semantic_hash": ""
+  },
+  "Managers/GameModeDirector.cs": {
+    "mtime": 1796754866.330034,
+    "seen": 1796754896.6070883,
+    "ast_hash": "b149c00dad2e4e48f1049c773756d337",
+    "semantic_hash": ""
+  },
+  "Managers/GameModes.cs": {
+    "mtime": 1796754866.330034,
+    "seen": 1796754896.6070895,
+    "ast_hash": "f603ef1d56940e36f6e32b90bb062c40",
+    "semantic_hash": ""
+  },
+  "Managers/GreenhouseManager.cs": {
+    "mtime": 1796754866.330034,
+    "seen": 1796754896.6070902,
+    "ast_hash": "b196b9aa7354d2996aa8431c5e6636a3",
+    "semantic_hash": ""
+  },
+  "Managers/MarketData.cs": {
+    "mtime": 1796754866.330034,
+    "seen": 1796754896.6070914,
+    "ast_hash": "7f5afc740f596fe6feda48c7e3096504",
+    "semantic_hash": ""
+  },
+  "Managers/MarketManager.cs": {
+    "mtime": 1796754866.330034,
+    "seen": 1796754896.6070924,
+    "ast_hash": "4620f11fa66e951cae75d5612fde0d23",
+    "semantic_hash": ""
+  },
+  "Managers/MissionManager.cs": {
+    "mtime": 1796754866.330034,
+    "seen": 1796754896.6070936,
+    "ast_hash": "07ed7b97f8257f462f984b62b0315969",
+    "semantic_hash": ""
+  },
+  "Managers/RegionContent.cs": {
+    "mtime": 1796754866.330034,
+    "seen": 1796754896.6070948,
+    "ast_hash": "49b14a6c7db58dc77c795c002615fbf3",
+    "semantic_hash": ""
+  },
+  "Managers/Regions.cs": {
+    "mtime": 1796754866.330034,
+    "seen": 1796754896.6070964,
+    "ast_hash": "f880809a2e8751adf4e2266d18100429",
+    "semantic_hash": ""
+  },
+  "Managers/ScenarioManager.cs": {
+    "mtime": 1796754866.330034,
+    "seen": 1796754896.6070974,
+    "ast_hash": "a9f43ce122f272a44d628118d027b324",
+    "semantic_hash": ""
+  },
+  "Managers/UIManager.cs": {
+    "mtime": 1796754866.330034,
+    "seen": 1796754896.607098,
+    "ast_hash": "6b6b702d8556302df364ec541c838dc6",
+    "semantic_hash": ""
+  },
+  "Managers/WebGLOutline.cs": {
+    "mtime": 1796754866.330034,
+    "seen": 1796754896.607099,
+    "ast_hash": "5654dcfe209b360eae4d2887a7106b4d",
+    "semantic_hash": ""
+  },
+  "Multiplayer/ChatSafety.cs": {
+    "mtime": 1796754866.330034,
+    "seen": 1796754896.6071,
+    "ast_hash": "5b4865706abaa4d60262cd916faedea4",
+    "semantic_hash": ""
+  },
+  "Multiplayer/MultiplayerManager.cs": {
+    "mtime": 1796754866.3314438,
+    "seen": 1796754896.607101,
+    "ast_hash": "37ba22812a93f5207f7e686daa077f07",
+    "semantic_hash": ""
+  },
+  "Multiplayer/MultiplayerPanel.cs": {
+    "mtime": 1796754866.3314438,
+    "seen": 1796754896.6071024,
+    "ast_hash": "7b96b48b6ea73d8f53bf9b03aeaf042c",
+    "semantic_hash": ""
+  },
+  "Multiplayer/NetIds.cs": {
+    "mtime": 1796754866.3314438,
+    "seen": 1796754896.6071036,
+    "ast_hash": "2e853fc35c5dbd762489a2d2448f545a",
+    "semantic_hash": ""
+  },
+  "Multiplayer/NetProtocol.cs": {
+    "mtime": 1796754866.3314438,
+    "seen": 1796754896.6071048,
+    "ast_hash": "321bcb4542fee34cda4c23062676eca9",
+    "semantic_hash": ""
+  },
+  "Multiplayer/NetSession.cs": {
+    "mtime": 1796754866.3314438,
+    "seen": 1796754896.6071055,
+    "ast_hash": "14b19e874c997ded5ac10a6535636644",
+    "semantic_hash": ""
+  },
+  "Multiplayer/NetcodeBackend.cs": {
+    "mtime": 1796754866.3314438,
+    "seen": 1796754896.6071064,
+    "ast_hash": "2fa4ce88584e91911d18c4dfe18cd08b",
+    "semantic_hash": ""
+  },
+  "Multiplayer/OnlineServices.cs": {
+    "mtime": 1796754866.3314438,
+    "seen": 1796754896.6071076,
+    "ast_hash": "9b85f2bd3bde6f61baa673853370e64f",
+    "semantic_hash": ""
+  },
+  "Multiplayer/PlayerNames.cs": {
+    "mtime": 1796754866.3314438,
+    "seen": 1796754896.6071086,
+    "ast_hash": "a0320954f107a7146ab0a362b3d6d8e4",
+    "semantic_hash": ""
+  },
+  "Multiplayer/RemotePlayer.cs": {
+    "mtime": 1796754866.3314438,
+    "seen": 1796754896.6071095,
+    "ast_hash": "1ab9b42d57891b7dd96a61301103bcdb",
+    "semantic_hash": ""
+  },
+  "Multiplayer/UgsOnlineServices.cs": {
+    "mtime": 1796754866.3314438,
+    "seen": 1796754896.6071107,
+    "ast_hash": "7f0106e16eccd8f797fcbb123fb644dd",
+    "semantic_hash": ""
+  },
+  "Sponsors/SponsorManager.cs": {
+    "mtime": 1796754866.3324132,
+    "seen": 1796754896.6071117,
+    "ast_hash": "9799f7c06ca47d883d0d6742817e7953",
+    "semantic_hash": ""
+  },
+  "UI/Billboard.cs": {
+    "mtime": 1796754866.3326726,
+    "seen": 1796754896.607115,
+    "ast_hash": "dbbf9145e7db12e69f30fdc91c9ebee9",
+    "semantic_hash": ""
+  },
+  "UI/ContextHelp.cs": {
+    "mtime": 1796754866.3327534,
+    "seen": 1796754896.6071157,
+    "ast_hash": "5e72ce86452152d59754909853d48bf0",
+    "semantic_hash": ""
+  },
+  "UI/ControlsTutorial.cs": {
+    "mtime": 1796754866.3327534,
+    "seen": 1796754896.6071167,
+    "ast_hash": "82ab35070e3d9b066dbbb25e5e97e70d",
+    "semantic_hash": ""
+  },
+  "UI/EconomyPages.cs": {
+    "mtime": 1796754866.3327534,
+    "seen": 1796754896.607118,
+    "ast_hash": "10f5496d9b513dee85e16c1873c8872a",
+    "semantic_hash": ""
+  },
+  "UI/FarmInfoScreen.cs": {
+    "mtime": 1796754866.3327534,
+    "seen": 1796754896.6071193,
+    "ast_hash": "03a3362a45b376e1d2ca5f810442038b",
+    "semantic_hash": ""
+  },
+  "UI/GameHUD.cs": {
+    "mtime": 1796754866.3327534,
+    "seen": 1796754896.6071203,
+    "ast_hash": "0d4f3fad53824990df172b0e1634222e",
+    "semantic_hash": ""
+  },
+  "UI/GameMenu.cs": {
+    "mtime": 1796754866.3327534,
+    "seen": 1796754896.6071215,
+    "ast_hash": "7a12a3dcf8a3f43595ac8328bf0efe79",
+    "semantic_hash": ""
+  },
+  "UI/GameMenuFrontEnd.cs": {
+    "mtime": 1796754866.3327534,
+    "seen": 1796754896.6071224,
+    "ast_hash": "7da2ba682c359953b7872d3908e870b6",
+    "semantic_hash": ""
+  },
+  "UI/GameMenuSettings.cs": {
+    "mtime": 1796754866.3327534,
+    "seen": 1796754896.6071231,
+    "ast_hash": "371d0d1589728982fe40c107ebb3de05",
+    "semantic_hash": ""
+  },
+  "UI/GpsRoute.cs": {
+    "mtime": 1796754866.3327534,
+    "seen": 1796754896.6071243,
+    "ast_hash": "618d5ffc83105beb844a87f430afe89a",
+    "semantic_hash": ""
+  },
+  "UI/InteractionPromptUI.cs": {
+    "mtime": 1796754866.3327534,
+    "seen": 1796754896.607125,
+    "ast_hash": "d4d8f2e61777b3dd32ba91116f4b7dbd",
+    "semantic_hash": ""
+  },
+  "UI/LoadingOverlay.cs": {
+    "mtime": 1796754866.3327534,
+    "seen": 1796754896.607126,
+    "ast_hash": "59c16ded981dd30f7bc7d3f717770a09",
+    "semantic_hash": ""
+  },
+  "UI/LoadingScreen.cs": {
+    "mtime": 1796754866.3327534,
+    "seen": 1796754896.6071267,
+    "ast_hash": "37e9617a4fc4668364dd2aed03e5fd4e",
+    "semantic_hash": ""
+  },
+  "UI/MainMenuScene.cs": {
+    "mtime": 1796754866.3327534,
+    "seen": 1796754896.607128,
+    "ast_hash": "76209c103e60edc998e62ba871cdbbf4",
+    "semantic_hash": ""
+  },
+  "UI/MenuClick.cs": {
+    "mtime": 1796754866.3327534,
+    "seen": 1796754896.6071286,
+    "ast_hash": "20ea262aa37b354da2dc9cb62f4b2474",
+    "semantic_hash": ""
+  },
+  "UI/MenuKit.cs": {
+    "mtime": 1796754866.3327534,
+    "seen": 1796754896.6071293,
+    "ast_hash": "e303907e65c7116a7141293644bf157e",
+    "semantic_hash": ""
+  },
+  "UI/MenuPages.cs": {
+    "mtime": 1796754866.3327534,
+    "seen": 1796754896.60713,
+    "ast_hash": "34edaa4b6c77fa466c584813b14962a6",
+    "semantic_hash": ""
+  },
+  "UI/Minimap.cs": {
+    "mtime": 1796754875.767196,
+    "seen": 1796754896.6071312,
+    "ast_hash": "397056ccafbdf84eb65ac0acb21b8a17",
+    "semantic_hash": ""
+  },
+  "UI/MinimapIcon.cs": {
+    "mtime": 1796754866.3327534,
+    "seen": 1796754896.607132,
+    "ast_hash": "cd26fa5b7ab1d2f166abf7ebfa4f4f33",
+    "semantic_hash": ""
+  },
+  "UI/ObjectiveMarker.cs": {
+    "mtime": 1796754866.3327534,
+    "seen": 1796754896.6071332,
+    "ast_hash": "8619972f0b5579053d29dad048b96659",
+    "semantic_hash": ""
+  },
+  "UI/SaveSlots.cs": {
+    "mtime": 1796754866.3327534,
+    "seen": 1796754896.6071339,
+    "ast_hash": "312045b36e6f91d0a344c51c551c55e9",
+    "semantic_hash": ""
+  },
+  "UI/ShopUI.cs": {
+    "mtime": 1796754866.3327534,
+    "seen": 1796754896.6071353,
+    "ast_hash": "8177905f112c20d3ef2285b4938db4c8",
+    "semantic_hash": ""
+  },
+  "UI/StoryIntro.cs": {
+    "mtime": 1796754866.3327534,
+    "seen": 1796754896.607136,
+    "ast_hash": "964a3593f6dda3a501479fcd7596abf5",
+    "semantic_hash": ""
+  },
+  "UI/TouchControls.cs": {
+    "mtime": 1796754866.3327534,
+    "seen": 1796754896.607137,
+    "ast_hash": "718b2c5bb77ca53898b1a504ef004f08",
+    "semantic_hash": ""
+  },
+  "UI/TutorialOverlay.cs": {
+    "mtime": 1796754866.3327534,
+    "seen": 1796754896.6071377,
+    "ast_hash": "5f07501945352ca9a90f0a688dce011c",
+    "semantic_hash": ""
+  },
+  "UI/UiKit.cs": {
+    "mtime": 1796754866.3327534,
+    "seen": 1796754896.6071386,
+    "ast_hash": "aefe62f4166ff6921785c1ac60ce0889",
+    "semantic_hash": ""
+  },
+  "UI/UiMotion.cs": {
+    "mtime": 1796754866.3351955,
+    "seen": 1796754896.6071393,
+    "ast_hash": "001e91593befe3a68fce3b467ff4051f",
+    "semantic_hash": ""
+  },
+  "UI/UiText.cs": {
+    "mtime": 1796754866.3351955,
+    "seen": 1796754896.6071403,
+    "ast_hash": "8269695d9ce01b5b098b51715a2604ef",
+    "semantic_hash": ""
+  },
+  "Utilities/UtilitiesUI.cs": {
+    "mtime": 1796754866.3351955,
+    "seen": 1796754896.6071415,
+    "ast_hash": "9363537005092a17c18aed926a433848",
+    "semantic_hash": ""
+  },
+  "Utilities/UtilityGrid.cs": {
+    "mtime": 1796754866.3357744,
+    "seen": 1796754896.6071422,
+    "ast_hash": "8d4a4f1339065f6e2a3ef7fcbe1da4b4",
+    "semantic_hash": ""
+  },
+  "Utilities/UtilityHooks.cs": {
+    "mtime": 1796754866.3357744,
+    "seen": 1796754896.607143,
+    "ast_hash": "bd4e59e70c8aa8663ca1a7dbc8464d1a",
+    "semantic_hash": ""
+  },
+  "Utilities/UtilityModel.cs": {
+    "mtime": 1796754866.3357744,
+    "seen": 1796754896.607144,
+    "ast_hash": "5808dca2e060381c1c82f196ca17c278",
+    "semantic_hash": ""
+  },
+  "Utilities/UtilityPart.cs": {
+    "mtime": 1796754866.3357744,
+    "seen": 1796754896.6071455,
+    "ast_hash": "5c4cd5e8c68c10368fa891af9500bb7b",
+    "semantic_hash": ""
+  },
+  "Utilities/UtilityYard.cs": {
+    "mtime": 1796754866.3357744,
+    "seen": 1796754896.6071463,
+    "ast_hash": "985cf4293696253b843913b67c8c3a09",
+    "semantic_hash": ""
+  },
+  "Vehicle/DeliveryZone.cs": {
+    "mtime": 1796754866.3357744,
+    "seen": 1796754896.6071472,
+    "ast_hash": "26e08500b8bfb17db6cf90433bc914ca",
+    "semantic_hash": ""
+  },
+  "Vehicle/DriveAssists.cs": {
+    "mtime": 1796754866.3362784,
+    "seen": 1796754896.607148,
+    "ast_hash": "365ced30ccb71389ee1fb2b1459102c5",
+    "semantic_hash": ""
+  },
+  "Vehicle/Drivetrain.cs": {
+    "mtime": 1796754866.3362784,
+    "seen": 1796754896.6071491,
+    "ast_hash": "97f6acf430cea18cbdb245c478c8d1cb",
+    "semantic_hash": ""
+  },
+  "Vehicle/FarmTruck.cs": {
+    "mtime": 1796754866.3362784,
+    "seen": 1796754896.6071498,
+    "ast_hash": "fd7e87e1e8d67ea3cf6d64a510af80f1",
+    "semantic_hash": ""
+  },
+  "Vehicle/ParkedImplement.cs": {
+    "mtime": 1796754866.3362784,
+    "seen": 1796754896.6071506,
+    "ast_hash": "dea59653bdf9c29f226b0dccf9f4373a",
+    "semantic_hash": ""
+  },
+  "Vehicle/Tractor.cs": {
+    "mtime": 1796754866.3362784,
+    "seen": 1796754896.6071513,
+    "ast_hash": "44d2b095aac322331caedaade6715d4e",
+    "semantic_hash": ""
+  },
+  "Vehicle/TractorHitch.cs": {
+    "mtime": 1796754866.3362784,
+    "seen": 1796754896.6071522,
+    "ast_hash": "776f0842d03f8128ee724136fb622f79",
+    "semantic_hash": ""
+  },
+  "Vehicle/Vehicle.cs": {
+    "mtime": 1796754866.3362784,
+    "seen": 1796754896.6071532,
+    "ast_hash": "f4e171fb64184ca90d235e74c2b41caf",
+    "semantic_hash": ""
+  },
+  "Vehicle/VehicleConfig.cs": {
+    "mtime": 1796754875.767196,
+    "seen": 1796754896.6071541,
+    "ast_hash": "db59864a4164bb556c7e34031e89c894",
+    "semantic_hash": ""
+  },
+  "Vehicle/VehicleObstacles.cs": {
+    "mtime": 1796754866.3362784,
+    "seen": 1796754896.6071548,
+    "ast_hash": "be06e42455d891a432a6c867060e08a0",
+    "semantic_hash": ""
+  },
+  "Vehicle/VehicleSpawner.cs": {
+    "mtime": 1796754866.3362784,
+    "seen": 1796754896.607156,
+    "ast_hash": "7ea88787daea8c3b948e2c38762afc32",
+    "semantic_hash": ""
+  },
+  "Vehicle/VehicleSwitcher.cs": {
+    "mtime": 1796754866.3362784,
+    "seen": 1796754896.607157,
+    "ast_hash": "57280d0f53a1021ca3b70744425493b4",
+    "semantic_hash": ""
+  },
+  "Vehicle/VehicleVisuals.cs": {
+    "mtime": 1796754875.767196,
+    "seen": 1796754896.6071577,
+    "ast_hash": "cdd14f4e138ce55a63a1490bba4afb4e",
+    "semantic_hash": ""
+  },
+  "World/OpenWorld.cs": {
+    "mtime": 1796754866.3362784,
+    "seen": 1796754896.607159,
+    "ast_hash": "ca791ea652660168bf7bc8942b5ca191",
+    "semantic_hash": ""
+  },
+  "World/StuckRescue.cs": {
+    "mtime": 1796754866.3376846,
+    "seen": 1796754896.6071599,
+    "ast_hash": "64aebc7275a05a2aea2c9c3912d8be62",
+    "semantic_hash": ""
+  },
+  "World/TownCar.cs": {
+    "mtime": 1796754866.3376846,
+    "seen": 1796754896.6071606,
+    "ast_hash": "894f8d9b54000e780877865495927f46",
+    "semantic_hash": ""
+  },
+  "World/TownShop.cs": {
+    "mtime": 1796754866.3376846,
+    "seen": 1796754896.6071613,
+    "ast_hash": "26a181b37d629e0f98e517a20436b614",
+    "semantic_hash": ""
+  },
+  "World/TownWalker.cs": {
+    "mtime": 1796754866.3376846,
+    "seen": 1796754896.607162,
+    "ast_hash": "c0b7fad548155d9c8a07843a45b7b09c",
+    "semantic_hash": ""
+  },
+  "World/Walkable.cs": {
+    "mtime": 1796754866.3376846,
+    "seen": 1796754896.6071632,
+    "ast_hash": "763f4b0a4a0863e718b406aa6d64b594",
+    "semantic_hash": ""
+  },
+  "World/WorldBuildings.cs": {
+    "mtime": 1796754866.3376846,
+    "seen": 1796754896.607164,
+    "ast_hash": "e49a5824a87e7959640c9259bf943879",
+    "semantic_hash": ""
+  },
+  "World/WorldLand.cs": {
+    "mtime": 1796754866.3376846,
+    "seen": 1796754896.6071646,
+    "ast_hash": "f4dc947ca015185d9ee549f8c2ab0bda",
+    "semantic_hash": ""
+  },
+  "World/WorldLandSign.cs": {
+    "mtime": 1796754866.3376846,
+    "seen": 1796754896.6071658,
+    "ast_hash": "c0ffc97b5d0fe78fd7a840457db9ef6e",
+    "semantic_hash": ""
+  },
+  "World/WorldLayout.cs": {
+    "mtime": 1796754866.3376846,
+    "seen": 1796754896.6071665,
+    "ast_hash": "95cb459683dc32f630059a74c2c7cca5",
+    "semantic_hash": ""
+  },
+  "World/WorldMap.cs": {
+    "mtime": 1796754866.3376846,
+    "seen": 1796754896.6071675,
+    "ast_hash": "7d53403e6e7bcb621935234cb6e48dcd",
+    "semantic_hash": ""
+  },
+  "World/WorldMesh.cs": {
+    "mtime": 1796754866.3376846,
+    "seen": 1796754896.6071682,
+    "ast_hash": "359aad5a1ffc0e43fbe3bfb1087b2f96",
+    "semantic_hash": ""
+  },
+  "World/WorldRim.cs": {
+    "mtime": 1796754866.3376846,
+    "seen": 1796754896.607169,
+    "ast_hash": "2f7024eb478883b5507fa91e673ccd07",
+    "semantic_hash": ""
+  },
+  "World/WorldShape.cs": {
+    "mtime": 1796754866.3376846,
+    "seen": 1796754896.6071699,
+    "ast_hash": "2532b59b88f264d1d79456669b6d0961",
+    "semantic_hash": ""
+  },
+  "World/WorldTown.cs": {
+    "mtime": 1796754866.3376846,
+    "seen": 1796754896.6071708,
+    "ast_hash": "faa3128a3ff523ace284df191ddb6b11",
+    "semantic_hash": ""
+  }
+}

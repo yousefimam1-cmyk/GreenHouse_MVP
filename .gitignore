@@ -28,3 +28,4 @@ Tests/Headless/*.dll
 
 # Packaged releases (zip / installer)
 [Rr]elease/
+graphify-out/cache/
