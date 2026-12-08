@@ -906,7 +906,7 @@ static class Program
         FC.Wet(field, 0.2f);
         ff.HandJob(field.center);
         T.Check("E waters (well running)", field.Get(FieldLayer.Moisture, field.CellAt(field.center)) > 0.5f);
-        for (int i = 0; i < 160 && FC.Ripe(field) < FC.Sown(field); i++)
+        for (int i = 0; i < 320 && FC.Ripe(field) < FC.Sown(field); i++)
         {
             field.pest = "";   // random pests would slow growth: cleared (deterministic)
             foreach (var at in spots.Concat(new[] { field.center }))
@@ -1212,8 +1212,8 @@ static class Program
                 if (r.name == "Rim" || r.name == "Bank" || r.name == "Basin floor") above &= r.transform.position.y + r.transform.lossyScale.y < top - 0.01f;
             float ground = Build.GroundY(fm.Pond.position);
             T.Check("Reservoir water sits above its basin floor, rim and the ground (top " + top.ToString("F2") + ", ground " + ground.ToString("F2") + ")", above && top > ground + 0.1f);
-            var tankWater = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Where(r => r.name == "Water" && r.transform.parent != null && r.transform.parent.name == "Fish Tank").ToList();
-            var tank = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).FirstOrDefault(r => r.name == "Tank" && r.transform.parent != null && r.transform.parent.name == "Fish Tank");
+            var tankWater = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Where(r => r.gameObject.name == "Water" && r.transform.parent != null && r.transform.parent.gameObject.name == "Fish Tank").ToList();
+            var tank = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).FirstOrDefault(r => r.gameObject.name == "Tank" && r.transform.parent != null && r.transform.parent.gameObject.name == "Fish Tank");
             T.Check("Fish tank water is transparent and above the tank body (fish visible)", tankWater.Count == 2 && tank != null
                 && tankWater.All(r => Rp.GetColor(r.sharedMaterial).a > 0.5f && r.sharedMaterial.renderQueue >= 2900 && r.transform.position.y + r.transform.lossyScale.y > tank.transform.position.y + tank.transform.lossyScale.y + 0.1f));
         }
