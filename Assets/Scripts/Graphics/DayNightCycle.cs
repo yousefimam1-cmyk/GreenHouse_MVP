@@ -5,6 +5,8 @@ using UnityEngine;
 /// Moves the sun with the in-game clock (day starts 06:00; full cycle = WorldClock.secondsPerDay), dims light
 /// and sky at night, and turns on vehicle headlights and lamps at the pads after dusk. Weather dims the sun too.
 /// The scene's baked lighting stays as it is; this only drives the real-time sun, ambient and skybox exposure.
+/// On HDRP the RenderSettings ambient / skybox are ignored: HdrpLook matches exposure and sky ambient to the sun set here
+/// (the clear-noon intensity is recorded as HdrpLook.SunReference, so any light unit scale stays consistent).
 /// </summary>
 public class DayNightCycle : MonoBehaviour
 {
@@ -25,7 +27,7 @@ public class DayNightCycle : MonoBehaviour
     {
         sun = RenderSettings.sun;
         if (sun == null) foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.type == LightType.Directional) { sun = l; break; }
-        if (sun != null) { sunIntensity = sun.intensity; sunBaseRot = sun.transform.rotation; }
+        if (sun != null) { sunIntensity = sun.intensity; sunBaseRot = sun.transform.rotation; HdrpLook.SetSunReference(sunIntensity); }
         ambientIntensity = RenderSettings.ambientIntensity;
         ambientColor = RenderSettings.ambientLight;
         if (RenderSettings.skybox != null)

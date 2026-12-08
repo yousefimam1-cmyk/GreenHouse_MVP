@@ -20,6 +20,48 @@ static class LookTests
     }
     static bool Pink(Material m) => m == null || m.shader == null || !m.shader.isSupported || m.shader.name == "Hidden/InternalErrorShader" || m.shader.name == "Standard" || m.shader.name.StartsWith("Legacy Shaders/");
 
+    /// <summary>Exposure / ambient matched to the sun: bright day, playable (darker) night, rain in between, any unit scale.</summary>
+    static void ExposureChecks(HdrpLook hd)
+    {
+        float r = HdrpLook.SunReference;
+        float day = HdrpLook.ExposureForSun(r, r), night = HdrpLook.ExposureForSun(r * 0.22f, r), rainNight = HdrpLook.ExposureForSun(r * 0.22f * 0.45f, r);
+        float rain = HdrpLook.ExposureForSun(r * 0.45f, r), heat = HdrpLook.ExposureForSun(r * 1.2f, r);
+        T.Check("Exposure: day EV in the calibrated range (" + day.ToString("F2") + ", legacy 1-lux sun) and a touch brighter than the URP calibration",
+            day <= Rp.ExposureEV && day > Rp.ExposureEV - 0.6f, day + " vs " + Rp.ExposureEV);
+        // relative brightness of a surface = light * 2^-EV: night stays darker than day but far above the raw 22 % moonlight
+        Func<float, float, float> seen = (light, ev) => light * (float)Math.Pow(2, -ev);
+        float nightRel = seen(0.22f, night) / seen(1f, day), rainNightRel = seen(0.099f, rainNight) / seen(1f, day);
+        T.Check("Exposure: night lifted (" + (nightRel * 100f).ToString("F0") + "% of day, raw moonlight 22%), still darker than day, floor capped",
+            night < day && nightRel > 0.4f && nightRel < 0.9f && day - rainNight <= HdrpLook.MaxNightLiftEV + 0.001f && rainNightRel > 0.2f, night + " " + rainNight);
+        T.Check("Exposure: rain brighter-exposed than a clear day, heatwave slightly darker-exposed (no blow-out)", rain < day && heat > day && heat - day < 0.2f);
+        float phys = HdrpLook.ExposureForSun(100000f, 100000f), physNight = HdrpLook.ExposureForSun(22000f, 100000f);
+        T.Check("Exposure: a physical 100 000 lux sun gets EV 13-15 (" + phys.ToString("F2") + "), same look as the legacy scale",
+            phys > 13f && phys < 15f && Math.Abs((phys - day) - (float)(Math.Log(100000, 2))) < 0.01f && Math.Abs((physNight - phys) - (night - day)) < 0.01f);
+        T.Check("Exposure: always inside the hard limits (no black / white frame on odd sun values)",
+            HdrpLook.ExposureForSun(0f, r) >= HdrpLook.MinExposureEV && HdrpLook.ExposureForSun(1e9f, r) <= HdrpLook.MaxExposureEV && !float.IsNaN(HdrpLook.ExposureForSun(-1f, 0f)));
+        T.Check("Ambient: sky diffuse lifted by day, more at night", HdrpLook.AmbientForSun(r, r) >= 1.2f && HdrpLook.AmbientForSun(r * 0.22f, r) > HdrpLook.AmbientForSun(r, r) && HdrpLook.AmbientForSun(0f, r) <= 2f);
+        int p0 = GraphicsEnhancer.Preset; bool same = true; float ev0 = float.NaN;
+        for (int p = 0; p < GraphicsEnhancer.PresetCount; p++)
+        {
+            GraphicsEnhancer.SetPreset(p); FakeEngine.Tick(0.05f);
+            if (hd == null) { same = false; break; }
+            if (float.IsNaN(ev0)) ev0 = hd.AppliedExposureEV;
+            same &= Math.Abs(hd.AppliedExposureEV - ev0) < 0.001f && Math.Abs(hd.AppliedExposureEV - HdrpLook.TargetExposureEV) < 0.001f
+                && hd.AppliedExposureEV >= HdrpLook.MinExposureEV && hd.AppliedExposureEV <= HdrpLook.MaxExposureEV && hd.AppliedAmbient >= 1f;
+        }
+        GraphicsEnhancer.SetPreset(p0); FakeEngine.Tick(0.05f);
+        T.Check("Exposure: every preset applies the sun-matched EV and sky ambient (" + ev0.ToString("F2") + ")", same);
+        var sun = RenderSettings.sun;
+        if (sun != null && hd != null)
+        {
+            float keep = sun.intensity;
+            sun.intensity = r * 0.22f; hd.SyncExposure(); float evN = hd.AppliedExposureEV, ambN = hd.AppliedAmbient;
+            sun.intensity = r; hd.SyncExposure(); float evD = hd.AppliedExposureEV, ambD = hd.AppliedAmbient;
+            sun.intensity = keep; hd.SyncExposure();
+            T.Check("Exposure: the volume follows the sun (night " + evN.ToString("F2") + " < day " + evD.ToString("F2") + ", ambient " + ambN.ToString("F2") + " > " + ambD.ToString("F2") + ")", evN < evD && ambN > ambD);
+        }
+    }
+
     static void Boot()
     {
         Program.BuildWorld();
@@ -164,7 +206,8 @@ static class LookTests
             urp.shadowDistance + " " + urp.shadowCascadeCount + " " + urp.hdrGrading + " " + QualitySettings.GetQualityLevel());
         float evUltra = hd != null ? hd.AppliedExposureEV : 99f;
         T.Check("Look: Ultra = HDRP physical sky with volumetric clouds, volumetric fog, SSAO, contact shadows, SSR (no legacy probe)",
-            hd != null && hd.CloudsOn && hd.VolumetricFogOn && hd.SsaoOn && hd.ContactShadowsOn && hd.SsrOn && !atmo.ProbeActive && Math.Abs(evUltra - Rp.ExposureEV) < 0.001f);
+            hd != null && hd.CloudsOn && hd.VolumetricFogOn && hd.SsaoOn && hd.ContactShadowsOn && hd.SsrOn && !atmo.ProbeActive && Math.Abs(evUltra - HdrpLook.TargetExposureEV) < 0.001f);
+        ExposureChecks(hd);
         // ---- max look (MaxLook): 2K textures + parallax on Ultra, water and character shaders on High / Ultra
         Func<Texture, int> W = t => t != null ? t.width : 0;
         var sandU = LookLibrary.Get(LookMat.Sand);

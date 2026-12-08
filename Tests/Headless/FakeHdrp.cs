@@ -38,6 +38,7 @@ namespace UnityEngine.Rendering.HighDefinition
     public class ScreenSpaceAmbientOcclusion : VolumeComponent { public VolumeParameter<float> intensity; }
     public class ContactShadows : VolumeComponent { public VolumeParameter<bool> enable; public VolumeParameter<float> length; }
     public class ScreenSpaceReflection : VolumeComponent { public VolumeParameter<bool> enabled; }
+    public class IndirectLightingController : VolumeComponent { public VolumeParameter<float> indirectDiffuseLightingMultiplier, reflectionLightingMultiplier; }
     public class HDShadowSettings : VolumeComponent { public VolumeParameter<float> maxShadowDistance; public VolumeParameter<int> cascadeShadowSplitCount; }
 
     public enum FrameSettingsField { ShadowMaps = 20, SSR = 23, SSAO = 24, ContactShadows = 21, Volumetrics = 28, VolumetricClouds = 79, Postprocess = 15 }

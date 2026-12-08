@@ -94,7 +94,7 @@ public class WorldClock : MonoBehaviour
     {
         sun = RenderSettings.sun;
         if (sun == null) foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.type == LightType.Directional) { sun = l; break; }
-        if (sun != null) sunBaseIntensity = sun.intensity;
+        if (sun != null) { sunBaseIntensity = sun.intensity; HdrpLook.SetSunReference(sunBaseIntensity); }
         BuildRain();
         ApplyWeatherVisuals();
         InvokeRepeating(nameof(SaveState), 10f, 10f);
