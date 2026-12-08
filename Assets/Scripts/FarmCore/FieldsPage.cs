@@ -7,16 +7,19 @@ using UnityEngine;
 /// product, sprayer product, sowing density, map layer) and then every field with its ground, crop and stage, soil water,
 /// the soil test (when sampled this season), expected yield, limiting factor with advice, pests, rotation, the irrigation
 /// serving it, water and cost this crop and the yield history. Up / Down picks a row, Left / Right changes a setting,
-/// Enter on a field opens the irrigation planner there (on a setting row it changes the setting too).
+/// Enter on a field opens the irrigation planner there (on a setting row it changes the setting too); on a field row
+/// Left / Right picks a planting planner action instead (plan 1-3, apply best plan - see PlantingPlanner).
 /// FarmInfoScreen hosts the page (it calls Text / Input); Q on a field opens it on that field.
 /// </summary>
 public static class FieldsPage
 {
     public const int SettingRows = 5, FieldsShown = 3;
     public static int Row { get; private set; }
+    /// <summary>On a field row, what Enter does (PlantingPlanner.ActionName): irrigation planner, plan 1-3, apply best plan.</summary>
+    public static int FieldAction { get; private set; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() => Row = 0;
+    private static void ResetStatics() { Row = 0; FieldAction = 0; }
 
     /// <summary>The Fields page as an object others can call (FarmFieldObject's Q); null without the info screen.</summary>
     public static FieldsPageHandle Instance => FarmInfoScreen.Instance != null ? FieldsPageHandle.One : null;
@@ -56,6 +59,7 @@ public static class FieldsPage
             case 3: ff.CycleDensity(dir); return true;
             case 4: ff.CycleMapLayer(dir); return true;
         }
+        if (SelectedField != null) { int n = PlantingPlanner.ActionCount; FieldAction = ((FieldAction + dir) % n + n) % n; return true; }
         return false;
     }
 
@@ -63,6 +67,7 @@ public static class FieldsPage
     public static bool Confirm()
     {
         var f = SelectedField;
+        if (f != null && Mathf.Clamp(FieldAction, 0, PlantingPlanner.ActionCount - 1) > 0) { PlantingPlanner.DoAction(f, FieldAction); return true; }
         if (f != null) { if (IrrigationPlanner.Instance != null) { if (FarmInfoScreen.Instance != null) FarmInfoScreen.Instance.Close(); IrrigationPlanner.Instance.Open(f); } return true; }
         return Adjust(1);
     }
@@ -95,6 +100,7 @@ public static class FieldsPage
             var f = ff.Fields[k];
             sb.Append("\n\n").Append(Loc.Display(Sel(SettingRows + k, "<b>" + FarmFields.FieldName(f) + "</b> · " + FcText.Area(f.Area))));
             foreach (var line in FieldLines(f)) sb.Append('\n').Append("    ").Append(Loc.Display(line));
+            if (SettingRows + k == Row) foreach (var line in PlantingPlanner.Lines(f, Mathf.Clamp(FieldAction, 0, PlantingPlanner.ActionCount - 1))) sb.Append('\n').Append("    ").Append(Loc.Display(line));
         }
         if (ff.Fields.Count > FieldsShown) sb.Append("\n\n").Append(Loc.Display(FcText.R("Fields") + " " + (first + 1) + "-" + Mathf.Min(ff.Fields.Count, first + FieldsShown) + " / " + ff.Fields.Count));
         return sb.ToString();

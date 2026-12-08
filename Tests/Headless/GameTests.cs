@@ -1020,6 +1020,7 @@ static class Program
         EventsFinTests.Run(args[0]);
         EventDirector.RandomEventsEnabled = false;
         FarmCoreTests.Run();
+        PlantingTests.Run();
 
         LifeTests.BeforeSave();
         FarmCoreTests.BeforeSave();

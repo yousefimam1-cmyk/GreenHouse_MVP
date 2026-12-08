@@ -84,6 +84,7 @@ public class FarmFields : MonoBehaviour
         GameEvents.NewGameStarted += OnNewGame;
         GameEvents.RegionChanged += OnRegion;
         GameEvents.UpgradeBought += OnBought;
+        FieldEvents.Planted += PlantingPlanner.OnPlanted;
         if (!HudLines.Status.Contains(hudLine)) HudLines.Status.Add(hudLine);
     }
 
@@ -93,6 +94,7 @@ public class FarmFields : MonoBehaviour
         GameEvents.NewGameStarted -= OnNewGame;
         GameEvents.RegionChanged -= OnRegion;
         GameEvents.UpgradeBought -= OnBought;
+        FieldEvents.Planted -= PlantingPlanner.OnPlanted;
         SaveAll();
     }
 
@@ -604,6 +606,7 @@ public class FarmFields : MonoBehaviour
         f.sampledDay = WorldClock.Instance != null ? WorldClock.Instance.Day : 0;
         f.SaveDirty = true;
         GameEvents.RaiseCustom("soilSample", 1f);
+        PlantingPlanner.OnSampled();
         var s = FarmSim.Summarize(f);
         FcText.Say(FieldName(f) + " - " + FcText.R("Soil test") + ": " + TestLine(s));
         return true;
@@ -918,6 +921,7 @@ public class FarmFields : MonoBehaviour
     private void OnNewGame()
     {
         ClearState();
+        PlantingPlanner.ResetAll();
         // land office and open-world fields go back on sale; the farm's own fields start with fresh soil
         foreach (var f in Fields.ToArray()) if (f.source != "farm") RemoveField(f, true);
         foreach (var f in Fields) { f.ResetSoil(FcData.CurrentRegion); SaveField(f); }
