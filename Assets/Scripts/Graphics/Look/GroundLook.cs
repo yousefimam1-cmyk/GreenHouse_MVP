@@ -216,7 +216,8 @@ public static class GroundLook
         var look = MeshLook(b, role);
         if (!LookLibrary.IsTextured(look)) return;     // keep the plain colour when the textures are not available
         // same UVs as the terrain's layer (terrain-local position / tile size), so mesh and terrain line up
-        Vector3 terrainOrigin = Terrain.activeTerrain != null ? Terrain.activeTerrain.transform.position : Vector3.zero;
+        var core = OpenWorld.CoreTerrain != null ? OpenWorld.CoreTerrain : Terrain.activeTerrain;   // the scene terrain, not a world tile
+        Vector3 terrainOrigin = core != null ? core.transform.position : Vector3.zero;
         if (mf != null && mf.sharedMesh != null) LookLibrary.PlanarUV(mf.sharedMesh, r.transform.position - terrainOrigin, LookLibrary.TileSize(look) * 1.6f);
         r.sharedMaterial = MeshMaterial(b, role);
     }

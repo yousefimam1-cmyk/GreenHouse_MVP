@@ -175,11 +175,17 @@ public static class Build
         return Physics.Raycast(new Vector3(pos.x, pos.y + 60f, pos.z), Vector3.down, out hit, 200f, GroundMask, QueryTriggerInteraction.Ignore);
     }
 
+    /// <summary>
+    /// Ground height at pos: ground layers (floors, pads, terrain) from above, else the terrain under (x, z)
+    /// (GroundSnap: the right open-world tile, not Terrain.activeTerrain), else pos.y. The ray starts above the terrain
+    /// there, so open-world hills higher than pos.y + 60 m are still found (they used to fall back to a wrong tile).
+    /// </summary>
     public static float GroundY(Vector3 pos)
     {
-        if (GroundAt(pos, out var hit)) return hit.point.y;
-        var t = Terrain.activeTerrain;
-        return t != null ? t.SampleHeight(pos) + t.transform.position.y : pos.y;
+        bool onTerrain = GroundSnap.TryTerrainY(pos, out float ty);
+        Vector3 from = onTerrain && ty > pos.y ? new Vector3(pos.x, ty, pos.z) : pos;
+        if (GroundAt(from, out var hit)) return hit.point.y;
+        return onTerrain ? ty : pos.y;
     }
 
     public static Vector3 OnGround(Vector3 pos, float lift = 0f) => new Vector3(pos.x, GroundY(pos) + lift, pos.z);

@@ -53,8 +53,8 @@ public class VehicleSpawner : MonoBehaviour
     // Market ~120 m from the farm, toward the middle of the terrain so it stays on the map.
     private static Vector3 PickMarket(Vector3 from)
     {
-        var t = Terrain.activeTerrain;
-        if (t == null) return from + Vector3.forward * 120f;
+        var t = OpenWorld.CoreTerrain != null ? OpenWorld.CoreTerrain : Terrain.activeTerrain;   // never an open-world tile
+        if (t == null || t.terrainData == null) return from + Vector3.forward * 120f;
         Vector3 size = t.terrainData.size, origin = t.transform.position;
         Vector3 center = origin + size * 0.5f;
         Vector3 dir = center - from; dir.y = 0f;
