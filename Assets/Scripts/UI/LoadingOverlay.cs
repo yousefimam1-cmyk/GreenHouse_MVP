@@ -18,7 +18,7 @@ public class LoadingOverlay : MonoBehaviour
     private static readonly string[] ArtLayers = { "sky", "far", "mid", "fg" };
     private float shown, tipTimer, fade = -1f, musicVol, musicTarget;
     private bool ready;
-    private int tipIndex;
+    private int tipIndex, shownPct = -1;
 
     internal void Build()
     {
@@ -98,7 +98,7 @@ public class LoadingOverlay : MonoBehaviour
 
     internal void Begin()
     {
-        shown = 0f; progress = 0f; ready = false; fade = -1f; tipTimer = 0f;
+        shown = 0f; progress = 0f; ready = false; fade = -1f; tipTimer = 0f; shownPct = -1;
         tipIndex = Random.Range(0, LoadingScreen.Tips.Length);
         if (group != null) group.alpha = 1f;
         canvasGo.SetActive(true);
@@ -175,7 +175,9 @@ public class LoadingOverlay : MonoBehaviour
         float target = Mathf.Clamp01(shown / LoadingScreen.MinSeconds) * 0.9f + (ready ? 0.1f : 0f);
         progress = Mathf.MoveTowards(progress, target, dt * 0.8f);
         bar.anchorMax = new Vector2(progress, 1f);
-        status.text = (progress >= 0.999f ? Loc.T("Ready") : Loc.T("Loading your farm")) + "  " + Mathf.RoundToInt(progress * 100f) + "%";
+        int pct = Mathf.RoundToInt(progress * 100f), key = pct + (progress >= 0.999f ? 1000 : 0);
+        if (key != shownPct) { shownPct = key; status.text = (progress >= 0.999f ? Loc.T("Ready") : Loc.T("Loading your farm")) + "  " + pct + "%"; }   // no new string + text rebuild every frame
+        if (fade < 0f) ShaderPrewarm.Step();   // warm recorded shader variants while the screen is up (Graphics/ShaderPrewarm.cs)
         tipTimer -= dt;
         if (tipTimer <= 0f) NextTip();
         if (fade < 0f && ready && shown >= LoadingScreen.MinSeconds && progress >= 0.999f) fade = LoadingScreen.FadeSeconds;

@@ -37,6 +37,18 @@ public class Minimap : MonoBehaviour
     // ---- end open world
 
     private Camera mapCam;
+    private float nextMapRender;
+    /// <summary>Seconds between minimap camera renders (0 = every frame).</summary>
+    public static float MiniRenderInterval = 1f / 30f, FullRenderInterval = 0.1f;
+
+    /// <summary>True when a throttled render is due at time now; schedules the next one.</summary>
+    public static bool RenderDue(ref float next, float now, float interval)
+    {
+        if (interval <= 0f) return true;
+        if (now < next && next - now <= interval) return false;   // (a clock jump back re-arms it)
+        next = now + interval;
+        return true;
+    }
     private RenderTexture rt;
     private Canvas canvas;
     private RectTransform miniRoot, miniIcons, fullRoot, fullIcons, miniArrow, fullArrow, northTag, fullFrame;
@@ -370,7 +382,9 @@ public class Minimap : MonoBehaviour
         var anchor = Anchor();
         bool show = anchor != null;
         if (miniRoot.gameObject.activeSelf != (show && !FullOpen)) miniRoot.gameObject.SetActive(show && !FullOpen);
-        mapCam.enabled = show;
+        // The map image only needs ~30 Hz (full map 10 Hz): every skipped frame saves a whole extra HDRP camera render.
+        // The disabled camera keeps its last image in the RenderTexture; icons/arrow below still move every frame.
+        mapCam.enabled = show && RenderDue(ref nextMapRender, Time.unscaledTime, FullOpen ? FullRenderInterval : MiniRenderInterval);
         if (!show) return;
 
         float yawAnchor = anchor.eulerAngles.y;

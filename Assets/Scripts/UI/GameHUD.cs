@@ -107,14 +107,16 @@ public class GameHUD : MonoBehaviour
     }
 
     /// <summary>Clock block, status and training panels stacked down the right edge (left edge in Arabic).</summary>
+    private readonly RectTransform[] column = new RectTransform[3];
     private void StackRightColumn()
     {
         if (clockPanel == null) return;
         float y = -Edge;
-        foreach (var rt in new[] { clockPanel, statusPanel, trainingPanel })
+        column[0] = clockPanel; column[1] = statusPanel; column[2] = trainingPanel;   // (no array per frame)
+        foreach (var rt in column)
         {
             if (rt == null || !rt.gameObject.activeSelf) continue;
-            rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, y);
+            if (rt.anchoredPosition.y != y) rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, y);   // no canvas re-layout when nothing moved
             y -= rt.rect.height - 2f * UiTheme.ShadowInset + UiTheme.S3;   // shadows overlap, visible gap 12 px
         }
     }
