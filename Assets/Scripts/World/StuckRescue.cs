@@ -29,10 +29,11 @@ public class StuckRescue : MonoBehaviour
     private void Awake() => Instance = this;
     private void OnDestroy() { if (Instance == this) Instance = null; }
 
+    private float findTimer;
     private void Update()
     {
         if (Time.timeScale == 0f) { held = 0f; return; }
-        if (inputs == null) { inputs = FindAnyObjectByType<StarterAssetsInputs>(); if (inputs != null) cc = inputs.GetComponent<CharacterController>(); TuneController(); }
+        if (inputs == null && (findTimer -= Time.unscaledDeltaTime) <= 0f) { findTimer = 1f; inputs = FindAnyObjectByType<StarterAssetsInputs>(); if (inputs != null) cc = inputs.GetComponent<CharacterController>(); TuneController(); }
         var v = Vehicle.Current;
         if (v != null && v.IsDriving) { TickVehicle(v, Time.deltaTime); return; }
         anchorVehicle = null;

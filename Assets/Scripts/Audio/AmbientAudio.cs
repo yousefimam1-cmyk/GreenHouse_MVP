@@ -60,11 +60,13 @@ public class AmbientAudio : MonoBehaviour
         return s;
     }
 
+    private float findTimer;
     private void Update()
     {
         float dt = Time.deltaTime;
-        if (player == null)
+        if (player == null && (findTimer -= Time.unscaledDeltaTime) <= 0f)
         {
+            findTimer = 1f;   // a scene search once a second, not every frame (menus have no player)
             var inputs = FindAnyObjectByType<StarterAssetsInputs>();
             if (inputs != null) player = inputs.transform;
         }
