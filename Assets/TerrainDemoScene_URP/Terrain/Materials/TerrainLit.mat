@@ -23,13 +23,13 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs:
+    m_TexEnvs: []
     m_Ints: []
     m_Floats:
     - _EnableHeightBlend: 0
     - _EnableInstancedPerPixelNormal: 1
     - _HeightTransition: 0
     - _NumLayersCount: 1
-    m_Colors:
+    m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1
