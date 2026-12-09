@@ -39,8 +39,10 @@ public class MazraaBenchmark : MonoBehaviour
         float secs = DefaultSeconds;
         int i = Array.IndexOf(args, "-mazraa-benchmark-seconds");
         if (i >= 0 && i + 1 < args.Length) float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out secs);
+        int pi = Array.IndexOf(args, "-mazraa-preset");   // 0 Low .. 3 Ultra, for unattended per-preset runs
+        if (pi >= 0 && pi + 1 < args.Length && int.TryParse(args[pi + 1], out int preset)) GraphicsEnhancer.SetPreset(preset);
         var b = Run(secs, 10f);   // let the loading screen finish and the shaders compile first
-        if (b != null) b.quitWhenDone = true;
+        if (b != null) { b.quitWhenDone = true; b.shots = Array.IndexOf(args, "-mazraa-shots") >= 0; }
     }
 
     /// <summary>Start a run (ignored while one is running). delay: seconds before recording starts.</summary>
@@ -116,6 +118,8 @@ public class MazraaBenchmark : MonoBehaviour
         if (look.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(look.normalized);
     }
 
+    private bool shots; private int shotsTaken;
+
     private void Update()
     {
         float dt = Time.unscaledDeltaTime;
@@ -123,6 +127,11 @@ public class MazraaBenchmark : MonoBehaviour
         elapsed += dt;
         stats.Add(dt);
         Place(elapsed / duration);
+        if (shots && shotsTaken < 4 && elapsed >= duration * (shotsTaken + 0.5f) / 4f)
+        {   // 4 screenshots along the path for the look audit (persistentDataPath/bench_<preset>_<n>.png)
+            try { ScreenCapture.CaptureScreenshot(Path.Combine(Application.persistentDataPath, "bench_" + GraphicsEnhancer.Preset + "_" + shotsTaken + ".png")); } catch (Exception) { }
+            shotsTaken++;
+        }
         if (elapsed >= duration) Finish(true);
     }
 
