@@ -1,0 +1,31 @@
+{
+ "notes": "PlantingPlanner (Scripts/FarmCore/PlantingPlanner.cs, docs/PLANTING_DESIGN.md). Weights add up to 100. Companion bonus is a yield share for intercropped families (cereal+legume LER ~1.1-1.3). Surprises only roll at or above perfectScore, in season, after a soil test.",
+ "wSeason": 30, "wRotation": 18, "wSoil": 18, "wWater": 16, "wMarket": 18,
+ "nextSeasonScore": 0.35, "unknownSoil": 0.6,
+ "highSeedWaterPenalty": 0.08,
+ "gridYield": 1.03,
+ "perfectScore": 85, "giantChance": 0.06, "giantYield": 1.4, "rareChance": 0.03, "rareYield": 1.25,
+ "xpPlant": 8, "xpSample": 4, "xpSurprise": 15, "autoPlanXp": 30, "applyBestXp": 90,
+ "companions": [
+  { "a": "grain", "b": "legume", "bonus": 0.08, "en": "Cereal + legume intercrop", "ar": "تحميل حبوب مع بقوليات" },
+  { "a": "allium", "b": "nightshade", "bonus": 0.05, "en": "Onion keeps pests off tomatoes", "ar": "البصل يبعد الآفات عن الطماطم" },
+  { "a": "cucurbit", "b": "grain", "bonus": 0.04, "en": "Sorghum shades the melons", "ar": "الذرة تظلل البطيخ" },
+  { "a": "fiber", "b": "legume", "bonus": 0.05, "en": "Cotton with berseem strips", "ar": "قطن مع شرائط برسيم" },
+  { "a": "allium", "b": "legume", "bonus": -0.08, "en": "Onion stunts legumes", "ar": "البصل يضعف البقوليات" },
+  { "a": "nightshade", "b": "nightshade", "bonus": -0.10, "en": "Two nightshades share blight", "ar": "الباذنجانيات تتشارك اللفحة" },
+  { "a": "cucurbit", "b": "nightshade", "bonus": -0.04, "en": "Both are thirsty, they compete", "ar": "كلاهما عطشان ويتنافسان" }
+ ],
+ "combos": [
+  { "id": "legume_cereal", "needs": "prevLegume", "families": ["grain", "fiber"], "points": 6, "yield": 0, "en": "Combo: legumes then cereal", "ar": "تركيبة: بقوليات ثم حبوب" },
+  { "id": "bees_orchard", "needs": "beesOrchard", "families": ["legume", "cucurbit", "fiber"], "points": 5, "yield": 0.04, "en": "Combo: bees from the orchard hives", "ar": "تركيبة: نحل خلايا البستان" },
+  { "id": "palm_windbreak", "needs": "palms", "families": [], "points": 3, "yield": 0.02, "en": "Combo: palm windbreak", "ar": "تركيبة: مصد رياح من النخيل" }
+ ],
+ "rare": [
+  { "crop": "wheat", "en": "Golden Qassim wheat", "ar": "قمح القصيم الذهبي" },
+  { "crop": "watermelon", "en": "Striped giant melon", "ar": "بطيخ مخطط عملاق" },
+  { "crop": "tomato", "en": "Heart tomato", "ar": "طماطم القلب" },
+  { "crop": "alfalfa", "en": "Purple-flower alfalfa", "ar": "برسيم حجازي بزهر بنفسجي" },
+  { "crop": "rice", "en": "Fragrant Delta rice", "ar": "أرز الدلتا العطري" },
+  { "crop": "cotton", "en": "Giza long-staple cotton", "ar": "قطن جيزة طويل التيلة" }
+ ]
+}
