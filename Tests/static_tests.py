@@ -581,7 +581,7 @@ def _():
     bad = []
     for f, t in _arabic_strings():
         flat = t.replace('\\n', '\n')
-        if '...' in flat or '\u2026' in flat or re.search(r'[\u0600-\u06FF\)]\.(\s|$)', flat): bad.append(f + ': ' + t[:60])
+        if '...' in flat or '\u2026' in flat or re.search(r'[\u0600-\u06FF\)]\.(\s|»|$)', flat): bad.append(f + ': ' + t[:60])
     return not bad, bad
 
 def src_of(tail):
@@ -600,6 +600,15 @@ def _():
         if rel.endswith('Localization/Loc.cs') or rel.endswith(world_labels): continue
         t = open(p, encoding='utf-8').read()
         if 'Loc.ArabicFont' in t and 'ArabicAutoWrap.Ensure(' not in t: bad.append(rel + ' uses Loc.ArabicFont without ArabicAutoWrap.Ensure(text): use Loc.ApplyFont(text) or add the guard')
+    return not bad, bad
+
+@test('No statement swallowed by an end-of-line comment ("...; // note rt.offsetMin = ...;")')
+def _():
+    bad = []
+    for p in scripts:
+        for i, l in enumerate(open(p, encoding='utf-8', errors='replace').read().split('\n'), 1):
+            m = re.search(r'\S.*;\s*//(.*)$', l.rstrip())
+            if m and re.search(r'\b[a-zA-Z_]\w*\.\w+\s*=\s*[^=;]+;$', m.group(1)): bad.append(os.path.relpath(p, root) + ':' + str(i))
     return not bad, bad
 
 # ---------------------------------------------------------------- report

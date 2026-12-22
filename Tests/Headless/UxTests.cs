@@ -255,6 +255,22 @@ static class UxTests
         GameSettings.ReduceMotion = false;
         Loc.SetLanguage(Language.English);
 
+        // review: a farm from before this version (day 40, no flags) must not get "your first harvest" or the first-day card
+        var npf = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var dayProp = typeof(WorldClock).GetProperty("Day"); int realDay = WorldClock.Instance.Day;
+        var firsts = new[] { "first_harvest", "first_vehicle", "day_end" };
+        foreach (var id in firsts) SaveData.DeleteKey(CutsceneDirector.SeenPrefix + id);
+        SaveData.DeleteKey(FirstDayGuide.DoneKey); SaveData.SetInt(FirstDayGuide.MaskKey, 0);
+        dayProp.SetValue(WorldClock.Instance, 1);
+        typeof(CutsceneDirector).GetMethod("Start", npf).Invoke(dir, null);
+        T.Check("New farm: the first-time cutscenes are still waiting", firsts.All(id => !CutsceneDirector.Seen(id)));
+        dayProp.SetValue(WorldClock.Instance, 40);
+        typeof(CutsceneDirector).GetMethod("Start", npf).Invoke(dir, null);
+        typeof(FirstDayGuide).GetMethod("Start", npf).Invoke(FirstDayGuide.Instance, null);
+        T.Check("Old save (day 40): first-time cutscenes count as seen, no first-day card", firsts.All(CutsceneDirector.Seen) && FirstDayGuide.Instance.Finished && !FirstDayGuide.Instance.WantsToShow());
+        dayProp.SetValue(WorldClock.Instance, realDay);
+        ((List<CutsceneDef>)T.Get(dir, "queue")).Clear(); ((List<float>)T.Get(dir, "queuedAt")).Clear();
+
         // paused cutscene (vehicle) + the pause menu during a cutscene
         dir.Play("first_vehicle");
         T.Check("A pauseWorld cutscene stops the world", dir.WorldPaused && Time.timeScale == 0f);
@@ -403,6 +419,32 @@ static class UxTests
         FakeEngine.Run(ShopUI.UndoSeconds + 0.5f, 0.25f);
         T.Check("Shop: the undo window closes after 5 s", !shop.CanUndo && !shop.Undo() && eco.Owned("chicken") == hens0 + 1);
         eco.UndoBuy("chicken", eco.PriceOf("chicken"));
+        // --- review: starting capital is not income
+        int inc0 = DaySummary.Instance.Today.earned;
+        using (Ledger.As(Ledger.Skip)) eco.AddMoney(24500);
+        T.Check("Day summary: starting capital is not booked as income", DaySummary.Instance.Today.earned == inc0, DaySummary.Instance.Today.earned - inc0 + "");
+        // --- review: buy + undo must never pay
+        int hearts0 = SaveData.GetInt("mazraa.cozy.v.shopkeeper.hearts", 0);
+        SaveData.SetInt("mazraa.cozy.v.shopkeeper.hearts", 5);
+        Func<float> xpNow = () => FarmLevel.Instance != null ? FarmLevel.Instance.Xp : 0f;
+        FakeEngine.Run(0.1f, 0.05f);
+        int rvm0 = eco.Money, rvc0 = eco.Owned("cow"), earned0 = DaySummary.Instance.Today.earned, spent0 = DaySummary.Instance.Today.spent, stat0 = FarmInfoScreen.Instance.MoneyEarned;
+        int bodies0 = AnimalPen.Instance != null ? AnimalPen.Instance.Animals.Count : -1;
+        shop.Buy("cow");
+        bool undoOpen = shop.CanUndo; int afterBuy = eco.Money;
+        T.Check("Undo: the shopkeeper's cash back is active in this check", Villagers.Instance != null && afterBuy > rvm0 - eco.PriceOf("cow"), (rvm0 - afterBuy) + "");
+        shop.Undo();
+        T.Check("Undo: with 5 shopkeeper hearts, buy + undo gives back exactly what was paid (cash-back exploit)", undoOpen && eco.Money == rvm0 && eco.Owned("cow") == rvc0, eco.Money + " vs " + rvm0);
+        T.Check("Undo: the animal leaves the pen at once", AnimalPen.Instance == null || AnimalPen.Instance.Animals.Count == bodies0);
+        T.Check("Undo: a refund is not booked as income (day summary, farm statistics)", DaySummary.Instance.Today.earned - earned0 <= rvm0 && DaySummary.Instance.Today.earned - earned0 - (DaySummary.Instance.Today.spent - spent0) == 0 && FarmInfoScreen.Instance.MoneyEarned - stat0 < eco.PriceOf("cow") / 2, DaySummary.Instance.Today.earned - earned0 + " " + (FarmInfoScreen.Instance.MoneyEarned - stat0));
+        float xp0 = xpNow();
+        for (int i = 0; i < 5; i++) { shop.Buy("cow"); shop.Undo(); }
+        T.Check("Undo: buying and taking back again and again gives no XP and no money", xpNow() == xp0 && eco.Money == rvm0, (xpNow() - xp0) + " " + (eco.Money - rvm0));
+        SaveData.SetInt("mazraa.cozy.v.shopkeeper.hearts", hearts0);
+        shop.Buy("chicken"); GameEvents.RaisePurchaseUndone("", 0);
+        T.Check("Undo: open before a new game", shop.CanUndo);
+        typeof(ShopUI).GetMethod("ClearUndo", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(shop, null);
+        T.Check("Undo: closed by a new game", !shop.CanUndo);
         T.Check("Shop: upgrades cannot be undone", !eco.CanUndoBuy("capacity") && !eco.CanUndoBuy("growth") && !eco.UndoBuy("capacity", 100));
         Loc.SetLanguage(Language.Arabic); FakeEngine.Tick(0.05f);
         T.Check("Shop: Arabic mirrors the sheet (first card on the right)", ((RectTransform)GameObject.Find("Card 0").transform).anchoredPosition.x > ((RectTransform)GameObject.Find("Card 1").transform).anchoredPosition.x);
