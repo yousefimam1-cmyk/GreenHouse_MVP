@@ -98,7 +98,8 @@ public static class ArabicShaper
         return sb.ToString();
     }
 
-    private static bool IsLtrStrong(char c) => (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+    // Arabic-Indic digits (U+0660..0669) read left to right inside a number too, so a number is never reversed.
+    private static bool IsLtrStrong(char c) => (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '\u0660' && c <= '\u0669');
     private static bool IsLtrJoiner(char c) => c == '.' || c == ',' || c == ':' || c == '/' || c == '-' || c == '+' || c == ' ' || c == '%';
 
     private static char Mirror(char c)

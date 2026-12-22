@@ -335,6 +335,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
     {
         "<b>MAZRAA</b>  -  Almadarek Games",
         "Game design, programming and art direction: Almadarek Games",
+        "Original greenhouse prototype: Omar Latif",
         "Music: original Mazraa theme (made for the game)",
         "Vehicles, crops and characters: Kenney (kenney.nl) - CC0",
         "Farm animals: Quaternius - CC0",

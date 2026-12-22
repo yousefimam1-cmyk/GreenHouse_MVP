@@ -264,11 +264,11 @@ public class UIManager : MonoBehaviour
         Loc.ApplyFont(alertMsg);
         alertMsg.text = UiKit.Toast(msg);   // dark plate behind the line (design system), fades with the text
         alertMsg.alpha = Mathf.Min(alertMsg.alpha, 1f);
-        alertMsg.DOFade(1.0f, 0.2f).OnComplete(() => Invoke(nameof(FadeAlertAway), alertDuration * GameSettings.NotificationScale));   // Settings > Accessibility
+        alertMsg.DOFade(1.0f, 0.2f).SetUpdate(true).OnComplete(() => Invoke(nameof(FadeAlertAway), alertDuration * GameSettings.NotificationScale));   // Settings > Accessibility
     }
 
     private void FadeAlertAway()
     {
-        alertMsg.DOFade(0.0f, 0.3f).OnComplete(() => alertMsg.gameObject.SetActive(false));
+        alertMsg.DOFade(0.0f, 0.3f).SetUpdate(true).OnComplete(() => alertMsg.gameObject.SetActive(false));   // unscaled: an alert raised in a paused menu still shows
     }
 }

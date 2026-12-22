@@ -1,0 +1,295 @@
+// UX pass (feat/ux-audit-2026-12): Arabic line wrapping, UI tweens, data-driven cutscenes, day summary, first-day guide,
+// reduce motion, credits. Runs after the other suites on the world they left (or alone: MAZRAA_ONLY=Ux builds nothing,
+// so only the pure-logic checks run then).
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+static class UxTests
+{
+    static float Chars(string s) => s.Length;   // fake font: every glyph is 1 unit wide
+
+    public static void Run()
+    {
+        Console.WriteLine("UX: Arabic wrapping");
+        Loc.SetLanguage(Language.Arabic);
+        string story = "جدك ساب لك مزرعته الصغيرة وفيها بيتين محميين وبير قديم وأرض فاضية مستنية اللي يزرعها";
+        var lines = ArabicLayout.WrapLogical(story, 30f, Chars);
+        T.Check("Wrap: a long Arabic paragraph is split into several lines, none wider than the box", lines.Count >= 3 && lines.All(l => ArabicShaper.Shape(l).Length <= 30), lines.Count + "");
+        T.Check("Wrap: the first words stay on the first line (logical order)", lines[0].StartsWith("جدك ساب") && lines[lines.Count - 1].EndsWith("يزرعها"), lines[0]);
+        T.Check("Wrap: no word is lost or repeated", string.Join(" ", lines) == story);
+        string shaped = ArabicLayout.ShapeWrapped(story, 30f, Chars);
+        string naive = ArabicShaper.Shape(story);
+        T.Check("Wrap: each line is shaped on its own (first visual line = first logical line)", shaped.Split('\n').Length == lines.Count && shaped.Split('\n')[0] == ArabicShaper.Shape(lines[0]));
+        // the old behaviour: the whole paragraph is reversed, so what TMP would put on the first line is the END of the sentence
+        T.Check("Wrap: the unwrapped shaped string starts with the end of the sentence (why wrapping is needed)", naive.StartsWith(ArabicShaper.Shape("يزرعها")) , naive.Substring(0, 8));
+        T.Check("Wrap: explicit new lines are kept as paragraphs", ArabicLayout.WrapLogical("سطر أول\nسطر تاني", 100f, Chars).Count == 2);
+        T.Check("Wrap: one over-long word keeps its own line (no endless loop)", ArabicLayout.WrapLogical("كلمةطويلةجداجداجدا قصيرة", 5f, Chars).Count == 2);
+        T.Check("Wrap: English is returned untouched (TMP wraps it)", ArabicLayout.ShapeWrapped("Plain English text that is long", 5f, Chars) == "Plain English text that is long");
+        T.Check("Wrap: no width yet = one line per paragraph", ArabicLayout.WrapLogical(story, 0f, Chars).Count == 1);
+        T.Check("Word count", ArabicLayout.WordCount("  two  words ") == 2 && ArabicLayout.WordCount("") == 0 && ArabicLayout.WordCount("واحد\nاتنين تلاتة") == 3);
+        string digits = ArabicShaper.Shape("اليوم ١٢ من ٣٠");
+        T.Check("Shaper: Arabic-Indic numbers keep their digit order", digits.Contains("١٢") && digits.Contains("٣٠"), digits);
+        T.Check("Shaper: Latin numbers still keep their order", ArabicShaper.Shape("اليوم 12").Contains("12"));
+
+        var go = new GameObject("WrapProbe", typeof(RectTransform), typeof(TMPro.TextMeshProUGUI));
+        var tmp = go.GetComponent<TMPro.TextMeshProUGUI>(); tmp.fontSize = 2f;   // fake measure: 0.5 * size = 1 unit a glyph
+        ((RectTransform)go.transform).sizeDelta = new Vector2(30f, 100f);
+        var wrap = ArabicWrapText.Set(tmp, story, "<b>T</b>\n", "\n[x]");
+        T.Check("ArabicWrapText: wraps to the text's own width, keeps prefix / suffix outside the paragraph",
+            tmp.text.StartsWith("<b>T</b>\n") && tmp.text.EndsWith("\n[x]") && tmp.text.Split('\n').Length >= 5 && wrap.Logical == story, tmp.text.Split('\n').Length + "");
+        ((RectTransform)go.transform).sizeDelta = new Vector2(60f, 100f);
+        int before = tmp.text.Split('\n').Length;
+        FakeEngine.Run(0.1f);
+        T.Check("ArabicWrapText: re-wraps when the box gets wider", tmp.text.Split('\n').Length < before, before + " -> " + tmp.text.Split('\n').Length);
+        Loc.SetLanguage(Language.English);
+        FakeEngine.Run(0.1f);
+        T.Check("ArabicWrapText: English shows the logical text as it is", tmp.text == "<b>T</b>\n" + story + "\n[x]");
+        UnityEngine.Object.Destroy(go);
+
+        Console.WriteLine("UX: easing and tweens");
+        T.Check("Ease: curves start at 0 and end at 1", new Func<float, float>[] { UiEase.OutCubic, UiEase.InOutSine, UiEase.OutBack }.All(f => Math.Abs(f(0f)) < 1e-4 && Math.Abs(f(1f) - 1f) < 1e-4));
+        T.Check("Ease: OutBack overshoots, OutCubic and InOutSine never do", Enumerable.Range(0, 101).Max(i => UiEase.OutBack(i / 100f)) > 1.05f
+            && Enumerable.Range(0, 101).All(i => UiEase.OutCubic(i / 100f) <= 1.0001f && UiEase.InOutSine(i / 100f) <= 1.0001f));
+        T.Check("Ease: Punch starts and ends at rest and wobbles in between", Math.Abs(UiEase.Punch(0f)) < 1e-4 && Math.Abs(UiEase.Punch(1f)) < 1e-4 && Enumerable.Range(0, 101).Max(i => UiEase.Punch(i / 100f)) > 0.5f);
+        T.Check("Ease: values are clamped outside 0..1", UiEase.OutCubic(-3f) == 0f && UiEase.InOutSine(9f) > 0.9999f && UiEase.ByName("linear", 0.25f) == 0.25f);
+
+        bool rm0 = GameSettings.ReduceMotion;
+        GameSettings.ReduceMotion = false;
+        var tg = new GameObject("TweenProbe", typeof(RectTransform), typeof(CanvasGroup), typeof(TMPro.TextMeshProUGUI));
+        var cg = tg.GetComponent<CanvasGroup>(); cg.alpha = 0f;
+        var label = tg.GetComponent<TMPro.TextMeshProUGUI>();
+        bool faded = false;
+        UiTween.Fade(cg, 1f, 0.2f, () => faded = true);
+        UiTween.Count(label, 0, 500, 0.4f, v => v + " SAR");
+        UiTween.Pop(tg.transform, 0.1f, 0.2f);
+        UiTween.StepAll(0.1f);
+        T.Check("Tween: half way a fade is between its ends and a count is between its values", cg.alpha > 0.3f && cg.alpha < 1f && !faded && label.text != "0 SAR" && label.text != "500 SAR", cg.alpha + " " + label.text);
+        T.Check("Tween: a pop changes the scale while it runs", Math.Abs(tg.transform.localScale.x - 1f) > 0.001f);
+        UiTween.StepAll(0.2f); UiTween.StepAll(0.2f);
+        T.Check("Tween: ends exactly on the target, calls back once, scale back to 1", cg.alpha == 1f && faded && label.text == "500 SAR" && tg.transform.localScale.x == 1f && UiTween.ActiveCount == 0, label.text + " " + UiTween.ActiveCount);
+        UiTween.Fade(cg, 0f, 1f); UiTween.Fade(cg, 0.5f, 0.1f);
+        T.Check("Tween: a new fade on the same object replaces the old one", UiTween.ActiveCount == 1);
+        UiTween.StepAll(0.2f);
+        T.Check("Tween: the replacing fade wins", Math.Abs(cg.alpha - 0.5f) < 1e-4, cg.alpha + "");
+        GameSettings.ReduceMotion = true;
+        UiTween.Pop(tg.transform); UiTween.Count(label, 0, 90, 1f, v => v + "");
+        var prt = (RectTransform)tg.transform; prt.anchoredPosition = new Vector2(10f, 0f);
+        UiTween.SlideIn(prt, new Vector2(-40f, 0f));
+        T.Check("Reduce motion: no pop, no slide, numbers jump to the final value", UiTween.ActiveCount == 0 && label.text == "90" && prt.anchoredPosition.x == 10f);
+        var mrt = new GameObject("MotionProbe", typeof(RectTransform)).GetComponent<RectTransform>();
+        UiMotion.Play(mrt, 0.8f);
+        T.Check("Reduce motion: panel entrance does not scale", mrt.localScale.x == 1f, mrt.localScale.x + "");
+        GameSettings.ReduceMotion = false;
+        UiMotion.Play(mrt, 0.8f);
+        T.Check("Normal motion: panel entrance starts scaled down", mrt.localScale.x < 0.9f, mrt.localScale.x + "");
+        UiTween.Fade(cg, 1f, 5f); UnityEngine.Object.Destroy(tg);
+        FakeEngine.Run(0.1f); UiTween.StepAll(0.1f);
+        T.Check("Tween: a tween on a destroyed object is dropped without an error", UiTween.ActiveCount == 0);
+        UnityEngine.Object.Destroy(mrt.gameObject);
+
+        Console.WriteLine("UX: cutscene data");
+        var all = CutsceneLibrary.All;
+        var errs = CutsceneMath.Validate(all);
+        T.Check("Cutscenes: 6 in the base pack (arrival, first harvest, first vehicle, day end, sandstorm, Egypt teaser)",
+            new[] { "arrival", "first_harvest", "first_vehicle", "day_end", "sandstorm", "egypt_teaser" }.All(id => CutsceneLibrary.Find(id) != null), all.Count + "");
+        T.Check("Cutscenes: the shipped data passes validation", errs.Count == 0, string.Join(" | ", errs.Take(4)));
+        T.Check("Cutscenes: every caption has Arabic and English, Arabic without full stops", all.All(c => c.shots.All(s => s.en != "" && ArabicShaper.HasArabic(s.ar) && !s.ar.Contains("."))));
+        T.Check("Cutscenes: none is longer than 30 s, each shot is readable (duration >= reading time)", all.All(c => CutsceneMath.TotalSeconds(c) <= 30f && c.shots.All(s => CutsceneMath.ShotSeconds(s) >= CutsceneMath.ReadSeconds(s.ar))),
+            string.Join(",", all.Select(c => c.id + "=" + CutsceneMath.TotalSeconds(c).ToString("F0"))));
+        T.Check("Cutscenes: no caption names a country (brand rule: sold as a farming sim)", all.All(c => c.shots.All(s => !s.en.Contains("Saudi") && !s.ar.Contains("السعودية"))));
+        var bad = new List<CutsceneDef>
+        {
+            new CutsceneDef { id = "x", trigger = "nope", shots = new[] { new CutShot { anchor = "moon", duration = 0f, fovFrom = 5f, en = "Only English", ar = "" } } },
+            new CutsceneDef { id = "x", shots = new CutShot[0] },
+            new CutsceneDef { id = "y", shots = new[] { new CutShot { en = "Hi <b>x</b>", ar = "أهلا." , from = new CutVec { z = 3 }, to = new CutVec { z = 2 } } } },
+        };
+        var be = CutsceneMath.Validate(bad);
+        T.Check("Validate: catches a bad trigger, anchor, duration, fov, one-language caption, duplicate id, no shots, tags, a full stop",
+            new[] { "unknown trigger", "unknown anchor", "duration", "fov", "both en and ar", "duplicate id", "no shots", "plain text", "full stop" }.All(k => be.Any(e => e.Contains(k))), string.Join(" | ", be));
+        var shot = new CutShot { from = new CutVec { z = -10 }, to = new CutVec { z = -2 }, look = new CutVec { y = 1 }, duration = 1f, fovFrom = 60, fovTo = 40, ease = "linear", en = "one two three four five six seven eight nine ten", ar = "" };
+        T.Check("Timing: a short shot is stretched to the caption's reading time (10 words = 4.7 s)", Math.Abs(CutsceneMath.ShotSeconds(shot) - 4.7f) < 0.01f, CutsceneMath.ShotSeconds(shot) + "");
+        T.Check("Timing: no caption = the shot's own duration (at least 1.5 s), never above 14 s", CutsceneMath.ShotSeconds(new CutShot { duration = 0.2f }) == 1.5f && CutsceneMath.ShotSeconds(new CutShot { duration = 99f }) == 14f);
+        var p0 = CutsceneMath.Pose(shot, 0f, new Vector3(100, 0, 100), 0f, new Vector3(100, 0, 100), false);
+        var p1 = CutsceneMath.Pose(shot, 1f, new Vector3(100, 0, 100), 0f, new Vector3(100, 0, 100), false);
+        var ph = CutsceneMath.Pose(shot, 0.5f, new Vector3(100, 0, 100), 0f, new Vector3(100, 0, 100), false);
+        T.Check("Pose: travels from 'from' to 'to' around the anchor, zooms, looks at the anchor + offset",
+            Math.Abs(p0.position.z - 90f) < 0.01f && Math.Abs(p1.position.z - 98f) < 0.01f && Math.Abs(ph.position.z - 94f) < 0.01f && p0.fov == 60f && p1.fov == 40f && Math.Abs(ph.lookAt.y - 1f) < 0.01f && ph.lookAt.x == 100f);
+        var py = CutsceneMath.Pose(shot, 0f, Vector3.zero, 90f, Vector3.zero, false);
+        T.Check("Pose: offsets turn with the anchor's heading (behind a vehicle facing east = west of it)", Math.Abs(py.position.x + 10f) < 0.05f && Math.Abs(py.position.z) < 0.05f, py.position.ToString());
+        var pr = CutsceneMath.Pose(shot, 0f, Vector3.zero, 0f, Vector3.zero, true);
+        T.Check("Reduce motion: the camera stands on the final framing from the first frame (no travel, no zoom)", Math.Abs(pr.position.z + 2f) < 0.01f && pr.fov == 40f);
+        T.Check("Caption: language pick with a fallback", CutsceneMath.Caption(new CutShot { en = "E", ar = "ع" }, true) == "ع" && CutsceneMath.Caption(new CutShot { en = "E", ar = "" }, true) == "E" && CutsceneMath.Caption(null, false) == "");
+        T.Check("Library: the Egypt teaser belongs to the base map only", CutsceneLibrary.ForTrigger("missionsDone", "najd")?.id == "egypt_teaser" && CutsceneLibrary.ForTrigger("missionsDone", "nile_delta") == null
+            && CutsceneLibrary.ForTrigger("newGame", "nile_delta")?.id == "arrival");
+
+        Console.WriteLine("UX: translations and settings");
+        Loc.SetLanguage(Language.Arabic);
+        var keys = new[] { "[Enter] Skip", "Cutscenes", "Day summary", "Day {0} done", "Missions done", "Animals born", "Next job", "Your first day", "First day done - the farm is yours",
+            "A quiet day - nothing sold or harvested", "Original greenhouse prototype: Omar Latif" }.Concat(Enumerable.Range(0, FirstDayGuide.StepCount).Select(i => FirstDayGuide.Label((FirstDayGuide.StepId)i))).ToList();
+        T.Check("UX strings all have Arabic", keys.Take(11).All(Loc.HasTranslation) && Enumerable.Range(0, 5).All(i => ArabicShaper.HasArabic(FirstDayGuide.Label((FirstDayGuide.StepId)i))));
+        T.Check("UX Arabic has no full stops or ellipses", keys.Take(11).Select(Loc.Raw).Concat(keys.Skip(11)).All(a => !a.Contains(".") && !a.Contains("…")));
+        Loc.SetLanguage(Language.English);
+        T.Check("Settings: Cutscenes and Day summary are on by default and reset with the Game page", GameSettings.Cutscenes && GameSettings.DaySummary);
+        GameSettings.Cutscenes = false; GameSettings.ResetGameDefaults();
+        T.Check("Settings: Reset to defaults turns Cutscenes back on", GameSettings.Cutscenes);
+
+        if (GameManager.Instance == null) { Console.WriteLine("  (no world: scene checks skipped)"); GameSettings.ReduceMotion = rm0; return; }
+        SceneChecks();
+        GameSettings.ReduceMotion = rm0;
+    }
+
+    static void SceneChecks()
+    {
+        Console.WriteLine("UX: cutscene director");
+        var dir = CutsceneDirector.Instance;
+        T.Check("Director is a system on the GameManager", dir != null && DaySummary.Instance != null && FirstDayGuide.Instance != null);
+        if (GameMenu.IsOpen) GameMenu.Instance.Close();
+        Time.timeScale = 1f;
+        FakeEngine.Run(0.2f);
+        int errors0 = FakeEngine.Errors.Count;
+        var hud = GameHUD.Instance;
+        var hudCanvas = (Canvas)T.Get(hud, "canvas");
+        var main = Camera.main;
+        string ended = null; bool endedSkipped = false;
+        Action<string, bool> onEnd = (id, sk) => { ended = id; endedSkipped = sk; };
+        CutsceneDirector.Ended += onEnd;
+
+        CutsceneDirector.AutoPlay = false;
+        T.Check("AutoPlay off: triggers queue nothing", !dir.Request("firstHarvest") && dir.Queued == 0);
+        CutsceneDirector.AutoPlay = true;
+        SaveData.DeleteKey(CutsceneDirector.SeenPrefix + "first_harvest");
+        bool cs0 = GameSettings.Cutscenes;
+        GameSettings.Cutscenes = false;
+        T.Check("Setting off: triggers queue nothing", !dir.Request("firstHarvest"));
+        GameSettings.Cutscenes = true;
+        T.Check("Trigger: first harvest queues its cutscene once", dir.Request("firstHarvest") && !dir.Request("firstHarvest") && dir.Queued == 1 && CutsceneDirector.Busy);
+        FakeEngine.Run(1f, 0.05f);
+        T.Check("Cutscene starts when the screen is free", dir.IsPlaying && dir.Current.id == "first_harvest" && dir.ShotIndex == 0);
+        T.Check("While playing: HUD hidden, own camera on, player camera off, controls locked", !hudCanvas.enabled && dir.Cam != null && dir.Cam.enabled && (main == null || !main.enabled) && UIManager.Instance.IsUIOpened);
+        T.Check("While playing: world keeps running on foot (no pause)", !dir.WorldPaused && Time.timeScale == 1f);
+        T.Check("Caption of shot 1 is on screen", dir.Caption == CutsceneLibrary.Find("first_harvest").shots[0].en, dir.Caption);
+        T.Check("Marked as seen as soon as it starts (a crash never loops it)", CutsceneDirector.Seen("first_harvest"));
+        Vector3 c0 = dir.Cam.transform.position;
+        FakeEngine.Run(1.5f, 0.05f);
+        T.Check("Camera moves during a shot", Vector3.Distance(c0, dir.Cam.transform.position) > 0.3f, Vector3.Distance(c0, dir.Cam.transform.position) + "");
+        FakeEngine.Run(4f, 0.05f);
+        T.Check("Next shot after the first one's time", dir.IsPlaying && dir.ShotIndex == 1, dir.ShotIndex + "");
+        FakeEngine.Run(8f, 0.05f);
+        T.Check("Ends by itself: HUD, camera and controls are back", !dir.IsPlaying && hudCanvas.enabled && (main == null || main.enabled) && !UIManager.Instance.IsUIOpened && ended == "first_harvest" && !endedSkipped, ended + " " + endedSkipped);
+        T.Check("A seen once-cutscene does not queue again", !dir.Request("firstHarvest"));
+
+        // skip + reduce motion + Arabic
+        Loc.SetLanguage(Language.Arabic);
+        GameSettings.ReduceMotion = true;
+        T.Check("Play by id works whatever the seen flag says", dir.Play("arrival") && dir.IsPlaying);
+        T.Check("Arabic caption is used in Arabic", ArabicShaper.HasArabic(dir.Caption), dir.Caption);
+        FakeEngine.Run(0.2f, 0.05f);
+        Vector3 r0 = dir.Cam.transform.position;
+        FakeEngine.Run(1f, 0.05f);
+        T.Check("Reduce motion: the camera does not travel inside a shot", Vector3.Distance(r0, dir.Cam.transform.position) < 0.01f);
+        dir.Skip();
+        FakeEngine.Run(1.5f, 0.05f);
+        T.Check("Skip ends it and gives everything back", !dir.IsPlaying && hudCanvas.enabled && !UIManager.Instance.IsUIOpened && ended == "arrival" && endedSkipped);
+        GameSettings.ReduceMotion = false;
+        Loc.SetLanguage(Language.English);
+
+        // paused cutscene (vehicle) + the pause menu during a cutscene
+        dir.Play("first_vehicle");
+        T.Check("A pauseWorld cutscene stops the world", dir.WorldPaused && Time.timeScale == 0f);
+        FakeEngine.Run(1f, 0.05f);
+        T.Check("and still plays on unscaled time", dir.IsPlaying);
+        dir.Skip(); FakeEngine.Run(1.5f, 0.05f);
+        T.Check("and the world runs again afterwards", !dir.IsPlaying && Time.timeScale == 1f, Time.timeScale + "");
+        dir.Play("first_vehicle");
+        GameMenu.Instance.Open(GameMenu.Mode.Pause);
+        FakeEngine.Run(0.2f, 0.05f);
+        T.Check("Pause menu during a cutscene: the cutscene ends, the game stays paused under the menu", !dir.IsPlaying && GameMenu.IsOpen && Time.timeScale == 0f);
+        GameMenu.Instance.Close();
+        FakeEngine.Run(0.2f, 0.05f);
+        T.Check("Closing the menu unpauses (no frozen game)", Time.timeScale == 1f && !UIManager.Instance.IsUIOpened, Time.timeScale + "");
+
+        // stale requests
+        SaveData.DeleteKey(CutsceneDirector.SeenPrefix + "sandstorm");
+        GameMenu.Instance.Open(GameMenu.Mode.Pause);
+        CutsceneLibrary.Find("sandstorm");
+        Time.timeScale = 1f; dir.Request("sandstorm"); Time.timeScale = 0f;
+        T.Check("A request waits while a menu is open", dir.Queued == 1 && !dir.IsPlaying);
+        FakeEngine.Run(31f, 0.25f);
+        T.Check("and is dropped after 30 s (a late cutscene would only confuse)", dir.Queued == 0 && !dir.IsPlaying && CutsceneDirector.Seen("sandstorm"));
+        GameMenu.Instance.Close();
+        FakeEngine.Run(0.2f);
+        SaveData.BeginSession();
+        SaveData.DeleteKey(CutsceneDirector.SeenPrefix + "day_end");
+        T.Check("Co-op guest: no automatic cutscene", !dir.Request("dayEnd"));
+        SaveData.EndSession();
+        GameSettings.Cutscenes = cs0;
+        CutsceneDirector.Ended -= onEnd;
+
+        Console.WriteLine("UX: day summary");
+        var ds = DaySummary.Instance;
+        var eco = EconomyManager.Instance;
+        int money0 = eco.Money;
+        var before = new DayStats { earned = ds.Today.earned, spent = ds.Today.spent, harvestKg = ds.Today.harvestKg, soldKg = ds.Today.soldKg, missions = ds.Today.missions };
+        GameEvents.RaiseMoneyChanged(money0 + 700); GameEvents.RaiseMoneyChanged(money0 + 450); GameEvents.RaiseMoneyChanged(money0);
+        GameEvents.RaiseHarvested(null, 80f); GameEvents.RaiseDelivered(50f, 500);
+        T.Check("Day stats: income, spending, harvest and sales are counted from the game's events",
+            ds.Today.earned - before.earned == 700 && ds.Today.spent - before.spent == 700 && Math.Abs(ds.Today.harvestKg - before.harvestKg - 80f) < 0.01f && Math.Abs(ds.Today.soldKg - before.soldKg - 50f) < 0.01f,
+            ds.Today.earned + " " + ds.Today.spent);
+        T.Check("Day stats are kept in the save", SaveData.GetInt("mazraa.daysum.earned", 0) == ds.Today.earned && SaveData.GetFloat("mazraa.daysum.kg", 0f) == ds.Today.harvestKg);
+        var sample = new DayStats { day = 3, earned = 1250, spent = 300, harvestKg = 180f, soldKg = 120f, missions = 2, deliveries = 1 };
+        var rows = DaySummary.Rows(sample);
+        T.Check("Rows: income, expenses, harvest, sold, missions; zero rows left out", rows.Select(r => r.Key).SequenceEqual(new[] { "Income", "Expenses", "Harvested", "Sold", "Missions done" }) && sample.Net == 950 && rows[0].Value == "+1,250", string.Join(",", rows.Select(r => r.Key)));
+        T.Check("An empty day is known as empty", new DayStats().Empty && !sample.Empty);
+        DaySummary.AutoShow = true;
+        int today = WorldClock.Instance.Day;
+        WorldClock.Instance.NextDay();
+        FakeEngine.Run(0.3f, 0.05f);
+        T.Check("New day: the card opens for the finished day with yesterday's numbers", ds.IsOpen && ds.Last != null && ds.Last.day == today && ds.Last.earned - before.earned == 700 && ds.Today.earned == 0, ds.IsOpen + " " + (ds.Last?.day));
+        string body = ds.BodyText();
+        T.Check("Card text: day number, income, season / weather line", body.Contains("DAY " + today + " DONE") && body.Contains("Income") && body.Contains(WorldClock.Instance.Season.ToString()), body.Replace("\n", " / "));
+        T.Check("Card never locks the controls or pauses", !UIManager.Instance.IsUIOpened && Time.timeScale == 1f);
+        FakeEngine.Run(DaySummary.ShowSeconds * GameSettings.NotificationScale + 1f, 0.25f);
+        T.Check("Card closes by itself", !ds.IsOpen);
+        Loc.SetLanguage(Language.Arabic);
+        ds.Open();
+        T.Check("Arabic card: shaped Arabic labels, same numbers", ds.IsOpen && ds.BodyText().Any(ch => ch >= '\uFE70') && ds.BodyText().Contains("700"));
+        ds.Close();
+        Loc.SetLanguage(Language.English);
+        bool dsOn = GameSettings.DaySummary;
+        GameSettings.DaySummary = false;
+        WorldClock.Instance.NextDay(); FakeEngine.Run(0.3f, 0.05f);
+        T.Check("Setting off: no card", !ds.IsOpen);
+        GameSettings.DaySummary = dsOn;
+        DaySummary.AutoShow = false;
+
+        Console.WriteLine("UX: first-day guide");
+        var fd = FirstDayGuide.Instance;
+        typeof(FirstDayGuide).GetMethod("OnNewGame", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(fd, null);
+        SaveData.DeleteKey(FirstDayGuide.DoneKey); SaveData.SetInt(FirstDayGuide.MaskKey, 0);
+        T.Check("Guide: starts with nothing ticked", fd.DoneCount == 0 && !fd.Finished);
+        fd.Complete(FirstDayGuide.StepId.Harvest); fd.Complete(FirstDayGuide.StepId.Harvest);
+        T.Check("Guide: a step ticks once and is saved", fd.DoneCount == 1 && fd.IsDone(FirstDayGuide.StepId.Harvest) && SaveData.GetInt(FirstDayGuide.MaskKey, 0) == 4);
+        GameEvents.RaiseDelivered(10f, 100);
+        T.Check("Guide: selling at the market ticks 'Sell a load'", fd.IsDone(FirstDayGuide.StepId.Sell));
+        bool tut0 = GameSettings.Tutorials;
+        GameSettings.Tutorials = false;
+        T.Check("Guide: hidden when Tutorials are off", !fd.WantsToShow());
+        GameSettings.Tutorials = tut0;
+        foreach (FirstDayGuide.StepId s in Enum.GetValues(typeof(FirstDayGuide.StepId))) fd.Complete(s);
+        T.Check("Guide: all five done = finished and saved", fd.Finished && fd.DoneCount == 5 && SaveData.GetInt(FirstDayGuide.DoneKey, 0) == 1);
+        FakeEngine.Run(5f, 0.25f);
+        T.Check("Guide: gone after it is finished", !fd.Shown && !fd.WantsToShow());
+
+        Console.WriteLine("UX: fixes");
+        T.Check("Credits name the original prototype author", Loc.HasTranslation("Original greenhouse prototype: Omar Latif"));
+        Loc.SetLanguage(Language.Arabic);
+        FeedbackFX.Float(Vector3.zero, "+72 " + Loc.Raw("kg"), Color.white);
+        var ft = UnityEngine.Object.FindObjectsByType<TMPro.TextMeshPro>(FindObjectsSortMode.None).LastOrDefault(x => x.gameObject.name == "Float Text");
+        T.Check("Floating harvest text uses the Arabic unit, shaped", ft != null && ft.text.Contains("72") && ft.text.Any(ch => ch >= '\uFE70'), ft != null ? ft.text : "none");
+        Loc.SetLanguage(Language.English);
+        FakeEngine.Run(0.5f);
+        T.Check("UX suite: no errors logged", FakeEngine.Errors.Count == errors0, string.Join(" | ", FakeEngine.Errors.Skip(errors0).Take(3)));
+    }
+}

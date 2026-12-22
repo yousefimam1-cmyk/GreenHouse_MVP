@@ -323,6 +323,8 @@ namespace UnityEngine
         public static Vector2 zero => new Vector2(0, 0);
         public static Vector2 one => new Vector2(1, 1);
         public static Vector2 operator *(Vector2 a, float k) => new Vector2(a.x * k, a.y * k);
+        public static Vector2 operator +(Vector2 a, Vector2 b) => new Vector2(a.x + b.x, a.y + b.y);
+        public static Vector2 Lerp(Vector2 a, Vector2 b, float t) { t = t < 0 ? 0 : t > 1 ? 1 : t; return new Vector2(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t); }
         public static implicit operator Vector3(Vector2 v) => new Vector3(v.x, v.y, 0);
     }
     public struct Vector3
@@ -747,6 +749,7 @@ namespace UnityEngine
         public Ray ViewportPointToRay(Vector3 v) => new Ray { origin = transform.position, direction = transform.forward };
         public bool orthographic; public float orthographicSize = 5, depth; public RenderTexture targetTexture; public int cullingMask = -1; public CameraClearFlags clearFlags; public Color backgroundColor;
         public Vector3 WorldToScreenPoint(Vector3 p) => new Vector3(0, 0, 1);
+        public void CopyFrom(Camera o) { if (o == null) return; fieldOfView = o.fieldOfView; nearClipPlane = o.nearClipPlane; farClipPlane = o.farClipPlane; cullingMask = o.cullingMask; clearFlags = o.clearFlags; depth = o.depth; }
     }
     public class AudioListener : Behaviour { public static float volume = 1f; }
     public class AudioClip : Object { public int samples, channels, frequency; public float[] data; public float length => frequency > 0 ? samples / (float)frequency : 0; public static AudioClip Create(string n, int len, int ch, int freq, bool stream) => new AudioClip { name = n, samples = len, channels = ch, frequency = freq }; public bool SetData(float[] d, int off) { data = d; return true; } }

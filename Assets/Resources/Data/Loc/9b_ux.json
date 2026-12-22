@@ -1,0 +1,20 @@
+{
+ "entries": [
+  { "en": "[Enter] Skip", "ar": "[Enter] تخطّي" },
+  { "en": "Cutscenes", "ar": "المشاهد السينمائية" },
+  { "en": "Day summary", "ar": "ملخص اليوم" },
+  { "en": "Day {0} done", "ar": "اليوم {0} خلص" },
+  { "en": "A quiet day - nothing sold or harvested", "ar": "يوم هادي - مفيش بيع ولا حصاد" },
+  { "en": "Missions done", "ar": "مهمات خلصت" },
+  { "en": "Animals born", "ar": "حيوانات اتولدت" },
+  { "en": "Next job", "ar": "الشغلة الجاية" },
+  { "en": "Your first day", "ar": "أول يوم ليك" },
+  { "en": "Start the well", "ar": "شغّل البير" },
+  { "en": "Tune a greenhouse (2 modules)", "ar": "ظبّط صوبة (وحدتين)" },
+  { "en": "Harvest a ripe bed", "ar": "احصد حوض مستوي" },
+  { "en": "Sell a load at the market", "ar": "بيع حمولة في السوق" },
+  { "en": "See the next morning", "ar": "كمّل لحد تاني يوم الصبح" },
+  { "en": "First day done - the farm is yours", "ar": "أول يوم خلص - المزرعة بقت بتاعتك" },
+  { "en": "Original greenhouse prototype: Omar Latif", "ar": "النسخة الأولى من الصوبة: Omar Latif" }
+ ]
+}

@@ -18,8 +18,14 @@ public class StoryIntro : MonoBehaviour
 
     private void Show()
     {
-        if (GameMenu.IsOpen) { Invoke(nameof(Show), 0.5f); return; }   // after the main menu closes
+        if (GameMenu.IsOpen || CutsceneDirector.Busy) { Invoke(nameof(Show), 0.5f); return; }   // after the main menu closes / the arrival cutscene ends
         if (!GameModes.HasStory || SaveData.GetInt("mazraa.introSeen", 0) == 1) return;   // free play / challenge (or loaded a farm): no story
+        // the arrival cutscene already told the base story in its captions: no wall of text after it (a DLC map keeps its chapter card)
+        if (CutsceneDirector.ToldStory && !(CampaignManager.Instance != null && CampaignManager.Instance.IsRegionCampaign))
+        {
+            SaveData.SetInt("mazraa.introSeen", 1); SaveData.Save();
+            return;
+        }
         canvasGo = new GameObject("Story Intro", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         canvasGo.transform.SetParent(transform, false);
         var canvas = canvasGo.GetComponent<Canvas>();
@@ -27,7 +33,7 @@ public class StoryIntro : MonoBehaviour
         canvas.sortingOrder = 80;
         var scaler = canvasGo.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.referenceResolution = SettingsApplier.UiReference;   // Settings > Accessibility > Text and UI size
         scaler.matchWidthOrHeight = 0.5f;
 
         var bg = new GameObject("Backdrop", typeof(RectTransform), typeof(Image), typeof(Button));
@@ -54,8 +60,12 @@ public class StoryIntro : MonoBehaviour
         if (text == null) return;
         Loc.ApplyFont(text);
         text.alignment = Loc.IsArabic ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft;
-        text.text = "<size=150%><color=#F2A93B><b>" + Loc.T("Mazraa") + "</b></color></size>\n\n" + Body() +
-                    "\n\n<size=80%><color=#BBBBBB>" + Loc.T("[Enter] Start   [L] Arabic / English") + "</color></size>";
+        string head = "<size=150%><color=#F2A93B><b>" + Loc.T("Mazraa") + "</b></color></size>\n\n";
+        string foot = "\n\n<size=80%><color=#BBBBBB>" + Glyphs.Apply(Loc.T("[Enter] Start   [L] Arabic / English")) + "</color></size>";   // A / Cross on a gamepad
+        var cm = CampaignManager.Instance;
+        // the base story is one long paragraph: wrap it in logical order so Arabic lines read top-down (ArabicLayout)
+        if (cm == null || !cm.IsRegionCampaign || cm.Chapters.Length == 0) ArabicWrapText.Set(text, Loc.Raw("STORY_BODY"), head, foot);
+        else text.text = head + Body() + foot;
     }
 
     /// <summary>The opening story: the base game's text, or chapter 1 of a DLC map's own campaign (told by its narrator).</summary>

@@ -23,7 +23,7 @@ public class UiMotion : MonoBehaviour
     {
         if (group == null) group = GetComponent<CanvasGroup>();
         if (group == null) group = gameObject.AddComponent<CanvasGroup>();
-        from = scaleFrom;
+        from = GameSettings.ReduceMotion ? 1f : scaleFrom;   // Reduce motion: a plain fade, nothing grows or moves
         t = 0f;
         Apply(0f);
         enabled = true;

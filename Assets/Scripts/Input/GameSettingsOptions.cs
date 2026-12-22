@@ -50,10 +50,14 @@ public static partial class GameSettings
     public static bool ShowHints { get => GetB("hints", true); set => SetB("hints", value); }
     public static bool CameraShake { get => GetB("cameraShake", true); set => SetB("cameraShake", value); }
     public static bool Tutorials { get => GetB("tutorials", true); set => SetB("tutorials", value); }
+    /// <summary>Automatic cutscenes (arrival, first harvest, first vehicle...). Off: none plays by itself.</summary>
+    public static bool Cutscenes { get => GetB("cutscenes", true); set => SetB("cutscenes", value); }
+    /// <summary>The end-of-day card at the top of the screen each morning.</summary>
+    public static bool DaySummary { get => GetB("daySummary", true); set => SetB("daySummary", value); }
 
     public static void ResetGameDefaults()
     {
-        Delete("timeScale", "dayMinutes", "autosave", "withering", "weeds", "plowing", "helperRefill", "ambientDensity", "hints", "cameraShake", "tutorials",
+        Delete("timeScale", "dayMinutes", "autosave", "withering", "weeds", "plowing", "helperRefill", "ambientDensity", "hints", "cameraShake", "tutorials", "cutscenes", "daySummary",
             "gearbox", "lowTyres", "autoEngine");
     }
 
