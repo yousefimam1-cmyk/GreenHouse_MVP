@@ -292,6 +292,38 @@ public class EconomyManager : MonoBehaviour
         return true;
     }
 
+    /// <summary>The shop can take this purchase back (animals, feed, seeds). Upgrades and feature items cannot be undone.</summary>
+    public bool CanUndoBuy(string id)
+    {
+        if (string.IsNullOrEmpty(id) || NetSession.IsClient) return false;
+        if (id == "feed") return Feed >= Data.feed.units;
+        if (id.StartsWith("seed_")) return FieldCrop(id.Substring(5)) != null && Seeds(id.Substring(5)) >= 1;
+        return Animal(id) != null && Owned(id) >= 1;
+    }
+
+    /// <summary>Take back a purchase made a moment ago: the item goes, the price paid comes back. False when it is no longer there.</summary>
+    public bool UndoBuy(string id, int paid)
+    {
+        if (paid < 0 || !CanUndoBuy(id)) return false;
+        if (id == "feed") Feed -= Data.feed.units;
+        else if (id.StartsWith("seed_")) seeds[id.Substring(5)] = Seeds(id.Substring(5)) - 1;
+        else animalsOwned[id] = Owned(id) - 1;
+        Money += paid;
+        Ledger.Money(paid, Ledger.Purchases);
+        Save();
+        GameEvents.RaiseMoneyChanged(Money);
+        return true;
+    }
+
+    /// <summary>What one animal earns a minute at base prices (0 for other items).</summary>
+    public float EarnsPerMinute(string animalId)
+    {
+        var a = Animal(animalId);
+        if (a == null || a.interval <= 0f) return 0f;
+        var g = Good(a.product);
+        return g != null ? a.amount * g.price / a.interval * 60f : 0f;
+    }
+
     public int PriceOf(string id)
     {
         var extra = ShopCatalog.Find(id);

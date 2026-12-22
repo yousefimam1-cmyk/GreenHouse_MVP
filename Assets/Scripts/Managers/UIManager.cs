@@ -86,6 +86,7 @@ public class UIManager : MonoBehaviour
 
     private void Update()
     {
+        TickAlerts();
         if (!IsUIOpened || Time.frameCount == openedFrame || GameMenu.IsOpen) return;
         if (MenuNav.BackOrTab())   // Esc / Tab / B (Circle)
         {
@@ -254,21 +255,36 @@ public class UIManager : MonoBehaviour
 
     // ---------------- Alerts ----------------
 
-    /// <summary>Show a short message. Text should already be localized (Loc.T). A new alert replaces the current one.</summary>
+    /// <summary>
+    /// Show a short message. Text should already be localized (Loc.T). Up to three messages stay on screen together
+    /// (ToastQueue): "Mission complete", "+150" and "Harvested 72 kg" in the same second no longer overwrite each other.
+    /// </summary>
     public void ShowAlertMessage(string msg)
     {
         if (alertMsg == null) { Debug.Log(msg); return; }
-        CancelInvoke(nameof(FadeAlertAway));
+        toasts.Add(msg, Time.unscaledTime, 0.2f + alertDuration * GameSettings.NotificationScale);   // Settings > Accessibility
         alertMsg.DOKill();
         alertMsg.gameObject.SetActive(true);
+        alertFading = false;
         Loc.ApplyFont(alertMsg);
-        alertMsg.text = UiKit.Toast(msg);   // dark plate behind the line (design system), fades with the text
+        alertMsg.text = UiKit.Toast(toasts.Text());   // dark plate behind the lines (design system), fades with the text
         alertMsg.alpha = Mathf.Min(alertMsg.alpha, 1f);
-        alertMsg.DOFade(1.0f, 0.2f).SetUpdate(true).OnComplete(() => Invoke(nameof(FadeAlertAway), alertDuration * GameSettings.NotificationScale));   // Settings > Accessibility
+        alertMsg.DOFade(1.0f, 0.2f).SetUpdate(true);
     }
 
-    private void FadeAlertAway()
+    private readonly ToastQueue toasts = new ToastQueue();
+    private bool alertFading;
+    /// <summary>Messages on screen now (tests).</summary>
+    public int AlertCount => toasts.Count;
+    /// <summary>The alert lines as shown, oldest first (tests).</summary>
+    public string AlertText => toasts.Text();
+
+    // unscaled time: alerts raised in a paused menu show and leave as well
+    private void TickAlerts()
     {
-        alertMsg.DOFade(0.0f, 0.3f).SetUpdate(true).OnComplete(() => alertMsg.gameObject.SetActive(false));   // unscaled: an alert raised in a paused menu still shows
+        if (alertMsg == null || toasts.Count == 0 || !toasts.Tick(Time.unscaledTime)) return;
+        if (toasts.Count > 0) { alertMsg.text = UiKit.Toast(toasts.Text()); return; }
+        alertFading = true;
+        alertMsg.DOFade(0.0f, 0.3f).SetUpdate(true).OnComplete(() => { if (alertFading && toasts.Count == 0) alertMsg.gameObject.SetActive(false); });
     }
 }

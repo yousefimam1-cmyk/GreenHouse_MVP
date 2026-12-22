@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text;
 using TMPro;
 using UnityEngine;
@@ -73,6 +74,7 @@ public class FarmInfoScreen : MonoBehaviour
         graph = MenuKit.Rect("Finance graph", panel, typeof(LayoutElement));
         graph.GetComponent<LayoutElement>().preferredHeight = GraphH + 40f;
         BuildGraph(graph);
+        BuildStorageCards(panel);
         text = MenuKit.Text(panel, UiTheme.Lead - 2f, UiTheme.Text);
         footer = MenuKit.Text(panel, UiTheme.Small, UiTheme.TextDim, "Footer");
         canvas.gameObject.SetActive(false);
@@ -219,6 +221,7 @@ public class FarmInfoScreen : MonoBehaviour
         tabTitle.text = UiText.T(TabNames[(int)Open - 1]);
         tabTitle.alignment = footer.alignment = Loc.IsArabic ? TextAlignmentOptions.Right : TextAlignmentOptions.Left;
         UiKit.PlaceRule(tabTitle.rectTransform.Find("Rule") as RectTransform, Loc.IsArabic);
+        RefreshStorageCards();
         bool fin = Open == Page.Finances;
         if (graph.gameObject.activeSelf != fin) graph.gameObject.SetActive(fin);
         if (fin) RefreshGraph();
@@ -367,6 +370,72 @@ public class FarmInfoScreen : MonoBehaviour
     }
 
     private static string Line(string s) => "\n" + Loc.Display(s);
+
+    // ---------------- storage cards (Inventory page): one art card per good in storage, with today's price ----------------
+    public const int StorageSlots = 8, StorageColumns = 4;
+    private RectTransform storageBox;
+    private readonly List<ItemCard> storageCards = new List<ItemCard>();
+    /// <summary>Goods shown as cards right now (tests).</summary>
+    public int StorageCardsShown { get; private set; }
+
+    private void BuildStorageCards(Transform parent)
+    {
+        const float w = 226f, h = 210f, gap = 14f;
+        storageBox = MenuKit.Rect("Storage cards", parent, typeof(LayoutElement));
+        storageBox.GetComponent<LayoutElement>().preferredHeight = 2f * h + gap;
+        for (int i = 0; i < StorageSlots; i++)
+        {
+            var c = ItemCard.Create(storageBox, "Good " + i, new Vector2(w, h), null);
+            c.root.anchorMin = c.root.anchorMax = c.root.pivot = new Vector2(0f, 1f);
+            c.root.anchoredPosition = new Vector2((i % StorageColumns) * (w + gap), -(i / StorageColumns) * (h + gap));
+            storageCards.Add(c);
+        }
+        storageBox.gameObject.SetActive(false);
+    }
+
+    /// <summary>The goods in storage, most valuable first: id, amount, today's value (tests and the cards).</summary>
+    public static List<KeyValuePair<string, float>> StoredGoods()
+    {
+        var list = new List<KeyValuePair<string, float>>();
+        var eco = EconomyManager.Instance;
+        if (eco == null) return list;
+        foreach (var g in eco.Data.goods) { float n = eco.Stored(g.id); if (n >= 0.05f) list.Add(new KeyValuePair<string, float>(g.id, n)); }
+        list.Sort((a, b) => (b.Value * GoodPrice(b.Key)).CompareTo(a.Value * GoodPrice(a.Key)));
+        return list;
+    }
+
+    private static float GoodPrice(string id)
+    {
+        if (MarketManager.Instance != null) return MarketManager.Instance.Price(id);
+        var g = EconomyManager.Instance != null ? EconomyManager.Instance.Good(id) : null;
+        return g != null ? g.price : 0f;
+    }
+
+    private void RefreshStorageCards()
+    {
+        if (storageBox == null) return;
+        var goods = Open == Page.Inventory ? StoredGoods() : null;
+        bool show = goods != null && goods.Count > 0;
+        StorageCardsShown = show ? Mathf.Min(goods.Count, StorageSlots) : 0;
+        if (storageBox.gameObject.activeSelf != show) storageBox.gameObject.SetActive(show);
+        if (!show) return;
+        storageBox.GetComponent<LayoutElement>().preferredHeight = goods.Count > StorageColumns ? 434f : 210f;
+        var eco = EconomyManager.Instance;
+        bool rtl = Loc.IsArabic;
+        for (int i = 0; i < storageCards.Count; i++)
+        {
+            var c = storageCards[i];
+            c.root.gameObject.SetActive(i < goods.Count);
+            if (i >= goods.Count) continue;
+            // Arabic: the first card sits on the right
+            int col = i % StorageColumns; if (rtl) col = StorageColumns - 1 - col;
+            c.root.anchoredPosition = new Vector2(col * 240f, -(i / StorageColumns) * 224f);
+            var g = eco.Good(goods[i].Key);
+            float price = GoodPrice(g.id);
+            c.Set(ItemCard.IconFor(g.id), Loc.Display(EconomyManager.GoodName(g)), Loc.Display(goods[i].Value.ToString("N0") + " " + EconomyManager.Unit(g)),
+                Loc.Display(string.Format(UiText.Raw("Worth today: {0}"), Mathf.RoundToInt(goods[i].Value * price).ToString("N0"))), false, false);
+        }
+    }
 
     /// <summary>Inventory page text (also used by tests).</summary>
     public static string InventoryText()

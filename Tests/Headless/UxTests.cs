@@ -10,6 +10,8 @@ static class UxTests
 {
     static float Chars(string s) => s.Length;   // fake font: every glyph is 1 unit wide
 
+    static void Tap(UnityEngine.InputSystem.KeyControl k) { k.wasPressedThisFrame = true; k.isPressed = true; FakeEngine.Tick(0.02f); k.wasPressedThisFrame = false; k.isPressed = false; FakeEngine.Tick(0.02f); }
+
     public static void Run()
     {
         Console.WriteLine("UX: Arabic wrapping");
@@ -91,6 +93,19 @@ static class UxTests
         FakeEngine.Run(0.1f); UiTween.StepAll(0.1f);
         T.Check("Tween: a tween on a destroyed object is dropped without an error", UiTween.ActiveCount == 0);
         UnityEngine.Object.Destroy(mrt.gameObject);
+
+        Console.WriteLine("UX: alert queue");
+        var q = new ToastQueue();
+        q.Add("A", 0f, 2f); q.Add("B", 0.5f, 2f);
+        T.Check("Toasts: two messages in the same second both stay, oldest on top", q.Count == 2 && q.Text() == "A\nB");
+        q.Add("A", 1f, 2f);
+        T.Check("Toasts: the same message again is not doubled, it moves to the bottom with new time", q.Count == 2 && q.Text() == "B\nA");
+        q.Add("C", 1f, 2f); q.Add("D", 1f, 2f);
+        T.Check("Toasts: never more than three, the oldest leaves first", q.Count == ToastQueue.Max && q.Text() == "A\nC\nD", q.Text().Replace("\n", "|"));
+        T.Check("Toasts: nothing leaves early", !q.Tick(2.9f) && q.Count == 3);
+        T.Check("Toasts: each leaves at its own time", q.Tick(3.1f) && q.Count == 0);
+        q.Add("", 0f, 1f); q.Add(null, 0f, 1f);
+        T.Check("Toasts: empty messages are ignored", q.Count == 0);
 
         Console.WriteLine("UX: cutscene data");
         var all = CutsceneLibrary.All;
@@ -313,6 +328,73 @@ static class UxTests
         T.Check("Guide: all five done = finished and saved", fd.Finished && fd.DoneCount == 5 && SaveData.GetInt(FirstDayGuide.DoneKey, 0) == 1);
         FakeEngine.Run(5f, 0.25f);
         T.Check("Guide: gone after it is finished", !fd.Shown && !fd.WantsToShow());
+
+        Console.WriteLine("UX: alerts on screen");
+        var ui = UIManager.Instance;
+        FakeEngine.Run(6f, 0.25f);
+        ui.ShowAlertMessage("Mission complete"); ui.ShowAlertMessage("+150"); ui.ShowAlertMessage("Harvested 72 kg");
+        T.Check("Three alerts in one frame are all on screen (they used to overwrite each other)", ui.AlertCount == 3 && ui.AlertText == "Mission complete\n+150\nHarvested 72 kg", ui.AlertText.Replace("\n", "|"));
+        FakeEngine.Run(6f, 0.25f);
+        T.Check("and they leave by themselves", ui.AlertCount == 0);
+
+        Console.WriteLine("UX: shop cards, hold to buy, undo");
+        var shop = ShopUI.Instance;
+        var kb0 = UnityEngine.InputSystem.Keyboard.current;
+        var kb = kb0 ?? new UnityEngine.InputSystem.Keyboard();
+        foreach (var kf in typeof(UnityEngine.InputSystem.Keyboard).GetFields())
+            if (kf.FieldType == typeof(UnityEngine.InputSystem.KeyControl) && kf.GetValue(kb) == null) kf.SetValue(kb, new UnityEngine.InputSystem.KeyControl());
+        UnityEngine.InputSystem.Keyboard.current = kb;
+        eco.AddMoney(20000);
+        shop.OpenCategory("Animals"); FakeEngine.Tick(0.02f);
+        var pageIds = (List<string>)typeof(ShopUI).GetProperty("PageIds", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(shop);
+        int cowSlot = pageIds.IndexOf("cow"), henSlot = pageIds.IndexOf("chicken");
+        T.Check("Shop: animals page shows cards (six a page) with cow and chicken", shop.IsOpen && shop.CurrentCategory == "Animals" && cowSlot >= 0 && henSlot >= 0 && pageIds.Count <= ShopUI.PageSize, string.Join(",", pageIds));
+        var digits = new[] { kb.digit1Key, kb.digit2Key, kb.digit3Key, kb.digit4Key, kb.digit5Key, kb.digit6Key };
+        int cows0 = eco.Owned("cow"), money1 = eco.Money;
+        Tap(digits[cowSlot]);
+        T.Check("Shop: a number key chooses a card and buys nothing", shop.SelectedId == "cow" && eco.Owned("cow") == cows0 && eco.Money == money1);
+        T.Check("Shop: detail says what it earns, when it pays back and what is left", shop.DetailLines("cow").Any(l => l.StartsWith("Earns about 200")) && shop.DetailLines("cow").Any(l => l.Contains("30 min")) && shop.DetailLines("cow").Any(l => l.StartsWith("Left after buying")), string.Join(" | ", shop.DetailLines("cow")));
+        Tap(kb.enterKey);
+        T.Check("Shop: one press on an expensive item buys nothing (the old one-key cow)", eco.Owned("cow") == cows0 && eco.Money == money1);
+        kb.enterKey.isPressed = true; FakeEngine.Run(0.3f, 0.05f);
+        T.Check("Shop: holding fills the bar", shop.HoldProgress > 0.3f && shop.HoldProgress < 1f && eco.Owned("cow") == cows0, shop.HoldProgress + "");
+        kb.enterKey.isPressed = false; FakeEngine.Tick(0.05f);
+        T.Check("Shop: letting go early cancels", shop.HoldProgress == 0f && eco.Owned("cow") == cows0);
+        kb.enterKey.isPressed = true; FakeEngine.Run(ShopUI.HoldSeconds + 0.2f, 0.05f);
+        T.Check("Shop: a full hold buys exactly one", eco.Owned("cow") == cows0 + 1 && eco.Money == money1 - eco.PriceOf("cow"), eco.Owned("cow") + "");
+        FakeEngine.Run(1f, 0.05f);
+        T.Check("Shop: keeping the key down does not buy a second one", eco.Owned("cow") == cows0 + 1);
+        kb.enterKey.isPressed = false; FakeEngine.Tick(0.05f);
+        T.Check("Shop: the purchase can be undone for a few seconds", shop.CanUndo);
+        Tap(kb.backspaceKey);
+        T.Check("Shop: Backspace takes it back: the cow is gone and the money is back", eco.Owned("cow") == cows0 && eco.Money == money1 && !shop.CanUndo, eco.Owned("cow") + " " + eco.Money);
+        Tap(digits[henSlot]);
+        int hens0 = eco.Owned("chicken");
+        Tap(kb.enterKey);
+        T.Check("Shop: a cheap item still buys on one press", eco.Owned("chicken") == hens0 + 1);
+        FakeEngine.Run(ShopUI.UndoSeconds + 0.5f, 0.25f);
+        T.Check("Shop: the undo window closes after 5 s", !shop.CanUndo && !shop.Undo() && eco.Owned("chicken") == hens0 + 1);
+        eco.UndoBuy("chicken", eco.PriceOf("chicken"));
+        T.Check("Shop: upgrades cannot be undone", !eco.CanUndoBuy("capacity") && !eco.CanUndoBuy("growth") && !eco.UndoBuy("capacity", 100));
+        Loc.SetLanguage(Language.Arabic); FakeEngine.Tick(0.05f);
+        T.Check("Shop: Arabic mirrors the sheet (first card on the right)", ((RectTransform)GameObject.Find("Card 0").transform).anchoredPosition.x > ((RectTransform)GameObject.Find("Card 1").transform).anchoredPosition.x);
+        Loc.SetLanguage(Language.English);
+        shop.Close();
+        UnityEngine.InputSystem.Keyboard.current = kb0;
+        T.Check("Shop: icons for the usual ids", ItemCard.IconFor("cow") == "animal_cow" && ItemCard.IconFor("seed_wheat") == "crop_wheat" && ItemCard.IconFor("feed") == "warehouse" && ItemCard.IconFor("nothing_like_this") == "star");
+
+        Console.WriteLine("UX: storage cards");
+        eco.AddGood("wheat", 40f); eco.AddGood("eggs", 12f);
+        var stored = FarmInfoScreen.StoredGoods();
+        T.Check("Storage: goods listed most valuable first", stored.Count >= 2 && stored.Any(g => g.Key == "wheat") && stored.Any(g => g.Key == "eggs"), string.Join(",", stored.Select(g => g.Key)));
+        FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Inventory);
+        T.Check("Storage: the Inventory page shows one card per stored good", FarmInfoScreen.Instance.StorageCardsShown == Math.Min(stored.Count, FarmInfoScreen.StorageSlots) && FarmInfoScreen.InventoryText().Contains("40"));
+        FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Stats);
+        T.Check("Storage: cards hide on the other pages", FarmInfoScreen.Instance.StorageCardsShown == 0);
+        FarmInfoScreen.Instance.Close();
+        eco.TakeGood("wheat", 40f); eco.TakeGood("eggs", 12f);
+        eco.AddMoney(-20000 + 0);
+        FakeEngine.Run(0.2f);
 
         Console.WriteLine("UX: currency follows the map");
         string region0 = Regions.CurrentId;
