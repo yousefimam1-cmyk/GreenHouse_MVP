@@ -435,7 +435,7 @@ static class UxTests
         T.Check("Undo: the shopkeeper's cash back is active in this check", Villagers.Instance != null && afterBuy > rvm0 - eco.PriceOf("cow"), (rvm0 - afterBuy) + "");
         shop.Undo();
         T.Check("Undo: with 5 shopkeeper hearts, buy + undo gives back exactly what was paid (cash-back exploit)", undoOpen && eco.Money == rvm0 && eco.Owned("cow") == rvc0, eco.Money + " vs " + rvm0);
-        T.Check("Undo: the animal leaves the pen at once", AnimalPen.Instance == null || AnimalPen.Instance.Animals.Count == bodies0);
+        T.Check("Undo: the animal leaves the pen at once", AnimalPen.Instance != null && AnimalPen.Instance.Animals.Count(b => b != null && b.animalId == "cow") == rvc0, bodies0 + " bodies before");
         T.Check("Undo: a refund is not booked as income (day summary, farm statistics)", DaySummary.Instance.Today.earned - earned0 <= rvm0 && DaySummary.Instance.Today.earned - earned0 - (DaySummary.Instance.Today.spent - spent0) == 0 && FarmInfoScreen.Instance.MoneyEarned - stat0 < eco.PriceOf("cow") / 2, DaySummary.Instance.Today.earned - earned0 + " " + (FarmInfoScreen.Instance.MoneyEarned - stat0));
         float xp0 = xpNow();
         for (int i = 0; i < 5; i++) { shop.Buy("cow"); shop.Undo(); }
