@@ -19,6 +19,9 @@ public class CutsceneDirector : MonoBehaviour
     public const string SeenPrefix = "mazraa.cut.";
     /// <summary>Automatic triggers (the headless suites that count frames turn this off, like random farm events).</summary>
     public static bool AutoPlay = true;
+    /// <summary>Loading a farm older than this many days: its "first time" cutscenes count as seen.</summary>
+    public const int OldFarmDay = 3;
+    private static readonly string[] FirstTimeTriggers = { "firstHarvest", "firstVehicle", "dayEnd" };
     /// <summary>A cutscene ended: id, true when it was skipped.</summary>
     public static event Action<string, bool> Ended;
 
@@ -84,6 +87,10 @@ public class CutsceneDirector : MonoBehaviour
 
     private void Start()
     {
+        // a farm from before the cutscenes existed (or played with them off): "your first harvest" on day 40 would be wrong
+        if (WorldClock.Instance != null && WorldClock.Instance.Day > OldFarmDay)
+            foreach (var c in CutsceneLibrary.All)
+                if (c.once && Array.IndexOf(FirstTimeTriggers, c.trigger) >= 0 && !Seen(c.id)) SaveData.SetInt(SeenPrefix + c.id, 1);
         // a farm that was never played: the arrival (a loaded farm has introSeen or the cutscene flag)
         if (GameModes.HasStory && SaveData.GetInt("mazraa.introSeen", 0) == 0) Request("newGame");
     }
@@ -334,12 +341,14 @@ public class CutsceneDirector : MonoBehaviour
 
         captionText = MenuKit.Text(canvas.transform, 34f, UiTheme.Text, "Caption");
         var crt = (RectTransform)captionText.transform;
-        crt.anchorMin = new Vector2(0.1f, 0.005f); crt.anchorMax = new Vector2(0.9f, BarHeight - 0.005f);   // inside the lower bar (two lines fit) crt.offsetMin = crt.offsetMax = Vector2.zero;
+        crt.anchorMin = new Vector2(0.1f, 0.005f); crt.anchorMax = new Vector2(0.9f, BarHeight - 0.005f);   // inside the lower bar (two lines fit)
+        crt.offsetMin = crt.offsetMax = Vector2.zero;
         captionText.alignment = TextAlignmentOptions.Center;
 
         skipText = MenuKit.Text(canvas.transform, UiTheme.Small, UiTheme.TextDim, "Skip Hint");
         var srt = (RectTransform)skipText.transform;
-        srt.anchorMin = new Vector2(0.7f, 1f - BarHeight + 0.03f); srt.anchorMax = new Vector2(0.98f, 0.98f);   // top bar, away from the caption srt.offsetMin = srt.offsetMax = Vector2.zero;
+        srt.anchorMin = new Vector2(0.7f, 1f - BarHeight + 0.03f); srt.anchorMax = new Vector2(0.98f, 0.98f);   // top bar, away from the caption
+        srt.offsetMin = srt.offsetMax = Vector2.zero;
 
         var frt = MenuKit.Rect("Fade", canvas.transform, typeof(Image));
         MenuKit.Stretch(frt);

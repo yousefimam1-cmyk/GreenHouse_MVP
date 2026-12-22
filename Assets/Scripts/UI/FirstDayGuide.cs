@@ -66,6 +66,8 @@ public class FirstDayGuide : MonoBehaviour
     {
         Mask = SaveData.GetInt(MaskKey, 0);
         Finished = SaveData.GetInt(DoneKey, 0) == 1;
+        // an old farm loaded for the first time with this version: no first-day help
+        if (WorldClock.Instance != null && WorldClock.Instance.Day > 3) Finished = true;
     }
 
     public bool IsDone(StepId s) => (Mask & (1 << (int)s)) != 0;
