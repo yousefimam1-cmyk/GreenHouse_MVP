@@ -74,7 +74,7 @@
   },
   {
    "en": "Waiting for a bite... ([E] reel in)",
-   "ar": "تنتظر السمكة تاكل... ([E] اسحب)"
+   "ar": "تنتظر السمكة تاكل ([E] اسحب)"
   },
   {
    "en": "[E] BITE! Reel in now!",
@@ -86,7 +86,7 @@
   },
   {
    "en": "Fishing: waiting for a bite...",
-   "ar": "الصيد: تنتظر السمكة تاكل..."
+   "ar": "الصيد: تنتظر السمكة تاكل"
   },
   {
    "en": "Too early - the fish got away",
@@ -174,7 +174,7 @@
   },
   {
    "en": "Working... {0} s left",
-   "ar": "يشتغل... باقي {0} ث"
+   "ar": "يشتغل باقي {0} ث"
   },
   {
    "en": "Processing started",

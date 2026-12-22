@@ -22,7 +22,7 @@
   },
   {
    "en": "Connecting...",
-   "ar": "جاري الاتصال..."
+   "ar": "جاري الاتصال"
   },
   {
    "en": "Could not connect - check the IP address",
@@ -190,7 +190,7 @@
   },
   {
    "en": "Report saved - thank you. {0} is blocked",
-   "ar": "تم حفظ البلاغ - شكراً لك. تم حظر {0}"
+   "ar": "تم حفظ البلاغ - شكراً لك، تم حظر {0}"
   },
   {
    "en": "{0} is blocked and can't join your farm",

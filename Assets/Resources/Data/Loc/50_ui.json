@@ -206,7 +206,7 @@
   },
   {
    "en": "Press a key...",
-   "ar": "اضغط زر..."
+   "ar": "اضغط زر"
   },
   {
    "en": "Reset to defaults",
@@ -362,27 +362,27 @@
   },
   {
    "en": "Walk to the well next to Greenhouse 1 and press [E] to start the pump.",
-   "ar": "امشِ للبئر جنب البيت المحمي 1 واضغط [E] عشان تشغّل المضخة."
+   "ar": "امشِ للبئر جنب البيت المحمي 1 واضغط [E] عشان تشغّل المضخة"
   },
   {
    "en": "Open a Control Station with [E] and press Optimize on 2 modules.",
-   "ar": "افتح محطة التحكم بـ [E] واضغط تحسين على وحدتين."
+   "ar": "افتح محطة التحكم بـ [E] واضغط تحسين على وحدتين"
   },
   {
    "en": "Keep optimizing until every bed in one greenhouse turns green.",
-   "ar": "كمّل التحسين لين تصير كل أحواض بيت محمي واحد خضراء."
+   "ar": "كمّل التحسين لين تصير كل أحواض بيت محمي واحد خضراء"
   },
   {
    "en": "When a bed is fully grown, look at it and press [E] to harvest.",
-   "ar": "إذا اكتمل نمو الحوض، طالع فيه واضغط [E] عشان تحصد."
+   "ar": "إذا اكتمل نمو الحوض، طالع فيه واضغط [E] عشان تحصد"
   },
   {
    "en": "At a field plot press [E] to plow, then [E] again to plant seeds.",
-   "ar": "عند قطعة الحقل اضغط [E] عشان تحرث، وبعدها [E] مرة ثانية عشان تزرع البذور."
+   "ar": "عند قطعة الحقل اضغط [E] عشان تحرث، وبعدها [E] مرة ثانية عشان تزرع البذور"
   },
   {
    "en": "Water the plot with [E] while the well runs, then harvest it when ripe.",
-   "ar": "اسقِ القطعة بـ [E] والبئر شغّال، وبعدها احصدها إذا استوت."
+   "ar": "اسقِ القطعة بـ [E] والبئر شغّال، وبعدها احصدها إذا استوت"
   }
  ]
 }

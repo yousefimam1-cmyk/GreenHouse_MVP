@@ -126,7 +126,7 @@
   },
   {
    "en": "Loan approved: {0} SAR. Interest 1.5% a day",
-   "ar": "انقبل القرض: {0} ريال. الفايدة 1.5% باليوم"
+   "ar": "انقبل القرض: {0} ريال، الفايدة 1.5% باليوم"
   },
   {
    "en": "Loan fully repaid!",
@@ -134,7 +134,7 @@
   },
   {
    "en": "Repaid {0} SAR. Still owed: {1} SAR",
-   "ar": "سدّدت {0} ريال. باقي عليك {1} ريال"
+   "ar": "سدّدت {0} ريال، باقي عليك {1} ريال"
   },
   {
    "en": "Auto-repay on: an instalment is paid every morning",
@@ -218,7 +218,7 @@
   },
   {
    "en": "Greenhouse vents were closed - no damage. Fields need water.",
-   "ar": "الفتحات كانت مسكّرة - ما فيه خسارة. الحقول تبي سقي."
+   "ar": "الفتحات كانت مسكّرة - ما فيه خسارة، الحقول تبي سقي"
   },
   {
    "en": "Sand got into the open greenhouses: {0} beds lost their growth",
@@ -226,7 +226,7 @@
   },
   {
    "en": "{0} plots flooded ({1} crops lost). The silt will make their next harvest bigger.",
-   "ar": "السيل غطى {0} قطع (راح {1} محصول). الطمي بيكبّر حصادها الجاي."
+   "ar": "السيل غطى {0} قطع (راح {1} محصول)، الطمي بيكبّر حصادها الجاي"
   },
   {
    "en": "You sprayed pesticide - the crops are safe",
@@ -234,7 +234,7 @@
   },
   {
    "en": "Locusts ate {0} field crops. Keep pesticide in stock!",
-   "ar": "الجراد أكل {0} محاصيل. خلّ عندك مبيد دايم!"
+   "ar": "الجراد أكل {0} محاصيل، خلّ عندك مبيد دايم!"
   },
   {
    "en": "Wants",

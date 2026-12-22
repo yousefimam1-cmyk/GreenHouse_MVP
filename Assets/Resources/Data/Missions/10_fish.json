@@ -9,7 +9,7 @@
       "titleEn": "Gone fishing",
       "titleAr": "رحلة صيد",
       "descEn": "Cast a line at the farm reservoir and press E when the bobber dips.",
-      "descAr": "ارمِ السنارة في بركة المزرعة واضغط E أول ما تغطس العوامة."
+      "descAr": "ارمِ السنارة في بركة المزرعة واضغط E أول ما تغطس العوامة"
     },
     {
       "id": "fish_tank",
@@ -19,7 +19,7 @@
       "titleEn": "Fish farmer",
       "titleAr": "مزارع سمك",
       "descEn": "Stock the aquaculture tank with fingerlings, feed them every day and harvest the tilapia.",
-      "descAr": "حط إصبعيات بلطي في حوض الاستزراع، أكّلها كل يوم، وحصّد السمك."
+      "descAr": "حط إصبعيات بلطي في حوض الاستزراع، أكّلها كل يوم، وحصّد السمك"
     },
     {
       "id": "fish_process",
@@ -29,7 +29,7 @@
       "titleEn": "Added value",
       "titleAr": "قيمة مضافة",
       "descEn": "Buy a processing building at the shop (Processing) and finish one batch.",
-      "descAr": "اشترِ مبنى تصنيع من المحل (تصنيع) وخلّص دفعة وحدة."
+      "descAr": "اشترِ مبنى تصنيع من المحل (تصنيع) وخلّص دفعة وحدة"
     },
     {
       "id": "fish_camel",
@@ -39,7 +39,7 @@
       "titleEn": "Ship of the desert",
       "titleAr": "سفينة الصحراء",
       "descEn": "Buy a camel for the animal pen.",
-      "descAr": "اشترِ ناقة للحظيرة."
+      "descAr": "اشترِ ناقة للحظيرة"
     }
   ]
 }

@@ -98,7 +98,7 @@
   },
   {
    "en": "80% of today's water allowance used ({0}/{1} m3). Save water!",
-   "ar": "استهلكت 80% من حصة الماء اليوم ({0}/{1} م3). رشّد الماء!"
+   "ar": "استهلكت 80% من حصة الماء اليوم ({0}/{1} م3)، رشّد الماء!"
   },
   {
    "en": "Bill so far today: {0} SAR   Daily cost now: about {1} SAR",
@@ -118,7 +118,7 @@
   },
   {
    "en": "Daily water limit reached ({0} m3). Save water - drip irrigation uses far less!",
-   "ar": "وصلت حد الماء اليومي ({0} م3). رشّد الماء - الري بالتنقيط يصرف أقل بكثير!"
+   "ar": "وصلت حد الماء اليومي ({0} م3)، رشّد الماء - الري بالتنقيط يصرف أقل بكثير!"
   },
   {
    "en": "Days in a row with enough power: {0}",

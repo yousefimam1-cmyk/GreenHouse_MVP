@@ -2,7 +2,7 @@
  "entries": [
   {
    "en": "Please wait...",
-   "ar": "لحظة من فضلك..."
+   "ar": "لحظة من فضلك"
   },
   {
    "en": "Join code",
@@ -58,7 +58,7 @@
   },
   {
    "en": "Looking for public farms...",
-   "ar": "نبحث عن مزارع عامة..."
+   "ar": "نبحث عن مزارع عامة"
   },
   {
    "en": "No public farms right now - host one, or join a friend with a code",
@@ -98,11 +98,11 @@
   },
   {
    "en": "Only share the code with people you know. You can remove or ban players under Players.",
-   "ar": "شارك الرمز مع ناس تعرفهم فقط. تقدر تخرج أو تحظر اللاعبين من قائمة اللاعبين."
+   "ar": "شارك الرمز مع ناس تعرفهم فقط، تقدر تخرج أو تحظر اللاعبين من قائمة اللاعبين"
   },
   {
    "en": "Online: host your farm and give friends the 6-letter join code, or join with a friend's code. Public farms can be browsed.",
-   "ar": "عبر الإنترنت: استضف مزرعتك وأعط خويانك رمز الانضمام من 6 حروف، أو انضم برمز خويك. وتقدر تتصفح المزارع العامة."
+   "ar": "عبر الإنترنت: استضف مزرعتك وأعط خويانك رمز الانضمام من 6 حروف، أو انضم برمز خويك، وتقدر تتصفح المزارع العامة"
   },
   {
    "en": "Online: Main menu > Multiplayer",
@@ -118,7 +118,7 @@
   },
   {
    "en": "Starting your online farm...",
-   "ar": "نجهز مزرعتك على الإنترنت..."
+   "ar": "نجهز مزرعتك على الإنترنت"
   },
   {
    "en": "Hosting online - friends join with your code",
@@ -134,7 +134,7 @@
   },
   {
    "en": "Finding your friend's farm...",
-   "ar": "ندور مزرعة خويك..."
+   "ar": "ندور مزرعة خويك"
   },
   {
    "en": "Cancelled",

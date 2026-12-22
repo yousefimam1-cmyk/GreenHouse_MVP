@@ -9,7 +9,7 @@
       "titleEn": "Get the water running",
       "titleAr": "شغّل الماء",
       "descEn": "Start the well next to Greenhouse 1.",
-      "descAr": "شغّل البئر جنب البيت المحمي 1."
+      "descAr": "شغّل البئر جنب البيت المحمي 1"
     },
     {
       "id": "optimize",
@@ -19,7 +19,7 @@
       "titleEn": "Tune the greenhouse",
       "titleAr": "اضبط البيت المحمي",
       "descEn": "Optimize 2 modules at a Control Station.",
-      "descAr": "حسّن وحدتين من محطة التحكم."
+      "descAr": "حسّن وحدتين من محطة التحكم"
     },
     {
       "id": "healthy1",
@@ -29,7 +29,7 @@
       "titleEn": "A healthy greenhouse",
       "titleAr": "بيت محمي سليم",
       "descEn": "Make every bed in one greenhouse healthy.",
-      "descAr": "خلّ كل أحواض بيت محمي واحد سليمة."
+      "descAr": "خلّ كل أحواض بيت محمي واحد سليمة"
     },
     {
       "id": "harvest1",
@@ -39,7 +39,7 @@
       "titleEn": "First harvest",
       "titleAr": "أول حصاد",
       "descEn": "Harvest 100 kg of vegetables.",
-      "descAr": "احصد 100 كجم خضروات."
+      "descAr": "احصد 100 كجم خضروات"
     },
     {
       "id": "plant",
@@ -49,7 +49,7 @@
       "titleEn": "Open-field farming",
       "titleAr": "زراعة في الأرض المكشوفة",
       "descEn": "Plow a field plot, then plant your wheat seeds (E twice).",
-      "descAr": "احرث قطعة أرض وازرع بذور القمح (E مرتين)."
+      "descAr": "احرث قطعة أرض وازرع بذور القمح (E مرتين)"
     },
     {
       "id": "fieldharvest",
@@ -59,7 +59,7 @@
       "titleEn": "Field harvest",
       "titleAr": "حصاد الحقل",
       "descEn": "Keep the field watered and harvest 60 kg when it is ripe.",
-      "descAr": "اسقِ الحقل واحصد 60 كجم إذا نضج."
+      "descAr": "اسقِ الحقل واحصد 60 كجم إذا نضج"
     },
     {
       "id": "tractor",
@@ -69,7 +69,7 @@
       "titleEn": "Bigger fields, bigger tools",
       "titleAr": "معدات أكبر",
       "descEn": "Drive the red tractor with the plow (Q) over 2 field plots.",
-      "descAr": "سُق الجرار الأحمر بالمحراث (Q) فوق قطعتين أرض."
+      "descAr": "سُق الجرار الأحمر بالمحراث (Q) فوق قطعتين أرض"
     },
     {
       "id": "seed",
@@ -79,7 +79,7 @@
       "titleEn": "Mechanised farm",
       "titleAr": "مزرعة بالمكائن",
       "descEn": "Do 4 jobs with tractor implements (plow, seeder, harvester).",
-      "descAr": "سوِّ 4 أشغال بمعدات الجرار (محراث، بذّارة، حصّادة)."
+      "descAr": "سوِّ 4 أشغال بمعدات الجرار (محراث، بذّارة، حصّادة)"
     },
     {
       "id": "truck",
@@ -89,7 +89,7 @@
       "titleEn": "Meet the farm truck",
       "titleAr": "تعرّف على وانيت المزرعة",
       "descEn": "Get in the orange pickup by the loading bay.",
-      "descAr": "اركب الوانيت البرتقالي جنب منطقة التحميل."
+      "descAr": "اركب الوانيت البرتقالي جنب منطقة التحميل"
     },
     {
       "id": "load1",
@@ -99,7 +99,7 @@
       "titleEn": "Load up",
       "titleAr": "حمّل الوانيت",
       "descEn": "Park on the green loading bay to load 50 kg.",
-      "descAr": "وقّف على منطقة التحميل الخضراء وحمّل 50 كجم."
+      "descAr": "وقّف على منطقة التحميل الخضراء وحمّل 50 كجم"
     },
     {
       "id": "deliver1",
@@ -109,7 +109,7 @@
       "titleEn": "To the market",
       "titleAr": "إلى السوق",
       "descEn": "Drive to the gold market pad and sell 50 kg.",
-      "descAr": "سُق لمنطقة السوق الذهبية وبع 50 كجم."
+      "descAr": "سُق لمنطقة السوق الذهبية وبع 50 كجم"
     },
     {
       "id": "contract",
@@ -119,7 +119,7 @@
       "titleEn": "A buyer's trust",
       "titleAr": "ثقة المشتري",
       "descEn": "Check the contracts on M, then deliver one in full at the market.",
-      "descAr": "شوف العقود من M وسلّم عقد كامل في السوق."
+      "descAr": "شوف العقود من M وسلّم عقد كامل في السوق"
     },
     {
       "id": "feed",
@@ -129,7 +129,7 @@
       "titleEn": "Stock up on feed",
       "titleAr": "اشترِ علف",
       "descEn": "Buy animal feed at a Farm Shop.",
-      "descAr": "اشترِ علف من محل المزرعة."
+      "descAr": "اشترِ علف من محل المزرعة"
     },
     {
       "id": "chicken",
@@ -139,7 +139,7 @@
       "titleEn": "First animals",
       "titleAr": "أول حيوانات",
       "descEn": "Buy an animal for the pen.",
-      "descAr": "اشترِ حيوان للحظيرة."
+      "descAr": "اشترِ حيوان للحظيرة"
     },
     {
       "id": "collect",
@@ -149,7 +149,7 @@
       "titleEn": "Collect the eggs",
       "titleAr": "اجمع البيض",
       "descEn": "Collect animal products at the pen crate.",
-      "descAr": "اجمع منتجات الحيوانات من صندوق الحظيرة."
+      "descAr": "اجمع منتجات الحيوانات من صندوق الحظيرة"
     },
     {
       "id": "clean",
@@ -159,7 +159,7 @@
       "titleEn": "Happy animals",
       "titleAr": "حيوانات مرتاحة",
       "descEn": "Clean the pen at the barn door and keep the water trough full.",
-      "descAr": "نظّف الحظيرة من بابها وخلّ حوض الماء مليان."
+      "descAr": "نظّف الحظيرة من بابها وخلّ حوض الماء مليان"
     },
     {
       "id": "allhealthy",
@@ -169,7 +169,7 @@
       "titleEn": "Whole farm thriving",
       "titleAr": "المزرعة كلها بخير",
       "descEn": "Make all crop beds in both greenhouses healthy.",
-      "descAr": "خلّ كل الأحواض في البيتين المحميين سليمة."
+      "descAr": "خلّ كل الأحواض في البيتين المحميين سليمة"
     },
     {
       "id": "upgrade",
@@ -179,7 +179,7 @@
       "titleEn": "Invest in the farm",
       "titleAr": "استثمر في المزرعة",
       "descEn": "Buy a truck or growth upgrade.",
-      "descAr": "اشترِ ترقية للوانيت أو للنمو."
+      "descAr": "اشترِ ترقية للوانيت أو للنمو"
     },
     {
       "id": "deliver2",
@@ -189,7 +189,7 @@
       "titleEn": "Big supplier",
       "titleAr": "مورّد كبير",
       "descEn": "Sell 400 kg at the market.",
-      "descAr": "بع 400 كجم في السوق."
+      "descAr": "بع 400 كجم في السوق"
     },
     {
       "id": "money",
@@ -199,7 +199,7 @@
       "titleEn": "Profitable farm",
       "titleAr": "مزرعة رابحة",
       "descEn": "Earn 10,000 SAR from sales.",
-      "descAr": "اكسب 10,000 ريال من المبيعات."
+      "descAr": "اكسب 10,000 ريال من المبيعات"
     },
     {
       "id": "breed",
@@ -209,7 +209,7 @@
       "titleEn": "New arrivals",
       "titleAr": "مواليد جديدة",
       "descEn": "Keep a pair of animals fed, watered and clean until one is born.",
-      "descAr": "خلّ زوج حيوانات شبعان ومرتوي ونظيف لين ينولد واحد."
+      "descAr": "خلّ زوج حيوانات شبعان ومرتوي ونظيف لين ينولد واحد"
     },
     {
       "id": "season",
@@ -219,7 +219,7 @@
       "titleEn": "Through the seasons",
       "titleAr": "عبر المواسم",
       "descEn": "Keep the farm running until day 6, when the season changes.",
-      "descAr": "خلّ المزرعة شغالة لين اليوم 6 لما يتغير الموسم."
+      "descAr": "خلّ المزرعة شغالة لين اليوم 6 لما يتغير الموسم"
     },
     {
       "id": "zoo",
@@ -229,7 +229,7 @@
       "titleEn": "Mixed farm",
       "titleAr": "مزرعة متكاملة",
       "descEn": "Own chickens, sheep and cows.",
-      "descAr": "امتلك دجاج وخرفان وبقر."
+      "descAr": "امتلك دجاج وخرفان وبقر"
     },
     {
       "id": "harvest",
@@ -239,7 +239,7 @@
       "titleEn": "Harvest season",
       "titleAr": "موسم الحصاد",
       "descEn": "Harvest 3 ripe plots with the tractor harvester.",
-      "descAr": "احصد 3 قطع ناضجة بحصّادة الجرار."
+      "descAr": "احصد 3 قطع ناضجة بحصّادة الجرار"
     },
     {
       "id": "rich",
@@ -249,7 +249,7 @@
       "titleEn": "Al-Qassim's finest farm",
       "titleAr": "أفضل مزرعة في القصيم",
       "descEn": "Have 25,000 SAR in the bank.",
-      "descAr": "يكون عندك 25,000 ريال."
+      "descAr": "يكون عندك 25,000 ريال"
     }
   ]
 }

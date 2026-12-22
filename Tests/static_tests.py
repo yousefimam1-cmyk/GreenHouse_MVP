@@ -566,6 +566,24 @@ def _():
     if 'IsReadable(SlotPath(slot))' not in ss: bad.append('SaveSlots copies a slot without checking it')
     return not bad, bad
 
+# ---------------------------------------------------------------- UX pass (docs/ux)
+def _arabic_strings():
+    """(file, text) for every C# string literal and JSON string value that contains Arabic."""
+    out = []
+    lit = re.compile(r'"((?:[^"\\]|\\.)*)"')
+    for p in scripts + sorted(walk(os.path.join(A, 'Resources', 'Data'), ('.json',))):
+        for m in lit.finditer(open(p, encoding='utf-8-sig').read()):
+            if re.search(r'[\u0600-\u06FF]', m.group(1)): out.append((os.path.relpath(p, root), m.group(1)))
+    return out
+
+@test('Arabic text has no full stops and no ellipses (product rule; decimals and Latin abbreviations are fine)')
+def _():
+    bad = []
+    for f, t in _arabic_strings():
+        flat = t.replace('\\n', '\n')
+        if '...' in flat or '\u2026' in flat or re.search(r'[\u0600-\u06FF\)]\.(\s|$)', flat): bad.append(f + ': ' + t[:60])
+    return not bad, bad
+
 # ---------------------------------------------------------------- report
 ok = sum(1 for r in results if r[1])
 for name, passed, details in results:
