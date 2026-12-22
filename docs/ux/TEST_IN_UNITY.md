@@ -1,0 +1,68 @@
+# Test in Unity: UX branch `feat/ux-audit-2026-12`
+
+None of this was run in the Unity editor. Outside Unity it compiles against the repo's fake engine and the headless
+checks pass (see the bottom). Rendering, layout, real TextMeshPro, HDRP cameras, input devices and sound are untested.
+About 30 minutes. Tick or write what you saw.
+
+Open the project in Unity 6000.3.10f1, scene `Assets/Scenes/Blak_Pulse_Main`. Nothing needs wiring: the new systems
+add themselves at start. New menu: **Mazraa > UX**.
+
+## 0. Compiles
+- [ ] Console has no red errors after import. If `ArabicWrapText.cs` complains about `GetPreferredValues` or
+      `CutsceneDirector.cs` about `Camera.CopyFrom`, tell me the exact line (they are standard API, never compiled here against real Unity)
+- [ ] Window > General > Test Runner > EditMode > Run All still passes
+
+## 1. Cutscene data
+- [ ] **Mazraa > UX > Validate cutscene data** prints "6 cutscenes, no problems"
+
+## 2. Arrival cutscene (new farm)
+- [ ] **Mazraa > UX > Reset cutscene + first-day flags**, then Play, Career, new story farm
+- [ ] After loading: black bars, 4 shots, one caption each, then you get control. No story wall of text after it
+- [ ] The camera never goes inside a greenhouse, a wall or the ground, and each shot shows what its caption says
+      (well, greenhouse, the player). **The camera numbers are guesses**: note every bad shot. They are plain numbers in
+      `Assets/Resources/Data/Cutscenes/10_base.json` (`from` / `to` / `look`, metres around the anchor)
+- [ ] The HUD is hidden during the cutscene and comes back after
+- [ ] Picture brightness matches gameplay (the cutscene camera copies the main camera but has no HDRP camera data of
+      its own). Too dark or too bright = tell me
+- [ ] Enter (or A on a pad) skips after half a second. P / Start opens the pause menu and the cutscene ends cleanly
+
+## 3. Other cutscenes (play mode, main menu closed)
+- [ ] **Mazraa > UX > Play cutscene > 2 First harvest**, 3 First vehicle (sit in the tractor first: the world must
+      freeze and resume), 4 Day end, 5 Sandstorm, 6 Egypt teaser
+- [ ] Settings > Game > **Cutscenes: Off** = none plays by itself (the menu items still work)
+- [ ] Settings > Accessibility > **Reduce motion**: the camera stands still in every shot, shots cross-fade
+
+## 4. Arabic
+- [ ] Press L. Play cutscene 1 again: captions are joined Arabic, centred, and a two-line caption reads top to bottom
+- [ ] Free play has no story. In a story farm with Cutscenes Off, the story card appears: in Arabic its paragraphs
+      must read **top to bottom** (this was the upside-down bug). Resize the window: it re-wraps
+- [ ] Mission reward lines show `+350` with the plus in front of the number, not `350+`
+- [ ] Floating text over a harvested bed says `+72 كجم`; on the Egypt map a sale floats `جنيه`, not SAR
+
+## 5. First-day checklist
+- [ ] On a new story farm, after the intro and the Academy, a small "Your first day" card sits on the left (right in
+      Arabic), under nothing and over nothing. If it covers the minimap, the help box or the prompt, screenshot it
+- [ ] Start the well: the first line ticks green with a small pop. Tutorials Off in settings hides the card
+- [ ] After the five steps it says "First day done" and goes away
+
+## 6. Day summary
+- [ ] **Mazraa > UX > Show the day summary now**: a card drops in at the top centre with the net counting up, rows,
+      today's weather and the next job. You can still walk and drive. It closes after about 12 s or with Backspace
+- [ ] It does not cover the clock block at 1920x1080 and at 2560x1440, and at UI scale 150 %
+- [ ] Settings > Game > Day summary: Off = no card
+
+## 7. Feedback
+- [ ] Open the pause menu and start a new game from it: the "New game started" line is visible (it used to stay invisible while paused)
+- [ ] Reduce motion On: opening any menu only fades (no grow), a harvested bed does not punch, float text does not rise
+
+## 8. Credits
+- [ ] Main menu > Credits has "Original greenhouse prototype: Omar Latif" (Arabic line in Arabic). Confirm the wording with Omar
+
+## 9. Look (optional, 10 minutes)
+- [ ] Open `docs/ux/index.html` in a browser next to the game. If you want the warm "Dar" colours in game, the values
+      are in `docs/ux/DESIGN.md` section 2: change the colours in `UiTheme` (`Assets/Scripts/UI/UiKit.cs`) and press Play
+
+## What was checked without Unity
+- `bash Tests/Headless/run.sh`: the whole game compiled with mono against the fake engine; all suites incl. `UxTests`
+- `python3 Tests/static_tests.py .`: metas and GUIDs, class / file names, translations, no editor API in runtime code, static-event unsubscription
+- Quick loop for this work only: `cd Tests/Headless && MAZRAA_BUILD_ONLY=1 bash run.sh && MAZRAA_ONLY=Ux MAZRAA_UX_WORLD=1 mono tests.exe ../../Assets/Resources`

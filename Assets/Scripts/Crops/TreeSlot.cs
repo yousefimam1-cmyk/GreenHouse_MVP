@@ -142,7 +142,7 @@ public class TreeSlot : Interactable
         FruitKg = 0f; FruitSeasonsLeft = 0;
         Save(); Refresh();
         if (GameManager.Instance != null) GameManager.Instance.RegisterFieldHarvest(kg);
-        FeedbackFX.Float(transform.position + Vector3.up * 2.5f, "+" + kg.ToString("F0") + " kg", new Color(0.95f, 0.75f, 0.35f));
+        FeedbackFX.Float(transform.position + Vector3.up * 2.5f, "+" + kg.ToString("F0") + " " + Loc.Raw("kg"), new Color(0.95f, 0.75f, 0.35f));
         GameEvents.RaiseCustom("cropsTreeHarvest", kg);
         if (d.palm) GameEvents.RaiseCustom("cropsDateHarvest", 1f);
         var good = eco != null ? eco.Good(d.good) : null;

@@ -88,7 +88,10 @@ public class DaySummary : MonoBehaviour
         SaveData.SetFloat(K + "kg", Today.harvestKg); SaveData.SetFloat(K + "sold", Today.soldKg);
     }
 
-    private void OnMoney(int balance)
+    private void OnMoney(int balance) => Track(balance);
+
+    /// <summary>Book the change since the last known balance (from the money event, or the per-frame check below).</summary>
+    private void Track(int balance)
     {
         if (lastBalance != int.MinValue)
         {
@@ -119,6 +122,8 @@ public class DaySummary : MonoBehaviour
 
     private void Update()
     {
+        // some systems change the balance without the money event (loans, co-op sync): one int compare a frame catches them
+        if (EconomyManager.Instance != null && EconomyManager.Instance.Money != lastBalance) Track(EconomyManager.Instance.Money);
         if (pending && !IsOpen && !GameMenu.IsOpen && !LoadingScreen.Visible && !CutsceneDirector.Busy && Time.timeScale > 0f) { pending = false; Open(); }
         if (!IsOpen) return;
         if (Time.unscaledTime >= closeAt || MenuNav.TutorialClose()) Close();

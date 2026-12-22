@@ -31,6 +31,9 @@ static class UxTests
         T.Check("Word count", ArabicLayout.WordCount("  two  words ") == 2 && ArabicLayout.WordCount("") == 0 && ArabicLayout.WordCount("واحد\nاتنين تلاتة") == 3);
         string digits = ArabicShaper.Shape("اليوم ١٢ من ٣٠");
         T.Check("Shaper: Arabic-Indic numbers keep their digit order", digits.Contains("١٢") && digits.Contains("٣٠"), digits);
+        string signed = ArabicShaper.Shape("المكافأة +350 ريال");
+        T.Check("Shaper: a plus or minus sign stays in front of its number (+350, not 350+)", signed.Contains("+350") && ArabicShaper.Shape("الصافي -120").Contains("-120"), signed);
+        T.Check("Shaper: a dash between words is still a separator", !ArabicShaper.Shape("إغلاق - رجوع").Contains("+") && ArabicShaper.Shape("5-10 كجم").Contains("5-10"));
         T.Check("Shaper: Latin numbers still keep their order", ArabicShaper.Shape("اليوم 12").Contains("12"));
 
         var go = new GameObject("WrapProbe", typeof(RectTransform), typeof(TMPro.TextMeshProUGUI));
@@ -135,6 +138,17 @@ static class UxTests
         GameSettings.Cutscenes = false; GameSettings.ResetGameDefaults();
         T.Check("Settings: Reset to defaults turns Cutscenes back on", GameSettings.Cutscenes);
 
+        if (GameManager.Instance == null && Environment.GetEnvironmentVariable("MAZRAA_UX_WORLD") == "1")
+        {
+            // quick loop: MAZRAA_ONLY=Ux MAZRAA_UX_WORLD=1 boots the test farm for the scene checks (about 20 s instead of the full run)
+            typeof(Program).GetMethod("BuildWorld", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public).Invoke(null, null);
+            FakeEngine.Run(2f);
+            for (int i = 0; i < 400 && LoadingScreen.Visible; i++) FakeEngine.Tick(0.1f);
+            var intro = UnityEngine.Object.FindAnyObjectByType<StoryIntro>();   // a fresh farm opens the story card: close it like the other suites do
+            if (intro != null) typeof(StoryIntro).GetMethod("Close", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(intro, null);
+            if (ControlsTutorial.Instance != null && ControlsTutorial.Instance.Running) ControlsTutorial.Instance.Stop();
+            FakeEngine.Run(0.5f);
+        }
         if (GameManager.Instance == null) { Console.WriteLine("  (no world: scene checks skipped)"); GameSettings.ReduceMotion = rm0; return; }
         SceneChecks();
         GameSettings.ReduceMotion = rm0;
@@ -166,7 +180,9 @@ static class UxTests
         GameSettings.Cutscenes = true;
         T.Check("Trigger: first harvest queues its cutscene once", dir.Request("firstHarvest") && !dir.Request("firstHarvest") && dir.Queued == 1 && CutsceneDirector.Busy);
         FakeEngine.Run(1f, 0.05f);
-        T.Check("Cutscene starts when the screen is free", dir.IsPlaying && dir.Current.id == "first_harvest" && dir.ShotIndex == 0);
+        T.Check("Cutscene starts when the screen is free", dir.IsPlaying && dir.Current != null && dir.Current.id == "first_harvest" && dir.ShotIndex == 0,
+            "menu " + GameMenu.IsOpen + " loading " + LoadingScreen.Visible + " timeScale " + Time.timeScale + " panel " + UIManager.Instance.IsUIOpened);
+        if (!dir.IsPlaying) { Console.WriteLine("  (screen not free: remaining scene checks skipped)"); return; }
         T.Check("While playing: HUD hidden, own camera on, player camera off, controls locked", !hudCanvas.enabled && dir.Cam != null && dir.Cam.enabled && (main == null || !main.enabled) && UIManager.Instance.IsUIOpened);
         T.Check("While playing: world keeps running on foot (no pause)", !dir.WorldPaused && Time.timeScale == 1f);
         T.Check("Caption of shot 1 is on screen", dir.Caption == CutsceneLibrary.Find("first_harvest").shots[0].en, dir.Caption);
@@ -231,6 +247,8 @@ static class UxTests
         var ds = DaySummary.Instance;
         var eco = EconomyManager.Instance;
         int money0 = eco.Money;
+        CutsceneDirector.AutoPlay = false;   // the day-end cutscene would (rightly) play before the card; tested below
+        FakeEngine.Run(0.1f);                 // the per-frame balance check has caught up with whatever earlier suites did to the money
         var before = new DayStats { earned = ds.Today.earned, spent = ds.Today.spent, harvestKg = ds.Today.harvestKg, soldKg = ds.Today.soldKg, missions = ds.Today.missions };
         GameEvents.RaiseMoneyChanged(money0 + 700); GameEvents.RaiseMoneyChanged(money0 + 450); GameEvents.RaiseMoneyChanged(money0);
         GameEvents.RaiseHarvested(null, 80f); GameEvents.RaiseDelivered(50f, 500);
@@ -254,7 +272,7 @@ static class UxTests
         T.Check("Card closes by itself", !ds.IsOpen);
         Loc.SetLanguage(Language.Arabic);
         ds.Open();
-        T.Check("Arabic card: shaped Arabic labels, same numbers", ds.IsOpen && ds.BodyText().Any(ch => ch >= '\uFE70') && ds.BodyText().Contains("700"));
+        T.Check("Arabic card: shaped Arabic labels, same numbers", ds.IsOpen && ds.BodyText().Any(ch => ch >= '\uFE70') && ds.BodyText().Contains(ds.Last.earned.ToString("N0")), ds.BodyText().Replace("\n", " / "));
         ds.Close();
         Loc.SetLanguage(Language.English);
         bool dsOn = GameSettings.DaySummary;
@@ -262,6 +280,19 @@ static class UxTests
         WorldClock.Instance.NextDay(); FakeEngine.Run(0.3f, 0.05f);
         T.Check("Setting off: no card", !ds.IsOpen);
         GameSettings.DaySummary = dsOn;
+        // the first night: the day-end cutscene plays first, the card waits behind it and opens when it ends
+        CutsceneDirector.AutoPlay = true;
+        SaveData.DeleteKey(CutsceneDirector.SeenPrefix + "day_end");
+        WorldClock.Instance.NextDay(); FakeEngine.Run(1f, 0.05f);
+        T.Check("First night: the day-end cutscene plays first and the card waits", CutsceneDirector.Instance.IsPlaying && CutsceneDirector.Instance.Current.id == "day_end" && !ds.IsOpen);
+        CutsceneDirector.Instance.Skip(); FakeEngine.Run(1.5f, 0.05f);
+        T.Check("then the card opens", !CutsceneDirector.Instance.IsPlaying && ds.IsOpen);
+        ds.Close();
+        eco.GetType().GetProperty("Money").SetValue(eco, eco.Money + 123);   // a silent change (no money event)
+        int e0 = ds.Today.earned; FakeEngine.Run(0.1f);
+        T.Check("A balance change without the money event is still booked", ds.Today.earned - e0 == 123, (ds.Today.earned - e0) + "");
+        eco.GetType().GetProperty("Money").SetValue(eco, eco.Money - 123); FakeEngine.Run(0.1f);
+        CutsceneDirector.AutoPlay = false;
         DaySummary.AutoShow = false;
 
         Console.WriteLine("UX: first-day guide");
