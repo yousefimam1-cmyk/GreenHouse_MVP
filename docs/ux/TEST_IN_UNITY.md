@@ -69,7 +69,36 @@ add themselves at start. New menu: **Mazraa > UX**.
 - [ ] Start a farm on the Nile Delta map: alerts and prompts say EGP / جنيه (sale, refuel, repair, fines), never SAR
 - [ ] Compare with `docs/ux/index.html` in a browser. Not built in game yet: the card-based shop and storage, the toast stack
 
+## 10. Round 2: shop, storage, alerts, Arabic wrapping everywhere
+Shop (walk to a Farm Shop stall, E):
+- [ ] A wide sheet on a dusk-coloured backdrop: six cards (3 x 2) with a sunset art window and a dark icon, a detail
+      column on the right (left in Arabic), a buy bar, a key line at the bottom. Nothing overlaps or is cut off.
+      **Layout is fixed pixels at 1560 x 880 and was never seen**: screenshot it at 1920x1080 and at UI scale 150 %
+- [ ] Number keys 1-6 and clicks only choose a card. Up / Down walk the cards, Left / Right (LB / RB) change page
+- [ ] Chicken (300): Enter buys at once. Cow (6,000): one press does nothing, holding Enter about half a second fills
+      the thin bar and buys ONE; keep holding: no second cow
+- [ ] Mouse: clicking the buy bar on a cow says "Click again to confirm", the second click buys
+- [ ] After buying an animal, feed or seeds: "[Backspace] Undo (5 s)" counts down under the bar; Backspace (Y on a pad)
+      takes it back and the money returns. After 5 s, or after closing the shop, it is gone. Upgrades show no undo
+- [ ] The detail column for an animal says what it earns a minute and when it pays for itself
+- [ ] Arabic (L): the sheet mirrors, first card on the right
+
+Storage (I):
+- [ ] The Inventory page shows up to 8 cards of stored goods (most valuable first, amount, "Worth today") above the
+      text list. With nothing stored there are no cards. Cards do not overlap the tab bar or the text
+
+Alerts:
+- [ ] Harvest a bed that completes a mission: "Harvested...", "Mission complete" and the reward show together as up to
+      three lines, each leaving after its own time. The dark plate covers every line
+
+Arabic wrapping:
+- [ ] In Arabic open: mission text on the HUD, H help, the farm menu Help tab, the tutorial card, a chapter card, the
+      pause menu credits, a learn / quiz card. **Every paragraph must read from its top line down.** If one reads
+      bottom-up, tell me which screen
+- [ ] Coloured or resized words inside a wrapped Arabic line keep their colour and size
+- [ ] No Arabic line ends in a full stop
+
 ## What was checked without Unity
 - `bash Tests/Headless/run.sh`: the whole game compiled with mono against the fake engine; all suites incl. `UxTests`
-- `python3 Tests/static_tests.py .`: metas and GUIDs, class / file names, translations, no editor API in runtime code, static-event unsubscription
+- `python3 Tests/static_tests.py .` (37 checks, incl. no full stops in Arabic and the wrap-guard rule): metas and GUIDs, class / file names, translations, no editor API in runtime code, static-event unsubscription
 - Quick loop for this work only: `cd Tests/Headless && MAZRAA_BUILD_ONLY=1 bash run.sh && MAZRAA_ONLY=Ux MAZRAA_UX_WORLD=1 mono tests.exe ../../Assets/Resources`

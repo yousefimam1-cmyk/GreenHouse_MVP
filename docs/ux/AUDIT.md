@@ -127,15 +127,23 @@ per-map currency in every "SAR" sentence (`Loc.MapCurrency`), the warm "Dar" tok
 with regenerated kit sprites, `Mazraa > UX`, about 100 new headless checks in `Tests/Headless/UxTests.cs`. Settings > Game has two new toggles
 (Cutscenes, Day summary). Nothing in a scene or prefab file was edited.
 
-## 6. Not done, in the order I would do it
+## 6. Round 2 status (23 Dec)
 
-1. Rewrite Arabic copy (Egyptian-friendly, no full stops): 264 + 19 lines, start with `Loc.cs` and `missions.json`
-2. Use `ArabicWrapText.Set` for every wrapped Arabic paragraph: mission description in the status panel
-   (`UI/GameHUD.cs`), help page, `TutorialOverlay`, `ControlsTutorial` hints, learn cards, campaign chapter cards
-3. Toast queue instead of one alert line
-4. Shop: icons, hold-to-buy for big prices, undo, controller footer
-5. Sleep / skip night
-6. Sound pass: coin, harvest, UI clicks, mission sting (there are 3 audio files in the whole project)
-7. Tajawal Regular + Medium, prebaked atlas
-8. Licence clean-up and repo visibility
-9. Cut the Academy to 8 steps
+| Finding | Status now |
+|---|---|
+| 1 Wrapped Arabic reads bottom-up | **Fixed everywhere in code**: `ArabicAutoWrap` is added by `Loc.ApplyFont` to every Arabic UI text; a headless sweep and a static rule fail if a text skips it. Real TextMeshPro: unverified |
+| 3 Full stops and ellipses | **Removed** from 286 lines; a static test keeps them out. Dialect unchanged (Gulf): see `DIALECT_CHOICE.md`, waiting for Slade |
+| 4 One alert slot | **Fixed**: three-line queue (`ToastQueue`) |
+| 6 One-key buying | **Fixed**: hold-to-buy from 1,000 up, second click with the mouse, 5 s undo for animals / feed / seeds |
+| Shop and storage as lists | **Rebuilt as art cards** (`ShopUI`, `ItemCard`, Inventory page). Fixed-pixel layout never seen in the editor |
+| Licences | `LICENCES.md` + `LICENCES_FILES.csv` (1,550 files). Nothing deleted. Decision needed from Slade |
+
+## 7. Still not done
+1. Dialect decision, then the copy pass
+2. Sleep / skip night
+3. Sound pass (3 audio files in the whole project)
+4. Tajawal Regular + Medium, prebaked atlas
+5. Repo visibility and licence clean-up (Slade)
+6. Cut the Academy to 8 steps
+7. Rendered thumbnails of the real models in the card art windows (kit icons are placeholders)
+8. Hard-wired keys (L, H, M, G...) into the rebind screen
