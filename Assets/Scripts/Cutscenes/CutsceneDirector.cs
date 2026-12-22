@@ -37,6 +37,8 @@ public class CutsceneDirector : MonoBehaviour
     public Camera Cam => cam;
     public int Queued => queue.Count;
 
+    /// <summary>Letterbox bar height as a share of the screen. Captions sit ON the lower bar, never over the picture.</summary>
+    public const float BarHeight = 0.14f;
     private enum Phase { Idle, Shots, Out, Back }
     private Phase phase;
     private readonly List<CutsceneDef> queue = new List<CutsceneDef>();
@@ -189,7 +191,7 @@ public class CutsceneDirector : MonoBehaviour
         Current = def; IsPlaying = true; skipped = false; sinceStart = 0f; freeFor = 0f;
         reduce = GameSettings.ReduceMotion;
         if (def.once) { SaveData.SetInt(SeenPrefix + def.id, 1); SaveData.Save(); }   // saved first: a crash never loops a cutscene
-        if (def.trigger == "newGame" && string.IsNullOrEmpty(def.region)) toldStory = true;
+        if (def.trigger == "newGame") toldStory = true;   // (a DLC map keeps its own chapter card: StoryIntro checks that)
 
         hiddenCanvases.Clear();
         foreach (var c in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
@@ -215,7 +217,7 @@ public class CutsceneDirector : MonoBehaviour
         cam.enabled = true;
 
         canvas.gameObject.SetActive(true);
-        float bar = def.letterbox ? 0.11f : 0f;
+        float bar = def.letterbox ? BarHeight : 0f;
         barTop.anchorMin = new Vector2(0f, 1f - bar); barBottom.anchorMax = new Vector2(1f, bar);
         RefreshSkipHint();
         phase = Phase.Shots;
@@ -330,14 +332,14 @@ public class CutsceneDirector : MonoBehaviour
         barTop.anchorMin = new Vector2(0f, 1f); barTop.anchorMax = new Vector2(1f, 1f);
         barBottom.anchorMin = new Vector2(0f, 0f); barBottom.anchorMax = new Vector2(1f, 0f);
 
-        captionText = MenuKit.Text(canvas.transform, UiTheme.Heading, UiTheme.Text, "Caption");
+        captionText = MenuKit.Text(canvas.transform, 34f, UiTheme.Text, "Caption");
         var crt = (RectTransform)captionText.transform;
-        crt.anchorMin = new Vector2(0.16f, 0.115f); crt.anchorMax = new Vector2(0.84f, 0.27f); crt.offsetMin = crt.offsetMax = Vector2.zero;
+        crt.anchorMin = new Vector2(0.1f, 0.005f); crt.anchorMax = new Vector2(0.9f, BarHeight - 0.005f);   // inside the lower bar (two lines fit) crt.offsetMin = crt.offsetMax = Vector2.zero;
         captionText.alignment = TextAlignmentOptions.Center;
 
         skipText = MenuKit.Text(canvas.transform, UiTheme.Small, UiTheme.TextDim, "Skip Hint");
         var srt = (RectTransform)skipText.transform;
-        srt.anchorMin = new Vector2(0.7f, 0.02f); srt.anchorMax = new Vector2(0.98f, 0.09f); srt.offsetMin = srt.offsetMax = Vector2.zero;
+        srt.anchorMin = new Vector2(0.7f, 1f - BarHeight + 0.03f); srt.anchorMax = new Vector2(0.98f, 0.98f);   // top bar, away from the caption srt.offsetMin = srt.offsetMax = Vector2.zero;
 
         var frt = MenuKit.Rect("Fade", canvas.transform, typeof(Image));
         MenuKit.Stretch(frt);
@@ -363,7 +365,7 @@ public class CutsceneDirector : MonoBehaviour
         Loc.ApplyFont(skipText);
         bool rtl = Loc.IsArabic;   // bottom corner on the reading side's far end: right in English, left in Arabic
         var srt = (RectTransform)skipText.transform;
-        srt.anchorMin = new Vector2(rtl ? 0.02f : 0.7f, 0.02f); srt.anchorMax = new Vector2(rtl ? 0.3f : 0.98f, 0.09f);
+        srt.anchorMin = new Vector2(rtl ? 0.02f : 0.7f, 1f - BarHeight + 0.03f); srt.anchorMax = new Vector2(rtl ? 0.3f : 0.98f, 0.98f);
         skipText.alignment = rtl ? TextAlignmentOptions.Left : TextAlignmentOptions.Right;
         skipText.text = Glyphs.Apply(UiText.T("[Enter] Skip"));
     }

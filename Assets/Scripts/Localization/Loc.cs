@@ -295,9 +295,24 @@ public static class Loc
         if (english == null) return "";
         if (english == "SAR") return Regions.CurrencyRaw(IsArabic);   // the region's currency (Egypt: EGP / جنيه)
         if (!packsLoaded) LoadPacks();
-        if (!IsArabic) return englishLong.TryGetValue(english, out var e) ? e : english;
-        if (arabicLong.TryGetValue(english, out var l)) return l;
-        return arabic.TryGetValue(english, out var a) ? a : english;
+        string text;
+        if (!IsArabic) text = englishLong.TryGetValue(english, out var e) ? e : english;
+        else if (arabicLong.TryGetValue(english, out var l)) text = l;
+        else text = arabic.TryGetValue(english, out var a) ? a : english;
+        return MapCurrency(text);
+    }
+
+    /// <summary>
+    /// The currency is a property of the map (regions.json: currency / currencyAr), not of the game: sentences written
+    /// with "SAR" / "ريال" show the current map's currency (EGP / جنيه on the Nile Delta map).
+    /// </summary>
+    private static string MapCurrency(string text)
+    {
+        string cur = Regions.CurrencyRaw(false);
+        if (cur == "SAR" || text.Length < 3) return text;
+        if (text.IndexOf("SAR", StringComparison.Ordinal) >= 0) text = text.Replace("SAR", cur);
+        if (IsArabic && text.IndexOf("ريال", StringComparison.Ordinal) >= 0) text = text.Replace("ريال", Regions.CurrencyRaw(true));
+        return text;
     }
 
     /// <summary>Translate (and shape for display).</summary>

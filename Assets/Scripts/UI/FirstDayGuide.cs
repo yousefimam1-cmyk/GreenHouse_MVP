@@ -147,15 +147,15 @@ public class FirstDayGuide : MonoBehaviour
     private void Build()
     {
         canvas = MenuKit.Canvas("First Day UI", transform, 44);
-        panel = MenuKit.Panel("First Day", canvas.transform, 400);
+        panel = MenuKit.Panel("First Day", canvas.transform, 440);
         var img = panel.GetComponent<Image>();
         if (img != null) { img.raycastTarget = false; if (!UiKit.Enabled) img.color = UiTheme.Glass; }
         title = MenuKit.Text(panel, UiTheme.Body, UiTheme.Text, "Title");
         for (int i = 0; i < StepCount; i++)
         {
-            rows[i] = MenuKit.Text(panel, UiTheme.Small + 1f, UiTheme.Text, "Step " + (i + 1));
+            rows[i] = MenuKit.Text(panel, UiTheme.Small, UiTheme.Text, "Step " + (i + 1));
             var trt = MenuKit.Rect("Tick", rows[i].transform, typeof(Image));
-            trt.sizeDelta = new Vector2(12f, 12f);
+            trt.sizeDelta = new Vector2(14f, 14f);
             ticks[i] = trt.GetComponent<Image>();
             ticks[i].raycastTarget = false;
         }
@@ -184,7 +184,7 @@ public class FirstDayGuide : MonoBehaviour
             var t = rows[i];
             Loc.ApplyFont(t);
             t.alignment = rtl ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
-            t.margin = rtl ? new Vector4(0f, 0f, 22f, 0f) : new Vector4(22f, 0f, 0f, 0f);   // room for the tick
+            t.margin = rtl ? new Vector4(0f, 0f, 26f, 0f) : new Vector4(26f, 0f, 0f, 0f);   // room for the tick
             t.color = done ? UiTheme.TextMuted : current ? UiTheme.Text : UiTheme.TextDim;
             t.text = (current ? "<b>" : "") + UiText.T(Labels[i]) + (current ? "</b>" : "");
             var trt = (RectTransform)ticks[i].transform;

@@ -22,7 +22,7 @@ def save_kit(name, im, border, max_size=256):
 
 
 # ------------------------------------------------------------------ 9-slice panels and buttons
-# Design system (UiTheme in UiKit.cs): flat, near-opaque charcoal surfaces, a faint hairline, a small soft shadow,
+# Design system (UiTheme in UiKit.cs): flat, near-opaque warm clay surfaces, a faint hairline, a small soft shadow,
 # one warm amber accent. No gradients, no gloss. Radii: panels 10, buttons 6, bars fully round.
 import numpy as _np
 AMBER = (242, 169, 59); AMBER_HI = (255, 200, 110); INK = (16, 19, 23)
@@ -34,7 +34,7 @@ def _mask_min(im, mask):
     return im
 
 
-def glass(w, h, radius, fill=(20, 22, 25, 232), stroke=(255, 255, 255, 18), top=None, shadow_px=0, shadow_a=90):
+def glass(w, h, radius, fill=(35, 26, 18, 238), stroke=(233, 216, 180, 30), top=None, shadow_px=0, shadow_a=90):
     """Rounded glass rect: flat translucent fill, a faint top sheen, 1 px light hairline; optional soft shadow baked
     into a transparent margin (shadow_px on every side, a little deeper below)."""
     ss = 4; m = shadow_px
@@ -59,7 +59,7 @@ def glass(w, h, radius, fill=(20, 22, 25, 232), stroke=(255, 255, 255, 18), top=
     return out
 
 
-def btn(w=128, h=64, radius=6, fill=(255, 255, 255, 13), stroke=None, top=None, grad=None):
+def btn(w=128, h=64, radius=6, fill=(233, 216, 180, 16), stroke=None, top=None, grad=None):
     ss = 4
     im = Image.new('RGBA', (w * ss, h * ss), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     mask = Image.new('L', im.size, 0); ImageDraw.Draw(mask).rounded_rectangle([0, 0, w * ss - 1, h * ss - 1], radius=radius * ss, fill=255)
@@ -75,10 +75,11 @@ def btn(w=128, h=64, radius=6, fill=(255, 255, 255, 13), stroke=None, top=None, 
 
 
 # panels (shadow baked into a 14 px margin: the 9-slice border covers margin + corner radius)
-save_kit('panel', glass(192, 192, 10, shadow_px=14), (28, 28, 28, 28))
-save_kit('panel_plain', glass(192, 192, 10, fill=(20, 22, 25, 200)), (16, 16, 16, 16))
+# "Dar" look (docs/ux/DESIGN.md): warm clay glass; the main panel carries a faint sunset band along its top edge
+save_kit('panel', glass(192, 192, 10, top=(150, 66, 44, 84), shadow_px=14), (28, 28, 28, 28))
+save_kit('panel_plain', glass(192, 192, 10, fill=(35, 26, 18, 205)), (16, 16, 16, 16))
 save_kit('panel_light', glass(192, 192, 10, fill=(240, 236, 228, 250), stroke=(0, 0, 0, 30), shadow_px=14), (28, 28, 28, 28))
-save_kit('tooltip', glass(128, 128, 8, fill=(14, 16, 19, 242), shadow_px=10), (20, 20, 20, 20))
+save_kit('tooltip', glass(128, 128, 8, fill=(26, 19, 13, 242), shadow_px=10), (20, 20, 20, 20))
 # card: glass with a thin amber rule along the top edge
 card = glass(192, 192, 10, shadow_px=14)
 ImageDraw.Draw(card).rectangle([14 + 10, 14, 192 - 14 - 10, 16], fill=AMBER + (255,))
@@ -95,7 +96,7 @@ save_kit('button_hc', btn(fill=(255, 217, 0, 255), stroke=(0, 0, 0, 255, 3)), (2
 save_kit('highlight', btn(fill=(0, 0, 0, 0), stroke=AMBER + (255, 3), radius=8), (30, 30, 30, 30))
 # tabs: inactive = nothing but a faint hover plate; active = light plate with an amber underline
 save_kit('tab', btn(fill=(255, 255, 255, 0)), (24, 8, 24, 24))
-tab = btn(fill=(255, 255, 255, 22))
+tab = btn(fill=(233, 216, 180, 26))
 ImageDraw.Draw(tab).rounded_rectangle([16, 58, 111, 63], radius=2, fill=AMBER + (255,))
 save_kit('tab_active', tab, (24, 8, 24, 24))
 # progress bars: pill track + white pill fills (tinted at runtime) and coloured variants
@@ -141,7 +142,7 @@ disc = Image.new('RGBA', (256, 256), (0, 0, 0, 0))
 sh = Image.new('L', (256, 256), 0); ImageDraw.Draw(sh).ellipse([16, 20, 240, 244], fill=90); sh = sh.filter(ImageFilter.GaussianBlur(7))
 so = Image.new('RGBA', (256, 256), (0, 0, 0, 0)); so.putalpha(sh); disc.alpha_composite(so)
 d4 = Image.new('RGBA', (1024, 1024), (0, 0, 0, 0)); dd4 = ImageDraw.Draw(d4)
-dd4.ellipse([64, 64, 959, 959], fill=(20, 22, 25, 235), outline=(255, 255, 255, 22), width=4)
+dd4.ellipse([64, 64, 959, 959], fill=(35, 26, 18, 235), outline=(233, 216, 180, 30), width=4)
 disc.alpha_composite(d4.resize((256, 256), Image.LANCZOS))
 plain('disc', disc, 256)
 

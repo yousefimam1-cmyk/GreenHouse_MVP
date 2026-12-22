@@ -123,7 +123,8 @@ someone has watched a new player's first 15 minutes without talking.
 See `TEST_IN_UNITY.md` for how to check each one. Summary:
 `ArabicLayout` + `ArabicWrapText` (finding 1), `CutsceneDirector` + 6 cutscenes in JSON (finding 2), `FirstDayGuide`
 (2), `DaySummary` (12), `UiTween` / `UiEase` (8), fixes for findings 5, 7, 8, 10 and the credit, editor menu
-`Mazraa > UX`, 94 new headless checks in `Tests/Headless/UxTests.cs`. Settings > Game has two new toggles
+per-map currency in every "SAR" sentence (`Loc.MapCurrency`), the warm "Dar" tokens and a larger type scale in `UiTheme`
+with regenerated kit sprites, `Mazraa > UX`, about 100 new headless checks in `Tests/Headless/UxTests.cs`. Settings > Game has two new toggles
 (Cutscenes, Day summary). Nothing in a scene or prefab file was edited.
 
 ## 6. Not done, in the order I would do it

@@ -125,7 +125,8 @@ static class UxTests
         T.Check("Reduce motion: the camera stands on the final framing from the first frame (no travel, no zoom)", Math.Abs(pr.position.z + 2f) < 0.01f && pr.fov == 40f);
         T.Check("Caption: language pick with a fallback", CutsceneMath.Caption(new CutShot { en = "E", ar = "ع" }, true) == "ع" && CutsceneMath.Caption(new CutShot { en = "E", ar = "" }, true) == "E" && CutsceneMath.Caption(null, false) == "");
         T.Check("Library: the Egypt teaser belongs to the base map only", CutsceneLibrary.ForTrigger("missionsDone", "najd")?.id == "egypt_teaser" && CutsceneLibrary.ForTrigger("missionsDone", "nile_delta") == null
-            && CutsceneLibrary.ForTrigger("newGame", "nile_delta")?.id == "arrival");
+            && CutsceneLibrary.ForTrigger("newGame", "nile_delta") == null && CutsceneLibrary.ForTrigger("newGame", "najd")?.id == "arrival");
+        T.Check("Captions sit on the lower letterbox bar (never over the picture), type scale raised (body 22, HUD labels 20)", CutsceneDirector.BarHeight >= 0.13f && UiTheme.Body >= 20f && UiTheme.Small >= 20f && UiTheme.Caption >= 16f);
 
         Console.WriteLine("UX: translations and settings");
         Loc.SetLanguage(Language.Arabic);
@@ -313,6 +314,17 @@ static class UxTests
         FakeEngine.Run(5f, 0.25f);
         T.Check("Guide: gone after it is finished", !fd.Shown && !fd.WantsToShow());
 
+        Console.WriteLine("UX: currency follows the map");
+        string region0 = Regions.CurrentId;
+        T.Check("Base map: sentences keep their currency", Loc.Raw("Sold the load for {0} SAR").Contains("SAR"));
+        Regions.Select("nile_delta");
+        T.Check("Egypt map: English sentences say EGP, not SAR", Loc.Raw("Sold the load for {0} SAR") == "Sold the load for {0} EGP" && Loc.Raw("Not enough money") == "Not enough money", Loc.Raw("Sold the load for {0} SAR"));
+        Loc.SetLanguage(Language.Arabic);
+        string arSale = Loc.Raw("Sold the load for {0} SAR");
+        T.Check("Egypt map: Arabic sentences say the map's currency too", arSale.Contains(Regions.CurrencyRaw(true)) && !arSale.Contains("ريال"), arSale.Length + "");
+        Loc.SetLanguage(Language.English);
+        Regions.Select(region0);
+        FakeEngine.Run(0.2f);
         Console.WriteLine("UX: fixes");
         T.Check("Credits name the original prototype author", Loc.HasTranslation("Original greenhouse prototype: Omar Latif"));
         Loc.SetLanguage(Language.Arabic);

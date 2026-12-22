@@ -195,7 +195,7 @@ public class DaySummary : MonoBehaviour
     {
         if (canvas != null) return;
         canvas = MenuKit.Canvas("Day Summary UI", transform, 46);
-        panel = MenuKit.Panel("Day Summary", canvas.transform, 520);
+        panel = MenuKit.Panel("Day Summary", canvas.transform, 620);
         panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 1f);
         panel.anchoredPosition = new Vector2(0f, -(UiTheme.Margin - UiTheme.ShadowInset));
         var img = panel.GetComponent<Image>();

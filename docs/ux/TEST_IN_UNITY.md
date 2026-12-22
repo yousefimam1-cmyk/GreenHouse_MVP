@@ -58,9 +58,16 @@ add themselves at start. New menu: **Mazraa > UX**.
 ## 8. Credits
 - [ ] Main menu > Credits has "Original greenhouse prototype: Omar Latif" (Arabic line in Arabic). Confirm the wording with Omar
 
-## 9. Look (optional, 10 minutes)
-- [ ] Open `docs/ux/index.html` in a browser next to the game. If you want the warm "Dar" colours in game, the values
-      are in `docs/ux/DESIGN.md` section 2: change the colours in `UiTheme` (`Assets/Scripts/UI/UiKit.cs`) and press Play
+## 9. New look and bigger text (applied in code: please really look)
+- [ ] Panels are warm dark brown (not blue-grey) with sand-coloured text; the big menu panel has a faint reddish band on
+      its top edge. If panels are still charcoal, the kit sprites did not reimport: right-click `Assets/Resources/UI/Kit` > Reimport
+- [ ] Text is bigger everywhere (body 22, HUD labels 20). Walk through: HUD clock block, mission card, help box, pause
+      menu, every Settings page, shop, farm menu tabs, map. **Screenshot any text that is cut off or runs out of its box**:
+      sizes were raised without seeing the layout. Quick escape: `UiTheme` type scale line in `Assets/Scripts/UI/UiKit.cs`
+- [ ] Dim text (hints, footers) is still readable on the brown panels
+- [ ] Cutscene captions sit on the lower black bar, the skip hint on the top bar; a two-line Arabic caption fits the bar
+- [ ] Start a farm on the Nile Delta map: alerts and prompts say EGP / جنيه (sale, refuel, repair, fines), never SAR
+- [ ] Compare with `docs/ux/index.html` in a browser. Not built in game yet: the card-based shop and storage, the toast stack
 
 ## What was checked without Unity
 - `bash Tests/Headless/run.sh`: the whole game compiled with mono against the fake engine; all suites incl. `UxTests`

@@ -19,8 +19,9 @@ The current UI is a clean cold-charcoal kit with an amber accent. It is readable
 
 ## 2. Tokens (current → proposed)
 
-`UiTheme` in `Assets/Scripts/UI/UiKit.cs` already holds the tokens, so the look is a change of values, not of code.
-Not applied in this branch: Slade should see it in the editor first (see TEST_IN_UNITY.md, step 9).
+`UiTheme` in `Assets/Scripts/UI/UiKit.cs` holds the tokens. **Applied in this branch** (second pass): the colours below,
+the larger type scale, and the 9-slice kit sprites regenerated warm by `Branding/make_ui_kit.py` (the main panel has a
+faint sunset band along its top edge). How it looks in the real game: unverified, see TEST_IN_UNITY.md step 9.
 
 | Token | Now | Dar |
 |---|---|---|
@@ -32,7 +33,7 @@ Not applied in this branch: Slade should see it in the editor first (see TEST_IN
 | `Accent` / `AccentHi` | `#F2A93B` / `#FFC86E` | unchanged (saffron) |
 | `Text` / `TextDim` / `TextMuted` | `#F5F2EB` 100 / 68 / 45 % | `#F6EDDC`, `#D8C6A2`, `#A6957A` (solid colours: better contrast than alpha) |
 | `Good` / `Warn` / `Bad` / `Info` | `#7CCB6B` `#F2C14E` `#EF6A5A` `#7FB8E6` | `#7CCB6B` `#F2C14E` `#E8684A` `#7FB8E6` |
-| Type scale | 15 / 17 / 20 / 24 / 30 / 44 / 96 | **16** / 18 / 20 / 24 / 30 / 44 / 96 (nothing under 16 at 1080p) |
+| Type scale | 15 / 17 / 20 / 24 / 30 / 44 / 96 | **17 / 20 / 22 / 26 / 32** / 44 / 96: body 22, HUD labels 20, nothing under 17 at 1080p |
 | Radius | sprite | 6 rows, 12 panels |
 | Spacing | 4 px grid, margin 28 | unchanged |
 | Motion | 0.18 s ease-out | 0.18 s panels, 0.28 s pops, 0.9 s count-up, all off or shortened with Reduce motion (`UiTween`) |
@@ -42,6 +43,16 @@ clay-700 cards), saffron = 8.6:1, palm = 8.6:1, terracotta = 5.3:1, clay-900 on 
 
 Font: Tajawal for both scripts (already licensed, OFL). Add **Regular and Medium** next to Bold: body in Medium,
 numbers and titles in Bold. Today everything is Bold.
+
+### Currency
+Money is shown as a **coin and a number**. The currency name is a property of the map (`regions.json`: SAR, EGP, JOD...),
+never of the game or the brand. In code every sentence written with "SAR" / "ريال" now shows the current map's currency
+(`Loc.MapCurrency`), so the Egypt map reads EGP / جنيه everywhere. The mockup shows no currency code at all.
+
+### Sunset inside the sheets
+Full-screen sheets (shop, storage, board) sit on a warm plum-to-amber scrim instead of a black one, the header carries a
+saffron → terracotta → plum rule, and item cards have an art window (dusk sky, field strip, the item's silhouette).
+In game the art window should be a rendered thumbnail of the real model; the kit icons are the placeholder.
 
 ## 3. HUD (shots `s1.png`, `s2.png`)
 
@@ -110,7 +121,7 @@ Built as `DaySummary` (text card, top centre, 12 s, never pauses). Target look a
 
 System (built): `Assets/Scripts/Cutscenes`, data in `Assets/Resources/Data/Cutscenes/10_base.json`. A shot = anchor,
 camera from → to (metres around the anchor), look point, field of view, seconds, one caption in English and Arabic.
-Letterbox 11 %, caption 30 px centred above the lower bar, fade between shots, Enter / A skips after 0.6 s, the pause
+Letterbox 14 %, caption 34 px centred **on the lower bar** (never over the picture), skip hint on the top bar, fade between shots, Enter / A skips after 0.6 s, the pause
 menu always wins, each plays once per farm, none in co-op. Reduce motion: the camera stands still on each shot's last
 frame and shots cross-fade. A shot is stretched when its caption needs longer to read (1.2 s + 0.35 s a word).
 **Camera numbers below are first guesses from code, not from the scene: they must be tuned in the editor.**
@@ -154,3 +165,6 @@ Looked at every screenshot. Changed after the first pass: signed numbers in Arab
 and found to be a real shaper bug in the game, fixed too); the shop had a dead empty area (added "In your pen now" with
 feed / water / clean bars, so the buy decision has context); the hold-to-buy fill covered the label (now a thin bar under
 it); the mission card touched the clock block (gap 12 px).
+Second pass (coordinator review): all body text 20 px or more; shop and storage rebuilt around large art cards (6 animals,
+8 storage tiles, a truck strip) so no half-empty panels; sunset scrim and header rule inside the sheets; coin instead of
+a currency code; captions moved onto the letterbox bar so they never cover the picture.

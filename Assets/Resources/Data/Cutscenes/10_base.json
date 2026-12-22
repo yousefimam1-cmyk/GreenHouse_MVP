@@ -1,7 +1,7 @@
 {
  "cutscenes": [
   {
-   "id": "arrival", "trigger": "newGame", "region": "", "once": true, "pauseWorld": false, "letterbox": true,
+   "id": "arrival", "trigger": "newGame", "region": "najd", "once": true, "pauseWorld": false, "letterbox": true,
    "shots": [
     {"anchor": "farm", "from": {"x": -46, "y": 24, "z": -52}, "to": {"x": -30, "y": 15, "z": -34}, "look": {"x": 0, "y": 2, "z": 0},
      "duration": 6, "fovFrom": 46, "fovTo": 42, "ease": "out", "cut": "fade",
