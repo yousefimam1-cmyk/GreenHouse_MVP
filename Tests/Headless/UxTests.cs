@@ -306,9 +306,9 @@ static class UxTests
         Console.WriteLine("UX: day summary");
         var ds = DaySummary.Instance;
         var eco = EconomyManager.Instance;
-        int money0 = eco.Money;
         CutsceneDirector.AutoPlay = false;   // the day-end cutscene would (rightly) play before the card; tested below
         FakeEngine.Run(0.1f);                 // the per-frame balance check has caught up with whatever earlier suites did to the money
+        int money0 = eco.Money;               // read after that run: the farm can earn or pay during it
         var before = new DayStats { earned = ds.Today.earned, spent = ds.Today.spent, harvestKg = ds.Today.harvestKg, soldKg = ds.Today.soldKg, missions = ds.Today.missions };
         GameEvents.RaiseMoneyChanged(money0 + 700); GameEvents.RaiseMoneyChanged(money0 + 450); GameEvents.RaiseMoneyChanged(money0);
         GameEvents.RaiseHarvested(null, 80f); GameEvents.RaiseDelivered(50f, 500);
