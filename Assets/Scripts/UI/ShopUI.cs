@@ -30,6 +30,7 @@ public class ShopUI : MonoBehaviour
     private float hold, armedUntil = -1f, undoUntil = -1f;
     private string undoId = "";
     private int undoPaid;
+    private int undoShown;   // the seconds on the undo line now: the bar is rebuilt only when this changes
     private bool holdConsumed;
 
     /// <summary>0..1 while the buy key is held on an expensive item (tests, the bar).</summary>
@@ -233,21 +234,21 @@ public class ShopUI : MonoBehaviour
         var eco = EconomyManager.Instance;
         int price = eco != null && id != "" ? eco.PriceOf(id) : -1;
         bool held = ConfirmHeld();
-        if (!held) { holdConsumed = false; if (hold > 0f) { hold = 0f; RefreshBuyBar(); } }
+        if (!held) { holdConsumed = false; if (hold > 0f) { hold = 0f; ShowHold(); } }
         if (price >= HoldPrice)
         {
             if (held && !holdConsumed && eco.Money >= price)
             {
                 hold += Time.unscaledDeltaTime;
                 if (hold >= HoldSeconds) { hold = 0f; holdConsumed = true; Buy(id); }
-                else RefreshBuyBar();
+                else ShowHold();
             }
             else if (MenuNav.Confirm() && eco != null && eco.Money < price) Buy(id);   // says why it cannot be bought
         }
         else if (MenuNav.Confirm()) { holdConsumed = true; BuySlot(selectedRow); }
         if (armedUntil > 0f && Time.unscaledTime > armedUntil) { armedUntil = -1f; RefreshBuyBar(); }   // "Click again" is over
         if (undoId != "" && Time.unscaledTime >= undoUntil) { undoId = ""; Refresh(); }
-        else if (undoId != "") RefreshBuyBar();
+        else if (undoId != "" && UndoSecondsLeft != undoShown) RefreshBuyBar();   // once a second, not every frame (strings)
     }
 
     private void Select(int slot)
@@ -315,9 +316,9 @@ public class ShopUI : MonoBehaviour
         {
             if (AudioManager.Instance != null) AudioManager.Instance.PlaySFX();
             if (UIManager.Instance != null) UIManager.Instance.ShowAlertMessage(Loc.Display(Loc.Raw("Bought") + ": " + Name(id)));
-            // no undo when the purchase just finished a mission: its reward is already paid
+            // no undo when the purchase just finished a mission, a farm level or an achievement: its reward is already given
             bool finishedMission = MissionManager.Instance != null && MissionManager.Instance.Current != missionBefore;
-            if (!finishedMission && eco.CanUndoBuy(id)) { undoId = id; undoPaid = Mathf.Max(0, paid - eco.LastRebate); undoUntil = Time.unscaledTime + UndoSeconds; } else undoId = "";
+            if (!finishedMission && !eco.LastBuyFinal && eco.CanUndoBuy(id)) { undoId = id; undoPaid = Mathf.Max(0, paid - eco.LastRebate); undoUntil = Time.unscaledTime + UndoSeconds; } else undoId = "";
             if (selectedRow < cards.Count) UiTween.Pop(cards[selectedRow].root, 0.05f, 0.3f);
         }
         else if (UIManager.Instance != null)
@@ -378,6 +379,9 @@ public class ShopUI : MonoBehaviour
         return lines;
     }
 
+    private int UndoSecondsLeft => Mathf.CeilToInt(undoUntil - Time.unscaledTime);
+    private void ShowHold() { if (holdFill != null) holdFill.anchorMax = new Vector2(HoldProgress, 0.12f); }
+
     private void RefreshBuyBar()
     {
         var eco = EconomyManager.Instance;
@@ -391,9 +395,10 @@ public class ShopUI : MonoBehaviour
             : Glyphs.Apply(UiText.T(price >= HoldPrice ? "Hold [Enter] to buy" : "[Enter] Buy"));
         buyLabel.text = label + (affordable ? "   <b>" + price.ToString("N0") + "</b>" : "");
         buyBar.GetComponent<Image>().color = affordable ? Color.white : new Color(1f, 1f, 1f, 0.35f);
-        holdFill.anchorMax = new Vector2(HoldProgress, 0.12f);
+        ShowHold();
+        undoShown = UndoSecondsLeft;
         undoLabel.alignment = Loc.IsArabic ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
-        undoLabel.text = CanUndo ? Glyphs.Apply(UiText.T("[Backspace] Undo ({0} s)", Mathf.CeilToInt(undoUntil - Time.unscaledTime))) : "";
+        undoLabel.text = CanUndo ? Glyphs.Apply(UiText.T("[Backspace] Undo ({0} s)", undoShown)) : "";
     }
 
     private void Refresh()
