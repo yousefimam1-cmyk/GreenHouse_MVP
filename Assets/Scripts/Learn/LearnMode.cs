@@ -49,6 +49,7 @@ public class LearnMode : MonoBehaviour
         FieldEvents.Harvested += OnFieldHarvest;
         GameEvents.Harvested += OnHarvest;
         GameEvents.UpgradeBought += OnBought;
+        GameEvents.PurchaseUndone += OnUndone;
         GameEvents.AnimalBorn += OnBorn;
         WorldClock.WeatherChanged += OnWeather;
         WorldClock.DayStarted += OnDay;
@@ -65,6 +66,7 @@ public class LearnMode : MonoBehaviour
         FieldEvents.Harvested -= OnFieldHarvest;
         GameEvents.Harvested -= OnHarvest;
         GameEvents.UpgradeBought -= OnBought;
+        GameEvents.PurchaseUndone -= OnUndone;
         GameEvents.AnimalBorn -= OnBorn;
         WorldClock.WeatherChanged -= OnWeather;
         WorldClock.DayStarted -= OnDay;
@@ -74,7 +76,7 @@ public class LearnMode : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
-    private void OnNewGame() { quizCard = null; selected = 0; LoadState(); CozyAnalytics.WriteOptIn(); Refresh(); }
+    private void OnNewGame() { boughtCards.Clear(); quizCard = null; selected = 0; LoadState(); CozyAnalytics.WriteOptIn(); Refresh(); }
 
     private void OnWell(WellController w) => Trigger("wellStarted");
     private void OnPlanted(FarmField p, string crop) => Trigger("fieldPlanted");
@@ -85,7 +87,20 @@ public class LearnMode : MonoBehaviour
     private void OnWeather(Weather w) { if (w == Weather.Heatwave) Trigger("heatwave"); }
     private void OnBought(string id)
     {
-        if (EconomyManager.Instance != null && EconomyManager.Instance.Animal(id) != null) { Trigger("animal"); Trigger("animal:" + id); }
+        boughtCards.Clear();
+        if (EconomyManager.Instance == null || EconomyManager.Instance.Animal(id) == null) return;
+        var before = new HashSet<string>(unlocked);
+        Trigger("animal"); Trigger("animal:" + id);
+        foreach (var c in unlocked) if (!before.Contains(c)) boughtCards.Add(c);
+    }
+    private readonly List<string> boughtCards = new List<string>();   // cards the last purchase opened: closed again when it is taken back
+    private void OnUndone(string id, int refund)
+    {
+        if (boughtCards.Count == 0) return;
+        foreach (var c in boughtCards) if (!passed.Contains(c)) unlocked.Remove(c);
+        boughtCards.Clear();
+        CozyFx.SaveSet("mazraa.learn.unlocked", unlocked);
+        Refresh();
     }
     private void OnDay(int day)
     {

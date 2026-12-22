@@ -288,21 +288,19 @@ public class EconomyManager : MonoBehaviour
         else if (id.StartsWith("seed_")) seeds[id.Substring(5)] = Seeds(id.Substring(5)) + 1;
         Save();
         GameEvents.RaiseMoneyChanged(Money);
-        LastRebate = 0;
-        RepeatBuy = undone.TryGetValue(id, out var u) && u > 0;
-        if (RepeatBuy) undone[id] = u - 1;
-        try { GameEvents.RaiseUpgradeBought(id); }
-        finally { RepeatBuy = false; }
+        LastRebate = 0; LastBuyFinal = false;
+        GameEvents.RaiseUpgradeBought(id);
         return true;
     }
 
-    // Buy + undo must never pay: the shopkeeper's cash back is kept out of the refund, and buying again something that
-    // was just taken back gives no second XP / achievement step.
-    private readonly Dictionary<string, int> undone = new Dictionary<string, int>();
+    // Buy + undo must leave no trace: the shopkeeper's cash back is kept out of the refund, and every system that reacts to
+    // UpgradeBought takes its own step back on PurchaseUndone (XP, achievements, collection book, learn cards, herd record,
+    // preferred seed). A step that cannot be taken back (level up, achievement unlocked) calls KeepBuy: no undo is offered.
     /// <summary>Cash back the last purchase earned (Villagers).</summary>
     public int LastRebate { get; private set; }
-    /// <summary>True while UpgradeBought is raised for an item that was bought and taken back before.</summary>
-    public bool RepeatBuy { get; private set; }
+    /// <summary>The last purchase gave a reward that cannot be taken back, so the purchase cannot be either.</summary>
+    public bool LastBuyFinal { get; private set; }
+    public void KeepBuy() => LastBuyFinal = true;
     public void AddRebate(int amount) { if (amount <= 0) return; LastRebate += amount; AddMoney(amount); }
 
     /// <summary>The shop can take this purchase back (animals, feed, seeds). Upgrades and feature items cannot be undone.</summary>
@@ -323,7 +321,6 @@ public class EconomyManager : MonoBehaviour
         else animalsOwned[id] = Owned(id) - 1;
         Money += paid;
         Ledger.Money(paid, Ledger.Purchases);
-        undone[id] = (undone.TryGetValue(id, out var u) ? u : 0) + 1;
         Save();
         GameEvents.RaiseMoneyChanged(Money);
         GameEvents.RaisePurchaseUndone(id, paid);
@@ -361,7 +358,7 @@ public class EconomyManager : MonoBehaviour
 
     public void ResetAll()
     {
-        Money = 500; Feed = 5f; CapacityLevel = 0; GrowthLevel = 0; undone.Clear();
+        Money = 500; Feed = 5f; CapacityLevel = 0; GrowthLevel = 0;
         foreach (var g in Data.goods) storage[g.id] = 0f;
         foreach (var a in Data.animals) animalsOwned[a.id] = 0;
         foreach (var c in Data.fieldCrops) seeds[c.id] = c.id == "wheat" ? 2 : 0;

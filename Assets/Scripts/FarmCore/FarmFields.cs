@@ -84,6 +84,7 @@ public class FarmFields : MonoBehaviour
         GameEvents.NewGameStarted += OnNewGame;
         GameEvents.RegionChanged += OnRegion;
         GameEvents.UpgradeBought += OnBought;
+        GameEvents.PurchaseUndone += OnUndone;
         FieldEvents.Planted += PlantingPlanner.OnPlanted;
         if (!HudLines.Status.Contains(hudLine)) HudLines.Status.Add(hudLine);
     }
@@ -94,6 +95,7 @@ public class FarmFields : MonoBehaviour
         GameEvents.NewGameStarted -= OnNewGame;
         GameEvents.RegionChanged -= OnRegion;
         GameEvents.UpgradeBought -= OnBought;
+        GameEvents.PurchaseUndone -= OnUndone;
         FieldEvents.Planted -= PlantingPlanner.OnPlanted;
         SaveAll();
     }
@@ -760,8 +762,11 @@ public class FarmFields : MonoBehaviour
 
     private void OnBought(string id)
     {
+        seedBefore = PreferredSeed;
         if (id != null && id.StartsWith("seed_")) PreferredSeed = id.Substring(5);
     }
+    private string seedBefore = "";
+    private void OnUndone(string id, int refund) { if (id != null && id.StartsWith("seed_") && PreferredSeed == id.Substring(5)) PreferredSeed = seedBefore; }
 
     // ------------------------------------------------------------------ settings (Fields page)
 

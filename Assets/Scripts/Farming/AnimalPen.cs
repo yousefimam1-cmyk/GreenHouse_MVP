@@ -54,7 +54,8 @@ public class AnimalPen : MonoBehaviour
     }
 
     private void OnBought(string id) => SyncAnimals();
-    private void OnUndone(string id, int refund) => SyncAnimals();   // the animal walks out with the refund
+    // the animal walks out with the refund (HerdManager takes out the right body when there are herd records)
+    private void OnUndone(string id, int refund) { if (HerdManager.Instance == null) SyncAnimals(); }
 
     public Vector3 RandomPoint()
     {
