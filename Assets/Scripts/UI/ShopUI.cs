@@ -52,14 +52,17 @@ public class ShopUI : MonoBehaviour
         Build();
         Loc.OnLanguageChanged += Refresh;
         GameEvents.MoneyChanged += OnMoney;
+        GameEvents.NewGameStarted += ClearUndo;
     }
 
     private void OnDestroy()
     {
         Loc.OnLanguageChanged -= Refresh;
         GameEvents.MoneyChanged -= OnMoney;
+        GameEvents.NewGameStarted -= ClearUndo;
     }
 
+    private void ClearUndo() { undoId = ""; undoUntil = -1f; }   // a purchase of the old farm is never refunded to the new one
     private void OnMoney(int m) { if (IsOpen) Refresh(); }
 
     /// <summary>All items grouped by category, in shop order.</summary>
@@ -193,7 +196,7 @@ public class ShopUI : MonoBehaviour
     private static bool ConfirmHeld()
     {
         var kb = Keyboard.current; var pad = Gamepad.current;
-        return (kb != null && ((kb.enterKey != null && kb.enterKey.isPressed) || (kb.spaceKey != null && kb.spaceKey.isPressed)))
+        return (kb != null && ((kb.enterKey != null && kb.enterKey.isPressed) || (kb.numpadEnterKey != null && kb.numpadEnterKey.isPressed) || (kb.spaceKey != null && kb.spaceKey.isPressed)))
             || (pad != null && pad.buttonSouth.isPressed);
     }
 
@@ -222,7 +225,7 @@ public class ShopUI : MonoBehaviour
             int h = MenuNav.Horizontal();
             if (MenuNav.PageNext()) h = 1;
             if (MenuNav.PagePrev()) h = -1;
-            if (h != 0) { page = (page + h + pages.Count) % pages.Count; selectedRow = 0; hold = 0f; Refresh(); }
+            if (h != 0) { page = (page + h + pages.Count) % pages.Count; selectedRow = 0; hold = 0f; armedUntil = -1f; Refresh(); }
         }
 
         // buying: a press for small prices, a hold for big ones
@@ -242,6 +245,7 @@ public class ShopUI : MonoBehaviour
             else if (MenuNav.Confirm() && eco != null && eco.Money < price) Buy(id);   // says why it cannot be bought
         }
         else if (MenuNav.Confirm()) { holdConsumed = true; BuySlot(selectedRow); }
+        if (armedUntil > 0f && Time.unscaledTime > armedUntil) { armedUntil = -1f; RefreshBuyBar(); }   // "Click again" is over
         if (undoId != "" && Time.unscaledTime >= undoUntil) { undoId = ""; Refresh(); }
         else if (undoId != "") RefreshBuyBar();
     }
@@ -306,11 +310,14 @@ public class ShopUI : MonoBehaviour
         var eco = EconomyManager.Instance;
         if (eco == null) return;
         int paid = eco.PriceOf(id);
+        var missionBefore = MissionManager.Instance != null ? MissionManager.Instance.Current : null;
         if (eco.TryBuy(id))
         {
             if (AudioManager.Instance != null) AudioManager.Instance.PlaySFX();
             if (UIManager.Instance != null) UIManager.Instance.ShowAlertMessage(Loc.Display(Loc.Raw("Bought") + ": " + Name(id)));
-            if (eco.CanUndoBuy(id)) { undoId = id; undoPaid = paid; undoUntil = Time.unscaledTime + UndoSeconds; } else undoId = "";
+            // no undo when the purchase just finished a mission: its reward is already paid
+            bool finishedMission = MissionManager.Instance != null && MissionManager.Instance.Current != missionBefore;
+            if (!finishedMission && eco.CanUndoBuy(id)) { undoId = id; undoPaid = Mathf.Max(0, paid - eco.LastRebate); undoUntil = Time.unscaledTime + UndoSeconds; } else undoId = "";
             if (selectedRow < cards.Count) UiTween.Pop(cards[selectedRow].root, 0.05f, 0.3f);
         }
         else if (UIManager.Instance != null)

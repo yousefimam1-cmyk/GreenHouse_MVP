@@ -74,6 +74,7 @@ public class MissionManager : MonoBehaviour
         GameEvents.CargoLoaded += OnLoaded;
         GameEvents.Delivered += OnDelivered;
         GameEvents.UpgradeBought += OnBought;
+        GameEvents.PurchaseUndone += OnUndone;
         GameEvents.ProductsCollected += OnCollected;
         FieldEvents.Planted += OnPlanted;
         GameEvents.AnimalBorn += OnBorn;
@@ -95,6 +96,7 @@ public class MissionManager : MonoBehaviour
         GameEvents.CargoLoaded -= OnLoaded;
         GameEvents.Delivered -= OnDelivered;
         GameEvents.UpgradeBought -= OnBought;
+        GameEvents.PurchaseUndone -= OnUndone;
         GameEvents.ProductsCollected -= OnCollected;
         FieldEvents.Planted -= OnPlanted;
         GameEvents.AnimalBorn -= OnBorn;
@@ -139,6 +141,14 @@ public class MissionManager : MonoBehaviour
     private void OnContract() => Add("completeContract", 1f);
     private void OnMoney(int balance) { if (Is("haveMoney")) { Progress = balance; CheckDone(); } }
     private void OnFieldHarvest(FarmField p, string crop, float kg) => Add("harvestField", kg);
+    // a purchase that was taken back does not count (one that finished a mission cannot be taken back: ShopUI.Buy)
+    private void OnUndone(string id, int refund)
+    {
+        bool animal = EconomyManager.Instance != null && EconomyManager.Instance.Animal(id) != null;
+        if (!(id == "feed" && Is("buyFeed")) && !(animal && Is("buyAnimal"))) return;
+        Progress = Mathf.Max(0f, Progress - 1f);
+        SaveData.SetFloat(ProgressKey, Progress);
+    }
     private void OnBought(string id)
     {
         if (id == "feed") Add("buyFeed", 1f);

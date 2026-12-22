@@ -50,12 +50,14 @@ public class FarmInfoScreen : MonoBehaviour
     private void OnEnable()
     {
         GameEvents.MoneyChanged += OnMoney;
+        GameEvents.PurchaseUndone += OnUndone;
         GameEvents.NewGameStarted += OnNewGame;
     }
 
     private void OnDisable()
     {
         GameEvents.MoneyChanged -= OnMoney;
+        GameEvents.PurchaseUndone -= OnUndone;
         GameEvents.NewGameStarted -= OnNewGame;
     }
 
@@ -80,6 +82,9 @@ public class FarmInfoScreen : MonoBehaviour
         canvas.gameObject.SetActive(false);
         Loc.OnLanguageChanged += Refresh;
     }
+
+    // a refund is not income
+    private void OnUndone(string id, int refund) { MoneyEarned = Mathf.Max(0, MoneyEarned - refund); SaveData.SetInt(EarnedKey, MoneyEarned); }
 
     private void OnMoney(int balance)
     {

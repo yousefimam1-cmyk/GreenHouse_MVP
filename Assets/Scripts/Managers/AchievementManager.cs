@@ -96,7 +96,7 @@ public class AchievementManager : MonoBehaviour
     private void OnTractor(Implement i) => Add("tractor_100", 1);
     private void OnBorn(string id) => Add("animals_born", 1);
     private void OnProducts() => Add("products_50", 1);
-    private void OnUpgrade(string id) => Add("upgrades_5", 1);
+    private void OnUpgrade(string id) { if (EconomyManager.Instance == null || !EconomyManager.Instance.RepeatBuy) Add("upgrades_5", 1); }
     private void OnWell(WellController w) => Add("well", 1);
     private void OnDay(int day) => Max("days_100", day);
 

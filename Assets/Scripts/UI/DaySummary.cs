@@ -48,6 +48,7 @@ public class DaySummary : MonoBehaviour
     private void OnEnable()
     {
         GameEvents.MoneyChanged += OnMoney;
+        GameEvents.PurchaseUndone += OnUndone;
         GameEvents.Harvested += OnHarvested;
         GameEvents.Delivered += OnDelivered;
         GameEvents.MissionCompleted += OnMission;
@@ -60,6 +61,7 @@ public class DaySummary : MonoBehaviour
     private void OnDisable()
     {
         GameEvents.MoneyChanged -= OnMoney;
+        GameEvents.PurchaseUndone -= OnUndone;
         GameEvents.Harvested -= OnHarvested;
         GameEvents.Delivered -= OnDelivered;
         GameEvents.MissionCompleted -= OnMission;
@@ -89,11 +91,13 @@ public class DaySummary : MonoBehaviour
     }
 
     private void OnMoney(int balance) => Track(balance);
+    // a refund is not income: it takes the spending back (bought just before midnight: only the part booked today)
+    private void OnUndone(string id, int refund) { int n = Mathf.Min(refund, Mathf.Min(Today.earned, Today.spent)); Today.earned -= n; Today.spent -= n; Store(); }
 
     /// <summary>Book the change since the last known balance (from the money event, or the per-frame check below).</summary>
     private void Track(int balance)
     {
-        if (lastBalance != int.MinValue)
+        if (lastBalance != int.MinValue && Ledger.Current != Ledger.Skip)   // starting capital and free-play top-ups are not income
         {
             int d = balance - lastBalance;
             if (d > 0) Today.earned += d; else Today.spent -= d;

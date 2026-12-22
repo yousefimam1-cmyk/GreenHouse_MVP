@@ -90,7 +90,7 @@ public class FarmLevel : MonoBehaviour
     private void OnBorn(string id) => Give("animalBorn", 1f);
     private void OnMission(MissionDef m) => Give("mission", 1f);
     private void OnContract() => Give("contract", 1f);
-    private void OnUpgrade(string id) => Give("upgrade", 1f);
+    private void OnUpgrade(string id) { if (EconomyManager.Instance == null || !EconomyManager.Instance.RepeatBuy) Give("upgrade", 1f); }
     private void OnTractor(Implement i) => Give("tractor", 1f);
     private void OnWell(WellController w) => Give("well", 1f);
     private void OnCustom(string type, float amount) { if (type != null && rates.ContainsKey(type)) Give(type, amount); }

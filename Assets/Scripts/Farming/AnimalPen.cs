@@ -41,6 +41,7 @@ public class AnimalPen : MonoBehaviour
     {
         SyncAnimals();
         GameEvents.UpgradeBought += OnBought;
+        GameEvents.PurchaseUndone += OnUndone;
         WorldClock.DayStarted += OnNewDay;
         InvokeRepeating(nameof(SaveState), 5f, 5f);
     }
@@ -48,10 +49,12 @@ public class AnimalPen : MonoBehaviour
     private void OnDestroy()
     {
         GameEvents.UpgradeBought -= OnBought;
+        GameEvents.PurchaseUndone -= OnUndone;
         WorldClock.DayStarted -= OnNewDay;
     }
 
     private void OnBought(string id) => SyncAnimals();
+    private void OnUndone(string id, int refund) => SyncAnimals();   // the animal walks out with the refund
 
     public Vector3 RandomPoint()
     {
