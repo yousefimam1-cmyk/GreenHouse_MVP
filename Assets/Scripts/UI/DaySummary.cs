@@ -17,7 +17,7 @@ public class DayStats
 /// End-of-day summary: when a new day starts, a card at the top of the screen shows yesterday's income, spending,
 /// net (counted up), harvest, sales, missions and births, then today's season / weather and the next mission.
 /// It never pauses or takes the controls (the player may be driving): it closes by itself after a few seconds or with
-/// [Backspace] / D-pad down. Settings > Game > Day summary turns it off. Not shown to co-op guests.
+/// [Backspace] / D-pad down (not while a panel such as the shop is open on top of it: the key belongs to that panel). Settings > Game > Day summary turns it off. Not shown to co-op guests.
 /// </summary>
 [MazraaSystem(69)]
 public class DaySummary : MonoBehaviour
@@ -130,7 +130,9 @@ public class DaySummary : MonoBehaviour
         if (EconomyManager.Instance != null && EconomyManager.Instance.Money != lastBalance) Track(EconomyManager.Instance.Money);
         if (pending && !IsOpen && !GameMenu.IsOpen && !LoadingScreen.Visible && !CutsceneDirector.Busy && Time.timeScale > 0f) { pending = false; Open(); }
         if (!IsOpen) return;
-        if (Time.unscaledTime >= closeAt || MenuNav.TutorialClose()) Close();
+        // panels are drawn over this card (shop 60, farm menu 62, pause 90; the card is 46) and Backspace there means "Undo"
+        bool covered = GameMenu.IsOpen || (UIManager.Instance != null && UIManager.Instance.IsUIOpened);
+        if (Time.unscaledTime >= closeAt || (!covered && MenuNav.TutorialClose())) Close();
     }
 
     /// <summary>Show the card for the last finished day (does nothing before the first night).</summary>
