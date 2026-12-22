@@ -446,6 +446,110 @@ static class UxTests
         typeof(ShopUI).GetMethod("ClearUndo", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(shop, null);
         T.Check("Undo: closed by a new game", !shop.CanUndo);
         T.Check("Shop: upgrades cannot be undone", !eco.CanUndoBuy("capacity") && !eco.CanUndoBuy("growth") && !eco.UndoBuy("capacity", 100));
+        // --- undo leaves no trace: collection book, learn cards, hidden quality, XP, achievement step, preferred seed
+        {
+            var priv = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            var ownedMap = (Dictionary<string, int>)typeof(EconomyManager).GetField("animalsOwned", priv).GetValue(eco);
+            var bookSets = (Dictionary<string, HashSet<string>>)typeof(CollectionBook).GetField("found", priv).GetValue(CollectionBook.Instance);
+            var openCards = (HashSet<string>)typeof(LearnMode).GetField("unlocked", priv).GetValue(LearnMode.Instance);
+            var lvlState = typeof(FarmLevel).GetField("state", priv).GetValue(FarmLevel.Instance);
+            var xpField = lvlState.GetType().GetField("xp"); var lvlField = lvlState.GetType().GetField("level");
+            var herd = HerdManager.Instance;
+            var sheepCards = LearnMode.Instance.Cards.Where(c => c.unlock == "animal:sheep").Select(c => c.id).ToList();
+            int sheep0 = eco.Owned("sheep"); float ach0 = PlayerPrefs.GetFloat("mazraa.ach.upgrades_5", 0f);
+            float xpWas = (float)xpField.GetValue(lvlState); int lvlWas = (int)lvlField.GetValue(lvlState);
+            ownedMap["sheep"] = 0; herd.Reconcile(); AnimalPen.Instance.SyncAnimals();
+            bookSets["animals"].Remove("sheep"); foreach (var c in sheepCards) openCards.Remove(c);
+            PlayerPrefs.SetFloat("mazraa.ach.upgrades_5", 1f);
+            xpField.SetValue(lvlState, FarmLevel.LevelXp(lvlWas));
+            eco.AddMoney(20000);
+            int cards0 = openCards.Count, book0 = bookSets["animals"].Count; float xpA = xpNow();
+            Func<List<AnimalRecord>> flock = () => herd.Animals.Where(r => r.species == "sheep").ToList();
+
+            shop.Buy("sheep");
+            T.Check("No trace: a kept purchase still opens the book entry and the learn card, and gives XP", sheepCards.Count > 0 && CollectionBook.Instance.Has("animals", "sheep") && sheepCards.All(LearnMode.Instance.IsUnlocked) && xpNow() > xpA && AchievementManager.Progress("upgrades_5") == 2f);
+            T.Check("No trace: the herd has the new sheep", flock().Count == 1, flock().Count + "");
+            float quality = flock()[0].trait; int uid = flock()[0].uid, age = flock()[0].ageDays;
+            FakeEngine.Run(1.5f, 0.25f);
+            bool took = shop.Undo();
+            T.Check("No trace: undo closes the collection entry again", took && !CollectionBook.Instance.Has("animals", "sheep") && bookSets["animals"].Count == book0 && !CozyFx.LoadSet("mazraa.cozy.book.animals").Contains("sheep"));
+            T.Check("No trace: undo closes the learn card again (saved too)", openCards.Count == cards0 && !sheepCards.Any(LearnMode.Instance.IsUnlocked) && !CozyFx.LoadSet("mazraa.learn.unlocked").Overlaps(sheepCards));
+            T.Check("No trace: undo takes the XP and the achievement step back", xpNow() == xpA && AchievementManager.Progress("upgrades_5") == 1f, xpNow() + " vs " + xpA);
+            T.Check("No trace: the herd record leaves at once", flock().Count == 0);
+            bool same = true;
+            for (int i = 0; i < 6; i++)
+            {
+                FakeEngine.Run(1.5f, 0.25f);   // longer than the herd's own once-a-second check
+                shop.Buy("sheep");
+                same &= flock().Count == 1 && flock()[0].trait == quality && flock()[0].uid == uid && flock()[0].ageDays == age;
+                if (i == 2) { herd.Save(); typeof(HerdManager).GetMethod("Load", priv).Invoke(herd, null); }
+                FakeEngine.Run(1.5f, 0.25f);
+                shop.Undo();
+                if (i == 4) { herd.Save(); typeof(HerdManager).GetMethod("Load", priv).Invoke(herd, null); }
+            }
+            T.Check("No trace: buy + undo again and again always gives the same sheep, also after a reload (no re-roll of the hidden quality)", same && flock().Count == 0);
+            // two sheep: a second purchase taken back leaves the first one and what it opened
+            shop.Buy("sheep"); shop.Buy("sheep");
+            int first = flock().Min(r => r.uid), other = flock().Max(r => r.uid);
+            shop.Undo();
+            T.Check("No trace: undoing the second sheep keeps the first, its body, its book entry and its card", first != other && flock().Count == 1 && flock()[0].uid == first && AnimalPen.Instance.Animals.Count(b => b != null && b.animalId == "sheep") == 1 && herd.Body(first) != null && CollectionBook.Instance.Has("animals", "sheep") && sheepCards.All(LearnMode.Instance.IsUnlocked));
+            // a lamb born inside the 5 seconds is not the one that leaves
+            shop.Buy("sheep");
+            int bought = flock().Max(r => r.uid);
+            typeof(HerdManager).GetMethod("Birth", priv).Invoke(herd, new object[] { flock()[0], eco.Animal("sheep") });
+            int lamb = flock().Max(r => r.uid);
+            shop.Undo();
+            T.Check("No trace: a lamb born before the undo stays, the bought sheep leaves", lamb != bought && herd.Find(lamb) != null && herd.Find(bought) == null && herd.Body(lamb) != null && flock().Count == eco.Owned("sheep"), flock().Count + " " + eco.Owned("sheep"));
+
+            string seedPref = FarmFields.PreferredSeed;
+            FarmFields.PreferredSeed = "";
+            string seedItem = eco.Data.fieldCrops.Select(c => "seed_" + c.id).First(i => eco.PriceOf(i) > 0);
+            shop.Buy(seedItem); bool prefSet = FarmFields.PreferredSeed != ""; shop.Undo();
+            T.Check("No trace: undoing seeds puts the preferred seed back", prefSet && FarmFields.PreferredSeed == "", FarmFields.PreferredSeed);
+            FarmFields.PreferredSeed = seedPref;
+
+            PlayerPrefs.SetFloat("mazraa.ach.upgrades_5", 4f);
+            shop.Buy("feed");
+            T.Check("No undo when the purchase unlocked an achievement (its reward is already given)", AchievementManager.IsUnlocked("upgrades_5") && !shop.CanUndo);
+            shop.Buy("feed");
+            T.Check("and the next purchase can be undone again", shop.CanUndo && shop.Undo() && AchievementManager.IsUnlocked("upgrades_5"));
+            xpField.SetValue(lvlState, FarmLevel.LevelXp(lvlWas + 1) - 1f);
+            shop.Buy("feed");
+            T.Check("No undo when the purchase brought a farm level", (int)lvlField.GetValue(lvlState) == lvlWas + 1 && !shop.CanUndo);
+            lvlField.SetValue(lvlState, lvlWas); xpField.SetValue(lvlState, xpWas);
+            ((List<int>)lvlState.GetType().GetField("pending").GetValue(lvlState)).Remove(lvlWas + 1);
+            PlayerPrefs.SetFloat("mazraa.ach.upgrades_5", ach0);
+            ownedMap["sheep"] = sheep0; herd.Reconcile(); AnimalPen.Instance.SyncAnimals();
+        }
+        // --- the undo countdown and the hold bar do not build strings every frame
+        {
+            var undoText = (TMPro.TextMeshProUGUI)typeof(ShopUI).GetField("undoLabel", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(shop);
+            var buyText = (TMPro.TextMeshProUGUI)typeof(ShopUI).GetField("buyLabel", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(shop);
+            FakeEngine.Tick(0.02f);
+            shop.Buy("feed");
+            int frames = 0, builds = 0, buyBuilds = 0; string u0 = undoText.text, b0 = buyText.text; var shownS = new HashSet<string> { u0 };
+            while (shop.CanUndo && frames < 1000)
+            {
+                FakeEngine.Tick(0.02f); frames++;
+                if (!ReferenceEquals(undoText.text, u0)) { builds++; u0 = undoText.text; shownS.Add(u0); }
+                if (!ReferenceEquals(buyText.text, b0)) { buyBuilds++; b0 = buyText.text; }
+            }
+            T.Check("Undo countdown: the text is rebuilt once a second, not every frame", frames > 200 && builds <= 7 && buyBuilds <= 7, builds + " / " + buyBuilds + " builds in " + frames + " frames");
+            T.Check("Undo countdown: still counts 5 4 3 2 1 and then goes away", Enumerable.Range(1, 5).All(n => shownS.Any(x => x.Contains("(" + n + " s)"))) && undoText.text == "", string.Join("|", shownS));
+        }
+        // --- Backspace with the day card and the undo both open: only the shop (the panel on top) reacts
+        {
+            var card = DaySummary.Instance;
+            shop.Buy("feed"); card.Open();
+            T.Check("Backspace: day card and undo are both open", card.IsOpen && shop.IsOpen && shop.CanUndo);
+            float feedB = eco.Feed;
+            Tap(kb.backspaceKey);
+            T.Check("Backspace: takes the purchase back and leaves the day card open", card.IsOpen && !shop.CanUndo && eco.Feed < feedB);
+            shop.Close(); FakeEngine.Tick(0.05f);
+            Tap(kb.backspaceKey);
+            T.Check("Backspace: with the shop closed it closes the day card", !card.IsOpen);
+            shop.OpenCategory("Animals"); FakeEngine.Tick(0.05f);
+        }
         Loc.SetLanguage(Language.Arabic); FakeEngine.Tick(0.05f);
         T.Check("Shop: Arabic mirrors the sheet (first card on the right)", ((RectTransform)GameObject.Find("Card 0").transform).anchoredPosition.x > ((RectTransform)GameObject.Find("Card 1").transform).anchoredPosition.x);
         Loc.SetLanguage(Language.English);
@@ -491,6 +595,16 @@ static class UxTests
         if (TutorialOverlay.Instance != null) TutorialOverlay.Instance.Stop();
         Loc.SetLanguage(Language.English);
         FakeEngine.Run(0.2f);
+
+        Console.WriteLine("UX: help texts");
+        Loc.SetLanguage(Language.Arabic);
+        for (int i = 0; i < MenuPages.HelpTopics.GetLength(0); i++)
+        {
+            string helpAr = Loc.Raw(MenuPages.HelpTopics[i, 1]);
+            var bl = helpAr.Split('\n');
+            T.Check("Help topic " + (i + 1) + " in Arabic: short bullet lines, no full stops", bl.Length >= 3 && bl.All(l => l.StartsWith("• ") && l.Length <= 100 && !l.EndsWith(".")), bl.Length + " lines, longest " + bl.Max(l => l.Length));
+        }
+        Loc.SetLanguage(Language.English);
 
         Console.WriteLine("UX: fixes");
         T.Check("Credits name the original prototype author", Loc.HasTranslation("Original greenhouse prototype: Omar Latif"));

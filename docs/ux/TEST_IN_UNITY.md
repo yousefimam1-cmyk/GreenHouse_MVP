@@ -27,6 +27,7 @@ Stop only if step 1 fails.
 12. Number keys only choose a card, they do not buy. Chicken: Enter buys at once.
 13. Cow: a quick Enter does nothing, holding Enter for half a second buys exactly one. With the mouse: click, then click again.
 14. Press **Backspace** within 5 seconds: the cow is gone from the list **and from the pen**, and the money is back to what it was.
+    No Undo line? Then that purchase finished a mission, a farm level or an achievement, so it stays bought: buy another cow and undo that one.
 15. Press I: stored goods show as cards above the text. Screenshot it.
 
 ## E. Arabic (5 min)
