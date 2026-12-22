@@ -38,6 +38,34 @@ static class UxTests
         T.Check("Shaper: a dash between words is still a separator", !ArabicShaper.Shape("إغلاق - رجوع").Contains("+") && ArabicShaper.Shape("5-10 كجم").Contains("5-10"));
         T.Check("Shaper: Latin numbers still keep their order", ArabicShaper.Shape("اليوم 12").Contains("12"));
 
+        // text that is already shaped (what every screen gives TextMeshPro): lines are filled from the right end
+        Func<string, float> noTags = x => System.Text.RegularExpressions.Regex.Replace(x, "<[^<>]+>", "").Length;
+        string vis = ArabicVisualWrap.Wrap(naive, 30f, noTags);
+        T.Check("Visual wrap: a shaped paragraph wraps to the same lines as wrapping it in logical order", vis == shaped, vis.Split('\n').Length + " vs " + shaped.Split('\n').Length);
+        T.Check("Visual wrap: the first line on screen holds the first words of the sentence", vis.Split('\n')[0] == ArabicShaper.Shape(lines[0]) && !vis.StartsWith(naive.Substring(0, 6)));
+        T.Check("Visual wrap: a line that fits, and English, are returned as they are", ReferenceEquals(ArabicVisualWrap.Wrap(naive, 500f, noTags), naive) && ArabicVisualWrap.Wrap("Plain long English text here", 5f, noTags) == "Plain long English text here");
+        string tagged = "<size=72%><color=#F2A93B>" + naive + "</color></size>";
+        string tw = ArabicVisualWrap.Wrap(tagged, 30f, noTags);
+        T.Check("Visual wrap: rich-text tags are re-opened and closed on every line", tw.Split('\n').Length == lines.Count && tw.Split('\n').All(l => l.StartsWith("<size=72%><color=#F2A93B>") && l.Contains("</color></size>")), tw.Split('\n')[0]);
+        T.Check("Visual wrap: the words are the same after wrapping", noTags(tw.Replace("\n", " ")) == naive.Length);
+        string two = "Title\n" + naive + "\nEnd";
+        var tl = ArabicVisualWrap.Wrap(two, 30f, noTags).Split('\n');
+        T.Check("Visual wrap: only the long Arabic line of a multi-line text is touched", tl[0] == "Title" && tl[tl.Length - 1] == "End" && tl.Length == lines.Count + 2);
+        var ago = new GameObject("AutoWrapProbe", typeof(RectTransform), typeof(TMPro.TextMeshProUGUI));
+        var atmp = ago.GetComponent<TMPro.TextMeshProUGUI>(); atmp.fontSize = 2f; atmp.textWrappingMode = TMPro.TextWrappingModes.Normal;
+        ((RectTransform)ago.transform).sizeDelta = new Vector2(31f, 100f);
+        Loc.ApplyFont(atmp);
+        atmp.text = naive;
+        FakeEngine.Run(0.1f);
+        T.Check("Auto wrap: any Arabic text that goes through Loc.ApplyFont is re-wrapped top-down by itself", ago.GetComponent<ArabicAutoWrap>() != null && atmp.text.Split('\n').Length == lines.Count && atmp.text.Split('\n')[0] == ArabicShaper.Shape(lines[0]), atmp.text.Split('\n').Length + "");
+        atmp.text = naive; FakeEngine.Run(0.1f);
+        T.Check("Auto wrap: stays wrapped when the owner sets the same text again", atmp.text.Split('\n').Length == lines.Count);
+        atmp.text = ArabicShaper.Shape("قصير"); FakeEngine.Run(0.1f);
+        T.Check("Auto wrap: a short text is left alone", atmp.text == ArabicShaper.Shape("قصير"));
+        atmp.textWrappingMode = TMPro.TextWrappingModes.NoWrap; atmp.text = naive; FakeEngine.Run(0.1f);
+        T.Check("Auto wrap: texts that do not wrap are left alone", atmp.text == naive);
+        UnityEngine.Object.Destroy(ago);
+
         var go = new GameObject("WrapProbe", typeof(RectTransform), typeof(TMPro.TextMeshProUGUI));
         var tmp = go.GetComponent<TMPro.TextMeshProUGUI>(); tmp.fontSize = 2f;   // fake measure: 0.5 * size = 1 unit a glyph
         ((RectTransform)go.transform).sizeDelta = new Vector2(30f, 100f);
@@ -407,6 +435,21 @@ static class UxTests
         Loc.SetLanguage(Language.English);
         Regions.Select(region0);
         FakeEngine.Run(0.2f);
+        Console.WriteLine("UX: every Arabic text on screen has the wrap guard");
+        Loc.SetLanguage(Language.Arabic);
+        FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Help); FakeEngine.Run(0.3f);
+        ShopUI.Instance.Open(); FakeEngine.Run(0.3f);
+        if (TutorialOverlay.Instance != null) TutorialOverlay.Instance.Begin();
+        GameMenu.Instance.Open(GameMenu.Mode.Pause); FakeEngine.Run(0.3f);
+        var arabicTexts = UnityEngine.Object.FindObjectsByType<TMPro.TextMeshProUGUI>(FindObjectsSortMode.None)
+            .Where(x => ArabicVisualWrap.HasArabicGlyphs(x.text) && x.textWrappingMode != TMPro.TextWrappingModes.NoWrap).ToList();
+        var unguarded = arabicTexts.Where(x => x.GetComponent<ArabicAutoWrap>() == null && x.GetComponent<ArabicWrapText>() == null).Select(x => x.gameObject.name + " (" + (x.transform.parent != null ? x.transform.parent.gameObject.name : "") + ")").Distinct().ToList();
+        T.Check("With the HUD, farm menu, shop, tutorial and pause menu open in Arabic, every wrapping Arabic text is guarded (" + arabicTexts.Count + " texts)", arabicTexts.Count >= 10 && unguarded.Count == 0, string.Join(", ", unguarded.Take(8)));
+        GameMenu.Instance.Close(); ShopUI.Instance.Close(); FarmInfoScreen.Instance.Close();
+        if (TutorialOverlay.Instance != null) TutorialOverlay.Instance.Stop();
+        Loc.SetLanguage(Language.English);
+        FakeEngine.Run(0.2f);
+
         Console.WriteLine("UX: fixes");
         T.Check("Credits name the original prototype author", Loc.HasTranslation("Original greenhouse prototype: Omar Latif"));
         Loc.SetLanguage(Language.Arabic);

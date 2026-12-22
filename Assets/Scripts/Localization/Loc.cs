@@ -351,6 +351,8 @@ public static class Loc
         if (!originalFonts.ContainsKey(text)) { originalFonts[text] = text.font; PruneIfLarge(); }
         TMP_FontAsset target = IsArabic && ArabicFont != null ? ArabicFont : originalFonts[text];
         if (target != null && text.font != target) text.font = target;
+        // every Arabic UI text gets the wrap guard here, so a new screen cannot forget it (wrapped Arabic used to read bottom-up)
+        if (IsArabic) ArabicAutoWrap.Ensure(text);
     }
 
     /// <summary>Set a text component from an English key, translated + correct font.</summary>

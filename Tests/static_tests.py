@@ -584,6 +584,24 @@ def _():
         if '...' in flat or '\u2026' in flat or re.search(r'[\u0600-\u06FF\)]\.(\s|$)', flat): bad.append(f + ': ' + t[:60])
     return not bad, bad
 
+def src_of(tail):
+    for p in scripts:
+        if p.replace(os.sep, '/').endswith(tail): return open(p, encoding='utf-8').read()
+    return ''
+
+@test('Arabic wrap guard: Loc.ApplyFont adds ArabicAutoWrap, and every script that puts the Arabic font on a UI text by hand adds the guard too')
+def _():
+    bad = []
+    if 'ArabicAutoWrap.Ensure(text)' not in src_of('Localization/Loc.cs'): bad.append('Loc.ApplyFont no longer calls ArabicAutoWrap.Ensure')
+    # world-space labels (3D TextMeshPro: name tags, road signs) never wrap, so these files are exempt
+    world_labels = ('Multiplayer/RemotePlayer.cs', 'World/OpenWorld.cs', 'World/WorldTown.cs')
+    for p in scripts:
+        rel = os.path.relpath(p, root).replace(os.sep, '/')
+        if rel.endswith('Localization/Loc.cs') or rel.endswith(world_labels): continue
+        t = open(p, encoding='utf-8').read()
+        if 'Loc.ArabicFont' in t and 'ArabicAutoWrap.Ensure(' not in t: bad.append(rel + ' uses Loc.ArabicFont without ArabicAutoWrap.Ensure(text): use Loc.ApplyFont(text) or add the guard')
+    return not bad, bad
+
 # ---------------------------------------------------------------- report
 ok = sum(1 for r in results if r[1])
 for name, passed, details in results:

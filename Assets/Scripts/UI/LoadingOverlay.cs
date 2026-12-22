@@ -230,6 +230,7 @@ public class LoadingOverlay : MonoBehaviour
     {
         var f = Loc.ArabicFont;
         if (f != null) t.font = f;
+        ArabicAutoWrap.Ensure(t);   // wrapped Arabic must read top-down (Loc.ApplyFont does this for everything else)
         t.raycastTarget = false;
     }
 }
