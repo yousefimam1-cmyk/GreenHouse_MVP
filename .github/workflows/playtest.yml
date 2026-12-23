@@ -1,0 +1,118 @@
+# Robot playtest: builds a Linux player once per game version, then a robot ("Slade") really plays it on a software
+# Vulkan driver (Mesa lavapipe) and uploads screenshots, a time-lapse video, results.json and Player.log.
+# Start:  Actions > Playtest > Run workflow, or push to test/** or fix/** (Tests/playtest/run.json picks the scenarios).
+# Fetch:  bash Tests/playtest/fetch.sh
+# The player is an artifact named after a hash of the game files: test-only changes (SladePlaytest*.cs, Tests/, this
+# file) reuse it, because the play job compiles the steps itself into Managed/MazraaPlaytestHot.dll.
+name: Playtest
+on:
+  workflow_dispatch:
+    inputs:
+      scenario: { description: 'Scenarios, comma separated (empty = Tests/playtest/run.json)', default: '' }
+      language: { description: 'en or ar', default: 'en' }
+      resolution: { description: 'Picture size', default: '1280x720' }
+      branch: { description: 'Branch to test (empty = the branch this is started from)', default: '' }
+  push:
+    branches: ['test/**', 'fix/**']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: playtest-${{ github.ref }}-${{ inputs.branch }}
+  cancel-in-progress: false
+env:
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    outputs:
+      name: ${{ steps.find.outputs.name }}
+      run: ${{ steps.find.outputs.run }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ inputs.branch || github.ref }}' }
+      - id: plan
+        env: { SCENARIO: '${{ inputs.scenario }}' }
+        run: python3 Tests/playtest/plan.py "$SCENARIO" >> "$GITHUB_OUTPUT"
+      - id: find
+        name: Look for a player of this exact game version
+        run: |
+          hash=$(git ls-files -s Assets Packages ProjectSettings | grep -v 'Assets/Scripts/Testing/SladePlaytest' | sha256sum | cut -c1-16)
+          name="mazraa-linux-$hash"
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name" --jq '[.artifacts[]|select(.expired|not)][0].workflow_run.id // empty')
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "run=${run:-$GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
+          echo "have=${run:+yes}" >> "$GITHUB_OUTPUT"
+          echo "$name ${run:-will be built}"
+      - name: Free disk space
+        if: steps.find.outputs.have != 'yes'
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android || true
+      - uses: actions/cache@v4
+        if: steps.find.outputs.have != 'yes'
+        with:
+          path: Library
+          key: Library-Linux-${{ hashFiles('Packages/packages-lock.json') }}
+          restore-keys: Library-Linux-
+      - uses: game-ci/unity-builder@v4
+        if: steps.find.outputs.have != 'yes'
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: StandaloneLinux64
+          buildMethod: MazraaPlaytestBuild.Linux
+          allowDirtyBuild: true
+      - name: Pack (tar keeps the executable bit)
+        if: steps.find.outputs.have != 'yes'
+        run: |
+          sudo chown -R "$USER" build
+          rm -rf build/Playtest/Mazraa/*DoNotShip*
+          tar -C build/Playtest -I 'zstd -T0 -6' -cf player.tar.zst Mazraa
+          ls -la player.tar.zst
+      - uses: actions/upload-artifact@v4
+        if: steps.find.outputs.have != 'yes'
+        with:
+          name: ${{ steps.find.outputs.name }}
+          path: player.tar.zst
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
+  play:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.build.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch || github.ref }}
+          sparse-checkout: |
+            Tests/playtest
+            Assets/Scripts/Testing
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.name }}
+          run-id: ${{ needs.build.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Software Vulkan, virtual screen, compiler
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q mesa-vulkan-drivers vulkan-tools xvfb ffmpeg imagemagick mono-mcs pulseaudio-utils fonts-noto-core > /dev/null
+          tar -I zstd -xf player.tar.zst && rm player.tar.zst
+      - name: Play
+        env:
+          LANGUAGE: ${{ inputs.language || 'en' }}
+          RESOLUTION: ${{ inputs.resolution || '1280x720' }}
+          SCENARIO: ${{ matrix.scenario }}
+        run: bash Tests/playtest/play.sh "$SCENARIO" "$LANGUAGE" "$RESOLUTION"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playtest-${{ matrix.scenario }}-${{ inputs.language || 'en' }}
+          path: out
+          retention-days: 30
