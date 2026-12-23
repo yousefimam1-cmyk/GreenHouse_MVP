@@ -59,6 +59,11 @@ public partial class SladePlaytest
             new KeyValuePair<string, Action>("preset_low", () => GraphicsEnhancer.SetPreset(0)),
             new KeyValuePair<string, Action>("preset_low_minimal", () => { foreach (var f in HeavyFields) Override(d, f, false); d.allowDynamicResolution = false; vol.weight = 1f; }),
         };
+        if (scenario.Contains("fields"))
+        {
+            modes.Clear();
+            foreach (var f0 in HeavyFields) { string f = f0; modes.Add(new KeyValuePair<string, Action>("without_" + f, () => Override(d, f, false))); }
+        }
         foreach (var m in modes)
         {
             Clear(d); vol.weight = 0f; m.Value(); float t0 = Time.realtimeSinceStartup;
