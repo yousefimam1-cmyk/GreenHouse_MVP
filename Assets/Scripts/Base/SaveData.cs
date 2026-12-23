@@ -12,7 +12,7 @@ using UnityEngine;
 /// </summary>
 public static class SaveData
 {
-    [Serializable] private class Entry { public string k; public string v; public int t; } // t: 0 int, 1 float, 2 string
+    [Serializable] private class Entry { public string k; public string v; public int t; [NonSerialized] public double n; [NonSerialized] public bool hasN; } // t: 0 int, 1 float, 2 string
     [Serializable] private class FileData { public int version = 1; public string savedAt; public List<Entry> entries = new List<Entry>(); }
 
     // [Core] schema versioning hook (Assets/Scripts/Core/SaveMigrations.cs): bump when a key is renamed/changed and add a step there.
@@ -140,8 +140,11 @@ public static class SaveData
         homeMap = null;
     }
 
-    public static void SetInt(string k, int v) => Set(k, v.ToString(Inv), 0);
-    public static void SetFloat(string k, float v) => Set(k, v.ToString("R", System.Globalization.CultureInfo.InvariantCulture), 1);
+    // Systems write their whole state on every change: a number that did not change costs no string (no garbage, no disk write).
+    private static bool Same(string k, double v, int t) { Load(); return map.TryGetValue(k, out var e) && e.hasN && e.t == t && e.n == v; }
+    private static void SetNumber(string k, double n, string v, int t) { Set(k, v, t); if (map.TryGetValue(k, out var e)) { e.n = n; e.hasN = true; e.t = t; map[k] = e; } }
+    public static void SetInt(string k, int v) { if (!Same(k, v, 0)) SetNumber(k, v, v.ToString(Inv), 0); }
+    public static void SetFloat(string k, float v) { if (!Same(k, v, 1)) SetNumber(k, v, v.ToString("R", Inv), 1); }
     public static void SetString(string k, string v) => Set(k, v ?? "", 2);
     public static void DeleteKey(string k) { Load(); map.Remove(k); if (homeMap == null) PlayerPrefs.DeleteKey(k); dirty = true; }
 

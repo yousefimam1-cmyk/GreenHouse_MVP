@@ -43,6 +43,7 @@ public class AnimalPen : MonoBehaviour
         GameEvents.UpgradeBought += OnBought;
         GameEvents.PurchaseUndone += OnUndone;
         WorldClock.DayStarted += OnNewDay;
+        WorldClock.TimeSkipped += OnTimeSkipped;
         InvokeRepeating(nameof(SaveState), 5f, 5f);
     }
 
@@ -51,6 +52,7 @@ public class AnimalPen : MonoBehaviour
         GameEvents.UpgradeBought -= OnBought;
         GameEvents.PurchaseUndone -= OnUndone;
         WorldClock.DayStarted -= OnNewDay;
+        WorldClock.TimeSkipped -= OnTimeSkipped;
     }
 
     private void OnBought(string id) => SyncAnimals();
@@ -99,28 +101,32 @@ public class AnimalPen : MonoBehaviour
         Destroy(a.gameObject);
     }
 
-    private void Update()
+    private void Update() => Step(Time.deltaTime);
+
+    private void OnTimeSkipped(float seconds) { for (float t = 0f; t < seconds; t += 5f) Step(Mathf.Min(5f, seconds - t)); }
+
+    private void Step(float dt)
     {
         var eco = EconomyManager.Instance;
         if (eco == null || AnimalCount == 0) return;
         float day = WorldClock.Instance != null ? WorldClock.Instance.secondsPerDay : 360f;
 
         // Needs decay over roughly one in-game day.
-        WaterLevel = Mathf.Max(0f, WaterLevel - Time.deltaTime / day * (0.6f + AnimalCount * 0.05f) * FarmModifiers.PenWaterUse);
-        if (WorldClock.Instance != null && WorldClock.Instance.Weather == Weather.Rain) WaterLevel = Mathf.Min(1f, WaterLevel + Time.deltaTime / day);
-        Cleanliness = Mathf.Max(0f, Cleanliness - Time.deltaTime / day * (0.3f + AnimalCount * 0.04f));
-        hungryTime = HasFeed ? 0f : hungryTime + Time.deltaTime;
-        thirstyTime = WaterLevel > 0.02f ? 0f : thirstyTime + Time.deltaTime;
+        WaterLevel = Mathf.Max(0f, WaterLevel - dt / day * (0.6f + AnimalCount * 0.05f) * FarmModifiers.PenWaterUse);
+        if (WorldClock.Instance != null && WorldClock.Instance.Weather == Weather.Rain) WaterLevel = Mathf.Min(1f, WaterLevel + dt / day);
+        Cleanliness = Mathf.Max(0f, Cleanliness - dt / day * (0.3f + AnimalCount * 0.04f));
+        hungryTime = HasFeed ? 0f : hungryTime + dt;
+        thirstyTime = WaterLevel > 0.02f ? 0f : thirstyTime + dt;
         bool neglected = hungryTime > day * 0.5f || thirstyTime > day * 0.5f || Cleanliness < 0.1f;
-        Health = Mathf.Clamp01(Health + Time.deltaTime / day * (neglected ? -0.8f : 0.5f));
+        Health = Mathf.Clamp01(Health + dt / day * (neglected ? -0.8f : 0.5f));
 
         foreach (var def in eco.Data.animals)
         {
             int count = eco.Owned(def.id);
             if (count == 0) continue;
             float herd = HerdManager.Instance != null ? HerdManager.Instance.ProductionFactor(def.id) : 1f;
-            float t = (timers.TryGetValue(def.id, out var v) ? v : 0f) + Time.deltaTime * Productivity * herd;
-            if (t >= def.interval)
+            float t = (timers.TryGetValue(def.id, out var v) ? v : 0f) + dt * Productivity * herd;
+            if (t >= def.interval * WorldClock.DayScale)
             {
                 t = 0f;
                 if (eco.ConsumeFeed(def.feedPerCycle * count))

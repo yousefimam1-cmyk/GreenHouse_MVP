@@ -69,10 +69,16 @@ public class GameManager : MonoBehaviour
                 if (bed != null) bed.OnStateChanged += HandleBedStateChanged;
 
         Loc.LoadSaved();
+        InvokeRepeating(nameof(SaveBeds), 10f, 10f);
+        WorldClock.TimeSkipped += OnTimeSkipped;
     }
+
+    private void SaveBeds() { foreach (var gh in greenhouses) if (gh != null) foreach (var b in gh.Cropbeds) if (b != null) b.SaveGrowth(); }
+    private void OnTimeSkipped(float seconds) { foreach (var gh in greenhouses) if (gh != null) foreach (var b in gh.Cropbeds) if (b != null) b.Skip(seconds); }
 
     private void OnDestroy()
     {
+        WorldClock.TimeSkipped -= OnTimeSkipped;
         foreach (var gh in greenhouses)
             if (gh != null)
                 foreach (var bed in gh.Cropbeds)
@@ -127,6 +133,9 @@ public class GameManager : MonoBehaviour
         HarvestCount = 0;
         SaveData.DeleteKey(KgKey);
         SaveData.DeleteKey(CountKey);
+        foreach (var gh in greenhouses) if (gh != null) gh.ResetForNewFarm();
+        foreach (var w in FindObjectsByType<WellController>(FindObjectsSortMode.None)) w.StopWell();
+        SaveBeds();
         SaveData.Save();
         OnStatsChanged?.Invoke();
     }

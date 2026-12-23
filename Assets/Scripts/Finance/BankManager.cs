@@ -103,7 +103,7 @@ public class BankManager : MonoBehaviour
         }
     }
 
-    public int CreditLimit => 5000 + Mathf.RoundToInt(FarmValue * 0.8f / 1000f) * 1000;
+    public int CreditLimit => 5000 + Mathf.RoundToInt(Mathf.Max(0, FarmValue - Debt) * 0.8f / 1000f)   /* borrowed cash is not collateral */ * 1000;
     public int CreditLeft => Mathf.Max(0, CreditLimit - Debt);
 
     /// <summary>English key why a loan can't be taken, or null.</summary>

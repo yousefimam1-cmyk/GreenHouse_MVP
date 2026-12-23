@@ -362,10 +362,11 @@ public class HerdManager : MonoBehaviour
         return Loc.Display(Loc.Raw("The vet treated the sick animals") + " (" + sick + ") -" + VetPrice + " " + Loc.Raw("SAR"));
     }
 
+    public const float ResaleShare = 0.8f;
     public int ValueOf(AnimalRecord a)
     {
         var def = EconomyManager.Instance != null ? EconomyManager.Instance.Animal(a.species) : null;
-        return def == null ? 0 : Husbandry.Value(a, def.price);
+        return def == null ? 0 : Mathf.RoundToInt(Husbandry.Value(a, def.price) * ResaleShare);   // the trader keeps his share: buying to sell again never pays
     }
 
     /// <summary>Sell one animal at its value. Returns money earned.</summary>

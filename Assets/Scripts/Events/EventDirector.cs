@@ -363,7 +363,7 @@ public class EventDirector : MonoBehaviour
         GoodDef best = null; float bestValue = -1f;
         var wanted = string.IsNullOrEmpty(e.good) ? null : eco.Good(e.good);
         var goods = new List<GoodDef>();
-        foreach (var g in eco.Data.goods) if (eco.GoodAvailable(g.id)) goods.Add(g);   // nothing this map can't grow
+        foreach (var id in mm.ContractGoods()) goods.Add(eco.Good(id));   // only what this farm can make (no sea fish or honey without hives)
         foreach (var g in goods)
         {
             float v = eco.Stored(g.id) * g.price;

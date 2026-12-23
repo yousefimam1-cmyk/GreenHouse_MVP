@@ -1,0 +1,17 @@
+{
+  "notes": "Things to find around the map, new every morning (Farming/WildFinds). good = economy good id, or '' for a keepsake that pays money. needs: rain = only the two days after rain, canal = the day of a canal turn and the day after, '' = any day. perDay = spots on such a day, kg = amount per spot, near / far = distance from the farm in metres. keepsake lines are read when the box is opened.",
+  "finds": [
+    { "id": "truffles", "good": "truffles", "regions": ["najd"], "seasons": ["autumn", "winter", "spring"], "needs": "rain", "perDay": 8, "minKg": 1, "maxKg": 3, "near": 60, "far": 260, "model": "Potato_04", "newsEn": "It rained: desert truffles are out in the sand around the farm", "newsAr": "نزل المطر: الفقع طلع في البر حول المزرعة" },
+    { "id": "khuzama", "good": "khuzama", "regions": ["najd"], "seasons": ["spring", "winter"], "needs": "", "perDay": 4, "minKg": 1, "maxKg": 2, "near": 50, "far": 200, "model": "Wheat_02a", "newsEn": "", "newsAr": "" },
+    { "id": "khobeza", "good": "khobeza", "regions": ["nile_delta"], "seasons": ["winter", "spring", "autumn"], "needs": "", "perDay": 3, "minKg": 1, "maxKg": 3, "near": 50, "far": 200, "model": "Cabbage_02", "newsEn": "", "newsAr": "" },
+    { "id": "khobeza_canal", "good": "khobeza", "regions": ["nile_delta"], "seasons": [], "needs": "canal", "perDay": 8, "minKg": 2, "maxKg": 4, "near": 50, "far": 240, "model": "Cabbage_02", "newsEn": "The canal ran: mallow is up along the banks", "newsAr": "المية نزلت الترعة: الخبيزة طلعت على الشط" },
+    { "id": "box", "good": "", "regions": [], "seasons": [], "needs": "", "perDay": 1, "chance": 0.35, "minKg": 150, "maxKg": 400, "near": 120, "far": 400, "model": "", "newsEn": "", "newsAr": "" }
+  ],
+  "keepsakes": [
+    { "regions": ["najd"], "en": "An old tin box. Inside: silver riyals and a note in your grandfather's hand: 'For the year with no rain.'", "ar": "صندوق تنك قديم، داخله ريالات فضة وورقة بخط جدك: «للسنة اللي ما فيها مطر»" },
+    { "regions": ["najd"], "en": "A camel bell and a purse of coins. A caravan stopped here once.", "ar": "جرس ناقة وصرّة فلوس، قافلة وقفت هنا في يوم" },
+    { "regions": ["najd"], "en": "A coffee pot wrapped in cloth, with money folded inside. Abu Saleh will want to hear about this one.", "ar": "دلة ملفوفة في قماش وداخلها فلوس مطوية، أبو صالح لازم يسمع سالفتها" },
+    { "regions": ["nile_delta"], "en": "A clay jar under the roots. Your grandmother never trusted the bank.", "ar": "زلعة مدفونة تحت الجدر، ستك عمرها ما وثقت في البنك" },
+    { "regions": ["nile_delta"], "en": "A fisherman's tin with coins and a dry hook. He said he would come back for it.", "ar": "علبة صياد فيها فلوس وسنّارة ناشفة، قال هيرجع لها" }
+  ]
+}

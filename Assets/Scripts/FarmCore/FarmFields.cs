@@ -659,6 +659,10 @@ public class FarmFields : MonoBehaviour
         var eco = EconomyManager.Instance;
         if (eco == null) return "";
         if (!string.IsNullOrEmpty(SowCrop) && (eco.Seeds(SowCrop) > 0 || SeedLeft(SowCrop) > 0f)) return SowCrop;
+        // seed an open goal asks for (Delta: berseem) before whatever else is in the bag
+        if (MissionManager.Instance != null)
+            foreach (var m in MissionManager.Instance.Open)
+                if (m.type != null && m.type.StartsWith("plant_")) { string w = m.type.Substring(6); if (eco.Seeds(w) > 0 || SeedLeft(w) > 0f) return w; }
         if (!string.IsNullOrEmpty(PreferredSeed) && (eco.Seeds(PreferredSeed) > 0 || SeedLeft(PreferredSeed) > 0f) && EconomyManager.Available(eco.FieldCrop(PreferredSeed))) return PreferredSeed;
         string fallback = "";
         foreach (var c in eco.Data.fieldCrops)

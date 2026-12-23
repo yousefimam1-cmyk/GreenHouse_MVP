@@ -49,7 +49,19 @@ public class GreenhouseManager : MonoBehaviour
             RandomizeModules();
         else
             OptimizeAllModules();
+        // modules the player tuned stay tuned after a restart
+        foreach (ModuleType t in System.Enum.GetValues(typeof(ModuleType))) if (SaveData.GetInt(TunedKey(t), 0) == 1) SetOptimized(t);
         RefreshCurrentState();
+        CalculateCropbeds();
+    }
+
+    private string TunedKey(ModuleType t) => "mazraa.gh." + name + "." + t;
+
+    /// <summary>New farm: the greenhouse is as the scene starts it again (untuned where the story asks to tune it).</summary>
+    public void ResetForNewFarm()
+    {
+        foreach (ModuleType t in System.Enum.GetValues(typeof(ModuleType))) SaveData.DeleteKey(TunedKey(t));
+        ResetModules(randomizeModules);
     }
 
     /// <summary>
@@ -161,6 +173,7 @@ public class GreenhouseManager : MonoBehaviour
         SetOptimized(moduleType);
         if (invokeAction)
         {
+            SaveData.SetInt(TunedKey(moduleType), 1); SaveData.Save();
             OnModuleOptimized?.Invoke(this, moduleType);
             GameEvents.RaiseModuleOptimized(this, moduleType);
         }

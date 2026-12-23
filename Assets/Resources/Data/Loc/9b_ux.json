@@ -1,5 +1,15 @@
 {
  "entries": [
+  { "en": "Gather", "ar": "اجمع" },
+  { "en": "Gathered", "ar": "جمعت" },
+  { "en": "[E] Open the old box", "ar": "[E] افتح الصندوق القديم" },
+  { "en": "Something to gather nearby: {0} m", "ar": "فيه شي ينجمع قريب منك: {0} م" },
+  { "en": "Also open", "ar": "أهداف ثانية" },
+  { "en": "Sleep until morning", "ar": "نام لين الصبح" },
+  { "en": "[{0}] Sleep until morning", "ar": "[{0}] نام لين الصبح" },
+  { "en": "You can sleep from 18:00", "ar": "تقدر تنام من الساعة 18:00" },
+  { "en": "You can't sleep while others are playing on the farm", "ar": "ما تقدر تنام وفيه ناس يلعبون معك في المزرعة" },
+  { "en": "Good morning! You slept until 06:00", "ar": "صباح الخير! نمت لين الساعة 06:00" },
   { "en": "[Enter] Skip", "ar": "[Enter] تخطّي" },
   { "en": "Cutscenes", "ar": "المشاهد السينمائية" },
   { "en": "Day summary", "ar": "ملخص اليوم" },

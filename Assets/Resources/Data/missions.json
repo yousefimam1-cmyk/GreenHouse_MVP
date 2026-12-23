@@ -48,8 +48,8 @@
       "reward": 150,
       "titleEn": "Open-field farming",
       "titleAr": "زراعة في الأرض المكشوفة",
-      "descEn": "Plow a field plot, then plant your wheat seeds (E twice).",
-      "descAr": "احرث قطعة أرض وازرع بذور القمح (E مرتين)"
+      "descEn": "Plow a field plot, then plant your watermelon seeds (E twice).",
+      "descAr": "احرث قطعة أرض وازرع بذور الحبحب (E مرتين)"
     },
     {
       "id": "fieldharvest",

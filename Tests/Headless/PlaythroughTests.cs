@@ -13,6 +13,7 @@ using UnityEngine;
 
 sealed class PlayBot
 {
+    public static readonly ModuleType[] AllModules = { ModuleType.Irrigation, ModuleType.Nutrient, ModuleType.Energy, ModuleType.ClimateControl, ModuleType.Health, ModuleType.YieldProjection };
     const float CWalk = 12f, CHarvestBed = 4f, CTrip = 75f, CHand = 5f, CTractorPass = 25f, CShop = 15f, CVisit = 90f;
     public readonly string who; readonly System.Random rnd;
     public float Minutes, IdleMin, WorkMin, FirstHarvest = -1f, FirstSale = -1f, FirstFieldHarvest = -1f;
@@ -41,6 +42,9 @@ sealed class PlayBot
             "IrrigationSystem", "WorkerManager", "Cropbed", "GreenhouseManager", "ProcessingYard", "DailyQuests", "OrchardManager", "TreeSlot", "CropCareManager", "AquaFarm", "HiveFarm", "Dovecote", "UIManager",
             "CampaignManager", "GameModeDirector", "FarmLevel", "BankManager", "LandOffice", "RoadsideStand", "SeasonalEvents", "Festivals", "GameManager", "FinanceLedger", "Villagers", "Friendship", "CropMastery" };
         foreach (var mb in FakeEngine.AllBehaviours().ToList()) if (!keep.Contains(mb.GetType().Name) && mb.enabled) mb.enabled = false;
+        // scenery objects without any logic leave the frame loop (they are not looked up by the game's own code any more)
+        var need = new HashSet<string>(keep) { "WellController", "ControllStation", "Camera", "Light", "FarmTruck", "Tractor", "DeliveryZone", "FarmFieldObject", "VentSwitch" };
+        FakeEngine.Objects.RemoveAll(g => !g.destroyed && g.components.OfType<MonoBehaviour>().Any() && !g.components.OfType<MonoBehaviour>().Any(c => need.Contains(c.GetType().Name)));
     }
 
     public void Pass(float seconds, bool idle)
@@ -73,7 +77,7 @@ sealed class PlayBot
     {
         int n = 0;
         foreach (var gh in GameManager.Instance.Greenhouses)
-            foreach (var t in new[] { ModuleType.Irrigation, ModuleType.Nutrient, ModuleType.Energy, ModuleType.ClimateControl })
+            foreach (var t in AllModules)
                 if (n < max && !gh.IsModuleOptimized(t)) { gh.OptimizeModule(t); n++; Do("optimize " + gh.name + " " + t, 5f); }
         return n;
     }
@@ -176,9 +180,9 @@ sealed class PlayBot
     // ------------------------------------------------------------------ the goal
     readonly HashSet<string> once = new HashSet<string>();
     /// <summary>Do what the current goal asks. False = nothing can be done for it now (waiting).</summary>
-    bool FollowGoal()
+    bool FollowGoal() { foreach (var m in MM.Open) if (Follow(m)) return true; return false; }
+    bool Follow(MissionDef m)
     {
-        var m = MM.Current; if (m == null) return false;
         string t = m.type; var f = FF.Fields[0];
         switch (t)
         {
@@ -188,8 +192,8 @@ sealed class PlayBot
             case "harvestKg": if (HarvestBeds() > 0f) return true; return false;
             case "plantField": { if (FarmSim.Summarize(f).sown > 0) f = FF.Fields[1]; bool a = Hand(f); return Hand(f) || a; }
             case "harvestField": { if (!FF.Fields.Any(x => FarmSim.Summarize(x).sown > 0)) { string c = BestCrop() ?? "wheat"; if (!FF.HasAnySeed()) Buy("seed_" + c); } bool any = false; foreach (var x in FF.Fields.ToList()) if (FarmSim.Summarize(x).sown > 0 || FF.HasAnySeed()) any |= Hand(x); return any; }
-            case "tractorPlow": Tractor(FF.Fields.OrderBy(x => FarmSim.Summarize(x).sown).First(), FieldTool.Plough); return true;
-            case "tractorWork": Tractor(FF.Fields.OrderBy(x => FarmSim.Summarize(x).sown).First(), FieldTool.Cultivator); return true;
+            case "tractorPlow": { var free = FF.Fields.FirstOrDefault(x => FarmSim.Summarize(x).sown < x.Cells / 2); if (free == null) return false; Tractor(free, FieldTool.Plough); return true; }
+            case "tractorWork": { var free = FF.Fields.FirstOrDefault(x => FarmSim.Summarize(x).sown < x.Cells / 2); if (free == null) return false; Tractor(free, FieldTool.Cultivator); return true; }
             case "tractorHarvest": { bool any = false; foreach (var x in FF.Fields.ToList()) { var s = FarmSim.Summarize(x); if (s.ripe > s.cells / 3) { Tractor(x, FcData.Crop(s.mainCrop).forage ? FieldTool.Mower : FieldTool.Harvester); any = true; } } return any || Fields(BestCrop(), true); }
             case "enterVehicle": GameEvents.RaiseVehicleChanged(true); Do("get in the truck", CWalk); return true;
             case "loadKg": case "deliverKg": case "earnMoney": case "haveMoney":
@@ -273,8 +277,13 @@ sealed class PlayBot
         if (Eco.StorageWeight >= Eco.TruckCapacity * 0.8f) { Sell(); return; }
         if (HarvestBeds() > 0f) return;
         if (Fields(MM.Current != null && MM.Current.type.StartsWith("harvest_") ? null : BestCrop(), false)) return;
+        if (Rest()) return;
         Pass(15f, true);
     }
+
+    /// <summary>At night, with nothing left to do: sleep.</summary>
+    bool Rest() { if (SleepSystem.Instance == null || SleepSystem.Instance.BlockReason() != null) return false; Nights++; Log("do", "sleep"); SleepSystem.Instance.TrySleep(); Pass(5f, false); return true; }
+    public int Nights;
 
     void Greedy()
     {
@@ -293,11 +302,13 @@ sealed class PlayBot
         if (!WorkerManager.Instance.IsHired(WorkerRole.GreenhouseWorker) && HarvestBeds() > 0f) return;
         if (Fields(BestCrop(), true)) return;
         if (MM.Current != null && FollowGoal()) return;
+        if (Rest()) return;
         Pass(15f, true);
     }
 
     void Careless()
     {
+        if (Rest()) return;
         if (Eco.Money < 100 && BankManager.Instance.LoanBlock(10000) == null) { BankManager.Instance.TakeLoan(10000); Do("borrow 10000", 20f); return; }
         if (rnd.Next(3) != 0) { Pass(120f, true); return; }                         // walks around, drives, looks at things
         int r = rnd.Next(10);
@@ -350,7 +361,7 @@ static class PlaythroughTests
         string dir = Environment.GetEnvironmentVariable("MAZRAA_PLAY_OUT") ?? Path.GetTempPath();
         File.WriteAllText(Path.Combine(dir, spec.Replace(',', '_') + ".log"), log.ToString());
         Console.WriteLine("== " + spec + "  (" + sw.Elapsed.TotalSeconds.ToString("F0") + " s, errors " + FakeEngine.Errors.Count + ")");
-        Console.WriteLine("first harvest " + bot.FirstHarvest.ToString("F1") + " min, first sale " + bot.FirstSale.ToString("F1") + ", first field harvest " + bot.FirstFieldHarvest.ToString("F1") + ", idle " + (100f * bot.IdleMin / bot.Minutes).ToString("F0") + "%, trips " + bot.Trips + ", decisions " + bot.Decisions + ", messages " + bot.Messages + ", broke mornings " + bot.Bankrupt);
+        Console.WriteLine("first harvest " + bot.FirstHarvest.ToString("F1") + " min, first sale " + bot.FirstSale.ToString("F1") + ", first field harvest " + bot.FirstFieldHarvest.ToString("F1") + ", idle " + (100f * bot.IdleMin / bot.Minutes).ToString("F0") + "%, trips " + bot.Trips + ", nights slept " + bot.Nights + ", decisions " + bot.Decisions + ", messages " + bot.Messages + ", broke mornings " + bot.Bankrupt);
         Console.WriteLine("money by day: " + string.Join(" ", bot.NetByDay.Select((m, i) => (i < 10 || i % 5 == 4) ? (i + 2) + ":" + m : null).Where(x => x != null)));
         Console.WriteLine("income by good: " + string.Join(", ", bot.Income.OrderByDescending(x => x.Value).Take(10).Select(x => x.Key + " " + x.Value.ToString("F0"))));
         Console.WriteLine("goals: " + string.Join("; ", bot.GoalLog) + "; NOW " + bot.LastGoal + " open " + bot.GoalMinutes.ToString("F0") + " min");
@@ -362,6 +373,138 @@ static class PlaythroughTests
     {
         var spec = Environment.GetEnvironmentVariable("MAZRAA_PLAY");
         if (!string.IsNullOrEmpty(spec)) { foreach (var s in spec.Split(';')) Report(s); return; }
-        Console.WriteLine("Playthrough (a short career per player, both maps)");
+        Console.WriteLine("Playthrough (fixes proven by the careers, then a short career on both maps)");
+        bool events = EventDirector.RandomEventsEnabled, bonuses = FarmLife.PassiveBonuses; int minutes = GameSettings.DayMinutes;
+        Boot();
+        Fixes();
+        foreach (var region in new[] { "najd", "nile_delta" })
+        {
+            var bot = Play(region, Career.Start.NewFarmer, "beginner", 3, 7, false, new StringWriter());
+            T.Check("Play " + region + ": first harvest within 6 minutes, first sale within 10", bot.FirstHarvest > 0f && bot.FirstHarvest < 6f && bot.FirstSale > 0f && bot.FirstSale < 10f, bot.FirstHarvest + " " + bot.FirstSale);
+            T.Check("Play " + region + ": 4 goals done in 3 days, never stuck", MissionManager.Instance.DoneCount >= 4, MissionManager.Instance.DoneCount + " " + string.Join("; ", bot.GoalLog) + " now " + bot.LastGoal);
+            T.Check("Play " + region + ": three days do not make a fortune (500 .. 15,000)", EconomyManager.Instance.Money > 500 && EconomyManager.Instance.Money < 15000, "" + EconomyManager.Instance.Money);
+            T.Check("Play " + region + ": no errors", FakeEngine.Errors.Count == 0, string.Join(" | ", FakeEngine.Errors.Take(2)));
+        }
+        EventDirector.RandomEventsEnabled = events; FarmLife.PassiveBonuses = bonuses; GameSettings.DayMinutes = minutes;
+    }
+
+    static MissionManager MM => MissionManager.Instance;
+    static EconomyManager Eco => EconomyManager.Instance;
+    static void Goal(string id) { int i = Array.FindIndex(MM.Missions, m => m.id == id); T.Set(MM, "<Index>k__BackingField", i); T.Set(MM, "<Progress>k__BackingField", 0f); }
+
+    static void Fixes()
+    {
+        var gm = GameManager.Instance; var clock = Clock();
+        NewFarm("najd", Career.Start.NewFarmer, 3);
+        T.Check("Najd starts with seed that grows in spring", Eco.Seeds("watermelon") == 2 && FarmFields.Instance.CropToSow() == "watermelon", FarmFields.Instance.CropToSow());
+        T.Check("Three goals are open at once", MM.Open.Count == 3 && MM.Open[0] == MM.Current && MM.OtherGoalsLine() != null, MM.Open.Count + "");
+
+        // a second farm in the same session starts like the first one
+        foreach (var w in UnityEngine.Object.FindObjectsByType<WellController>(FindObjectsSortMode.None)) w.Interact();
+        foreach (var gh in gm.Greenhouses) foreach (var t in PlayBot.AllModules) if (!gh.IsModuleOptimized(t)) gh.OptimizeModule(t);
+        FakeEngine.Run(3f);
+        T.Check("Tuning both greenhouses finishes well, tune and healthy goals", MM.Index >= 3, MM.Current?.id);
+        // restart: tuned modules, the running well and the growing beds are part of the save
+        FakeEngine.Run(12f);
+        float grown = gm.Greenhouses.SelectMany(g => g.Cropbeds).Max(b => b.Growth); float xp = FarmLevel.Instance.Xp; int idx = MM.Index;
+        SaveData.Flush(true); SaveData.Reload();
+        typeof(Program).GetMethod("BuildWorld", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).Invoke(null, null);
+        FakeEngine.Run(2.5f, 0.25f);
+        gm = GameManager.Instance; clock = Clock();
+        T.Check("Restart: every module the player tuned is still tuned", gm.Greenhouses.All(g => g.HealthyCount == g.Cropbeds.Count), string.Join(",", gm.Greenhouses.Select(g => g.HealthyCount)));
+        T.Check("Restart: the well still runs, without paying for it again", UnityEngine.Object.FindObjectsByType<WellController>(FindObjectsSortMode.None).All(w => w.IsRunning) && FarmLevel.Instance.Xp <= xp + 0.01f && MM.Index == idx, FarmLevel.Instance.Xp + " / " + xp);
+        T.Check("Restart: growing beds keep their growth", grown > 0.1f && gm.Greenhouses.SelectMany(g => g.Cropbeds).Max(b => b.Growth) >= grown * 0.5f, grown + " -> " + gm.Greenhouses.SelectMany(g => g.Cropbeds).Max(b => b.Growth));
+        NewFarm("najd", Career.Start.NewFarmer, 4);
+        T.Check("New farm in the same session: well dry, greenhouse to tune, first goal open", MM.Current?.id == "well" && gm.Greenhouses.Any(g => !g.IsModuleOptimized(ModuleType.Irrigation)) && UnityEngine.Object.FindObjectsByType<WellController>(FindObjectsSortMode.None).All(w => !w.IsRunning), MM.Current?.id);
+
+        // goals: early work counts, any order, paid once, saved
+        var ff = FarmFields.Instance; var f = ff.Fields[0];
+        ff.HandTool(FieldTool.Hoe, f.center); ff.HandTool(FieldTool.HandSow, f.center);
+        Goal("plant"); FakeEngine.Run(3f);
+        T.Check("A field sown before the goal came up counts", MM.Current?.id == "fieldharvest", MM.Current?.id);
+        Goal("fieldharvest");
+        int m0 = Eco.Money;
+        GameEvents.RaiseTractorWorked(Implement.Plow); GameEvents.RaiseTractorWorked(Implement.Plow);
+        T.Check("While the crop grows, the tractor goal can be finished and pays", MM.Current?.id == "fieldharvest" && !MM.Open.Exists(m => m.id == "tractor") && Eco.Money == m0 + 350, MM.Current?.id + " " + (Eco.Money - m0));
+        MM.GetType().GetMethod("LoadEarly", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(MM, null);
+        T.Check("Goals finished early are saved", !MM.Open.Exists(m => m.id == "tractor") && MM.Open.Count == 3);
+        m0 = Eco.Money; FieldEvents.RaiseHarvested(f, "watermelon", 80f);
+        T.Check("Finishing the waiting goal passes the early ones without paying them twice", MM.Current?.id == "seed" && Eco.Money == m0 + 400, MM.Current?.id + " " + (Eco.Money - m0));
+
+        // sleep
+        NewFarm("najd", Career.Start.FarmManager, 5);
+        foreach (var w in UnityEngine.Object.FindObjectsByType<WellController>(FindObjectsSortMode.None)) w.Interact();
+        Eco.TryBuy("cow"); Eco.AddFeed(50f); FakeEngine.Run(1f);
+        T.SetProp(clock, "DayProgress", 0.3f);
+        int day = clock.Day;
+        T.Check("No sleeping by day", !SleepSystem.Instance.TrySleep() && clock.Day == day);
+        T.SetProp(clock, "DayProgress", 0.6f);
+        ff.HandTool(FieldTool.Hoe, ff.Fields[0].center); ff.HandTool(FieldTool.HandSow, ff.Fields[0].center);
+        foreach (var b in gm.Greenhouses.SelectMany(g => g.Cropbeds)) b.ResetGrowth();
+        float g0 = FarmSim.Summarize(ff.Fields[0]).growth, h0 = ff.SimHours;
+        T.Check("Sleeping goes to 06:00 of the next day", SleepSystem.Instance.TrySleep() && clock.Day == day + 1 && clock.DayProgress < 0.01f, clock.Day + " " + clock.DayProgress);
+        T.Check("The night passes for beds, animals and fields", gm.Greenhouses.SelectMany(g => g.Cropbeds).Any(b => b.IsReadyToHarvest) && AnimalPen.Instance.Waiting.Values.Sum() >= 8f && ff.SimHours - h0 > 9f && FarmSim.Summarize(ff.Fields[0]).growth > g0,
+            AnimalPen.Instance.Waiting.Values.Sum() + " " + (ff.SimHours - h0));
+
+        // the day length setting is a pace, not a cheat
+        gm.ResetProgress(); for (int i = 0; i < Cropbed.QuickHarvests; i++) gm.RegisterFieldHarvest(1f);
+        float spd = clock.secondsPerDay;
+        clock.secondsPerDay = 1440f; float bed24 = Cropbed.GrowSeconds, cow24 = Eco.EarnsPerMinute("cow");
+        clock.secondsPerDay = 2880f; float bed48 = Cropbed.GrowSeconds, cow48 = Eco.EarnsPerMinute("cow");
+        clock.secondsPerDay = spd;
+        T.Check("Beds and animals give the same per game day at any day length", Mathf.Abs(bed48 - bed24 * 2f) < 0.1f && Mathf.Abs(cow48 * 2f - cow24) < 0.1f, bed24 + " " + bed48 + " " + cow24 + " " + cow48);
+
+        // no profit from buying and selling the same animal
+        bool profit = false; string worst = "";
+        foreach (var a in Eco.Data.animals)
+        {
+            var rec = new AnimalRecord { uid = 9000, species = a.id, ageDays = SpeciesTraits.Get(a.id).maturity, trait = 1.2f, health = 1f, gestationLeft = 3 };
+            int v = HerdManager.Instance.ValueOf(rec);
+            if (v >= a.price) { profit = true; worst = a.id + " " + v + " / " + a.price; }
+        }
+        T.Check("A shop animal never sells for what it cost", !profit, worst);
+
+        // loans
+        var bank = BankManager.Instance; NewFarm("najd", Career.Start.NewFarmer, 6);
+        int limit0 = bank.CreditLimit, borrowed = 0;
+        for (int i = 0; i < 20 && bank.TakeLoan(10000); i++) borrowed += 10000;
+        T.Check("Borrowed cash does not raise the credit limit", borrowed <= limit0 && bank.CreditLimit <= limit0 + 1000, borrowed + " of " + limit0);
+        Goal("rich"); Eco.AddMoney(1);
+        T.Check("Borrowed cash is not the savings goal", MM.Current?.id == "rich" && MM.Progress < 25000f, MM.Current?.id + " " + MM.Progress);
+
+        // earnings per game day: fields and greenhouses in the same league
+        clock.secondsPerDay = 1440f;
+        float gh1 = gm.Greenhouses.SelectMany(g => g.Cropbeds).Sum(b => 5f * 12f * (b.Crop != null && b.Crop.yieldFactor > 0f ? b.Crop.yieldFactor : 1f)) * Cropbed.PickingsPerDay * Eco.Good("crops").price * 0.7f;
+        float field = ff.Fields.Sum(x => x.Area) / 10000f * FcData.Crop("tomato").yieldT * 1000f * Eco.Good("tomato").price * 0.9f / FcData.Crop("tomato").growDays;
+        T.Check("The best field crop earns at least a third of both greenhouses a day", field > gh1 * 0.33f && field < gh1 * 3f, field + " vs " + gh1);
+        clock.secondsPerDay = spd;
+
+        // things to find around the farm
+        NewFarm("najd", Career.Start.NewFarmer, 9); FakeEngine.Run(3f);
+        var wild = WildFinds.Instance;
+        T.Check("Najd in spring: something to gather around the farm", wild.Finds.Count >= 2 && wild.Finds.All(x => ff.FieldAt(x.pos) == null), wild.Finds.Count + "");
+        string places = string.Join("|", wild.Finds.Select(x => x.def.id + x.index + x.pos)); wild.SpawnToday();
+        T.Check("Loading again does not roll new finds", places == string.Join("|", wild.Finds.Select(x => x.def.id + x.index + x.pos)));
+        var pick = wild.Finds.First(x => x.def.good != ""); int left = wild.Finds.Count; float had = Eco.Stored(pick.def.good);
+        T.Check("Gathering puts it in the farm store, once", wild.Take(pick) && !wild.Take(pick) && Eco.Stored(pick.def.good) > had && Eco.Good(pick.def.good).price > 0, Eco.Stored(pick.def.good) + "");
+        wild.SpawnToday();
+        T.Check("What was taken stays taken for the day", wild.Finds.Count == left - 1, wild.Finds.Count + " of " + left);
+        T.SetProp(clock, "Weather", Weather.Rain); wild.SpawnToday(); int wet = wild.Finds.Count(x => x.def.id == "truffles");
+        T.Check("Rain brings desert truffles", wet >= 4, wet + "");
+        var boxDef = wild.Data.finds.First(x => x.id == "box"); int cash = Eco.Money;
+        var boxFind = new WildFinds.Find { def = boxDef, amount = 200f }; wild.Finds.Add(boxFind);
+        T.Check("An old box pays and tells a story in both languages", wild.Take(boxFind) && Eco.Money == cash + 200 && wild.Data.keepsakes.All(k => k.en != "" && k.ar != ""));
+
+        // writing the farm state again costs nothing when nothing changed
+        SaveData.SetFloat("mazraa.test.n", 1.5f); SaveData.SetFloat("mazraa.test.n", 2.5f); SaveData.SetInt("mazraa.test.i", 3); SaveData.SetString("mazraa.test.i", "4"); SaveData.SetInt("mazraa.test.i", 3);
+        T.Check("Save numbers: last value wins", SaveData.GetFloat("mazraa.test.n") == 2.5f && SaveData.GetInt("mazraa.test.i") == 3, SaveData.GetFloat("mazraa.test.n") + " " + SaveData.GetInt("mazraa.test.i"));
+        SaveData.DeleteKey("mazraa.test.n"); SaveData.SetFloat("mazraa.test.n", 2.5f);
+        T.Check("Save numbers: written again after a delete", SaveData.GetFloat("mazraa.test.n") == 2.5f);
+        SaveData.DeleteKey("mazraa.test.n"); SaveData.DeleteKey("mazraa.test.i");
+
+        // the Delta story asks for berseem: that bag is opened first, although it is not its main season
+        NewFarm("nile_delta", Career.Start.NewFarmer, 7);
+        T.Check("Delta: the seed the goal asks for is sown", ff.CropToSow() == "berseem", ff.CropToSow());
+        NewFarm("najd", Career.Start.NewFarmer, 8);
     }
 }

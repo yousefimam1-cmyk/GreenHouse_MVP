@@ -26,13 +26,30 @@ public class WorldClock : MonoBehaviour
     public static event System.Action<int> DayStarted;
     public static event System.Action<Season> SeasonChanged;
     public static event System.Action<Weather> WeatherChanged;
+    /// <summary>Real seconds of game time passed at once (sleeping); raised before the new day starts.</summary>
+    public static event System.Action<float> TimeSkipped;
+    /// <summary>1 at the default 24-minute day. Production timers are multiplied by it, so the day length setting changes the pace, not the income.</summary>
+    public static float DayScale => Instance != null ? Mathf.Max(10f, Instance.secondsPerDay) / 1440f : 1f;
+    /// <summary>18:00 to 06:00.</summary>
+    public bool IsNight => DayProgress >= 0.5f;
+
+    /// <summary>Sleep until 06:00: the skipped hours pass for beds, animals, fields and the grid, then the new day starts.</summary>
+    public bool Sleep()
+    {
+        if (!IsNight || FollowRemote) return false;
+        float skipped = (1f - DayProgress) * secondsPerDay;
+        DayProgress = 0f;
+        TimeSkipped?.Invoke(skipped);
+        NextDay();
+        return true;
+    }
 
     private ParticleSystem rain;
     private Light sun;
     private float sunBaseIntensity = 1f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { DayStarted = null; SeasonChanged = null; WeatherChanged = null; }
+    private static void ResetStatics() { DayStarted = null; SeasonChanged = null; WeatherChanged = null; TimeSkipped = null; }
 
     private void Awake()
     {

@@ -788,6 +788,8 @@ public class GameHUD : MonoBehaviour
                 sb.Append('\n').Append(Loc.Display(MissionManager.Desc(m)));
                 if (m.target > 1f) sb.Append('\n').Append(Loc.Display(Mathf.Min(mm.Progress, m.target).ToString("F0") + " / " + m.target.ToString("F0")));
                 sb.Append("\n<size=85%><color=#FFC24D>").Append(Loc.Display(Loc.Raw("Reward") + ": " + m.reward.ToString("N0") + " " + Loc.Raw("SAR"))).Append("</color></size>");
+                string others = mm.OtherGoalsLine();
+                if (others != null) sb.Append("\n<size=85%>").Append(others).Append("</size>");
             }
         }
         statusText.text = sb.ToString();
