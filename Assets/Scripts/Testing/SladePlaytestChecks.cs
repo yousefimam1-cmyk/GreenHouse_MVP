@@ -8,17 +8,20 @@ public partial class SladePlaytest
 {
     // ------------------------------------------------------------------ picture
 
+    private float lastBrightness;
     private void CheckPicture(Texture2D tex)
     {
+        double sum = 0;
         var px = tex.GetPixels32();
         int pink = 0, black = 0, white = 0, n = 0;
         for (int i = 0; i < px.Length; i += 7)
         {
-            var c = px[i]; n++;
+            var c = px[i]; n++; sum += c.r + c.g + c.b;
             if (c.r > 200 && c.b > 200 && c.g < 60) pink++;
             if (c.r < 6 && c.g < 6 && c.b < 6) black++;
             if (c.r > 250 && c.g > 250 && c.b > 250) white++;
         }
+        lastBrightness = n > 0 ? (float)(sum / n / 3.0) : 0f;
         if (pink > n / 500) AddIssue("pink", "pink pixels " + (100f * pink / n).ToString("F1") + "% in " + lastShot);
         if (black > n * 9 / 10) AddIssue("black-picture", (100f * black / n).ToString("F0") + "% black in " + lastShot);
         if (white > n / 2) AddIssue("white-picture", (100f * white / n).ToString("F0") + "% white in " + lastShot);

@@ -14,6 +14,7 @@ public partial class SladePlaytest
         switch (s)
         {
             case "look": yield return Step("look", 300f, LookBody()); break;
+            case "probe": yield return Step("probe", 900f, ProbeBody()); break;
             case "smoke":      // menus, arrival film, first day, save + load
                 yield return ToMainMenu(true); yield return NewFarm("najd", true); yield return FirstDay(); yield return SaveLoad(); break;
             case "farm":       // well, greenhouse, hand and tractor field work, harvest, sell

@@ -17,9 +17,6 @@ on:
 permissions:
   contents: read
   actions: read
-concurrency:
-  group: playtest-${{ github.ref }}-${{ inputs.branch }}
-  cancel-in-progress: false
 env:
   GH_TOKEN: ${{ github.token }}
 jobs:
