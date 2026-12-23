@@ -18,6 +18,8 @@ mcs -noconfig -nostdlib -langversion:Latest -target:library -nowarn:0436,0414,06
 
 # 2. software Vulkan on a virtual screen
 export VK_ICD_FILENAMES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1) VK_DRIVER_FILES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1)
+mkdir -p /tmp/vklayer && cp Tests/playtest/vklayer/*.json /tmp/vklayer/ && gcc -shared -fPIC -O1 -o /tmp/vklayer/libgpu_type_layer.so Tests/playtest/vklayer/gpu_type_layer.c
+export VK_LAYER_PATH=/tmp/vklayer VK_INSTANCE_LAYERS=VK_LAYER_MAZRAA_gpu_type   # Unity refuses CPU-type devices
 export DISPLAY=:99 LP_NUM_THREADS=4
 Xvfb :99 -screen 0 "${W}x${H}x24" -nolisten tcp > /dev/null 2>&1 & sleep 2
 vulkaninfo --summary 2>/dev/null | grep -E 'deviceName|apiVersion|driverInfo' | tee "$out/gpu.txt"

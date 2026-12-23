@@ -102,7 +102,7 @@ jobs:
       - name: Software Vulkan, virtual screen, compiler
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q mesa-vulkan-drivers vulkan-tools xvfb ffmpeg imagemagick mono-mcs fonts-noto-core > /dev/null
+          sudo apt-get install -y -q mesa-vulkan-drivers vulkan-tools libvulkan-dev xvfb ffmpeg imagemagick mono-mcs fonts-noto-core > /dev/null
           tar -I zstd -xf player.tar.zst && rm player.tar.zst
       - name: Play
         env:
