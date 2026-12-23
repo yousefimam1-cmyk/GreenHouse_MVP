@@ -62,6 +62,7 @@ sealed class PlayBot
                 if (LastGoal != "") { GoalLog.Add(LastGoal + " " + (Minutes - goalSince).ToString("F0") + "min d" + Clock.Day); Log("goal", LastGoal + " done after " + (Minutes - goalSince).ToString("F1") + " min -> " + g); }
                 LastGoal = g; goalSince = Minutes;
             }
+            if (((int)(Minutes * 60f)) % 120 == 0) OnlyLogic();   // scenery spawned since (visitors, labels)
             if (Clock.Day != lastDay) { lastDay = Clock.Day; MoneyByDay.Add(Eco.Money); NetByDay.Add(Eco.Money - (BankManager.Instance != null ? BankManager.Instance.Debt : 0)); if (Eco.Money == 0) Bankrupt++; Log("day", "money " + Eco.Money + " debt " + (BankManager.Instance != null ? BankManager.Instance.Debt : 0) + " level " + (FarmLevel.Instance != null ? FarmLevel.Instance.Level : 0) + " " + Clock.Season + " " + Clock.Weather); }
         }
     }
