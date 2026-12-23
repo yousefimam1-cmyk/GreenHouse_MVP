@@ -28,6 +28,9 @@ public partial class SladePlaytest
             case "delta":      // the Egypt map
                 Dlc.Provider = id => true;   // the paid map, unlocked for this test process only
                 yield return ToMainMenu(false); yield return NewFarm("nile_delta", true); yield return Step("delta_currency", 240f, DeltaBody()); yield return Step("places", 1200f, PlacesBody()); break;
+            case "clips":      // 60 fps gameplay footage
+                yield return ToMainMenu(false); yield return NewFarm("najd", false); if (UiOpen) yield return CloseAll();
+                yield return Step("first_day_card", 120f, CardBody()); yield return Clips(); break;
             default: AddIssue("rig", "unknown scenario " + s); break;
         }
     }

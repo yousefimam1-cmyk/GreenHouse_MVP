@@ -35,6 +35,7 @@ echo "player exit code $code" | tee "$out/exit.txt"
 kill -INT $rec 2>/dev/null; wait $rec 2>/dev/null
 ffmpeg -loglevel error -y -i /tmp/screen.mkv -vf "setpts=PTS/10,fps=10,scale=960:-2" -c:v libx264 -crf 30 -preset veryfast -pix_fmt yuv420p "$out/timelapse.mp4" || true
 find "$out" -name '*.png' | while read -r f; do convert "$f" -quality 85 "${f%.png}.jpg" && rm "$f"; done
+ls "$out"/clip_*.mp4 >/dev/null 2>&1 && python3 Tests/playtest/motion.py "$out"
 gzip -k9 "$out/Player.log" 2>/dev/null && [ "$(stat -c %s "$out/Player.log")" -gt 3000000 ] && { tail -c 1500000 "$out/Player.log" > "$out/Player.tail.log"; rm "$out/Player.log"; }
 ls -la "$out" | head -80
 [ -f "$out/results.json" ] && python3 Tests/playtest/summary.py "$out/results.json" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"

@@ -150,6 +150,7 @@ public partial class SladePlaytest : MonoBehaviour
     /// <summary>Game time per frame is fixed, so the game behaves the same however slowly the software renderer draws.</summary>
     private void Pace(float dt, int drawEvery)
     {
+        if (recording) { dt = 1f / ClipFps; drawEvery = 1; }   // a clip keeps its 60 frames per game second
         paceDt = dt; Time.captureDeltaTime = Time.timeScale == 0f ? 0f : dt;   // paused game: menus and films run on real time
         OnDemandRendering.renderFrameInterval = Mathf.Max(1, drawEvery);
     }
