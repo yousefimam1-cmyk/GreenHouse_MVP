@@ -1,0 +1,183 @@
+#if UNITY_5_3_OR_NEWER
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+
+/// <summary>Automatic checks of the robot playtester: pictures, UI text, materials, objects on the ground, the player. Suspects, not verdicts: look at the picture.</summary>
+public partial class SladePlaytest
+{
+    // ------------------------------------------------------------------ picture
+
+    private void CheckPicture(Texture2D tex)
+    {
+        var px = tex.GetPixels32();
+        int pink = 0, black = 0, white = 0, n = 0;
+        for (int i = 0; i < px.Length; i += 7)
+        {
+            var c = px[i]; n++;
+            if (c.r > 200 && c.b > 200 && c.g < 60) pink++;
+            if (c.r < 6 && c.g < 6 && c.b < 6) black++;
+            if (c.r > 250 && c.g > 250 && c.b > 250) white++;
+        }
+        if (pink > n / 500) AddIssue("pink", "pink pixels " + (100f * pink / n).ToString("F1") + "% in " + lastShot);
+        if (black > n * 9 / 10) AddIssue("black-picture", (100f * black / n).ToString("F0") + "% black in " + lastShot);
+        if (white > n / 2) AddIssue("white-picture", (100f * white / n).ToString("F0") + "% white in " + lastShot);
+    }
+
+    // ------------------------------------------------------------------ UI
+
+    private struct Seen { public TMP_Text t; public Rect r; public Canvas c; }
+    private readonly Vector3[] corners = new Vector3[4];
+
+    private static string PathOf(Transform t)
+    {
+        string s = t.name; int n = 0;
+        while (t.parent != null && n++ < 3) { t = t.parent; s = t.name + "/" + s; }
+        return s;
+    }
+    private static string Snip(string s)
+    {
+        s = System.Text.RegularExpressions.Regex.Replace(s ?? "", "<[^>]+>", "").Replace('\n', ' ').Trim();
+        return s.Length > 48 ? s.Substring(0, 48) + "..." : s;
+    }
+
+    private void CheckUi()
+    {
+        var seen = new List<Seen>();
+        foreach (var t in FindObjectsByType<TextMeshProUGUI>(FindObjectsSortMode.None))
+        {
+            if (!t.isActiveAndEnabled || string.IsNullOrEmpty(t.text) || t.canvas == null || !t.canvas.enabled) continue;
+            var root = t.canvas.rootCanvas;
+            if (root == null || root.renderMode == RenderMode.WorldSpace || t.canvasRenderer.GetInheritedAlpha() * t.color.a < 0.15f || t.canvasRenderer.cull) continue;
+            var b = t.textBounds;
+            if (b.size.x < 1f || b.size.y < 1f || b.size.x > 100000f) continue;
+            Rect r = ScreenRect(t.transform, b.min, b.max, root);
+            string id = Snip(t.text) + " (" + PathOf(t.transform) + ")";
+            if (r.xMin < -4f || r.yMin < -4f || r.xMax > Screen.width + 4f || r.yMax > Screen.height + 4f)
+                AddIssue("ui-off-screen", id + " x " + r.xMin.ToString("F0") + ".." + r.xMax.ToString("F0") + " y " + r.yMin.ToString("F0") + ".." + r.yMax.ToString("F0") + " of " + Screen.width + "x" + Screen.height);
+            if (t.isTextTruncated || (t.overflowMode != TextOverflowModes.Overflow && t.isTextOverflowing)) AddIssue("ui-truncated", id);
+            else
+            {
+                var rect = t.rectTransform.rect;
+                if (b.size.y > rect.height + 6f && rect.height > 1f) AddIssue("ui-text-taller-than-box", id + " text " + b.size.y.ToString("F0") + " box " + rect.height.ToString("F0"));
+                if (b.size.x > rect.width + 6f && rect.width > 1f) AddIssue("ui-text-wider-than-box", id + " text " + b.size.x.ToString("F0") + " box " + rect.width.ToString("F0"));
+            }
+            float px = t.fontSize * t.transform.lossyScale.y * (720f / Screen.height);
+            if (root.renderMode == RenderMode.ScreenSpaceOverlay && px < 10.5f) AddIssue("ui-tiny-text", id + " " + px.ToString("F1") + " px at 720p");
+            seen.Add(new Seen { t = t, r = r, c = root });
+        }
+        for (int i = 0; i < seen.Count; i++)
+            for (int j = i + 1; j < seen.Count; j++)
+            {
+                var a = seen[i]; var b = seen[j];
+                if (a.c != b.c && (a.c.sortingOrder != b.c.sortingOrder)) continue;   // a panel above another one hides it on purpose
+                float w = Mathf.Min(a.r.xMax, b.r.xMax) - Mathf.Max(a.r.xMin, b.r.xMin), h = Mathf.Min(a.r.yMax, b.r.yMax) - Mathf.Max(a.r.yMin, b.r.yMin);
+                if (w < 4f || h < 4f) continue;
+                float small = Mathf.Min(a.r.width * a.r.height, b.r.width * b.r.height);
+                if (w * h > small * 0.25f) AddIssue("ui-overlap", Snip(a.t.text) + " (" + PathOf(a.t.transform) + ") x " + Snip(b.t.text) + " (" + PathOf(b.t.transform) + ")");
+            }
+    }
+
+    private static Rect ScreenRect(Transform t, Vector3 min, Vector3 max, Canvas root)
+    {
+        Vector2 lo = new Vector2(float.MaxValue, float.MaxValue), hi = -lo;
+        var cam = root.renderMode == RenderMode.ScreenSpaceCamera ? root.worldCamera : null;
+        for (int i = 0; i < 4; i++)
+        {
+            Vector2 p = RectTransformUtility.WorldToScreenPoint(cam, t.TransformPoint(new Vector3(i % 2 == 0 ? min.x : max.x, i < 2 ? min.y : max.y, 0f)));
+            lo = Vector2.Min(lo, p); hi = Vector2.Max(hi, p);
+        }
+        return Rect.MinMaxRect(lo.x, lo.y, hi.x, hi.y);
+    }
+
+    // ------------------------------------------------------------------ player
+
+    private void CheckPlayer()
+    {
+        var p = Body;
+        if (p == null) return;
+        Vector3 v = p.position;
+        if (float.IsNaN(v.x) || float.IsNaN(v.y) || float.IsNaN(v.z)) { AddIssue("nan", "position of " + p.name); return; }
+        float g;
+        if (TerrainHeight(v, out g) && v.y < g - 1.5f) AddIssue("fell-through", p.name + " is " + (g - v.y).ToString("F1") + " m under the terrain at " + V(v));
+    }
+
+    private static string V(Vector3 v) => "(" + v.x.ToString("F1") + ", " + v.y.ToString("F1") + ", " + v.z.ToString("F1") + ")";
+
+    private static bool TerrainHeight(Vector3 p, out float y)
+    {
+        y = 0f;
+        foreach (var t in Terrain.activeTerrains)
+        {
+            if (t == null || t.terrainData == null) continue;
+            Vector3 l = p - t.transform.position; var s = t.terrainData.size;
+            if (l.x < 0f || l.z < 0f || l.x > s.x || l.z > s.z) continue;
+            y = t.SampleHeight(p) + t.transform.position.y;
+            return true;
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ world
+
+    /// <summary>Missing materials / pink shaders everywhere; objects hanging above or sunk under what is below them near a point.</summary>
+    private void CheckWorld(Vector3 centre, float radius, string where)
+    {
+        int pink = 0, floating = 0, sunk = 0, checkedN = 0;
+        var roots = new Dictionary<Transform, Bounds>();
+        foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+        {
+            if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
+            if (!(r is MeshRenderer) && !(r is SkinnedMeshRenderer)) continue;
+            if (r.GetComponent<TMP_Text>() != null) continue;
+            foreach (var m in r.sharedMaterials)
+            {
+                string bad = m == null ? "no material" : m.shader == null ? "no shader" : m.shader.name.Contains("InternalError") ? "error shader" : !m.shader.isSupported ? "unsupported " + m.shader.name
+                    : m.shader.name.StartsWith("Universal Render Pipeline") ? "URP shader " + m.shader.name : null;
+                if (bad == null) continue;
+                pink++; AddIssue("material", bad + ": " + PathOf(r.transform) + (m != null ? " [" + m.name + "]" : ""));
+                break;
+            }
+            Vector3 d = r.bounds.center - centre; d.y = 0f;
+            if (d.magnitude > radius) continue;
+            var root = PropRoot(r.transform);
+            Bounds b;
+            if (roots.TryGetValue(root, out b)) { b.Encapsulate(r.bounds); roots[root] = b; } else roots[root] = r.bounds;
+        }
+        var hits = new RaycastHit[24];
+        foreach (var kv in roots)
+        {
+            var b = kv.Value;
+            if (b.size.x > 25f || b.size.z > 25f || b.size.y > 20f || b.size.y < 0.15f) continue;   // terrain pieces, decals, whole buildings
+            float ground;
+            if (!TerrainHeight(b.center, out ground)) continue;
+            checkedN++;
+            // the highest surface under the object that is not the object itself
+            int n = Physics.RaycastNonAlloc(new Vector3(b.center.x, b.max.y + 0.2f, b.center.z), Vector3.down, hits, b.size.y + 60f, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+                if (!hits[i].transform.IsChildOf(kv.Key) && hits[i].point.y > ground && hits[i].point.y < b.min.y + 0.6f) ground = hits[i].point.y;
+            float gap = b.min.y - ground;
+            if (gap > 0.35f && gap < 40f) { floating++; if (floating <= 25) AddIssue("floating", where + ": " + PathOf(kv.Key) + " hangs " + gap.ToString("F2") + " m above the ground at " + V(b.center)); }
+            else if (b.max.y < ground - 0.05f) { sunk++; if (sunk <= 25) AddIssue("under-ground", where + ": " + PathOf(kv.Key) + " is " + (ground - b.max.y).ToString("F2") + " m under the ground at " + V(b.center)); }
+        }
+        Note(where + ": " + checkedN + " objects checked, " + floating + " floating, " + sunk + " under the ground, " + pink + " bad materials (suspects)");
+    }
+
+    /// <summary>The whole prop a renderer belongs to: up to the last parent that is still prop sized (LODGroup, Interactable, Rigidbody or 3 levels).</summary>
+    private static Transform PropRoot(Transform t)
+    {
+        var lod = t.GetComponentInParent<LODGroup>(); if (lod != null) t = lod.transform;
+        var ia = t.GetComponentInParent<Interactable>(); if (ia != null) t = ia.transform;
+        var an = t.GetComponentInParent<Animator>(); if (an != null) t = an.transform;
+        for (int i = 0; i < 6 && t.parent != null; i++)
+        {
+            var p = t.parent;
+            if (p.childCount > 40 || p.parent == null) break;
+            Vector3 s = p.position - t.position; s.y = 0f;
+            if (s.magnitude > 6f) break;
+            t = p;
+        }
+        return t;
+    }
+}
+#endif
