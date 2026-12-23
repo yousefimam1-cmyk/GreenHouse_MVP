@@ -556,10 +556,10 @@ public partial class SladePlaytest
         var eco = EconomyManager.Instance; int slot = -1;
         for (int p = 0; p < shop.PageCount && slot < 0; p++)
         {
-            for (int i = 0; i < shop.PageIds.Count; i++) if (shop.PageIds[i] == id || shop.PageIds[i].EndsWith(":" + id) || shop.PageIds[i].EndsWith("." + id)) slot = i;
+            for (int i = 0; i < ShopIds(shop).Count; i++) if (ShopIds(shop)[i] == id || ShopIds(shop)[i].EndsWith(":" + id) || ShopIds(shop)[i].EndsWith("." + id)) slot = i;
             if (slot < 0) yield return Tap(Key.RightArrow, 0.2f);
         }
-        if (slot < 0) { Expect(false, "no " + id + " in the shop (ids like " + (shop.PageIds.Count > 0 ? shop.PageIds[0] : "none") + ")"); yield break; }
+        if (slot < 0) { Expect(false, "no " + id + " in the shop (ids like " + (ShopIds(shop).Count > 0 ? ShopIds(shop)[0] : "none") + ")"); yield break; }
         for (int n = 0; n < 12 && shop.SelectedRow != slot; n++) yield return Press(Key.DownArrow);
         int m0 = Money, owned = eco.Owned(id);
         yield return Tap(Key.Enter, 0.3f);
@@ -576,6 +576,12 @@ public partial class SladePlaytest
         if (undone) Expect(Money == m0, "undo gave back " + Money + " instead of " + m0);
         else Note("no undo for the " + id + " (allowed only when the buy finished a mission or achievement)");
         yield return Shot("shop_" + id + (undone ? "_undone" : "_bought"));
+    }
+    /// <summary>Item ids on the open shop page (private in ShopUI; read only).</summary>
+    private static IList<string> ShopIds(ShopUI shop)
+    {
+        var p = typeof(ShopUI).GetProperty("PageIds", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+        return p != null && p.GetValue(shop, null) is IEnumerable<string> ids ? new List<string>(ids) : new List<string>();
     }
     private IEnumerator ShopPagesBody()
     {
