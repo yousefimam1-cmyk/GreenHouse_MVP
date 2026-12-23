@@ -10,8 +10,8 @@ using UnityEngine.Rendering.HighDefinition;
 /// <summary>Scenario "lookdiag": writes what every material, light and volume really is at run time (look_*.txt) and a few lighting A/B pictures.</summary>
 public partial class SladePlaytest
 {
-    private static string PathOf(Transform t) { string s = t.name; int n = 0; while (t.parent != null && n++ < 3) { t = t.parent; s = t.name + "/" + s; } return s; }
-    private static string C(Color c) { return c.r.ToString("F2") + "," + c.g.ToString("F2") + "," + c.b.ToString("F2") + (c.a < 0.99f ? "," + c.a.ToString("F2") : ""); }
+    private static string LPath(Transform t) { string s = t.name; int n = 0; while (t.parent != null && n++ < 3) { t = t.parent; s = t.name + "/" + s; } return s; }
+    private static string Col(Color c) { return c.r.ToString("F2") + "," + c.g.ToString("F2") + "," + c.b.ToString("F2") + (c.a < 0.99f ? "," + c.a.ToString("F2") : ""); }
 
     private void DumpLook(string file)
     {
@@ -19,17 +19,17 @@ public partial class SladePlaytest
         var sun = RenderSettings.sun;
         b.AppendLine("scene " + UnityEngine.SceneManagement.SceneManager.GetActiveScene().name + " preset " + GraphicsEnhancer.Preset + " quality " + QualitySettings.names[QualitySettings.GetQualityLevel()]
             + " sunRef " + HdrpLook.SunReference + " exposure " + (HdrpLook.Instance != null ? HdrpLook.Instance.AppliedExposureEV.ToString("F2") : "?") + " ambient " + (HdrpLook.Instance != null ? HdrpLook.Instance.AppliedAmbient.ToString("F2") : "?")
-            + " fog " + RenderSettings.fog + " " + RenderSettings.fogDensity + " " + C(RenderSettings.fogColor) + " clock " + (WorldClock.Instance != null ? WorldClock.Instance.TimeText() : "none"));
+            + " fog " + RenderSettings.fog + " " + RenderSettings.fogDensity + " " + Col(RenderSettings.fogColor) + " clock " + (WorldClock.Instance != null ? WorldClock.Instance.TimeText() : "none"));
         b.AppendLine("== lights");
         foreach (var l in FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             var hd = l.GetComponent<HDAdditionalLightData>();
-            b.AppendLine((l.isActiveAndEnabled ? "on  " : "off ") + l.type + " " + PathOf(l.transform) + " I " + l.intensity.ToString("F2") + " col " + C(l.color) + " range " + l.range + " rot " + l.transform.eulerAngles + " shadows " + l.shadows + " " + (l == sun ? "SUN " : "") + (hd != null ? "hd dimmer " + hd.shadowDimmer + " volDimmer " + hd.volumetricDimmer + " useTemp " + l.useColorTemperature + " K " + l.colorTemperature : "NO HD DATA"));
+            b.AppendLine((l.isActiveAndEnabled ? "on  " : "off ") + l.type + " " + LPath(l.transform) + " I " + l.intensity.ToString("F2") + " col " + Col(l.color) + " range " + l.range + " rot " + l.transform.eulerAngles + " shadows " + l.shadows + " " + (l == sun ? "SUN " : "") + (hd != null ? "hd dimmer " + hd.shadowDimmer + " volDimmer " + hd.volumetricDimmer + " useTemp " + l.useColorTemperature + " K " + l.colorTemperature : "NO HD DATA"));
         }
         b.AppendLine("== volumes");
         foreach (var v in FindObjectsByType<Volume>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
-            b.Append((v.isActiveAndEnabled ? "on  " : "off ") + PathOf(v.transform) + " global " + v.isGlobal + " prio " + v.priority + " weight " + v.weight + ":");
+            b.Append((v.isActiveAndEnabled ? "on  " : "off ") + LPath(v.transform) + " global " + v.isGlobal + " prio " + v.priority + " weight " + v.weight + ":");
             var p = v.sharedProfile; if (p != null) foreach (var c in p.components) b.Append(" " + c.GetType().Name + (c.active ? "" : "(off)"));
             b.AppendLine();
         }
@@ -52,11 +52,11 @@ public partial class SladePlaytest
                 else
                 {
                     Texture tex = Rp.GetBaseMap(m); Color e = m.HasProperty("_EmissiveColor") ? m.GetColor("_EmissiveColor") : Color.black;
-                    k = (m.shader != null ? m.shader.name + (m.shader.isSupported ? "" : " UNSUPPORTED") : "NO SHADER") + " | " + m.name.Replace(" (Instance)", "") + " | " + C(Rp.GetColor(m)) + " | " + (tex != null ? tex.name : "-") + " | " + (e.maxColorComponent > 0.001f ? C(e) : "-")
+                    k = (m.shader != null ? m.shader.name + (m.shader.isSupported ? "" : " UNSUPPORTED") : "NO SHADER") + " | " + m.name.Replace(" (Instance)", "") + " | " + Col(Rp.GetColor(m)) + " | " + (tex != null ? tex.name : "-") + " | " + (e.maxColorComponent > 0.001f ? Col(e) : "-")
                         + " | " + (m.HasProperty("_Metallic") ? m.GetFloat("_Metallic").ToString("F1") : "?") + " " + (m.HasProperty("_Smoothness") ? m.GetFloat("_Smoothness").ToString("F1") : "?")
                         + (m.HasProperty("_SurfaceType") && m.GetFloat("_SurfaceType") > 0.5f ? " transparent" : "") + (m.HasProperty("_MaskMap") && m.GetTexture("_MaskMap") != null ? " mask" : "") + (m.HasProperty("_NormalMap") && m.GetTexture("_NormalMap") != null ? " normal" : "");
                 }
-                int n; seen.TryGetValue(k, out n); seen[k] = n + 1; if (n == 0) example[k] = PathOf(r.transform);
+                int n; seen.TryGetValue(k, out n); seen[k] = n + 1; if (n == 0) example[k] = LPath(r.transform);
             }
         }
         var keys = new List<string>(seen.Keys); keys.Sort((x, y) => seen[y].CompareTo(seen[x]));
@@ -68,7 +68,7 @@ public partial class SladePlaytest
     private string SunLine()
     {
         var s = RenderSettings.sun; var c = WorldClock.Instance;
-        return (c != null ? c.TimeText() : "") + " sun I " + (s != null ? s.intensity.ToString("F3") + " col " + C(s.color) + " rot " + s.transform.eulerAngles : "none") + " exposure " + (HdrpLook.Instance != null ? HdrpLook.Instance.AppliedExposureEV.ToString("F2") : "?")
+        return (c != null ? c.TimeText() : "") + " sun I " + (s != null ? s.intensity.ToString("F3") + " col " + Col(s.color) + " rot " + s.transform.eulerAngles : "none") + " exposure " + (HdrpLook.Instance != null ? HdrpLook.Instance.AppliedExposureEV.ToString("F2") : "?")
             + " ambient " + (HdrpLook.Instance != null ? HdrpLook.Instance.AppliedAmbient.ToString("F2") : "?") + " night " + (DayNightCycle.Instance != null && DayNightCycle.Instance.IsNight);
     }
 
