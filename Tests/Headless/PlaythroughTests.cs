@@ -479,6 +479,12 @@ static class PlaythroughTests
         T.Check("The best field crop earns at least a third of both greenhouses a day", field > gh1 * 0.33f && field < gh1 * 3f, field + " vs " + gh1);
         clock.secondsPerDay = spd;
 
+        // contracts ask for what can be delivered
+        NewFarm("najd", Career.Start.NewFarmer, 10);
+        var mk = MarketManager.Instance; int bad = 0;
+        for (int i = 0; i < 60; i++) { var o = mk.GenerateOffer(false); if (!o.Field() && !mk.Deliverable(o.good)) bad++; mk.Offers.Remove(o); }
+        T.Check("Contracts do not ask for crops that cannot be grown this season", bad <= 1 && !mk.Deliverable("wheat") && mk.Deliverable("watermelon"), bad + " of 60");
+
         // things to find around the farm
         NewFarm("najd", Career.Start.NewFarmer, 9); FakeEngine.Run(3f);
         var wild = WildFinds.Instance;

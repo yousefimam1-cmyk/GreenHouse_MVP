@@ -57,6 +57,9 @@ public class GreenhouseManager : MonoBehaviour
 
     private string TunedKey(ModuleType t) => "mazraa.gh." + name + "." + t;
 
+    /// <summary>The player tuned something here (the first greenhouse is healthy from the start: that alone is no achievement).</summary>
+    public bool TunedByPlayer { get { foreach (ModuleType t in System.Enum.GetValues(typeof(ModuleType))) if (SaveData.GetInt(TunedKey(t), 0) == 1) return true; return false; } }
+
     /// <summary>New farm: the greenhouse is as the scene starts it again (untuned where the story asks to tune it).</summary>
     public void ResetForNewFarm()
     {

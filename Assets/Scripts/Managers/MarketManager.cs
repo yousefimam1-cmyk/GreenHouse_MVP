@@ -427,6 +427,16 @@ public class MarketManager : MonoBehaviour
         return list;
     }
 
+    /// <summary>Can this farm bring the good before a contract is due? A crop out of its sowing window that is neither in the
+    /// store nor in the ground cannot be grown in time, so no client asks for it.</summary>
+    public bool Deliverable(string goodId)
+    {
+        var eco = EconomyManager.Instance;
+        if (eco == null || eco.FieldCrop(goodId) == null || eco.Stored(goodId) >= 1f || FarmFields.InSeasonNow(goodId)) return true;
+        if (FarmFields.Instance != null) foreach (var f in FarmFields.Instance.Fields) if (f.plantedCrop == goodId) return true;
+        return false;
+    }
+
     private ClientDef PickClient(ClientDef[] all)
     {
         string region = Regions.Current != null ? Regions.Current.id : "";
@@ -459,6 +469,7 @@ public class MarketManager : MonoBehaviour
             var goods = ContractGoods();
             if (goods.Count == 0) foreach (var gd in eco.Data.goods) goods.Add(gd.id);
             var g = eco.Good(goods[UnityEngine.Random.Range(0, goods.Count)]);
+            for (int tries = 0; tries < 8 && !Deliverable(g.id); tries++) g = eco.Good(goods[UnityEngine.Random.Range(0, goods.Count)]);
             var cl = PickClient(cfg.clients);
             float unit = Mathf.Max(0.1f, Mathf.Round(g.price * SeasonFactor(g.id) * UnityEngine.Random.Range(cfg.minPremium, cfg.maxPremium) * 10f) / 10f);
             float amount = UnityEngine.Random.Range(cfg.minValue, cfg.maxValue) / unit;

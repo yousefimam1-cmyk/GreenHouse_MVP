@@ -272,7 +272,7 @@ public class MissionManager : MonoBehaviour
                 foreach (var a in eco.Data.animals) if (eco.Owned(a.id) > 0) value++;
                 return true;
             case "healthyGreenhouse":
-                if (gm != null) foreach (var gh in gm.Greenhouses) if (gh != null && gh.Cropbeds.Count > 0 && gh.HealthyCount == gh.Cropbeds.Count) { value = m.target; return true; }
+                if (gm != null) foreach (var gh in gm.Greenhouses) if (gh != null && gh.Cropbeds.Count > 0 && gh.HealthyCount == gh.Cropbeds.Count && gh.TunedByPlayer) { value = m.target; return true; }
                 return false;
             case "allHealthy":
                 if (gm == null) return false;

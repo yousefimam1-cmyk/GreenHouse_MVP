@@ -3706,7 +3706,7 @@ static class MarketTests
         int purch0 = led.Expense(clock.Day, Ledger.Purchases);
         eco.TryBuy("feed");
         T.Check("Finances: shop purchases booked as Purchases", led.Expense(clock.Day, Ledger.Purchases) - purch0 == eco.Data.feed.price);
-        int sales0 = led.Income(clock.Day, Ledger.Sales);
+        int sales0 = led.Income(clock.Day, Ledger.Sales), seasonNo0 = FinanceLedger.SeasonNo;
         int s = eco.SellAll(new Dictionary<string, float> { { "watermelon", 30f } });
         T.Check("Finances: sales booked as Sales", led.Income(clock.Day, Ledger.Sales) - sales0 == s && s > 0, (led.Income(clock.Day, Ledger.Sales) - sales0) + " vs " + s);
         var bank = BankManager.Instance;
@@ -3727,7 +3727,7 @@ static class MarketTests
         int wages0 = led.Expense(clock.Day, Ledger.Wages);
         using (Ledger.As(Ledger.Wages)) eco.Spend(100);
         T.Check("Finances: wages scope", led.Expense(clock.Day, Ledger.Wages) - wages0 == 100);
-        T.Check("Finances: season totals add up the days", led.SeasonIncomeTotal >= led.DayIncome(clock.Day) && led.SeasonExpenseTotal >= led.DayExpense(clock.Day) && led.SeasonIncome(Ledger.Sales) >= s);
+        T.Check("Finances: season totals add up the days", led.SeasonIncomeTotal >= led.DayIncome(clock.Day) && led.SeasonExpenseTotal >= led.DayExpense(clock.Day) && (FinanceLedger.SeasonNo != seasonNo0 || led.SeasonIncome(Ledger.Sales) >= s));
         string fin = EconomyPages.FinancesText();
         T.Check("Finances: page with categories, last 7 days and the season", fin.Contains("Sales") && fin.Contains("Purchases") && fin.Contains("Production") && fin.Contains("Season") && fin.Contains("Today") && fin.Contains("Net"), fin);
 
