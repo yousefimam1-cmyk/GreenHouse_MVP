@@ -14,6 +14,8 @@ public partial class SladePlaytest
         switch (s)
         {
             case "look": yield return Step("look", 300f, LookBody()); break;
+            case "lookdiag":   // what materials, lights and volumes really are (look_*.txt) + lighting A/B pictures
+                yield return Step("lookdiag_title", 420f, LookDiagTitle()); yield return Step("main_menu", 120f, MainMenuBody()); yield return NewFarm("najd", false); yield return Step("lookdiag", 900f, LookDiagBody()); break;
             case "probe": case "probe_fields": yield return Step("probe", 900f, ProbeBody()); break;
             case "smoke":      // menus, arrival film, first day, save + load
                 yield return ToMainMenu(true); yield return NewFarm("najd", true); yield return FirstDay(); yield return SaveLoad(); break;
