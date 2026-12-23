@@ -15,6 +15,8 @@ public static class GameEvents
     public static event Action<float, int> Delivered;              // kg, money earned
     public static event Action<bool> VehicleChanged;               // true = entered
     public static event Action<string> UpgradeBought;              // upgrade id
+    /// <summary>The shop took a purchase back: item id, money returned (raised after MoneyChanged).</summary>
+    public static event Action<string, int> PurchaseUndone;
     public static event Action<int> MoneyChanged;                  // new balance
     public static event Action<MissionDef> MissionStarted;
     public static event Action<MissionDef> MissionCompleted;
@@ -34,7 +36,7 @@ public static class GameEvents
     private static void Reset()
     {
         WellStarted = null; ModuleOptimized = null; BedStateChanged = null; Harvested = null;
-        CargoLoaded = null; Delivered = null; VehicleChanged = null; UpgradeBought = null;
+        CargoLoaded = null; Delivered = null; VehicleChanged = null; UpgradeBought = null; PurchaseUndone = null;
         MoneyChanged = null; MissionStarted = null; MissionCompleted = null; ProductsCollected = null; AnimalBorn = null; PenCleaned = null; TractorWorked = null; ContractCompleted = null; Custom = null; NewGameStarted = null; RegionChanged = null;
     }
 
@@ -46,6 +48,7 @@ public static class GameEvents
     public static void RaiseDelivered(float kg, int money) => Delivered?.Invoke(kg, money);
     public static void RaiseVehicleChanged(bool entered) => VehicleChanged?.Invoke(entered);
     public static void RaiseUpgradeBought(string id) => UpgradeBought?.Invoke(id);
+    public static void RaisePurchaseUndone(string id, int refund) => PurchaseUndone?.Invoke(id, refund);
     public static void RaiseMoneyChanged(int balance) => MoneyChanged?.Invoke(balance);
     public static void RaiseMissionStarted(MissionDef m) => MissionStarted?.Invoke(m);
     public static void RaiseMissionCompleted(MissionDef m) => MissionCompleted?.Invoke(m);

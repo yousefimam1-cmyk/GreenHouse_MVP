@@ -1,0 +1,32 @@
+{
+ "entries": [
+  { "en": "[Enter] Skip", "ar": "[Enter] تخطّي" },
+  { "en": "Cutscenes", "ar": "المشاهد السينمائية" },
+  { "en": "Day summary", "ar": "ملخص اليوم" },
+  { "en": "Day {0} done", "ar": "اليوم {0} خلص" },
+  { "en": "A quiet day - nothing sold or harvested", "ar": "يوم هادي - مفيش بيع ولا حصاد" },
+  { "en": "Missions done", "ar": "مهمات خلصت" },
+  { "en": "Animals born", "ar": "حيوانات اتولدت" },
+  { "en": "Next job", "ar": "الشغلة الجاية" },
+  { "en": "Your first day", "ar": "أول يوم ليك" },
+  { "en": "Start the well", "ar": "شغّل البير" },
+  { "en": "Tune a greenhouse (2 modules)", "ar": "ظبّط صوبة (وحدتين)" },
+  { "en": "Harvest a ripe bed", "ar": "احصد حوض مستوي" },
+  { "en": "Sell a load at the market", "ar": "بيع حمولة في السوق" },
+  { "en": "See the next morning", "ar": "كمّل لحد تاني يوم الصبح" },
+  { "en": "First day done - the farm is yours", "ar": "أول يوم خلص - المزرعة بقت بتاعتك" },
+  { "en": "Hold [Enter] to buy", "ar": "اضغط مطوّل على [Enter] للشراء" },
+  { "en": "[Enter] Buy", "ar": "[Enter] شراء" },
+  { "en": "[Backspace] Undo ({0} s)", "ar": "[Backspace] تراجع ({0} ث)" },
+  { "en": "Undone: {0}", "ar": "تم التراجع: {0}" },
+  { "en": "Left after buying: {0}", "ar": "الباقي بعد الشراء: {0}" },
+  { "en": "You need {0} more", "ar": "ينقصك {0}" },
+  { "en": "Earns about {0} a minute", "ar": "يكسب تقريباً {0} في الدقيقة" },
+  { "en": "Pays for itself in {0} min", "ar": "يرجّع ثمنه في {0} دقيقة" },
+  { "en": "Click again to confirm", "ar": "اضغط مرة ثانية للتأكيد" },
+  { "en": "[1-6] Choose   [Enter] Buy   [<- ->] Page   [Esc] Close", "ar": "[1-6] اختيار   [Enter] شراء   [<- ->] الصفحة   [Esc] إغلاق" },
+  { "en": "[1-6] Choose   [Enter] Buy   [Esc] Close", "ar": "[1-6] اختيار   [Enter] شراء   [Esc] إغلاق" },
+  { "en": "Worth today: {0}", "ar": "قيمته اليوم: {0}" },
+  { "en": "Original greenhouse prototype: Omar Latif", "ar": "النسخة الأولى من الصوبة: Omar Latif" }
+ ]
+}

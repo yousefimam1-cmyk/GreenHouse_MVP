@@ -806,6 +806,7 @@ static class Program
         FakeEngine.ResourcesRoot = args[0];
         EventDirector.RandomEventsEnabled = false; // random farm events would make the core checks flaky; EventsFinTests turn them on
         GameMenu.ShowOnStart = false;   // the main menu pauses the game; the UI section tests it on its own
+        CutsceneDirector.AutoPlay = false; DaySummary.AutoShow = false;   // they hide the HUD / add a card; UxTests turns them on
         FarmLife.PassiveBonuses = false; // beauty / mastery bonuses would shift exact price and amount checks; FarmLifeTests turns them on
         FakeEngine.PersistentPath = Path.Combine(Path.GetTempPath(), "mazraa_test_" + System.Diagnostics.Process.GetCurrentProcess().Id); // parallel runs don't share saves
         if (Directory.Exists(FakeEngine.PersistentPath)) Directory.Delete(FakeEngine.PersistentPath, true);
@@ -1166,6 +1167,7 @@ static class Program
         ParityTests.Run();     // Farming Simulator parity: HUD layout, Tab switching, implements, farm menu tabs, GPS route, dealer
         CoreTests.Run();       // [Core] tick scheduler, signals, save migrations, content packs (Tests/Headless/CoreTests.cs)
         PerfTests.Run();       // F3 overlay maths (avg / 1% low), dynamic resolution, benchmark log, minimap throttle, background save (Tests/Headless/PerfTests.cs)
+        UxTests.Run();         // UX pass: Arabic line wrapping, tweens, cutscenes, day summary, first-day guide (Tests/Headless/UxTests.cs)
 
         Console.WriteLine($"\n{T.Pass} passed, {T.Fail} failed");
         if (FakeEngine.Errors.Count > 0) { Console.WriteLine("Logged errors:"); foreach (var e in FakeEngine.Errors.Distinct().Take(10)) Console.WriteLine("  " + e.Split('\n')[0]); }

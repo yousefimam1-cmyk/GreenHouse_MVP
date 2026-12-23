@@ -63,6 +63,7 @@ public class AchievementManager : MonoBehaviour
         GameEvents.AnimalBorn += OnBorn;
         GameEvents.ProductsCollected += OnProducts;
         GameEvents.UpgradeBought += OnUpgrade;
+        GameEvents.PurchaseUndone += OnUndone;
         GameEvents.WellStarted += OnWell;
         GameEvents.Custom += OnCustom;
         WorldClock.DayStarted += OnDay;
@@ -79,6 +80,7 @@ public class AchievementManager : MonoBehaviour
         GameEvents.AnimalBorn -= OnBorn;
         GameEvents.ProductsCollected -= OnProducts;
         GameEvents.UpgradeBought -= OnUpgrade;
+        GameEvents.PurchaseUndone -= OnUndone;
         GameEvents.WellStarted -= OnWell;
         GameEvents.Custom -= OnCustom;
         WorldClock.DayStarted -= OnDay;
@@ -96,7 +98,20 @@ public class AchievementManager : MonoBehaviour
     private void OnTractor(Implement i) => Add("tractor_100", 1);
     private void OnBorn(string id) => Add("animals_born", 1);
     private void OnProducts() => Add("products_50", 1);
-    private void OnUpgrade(string id) => Add("upgrades_5", 1);
+    private bool boughtStep;   // the last purchase moved "upgrades_5" without unlocking it
+    private void OnUpgrade(string id)
+    {
+        bool had = IsUnlocked("upgrades_5");
+        Add("upgrades_5", 1);
+        bool unlockedNow = !had && IsUnlocked("upgrades_5");
+        boughtStep = !had && !unlockedNow;
+        if (unlockedNow && EconomyManager.Instance != null) EconomyManager.Instance.KeepBuy();
+    }
+    private void OnUndone(string id, int refund)
+    {
+        if (boughtStep) PlayerPrefs.SetFloat(Key("upgrades_5"), Mathf.Max(0f, Progress("upgrades_5") - 1f));
+        boughtStep = false;
+    }
     private void OnWell(WellController w) => Add("well", 1);
     private void OnDay(int day) => Max("days_100", day);
 

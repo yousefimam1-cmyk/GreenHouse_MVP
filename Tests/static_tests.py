@@ -566,6 +566,51 @@ def _():
     if 'IsReadable(SlotPath(slot))' not in ss: bad.append('SaveSlots copies a slot without checking it')
     return not bad, bad
 
+# ---------------------------------------------------------------- UX pass (docs/ux)
+def _arabic_strings():
+    """(file, text) for every C# string literal and JSON string value that contains Arabic."""
+    out = []
+    lit = re.compile(r'"((?:[^"\\]|\\.)*)"')
+    for p in scripts + sorted(walk(os.path.join(A, 'Resources', 'Data'), ('.json',))):
+        for m in lit.finditer(open(p, encoding='utf-8-sig').read()):
+            if re.search(r'[\u0600-\u06FF]', m.group(1)): out.append((os.path.relpath(p, root), m.group(1)))
+    return out
+
+@test('Arabic text has no full stops and no ellipses (product rule; decimals and Latin abbreviations are fine)')
+def _():
+    bad = []
+    for f, t in _arabic_strings():
+        flat = t.replace('\\n', '\n')
+        if '...' in flat or '\u2026' in flat or re.search(r'[\u0600-\u06FF\)]\.(\s|»|$)', flat): bad.append(f + ': ' + t[:60])
+    return not bad, bad
+
+def src_of(tail):
+    for p in scripts:
+        if p.replace(os.sep, '/').endswith(tail): return open(p, encoding='utf-8').read()
+    return ''
+
+@test('Arabic wrap guard: Loc.ApplyFont adds ArabicAutoWrap, and every script that puts the Arabic font on a UI text by hand adds the guard too')
+def _():
+    bad = []
+    if 'ArabicAutoWrap.Ensure(text)' not in src_of('Localization/Loc.cs'): bad.append('Loc.ApplyFont no longer calls ArabicAutoWrap.Ensure')
+    # world-space labels (3D TextMeshPro: name tags, road signs) never wrap, so these files are exempt
+    world_labels = ('Multiplayer/RemotePlayer.cs', 'World/OpenWorld.cs', 'World/WorldTown.cs')
+    for p in scripts:
+        rel = os.path.relpath(p, root).replace(os.sep, '/')
+        if rel.endswith('Localization/Loc.cs') or rel.endswith(world_labels): continue
+        t = open(p, encoding='utf-8').read()
+        if 'Loc.ArabicFont' in t and 'ArabicAutoWrap.Ensure(' not in t: bad.append(rel + ' uses Loc.ArabicFont without ArabicAutoWrap.Ensure(text): use Loc.ApplyFont(text) or add the guard')
+    return not bad, bad
+
+@test('No statement swallowed by an end-of-line comment ("...; // note rt.offsetMin = ...;")')
+def _():
+    bad = []
+    for p in scripts:
+        for i, l in enumerate(open(p, encoding='utf-8', errors='replace').read().split('\n'), 1):
+            m = re.search(r'\S.*;\s*//(.*)$', l.rstrip())
+            if m and re.search(r'\b[a-zA-Z_]\w*\.\w+\s*=\s*[^=;]+;$', m.group(1)): bad.append(os.path.relpath(p, root) + ':' + str(i))
+    return not bad, bad
+
 # ---------------------------------------------------------------- report
 ok = sum(1 for r in results if r[1])
 for name, passed, details in results:

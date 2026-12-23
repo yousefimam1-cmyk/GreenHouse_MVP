@@ -194,6 +194,7 @@ public class CampaignManager : MonoBehaviour
         rt.offsetMin = new Vector2(48f, 32f); rt.offsetMax = new Vector2(-48f, -36f);
         cardText.alignment = TextAlignmentOptions.Center;
         var f = Loc.ArabicFont; if (f != null) cardText.font = f;
+        ArabicAutoWrap.Ensure(cardText);   // chapter cards are long wrapped paragraphs
         cardRoot.SetActive(false);
     }
 

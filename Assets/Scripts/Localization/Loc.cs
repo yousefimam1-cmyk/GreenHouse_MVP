@@ -172,7 +172,7 @@ public static class Loc
         { "pH", "pH" },
         { "Water / plant", "مياه / نبات" },
         { "Crop cycle", "دورة المحصول" },
-        { "Reference ranges - confirm with your agronomist.", "قيم مرجعية - راجعها مع المهندس الزراعي." },
+        { "Reference ranges - confirm with your agronomist.", "قيم مرجعية - راجعها مع المهندس الزراعي" },
         { "HELP", "مساعدة" },
     };
 
@@ -203,24 +203,24 @@ public static class Loc
     private static readonly Dictionary<string, string> arabicLong = new Dictionary<string, string>
     {
         { "STORY_BODY",
-            "جدّك ترك لك مزرعته الصغيرة في القصيم: بيتين محميين وبئر قديم وأرض فاضية.\n\n" +
+            "جدّك ترك لك مزرعته الصغيرة في القصيم: بيتين محميين وبئر قديم وأرض فاضية\n\n" +
             "شغّل الماء، رجّع البيوت المحمية للحياة، احرث وازرع الحقول، ربِّ الحيوانات " +
-            "ووصّل محصولك للسوق. اتبع العلامة البرتقالية عشان تعرف المهمة الجاية.\n\n" +
-            "خلّ مزرعتك أفضل مزرعة في القصيم." },
+            "ووصّل محصولك للسوق، اتبع العلامة البرتقالية عشان تعرف المهمة الجاية\n\n" +
+            "خلّ مزرعتك أفضل مزرعة في القصيم" },
         { "HELP_BODY",
             "WASD - حركة    الماوس - نظر    E - تفاعل\n" +
             "شغّل البئر ثم استخدم محطة التحكم لتحسين\n" +
-            "الري والتسميد والطاقة والمناخ.\n" +
-            "الأحواض السليمة (الخضراء) تنمو - اضغط E على الحوض الناضج للحصاد.\n" +
+            "الري والتسميد والطاقة والمناخ\n" +
+            "الأحواض السليمة (الخضراء) تنمو - اضغط E على الحوض الناضج للحصاد\n" +
             "Esc - إغلاق    H - مساعدة    L - عربي/إنجليزي\n" +
             "T - بدء/إيقاف سيناريو تدريب    N - السيناريو التالي\n" +
-            "الوانيت: E ركوب/نزول، WASD قيادة، Space فرامل، R تعديل. الأخضر تحميل، الذهبي بيع.\n" +
-            "المحلات فيها علف وحيوانات وترقيات. اجمع البيض والحليب والصوف من صندوق الحظيرة.\n" +
+            "الوانيت: E ركوب/نزول، WASD قيادة، Space فرامل، R تعديل، الأخضر تحميل، الذهبي بيع\n" +
+            "المحلات فيها علف وحيوانات وترقيات، اجمع البيض والحليب والصوف من صندوق الحظيرة\n" +
             "G - جودة الجرافيكس    P - إيقاف / لعبة جديدة\n" +
-            "الحقول: E للحرث والزراعة (اشترِ بذور) والري (البئر لازم يشتغل) والحصاد. المواسم والطقس تأثر على النمو.\n" +
+            "الحقول: E للحرث والزراعة (اشترِ بذور) والري (البئر لازم يشتغل) والحصاد، المواسم والطقس تأثر على النمو\n" +
             "M - أسعار السوق وعقود المشترين (العقود تدفع أكثر لما تبيع في السوق)\n" +
-            "الجرار: ارجع إلى معدّة في الساحة، Q للتركيب / الفك، V للإنزال / الرفع - سُقه فوق الحقل. Tab لتبديل المركبة. وقّف على المنطقة الخضراء للتموين.\n" +
-            "الحيوانات تحتاج علف وحوض ماء مليان وحظيرة نظيفة (باب الحظيرة). الأزواج المرتاحة تتكاثر." },
+            "الجرار: ارجع إلى معدّة في الساحة، Q للتركيب / الفك، V للإنزال / الرفع - سُقه فوق الحقل، Tab لتبديل المركبة، وقّف على المنطقة الخضراء للتموين\n" +
+            "الحيوانات تحتاج علف وحوض ماء مليان وحظيرة نظيفة (باب الحظيرة)، الأزواج المرتاحة تتكاثر" },
     };
 
     private static TMP_FontAsset arabicFont;
@@ -295,9 +295,24 @@ public static class Loc
         if (english == null) return "";
         if (english == "SAR") return Regions.CurrencyRaw(IsArabic);   // the region's currency (Egypt: EGP / جنيه)
         if (!packsLoaded) LoadPacks();
-        if (!IsArabic) return englishLong.TryGetValue(english, out var e) ? e : english;
-        if (arabicLong.TryGetValue(english, out var l)) return l;
-        return arabic.TryGetValue(english, out var a) ? a : english;
+        string text;
+        if (!IsArabic) text = englishLong.TryGetValue(english, out var e) ? e : english;
+        else if (arabicLong.TryGetValue(english, out var l)) text = l;
+        else text = arabic.TryGetValue(english, out var a) ? a : english;
+        return MapCurrency(text);
+    }
+
+    /// <summary>
+    /// The currency is a property of the map (regions.json: currency / currencyAr), not of the game: sentences written
+    /// with "SAR" / "ريال" show the current map's currency (EGP / جنيه on the Nile Delta map).
+    /// </summary>
+    private static string MapCurrency(string text)
+    {
+        string cur = Regions.CurrencyRaw(false);
+        if (cur == "SAR" || text.Length < 3) return text;
+        if (text.IndexOf("SAR", StringComparison.Ordinal) >= 0) text = text.Replace("SAR", cur);
+        if (IsArabic && text.IndexOf("ريال", StringComparison.Ordinal) >= 0) text = text.Replace("ريال", Regions.CurrencyRaw(true));
+        return text;
     }
 
     /// <summary>Translate (and shape for display).</summary>
@@ -336,6 +351,8 @@ public static class Loc
         if (!originalFonts.ContainsKey(text)) { originalFonts[text] = text.font; PruneIfLarge(); }
         TMP_FontAsset target = IsArabic && ArabicFont != null ? ArabicFont : originalFonts[text];
         if (target != null && text.font != target) text.font = target;
+        // every Arabic UI text gets the wrap guard here, so a new screen cannot forget it (wrapped Arabic used to read bottom-up)
+        if (IsArabic) ArabicAutoWrap.Ensure(text);
     }
 
     /// <summary>Set a text component from an English key, translated + correct font.</summary>

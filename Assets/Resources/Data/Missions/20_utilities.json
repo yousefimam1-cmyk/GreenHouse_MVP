@@ -8,7 +8,7 @@
       "titleEn": "Power from the sun",
       "titleAr": "كهرباء من الشمس",
       "descEn": "Qassim sun is strong: buy solar panels at a Farm Shop (Power page).",
-      "descAr": "شمس القصيم قوية: اشترِ ألواح شمسية من محل المزرعة (صفحة الكهرباء)."
+      "descAr": "شمس القصيم قوية: اشترِ ألواح شمسية من محل المزرعة (صفحة الكهرباء)"
     },
     {
       "id": "util_power2d",
@@ -18,7 +18,7 @@
       "titleEn": "Steady power",
       "titleAr": "كهرباء ثابتة",
       "descEn": "Keep power supply above demand for 2 days in a row (U shows the utilities).",
-      "descAr": "خلّ الكهرباء تكفي الطلب يومين ورا بعض (U يعرض الخدمات)."
+      "descAr": "خلّ الكهرباء تكفي الطلب يومين ورا بعض (U يعرض الخدمات)"
     },
     {
       "id": "util_irrigation",
@@ -28,7 +28,7 @@
       "titleEn": "Save every drop",
       "titleAr": "وفّر كل قطرة",
       "descEn": "Install drip irrigation or a center pivot for the fields (Water page of the shop).",
-      "descAr": "ركّب ري بالتنقيط أو رشاش محوري للحقول (صفحة الماء في المحل)."
+      "descAr": "ركّب ري بالتنقيط أو رشاش محوري للحقول (صفحة الماء في المحل)"
     }
   ]
 }

@@ -84,6 +84,7 @@ public class FarmFields : MonoBehaviour
         GameEvents.NewGameStarted += OnNewGame;
         GameEvents.RegionChanged += OnRegion;
         GameEvents.UpgradeBought += OnBought;
+        GameEvents.PurchaseUndone += OnUndone;
         FieldEvents.Planted += PlantingPlanner.OnPlanted;
         if (!HudLines.Status.Contains(hudLine)) HudLines.Status.Add(hudLine);
     }
@@ -94,6 +95,7 @@ public class FarmFields : MonoBehaviour
         GameEvents.NewGameStarted -= OnNewGame;
         GameEvents.RegionChanged -= OnRegion;
         GameEvents.UpgradeBought -= OnBought;
+        GameEvents.PurchaseUndone -= OnUndone;
         FieldEvents.Planted -= PlantingPlanner.OnPlanted;
         SaveAll();
     }
@@ -413,7 +415,7 @@ public class FarmFields : MonoBehaviour
         if (cleared) { f.lastCrop = crop; f.plantedCrop = ""; f.cuts = 0; f.pest = ""; f.pestDamage = 0f; f.rotation = 1f; }
         f.SaveDirty = true;
         if (GameManager.Instance != null) GameManager.Instance.RegisterFieldHarvest(kg);
-        if (f.View != null) FeedbackFX.Float(f.View.transform.position + Vector3.up * 1.6f, "+" + kg.ToString("F0") + " kg", new Color(0.95f, 0.85f, 0.4f));
+        if (f.View != null) FeedbackFX.Float(f.View.transform.position + Vector3.up * 1.6f, "+" + kg.ToString("F0") + " " + Loc.Raw("kg"), new Color(0.95f, 0.85f, 0.4f));
         FcText.Say(FcText.R("Harvested") + " " + kg.ToString("F0") + " " + FcText.R("kg") + " " + FcText.CropName(crop) + " - " + FieldName(f));
         FieldEvents.RaiseHarvested(f, crop, kg);
     }
@@ -760,8 +762,11 @@ public class FarmFields : MonoBehaviour
 
     private void OnBought(string id)
     {
+        seedBefore = PreferredSeed;
         if (id != null && id.StartsWith("seed_")) PreferredSeed = id.Substring(5);
     }
+    private string seedBefore = "";
+    private void OnUndone(string id, int refund) { if (id != null && id.StartsWith("seed_") && PreferredSeed == id.Substring(5)) PreferredSeed = seedBefore; }
 
     // ------------------------------------------------------------------ settings (Fields page)
 

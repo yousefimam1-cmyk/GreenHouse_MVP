@@ -8,7 +8,7 @@
    "titleEn": "Drip irrigation",
    "titleAr": "الري بالتنقيط",
    "textEn": "Drip lines put water right at the roots, drop by drop.\nThey use 30-50% less water than flooding a field.\nWater early in the morning or at night so less is lost to the heat.\nCheck the drippers often - sand and salt can block them.",
-   "textAr": "خطوط التنقيط توصّل الموية للجذور نقطة نقطة.\nتوفّر من ٣٠ إلى ٥٠٪ من الموية مقارنة بالغمر.\nاسقِ الصبح بدري أو بالليل عشان ما تضيع الموية مع الحر.\nافحص النقّاطات دايم - الرمل والملح يسدّونها.",
+   "textAr": "خطوط التنقيط توصّل الموية للجذور نقطة نقطة\nتوفّر من ٣٠ إلى ٥٠٪ من الموية مقارنة بالغمر\nاسقِ الصبح بدري أو بالليل عشان ما تضيع الموية مع الحر\nافحص النقّاطات دايم - الرمل والملح يسدّونها",
    "quiz": [
     {
      "qEn": "Where does drip irrigation put the water?",
@@ -64,7 +64,7 @@
    "titleEn": "Crop rotation",
    "titleAr": "الدورة الزراعية",
    "textEn": "Don't plant the same crop in the same field every season.\nRotate wheat with onions, potatoes or legumes like beans.\nRotation keeps pests and diseases from building up.\nLegumes put nitrogen back into the soil for free.",
-   "textAr": "لا تزرع نفس المحصول في نفس الحقل كل موسم.\nبدّل القمح مع البصل أو البطاط أو البقوليات مثل الفاصوليا.\nالتبديل يخفف الآفات والأمراض.\nالبقوليات ترجّع النيتروجين للتربة ببلاش.",
+   "textAr": "لا تزرع نفس المحصول في نفس الحقل كل موسم\nبدّل القمح مع البصل أو البطاط أو البقوليات مثل الفاصوليا\nالتبديل يخفف الآفات والأمراض\nالبقوليات ترجّع النيتروجين للتربة ببلاش",
    "quiz": [
     {
      "qEn": "Why rotate crops?",
@@ -98,7 +98,7 @@
     },
     {
      "qEn": "A good crop after wheat is...",
-     "qAr": "محصول زين بعد القمح هو...",
+     "qAr": "محصول زين بعد القمح هو",
      "aEn": [
       "Wheat again",
       "Onions or beans",
@@ -120,7 +120,7 @@
    "titleEn": "Saving water",
    "titleAr": "ترشيد الموية",
    "textEn": "Groundwater in Najd is ancient and refills very slowly.\nMulch (straw or palm fronds) keeps the soil cool and damp.\nFix leaking pipes and taps - small leaks waste a lot.\nChoose crops that suit the season instead of fighting the heat.",
-   "textAr": "الموية الجوفية في نجد قديمة وتتجدد ببطء شديد.\nالتغطية بالتبن أو سعف النخل تخلي التربة باردة ورطبة.\nصلّح التسريبات في المواسير والحنفيات - التسريب الصغير يهدر كثير.\nاختر محاصيل تناسب الموسم بدال ما تعاند الحر.",
+   "textAr": "الموية الجوفية في نجد قديمة وتتجدد ببطء شديد\nالتغطية بالتبن أو سعف النخل تخلي التربة باردة ورطبة\nصلّح التسريبات في المواسير والحنفيات - التسريب الصغير يهدر كثير\nاختر محاصيل تناسب الموسم بدال ما تعاند الحر",
    "quiz": [
     {
      "qEn": "Why save groundwater in Najd?",
@@ -154,7 +154,7 @@
     },
     {
      "qEn": "A dripping tap...",
-     "qAr": "الحنفية اللي تقطّر...",
+     "qAr": "الحنفية اللي تقطّر",
      "aEn": [
       "Doesn't matter",
       "Wastes a lot over time",
@@ -176,7 +176,7 @@
    "titleEn": "Date palm care",
    "titleAr": "العناية بالنخل",
    "textEn": "Qassim is famous for its dates - Sukkari is the star of Buraidah.\nPalms need deep watering, less often, and more in summer.\nIn spring, farmers pollinate the female flowers by hand (tilqeeh).\nThin the bunches so the remaining dates grow bigger and sweeter.",
-   "textAr": "القصيم مشهورة بالتمر - والسكري نجم بريدة.\nالنخل يبي سقي عميق على فترات، ويزيد في الصيف.\nفي الربيع يلقّح المزارعين الطلع بيدهم (التلقيح).\nخفّف العذوق عشان يكبر التمر اللي يبقى ويصير أحلى.",
+   "textAr": "القصيم مشهورة بالتمر - والسكري نجم بريدة\nالنخل يبي سقي عميق على فترات، ويزيد في الصيف\nفي الربيع يلقّح المزارعين الطلع بيدهم (التلقيح)\nخفّف العذوق عشان يكبر التمر اللي يبقى ويصير أحلى",
    "quiz": [
     {
      "qEn": "Which date variety is Buraidah famous for?",
@@ -232,7 +232,7 @@
    "titleEn": "Greenhouse climate",
    "titleAr": "مناخ البيت المحمي",
    "textEn": "Tomatoes like 21-27 C by day and cooler nights.\nCooling pads and fans keep the greenhouse from cooking in summer.\nHumidity that is too high brings fungus - ventilate.\nFertigation feeds the plants through the drip water.",
-   "textAr": "الطماطم تحب ٢١ إلى ٢٧ درجة بالنهار وليل أبرد.\nخلايا التبريد والمراوح تحمي البيت المحمي من الحر في الصيف.\nالرطوبة الزايدة تجيب الفطريات - هوّ البيت.\nالتسميد مع الري يغذّي النبات عن طريق موية التنقيط.",
+   "textAr": "الطماطم تحب ٢١ إلى ٢٧ درجة بالنهار وليل أبرد\nخلايا التبريد والمراوح تحمي البيت المحمي من الحر في الصيف\nالرطوبة الزايدة تجيب الفطريات - هوّ البيت\nالتسميد مع الري يغذّي النبات عن طريق موية التنقيط",
    "quiz": [
     {
      "qEn": "Good daytime temperature for tomatoes?",
@@ -251,7 +251,7 @@
     },
     {
      "qEn": "Too much humidity in the greenhouse brings...",
-     "qAr": "الرطوبة الزايدة في البيت المحمي تجيب...",
+     "qAr": "الرطوبة الزايدة في البيت المحمي تجيب",
      "aEn": [
       "Fungus",
       "More fruit",
@@ -266,7 +266,7 @@
     },
     {
      "qEn": "Fertigation means...",
-     "qAr": "التسميد مع الري يعني...",
+     "qAr": "التسميد مع الري يعني",
      "aEn": [
       "Fertilizer in the drip water",
       "Spraying leaves only",
@@ -288,7 +288,7 @@
    "titleEn": "Wheat in Qassim",
    "titleAr": "القمح في القصيم",
    "textEn": "Wheat is sown in late autumn and harvested in spring.\nCentre-pivot fields made Qassim's green circles famous.\nToday farmers grow less wheat to save groundwater.\nHarvest when the grain is hard and golden.",
-   "textAr": "القمح ينزرع آخر الخريف وينحصد في الربيع.\nالرشاشات المحورية خلّت دواير القصيم الخضرا مشهورة.\nاليوم المزارعين يزرعون قمح أقل عشان يوفرون الموية الجوفية.\nاحصد لا صار الحب قاسي وذهبي.",
+   "textAr": "القمح ينزرع آخر الخريف وينحصد في الربيع\nالرشاشات المحورية خلّت دواير القصيم الخضرا مشهورة\nاليوم المزارعين يزرعون قمح أقل عشان يوفرون الموية الجوفية\nاحصد لا صار الحب قاسي وذهبي",
    "quiz": [
     {
      "qEn": "When is wheat sown in Qassim?",
@@ -322,7 +322,7 @@
     },
     {
      "qEn": "Ready wheat grain is...",
-     "qAr": "حب القمح الجاهز يكون...",
+     "qAr": "حب القمح الجاهز يكون",
      "aEn": [
       "Soft and green",
       "Hard and golden",
@@ -344,11 +344,11 @@
    "titleEn": "Happy hens",
    "titleAr": "دجاج مرتاح",
    "textEn": "Hens need shade, fresh water and good feed every day.\nIn the summer heat they drink twice as much.\nCollect eggs daily and keep the coop clean.\nA clean pen means healthier birds and more eggs.",
-   "textAr": "الدجاج يبي ظل وموية نظيفة وعلف زين كل يوم.\nفي حر الصيف يشرب الضعف.\nاجمع البيض كل يوم ونظّف العشّة.\nالحظيرة النظيفة يعني دجاج أصح وبيض أكثر.",
+   "textAr": "الدجاج يبي ظل وموية نظيفة وعلف زين كل يوم\nفي حر الصيف يشرب الضعف\nاجمع البيض كل يوم ونظّف العشّة\nالحظيرة النظيفة يعني دجاج أصح وبيض أكثر",
    "quiz": [
     {
      "qEn": "In summer heat, hens drink...",
-     "qAr": "في حر الصيف الدجاج يشرب...",
+     "qAr": "في حر الصيف الدجاج يشرب",
      "aEn": [
       "Less",
       "About twice as much",
@@ -378,7 +378,7 @@
     },
     {
      "qEn": "A clean pen gives...",
-     "qAr": "الحظيرة النظيفة تعطيك...",
+     "qAr": "الحظيرة النظيفة تعطيك",
      "aEn": [
       "Sick birds",
       "Healthier birds and more eggs",
@@ -400,7 +400,7 @@
    "titleEn": "Sheep and cows",
    "titleAr": "الغنم والبقر",
    "textEn": "Najdi sheep are a local breed that handles the heat well.\nGive animals shade, water troughs and clean bedding.\nCows give more milk when they are calm and well fed.\nA vet check before summer prevents many problems.",
-   "textAr": "الغنم النجدي سلالة محلية تتحمّل الحر.\nوفّر للحلال ظل وأحواض موية وفرشة نظيفة.\nالبقر يعطي حليب أكثر لا كان مرتاح وشبعان.\nكشف البيطري قبل الصيف يمنع مشاكل كثيرة.",
+   "textAr": "الغنم النجدي سلالة محلية تتحمّل الحر\nوفّر للحلال ظل وأحواض موية وفرشة نظيفة\nالبقر يعطي حليب أكثر لا كان مرتاح وشبعان\nكشف البيطري قبل الصيف يمنع مشاكل كثيرة",
    "quiz": [
     {
      "qEn": "Which sheep breed is local to Najd?",
@@ -419,7 +419,7 @@
     },
     {
      "qEn": "Cows give more milk when they are...",
-     "qAr": "البقر يعطي حليب أكثر لا كان...",
+     "qAr": "البقر يعطي حليب أكثر لا كان",
      "aEn": [
       "Stressed",
       "Calm and well fed",
@@ -456,7 +456,7 @@
    "titleEn": "Recipe tip: kleija",
    "titleAr": "وصفة: الكليجا",
    "textEn": "Kleija are Qassim's famous date cookies (a tip from Abu Nasser).\nMix flour, butter (samn), a little sugar, cardamom and saffron.\nFill the dough with date paste, shape and bake until golden.\nThey sell well at the Buraidah date festival!",
-   "textAr": "الكليجا كعك القصيم المشهور بالتمر (نصيحة من أبو ناصر).\nاخلط الطحين والسمن وشوي سكر وهيل وزعفران.\nاحشِ العجينة بالعجوة وشكّلها واخبزها لين تحمر.\nتنباع زين في مهرجان تمور بريدة!",
+   "textAr": "الكليجا كعك القصيم المشهور بالتمر (نصيحة من أبو ناصر)\nاخلط الطحين والسمن وشوي سكر وهيل وزعفران\nاحشِ العجينة بالعجوة وشكّلها واخبزها لين تحمر\nتنباع زين في مهرجان تمور بريدة!",
    "quiz": [
     {
      "qEn": "What is the filling of kleija?",
@@ -512,7 +512,7 @@
    "titleEn": "Feeding the soil",
    "titleAr": "تغذية التربة",
    "textEn": "Sandy soils lose nutrients quickly - add compost and manure.\nOrganic matter holds water like a sponge.\nTest the soil before adding fertilizer; too much burns roots.\nSmall, regular doses through the drip work best.",
-   "textAr": "التربة الرملية تخسر العناصر بسرعة - أضف سماد عضوي وروث.\nالمادة العضوية تمسك الموية مثل الإسفنجة.\nافحص التربة قبل التسميد؛ الزيادة تحرق الجذور.\nجرعات صغيرة ومنتظمة مع التنقيط أفضل شي.",
+   "textAr": "التربة الرملية تخسر العناصر بسرعة - أضف سماد عضوي وروث\nالمادة العضوية تمسك الموية مثل الإسفنجة\nافحص التربة قبل التسميد؛ الزيادة تحرق الجذور\nجرعات صغيرة ومنتظمة مع التنقيط أفضل شي",
    "quiz": [
     {
      "qEn": "What helps sandy soil hold water?",
@@ -531,7 +531,7 @@
     },
     {
      "qEn": "Too much fertilizer can...",
-     "qAr": "السماد الزايد ممكن...",
+     "qAr": "السماد الزايد ممكن",
      "aEn": [
       "Burn roots",
       "Make fruit sweeter",

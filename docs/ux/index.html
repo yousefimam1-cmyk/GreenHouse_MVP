@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mazraa UI direction: Dar (دار)</title>
+<style>
+@font-face { font-family: Tajawal; src: url(assets/Tajawal-Bold.ttf); font-weight: 700; }
+:root {
+  --clay-950: #120D09; --clay-900: #1A130D; --clay-800: #231A12; --clay-700: #2E2218; --clay-600: #3D2E21;
+  --line: rgba(233,216,180,.14); --line-hi: rgba(233,216,180,.28);
+  --sand-100: #F6EDDC; --sand-300: #D8C6A2; --sand-500: #A6957A;
+  --saffron: #F2A93B; --saffron-hi: #FFC86E; --palm: #7CCB6B; --palm-deep: #2E6B3A;
+  --terracotta: #E8684A; --sun: #F2C14E; --sky: #7FB8E6;
+  --r-row: 6px; --r-panel: 12px; --m: 28px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0b0806; font-family: Tajawal, sans-serif; font-weight: 700; color: var(--sand-100); padding: 40px; }
+h1.doc { font-size: 34px; margin: 0 0 6px; } p.doc { color: var(--sand-500); font-size: 22px; margin-bottom: 26px; font-weight: 700; }
+h2.cap { font-size: 24px; color: var(--saffron); margin: 46px 0 12px; letter-spacing: .02em; }
+.screen { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #000 center/cover no-repeat; border-radius: 4px; }
+.screen.world { background-image: linear-gradient(180deg, rgba(18,13,9,.18), rgba(18,13,9,.05) 40%, rgba(18,13,9,.32)), url(assets/background_clean_1920x1080.jpg); }
+.screen.najd { background-image: url(assets/keyart_najd.jpg); }
+.screen.delta { background-image: url(assets/keyart_delta.jpg); }
+.scrim { position: absolute; inset: 0; background: rgba(18,13,9,.72); backdrop-filter: blur(7px); }
+[dir=rtl] { direction: rtl; }
+img.ic { width: 24px; height: 24px; vertical-align: -5px; opacity: .92; }
+img.ic.sm { width: 18px; height: 18px; vertical-align: -3px; }
+img.ic.lg { width: 44px; height: 44px; }
+img.saff { filter: brightness(0) saturate(100%) invert(74%) sepia(60%) saturate(900%) hue-rotate(345deg) brightness(100%); }
+img.palm { filter: brightness(0) saturate(100%) invert(77%) sepia(24%) saturate(900%) hue-rotate(63deg); }
+
+/* panel: warm clay, hairline, one cut corner with an eight-point star (the brand's girih mark) */
+.panel { position: absolute; background: rgba(35,26,18,.93); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: 0 10px 28px rgba(0,0,0,.42); }
+.panel.star::before { content: ""; position: absolute; top: -9px; inset-inline-start: 22px; width: 18px; height: 18px; background: var(--saffron);
+  clip-path: polygon(50% 0, 62% 26%, 85% 15%, 74% 38%, 100% 50%, 74% 62%, 85% 85%, 62% 74%, 50% 100%, 38% 74%, 15% 85%, 26% 62%, 0 50%, 26% 38%, 15% 15%, 38% 26%); }
+.eyebrow { font-size: 20px; letter-spacing: .12em; color: var(--saffron); text-transform: uppercase; }
+[dir=rtl] .eyebrow { letter-spacing: 0; font-size: 20px; }
+.dim { color: var(--sand-300); } .muted { color: var(--sand-500); }
+.good { color: var(--palm); } .bad { color: var(--terracotta); } .acc { color: var(--saffron); }
+.key { display: inline-block; min-width: 30px; padding: 2px 9px 0; border-radius: 6px; background: var(--sand-100); color: var(--clay-900); font-size: 20px; text-align: center; box-shadow: 0 2px 0 #a99a7f; margin-inline-end: 6px; }
+.bar { height: 8px; background: rgba(233,216,180,.14); border-radius: 4px; overflow: hidden; } .bar > i { display: block; height: 100%; background: var(--saffron); border-radius: 4px; }
+.bar.g > i { background: var(--palm); } .bar.r > i { background: var(--terracotta); }
+
+/* HUD */
+.clock { top: var(--m); inset-inline-end: var(--m); width: 330px; padding: 16px 20px 14px; }
+.clock .time { font-size: 44px; line-height: 1; } .clock .row { display: flex; justify-content: space-between; align-items: baseline; }
+.clock .sub { font-size: 22px; margin-top: 6px; } .clock .money { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 30px; display: flex; gap: 10px; align-items: center; }
+.clock .money small { font-size: 20px; color: var(--sand-500); }
+.mission { top: 204px; inset-inline-end: var(--m); width: 330px; padding: 16px 20px; }
+.mission h3 { font-size: 24px; margin: 6px 0 4px; } .mission p { font-size: 20px; color: var(--sand-300); line-height: 1.45; margin-bottom: 10px; }
+.mission .rew { font-size: 20px; margin-top: 8px; display: flex; justify-content: space-between; }
+.prompt { top: var(--m); inset-inline-start: var(--m); padding: 12px 18px 10px; font-size: 24px; }
+.guide { top: 396px; inset-inline-start: var(--m); width: 360px; padding: 18px 20px 14px; }
+.guide li { list-style: none; font-size: 22px; padding: 6px 0; display: flex; gap: 12px; align-items: center; color: var(--sand-300); }
+.guide li::before { content: ""; width: 12px; height: 12px; border-radius: 3px; border: 2px solid var(--line-hi); flex: none; }
+.guide li.done { color: var(--sand-500); text-decoration: line-through; text-decoration-color: rgba(166,149,122,.5); } .guide li.done::before { background: var(--palm); border-color: var(--palm); }
+.guide li.now { color: var(--sand-100); } .guide li.now::before { background: var(--saffron); border-color: var(--saffron); box-shadow: 0 0 0 4px rgba(242,169,59,.22); }
+.minimap { bottom: var(--m); inset-inline-start: var(--m); width: 250px; height: 250px; border-radius: 16px; overflow: hidden; background: #2d2a1d; }
+.minimap .land { position: absolute; inset: 0; background: radial-gradient(circle at 60% 40%, #5c5433 0 18%, transparent 19%), radial-gradient(circle at 30% 70%, #3f5a34 0 14%, transparent 15%), linear-gradient(120deg, #4a4029, #6b5a39); }
+.minimap .road { position: absolute; left: -20px; right: -20px; top: 150px; height: 9px; background: #8f8468; transform: rotate(-14deg); }
+.minimap .me { position: absolute; left: 118px; top: 118px; width: 0; height: 0; border: 9px solid transparent; border-bottom: 18px solid var(--sand-100); transform: rotate(30deg); }
+.minimap .pin { position: absolute; width: 26px; height: 26px; border-radius: 50%; background: var(--saffron); display: grid; place-items: center; } .minimap .pin img { width: 16px; height: 16px; filter: brightness(0); }
+.minimap .lab { position: absolute; bottom: 8px; inset-inline-start: 12px; font-size: 20px; color: var(--sand-100); text-shadow: 0 1px 3px #000; }
+.marker { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 22px; text-shadow: 0 2px 6px #000; }
+.marker i { width: 22px; height: 22px; background: var(--saffron); transform: rotate(45deg); border-radius: 4px; box-shadow: 0 0 0 5px rgba(242,169,59,.25); }
+.toasts { position: absolute; bottom: 54px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.toast { background: rgba(26,19,13,.94); border: 1px solid var(--line); border-radius: 22px; padding: 9px 20px 7px; font-size: 22px; display: flex; gap: 10px; align-items: center; }
+.toast.old { opacity: .55; transform: scale(.94); }
+.gauge { bottom: var(--m); inset-inline-end: var(--m); width: 380px; padding: 18px 22px; display: grid; grid-template-columns: 150px 1fr; gap: 18px; align-items: center; }
+.dial { width: 150px; height: 150px; border-radius: 50%; background: conic-gradient(from 225deg, var(--saffron) 0 150deg, rgba(233,216,180,.14) 150deg 270deg, transparent 270deg); display: grid; place-items: center; }
+.dial > div { width: 122px; height: 122px; border-radius: 50%; background: var(--clay-800); display: grid; place-items: center; text-align: center; line-height: 1; }
+.dial b { font-size: 46px; } .dial small { font-size: 20px; color: var(--sand-500); display: block; margin-top: 4px; }
+.gauge .g { font-size: 20px; color: var(--sand-300); margin-bottom: 9px; } .gauge .g span { display: flex; justify-content: space-between; margin-bottom: 4px; }
+
+/* menus */
+.sheet { left: 150px; right: 150px; top: 96px; bottom: 96px; display: grid; }
+.head { display: flex; align-items: center; justify-content: space-between; padding: 22px 30px 18px; border-bottom: 1px solid var(--line); }
+.head h2 { font-size: 30px; } .wallet { font-size: 26px; display: flex; gap: 10px; align-items: center; }
+.foot { display: flex; gap: 26px; padding: 14px 30px 12px; border-top: 1px solid var(--line); font-size: 22px; color: var(--sand-300); align-items: center; }
+.shop { grid-template-rows: auto 1fr auto; }
+.shop .body { display: grid; grid-template-columns: 230px 1fr 420px; min-height: 0; }
+.rail { padding: 18px 14px; border-inline-end: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.rail a { display: flex; gap: 12px; align-items: center; padding: 12px 14px 9px; border-radius: var(--r-row); font-size: 22px; color: var(--sand-300); }
+.rail a.on { background: var(--saffron); color: var(--clay-900); } .rail a.on img { filter: brightness(0); }
+.items { padding: 20px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-content: start; position: relative; }
+.pen { position: absolute; left: 20px; right: 20px; bottom: 20px; background: rgba(233,216,180,.05); border: 1px dashed var(--line-hi); border-radius: 10px; padding: 18px 20px; }
+.penrow { display: flex; gap: 34px; font-size: 22px; margin: 10px 0 16px; } .pengrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; font-size: 20px; } .pengrid span { display: flex; justify-content: space-between; margin-bottom: 5px; }
+.item { background: var(--clay-700); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; grid-template-columns: 56px 1fr; gap: 14px; }
+.item.on { border-color: var(--saffron); box-shadow: 0 0 0 2px rgba(242,169,59,.35); background: var(--clay-600); }
+.item .ico { width: 56px; height: 56px; border-radius: 10px; background: rgba(233,216,180,.08); display: grid; place-items: center; }
+.item h4 { font-size: 22px; } .item p { font-size: 20px; color: var(--sand-500); margin: 2px 0 8px; }
+.item .pr { font-size: 22px; color: var(--saffron); display: flex; justify-content: space-between; } .item .pr small { color: var(--sand-500); font-size: 20px; }
+.item.no { opacity: .5; } .item.no .pr { color: var(--terracotta); }
+.detail { padding: 24px 26px; border-inline-start: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; }
+.detail h3 { font-size: 30px; } .detail p { font-size: 22px; color: var(--sand-300); line-height: 1.5; }
+.kv { display: flex; justify-content: space-between; font-size: 22px; padding: 9px 0 6px; border-bottom: 1px solid var(--line); }
+.buy { margin-top: auto; background: var(--saffron); color: var(--clay-900); border-radius: 10px; padding: 16px 20px 13px; font-size: 26px; display: flex; justify-content: space-between; align-items: center; position: relative; overflow: hidden; }
+.buy::after { content: ""; position: absolute; inset: auto 55% 0 0; height: 6px; background: var(--clay-900); opacity: .55; } [dir=rtl] .buy::after { inset: auto 0 0 55%; }
+.after { font-size: 20px; color: var(--sand-500); text-align: center; }
+
+.store { grid-template-rows: auto auto 1fr auto; }
+.cap { padding: 16px 30px; display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: center; font-size: 22px; }
+.tiles { padding: 6px 30px 24px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; align-content: start; }
+.tile { background: var(--clay-700); border: 1px solid var(--line); border-radius: 10px; padding: 16px 14px 12px; text-align: center; }
+.tile.on { border-color: var(--saffron); box-shadow: 0 0 0 2px rgba(242,169,59,.35); }
+.tile b { display: block; font-size: 28px; margin-top: 8px; } .tile small { font-size: 20px; color: var(--sand-500); }
+.tile .p { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); font-size: 20px; display: flex; justify-content: space-between; }
+.tile.empty { opacity: .35; border-style: dashed; display: grid; place-items: center; font-size: 20px; color: var(--sand-500); }
+
+.board { grid-template-rows: auto 1fr auto; } .cols { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 0; min-height: 0; }
+.col { padding: 22px 24px; border-inline-end: 1px solid var(--line); } .col:last-child { border: 0; }
+.card { background: var(--clay-700); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-top: 12px; }
+.card.on { border-color: var(--saffron); background: var(--clay-600); } .card h4 { font-size: 24px; margin-bottom: 4px; } .card p { font-size: 20px; color: var(--sand-300); line-height: 1.45; }
+.card .meta { display: flex; justify-content: space-between; font-size: 20px; margin-top: 10px; align-items: center; }
+.chain { display: flex; gap: 6px; margin: 12px 0 4px; } .chain i { flex: 1; height: 6px; border-radius: 3px; background: rgba(233,216,180,.14); } .chain i.d { background: var(--palm); } .chain i.n { background: var(--saffron); }
+.tag { font-size: 20px; padding: 3px 10px 1px; border-radius: 12px; background: rgba(233,216,180,.1); color: var(--sand-300); } .tag.hot { background: rgba(232,104,74,.2); color: var(--terracotta); }
+
+.day { top: 150px; left: 50%; transform: translateX(-50%); width: 760px; padding: 30px 38px 26px; }
+.day .net { font-size: 76px; line-height: 1; margin: 10px 0 4px; } .day .net small { font-size: 28px; color: var(--sand-500); }
+.day .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 34px; margin-top: 18px; }
+.day .tomorrow { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; font-size: 22px; align-items: center; }
+.spark { display: flex; align-items: flex-end; gap: 5px; height: 46px; } .spark i { width: 14px; background: rgba(233,216,180,.2); border-radius: 3px 3px 0 0; } .spark i.t { background: var(--saffron); }
+
+.mainmenu { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(18,13,9,.9) 0, rgba(18,13,9,.66) 30%, rgba(18,13,9,0) 58%); }
+[dir=rtl] .mainmenu { background: linear-gradient(270deg, rgba(18,13,9,.9) 0, rgba(18,13,9,.66) 30%, rgba(18,13,9,0) 58%); }
+.mm { position: absolute; top: 110px; inset-inline-start: 120px; width: 470px; } .mm img.logo { width: 400px; margin-bottom: 34px; }
+.mm a { display: flex; justify-content: space-between; align-items: baseline; padding: 15px 22px 11px; font-size: 26px; border-radius: var(--r-row); color: var(--sand-300); margin-bottom: 6px; }
+.mm a.on { background: var(--saffron); color: var(--clay-900); } .mm a small { font-size: 20px; opacity: .75; }
+.ver { position: absolute; bottom: 30px; inset-inline-start: 120px; font-size: 20px; color: var(--sand-500); }
+.hint { position: absolute; bottom: 30px; inset-inline-end: 60px; font-size: 22px; color: var(--sand-300); }
+
+.lb { position: absolute; left: 0; right: 0; height: 119px; background: #000; } .lb.t { top: 0; } .lb.b { bottom: 0; }
+.caption { position: absolute; left: 16%; right: 16%; bottom: 150px; text-align: center; font-size: 38px; line-height: 1.35; text-shadow: 0 2px 10px rgba(0,0,0,.9), 0 0 2px #000; }
+.skip { position: absolute; bottom: 42px; inset-inline-end: 60px; font-size: 22px; color: var(--sand-300); z-index: 2; }
+.tok { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; width: 1920px; } .tok div { height: 92px; border-radius: 8px; padding: 10px; font-size: 20px; display: flex; flex-direction: column; justify-content: flex-end; border: 1px solid var(--line); }
+.note { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); font-size: 13px; color: rgba(246,237,220,.5); font-family: sans-serif; font-weight: 400; }
+
+/* pass 2: bigger type, sunset warmth inside the sheets, art cards, currency as a coin, captions on the bar */
+.scrim { background: linear-gradient(180deg, rgba(74,30,40,.50), rgba(120,52,24,.42) 45%, rgba(18,13,9,.80)); backdrop-filter: blur(5px) saturate(1.15); }
+.panel.sheet { background: linear-gradient(180deg, rgba(62,30,26,.95) 0, rgba(44,27,18,.95) 22%, rgba(31,22,15,.96) 100%); border-color: rgba(255,200,110,.22); left: 110px; right: 110px; top: 70px; bottom: 70px; }
+.head { border-bottom: 0; position: relative; background: linear-gradient(90deg, rgba(242,169,59,.16), rgba(232,104,74,.10) 55%, rgba(120,60,110,.10)); border-radius: 12px 12px 0 0; }
+.head::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, #F2A93B, #E8684A 55%, #7A3C6E); }
+.head h2 { font-size: 36px; }
+.coin { display: inline-block; width: .82em; height: .82em; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFE08A, #F2A93B 60%, #B9741C); box-shadow: inset 0 0 0 2px rgba(120,70,10,.55); vertical-align: -.08em; margin-inline-end: .28em; }
+.shop .body { grid-template-columns: 250px 1fr 470px; }
+.items { grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 22px; }
+.item { display: block; padding: 0; overflow: hidden; border-radius: 12px; }
+.item .ico { width: 100%; height: 132px; border-radius: 0; background: linear-gradient(180deg, #7A3C6E 0, #E8684A 55%, #F2A93B 100%); position: relative; }
+.item .ico::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 34px; background: linear-gradient(180deg, #3F5A34, #2E4426); }
+.item .ico img { width: 96px; height: 96px; position: relative; z-index: 1; filter: brightness(0) saturate(100%) invert(8%) sepia(20%) saturate(900%) hue-rotate(350deg); opacity: .92; margin-top: 14px; }
+.item .tx { padding: 12px 16px 12px; }
+.item h4 { font-size: 24px; } .item p { font-size: 20px; margin: 0 0 6px; } .item .pr { font-size: 24px; align-items: baseline; } .item .pr small { font-size: 18px; }
+.item.no .ico { filter: grayscale(.7) brightness(.7); }
+.pen { position: static; grid-column: 1 / -1; padding: 14px 20px; } .penrow { margin: 6px 0 10px; font-size: 22px; } .pengrid { font-size: 20px; }
+.detail h3 { font-size: 38px; } .detail p, .kv { font-size: 21px; } .buy { font-size: 26px; } .after { font-size: 20px; }
+.tiles { grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.tile { padding: 0; overflow: hidden; border-radius: 12px; text-align: start; }
+.tile .art { height: 150px; background: linear-gradient(180deg, #7A3C6E 0, #E8684A 55%, #F2A93B 100%); display: grid; place-items: center; position: relative; }
+.tile .art::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 26px; background: linear-gradient(180deg, #3F5A34, #2E4426); }
+.tile .art img { width: 104px; height: 104px; z-index: 1; filter: brightness(0) saturate(100%) invert(8%) sepia(20%) saturate(900%) hue-rotate(350deg); }
+.tile .tx { padding: 10px 16px 12px; } .tile b { font-size: 34px; margin: 0; display: inline; } .tile small { font-size: 20px; margin-inline-start: 8px; }
+.tile .p { font-size: 20px; }
+.tile.empty { min-height: 230px; font-size: 20px; }
+.card { background: linear-gradient(180deg, rgba(70,40,28,.9), rgba(46,34,24,.9)); padding: 18px 20px; } .card h4 { font-size: 25px; } .card p { font-size: 21px; } .card .meta { font-size: 20px; }
+.card.on { background: linear-gradient(180deg, rgba(110,58,30,.95), rgba(61,46,33,.95)); }
+.tag { font-size: 18px; }
+.lb { height: 150px; } .caption { bottom: 0; height: 150px; display: grid; place-items: center; font-size: 36px; line-height: 1.25; left: 10%; right: 10%; }
+.skip { bottom: auto; top: 54px; }
+.clock { width: 370px; } .mission { width: 370px; top: 222px; } .guide { width: 410px; top: 380px; } .guide li { font-size: 21px; }
+.clock .time { font-size: 52px; } .minimap { width: 270px; height: 270px; } .gauge { width: 430px; }
+.day { width: 860px; } .mm a { font-size: 30px; }
+</style>
+</head>
+<body>
+<h1 class="doc">Mazraa UI direction: "Dar" (دار)</h1>
+<p class="doc">Warm clay surfaces, sand text, one saffron accent, palm green for good news, an eight-point star as the only ornament. 1920×1080 frames. Backdrops are the repo's own key art, not game screenshots.</p>
+
+<h2 class="cap">Tokens</h2>
+<div class="tok" id="tokens">
+  <div style="background:#1A130D">clay-900 #1A130D<br>scrim</div><div style="background:#231A12">clay-800 #231A12<br>panel</div>
+  <div style="background:#2E2218">clay-700 #2E2218<br>card</div><div style="background:#3D2E21">clay-600 #3D2E21<br>hover</div>
+  <div style="background:#F6EDDC;color:#1A130D">sand-100 #F6EDDC<br>text</div><div style="background:#D8C6A2;color:#1A130D">sand-300 #D8C6A2<br>secondary</div>
+  <div style="background:#F2A93B;color:#1A130D">saffron #F2A93B<br>accent, focus</div><div style="background:#7CCB6B;color:#1A130D">palm #7CCB6B<br>good</div>
+</div>
+
+<h2 class="cap">1. HUD on foot, first day (English)</h2>
+<div class="screen world" id="s1">
+  <div class="panel prompt"><span class="key">E</span>Harvest tomatoes <span class="muted">· 72 kg ready</span></div>
+  <div class="panel clock star">
+    <div class="row"><span class="time">06:40</span><span class="dim" style="font-size:22px"><img class="ic saff" src="assets/weather_sun.png"> 24°</span></div>
+    <div class="sub dim">Day 1 · Spring · Sunny</div>
+    <div class="money"><i class="coin"></i>1,150<span class="good" style="font-size:20px;margin-inline-start:auto">+250</span></div>
+  </div>
+  <div class="panel mission">
+    <div class="eyebrow">Mission 4 of 25</div>
+    <h3>First harvest</h3><p>Harvest 100 kg of vegetables</p>
+    <div class="bar"><i style="width:72%"></i></div>
+    <div class="rew"><span class="dim">72 / 100 kg</span><span class="acc">+250 <i class="coin"></i></span></div>
+  </div>
+  <div class="panel guide star">
+    <div class="eyebrow">Your first day <span class="muted" style="letter-spacing:0">2/5</span></div>
+    <ul style="margin-top:8px"><li class="done">Start the well</li><li class="done">Tune a greenhouse (2 modules)</li><li class="now">Harvest a ripe bed</li><li>Sell a load at the market</li><li>See the next morning</li></ul>
+  </div>
+  <div class="marker" style="left:1010px;top:430px"><i></i><span>Greenhouse 1 · 18 m</span></div>
+  <div class="panel minimap"><div class="land"></div><div class="road"></div><div class="me"></div>
+    <div class="pin" style="left:150px;top:70px"><img src="assets/poi_greenhouse.png"></div><div class="pin" style="left:56px;top:176px;background:var(--sand-300)"><img src="assets/poi_market.png"></div><div class="lab">N ↑ · Home farm</div></div>
+  <div class="toasts"><div class="toast old"><img class="ic sm palm" src="assets/check.png">Mission complete: A healthy greenhouse</div><div class="toast"><img class="ic sm saff" src="assets/crop_tomato.png">Harvested 72 kg of tomatoes</div></div>
+</div>
+
+<h2 class="cap">2. HUD in the tractor (Arabic, mirrored)</h2>
+<div class="screen world" id="s2" dir="rtl">
+  <div class="panel prompt"><span class="key">V</span>نزّل المحراث <span class="muted">· <span class="key" style="margin-inline-start:6px">Q</span>فك المعدّة</span></div>
+  <div class="panel clock star">
+    <div class="row"><span class="time">14:05</span><span class="dim" style="font-size:22px"><img class="ic saff" src="assets/weather_heat.png"> 41°</span></div>
+    <div class="sub dim">اليوم 3 · الربيع · موجة حر</div>
+    <div class="money"><i class="coin"></i>3,480</div>
+  </div>
+  <div class="panel mission">
+    <div class="eyebrow">مهمة 7 من 25</div>
+    <h3>أرض أكبر ومعدّات أكبر</h3><p>سوق الجرار بالمحراث على حقلين</p>
+    <div class="bar"><i style="width:50%"></i></div>
+    <div class="rew"><span class="dim">1 / 2 حقل</span><span class="acc"><bdi dir="ltr">+350</bdi> <i class="coin"></i></span></div>
+  </div>
+  <div class="panel minimap"><div class="land"></div><div class="road"></div><div class="me"></div><div class="pin" style="left:150px;top:70px"><img src="assets/poi_well.png"></div><div class="lab">حقل 2 · قمح</div></div>
+  <div class="panel gauge">
+    <div class="dial"><div><div><b>23</b><small>كم/س · D2</small></div></div></div>
+    <div><div class="g"><span><span><img class="ic sm" src="assets/fuel.png"> الوقود</span><span>64%</span></span><div class="bar"><i style="width:64%"></i></div></div>
+      <div class="g"><span><span>الصيانة</span><span class="good">جيدة</span></span><div class="bar g"><i style="width:88%"></i></div></div>
+      <div class="g" style="margin:0"><span><span><img class="ic sm" src="assets/implement_plow.png"> المحراث</span><span class="acc">نازل</span></span></div></div>
+  </div>
+  <div class="toasts"><div class="toast"><img class="ic sm saff" src="assets/implement_plow.png">الحقل 2 اتحرث · 35 / 35</div></div>
+</div>
+
+<h2 class="cap">3. Shop: what it does, what it pays back, hold to buy</h2>
+<div class="screen world" id="s3"><div class="scrim"></div>
+  <div class="panel sheet shop star">
+    <div class="head"><h2>Farm Shop</h2><div class="wallet"><i class="coin"></i>3,480</div></div>
+    <div class="body">
+      <div class="rail"><a><img class="ic" src="assets/seed_bag.png">Seeds</a><a><img class="ic" src="assets/warehouse.png">Feed</a><a class="on"><img class="ic" src="assets/animal_cow.png">Animals</a><a><img class="ic" src="assets/implement_plow.png">Tools</a><a><img class="ic" src="assets/star.png">Upgrades</a></div>
+      <div class="items">
+<div class="item "><div class="ico" style="display:grid;place-items:start center"><img src="assets/animal_chicken.png"></div><div class="tx"><h4>Chicken</h4><p>Eggs every 25 s</p><div class="pr"><span><i class="coin"></i>300</span><small>own 4 / 12</small></div></div></div>
+<div class="item on"><div class="ico" style="display:grid;place-items:start center"><img src="assets/animal_sheep.png"></div><div class="tx"><h4>Sheep</h4><p>Wool every 90 s</p><div class="pr"><span><i class="coin"></i>2,500</span><small>own 0 / 6</small></div></div></div>
+<div class="item no"><div class="ico" style="display:grid;place-items:start center"><img src="assets/animal_cow.png"></div><div class="tx"><h4>Cow</h4><p>Milk every 60 s</p><div class="pr"><span><i class="coin"></i>6,000</span><small>need 2,520 more</small></div></div></div>
+<div class="item "><div class="ico" style="display:grid;place-items:start center"><img src="assets/animal_goat.png"></div><div class="tx"><h4>Goat</h4><p>Milk every 45 s</p><div class="pr"><span><i class="coin"></i>1,200</span><small>own 0 / 8</small></div></div></div>
+<div class="item no"><div class="ico" style="display:grid;place-items:start center"><img src="assets/animal_camel.png"></div><div class="tx"><h4>Camel</h4><p>Milk and rides</p><div class="pr"><span><i class="coin"></i>9,500</span><small>need 6,020 more</small></div></div></div>
+<div class="item "><div class="ico" style="display:grid;place-items:start center"><img src="assets/animal_bee.png"></div><div class="tx"><h4>Beehive</h4><p>Honey every day</p><div class="pr"><span><i class="coin"></i>1,800</span><small>own 1 / 4</small></div></div></div>
+        <div class="pen"><div class="eyebrow">In your pen now</div>
+          <div class="penrow"><span><img class="ic" src="assets/animal_chicken.png"> 4 chickens</span><span><img class="ic" src="assets/animal_sheep.png"> 0 sheep</span><span><img class="ic" src="assets/animal_cow.png"> 0 cows</span></div>
+          <div class="pengrid"><div><span><span class="dim">Feed</span><span>5 / 20</span></span><div class="bar r"><i style="width:25%"></i></div></div><div><span><span class="dim">Water trough</span><span>80%</span></span><div class="bar g"><i style="width:80%"></i></div></div><div><span><span class="dim">Clean</span><span>62%</span></span><div class="bar"><i style="width:62%"></i></div></div></div>
+          <div class="muted" style="font-size:20px;margin-top:12px">Feed is low: a sheep will not give wool on an empty trough</div></div>
+      </div>
+      <div class="detail">
+        <div class="eyebrow">Animals</div><h3>Sheep</h3>
+        <p>Gives 2 wool every 90 seconds while the trough has feed and water</p>
+        <div><div class="kv"><span class="dim">Earns</span><span>about <i class="coin"></i>60 a minute</span></div><div class="kv"><span class="dim">Pays for itself in</span><span>42 min</span></div><div class="kv"><span class="dim">Eats</span><span>1 feed per cycle</span></div><div class="kv"><span class="dim">Pen space</span><span class="good">6 free</span></div></div>
+        <div class="buy"><span>Hold <span class="key" style="margin:0 6px">Enter</span> to buy</span><span>2,500</span></div>
+        <div class="after">You will have <i class="coin"></i>980 left · Undo for 5 seconds after buying</div>
+      </div>
+    </div>
+    <div class="foot"><span><span class="key">Q</span><span class="key">E</span>Category</span><span><span class="key">↑</span><span class="key">↓</span>Item</span><span><span class="key">Enter</span>Buy</span><span style="margin-inline-start:auto"><span class="key">Esc</span>Close</span></div>
+  </div>
+</div>
+
+<h2 class="cap">4. Storage: what you have, what it is worth today</h2>
+<div class="screen world" id="s4"><div class="scrim"></div>
+  <div class="panel sheet store star">
+    <div class="head"><h2>Farm storage</h2><div class="wallet"><span class="muted" style="font-size:20px">Worth today</span> <i class="coin"></i>4,912</div></div>
+    <div class="cap"><div><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span class="dim">Space used</span><span>612 / 1,000 kg</span></div><div class="bar"><i style="width:61%"></i></div></div><div class="tag">Truck holds 250 kg</div></div>
+    <div class="tiles">
+<div class="tile on"><div class="art"><img src="assets/crop_tomato.png"></div><div class="tx"><b>240</b><small>kg tomatoes</small><div class="p"><span><i class="coin"></i>10 / kg</span><span class="good">▲ 8%</span></div></div></div>
+<div class="tile "><div class="art"><img src="assets/crop_wheat.png"></div><div class="tx"><b>140</b><small>kg wheat</small><div class="p"><span><i class="coin"></i>7 / kg</span><span class="muted">–</span></div></div></div>
+<div class="tile "><div class="art"><img src="assets/crop_watermelon.png"></div><div class="tx"><b>120</b><small>kg watermelon</small><div class="p"><span><i class="coin"></i>4 / kg</span><span class="bad">▼ 12%</span></div></div></div>
+<div class="tile "><div class="art"><img src="assets/crop_dates.png"></div><div class="tx"><b>60</b><small>kg dates</small><div class="p"><span><i class="coin"></i>20 / kg</span><span class="good">▲ 5%</span></div></div></div>
+<div class="tile "><div class="art"><img src="assets/egg.png"></div><div class="tx"><b>86</b><small>eggs</small><div class="p"><span><i class="coin"></i>4 each</span><span class="good">▲ 3%</span></div></div></div>
+<div class="tile "><div class="art"><img src="assets/milk.png"></div><div class="tx"><b>26</b><small>L milk</small><div class="p"><span><i class="coin"></i>25 / L</span><span class="muted">–</span></div></div></div>
+<div class="tile empty">Empty</div>
+<div class="tile empty">Empty</div>
+    <div class="pen" style="grid-column:1/-1"><div class="eyebrow">On the truck</div><div class="penrow"><span><img class="ic" src="assets/vehicle_pickup.png"> 0 / 250 kg loaded</span><span class="muted">Pick a good and press Enter: the best price today is tomatoes</span></div><div class="bar"><i style="width:0%"></i></div></div>
+    </div>
+    <div class="foot"><span><span class="key">Enter</span>Put on the truck</span><span><span class="key">X</span>Sort by value</span><span><span class="key">M</span>Market prices</span><span style="margin-inline-start:auto"><span class="key">Esc</span>Close</span></div>
+  </div>
+</div>
+
+<h2 class="cap">5. Mission board (Arabic)</h2>
+<div class="screen world" id="s5" dir="rtl"><div class="scrim"></div>
+  <div class="panel sheet board star">
+    <div class="head"><h2>لوحة الشغل</h2><div class="wallet"><img class="ic saff" src="assets/flag.png"><span style="font-size:22px" class="dim">6 من 25 مهمة</span></div></div>
+    <div class="cols">
+      <div class="col"><div class="eyebrow">القصة</div>
+        <div class="chain"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="n"></i><i></i><i></i><i></i></div>
+        <div class="card on"><h4>أرض أكبر ومعدّات أكبر</h4><p>سوق الجرار بالمحراث على حقلين</p><div class="bar" style="margin-top:10px"><i style="width:50%"></i></div><div class="meta"><span class="dim">1 / 2 حقل</span><span class="acc"><bdi dir="ltr">+350</bdi> <i class="coin"></i></span></div></div>
+        <div class="card"><h4 class="dim">مزرعة بالمكن</h4><p>اعمل 4 شغلات بمعدّات الجرار</p><div class="meta"><span class="muted">الجاية</span><span class="muted"><bdi dir="ltr">+300</bdi> <i class="coin"></i></span></div></div>
+        <div class="card"><h4 class="dim">اتعرّف على عربية المزرعة</h4><p>اركب العربية النص نقل عند منطقة التحميل</p><div class="meta"><span class="muted">بعدها</span><span class="muted"><bdi dir="ltr">+100</bdi> <i class="coin"></i></span></div></div>
+      </div>
+      <div class="col"><div class="eyebrow">عقود المشترين</div>
+        <div class="card"><h4>مطعم البلد</h4><p>200 كجم طماطم</p><div class="bar g" style="margin-top:10px"><i style="width:80%"></i></div><div class="meta"><span class="tag hot">آخر يوم بكرة</span><span class="acc"><bdi dir="ltr">+25%</bdi> على السعر</span></div></div>
+        <div class="card"><h4>فرن الحي</h4><p>150 كجم قمح</p><div class="bar" style="margin-top:10px"><i style="width:35%"></i></div><div class="meta"><span class="tag">فاضل 4 أيام</span><span class="acc"><bdi dir="ltr">+15%</bdi> على السعر</span></div></div>
+      </div>
+      <div class="col"><div class="eyebrow">شغل النهارده</div>
+        <div class="card"><h4>املا حوض المية</h4><p>الحيوانات عطشانة</p><div class="meta"><span class="tag">الحظيرة</span><span class="acc"><bdi dir="ltr">+40</bdi> <i class="coin"></i></span></div></div>
+        <div class="card"><h4>بيع 50 بيضة</h4><p>السعر عالي النهارده</p><div class="meta"><span class="tag">السوق</span><span class="acc"><bdi dir="ltr">+60</bdi> <i class="coin"></i></span></div></div>
+        <div class="card"><h4 class="dim">نضّف الحظيرة</h4><p class="muted">خلصت</p><div class="meta"><span class="good">تم</span><span class="muted"><bdi dir="ltr">+30</bdi> <i class="coin"></i></span></div></div>
+      </div>
+    </div>
+    <div class="foot"><span><span class="key">Enter</span>تتبّع على الخريطة</span><span><span class="key">Q</span><span class="key">E</span>العمود</span><span style="margin-inline-start:auto"><span class="key">Esc</span>إغلاق</span></div>
+  </div>
+</div>
+
+<h2 class="cap">6. Day-end summary (never pauses, closes by itself)</h2>
+<div class="screen world" id="s6" style="filter:none">
+  <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,13,9,.55),rgba(18,13,9,.15) 60%)"></div>
+  <div class="panel day star">
+    <div class="eyebrow">Day 3 done</div>
+    <div class="net good">+950</div>
+    <div class="spark" style="position:absolute;top:44px;inset-inline-end:38px"><i style="height:30%"></i><i style="height:55%"></i><i class="t" style="height:100%"></i></div>
+    <div class="grid">
+      <div class="kv"><span class="dim">Income</span><span>+1,250</span></div><div class="kv"><span class="dim">Expenses</span><span>-300</span></div>
+      <div class="kv"><span class="dim">Harvested</span><span>180 kg</span></div><div class="kv"><span class="dim">Sold</span><span>120 kg</span></div>
+      <div class="kv"><span class="dim">Missions done</span><span>2</span></div><div class="kv"><span class="dim">Animals born</span><span>1</span></div>
+    </div>
+    <div class="tomorrow"><span><span class="muted">Today</span> &nbsp; <img class="ic sm saff" src="assets/weather_heat.png"> Spring · Heatwave</span><span><span class="acc">Next job</span> &nbsp; Mechanised farm</span></div>
+  </div>
+  <div class="hint"><span class="key">Backspace</span>Close</div>
+</div>
+
+<h2 class="cap">7. Main menu</h2>
+<div class="screen najd" id="s7">
+  <div class="mainmenu"></div>
+  <div class="mm"><img class="logo" src="assets/mazraa_logo_en.png">
+    <a class="on"><span>Continue</span><small>Home farm · Day 3</small></a><a><span>Career</span></a><a><span>Multiplayer</span></a><a><span>Achievements</span></a><a><span>Settings</span></a><a><span>Credits</span></a><a><span>Quit</span></a></div>
+  <div class="ver">0.9.0 · Almadarek Games</div>
+  <div class="hint"><span class="key">Enter</span>Choose &nbsp; <span class="key">L</span>العربية</div>
+</div>
+
+<h2 class="cap">8. Cutscene frame: arrival (Arabic caption, letterbox, skip)</h2>
+<div class="screen najd" id="s8" dir="rtl">
+  <div class="lb t"></div><div class="lb b"></div>
+  <div class="caption">مزرعة جدك بقت بتاعتك</div>
+  <div class="skip"><span class="key">Enter</span>تخطّي</div>
+</div>
+
+<h2 class="cap">9. Cutscene frame: next-map teaser</h2>
+<div class="screen delta" id="s9">
+  <div class="lb t"></div><div class="lb b"></div>
+  <div class="caption">Far to the west a green delta is waiting<br>new land, new crops</div>
+  <div class="skip"><span class="key">Enter</span>Skip</div>
+</div>
+</body>
+</html>

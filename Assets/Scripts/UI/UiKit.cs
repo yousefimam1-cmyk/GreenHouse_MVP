@@ -12,31 +12,33 @@ using UnityEngine.UI;
 public static class UiTheme
 {
     // surfaces
-    public static readonly Color Glass = new Color(0.078f, 0.086f, 0.098f, 0.9f);
-    public static readonly Color GlassStrong = new Color(0.05f, 0.06f, 0.07f, 0.95f);
-    public static readonly Color Scrim = new Color(0.02f, 0.025f, 0.03f, 1f);
-    public static readonly Color Row = new Color(1f, 1f, 1f, 0.05f);
-    public static readonly Color RowHover = new Color(1f, 1f, 1f, 0.1f);
-    public static readonly Color Track = new Color(1f, 1f, 1f, 0.1f);
-    public static readonly Color Stroke = new Color(1f, 1f, 1f, 0.12f);
+    // "Dar" palette (docs/ux/DESIGN.md): warm clay surfaces, sand text, saffron accent
+    public static readonly Color Glass = new Color(0.137f, 0.102f, 0.071f, 0.93f);
+    public static readonly Color GlassStrong = new Color(0.137f, 0.102f, 0.071f, 0.96f);
+    public static readonly Color Scrim = new Color(0.102f, 0.075f, 0.051f, 1f);
+    public static readonly Color Row = new Color(0.914f, 0.847f, 0.706f, 0.06f);
+    public static readonly Color RowHover = new Color(0.914f, 0.847f, 0.706f, 0.12f);
+    public static readonly Color Track = new Color(0.914f, 0.847f, 0.706f, 0.12f);
+    public static readonly Color Stroke = new Color(0.914f, 0.847f, 0.706f, 0.14f);
     // accent (focus, selection, headings) - the only saturated colour of the chrome
     public static readonly Color Accent = new Color(0.949f, 0.663f, 0.231f);
     public static readonly Color AccentHi = new Color(1f, 0.784f, 0.431f);
     // text
-    public static readonly Color Text = new Color(0.96f, 0.95f, 0.92f);
-    public static readonly Color TextDim = new Color(0.96f, 0.95f, 0.92f, 0.68f);
-    public static readonly Color TextMuted = new Color(0.96f, 0.95f, 0.92f, 0.45f);
-    public static readonly Color Ink = new Color(0.07f, 0.08f, 0.09f);
+    public static readonly Color Text = new Color(0.965f, 0.929f, 0.863f);
+    public static readonly Color TextDim = new Color(0.847f, 0.776f, 0.635f);      // solid colours: better contrast than alpha
+    public static readonly Color TextMuted = new Color(0.651f, 0.584f, 0.478f);
+    public static readonly Color Ink = new Color(0.102f, 0.075f, 0.051f);
     // status
     public static readonly Color Good = new Color(0.486f, 0.796f, 0.42f);
     public static readonly Color Warn = new Color(0.949f, 0.757f, 0.306f);
-    public static readonly Color Bad = new Color(0.937f, 0.416f, 0.353f);
+    public static readonly Color Bad = new Color(0.910f, 0.408f, 0.290f);
     public static readonly Color Info = new Color(0.498f, 0.722f, 0.902f);
     // the same colours for TMP rich text
-    public const string AccentHex = "#F2A93B", TextHex = "#F5F2EB", DimHex = "#F5F2EBAD", MutedHex = "#F5F2EB73", InkHex = "#121417",
-        GoodHex = "#7CCB6B", WarnHex = "#F2C14E", BadHex = "#EF6A5A", InfoHex = "#7FB8E6";
+    public const string AccentHex = "#F2A93B", TextHex = "#F6EDDC", DimHex = "#D8C6A2", MutedHex = "#A6957A", InkHex = "#1A130D",
+        GoodHex = "#7CCB6B", WarnHex = "#F2C14E", BadHex = "#E8684A", InfoHex = "#7FB8E6";
     // type scale (px at 1080p)
-    public const float Caption = 15f, Small = 17f, Body = 20f, Lead = 24f, Heading = 30f, Display = 44f, Hero = 96f;
+    // raised in the UX pass: body 22 and HUD labels 20 at 1080p (they read too small on a TV-distance 1080p screen)
+    public const float Caption = 17f, Small = 20f, Body = 22f, Lead = 26f, Heading = 32f, Display = 44f, Hero = 96f;
     // spacing: 4 px grid
     public const float S1 = 4f, S2 = 8f, S3 = 12f, S4 = 16f, S5 = 24f, S6 = 32f, S7 = 48f;
     /// <summary>Distance of HUD blocks from the screen edge.</summary>

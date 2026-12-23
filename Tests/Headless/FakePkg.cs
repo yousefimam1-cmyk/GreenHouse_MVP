@@ -18,7 +18,7 @@ namespace TMPro
     public enum TextAlignmentOptions { TopLeft, TopRight, Top, Center, Left, Right, MidlineLeft, MidlineRight }
     public enum TextWrappingModes { NoWrap, Normal }
     [Flags] public enum FontStyles { Normal = 0, Bold = 1 }
-    public class TMP_Text : UnityEngine.UI.Graphic { public string text; public TMP_FontAsset font; public float fontSize; public float alpha; public bool richText; public TextAlignmentOptions alignment; public TextWrappingModes textWrappingMode; public FontStyles fontStyle; public float lineSpacing; }
+    public class TMP_Text : UnityEngine.UI.Graphic { public string text; public TMP_FontAsset font; public float fontSize; public float alpha; public bool richText; public TextAlignmentOptions alignment; public TextWrappingModes textWrappingMode; public FontStyles fontStyle; public float lineSpacing; public UnityEngine.Vector4 margin; public UnityEngine.Vector2 GetPreferredValues(string s) => new UnityEngine.Vector2((s ?? "").Length * fontSize * 0.5f, fontSize); }
     public class TextMeshProUGUI : TMP_Text { }
     public class TextMeshPro : TMP_Text { }
 }
@@ -95,7 +95,7 @@ namespace DG.Tweening
         public static int DOKill(this UnityEngine.Component c, bool complete = false) => 0;
         public static T SetRelative<T>(this T t, bool b) where T : Tween => t; public static T SetEase<T>(this T t, Ease e) where T : Tween => t;
         public static T SetLoops<T>(this T t, int l, LoopType lt) where T : Tween => t; public static T SetLink<T>(this T t, UnityEngine.GameObject g) where T : Tween => t;
-        public static T OnComplete<T>(this T t, TweenCallback c) where T : Tween => t;
+        public static T OnComplete<T>(this T t, TweenCallback c) where T : Tween => t; public static T SetUpdate<T>(this T t, bool independent) where T : Tween => t;
     }
 }
 

@@ -137,6 +137,7 @@ public class ControlsTutorial : MonoBehaviour
         if (t == null) return;
         var f = Loc.ArabicFont;            // Tajawal Bold has Latin and Arabic: Mazraa's brand font in both languages.
         if (f != null) t.font = f;
+        ArabicAutoWrap.Ensure(t);   // wrapped Arabic must read top-down (Loc.ApplyFont does this for everything else)
         t.raycastTarget = false;
         t.textWrappingMode = TextWrappingModes.Normal;
     }

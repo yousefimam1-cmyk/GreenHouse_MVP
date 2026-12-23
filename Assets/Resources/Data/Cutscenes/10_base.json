@@ -1,0 +1,73 @@
+{
+ "cutscenes": [
+  {
+   "id": "arrival", "trigger": "newGame", "region": "najd", "once": true, "pauseWorld": false, "letterbox": true,
+   "shots": [
+    {"anchor": "farm", "from": {"x": -46, "y": 24, "z": -52}, "to": {"x": -30, "y": 15, "z": -34}, "look": {"x": 0, "y": 2, "z": 0},
+     "duration": 6, "fovFrom": 46, "fovTo": 42, "ease": "out", "cut": "fade",
+     "en": "Your grandfather's farm is yours now", "ar": "مزرعة جدك بقت بتاعتك"},
+    {"anchor": "well", "from": {"x": 5, "y": 1.6, "z": -6}, "to": {"x": 2.5, "y": 2.2, "z": -4}, "look": {"x": 0, "y": 1.2, "z": 0},
+     "duration": 4.5, "fovFrom": 40, "fovTo": 36, "ease": "inout", "cut": "fade",
+     "en": "The old well still has water - start there", "ar": "البير القديم لسه فيه مية - ابدأ منه"},
+    {"anchor": "farm", "from": {"x": 14, "y": 3, "z": -16}, "to": {"x": 8, "y": 3.5, "z": -13}, "look": {"x": 0, "y": 2.5, "z": 0},
+     "duration": 4.5, "fovFrom": 44, "fovTo": 44, "ease": "inout", "cut": "fade",
+     "en": "Bring the greenhouses back to life", "ar": "رجّع الصوب للحياة"},
+    {"anchor": "player", "from": {"x": 2.5, "y": 2.4, "z": -7}, "to": {"x": 0.6, "y": 1.9, "z": -3.2}, "look": {"x": 0, "y": 1.5, "z": 6},
+     "duration": 4.5, "fovFrom": 50, "fovTo": 55, "ease": "out", "cut": "fade",
+     "en": "Follow the orange marker for your next job", "ar": "امشي ورا العلامة البرتقالي لشغلتك الجاية"}
+   ]
+  },
+  {
+   "id": "first_harvest", "trigger": "firstHarvest", "region": "", "once": true, "pauseWorld": false, "letterbox": true,
+   "shots": [
+    {"anchor": "player", "from": {"x": -1.8, "y": 1.2, "z": 3.4}, "to": {"x": 1.8, "y": 1.5, "z": 3.8}, "look": {"x": 0, "y": 1.1, "z": 0},
+     "duration": 4, "fovFrom": 38, "fovTo": 38, "ease": "inout", "cut": "fade",
+     "en": "Your first harvest - it goes to the farm storage", "ar": "أول حصاد ليك - راح على مخزن المزرعة"},
+    {"anchor": "truck", "from": {"x": 6, "y": 2.2, "z": 7}, "to": {"x": 4, "y": 1.8, "z": 5.5}, "look": {"x": 0, "y": 1, "z": 0},
+     "duration": 4, "fovFrom": 42, "fovTo": 40, "ease": "out", "cut": "fade",
+     "en": "Load the truck and sell it at the market", "ar": "حمّل العربية وبيعه في السوق"}
+   ]
+  },
+  {
+   "id": "first_vehicle", "trigger": "firstVehicle", "region": "", "once": true, "pauseWorld": true, "letterbox": true,
+   "shots": [
+    {"anchor": "vehicle", "from": {"x": 5.5, "y": 1.1, "z": 7.5}, "to": {"x": -5.5, "y": 1.6, "z": 7}, "look": {"x": 0, "y": 1.3, "z": 0},
+     "duration": 5, "fovFrom": 36, "fovTo": 36, "ease": "inout", "cut": "fade",
+     "en": "Machines do in minutes what hands do in days", "ar": "المكنة تخلّص في دقايق شغل أيام"},
+    {"anchor": "vehicle", "from": {"x": 0, "y": 3.2, "z": -9}, "to": {"x": 0, "y": 4.2, "z": -12}, "look": {"x": 0, "y": 1.5, "z": 8},
+     "duration": 3.5, "fovFrom": 52, "fovTo": 56, "ease": "out", "cut": "cut",
+     "en": "Watch the fuel and park on the green pad to refill", "ar": "خلّي بالك من الوقود واركن على المربع الأخضر تموّن"}
+   ]
+  },
+  {
+   "id": "day_end", "trigger": "dayEnd", "region": "", "once": true, "pauseWorld": false, "letterbox": true,
+   "shots": [
+    {"anchor": "farm", "from": {"x": -30, "y": 9, "z": 22}, "to": {"x": -22, "y": 12, "z": 30}, "look": {"x": 0, "y": 3, "z": 0},
+     "duration": 5.5, "fovFrom": 40, "fovTo": 44, "ease": "inout", "cut": "fade",
+     "en": "A new day on the farm - prices and weather change every morning", "ar": "يوم جديد في المزرعة - الأسعار والجو بيتغيروا كل صبح"}
+   ]
+  },
+  {
+   "id": "sandstorm", "trigger": "sandstorm", "region": "", "once": true, "pauseWorld": false, "letterbox": true,
+   "shots": [
+    {"anchor": "farm", "from": {"x": 40, "y": 7, "z": 0}, "to": {"x": 30, "y": 5, "z": 4}, "look": {"x": -60, "y": 6, "z": 0},
+     "duration": 5, "fovFrom": 58, "fovTo": 50, "ease": "inout", "cut": "fade",
+     "en": "A dust storm is rolling in", "ar": "عاصفة تراب جاية علينا"},
+    {"anchor": "player", "from": {"x": -2.2, "y": 1.7, "z": 4.5}, "to": {"x": -1.4, "y": 1.7, "z": 3.4}, "look": {"x": 0, "y": 1.5, "z": 0},
+     "duration": 4, "fovFrom": 40, "fovTo": 38, "ease": "out", "cut": "cut",
+     "en": "Get under a roof and park the machines until it passes", "ar": "استخبى تحت سقف واركن المكن لحد ما تعدّي"}
+   ]
+  },
+  {
+   "id": "egypt_teaser", "trigger": "missionsDone", "region": "najd", "once": true, "pauseWorld": false, "letterbox": true,
+   "shots": [
+    {"anchor": "farm", "from": {"x": -20, "y": 14, "z": -40}, "to": {"x": -34, "y": 30, "z": -70}, "look": {"x": 0, "y": 2, "z": 0},
+     "duration": 6, "fovFrom": 42, "fovTo": 48, "ease": "inout", "cut": "fade",
+     "en": "This farm is in good hands now", "ar": "المزرعة دي بقت في إيد أمينة"},
+    {"anchor": "farm", "from": {"x": -34, "y": 30, "z": -70}, "to": {"x": -40, "y": 60, "z": -90}, "look": {"x": -400, "y": 40, "z": 300},
+     "duration": 6, "fovFrom": 48, "fovTo": 34, "ease": "inout", "cut": "cut",
+     "en": "Far to the west a green delta is waiting - new land, new crops", "ar": "بعيد ناحية الغرب فيه دلتا خضرا مستنياك - أرض جديدة ومحاصيل جديدة"}
+   ]
+  }
+ ]
+}

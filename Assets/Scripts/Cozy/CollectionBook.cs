@@ -39,7 +39,8 @@ public class CollectionBook : MonoBehaviour
         FieldEvents.Harvested += OnFieldHarvested;
         GameEvents.Custom += OnCustom;
         GameEvents.AnimalBorn += OnAnimal;
-        GameEvents.UpgradeBought += OnAnimal;
+        GameEvents.UpgradeBought += OnBought;
+        GameEvents.PurchaseUndone += OnUndone;
         GameEvents.NewGameStarted += OnNewGame;
         Loc.OnLanguageChanged += Refresh;
         InvokeRepeating(nameof(CheckAnimals), 3f, 5f);
@@ -51,13 +52,14 @@ public class CollectionBook : MonoBehaviour
         FieldEvents.Harvested -= OnFieldHarvested;
         GameEvents.Custom -= OnCustom;
         GameEvents.AnimalBorn -= OnAnimal;
-        GameEvents.UpgradeBought -= OnAnimal;
+        GameEvents.UpgradeBought -= OnBought;
+        GameEvents.PurchaseUndone -= OnUndone;
         GameEvents.NewGameStarted -= OnNewGame;
         Loc.OnLanguageChanged -= Refresh;
         if (Instance == this) Instance = null;
     }
 
-    private void OnNewGame() { Load(); Refresh(); }
+    private void OnNewGame() { boughtNew = ""; Load(); Refresh(); }
 
     /// <summary>Add an entry (category: crops, animals, fish, sponsors, feats). Returns true when it is new.</summary>
     public static bool Record(string category, string id)
@@ -77,6 +79,23 @@ public class CollectionBook : MonoBehaviour
     private void OnHarvested(Cropbed bed, float kg) { if (bed != null && bed.Crop != null) Record("crops", bed.Crop.id); }
     private void OnFieldHarvested(FarmField p, string crop, float kg) => Record("crops", crop);
     private void OnAnimal(string id) => CheckAnimals();
+
+    private string boughtNew = "";   // the entry the last purchase opened: taking the purchase back closes it again
+    private void OnBought(string id)
+    {
+        bool had = Has("animals", id);
+        CheckAnimals();
+        boughtNew = !had && Has("animals", id) ? id : "";
+    }
+    private void OnUndone(string id, int refund)
+    {
+        if (boughtNew == "" || boughtNew != id) return;
+        boughtNew = "";
+        if (EconomyManager.Instance != null && EconomyManager.Instance.Owned(id) > 0) return;
+        found["animals"].Remove(id);
+        CozyFx.SaveSet("mazraa.cozy.book.animals", found["animals"]);
+        Refresh();
+    }
 
     private void OnCustom(string type, float amount)
     {

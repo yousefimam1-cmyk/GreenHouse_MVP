@@ -288,8 +288,52 @@ public class EconomyManager : MonoBehaviour
         else if (id.StartsWith("seed_")) seeds[id.Substring(5)] = Seeds(id.Substring(5)) + 1;
         Save();
         GameEvents.RaiseMoneyChanged(Money);
+        LastRebate = 0; LastBuyFinal = false;
         GameEvents.RaiseUpgradeBought(id);
         return true;
+    }
+
+    // Buy + undo must leave no trace: the shopkeeper's cash back is kept out of the refund, and every system that reacts to
+    // UpgradeBought takes its own step back on PurchaseUndone (XP, achievements, collection book, learn cards, herd record,
+    // preferred seed). A step that cannot be taken back (level up, achievement unlocked) calls KeepBuy: no undo is offered.
+    /// <summary>Cash back the last purchase earned (Villagers).</summary>
+    public int LastRebate { get; private set; }
+    /// <summary>The last purchase gave a reward that cannot be taken back, so the purchase cannot be either.</summary>
+    public bool LastBuyFinal { get; private set; }
+    public void KeepBuy() => LastBuyFinal = true;
+    public void AddRebate(int amount) { if (amount <= 0) return; LastRebate += amount; AddMoney(amount); }
+
+    /// <summary>The shop can take this purchase back (animals, feed, seeds). Upgrades and feature items cannot be undone.</summary>
+    public bool CanUndoBuy(string id)
+    {
+        if (string.IsNullOrEmpty(id) || NetSession.IsClient) return false;
+        if (id == "feed") return Feed >= Data.feed.units;
+        if (id.StartsWith("seed_")) return FieldCrop(id.Substring(5)) != null && Seeds(id.Substring(5)) >= 1;
+        return Animal(id) != null && Owned(id) >= 1;
+    }
+
+    /// <summary>Take back a purchase made a moment ago: the item goes, the price paid comes back. False when it is no longer there.</summary>
+    public bool UndoBuy(string id, int paid)
+    {
+        if (paid < 0 || !CanUndoBuy(id)) return false;
+        if (id == "feed") Feed -= Data.feed.units;
+        else if (id.StartsWith("seed_")) seeds[id.Substring(5)] = Seeds(id.Substring(5)) - 1;
+        else animalsOwned[id] = Owned(id) - 1;
+        Money += paid;
+        Ledger.Money(paid, Ledger.Purchases);
+        Save();
+        GameEvents.RaiseMoneyChanged(Money);
+        GameEvents.RaisePurchaseUndone(id, paid);
+        return true;
+    }
+
+    /// <summary>What one animal earns a minute at base prices (0 for other items).</summary>
+    public float EarnsPerMinute(string animalId)
+    {
+        var a = Animal(animalId);
+        if (a == null || a.interval <= 0f) return 0f;
+        var g = Good(a.product);
+        return g != null ? a.amount * g.price / a.interval * 60f : 0f;
     }
 
     public int PriceOf(string id)

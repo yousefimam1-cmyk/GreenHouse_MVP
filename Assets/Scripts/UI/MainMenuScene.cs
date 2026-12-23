@@ -143,6 +143,7 @@ public class MainMenuScene : MonoBehaviour
     {
         var f = Loc.ArabicFont;          // Tajawal Bold: Mazraa's font in both languages
         if (f != null) t.font = f;
+        ArabicAutoWrap.Ensure(t);   // wrapped Arabic must read top-down (Loc.ApplyFont does this for everything else)
         t.raycastTarget = false;
     }
 

@@ -41,6 +41,7 @@ public class AnimalPen : MonoBehaviour
     {
         SyncAnimals();
         GameEvents.UpgradeBought += OnBought;
+        GameEvents.PurchaseUndone += OnUndone;
         WorldClock.DayStarted += OnNewDay;
         InvokeRepeating(nameof(SaveState), 5f, 5f);
     }
@@ -48,10 +49,13 @@ public class AnimalPen : MonoBehaviour
     private void OnDestroy()
     {
         GameEvents.UpgradeBought -= OnBought;
+        GameEvents.PurchaseUndone -= OnUndone;
         WorldClock.DayStarted -= OnNewDay;
     }
 
     private void OnBought(string id) => SyncAnimals();
+    // the animal walks out with the refund (HerdManager takes out the right body when there are herd records)
+    private void OnUndone(string id, int refund) { if (HerdManager.Instance == null) SyncAnimals(); }
 
     public Vector3 RandomPoint()
     {

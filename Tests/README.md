@@ -18,6 +18,9 @@ Run without Unity (Linux/macOS with mono, or WSL):
   Assets/Scripts/Input/MoveFeel.cs, which is.
 - `Tests/Headless/CoreTests.cs` covers the Core architecture pieces (Assets/Scripts/Core: tick scheduler + driver, typed signals, save
   schema migrations, content-pack registry) - see docs/ARCHITECTURE.md.
+- `Tests/Headless/UxTests.cs` covers the UX pass (docs/ux): Arabic line wrapping, signed numbers, UI tweens and Reduce motion,
+  cutscene data / timing / camera poses / director (skip, pause menu, world pause), day summary, first-day guide.
+  Quick loop: `cd Tests/Headless && MAZRAA_BUILD_ONLY=1 bash run.sh && MAZRAA_ONLY=Ux MAZRAA_UX_WORLD=1 mono tests.exe ../../Assets/Resources`.
 - `python3 Tests/unused_assets.py . > Tests/UNUSED_ASSETS.md` - assets nothing in the build uses (report only).
 
 On GitHub: `.github/workflows/tests.yml` runs the headless and static tests on every push/PR to mazraa-dev, and the

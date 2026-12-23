@@ -326,7 +326,7 @@ public class PetSystem : MonoBehaviour
             CollectionBook.Record("feats", "falconer");
         }
         SaveData.Save();
-        if (Perch != null) FeedbackFX.Float(Perch.transform.position + Vector3.up * 2.5f, "+" + sar + " SAR", new Color(1f, 0.8f, 0.25f));
+        if (Perch != null) FeedbackFX.Float(Perch.transform.position + Vector3.up * 2.5f, "+" + sar + " " + Loc.Raw("SAR"), new Color(1f, 0.8f, 0.25f));
         CozyFx.Alert(Loc.Display(msg));
         GameEvents.RaiseCustom("flyFalcon", 1f);
     }

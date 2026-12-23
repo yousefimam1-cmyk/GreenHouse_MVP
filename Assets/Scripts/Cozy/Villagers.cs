@@ -194,7 +194,7 @@ public class Villagers : MonoBehaviour
         int price = eco.PriceOf(id);
         if (price <= 0) return;
         int back = Mathf.RoundToInt(price * (h >= 5 ? 0.15f : 0.10f));
-        if (back > 0) eco.AddMoney(back);
+        if (back > 0) eco.AddRebate(back);
     }
 
     private static float BuyerPrice(string good)

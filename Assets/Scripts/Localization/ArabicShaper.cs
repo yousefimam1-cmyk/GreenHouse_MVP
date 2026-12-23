@@ -98,7 +98,12 @@ public static class ArabicShaper
         return sb.ToString();
     }
 
-    private static bool IsLtrStrong(char c) => (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+    // Arabic-Indic digits (U+0660..0669) read left to right inside a number too, so a number is never reversed.
+    private static bool IsLtrStrong(char c) => (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '\u0660' && c <= '\u0669');
+    // "+350" / "-12": a sign right before a digit, at the start or after a space, belongs to the number. Without this the
+    // sign was reordered to the other side of the digits ("350+").
+    private static bool IsNumberSign(string s, int i) =>
+        (s[i] == '+' || s[i] == '-') && i + 1 < s.Length && s[i + 1] >= '0' && s[i + 1] <= '9' && (i == 0 || s[i - 1] == ' ' || s[i - 1] == '(');
     private static bool IsLtrJoiner(char c) => c == '.' || c == ',' || c == ':' || c == '/' || c == '-' || c == '+' || c == ' ' || c == '%';
 
     private static char Mirror(char c)
@@ -120,7 +125,7 @@ public static class ArabicShaper
         int i = 0;
         while (i < s.Length)
         {
-            if (IsLtrStrong(s[i]))
+            if (IsLtrStrong(s[i]) || IsNumberSign(s, i))
             {
                 int j = i + 1, lastStrong = i;
                 while (j < s.Length && (IsLtrStrong(s[j]) || IsLtrJoiner(s[j])))
@@ -136,7 +141,7 @@ public static class ArabicShaper
             else
             {
                 int j = i + 1;
-                while (j < s.Length && !IsLtrStrong(s[j])) j++;
+                while (j < s.Length && !IsLtrStrong(s[j]) && !IsNumberSign(s, j)) j++;
                 tokens.Add((false, s.Substring(i, j - i)));
                 i = j;
             }

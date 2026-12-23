@@ -21,9 +21,13 @@ public class HerdManager : MonoBehaviour
     public const string MedicineId = "animal_medicine", ShadeId = "pen_shade", FansId = "pen_fans";
     public const int MedicinePrice = 250, ShadePrice = 3000, FansPrice = 4500, VetPrice = 800;
 
-    [Serializable] private class SaveFile { public int nextUid = 1; public int medicine; public bool shade, fans; public List<AnimalRecord> animals = new List<AnimalRecord>(); }
+    [Serializable] private class SaveFile { public int nextUid = 1; public int medicine; public bool shade, fans; public List<AnimalRecord> animals = new List<AnimalRecord>(); public List<AnimalRecord> returned = new List<AnimalRecord>(); }
 
     private readonly List<AnimalRecord> animals = new List<AnimalRecord>();
+    // Animals taken back to the shop (undo). The next one bought of that kind is the same animal, so buying and undoing
+    // cannot be used to roll for better genetics. Saved, so a restart does not re-roll either.
+    private readonly List<AnimalRecord> returned = new List<AnimalRecord>();
+    private int boughtUid;
     private System.Random rnd = new System.Random();
     private int nextUid = 1;
     private float syncTimer;
@@ -75,6 +79,7 @@ public class HerdManager : MonoBehaviour
     {
         WorldClock.DayStarted += OnDay;
         GameEvents.UpgradeBought += OnBought;
+        GameEvents.PurchaseUndone += OnUndone;
         GameEvents.NewGameStarted += ResetAll;
         if (!HudLines.Status.Contains(HudLine)) HudLines.Status.Add(HudLine);
         panel = new HerdPanel(transform);
@@ -85,12 +90,39 @@ public class HerdManager : MonoBehaviour
     {
         WorldClock.DayStarted -= OnDay;
         GameEvents.UpgradeBought -= OnBought;
+        GameEvents.PurchaseUndone -= OnUndone;
         GameEvents.NewGameStarted -= ResetAll;
         HudLines.Status.Remove(HudLine);
         if (Instance == this) Instance = null;
     }
 
-    private void OnBought(string id) => Reconcile();
+    private void OnBought(string id)
+    {
+        int before = nextUid, back = returned.Count;
+        Reconcile();
+        var last = animals.FindLast(a => a.species == id);
+        boughtUid = last != null && (last.uid >= before || returned.Count < back) ? last.uid : 0;
+    }
+
+    private void OnUndone(string id, int refund)
+    {
+        var eco = EconomyManager.Instance;
+        if (eco == null || eco.Animal(id) == null) return;
+        int have = 0;
+        foreach (var a in animals) if (a.species == id) have++;
+        var rec = Find(boughtUid);
+        if (rec == null || rec.species != id) rec = animals.FindLast(a => a.species == id);
+        boughtUid = 0;
+        if (rec != null && have > eco.Owned(id))
+        {
+            animals.Remove(rec);
+            returned.Add(rec);
+            if (AnimalPen.Instance != null) AnimalPen.Instance.RemoveVisual(rec.uid, id);
+            Save();
+        }
+        if (AnimalPen.Instance != null) AnimalPen.Instance.SyncAnimals();
+        LinkBodies();
+    }
 
     private void Update()
     {
@@ -130,6 +162,13 @@ public class HerdManager : MonoBehaviour
         var sp = SpeciesTraits.Get(species);
         bool hasMale = false, hasFemale = false;
         foreach (var a in animals) if (a.species == species) { if (a.male) hasMale = true; else hasFemale = true; }
+        int r = returned.FindLastIndex(a => a.species == species);
+        if (r >= 0)
+        {
+            var again = returned[r];
+            returned.RemoveAt(r);
+            return new AnimalRecord { uid = again.uid, species = species, male = hasFemale && !hasMale, ageDays = again.ageDays, trait = again.trait, happiness = 1f };
+        }
         return new AnimalRecord
         {
             uid = nextUid++, species = species,
@@ -456,7 +495,7 @@ public class HerdManager : MonoBehaviour
 
     private void Load()
     {
-        animals.Clear();
+        animals.Clear(); returned.Clear(); boughtUid = 0;
         string json = SaveData.GetString("mazraa.life.herd", "");
         SaveFile f = null;
         if (!string.IsNullOrEmpty(json))
@@ -468,18 +507,19 @@ public class HerdManager : MonoBehaviour
         nextUid = Mathf.Max(1, f.nextUid);
         Medicine = f.medicine; Shade = f.shade; Fans = f.fans;
         if (f.animals != null) foreach (var a in f.animals) if (a != null && !string.IsNullOrEmpty(a.species)) { animals.Add(a); nextUid = Mathf.Max(nextUid, a.uid + 1); }
+        if (f.returned != null) foreach (var a in f.returned) if (a != null && !string.IsNullOrEmpty(a.species)) { returned.Add(a); nextUid = Mathf.Max(nextUid, a.uid + 1); }
     }
 
     public void Save()
     {
-        var f = new SaveFile { nextUid = nextUid, medicine = Medicine, shade = Shade, fans = Fans, animals = new List<AnimalRecord>(animals) };
+        var f = new SaveFile { nextUid = nextUid, medicine = Medicine, shade = Shade, fans = Fans, animals = new List<AnimalRecord>(animals), returned = new List<AnimalRecord>(returned) };
         SaveData.SetString("mazraa.life.herd", JsonUtility.ToJson(f));
         SaveData.Save();
     }
 
     public void ResetAll()
     {
-        animals.Clear();
+        animals.Clear(); returned.Clear(); boughtUid = 0;
         nextUid = 1; Medicine = 0; Shade = false; Fans = false;
         if (panel != null) panel.Close();
         BuildExtras();
