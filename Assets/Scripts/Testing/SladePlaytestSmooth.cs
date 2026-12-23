@@ -36,9 +36,11 @@ public partial class SladePlaytest
 
     private void Update()
     {
+        Time.captureDeltaTime = Time.timeScale == 0f ? 0f : paceDt;
         float now = Time.realtimeSinceStartup, ms = (now - lastRt) * 1000f; lastRt = now;
         bool drew = lastDrew; lastDrew = OnDemandRendering.willCurrentFrameRender;
         int gcs = System.GC.CollectionCount(0); bool collected = gcs != gcCount; gcCount = gcs;
+        if (Time.timeScale == 0f) return;
         if (skipFrames > 0) { skipFrames--; return; }
         if (drew || lastDrew) return;   // only frames without drawing: pure game CPU
         Smooth s; if (!smooth.TryGetValue(step, out s)) smooth[step] = s = new Smooth();
@@ -55,6 +57,19 @@ public partial class SladePlaytest
                 s.list.Add(b.ToString());
             }
         }
+    }
+
+    private readonly HashSet<int> prepared = new HashSet<int>();
+    private void LateUpdate()
+    {
+        if (!Application.isEditor && SystemInfo.graphicsDeviceName.Contains("llvmpipe"))
+            foreach (var c in Camera.allCameras)
+                if (c.targetTexture == null && prepared.Add(c.GetInstanceID()))
+                {   // scenario "probe": with Refraction on (colour pyramid) lavapipe draws the whole picture black
+                    var d = c.GetComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData>();
+                    if (d == null) d = c.gameObject.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData>();
+                    if (!scenario.Contains("probe")) Override(d, "Refraction", false);
+                }
     }
 
     private string SmoothJson(StepResult r)

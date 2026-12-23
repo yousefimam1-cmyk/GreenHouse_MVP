@@ -147,6 +147,12 @@ public partial class SladePlaytest
             Bounds b;
             if (roots.TryGetValue(root, out b)) { b.Encapsulate(r.bounds); roots[root] = b; } else roots[root] = r.bounds;
         }
+        foreach (var t in Terrain.activeTerrains)
+        {
+            var m = t.materialTemplate;
+            string bad = m == null ? "no material" : m.shader == null ? "no shader" : !m.shader.isSupported || m.shader.name.Contains("InternalError") ? "bad shader " + m.shader.name : null;
+            if (bad != null) { pink++; AddIssue("terrain-material", bad + " on terrain " + t.name + (m != null ? " [" + m.name + "]" : "")); }
+        }
         var hits = new RaycastHit[24];
         foreach (var kv in roots)
         {

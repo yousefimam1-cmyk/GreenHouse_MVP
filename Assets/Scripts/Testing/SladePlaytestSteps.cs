@@ -26,6 +26,7 @@ public partial class SladePlaytest
                 yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("animals", 420f, AnimalBody());
                 yield return Step("day_night", 400f, NightBody()); yield return Step("weather", 420f, WeatherBody()); yield return Step("places", 1200f, PlacesBody()); break;
             case "delta":      // the Egypt map
+                Dlc.Provider = id => true;   // the paid map, unlocked for this test process only
                 yield return ToMainMenu(false); yield return NewFarm("nile_delta", true); yield return Step("delta_currency", 240f, DeltaBody()); yield return Step("places", 1200f, PlacesBody()); break;
             default: AddIssue("rig", "unknown scenario " + s); break;
         }
@@ -157,10 +158,8 @@ public partial class SladePlaytest
     }
     private static bool Targeted(Component target)
     {
-        var cam = Camera.main; RaycastHit h;
-        if (cam == null || !InteractionController.HasTarget) return false;
-        if (!Physics.Raycast(cam.ViewportPointToRay(new Vector3(0.5f, 0.5f)), out h, 4f)) return true;
-        return h.collider.transform.IsChildOf(target.transform) || h.collider.GetComponentInParent(target.GetType()) != null;
+        var t = target as Interactable;
+        return InteractionController.HasTarget && t != null && InteractionController.CurrentPrompt == t.InteractionPrompt;
     }
     private IEnumerator Use(Component target, string name, string shotName = null)
     {
@@ -328,6 +327,11 @@ public partial class SladePlaytest
     private IEnumerator CardBody()
     {
         Fast(); var g = FirstDayGuide.Instance; Need(g != null, "no FirstDayGuide");
+        if (ControlsTutorial.Instance != null && ControlsTutorial.Instance.Running)
+        {
+            yield return Shot("controls_tutorial"); Note("the first-day card waits behind the controls tutorial; closed with Backspace");
+            yield return Tap(Key.Backspace, 0.5f); Expect(!ControlsTutorial.Instance.Running, "Backspace does not close the controls tutorial");
+        }
         yield return Until(() => g.Shown, 30f, "the first-day card", false);
         yield return Shot("first_day_card"); Expect(g.Shown, "the first-day card is not on screen");
     }
