@@ -229,10 +229,14 @@ public partial class SladePlaytest : MonoBehaviour
     private IEnumerator Press(Key k, int heldFrames = 1)
     {
         doing = "key " + k;
+        // nothing is drawn while a key goes down and up: a software frame of 0.7 s would turn a tap into a hold (V folds, Enter buys a cow)
+        int was = OnDemandRendering.renderFrameInterval; OnDemandRendering.renderFrameInterval = 1000;
+        yield return Frames(3);
         Hold(k, true);
         yield return Frames(heldFrames + 1);
         Hold(k, false);
-        yield return Frames(2);
+        yield return Frames(3);
+        OnDemandRendering.renderFrameInterval = was;
     }
 
     private void MouseMove(Vector2 delta)

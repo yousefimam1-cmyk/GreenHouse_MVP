@@ -6,10 +6,7 @@
 # Then: Actions tab > "WebGL build" > Run workflow (or push to mazraa-dev).
 name: WebGL build
 on:
-  workflow_dispatch:
-  push:
-    branches: [mazraa-dev]
-    paths: ['Assets/**', 'Packages/**', 'ProjectSettings/**']
+  workflow_dispatch:   # manual only: HDRP does not support WebGL ("Platform WebGL is not supported with HDRP"), every push failed
 permissions:
   contents: read
   pages: write

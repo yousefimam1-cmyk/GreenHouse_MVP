@@ -297,6 +297,8 @@ public partial class SladePlaytest
     {
         Fast(); yield return Game(4f);
         Need(Body != null, "no player object");
+        if (UiOpen) { yield return Shot("story_card"); yield return Press(Key.Enter); yield return Game(1f); if (UiOpen) yield return CloseAll(); }   // a chapter card (Nile Delta)
+
         Need(Camera.main != null && Camera.main.isActiveAndEnabled, "no player camera after the film");
         yield return Shot("farm_first_view", 8);
         Vector3 a = Body.position;
@@ -330,7 +332,8 @@ public partial class SladePlaytest
         if (ControlsTutorial.Instance != null && ControlsTutorial.Instance.Running)
         {
             yield return Shot("controls_tutorial"); Note("the first-day card waits behind the controls tutorial; closed with Backspace");
-            yield return Tap(Key.Backspace, 0.5f); Expect(!ControlsTutorial.Instance.Running, "Backspace does not close the controls tutorial");
+            yield return Tap(Key.Backspace, 0.5f); yield return Frames(20);
+            if (ControlsTutorial.Instance.Running) { Expect(false, "the controls tutorial starts again from step 1 after Backspace"); yield return Shot("controls_tutorial_again"); yield return Tap(Key.Backspace, 0.5f); }
         }
         yield return Until(() => g.Shown, 30f, "the first-day card", false);
         yield return Shot("first_day_card"); Expect(g.Shown, "the first-day card is not on screen");
@@ -379,8 +382,10 @@ public partial class SladePlaytest
         yield return Until(() => d.IsPlaying, 15f, "film " + name, false);
         if (!d.IsPlaying) yield break;
         Note("film " + (d.Current != null ? d.Current.id : "?")); yield return Real(1f);
-        yield return Shot("film_" + name, 3); yield return Press(Key.Enter);
-        yield return Until(() => !d.IsPlaying, 40f, "film " + name + " to end after [Enter]");
+        yield return Shot("film_" + name, 3);
+        // the film counts at most 0.1 s per frame, so its 0.6 s "no skipping yet" lasts longer here: press Enter again
+        for (int i = 0; i < 12 && d.IsPlaying; i++) { yield return Frames(10); yield return Press(Key.Enter); yield return Real(1.5f); }
+        yield return Until(() => !d.IsPlaying, 20f, "film " + name + " to end after [Enter]");
         yield return Until(() => Time.timeScale > 0f, 10f, "time to run again after the film");
     }
     private IEnumerator MissionBody()
@@ -415,6 +420,7 @@ public partial class SladePlaytest
             yield return Aim(() => p, 2f, 50); yield return Frames(3);
             string prompt = InteractionController.CurrentPrompt; Note("field prompt " + (i + 1) + ": " + Snip(prompt));
             Need(prompt != null, "no [E] prompt on the field");
+            if (i > 0 && !prompt.Contains("[E]") && !prompt.Contains(">E<")) { Note("nothing left to do by hand here"); break; }
             int v = f.Version; yield return Press(Key.E); yield return Game(0.6f);
             Expect(f.Version != v, "E on the field changed nothing (" + Snip(prompt) + ")");
             yield return Shot("field_hand_" + (i + 1));
@@ -475,6 +481,7 @@ public partial class SladePlaytest
         {
             int seeds = 0; foreach (var c in EconomyManager.Instance.AvailableFieldCrops()) seeds += EconomyManager.Instance.Seeds(c.id);
             Note("seeds owned: " + seeds + ", sowing " + ff.SowCrop);
+            if (seeds < 20) { foreach (var c in EconomyManager.Instance.AvailableFieldCrops()) { for (int i = 0; i < 12; i++) EconomyManager.Instance.TryBuy("seed_" + c.id); break; } int now = 0; foreach (var c in EconomyManager.Instance.AvailableFieldCrops()) now += EconomyManager.Instance.Seeds(c.id); Note("robot help: seeds bought by script, now " + now); }
         }
         Vector3 fw = f.Rotation * Vector3.forward; float half = f.depth * 0.5f; Vector3 start = f.center - fw * (half + 5f);
         yield return Drive(start, 5f, 60f);
@@ -721,7 +728,9 @@ public partial class SladePlaytest
         float g; if (TerrainHeight(from, out g) && from.y < g + 1.7f) from.y = g + 1.7f;
         tourCam.transform.position = from; tourCam.transform.rotation = Quaternion.LookRotation(at - from);
         tourCam.enabled = true; if (main != null) main.enabled = false;
+        var hud = new List<Canvas>(); foreach (var cv in FindObjectsByType<Canvas>(FindObjectsSortMode.None)) if (cv.enabled && cv.isRootCanvas && cv.renderMode != RenderMode.WorldSpace) { cv.enabled = false; hud.Add(cv); }
         yield return Frames(8); yield return RawShot(name);
+        foreach (var cv in hud) if (cv != null) cv.enabled = true;
         tourCam.enabled = false; if (main != null) main.enabled = true; Fast();
     }
     private IEnumerator NightBody()
