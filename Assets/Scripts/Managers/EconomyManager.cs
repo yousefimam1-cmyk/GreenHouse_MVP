@@ -133,7 +133,7 @@ public class EconomyManager : MonoBehaviour
 
     public float StorageWeight
     {
-        get { float w = 0f; foreach (var g in Data.goods) w += Stored(g.id) * g.weight; return w; }
+        get { float w = 0f; foreach (var g in Data.goods) w += Stored(g.id) * FarmProjects.RoomOf(g.id, g.weight); return w; }
     }
 
     public void AddGood(string id, float amount)
@@ -151,7 +151,7 @@ public class EconomyManager : MonoBehaviour
         {
             float have = Stored(g.id);
             if (have <= 0f || moved >= maxWeight) continue;
-            float w = Mathf.Max(0.0001f, g.weight);
+            float w = Mathf.Max(0.0001f, FarmProjects.RoomOf(g.id, g.weight));
             float take = Mathf.Min(have, (maxWeight - moved) / w);
             if (take <= 0f) continue;
             storage[g.id] = have - take;

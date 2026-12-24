@@ -1,0 +1,470 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+[Serializable]
+public class StoryStep
+{
+    /// <summary>talk | go | drive | find | work | lead | give</summary>
+    public string kind;
+    public string place = "farm";              // farm | field | pen | well | market | a place id of the map
+    public float ring = 0f;                    // look for the spot this far from the place (0 = right beside it)
+    public string when = "";                   // "night": only after 18:00
+    public string who = "", nameEn, nameAr;    // talk / give: character model letter (a c = men, b d = women) and name
+    public string prop = "", animal = "";      // find / work: FarmProps id; lead: animal model
+    public int count = 1, back = 1;
+    public float pace = 0f, extra = 25f;       // pace > 0: a race; seconds = distance / pace + extra. Too late: "back" steps again
+    public string good = ""; public float amount; public int money;   // give
+    public string textEn, textAr;              // what to do (HUD)
+    public string verbEn, verbAr;              // the [E] prompt of a prop
+    public string sayEn, sayAr;                // pages split by |
+    public string failEn, failAr;
+    public string aEn, aAr, bEn, bAr, afterAEn, afterAAr, afterBEn, afterBAr;   // a choice at the end of a talk
+}
+[Serializable]
+public class StoryMission
+{
+    public string id, titleEn, titleAr, giftEn, giftAr, gift, giftA, giftB;   // gift: "prop:bench;good:rose:2;seeds:wheat:3;feed:10;animal:sheep;hearts:neighbour;price:1"
+    public int chapter, day = 1, money, xp = 40;
+    public StoryStep[] steps;
+}
+[Serializable] public class StoryChapter { public string titleEn, titleAr, introEn, introAr; }
+[Serializable] public class StorySecret { public string id, textEn, textAr, gift; public int money; }
+[Serializable] public class StoryFile { public string region; public StoryChapter[] chapters; public StoryMission[] missions; public StorySecret[] secrets; }
+
+/// <summary>
+/// The people story that runs beside the farm goals: someone waits for you, and you drive, search, repair, lead a lost
+/// animal home, race the sunset or choose between two neighbours. One mission at a time, a new one every day or two.
+/// A mission never fails: a lost race starts again from the step before. Steps are plain data (Resources/Data/Story/*.json,
+/// one file per map); gifts leave something on the farm. Hidden places (secrets) of the map pay a gift once.
+/// Saved: mazraa.story.at (missions done), .step, .pick.{id} (choice), .props (what stands on the farm), .price (percent).
+/// </summary>
+[MazraaSystem(74)]
+public class StoryManager : MonoBehaviour
+{
+    public static StoryManager Instance { get; private set; }
+    private const string K = "mazraa.story.";
+    public StoryFile File { get; private set; }
+    public int Done { get; private set; }
+    public int StepIndex { get; private set; }
+    public float TimeLeft { get; private set; } = -1f;
+    public StoryMission Mission => File != null && Done < File.missions.Length && Enabled ? File.missions[Done] : null;
+    /// <summary>The mission that can be played now (its day has come).</summary>
+    public StoryMission Current { get { var m = Mission; return m != null && CozyFx.Today >= m.day ? m : null; } }
+    public StoryStep Step { get { var m = Current; return m != null && StepIndex < m.steps.Length ? m.steps[StepIndex] : null; } }
+    public bool AllDone => File != null && Done >= File.missions.Length;
+    public Vector3 Target { get; private set; }
+    public readonly List<GameObject> Things = new List<GameObject>();   // what [E] can be pressed on in this step
+    public CozyPanel Panel { get; private set; }
+
+    private static bool Enabled => GameModes.HasStory && !NetSession.IsClient;
+    private readonly List<StoryFile> files = new List<StoryFile>();
+    private GameObject holder, beacon, animal; private readonly List<GameObject> gifts = new List<GameObject>();
+    private bool ready, called, talking; private int pressed, page, pick; private string[] pages; private float timer = 3f; private string hud;
+    private static readonly Func<string> Line = () => Instance != null ? Instance.hud : null;
+
+    private void Awake()
+    {
+        Instance = this;
+        foreach (var f in DataPacks.LoadAs<StoryFile>("Story")) if (f != null && f.missions != null) files.Add(f);
+        Panel = new CozyPanel(transform, "Story UI", 860f);
+        if (!HudLines.Status.Contains(Line)) HudLines.Status.Add(Line);
+        HudLines.Now(Line, 45);
+        MarketManager.PriceMultipliers.Remove(Thanks); MarketManager.PriceMultipliers.Add(Thanks);
+        Select();
+    }
+    private void OnEnable() { GameEvents.NewGameStarted += OnNewGame; GameEvents.RegionChanged += OnRegion; }
+    private void OnDisable() { GameEvents.NewGameStarted -= OnNewGame; GameEvents.RegionChanged -= OnRegion; }
+    private void OnDestroy() { if (Instance != this) return; Instance = null; HudLines.Status.Remove(Line); MarketManager.PriceMultipliers.Remove(Thanks); }
+
+    private static float Thanks(string good) => 1f + Mathf.Min(10, SaveData.GetInt(K + "price", 0)) * 0.01f;
+    private static string T(string en, string ar) => Loc.IsArabic && !string.IsNullOrEmpty(ar) ? ar : en ?? "";
+
+    private void Select()
+    {
+        File = files.Find(f => f.region == Regions.CurrentId);
+        Done = File == null ? 0 : Mathf.Clamp(SaveData.GetInt(K + "at", 0), 0, File.missions.Length);
+        StepIndex = SaveData.GetInt(K + "step", 0);
+        if (Mission != null && StepIndex >= Mission.steps.Length) StepIndex = 0;
+        // a step that needs a running animal or a clock starts again from the one before
+        while (StepIndex > 0 && Mission != null && Mission.steps[StepIndex].pace > 0f) StepIndex = Mathf.Max(0, StepIndex - Mathf.Max(1, Mission.steps[StepIndex].back));
+        ClearStep(); timer = 3f;
+        foreach (var g in gifts) if (g != null) Destroy(g);
+        gifts.Clear();
+    }
+
+    private void OnRegion(string id) => Select();
+    private void OnNewGame()
+    {
+        foreach (var f in files)
+        {
+            foreach (var m in f.missions) SaveData.DeleteKey(K + "pick." + m.id);
+            if (f.secrets != null) foreach (var s in f.secrets) SaveData.DeleteKey(K + "secret." + s.id);
+        }
+        foreach (var e in SaveData.GetString(K + "props", "").Split(';')) if (e != "") FarmProps.Forget("story." + e);
+        foreach (var k in new[] { "at", "step", "props", "price", "chapter" }) SaveData.DeleteKey(K + k);
+        Select();
+    }
+
+    // ------------------------------------------------------------------ places
+
+    // New places of the big map fall back to an old one while the map does not have them (older worlds, tests).
+    private static readonly Dictionary<string, string> Older = new Dictionary<string, string>
+    {
+        { "old_village", "n_abufahd" }, { "marqab", "silo" }, { "oasis", "fodder" }, { "pivots", "n_alharbi" }, { "camel_market", "town" }, { "date_factory", "town" },
+        { "rest_stop", "fuel" }, { "wadi_dam", "dairy" }, { "red_dunes", "n_alotaibi" }, { "quarry", "silo" },
+        { "barrage", "ricemill" }, { "bridge_cafe", "n_hassan" }, { "ferry", "ricemill" }, { "island", "n_saad" }, { "fish_lake", "dairy" }, { "station", "town" },
+        { "sugar_factory", "gin" }, { "brick_kiln", "n_saad" }, { "ezba", "gin" }, { "moulid", "village" },
+    };
+
+    public static Vector3 PlaceOf(string id)
+    {
+        Vector3 farm = CozyFx.FarmStart;
+        switch (id)
+        {
+            case "farm": return farm;
+            case "field": return FarmFields.Instance != null && FarmFields.Instance.Fields.Count > 0 ? FarmFields.Instance.Fields[0].center : farm;
+            case "pen": return AnimalPen.Instance != null ? AnimalPen.Instance.transform.position : farm;
+            case "market": return DeliveryZone.Market != null ? DeliveryZone.Market.transform.position : farm;
+            case "well": var w = FindAnyObjectByType<WellController>(); return w != null ? w.transform.position : farm;
+        }
+        var world = OpenWorld.Instance;
+        if (world != null && world.IsBuilt)
+        {
+            foreach (var p in world.Layout.Pois) if (p.id == id) return p.arrival;
+            if (Older.TryGetValue(id, out var old)) foreach (var p in world.Layout.Pois) if (p.id == old) return p.arrival;
+        }
+        return farm;
+    }
+
+    private static Vector3 Here
+    {
+        get { return Vehicle.Current != null ? Vehicle.Current.transform.position : CozyFx.Player != null ? CozyFx.Player.position : CozyFx.FarmStart; }
+    }
+    private static float Flat(Vector3 a, Vector3 b) { a.y = b.y = 0f; return (a - b).magnitude; }
+
+    // ------------------------------------------------------------------ steps
+
+    private void ClearStep()
+    {
+        if (Panel != null && talking) Panel.Close();
+        if (holder != null) Destroy(holder);
+        holder = null; beacon = null; animal = null; Things.Clear();
+        ready = called = talking = false; pressed = 0; TimeLeft = -1f; hud = null;
+    }
+
+    private static bool Dark => WorldClock.Instance != null && WorldClock.Instance.IsNight;
+
+    private void SetUp(StoryStep s)
+    {
+        ready = true;
+        holder = new GameObject("Story step"); holder.transform.SetParent(transform, false);
+        Vector3 c = PlaceOf(s.place); int seed = Done * 7 + StepIndex;
+        Target = s.kind == "go" || s.kind == "drive" ? Build.OnGround(c) : FarmProps.Spot(c, Mathf.Max(4f, s.ring), Mathf.Max(60f, s.ring + 50f), 1.4f, seed * 67.5f);
+        switch (s.kind)
+        {
+            case "talk": case "give": Person(s, seed); break;
+            case "find":
+                for (int i = 0; i < Mathf.Max(1, s.count); i++) Thing(s, i == 0 ? Target : FarmProps.Spot(c, Mathf.Max(6f, s.ring) + i * 7f, 120f, 1.4f, seed * 67.5f + i * 135f));
+                break;
+            case "work": Thing(s, Target); break;
+            case "lead":
+                var a = Actor.Spawn(s.animal, s.animal == "chicken" ? 0.45f : s.animal == "cat" || s.animal == "dog" ? 0.7f : 1.5f, true, ActorMode.Stand, Target, holder.transform);
+                animal = a != null ? a.gameObject : new GameObject("Lost animal");
+                if (a == null) { animal.transform.SetParent(holder.transform, false); animal.transform.position = Target; Build.Part(PrimitiveType.Capsule, animal.transform, new Vector3(0f, 0.6f, 0f), new Vector3(0.6f, 0.6f, 1f), Build.Mat(new Color(0.8f, 0.7f, 0.55f), 0.2f)); }
+                CozyFx.MakeInteractable(animal, new Vector3(0f, 0.7f, 0f), new Vector3(1.8f, 1.6f, 1.8f), () => Loc.Display("[E] " + T(s.verbEn, s.verbAr)), CallAnimal).available = () => !called;
+                Things.Add(animal);
+                break;
+        }
+        if (s.pace > 0f) TimeLeft = Flat(Here, Target) / s.pace + s.extra;
+        Beacon();
+    }
+
+    private void Person(StoryStep s, int seed)
+    {
+        bool female = s.who == "b" || s.who == "d";
+        var a = Actor.Spawn("Characters/character-" + (female ? "female-" : "male-") + (s.who == "" ? "c" : s.who), 1.6f, true, ActorMode.Stand, Target, holder.transform);
+        GameObject go = a != null ? a.gameObject : new GameObject("Story person");
+        if (a == null) { go.transform.SetParent(holder.transform, false); go.transform.position = Target; CozyFx.PrimitivePerson(go.transform, Appearance.ThobeColors[0]); }
+        AppearancePanel.DressNpc(go, female, seed);
+        Vector3 look = PlaceOf(s.place) - Target; look.y = 0f;
+        if (look.sqrMagnitude > 0.1f) go.transform.rotation = Quaternion.LookRotation(look);
+        CozyFx.DataLabel(go.transform, new Vector3(0f, 2.2f, 0f), () => Loc.Display(T(s.nameEn, s.nameAr)), 2f, new Color(1f, 0.82f, 0.45f));
+        CozyFx.MakeInteractable(go, new Vector3(0f, 0.9f, 0f), new Vector3(1f, 1.9f, 1f), () => PersonPrompt(s), () => { if (s.kind == "give") Give(s); else Talk(s); });
+        Things.Add(go);
+    }
+
+    private static string PersonPrompt(StoryStep s)
+    {
+        string n = T(s.nameEn, s.nameAr);
+        if (s.kind != "give") return Loc.Display(Loc.Raw("[E] Talk to") + " " + n);
+        return Loc.Display("[E] " + Loc.Raw("Give") + " " + GiveText(s) + " - " + n);
+    }
+    private static string GiveText(StoryStep s)
+    {
+        var eco = EconomyManager.Instance; var g = eco != null && s.good != "" ? eco.Good(s.good) : null;
+        return g != null ? s.amount.ToString("0.#") + " " + EconomyManager.Unit(g) + " " + EconomyManager.GoodName(g) : s.money.ToString("N0") + " " + Loc.Raw("SAR");
+    }
+
+    private void Thing(StoryStep s, Vector3 pos)
+    {
+        var go = FarmProps.Create(s.prop == "" ? "sack" : s.prop, pos, (pos.x * 37f) % 360f, holder.transform);
+        if (go == null) return;
+        CozyFx.MakeInteractable(go, new Vector3(0f, 0.8f, 0f), new Vector3(2.4f, 1.8f, 2.4f), () => Loc.Display("[E] " + T(s.verbEn, s.verbAr) + (s.kind == "work" && s.count > 1 ? "  " + pressed + "/" + s.count : "")), () => Use(s, go));
+        go.GetComponent<BoxCollider>().isTrigger = true;
+        Things.Add(go);
+    }
+
+    private void Use(StoryStep s, GameObject go)
+    {
+        if (Step != s || !Things.Contains(go)) return;
+        pressed++;
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayHarvest();
+        if (s.kind == "find") { Things.Remove(go); go.SetActive(false); if (Things.Count > 0) { Target = Things[0].transform.position; Beacon(); } }
+        if (pressed >= Mathf.Max(1, s.count)) Next();
+    }
+
+    private void Give(StoryStep s)
+    {
+        var eco = EconomyManager.Instance;
+        if (Step != s || eco == null) return;
+        bool ok = s.good != "" ? eco.TakeGood(s.good, s.amount) : eco.Money >= s.money;
+        if (!ok) { CozyFx.Alert(Loc.Display(Loc.Raw("You still need") + " " + GiveText(s))); return; }
+        if (s.good == "" && s.money > 0) eco.Spend(s.money);
+        if (string.IsNullOrEmpty(s.sayEn)) Next(); else Talk(s);
+    }
+
+    private void CallAnimal()
+    {
+        if (called || animal == null) return;
+        called = true;
+        var a = animal.GetComponent<Actor>();
+        if (a != null) { a.speed = 5.5f; a.mode = ActorMode.FollowPlayer; }
+        CozyFx.Hearts(animal.transform.position + Vector3.up * 1.6f);
+        Things.Clear();
+        Target = Build.OnGround(AnimalPen.Instance != null ? PlaceOf("pen") : CozyFx.FarmStart);
+        Beacon();
+    }
+    public bool AnimalFollows => called;
+
+    private void Next()
+    {
+        var m = Current; if (m == null) return;
+        ClearStep();
+        StepIndex++;
+        SaveData.SetInt(K + "step", StepIndex);
+        if (StepIndex >= m.steps.Length) Finish(m); else SaveData.Save();
+        timer = 0f;
+    }
+
+    private void Fail(StoryStep s)
+    {
+        string msg = T(s.failEn, s.failAr);
+        CozyFx.Alert(Loc.Display(msg != "" ? msg : Loc.Raw("Too late - try once more")));
+        ClearStep();
+        StepIndex = Mathf.Max(0, StepIndex - Mathf.Max(1, s.back));
+        SaveData.SetInt(K + "step", StepIndex);
+        timer = 1f;
+    }
+
+    private void Finish(StoryMission m)
+    {
+        Done++; StepIndex = 0;
+        SaveData.SetInt(K + "at", Done); SaveData.SetInt(K + "step", 0);
+        if (m.money > 0 && EconomyManager.Instance != null) using (Ledger.As(Ledger.Rewards)) EconomyManager.Instance.AddMoney(m.money);
+        GiveGift(m.gift);
+        int choice = SaveData.GetInt(K + "pick." + m.id, 0);
+        GiveGift(choice == 1 ? m.giftA : choice == 2 ? m.giftB : null);
+        if (FarmLevel.Instance != null) FarmLevel.Instance.AddXp(m.xp);
+        string gift = T(m.giftEn, m.giftAr);
+        CozyFx.Alert(Loc.Display(Loc.Raw("Story complete") + ": " + T(m.titleEn, m.titleAr) + (m.money > 0 ? "  +" + m.money.ToString("N0") + " " + Loc.Raw("SAR") : "") + (gift != "" ? "\n" + gift : "")));
+        GameEvents.RaiseCustom("story", 1f); GameEvents.RaiseCustom("story_" + m.id, 1f);
+        SaveData.Save();
+        timer = 3f;
+    }
+
+    // ------------------------------------------------------------------ talking
+
+    private void Talk(StoryStep s)
+    {
+        if (Step != s || talking) return;
+        talking = true; page = 0; pick = 1;
+        pages = T(s.sayEn, s.sayAr).Split('|');
+        if (Things.Count > 0 && Things[0] != null) { var a = Things[0].GetComponent<Actor>(); if (a != null) a.React("emote-yes", 1.2f); }
+        Panel.Open(); ShowPage();
+    }
+
+    private static bool Asks(StoryStep s) => !string.IsNullOrEmpty(s.aEn);
+
+    private void ShowPage()
+    {
+        var s = Step; var lines = new List<string>();
+        if (page < pages.Length) lines.Add(pages[page].Trim());
+        bool ask = Asks(s) && page == pages.Length - 1;
+        if (ask) { lines.Add(""); lines.Add((pick == 1 ? "> " : "   ") + "[1] " + T(s.aEn, s.aAr)); lines.Add((pick == 2 ? "> " : "   ") + "[2] " + T(s.bEn, s.bAr)); }
+        Panel.Show(T(s.nameEn, s.nameAr), lines, ask ? Loc.Raw("Up / Down: choose   [Enter] Decide") : Loc.Raw("[Enter] Continue"));
+    }
+
+    /// <summary>Turn the page; on the last page of a choice, take answer 1 or 2 (0 = the marked one).</summary>
+    public void NextPage(int answer = 0)
+    {
+        var s = Step;
+        if (!talking || s == null) return;
+        if (Asks(s) && page == pages.Length - 1)
+        {
+            if (answer != 0) pick = answer;
+            SaveData.SetInt(K + "pick." + Current.id, pick);
+            string after = pick == 1 ? T(s.afterAEn, s.afterAAr) : T(s.afterBEn, s.afterBAr);
+            if (after != "") { var l = new List<string>(pages); l.AddRange(after.Split('|')); pages = l.ToArray(); page++; ShowPage(); return; }
+        }
+        page++;
+        if (page < pages.Length) { ShowPage(); return; }
+        Next();
+    }
+    public bool Talking => talking;
+    public static int Choice(string mission) => SaveData.GetInt(K + "pick." + mission, 0);
+
+    private void TalkInput()
+    {
+        if (Time.frameCount == Panel.OpenedFrame) return;
+        if (Panel.CloseRequested || !Panel.IsOpen) { talking = false; Panel.Close(); return; }   // walk away: the talk waits
+        var pad = Gamepad.current; var s = Step; bool ask = s != null && Asks(s) && page == pages.Length - 1;
+        if (ask)
+        {
+            int d = CozyKeys.Digit();
+            if (d == 1 || d == 2) { NextPage(d); return; }
+            if (CozyKeys.Down("up") || CozyKeys.Down("down") || (pad != null && (pad.dpad.up.wasPressedThisFrame || pad.dpad.down.wasPressedThisFrame))) { pick = 3 - pick; ShowPage(); return; }
+        }
+        if (MenuNav.TutorialNext() || CozyKeys.Down("e") || (pad != null && pad.buttonSouth.wasPressedThisFrame)) NextPage();
+    }
+
+    // ------------------------------------------------------------------ gifts
+
+    /// <summary>Hand out a gift list ("prop:bench;good:rose:2;...").</summary>
+    public void GiveGift(string list)
+    {
+        var eco = EconomyManager.Instance;
+        if (string.IsNullOrEmpty(list) || eco == null) return;
+        foreach (var g in list.Split(';'))
+        {
+            var p = g.Split(':'); string what = p.Length > 1 ? p[1] : ""; float n = 1f;
+            if (p.Length > 2) float.TryParse(p[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out n);
+            switch (p[0])
+            {
+                case "prop":
+                    string have = SaveData.GetString(K + "props", "");
+                    SaveData.SetString(K + "props", have + (have == "" ? "" : ";") + what); ShowGifts(); break;
+                case "good": eco.AddGood(what, n); break;
+                case "seeds": eco.AddSeeds(what, Mathf.RoundToInt(n)); break;
+                case "feed": float f; float.TryParse(what, out f); eco.AddFeed(f); break;
+                case "animal": eco.AddAnimal(what); if (AnimalPen.Instance != null) AnimalPen.Instance.SyncAnimals(true); break;
+                case "hearts":
+                    string key = "mazraa.cozy.v." + what + ".hearts"; SaveData.SetInt(key, Mathf.Min(Villagers.MaxHearts, SaveData.GetInt(key, 0) + 1)); break;
+                case "price": int pc; int.TryParse(what, out pc); SaveData.SetInt(K + "price", SaveData.GetInt(K + "price", 0) + pc); break;
+            }
+        }
+    }
+
+    private void ShowGifts()
+    {
+        if (OpenWorld.Instance != null && !OpenWorld.Instance.IsBuilt) return;
+        var all = SaveData.GetString(K + "props", "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+        for (int i = gifts.Count; i < all.Length; i++)
+        {
+            Vector3 pos = FarmProps.Remembered("story." + all[i], CozyFx.FarmStart, 9f, 70f, 1.8f, i * 47f), look = CozyFx.FarmStart - pos;
+            gifts.Add(FarmProps.Create(all[i], pos, Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg, transform));
+        }
+    }
+
+    /// <summary>A hidden place of the map was found (WorldEvents.SecretFound): its gift, once.</summary>
+    public bool OnSecret(string id)
+    {
+        var s = File != null && File.secrets != null ? Array.Find(File.secrets, x => x.id == id) : null;
+        if (s == null || SaveData.GetInt(K + "secret." + id, 0) == 1) return false;
+        SaveData.SetInt(K + "secret." + id, 1);
+        if (s.money > 0 && EconomyManager.Instance != null) using (Ledger.As(Ledger.Rewards)) EconomyManager.Instance.AddMoney(s.money);
+        GiveGift(s.gift);
+        CozyFx.Alert(Loc.Display(T(s.textEn, s.textAr)));
+        if (FarmLevel.Instance != null) FarmLevel.Instance.AddXp(50f);
+        GameEvents.RaiseCustom("secret", 1f);
+        SaveData.Save();
+        return true;
+    }
+
+    // ------------------------------------------------------------------ each frame
+
+    private void Beacon()
+    {
+        if (beacon == null)
+        {
+            beacon = new GameObject("Story beacon"); beacon.transform.SetParent(holder.transform, false);
+            Build.Part(PrimitiveType.Cylinder, beacon.transform, new Vector3(0f, 9f, 0f), new Vector3(0.12f, 6f, 0.12f), Build.Mat(new Color(1f, 0.7f, 0.25f), 0.2f, 0f, new Color(1.8f, 1f, 0.3f)), "Light");
+            MinimapIcon.Add(beacon, MinimapIconKind.Custom, new Color(1f, 0.7f, 0.2f), "!", 24f);
+        }
+        beacon.transform.position = Build.OnGround(Target);
+    }
+
+    private void Update()
+    {
+        if (talking) { TalkInput(); return; }
+        if (TimeLeft > 0f && ready) { TimeLeft -= Time.deltaTime; if (TimeLeft <= 0f) { Fail(Step); return; } }
+        timer -= Time.deltaTime;
+        if (timer > 0f) return;
+        timer = 0.25f;
+        if (File == null || !Enabled || (OpenWorld.Instance != null && !OpenWorld.Instance.IsBuilt)) { hud = null; return; }
+        ShowGifts();
+        var s = Step;
+        if (s == null) { hud = null; if (ready) ClearStep(); return; }
+        ChapterCard();
+        if (s.when == "night" && !Dark && !ready) { hud = Loc.Display(T(s.textEn, s.textAr) + "  (" + Loc.Raw("after 18:00") + ")"); return; }
+        if (!ready) SetUp(s);
+        float d = Flat(Here, Target);
+        if (s.kind == "go" || s.kind == "drive")
+        {
+            if (d < 14f && (s.kind == "go" || Vehicle.Current != null)) { Next(); return; }
+        }
+        else if (s.kind == "lead" && called)
+        {
+            if (animal != null && Flat(animal.transform.position, Here) > 35f) animal.transform.position = Build.OnGround(Here - (Target - Here).normalized * 8f);   // it runs after the truck
+            if (d < 13f) { Next(); return; }
+        }
+        Hud(s, d);
+    }
+
+    private int shownM = -1, shownT = -1; private StoryStep shownStep; private bool shownCalled, shownAr;
+    private void Hud(StoryStep s, float d)
+    {
+        int m = Mathf.RoundToInt(d / 5f) * 5, t = TimeLeft > 0f ? Mathf.CeilToInt(TimeLeft) : -1;
+        if (hud != null && m == shownM && t == shownT && s == shownStep && called == shownCalled && shownAr == Loc.IsArabic) return;
+        shownM = m; shownT = t; shownStep = s; shownCalled = called; shownAr = Loc.IsArabic;
+        string text = called ? Loc.Raw("Lead it home to the pen") : T(s.textEn, s.textAr);
+        hud = Loc.Display(text + "  " + m + " " + Loc.Raw("m") + (t >= 0 ? "  " + t / 60 + ":" + (t % 60).ToString("00") : ""));
+    }
+
+    private void ChapterCard()
+    {
+        var m = Current;
+        if (m == null || File.chapters == null || m.chapter >= File.chapters.Length || SaveData.GetInt(K + "chapter", 0) > m.chapter) return;
+        var cm = CampaignManager.Instance;
+        if (cm == null || cm.CardOpen || GameMenu.IsOpen || (UIManager.Instance != null && UIManager.Instance.IsUIOpened)) return;
+        SaveData.SetInt(K + "chapter", m.chapter + 1);
+        var c = File.chapters[m.chapter];
+        cm.Show(Glyphs.Apply("<size=70%><color=#FAC240><b>" + Loc.T("STORY") + "</b></color></size>\n<size=150%><b>" + Loc.Display(T(c.titleEn, c.titleAr)) + "</b></size>\n\n" + Loc.Display(T(c.introEn, c.introAr))
+            + "\n\n<size=70%><color=#FFFFFF99>" + (GameInput.UsingGamepad ? Loc.T("[D-pad right] Continue") : Loc.T("[Enter] Continue")) + "</color></size>"), 14f);
+    }
+
+    /// <summary>Story chapters for the campaign page.</summary>
+    public string Overview()
+    {
+        if (File == null || File.chapters == null) return "";
+        var sb = new System.Text.StringBuilder();
+        for (int i = 0; i < File.chapters.Length; i++)
+        {
+            int all = 0, done = 0;
+            for (int k = 0; k < File.missions.Length; k++) if (File.missions[k].chapter == i) { all++; if (k < Done) done++; }
+            sb.Append(Loc.Display(T(File.chapters[i].titleEn, File.chapters[i].titleAr))).Append("   <color=").Append(done == all ? "#9BE07A>" : done > 0 ? "#FAC240>" : "#FFFFFF66>").Append(done).Append('/').Append(all).Append("</color>\n");
+        }
+        return sb.ToString();
+    }
+}

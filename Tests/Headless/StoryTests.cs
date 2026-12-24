@@ -1,0 +1,191 @@
+// The people story (StoryManager), farm projects (FarmProjects) and the evening summary: every mission of both maps is played
+// to its end through the same calls the player makes (walk or drive to the light, press [E], turn the page, answer).
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+static class StoryTests
+{
+    static StoryManager S => StoryManager.Instance;
+    static EconomyManager Eco => EconomyManager.Instance;
+    static WorldClock Clock => WorldClock.Instance;
+    static readonly System.Reflection.PropertyInfo Cur = typeof(Vehicle).GetProperty("Current");
+
+    static void Farm(string region)
+    {
+        if (Vehicle.Current != null) Cur.SetValue(null, null);
+        GameMenu.Instance.StartCareer(region, Career.Start.FarmManager, Career.Economy.Normal);
+        FakeEngine.Run(6f, 0.5f); Time.timeScale = 1f;
+        PlayBot.OnlyLogic("StoryManager", "FarmProjects", "CampaignManager", "OpenWorld", "StarterAssetsInputs", "FarmTruck");
+        FakeEngine.Run(2f, 0.25f);
+    }
+    static void Put(Vector3 p) { if (Vehicle.Current != null) Vehicle.Current.transform.position = p; else CozyFx.Player.position = p; }
+
+    /// <summary>Play the step that is open now like a player would. False when it cannot be played.</summary>
+    static bool PlayStep(int answer, out string why)
+    {
+        why = ""; var s = S.Step; int at = S.StepIndex, done = S.Done;
+        if (s == null) { why = "no step"; return false; }
+        if (s.when == "night") { T.SetProp(Clock, "DayProgress", 0.4f); FakeEngine.Run(0.6f, 0.2f); if (S.Things.Count > 0) { why = "night step is open by day"; return false; } T.SetProp(Clock, "DayProgress", 0.55f); }
+        else T.SetProp(Clock, "DayProgress", 0.2f);
+        FakeEngine.Run(0.6f, 0.2f);
+        Vector3 to = S.Target;
+        if (float.IsNaN(to.x) || (to - CozyFx.FarmStart).magnitude > 6000f) { why = "target outside the map"; return false; }
+        if (s.kind == "drive")
+        {
+            Put(to); FakeEngine.Run(0.6f, 0.2f);
+            if (S.StepIndex != at || S.Done != done) { why = "a drive step passed on foot"; return false; }
+            var truck = UnityEngine.Object.FindAnyObjectByType<FarmTruck>(); Cur.SetValue(null, truck); Put(to); FakeEngine.Run(0.6f, 0.2f); Cur.SetValue(null, null);
+        }
+        else if (s.kind == "go") { Put(to); FakeEngine.Run(0.6f, 0.2f); }
+        else
+        {
+            for (int guard = 0; guard < 40 && S.StepIndex == at && S.Done == done; guard++)
+            {
+                if (S.Things.Count == 0 && !S.AnimalFollows) { why = "nothing to press [E] on"; return false; }
+                if (S.Things.Count > 0)
+                {
+                    var t = S.Things[0].GetComponent<CozyProp>();
+                    if (string.IsNullOrEmpty(t.InteractionPrompt)) { why = "no prompt"; return false; }
+                    Put(S.Things[0].transform.position); t.Interact();
+                }
+                for (int p = 0; p < 12 && S.Talking; p++) S.NextPage(answer);
+                if (S.AnimalFollows) { Put(S.Target); FakeEngine.Run(0.6f, 0.2f); }
+            }
+        }
+        if (S.StepIndex == at && S.Done == done) { why = "stuck on " + s.kind; return false; }
+        return true;
+    }
+
+    static void PlayAll(string region, int answer)
+    {
+        Farm(region);
+        T.Check("Story " + region + ": 20 missions, nothing on day 1", S.File != null && S.File.missions.Length == 20 && S.Current == null && S.Done == 0);
+        T.SetProp(Clock, "Day", 60);
+        string stuck = ""; int m0 = Eco.Money;
+        for (int guard = 0; guard < 400 && !S.AllDone && stuck == ""; guard++)
+        {
+            string id = S.Mission.id; int st = S.StepIndex, before = S.Done; string why;
+            FakeEngine.Run(3.2f, 0.4f);
+            if (!PlayStep(answer, out why)) stuck = id + " step " + st + ": " + why;
+            if (S.Done != before) FakeEngine.Run(0.5f, 0.25f);
+        }
+        T.Check("Story " + region + ": every mission can be finished (answer " + answer + ")", S.AllDone && stuck == "", stuck == "" ? S.Done + "" : stuck);
+        int props = S.File.missions.Sum(m => Count(m.gift) + Count(answer == 1 ? m.giftA : m.giftB));
+        T.Check("Story " + region + ": the gifts stand on the farm, none on a field", SaveData.GetString("mazraa.story.props").Split(';').Length == props && props >= 10, props + "");
+        T.Check("Story " + region + ": pays, and buyers pay a little more (at most 10%)", Eco.Money > m0 + 5000 && SaveData.GetInt("mazraa.story.price", 0) >= 5, SaveData.GetInt("mazraa.story.price", 0) + "%");
+        SaveData.Flush(true); SaveData.Reload();
+        T.Set(S, "timer", 0f); typeof(StoryManager).GetMethod("Select", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(S, null);
+        FakeEngine.Run(4f, 0.5f);
+        T.Check("Story " + region + ": finished after loading the save, gifts rebuilt", S.AllDone && UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Count(t => t.name.StartsWith("Farm prop ")) >= props);
+        T.Check("Story " + region + ": no errors", FakeEngine.Errors.Count == 0, FakeEngine.Errors.FirstOrDefault());
+    }
+    static int Count(string gift) => string.IsNullOrEmpty(gift) ? 0 : gift.Split(';').Count(g => g.StartsWith("prop:"));
+
+    static void Data()
+    {
+        var kinds = new[] { "talk", "go", "drive", "find", "work", "lead", "give" }; string bad = ""; var ids = new HashSet<string>(); int choices = 0, races = 0, nights = 0, verbs = 0;
+        foreach (var f in DataPacks.LoadAs<StoryFile>("Story"))
+        {
+            int day = 0;
+            foreach (var m in f.missions)
+            {
+                if (!ids.Add(m.id)) bad += m.id + " twice; ";
+                if (m.day < day || m.chapter >= f.chapters.Length) bad += m.id + " order; "; day = m.day;
+                if (m.steps.Length < 3 || m.steps.Last().kind == "drive") bad += m.id + " too thin; ";
+                if (m.steps[0].pace > 0f) bad += m.id + " starts with a race; ";
+                if (string.IsNullOrEmpty(m.titleAr) || ArabicShaper.HasArabic(m.titleEn)) bad += m.id + " title; ";
+                foreach (var g in new[] { m.gift, m.giftA, m.giftB }) foreach (var x in (g ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries)) if (!GiftOk(x)) bad += m.id + " gift " + x + "; ";
+                foreach (var s in m.steps)
+                {
+                    if (!kinds.Contains(s.kind) || !Pair(s.textEn, s.textAr, true)) bad += m.id + " text; ";
+                    if (s.kind == "talk" && (!Pair(s.sayEn, s.sayAr, true) || !Pair(s.nameEn, s.nameAr, true) || s.sayEn.Split('|').Length != s.sayAr.Split('|').Length)) bad += m.id + " talk; ";
+                    if ((s.kind == "find" || s.kind == "work" || s.kind == "lead") && !Pair(s.verbEn, s.verbAr, true)) bad += m.id + " verb; ";
+                    if ((s.kind == "find" || s.kind == "work") && !FarmProps.Make(s.prop, new GameObject("probe").transform)) bad += m.id + " prop " + s.prop + "; ";
+                    if (!Pair(s.aEn, s.aAr, false) || !Pair(s.bEn, s.bAr, false) || !Pair(s.failEn, s.failAr, s.pace > 0f)) bad += m.id + " choice / fail; ";
+                    if (!string.IsNullOrEmpty(s.aEn)) choices++; if (s.pace > 0f) races++; if (s.when == "night") nights++; if (s.kind != "talk") verbs++;
+                }
+            }
+            foreach (var x in f.secrets) if (!Pair(x.textEn, x.textAr, true)) bad += x.id + "; ";
+        }
+        foreach (var g in GameObject.FindObjectsByType<Transform>(FindObjectsSortMode.None).Where(t => t.name == "probe").ToList()) UnityEngine.Object.Destroy(g.gameObject);
+        T.Check("Story data: 40 missions, both languages, every prop and gift exists", ids.Count == 40 && bad == "", bad);
+        T.Check("Story data: choices, races and nights are in it", choices >= 8 && races >= 10 && nights >= 8 && verbs > 80, choices + " " + races + " " + nights + " " + verbs);
+        bad = "";
+        foreach (var d in FarmProjects.Instance.Data.projects) foreach (var s in d.stages) { if (!Pair(s.nameEn, s.nameAr, true) || !Pair(s.gainEn, s.gainAr, true)) bad += d.id + "; "; var o = new GameObject("probe2"); if (!FarmProps.Make(s.prop, o.transform)) bad += s.prop + "; "; UnityEngine.Object.Destroy(o); }
+        T.Check("Projects: names, gains and buildings exist", bad == "", bad);
+    }
+    static bool Pair(string en, string ar, bool must) => string.IsNullOrEmpty(en) && string.IsNullOrEmpty(ar) ? !must : !string.IsNullOrEmpty(en) && !string.IsNullOrEmpty(ar) && !ArabicShaper.HasArabic(en) && ArabicShaper.HasArabic(ar);
+    static bool GiftOk(string g)
+    {
+        var p = g.Split(':');
+        switch (p[0])
+        {
+            case "prop": var o = new GameObject("probe"); bool ok = FarmProps.Make(p[1], o.transform); return ok;
+            case "good": return Eco.Good(p[1]) != null;
+            case "seeds": return Eco.Data.fieldCrops.Any(c => c.id == p[1]);
+            case "animal": return Eco.Animal(p[1]) != null;
+            case "hearts": return Villagers.Ids.Contains(p[1]);
+            case "price": case "feed": int n; return int.TryParse(p[1], out n) && n > 0;
+        }
+        return false;
+    }
+
+    static void Race()
+    {
+        Farm("najd"); T.SetProp(Clock, "Day", 60); string why;
+        while (S.Mission.id != "n_coffee") { FakeEngine.Run(3.2f, 0.4f); if (!PlayStep(1, out why)) break; }
+        FakeEngine.Run(3.2f, 0.4f); PlayStep(1, out why); FakeEngine.Run(0.5f, 0.25f);
+        float left = S.TimeLeft; T.Check("Race: there is a clock, with time to spare", S.Step.pace > 0f && left > 40f && left < 900f, left + "");
+        FakeEngine.Run(left + 2f, 0.5f);
+        T.Check("Race lost: back to the step before, nothing else lost", S.Mission.id == "n_coffee" && S.StepIndex == 0 && S.Done == 1, S.Mission.id + " " + S.StepIndex);
+        // leave in the middle of a talk: the talk waits
+        FakeEngine.Run(1f, 0.25f); S.Things[0].GetComponent<CozyProp>().Interact(); bool open = S.Talking; S.Panel.Close(); FakeEngine.Run(0.4f, 0.2f);
+        T.Check("Closing a talk leaves it to do", open && !S.Talking && S.StepIndex == 0);
+        T.Check("Story page in the campaign menu", CampaignManager.Instance.Overview().Contains("1/4"));
+        int money = Eco.Money; T.Check("A hidden place pays once", S.OnSecret("najd_meteor") && !S.OnSecret("najd_meteor") && !S.OnSecret("delta_sakia") && Eco.Money == money + 4000);
+        GameMenu.Instance.StartCareer("nile_delta", Career.Start.NewFarmer, Career.Economy.Normal); FakeEngine.Run(3f, 0.5f);
+        T.Check("A new farm on the other map starts its own story", S.File.region == "nile_delta" && S.Done == 0 && SaveData.GetString("mazraa.story.props", "") == "" && SaveData.GetInt("mazraa.story.price", 0) == 0);
+    }
+
+    static void Projects()
+    {
+        Farm("najd"); var P = FarmProjects.Instance;
+        Eco.AddMoney(2000000); if (FarmLevel.Instance != null) FarmLevel.Instance.AddXp(500000f);
+        T.Check("Shop: this map's projects only", ShopCatalog.Entries.Any(e => e.id == "project_n_well") && !ShopCatalog.Entries.Any(e => e.id == "project_d_well"));
+        float w0 = Eco.StorageWeight; Eco.AddGood("crops", 100f);
+        T.Check("House stage: paid, a building site, no effect yet", Eco.TryBuy("project_house") && P.UnderConstruction("house") && P.Ready("house") == 0 && P.ReputationBonus == 0f && P.Standing("house") != null && !Eco.TryBuy("project_house"));
+        Eco.TryBuy("project_shed"); Eco.TryBuy("project_flower");
+        Clock.Sleep_(); FakeEngine.Run(2f, 0.5f);
+        T.Check("Next morning the majlis stands and buyers pay 2% more", P.Ready("house") == 1 && !P.UnderConstruction("house") && Mathf.Abs(P.ReputationBonus - 0.02f) < 1e-4f, P.ReputationBonus + "");
+        T.Check("Pallets: vegetables take half the truck", Mathf.Abs(FarmProjects.RoomOf("crops", 1f) - 0.5f) < 1e-4f && FarmProjects.RoomOf("milk", 1f) == 1f);
+        var cargo = new Dictionary<string, float>(); Eco.AddGood("crops", 1000f); Eco.LoadInto(cargo, 100f);
+        T.Check("Pallets: 200 kg on a 100 kg truck", Mathf.Abs(cargo.Where(k => k.Key == "crops").Sum(k => k.Value) - 200f) < 0.5f, cargo.Sum(k => k.Value) + "");
+        float kg = P.Flowers; T.Check("Roses at dawn, picked once", kg > 0f && P.PickFlowers() && !P.PickFlowers() && Eco.Stored("rose") >= kg, kg + "");
+        Eco.TryBuy("project_shed"); Clock.Sleep_(); FakeEngine.Run(2f, 0.5f);
+        int m0 = Eco.Money; float have = Eco.Stored("crops"); FarmProjects.DriverSold(120f, 500); FarmProjects.DriverSold(80f, 300);
+        string rep = P.EveningReport();
+        T.Check("Evening: one summary for the driver's trips and the lorry", rep != null && rep.Split('\n').Length == 2 && Eco.Money > m0 && Eco.Stored("crops") < have && P.EveningReport() == null, rep);
+        int bought = 0; for (int d = 0; d < 12; d++) { foreach (var e in ShopCatalog.Entries.Where(x => x.category == "Projects").ToList()) if (Eco.TryBuy(e.id)) bought++; Clock.Sleep_(); FakeEngine.Run(1.5f, 0.5f); }
+        T.Check("Every stage of every project can be bought", P.Data.projects.Where(d => Regions.Allows(d.regions)).All(d => P.Ready(d.id) == d.stages.Length), bought + "");
+        T.Check("The finished farm sells 18% better, never more", Mathf.Abs(P.ReputationBonus - 0.18f) < 1e-3f, P.ReputationBonus + "");
+        var spots = P.Data.projects.Where(d => P.Standing(d.id) != null).Select(d => new { d.id, position = P.Standing(d.id).transform.position, d.radius }).ToList(); string clash = "";
+        for (int i = 0; i < spots.Count; i++) { if (FarmFields.Instance.FieldAt(spots[i].position, 1f) != null) clash += spots[i].id + " on a field "; for (int k = 0; k < i; k++) if ((spots[i].position - spots[k].position).magnitude < spots[i].radius + spots[k].radius - 0.1f) clash += spots[i].id + "/" + spots[k].id + " "; }
+        T.Check("Projects do not stand on a field or in each other", spots.Count == 8 && clash == "", spots.Count + " " + clash);
+        int sum = P.Data.projects.Where(d => Regions.Allows(d.regions)).Sum(d => d.stages.Sum(s => s.price));
+        T.Check("Projects are worth a long farm (700,000 to 1,100,000)", sum > 700000 && sum < 1100000, sum + "");
+        GameMenu.Instance.StartCareer("najd", Career.Start.NewFarmer, Career.Economy.Normal); FakeEngine.Run(3f, 0.5f);
+        T.Check("A new farm has no projects", P.Paid("house") == 0 && P.Standing("house") == null && P.ReputationBonus == 0f && FarmProjects.RoomOf("crops", 1f) == 1f);
+    }
+    static void Sleep_(this WorldClock c) { T.SetProp(c, "DayProgress", 0.55f); SleepSystem.Instance.TrySleep(); }
+
+    public static void Run()
+    {
+        Console.WriteLine("Story, projects, evening summary");
+        bool ev = EventDirector.RandomEventsEnabled; EventDirector.RandomEventsEnabled = false; FakeEngine.Errors.Clear();
+        PlaythroughTests.Boot(); Data();
+        PlayAll("najd", 1); PlayAll("nile_delta", 2); Race(); Projects();
+        EventDirector.RandomEventsEnabled = ev;
+    }
+}

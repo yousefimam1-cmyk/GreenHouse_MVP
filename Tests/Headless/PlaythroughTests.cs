@@ -36,11 +36,12 @@ sealed class PlayBot
     void Do(string what, float seconds) { Decisions++; int m = Eco.Money; Log("do", what + " [money " + m + "]"); Pass(seconds, false); }
 
     /// <summary>Only the systems that decide something tick; animated scenery does not (60 days in minutes instead of hours).</summary>
-    public static void OnlyLogic()
+    public static void OnlyLogic(params string[] also)
     {
         var keep = new HashSet<string> { "EconomyManager", "MissionManager", "MarketManager", "WorldClock", "FarmFields", "EventDirector", "AnimalPen", "HerdManager", "UtilityGrid",
             "IrrigationSystem", "WorkerManager", "Cropbed", "GreenhouseManager", "ProcessingYard", "DailyQuests", "OrchardManager", "TreeSlot", "CropCareManager", "AquaFarm", "HiveFarm", "Dovecote", "UIManager",
-            "CampaignManager", "GameModeDirector", "FarmLevel", "BankManager", "LandOffice", "RoadsideStand", "SeasonalEvents", "Festivals", "GameManager", "FinanceLedger", "Villagers", "Friendship", "CropMastery" };
+            "CampaignManager", "GameModeDirector", "FarmLevel", "BankManager", "LandOffice", "RoadsideStand", "SeasonalEvents", "Festivals", "GameManager", "FinanceLedger", "Villagers", "Friendship", "CropMastery", "FarmProjects", "StoryManager", "SleepSystem" };
+        foreach (var a in also) keep.Add(a);
         foreach (var mb in FakeEngine.AllBehaviours().ToList()) if (!keep.Contains(mb.GetType().Name) && mb.enabled) mb.enabled = false;
         // scenery objects without any logic leave the frame loop (they are not looked up by the game's own code any more)
         var need = new HashSet<string>(keep) { "WellController", "ControllStation", "Camera", "Light", "FarmTruck", "Tractor", "DeliveryZone", "FarmFieldObject", "VentSwitch" };
@@ -333,7 +334,7 @@ static class PlaythroughTests
         Time.timeScale = 1f;
     }
 
-    static void Boot()
+    public static void Boot()
     {
         SaveData.DeleteAll();
         typeof(Program).GetMethod("BuildWorld", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).Invoke(null, null);

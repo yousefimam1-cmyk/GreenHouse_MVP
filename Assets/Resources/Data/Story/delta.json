@@ -1,0 +1,1298 @@
+{
+ "region": "nile_delta",
+ "chapters": [
+  {
+   "titleEn": "Three Biscuit Tins",
+   "titleAr": "تلات علب بسكوت",
+   "introEn": "Your grandmother left letters in a biscuit tin. Each one is a small thing she wanted to do for somebody here.",
+   "introAr": "ستك سابت جوابات في علبة بسكوت، كل واحد فيهم حاجة صغيرة كان نفسها تعملها لحد من البلد"
+  },
+  {
+   "titleEn": "The Whole Village",
+   "titleAr": "أهل البلد",
+   "introEn": "One canal, four farms, one microbus. Nobody here has secrets, only versions.",
+   "introAr": "ترعة واحدة، وأربع غيطان، وميكروباص واحد، وما حدش عنده أسرار، كل واحد عنده رواية"
+  },
+  {
+   "titleEn": "Water and Night",
+   "titleAr": "المية والليل",
+   "introEn": "The river is kind by day. At night it asks who is awake.",
+   "introAr": "النيل بالنهار طيب، وبالليل بيسأل مين صاحي"
+  },
+  {
+   "titleEn": "Trains, Fish and Spring",
+   "titleAr": "قطر وسمك وربيع",
+   "introEn": "The road along the canal goes further than you thought, and people wait for you at the end of it.",
+   "introAr": "سكة الترعة أطول مما كنت فاكر، وفي آخرها ناس مستنياك"
+  },
+  {
+   "titleEn": "The Last Letters",
+   "titleAr": "آخر الجوابات",
+   "introEn": "Only a few letters are left in the tin. She kept the hardest for the end.",
+   "introAr": "فاضل كام جواب في العلبة، وسابت الصعب للآخر"
+  }
+ ],
+ "missions": [
+  {
+   "id": "d_tin",
+   "chapter": 0,
+   "day": 2,
+   "titleEn": "The biscuit tin",
+   "titleAr": "علبة البسكوت",
+   "money": 300,
+   "xp": 40,
+   "gift": "prop:bench",
+   "giftEn": "Her bench by the door is fixed.",
+   "giftAr": "الدكة بتاعتها اتصلحت ورجعت جنب الباب",
+   "steps": [
+    {
+     "kind": "talk",
+     "place": "farm",
+     "textEn": "Am Hassan has news about your grandmother",
+     "textAr": "عم حسن عنده خبر عن ستك",
+     "who": "c",
+     "nameEn": "Am Hassan",
+     "nameAr": "عم حسن",
+     "sayEn": "Your grandmother kept her letters in a biscuit tin. You know the one, blue, with the round biscuits.|The problem is that she had three of them.",
+     "sayAr": "ستك كانت شايلة جواباتها في علبة بسكوت، عارفها، الزرقا أم بسكوت مدوّر|المشكلة إن كان عندها تلاتة"
+    },
+    {
+     "kind": "find",
+     "place": "farm",
+     "textEn": "Open the three tins",
+     "textAr": "افتح العلب التلاتة",
+     "prop": "chest",
+     "count": 3,
+     "ring": 14,
+     "verbEn": "Open the tin",
+     "verbAr": "افتح العلبة"
+    },
+    {
+     "kind": "talk",
+     "place": "farm",
+     "textEn": "Tell Am Hassan",
+     "textAr": "قول لعم حسن",
+     "who": "c",
+     "nameEn": "Am Hassan",
+     "nameAr": "عم حسن",
+     "sayEn": "Sewing thread. Sewing thread. And letters! Of course. In all of Egypt nobody ever found a biscuit in one.|Every letter is about someone here. Something she wanted to do for them. She ran out of time, my dear, not of heart.",
+     "sayAr": "خيط وإبرة، خيط وإبرة، وجوابات! طبعاً، ما حدش في مصر كلها لقى فيها بسكوت|كل جواب عن حد من البلد، حاجة كان نفسها تعملها له، الوقت هو اللي خلص يا حبيبي، مش الحنية"
+    }
+   ]
+  },
+  {
+   "id": "d_feteer",
+   "chapter": 0,
+   "day": 3,
+   "titleEn": "Hot feteer",
+   "titleAr": "فطير سخن",
+   "money": 250,
+   "xp": 40,
+   "gift": "prop:oven;hearts:neighbour",
+   "giftEn": "Umm Karim built you a small oven. She is tired of carrying.",
+   "giftAr": "أم كريم بنتلك فرن صغير، زهقت من الشيل",
+   "steps": [
+    {
+     "kind": "talk",
+     "place": "farm",
+     "textEn": "Umm Karim is carrying something hot",
+     "textAr": "أم كريم شايلة حاجة سخنة",
+     "who": "d",
+     "nameEn": "Umm Karim",
+     "nameAr": "أم كريم",
+     "sayEn": "First letter: 'Make up with Hajj Mahmoud. Use feteer.' She knew people, that woman.|Go now! Cold feteer starts fights, hot feteer ends them.",
+     "sayAr": "أول جواب: «صالحوا الحاج محمود، بالفطير»، ست كانت فاهمة الناس|يلا بسرعة! الفطير البارد يعمل خناقة، والسخن يفضّها"
+    },
+    {
+     "kind": "drive",
+     "place": "n_hassan",
+     "textEn": "Bring it to Hajj Mahmoud while it is hot",
+     "textAr": "وصّل الفطير للحاج محمود وهو سخن",
+     "pace": 5,
+     "extra": 50,
+     "failEn": "It went cold. Umm Karim puts another one in the oven without a word. That is the worst part.",
+     "failAr": "برد، أم كريم حطت غيره في الفرن من غير ولا كلمة، ودي أصعب حاجة"
+    },
+    {
+     "kind": "talk",
+     "place": "n_hassan",
+     "textEn": "Offer the feteer",
+     "textAr": "قدّم الفطير",
+     "who": "c",
+     "nameEn": "Hajj Mahmoud",
+     "nameAr": "الحاج محمود",
+     "sayEn": "If you think I will forgive four years for a feteer...|...Is that honey?|Sit down. Sit down, my son! What four years?",
+     "sayAr": "لو فاكرني هسامح في أربع سنين عشان فطيرة...|...ده عسل؟|اقعد، اقعد يا ابني! أربع سنين إيه؟"
+    }
+   ]
+  },
+  {
+   "id": "d_cow",
+   "chapter": 0,
+   "day": 4,
+   "titleEn": "Zaghloula walks out",
+   "titleAr": "زغلولة سابت البيت",
+   "money": 400,
+   "xp": 40,
+   "gift": "feed:15;hearts:neighbour",
+   "giftEn": "Saad brought you a load of feed.",
+   "giftAr": "سعد جابلك حمولة علف",
+   "steps": [
+    {
+     "kind": "talk",
+     "place": "field",
+     "textEn": "Saad is asking everyone about a cow",
+     "textAr": "سعد بيسأل الناس كلها على بقرة",
+     "who": "a",
+     "nameEn": "Saad",
+     "nameAr": "سعد",
+     "sayEn": "Zaghloula is gone! I only told her the neighbour's cow gives more milk. I was joking!|She is sensitive. She left tracks here, big sad ones.",
+     "sayAr": "زغلولة مشيت! أنا بس قلتلها بقرة الجيران لبنها أكتر، كنت بهزر!|هي حساسة، وسابت أثر هنا، كبير وزعلان"
+    },
+    {
+     "kind": "find",
+     "place": "field",
+     "textEn": "Follow the tracks",
+     "textAr": "امشي ورا الأثر",
+     "prop": "tracks",
+     "count": 3,
+     "ring": 18,
+     "verbEn": "Look at the tracks",
+     "verbAr": "بص على الأثر"
+    },
+    {
+     "kind": "lead",
+     "place": "field",
+     "textEn": "Find Zaghloula and apologise",
+     "textAr": "دوّر على زغلولة واعتذرلها",
+     "animal": "cow",
+     "ring": 60,
+     "verbEn": "Say sorry",
+     "verbAr": "قولها حقك علينا"
+    },
+    {
+     "kind": "talk",
+     "place": "pen",
+     "textEn": "Bring them together",
+     "textAr": "صالحهم على بعض",
+     "who": "a",
+     "nameEn": "Saad",
+     "nameAr": "سعد",
+     "sayEn": "Zaghloula! You are the best cow from here to Damietta! I mean it!|She is chewing. That means yes. I hope.",
+     "sayAr": "يا زغلولة! إنتي أحسن بقرة من هنا لدمياط! والله العظيم!|بتمضغ، يبقى رضيت، يا رب"
+    }
+   ]
+  },
+  {
+   "id": "d_pump",
+   "chapter": 0,
+   "day": 6,
+   "titleEn": "Something in the pump",
+   "titleAr": "حاجة في الماكينة",
+   "money": 400,
+   "xp": 40,
+   "gift": "seeds:berseem:2",
+   "giftEn": "Hajj Mahmoud gave you berseem seed. The shoe hangs on his wall.",
+   "giftAr": "الحاج محمود إداك تقاوي برسيم، والجزمة متعلقة على الحيطة",
+   "steps": [
+    {
+     "kind": "talk",
+     "place": "n_hassan",
+     "textEn": "Hajj Mahmoud calls you to his pump",
+     "textAr": "الحاج محمود عايزك عند الماكينة",
+     "who": "c",
+     "nameEn": "Hajj Mahmoud",
+     "nameAr": "الحاج محمود",
+     "sayEn": "It coughs. Then it stops. Then it coughs. Like my uncle at weddings.|The mouth is blocked. Turn the wheel, five times, slowly.",
+     "sayAr": "بتكح، وبعدين تقف، وبعدين تكح، زي خالي في الأفراح|البُق مسدود، لف العجلة خمس مرات بالراحة"
+    },
+    {
+     "kind": "work",
+     "place": "n_hassan",
+     "textEn": "Clear the pump",
+     "textAr": "سلّك الماكينة",
+     "prop": "pipe",
+     "count": 5,
+     "ring": 10,
+     "verbEn": "Turn the wheel",
+     "verbAr": "لف العجلة"
+    },
+    {
+     "kind": "talk",
+     "place": "n_hassan",
+     "textEn": "See what came out",
+     "textAr": "شوف إيه اللي طلع",
+     "who": "c",
+     "nameEn": "Hajj Mahmoud",
+     "nameAr": "الحاج محمود",
+     "sayEn": "A shoe. A school shoe. Size thirty.|KARIM! That boy is thirty-two now, and I finally have proof!",
+     "sayAr": "جزمة، جزمة مدرسة، مقاس تلاتين|يا كريييم! الواد عنده اتنين وتلاتين سنة، وأخيراً معايا الدليل!"
+    }
+   ]
+  },
+  {
+   "id": "d_turn",
+   "chapter": 1,
+   "day": 8,
+   "titleEn": "Whose turn is it?",
+   "titleAr": "الدور على مين؟",
+   "money": 300,
+   "xp": 40,
+   "gift": "",
+   "giftEn": "They bring you their quarrels now. That is an honour.",
+   "giftAr": "بقوا يحكّموك بينهم، وده شرف",
+   "giftA": "hearts:neighbour;seeds:rice:2",
+   "giftB": "price:1",
+   "steps": [
+    {
+     "kind": "talk",
+     "place": "farm",
+     "textEn": "Two neighbours, one canal gate",
+     "textAr": "جارين وبوابة واحدة",
+     "who": "c",
+     "nameEn": "Am Hassan",
+     "nameAr": "عم حسن",
+     "sayEn": "Listen before they arrive. Saad and Fathy both say the water is theirs tonight.|Saad's rice is thirsty now. Fathy gave his last turn away when Saad's father was ill, and never spoke of it.|They will accept what you say. Because of her.",
+     "sayAr": "اسمع قبل ما ييجوا، سعد وفتحي كل واحد بيقول المية بتاعته الليلة|رز سعد عطشان دلوقتي، وفتحي كان اداهم دوره لما أبو سعد تعب، وعمره ما جاب سيرة|هيسمعوا كلامك إنت، عشان خاطرها",
+     "aEn": "Saad first: the rice cannot wait",
+     "aAr": "سعد الأول: الرز ما يستناش",
+     "bEn": "Fathy first: a favour is a debt",
+     "bAr": "فتحي الأول: الجميل دين",
+     "afterAEn": "Saad cried. He says it was the wind. There was no wind.",
+     "afterAAr": "سعد عيّط، وبيقول الهوا، ما كانش فيه هوا",
+     "afterBEn": "Fathy only nodded. For Fathy, that is a speech.",
+     "afterBAr": "فتحي هز راسه بس، ودي عند فتحي خطبة"
+    },
+    {
+     "kind": "drive",
+     "place": "barrage",
+     "textEn": "Go to the barrage",
+     "textAr": "روح القناطر"
+    },
+    {
+     "kind": "work",
+     "place": "barrage",
+     "textEn": "Open the canal gate",
+     "textAr": "افتح بوابة الترعة",
+     "prop": "pipe",
+     "count": 5,
+     "ring": 8,
+     "verbEn": "Turn the gate wheel",
+     "verbAr": "لف عجلة البوابة"
+    },
+    {
+     "kind": "talk",
+     "place": "n_saad",
+     "textEn": "See how it went at the fields",
+     "textAr": "شوف اللي حصل في الغيط",
+     "who": "c",
+     "nameEn": "Fathy",
+     "nameAr": "فتحي",
+     "sayEn": "We split it in the end. Half the night each. We drank tea in between.|Forty years here, and it was the first time.",
+     "sayAr": "قسمناها في الآخر، نص الليل بنص الليل، وشربنا شاي في النص|أربعين سنة جيران، ودي أول مرة"
+    }
+   ]
+  },
+  {
+   "id": "d_groom",
+   "chapter": 1,
+   "day": 10,
+   "titleEn": "The groom is in the microbus",
+   "titleAr": "العريس في الميكروباص",
+   "money": 700,
+   "xp": 40,
+   "gift": "prop:lantern;hearts:buyer",
+   "giftEn": "Wedding lanterns for your gate.",
+   "giftAr": "فوانيس الفرح على بابك",
+   "steps": [
+    {
+     "kind": "drive",
+     "place": "bridge_cafe",
+     "textEn": "Karim is shouting into the phone: go to the bridge café",
+     "textAr": "كريم بيزعّق في التليفون: روح قهوة الكوبري"
+    },
+    {
+     "kind": "talk",
+     "place": "bridge_cafe",
+     "textEn": "Find Karim",
+     "textAr": "دوّر على كريم",
+     "who": "a",
+     "nameEn": "Karim",
+     "nameAr": "كريم",
+     "sayEn": "Don't look at the smoke. Look at ME. Inside this microbus there is a groom, his mother, eleven cousins and a drum.|The wedding is at the fairground. It started an hour ago. The drum has not stopped.",
+     "sayAr": "ما تبصش على الدخان، بصلي أنا، جوه الميكروباص ده عريس، وأمه، وحداشر ابن عم، وطبلة|الفرح في ساحة المولد، وبدأ من ساعة، والطبلة ما وقفتش"
+    },
+    {
+     "kind": "work",
+     "place": "bridge_cafe",
+     "textEn": "Fix the microbus",
+     "textAr": "صلّح الميكروباص",
+     "prop": "car",
+     "count": 6,
+     "ring": 12,
+     "verbEn": "Hit it with the wrench",
+     "verbAr": "خبّط بالمفتاح"
+    },
+    {
+     "kind": "talk",
+     "place": "bridge_cafe",
+     "textEn": "Listen to the engine",
+     "textAr": "اسمع الموتور",
+     "who": "a",
+     "nameEn": "Karim",
+     "nameAr": "كريم",
+     "sayEn": "It lives! But only in second gear. Take the groom in your truck, I bring the drum.|If his mother speaks, just say 'yes, Hajja'.",
+     "sayAr": "اشتغل! بس على التاني، خد العريس معاك وأنا أجيب الطبلة|لو أمه كلمتك، قول «حاضر يا حاجة» وبس"
+    },
+    {
+     "kind": "drive",
+     "place": "moulid",
+     "textEn": "Take the groom to his wedding",
+     "textAr": "وصّل العريس فرحه",
+     "pace": 6,
+     "extra": 80,
+     "back": 1,
+     "failEn": "You forgot the groom's mother. Turn around. TURN AROUND.",
+     "failAr": "نسيت أم العريس، ارجع، ارجع بسرعة"
+    },
+    {
+     "kind": "talk",
+     "place": "moulid",
+     "textEn": "Hand over one groom",
+     "textAr": "سلّم العريس",
+     "who": "d",
+     "nameEn": "Mother of the groom",
+     "nameAr": "أم العريس",
+     "sayEn": "You drive like my late husband. That is not praise.|...Eat something. You are too thin to be a hero.",
+     "sayAr": "سواقتك زي سواقة المرحوم، وده مش مدح|...كل لقمة، إنت رفيع قوي على بطل"
+    }
+   ]
+  },
+  {
+   "id": "d_scarecrow",
+   "chapter": 1,
+   "day": 11,
+   "titleEn": "Mister Sabry",
+   "titleAr": "أستاذ صبري",
+   "money": 0,
+   "xp": 40,
+   "gift": "prop:scarecrow;hearts:shopkeeper",
+   "giftEn": "Mister Sabry guards the farm.",
+   "giftAr": "أستاذ صبري بيحرس الأرض",
+   "steps": [
+    {
+     "kind": "talk",
+     "place": "field",
+     "textEn": "Miss Nagat brought her class to your field",
+     "textAr": "ميس نجاة جايبة الفصل عندك في الغيط",
+     "who": "b",
+     "nameEn": "Miss Nagat",
+     "nameAr": "ميس نجاة",
+     "sayEn": "Today is a science lesson: why do birds eat your seeds? Because you are too nice.|The children will build a guard. The clothes for him are around here. Do not ask whose they were.",
+     "sayAr": "النهارده حصة علوم: العصافير بتاكل تقاويك ليه؟ عشان إنت طيب زيادة|العيال هيعملوا حارس، وهدومه مرمية هنا حوالينا، وما تسألش بتاعة مين"
+    },
+    {
+     "kind": "find",
+     "place": "field",
+     "textEn": "Find clothes for the guard",
+     "textAr": "لمّ هدوم الحارس",
+     "prop": "cloth",
+     "count": 4,
+     "ring": 12,
+     "verbEn": "Take it",
+     "verbAr": "خدها"
+    },
+    {
+     "kind": "work",
+     "place": "field",
+     "textEn": "Build him with the class",
+     "textAr": "ركّبه مع الفصل",
+     "prop": "site",
+     "count": 4,
+     "ring": 10,
+     "verbEn": "Tie the straw",
+     "verbAr": "اربط القش"
+    },
+    {
+     "kind": "talk",
+     "place": "field",
+     "textEn": "Hear the result",
+     "textAr": "اسمع النتيجة",
+     "who": "b",
+     "nameEn": "Miss Nagat",
+     "nameAr": "ميس نجاة",
+     "sayEn": "They named him Mister Sabry, after the headmaster. The likeness is... complete.|The headmaster is coming on Thursday. Please turn him around by then.",
+     "sayAr": "سمّوه أستاذ صبري، على اسم الناظر، والشبه... كامل|الناظر جاي الخميس، لفّه الناحية التانية قبلها أبوس إيدك"
+    }
+   ]
+  },
+  {
+   "id": "d_books",
+   "chapter": 1,
+   "day": 13,
+   "titleEn": "Books by train",
+   "titleAr": "كتب بالقطر",
+   "money": 500,
+   "xp": 40,
+   "gift": "price:1;prop:board",
+   "giftEn": "The village reads, and it talks about you.",
+   "giftAr": "البلد بتقرا، وبتتكلم عنك",
+   "steps": [
+    {
+     "kind": "talk",
+     "place": "farm",
+     "textEn": "Miss Nagat has a letter from your grandmother",
+     "textAr": "ميس نجاة معاها جواب من ستك",
+     "who": "b",
+     "nameEn": "Miss Nagat",
+     "nameAr": "ميس نجاة",
+     "sayEn": "'For Nagat's class: a library.' She had been saving for it, coin by coin. In a biscuit tin, of course.|The books arrived! At the railway halt. Eleven boxes. I have a bicycle.",
+     "sayAr": "«لفصل نجاة: مكتبة»، كانت بتحوّش لها قرش على قرش، في علبة بسكوت طبعاً|الكتب وصلت! في محطة القطر، حداشر كرتونة، وأنا معايا عجلة"
+    },
+    {
+     "kind": "drive",
+     "place": "station",
+     "textEn": "Drive to the railway halt",
+     "textAr": "روح محطة القطر"
+    },
+    {
+     "kind": "work",
+     "place": "station",
+     "textEn": "Load the boxes",
+     "textAr": "حمّل الكراتين",
+     "prop": "crates",
+     "count": 6,
+     "ring": 8,
+     "verbEn": "Lift a box",
+     "verbAr": "شيل كرتونة"
+    },
+    {
+     "kind": "drive",
+     "place": "village",
+     "textEn": "Bring them to the village school",
+     "textAr": "وصّلهم مدرسة القرية"
+    },
+    {
+     "kind": "talk",
+     "place": "village",
+     "textEn": "Open the first box",
+     "textAr": "افتح أول كرتونة",
+     "who": "b",
+     "nameEn": "Miss Nagat",
+     "nameAr": "ميس نجاة",
+     "sayEn": "Look at them. They are not even fighting over the pictures. They are fighting over who reads first.|I wrote her name on the shelf. Yours is under it, a little smaller.",
+     "sayAr": "بص عليهم، مش بيتخانقوا على الصور، بيتخانقوا مين يقرا الأول|كتبت اسمها على الرف، واسمك تحته، أصغر شوية"
+    }
+   ]
+  },
+  {
+   "id": "d_bank",
+   "chapter": 2,
+   "day": 15,
+   "titleEn": "The bank is breaking",
+   "titleAr": "الجسر بيقطع",
+   "money": 900,
+   "xp": 40,
+   "gift": "price:1",
+   "giftEn": "Nobody here forgets that night.",
+   "giftAr": "ما حدش هينسى الليلة دي",
+   "steps": [
+    {
+     "kind": "talk",
+     "place": "farm",
+     "textEn": "Hajj Mahmoud is running. He never runs",
+     "textAr": "الحاج محمود بيجري، وهو عمره ما جري",
+     "who": "c",
+     "nameEn": "Hajj Mahmoud",
+     "nameAr": "الحاج محمود",
+     "sayEn": "The canal bank is opening by my farm! In an hour my field is a lake!|Bring sacks, bring your arms, and bring them NOW!",
+     "sayAr": "جسر الترعة بيفتح عند غيطي! ساعة والغيط يبقى بحيرة!|هات شكاير، وهات دراعك، ودلوقتي!"
+    },
+    {
+     "kind": "drive",
+     "place": "n_hassan",
+     "textEn": "Get there before the water",
+     "textAr": "الحق المكان قبل المية",
+     "pace": 6,
+     "extra": 55,
+     "failEn": "The water found another way out this time. The crack is still there. Again!",
+     "failAr": "المية لقت سكة تانية المرة دي، بس الشق لسه موجود، تاني!"
+    },
+    {
+     "kind": "work",
+     "place": "n_hassan",
+     "textEn": "Close the gap with sacks",
+     "textAr": "سد الفتحة بالشكاير",
+     "prop": "sack",
+     "count": 8,
+     "ring": 10,
+     "verbEn": "Throw a sack",
+     "verbAr": "ارمي شكارة"
+    },
+    {
+     "kind": "talk",
+     "place": "n_hassan",
+     "textEn": "Catch your breath",
+     "textAr": "خد نَفَسك",
+     "who": "c",
+     "nameEn": "Hajj Mahmoud",
+     "nameAr": "الحاج محمود",
+     "sayEn": "It holds. Look, it holds!|Half the village is standing here in pyjamas. Remember this picture. This is what she loved.",
+     "sayAr": "ماسك، بص، ماسك!|نص البلد واقفة هنا بالبيجامات، افتكر المنظر ده، هو ده اللي كانت بتحبه"
+    }
+   ]
+  },
+  {
+   "id": "d_ferry",
+   "chapter": 2,
+   "day": 17,
+   "titleEn": "The bell on the river",
+   "titleAr": "جرس المعدّية",
+   "money": 300,
+   "xp": 40,
+   "gift": "prop:boat",
+   "giftEn": "A river boat rests on your farm.",
+   "giftAr": "مركب نيلي بقت في أرضك",
+   "steps": [
+    {
+     "kind": "drive",
+     "place": "ferry",
+     "textEn": "Drive to the river ferry",
+     "textAr": "روح المعدّية"
+    },
+    {
+     "kind": "talk",
+     "place": "ferry",
+     "textEn": "Talk to the ferryman",
+     "textAr": "كلّم المعدّاوي",
+     "who": "c",
+     "nameEn": "Rayyes Abdo",
+     "nameAr": "الريس عبده",
+     "sayEn": "I have crossed this river more times than the fish. And tonight my bell rope is gone. No bell, no ferry, that is the rule.|The rope must be lying around. The goat eats everything, but she spits out rope.",
+     "sayAr": "أنا عدّيت النيل ده أكتر من السمك، والليلة حبل الجرس ضاع، من غير جرس مفيش معدّية، دي الأصول|الحبل مرمي هنا ولا هنا، المعزة بتاكل كل حاجة بس بتتف الحبل"
+    },
+    {
+     "kind": "find",
+     "place": "ferry",
+     "textEn": "Find the pieces of rope",
+     "textAr": "لمّ حتت الحبل",
+     "prop": "cloth",
+     "count": 3,
+     "ring": 10,
+     "verbEn": "Pick it up",
+     "verbAr": "خدها"
+    },
+    {
+     "kind": "work",
+     "place": "ferry",
+     "textEn": "Ring the bell after dark",
+     "textAr": "دق الجرس بعد المغرب",
+     "when": "night",
+     "prop": "pipe",
+     "count": 3,
+     "ring": 8,
+     "verbEn": "Ring!",
+     "verbAr": "دق!"
+    },
+    {
+     "kind": "talk",
+     "place": "ferry",
+     "textEn": "Listen across the water",
+     "textAr": "اسمع الناحية التانية",
+     "who": "c",
+     "nameEn": "Rayyes Abdo",
+     "nameAr": "الريس عبده",
+     "sayEn": "Hear that? Someone on the island is ringing back.|Your grandmother did that every Thursday, so I would know she got home. Take my old boat, it is too young to retire.",
+     "sayAr": "سامع؟ حد في الجزيرة بيرد بالجرس|ستك كانت بتعملها كل خميس عشان أطمن إنها وصلت، خد مركبي القديمة، لسه صغيرة على المعاش"
+    }
+   ]
+  },
+  {
+   "id": "d_cats",
+   "chapter": 2,
+   "day": 18,
+   "titleEn": "The warmest place",
+   "titleAr": "أدفى مكان",
+   "money": 300,
+   "xp": 40,
+   "gift": "prop:coop",
+   "giftEn": "A safe box for small animals.",
+   "giftAr": "بيت صغير للحيوانات الصغيرة",
+   "giftA": "animal:chicken;animal:chicken",
+   "giftB": "hearts:shopkeeper;price:1",
+   "steps": [
+    {
+     "kind": "drive",
+     "place": "brick_kiln",
+     "textEn": "The brick kiln called about a family",
+     "textAr": "قمينة الطوب كلمتك على عيلة"
+    },
+    {
+     "kind": "talk",
+     "place": "brick_kiln",
+     "textEn": "Talk to the foreman",
+     "textAr": "كلّم الريّس",
+     "who": "a",
+     "nameEn": "Rayyes Gomaa",
+     "nameAr": "الريس جمعة",
+     "sayEn": "I cannot light the kiln. There are tenants. Four of them, very small, and a mother with an opinion.|She scratched me, my brother, and the man from the electricity company. That last one we thanked her for.",
+     "sayAr": "مش عارف أولّع القمينة، فيها سكان، أربعة صغيرين قوي، وأم ليها رأي|خربشتني أنا وأخويا وبتاع الكهربا، التالت ده شكرناها عليه"
+    },
+    {
+     "kind": "find",
+     "place": "brick_kiln",
+     "textEn": "Gather soft straw for a basket",
+     "textAr": "لمّ قش طري للسبت",
+     "prop": "sack",
+     "count": 3,
+     "ring": 10,
+     "verbEn": "Take some straw",
+     "verbAr": "خد شوية قش"
+    },
+    {
+     "kind": "lead",
+     "place": "brick_kiln",
+     "textEn": "Win the mother over",
+     "textAr": "صاحب الأم",
+     "animal": "cat",
+     "ring": 24,
+     "verbEn": "Offer some fish",
+     "verbAr": "قدّم سمكة"
+    },
+    {
+     "kind": "talk",
+     "place": "pen",
+     "textEn": "Settle them in",
+     "textAr": "سكّنهم",
+     "who": "b",
+     "nameEn": "Miss Nagat",
+     "nameAr": "ميس نجاة",
+     "sayEn": "Kittens! For the class? Or for the farm? Choose quickly, the children are looking at me.",
+     "sayAr": "قطط! للفصل ولا للأرض؟ قرر بسرعة، العيال باصينلي",
+     "aEn": "The farm: we have mice",
+     "aAr": "للأرض: عندنا فيران",
+     "bEn": "The class: they need love",
+     "bAr": "للفصل: محتاجين حنية",
+     "afterAEn": "Good. The mice were getting confident.",
+     "afterAAr": "كويس، الفيران كانت خدت علينا",
+     "afterBEn": "We have voted on the names. All four are called Mishmish.",
+     "afterBAr": "صوّتنا على الأسماء، الأربعة اسمهم مشمش"
+    }
+   ]
+  },
+  {
+   "id": "d_frost",
+   "chapter": 2,
+   "day": 20,
+   "titleEn": "The coldest night",
+   "titleAr": "أبرد ليلة",
+   "money": 600,
+   "xp": 40,
+   "gift": "prop:fire;seeds:wheat:3",
+   "giftEn": "The fire circle stays for cold nights.",
+   "giftAr": "مكان النار فضل لليالي البرد",
+   "steps": [
+    {
+     "kind": "talk",
+     "place": "field",
+     "textEn": "Am Hassan smells frost",
+     "textAr": "عم حسن شامم صقيع",
+     "who": "c",
+     "nameEn": "Am Hassan",
+     "nameAr": "عم حسن",
+     "sayEn": "Clear sky, no wind, and my knee sings. Frost, tonight. It will burn the young plants like fire.|We fight it the old way: small fires around the field, and somebody awake until morning.",
+     "sayAr": "سما صافية، ومفيش هوا، وركبتي بتغني، يبقى صقيع الليلة، يحرق الزرع الصغير زي النار|نحاربه زي زمان: نار صغيرة حوالين الغيط، وواحد صاحي للصبح"
+    },
+    {
+     "kind": "find",
+     "place": "field",
+     "textEn": "Light four fires after dark",
+     "textAr": "ولّع أربع نيران بعد المغرب",
+     "when": "night",
+     "prop": "fire",
+     "count": 4,
+     "ring": 14,
+     "verbEn": "Light it",
+     "verbAr": "ولّعها"
+    },
+    {
+     "kind": "talk",
+     "place": "field",
+     "textEn": "Keep Am Hassan company",
+     "textAr": "اسهر مع عم حسن",
+     "when": "night",
+     "who": "c",
+     "nameEn": "Am Hassan",
+     "nameAr": "عم حسن",
+     "sayEn": "My father and your grandmother sat just like this in the winter of sixty-eight. No harvest was lost.|...Are you asleep? No? Good. I was testing you.",
+     "sayAr": "أبويا وستك قعدوا القعدة دي شتا تمانية وستين، وما ضاعش ولا فدان|...نمت؟ لأ؟ كويس، كنت بختبرك"
+    }
+   ]
+  },
+  {
+   "id": "d_spring",
+   "chapter": 3,
+   "day": 22,
+   "titleEn": "A day by the water",
+   "titleAr": "يوم على المية",
+   "money": 400,
+   "xp": 40,
+   "gift": "prop:swing;hearts:neighbour",
+   "giftEn": "The swing found its way to your farm.",
+   "giftAr": "المرجيحة جت لحد أرضك",
+   "steps": [
+    {
+     "kind": "talk",
+     "place": "farm",
+     "textEn": "Umm Karim is painting eggs",
+     "textAr": "أم كريم بتلوّن بيض",
+     "who": "d",
+     "nameEn": "Umm Karim",
+     "nameAr": "أم كريم",
+     "sayEn": "It is spring, the whole village goes out! I painted five eggs and the children hid them for you. They are very bad at hiding. And very good at laughing.|Then we eat by the barrage. There is feseekh. Open the car windows. ALL of them.",
+     "sayAr": "الربيع جه والبلد كلها خارجة! لوّنت خمس بيضات والعيال خبّوهم لك، وحشين قوي في التخبية، وشاطرين قوي في الضحك|وبعدها ناكل عند القناطر، ومعانا فسيخ، افتح شبابيك العربية، كلها"
+    },
+    {
+     "kind": "find",
+     "place": "farm",
+     "textEn": "Find the painted eggs",
+     "textAr": "لاقي البيض الملوّن",
+     "prop": "egg",
+     "count": 5,
+     "ring": 12,
+     "verbEn": "Found one!",
+     "verbAr": "لقيت واحدة!"
+    },
+    {
+     "kind": "drive",
+     "place": "barrage",
+     "textEn": "Bring lunch to the barrage before it wins",
+     "textAr": "وصّل الغدا القناطر قبل ما الريحة تكسب",
+     "pace": 6,
+     "extra": 70,
+     "back": 1,
+     "failEn": "You had to stop for air. The feseekh is stronger. Again, windows open.",
+     "failAr": "وقفت تاخد نَفَس، الفسيخ أقوى منك، تاني والشبابيك مفتوحة"
+    },
+    {
+     "kind": "talk",
+     "place": "barrage",
+     "textEn": "Sit in the shade",
+     "textAr": "اقعد في الضل",
+     "who": "d",
+     "nameEn": "Umm Karim",
+     "nameAr": "أم كريم",
+     "sayEn": "Look at Hajj Mahmoud on that swing. Seventy years old!|She used to say: a farm is what you do all year, so you can have one day like this.",
+     "sayAr": "بصوا الحاج محمود على المرجيحة، وهو عنده سبعين سنة!|كانت بتقول: الأرض دي بنشقى فيها السنة كلها عشان يوم زي ده"
+    }
+   ]
+  },
+  {
+   "id": "d_fish",
+   "chapter": 3,
+   "day": 24,
+   "titleEn": "Ice, fish, hurry",
+   "titleAr": "تلج وسمك وبسرعة",
+   "money": 1100,
+   "xp": 40,
+   "gift": "hearts:buyer;price:1",
+   "giftEn": "The best kitchen in town buys from you.",
+   "giftAr": "أحسن مطبخ في البندر بيشتري منك",
+   "steps": [
+    {
+     "kind": "drive",
+     "place": "fish_lake",
+     "textEn": "Drive to the fishermen's lake",
+     "textAr": "روح بحيرة الصيادين"
+    },
+    {
+     "kind": "talk",
+     "place": "fish_lake",
+     "textEn": "Talk to Umm Donia",
+     "textAr": "كلّم أم دنيا",
+     "who": "d",
+     "nameEn": "Umm Donia",
+     "nameAr": "أم دنيا",
+     "sayEn": "The nets blew into the reeds, my husband is asleep in the boat, and the restaurant in town wants fish at noon.|I can do two of these things. You do the third.",
+     "sayAr": "الشبك طار في البوص، وجوزي نايم في المركب، ومطعم في البندر عايز سمك الضهر|أنا أعمل حاجتين، وإنت التالتة"
+    },
+    {
+     "kind": "find",
+     "place": "fish_lake",
+     "textEn": "Pull the nets out of the reeds",
+     "textAr": "طلّع الشبك من البوص",
+     "prop": "cloth",
+     "count": 3,
+     "ring": 12,
+     "verbEn": "Pull the net",
+     "verbAr": "شد الشبكة"
+    },
+    {
+     "kind": "work",
+     "place": "fish_lake",
+     "textEn": "Load the fish on ice",
+     "textAr": "حمّل السمك على التلج",
+     "prop": "crates",
+     "count": 4,
+     "ring": 8,
+     "verbEn": "Load a box",
+     "verbAr": "حمّل صندوق"
+    },
+    {
+     "kind": "drive",
+     "place": "town",
+     "textEn": "Get to town before the ice melts",
+     "textAr": "الحق البندر قبل التلج ما يسيح",
+     "pace": 7,
+     "extra": 80,
+     "back": 1,
+     "failEn": "The cats of three villages followed you. Load again.",
+     "failAr": "قطط تلات بلاد مشيت وراك، حمّل تاني"
+    },
+    {
+     "kind": "talk",
+     "place": "town",
+     "textEn": "Deliver to the cook",
+     "textAr": "سلّم الطبّاخ",
+     "who": "a",
+     "nameEn": "Chef Hamdy",
+     "nameAr": "الشيف حمدي",
+     "sayEn": "Eyes clear, smell of the lake... perfect! Not you. The fish. You smell terrible.|Whatever you grow, bring it here first.",
+     "sayAr": "عينه صاحية وريحته بحيرة... ممتاز! مش إنت، السمك، إنت ريحتك صعبة|أي حاجة تزرعها، هاتهالي أنا الأول"
+    }
+   ]
+  },
+  {
+   "id": "d_scale",
+   "chapter": 3,
+   "day": 26,
+   "titleEn": "The honest scale",
+   "titleAr": "الميزان",
+   "money": 1300,
+   "xp": 40,
+   "gift": "price:1",
+   "giftEn": "Every farmer on this road got his money.",
+   "giftAr": "كل فلاح على السكة دي رجعت فلوسه",
+   "giftA": "hearts:neighbour",
+   "giftB": "hearts:buyer",
+   "steps": [
+    {
+     "kind": "drive",
+     "place": "sugar_factory",
+     "textEn": "Fathy asks you to come to the sugar factory",
+     "textAr": "فتحي عايزك في مصنع السكر"
+    },
+    {
+     "kind": "talk",
+     "place": "sugar_factory",
+     "textEn": "Hear Fathy out",
+     "textAr": "اسمع فتحي",
+     "who": "c",
+     "nameEn": "Fathy",
+     "nameAr": "فتحي",
+     "sayEn": "...The scale is light. Every farmer loses a little. I counted. For three years I counted. I did not know who to tell.|The slips are in the yard.",
+     "sayAr": "...الميزان بينقّص، كل فلاح بيخسر شوية، حسبتها، تلات سنين بحسبها، وما عرفتش أقول لمين|الوصولات في الحوش"
+    },
+    {
+     "kind": "find",
+     "place": "sugar_factory",
+     "textEn": "Collect the weighing slips",
+     "textAr": "لمّ وصولات الميزان",
+     "prop": "board",
+     "count": 3,
+     "ring": 12,
+     "verbEn": "Read the slip",
+     "verbAr": "اقرا الوصل"
+    },
+    {
+     "kind": "talk",
+     "place": "sugar_factory",
+     "textEn": "Face the weighing clerk",
+     "textAr": "واجه موظف الميزان",
+     "who": "a",
+     "nameEn": "Clerk Essam",
+     "nameAr": "عصام الموظف",
+     "sayEn": "It is a loose spring! I reported it. Twice! They told me: 'Later.' If this comes out now, they will blame me, and I have two girls in school.",
+     "sayAr": "السوستة سايبة! بلّغت مرتين! قالولي «بعدين»، لو اتعرف دلوقتي هيشيّلوهالي، وعندي بنتين في المدرسة",
+     "aEn": "Fix it today, and pay everyone back",
+     "aAr": "يتصلح النهارده والفلوس ترجع لأصحابها",
+     "bEn": "We go to the manager together",
+     "bAr": "نروح للمدير سوا",
+     "afterAEn": "Today. I swear. I will start with Fathy, he counted.",
+     "afterAAr": "النهارده، والله، وهبدأ بفتحي، هو اللي حسبها",
+     "afterBEn": "Together? ...Nobody ever said together. Wait, I am getting my jacket.",
+     "afterBAr": "سوا؟ ...ما حدش قالي سوا قبل كده، استنى أجيب الجاكتة"
+    },
+    {
+     "kind": "work",
+     "place": "sugar_factory",
+     "textEn": "Tighten the spring",
+     "textAr": "اربط السوستة",
+     "prop": "pipe",
+     "count": 4,
+     "ring": 8,
+     "verbEn": "Tighten",
+     "verbAr": "اربط"
+    }
+   ]
+  },
+  {
+   "id": "d_train",
+   "chapter": 3,
+   "day": 28,
+   "titleEn": "The 5:15",
+   "titleAr": "قطر خمسة وربع",
+   "money": 600,
+   "xp": 40,
+   "gift": "prop:flag;hearts:shopkeeper",
+   "giftEn": "She sends a postcard every week.",
+   "giftAr": "بتبعت كارت كل أسبوع",
+   "steps": [
+    {
+     "kind": "talk",
+     "place": "farm",
+     "textEn": "Miss Nagat has a suitcase and a secret",
+     "textAr": "ميس نجاة معاها شنطة وسر",
+     "who": "b",
+     "nameEn": "Miss Nagat",
+     "nameAr": "ميس نجاة",
+     "sayEn": "I was accepted. The big college, for a whole year! The train leaves the halt at five fifteen, and Karim's microbus is on fire again. A small fire.|If I miss it I will take it as a sign. Please don't let me have a sign.",
+     "sayAr": "اتقبلت، الكلية الكبيرة، سنة كاملة! القطر من المحطة خمسة وربع، وميكروباص كريم مولّع تاني، حريقة صغيرة|لو فاتني هعتبرها علامة، أبوس إيدك ما تخلينيش أشوف علامة"
+    },
+    {
+     "kind": "drive",
+     "place": "station",
+     "textEn": "Beat the train",
+     "textAr": "اسبق القطر",
+     "pace": 7,
+     "extra": 75,
+     "back": 1,
+     "failEn": "The barrier came down. But this train is always late. You can still make it.",
+     "failAr": "المزلقان قفل، بس القطر ده عمره ما جه في معاده، لسه تلحق"
+    },
+    {
+     "kind": "talk",
+     "place": "station",
+     "textEn": "Say goodbye",
+     "textAr": "ودّعها",
+     "who": "b",
+     "nameEn": "Miss Nagat",
+     "nameAr": "ميس نجاة",
+     "sayEn": "We made it! It is even late! I was so nervous I packed Mister Sabry's hat.|Read to the children on Thursdays. Start with the one about the donkey. They know it by heart, they will help you.",
+     "sayAr": "لحقنا! وطلع متأخر كمان! من التوتر حطيت طاقية أستاذ صبري في الشنطة|اقرا للعيال كل خميس، ابدأ بحكاية الحمار، حافظينها وهيساعدوك"
+    }
+   ]
+  },
+  {
+   "id": "d_pigeons",
+   "chapter": 4,
+   "day": 31,
+   "titleEn": "The pigeons of the hamlet",
+   "titleAr": "حمام العزبة",
+   "money": 900,
+   "xp": 40,
+   "gift": "good:eggs:20;price:1",
+   "giftEn": "Bayoumi praises you from every roof.",
+   "giftAr": "بيومي بيشكر فيك من فوق كل سطح",
+   "steps": [
+    {
+     "kind": "drive",
+     "place": "ezba",
+     "textEn": "Drive to the pigeon hamlet",
+     "textAr": "روح عزبة الحمام"
+    },
+    {
+     "kind": "talk",
+     "place": "ezba",
+     "textEn": "Talk to the old keeper",
+     "textAr": "كلّم الغاوي",
+     "who": "c",
+     "nameEn": "Am Bayoumi",
+     "nameAr": "عم بيومي",
+     "sayEn": "Somebody opened the tower door, and all my pigeons are out drinking tea with the neighbours'.|I am Bayoumi. I know each one by name. Bring the seed sacks, and leave the whistling to me.",
+     "sayAr": "حد فتح باب البرج، وكل حمامي راح يشرب شاي عند الجيران|أنا بيومي، عارفهم بالاسم واحد واحد، هات إنت شكاير الحَب، والتصفير عليا"
+    },
+    {
+     "kind": "find",
+     "place": "ezba",
+     "textEn": "Put out seed in four places",
+     "textAr": "حط الحَب في أربع حتت",
+     "prop": "sack",
+     "count": 4,
+     "ring": 14,
+     "verbEn": "Open the sack",
+     "verbAr": "افتح الشكارة"
+    },
+    {
+     "kind": "work",
+     "place": "ezba",
+     "textEn": "Close the tower doors",
+     "textAr": "اقفل أبواب البرج",
+     "prop": "site",
+     "count": 3,
+     "ring": 12,
+     "verbEn": "Close a door",
+     "verbAr": "اقفل باب"
+    },
+    {
+     "kind": "talk",
+     "place": "ezba",
+     "textEn": "Count them with Bayoumi",
+     "textAr": "عدّهم مع بيومي",
+     "who": "c",
+     "nameEn": "Am Bayoumi",
+     "nameAr": "عم بيومي",
+     "sayEn": "Forty-one, forty-two... forty-three? I had forty-two!|One of them fell in love over there. So. We are a bigger family. That one is yours to name.",
+     "sayAr": "واحد وأربعين، اتنين وأربعين... تلاتة وأربعين؟ دول كانوا اتنين وأربعين!|واحدة حبّت هناك وجابته معاها، يبقى العيلة كبرت، سمّي إنت الجديد"
+    }
+   ]
+  },
+  {
+   "id": "d_tree",
+   "chapter": 4,
+   "day": 34,
+   "titleEn": "A name on the sycamore",
+   "titleAr": "اسم على الجميزة",
+   "money": 0,
+   "xp": 60,
+   "gift": "prop:palm;price:1",
+   "giftEn": "A young tree from that place grows by the house.",
+   "giftAr": "شجرة صغيرة من المكان ده بتكبر جنب البيت",
+   "steps": [
+    {
+     "kind": "talk",
+     "place": "farm",
+     "textEn": "The last letter has no name on it",
+     "textAr": "آخر جواب من غير اسم",
+     "who": "c",
+     "nameEn": "Am Hassan",
+     "nameAr": "عم حسن",
+     "sayEn": "I read this one alone. Forgive me. It only says: 'Under the big tree, where I waited.'|I know the tree. The whole village drinks tea under it. I did not know she ever waited for anyone.",
+     "sayAr": "الجواب ده قريته لوحدي، سامحني، مكتوب فيه بس: «تحت الشجرة الكبيرة، مطرح ما استنيت»|أنا عارف الشجرة، البلد كلها بتشرب شاي تحتها، بس ما كنتش أعرف إنها استنت حد"
+    },
+    {
+     "kind": "drive",
+     "place": "bridge_cafe",
+     "textEn": "Drive to the café under the sycamore",
+     "textAr": "روح القهوة اللي تحت الجميزة"
+    },
+    {
+     "kind": "find",
+     "place": "bridge_cafe",
+     "textEn": "Search around the old tree",
+     "textAr": "دوّر حوالين الشجرة",
+     "prop": "board",
+     "count": 3,
+     "ring": 10,
+     "verbEn": "Read the carving",
+     "verbAr": "اقرا المحفور"
+    },
+    {
+     "kind": "work",
+     "place": "bridge_cafe",
+     "textEn": "Dig at the roots",
+     "textAr": "احفر عند الجدور",
+     "prop": "chest",
+     "count": 4,
+     "ring": 12,
+     "verbEn": "Dig",
+     "verbAr": "احفر"
+    },
+    {
+     "kind": "talk",
+     "place": "bridge_cafe",
+     "textEn": "Open it with Am Hassan",
+     "textAr": "افتحها مع عم حسن",
+     "who": "c",
+     "nameEn": "Am Hassan",
+     "nameAr": "عم حسن",
+     "sayEn": "Another biscuit tin.|'Hassan. I waited until sunset. You came the next day, and brought me a sycamore shoot to say sorry. I never told you I forgave you that same minute.'|...Give me a moment, son. Forty years I walked past this tree.",
+     "sayAr": "علبة بسكوت تانية|«يا حسن، استنيتك لحد المغرب، وجيت تاني يوم ومعاك عُقلة جميز تصالحني بيها، وما قلتلكش إني سامحتك في ساعتها»|...سيبني دقيقة يا ابني، أربعين سنة بعدّي على الشجرة دي"
+    }
+   ]
+  },
+  {
+   "id": "d_fair",
+   "chapter": 4,
+   "day": 37,
+   "titleEn": "Lights out at the fair",
+   "titleAr": "المولد ضلم",
+   "money": 1500,
+   "xp": 40,
+   "gift": "prop:tent;hearts:buyer",
+   "giftEn": "A festival tent stands at your farm.",
+   "giftAr": "صوان المولد اتنصب في أرضك",
+   "steps": [
+    {
+     "kind": "drive",
+     "place": "moulid",
+     "textEn": "Go to the fairground",
+     "textAr": "روح ساحة المولد"
+    },
+    {
+     "kind": "talk",
+     "place": "moulid",
+     "textEn": "Karim is up a ladder",
+     "textAr": "كريم طالع على سلم",
+     "who": "a",
+     "nameEn": "Karim",
+     "nameAr": "كريم",
+     "sayEn": "Good evening! I connected one small extra lamp, and now nobody has light. In three villages.|The sugar dolls are melting, the swing boats are dark, and a baby is laughing at me. Help.",
+     "sayAr": "مساء الفل! وصّلت لمبة صغيرة زيادة، ودلوقتي ما حدش عنده نور، في تلات بلاد|عروسة المولد بتسيح، والمراجيح ضلمة، وفيه عيّل بيضحك عليا، الحقني"
+    },
+    {
+     "kind": "find",
+     "place": "moulid",
+     "textEn": "Collect the fallen lanterns",
+     "textAr": "لمّ الفوانيس اللي وقعت",
+     "prop": "lantern",
+     "count": 4,
+     "ring": 12,
+     "verbEn": "Take the lantern",
+     "verbAr": "خد الفانوس"
+    },
+    {
+     "kind": "work",
+     "place": "moulid",
+     "textEn": "Wind the old generator after dark",
+     "textAr": "دوّر المولّد القديم بعد المغرب",
+     "when": "night",
+     "prop": "pipe",
+     "count": 6,
+     "ring": 8,
+     "verbEn": "Wind it!",
+     "verbAr": "دوّر!"
+    },
+    {
+     "kind": "talk",
+     "place": "moulid",
+     "textEn": "Look up",
+     "textAr": "بص فوق",
+     "who": "a",
+     "nameEn": "Karim",
+     "nameAr": "كريم",
+     "sayEn": "LIGHT! Listen to them cheer! They are cheering for me!|...Fine. For us. ...FINE. For you.",
+     "sayAr": "النور جه! اسمع التصفيق! بيصقفولي!|...طيب، لينا، ...خلاص، ليك إنت"
+    }
+   ]
+  },
+  {
+   "id": "d_table",
+   "chapter": 4,
+   "day": 40,
+   "titleEn": "One long table",
+   "titleAr": "ترابيزة واحدة طويلة",
+   "money": 5000,
+   "xp": 150,
+   "gift": "price:3;prop:sign",
+   "giftEn": "The village is behind you. Every buyer pays 3% more.",
+   "giftAr": "البلد كلها في ضهرك، وكل المشترين بيزودوك 3%",
+   "steps": [
+    {
+     "kind": "talk",
+     "place": "farm",
+     "textEn": "Am Hassan is counting chairs",
+     "textAr": "عم حسن بيعدّ الكراسي",
+     "who": "c",
+     "nameEn": "Am Hassan",
+     "nameAr": "عم حسن",
+     "sayEn": "Every letter is done. All of them. I looked in the tin again, and there was thread in it. And under the thread, one line:|'When it is finished, let them eat together. And let the young one sit where I sat.'|Go and call them, my dear.",
+     "sayAr": "كل الجوابات خلصت، كلها، بصيت في العلبة تاني لقيت خيط، وتحت الخيط سطر:|«لما تخلصوا، خلوهم ياكلوا سوا، وقعّدوا الصغيّر مطرحي»|روح ناديهم يا حبيبي"
+    },
+    {
+     "kind": "talk",
+     "place": "n_hassan",
+     "textEn": "Invite Hajj Mahmoud",
+     "textAr": "اعزم الحاج محمود",
+     "who": "c",
+     "nameEn": "Hajj Mahmoud",
+     "nameAr": "الحاج محمود",
+     "sayEn": "Is there feteer? ...With honey?|Why are you still standing here? Go and invite the others!",
+     "sayAr": "فيه فطير؟ ...بعسل؟|واقف ليه لحد دلوقتي؟ روح اعزم الباقي!"
+    },
+    {
+     "kind": "talk",
+     "place": "n_saad",
+     "textEn": "Invite Saad and Fathy",
+     "textAr": "اعزم سعد وفتحي",
+     "who": "a",
+     "nameEn": "Saad",
+     "nameAr": "سعد",
+     "sayEn": "We are bringing the rice, Fathy and I. From both fields, in one pot.|Zaghloula cannot come. She sends milk.",
+     "sayAr": "إحنا علينا الرز، أنا وفتحي، من الغيطين في حلة واحدة|زغلولة مش هتقدر تيجي، بعتت لبن"
+    },
+    {
+     "kind": "talk",
+     "place": "ezba",
+     "textEn": "Invite Am Bayoumi",
+     "textAr": "اعزم عم بيومي",
+     "who": "c",
+     "nameEn": "Am Bayoumi",
+     "nameAr": "عم بيومي",
+     "sayEn": "Forty-three pigeons and me? That is forty-four chairs.|...I am joking, my son. Forty-three will sit on the roof.",
+     "sayAr": "تلاتة وأربعين حمامة وأنا؟ يبقى أربعة وأربعين كرسي|...بهزر يا ابني، التلاتة وأربعين هيقعدوا على السطح"
+    },
+    {
+     "kind": "work",
+     "place": "farm",
+     "textEn": "Light the lanterns after sunset",
+     "textAr": "ولّع الفوانيس بعد المغرب",
+     "when": "night",
+     "prop": "lantern",
+     "count": 5,
+     "ring": 14,
+     "verbEn": "Light one",
+     "verbAr": "ولّع واحد"
+    },
+    {
+     "kind": "talk",
+     "place": "farm",
+     "textEn": "Take your seat",
+     "textAr": "اقعد مطرحك",
+     "who": "c",
+     "nameEn": "Am Hassan",
+     "nameAr": "عم حسن",
+     "sayEn": "Listen to this noise. Karim is telling the shoe story, Hajj Mahmoud is holding the evidence, and Nagat is on the phone, eating with us from the city.|That empty chair in the middle? It is not empty. It is yours.|The water has its turn, son. So do people. Now it is your turn.",
+     "sayAr": "سامع الدوشة؟ كريم بيحكي حكاية الجزمة، والحاج محمود ماسك الدليل، ونجاة على التليفون بتاكل معانا من مصر|الكرسي الفاضي اللي في النص ده؟ مش فاضي، ده بتاعك|المية ليها نوبة يا ابني، والناس كمان، ودلوقتي نوبتك إنت"
+    }
+   ]
+  }
+ ],
+ "secrets": [
+  {
+   "id": "delta_sakia",
+   "textEn": "The old water wheel still turns! Buyers come to see it: +1% prices.",
+   "textAr": "الساقية القديمة لسه بتلف! والناس بتيجي تتفرج: +1% على الأسعار",
+   "gift": "price:1",
+   "money": 0
+  },
+  {
+   "id": "delta_sunk_boat",
+   "textEn": "A sunken boat, and a chest full of old coins: +4,000 EGP. The crabs were not happy.",
+   "textAr": "مركب غرقانة وصندوق عملات قديمة: +4,000 جنيه، والكابوريا زعلت",
+   "gift": "",
+   "money": 4000
+  },
+  {
+   "id": "delta_grandma_tree",
+   "textEn": "Her name in the bark, and a small heart beside it. Someone oiled this bench every year.",
+   "textAr": "اسمها محفور على الشجرة وجنبه قلب صغير، وحد كان بيدهن الدكة دي كل سنة",
+   "gift": "prop:bench;hearts:neighbour",
+   "money": 0
+  },
+  {
+   "id": "delta_kiln_cat",
+   "textEn": "Four kittens in the cold kiln. Two hens followed you home, do not ask.",
+   "textAr": "أربع قطط في القمينة الباردة، وفرختين مشيوا وراك للبيت، ما تسألش",
+   "gift": "animal:chicken;animal:chicken",
+   "money": 0
+  },
+  {
+   "id": "delta_lock_key",
+   "textEn": "The lock keeper's lost key! He thanks you with everything in his drawer: +2,500 EGP.",
+   "textAr": "مفتاح الهويس الضايع! وصاحبه شكرك بكل اللي في الدرج: +2,500 جنيه",
+   "gift": "prop:crates",
+   "money": 2500
+  }
+ ]
+}

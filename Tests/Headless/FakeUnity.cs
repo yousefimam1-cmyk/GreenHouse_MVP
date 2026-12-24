@@ -698,6 +698,7 @@ namespace UnityEngine
             h.point = o + d * t; h.normal = Vector3.up; h.distance = t; return true;
         }
         public static bool Raycast(Ray r, out RaycastHit h, float dist, int mask) { h = default; return false; }
+        public static Collider[] OverlapSphere(Vector3 p, float r) => new Collider[0];   // no scenery colliders here: placement is checked in the 3D game
         /// <summary>Like Unity: true if any enabled, non-trigger collider of the mask overlaps the capsule (box colliders only here).</summary>
         public static bool CheckCapsule(Vector3 start, Vector3 end, float radius, int layerMask, QueryTriggerInteraction q)
         {
