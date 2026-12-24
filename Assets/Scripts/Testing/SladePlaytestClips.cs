@@ -57,6 +57,8 @@ public partial class SladePlaytest
             case "clip_walk": yield return Step(which, 1800f, Clip("walk_look", 12f, WalkLook())); break;
             case "clip_greenhouse": yield return Step("start_the_well", 240f, WellBody()); yield return Step(which, 1800f, Clip("greenhouse", 12f, WalkInto())); break;
             case "clip_tractor": yield return Step("enter_tractor", 300f, EnterBody(true)); yield return Step(which, 2000f, Clip("tractor", 14f, DriveAbout())); break;
+            case "clip_truck": yield return Step("enter_truck", 300f, EnterBody(false)); yield return Step(which, 2000f, Clip("truck", 14f, DriveAbout())); break;
+            case "clip_storm": yield return Step(which, 1800f, Clip("storm_walk", 14f, StormWalk())); break;
             case "clip_day": yield return Step(which, 1800f, Clip("day_in_12s", 12f, DayPass())); break;
             case "clip_night": yield return Step(which, 1800f, Clip("night_walk", 10f, AtHour(0.75f, Weather.Sunny))); break;
             case "clip_rain": yield return Step(which, 1800f, Clip("rain_walk", 10f, AtHour(0.3f, Weather.Rain))); break;

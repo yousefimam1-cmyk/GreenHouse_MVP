@@ -54,7 +54,7 @@
      "nameEn": "Abu Saleh",
      "nameAr": "أبو صالح",
      "sayEn": "Your grandfather wrote everything down. Everything! Who owed him a goat, who still has his ladder...|He hid three boxes around the farm. In one of them is his notebook. In the other two, knowing him, screws.",
-     "sayAr": "جدك كان يكتب كل شي، كل شي! مين عليه تيس، ومين للحين عنده السلّم حقه...|دسّ ثلاث صناديق حول المزرعة، واحد فيه الدفتر، والباقي على معرفتي فيه: مسامير"
+     "sayAr": "جدك كان يكتب كل شي، كل شي! مين عليه تيس، ومين للحين عنده السلّم حقه|دسّ ثلاث صناديق حول المزرعة، واحد فيه الدفتر، والباقي على معرفتي فيه: مسامير"
     },
     {
      "kind": "find",
@@ -122,7 +122,7 @@
      "nameEn": "Abu Fahd",
      "nameAr": "أبو فهد",
      "sayEn": "Hmm.|...Hmm.|Your grandfather's was worse. Come any time.",
-     "sayAr": "همم|...همم|قهوة جدك كانت أردى، حياك الله أي وقت"
+     "sayAr": "همم|همم|قهوة جدك كانت أردى، حياك الله أي وقت"
     }
    ]
   },
@@ -226,7 +226,7 @@
      "nameEn": "Abu Nasser",
      "nameAr": "أبو ناصر",
      "sayEn": "...|Silence. Beautiful silence. I forgot my wife talks this much.|I am joking, I am joking! She is right behind me, isn't she.",
-     "sayAr": "...|هدوء، يا زين الهدوء، نسيت إن أم ناصر تسولف كذا|أمزح، أمزح! هي وراي صح؟"
+     "sayAr": "|هدوء، يا زين الهدوء، نسيت إن أم ناصر تسولف كذا|أمزح، أمزح! هي وراي صح؟"
     }
    ]
   },
@@ -321,7 +321,7 @@
      "nameEn": "Faisal",
      "nameAr": "فيصل",
      "sayEn": "I know. I KNOW. You said the short cut is not a road.|Listen, my engineering exam is in the morning. The subject is, please don't laugh... soil.",
-     "sayAr": "أدري، أدري، قلت لي المختصر مو طريق|اسمع، اختباري الصبح، هندسة، والمادة، لا تضحك... تربة"
+     "sayAr": "أدري، أدري، قلت لي المختصر مو طريق|اسمع، اختباري الصبح، هندسة، والمادة، لا تضحك، تربة"
     },
     {
      "kind": "work",
@@ -477,13 +477,13 @@
      "nameEn": "Abu Mishal",
      "nameAr": "أبو مشعل",
      "sayEn": "'The well may sleep, the palm may bend...' And the last line? You finish it.",
-     "sayAr": "«البير يغفى والنخل ينحني...»، والبيت الأخير؟ كمّله أنت",
+     "sayAr": "«البير يغفى والنخل ينحني»، والبيت الأخير؟ كمّله أنت",
      "aEn": "'...but who plants for others has no end.'",
-     "aAr": "«...ومن يزرع لغيره ما ينتهي»",
+     "aAr": "«، ومن يزرع لغيره ما ينتهي»",
      "bEn": "'...but my neighbour's ladder, I will never lend!'",
-     "bAr": "«...بس سلّم جاري ما أرجّعه، يا ويلي!»",
+     "bAr": "«، بس سلّم جاري ما أرجّعه، يا ويلي!»",
      "afterAEn": "...|There is dust in my eye. In this village there is always dust.",
-     "afterAAr": "...|دخل عيني غبار، هالقرية دايم فيها غبار",
+     "afterAAr": "|دخل عيني غبار، هالقرية دايم فيها غبار",
      "afterBEn": "HA! That is him! That is exactly him! He still has my ladder!",
      "afterBAr": "هاه! هذا هو! هذا هو بالضبط! سلّمي للحين عنده!"
     }
@@ -596,7 +596,7 @@
      "nameEn": "Hissah",
      "nameAr": "حصة",
      "sayEn": "Look. One house turned on its light. And another. They are answering.|...For science.",
-     "sayAr": "طالع، بيت شغّل نوره، وبيت ثاني، يردون علينا|...علمياً"
+     "sayAr": "طالع، بيت شغّل نوره، وبيت ثاني، يردون علينا|علمياً"
     }
    ]
   },
@@ -798,7 +798,7 @@
      "nameEn": "The foreman",
      "nameAr": "المشرف",
      "sayEn": "First box! From... wait, from there? They have not been first since my father worked here.|Tell Umm Fahd the plaque is hers. And tell her to stop calling my mother about it.",
-     "sayAr": "أول كرتون! من... لحظة، من عندكم؟ ما صرتوا أول من أيام أبوي|قل لأم فهد الدرع لها، وقل لها توقف تدق على أمي"
+     "sayAr": "أول كرتون! من، لحظة، من عندكم؟ ما صرتوا أول من أيام أبوي|قل لأم فهد الدرع لها، وقل لها توقف تدق على أمي"
     }
    ]
   },
@@ -868,7 +868,7 @@
      "nameEn": "Umm Fahd",
      "nameAr": "أم فهد",
      "sayEn": "Well? ...Well?|He is chewing with his eyes closed. My work here is done.",
-     "sayAr": "ها؟ ...ها؟|ياكل وهو مغمض عيونه، خلاص، شغلي خلص"
+     "sayAr": "ها؟ ، ها؟|ياكل وهو مغمض عيونه، خلاص، شغلي خلص"
     }
    ]
   },
@@ -932,7 +932,7 @@
      "nameEn": "Al-Otaibi",
      "nameAr": "العتيبي",
      "sayEn": "The wadi? TODAY? Kids! Goats! Grandma's chair!|...Everyone is up the hill. You know, in the old days a rider brought that news. Now it is a man in a farm truck. I like it.",
-     "sayAr": "السيل؟ اليوم؟ يا عيال! الغنم! كرسي الوالدة!|...كلهم فوق، تدري، زمان كان يجي فارس بالخبر، والحين واحد بوانيت المزرعة، عجبتني"
+     "sayAr": "السيل؟ اليوم؟ يا عيال! الغنم! كرسي الوالدة!|كلهم فوق، تدري، زمان كان يجي فارس بالخبر، والحين واحد بوانيت المزرعة، عجبتني"
     }
    ]
   },
@@ -1076,7 +1076,7 @@
      "nameEn": "Abu Mishal",
      "nameAr": "أبو مشعل",
      "sayEn": "An envelope. 'For Mishal's father. Two thousand. Sorry about the ladder, I fell off it.'|...He hid it here and forgot to tell me. Nine years, and he was just FORGETFUL.|Come here, grandson. We are neighbours again, all three of us.",
-     "sayAr": "ظرف: «لأبو مشعل، ألفين، والسموحة على السلّم، طحت من عليه»|...دسّه هنا ونسى يقول لي، تسع سنين، وطلع بس نسّاي|تعال يا ولدي، رجعنا جيران، حنا الثلاثة"
+     "sayAr": "ظرف: «لأبو مشعل، ألفين، والسموحة على السلّم، طحت من عليه»|دسّه هنا ونسى يقول لي، تسع سنين، وطلع بس نسّاي|تعال يا ولدي، رجعنا جيران، حنا الثلاثة"
     }
    ]
   },
@@ -1240,7 +1240,7 @@
      "nameEn": "Umm Fahd",
      "nameAr": "أم فهد",
      "sayEn": "Tonight? I need three days to cook!|...I started on Sunday. Abu Saleh cannot keep a secret.",
-     "sayAr": "الليلة؟ أنا أبي لي ثلاث أيام طبخ!|...بديت من الأحد، أبو صالح ما ينبلع عنده سر"
+     "sayAr": "الليلة؟ أنا أبي لي ثلاث أيام طبخ!|بديت من الأحد، أبو صالح ما ينبلع عنده سر"
     },
     {
      "kind": "talk",
@@ -1402,7 +1402,7 @@
      "nameEn": "Al-Otaibi",
      "nameAr": "العتيبي",
      "sayEn": "Perfect timing! I have been holding this beam since... what day is it?",
-     "sayAr": "جيت بوقتك! ماسك هالجذع من... وش اليوم؟"
+     "sayAr": "جيت بوقتك! ماسك هالجذع من، وش اليوم؟"
     },
     {
      "kind": "work",
@@ -1424,7 +1424,7 @@
      "nameEn": "Al-Otaibi",
      "nameAr": "العتيبي",
      "sayEn": "Straight! ...Straight enough. The goats have no complaints.",
-     "sayAr": "عدل! ...يعني، العنز ما اشتكت"
+     "sayAr": "عدل! ، يعني، العنز ما اشتكت"
     }
    ]
   },
@@ -1541,7 +1541,7 @@
      "nameEn": "Umm Fahd",
      "nameAr": "أم فهد",
      "sayEn": "...Shh. He sleeps. Half the village owes you, and all of my heart.",
-     "sayAr": "...اش، نام، نص القرية مديونة لك، وقلبي كله"
+     "sayAr": "اش، نام، نص القرية مديونة لك، وقلبي كله"
     }
    ]
   }
@@ -1621,7 +1621,7 @@
      "nameAr": "أبو مشعل",
      "when": "night",
      "sayEn": "They told us it would fall in our lifetime. Look, it will outlive the lot of us.|Come, jump. ...I am joking. My knees.",
-     "sayAr": "قالوا بيطيح بحياتنا، طالع، بيعيش أكثر منا كلنا|تعال نقمز، ...أمزح، ركبي"
+     "sayAr": "قالوا بيطيح بحياتنا، طالع، بيعيش أكثر منا كلنا|تعال نقمز، ، أمزح، ركبي"
     }
    ]
   },

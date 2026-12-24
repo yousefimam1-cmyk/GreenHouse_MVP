@@ -1,7 +1,9 @@
 # Robot playtest: builds a Linux player once per game version, then a robot ("Slade") really plays it on a software
 # Vulkan driver (Mesa lavapipe) and uploads screenshots, a time-lapse video, results.json and Player.log.
 # Start:  Actions > Playtest > Run workflow, or push to test/** or fix/** (Tests/playtest/run.json picks the scenarios).
-# Scenarios: smoke, farm, ui, world, delta, look, probe, probe_fields (Assets/Scripts/Testing/SladePlaytestSteps.cs).
+# Scenarios: smoke, farm, ui, world, delta, load_save, first_hour, vehicles, tour, tour_delta, storm, night, build, craft, clip_*, look, probe
+# (Assets/Scripts/Testing/SladePlaytestSteps.cs).
+# Test another branch with the newest test steps:  gh workflow run playtest.yml --ref feat/qa-robot -f branch=feat/x -f scenario=farm
 # Fetch:  bash Tests/playtest/fetch.sh
 # The player is an artifact named after a hash of the game files: test-only changes (SladePlaytest*.cs, Tests/, this
 # file) reuse it, because the play job compiles the steps itself into Managed/MazraaPlaytestHot.dll.
@@ -12,6 +14,7 @@ on:
       scenario: { description: 'Scenarios, comma separated (empty = Tests/playtest/run.json)', default: '' }
       language: { description: 'en or ar', default: 'en' }
       resolution: { description: 'Picture size', default: '1280x720' }
+      args: { description: 'Extra player arguments, e.g. -mazraa-touch', default: '' }
       branch: { description: 'Branch to test (empty = the branch this is started from)', default: '' }
   push:
     branches: ['test/**', 'fix/**']
@@ -88,7 +91,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.branch || github.ref }}
+          ref: ${{ github.ref }}   # the test steps of the branch this is started from, the game of inputs.branch
           sparse-checkout: |
             Tests/playtest
             Assets/Scripts/Testing
@@ -107,6 +110,7 @@ jobs:
           LANGUAGE: ${{ inputs.language || 'en' }}
           RESOLUTION: ${{ inputs.resolution || '1280x720' }}
           SCENARIO: ${{ matrix.scenario }}
+          EXTRA: ${{ inputs.args }}
         run: bash Tests/playtest/play.sh "$SCENARIO" "$LANGUAGE" "$RESOLUTION"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -114,3 +118,6 @@ jobs:
           name: playtest-${{ matrix.scenario }}-${{ inputs.language || 'en' }}
           path: out
           retention-days: 30
+      - name: Verdict (red when a step failed, a clip is wrong or the log has an exception)
+        if: always()
+        run: python3 Tests/playtest/summary.py out/results.json --strict > /dev/null

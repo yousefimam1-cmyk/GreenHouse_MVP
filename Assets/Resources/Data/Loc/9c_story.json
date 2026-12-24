@@ -158,7 +158,7 @@
   },
   {
    "en": "{0} neighbours can come. No wage: coffee and bread for everyone, {1} {2}.",
-   "ar": "يقدر يجي {0} من الجيران. بدون أجرة: قهوة وخبز للكل، {1} {2}."
+   "ar": "يقدر يجي {0} من الجيران، بدون أجرة: قهوة وخبز للكل، {1} {2}."
   },
   {
    "en": "[1] - [4] Choose   [Esc] Not today",
@@ -218,7 +218,7 @@
   },
   {
    "en": "{0} neighbours, {1} jobs, one meal. You owe each of them a favour.",
-   "ar": "{0} جيران، {1} شغلات، وسفرة وحدة. لكل واحد منهم عندك فزعة."
+   "ar": "{0} جيران، {1} شغلات، وسفرة وحدة، لكل واحد منهم عندك فزعة"
   },
   {
    "en": "{0} calls: now they need you",

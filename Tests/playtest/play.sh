@@ -4,6 +4,7 @@ set -u
 scenario="$1"; lang="${2:-en}"; res="${3:-1280x720}"
 [[ "$res" =~ ^[0-9]{3,4}x[0-9]{3,4}$ ]] || res=1280x720
 [[ "$lang" =~ ^(en|ar)$ ]] || lang=en
+extra=(); for a in ${EXTRA:-}; do [[ "$a" =~ ^-?[A-Za-z0-9._-]+$ ]] && extra+=("$a"); done   # words only
 W=${res%x*}; H=${res#*x}
 out="$PWD/out"; mkdir -p "$out"
 managed=Mazraa/Mazraa_Data/Managed
@@ -27,7 +28,7 @@ ffmpeg -loglevel error -y -f x11grab -framerate 1 -video_size "$res" -i :99 -c:v
 
 chmod +x Mazraa/Mazraa.x86_64
 timeout -k 20 "${PLAY_TIMEOUT:-80m}" ./Mazraa/Mazraa.x86_64 -force-vulkan -screen-fullscreen 0 -screen-width "$W" -screen-height "$H" \
-  -logFile "$out/Player.log" -mazraa-playtest -mazraa-scenario "$scenario" -mazraa-lang "$lang" -mazraa-out "$out"
+  -logFile "$out/Player.log" -mazraa-playtest -mazraa-scenario "$scenario" -mazraa-lang "$lang" -mazraa-out "$out" ${extra[@]+"${extra[@]}"}
 code=$?
 echo "player exit code $code" | tee "$out/exit.txt"
 
