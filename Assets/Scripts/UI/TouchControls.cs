@@ -235,7 +235,7 @@ public class TouchControls : MonoBehaviour
                 string p = InteractionController.CurrentPrompt;
                 Merge(p, rtl);
                 detail = p != null && p.IndexOf('\n') > 0;
-                Merge(HudLines.Top(), rtl);
+                if (string.IsNullOrEmpty(TouchPrompt.FromSources())) Merge(HudLines.Top(), rtl);   // while building, only building
                 Lead();
             }
         }
