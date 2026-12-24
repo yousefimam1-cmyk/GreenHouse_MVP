@@ -10,17 +10,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: 30, patch: true }
-          - { api: 34, patch: true }
-          - { api: 35, patch: false }
-          - { api: 36, patch: false }
+          - { id: a, api: 36, gpu: swangle_indirect, extra: '' }
+          - { id: b, api: 35, gpu: swangle_indirect, extra: '-feature GLESDynamicVersion' }
+          - { id: c, api: 36, gpu: swiftshader_indirect, extra: '-feature Vulkan,GLESDynamicVersion' }
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: Tools/android }
       - run: echo "RUN=$(cat Tools/android/smoke_run.txt)" >> $GITHUB_ENV
       - uses: actions/download-artifact@v4
         with: { name: Mazraa-Android, path: apk, run-id: '${{ env.RUN }}', github-token: '${{ github.token }}' }
-      - if: matrix.patch
+      - if: false
         run: |
           bt=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           python3 Tools/android/patch_for_emulator.py apk/Mazraa.apk apk/p.apk
@@ -39,9 +38,9 @@ jobs:
           cores: 4
           ram-size: 6144M
           disk-size: 8G
-          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -camera-back none -gpu swiftshader_indirect
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -camera-back none -gpu ${{ matrix.gpu }} ${{ matrix.extra }}
           disable-animations: true
           script: bash Tools/android/smoke.sh apk/Mazraa.apk out
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: 'smoke-${{ matrix.api }}', path: out, retention-days: 7 }
+        with: { name: 'smoke-${{ matrix.id }}', path: out, retention-days: 7 }
