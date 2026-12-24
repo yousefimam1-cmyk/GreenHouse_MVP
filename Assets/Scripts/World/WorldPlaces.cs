@@ -284,7 +284,8 @@ public static class WorldPlaces
         foreach (float s in new[] { -1f, 1f }) { Box(c, s * gate, 0, zf, 0.6f, h + 0.8f, 0.6f, mat); Box(c, s * gate, h + 0.8f, zf, 0.76f, 0.16f, 0.76f, cap ?? mat); }
     }
 
-    public static void Ground(Ctx c, float r, Material mat) => c.m.Disc(Vector3.up * 0.05f, r, 40, mat);
+    // (a trodden yard is painted into the terrain itself, WorldShape.Weights: no hard edge; only paving is a mesh)
+    public static void Ground(Ctx c, float r, Material mat) { if (mat != Yard(c.delta)) c.m.Disc(Vector3.up * 0.05f, r, 40, mat); }
     public static void Slab(Ctx c, float x, float z, float w, float d, Material mat, float y = 0.07f, float yaw = 0f)
     {
         var q = Y(yaw); Vector3 o = V(x, y, z);
@@ -558,13 +559,13 @@ public static class WorldPlaces
     private static void Oasis(Ctx c, WorldPoi p)
     {
         Slab(c, 0, 62f, 8f, 84f, Yard(false), 0.06f); Slab(c, 0, 88f, 26f, 14f, Gravel, 0.07f);
-        NajdHouse(c, -24f, 52f, 8f, 7f, 3.7f, 180f + 0f, 1); NajdHouse(c, 26f, 48f, 8f, 7f, 3.7f, 180f, 3); NajdHouse(c, 44f, -6f, 7f, 6f, 3.5f, -90f, 0);
+        NajdHouse(c, -24f, 52f, 8f, 7f, 3.7f, 70f, 1); NajdHouse(c, 26f, 48f, 8f, 7f, 3.7f, -70f, 3); NajdHouse(c, 44f, -6f, 7f, 6f, 3.5f, -90f, 0);
         // the spring's rock lip, falaj channels running out through the palms
         Vector3 pool = Local(p, -600f, 1668f, p.mapCentre); Rocks(c.m, pool + V(0, -0.3f, -0f) + (pool + V(0.01f, 0, 0)).normalized * 21f, 6f, 18, c.rnd, Limestone);
         for (int i = 0; i < 5; i++)
         {
-            float a = i * 72f + 20f; Vector3 d = Y(a) * Vector3.forward, s = pool + d * 23f; float len = 52f + (i % 2) * 24f; var q = Y(a);
-            for (float t = 0; t < len; t += 4f) { Vector3 e = s + d * (t + 2f); if (e.magnitude > 108f || (Mathf.Abs(e.x) < 7f && e.z > 36f)) break; foreach (float w in new[] { -0.45f, 0.45f }) c.m.Box(e + q * V(w, -0.1f, 0), V(0.22f, 0.32f, 4.02f), q, Stone); c.m.Box(e + Vector3.down * 0.1f, V(0.7f, 0.2f, 4.02f), q, WaterFlat); }
+            float a = i * 72f + 40f; Vector3 d = Y(a) * Vector3.forward, s = pool + d * 23f; float len = 52f + (i % 2) * 24f; var q = Y(a);
+            for (float t = 0; t < len; t += 4f) { Vector3 e = s + d * (t + 2f); if (e.magnitude > 108f || (Mathf.Abs(e.x) < 9f && e.z > 0f)) break; foreach (float w in new[] { -0.45f, 0.45f }) c.m.Box(e + q * V(w, -0.1f, 0), V(0.22f, 0.32f, 4.02f), q, Stone); c.m.Box(e + Vector3.down * 0.1f, V(0.7f, 0.2f, 4.02f), q, WaterFlat); }
         }
         // pump shed, tanker arm, hives, mats
         Shed(c, -46f, 4f, 4.4f, 3.6f, 2.6f, 90f, SheetRust, SheetRust, 1); Cyl(c, 14f, 0, 80f, 0.16f, 4f, SteelGreen, 8); c.m.Cylinder(V(14f, 3.9f, 80f), 0.12f, 3.4f, 8, Quaternion.Euler(0, 0, 90f), SteelGreen); Solid(c, 14f, 80f, 0.4f, 4f, 0.4f);

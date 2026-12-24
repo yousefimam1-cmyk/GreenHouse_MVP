@@ -140,8 +140,8 @@ static class WorldMapTests
                 {
                     var t0 = System.Diagnostics.Stopwatch.GetTimestamp(); sim.Step(dt); ms += (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; steps++;
                 }
-                foreach (var c in sim.Cars) { if (Flat(c.pos - centre).magnitude < 25f) passed = true; still.TryGetValue(c.id, out float st); st = c.speed < 0.05f ? st + 1f : 0f; still[c.id] = st; if (st > maxStill) { maxStill = st; where = L.Roads[c.road].name + " " + (c.pos - L.Center); } }
-                bool any = false; for (int i = 0; i < sim.Cars.Count; i++) for (int j = i + 1; j < sim.Cars.Count; j++) if (Flat(sim.Cars[i].pos - sim.Cars[j].pos).sqrMagnitude < 36f && TrafficSim.Overlap(sim.Cars[i], sim.Cars[j])) { any = true; overlaps++; }
+                foreach (var c in sim.Cars) { if (Flat(c.pos - centre).magnitude < 25f) passed = true; still.TryGetValue(c.id, out float st); st = c.speed < 0.05f ? st + 1f : 0f; still[c.id] = st; if (st > maxStill) { maxStill = st; where = L.Roads[c.road].name + " " + (c.pos - L.Center); if (st == 40f) Console.WriteLine("    waiting: " + sim.Why(c)); } }
+                bool any = false; for (int i = 0; i < sim.Cars.Count; i++) for (int j = i + 1; j < sim.Cars.Count; j++) if (Flat(sim.Cars[i].pos - sim.Cars[j].pos).sqrMagnitude < 36f && TrafficSim.Overlap(sim.Cars[i], sim.Cars[j])) { any = true; if (overlaps++ < 4) Console.WriteLine("    overlap: " + sim.Why(sim.Cars[i]) + " / " + sim.Why(sim.Cars[j])); }
                 overlapRun = any ? overlapRun + 1 : 0; worstRun = Math.Max(worstRun, overlapRun);
                 if (centre == junction && s > 60) { if (passed) { passes++; quiet = 0; } else longestQuiet = Math.Max(longestQuiet, ++quiet); }
             }

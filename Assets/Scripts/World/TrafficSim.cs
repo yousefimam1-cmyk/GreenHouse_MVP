@@ -259,6 +259,13 @@ public class TrafficSim
         return best;
     }
 
+    /// <summary>What a car is waiting for (log of a failing test).</summary>
+    public string Why(Car c)
+    {
+        int node = EndNode(c.road, c.forward); var l = LaneOf(c); float gap = Ahead(c, l, out _); holder.TryGetValue(node, out int who); var h = Cars.Find(o => o.id == who);
+        return $"#{c.id} s {c.s:F0}/{l.length:F0} trim {l.trimB:F0} gap {gap:F1} next {(c.nextRoad < 0 ? "-" : layout.Roads[c.nextRoad].name)}{(c.nextRoad == c.road ? " (U)" : "")} holds {c.holds} tail {c.tail} end {node} held by #{who}" + (h != null ? $" [{layout.Roads[h.road].name} s {h.s:F0}/{LaneOf(h).length:F0} v {h.speed:F1} turning {h.turning} next {(h.nextRoad < 0 ? "-" : layout.Roads[h.nextRoad].name)} holds {h.holds} tail {h.tail}]" : " [gone]");
+    }
+
     private static float Dist(Vector3 a, Vector3 b) { float x = a.x - b.x, z = a.z - b.z; return Mathf.Sqrt(x * x + z * z); }
 
     /// <summary>Do two cars overlap right now (boxes on the ground)?</summary>

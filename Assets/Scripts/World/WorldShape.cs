@@ -450,7 +450,9 @@ public class WorldShape
             return;
         }
         float rock = Mathf.Clamp01((slope - 0.32f) / 0.3f) + PlateauMask(x, z) * 0.55f + 0.5f * Jebel(x - Center.x, z - Center.z);
-        float gravel = WadiMask(x, z) * 0.9f + 0.25f * N(x, z, 1f / 40f, 1.9f, 8.3f);
+        float yard = Built(x, z); yard *= 0.55f + 0.45f * N(x, z, 1f / 9f, 6.2f, 3.8f);   // trodden ground round roads and in yards, ragged at the edge
+        rock *= 1f - Built(x, z);
+        float gravel = yard + WadiMask(x, z) * 0.9f + 0.25f * N(x, z, 1f / 40f, 1.9f, 8.3f);
         w[1] = Mathf.Clamp01(rock); w[2] = Mathf.Clamp01(gravel) * (1f - w[1]); w[0] = Mathf.Max(0f, 1f - w[1] - w[2]);
         w[3] = w[0] * RedSands(x, z); w[0] -= w[3];
         Normalize(w);
