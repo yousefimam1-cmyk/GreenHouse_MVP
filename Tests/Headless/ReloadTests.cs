@@ -92,6 +92,7 @@ static class ReloadTests
         // ---- a fresh farm in slot 2: loaded later over a big one, nothing of the big one may stay
         FakeEngine.Run(8f, 0.1f);
         SaveSlots.Save(2);
+        SaveSlots.ActiveSlot = 0;   // or tonight's autosave would put the big farm into slot 2
         var fresh = Digest(); var freshStatic = Statics();
         var eco = EconomyManager.Instance;
         eco.AddMoney(3000000);
@@ -164,6 +165,7 @@ static class ReloadTests
     // quest board, look, learn, book and utilities were keyboard only: opened with A, no way out with a controller
     static void PanelsOnAPad()
     {
+        bool ui0 = UIManager.Instance.IsUIOpened;
         var pad0 = UnityEngine.InputSystem.Gamepad.current;
         var pad = new UnityEngine.InputSystem.Gamepad();
         foreach (var f in typeof(UnityEngine.InputSystem.Gamepad).GetFields()) if (f.FieldType == typeof(UnityEngine.InputSystem.ButtonControl) && f.GetValue(pad) == null) f.SetValue(pad, new UnityEngine.InputSystem.ButtonControl());
@@ -180,7 +182,7 @@ static class ReloadTests
             x.Item2(); bool was = x.Item3(); b();
             if (!was || x.Item3()) open.Add(x.Item1 + (was ? "" : " (did not open)"));
         }
-        T.Check("Controller: B closes every panel", open.Count == 0 && !UIManager.Instance.IsUIOpened, string.Join(", ", open));
+        T.Check("Controller: B closes every panel", open.Count == 0 && UIManager.Instance.IsUIOpened == ui0, string.Join(", ", open) + " panels open: before " + ui0 + ", after " + UIManager.Instance.IsUIOpened);
         UnityEngine.InputSystem.Gamepad.current = pad0;
     }
 
