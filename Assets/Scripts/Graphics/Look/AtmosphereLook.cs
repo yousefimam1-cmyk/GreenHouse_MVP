@@ -62,8 +62,12 @@ public class AtmosphereLook : MonoBehaviour
         GameEvents.RegionChanged += OnRegion;
         GameSettings.Changed += ApplyPreset;
         ApplyPreset();
-        Invoke(nameof(DressTerrain), 0.5f);
+        DressTerrain();   // at once: the scene terrain's own material is not an HDRP one (pink at the title)
+        StartCoroutine(DressLater());
     }
+
+    /// <summary>Again after the world is built, in real time (the title screen pauses game time, so Invoke never fired there).</summary>
+    private System.Collections.IEnumerator DressLater() { yield return new WaitForSecondsRealtime(0.5f); DressTerrain(); }
 
     private void OnDestroy()
     {

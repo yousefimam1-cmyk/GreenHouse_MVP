@@ -20,12 +20,12 @@ public class HdrpSettings
 
 /// <summary>
 /// HDRP environment and per-preset rendering features (one global volume, priority 10, weight 1 on every preset):
-/// - physically based sky (VisualEnvironment), volumetric clouds (Medium+), height fog from RenderSettings.fog / density /
+/// - gradient sky coloured by DayNightCycle, dynamic sky ambient (VisualEnvironment), volumetric clouds (Medium+), height fog from RenderSettings.fog / density /
 ///   colour (the weather and events keep using RenderSettings; volumetric fog on High+);
 /// - exposure matched to the sun (ExposureForSun, written as HDRP fixed exposure every frame, identical on every preset so
 ///   Ultra is never darker than High): Rp.ExposureEV (a 1-lux sun reads like the old URP sun 1) plus log2 of the scene's sun
 ///   scale (a physical 100 000 lux sun gets EV ~14.5), slightly brighter than the URP calibration, and a partial night /
-///   bad-weather adaptation with a floor (moonlit nights stay playable, still darker than day); ACES tonemapping;
+///   bad-weather adaptation with a floor (moonlit nights stay playable, still darker than day); neutral tonemapping;
 /// - indirect (sky) diffuse lift (IndirectLightingController): HDRP's physical sky ambient is much weaker than the old URP
 ///   flat ambient, so shadows and interiors went near black; a little more at night (moonlight);
 /// - SSAO (Medium+, Settings > Ambient occlusion), contact shadows and SSR (High+), shadow distance / cascades from HdrpSettings.
@@ -37,13 +37,13 @@ public class HdrpLook : MonoBehaviour
     public static HdrpLook Instance { get; private set; }
     public const float FogMaxHeight = 250f, MinFogDistance = 25f, MaxFogDistance = 6000f;
     /// <summary>Day exposure a touch brighter than the URP calibration (HDRP's sky ambient is darker than URP's flat ambient).</summary>
-    public const float DayLiftEV = 0.25f;
+    public const float DayLiftEV = -0.1f;   // the gradient sky now lights the shadows (dynamic sky ambient), so the sun needs less
     /// <summary>Night / bad weather: exposure follows this fraction of the light drop, at most MaxNightLiftEV (the floor).</summary>
     public const float NightAdapt = 0.55f, MaxNightLiftEV = 1.6f;
     /// <summary>Hard range of the exposure (EV100) whatever the sun: covers the legacy 1-lux scale and a physical 100 000 lux sun.</summary>
     public const float MinExposureEV = -8f, MaxExposureEV = 16f;
     /// <summary>Indirect diffuse (sky ambient) multiplier at clear noon and at night.</summary>
-    public const float AmbientDay = 1.35f, AmbientNight = 1.8f;
+    public const float AmbientDay = 1f, AmbientNight = 1.1f;
 
     /// <summary>The scene sun's intensity at clear noon (DayNightCycle / WorldClock record it): 1 on the legacy scale, ~100000 lux physical.</summary>
     public static float SunReference { get; private set; } = 1f;
@@ -62,7 +62,20 @@ public class HdrpLook : MonoBehaviour
     public static float AmbientForSun(float sun, float reference) => Mathf.Lerp(AmbientNight, AmbientDay, Mathf.Clamp01(sun / Mathf.Max(1e-4f, reference)));
 
     private static float Log2(float v) => (float)System.Math.Log(v, 2.0);
-    private static float CurrentSun() { var s = RenderSettings.sun; return s != null && s.enabled ? s.intensity : SunReference; }
+    private static float CurrentSun() { if (LightLevel > 0f) return LightLevel; var s = RenderSettings.sun; return s != null && s.enabled ? s.intensity : SunReference; }
+
+    /// <summary>Smooth light level of the scene (sun scale; DayNightCycle writes it). Exposure follows this instead of the light itself,
+    /// so the sun -> moon hand-over at the horizon (light at zero) never swings the exposure. 0 = not set (use the sun).</summary>
+    public static float LightLevel { get; private set; }
+    public static void SetLightLevel(float level) { LightLevel = float.IsNaN(level) ? 0f : Mathf.Max(0f, level); }
+
+    /// <summary>Sky colours as they should look on screen (linear): zenith, horizon, and the ground half that lights objects from below.</summary>
+    public static Color SkyZenith { get; private set; } = new Color(0.04f, 0.19f, 0.7f);
+    public static Color SkyHorizon { get; private set; } = new Color(0.27f, 0.5f, 0.85f);
+    public static Color SkyGround { get; private set; } = new Color(0.16f, 0.12f, 0.08f);
+    public static void SetSky(Color zenith, Color horizon, Color ground) { SkyZenith = zenith; SkyHorizon = horizon; SkyGround = ground; }
+    /// <summary>Clear air sees further than the old fog numbers (they were tuned on a washed-out image).</summary>
+    public const float FogReach = 1.5f;
 
     /// <summary>The exposure the game wants now (the sun as it is lit this frame).</summary>
     public static float TargetExposureEV => ExposureForSun(CurrentSun(), SunReference);
@@ -80,6 +93,8 @@ public class HdrpLook : MonoBehaviour
     public bool FogOn => fog != null && fog.enabled.value;
 
     private Exposure exposure;
+    private GradientSky sky;
+    private Color skyTop, skyMid, skyLow;
     private IndirectLightingController indirect;
     private Fog fog;
     private VolumetricClouds clouds;
@@ -90,7 +105,7 @@ public class HdrpLook : MonoBehaviour
     private int lastPreset = -1;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { Instance = null; HdrpSettings.Current = new HdrpSettings(); SunReference = 1f; }
+    private static void ResetStatics() { Instance = null; HdrpSettings.Current = new HdrpSettings(); SunReference = 1f; LightLevel = 0f; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Boot() => Ensure();
@@ -120,9 +135,15 @@ public class HdrpLook : MonoBehaviour
         profile.name = "Mazraa HDRP environment (runtime)";
 
         var env = profile.Add<VisualEnvironment>(true);
-        env.skyType.Override((int)SkyType.PhysicallyBased);
+        // A painted gradient sky the day / night cycle colours (dawn, noon, dusk, night): one coherent, stylised sky on every
+        // preset. Dynamic ambient: the sky lights the shadows (the default, Static, read an empty baked probe = black shadows).
+        env.skyType.Override((int)SkyType.Gradient);
+        env.skyAmbientMode.Override(SkyAmbientMode.Dynamic);
         env.cloudType.Override(0);   // volumetric clouds are their own override, not a cloud layer
-        profile.Add<PhysicallyBasedSky>(true);
+        sky = profile.Add<GradientSky>(true);
+        sky.gradientDiffusion.Override(2.2f);
+        sky.multiplier.Override(1f);
+        sky.exposure.Override(0f);
 
         clouds = profile.Add<VolumetricClouds>(true);
         clouds.enable.Override(true);
@@ -132,8 +153,9 @@ public class HdrpLook : MonoBehaviour
         fog.meanFreePath.Override(800f);
         fog.baseHeight.Override(0f);
         fog.maximumHeight.Override(FogMaxHeight);
-        fog.colorMode.Override(FogColorMode.ConstantColor);
-        fog.color.Override(new Color(0.78f, 0.72f, 0.62f));
+        // the haze takes the sky's own colour (the far ground melts into the horizon at any hour); weather only tints it
+        fog.colorMode.Override(FogColorMode.SkyColor);
+        fog.tint.Override(Color.white);
         fog.enableVolumetricFog.Override(false);
 
         exposure = profile.Add<Exposure>(true);
@@ -145,7 +167,7 @@ public class HdrpLook : MonoBehaviour
         indirect.reflectionLightingMultiplier.Override(1f);
 
         var tone = profile.Add<Tonemapping>(true);
-        tone.mode.Override(TonemappingMode.ACES);
+        tone.mode.Override(TonemappingMode.Neutral);   // keeps hues (ACES burnt the whites and browned the sand)
 
         ssao = profile.Add<ScreenSpaceAmbientOcclusion>(true);
         ssao.intensity.Override(0.6f);
@@ -198,6 +220,25 @@ public class HdrpLook : MonoBehaviour
     {
         if (exposure != null) { exposure.mode.Override(ExposureMode.Fixed); exposure.fixedExposure.Override(TargetExposureEV); }
         if (indirect != null) indirect.indirectDiffuseLightingMultiplier.Override(TargetAmbient);
+        SyncSky();
+    }
+
+    /// <summary>Sky radiance for the wanted on-screen colours at the current exposure. Written only when it changed by more than
+    /// half a percent: the ambient probe is re-made on every change, and steps that small cannot be seen.</summary>
+    private void SyncSky()
+    {
+        if (sky == null) return;
+        float k = 1.2f * Mathf.Pow(2f, TargetExposureEV);   // inverse of HDRP's exposure multiplier
+        Color top = SkyZenith * k, mid = SkyHorizon * k, low = SkyGround * k;
+        if (Near(top, skyTop) && Near(mid, skyMid) && Near(low, skyLow)) return;
+        skyTop = top; skyMid = mid; skyLow = low;
+        sky.top.Override(top); sky.middle.Override(mid); sky.bottom.Override(low);
+    }
+
+    private static bool Near(Color a, Color b)
+    {
+        float d = Mathf.Max(Mathf.Abs(a.r - b.r), Mathf.Max(Mathf.Abs(a.g - b.g), Mathf.Abs(a.b - b.b)));
+        return d <= 0.005f * Mathf.Max(0.02f, Mathf.Max(b.r, Mathf.Max(b.g, b.b)));
     }
 
     /// <summary>RenderSettings fog (weather, events, regions) -> HDRP height fog. Exponential density d -> mean free path 1/d.</summary>
@@ -208,8 +249,9 @@ public class HdrpLook : MonoBehaviour
         fog.enabled.Override(on);
         if (!on) return;
         float d = Mathf.Max(1e-5f, RenderSettings.fogDensity);
-        fog.meanFreePath.Override(Mathf.Clamp(1f / d, MinFogDistance, MaxFogDistance));
-        fog.color.Override(RenderSettings.fogColor);
+        fog.meanFreePath.Override(Mathf.Clamp(FogReach / d, MinFogDistance, MaxFogDistance));
+        Color c = RenderSettings.fogColor; float mx = Mathf.Max(0.001f, Mathf.Max(c.r, Mathf.Max(c.g, c.b)));
+        fog.tint.Override(Color.Lerp(Color.white, new Color(c.r / mx, c.g / mx, c.b / mx), 0.6f));   // hue of the weather's fog, brightness of the sky
     }
 
     /// <summary>Directional shadow map resolution for the sun (Settings > Shadow quality); ignored when the HDRP API differs.</summary>

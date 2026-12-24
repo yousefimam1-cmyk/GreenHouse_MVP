@@ -20,6 +20,8 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
     public static bool ShowOnStart = true;
     public static GameMenu Instance { get; private set; }
     public static bool IsOpen => Instance != null && Instance.mode != Mode.Closed;
+    /// <summary>The title / main menu is showing (not the in-game pause menu).</summary>
+    public static bool OnTitle => Instance != null && Instance.mode == Mode.Main;
 
     public Mode CurrentMode => mode;
     public MenuList List => list;

@@ -208,6 +208,10 @@ public class OpenWorld : MonoBehaviour
         layers = new TerrainLayer[colors.Length];
         for (int i = 0; i < colors.Length; i++)
         {
+            // Najd: the same sand / rock / gravel as the farm's own terrain, so the two grounds meet without a colour edge
+            // (the flat-colour world next to the textured farm showed the stepped outline of the farm terrain)
+            var same = Shape.Delta ? null : GroundLook.Layer(i == 0 ? LookMat.Sand : i == 1 ? LookMat.Rock : LookMat.Gravel);
+            if (same != null) { layers[i] = same; continue; }
             var tex = NoiseTexture(colors[i], 64, i * 17 + 3);
             owned.Add(tex);
             var tl = new TerrainLayer { diffuseTexture = tex, tileSize = new Vector2(8f, 8f) };
@@ -724,6 +728,7 @@ public class OpenWorld : MonoBehaviour
     {
         var L = Layout;
         Color ground = Shape.LayerColors(RegionLook.C(Regions.Look.ground, DesertDressing.SandColor))[0];
+        if (!Shape.Delta && LookLibrary.IsTextured(LookMat.Sand)) ground = LookLibrary.AverageColor(LookMat.Sand);   // the tiles wear the sand texture
         var mat = WorldMesh.Mat(ground * 0.97f, 0.05f);
         var m = new WorldMesh();
         const int n = 256;   // a multiple of 8: the square's corners are exact samples

@@ -18,6 +18,7 @@ public static class Build
     {
         string key = ColorUtility.ToHtmlStringRGBA(c) + smooth + metal + (emission.HasValue ? ColorUtility.ToHtmlStringRGB(emission.Value) : "");
         if (cache.TryGetValue(key, out var m) && m != null) return m;
+        if (metal < 0.3f && smooth <= 0.5f) smooth *= 0.5f;   // painted wood, plaster and cloth are matte: the default sheen read as plastic
         if (litShader == null) litShader = Rp.Lit();   // HDRP/Lit (falls back to URP/Lit, then Standard)
         m = new Material(litShader);
         Rp.SetColor(m, c);

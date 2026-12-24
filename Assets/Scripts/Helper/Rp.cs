@@ -17,6 +17,8 @@ public static class Rp
     /// <summary>HDRP divides diffuse light by pi and HdrpLook's exposure multiplies by pi: emissive colours are divided by pi to keep the URP brightness.</summary>
     public const float EmissiveScale = 1f / Mathf.PI;
     public const float LumenPerLegacy = 4f * Mathf.PI;
+    /// <summary>Lamp strength: candela per unit of the old URP lamp intensity (a legacy 2.5 headlight = 25 cd: about 1 lux at 5 m, next to a 1 lux sun).</summary>
+    public const float CandelaPerLegacy = 10f;
 
     private static Shader lit, unlit;
     private static bool litTried, unlitTried;
@@ -185,6 +187,14 @@ public static class Rp
     public static void LegacyLight(Light l, float legacyIntensity)
     {
         if (l == null) return;
-        l.intensity = l.type == LightType.Directional || !IsHdrp ? legacyIntensity : legacyIntensity * LumenPerLegacy;
+        if (l.type == LightType.Directional || !IsHdrp) { l.intensity = legacyIntensity; return; }
+        // HDRP adds its light data the first time a lamp is lit and re-reads the intensity in its own unit then: a headlight
+        // went from 31 to 845 at dusk and its beam (volumetric fog) washed the screen white, with a jump over 2-3 frames.
+        // So: add the data now, fix the unit (candela), keep lamps out of the volumetric fog, then set the intensity.
+        var hd = l.GetComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalLightData>();
+        if (hd == null) hd = l.gameObject.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalLightData>();
+        hd.affectsVolumetric = false; hd.volumetricDimmer = 0f;
+        l.lightUnit = UnityEngine.Rendering.LightUnit.Candela;
+        l.intensity = legacyIntensity * CandelaPerLegacy;
     }
 }
