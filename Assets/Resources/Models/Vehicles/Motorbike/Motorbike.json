@@ -1,0 +1,76 @@
+{
+ "id": "Motorbike",
+ "maker": "Barseem",
+ "makerAr": "برسيم",
+ "model": "M-125",
+ "modelAr": "م-125",
+ "seats": 2,
+ "massEmptyKg": 112,
+ "massFullKg": 270,
+ "extraNodes": {
+  "Fork_Front": "front fork, mudguard and lamp bowl: turn with the bars (lamps Lamp_Head, Lamp_Ind_F* too)"
+ },
+ "size": {
+  "length": 2.029,
+  "width": 0.748,
+  "height": 1.184
+ },
+ "wheelbase": 1.29,
+ "track": 0,
+ "wheelRadius": 0.3,
+ "wheelWidth": 0.078,
+ "wheels": {
+  "Front": [
+   0,
+   0.3,
+   0.65
+  ],
+  "Back": [
+   0,
+   0.3,
+   -0.64
+  ]
+ },
+ "anchors": {
+  "Driver": [
+   0,
+   0.86,
+   -0.22
+  ],
+  "CabCam": [
+   0,
+   1.5,
+   -0.2
+  ],
+  "Exit": [
+   -0.8,
+   0,
+   -0.1
+  ],
+  "Exhaust": [
+   0.16,
+   0.36,
+   -0.88
+  ],
+  "Hitch": [
+   0,
+   0.45,
+   -1.0
+  ],
+  "Bed": [
+   0,
+   0.88,
+   -0.86
+  ]
+ },
+ "triangles": [
+  12160,
+  4576,
+  636
+ ],
+ "liveries": {
+  "": "Motorbike",
+  "Blue": "Motorbike_Blue"
+ },
+ "note": "Vectors are Unity root space (x right, y up, z forward). The wheel nodes are empties; their meshes are Tyre_*_LOD0..2 children."
+}
