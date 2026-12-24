@@ -26,6 +26,7 @@ static class FC
     {
         var rot = f.Rotation;
         WorkContext last = null;
+        if (tool == FieldTool.Baler && f.swathKg > 0f) f.swathDry = 1f;
         for (float x = -f.width * 0.5f + 1f; x < f.width * 0.5f; x += 2f)
         {
             var ctx = FF.NewContext(tool, false);   // a fresh context per pass, like one tractor frame
@@ -547,6 +548,7 @@ static class FarmCoreTests
         T.Check("Tractor: 11 implement choices with visuals for the new ones", FarmTools.ImplementCount == 11 && FarmTools.Width(Implement.Sprayer) == 12f);
         int idx = Array.FindIndex(mm.Missions, m => m.type == "tractorPlow");
         T.Set(mm, "<Index>k__BackingField", idx); T.Set(mm, "<Progress>k__BackingField", 0f);
+        ((HashSet<string>)T.Get(mm, "doneEarly")).Remove(mm.Missions[idx].id);   // an earlier section may have finished it early (random daily order)
         var fresh = ff.Fields[0];
         foreach (var f in new[] { fresh }) { f.ResetSoil(FcData.CurrentRegion); }
         int units = 0; Action<Implement> count = i => { if (i == Implement.Plow) units++; };

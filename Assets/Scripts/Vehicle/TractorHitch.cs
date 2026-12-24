@@ -169,6 +169,16 @@ public partial class Tractor
         Alert(Loc.Display(ImplementName(ActiveImplement) + ": " + Loc.Raw(ImplementLowered ? "lowered" : "raised")));
     }
 
+    /// <summary>Lower or raise without a message (hired driver).</summary>
+    public void SetLowered(bool on)
+    {
+        LoadHitchState();
+        if (ActiveImplement == Implement.None || (ImplementLowered == on && !(on && ImplementFolded))) return;
+        if (on) ImplementFolded = false;
+        ImplementLowered = on;
+        Changed();
+    }
+
     public void ToggleFold()
     {
         LoadHitchState();
@@ -218,13 +228,27 @@ public partial class Tractor
     /// <summary>Sell a parked implement (Vehicles tab); bought back from the Farm Shop. Returns the money paid.</summary>
     public int SellImplement(Implement kind)
     {
-        if (kind == Implement.None || kind == ActiveImplement || ImplementYard.IsSold(kind) || NetSession.GuestBlocked()) return 0;
+        if (kind == Implement.None || kind == ActiveImplement || ImplementYard.IsSold(kind) || FieldLeases.Leased(kind) || NetSession.GuestBlocked()) return 0;   // a leased machine is not yours to sell
         int value = ImplementYard.SellValue(kind);
         ImplementYard.SetSold(kind, true, Visual(kind));
         var eco = EconomyManager.Instance;
         if (eco != null) using (Ledger.As(Ledger.Sales)) eco.AddMoney(value);
         ImplementChanged?.Invoke(this);
         return value;
+    }
+
+    /// <summary>A leased or borrowed implement goes back to its owner, also from the hitch.</summary>
+    public void HandBack(Implement kind)
+    {
+        if (kind == Implement.None || ImplementYard.IsSold(kind)) return;
+        if (ActiveImplement == kind)
+        {
+            ParkAt(kind, HitchPoint, yaw);
+            ActiveImplement = Implement.None;
+            ImplementLowered = true; ImplementFolded = false;
+        }
+        ImplementYard.SetSold(kind, true, Visual(kind));
+        Changed();
     }
 
     /// <summary>Bought back from the shop: stands in the yard again.</summary>

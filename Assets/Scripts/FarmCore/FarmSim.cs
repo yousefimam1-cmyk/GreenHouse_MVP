@@ -53,6 +53,11 @@ public static class FarmSim
         float t = env.tempC;
         bool frost = FarmModifiers.FrostCrops.Count > 0;
         int n = f.Cells;
+        if (f.swathKg > 0f)
+        {   // hay dries by itself: a summer day in the desert, two in a Delta winter; rain undoes it
+            float dry = env.rainMmPerHour > 0f ? -0.08f * hours : hours * Mathf.Clamp(env.et0Day / 6f, 0.3f, 1.6f) * FarmAgronomy.Diurnal(env.hour) / 28f;
+            f.swathDry = Mathf.Clamp01(f.swathDry + dry);
+        }
         var moist = f.layers[(int)FieldLayer.Moisture];
         for (int i = 0; i < n; i++)
         {
@@ -73,6 +78,8 @@ public static class FarmSim
                 float excess = m - 1f;
                 float flood = c != null && c.flood ? 0.4f : 0.1f;   // paddies hold their water (bunds, puddled soil)
                 float comp = f.Get(FieldLayer.Compaction, i);
+                if (f.basin && f.gate != 2) flood *= 0.12f;   // banked: only slow seepage
+                else if (f.basin) flood = 6f;
                 float drain = Mathf.Min(excess, drainRate * flood * 4f * (1.2f - comp));
                 m -= drain;
                 if (drain > 0f)
@@ -131,6 +138,7 @@ public static class FarmSim
                     if (c != null && growth > 0.4f) wr *= 0.5f;
                     if ((f.flags[i] & (byte)CellFlags.Mulched) != 0) wr *= 0.5f;
                     if ((f.flags[i] & (byte)CellFlags.WeedFree) != 0) wr *= 0.1f;
+                    if (f.basin && m > 1.15f) wr *= 0.15f;   // standing water drowns most weeds
                     float w1 = Mathf.Min(1f, w + wr * weedRate);
                     f.Set(FieldLayer.Weeds, i, w1);
                     if ((w < 0.3f) != (w1 < 0.3f)) f.Touch(i);
