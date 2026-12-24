@@ -210,6 +210,7 @@ public sealed class AnimalPoser
                 y = up * go * L * Mathf.Lerp(g.fore ? 0.085f : 0.07f, g.fore ? 0.19f : 0.16f, Mathf.Max(trotNow * 0.6f, gallopNow));
                 cannon = -z / L * 42f + go * (g.fore ? 48f : 26f) * Mathf.Sin(Mathf.Clamp01(s * 1.15f) * Mathf.PI) * (0.65f + 0.35f * trotNow); hoof = go * 38f * (1f - Ease(s * 1.2f)) + go * 20f * up;
             }
+            if (sp.id == "gerbil") hoof *= 0.35f;      // long flat hind feet: the toes would dig in
             // hip joint after the body moved
             int par = g.fore ? chest : hips; Vector3 pp = par >= 0 ? bones[par].pos : bodyPos;
             Quaternion rb = Rx(pitch) * Rz(roll);
