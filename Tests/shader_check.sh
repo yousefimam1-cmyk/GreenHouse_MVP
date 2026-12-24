@@ -8,8 +8,7 @@ if [ ! -d pk ]; then
   (cd pk && GIT_LFS_SKIP_SMUDGE=1 git sparse-checkout set --no-cone '/Packages/com.unity.render-pipelines.core/**/*.hlsl' '/Packages/com.unity.render-pipelines.high-definition/Runtime/**/*.hlsl' '/Packages/com.unity.render-pipelines.high-definition-config/Runtime/*')
 fi
 if [ ! -d dxc ]; then
-  url=$(curl -fsSL https://api.github.com/repos/microsoft/DirectXShaderCompiler/releases/latest | grep -o 'https://[^"]*linux_dxc[^"]*x86_64[^"]*tar.gz' | head -1)
-  mkdir dxc && curl -fsSL "$url" | tar xz -C dxc
+  mkdir dxc && gh release download -R microsoft/DirectXShaderCompiler -p 'linux_dxc*x86_64*.tar.gz' -O dxc.tgz && tar xzf dxc.tgz -C dxc
 fi
 python3 - "$root" "$w" <<'P'
 import glob, os, re, shutil, subprocess, sys

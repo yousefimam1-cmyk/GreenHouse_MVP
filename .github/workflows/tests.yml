@@ -31,6 +31,7 @@ jobs:
         run: bash Tests/Headless/run.sh
       - name: Hand-written shaders compile (DXC against the HDRP headers)
         if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
         run: bash Tests/shader_check.sh
       - name: Static checks (metas, GUIDs, scripts, Resources paths, data, translations)
         run: python3 Tests/static_tests.py .
