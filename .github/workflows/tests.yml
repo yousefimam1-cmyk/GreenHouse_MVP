@@ -29,6 +29,9 @@ jobs:
       - name: Headless gameplay tests
         env: { MAZRAA_ONLY: '${{ inputs.only }}', MAZRAA_DIFF: '${{ inputs.diff }}' }
         run: bash Tests/Headless/run.sh
+      - name: Hand-written shaders compile (DXC against the HDRP headers)
+        if: always()
+        run: bash Tests/shader_check.sh
       - name: Static checks (metas, GUIDs, scripts, Resources paths, data, translations)
         run: python3 Tests/static_tests.py .
 
