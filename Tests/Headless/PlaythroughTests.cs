@@ -451,6 +451,11 @@ static class PlaythroughTests
         Goal("crops_dates");
         T.Check("Waiting for the date harvest leaves three other goals open", MM.Open.Count(m => !MissionManager.Waits(m)) == 3 && MM.Open[0].id == "crops_dates", string.Join(",", MM.Open.Select(m => m.id)));
         T.Check("The HUD line stays short with more goals open", MM.OtherGoalsLine().Split(new[] { " - " }, StringSplitOptions.None).Length <= 3, MM.OtherGoalsLine());
+        NewFarm("nile_delta", Career.Start.NewFarmer, 6);
+        Goal("eg_rice_harvest");
+        string line = MM.OtherGoalsLine();
+        T.Check("Delta: while the rice grows, goals for any season are open and named first", MM.Open.Count(m => !MissionManager.Waits(m)) >= 3 && line.IndexOf(Loc.Display(MissionManager.Title(MM.Open.First(m => m != MM.Current && !MissionManager.Waits(m))))) >= 0, string.Join(",", MM.Open.Select(m => m.id)) + " / " + line);
+        NewFarm("najd", Career.Start.FarmManager, 6); Eco.AddMoney(20000);
         // a pen bought full can still have a birth
         var cow = Eco.Animal("chicken"); while (Eco.Owned("chicken") < cow.max && Eco.TryBuy("chicken")) { }
         Eco.AddFeed(400f); int born = 0; Action<string> onBorn = id => born++; GameEvents.AnimalBorn += onBorn;
