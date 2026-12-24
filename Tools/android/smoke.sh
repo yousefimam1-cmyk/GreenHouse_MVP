@@ -16,9 +16,9 @@ for i in $(seq 1 24); do
   pid=$(adb shell pidof $pkg | tr -d '\r')
   echo "$((i*20)) s: pid ${pid:-GONE}" | tee -a "$out/smoke.txt"
   [ -n "$pid" ] || { alive=0; break; }
-  case $i in 1|2|3|5|8|12|16|20|24) timeout 60 adb exec-out screencap -p > "$out/s$(printf %03d $((i*20))).png";; esac
-  # wake the title screen and press in the middle once it has had time to load
-  [ $i -eq 9 ] && adb shell input tap 1200 540
+  case $i in 2|5|8|11|12|15|16|19|20|24) timeout 60 adb exec-out screencap -p > "$out/s$(printf %03d $((i*20))).png";; esac
+  # title -> main menu -> first entry: long presses, the emulator draws only a few frames a second
+  case $i in 6|9|13|17) adb shell input swipe 1200 700 1201 701 900;; esac
 done
 adb shell 'cat /data/anr/* 2>/dev/null' | head -200 > "$out/anr.txt"
 adb shell dumpsys meminfo $pkg > "$out/meminfo.txt" 2>&1

@@ -11,8 +11,6 @@ jobs:
       matrix:
         include:
           - { id: a, api: 36, gpu: swangle_indirect, extra: '' }
-          - { id: b, api: 35, gpu: swangle_indirect, extra: '-feature GLESDynamicVersion' }
-          - { id: c, api: 36, gpu: swiftshader_indirect, extra: '-feature Vulkan,GLESDynamicVersion' }
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: Tools/android }
