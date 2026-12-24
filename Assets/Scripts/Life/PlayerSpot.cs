@@ -1,0 +1,68 @@
+using StarterAssets;
+using UnityEngine;
+
+/// <summary>
+/// Where the player stands is part of the save: loading a farm puts you back where you saved (beside the vehicle when you
+/// were driving). A new farm starts looking at the farm, eyes level, not at the ground.
+/// Saved: mazraa.me.x / .z / .yaw.
+/// </summary>
+[MazraaSystem(75)]
+public class PlayerSpot : MonoBehaviour
+{
+    public static PlayerSpot Instance { get; private set; }
+    private const string K = "mazraa.me.";
+    private float timer = 1f; private bool placed; private Vector3 last;
+
+    private void Awake() => Instance = this;
+    private void OnDestroy() { if (Instance == this) Instance = null; }
+    private void OnEnable() { GameEvents.NewGameStarted += Forget; GameEvents.RegionChanged += OnRegion; }
+    private void OnDisable() { GameEvents.NewGameStarted -= Forget; GameEvents.RegionChanged -= OnRegion; }
+    private void OnRegion(string id) => Forget();
+    private void Forget() { foreach (var k in new[] { "x", "z", "yaw" }) SaveData.DeleteKey(K + k); placed = false; timer = 0.5f; }
+
+    private void Update()
+    {
+        if (NetSession.IsClient) return;
+        timer -= Time.unscaledDeltaTime;
+        if (timer > 0f) return;
+        timer = 1f;
+        var p = CozyFx.Player;
+        if (p == null || (OpenWorld.Instance != null && !OpenWorld.Instance.IsBuilt)) return;
+        Vector3 home = CozyFx.FarmStart;   // remembered before anyone is moved
+        if (!placed)
+        {
+            placed = true;
+            if (SaveData.HasKey(K + "x"))
+            {
+                Vector3 at = Build.OnGround(new Vector3(SaveData.GetFloat(K + "x"), 0f, SaveData.GetFloat(K + "z")), 0.1f);
+                if (OpenWorld.Instance == null || OpenWorld.Instance.HasGroundAt(at)) Place(p, at, SaveData.GetFloat(K + "yaw"));
+            }
+            else
+            {
+                Vector3 see = FarmFields.Instance != null && FarmFields.Instance.Fields.Count > 0 ? FarmFields.Instance.Fields[0].center : home + p.forward;
+                var gm = GameManager.Instance;
+                if (gm != null && gm.Greenhouses.Count > 0 && gm.Greenhouses[0] != null) see = Vector3.Lerp(see, gm.Greenhouses[0].transform.position, 0.6f);
+                see -= p.position;
+                Place(p, p.position, Mathf.Atan2(see.x, see.z) * Mathf.Rad2Deg);
+            }
+            last = p.position;
+            return;
+        }
+        var v = Vehicle.Current;
+        Vector3 pos = v != null ? v.transform.position + v.transform.right * 3f : p.position;
+        if ((pos - last).sqrMagnitude < 4f) return;   // standing still does not touch the save
+        last = pos;
+        SaveData.SetFloat(K + "x", pos.x); SaveData.SetFloat(K + "z", pos.z);
+        SaveData.SetFloat(K + "yaw", (v != null ? v.transform : p).eulerAngles.y);
+    }
+
+    private static void Place(Transform p, Vector3 at, float yaw)
+    {
+        var cc = p.GetComponent<CharacterController>();
+        if (cc != null) cc.enabled = false;
+        p.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
+        if (cc != null) cc.enabled = true;
+        var fp = p.GetComponent<FirstPersonController>();
+        if (fp != null) fp.LookPitch(4f);
+    }
+}

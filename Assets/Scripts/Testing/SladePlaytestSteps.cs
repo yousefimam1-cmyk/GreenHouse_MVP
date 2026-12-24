@@ -492,9 +492,19 @@ public partial class SladePlaytest
         int cells = FarmTools.CellsWorked; float stored = EconomyManager.Instance.StorageWeight + ff.Tank.kg;
         yield return Drive(f.center, 3f, 40f, 4f); yield return Shot("work_" + kind + "_middle");
         yield return Drive(f.center + fw * (half + 3f), 4f, 40f, 4f); yield return Shot("work_" + kind + "_end");
+        // the rest of the field, lane by lane like a player: a crop has to stand on all of it for the harvest to prove anything
+        Vector3 side = f.Rotation * Vector3.right; float lane = Mathf.Max(2f, FarmTools.Width(kind) - 0.6f); int dir = -1;
+        for (float x = -f.width * 0.5f + lane * 0.5f; x < f.width * 0.5f + lane * 0.4f; x += lane, dir = -dir)
+        {
+            Vector3 c = f.center + side * Mathf.Min(x, f.width * 0.5f - 1f);
+            yield return Drive(c - fw * (half + 7f) * dir, 3f, 60f, 4f); yield return Drive(c + fw * (half + 3f) * dir, 3f, 40f, 4f);
+        }
         int done = FarmTools.CellsWorked - cells;
         Note(kind + ": " + done + " cells worked" + (FarmTools.LastBlocked != null ? ", blocked: " + FarmTools.LastBlocked : ""));
-        Expect(done > 0, kind + " worked no ground");
+        int need = f.Cells * 2 / 3, have = 0;
+        for (int i = 0; i < f.Cells; i++) { var g = (Ground)f.ground[i]; if (kind == Implement.Seeder ? g == Ground.Sown : kind == Implement.Harvester ? g == Ground.Stubble : g != Ground.Untilled && g != Ground.Stubble) have++; }
+        Note(kind + ": " + have + " of " + f.Cells + " cells are done");
+        Expect(have >= need, kind + " left " + (f.Cells - have) + " of " + f.Cells + " cells");
         if (kind == Implement.Harvester) { float now = EconomyManager.Instance.StorageWeight + ff.Tank.kg; Note("harvested " + (now - stored).ToString("F0") + " kg"); Expect(now > stored, "no crop came in"); }
         if (t.ImplementLowered) yield return Press(Key.V);
     }

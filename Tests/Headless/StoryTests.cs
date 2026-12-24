@@ -191,3 +191,22 @@ static class StoryTests
         EventDirector.RandomEventsEnabled = ev;
     }
 }
+
+static class SpotTests
+{
+    public static void Run()
+    {
+        PlaythroughTests.Boot();
+        GameMenu.Instance.StartCareer("najd", Career.Start.NewFarmer, Career.Economy.Normal); FakeEngine.Run(3f, 0.25f);
+        var p = CozyFx.Player; Vector3 toField = FarmFields.Instance.Fields[0].center - p.position; toField.y = 0f;
+        Vector3 see = Vector3.Lerp(FarmFields.Instance.Fields[0].center, GameManager.Instance.Greenhouses[0].transform.position, 0.6f) - p.position; see.y = 0f;
+        T.Check("A new farm starts looking at the farm", Vector3.Angle(p.forward, see) < 2f, Vector3.Angle(p.forward, see) + "");
+        Vector3 at = p.position + new Vector3(37f, 0f, -22f); p.position = at; p.rotation = Quaternion.Euler(0f, 123f, 0f); FakeEngine.Run(2.5f, 0.25f);
+        SaveData.Flush(true); SaveData.Reload(); FakeEngine.Reset();
+        typeof(Program).GetMethod("BuildWorld", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).Invoke(null, null);
+        FakeEngine.Run(3f, 0.25f); p = CozyFx.Player; Vector3 d = p.position - at; d.y = 0f;
+        T.Check("Loading puts you back where you saved, looking the same way", d.magnitude < 2.5f && Mathf.Abs(Mathf.DeltaAngle(p.eulerAngles.y, 123f)) < 2f, d.magnitude + " m " + p.eulerAngles.y);
+        GameMenu.Instance.StartCareer("nile_delta", Career.Start.NewFarmer, Career.Economy.Normal); FakeEngine.Run(0.1f);
+        T.Check("A new farm forgets the old spot", !SaveData.HasKey("mazraa.me.x"));
+    }
+}
