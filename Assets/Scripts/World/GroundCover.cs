@@ -121,7 +121,7 @@ public class GroundCover : MonoBehaviour
             foreach (var poi in L.Pois)
             {   // the neighbours' pivot circles: young alfalfa between the wheel tracks
                 if (poi.kind != PoiKind.Neighbour) continue;
-                float hx = poi.pos.x, hz = poi.pos.z - 10f; if (Mathf.Abs(mid.x - hx) > 60f || Mathf.Abs(mid.z - hz) > 60f) continue;
+                Vector3 hub = poi.pos + Quaternion.Euler(0f, poi.yaw, 0f) * new Vector3(0f, 0f, -10f); float hx = hub.x, hz = hub.z; if (Mathf.Abs(mid.x - hx) > 60f || Mathf.Abs(mid.z - hz) > 60f) continue;
                 float step = 1.35f / Mathf.Sqrt(density);
                 for (float gx = x0; gx < x0 + ChunkSize; gx += step)
                     for (float gz = z0; gz < z0 + ChunkSize; gz += step)

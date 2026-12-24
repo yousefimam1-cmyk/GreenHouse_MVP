@@ -38,7 +38,7 @@ public class WorldShape
 
     private struct Feature
     {
-        public Vector3 a, b; public float ha, hb, flat, shoulder, half; public bool disc, road, asphalt, basin, tilled;
+        public Vector3 a, b; public float ha, hb, flat, shoulder, half, yaw; public bool disc, road, asphalt, basin, tilled;
     }
     private readonly List<Feature> features = new List<Feature>();
     private const float Cell = 40f;
@@ -288,7 +288,7 @@ public class WorldShape
         foreach (var p in w.Pois)
         {
             if (p.kind == PoiKind.Farm) continue;
-            Add(new Feature { a = p.pos, b = p.pos, ha = p.pos.y, hb = p.pos.y, flat = p.radius, shoulder = 26f, disc = true, tilled = Delta && p.kind == PoiKind.Neighbour });
+            Add(new Feature { a = p.pos, b = p.pos, ha = p.pos.y, hb = p.pos.y, flat = p.radius, shoulder = 26f, disc = true, tilled = Delta && p.kind == PoiKind.Neighbour, yaw = p.yaw * Mathf.Deg2Rad });
         }
         foreach (var q in WorldPlan.Pads(Delta))
         {
@@ -435,7 +435,7 @@ public class WorldShape
             var f = features[id];
             if (f.tilled)
             {   // a neighbour's level land carries his crops; only the house yard in its corner is trodden
-                float hx = x - f.a.x - 38f, hz = z - f.a.z - 32f; best = Mathf.Max(best, 1f - Mathf.Clamp01((Mathf.Sqrt(hx * hx + hz * hz) - 24f) / 4f)); continue;
+                float dx = x - f.a.x, dz = z - f.a.z, cy = Mathf.Cos(f.yaw), sy = Mathf.Sin(f.yaw), hx = dx * cy - dz * sy - 38f, hz = dx * sy + dz * cy - 32f; best = Mathf.Max(best, 1f - Mathf.Clamp01((Mathf.Sqrt(hx * hx + hz * hz) - 24f) / 4f)); continue;
             }
             float d = f.disc ? Mathf.Sqrt((x - f.a.x) * (x - f.a.x) + (z - f.a.z) * (z - f.a.z)) : Seg(p, f.a, f.b, out _);
             best = Mathf.Max(best, d <= f.flat ? 1f : 1f - Mathf.Clamp01((d - f.flat) / 6f));
