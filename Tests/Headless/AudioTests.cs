@@ -102,6 +102,7 @@ public static class AudioTests
 
         // ---------------------------------------------------------------- in the game
         Program.BuildWorld();
+        Regions.Select("najd");
         FakeEngine.Tick(0.02f);
         for (int i = 0; i < 400 && LoadingScreen.Visible; i++) FakeEngine.Tick(0.1f);
         if (GameMenu.Instance != null) GameMenu.Instance.Close();
