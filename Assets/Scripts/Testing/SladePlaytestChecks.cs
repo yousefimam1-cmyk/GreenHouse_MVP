@@ -56,6 +56,7 @@ public partial class SladePlaytest
             if (b.Length < 500) b.Append(" | " + r.name + (on ? "" : " OFF") + " " + v + " verts, size " + V(r.bounds.size) + " at " + V(r.bounds.center) + ", seen " + r.isVisible + ", " + (r.sharedMaterial != null ? r.sharedMaterial.name + " [" + r.sharedMaterial.shader.name + "]" : "no material"));
         }
         if (Vehicle.Current == null) Note(name + " at " + V(target.transform.position) + ", player eye " + (Camera.main != null ? V(Camera.main.transform.position) + " looks " + V(Camera.main.transform.forward) : "") + ": " + shown + " visible parts" + b);
+        CheckWhite(target.transform, name);
         if (shown == 0) AddIssue("invisible", name + " has a prompt but nothing to see at " + V(target.transform.position));
     }
     /// <summary>A film shot must show its subject: not a wall or a pane right in front of the lens.</summary>

@@ -49,7 +49,7 @@ public partial class SladePlaytest
         string n = Clean(v.name); yield return CloseAll(); if (Vehicle.Current != null) yield return OnFoot();
         Vector3 c = v.transform.position + Vector3.up; float r = Mathf.Max(4.5f, v.BodyHalfExtents.z * 2.6f);
         yield return Tour(n + "_front", c + v.transform.rotation * new Vector3(r * 0.7f, 0.7f, r), c); yield return Tour(n + "_side", c + v.transform.rotation * new Vector3(r * 1.15f, 0.2f, 0f), c); yield return Tour(n + "_back", c + v.transform.rotation * new Vector3(-r * 0.7f, 1.2f, -r), c);
-        yield return Use(v, n); yield return Until(() => Vehicle.Current == v, 10f, "sitting in the " + n); if (CutsceneDirector.Busy) yield return Film("vehicle_" + n);
+        CheckWhite(v.transform, n); yield return Use(v, n); yield return Until(() => Vehicle.Current == v, 10f, "sitting in the " + n); if (CutsceneDirector.Busy) yield return Film("vehicle_" + n);
         yield return Game(1f); yield return Shot(n + "_seat");
         Pace(0.02f, 20); Vector3 p0 = v.transform.position; float top = 0f, tilt = 0f, jump = 0f, last = v.transform.position.y; int hits = v.ImpactCount;
         Hold(Key.W, true); float t0 = Time.time, half = -1f;
@@ -60,6 +60,18 @@ public partial class SladePlaytest
         Note(n + ": " + gone.ToString("F0") + " m in 8 s, top " + (top * 3.6f).ToString("F0") + " km/h, 18 km/h after " + half.ToString("F1") + " s, brakes from " + (vb * 3.6f).ToString("F0") + " in " + brake.ToString("F1") + " s, reverse " + back.ToString("F1") + " m, most tilt " + tilt.ToString("F0") + " deg, biggest height step " + (jump * 100f).ToString("F0") + " cm, impacts " + (v.ImpactCount - hits));
         Expect(gone > 8f, "W moved the " + n + " only " + gone.ToString("F1") + " m in 8 s"); Expect(back > 1f, "S does not reverse the " + n); Expect(tilt < 40f, n + " tilted " + tilt.ToString("F0") + " degrees"); Expect(jump < 0.3f, n + " jumped " + (jump * 100f).ToString("F0") + " cm in one frame");
         yield return Press(Key.E); yield return Game(1f); Expect(Vehicle.Current == null, "E does not leave the " + n);
+    }
+    /// <summary>A model whose main parts are plain white without any texture was not finished (all new cars were white in the first combined build and the robot said pass).</summary>
+    private void CheckWhite(Transform root, string n)
+    {
+        int white = 0, all = 0; string ex = "";
+        foreach (var r in root.GetComponentsInChildren<MeshRenderer>())
+        {
+            if (!r.enabled || r.bounds.size.magnitude < 0.5f) continue; all++; bool w = r.sharedMaterials.Length > 0;
+            foreach (var m in r.sharedMaterials) if (m == null || Rp.GetBaseMap(m) != null || Rp.GetColor(m).r < 0.93f || Rp.GetColor(m).g < 0.93f || Rp.GetColor(m).b < 0.93f) w = false;
+            if (w) { white++; ex = PathOf(r.transform) + " [" + r.sharedMaterial.name + "]"; }
+        }
+        if (all > 0 && white * 2 > all) AddIssue("untextured", n + ": " + white + " of " + all + " parts are plain white, e.g. " + ex);
     }
     /// <summary>Wheels must touch the ground: neither hang nor be sunk.</summary>
     private void CheckWheels(Vehicle v, string n)
@@ -88,7 +100,7 @@ public partial class SladePlaytest
         var ow = OpenWorld.Instance; Vector3 a = ow.OnGround(p.arrival), c = ow.OnGround(p.pos); yield return Teleport(a, 0.5f, p.id + " (arrival)"); step.helped = false;   // travelling is not what is judged here
         yield return Game(2f); Vector3 l = c + Vector3.up * 2f; yield return Aim(() => l, 2f, 60); yield return Shot("arrive_" + p.id, 6);
         yield return Walk(c, 4f, 60f); if (!wayExists) Note("the middle of " + p.id + " cannot be reached on foot: " + Flat(Body.position, c).ToString("F0") + " m away"); yield return LookLevel(); yield return Shot("at_" + p.id, 6);
-        int things = 0; var names = new List<string>(); foreach (var i in FindObjectsByType<Interactable>(FindObjectsSortMode.None)) if (!(i is Vehicle) && i.GetComponentInParent<PetSystem>() == null && !(i.InteractionPrompt ?? "").Contains(UiText.T("Pet")) && Flat(i.transform.position, c) < p.radius + 10f) { things++; string s = Snip(i.InteractionPrompt); if (names.Count < 8 && !names.Contains(s)) names.Add(s); }
+        int things = 0; var names = new List<string>(); foreach (var i in FindObjectsByType<Interactable>(FindObjectsSortMode.None)) if (!(i is Vehicle) && !(i.InteractionPrompt ?? "").Contains("Pet the") && Flat(i.transform.position, c) < p.radius + 10f) { things++; string s = Snip(i.InteractionPrompt); if (names.Count < 8 && !names.Contains(s)) names.Add(s); }
         int people = 0; foreach (var an in FindObjectsByType<Animator>(FindObjectsSortMode.None)) if (Flat(an.transform.position, c) < p.radius + 15f) people++;
         Note(p.id + ": " + things + " things to use (" + string.Join(", ", names.ToArray()) + "), " + people + " people or animals"); if (things == 0) AddIssue("empty-place", p.id + " has nothing to use");
     }
