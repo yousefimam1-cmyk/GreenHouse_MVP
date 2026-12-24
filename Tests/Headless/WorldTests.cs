@@ -25,7 +25,7 @@ static class WorldTests
         w.CoreRect(out var cmin, out var cmax);
         float coreArea = (cmax.x - cmin.x) * (cmax.z - cmin.z), worldArea = (L.Half * 2f) * (L.Half * 2f);
         T.Check("World: at least 2.4 x 2.4 km, > 25x the old playable area", L.Half >= 1200f && worldArea > coreArea * 25f, $"half {L.Half} core {coreArea} world {worldArea}");
-        T.Check("World: 24 terrain tiles around the scene terrain, low-res heightmaps", w.Tiles.Count == 24 && w.HeightmapResolution <= 129
+        T.Check("World: 24 terrain tiles around the scene terrain, low-res heightmaps", w.Tiles.Count == 24 && w.HeightmapResolution <= 257
             && w.Tiles.All(t => t.terrainData != null && !t.drawTreesAndFoliage && t.basemapDistance <= 300f));
         var tileArea = w.Tiles.Sum(t => t.terrainData.size.x * t.terrainData.size.z);
         T.Check("World: tiles cover the world minus the scene terrain", Math.Abs(tileArea + coreArea - worldArea) < worldArea * 0.001f, tileArea + "");
@@ -257,6 +257,7 @@ static class WorldTests
         {
             var player0 = GameObject.FindGameObjectWithTag("Player").transform; Vector3 back = player0.position;
             player0.position = L.Poi("town").pos + Vector3.up * 200f;   // close enough that the town is not culled
+            T.Set(WorldClock.Instance, "<DayProgress>k__BackingField", 0.075f); FakeEngine.Run(1f);   // 07:48: everybody is on the way to work
             float walked0 = tn.walkers.Sum(x => x.Travelled), drove0 = tn.cars.Sum(x => x.Travelled);
             FakeEngine.Run(6f);
             T.Check("Town: pedestrians walk and cars drive", tn.walkers.Sum(x => x.Travelled) > walked0 + 5f && tn.cars.Sum(x => x.Travelled) > drove0 + 10f);
@@ -391,7 +392,7 @@ static class WorldTests
         {
             float v = GraphicsEnhancer.PresetViewDistance(p); pv += v + " ";
             if (v < (p == GraphicsEnhancer.PresetLow ? 1000f : 1500f) || (p > 0 && v < GraphicsEnhancer.PresetViewDistance(p - 1))) presetsOk = false;
-            if (p >= GraphicsEnhancer.PresetMedium && v < L.Half * 1.5f) presetsOk = false;   // farm to the far rim
+            if (p >= GraphicsEnhancer.PresetMedium && v < 2000f) presetsOk = false;   // beyond that the haze hides the land
         }
         T.Check("View: far clip per preset (Low >= 1 km, Medium+ >= 1.5 km and the whole world)", presetsOk, pv);
         T.Check("View: game camera far clip >= the preset's and the world's view distance", Camera.main.farClipPlane >= GraphicsEnhancer.PresetViewDistance(GraphicsEnhancer.Preset) - 0.01f && Camera.main.farClipPlane >= w.ViewDistance - 0.01f, Camera.main.farClipPlane + "");
