@@ -207,7 +207,7 @@ public static class SaveData
         if (File.Exists(file))
         {
             // Only a good save becomes the backup, so a damaged main file can't push out the last good copy.
-            if (mainGood) File.Copy(file, BackupPath, true);
+            if (mainGood) File.Copy(file, file + ".bak", true);   // not BackupPath: Unity refuses persistentDataPath on the background thread and the autosave was lost
             File.Delete(file);
         }
         File.Move(tmp, file);
