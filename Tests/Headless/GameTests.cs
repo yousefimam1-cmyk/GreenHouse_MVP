@@ -2217,16 +2217,16 @@ static class CozyTests
 
         // --- look
         var drivers = UnityEngine.Object.FindObjectsByType<Actor>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(a => a.mode == ActorMode.Driver).ToList();
-        T.Check("Drivers wear the player's shemagh", drivers.Count > 0 && drivers.All(d => d.transform.Find(Appearance.HeadwearName) != null));
+        T.Check("Drivers wear the player's shemagh", drivers.Count > 0 && drivers.All(d => People.BodyOf(d.gameObject) != null ? People.BodyOf(d.gameObject).Look.parts.Contains("shemagh") : d.transform.Find(Appearance.HeadwearName) != null));
         var keeper = UnityEngine.Object.FindObjectsByType<Actor>(FindObjectsSortMode.None).FirstOrDefault(a => a.mode == ActorMode.Stand);
-        T.Check("Shopkeepers dressed in Saudi clothing", keeper != null && keeper.transform.Find(Appearance.HeadwearName) != null);
+        T.Check("Shopkeepers dressed in Saudi clothing", keeper != null && (People.BodyOf(keeper.gameObject) != null ? People.BodyOf(keeper.gameObject).Look.parts.Any(p => p == "shemagh" || p == "ghutra" || p == "hijab") : keeper.transform.Find(Appearance.HeadwearName) != null));
         bool uiBefore = UIManager.Instance.IsUIOpened;
         AppearancePanel.Instance.Open();
         T.Check("Look panel opens", AppearancePanel.Instance.Panel.IsOpen && AppearancePanel.Instance.Panel.LastText.Contains("Thobe") && UIManager.Instance.IsUIOpened);
         Appearance.ToggleStyle(); Appearance.NextMain();
         T.Check("Abaya + colour saved", Appearance.CurrentStyle == OutfitStyle.Abaya && Appearance.MainIndex == 1 && SaveData.GetInt("mazraa.cozy.look.style", 0) == 1);
         T.Check("Look panel shows the change", AppearancePanel.Instance.Panel.LastText.Contains("Abaya") && AppearancePanel.Instance.Panel.LastText.Contains("Navy"));
-        T.Check("Drivers re-dressed with a headscarf", drivers.All(d => d.transform.Find(Appearance.HeadwearName)?.Find("Scarf") != null));
+        T.Check("Drivers re-dressed with a headscarf", drivers.All(d => People.BodyOf(d.gameObject) != null ? People.BodyOf(d.gameObject).Look.parts.Contains("hijab") : d.transform.Find(Appearance.HeadwearName)?.Find("Scarf") != null));
         AppearancePanel.Instance.Panel.Close();
         T.Check("Panel closes and gives input back", UIManager.Instance.IsUIOpened == uiBefore, "before " + uiBefore);
 

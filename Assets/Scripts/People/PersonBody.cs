@@ -10,6 +10,7 @@ public class PersonBody : MonoBehaviour
     private readonly SkinnedMeshRenderer[] skins = new SkinnedMeshRenderer[3];
     private Animation anim;
     private GameObject tool;
+    private LODGroup group;
 
     public Transform Bone(string name) { int i = System.Array.IndexOf(PeopleData.BoneNames, name); return i < 0 || Bones == null ? null : Bones[i]; }
     public SkinnedMeshRenderer Skin(int lod) => skins[lod];
@@ -34,6 +35,7 @@ public class PersonBody : MonoBehaviour
             r.localBounds = new Bounds(new Vector3(0f, data.height * 0.5f, 0f), new Vector3(1.8f, data.height + 0.6f, 1.8f));
         }
         BuiltVertices = set.lods[0].vertexCount;
+        if (group != null) group.RecalculateBounds();   // once the meshes are in: the size decides the level of detail
     }
 
     private void Skeleton(PeopleData.Body data)
@@ -59,7 +61,7 @@ public class PersonBody : MonoBehaviour
             }
             var lod = gameObject.AddComponent<LODGroup>();
             lod.SetLODs(new[] { new LOD(People.Lod1At, new Renderer[] { skins[0] }), new LOD(People.Lod2At, new Renderer[] { skins[1] }), new LOD(People.CullAt, new Renderer[] { skins[2] }) });
-            lod.RecalculateBounds();
+            group = lod;
             anim = gameObject.AddComponent<Animation>();
             anim.playAutomatically = false; anim.cullingType = AnimationCullingType.BasedOnRenderers;
         }
@@ -70,6 +72,9 @@ public class PersonBody : MonoBehaviour
     }
 
     private string current;
+    /// <summary>A legacy Animation stops when its object is switched off (parked drivers, first person): go on where it was.</summary>
+    private void OnEnable() { if (anim != null) anim.Play(string.IsNullOrEmpty(current) ? "idle" : current); }
+
     /// <summary>Blend to a clip by its exact name (idle, walk, run, talk, sit, drive, work-hoe, work-sow, work-pick, work-water, kneel-work, carry-walk, emote-greet, emote-wave...).</summary>
     public bool Play(string clip, float blend = 0.3f)
     {

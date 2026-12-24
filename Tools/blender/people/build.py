@@ -299,7 +299,7 @@ PARTS = [('head', 'head', 'skin', ALL, 'body', None), ('hands', 'hands', 'skin',
         [(f'{n}{i}', f'{n}{i}', 'hair', {0}, 'head', None) for n, c in (('beard', 3), ('beardl', 3), ('stache', 2)) for i in range(c)]
 
 
-def part_weights(kind, l, ref, rest):
+def part_weights(kind, l, ref, rest, loose=False):
     v, j = ref; vb = v[bi]; w = M.W; src = cKDTree(vb); x = l['v']
     if kind == 'head': o = np.zeros((len(x), len(BONES))); o[:, B['Head']] = 1; return o
     if kind == 'body': i, a = M.near(x, 4, src, .001); return (w[i] * a[..., None]).sum(1)
@@ -318,14 +318,14 @@ def part_weights(kind, l, ref, rest):
         o /= np.maximum(o.sum(1, keepdims=True), 1e-9)
         # sleeves: split from the body along the line half way between the trunk and the arm, whatever hangs under the arm goes with it
         sh, el, wr = (j[B['Left' + b]] for b in ('UpperArm', 'LowerArm', 'Hand')); ax = norm(wr - sh); L = np.linalg.norm(wr - sh); x_ = abs(q[:, 0]); xa = sh[0] + (sh[1] - q[:, 1]) * ax[0] / -ax[1]
-        trunk = .150 + .06 * np.clip((sh[1] - .15 - q[:, 1]) / .5, 0, 1); xb = trunk * .55 + xa * .45 - .01; sl = np.clip((x_ - xb) / .05 + .5, 0, 1); low_ = np.clip((sh[1] - .06 - q[:, 1]) / .10, 0, 1); sl = sl * sl * (3 - 2 * sl)
+        trunk = .150 + .06 * np.clip((sh[1] - .15 - q[:, 1]) / .5, 0, 1); xb = trunk * .55 + xa * .45 - .01; sl = np.clip((x_ - xb - (.03 if loose else 0)) / (.13 if loose else .05) + .5, 0, 1); low_ = np.clip((sh[1] - .06 - q[:, 1]) / .10, 0, 1); sl = sl * sl * (3 - 2 * sl)
         al = ((np.stack([x_, q[:, 1], q[:, 2]], 1) - sh) @ ax) / L; fo = np.clip((al - .43) / .16, 0, 1); fo = fo * fo * (3 - 2 * fo); armw = np.zeros_like(o)
         for s, k in (('Left', q[:, 0] > 0), ('Right', q[:, 0] <= 0)): armw[:, B[s + 'UpperArm']] = (1 - fo) * k; armw[:, B[s + 'LowerArm']] = fo * k
         bodyw = o.copy()
         for s in ('Left', 'Right'):
             for b_ in ('UpperArm', 'LowerArm'): bodyw[:, B['UpperChest']] += bodyw[:, B[s + b_]]; bodyw[:, B[s + b_]] = 0
         mix = armw * sl[:, None] + bodyw * (1 - sl[:, None]); o = o * (1 - low_[:, None]) + mix * low_[:, None]; arm = sl * low_
-        kn = j[B['LeftLowerLeg']][1]; top = hip + .06; t = np.clip((top - q[:, 1]) / .34, 0, 1); t = t * t * (3 - 2 * t); side = np.clip(q[:, 0] / .13 * .5 + .5, 0, 1); side = side * side * (3 - 2 * side); low = np.clip((kn + .10 - q[:, 1]) / .38, 0, 1) * .55; body_ = 1 - arm
+        kn = j[B['LeftLowerLeg']][1]; top = hip + .06; t = np.clip((top - q[:, 1]) / .34, 0, 1); t = t * t * (3 - 2 * t); side = np.clip(q[:, 0] / .13 * .5 + .5, 0, 1); side = side * side * (3 - 2 * side); low = np.clip((kn + .10 - q[:, 1]) / .34, 0, 1) * .94; body_ = 1 - arm
         leg = np.zeros_like(o); hold = .12
         for s, k in (('Left', side), ('Right', 1 - side)): leg[:, B[s + 'UpperLeg']] = k * (1 - low); leg[:, B[s + 'LowerLeg']] = k * low
         leg = leg * (1 - hold); leg[:, 0] += hold; m = (t * body_)[:, None]; base_ = o.copy(); 
@@ -388,7 +388,7 @@ def write():
             if l is None: continue
             uv = l['uv']
             if img: (_, x0, y0, w0, h0), (_, x1, y1, w1, h1) = R[p['img']], R[img]; uv = np.stack([(x1 + (uv[:, 0] * AT - x0) / w0 * w1) / AT, 1 - (y1 + ((1 - uv[:, 1]) * AT - y0) / h0 * h1) / AT], 1)
-            l['rest'] = rest_of(P, geo, l); w = part_weights(kind, l, refs[p['ref']], l['rest']); ix = np.argsort(-w, 1)[:, :4]; ww = np.take_along_axis(w, ix, 1); ww /= ww.sum(1, keepdims=True); q = np.round(ww * 255).astype(int); q[:, 0] += 255 - q.sum(1)
+            l['rest'] = rest_of(P, geo, l); w = part_weights(kind, l, refs[p['ref']], l['rest'], geo == 'bisht'); ix = np.argsort(-w, 1)[:, :4]; ww = np.take_along_axis(w, ix, 1); ww /= ww.sum(1, keepdims=True); q = np.round(ww * 255).astype(int); q[:, 0] += 255 - q.sum(1)
             o += struct.pack('<HH', len(uv), len(l['t'])) + np.round(np.clip(uv, 0, 1) * 65535).astype('<u2').tobytes() + np.concatenate([ix, q], 1).astype('u1').tobytes() + l['t'].astype('<u2').tobytes()
     for bi_, (bn, s, sk, dst) in enumerate(bodies):
         for pi, (name, geo, ch, who, kind, img) in enumerate(PARTS):
