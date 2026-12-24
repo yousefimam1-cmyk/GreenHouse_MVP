@@ -178,6 +178,7 @@ public class WorldClock : MonoBehaviour
 
     private void BuildRain()
     {
+        if (MazraaFx.Template() != null) return;   // WeatherFX draws the rain (stops at roofs, splashes, puddles)
         var go = new GameObject("Rain");
         go.transform.SetParent(transform, false);
         rain = go.AddComponent<ParticleSystem>();

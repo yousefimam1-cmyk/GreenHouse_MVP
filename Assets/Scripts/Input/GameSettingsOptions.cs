@@ -193,11 +193,13 @@ public static partial class GameSettings
     public static float NotificationScale => NotificationPercent / 100f;
     /// <summary>No camera shake / bob, no motion blur or depth of field.</summary>
     public static bool ReduceMotion { get => GetB("reduceMotion", false); set => SetB("reduceMotion", value); }
+    /// <summary>Softer weather and effects: no distant lightning, no heat shimmer, steady fires, half the particles.</summary>
+    public static bool CalmEffects { get => GetB("calmFx", false); set => SetB("calmFx", value); }
     public static bool HighContrast { get => GetB("highContrast", false); set => SetB("highContrast", value); }
     /// <summary>Slight head bob while walking on foot (Settings > Controls); always off with Reduce motion.</summary>
     public static bool HeadBob { get => GetB("headBob", true); set => SetB("headBob", value); }
 
-    public static void ResetAccessibilityDefaults() => Delete("uiScale", "colorBlind", "notify", "reduceMotion", "highContrast");
+    public static void ResetAccessibilityDefaults() => Delete("uiScale", "colorBlind", "notify", "reduceMotion", "highContrast", "calmFx");
 
     /// <summary>Camera shake strength other systems should use (0 when off or Reduce motion is on).</summary>
     public static float ShakeScale => CameraShake && !ReduceMotion ? 1f : 0f;

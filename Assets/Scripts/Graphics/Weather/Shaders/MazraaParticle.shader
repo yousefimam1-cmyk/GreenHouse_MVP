@@ -1,0 +1,111 @@
+// Soft, lit particles for every small Mazraa effect: vertex colours work (HDRP/Unlit ignores them), they fade where they
+// touch the ground and close to the camera, take the light of the sun and sky (dust does not glow at night) and glow
+// towards the sun. The shape is drawn in the shader (no textures): 0 soft puff, 1 round glow, 2 leaf, 3 chip, 4 streak, 5 ring.
+Shader "Mazraa/Particle"
+{
+    Properties
+    {
+        [MainColor] _BaseColor("Colour", Color) = (1,1,1,1)
+        [MainTexture] _BaseMap("Unused (kept for old callers)", 2D) = "white" {}
+        _NoiseMap("Noise", 2D) = "gray" {}
+        _Shape("Shape", Float) = 0
+        _Lit("Lit by sun and sky", Range(0,1)) = 1
+        _Additive("Additive", Range(0,1)) = 0
+        _Emit("Glow strength", Float) = 1
+        _Scatter("Glow towards the sun", Range(0,4)) = 1
+        _Soft("Soft contact (m)", Float) = 0.4
+        _Near("Fade near the camera (m)", Float) = 0.6
+        _Erode("Noise in the shape", Range(0,1)) = 0.6
+        _FogAmount("Scene fog", Range(0,1)) = 1
+        _Twinkle("Twinkle (stars)", Range(0,1)) = 0
+    }
+    SubShader
+    {
+        Tags { "RenderPipeline" = "HDRenderPipeline" "RenderType" = "Transparent" "Queue" = "Transparent" }
+        Pass
+        {
+            Name "ForwardOnly"
+            Tags { "LightMode" = "ForwardOnly" }
+            Blend One OneMinusSrcAlpha
+            ColorMask RGB
+            ZWrite Off
+            ZTest LEqual
+            Cull Off
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma only_renderers d3d11 playstation xboxone xboxseries vulkan metal switch
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #include "MazraaFx.hlsl"
+
+            CBUFFER_START(UnityPerMaterial)
+            float4 _BaseColor, _BaseMap_ST, _NoiseMap_ST;
+            float _Shape, _Lit, _Additive, _Emit, _Scatter, _Soft, _Near, _Erode, _FogAmount, _Twinkle;
+            CBUFFER_END
+            TEXTURE2D(_NoiseMap);
+
+            struct A { float3 pos : POSITION; float4 color : COLOR; float2 uv : TEXCOORD0; };
+            struct V2F { float4 cs : SV_POSITION; float3 rws : TEXCOORD0; float2 uv : TEXCOORD1; float4 color : COLOR0; };
+
+            V2F Vert(A v)
+            {
+                V2F o;
+                o.rws = TransformObjectToWorld(v.pos);
+                o.cs = TransformWorldToHClip(o.rws);
+                o.uv = v.uv;
+                o.color = v.color * _BaseColor;
+                return o;
+            }
+
+            float ShapeMask(float2 uv, float2 seed)
+            {
+                float2 d = uv * 2.0 - 1.0;
+                float r = length(d);
+                if (_Shape < 0.5)
+                {   // puff: a soft ball eaten by noise, so a cloud of them has no visible circles
+                    float n = SAMPLE_TEXTURE2D_LOD(_NoiseMap, s_linear_repeat_sampler, uv * 0.35 + seed, 0).r;
+                    float body = saturate(1.0 - r);
+                    return body * body * lerp(1.0, saturate(n * 2.2 - 0.35), _Erode) * saturate(body * 4.0);
+                }
+                if (_Shape < 1.5) { float g = saturate(1.0 - r); return g * g * g; }
+                if (_Shape < 2.5)
+                {   // leaf: a pointed oval with a mid rib
+                    float w = 0.42 * (1.0 - d.y * d.y);
+                    return smoothstep(0.0, 0.08, w - abs(d.x)) * (0.75 + 0.25 * smoothstep(0.0, 0.08, abs(d.x)));
+                }
+                if (_Shape < 3.5) return step(max(abs(d.x * 1.3), abs(d.y + d.x * 0.3)), 0.75);
+                if (_Shape < 4.5) return saturate(1.0 - abs(d.x)) * saturate(1.0 - abs(d.y)) * saturate((1.0 - abs(d.y)) * 3.0);
+                return smoothstep(0.55, 0.75, r) * smoothstep(1.0, 0.8, r);
+            }
+
+            float4 Frag(V2F i) : SV_Target0
+            {
+                float3 posAbs = GetAbsolutePositionWS(i.rws);
+                float a = i.color.a * ShapeMask(i.uv, floor(posAbs.xz * 0.5) * 0.137);
+                float eye = i.cs.w;
+                if (_Soft > 0.001) a *= saturate((MzEyeDepth(i.cs.xy) - eye) / _Soft);
+                a *= saturate((eye - 0.25) / max(_Near, 0.01));
+                if (a < 0.002) discard;
+
+                float3 V = GetWorldSpaceNormalizeViewDir(i.rws);
+                float toSun = saturate(dot(-V, _MazraaSunDir.xyz));
+                float glow = toSun * toSun * toSun; glow *= glow;
+                float3 light = MzSun() * (0.55 + _Scatter * glow * 1.6) + _MazraaAmbient.rgb;
+                float3 c = i.color.rgb * lerp(_Emit.xxx, light, _Lit);
+                if (_Twinkle > 0.0)
+                {
+                    float tw = 0.5 + 0.5 * sin(MZ_TIME * (1.2 + 2.0 * i.color.b) + dot(posAbs, float3(0.11, 0.07, 0.13)));
+                    c *= 1.0 - _Twinkle * tw * (1.0 - 0.8 * _MazraaAmbient.a);
+                }
+                float4 o = float4(c * a, a * (1.0 - _Additive));
+                float4 f = MzFog(float4(o.rgb, a), i.cs.xy, i.cs.z, eye, i.rws, V, _FogAmount * (1.0 - _Additive));
+                // an additive glow is only dimmed by the fog in front of it, the fog's own light is already on screen
+                if (_Additive > 0.5 && _FogAmount > 0.0) f.rgb = o.rgb * exp(-eye * 0.004 * _FogAmount);
+                return float4(f.rgb, o.a);
+            }
+            ENDHLSL
+        }
+    }
+    Fallback Off
+}

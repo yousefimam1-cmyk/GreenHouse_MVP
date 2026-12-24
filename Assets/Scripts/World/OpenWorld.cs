@@ -632,7 +632,7 @@ public class OpenWorld : MonoBehaviour
                 var pts = new List<Vector3>(); var hs = new List<float>();
                 System.Action flush = () =>
                 {
-                    if (pts.Count >= 2) cell(pts[pts.Count / 2]).Strip(pts, hs, 7f, 0f, water);
+                    if (pts.Count >= 2) culled.Add((WaterLook.Strip(root, pts, hs, 7f, 0.4f, water), pts[pts.Count / 2], 900f));   // flows, foams at the bank
                     pts = new List<Vector3>(); hs = new List<float>();
                 };
                 foreach (var q0 in line)

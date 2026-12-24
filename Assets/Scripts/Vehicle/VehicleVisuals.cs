@@ -286,7 +286,7 @@ public class VehicleVisuals : MonoBehaviour
         var surf = v.SurfaceNow;
         bool loose = !v.SurfaceWet && (surf == DriveSurface.Sand || surf == DriveSurface.DirtRoad || surf == DriveSurface.Field);
         DustRate = loose ? Mathf.Clamp01((Mathf.Abs(v.Speed) - 1.5f) / 9f) * (surf == DriveSurface.Sand ? 40f : 28f) : 0f;
-        var dem = dust.emission; dem.rateOverTime = DustRate;
+        var dem = dust.emission; dem.rateOverTime = MazraaFx.Ready ? 0f : DustRate;   // FarmFx draws the trail at each wheel from DustRate
 
         // body pitch (accelerating lifts the nose, braking dives) and roll (leans out of turns), springy and small
         float a = (v.Speed - lastSpeed) / dt;

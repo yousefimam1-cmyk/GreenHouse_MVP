@@ -214,6 +214,7 @@ public class SeasonalEvents : MonoBehaviour
         var l = new GameObject("Light").AddComponent<Light>();
         l.transform.SetParent(go.transform, false); l.transform.localPosition = new Vector3(0, 2.5f, 0);
         l.type = LightType.Point; l.range = 6f; Rp.LegacyLight(l, 1.2f); l.color = glow;
+        FxSource.Add(go.transform, FxSourceKind.Lantern, new Vector3(0, 2.55f, 0));
     }
 
     private static readonly Color[] Bulbs = { new Color(1f, 0.3f, 0.3f), new Color(0.3f, 1f, 0.4f), new Color(0.35f, 0.5f, 1f), new Color(1f, 0.85f, 0.3f) };

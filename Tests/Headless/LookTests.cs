@@ -229,7 +229,7 @@ static class LookTests
         cowR.sharedMaterials = new[] { cowR.sharedMaterial };
         ModelLook.Upgrade(cowGo, "Models/cow");
         int waterUltra = usingMat(shaderWater), charsUltra = characterRenderers();
-        T.Check("Look: the Water material (HDRP/Lit) ships and the canals use it (" + waterUltra + " water renderers, " + dd.Canals + " canals)", shaderWater != null && shaderWater.shader.name == "HDRP/Lit" && shaderWater.name == "Water" && (dd.Canals == 0 || waterUltra > 0) && usingMat(MaxLook.PlainWater) == 0);
+        T.Check("Look: the Water material (Mazraa/Water) ships and the canals use it (" + waterUltra + " water renderers, " + dd.Canals + " canals)", shaderWater != null && shaderWater.shader.name == "Mazraa/Water" && shaderWater.name == "Water" && (dd.Canals == 0 || waterUltra > 0) && usingMat(MaxLook.PlainWater) == 0);
         T.Check("Look: people and animals draw with their character copy on Ultra (" + charsUltra + " renderers)", charsUltra > 0 && cowR.sharedMaterials[0].name.EndsWith("(character)") && cowR.sharedMaterials[0].shader.name == ModelLook.CharacterShader);
         GraphicsEnhancer.SetPreset(GraphicsEnhancer.PresetLow); FakeEngine.Run(0.2f);
         var sandL = LookLibrary.Get(LookMat.Sand);

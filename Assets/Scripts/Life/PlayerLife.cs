@@ -138,9 +138,10 @@ public class PlayerLife : MonoBehaviour
         float day = WorldClock.Instance != null ? WorldClock.Instance.secondsPerDay : 360f;
         Model.Tick(dt, moving, wantSprint && canSprint, IsCrouching, HeatNow(), CarryKg, dt / Mathf.Max(1f, day));
         canSprint = MoveRules.CanSprint(CarryKg, IsCrouching);
+        canSprint &= WeatherFX.CanRun;
         if (!canSprint && inputs != null && inputs.sprint) inputs.sprint = false;
         SprintAllowed = canSprint;
-        SpeedFactor = MoveRules.SpeedFactor(CarryKg, IsCrouching);
+        SpeedFactor = MoveRules.SpeedFactor(CarryKg, IsCrouching) * WeatherFX.WalkFactor;   // dust storm
         AccelerationFactor = MoveRules.Acceleration(CarryKg);
         Crouching = IsCrouching;
         JumpAllowed = !IsCrouching && CarryKg < MoveRules.NoSprintKg;

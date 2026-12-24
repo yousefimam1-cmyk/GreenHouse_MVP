@@ -22,7 +22,7 @@ namespace UnityEngine
         public static implicit operator Vector3(Vector4 v) => new Vector3(v.x, v.y, v.z);
         public static implicit operator Vector4(Vector3 v) => new Vector4(v.x, v.y, v.z, 0f);
     }
-    public struct Color32
+    public partial struct Color32
     {
         public byte r, g, b, a;
         public Color32(byte r, byte g, byte b, byte a) { this.r = r; this.g = g; this.b = b; this.a = a; }
