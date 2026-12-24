@@ -209,5 +209,27 @@ public partial class SladePlaytest
         }
         yield return Tap(UnityEngine.InputSystem.Key.L, 0.5f); yield return Real(6f); yield return RawShot("other_language"); Note("after language switch: ambient " + Amb() + " brightness " + lastBrightness.ToString("F0") + " title " + GameMenu.OnTitle);
     }
+
+    private static string StackNow()
+    {
+        var st = VolumeManager.instance.stack; if (st == null) return "no stack";
+        var ve = st.GetComponent<VisualEnvironment>(); var ex = st.GetComponent<Exposure>(); var gs = st.GetComponent<GradientSky>(); var fg = st.GetComponent<Fog>(); var tm = st.GetComponent<Tonemapping>();
+        var h = HdrpLook.Instance; var v = h != null ? h.Environment : null;
+        return "stack sky " + ve.skyType.value + " ambient " + ve.skyAmbientMode.value + " exposure " + ex.mode.value + " " + ex.fixedExposure.value.ToString("F2") + " gradTop " + Col(gs.top.value) + " fog " + fg.enabled.value + " " + fg.colorMode.value + " tone " + tm.mode.value
+            + " | env volume " + (v == null ? "NULL" : "enabled " + v.enabled + " active " + v.isActiveAndEnabled + " global " + v.isGlobal + " weight " + v.weight + " prio " + v.priority + " layer " + v.gameObject.layer + " profile " + (v.sharedProfile != null) + " scene " + v.gameObject.scene.name)
+            + " | amb " + Amb();
+    }
+    /// <summary>Scenario "loaddiag4": what the volume stack holds before and after loading; then the environment volume is switched off and on.</summary>
+    private IEnumerator LoadDiag4Body()
+    {
+        Fast(); yield return Game(4f); Note("first boot: " + StackNow()); yield return SaveBody();
+        Need(SaveSlots.Load(2), "load refused"); RealTime(); walker = null; yield return Real(1f);
+        yield return Until(() => !LoadingScreen.Visible && !GameMenu.IsOpen && EconomyManager.Instance != null && WorldClock.Instance != null && Body != null, 240f, "the loaded farm");
+        yield return Real(1f); yield return RawShot("loaded"); Note("loaded: " + StackNow() + " brightness " + lastBrightness.ToString("F0"));
+        var b = new StringBuilder("volumes:"); foreach (var v in FindObjectsByType<Volume>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { b.Append(" [" + v.name + " en " + v.isActiveAndEnabled + " prio " + v.priority + " w " + v.weight + ":"); if (v.sharedProfile != null) foreach (var c in v.sharedProfile.components) b.Append(" " + (c == null ? "NULL" : c.GetType().Name)); b.Append("]"); }
+        Note(b.ToString());
+        var env = HdrpLook.Instance.Environment; env.enabled = false; yield return null; yield return null; env.enabled = true;
+        yield return Real(2f); yield return RawShot("after_volume_toggle"); Note("after env volume off/on: " + StackNow() + " brightness " + lastBrightness.ToString("F0"));
+    }
 }
 #endif
