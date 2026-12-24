@@ -1,0 +1,127 @@
+{
+ "bed": {
+  "length": 3.06,
+  "width": 1.66,
+  "height": 0.4,
+  "height_delta": 0.88
+ },
+ "maker_en": "Dhalool",
+ "maker_ar": "ذلول",
+ "model_en": "D-Half",
+ "model_ar": "د-نص",
+ "cls": "half-ton cab-over light truck",
+ "seats": 3,
+ "mass_empty": 1650,
+ "mass_full": 3100,
+ "length": 4.9,
+ "width": 1.74,
+ "height": 2.013,
+ "height_with_boards": 2.12,
+ "wheelbase": 2.6,
+ "track": 1.4,
+ "wheel_radius": 0.34,
+ "wheel_width": 0.175,
+ "ride_height": 0.5,
+ "paint_default": [
+  0.86,
+  0.85,
+  0.8
+ ],
+ "variants": {
+  "Delta": "show Bed_Delta, hide Bed_Najd",
+  "Najd": "show Bed_Najd, hide Bed_Delta"
+ },
+ "id": "TruckHalfTon",
+ "triangles": {
+  "lod0": 21344,
+  "lod1": 7398,
+  "lod2": 1999
+ },
+ "anchors": {
+  "Anchor_Driver": [
+   -0.4,
+   0.99,
+   1.37
+  ],
+  "Anchor_CabCam": [
+   -0.4,
+   1.61,
+   1.32
+  ],
+  "Anchor_Exit": [
+   -1.59,
+   0.0,
+   1.37
+  ],
+  "Anchor_Exhaust": [
+   0.73,
+   0.46,
+   -0.55
+  ],
+  "Anchor_Bed": [
+   0,
+   0.935,
+   -0.96
+  ],
+  "Anchor_Hitch": [
+   0,
+   0.47,
+   -2.6
+  ]
+ },
+ "colliders": [
+  {
+   "name": "Col_Body",
+   "center": [
+    0,
+    0.75,
+    -0.09
+   ],
+   "size": [
+    1.74,
+    0.5,
+    4.9
+   ]
+  },
+  {
+   "name": "Col_Cab",
+   "center": [
+    0,
+    1.5,
+    1.54
+   ],
+   "size": [
+    1.68,
+    1.0,
+    1.64
+   ]
+  },
+  {
+   "name": "Col_Bed",
+   "center": [
+    0,
+    1.15,
+    -0.96
+   ],
+   "size": [
+    1.74,
+    0.42,
+    3.16
+   ]
+  }
+ ],
+ "lod": {
+  "rule": "nodes ending _L1 / _L2 are LOD1 / LOD2, all other renderers are LOD0; Col_* are not rendered",
+  "screen": [
+   0.25,
+   0.08,
+   0.015
+  ]
+ },
+ "textures": {
+  "albedo": "TruckHalfTon_Albedo",
+  "mask": "TruckHalfTon_Mask",
+  "tint": "TruckHalfTon_Tint"
+ },
+ "axes": "x right, y up, z forward (Unity), metres"
+}
