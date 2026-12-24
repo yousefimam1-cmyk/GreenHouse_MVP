@@ -3057,7 +3057,7 @@ static class DrivingTests
         FakeEngine.Run(12f, Dt);
         float off = tractor.Assist.LaneOffset(tractor.transform.position);
         T.Check("Driving: after a headland turn it follows the next parallel lane back", Math.Abs(Mathf.DeltaAngle(tractor.Yaw, 180f)) < 4f && Math.Abs(off) < 0.6f,
-            "offset " + off + ", yaw " + tractor.Yaw);
+            "offset " + off + ", yaw " + tractor.Yaw + " speed " + tractor.Speed + " at " + tractor.transform.position + " hit " + (tractor.LastObstacle != null ? tractor.LastObstacle.name + " " + tractor.LastObstacle.transform.position + " " + (Time.time - tractor.LastObstacleTime) + " s ago" : "-") + " rescues " + (StuckRescue.Instance != null ? StuckRescue.Instance.VehicleRescues : 0));
         pad.rightTrigger.value = 0f;
         Press(pad.rightStickButton);
         T.Check("Driving: R3 turns the GPS line off", !tractor.Assist.LaneAssist);
