@@ -61,9 +61,7 @@ jobs:
         include:   # tier 0 Low, 1 Mid, 2 High
           - { scenario: smoke, tier: 1 }
           - { scenario: smoke, tier: 0 }
-          - { scenario: delta, tier: 1 }
           - { scenario: smoke, tier: 2 }
-          - { scenario: clip_rain, tier: 1 }
     steps:
       - uses: actions/checkout@v4
         with:

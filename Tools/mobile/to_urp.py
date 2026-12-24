@@ -289,6 +289,19 @@ def project_settings(root, out):
     out.write(P('QualitySettings.asset'), s)
 
 
+def scenes(out):
+    """No baked light on phones. The scenes carry an old bake with a shadow mask for a sun that never moves; URP uses it past the
+    real shadow distance, so the farm's ground was near-black from ~30 m on. The sun and sky here are always live."""
+    n = 0
+    for p in re.findall(r'path: (Assets/\S.*\.unity)', read('ProjectSettings/EditorBuildSettings.asset')):
+        if not os.path.exists(p): continue
+        s = read(p)
+        t = re.sub(r'm_LightingDataAsset: \{[^}]*\}', 'm_LightingDataAsset: {fileID: 0}', s)
+        t = re.sub(r'^  m_Lightmapping: [12]$', '  m_Lightmapping: 4', t, flags=re.M)
+        if t != s: out.write(p, t); n += 1
+    return n
+
+
 def main():
     a = argparse.ArgumentParser(); a.add_argument('--yes-modify-checkout', action='store_true'); a.add_argument('--force', action='store_true'); a.add_argument('--check', action='store_true'); a.add_argument('--root', default='.')
     a = a.parse_args(); root = a.root
@@ -314,6 +327,7 @@ def main():
                 m = Mat(read(p)); t = convert(p, m, guids, warn)
                 if t: out.write(p, t); count[re.search(r'm_Shader: \{fileID: 4800000, guid: (\w+)', t).group(1)] += 1
                 elif m.shader and not m.shader.startswith('0000') and m.shader not in guids: left.append(p)
+    n_scenes = scenes(out)
     n_phone = phone_materials(out, root)
     dropped = lambda p: any(p.replace(os.sep, '/').startswith(d) for d in DROP)
     for g, p in sorted(guids.items(), key=lambda x: x[1]):      # a new HDRP shader would be pink on the phone: say so before Unity does
@@ -348,7 +362,7 @@ def main():
 
     names = {URP_LIT: 'URP/Lit', URP_PARTICLE: 'URP/Particles/Unlit', URP_TERRAIN: 'URP/Terrain/Lit', guid_of('MobileFoliage.shader'): 'Mazraa/MobileFoliage', guid_of('MobileWater.shader'): 'Mazraa/MobileWater', guid_of('MobileParticle.shader'): 'Mazraa/MobileParticle'}
     print('to_urp%s: %d files changed' % (' (check only)' if a.check else '', out.n))
-    print('  materials: ' + ', '.join('%d %s' % (v, names.get(k, k)) for k, v in count.most_common()) + ', %d phone-only' % n_phone)
+    print('  materials: ' + ', '.join('%d %s' % (v, names.get(k, k)) for k, v in count.most_common()) + ', %d phone-only; baked light removed from %d scenes' % (n_phone, n_scenes))
     print('  textures: ' + ', '.join('%d at %d px ASTC %s' % (v, k[0], {b: a for a, b in ASTC.items()}[k[1]]) for k, v in sorted(kinds.items())))
     print('  Resources textures if all were loaded: %.0f MB (' % (sum(mem.values()) / 1048576) + ', '.join('%s %.0f' % (k, v / 1048576) for k, v in mem.most_common(6)) + ')')
     for w in warn: print('  note: ' + w)
