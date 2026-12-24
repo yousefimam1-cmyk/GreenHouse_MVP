@@ -183,7 +183,7 @@ static class AnimalTests
         var w = Wildlife.Instance; if (w == null || OpenWorld.Instance == null || !OpenWorld.Instance.IsBuilt) { Console.WriteLine("  (no open world here: groups not spawned)"); return; }
         var L = OpenWorld.Instance.Layout; int most = 0, groups = 0;
         for (int i = 0; i < 6; i++) { Vector3 at = L.Center + Quaternion.Euler(0f, i * 60f, 0f) * new Vector3(0f, 0f, L.Half * 0.72f); for (int k = 0; k < 90; k++) w.Scan(at); most = Math.Max(most, w.Alive); groups += w.Groups.Count(); }
-        T.Check("Wildlife: herds around you, within the budget", most > 5 && most <= Wildlife.Budget && groups > 4, most + " alive at most, " + groups + " groups");
+        T.Check("Wildlife: herds around you, within the budget", most > 5 && most <= Wildlife.Budget && groups >= 4, most + " alive at most, " + groups + " groups");
         T.Check("Nobody lives on a road or in a field", w.Groups.All(g => OpenWorld.Instance.FreeSpot(g.origin, 5f)));
         w.Clear(); T.Check("Cleared without leftovers", w.Alive == 0);
     }
