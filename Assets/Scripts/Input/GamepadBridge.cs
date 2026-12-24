@@ -54,7 +54,7 @@ public class GamepadBridge : MonoBehaviour
 
     private void FeedLook(bool uiBlocked)
     {
-        if (lookAction == null || uiBlocked || !inputs.cursorInputForLook) return;
+        if (TouchInput.Active || lookAction == null || uiBlocked || !inputs.cursorInputForLook) return;
         float ms = GameSettings.MouseSensitivity; bool inv = GameSettings.InvertY;
         bool dz = Mathf.Abs(GameSettings.StickDeadZone - 0.1f) > 0.001f;   // Settings > Controls > Stick dead zone (0.1 = Input System default feel)
         bool pad = playerInput != null && playerInput.currentControlScheme != "KeyboardMouse";

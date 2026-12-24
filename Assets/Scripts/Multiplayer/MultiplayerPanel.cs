@@ -128,7 +128,7 @@ public class MultiplayerPanel : MonoBehaviour
 
     private void MakeStyles()
     {
-        scale = Mathf.Max(0.6f, Screen.height / 1080f);
+        scale = Mathf.Max(0.6f, Screen.height / 1080f) * TouchUi.ImGui;
         if (title != null && stylesArabic == Loc.IsArabic) { ApplySizes(); return; }
         stylesArabic = Loc.IsArabic;
         var font = Resources.Load<Font>("Fonts/Tajawal-Bold");

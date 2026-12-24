@@ -271,8 +271,10 @@ public class WorldMap : MonoBehaviour
         var w = World;
         var sb = new StringBuilder(1024);
         sb.Append(MenuKit.Title(Loc.T("Places"))).Append('\n');
-        int first = Mathf.Clamp(Selected - 8, 0, Mathf.Max(0, list.Count - 17));
-        for (int i = first; i < list.Count && i < first + 17; i++)
+        int most = TouchUi.MapListRows(17);
+        if (TouchInput.Available) panel.sizeDelta = new Vector2(400f, TouchUi.MapListHeight(860f));
+        int first = Mathf.Clamp(Selected - most / 2, 0, Mathf.Max(0, list.Count - most));
+        for (int i = first; i < list.Count && i < first + most; i++)
         {
             var p = list[i];
             string name = Loc.Raw(p.nameEn);

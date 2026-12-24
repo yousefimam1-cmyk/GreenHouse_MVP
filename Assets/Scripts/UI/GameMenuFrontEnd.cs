@@ -75,6 +75,8 @@ public partial class GameMenu
     /// <summary>Title screen: any key, A / Start or a click goes on to the main menu.</summary>
     private static bool TitleInput()
     {
+        if (TouchInput.Active && MenuNav.Back()) { MobileLifecycle.ToBackground(); return false; }   // Android back: home screen
+        if (TouchInput.Tapped) return true;
         var kb = Keyboard.current;
         var anyKey = kb != null ? kb.anyKey : null;
         var pad = Gamepad.current;
@@ -452,6 +454,13 @@ public partial class GameMenu
             int at = i;
             rows.Add(MenuRow.Setting(() => Loc.Display(UiText.Raw("Character") + " " + (at + 1)), () => "<b>" + joinCode[at] + "</b>", d => joinCode[at] = JoinCodes.Step(joinCode[at], d)));
         }
+        if (TouchTyping.Supported) rows.Insert(0, MenuRow.Button(() => UiText.T("Type or paste the code"), () => TouchTyping.Ask("", UiText.T("Join code"), 40, TouchScreenKeyboardType.ASCIICapable, s =>
+        {
+            string code = TouchTyping.Code(s);
+            if (code == null) { if (UIManager.Instance != null) UIManager.Instance.ShowAlertMessage(UiText.T("That is not a join code")); return; }
+            for (int i = 0; i < JoinCodes.Length; i++) joinCode[i] = code[i];
+            list.Select(JoinCodes.Length + 1);
+        })));
         rows.Add(MenuRow.Button(() => UiText.T("Join") + "  <b>" + JoinCodes.Pretty(PickedCode) + "</b>", JoinCodeGame));
         rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
         return rows;
@@ -593,6 +602,13 @@ public partial class GameMenu
             int part = i;
             rows.Add(MenuRow.Setting(() => Loc.Display(UiText.Raw("Host address, part") + " " + (part + 1)), () => ip[part].ToString(), d => StepIp(part, d)));
         }
+        if (TouchTyping.Supported) rows.Add(MenuRow.Button(() => UiText.T("Type the address"), () => TouchTyping.Ask("", "192.168.1.20", 15, TouchScreenKeyboardType.NumbersAndPunctuation, s =>
+        {
+            int[] typed = TouchTyping.Address(s);
+            if (typed == null) { if (UIManager.Instance != null) UIManager.Instance.ShowAlertMessage(UiText.T("That is not an address")); return; }
+            for (int i = 0; i < 4; i++) ip[i] = typed[i];
+            list.Select(5);
+        })));
         rows.Add(MenuRow.Button(() => UiText.T("Connect") + "  " + JoinAddress, JoinGame));
         rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
         return rows;
@@ -603,12 +619,13 @@ public partial class GameMenu
     private bool IpPageInput()
     {
         bool ipPage = page == PageId.MpJoin && list.Selected <= 3;
-        bool codePage = page == PageId.MpCode && list.Selected < JoinCodes.Length;
+        int ch = list.Selected - (TouchTyping.Supported ? 1 : 0);   // phones: the first row opens the keyboard
+        bool codePage = page == PageId.MpCode && ch >= 0 && ch < JoinCodes.Length;
         if (!ipPage && !codePage) return false;
         int d = PageInput() * 10;
         if (d == 0) return false;
         if (ipPage) StepIp(list.Selected, d);
-        else joinCode[list.Selected] = JoinCodes.Step(joinCode[list.Selected], d);
+        else joinCode[ch] = JoinCodes.Step(joinCode[ch], d);
         list.Refresh();
         return true;
     }

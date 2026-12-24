@@ -289,7 +289,7 @@ public abstract class Vehicle : Interactable
         if (Time.frameCount == enteredFrame || NetSession.Typing) return;
         // A menu closing this frame (e.g. Resume with A / Esc) must not also exit or reset the vehicle.
         if ((UIManager.Instance != null && UIManager.Instance.IsUIOpened) || UIManager.PanelClosedFrame == Time.frameCount) return;
-        if ((GameInput.Pressed(GameAction.Interact) || MenuNav.Back()) && Mathf.Abs(Speed) < 4f) { Exit(); return; }
+        if ((GameInput.Pressed(GameAction.Interact) || (MenuNav.Back() && !TouchInput.Active)) && Mathf.Abs(Speed) < 4f) { Exit(); return; }
         if (GameInput.Pressed(GameAction.VehicleAction)) { if (AtWorkshop && NeedsRepair) TryRepair(); else Recover(); }
         DriveControls();
         DrivingUpdate(kb);
@@ -365,6 +365,7 @@ public abstract class Vehicle : Interactable
             throttle += pad.rightTrigger.ReadValue() - pad.leftTrigger.ReadValue();   // LT brakes, then reverses
             steer += pad.leftStick.ReadValue().x;
         }
+        if (IsDriving) { throttle += TouchInput.Throttle; steer += TouchInput.Steer; }   // pedals and steering on the screen
         if (IsDriving) brake = GameInput.Held(GameAction.Brake);
         throttle = Mathf.Clamp(throttle, -1f, 1f);
         steer = GameSettings.ShapeSteer(Mathf.Clamp(steer, -1f, 1f));   // Settings > Controls: dead zone, steering sensitivity
