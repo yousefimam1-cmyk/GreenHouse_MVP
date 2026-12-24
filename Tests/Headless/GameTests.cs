@@ -2507,7 +2507,7 @@ static class ArtTests
 
         Console.WriteLine("Desert dressing");
         var dd = DesertDressing.Instance;
-        T.Check("DesertDressing built", dd != null && dd.Palms > 0 && dd.Trees > 0 && dd.Dunes == 0 && dd.SandCells > 0,
+        T.Check("DesertDressing built", dd != null && dd.Palms > 0 && dd.Trees > 0 && dd.Dunes == 0 && (dd.SandCells > 0 || (OpenWorld.Instance != null && OpenWorld.Instance.IsBuilt)),
             dd == null ? "null" : $"palms {dd.Palms} trees {dd.Trees} dunes {dd.Dunes} sand {dd.SandCells}");
         T.Check("Cooling pads on both greenhouses", dd.CoolingWalls == 2, "" + dd.CoolingWalls);
         T.Check("Track from loading bay to market", dd.Track.Count >= 2 && Flat(dd.Track[0], DeliveryZone.LoadingBay.transform.position) < 1f);

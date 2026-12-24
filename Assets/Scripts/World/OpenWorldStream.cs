@@ -46,7 +46,7 @@ public partial class OpenWorld
         float k = NearScale; Chunk want = null; float bd = float.MaxValue;
         foreach (var c in chunks)
         {
-            float d = Flat(c.c - a).magnitude, near = c.near * k;
+            float d = Mathf.Min(Flat(c.c - a).magnitude, Flat(c.c - eye).magnitude), near = c.near * k;
             if (c.ready)
             {
                 bool on = d < near * 1.15f;
@@ -90,7 +90,7 @@ public partial class OpenWorld
         if (building != null) { while (building != null && building.run.MoveNext()) { } if (building != null) Finish(building); }
         foreach (var c in chunks)
             if (!c.ready && Flat(c.c - p).magnitude < c.near * NearScale) { Begin(c); while (c.run.MoveNext()) { } Finish(c); }
-        Stream(p); Cull(p);
+        eye = p; Stream(p); Cull(p);
         GroundCover.Refresh(p);
     }
 

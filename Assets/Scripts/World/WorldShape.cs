@@ -38,7 +38,7 @@ public class WorldShape
 
     private struct Feature
     {
-        public Vector3 a, b; public float ha, hb, flat, shoulder, half; public bool disc, road, asphalt, basin;
+        public Vector3 a, b; public float ha, hb, flat, shoulder, half; public bool disc, road, asphalt, basin, tilled;
     }
     private readonly List<Feature> features = new List<Feature>();
     private const float Cell = 40f;
@@ -288,7 +288,7 @@ public class WorldShape
         foreach (var p in w.Pois)
         {
             if (p.kind == PoiKind.Farm) continue;
-            Add(new Feature { a = p.pos, b = p.pos, ha = p.pos.y, hb = p.pos.y, flat = p.radius, shoulder = 26f, disc = true });
+            Add(new Feature { a = p.pos, b = p.pos, ha = p.pos.y, hb = p.pos.y, flat = p.radius, shoulder = 26f, disc = true, tilled = Delta && p.kind == PoiKind.Neighbour });
         }
         foreach (var q in WorldPlan.Pads(Delta))
         {
@@ -425,6 +425,10 @@ public class WorldShape
         foreach (int id in list)
         {
             var f = features[id];
+            if (f.tilled)
+            {   // a neighbour's level land carries his crops; only the house yard in its corner is trodden
+                float hx = x - f.a.x - 38f, hz = z - f.a.z - 32f; best = Mathf.Max(best, 1f - Mathf.Clamp01((Mathf.Sqrt(hx * hx + hz * hz) - 24f) / 4f)); continue;
+            }
             float d = f.disc ? Mathf.Sqrt((x - f.a.x) * (x - f.a.x) + (z - f.a.z) * (z - f.a.z)) : Seg(p, f.a, f.b, out _);
             best = Mathf.Max(best, d <= f.flat ? 1f : 1f - Mathf.Clamp01((d - f.flat) / 6f));
         }
@@ -440,7 +444,7 @@ public class WorldShape
             int crop = FieldAt(x, z, out float edge);
             w[0] = w[1] = w[2] = 0f;
             float soil = crop == Fallow || edge < 1.2f ? 1f : crop == Berseem ? 0.12f : crop == Wheat ? 0.15f : 0.55f;
-            float worked = Mathf.Clamp01(Built(x, z) * 1.6f);
+            float worked = Mathf.Clamp01(Built(x, z) * 1.6f) * (0.35f + 0.65f * Mathf.Clamp01(N(x, z, 1f / 11f, 6.2f, 3.8f) * 1.6f - 0.3f));   // trodden in patches, grass between
             soil = Mathf.Max(soil, worked * 0.85f);
             float bank = LineEdge(x, z, WorldPlan.LineKind.Water), lag = -LagoonDepth(x, z);
             float wet = Mathf.Min(bank, lag);

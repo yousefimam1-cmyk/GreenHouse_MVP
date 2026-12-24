@@ -209,6 +209,7 @@ public partial class OpenWorld : MonoBehaviour
 
     // ------------------------------------------------------------------ terrain tiles
 
+    private Vector3 eye;   // the camera when it is far from the player, else the player
     private TerrainLayer[] layers;
 
     private void BuildTerrain()
@@ -752,6 +753,8 @@ public partial class OpenWorld : MonoBehaviour
         var anchor = Minimap.Anchor();
         if (anchor == null) return;
         Vector3 a = anchor.position;
+        // a camera far from the player (photo mode, films) sees finished places too
+        eye = a; var view = Camera.main; if (view != null && Flat(view.transform.position - a).magnitude > 80f) eye = view.transform.position + Vector3.ProjectOnPlane(view.transform.forward, Vector3.up).normalized * 40f;
         Cull(a);
         Stream(a);
         foreach (var p in Layout.Pois)
@@ -788,7 +791,7 @@ public partial class OpenWorld : MonoBehaviour
         {
             GameObject go = e.go; Vector3 c = e.c; float d = e.d;
             if (go == null) continue;
-            float dist = Flat(a - c).magnitude;
+            float dist = Mathf.Min(Flat(a - c).magnitude, Flat(eye - c).magnitude);
             bool on = all || dist < (go.activeSelf ? d * 1.1f : d);
             if (go.activeSelf != on) go.SetActive(on);
         }

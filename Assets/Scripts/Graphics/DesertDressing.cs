@@ -107,7 +107,8 @@ public class DesertDressing : MonoBehaviour
             if (look.pigeonTower && !HasPigeonTower) BuildPigeonTower();
             BuildSellPoints();
             BuildCooling();
-            BuildSand();
+            // The open world's own ground meets the farm: a sheet over it only drew its square edge and stepped holes.
+            if (OpenWorld.Instance == null || !OpenWorld.Instance.IsBuilt || !LookLibrary.IsTextured(LookMat.Sand)) BuildSand();
             if (look.dunes && OpenWorld.Instance == null) BuildDunes(rnd, RegionLook.C(look.dune, DuneColor));   // the open world replaces the closed ring of edge dunes
             if (look.trees == "eucalyptus" && density > 0.01f) BuildWindbreaks(rnd, density);   // Settings > Foliage 0 = no trees
             BuildTrees(rnd, density, look);
