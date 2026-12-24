@@ -135,7 +135,7 @@ def asset(path, v):
 def body_parts(refs):
     v, j = refs['M']; vb = v[bi]; n = view.vnormals(vb, T); vis = cloth.ao(vb, T, n, dirs=60, res=900); w = W[T].mean(1); c = vb[T].mean(1); out = {}
     hw = w[:, 4] + w[:, 5]; seen = vis[T].max(1) > .02; ny = j[B['Neck']][1]
-    s = np.nonzero((hw > .5) & seen & (c[:, 1] > ny - .035) & (np.hypot(c[:, 0], c[:, 2] - j[B['Neck']][2]) < .14))[0]; t, u = base_faces(s); out['head'] = dict(t=t, luv=skin_uv(u, True))
+    s = np.nonzero((hw > .5) & seen & (c[:, 1] > ny - .035) & ((np.hypot(c[:, 0], c[:, 2] - j[B["Neck"]][2]) < .11) | (w[:, 5] > .5)))[0]; t, u = base_faces(s); out['head'] = dict(t=t, luv=skin_uv(u, True))
     for side in ('Left', 'Right'):
         a = [B[side + x] for x in ('Hand', 'Fingers', 'Thumb')]; el, wr = j[B[side + 'LowerArm']], j[B[side + 'Hand']]; d = norm(wr - el); k = (w[:, a].sum(1) > .5) | ((w[:, B[side + 'LowerArm']] > .3) & ((c - wr) @ d > -.075)); out.setdefault('_h', []).append(np.nonzero(k & seen)[0])
         k = (w[:, B[side + 'Foot']] + w[:, B[side + 'Toes']] > .5) | ((w[:, B[side + 'LowerLeg']] > .3) & (c[:, 1] < .20)); out.setdefault('_f', []).append(np.nonzero(k & seen)[0])

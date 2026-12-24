@@ -112,6 +112,9 @@ def robe(sdf, j, B, neck, hem=0.03, ease=0.022, skirt=0.20, flare=0.30, sleeve=(
     for _ in range(12):
         a = np.zeros_like(v); n = np.zeros(len(v)); np.add.at(a, be[:, 0], v[be[:, 1]]); np.add.at(a, be[:, 1], v[be[:, 0]]); np.add.at(n, be.ravel(), 1); m = n > 0; v[m] += (a[m] / n[m][:, None] - v[m]) * .5
     rest = v.copy(); r = np.hypot(v[:, 0], v[:, 2] - nz); top = (r < neck_r + .075) & (v[:, 1] > neck - .10); pin = np.nonzero(bd & top)[0]
+    # the top line of each sleeve stays on the arm (it would slide off the thin forearm)
+    for s_ in ('Left', 'Right'):
+        a, b = j[B[s_ + 'UpperArm']], j[B[s_ + 'Hand']]; dr = (b - a) / np.linalg.norm(b - a); up = np.array([0, 1.0, 0]) - dr * dr[1]; up /= np.linalg.norm(up); q = v - a; al = q @ dr; off = q - np.outer(al, dr); h_ = off @ up; sd = np.linalg.norm(off - np.outer(h_, up), axis=1); pin = np.union1d(pin, np.nonzero((al > .10) & (h_ > 0) & (sd < .012))[0])
     rng = np.random.default_rng(seed); th = np.arctan2(v[:, 0], v[:, 2] - hipz); below = np.clip((hy + .15 - v[:, 1]) / .7, 0, 1); a = sum(np.sin(th * k + rng.uniform(0, 6.28)) * rng.uniform(.4, 1) for k in (5, 8, 11, 14, 19)) * foldk * below; v2 = v.copy(); v2[:, 0] += np.sin(th) * a; v2[:, 2] += np.cos(th) * a
     x = sim(v2, t, sdf, pin=pin, size=size, bend=bend, steps=steps, selfd=0.0); return dict(rest=rest, v=x, t=t, field=np.maximum(d, G[..., 1] - neck - .01).astype(np.float32))
 

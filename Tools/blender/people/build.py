@@ -263,8 +263,8 @@ def hair(refs):
     # beard shells: strands that thin out from the skin to the tips, density painted in the head uv
     vm = refs['M'][0]; vb = vm[bi]; k = marks(vb); full, st = density(vb, None, k); d = np.maximum(full, st); hf = np.nonzero(M.W[M.T][:, :, 5].min(1) > .3)[0]; q = beard_uv(base.vt[M.Tuv[hf]]); s = ((q > -.05) & (q < 1.05)).all((1, 2)); im, mk = M.uvmap(M.T[hf][s], q[s], d[M.T[hf][s]][..., None], 512, 256); den = gaussian_filter(M.spread(im[..., 0], mk), 1.5)
     st1 = noise(256, 512, (2.6, .75), 41); st2 = noise(256, 512, (1.8, .7), 42); sn = (st1 + st2 * .7) / 1.25
-    for i, th in enumerate((-1.3, -.45, .15, .75)):
-        x, y, w, h = HAIR[f'shell{i}']; al = np.clip((sn - th - (1 - den) * 3.0) * 1.2 + .5, 0, 1) * (den > .03); sh = np.clip(.34 + .11 * i + .10 * st1, .1, .95); A[y:y + h, x:x + w, :3] = sh[..., None]; A[y:y + h, x:x + w, 3] = al
+    for i, th in enumerate((-1.6, -.9, -.3, .4)):
+        x, y, w, h = HAIR[f'shell{i}']; al = np.clip((sn - th - (1 - den) * 2.6) * .8 + .5, 0, 1) * (den > .03); sh = np.clip(.34 + .11 * i + .10 * st1, .1, .95); A[y:y + h, x:x + w, :3] = sh[..., None]; A[y:y + h, x:x + w, 3] = al
     save('people_hair', A)
 
 
@@ -325,7 +325,7 @@ def part_weights(kind, l, ref, rest):
         for s in ('Left', 'Right'):
             for b_ in ('UpperArm', 'LowerArm'): bodyw[:, B['UpperChest']] += bodyw[:, B[s + b_]]; bodyw[:, B[s + b_]] = 0
         mix = armw * sl[:, None] + bodyw * (1 - sl[:, None]); o = o * (1 - low_[:, None]) + mix * low_[:, None]; arm = sl * low_
-        kn = j[B['LeftLowerLeg']][1]; top = hip + .06; t = np.clip((top - q[:, 1]) / .34, 0, 1); t = t * t * (3 - 2 * t); side = np.clip(q[:, 0] / .13 * .5 + .5, 0, 1); side = side * side * (3 - 2 * side); low = np.clip((kn + .10 - q[:, 1]) / .38, 0, 1) * .72; body_ = 1 - arm
+        kn = j[B['LeftLowerLeg']][1]; top = hip + .06; t = np.clip((top - q[:, 1]) / .34, 0, 1); t = t * t * (3 - 2 * t); side = np.clip(q[:, 0] / .13 * .5 + .5, 0, 1); side = side * side * (3 - 2 * side); low = np.clip((kn + .10 - q[:, 1]) / .38, 0, 1) * .55; body_ = 1 - arm
         leg = np.zeros_like(o); hold = .12
         for s, k in (('Left', side), ('Right', 1 - side)): leg[:, B[s + 'UpperLeg']] = k * (1 - low); leg[:, B[s + 'LowerLeg']] = k * low
         leg = leg * (1 - hold); leg[:, 0] += hold; m = (t * body_)[:, None]; base_ = o.copy(); 
