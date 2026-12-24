@@ -688,7 +688,7 @@ namespace UnityEngine
     public struct Ray { public Vector3 origin, direction; }
     public struct LayerMask { public int value; public static implicit operator int(LayerMask m) => m.value; }
     public enum QueryTriggerInteraction { UseGlobal, Ignore, Collide }
-    public static class Physics
+    public static partial class Physics
     {
         public static bool Raycast(Vector3 o, Vector3 d, out RaycastHit h, float dist, int mask, QueryTriggerInteraction q)
         {   // flat ground at y = 0

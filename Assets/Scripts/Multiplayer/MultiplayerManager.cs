@@ -539,6 +539,7 @@ public class MultiplayerManager : MonoBehaviour
             if (fieldTimer <= 0f || FieldsForce)
             {   // FarmCore cells: deltas 4 times a second while someone works a field, a snapshot of one field every few seconds
                 foreach (var m in FarmNet.HostMessages(0.25f, FieldsForce)) backend.SendToClients(m, true);
+                foreach (var m in BuildNet.HostMessages(0.25f, FieldsForce)) backend.SendToClients(m, true);   // player-built parts
                 fieldTimer = 0.25f; FieldsForce = false;
             }
             marketTimer -= Time.unscaledDeltaTime;
@@ -729,6 +730,7 @@ public class MultiplayerManager : MonoBehaviour
         else if (type == NetProtocol.Sell) HostSell(sender, who, NetProtocol.DecodeGoods(NetProtocol.Field(p, 1)));
         else if (type == NetProtocol.Gift) HostGift(sender, msg);
         else if (FarmNet.HostReceive(p)) syncDirty = true;
+        else if (BuildNet.HostReceive(who, p, out string buildReply)) { syncDirty = true; if (buildReply != null) backend.SendToClient(sender, buildReply, true); }
         else if (type == NetProtocol.ContractAccept)
         {
             if (MarketManager.Instance != null && MarketManager.Instance.HostAccept(NetProtocol.Field(p, 1))) { marketDirty = true; Say(Mp.Tr("{0} accepted a contract", Mp.Name(who))); }
@@ -760,6 +762,7 @@ public class MultiplayerManager : MonoBehaviour
         string type = p[0];
         if (type == NetProtocol.Sync) { var s = NetSyncState.Decode(msg); if (s != null) s.Apply(); }
         else if (FarmNet.ClientReceive(p)) { }
+        else if (BuildNet.ClientReceive(p)) { }
         else if (type == NetProtocol.MarketSync) { if (MarketManager.Instance != null) MarketManager.Instance.ApplySync(p); }
         else if (type == NetProtocol.Pose)
         {

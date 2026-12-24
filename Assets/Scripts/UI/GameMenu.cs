@@ -233,6 +233,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
         // farm life (FarmLife/*.cs): journal (level, stand orders, friends, festivals) and photo mode
         rows.Add(MenuRow.Button(() => UiText.T("Farm life journal"), () => { Close(); if (FarmLifeScreen.Instance != null) FarmLifeScreen.Instance.Show(FarmLifeScreen.Tab.Overview); }).WithIcon("journal"));
         rows.Add(MenuRow.Button(() => UiText.T("Sleep until morning"), () => { Close(); if (SleepSystem.Instance != null) SleepSystem.Instance.TrySleep(); }).WithIcon("home_menu"));
+        rows.Add(MenuRow.Button(() => UiText.T("Build"), () => { Close(); if (BuildMode.Instance != null) BuildMode.Instance.Open(); }).WithIcon("home_menu"));
         rows.Add(MenuRow.Button(() => UiText.T("Photo mode"), () => { Close(); if (PhotoMode.Instance != null) PhotoMode.Instance.Enter(); }).WithIcon("photo"));
         if (CampaignManager.Instance != null && CampaignManager.Instance.Chapters.Length > 0)
             rows.Add(MenuRow.Button(() => UiText.T("Campaign"), () => Go(PageId.Campaign)).WithIcon("flag"));

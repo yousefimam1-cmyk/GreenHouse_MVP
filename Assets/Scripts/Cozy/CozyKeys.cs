@@ -42,5 +42,5 @@ public static class CozyKeys
     }
 
     /// <summary>True when gameplay keys may open a cozy panel (no other panel open, not paused).</summary>
-    public static bool Free => Time.timeScale > 0f && (UIManager.Instance == null || !UIManager.Instance.IsUIOpened) && UIManager.PanelClosedFrame != Time.frameCount;
+    public static bool Free => Time.timeScale > 0f && !BuildMode.IsOpen && (UIManager.Instance == null || !UIManager.Instance.IsUIOpened) && UIManager.PanelClosedFrame != Time.frameCount;
 }
