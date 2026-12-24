@@ -93,6 +93,9 @@ public static class HudLines
         now.Insert(at, new Urgent { line = line, priority = priority });
     }
 
+    /// <summary>The scene goes away: its features register again.</summary>
+    public static void Clear() { Status.Clear(); now.Clear(); }
+
     /// <summary>The one line for the HUD now, or null.</summary>
     public static string Top()
     {

@@ -192,6 +192,7 @@ public class DailyQuests : MonoBehaviour
         if (eco == null || slot < 0 || slot >= state.quests.Count) return 0f;
         var q = state.quests[slot];
         if (q.done || q.type != "deliver") return 0f;
+        if (NetSession.HostOnly()) return 0f;
         float need = q.target - q.progress;
         float give = Mathf.Min(need, eco.Stored(q.good));
         if (give < 0.5f) { CozyFx.Alert(Loc.T("Not enough in the farm store yet")); return 0f; }

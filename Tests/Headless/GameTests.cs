@@ -108,6 +108,12 @@ static class Program
         FakeEngine.Reset();
         ResetStatics();
         beforeScene?.Invoke();
+        BuildScene();
+    }
+
+    /// <summary>The scene's own objects (what LoadScene brings back). Statics are not touched, like in the real game.</summary>
+    internal static void BuildScene(bool bootstrap = true)
+    {
         FakeEngine.BeginScene();
         config = ScriptableObject.CreateInstance<ConfigurationData>();
         var cam = new GameObject("MainCamera"); cam.tag = "MainCamera"; cam.AddComponent<Camera>(); cam.AddComponent<AudioListener>();
@@ -133,7 +139,7 @@ static class Program
         player.AddComponent<StarterAssets.StarterAssetsInputs>(); player.AddComponent<CharacterController>();
         FakeEngine.EndScene();
         // what GameManager.Bootstrap does after the scene loads
-        new GameObject("GameManager (auto)").AddComponent<GameManager>();
+        if (bootstrap) new GameObject("GameManager (auto)").AddComponent<GameManager>();
     }
 
     // ---------------------------------------------------------------- Saudi crops, soil, pests, orchard
@@ -697,6 +703,8 @@ static class Program
         var p = Minimap.ToMap(new Vector3(10, 0, 0), Vector3.zero, 90f, 2f);
         T.Check("Minimap turns with the view (what you face is up)", Math.Abs(p.x) < 0.01f && Math.Abs(p.y - 20f) < 0.01f, p.x + "," + p.y);
         PressKey(kb.nKey);
+        FakeEngine.Tick(0.05f);
+        T.Check("Full map: places carry their names", mm.VisibleNames >= 3, mm.VisibleNames + "");
         T.Check("N opens the full north-up map", mm.FullOpen && UIManager.Instance.IsUIOpened);
         FakeEngine.Tick(0.02f);
         T.Check("Full map frames the whole farm", mm.MapCamera.orthographicSize >= 60f && Math.Abs(mm.ViewYaw) < 0.01f, "" + mm.MapCamera.orthographicSize);
@@ -814,6 +822,7 @@ static class Program
         FakeEngine.ResourcesRoot = args[0];
         EventDirector.RandomEventsEnabled = false; // random farm events would make the core checks flaky; EventsFinTests turn them on
         AutoQuality.Enabled = false;    // fake frame times would pick a preset; PerfBudgetTests checks the choice
+        SaveSlots.ReloadAfterCoop = false;   // ReloadTests turns it on
         GameMenu.ShowOnStart = false;   // the main menu pauses the game; the UI section tests it on its own
         CutsceneDirector.AutoPlay = false; DaySummary.AutoShow = false;   // they hide the HUD / add a card; UxTests turns them on
         FarmLife.PassiveBonuses = false; // beauty / mastery bonuses would shift exact price and amount checks; FarmLifeTests turns them on
@@ -1189,6 +1198,7 @@ static class Program
         CraftTests.Run();        // gathering, crafting, food and needs (Tests/Headless/CraftTests.cs)
         PlaythroughTests.Run();   // whole careers as three kinds of player + the fixes they led to (Tests/Headless/PlaythroughTests.cs)
         AudioTests.Run();      // score state machine, silences, ducking, places, no doubled music after loading (Tests/Headless/AudioTests.cs)
+        ReloadTests.Run();     // last: it leaves its own world behind. Saving, a real scene reload and loading: every system the same as before (Tests/Headless/ReloadTests.cs)
 
         Console.WriteLine($"\n{T.Pass} passed, {T.Fail} failed");
         if (FakeEngine.Errors.Count > 0) { Console.WriteLine("Logged errors:"); foreach (var e in FakeEngine.Errors.Distinct().Take(10)) Console.WriteLine("  " + e.Split('\n')[0]); }
@@ -2410,7 +2420,7 @@ static class CozyTests
         lm.StartQuiz("rotation"); lines.Add(lm.Panel.LastText); lm.Panel.Close();
         foreach (var e in ShopCatalog.Entries.Where(e => e.category == "Decor" || e.category == "Sponsors")) lines.Add(e.name() + " " + e.detail());
         foreach (var f in HudLines.Status) lines.Add(f() ?? "");
-        var english = lines.Where(l => !NoEnglish(l.Replace("(K)", "").Replace("Enter", "").Replace("Esc", ""))).ToList();
+        var english = lines.Where(l => !NoEnglish(l.Replace("(K)", "").Replace("[A]", "").Replace("Enter", "").Replace("Esc", ""))).ToList();
         T.Check("Cozy texts are Arabic in Arabic mode", english.Count == 0, string.Join(" || ", english.Take(3)));
         T.Check("Prompts in Arabic", pets.Saluki.GetComponent<CozyProp>().InteractionPrompt.Any(c => c >= 'ﹰ'));
         Loc.SetLanguage(Language.English);

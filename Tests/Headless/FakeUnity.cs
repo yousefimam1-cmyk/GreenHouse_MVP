@@ -64,6 +64,7 @@ namespace UnityEngine
                 p[0] += ms; p[1] += by; p[2]++; p[3] = Math.Max(p[3], ms); p[4] = Math.Max(p[4], by);
             }
         }
+        public static long Allocated() => GC.GetAllocatedBytesForCurrentThread();
 
         static object Call(object o, string name)
         {
@@ -80,6 +81,15 @@ namespace UnityEngine
         public static void BeginScene() { Loading = true; pendingAwake.Clear(); }
         public static void EndScene() { Loading = false; foreach (var mb in pendingAwake.ToList()) { Call(mb, "Awake"); Call(mb, "OnEnable"); } pendingAwake.Clear(); }
         internal static void Awake(MonoBehaviour mb) { if (Loading) { pendingAwake.Add(mb); return; } Call(mb, "Awake"); Call(mb, "OnEnable"); }
+
+        /// <summary>What LoadScene does to the old scene: OnDisable / OnDestroy on everything, then it is gone.</summary>
+        public static void UnloadScene()
+        {
+            var all = AllBehaviours().ToList();
+            foreach (var mb in all) { if (mb.enabled && mb.gameObject.activeInHierarchy) Call(mb, "OnDisable"); Call(mb, "OnDestroy"); }
+            foreach (var g in Objects) { foreach (var c in g.components) c.destroyed = true; g.destroyed = true; }
+            Objects.Clear(); Coroutines.Clear(); Invokes.Clear();
+        }
 
         /// <summary>Advance one frame of dt seconds: Start (first time), coroutines, invokes, Update, FixedUpdate, LateUpdate.</summary>
         public static void Tick(float dt)

@@ -189,7 +189,7 @@ static class FrontEndTests
         Menu.List.Choose(2);
         Menu.List.Choose(2);   // Challenge
         Menu.List.Choose(0);   // Najd
-        T.Check("Wizard (challenge): challenge list (Desert start: 1,000,000 within 3 years)", Menu.PageName == "ChallengePick" && Labels()[0].Contains("Desert start") && Labels()[0].Contains("1,000,000") && Labels()[0].Contains("3"),
+        T.Check("Wizard (challenge): challenge list (Desert start: 1,000,000 within 3 years)", Menu.PageName == "ChallengePick" && Labels()[0].Contains("Desert start") && Menu.WizardSummary().Contains("1,000,000") && Menu.WizardSummary().Contains("3"),   // the goal is on the right panel now
             string.Join(" | ", Labels()));
         Menu.List.Choose(0);
         T.Check("Wizard (challenge): straight to the name", Menu.PageName == "FarmName");

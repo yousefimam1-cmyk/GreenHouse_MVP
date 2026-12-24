@@ -181,6 +181,17 @@ public static class NetSession
         return well != null && !well.IsRunning;
     }
 
+    /// <summary>
+    /// For things only the host's farm can do (they are not sent over the network): on a guest say so and return true.
+    /// Without this the guest paid or gave goods, got the reward on their own screen and lost it with the next sync.
+    /// </summary>
+    public static bool HostOnly()
+    {
+        if (!IsClient) return false;
+        if (UIManager.Instance != null) UIManager.Instance.ShowAlertMessage(Loc.T("Only the farm's owner can do this"));
+        return true;
+    }
+
     public static void RequestInteract(string objectId)
     {
         if (IsClient && !string.IsNullOrEmpty(objectId)) Backend.SendToHost(NetProtocol.Make(NetProtocol.Interact, objectId), true);

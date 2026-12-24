@@ -249,6 +249,7 @@ public class DaySummary : MonoBehaviour
         panel.anchoredPosition = new Vector2(0f, -(UiTheme.Margin - UiTheme.ShadowInset));
         var img = panel.GetComponent<Image>();
         if (img != null) img.raycastTarget = false;   // never eats a click meant for the world
+        TopStack.Add(panel, 0);
         netText = MenuKit.Text(panel, UiTheme.Display, UiTheme.Text, "Net");
         body = MenuKit.Text(panel, UiTheme.Body, UiTheme.Text, "Rows");
         canvas.gameObject.SetActive(false);

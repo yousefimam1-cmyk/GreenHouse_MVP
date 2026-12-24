@@ -277,7 +277,7 @@ public partial class GameMenu
         foreach (var ch in GameModes.Challenges)
         {
             var c = ch;
-            rows.Add(MenuRow.Button(() => TwoLines(UiText.T(c.name), UiText.T(c.desc) + "  " + GameModes.GoalText(c)), () => { pending.challenge = c.id; Go(PageId.FarmName); }));
+            rows.Add(MenuRow.Button(() => TwoLines(UiText.T(c.name), UiText.T(c.desc)), () => { pending.challenge = c.id; Go(PageId.FarmName); }));
         }
         rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
         return rows;
@@ -338,7 +338,7 @@ public partial class GameMenu
             if (choosing) { sb.Append("\n<size=90%>").Append(Loc.Display(Regions.Desc(map))).Append("</size>"); return sb.ToString(); }
             if (f.mode == GameModes.Mode.Challenge)
             {
-                var c = GameModes.FindChallenge(f.challenge) ?? GameModes.Challenges[0];
+                var c = page == PageId.ChallengePick && list.Selected < GameModes.Challenges.Length ? GameModes.Challenges[list.Selected] : GameModes.FindChallenge(f.challenge) ?? GameModes.Challenges[0];   // the one under the cursor
                 Line(sb, "Challenge", Loc.Raw(c.name));
                 sb.Append("<size=85%>").Append(GameModes.GoalText(c)).Append("</size>\n");
             }
@@ -384,7 +384,7 @@ public partial class GameMenu
             rows.Add(MenuRow.Button(() => UiText.T("Cancel"), () => { mp.CancelOnline(); }));
         }
         else if (NetSession.IsHost && mp.IsOnlineSession)
-            rows.Add(new MenuRow { label = () => TwoLines(UiText.T("Join code") + ":  <size=130%><b>" + JoinCodes.Pretty(mp.JoinCode) + "</b></size>", UiText.T("Friends choose Multiplayer > Join with a code")), enabled = () => false, height = 96f });
+            rows.Add(new MenuRow { label = () => TwoLines(Loc.Display(UiText.Raw("Join code") + ":  <size=130%><b>" + JoinCodes.Pretty(mp.JoinCode) + "</b></size>"), UiText.T("Friends choose Multiplayer > Join with a code")), enabled = () => false, height = 96f });
         if (MultiplayerAvailable && NetSession.IsHost && mp.IsOnlineSession)
             rows.Add(MenuRow.Button(() => UiText.T("Copy the code"), () => { MultiplayerPanel.CopyText(mp.JoinCode); if (UIManager.Instance != null) UIManager.Instance.ShowAlertMessage(UiText.T("Code copied - send it to your friends")); }));
 
@@ -497,7 +497,7 @@ public partial class GameMenu
             for (int i = 0; i < JoinCodes.Length; i++) joinCode[i] = code[i];
             list.Select(JoinCodes.Length + 1);
         })));
-        rows.Add(MenuRow.Button(() => UiText.T("Join") + "  <b>" + JoinCodes.Pretty(PickedCode) + "</b>", JoinCodeGame));
+        rows.Add(MenuRow.Button(() => Loc.Display(UiText.Raw("Join") + "  <b>" + JoinCodes.Pretty(PickedCode) + "</b>"), JoinCodeGame));
         rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
         return rows;
     }
@@ -674,7 +674,7 @@ public partial class GameMenu
             for (int i = 0; i < 4; i++) ip[i] = typed[i];
             list.Select(5);
         })));
-        rows.Add(MenuRow.Button(() => UiText.T("Connect") + "  " + JoinAddress, JoinGame));
+        rows.Add(MenuRow.Button(() => Loc.Display(UiText.Raw("Connect") + "  " + JoinAddress), JoinGame));
         rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
         return rows;
     }

@@ -36,7 +36,7 @@ public static class SaveSlots
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Hook()
     {
-        pendingSlot = 0; pendingSwap = null; pendingBootstrap = false; JustLoaded = false;
+        pendingSlot = 0; pendingSwap = null; pendingOwn = null; pendingBootstrap = false; JustLoaded = false;
         SceneManager.sceneUnloaded -= OnSceneUnloaded;
         SceneManager.sceneUnloaded += OnSceneUnloaded;
         SceneManager.sceneLoaded -= OnSceneLoaded;
@@ -160,9 +160,9 @@ public static class SaveSlots
     {
         if (!HasSlot(slot) || !SaveData.IsReadable(SlotPath(slot))) return false;   // damaged slot: stay in the current game
         if (SaveData.InSession) return false;   // visiting a friend: leave their farm first
-        if (NetSession.IsHost && MultiplayerManager.Instance != null) MultiplayerManager.Instance.Leave();   // guests go home, this farm is saved
+        if (NetSession.IsOnline && MultiplayerManager.Instance != null) MultiplayerManager.Instance.Leave(false);   // guests go home, this farm is saved
         pendingSlot = slot;
-        ReloadScene();
+        Reload();
         return true;
     }
 
@@ -171,17 +171,44 @@ public static class SaveSlots
     public static void ReloadWorld(Action swap)
     {
         pendingSwap = swap;
-        ReloadScene();
+        Reload();
     }
 
-    private static void ReloadScene()
+    /// <summary>
+    /// Back from a friend's farm: load our own farm again through a fresh scene. Every system then starts from our save;
+    /// before, only money, goods, fields and the market were put back and the rest (animals, seeds, quests) kept the friend's values.
+    /// </summary>
+    public static bool ReloadOwn()
+    {
+        if (!ReloadAfterCoop || pendingBootstrap || SaveData.InSession) return false;
+        SaveData.Flush(true);
+        try { pendingOwn = File.Exists(SaveData.Path) ? File.ReadAllText(SaveData.Path) : null; }
+        catch (Exception e) { Debug.LogWarning("[SaveSlots] Could not read the save: " + e.Message); pendingOwn = null; }
+        if (pendingOwn == null) return false;
+        Reload();
+        return true;
+    }
+
+    /// <summary>Headless tests share one world and switch this off.</summary>
+    public static bool ReloadAfterCoop = true;
+
+    private static string pendingOwn;   // our save as it was when leaving; the old scene may still write to the file until it is gone
+    private static void RestoreOwn()
+    {
+        if (pendingOwn == null) return;
+        string own = pendingOwn; pendingOwn = null;
+        try { File.WriteAllText(SaveData.Path, own); } catch (Exception e) { Debug.LogWarning("[SaveSlots] Could not put the save back: " + e.Message); }
+        SaveData.Reload();
+    }
+
+    private static void Reload()
     {
         pendingBootstrap = true;
         JustLoaded = true;
         Time.timeScale = 1f;
         if (Vehicle.Current != null) Vehicle.Current.Exit();   // fuel and wear are saved; the old scene's player is not left hidden
         // Feature registries are refilled by the systems of the new scene.
-        HudLines.Status.Clear();
+        HudLines.Clear();
         ShopCatalog.Entries.Clear();
         LoadingScreen.Show();
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
@@ -190,6 +217,7 @@ public static class SaveSlots
     private static void OnSceneUnloaded(Scene s)
     {
         RunSwap();
+        RestoreOwn();
         if (pendingSlot == 0) return;
         int slot = pendingSlot; pendingSlot = 0;
         CopySlotToSave(slot);
@@ -203,6 +231,7 @@ public static class SaveSlots
         if (!pendingBootstrap) return;
         pendingBootstrap = false;
         RunSwap();
+        RestoreOwn();
         if (pendingSlot != 0) { int slot = pendingSlot; pendingSlot = 0; CopySlotToSave(slot); }
         if (GameManager.Instance == null && UnityEngine.Object.FindAnyObjectByType<GreenhouseManager>() != null)
             new GameObject("GameManager (auto)").AddComponent<GameManager>();

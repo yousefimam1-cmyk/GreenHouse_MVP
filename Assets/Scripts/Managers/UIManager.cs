@@ -87,6 +87,8 @@ public class UIManager : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
+    private void LateUpdate() => TopStack.Layout();
+
     private void Update()
     {
         TickAlerts();

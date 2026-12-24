@@ -96,7 +96,7 @@ public static class SaveData
     }
 
     /// <summary>Forget the in-memory values and read the file again (after a save slot was copied over it).</summary>
-    public static void Reload() { WaitForWrite(); map = null; dirty = false; LoadedVersion = 0; }
+    public static void Reload() { WaitForWrite(); map = null; homeMap = null; dirty = false; LoadedVersion = 0; }
 
     private static readonly System.Globalization.CultureInfo Inv = System.Globalization.CultureInfo.InvariantCulture;
 

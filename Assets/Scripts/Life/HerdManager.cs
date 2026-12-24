@@ -343,6 +343,7 @@ public class HerdManager : MonoBehaviour
     /// <summary>Give one dose of medicine to a sick animal.</summary>
     public string Treat(AnimalRecord a)
     {
+        if (NetSession.IsClient) return Loc.T("Only the farm's owner can do this");
         if (a == null || !a.Sick) return Loc.T("This animal is healthy");
         if (Medicine <= 0) return Loc.T("No medicine - buy it at the Farm Shop or call the vet");
         Medicine--;
@@ -356,6 +357,7 @@ public class HerdManager : MonoBehaviour
     /// <summary>The vet treats every sick animal for a fee.</summary>
     public string CallVet()
     {
+        if (NetSession.IsClient) return Loc.T("Only the farm's owner can do this");
         int sick = SickCount;
         if (sick == 0) return Loc.T("No sick animals - the vet is not needed");
         var eco = EconomyManager.Instance;
@@ -375,6 +377,7 @@ public class HerdManager : MonoBehaviour
     /// <summary>Sell one animal at its value. Returns money earned.</summary>
     public int Sell(AnimalRecord a)
     {
+        if (NetSession.HostOnly()) return 0;
         var eco = EconomyManager.Instance;
         if (a == null || eco == null || Find(a.uid) == null || NetSession.GuestBlocked()) return 0;
         int v = ValueOf(a);

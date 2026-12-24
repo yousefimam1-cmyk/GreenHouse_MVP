@@ -24,6 +24,7 @@ public class ToastView
         group = panel.gameObject.AddComponent<CanvasGroup>();
         group.alpha = 0f; group.blocksRaycasts = false;
         panel.gameObject.SetActive(false);
+        TopStack.Add(panel, 2);
     }
 
     public void Show(string lines)

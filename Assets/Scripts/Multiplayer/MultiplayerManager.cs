@@ -137,6 +137,7 @@ public partial class MultiplayerManager : MonoBehaviour
 
     private void OnApplicationQuit()
     {
+        quitting = true;
         if (NetSession.IsHost && IsOnlineSession) NetSession.Online.CloseLobby();
         if (NetSession.IsHost) foreach (var id in new List<ulong>(backend.ClientIds)) backend.Kick(id, NetHandshake.Closed);
         if (inClientSession) { if (S.swapped) SettleHome(); else EndClientSession(); }
@@ -351,8 +352,10 @@ public partial class MultiplayerManager : MonoBehaviour
 
     private void Changed() => StateVersion++;
 
-    public void Leave()
+    /// <summary>Leave or stop hosting. ownFarm: a guest's own farm is loaded again (not when another farm is about to load anyway).</summary>
+    public void Leave(bool ownFarm = true)
     {
+        reloadOwn = ownFarm;
         bool wasClient = inClientSession;
         bool wasHost = NetSession.IsHost;
         if (wasHost && IsOnlineSession) NetSession.Online.CloseLobby();
@@ -370,7 +373,10 @@ public partial class MultiplayerManager : MonoBehaviour
         Status = wasClient ? "You left the farm - back on your own farm" : wasHost ? "Stopped hosting" : "";
         if (Status.Length > 0) SayHome(Status);
         Changed();
+        reloadOwn = true;
     }
+
+    private bool reloadOwn = true;
 
     // ------------------------------------------------------------ host tools: approval, kick, ban
 
@@ -558,6 +564,14 @@ public partial class MultiplayerManager : MonoBehaviour
         if (!inClientSession) return;
         inClientSession = false;
         SaveData.EndSession();
+        if (reloadOwn && !quitting && SaveSlots.ReloadAfterCoop)
+        {
+            // the farm is loaded afresh from our save, so only the gifts have to get into it
+            foreach (var g in PendingGifts) if (g.Value > 0f) SaveData.SetFloat("mazraa.store." + g.Key, SaveData.GetFloat("mazraa.store." + g.Key, 0f) + g.Value);
+            if (PendingGifts.Count > 0) SaveData.SetInt(GiftsKey, SaveData.GetInt(GiftsKey, 0) + PendingGifts.Count);
+            PendingGifts.Clear();
+            if (SaveSlots.ReloadOwn()) return;
+        }
         var eco = EconomyManager.Instance;
         if (eco != null)
         {
@@ -595,6 +609,8 @@ public partial class MultiplayerManager : MonoBehaviour
         if (MarketManager.Instance != null) MarketManager.Instance.ReloadLocal();
         SaveData.Flush(true);
     }
+
+    private bool quitting;
 
     // ------------------------------------------------------------ frame
 

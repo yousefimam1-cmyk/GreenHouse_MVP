@@ -256,7 +256,7 @@ public class ProcessingYard : MonoBehaviour
     public float Supply(Plant p)
     {
         var eco = EconomyManager.Instance;
-        if (p == null || !p.owned || eco == null) return 0f;
+        if (p == null || !p.owned || eco == null || NetSession.HostOnly()) return 0f;
         float moved = 0f;
         foreach (var g in Inputs(p))
         {
