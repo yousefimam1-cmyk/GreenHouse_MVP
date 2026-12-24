@@ -136,7 +136,7 @@ def paint(car, R, ao, names, wear, art=None):
         rr = np.hypot(pos[..., 1] - wy, z - wr) / wr; mud = np.maximum(mud, np.clip(1.9 - rr, 0, 1) * (rr > 0.9))
     mud = np.clip((mud * 0.9 + low * 0.5) * (0.35 + n2) - 0.30 + (n3 - 0.5) * 0.35, 0, 1) * wear.get('mud', 0.2) * 2.4
     ins = np.isin(lk, [names[0].get(q, -9) for q in ('inner', 'seat', 'seat2', 'dash', 'carpet', 'cloth', 'cloth2', 'cloth3')])
-    G = np.clip(np.maximum(du * d, mud), 0, 0.95) * np.where(ins, 0.35, 1)
+    G = np.clip(np.maximum(du * d, mud), 0, 0.95) * np.where(ins, 0.35, np.where(np.isin(lk, [names[0].get('rubber', -9)]), 0.6, 1))
     a = (G * np.where(ism, 0.75, 0.9))[..., None]; alb += (dc * (0.85 + 0.3 * n3)[..., None] - alb) * a; smo += (0.08 - smo) * a[..., 0]; met *= 1 - a[..., 0] * 0.8
     alb *= (0.72 + 0.28 * ao)[..., None]                    # a little baked shade so it reads without AO
     alb = np.clip(alb, 0.004, 0.80)

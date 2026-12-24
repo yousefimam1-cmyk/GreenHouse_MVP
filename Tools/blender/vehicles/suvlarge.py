@@ -25,6 +25,7 @@ def body(c):
     c.panel(B, fr.difference(gr).difference(lampo), 'plastic', name='frame0', off=.012, gap=.003, thick=.07, bevel=.010, lod=1); seal(c, B, fr, .014, look='chrome', off=.016)
     for z in (.782, .831, .880, .929): c.panel(B, F(rrect(0, z, 1.11, .030, .008)), 'paint', name='bar', off=.006, gap=0, thick=.035, bevel=.007, lod=1)
     for x in (.18, .54): c.panel(B, F(sbox(x - .009, .755, x + .009, .955)), 'black', name='barv', off=-.008, gap=0, thick=.03, lod=0)
+    c.panel(B, F(circ(0, .855, .058, 20)), 'black', name='ringk', off=.017, gap=0, thick=.03, lod=0, tol=2)
     c.panel(B, F(circ(0, .855, .052, 20).difference(circ(0, .855, .040, 20))), 'chrome', name='ring', off=.020, gap=0, thick=.012, lod=0, tol=2); c.box((0, 2.371, .855), (.082, .010, .015), 'chrome', rot=roty(-38), name='ringbar', lod=0)
     for z, r in ((.905, .042), (.810, .042)): q = B._pt(.678, z); p, n = B.P(*q)[0], B.N(*q)[0]; bowl(c, p - n * .020, [n[0] * .3, 1, 0], r)
     lens(c, B, inset(B, lampo.intersection(F(sbox(0, 0, .752, 2))), .004), 'head', 'Lamp_Head_?', off=.002); lens(c, B, inset(B, lampo.intersection(F(sbox(.756, 0, 2, 2))), .004), 'amber', 'Lamp_Ind_F?', off=.002)
@@ -71,7 +72,7 @@ def art(d):
     k = np.abs(u - .5) * 2; a[b & (k < 1 - np.abs(v - .5) * 2)] = lin((.50, .16, .11)); a[b & ((v < .08) | (v > .92))] = lin((.12, .11, .10))
 def main(mode, views=(), **k):
     from carsb_out import build
-    build('SuvLarge', body, wheels=WHEELS, quick=mode == 'quick', art=art, **k, wear=dict(region='najd', dust=.8, mud=.15, rust=.12, bleach=.4, wheels=[(FY, R), (RY, R)]),
+    build('SuvLarge', body, wheels=WHEELS, quick=mode == 'quick', art=art, **k, wear=dict(region='najd', dust=.6, mud=.12, rust=.12, bleach=.4, wheels=[(FY, R), (RY, R)]),
           variants=[('', art, {}, {}), ('Night', art, {'paint': (.13, .15, .16)}, {})], info=dict(maker='Dhalool', makerAr='ذلول', model='D-Safar', modelAr='سفر', seats=7, massEmptyKg=2250, massFullKg=3000),
           anchors=dict(Driver=(-.40, -.05, .84), CabCam=(-.40, -.10, 1.46), Exit=(-1.6, .3, 0), Exhaust=(.55, -2.45, .39), Hitch=(0, -2.47, .46)), cols=[('Body', (0, 0, .80), (1.88, 4.80, .78)), ('Cab', (0, -.85, 1.50), (1.60, 2.9, .62))])
     return dict(id='SuvLarge', L=LEN, W=1.92, zc=ZC)
