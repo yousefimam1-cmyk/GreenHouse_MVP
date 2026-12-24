@@ -117,7 +117,7 @@ static class UxTests
         Loc.SetLanguage(Language.English);
         FakeEngine.Run(0.1f);
         T.Check("ArabicWrapText: English shows the logical text as it is", tmp.text == "<b>T</b>\n" + story + "\n[x]");
-        UnityEngine.Object.Destroy(go);
+        UnityEngine.Object.Destroy(wgo);
 
         Console.WriteLine("UX: easing and tweens");
         T.Check("Ease: curves start at 0 and end at 1", new Func<float, float>[] { UiEase.OutCubic, UiEase.InOutSine, UiEase.OutBack }.All(f => Math.Abs(f(0f)) < 1e-4 && Math.Abs(f(1f) - 1f) < 1e-4));
@@ -175,14 +175,14 @@ static class UxTests
 
         Loc.SetLanguage(Language.Arabic);
         {
-            var go = new GameObject("wrap"); var tm = go.AddComponent<TMPro.TextMeshProUGUI>(); tm.fontSize = 2f; tm.textWrappingMode = TMPro.TextWrappingModes.Normal;
-            var wrap = go.AddComponent<ArabicAutoWrap>(); typeof(ArabicAutoWrap).GetField("text", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(wrap, tm);
+            var wgo = new GameObject("wrap"); var tm = wgo.AddComponent<TMPro.TextMeshProUGUI>(); tm.fontSize = 2f; tm.textWrappingMode = TMPro.TextWrappingModes.Normal;
+            var guard = wgo.AddComponent<ArabicAutoWrap>(); typeof(ArabicAutoWrap).GetField("text", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(guard, tm);
             string line = ArabicShaper.Shape("خانة فارغة ابدأ مزرعة جديدة من هنا"); tm.text = line;
-            tm.rectTransform.sizeDelta = new Vector2(10f, 20f); wrap.Apply(); string narrow = tm.text;
-            tm.rectTransform.sizeDelta = new Vector2(900f, 20f); wrap.Apply();
+            tm.rectTransform.sizeDelta = new Vector2(10f, 20f); guard.Apply(); string narrow = tm.text;
+            tm.rectTransform.sizeDelta = new Vector2(900f, 20f); guard.Apply();
             T.Check("Wrap guard: text wrapped for the first narrow layout is unwrapped when the box gets its real width", narrow.Contains("\n") && tm.text == line, narrow.Replace("\n", "|") + " / " + tm.text);
             string over = MainMenuScene.OverviewText();
-            UnityEngine.Object.Destroy(go);
+            UnityEngine.Object.Destroy(wgo);
         }
         Loc.SetLanguage(Language.English);
 

@@ -264,6 +264,7 @@ public class MenuList
             int nl = lbl.IndexOf('\n');
             string head = nl < 0 ? lbl : lbl.Substring(0, nl), tail = nl < 0 ? "" : lbl.Substring(nl);
             r.text.text = num == "" ? lbl : rtl ? head + "   " + num + tail : num + "   " + lbl;
+            if (ink) r.text.text = r.text.text.Replace("<color=#FFFFFFAA>", "<color=" + UiTheme.InkHex + ">");   // small print on the amber row: dark, not white on orange
             r.text.color = hc && sel ? Color.black : ink ? UiTheme.Ink : on ? UiTheme.Text : new Color(1f, 1f, 1f, hc ? 0.6f : 0.35f);
             if (!MenuKit.RowStyle(r.bg, sel, hc)) r.bg.color = hc ? (sel ? MenuKit.RowSelectedHighContrast : MenuKit.RowHighContrast) : sel ? MenuKit.RowSelected : MenuKit.RowColor;
             if (r.valueText != null) r.valueText.color = hc ? (sel ? Color.black : Color.white) : ink ? UiTheme.Ink : UiTheme.AccentHi;

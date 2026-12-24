@@ -25,15 +25,21 @@ public class ObjectiveMarker : MonoBehaviour
     {
         var root = new GameObject("Objective Marker");
         marker = root.transform;
-        var glow = Build.Mat(new Color(1f, 0.5f, 0.1f), 0.6f, 0f, new Color(3f, 1.3f, 0.2f));
-        Build.Part(PrimitiveType.Cube, marker, Vector3.zero, new Vector3(0.55f, 0.55f, 0.55f), glow, "Diamond", new Vector3(45, 0, 45));
+        // the same chevron as on the HUD, pointing down at the goal and always facing the player
+        var amber = Build.Mat(UiTheme.Accent, 0.3f, 0f, new Color(UiTheme.Accent.r, UiTheme.Accent.g, UiTheme.Accent.b) * 0.9f);
+        var arrow = new GameObject("Arrow").transform;
+        arrow.SetParent(marker, false);
+        Build.Part(PrimitiveType.Cube, arrow, new Vector3(-0.15f, 0f, 0f), new Vector3(0.11f, 0.5f, 0.05f), amber, "Left", new Vector3(0f, 0f, 40f));
+        Build.Part(PrimitiveType.Cube, arrow, new Vector3(0.15f, 0f, 0f), new Vector3(0.11f, 0.5f, 0.05f), amber, "Right", new Vector3(0f, 0f, -40f));
+        arrow.gameObject.AddComponent<Billboard>().keepText = true;
         var go = new GameObject("Distance");
         go.transform.SetParent(marker, false);
-        go.transform.localPosition = new Vector3(0, -0.7f, 0);
+        go.transform.localPosition = new Vector3(0, 0.55f, 0);
         distanceText = go.AddComponent<TMPro.TextMeshPro>();
-        distanceText.fontSize = 3f;
+        distanceText.fontSize = 2.4f;
+        distanceText.fontStyle = TMPro.FontStyles.Bold;
         distanceText.alignment = TMPro.TextAlignmentOptions.Center;
-        distanceText.color = new Color(1f, 0.85f, 0.6f);
+        distanceText.color = UiTheme.Text;
         Loc.ExcludeFromScene(distanceText);
         go.AddComponent<Billboard>().keepText = true;
         GameEvents.MissionStarted += OnMission;
@@ -52,13 +58,12 @@ public class ObjectiveMarker : MonoBehaviour
         if (!show) return;
 
         marker.position = target.position + Vector3.up * (height + Mathf.Sin(Time.time * 2.5f) * 0.25f);
-        marker.GetChild(0).Rotate(Vector3.up, 90f * Time.deltaTime, Space.World);
         var cam = Camera.main != null && Camera.main.isActiveAndEnabled ? Camera.main : FindViewCamera();
         if (cam != null)
         {
             float d = Vector3.Distance(cam.transform.position, target.position);
             int meters = Mathf.RoundToInt(d);
-            if (meters != shownMeters) { shownMeters = meters; distanceText.text = meters + " m"; }   // no new string (and text rebuild) every frame
+            if (meters != shownMeters) { shownMeters = meters; distanceText.text = meters < 8 ? "" : meters + " m"; }   // no new string (and text rebuild) every frame
             marker.localScale = Vector3.one * Mathf.Clamp(d / 18f, 1f, 6f);
         }
     }
