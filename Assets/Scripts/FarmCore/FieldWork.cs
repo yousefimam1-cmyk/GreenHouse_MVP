@@ -95,7 +95,9 @@ public static class FieldWork
         var g = (Ground)f.ground[i];
         if (g == Ground.Cultivated || g == Ground.Ploughed) return true;
         // direct drilling into stubble or untilled land only when ploughing isn't required (Settings > Game)
-        return !ctx.plowingRequired && (g == Ground.Untilled || g == Ground.Stubble);
+        if (g != Ground.Untilled && g != Ground.Stubble) return false;
+        if (ctx.plowingRequired && ctx.blocked == null) ctx.blocked = "Plow the field with the tractor";   // the seeder was silent on bare ground
+        return !ctx.plowingRequired;
     }
 
     private static void ClearCrop(FarmField f, int i)

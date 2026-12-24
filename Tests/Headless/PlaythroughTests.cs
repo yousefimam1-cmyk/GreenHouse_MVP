@@ -428,6 +428,10 @@ static class PlaythroughTests
         string idle = FarmFieldObject.ActionText(ff, f, f.center);
         T.Check("Sown patch: the prompt points to the bare soil next to it", ff.PlanHand(f, f.center, false).action == FarmFields.HandAction.None && idle.Contains(FcText.R("This patch is sown - work the bare soil next to it")), idle);
         T.Check("Sown patch: pressing E answers with the same words", ff.HandJob(f.center) == FcText.T("This patch is sown - work the bare soil next to it"));
+        bool plowing = GameSettings.PlowingRequired; GameSettings.PlowingRequired = true;
+        var bare = ff.HandTool(FieldTool.HandSow, ff.Fields[1].center);
+        T.Check("Sowing ground that was never tilled says to plow it first", bare.cells == 0 && bare.blocked == "Plow the field with the tractor", bare.cells + " " + bare.blocked);
+        GameSettings.PlowingRequired = plowing;
         float udt = Time.unscaledDeltaTime; Time.unscaledDeltaTime = 0.7f;
         T.Check("One slow frame does not turn a tap of V into a hold (seeder stayed up)", Tractor.HoldStep < 0.1f, Tractor.HoldStep + "");
         Time.unscaledDeltaTime = udt;
