@@ -82,7 +82,7 @@ public class EconomyCropCalendar : ICropCalendarSource
 /// </summary>
 public static class MenuPages
 {
-    public static readonly string[] VehicleActions = { "Enter vehicle", "Locate", "Repaint", "Change wheels" };
+    public static readonly string[] VehicleActions = { "Enter vehicle", "Locate", "Repaint", "Change wheels", "Sell" };
     public static readonly string[] ImplementActions = { "Locate", "Sell", "Buy back" };
     public static readonly Implement[] Implements = { Implement.Plow, Implement.Seeder, Implement.Harvester };
 
@@ -91,6 +91,7 @@ public static class MenuPages
     {
         { "Getting started", "Your farm starts with a truck, a tractor with a plow and a few fields. Plow, sow and harvest the fields, sell the crops at the market or the places around the map, and grow the farm with new land, animals and production. The top-right block shows the time, weather and your money; the box top-left shows the keys for what you are doing now." },
         { "Driving and vehicles", "[E] gets in and out, [Tab] jumps to the next vehicle. [F] starts the engine, [Y] cruise control, [Plus] / [Minus] its speed, [Z] 4WD and diff lock, [Slash] the GPS straight line. The gauges bottom-right show speed, gear, fuel, damage and load. Refuel and repair at the loading bay or the dealership workshop." },
+        { "Cars and trailers", "The dealership and the farm shop sell pickups, trucks, cars and a trailer as your farm level grows. Any vehicle with room loads at the loading bay and sells at the selling points. [C] changes the camera and the mouse looks around, [H] horn, [L] lights, [U] radio, [B] hitches the trailer when its drawbar is behind you. [R] puts you back on the road. Sell a vehicle from the Vehicles tab." },
         { "Implements", "Implements stand in the yard next to the tractor. Reverse until the hitch is close and press Q to attach (gamepad: hold Y). V lowers and raises it (gamepad: tap Y) - only a lowered implement works the ground. Hold V to fold it for the road; a raised implement folds itself at road speed. Press Q again (hold Y) to leave it where you are." },
         { "Fields and crops", "Each field has a number on the map. Plow, sow a crop that is in season, water it if it does not rain and harvest when it is ripe. The Calendar tab shows when each crop is sown (S) and harvested (H); the Fields tab shows soil, irrigation and expected yield." },
         { "Seasons and weather", "A season lasts a few days. Rain waters every field, heatwaves dry them twice as fast. The Weather tab shows today and the next five days with temperatures - plan sowing and harvest around it." },
@@ -157,6 +158,7 @@ public static class MenuPages
                     break;
                 case 1: msg = Locate(v.transform.position, VehicleSwitcher.VehicleName(v)); break;
                 case 2: VehicleConfig.BuyPaint(v, VehicleConfig.Paint(v.Id) + 1); break;
+                case 4: msg = SellVehicle(v); break;
                 default: VehicleConfig.BuyWheels(v, (VehicleConfig.WheelType)(((int)VehicleConfig.Wheels(v.Id) + 1) % 3)); break;
             }
             return msg;
@@ -191,6 +193,16 @@ public static class MenuPages
             }
         }
         if (!string.IsNullOrEmpty(msg) && UIManager.Instance != null) UIManager.Instance.ShowAlertMessage(msg);
+        return msg;
+    }
+
+    private static string SellVehicle(Vehicle v)
+    {
+        var g = VehicleGarage.Instance;
+        string why = g == null ? "Not available" : g.SellBlock(v), name = VehicleSwitcher.VehicleName(v), done = null;
+        if (why == null) done = Loc.Display(Loc.Raw("Sold") + ": " + name + " +" + g.Sell(v).ToString("N0") + " " + Loc.Raw("SAR"));
+        string msg = done ?? Loc.T(why);
+        if (UIManager.Instance != null) UIManager.Instance.ShowAlertMessage(msg);
         return msg;
     }
 

@@ -155,7 +155,7 @@ public class GameHUD : MonoBehaviour
         var v = Vehicle.Current;
         if (arrow == null || v == null) return;
         Vector3 targetPos;
-        if (v is FarmTruck truck) { var z = TruckTarget(truck); if (z == null) return; targetPos = z.transform.position; }
+        if (v is Vehicle truck && !(v is Tractor) && v.CanCarry) { var z = TruckTarget(truck); if (z == null) return; targetPos = z.transform.position; }
         else if (v.Fuel < v.fuelCapacity * 0.2f && DeliveryZone.LoadingBay != null) targetPos = DeliveryZone.LoadingBay.transform.position;
         else if (FarmFields.Instance != null && FarmFields.Instance.Fields.Count > 0) targetPos = FarmFields.Instance.Fields[0].center;
         else return;
@@ -164,10 +164,10 @@ public class GameHUD : MonoBehaviour
         arrow.localRotation = Quaternion.Euler(0, 0, -angle);
     }
 
-    private static DeliveryZone TruckTarget(FarmTruck truck)
+    private static DeliveryZone TruckTarget(Vehicle truck)
     {
         var eco = EconomyManager.Instance;
-        bool loaded = truck.CargoWeight > 0.5f && (eco == null || truck.CargoWeight >= eco.TruckCapacity * 0.98f || eco.StorageWeight < 0.5f);
+        bool loaded = truck.CargoWeight > 0.5f && (eco == null || truck.CargoWeight >= truck.CargoCapacity * 0.98f || eco.StorageWeight < 0.5f);
         return loaded ? DeliveryZone.Market : DeliveryZone.LoadingBay;
     }
 
@@ -226,13 +226,13 @@ public class GameHUD : MonoBehaviour
             gaugeDetail.text = db.ToString().TrimStart('\n');
             return;
         }
-        var truck = (FarmTruck)v;
-        var eco = EconomyManager.Instance;
-        var target = TruckTarget(truck);
+        var truck = v;
+        var target = v.CanCarry ? TruckTarget(truck) : null;
         float dist = target != null ? Vector3.Distance(target.transform.position, truck.transform.position) : 0f;
         string where = target == DeliveryZone.Market ? Loc.Raw("Market") : Loc.Raw("Loading bay");
         var sb = new StringBuilder();
-        sb.Append(Loc.T("Cargo {0}/{1} kg", truck.CargoWeight.ToString("F0"), (eco != null ? eco.TruckCapacity : 0f).ToString("F0")));
+        if (v.CanCarry) sb.Append(Loc.T("Cargo {0}/{1} kg", truck.CargoWeight.ToString("F0"), truck.CargoCapacity.ToString("F0")));
+        else sb.Append(Loc.Display(v.DisplayName));
         if (target != null) sb.Append('\n').Append("<color=").Append(UiTheme.DimHex).Append('>').Append(Loc.Display(where + ": " + dist.ToString("F0") + " m")).Append("</color>");
         string tc = CruiseLine(truck);
         if (tc != null) sb.Append('\n').Append(tc);
@@ -294,12 +294,11 @@ public class GameHUD : MonoBehaviour
         fuelLabel.text = Loc.T("Fuel {0}%", Mathf.RoundToInt(fuel * 100f));
         damageLabel.text = Loc.Display(Loc.Raw("Damage") + " " + Mathf.RoundToInt(dmg * 100f) + "%");
         rpmLabel.text = v.Drive.EngineOn ? Loc.Display(Loc.Raw("Gear") + " " + v.Drive.GearLabel + "   " + Mathf.RoundToInt(v.Drive.Rpm / 10f) * 10 + " rpm") : Loc.T("Engine off");
-        var truck = v as FarmTruck; var eco = EconomyManager.Instance;
-        bool showLoad = truck != null && eco != null && eco.TruckCapacity > 0f;
+        bool showLoad = v.CanCarry;
         if (loadRow.activeSelf != showLoad) loadRow.SetActive(showLoad);
         if (showLoad)
         {
-            float load = Mathf.Clamp01(truck.CargoWeight / eco.TruckCapacity);
+            float load = Mathf.Clamp01(v.LoadFraction);
             SetBar(loadFill, load, UiTheme.Accent);
             loadLabel.text = Loc.Display(Loc.Raw("Load") + " " + Mathf.RoundToInt(load * 100f) + "%");
         }

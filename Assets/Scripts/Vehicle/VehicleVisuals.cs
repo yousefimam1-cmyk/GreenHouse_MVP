@@ -20,7 +20,7 @@ public class VehicleVisuals : MonoBehaviour
     public struct Layout
     {
         public Vector3 headL, headR, tailL, tailR, exhaust, beacon, dust;
-        public bool exhaustUp;
+        public bool exhaustUp, noBeacon;
         public float lamp;   // lamp size
     }
 
@@ -42,14 +42,37 @@ public class VehicleVisuals : MonoBehaviour
     private static readonly Dictionary<string, Material> modelMats = new Dictionary<string, Material>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { smokeMat = null; modelMats.Clear(); }
+    private static void ResetStatics() { smokeMat = null; modelMats.Clear(); own.Clear(); }
+
+    // ---- lamps that belong to a model: lit they show our lamp material, off their own lens again
+    public enum Lamp { Off, Head, Tail, Brake, Amber, Reverse }
+    private static readonly Dictionary<Renderer, Material> own = new Dictionary<Renderer, Material>();
+
+    /// <summary>Light a model's own lamps (no work when nothing changes).</summary>
+    public static void Show(Renderer[] rs, Lamp state)
+    {
+        if (rs == null) return;
+        foreach (var r in rs)
+        {
+            if (r == null) continue;
+            if (!own.TryGetValue(r, out var lens)) own[r] = lens = r.sharedMaterial;
+            var m = state == Lamp.Head ? HeadOn : state == Lamp.Tail ? TailOn : state == Lamp.Brake ? BrakeOn : state == Lamp.Amber ? AmberOn : state == Lamp.Reverse ? ReverseOn : lens;
+            if (r.sharedMaterial != m) r.sharedMaterial = m;
+        }
+    }
+
+    private static void Forget(Renderer[] rs) { if (rs != null) foreach (var r in rs) if (!ReferenceEquals(r, null)) own.Remove(r); }
+    private void OnDestroy() { foreach (var rs in new[] { mHeads, mTails, mBrakes, mIndL, mIndR, mReverse, mBeacon }) Forget(rs); }
 
     private Vehicle v;
     private Transform body;
     private Renderer[] heads, tails, indL, indR, reverse, beacons;
     private ParticleSystem smoke, dust;
     private Light headLamp;
-    private float lastSpeed, lastYaw, accel, roll, pitch, blink;
+    private Renderer[] mHeads, mTails, mBrakes, mIndL, mIndR, mReverse, mBeacon;   // the model's own lamps
+    private float roll, pitch, blink;
+    private SpringValue pitchSpring, rollSpring, heaveSpring;
+    private Vector3 bodyRest;
 
     // ---- state for tests / debugging
     public float SmokeRate { get; private set; }
@@ -64,12 +87,21 @@ public class VehicleVisuals : MonoBehaviour
     public int LampCount => heads.Length + tails.Length + indL.Length + indR.Length + reverse.Length + beacons.Length;
 
     // ------------------------------------------------------------------ setup
-    public static VehicleVisuals Setup(Vehicle vehicle, Transform body, Layout layout)
+    public static VehicleVisuals Setup(Vehicle vehicle, Transform body, Layout layout, VehicleModel look = null)
     {
+        // wheels stand on the ground while the body leans over them
+        if (vehicle.wheels != null && body != null)
+            foreach (var w in vehicle.wheels) if (w != null && w.IsChildOf(body)) w.SetParent(vehicle.transform, true);
         var vis = vehicle.gameObject.AddComponent<VehicleVisuals>();
         vis.v = vehicle;
         vis.body = body;
+        if (look != null)
+        {
+            vis.mHeads = look.Lamps("head_l", "head_r"); vis.mTails = look.Lamps("tail_l", "tail_r"); vis.mBrakes = look.Lamps("brake_l", "brake_r");
+            vis.mIndL = look.Lamps("ind_fl", "ind_rl"); vis.mIndR = look.Lamps("ind_fr", "ind_rr"); vis.mReverse = look.Lamps("reverse", "reverse_l", "reverse_r"); vis.mBeacon = look.Lamps("beacon");
+        }
         vis.Construct(layout);
+        vis.bodyRest = body != null ? body.localPosition : Vector3.zero;
         return vis;
     }
 
@@ -77,20 +109,26 @@ public class VehicleVisuals : MonoBehaviour
     {
         float s = l.lamp > 0f ? l.lamp : 0.22f;
         Vector3 head = new Vector3(s * 1.3f, s * 0.7f, 0.05f), tail = new Vector3(s, s * 0.6f, 0.05f), ind = new Vector3(s * 0.45f, s * 0.4f, 0.05f);
-        heads = new[] { Lamp("Headlight", l.headL, head, HeadOff), Lamp("Headlight", l.headR, head, HeadOff) };
-        tails = new[] { Lamp("Tail light", l.tailL, tail, TailOff), Lamp("Tail light", l.tailR, tail, TailOff) };
+        // simple box lamps only where the model has none
+        var none = new Renderer[0];
+        heads = !Missing(mHeads) ? none : new[] { Lens("Headlight", l.headL, head, HeadOff), Lens("Headlight", l.headR, head, HeadOff) };
+        tails = !Missing(mTails) ? none : new[] { Lens("Tail light", l.tailL, tail, TailOff), Lens("Tail light", l.tailR, tail, TailOff) };
         // indicators just outside the head and tail lamps, reversing lamps just inside the tail lamps
-        indL = new[] { Lamp("Indicator", l.headL + new Vector3(-Side(l.headR) * s * 1.05f, 0f, -0.01f), ind, AmberOff), Lamp("Indicator", l.tailL + new Vector3(-Side(l.tailR) * s * 0.85f, 0f, 0.01f), ind, AmberOff) };
-        indR = new[] { Lamp("Indicator", l.headR + new Vector3(Side(l.headR) * s * 1.05f, 0f, -0.01f), ind, AmberOff), Lamp("Indicator", l.tailR + new Vector3(Side(l.tailR) * s * 0.85f, 0f, 0.01f), ind, AmberOff) };
-        reverse = new[] { Lamp("Reversing light", l.tailL + new Vector3(Side(l.tailR) * s * 0.75f, 0f, 0.01f), ind, TailOff) };
+        indL = !Missing(mIndL) ? none : new[] { Lens("Indicator", l.headL + new Vector3(-Side(l.headR) * s * 1.05f, 0f, -0.01f), ind, AmberOff), Lens("Indicator", l.tailL + new Vector3(-Side(l.tailR) * s * 0.85f, 0f, 0.01f), ind, AmberOff) };
+        indR = !Missing(mIndR) ? none : new[] { Lens("Indicator", l.headR + new Vector3(Side(l.headR) * s * 1.05f, 0f, -0.01f), ind, AmberOff), Lens("Indicator", l.tailR + new Vector3(Side(l.tailR) * s * 0.85f, 0f, 0.01f), ind, AmberOff) };
+        reverse = !Missing(mReverse) ? none : new[] { Lens("Reversing light", l.tailL + new Vector3(Side(l.tailR) * s * 0.75f, 0f, 0.01f), ind, TailOff) };
         if (l.headL.x > l.headR.x) { var t = indL; indL = indR; indR = t; }   // left is -x
 
         // amber roof beacon (farm vehicles carry one on the road)
+        if (l.noBeacon || !Missing(mBeacon)) beacons = none;
+        else
+        {
         var b = new GameObject("Beacon").transform;
         b.SetParent(body, false);
         b.localPosition = l.beacon;
         Build.Part(PrimitiveType.Cylinder, b, new Vector3(0f, 0.03f, 0f), new Vector3(0.24f, 0.03f, 0.24f), Rubber, "Base");
         beacons = new[] { Build.Part(PrimitiveType.Sphere, b, new Vector3(0f, 0.12f, 0f), new Vector3(0.2f, 0.2f, 0.2f), AmberOff, "Lens").GetComponent<Renderer>() };
+        }
 
         smoke = Emitter("Exhaust smoke", l.exhaust, new Color(0.35f, 0.35f, 0.36f, 0.45f), 1.6f, 0.45f, l.exhaustUp ? 1.4f : 0.7f, -0.06f, 70);
         smoke.transform.localRotation = l.exhaustUp ? Quaternion.Euler(-90f, 0f, 0f) : Quaternion.Euler(0f, 180f, 0f);
@@ -109,12 +147,12 @@ public class VehicleVisuals : MonoBehaviour
         headLamp.enabled = false;
 
         foreach (var r in GetComponentsInChildren<Renderer>(true)) if (r.gameObject.layer == 0) r.gameObject.layer = 7;
-        lastSpeed = v.Speed; lastYaw = v.Yaw;
     }
 
+    private static bool Missing(Renderer[] mine) => mine == null || mine.Length == 0;
     private static float Side(Vector3 p) => p.x < 0f ? -1f : 1f;
 
-    private Renderer Lamp(string name, Vector3 pos, Vector3 size, Material mat)
+    private Renderer Lens(string name, Vector3 pos, Vector3 size, Material mat)
     {
         var go = Build.Part(PrimitiveType.Cube, body, pos, size, mat, name);
         var r = go.GetComponent<Renderer>();
@@ -262,19 +300,29 @@ public class VehicleVisuals : MonoBehaviour
         blink = Mathf.Repeat(blink + dt * 1.6f, 1f);
         bool blinkOn = blink < 0.5f;
 
-        HeadlightsOn = driving;
-        Set(heads, HeadlightsOn ? HeadOn : HeadOff);
-        if (headLamp != null && headLamp.enabled != (driving && night)) headLamp.enabled = driving && night;
+        var mode = v.Lights;
+        HeadlightsOn = driving && mode != LightMode.Off;
+        Set(heads, HeadlightsOn ? HeadOn : HeadOff); Show(mHeads, HeadlightsOn ? Lamp.Head : Lamp.Off);
+        bool beam = HeadlightsOn && (night || mode != LightMode.Auto);
+        if (headLamp != null)
+        {
+            if (headLamp.enabled != beam) headLamp.enabled = beam;
+            float reach = mode == LightMode.High ? 75f : 36f;
+            if (beam && headLamp.range != reach) { headLamp.range = reach; headLamp.spotAngle = mode == LightMode.High ? 50f : 74f; Rp.LegacyLight(headLamp, mode == LightMode.High ? 5.5f : 3f); }
+        }
         BrakeLightsOn = v.BrakeLights;
         Set(tails, BrakeLightsOn ? BrakeOn : (driving || night) ? TailOn : TailOff);
-        Set(reverse, driving && v.Speed < -0.2f ? ReverseOn : TailOff);
+        bool back = driving && v.Speed < -0.2f, tailLit = HeadlightsOn && (night || mode != LightMode.Auto) || (night && driving);
+        Show(mTails, BrakeLightsOn && Missing(mBrakes) ? Lamp.Brake : tailLit ? Lamp.Tail : Lamp.Off); Show(mBrakes, BrakeLightsOn ? Lamp.Brake : Lamp.Off);
+        Set(reverse, back ? ReverseOn : TailOff); Show(mReverse, back ? Lamp.Reverse : Lamp.Off);
         float steer = v.SteerInput;
         IndicatorLeftOn = driving && steer < -0.45f && blinkOn;
         IndicatorRightOn = driving && steer > 0.45f && blinkOn;
         Set(indL, IndicatorLeftOn ? AmberOn : AmberOff);
         Set(indR, IndicatorRightOn ? AmberOn : AmberOff);
+        Show(mIndL, IndicatorLeftOn ? Lamp.Amber : Lamp.Off); Show(mIndR, IndicatorRightOn ? Lamp.Amber : Lamp.Off);
         BeaconOn = driving && Mathf.Repeat(blink * 2f, 1f) < 0.5f;
-        Set(beacons, BeaconOn ? AmberOn : AmberOff);
+        Set(beacons, BeaconOn ? AmberOn : AmberOff); Show(mBeacon, BeaconOn ? Lamp.Amber : Lamp.Off);
 
         // exhaust: idle puffs with the engine on, thick when the throttle opens under load
         var d = v.Drive;
@@ -288,16 +336,20 @@ public class VehicleVisuals : MonoBehaviour
         DustRate = loose ? Mathf.Clamp01((Mathf.Abs(v.Speed) - 1.5f) / 9f) * (surf == DriveSurface.Sand ? 40f : 28f) : 0f;
         var dem = dust.emission; dem.rateOverTime = DustRate;
 
-        // body pitch (accelerating lifts the nose, braking dives) and roll (leans out of turns), springy and small
-        float a = (v.Speed - lastSpeed) / dt;
-        accel = Mathf.Lerp(accel, Mathf.Clamp(a, -12f, 12f), 1f - Mathf.Exp(-6f * dt));
-        float yawRate = Mathf.DeltaAngle(lastYaw, v.Yaw) * Mathf.Deg2Rad / dt;
-        lastSpeed = v.Speed; lastYaw = v.Yaw;
-        float targetPitch = Mathf.Clamp(-accel * 0.4f, -2.5f, 2.5f);
-        float targetRoll = Mathf.Clamp(v.Speed * yawRate * 0.45f, -3.5f, 3.5f);
-        pitch = Mathf.Lerp(pitch, targetPitch, 1f - Mathf.Exp(-5f * dt));
-        roll = Mathf.Lerp(roll, targetRoll, 1f - Mathf.Exp(-5f * dt));
-        if (body != null) body.localRotation = Quaternion.Euler(pitch, 0f, roll);
+        // The body on its springs: nose up under power, down under the brakes, out of the bend, a dip after a landing. The
+        // forces come from the chassis (physics steps), so the picture is as smooth at 144 frames as at 30.
+        var c = v.Chassis;
+        bool bike = v.Def != null && v.Def.IsBike;
+        float soft = v.Def != null ? Mathf.Clamp(12f / Mathf.Max(6f, v.springOmega), 0.7f, 1.5f) : 1f;
+        float targetPitch = Mathf.Clamp(-c.LongAccel * 0.42f * soft, -3.5f, 3.5f);
+        float targetRoll = bike ? -Mathf.Clamp(Mathf.Atan2(c.LatAccel, 9.81f) * Mathf.Rad2Deg, -40f, 40f) : Mathf.Clamp(c.LatAccel * 0.55f * soft, -5f, 5f);
+        if (c.LandingImpact > 1f && heaveSpring.v > -0.5f) heaveSpring.v = -Mathf.Min(1.2f, c.LandingImpact * 0.22f);
+        pitch = pitchSpring.Step(targetPitch, 8.5f, 0.5f, dt);
+        roll = rollSpring.Step(targetRoll, bike ? 9f : 7.5f, bike ? 0.9f : 0.55f, dt);
+        float heave = Mathf.Clamp(heaveSpring.Step(0f, 11f, 0.4f, dt), -0.09f, 0.06f);
+        // stationary diesel shiver, too small to notice until it is missing
+        if (engine && Mathf.Abs(v.Speed) < 0.5f && !GameSettings.ReduceMotion) heave += Mathf.Sin(Time.time * 71f) * 0.0011f;
+        if (body != null) { body.localRotation = Quaternion.Euler(pitch, 0f, roll); body.localPosition = bodyRest + new Vector3(0f, heave, 0f); }
     }
 
     private static void Set(Renderer[] rs, Material m)

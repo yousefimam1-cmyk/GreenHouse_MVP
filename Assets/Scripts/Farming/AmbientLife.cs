@@ -70,6 +70,7 @@ public class AmbientLife : MonoBehaviour
         // Drivers (visible only while you drive)
         foreach (var v in FindObjectsByType<Vehicle>(FindObjectsSortMode.None))
         {
+            if (v.Def != null) { if (!(v is CatalogueVehicle)) VehicleDriver.Seat(v); continue; }   // our own models know the driver's place
             Vector3 seat = v is Tractor ? new Vector3(0f, 0.6f, -0.55f) : new Vector3(-0.42f, 0.35f, 0.55f);
             var d = Actor.Spawn(People[0], 1.05f, true, ActorMode.Driver, v.transform.TransformPoint(seat), v.transform);
             if (d != null) { d.vehicle = v; d.transform.localPosition = seat; d.transform.localRotation = Quaternion.identity; }
