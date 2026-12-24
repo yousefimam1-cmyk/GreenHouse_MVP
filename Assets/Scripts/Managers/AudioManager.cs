@@ -31,7 +31,6 @@ public class AudioManager : MonoBehaviour
     public void PlaySFX()
     {
         if (sfxAS == null || interactSFX == null) return;
-        sfxAS.pitch = 1f;
         sfxAS.PlayOneShot(interactSFX);
     }
 
@@ -49,6 +48,8 @@ public class AudioManager : MonoBehaviour
     // Picks close together climb the farm tune's scale (rast on D: whole, three-quarter, three-quarter, whole...), then start again.
     private static readonly float[] PickCents = { 0f, 200f, 350f, 500f, 700f, 900f, 1050f, 1200f };
     public const float PickChain = 1.5f;
+    private readonly AudioSource[] picks = new AudioSource[3];
+    private int nextPick;
     private float lastPick = -10f;
     /// <summary>Step of the picking scale that played last (0..7).</summary>
     public int PickStep { get; private set; }
@@ -60,7 +61,12 @@ public class AudioManager : MonoBehaviour
         if (sfxAS == null || clip == null) return;
         PickStep = Time.unscaledTime - lastPick < PickChain ? Mathf.Min(PickStep + 1, PickCents.Length - 1) : 0;
         lastPick = Time.unscaledTime;
-        sfxAS.pitch = Mathf.Pow(2f, PickCents[PickStep] / 1200f);
-        sfxAS.PlayOneShot(clip);
+        // three voices in turn: a new pitch must not bend the note that still rings
+        var v = picks[nextPick];
+        if (v == null) { v = picks[nextPick] = gameObject.AddComponent<AudioSource>(); v.playOnAwake = false; v.spatialBlend = 0f; }
+        nextPick = (nextPick + 1) % picks.Length;
+        v.volume = sfxAS.volume;
+        v.pitch = Mathf.Pow(2f, PickCents[PickStep] / 1200f);
+        v.PlayOneShot(clip);
     }
 }

@@ -358,6 +358,7 @@ namespace UnityEngine
         public float x, y, z;
         public Vector3(float x, float y, float z = 0) { this.x = x; this.y = y; this.z = z; }
         public static Vector3 zero => new Vector3(0, 0, 0);
+        public static Vector3 MoveTowards(Vector3 a, Vector3 b, float d) { var v = b - a; float m = v.magnitude; return m <= d || m < 1e-6f ? b : a + v * (d / m); }
         public static Vector3 one => new Vector3(1, 1, 1);
         public static Vector3 up => new Vector3(0, 1, 0);
         public static Vector3 down => new Vector3(0, -1, 0);
@@ -574,6 +575,14 @@ namespace UnityEngine
                 var g = new GameObject(path); g.SetActive(false); FakeEngine.Objects.Remove(g);
                 return g as T;
             }
+            if (typeof(T) == typeof(AudioClip))
+            {   // stand-in for an imported .ogg: name and real length (last page's sample position), no samples
+                var f = Path.Combine(FakeEngine.ResourcesRoot, path + ".ogg");
+                if (!File.Exists(f)) return null;
+                var b = File.ReadAllBytes(f); int at = b.Length - 27;
+                while (at > 0 && !(b[at] == 'O' && b[at + 1] == 'g' && b[at + 2] == 'g' && b[at + 3] == 'S')) at--;
+                return new AudioClip { name = Path.GetFileName(path), frequency = 44100, channels = 2, samples = (int)BitConverter.ToInt64(b, at + 6) } as T;
+            }
             return LoadLook<T>(path); // look materials / textures (FakeLook.cs); fonts etc.: placeholders are used
         }
     }
@@ -783,7 +792,14 @@ namespace UnityEngine
     }
     public class AudioListener : Behaviour { public static float volume = 1f; }
     public class AudioClip : Object { public int samples, channels, frequency; public float[] data; public float length => frequency > 0 ? samples / (float)frequency : 0; public static AudioClip Create(string n, int len, int ch, int freq, bool stream) => new AudioClip { name = n, samples = len, channels = ch, frequency = freq }; public bool SetData(float[] d, int off) { data = d; return true; } }
-    public class AudioSource : Behaviour { public bool isPlaying, loop, playOnAwake = true; public AudioClip clip; public float volume = 1, pitch = 1, spatialBlend, dopplerLevel = 1, minDistance = 1, maxDistance = 500; public AudioRolloffMode rolloffMode; public int oneShots; public void Play() => isPlaying = true; public void Stop() => isPlaying = false; public void Pause() => isPlaying = false; public void UnPause() => isPlaying = true; public void PlayOneShot(AudioClip c) { oneShots++; } public void PlayOneShot(AudioClip c, float v) { oneShots++; } }
+    public class AudioSource : Behaviour
+    {   // a clip that does not loop ends by itself after its length (real seconds), like in Unity
+        public bool loop, playOnAwake = true; public AudioClip clip; public float volume = 1, pitch = 1, spatialBlend, dopplerLevel = 1, minDistance = 1, maxDistance = 500, spread; public int priority = 128; public AudioRolloffMode rolloffMode; public int oneShots; public float lastOneShotVolume;
+        private bool on; private float since;
+        public bool isPlaying => on && (loop || clip == null || clip.length <= 0f || Time.unscaledTime - since < clip.length);
+        public void Play() { on = true; since = Time.unscaledTime; } public void Stop() => on = false; public void Pause() => on = false; public void UnPause() => on = true;
+        public void PlayOneShot(AudioClip c) => PlayOneShot(c, 1f); public void PlayOneShot(AudioClip c, float v) { oneShots++; lastOneShotVolume = v * volume; }
+    }
     public enum AudioRolloffMode { Logarithmic, Linear, Custom }
     public enum WrapMode { Once, Loop }
     public partial class AnimationState { public string name; public WrapMode wrapMode; }

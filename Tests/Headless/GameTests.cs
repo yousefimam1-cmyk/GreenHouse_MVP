@@ -16,6 +16,9 @@ static class T
         if (ok) { Pass++; Console.WriteLine("  PASS " + name); }
         else { Fail++; Failures.Add(name + " " + detail); Console.WriteLine("  FAIL " + name + "  " + detail); }
     }
+    /// <summary>Silent check inside a loop: failures are collected and reported by one Check.</summary>
+    public static readonly List<string> Fails2 = new List<string>();
+    public static void Check2(bool ok, string what) { if (!ok) Fails2.Add(what); }
     static FieldInfo Field(object o, string field)
     {
         for (var t = o.GetType(); t != null; t = t.BaseType)
@@ -46,7 +49,7 @@ static class Program
     static void ResetStatics()
     {
         foreach (var t in new[] { typeof(GameEvents), typeof(Loc), typeof(CropDatabase), typeof(SaveData), typeof(WorldClock), typeof(FarmTools), typeof(FieldEvents), typeof(FieldPests), typeof(FcData), typeof(FarmSim), typeof(FarmNet), typeof(FieldsPage), typeof(FarmModifiers), typeof(DesertWeatherFX), typeof(CozyFx), typeof(Appearance), typeof(SponsorManager), typeof(CozyAnalytics), typeof(LoadingScreen),
-                                 typeof(ParkedImplement), typeof(ImplementYard), typeof(VehicleConfig), typeof(FarmMenuData), typeof(Tractor) })
+                                 typeof(ParkedImplement), typeof(ImplementYard), typeof(VehicleConfig), typeof(FarmMenuData), typeof(Tractor), typeof(MusicDirector), typeof(MazraaAudio), typeof(UiSounds) })
         {
             var m = t.GetMethods(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
                 .FirstOrDefault(x => x.GetCustomAttributes(typeof(RuntimeInitializeOnLoadMethodAttribute), false).Length > 0);
@@ -1167,6 +1170,7 @@ static class Program
         ParityTests.Run();     // Farming Simulator parity: HUD layout, Tab switching, implements, farm menu tabs, GPS route, dealer
         CoreTests.Run();       // [Core] tick scheduler, signals, save migrations, content packs (Tests/Headless/CoreTests.cs)
         PerfTests.Run();       // F3 overlay maths (avg / 1% low), dynamic resolution, benchmark log, minimap throttle, background save (Tests/Headless/PerfTests.cs)
+        AudioTests.Run();      // score state machine, silences, ducking, places, no doubled music after loading (Tests/Headless/AudioTests.cs)
         UxTests.Run();         // UX pass: Arabic line wrapping, tweens, cutscenes, day summary, first-day guide (Tests/Headless/UxTests.cs)
         PlaythroughTests.Run();   // whole careers as three kinds of player + the fixes they led to (Tests/Headless/PlaythroughTests.cs)
 
@@ -2523,8 +2527,8 @@ static class ArtTests
         var badClips = new List<string>();
         foreach (var n in new[] { "engine", "wind", "crickets", "birds", "step0", "step3", "cow", "sheep", "goat", "camel", "chicken" })
         {
-            var c = ProceduralAudio.Get(n);
-            if (c == null || c.data == null || c.data.Length < 1000 || c.data.Any(x => float.IsNaN(x) || Math.Abs(x) > 1f)) badClips.Add(n);
+            var c = ProceduralAudio.Synth(n);   // the fallback, whether or not a file is shipped
+            if (c == null || c.Length < 1000 || c.Any(x => float.IsNaN(x) || Math.Abs(x) > 1f)) badClips.Add(n);
         }
         T.Check("All procedural clips synthesise cleanly (no NaN, no clipping)", badClips.Count == 0, string.Join(",", badClips));
         T.Check("Wind ambience playing", aa.WindVolume > 0f, "" + aa.WindVolume);

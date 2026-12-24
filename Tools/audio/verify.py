@@ -57,7 +57,8 @@ def signal(y):
     s = np.abs(np.fft.rfft(m * np.hanning(len(m)))) ** 2; f = np.fft.rfftfreq(len(m), 1 / SR); tot = s.sum()
     r['bands'] = [round(float(100 * s[(f >= a) & (f < c)].sum() / tot), 1) for a, c in ((20, 120), (120, 500), (500, 2000), (2000, 6000), (6000, 20000))]
     e = np.sqrt((m[:len(m) // 2205 * 2205].reshape(-1, 2205) ** 2).mean(1)); best = cur = 0
-    for v in (e < 10 ** (-52 / 20))[20:-100]: cur = cur + 1 if v else 0; best = max(best, cur)
+    q = e < 10 ** (-52 / 20); q = q[20:np.nonzero(~q)[0][-1]]   # the ring-out at the end does not count
+    for v in q: cur = cur + 1 if v else 0; best = max(best, cur)
     r['gap'] = best / 20; r['corr'] = round(float(np.corrcoef(y[:, 0], y[:, 1])[0, 1]), 2)
     return r
 
