@@ -67,6 +67,7 @@ public static class MazraaBuild
         var ensure = setup != null ? setup.GetMethod("Ensure", System.Type.EmptyTypes) : null;
         if (ensure == null) throw new BuildFailedException("Not a phone project: run Tools/mobile/to_urp.py on a throw-away checkout first (HDRP does not run on Android).");
         ensure.Invoke(null, null);
+        CompressForPhone();
         AssetDatabase.SaveAssets();
         string outDir = "build/Android";
         Directory.CreateDirectory(outDir);
@@ -99,5 +100,33 @@ public static class MazraaBuild
         var args = System.Environment.GetCommandLineArgs();
         int i = System.Array.IndexOf(args, "-mazraaVersionCode");
         if (i >= 0 && i + 1 < args.Length && int.TryParse(args[i + 1], out int code) && code > 0) PlayerSettings.Android.bundleVersionCode = code;
+    }
+
+    /// <summary>Textures whose .meta has no platform settings (vehicles, machines: Tools/mobile/to_urp.py cannot give them an Android rule)
+    /// would go into the APK uncompressed at 2K. ASTC here: 1K, and 512 for the "_1K" copies that phones of the low tiers load.</summary>
+    static void CompressForPhone()
+    {
+        int n = 0;
+        AssetDatabase.StartAssetEditing();
+        try
+        {
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Resources", "Assets/ThirdParty", "Assets/Artwork" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var imp = AssetImporter.GetAtPath(path) as TextureImporter;
+                if (imp == null || imp.isReadable || imp.textureCompression != TextureImporterCompression.Uncompressed && !path.StartsWith("Assets/Resources/Models/")) continue;
+                var s = imp.GetPlatformTextureSettings("Android");
+                if (s.overridden || File.ReadAllText(path + ".meta").Contains("platformSettings:")) continue;   // has its own rule, or uncompressed on purpose
+                string name = Path.GetFileNameWithoutExtension(path);
+                s.overridden = true;
+                s.maxTextureSize = name.EndsWith("_1K") ? 512 : 1024;
+                s.format = imp.textureType == TextureImporterType.NormalMap ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_6x6;
+                imp.SetPlatformTextureSettings(s);
+                imp.SaveAndReimport();
+                n++;
+            }
+        }
+        finally { AssetDatabase.StopAssetEditing(); }
+        Debug.Log("[Mazraa Android] compressed " + n + " textures that had no Android rule");
     }
 }
