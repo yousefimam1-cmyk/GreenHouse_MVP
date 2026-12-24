@@ -1193,7 +1193,7 @@ static class Program
         PerfBudgetTests.Run(); // garbage / time budgets, preset choice, report (Tests/Headless/PerfBudgetTests.cs)
         PerfTests.Run();       // F3 overlay maths (avg / 1% low), dynamic resolution, benchmark log, minimap throttle, background save (Tests/Headless/PerfTests.cs)
         UxTests.Run();         // UX pass: Arabic line wrapping, tweens, cutscenes, day summary, first-day guide (Tests/Headless/UxTests.cs)
-        StoryTests.Run(); SpotTests.Run(); FazaTests.Run();
+        StoryTests.Run(); SpotTests.Run(); FazaTests.Run(); LoopTests.Run();
         CoopTests.Run();       // co-op over a bad connection: late join, permissions, reconnect, budget (Tests/Headless/CoopTests.cs)
         TouchTests.Scene();    // phone and tablet layer in the running farm
         BuildingTests.Run();   // free building: snap, support, undo, save, blueprints, 2,000 parts (Tests/Headless/BuildingTests.cs)

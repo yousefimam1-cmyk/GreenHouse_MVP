@@ -57,6 +57,7 @@ sealed class PlayBot
             string a = UIManager.Instance != null && UIManager.Instance.AlertCount > 0 ? UIManager.Instance.AlertText : "";
             if (a != lastAlert && a != "") { foreach (var l in a.Split('\n')) if (!lastAlert.Contains(l) && l.Length > 1) { Messages++; string k = System.Text.RegularExpressions.Regex.Replace(l, "[0-9.,]+", "#"); AlertCount[k] = (AlertCount.TryGetValue(k, out var c) ? c : 0) + 1; Log("msg", l); } }
             lastAlert = a;
+            if ((int)(Minutes * 60f) % 30 == 0) foreach (var m in MM.Missions) if (!string.IsNullOrEmpty(m.after) && seenDone.Add(m.id) && !Done(m)) seenDone.Remove(m.id); else if (Done(m) && Progress.TrueForAll(p => !p.StartsWith(m.id + " "))) Progress.Add(m.id + " d" + Clock.Day + " " + (Minutes / 60f).ToString("F1") + "h");
             string g = MM.Current != null ? MM.Current.id : MM.AllDone ? "(all done)" : "(none)";
             if (g != LastGoal)
             {
@@ -281,6 +282,8 @@ sealed class PlayBot
         if (who == "builder") Builder(); else if (who == "beginner") Beginner(); else if (who == "greedy") Greedy(); else Careless();
     }
 
+    public readonly List<string> Progress = new List<string>(); readonly HashSet<string> seenDone = new HashSet<string>();
+    static bool Done(MissionDef m) => Array.IndexOf(MM.Missions, m) < MM.Index || ((HashSet<string>)T.Get(MM, "doneEarly")).Contains(m.id);
     public readonly List<string> Bought = new List<string>(); public readonly List<int> BoughtDay = new List<int>();
     /// <summary>A beginner who goes to bed when it gets dark and builds as soon as he can pay for it.</summary>
     void Builder()
@@ -290,8 +293,19 @@ sealed class PlayBot
         ShopEntry best = null;
         foreach (var e in ShopCatalog.Entries) if (e.category == "Projects" && e.price() > 0 && (e.blockReason == null || e.blockReason() == null) && (best == null || e.price() < best.price())) best = e;
         if (best != null && Eco.Money > best.price() + 400) { string n = best.id + " " + best.price(); if (Buy(best.id)) { Bought.Add(n); BoughtDay.Add(Clock.Day); return; } }
+        // everything that came later: staff with wages, own vehicles, a leased machine, a neighbour's field, hand-made goods, syrup
+        if (Eco.Money > 1500 && !WorkerManager.Instance.IsHired(WorkerRole.Driver) && Clock.Day >= 6 && Buy("worker_driver")) return;
+        if (Eco.Money > 6000 && !WorkerManager.Instance.IsHired(WorkerRole.GreenhouseWorker) && Clock.Day >= 12 && Buy("worker_ghworker")) return;
+        if (Clock.Day >= 18 && Eco.Money > 26000) foreach (var id in new[] { "vehicle_sedan_old", "vehicle_pickup_double" }) if (!Bought.Exists(b => b.StartsWith(id)) && Buy(id)) { Bought.Add(id); BoughtDay.Add(Clock.Day); return; }
+        if (jobDay != Clock.Day && Clock.Day >= 5)
+        {
+            jobDay = Clock.Day;
+            if (Clock.Day % 2 == 0) { FieldJobs.MakeOffers(Clock.Day); if (FieldJobs.Offers.Count > 0) { int pay = FieldJobs.PayOf(FieldJobs.Offers[0], true); Do("neighbour's field", 60f + FieldJobs.Offers[0].m2 / 12f); using (Ledger.As(Ledger.Contracts)) Eco.AddMoney(pay); Extra("field jobs", pay); GameEvents.RaiseCustom("fieldJobDone", 1f); return; } }
+            else if (Clock.Day >= 14) { Do("gather, weave and fire hand-made goods", 240f); foreach (var g in new[] { "craft_mat", "craft_basket", "craft_clay_jar" }) if (Eco.Good(g) != null) Eco.AddGood(g, 4f); return; }
+        }
         Beginner();
     }
+    int jobDay; void Extra(string what, float sar) { Income[what] = (Income.TryGetValue(what, out var v) ? v : 0f) + sar; }
 
     void Beginner()
     {
