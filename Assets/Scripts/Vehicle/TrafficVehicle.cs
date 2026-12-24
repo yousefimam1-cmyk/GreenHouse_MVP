@@ -34,7 +34,7 @@ public class TrafficVehicle : MonoBehaviour
         var t = go.AddComponent<TrafficVehicle>();
         t.Def = d;
         t.body = new GameObject("Body").transform; t.body.SetParent(go.transform, false);
-        t.Look = VehicleModel.Build(d, t.body, 0f);
+        t.Look = VehicleModel.Build(d, t.body, 0f, false);
         int n = t.Look.wheels.Count;
         t.rest = new Quaternion[n]; t.radius = new float[n]; t.front = new bool[n];
         for (int i = 0; i < n; i++)

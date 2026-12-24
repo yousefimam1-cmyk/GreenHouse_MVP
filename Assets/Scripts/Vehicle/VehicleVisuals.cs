@@ -341,7 +341,7 @@ public class VehicleVisuals : MonoBehaviour
         var c = v.Chassis;
         bool bike = v.Def != null && v.Def.IsBike;
         float soft = v.Def != null ? Mathf.Clamp(12f / Mathf.Max(6f, v.springOmega), 0.7f, 1.5f) : 1f;
-        float targetPitch = Mathf.Clamp(-c.LongAccel * 0.42f * soft, -3.5f, 3.5f);
+        float targetPitch = Mathf.Clamp(-c.LongAccel * 0.3f * soft, -2.4f, 2.8f);
         float targetRoll = bike ? -Mathf.Clamp(Mathf.Atan2(c.LatAccel, 9.81f) * Mathf.Rad2Deg, -40f, 40f) : Mathf.Clamp(c.LatAccel * 0.55f * soft, -5f, 5f);
         if (c.LandingImpact > 1f && heaveSpring.v > -0.5f) heaveSpring.v = -Mathf.Min(1.2f, c.LandingImpact * 0.22f);
         pitch = pitchSpring.Step(targetPitch, 8.5f, 0.5f, dt);

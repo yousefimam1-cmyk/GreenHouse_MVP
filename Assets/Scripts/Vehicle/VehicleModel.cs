@@ -56,7 +56,7 @@ public class VehicleModel
     }
 
     /// <summary>Build the look under <paramref name="parent"/>, wheels touching the ground at local height <paramref name="groundY"/>.</summary>
-    public static VehicleModel Build(VehicleDef d, Transform parent, float groundY)
+    public static VehicleModel Build(VehicleDef d, Transform parent, float groundY, bool detailed = true)
     {
         var m = new VehicleModel();
         if (Exists(d.model))
@@ -64,6 +64,7 @@ public class VehicleModel
             m.root = global::Build.TryModel(PathOf(d.model), parent, 0f, 0f);
             m.root.transform.localPosition = new Vector3(0f, groundY, 0f);   // origin on the ground, real size
             m.real = true;
+            VehicleSkin.Dress(m.root, d.model, detailed);
         }
         else
         {
@@ -97,7 +98,7 @@ public class VehicleModel
             else if (n.StartsWith("lamp_"))
             {
                 var r = t.GetComponent<Renderer>();
-                if (r == null) continue;
+                if (r == null || VehicleSkin.LodOf(t.name) > 0) continue;
                 string k = n.Substring(5);
                 int lod = k.IndexOf("_lod", StringComparison.Ordinal);
                 if (lod > 0) k = k.Substring(0, lod);

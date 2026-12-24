@@ -308,6 +308,7 @@ static class DriveTests
             if (m.root != null && (!string.IsNullOrEmpty(d.standIn) || m.wheels.Count >= (d.IsBike || d.IsTrailer ? 2 : 3))) built++; else bad += " " + d.id + ":" + m.wheels.Count;
             p.SetActive(false); UnityEngine.Object.Destroy(p);
         }
+        T.Check("Models: detail levels are told apart by name", VehicleSkin.LodOf("Body") == 0 && VehicleSkin.LodOf("Body_LOD0") == 0 && VehicleSkin.LodOf("Body_LOD2") == 2 && VehicleSkin.LodOf("Tyre_Back_L_L1") == 1 && VehicleSkin.LodOf("Wheel_Front_L") == 0 && VehicleSkin.LodOf("Tyre_Front_L_LOD1") == 1);
         T.Check("Catalogue: every entry shows something with wheels, also without its model file", built == all.Count, bad);
     }
 
@@ -395,7 +396,7 @@ static class DriveTests
         kb.wKey.isPressed = true; float angle = 0f, off = 0f;
         for (int i = 0; i < 500; i++) { kb.dKey.isPressed = i > 200 && i < 260; FakeEngine.Tick(Dt); angle = Math.Max(angle, Math.Abs(trailer.Angle)); var p = trailer.transform.position; off = Math.Max(off, Math.Abs(p.y - 0.15f * p.z)); }
         kb.wKey.isPressed = kb.dKey.isPressed = false;
-        T.Check("Grade: it climbs with it, the trailer follows on its wheels", tractor.transform.position.z > hold + 15f && angle < 50f && off < 0.3f && Vector3.Distance(trailer.Eye, tractor.TowPoint) < 0.7f,
+        T.Check("Grade: it climbs with it, the trailer follows on its wheels", tractor.transform.position.z > hold + 15f && angle < VehicleTrailer.MaxAngle - 1f && off < 0.3f && Vector3.Distance(trailer.Eye, tractor.TowPoint) < 0.7f,
             (tractor.transform.position.z - hold) + " m, angle " + angle + ", height " + off + ", eye " + Vector3.Distance(trailer.Eye, tractor.TowPoint));
         for (int i = 0; i < 200; i++) FakeEngine.Tick(Dt);
         kb.spaceKey.isPressed = true; for (int i = 0; i < 60; i++) tractor.StepDrive(0f, 0f, true, Dt); kb.spaceKey.isPressed = false;
