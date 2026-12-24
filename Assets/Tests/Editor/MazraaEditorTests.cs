@@ -42,32 +42,41 @@ public class MazraaEditorTests
     [Test]
     public void Animals_ImportWithBonesLevelsAndCoats()
     {
+        var wrong = new System.Collections.Generic.List<string>();
         foreach (var sp in AnimalSpecies.All)
         {
             var host = new GameObject("test " + sp.id);
+            try { CheckAnimal(sp, host); } catch (System.Exception e) { wrong.Add(sp.id + ": " + e.Message.Trim()); }
+            Object.DestroyImmediate(host);
+        }
+        if (wrong.Count > 0) throw new System.Exception(string.Join(" || ", wrong));   // (a caught assertion would still count)
+    }
+
+    private static void CheckAnimal(AnimalSpecies sp, GameObject host)
+    {
             var b = AnimalBody.TryAttach(host, sp.id, 3);
-            Assert.IsNotNull(b, sp.id + " model");
-            Assert.IsTrue(b.Pose.Bound, sp.id + " bones");
-            if (sp.kind != AnimalKind.Fish) Assert.AreEqual(1f, b.Pose.LegLength / sp.leg, 0.05f, sp.id + " size, legs " + b.Pose.LegLength);
+            Need(b != null, sp.id + " model");
+            Need(b.Pose.Bound, sp.id + " bones");
+            if (sp.kind != AnimalKind.Fish) Need(Mathf.Abs(b.Pose.LegLength / sp.leg - 1f) < 0.05f, sp.id + " size, legs " + b.Pose.LegLength);
             var rs = b.GetComponentsInChildren<Renderer>(true);
-            Assert.AreEqual(sp.kind == AnimalKind.Bird ? 2 : 1, rs.Count(r => r.enabled), sp.id + ": only the near level is shown");
-            Assert.IsTrue(rs.Any(r => r.name.EndsWith("_mid")) && rs.Any(r => r.name.Contains("_farstand")), sp.id + " levels of detail");
-            var near = (SkinnedMeshRenderer)rs.First(r => r.name.EndsWith("_near"));
-            Assert.AreEqual(2, near.sharedMaterials.Length, sp.id + " coat and eyes");
-            Assert.IsNotNull(Rp.GetBaseMap(near.sharedMaterials[0]), sp.id + " coat"); Assert.IsNotNull(Rp.GetNormalMap(near.sharedMaterials[0]), sp.id + " normal map");
+            Need(rs.Count(r => r.enabled) == (sp.kind == AnimalKind.Bird ? 2 : 1), sp.id + ": only the near level is shown");
+            Need(rs.Any(r => r.name.EndsWith("_mid")) && rs.Any(r => r.name.Contains("_farstand")), sp.id + " levels of detail");
+            var near = rs.First(r => r.name.EndsWith("_near")) as SkinnedMeshRenderer; Need(near != null, sp.id + " skinned to its bones");
+            Need(near.sharedMaterials.Length == 2, sp.id + " coat and eyes");
+            Need(Rp.GetBaseMap(near.sharedMaterials[0]) != null, sp.id + " coat"); Need(Rp.GetNormalMap(near.sharedMaterials[0]) != null, sp.id + " normal map");
             // the drawn mesh itself: stands on the ground, looks along +z, and stays whole in a pose
             for (int k = 0; k < 2; k++)
             {
                 if (k == 1) { b.Pose.Speed = sp.walk; b.Pose.Snap(); b.Pose.SetPhase(0.3f); b.Pose.Tick(0f); }
                 var m = new Mesh(); near.BakeMesh(m, true); var w = m.vertices.Select(v => near.transform.TransformPoint(v)).ToArray();
                 float lo = w.Min(v => v.y), hi = w.Max(v => v.y), front = w.Max(v => v.z), back = w.Min(v => v.z); string at = sp.id + (k == 0 ? " at rest" : " walking") + ": y " + lo + " to " + hi + ", z " + back + " to " + front;
-                if (sp.kind != AnimalKind.Fish) Assert.IsTrue(Mathf.Abs(lo) < 0.09f * Mathf.Max(sp.leg, 0.1f) && hi > sp.leg && hi < sp.leg * 3.8f, at);
-                Assert.IsTrue(front - back > sp.halfLength * 1.1f && front - back < sp.halfLength * 3.2f, at);
+                if (sp.kind != AnimalKind.Fish) Need(Mathf.Abs(lo) < 0.09f * Mathf.Max(sp.leg, 0.1f) && hi > sp.leg && hi < sp.leg * 3.8f, at);
+                Need(front - back > sp.halfLength * 1.1f && front - back < sp.halfLength * 3.2f, at);
                 Object.DestroyImmediate(m);
             }
-            Object.DestroyImmediate(host);
-        }
     }
+
+    private static void Need(bool ok, string what) { if (!ok) throw new System.Exception(what); }
 
     [Test]
     public void Controls_GamepadBindingsAndGlyphs()

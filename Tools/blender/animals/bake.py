@@ -190,7 +190,7 @@ def meta(path, kind):
     g = hashlib.md5(('mazraa-animals/' + os.path.basename(path)).encode()).hexdigest()
     if os.path.exists(path + '.meta'): return
     if kind == 'fbx':
-        src = open(ROOT + '/Assets/Resources/Models/cow.fbx.meta').read().replace('materialImportMode: 2', 'materialImportMode: 0').replace('legacyGenerateAnimations: 4', 'legacyGenerateAnimations: 0').replace('importAnimation: 1', 'importAnimation: 0')
+        src = open(ROOT + '/Assets/Resources/Models/cow.fbx.meta').read().replace('materialImportMode: 2', 'materialImportMode: 0')   # animations stay 'imported' though there are none: without that Unity drops the skin
     else: src = open(ROOT + '/Assets/Resources/Look/Textures/' + ('sand_n.jpg.meta' if path.endswith('_n.jpg') else 'sand_d.jpg.meta')).read()
     import re; open(path + '.meta', 'w').write(re.sub(r'guid: \w+', 'guid: ' + g, src, count=1))
 
