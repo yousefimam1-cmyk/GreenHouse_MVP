@@ -39,7 +39,7 @@ public class HdrpLook : MonoBehaviour
     /// <summary>Day exposure a touch brighter than the URP calibration (HDRP's sky ambient is darker than URP's flat ambient).</summary>
     public const float DayLiftEV = 0.1f;   // the gradient sky now lights the shadows (dynamic sky ambient), so the sun needs less
     /// <summary>Night / bad weather: exposure follows this fraction of the light drop, at most MaxNightLiftEV (the floor).</summary>
-    public const float NightAdapt = 0.55f, MaxNightLiftEV = 1.6f;
+    public const float NightAdapt = 0.55f, MaxNightLiftEV = 1.9f;
     /// <summary>Hard range of the exposure (EV100) whatever the sun: covers the legacy 1-lux scale and a physical 100 000 lux sun.</summary>
     public const float MinExposureEV = -8f, MaxExposureEV = 16f;
     /// <summary>Indirect diffuse (sky ambient) multiplier at clear noon and at night.</summary>
