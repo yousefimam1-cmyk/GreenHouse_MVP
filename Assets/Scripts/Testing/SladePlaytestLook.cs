@@ -150,5 +150,42 @@ public partial class SladePlaytest
         Destroy(vol.gameObject);
     }
     private IEnumerator Ab(string name) { yield return Real(1.5f); yield return RawShot(name); Note(name + ": flat " + lastFlat.ToString("F2") + " brightness " + lastBrightness.ToString("F0")); }
+
+    /// <summary>Scenario "loaddiag2": load the save several times, each time with one thing switched off from before the load, and sample the picture over 8 s.</summary>
+    private IEnumerator LoadDiag2Body()
+    {
+        Fast(); yield return Game(4f); yield return SaveBody();
+        var go = new GameObject("Load AB Volume"); DontDestroyOnLoad(go); var vol = go.AddComponent<Volume>(); vol.isGlobal = true; vol.priority = 3000f; vol.weight = 1f;
+        var prof = ScriptableObject.CreateInstance<VolumeProfile>(); vol.sharedProfile = prof;
+        var ind = prof.Add<IndirectLightingController>(true); ind.indirectDiffuseLightingMultiplier.Override(0f); ind.reflectionLightingMultiplier.Override(0f); ind.active = false;
+        var fg = prof.Add<Fog>(true); fg.enabled.Override(false); fg.active = false;
+        var bl = prof.Add<Bloom>(true); bl.intensity.Override(0f); bl.active = false;
+        var ssr = prof.Add<ScreenSpaceReflection>(true); ssr.enabled.Override(false); ssr.active = false;
+        var ao = prof.Add<ScreenSpaceAmbientOcclusion>(true); ao.intensity.Override(0f); ao.active = false;
+        var cs = prof.Add<ContactShadows>(true); cs.enable.Override(false); cs.active = false;
+        var ve = prof.Add<VisualEnvironment>(true); ve.skyAmbientMode.Override(SkyAmbientMode.Static); ve.active = false;
+        string[] names = { "none", "indirect0", "fog_off", "bloom_off", "ssr_ao_contact_off", "ambient_static", "sun_off", "taa_off", "lamps_off", "none_again" };
+        for (int v = 0; v < names.Length; v++)
+        {
+            ind.active = v == 1; fg.active = v == 2; bl.active = v == 3; ssr.active = ao.active = cs.active = v == 4; ve.active = v == 5;
+            Need(SaveSlots.Load(2), "load refused"); RealTime(); walker = null; yield return Real(1f);
+            yield return Until(() => !LoadingScreen.Visible && !GameMenu.IsOpen && EconomyManager.Instance != null && WorldClock.Instance != null && Body != null, 240f, "the loaded farm");
+            int f0 = Time.frameCount; float t0 = Time.realtimeSinceStartup;
+            foreach (float wait in new[] { 0.2f, 1.3f, 2.5f, 4f })
+            {
+                if (v == 6 && RenderSettings.sun != null) RenderSettings.sun.enabled = false;
+                if (v == 7) foreach (var cam in Camera.allCameras) { var hc = cam.GetComponent<HDAdditionalCameraData>(); if (hc != null) hc.antialiasing = HDAdditionalCameraData.AntialiasingMode.None; }
+                if (v == 8) foreach (var l in FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (l.type != LightType.Directional) l.gameObject.SetActive(false);
+                yield return Real(wait); yield return RawShot("load_" + names[v]);
+                var sun = RenderSettings.sun; var sh = RenderSettings.ambientProbe; int lit = 0; float sumI = 0f;
+                foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.isActiveAndEnabled && l.type != LightType.Directional) { lit++; sumI += l.intensity; }
+                Note(names[v] + " t " + (Time.realtimeSinceStartup - t0).ToString("F1") + " s frame " + (Time.frameCount - f0) + ": brightness " + lastBrightness.ToString("F0") + " flat " + lastFlat.ToString("F2")
+                    + " sun " + (sun != null ? sun.intensity.ToString("F3") + (sun.enabled ? "" : " OFF") : "null") + " EV " + (HdrpLook.Instance != null ? HdrpLook.Instance.AppliedExposureEV.ToString("F2") : "?")
+                    + " level " + HdrpLook.LightLevel.ToString("F3") + " night " + (DayNightCycle.Instance != null && DayNightCycle.Instance.IsNight) + " alt " + (DayNightCycle.Instance != null ? DayNightCycle.Instance.SunAltitude.ToString("F1") : "?")
+                    + " lampsOn " + lit + " sumI " + sumI.ToString("F0") + " ambSH " + sh[0, 0].ToString("F3") + "," + sh[1, 0].ToString("F3") + "," + sh[2, 0].ToString("F3") + " clock " + WorldClock.Instance.TimeText() + " ts " + Time.timeScale);
+            }
+        }
+        Destroy(go);
+    }
 }
 #endif
