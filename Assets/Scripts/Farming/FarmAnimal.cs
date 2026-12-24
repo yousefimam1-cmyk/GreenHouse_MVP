@@ -130,26 +130,29 @@ public class FarmAnimal : MonoBehaviour
         wait = Random.Range(1.5f, 6f);
     }
 
+    private float farTime;
     private void Update()
     {
+        float dt = FarTick.Dt(ref farTime, transform.position, GetInstanceID());
+        if (dt <= 0f) return;
         if (grow < 1f)
         {
             float day = WorldClock.Instance != null ? WorldClock.Instance.secondsPerDay : 360f;
-            grow = Mathf.Min(1f, grow + Time.deltaTime / (day * 2f) * 0.45f);
+            grow = Mathf.Min(1f, grow + dt / (day * 2f) * 0.45f);
             transform.localScale = Vector3.one * grow;
         }
         Vector3 to = target - transform.position; to.y = 0f;
         bool walking = wait <= 0f && to.magnitude > 0.3f;
-        if (wait > 0f) wait -= Time.deltaTime;
+        if (wait > 0f) wait -= dt;
         else if (to.magnitude <= 0.3f) PickTarget();
 
         if (walking)
         {
             Quaternion look = Quaternion.LookRotation(to.normalized);
-            transform.rotation = Quaternion.RotateTowards(transform.rotation, look, 120f * Time.deltaTime);
-            Vector3 p = transform.position + transform.forward * speed * Time.deltaTime;
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, look, 120f * dt);
+            Vector3 p = transform.position + transform.forward * speed * dt;
             transform.position = Build.OnGround(p);
-            walkPhase += Time.deltaTime * speed * 7f;
+            walkPhase += dt * speed * 7f;
         }
         if (anim != null) Play(walking ? (walkClip ?? idleClip) : (pen != null && pen.HasFeed && eatClip != null && Time.time % 9f > 6f ? eatClip : idleClip));
         if (bob != null)
@@ -164,7 +167,7 @@ public class FarmAnimal : MonoBehaviour
         {
             // Graze (head down) while standing, bob while walking.
             float graze = !walking && pen != null && pen.HasFeed ? 28f : 0f;
-            head.localRotation = Quaternion.Slerp(head.localRotation, Quaternion.Euler(graze + (walking ? Mathf.Sin(walkPhase * 2f) * 4f : 0f), 0, 0), 4f * Time.deltaTime);
+            head.localRotation = Quaternion.Slerp(head.localRotation, Quaternion.Euler(graze + (walking ? Mathf.Sin(walkPhase * 2f) * 4f : 0f), 0, 0), 4f * dt);
         }
     }
 }

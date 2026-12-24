@@ -11,9 +11,12 @@ using UnityEngine.InputSystem;
 /// </summary>
 public static partial class GameSettings
 {
-    private static int GetI(string k, int d) => PlayerPrefs.GetInt(P + k, d);
+    // Settings are read many times a frame (every map icon asked for the colour mode): the full key is joined once, not per read.
+    private static readonly Dictionary<string, string> fullKeys = new Dictionary<string, string>();
+    private static string Key(string k) { string f; if (!fullKeys.TryGetValue(k, out f)) fullKeys[k] = f = P + k; return f; }
+    private static int GetI(string k, int d) => PlayerPrefs.GetInt(Key(k), d);
     private static void SetI(string k, int v) { PlayerPrefs.SetInt(P + k, v); Save(); }
-    private static bool GetB(string k, bool d) => PlayerPrefs.GetInt(P + k, d ? 1 : 0) == 1;
+    private static bool GetB(string k, bool d) => PlayerPrefs.GetInt(Key(k), d ? 1 : 0) == 1;
     private static void SetB(string k, bool v) { PlayerPrefs.SetInt(P + k, v ? 1 : 0); Save(); }
     /// <summary>Remove keys without raising Changed for each (one Save() at the end).</summary>
     private static void Delete(params string[] keys) { foreach (var k in keys) PlayerPrefs.DeleteKey(P + k); Save(); }

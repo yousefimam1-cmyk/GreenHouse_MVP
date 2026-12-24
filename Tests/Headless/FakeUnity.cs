@@ -48,10 +48,28 @@ namespace UnityEngine
             foreach (var mb in list) if (mb.started && !mb.destroyed && mb.enabled && mb.gameObject.activeInHierarchy) Call(mb, name);
         }
 
+        /// <summary>Set to a new dictionary to measure every message: "Type.Method" -> { ms, bytes, calls, worst ms, worst bytes } (PerfBudgetTests).</summary>
+        public static Dictionary<string, double[]> Profile;
+        static readonly object[] noArgs = new object[0];
+        static object Measured(MethodInfo m, object o, string name)
+        {
+            string key = o.GetType().Name + "." + name;
+            if (!Profile.TryGetValue(key, out var p)) Profile[key] = p = new double[5];
+            long b0 = GC.GetAllocatedBytesForCurrentThread(); long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            try { return m.Invoke(o, noArgs); }
+            catch (TargetInvocationException e) { Errors.Add(key + ": " + e.InnerException); return null; }
+            finally
+            {
+                double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency, by = GC.GetAllocatedBytesForCurrentThread() - b0;
+                p[0] += ms; p[1] += by; p[2]++; p[3] = Math.Max(p[3], ms); p[4] = Math.Max(p[4], by);
+            }
+        }
+
         static object Call(object o, string name)
         {
             var m = Message(o.GetType(), name);
             if (m == null) return null;
+            if (Profile != null) return Measured(m, o, name);
             try { return m.Invoke(o, null); }
             catch (TargetInvocationException e) { Errors.Add(o.GetType().Name + "." + name + ": " + e.InnerException); return null; }
         }
@@ -253,6 +271,7 @@ namespace UnityEngine
     public class MonoBehaviour : Behaviour
     {
         internal bool started;
+        public bool useGUILayout = true;
         public void Invoke(string m, float t) => FakeEngine.Invokes.Add((this, m, Time.time + t, 0));
         public void InvokeRepeating(string m, float t, float r) => FakeEngine.Invokes.Add((this, m, Time.time + t, Math.Max(0.0001f, r)));
         public void CancelInvoke(string m) => FakeEngine.Invokes.RemoveAll(x => x.mb == this && x.method == m);
@@ -556,6 +575,7 @@ namespace UnityEngine
     }
     public static partial class Resources
     {
+        public static T[] FindObjectsOfTypeAll<T>() where T : Object => new T[0];
         public static T[] LoadAll<T>(string path) where T : Object
         {
             var dir = Path.Combine(FakeEngine.ResourcesRoot, path);
@@ -601,7 +621,7 @@ namespace UnityEngine
         public Color color; public MaterialGlobalIlluminationFlags globalIlluminationFlags; public int renderQueue; public Texture mainTexture; public void SetTexture(string n, Texture t) { if (n != "_BumpMap" && n != "_NormalMap" && n != "_MaskMap" && n != "_HeightMap" && n != "_OcclusionMap" && n != "_MetallicGlossMap" && n != "_ParallaxMap" && !n.StartsWith("_Detail")) mainTexture = t; texs[n] = t; }
         public void SetColor(string n, Color c) { } public void SetFloat(string n, float v) { floats[n] = v; } public float GetFloat(string n) => floats.TryGetValue(n, out var v) ? v : 1; public bool HasProperty(string n) => true; public void EnableKeyword(string k) { keywords.Add(k); }
     }
-    public partial class Mesh : Object { public int subMeshCount = 1; public Bounds bounds; public int vertexCount => vertices.Length; public void CombineMeshes(CombineInstance[] c, bool merge, bool useMatrices) { } public Vector3[] vertices = new Vector3[0]; public int[] triangles = new int[0]; public Rendering.IndexFormat indexFormat; public void RecalculateNormals() { } public void RecalculateBounds() { } }
+    public partial class Mesh : Object { public bool isReadable = true; public int subMeshCount = 1; public Bounds bounds; public int vertexCount => vertices.Length; public void CombineMeshes(CombineInstance[] c, bool merge, bool useMatrices) { } public Vector3[] vertices = new Vector3[0]; public int[] triangles = new int[0]; public Rendering.IndexFormat indexFormat; public void RecalculateNormals() { } public void RecalculateBounds() { } }
     public class MeshCollider : Collider { public Mesh sharedMesh; }
     public struct CombineInstance { public Mesh mesh; public Matrix4x4 transform; public int subMeshIndex; }
     public partial struct Matrix4x4 { public static Matrix4x4 identity => new Matrix4x4(); public static Matrix4x4 operator *(Matrix4x4 a, Matrix4x4 b) => a; }
@@ -889,6 +909,7 @@ namespace UnityEngine
         public static GUISkin skin = new GUISkin();
         public static bool enabled = true;   // real: UnityEngine.GUI.enabled
         public static void Box(Rect r, string t, GUIStyle s) { }
+        public static void DrawTexture(Rect r, Texture t) { }
         public static void Label(Rect r, string t, GUIStyle s) { }
         public static bool Button(Rect r, string t, GUIStyle s) => false;
         public static string TextField(Rect r, string t, int max, GUIStyle s) => t;

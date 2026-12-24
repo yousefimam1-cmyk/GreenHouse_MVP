@@ -8,15 +8,24 @@ using UnityEngine;
 public static class Build
 {
     private static Shader litShader;
-    private static readonly Dictionary<string, Material> cache = new Dictionary<string, Material>();
+    private static readonly Dictionary<MatKey, Material> cache = new Dictionary<MatKey, Material>();
 
     /// <summary>Layers to ignore when looking for the ground (Outline, Interactable, Player, Ignore Raycast).</summary>
     public const int NotGroundMask = (1 << 2) | (1 << 6) | (1 << 7) | (1 << 8);
     public static int GroundMask => ~NotGroundMask;
 
+    // The key was a text made of hex colours: 2.9 KB of garbage per vehicle and frame, because lamps ask for their material every frame.
+    private struct MatKey : System.IEquatable<MatKey>
+    {
+        public Color c, e; public float smooth, metal; public bool lit;
+        public bool Equals(MatKey o) => c.r == o.c.r && c.g == o.c.g && c.b == o.c.b && c.a == o.c.a && e.r == o.e.r && e.g == o.e.g && e.b == o.e.b && smooth == o.smooth && metal == o.metal && lit == o.lit;
+        public override bool Equals(object o) => o is MatKey k && Equals(k);
+        public override int GetHashCode() => ((((c.r.GetHashCode() * 31 + c.g.GetHashCode()) * 31 + c.b.GetHashCode()) * 31 + c.a.GetHashCode()) * 31 + smooth.GetHashCode()) * 31 + metal.GetHashCode() + (lit ? e.r.GetHashCode() * 7 + e.g.GetHashCode() : 0);
+    }
+
     public static Material Mat(Color c, float smooth = 0.25f, float metal = 0f, Color? emission = null)
     {
-        string key = ColorUtility.ToHtmlStringRGBA(c) + smooth + metal + (emission.HasValue ? ColorUtility.ToHtmlStringRGB(emission.Value) : "");
+        var key = new MatKey { c = c, e = emission ?? default, smooth = smooth, metal = metal, lit = emission.HasValue };
         if (cache.TryGetValue(key, out var m) && m != null) return m;
         if (metal < 0.3f && smooth <= 0.5f) smooth *= 0.5f;   // painted wood, plaster and cloth are matte: the default sheen read as plastic
         if (litShader == null) litShader = Rp.Lit();   // HDRP/Lit (falls back to URP/Lit, then Standard)

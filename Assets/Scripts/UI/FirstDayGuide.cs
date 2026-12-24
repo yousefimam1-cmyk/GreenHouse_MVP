@@ -26,7 +26,7 @@ public class FirstDayGuide : MonoBehaviour
     public int Mask { get; private set; }
     public bool Finished { get; private set; }
     /// <summary>The card is on screen now.</summary>
-    public bool Shown => canvas != null && canvas.gameObject.activeSelf;
+    public bool Shown => canvas != null && shown;
     public int DoneCount { get { int n = 0; for (int i = 0; i < StepCount; i++) if (IsDone((StepId)i)) n++; return n; } }
 
     private Canvas canvas;
@@ -129,6 +129,7 @@ public class FirstDayGuide : MonoBehaviour
         return true;
     }
 
+    private WellController well;
     private void Update()
     {
         pollTimer -= Time.unscaledDeltaTime;
@@ -138,7 +139,8 @@ public class FirstDayGuide : MonoBehaviour
         // things that were already true when the farm loaded (well running, a greenhouse already healthy)
         if (!Finished && !IsDone(StepId.Well))
         {
-            var w = FindAnyObjectByType<WellController>();
+            if (well == null) well = FindAnyObjectByType<WellController>();
+            var w = well;
             if (w != null && w.IsRunning) Complete(StepId.Well);
         }
         bool want = WantsToShow();
@@ -146,10 +148,20 @@ public class FirstDayGuide : MonoBehaviour
         SetShown(want);
     }
 
+    private bool shown; private CanvasGroup fade;
     private void SetShown(bool on)
     {
         if (on && canvas == null) Build();
-        if (canvas == null || canvas.gameObject.activeSelf == on) return;
+        if (canvas == null || shown == on) return;
+        shown = on;
+        if (fade == null) fade = canvas.gameObject.AddComponent<CanvasGroup>();
+        if (!on && !GameMenu.IsOpen && (UIManager.Instance == null || !UIManager.Instance.IsUIOpened))
+        {   // its time is up: fade out (it was cut off in one frame, a visible pop in the clips)
+            UiTween.Fade(fade, 0f, 0.35f, () => { if (!shown && canvas != null) canvas.gameObject.SetActive(false); });
+            return;
+        }
+        fade.alpha = 1f;
+        UiTween.Fade(fade, 1f, 0.01f);   // ends a fade-out that is still running
         canvas.gameObject.SetActive(on);
         if (on) { Refresh(); UiTween.SlideIn(panel, new Vector2(Loc.IsArabic ? 40f : -40f, 0f)); }
     }

@@ -611,6 +611,22 @@ def _():
             if m and re.search(r'\b[a-zA-Z_]\w*\.\w+\s*=\s*[^=;]+;$', m.group(1)): bad.append(os.path.relpath(p, root) + ':' + str(i))
     return not bad, bad
 
+@test('Update / LateUpdate stay cheap: OnGUI only in GuiHost, no new scene search, LINQ or array per frame (budget: PERF_LINES)')
+def _():
+    PERF_LINES = 14   # lines there today, all behind a timer or a null check; lower it when you remove one
+    bad, lines = [], []
+    pat = r'FindObjectsByType|FindObjectsOfType|GameObject\.Find|GetComponentsInChildren|\.(Where|Select|ToList|ToArray|OrderBy)\(|new\s+\w+\s*\[|new\s*\[\s*\]|new\s+(List|Dictionary|HashSet)<|\.materials?\b'
+    for p, s in code.items():
+        rel = os.path.relpath(p, A)
+        if 'Testing' in rel or 'Editor' in rel or 'Scripts' not in rel: continue
+        if re.search(r'void\s+OnGUI\s*\(', s) and not rel.endswith('GuiHost.cs'): bad.append(rel + ': OnGUI costs garbage every frame even when it draws nothing, use GuiHost')
+        for m in re.finditer(r'void\s+(Update|LateUpdate)\s*\(\s*\)\s*\{', s):
+            i, d = m.end(), 1
+            while d and i < len(s): d += {'{': 1, '}': -1}.get(s[i], 0); i += 1
+            for x in re.finditer(pat, s[m.end():i]): lines.append(f'{rel}:{s[:m.end() + x.start()].count(chr(10)) + 1}: {x.group(0)}')
+    if len(lines) > PERF_LINES: bad += [f'{len(lines)} of {PERF_LINES}:'] + lines
+    return not bad, bad
+
 # ---------------------------------------------------------------- report
 ok = sum(1 for r in results if r[1])
 for name, passed, details in results:

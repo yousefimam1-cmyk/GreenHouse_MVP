@@ -72,8 +72,23 @@ public class Actor : MonoBehaviour
         return null;
     }
 
+    // Called every frame by every actor: these overloads make no array and stop at once while the same loop is playing.
+    private string playKey;
+    public void Play(string a) => PlayOne(a, null, null);
+    public void Play(string a, string b) => PlayOne(a, b, null);
+    public void Play(string a, string b, string c) => PlayOne(a, b, c);
+    private void PlayOne(string a, string b, string c)
+    {
+        if (anim == null || (playKey != null && ReferenceEquals(playKey, a) && playing != null)) return;
+        string clip;
+        if (!clips.TryGetValue(a, out clip) && (b == null || !clips.TryGetValue(b, out clip)) && (c == null || !clips.TryGetValue(c, out clip))) return;
+        if (clip != playing) { anim.CrossFade(clip, BlendTime); playing = clip; }
+        playKey = a;
+    }
+
     public void Play(params string[] keys)
     {
+        playKey = null;
         string c = Clip(keys);
         if (anim == null || c == null || c == playing) return;
         anim.CrossFade(c, BlendTime);
@@ -88,12 +103,17 @@ public class Actor : MonoBehaviour
     private static readonly string[] IdleGestures = { "interact-right", "emote-yes", "pick-up" };
 
     /// <summary>Walk / run clips play at a speed matching how fast the actor really moves (no foot sliding).</summary>
+    private string syncClip; private AnimationState syncState; private bool syncRun;
     private void SyncSpeed(float metresPerSecond)
     {
         if (anim == null || playing == null) return;
-        var st = anim[playing];
+        if (!ReferenceEquals(syncClip, playing))
+        {   // looked up once per clip: this made two strings and a clip search per actor and frame
+            syncClip = playing; syncState = anim[playing];
+            syncRun = playing.IndexOf("run", System.StringComparison.OrdinalIgnoreCase) >= 0 || playing.IndexOf("sprint", System.StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+        var st = syncState; bool run = syncRun;
         if (st == null) return;
-        bool run = playing.ToLowerInvariant().Contains("run") || playing.ToLowerInvariant().Contains("sprint");
         float nominal = (run ? 3.2f : 1.25f) * Mathf.Max(0.3f, transform.lossyScale.y);
         st.speed = Mathf.Clamp(metresPerSecond / nominal, 0.6f, 1.8f);
     }
@@ -102,7 +122,7 @@ public class Actor : MonoBehaviour
     private void IdleVariety()
     {
         if (idleVariety < 0f) idleVariety = Random.Range(6f, 14f);
-        idleVariety -= Time.deltaTime;
+        idleVariety -= dt;
         if (idleVariety > 0f) return;
         idleVariety = Random.Range(8f, 16f);
         string g = IdleGestures[Random.Range(0, IdleGestures.Length)];
@@ -115,20 +135,24 @@ public class Actor : MonoBehaviour
         string c = Clip(key);
         if (anim == null || c == null) return;
         anim.CrossFade(c, 0.15f);
-        playing = c;
+        playing = c; playKey = null;
         wait = seconds;
     }
 
     private void Start() { target = home; wait = Random.Range(0f, 3f); angle = Random.Range(0f, 360f); }
 
+    private float dt, farTime;
     private void Update()
     {
+        // far wanderers and birds move in fewer, longer steps; pets and drivers stay smooth
+        dt = IsPet || mode == ActorMode.FollowPlayer || mode == ActorMode.Driver ? Time.deltaTime : FarTick.Dt(ref farTime, transform.position, GetInstanceID());
+        if (dt <= 0f) return;
         switch (mode)
         {
             case ActorMode.Wander: case ActorMode.Worker: Wander(); break;
             case ActorMode.FollowPlayer: Follow(); break;
             case ActorMode.Fly: Fly(); break;
-            case ActorMode.Stand: if ((wait -= Time.deltaTime) <= 0f) { Play("idle"); IdleVariety(); } break;
+            case ActorMode.Stand: if ((wait -= dt) <= 0f) { Play("idle"); IdleVariety(); } break;
             case ActorMode.Driver:
                 bool show = vehicle != null && (vehicle.IsDriving || vehicle.RemoteDriven);
                 if (model != null && model.activeSelf != show) model.SetActive(show);
@@ -142,7 +166,7 @@ public class Actor : MonoBehaviour
         Vector3 to = target - transform.position; to.y = 0f;
         if (wait > 0f)
         {
-            wait -= Time.deltaTime;
+            wait -= dt;
             if (mode == ActorMode.Worker && wait > 1f) Play("pick-up", "interact-right", "idle"); else Play("idle");
             return;
         }
@@ -180,7 +204,7 @@ public class Actor : MonoBehaviour
 
     private void Fly()
     {
-        angle += speed * 6f * Time.deltaTime;
+        angle += speed * 6f * dt;
         float rad = angle * Mathf.Deg2Rad;
         Vector3 p = home + new Vector3(Mathf.Cos(rad) * radius, flyHeight + Mathf.Sin(rad * 2f) * 2f, Mathf.Sin(rad) * radius);
         Vector3 dir = p - transform.position;
@@ -204,8 +228,8 @@ public class Actor : MonoBehaviour
     private void MoveTowards(Vector3 to, float s)
     {
         Quaternion look = Quaternion.LookRotation(to.normalized);
-        transform.rotation = Quaternion.RotateTowards(transform.rotation, look, 240f * Time.deltaTime);
-        Vector3 next = transform.position + transform.forward * s * Time.deltaTime;
+        transform.rotation = Quaternion.RotateTowards(transform.rotation, look, 240f * dt);
+        Vector3 next = transform.position + transform.forward * s * dt;
         // Pets look for the ground just around their feet (a ray from 60 m up put them on roofs and greenhouses).
         transform.position = IsPet || mode == ActorMode.FollowPlayer ? Build.GroundNear(next) : Build.OnGround(next);
     }

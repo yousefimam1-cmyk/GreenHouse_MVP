@@ -45,12 +45,14 @@ public class TownWalker : MonoBehaviour
         if (a != null) a.Play("sit", "idle");
     }
 
+    private float farTime;
     private void Update()
     {
         if (actor == null) return;
         if (sitting) { actor.Play("sit", "idle"); return; }
         if (path.Count < 2) return;
-        float dt = Time.deltaTime;
+        float dt = FarTick.Dt(ref farTime, transform.position, GetInstanceID());
+        if (dt <= 0f) return;
         if (wait > 0f)
         {
             wait -= dt;
