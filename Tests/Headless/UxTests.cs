@@ -631,7 +631,7 @@ static class UxTests
         Loc.SetLanguage(Language.English);
         shop.Close();
         UnityEngine.InputSystem.Keyboard.current = kb0;
-        T.Check("Shop: icons for the usual ids", ItemCard.IconFor("cow") == "animal_cow" && ItemCard.IconFor("seed_wheat") == "crop_wheat" && ItemCard.IconFor("feed") == "warehouse" && ItemCard.IconFor("nothing_like_this") == "star");
+        T.Check("Shop: icons for the usual ids", ItemCard.IconFor("cow") == "animal_cow" && ItemCard.IconFor("seed_wheat") == "crop_wheat" && ItemCard.IconFor("feed") == "shop_feed" && ItemCard.IconFor("nothing_like_this") == "star");
 
         Console.WriteLine("UX: storage cards");
         eco.AddGood("wheat", 40f); eco.AddGood("eggs", 12f);
