@@ -91,7 +91,7 @@ namespace StarterAssets
 			get
 			{
 #if ENABLE_INPUT_SYSTEM
-				return _playerInput == null || _playerInput.currentControlScheme == "KeyboardMouse";
+				return TouchInput.Active || _playerInput == null || _playerInput.currentControlScheme == "KeyboardMouse";
 #else
 				return true;
 #endif

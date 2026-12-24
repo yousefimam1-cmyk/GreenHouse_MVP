@@ -938,7 +938,7 @@ namespace UnityEngine
     public struct Rect { public float x, y, width, height; public Rect(float x, float y, float w, float h) { this.x = x; this.y = y; width = w; height = h; } }
     public static class Screen
     {
-        public static int width = 1920, height = 1080;
+        public static int width = 1920, height = 1080, sleepTimeout; public static float dpi = 96f; public static Rect? FakeSafe; public static Rect safeArea => FakeSafe ?? new Rect(0f, 0f, width, height);
         // Settings > Display (fake: remembers the last call)
         public static Resolution[] resolutions = { new Resolution { width = 1280, height = 720 }, new Resolution { width = 1920, height = 1080 }, new Resolution { width = 2560, height = 1440 } };
         public static Resolution currentResolution => new Resolution { width = 2560, height = 1440 };

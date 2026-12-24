@@ -1181,6 +1181,7 @@ static class Program
         UxTests.Run();         // UX pass: Arabic line wrapping, tweens, cutscenes, day summary, first-day guide (Tests/Headless/UxTests.cs)
         StoryTests.Run(); SpotTests.Run(); FazaTests.Run();
         CoopTests.Run();       // co-op over a bad connection: late join, permissions, reconnect, budget (Tests/Headless/CoopTests.cs)
+        TouchTests.Scene();    // phone and tablet layer in the running farm
         PlaythroughTests.Run();   // whole careers as three kinds of player + the fixes they led to (Tests/Headless/PlaythroughTests.cs)
         AudioTests.Run();      // score state machine, silences, ducking, places, no doubled music after loading (Tests/Headless/AudioTests.cs)
 
@@ -2569,18 +2570,6 @@ static class ArtTests
         T.Check("Master volume drives the listener", Math.Abs(AudioListener.volume - 0.4f) < 0.001f);
         MazraaAudio.SetMaster(1f);
 
-        Console.WriteLine("Touch controls");
-        T.Check("No touch UI on desktop", !TouchControls.Instance.Active);
-        TouchControls.ForceShow = true;
-        var tc = new GameObject("TouchTest").AddComponent<TouchControls>();
-        FakeEngine.Tick(0.1f);
-        var sticks = tc.GetComponentsInChildren<UnityEngine.InputSystem.OnScreen.OnScreenStick>(true);
-        var buttons = tc.GetComponentsInChildren<UnityEngine.InputSystem.OnScreen.OnScreenButton>(true);
-        T.Check("Touch UI: 2 sticks, 10+ buttons", tc.Active && sticks.Length == 2 && buttons.Length >= 10, sticks.Length + " sticks, " + buttons.Length + " buttons");
-        T.Check("Sticks drive the gamepad sticks", sticks.Any(s => s.controlPath == "<Gamepad>/leftStick") && sticks.Any(s => s.controlPath == "<Gamepad>/rightStick"));
-        T.Check("Drive pad uses WASD", new[] { "w", "a", "s", "d" }.All(k => buttons.Any(b => b.controlPath == "<Keyboard>/" + k)));
-        TouchControls.ForceShow = false;
-        UnityEngine.Object.Destroy(tc.gameObject);
     }
 
     static bool LocHas(string en)

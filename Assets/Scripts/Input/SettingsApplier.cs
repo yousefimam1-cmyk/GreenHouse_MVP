@@ -46,7 +46,7 @@ public class SettingsApplier : MonoBehaviour
     {
         Vector2 refRes = UiReference;
         foreach (var s in FindObjectsByType<CanvasScaler>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            if (s != null && s.uiScaleMode == CanvasScaler.ScaleMode.ScaleWithScreenSize) s.referenceResolution = refRes;
+            if (s != null && s.uiScaleMode == CanvasScaler.ScaleMode.ScaleWithScreenSize) s.referenceResolution = TouchUi.Reference(s.name, refRes);
     }
 
     /// <summary>Hide part of the wandering / flying ambient actors (cat, horses, eagles, market buyers, villagers).</summary>
@@ -87,7 +87,7 @@ public class SettingsApplier : MonoBehaviour
         if (rescanTimer >= 2f)
         {
             rescanTimer = 0f;
-            if (GameSettings.UiScale != 100) ApplyUiScale();   // canvases built later (shops, panels)
+            if (GameSettings.UiScale != 100 || TouchInput.Available) ApplyUiScale();   // canvases built later (shops, panels)
             if (GameSettings.CameraFov > 0 || GameSettings.ViewDistance > 0)
                 foreach (var cam in FindObjectsByType<Camera>(FindObjectsSortMode.None)) GraphicsEnhancer.ConfigureView(cam);
         }

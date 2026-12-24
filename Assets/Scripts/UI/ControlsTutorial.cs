@@ -333,6 +333,7 @@ public class ControlsTutorial : MonoBehaviour
     /// <summary>Key tokens of the step for the device in use ("[W] [A] [S] [D]"); KeyPrompt draws them as caps.</summary>
     public string Keys()
     {
+        if (TouchInput.Active) return "";   // the buttons are on the screen
         bool pad = GameInput.UsingGamepad;
         switch (Step)
         {

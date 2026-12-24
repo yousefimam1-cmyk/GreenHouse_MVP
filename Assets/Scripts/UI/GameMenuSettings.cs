@@ -83,7 +83,7 @@ public partial class GameMenu
             case SettingsTab.Display: rows = DisplayRows(); reset = GameSettings.ResetDisplayDefaults; break;
             case SettingsTab.Graphics: rows = GraphicsRows(); reset = GameSettings.ResetGraphicsDefaults; break;
             case SettingsTab.Sound: rows = SoundRows(); reset = GameSettings.ResetSoundDefaults; break;
-            case SettingsTab.Controls: rows = ControlSettingRows(); reset = GameSettings.ResetControlsDefaults; break;
+            case SettingsTab.Controls: rows = GameSettings.TouchRows(ControlSettingRows()); reset = () => { GameSettings.ResetControlsDefaults(); GameSettings.ResetTouchDefaults(); }; break;
             default: rows = AccessibilityRows(); reset = GameSettings.ResetAccessibilityDefaults; break;
         }
         rows.Add(MenuRow.Button(() => UiText.T("Reset to defaults"), () => { reset(); list.Refresh(); }));

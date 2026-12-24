@@ -177,6 +177,7 @@ public static partial class GameSettings
     /// <summary>Short controller rumble (ignored when Vibration is off or no pad is used).</summary>
     public static void Rumble(float low, float high, float seconds)
     {
+        if (TouchInput.Active) { TouchHaptics.Play(Mathf.RoundToInt(seconds * 300f), Mathf.Max(low, high)); return; }
         var pad = Gamepad.current;
         if (pad == null || !Vibration || !GameInput.UsingGamepad) return;
         try { pad.SetMotorSpeeds(Mathf.Clamp01(low), Mathf.Clamp01(high)); } catch (Exception) { return; }
@@ -254,7 +255,7 @@ public static partial class GameSettings
                 }
             }
             QualitySettings.vSyncCount = VSync ? 1 : 0;
-            Application.targetFrameRate = FpsLimit > 0 ? FpsLimit : -1;
+            Application.targetFrameRate = MobileLifecycle.FrameRate(FpsLimit);
             QualitySettings.globalTextureMipmapLimit = TextureQuality;
             if (LodBias > 0) QualitySettings.lodBias = LodBias / 100f;
         }

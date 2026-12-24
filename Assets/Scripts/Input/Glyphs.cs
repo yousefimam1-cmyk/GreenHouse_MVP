@@ -118,6 +118,8 @@ public static class Glyphs
     public static string Apply(string text)
     {
         if (string.IsNullOrEmpty(text) || text.IndexOf('[') < 0) return text;
+        if (TouchPrompt.KeepKeys) return text;                         // the touch layer reads the key names itself
+        if (TouchInput.Active) return TouchPrompt.Strip(text);         // no keys on a phone
         var sb = new StringBuilder(text.Length + 16);
         int i = 0;
         while (i < text.Length)

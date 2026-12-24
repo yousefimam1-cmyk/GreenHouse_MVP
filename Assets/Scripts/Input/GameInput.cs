@@ -219,13 +219,16 @@ public static class GameInput
         bool padUsed = pad != null && PadActive(pad);
         bool keysUsed = false;
         var kb = Keyboard.current;
-        if (kb != null && kb.anyKey != null && kb.anyKey.wasPressedThisFrame) keysUsed = true;
+        // the touch layer's own keyboard and Android's back button (Escape) are not somebody typing
+        if (kb != null && kb != TouchKeys.Device && kb.anyKey != null && kb.anyKey.wasPressedThisFrame && !(TouchInput.Available && kb.escapeKey != null && kb.escapeKey.wasPressedThisFrame)) keysUsed = true;
         var mouse = Mouse.current;
         if (mouse != null)
         {
             var d = mouse.delta.ReadValue();
             if (d.x * d.x + d.y * d.y > 9f || mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame) keysUsed = true;
         }
+        if (TouchInput.Track(TouchControls.Instance != null && TouchControls.Instance.Touching, padUsed, keysUsed && !TouchControls.ForceShow)) Bump();
+        if (TouchInput.Active) { padUsed = false; keysUsed = true; }
         bool ps = pad != null && IsPlayStationPad(pad);
         bool usePad = padUsed ? true : keysUsed ? false : UsingGamepad;
         if (usePad != UsingGamepad || ps != IsPlayStation)

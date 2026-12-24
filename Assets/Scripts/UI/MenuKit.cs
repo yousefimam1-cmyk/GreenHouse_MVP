@@ -190,7 +190,7 @@ public class MenuList
         r.button = MenuKit.Button(list, "Row " + index, () => { Selected = rows.IndexOf(r); if (r.IsEnabled && r.confirm != null) r.confirm(); Refresh(); }, out r.bg);
         r.button.onHover = () => { int i = rows.IndexOf(r); if (i >= 0 && i != Selected && r.IsEnabled) { Selected = i; Refresh(); } };
         r.rt = (RectTransform)r.button.transform;
-        r.rt.gameObject.AddComponent<LayoutElement>().minHeight = r.height > 0f ? r.height : r.label != null && r.label().Contains("\n") ? 84 : 52;   // two-line rows (map / start choice)
+        r.rt.gameObject.AddComponent<LayoutElement>().minHeight = TouchUi.RowHeight(r.height > 0f ? r.height : r.label != null && r.label().Contains("\n") ? 84 : 52);   // two-line rows (map / start choice)
         if (r.accent != null)
         {
             var bar = MenuKit.Rect("Accent", r.rt, typeof(Image));
@@ -240,11 +240,12 @@ public class MenuList
         footer.alignment = title.alignment;
         // Long lists (achievements, controls) show a window of rows around the selection, so they always fit on screen
         // and scroll with the keyboard / D-pad / stick.
-        int first = rows.Count > MaxVisible ? Mathf.Clamp(Selected - MaxVisible / 2, 0, rows.Count - MaxVisible) : 0;
+        int most = TouchUi.MenuRows(MaxVisible);
+        int first = rows.Count > most ? Mathf.Clamp(Selected - most / 2, 0, rows.Count - most) : 0;
         for (int i = 0; i < rows.Count; i++)
         {
             var r = rows[i];
-            bool visible = i >= first && i < first + MaxVisible;
+            bool visible = i >= first && i < first + most;
             if (r.rt != null && r.rt.gameObject.activeSelf != visible) r.rt.gameObject.SetActive(visible);
             bool on = r.IsEnabled;
             Loc.ApplyFont(r.text);
@@ -306,6 +307,7 @@ public class MenuList
         b.pivot = new Vector2(x > 0 ? 0f : 1f, 0.5f);
         b.sizeDelta = new Vector2(44, 40);
         b.anchoredPosition = new Vector2(x, 0);
+        TouchUi.Grow(b.GetComponent<Image>(), 44f, 40f);
     }
 
     private void Move(int dir)
