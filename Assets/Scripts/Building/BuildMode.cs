@@ -156,6 +156,7 @@ public class BuildMode : MonoBehaviour
             if (B(pad.rightTrigger)) Raise(1); if (B(pad.leftTrigger)) Raise(-1);
             held |= pad.buttonSouth != null && pad.buttonSouth.isPressed;
         }
+        allKeys = shift || (pad != null && pad.leftTrigger != null && pad.leftTrigger.isPressed);
         // keep the button down and walk along: walls, floors and fences go on in a row
         repeat -= Time.unscaledDeltaTime;
         if (held && repeat <= 0f && Current == Tool.Build && snapped && Ghost != null && Reason.Length == 0 && (Ghost.pos - lastPlaced).sqrMagnitude > 1f && lastPlaced.y > -9000f) Do();
@@ -372,6 +373,7 @@ public class BuildMode : MonoBehaviour
         Show(mark, true);
     }
     private int marked;
+    private bool allKeys;   // Shift (or left trigger on a gamepad) held: the full key list instead of the four main ones
 
     private void LookPlan(BuildSite s, Vector3 at)
     {
@@ -489,7 +491,7 @@ public class BuildMode : MonoBehaviour
     {
         bad = false;
         if (Time.unscaledTime < saidUntil && said.Length > 0) { bad = said == Reason; return said; }
-        if (Reason.Length > 0) { bad = true; return "✕ " + Reason; }
+        if (Reason.Length > 0) { bad = true; return Reason; }
         switch (Current)
         {
             case Tool.Build: return Ghost == null ? "" : Loc.Raw("Fits here");
@@ -519,7 +521,7 @@ public class BuildMode : MonoBehaviour
         }
         var h = BuildComfort.Home;
         sb.Append('\n').Append("<size=85%><color=" + UiTheme.DimHex + ">").Append(Loc.Display(Loc.Raw("Home") + ": " + Loc.Raw(h.Level) + " " + h.score + "/100" + Missing(h) + "   ·   " + s.Pieces.Count + " " + Loc.Raw("parts"))).Append("</color></size>");
-        if (!TouchOn) sb.Append("\n<size=75%><color=" + UiTheme.MutedHex + ">").Append(Loc.T(GameInput.UsingGamepad
+        if (!TouchOn) sb.Append("\n<size=85%><color=" + UiTheme.DimHex + ">").Append(Loc.T(!allKeys ? (GameInput.UsingGamepad ? "A: do   X: turn   Y: material   LB / RB: part" : "Click: do   R: turn   Wheel: part   F: material   (hold Shift: all keys)") : GameInput.UsingGamepad
             ? "A: do   X: turn   Y: material   LB / RB: part   D-pad: tool, group   LT / RT: height   L3: undo   R3: snapping   B: close"
             : "Click: do   Right click: pick   Wheel: part   Shift + wheel, R: turn   F: material   Q: style   X: snapping   PgUp / PgDn: height   Backspace: undo   Esc: close")).Append("</color></size>");
         return sb.ToString();

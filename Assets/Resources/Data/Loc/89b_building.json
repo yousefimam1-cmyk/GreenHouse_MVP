@@ -419,6 +419,14 @@
   {
    "en": "min",
    "ar": "دقيقة"
+  },
+  {
+   "en": "A: do   X: turn   Y: material   LB / RB: part",
+   "ar": "A: نفّذ   X: لف   Y: المادة   LB / RB: القطعة"
+  },
+  {
+   "en": "Click: do   R: turn   Wheel: part   F: material   (hold Shift: all keys)",
+   "ar": "نقرة: نفّذ   R: لف   العجلة: القطعة   F: المادة   (استمر على Shift: كل الأزرار)"
   }
  ]
 }
