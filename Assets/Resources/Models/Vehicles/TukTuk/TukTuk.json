@@ -1,0 +1,76 @@
+{
+ "id": "TukTuk",
+ "maker": "Barseem",
+ "makerAr": "برسيم",
+ "model": "T-3",
+ "modelAr": "ت-3",
+ "seats": 4,
+ "massEmptyKg": 380,
+ "massFullKg": 760,
+ "extraNodes": {
+  "Fork_Front": "front fork and mudguard, turn about its local up axis with the steering; SteeringWheel is a handlebar"
+ },
+ "size": {
+  "length": 2.792,
+  "width": 1.444,
+  "height": 1.747
+ },
+ "wheelbase": 2.0,
+ "track": 1.08,
+ "wheelRadius": 0.21,
+ "wheelWidth": 0.115,
+ "wheels": {
+  "Front": [
+   0,
+   0.21,
+   1.0
+  ],
+  "Back_R": [
+   0.54,
+   0.21,
+   -1.0
+  ],
+  "Back_L": [
+   -0.54,
+   0.21,
+   -1.0
+  ]
+ },
+ "anchors": {
+  "Driver": [
+   0,
+   0.8,
+   0.0
+  ],
+  "CabCam": [
+   0,
+   1.42,
+   -0.05
+  ],
+  "Exit": [
+   -1.2,
+   0,
+   0.2
+  ],
+  "Exhaust": [
+   0.3,
+   0.27,
+   -1.53
+  ],
+  "Hitch": [
+   0,
+   0.3,
+   -1.45
+  ]
+ },
+ "triangles": [
+  22260,
+  6972,
+  958
+ ],
+ "liveries": {
+  "": "TukTuk",
+  "Red": "TukTuk_Red"
+ },
+ "note": "Vectors are Unity root space (x right, y up, z forward). The wheel nodes are empties; their meshes are Tyre_*_LOD0..2 children."
+}

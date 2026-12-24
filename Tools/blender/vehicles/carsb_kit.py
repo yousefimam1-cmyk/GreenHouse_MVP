@@ -278,7 +278,7 @@ class Car:
         b = s.looks[base or name]; s.looks[name] = (b[0], rgb or b[1], b[2] if metal is None else metal, b[3] if smooth is None else smooth, b[4] if tint is None else tint)
     def add(s, obj, look, V, N, F, UV, name=None, lod=1, den=1.0, E=None, share=False):
         """lod = highest level that still has this chunk"""
-        name = name or look; i = s.count.get(name, 0); s.count[name] = i + 1
+        name = f'{name or look}:{look}'; i = s.count.get(name, 0); s.count[name] = i + 1
         if s.lod > lod or len(F) == 0: return
         V, N, F, UV = np.asarray(V, float), np.asarray(N, float), np.asarray(F, int), np.asarray(UV, float)
         g = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); a = np.linalg.norm(g, axis=1)

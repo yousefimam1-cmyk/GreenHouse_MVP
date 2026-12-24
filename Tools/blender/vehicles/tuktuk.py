@@ -10,7 +10,7 @@ def body(c):
     c.look('paint', (.055, .30, .31)); c.look('paint2', (.84, .74, .50)); c.look('cloth', (.50, .11, .09)); c.look('seat', (.36, .10, .08)); c.look('wheelpaint', (.72, .66, .50)); c.look('cloth2', (.86, .66, .20)); c.look('cloth3', (.08, .34, .36))
     # nose cowl
     N = pt_front(Band(lambda y, z: nw(y) * (.93 + .07 * sstep(.3, .6, z)), lambda x, z: nf(z) - .55 * x**2 - 1.2 * x**4, lambda x, z: 0 * z - .5, lambda z: nf(z) - .26, -.2, lambda z: .24 + 0 * z, .3, lambda x, y: 1.075 + 0 * x, r=.05, zref=.7, end=80))
-    ns = N.strip(0, N.k[3], .345).difference(N.side(sbox(-3, 0, .47, 2))).difference(N.side(fpoly([(.60, .2), (1.4, .2), (1.4, .43), (1.16, .46, .1), (.74, .46, .12)])))
+    ns = N.strip(0, N.k[3], .345).difference(N.side(sbox(-3, 0, .47, 2))).difference(N.side(fpoly([(1.4, .2), (1.4, .43), (1.16, .46, .1), (.62, .44, .12), (.62, .2)])))
     ns = ns.difference(N.frontv(rrect(0, .3, .40, .42, .16)))
     lo = N.frontv(ell(.135, .640, .088, .080, 20)); mask = N.frontv(rrect(0, .845, .40, .165, .06)); pod = N.frontv(rrect(0, .640, .50, .205, .10))
     c.panel(N, ns.difference(pod).difference(mask), 'paint', name='nose', thick=.016)

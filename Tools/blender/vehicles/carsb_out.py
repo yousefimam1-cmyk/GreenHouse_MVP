@@ -76,7 +76,7 @@ def raster(car, size, names):
     lk = np.full((size, size), -1, np.int16); nm = np.full((size, size), -1, np.int16)
     for c in car.chunks:
         if car.looks[c.look][0] not in ATLAS: continue
-        li, ni = names[0].setdefault(c.look, len(names[0])), names[1].setdefault(c.name.split('.')[0].rstrip('+-'), len(names[1]))
+        li, ni = names[0].setdefault(c.look, len(names[0])), names[1].setdefault(c.name.split(':')[0].split('.')[0].rstrip('+-'), len(names[1]))
         T = c.UV[c.F] * size - 0.5
         for f, t in zip(c.F, T):
             x0, y0 = np.floor(t.min(0) - 0.7).astype(int); x1, y1 = np.ceil(t.max(0) + 0.7).astype(int) + 1
