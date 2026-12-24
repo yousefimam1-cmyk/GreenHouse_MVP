@@ -36,7 +36,7 @@ public static class MazraaMobileSetup
         QualitySettings.SetQualityLevel(now, false);
 
         var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(Folder + "DefaultVolumeProfile.asset");
-        if (profile != null) { VolumeProfileUtils.EnsureAllOverridesForDefaultProfile(profile); EditorUtility.SetDirty(profile); }
+        if (profile != null) CompleteDefaults(profile);
         else Debug.LogWarning("[Mazraa URP] no default volume profile");
         AssetDatabase.SaveAssets();
 
@@ -44,6 +44,26 @@ public static class MazraaMobileSetup
         foreach (var b in bad) Debug.LogError("[Mazraa URP] pink: " + b);
         Debug.Log("[Mazraa URP] setup done: " + QualitySettings.names.Length + " levels, " + (profile != null ? profile.components.Count : 0) + " volume defaults, " + bad.Count + " pink shipped materials.");
         if (bad.Count > 0) throw new BuildFailedException(bad.Count + " shipped materials have no working URP shader, first: " + bad[0]);
+    }
+
+    /// <summary>Every URP volume type must be in the default profile, or a player has no such effect. (URP's own
+    /// VolumeProfileUtils does this only once a pipeline exists, which is never the case in a batch build.)</summary>
+    private static void CompleteDefaults(VolumeProfile profile)
+    {
+        profile.components.RemoveAll(c => c == null);
+        foreach (var t in TypeCache.GetTypesDerivedFrom<VolumeComponent>())
+        {
+            string asm = t.Assembly.GetName().Name;
+            if (t.IsAbstract || t.IsDefined(typeof(ObsoleteAttribute), false) || profile.Has(t)) continue;
+            if (asm != "Unity.RenderPipelines.Universal.Runtime" && asm != "Unity.RenderPipelines.Core.Runtime") continue;
+            if (!SupportedOnRenderPipelineAttribute.IsTypeSupportedOnRenderPipeline(t, typeof(UniversalRenderPipelineAsset))) continue;
+            var c = profile.Add(t, true);
+            c.name = t.Name;
+            AssetDatabase.AddObjectToAsset(c, profile);
+        }
+        foreach (var need in new[] { typeof(Tonemapping), typeof(ColorAdjustments), typeof(Bloom), typeof(WhiteBalance), typeof(Vignette), typeof(ShadowsMidtonesHighlights) })
+            if (!profile.Has(need)) throw new BuildFailedException("[Mazraa URP] default profile has no " + need.Name);
+        EditorUtility.SetDirty(profile);
     }
 
     private static List<string> Pink()
