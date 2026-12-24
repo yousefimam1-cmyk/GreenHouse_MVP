@@ -1,0 +1,27 @@
+#!/bin/bash
+# smoke.sh <apk> <outdir>: install and start the APK on the running emulator, take pictures, fail on a crash.
+apk=$1; out=$2; mkdir -p "$out"; pkg=com.almadarek.mazraa
+adb wait-for-device
+echo "abis: $(adb shell getprop ro.product.cpu.abilist)  android: $(adb shell getprop ro.build.version.release)" | tee "$out/smoke.txt"
+adb logcat -G 16M; adb logcat -c
+timeout 600 adb install -r -g "$apk" 2>&1 | tee -a "$out/smoke.txt"
+adb shell pm path $pkg | grep -q package: || { echo "::error::not installed"; exit 1; }
+act=$(adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $pkg | tail -1 | tr -d '\r')
+echo "start $act" | tee -a "$out/smoke.txt"
+timeout 120 adb shell am start -W -n "$act" 2>&1 | tee -a "$out/smoke.txt"
+alive=1
+for i in $(seq 1 24); do
+  sleep 20
+  pid=$(adb shell pidof $pkg | tr -d '\r')
+  echo "$((i*20)) s: pid ${pid:-GONE}" | tee -a "$out/smoke.txt"
+  [ -n "$pid" ] || { alive=0; break; }
+  case $i in 1|2|3|5|8|12|16|20|24) timeout 60 adb exec-out screencap -p > "$out/s$(printf %03d $((i*20))).png";; esac
+  # wake the title screen and press in the middle once it has had time to load
+  [ $i -eq 9 ] && adb shell input tap 1200 540
+done
+adb shell dumpsys meminfo $pkg > "$out/meminfo.txt" 2>&1
+adb logcat -d > "$out/logcat.txt"
+grep -E ' (Unity|CRASH|DEBUG|AndroidRuntime|ActivityManager|ActivityTaskManager|libc)( |:)' "$out/logcat.txt" | grep -vE 'broadcast|Start proc' > "$out/unity.txt"
+grep -E 'Unity' "$out/unity.txt" | head -60
+echo "--- errors"; grep -E ' [EF] ' "$out/unity.txt" | cut -c1-240 | sort -k6 | uniq -c -f5 | sort -rn | head -40
+[ $alive = 1 ] || { echo "::error::the game process ended"; exit 1; }

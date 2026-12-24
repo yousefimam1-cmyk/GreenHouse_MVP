@@ -1,28 +1,39 @@
-# Builds Mazraa.apk for Android phones (IL2CPP, ARM64) and uploads it as a downloadable artifact.
-# One-time setup (repo Settings > Secrets and variables > Actions):
-#   UNITY_LICENSE (contents of your Unity_v20xx.ulf), UNITY_EMAIL, UNITY_PASSWORD.
-# Then: Actions tab > "Android build" > Run workflow. When it finishes, download "Mazraa-Android" from the run
-# page, unzip and install Mazraa.apk on the phone (allow "install unknown apps"). The APK is debug-signed:
-# for Google Play, set a keystore in Player Settings > Publishing Settings and build an .aab instead.
+# Builds a TEST APK for Android phones (IL2CPP, ARM64, URP) and starts it once in an emulator.
+# Get it: Actions > "Android build" > newest green run > artifact "Mazraa-Android" > unzip > install Mazraa.apk
+# ("allow unknown apps"). Debug-signed with a key made on the build machine: a newer test APK needs the old one uninstalled
+# first. Not for Google Play.
+# HDRP does not run on Android, so the job turns its own checkout into the URP project first (nothing is committed):
+# Tools/mobile/to_urp.py, or the bare Tools/android/urp_fallback.py while that one is missing.
 name: Android build
 on:
-  workflow_dispatch:   # manual only: HDRP does not support Android ("Platform Android is not supported with HDRP"), every push failed
+  workflow_dispatch:
+  push:
+    branches: ['feat/mobile-apk']
+permissions:
+  contents: read
 concurrency:
-  group: android
+  group: android-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - name: Free disk space
-        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android || true
-      - uses: actions/cache@v4
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/share/swift || true
+          df -h /
+      - name: Turn this checkout into the phone (URP) project
+        run: |
+          if [ -f Tools/mobile/to_urp.py ]; then python3 Tools/mobile/to_urp.py --yes-modify-checkout
+          else python3 Tools/android/urp_fallback.py --yes-modify-checkout; fi
+          git status --short | wc -l
+      - uses: actions/cache/restore@v4
         with:
           path: Library
-          key: Library-Android-${{ hashFiles('Packages/packages-lock.json') }}
-          restore-keys: Library-Android-
+          key: Library-AndroidURP-${{ github.run_id }}
+          restore-keys: Library-AndroidURP-
       - uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -32,8 +43,56 @@ jobs:
           targetPlatform: Android
           buildMethod: MazraaBuild.Android
           androidExportType: androidPackage
+          versioning: None
+          allowDirtyBuild: true
+          customParameters: -mazraaVersionCode ${{ github.run_number }}
       - uses: actions/upload-artifact@v4
         with:
           name: Mazraa-Android
           path: build/Android/Mazraa.apk
+          compression-level: 0
+          retention-days: 30
           if-no-files-found: error
+      - name: Keep the import cache small
+        if: always()
+        run: sudo rm -rf Library/Bee Library/PlayerDataCache Library/BuildPlayerData; sudo chown -R "$USER" Library; du -sh Library; df -h /
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: Library
+          key: Library-AndroidURP-${{ github.run_id }}
+  check:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: Tools/android }
+      - uses: actions/download-artifact@v4
+        with: { name: Mazraa-Android, path: apk }
+      - name: What is in the APK
+        run: bash Tools/android/inspect.sh apk/Mazraa.apk out
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      # The APK is ARM64 only; x86_64 Google images of Android 11+ translate ARM64 code, so the very same file can be started.
+      - uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 6144M
+          heap-size: 1024M
+          disk-size: 8G
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -camera-back none -gpu swiftshader_indirect
+          disable-animations: true
+          script: bash Tools/android/smoke.sh apk/Mazraa.apk out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Mazraa-Android-check
+          path: out
+          retention-days: 30

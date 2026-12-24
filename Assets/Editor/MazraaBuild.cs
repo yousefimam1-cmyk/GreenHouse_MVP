@@ -52,24 +52,51 @@ public static class MazraaBuild
         return report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded;
     }
 
-    /// <summary>Android APK: IL2CPP, ARM64 only, debug-signed unless a keystore is set in Player Settings.
-    /// Output build/Android/Mazraa.apk. On phones the game shows on-screen controls (TouchControls).</summary>
+    /// <summary>Android APK: IL2CPP, ARM64 only, debug-signed by Unity (no keystore in the project). Output build/Android/Mazraa.apk.
+    /// Needs the URP version of the project: Tools/mobile/to_urp.py on a throw-away checkout (HDRP does not run on Android).
+    /// Command line (CI): -mazraaVersionCode N.</summary>
     [MenuItem("Mazraa/Build Android (.apk)")]
     public static void Android()
     {
         if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
             EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
-        var android = NamedBuildTarget.Android;
-        PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
-        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-        string id = PlayerSettings.GetApplicationIdentifier(android);
-        if (string.IsNullOrEmpty(id) || id.Contains("unity.template")) PlayerSettings.SetApplicationIdentifier(android, "com.almadarek.mazraa");
-        EditorUserBuildSettings.buildAppBundle = false;
+        ApplyBranding();
+        AndroidPlayerSettings();
+        // The phone graphics (URP assets, materials, quality tiers) are set up by MazraaMobileSetup.Ensure() when it is there.
+        var setup = System.AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("MazraaMobileSetup")).FirstOrDefault(x => x != null);
+        var ensure = setup != null ? setup.GetMethod("Ensure", System.Type.EmptyTypes) : null;
+        if (ensure != null) ensure.Invoke(null, null);
+        else Debug.LogWarning("[Mazraa Android] MazraaMobileSetup.Ensure not found: building with the plain URP fallback");
+        AssetDatabase.SaveAssets();
         string outDir = "build/Android";
         Directory.CreateDirectory(outDir);
         var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
-        var report = BuildPipeline.BuildPlayer(scenes, outDir + "/Mazraa.apk", BuildTarget.Android, BuildOptions.None);
-        Debug.Log("Mazraa Android build: " + report.summary.result + " -> " + outDir + "/Mazraa.apk");
+        var report = BuildPipeline.BuildPlayer(scenes, outDir + "/Mazraa.apk", BuildTarget.Android, BuildOptions.CompressWithLz4HC);
+        Debug.Log("Mazraa Android build: " + report.summary.result + " -> " + outDir + "/Mazraa.apk in " + report.summary.totalTime.ToString(@"hh\:mm\:ss"));
+        MazraaShaderStripper.LogAndReset();
         if (Application.isBatchMode) EditorApplication.Exit(report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded ? 0 : 1);
+    }
+
+    static void AndroidPlayerSettings()
+    {
+        var android = NamedBuildTarget.Android;
+        PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
+        PlayerSettings.SetIl2CppCompilerConfiguration(android, Il2CppCompilerConfiguration.Release);
+        PlayerSettings.SetIl2CppCodeGeneration(android, Il2CppCodeGeneration.OptimizeSize);
+        PlayerSettings.stripEngineCode = true;
+        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+        PlayerSettings.SetApplicationIdentifier(android, "com.almadarek.mazraa");
+        PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)28;                    // Android 9: every 64-bit phone that can run the game
+        PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
+        PlayerSettings.Android.useCustomKeystore = false;                                 // Unity makes a debug key on the build machine
+        PlayerSettings.Android.forceSDCardPermission = false;
+        PlayerSettings.Android.forceInternetPermission = true;                            // co-op
+        PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+        PlayerSettings.allowedAutorotateToPortrait = PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+        PlayerSettings.allowedAutorotateToLandscapeLeft = PlayerSettings.allowedAutorotateToLandscapeRight = true;
+        EditorUserBuildSettings.buildAppBundle = false;
+        var args = System.Environment.GetCommandLineArgs();
+        int i = System.Array.IndexOf(args, "-mazraaVersionCode");
+        if (i >= 0 && i + 1 < args.Length && int.TryParse(args[i + 1], out int code) && code > 0) PlayerSettings.Android.bundleVersionCode = code;
     }
 }
