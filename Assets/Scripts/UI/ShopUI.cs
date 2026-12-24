@@ -239,7 +239,7 @@ public class ShopUI : MonoBehaviour
         {
             if (held && !holdConsumed && eco.Money >= price)
             {
-                hold += Time.unscaledDeltaTime;
+                hold += Mathf.Min(Time.unscaledDeltaTime, 0.1f);   // one long frame never turns a tap into a hold
                 if (hold >= HoldSeconds) { hold = 0f; holdConsumed = true; Buy(id); }
                 else ShowHold();
             }
@@ -435,7 +435,7 @@ public class ShopUI : MonoBehaviour
         string keys = GameInput.UsingGamepad
             ? Glyphs.Apply(UiText.T(pages.Count > 1 ? "[Enter] Buy   [LB] [RB] Page   [Esc] Close" : "[Enter] Buy   [Esc] Close"))
             : UiText.T(pages.Count > 1 ? "[1-6] Choose   [Enter] Buy   [<- ->] Page   [Esc] Close" : "[1-6] Choose   [Enter] Buy   [Esc] Close");
-        footer.text = keys;
+        footer.text = UiKit.Keycaps(keys);
         footer.alignment = title.alignment;
     }
 }

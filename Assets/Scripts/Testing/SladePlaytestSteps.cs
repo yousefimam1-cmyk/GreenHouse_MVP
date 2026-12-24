@@ -329,7 +329,7 @@ public partial class SladePlaytest
     private IEnumerator CardBody()
     {
         Fast(); var g = FirstDayGuide.Instance; Need(g != null, "no FirstDayGuide");
-        if (ControlsTutorial.Instance != null && ControlsTutorial.Instance.Running)
+        if (ControlsTutorial.Instance != null && ControlsTutorial.Instance.Showing)
         {
             yield return Shot("controls_tutorial"); Note("the first-day card waits behind the controls tutorial; closed with Backspace");
             yield return Tap(Key.Backspace, 0.5f); yield return Frames(20);
@@ -351,12 +351,7 @@ public partial class SladePlaytest
         yield return Use(Nearest<ControllStation>(Body.position), "control station", "station_before");
         Need(UiOpen, "the station panel did not open");
         yield return Real(0.5f); yield return Shot("station_panel");
-        foreach (var m in UIManager.Instance.moduleStatsUI)
-        {
-            var btn = m.optimizeButton != null ? m.optimizeButton.GetComponentInChildren<UnityEngine.UI.Button>() : null;
-            if (btn != null && btn.isActiveAndEnabled && btn.interactable) btn.onClick.Invoke();   // the panel's own button
-            yield return Frames(2);
-        }
+        for (int i = 0; i < 6; i++) yield return Tap(Key.Enter, 0.2f);   // each press tunes a module and moves to the next one
         yield return Shot("station_tuned"); yield return CloseAll();
         Expect(FirstDayGuide.Instance == null || FirstDayGuide.Instance.IsDone(FirstDayGuide.StepId.Tune), "the tune line of the card is not ticked");
     }

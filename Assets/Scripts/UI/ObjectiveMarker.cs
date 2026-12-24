@@ -35,7 +35,7 @@ public class ObjectiveMarker : MonoBehaviour
         distanceText.alignment = TMPro.TextAlignmentOptions.Center;
         distanceText.color = new Color(1f, 0.85f, 0.6f);
         Loc.ExcludeFromScene(distanceText);
-        go.AddComponent<Billboard>();
+        go.AddComponent<Billboard>().keepText = true;
         GameEvents.MissionStarted += OnMission;
     }
 

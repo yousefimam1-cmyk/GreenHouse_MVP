@@ -35,6 +35,7 @@ public class GpsRoute : MonoBehaviour
     private void Start()
     {
         HudLines.Status.Add(HudLine);
+        HudLines.Now(HudLine, 40);
         OpenWorld.Built += Invalidate;
         var go = new GameObject("GPS route");
         go.transform.SetParent(transform, false);

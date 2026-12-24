@@ -132,7 +132,7 @@ public class DaySummary : MonoBehaviour
         if (!IsOpen) return;
         // panels are drawn over this card (shop 60, farm menu 62, pause 90; the card is 46) and Backspace there means "Undo"
         bool covered = GameMenu.IsOpen || (UIManager.Instance != null && UIManager.Instance.IsUIOpened);
-        if (Time.unscaledTime >= closeAt || (!covered && MenuNav.TutorialClose())) Close();
+        if (Time.unscaledTime >= closeAt || (!covered && (MenuNav.TutorialClose() || MenuNav.TutorialNext()))) Close();
     }
 
     /// <summary>Show the card for the last finished day (does nothing before the first night).</summary>

@@ -291,7 +291,7 @@ public class Minimap : MonoBehaviour
         while (pool.Count <= i)
         {
             var icon = MakeIcon(parent, Color.white, 16f, false);
-            var t = MenuKit.Text(icon, 13, Color.black, "Letter");
+            var t = MenuKit.Text(icon, 18, Color.black, "Letter");
             MenuKit.Stretch(t.rectTransform);
             t.alignment = TextAlignmentOptions.Center;
             pool.Add(icon);

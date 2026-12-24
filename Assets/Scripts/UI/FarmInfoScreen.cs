@@ -489,6 +489,30 @@ public class FarmInfoScreen : MonoBehaviour
         return sb.ToString();
     }
 
+    /// <summary>What used to fill the HUD: storage, greenhouse beds and every feature's status line.</summary>
+    private static void AppendDuties(StringBuilder sb)
+    {
+        sb.Append("\n\n").Append(MenuKit.Title(UiText.T("On the farm now")));
+        var eco = EconomyManager.Instance; var gm = GameManager.Instance;
+        if (eco != null) sb.Append('\n').Append(Loc.T("Storage: {0} kg   Feed: {1}", eco.StorageWeight.ToString("F0"), eco.Feed.ToString("F1")));
+        if (gm != null)
+            for (int i = 0; i < gm.Greenhouses.Count; i++)
+            {
+                var gh = gm.Greenhouses[i];
+                if (gh == null) continue;
+                int healthy = gh.HealthyCount, total = gh.Cropbeds.Count;
+                sb.Append("\n<color=").Append(healthy == total ? UiTheme.GoodHex : UiTheme.WarnHex).Append('>')
+                  .Append(Loc.T("{0}: {1}/{2} beds healthy", gh.HasCustomName ? gh.DisplayName : Loc.Raw("Greenhouse") + " " + (i + 1), healthy, total)).Append("</color>");
+            }
+        var pen = AnimalPen.Instance;
+        if (pen != null && pen.AnimalCount > 0) sb.Append('\n').Append(pen.StatusLine());
+        foreach (var line in HudLines.Status)
+        {
+            string l = null; try { l = line(); } catch (System.Exception e) { Debug.LogException(e); }
+            if (!string.IsNullOrEmpty(l)) sb.Append('\n').Append(UiKit.Keycaps(Glyphs.Apply(l)));
+        }
+    }
+
     /// <summary>Farm stats page text (also used by tests).</summary>
     public static string StatsText()
     {
@@ -512,6 +536,7 @@ public class FarmInfoScreen : MonoBehaviour
             int animals = 0; foreach (var a in eco.Data.animals) animals += eco.Owned(a.id);
             sb.Append(Line(UiText.Raw("Animals") + ": " + animals));
         }
+        AppendDuties(sb);
         return sb.ToString();
     }
 }

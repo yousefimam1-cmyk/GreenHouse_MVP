@@ -51,7 +51,8 @@ public class CutsceneDirector : MonoBehaviour
     private Canvas canvas;
     private RectTransform barTop, barBottom;
     private Image fade;
-    private TextMeshProUGUI captionText, skipText;
+    private TextMeshProUGUI captionText;
+    private KeyPrompt skipText;
     private Camera cam;
     private float shotT, shotLen, sinceStart, phaseT, freeFor, prevTimeScale = 1f;
     private Vector3 origin, lookOrigin;
@@ -161,13 +162,14 @@ public class CutsceneDirector : MonoBehaviour
             return;
         }
 
-        sinceStart += dt;
+        sinceStart += Time.unscaledDeltaTime;   // real time: on a slow machine the short "no skipping yet" must not grow
         if (GameMenu.IsOpen) { skipped = true; Finish(); return; }   // the pause menu always wins
         if (glyphVersion != GameInput.Version) RefreshSkipHint();
         switch (phase)
         {
             case Phase.Shots:
-                if (sinceStart > CutsceneMath.SkipGuard && MenuNav.Confirm()) { Skip(); break; }
+                if (MenuNav.Confirm()) skipAsked = true;   // pressed a little early: still counts
+                if (skipAsked && sinceStart > CutsceneMath.SkipGuard) { Skip(); break; }
                 shotT += dt;
                 ApplyPose();
                 SetFade(ShotFade());
@@ -195,7 +197,7 @@ public class CutsceneDirector : MonoBehaviour
     private void Begin(CutsceneDef def)
     {
         BuildUi();
-        Current = def; IsPlaying = true; skipped = false; sinceStart = 0f; freeFor = 0f;
+        Current = def; IsPlaying = true; skipped = skipAsked = false; sinceStart = 0f; freeFor = 0f;
         reduce = GameSettings.ReduceMotion;
         if (def.once) { SaveData.SetInt(SeenPrefix + def.id, 1); SaveData.Save(); }   // saved first: a crash never loops a cutscene
         if (def.trigger == "newGame") toldStory = true;   // (a DLC map keeps its own chapter card: StoryIntro checks that)
@@ -286,7 +288,7 @@ public class CutsceneDirector : MonoBehaviour
         if (WorldPaused) { if (!GameMenu.IsOpen && Time.timeScale == 0f) Time.timeScale = prevTimeScale; WorldPaused = false; }   // an open pause menu restores it itself
         if (UIManager.Instance != null) UIManager.Instance.SetExternalPanel(false);
         barTop.anchorMin = new Vector2(0f, 1f); barBottom.anchorMax = new Vector2(1f, 0f);
-        captionText.text = ""; skipText.text = ""; Caption = "";
+        captionText.text = ""; skipText.Set(""); Caption = "";
         released = true;
     }
 
@@ -331,6 +333,8 @@ public class CutsceneDirector : MonoBehaviour
 
     // ------------------------------------------------------------------ UI
 
+    private bool skipAsked;
+
     private void BuildUi()
     {
         if (canvas != null) return;
@@ -345,7 +349,7 @@ public class CutsceneDirector : MonoBehaviour
         crt.offsetMin = crt.offsetMax = Vector2.zero;
         captionText.alignment = TextAlignmentOptions.Center;
 
-        skipText = MenuKit.Text(canvas.transform, UiTheme.Small, UiTheme.TextDim, "Skip Hint");
+        skipText = KeyPrompt.Create(canvas.transform, UiTheme.Small, "Skip Hint");
         var srt = (RectTransform)skipText.transform;
         srt.anchorMin = new Vector2(0.7f, 1f - BarHeight + 0.03f); srt.anchorMax = new Vector2(0.98f, 0.98f);   // top bar, away from the caption
         srt.offsetMin = srt.offsetMax = Vector2.zero;
@@ -371,11 +375,9 @@ public class CutsceneDirector : MonoBehaviour
     {
         glyphVersion = GameInput.Version;
         if (skipText == null) return;
-        Loc.ApplyFont(skipText);
         bool rtl = Loc.IsArabic;   // bottom corner on the reading side's far end: right in English, left in Arabic
         var srt = (RectTransform)skipText.transform;
         srt.anchorMin = new Vector2(rtl ? 0.02f : 0.7f, 1f - BarHeight + 0.03f); srt.anchorMax = new Vector2(rtl ? 0.3f : 0.98f, 0.98f);
-        skipText.alignment = rtl ? TextAlignmentOptions.Left : TextAlignmentOptions.Right;
-        skipText.text = Glyphs.Apply(UiText.T("[Enter] Skip"));
+        skipText.Set(Glyphs.Apply(UiText.T("[Enter] Skip")), rtl ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
     }
 }

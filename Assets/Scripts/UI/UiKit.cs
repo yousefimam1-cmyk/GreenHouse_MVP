@@ -37,8 +37,8 @@ public static class UiTheme
     public const string AccentHex = "#F2A93B", TextHex = "#F6EDDC", DimHex = "#D8C6A2", MutedHex = "#A6957A", InkHex = "#1A130D",
         GoodHex = "#7CCB6B", WarnHex = "#F2C14E", BadHex = "#E8684A", InfoHex = "#7FB8E6";
     // type scale (px at 1080p)
-    // raised in the UX pass: body 22 and HUD labels 20 at 1080p (they read too small on a TV-distance 1080p screen)
-    public const float Caption = 17f, Small = 20f, Body = 22f, Lead = 26f, Heading = 32f, Display = 44f, Hero = 96f;
+    // raised after the first real pictures at 720p: nothing on screen is under 20 px at 1080p (13 px at 720p)
+    public const float Caption = 20f, Small = 22f, Body = 25f, Lead = 28f, Heading = 34f, Display = 44f, Hero = 96f;
     // spacing: 4 px grid
     public const float S1 = 4f, S2 = 8f, S3 = 12f, S4 = 16f, S5 = 24f, S6 = 32f, S7 = 48f;
     /// <summary>Distance of HUD blocks from the screen edge.</summary>
@@ -277,9 +277,6 @@ public static class UiKit
     }
 
     private const string KeycapOpen = "<mark=#FFFFFF30><b><color=#FFFFFF>", KeycapClose = "</color></b></mark>";
-
-    /// <summary>Notification text on a dark glass plate (TMP &lt;mark&gt;, fades with the text alpha).</summary>
-    public static string Toast(string msg) => string.IsNullOrEmpty(msg) ? msg : "<mark=#0E1114E0>\u00A0\u00A0" + msg.Replace("\n", "\u00A0\u00A0\n\u00A0\u00A0") + "\u00A0\u00A0</mark>";
 
     /// <summary>Small upper-case accent label above a heading or a HUD value.</summary>
     public static string Eyebrow(string s) => "<size=72%><color=" + UiTheme.AccentHex + "><b>" + (Loc.IsArabic ? s : (s ?? "").ToUpperInvariant()) + "</b></color></size>";

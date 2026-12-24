@@ -1,5 +1,12 @@
 {
  "entries": [
+  { "en": "Good", "ar": "تمام" },
+  { "en": "Tune", "ar": "اضبط" },
+  { "en": "[Enter] Tune   [Esc] Close", "ar": "[Enter] اضبط   [Esc] إغلاق" },
+  { "en": "+{0} SAR", "ar": "+{0} ريال" },
+  { "en": "On the farm now", "ar": "وضع المزرعة الحين" },
+  { "en": "Look at the well or a crop bed", "ar": "طالع البير أو حوض الزرع" },
+  { "en": "Walk to the tractor", "ar": "روح للتراكتور" },
   { "en": "[Enter] Skip", "ar": "[Enter] تخطّي" },
   { "en": "Cutscenes", "ar": "المشاهد السينمائية" },
   { "en": "Day summary", "ar": "ملخص اليوم" },

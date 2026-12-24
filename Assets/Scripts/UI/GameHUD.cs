@@ -7,10 +7,10 @@ using UnityEngine.UI;
 
 /// <summary>
 /// On-screen HUD built entirely from code (no scene edits needed), laid out like Farming Simulator's HUD:
-/// top-right clock block (time, day / season, weather + temperature, money) with the farm status / mission and training
-/// panels stacked under it; top-left context help box (the keys for what you are doing now - ContextHelp); bottom-right
-/// vehicle gauge cluster (speed, gear / RPM, fuel / damage / load bars, cruise, implement state); the minimap with field
-/// numbers sits bottom-left (Minimap). Crop reference info shows while a crop bed panel is open; H toggles the help overlay.
+/// top-right clock block (time, day / season, weather + temperature, money) with one goal card under it (the mission, or
+/// the running training) and at most one urgent line (HudLines.Top); one button prompt bottom-centre that nothing covers;
+/// bottom-right vehicle gauge cluster (or the tool in hand, LifeHud); minimap bottom-left. Farm details (storage, beds,
+/// duties) are on the tablet's Stats page. All of it hides while a panel is open; the crop bed card shows then.
 /// Everything mirrors left / right when Arabic is active. Key hints follow the device in use (Glyphs).
 /// Pausing is done by GameMenu (P / Start); NewGame() is called from its menus.
 /// </summary>
@@ -20,12 +20,20 @@ public class GameHUD : MonoBehaviour
 
     private static readonly Color PanelColor = UiTheme.Glass;
     private static readonly Color Accent = UiTheme.Accent;
+    /// <summary>A tutorial step card that takes the place of the goal card while it is on screen (one goal at a time).</summary>
+    public static RectTransform StepCard;
+    public static bool StepCardShown => StepCard != null && StepCard.gameObject.activeInHierarchy;
     /// <summary>Anchor offset of HUD panels: the screen margin minus the shadow margin baked into the panel sprite.</summary>
-    private const float Edge = UiTheme.Margin - UiTheme.ShadowInset;
+    public const float Edge = UiTheme.Margin - UiTheme.ShadowInset;
+    /// <summary>Width of everything in the right column (clock, goal, tutorial step).</summary>
+    public const float ColumnWidth = 400f;
 
     private Canvas canvas;
-    private RectTransform statusPanel, infoPanel, hintPanel, helpPanel, trainingPanel, partnerPanel, truckPanel;
-    private TextMeshProUGUI statusText, infoText, hintText, helpText, trainingText, partnerText, truckText;
+    private RectTransform statusPanel, infoPanel, hintPanel, helpPanel, trainingPanel, truckPanel;
+    private TextMeshProUGUI statusText, infoText, helpText, trainingText, truckText;
+    private KeyPrompt promptKeys;
+    private RectTransform goalBar, goalFill;
+    private string shownGoal;
     private RectTransform arrow, pricePanel, clockPanel;
     private TextMeshProUGUI priceText, clockText, gaugeDetail;
     private RectTransform fuelFill, damageFill, loadFill, rpmFill;
@@ -38,8 +46,7 @@ public class GameHUD : MonoBehaviour
     private readonly List<RectTransform> barRows = new List<RectTransform>();
     private string contextRaw = "";
     private int glyphVersion = -1;
-    private GreenhouseManager partnerGreenhouse;
-    private SponsorFile sponsors;
+    private static SponsorFile sponsors;
     private Cropbed infoBed;
     private float refreshTimer;
 
@@ -53,7 +60,6 @@ public class GameHUD : MonoBehaviour
         if (UIManager.Instance != null)
         {
             UIManager.Instance.OnCropbedPanelChanged += ShowCropInfo;
-            UIManager.Instance.OnControlStationPanelChanged += ShowPartners;
         }
         TextAsset sj = Resources.Load<TextAsset>("Data/sponsors");
         if (sj != null) { try { sponsors = JsonUtility.FromJson<SponsorFile>(sj.text); } catch { sponsors = null; } }
@@ -68,12 +74,16 @@ public class GameHUD : MonoBehaviour
         if (UIManager.Instance != null)
         {
             UIManager.Instance.OnCropbedPanelChanged -= ShowCropInfo;
-            UIManager.Instance.OnControlStationPanelChanged -= ShowPartners;
         }
     }
 
+    /// <summary>A panel (shop, tablet, station, map) is open: the HUD steps aside.</summary>
+    private static bool PanelOpen => UIManager.Instance != null && UIManager.Instance.IsUIOpened;
+    private bool panelWasOpen;
+
     private void Update()
     {
+        if (PanelOpen != panelWasOpen) { panelWasOpen = !panelWasOpen; refreshTimer = 0f; }
         refreshTimer -= Time.unscaledDeltaTime;
         if (refreshTimer <= 0f)
         {
@@ -112,7 +122,7 @@ public class GameHUD : MonoBehaviour
     {
         if (clockPanel == null) return;
         float y = -Edge;
-        column[0] = clockPanel; column[1] = statusPanel; column[2] = trainingPanel;   // (no array per frame)
+        column[0] = clockPanel; column[1] = StepCardShown ? StepCard : statusPanel; column[2] = trainingPanel;   // (no array per frame)
         foreach (var rt in column)
         {
             if (rt == null || !rt.gameObject.activeSelf) continue;
@@ -233,8 +243,9 @@ public class GameHUD : MonoBehaviour
     {
         var v = Vehicle.Current;
         if (truckPanel == null) return;
-        truckPanel.gameObject.SetActive(v != null);
-        if (v == null) return;
+        bool show = v != null && !PanelOpen;
+        if (truckPanel.gameObject.activeSelf != show) truckPanel.gameObject.SetActive(show);
+        if (!show) return;
         RefreshGauges(v);
         if (v is Tractor tractor)
         {
@@ -243,7 +254,7 @@ public class GameHUD : MonoBehaviour
             tb.Append(Loc.Display(Tractor.ImplementName(tractor.ActiveImplement) + ImplementState(tractor)));
             string cruise = CruiseLine(tractor);
             if (cruise != null) tb.Append('\n').Append(cruise);
-            truckText.text = tb.ToString();
+            Put(truckText, tb.ToString());
             var db = new StringBuilder();
             DriveLines(tractor, db);
             gaugeDetail.text = db.ToString().TrimStart('\n');
@@ -259,7 +270,7 @@ public class GameHUD : MonoBehaviour
         if (target != null) sb.Append('\n').Append("<color=").Append(UiTheme.DimHex).Append('>').Append(Loc.Display(where + ": " + dist.ToString("F0") + " m")).Append("</color>");
         string tc = CruiseLine(truck);
         if (tc != null) sb.Append('\n').Append(tc);
-        truckText.text = sb.ToString();
+        Put(truckText, sb.ToString());
         var detail = new StringBuilder();
         DriveLines(truck, detail);
         gaugeDetail.text = detail.ToString().TrimStart('\n');
@@ -360,6 +371,9 @@ public class GameHUD : MonoBehaviour
     private void RefreshClock()
     {
         if (clockText == null) return;
+        bool show = !PanelOpen;
+        if (clockPanel.gameObject.activeSelf != show) clockPanel.gameObject.SetActive(show);
+        if (!show) return;
         Loc.ApplyFont(clockText);
         clockText.alignment = Loc.IsArabic ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.TopRight;
         clockText.text = ClockText();   // kept (hidden) as the plain-text version; the block shows the cells below
@@ -378,26 +392,28 @@ public class GameHUD : MonoBehaviour
 
     private void RefreshContext()
     {
-        if (hintText == null) return;
+        if (promptKeys == null) return;
         // one short prompt, only while something can be used (looked at, or the vehicle's next action)
-        string p = !hintsEnabled || GameMenu.IsOpen ? null : (InteractionController.CurrentPrompt ?? ContextHelp.Prompt());
+        string p = !hintsEnabled || GameMenu.IsOpen || PanelOpen ? null : (InteractionController.CurrentPrompt ?? ContextHelp.Prompt());
         bool show = !string.IsNullOrEmpty(p);
-        if (hintPanel.gameObject.activeSelf != show) hintPanel.gameObject.SetActive(show);
-        if (!show) { contextRaw = ""; return; }
-        Loc.ApplyFont(hintText);
-        hintText.alignment = TextAlignmentOptions.Center;
-        SetContext(Glyphs.Apply(p));
+        if (show) SetContext(Glyphs.Apply(p)); else contextRaw = "";
+        if (hintPanel.gameObject.activeSelf == show) return;
+        hintPanel.gameObject.SetActive(show);
+        if (show) UiTween.Pop(hintPanel, 0.04f, 0.16f);
     }
 
     /// <summary>Context help text shown now (tests).</summary>
-    public string ContextText => hintText != null ? contextRaw : "";
+    public string ContextText => contextRaw;
 
-    /// <summary>Context help: keys drawn as keycaps, one action per line.</summary>
+    /// <summary>The prompt: real key caps next to the action (KeyPrompt).</summary>
     private void SetContext(string raw)
     {
         contextRaw = raw ?? "";
-        hintText.text = UiKit.Keycaps(contextRaw);
+        promptKeys.Set(contextRaw);
     }
+
+    /// <summary>Set a text only when it changed (an unchanged text costs no mesh rebuild).</summary>
+    private static void Put(TMP_Text t, string s) { if (t.text != s) t.text = s; }
     /// <summary>The gauge cluster is showing (in a vehicle).</summary>
     public bool GaugesVisible => truckPanel != null && truckPanel.gameObject.activeSelf;
     /// <summary>Fuel bar fill now (0..1).</summary>
@@ -457,16 +473,30 @@ public class GameHUD : MonoBehaviour
 
         // Layout (1920x1080 reference, scaled 1280x720 .. 4K): clock + money top-right with the farm status under it, key
         // help top-left, vehicle cluster bottom-right, minimap bottom-left (Minimap). Small type, few words.
-        clockPanel = MakePanel("Clock", new Vector2(1, 1), new Vector2(-Edge, -Edge), new Vector2(300, 0), out clockText, UiTheme.Body);
+        clockPanel = MakePanel("Clock", new Vector2(1, 1), new Vector2(-Edge, -Edge), new Vector2(ColumnWidth, 0), out clockText, UiTheme.Body);
         clockText.gameObject.SetActive(false);
         BuildClock();
-        statusPanel = MakePanel("Status", new Vector2(1, 1), new Vector2(-Edge, -170), new Vector2(400, 0), out statusText, UiTheme.Small);
-        infoPanel = MakePanel("CropInfo", new Vector2(0, 0.5f), new Vector2(Edge, 0), new Vector2(460, 0), out infoText, UiTheme.Body);
-        hintPanel = MakePanel("Context help", new Vector2(0.5f, 0), new Vector2(0, 150), new Vector2(560, 0), out hintText, UiTheme.Lead);   // the one button prompt, centre-bottom
-        hintText.lineSpacing = 12f;   // room for the keycap plates
+        statusPanel = MakePanel("Status", new Vector2(1, 1), new Vector2(-Edge, -170), new Vector2(ColumnWidth, 0), out statusText, UiTheme.Small);
+        goalBar = MenuKit.Rect("Goal bar", statusPanel, typeof(Image), typeof(LayoutElement));
+        goalBar.GetComponent<LayoutElement>().preferredHeight = 8f;
+        var gt = goalBar.GetComponent<Image>(); gt.raycastTarget = false;
+        if (!UiKit.Sliced(gt, "bar_track", Color.white)) gt.color = UiTheme.Track;
+        gt.pixelsPerUnitMultiplier = 4f;
+        goalFill = MenuKit.Rect("Fill", goalBar, typeof(Image));
+        goalFill.anchorMin = Vector2.zero; goalFill.anchorMax = Vector2.one; goalFill.offsetMin = goalFill.offsetMax = Vector2.zero;
+        var gf = goalFill.GetComponent<Image>(); gf.raycastTarget = false;
+        if (!UiKit.Sliced(gf, "bar_fill_white", Accent)) gf.color = Accent;
+        gf.pixelsPerUnitMultiplier = 4f;
+        statusPanel.GetComponent<VerticalLayoutGroup>().spacing = UiTheme.S2;
+        infoPanel = MakePanel("CropInfo", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(620, 0), out infoText, UiTheme.Body);
+        // the one button prompt, bottom-centre, as wide as its words
+        hintPanel = MakePanel("Context help", new Vector2(0.5f, 0), new Vector2(0, Edge), new Vector2(0, 0), out var unused, UiTheme.Lead);
+        unused.gameObject.SetActive(false);
+        hintPanel.GetComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        promptKeys = KeyPrompt.Create(hintPanel, UiTheme.Lead);
+        hintPanel.gameObject.SetActive(false);
         helpPanel = MakePanel("Help", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 0), out helpText, UiTheme.Lead);
-        trainingPanel = MakePanel("Training", new Vector2(1, 1), new Vector2(-Edge, -84), new Vector2(400, 0), out trainingText, UiTheme.Small);
-        partnerPanel = MakePanel("Partners", new Vector2(1, 0.5f), new Vector2(-Edge, 0), new Vector2(440, 0), out partnerText, UiTheme.Body);
+        trainingPanel = MakePanel("Training", new Vector2(1, 1), new Vector2(-Edge, -84), new Vector2(ColumnWidth, 0), out trainingText, UiTheme.Small);
         truckPanel = MakePanel("Gauges", new Vector2(1, 0), new Vector2(-Edge, Edge), new Vector2(440, 0), out truckText, UiTheme.Body);   // bottom-right vehicle cluster
         truckText.alignment = TextAlignmentOptions.TopLeft;
         truckPanel.GetComponent<VerticalLayoutGroup>().spacing = UiTheme.S2;
@@ -510,7 +540,6 @@ public class GameHUD : MonoBehaviour
         truckPanel.gameObject.SetActive(false);
         infoPanel.gameObject.SetActive(false);
         helpPanel.gameObject.SetActive(false);
-        partnerPanel.gameObject.SetActive(false);
     }
 
     private RectTransform MakePanel(string name, Vector2 anchor, Vector2 offset, Vector2 size, out TextMeshProUGUI text, float fontSize)
@@ -556,18 +585,14 @@ public class GameHUD : MonoBehaviour
         Mirror(trainingPanel, !rtl);
         Mirror(pricePanel, !rtl);
         Mirror(truckPanel, !rtl);
-        Mirror(infoPanel, rtl);
-        Mirror(partnerPanel, !rtl);
         LayoutCluster(rtl);
-        foreach (var t in new[] { statusText, infoText, helpText, partnerText, gaugeDetail })
+        foreach (var t in new[] { statusText, infoText, helpText, trainingText, gaugeDetail })
         {
             Loc.ApplyFont(t);
             t.alignment = rtl ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
         }
-        Loc.ApplyFont(trainingText);
         Loc.ApplyFont(truckText);
         truckText.alignment = rtl ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
-        trainingText.alignment = TextAlignmentOptions.Top;
         glyphVersion = GameInput.Version;
         RefreshContext();
         RefreshClock();
@@ -575,63 +600,26 @@ public class GameHUD : MonoBehaviour
         RefreshStatus();
         RefreshTraining();
         if (infoBed != null) ShowCropInfo(infoBed);
-        if (partnerGreenhouse != null) ShowPartners(partnerGreenhouse);
     }
 
+    /// <summary>The urgent line under the goal (storm, bite, power short), hidden most of the time.</summary>
     private void RefreshTraining()
     {
-        var sm = ScenarioManager.Instance;
         if (trainingPanel == null) return;
-        if (sm == null || !sm.HasScenarios) { trainingPanel.gameObject.SetActive(false); return; }
-        var d = sm.Selected;
-        var sb = new StringBuilder();
-        sb.Append(Title(Loc.Display(Loc.Raw("Training") + ": " + ScenarioManager.Title(d))));
-        if (sm.Running)
-        {
-            sb.Append('\n').Append(sm.ProgressText());
-        }
-        else
-        {
-            sb.Append('\n').Append(Loc.Display(ScenarioManager.Brief(d)));
-            float best = sm.BestTime(d);
-            if (best >= 0f) sb.Append('\n').Append(Loc.T("Best: {0}s", best.ToString("F0")));
-        }
-        trainingText.text = sb.ToString();
-        // Show while running, or briefly as a menu when nothing else is open.
-        bool uiOpen = UIManager.Instance != null && UIManager.Instance.IsUIOpened;
-        trainingPanel.gameObject.SetActive(sm.Running || !uiOpen);
+        string line = PanelOpen ? null : HudLines.Top();
+        bool show = !string.IsNullOrEmpty(line);
+        if (show) Put(trainingText, UiKit.Keycaps(Glyphs.Apply(line)));
+        if (trainingPanel.gameObject.activeSelf != show) trainingPanel.gameObject.SetActive(show);
     }
 
-    private void ShowPartners(GreenhouseManager gh)
+    /// <summary>Partner brand shown beside a greenhouse module (unshaped), or "".</summary>
+    public static string PartnerName(ModuleType module)
     {
-        partnerGreenhouse = gh;
-        if (partnerPanel == null) return;
-        if (gh == null || sponsors?.slots == null || sponsors.slots.Length == 0) { partnerPanel.gameObject.SetActive(false); return; }
-        var sb = new StringBuilder();
-        sb.Append(Title(Loc.T("Partners")));
+        if (sponsors?.slots == null) return "";
+        string id = module.ToString();
         foreach (var s in sponsors.slots)
-        {
-            bool ar = Loc.IsArabic;
-            string module = Loc.Raw(ModuleLabel(s.module));
-            string name = ar && !string.IsNullOrEmpty(s.nameAr) ? s.nameAr : s.nameEn;
-            string tag = ar && !string.IsNullOrEmpty(s.taglineAr) ? s.taglineAr : s.taglineEn;
-            sb.Append('\n').Append(Loc.Display(module + ": " + name));
-            if (!string.IsNullOrEmpty(tag)) sb.Append("\n<size=80%><color=#BBBBBB>").Append(Loc.Display(tag)).Append("</color></size>");
-        }
-        partnerText.text = sb.ToString();
-        partnerPanel.gameObject.SetActive(true);
-    }
-
-    private static string ModuleLabel(string module)
-    {
-        switch (module)
-        {
-            case "Irrigation": return "Water";
-            case "Nutrient": return "Nutrient";
-            case "Energy": return "Energy";
-            case "ClimateControl": return "Climate Control";
-            default: return module ?? "";
-        }
+            if (s.module == id) return (Loc.IsArabic && !string.IsNullOrEmpty(s.nameAr) ? s.nameAr : s.nameEn) ?? "";
+        return "";
     }
 
     // Move a corner panel to the opposite side for right-to-left reading.
@@ -740,58 +728,49 @@ public class GameHUD : MonoBehaviour
 
     private static string Title(string s) => "<color=#" + ColorUtility.ToHtmlStringRGB(Accent) + "><b>" + s + "</b></color>";
 
+    /// <summary>The one next goal: the running training, else the mission. Two short lines and how far it is (0..1, -1 = no bar).</summary>
+    public static string GoalText(out float progress)
+    {
+        progress = -1f;
+        var sm = ScenarioManager.Instance;
+        if (sm != null && sm.Running) return Title(Loc.T("Training")) + "\n" + sm.ProgressText();
+        var mm = MissionManager.Instance;
+        if (mm == null) return "";
+        if (mm.Missions.Length == 0) return Title(Loc.T(GameModes.Current == GameModes.Mode.Challenge ? "Challenge" : "Free play"));   // no mission chain outside the campaign
+        if (mm.AllDone) return Title(Loc.T("All missions complete - free play"));
+        var m = mm.Current;
+        string s = Title(Loc.Display(MissionManager.Title(m))) + "\n" + Loc.Display(MissionManager.Desc(m));
+        if (m.target > 1f)
+        {
+            float have = Mathf.Min(mm.Progress, m.target);
+            progress = Mathf.Clamp01(have / m.target);
+            s += "\n<size=85%><color=" + UiTheme.DimHex + ">" + have.ToString("N0") + " / " + m.target.ToString("N0") + "</color></size>";
+        }
+        return s;
+    }
+
     private void RefreshStatus()
     {
         if (statusText == null) return;
-        var gm = GameManager.Instance;
-        var sb = new StringBuilder();
-        sb.Append(Title(Loc.T("Mazraa Greenhouse")));
-        // day, time, weather and money: the clock block above (FS layout)
-        if (gm != null)
+        string goal = GoalText(out float progress);
+        bool show = goal != "" && !PanelOpen && !StepCardShown;   // while the controls are taught, that is the goal
+        if (statusPanel.gameObject.activeSelf != show) statusPanel.gameObject.SetActive(show);
+        if (!show) return;
+        Put(statusText, goal);
+        if (goalBar.gameObject.activeSelf != progress >= 0f) goalBar.gameObject.SetActive(progress >= 0f);
+        if (progress >= 0f)
         {
-            sb.Append('\n').Append(Loc.T("Harvested: {0} kg", gm.TotalHarvestKg.ToString("F0")));
-            var eco = EconomyManager.Instance;
-            if (eco != null)
-            {
-                sb.Append('\n').Append(Loc.T("Storage: {0} kg   Feed: {1}", eco.StorageWeight.ToString("F0"), eco.Feed.ToString("F1")));
-                var pen = AnimalPen.Instance;
-                if (pen != null && pen.AnimalCount > 0) sb.Append('\n').Append("<size=85%>").Append(pen.StatusLine()).Append("</size>");
-                foreach (var line in HudLines.Status)
-                {
-                    string l = null; try { l = line(); } catch (System.Exception e) { Debug.LogException(e); }
-                    if (!string.IsNullOrEmpty(l)) sb.Append('\n').Append("<size=85%>").Append(l).Append("</size>");
-                }
-            }
-            for (int i = 0; i < gm.Greenhouses.Count; i++)
-            {
-                var gh = gm.Greenhouses[i];
-                if (gh == null) continue;
-                string label = gh.HasCustomName ? gh.DisplayName : Loc.Raw("Greenhouse") + " " + (i + 1);
-                int healthy = gh.HealthyCount, total = gh.Cropbeds.Count;
-                string color = healthy == total ? "#8CD95A" : "#F2B84B";
-                sb.Append('\n').Append("<color=").Append(color).Append('>')
-                  .Append(Loc.T("{0}: {1}/{2} beds healthy", label, healthy, total))
-                  .Append("</color>");
-            }
+            bool rtl = Loc.IsArabic;   // fills towards the reading direction
+            goalFill.anchorMin = new Vector2(rtl ? 1f - progress : 0f, 0f); goalFill.anchorMax = new Vector2(rtl ? 1f : progress, 1f);
         }
         var mm = MissionManager.Instance;
-        if (mm != null && mm.Missions.Length == 0)
-            sb.Append("\n\n").Append(Title(Loc.T(GameModes.Current == GameModes.Mode.Challenge ? "Challenge" : "Free play")));   // no mission chain outside the campaign
-        else if (mm != null)
-        {
-            sb.Append("\n\n");
-            if (mm.AllDone) sb.Append(Title(Loc.T("All missions complete - free play")));
-            else
-            {
-                var m = mm.Current;
-                sb.Append(Title(Loc.Display(Loc.Raw("Mission") + " " + (mm.Index + 1) + "/" + mm.Missions.Length + ": " + MissionManager.Title(m))));
-                sb.Append('\n').Append(Loc.Display(MissionManager.Desc(m)));
-                if (m.target > 1f) sb.Append('\n').Append(Loc.Display(Mathf.Min(mm.Progress, m.target).ToString("F0") + " / " + m.target.ToString("F0")));
-                sb.Append("\n<size=85%><color=#FFC24D>").Append(Loc.Display(Loc.Raw("Reward") + ": " + m.reward.ToString("N0") + " " + Loc.Raw("SAR"))).Append("</color></size>");
-            }
-        }
-        statusText.text = sb.ToString();
+        string id = mm != null && mm.Current != null ? mm.Current.id : "";
+        if (shownGoal != null && shownGoal != id) UiTween.Pop(statusPanel, 0.05f, 0.25f);   // a new goal catches the eye once
+        shownGoal = id;
     }
+
+    private static readonly CropAttributeType[] Attributes = { CropAttributeType.Water, CropAttributeType.Nutrients, CropAttributeType.Energy, CropAttributeType.Climate, CropAttributeType.Health, CropAttributeType.Yield };
+    private static readonly string[] AttributeNames = { "Water", "Nutrient", "Energy", "Climate Control", "Health", "Yield Projection" };
 
     private void ShowCropInfo(Cropbed bed)
     {
@@ -802,7 +781,14 @@ public class GameHUD : MonoBehaviour
         var sb = new StringBuilder();
         var p = bed.Crop;
         sb.Append(Title(Loc.Display(p != null ? Loc.CropName(p) : bed.name)));
-        sb.Append('\n').Append(bed.StatusText());
+        sb.Append('\n').Append(bed.StatusText()).Append('\n');
+        if (bed.data != null)
+            for (int i = 0; i < Attributes.Length; i++)
+            {
+                bool ok = GreenHouseHelper.IsValueSatisfied(GreenHouseHelper.Get(bed.data, Attributes[i]), Attributes[i]);
+                sb.Append('\n').Append("<color=").Append(ok ? UiTheme.GoodHex : UiTheme.BadHex).Append('>')
+                  .Append(Loc.Display(Loc.Raw(AttributeNames[i]) + ": " + Loc.Raw(ok ? "Good" : "Low"))).Append("</color>");
+            }
         if (p != null)
         {
             sb.Append("\n\n").Append(Title(Loc.T("Ideal growing conditions")));
@@ -815,8 +801,9 @@ public class GameHUD : MonoBehaviour
             Row(sb, "Crop cycle", p.cycleDays, " d");
             sb.Append("\n<size=80%><i>").Append(Loc.T("Reference ranges - confirm with your agronomist.")).Append("</i></size>");
         }
-        infoText.text = sb.ToString();
-        infoPanel.gameObject.SetActive(true);
+        sb.Append("\n\n").Append(UiKit.Keycaps(Glyphs.Apply(Loc.T("[Esc] Close"))));
+        Put(infoText, sb.ToString());
+        if (!infoPanel.gameObject.activeSelf) { infoPanel.gameObject.SetActive(true); UiMotion.Play(infoPanel); }
     }
 
     private static void Row(StringBuilder sb, string label, string value, string unit)

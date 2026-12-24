@@ -12,6 +12,41 @@ static class UxTests
 
     static void Tap(UnityEngine.InputSystem.KeyControl k) { k.wasPressedThisFrame = true; k.isPressed = true; FakeEngine.Tick(0.02f); k.wasPressedThisFrame = false; k.isPressed = false; FakeEngine.Tick(0.02f); }
 
+    // one goal, the tutorial in its place, the greenhouse station panel
+    static void HudScene()
+    {
+        Console.WriteLine("UX: one goal at a time, station panel");
+        var hud = GameHUD.Instance;
+        var mm = MissionManager.Instance; var aca = ControlsTutorial.Instance; var ui = UIManager.Instance;
+        string goal = GameHUD.GoalText(out float done);
+        T.Check("Goal: at most three short lines, no farm statistics", goal.Split('\n').Length <= 3 && !goal.Contains("Storage") && !goal.Contains("Reward"), goal.Replace("\n", " / "));
+        T.Check("Tablet: the details moved to the stats page", FarmInfoScreen.StatsText().Contains("Storage") && FarmInfoScreen.StatsText().Contains("beds healthy"));
+        int money0 = EconomyManager.Instance.Money;
+        aca.Begin();
+        T.Check("Tutorial: its card takes the goal's place", aca.Showing && GameHUD.StepCardShown);
+        FakeEngine.Run(ControlsTutorial.StepSeconds + 0.5f, 0.1f);
+        T.Check("Tutorial: a step nobody does moves on by itself", aca.Step != ControlsTutorial.StepId.Look, aca.Step + "");
+        FakeEngine.Run((ControlsTutorial.StepSeconds + 1f) * 8f, 0.1f);
+        T.Check("Tutorial: without a vehicle the card is gone, the tractor steps wait", aca.Running && aca.Resting && !aca.Showing && !GameHUD.StepCardShown, aca.Step + "");
+        SaveData.DeleteKey(ControlsTutorial.SeenKey);   // what a new farm's save wipe did while the tutorial was running
+        aca.Stop();
+        FakeEngine.Run(4f, 0.1f);
+        T.Check("Tutorial: closing it is final", !aca.Running && SaveData.GetInt(ControlsTutorial.SeenKey, 0) == 1);
+        var gh = GameManager.Instance.Greenhouses[0];
+        gh.ResetModules(true);
+        ui.ShowControlStationUI(gh);
+        FakeEngine.Run(0.4f);
+        int before = GreenhousePanel.Modules.Count(m => gh.IsModuleOptimized(m));
+        T.Check("Station: opens on a module that needs tuning, the HUD steps aside", ui.Station.IsOpen && !gh.IsModuleOptimized(GreenhousePanel.Modules[ui.Station.List.Selected]) && !hud.ClockPanel.gameObject.activeSelf);
+        var enter = UnityEngine.InputSystem.Keyboard.current.enterKey;
+        enter.wasPressedThisFrame = true; FakeEngine.Tick(0.02f); enter.wasPressedThisFrame = false; FakeEngine.Tick(0.02f);
+        T.Check("Station: Enter tunes one module and moves to the next", GreenhousePanel.Modules.Count(m => gh.IsModuleOptimized(m)) == before + 1 && (before >= 5 || !gh.IsModuleOptimized(GreenhousePanel.Modules[ui.Station.List.Selected])), before + "");
+        ui.HideControlStationUI();
+        FakeEngine.Run(0.4f);
+        T.Check("Station: closed, the HUD is back", !ui.Station.IsOpen && !ui.IsUIOpened && hud.ClockPanel.gameObject.activeSelf);
+        foreach (var m in GreenhousePanel.Modules) gh.OptimizeModule(m, false);
+    }
+
     public static void Run()
     {
         Console.WriteLine("UX: Arabic wrapping");
@@ -134,6 +169,26 @@ static class UxTests
         T.Check("Toasts: each leaves at its own time", q.Tick(3.1f) && q.Count == 0);
         q.Add("", 0f, 1f); q.Add(null, 0f, 1f);
         T.Check("Toasts: empty messages are ignored", q.Count == 0);
+
+        Console.WriteLine("UX: prompt, labels, one urgent line");
+        var parts = KeyPrompt.Parse("[E] Plant Wheat   [Q] Field details");
+        T.Check("Prompt: keys become caps, words stay words", parts.Count == 4 && parts[0].key && parts[0].text == "E" && !parts[1].key && parts[1].text == "Plant Wheat" && parts[2].key && parts[2].text == "Q" && parts[3].text == "Field details");
+        T.Check("Prompt: a long bracket is not a key, pad colour tags are not counted", !KeyPrompt.Parse("[this is a long remark]")[0].key && KeyPrompt.Parse("<color=#8CD95A>[<b>D-pad up</b>]</color>").Any(x => x.key));
+        T.Check("Prompt: nothing gives nothing", KeyPrompt.Parse("").Count == 0 && KeyPrompt.Parse(null).Count == 0);
+        T.Check("Labels: clear nearby, fading with distance, gone far away and behind the camera", LabelView.Alpha(8f, 0.5f, 0.5f, false) == 1f && LabelView.Alpha(17f, 0.5f, 0.5f, false) < 1f && LabelView.Alpha(17f, 0.5f, 0.5f, false) > 0f && LabelView.Alpha(30f, 0.5f, 0.5f, false) == 0f && LabelView.Alpha(-3f, 0.5f, 0.5f, false) == 0f);
+        T.Check("Labels: never behind the goal column (left in Arabic) or the prompt", LabelView.Alpha(8f, 0.9f, 0.8f, false) == 0f && LabelView.Alpha(8f, 0.1f, 0.8f, true) == 0f && LabelView.Alpha(8f, 0.1f, 0.8f, false) == 1f && LabelView.Alpha(8f, 0.5f, 0.1f, false) == 0f);
+        T.Check("Labels: a close one shrinks instead of filling the screen", LabelView.Scale(20f) == 1f && LabelView.Scale(3f) < 0.4f);
+        T.Check("Tool HUD: nothing to say = nothing on screen", !LifeHud.Needed(HandTool.Hands, false, 0f, 1f) && LifeHud.Needed(HandTool.Hoe, false, 0f, 1f) && LifeHud.Needed(HandTool.Hands, false, 5f, 1f) && LifeHud.Needed(HandTool.Hands, false, 0f, 0.3f) && LifeHud.Needed(HandTool.Hands, true, 0f, 1f));
+        string low = "storm", high = null;
+        Func<string> lowLine = () => low, highLine = () => high;
+        HudLines.Status.Add(lowLine); HudLines.Status.Add(highLine); HudLines.Now(lowLine, 1001); HudLines.Now(highLine, 1002);
+        string onlyLow = HudLines.Top(); high = "BITE\nmore"; string both = HudLines.Top();
+        HudLines.Status.Remove(highLine); string removed = HudLines.Top(); HudLines.Status.Remove(lowLine);
+        T.Check("Urgent line: one at a time, the most important first, one line only, gone with its feature", onlyLow == "storm" && both == "BITE" && removed == "storm" && HudLines.Top() != "storm", onlyLow + "|" + both + "|" + removed);
+        Loc.SetLanguage(Language.Arabic);
+        string styled = ArabicShaper.Shape("<b>شغل</b> البير");
+        T.Check("Shaper: tags stay tags inside an Arabic line", styled.EndsWith("</b>") && styled.Contains("<b>") && styled.Replace("<b>", "").Replace("</b>", "") == ArabicShaper.Shape("شغل البير"), styled);
+        Loc.SetLanguage(Language.English);
 
         Console.WriteLine("UX: cutscene data");
         var all = CutsceneLibrary.All;
@@ -309,6 +364,7 @@ static class UxTests
         CutsceneDirector.AutoPlay = false;   // the day-end cutscene would (rightly) play before the card; tested below
         FakeEngine.Run(0.1f);                 // the per-frame balance check has caught up with whatever earlier suites did to the money
         int money0 = eco.Money;               // read after that run: the farm can earn or pay during it
+        GameEvents.RaiseMoneyChanged(money0);   // booked: money that moved later in the same frame is not part of this check
         var before = new DayStats { earned = ds.Today.earned, spent = ds.Today.spent, harvestKg = ds.Today.harvestKg, soldKg = ds.Today.soldKg, missions = ds.Today.missions };
         GameEvents.RaiseMoneyChanged(money0 + 700); GameEvents.RaiseMoneyChanged(money0 + 450); GameEvents.RaiseMoneyChanged(money0);
         GameEvents.RaiseHarvested(null, 80f); GameEvents.RaiseDelivered(50f, 500);
@@ -388,6 +444,7 @@ static class UxTests
         foreach (var kf in typeof(UnityEngine.InputSystem.Keyboard).GetFields())
             if (kf.FieldType == typeof(UnityEngine.InputSystem.KeyControl) && kf.GetValue(kb) == null) kf.SetValue(kb, new UnityEngine.InputSystem.KeyControl());
         UnityEngine.InputSystem.Keyboard.current = kb;
+        HudScene();
         eco.AddMoney(20000);
         shop.OpenCategory("Animals"); FakeEngine.Tick(0.02f);
         var pageIds = (List<string>)typeof(ShopUI).GetProperty("PageIds", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(shop);
@@ -404,6 +461,8 @@ static class UxTests
         T.Check("Shop: holding fills the bar", shop.HoldProgress > 0.3f && shop.HoldProgress < 1f && eco.Owned("cow") == cows0, shop.HoldProgress + "");
         kb.enterKey.isPressed = false; FakeEngine.Tick(0.05f);
         T.Check("Shop: letting go early cancels", shop.HoldProgress == 0f && eco.Owned("cow") == cows0);
+        kb.enterKey.isPressed = true; FakeEngine.Tick(0.9f); kb.enterKey.isPressed = false; FakeEngine.Tick(0.05f);
+        T.Check("Shop: a tap during one very slow frame is still a tap", eco.Owned("cow") == cows0);
         kb.enterKey.isPressed = true; FakeEngine.Run(ShopUI.HoldSeconds + 0.2f, 0.05f);
         T.Check("Shop: a full hold buys exactly one", eco.Owned("cow") == cows0 + 1 && eco.Money == money1 - eco.PriceOf("cow"), eco.Owned("cow") + "");
         FakeEngine.Run(1f, 0.05f);

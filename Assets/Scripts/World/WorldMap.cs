@@ -201,7 +201,7 @@ public class WorldMap : MonoBehaviour
         markerText.fontSize = 8f;
         markerText.color = new Color(0.7f, 0.95f, 1f);
         Loc.ExcludeFromScene(markerText);
-        t.AddComponent<Billboard>();
+        t.AddComponent<Billboard>().keepText = true;
         var icon = MinimapIcon.Add(marker, MinimapIconKind.Custom, new Color(0.3f, 0.85f, 1f), "W", 18f);
         if (icon != null) icon.showOnMinimap = true;
         marker.SetActive(false);

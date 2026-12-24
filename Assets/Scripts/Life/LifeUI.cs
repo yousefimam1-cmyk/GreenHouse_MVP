@@ -147,19 +147,37 @@ public class HerdPanel
     }
 }
 
-/// <summary>Bottom-center on-foot HUD: thirst bar, carried load and the tool wheel (bumpers / , . cycle).</summary>
+/// <summary>
+/// On-foot HUD in the outer bottom corner (the gauges' place while driving): the tool in hand, the carried load and thirst.
+/// Only there while it says something: bare hands, nothing carried and not thirsty = nothing on screen.
+/// </summary>
 public class LifeHud
 {
+    public const float ThirstyAt = 0.5f;
     private readonly GameObject root;
+    private readonly RectTransform panel;
     private readonly TextMeshProUGUI text;
+    private bool allowed = true, needed;
     public string LastText { get; private set; } = "";
+    public bool Shown => root != null && root.activeSelf;
 
     public LifeHud(Transform host)
     {
-        text = LifeCanvas.Make(host, "On-foot HUD", 40, new Vector2(0.5f, 0.02f), new Vector2(980f, 120f), 21f, false, out root);
+        root = MenuKit.Canvas("On-foot HUD", host, 40).gameObject;
+        panel = MenuKit.Panel("Panel", root.transform, 300f);
+        panel.GetComponent<Image>().raycastTarget = false;
+        var fit = panel.GetComponent<ContentSizeFitter>(); fit.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        text = MenuKit.Text(panel, UiTheme.Body, UiTheme.Text);
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+        root.SetActive(false);
     }
 
-    public void SetVisible(bool on) { if (root != null && root.activeSelf != on) root.SetActive(on); }
+    public void SetVisible(bool on) { allowed = on; Apply(); }
+    private void Apply() { bool on = allowed && needed; if (root != null && root.activeSelf != on) root.SetActive(on); }
+
+    /// <summary>Is there anything worth showing?</summary>
+    public static bool Needed(HandTool tool, bool wheelOpen, float carryKg, float hydration)
+        => wheelOpen || tool != HandTool.Hands || carryKg > 0f || hydration < ThirstyAt;
 
     private static string Bar(float v, string color)
     {
@@ -170,31 +188,42 @@ public class LifeHud
     /// <summary>wheelOpen: show the whole ring with the current tool in the middle (after cycling).</summary>
     public void Show(StaminaModel m, HandTool tool, bool wheelOpen, float carryKg, float canWater)
     {
+        needed = Needed(tool, wheelOpen, carryKg, m.hydration);
+        Apply();
+        if (!needed) { LastText = ""; return; }
         var sb = new System.Text.StringBuilder();
         if (wheelOpen)
         {
-            var parts = new List<string>();
-            int i = System.Array.IndexOf(HandTools.All, tool);
-            for (int k = -2; k <= 2; k++)
+            int i = System.Array.IndexOf(HandTools.All, tool), n = HandTools.All.Length;
+            sb.Append("[,]  ");
+            for (int k = -1; k <= 1; k++)
             {
-                var t = HandTools.All[((i + k) % HandTools.All.Length + HandTools.All.Length) % HandTools.All.Length];
-                string n = Loc.T(HandTools.Key(t));
-                parts.Add(k == 0 ? "<size=125%><color=#FAC75A>( " + n + " )</color></size>" : "<color=#BBBBBB>" + n + "</color>");
+                string name = Loc.T(HandTools.Key(HandTools.All[((i + k) % n + n) % n]));
+                if (k > -1) sb.Append("   ");
+                if (k == 0) sb.Append("<color=").Append(UiTheme.AccentHex).Append(">( ").Append(name).Append(" )</color>");
+                else sb.Append("<color=").Append(UiTheme.MutedHex).Append('>').Append(name).Append("</color>");
             }
-            sb.Append("[,] ‹  ").Append(string.Join("  ·  ", parts.ToArray())).Append("  › [.]\n");
+            sb.Append("  [.]");
         }
-        else
+        else if (tool != HandTool.Hands || carryKg > 0f)
         {
-            sb.Append("<color=#FAC75A>").Append(Loc.T(HandTools.Key(tool))).Append("</color>");
-            if (tool == HandTool.WateringCan) sb.Append(" ").Append(Mathf.RoundToInt(canWater * 100f)).Append("%");
-            if (carryKg > 0f) sb.Append("  (").Append(carryKg.ToString("F0")).Append(" kg)");
-            sb.Append('\n');
+            sb.Append("<color=").Append(UiTheme.AccentHex).Append('>').Append(Loc.T(HandTools.Key(tool))).Append("</color>");
+            if (tool == HandTool.WateringCan) sb.Append("  ").Append(Mathf.RoundToInt(canWater * 100f)).Append('%');
+            if (carryKg > 0f) sb.Append("  ").Append(carryKg.ToString("F0")).Append(" kg");
         }
-        sb.Append(Loc.T("Water")).Append(' ').Append(Bar(m.hydration, m.hydration < 0.25f ? "#FF6B6B" : "#5BA8FF"));
-        LastText = sb.ToString();
-        if (text == null) return;
+        if (m.hydration < ThirstyAt)
+        {
+            if (sb.Length > 0) sb.Append('\n');
+            sb.Append(Loc.T("Water")).Append("  ").Append(Bar(m.hydration, m.hydration < 0.25f ? UiTheme.BadHex : UiTheme.InfoHex));
+        }
+        string now = sb.ToString();
+        if (now == LastText) return;
+        LastText = now;
+        bool rtl = Loc.IsArabic;
+        panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(rtl ? 0f : 1f, 0f);
+        panel.anchoredPosition = new Vector2(rtl ? GameHUD.Edge : -GameHUD.Edge, GameHUD.Edge);
         Loc.ApplyFont(text);
-        text.alignment = TextAlignmentOptions.Center;
-        text.text = Glyphs.Apply(LastText);
+        text.alignment = rtl ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.TopRight;
+        text.text = UiKit.Keycaps(Glyphs.Apply(LastText));
     }
 }

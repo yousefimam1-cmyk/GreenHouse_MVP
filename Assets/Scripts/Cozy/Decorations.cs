@@ -41,6 +41,7 @@ public class Decorations : MonoBehaviour
         for (int i = 0; i < Kinds.Length; i++) Register(i);
         HudLines.Status.Remove(HudLine);
         HudLines.Status.Add(HudLine);
+        HudLines.Now(HudLine, 90);
     }
 
     private void Start()

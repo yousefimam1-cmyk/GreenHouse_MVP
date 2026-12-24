@@ -19,6 +19,7 @@ public class GameModeDirector : MonoBehaviour
         Instance = this;
         HudLines.Status.Remove(HudLine);
         HudLines.Status.Add(HudLine);
+        HudLines.Now(HudLine, 30);
     }
 
     private void OnDestroy()

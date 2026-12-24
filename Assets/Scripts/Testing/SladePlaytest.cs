@@ -37,6 +37,8 @@ public partial class SladePlaytest : MonoBehaviour
 
     // ------------------------------------------------------------------ boot
 
+    private void OnDestroy() => Application.logMessageReceived -= OnLog;
+
     private void Awake()
     {
         Application.runInBackground = true;

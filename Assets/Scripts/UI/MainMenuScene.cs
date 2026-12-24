@@ -34,7 +34,7 @@ public class MainMenuScene : MonoBehaviour
 
     private Canvas canvas;
     private RawImage logo;
-    private RectTransform leftShade;
+    private RectTransform leftShade, titleShade;
     private TextMeshProUGUI brand, tagline, version, prompt, news, dlc, info, overview;
     private Image newsBg, dlcBg, dlcBar, infoBg, overviewBg;
     private float overviewTimer, textTimer, tipTimer, pulse;
@@ -55,12 +55,12 @@ public class MainMenuScene : MonoBehaviour
 
     private void Build()
     {
-        canvas = MenuKit.Canvas("Main Menu Scene UI", transform, 91);
+        canvas = MenuKit.Canvas("Main Menu Scene UI", transform, 89);   // under the menu (90): its scrim used to lie over the rows and dim them
 
         // Backdrop over the moving farm: one flat dark column behind the menu (no gradients) and a thin status bar.
         leftShade = MenuKit.Rect("Left Shade", canvas.transform, typeof(Image));
         leftShade.anchorMin = new Vector2(0f, 0f); leftShade.anchorMax = new Vector2(0f, 1f); leftShade.pivot = new Vector2(0f, 0.5f);
-        leftShade.offsetMin = Vector2.zero; leftShade.offsetMax = new Vector2(700f, 0f);
+        leftShade.offsetMin = Vector2.zero; leftShade.offsetMax = new Vector2(796f, 0f);
         Scrim(leftShade, 0.72f);
         var bottom = MenuKit.Rect("Bottom Bar", canvas.transform, typeof(Image));
         bottom.anchorMin = new Vector2(0f, 0f); bottom.anchorMax = new Vector2(1f, 0f);
@@ -78,7 +78,11 @@ public class MainMenuScene : MonoBehaviour
         var lr = MenuKit.Rect("Logo", canvas.transform, typeof(RawImage));
         logo = lr.GetComponent<RawImage>();
         logo.raycastTarget = false;
-        tagline = Label(canvas.transform, "Tagline", UiTheme.Lead, UiTheme.TextDim, new Vector2(0f, 1f), new Vector2(68f, -140f), new Vector2(700f, 36f));
+        titleShade = MenuKit.Rect("Title Shade", canvas.transform, typeof(Image));
+        MenuKit.Stretch(titleShade);
+        Scrim(titleShade, 0.5f);
+        titleShade.SetAsFirstSibling();
+        tagline = Label(canvas.transform, "Tagline", UiTheme.Heading, UiTheme.Text, new Vector2(0f, 1f), new Vector2(68f, -140f), new Vector2(700f, 36f));
         version = Label(canvas.transform, "Version", UiTheme.Caption, UiTheme.TextMuted, new Vector2(0f, 0f), new Vector2(UiTheme.S6, 12f), new Vector2(1200f, 24f));
         prompt = Label(canvas.transform, "Press Start", UiTheme.Heading, UiTheme.Text, new Vector2(0.5f, 0f), new Vector2(0f, 120f), new Vector2(1000f, 50f));
         prompt.alignment = TextAlignmentOptions.Center;
@@ -143,6 +147,7 @@ public class MainMenuScene : MonoBehaviour
     {
         var f = Loc.ArabicFont;          // Tajawal Bold: Mazraa's font in both languages
         if (f != null) t.font = f;
+        Loc.NoKerning(t);
         ArabicAutoWrap.Ensure(t);   // wrapped Arabic must read top-down (Loc.ApplyFont does this for everything else)
         t.raycastTarget = false;
     }
@@ -170,7 +175,7 @@ public class MainMenuScene : MonoBehaviour
         {
             // "Press any key" breathes gently (still in Reduce motion: just steady).
             pulse += dt;
-            var c = prompt.color; c.a = GameSettings.ReduceMotion ? 1f : 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(pulse * 2f)); prompt.color = c;
+            var c = prompt.color; c.a = GameSettings.ReduceMotion ? 1f : 0.75f + 0.25f * Mathf.Abs(Mathf.Sin(pulse * 2f)); prompt.color = c;
         }
         if (menuCam == null) return;
         // Slow orbit around the farm (unscaled: the game is paused under the menu).
@@ -218,7 +223,8 @@ public class MainMenuScene : MonoBehaviour
         overviewBg.gameObject.SetActive(PauseView);
         leftShade.gameObject.SetActive(!title);
         prompt.gameObject.SetActive(title);
-        tagline.gameObject.SetActive(front);
+        tagline.gameObject.SetActive(title);   // the slogan belongs to the title; over the menu it only crowded the logo
+        titleShade.gameObject.SetActive(title);
         newsBg.gameObject.SetActive(front && s == GameMenu.FrontScreen.Main);
         dlcBg.gameObject.SetActive(front && s == GameMenu.FrontScreen.Main);
         infoBg.gameObject.SetActive(front && (s == GameMenu.FrontScreen.Career || s == GameMenu.FrontScreen.NewFarm || s == GameMenu.FrontScreen.Multiplayer));
@@ -305,8 +311,12 @@ public class MainMenuScene : MonoBehaviour
         {
             logo.texture = logoTex;
             logo.enabled = logoTex != null;
-            float w = LogoCentered ? 820f : 560f;
-            if (logoTex != null) logo.rectTransform.sizeDelta = new Vector2(w, w * logoTex.height / Mathf.Max(1, logoTex.width));
+            // fits a box: the Arabic lockup is taller than the English one and used to run over the menu
+            if (logoTex != null)
+            {
+                float k = Mathf.Min((LogoCentered ? 820f : 460f) / Mathf.Max(1, logoTex.width), (LogoCentered ? 330f : 118f) / Mathf.Max(1, logoTex.height));
+                logo.rectTransform.sizeDelta = new Vector2(logoTex.width * k, logoTex.height * k);
+            }
         }
         brand.enabled = logoTex == null;
         string arName = ArabicShaper.Shape("مزرعة");   // always shaped, also in English

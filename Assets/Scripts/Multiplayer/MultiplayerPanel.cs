@@ -159,7 +159,6 @@ public class MultiplayerPanel : MonoBehaviour
         if (mp == null || !NetSession.Backend.Available) return;
         MakeStyles();
         if (IsOpen) DrawPanel(mp);
-        else if (Cursor.visible && !ChatOpen && GUI.Button(R(Screen.width / scale - 190f, 12f, 175f, 44f), Mp.Tr("Co-op (F8)"), button)) Open();
         DrawChat(mp);
     }
 

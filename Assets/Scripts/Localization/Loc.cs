@@ -349,10 +349,21 @@ public static class Loc
     {
         if (text == null) return;
         if (!originalFonts.ContainsKey(text)) { originalFonts[text] = text.font; PruneIfLarge(); }
-        TMP_FontAsset target = IsArabic && ArabicFont != null ? ArabicFont : originalFonts[text];
+        TMP_FontAsset target = ArabicFont != null ? ArabicFont : originalFonts[text];   // Tajawal has Latin and Arabic: one typeface in both languages
         if (target != null && text.font != target) text.font = target;
+        NoKerning(text);
         // every Arabic UI text gets the wrap guard here, so a new screen cannot forget it (wrapped Arabic used to read bottom-up)
         if (IsArabic) ArabicAutoWrap.Ensure(text);
+    }
+
+    /// <summary>
+    /// Kerning off: our Arabic is handed to TextMeshPro in screen order, so the font's right-to-left pairs were applied the
+    /// wrong way round and pushed every kerned reh / zain onto its neighbour (the letter seemed to be missing).
+    /// </summary>
+    public static void NoKerning(TMP_Text text)
+    {
+        var on = text != null ? text.fontFeatures : null;
+        if (on != null && on.Count > 0) text.fontFeatures = on.GetRange(0, 0);   // a new empty list: the default one is shared
     }
 
     /// <summary>Set a text component from an English key, translated + correct font.</summary>

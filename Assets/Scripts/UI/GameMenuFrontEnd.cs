@@ -153,7 +153,7 @@ public partial class GameMenu
             case "souss": return new Color(0.76f, 0.15f, 0.18f);
             case "mesopotamia": return new Color(0.16f, 0.16f, 0.16f);
             case "batinah": return new Color(0.86f, 0.09f, 0.11f);
-            default: return ControlsTutorial.Gold;
+            default: return UiTheme.Accent;
         }
     }
 

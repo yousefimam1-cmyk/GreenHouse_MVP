@@ -105,9 +105,9 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
         // Both menus: column on the left (MainMenuScene draws the farm cards / overview on the right).
         if (backdrop != null) { var sc = UiTheme.Scrim; sc.a = main ? 0.05f : 0.45f; backdrop.color = sc; }
         p.anchorMin = p.anchorMax = new Vector2(0f, 0.5f);
-        p.pivot = new Vector2(0f, 0.6f);
-        p.anchoredPosition = new Vector2(64f, 0f);
-        p.sizeDelta = new Vector2(main ? 560f : 600f, p.sizeDelta.y);
+        p.pivot = new Vector2(0f, 0.5f);
+        p.anchoredPosition = new Vector2(48f, -60f);   // room for the logo above the longest list
+        p.sizeDelta = new Vector2(700f, p.sizeDelta.y);
     }
 
     public void Close()

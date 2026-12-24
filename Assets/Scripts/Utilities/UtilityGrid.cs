@@ -294,6 +294,7 @@ public class UtilityGrid : MonoBehaviour
     private static void RegisterHud()
     {
         if (!HudLines.Status.Contains(hudLine)) HudLines.Status.Add(hudLine);
+        HudLines.Now(hudLine, 60);
     }
 
     /// <summary>HUD warning (only when something is short or over the daily limit).</summary>
