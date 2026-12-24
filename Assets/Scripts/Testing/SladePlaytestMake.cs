@@ -34,7 +34,7 @@ public partial class SladePlaytest
         {
             var ps = m.GetParameters(); if (m.Name != method || ps.Length < a.Length) continue;
             var full = new object[ps.Length]; bool ok = true;
-            for (int i = 0; i < ps.Length; i++) { if (i < a.Length) { full[i] = a[i]; if (a[i] != null && !ps[i].ParameterType.IsInstanceOfType(a[i])) ok = false; } else if (ps[i].IsOptional) full[i] = ps[i].DefaultValue; else ok = false; }
+            for (int i = 0; i < ps.Length; i++) { if (i < a.Length) { full[i] = a[i]; if (a[i] != null && !ps[i].ParameterType.IsInstanceOfType(a[i])) ok = false; } else if (ps[i].ParameterType.IsByRef) full[i] = null; else if (ps[i].IsOptional) full[i] = ps[i].DefaultValue; else ok = false; }
             if (!ok) continue;
             object self = m.IsStatic ? null : Peek(type + ".Instance"); if (!m.IsStatic && self == null) return null;
             return m.Invoke(self, full);

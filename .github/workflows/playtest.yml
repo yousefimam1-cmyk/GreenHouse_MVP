@@ -14,6 +14,7 @@ on:
       scenario: { description: 'Scenarios, comma separated (empty = Tests/playtest/run.json)', default: '' }
       language: { description: 'en or ar', default: 'en' }
       resolution: { description: 'Picture size', default: '1280x720' }
+      args: { description: 'Extra player arguments, e.g. -mazraa-touch', default: '' }
       branch: { description: 'Branch to test (empty = the branch this is started from)', default: '' }
   push:
     branches: ['test/**', 'fix/**']
@@ -109,6 +110,7 @@ jobs:
           LANGUAGE: ${{ inputs.language || 'en' }}
           RESOLUTION: ${{ inputs.resolution || '1280x720' }}
           SCENARIO: ${{ matrix.scenario }}
+          EXTRA: ${{ inputs.args }}
         run: bash Tests/playtest/play.sh "$SCENARIO" "$LANGUAGE" "$RESOLUTION"
       - uses: actions/upload-artifact@v4
         if: always()
