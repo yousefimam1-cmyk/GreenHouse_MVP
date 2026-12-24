@@ -45,3 +45,9 @@ namespace UnityEngine.Rendering.Universal
     public class UniversalAdditionalCameraData : MonoBehaviour { public bool renderPostProcessing, renderShadows; public CameraOverrideOption requiresColorOption, requiresDepthOption; public AntialiasingMode antialiasing; }
     public static class CameraExtensions { public static UniversalAdditionalCameraData GetUniversalAdditionalCameraData(this Camera c) => c.gameObject.AddComponent<UniversalAdditionalCameraData>(); }
 }
+namespace Unity.Profiling
+{
+    public struct ProfilerCategory { public static ProfilerCategory Render, Memory; }
+    public struct ProfilerRecorder : System.IDisposable { public long LastValue => 0; public static ProfilerRecorder StartNew(ProfilerCategory c, string n, int cap = 1) => default; public void Dispose() { } }
+}
+namespace UnityEngine { public partial class TerrainData { public void SetBaseMapDirty() { } } }

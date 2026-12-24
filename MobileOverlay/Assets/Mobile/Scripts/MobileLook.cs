@@ -1,6 +1,6 @@
 #if MAZRAA_URP
 using System.Collections.Generic;
-using Unity.Collections;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -72,8 +72,15 @@ public class MobileLook : MonoBehaviour
         go.AddComponent<MobileBlobShadows>();
     }
 
+    private ProfilerRecorder draws, passes, triangles, memory;
+    private float logTimer = 15f;
+
     private void OnEnable()
     {
+        draws = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
+        passes = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count");
+        triangles = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
+        memory = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "System Used Memory");
         RenderPipelineManager.beginContextRendering += BeginDraw;
         RenderPipelineManager.endContextRendering += EndDraw;
         Application.lowMemory += OnLowMemory;
@@ -85,6 +92,18 @@ public class MobileLook : MonoBehaviour
         RenderPipelineManager.endContextRendering -= EndDraw;
         Application.lowMemory -= OnLowMemory;
         RestoreFog();
+        draws.Dispose(); passes.Dispose(); triangles.Dispose(); memory.Dispose();
+    }
+
+    /// <summary>One line every 30 s in the player log / logcat: what the budgets in MobileTier are checked against.</summary>
+    private void LogStats()
+    {
+        logTimer -= Time.unscaledDeltaTime;
+        if (logTimer > 0f) return;
+        logTimer = 30f;
+        var cull = GetComponent<MobileCuller>();
+        Debug.Log("[Mazraa mobile] tier " + MobileTier.Current + " lines " + SceneLines + " draws " + draws.LastValue + " setpass " + passes.LastValue + " tris " + triangles.LastValue
+            + " memory " + memory.LastValue / 1048576 + " MB culled " + (cull != null ? cull.Culled : 0));
     }
 
     private void OnDestroy() { if (Instance == this) Instance = null; if (sky != null) Destroy(sky); if (reflection != null) Destroy(reflection); }
@@ -184,6 +203,7 @@ public class MobileLook : MonoBehaviour
         ApplyGrade();
         ApplySkyAndLight();
         Govern();
+        LogStats();
         if (slow) { ApplyLimits(); ApplyCameras(); ApplyTerrains(); }
     }
 
@@ -348,6 +368,7 @@ public class MobileLook : MonoBehaviour
             if (t == null) continue;
             if (t.heightmapPixelError < lim.pixelError) t.heightmapPixelError = lim.pixelError;
             if (t.basemapDistance > lim.basemap) t.basemapDistance = lim.basemap;
+            RefreshBasemap(t);
             // Low: albedo only (a third of the texture reads)
             if (!lim.terrainDetail && terrainLow != null)
             {
@@ -359,6 +380,24 @@ public class MobileLook : MonoBehaviour
             else if (t.materialTemplate == terrainLow)
                 foreach (var k in terrainOriginal) if (k.Key == t && k.Value != null) t.materialTemplate = k.Value;
         }
+    }
+
+    private struct Dressed { public TerrainLayer layer; public Material material; public int again; }
+    private readonly Dictionary<Terrain, Dressed> dressed = new Dictionary<Terrain, Dressed>();
+
+    /// <summary>The far ground is one baked picture per terrain. The scene terrain was baked with the layers it shipped with, before
+    /// GroundLook dressed it (near-black ground past the basemap distance, which is much closer on phones than on PC): bake again after a change.</summary>
+    private void RefreshBasemap(Terrain t)
+    {
+        var data = t.terrainData;
+        if (data == null) return;
+        dressed.TryGetValue(t, out var d);
+        if (d.again == 0 && d.material == t.materialTemplate && d.layer != null) { if (Time.frameCount % 7 != 0) return; }
+        var ls = data.terrainLayers;
+        var first = ls != null && ls.Length > 0 ? ls[0] : null;
+        if (first != d.layer || t.materialTemplate != d.material) d = new Dressed { layer = first, material = t.materialTemplate, again = 3 };   // textures may still be loading: twice more
+        if (d.again > 0) { data.SetBaseMapDirty(); d.again--; }
+        dressed[t] = d;
     }
 
     /// <summary>Resolution governor: average frame over a second, one small step at a time (a new size reallocates the targets, so at

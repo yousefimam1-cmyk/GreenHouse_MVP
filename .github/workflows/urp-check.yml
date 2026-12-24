@@ -4,9 +4,6 @@
 name: URP check
 on:
   workflow_dispatch:
-    inputs:
-      scenario: { description: 'Scenarios, comma separated', default: 'smoke,look' }
-      tier: { description: 'Phone tier 0 Low, 1 Mid, 2 High', default: '1' }
   push:
     branches: ['feat/mobile-graphics']
 permissions:
@@ -18,13 +15,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 170
-    outputs:
-      matrix: ${{ steps.plan.outputs.matrix }}
     steps:
       - uses: actions/checkout@v4
-      - id: plan
-        env: { SCENARIO: "${{ inputs.scenario || 'smoke,look' }}" }
-        run: python3 Tests/playtest/plan.py "$SCENARIO" >> "$GITHUB_OUTPUT"
       - name: Convert to URP (this checkout only)
         run: |
           python3 -m pip install -q pillow || sudo apt-get install -y -q python3-pil
@@ -60,7 +52,12 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.build.outputs.matrix) }}
+      matrix:
+        include:   # tier 0 Low, 1 Mid, 2 High
+          - { scenario: smoke, tier: 1 }
+          - { scenario: smoke, tier: 0 }
+          - { scenario: delta, tier: 1 }
+          - { scenario: clip_night, tier: 2 }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -79,10 +76,10 @@ jobs:
           sudo install -m 755 /tmp/start Mazraa/Mazraa.x86_64 && ln -s game_Data Mazraa/Mazraa_Data
       - name: Play
         env:
-          MZ_TIER: ${{ inputs.tier || '1' }}
+          MZ_TIER: ${{ matrix.tier }}
           SCENARIO: ${{ matrix.scenario }}
           PLAY_TIMEOUT: 60m
         run: bash Tests/playtest/play.sh "$SCENARIO" en 1280x720
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: 'urp-${{ matrix.scenario }}', path: out, retention-days: 14 }
+        with: { name: 'urp-${{ matrix.scenario }}-tier${{ matrix.tier }}', path: out, retention-days: 14 }
