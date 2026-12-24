@@ -602,6 +602,13 @@ public partial class GameMenu
             int part = i;
             rows.Add(MenuRow.Setting(() => Loc.Display(UiText.Raw("Host address, part") + " " + (part + 1)), () => ip[part].ToString(), d => StepIp(part, d)));
         }
+        if (TouchTyping.Supported) rows.Add(MenuRow.Button(() => UiText.T("Type the address"), () => TouchTyping.Ask("", "192.168.1.20", 15, TouchScreenKeyboardType.NumbersAndPunctuation, s =>
+        {
+            int[] typed = TouchTyping.Address(s);
+            if (typed == null) { if (UIManager.Instance != null) UIManager.Instance.ShowAlertMessage(UiText.T("That is not an address")); return; }
+            for (int i = 0; i < 4; i++) ip[i] = typed[i];
+            list.Select(5);
+        })));
         rows.Add(MenuRow.Button(() => UiText.T("Connect") + "  " + JoinAddress, JoinGame));
         rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
         return rows;

@@ -25,7 +25,38 @@ public class MobileLifecycle : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() { Saving = false; lastInput = 0f; }
 
-    private void OnApplicationPause(bool paused) { if (paused) Leave(); else lastInput = Time.unscaledTime; }
+    private void OnApplicationPause(bool paused) { if (paused) { Leave(); leftAt = System.DateTime.UtcNow; } else { lastInput = Time.unscaledTime; if ((System.DateTime.UtcNow - leftAt).TotalSeconds > 60) greeted = false; } }
+    private DateTime leftAt = DateTime.UtcNow;
+    private bool greeted;
+    private float playing;
+
+    /// <summary>
+    /// The one thing worth doing in the next five minutes, for somebody who plays in short breaks: ripe beds, thirsty
+    /// animals, else the current goal. Translated.
+    /// </summary>
+    public static string NextThing()
+    {
+        int ripe = 0;
+        if (GameManager.Instance != null)
+            foreach (var g in GameManager.Instance.Greenhouses) if (g != null) foreach (var b in g.Cropbeds) if (b != null && b.IsReadyToHarvest) ripe++;
+        if (ripe > 0) return Loc.T("Ready to harvest: {0} beds", ripe);
+        var pen = AnimalPen.Instance; var herd = HerdManager.Instance;
+        if (pen != null && herd != null && herd.Animals.Count > 0 && pen.WaterLevel < 0.2f) return Loc.T("The animals need water");
+        var mm = MissionManager.Instance;
+        return mm != null && mm.Current != null ? Loc.Display(Loc.Raw("Next") + ": " + MissionManager.Title(mm.Current)) : null;
+    }
+
+    // Two quiet seconds after coming back into the game: say it once.
+    private void Greet()
+    {
+        if (greeted || !TouchInput.Active) return;
+        bool free = Time.timeScale > 0f && !GameMenu.IsOpen && UIManager.Instance != null && !UIManager.Instance.IsUIOpened;
+        playing = free ? playing + Time.unscaledDeltaTime : 0f;
+        if (playing < 2f) return;
+        greeted = true; playing = 0f;
+        string s = NextThing();
+        if (!string.IsNullOrEmpty(s)) UIManager.Instance.ShowAlertMessage(s);
+    }
 
     /// <summary>The app goes to the background: let go of all buttons, save, pause.</summary>
     public void Leave()
@@ -61,6 +92,7 @@ public class MobileLifecycle : MonoBehaviour
     private void Update()
     {
         if (!TouchInput.Available) return;
+        Greet();
         checkTimer -= Time.unscaledDeltaTime;
         if (checkTimer > 0f) return;
         checkTimer = 2f;
@@ -161,6 +193,16 @@ public static class TouchTyping
         board = null; done = null;
         NetSession.Typing = wasTyping;
         if (ok && act != null) act(text ?? "");
+    }
+
+    /// <summary>"192.168.1.20" -> its four parts, or null.</summary>
+    public static int[] Address(string typed)
+    {
+        string[] p = (typed ?? "").Trim().Split('.');
+        if (p.Length != 4) return null;
+        var r = new int[4];
+        for (int i = 0; i < 4; i++) if (!int.TryParse(p[i], out r[i]) || r[i] < 0 || r[i] > 255) return null;
+        return r;
     }
 
     /// <summary>What a friend sent ("Join: ab3 9kf") to a join code, or null when there is none in it.</summary>

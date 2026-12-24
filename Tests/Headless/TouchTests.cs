@@ -233,6 +233,7 @@ static class TouchTests
         T.Check("Arabic: the word goes with its own key, first action first", Show(ar, true) == "E=" + Loc.Display("حصاد") && l2.Count == 2 && l2[0].token == "E" && l2[0].label == Loc.Display("حصاد") && l2[1].label == Loc.Display("الحقل"), two + " -> " + Show(two, true));
         T.Check("Arabic: stripped prompt keeps only the words", TouchPrompt.Strip(ar) == Loc.Display("حصاد"), TouchPrompt.Strip(ar));
         Loc.SetLanguage(lang);
+        T.Check("A typed address", TouchTyping.Address(" 192.168.1.20 ") != null && TouchTyping.Address("192.168.1.20")[3] == 20 && TouchTyping.Address("1.2.3") == null && TouchTyping.Address("1.2.3.999") == null);
         Func<string> build = () => "[E] Place   [R] Rotate";
         TouchPrompt.Add(build); TouchPrompt.Add(build);
         bool there = TouchPrompt.FromSources() == build(); TouchPrompt.Remove(build);
@@ -277,7 +278,7 @@ static class TouchTests
         TouchInput.Begin(false);
         T.Check("PC frame rate untouched", MobileLifecycle.FrameRate(0) == -1 && MobileLifecycle.FrameRate(120) == 120);
         var words = TouchControls.RingLabels().Concat(GameSettings.TouchSteerNames).Concat(GameSettings.BatterySaverNames).Concat(new[] { "Left-handed layout", "Button size", "Button strength", "Look speed", "Steer with", "Battery saver", "Type or paste the code",
-            "That is not a join code", "Tap to start", "[F12] Take photo", "[F] Filter", "[Esc] Close", "[Backspace] Remove", "[Enter] Continue", "[V] Raise", "[V] Lower", "[Q] Detach", "[Shift] Gear up", "[Ctrl] Gear down", "Fast travel", "Chat",
+            "That is not a join code", "Tap to start", "Type the address", "That is not an address", "Ready to harvest: {0} beds", "The animals need water", "Next", "[F12] Take photo", "[F] Filter", "[Esc] Close", "[Backspace] Remove", "[Enter] Continue", "[V] Raise", "[V] Lower", "[Q] Detach", "[Shift] Gear up", "[Ctrl] Gear down", "Fast travel", "Chat",
             "Get out", "the big button", "Reset", "Attach", "Lower", "Camera", "Engine", "Pick up", "OK", "Close", "Map", "Menu" }).Distinct();
         var missing = words.Where(w => !Loc.HasTranslation(w)).ToList();
         T.Check("Every touch word has Arabic", missing.Count == 0, string.Join(", ", missing));
@@ -302,6 +303,11 @@ static class TouchTests
         T.Check("No touch UI on desktop", !TouchControls.Instance.Active && !TouchInput.Available);
         var old = TouchControls.Instance; var kb = Keyboard.current; int w = Screen.width, h = Screen.height; float dpi = Screen.dpi; var lang = Loc.Current;
         Loc.SetLanguage(Language.English);
+        // leftovers of the suites before
+        if (GameMenu.IsOpen) GameMenu.Instance.Close();
+        if (Vehicle.Current != null) Vehicle.Current.Exit();
+        for (int n = 0; n < 6 && UIManager.Instance.IsUIOpened; n++) UIManager.Instance.SetExternalPanel(false);
+        Time.timeScale = 1f; NetSession.Typing = false;
         Screen.width = 2400; Screen.height = 1080; Screen.dpi = 420; Screen.FakeSafe = new Rect(96f, 48f, 2304f, 1032f);
         TouchControls.ForceShow = true;
         tc = new GameObject("TouchTest").AddComponent<TouchControls>();
@@ -387,6 +393,8 @@ static class TouchTests
             T.Check("Next page by touch", FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.Contracts, FarmInfoScreen.Instance.Open + "");
             TapOn(TouchButton.Close);
             T.Check("Closed by touch", FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.None);
+
+            T.Check("Coming back to play names one thing to do", !string.IsNullOrEmpty(MobileLifecycle.NextThing()) || MissionManager.Instance.Current == null, MobileLifecycle.NextThing());
 
             // controller takes over
             TouchInput.Track(false, true, false); Settle(0.05f);

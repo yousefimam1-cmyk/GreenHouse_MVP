@@ -155,6 +155,22 @@
   {
    "en": "Trailer",
    "ar": "المقطورة"
+  },
+  {
+   "en": "Type the address",
+   "ar": "اكتب العنوان"
+  },
+  {
+   "en": "That is not an address",
+   "ar": "هذا مو عنوان"
+  },
+  {
+   "en": "Ready to harvest: {0} beds",
+   "ar": "جاهز للحصاد: {0} أحواض"
+  },
+  {
+   "en": "The animals need water",
+   "ar": "الحيوانات تحتاج ماء"
   }
  ]
 }
