@@ -16,14 +16,15 @@ using UnityEngine;
 public static class FarmNet
 {
     public const string FieldWork = "J", FieldSet = "F", IrrEdit = "X", FieldCells = "L", IrrSync = "N";
-    public const float SnapshotEvery = 3f;
+    public const float SnapshotEvery = 6f;   // one field in turn, and only when it changed since it was last sent whole
 
     private static int snapshotIndex;
     private static float snapshotTimer;
     private static string lastIrr = "";
+    private static readonly Dictionary<int, uint> sentWhole = new Dictionary<int, uint>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { snapshotIndex = 0; snapshotTimer = 0f; lastIrr = ""; }
+    private static void ResetStatics() { snapshotIndex = 0; snapshotTimer = 0f; lastIrr = ""; sentWhole.Clear(); }
 
     public static string V(Vector3 v) => NetProtocol.F(v.x) + "," + NetProtocol.F(v.y) + "," + NetProtocol.F(v.z);
     public static Vector3 PV(string s)
@@ -37,8 +38,8 @@ public static class FarmNet
     public static void ForwardWork(FieldTool tool, Vector3 a, Vector3 b, float width, bool byHand, bool tractor, WorkContext ctx)
     {
         if (!NetSession.IsClient) return;
-        NetSession.Backend.SendToHost(NetProtocol.Make(FieldWork, ((int)tool).ToString(), V(a), V(b), NetProtocol.F(width), byHand ? "1" : "0", tractor ? "1" : "0",
-            NetProtocol.Clean(ctx.crop, 40), NetProtocol.Clean(ctx.product, 40), ctx.density.ToString(), NetProtocol.F(ctx.waterMm)), tool != FieldTool.None);
+        NetSession.Backend.SendToHost(NetProtocol.Make(FieldWork, NetProtocol.I((int)tool), V(a), V(b), NetProtocol.F(width), byHand ? "1" : "0", tractor ? "1" : "0",
+            NetProtocol.Clean(ctx.crop, 40), NetProtocol.Clean(ctx.product, 40), NetProtocol.I(ctx.density), NetProtocol.F(ctx.waterMm)), tool != FieldTool.None);
     }
 
     /// <summary>E on a field on a client: the host does the next hand job at that point (tool None, by hand).</summary>
@@ -125,17 +126,23 @@ public static class FarmNet
         {
             snapshotTimer = SnapshotEvery;
             if (force) foreach (var f in ff.Fields) list.Add(EncodeSnapshot(f));
-            else list.Add(EncodeSnapshot(ff.Fields[snapshotIndex++ % ff.Fields.Count]));
+            else
+            {
+                var f = ff.Fields[snapshotIndex++ % ff.Fields.Count];
+                string whole = EncodeSnapshot(f);
+                uint h = NetWire.Hash(whole), old;
+                if (!sentWhole.TryGetValue(f.id, out old) || old != h) { sentWhole[f.id] = h; list.Add(whole); }
+            }
         }
         var irr = IrrigationSystem.Instance;
         string net = irr != null ? irr.Net.Encode() : "";
         string tank = ff.Tank.crop + "=" + NetProtocol.F(ff.Tank.kg);
-        string irrMsg = NetProtocol.Make(IrrSync, net, NetProtocol.F(irr != null ? irr.Net.GroundwaterM : 0f), tank, ff.Density.ToString());
+        string irrMsg = NetProtocol.Make(IrrSync, net, NetProtocol.F(irr != null ? irr.Net.GroundwaterM : 0f), tank, NetProtocol.I(ff.Density));
         if (irrMsg != lastIrr || force) { lastIrr = irrMsg; list.Add(irrMsg); }
         return list;
     }
 
-    public static string EncodeSnapshot(FarmField f) => NetProtocol.Make(FieldCells, "s", f.id.ToString(), f.EncodeCells(), f.EncodeMeta());
+    public static string EncodeSnapshot(FarmField f) => NetProtocol.Make(FieldCells, "s", NetProtocol.I(f.id), f.EncodeCells(), f.EncodeMeta());
 
     /// <summary>Changed cells of a field: per cell index (int), ground, flags, stones (bytes), crop id (table), then every layer (ushort).</summary>
     public static string EncodeDelta(FarmField f, List<int> cells)
@@ -153,7 +160,7 @@ public static class FarmNet
             bytes.Add((byte)t);
             foreach (var l in f.layers) { bytes.Add((byte)l[i]); bytes.Add((byte)(l[i] >> 8)); }
         }
-        return NetProtocol.Make(FieldCells, "d", f.id.ToString(), string.Join(",", table.ToArray()), Convert.ToBase64String(bytes.ToArray()));
+        return NetProtocol.Make(FieldCells, "d", NetProtocol.I(f.id), string.Join(",", table.ToArray()), Convert.ToBase64String(bytes.ToArray()));
     }
 
     /// <summary>Client: apply a FieldCells or IrrSync message. True when handled.</summary>

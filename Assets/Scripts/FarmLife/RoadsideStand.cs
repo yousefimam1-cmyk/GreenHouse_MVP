@@ -200,6 +200,7 @@ public class RoadsideStand : MonoBehaviour
         var o = state.slots[slot];
         if (!o.active) return 0;
         if (!CanFill(o)) { CozyFx.Alert(Loc.T("Not enough in the farm store yet")); return 0; }
+        if (NetSession.GuestBlocked()) return 0;
         foreach (var l in o.lines) eco.TakeGood(l.good, l.amount);
         int pay = Pay(o);
         using (Ledger.As(Ledger.Sales)) eco.AddMoney(pay);

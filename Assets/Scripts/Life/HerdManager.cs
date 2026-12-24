@@ -376,7 +376,7 @@ public class HerdManager : MonoBehaviour
     public int Sell(AnimalRecord a)
     {
         var eco = EconomyManager.Instance;
-        if (a == null || eco == null || Find(a.uid) == null) return 0;
+        if (a == null || eco == null || Find(a.uid) == null || NetSession.GuestBlocked()) return 0;
         int v = ValueOf(a);
         Remove(a);
         using (Ledger.As(Ledger.Sales)) eco.AddMoney(v);

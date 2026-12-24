@@ -54,7 +54,7 @@ namespace UnityEngine.InputSystem
         public void SetMotorSpeeds(float low, float high) { lowMotor = low; highMotor = high; }
     }
     public class DpadControl { public ButtonControl up = new ButtonControl(), down = new ButtonControl(), left = new ButtonControl(), right = new ButtonControl(); public UnityEngine.Vector2 ReadValue() => UnityEngine.Vector2.zero; }
-    public class Mouse : InputDevice { public static Mouse current; public ButtonControl leftButton = new ButtonControl(), rightButton = new ButtonControl(); public StickControl delta = new StickControl(), position = new StickControl(), scroll = new StickControl(); }
+    public class Mouse : InputDevice { public static Mouse current; public ButtonControl leftButton = new ButtonControl(), rightButton = new ButtonControl(), middleButton = new ButtonControl(); public StickControl delta = new StickControl(), position = new StickControl(), scroll = new StickControl(); }
     public class InputValue { }
 }
 namespace UnityEngine.Rendering

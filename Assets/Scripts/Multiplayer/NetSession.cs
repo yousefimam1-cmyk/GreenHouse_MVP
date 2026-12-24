@@ -99,16 +99,44 @@ public static class NetSession
     public static IOnlineServices Online => online ?? (online = new OfflineServices());
     /// <summary>Called by UgsOnlineServices at startup (or tests). null = no online services.</summary>
     public static void RegisterOnline(IOnlineServices s) { online = s; }
-    public static NetMode Mode => Backend.Mode;
-    public static bool IsHost => Backend.Mode == NetMode.Host;
-    public static bool IsClient => Backend.Mode == NetMode.Client;
-    public static bool IsOnline => Backend.Mode != NetMode.Offline;
+    public static NetMode Mode => Holding ? NetMode.Client : Backend.Mode;
+    public static bool IsHost => Mode == NetMode.Host;
+    public static bool IsClient => Mode == NetMode.Client;
+    public static bool IsOnline => Mode != NetMode.Offline;
+
+    /// <summary>Guest whose connection dropped and is being rebuilt: the game goes on treating this as the host's farm
+    /// (nothing is simulated, bought or saved here); messages are dropped until the connection is back.</summary>
+    public static bool Holding;
+
+    /// <summary>Host / offline: the guest whose request is being carried out right now (null = the local player). Lets events
+    /// such as deliveries be credited to the right player.</summary>
+    public static ulong? Acting;
+
+    /// <summary>Host, while a guest's request runs: the most EconomyManager.Spend may take.</summary>
+    public static int SpendCap = int.MaxValue;
+
+    /// <summary>Loc key: a guest tried something that isn't shared over the network yet.</summary>
+    public const string HostOnly = "Only the host can do this on a shared farm";
+
+    /// <summary>First line of anything that spends, sells or changes property outside NetActions: true (with a message) for a guest.</summary>
+    public static bool GuestBlocked()
+    {
+        if (!IsClient) return false;
+        Alert(HostOnly);
+        return true;
+    }
+
+    /// <summary>Show an English Loc key to the local player.</summary>
+    public static void Alert(string englishKey) { if (UIManager.Instance != null && !string.IsNullOrEmpty(englishKey)) UIManager.Instance.ShowAlertMessage(Loc.T(englishKey)); }
 
     /// <summary>True while the player types in a text field (chat, name, IP): gameplay hotkeys should ignore keys.</summary>
-    public static bool Typing;
+    public static bool Typing { get => typing || MenuHold; set => typing = value; }
+    private static bool typing;
+    /// <summary>A menu is open on a shared farm: the farm keeps running for everyone, but keys belong to the menu.</summary>
+    public static bool MenuHold;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { backend = null; online = null; Typing = false; }
+    private static void ResetStatics() { backend = null; online = null; typing = false; MenuHold = false; Holding = false; Acting = null; SpendCap = int.MaxValue; }
 
     /// <summary>Called by a network implementation (e.g. NetcodeBackend) at startup. null = back to single player.</summary>
     public static void Register(INetBackend b) { backend = b; }

@@ -17,6 +17,7 @@ public static class SaveSlots
     private const string ActiveKey = "mazraa.ui.activeSlot";
 
     private static int pendingSlot;
+    private static Action pendingSwap;
     private static bool pendingBootstrap;
 
     /// <summary>Set when a slot is being loaded through a scene reload (the main menu is skipped once).</summary>
@@ -35,7 +36,7 @@ public static class SaveSlots
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Hook()
     {
-        pendingSlot = 0; pendingBootstrap = false; JustLoaded = false;
+        pendingSlot = 0; pendingSwap = null; pendingBootstrap = false; JustLoaded = false;
         SceneManager.sceneUnloaded -= OnSceneUnloaded;
         SceneManager.sceneUnloaded += OnSceneUnloaded;
         SceneManager.sceneLoaded -= OnSceneLoaded;
@@ -45,7 +46,7 @@ public static class SaveSlots
     /// <summary>Write the current game into a slot (1-3).</summary>
     public static bool Save(int slot)
     {
-        if (slot < 1 || slot > Count) return false;
+        if (slot < 1 || slot > Count || SaveData.InSession) return false;   // visiting a friend: their farm never goes into your slots
         GameModes.FlushPlayTime();
         try
         {
@@ -158,7 +159,23 @@ public static class SaveSlots
     public static bool Load(int slot)
     {
         if (!HasSlot(slot) || !SaveData.IsReadable(SlotPath(slot))) return false;   // damaged slot: stay in the current game
+        if (SaveData.InSession) return false;   // visiting a friend: leave their farm first
+        if (NetSession.IsHost && MultiplayerManager.Instance != null) MultiplayerManager.Instance.Leave();   // guests go home, this farm is saved
         pendingSlot = slot;
+        ReloadScene();
+        return true;
+    }
+
+    /// <summary>Co-op: build the world again from other save values. swap changes SaveData once the old scene is gone, so
+    /// nothing of the old world can write into it.</summary>
+    public static void ReloadWorld(Action swap)
+    {
+        pendingSwap = swap;
+        ReloadScene();
+    }
+
+    private static void ReloadScene()
+    {
         pendingBootstrap = true;
         JustLoaded = true;
         Time.timeScale = 1f;
@@ -168,21 +185,24 @@ public static class SaveSlots
         ShopCatalog.Entries.Clear();
         LoadingScreen.Show();
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-        return true;
     }
 
     private static void OnSceneUnloaded(Scene s)
     {
+        RunSwap();
         if (pendingSlot == 0) return;
         int slot = pendingSlot; pendingSlot = 0;
         CopySlotToSave(slot);
     }
+
+    private static void RunSwap() { var a = pendingSwap; pendingSwap = null; if (a != null) a(); }
 
     // GameManager bootstraps only on the first scene load; recreate it after a slot reload.
     private static void OnSceneLoaded(Scene s, LoadSceneMode mode)
     {
         if (!pendingBootstrap) return;
         pendingBootstrap = false;
+        RunSwap();
         if (pendingSlot != 0) { int slot = pendingSlot; pendingSlot = 0; CopySlotToSave(slot); }
         if (GameManager.Instance == null && UnityEngine.Object.FindAnyObjectByType<GreenhouseManager>() != null)
             new GameObject("GameManager (auto)").AddComponent<GameManager>();

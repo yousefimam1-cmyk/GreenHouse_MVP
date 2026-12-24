@@ -357,6 +357,8 @@ public partial class GameMenu
         }
         else if (NetSession.IsHost && mp.IsOnlineSession)
             rows.Add(new MenuRow { label = () => TwoLines(UiText.T("Join code") + ":  <size=130%><b>" + JoinCodes.Pretty(mp.JoinCode) + "</b></size>", UiText.T("Friends choose Multiplayer > Join with a code")), enabled = () => false, height = 96f });
+        if (MultiplayerAvailable && NetSession.IsHost && mp.IsOnlineSession)
+            rows.Add(MenuRow.Button(() => UiText.T("Copy the code"), () => { MultiplayerPanel.CopyText(mp.JoinCode); if (UIManager.Instance != null) UIManager.Instance.ShowAlertMessage(UiText.T("Code copied - send it to your friends")); }));
 
         bool online = OnlineAvailable;
         var hostOnline = new MenuRow { label = () => UiText.T("Host an online game"), confirm = () => Go(PageId.MpHost), enabled = () => online && CanStart };
@@ -371,7 +373,13 @@ public partial class GameMenu
         rows.Add(new MenuRow { label = () => UiText.T("Join on local network (LAN)"), confirm = OpenJoin, enabled = () => MultiplayerAvailable && CanStart });
         if (MultiplayerAvailable && (NetSession.IsOnline || NetSession.Backend.Connecting))
         {
-            if (NetSession.IsOnline) rows.Add(MenuRow.Button(() => UiText.T("Players"), () => Go(PageId.MpPlayers)));
+            if (NetSession.IsOnline)
+            {
+                rows.Add(MenuRow.Button(() => UiText.T("Players"), () => Go(PageId.MpPlayers)));
+                rows.Add(MenuRow.Setting(() => UiText.T("Your role"), () => UiText.T(CoopRoles.Label(CoopRoles.Mine)), d => CoopRoles.Set((CoopRole)((((int)CoopRoles.Mine + d) % CoopRoles.Count + CoopRoles.Count) % CoopRoles.Count))));
+                rows.Add(MenuRow.Button(() => UiText.T("Come to me"), () => { Close(); if (CoopPing.Instance != null) CoopPing.Instance.Call(CoopPing.Kind.Come); }));
+                rows.Add(MenuRow.Button(() => UiText.T("I need help"), () => { Close(); if (CoopPing.Instance != null) CoopPing.Instance.Call(CoopPing.Kind.Help); }));
+            }
             rows.Add(MenuRow.Button(() => UiText.T(NetSession.IsHost ? "Stop hosting" : NetSession.IsClient ? "Leave the farm" : "Cancel"), () => { MultiplayerManager.Instance.Leave(); list.Refresh(); }));
             if (NetSession.IsOnline) rows.Add(MenuRow.Button(() => UiText.T("Continue farming"), Close));
         }
@@ -441,7 +449,9 @@ public partial class GameMenu
     {
         string last = JoinCodes.Normalize(PlayerPrefs.GetString(LastCodeKey, ""));
         for (int i = 0; i < JoinCodes.Length; i++) joinCode[i] = JoinCodes.IsValid(last) ? last[i] : 'A';
+        typedAt = 0;
         Go(PageId.MpCode);
+        if (Application.isMobilePlatform && MultiplayerPanel.Instance != null) MultiplayerPanel.Instance.OpenCodeKeyboard();
     }
 
     private List<MenuRow> CodeRows()
@@ -455,6 +465,32 @@ public partial class GameMenu
         rows.Add(MenuRow.Button(() => UiText.T("Join") + "  <b>" + JoinCodes.Pretty(PickedCode) + "</b>", JoinCodeGame));
         rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
         return rows;
+    }
+
+    /// <summary>The "Join with a code" page is showing (MultiplayerPanel sends typed characters here).</summary>
+    public bool CodePageOpen => IsOpen && page == PageId.MpCode;
+    private int typedAt;
+
+    /// <summary>A typed letter or digit fills the next place; false for other characters.</summary>
+    public bool TypeCode(char c)
+    {
+        c = char.ToUpperInvariant(c);
+        if (JoinCodes.Alphabet.IndexOf(c) < 0) return false;
+        joinCode[typedAt % JoinCodes.Length] = c;
+        typedAt = (typedAt + 1) % JoinCodes.Length;
+        list.Refresh();
+        return true;
+    }
+
+    /// <summary>A whole code, as sent by a friend ("abc 123").</summary>
+    public bool PasteCode(string text)
+    {
+        text = JoinCodes.Normalize(text);
+        if (!JoinCodes.IsValid(text)) return false;
+        for (int i = 0; i < JoinCodes.Length; i++) joinCode[i] = text[i];
+        typedAt = 0;
+        list.Refresh();
+        return true;
     }
 
     private void JoinCodeGame()
@@ -550,6 +586,9 @@ public partial class GameMenu
         }));
         if (NetSession.IsHost)
         {
+            ulong who = mpPlayer;
+            if (mp != null) rows.Add(MenuRow.Setting(() => TwoLines(UiText.T("Permission"), UiText.T(CoopRules.Describe(mp.LevelOf(who)))), () => UiText.T(CoopRules.Label(mp.LevelOf(who))),
+                d => mp.SetLevel(who, (NetPermission)((((int)mp.LevelOf(who) + d) % 3 + 3) % 3))));
             rows.Add(MenuRow.Button(() => UiText.T("Remove from the farm"), () => { if (mp != null) mp.Kick(mpPlayer); BackTo(PageId.MpPlayers); }));
             rows.Add(MenuRow.Button(() => UiText.T("Ban for this session"), () => { if (mp != null) mp.Ban(mpPlayer); BackTo(PageId.MpPlayers); }));
         }

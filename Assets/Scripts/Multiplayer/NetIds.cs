@@ -12,7 +12,7 @@ public static class NetIds
     private static readonly Dictionary<Component, string> byObj = new Dictionary<Component, string>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    public static void Clear() { byId.Clear(); byObj.Clear(); lastRebuild = -1; }
+    public static void Clear() { byId.Clear(); byObj.Clear(); longs.Clear(); lastRebuild = -1; }
 
     private static int lastRebuild = -1;
 
@@ -42,6 +42,27 @@ public static class NetIds
         return byId.TryGetValue(id, out c) && c != null ? c : null;
     }
 
+    private static readonly Dictionary<string, string> longs = new Dictionary<string, string>();
+
+    /// <summary>Compact form of an id for messages sent many times a second ("~1a2b3c4d"); unknown ids stay as they are.</summary>
+    public static string Short(string id)
+    {
+        if (string.IsNullOrEmpty(id) || id[0] == '~' || !byId.ContainsKey(id)) return id ?? "";
+        string s = "~" + NetWire.Hash(id).ToString("x8", System.Globalization.CultureInfo.InvariantCulture);
+        string other;
+        return longs.TryGetValue(s, out other) && other != id ? id : s;   // two ids with one hash: send it in full
+    }
+
+    /// <summary>The full id of a compact one ("" when this machine has no such object).</summary>
+    public static string Long(string s)
+    {
+        if (string.IsNullOrEmpty(s) || s[0] != '~') return s ?? "";
+        string id;
+        if (longs.TryGetValue(s, out id) && byId.ContainsKey(id)) return id;
+        Rebuild();
+        return longs.TryGetValue(s, out id) ? id : "";
+    }
+
     public static T Find<T>(string id) where T : Component => Find(id) as T;
 
     /// <summary>Index every Interactable (wells, beds, plots, crates, stalls, vehicles...).</summary>
@@ -49,7 +70,7 @@ public static class NetIds
     {
         if (Time.frameCount == lastRebuild && byId.Count > 0) return;   // at most once a frame (unknown ids from the network)
         lastRebuild = Time.frameCount;
-        byId.Clear(); byObj.Clear();
+        byId.Clear(); byObj.Clear(); longs.Clear();
         var all = new List<Interactable>(Object.FindObjectsByType<Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None));
         var withPath = new List<KeyValuePair<string, Interactable>>();
         foreach (var i in all) if (i != null) withPath.Add(new KeyValuePair<string, Interactable>(Path(i.transform), i));
@@ -70,6 +91,8 @@ public static class NetIds
             string id = n == 1 ? kv.Key : kv.Key + "#" + n;
             byId[id] = kv.Value;
             byObj[kv.Value] = id;
+            string h = "~" + NetWire.Hash(id).ToString("x8", System.Globalization.CultureInfo.InvariantCulture);
+            if (!longs.ContainsKey(h)) longs[h] = id;
         }
     }
 }
