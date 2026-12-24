@@ -66,7 +66,7 @@ static class WorldMapTests
 
         // water only in its channels
         int wet = 0, land = 0; string wetAt = "";
-        for (float x = -1900f; x < 1900f; x += 38f) for (float z = -1900f; z < 1900f; z += 38f) { var p = L.Center + new Vector3(x, 0f, z); if (L.InCore(p)) continue; land++; if (w.WaterDepth(p) > 0.02f && S.CanalDistance(p.x, p.z) > 14f && !S.Pools.Any(q => Flat(p - q.c).magnitude < q.r + 6f)) { wet++; wetAt = (p - L.Center).ToString(); } }
+        for (float x = -1900f; x < 1900f; x += 38f) for (float z = -1900f; z < 1900f; z += 38f) { var p = L.Center + new Vector3(x, 0f, z); if (L.InCore(p)) continue; land++; if (w.WaterDepth(p) > 0.02f && S.CanalDistance(p.x, p.z) > 14f && !S.Pools.Any(q => Flat(p - q.c).magnitude < q.r + 6f) && Flat(p - S.Pond).magnitude > S.PondRadius + 6f) { wet++; wetAt = (p - L.Center).ToString(); } }
         T.Check($"{N}: water lies only in rivers, canals, pools and the lagoon", wet == 0 && w.Water.Count >= (delta ? 7 : 2), wet + " " + wetAt + " sheets " + w.Water.Count);
         var drowned = L.Pois.Where(p => p.kind != PoiKind.Farm && (w.WaterDepth(p.pos) > 0.01f || w.WaterDepth(p.arrival) > 0.01f)).Select(p => p.id).ToList();
         foreach (var r in L.Roads.Where(r => !r.inCore && !r.ferry)) if (r.path.Any(q => w.WaterDepth(q) > 0.05f)) drowned.Add("road " + r.name);

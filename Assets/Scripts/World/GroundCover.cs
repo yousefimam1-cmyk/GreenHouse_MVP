@@ -44,7 +44,7 @@ public class GroundCover : MonoBehaviour
     private void OnDestroy() { if (Instance == this) Instance = null; }
 
     /// <summary>Make every chunk around p now (teleports, robot pictures, tests).</summary>
-    public static void Refresh(Vector3 p) { if (Instance != null) for (int i = 0; i < 400 && Instance.Grow(p); i++) { } }
+    public static void Refresh(Vector3 p) { if (Instance == null) return; Instance.Forget(p); for (int i = 0; i < 400 && Instance.Grow(p); i++) { } }
 
     private static long Key(int x, int z) => ((long)x << 32) ^ (uint)z;
 
@@ -171,6 +171,13 @@ public class GroundCover : MonoBehaviour
         return stones[k];
     }
 
+    private void Forget(Vector3 eye)
+    {
+        old.Clear(); float gone = Reach * 1.6f + 40f;
+        foreach (var kv in chunks) { float x = kv.Value.bounds.center.x - eye.x, z = kv.Value.bounds.center.z - eye.z; if (x * x + z * z > gone * gone) old.Add(kv.Key); }
+        foreach (var k in old) { Instances -= chunks[k].count; chunks.Remove(k); }
+    }
+
     private float dropTimer;
     private void Update()
     {
@@ -182,9 +189,7 @@ public class GroundCover : MonoBehaviour
         Grow(eye);
         if ((dropTimer -= Time.unscaledDeltaTime) <= 0f)
         {
-            dropTimer = 2f; old.Clear(); float gone = Reach * 1.6f + 40f;
-            foreach (var kv in chunks) if (Mathf.Sqrt(kv.Value.bounds.SqrDistance(eye)) > gone) old.Add(kv.Key);
-            foreach (var k in old) { Instances -= chunks[k].count; chunks.Remove(k); }
+            dropTimer = 2f; Forget(eye);
         }
         if (green == null)
         {

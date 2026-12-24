@@ -18,7 +18,7 @@ public class TrafficSim
         public float s, speed, cruise, length = 4.6f;
         public Vector3 pos; public float yaw; public bool braking, honk; public int indicator;
         public float stuck, cutTime;                                // seconds standing still for no reason / reaction time to being cut up
-        internal int holds = -1, nextRoad = -1; internal bool turning, honked; internal float t, turnLen; internal Vector3 p0, p1, p2, p3; internal bool nextForward;
+        internal int holds = -1, tail = -1, nextRoad = -1; internal bool turning, honked; internal float t, turnLen; internal Vector3 p0, p1, p2, p3; internal bool nextForward;
         public bool Turning => turning;
     }
 
@@ -103,7 +103,8 @@ public class TrafficSim
         for (int tries = 0; Cars.Count < want && tries < 6; tries++) TrySpawn(p);
     }
 
-    private void Remove(int i, float d) { var c = Cars[i]; if (d < NeverWithin) DespawnedNear++; if (c.holds >= 0) holder.Remove(c.holds); Cars.RemoveAt(i); }
+    private void Remove(int i, float d) { var c = Cars[i]; if (d < NeverWithin) DespawnedNear++; Free(c, c.holds); Free(c, c.tail); Cars.RemoveAt(i); }
+    private void Free(Car c, int node) { if (node >= 0 && holder.TryGetValue(node, out int who) && who == c.id) holder.Remove(node); }
     public void Clear() { Cars.Clear(); holder.Clear(); }
 
     private bool TrySpawn(Vector3 p)
@@ -162,13 +163,13 @@ public class TrafficSim
         if (c.turning)
         {
             c.t += move / Mathf.Max(0.5f, c.turnLen);
-            if (c.t >= 1f) { c.turning = false; c.road = c.nextRoad; c.forward = c.nextForward; c.nextRoad = -1; c.indicator = 0; var n = LaneOf(c); c.s = n.trimA + (c.t - 1f) * c.turnLen; c.pos = At(n, c.s, out var d); Face(c, d, dt); return; }
+            if (c.t >= 1f) { c.turning = false; c.road = c.nextRoad; c.forward = c.nextForward; c.nextRoad = -1; c.indicator = 0; c.tail = c.holds; c.holds = -1; var n = LaneOf(c); c.s = n.trimA + (c.t - 1f) * c.turnLen; c.pos = At(n, c.s, out var d); Face(c, d, dt); return; }
             c.pos = Bezier(c.p0, c.p1, c.p2, c.p3, c.t); Vector3 e = Bezier(c.p0, c.p1, c.p2, c.p3, Mathf.Min(1f, c.t + 0.03f)) - c.pos; if (e.sqrMagnitude > 1e-6f) Face(c, e, dt);
             return;
         }
         if (stop < 900f) move = Mathf.Min(move, Mathf.Max(0f, stop));
         c.s += move;
-        if (c.holds >= 0 && c.nextRoad < 0 && c.s > l.trimA + c.length + 1.5f) { holder.Remove(c.holds); c.holds = -1; }   // clear of the junction behind
+        if (c.tail >= 0 && c.tail != c.holds && c.s > l.trimA + Mathf.Min(c.length + 1.5f, (l.length - l.trimA - l.trimB) * 0.8f)) { Free(c, c.tail); c.tail = -1; }   // clear of the junction behind
         if (c.nextRoad >= 0 && c.holds >= 0 && c.s >= l.length - l.trimB) { Turn(c, l); return; }
         c.pos = At(l, Mathf.Min(c.s, l.length), out var dir); Face(c, dir, dt);
     }
@@ -213,11 +214,11 @@ public class TrafficSim
             if (o == c) continue;
             if (!o.turning && o.road == c.nextRoad && o.forward == c.nextForward && o.s - o.length * 0.5f < need) return false;
             // someone still standing inside the junction's square
-            if (!o.turning && Dist(o.pos, centre) < 8f && !(o.road == c.road && o.forward == c.forward)) return false;
+            if (!o.turning && Dist(o.pos, centre) < 6f && o.road != c.nextRoad && !(o.road == c.road && o.forward == c.forward)) return false;
         }
         // a short road leads straight into the next junction: that one must be free too, or we would stand across this one
         if (n.length < n.trimA + n.trimB + c.length + 4f && holder.ContainsKey(EndNode(c.nextRoad, c.nextForward))) return false;
-        holder[node] = c.id; if (c.holds >= 0 && c.holds != node) holder.Remove(c.holds); c.holds = node;
+        holder[node] = c.id; c.holds = node;
         return true;
     }
 
@@ -228,7 +229,8 @@ public class TrafficSim
         if (c.nextRoad == c.road) k = Mathf.Max(k, Mathf.Min(l.trimB * 0.9f, 9f));     // round the turning circle of the dead end
         c.p1 = c.p0 + a * k; c.p2 = c.p3 - b * k; c.turnLen = 0f; Vector3 q = c.p0;
         for (int i = 1; i <= 8; i++) { Vector3 e = Bezier(c.p0, c.p1, c.p2, c.p3, i / 8f); c.turnLen += (e - q).magnitude; q = e; }
-        c.turning = true; c.t = 0f;
+        if (c.tail >= 0 && c.tail != c.holds) Free(c, c.tail);
+        c.tail = -1; c.turning = true; c.t = 0f;
     }
 
     private static Vector3 Bezier(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float t) { float u = 1f - t; return a * (u * u * u) + b * (3f * u * u * t) + c * (3f * u * t * t) + d * (t * t * t); }

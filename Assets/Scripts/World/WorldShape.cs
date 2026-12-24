@@ -53,6 +53,7 @@ public class WorldShape
         Center = (CoreMin + CoreMax) * 0.5f;
         Half = WorldLayout.HalfFor(coreMin, coreMax);
         this.coreHeight = coreHeight ?? (p => 0f);
+        SampleCore();
         foreach (var d in WorldPlan.Lines(Delta))
         {
             var l = new GroundLine { def = d, pts = WorldPlan.Curve(d.pts, Center, 20f), reach = d.half + d.bank + (d.dyke > 0f ? d.dykeHalf * 2f + 10f : 0f) + 24f };
@@ -252,30 +253,24 @@ public class WorldShape
         return h;
     }
 
-    // The scene terrain's edge heights, sampled once (terrain tiles are filled on worker threads, where Unity's terrain
-    // can not be asked).
-    private readonly Dictionary<long, float> coreEdge = new Dictionary<long, float>();
+    // The scene terrain's heights on a 2 m grid, sampled once: terrain tiles are filled on worker threads, where Unity's
+    // terrain can not be asked.
+    private float[] core; private int coreW, coreL;
+    private void SampleCore()
+    {
+        coreW = Mathf.CeilToInt((CoreMax.x - CoreMin.x) / 2f) + 1; coreL = Mathf.CeilToInt((CoreMax.z - CoreMin.z) / 2f) + 1;
+        core = new float[coreW * coreL];
+        for (int j = 0; j < coreL; j++)
+            for (int i = 0; i < coreW; i++)
+                if (i < 2 || j < 2 || i > coreW - 4 || j > coreL - 4)   // only its edge is ever used
+                    core[j * coreW + i] = coreHeight(new Vector3(Mathf.Min(CoreMin.x + i * 2f, CoreMax.x), 0f, Mathf.Min(CoreMin.z + j * 2f, CoreMax.z)));
+    }
     private float CoreEdge(Vector3 p)
     {
-        const float step = 2f;
-        float u = (p.x - CoreMin.x) / step, v = (p.z - CoreMin.z) / step;
-        int i = Mathf.FloorToInt(u), j = Mathf.FloorToInt(v);
-        return Mathf.Lerp(Mathf.Lerp(CoreAt(i, j), CoreAt(i + 1, j), u - i), Mathf.Lerp(CoreAt(i, j + 1), CoreAt(i + 1, j + 1), u - i), v - j);
-    }
-    private float CoreAt(int i, int j)
-    {
-        long k = Key(i, j);
-        if (coreEdge.TryGetValue(k, out var h)) return h;
-        h = coreHeight(new Vector3(Mathf.Clamp(CoreMin.x + i * 2f, CoreMin.x, CoreMax.x), 0f, Mathf.Clamp(CoreMin.z + j * 2f, CoreMin.z, CoreMax.z)));
-        coreEdge[k] = h;
-        return h;
-    }
-    /// <summary>Sample the scene terrain's whole edge now (main thread), so Final can run on worker threads afterwards.</summary>
-    public void PrepareCoreEdge()
-    {
-        int nx = Mathf.CeilToInt((CoreMax.x - CoreMin.x) / 2f) + 1, nz = Mathf.CeilToInt((CoreMax.z - CoreMin.z) / 2f) + 1;
-        for (int i = 0; i <= nx; i++) { CoreAt(i, 0); CoreAt(i, 1); for (int j = nz - 2; j <= nz; j++) CoreAt(i, j); }
-        for (int j = 0; j <= nz; j++) { CoreAt(0, j); CoreAt(1, j); for (int i = nx - 2; i <= nx; i++) CoreAt(i, j); }
+        float u = Mathf.Clamp((p.x - CoreMin.x) / 2f, 0f, coreW - 1.001f), v = Mathf.Clamp((p.z - CoreMin.z) / 2f, 0f, coreL - 1.001f);
+        int i = (int)u, j = (int)v; float fu = u - i, fv = v - j;
+        if (i >= 2 && j >= 2 && i < coreW - 4 && j < coreL - 4) return coreHeight(p);   // inside the scene terrain (main thread only)
+        return Mathf.Lerp(Mathf.Lerp(core[j * coreW + i], core[j * coreW + i + 1], fu), Mathf.Lerp(core[(j + 1) * coreW + i], core[(j + 1) * coreW + i + 1], fu), fv);
     }
 
     // ------------------------------------------------------------------ flattened features

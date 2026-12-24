@@ -243,7 +243,6 @@ public partial class OpenWorld : MonoBehaviour
         // 3 MB of heights and 6 MB of surface for the whole world, filled on worker threads behind the loading screen.
         HeightmapResolution = 257;
         int alphaRes = GraphicsEnhancer.Preset == GraphicsEnhancer.PresetLow ? 128 : 256;
-        Shape.PrepareCoreEdge();
         var L = Layout;
         float h = L.Half, cx = L.Center.x, cz = L.Center.z;
         float[] xs = { cx - h, cx - h * 0.5f, L.CoreMin.x, L.CoreMax.x, cx + h * 0.5f, cx + h };
