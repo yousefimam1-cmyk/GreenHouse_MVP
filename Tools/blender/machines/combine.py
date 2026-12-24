@@ -11,7 +11,7 @@ def build():
         box(B, (s * .55, FR, .66), (.16, .20, .42), 'frame', .02)
     cyl(B, (-.9, FF, RF), (.9, FF, RF), .11, 'frame', 12); box(B, (0, FR, RR), (1.6, .16, .16), 'frame', .02)
     for sx, sd in ((1, 'L'), (-1, 'R')):
-        wheel(kit, 'Wheel_Front_' + sd, sx * TF, FF, RF, .52, sx, .42, 'dish', lugs=16, nuts=8, tread='farm'); wheel(kit, 'Wheel_Back_' + sd, sx * TR, FR, RR, .30, sx, .25, 'hub', lugs=14, nuts=6, tread='farm')
+        wheel(kit, 'Wheel_Front_' + sd, sx * TF, FF, RF, .52, sx, .42, 'dish', lugs=14, nuts=8, tread='road'); wheel(kit, 'Wheel_Back_' + sd, sx * TR, FR, RR, .30, sx, .25, 'hub', lugs=12, nuts=6, tread='road'); farm_lugs(kit, 'Wheel_Front_' + sd, sx, 20); farm_lugs(kit, 'Wheel_Back_' + sd, sx, 16)
         kit.moves['Wheel_Front_' + sd] = 'spin X'; kit.moves['Wheel_Back_' + sd] = 'spin X, steer Y'
     # threshing body: inner dark core and outer sheet panels with real gaps
     core = [(1.05, .95), (1.55, 1.25), (1.55, 1.95), (.95, 2.1), (-2.35, 2.1), (-2.95, 1.55), (-2.95, 1.05), (-2.2, .92)]; prism(B, core, -.80, .80, 'frame', .02)
@@ -123,7 +123,7 @@ def build():
         for i in range(6): a = i * math.pi / 3; b = a + math.pi / 3; sweep(R, [(x, rf, rz), (x, rf + math.cos(a) * rr, rz + math.sin(a) * rr)], .012, .05, 'cream'); sweep(R, [(x, rf + math.cos(a) * rr * .72, rz + math.sin(a) * rr * .72), (x, rf + math.cos(b) * rr * .72, rz + math.sin(b) * rr * .72)], .010, .03, 'cream')
     for i in range(6):
         a = i * math.pi / 3; f, z = rf + math.cos(a) * rr, rz + math.sin(a) * rr; cyl(R, (-W / 2 + .04, f, z), (W / 2 - .04, f, z), .022, 'teal', 8)
-        with detail(1): [cyl(R, (-W / 2 + .1 + j * .147, f, z), (-W / 2 + .1 + j * .147, f - .05, z - .20), .0055, 'steel', 4) for j in range(20)]
+        with detail(1): [cyl(R, (-W / 2 + .1 + j * .186, f, z), (-W / 2 + .1 + j * .186, f - .05, z - .20), .0055, 'steel', 4) for j in range(16)]
     kit.anchor('Work_L', (W / 2, kf + .05, .15)); kit.anchor('Work_R', (-W / 2, kf + .05, .15)); kit.meta['working_width'] = W; kit.parents['Work_L'] = kit.parents['Work_R'] = 'Header'; kit.anchor('Anchor_Bale', (0, -3.2, 0)) if 0 else None
     for s, sd in ((1, 'L'), (-1, 'R')): box(B, (s * .72, -2.985, 1.36), (.20, .03, .14), 'plastic', .01); box(kit.part('Lamp_Tail_' + sd, (s * .72, -3.0, 1.36), 'Body'), (s * .77, -3.002, 1.36), (.07, .015, .10), 'lamp_tail', .004); box(kit.part('Lamp_Ind_R' + sd, (s * .72, -3.0, 1.36), 'Body'), (s * .67, -3.002, 1.36), (.07, .015, .10), 'lamp_amber', .004)
     kit.col('Col_Body', (0, -.7, 1.7), (2.2, 4.6, 1.8)); kit.col('Col_Cab', (0, 1.8, 2.6), (1.6, 1.4, 1.5)); kit.col('Col_Header', (0, 3.5, .65), (3.2, 1.3, 1.1))

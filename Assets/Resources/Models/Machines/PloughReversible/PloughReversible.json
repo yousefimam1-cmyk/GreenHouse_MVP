@@ -14,9 +14,9 @@
  ],
  "ground_y": -0.75,
  "triangles": {
-  "lod0": 8700,
-  "lod1": 6890,
-  "lod2": 2445
+  "lod0": 8812,
+  "lod1": 6880,
+  "lod2": 2440
  },
  "parts": {
   "Body": {

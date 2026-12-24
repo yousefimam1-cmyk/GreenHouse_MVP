@@ -184,7 +184,7 @@ def shot(path, eye, target, lens=45, res=(1100, 620), samples=20):
 def renders(kit, views, ground=0.0, at=(1.9, 0, 0), quick=False, outdir=None):
     """views: {name: (pose, eye, target, lens)}"""
     stage(ground); p = person(1.8, (at[0], at[1], ground)); p.name = 'Person'; ex = getattr(kit, 'scene', None); ex and ex()
-    for n, v in views.items(): pose(kit, v[0]); shot(f'{outdir or DOCS}/{kit.id}_{n}.jpg', v[1], v[2], v[3] if len(v) > 3 else 45, (820, 462) if quick else (1100, 620), 10 if quick else 20)
+    for n, v in views.items(): pose(kit, v[0]); p.location = V(*(v[4] if len(v) > 4 else at)); shot(f'{outdir or DOCS}/{kit.id}_{n}.jpg', v[1], v[2], v[3] if len(v) > 3 else 45, (820, 462) if quick else (1100, 620), 10 if quick else 20)
     pose(kit, None)
 
 def main(build, views, ground=0.0, at=(1.9, 0, 0), lod1=6000, lod2=1500):

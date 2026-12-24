@@ -452,3 +452,23 @@ def clods(n, x0, x1, f0, f1, seed=1, r=(.02, .07), col=(.17, .115, .07)):
         c = V(rg.uniform(x0, x1), rg.uniform(f0, f1), 0); q = rg.uniform(*r); a = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=q)
         for v in a['verts']: v.co = v.co * rg.uniform(.7, 1.25) + c
     me = bpy.data.meshes.new('Clods'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('Clods', me); bpy.context.scene.collection.objects.link(o); m = bpy.data.materials.new('Clods'); m.use_nodes = True; b = m.node_tree.nodes.get('Principled BSDF'); b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Roughness'].default_value = .97; me.materials.append(m)
+
+def farm_lugs(kit, name, side, n=20):
+    """open-centre bar tread on a wheel made with wheel(): two staggered rows of angled lugs. R and W are read from the mesh"""
+    p = kit.part(name); c = p.pivot; xs = [v.co.x for v in p.bm.verts]; W = max(xs) - min(xs); xm = (max(xs) + min(xs)) / 2; R = max((Vector((0, v.co.y, v.co.z)) - Vector((0, c.y, c.z))).length for v in p.bm.verts); h = R * .045
+    with detail(1):
+        for i in range(n):
+            for s in (1, -1):
+                a = 2 * math.pi * (i + (.5 if s > 0 else 0)) / n; bm = tmp(); bmesh.ops.create_cube(bm, size=1.0)
+                for v in bm.verts:
+                    k = .72 if v.co.z > 0 else 1.0; v.co = Vector((v.co.x * W * .50, v.co.y * R * .085 * k, v.co.z * h))
+                for f in [f for f in bm.faces if f.normal.z < -.9]: bm.faces.remove(f)
+                M = Matrix.Translation(Vector((xm, c.y, c.z))) @ Matrix.Rotation(a, 4, 'X') @ Matrix.Translation(Vector((s * W * .235, 0, R + h * .30))) @ Matrix.Rotation(math.radians(32 * s), 4, 'Z'); p.merge(bm, 'rubber', M)
+def tilled(x0, x1, f0, f1, amp=.06, ridge=0.0, base=.01, seed=1, col=(.13, .085, .05)):
+    """worked soil for pictures only: noisy ground with optional ridges along the driving direction, and crumbs"""
+    from matlas import noise; N = 512; A = (noise(N, 40, 40, seed) - .5) * 1.6 + (noise(N, 128, 128, seed + 5, 2) - .5) * 1.0; bm = bmesh.new(); st = .035; nx, nf = int((x1 - x0) / st), int((f1 - f0) / st); g = []
+    for i in range(nx + 1):
+        x = x0 + i * st; e = min(1, min(i, nx - i) / 4); g.append([bm.verts.new(V(x, f0 + j * st, -.03 + e * (base + .03 + amp * (.5 + A[(i * 3) % N, (j * 3) % N]) + (amp * 1.1 * math.cos(2 * math.pi * x / ridge) if ridge else 0)) * min(1, (nf - j) / 6))) for j in range(nf + 1)])
+    for i in range(nx):
+        for j in range(nf): bm.faces.new((g[i][j + 1], g[i + 1][j + 1], g[i + 1][j], g[i][j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new('Tilled'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('Tilled', me); bpy.context.scene.collection.objects.link(o); m = bpy.data.materials.new('Tilled'); m.use_nodes = True; b = m.node_tree.nodes.get('Principled BSDF'); b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Roughness'].default_value = .97; me.materials.append(m); clods(int((x1 - x0) * (f1 - f0) * 45), x0 + .1, x1 - .1, f0, f1 - .15, seed, (.012, .035 + amp * .25), col)

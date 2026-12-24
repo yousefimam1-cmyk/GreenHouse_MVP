@@ -14,9 +14,9 @@
  ],
  "ground_y": -0.75,
  "triangles": {
-  "lod0": 7928,
-  "lod1": 6214,
-  "lod2": 2208
+  "lod0": 7248,
+  "lod1": 6254,
+  "lod2": 2240
  },
  "parts": {
   "Body": {
@@ -32,55 +32,19 @@
    "parent": "Body",
    "pivot": [
     -0.92,
-    -0.1,
+    -0.05,
     -0.0
    ],
-   "move": "fold Z 0..-95"
+   "move": "fold Z by 180 onto the centre frame (hand folded, pin locked)"
   },
   "Wing_R": {
    "parent": "Body",
    "pivot": [
     0.92,
-    -0.1,
+    -0.05,
     -0.0
    ],
-   "move": "fold Z 0..95"
-  },
-  "Ram_Wing_L_Barrel": {
-   "parent": "Body",
-   "pivot": [
-    -0.3,
-    0.19,
-    -0.86
-   ],
-   "move": "aim at Ram_Wing_L_Rod"
-  },
-  "Ram_Wing_L_Rod": {
-   "parent": "Wing_L",
-   "pivot": [
-    -1.02,
-    0.01,
-    -0.86
-   ],
-   "move": "aim at Ram_Wing_L_Barrel"
-  },
-  "Ram_Wing_R_Barrel": {
-   "parent": "Body",
-   "pivot": [
-    0.3,
-    0.19,
-    -0.86
-   ],
-   "move": "aim at Ram_Wing_R_Rod"
-  },
-  "Ram_Wing_R_Rod": {
-   "parent": "Wing_R",
-   "pivot": [
-    1.02,
-    0.01,
-    -0.86
-   ],
-   "move": "aim at Ram_Wing_R_Barrel"
+   "move": "fold Z by 180 onto the centre frame (hand folded, pin locked)"
   },
   "RollerArm": {
    "parent": "Body",
@@ -144,7 +108,7 @@
      0.0,
      -1.0
     ],
-    "degrees": 95.0,
+    "degrees": 180.0,
     "offset": [
      0.0,
      0.0,
@@ -155,9 +119,9 @@
     "axis": [
      0.0,
      0.0,
-     1.0
+     -1.0
     ],
-    "degrees": 95.0,
+    "degrees": 180.0,
     "offset": [
      0.0,
      0.0,

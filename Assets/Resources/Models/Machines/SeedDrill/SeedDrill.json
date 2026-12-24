@@ -1,0 +1,321 @@
+{
+ "id": "SeedDrill",
+ "maker_en": "Barseem",
+ "maker_ar": "برسيم",
+ "model_en": "Row 20",
+ "model_ar": "بذّار ٢٠",
+ "cls": "seed drill, 20 rows",
+ "tool": "Seeder",
+ "rows": 20,
+ "row_spacing": 0.15,
+ "working_width": 3.0,
+ "size": [
+  6.08,
+  1.68,
+  2.07
+ ],
+ "ground_y": -0.75,
+ "triangles": {
+  "lod0": 22192,
+  "lod1": 7687,
+  "lod2": 2342
+ },
+ "parts": {
+  "Body": {
+   "parent": "SeedDrill",
+   "pivot": [
+    -0.0,
+    -0.75,
+    -0.0
+   ],
+   "move": "fixed"
+  },
+  "Fill": {
+   "parent": "Body",
+   "pivot": [
+    -0.0,
+    0.53,
+    -0.8
+   ],
+   "move": "move Y -0.20..0 = seed level (hide when empty)"
+  },
+  "Lid": {
+   "parent": "Body",
+   "pivot": [
+    -0.0,
+    0.765,
+    -0.37
+   ],
+   "move": "open X 0..-105"
+  },
+  "MeterShaft": {
+   "parent": "Body",
+   "pivot": [
+    -0.0,
+    0.11,
+    -0.8
+   ],
+   "move": "spin X with the ground wheel"
+  },
+  "Openers": {
+   "parent": "Body",
+   "pivot": [
+    -0.0,
+    -0.19,
+    -0.42
+   ],
+   "move": "coulter pressure X +-8"
+  },
+  "Discs_Front": {
+   "parent": "Openers",
+   "pivot": [
+    -0.0,
+    -0.62,
+    -0.94
+   ],
+   "move": "spin X"
+  },
+  "Discs_Rear": {
+   "parent": "Openers",
+   "pivot": [
+    -0.0,
+    -0.62,
+    -1.26
+   ],
+   "move": "spin X"
+  },
+  "PressWheels_Front": {
+   "parent": "Openers",
+   "pivot": [
+    -0.0,
+    -0.63,
+    -1.3
+   ],
+   "move": "spin X"
+  },
+  "PressWheels_Rear": {
+   "parent": "Openers",
+   "pivot": [
+    -0.0,
+    -0.63,
+    -1.62
+   ],
+   "move": "spin X"
+  },
+  "Harrow": {
+   "parent": "Body",
+   "pivot": [
+    -0.0,
+    -0.05,
+    -1.06
+   ],
+   "move": "lift X 0..-25"
+  },
+  "Wheel_L": {
+   "parent": "Body",
+   "pivot": [
+    -1.69,
+    -0.37,
+    -0.8
+   ],
+   "move": "spin X"
+  },
+  "Wheel_R": {
+   "parent": "Body",
+   "pivot": [
+    1.69,
+    -0.37,
+    -0.8
+   ],
+   "move": "spin X"
+  },
+  "Marker_L": {
+   "parent": "Body",
+   "pivot": [
+    -1.56,
+    -0.05,
+    -0.36
+   ],
+   "move": "fold Z 0..-90"
+  },
+  "Marker_R": {
+   "parent": "Body",
+   "pivot": [
+    1.56,
+    -0.05,
+    -0.36
+   ],
+   "move": "fold Z 0..90"
+  }
+ },
+ "anchors": {
+  "Anchor_Hitch": [
+   0,
+   0.0,
+   0
+  ],
+  "Anchor_TopLink": [
+   0,
+   0.63,
+   -0.05
+  ],
+  "Work_L": [
+   -1.5,
+   -0.75,
+   -0.94
+  ],
+  "Work_R": [
+   1.5,
+   -0.75,
+   -0.94
+  ]
+ },
+ "poses": {
+  "folded": {
+   "Marker_L": {
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "degrees": 88.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Marker_R": {
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "degrees": 88.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "raised": {
+   "Body": {
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": 0.0,
+    "offset": [
+     0.0,
+     0.35,
+     0.0
+    ]
+   },
+   "Marker_L": {
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "degrees": 88.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Marker_R": {
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "degrees": 88.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "loading": {
+   "Lid": {
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "degrees": 105.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Marker_L": {
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "degrees": 88.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Marker_R": {
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "degrees": 88.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "working": {
+   "Marker_R": {
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "degrees": 88.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "colliders": [
+  {
+   "name": "Col_Body",
+   "center": [
+    0,
+    0.15,
+    -1.0
+   ],
+   "size": [
+    3.4,
+    1.3,
+    1.4
+   ]
+  }
+ ],
+ "materials": {
+  "MAtlas": "Shared/Machines_{Albedo,Mask,Normal,Tint}",
+  "others": "VGlass VLampHead VLampTail VLampAmber as in VEHICLES.md"
+ },
+ "lod": "nodes ending _L1 / _L2; Col_* not rendered",
+ "axes": "x right, y up, z forward (Unity), metres; rest pose of the FBX = working; pose = localRotation about axis, localPosition += offset"
+}

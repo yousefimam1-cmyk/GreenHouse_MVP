@@ -10,7 +10,7 @@ def body(p, x0, f0, up):
     N = frange(0, 1, 6); fx([[mb(s, t) for t in N] for s in N], 'soil'); fx([[mb(s, t, .012) for t in N] for s in N], 'frame', inside=True)
     e = [mb(s, 0) for s in (0, .33, .66, 1)]; plate3(p, S([e[0], e[3], (e[3][0] - .02, e[3][1] + .13, -DEP + .008), (e[0][0] + .01, e[0][1] + .17, -DEP)]), .014, 'steel', .003)
     plate3(p, S([(x0 + .012, f0 + .60, -DEP), (x0 - .06, f0 + .40, -DEP + .012), (x0 + .012, f0 + .28, -DEP + .05)]), .03, 'soil', .004)
-    plate3(p, S([(x0 + .022, f0 + .35, -DEP + .02), (x0 + .022, f0 - .50, -DEP + .02), (x0 + .022, f0 - .50, -DEP + .15), (x0 + .022, f0 + .28, -DEP + .15)]), .016, 'soil', .003)     # landside
+    plate3(p, S([(x0 + .022, f0 + .35, -DEP + .02), (x0 + .022, f0 - .24, -DEP + .02), (x0 + .022, f0 - .24, -DEP + .15), (x0 + .022, f0 + .28, -DEP + .15)]), .016, 'soil', .003)     # landside
     with detail(1): plate3(p, S([(x0, f0 + .30, -DEP + .15), (x0, f0 - .06, -DEP + .15), (x0, f0 - .10, .44), (x0, f0 + .16, .44)]), .05, 'frame', .006)
     plate3(p, S([(x0, f0 + .16, .36), (x0, f0 - .10, .36), (x0, f0 - .06, ZS - .05), (x0, f0 + .10, ZS - .05)]), .04, 'clay', .008)
     with detail(2):
@@ -29,9 +29,10 @@ def build():
             body(A, x0, fs[i], up); z = lambda q: 2 * ZS - q if up else q
             if i == 4: d = kit.part('Coulter_' + ('Up' if up else 'Down'), (x0 + .05, fs[i] + .52, z(.06)), 'Beam', 'spin X'); disc(d, (x0 + .05, fs[i] + .52, z(.06)), .22, 'soil', .006, .0, 1, 28); cyl(d, (x0 + .01, fs[i] + .52, z(.06)), (x0 + .10, fs[i] + .52, z(.06)), .045, 'frame', 12); sweep(A, [(x0 + .10, fs[i] + .52, z(.06)), (x0 + .10, fs[i] + .46, z(.40)), (x0 + .02, fs[i] + .30, ZS)], .035, .05, 'frame', .006)
     wf, wx = fs[4] - .10, xs[4] - .62; sweep(A, [(xs[4] - .2, fs[4] - .2, ZS), (wx + .16, wf - .05, ZS)], .07, .07, 'frame', .01)
-    w = kit.part('DepthWheel', (wx, wf - .35, .29), 'Beam', 'spin X; swings over with the beam'); revolve(w, [(.12, -.09), (.26, -.10), (.29, -.07), (.29, .07), (.26, .10), (.12, .09)], 28, (wx, wf - .35, .29), 'rubber', 'x', flip=True); revolve(w, [(.13, -.07), (.09, -.01), (0, -.01)], 18, (wx, wf - .35, .29), 'cream', 'x'); revolve(w, [(.13, .07), (.09, .01), (0, .01)], 18, (wx, wf - .35, .29), 'cream', 'x', flip=True)
+    w = kit.part('DepthWheel', (wx, wf - .35, .29), 'Beam', 'spin X; swings over with the beam'); revolve(w, [(.12, -.09), (.26, -.10), (.29, -.07), (.29, .07), (.26, .10), (.12, .09)], 28, (wx, wf - .35, .29), 'rubber', 'x', flip=True); cyl(w, (wx - .05, wf - .35, .29), (wx + .05, wf - .35, .29), .135, 'cream', 20); cyl(w, (wx - .085, wf - .35, .29), (wx + .085, wf - .35, .29), .05, 'frame', 12)
+    with detail(2): [cyl(w, (wx - .062, wf - .35 + math.cos(a) * .085, .29 + math.sin(a) * .085), (wx + .062, wf - .35 + math.cos(a) * .085, .29 + math.sin(a) * .085), .011, 'steel', 6) for a in frange(0, 2 * math.pi, 5)[:-1]]
     sweep(A, [(wx + .16, wf - .05, ZS), (wx + .16, wf - .35, .29)], .05, .06, 'clay', .008); cyl(A, (wx + .18, wf - .35, .29), (wx, wf - .35, .29), .022, 'steel', 8); box(A, (xs[2] + .12, fs[2] + .20, ZS + .072), (.12, .12, .004), 'badge')
-    width_marker(kit, 2.4, fs[2], 0); kit.col('Col_Body', (0, -2.6, .85), (2.6, 4.6, 1.3)); kit.scene = lambda: clods(1500, -1.75, .6, -9, -2.6, 3, (.03, .10))
+    width_marker(kit, 2.4, fs[2], 0); kit.col('Col_Body', (0, -2.6, .85), (2.6, 4.6, 1.3)); kit.scene = lambda: tilled(-1.75, .55, -9.5, -4.6, .075, .48, .03, 3)
     kit.poses = {'raised': {'Body': ('f', 0, (0, 0, .45))}, 'turning': {'Body': ('f', 0, (0, 0, .75)), 'Beam': ('f', 90)}}; return kit
-VIEWS = {'front': ('raised', (5.2, 3.4, 1.9), (.1, -2.2, .85), 46), 'rear': ('turning', (4.4, -8.6, 2.0), (0, -2.1, 1.2), 46), 'work': (None, (-5.4, -6.6, 2.4), (0, -2.4, .4), 46)}
+VIEWS = {'front': ('raised', (5.6, 3.6, 2.0), (0, -2.4, .95), 46, (-2.2, -3.2, 0)), 'rear': ('turning', (5.6, -9.6, 2.2), (0, -2.4, 1.45), 44, (2.2, -1.6, 0)), 'work': (None, (-5.6, -7.2, 2.5), (0, -2.6, .45), 46, (1.9, -1.6, 0))}
 if __name__ == '__main__': mfin.main(build, VIEWS, 0, (1.9, -.5, 0), 5000, 1500)
