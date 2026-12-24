@@ -221,8 +221,7 @@ public static class GameInput
             if (d.x * d.x + d.y * d.y > 9f || mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame) keysUsed = true;
         }
         bool ps = pad != null && IsPlayStationPad(pad);
-        if (UsingGamepad && pad == null) LostPad();   // unplugged or out of battery
-        bool usePad = pad != null && (padUsed ? true : keysUsed ? false : UsingGamepad);
+        bool usePad = padUsed ? true : keysUsed ? false : UsingGamepad;
         if (usePad != UsingGamepad || ps != IsPlayStation)
         {
             UsingGamepad = usePad;
@@ -232,8 +231,10 @@ public static class GameInput
     }
 
     /// <summary>The controller in use went away: hold the game (alone) so nothing happens while it is found again.</summary>
-    private static void LostPad()
+    public static void OnDeviceChange(InputDevice device, InputDeviceChange change)
     {
+        if (!(device is Gamepad) || !UsingGamepad || (change != InputDeviceChange.Disconnected && change != InputDeviceChange.Removed)) return;
+        ForceDevice(false, false);   // prompts show keys again
         GameSettings.StopRumble();
         var menu = GameMenu.Instance;
         if (menu != null && !GameMenu.IsOpen && !LoadingScreen.Visible && !NetSession.IsOnline && !CutsceneDirector.Busy && Time.timeScale > 0f && Application.isFocused) menu.Open(GameMenu.Mode.Pause);

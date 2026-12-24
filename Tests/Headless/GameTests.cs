@@ -1144,8 +1144,9 @@ static class Program
         FakeEngine.Tick(0.02f);
         LoadingScreen.Show();
         FakeEngine.Tick(0.02f);
-        T.Check("Loading screen shows with music and a tip", LoadingScreen.Visible && LoadingScreen.MusicPlaying && LoadingScreen.TipText.Contains("Tip"), LoadingScreen.TipText);
+        T.Check("Loading screen shows with a tip", LoadingScreen.Visible && LoadingScreen.TipText.Contains("Tip"), LoadingScreen.TipText);
         FakeEngine.Run(1f);
+        T.Check("Loading screen: the title theme plays", LoadingScreen.MusicPlaying);
         T.Check("Loading bar fills gradually", LoadingScreen.Visible && LoadingScreen.Progress > 0.1f && LoadingScreen.Progress < 0.6f, LoadingScreen.Progress + "");
         FakeEngine.Run(14f);
         T.Check("Loading screen closes by itself", !LoadingScreen.Visible && LoadingScreen.Progress >= 0.999f);
@@ -1170,9 +1171,9 @@ static class Program
         ParityTests.Run();     // Farming Simulator parity: HUD layout, Tab switching, implements, farm menu tabs, GPS route, dealer
         CoreTests.Run();       // [Core] tick scheduler, signals, save migrations, content packs (Tests/Headless/CoreTests.cs)
         PerfTests.Run();       // F3 overlay maths (avg / 1% low), dynamic resolution, benchmark log, minimap throttle, background save (Tests/Headless/PerfTests.cs)
-        AudioTests.Run();      // score state machine, silences, ducking, places, no doubled music after loading (Tests/Headless/AudioTests.cs)
         UxTests.Run();         // UX pass: Arabic line wrapping, tweens, cutscenes, day summary, first-day guide (Tests/Headless/UxTests.cs)
         PlaythroughTests.Run();   // whole careers as three kinds of player + the fixes they led to (Tests/Headless/PlaythroughTests.cs)
+        AudioTests.Run();      // score state machine, silences, ducking, places, no doubled music after loading (Tests/Headless/AudioTests.cs)
 
         Console.WriteLine($"\n{T.Pass} passed, {T.Fail} failed");
         if (FakeEngine.Errors.Count > 0) { Console.WriteLine("Logged errors:"); foreach (var e in FakeEngine.Errors.Distinct().Take(10)) Console.WriteLine("  " + e.Split('\n')[0]); }

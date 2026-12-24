@@ -29,6 +29,9 @@ public static class AudioTests
         return log;
     }
 
+    private static void NetHostCheck() =>
+        T.Check("Alone the game sleeps in the background", !Application.runInBackground);
+
     private static float HourAt(float t) => (6f + t / 1440f * 24f) % 24f;
 
     public static void Run()
@@ -157,10 +160,15 @@ public static class AudioTests
             player.position = home; FakeEngine.Run(2f, 0.2f);
         }
         T.Check("Birds belong to the map and the hour", AmbientAudio.BirdFor(false, 6f, 0) == "bird_lark" && AmbientAudio.BirdFor(true, 6f, 0) == "bird_bulbul");
-        int ui0 = UiSounds.Count; GameMenu.Instance.Open(GameMenu.Mode.Pause); GameMenu.Instance.List.Choose(0); GameMenu.Instance.Close();
+        int ui0 = UiSounds.Count; GameMenu.Instance.Open(GameMenu.Mode.Pause); GameMenu.Instance.List.Choose(0); if (GameMenu.IsOpen) GameMenu.Instance.Close();
         T.Check("Menu ticks", UiSounds.Count > ui0 && UiSounds.Last == "ui_click");
         float ui = GameSettings.UiVolume; GameSettings.UiVolume = 0f; int ui1 = UiSounds.Count; UiSounds.Play("ui_click"); GameSettings.UiVolume = ui;
         T.Check("Menus slider at 0 silences them", UiSounds.Count == ui1);
+        GameInput.ForceDevice(true, false);
+        GameInput.OnDeviceChange(new UnityEngine.InputSystem.Gamepad(), UnityEngine.InputSystem.InputDeviceChange.Disconnected);
+        T.Check("Controller unplugged while playing: the game pauses and prompts show keys", GameMenu.IsOpen && !GameInput.UsingGamepad);
+        GameMenu.Instance.Close();
+        NetHostCheck();
         var am = new GameObject("AM").AddComponent<AudioManager>(); T.Set(am, "sfxAS", am.gameObject.AddComponent<AudioSource>());
         var climb = new List<int>(); for (int i = 0; i < 9; i++) { am.PlayHarvest(); climb.Add(am.PickStep); FakeEngine.Tick(0.3f); } FakeEngine.Run(2f, 0.2f); am.PlayHarvest();
         T.Check("Picking in a row climbs an 8-step scale; a pause starts it again", climb.SequenceEqual(new[] { 0, 1, 2, 3, 4, 5, 6, 7, 7 }) && am.PickStep == 0, string.Join(",", climb) + " then " + am.PickStep);

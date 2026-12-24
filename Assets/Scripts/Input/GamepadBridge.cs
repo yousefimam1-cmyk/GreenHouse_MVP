@@ -21,10 +21,11 @@ public class GamepadBridge : MonoBehaviour
     private void Start()
     {
         GameSettings.Changed += GameSettings.Apply;
+        InputSystem.onDeviceChange += GameInput.OnDeviceChange;
         GameSettings.Apply();
     }
 
-    private void OnDestroy() => GameSettings.Changed -= GameSettings.Apply;
+    private void OnDestroy() { GameSettings.Changed -= GameSettings.Apply; InputSystem.onDeviceChange -= GameInput.OnDeviceChange; }
 
     private void Update()
     {
