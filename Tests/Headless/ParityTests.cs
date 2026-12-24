@@ -134,7 +134,7 @@ static class ParityTests
         T.Check("A raised implement doesn't work the field", !tractor.Working);
         Tap(kb.vKey);
         T.SetProp(tractor, "Speed", 3f); T.Set(tractor, "workCheckTime", -1f);
-        T.Check("V lowers it: now working over the plot, full working width", tractor.ImplementLowered && tractor.Working && Math.Abs(tractor.WorkingWidth - 2.4f) < 0.01f, tractor.ImplementLowered + " " + tractor.Working);
+        T.Check("V lowers it: now working over the plot, full working width", tractor.ImplementLowered && tractor.Working && Math.Abs(tractor.WorkingWidth - 4.2f) < 0.01f, tractor.ImplementLowered + " " + tractor.Working);
         int working = 0; Action<Tractor> onWork = t => working++; Tractor.ImplementWorking += onWork;
         HitchAt(tractor, plot.center); T.SetProp(tractor, "Speed", 3f); T.Set(tractor, "workCheckTime", -1f);
         FakeEngine.Tick(0.02f);

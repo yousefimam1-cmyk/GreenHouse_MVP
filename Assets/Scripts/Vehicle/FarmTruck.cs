@@ -22,7 +22,7 @@ public class FarmTruck : Vehicle
         {
             float w = 0f;
             var eco = EconomyManager.Instance;
-            foreach (var kv in Cargo) { var g = eco != null ? eco.Good(kv.Key) : null; w += kv.Value * (g != null ? g.weight : 1f); }
+            foreach (var kv in Cargo) { var g = eco != null ? eco.Good(kv.Key) : null; w += kv.Value * (g != null ? FarmProjects.RoomOf(g.id, g.weight) : 1f); }
             return w;
         }
     }

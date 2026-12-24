@@ -234,6 +234,8 @@ public class CampaignManager : MonoBehaviour
             sb.Append(i + 1).Append(".  ").Append(i <= cur || done ? Loc.Display(Title(Chapters[i])) : "<color=#FFFFFF66>" + Loc.Display(Title(Chapters[i])) + "</color>")
               .Append("   ").Append(state).Append('\n');
         }
+        string story = StoryManager.Instance != null ? StoryManager.Instance.Overview() : "";   // the people story beside the goals
+        if (story != "") sb.Append('\n').Append(story);
         return sb.ToString();
     }
 }

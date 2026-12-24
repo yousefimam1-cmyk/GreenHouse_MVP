@@ -20,11 +20,14 @@ public class SleepSystem : MonoBehaviour
 
     private static bool Alone => !NetSession.IsClient && !NetSession.IsHost;
 
+    /// <summary>From 18:00; from 17:00 once the house has its roof (project "house").</summary>
+    public static bool CanSleepNow(WorldClock c) => c.IsNight || (c.DayProgress >= 11f / 24f && FarmProjects.Instance != null && FarmProjects.Instance.Ready("house") > 0);
+
     /// <summary>English Loc key why sleeping is not possible now, or null.</summary>
     public string BlockReason()
     {
         var c = WorldClock.Instance;
-        if (c == null || !c.IsNight) return "You can sleep from 18:00";
+        if (c == null || !CanSleepNow(c)) return "You can sleep from 18:00";
         if (!Alone) return "You can't sleep while others are playing on the farm";
         return null;
     }

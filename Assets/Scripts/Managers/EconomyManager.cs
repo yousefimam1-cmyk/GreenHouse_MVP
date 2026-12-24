@@ -39,7 +39,7 @@ public class EconomyManager : MonoBehaviour
     private readonly Dictionary<string, int> animalsOwned = new Dictionary<string, int>();
     private readonly Dictionary<string, int> seeds = new Dictionary<string, int>();
 
-    public float TruckCapacity => CapacityLevels[Mathf.Clamp(CapacityLevel, 0, CapacityLevels.Length - 1)];
+    public float TruckCapacity => CapacityLevels[Mathf.Clamp(CapacityLevel, 0, CapacityLevels.Length - 1)] + (StoryManager.Skill("bigload") ? 30f : 0f);
     public static float GrowthSpeed => Instance == null ? 1f : GrowthLevels[Mathf.Clamp(Instance.GrowthLevel, 0, GrowthLevels.Length - 1)];
     public int NextCapacityCost => CapacityLevel < CapacityCosts.Length ? CapacityCosts[CapacityLevel] : -1;
     public int NextGrowthCost => GrowthLevel < GrowthCosts.Length ? GrowthCosts[GrowthLevel] : -1;
@@ -133,7 +133,7 @@ public class EconomyManager : MonoBehaviour
 
     public float StorageWeight
     {
-        get { float w = 0f; foreach (var g in Data.goods) w += Stored(g.id) * g.weight; return w; }
+        get { float w = 0f; foreach (var g in Data.goods) w += Stored(g.id) * FarmProjects.RoomOf(g.id, g.weight); return w; }
     }
 
     public void AddGood(string id, float amount)
@@ -151,7 +151,7 @@ public class EconomyManager : MonoBehaviour
         {
             float have = Stored(g.id);
             if (have <= 0f || moved >= maxWeight) continue;
-            float w = Mathf.Max(0.0001f, g.weight);
+            float w = Mathf.Max(0.0001f, FarmProjects.RoomOf(g.id, g.weight));
             float take = Mathf.Min(have, (maxWeight - moved) / w);
             if (take <= 0f) continue;
             storage[g.id] = have - take;
