@@ -55,7 +55,7 @@ public class MissionManager : MonoBehaviour
         }
         return m.type != null && OpenGoals > 1 && !NetSession.IsClient && (m.type.StartsWith("event_") || m.type.StartsWith("harvest_") || m.type.StartsWith("plant_") || m.type.StartsWith("sell_"));   // one crop: bound to its season
     }
-    private const int MaxOpen = 8;
+    private const int MaxOpen = 12;   // long enough for three goals that can be done now behind a row of crop goals
 
     /// <summary>The goals open now: the current mission first, then the next ones not done yet.</summary>
     public System.Collections.Generic.List<MissionDef> Open
