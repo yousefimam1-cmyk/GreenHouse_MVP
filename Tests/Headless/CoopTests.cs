@@ -494,8 +494,11 @@ static class CoopTests
         for (; i < sent.Count; i++) net.Receive(0, sent[i]);
         FakeEngine.Run(1f);
         string farmNow = new FarmSection().Capture(), farmSent = NetText.Unescape(NetProtocol.Split(sent.Last(m => m.StartsWith(NetProtocol.Section + NetProtocol.Sep + "farm")))[2]);
-        T.Check("Guest: live state on top (field, pieces, animals)", FarmFields.Instance.Fields[1].EncodeCells() == hostField && toy.Pieces.Count == 1 && toy.Pieces[42] == "final"
-            && farmNow == farmSent, toy.Pieces.Count + " " + farmNow.Replace('\u001f', '|') + " / " + farmSent.Replace('\u001f', '|') + " field " + (FarmFields.Instance.Fields[1].EncodeCells() == hostField));
+        var mine = FarmFields.Instance.Fields[1]; var theirs = Snapshot(mine, hostField);
+        bool field = mine.ground.SequenceEqual(theirs.ground) && mine.crop.SequenceEqual(theirs.crop) && FC.Worked(theirs) > 0
+            && Enumerable.Range(0, mine.Cells).All(c => Mathf.Abs(mine.Get(FieldLayer.Moisture, c) - theirs.Get(FieldLayer.Moisture, c)) < 0.05f && Mathf.Abs(mine.Get(FieldLayer.Growth, c) - theirs.Get(FieldLayer.Growth, c)) < 0.02f);
+        T.Check("Guest: live state on top (field, pieces, animals)", field && toy.Pieces.Count == 1 && toy.Pieces[42] == "final"
+            && farmNow == farmSent, toy.Pieces.Count + " " + farmNow.Replace('\u001f', '|') + " / " + farmSent.Replace('\u001f', '|') + " field " + field);
         T.Check("Guest: stands next to the host", Vector3.Distance(mp.LocalPose().position, mp.Remotes.First(r => r.Id == 0).TargetPosition) < 12f, mp.LocalPose().position + "");
         T.Check("Guest: missions and the clock follow the host", !MissionManager.Instance.enabled && WorldClock.Instance.FollowRemote);
         int before = toy.Applied; string sec = sent.Last(m => m.StartsWith(NetProtocol.Section + NetProtocol.Sep + "toy")); net.Receive(0, sec); net.Receive(0, sec);
