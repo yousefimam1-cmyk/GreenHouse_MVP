@@ -40,6 +40,7 @@ public static class MazraaMobileSetup
         else Debug.LogWarning("[Mazraa URP] no default volume profile");
         AssetDatabase.SaveAssets();
 
+        RepairImported();
         var bad = Pink();
         foreach (var b in bad) Debug.LogError("[Mazraa URP] pink: " + b);
         Debug.Log("[Mazraa URP] setup done: " + QualitySettings.names.Length + " levels, " + (profile != null ? profile.components.Count : 0) + " volume defaults, " + bad.Count + " pink shipped materials.");
@@ -64,6 +65,58 @@ public static class MazraaMobileSetup
         foreach (var need in new[] { typeof(Tonemapping), typeof(ColorAdjustments), typeof(Bloom), typeof(WhiteBalance), typeof(Vignette), typeof(ShadowsMidtonesHighlights) })
             if (!profile.Has(need)) throw new BuildFailedException("[Mazraa URP] default profile has no " + need.Name);
         EditorUtility.SetDirty(profile);
+    }
+
+    private static bool Broken(Material m) => m != null && (m.shader == null || m.shader.name == "Hidden/InternalErrorShader");
+
+    /// <summary>
+    /// On a first import Unity makes the models' own materials (inside the FBX, or a Materials folder beside it) and sometimes
+    /// does so before URP's default shader exists: they come out with the error shader. Models are imported again; loose .mat
+    /// files get URP/Lit with the texture and colour they still remember.
+    /// </summary>
+    private static void RepairImported()
+    {
+        int models = 0, mats = 0;
+        foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { "Assets" }))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (!AssetDatabase.LoadAllAssetsAtPath(path).OfType<Material>().Any(Broken)) continue;
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate); models++;
+        }
+        var lit = Shader.Find("Universal Render Pipeline/Lit");
+        foreach (var guid in AssetDatabase.FindAssets("t:Material", new[] { "Assets" }))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (!path.EndsWith(".mat")) continue;
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!Broken(m) || lit == null) continue;
+            Texture tex = null; Color color = Color.white;
+            var so = new SerializedObject(m);
+            var envs = so.FindProperty("m_SavedProperties.m_TexEnvs");
+            for (int i = 0; envs != null && i < envs.arraySize; i++)
+            {
+                var e = envs.GetArrayElementAtIndex(i);
+                string n = e.FindPropertyRelative("first").stringValue;
+                var t = e.FindPropertyRelative("second.m_Texture").objectReferenceValue as Texture;
+                if (t != null && (n == "_BaseMap" || n == "_BaseColorMap" || n == "_MainTex")) tex = t;
+            }
+            var cols = so.FindProperty("m_SavedProperties.m_Colors");
+            for (int i = 0; cols != null && i < cols.arraySize; i++)
+            {
+                var e = cols.GetArrayElementAtIndex(i);
+                string n = e.FindPropertyRelative("first").stringValue;
+                if (n == "_BaseColor" || n == "_Color") color = e.FindPropertyRelative("second").colorValue;
+            }
+            if (tex == null)   // a kit keeps its palette in ../Textures/<material name>.png
+                tex = AssetDatabase.LoadAssetAtPath<Texture2D>(Path.GetDirectoryName(Path.GetDirectoryName(path)).Replace('\\', '/') + "/Textures/" + Path.GetFileNameWithoutExtension(path) + ".png");
+            m.shader = lit;
+            m.SetColor("_BaseColor", color);
+            if (tex != null) m.SetTexture("_BaseMap", tex);
+            m.SetFloat("_Smoothness", 0.2f);
+            EditorUtility.SetDirty(m); mats++;
+            Debug.Log("[Mazraa URP] repaired " + path + " (texture " + (tex != null ? tex.name : "none") + ")");
+        }
+        if (models + mats > 0) { AssetDatabase.SaveAssets(); Debug.Log("[Mazraa URP] repaired " + mats + " materials, imported " + models + " models again."); }
     }
 
     private static List<string> Pink()
