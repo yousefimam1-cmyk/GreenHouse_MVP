@@ -229,6 +229,8 @@ public class VehicleModel
         };
         var ex = Anchor("exhaust");
         if (ex != null) o.exhaust = body.InverseTransformPoint(ex.position);
+        var eye = Anchor("cabcam");
+        if (eye != null) { Vector3 e = body.InverseTransformPoint(eye.position); o.beacon = new Vector3(0f, Mathf.Min(o.beacon.y, e.y + 0.4f), e.z); }   // on the cab, not over the load
         Place(body, "head_l", ref o.headL); Place(body, "head_r", ref o.headR); Place(body, "tail_l", ref o.tailL); Place(body, "tail_r", ref o.tailR);
         return o;
     }
