@@ -95,9 +95,9 @@ public class DayNightCycle : MonoBehaviour
     public float SunAltitude { get; private set; }
 
     // sky colours as seen on screen (linear): zenith, horizon, ground bounce
-    private static readonly Color[] SkyNoon = { new Color(0.05f, 0.2f, 0.72f), new Color(0.3f, 0.52f, 0.86f), new Color(0.2f, 0.15f, 0.1f) };
-    private static readonly Color[] SkyDawn = { new Color(0.1f, 0.2f, 0.5f), new Color(0.95f, 0.5f, 0.36f), new Color(0.16f, 0.11f, 0.09f) };
-    private static readonly Color[] SkyDusk = { new Color(0.06f, 0.07f, 0.3f), new Color(0.95f, 0.3f, 0.1f), new Color(0.14f, 0.08f, 0.06f) };
+    private static readonly Color[] SkyNoon = { new Color(0.07f, 0.27f, 0.82f), new Color(0.45f, 0.64f, 0.9f), new Color(0.32f, 0.23f, 0.14f) };
+    private static readonly Color[] SkyDawn = { new Color(0.14f, 0.26f, 0.6f), new Color(1f, 0.62f, 0.42f), new Color(0.24f, 0.16f, 0.11f) };
+    private static readonly Color[] SkyDusk = { new Color(0.1f, 0.13f, 0.42f), new Color(1f, 0.42f, 0.15f), new Color(0.26f, 0.14f, 0.08f) };
     private static readonly Color[] SkyNight = { new Color(0.012f, 0.026f, 0.075f), new Color(0.03f, 0.055f, 0.13f), new Color(0.012f, 0.016f, 0.03f) };
     private static readonly Color SunDay = new Color(1f, 0.96f, 0.9f), SunDawn = new Color(1f, 0.76f, 0.58f), SunDusk = new Color(1f, 0.5f, 0.26f);
 
@@ -116,19 +116,20 @@ public class DayNightCycle : MonoBehaviour
         float wTarget = GameMenu.OnTitle ? 1f : clock.WeatherLight;
         weatherLight = weatherLight < 0f ? wTarget : Mathf.MoveTowards(weatherLight, wTarget, Time.deltaTime * 0.12f);
         float weather = weatherLight;
-        float sunAmt = Smooth(0.5f, 10f, alt), moonAmt = Smooth(-3f, -10f, alt);
-        float day = Smooth(-8f, 12f, alt);           // light level: night .. day, smooth through twilight
+        float sunAmt = Smooth(-2f, 8f, alt), moonAmt = Smooth(-5f, -12f, alt);
+        float day = Smooth(-12f, 6f, alt);           // sky: night .. day (the dusk glow outlasts the sun)
+        float level = Smooth(-2f, 12f, alt);         // exposure: opens up as the sun goes, so 18:00 glows instead of going black
         float low = 1f - Smooth(3f, 24f, alt);       // how much of the dawn / dusk colours
-        IsNight = alt < 1.5f;
+        IsNight = alt < 3f;
         if (sun != null)
         {
-            // Sun and moon share the one light. It is at zero between -3 and +0.5 degrees, which is when it changes sides: no pop.
+            // Sun and moon share the one light. It is at zero between -5 and -2 degrees, which is when it changes sides: no pop.
             float yaw = sunBaseRot.eulerAngles.y;
-            if (alt > -1.5f) sun.transform.rotation = Quaternion.Euler(0f, yaw, 0f) * Quaternion.AngleAxis(SunTilt, Vector3.forward) * Quaternion.Euler(a, 0f, 0f);
+            if (alt > -3.5f) sun.transform.rotation = Quaternion.Euler(0f, yaw, 0f) * Quaternion.AngleAxis(SunTilt, Vector3.forward) * Quaternion.Euler(a, 0f, 0f);
             else sun.transform.rotation = Quaternion.Euler(42f, yaw + 160f, 0f);
-            sun.intensity = Mathf.Max(1e-4f, sunIntensity * weather * (sunAmt * Mathf.Lerp(0.55f, 1f, Smooth(8f, 35f, alt)) + moonAmt * MoonLevel));
-            sun.color = alt > -1.5f ? Color.Lerp(SunDay, morning ? SunDawn : SunDusk, low) : Moon;
-            HdrpLook.SetLightLevel(sunIntensity * weather * Mathf.Lerp(NightLevel, 1f, day));
+            sun.intensity = Mathf.Max(1e-4f, sunIntensity * weather * (sunAmt * Mathf.Lerp(0.75f, 1f, Smooth(8f, 35f, alt)) + moonAmt * MoonLevel));
+            sun.color = alt > -3.5f ? Color.Lerp(SunDay, morning ? SunDawn : SunDusk, low) : Moon;
+            HdrpLook.SetLightLevel(sunIntensity * weather * Mathf.Lerp(NightLevel, 1f, level));
         }
         // sky: night -> twilight -> day; dawn is pink and cool, dusk is deep orange; bad weather greys it
         var twi = morning ? SkyDawn : SkyDusk;

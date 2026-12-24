@@ -122,6 +122,8 @@ public static class ModelLook
         Upgraded++;
     }
 
+    private static Texture2D peopleMap;
+
     private static Material Make(Material src, bool animal, bool woolly, string model = "")
     {
         if (src.shader == null || !src.HasProperty("_Smoothness")) return src;
@@ -131,6 +133,12 @@ public static class ModelLook
             return LookLibrary.Tinted(LookMat.Wool, new Color(Mathf.Min(1f, c.r * 1.08f), Mathf.Min(1f, c.g * 1.06f), Mathf.Min(1f, c.b * 1.02f)), 0.05f);
         var m = new Material(src);
         m.name = src.name + (animal ? " (fur)" : " (matte)");
+        // People: the models' colour map (skin, hair, clothes) is embedded in the FBX and was never linked, so they were plain white.
+        if (!animal && Rp.GetBaseMap(m) == null)
+        {
+            if (peopleMap == null) peopleMap = Resources.Load<Texture2D>("Models/Textures/colormap_characters");
+            if (peopleMap != null) { Rp.SetBaseMap(m, peopleMap); if (c.r > 0.95f && c.g > 0.95f && c.b > 0.95f) Rp.SetColor(m, Color.white); }
+        }
         // Some animal models lost their colours on import (plain white, no texture): give them a coat by part name / species.
         if (animal && Rp.GetBaseMap(src) == null && c.r > 0.95f && c.g > 0.95f && c.b > 0.95f) Rp.SetColor(m, CoatColor(src.name, model));
         Rp.SetSmoothness(m, animal ? 0.08f : 0.18f);

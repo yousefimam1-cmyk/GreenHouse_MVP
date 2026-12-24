@@ -109,6 +109,9 @@ public static class GroundLook
         var tm = Resources.Load<Material>(TerrainMaterial);
         if (tm != null && tm.shader != null && tm.shader.isSupported) t.materialTemplate = tm;
         t.basemapDistance = Mathf.Max(t.basemapDistance, 220f);
+        // The scene terrain's painted grass detail is a built-in grass texture: HDRP cannot light it (black tufts in daylight).
+        // The dressing's own grass (FoliageGrass) covers the ground instead.
+        t.detailObjectDensity = 0f;
         TerrainsDressed++;
         LastBiome = biome;
         return true;
@@ -191,6 +194,20 @@ public static class GroundLook
                 a[y, x, layer] += k;
             }
         data.SetAlphamaps(x0, z0, a);
+    }
+
+    /// <summary>Terrain height under a point (false when no terrain is there).</summary>
+    public static bool HeightAt(Vector3 p, out float y)
+    {
+        y = 0f;
+        foreach (var t in Terrain.activeTerrains ?? new Terrain[0])
+        {
+            if (t == null || t.terrainData == null) continue;
+            Vector3 o = t.transform.position, s = t.terrainData.size;
+            if (p.x < o.x || p.z < o.z || p.x > o.x + s.x || p.z > o.z + s.z) continue;
+            y = t.SampleHeight(p) + o.y; return true;
+        }
+        return false;
     }
 
     private static float Smooth(float a, float b, float x) { float t = Mathf.Clamp01((x - a) / (b - a)); return t * t * (3f - 2f * t); }

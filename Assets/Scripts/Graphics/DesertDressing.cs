@@ -393,6 +393,7 @@ public class DesertDressing : MonoBehaviour
         int nx = Mathf.CeilToInt(size.x / cell), nz = Mathf.CeilToInt(size.z / cell);
         var v = new List<Vector3>(); var t = new List<int>();
         var index = new Dictionary<int, int>();
+        var cornerP = new Vector3[4]; var cornerF = new float[4]; var cornerX = new int[4]; var cornerZ = new int[4]; var poly = new List<int>(8);
         System.Func<int, int, int> vert = (ix, iz) =>
         {
             int key = ix * (nz + 1) + iz;
@@ -407,11 +408,38 @@ public class DesertDressing : MonoBehaviour
             for (int iz = 0; iz < nz; iz++)
             {
                 Vector3 c = new Vector3(mapMin.x + (ix + 0.5f) * cell, 0f, mapMin.z + (iz + 0.5f) * cell);
-                float edge = 24f + 10f * Mathf.PerlinNoise(c.x * 0.05f + 3.1f, c.z * 0.05f + 7.7f);
-                if (DistanceToFarm(c) < edge) continue;
                 if (InKeepOut(c, cell * 0.75f, true)) continue;      // small props (fence posts) don't punch holes
-                int a = vert(ix, iz), b = vert(ix, iz + 1), d = vert(ix + 1, iz), e = vert(ix + 1, iz + 1);
-                t.Add(a); t.Add(b); t.Add(d); t.Add(d); t.Add(b); t.Add(e);
+                // Corners in order around the cell; f >= 0 is sand. Cells the farm's edge crosses are cut along it
+                // (marching squares), so the sand meets the farm soil in a smooth line instead of cell-sized steps.
+                for (int k = 0; k < 4; k++)
+                {
+                    int cx = ix + (k == 1 || k == 2 ? 1 : 0), cz = iz + (k >= 2 ? 1 : 0);
+                    cornerP[k] = new Vector3(mapMin.x + cx * cell, 0f, mapMin.z + cz * cell);
+                    cornerF[k] = DistanceToFarm(cornerP[k]) - (24f + 10f * Mathf.PerlinNoise(cornerP[k].x * 0.05f + 3.1f, cornerP[k].z * 0.05f + 7.7f));
+                    cornerX[k] = cx; cornerZ[k] = cz;
+                }
+                if (cornerF[0] < 0f && cornerF[1] < 0f && cornerF[2] < 0f && cornerF[3] < 0f) continue;
+                if (cornerF[0] >= 0f && cornerF[1] >= 0f && cornerF[2] >= 0f && cornerF[3] >= 0f)
+                {
+                    int a = vert(ix, iz), b = vert(ix, iz + 1), d = vert(ix + 1, iz), e = vert(ix + 1, iz + 1);
+                    t.Add(a); t.Add(b); t.Add(d); t.Add(d); t.Add(b); t.Add(e);
+                    SandCells++;
+                    continue;
+                }
+                poly.Clear();
+                for (int k = 0; k < 4; k++)
+                {
+                    int n2 = (k + 1) % 4;
+                    if (cornerF[k] >= 0f) poly.Add(vert(cornerX[k], cornerZ[k]));
+                    if ((cornerF[k] >= 0f) != (cornerF[n2] >= 0f))
+                    {
+                        Vector3 q = Vector3.Lerp(cornerP[k], cornerP[n2], cornerF[k] / (cornerF[k] - cornerF[n2]));
+                        q.y = Ground(q) + 0.07f;
+                        poly.Add(v.Count); v.Add(q);
+                    }
+                }
+                // corners run x+ then z+ (clockwise seen from below): fan with the same winding as the full cells
+                for (int k = 1; k + 1 < poly.Count; k++) { t.Add(poly[0]); t.Add(poly[k + 1]); t.Add(poly[k]); }
                 SandCells++;
             }
         if (t.Count == 0) return;

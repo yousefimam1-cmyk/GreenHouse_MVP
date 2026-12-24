@@ -176,7 +176,7 @@ public class WorldClock : MonoBehaviour
         var pr = go.GetComponent<ParticleSystemRenderer>();
         pr.renderMode = ParticleSystemRenderMode.Stretch;
         pr.lengthScale = 6f;
-        pr.sharedMaterial = Build.Mat(new Color(0.75f, 0.82f, 0.9f, 1f), 0.8f);
+        pr.sharedMaterial = Build.Mat(new Color(0.75f, 0.82f, 0.9f, 1f), 0.3f, 0f, new Color(0.22f, 0.25f, 0.29f));   // lit from inside a little: the streaks were black against the sky
         pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
     }
 

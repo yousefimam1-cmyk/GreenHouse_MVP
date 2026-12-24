@@ -117,6 +117,22 @@ public class FoliageGrass : MonoBehaviour
         return (x << 32) ^ (z & 0xffffffffL);
     }
 
+    private static MaterialPropertyBlock ambientProps;
+    private static SphericalHarmonicsL2[] ambientSh;
+    private static int ambientFrame = -1;
+
+    /// <summary>The sky's ambient probe for every instance of a batch (refreshed once per frame).</summary>
+    private static MaterialPropertyBlock Ambient()
+    {
+        if (ambientProps == null) { ambientProps = new MaterialPropertyBlock(); ambientSh = new SphericalHarmonicsL2[Batch]; }
+        if (ambientFrame == Time.frameCount) return ambientProps;
+        ambientFrame = Time.frameCount;
+        var sh = RenderSettings.ambientProbe;
+        for (int i = 0; i < ambientSh.Length; i++) ambientSh[i] = sh;
+        ambientProps.CopySHCoefficientArraysFrom(ambientSh);
+        return ambientProps;
+    }
+
     private void EnsureMaterials()
     {
         if (green == null) green = Vegetation.GrassMaterial(false);
@@ -164,6 +180,9 @@ public class FoliageGrass : MonoBehaviour
                     shadowCastingMode = ShadowCastingMode.Off,
                     receiveShadows = true,
                     worldBounds = c.bounds,
+                    renderingLayerMask = 1u,                       // the default light layer (instanced draws do not get it by themselves)
+                    lightProbeUsage = LightProbeUsage.CustomProvided,   // sky ambient: without it the tufts had no fill light at all
+                    matProps = Ambient(),
                 };
                 for (int start = 0; start < n; start += Batch)
                 {

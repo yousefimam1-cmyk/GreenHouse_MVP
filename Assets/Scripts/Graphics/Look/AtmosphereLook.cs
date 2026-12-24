@@ -67,7 +67,12 @@ public class AtmosphereLook : MonoBehaviour
     }
 
     /// <summary>Again after the world is built, in real time (the title screen pauses game time, so Invoke never fired there).</summary>
-    private System.Collections.IEnumerator DressLater() { yield return new WaitForSecondsRealtime(0.5f); DressTerrain(); }
+    private System.Collections.IEnumerator DressLater()
+    {
+        yield return new WaitForSecondsRealtime(0.5f); DressTerrain();
+        yield return new WaitForSecondsRealtime(1.5f); FarmLook.Dress();
+        yield return new WaitForSecondsRealtime(6f); FarmLook.Dress();   // things built late
+    }
 
     private void OnDestroy()
     {

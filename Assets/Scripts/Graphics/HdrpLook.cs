@@ -37,7 +37,7 @@ public class HdrpLook : MonoBehaviour
     public static HdrpLook Instance { get; private set; }
     public const float FogMaxHeight = 250f, MinFogDistance = 25f, MaxFogDistance = 6000f;
     /// <summary>Day exposure a touch brighter than the URP calibration (HDRP's sky ambient is darker than URP's flat ambient).</summary>
-    public const float DayLiftEV = -0.1f;   // the gradient sky now lights the shadows (dynamic sky ambient), so the sun needs less
+    public const float DayLiftEV = 0.1f;   // the gradient sky now lights the shadows (dynamic sky ambient), so the sun needs less
     /// <summary>Night / bad weather: exposure follows this fraction of the light drop, at most MaxNightLiftEV (the floor).</summary>
     public const float NightAdapt = 0.55f, MaxNightLiftEV = 1.6f;
     /// <summary>Hard range of the exposure (EV100) whatever the sun: covers the legacy 1-lux scale and a physical 100 000 lux sun.</summary>
@@ -147,6 +147,10 @@ public class HdrpLook : MonoBehaviour
 
         clouds = profile.Add<VolumetricClouds>(true);
         clouds.enable.Override(true);
+        // Najd: a clear sky with a few clouds (the preset writes the values; they must also be marked as overrides)
+        clouds.cloudPreset = VolumetricClouds.CloudPresets.Sparse;
+        clouds.densityMultiplier.overrideState = true; clouds.shapeFactor.overrideState = true; clouds.erosionFactor.overrideState = true;
+        clouds.shapeScale.overrideState = true; clouds.erosionScale.overrideState = true;
 
         fog = profile.Add<Fog>(true);
         fog.enabled.Override(true);

@@ -176,9 +176,10 @@ public class MainMenuScene : MonoBehaviour
         // Slow orbit around the farm (unscaled: the game is paused under the menu).
         angle += dt * 3.5f;
         Quaternion rot = Quaternion.Euler(0f, angle, 0f);
-        Vector3 pos = focus + rot * new Vector3(0f, 22f, -48f);
+        Vector3 pos = focus + rot * new Vector3(0f, 8.5f, -46f);   // low: the farm against the sky (from high up it was a map of bare ground)
+        float gy; if (GroundLook.HeightAt(pos, out gy)) pos.y = Mathf.Max(pos.y, gy + 3f);
         menuCam.transform.position = pos;
-        menuCam.transform.LookAt(focus + Vector3.up * 2f);
+        menuCam.transform.LookAt(focus + Vector3.up * 5f);
     }
 
     private void SetShowing(bool on)

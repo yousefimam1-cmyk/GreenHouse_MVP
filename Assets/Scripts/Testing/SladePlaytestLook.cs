@@ -82,7 +82,8 @@ public partial class SladePlaytest
     {
         Fast(); yield return Game(4f);
         var c = WorldClock.Instance; Vector3 at = FarmFields.Instance.GridCenter; Vector3 from = at + new Vector3(-26f, 9f, -26f);
-        Vector3 eye = at + new Vector3(14f, 1.7f, -30f);
+        var mc = Camera.main; Vector3 eye = mc != null ? mc.transform.position + Vector3.up * 0.3f : at + new Vector3(-14f, 1.7f, -30f);
+        Note("grass: " + (FoliageGrass.Instance != null ? FoliageGrass.Instance.InstanceCount + " tufts, drawn " + FoliageGrass.Instance.DrawnLastFrame : "none") + ", farm look dressed " + FarmLook.Dressed);
         c.ApplyRemote(c.Day, 0.25f, Weather.Sunny); yield return Game(3f);
         DumpLook("look_farm_noon.txt"); Note("noon: " + SunLine());
         yield return Tour("day_1200", from, at);
