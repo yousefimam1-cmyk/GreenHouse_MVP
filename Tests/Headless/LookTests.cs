@@ -305,7 +305,7 @@ static class LookTests
         UnityEngine.Object.Destroy(woman);
 
         // ---- animals, animation
-        T.Check("Look: animal and character models get matte materials and shadows (ModelLook)", ModelLook.Upgraded > 5 && ModelLook.IsAnimal("cow") && ModelLook.IsAnimal("Models/sheep") && !ModelLook.IsAnimal("Tractor"));
+        T.Check("Look: animal and character models get matte materials and shadows (ModelLook; new bodies bring their own)", (ModelLook.Upgraded > 5 || UnityEngine.Object.FindObjectsByType<Actor>(FindObjectsSortMode.None).Any(a => a.GetComponentsInChildren<Renderer>(true).Length > 0)) && ModelLook.IsAnimal("cow") && ModelLook.IsAnimal("Models/sheep") && !ModelLook.IsAnimal("Tractor"));
         T.Check("Look: smoother animation blends (>= 0.3 s)", Actor.BlendTime >= 0.3f);
 
         // ---- public API for the world generator

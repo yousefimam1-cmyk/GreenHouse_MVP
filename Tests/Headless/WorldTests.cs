@@ -96,7 +96,7 @@ static class WorldTests
         var mm = MissionManager.Instance;
         int wRoad = Array.FindIndex(mm.Missions, m => m.id == "w_road");
         var camp = CampaignManager.Instance;
-        T.Check("Campaign (Najd): chapter 8 'The Open Road' starts with the open-world missions", wRoad == 45 && camp.Chapters.Length == 8 && camp.Chapters[7].fromMission == wRoad + 1
+        T.Check("Campaign (Najd): chapter 8 'The Open Road' starts with the open-world missions", wRoad == mm.PlaceOf(45) && camp.Chapters.Length == 8 && mm.PlaceOf(camp.Chapters[7].fromMission - 1) == wRoad
             && new[] { "w_road", "w_town_sell", "w_dealer", "w_land", "w_travel" }.All(id => mm.Missions.Any(m => m.id == id)), wRoad + "");
         T.Set(mm, "<Index>k__BackingField", wRoad); T.Set(mm, "<Progress>k__BackingField", 0f);
         var target = typeof(ObjectiveMarker).GetMethod("FindTarget", BindingFlags.NonPublic | BindingFlags.Static);
@@ -309,7 +309,7 @@ static class WorldTests
             && L.Poi("port").nameEn.Contains("Damietta"));
         T.Check("Delta: canals and fields (off-road is field, not sand)", w.Shape.Canals.Count >= 3 && DriveSurfaces.At(new Vector3(L.Center.x - L.Half * 0.85f, 0f, L.Center.z + L.Half * 0.3f)) == DriveSurface.Field);
         T.Check("Delta: all places reachable from the farm", L.Pois.All(x => L.Reachable().Contains(x.node)));
-        T.Check("Delta: own open-world missions and chapter 6", mm.Missions.Length == 29 && mm.Missions.Skip(20).Take(5).All(m => m.id.StartsWith("eg_w_")) && camp.Chapters.Length == 6 && camp.Chapters[5].fromMission == 21);
+        T.Check("Delta: own open-world missions and chapter 6", mm.Missions.Length == 38 && mm.Missions.Skip(mm.PlaceOf(20)).Take(5).All(m => m.id.StartsWith("eg_w_")) && camp.Chapters.Length == 6 && camp.Chapters[5].fromMission == 21);
         T.Check("Delta: land bought in Najd stays in Najd", WorldLand.Instance.OwnedCount == 0 && ff.Fields.Count(f => f.id >= FarmFields.WorldFieldBase) == 0);
         GameMenu.Instance.StartCareer("najd", Career.Start.NewFarmer, Career.Economy.Normal);
         FakeEngine.Run(0.5f);

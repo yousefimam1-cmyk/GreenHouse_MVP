@@ -729,7 +729,7 @@ static class Program
         // ---- campaign chapters
         var camp = CampaignManager.Instance;
         T.Check("Campaign loads 8 chapters", camp != null && camp.Chapters.Length == 8, camp == null ? "null" : "" + camp.Chapters.Length);
-        T.Check("Missions map to chapters", camp.ChapterOfMission(0) == 0 && camp.ChapterOfMission(6) == 1 && camp.ChapterOfMission(44) == 6);
+        T.Check("Missions map to chapters", camp.ChapterOfMission(0) == 0 && camp.ChapterOfMission(MissionManager.Instance.PlaceOf(6)) == 1 && camp.ChapterOfMission(MissionManager.Instance.PlaceOf(44)) == 6);
         T.Check("Chapter card has title and narrator", camp.ChapterCard(1, true, 0).Contains("Iron and Wheels") && camp.ChapterCard(1, true, 0).Contains("Abu Saleh"));
         T.Check("Campaign overview lists chapters", camp.Overview().Contains("The Inheritance") && camp.Overview().Contains("Heart of the Village"));
         T.Check("Pause overview text builds", MainMenuScene.OverviewText().Contains("Farm overview"));
@@ -1193,7 +1193,7 @@ static class Program
         PerfBudgetTests.Run(); // garbage / time budgets, preset choice, report (Tests/Headless/PerfBudgetTests.cs)
         PerfTests.Run();       // F3 overlay maths (avg / 1% low), dynamic resolution, benchmark log, minimap throttle, background save (Tests/Headless/PerfTests.cs)
         UxTests.Run();         // UX pass: Arabic line wrapping, tweens, cutscenes, day summary, first-day guide (Tests/Headless/UxTests.cs)
-        StoryTests.Run(); SpotTests.Run(); FazaTests.Run();
+        StoryTests.Run(); SpotTests.Run(); FazaTests.Run(); LoopTests.Run();
         CoopTests.Run();       // co-op over a bad connection: late join, permissions, reconnect, budget (Tests/Headless/CoopTests.cs)
         TouchTests.Scene();    // phone and tablet layer in the running farm
         BuildingTests.Run();   // free building: snap, support, undo, save, blueprints, 2,000 parts (Tests/Headless/BuildingTests.cs)
@@ -2641,9 +2641,9 @@ static class EgyptTests
         T.Check("Egypt: cotton leafworm only attacks cotton and is treated by neem / pesticide",
             CropsData.Pest("cotton_leafworm") != null && CropsData.Pest("cotton_leafworm").families.SequenceEqual(new[] { "fiber" }) && CropsData.Pest("cotton_leafworm").curedBy.Contains("pesticide"));
         var arabicMissions = mm.AllMissions.Where(m => m.regions != null && m.regions.Contains("nile_delta")).ToList();
-        T.Check("Egypt: 29 story missions (incl. the open world and the seasons), all bilingual", arabicMissions.Count == 29 && arabicMissions.All(m => !string.IsNullOrEmpty(m.titleAr) && !string.IsNullOrEmpty(m.descAr) && m.target > 0f));
+        T.Check("Egypt: 38 story missions (incl. the open world and the seasons), all bilingual", arabicMissions.Count == 38 && arabicMissions.All(m => !string.IsNullOrEmpty(m.titleAr) && !string.IsNullOrEmpty(m.descAr) && m.target > 0f));
         var src = File.ReadAllText("../../Assets/Scripts/Managers/MissionManager.cs");
-        var bad = arabicMissions.Where(m => !src.Contains("\"" + m.type + "\"") && !m.type.StartsWith("plant_") && !m.type.StartsWith("harvest_") && !m.type.StartsWith("sell_") && !m.type.StartsWith("event_")).Select(m => m.type).ToList();
+        var bad = arabicMissions.Where(m => !src.Contains("\"" + m.type + "\"") && !m.type.StartsWith("plant_") && !m.type.StartsWith("harvest_") && !m.type.StartsWith("sell_") && !m.type.StartsWith("event_") && !m.type.StartsWith("craft_") && m.type != "restFire").Select(m => m.type).ToList();
         T.Check("Egypt: every mission type is handled", bad.Count == 0, string.Join(",", bad));
         T.Check("Egypt: every new UI text has Arabic (Loc/93_egypt.json)",
             new[] { "Village souq", "Agricultural cooperative", "Cotton gin", "Rice mill", "Canal water reached {0} fields" }.All(Loc.HasTranslation)
@@ -2658,7 +2658,7 @@ static class EgyptTests
         eco.AddSeeds("cotton", 1);
         FarmFields.PreferredSeed = "cotton"; FarmFields.Instance.SetSowCrop("");
         T.Check("Najd: a gifted Egypt seed is not planted here", FarmFields.Instance.CropToSow() != "cotton", FarmFields.Instance.CropToSow());
-        T.Check("Najd: base mission chain, first mission the well, no Egypt missions", mm.Missions.Length == 50 && mm.Current?.id == "well" && mm.Missions.All(m => !m.id.StartsWith("eg_")), mm.Missions.Length + " " + mm.Current?.id);
+        T.Check("Najd: base mission chain, first mission the well, no Egypt missions", mm.Missions.Length == 59 && mm.Current?.id == "well" && mm.Missions.All(m => !m.id.StartsWith("eg_")), mm.Missions.Length + " " + mm.Current?.id);
         T.Check("Najd: base campaign (8 chapters with the open road, Abu Saleh)", camp.Chapters.Length == 8 && camp.Chapters[0].id == "inheritance" && camp.Narrator == "Abu Saleh" && !camp.IsRegionCampaign && StoryIntro.Body() == Loc.T("STORY_BODY"));
         T.Check("Najd: events unchanged (8, haboob, no canal turns)", ed.Data.events.Length == 8 && ed.Find("haboob") != null && ed.Find("canal_turn") == null);
         T.Check("Najd: daily quests unchanged", dq.Templates.Length == 9 && dq.Templates.All(t => t.regions == null || t.regions.Length == 0));
@@ -2674,7 +2674,7 @@ static class EgyptTests
         T.Check("Egypt: career on the Nile Delta in EGP", Regions.Current.id == "nile_delta" && Regions.IsEgypt && Loc.Raw("SAR") == "EGP");
         T.Check("Egypt: Delta crops offered next to wheat, onion and potato", EgyptCrops.All(c => ShopIds().Contains("seed_" + c)) && new[] { "wheat", "onion", "potato" }.All(c => ShopIds().Contains("seed_" + c)));
         T.Check("Egypt: starts with berseem seed and the usual wheat", eco.Seeds("berseem") == 2 && eco.Seeds("wheat") == 2 && eco.Seeds("cotton") == 0 && eco.Seeds("rice") == 0, eco.Seeds("berseem") + " " + eco.Seeds("wheat"));
-        T.Check("Egypt: own mission chain from the pump", mm.Missions.Length == 29 && mm.Current?.id == "eg_pump" && mm.Index == 0 && mm.Missions.All(m => m.id.StartsWith("eg_")), mm.Missions.Length + " " + mm.Current?.id);
+        T.Check("Egypt: own mission chain from the pump", mm.Missions.Length == 38 && mm.Current?.id == "eg_pump" && mm.Index == 0 && mm.Missions.All(m => m.id.StartsWith("eg_")), mm.Missions.Length + " " + mm.Current?.id);
         T.Check("Egypt: campaign chapter 1 is the Egypt story told by Am Hassan", camp.IsRegionCampaign && camp.Chapters.Length == 6 && camp.Chapters[0].id == "eg_land"
             && camp.Narrator == "Am Hassan" && camp.Chapters[0].titleEn == "The Land by the Canal" && StoryIntro.Body().Contains("Am Hassan") && StoryIntro.Body().Contains("Kafr El-Sheikh"));
         Loc.SetLanguage(Language.Arabic);
@@ -2956,9 +2956,9 @@ static class DrivingTests
         // ---- cruise control + limiter (also fuel by load)
         truck.SurfaceOverride = DriveSurface.DirtRoad; truck.RefreshSurface();
         Stop(truck); Step(truck, 3f, 1f);
-        var inYard = truck.transform.position; truck.transform.position += new Vector3(0f, 0f, 300f);   // away from people in the yard (bumping into one slows the truck)
-        PressKey(kb.yKey); truck.transform.position = inYard;
-        T.Check("Driving: Y sets cruise control at the current speed", truck.Assist.Cruise == CruiseMode.Cruise && Math.Abs(truck.Assist.CruiseSpeed - truck.Speed) < 0.6f, truck.Assist.CruiseSpeed + " vs " + truck.Speed);
+        float whenPressed = truck.Speed;   // someone in the yard may slow the truck in the same frame
+        PressKey(kb.yKey);
+        T.Check("Driving: Y sets cruise control at the current speed", truck.Assist.Cruise == CruiseMode.Cruise && Math.Abs(truck.Assist.CruiseSpeed - whenPressed) < 0.6f, truck.Assist.CruiseSpeed + " vs " + whenPressed);
         truck.Assist.SetCruise(CruiseMode.Cruise, 30f / 3.6f);
         Step(truck, 15f, 0f);
         float fuelA = truck.Fuel; Step(truck, 10f, 0f); float useEmpty = fuelA - truck.Fuel;

@@ -1,0 +1,441 @@
+{
+ "notes": "Egyptian wording of texts that are otherwise written once for both maps; used on the Nile Delta map in Arabic (Loc.Raw).",
+ "entries": [
+  {
+   "en": "Build banks for a basin",
+   "eg": "اعمل جسور للحوض"
+  },
+  {
+   "en": "Close the gate",
+   "eg": "اقفل البوابة"
+  },
+  {
+   "en": "Cut fodder",
+   "eg": "علف محشوش"
+  },
+  {
+   "en": "Drain the basin",
+   "eg": "صرّف مية الحوض"
+  },
+  {
+   "en": "Drain the basin before the harvest",
+   "eg": "صرّف مية الحوض قبل الحصاد"
+  },
+  {
+   "en": "Driver finished",
+   "eg": "السواق خلّص"
+  },
+  {
+   "en": "Driver on the way",
+   "eg": "السواق في السكة"
+  },
+  {
+   "en": "Field jobs",
+   "eg": "شغل في غيطان الجيران"
+  },
+  {
+   "en": "Finish the job you have first",
+   "eg": "خلّص الشغلانة اللي معاك الأول"
+  },
+  {
+   "en": "Get out of the tractor first",
+   "eg": "انزل من الجرار الأول"
+  },
+  {
+   "en": "Give back",
+   "eg": "رجّعها"
+  },
+  {
+   "en": "Hire a driver",
+   "eg": "أجّر سواق"
+  },
+  {
+   "en": "Hire a driver for everything it needs",
+   "eg": "أجّر سواق لكل اللي الغيط محتاجه"
+  },
+  {
+   "en": "Implement is raised - lower it",
+   "eg": "المعدة مرفوعة - نزّلها"
+  },
+  {
+   "en": "Job taken",
+   "eg": "الشغلانة بقت معاك"
+  },
+  {
+   "en": "Land lease renewed for a season",
+   "eg": "إيجار الأرض اتجدد لموسم"
+  },
+  {
+   "en": "Land leased for a season",
+   "eg": "أجّرت الأرض لموسم"
+  },
+  {
+   "en": "Lease",
+   "eg": "أجّر"
+  },
+  {
+   "en": "Loaded into the truck",
+   "eg": "اتحمّل في العربية"
+  },
+  {
+   "en": "Neighbour's field",
+   "eg": "غيط الجار"
+  },
+  {
+   "en": "No job left today",
+   "eg": "مفيش شغل فاضل النهارده"
+  },
+  {
+   "en": "No water now: wait for the canal day or start the well",
+   "eg": "مفيش مية دلوقتي: استنى نوبة الترعة أو شغّل الماكينة"
+  },
+  {
+   "en": "Nothing left for this machine here",
+   "eg": "مفيش شغل للمعدة دي هنا"
+  },
+  {
+   "en": "Nothing to do on this field now",
+   "eg": "الغيط ده مش محتاج حاجة دلوقتي"
+  },
+  {
+   "en": "Only the host can do this",
+   "eg": "ده لصاحب الأرض بس"
+  },
+  {
+   "en": "Only the host can hire a driver",
+   "eg": "صاحب الأرض بس اللي يأجّر سواق"
+  },
+  {
+   "en": "Only the host can take field jobs",
+   "eg": "صاحب الأرض بس اللي ياخد شغل الجيران"
+  },
+  {
+   "en": "Open the gate: fill the basin",
+   "eg": "افتح البوابة: املا الحوض"
+  },
+  {
+   "en": "Send the driver home",
+   "eg": "روّح السواق"
+  },
+  {
+   "en": "The job ran out of time",
+   "eg": "وقت الشغلانة خلص"
+  },
+  {
+   "en": "The land lease ended, the parcel went back",
+   "eg": "إيجار الأرض خلص ورجعت لصاحبها"
+  },
+  {
+   "en": "The land lease ends tomorrow - bring the harvest in or have the money ready",
+   "eg": "إيجار الأرض بيخلص بكرة - لمّ المحصول أو جهّز الفلوس"
+  },
+  {
+   "en": "The neighbour is happy with the work",
+   "eg": "الجار مبسوط من الشغل"
+  },
+  {
+   "en": "The tractor is out of fuel",
+   "eg": "الجرار خلص سولار"
+  },
+  {
+   "en": "The truck is full",
+   "eg": "العربية مليانة"
+  },
+  {
+   "en": "This is not the work the neighbour asked for",
+   "eg": "مش ده الشغل اللي الجار طلبه"
+  },
+  {
+   "en": "You don't have this machine - borrow the neighbour's",
+   "eg": "معندكش المعدة دي - خد بتاعة الجار"
+  },
+  {
+   "en": "You don't have this machine - lease it in the shop",
+   "eg": "معندكش المعدة دي - أجّرها من المحل"
+  },
+  {
+   "en": "You own this machine",
+   "eg": "المعدة دي بتاعتك"
+  },
+  {
+   "en": "You took the wheel - hire again and he goes on with what is left",
+   "eg": "إنت اللي بتسوق - أجّره تاني وهيكمّل الباقي"
+  },
+  {
+   "en": "[E] Carry to the store",
+   "eg": "[E] شيلها للمخزن"
+  },
+  {
+   "en": "[E] Job board",
+   "eg": "[E] لوحة الشغل"
+  },
+  {
+   "en": "[E] Thin and cover the bunches",
+   "eg": "[E] خفّف السباطات وغطّيها"
+  },
+  {
+   "en": "baled now it becomes silage",
+   "eg": "لو اتكبس دلوقتي يبقى سيلاج"
+  },
+  {
+   "en": "banks are up - open the gate to fill the basin",
+   "eg": "الجسور جاهزة - افتح البوابة عشان الحوض يتملي"
+  },
+  {
+   "en": "his machine",
+   "eg": "بمعدته"
+  },
+  {
+   "en": "your machine",
+   "eg": "بمعدتك"
+  },
+  {
+   "en": "left",
+   "eg": "فاضل"
+  },
+  {
+   "en": "nothing to do now",
+   "eg": "مفيش شغل دلوقتي"
+  },
+  {
+   "en": "offers today",
+   "eg": "شغل النهارده"
+  },
+  {
+   "en": "the basin is dry - machines can go in",
+   "eg": "الحوض نشف - المعدات تقدر تدخل"
+  },
+  {
+   "en": "the basin is filling",
+   "eg": "الحوض بيتملي"
+  },
+  {
+   "en": "the basin is full",
+   "eg": "الحوض اتملى"
+  },
+  {
+   "en": "the gate is closed",
+   "eg": "البوابة مقفولة"
+  },
+  {
+   "en": "the lease was not paid, the machine went back",
+   "eg": "الإيجار ما اتدفعش والمعدة رجعت"
+  },
+  {
+   "en": "went home",
+   "eg": "روّح"
+  },
+  {
+   "en": "Growing - nothing to do here now",
+   "eg": "الزرع بيكبر - مفيش حاجة هنا دلوقتي"
+  },
+  {
+   "en": "This patch is sown - work the bare soil next to it",
+   "eg": "الحتة دي مزروعة - كمّل على الأرض الفاضية جنبها"
+  },
+  {
+   "en": "Lead it home to the pen",
+   "eg": "وصّله للزريبة"
+  },
+  {
+   "en": "You still need",
+   "eg": "لسه ناقصك"
+  },
+  {
+   "en": "Too late - try once more",
+   "eg": "اتأخرت - جرّب تاني"
+  },
+  {
+   "en": "Story complete",
+   "eg": "الحكاية خلصت"
+  },
+  {
+   "en": "{0} is ripe - {1}",
+   "eg": "{0} استوى - {1}"
+  },
+  {
+   "en": "{0} greenhouse beds are ripe",
+   "eg": "{0} أحواض في الصوبة استوت"
+  },
+  {
+   "en": "The flowers are open - pick them",
+   "eg": "الورد فتّح - اقطفه"
+  },
+  {
+   "en": "{0}: {1} {2} short",
+   "eg": "{0}: ناقصك {1} {2}"
+  },
+  {
+   "en": "You can pay for: {0}",
+   "eg": "تقدر تدفع تمن: {0}"
+  },
+  {
+   "en": "{0} kg wait in the store - drive to the market",
+   "eg": "{0} كيلو في المخزن - اطلع على السوق"
+  },
+  {
+   "en": "New contracts on the board",
+   "eg": "فيه عقود جديدة على اللوحة"
+  },
+  {
+   "en": "Look around: something may have grown wild near the farm",
+   "eg": "اتمشى حوالين الأرض: يمكن حاجة طلعت لوحدها"
+  },
+  {
+   "en": "Visit a neighbour",
+   "eg": "زور جار"
+  },
+  {
+   "en": "Tune the greenhouse",
+   "eg": "ظبّط الصوبة"
+  },
+  {
+   "en": "the builders have started - ready tomorrow morning",
+   "eg": "البنّايين بدأوا - هيجهز بكرة الصبح"
+  },
+  {
+   "en": "The builders are still at work - ready tomorrow",
+   "eg": "البنّايين لسه شغالين - بكرة يجهز"
+  },
+  {
+   "en": "Nobody here knows you well enough yet",
+   "eg": "لسه محدش هنا يعرفك كويس"
+  },
+  {
+   "en": "The neighbours are already coming",
+   "eg": "الجيران جايين خلاص"
+  },
+  {
+   "en": "Call from the fire after 18:00",
+   "eg": "نادي من عند النار بعد 18:00"
+  },
+  {
+   "en": "They helped you - help one of them first",
+   "eg": "ساعدوك - ساعد واحد منهم الأول"
+  },
+  {
+   "en": "They have their own work this week - ask again in a few days",
+   "eg": "عندهم شغلهم الأسبوع ده - اسأل بعد كام يوم"
+  },
+  {
+   "en": "{0} neighbours are coming tomorrow at 07:00",
+   "eg": "{0} من الجيران جايين بكرة الساعة 07:00"
+  },
+  {
+   "en": "[E] Take the coffee tray",
+   "eg": "[E] خد صينية الشاي"
+  },
+  {
+   "en": "[E] Call the neighbours for tomorrow",
+   "eg": "[E] نادي الجيران لبكرة"
+  },
+  {
+   "en": "{0} neighbours can come. No wage: coffee and bread for everyone, {1} {2}.",
+   "eg": "{0} من الجيران يقدروا ييجوا. من غير أجرة: شاي وعيش للكل، {1} {2}."
+  },
+  {
+   "en": "[1] - [4] Choose   [Esc] Not today",
+   "eg": "[1] - [4] اختار   [Esc] مش النهارده"
+  },
+  {
+   "en": "Raise the building together",
+   "eg": "نرفع البنا سوا"
+  },
+  {
+   "en": "Clean the ditches and water everything",
+   "eg": "نسلّك المساقي ونسقي كل حاجة"
+  },
+  {
+   "en": "Shut the farm before the storm",
+   "eg": "نقفل الأرض قبل العاصفة"
+  },
+  {
+   "en": "Harvest and sow the fields",
+   "eg": "نحصد ونزرع الغيطان"
+  },
+  {
+   "en": "The neighbours are here!",
+   "eg": "الجيران وصلوا!"
+  },
+  {
+   "en": "The neighbours come at 07:00",
+   "eg": "الجيران جايين 07:00"
+  },
+  {
+   "en": "Working together: {0} jobs done",
+   "eg": "شغالين سوا: {0} شغلانة خلصت"
+  },
+  {
+   "en": "take the coffee tray at the fire",
+   "eg": "خد صينية الشاي من عند النار"
+  },
+  {
+   "en": "bring the cups",
+   "eg": "وزّع الكوبايات"
+  },
+  {
+   "en": "The coffee is ready - carry the tray round while it is hot",
+   "eg": "الشاي جاهز - وزّعه وهو سخن"
+  },
+  {
+   "en": "Hot coffee for everyone - they work a quarter faster",
+   "eg": "شاي سخن للكل - بقوا أسرع بالربع"
+  },
+  {
+   "en": "A bit cold, but nobody says so",
+   "eg": "بارد شوية، بس محدش اتكلم"
+  },
+  {
+   "en": "One mat, one meal - sit with them",
+   "eg": "طبلية واحدة - اقعد معاهم"
+  },
+  {
+   "en": "{0} neighbours, {1} jobs, one meal. You owe each of them a favour.",
+   "eg": "{0} جيران، {1} شغلانة، وأكلة واحدة. كل واحد فيهم ليه عندك خدمة."
+  },
+  {
+   "en": "{0} calls: now they need you",
+   "eg": "{0} بينادي: دلوقتي هما اللي محتاجينك"
+  },
+  {
+   "en": "[E] Join the auction",
+   "eg": "[E] ادخل المزاد"
+  },
+  {
+   "en": "The auction is over for today",
+   "eg": "المزاد خلص النهارده"
+  },
+  {
+   "en": "[1] Bid {0}   [2] Let it go   [Esc] Leave",
+   "eg": "[1] زوّد {0}   [2] سيبها   [Esc] امشي"
+  },
+  {
+   "en": "Sold to you for {0} {1}",
+   "eg": "رسي عليك بـ {0} {1}"
+  },
+  {
+   "en": "Another buyer took it for {0} {1}",
+   "eg": "حد تاني خدها بـ {0} {1}"
+  },
+  {
+   "en": "The pen is full or the purse is empty",
+   "eg": "الزريبة مليانة أو الفلوس مش مكفية"
+  },
+  {
+   "en": "A new season job: {0}",
+   "eg": "شغلانة الموسم: {0}"
+  },
+  {
+   "en": "From up here you see three glints - go and look",
+   "eg": "من فوق هنا شايف تلات لمعات - روح شوفها"
+  },
+  {
+   "en": "The driver sold {0} kg today for {1} SAR",
+   "eg": "السواق باع النهارده {0} كيلو بـ {1} ريال"
+  },
+  {
+   "en": "The co-op lorry took {0} kg of vegetables for {1} SAR",
+   "eg": "عربية الجمعية خدت {0} كيلو خضار بـ {1} ريال"
+  }
+ ]
+}

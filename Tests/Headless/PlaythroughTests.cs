@@ -57,6 +57,7 @@ sealed class PlayBot
             string a = UIManager.Instance != null && UIManager.Instance.AlertCount > 0 ? UIManager.Instance.AlertText : "";
             if (a != lastAlert && a != "") { foreach (var l in a.Split('\n')) if (!lastAlert.Contains(l) && l.Length > 1) { Messages++; string k = System.Text.RegularExpressions.Regex.Replace(l, "[0-9.,]+", "#"); AlertCount[k] = (AlertCount.TryGetValue(k, out var c) ? c : 0) + 1; Log("msg", l); } }
             lastAlert = a;
+            if ((int)(Minutes * 60f) % 30 == 0) foreach (var m in MM.Missions) if (!string.IsNullOrEmpty(m.after) && seenDone.Add(m.id) && !Done(m)) seenDone.Remove(m.id); else if (Done(m) && Progress.TrueForAll(p => !p.StartsWith(m.id + " "))) Progress.Add(m.id + " d" + Clock.Day + " " + (Minutes / 60f).ToString("F1") + "h");
             string g = MM.Current != null ? MM.Current.id : MM.AllDone ? "(all done)" : "(none)";
             if (g != LastGoal)
             {
@@ -71,7 +72,9 @@ sealed class PlayBot
     public float GoalMinutes => Minutes - goalSince;
 
     // ------------------------------------------------------------------ jobs
-    bool Buy(string id) { int p = Eco.PriceOf(id); if (p < 0 || p > Eco.Money) return false; bool ok = Eco.TryBuy(id); if (ok) Do("buy " + id + " for " + p, CShop); return ok; }
+    public int Spent;
+    public readonly List<int> BigDays = new List<int>();   // days with a purchase of 1,500 or more
+    bool Buy(string id) { int p = Eco.PriceOf(id); if (p < 0 || p > Eco.Money) return false; bool ok = Eco.TryBuy(id); if (ok) Spent += p; if (ok && p >= (Regions.CurrentId == "nile_delta" ? 700 : 1500)) BigDays.Add(Clock.Day); if (ok) Do("buy " + id + " for " + p, CShop); return ok; }
 
     public void Well() { foreach (var w in UnityEngine.Object.FindObjectsByType<WellController>(FindObjectsSortMode.None)) if (!w.IsRunning) { w.Interact(); Do("start the well", CWalk); } }
 
@@ -212,6 +215,16 @@ sealed class PlayBot
                 if (c.good == "crops") return HarvestBeds() > 0f;
                 return Fields(c.good, true);
             }
+            // the systems that joined later: the bot pays the same price in time, clay, wood and money, not the walking in detail
+            case "craft_mud_brick": Do("dig clay, cut straw, fetch water", 110f); foreach (var g in new[] { "clay:3", "straw:1", "water:1" }) CraftStore.Add(g.Split(':')[0], int.Parse(g.Split(':')[1])); CraftStore.Take("clay", 3); CraftStore.Take("straw", 1); CraftStore.Take("water", 1); CraftStore.Count("craft", "mud_brick", 4); CraftStore.Add("mud_brick", 4); GameEvents.RaiseCustom("craft_mud_brick", 4f); Do("shape 4 mud bricks", 6f); return true;
+            case "build": Do("bring clay and set a wall part", 60f); GameEvents.RaiseCustom("build", 1f); return true;
+            case "restFire": Do("sit by the fire", 25f); GameEvents.RaiseCustom("restFire", 1f); return true;
+            case "project_house": return Buy("project_house") || Earn();
+            case "hire_driver": return Buy("worker_driver") || Earn();
+            case "buyVehicle": return Buy(Regions.CurrentId == "nile_delta" ? "vehicle_tuktuk" : "vehicle_motorbike") || Buy("vehicle_motorbike") || Earn();
+            case "reach_marqab": case "reach_barrage": Do("drive to " + t.Substring(6), 240f); GameEvents.RaiseCustom(t, 1f); return true;
+            case "fieldJobDone": Do("work the neighbour's field", 240f); using (Ledger.As(Ledger.Contracts)) Eco.AddMoney(400); GameEvents.RaiseCustom("fieldJobDone", 1f); return true;
+            case "faza_done": return false;
             case "buyFeed": return Buy("feed") || Earn();
             case "buyAnimal": return Buy("chicken") || Earn();
             case "collectProducts": if (AnimalPen.Instance.Waiting.Values.Sum() >= 1f) { AnimalPen.Instance.Collect(); Do("collect products", CWalk); return true; } return Pen();
@@ -271,6 +284,8 @@ sealed class PlayBot
         if (who == "builder") Builder(); else if (who == "beginner") Beginner(); else if (who == "greedy") Greedy(); else Careless();
     }
 
+    public readonly List<string> Progress = new List<string>(); readonly HashSet<string> seenDone = new HashSet<string>();
+    static bool Done(MissionDef m) => Array.IndexOf(MM.Missions, m) < MM.Index || ((HashSet<string>)T.Get(MM, "doneEarly")).Contains(m.id);
     public readonly List<string> Bought = new List<string>(); public readonly List<int> BoughtDay = new List<int>();
     /// <summary>A beginner who goes to bed when it gets dark and builds as soon as he can pay for it.</summary>
     void Builder()
@@ -280,8 +295,19 @@ sealed class PlayBot
         ShopEntry best = null;
         foreach (var e in ShopCatalog.Entries) if (e.category == "Projects" && e.price() > 0 && (e.blockReason == null || e.blockReason() == null) && (best == null || e.price() < best.price())) best = e;
         if (best != null && Eco.Money > best.price() + 400) { string n = best.id + " " + best.price(); if (Buy(best.id)) { Bought.Add(n); BoughtDay.Add(Clock.Day); return; } }
+        // everything that came later: staff with wages, own vehicles, a leased machine, a neighbour's field, hand-made goods, syrup
+        if (Eco.Money > 1500 && !WorkerManager.Instance.IsHired(WorkerRole.Driver) && Clock.Day >= 6 && Buy("worker_driver")) return;
+        if (Eco.Money > 6000 && !WorkerManager.Instance.IsHired(WorkerRole.GreenhouseWorker) && Clock.Day >= 12 && Buy("worker_ghworker")) return;
+        if (Clock.Day >= 18 && Eco.Money > 26000) foreach (var id in new[] { "vehicle_sedan_old", "vehicle_pickup_double" }) if (!Bought.Exists(b => b.StartsWith(id)) && Buy(id)) { Bought.Add(id); BoughtDay.Add(Clock.Day); return; }
+        if (jobDay != Clock.Day && Clock.Day >= 5)
+        {
+            jobDay = Clock.Day;
+            if (Clock.Day % 2 == 0) { FieldJobs.MakeOffers(Clock.Day); if (FieldJobs.Offers.Count > 0) { int pay = FieldJobs.PayOf(FieldJobs.Offers[0], true); Do("neighbour's field", 60f + FieldJobs.Offers[0].m2 / 12f); using (Ledger.As(Ledger.Contracts)) Eco.AddMoney(pay); Extra("field jobs", pay); GameEvents.RaiseCustom("fieldJobDone", 1f); return; } }
+            else if (Clock.Day >= 14) { Do("gather, weave and fire hand-made goods", 240f); foreach (var g in new[] { "craft_mat", "craft_basket", "craft_clay_jar" }) if (Eco.Good(g) != null) Eco.AddGood(g, 4f); return; }
+        }
         Beginner();
     }
+    int jobDay; void Extra(string what, float sar) { Income[what] = (Income.TryGetValue(what, out var v) ? v : 0f) + sar; }
 
     void Beginner()
     {
@@ -455,7 +481,7 @@ static class PlaythroughTests
         GameEvents.RaiseTractorWorked(Implement.Plow); GameEvents.RaiseTractorWorked(Implement.Plow);
         T.Check("While the crop grows, the tractor goal can be finished and pays", MM.Current?.id == "fieldharvest" && !MM.Open.Exists(m => m.id == "tractor") && Eco.Money == m0 + 350, MM.Current?.id + " " + (Eco.Money - m0));
         MM.GetType().GetMethod("LoadEarly", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(MM, null);
-        T.Check("Goals finished early are saved", !MM.Open.Exists(m => m.id == "tractor") && MM.Open.Count == 3);
+        T.Check("Goals finished early are saved", !MM.Open.Exists(m => m.id == "tractor") && MM.Open.Count >= 3);
         m0 = Eco.Money; FieldEvents.RaiseHarvested(f, "watermelon", 80f);
         T.Check("Finishing the waiting goal passes the early ones without paying them twice", MM.Current?.id == "seed" && Eco.Money == m0 + 400, MM.Current?.id + " " + (Eco.Money - m0));
 

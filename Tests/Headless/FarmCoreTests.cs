@@ -701,7 +701,7 @@ static class FarmCoreTests
         T.Check("Workers: the field hand works the fields by hand (water, hoe, sow, harvest)", ff.Fields.Sum(f => f.Version) > v0);
 
         T.Set(mm, "<Index>k__BackingField", mission0); T.Set(mm, "<Progress>k__BackingField", progress0);
-        SaveData.SetInt("mazraa.mission", mission0); SaveData.SetFloat("mazraa.missionProgress", progress0);   // what MissionManager saved while the scene jumped around
+        SaveData.SetInt("mazraa.mission", mission0); SaveData.SetString("mazraa.missionId", mission0 + ":" + (mm.Current != null ? mm.Current.id : "end")); SaveData.SetFloat("mazraa.missionProgress", progress0);   // what MissionManager saved while the scene jumped around
     }
 
     static string savedCells, savedNet;

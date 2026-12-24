@@ -884,7 +884,9 @@ public partial class OpenWorld : MonoBehaviour
         switch (m.type)
         {
             case "visitTown": case "sellAtTown": id = "town"; break;
-            case "visitDealer": id = "dealer"; break;
+            case "visitDealer": case "buyVehicle": id = "dealer"; break;
+            case "reach_marqab": id = "marqab"; break;
+            case "reach_barrage": id = "barrage"; break;
             case "buyWorldLand":
                 height = 4f;
                 if (WorldLand.Instance != null) { var s = WorldLand.Instance.NextForSaleSign(); if (s != null) return s; }
