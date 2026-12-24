@@ -159,13 +159,13 @@ static class BuildingTests
 
     static void Money()
     {
-        S = new BuildSite(); Wallet(20);
+        S = new BuildSite(); Wallet(7);
         int clay = box["mud_brick"];
         Put(S, "foundation", 0, 0.2f, 0);
-        T.Check("Cost: materials are taken", box["mud_brick"] == clay - 14 && box["gravel"] == 16, box["mud_brick"] + "");
-        T.Check("Cost: a missing material is named with have / need", Put(S, "wall", 0, 0.2f, 1.5f) == "Not enough: {0}" && S.LastDetail.Contains("6/14") && S.Pieces.Count == 1, S.LastDetail);
+        T.Check("Cost: materials are taken", box["mud_brick"] == clay - 4 && box["gravel"] == clay - 1, box["mud_brick"] + "");
+        T.Check("Cost: a missing material is named with have / need", Put(S, "wall", 0, 0.2f, 1.5f) == "Not enough: {0}" && S.LastDetail.Contains("3/4") && S.Pieces.Count == 1, S.LastDetail);
         S.Remove(Last(S).uid, "", out _);
-        T.Check("Cost: taking down gives 75 % back", box["mud_brick"] == 6 + 10 && box["gravel"] == 19, box["mud_brick"] + " " + box["gravel"]);
+        T.Check("Cost: taking down gives 75 % back", box["mud_brick"] == 3 + 3 && box["gravel"] == 6, box["mud_brick"] + " " + box["gravel"]);
         Wallet(100000);
     }
 
@@ -237,7 +237,7 @@ static class BuildingTests
         bool safe = true; var rnd = new System.Random(1);
         for (int i = 0; i < 300; i++) { var c = code.ToCharArray(); for (int k = 0; k < 3; k++) c[4 + rnd.Next(c.Length - 4)] = "ABCxyz019-_"[rnd.Next(11)]; try { BuildCodec.FromCode(new string(c)); } catch (Exception e) { safe = false; Console.WriteLine(e.GetType() + " " + e.Message); } }
         T.Check("Blueprint: wrong codes are refused and never throw", BuildCodec.FromCode(new string(broken)) == null && BuildCodec.FromCode("hello") == null && BuildCodec.FromCode(null) == null && BuildCodec.FromCode("MZ1-") == null && safe);
-        Wallet(3);
+        Wallet(2);
         T.Check("Blueprint: names the missing material", s2.PlacePlan(s2.Lay(plan, Vector3.zero, 0, 0), "") == "Not enough: {0}" && s2.LastDetail.Length > 3 && s2.Pieces.Count == 0, s2.LastDetail);
         Wallet(100000);
     }
@@ -351,6 +351,28 @@ static class BuildingTests
         Console.WriteLine("    wrote " + file);
     }
 
+    /// <summary>BENCHMARK build 8: the first hut is built, saved, loaded and slept in.</summary>
+    static void FirstHut(Buildings b, Vector3 spot)
+    {
+        var keep = BuildNet.Capture(); b.Site.Clear(); var used = new Dictionary<string, int>(box); int slept = 0;
+        Action<string, float> on = (n, v) => { if (n == "sleepHome") slept++; }; GameEvents.Custom += on;
+        float x = spot.x, y = spot.y, z = spot.z; var why = new List<string>();
+        foreach (var r in new[] { Put(b.Site, "foundation", x, y, z), Put(b.Site, "wall_door", x, y, z + 1.5f), Put(b.Site, "wall", x + 1.5f, y, z, 90), Put(b.Site, "wall", x, y, z - 1.5f, 180), Put(b.Site, "wall", x - 1.5f, y, z, 270), Put(b.Site, "roof_palm", x, y + 3, z), Put(b.Site, "bed", x - 0.6f, y, z - 0.2f) }) if (r != null) why.Add(r);
+        Console.WriteLine("    first hut with a bed costs " + string.Join(" ", box.Where(k => used[k.Key] != k.Value).Select(k => k.Key + ":" + (used[k.Key] - k.Value))));
+        T.Check("First hut: foundation, door, 3 walls, roof and bed stand, under 40 bricks", why.Count == 0 && b.Site.Pieces.Count == 7 && used["mud_brick"] - box["mud_brick"] <= 40, string.Join("; ", why));
+        b.SaveNow(); SaveData.Flush(true); SaveData.Reload(); b.Load(); FakeEngine.Run(1.5f);
+        T.Check("First hut: there again after loading the save file", b.Site.Pieces.Count == 7 && b.Site.Pieces.Values.All(p => p.span < 9) && BuildComfort.Home.roof && BuildComfort.Home.walls && BuildComfort.Home.door, BuildComfort.Home.score + "");
+        var clock = WorldClock.Instance; clock.ApplyRemote(clock.Day, 0.7f, clock.Weather); CozyFx.Player.position = spot + new Vector3(0, 0.1f, 0); int day = clock.Day;
+        UnityEngine.Object.FindObjectsByType<CozyProp>(FindObjectsSortMode.None).First(c => c.transform.name.StartsWith("Build_")).Interact();
+        T.Check("First hut: E on the bed sleeps until morning and you are rested", clock.Day == day + 1 && slept == 1 && BuildComfort.Rested && BuildComfort.RestedLeft >= 360f && BuildComfort.RestedLeft <= 840f, "day " + day + "->" + clock.Day + " slept " + slept + " " + BuildComfort.RestedLeft);
+        GameEvents.Custom -= on; BuildComfort.ResetStatics();
+        Put(b.Site, "hearth", x + 6, GroundSnap.GroundY(new Vector3(x + 6, 0, z)), z); Put(b.Site, "majlis_seat", x + 6, GroundSnap.GroundY(new Vector3(x + 6, 0, z + 1.6f)), z + 1.6f);
+        CozyFx.Player.position = new Vector3(x + 6, 0.5f, z + 2.5f); int hearth = b.Site.Pieces.Values.First(p => p.def.id == "hearth").uid;
+        UnityEngine.Object.FindObjectsByType<CozyProp>(FindObjectsSortMode.None).First(c => c.transform.name == "Build_" + hearth).Interact(); bool early = BuildComfort.Rested; FakeEngine.Run(21f);
+        T.Check("First fire: coffee at the hearth by a seat, 20 seconds, rested", !early && BuildComfort.Rested, BuildComfort.RestedLeft + "");
+        BuildComfort.ResetStatics(); BuildNet.Apply(keep);
+    }
+
     static void InGame()
     {
         Program.BuildWorld();
@@ -394,6 +416,7 @@ static class BuildingTests
         // save and load through the save file
         b.SaveNow(); string cap = BuildNet.Capture(); int n = b.Site.Pieces.Count; b.Load();
         T.Check("World: buildings are saved with the farm", b.Site.Pieces.Count == n && BuildNet.Capture() == cap);
+        FirstHut(b, spot);
         // co-op state on a cleared world
         int sum = BuildNet.Checksum(b.Site); string state = BuildNet.Capture(); b.Site.Clear(); BuildNet.Apply(state);
         T.Check("Co-op: capture -> apply on an empty farm is the same farm", BuildNet.Capture() == state && BuildNet.Checksum(b.Site) == sum);

@@ -3,8 +3,8 @@ using UnityEngine;
 
 /// <summary>
 /// How good a place is to live in. Around a bed (or a majlis seat): a roof overhead, walls on most sides, then the
-/// furniture inside; each second and third piece of the same sort counts less, better materials and good repair count
-/// more. 0-100. A comfortable home gives a rested day (walking speed, no thirst in the morning), faster workers, and
+/// furniture inside; a second piece of the same sort adds nothing, better materials and good repair count
+/// more. 0-100. A comfortable home keeps you rested longer (walking 10 % faster, less thirst), faster workers, and
 /// one more visitor at the roadside stand.
 /// </summary>
 public static class BuildComfort
@@ -18,17 +18,22 @@ public static class BuildComfort
     }
 
     public static Report Home { get; private set; } = new Report();
-    /// <summary>Set after a night at home: 0 = not rested .. 1.</summary>
-    public static float Rested { get; private set; }
-    public static float RestedSpeed => 1f + 0.1f * Rested;
+    /// <summary>Seconds of being rested left: 6 minutes plus 1 for every 10 comfort, 14 at most.</summary>
+    public static float RestedLeft { get; private set; }
+    public static bool Rested => RestedLeft > 0f;
+    public static float RestedSpeed => Rested ? 1.1f : 1f;
+    public static float ThirstFactor => Rested ? 0.6f : 1f;
+    public static float RestedFor(int comfort) => Mathf.Min(14f, 6f + Mathf.Max(0, comfort) / 10f) * 60f;
     /// <summary>Workers' time between jobs is divided by this (up to 1.2).</summary>
     public static float WorkerPace => Home.score >= 20 ? 1f + 0.2f * Mathf.Clamp01(Home.score / 80f) : 1f;
     public static int ExtraVisitors => Home.score >= 60 ? 1 : 0;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    public static void ResetStatics() { Home = new Report(); Rested = 0f; }
+    public static void ResetStatics() { Home = new Report(); RestedLeft = 0f; }
 
-    public static void Slept(bool atHome) => Rested = atHome ? Mathf.Clamp01(Home.score / 80f) : 0f;
+    /// <summary>A night at home or 20 seconds by the fire with a seat.</summary>
+    public static void Rest(int comfort) => RestedLeft = Mathf.Max(RestedLeft, RestedFor(comfort));
+    public static void Tick(float dt) { if (RestedLeft > 0f) RestedLeft = Mathf.Max(0f, RestedLeft - dt); }
 
     private static readonly List<BuildPiece> near = new List<BuildPiece>();
 
@@ -86,7 +91,7 @@ public static class BuildComfort
             foreach (var w in near) if (Wallish(w) && Mathf.Abs(w.pos.y - at.y) < 0.6f && p.def.type != PartClass.WallProp && Crosses(at, p.pos, w)) { same = false; break; }
             if (!same) continue;
             count.TryGetValue(p.def.id, out int n); count[p.def.id] = n + 1;
-            if (n < 4) furniture += p.def.comfort / (1f + n);
+            if (n == 0) furniture += p.def.comfort;   // a second one of the same adds nothing
             switch (p.def.tag) { case "light": case "fire": r.light = true; break; case "seat": r.seat = true; break; case "carpet": r.carpet = true; break; case "coffee": r.coffee = true; break; case "bed": r.bed = true; break; case "water": r.water = true; break; }
             if (p.def.station == "hearth") r.coffee = true;
         }

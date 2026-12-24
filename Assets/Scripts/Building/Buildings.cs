@@ -118,6 +118,8 @@ public class Buildings : MonoBehaviour
             else { Load(); PlaceCampSigns(); }
         }
         View.Rebuild(1);
+        BuildComfort.Tick(Time.deltaTime);
+        FireRest(Time.deltaTime);
         float dt = Time.unscaledDeltaTime;
         saveTimer -= dt; slowTimer -= dt;
         if (saveTimer <= 0f) { saveTimer = 1f; SaveNow(); }
@@ -133,9 +135,10 @@ public class Buildings : MonoBehaviour
     {
         var pl = CozyFx.Player;
         bool home = slept && BuildComfort.Home.score >= 20 && pl != null && (pl.position - BuildComfort.Home.at).sqrMagnitude < 60f * 60f;
-        BuildComfort.Slept(home);
         if (home)
         {
+            BuildComfort.Rest(BuildComfort.Home.score);
+            GameEvents.RaiseCustom("sleepHome", 1f);
             if (PlayerLife.Instance != null && PlayerLife.Instance.Model != null) PlayerLife.Instance.Model.Drink();
             BuildText.Say(Loc.Raw("You slept well at home") + " · " + Loc.Raw(BuildComfort.Home.Level) + " " + BuildComfort.Home.score);
         }
@@ -224,8 +227,37 @@ public class Buildings : MonoBehaviour
         if (p.def.use == "sleep") { if (SleepSystem.Instance != null) SleepSystem.Instance.TrySleep(); return; }
         if (PlayerLife.Instance == null) return;
         PlayerLife.Instance.Model.Drink();
+        if (p.def.station == "hearth" && Instance != null)
+        {
+            seats.Clear(); Instance.Site.Near(p.pos, 5f, seats);
+            if (seats.Exists(s => s.def.tag == "seat"))
+            {
+                Instance.fire = p; Instance.fireTime = RestSeconds;
+                BuildText.Say(Loc.Raw("Sit by the fire for a moment to rest"));
+                return;
+            }
+        }
         BuildText.Say(Loc.Raw(p.def.tag == "water" ? "You drink cool water" : "Coffee and dates: you feel fresh"));
         GameEvents.RaiseCustom("useBuilt_" + p.def.id, 1f);
+    }
+
+    private static readonly List<BuildPiece> seats = new List<BuildPiece>();
+    public const float RestSeconds = 20f;
+    private BuildPiece fire; private float fireTime;
+
+    /// <summary>Coffee at your own hearth beside a seat: stay near for 20 seconds and you are rested.</summary>
+    private void FireRest(float dt)
+    {
+        if (fire == null) return;
+        var pl = CozyFx.Player;
+        if (pl == null || (pl.position - fire.pos).sqrMagnitude > 36f || !Site.Pieces.ContainsKey(fire.uid)) { fire = null; return; }
+        fireTime -= dt;
+        if (fireTime > 0f) return;
+        int comfort = BuildComfort.Evaluate(Site, fire.pos).score;
+        BuildComfort.Rest(comfort);
+        BuildText.Say(Loc.Raw("Rested: you walk faster") + " (" + Mathf.RoundToInt(BuildComfort.RestedFor(comfort) / 60f) + " " + Loc.Raw("min") + ")");
+        GameEvents.RaiseCustom("restFire", 1f);
+        fire = null;
     }
 
     /// <summary>A player-built station ("oven", "well", "workbench", "loom", "hearth") within radius of pos.</summary>
