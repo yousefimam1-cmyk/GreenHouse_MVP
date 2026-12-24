@@ -115,7 +115,7 @@ public partial class SladePlaytest
         foreach (float h in new[] { 0.48f, 0.55f, 0.75f, 0.97f })
         {
             c.ApplyRemote(c.Day, h, Weather.Sunny); yield return Game(4f); Vector3 l = at + Vector3.up; yield return Aim(() => l, 3f, 40); yield return Shot("night_" + c.TimeText().Replace(':', '_'), 8); Note(c.TimeText() + ": brightness " + lastBrightness.ToString("F0") + " of 255");
-            if (h == 0.75f) { Expect(lastBrightness > 14f, "night is too dark to play: brightness " + lastBrightness.ToString("F0")); Expect(lastBrightness < 110f, "night is as bright as day: " + lastBrightness.ToString("F0")); yield return Walk(at, 6f, 30f); yield return Shot("night_field", 8); }
+            if (h == 0.75f) { Expect(lastBrightness > 14f, "night is too dark to play: brightness " + lastBrightness.ToString("F0")); Expect(lastBrightness < 80f, "night is nearly as bright as day (noon is about 118): " + lastBrightness.ToString("F0")); yield return Walk(at, 6f, 30f); yield return Shot("night_field", 8); }
         }
     }
 }
