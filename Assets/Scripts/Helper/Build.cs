@@ -80,6 +80,7 @@ public static class Build
                     Color c = m != null && m.HasProperty("_Color") ? m.color : MissingMaterialColor;
                     fix = Mat(c, 0.3f);
                     if (m != null && m.mainTexture != null) { fix = new Material(fix) { name = m.name + " (lit)" }; Rp.SetBaseMap(fix, m.mainTexture); }
+                    else if (m != null && VehicleSkin.IsOurs(m.name)) fix = new Material(fix) { name = m.name };   // the name says which skin it gets
                     if (m != null) fixedMats[m] = fix;
                 }
                 mats[i] = fix;

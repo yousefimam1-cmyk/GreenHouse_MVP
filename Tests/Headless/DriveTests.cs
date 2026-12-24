@@ -312,6 +312,9 @@ static class DriveTests
         var car = new GameObject("Car");
         foreach (var n in new[] { "Body", "Body_L1", "Body_L2", "Tyre_Front_L", "Tyre_Front_L_L1", "Lamp_Head_L", "Col_Body" })
         { var c = new GameObject(n); c.transform.SetParent(car.transform, false); c.AddComponent<MeshRenderer>().sharedMaterials = new[] { new Material(Shader.Find("HDRP/Lit")) { name = n == "Lamp_Head_L" ? "VLampHead" : "VPaint" } }; }
+        foreach (var r in car.GetComponentsInChildren<Renderer>()) r.sharedMaterials[0].shader.name = "Standard";   // what the importer really gives
+        Build.FixPinkMaterials(car);
+        T.Check("Models: replacing the importer's materials keeps their names (else the cars stay white)", car.GetComponentsInChildren<Renderer>().All(x => VehicleSkin.IsOurs(x.sharedMaterials[0].name)), car.GetComponentsInChildren<Renderer>()[0].sharedMaterials[0].name);
         VehicleSkin.Dress(car, "NoSuchCar", true);
         var lg = car.GetComponent<LODGroup>().GetLODs();
         T.Check("Models: one LOD group for the whole car, collision boxes never drawn", lg.Length == 3 && lg[0].renderers.Length == 3 && lg[1].renderers.Length == 2 && lg[2].renderers.Length == 1 && !car.GetComponentsInChildren<Renderer>().First(x => x.name == "Col_Body").enabled);

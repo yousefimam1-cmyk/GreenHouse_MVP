@@ -65,6 +65,9 @@ public static class VehicleSkin
         g.RecalculateBounds();
     }
 
+    /// <summary>A material name of our vehicle and machine models (VPaint, VGlass..., MAtlas).</summary>
+    public static bool IsOurs(string n) => n != null && (n.StartsWith("MAtlas") || (n.Length > 2 && n[0] == 'V' && n[1] >= 'A' && n[1] <= 'Z'));
+
     private static Material Skin(Material src, VehicleAtlas atlas)
     {
         string n = src.name ?? "";
