@@ -72,8 +72,9 @@ sealed class PlayBot
     public float GoalMinutes => Minutes - goalSince;
 
     // ------------------------------------------------------------------ jobs
+    public int Spent;
     public readonly List<int> BigDays = new List<int>();   // days with a purchase of 1,500 or more
-    bool Buy(string id) { int p = Eco.PriceOf(id); if (p < 0 || p > Eco.Money) return false; bool ok = Eco.TryBuy(id); if (ok && p >= (Regions.CurrentId == "nile_delta" ? 700 : 1500)) BigDays.Add(Clock.Day); if (ok) Do("buy " + id + " for " + p, CShop); return ok; }
+    bool Buy(string id) { int p = Eco.PriceOf(id); if (p < 0 || p > Eco.Money) return false; bool ok = Eco.TryBuy(id); if (ok) Spent += p; if (ok && p >= (Regions.CurrentId == "nile_delta" ? 700 : 1500)) BigDays.Add(Clock.Day); if (ok) Do("buy " + id + " for " + p, CShop); return ok; }
 
     public void Well() { foreach (var w in UnityEngine.Object.FindObjectsByType<WellController>(FindObjectsSortMode.None)) if (!w.IsRunning) { w.Interact(); Do("start the well", CWalk); } }
 

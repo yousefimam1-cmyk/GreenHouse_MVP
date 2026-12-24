@@ -139,7 +139,9 @@ public class MissionManager : MonoBehaviour
         foreach (var pack in DataPacks.LoadAs<MissionFile>("Missions")) if (pack.missions != null) all.AddRange(pack.missions);
         AllMissions = all.ToArray();
         BuildChain();
+        int raw = SaveData.GetInt(IndexKey, 0);
         Index = Mathf.Clamp(LoadIndex(), 0, Missions.Length);
+        if (Missions.Length > 0 && Index != raw) SaveIndex();   // an old save now carries the new place
         Progress = SaveData.GetFloat(ProgressKey, 0f);
         LoadEarly();
     }

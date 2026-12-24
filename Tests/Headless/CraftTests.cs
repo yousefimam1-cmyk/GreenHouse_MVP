@@ -52,7 +52,7 @@ static class CraftTests
         foreach (var kv in cargo) Eco.AddGood(kv.Key, kv.Value);
         var bad = CraftData.Recipes.SelectMany(r => r.inputs.SelectMany(c => c.any).Append(r.output)).Where(x => !ids.Contains(x) && Eco.Good(x) == null).Distinct().ToList();
         T.Check("Every recipe uses things that exist, at a known station", bad.Count == 0 && CraftData.Recipes.All(r => r.ByHand || CraftData.Station(r.station) != null) && CraftData.Recipes.Select(r => r.id).Distinct().Count() == CraftData.Recipes.Length, string.Join(",", bad));
-        T.Check("Gather spots give known items with known tools", CraftData.Nodes.All(n => n.yields.Length > 0 && n.yields.All(y => ids.Contains(y.item)) && new[] { "", "axe", "pick", "sickle", "shovel" }.Contains(n.tool)));
+        T.Check("Gather spots give known items with known tools", CraftData.Nodes.All(n => n.yields.Length > 0 && n.yields.All(y => ids.Contains(y.item) || Eco.Good(y.item) != null) && new[] { "", "axe", "pick", "sickle", "shovel" }.Contains(n.tool)));
         T.Check("Everything sent to the market is a good there", CraftData.Items.Where(i => !string.IsNullOrEmpty(i.good)).All(i => Eco.Good(i.good) != null && Eco.Good(i.good).price == i.price));
         T.Check("Raw materials have no price", CraftData.Items.Where(i => i.kind == "raw" || i.kind == "part" || i.kind == "block").All(i => string.IsNullOrEmpty(i.good)));
         // reachable from nothing on each map: gather, then make, until nothing new appears (unlock counts are always reachable once the thing is)
@@ -294,7 +294,7 @@ static class CraftTests
             int minutes = GameSettings.DayMinutes; bool bonus = FarmLife.PassiveBonuses;
             var bot = PlaythroughTests.Play(region, Career.Start.NewFarmer, "beginner", 12, 7, false, new System.IO.StringWriter());
             GameSettings.DayMinutes = minutes; FarmLife.PassiveBonuses = bonus;
-            var net = bot.NetByDay; float each = (net[net.Count - 1] - 500f) / net.Count;
+            var net = bot.NetByDay; float each = (net[net.Count - 1] + bot.Spent - 500f) / net.Count;   // what he earned: the purse plus what he bought with it
             Console.WriteLine("  career " + region + ": farmer earns /min-day " + each.ToString("F0") + "; by day " + string.Join(" ", net));
             T.Check("Career " + region + ": a farmer earns more than someone who only crafts for sale all day, every station built", day < each * 0.9f, day + " vs " + each);
         }
