@@ -610,6 +610,7 @@ namespace UnityEngine
             if (typeof(T) == typeof(TextAsset))
             {
                 var f = Path.Combine(FakeEngine.ResourcesRoot, path + ".json");
+                if (File.Exists(Path.Combine(FakeEngine.ResourcesRoot, path + ".bytes"))) return (T)(Object)new TextAsset { bytes = File.ReadAllBytes(Path.Combine(FakeEngine.ResourcesRoot, path + ".bytes")), name = path };
                 if (!File.Exists(f)) f = Path.Combine(FakeEngine.ResourcesRoot, path + ".txt");
                 return File.Exists(f) ? new TextAsset { text = File.ReadAllText(f), name = path } as T : null;
             }
@@ -629,7 +630,7 @@ namespace UnityEngine
             return LoadLook<T>(path); // look materials / textures (FakeLook.cs); fonts etc.: placeholders are used
         }
     }
-    public class TextAsset : Object { public string text; }
+    public class TextAsset : Object { public string text; public byte[] bytes; }
     public class Font : Object { }
     public partial class Shader : Object { public static Shader Find(string n) => new Shader { name = n }; public bool isSupported = true; }
     public enum MaterialGlobalIlluminationFlags { None }
@@ -657,7 +658,7 @@ namespace UnityEngine
         public Bounds bounds => new Bounds(transform.position, transform.lossyScale);
     }
     public class MeshRenderer : Renderer { }
-    public class SkinnedMeshRenderer : Renderer { public bool updateWhenOffscreen; }
+    public partial class SkinnedMeshRenderer : Renderer { public bool updateWhenOffscreen; }
     public class Collider : Component { public bool enabled = true, isTrigger; public PhysicsMaterial material; public Bounds bounds => this is BoxCollider b ? FakePhysics.WorldBounds(b) : new Bounds(transform.position, transform.lossyScale); }
     public class BoxCollider : Collider { public Vector3 center, size; }
     // Unity defaults (CharacterController component): height 2, radius 0.5, step offset 0.3, slope limit 45, skin width 0.08.
@@ -881,7 +882,7 @@ namespace UnityEngine
         public void PlayOneShot(AudioClip c) => PlayOneShot(c, 1f); public void PlayOneShot(AudioClip c, float v) { oneShots++; lastOneShotVolume = v * volume; }
     }
     public enum AudioRolloffMode { Logarithmic, Linear, Custom }
-    public enum WrapMode { Once, Loop }
+    public enum WrapMode { Once, Loop, ClampForever }
     public partial class AnimationState { public string name; public WrapMode wrapMode; }
     public partial class Animation : Behaviour, IEnumerable { public IEnumerator GetEnumerator() { yield break; } public void CrossFade(string n, float t) { } }
     public enum CursorLockMode { None, Locked }

@@ -52,9 +52,23 @@ public class Actor : MonoBehaviour
 
     public GameObject Model => model;
 
+    private PersonBody person;
+    /// <summary>The new people (Scripts/People), or null for animals and the old models.</summary>
+    public PersonBody Person => person;
+    /// <summary>Which job a field worker does, by its spot.</summary>
+    private string WorkClip() { string[] jobs = { "work-hoe", "work-pick", "work-sow", "work-water" }; int k = Mathf.Abs(Mathf.RoundToInt(home.x * 7f + home.z * 13f)); return jobs[k % jobs.Length]; }
+
     private void SetupClips()
     {
         if (model == null) return;
+        person = People.BodyOf(model);
+        if (person != null)
+        {
+            foreach (var pair in new[] { "walking=walk", "walk=walk", "run=run", "sprint=sprint", "idle=idle", "drive=drive", "pick-up=work-pick", "interact-right=interact-right", "emote-yes=emote-greet", "sit=sit", "talk=talk" })
+            { var kv = pair.Split('='); clips[kv[0]] = kv[1]; }
+            anim = person.GetComponent<Animation>();
+            return;
+        }
         anim = model.GetComponentInChildren<Animation>();
         if (anim == null) return;
         foreach (AnimationState s in anim)
@@ -82,7 +96,7 @@ public class Actor : MonoBehaviour
         if (anim == null || (playKey != null && ReferenceEquals(playKey, a) && playing != null)) return;
         string clip;
         if (!clips.TryGetValue(a, out clip) && (b == null || !clips.TryGetValue(b, out clip)) && (c == null || !clips.TryGetValue(c, out clip))) return;
-        if (clip != playing) { anim.CrossFade(clip, BlendTime); playing = clip; }
+        if (clip != playing) { if (person != null) person.Play(clip, BlendTime); else anim.CrossFade(clip, BlendTime); playing = clip; }
         playKey = a;
     }
 
@@ -91,6 +105,7 @@ public class Actor : MonoBehaviour
         playKey = null;
         string c = Clip(keys);
         if (anim == null || c == null || c == playing) return;
+        if (person != null) { person.Play(c, BlendTime); playing = c; return; }
         anim.CrossFade(c, BlendTime);
         playing = c;
     }
@@ -125,6 +140,7 @@ public class Actor : MonoBehaviour
         idleVariety -= dt;
         if (idleVariety > 0f) return;
         idleVariety = Random.Range(8f, 16f);
+        if (person != null) { React(Random.value < 0.75f ? "talk" : "emote-yes", 2.6f); return; }
         string g = IdleGestures[Random.Range(0, IdleGestures.Length)];
         if (Clip(g) != null) React(g, 1.6f);
     }
@@ -134,7 +150,8 @@ public class Actor : MonoBehaviour
     {
         string c = Clip(key);
         if (anim == null || c == null) return;
-        anim.CrossFade(c, 0.15f);
+        if (person != null) { person.Play(c, 0.2f); seconds = Mathf.Max(seconds, 2f); }
+        else anim.CrossFade(c, 0.15f);
         playing = c; playKey = null;
         wait = seconds;
     }
@@ -161,13 +178,18 @@ public class Actor : MonoBehaviour
         }
     }
 
+    /// <summary>Metres a wandering person keeps from the player.</summary>
+    public const float Personal = 2.2f;
+
     private void Wander()
     {
         Vector3 to = target - transform.position; to.y = 0f;
         if (wait > 0f)
         {
             wait -= dt;
-            if (mode == ActorMode.Worker && wait > 1f) Play("pick-up", "interact-right", "idle"); else Play("idle");
+            if (mode == ActorMode.Worker && wait > 1f && person != null) { string job = WorkClip(); if (playing != job) { person.Play(job, BlendTime); playing = job; playKey = null; } }
+            else if (person != null && playing != null && playing != Clip("walk") && playing != Clip("idle") && !playing.StartsWith("work-") && wait > 0.4f) { }   // a greeting or a talk plays to its end
+            else if (mode == ActorMode.Worker && wait > 1f) Play("pick-up", "interact-right", "idle"); else Play("idle");
             return;
         }
         if (to.magnitude < 0.4f)
@@ -176,6 +198,13 @@ public class Actor : MonoBehaviour
             target = home + new Vector3(r.x, 0f, r.y);
             wait = mode == ActorMode.Worker ? Random.Range(3f, 6f) : Random.Range(1.5f, 5f);
             return;
+        }
+        // people keep a polite distance: nobody walks up into the player's face
+        var you = person != null ? PlayerTransform() : null;
+        if (you != null)
+        {
+            Vector3 gap = you.position - transform.position; gap.y = 0f;
+            if (gap.sqrMagnitude < Personal * Personal && Vector3.Dot(gap, to) > 0f) { target = transform.position - gap.normalized * 2.5f; wait = 1.5f; return; }
         }
         MoveTowards(to, speed);
         Play("walking", "walk", "run");

@@ -116,6 +116,7 @@ public static class Build
 
     public static GameObject TryModel(string name, Transform parent, float fitSize, float bottomY, bool fitByHeight)
     {
+        if (fitByHeight && name.StartsWith("Characters/") && parent != null) { var person = People.Create(name, parent, fitSize); if (person != null) return person; }   // the new people; the old models below stay as the fallback
         // our model catalog (Resources/Models/catalog.json: CC0 placeholder packs in Assets/ThirdParty), then Resources/Models
         var prefab = ModelCatalog.Load(name, out var entry);
         if (prefab == null) return null;

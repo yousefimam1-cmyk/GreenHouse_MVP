@@ -46,7 +46,7 @@ public partial class GameMenu
                 case PageId.Root: return FrontScreen.Main;
                 case PageId.Career: case PageId.SlotActions: case PageId.ConfirmDelete: return FrontScreen.Career;
                 case PageId.GameModePick: case PageId.Map: case PageId.Start: case PageId.FreeMoney: case PageId.ChallengePick:
-                case PageId.Economy: case PageId.FarmName: return pending.slot > 0 ? FrontScreen.NewFarm : FrontScreen.Other;
+                case PageId.Economy: case PageId.FarmName: case PageId.Farmer: return pending.slot > 0 ? FrontScreen.NewFarm : FrontScreen.Other;
                 case PageId.Multiplayer: case PageId.MpJoin: case PageId.MpSettings: case PageId.MpHost: case PageId.MpCode:
                 case PageId.MpBrowse: case PageId.MpPlayers: case PageId.MpPlayer: return FrontScreen.Multiplayer;
                 default: return FrontScreen.Other;
@@ -108,6 +108,7 @@ public partial class GameMenu
             case PageId.FreeMoney: list.Show(() => MenuKit.Title(UiText.T("Start money")), FreeMoneyRows(), Footer, fresh ? GameModes.DefaultFreeMoney : sel); return true;
             case PageId.ChallengePick: list.Show(() => MenuKit.Title(UiText.T("Choose a challenge")), ChallengeRows(), Footer, sel); return true;
             case PageId.FarmName: list.Show(() => MenuKit.Title(UiText.T("Name your farm")), FarmNameRows(), () => UiText.T("[<- ->] Other name   [Enter] Start farming   [Esc] Back"), sel); return true;
+            case PageId.Farmer: list.Show(() => MenuKit.Title(UiText.T("Your farmer")), FarmerRows(), () => UiText.T("[<- ->] Change   [Esc] Back"), sel); return true;
             case PageId.Multiplayer: list.Show(() => MenuKit.Title(UiText.T("Multiplayer")), MultiplayerRows(), MultiplayerFooter, sel); return true;
             case PageId.MpJoin: list.Show(() => MenuKit.Title(UiText.T("Join a game")), JoinRows(), () => UiText.T("[<- ->] Change   LB / RB +-10   [Enter] Choose   [Esc] Back"), sel); return true;
             case PageId.MpSettings: list.Show(() => MenuKit.Title(UiText.T("Multiplayer settings")), MpSettingRows(), () => UiText.T("[<- ->] Change   [Esc] Back"), sel); return true;
@@ -291,8 +292,33 @@ public partial class GameMenu
                           adjust = d => pending.nameIndex = ((pending.nameIndex + d) % GameModes.FarmNames.Length + GameModes.FarmNames.Length) % GameModes.FarmNames.Length,
                           confirm = StartPending },
             MenuRow.Button(() => UiText.T("Start farming"), StartPending),
+            MenuRow.Button(() => TwoLines(UiText.T("Your farmer"), FarmerSummary()), () => Go(PageId.Farmer)),
             MenuRow.Button(() => UiText.T("Back"), Back),
         };
+    }
+
+    private static string FarmerSummary() => UiText.T(Appearance.Woman ? "Woman" : "Man") + "  -  " + UiText.T(Appearance.ClothesNames[(int)Appearance.Wears]) + "  -  " + UiText.T(PersonLook.SkinToneNames[Appearance.Skin]);
+
+    /// <summary>Wizard page: man or woman, face, skin tone, clothes, head, beard, hair (the C panel changes them later too).</summary>
+    private List<MenuRow> FarmerRows()
+    {
+        Func<string, Func<string>, Action<int>, MenuRow> row = (label, value, turn) => new MenuRow { label = () => UiText.T(label), value = value, adjust = d => turn(d >= 0 ? 1 : -1), confirm = () => turn(1) };
+        var rows = new List<MenuRow>
+        {
+            row("Farmer", () => UiText.T(Appearance.Woman ? "Woman" : "Man"), d => { Appearance.SetWoman(!Appearance.Woman); ShowPage(PageId.Farmer, false, 0); }),
+            row("Face", () => (Appearance.Face + 1).ToString(), Appearance.NextFace),
+            row("Skin tone", () => UiText.T(PersonLook.SkinToneNames[Appearance.Skin]), Appearance.NextSkin),
+            row("Clothes", () => UiText.T(Appearance.ClothesNames[(int)Appearance.Wears]), Appearance.NextClothes),
+            row("Colour", () => UiText.T(Appearance.MainName), d => Appearance.NextMain()),
+        };
+        if (!Appearance.Woman)
+        {
+            rows.Add(row("Headwear", () => UiText.T(Appearance.HatNames[(int)Appearance.Headwear]), Appearance.NextHat));
+            rows.Add(row("Beard", () => UiText.T(Appearance.BeardNames[Appearance.BeardStyle]), Appearance.NextBeard));
+            rows.Add(row("Hair colour", () => UiText.T(PersonLook.HairColorNames[Appearance.HairColor]), Appearance.NextHair));
+        }
+        rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
+        return rows;
     }
 
     private void StartPending() => StartCareer(pending);

@@ -12,7 +12,7 @@ using UnityEngine;
 public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameMenuSettings.cs
 {
     public enum Mode { Closed, Main, Pause }
-    private enum PageId { Root, Save, Load, Settings, Controls, ConfirmNew, Campaign, Map, Start, Economy, Credits, Achievements, SettingsPage,
+    private enum PageId { Farmer = 1000, Root = 0, Save, Load, Settings, Controls, ConfirmNew, Campaign, Map, Start, Economy, Credits, Achievements, SettingsPage,
                           Title, Career, SlotActions, ConfirmDelete, GameModePick, FreeMoney, ChallengePick, FarmName, Multiplayer, MpJoin, MpSettings,
                           MpHost, MpCode, MpBrowse, MpPlayers, MpPlayer }
 

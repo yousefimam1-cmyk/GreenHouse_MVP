@@ -28,6 +28,7 @@ public class ThirdPersonView : MonoBehaviour
     private AudioListener fpListener;
     private GameObject model;
     private Animation anim;
+    private PersonBody person;
     private readonly Dictionary<string, string> clips = new Dictionary<string, string>();
     private string playing;
     private Vector3 lastPos;
@@ -53,6 +54,28 @@ public class ThirdPersonView : MonoBehaviour
     {
         // The game always starts in first person (V or Settings > Camera switches for this session).
         if (GameSettings.ThirdPerson) GameSettings.ThirdPerson = false;
+        if (FindPlayer()) HideCapsule();
+        else Invoke(nameof(HideLate), 1f);
+    }
+
+    // ---- the StarterAssets robot capsule is never drawn: in first person nobody sees it, films and third person show the farmer
+    private void HideCapsule()
+    {
+        if (player == null) return;
+        foreach (var r in player.GetComponentsInChildren<Renderer>(true))
+            if (model == null || !r.transform.IsChildOf(model.transform)) r.enabled = false;
+    }
+
+    private bool inFilm;
+    /// <summary>A film camera looks at the farm: show the player's dressed farmer (standing) while it runs, put it away after.</summary>
+    public static void Film(bool on)
+    {
+        var v = Instance;
+        if (v == null || v.inFilm == on) return;
+        v.inFilm = on;
+        if (!v.FindPlayer()) return;
+        if (on) { v.EnsureModel(); v.HideCapsule(); if (v.model != null) v.model.SetActive(true); v.speed = 0f; v.lastPos = v.player.position; v.playing = null; v.Play("idle"); }
+        else if (!v.IsThirdPerson && v.model != null) v.model.SetActive(false);
     }
 
     private void ApplySaved() { if (GameSettings.ThirdPerson && !IsThirdPerson) Set(true); }
@@ -69,6 +92,8 @@ public class ThirdPersonView : MonoBehaviour
         if (Time.timeScale == 0f || (UIManager.Instance != null && UIManager.Instance.IsUIOpened)) return;
         if (Vehicle.Current == null && GameInput.Pressed(GameAction.View)) SetMode(!IsThirdPerson);
     }
+
+    private void HideLate() { if (FindPlayer()) HideCapsule(); }
 
     private bool FindPlayer()
     {
@@ -164,7 +189,9 @@ public class ThirdPersonView : MonoBehaviour
         Appearance.ApplyTo(holder);
         anim = holder.GetComponentInChildren<Animation>();
         clips.Clear();
-        if (anim != null)
+        person = People.BodyOf(holder);
+        if (person != null) { anim = person.GetComponent<Animation>(); clips["idle"] = "idle"; clips["walk"] = "walk"; clips["run"] = "run"; clips["sprint"] = "sprint"; }
+        else if (anim != null)
             foreach (AnimationState s in anim)
             {
                 s.wrapMode = WrapMode.Loop;
@@ -181,7 +208,7 @@ public class ThirdPersonView : MonoBehaviour
         {
             string c;
             if (!clips.TryGetValue(k, out c)) continue;
-            if (c != playing) { anim.CrossFade(c, Actor.BlendTime); playing = c; }
+            if (c != playing) { if (person != null) person.Play(c, Actor.BlendTime); else anim.CrossFade(c, Actor.BlendTime); playing = c; }
             // graphics makeover: feet match the ground speed (no sliding)
             var st = anim[c];
             if (st != null) st.speed = k == "idle" ? 1f : Mathf.Clamp(speed / (k == "walk" ? MoveFeel.WalkSpeed : MoveFeel.RunSpeed * 0.85f), 0.6f, 1.7f);
