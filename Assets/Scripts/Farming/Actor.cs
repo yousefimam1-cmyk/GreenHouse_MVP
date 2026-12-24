@@ -154,6 +154,9 @@ public class Actor : MonoBehaviour
         }
     }
 
+    /// <summary>Metres a wandering person keeps from the player.</summary>
+    public const float Personal = 2.2f;
+
     private void Wander()
     {
         Vector3 to = target - transform.position; to.y = 0f;
@@ -171,6 +174,13 @@ public class Actor : MonoBehaviour
             target = home + new Vector3(r.x, 0f, r.y);
             wait = mode == ActorMode.Worker ? Random.Range(3f, 6f) : Random.Range(1.5f, 5f);
             return;
+        }
+        // people keep a polite distance: nobody walks up into the player's face
+        var you = person != null ? PlayerTransform() : null;
+        if (you != null)
+        {
+            Vector3 gap = you.position - transform.position; gap.y = 0f;
+            if (gap.sqrMagnitude < Personal * Personal && Vector3.Dot(gap, to) > 0f) { target = transform.position - gap.normalized * 2.5f; wait = 1.5f; return; }
         }
         MoveTowards(to, speed);
         Play("walking", "walk", "run");
