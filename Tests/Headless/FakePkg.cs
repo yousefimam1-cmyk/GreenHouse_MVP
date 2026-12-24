@@ -42,7 +42,7 @@ namespace UnityEngine.InputSystem
     public class StickControl { public UnityEngine.Vector2 value; public UnityEngine.Vector2 ReadValue() => value; }
     public class InputDevice { public string displayName = "", name = "", description_product = ""; }
     public enum InputDeviceChange { Added, Removed, Disconnected, Reconnected }
-    public static class InputSystem { public static event System.Action<InputDevice, InputDeviceChange> onDeviceChange; public static void RaiseDeviceChange(InputDevice d, InputDeviceChange c) => onDeviceChange?.Invoke(d, c); }
+    public static partial class InputSystem { public static event System.Action<InputDevice, InputDeviceChange> onDeviceChange; public static void RaiseDeviceChange(InputDevice d, InputDeviceChange c) => onDeviceChange?.Invoke(d, c); }
     public class Gamepad : InputDevice
     {
         public static Gamepad current;

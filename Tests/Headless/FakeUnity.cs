@@ -568,7 +568,6 @@ namespace UnityEngine
     public enum SystemLanguage { Arabic = 1, English = 10 }
     public static class Application
     { public static bool isPlaying => true;
-        public static bool runInBackground;
         public static string persistentDataPath => FakeEngine.PersistentPath;
         public static RuntimePlatform platform => RuntimePlatform.LinuxEditor;
         public static bool isEditor => true; public static bool isFocused = true, runInBackground; public static SystemLanguage systemLanguage = SystemLanguage.English;

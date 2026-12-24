@@ -21,7 +21,7 @@ namespace UnityEngine.InputSystem
     public enum TouchPhase { None, Began, Moved, Ended, Canceled, Stationary }
     public class AccelerationControl { public Vector3 value; public Vector3 ReadValue() => value; }
     public class Accelerometer : InputDevice { public static Accelerometer current; public AccelerationControl acceleration = new AccelerationControl(); public bool on; }
-    public static class InputSystem
+    public static partial class InputSystem
     {
         static Keyboard queuedOn; static LowLevel.KeyboardState queued; static bool has;
         public static int Sent;
