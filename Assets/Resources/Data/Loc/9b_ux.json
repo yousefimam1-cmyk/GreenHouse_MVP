@@ -1,6 +1,5 @@
 {
  "entries": [
-<<<<<<< HEAD
   { "en": "Good", "ar": "تمام" },
   { "en": "Tune", "ar": "اضبط" },
   { "en": "[Enter] Tune   [Esc] Close", "ar": "[Enter] اضبط   [Esc] إغلاق" },
@@ -8,7 +7,6 @@
   { "en": "On the farm now", "ar": "وضع المزرعة الحين" },
   { "en": "Look at the well or a crop bed", "ar": "طالع البير أو حوض الزرع" },
   { "en": "Walk to the tractor", "ar": "روح للتراكتور" },
-=======
   { "en": "Gather", "ar": "اجمع" },
   { "en": "Gathered", "ar": "جمعت" },
   { "en": "[E] Open the old box", "ar": "[E] افتح الصندوق القديم" },
@@ -19,7 +17,6 @@
   { "en": "You can sleep from 18:00", "ar": "تقدر تنام من الساعة 18:00" },
   { "en": "You can't sleep while others are playing on the farm", "ar": "ما تقدر تنام وفيه ناس يلعبون معك في المزرعة" },
   { "en": "Good morning! You slept until 06:00", "ar": "صباح الخير! نمت لين الساعة 06:00" },
->>>>>>> fix/slade-playtest
   { "en": "[Enter] Skip", "ar": "[Enter] تخطّي" },
   { "en": "Cutscenes", "ar": "المشاهد السينمائية" },
   { "en": "Day summary", "ar": "ملخص اليوم" },
