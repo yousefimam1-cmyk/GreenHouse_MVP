@@ -222,9 +222,10 @@ static class CraftTests
             Here = Spot("workbench");
             var list = CraftPage.Recipes("workbench");
             T.Check("Page: known recipes first, inputs with have / need, a reason when it cannot start (" + l + ")", list.Count >= 8 && list[0].known && list.All(x => x.can == (x.block == "")) && list.Where(x => !x.known).All(x => x.unlockText.Contains("/")) && list.All(x => x.inputs.Count > 0 && x.inputs.All(i => i.name.Length > 0)));
+            bool was = UIManager.Instance.IsUIOpened;
             CraftPage.Open("workbench"); FakeEngine.Run(0.3f, 0.1f);
-            bool open = CraftPage.IsOpen, ui = UIManager.Instance.IsUIOpened; int rowsN = C.Panel.List != null ? C.Panel.List.Rows.Count : -1; bool tabs = open && Tabs(3), shut = Close();
-            T.Check("Built-in page opens, tabs change, closes (" + l + ")", open && ui && rowsN > 4 && tabs && shut, open + " " + ui + " " + rowsN + " " + tabs + " " + shut + " time " + Time.timeScale + " menu " + GameMenu.IsOpen);
+            bool open = CraftPage.IsOpen, ui = UIManager.Instance.IsUIOpened; int rowsN = C.Panel.List != null ? C.Panel.List.Rows.Count : -1; bool tabs = open && Tabs(3), shut = Close() && UIManager.Instance.IsUIOpened == was;
+            T.Check("Built-in page opens, tabs change, closes (" + l + ")", open && ui && rowsN > 4 && tabs && shut, open + " " + ui + " " + rowsN + " " + tabs + " " + shut + " was " + was + " time " + Time.timeScale + " menu " + GameMenu.IsOpen);
         }
         Loc.SetLanguage(Language.English);
         string got = null; CraftPage.Opener = s => { got = s; return true; }; CraftPage.Open("loom"); CraftPage.Opener = null;
@@ -255,7 +256,7 @@ static class CraftTests
         T.Check("A player-built loom works like ours", C.StationAt("loom", Here + Vector3.right * 500f) && !C.StationAt("forge", Here + Vector3.right * 500f)); Crafting.StationNear = null;
     }
     static bool Tabs(int n) { for (int i = 0; i < n; i++) { C.Panel.SetTab(C.Panel.Tab + 1); if (C.Panel.List.Rows.Count == 0) return false; } return C.Panel.Tab == 0; }
-    static bool Close() { C.Panel.Close(); return !CraftPage.IsOpen && !UIManager.Instance.IsUIOpened; }
+    static bool Close() { C.Panel.Close(); return !CraftPage.IsOpen; }
 
     // What a player earns who only gathers and crafts for sale, against what a field gives for the same minutes.
     static void Balance()
@@ -287,9 +288,9 @@ static class CraftTests
             int minutes = GameSettings.DayMinutes; bool bonus = FarmLife.PassiveBonuses;
             var bot = PlaythroughTests.Play(region, Career.Start.NewFarmer, "beginner", 12, 7, false, new System.IO.StringWriter());
             GameSettings.DayMinutes = minutes; FarmLife.PassiveBonuses = bonus;
-            var net = bot.NetByDay; float early = (net[Math.Min(4, net.Count - 1)] - 500f) / Math.Min(5, net.Count), late = (net[net.Count - 1] - net[Math.Min(5, net.Count - 2)]) / (float)Math.Max(1, net.Count - 6);
-            Console.WriteLine("  career " + region + ": farmer earns /min-day " + early.ToString("F0") + " in days 1-5, " + late.ToString("F0") + " in days 6-12; by day " + string.Join(" ", net));
-            T.Check("Career " + region + ": a farmer earns more than someone who only crafts for sale", day < late, day + " vs " + late);
+            var net = bot.NetByDay; float each = (net[net.Count - 1] - 500f) / net.Count;
+            Console.WriteLine("  career " + region + ": farmer earns /min-day " + each.ToString("F0") + "; by day " + string.Join(" ", net));
+            T.Check("Career " + region + ": a farmer earns more than someone who only crafts for sale all day, every station built", day < each * 0.9f, day + " vs " + each);
         }
     }
     static float Minutes(string item, int depth = 0)

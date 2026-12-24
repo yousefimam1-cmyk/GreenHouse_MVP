@@ -631,7 +631,7 @@
      "n": 1.0
     }
    ],
-   "seconds": 40,
+   "seconds": 80,
    "unlock": {
     "type": "gather",
     "id": "clay",
@@ -720,7 +720,7 @@
      "n": 6.0
     }
    ],
-   "seconds": 15
+   "seconds": 30
   },
   {
    "id": "basket",
@@ -742,7 +742,7 @@
      "n": 1.0
     }
    ],
-   "seconds": 25,
+   "seconds": 60,
    "unlock": {
     "type": "craft",
     "id": "mat",
@@ -762,7 +762,7 @@
      "n": 3.0
     }
    ],
-   "seconds": 30,
+   "seconds": 60,
    "unlock": {
     "type": "craft",
     "id": "yarn",
@@ -861,7 +861,7 @@
      "n": 1.0
     }
    ],
-   "seconds": 40,
+   "seconds": 90,
    "unlock": {
     "type": "craft",
     "id": "glass",
@@ -881,7 +881,7 @@
      "n": 2.0
     }
    ],
-   "seconds": 45,
+   "seconds": 90,
    "unlock": {
     "type": "craft",
     "id": "copper",
@@ -1468,7 +1468,7 @@
      "n": 1.0
     }
    ],
-   "seconds": 30
+   "seconds": 60
   },
   {
    "id": "cool_date_drink",

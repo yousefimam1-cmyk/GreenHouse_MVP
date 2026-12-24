@@ -7,7 +7,7 @@
    "nameAr": "حصير",
    "unitEn": "pcs",
    "unitAr": "قطعة",
-   "price": 20,
+   "price": 12,
    "weight": 1.0
   },
   {
@@ -16,7 +16,7 @@
    "nameAr": "زبيل",
    "unitEn": "pcs",
    "unitAr": "قطعة",
-   "price": 30,
+   "price": 22,
    "weight": 1.0
   },
   {
@@ -25,7 +25,7 @@
    "nameAr": "جرة فخار",
    "unitEn": "pcs",
    "unitAr": "قطعة",
-   "price": 30,
+   "price": 22,
    "weight": 1.0
   },
   {
@@ -34,7 +34,7 @@
    "nameAr": "قماش سدو",
    "unitEn": "pcs",
    "unitAr": "قطعة",
-   "price": 88,
+   "price": 75,
    "weight": 1.0
   },
   {
@@ -43,7 +43,7 @@
    "nameAr": "فانوس نحاس",
    "unitEn": "pcs",
    "unitAr": "قطعة",
-   "price": 120,
+   "price": 90,
    "weight": 1.0
   },
   {
@@ -52,7 +52,7 @@
    "nameAr": "دلّة نحاس",
    "unitEn": "pcs",
    "unitAr": "قطعة",
-   "price": 135,
+   "price": 110,
    "weight": 1.0
   },
   {
@@ -61,7 +61,7 @@
    "nameAr": "دبس تمر",
    "unitEn": "pcs",
    "unitAr": "قطعة",
-   "price": 38,
+   "price": 30,
    "weight": 1.0
   }
  ],

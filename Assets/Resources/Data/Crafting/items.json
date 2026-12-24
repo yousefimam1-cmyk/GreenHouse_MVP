@@ -276,7 +276,7 @@
    "sourceAr": "",
    "nameEg": "حصيرة",
    "good": "craft_mat",
-   "price": 20
+   "price": 12
   },
   {
    "id": "basket",
@@ -287,7 +287,7 @@
    "sourceAr": "",
    "nameEg": "قفة",
    "good": "craft_basket",
-   "price": 30
+   "price": 22
   },
   {
    "id": "clay_jar",
@@ -298,7 +298,7 @@
    "sourceAr": "",
    "nameEg": "زير فخار",
    "good": "craft_clay_jar",
-   "price": 30
+   "price": 22
   },
   {
    "id": "cloth",
@@ -309,7 +309,7 @@
    "sourceAr": "",
    "nameEg": "قماش نول",
    "good": "craft_cloth",
-   "price": 88
+   "price": 75
   },
   {
    "id": "lantern",
@@ -319,7 +319,7 @@
    "sourceEn": "Forge",
    "sourceAr": "",
    "good": "craft_lantern",
-   "price": 120
+   "price": 90
   },
   {
    "id": "coffee_pot",
@@ -330,7 +330,7 @@
    "sourceAr": "",
    "nameEg": "كنكة نحاس",
    "good": "craft_coffee_pot",
-   "price": 135
+   "price": 110
   },
   {
    "id": "date_syrup",
@@ -341,7 +341,7 @@
    "sourceAr": "",
    "nameEg": "عسل بلح",
    "good": "craft_date_syrup",
-   "price": 38
+   "price": 30
   },
   {
    "id": "axe_1",
