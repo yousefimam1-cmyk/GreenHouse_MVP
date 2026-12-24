@@ -53,9 +53,9 @@ public class MissionManager : MonoBehaviour
         {
             case "cropsDateHarvest": case "animalBorn": case "surviveDustStorm": case "reachDay": case "powerPositiveDays": return !NetSession.IsClient && OpenGoals > 1;
         }
-        return m.type != null && OpenGoals > 1 && !NetSession.IsClient && (m.type.StartsWith("event_") || m.type.StartsWith("harvest_"));
+        return m.type != null && OpenGoals > 1 && !NetSession.IsClient && (m.type.StartsWith("event_") || m.type.StartsWith("harvest_") || m.type.StartsWith("plant_") || m.type.StartsWith("sell_"));   // one crop: bound to its season
     }
-    private const int MaxOpen = 6;
+    private const int MaxOpen = 8;
 
     /// <summary>The goals open now: the current mission first, then the next ones not done yet.</summary>
     public System.Collections.Generic.List<MissionDef> Open
@@ -115,8 +115,11 @@ public class MissionManager : MonoBehaviour
         var open = Open;
         if (open.Count < 2) return null;
         var parts = new System.Collections.Generic.List<string>();
-        for (int i = open[0] == Current ? 1 : 0; i < open.Count && parts.Count < 3; i++)
-            parts.Add(Title(open[i]) + (open[i].target > 1f ? " " + Mathf.Min(ProgressOf(open[i]), open[i].target).ToString("F0") + "/" + open[i].target.ToString("F0") : ""));
+        if (open[0] == Current) open.RemoveAt(0);
+        for (int pass = 0; pass < 2; pass++)   // what can be done now first, then what waits for a season
+            for (int i = 0; i < open.Count && parts.Count < 3; i++)
+                if (Waits(open[i]) == (pass == 1))
+                    parts.Add(Title(open[i]) + (open[i].target > 1f ? " " + Mathf.Min(ProgressOf(open[i]), open[i].target).ToString("F0") + "/" + open[i].target.ToString("F0") : ""));
         return Loc.Display(Loc.Raw("Also open") + ": " + string.Join(" - ", parts.ToArray()));
     }
 
