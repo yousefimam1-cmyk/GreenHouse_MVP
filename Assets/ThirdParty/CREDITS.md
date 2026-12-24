@@ -72,3 +72,8 @@ from the leaf textures listed below (cluster cards, grass tufts). The date palm 
 | Barrel 03 (barrel_03), Wooden Crate 02 (wooden_crate_02), Plastic Crate 02 (plastic_crate_02), Metal Jerrycan (metal_jerrycan), Cement Bag (cement_bag) | Poly Haven | CC0 1.0 | ThirdParty/PolyHavenFarmProps: `Props/*` barn yard clutter |
 | Shrub 02 (shrub_02), Wild Rooibos Bush (wild_rooibos_bush) | Poly Haven | CC0 1.0 | ThirdParty/PolyHavenFarmProps: `Shrub`, `DryShrub` |
 | Realtime Rancher's 3D Model Pack (cow) | LD, opengameart.org | CC0 | ThirdParty/OGARealtimeRanchers: `cow` (2K textures) |
+
+## Animals (Resources/Models/Animals): the project's own
+Camel, Najdi sheep, Ardi goat, cow, buffalo, donkey, horse, saluki, cat, desert fox, gerbil, dhab lizard, hen, pigeon, hoopoe, egret, eagle / falcon and tilapia
+are sculpted, painted and rigged by our scripts in Tools/blender/animals from general anatomy (no third-party model, scan or texture). They replace the Quaternius / CDmir
+animals, which stay as a fallback when a file is missing.
