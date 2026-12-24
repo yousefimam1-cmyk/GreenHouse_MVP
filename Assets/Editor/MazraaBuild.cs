@@ -66,6 +66,7 @@ public static class MazraaBuild
         var setup = System.AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("MazraaMobileSetup")).FirstOrDefault(x => x != null);
         var ensure = setup != null ? setup.GetMethod("Ensure", System.Type.EmptyTypes) : null;
         if (ensure == null) throw new BuildFailedException("Not a phone project: run Tools/mobile/to_urp.py on a throw-away checkout first (HDRP does not run on Android).");
+        RepairModelMaterials();
         ensure.Invoke(null, null);
         AssetDatabase.SaveAssets();
         string outDir = "build/Android";
@@ -98,5 +99,39 @@ public static class MazraaBuild
         var args = System.Environment.GetCommandLineArgs();
         int i = System.Array.IndexOf(args, "-mazraaVersionCode");
         if (i >= 0 && i + 1 < args.Length && int.TryParse(args[i + 1], out int code) && code > 0) PlayerSettings.Android.bundleVersionCode = code;
+    }
+
+    /// <summary>Models with external materials (Kenney kits) write their colormap.mat while they are imported. On a fresh checkout that
+    /// can happen before the URP shaders exist, and the material keeps the error shader: write them again, now that the shaders are there.</summary>
+    static void RepairModelMaterials()
+    {
+        System.Func<System.Collections.Generic.List<string>> broken = () => AssetDatabase.FindAssets("t:Material", new[] { "Assets" }).Select(AssetDatabase.GUIDToAssetPath)
+            .Where(p => p.EndsWith(".mat") && p.Contains("/Materials/")).Distinct().Where(p =>
+            {
+                var m = AssetDatabase.LoadAssetAtPath<Material>(p);
+                return m != null && (m.shader == null || m.shader.name == "Hidden/InternalErrorShader");
+            }).ToList();
+        var lit = Shader.Find("Universal Render Pipeline/Lit");
+        foreach (var path in broken())
+        {
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            var tex = m.HasProperty("_MainTex") ? m.GetTexture("_MainTex") : null;
+            if (tex == null)   // the shader is gone, but the texture reference is still saved in the material
+            {
+                var envs = new SerializedObject(m).FindProperty("m_SavedProperties.m_TexEnvs");
+                for (int i = 0; envs != null && i < envs.arraySize && tex == null; i++)
+                {
+                    string n = envs.GetArrayElementAtIndex(i).FindPropertyRelative("first").stringValue;
+                    if (n == "_MainTex" || n == "_BaseMap" || n == "_BaseColorMap") tex = envs.GetArrayElementAtIndex(i).FindPropertyRelative("second.m_Texture").objectReferenceValue as Texture;
+                }
+            }
+            if (tex == null) tex = AssetDatabase.LoadAssetAtPath<Texture>(path.Replace("/Materials/", "/Textures/").Replace(".mat", ".png"));
+            m.shader = lit;
+            m.SetColor("_BaseColor", Color.white); m.SetFloat("_Smoothness", 0.2f); m.SetFloat("_Metallic", 0f);
+            if (tex != null) m.SetTexture("_BaseMap", tex);
+            EditorUtility.SetDirty(m);
+            Debug.Log("[Mazraa Android] repaired model material " + path + " (texture " + (tex != null ? tex.name : "none") + ")");
+        }
+        AssetDatabase.SaveAssets();
     }
 }
