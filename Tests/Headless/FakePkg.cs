@@ -233,7 +233,7 @@ namespace UnityEngine.EventSystems
 }
 namespace UnityEngine
 {
-    public enum TextureFormat { RGBA32 = 4, ARGB32 = 5 }
+    public enum TextureFormat { RGB24 = 3, RGBA32 = 4, ARGB32 = 5 }
     public enum FilterMode { Point, Bilinear }
     public enum CameraClearFlags { Skybox = 1, SolidColor = 2, Depth = 3, Nothing = 4 }
     public enum SendMessageOptions { RequireReceiver, DontRequireReceiver }

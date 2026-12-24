@@ -14,6 +14,11 @@ public class TownCar : MonoBehaviour
     public float Travelled { get; private set; }
     public bool Yielding { get; private set; }
     private int next;
+    public static readonly List<TownCar> All = new List<TownCar>();
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => All.Clear();
+    private void OnEnable() { if (!All.Contains(this)) All.Add(this); }
+    private void OnDisable() => All.Remove(this);
 
     public static TownCar Create(Transform parent, List<Vector3> pts, float phase, float speed, int index)
     {
@@ -54,7 +59,8 @@ public class TownCar : MonoBehaviour
         if (Check(Vehicle.Current != null ? Vehicle.Current.transform : null, p, f, 9f)) return true;
         var anchor = Minimap.Anchor();
         if (Check(anchor, p, f, 7f)) return true;
-        foreach (var w in TownWalker.All) if (w != null && Check(w.transform, p, f, 5f)) return true;
+        foreach (var c in All) if (c != null && c != this && Vector3.Dot(c.transform.forward, f) > 0.3f && Check(c.transform, p, f, 10f)) return true;   // keeps its distance
+        foreach (var w in TownWalker.All) if (w != null && w.Visible && Check(w.transform, p, f, 5f)) return true;
         return false;
     }
 

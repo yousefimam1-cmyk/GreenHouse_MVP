@@ -357,6 +357,9 @@ namespace UnityEngine
     {
         public float x, y, z;
         public Vector3(float x, float y, float z = 0) { this.x = x; this.y = y; this.z = z; }
+        public static Vector3 LerpUnclamped(Vector3 a, Vector3 b, float t) => new Vector3(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t);
+        public static Vector3 Min(Vector3 a, Vector3 b) => new Vector3(Math.Min(a.x, b.x), Math.Min(a.y, b.y), Math.Min(a.z, b.z));
+        public static Vector3 Max(Vector3 a, Vector3 b) => new Vector3(Math.Max(a.x, b.x), Math.Max(a.y, b.y), Math.Max(a.z, b.z));
         public static Vector3 zero => new Vector3(0, 0, 0);
         public static Vector3 one => new Vector3(1, 1, 1);
         public static Vector3 up => new Vector3(0, 1, 0);
@@ -413,6 +416,14 @@ namespace UnityEngine
             return u * (2f * Vector3.Dot(u, v)) + v * (s * s - Vector3.Dot(u, u)) + Vector3.Cross(u, v) * (2f * s);
         }
         public static Quaternion Inverse(Quaternion q) => new Quaternion(-q.x, -q.y, -q.z, q.w);
+        public static Quaternion FromToRotation(Vector3 a, Vector3 b)
+        {
+            a = a.normalized; b = b.normalized; float d = Vector3.Dot(a, b);
+            if (d > 0.99999f) return identity;
+            Vector3 c = d < -0.99999f ? Vector3.Cross(Math.Abs(a.x) < 0.9f ? Vector3.right : Vector3.up, a).normalized : Vector3.Cross(a, b);
+            float w = d < -0.99999f ? 0f : 1f + d, l = (float)Math.Sqrt(c.x * c.x + c.y * c.y + c.z * c.z + w * w);
+            return new Quaternion(c.x / l, c.y / l, c.z / l, w / l);
+        }
         public static Quaternion LookRotation(Vector3 fwd) => LookRotation(fwd, Vector3.up);
         public static Quaternion LookRotation(Vector3 fwd, Vector3 up)
         {
@@ -485,6 +496,7 @@ namespace UnityEngine
         public static int Clamp(int v, int a, int b) => v < a ? a : v > b ? b : v;
         public static float Clamp01(float v) => Clamp(v, 0, 1);
         public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t);
+        public static float MoveTowardsAngle(float current, float target, float maxDelta) { float d = DeltaAngle(current, target); return -maxDelta < d && d < maxDelta ? target : MoveTowards(current, current + d, maxDelta); }
         public static float DeltaAngle(float current, float target) { float d = Repeat(target - current, 360f); if (d > 180f) d -= 360f; return d; }
         public static float LerpAngle(float a, float b, float t) { float d = ((b - a) % 360 + 540) % 360 - 180; return a + d * Clamp01(t); }
         public static float MoveTowards(float c, float t, float m) => Math.Abs(t - c) <= m ? t : c + Math.Sign(t - c) * m;
