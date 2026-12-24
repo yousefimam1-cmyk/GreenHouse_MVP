@@ -34,6 +34,8 @@ public class DesertDressing : MonoBehaviour
     /// <summary>Nile Delta look (RegionLook): canal / ditch water strips beside the fields, eucalyptus windbreak trees,
     /// sell-point buildings at the market (cotton gin, rice mill, souq) and the pigeon tower by the house.</summary>
     public int Canals { get; private set; }
+    /// <summary>Start and end of every canal and ditch (pairs), for the sound of water.</summary>
+    public static readonly System.Collections.Generic.List<Vector3> CanalLines = new System.Collections.Generic.List<Vector3>();
     public int Eucalyptus { get; private set; }
     public int SellPoints { get; private set; }
     public bool HasPigeonTower { get; private set; }
@@ -84,6 +86,7 @@ public class DesertDressing : MonoBehaviour
         root.SetParent(transform, false);
         placed.Clear(); Track.Clear();
         Palms = Trees = Dunes = CoolingWalls = SandCells = 0; HasHouse = false;
+        CanalLines.Clear();
         Canals = Eucalyptus = SellPoints = 0; HasPigeonTower = false;
         Shrubs = GrassTufts = 0;
         if (FoliageGrass.Instance != null) FoliageGrass.Instance.Clear();   // grass is rebuilt with the dressing
@@ -565,6 +568,7 @@ public class DesertDressing : MonoBehaviour
             Build.Part(PrimitiveType.Cube, go.transform, new Vector3(side * (width * 0.5f + 0.18f), 0.06f, 0f), new Vector3(0.36f, 0.12f, len), bank, "Bank");
         foreach (var c in go.GetComponentsInChildren<Collider>()) Destroy(c);   // flat decoration: nothing to bump into
         Canals++;
+        CanalLines.Add(OnGround(a)); CanalLines.Add(OnGround(b));
     }
 
     // A mesqa (field canal) along the side of the plot grid, a marwa (ditch) between each column of plots and one across the far end.

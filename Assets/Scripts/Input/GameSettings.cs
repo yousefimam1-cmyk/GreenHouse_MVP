@@ -62,7 +62,7 @@ public static partial class GameSettings   // more settings (pages Game / Displa
     /// <summary>Push audio and graphics values into the game (called at start and whenever a value changes).</summary>
     public static void Apply()
     {
-        AudioListener.volume = MasterVolume;
+        MazraaAudio.PushMaster();
         if (AudioManager.Instance != null) AudioManager.Instance.SetVolumes(MusicVolume, SfxVolume);
         GraphicsEnhancer.SetPreset(GraphicsPreset);
         if (WorldClock.Instance != null) WorldClock.Instance.secondsPerDay = SecondsPerDay;

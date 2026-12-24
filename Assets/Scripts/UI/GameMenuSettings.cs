@@ -170,12 +170,14 @@ public partial class GameMenu
         {
             Volume(() => UiText.T("Master volume"), () => GameSettings.MasterVolume, v => GameSettings.MasterVolume = v),
             Volume(() => UiText.T("Music volume"), () => GameSettings.MusicVolume, v => GameSettings.MusicVolume = v),
+            MenuRow.Setting(() => UiText.T("Music plays"), () => UiText.T(GameSettings.MusicOftenNames[(int)GameSettings.MusicOften]), d => GameSettings.MusicOften = (MusicBrain.Often)(((int)GameSettings.MusicOften + d + 4) % 4)),
             Volume(() => UiText.T("Sound effects volume"), () => GameSettings.SfxVolume, v => GameSettings.SfxVolume = v),
             Volume(() => UiText.T("Vehicles"), () => GameSettings.VehicleVolume, v => GameSettings.VehicleVolume = v),
             Volume(() => UiText.T("Environment"), () => GameSettings.AmbientVolume, v => GameSettings.AmbientVolume = v),
             Volume(() => UiText.T("Animals"), () => GameSettings.AnimalVolume, v => GameSettings.AnimalVolume = v),
             Volume(() => UiText.T("Menus"), () => GameSettings.UiVolume, v => GameSettings.UiVolume = v),
             Volume(() => UiText.T("Voices"), () => GameSettings.VoiceVolume, v => GameSettings.VoiceVolume = v),
+            Toggle(() => UiText.T("Mute in the background"), () => GameSettings.MuteInBackground, v => GameSettings.MuteInBackground = v),
         };
     }
 

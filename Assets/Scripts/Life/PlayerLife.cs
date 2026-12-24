@@ -222,14 +222,14 @@ public class PlayerLife : MonoBehaviour
                 var ctx = FarmFields.Instance.HandTool(FieldTool.Hoe, at);
                 if (ctx.cells <= 0) return Loc.T("Nothing to hoe here - stand on an untilled field");
                
-                return Loc.T("Field plowed by hand");
+                AmbientAudio.Tool("dig"); return Loc.T("Field plowed by hand");
             }
             case HandTool.WateringCan:
             {
                 if (WaterSourceNear() == "well" || (WaterSourceNear() == "trough" && CanWater < 1f))
                 {
                     CanWater = 1f; Save();
-                    return Loc.T("Watering can filled");
+                    AmbientAudio.Tool("pour"); return Loc.T("Watering can filled");
                 }
                 if (CanWater < 0.24f) return Loc.T("The watering can is empty - fill it at the well");
                 Vector3 at;
@@ -241,7 +241,7 @@ public class PlayerLife : MonoBehaviour
                     if (ctx.cells > 0)
                     {
                         CanWater -= 0.25f; Save();
-                        return Loc.T("Field watered by hand");
+                        AmbientAudio.Tool("pour"); return Loc.T("Field watered by hand");
                     }
                 }
                 if (inPen)
@@ -249,7 +249,7 @@ public class PlayerLife : MonoBehaviour
                     pen.AddWater(0.2f);
                     if (HerdManager.Instance != null) HerdManager.Instance.WaterAll();
                     CanWater -= 0.25f; Save();
-                    return Loc.T("Poured water into the trough");
+                    AmbientAudio.Tool("pour"); return Loc.T("Poured water into the trough");
                 }
                 return Loc.T("Nothing to water here");
             }
@@ -261,14 +261,14 @@ public class PlayerLife : MonoBehaviour
                 var eco = EconomyManager.Instance;
                 if (eco != null && eco.Good("manure") != null) eco.AddGood("manure", 2f);
                
-                return Loc.T("Mucked out part of the pen");
+                AmbientAudio.Tool("dig"); return Loc.T("Mucked out part of the pen");
             }
             case HandTool.Brush:
             {
                 var body = NearestAnimal();
                 if (body == null || HerdManager.Instance == null) return Loc.T("No animal close enough");
                
-                return HerdManager.Instance.Groom(body.uid);
+                AmbientAudio.Tool("brush"); return HerdManager.Instance.Groom(body.uid);
             }
             default:
             {

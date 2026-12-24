@@ -323,13 +323,13 @@ public class MenuList
     {
         if (rows.Count == 0) return false;
         int v = MenuNav.Vertical();
-        if (v != 0) { Move(v); Refresh(); return true; }
+        if (v != 0) { Move(v); UiSounds.Play("ui_move"); Refresh(); return true; }
         var r = rows[Selected];
         int h = MenuNav.Horizontal();
-        if (h != 0 && r.adjust != null && r.IsEnabled) { r.adjust(h); Refresh(); return true; }
+        if (h != 0 && r.adjust != null && r.IsEnabled) { UiSounds.Play("ui_move"); r.adjust(h); Refresh(); return true; }
         int d = MenuNav.Digit();
-        if (d >= 0 && d < rows.Count && d < 9 && rows[d].IsEnabled) { Selected = d; Refresh(); if (rows[d].confirm != null) rows[d].confirm(); Refresh(); return true; }
-        if (MenuNav.Confirm() && r.IsEnabled && r.confirm != null) { r.confirm(); Refresh(); return true; }
+        if (d >= 0 && d < rows.Count && d < 9 && rows[d].IsEnabled) { Selected = d; UiSounds.Play("ui_click"); Refresh(); if (rows[d].confirm != null) rows[d].confirm(); Refresh(); return true; }
+        if (MenuNav.Confirm() && r.IsEnabled && r.confirm != null) { UiSounds.Play("ui_click"); r.confirm(); Refresh(); return true; }
         return false;
     }
 
@@ -337,6 +337,7 @@ public class MenuList
     public void Select(int index)
     {
         if (index < 0 || index >= rows.Count) return;
+        if (Selected != index) UiSounds.Play("ui_move");
         Selected = index;
         if (!rows[index].IsEnabled) Move(1);
         Refresh();
@@ -347,6 +348,7 @@ public class MenuList
     {
         if (index < 0 || index >= rows.Count || !rows[index].IsEnabled) return;
         Selected = index;
+        UiSounds.Play("ui_click");
         if (rows[index].confirm != null) rows[index].confirm();
         Refresh();
     }

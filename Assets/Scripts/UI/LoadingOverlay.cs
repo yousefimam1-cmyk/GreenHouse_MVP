@@ -2,11 +2,10 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>The loading screen's canvas and music (one object, DontDestroyOnLoad, so it survives the scene reload when a save loads).</summary>
+/// <summary>The loading screen's canvas (one object, DontDestroyOnLoad, so it survives the scene reload when a save loads).</summary>
 public class LoadingOverlay : MonoBehaviour
 {
     internal GameObject canvasGo;
-    internal AudioSource music;
     internal TextMeshProUGUI tip, status, title;
     internal float progress;
     private RectTransform bar;
@@ -16,7 +15,7 @@ public class LoadingOverlay : MonoBehaviour
     private RectTransform sand, dune;
     private string artRegion;
     private static readonly string[] ArtLayers = { "sky", "far", "mid", "fg" };
-    private float shown, tipTimer, fade = -1f, musicVol, musicTarget;
+    private float shown, tipTimer, fade = -1f;
     private bool ready;
     private int tipIndex, shownPct = -1;
 
@@ -88,11 +87,6 @@ public class LoadingOverlay : MonoBehaviour
         tip.alignment = TextAlignmentOptions.Center;
         Brand(tip);
 
-        music = gameObject.AddComponent<AudioSource>();
-        music.playOnAwake = false;
-        music.loop = true;
-        music.spatialBlend = 0f;
-        music.clip = ProceduralAudio.Get("theme");
         canvasGo.SetActive(false);
     }
 
@@ -104,9 +98,7 @@ public class LoadingOverlay : MonoBehaviour
         canvasGo.SetActive(true);
         Refresh();
         NextTip();
-        if (music != null && music.clip != null && !music.isPlaying) { music.volume = 0f; music.Play(); }
-        musicVol = music != null ? music.volume : 0f;
-        if (AudioManager.Instance != null) AudioManager.Instance.SetFarmMusicPaused(true);
+        MusicDirector.Ensure();   // the title theme starts under the first loading screen
     }
 
     internal void SceneReady() { ready = true; }
@@ -160,7 +152,6 @@ public class LoadingOverlay : MonoBehaviour
     private void Update()
     {
         float dt = Time.unscaledDeltaTime;
-        UpdateMusic(dt);
         if (!canvasGo.activeSelf) return;
         shown += dt;
         if (!GameSettings.ReduceMotion && !string.IsNullOrEmpty(artRegion))
@@ -186,23 +177,6 @@ public class LoadingOverlay : MonoBehaviour
             fade -= dt;
             group.alpha = Mathf.Clamp01(fade / LoadingScreen.FadeSeconds);
             if (fade <= 0f) canvasGo.SetActive(false);
-        }
-    }
-
-    /// <summary>Theme plays while loading and under the main menu; it fades out once the farm is being played.</summary>
-    private void UpdateMusic(float dt)
-    {
-        if (music == null || music.clip == null) return;
-        bool menu = GameMenu.Instance != null && GameMenu.Instance.CurrentMode == GameMenu.Mode.Main;
-        bool want = canvasGo.activeSelf || menu;
-        musicTarget = want ? 0.55f * GameSettings.MusicVolume : 0f;
-        musicVol = Mathf.MoveTowards(musicVol, musicTarget, dt * (want ? 0.5f : 0.35f));
-        music.volume = musicVol;
-        if (want && !music.isPlaying) music.Play();
-        if (!want && musicVol <= 0.001f && music.isPlaying)
-        {
-            music.Stop();
-            if (AudioManager.Instance != null) AudioManager.Instance.SetFarmMusicPaused(false);
         }
     }
 

@@ -134,7 +134,13 @@ public static partial class GameSettings
     public static float UiVolume { get => Get("volUi", 1f); set => Set("volUi", Mathf.Clamp01(value)); }
     public static float VoiceVolume { get => Get("volVoice", 1f); set => Set("volVoice", Mathf.Clamp01(value)); }
 
-    public static void ResetSoundDefaults() => Delete("master", "music", "sfx", "volVehicles", "volAmbient", "volAnimals", "volUi", "volVoice");
+    /// <summary>How often a piece of music plays while farming (the rest is world sound).</summary>
+    public static readonly string[] MusicOftenNames = { "Off", "Rare", "Normal", "Often" };
+    public static MusicBrain.Often MusicOften { get => (MusicBrain.Often)Mathf.Clamp(GetI("musicOften", 2), 0, 3); set => SetI("musicOften", Mathf.Clamp((int)value, 0, 3)); }
+    /// <summary>No sound while another window is in front.</summary>
+    public static bool MuteInBackground { get => GetB("muteBackground", true); set => SetB("muteBackground", value); }
+
+    public static void ResetSoundDefaults() => Delete("musicOften", "muteBackground", "master", "music", "sfx", "volVehicles", "volAmbient", "volAnimals", "volUi", "volVoice");
 
     // ================================================================== CONTROLS (mouse / stick sensitivity, invert Y, camera view are in GameSettings.cs)
     /// <summary>Extra radial dead zone for the sticks (look and steering), 0..0.5.</summary>
@@ -258,7 +264,7 @@ public static partial class GameSettings
     /// <summary>All option names shown by the settings pages (Arabic check in tests).</summary>
     public static IEnumerable<string> OptionNames()
     {
-        foreach (var a in new[] { DensityNames, WindowModeNames, ShadowQualityNames, TextureQualityNames, AntiAliasingNames, ColorBlindNames })
+        foreach (var a in new[] { DensityNames, WindowModeNames, ShadowQualityNames, TextureQualityNames, AntiAliasingNames, ColorBlindNames, MusicOftenNames })
             foreach (var n in a) yield return n;
     }
 }
