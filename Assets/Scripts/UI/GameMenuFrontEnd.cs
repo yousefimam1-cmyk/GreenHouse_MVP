@@ -274,7 +274,7 @@ public partial class GameMenu
         foreach (var ch in GameModes.Challenges)
         {
             var c = ch;
-            rows.Add(MenuRow.Button(() => TwoLines(UiText.T(c.name), GameModes.GoalText(c) + "\n" + UiText.T(c.desc)), () => { pending.challenge = c.id; Go(PageId.FarmName); }));
+            rows.Add(MenuRow.Button(() => TwoLines(UiText.T(c.name), UiText.T(c.desc)), () => { pending.challenge = c.id; Go(PageId.FarmName); }));
         }
         rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
         return rows;
@@ -310,7 +310,7 @@ public partial class GameMenu
             if (choosing) { sb.Append("\n<size=90%>").Append(Loc.Display(Regions.Desc(map))).Append("</size>"); return sb.ToString(); }
             if (f.mode == GameModes.Mode.Challenge)
             {
-                var c = GameModes.FindChallenge(f.challenge) ?? GameModes.Challenges[0];
+                var c = page == PageId.ChallengePick && list.Selected < GameModes.Challenges.Length ? GameModes.Challenges[list.Selected] : GameModes.FindChallenge(f.challenge) ?? GameModes.Challenges[0];   // the one under the cursor
                 Line(sb, "Challenge", Loc.Raw(c.name));
                 sb.Append("<size=85%>").Append(GameModes.GoalText(c)).Append("</size>\n");
             }
