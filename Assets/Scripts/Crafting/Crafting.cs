@@ -106,7 +106,7 @@ public class Crafting : MonoBehaviour
         if (!NetSession.IsClient) FinishJobs();
         if (dirty) { Learn(true); Write(); }
         if (Panel != null) Panel.Tick();
-        if (Vehicle.Current == null && !CraftPage.IsOpen && Time.timeScale > 0f && !NetSession.Typing && GameInput.Pressed(GameAction.VehicleAction)
+        if (Vehicle.Current == null && !CraftPage.IsOpen && !BuildMode.IsOpen && Time.timeScale > 0f && !NetSession.Typing && GameInput.Pressed(GameAction.VehicleAction)
             && (UIManager.Instance == null || !UIManager.Instance.IsUIOpened) && UIManager.PanelClosedFrame != Time.frameCount) CraftPage.Open("");
     }
 

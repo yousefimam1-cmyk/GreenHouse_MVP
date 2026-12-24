@@ -866,6 +866,7 @@ namespace UnityEngine
     public enum LightType { Spot, Directional, Point }
     public enum LightShadows { None, Hard, Soft }
     public partial class Light : Behaviour { public UnityEngine.Rendering.LightUnit lightUnit; public LightType type; public float intensity = 1, range, spotAngle; public Color color; public LightShadows shadows; }
+    public class LightProbes { } public class LightmapData { } public static class LightmapSettings { public static LightProbes lightProbes; public static LightmapData[] lightmaps = new LightmapData[0]; }
     public static class RenderSettings { public static UnityEngine.Rendering.SphericalHarmonicsL2 ambientProbe; public static Light sun; public static float ambientIntensity = 1; public static Color ambientLight; public static Material skybox; public static bool fog; public static float fogDensity = 0.01f; public static Color fogColor; public static FogMode fogMode = FogMode.Exponential; }
     public enum FogMode { Linear = 1, Exponential = 2, ExponentialSquared = 3 }
     public class Camera : Behaviour
