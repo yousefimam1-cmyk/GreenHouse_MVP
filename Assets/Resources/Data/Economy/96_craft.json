@@ -8,7 +8,8 @@
    "unitEn": "pcs",
    "unitAr": "قطعة",
    "price": 12,
-   "weight": 1.0
+   "weight": 1.0,
+   "handmade": true
   },
   {
    "id": "craft_basket",
@@ -17,7 +18,8 @@
    "unitEn": "pcs",
    "unitAr": "قطعة",
    "price": 22,
-   "weight": 1.0
+   "weight": 1.0,
+   "handmade": true
   },
   {
    "id": "craft_clay_jar",
@@ -26,7 +28,8 @@
    "unitEn": "pcs",
    "unitAr": "قطعة",
    "price": 22,
-   "weight": 1.0
+   "weight": 1.0,
+   "handmade": true
   },
   {
    "id": "craft_cloth",
@@ -35,7 +38,8 @@
    "unitEn": "pcs",
    "unitAr": "قطعة",
    "price": 75,
-   "weight": 1.0
+   "weight": 1.0,
+   "handmade": true
   },
   {
    "id": "craft_lantern",
@@ -44,7 +48,8 @@
    "unitEn": "pcs",
    "unitAr": "قطعة",
    "price": 90,
-   "weight": 1.0
+   "weight": 1.0,
+   "handmade": true
   },
   {
    "id": "craft_coffee_pot",
@@ -53,7 +58,8 @@
    "unitEn": "pcs",
    "unitAr": "قطعة",
    "price": 110,
-   "weight": 1.0
+   "weight": 1.0,
+   "handmade": true
   },
   {
    "id": "craft_date_syrup",
@@ -62,7 +68,8 @@
    "unitEn": "pcs",
    "unitAr": "قطعة",
    "price": 30,
-   "weight": 1.0
+   "weight": 1.0,
+   "handmade": true
   }
  ],
  "animals": [],

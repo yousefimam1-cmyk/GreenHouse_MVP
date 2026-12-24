@@ -60,7 +60,13 @@ public class GatherNodes : MonoBehaviour
         {
             if (NetSession.IsClient && remoteSeed != 0) return remoteSeed;
             int s = SaveData.GetInt(SeedKey, 0);
-            if (s == 0) { s = UnityEngine.Random.Range(1, 1000000); SaveData.SetInt(SeedKey, s); }
+            if (s != 0) return s;
+            // follows from the farm's other finds, so a new system does not change the farm's luck elsewhere (WildFinds rolls it 2 s after the start)
+            int wild = SaveData.GetInt("mazraa.wild.seed", 0);
+            if (wild == 0) return 1;
+            s = wild % 999983 + 7;
+            SaveData.SetInt(SeedKey, s);
+            plans.Clear();
             return s;
         }
     }
@@ -206,7 +212,7 @@ public class GatherNodes : MonoBehaviour
         {
             int total = Total(s, y);
             int n = Mathf.FloorToInt(total * f1 + 1e-3f) - Mathf.FloorToInt(total * f0 + 1e-3f);
-            if (over && bonus > 0f && total > 0) { float b = total * bonus; n += Mathf.FloorToInt(b) + (UnityEngine.Random.value < b - Mathf.Floor(b) ? 1 : 0); }
+            if (over && bonus > 0f && total > 0) { float b = total * bonus; n += Mathf.FloorToInt(b) + (Roll(Seed, 3, Today, s.key, y) < b - Mathf.Floor(b) ? 1 : 0); }
             if (n <= 0) continue;
             string item = s.def.yields[y].item;
             CraftStore.Count("gather", item, n);
@@ -372,7 +378,7 @@ public class GatherNodes : MonoBehaviour
     private void Stream()
     {
         var t = Vehicle.Current != null ? Vehicle.Current.transform : CozyFx.Player;
-        if (t == null) return;
+        if (t == null || (Seed == 1 && !NetSession.IsClient)) return;   // the land is not rolled yet
         int cx = CellOf(t.position.x), cz = CellOf(t.position.z);
         List<long> drop = null;
         foreach (var kv in live) { int x = (int)(kv.Key >> 32), z = (int)(uint)(kv.Key & 0xFFFFFFFF); if (Mathf.Abs(x - cx) > 2 || Mathf.Abs(z - cz) > 2) (drop ?? (drop = new List<long>())).Add(kv.Key); }
