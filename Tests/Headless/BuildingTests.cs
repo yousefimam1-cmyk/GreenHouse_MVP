@@ -181,10 +181,15 @@ static class BuildingTests
         S.Remove(wall, "", out int fell); int gone = n - S.Pieces.Count;
         T.Check("Undo: a demolition is taken back with all that fell, the refund is taken again", S.Undo("") == null && S.Pieces.Count == n && Total() == have && gone == fell, gone + " " + fell + " " + (have - Total()));
         T.Check("Undo: each player has their own steps", S.Undo("Omar") == "Nothing to undo");
+        Wallet(100000);
+    }
+
+    static void Riyals()
+    {
         // money mode (no crafting storage)
         BuildWallet.Count = null; var s = new BuildSite();
         var eco = EconomyManager.Instance;
-        if (eco != null) { int m = eco.Money; eco.AddMoney(1000); Put(s, "foundation", 0, 0.2f, 0); bool cost = eco.Money < m + 1000; s.Remove(1, "", out _); s.Undo(""); s.Undo(""); T.Check("Undo: riyals come back exactly", cost && eco.Money == m + 1000, eco.Money - m + ""); eco.AddMoney(-1000); }
+        { int m = eco.Money; eco.AddMoney(1000); Put(s, "foundation", 0, 0.2f, 0); bool cost = eco.Money < m + 1000; s.Remove(1, "", out _); s.Undo(""); s.Undo(""); T.Check("Undo: riyals come back exactly", cost && eco.Money == m + 1000, eco.Money - m + ""); eco.AddMoney(-1000); }
         Wallet(100000);
     }
 
@@ -337,9 +342,9 @@ static class BuildingTests
             var list = new List<(PartMesh m, BuildPiece at)> { (BuildView.MeshOf(s, p), p) };
             if (p.def.use == "door") list.Add((BuildModels.Leaf(p.def, p.kit, p.tier), new BuildPiece { def = p.def, pos = p.World(new Vector3(-BuildModels.DoorHalf + 0.08f, 0.03f, 0)), yaw = p.yaw }));
             if (p.def.use == "gate") { list.Add((BuildModels.Leaf(p.def, p.kit, p.tier), new BuildPiece { def = p.def, pos = p.World(new Vector3(-1.16f, 0, 0)), yaw = p.yaw })); list.Add((BuildModels.Leaf(p.def, p.kit, p.tier), new BuildPiece { def = p.def, pos = p.World(new Vector3(1.16f, 0, 0)), yaw = p.yaw + 180 })); }
-            foreach (var (m, at) in list) foreach (var sub in m.subs) for (int i = 0; i < sub.t.Count; i++)
+            foreach (var one in list) foreach (var sub in one.m.subs) for (int i = 0; i < sub.t.Count; i++)
             {
-                var v = at.World(sub.v[sub.t[i]]); var nn = at.Rot * sub.n[sub.t[i]]; var uv = sub.uv[sub.t[i]] * (1f / BuildMaterials.Tile(sub.mat));
+                var v = one.at.World(sub.v[sub.t[i]]); var nn = one.at.Rot * sub.n[sub.t[i]]; var uv = sub.uv[sub.t[i]] * (1f / BuildMaterials.Tile(sub.mat));
                 o.WriteLine(FormattableString.Invariant($"{sub.mat} {v.x:0.####} {v.y:0.####} {v.z:0.####} {nn.x:0.###} {nn.y:0.###} {nn.z:0.###} {uv.x:0.###} {uv.y:0.###}"));
             }
         }
@@ -356,6 +361,7 @@ static class BuildingTests
         int e0 = FakeEngine.Errors.Count;
         var b = Buildings.Instance; var m = BuildMode.Instance; var w = OpenWorld.Instance;
         T.Check("World: building starts with the farm", b != null && m != null && !BuildMode.IsOpen);
+        Riyals();
         b.Site.Clear();
         w.CoreRect(out var min, out var max); Vector3 spot = Vector3.zero; bool found = false;
         for (float x = min.x + 12; x < max.x - 12 && !found; x += 7) for (float z = min.z + 12; z < max.z - 12 && !found; z += 7)
@@ -366,7 +372,7 @@ static class BuildingTests
         }
         T.Check("World: there is room to build on the farm", found);
         T.Check("World: not outside the farm, not on a field", !b.IsOwnLand(max + new Vector3(200, 0, 200)) && FarmFields.Instance.Fields.All(f => { var q = P("foundation", f.center.x, GroundSnap.GroundY(f.center) + 0.2f, f.center.z); b.Site.Fit(q); return (b.Site.BlockReason(q, out _) ?? "").StartsWith("Crops"); }));
-        T.Check("World: a house on the farm", House(b.Site, spot.x, spot.z, 2, 2, 1, 0, spot.y, true) is string s0 ? s0 == null : true, b.Site.LastDetail);
+        T.Check("World: a house on the farm", House(b.Site, spot.x, spot.z, 2, 2, 1, 0, spot.y, true) == null, b.Site.LastDetail);
         int count = b.Site.Pieces.Count;
         FakeEngine.Run(3f);
         T.Check("World: drawn as joined meshes, doors and bed can be used", b.View.Renderers > 3 && b.View.Dirty == 0 && UnityEngine.Object.FindObjectsByType<CozyProp>(FindObjectsSortMode.None).Count(c => c.transform.name == "Door" || c.transform.name.StartsWith("Build_")) >= 3, b.View.Renderers + "");

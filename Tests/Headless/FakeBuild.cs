@@ -10,6 +10,7 @@ namespace UnityEngine
         public void SetTangents(List<Vector4> t) => tangents = t.ToArray();
         public void Clear() { vertices = new Vector3[0]; normals = new Vector3[0]; uv = new Vector2[0]; triangles = new int[0]; tangents = new Vector4[0]; }
     }
+    public static class GUIUtility { public static string systemCopyBuffer = ""; }
     public static partial class Physics
     {
         public static int OverlapBoxNonAlloc(Vector3 center, Vector3 halfExtents, Collider[] results, Quaternion orientation, int mask, QueryTriggerInteraction q)
