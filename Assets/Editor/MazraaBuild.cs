@@ -87,6 +87,7 @@ public static class MazraaBuild
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         PlayerSettings.SetApplicationIdentifier(android, "com.almadarek.mazraa");
         PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)28;                    // Android 9: every 64-bit phone that can run the game
+        PlayerSettings.openGLRequireES31 = true;                                          // ES 3.0 draws instanced models wrong
         PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
         PlayerSettings.Android.useCustomKeystore = false;                                 // Unity makes a debug key on the build machine
         PlayerSettings.Android.forceSDCardPermission = false;
