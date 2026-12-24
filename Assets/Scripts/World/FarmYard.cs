@@ -54,7 +54,7 @@ public class FarmYard : MonoBehaviour
         FarmFx.BuildCampFire(transform, G(2.5f, 3.2f));
         for (int i = 0; i < 4; i++) { var hen = Actor.Spawn("chicken", 0.4f, false, ActorMode.Wander, G(11f + (i % 2) * 1.2f, 6.4f + (i / 2) * 1.2f), transform); if (hen != null) { hen.home = G(11.4f, 7f); hen.radius = 1.7f; hen.speed = 0.4f; } }
         // young palms along the way to the gate, grown ones over the yard
-        foreach (float s in new[] { -1f, 1f }) for (int i = 0; i < 3; i++) Palm(s * 5.6f, HalfDepth + 4f + i * 6.5f, i == 0 ? "Mid" : "Young");
+        foreach (float s in new[] { -1f, 1f }) for (int i = 0; i < 3; i++) Palm(s * 9.5f, HalfDepth + 3.5f + i * 5f, i == 0 ? "Mid" : "Young");
         Palm(-13f, 9.2f, "Adult"); Palm(-10.4f, 10.2f, "Mid"); Palm(13.2f, -9.6f, "Adult"); Palm(-17.2f, -4f, "Adult"); Palm(17f, 3f, "Adult");
     }
 

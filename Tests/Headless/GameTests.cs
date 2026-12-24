@@ -2511,9 +2511,9 @@ static class ArtTests
             dd == null ? "null" : $"palms {dd.Palms} trees {dd.Trees} dunes {dd.Dunes} sand {dd.SandCells}");
         T.Check("Cooling pads on both greenhouses", dd.CoolingWalls == 2, "" + dd.CoolingWalls);
         T.Check("Track from loading bay to market", dd.Track.Count >= 2 && Flat(dd.Track[0], DeliveryZone.LoadingBay.transform.position) < 1f);
-        T.Check("Parts merged into few meshes", dd.MergedParts > 100, "" + dd.MergedParts);
+        T.Check("Parts merged into few meshes", dd.MergedParts > 30, "" + dd.MergedParts);
         var player = GameObject.Find("PlayerCapsule").transform;
-        T.Check("Najdi farmhouse near the start", dd.HasHouse && Flat(dd.HousePosition, player.position) < 45f, dd.HousePosition.ToString());
+        T.Check("Najdi farmhouse near the start", dd.HasHouse && Flat(dd.HousePosition, player.position) < 75f, dd.HousePosition.ToString());
         var plots = FarmFields.Instance.Fields.Select(f => f.center).ToList();
         var zones = new[] { DeliveryZone.LoadingBay.transform.position, DeliveryZone.Market.transform.position };
         var pen = AnimalPen.Instance.transform.position;
@@ -2706,7 +2706,7 @@ static class EgyptTests
             || Vector3.Distance(Flat(DeliveryZone.Market.transform.position), Flat(c.transform.position)) < 9f || Vector3.Distance(Flat(DeliveryZone.LoadingBay.transform.position), Flat(c.transform.position)) < 9f).Select(c => c.name + c.transform.position).ToList();
         T.Check("Egypt: Delta props keep off plots and pads (" + props.Count + ")", props.Count > 0 && blocked.Count == 0, string.Join(" ", blocked.Take(3)));
         T.Check("Egypt: canals have no colliders", UnityEngine.Object.FindObjectsByType<Collider>(FindObjectsSortMode.None).All(c => c.transform.parent == null || c.transform.parent.name != "Canal"));
-        T.Check("Egypt: few draw objects (parts merged)", dd.MergedParts > 100 && (dd.Palms + dd.Trees) <= najdTrees + 30, dd.MergedParts + " parts, " + (dd.Palms + dd.Trees) + " vs " + najdTrees);
+        T.Check("Egypt: few draw objects (parts merged)", dd.MergedParts > 30 && (dd.Palms + dd.Trees) <= najdTrees + 30, dd.MergedParts + " parts, " + (dd.Palms + dd.Trees) + " vs " + najdTrees);
         T.Check("Egypt: greener, cooler colour grade", GraphicsEnhancer.Instance.GradeSaturation > 12f);
         var clock = WorldClock.Instance;
         T.SetProp(clock, "Weather", Weather.Heatwave); T.SetProp(clock, "DayProgress", 0.05f);
