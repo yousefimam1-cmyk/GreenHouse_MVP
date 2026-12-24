@@ -7,7 +7,10 @@ using UnityEngine;
 /// </summary>
 public static class Paddies
 {
-    public const float TargetCm = 6f, FillMmPerHour = 30f, BankPricePerM = 2f;
+    public const float DeepCm = 6f, FillMmPerHour = 30f, BankPricePerM = 2f;
+
+    /// <summary>How deep a basin is filled: 6 cm on clay, about 4 on sand (it holds less).</summary>
+    public static float TargetCm(float capacityMm) => Mathf.Min(DeepCm, 0.06f * capacityMm);
 
     public static int BankPrice(FarmField f) => Mathf.RoundToInt((f.width + f.depth) * 2f * BankPricePerM);
 
@@ -56,7 +59,7 @@ public static class Paddies
     {
         if (!f.basin || f.gate == 0) return;
         float cap = Mathf.Max(10f, (env.region ?? FcData.CurrentRegion).capacityMm);
-        float mean = Mean(f), full = 1f + TargetCm * 10f / cap;
+        float mean = Mean(f), full = 1f + TargetCm(cap) * 10f / cap;
         if (f.gate == 2)
         {
             if (mean > 1.0f) return;

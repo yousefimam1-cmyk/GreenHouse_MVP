@@ -78,6 +78,7 @@ public class FieldDriver : MonoBehaviour
     private int line, dir = 1, sweeps;
     private float owed, stuck, waitTimer, stepTime;
     private bool subscribed;
+    private readonly HashSet<FieldTool> did = new HashSet<FieldTool>();   // "everything it needs": each job once, never round and round
 
     public static FieldDriver Ensure()
     {
@@ -124,6 +125,12 @@ public class FieldDriver : MonoBehaviour
 
     /// <summary>Hire for one job (or, next = true, for everything the field needs). Null when he starts, else the reason (English key).</summary>
     public string Hire(FarmField f, FieldTool tool, bool next = false)
+    {
+        did.Clear();
+        return Start(f, tool, next);
+    }
+
+    private string Start(FarmField f, FieldTool tool, bool next)
     {
         if (NetSession.IsClient) return "Only the host can hire a driver";
         var t = Tractor.Instance; var eco = EconomyManager.Instance;
@@ -324,14 +331,14 @@ public class FieldDriver : MonoBehaviour
     private void Finish(float done)
     {
         Settle();
-        var f = Field; var tool = Tool; bool more = Next; float paid = Paid;
+        var f = Field; did.Add(Tool); bool more = Next; float paid = Paid;
         if (FarmFields.Instance != null) FarmFields.Instance.FlushHarvests(true);
         LastCoverage = done;
         GameEvents.RaiseCustom("driverDone", 1f);
         if (more && !f.IsJob)
         {
             var next = BestTool(f);
-            if (next != FieldTool.None && next != tool) { string why = Hire(f, next, true); Paid += paid; if (why == null) return; }
+            if (next != FieldTool.None && !did.Contains(next)) { string why = Start(f, next, true); Paid += paid; if (why == null) return; }
         }
         Dismiss(null);
         FcText.Say(FcText.R("Driver finished") + ": " + FarmFields.FieldName(f) + " " + FcText.Pct(done) + " · " + paid.ToString("F0") + " " + FcText.R("SAR"));

@@ -55,7 +55,7 @@ public static class FarmSim
         int n = f.Cells;
         if (f.swathKg > 0f)
         {   // hay dries by itself: a summer day in the desert, two in a Delta winter; rain undoes it
-            float dry = env.rainMmPerHour > 0f ? -0.08f * hours : hours * Mathf.Clamp(env.et0Day / 6f, 0.3f, 1.6f) * FarmAgronomy.Diurnal(env.hour) / 14f;
+            float dry = env.rainMmPerHour > 0f ? -0.08f * hours : hours * Mathf.Clamp(env.et0Day / 6f, 0.3f, 1.6f) * FarmAgronomy.Diurnal(env.hour) / 28f;
             f.swathDry = Mathf.Clamp01(f.swathDry + dry);
         }
         var moist = f.layers[(int)FieldLayer.Moisture];

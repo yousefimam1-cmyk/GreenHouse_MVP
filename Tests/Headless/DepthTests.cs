@@ -128,7 +128,7 @@ static class DepthTests
         T.Check("Driver: leaves the tractor off, raised and free", t.AutoPilot == null && !t.ImplementLowered && !t.Drive.EngineOn);
         why = d.Hire(f, FieldTool.None, true);
         ended = TickUntil(400f, () => !d.Active);
-        T.Check("Driver: 'everything it needs' picks the seeder next and sows", why == null && ended && FC.Sown(f) >= f.Cells * 0.98f && FC.Crop(f) == "wheat", why + " sown " + FC.Sown(f) + "/" + f.Cells);
+        T.Check("Driver: 'everything it needs' picks the seeder next and sows", why == null && ended && FC.Sown(f) >= f.Cells * 0.98f && FC.Crop(f) == "wheat", why + " sown " + FC.Sown(f) + "/" + f.Cells + " ground " + string.Join("", f.ground) + " seeds " + eco.Seeds("wheat") + " left " + ff.SeedLeft("wheat") + " " + d.LastCoverage + " waits " + d.Waiting + " blocked " + FarmTools.LastBlocked + " day " + WorldClock.Instance.Day);
         T.Check("Driver: finds nothing to do on a growing field and never ploughs it", FieldDriver.BestTool(f) == FieldTool.None && d.Hire(f, FieldTool.None) == "Nothing to do on this field now" && FC.Sown(f) >= f.Cells * 0.98f);
 
         // large field, coverage and time
@@ -184,12 +184,12 @@ static class DepthTests
         T.Check("Bales: carried in they are straw in the store and hay as feed", eco.Stored("straw") > straw0 + 40f && eco.Feed > feed0 + 1f && FieldBales.All.Count == 0, eco.Stored("straw") + " " + eco.Feed);
 
         // basin
-        int money = eco.Money;
         var well = UnityEngine.Object.FindAnyObjectByType<WellController>(); if (!well.IsRunning) well.StartWell();
+        FakeEngine.Tick(Dt); int money = eco.Money;
         T.Check("Basin: banks cost by their length", Paddies.Build(f) && money - eco.Money == Paddies.BankPrice(f) && f.basin);
         FC.Wet(f, 0.5f); Paddies.SetGate(f, 1);
         for (int i = 0; i < 24 && f.gate == 1; i++) Paddies.Step(f, 0.5f, FarmEnv.Now());
-        T.Check("Basin: fills to about 6 cm and closes by itself", f.gate == 0 && Paddies.DepthCm(f) > 5f && Paddies.DepthCm(f) < 7f, Paddies.DepthCm(f) + " gate " + f.gate);
+        T.Check("Basin: fills to its depth (about 4 cm on sand) and closes by itself", f.gate == 0 && Math.Abs(Paddies.DepthCm(f) - Paddies.TargetCm(70f)) < 0.6f, Paddies.DepthCm(f) + " gate " + f.gate);
         f.basin = false; FC.Wet(f, 0.5f);
 
         Jobs(ff, eco, t, d);
