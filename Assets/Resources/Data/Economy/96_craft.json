@@ -2,6 +2,15 @@
  "notes": "Handmade goods (Data/Crafting/items.json 'good'). They only get here when the player sends crafted things to the market store; raw materials never do.",
  "goods": [
   {
+   "id": "craft_mat",
+   "nameEn": "Woven mat",
+   "nameAr": "حصير",
+   "unitEn": "pcs",
+   "unitAr": "قطعة",
+   "price": 20,
+   "weight": 1.0
+  },
+  {
    "id": "craft_basket",
    "nameEn": "Palm basket",
    "nameAr": "زبيل",

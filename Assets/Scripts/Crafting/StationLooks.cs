@@ -65,7 +65,7 @@ public static class StationLooks
     /// <summary>Look of a spot in separate chunks (they disappear one by one as you work). Returns the collider size.</summary>
     public static Vector3 Node(GatherNodeDef d, Transform r, System.Random rnd)
     {
-        float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a);
+        Func<float, float, float> R = (a, b) => a + (float)rnd.NextDouble() * (b - a);
         if (Build.TryModel("Nodes/" + d.id, r, 0f, 0f) != null) return new Vector3(1.6f, 1.2f, 1.6f);
         Color c = d.Color, dark = c * 0.72f; dark.a = 1f;
         switch (d.id)
@@ -125,7 +125,7 @@ public static class StationLooks
             }
         }
         var v = new List<Vector3>(); var t = new List<int>();
-        void Tri(Vector3 a, Vector3 b, Vector3 c) { int n = v.Count; v.Add(a); v.Add(b); v.Add(c); t.Add(n); t.Add(n + 1); t.Add(n + 2); }
+        Action<Vector3, Vector3, Vector3> Tri = (a, b, c) => { int n = v.Count; v.Add(a); v.Add(b); v.Add(c); t.Add(n); t.Add(n + 1); t.Add(n + 2); };
         for (int i = 0; i < rings; i++) for (int s = 0; s < segs; s++)
         {
             int q = (s + 1) % segs;

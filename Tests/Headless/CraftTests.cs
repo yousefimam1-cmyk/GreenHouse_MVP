@@ -78,12 +78,13 @@ static class CraftTests
         Console.WriteLine("Crafting: from bare hands to the forge");
         Boot(); int errs = FakeEngine.Errors.Count;
         var farm = CozyFx.FarmStart;
-        T.Check("A farm from before crafting opens with an empty shed, rested and cool", !CraftStore.All.Any() && PlayerNeeds.Instance.Energy > 0.9f && PlayerNeeds.Instance.Heat < 0.2f && C.Jobs.Count == 0);
+        T.Check("A farm from before crafting opens with grandfather's three worn tools, rested and cool", CraftStore.All.Count() == 3 && CraftStore.BestTool("pick") != null && CraftStore.UsesLeft("pick_1") < 60 && PlayerNeeds.Instance.Energy > 0.9f && PlayerNeeds.Instance.Heat < 0.2f && C.Jobs.Count == 0);
         var near = G.Near(farm, 130f);
         T.Check("Things to gather lie within a short walk of the farm", near.Count >= 15 && near.Select(s => s.def.id).Distinct().Count() >= 5, near.Count + ": " + string.Join(",", near.Select(s => s.def.id).Distinct()));
         T.Check("Never on a road, a place, a field or the farm yard", G.Near(farm, 600f).All(s => GatherNodes.Fit(s.def, s.pos, OpenWorld.Instance) > 0f && Vector3.Distance(new Vector3(s.pos.x, 0, s.pos.z), new Vector3(farm.x, 0, farm.z)) >= GatherNodes.FarmClear));
         T.Check("Spots around the player exist as objects, not the whole map", G.LiveCount > 0 && G.LiveCount < 140, "" + G.LiveCount);
-        T.Check("The rock needs a pick", CraftNet.Handle(G.Near(farm, 900f, "rock")[0].pos, "gather.hit", new[] { G.Near(farm, 900f, "rock")[0].key, "0" }) == "You need a pick");
+        var palm = G.Near(farm, 900f, "fallen_palm")[0];
+        T.Check("A fallen palm needs an axe", CraftNet.Handle(palm.pos, "gather.hit", new[] { palm.key, "0" }) == "You need an axe");
         T.Check("Too far away is refused, nonsense too", CraftNet.Handle(farm + Vector3.right * 5000f, "gather.hit", new[] { near[0].key, "0" }) == "Too far away" && CraftNet.Handle(farm, "gather.hit", new[] { "x.y" }) != null && CraftNet.Handle(farm, "craft.start", new string[0]) != null && CraftNet.Handle(farm, "nope", null) != null);
 
         // the swing through the real interaction
@@ -95,7 +96,7 @@ static class CraftTests
         T.Check("E swings once, the twigs are in the shed and the spot is gone", CraftStore.Have("wood") > wood0 && !G.Ready(tw) && tw.go == null && !G.Swinging, wood0 + " -> " + CraftStore.Have("wood"));
 
         Gather("deadwood", 3, farm); Gather("loose_stone", 14, farm); Gather("palm_skirt", 5, farm);
-        T.Check("Rope, axe, pick, sickle and shovel by hand", Make("rope", 4) == null && Make("axe_1") == null && Make("pick_1") == null && Make("sickle_1") == null && Make("shovel_1") == null && new[] { "axe", "pick", "sickle", "shovel" }.All(t => CraftStore.BestTool(t) != null), string.Join(",", CraftStore.All.Select(k => k.Key + k.Value)));
+        T.Check("Rope, axe and shovel by hand", Make("rope", 4) == null && Make("axe_1") == null && Make("shovel_1") == null && new[] { "axe", "pick", "sickle", "shovel" }.All(t => CraftStore.BestTool(t) != null), string.Join(",", CraftStore.All.Select(k => k.Key + k.Value)));
         T.Check("A second axe is refused", Make("axe_1") == "You already have this tool: sharpen it instead");
         float edge = CraftStore.UsesLeft("axe_1"); int before = CraftStore.Have("wood");
         int hits = Gather("deadwood", 6, farm);
@@ -104,7 +105,7 @@ static class CraftTests
 
         T.Check("A station needs you there", CraftNet.Handle(farm + Vector3.right * 90f, "craft.station", new[] { "workbench" }) == "Too far away" && CraftNet.Handle(farm, "craft.start", new[] { "wood_plank", "1" }) != null);
         T.Check("The workbench is built from materials, no money", CraftNet.Handle(Spot("workbench"), "craft.station", new[] { "workbench" }) == null && C.Built("workbench") && Eco.Money == 500, "" + Eco.Money);
-        T.Check("Planks and a bucket", Make("wood_plank", 4) == null && Make("bucket_1") == null && CraftStore.BestTool("bucket") != null);
+        T.Check("Planks at the workbench", Make("wood_plank", 4) == null && CraftStore.Have("wood_plank") == 8);
         var well = UnityEngine.Object.FindObjectsByType<WellController>(FindObjectsSortMode.None)[0];
         T.Check("Water from the well, not from the sand", CraftNet.Handle(well.transform.position, "craft.water", null) == null && CraftStore.Have("water") == Crafting.BucketWater && CraftNet.Handle(G.Near(farm, 900f, "sand_drift")[0].pos, "craft.water", null) == "No water here");
 
@@ -135,6 +136,24 @@ static class CraftTests
         T.Check("A damaged save loads what makes sense and blocks nothing", CraftStore.Have("wood") == 0 && CraftStore.UsesLeft("axe_1") <= CraftData.Item("axe_1").uses && C.Built("kiln") && C.Jobs.Count == 1 && C.Jobs[0].finish < Crafting.Now + 3.0);
         C.Apply(shed);
         T.Check("No errors in the crafting loop", FakeEngine.Errors.Count == errs, string.Join(" | ", FakeEngine.Errors.Skip(errs).Take(3)));
+    }
+    /// <summary>Benchmark build 8: gather for a first palm hut (Building: foundation, 3 walls, door, roof) from a new farm, on foot.</summary>
+    static void FirstHut()
+    {
+        Boot();
+        var need = new Dictionary<string, int> { { "wood", 3 }, { "stone", 5 }, { "palm_fibre", 27 }, { "palm_trunk", 17 }, { "palm_frond", 54 } };
+        var at = CozyFx.FarmStart; float t = 0f; int spots = 0; bool axe = false;
+        while (need.Any(n => CraftStore.Have(n.Key) < n.Value) && spots < 200)
+        {
+            if (!axe && CraftStore.Have("wood") >= 3 && CraftStore.Have("stone") >= 3 && CraftStore.Have("palm_fibre") >= 3) { Make("rope"); Make("axe_1"); axe = true; need["wood"] = 0; need["stone"] = 2; need["palm_fibre"] = 24; t += 8f; }
+            var s = G.Near(at, 500f).Where(x => (axe || x.def.tool != "axe") && x.def.yields.Any(y => need.TryGetValue(y.item, out var n) && CraftStore.Have(y.item) < n) && (x.def.id != "rock")).FirstOrDefault();
+            if (s == null) break;
+            t += Vector3.Distance(at, s.pos) / 4f + 1.5f; at = s.pos; spots++;
+            while (G.Ready(s)) { if (CraftNet.Handle(at, "gather.hit", new[] { s.key, "0" }) != null) { spots = 999; break; } t += 0.62f; }
+            if (CraftStore.UsesLeft("sickle_1") <= 0f) CraftStore.Sharpen(CraftData.Item("sickle_1"));
+        }
+        Console.WriteLine("  first palm hut: " + (t / 60f).ToString("F1") + " min, " + spots + " spots");
+        T.Check("Materials for a first palm hut in under 10 minutes on foot (12 with building)", spots < 200 && t < 600f && need.All(n => CraftStore.Have(n.Key) >= n.Value), t + " s; " + string.Join(",", CraftStore.All.Select(k => k.Key + k.Value)));
     }
     static string Sorted(string s) { var p = s.Split(';'); return p[0] + ";" + string.Join(",", p[1].Split(',').OrderBy(x => x)); }
 
@@ -221,14 +240,14 @@ static class CraftTests
         string craft = C.Capture(), land = G.Capture();
         C.Apply(""); G.Apply(""); C.Apply(craft); G.Apply(land);
         T.Check("Co-op: capture -> apply on a cleared farm -> the same capture", C.Capture() == craft && Sorted(G.Capture()) == Sorted(land));
-        var net = new TestBackend(); var old = NetSession.Backend;
-        NetSession.Register(net); net.Mode = NetMode.Client;
+        var net = new TestBackend();
+        NetSession.Register(net); net.mode = NetMode.Client;
         string sent = null; int w = CraftStore.Have("wood");
         T.Check("Guest without the hook: refused, nothing changes", !CraftNet.Do("craft.sell", "basket", "1") && CraftStore.Have("basket") == 1);
         CraftNet.Send = (act, a) => { sent = act + ":" + string.Join(",", a); return true; };
         CraftStore.Add("wood", 10);
         T.Check("Guest: asks the host, waits for the shed to come back", CraftStore.Take("wood", 2) && sent == "craft.use:wood,2" && CraftStore.Have("wood") == w);
-        CraftNet.Send = null; net.Mode = NetMode.Offline; NetSession.Register(null);
+        CraftNet.Send = null; net.mode = NetMode.Offline; NetSession.Register(null);
         T.Check("No errors on the page", FakeEngine.Errors.Count == errs, string.Join(" | ", FakeEngine.Errors.Skip(errs).Take(3)));
         Func<string, Vector3, float, bool> o = (k, p, r) => k == "loom"; Crafting.StationNear = o;
         T.Check("A player-built loom works like ours", C.StationAt("loom", Here + Vector3.right * 500f) && !C.StationAt("forge", Here + Vector3.right * 500f)); Crafting.StationNear = null;
@@ -241,28 +260,28 @@ static class CraftTests
     {
         Console.WriteLine("Crafting: balance next to the farm");
         // price added by crafting per active minute (hit 0.62 s, 9 s walk per spot, station time runs by itself)
-        float Minutes(string item, float n, Dictionary<string, float> memo, int depth = 0)
-        {
-            if (depth > 8) return 9999f;
-            float best = 9999f;
-            foreach (var d in CraftData.Nodes) foreach (var y in d.yields) if (y.item == item)
-            { float per = (y.min + y.max) * 0.5f * y.chance; int hits = Mathf.CeilToInt(d.health / (d.tool == "" ? 1f : 1.6f)); best = Mathf.Min(best, (hits * 0.62f + 9f) / 60f / per); }
-            if (item == "water") best = 0.1f / 6f;
-            foreach (var r in CraftData.Recipes) if (r.output == item) { float t = 0.05f / r.amount; foreach (var c in r.inputs) t += c.any.Min(a => CraftData.Item(a) != null ? Minutes(a, 1f, memo, depth + 1) : 0f) * c.n / r.amount; best = Mathf.Min(best, t); }
-            return best * n;
-        }
         float worst = 0f; var lines = new List<string>();
         foreach (var i in CraftData.Items.Where(x => !string.IsNullOrEmpty(x.good)))
         {
             var r = CraftData.Recipes.First(x => x.output == i.id);
             float goods = GoodsIn(i.id);
-            float perMin = (i.price - goods) / Minutes(i.id, 1f, null);
+            float perMin = (i.price - goods) / Minutes(i.id);
             lines.Add(i.id + " " + perMin.ToString("F0") + "/min (goods in " + goods.ToString("F0") + ")"); worst = Mathf.Max(worst, perMin);
             T.Check("Selling " + i.id + " pays more than its farm goods", i.price > goods, i.price + " vs " + goods);
         }
         Console.WriteLine("  " + string.Join(", ", lines));
         // the farm: a wheat plot 70 kg x 7 - 120 seed for about a minute of work; an early field player earns 250 to 400 a minute
         T.Check("No craft beats early farming per active minute (under 200 SAR)", worst < 200f, "" + worst);
+    }
+    static float Minutes(string item, int depth = 0)
+    {
+        if (depth > 8) return 9999f;
+        float best = 9999f;
+        foreach (var d in CraftData.Nodes) foreach (var y in d.yields) if (y.item == item)
+        { float per = (y.min + y.max) * 0.5f * y.chance; int hits = Mathf.CeilToInt(d.health / (d.tool == "" ? 1f : 1.6f)); best = Mathf.Min(best, (hits * 0.62f + 9f) / 60f / per); }
+        if (item == "water") best = 0.1f / 6f;
+        foreach (var r in CraftData.Recipes) if (r.output == item) { float t = 0.05f / r.amount; foreach (var c in r.inputs) t += c.any.Min(a => CraftData.Item(a) != null ? Minutes(a, depth + 1) : 0f) * c.n / r.amount; best = Mathf.Min(best, t); }
+        return best;
     }
     static float GoodsIn(string id, int depth = 0)
     {
@@ -276,7 +295,7 @@ static class CraftTests
     {
         bool ev = EventDirector.RandomEventsEnabled; EventDirector.RandomEventsEnabled = false;
         Loc.SetLanguage(Language.English); UnityEngine.Random.R = new System.Random(11);
-        Boot(); DataChecks(); Loop(); Land(); Needs(); PageAndMarket(); Balance();
+        Boot(); DataChecks(); Loop(); FirstHut(); Land(); Needs(); PageAndMarket(); Balance();
         EventDirector.RandomEventsEnabled = ev;
     }
 }

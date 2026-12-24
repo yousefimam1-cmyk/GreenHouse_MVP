@@ -111,8 +111,9 @@ public static class CraftSounds
     {
         if (string.IsNullOrEmpty(fx)) fx = "wood";
         if (cache.TryGetValue(fx, out var c) && c != null) return c;
-        c = Resources.Load<AudioClip>("Sounds/hit_" + fx);
-        if (c == null) { var d = Synth(fx); c = AudioClip.Create("hit_" + fx, d.Length, 1, Rate, false); c.SetData(d, 0); }
+        string name = "hit_" + fx;
+        c = Resources.Load<AudioClip>("Sounds/" + name);
+        if (c == null) { var d = Synth(fx); c = AudioClip.Create(name, d.Length, 1, Rate, false); c.SetData(d, 0); }
         cache[fx] = c;
         return c;
     }

@@ -39,6 +39,7 @@ public class Crafting : MonoBehaviour
         Instance = this;
         Apply(SaveData.GetString(SaveKey, ""));
         CraftStore.Changed += OnStore;
+        if (!SaveData.HasKey(SaveKey)) Starter();
         RegisterPantry();
     }
 
@@ -64,7 +65,19 @@ public class Crafting : MonoBehaviour
 
     private void OnStore(string id) { dirty = true; }
     private void OnRegion(string id) { Learn(false); ShowStations(); }
-    private void ResetAll() { Apply(""); ShowStations(); Write(); }
+    private void ResetAll() { Apply(""); Starter(); ShowStations(); Write(); }
+
+    /// <summary>Grandfather's pick, sickle and bucket: worn, but enough for the first hut. Farms from before crafting get them too.</summary>
+    private static void Starter()
+    {
+        foreach (var id in new[] { "pick_1", "sickle_1", "bucket_1" })
+        {
+            var t = CraftData.Item(id);
+            if (t == null) continue;
+            CraftStore.Add(id, 1);
+            CraftStore.Wear(t, t.uses * 0.4f);
+        }
+    }
 
     /// <summary>Free building pays from this shed and offers its own stations. Found by name, so neither branch needs the other.</summary>
     private static void Hook()

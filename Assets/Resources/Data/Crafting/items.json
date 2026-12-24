@@ -190,23 +190,6 @@
    "sourceAr": ""
   },
   {
-   "id": "palm_beam",
-   "nameEn": "Palm beam",
-   "nameAr": "خشبة نخل",
-   "kind": "part",
-   "sourceEn": "Workbench",
-   "sourceAr": "",
-   "nameEg": "فلق نخل"
-  },
-  {
-   "id": "nails",
-   "nameEn": "Nails",
-   "nameAr": "مسامير",
-   "kind": "part",
-   "sourceEn": "Forge",
-   "sourceAr": ""
-  },
-  {
    "id": "iron",
    "nameEn": "Iron bar",
    "nameAr": "سيخ حديد",
@@ -258,15 +241,6 @@
    "nameEg": "جبس"
   },
   {
-   "id": "mat",
-   "nameEn": "Woven mat",
-   "nameAr": "حصير",
-   "kind": "part",
-   "sourceEn": "Loom, from fronds or reeds",
-   "sourceAr": "",
-   "nameEg": "حصيرة"
-  },
-  {
    "id": "mud_brick",
    "nameEn": "Mud brick",
    "nameAr": "لِبن",
@@ -285,15 +259,6 @@
    "nameEg": "طوب أحمر"
   },
   {
-   "id": "cut_stone",
-   "nameEn": "Cut stone",
-   "nameAr": "حجر منحوت",
-   "kind": "block",
-   "sourceEn": "Workbench",
-   "sourceAr": "",
-   "nameEg": "حجر نحت"
-  },
-  {
    "id": "gravel",
    "nameEn": "Gravel",
    "nameAr": "حصى مكسّر",
@@ -303,13 +268,15 @@
    "nameEg": "زلط"
   },
   {
-   "id": "thatch",
-   "nameEn": "Thatch bundle",
-   "nameAr": "حزمة سعف",
-   "kind": "block",
-   "sourceEn": "By hand from fronds or reeds",
+   "id": "mat",
+   "nameEn": "Woven mat",
+   "nameAr": "حصير",
+   "kind": "craft",
+   "sourceEn": "Loom, from fronds or reeds",
    "sourceAr": "",
-   "nameEg": "حزمة بوص"
+   "nameEg": "حصيرة",
+   "good": "craft_mat",
+   "price": 20
   },
   {
    "id": "basket",

@@ -310,27 +310,6 @@
    }
   },
   {
-   "id": "thatch",
-   "output": "thatch",
-   "amount": 1,
-   "station": "hand",
-   "inputs": [
-    {
-     "any": [
-      "palm_frond",
-      "reed"
-     ],
-     "n": 4.0
-    }
-   ],
-   "seconds": 2,
-   "unlock": {
-    "type": "gather",
-    "id": "palm_frond|reed",
-    "count": 4
-   }
-  },
-  {
    "id": "mud_brick",
    "output": "mud_brick",
    "amount": 4,
@@ -340,7 +319,7 @@
      "any": [
       "clay"
      ],
-     "n": 4.0
+     "n": 3.0
     },
     {
      "any": [
@@ -378,26 +357,6 @@
    "seconds": 3
   },
   {
-   "id": "palm_beam",
-   "output": "palm_beam",
-   "amount": 1,
-   "station": "workbench",
-   "inputs": [
-    {
-     "any": [
-      "palm_trunk"
-     ],
-     "n": 2.0
-    }
-   ],
-   "seconds": 4,
-   "unlock": {
-    "type": "gather",
-    "id": "palm_trunk",
-    "count": 2
-   }
-  },
-  {
    "id": "bucket_1",
    "output": "bucket_1",
    "amount": 1,
@@ -417,26 +376,6 @@
     }
    ],
    "seconds": 5
-  },
-  {
-   "id": "cut_stone",
-   "output": "cut_stone",
-   "amount": 2,
-   "station": "workbench",
-   "inputs": [
-    {
-     "any": [
-      "stone"
-     ],
-     "n": 5.0
-    }
-   ],
-   "seconds": 5,
-   "unlock": {
-    "type": "gather",
-    "id": "stone",
-    "count": 20
-   }
   },
   {
    "id": "rod_1",
@@ -875,26 +814,6 @@
     "type": "gather",
     "id": "copper_scrap",
     "count": 3
-   }
-  },
-  {
-   "id": "nails",
-   "output": "nails",
-   "amount": 8,
-   "station": "forge",
-   "inputs": [
-    {
-     "any": [
-      "iron"
-     ],
-     "n": 1.0
-    }
-   ],
-   "seconds": 10,
-   "unlock": {
-    "type": "craft",
-    "id": "iron",
-    "count": 1
    }
   },
   {
