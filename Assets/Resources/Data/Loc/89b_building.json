@@ -1,0 +1,432 @@
+{
+ "entries": [
+  {
+   "en": "Build",
+   "ar": "بناء"
+  },
+  {
+   "en": "Move",
+   "ar": "نقل"
+  },
+  {
+   "en": "Improve",
+   "ar": "تطوير"
+  },
+  {
+   "en": "Repair",
+   "ar": "إصلاح"
+  },
+  {
+   "en": "Take down",
+   "ar": "هدم"
+  },
+  {
+   "en": "Copy building",
+   "ar": "نسخ مبنى"
+  },
+  {
+   "en": "Blueprint",
+   "ar": "مخطط"
+  },
+  {
+   "en": "Base",
+   "ar": "أساسات"
+  },
+  {
+   "en": "Walls",
+   "ar": "جدران"
+  },
+  {
+   "en": "Roofs",
+   "ar": "أسقف"
+  },
+  {
+   "en": "Yard",
+   "ar": "الحوش"
+  },
+  {
+   "en": "Home",
+   "ar": "البيت"
+  },
+  {
+   "en": "Najd style",
+   "ar": "طراز نجدي"
+  },
+  {
+   "en": "Delta style",
+   "ar": "طراز الدلتا"
+  },
+  {
+   "en": "Limit reached: {0} parts",
+   "ar": "وصلت الحد: {0} قطعة"
+  },
+  {
+   "en": "Not possible here",
+   "ar": "ما ينفع هنا"
+  },
+  {
+   "en": "Not your land - build on your farm or claim a camp",
+   "ar": "الأرض ليست لك - ابنِ في مزرعتك أو احجز مخيماً"
+  },
+  {
+   "en": "The ground is higher than the floor - raise it",
+   "ar": "الأرض أعلى من الأرضية - ارفعها"
+  },
+  {
+   "en": "Too high above the ground",
+   "ar": "مرتفع جداً عن الأرض"
+  },
+  {
+   "en": "The ground is too steep here",
+   "ar": "الأرض هنا شديدة الميل"
+  },
+  {
+   "en": "Something is already built here",
+   "ar": "يوجد بناء هنا"
+  },
+  {
+   "en": "Needs a wall or a column to rest on",
+   "ar": "يحتاج جداراً أو عموداً يحمله"
+  },
+  {
+   "en": "Hang it on a wall",
+   "ar": "علّقه على جدار"
+  },
+  {
+   "en": "Put it on a floor corner or on another column",
+   "ar": "ضعه على ركن الأرضية أو فوق عمود آخر"
+  },
+  {
+   "en": "Put it on the ground or on a floor",
+   "ar": "ضعه على الأرض أو على أرضية"
+  },
+  {
+   "en": "Needs a foundation or a floor under it",
+   "ar": "يحتاج أساساً أو أرضية تحته"
+  },
+  {
+   "en": "Too far from a wall or column (this material reaches {0})",
+   "ar": "بعيد عن الجدار أو العمود (هذه المادة تصل إلى {0})"
+  },
+  {
+   "en": "Not enough: {0}",
+   "ar": "لا يكفي: {0}"
+  },
+  {
+   "en": "Aim at something you built",
+   "ar": "انظر إلى شيء بنيته"
+  },
+  {
+   "en": "Other parts stand on it - take them down first",
+   "ar": "فوقه قطع أخرى - اهدمها أولاً"
+  },
+  {
+   "en": "This is already the best material",
+   "ar": "هذه أفضل مادة بالفعل"
+  },
+  {
+   "en": "Nothing to repair here",
+   "ar": "لا شيء يحتاج إصلاحاً هنا"
+  },
+  {
+   "en": "Nothing to redo",
+   "ar": "لا شيء لإعادته"
+  },
+  {
+   "en": "Nothing to undo",
+   "ar": "لا شيء للتراجع عنه"
+  },
+  {
+   "en": "That part has changed since",
+   "ar": "تغيّرت هذه القطعة بعد ذلك"
+  },
+  {
+   "en": "Crops grow here - build beside the field",
+   "ar": "هنا زرع - ابنِ بجانب الحقل"
+  },
+  {
+   "en": "Keep the road free",
+   "ar": "اترك الطريق مفتوحاً"
+  },
+  {
+   "en": "Something is in the way",
+   "ar": "يوجد شيء في الطريق"
+  },
+  {
+   "en": "This camp is already yours",
+   "ar": "هذا المخيم لك بالفعل"
+  },
+  {
+   "en": "Not enough money",
+   "ar": "المال لا يكفي"
+  },
+  {
+   "en": "This camp is yours: build here",
+   "ar": "هذا المخيم صار لك: ابنِ هنا"
+  },
+  {
+   "en": "[E] Claim this camp",
+   "ar": "[E] احجز هذا المخيم"
+  },
+  {
+   "en": "This blueprint code is not valid",
+   "ar": "رمز المخطط غير صحيح"
+  },
+  {
+   "en": "Only its builder or the farm's owner can do that",
+   "ar": "فقط من بناها أو صاحب المزرعة يقدر على ذلك"
+  },
+  {
+   "en": "[E] Close the door",
+   "ar": "[E] أغلق الباب"
+  },
+  {
+   "en": "[E] Open the door",
+   "ar": "[E] افتح الباب"
+  },
+  {
+   "en": "[E] Close the gate",
+   "ar": "[E] أغلق البوابة"
+  },
+  {
+   "en": "[E] Open the gate",
+   "ar": "[E] افتح البوابة"
+  },
+  {
+   "en": "[E] Sleep until morning",
+   "ar": "[E] نم حتى الصباح"
+  },
+  {
+   "en": "[E] Drink water",
+   "ar": "[E] اشرب ماء"
+  },
+  {
+   "en": "[E] Drink coffee",
+   "ar": "[E] اشرب قهوة"
+  },
+  {
+   "en": "Coffee and dates: you feel fresh",
+   "ar": "قهوة وتمر: انتعشت"
+  },
+  {
+   "en": "You slept well at home",
+   "ar": "نمت جيداً في بيتك"
+  },
+  {
+   "en": "Guest palace",
+   "ar": "قصر ضيافة"
+  },
+  {
+   "en": "Welcoming home",
+   "ar": "بيت مضياف"
+  },
+  {
+   "en": "Comfortable home",
+   "ar": "بيت مريح"
+  },
+  {
+   "en": "Simple shelter",
+   "ar": "مأوى بسيط"
+  },
+  {
+   "en": "Bare camp",
+   "ar": "مخيم بسيط"
+  },
+  {
+   "en": "Undone",
+   "ar": "تم التراجع"
+  },
+  {
+   "en": "Done again",
+   "ar": "تمت الإعادة"
+  },
+  {
+   "en": "Moved",
+   "ar": "تم النقل"
+  },
+  {
+   "en": "Improved",
+   "ar": "تم التطوير"
+  },
+  {
+   "en": "Repaired",
+   "ar": "تم الإصلاح"
+  },
+  {
+   "en": "Taken down: materials returned",
+   "ar": "تم الهدم: رجعت المواد"
+  },
+  {
+   "en": "No blueprint yet: copy a building, or press V to paste a code",
+   "ar": "لا يوجد مخطط: انسخ مبنى أو اضغط V للصق رمز"
+  },
+  {
+   "en": "Too big for a blueprint (up to {0} parts)",
+   "ar": "أكبر من المخطط (حتى {0} قطعة)"
+  },
+  {
+   "en": "Blueprint saved. Its code is copied: send it to a friend",
+   "ar": "تم حفظ المخطط ونسخ رمزه: أرسله لصديق"
+  },
+  {
+   "en": "Blueprint added",
+   "ar": "أضيف المخطط"
+  },
+  {
+   "en": "Fits here",
+   "ar": "مناسب هنا"
+  },
+  {
+   "en": "Choose the new place",
+   "ar": "اختر المكان الجديد"
+  },
+  {
+   "en": "Choose a part to move",
+   "ar": "اختر قطعة لنقلها"
+  },
+  {
+   "en": "{0} parts come down with it (materials are returned)",
+   "ar": "تنهدم معها {0} قطعة (ترجع المواد)"
+  },
+  {
+   "en": "Materials are returned",
+   "ar": "ترجع المواد"
+  },
+  {
+   "en": "free placing",
+   "ar": "وضع حر"
+  },
+  {
+   "en": "Comfort",
+   "ar": "الراحة"
+  },
+  {
+   "en": "parts",
+   "ar": "قطعة"
+  },
+  {
+   "en": "whole building",
+   "ar": "المبنى كله"
+  },
+  {
+   "en": "one part",
+   "ar": "قطعة واحدة"
+  },
+  {
+   "en": "Better with",
+   "ar": "أفضل مع"
+  },
+  {
+   "en": "a bed or a majlis seat",
+   "ar": "سرير أو جلسة مجلس"
+  },
+  {
+   "en": "a roof",
+   "ar": "سقف"
+  },
+  {
+   "en": "walls all around",
+   "ar": "جدران من كل الجهات"
+  },
+  {
+   "en": "a door",
+   "ar": "باب"
+  },
+  {
+   "en": "a lamp",
+   "ar": "فانوس"
+  },
+  {
+   "en": "a carpet",
+   "ar": "سجادة"
+  },
+  {
+   "en": "a majlis seat",
+   "ar": "جلسة مجلس"
+  },
+  {
+   "en": "a coffee hearth",
+   "ar": "وجار قهوة"
+  },
+  {
+   "en": "Free",
+   "ar": "مجاناً"
+  },
+  {
+   "en": "A: do   X: turn   Y: material   LB / RB: part   D-pad: tool, group   LT / RT: height   L3: undo   R3: snapping   B: close",
+   "ar": "A: نفّذ   X: لف   Y: المادة   LB / RB: القطعة   الأسهم: الأداة والمجموعة   LT / RT: الارتفاع   L3: تراجع   R3: الالتصاق   B: إغلاق"
+  },
+  {
+   "en": "Click: do   Right click: pick   Wheel: part   Shift + wheel, R: turn   F: material   Q: style   X: snapping   PgUp / PgDn: height   Backspace: undo   Esc: close",
+   "ar": "نقرة: نفّذ   نقرة يمين: التقط   العجلة: القطعة   Shift + العجلة أو R: لف   F: المادة   Q: الطراز   X: الالتصاق   PgUp / PgDn: الارتفاع   Backspace: تراجع   Esc: إغلاق"
+  },
+  {
+   "en": "Group",
+   "ar": "المجموعة"
+  },
+  {
+   "en": "Next",
+   "ar": "التالي"
+  },
+  {
+   "en": "Turn",
+   "ar": "لف"
+  },
+  {
+   "en": "Lower",
+   "ar": "أخفض"
+  },
+  {
+   "en": "Higher",
+   "ar": "أعلى"
+  },
+  {
+   "en": "Material",
+   "ar": "المادة"
+  },
+  {
+   "en": "Style",
+   "ar": "الطراز"
+  },
+  {
+   "en": "Snapping",
+   "ar": "الالتصاق"
+  },
+  {
+   "en": "Pick",
+   "ar": "التقط"
+  },
+  {
+   "en": "Undo",
+   "ar": "تراجع"
+  },
+  {
+   "en": "Do it",
+   "ar": "نفّذ"
+  },
+  {
+   "en": "SAR",
+   "ar": "ريال"
+  },
+  {
+   "en": "Sit by the fire for a moment to rest",
+   "ar": "اجلس عند النار قليلاً لترتاح"
+  },
+  {
+   "en": "Rested: you walk faster",
+   "ar": "ارتحت: تمشي أسرع"
+  },
+  {
+   "en": "min",
+   "ar": "دقيقة"
+  },
+  {
+   "en": "A: do   X: turn   Y: material   LB / RB: part",
+   "ar": "A: نفّذ   X: لف   Y: المادة   LB / RB: القطعة"
+  },
+  {
+   "en": "Click: do   R: turn   Wheel: part   F: material   (hold Shift: all keys)",
+   "ar": "نقرة: نفّذ   R: لف   العجلة: القطعة   F: المادة   (استمر على Shift: كل الأزرار)"
+  }
+ ]
+}

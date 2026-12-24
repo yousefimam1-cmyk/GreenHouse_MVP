@@ -142,7 +142,7 @@ public class WorkerManager : MonoBehaviour
             float t;
             timers.TryGetValue(d.role, out t);
             t -= dt;
-            if (t <= 0f) { t = workInterval; if (Work(d.role)) JobsDone++; }
+            if (t <= 0f) { t = workInterval / BuildComfort.WorkerPace; if (Work(d.role)) JobsDone++; }
             timers[d.role] = t;
         }
     }

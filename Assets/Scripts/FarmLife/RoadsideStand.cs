@@ -82,6 +82,7 @@ public class RoadsideStand : MonoBehaviour
             if (FarmLevel.IsUnlocked("orders_slot2")) n++;
             if (FarmLevel.IsUnlocked("orders_slot3")) n++;
             if (FarmBeauty.Stars >= 4) n++;
+            n += BuildComfort.ExtraVisitors;   // a welcoming home brings one more
             return Mathf.Min(MaxSlots, n);
         }
     }

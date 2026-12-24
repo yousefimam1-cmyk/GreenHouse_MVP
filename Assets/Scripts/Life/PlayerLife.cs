@@ -97,7 +97,7 @@ public class PlayerLife : MonoBehaviour
             if (Hud != null) Hud.SetVisible(false);
             return;
         }
-        bool uiBlocked = (UIManager.Instance != null && UIManager.Instance.IsUIOpened) || Time.timeScale == 0f || NetSession.Typing;
+        bool uiBlocked = (UIManager.Instance != null && UIManager.Instance.IsUIOpened) || Time.timeScale == 0f || NetSession.Typing || BuildMode.IsOpen;
         if (!uiBlocked)
         {
             if (GameInput.Pressed(GameAction.Crouch)) SetCrouch(!IsCrouching);
@@ -136,11 +136,11 @@ public class PlayerLife : MonoBehaviour
         bool jump = inputs != null && inputs.jump;
         lastJump = jump;
         float day = WorldClock.Instance != null ? WorldClock.Instance.secondsPerDay : 360f;
-        Model.Tick(dt, moving, wantSprint && canSprint, IsCrouching, HeatNow(), CarryKg, dt / Mathf.Max(1f, day));
+        Model.Tick(dt, moving, wantSprint && canSprint, IsCrouching, HeatNow() * BuildComfort.ThirstFactor, CarryKg, dt / Mathf.Max(1f, day));
         canSprint = MoveRules.CanSprint(CarryKg, IsCrouching);
         if (!canSprint && inputs != null && inputs.sprint) inputs.sprint = false;
         SprintAllowed = canSprint;
-        SpeedFactor = MoveRules.SpeedFactor(CarryKg, IsCrouching);
+        SpeedFactor = MoveRules.SpeedFactor(CarryKg, IsCrouching) * BuildComfort.RestedSpeed;   // a night in a comfortable home
         AccelerationFactor = MoveRules.Acceleration(CarryKg);
         Crouching = IsCrouching;
         JumpAllowed = !IsCrouching && CarryKg < MoveRules.NoSprintKg;
@@ -197,6 +197,7 @@ public class PlayerLife : MonoBehaviour
     {
         foreach (var w in FindObjectsByType<WellController>(FindObjectsSortMode.None))
             if (w.IsRunning && Flat(w.transform.position - Pos) < 4f) return "well";
+        if (player != null && Buildings.StationNear("well", Pos, 3.5f)) return "well";   // a well the player built
         var pen = AnimalPen.Instance;
         if (pen != null && pen.WaterLevel > 0.05f)
             foreach (var t in pen.GetComponentsInChildren<PenTask>())

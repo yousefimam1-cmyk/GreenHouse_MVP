@@ -76,7 +76,7 @@ public class GamepadBridge : MonoBehaviour
     {
         var pad = Gamepad.current;
         if (pad == null || !pad.buttonSouth.isPressed) return;
-        if (uiBlocked || InteractionController.HasTarget)
+        if (uiBlocked || InteractionController.HasTarget || BuildMode.IsOpen)
             inputs.SendMessage("JumpInput", false, SendMessageOptions.DontRequireReceiver);
     }
 }

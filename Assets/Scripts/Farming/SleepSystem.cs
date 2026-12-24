@@ -43,7 +43,7 @@ public class SleepSystem : MonoBehaviour
 
     private void Update()
     {
-        if (!CozyKeys.Down("z") || Time.timeScale == 0f || NetSession.Typing || GameMenu.IsOpen || Vehicle.Current != null) return;
+        if (!CozyKeys.Down("z") || BuildMode.IsOpen || Time.timeScale == 0f || NetSession.Typing || GameMenu.IsOpen || Vehicle.Current != null) return;
         if (UIManager.Instance != null && UIManager.Instance.IsUIOpened) return;
         TrySleep();
     }
