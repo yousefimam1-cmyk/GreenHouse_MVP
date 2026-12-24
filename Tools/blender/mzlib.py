@@ -646,7 +646,7 @@ def _blur(a, r):
     return np.asarray(im.filter(ImageFilter.GaussianBlur(r)), dtype=np.float32) / 255.0
 
 
-def bake_all(ob, size=1024, ao_dist=1.0, ao_samples=48, ground=True, paint_ao=0.45, paint_edge=0.22, cutout=False, margin=None):
+def bake_all(ob, size=1024, ao_dist=1.0, ao_samples=32, ground=True, paint_ao=0.45, paint_edge=0.22, cutout=False, margin=None):
     """Bake the procedural materials of `ob` into painted albedo, normal and HDRP mask arrays (uint8)."""
     if FAST:
         size = max(256, size // 2); ao_samples = 12
@@ -942,7 +942,7 @@ def finish(ob, name, group, size=1024, use="", place="", lods=(0.5, 0.22), ao_di
     dims = hi - lo
     # sheet: LOD0 two sides + far view, then LOD1, LOD2
     shots = render_views([ob], os.path.join(SHEETS, name), views or ((35, 16, 1.0), (215, 16, 1.0)), far=far, person_at=person_at, sun=sun, ground_col=ground_col)
-    for o in objs[1:]:
+    for o in objs[-1:] if len(objs) > 1 else []:
         shots += render_views([o], os.path.join(SHEETS, o.name), ((35, 16, 1.0),), person_at=person_at, sun=sun, ground_col=ground_col)
     tl = [tris(o) for o in objs]
     sh = sheet(shots, os.path.join(SHEETS, name + ".jpg"), cols=3,

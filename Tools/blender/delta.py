@@ -28,7 +28,7 @@ def mats():
     M['iron'] = m_flat("iron", hexc('4a3a30'), rough=0.7, vary=0.2)
     M['clay'] = m_flat("clay", hexc('b5673c'), rough=0.8, vary=0.15, scale=4, bevel=0.02)
     M['thatch'] = m_wood("thatch", hexc('d0a659'), hexc('8f6a2c'), axis='Y', planks=0.07, bump=1.0, rough=0.95)
-    M['mudp'] = m_plaster("mudp", hexc('a98058'), hexc('86603f'), patch=0.5, finger=0.4, straw=0.5, bump=0.5, ground=(hexc('6d5038'), 0.6))
+    M['mudp'] = m_plaster("mudp", hexc('a98058'), hexc('86603f'), patch=0.5, finger=0.15, straw=0.5, bump=0.4, ground=(hexc('6d5038'), 0.6))
     M['trunk'] = m_wood("trunk", hexc('8a6a48'), hexc('5c4127'), axis='Z', bump=0.9, bevel=0.02)
     M['roofc'] = m_flat("roofc", hexc('b3a58c'), rough=0.95, vary=0.14, scale=1.2, bevel=0.03, bump=0.4, col2=hexc('8f8068'))
     M['lamp'] = m_flat("lamp", hexc('f6c860'), rough=0.5, vary=0.05)
