@@ -234,7 +234,7 @@ public sealed class AnimalPoser
                 float k = Mathf.Clamp01(lie * 1.25f); ua = Mix(ua, lu, k); ma = Mix(ma, lm, k); ca = Mix(ca, lc, k); ha = Mix(ha, lh, k);
             }
             float splay = lie * (g.fore ? 6f : 10f) * (g.right ? 1f : -1f);
-            Set(g.u, Rz(splay) * Rx(Wrap(ua - g.a0 - parentA))); Set(g.m, Rx(Wrap(ma - g.a1 - (ua - g.a0)))); Set(g.l, Rx(Wrap(ca - g.a2 - (ma - g.a1)))); Set(g.h, Rx(Wrap(ha - g.a3 - (ca - g.a2))));
+            Set(g.u, Rz(splay - roll * (1f - lie)) * Rx(Wrap(ua - g.a0 - parentA))); Set(g.m, Rx(Wrap(ma - g.a1 - (ua - g.a0)))); Set(g.l, Rx(Wrap(ca - g.a2 - (ma - g.a1)))); Set(g.h, Rx(Wrap(ha - g.a3 - (ca - g.a2))));
         }
         NeckAndHead(off, pitch, chest, go);
         // tail: hangs, swishes at flies, streams out at a run
@@ -330,7 +330,8 @@ public sealed class AnimalPoser
         float flap = Mathf.Sin(wingPhase * tau), sink = lie * L * 0.66f;
         float knees = go > 0f ? L * (1f - Mathf.Sqrt(1f - Mathf.Min(0.8f, A * A / (L * L)))) + 0.045f * L * go : 0f;    // short straight legs: walks with bent knees or the feet would leave the ground
         var off = new Vector3(0f, -sink - knees + go * Mathf.Abs(Mathf.Sin(Phase * tau)) * 0.03f * L - fly * flap * Flap * 0.05f * L, 0f);
-        MoveBody(off, Rx(pitch) * Rz(go * Mathf.Sin(Phase * tau) * 3f - fly * bankNow));
+        float waddle = go * Mathf.Sin(Phase * tau) * 3f;      // the body rolls, the legs under it do not
+        MoveBody(off, Rx(pitch) * Rz(waddle - fly * bankNow));
         foreach (var g in legs)
         {
             float p = Phase + (g.right ? 0f : 0.5f); p -= Mathf.Floor(p); float z, y = 0f, foot = 0f;
@@ -343,7 +344,7 @@ public sealed class AnimalPoser
             // in the air: legs trail (herons stretch them out behind, others tuck them)
             bool trail = sp.id == "egret"; float fu = trail ? 165f : 120f, fm = trail ? 172f : 40f, ff = trail ? 172f : 110f;
             ua = Mix(ua, fu + pitch, fly); ma = Mix(ma, fm + pitch, fly); fa = Mix(fa, ff + pitch, fly);
-            Set(g.u, Rx(Wrap(ua - g.a0 - pitch))); Set(g.m, Rx(Wrap(ma - g.a1 - (ua - g.a0)))); Set(g.h, Rx(Wrap(fa - g.a3 - (ma - g.a1))));
+            Set(g.u, Rz(-waddle) * Rx(Wrap(ua - g.a0 - pitch))); Set(g.m, Rx(Wrap(ma - g.a1 - (ua - g.a0)))); Set(g.h, Rx(Wrap(fa - g.a3 - (ma - g.a1))));
         }
         // neck: walking birds hold the head still, then thrust it forward
         float saw = Phase * 2f; saw -= Mathf.Floor(saw); float bob = go * (saw < 0.6f ? 1f - saw / 0.6f * 2f : -1f + Ease((saw - 0.6f) / 0.4f) * 2f) * 13f * (sp.id == "eagle" ? 0.2f : 1f);
