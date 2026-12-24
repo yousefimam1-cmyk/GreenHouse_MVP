@@ -38,6 +38,37 @@ public class MazraaEditorTests
         Assert.IsNotNull(cow.GetComponentInChildren<Animation>(), "animal models should import with legacy Animation");
     }
 
+    /// <summary>Our animals in the real importer: bones found, size and facing right, all levels of detail there, coats linked, poses move the feet.</summary>
+    [Test]
+    public void Animals_ImportWithBonesLevelsAndCoats()
+    {
+        foreach (var sp in AnimalSpecies.All)
+        {
+            var host = new GameObject("test " + sp.id);
+            var b = AnimalBody.TryAttach(host, sp.id, 3);
+            Assert.IsNotNull(b, sp.id + " model");
+            Assert.IsTrue(b.Pose.Bound, sp.id + " bones");
+            if (sp.kind != AnimalKind.Fish) Assert.AreEqual(1f, b.Pose.LegLength / sp.leg, 0.05f, sp.id + " size, legs " + b.Pose.LegLength);
+            var rs = b.GetComponentsInChildren<Renderer>(true);
+            Assert.AreEqual(sp.kind == AnimalKind.Bird ? 2 : 1, rs.Count(r => r.enabled), sp.id + ": only the near level is shown");
+            Assert.IsTrue(rs.Any(r => r.name.EndsWith("_mid")) && rs.Any(r => r.name.Contains("_farstand")), sp.id + " levels of detail");
+            var near = (SkinnedMeshRenderer)rs.First(r => r.name.EndsWith("_near"));
+            Assert.AreEqual(2, near.sharedMaterials.Length, sp.id + " coat and eyes");
+            Assert.IsNotNull(Rp.GetBaseMap(near.sharedMaterials[0]), sp.id + " coat"); Assert.IsNotNull(Rp.GetNormalMap(near.sharedMaterials[0]), sp.id + " normal map");
+            // the drawn mesh itself: stands on the ground, looks along +z, and stays whole in a pose
+            for (int k = 0; k < 2; k++)
+            {
+                if (k == 1) { b.Pose.Speed = sp.walk; b.Pose.Snap(); b.Pose.SetPhase(0.3f); b.Pose.Tick(0f); }
+                var m = new Mesh(); near.BakeMesh(m, true); var w = m.vertices.Select(v => near.transform.TransformPoint(v)).ToArray();
+                float lo = w.Min(v => v.y), hi = w.Max(v => v.y), front = w.Max(v => v.z), back = w.Min(v => v.z); string at = sp.id + (k == 0 ? " at rest" : " walking") + ": y " + lo + " to " + hi + ", z " + back + " to " + front;
+                if (sp.kind != AnimalKind.Fish) Assert.IsTrue(Mathf.Abs(lo) < 0.09f * Mathf.Max(sp.leg, 0.1f) && hi > sp.leg && hi < sp.leg * 3.2f, at);
+                Assert.IsTrue(front - back > sp.halfLength * 1.1f && front - back < sp.halfLength * 3.2f, at);
+                Object.DestroyImmediate(m);
+            }
+            Object.DestroyImmediate(host);
+        }
+    }
+
     [Test]
     public void Controls_GamepadBindingsAndGlyphs()
     {
@@ -91,7 +122,7 @@ public class MazraaEditorTests
         if (noHdrp) LogAssert.ignoreFailingMessages = true;   // entering play mode reloads the scripts and resets it
         for (int i = 0; i < 20; i++) yield return null;
         if (GameMenu.Instance != null) GameMenu.Instance.Close();   // the main menu pauses the game at start
-        for (int i = 0; i < 240; i++) yield return null;   // ~4 seconds of frames
+        for (int i = 0; i < 240 || (i < 20000 && Time.timeSinceLevelLoad < 4f); i++) yield return null;   // 4 seconds of game time: the animals and people arrive after 1.2 s, and a fast runner is through 240 frames before that
         Assert.IsNotNull(GameManager.Instance, "GameManager");
         Assert.IsNotNull(FarmTruck.Instance, "truck");
         Assert.IsNotNull(Tractor.Instance, "tractor");

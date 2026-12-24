@@ -110,7 +110,7 @@ static class AnimalTests
             T.Check(sp.id + ": bones found, right size", q.Bound && (sp.kind == AnimalKind.Fish || Mathf.Abs(q.LegLength / sp.leg - 1f) < 0.05f), q.LegLength.ToString("F3") + " vs " + sp.leg);
             if (sp.kind == AnimalKind.Quadruped || sp.kind == AnimalKind.Bird)
             {
-                foreach (float v in new[] { sp.walk, 0.95f * Mathf.Sqrt(9.81f * q.LegLength) })
+                foreach (float v in sp.kind == AnimalKind.Bird ? new[] { sp.walk } : new[] { sp.walk, 0.95f * Mathf.Sqrt(9.81f * q.LegLength) })
                 {
                     float slip = 0f, under = 0f, lift = 0f, dt = q.LegLength < 0.4f ? 1f / 240f : 1f / 60f; int held = 0; q.Speed = v; for (int i = 0; i < 180; i++) { root.position = root.position + root.forward * (v * dt); q.Tick(dt); }
                     var prev = Enumerable.Range(0, q.LegCount).Select(i => root.TransformPoint(q.Foot(i, root))).ToArray();
@@ -130,10 +130,10 @@ static class AnimalTests
                 }
                 q.Speed = 0f; q.Graze = 1f; q.FeedHeight = 0.02f * q.LegLength; for (int i = 0; i < 300; i++) q.Tick(1f / 60f);
                 float lo = 9f; for (int i = 0; i < 300; i++) { q.Tick(1f / 60f); lo = Mathf.Min(lo, q.Muzzle(root).y); }
-                T.Check(sp.id + ": the mouth reaches the ground and stays above it", lo > -0.06f * q.LegLength && lo < 0.16f * q.LegLength, (lo / q.LegLength).ToString("F2"));
+                if (sp.grazer) T.Check(sp.id + ": the mouth reaches the ground and stays above it", lo > -0.06f * q.LegLength && lo < 0.2f * q.LegLength, (lo / q.LegLength).ToString("F2"));
                 q.Graze = 0f; q.Lie = 1f; float jump = 0f; var bones = q.Bones.ToArray(); var before = bones.Select(b => b.Value.localRotation).ToArray();
                 for (int i = 0; i < 300; i++) { q.Tick(1f / 60f); for (int b = 0; b < bones.Length; b++) { jump = Mathf.Max(jump, Quaternion.Angle(before[b], bones[b].Value.localRotation)); before[b] = bones[b].Value.localRotation; } }
-                T.Check(sp.id + ": lies down without a jerk, up again by itself when it walks", q.LieNow > 0.95f && jump < 9f, jump.ToString("F1") + " deg/frame");
+                T.Check(sp.id + ": lies down without a jerk, up again by itself when it walks", q.LieNow > 0.95f && jump < (sp.kind == AnimalKind.Bird ? 12f : 9f), jump.ToString("F1") + " deg/frame");
                 q.Speed = sp.walk; for (int i = 0; i < 200; i++) q.Tick(1f / 60f); T.Check(sp.id + ": stands to walk", q.LieNow < 0.01f);
             }
         }

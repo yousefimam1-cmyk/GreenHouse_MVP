@@ -37,11 +37,11 @@ public class AnimalSpecies
         Add(new AnimalSpecies { id = "fox", leg = 0.275f, walk = 0.75f, run = 7f, halfLength = 0.35f, halfWidth = 0.1f, radius = 0.18f, shy = 14f, flight = 15f, turn = 260f, night = true, herd = false, foldedSit = true });
         Add(new AnimalSpecies { id = "gerbil", leg = 0.036f, walk = 0.35f, run = 3f, halfLength = 0.08f, halfWidth = 0.03f, radius = 0.06f, shy = 5f, flight = 6f, turn = 500f, night = true, foldedSit = true });
         Add(new AnimalSpecies { id = "lizard", leg = 0.055f, kind = AnimalKind.Lizard, walk = 0.25f, run = 3.2f, halfLength = 0.3f, halfWidth = 0.1f, radius = 0.14f, shy = 5f, flight = 5f, turn = 220f, herd = false });
-        Add(new AnimalSpecies { id = "chicken", leg = 0.17f, kind = AnimalKind.Bird, coats = new[] { "baladi", "white" }, walk = 0.4f, run = 2.8f, halfLength = 0.2f, halfWidth = 0.11f, radius = 0.17f, shy = 1.1f, flight = 2.5f, turn = 300f, grazer = true });
+        Add(new AnimalSpecies { id = "chicken", leg = 0.17f, kind = AnimalKind.Bird, coats = new[] { "baladi", "white" }, walk = 0.4f, run = 1.3f, halfLength = 0.2f, halfWidth = 0.11f, radius = 0.17f, shy = 1.1f, flight = 2.5f, turn = 300f, grazer = true });
         Add(new AnimalSpecies { id = "pigeon", leg = 0.085f, kind = AnimalKind.Bird, coats = new[] { "blue", "white" }, walk = 0.3f, run = 12f, halfLength = 0.16f, halfWidth = 0.07f, radius = 0.12f, shy = 2.5f, flight = 4f, turn = 360f, grazer = true });
         Add(new AnimalSpecies { id = "hoopoe", leg = 0.066f, kind = AnimalKind.Bird, walk = 0.25f, run = 8f, halfLength = 0.13f, halfWidth = 0.05f, radius = 0.1f, shy = 5f, flight = 7f, turn = 360f, grazer = true, herd = false });
         Add(new AnimalSpecies { id = "egret", leg = 0.2f, kind = AnimalKind.Bird, walk = 0.35f, run = 8f, halfLength = 0.25f, halfWidth = 0.08f, radius = 0.2f, shy = 6f, flight = 9f, turn = 160f, grazer = true });
-        Add(new AnimalSpecies { id = "eagle", leg = 0.15f, kind = AnimalKind.Bird, coats = new[] { "", "falcon" }, walk = 0.3f, run = 11f, halfLength = 0.3f, halfWidth = 0.13f, radius = 0.3f, shy = 20f, flight = 25f, turn = 160f, herd = false });
+        Add(new AnimalSpecies { id = "eagle", leg = 0.15f, kind = AnimalKind.Bird, coats = new[] { "", "falcon" }, walk = 0.2f, run = 11f, halfLength = 0.3f, halfWidth = 0.13f, radius = 0.3f, shy = 20f, flight = 25f, turn = 160f, herd = false });
         Add(new AnimalSpecies { id = "fish", leg = 0.02f, kind = AnimalKind.Fish, walk = 0.25f, run = 1.6f, halfLength = 0.15f, halfWidth = 0.04f, radius = 0.12f, shy = 1.5f, flight = 2f, turn = 300f });
     }
 

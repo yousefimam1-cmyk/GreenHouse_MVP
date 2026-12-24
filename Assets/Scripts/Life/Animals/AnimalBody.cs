@@ -132,6 +132,13 @@ public class AnimalBody : MonoBehaviour
         if (level == 2) Flick();
     }
 
+    /// <summary>Show the right level again after something else switched renderers (pets are never to disappear).</summary>
+    public void Refresh()
+    {
+        Show(Mathf.Clamp(Level, 0, 2));
+        foreach (var r in new[] { near, mid, wings, folded }) { var k = r as SkinnedMeshRenderer; if (k != null) k.updateWhenOffscreen = true; }
+    }
+
     /// <summary>Name of the still picture that fits what the animal does.</summary>
     public string FarPose()
     {

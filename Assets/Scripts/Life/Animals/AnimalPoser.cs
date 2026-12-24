@@ -325,7 +325,7 @@ public sealed class AnimalPoser
         float beat = sp.id == "eagle" ? 2.1f : sp.id == "egret" ? 2.6f : sp.id == "hoopoe" ? 5f : sp.id == "chicken" ? 7f : 6f;
         if (FlyNow > 0.01f) wingPhase += dt * beat * Mathf.Clamp01(Flap); wingPhase -= Mathf.Floor(wingPhase);
         float feed = Ease(GrazeNow) * (1f - fly), peck = feed * (0.55f + 0.45f * Mathf.Clamp01(Mathf.Sin(time * 3.1f + seed * 9f) * 2f + 0.8f));
-        float pitch = peck * (sp.id == "egret" ? 16f : 30f) * (1f - go * 0.4f) - fly * climbNow + fly * 4f;
+        float pitch = peck * (sp.id == "egret" ? 44f : sp.id == "hoopoe" ? 46f : 32f) * (1f - go * 0.4f) - fly * climbNow + fly * 4f;
         float flap = Mathf.Sin(wingPhase * tau), sink = lie * L * 0.66f;
         float knees = go > 0f ? L * (1f - Mathf.Sqrt(1f - Mathf.Min(0.8f, A * A / (L * L)))) + 0.045f * L * go : 0f;    // short straight legs: walks with bent knees or the feet would leave the ground
         var off = new Vector3(0f, -sink - knees + go * Mathf.Abs(Mathf.Sin(Phase * tau)) * 0.03f * L - fly * flap * Flap * 0.05f * L, 0f);
