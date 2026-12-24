@@ -103,7 +103,7 @@ public class InteractionController : MonoBehaviour
         for (int i = 0; i < n; i++)
         {
             var c = between[i].collider;
-            if (c == null || c is CharacterController || c.GetComponentInParent<IInteractable>() != null || (CozyFx.Player != null && c.transform.IsChildOf(CozyFx.Player.root))) continue;
+            if (c == null || c is CharacterController || c.GetComponentInParent<IInteractable>() != null || (CozyFx.Player != null && c.transform.IsChildOf(CozyFx.Player))) continue;
             return true;
         }
         return false;
