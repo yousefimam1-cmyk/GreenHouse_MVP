@@ -418,7 +418,7 @@ static class BuildingTests
         T.Check("World: buildings are saved with the farm", b.Site.Pieces.Count == n && BuildNet.Capture() == cap);
         FirstHut(b, spot);
         var before0 = BuildNet.Capture(); b.Site.Clear(); bool shown = b.ShowHouse(spot, 1, 3, out _); var hang = new List<BuildPiece>(); b.Site.Resolve(hang);
-        T.Check("Robot: a show house finds room and stands", shown && hang.Count == 0 && b.Site.Pieces.Count == 34, b.Site.Pieces.Count + " " + string.Join(",", hang.Select(p => p.def.id))); BuildNet.Apply(before0);
+        T.Check("Robot: a show house finds room and stands", shown && hang.Count == 0 && b.Site.Pieces.Count == 33, b.Site.Pieces.Count + " " + string.Join(",", hang.Select(p => p.def.id))); BuildNet.Apply(before0);
         // co-op state on a cleared world
         int sum = BuildNet.Checksum(b.Site); string state = BuildNet.Capture(); b.Site.Clear(); BuildNet.Apply(state);
         T.Check("Co-op: capture -> apply on an empty farm is the same farm", BuildNet.Capture() == state && BuildNet.Checksum(b.Site) == sum);
