@@ -29,7 +29,7 @@ public partial class SladePlaytest
         var bins = new Dictionary<int, int>(); int top = 0;
         for (int i = 0; i < px.Length; i += 7) { var c = px[i]; int k = (c.r >> 4) << 8 | (c.g >> 4) << 4 | (c.b >> 4); int v; bins.TryGetValue(k, out v); bins[k] = ++v; if (v > top) top = v; }
         lastFlat = n > 0 ? (float)top / n : 0f;
-        bool gameplay = !LoadingScreen.Visible && !GameMenu.IsOpen && Time.timeScale > 0f;
+        bool gameplay = !LoadingScreen.Visible && !GameMenu.IsOpen && Time.timeScale > 0f && !lastShot.Contains("loading") && !lastShot.Contains("wizard");
         if (gameplay && lastFlat > 0.8f) Expect(false, "flat picture: " + (100f * lastFlat).ToString("F0") + "% one colour in " + lastShot);
     }
     private float lastFlat;

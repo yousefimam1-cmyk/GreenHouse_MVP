@@ -222,7 +222,10 @@ public class HdrpLook : MonoBehaviour
 
     /// <summary>Times the ambient guard had to act (tests, diagnostics).</summary>
     public int AmbientHeals { get; private set; }
-    private int reEnableIn;
+    private int reEnableIn, guardQuiet;
+    /// <summary>Frames the guard waits after a repair before it looks again (HDRP needs a few frames to make the new probe; without
+    /// the wait the guard re-registered the volume up to 27 times in the first second after loading).</summary>
+    public const int GuardQuietFrames = 20;
 
     /// <summary>The sky's ambient light may never be many times brighter than the sky itself.</summary>
     public static bool AmbientIsBroken(float probeL0, float brightestSky) => probeL0 > brightestSky * 8f + 0.5f || float.IsNaN(probeL0) || float.IsInfinity(probeL0);
@@ -236,7 +239,8 @@ public class HdrpLook : MonoBehaviour
     private void GuardAmbient()
     {
         if (Environment == null) return;
-        if (reEnableIn > 0) { if (--reEnableIn == 0) Environment.enabled = true; return; }
+        if (reEnableIn > 0) { if (--reEnableIn == 0) { Environment.enabled = true; guardQuiet = GuardQuietFrames; } return; }
+        if (guardQuiet > 0) { guardQuiet--; return; }
         var sh = RenderSettings.ambientProbe;
         float l0 = Mathf.Max(sh[0, 0], Mathf.Max(sh[1, 0], sh[2, 0]));
         float sky = Mathf.Max(skyTop.maxColorComponent, Mathf.Max(skyMid.maxColorComponent, skyLow.maxColorComponent));
