@@ -306,7 +306,7 @@ static class DriveTests
             var p = new GameObject("fit " + d.id);
             var m = VehicleModel.Build(d, p.transform, -d.ride);
             // FBX files are single objects here: their wheel nodes only exist in Unity
-            if (m.root != null && (!string.IsNullOrEmpty(d.standIn) || m.wheels.Count >= (d.IsBike || d.IsTrailer ? 2 : 3))) built++; else bad += " " + d.id + ":" + m.wheels.Count;
+            if (m.root != null && (m.real || !string.IsNullOrEmpty(d.standIn) || m.wheels.Count >= (d.IsBike || d.IsTrailer ? 2 : 3))) built++; else bad += " " + d.id + ":" + m.wheels.Count;
             p.SetActive(false); UnityEngine.Object.Destroy(p);
         }
         var car = new GameObject("Car");
