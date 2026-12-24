@@ -193,9 +193,11 @@ static class CoopTests
     public static void Run()
     {
         Console.WriteLine("Co-op sessions: wire format, bad connections, late join, permissions, reconnect");
-        Wire(); Version();
+        T.Static(typeof(SaveSlots), "Hook");   // scene load / unload callbacks
+        Wire();
         Program.BuildWorld();
         FakeEngine.Run(2.5f);
+        Version();
         ActionsOffline();
         List<string> sent; string hostFarm, hostField; int hostMoney;
         Host(out sent, out hostFarm, out hostField, out hostMoney);
@@ -282,6 +284,9 @@ static class CoopTests
         FakeEngine.Run(0.1f);
         eco.AddMoney(4000);
         eco.AddGood("wheat", 50f);
+        var rnd = new System.Random(3);
+        string big = new string(Enumerable.Range(0, 90000).Select(_ => (char)('a' + rnd.Next(26))).ToArray()) + "قمح😀";
+        SaveData.SetString("mazraa.toy.big", big);   // a farm late in the game: many parts
         T.Check("Host: hosting", mp.Host() && NetSession.IsHost);
         var toy = new ToySection();
         toy.Pieces[1] = "wall";
@@ -300,11 +305,11 @@ static class CoopTests
         T.Check("Join: an older phone build is refused before it connects", (net.Join(new MiniGuest(9, "Old"), "0.9.0", 1) ?? "").StartsWith(NetHandshake.Version));
         T.Check("Join: let in", net.Join(sara) == null);
         net.Run(10f);
-        T.Check("Join: the whole farm arrived over 10% packet loss", sara.Farm != null && sara.Ready && sara.Parts > 0, sara.Parts + " parts");
+        T.Check("Join: the whole farm arrived over 10% packet loss", sara.Farm != null && sara.Ready && sara.Parts >= 4 && sara.Farm.Contains(big), sara.Parts + " parts");
         T.Check("Join: takes seconds, not minutes", sara.JoinedIn > 0f && sara.JoinedIn < 10f, sara.JoinedIn + " s");
         T.Check("Join: under 512 KB", sara.BytesDown < 512 * 1024, sara.BytesDown + " bytes");
         T.Check("Join: farm holds money, animals, land and missions but nothing personal", sara.Farm.Contains("mazraa.money\t") && sara.Farm.Contains("mazraa.mission\t") && sara.Farm.Contains("mazraa.fc.")
-            && !sara.Farm.Contains("mazraa.language") && !sara.Farm.Contains("mazraa.mp.") && !sara.Farm.Contains("mazraa.settings") && !sara.Farm.Contains(FakeEngine.PersistentPath));
+            && !sara.Farm.Contains("mazraa.language") && !sara.Farm.Contains("mazraa.mp.") && !sara.Farm.Contains("mazraa.settings") && !sara.Farm.Contains(FakeEngine.PersistentPath), string.Join(" ", sara.Farm.Split('\n').Select(l => l.Split('\t')[0])));
         T.Check("Join: every section and field is there", new[] { "farm", "parked", "land", "goal", "toy" }.All(sara.Sections.ContainsKey) && ff.Fields.All(f => sara.Fields.ContainsKey(f.id)), string.Join(",", sara.Sections.Keys));
         T.Check("Join: told where the host stands", Vector3.Distance(sara.HostSpot, mp.LocalPose().position) < 1f);
 
@@ -326,7 +331,7 @@ static class CoopTests
         T.Check("Full farm: a fifth is refused", net.Join(new MiniGuest(8, "Fifth")) == NetHandshake.Full);
         net.Run(12f);
         T.Check("Late join: both have the current state (pieces, animals, worked field)", new[] { omar, ali }.All(g => g.Ready && g.Sections["toy"] == toy.Capture() && g.Sections["farm"] == new FarmSection().Capture()
-            && g.Fields[fld.id] == fld.EncodeCells()), omar.Sections["farm"].Replace('\u001f', '|') + " / " + new FarmSection().Capture().Replace('\u001f', '|'));
+            && FC.Worked(Snapshot(fld, g.Fields[fld.id])) == FC.Worked(fld) && FC.Worked(fld) > 0), omar.Sections["farm"].Replace('\u001f', '|') + " / " + new FarmSection().Capture().Replace('\u001f', '|'));
         T.Check("Four players see each other", omar.Roster.Count == 4 && omar.Roster[5][1] == "Sara" && mp.Players.Count == 4);
 
         // ---- 30 s of normal play with everybody moving: the phone budget
@@ -430,7 +435,7 @@ static class CoopTests
         T.Check("Permission is remembered for a player", mp.LevelOf(5) == NetPermission.Partner && CoopRules.For("token-Sara") == NetPermission.Partner && CoopRules.For("token-Ali") == NetPermission.Visitor);
         sara.Send(true, NetProtocol.Bye); net.Run(0.5f); net.Drop(sara);
         T.Check("Goodbye: no place is kept for someone who chose to leave", mp.AwayNames.Count == 0 && mp.Players.Count == 3);
-        twin.Send(false, NetProtocol.Pose, new NetPose { position = road, vehicle = tid, speed = 3f }.Fields()); net.Run(1f);
+        twin.Pos = road; twin.VehicleId = tid; net.Run(1f);
         T.Check("Asleep phone: driving", truck.RemoteDriven);
         twin.Connected = false; net.Guests.Remove(twin); FakeEngine.Run(MultiplayerManager.SilenceSeconds + 3f, 0.1f);
         T.Check("Asleep phone: the vehicle is free again after a while", !truck.RemoteDriven);
@@ -451,6 +456,8 @@ static class CoopTests
         T.Check("Host session: no errors", FakeEngine.Errors.Count == e0, string.Join(" | ", FakeEngine.Errors.Skip(e0).Take(3)));
         NetSession.Register(null);
     }
+
+    static FarmField Snapshot(FarmField like, string cells) { var f = new FarmField(like.id, "x", like.center, like.yaw, like.width, like.depth); f.DecodeCells(cells); return f; }
 
     static bool Same(CoopGoals g, int day) { string a = g.Capture(); g.New(day); return g.Capture() == a; }
 

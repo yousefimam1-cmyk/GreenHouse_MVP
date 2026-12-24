@@ -425,7 +425,7 @@ public partial class MultiplayerManager
             if (vehicle == null || tb <= 0f) return;
             float k = Mathf.Clamp((now - Delay - ta) / Mathf.Max(0.02f, tb - ta), 0f, 1.5f);   // a little past the last pose, then wait
             if (Mathf.Abs(b.speed) < 0.2f) k = Mathf.Min(k, 1f);
-            vehicle.ApplyRemotePose(Vector3.LerpUnclamped(a.position, b.position, k), Mathf.LerpAngle(a.yaw, b.yaw, Mathf.Min(k, 1f)), b.speed);
+            vehicle.ApplyRemotePose(a.position + (b.position - a.position) * k, Mathf.LerpAngle(a.yaw, b.yaw, Mathf.Min(k, 1f)), b.speed);
         }
     }
 
