@@ -16,9 +16,11 @@ for i in $(seq 1 24); do
   pid=$(adb shell pidof $pkg | tr -d '\r')
   echo "$((i*20)) s: pid ${pid:-GONE}" | tee -a "$out/smoke.txt"
   [ -n "$pid" ] || { alive=0; break; }
-  case $i in 2|5|8|11|12|15|16|19|20|24) timeout 60 adb exec-out screencap -p > "$out/s$(printf %03d $((i*20))).png";; esac
-  # title -> main menu -> first entry: long presses, the emulator draws only a few frames a second
-  case $i in 6|9|13|17) adb shell input swipe 1200 700 1201 701 900;; esac
+  case $i in 2|5|7|8|10|12|14|15|17|20|22|24) timeout 60 adb exec-out screencap -p > "$out/s$(printf %03d $((i*20))).png";; esac
+  # title: tap; then Career, the first slot and what follows it: always the first row (screen 2400 x 1080, long presses: few frames a second)
+  case $i in 6|9|11|13) if [ $i = 6 ]; then y=700; else y=330; fi; adb shell input swipe 700 $y 701 $((y+1)) 900;; esac
+  # in the farm: walk forward with the left stick, look right with the other thumb
+  case $i in 18|19) adb shell input swipe 300 750 300 600 6000;; 21) adb shell input swipe 1500 500 1900 500 1500;; esac
 done
 adb shell 'cat /data/anr/* 2>/dev/null' | head -200 > "$out/anr.txt"
 adb shell dumpsys meminfo $pkg > "$out/meminfo.txt" 2>&1
