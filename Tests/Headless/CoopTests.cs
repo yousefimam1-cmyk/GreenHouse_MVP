@@ -577,7 +577,7 @@ static class CoopTests
                 for (int g = 1; g <= 2; g++) if (m.Groups[g].Success && !Loc.HasTranslation(m.Groups[g].Value)) miss.Add(m.Groups[g].Value);
         foreach (NetPermission p in Enum.GetValues(typeof(NetPermission))) foreach (var s in new[] { CoopRules.Label(p), CoopRules.Describe(p) }) if (!Loc.HasTranslation(s)) miss.Add(s);
         for (int i = 0; i < CoopRoles.Count; i++) if (!Loc.HasTranslation(CoopRoles.Label((CoopRole)i))) miss.Add(CoopRoles.Label((CoopRole)i));
-        foreach (var s in new[] { NetActions.NoPermission, NetSession.HostOnly, "Too far away", "Someone is already driving this", "This can't be done here", "A crop is growing here - only a partner may plough it in" }) if (!Loc.HasTranslation(s)) miss.Add(s);
+        foreach (var s in new[] { NetActions.NoPermission, NetSession.HostOnlyText, "Too far away", "Someone is already driving this", "This can't be done here", "A crop is growing here - only a partner may plough it in" }) if (!Loc.HasTranslation(s)) miss.Add(s);
         T.Check("Every new co-op text has Arabic", miss.Count == 0, string.Join(" | ", miss.Distinct()));
     }
 }

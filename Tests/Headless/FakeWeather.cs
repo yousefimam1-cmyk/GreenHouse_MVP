@@ -4,8 +4,6 @@ using System.Collections.Generic;
 
 namespace UnityEngine
 {
-    public struct Keyframe { public float time, value; public Keyframe(float t, float v) { time = t; value = v; } }
-    public class AnimationCurve { public Keyframe[] keys; public AnimationCurve(params Keyframe[] k) { keys = k; } }
     public struct GradientColorKey { public Color color; public float time; public GradientColorKey(Color c, float t) { color = c; time = t; } }
     public struct GradientAlphaKey { public float alpha, time; public GradientAlphaKey(float a, float t) { alpha = a; time = t; } }
     public class Gradient { public GradientColorKey[] colorKeys; public GradientAlphaKey[] alphaKeys; public void SetKeys(GradientColorKey[] c, GradientAlphaKey[] a) { if (c.Length > 8 || a.Length > 8) throw new System.ArgumentException("a Unity gradient has at most 8 keys"); colorKeys = c; alphaKeys = a; } }
@@ -36,7 +34,6 @@ namespace UnityEngine
     }
     public partial class ParticleSystemRenderer { public float velocityScale, maxParticleSize; }
     public partial struct Color { public static Color operator +(Color a, Color b) => new Color(a.r + b.r, a.g + b.g, a.b + b.b, a.a + b.a); }
-    public partial struct Color32 { public static implicit operator Color32(Color c) => new Color32((byte)(Mathf.Clamp01(c.r) * 255f), (byte)(Mathf.Clamp01(c.g) * 255f), (byte)(Mathf.Clamp01(c.b) * 255f), (byte)(Mathf.Clamp01(c.a) * 255f)); }
     public partial class Shader
     {
         private static readonly Dictionary<string, int> ids = new Dictionary<string, int>(); private static readonly List<string> names = new List<string>();
@@ -52,12 +49,5 @@ namespace UnityEngine
     public partial class Texture2D { public Texture2D(int w, int h, TextureFormat f, bool mips, bool linear) : this(w, h, f, mips) { } }
     public partial struct Quaternion
     {
-        public static Quaternion FromToRotation(Vector3 a, Vector3 b)
-        {
-            a = a.normalized; b = b.normalized; float d = Vector3.Dot(a, b);
-            if (d < -0.9999f) return new Quaternion(1f, 0f, 0f, 0f);
-            Vector3 c = Vector3.Cross(a, b); float w = 1f + d, l = (float)System.Math.Sqrt(c.x * c.x + c.y * c.y + c.z * c.z + w * w);
-            return new Quaternion(c.x / l, c.y / l, c.z / l, w / l);
-        }
     }
 }

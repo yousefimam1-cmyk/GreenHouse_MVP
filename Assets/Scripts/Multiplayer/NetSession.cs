@@ -116,13 +116,13 @@ public static class NetSession
     public static int SpendCap = int.MaxValue;
 
     /// <summary>Loc key: a guest tried something that isn't shared over the network yet.</summary>
-    public const string HostOnly = "Only the host can do this on a shared farm";
+    public const string HostOnlyText = "Only the host can do this on a shared farm";
 
     /// <summary>First line of anything that spends, sells or changes property outside NetActions: true (with a message) for a guest.</summary>
     public static bool GuestBlocked()
     {
         if (!IsClient) return false;
-        Alert(HostOnly);
+        Alert(HostOnlyText);
         return true;
     }
 
