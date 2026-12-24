@@ -181,12 +181,15 @@ public sealed class AnimalPoser
         float elbow = L; foreach (var g in legs) if (g.fore) elbow = Mathf.Min(elbow, bones[g.m].pos.y);
         float drop = lie * (elbow - 0.115f * L) + go * 0.022f * L;
         float bob = go * (Mathf.Sin(ph2 + 0.6f) * Mathf.Lerp(0.010f, 0.030f, trotNow) * (1f - gallopNow) + Mathf.Sin(Phase * tau) * 0.045f * gallopNow) * L;
-        float pitch = gallopNow * go * Mathf.Sin(Phase * tau + 1.2f) * 5f - sit * 30f + Mathf.Sin(lie * Mathf.PI) * (sp.kind == AnimalKind.Quadruped ? 9f : 0f);   // down on the knees first
+        float pitch = gallopNow * go * Mathf.Sin(Phase * tau + 1.2f) * 5f + Mathf.Sin(lie * Mathf.PI) * (sp.kind == AnimalKind.Quadruped ? 9f : 0f);   // down on the knees first
         float roll = go * Mathf.Sin(Phase * tau) * (sp.pace ? 2.6f : 1.6f) * (1f - gallopNow) + lie * 7f * (seed > 0.5f ? 1f : -1f);
         Vector3 hipPos = hips >= 0 ? bones[hips].pos : Vector3.zero, bodyPos = bones[body].pos;
-        float sitDrop = 0f;
-        if (sit > 0f) { var h0 = Rx(-30f * sit) * (hipPos - bodyPos) + bodyPos; sitDrop = 0f; float want = 0.36f * L; float hy = h0.y; sitDrop = sit * (hy - Mathf.Lerp(hipPos.y, want, sit)); }
-        var off = new Vector3(0f, breathe - drop + bob - sitDrop, 0f);
+        var off = new Vector3(0f, breathe - drop + bob, 0f);
+        if (sit > 0f && chest >= 0)
+        {   // haunches down, shoulders where they were
+            Vector3 cp = bones[chest].pos; float dz = Mathf.Max(0.02f, cp.z - hipPos.z), low = Mathf.Clamp((hipPos.y - 0.40f * L) / dz, 0f, 0.80f);
+            pitch -= Mathf.Asin(low) * Mathf.Rad2Deg * sit; Vector3 now = Rx(pitch) * (cp - bodyPos) + bodyPos; off += new Vector3(0f, cp.y - now.y - 0.03f * L, cp.z - now.z) * sit;
+        }
         MoveBody(off, Rx(pitch) * Rz(roll));
         float bend = Mathf.Clamp(turnNow, -90f, 90f) * 0.10f;
         Quaternion hipL = Ry(-bend) * Rx(-gallopNow * go * Mathf.Sin(Phase * tau) * 6f), chL = Ry(bend * 0.6f);
@@ -213,10 +216,8 @@ public sealed class AnimalPoser
             Vector3 hip = bodyPos + off + rb * (pp - bodyPos + (g.fore ? chL : hipL) * (g.hip - pp));
             float parentA = pitch + (g.fore ? 0f : -gallopNow * go * Mathf.Sin(Phase * tau) * 6f);
             var foot = new Vector2(g.j3.x + y, g.j3.y + z);
-            if (sit > 0f && !g.fore) foot = new Vector2(g.j3.x, Mathf.Lerp(foot.y, g.j3.y + 0.30f * L, sit));
-            if (sit > 0f && g.fore) foot = new Vector2(foot.x, foot.y + 0.02f * L * sit);
             float ca = g.a2 + cannon * go, ha = g.a3 + hoof;
-            if (sit > 0f && !g.fore) { ca = Mix(ca, 28f, sit); foot = new Vector2(Mathf.Lerp(foot.x, 0.05f * L, sit), foot.y); ha = Mix(ha, 4f, sit); }
+            if (sit > 0f && !g.fore) { ca = Mix(ca, 10f, sit); foot = new Vector2(Mathf.Lerp(foot.x, 0.06f * L, sit), Mathf.Lerp(foot.y, hip.z + 0.40f * L, sit)); ha = Mix(ha, 6f, sit); }
             var ankle = Sub(foot, Mul(Dir(ca), g.l2));
             Vector2 h2 = YZ(hip), to = Sub(ankle, h2);
             float d = Mathf.Clamp(Len(to), Mathf.Abs(g.l0 - g.l1) + 1e-3f, (g.l0 + g.l1) * 0.9995f);
