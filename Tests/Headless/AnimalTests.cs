@@ -112,10 +112,10 @@ static class AnimalTests
             {
                 foreach (float v in new[] { sp.walk, 0.95f * Mathf.Sqrt(9.81f * q.LegLength) })
                 {
-                    float slip = 0f, under = 0f, lift = 0f, dt = 1f / 60f; int held = 0; q.Speed = v; for (int i = 0; i < 180; i++) { root.position = root.position + root.forward * (v * dt); q.Tick(dt); }
+                    float slip = 0f, under = 0f, lift = 0f, dt = q.LegLength < 0.4f ? 1f / 240f : 1f / 60f; int held = 0; q.Speed = v; for (int i = 0; i < 180; i++) { root.position = root.position + root.forward * (v * dt); q.Tick(dt); }
                     var prev = Enumerable.Range(0, q.LegCount).Select(i => root.TransformPoint(q.Foot(i, root))).ToArray();
                     var down = new int[q.LegCount]; var speeds = new List<float>[q.LegCount]; for (int l = 0; l < q.LegCount; l++) speeds[l] = new List<float>();
-                    for (int i = 0; i < 240; i++)
+                    for (int i = 0; i < 480; i++)
                     {
                         root.position = root.position + root.forward * (v * dt); q.Tick(dt);
                         for (int l = 0; l < q.LegCount; l++)
