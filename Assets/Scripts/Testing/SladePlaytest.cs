@@ -22,7 +22,7 @@ using UnityEngine.Rendering;
 public partial class SladePlaytest : MonoBehaviour
 {
     private class Issue { public string kind, detail, step, shot; public int count = 1; }
-    private class StepResult { public string name, status = "pass", error = ""; public float seconds, fps; public List<string> notes = new List<string>(), shots = new List<string>(); }
+    private class StepResult { public string name, status = "pass", error = ""; public float seconds, fps; public bool helped; public List<string> notes = new List<string>(), shots = new List<string>(), wrong = new List<string>(); }
     private class StepFail : Exception { public StepFail(string m) : base(m) { } }
 
     private string dir, scenario = "smoke", lang = "en";
@@ -107,18 +107,28 @@ public partial class SladePlaytest : MonoBehaviour
             yield return cur;
         }
         ReleaseAll();
-        if (step.status != "pass") { yield return null; yield return RawShot(name + "_" + step.status.ToUpperInvariant()); }
+        if (step.wrong.Count > 0)
+        {   // the step did what it should, but something wrong was seen on the way: that is not a pass
+            if (step.status == "pass") step.status = "fail";
+            step.error += (step.error == "" ? "" : " | ") + step.wrong.Count + " wrong: " + string.Join("; ", step.wrong.GetRange(0, Mathf.Min(4, step.wrong.Count)).ToArray());
+        }
+        if (step.status == "pass" && step.helped) step.status = "helped";   // worked only because the robot helped itself: no proof for a player
+        if (step.status != "pass" && step.status != "helped") { yield return null; yield return RawShot(name + "_" + step.status.ToUpperInvariant()); }
         step.seconds = Time.realtimeSinceStartup - t0;
         step.fps = (Time.renderedFrameCount - f0) / Mathf.Max(0.01f, step.seconds);
         Debug.Log("[Playtest] <<< " + name + " " + step.status + " " + step.seconds.ToString("F0") + "s " + step.error);
         WriteResults(false);
     }
 
-    private void Note(string s) { step.notes.Add(s); Debug.Log("[Playtest] note: " + s); }
+    private void Note(string s) { step.notes.Add(s); if (s.StartsWith("robot help")) step.helped = true; Debug.Log("[Playtest] note: " + s); }
     private static void Fail(string s) { throw new StepFail(s); }
     private static void Need(bool ok, string what) { if (!ok) throw new StepFail(what); }
     /// <summary>A wrong thing that does not stop the step.</summary>
     private void Expect(bool ok, string what) { if (!ok) { step.status = "fail"; step.error += (step.error == "" ? "" : " | ") + what; Debug.Log("[Playtest] expected: " + what); } }
+
+    /// <summary>Kinds that make a step fail even when it did its job. The others (stuck, floating, under-ground) are suspects: look at the picture.</summary>
+    private static readonly string[] Hard = { "exception", "error", "pink", "black-picture", "white-picture", "flat-picture", "camera-inside", "film-blocked", "material", "terrain-material", "ui-overlap", "ui-off-screen", "ui-truncated",
+        "ui-text-taller-than-box", "ui-text-wider-than-box", "missing-glyph", "wrong-currency", "nan", "fell-through", "wedged", "not-translated", "feel" };
 
     private void AddIssue(string kind, string detail)
     {
@@ -127,6 +137,7 @@ public partial class SladePlaytest : MonoBehaviour
         i = new Issue { kind = kind, detail = detail, step = step.name, shot = lastShot };
         issueByKey[key] = i;
         if (issues.Count < 600) issues.Add(i);
+        if (Array.IndexOf(Hard, kind) >= 0) step.wrong.Add(kind + ": " + (detail.Length > 150 ? detail.Substring(0, 150) : detail));
     }
 
     private void OnLog(string msg, string stack, LogType type)
@@ -191,7 +202,7 @@ public partial class SladePlaytest : MonoBehaviour
         yield return Frames(settle);
         yield return RawShot(name);
         if (checkUi) CheckUi();
-        CheckPlayer();
+        CheckPlayer(); CheckView();
         OnDemandRendering.renderFrameInterval = was;
     }
 
