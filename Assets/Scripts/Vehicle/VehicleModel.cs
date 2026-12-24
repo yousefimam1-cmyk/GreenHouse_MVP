@@ -11,8 +11,8 @@ using UnityEngine;
 public class VehicleModel
 {
     /// <summary>Sizes measured on the finished model (&lt;Id&gt;.json next to it); they win over the catalogue.</summary>
-    [Serializable]
-    public class Manifest { public float length, width, height, wheelbase, wheelRadius; }
+    [Serializable] public class ManifestSize { public float length, width, height; }
+    [Serializable] public class Manifest { public ManifestSize size; public float wheelbase, track, wheelRadius, wheelWidth, massEmptyKg, massFullKg; }
 
     public GameObject root;
     public bool real;                                   // the vehicle's own model (not a stand-in)
@@ -42,9 +42,15 @@ public class VehicleModel
         Manifest m = null;
         try { m = JsonUtility.FromJson<Manifest>(t.text); } catch (Exception e) { Debug.LogWarning("[Vehicles] " + d.model + ".json: " + e.Message); }
         if (m == null) return;
-        if (m.length > 1f && m.length < 20f) d.length = m.length;
-        if (m.width > 0.4f && m.width < 5f) d.width = m.width;
-        if (m.height > 0.5f && m.height < 6f) d.height = m.height;
+        if (m.size != null)
+        {
+            float wide = m.size.width;                                       // with the mirrors: the body is as wide as the wheels
+            if (m.track > 0.4f) wide = Mathf.Min(wide, m.track + m.wheelWidth + 0.14f);
+            if (m.size.length > 1f && m.size.length < 20f) d.length = m.size.length;
+            if (wide > 0.4f && wide < 5f) d.width = wide;
+            if (m.size.height > 0.5f && m.size.height < 6f) d.height = m.size.height;
+        }
+        if (d.sale && m.massEmptyKg > 60f && m.massEmptyKg < 30000f) { d.mass = m.massEmptyKg; if (m.massFullKg > m.massEmptyKg) d.payload = m.massFullKg - m.massEmptyKg; }
         if (m.wheelbase > 0.8f && m.wheelbase < 12f) d.wheelbase = m.wheelbase;
         if (m.wheelRadius > 0.15f && m.wheelRadius < 1.5f) d.wheelRadius = m.wheelRadius;
     }

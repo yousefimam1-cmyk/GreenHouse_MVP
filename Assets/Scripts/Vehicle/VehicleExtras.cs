@@ -84,7 +84,7 @@ public abstract partial class Vehicle
         if (GameInput.Pressed(GameAction.VehicleCamera) || (free && pad.rightShoulder.wasPressedThisFrame)) { rig.Next(); Alert(Loc.T(VehicleCamera.Name(rig.View))); }
         SetHorn(GameInput.Held(GameAction.Horn) || (free && pad.leftShoulder.isPressed));
         if (GameInput.Pressed(GameAction.VehicleLights)) { Lights = (LightMode)(((int)Lights + 1) % 4); Alert(Loc.T(LightName(Lights))); }
-        if (GameInput.Pressed(GameAction.VehicleRadio)) NextStation();
+        if (GameInput.Pressed(GameAction.Radio)) NextStation();
         if (GameInput.Pressed(GameAction.HitchTrailer)) ToggleTrailer();
     }
 
