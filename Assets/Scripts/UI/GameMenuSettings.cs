@@ -113,6 +113,7 @@ public partial class GameMenu
             Toggle(() => UiText.T("Crops wither when dry"), () => GameSettings.Withering, v => GameSettings.Withering = v),
             Toggle(() => UiText.T("Weeds"), () => GameSettings.Weeds, v => GameSettings.Weeds = v),
             Toggle(() => UiText.T("Plowing required"), () => GameSettings.PlowingRequired, v => GameSettings.PlowingRequired = v),
+            Toggle(() => UiText.T("Energy, heat and thirst"), () => GameSettings.BodyNeeds, v => GameSettings.BodyNeeds = v),
             Toggle(() => UiText.T("Helpers buy seeds"), () => GameSettings.HelperRefill, v => GameSettings.HelperRefill = v),
             MenuRow.Setting(() => UiText.T("Ambient life"), () => UiText.T(GameSettings.DensityNames[GameSettings.AmbientDensity]), d => GameSettings.AmbientDensity = (GameSettings.AmbientDensity + d + 4) % 4),
             Toggle(() => UiText.T("Help hints"), () => GameSettings.ShowHints, v => GameSettings.ShowHints = v),

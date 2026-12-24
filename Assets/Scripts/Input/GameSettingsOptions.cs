@@ -45,6 +45,8 @@ public static partial class GameSettings
     public static bool Weeds { get => GetB("weeds", true); set => SetB("weeds", value); }
     /// <summary>Soil compaction lowers yields until the field is ploughed deep (Soil model).</summary>
     public static bool PlowingRequired { get => GetB("plowing", true); set => SetB("plowing", value); }
+    /// <summary>Energy, heat and thirst on foot (PlayerNeeds): a gentle rhythm; off = never tired, hot or thirsty.</summary>
+    public static bool BodyNeeds { get => GetB("bodyNeeds", true); set => SetB("bodyNeeds", value); }
     /// <summary>Hired field hands buy seeds themselves when the store is empty.</summary>
     public static bool HelperRefill { get => GetB("helperRefill", false); set => SetB("helperRefill", value); }
     /// <summary>Ambient people / animals around the farm: 0 Off, 1 Low, 2 Medium, 3 High.</summary>
@@ -60,7 +62,7 @@ public static partial class GameSettings
 
     public static void ResetGameDefaults()
     {
-        Delete("timeScale", "dayMinutes", "autosave", "withering", "weeds", "plowing", "helperRefill", "ambientDensity", "hints", "cameraShake", "tutorials", "cutscenes", "daySummary",
+        Delete("timeScale", "dayMinutes", "autosave", "withering", "weeds", "plowing", "bodyNeeds", "helperRefill", "ambientDensity", "hints", "cameraShake", "tutorials", "cutscenes", "daySummary",
             "gearbox", "lowTyres", "autoEngine");
     }
 

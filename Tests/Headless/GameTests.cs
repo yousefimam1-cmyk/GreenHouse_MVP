@@ -590,6 +590,8 @@ static class Program
         var pad = new UnityEngine.InputSystem.Gamepad { name = "DualSenseGamepadHID", displayName = "DualSense Wireless Controller" };
         UnityEngine.InputSystem.Gamepad.current = pad;
         PressPad(pad.buttonWest);
+        bool craftOpen = CraftPage.IsOpen; PressPad(pad.buttonEast);
+        T.Check("X / Square on foot opens the crafting page, B / Circle closes it", craftOpen && !CraftPage.IsOpen);
         T.Check("Using a DualSense switches glyphs to PlayStation", GameInput.UsingGamepad && GameInput.IsPlayStation);
         var mouse = new UnityEngine.InputSystem.Mouse(); UnityEngine.InputSystem.Mouse.current = mouse;
         PressPad(mouse.leftButton);
@@ -1184,6 +1186,7 @@ static class Program
         CoopTests.Run();       // co-op over a bad connection: late join, permissions, reconnect, budget (Tests/Headless/CoopTests.cs)
         TouchTests.Scene();    // phone and tablet layer in the running farm
         BuildingTests.Run();   // free building: snap, support, undo, save, blueprints, 2,000 parts (Tests/Headless/BuildingTests.cs)
+        CraftTests.Run();        // gathering, crafting, food and needs (Tests/Headless/CraftTests.cs)
         PlaythroughTests.Run();   // whole careers as three kinds of player + the fixes they led to (Tests/Headless/PlaythroughTests.cs)
         AudioTests.Run();      // score state machine, silences, ducking, places, no doubled music after loading (Tests/Headless/AudioTests.cs)
 
