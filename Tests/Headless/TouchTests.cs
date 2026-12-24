@@ -189,7 +189,7 @@ static class TouchTests
         var c = core.Layout.Get(TouchButton.Context).Center;
         core.Process(F(5, c.x, c.y, FingerPhase.Down), 1f); core.Process(new List<Finger>(), 1.6f); core.Process(F(5, c.x, c.y, FingerPhase.Up), 1.7f);
         T.Check("Long press: hold once, then no tap", ev.SequenceEqual(new[] { "Context Down", "Context Hold", "Context Up" }), string.Join(",", ev));
-        ev.Clear(); core.Process(F(6, c.x, c.y, FingerPhase.Down), 2f); core.Release(); core.Process(F(6, c.x, c.y, FingerPhase.Up), 2.1f);
+        core.Process(F(2, 1540, 690, FingerPhase.Up), 1.9f); ev.Clear(); core.Process(F(6, c.x, c.y, FingerPhase.Down), 2f); core.Release(); core.Process(F(6, c.x, c.y, FingerPhase.Up), 2.1f);
         T.Check("Leaving the app lets go of every button, and the old finger does nothing more", ev.SequenceEqual(new[] { "Context Down", "Context Up" }) && core.Count == 0, string.Join(",", ev));
 
         var car = new TouchCore { Layout = new TouchLayout(phone, TouchMode.Drive, P()) };

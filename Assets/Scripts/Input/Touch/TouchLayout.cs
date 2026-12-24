@@ -98,7 +98,7 @@ public class TouchLayout
         d = info.Density;
         float want = Mathf.Clamp(prefs.size <= 0 ? 100 : prefs.size, 80, 140) / 100f * (info.Tablet ? 1.15f : 1f);
         // the biggest sizes only where there is room for both thumbs
-        scale = Mathf.Min(want, Mathf.Max(1f, Mathf.Min(info.safe.w / d / 600f, info.safe.h / d / 330f)));
+        scale = Mathf.Min(want, Mathf.Max(1f, Mathf.Min(info.safe.w / d / 640f, info.safe.h / d / 330f)));
         switch (mode)
         {
             case TouchMode.Walk: Top(); Walk(); break;
@@ -291,6 +291,7 @@ public class TouchLayout
         if (n == 0) return;
         float s = S(60f), cx = Safe.x + Safe.w * 0.5f, cy = Safe.y + Safe.h * 0.5f;
         float need = n < 2 ? 0f : (s + Dp(6f)) / (2f * Mathf.Sin(Mathf.PI / n));
+        if (n >= 7) need = Mathf.Max(need, 1.5f * s);   // the corners of the diagonal ones
         float r = Mathf.Min(Mathf.Max(need, Dp(92f)), Safe.h * 0.5f - s * 0.5f - Dp(4f));
         for (int i = 0; i < n; i++)
         {
