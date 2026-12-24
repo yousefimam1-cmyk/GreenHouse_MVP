@@ -117,7 +117,7 @@ static class UxTests
         Loc.SetLanguage(Language.English);
         FakeEngine.Run(0.1f);
         T.Check("ArabicWrapText: English shows the logical text as it is", tmp.text == "<b>T</b>\n" + story + "\n[x]");
-        UnityEngine.Object.Destroy(wgo);
+        UnityEngine.Object.Destroy(go);
 
         Console.WriteLine("UX: easing and tweens");
         T.Check("Ease: curves start at 0 and end at 1", new Func<float, float>[] { UiEase.OutCubic, UiEase.InOutSine, UiEase.OutBack }.All(f => Math.Abs(f(0f)) < 1e-4 && Math.Abs(f(1f) - 1f) < 1e-4));
