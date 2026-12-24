@@ -175,7 +175,7 @@ static class UxTests
 
         Loc.SetLanguage(Language.Arabic);
         {
-            var wgo = new GameObject("wrap"); var tm = wgo.AddComponent<TMPro.TextMeshProUGUI>(); tm.fontSize = 2f; tm.textWrappingMode = TMPro.TextWrappingModes.Normal;
+            var wgo = new GameObject("wrap", typeof(RectTransform)); var tm = wgo.AddComponent<TMPro.TextMeshProUGUI>(); tm.fontSize = 2f; tm.textWrappingMode = TMPro.TextWrappingModes.Normal;
             var guard = wgo.AddComponent<ArabicAutoWrap>(); typeof(ArabicAutoWrap).GetField("text", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(guard, tm);
             string line = ArabicShaper.Shape("خانة فارغة ابدأ مزرعة جديدة من هنا"); tm.text = line;
             tm.rectTransform.sizeDelta = new Vector2(10f, 20f); guard.Apply(); string narrow = tm.text;
