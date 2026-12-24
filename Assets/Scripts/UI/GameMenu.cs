@@ -250,7 +250,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
 
     /// <summary>"Save to slot 1" with what is in it on a second, smaller line.</summary>
     private static string SlotLine(string key, int slot)
-        => Loc.Display(UiText.Raw(key) + " " + slot + (SaveSlots.ActiveSlot == slot ? "  *" : "")) + "\n<size=78%><color=" + UiTheme.DimHex + ">" + Loc.Display(SaveSlots.Describe(slot)) + "</color></size>";
+        => Loc.Display(UiText.Raw(key) + " " + slot + (SaveSlots.ActiveSlot == slot ? "  *" : "")) + "\n<size=78%>" + Loc.Display(SaveSlots.Describe(slot)) + "</size>";
 
     private List<MenuRow> MapRows()
     {
