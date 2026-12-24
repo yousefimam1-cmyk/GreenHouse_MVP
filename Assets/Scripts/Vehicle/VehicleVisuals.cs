@@ -334,7 +334,7 @@ public class VehicleVisuals : MonoBehaviour
         var surf = v.SurfaceNow;
         bool loose = !v.SurfaceWet && (surf == DriveSurface.Sand || surf == DriveSurface.DirtRoad || surf == DriveSurface.Field);
         DustRate = loose ? Mathf.Clamp01((Mathf.Abs(v.Speed) - 1.5f) / 9f) * (surf == DriveSurface.Sand ? 40f : 28f) * (1f + 0.6f * v.Skid) : 0f;
-        var dem = dust.emission; dem.rateOverTime = DustRate;
+        var dem = dust.emission; dem.rateOverTime = MazraaFx.Ready ? 0f : DustRate;   // FarmFx draws the trail at each wheel from DustRate
 
         // The body on its springs: nose up under power, down under the brakes, out of the bend, a dip after a landing. The
         // forces come from the chassis (physics steps), so the picture is as smooth at 144 frames as at 30.

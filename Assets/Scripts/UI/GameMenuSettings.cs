@@ -209,6 +209,7 @@ public partial class GameMenu
             MenuRow.Setting(() => UiText.T("Colour-blind mode"), () => UiText.T(GameSettings.ColorBlindNames[GameSettings.ColorBlindMode]), d => GameSettings.ColorBlindMode = (GameSettings.ColorBlindMode + d + 4) % 4),
             MenuRow.Setting(() => UiText.T("Message duration"), () => Mult(GameSettings.NotificationScale), d => GameSettings.NotificationPercent = GameSettings.Cycle(GameSettings.NotificationPercents, GameSettings.NotificationPercent, d)),
             Toggle(() => UiText.T("Reduce motion"), () => GameSettings.ReduceMotion, v => GameSettings.ReduceMotion = v),
+            Toggle(() => UiText.T("Calm effects (no flashes)"), () => GameSettings.CalmEffects, v => GameSettings.CalmEffects = v),
             Toggle(() => UiText.T("High-contrast menus"), () => GameSettings.HighContrast, v => GameSettings.HighContrast = v),
         };
     }

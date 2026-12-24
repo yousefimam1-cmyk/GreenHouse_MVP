@@ -747,7 +747,7 @@ namespace UnityEngine
     }
     public struct ContactPoint { public Vector3 normal, point; }
     public class Collision { public int contactCount; public Collider collider; public ContactPoint GetContact(int i) => default; }
-    public struct RaycastHit { public Vector3 point, normal; public float distance; public Collider collider; }
+    public struct RaycastHit { public Vector3 point, normal; public float distance; public Collider collider; public Rigidbody rigidbody => null; }
     public struct Ray { public Vector3 origin, direction; }
     public struct LayerMask { public int value; public static implicit operator int(LayerMask m) => m.value; }
     public enum QueryTriggerInteraction { UseGlobal, Ignore, Collide }
@@ -903,16 +903,16 @@ namespace UnityEngine
     public enum ParticleSystemStopBehavior { StopEmittingAndClear }
     public enum ParticleSystemSimulationSpace { Local, World }
     public enum ParticleSystemShapeType { Box }
-    public enum ParticleSystemRenderMode { Billboard, Stretch }
-    public class ParticleSystem : Component
+    public enum ParticleSystemRenderMode { Billboard, Stretch, HorizontalBillboard }
+    public partial class ParticleSystem : Component
     {
         public bool isPlaying; public void Play() => isPlaying = true; public void Stop() => isPlaying = false; public void Pause() => isPlaying = false; public void UnPause() => isPlaying = true; public void Stop(bool c, ParticleSystemStopBehavior b) => isPlaying = false;
         public MainModule main => new MainModule(); public EmissionModule emission => new EmissionModule(); public ShapeModule shape => new ShapeModule();
-        public struct MainModule { public float startLifetime { set { } } public float startSpeed { set { } } public float startSize { set { } } public int maxParticles { set { } } public Color startColor { set { } } public ParticleSystemSimulationSpace simulationSpace { set { } } public float gravityModifier { set { } } }
-        public struct EmissionModule { public float rateOverTime { set { } } }
-        public struct ShapeModule { public ParticleSystemShapeType shapeType { set { } } public Vector3 scale { set { } } }
+        public partial struct MainModule { public float startLifetime { set { } } public float startSpeed { set { } } public float startSize { set { } } public int maxParticles { set { } } public Color startColor { set { } } public ParticleSystemSimulationSpace simulationSpace { set { } } public float gravityModifier { set { } } }
+        public partial struct EmissionModule { public float rateOverTime { set { } } }
+        public partial struct ShapeModule { public ParticleSystemShapeType shapeType { set { } } public Vector3 scale { set { } } }
     }
-    public class ParticleSystemRenderer : Renderer { public ParticleSystemRenderMode renderMode; public float lengthScale; }
+    public partial class ParticleSystemRenderer : Renderer { public ParticleSystemRenderMode renderMode; public float lengthScale; }
 
     public enum TextureWrapMode { Repeat, Clamp }
     public enum SpriteMeshType { FullRect, Tight }

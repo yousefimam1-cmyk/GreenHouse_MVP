@@ -139,9 +139,10 @@ public class PlayerLife : MonoBehaviour
         if (!GameSettings.BodyNeeds) Model.Reset();   // Settings > Game: no thirst
         else Model.Tick(dt, moving, wantSprint && canSprint, IsCrouching, HeatNow() * BuildComfort.ThirstFactor, CarryKg, dt / Mathf.Max(1f, day));
         canSprint = MoveRules.CanSprint(CarryKg, IsCrouching);
+        canSprint &= WeatherFX.CanRun;
         if (!canSprint && inputs != null && inputs.sprint) inputs.sprint = false;
         SprintAllowed = canSprint;
-        SpeedFactor = MoveRules.SpeedFactor(CarryKg, IsCrouching) * PlayerNeeds.SpeedMul * BuildComfort.RestedSpeed;   // food, and a night in a comfortable home
+        SpeedFactor = MoveRules.SpeedFactor(CarryKg, IsCrouching) * PlayerNeeds.SpeedMul * BuildComfort.RestedSpeed * WeatherFX.WalkFactor;   // food, and a night in a comfortable home, dust storm
         AccelerationFactor = MoveRules.Acceleration(CarryKg);
         Crouching = IsCrouching;
         JumpAllowed = !IsCrouching && CarryKg < MoveRules.NoSprintKg;

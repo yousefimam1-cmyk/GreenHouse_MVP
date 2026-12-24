@@ -252,6 +252,7 @@ public class Decorations : MonoBehaviour
                 var l = new GameObject("Light").AddComponent<Light>();
                 l.transform.SetParent(t, false); l.transform.localPosition = new Vector3(0, 1.4f, 0);
                 l.type = LightType.Point; l.range = 5f; Rp.LegacyLight(l, 1f); l.color = glow;
+                FxSource.Add(t, FxSourceKind.Lantern, new Vector3(0, 1.4f, 0));
                 break;
             }
             case "decor_fence":
