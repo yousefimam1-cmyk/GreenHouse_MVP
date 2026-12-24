@@ -80,6 +80,7 @@ public class EventDirector : MonoBehaviour
             onBought = () => { if (Instance != null) { Instance.Pesticide++; Instance.Save(); } }
         });
         if (!HudLines.Status.Contains(Line)) HudLines.Status.Add(Line);
+        HudLines.Now(Line, 50);
     }
 
     private void LoadData()

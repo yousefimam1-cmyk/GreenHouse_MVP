@@ -87,6 +87,7 @@ public class FarmFields : MonoBehaviour
         GameEvents.PurchaseUndone += OnUndone;
         FieldEvents.Planted += PlantingPlanner.OnPlanted;
         if (!HudLines.Status.Contains(hudLine)) HudLines.Status.Add(hudLine);
+        HudLines.Now(hudLine, 70);
     }
 
     private void OnDisable()

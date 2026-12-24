@@ -52,13 +52,13 @@ public class LoadingOverlay : MonoBehaviour
         var rule = MenuKit.Rect("Gold Rule", canvas.transform, typeof(Image));
         rule.anchorMin = new Vector2(0f, 0.3f); rule.anchorMax = new Vector2(1f, 0.3f);
         rule.sizeDelta = new Vector2(0f, 4f);
-        Img(rule, ControlsTutorial.Gold);
+        Img(rule, UiTheme.Accent);
 
         var lr = MenuKit.Rect("Logo", canvas.transform, typeof(RawImage));
         lr.anchorMin = lr.anchorMax = lr.pivot = new Vector2(0.5f, 0.62f);
         logo = lr.GetComponent<RawImage>();
         logo.raycastTarget = false;
-        title = Label(canvas.transform, "Title", 96, ControlsTutorial.Sand, new Vector2(0.5f, 0.62f), new Vector2(1200f, 140f));
+        title = Label(canvas.transform, "Title", 96, UiTheme.Text, new Vector2(0.5f, 0.62f), new Vector2(1200f, 140f));
 
         // Progress bar
         var track = MenuKit.Rect("Bar Track", canvas.transform, typeof(Image));
@@ -70,7 +70,7 @@ public class LoadingOverlay : MonoBehaviour
         bar = MenuKit.Rect("Bar Fill", track, typeof(Image));
         bar.anchorMin = new Vector2(0f, 0f); bar.anchorMax = new Vector2(0f, 1f);
         bar.offsetMin = bar.offsetMax = Vector2.zero;
-        var fillImg = Img(bar, ControlsTutorial.Gold);
+        var fillImg = Img(bar, UiTheme.Accent);
         UiKit.Sliced(fillImg, "bar_fill");
         status = Label(canvas.transform, "Status", 26, Color.white, new Vector2(0.5f, 0.3f), new Vector2(900f, 40f));
         status.rectTransform.anchoredPosition = new Vector2(0f, 130f);

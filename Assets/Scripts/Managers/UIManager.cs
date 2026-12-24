@@ -2,7 +2,6 @@ using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using DG.Tweening;
 using StarterAssets;
 
 [Serializable]
@@ -76,6 +75,10 @@ public class UIManager : MonoBehaviour
         inputs = FindAnyObjectByType<StarterAssetsInputs>();
         Loc.OnLanguageChanged += RefreshOpenPanels;
         Loc.LocalizeScene();
+        // the scene's old sheets stay off: GreenhousePanel, the HUD's crop card and ToastView took their place
+        if (controlStationUI != null) controlStationUI.gameObject.SetActive(false);
+        if (cropbedUI != null) cropbedUI.gameObject.SetActive(false);
+        if (alertMsg != null) alertMsg.gameObject.SetActive(false);
     }
 
     private void OnDestroy()
@@ -87,6 +90,7 @@ public class UIManager : MonoBehaviour
     private void Update()
     {
         TickAlerts();
+        if (controlStationOpen && station != null) station.Tick();
         if (!IsUIOpened || Time.frameCount == openedFrame || GameMenu.IsOpen) return;
         if (MenuNav.BackOrTab())   // Esc / Tab / B (Circle)
         {
@@ -125,21 +129,9 @@ public class UIManager : MonoBehaviour
         }
     }
 
-    private static void FadeIn(CanvasGroup g)
-    {
-        if (g == null) return;
-        g.DOKill();
-        g.gameObject.SetActive(true);
-        g.DOFade(1.0f, 0.3f);
-    }
-
-    private static void FadeOut(CanvasGroup g)
-    {
-        if (g == null) return;
-        g.DOKill();
-        // Kill + check prevents a quick close/reopen from hiding the panel that was just reopened.
-        g.DOFade(0.0f, 0.3f).OnComplete(() => g.gameObject.SetActive(false));
-    }
+    private GreenhousePanel station;
+    /// <summary>The greenhouse control panel (tests, robot).</summary>
+    public GreenhousePanel Station => station;
 
     // ---------------- Control station ----------------
 
@@ -150,7 +142,8 @@ public class UIManager : MonoBehaviour
         currentGreenHouse = greenhouseManager;
         controlStationOpen = true;
         openedFrame = Time.frameCount;
-        FadeIn(controlStationUI);
+        if (station == null) station = new GreenhousePanel(transform);
+        station.Open(greenhouseManager);
         UpdateControlStationUI();
         SetGameplayInput(false);
         OnControlStationPanelChanged?.Invoke(greenhouseManager);
@@ -159,6 +152,8 @@ public class UIManager : MonoBehaviour
     private void UpdateControlStationUI()
     {
         if (currentGreenHouse == null) return;
+        if (station != null) station.Refresh();
+        if (moduleStatsUI == null) return;
         foreach (var moduleUI in moduleStatsUI)
         {
             if (moduleUI.valueTxt != null)
@@ -174,7 +169,7 @@ public class UIManager : MonoBehaviour
         currentGreenHouse = null;
         controlStationOpen = false;
         if (!cropbedOpen && !externalOpen) SetGameplayInput(true);
-        FadeOut(controlStationUI);
+        if (station != null) station.Close();
         OnControlStationPanelChanged?.Invoke(null);
     }
 
@@ -207,7 +202,6 @@ public class UIManager : MonoBehaviour
         currentCropData = data;
         cropbedOpen = true;
         openedFrame = Time.frameCount;
-        FadeIn(cropbedUI);
         UpdateCropbedUI();
         SetGameplayInput(false);
         OnCropbedPanelChanged?.Invoke(currentCropbed);
@@ -243,7 +237,6 @@ public class UIManager : MonoBehaviour
         currentCropbed = null;
         currentCropData = null;
         if (!controlStationOpen && !externalOpen) SetGameplayInput(true);
-        FadeOut(cropbedUI);
         OnCropbedPanelChanged?.Invoke(null);
     }
 
@@ -261,19 +254,14 @@ public class UIManager : MonoBehaviour
     /// </summary>
     public void ShowAlertMessage(string msg)
     {
-        if (alertMsg == null) { Debug.Log(msg); return; }
         toasts.Add(msg, Time.unscaledTime, 0.2f + alertDuration * GameSettings.NotificationScale);   // Settings > Accessibility
-        alertMsg.DOKill();
-        alertMsg.gameObject.SetActive(true);
-        alertFading = false;
-        Loc.ApplyFont(alertMsg);
-        alertMsg.text = UiKit.Toast(toasts.Text());   // dark plate behind the lines (design system), fades with the text
-        alertMsg.alpha = Mathf.Min(alertMsg.alpha, 1f);
-        alertMsg.DOFade(1.0f, 0.2f).SetUpdate(true);
+        if (toasts.Count == 0) return;
+        if (toastView == null) toastView = new ToastView(transform);
+        toastView.Show(toasts.Text());
     }
 
     private readonly ToastQueue toasts = new ToastQueue();
-    private bool alertFading;
+    private ToastView toastView;
     /// <summary>Messages on screen now (tests).</summary>
     public int AlertCount => toasts.Count;
     /// <summary>The alert lines as shown, oldest first (tests).</summary>
@@ -282,9 +270,7 @@ public class UIManager : MonoBehaviour
     // unscaled time: alerts raised in a paused menu show and leave as well
     private void TickAlerts()
     {
-        if (alertMsg == null || toasts.Count == 0 || !toasts.Tick(Time.unscaledTime)) return;
-        if (toasts.Count > 0) { alertMsg.text = UiKit.Toast(toasts.Text()); return; }
-        alertFading = true;
-        alertMsg.DOFade(0.0f, 0.3f).SetUpdate(true).OnComplete(() => { if (alertFading && toasts.Count == 0) alertMsg.gameObject.SetActive(false); });
+        if (toastView == null || toasts.Count == 0 || !toasts.Tick(Time.unscaledTime)) return;
+        if (toasts.Count > 0) toastView.Show(toasts.Text()); else toastView.Hide();
     }
 }

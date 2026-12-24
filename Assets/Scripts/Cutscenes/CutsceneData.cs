@@ -42,7 +42,7 @@ public struct CutPose { public Vector3 position, lookAt; public float fov; }
 /// <summary>Pure cutscene maths and data rules (no scene access): timing, poses, reduced motion, validation.</summary>
 public static class CutsceneMath
 {
-    public const float MinShot = 1.5f, MaxShot = 14f, FadeSeconds = 0.45f, SkipGuard = 0.6f;
+    public const float MinShot = 1.5f, MaxShot = 14f, FadeSeconds = 0.45f, SkipGuard = 0.35f;
     public static readonly string[] Anchors = { "player", "farm", "well", "market", "field", "vehicle", "truck", "world" };
     public static readonly string[] Triggers = { "", "newGame", "firstHarvest", "firstVehicle", "dayEnd", "sandstorm", "missionsDone" };
 

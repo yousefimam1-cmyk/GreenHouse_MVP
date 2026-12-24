@@ -262,6 +262,7 @@ namespace UnityEngine
         internal IEnumerable<Transform> AllChildren() { foreach (var c in children.ToList()) { yield return c; foreach (var d in c.AllChildren()) yield return d; } }
         public void SetParent(Transform p) => SetParent(p, true);
         public void SetAsLastSibling() { if (_parent != null) { _parent.children.Remove(this); _parent.children.Add(this); } }
+        public void SetSiblingIndex(int i) { if (_parent != null) { _parent.children.Remove(this); _parent.children.Insert(Math.Max(0, Math.Min(i, _parent.children.Count)), this); } }
         public void SetAsFirstSibling() { if (_parent != null) { _parent.children.Remove(this); _parent.children.Insert(0, this); } }
         public void SetParent(Transform p, bool worldStays)
         {
@@ -467,6 +468,7 @@ namespace UnityEngine
         public static float Exp(float v) => (float)Math.Exp(v); public static float Sqrt(float v) => (float)Math.Sqrt(v);
         public static float Round(float v) => (float)Math.Round(v, MidpointRounding.ToEven);
         public static int RoundToInt(float v) => (int)Math.Round(v, MidpointRounding.ToEven);
+        public static float Ceil(float v) => (float)Math.Ceiling(v);
         public static int FloorToInt(float v) => (int)Math.Floor(v); public static int CeilToInt(float v) => (int)Math.Ceiling(v);
         public static float Floor(float v) => (float)Math.Floor(v);
         public static float Pow(float a, float b) => (float)Math.Pow(a, b);
@@ -497,7 +499,7 @@ namespace UnityEngine
     }
     public enum RuntimePlatform { WindowsPlayer, WebGLPlayer, LinuxEditor }
     public static class Application
-    {
+    { public static bool isPlaying => true;
         public static string persistentDataPath => FakeEngine.PersistentPath;
         public static RuntimePlatform platform => RuntimePlatform.LinuxEditor;
         public static bool isEditor => true;
@@ -748,6 +750,7 @@ namespace UnityEngine
         public float fieldOfView, nearClipPlane, farClipPlane = 1000;
         public Ray ViewportPointToRay(Vector3 v) => new Ray { origin = transform.position, direction = transform.forward };
         public bool orthographic; public float orthographicSize = 5, depth; public RenderTexture targetTexture; public int cullingMask = -1; public CameraClearFlags clearFlags; public Color backgroundColor;
+        public Vector3 WorldToViewportPoint(Vector3 p) => new Vector3(0.5f, 0.5f, 5f);
         public Vector3 WorldToScreenPoint(Vector3 p) => new Vector3(0, 0, 1);
         public void CopyFrom(Camera o) { if (o == null) return; fieldOfView = o.fieldOfView; nearClipPlane = o.nearClipPlane; farClipPlane = o.farClipPlane; cullingMask = o.cullingMask; clearFlags = o.clearFlags; depth = o.depth; }
     }
@@ -762,7 +765,7 @@ namespace UnityEngine
     public static class Cursor { public static CursorLockMode lockState; public static bool visible; }
     public enum RenderMode { ScreenSpaceOverlay, ScreenSpaceCamera, WorldSpace }
     public class Canvas : Behaviour { public RenderMode renderMode; public int sortingOrder; public bool isRootCanvas => transform.parent == null || transform.parent.GetComponentInParent<Canvas>() == null; }
-    public class CanvasGroup : Component { public float alpha; }
+    public class CanvasGroup : Component { public bool blocksRaycasts = true, interactable = true; public float alpha; }
     public class RectOffset { public RectOffset(int a, int b, int c, int d) { } }
     public enum ParticleSystemStopBehavior { StopEmittingAndClear }
     public enum ParticleSystemSimulationSpace { Local, World }

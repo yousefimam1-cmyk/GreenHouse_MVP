@@ -47,6 +47,7 @@ public class ItemCard
         var rt = (RectTransform)t.transform;
         rt.anchorMin = new Vector2(0f, y0); rt.anchorMax = new Vector2(1f, y1); rt.offsetMin = new Vector2(16f, 0f); rt.offsetMax = new Vector2(-16f, 0f);
         t.textWrappingMode = TextWrappingModes.NoWrap;
+        t.enableAutoSizing = true; t.fontSizeMin = UiTheme.Caption - 1f; t.fontSizeMax = size; t.overflowMode = TextOverflowModes.Ellipsis;   // long names shrink a little, then end in dots
         return t;
     }
 

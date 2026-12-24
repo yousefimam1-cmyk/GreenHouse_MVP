@@ -58,6 +58,7 @@ public class FishingManager : MonoBehaviour
     {
         BuildPond(FishSite.At("FishPondSpot", 22f, -18f), FishSite.Facing());
         if (!HudLines.Status.Contains(HudLine)) HudLines.Status.Add(HudLine);
+        HudLines.Now(HudLine, 100);
         GameEvents.NewGameStarted += ResetAll;
     }
 

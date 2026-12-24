@@ -181,12 +181,12 @@ public class CampaignManager : MonoBehaviour
         var panel = MenuKit.Rect("Card", canvas.transform, typeof(Image));
         panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 0.5f);
         panel.sizeDelta = new Vector2(820f, 440f);
-        panel.GetComponent<Image>().color = ControlsTutorial.GreenDark;
+        panel.GetComponent<Image>().color = UiTheme.GlassStrong;
         panel.GetComponent<Image>().raycastTarget = false;
         var stripe = MenuKit.Rect("Stripe", panel, typeof(Image));
         stripe.anchorMin = new Vector2(0f, 1f); stripe.anchorMax = new Vector2(1f, 1f); stripe.pivot = new Vector2(0.5f, 1f);
         stripe.sizeDelta = new Vector2(0f, 6f);
-        stripe.GetComponent<Image>().color = ControlsTutorial.Gold;
+        stripe.GetComponent<Image>().color = UiTheme.Accent;
         stripe.GetComponent<Image>().raycastTarget = false;
         cardText = MenuKit.Text(panel, 26, Color.white, "Text");
         var rt = cardText.rectTransform;

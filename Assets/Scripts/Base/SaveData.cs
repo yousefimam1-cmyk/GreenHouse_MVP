@@ -88,7 +88,7 @@ public static class SaveData
         }
         // [Core] migrate older files (Assets/Scripts/Core/SaveMigrations.cs), then write them back at the current version
         if (LoadedVersion > 0 && LoadedVersion < SchemaVersion && SaveMigrations.Apply(LoadedVersion, SchemaVersion, new Store()) == SchemaVersion) dirty = true;
-        if (flusher != null) return;
+        if (flusher != null || !Application.isPlaying) return;   // edit mode (EditMode tests): no flusher object
         flusher = new GameObject("SaveData Flusher") { hideFlags = HideFlags.HideAndDontSave };
         UnityEngine.Object.DontDestroyOnLoad(flusher);
         flusher.AddComponent<SaveFlusher>();

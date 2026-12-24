@@ -291,7 +291,7 @@ public class Minimap : MonoBehaviour
         while (pool.Count <= i)
         {
             var icon = MakeIcon(parent, Color.white, 16f, false);
-            var t = MenuKit.Text(icon, 13, Color.black, "Letter");
+            var t = MenuKit.Text(icon, 18, Color.black, "Letter");
             MenuKit.Stretch(t.rectTransform);
             t.alignment = TextAlignmentOptions.Center;
             pool.Add(icon);
@@ -380,7 +380,7 @@ public class Minimap : MonoBehaviour
     {
         if (mapCam == null || miniRoot == null) return;
         var anchor = Anchor();
-        bool show = anchor != null;
+        bool show = anchor != null && (FullOpen || UIManager.Instance == null || !UIManager.Instance.IsUIOpened);   // steps aside for panels, like the rest of the HUD
         if (miniRoot.gameObject.activeSelf != (show && !FullOpen)) miniRoot.gameObject.SetActive(show && !FullOpen);
         // The map image only needs ~30 Hz (full map 10 Hz): every skipped frame saves a whole extra HDRP camera render.
         // The disabled camera keeps its last image in the RenderTexture; icons/arrow below still move every frame.

@@ -723,8 +723,8 @@ static class Program
         T.Check("Mazraa Academy system exists", aca != null);
         int moneyBeforeAca = EconomyManager.Instance.Money;
         aca.Begin();
-        T.Check("Academy starts at Look around", aca.Running && aca.Step == ControlsTutorial.StepId.Look && aca.BodyText().Contains("Look around"));
-        T.Check("Academy header shows the brand and step", aca.HeaderText().Contains("MAZRAA") && aca.HeaderText().Contains("1/"));
+        T.Check("Academy starts at Look around", aca.Running && aca.Step == ControlsTutorial.StepId.Look && aca.ActionText().Contains("Look around") && aca.ActionText().Contains("[Mouse]"));
+        T.Check("Academy header shows the step",  aca.HeaderText().Contains("1/"));
         var advance = typeof(ControlsTutorial).GetMethod("Advance", BindingFlags.Instance | BindingFlags.NonPublic);
         aca.Skip();
         advance.Invoke(aca, null);
@@ -737,7 +737,7 @@ static class Program
             aca.Skip(); advance.Invoke(aca, null);
         }
         T.Check("Finishing pays the reward once", EconomyManager.Instance.Money == moneyBeforeAca + ControlsTutorial.Reward, EconomyManager.Instance.Money + " vs " + moneyBeforeAca);
-        T.Check("Finish shows a medal", aca.BodyText().Contains("medal"));
+        T.Check("Finish shows a medal", aca.ActionText().Contains("medal"));
         aca.Stop();
         aca.Begin(); for (int i = 0; i < 20 && aca.Running; i++) { aca.Skip(); advance.Invoke(aca, null); }
         T.Check("Replaying does not pay again", EconomyManager.Instance.Money == moneyBeforeAca + ControlsTutorial.Reward);

@@ -5,7 +5,7 @@ using UnityEngine.UI;
 /// <summary>
 /// "Your first day": a small checklist on the side of the screen for a new story farm that shows the whole first-day
 /// loop at once (water, greenhouse, harvest, sell, see the next morning), while the mission panel shows one task at a
-/// time. Steps tick by themselves from the game's events and are saved. It hides behind menus, panels, tutorials and
+/// time. It shows for a moment at the start and after every tick, then steps aside. Steps tick by themselves from the game's events and are saved. It hides behind menus, panels, tutorials and
 /// cutscenes, goes away when all five are done (or after day 3) and follows Settings > Game > Tutorials.
 /// It takes no input and never blocks anything.
 /// </summary>
@@ -36,6 +36,9 @@ public class FirstDayGuide : MonoBehaviour
     private readonly Image[] ticks = new Image[StepCount];
     private int tuned;
     private float pollTimer, hideAt = -1f;
+    /// <summary>Seconds the card still stays (counts only while nothing else is in the way).</summary>
+    public float Glimpse { get; private set; } = FirstGlimpse;
+    public const float FirstGlimpse = 9f, TickGlimpse = 4f;
 
     private void Awake() => Instance = this;
     private void OnDestroy() { if (Instance == this) Instance = null; }
@@ -81,7 +84,7 @@ public class FirstDayGuide : MonoBehaviour
         if (day >= 2) Complete(StepId.Morning);
         if (day > 3 && !Finished) Finish(false);   // an old farm: stop offering first-day help
     }
-    private void OnNewGame() { Mask = 0; tuned = 0; Finished = false; hideAt = -1f; Refresh(); }
+    private void OnNewGame() { Mask = 0; tuned = 0; Finished = false; hideAt = -1f; Glimpse = FirstGlimpse; Refresh(); }
 
     /// <summary>Tick a step (events call this; a step can only be ticked once).</summary>
     public void Complete(StepId s)
@@ -89,6 +92,7 @@ public class FirstDayGuide : MonoBehaviour
         if (Finished || IsDone(s) || SaveData.InSession) return;
         Mask |= 1 << (int)s;
         SaveData.SetInt(MaskKey, Mask);
+        Glimpse = Mathf.Max(Glimpse, TickGlimpse);
         Refresh();
         if (Shown)
         {
@@ -102,7 +106,7 @@ public class FirstDayGuide : MonoBehaviour
     {
         Finished = true;
         SaveData.SetInt(DoneKey, 1); SaveData.Save();
-        if (celebrate && Shown)
+        if (celebrate)
         {
             hideAt = Time.unscaledTime + 4f;   // leave the five ticks on screen for a moment
             if (UIManager.Instance != null) UIManager.Instance.ShowAlertMessage(UiText.T("First day done - the farm is yours"));
@@ -113,12 +117,14 @@ public class FirstDayGuide : MonoBehaviour
     /// <summary>The guide wants to be on screen (a new story farm with tutorials on, nothing else in the way).</summary>
     public bool WantsToShow()
     {
-        if (hideAt > 0f) return Time.unscaledTime < hideAt;
+        bool panel = GameMenu.IsOpen || (UIManager.Instance != null && UIManager.Instance.IsUIOpened);
+        if (hideAt > 0f) return Time.unscaledTime < hideAt && !panel;
+        if (Glimpse <= 0f) return false;
         if (Finished || !GameSettings.Tutorials || !GameModes.HasStory || SaveData.InSession) return false;
         if (SaveData.GetInt("mazraa.introSeen", 0) != 1) return false;   // after the story card / arrival
         if (GameMenu.IsOpen || LoadingScreen.Visible || CutsceneDirector.Busy || Time.timeScale == 0f) return false;
         if (UIManager.Instance != null && UIManager.Instance.IsUIOpened) return false;
-        if (ControlsTutorial.Instance != null && ControlsTutorial.Instance.Running) return false;
+        if (ControlsTutorial.Instance != null && ControlsTutorial.Instance.Showing) return false;
         if (TutorialOverlay.Instance != null && TutorialOverlay.Instance.Running) return false;
         return true;
     }
@@ -135,7 +141,9 @@ public class FirstDayGuide : MonoBehaviour
             var w = FindAnyObjectByType<WellController>();
             if (w != null && w.IsRunning) Complete(StepId.Well);
         }
-        SetShown(WantsToShow());
+        bool want = WantsToShow();
+        if (want && hideAt < 0f) Glimpse -= 0.25f;
+        SetShown(want);
     }
 
     private void SetShown(bool on)

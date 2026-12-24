@@ -143,6 +143,7 @@ public class MenuRow
 public class MenuList
 {
     public const int MaxVisible = 12;
+    private const float ValueWidth = 210f, ValueSide = ValueWidth + 110f;
     public RectTransform Panel { get; private set; }
     public int Selected { get; private set; }
     public IReadOnlyList<MenuRow> Rows => rows;
@@ -158,12 +159,14 @@ public class MenuList
     {
         Panel = MenuKit.Panel("Menu", parent, width);
         title = MenuKit.Text(Panel, UiTheme.Heading + 4f, UiTheme.Text, "Title");
+        title.textWrappingMode = TextWrappingModes.NoWrap;
         titleRule = UiKit.Rule(title.rectTransform);
         list = MenuKit.Rect("Rows", Panel, typeof(VerticalLayoutGroup));
         var ll = list.GetComponent<VerticalLayoutGroup>();
         ll.spacing = UiTheme.S1 + 2f; ll.childControlWidth = ll.childControlHeight = true; ll.childForceExpandWidth = true; ll.childForceExpandHeight = false;
         ll.padding = new RectOffset(0, 0, (int)UiTheme.S3, 0);
         footer = MenuKit.Text(Panel, UiTheme.Small, UiTheme.TextDim, "Footer");
+        footer.textWrappingMode = TextWrappingModes.NoWrap;
     }
 
     public void Show(Func<string> titleText, List<MenuRow> newRows, Func<string> footerText, int select = 0)
@@ -196,6 +199,11 @@ public class MenuList
         }
         if (!string.IsNullOrEmpty(r.icon) && UiKit.HasIcon(r.icon)) r.iconImg = UiKit.IconImage(r.rt, r.icon, 26f, UiTheme.TextDim);
         r.text = MenuKit.Text(r.rt, UiTheme.Lead - 1f, UiTheme.Text, "Label");
+        bool twoLines = r.label != null && r.label().Contains("\n");
+        if (!twoLines) r.text.textWrappingMode = TextWrappingModes.NoWrap;   // one line: a long name gets a little smaller, it never runs into the next row
+        r.text.enableAutoSizing = true;
+        r.text.fontSizeMin = UiTheme.Caption - 1f; r.text.fontSizeMax = UiTheme.Lead - 1f;
+        r.text.overflowMode = TextOverflowModes.Ellipsis;
         if (r.value != null || r.adjust != null) r.valueText = MenuKit.Text(r.rt, UiTheme.Lead - 2f, UiTheme.AccentHi, "Value");
         if (r.adjust != null)
         {
@@ -240,7 +248,7 @@ public class MenuList
             if (r.rt != null && r.rt.gameObject.activeSelf != visible) r.rt.gameObject.SetActive(visible);
             bool on = r.IsEnabled;
             Loc.ApplyFont(r.text);
-            bool sel = i == Selected;
+            bool sel = i == Selected && on;   // nothing left to choose: no amber plate under grey words
             // selected row: solid amber plate with dark ink text (focus reads at a glance, also on a TV with a pad)
             bool ink = sel && on && !hc;
             string num = i < 9 && r.iconImg == null ? "<color=" + (ink ? "#12141799" : UiTheme.MutedHex) + "><size=80%>" + (i + 1) + "</size></color>" : "";
@@ -276,16 +284,17 @@ public class MenuList
             else
             {
                 // label on the reading side, [<  value  >] on the other side
-                lrt.offsetMin = new Vector2(rtl ? 330 : 16, 4); lrt.offsetMax = new Vector2(rtl ? -16 : -330, -4);
+                float room = r.adjust != null ? ValueSide : ValueWidth + 20f;
+                lrt.offsetMin = new Vector2(rtl ? room : 16, 4); lrt.offsetMax = new Vector2(rtl ? -16 : -room, -4);
                 Loc.ApplyFont(r.valueText);
                 r.valueText.text = r.value != null ? r.value() : "";
                 r.valueText.alignment = TextAlignmentOptions.Center;
                 var vrt = r.valueText.rectTransform;
                 float side = rtl ? 0f : 1f;
                 vrt.anchorMin = new Vector2(side, 0); vrt.anchorMax = new Vector2(side, 1); vrt.pivot = new Vector2(side, 0.5f);
-                vrt.sizeDelta = new Vector2(220, 0); vrt.anchoredPosition = new Vector2(rtl ? 55 : -55, 0);
-                if (r.minus != null) Place(r.minus, side, rtl ? 6 : -270);
-                if (r.plus != null) Place(r.plus, side, rtl ? 270 : -6);
+                vrt.sizeDelta = new Vector2(ValueWidth, 0); vrt.anchoredPosition = new Vector2((r.adjust != null ? 50f : 8f) * (rtl ? 1f : -1f), 0);
+                if (r.minus != null) Place(r.minus, side, rtl ? 6 : -(ValueWidth + 50f));
+                if (r.plus != null) Place(r.plus, side, rtl ? ValueWidth + 50f : -6);
             }
             r.text.alignment = rtl ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft;
         }
@@ -322,6 +331,15 @@ public class MenuList
         if (d >= 0 && d < rows.Count && d < 9 && rows[d].IsEnabled) { Selected = d; Refresh(); if (rows[d].confirm != null) rows[d].confirm(); Refresh(); return true; }
         if (MenuNav.Confirm() && r.IsEnabled && r.confirm != null) { r.confirm(); Refresh(); return true; }
         return false;
+    }
+
+    /// <summary>Move the focus to a row.</summary>
+    public void Select(int index)
+    {
+        if (index < 0 || index >= rows.Count) return;
+        Selected = index;
+        if (!rows[index].IsEnabled) Move(1);
+        Refresh();
     }
 
     /// <summary>Simulate choosing a row (tests, mouse).</summary>

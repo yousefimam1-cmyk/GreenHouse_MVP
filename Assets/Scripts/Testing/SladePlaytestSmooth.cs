@@ -19,7 +19,7 @@ public partial class SladePlaytest
     private readonly List<string> stuck = new List<string>();
     private ProfilerRecorder gcRec;
     private readonly List<KeyValuePair<string, ProfilerRecorder>> parts = new List<KeyValuePair<string, ProfilerRecorder>>();
-    private float lastRt; private int skipFrames; private bool lastDrew = true; private int gcCount;
+    private float lastRt; private int skipFrames; private bool lastDrew = true; private int gcCount, afterDraw; private long lastHeap;
     private string doing = "";
 
     private void OnEnable()
@@ -42,9 +42,11 @@ public partial class SladePlaytest
         int gcs = System.GC.CollectionCount(0); bool collected = gcs != gcCount; gcCount = gcs;
         if (Time.timeScale == 0f) return;
         if (skipFrames > 0) { skipFrames--; return; }
-        if (drew || lastDrew) return;   // only frames without drawing: pure game CPU
+        long heap = System.GC.GetTotalMemory(false); long grown = heap - lastHeap; lastHeap = heap;
+        if (drew || lastDrew) { afterDraw = 10; return; }   // the CPU waits for the software GPU for some frames after a drawn one
+        if (afterDraw > 0) { afterDraw--; return; }
         Smooth s; if (!smooth.TryGetValue(step, out s)) smooth[step] = s = new Smooth();
-        float gc = gcRec.Valid ? gcRec.LastValue : 0f;
+        float gc = grown > 0 ? grown : 0f;   // the profiler counter does not exist in release players
         s.frames++; s.ms += ms; s.gc += gc; s.worstMs = Mathf.Max(s.worstMs, ms); s.worstGc = Mathf.Max(s.worstGc, gc);
         if (ms > 50f)
         {
@@ -83,6 +85,9 @@ public partial class SladePlaytest
     private IEnumerator FeelBody()
     {
         Need(Camera.main != null && Body != null, "no player"); Pace(1f / 60f, 1000); yield return Frames(30);
+        // 10 s of standing and walking without drawing first: the clean CPU, garbage and hitch numbers of this step
+        for (int i = 0; i < 600; i++) { if (i == 200) Hold(Key.S, true); if (i == 260) Hold(Key.S, false); if (i == 300) Hold(Key.W, true); if (i == 360) Hold(Key.W, false); yield return null; }
+        yield return Frames(30);
         Vector3 p0 = Body.position; int n = 0; float t0 = Time.time;
         Hold(Key.W, true); while (Flat(Body.position, p0) < 0.005f && n < 60) { n++; yield return null; }
         int walkDelay = n; while (Flat(Body.position, p0) < 1f && Time.time - t0 < 4f) yield return null;

@@ -5,11 +5,13 @@ namespace UnityEngine.UI
     public class Graphic : UnityEngine.EventSystems.UIBehaviour { public Color color; public bool raycastTarget; public RectTransform rectTransform => (RectTransform)transform; }
     public class Image : Graphic { public UnityEngine.Sprite sprite; public enum Type { Simple, Sliced, Tiled, Filled } public Type type; public bool fillCenter = true, preserveAspect; public enum FillMethod { Horizontal, Vertical, Radial90, Radial180, Radial360 } public enum Origin360 { Bottom, Right, Top, Left } public enum OriginHorizontal { Left, Right } public FillMethod fillMethod; public int fillOrigin; public bool fillClockwise = true; public float fillAmount = 1f; public float pixelsPerUnitMultiplier = 1f; }
     public class Button : UnityEngine.EventSystems.UIBehaviour { public bool interactable; public UnityEngine.Events.UnityEvent onClick = new UnityEngine.Events.UnityEvent(); }
-    public class LayoutElement : UnityEngine.EventSystems.UIBehaviour { public float minHeight, preferredHeight = -1f, preferredWidth = -1f, flexibleWidth = -1f; public bool ignoreLayout; }
+    public class LayoutElement : UnityEngine.EventSystems.UIBehaviour { public float minHeight, minWidth, preferredHeight = -1f, preferredWidth = -1f, flexibleWidth = -1f, flexibleHeight = -1f; public bool ignoreLayout; }
     public class GraphicRaycaster : UnityEngine.EventSystems.UIBehaviour { }
     public class CanvasScaler : UnityEngine.EventSystems.UIBehaviour { public enum ScaleMode { ScaleWithScreenSize } public ScaleMode uiScaleMode; public Vector2 referenceResolution; public float matchWidthOrHeight; }
-    public class VerticalLayoutGroup : UnityEngine.EventSystems.UIBehaviour { public RectOffset padding; public float spacing; public bool childControlWidth, childControlHeight, childForceExpandWidth, childForceExpandHeight; }
-    public class ContentSizeFitter : UnityEngine.EventSystems.UIBehaviour { public enum FitMode { Unconstrained, PreferredSize } public FitMode verticalFit; }
+    public class VerticalLayoutGroup : UnityEngine.EventSystems.UIBehaviour { public RectOffset padding; public float spacing; public bool childControlWidth, childControlHeight, childForceExpandWidth, childForceExpandHeight; public TextAnchor childAlignment; }
+    public class HorizontalLayoutGroup : VerticalLayoutGroup { }
+    public class Outline : UnityEngine.EventSystems.UIBehaviour { }
+    public class ContentSizeFitter : UnityEngine.EventSystems.UIBehaviour { public enum FitMode { Unconstrained, PreferredSize } public FitMode verticalFit, horizontalFit; }
 }
 namespace UnityEngine.EventSystems { public class UIBehaviour : MonoBehaviour { } }
 namespace TMPro
@@ -18,7 +20,8 @@ namespace TMPro
     public enum TextAlignmentOptions { TopLeft, TopRight, Top, Center, Left, Right, MidlineLeft, MidlineRight }
     public enum TextWrappingModes { NoWrap, Normal }
     [Flags] public enum FontStyles { Normal = 0, Bold = 1 }
-    public class TMP_Text : UnityEngine.UI.Graphic { public string text; public TMP_FontAsset font; public float fontSize; public float alpha; public bool richText; public TextAlignmentOptions alignment; public TextWrappingModes textWrappingMode; public FontStyles fontStyle; public float lineSpacing; public UnityEngine.Vector4 margin; public UnityEngine.Vector2 GetPreferredValues(string s) => new UnityEngine.Vector2((s ?? "").Length * fontSize * 0.5f, fontSize); }
+    public enum TextOverflowModes { Overflow, Ellipsis }
+    public class TMP_Text : UnityEngine.UI.Graphic { public System.Collections.Generic.List<int> fontFeatures { get; set; } = new System.Collections.Generic.List<int> { 1 }; public bool enableAutoSizing; public float fontSizeMin, fontSizeMax; public TextOverflowModes overflowMode; public string text; public TMP_FontAsset font; public float fontSize; public float alpha; public bool richText; public TextAlignmentOptions alignment; public TextWrappingModes textWrappingMode; public FontStyles fontStyle; public float lineSpacing; public UnityEngine.Vector4 margin; public UnityEngine.Vector2 GetPreferredValues(string s) => new UnityEngine.Vector2((s ?? "").Length * fontSize * 0.5f, fontSize); }
     public class TextMeshProUGUI : TMP_Text { }
     public class TextMeshPro : TMP_Text { }
 }
