@@ -75,22 +75,22 @@ public static class LookLibrary
     {
         switch (m)
         {
-            case LookMat.Sand: return 2.6f;
-            case LookMat.Gravel: return 2.5f;
-            case LookMat.Rock: return 4f;
-            case LookMat.Soil: return 1.6f;
-            case LookMat.Grass: return 2.5f;
-            case LookMat.Tilled: return 5f;
-            case LookMat.MudBrick: return 1.5f;
+            case LookMat.Sand: return 3f;
+            case LookMat.Gravel: return 2f;
+            case LookMat.Rock: return 3f;
+            case LookMat.Soil: return 2.5f;
+            case LookMat.Grass: return 2f;
+            case LookMat.Tilled: return 2f;
+            case LookMat.MudBrick: return 1.6f;
             case LookMat.Plaster: return 2f;
-            case LookMat.Concrete: return 2.7f;
-            case LookMat.Asphalt: return 3.2f;
-            case LookMat.Corrugated: return 1.1f;
+            case LookMat.Concrete: return 2.5f;
+            case LookMat.Asphalt: return 3f;
+            case LookMat.Corrugated: return 1.2f;
             case LookMat.Metal: return 2f;
             case LookMat.Wood: return 1.8f;
             case LookMat.Linen: case LookMat.Hessian: return 0.27f;
             case LookMat.Wool: return 0.33f;
-            case LookMat.PalmBark: return 1.86f;
+            case LookMat.PalmBark: return 1.2f;
             case LookMat.Bark: return 1f;
             case LookMat.EucBark: return 1.3f;
             default: return 1f;
@@ -102,23 +102,23 @@ public static class LookLibrary
     {
         switch (m)
         {
-            case LookMat.Sand: return new Color(0.78f, 0.62f, 0.44f);
-            case LookMat.Gravel: return new Color(0.7f, 0.55f, 0.4f);
-            case LookMat.Rock: return new Color(0.55f, 0.47f, 0.4f);
-            case LookMat.Soil: return new Color(0.3f, 0.24f, 0.18f);
-            case LookMat.Grass: return new Color(0.36f, 0.42f, 0.22f);
-            case LookMat.Tilled: return new Color(0.36f, 0.28f, 0.2f);
-            case LookMat.MudBrick: return new Color(0.66f, 0.52f, 0.38f);
+            case LookMat.Sand: return new Color(0.67f, 0.39f, 0.26f);
+            case LookMat.Gravel: return new Color(0.72f, 0.54f, 0.38f);
+            case LookMat.Rock: return new Color(0.73f, 0.62f, 0.46f);
+            case LookMat.Soil: return new Color(0.31f, 0.26f, 0.21f);
+            case LookMat.Grass: return new Color(0.35f, 0.43f, 0.24f);
+            case LookMat.Tilled: return new Color(0.43f, 0.3f, 0.21f);
+            case LookMat.MudBrick: return new Color(0.62f, 0.49f, 0.35f);
             case LookMat.Plaster: return new Color(0.88f, 0.86f, 0.82f);
-            case LookMat.Concrete: return new Color(0.62f, 0.6f, 0.57f);
-            case LookMat.Asphalt: return new Color(0.3f, 0.3f, 0.31f);
-            case LookMat.Corrugated: return new Color(0.62f, 0.64f, 0.66f);
+            case LookMat.Concrete: return new Color(0.65f, 0.61f, 0.54f);
+            case LookMat.Asphalt: return new Color(0.46f, 0.45f, 0.42f);
+            case LookMat.Corrugated: return new Color(0.64f, 0.65f, 0.65f);
             case LookMat.Metal: return new Color(0.5f, 0.45f, 0.4f);
-            case LookMat.Wood: return new Color(0.4f, 0.3f, 0.22f);
+            case LookMat.Wood: return new Color(0.47f, 0.35f, 0.26f);
             case LookMat.Linen: return new Color(0.86f, 0.86f, 0.86f);
             case LookMat.Wool: return new Color(0.88f, 0.84f, 0.76f);
             case LookMat.Hessian: return new Color(0.7f, 0.6f, 0.44f);
-            case LookMat.PalmBark: return new Color(0.42f, 0.34f, 0.26f);
+            case LookMat.PalmBark: return new Color(0.54f, 0.45f, 0.34f);
             case LookMat.Bark: return new Color(0.36f, 0.29f, 0.23f);
             case LookMat.EucBark: return new Color(0.72f, 0.69f, 0.62f);
             case LookMat.LeavesAcacia: return new Color(0.42f, 0.5f, 0.28f);

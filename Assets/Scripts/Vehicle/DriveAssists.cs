@@ -12,7 +12,7 @@ public class DriveAssist
 {
     public CruiseMode Cruise { get; private set; }
     public float CruiseSpeed = 10f / 3.6f;                // m/s
-    public const float MinCruise = 2f / 3.6f, MaxCruise = 60f / 3.6f;
+    public const float MinCruise = 2f / 3.6f, MaxCruise = 120f / 3.6f;
     private float integ;
 
     public bool LaneAssist { get; private set; }

@@ -7,7 +7,8 @@ using UnityEngine;
 /// One JSON save file (persistentDataPath/mazraa_save.json) with a PlayerPrefs-style API.
 /// Old PlayerPrefs values are read once as a fallback, so existing progress carries over.
 /// Writes are batched: Save() marks the file dirty and it is flushed at most every 2 s and on quit.
-/// The timed flush serialises on the main thread and writes the file on a worker thread (no disk hitch in a frame);
+/// The timed flush and the autosave copy the entry list on the main thread; making the JSON text and writing the file
+/// (and the save slot) happen on a worker thread, so saving never costs a frame;
 /// every other file access waits for that write first (WaitForWrite).
 /// </summary>
 public static class SaveData
@@ -95,7 +96,7 @@ public static class SaveData
     }
 
     /// <summary>Forget the in-memory values and read the file again (after a save slot was copied over it).</summary>
-    public static void Reload() { WaitForWrite(); map = null; dirty = false; LoadedVersion = 0; }
+    public static void Reload() { WaitForWrite(); map = null; homeMap = null; dirty = false; LoadedVersion = 0; }
 
     private static readonly System.Globalization.CultureInfo Inv = System.Globalization.CultureInfo.InvariantCulture;
 
@@ -131,6 +132,36 @@ public static class SaveData
         if (homeMap != null) return;
         homeMap = map;
         map = new Dictionary<string, Entry>(homeMap);
+    }
+
+    // ---- co-op: the farm as text (host -> joining player), see NetFarm / SaveKeysSection
+
+    /// <summary>Every entry whose key passes, sorted: "key TAB type TAB value" lines, control characters escaped.</summary>
+    public static string Export(Func<string, bool> include)
+    {
+        Load();
+        var keys = new List<string>();
+        foreach (var k in map.Keys) if (include == null || include(k)) keys.Add(k);
+        keys.Sort(string.CompareOrdinal);
+        var sb = new System.Text.StringBuilder(keys.Count * 32);
+        foreach (var k in keys) { var e = map[k]; sb.Append(NetText.Escape(k)).Append('\t').Append((char)('0' + Mathf.Clamp(e.t, 0, 2))).Append('\t').Append(NetText.Escape(e.v)).Append('\n'); }
+        return sb.ToString();
+    }
+
+    /// <summary>Replace every entry whose key passes with the exported ones. Only while visiting (the own save can't be written this way).</summary>
+    public static bool Import(string text, Func<string, bool> include)
+    {
+        if (homeMap == null || text == null) return false;
+        foreach (var k in new List<string>(map.Keys)) if (include == null || include(k)) map.Remove(k);
+        foreach (var line in text.Split('\n'))
+        {
+            var p = line.Split('\t');
+            if (p.Length != 3 || p[1].Length != 1) continue;
+            string k = NetText.Unescape(p[0]);
+            if (k.Length == 0 || (include != null && !include(k))) continue;
+            map[k] = new Entry { k = k, t = Mathf.Clamp(p[1][0] - '0', 0, 2), v = NetText.Unescape(p[2]) };
+        }
+        return true;
     }
 
     public static void EndSession()
@@ -173,7 +204,10 @@ public static class SaveData
         pendingWrite = null;
     }
 
-    private static void Flush(bool force, bool background)
+    /// <summary>Autosave: write everything on a worker thread, then copy the finished file to copyTo (a save slot) as well.</summary>
+    public static void FlushInBackground(string copyTo = null) { Load(); Flush(true, true, copyTo); }
+
+    private static void Flush(bool force, bool background, string copyTo = null)
     {
         if (map == null || (!dirty && !force)) return;
         WaitForWrite();
@@ -181,19 +215,26 @@ public static class SaveData
         {
             var f = new FileData { version = SchemaVersion, savedAt = DateTime.UtcNow.ToString("o") };   // [Core] schema version
             f.entries.AddRange((homeMap ?? map).Values);   // during a co-op session only the player's own farm is written
-            string json = JsonUtility.ToJson(f, true), file = Path;
+            string file = Path;
             dirty = false;
 #if UNITY_WEBGL && !UNITY_EDITOR
             background = false;   // no threads on WebGL
 #endif
-            if (!background) { lock (writeLock) WriteAtomic(file, json); return; }
+            if (!background) { Write(f, file, copyTo); return; }
+            // entries are never changed after they are in the map (a new value is a new entry), so the worker can read them
             pendingWrite = System.Threading.Tasks.Task.Run(() =>
             {
-                try { lock (writeLock) WriteAtomic(file, json); }
+                try { Write(f, file, copyTo); }
                 catch (Exception ex) { dirty = true; Debug.LogWarning("[SaveData] Could not write save: " + ex.Message); }
             });
         }
         catch (Exception ex) { dirty = true; Debug.LogWarning("[SaveData] Could not write save: " + ex.Message); }
+    }
+
+    private static void Write(FileData f, string file, string copyTo)
+    {
+        string json = JsonUtility.ToJson(f, false);   // no indentation: a third smaller to build and write
+        lock (writeLock) { WriteAtomic(file, json); if (copyTo != null) File.Copy(file, copyTo, true); }
     }
 
     /// <summary>
@@ -207,7 +248,7 @@ public static class SaveData
         if (File.Exists(file))
         {
             // Only a good save becomes the backup, so a damaged main file can't push out the last good copy.
-            if (mainGood) File.Copy(file, BackupPath, true);
+            if (mainGood) File.Copy(file, file + ".bak", true);   // not BackupPath: Unity refuses persistentDataPath on the background thread and the autosave was lost
             File.Delete(file);
         }
         File.Move(tmp, file);
@@ -229,5 +270,5 @@ public static class SaveData
     }
 
     /// <summary>Called every frame by SaveFlusher.</summary>
-    public static void Tick() { if (dirty && Time.unscaledTime - lastFlush > 2f) { lastFlush = Time.unscaledTime; Flush(false, true); } }
+    public static void Tick() { if (dirty && Time.unscaledTime - lastFlush > 2f && (pendingWrite == null || pendingWrite.IsCompleted)) { lastFlush = Time.unscaledTime; Flush(false, true); } }
 }

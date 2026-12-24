@@ -140,6 +140,13 @@ namespace StarterAssets
 			}
 		}
 
+		/// <summary>Look this many degrees down (loading a farm, starting a new one).</summary>
+		public void LookPitch(float degrees)
+		{
+			_cinemachineTargetPitch = Mathf.Clamp(degrees, BottomClamp, TopClamp);
+			if (CinemachineCameraTarget != null) CinemachineCameraTarget.transform.localRotation = Quaternion.Euler(_cinemachineTargetPitch, 0.0f, 0.0f);
+		}
+
 		private void Update()
 		{
 			float dt = Time.deltaTime;

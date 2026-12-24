@@ -25,6 +25,59 @@ public partial class SladePlaytest
         if (pink > n / 500) AddIssue("pink", "pink pixels " + (100f * pink / n).ToString("F1") + "% in " + lastShot);
         if (black > n * 9 / 10) AddIssue("black-picture", (100f * black / n).ToString("F0") + "% black in " + lastShot);
         if (white > n / 2) AddIssue("white-picture", (100f * white / n).ToString("F0") + "% white in " + lastShot);
+        // A picture that is mostly one flat colour is a broken 3D view (white after loading passed every other check). Behind a menu the
+        // broken view is a flat light grey, so a bright flat half is wrong there too.
+        var bins = new Dictionary<int, int>(); int top = 0, topKey = 0;
+        for (int i = 0; i < px.Length; i += 7) { var c = px[i]; int k = (c.r >> 4) << 8 | (c.g >> 4) << 4 | (c.b >> 4); int v; bins.TryGetValue(k, out v); bins[k] = ++v; if (v > top) { top = v; topKey = k; } }
+        lastFlat = n > 0 ? (float)top / n : 0f;
+        int bright = Mathf.Min(topKey >> 8, Mathf.Min(topKey >> 4 & 15, topKey & 15)) * 16;
+        bool film = CutsceneDirector.Busy;   // black bars and fades
+        if (!LoadingScreen.Visible && !film && (lastFlat > 0.8f || (lastFlat > 0.45f && bright >= 160)))
+            AddIssue("flat-picture", (100f * lastFlat).ToString("F0") + "% one colour in " + lastShot);
+    }
+    private float lastFlat;
+
+    /// <summary>Is the player's eye inside something, or is the view filled by something right in front of it?</summary>
+    private void CheckView()
+    {
+        var cam = Camera.main; if (cam == null || !cam.isActiveAndEnabled || GameMenu.IsOpen || UiOpen || CutsceneDirector.Busy) return;
+        string what = Blocked(cam, 0.45f, 0.7f); if (what != null) AddIssue("camera-inside", "the player's view is filled by " + what + " in " + lastShot);
+    }
+    private readonly HashSet<string> visibleDone = new HashSet<string>();
+    /// <summary>A thing with an [E] prompt that nobody can see is a trap (the well's prompt was shown over empty sand).</summary>
+    private void CheckVisible(Component target, string name)
+    {
+        if (target == null || target is FarmFieldObject || !visibleDone.Add(name)) return;
+        var b = new System.Text.StringBuilder(); int shown = 0;
+        foreach (var r in target.GetComponentsInChildren<Renderer>(true))
+        {
+            var mf = r.GetComponent<MeshFilter>(); int v = mf != null ? (mf.sharedMesh != null ? mf.sharedMesh.vertexCount : 0) : r is SkinnedMeshRenderer ? 1 : 0;
+            bool on = r.enabled && r.gameObject.activeInHierarchy && !r.forceRenderingOff && v > 0; if (on) shown++;
+            if (b.Length < 500) b.Append(" | " + r.name + (on ? "" : " OFF") + " " + v + " verts, size " + V(r.bounds.size) + " at " + V(r.bounds.center) + ", seen " + r.isVisible + ", " + (r.sharedMaterial != null ? r.sharedMaterial.name + " [" + r.sharedMaterial.shader.name + "]" : "no material"));
+        }
+        if (Vehicle.Current == null) Note(name + " at " + V(target.transform.position) + ", player eye " + (Camera.main != null ? V(Camera.main.transform.position) + " looks " + V(Camera.main.transform.forward) : "") + ": " + shown + " visible parts" + b);
+        if (shown == 0) AddIssue("invisible", name + " has a prompt but nothing to see at " + V(target.transform.position));
+    }
+    /// <summary>A film shot must show its subject: not a wall or a pane right in front of the lens.</summary>
+    private void CheckFilmShot(Camera cam, string name)
+    {
+        if (cam == null) return;
+        string what = Blocked(cam, 2.2f, 0.4f); if (what != null) AddIssue("film-blocked", name + " is filled by " + what + " in " + lastShot);
+    }
+    /// <summary>Name of what covers more than share of the view nearer than metres, or what the camera is inside of; null when free.</summary>
+    private string Blocked(Camera cam, float metres, float share)
+    {
+        var body = Body; int near = 0; string name = null; var hits = new Collider[8];
+        int n = Physics.OverlapSphereNonAlloc(cam.transform.position, 0.08f, hits, ~0, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < n; i++) if ((body == null || !hits[i].transform.IsChildOf(body)) && !(hits[i] is TerrainCollider)) return "being inside " + PathOf(hits[i].transform);
+        for (int y = 0; y < 7; y++)
+            for (int x = 0; x < 9; x++)
+            {
+                RaycastHit h; var ray = cam.ViewportPointToRay(new Vector3((x + 0.5f) / 9f, (y + 0.5f) / 7f, 0f));
+                if (!Physics.Raycast(ray, out h, metres, ~0, QueryTriggerInteraction.Ignore) || (body != null && h.transform.IsChildOf(body))) continue;
+                near++; name = PathOf(h.transform);
+            }
+        return near > 63 * share ? name + " (" + (near * 100 / 63) + "% of the view nearer than " + metres + " m)" : null;
     }
 
     // ------------------------------------------------------------------ UI
@@ -56,6 +109,7 @@ public partial class SladePlaytest
             if (b.size.x < 1f || b.size.y < 1f || b.size.x > 100000f) continue;
             Rect r = ScreenRect(t.transform, b.min, b.max, root);
             string id = Snip(t.text) + " (" + PathOf(t.transform) + ")";
+            if (Loc.IsArabic && System.Text.RegularExpressions.Regex.IsMatch(Snip(t.text), "[A-Za-z]{4,} [A-Za-z]{3,}")) AddIssue("not-translated", id);
             if (r.xMin < -4f || r.yMin < -4f || r.xMax > Screen.width + 4f || r.yMax > Screen.height + 4f)
                 AddIssue("ui-off-screen", id + " x " + r.xMin.ToString("F0") + ".." + r.xMax.ToString("F0") + " y " + r.yMin.ToString("F0") + ".." + r.yMax.ToString("F0") + " of " + Screen.width + "x" + Screen.height);
             if (t.isTextTruncated || (t.overflowMode != TextOverflowModes.Overflow && t.isTextOverflowing)) AddIssue("ui-truncated", id);

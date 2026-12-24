@@ -48,15 +48,11 @@ public class CelebrationCard : MonoBehaviour
     {
         if (canvas != null) return;
         canvas = MenuKit.Canvas("Celebration Card UI", transform, 70);
-        var panel = MenuKit.Rect("Card", canvas.transform, typeof(UnityEngine.UI.Image), typeof(UnityEngine.UI.VerticalLayoutGroup), typeof(UnityEngine.UI.ContentSizeFitter));
+        var panel = MenuKit.Panel("Card", canvas.transform, 780f);
+        panel.GetComponent<UnityEngine.UI.Image>().raycastTarget = false;
         panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 1f);
-        panel.anchoredPosition = new Vector2(0, -90f);
-        panel.sizeDelta = new Vector2(760, 0);
-        panel.GetComponent<UnityEngine.UI.Image>().color = new Color(0.16f, 0.1f, 0.03f, 0.93f);
-        var vl = panel.GetComponent<UnityEngine.UI.VerticalLayoutGroup>();
-        vl.padding = new RectOffset(26, 26, 18, 18); vl.childControlWidth = vl.childControlHeight = true; vl.childForceExpandWidth = true; vl.childForceExpandHeight = false;
-        panel.GetComponent<UnityEngine.UI.ContentSizeFitter>().verticalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
-        text = MenuKit.Text(panel, 24, Color.white);
+        TopStack.Add(panel, 1);
+        text = MenuKit.Text(panel, UiTheme.Body, UiTheme.Text);
         canvas.gameObject.SetActive(false);
     }
 
@@ -77,6 +73,9 @@ public class CelebrationCard : MonoBehaviour
     private void Update()
     {
         if (left <= 0f) return;
+        bool covered = UIManager.Instance != null && UIManager.Instance.IsUIOpened;   // waits behind an open panel instead of lying over its title
+        if (canvas != null && canvas.enabled == covered) canvas.enabled = !covered;
+        if (covered) return;
         left -= Time.unscaledDeltaTime;
         if (left <= 0f) Next();
     }

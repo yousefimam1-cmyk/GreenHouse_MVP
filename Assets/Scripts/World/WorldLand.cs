@@ -94,6 +94,7 @@ public class WorldLand : MonoBehaviour
     {
         string why = BlockReason(p);
         if (why != null) { Alert(Loc.T(why)); return false; }
+        if (NetSession.IsClient) return NetActions.Do("land.buy", p.id);   // co-op guest: the host buys it
         var eco = EconomyManager.Instance;
         using (Ledger.As(Ledger.Purchases)) eco.AddMoney(-p.price);
         SaveData.SetInt(Key(world.BuiltRegion, p.id), 1);
@@ -115,6 +116,9 @@ public class WorldLand : MonoBehaviour
         foreach (var s in signs.Values) if (s != null && (best == null || s.Parcel.price < best.Parcel.price)) best = s;
         return best != null ? best.transform : null;
     }
+
+    /// <summary>Co-op guest: the owned parcels changed on the host.</summary>
+    public void Refresh() { if (world != null && world.IsBuilt) Apply(world); }
 
     private void OnNewGame()
     {

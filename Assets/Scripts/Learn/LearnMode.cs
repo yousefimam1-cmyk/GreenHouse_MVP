@@ -194,9 +194,10 @@ public class LearnMode : MonoBehaviour
             if (d > 0 && d <= quizCard.quiz[quizStep].aEn.Length) Answer(d);
             return;
         }
-        if (CozyKeys.Down("up")) { selected = (selected + Cards.Count - 1) % Mathf.Max(1, Cards.Count); Refresh(); }
-        if (CozyKeys.Down("down")) { selected = (selected + 1) % Mathf.Max(1, Cards.Count); Refresh(); }
-        if (CozyKeys.Down("1") && selected < Cards.Count) StartQuiz(Cards[selected].id);
+        int v = MenuNav.Vertical();   // arrows, D-pad, stick
+        if (v < 0) { selected = (selected + Cards.Count - 1) % Mathf.Max(1, Cards.Count); Refresh(); }
+        if (v > 0) { selected = (selected + 1) % Mathf.Max(1, Cards.Count); Refresh(); }
+        if (v == 0 && CozyKeys.Down(GameInput.UsingGamepad ? "e" : "1") && selected < Cards.Count) StartQuiz(Cards[selected].id);
         if (CozyKeys.Down("0")) { CozyAnalytics.SetOptIn(!CozyAnalytics.OptIn); Refresh(); }
     }
 
@@ -231,6 +232,6 @@ public class LearnMode : MonoBehaviour
         }
         lines.Add("");
         lines.Add("0  " + Loc.Raw("Share play stats (saved only on this computer)") + ": " + Loc.Raw(CozyAnalytics.OptIn ? "On" : "Off"));
-        Panel.Show(Loc.Raw("Learn") + "  " + UnlockedCount + "/" + Cards.Count, lines, Loc.Raw("[Up/Down] card   [1] quiz   [0] stats   [K/Esc] close"));
+        Panel.Show(Loc.Raw("Learn") + "  " + UnlockedCount + "/" + Cards.Count, lines, GameInput.UsingGamepad ? Loc.Raw("[Up/Down] card   [1] quiz   [0] stats   [K/Esc] close").Replace("[1]", "[" + KeyPrompt.Plain(Glyphs.PadLabel(Glyphs.Pad.South)) + "]") : Loc.Raw("[Up/Down] card   [1] quiz   [0] stats   [K/Esc] close"));
     }
 }

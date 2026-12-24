@@ -90,9 +90,43 @@ public class FarmFieldObject : Interactable
         if (Field == null) return;
         redrawTimer -= Time.deltaTime;
         if (Field.Version != shownVersion && redrawTimer <= 0f) { redrawTimer = 0.15f; Redraw(false); }   // at most ~7 uploads a second while working
+        ShowBasin();
         iconTimer -= Time.deltaTime;
         if (iconTimer <= 0f) { iconTimer = 2f; RefreshIcon(); }
     }
+
+    private Transform basinRoot, water;
+    private float basinTimer;
+
+    /// <summary>Earth banks and the standing water of a basin (checked twice a second).</summary>
+    private void ShowBasin()
+    {
+        if (!Field.basin && basinRoot == null) return;
+        basinTimer -= Time.deltaTime;
+        if (basinTimer > 0f) return;
+        basinTimer = 0.5f;
+        if (basinRoot == null)
+        {
+            basinRoot = new GameObject("Basin").transform;
+            basinRoot.SetParent(transform, false);
+            var earth = Build.Mat(new Color(0.42f, 0.33f, 0.22f), 0.05f);
+            float w = Field.width * 0.5f + 0.25f, d = Field.depth * 0.5f + 0.25f;
+            Bank(new Vector3(-w, 0.12f, 0f), new Vector3(0.45f, 0.3f, Field.depth + 0.9f), earth); Bank(new Vector3(w, 0.12f, 0f), new Vector3(0.45f, 0.3f, Field.depth + 0.9f), earth);
+            Bank(new Vector3(0f, 0.12f, -d), new Vector3(Field.width + 0.9f, 0.3f, 0.45f), earth); Bank(new Vector3(0f, 0.12f, d), new Vector3(Field.width + 0.9f, 0.3f, 0.45f), earth);
+            var go = Build.Part(PrimitiveType.Cube, basinRoot, Vector3.zero, new Vector3(Field.width, 0.01f, Field.depth), Build.Mat(new Color(0.2f, 0.3f, 0.3f), 0.92f), "Water");
+            NoCollider(go);
+            water = go.transform;
+        }
+        if (basinRoot.gameObject.activeSelf != Field.basin) basinRoot.gameObject.SetActive(Field.basin);
+        float cm = Paddies.DepthCm(Field);
+        bool wet = Field.basin && cm > 0.4f;
+        if (water.gameObject.activeSelf != wet) water.gameObject.SetActive(wet);
+        if (wet) water.localPosition = new Vector3(0f, 0.05f + cm * 0.01f, 0f);
+    }
+
+    // low banks the tractor simply drives over: no collider
+    private void Bank(Vector3 at, Vector3 size, Material m) => NoCollider(Build.Part(PrimitiveType.Cube, basinRoot, at, size, m, "Bank"));
+    private static void NoCollider(GameObject go) { var c = go.GetComponent<Collider>(); if (c != null) Destroy(c); go.layer = 7; }
 
     /// <summary>Repaint the cell chunks that changed (all = every chunk) and upload the texture once.</summary>
     public void Redraw(bool all)

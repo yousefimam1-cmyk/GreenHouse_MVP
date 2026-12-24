@@ -418,7 +418,8 @@ static class TouchTests
     static void Dump()
     {
         string file = Environment.GetEnvironmentVariable("MAZRAA_TOUCH_DUMP");
-        if (string.IsNullOrEmpty(file)) return;
+        bool log = Environment.GetEnvironmentVariable("MAZRAA_DIFF") == "touch";   // on GitHub: -f only=Touch -f diff=touch prints them
+        if (string.IsNullOrEmpty(file) && !log) return;
         var sb = new StringBuilder();
         foreach (var s in Screens) foreach (var mode in Modes) foreach (bool rtl in new[] { false, true })
         {
@@ -432,6 +433,6 @@ static class TouchTests
             float f, wd; if (mode == TouchMode.Drive) { l.DialGap(out f, out wd); float want = wd / u >= 440f ? 440f * u : Math.Min(wd, 224f * u); put("dial", new TouchRect(f + wd * 0.5f - want * 0.5f, s.i.safe.y, want, 200f * u * Math.Min(1f, wd / u / 224f))); }
             foreach (var b in l.Buttons) put(b.ToString(), l.Get(b));
         }
-        System.IO.File.WriteAllText(file, sb.ToString());
+        if (log) Console.Write(sb.ToString()); else System.IO.File.WriteAllText(file, sb.ToString());
     }
 }

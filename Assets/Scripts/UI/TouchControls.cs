@@ -45,7 +45,6 @@ public class TouchControls : MonoBehaviour
     private float findTimer, actionTimer, canvasTimer;
     private bool ring, runLatch, ownsMove, feeding, detail, tiltOn;
     private int ringPage;
-    private string actionsKey = "", vehiclePrompt;
     private Key contextKey = Key.None;
     private readonly Key[] chipKeys = new Key[4];
     private TouchScreenInfo info;
@@ -236,7 +235,7 @@ public class TouchControls : MonoBehaviour
                 string p = InteractionController.CurrentPrompt;
                 Merge(p, rtl);
                 detail = p != null && p.IndexOf('\n') > 0;
-                Merge(HudLines.Top(), rtl);
+                if (string.IsNullOrEmpty(TouchPrompt.FromSources())) Merge(HudLines.Top(), rtl);   // while building, only building
                 Lead();
             }
         }

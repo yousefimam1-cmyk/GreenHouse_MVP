@@ -21722,7 +21722,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: d5207823aa835924c82d7f9edb705ede, type: 3}
+  m_Resource: {fileID: 0}
   m_PlayOnAwake: 0
   m_Volume: 0.7
   m_Pitch: 1
@@ -45269,7 +45269,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: 6753bd76013e91a44ad4935865d2c108, type: 3}
+  m_Resource: {fileID: 0}
   m_PlayOnAwake: 1
   m_Volume: 0.2
   m_Pitch: 1
@@ -66159,7 +66159,7 @@ MonoBehaviour:
   musicAS: {fileID: 1022038898}
   waterAS: {fileID: 452392826}
   sfxAS: {fileID: 838499077}
-  interactSFX: {fileID: 8300000, guid: d0634fdda9e46c34a82d9ca13caae2e9, type: 3}
+  interactSFX: {fileID: 8300000, guid: 64f33ca917616fb79fb5b62009400e46, type: 3}
 --- !u!4 &1520969771
 Transform:
   m_ObjectHideFlags: 0

@@ -1,0 +1,324 @@
+{
+ "DatePalm_Adult": {
+  "kb": 144,
+  "path": "Models/Mazraa/DatePalm/DatePalm_Adult",
+  "place": "Oasis groves, farm rows (date orchard growth stages), Delta canal banks",
+  "sheet": "docs/art/sheets/DatePalm.jpg",
+  "size": [
+   7.29,
+   7.7,
+   10.26
+  ],
+  "tex": 1024,
+  "tris": [
+   2006,
+   938,
+   199
+  ],
+  "use": "Date palm, adult. Two materials: PalmTrunk (lit), PalmFrond (cutout, double sided). Wind weights in vertex colour (R sway, G phase, B frond)"
+ },
+ "DatePalm_Mid": {
+  "kb": 81,
+  "path": "Models/Mazraa/DatePalm/DatePalm_Mid",
+  "place": "Oasis groves, farm rows (date orchard growth stages), Delta canal banks",
+  "sheet": "docs/art/sheets/DatePalm.jpg",
+  "size": [
+   5.39,
+   6.23,
+   5.37
+  ],
+  "tex": 1024,
+  "tris": [
+   894,
+   443,
+   97
+  ],
+  "use": "Date palm, mid. Two materials: PalmTrunk (lit), PalmFrond (cutout, double sided). Wind weights in vertex colour (R sway, G phase, B frond)"
+ },
+ "DatePalm_Young": {
+  "kb": 1891,
+  "path": "Models/Mazraa/DatePalm/DatePalm_Young",
+  "place": "Oasis groves, farm rows (date orchard growth stages), Delta canal banks",
+  "sheet": "docs/art/sheets/DatePalm.jpg",
+  "size": [
+   3.74,
+   4.03,
+   2.65
+  ],
+  "tex": 1024,
+  "tris": [
+   486,
+   234,
+   57
+  ],
+  "use": "Date palm, young. Two materials: PalmTrunk (lit), PalmFrond (cutout, double sided). Wind weights in vertex colour (R sway, G phase, B frond)"
+ },
+ "DeltaHouse_Brick": {
+  "kb": 2003,
+  "path": "Models/Mazraa/Delta/DeltaHouse_Brick",
+  "place": "Villages, neighbours' farms and the player's farm on the Delta map. Door faces +Z in Unity.",
+  "sheet": "docs/art/sheets/DeltaHouse_Brick.jpg",
+  "size": [
+   7.64,
+   9.06,
+   8.38
+  ],
+  "tex": 2048,
+  "tris": [
+   1909,
+   1208,
+   588
+  ],
+  "use": "Delta village / farm house: whitewashed ground floor, raw red-brick upper floor, balcony, rooftop life"
+ },
+ "DeltaHouse_Wash": {
+  "kb": 2360,
+  "path": "Models/Mazraa/Delta/DeltaHouse_Wash",
+  "place": "Player's first house on the Delta map and neighbours (Am Hassan). Door faces +Z in Unity.",
+  "sheet": "docs/art/sheets/DeltaHouse_Wash.jpg",
+  "size": [
+   8.85,
+   7.55,
+   5.15
+  ],
+  "tex": 2048,
+  "tris": [
+   1501,
+   876,
+   548
+  ],
+  "use": "Older Delta farmhouse: whitewashed mud brick with a blue dado, reed porch, bread oven, rooftop straw"
+ },
+ "NajdBench": {
+  "kb": 0,
+  "path": "Models/Mazraa/NajdKit/NajdBench",
+  "place": "Beside doors, village square, market",
+  "sheet": "docs/art/sheets/NajdKit.jpg",
+  "size": [
+   2.0,
+   0.6,
+   1.29
+  ],
+  "tex": 2048,
+  "tris": [
+   322,
+   322,
+   322
+  ],
+  "use": "Mud bench (dakka) with two water jars and a mat"
+ },
+ "NajdGate": {
+  "kb": 0,
+  "path": "Models/Mazraa/NajdKit/NajdGate",
+  "place": "Najd map: villages, farm yard edges, qasr ruins. Snap walls end to end (4 m), put a Corner on each joint.",
+  "sheet": "docs/art/sheets/NajdKit.jpg",
+  "size": [
+   4.0,
+   0.7,
+   4.25
+  ],
+  "tex": 2048,
+  "tris": [
+   202,
+   202,
+   202
+  ],
+  "use": "Gate with two piers and a painted two-leaf door, 4 m wide overall, opening faces +Z"
+ },
+ "NajdHouse_1": {
+  "kb": 1853,
+  "path": "Models/Mazraa/NajdHouse/NajdHouse_1",
+  "place": "Farm home plot; door faces +Z in Unity. All stages keep the first room at the same spot, so swap in place.",
+  "sheet": "docs/art/sheets/NajdHouse_1.jpg",
+  "size": [
+   5.85,
+   4.78,
+   4.52
+  ],
+  "tex": 1024,
+  "tris": [
+   1074,
+   794,
+   370
+  ],
+  "use": "Player farmhouse, growth stage 1 of 4 (Najd map)"
+ },
+ "NajdHouse_2": {
+  "kb": 2110,
+  "path": "Models/Mazraa/NajdHouse/NajdHouse_2",
+  "place": "Farm home plot; door faces +Z in Unity. All stages keep the first room at the same spot, so swap in place.",
+  "sheet": "docs/art/sheets/NajdHouse_2.jpg",
+  "size": [
+   11.6,
+   9.3,
+   4.52
+  ],
+  "tex": 2048,
+  "tris": [
+   2438,
+   2006,
+   1326
+  ],
+  "use": "Player farmhouse, growth stage 2 of 4 (Najd map)"
+ },
+ "NajdHouse_3": {
+  "kb": 2304,
+  "path": "Models/Mazraa/NajdHouse/NajdHouse_3",
+  "place": "Farm home plot; door faces +Z in Unity. All stages keep the first room at the same spot, so swap in place.",
+  "sheet": "docs/art/sheets/NajdHouse_3.jpg",
+  "size": [
+   11.6,
+   9.21,
+   7.52
+  ],
+  "tex": 2048,
+  "tris": [
+   3760,
+   2948,
+   1920
+  ],
+  "use": "Player farmhouse, growth stage 3 of 4 (Najd map)"
+ },
+ "NajdHouse_4": {
+  "kb": 2671,
+  "path": "Models/Mazraa/NajdHouse/NajdHouse_4",
+  "place": "Farm home plot; door faces +Z in Unity. All stages keep the first room at the same spot, so swap in place.",
+  "sheet": "docs/art/sheets/NajdHouse_4.jpg",
+  "size": [
+   17.0,
+   13.22,
+   9.33
+  ],
+  "tex": 2048,
+  "tris": [
+   5728,
+   4536,
+   2752
+  ],
+  "use": "Player farmhouse, growth stage 4 of 4 (Najd map)"
+ },
+ "NajdRoom": {
+  "kb": 0,
+  "path": "Models/Mazraa/NajdKit/NajdRoom",
+  "place": "Najd villages, neighbours, farm store",
+  "sheet": "docs/art/sheets/NajdKit.jpg",
+  "size": [
+   4.47,
+   3.75,
+   3.97
+  ],
+  "tex": 2048,
+  "tris": [
+   824,
+   608,
+   292
+  ],
+  "use": "Small mud store room / village house, door faces +Z"
+ },
+ "NajdTower": {
+  "kb": 0,
+  "path": "Models/Mazraa/NajdKit/NajdTower",
+  "place": "Najd map: hill tops, village corner, late farm upgrade",
+  "sheet": "docs/art/sheets/NajdKit.jpg",
+  "size": [
+   3.74,
+   3.74,
+   9.33
+  ],
+  "tex": 2048,
+  "tris": [
+   406,
+   406,
+   310
+  ],
+  "use": "Round watch tower (marqab), landmark"
+ },
+ "NajdWall_4m": {
+  "kb": 2741,
+  "path": "Models/Mazraa/NajdKit/NajdWall_4m",
+  "place": "Najd map: villages, farm yard edges, qasr ruins. Snap walls end to end (4 m), put a Corner on each joint.",
+  "sheet": "docs/art/sheets/NajdKit.jpg",
+  "size": [
+   4.36,
+   0.36,
+   2.52
+  ],
+  "tex": 2048,
+  "tris": [
+   96,
+   96,
+   56
+  ],
+  "use": "Yard wall segment 4 m long, 2.1 m high, runs along X"
+ },
+ "NajdWall_Corner": {
+  "kb": 0,
+  "path": "Models/Mazraa/NajdKit/NajdWall_Corner",
+  "place": "Najd map: villages, farm yard edges, qasr ruins. Snap walls end to end (4 m), put a Corner on each joint.",
+  "sheet": "docs/art/sheets/NajdKit.jpg",
+  "size": [
+   0.62,
+   0.62,
+   3.0
+  ],
+  "tex": 2048,
+  "tris": [
+   48,
+   48,
+   12
+  ],
+  "use": "Corner / end pier with stepped finial"
+ },
+ "PigeonTower": {
+  "kb": 1620,
+  "path": "Models/Mazraa/Delta/PigeonTower",
+  "place": "One per Delta village and one buyable for the farm. Door faces +Z in Unity.",
+  "sheet": "docs/art/sheets/PigeonTower.jpg",
+  "size": [
+   3.66,
+   4.05,
+   10.85
+  ],
+  "tex": 1024,
+  "tris": [
+   1266,
+   574,
+   342
+  ],
+  "use": "Delta pigeon tower (burj hamam): landmark seen from far, pigeons circle it"
+ },
+ "Well/Handle": {
+  "kb": 0,
+  "path": "Models/Mazraa/Well/Well",
+  "place": "-",
+  "sheet": "docs/art/sheets/Well.jpg",
+  "size": [
+   3.37,
+   0.37,
+   0.69
+  ],
+  "tex": 1024,
+  "tris": [
+   240
+  ],
+  "use": "Windlass + crank, child of Well; turn about local X while the well runs"
+ },
+ "Well/Well": {
+  "kb": 1783,
+  "path": "Models/Mazraa/Well/Well",
+  "place": "Farm core, the first goal (scene object Well); also villages",
+  "sheet": "docs/art/sheets/Well.jpg",
+  "size": [
+   5.0,
+   2.3,
+   2.9
+  ],
+  "tex": 1024,
+  "tris": [
+   510,
+   474,
+   396
+  ],
+  "use": "Farm well: stone ring, palm posts, shade roof, bucket, trough"
+ }
+}

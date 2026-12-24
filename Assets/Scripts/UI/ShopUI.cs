@@ -352,12 +352,25 @@ public class ShopUI : MonoBehaviour
         var eco = EconomyManager.Instance;
         var a = eco.Animal(id);
         var extra = a == null ? ShopCatalog.Find(id) : null;
-        if (a != null) return eco.Owned(id) + " / " + a.max;
-        if (id == "feed") return eco.Feed.ToString("F1");
-        if (id.StartsWith("seed_")) return eco.Seeds(id.Substring(5)).ToString();
+        if (a != null) return Note("(" + eco.Owned(id) + "/" + a.max + ")");
+        if (id == "feed") return string.Format(UiText.Raw("You have {0}"), eco.Feed.ToString("F0"));
+        if (id.StartsWith("seed_")) return Note("(" + eco.Seeds(id.Substring(5)) + ")");
         if (id == "capacity") return eco.TruckCapacity.ToString("F0") + " " + Loc.Raw("kg");
         if (id == "growth") return "x" + EconomyManager.GrowthSpeed.ToString("F2");
-        return extra != null && extra.detail != null ? extra.detail() : "";
+        return Note(extra != null && extra.detail != null ? extra.detail() : "");
+    }
+
+    /// <summary>"(3)" -> "You have 3", "(0/12)" -> "You have 0 / 12", "(180 SAR/day)" -> "180 SAR/day": the features' short notes in words.</summary>
+    public static string Note(string raw)
+    {
+        if (string.IsNullOrEmpty(raw) || raw[0] != '(') return raw ?? "";
+        int close = raw.IndexOf(')');
+        if (close < 0) return raw;
+        string inner = raw.Substring(1, close - 1), rest = raw.Substring(close + 1).Trim();
+        bool count = inner.Length > 0;
+        foreach (char ch in inner) if (!char.IsDigit(ch) && ch != '/' && ch != ' ') count = false;
+        if (count) inner = string.Format(UiText.Raw("You have {0}"), inner.Replace("/", " / "));
+        return rest == "" ? inner : inner + "  ·  " + rest;
     }
 
     /// <summary>The detail column for the selected item, unshaped lines (tests read it).</summary>
@@ -369,12 +382,16 @@ public class ShopUI : MonoBehaviour
         int price = eco.PriceOf(id);
         string d = Detail(id);
         if (d != "") lines.Add(d);
+        var extra = ShopCatalog.Find(id);
+        string info = extra != null && extra.info != null ? extra.info() : null;
+        if (!string.IsNullOrEmpty(info)) lines.AddRange(info.Split('\n'));
         float earns = eco.EarnsPerMinute(id);
         if (earns > 0f)
         {
             lines.Add(string.Format(UiText.Raw("Earns about {0} a minute"), earns.ToString("N0")));
             lines.Add(string.Format(UiText.Raw("Pays for itself in {0} min"), Mathf.CeilToInt(price / earns)));
         }
+        if (price == 0) return lines;
         if (price >= 0 && eco.Money >= price) lines.Add(string.Format(UiText.Raw("Left after buying: {0}"), (eco.Money - price).ToString("N0")));
         else if (price >= 0) lines.Add(string.Format(UiText.Raw("You need {0} more"), (price - eco.Money).ToString("N0")));
         return lines;
@@ -393,8 +410,8 @@ public class ShopUI : MonoBehaviour
         Loc.ApplyFont(buyLabel); Loc.ApplyFont(undoLabel);
         string label = price < 0 ? Loc.T("Fully upgraded") : !affordable ? Loc.T("Not enough money")
             : Time.unscaledTime <= armedUntil ? UiText.T("Click again to confirm")
-            : Glyphs.Apply(UiText.T(price >= HoldPrice ? "Hold [Enter] to buy" : "[Enter] Buy"));
-        buyLabel.text = label + (affordable ? "   <b>" + price.ToString("N0") + "</b>" : "");
+            : Glyphs.Apply(UiText.T(price == 0 ? "[Enter] Choose" : price >= HoldPrice ? "Hold [Enter] to buy" : "[Enter] Buy"));
+        buyLabel.text = label + (affordable && price > 0 ? "   <b>" + price.ToString("N0") + "</b>" : "");
         buyBar.GetComponent<Image>().color = affordable ? Color.white : new Color(1f, 1f, 1f, 0.35f);
         ShowHold();
         undoShown = UndoSecondsLeft;
@@ -423,7 +440,7 @@ public class ShopUI : MonoBehaviour
             string id = ids[i];
             int price = eco.PriceOf(id);
             bool affordable = price >= 0 && eco.Money >= price;
-            string priceText = price < 0 ? Loc.T("Fully upgraded") : price.ToString("N0");
+            string priceText = price < 0 ? Loc.T("Fully upgraded") : price == 0 ? "" : price.ToString("N0");   // a loan or a switch has no price
             cards[i].Set(ItemCard.IconFor(id), Loc.Display(Name(id)), "<color=" + UiTheme.AccentHex + ">" + (i + 1) + "</color>   " + Loc.Display(Detail(id)), priceText, i == selectedRow, !affordable);
         }
         string sel = SelectedId;

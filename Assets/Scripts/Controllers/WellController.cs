@@ -22,6 +22,8 @@ public class WellController : Interactable
     protected override void Initialize()
     {
         base.Initialize();
+        var ours = MazraaModels.DressWell(transform);   // our own well model (the old pack's mesh does not import: invisible well)
+        if (ours != null) handleT = ours;
         if (!started && SaveData.GetInt(SaveKey, 0) == 1) Run();   // a running well keeps running after a restart (no reward twice)
     }
 

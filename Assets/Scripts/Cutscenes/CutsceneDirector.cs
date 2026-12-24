@@ -224,6 +224,7 @@ public class CutsceneDirector : MonoBehaviour
         foreach (var c in Camera.allCameras) if (c != cam && c.enabled) { c.enabled = false; disabledCameras.Add(c); }
         cam.gameObject.SetActive(true);
         cam.enabled = true;
+        ThirdPersonView.Film(true);   // the farmer in his clothes, not the first-person capsule
 
         canvas.gameObject.SetActive(true);
         float bar = def.letterbox ? BarHeight : 0f;
@@ -241,11 +242,33 @@ public class CutsceneDirector : MonoBehaviour
         var s = Current.shots[index];
         shotLen = CutsceneMath.ShotSeconds(s);
         Resolve(s.anchor, out origin, out yaw);
+        yaw = ClearSide(s, origin, yaw);
         if (string.IsNullOrEmpty(s.lookAnchor) || s.lookAnchor == s.anchor) lookOrigin = origin;
         else { float unused; Resolve(s.lookAnchor, out lookOrigin, out unused); }
         Caption = CutsceneMath.Caption(s, Loc.IsArabic);
         captionText.alignment = TextAlignmentOptions.Center;
         ArabicWrapText.Set(captionText, Caption);
+    }
+
+    /// <summary>The side of the subject the camera can see it from: a wall, a pane or a post in the way turns the whole shot
+    /// around the subject in steps of 30 degrees (the written side when every side is blocked).</summary>
+    public static float ClearSide(CutShot s, Vector3 origin, float yaw)
+    {
+        for (int i = 0; i < 12; i++)
+        {
+            float turn = (i % 2 == 0 ? 1f : -1f) * ((i + 1) / 2) * 30f;
+            var r = Quaternion.Euler(0f, yaw + turn, 0f); Vector3 look = origin + r * At(s.look);
+            if (Sees(origin + r * At(s.from), look) && Sees(origin + r * At(s.to), look)) return yaw + turn;
+        }
+        return yaw;
+    }
+
+    private static Vector3 At(CutVec v) => new Vector3(v.x, v.y, v.z);
+    private static bool Sees(Vector3 eye, Vector3 look)
+    {
+        eye.y = Mathf.Max(eye.y, Build.GroundY(eye) + 0.5f);
+        Vector3 d = look - eye; float len = d.magnitude - 1.6f;   // the subject itself may stop the ray
+        return len <= 0f || !Physics.SphereCast(eye, 0.3f, d / d.magnitude, out _, len, ~0, QueryTriggerInteraction.Ignore);
     }
 
     /// <summary>Black level of the current shot: in at its start (a "cut" shot starts clear), nothing at its end.</summary>
@@ -280,6 +303,7 @@ public class CutsceneDirector : MonoBehaviour
     /// <summary>Hand the screen and the controls back (the black fade may still be up).</summary>
     private void Release()
     {
+        ThirdPersonView.Film(false);
         if (cam != null) { cam.enabled = false; cam.gameObject.SetActive(false); }
         foreach (var c in disabledCameras) if (c != null) c.enabled = true;
         disabledCameras.Clear();

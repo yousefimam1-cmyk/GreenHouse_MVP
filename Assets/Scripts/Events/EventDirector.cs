@@ -52,6 +52,9 @@ public class EventDirector : MonoBehaviour
     public FarmEventDef Active { get; private set; }
     public bool Running { get; private set; }
     public int StormsSurvived { get; private set; }
+    /// <summary>Progress 0..1 through the running event, and its real length in seconds (WeatherFX: the haboob front).</summary>
+    public float StormProgress => WorldClock.Instance == null ? 0f : Mathf.Clamp01((WorldClock.Instance.DayProgress - startP) / Mathf.Max(0.001f, endP - startP));
+    public float StormSeconds => (WorldClock.Instance != null ? WorldClock.Instance.secondsPerDay : 1440f) * Mathf.Max(0.001f, endP - startP);
     public int Pesticide { get; private set; }
 
     private int firstDay, lastDay;
@@ -142,7 +145,7 @@ public class EventDirector : MonoBehaviour
         }
         // Canal water turn (nobat el-mayya): on maps with a canal rotation the turn comes round every few days (not random).
         var region = Regions.Current;
-        if (region != null && region.canalEvery > 0 && Pending == null && Active == null && (day + 1) % region.canalEvery == 0 && Find(region.canalEvent) != null)
+        if (region != null && region.canalEvery > 0 && Pending == null && Active == null && (day + 1) % CanalEvery(region) == 0 && Find(region.canalEvent) != null)
             Schedule(region.canalEvent, day + 1);
         if (RandomEventsEnabled && Pending == null && (Active == null || lastDay <= day) && UnityEngine.Random.value < Data.dailyChance)
         {
@@ -176,6 +179,9 @@ public class EventDirector : MonoBehaviour
     }
 
     /// <summary>Forecast an event for a day (normally tomorrow) and warn the player.</summary>
+    /// <summary>Days between two canal turns (the lock keeper's key opens the gate a day earlier).</summary>
+    public static int CanalEvery(RegionDef region) => Mathf.Max(2, region.canalEvery - (StoryManager.Skill("earlyturn") ? 1 : 0));
+
     public bool Schedule(string id, int day)
     {
         var e = Find(id);
@@ -250,9 +256,8 @@ public class EventDirector : MonoBehaviour
         {
             var gm = GameManager.Instance;
             if (gm != null) foreach (var gh in gm.Greenhouses) if (gh != null && !IsClosed(gh)) exposed.Add(gh.name);
-            // Fog thickens over the first part of the storm and thins at the end.
-            float span = Mathf.Max(0.001f, endP - startP), t = Mathf.Clamp01((p - startP) / span);
-            float k = Mathf.Clamp01(Mathf.Min(t, 1f - t) * 6f);
+            // The dust arrives with the wall you see coming and thins at the end (HaboobFront, drawn by WeatherFX).
+            float k = HaboobFront.Density(StormProgress, StormSeconds);
             RenderSettings.fogDensity = Mathf.Lerp(prevDensity, e.fog, k);
         }
     }

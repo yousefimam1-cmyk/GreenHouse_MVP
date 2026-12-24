@@ -71,6 +71,13 @@ static class LookTests
         FakeEngine.Run(1f);
     }
 
+    /// <summary>The new people: the same outfits by the names of their parts.</summary>
+    private static bool Worn(List<string> p, string robe, string head)
+    {
+        bool r = robe == "Thobe" ? p.Contains("thobe") : robe == "Galabeya" ? p.Contains("galabeya") || p.Contains("abaya") : p.Contains("abaya");
+        return r && (head == "Shemagh" ? p.Contains("shemagh") || p.Contains("ghutra") : head == "Emma" ? p.Contains("emma") : p.Contains("hijab") || p.Contains("tarha"));
+    }
+
     public static void Run()
     {
         Console.WriteLine("Graphics makeover (look materials, vegetation, grass, terrain, clothing, presets)");
@@ -229,7 +236,7 @@ static class LookTests
         cowR.sharedMaterials = new[] { cowR.sharedMaterial };
         ModelLook.Upgrade(cowGo, "Models/cow");
         int waterUltra = usingMat(shaderWater), charsUltra = characterRenderers();
-        T.Check("Look: the Water material (HDRP/Lit) ships and the canals use it (" + waterUltra + " water renderers, " + dd.Canals + " canals)", shaderWater != null && shaderWater.shader.name == "HDRP/Lit" && shaderWater.name == "Water" && (dd.Canals == 0 || waterUltra > 0) && usingMat(MaxLook.PlainWater) == 0);
+        T.Check("Look: the Water material (Mazraa/Water) ships and the canals use it (" + waterUltra + " water renderers, " + dd.Canals + " canals)", shaderWater != null && shaderWater.shader.name == "Mazraa/Water" && shaderWater.name == "Water" && (dd.Canals == 0 || waterUltra > 0) && usingMat(MaxLook.PlainWater) == 0);
         T.Check("Look: people and animals draw with their character copy on Ultra (" + charsUltra + " renderers)", charsUltra > 0 && cowR.sharedMaterials[0].name.EndsWith("(character)") && cowR.sharedMaterials[0].shader.name == ModelLook.CharacterShader);
         GraphicsEnhancer.SetPreset(GraphicsEnhancer.PresetLow); FakeEngine.Run(0.2f);
         var sandL = LookLibrary.Get(LookMat.Sand);
@@ -251,7 +258,14 @@ static class LookTests
         T.Check("Look: procedural sky installed (sun disk follows the sun)", atmo.SkyInstalled && RenderSettings.skybox != null && RenderSettings.skybox.shader.name == "Skybox/Procedural");
         int env0 = DynamicGI.Updates;
         FakeEngine.Run(10f, 0.5f);
-        T.Check("Look: ambient light re-baked from the sky as the sun moves (High)", DynamicGI.Updates > env0 || atmo.EnvironmentUpdates > 0, DynamicGI.Updates + "");
+        T.Check("Look: on HDRP the legacy ambient re-bake never runs (it overwrote the sky ambient: white picture after loading)", Rp.IsHdrp ? DynamicGI.Updates == env0 && atmo.EnvironmentUpdates == 0 : DynamicGI.Updates > env0 || atmo.EnvironmentUpdates > 0, DynamicGI.Updates + "");
+        {   // white picture after loading: a wrong ambient probe is noticed and the environment volume re-registered
+            var probe = new UnityEngine.Rendering.SphericalHarmonicsL2(); probe[0, 0] = 493f; probe[1, 0] = 428f; probe[2, 0] = 386f;
+            int heals0 = hd.AmbientHeals; RenderSettings.ambientProbe = probe; FakeEngine.Run(0.1f, 0.05f);
+            bool acted = hd.AmbientHeals == heals0 + 1;
+            RenderSettings.ambientProbe = new UnityEngine.Rendering.SphericalHarmonicsL2(); FakeEngine.Run(0.5f, 0.05f);
+            T.Check("Look: an impossible ambient probe (493 for a sky under 1) re-registers the environment volume once, a normal one never", acted && hd.Environment.enabled && hd.AmbientHeals == heals0 + 1 && !HdrpLook.AmbientIsBroken(0.07f, 0.27f) && HdrpLook.AmbientIsBroken(493f, 0.27f), hd.AmbientHeals + "");
+        }
         T.Check("Look: foliage wind is set globally", Shader.Globals.ContainsKey("_MazraaWind") && Shader.Globals["_MazraaWind"].w > 0.2f);
         var clock = WorldClock.Instance;
         T.SetProp(clock, "Weather", Weather.Rain); FakeEngine.Run(70f, 0.5f);
@@ -263,10 +277,11 @@ static class LookTests
 
         // ---- clothing by region
         var villagers = Villagers.Instance != null ? Villagers.Instance.Npcs.Values.Where(v => v != null).ToList() : new List<GameObject>();
-        Func<GameObject, string, string, bool> wears = (go, robe, head) =>
+        Func<GameObject, string, string, bool> wears = (go, robe, head) => People.BodyOf(go) != null ? Worn(People.BodyOf(go).Look.parts, robe, head) :
             go.transform.Find(NpcWardrobe.RobeName)?.Find(robe) != null && go.transform.Find(Appearance.HeadwearName)?.Find(head) != null;
-        T.Check("Look: Najd villagers wear thobe + shemagh / ghutra with agal (" + villagers.Count + ")", villagers.Count > 0 && villagers.All(v => wears(v, "Thobe", "Shemagh") && v.transform.Find(Appearance.HeadwearName).Find("Agal") != null));
-        var robeR = villagers.Count > 0 ? villagers[0].transform.Find(NpcWardrobe.RobeName).GetComponentInChildren<MeshRenderer>() : null;
+        T.Check("Look: Najd villagers wear thobe + shemagh / ghutra with agal (" + villagers.Count + ")", villagers.Count > 0 && villagers.All(v => wears(v, "Thobe", "Shemagh") && (People.BodyOf(v) != null ? People.BodyOf(v).Look.parts.Contains("agal") : v.transform.Find(Appearance.HeadwearName).Find("Agal") != null)));
+        var plain = new GameObject("Characters/character-male-a test"); Build.Part(PrimitiveType.Cube, plain.transform, new Vector3(0f, 0.8f, 0f), new Vector3(0.4f, 1.6f, 0.3f), Build.Mat(Color.white), "body-mesh"); NpcWardrobe.DressRegional(plain, false, 1);   // the old models are still dressed
+        var robeR = true ? plain.transform.Find(NpcWardrobe.RobeName).GetComponentInChildren<MeshRenderer>() : null;
         T.Check("Look: thobe is real cloth (linen weave PBR material, robe mesh)", robeR != null && LookLibrary.Classify(robeR.sharedMaterial) == LookMat.Linen && robeR.GetComponent<MeshFilter>().sharedMesh.vertexCount > 100);
         var woman = new GameObject("Characters/character-female-b test");
         Build.Part(PrimitiveType.Cube, woman.transform, new Vector3(0f, 0.8f, 0f), new Vector3(0.4f, 1.6f, 0.3f), Build.Mat(Color.white), "body-mesh");

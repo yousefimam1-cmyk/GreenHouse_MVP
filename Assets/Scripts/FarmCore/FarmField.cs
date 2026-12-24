@@ -48,6 +48,19 @@ public class FarmField
     /// <summary>Cells sprayed against the current pest (not saved).</summary>
     public int pestSprayedCells;
 
+    // ---- added with the field-depth update (saved behind the older values, so old saves still load)
+    /// <summary>How dry the mown swath is, 0 fresh .. 1 hay (FarmSim.Step dries it, rain wets it again).</summary>
+    public float swathDry;
+    /// <summary>Kg in the baler's chamber: the next bale drops when it is full.</summary>
+    public float chamberKg;
+    public string chamberGood = "";
+    /// <summary>Earth banks around the field: it holds standing water (Paddies).</summary>
+    public bool basin;
+    /// <summary>Basin gate: 0 closed (holds the water), 1 filling, 2 draining.</summary>
+    public int gate;
+    /// <summary>A neighbour's field with a field-work job (FieldJobs): its harvest is not yours.</summary>
+    public bool IsJob => source == "job";
+
     /// <summary>Scene object of the field (set by FarmFields; null in pure tests).</summary>
     public FarmFieldObject View;
 
@@ -170,6 +183,7 @@ public class FarmField
     {
         var s = r != null ? r.start : new FcSoilStart();
         om = s.om; lastCrop = ""; history = ""; pest = ""; pestDamage = 0f; protectDays = 0; weedFreeDays = 0; cuts = 0; rotation = 1f;
+        swathDry = 0f; chamberKg = 0f; chamberGood = ""; gate = 0;   // the banks stay
         swathKg = 0f; swathCrop = ""; plantedCrop = ""; cycleWaterM3 = 0f; cycleCost = 0f; sampledDay = -1000;
         for (int i = 0; i < Cells; i++)
         {
@@ -254,7 +268,8 @@ public class FarmField
     {
         return string.Join("|", new[] { F(om), Clean(lastCrop), sampledDay.ToString(CultureInfo.InvariantCulture), Clean(pest), F(pestDamage), protectDays.ToString(CultureInfo.InvariantCulture),
             weedFreeDays.ToString(CultureInfo.InvariantCulture), cuts.ToString(CultureInfo.InvariantCulture), F(rotation), density.ToString(CultureInfo.InvariantCulture), F(cycleWaterM3), F(cycleCost),
-            F(swathKg), Clean(swathCrop), Clean(plantedCrop), (history ?? "").Replace("|", "!") });
+            F(swathKg), Clean(swathCrop), Clean(plantedCrop), (history ?? "").Replace("|", "!"),
+            F(swathDry), F(chamberKg), Clean(chamberGood), basin ? "1" : "0", gate.ToString(CultureInfo.InvariantCulture) });
     }
 
     public void DecodeMeta(string s)
@@ -277,6 +292,14 @@ public class FarmField
         float.TryParse(p[12], NumberStyles.Float, CultureInfo.InvariantCulture, out swathKg);
         swathCrop = p[13]; plantedCrop = p[14]; history = p[15].Replace("!", "|");
         if (rotation <= 0f) rotation = 1f;
+        swathDry = 0f; chamberKg = 0f; chamberGood = ""; basin = false; gate = 0;
+        if (p.Length >= 21)
+        {
+            float.TryParse(p[16], NumberStyles.Float, CultureInfo.InvariantCulture, out swathDry);
+            float.TryParse(p[17], NumberStyles.Float, CultureInfo.InvariantCulture, out chamberKg);
+            chamberGood = p[18]; basin = p[19] == "1";
+            int.TryParse(p[20], out gate); gate = Mathf.Clamp(gate, 0, 2);
+        }
     }
 }
 

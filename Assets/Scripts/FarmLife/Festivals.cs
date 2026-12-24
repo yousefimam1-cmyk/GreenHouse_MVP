@@ -207,6 +207,7 @@ public class Festivals : MonoBehaviour
     /// <summary>Enter today's contest. Returns the place (1-4) or 0 if you can't enter.</summary>
     public int Enter()
     {
+        if (NetSession.HostOnly()) return 0;
         var f = Today;
         string block = BlockReason();
         if (block != null) { CozyFx.Alert(Loc.Display(block)); return 0; }

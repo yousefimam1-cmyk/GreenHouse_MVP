@@ -33,10 +33,23 @@ public class WorldClock : MonoBehaviour
     /// <summary>18:00 to 06:00.</summary>
     public bool IsNight => DayProgress >= 0.5f;
 
+    /// <summary>The first evening of a new farm: it starts at 16:30 in low golden light and the sun takes its time (about 25 real
+    /// minutes to 18:00), so the first harvest, sale and wall fit into one evening. From 18:00 the clock runs as always.</summary>
+    public const float FirstEveningPace = 0.06f;
+    private const string EveningKey = "mazraa.firstEvening";
+    private bool firstEvening;
+    public void BeginFirstEvening()
+    {
+        if (Day != 1 || FollowRemote) return;
+        firstEvening = true; SaveData.SetInt(EveningKey, 1);
+        DayProgress = 0.4375f;
+        SaveState();
+    }
+
     /// <summary>Sleep until 06:00: the skipped hours pass for beds, animals, fields and the grid, then the new day starts.</summary>
     public bool Sleep()
     {
-        if (!IsNight || FollowRemote) return false;
+        if (!SleepSystem.CanSleepNow(this) || FollowRemote) return false;
         float skipped = (1f - DayProgress) * secondsPerDay;
         DayProgress = 0f;
         TimeSkipped?.Invoke(skipped);
@@ -59,6 +72,7 @@ public class WorldClock : MonoBehaviour
         DayProgress = SaveData.GetFloat("mazraa.dayProgress", 0.25f);
         Weather = (Weather)SaveData.GetInt("mazraa.weather", 0);
         LoadForecast();
+        firstEvening = SaveData.GetInt(EveningKey, 0) == 1;
     }
 
     // ---------------------------------------------------------------- forecast (FS parity: weather tab of the farm menu)
@@ -121,7 +135,7 @@ public class WorldClock : MonoBehaviour
 
     private void Update()
     {
-        DayProgress += Time.deltaTime / Mathf.Max(10f, secondsPerDay);
+        DayProgress += Time.deltaTime / Mathf.Max(10f, secondsPerDay) * (Day == 1 && firstEvening && DayProgress < 0.5f ? FirstEveningPace : 1f);
         if (FollowRemote) DayProgress = Mathf.Min(DayProgress, 0.9999f);
         else if (DayProgress >= 1f)
         {
@@ -178,6 +192,7 @@ public class WorldClock : MonoBehaviour
 
     private void BuildRain()
     {
+        if (MazraaFx.Template() != null) return;   // WeatherFX draws the rain (stops at roofs, splashes, puddles)
         var go = new GameObject("Rain");
         go.transform.SetParent(transform, false);
         rain = go.AddComponent<ParticleSystem>();

@@ -82,7 +82,7 @@ public class EconomyCropCalendar : ICropCalendarSource
 /// </summary>
 public static class MenuPages
 {
-    public static readonly string[] VehicleActions = { "Enter vehicle", "Locate", "Repaint", "Change wheels" };
+    public static readonly string[] VehicleActions = { "Enter vehicle", "Locate", "Repaint", "Change wheels", "Sell" };
     public static readonly string[] ImplementActions = { "Locate", "Sell", "Buy back" };
     public static readonly Implement[] Implements = { Implement.Plow, Implement.Seeder, Implement.Harvester };
 
@@ -98,6 +98,7 @@ public static class MenuPages
         { "Selling and contracts", "Load the truck at the loading bay and park on a selling point. Prices differ per place and change every day - compare them on the Prices tab. Contracts pay a bonus for delivering a set amount before a due day." },
         { "Map, GPS and travel", "[N] opens the map. Pick a place and press [Enter] to set a waypoint: an orange line shows the way by road on the map, the minimap and the road itself. Places you have visited can be reached by fast travel for a small fee." },
         { "Dealer and workshop", "Park at a workshop (the farm loading bay or the dealership) and open the Vehicles tab to repaint a vehicle or change its wheels: wide tyres grip better in the field, road tyres are faster on asphalt. Implements you do not need can be sold there and bought back later." },
+        { "Cars and trailers", "The dealership and the farm shop sell pickups, trucks, cars and a trailer as your farm level grows. Any vehicle with room loads at the loading bay and sells at the selling points. [C] changes the camera and the mouse looks around, [H] horn, [L] lights, [U] radio, [B] hitches the trailer when its drawbar is behind you. [R] puts you back on the road. Sell a vehicle from the Vehicles tab." },
     };
 
     public static bool Handles(FarmInfoScreen.Page p) => p >= FarmInfoScreen.Page.Map;
@@ -157,6 +158,7 @@ public static class MenuPages
                     break;
                 case 1: msg = Locate(v.transform.position, VehicleSwitcher.VehicleName(v)); break;
                 case 2: VehicleConfig.BuyPaint(v, VehicleConfig.Paint(v.Id) + 1); break;
+                case 4: msg = SellVehicle(v); break;
                 default: VehicleConfig.BuyWheels(v, (VehicleConfig.WheelType)(((int)VehicleConfig.Wheels(v.Id) + 1) % 3)); break;
             }
             return msg;
@@ -183,6 +185,7 @@ public static class MenuPages
             int price = ImplementYard.Price(kind);
             if (!ImplementYard.IsSold(kind)) msg = Loc.T("You already own it");
             else if (eco == null || eco.Money < price) msg = Loc.T("Not enough money");
+            else if (NetSession.IsClient) msg = Loc.T(NetSession.HostOnlyText);
             else
             {
                 using (Ledger.As(Ledger.Purchases)) eco.AddMoney(-price);
@@ -191,6 +194,16 @@ public static class MenuPages
             }
         }
         if (!string.IsNullOrEmpty(msg) && UIManager.Instance != null) UIManager.Instance.ShowAlertMessage(msg);
+        return msg;
+    }
+
+    private static string SellVehicle(Vehicle v)
+    {
+        var g = VehicleGarage.Instance;
+        string why = g == null ? "Not available" : g.SellBlock(v), name = VehicleSwitcher.VehicleName(v), done = null;
+        if (why == null) done = Loc.Display(Loc.Raw("Sold") + ": " + name + " +" + g.Sell(v).ToString("N0") + " " + Loc.Raw("SAR"));
+        string msg = done ?? Loc.T(why);
+        if (UIManager.Instance != null) UIManager.Instance.ShowAlertMessage(msg);
         return msg;
     }
 

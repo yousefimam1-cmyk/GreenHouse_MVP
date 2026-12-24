@@ -4,8 +4,8 @@ using UnityEngine.InputSystem;
 using Unity.Profiling;
 
 /// <summary>
-/// F3: frame-time overlay (average FPS, 1% low, frame ms, worst frame, GC allocated this frame, memory, render scale).
-/// Shift+F3: run the 60 s fly-over benchmark (MazraaBenchmark). Also drives DynamicResolution every frame.
+/// F3: frame-time overlay (graph of the last 4 seconds, average FPS, 1% low, CPU / GPU ms, worst frame, garbage, memory, draw calls,
+/// lights, render scale). Shift+F3: run the 60 s fly-over benchmark (MazraaBenchmark). F10: test all four presets and write a report. Also drives DynamicResolution every frame.
 /// One DontDestroyOnLoad object, created after the first scene loads; the overlay itself costs nothing while hidden.
 /// </summary>
 public class PerfOverlay : MonoBehaviour
@@ -14,7 +14,13 @@ public class PerfOverlay : MonoBehaviour
     public static bool Visible { get; set; }
     public readonly FrameStats Stats = new FrameStats(600);   // ~10 s at 60 FPS
 
-    private ProfilerRecorder gcAlloc, sysMem;
+    /// <summary>Main-thread CPU and GPU time of the last frame the platform reported, in ms (0 = not reported).</summary>
+    public static float CpuMs { get; private set; }
+    public static float GpuMsNow { get; private set; }
+
+    private GuiHost gui;
+    private FrameGraph graph;
+    private ProfilerRecorder gcAlloc, sysMem, draws, setPass, tris;
     private float refresh;
     private string text = "";
     private GUIStyle style;
@@ -36,9 +42,13 @@ public class PerfOverlay : MonoBehaviour
     {
         gcAlloc = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
         sysMem = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "System Used Memory");
+        draws = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
+        setPass = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count");
+        tris = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
     }
 
-    private void OnDisable() { gcAlloc.Dispose(); sysMem.Dispose(); }
+    private void OnDisable() { gcAlloc.Dispose(); sysMem.Dispose(); draws.Dispose(); setPass.Dispose(); tris.Dispose(); }
+    public static float DrawCalls => Instance != null && Instance.draws.Valid ? Instance.draws.LastValue : -1f;
 
     private void OnDestroy() { if (Instance == this) Instance = null; }
 
@@ -48,7 +58,11 @@ public class PerfOverlay : MonoBehaviour
         try
         {
             FrameTimingManager.CaptureFrameTimings();
-            if (FrameTimingManager.GetLatestTimings(1, timings) > 0 && timings[0].gpuFrameTime > 0.0) return (float)timings[0].gpuFrameTime;
+            if (FrameTimingManager.GetLatestTimings(1, timings) > 0)
+            {
+                CpuMs = (float)timings[0].cpuMainThreadFrameTime;
+                if (timings[0].gpuFrameTime > 0.0) return (float)timings[0].gpuFrameTime;
+            }
         }
         catch (Exception) { }
         return 0f;
@@ -58,7 +72,8 @@ public class PerfOverlay : MonoBehaviour
     {
         float dt = Time.unscaledDeltaTime;
         Stats.Add(dt);
-        if (GameSettings.DynamicResTarget > 0) { float gpu = GpuMs(); DynamicResolution.Tick(gpu > 0f ? gpu : dt * 1000f, dt); }
+        GpuMsNow = GpuMs();
+        if (GameSettings.DynamicResTarget > 0 && !MazraaBenchmark.Running) DynamicResolution.Tick(GpuMsNow > 0f ? GpuMsNow : dt * 1000f, dt);
         else DynamicResolution.Tick(0f, dt);
 
         var kb = Keyboard.current;
@@ -67,12 +82,28 @@ public class PerfOverlay : MonoBehaviour
             if (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed) MazraaBenchmark.Run(MazraaBenchmark.DefaultSeconds);
             else Visible = !Visible;
         }
+        if (kb != null && !NetSession.Typing && kb.f10Key.wasPressedThisFrame) { if (PerfReport.Running) PerfReport.Cancel(); else PerfReport.Run(); }
+        GuiHost.Show(ref gui, gameObject, Draw, Visible || PerfReport.Running);
         if (!Visible) return;
+        if (graph == null) graph = new FrameGraph(240, 60);
+        graph.Add(dt * 1000f);
         refresh -= dt;
         if (refresh > 0f) return;
         refresh = 0.25f;   // text (and its string) 4x a second, not every frame
         text = Format(Stats, gcAlloc.Valid ? gcAlloc.LastValue : -1, MemoryMb(sysMem.Valid ? sysMem.LastValue : -1),
-            Mathf.RoundToInt(DynamicResolution.Scale(GraphicsEnhancer.EffectiveRenderScale) * 100f), MazraaBenchmark.Running);
+            Mathf.RoundToInt(DynamicResolution.Scale(GraphicsEnhancer.EffectiveRenderScale) * 100f), MazraaBenchmark.Running) + Extra();
+    }
+
+    /// <summary>CPU / GPU split, draw calls and what is alive in the scene (4 times a second, only while the overlay is open).</summary>
+    private string Extra()
+    {
+        int lights = 0, shadowed = 0;
+        foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.isActiveAndEnabled) { lights++; if (l.shadows != LightShadows.None) shadowed++; }
+        var sb = new System.Text.StringBuilder(160);
+        sb.Append("\nCPU ").Append(CpuMs > 0f ? CpuMs.ToString("0.0") : "?").Append("  GPU ").Append(GpuMsNow > 0f ? GpuMsNow.ToString("0.0") : "?").Append(" ms   logic ").Append(TickScheduler.Main.LastFrameMs.ToString("0.00"));
+        if (draws.Valid) sb.Append("\nDraws ").Append(draws.LastValue).Append("  SetPass ").Append(setPass.LastValue).Append("  Tris ").Append((tris.LastValue / 1000).ToString()).Append("k");
+        sb.Append("\nLights ").Append(lights).Append(" (").Append(shadowed).Append(" with shadows)  ").Append(GraphicsEnhancer.PresetNames[GraphicsEnhancer.Preset]);
+        return sb.ToString();
     }
 
     /// <summary>Process memory in MB: the profiler counter, otherwise the managed heap.</summary>
@@ -97,14 +128,17 @@ public class PerfOverlay : MonoBehaviour
 
     public string Text => text;
 
-    private void OnGUI()
+    private void Draw()
     {
-        if (!Visible) return;
         if (style == null)
         {
             style = new GUIStyle(GUI.skin.box) { fontSize = Mathf.Max(12, Screen.height / 60), alignment = TextAnchor.UpperLeft };
             style.normal.textColor = Color.white;
         }
-        GUI.Box(new Rect(8f, 8f, style.fontSize * 17f, style.fontSize * 6.2f), text, style);
+        if (PerfReport.Running) GUI.Box(new Rect(Screen.width * 0.5f - style.fontSize * 16f, 8f, style.fontSize * 32f, style.fontSize * 1.8f), PerfReport.Status, style);
+        if (!Visible) return;
+        float w = style.fontSize * 24f, h = style.fontSize * 10.5f;
+        GUI.Box(new Rect(8f, 8f, w, h), text, style);
+        if (graph != null) GUI.DrawTexture(new Rect(8f, 10f + h, w, w * 0.25f), graph.Texture);
     }
 }

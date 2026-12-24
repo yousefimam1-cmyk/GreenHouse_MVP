@@ -82,6 +82,7 @@ public class RoadsideStand : MonoBehaviour
             if (FarmLevel.IsUnlocked("orders_slot2")) n++;
             if (FarmLevel.IsUnlocked("orders_slot3")) n++;
             if (FarmBeauty.Stars >= 4) n++;
+            n += BuildComfort.ExtraVisitors;   // a welcoming home brings one more
             return Mathf.Min(MaxSlots, n);
         }
     }
@@ -199,7 +200,9 @@ public class RoadsideStand : MonoBehaviour
         if (eco == null || slot < 0 || slot >= SlotCount) return 0;
         var o = state.slots[slot];
         if (!o.active) return 0;
+        if (NetSession.HostOnly()) return 0;
         if (!CanFill(o)) { CozyFx.Alert(Loc.T("Not enough in the farm store yet")); return 0; }
+        if (NetSession.GuestBlocked()) return 0;
         foreach (var l in o.lines) eco.TakeGood(l.good, l.amount);
         int pay = Pay(o);
         using (Ledger.As(Ledger.Sales)) eco.AddMoney(pay);

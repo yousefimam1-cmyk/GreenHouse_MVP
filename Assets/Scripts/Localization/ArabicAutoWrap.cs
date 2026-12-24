@@ -41,6 +41,7 @@ public class ArabicAutoWrap : MonoBehaviour
         if (current != output) source = current;                                                                // a new text from the owner
         width = w;
         output = ArabicVisualWrap.Wrap(source, w * 0.98f, Measure);
-        if (!ReferenceEquals(output, source)) { Rewraps++; text.text = output; }
+        if (!ReferenceEquals(output, source)) Rewraps++;
+        if (text.text != output) text.text = output;   // also when nothing needs wrapping any more: the version wrapped for the first, 100 px wide layout used to stay
     }
 }

@@ -102,7 +102,7 @@ public class GraphicsEnhancer : MonoBehaviour
     {
         if (Application.isMobilePlatform) return PresetLow;
         if (Application.platform == RuntimePlatform.WebGLPlayer) return PresetLow;
-        return PresetHigh;
+        return AutoQuality.Guess();
     }
 
     private void Awake() => Instance = this;
@@ -153,6 +153,7 @@ public class GraphicsEnhancer : MonoBehaviour
         var kb = Keyboard.current;
         if (kb != null && !NetSession.Typing && kb.gKey.wasPressedThisFrame)
         {
+            AutoQuality.PlayerChose();
             SetPreset((Preset + 1) % PresetCount);
             if (UIManager.Instance != null) UIManager.Instance.ShowAlertMessage(Loc.T(PresetNames[Preset]));
         }
@@ -170,6 +171,15 @@ public class GraphicsEnhancer : MonoBehaviour
         SaveData.Save();
         if (Instance != null) Instance.Apply();
         if (changed) PresetChanged?.Invoke(Preset);   // settings saves call this often: only rebuild on a real change
+    }
+
+    /// <summary>Show a preset without saving it (performance report); Preview(the old one) goes back.</summary>
+    public static void Preview(int preset)
+    {
+        int next = Mathf.Clamp(preset, 0, PresetCount - 1); bool changed = next != Preset;
+        Preset = next;
+        if (Instance != null) Instance.Apply();
+        if (changed) PresetChanged?.Invoke(Preset);
     }
 
     private void BuildVolume()

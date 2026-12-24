@@ -1,0 +1,305 @@
+{
+ "notes": "Field depth: hired driver, bales, basins, field jobs, leasing, steps, dates. Plain Arabic that reads well on both maps.",
+ "entries": [
+  {
+   "en": "Basin",
+   "ar": "الحوض"
+  },
+  {
+   "en": "Build banks for a basin",
+   "ar": "اعمل حدود تراب للحوض"
+  },
+  {
+   "en": "Bunches covered - bigger and cleaner dates",
+   "ar": "تغطّت العذوق - تمر أكبر وأنظف"
+  },
+  {
+   "en": "Close the gate",
+   "ar": "سكّر البوابة"
+  },
+  {
+   "en": "Cut fodder",
+   "ar": "علف محصود"
+  },
+  {
+   "en": "Drain the basin",
+   "ar": "صرّف ماء الحوض"
+  },
+  {
+   "en": "Drain the basin before the harvest",
+   "ar": "صرّف ماء الحوض قبل الحصاد"
+  },
+  {
+   "en": "Driver finished",
+   "ar": "السائق خلّص"
+  },
+  {
+   "en": "Driver on the way",
+   "ar": "السائق في الطريق"
+  },
+  {
+   "en": "Field jobs",
+   "ar": "شغل حقول الجيران"
+  },
+  {
+   "en": "Finish the job you have first",
+   "ar": "خلّص الشغل اللي معك أول"
+  },
+  {
+   "en": "Get out of the tractor first",
+   "ar": "انزل من الجرار أول"
+  },
+  {
+   "en": "Give back",
+   "ar": "رجّع"
+  },
+  {
+   "en": "Hire a driver",
+   "ar": "استأجر سائق"
+  },
+  {
+   "en": "Hire a driver for everything it needs",
+   "ar": "استأجر سائق لكل اللي يحتاجه الحقل"
+  },
+  {
+   "en": "Implement is raised - lower it",
+   "ar": "المعدة مرفوعة - نزّلها"
+  },
+  {
+   "en": "Job",
+   "ar": "الشغل"
+  },
+  {
+   "en": "Job taken",
+   "ar": "أخذت الشغل"
+  },
+  {
+   "en": "Land lease renewed for a season",
+   "ar": "تجدّد إيجار الأرض لموسم"
+  },
+  {
+   "en": "Land leased for a season",
+   "ar": "استأجرت الأرض لموسم"
+  },
+  {
+   "en": "Lease",
+   "ar": "استأجر"
+  },
+  {
+   "en": "Leasing",
+   "ar": "الإيجار"
+  },
+  {
+   "en": "Loaded into the truck",
+   "ar": "انحمّل في الشاحنة"
+  },
+  {
+   "en": "Neighbour's field",
+   "ar": "حقل الجار"
+  },
+  {
+   "en": "No job left today",
+   "ar": "ما بقي شغل اليوم"
+  },
+  {
+   "en": "No water now: wait for the canal day or start the well",
+   "ar": "ما فيه ماء الحين: انتظر يوم القناة أو شغّل البئر"
+  },
+  {
+   "en": "Nothing left for this machine here",
+   "ar": "ما بقي شغل لهذه المعدة هنا"
+  },
+  {
+   "en": "Nothing to do on this field now",
+   "ar": "ما فيه شغل في هذا الحقل الحين"
+  },
+  {
+   "en": "Only the host can do this",
+   "ar": "هذا لصاحب المزرعة فقط"
+  },
+  {
+   "en": "Only the host can hire a driver",
+   "ar": "صاحب المزرعة فقط يستأجر السائق"
+  },
+  {
+   "en": "Only the host can take field jobs",
+   "ar": "صاحب المزرعة فقط يأخذ شغل الجيران"
+  },
+  {
+   "en": "Open the gate: fill the basin",
+   "ar": "افتح البوابة: املأ الحوض"
+  },
+  {
+   "en": "Rolled",
+   "ar": "الدحل"
+  },
+  {
+   "en": "Send the driver home",
+   "ar": "رجّع السائق لبيته"
+  },
+  {
+   "en": "Steps",
+   "ar": "الخطوات"
+  },
+  {
+   "en": "Straw cover",
+   "ar": "تغطية القش"
+  },
+  {
+   "en": "The job ran out of time",
+   "ar": "انتهى وقت الشغل"
+  },
+  {
+   "en": "The land lease ended, the parcel went back",
+   "ar": "انتهى إيجار الأرض ورجعت لصاحبها"
+  },
+  {
+   "en": "The land lease ends tomorrow - bring the harvest in or have the money ready",
+   "ar": "إيجار الأرض ينتهي بكرة - اجمع المحصول أو جهّز الفلوس"
+  },
+  {
+   "en": "The neighbour is happy with the work",
+   "ar": "الجار راضي عن الشغل"
+  },
+  {
+   "en": "The tractor is out of fuel",
+   "ar": "خلص وقود الجرار"
+  },
+  {
+   "en": "The truck is full",
+   "ar": "الشاحنة ممتلئة"
+  },
+  {
+   "en": "This is not the work the neighbour asked for",
+   "ar": "هذا مو الشغل اللي طلبه الجار"
+  },
+  {
+   "en": "You don't have this machine - borrow the neighbour's",
+   "ar": "ما عندك هذه المعدة - خذ معدة الجار"
+  },
+  {
+   "en": "You don't have this machine - lease it in the shop",
+   "ar": "ما عندك هذه المعدة - استأجرها من المتجر"
+  },
+  {
+   "en": "You own this machine",
+   "ar": "هذه المعدة ملكك"
+  },
+  {
+   "en": "You took the wheel - hire again and he goes on with what is left",
+   "ar": "أنت على المقود - استأجره مرة ثانية ويكمّل الباقي"
+  },
+  {
+   "en": "[E] Carry to the store",
+   "ar": "[E] انقلها للمخزن"
+  },
+  {
+   "en": "[E] Job board",
+   "ar": "[E] لوحة الشغل"
+  },
+  {
+   "en": "[E] Thin and cover the bunches",
+   "ar": "[E] خفّف وغطّ العذوق"
+  },
+  {
+   "en": "a season",
+   "ar": "للموسم"
+  },
+  {
+   "en": "baled now it becomes silage",
+   "ar": "لو كبستها الحين تصير سيلاج"
+  },
+  {
+   "en": "banks are up - open the gate to fill the basin",
+   "ar": "الحدود جاهزة - افتح البوابة عشان يمتلئ الحوض"
+  },
+  {
+   "en": "cm",
+   "ar": "سم"
+  },
+  {
+   "en": "dry",
+   "ar": "الجفاف"
+  },
+  {
+   "en": "dry: bale it as hay",
+   "ar": "جاف: اكبسه بالات"
+  },
+  {
+   "en": "east land",
+   "ar": "الأرض الشرقية"
+  },
+  {
+   "en": "his machine",
+   "ar": "بمعدته"
+  },
+  {
+   "en": "your machine",
+   "ar": "بمعدتك"
+  },
+  {
+   "en": "left",
+   "ar": "باقي"
+  },
+  {
+   "en": "north land",
+   "ar": "الأرض الشمالية"
+  },
+  {
+   "en": "nothing to do now",
+   "ar": "ما فيه شغل الحين"
+  },
+  {
+   "en": "offers today",
+   "ar": "عروض اليوم"
+  },
+  {
+   "en": "the basin is draining",
+   "ar": "الحوض يصرّف"
+  },
+  {
+   "en": "the basin is dry - machines can go in",
+   "ar": "الحوض جف - تقدر المعدات تدخل"
+  },
+  {
+   "en": "the basin is filling",
+   "ar": "الحوض يمتلئ"
+  },
+  {
+   "en": "the basin is full",
+   "ar": "الحوض امتلأ"
+  },
+  {
+   "en": "the gate is closed",
+   "ar": "البوابة مسكّرة"
+  },
+  {
+   "en": "the lease was not paid, the machine went back",
+   "ar": "ما اندفع الإيجار ورجعت المعدة"
+  },
+  {
+   "en": "went home",
+   "ar": "رجع لبيته"
+  },
+  {
+   "en": "west land",
+   "ar": "الأرض الغربية"
+  },
+  {
+   "en": "with bonus",
+   "ar": "مع مكافأة"
+  },
+  {
+   "en": "Fertilizer",
+   "ar": "السماد"
+  },
+  {
+   "en": "Small cotton gin",
+   "ar": "محلج قطن صغير"
+  },
+  {
+   "en": "Rice huller",
+   "ar": "مضرب رز صغير"
+  }
+ ]
+}

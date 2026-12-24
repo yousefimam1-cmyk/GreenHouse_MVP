@@ -90,6 +90,7 @@ public class GameManager : MonoBehaviour
     {
         var kb = Keyboard.current;
         if (kb == null || NetSession.Typing) return;
+        if (Vehicle.Current != null) return;   // at the wheel L is the lights and H the horn
         if (kb.lKey.wasPressedThisFrame) Loc.Toggle();
         if (kb.hKey.wasPressedThisFrame) hud.ToggleHelp();
     }

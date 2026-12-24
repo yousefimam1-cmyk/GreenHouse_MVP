@@ -166,8 +166,7 @@ public class CampaignManager : MonoBehaviour
     {
         var c = Chapters[ch];
         var sb = new StringBuilder(512);
-        sb.Append("<size=70%><color=#FAC240><b>").Append(Loc.T("CHAPTER")).Append(' ').Append(ch + 1).Append(" / ").Append(Chapters.Length)
-          .Append(intro ? "" : "  -  " + Loc.T("COMPLETE")).Append("</b></color></size>\n");
+        sb.Append("<size=70%><color=#FAC240><b>").Append(Loc.Display(Loc.Raw("CHAPTER") + " " + (ch + 1) + " / " + Chapters.Length + (intro ? "" : "  -  " + Loc.Raw("COMPLETE")))).Append("</b></color></size>\n");
         sb.Append("<size=150%><b>").Append(Loc.Display(Title(c))).Append("</b></size>\n\n");
         sb.Append("<size=95%>").Append(Loc.Display(intro ? Intro(c) : Outro(c))).Append("</size>\n");
         if (intro) sb.Append("\n<size=80%><i><color=#E9D8B4>- ").Append(Loc.Display(Narrator)).Append("</color></i></size>");
@@ -234,6 +233,8 @@ public class CampaignManager : MonoBehaviour
             sb.Append(i + 1).Append(".  ").Append(i <= cur || done ? Loc.Display(Title(Chapters[i])) : "<color=#FFFFFF66>" + Loc.Display(Title(Chapters[i])) + "</color>")
               .Append("   ").Append(state).Append('\n');
         }
+        string story = StoryManager.Instance != null ? StoryManager.Instance.Overview() : "";   // the people story beside the goals
+        if (story != "") sb.Append('\n').Append(story);
         return sb.ToString();
     }
 }

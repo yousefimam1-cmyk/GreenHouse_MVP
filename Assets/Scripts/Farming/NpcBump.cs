@@ -162,7 +162,7 @@ public class NpcBump : MonoBehaviour
     /// </summary>
     public bool Hit(GameObject go, Vector3 dir, float speed, Vehicle by)
     {
-        if (go == null) return false;
+        if (go == null || AnimalRide.IsMount(go.transform)) return false;   // not your own horse under you
         var react = go.GetComponent<BumpReaction>();
         if (react == null) react = go.AddComponent<BumpReaction>();
         if (react.Cooldown > 0f || (react.Busy && !react.Fleeing)) return false;
@@ -217,7 +217,7 @@ public class NpcBump : MonoBehaviour
         for (int i = 0; i < targets.Count; i++)
         {
             var t = targets[i];
-            if (t == null || t.gameObject == except || !t.gameObject.activeInHierarchy || !IsAnimal(t.gameObject)) continue;
+            if (t == null || t.gameObject == except || AnimalRide.IsMount(t) || !t.gameObject.activeInHierarchy || !IsAnimal(t.gameObject)) continue;
             Vector3 away = t.position - at; away.y = 0f;
             if (away.magnitude > StartleRadius) continue;
             var react = t.GetComponent<BumpReaction>();

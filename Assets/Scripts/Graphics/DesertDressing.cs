@@ -34,6 +34,8 @@ public class DesertDressing : MonoBehaviour
     /// <summary>Nile Delta look (RegionLook): canal / ditch water strips beside the fields, eucalyptus windbreak trees,
     /// sell-point buildings at the market (cotton gin, rice mill, souq) and the pigeon tower by the house.</summary>
     public int Canals { get; private set; }
+    /// <summary>Start and end of every canal and ditch (pairs), for the sound of water.</summary>
+    public static readonly System.Collections.Generic.List<Vector3> CanalLines = new System.Collections.Generic.List<Vector3>();
     public int Eucalyptus { get; private set; }
     public int SellPoints { get; private set; }
     public bool HasPigeonTower { get; private set; }
@@ -84,6 +86,7 @@ public class DesertDressing : MonoBehaviour
         root.SetParent(transform, false);
         placed.Clear(); Track.Clear();
         Palms = Trees = Dunes = CoolingWalls = SandCells = 0; HasHouse = false;
+        CanalLines.Clear();
         Canals = Eucalyptus = SellPoints = 0; HasPigeonTower = false;
         Shrubs = GrassTufts = 0;
         if (FoliageGrass.Instance != null) FoliageGrass.Instance.Clear();   // grass is rebuilt with the dressing
@@ -358,6 +361,9 @@ public class DesertDressing : MonoBehaviour
             Vector3 look = Flat(start - c);
             var house = DesertProps.NajdiHouse(root, OnGround(c) - new Vector3(0f, 0.15f, 0f), Quaternion.LookRotation(look.sqrMagnitude > 0.01f ? look : fwd));
             HousePosition = house.transform.position; HasHouse = true;
+            // life around the house: a clay oven that smokes at meal times and a fire to sit at in the evening
+            FarmFx.BuildOven(house.transform, OnGround(c + house.transform.right * 6.6f + house.transform.forward * 1.5f), house.transform.rotation * Quaternion.Euler(0f, -40f, 0f));
+            FarmFx.BuildCampFire(house.transform, OnGround(c - house.transform.right * 3.6f + house.transform.forward * 6.6f));
             Keep(c, 8.5f); Mark(c);
             // A small palm grove beside the house (the farm's shade garden).
             Vector3 side = Vector3.Cross(Vector3.up, look.normalized);
@@ -560,11 +566,14 @@ public class DesertDressing : MonoBehaviour
         var go = new GameObject("Canal");
         go.transform.SetParent(root, false);
         go.transform.SetPositionAndRotation(new Vector3(mid.x, Ground(mid), mid.z), Quaternion.LookRotation(dir / len));
-        Build.Part(PrimitiveType.Cube, go.transform, new Vector3(0f, 0.035f, 0f), new Vector3(width, 0.03f, len), water, "Water");
+        float wy = go.transform.position.y + 0.05f;
+        a.y = b.y = wy;
+        WaterLook.Strip(go.transform, new[] { a, mid, b }, new[] { wy, wy, wy }, width, 0.35f, water);   // flows towards the fields, foam at the bank
         foreach (float side in new[] { -1f, 1f })
             Build.Part(PrimitiveType.Cube, go.transform, new Vector3(side * (width * 0.5f + 0.18f), 0.06f, 0f), new Vector3(0.36f, 0.12f, len), bank, "Bank");
         foreach (var c in go.GetComponentsInChildren<Collider>()) Destroy(c);   // flat decoration: nothing to bump into
         Canals++;
+        CanalLines.Add(OnGround(a)); CanalLines.Add(OnGround(b));
     }
 
     // A mesqa (field canal) along the side of the plot grid, a marwa (ditch) between each column of plots and one across the far end.

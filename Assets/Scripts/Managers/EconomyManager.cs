@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-[Serializable] public class GoodDef { public string id, nameEn, nameAr, unitEn, unitAr; public int price; public float weight = 1f; }
+[Serializable] public class GoodDef { public string id, nameEn, nameAr, unitEn, unitAr; public int price; public float weight = 1f; /* made by hand (Crafting): a steady price, no rival farmers */ public bool handmade; }
 [Serializable] public class AnimalDef { public string id, nameEn, nameAr, product; public int price, max = 6; public float amount = 1f, interval = 60f, feedPerCycle = 1f; }
 [Serializable] public class FeedDef { public string nameEn, nameAr; public int price = 200; public float units = 10f; }
 [Serializable] public class FieldCropDef
@@ -39,7 +39,7 @@ public class EconomyManager : MonoBehaviour
     private readonly Dictionary<string, int> animalsOwned = new Dictionary<string, int>();
     private readonly Dictionary<string, int> seeds = new Dictionary<string, int>();
 
-    public float TruckCapacity => CapacityLevels[Mathf.Clamp(CapacityLevel, 0, CapacityLevels.Length - 1)];
+    public float TruckCapacity => CapacityLevels[Mathf.Clamp(CapacityLevel, 0, CapacityLevels.Length - 1)] + (StoryManager.Skill("bigload") ? 30f : 0f);
     public static float GrowthSpeed => Instance == null ? 1f : GrowthLevels[Mathf.Clamp(Instance.GrowthLevel, 0, GrowthLevels.Length - 1)];
     public int NextCapacityCost => CapacityLevel < CapacityCosts.Length ? CapacityCosts[CapacityLevel] : -1;
     public int NextGrowthCost => GrowthLevel < GrowthCosts.Length ? GrowthCosts[GrowthLevel] : -1;
@@ -133,7 +133,7 @@ public class EconomyManager : MonoBehaviour
 
     public float StorageWeight
     {
-        get { float w = 0f; foreach (var g in Data.goods) w += Stored(g.id) * g.weight; return w; }
+        get { float w = 0f; foreach (var g in Data.goods) w += Stored(g.id) * FarmProjects.RoomOf(g.id, g.weight); return w; }
     }
 
     public void AddGood(string id, float amount)
@@ -151,7 +151,7 @@ public class EconomyManager : MonoBehaviour
         {
             float have = Stored(g.id);
             if (have <= 0f || moved >= maxWeight) continue;
-            float w = Mathf.Max(0.0001f, g.weight);
+            float w = Mathf.Max(0.0001f, FarmProjects.RoomOf(g.id, g.weight));
             float take = Mathf.Min(have, (maxWeight - moved) / w);
             if (take <= 0f) continue;
             storage[g.id] = have - take;
@@ -193,7 +193,7 @@ public class EconomyManager : MonoBehaviour
 
     public void AddMoney(int amount)
     {
-        if (amount == 0) return;
+        if (amount == 0 || NetSession.IsClient) return;   // co-op guest: the farm's money only changes on the host
         int before = Money;
         Money = Mathf.Max(0, Money + amount);
         Ledger.Money(Money - before, Ledger.Other);
@@ -223,6 +223,7 @@ public class EconomyManager : MonoBehaviour
     public bool ConsumeFeed(float units)
     {
         if (Feed < units) return false;
+        if (NetSession.IsClient) return true;   // co-op guest: the host's animals eat, not this copy
         Feed -= units;
         Save();
         return true;
@@ -234,7 +235,7 @@ public class EconomyManager : MonoBehaviour
     /// <summary>Pay money if there is enough. Used by features that sell things outside the shop.</summary>
     public bool Spend(int amount)
     {
-        if (amount < 0 || Money < amount) return false;
+        if (amount < 0 || Money < amount || amount > NetSession.SpendCap || NetSession.GuestBlocked()) return false;
         Money -= amount; Save();
         Ledger.Money(-amount, Ledger.Purchases);
         GameEvents.RaiseMoneyChanged(Money);
@@ -354,6 +355,17 @@ public class EconomyManager : MonoBehaviour
     {
         foreach (var g in Data.goods) storage[g.id] = goods != null && goods.TryGetValue(g.id, out var v) ? Mathf.Max(0f, v) : 0f;
         if (Money != money) { Money = Mathf.Max(0, money); GameEvents.RaiseMoneyChanged(Money); }
+    }
+
+    /// <summary>Co-op guest: the host's feed, upgrades, animals and seeds (also puts your own back after leaving).</summary>
+    public void ApplyRemoteFarm(float feed, int capacity, int growth, Dictionary<string, float> animals, Dictionary<string, float> seedBags)
+    {
+        float v;
+        Feed = Mathf.Max(0f, feed);
+        CapacityLevel = Mathf.Clamp(capacity, 0, CapacityLevels.Length - 1);
+        GrowthLevel = Mathf.Clamp(growth, 0, GrowthLevels.Length - 1);
+        foreach (var a in Data.animals) animalsOwned[a.id] = animals != null && animals.TryGetValue(a.id, out v) ? Mathf.RoundToInt(v) : 0;
+        foreach (var c in Data.fieldCrops) seeds[c.id] = seedBags != null && seedBags.TryGetValue(c.id, out v) ? Mathf.RoundToInt(v) : 0;
     }
 
     public void ResetAll()

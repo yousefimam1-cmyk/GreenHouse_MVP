@@ -1,0 +1,370 @@
+{
+ "notes": "Farm projects (FarmProjects.cs): paid in stages, a building site until the next morning. kind house / village: value = share added to every price; flower: value = kg per morning; shed: stage 1 pallets, stage 2 co-op lorry.",
+ "flowerNajd": "rose",
+ "flowerDelta": "jasmine",
+ "lorryKg": 1200,
+ "lorryShare": 0.85,
+ "deltaPrice": 0.6,
+ "projects": [
+  {
+   "id": "house",
+   "kind": "house",
+   "nameEn": "Farmhouse",
+   "nameAr": "بيت المزرعة",
+   "near": "farm",
+   "radius": 11,
+   "stages": [
+    {
+     "prop": "house0",
+     "price": 2500,
+     "level": 2,
+     "value": 0,
+     "nameEn": "Roof and door",
+     "nameAr": "السقف والباب",
+     "gainEn": "a home with a lamp: sleep from 17:00",
+     "gainAr": "بيت بفانوس: تنام من 17:00"
+    },
+    {
+     "prop": "house1",
+     "price": 12000,
+     "level": 5,
+     "value": 0.02,
+     "nameEn": "Guest majlis",
+     "nameAr": "مجلس الضيوف",
+     "gainEn": "every buyer pays 2% more",
+     "gainAr": "كل المشترين يدفعون 2% زيادة"
+    },
+    {
+     "prop": "house2",
+     "price": 27000,
+     "level": 9,
+     "value": 0.02,
+     "nameEn": "New wing",
+     "nameAr": "جناح جديد",
+     "gainEn": "every buyer pays 2% more",
+     "gainAr": "كل المشترين يدفعون 2% زيادة"
+    },
+    {
+     "prop": "house3",
+     "price": 57000,
+     "level": 13,
+     "value": 0.03,
+     "nameEn": "Upper floor",
+     "nameAr": "الدور العلوي",
+     "gainEn": "every buyer pays 3% more",
+     "gainAr": "كل المشترين يدفعون 3% زيادة"
+    },
+    {
+     "prop": "house4",
+     "price": 108000,
+     "level": 17,
+     "value": 0.05,
+     "nameEn": "Wind tower and court",
+     "nameAr": "برج الهواء والحوش",
+     "gainEn": "every buyer pays 5% more",
+     "gainAr": "كل المشترين يدفعون 5% زيادة"
+    }
+   ]
+  },
+  {
+   "id": "shed",
+   "kind": "shed",
+   "nameEn": "Packing shed",
+   "nameAr": "مشغل التعبئة",
+   "near": "farm",
+   "radius": 7,
+   "stages": [
+    {
+     "prop": "shed1",
+     "price": 9000,
+     "level": 4,
+     "value": 0,
+     "nameEn": "Pallets",
+     "nameAr": "طبليات",
+     "gainEn": "greenhouse vegetables take half the truck space",
+     "gainAr": "خضار البيوت المحمية ياخذ نص مساحة الشاحنة"
+    },
+    {
+     "prop": "shed2",
+     "price": 23000,
+     "level": 9,
+     "value": 0,
+     "nameEn": "Cold room",
+     "nameAr": "غرفة تبريد",
+     "gainEn": "the co-op lorry buys up to 1,200 kg every evening at 85%",
+     "gainAr": "شاحنة الجمعية تشتري كل مساء حتى 1,200 كجم بسعر 85%"
+    }
+   ]
+  },
+  {
+   "id": "flower",
+   "kind": "flower",
+   "nameEn": "Flower house",
+   "nameAr": "بيت الورد",
+   "near": "farm",
+   "radius": 11,
+   "stages": [
+    {
+     "prop": "flower1",
+     "price": 19000,
+     "level": 8,
+     "value": 11,
+     "nameEn": "First bay",
+     "nameAr": "الجناح الأول",
+     "gainEn": "11 kg of flowers every morning",
+     "gainAr": "11 كجم زهور كل صباح"
+    },
+    {
+     "prop": "flower2",
+     "price": 25000,
+     "level": 11,
+     "value": 14,
+     "nameEn": "Second bay",
+     "nameAr": "الجناح الثاني",
+     "gainEn": "+14 kg of flowers every morning",
+     "gainAr": "+14 كجم زهور كل صباح"
+    },
+    {
+     "prop": "flower3",
+     "price": 38500,
+     "level": 14,
+     "value": 18,
+     "nameEn": "Third bay",
+     "nameAr": "الجناح الثالث",
+     "gainEn": "+18 kg of flowers every morning",
+     "gainAr": "+18 كجم زهور كل صباح"
+    }
+   ]
+  },
+  {
+   "id": "n_well",
+   "kind": "village",
+   "nameEn": "Village well",
+   "nameAr": "بئر القرية",
+   "near": "n_abufahd",
+   "radius": 4,
+   "stages": [
+    {
+     "prop": "v_well",
+     "price": 14500,
+     "level": 6,
+     "value": 0.01,
+     "nameEn": "Clean water for all",
+     "nameAr": "ماء نظيف للكل",
+     "gainEn": "every buyer pays 1% more",
+     "gainAr": "كل المشترين يدفعون 1% زيادة"
+    }
+   ],
+   "regions": [
+    "najd"
+   ]
+  },
+  {
+   "id": "n_garden",
+   "kind": "village",
+   "nameEn": "School garden",
+   "nameAr": "حديقة المدرسة",
+   "near": "n_alotaibi",
+   "radius": 9,
+   "stages": [
+    {
+     "prop": "v_garden",
+     "price": 20500,
+     "level": 8,
+     "value": 0.01,
+     "nameEn": "Beds and a classroom",
+     "nameAr": "أحواض وفصل",
+     "gainEn": "every buyer pays 1% more",
+     "gainAr": "كل المشترين يدفعون 1% زيادة"
+    }
+   ],
+   "regions": [
+    "najd"
+   ]
+  },
+  {
+   "id": "n_lights",
+   "kind": "village",
+   "nameEn": "Street lights",
+   "nameAr": "إنارة الطريق",
+   "near": "n_abufahd",
+   "radius": 9,
+   "stages": [
+    {
+     "prop": "v_lights",
+     "price": 29000,
+     "level": 10,
+     "value": 0.01,
+     "nameEn": "Solar lamps",
+     "nameAr": "أعمدة شمسية",
+     "gainEn": "every buyer pays 1% more",
+     "gainAr": "كل المشترين يدفعون 1% زيادة"
+    }
+   ],
+   "regions": [
+    "najd"
+   ]
+  },
+  {
+   "id": "n_pitch",
+   "kind": "village",
+   "nameEn": "Football pitch",
+   "nameAr": "ملعب كرة",
+   "near": "town",
+   "radius": 11,
+   "stages": [
+    {
+     "prop": "v_pitch",
+     "price": 36000,
+     "level": 12,
+     "value": 0.01,
+     "nameEn": "Grass and goals",
+     "nameAr": "عشب ومرميان",
+     "gainEn": "every buyer pays 1% more",
+     "gainAr": "كل المشترين يدفعون 1% زيادة"
+    }
+   ],
+   "regions": [
+    "najd"
+   ]
+  },
+  {
+   "id": "n_clinic",
+   "kind": "village",
+   "nameEn": "Clinic",
+   "nameAr": "عيادة",
+   "near": "town",
+   "radius": 8,
+   "stages": [
+    {
+     "prop": "v_clinic",
+     "price": 72000,
+     "level": 15,
+     "value": 0.02,
+     "nameEn": "A doctor every day",
+     "nameAr": "طبيب كل يوم",
+     "gainEn": "every buyer pays 2% more",
+     "gainAr": "كل المشترين يدفعون 2% زيادة"
+    }
+   ],
+   "regions": [
+    "najd"
+   ]
+  },
+  {
+   "id": "d_well",
+   "kind": "village",
+   "nameEn": "Village well",
+   "nameAr": "بئر القرية",
+   "near": "n_hassan",
+   "radius": 4,
+   "stages": [
+    {
+     "prop": "v_well",
+     "price": 14500,
+     "level": 6,
+     "value": 0.01,
+     "nameEn": "Clean water for all",
+     "nameAr": "ماء نظيف للكل",
+     "gainEn": "every buyer pays 1% more",
+     "gainAr": "كل المشترين يدفعون 1% زيادة"
+    }
+   ],
+   "regions": [
+    "nile_delta"
+   ]
+  },
+  {
+   "id": "d_garden",
+   "kind": "village",
+   "nameEn": "School garden",
+   "nameAr": "حديقة المدرسة",
+   "near": "n_saad",
+   "radius": 9,
+   "stages": [
+    {
+     "prop": "v_garden",
+     "price": 20500,
+     "level": 8,
+     "value": 0.01,
+     "nameEn": "Beds and a classroom",
+     "nameAr": "أحواض وفصل",
+     "gainEn": "every buyer pays 1% more",
+     "gainAr": "كل المشترين يدفعون 1% زيادة"
+    }
+   ],
+   "regions": [
+    "nile_delta"
+   ]
+  },
+  {
+   "id": "d_lights",
+   "kind": "village",
+   "nameEn": "Street lights",
+   "nameAr": "إنارة الطريق",
+   "near": "n_hassan",
+   "radius": 9,
+   "stages": [
+    {
+     "prop": "v_lights",
+     "price": 29000,
+     "level": 10,
+     "value": 0.01,
+     "nameEn": "Solar lamps",
+     "nameAr": "أعمدة شمسية",
+     "gainEn": "every buyer pays 1% more",
+     "gainAr": "كل المشترين يدفعون 1% زيادة"
+    }
+   ],
+   "regions": [
+    "nile_delta"
+   ]
+  },
+  {
+   "id": "d_pitch",
+   "kind": "village",
+   "nameEn": "Football pitch",
+   "nameAr": "ملعب كرة",
+   "near": "village",
+   "radius": 11,
+   "stages": [
+    {
+     "prop": "v_pitch",
+     "price": 36000,
+     "level": 12,
+     "value": 0.01,
+     "nameEn": "Grass and goals",
+     "nameAr": "عشب ومرميان",
+     "gainEn": "every buyer pays 1% more",
+     "gainAr": "كل المشترين يدفعون 1% زيادة"
+    }
+   ],
+   "regions": [
+    "nile_delta"
+   ]
+  },
+  {
+   "id": "d_clinic",
+   "kind": "village",
+   "nameEn": "Clinic",
+   "nameAr": "عيادة",
+   "near": "village",
+   "radius": 8,
+   "stages": [
+    {
+     "prop": "v_clinic",
+     "price": 72000,
+     "level": 15,
+     "value": 0.02,
+     "nameEn": "A doctor every day",
+     "nameAr": "طبيب كل يوم",
+     "gainEn": "every buyer pays 2% more",
+     "gainAr": "كل المشترين يدفعون 2% زيادة"
+    }
+   ],
+   "regions": [
+    "nile_delta"
+   ]
+  }
+ ]
+}

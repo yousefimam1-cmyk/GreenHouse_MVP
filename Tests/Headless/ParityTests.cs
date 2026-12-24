@@ -134,7 +134,7 @@ static class ParityTests
         T.Check("A raised implement doesn't work the field", !tractor.Working);
         Tap(kb.vKey);
         T.SetProp(tractor, "Speed", 3f); T.Set(tractor, "workCheckTime", -1f);
-        T.Check("V lowers it: now working over the plot, full working width", tractor.ImplementLowered && tractor.Working && Math.Abs(tractor.WorkingWidth - 2.4f) < 0.01f, tractor.ImplementLowered + " " + tractor.Working);
+        T.Check("V lowers it: now working over the plot, full working width", tractor.ImplementLowered && tractor.Working && tractor.WorkingWidth > 2f && Math.Abs(tractor.WorkingWidth - FarmTools.Width(tractor.ActiveImplement)) < 0.01f, tractor.ImplementLowered + " " + tractor.Working);
         int working = 0; Action<Tractor> onWork = t => working++; Tractor.ImplementWorking += onWork;
         HitchAt(tractor, plot.center); T.SetProp(tractor, "Speed", 3f); T.Set(tractor, "workCheckTime", -1f);
         FakeEngine.Tick(0.02f);
@@ -251,7 +251,7 @@ static class ParityTests
         fis.Close();
         GameInput.ForceDevice(false, false);
         string help = MenuPages.HelpText(2);
-        T.Check("Help: encyclopedia topics with text (implements topic explains Q / V and the gamepad Y)", MenuPages.RowCount(FarmInfoScreen.Page.Help) == 9 && help.Contains("Implements") && help.Contains("press Q") && help.Contains("V lowers") && help.Contains("hold Y") && help.Length > 200, help);
+        T.Check("Help: encyclopedia topics with text (implements topic explains Q / V and the gamepad Y)", MenuPages.RowCount(FarmInfoScreen.Page.Help) == 10 && help.Contains("Implements") && help.Contains("press Q") && help.Contains("V lowers") && help.Contains("hold Y") && help.Length > 200, help);
         T.Check("Animals tab: herds, products, feed and pen state", MenuPages.AnimalsText(0).Contains("Feed") && MenuPages.AnimalsText(0).Contains("Water"), MenuPages.AnimalsText(0));
         GameMenu.Instance.Open(GameMenu.Mode.Pause);
         var labels = GameMenu.Instance.List.Rows.Select(r => r.label()).ToList();

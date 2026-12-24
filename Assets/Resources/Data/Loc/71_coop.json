@@ -1,0 +1,184 @@
+{
+ "entries": [
+  {
+   "en": "Look here",
+   "ar": "بص هنا"
+  },
+  {
+   "en": "Come to me",
+   "ar": "تعال عندي"
+  },
+  {
+   "en": "I need help",
+   "ar": "محتاج مساعدة"
+  },
+  {
+   "en": "Farmer",
+   "ar": "مزارع"
+  },
+  {
+   "en": "Shopkeeper",
+   "ar": "بائع"
+  },
+  {
+   "en": "Engineer",
+   "ar": "مهندس"
+  },
+  {
+   "en": "No role",
+   "ar": "بدون دور"
+  },
+  {
+   "en": "Your role",
+   "ar": "دورك"
+  },
+  {
+   "en": "Host",
+   "ar": "المضيف"
+  },
+  {
+   "en": "Partner",
+   "ar": "شريك"
+  },
+  {
+   "en": "Helper",
+   "ar": "مساعد"
+  },
+  {
+   "en": "Permission",
+   "ar": "الصلاحية"
+  },
+  {
+   "en": "New guests are",
+   "ar": "الضيوف الجدد"
+  },
+  {
+   "en": "Can do everything except saving and removing players",
+   "ar": "يقدر يعمل كل شيء إلا الحفظ وإخراج اللاعبين"
+  },
+  {
+   "en": "Can work the farm, sell for it and buy small things",
+   "ar": "يقدر يشتغل في المزرعة ويبيع لها ويشتري أشياء بسيطة"
+  },
+  {
+   "en": "Can look around, chat and point",
+   "ar": "يقدر يتجول ويكتب ويشير فقط"
+  },
+  {
+   "en": "Only the host can do this on a shared farm",
+   "ar": "المضيف فقط يقدر يعمل هذا في المزرعة المشتركة"
+  },
+  {
+   "en": "The host hasn't allowed you to do that on this farm",
+   "ar": "المضيف لم يسمح لك بهذا في مزرعته"
+  },
+  {
+   "en": "This can't be done here",
+   "ar": "لا يمكن عمل هذا هنا"
+  },
+  {
+   "en": "Too far away",
+   "ar": "المكان بعيد عنك"
+  },
+  {
+   "en": "A crop is growing here - only a partner may plough it in",
+   "ar": "يوجد محصول هنا - الشريك فقط يقدر يحرثه"
+  },
+  {
+   "en": "That costs more than you may spend today ({0} SAR left) - ask the host",
+   "ar": "هذا أكثر من المسموح لك اليوم (باقي {0} ريال) - اسأل المضيف"
+  },
+  {
+   "en": "Someone is already driving this",
+   "ar": "شخص آخر يقود هذه المركبة"
+  },
+  {
+   "en": "The host made you a partner: you can do everything on this farm",
+   "ar": "المضيف جعلك شريكًا: تقدر تعمل كل شيء في هذه المزرعة"
+  },
+  {
+   "en": "The host made you a helper: you can work the farm",
+   "ar": "المضيف جعلك مساعدًا: تقدر تشتغل في المزرعة"
+  },
+  {
+   "en": "The host made you a visitor: you can look around",
+   "ar": "المضيف جعلك زائرًا: تقدر تتجول"
+  },
+  {
+   "en": "Farm goal reached together! +{0} SAR for the farm",
+   "ar": "حققتم هدف المزرعة معًا! +{0} ريال للمزرعة"
+  },
+  {
+   "en": "Farm goal today: sell {0} kg together",
+   "ar": "هدف المزرعة اليوم: بيعوا {0} كجم معًا"
+  },
+  {
+   "en": "Farm goal today: harvest {0} kg together",
+   "ar": "هدف المزرعة اليوم: احصدوا {0} كجم معًا"
+  },
+  {
+   "en": "Farm goal today: work {0} patches of land together",
+   "ar": "هدف المزرعة اليوم: اشتغلوا على {0} قطعة أرض معًا"
+  },
+  {
+   "en": "Getting your friend's farm...",
+   "ar": "جاري تحميل مزرعة صديقك"
+  },
+  {
+   "en": "Building your friend's farm...",
+   "ar": "جاري تجهيز مزرعة صديقك"
+  },
+  {
+   "en": "Connection lost - getting you back in...",
+   "ar": "انقطع الاتصال - جاري إرجاعك للمزرعة"
+  },
+  {
+   "en": "You are back on the farm",
+   "ar": "رجعت إلى المزرعة"
+  },
+  {
+   "en": "The host is not answering - you are back on your own farm",
+   "ar": "المضيف لا يرد - رجعت إلى مزرعتك"
+  },
+  {
+   "en": "Hosting stopped - the connection was lost. Your farm is saved",
+   "ar": "توقفت الاستضافة - انقطع الاتصال، ومزرعتك محفوظة"
+  },
+  {
+   "en": "{0} lost the connection - their place is kept for 2 minutes",
+   "ar": "انقطع اتصال {0} - مكانه محفوظ دقيقتين"
+  },
+  {
+   "en": "{0} is back on the farm",
+   "ar": "{0} رجع إلى المزرعة"
+  },
+  {
+   "en": "Different game version - your game is older, update Mazraa to join this farm",
+   "ar": "نسخة مختلفة - لعبتك أقدم، حدّث المزرعة لتدخل"
+  },
+  {
+   "en": "Different game version - your friend's game is older, ask them to update Mazraa",
+   "ar": "نسخة مختلفة - لعبة صديقك أقدم، اطلب منه تحديث المزرعة"
+  },
+  {
+   "en": "Copy the code",
+   "ar": "انسخ الكود"
+  },
+  {
+   "en": "Code copied - send it to your friends",
+   "ar": "تم نسخ الكود - أرسله لأصدقائك"
+  },
+  {
+   "en": "Type or paste the code",
+   "ar": "اكتب الكود أو الصقه"
+  },
+  {
+   "en": "Point where you look",
+   "ar": "أشر إلى ما تنظر إليه"
+  },
+  {
+   "en": "[Middle mouse] point   [1-4] emotes   [Enter] chat   [F8] close",
+   "ar": "[زر الفأرة الأوسط] أشر   [1-4] تعابير   [Enter] دردشة   [F8] إغلاق"
+  }
+ ]
+}

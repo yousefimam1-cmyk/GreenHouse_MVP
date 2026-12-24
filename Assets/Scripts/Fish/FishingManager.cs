@@ -71,6 +71,8 @@ public class FishingManager : MonoBehaviour
     // ---------------- gear ----------------
 
     public FishRod Rod => Data.rods == null ? null : Array.Find(Data.rods, r => r.level == RodLevel);
+    /// <summary>A rod made by hand (Crafting) counts like the bought one of its level.</summary>
+    public void GiveRod(int level) { if (level <= RodLevel) return; RodLevel = level; Save(); }
     public int Bait(string id) => baits.TryGetValue(id, out var n) ? n : 0;
 
     /// <summary>Best bait the player has (highest bonus), or null.</summary>
