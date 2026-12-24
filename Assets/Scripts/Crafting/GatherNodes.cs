@@ -88,7 +88,7 @@ public class GatherNodes : MonoBehaviour
     {
         long id = CellId(cx, cz);
         if (plans.TryGetValue(id, out var list)) return list;
-        if (plans.Count > 160) plans.Clear();
+        if (plans.Count > 400) { plans.Clear(); foreach (var kv in live) plans[kv.Key] = kv.Value; }   // the ones with objects stay the same spots
         list = new List<Spot>();
         var world = OpenWorld.Instance;
         int seed = Seed;
