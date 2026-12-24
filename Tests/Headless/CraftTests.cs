@@ -43,7 +43,13 @@ static class CraftTests
     {
         Console.WriteLine("Crafting: data");
         var ids = new HashSet<string>(CraftData.Items.Select(i => i.id));
-        T.Check("Craft items: unique ids, English and Arabic names, none clashes with a farm good", ids.Count == CraftData.Items.Length && CraftData.Items.All(i => !string.IsNullOrEmpty(i.nameEn) && ArabicShaper.HasArabic(i.nameAr) && Eco.Good(i.id) == null));
+        T.Check("Craft items: unique ids, English and Arabic names, none shares its id with a farm good (straw and broad beans come from the farm store)", ids.Count == CraftData.Items.Length && CraftData.Items.All(i => !string.IsNullOrEmpty(i.nameEn) && ArabicShaper.HasArabic(i.nameAr) && Eco.Good(i.id) == null));
+        float straw = Eco.Stored("straw"); CraftStore.Add("straw", 5); bool one = CraftStore.Have("straw") == Mathf.FloorToInt(Eco.Stored("straw") + 1e-3f) && Eco.Stored("straw") - straw > 4.9f; string keep = CraftStore.Capture();
+        CraftStore.Apply("wood=7,straw=6,ful=2//g:straw=3"); T.Check("One straw: cut grass and combine straw are the same heap, old shed saves pour theirs in", one && Mathf.Abs(Eco.Stored("straw") - straw - 11f) < 0.01f && CraftStore.Have("ful_medames") == 2 && CraftStore.Have("wood") == 7);
+        T.Check("Mud bricks take farm straw, ful is cooked from the farm's own broad beans", CraftData.Recipe("mud_brick").inputs.Any(c => c.any.Contains("straw")) && CraftData.Recipe("ful_medames").inputs.Any(c => c.any.Contains("ful")));
+        var cargo = new Dictionary<string, float>(); Eco.LoadInto(cargo, 5f); Eco.TakeGood("straw", 11f); CraftStore.Apply(keep);
+        T.Check("The truck leaves 30 kg of straw for building", !cargo.ContainsKey("straw") || Eco.Stored("straw") + 11f >= 29.9f);
+        foreach (var kv in cargo) Eco.AddGood(kv.Key, kv.Value);
         var bad = CraftData.Recipes.SelectMany(r => r.inputs.SelectMany(c => c.any).Append(r.output)).Where(x => !ids.Contains(x) && Eco.Good(x) == null).Distinct().ToList();
         T.Check("Every recipe uses things that exist, at a known station", bad.Count == 0 && CraftData.Recipes.All(r => r.ByHand || CraftData.Station(r.station) != null) && CraftData.Recipes.Select(r => r.id).Distinct().Count() == CraftData.Recipes.Length, string.Join(",", bad));
         T.Check("Gather spots give known items with known tools", CraftData.Nodes.All(n => n.yields.Length > 0 && n.yields.All(y => ids.Contains(y.item)) && new[] { "", "axe", "pick", "sickle", "shovel" }.Contains(n.tool)));
