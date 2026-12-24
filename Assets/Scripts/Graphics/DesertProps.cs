@@ -203,9 +203,9 @@ public static class DesertProps
         Vector3 along = longX ? Vector3.right : Vector3.forward;
         Vector3 outward = longX ? Vector3.forward : Vector3.right;
         Vector3 centre = new Vector3(b.center.x, groundY, b.center.z);
-        var pad = M(0.66f, 0.52f, 0.32f, 0.35f); var padDark = M(0.5f, 0.38f, 0.22f, 0.3f);
-        var steel = L(LookMat.Corrugated, 1f, 1.02f, 1.04f); var dark = M(0.12f, 0.12f, 0.13f, 0.4f);
-        float padLen = length * 0.7f, padH = Mathf.Min(2f, wallH * 0.45f);
+        var pad = M(0.42f, 0.33f, 0.22f, 0.2f); var padDark = M(0.3f, 0.23f, 0.15f, 0.2f);   // wet cellulose: dark brown, not a beige tarp
+        var steel = Build.Mat(new Color(0.56f, 0.58f, 0.6f), 0.5f, 0.6f); var dark = M(0.12f, 0.12f, 0.13f, 0.4f);
+        float padLen = length * 0.7f, padH = Mathf.Min(1.4f, wallH * 0.35f);
         Quaternion face = Quaternion.LookRotation(outward);
 
         // pad wall (+outward side)

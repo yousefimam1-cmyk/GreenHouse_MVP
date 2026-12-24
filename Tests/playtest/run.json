@@ -1,1 +1,1 @@
-{"scenarios": ["smoke", "load_save"]}
+{"scenarios": ["smoke", "farm", "clip_day", "clip_night"]}

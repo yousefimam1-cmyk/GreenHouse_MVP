@@ -25,6 +25,10 @@ public static class FarmLook
     public static int Dress()
     {
         int n = 0;
+        // glass and plastic sheets let the sun through: a greenhouse was pitch dark inside because its glazing cast full shadows
+        foreach (var g in Object.FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None))
+            foreach (var r in g.GetComponentsInChildren<MeshRenderer>(true))
+                if (r != null && r.sharedMaterial != null && r.sharedMaterial.renderQueue >= 2900) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         foreach (var name in Roots)
         {
             var root = GameObject.Find(name);
