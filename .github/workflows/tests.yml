@@ -6,6 +6,9 @@
 name: Tests
 on:
   workflow_dispatch:
+    inputs:
+      only: { description: 'Headless sections, comma separated (empty = all + EditMode)', default: '' }
+      diff: { description: '1 = print reload differences and per-frame costs', default: '' }
   push:
     branches: [mazraa-dev]
   pull_request:
@@ -24,11 +27,13 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q mono-complete
       - name: Headless gameplay tests
+        env: { MAZRAA_ONLY: '${{ inputs.only }}', MAZRAA_DIFF: '${{ inputs.diff }}' }
         run: bash Tests/Headless/run.sh
       - name: Static checks (metas, GUIDs, scripts, Resources paths, data, translations)
         run: python3 Tests/static_tests.py .
 
   editmode:
+    if: ${{ !inputs.diff && !inputs.only }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
