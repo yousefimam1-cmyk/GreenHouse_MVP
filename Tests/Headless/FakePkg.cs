@@ -258,7 +258,9 @@ namespace UnityEngine.SceneManagement
         public static event System.Action<Scene> sceneUnloaded;
         public static Scene GetActiveScene() => new Scene { buildIndex = 0, name = "Fake" };
         /// <summary>Fake: no real objects are swapped; the unload / load callbacks run straight away.</summary>
-        public static void LoadScene(int index) { LoadCount++; var s = new Scene { buildIndex = index }; sceneUnloaded?.Invoke(s); sceneLoaded?.Invoke(s, LoadSceneMode.Single); }
+        /// <summary>Set by the reload tests: takes the old scene away and builds the new one between the two callbacks, like Unity.</summary>
+        public static System.Action Unload, Build;
+        public static void LoadScene(int index) { LoadCount++; var s = new Scene { buildIndex = index }; Unload?.Invoke(); sceneUnloaded?.Invoke(s); Build?.Invoke(); sceneLoaded?.Invoke(s, LoadSceneMode.Single); }
     }
 }
 // Added for art/audio/touch (DesertWeatherFX, TouchControls)

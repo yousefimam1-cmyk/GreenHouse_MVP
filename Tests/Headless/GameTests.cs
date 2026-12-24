@@ -102,6 +102,12 @@ static class Program
     {
         FakeEngine.Reset();
         ResetStatics();
+        BuildScene();
+    }
+
+    /// <summary>The scene's own objects (what LoadScene brings back). Statics are not touched, like in the real game.</summary>
+    internal static void BuildScene(bool bootstrap = true)
+    {
         FakeEngine.BeginScene();
         config = ScriptableObject.CreateInstance<ConfigurationData>();
         var cam = new GameObject("MainCamera"); cam.tag = "MainCamera"; cam.AddComponent<Camera>(); cam.AddComponent<AudioListener>();
@@ -127,7 +133,7 @@ static class Program
         player.AddComponent<StarterAssets.StarterAssetsInputs>(); player.AddComponent<CharacterController>();
         FakeEngine.EndScene();
         // what GameManager.Bootstrap does after the scene loads
-        new GameObject("GameManager (auto)").AddComponent<GameManager>();
+        if (bootstrap) new GameObject("GameManager (auto)").AddComponent<GameManager>();
     }
 
     // ---------------------------------------------------------------- Saudi crops, soil, pests, orchard
@@ -1167,6 +1173,7 @@ static class Program
         ParityTests.Run();     // Farming Simulator parity: HUD layout, Tab switching, implements, farm menu tabs, GPS route, dealer
         CoreTests.Run();       // [Core] tick scheduler, signals, save migrations, content packs (Tests/Headless/CoreTests.cs)
         PerfTests.Run();       // F3 overlay maths (avg / 1% low), dynamic resolution, benchmark log, minimap throttle, background save (Tests/Headless/PerfTests.cs)
+        ReloadTests.Run();     // saving, a real scene reload and loading: every system the same as before (Tests/Headless/ReloadTests.cs)
         UxTests.Run();         // UX pass: Arabic line wrapping, tweens, cutscenes, day summary, first-day guide (Tests/Headless/UxTests.cs)
         PlaythroughTests.Run();   // whole careers as three kinds of player + the fixes they led to (Tests/Headless/PlaythroughTests.cs)
 
