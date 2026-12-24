@@ -241,7 +241,7 @@ public sealed class AnimalPoser
         float swish = Mathf.Sin(time * 2.3f + seed * 9f) * (0.35f + 0.65f * Mathf.Clamp01(Mathf.Sin(time * 0.37f + seed * 20f) * 3f)) * (1f - sleepNow);
         float wag = sp.id == "dog" ? Mathf.Sin(time * 11f) * 24f * Mathf.Max(alertNow, 0.15f) : 0f;
         for (int i = 0; i < tail.Length; i++)
-            Set(tail[i], Ry(swish * (7f + 5f * i) + (i == 0 ? wag : wag * 0.5f) - bend * 0.8f) * Rx((i == 0 ? -(trotNow * 14f + gallopNow * 26f) * go - (sp.id == "dog" ? alertNow * 28f : 0f) - pitch * 0.7f + lie * -18f : 3f * Mathf.Sin(ph2 - i) * go) - (sp.id == "cat" && i > 0 ? alertNow * 24f : 0f)));
+            Set(tail[i], Ry(swish * (7f + 5f * i) + (i == 0 ? wag : wag * 0.5f) - bend * 0.8f) * Rx((i == 0 ? (trotNow * 14f + gallopNow * 26f) * go + (sp.id == "dog" ? alertNow * 28f : 0f) - pitch * 0.7f + lie * 40f : 3f * Mathf.Sin(ph2 - i) * go) + (sp.id == "cat" && i > 0 ? alertNow * 24f : 0f)));
     }
 
     private static float MixPhase(float a, float b, float t) { float d = b - a; d -= Mathf.Round(d); return a + d * t; }
