@@ -84,7 +84,7 @@ namespace UnityEngine.Rendering.HighDefinition
 }
 namespace StarterAssets
 {
-    public class StarterAssetsInputs : UnityEngine.MonoBehaviour { public UnityEngine.Vector2 move, look; public bool jump, sprint; public bool cursorInputForLook; public void SetCursorState(bool b) { } public void LookInput(UnityEngine.Vector2 v) { } }
+    public class StarterAssetsInputs : UnityEngine.MonoBehaviour { public void MoveInput(UnityEngine.Vector2 v) => move = v; public void JumpInput(bool v) => jump = v; public void SprintInput(bool v) => sprint = v; public bool analogMovement; public UnityEngine.Vector2 move, look; public bool jump, sprint; public bool cursorInputForLook; public void SetCursorState(bool b) { } public void LookInput(UnityEngine.Vector2 v) { } }
 }
 namespace DG.Tweening
 {
