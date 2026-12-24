@@ -1,4 +1,4 @@
-"""Boxy older sedan, our own Barseem S-4: upright cabin, slotted centre mask between square lamps, one crease under the handles. Plain and two taxi liveries of our own."""
+"""Boxy older sedan, our own Barseem S-4: upright cabin, slotted centre mask between square lamps, one crease under the handles. Plain; taxisedan.py adds the roof sign and our own taxi liveries."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from carsb_auto import *
 FY, RY, TR, R = 1.30, -1.27, .705, .310
@@ -6,10 +6,10 @@ WHEELS = {'Front_R': (TR, FY, R), 'Front_L': (-TR, FY, R), 'Back_R': (TR, RY, R)
 PR = dict(FY=FY, RY=RY, TR=TR, R=R, arch=.365, z0=.235, z1=0,
   sec=pch([.2, .30, .50, .715, .735, .80, .92, 1.0], [.790, .815, .838, .846, .832, .830, .818, .80]), plan=lambda y: .045 * np.clip(np.abs(y + .1) / 2.1, 0, 1.2) ** 3.0,
   yf=pch([.2, .40, .60, .80, .95], [2.10, 2.15, 2.165, 2.13, 2.09]), yr=pch([.2, .40, .62, .90, 1.0], [-2.10, -2.15, -2.165, -2.13, -2.11]), top=pch([-2.2, -1.5, -.4, .9, 1.7, 2.2], [.915, .935, .930, .915, .885, .850]),
-  bowF=.09, bowR=.08, cF=.13, cR=.14, xA=.68, xR=.67, rT=.045, end=70, rows=(.70, .717, .735, .755), flare=.010, deck=[(0, 1.5, .925), (0, .95, .950), (0, 2.0, .888), (.45, 1.5, .918), (0, -1.8, .958), (0, -2.05, .945)],
+  bowF=.09, bowR=.08, cF=.13, cR=.14, xA=.68, xR=.67, rT=.045, end=70, rows=(.70, .717, .735, .755), flare=0, deck=[(0, 1.75, .022, 1), (.38, 1.75, .017, 1), (0, 1.05, .024, 1), (.38, 1.05, .019, 1), (0, -1.8, .018, 1), (.38, -1.8, .014, 1)],
   gf=pch([.85, .93, 1.36, 1.5], [1.04, .95, .435, .30]), gr=pch([.85, .93, 1.36, 1.5], [-1.50, -1.45, -1.09, -.99]), gw=lambda y, z: .770 - .30 * np.clip(z - .92, 0, 1) - .035 * np.clip(np.abs(y + .3) / 1.2, 0, 1.3) ** 3,
   gbF=.16, gbR=.14, gcF=.13, gcR=.12, gxA=lambda z: .625 - .25 * (z - .92), gxR=lambda z: .62 - .25 * (z - .92), gtop=lambda y: 1.392 - .012 * ((np.asarray(y) + .3) / .9) ** 2, grT=.050, gz=1.0, gz0=.88,
-  roof=[(0, -.3, 1.435), (0, .25, 1.425), (0, -.9, 1.420), (.32, -.3, 1.428)],
+  roof=[(0, -.3, .036, 1), (0, .15, .030, 1), (0, -.75, .030, 1), (.34, -.3, .026, 1)],
   ws=fpoly([(0, .955), (.668, .955, .03), (.590, 1.335, .05), (0, 1.335)]), bl=fpoly([(0, .975), (.640, .975, .04), (.575, 1.325, .05), (0, 1.325)]),
   bonnet=fpoly([(-.66, 1.035, .03), (.66, 1.035, .03), (.655, 3), (-.655, 3)]), boot=fpoly([(-.64, -1.56, .04), (.64, -1.56, .04), (.63, -3), (-.63, -3)]), cab=(-1.40, .95), frame='paint', trim='chrome',
   doors=[dict(n='F', lo=fpoly([(-.115, .285, .03), (.845, .285, .03), (.845, 2), (-.115, 2)]), up=fpoly([(-.115, .90), (.86, .90), (.355, 1.350, .03), (-.115, 1.350, .01)]), win=fpoly([(-.085, .955, .015), (.745, .955, .02), (.345, 1.322, .03), (-.085, 1.322, .015)]),
@@ -68,14 +68,11 @@ def art_najd(d):
     h = .40 + .10 * np.sin((y + .3) * 1.5); a[m & (z < h) & (np.abs(d['nrm'][..., 0]) > .4)] = lin_((.05, .36, .38)); a[m & (np.abs(z - h - .018) < .009) & (np.abs(d['nrm'][..., 0]) > .4)] = lin_((.82, .52, .12))
     s = .045; k = (np.floor((y + 9) / s) + np.floor((z - .752) / s)) % 2 < 1; b = m & (z > .752) & (z < .752 + 2 * s) & (np.abs(d['nrm'][..., 0]) > .5) & (y < .95) & (y > -1.10); a[b & k] = lin_((.05, .36, .38))
     side_text(d, m & d['part']('doorR'), 'تاكسي', -.55, .665, .13, (.05, .36, .38)); d['tint'][m] = 0
-def taxi(c):
-    """same car plus the roof sign (own node, own texture area)"""
-    body(c)
 def main(mode, views=(), **k):
     from carsb_out import build
-    build('SedanBoxy', body, wheels=WHEELS, quick=mode == 'quick', **k, wear=dict(region='najd', dust=.60, mud=.12, rust=.55, bleach=.55, wheels=[(FY, R), (RY, R)]),
-          variants=[('', art_plain, {}, {}), ('TaxiDelta', art_delta, {}, dict(region='delta', mud=.4, rust=.5, bleach=.3)), ('TaxiNajd', art_najd, {}, dict(rust=.2, bleach=.3, dust=.45))],
-          info=dict(maker='Barseem', makerAr='برسيم', model='S-4', modelAr='س-4', seats=5, massEmptyKg=1020, massFullKg=1480, extraNodes=dict(TaxiSign='roof sign, show it only with the taxi liveries')),
+    build('SedanClassic', body, wheels=WHEELS, quick=mode == 'quick', **k, wear=dict(region='najd', dust=.60, mud=.12, rust=.55, bleach=.55, wheels=[(FY, R), (RY, R)]),
+          variants=[('', art_plain, {}, {}), ('Blue', art_plain, {'paint': (.42, .53, .58)}, {}), ('Brick', art_plain, {'paint': (.45, .13, .09)}, dict(region='delta', mud=.4, bleach=.4))],
+          info=dict(maker='Barseem', makerAr='برسيم', model='S-4', modelAr='س-4', seats=5, massEmptyKg=1020, massFullKg=1480),
           anchors=dict(Driver=(-.36, -.08, .54), CabCam=(-.36, -.13, 1.14), Exit=(-1.45, .2, 0), Exhaust=(.45, -2.20, .265), Hitch=(0, -2.2, .38)), cols=[('Body', (0, 0, .58), (1.68, 4.34, .68)), ('Cab', (0, -.32, 1.16), (1.36, 1.9, .52))])
-    return dict(id='SedanBoxy', L=LEN, W=1.70, zc=ZC)
+    return dict(id='SedanClassic', L=LEN, W=1.70, zc=ZC)
 if __name__ == '__main__': from carsb_out import run; run(main)

@@ -15,11 +15,11 @@ def auto(c, P):
         return o
     B = a.B = pt_front(Band(lambda y, z: sec(z) - plan(y), lambda x, z: yf(z) - P['bowF'] * x**2 - P.get('bowF4', 0) * x**4, lambda x, z: yr(z) + P['bowR'] * x**2 + P.get('bowR4', 0) * x**4,
              lambda z: yf(z) - P['cF'], lambda z: yr(z) + P['cR'], P['xA'], P['xR'], lambda x, y: top(y), r=P['rT'], zref=P.get('zref', .6), end=P.get('end', 72), disp=disp, kF=P.get('kF', 1), kR=P.get('kR', 1)))
-    rows = [q for q in P.get('rows', ())]; B.feature(rows, [(FY, R, ra), (RY, R, ra)])
-    a.D = Cap(B, P.get('deck', ()))
+    rows = [q for q in P.get('rows', ())]; B.feature(rows, [(FY, R, ra), (RY, R, ra)] if P.get('flare', .012) else [], dq=.13, tops=(-.012, .3 * P['rT'], .75 * P['rT']))
+    a.D = Cap(B, P.get('deck', ()), follow=0)
     gf, grr, gw = P['gf'], P['gr'], P['gw']
     G = a.G = pt_front(Band(gw, lambda x, z: gf(z) - P['gbF'] * x**2, lambda x, z: grr(z) + P['gbR'] * x**2, lambda z: gf(z) - P['gcF'], lambda z: grr(z) + P['gcR'], P['gxA'], P['gxR'], lambda x, y: P['gtop'](y), r=P['grT'], zref=P['gz'], end=78))
-    a.T = Cap(G, P['roof']); a.S, a.GS = B.side, G.side; a.cutB, a.cutG, a.z0 = [], [], P['z0']; a.base = P['gz0']
+    a.T = Cap(G, P['roof'], follow=0); a.S, a.GS = B.side, G.side; a.cutB, a.cutG, a.z0 = [], [], P['z0']; a.base = P['gz0']
     a.arch = lambda r: unary_union([circ(FY, R, r, 36), circ(RY, R, r, 36)])
     a.ws = G.frontv(P['ws']); a.bl = G.rearv(P['bl']) if P.get('bl') is not None else None
     g = P.get('trim', 'black'); a.trim = g
@@ -56,6 +56,7 @@ def auto(c, P):
         liner(c, B, full.difference(hole).difference(dn), off=-.024, inn=False); cab = P['cab']; liner(c, B, a.S(sbox(cab[0], .30, cab[1], 2)).difference(dn).difference(arch), out=False, ioff=-.05)
         liner(c, G, gz.difference(unary_union([a.ws] + ([a.bl] if a.bl is not None else []) + [a.GS(q) for q in P.get('fixed', ())])).difference(un), off=-.022)
         c.panel(a.T, a.T.foot, 'inner', name='head', off=-.03, gap=0, edge=False, flip=True, lod=0, den=.2, tol=4)
+        if P.get('lip', 1): c.panel(B, a.S(a.arch(ra + P.get('lipw', .022)).difference(a.arch(ra - .002)).intersection(sbox(-9, a.z0, 9, 9))), P.get('liplook', 'paint'), name='lip', off=P.get('lipo', .007), gap=0, thick=.03, bevel=.004, lod=0 if P.get('liplook', 'paint') == 'paint' else 1, tol=2)
         for y in (FY, RY): well(c, y, R, ra + .003, P['TR'] - .26, P['TR'] + .06)
     a.shell = shell
     return a
@@ -75,7 +76,7 @@ def cabin(c, a, floor=.26, dash_y=.62, dash_z=.80, seat_z=.46, fseat=-.10, rseat
 
 def under(c, a, z=.24, pipe=.45, x=.62):
     P = a.P; FY, RY, R, TR = P['FY'], P['RY'], P['R'], P['TR']; yf, yr = float(P['yf'](.4)), float(P['yr'](.4))
-    c.box((0, (FY + RY) / 2, z), (1.40, FY - RY - P['arch'] * 2 - .02, .06), 'chassis', name='pan', lod=2, den=.15); c.box((0, (yf + FY) / 2 + .02, z + .06), (.9, yf - FY + .25, .10), 'chassis', name='panf', lod=1, den=.15); c.box((0, (yr + RY) / 2 - .02, z + .08), (.95, RY - yr + .1, .12), 'chassis', name='panr', lod=1, den=.15)
+    c.box((0, (FY + RY) / 2, z), (1.40, FY - RY - P['arch'] * 2 - .02, .06), 'chassis', name='pan', lod=2, den=.15); c.box((0, (yf - .22 + FY - P['arch']) / 2, z + .06), (.9, yf - .22 - FY + P['arch'], .10), 'chassis', name='panf', lod=1, den=.15); c.box((0, (yr + .2 + RY + P['arch']) / 2, z + .08), (.95, RY + P['arch'] - yr - .2, .12), 'chassis', name='panr', lod=1, den=.15)
     for y in (FY, RY): c.tube([(-TR + .05, y, R), (TR - .05, y, R)], .038, 'chassis', name='axle', lod=1, den=.2)
     c.box((0, FY, z + .10), (.40, .55, .24), 'iron', r=.04, name='sump', den=.2)
     c.tube([(.2, .3, z - .01), (.22, RY + .3, z - .01), (pipe, RY - .4, z + .02), (pipe, yr - .03, z + .03)], .021, 'iron', n=7, name='pipe', den=.3); c.box((pipe - .02, RY - .62, z + .02), (.17, .42, .11), 'iron', r=.045, name='muff', den=.3)

@@ -194,14 +194,13 @@ class Band(Surf):
         f = lambda v: (np.full(len(qs), v) if not callable(v) else v(qs))
         lo = s.zp(qs, f(z0)); hi = s.ptop(qs) if z1 is None else s.zp(qs, f(z1))
         return Polygon(np.r_[np.c_[qs, lo], np.c_[qs, hi][::-1]]).simplify(0.0004)
-    def feature(s, rows=(), arches=(), dq=.15, radii=(.0, .04, .10), y0=None, y1=None):
+    def feature(s, rows=(), arches=(), dq=.15, radii=(.0, .04, .10), tops=()):
         """rows: heights of creases on the side; arches: (y, z, r)"""
-        F = [np.zeros((0, 2))]
-        q = np.arange(s.k[1] * .5, s.k[5] - s.k[1] * .5, dq)
-        for z in rows: F.append(np.c_[q, s.zp(q, np.full(len(q), z))])
+        F = [np.zeros((0, 2))]; q = np.arange(s.k[1] * .5, s.k[5] - s.k[1] * .5, dq); s.rowp = list(rows); s.flines = [np.c_[q, s.zp(q, np.full(len(q), z))] for z in rows] + [np.c_[q, s.T(q) - s.r + o] for o in tops]
         for y, z, r in arches:
             for d in radii[1:]:
                 a = np.radians(np.linspace(-20, 200, 12)); g = np.c_[y + (r + d) * np.cos(a), z + (r + d) * np.sin(a)]; m = g[:, 1] > .3
+                for zz in rows: m &= np.abs(g[:, 1] - zz) > .045
                 zc = g[m, 1]; yy = g[m, 0]; yb, yr = s.yB(zc), s.yR(zc); ok = (yy < yb) & (yy > yr); F.append(np.c_[s.k[2] + (yb - yy) / (yb - yr) * (s.k[3] - s.k[2]), s.zp(np.full(len(zc), s.k[2]), zc)][ok])
         s.feat = np.concatenate(F)
     def all(s, z0, z1=None): return s.strip(0, s.Q, z0, z1)
@@ -217,10 +216,15 @@ class Cap(Surf):
         if band is not None:
             E, T = band.edge(n); s.foot = Polygon(np.r_[E[:, :2], (E[:, :2] * [-1, 1])[::-1]]).buffer(0)
             T = T / np.linalg.norm(T, axis=1, keepdims=True)
-            for k in (0, follow):
+            for k in ((0, follow) if follow else (0,)):
                 q = E + T * k
                 for sx in (1, -1): XY.append(q[:, :2] * [sx, 1]); Z.append(q[:, 2])
+        base = None
+        if any(len(c) == 4 for c in ctrl):       # (x, y, dz, 'rel'): above the natural lid
+            X0 = np.concatenate([np.array(a, float) for a in XY]); Z0 = np.concatenate([np.array(a, float) for a in Z]); _, i = np.unique(np.round(X0, 4), axis=0, return_index=True)
+            base = RBFInterpolator(X0[i], Z0[i], kernel='thin_plate_spline', smoothing=1e-6)
         for c in ctrl:
+            if len(c) == 4: c = (c[0], c[1], float(base(np.array([[c[0], c[1]]]))[0]) + c[2])
             XY.append([[c[0], c[1]], [-c[0], c[1]]] if abs(c[0]) > 1e-6 else [[0, c[1]]]); Z.append([c[2]] * (2 if abs(c[0]) > 1e-6 else 1))
         XY = np.concatenate([np.array(a, float) for a in XY]); Z = np.concatenate([np.array(a, float) for a in Z])
         _, i = np.unique(np.round(XY, 4), axis=0, return_index=True)
@@ -327,6 +331,7 @@ class Car:
                     if sp[i]: o.append(mid[i])
                 c = np.array(o)
             return c
+        if s.lod == 0 and getattr(S, 'feat', None) is not None and tol < .004: g = shapely.segmentize(g, .13)
         rings = [ring(g.exterior)] + [ring(h) for h in g.interiors]
         x0, y0, x1, y1 = g.bounds
         ql = S.lines(x0, x1, np.linspace(y0, y1, 5), 0, tol, s.ang); pl = S.lines(y0, y1, np.linspace(x0, x1, 7), 1, tol, s.ang)
@@ -337,13 +342,23 @@ class Car:
             fi = g.buffer(-.007); ft = ft[::1 + s.lod]; ft = ft[shapely.contains_xy(fi, ft[:, 0], ft[:, 1])] if not fi.is_empty else ft[:0]
             if len(ft) and tol < (.004, .012)[s.lod]:
                 from scipy.spatial import cKDTree
-                gp = np.r_[gp[cKDTree(ft).query(gp)[0] > .03], ft]
+                ok = cKDTree(ft).query(gp)[0] > .03
+                for z in getattr(S, 'rowp', ()): ok &= np.abs(gp[:, 1] - z) > .03
+                gp = np.r_[gp[ok], ft]
         ins = g.buffer(-0.3 * min(sq, sp))
         gp = gp[shapely.contains_xy(ins, gp[:, 0], gp[:, 1])] if not ins.is_empty else gp[:0]
         pts, ed = [], []
         for r in rings:
             b = len(pts); pts += [tuple(x) for x in r]; ed += [(b + i, b + (i + 1) % len(r)) for i in range(len(r))]
-        nb = len(pts); pts += [tuple(x) for x in gp]
+        if getattr(S, 'flines', None) and s.lod < 2 and tol < (.004, .012)[s.lod]:   # crease lines are real mesh edges
+            fi = g.buffer(-.006); base = LineString
+            for fl in S.flines:
+                L = base(fl).intersection(fi) if not fi.is_empty else base()
+                for seg in ([L] if L.geom_type == 'LineString' else list(getattr(L, 'geoms', []))):
+                    if seg.geom_type != 'LineString' or seg.length < .02: continue
+                    cs = np.array(seg.coords); b = len(pts); pts += [tuple(x) for x in cs]; ed += [(b + i, b + i + 1) for i in range(len(cs) - 1)]
+                    if len(gp): gp = gp[~((gp[:, 0] > cs[:, 0].min() - .05) & (gp[:, 0] < cs[:, 0].max() + .05) & (np.abs(gp[:, 1] - np.interp(gp[:, 0], cs[:, 0], cs[:, 1])) < .022))]
+        pts += [tuple(x) for x in gp]
         R = delaunay_2d_cdt([Vector(p) for p in pts], ed, [], 0, 1e-7)
         uv = np.array([tuple(v) for v in R[0]]); F = np.array([f for f in R[2]], int)
         c = uv[F].mean(1); F = F[shapely.contains_xy(g, c[:, 0], c[:, 1])]
@@ -363,7 +378,7 @@ class Car:
                 t = t / np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-9)
                 D = B - n * (thick - bevel); k = len(r); i = np.arange(k); j = (i + 1) % k
                 QQ = getattr(S, 'Q', 1e9); keep = ~(((r[i, 0] < 1e-6) & (r[j, 0] < 1e-6)) | ((r[i, 0] > QQ - 1e-6) & (r[j, 0] > QQ - 1e-6))) if S.sym else np.ones(k, bool); i, j = i[keep], j[keep]
-                if s.lod == 0:
+                if s.lod == 0 and bevel > 0:
                     VV += [A, B, D]; NN += [n * sg, (n * 0.6 * sg + t), t]; m = 3
                     FF += [np.r_[np.c_[i, j, j + k], np.c_[i, j + k, i + k], np.c_[i + k, j + k, j + 2*k], np.c_[i + k, j + 2*k, i + 2*k]] + base]
                     UU += [r, r + oo * 0.004, r + oo * 0.007]; EE += [np.zeros(k), np.ones(k), np.full(k, 0.3)]
@@ -469,3 +484,9 @@ def wheel_obj(chunks, name, pos):
     """which chunk object a wheel node uses: WheelF / WheelB (front / back) when present, else WheelR / WheelL by side"""
     have = {c.obj for c in chunks}; k = 'WheelF' if name.startswith('Front') else 'WheelB'
     return k if k in have else ('WheelR' if pos[0] >= 0 else 'WheelL')
+
+def inset(S, g, w):
+    """shrink an outline, but not at the centre lines (where the mirrored half continues)"""
+    if not S.sym: return g.buffer(-w)
+    Q = getattr(S, 'Q', None); p = [g, shapely.affinity.scale(g, -1, 1, origin=(0, 0))] + ([shapely.affinity.scale(g, -1, 1, origin=(Q, 0))] if Q else [])
+    return unary_union([x.buffer(1e-5, join_style='mitre') for x in p]).buffer(-w).intersection(sbox(0, -9, Q or 99, 99))

@@ -127,14 +127,14 @@ def paint(car, R, ao, names, wear, art=None):
     rc = lin((0.36, 0.20, 0.12)) * (0.6 + 0.8 * n3)[..., None]
     k = np.maximum(r, chip * 0.7)[..., None]; alb += (rc - alb) * k; smo += (0.12 - smo) * k[..., 0]; met *= 1 - k[..., 0]
     # dust and mud
-    d = wear.get('dust', 0.5); dc = lin(DUST[wear.get('region', 'najd')]); out = np.clip(np.abs(pos[..., 0]) / 0.5, 0.35, 1)
+    d = wear.get('dust', 0.5) * 1.25; dc = lin(DUST[wear.get('region', 'najd')]); out = np.clip(np.abs(pos[..., 0]) / 0.5, 0.35, 1)
     du = np.clip(up, 0, 1) ** 2 * 0.42 * (0.5 + n1) + np.clip(1.05 - z / 1.15, 0, 1) ** 1.8 * 0.95 * (0.5 + n2) + np.clip(-nrm[..., 1], 0, 1) * 0.28 * (0.4 + n1)
     du = du + (1 - ao) * 0.35 * (0.4 + n2)
     st = noise(np.stack([pos[..., 0] * 22, pos[..., 1] * 22, z * 0.9], -1), 1, 2); du *= 0.75 + 0.5 * st
     mud = np.zeros(H, np.float32)
     for wy, wr in wear.get('wheels', ()):
         rr = np.hypot(pos[..., 1] - wy, z - wr) / wr; mud = np.maximum(mud, np.clip(1.9 - rr, 0, 1) * (rr > 0.9))
-    mud = np.clip((mud * 0.9 + low * 0.5) * (0.35 + n2) - 0.30 + (n3 - 0.5) * 0.35, 0, 1) * wear.get('mud', 0.2) * 1.6
+    mud = np.clip((mud * 0.9 + low * 0.5) * (0.35 + n2) - 0.30 + (n3 - 0.5) * 0.35, 0, 1) * wear.get('mud', 0.2) * 2.4
     ins = np.isin(lk, [names[0].get(q, -9) for q in ('inner', 'seat', 'seat2', 'dash', 'carpet', 'cloth', 'cloth2', 'cloth3')])
     G = np.clip(np.maximum(du * d, mud), 0, 0.95) * np.where(ins, 0.35, 1)
     a = (G * np.where(ism, 0.75, 0.9))[..., None]; alb += (dc * (0.85 + 0.3 * n3)[..., None] - alb) * a; smo += (0.08 - smo) * a[..., 0]; met *= 1 - a[..., 0] * 0.8
@@ -306,7 +306,7 @@ def shade(id, tag=None):
             a = tex(nt, d + '_Albedo.png', 'sRGB'); k = tex(nt, d + '_Mask.png', 'Non-Color'); s = nt.nodes.new('ShaderNodeSeparateColor'); inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1
             L(a.outputs[0], I['Base Color']); L(k.outputs[0], s.inputs[0]); L(s.outputs[0], I['Metallic']); L(k.outputs[1], inv.inputs[1]); L(inv.outputs[0], I['Roughness'])
         elif nm in ('VGlass', 'VLampHead', 'VLampWhite', 'VLampTail', 'VLampAmber'):
-            col, al, ro = {'VGlass': ((.05, .07, .07), .30, .03), 'VLampHead': ((.9, .92, .9), .22, .04), 'VLampWhite': ((.8, .8, .78), .6, .12), 'VLampTail': ((.42, .012, .012), .88, .08), 'VLampAmber': ((.80, .26, .02), .85, .08)}[nm]
+            col, al, ro = {'VGlass': ((.05, .07, .07), .30, .03), 'VLampHead': ((.9, .92, .9), .05, .03), 'VLampWhite': ((.8, .8, .78), .6, .12), 'VLampTail': ((.42, .012, .012), .88, .08), 'VLampAmber': ((.80, .26, .02), .85, .08)}[nm]
             I['Base Color'].default_value = (*col, 1); I['Roughness'].default_value = ro; I['Specular IOR Level'].default_value = .5
             tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader'); fr = nt.nodes.new('ShaderNodeFresnel'); ad = nt.nodes.new('ShaderNodeMath'); ad.operation = 'ADD'; ad.use_clamp = True; ad.inputs[1].default_value = al; fr.inputs[0].default_value = 1.5
             geo = nt.nodes.new('ShaderNodeNewGeometry'); mu = nt.nodes.new('ShaderNodeMix'); mu.inputs[2].default_value = 1.0; mu.inputs[3].default_value = al
@@ -342,7 +342,7 @@ def shoot(id, L, tag=None, out=None, views=('front', 'rear', 'side'), spp=40, re
     from mathutils import Matrix
     for o in list(bpy.data.objects):
         if o.name.startswith('Col_') or (o.type == 'MESH' and '_LOD' in o.name and not o.name.endswith(f'LOD{lod}')) or (lod and o.type == 'MESH' and '_LOD' not in o.name): o.hide_render = True
-    shade(id, tag); person((W / 2 + 0.55 if person_x is None else person_x, L * 0.30, 0)); 
+    shade(id, tag); man = person(); 
     for m in ('PSkin', 'PRobe', 'PDark'):
         b = material(m).node_tree.nodes['Principled BSDF'].inputs; b[0].default_value = {'PSkin': (.32, .18, .11, 1), 'PRobe': (.68, .67, .62, 1), 'PDark': (.05, .04, .03, 1)}[m]; b['Roughness'].default_value = .85
     stage(); sc = bpy.context.scene; sc.render.resolution_x, sc.render.resolution_y = res; sc.cycles.samples = spp
@@ -351,6 +351,7 @@ def shoot(id, L, tag=None, out=None, views=('front', 'rear', 'side'), spp=40, re
         p, tg = {'front': ((D * .60, D * .86, 1.6), (0.12, 0.05, zc)), 'rear': ((D * .60, -D * .86, 1.6), (0.12, -.05, zc)), 'side': ((D * 1.12, 0, 1.6), (0, 0, zc)),
                  'top': ((D * .5, D * .7, D * .75), (0, 0, zc)), 'face': ((D * .16, D * .72, 1.25), (0, L * .3, zc)), 'cab': ((D * .5, D * .05, 1.75), (0, L * .06, zc + .15)),
                  'left': ((-D * .60, D * .86, 1.6), (0, 0.05, zc)), 'low': ((D * .42, D * .55, .55), (.3, L * .22, zc * .7))}[v]
+        man.location = Vector(B(np.array({'rear': (W / 2 + .75, L * .40, 0), 'side': (.2, L / 2 + .65, 0), 'left': (-W / 2 - .75, -L * .4, 0)}.get(v, (W / 2 + .75, -L * .40, 0)))))
         cam.location = Vector(B(p)); cam.rotation_euler = (Vector(B(tg)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
         f = f'{od}/{tag or id}_{v}{"" if not lod else f"_LOD{lod}"}.jpg' if out is None else f'{out}/{tag or id}_{v}{"" if not lod else f"_LOD{lod}"}.jpg'
         sc.render.filepath = f; t = time.time(); bpy.ops.render.render(write_still=True); fs.append(f); print(f'  {f} {time.time()-t:.0f}s')
@@ -360,7 +361,8 @@ def run(main):
     """python3 <id>.py [test|quick|full] [views] [livery tags]   test: tiny smoke run; quick: 1K atlas, renders to /tmp/cb; full: final files and docs/vehicles"""
     a = sys.argv[1:]; mode = a[0] if a else 'full'; views = a[1].split(',') if len(a) > 1 else ('front', 'rear', 'side')
     k = main(mode, **({'tiny': True} if mode == 'test' else {})); L = k.pop('L'); id = k.pop('id'); tags = a[2].split(',') if len(a) > 2 else [k.pop('tag', None)]
-    o = dict(test=dict(out='/tmp/cb', spp=2, res=(240, 135)), quick=dict(out='/tmp/cb', spp=20, res=(960, 540)), full=dict(spp=48, res=(1280, 720)))[mode]; k.pop('tag', None)
+    if not views[0]: return
+    o = dict(test=dict(out='/tmp/cb', spp=2, res=(240, 135)), quick=dict(out='/tmp/cb', spp=20, res=(960, 540)), full=dict(spp=28, res=(1280, 720)))[mode]; k.pop('tag', None)
     bpy.ops.wm.save_as_mainfile(filepath=f'/tmp/cb/{id}.blend')
     for i, t in enumerate(tags):
         if i: bpy.ops.wm.open_mainfile(filepath=f'/tmp/cb/{id}.blend')

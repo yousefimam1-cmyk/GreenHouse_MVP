@@ -19,7 +19,7 @@ def wheel(c, R=0.34, W=0.19, rim=0.20, holes='slots', look='wheelpaint', cap='st
     S = Plane((fx, 0, 0), (0, 1, 0), (0, 0, 1), lambda a, b: prof(np.hypot(a, b)) * bar); S.mir = True
     disc = circ(0, 0, ro, 32 if c.lod == 0 else 14)
     if c.lod < 2 and holes: disc = disc.difference(holes if not isinstance(holes, str) else vents(ro, holes))
-    c.panel(S, disc, look, 'Wheel?', name + '_face', gap=0, thick=.012, bevel=.003, lod=2, share=True, tol=3.0)
+    c.panel(S, disc, look, 'Wheel?', name + '_face', gap=0, thick=.012, bevel=0, lod=2, share=True, tol=3.0)
     if c.lod < 2: c.panel(Plane_m((fx - .055, 0, 0)), circ(0, 0, rim - .03, 20), 'black', 'Wheel?', name + '_back', gap=0, edge=False, lod=1, den=.15, share=True)
     c.put('Wheel?', cap, c.geo_lathe([(hubr, fx - .004), (hubr - .004, fx + .014), (hubr * .7, fx + .022), (.0005, fx + .024)][::-1], 16, 50), mirror=True, name=name + '_cap', lod=0)
     # back closing plate and brake drum
@@ -83,10 +83,10 @@ def lens(c, S, g, look, obj, name=None, off=0.0, bulge=0.0, lod=1, thick=.010):
     c.panel(S, g, look, obj, name or obj, off=off + bulge, gap=.004, thick=thick, bevel=.003, lod=lod, share=True)
 
 def frame(c, S, g, w, look='plastic', obj='Body', off=.002, depth=.05, name='frame', lod=1):
-    c.panel(S, g.difference(g.buffer(-w)), look, obj, name, off=off, gap=0.002, thick=depth, bevel=.002, lod=lod, den=.7)
+    c.panel(S, g.difference(inset(S, g, w)), look, obj, name, off=off, gap=0.002, thick=depth, bevel=.002, lod=lod, den=.7)
 
 def seal(c, S, g, w=.018, obj='Body', off=-.001, name='seal', out=.0, lod=0, look='seal', **kw):
-    c.panel(S, g.buffer(out).difference(g.buffer(-w)), look, obj, name, off=off + .002, gap=0, edge=False, bevel=0, lod=lod, den=.6, tol=1.6, **kw)
+    c.panel(S, g.buffer(out).difference(inset(S, g, w)), look, obj, name, off=off + .002, gap=0, edge=False, bevel=0, lod=lod, den=.6, tol=1.6, **kw)
 
 def handle(c, S, y, z, w=.13, h=.028, obj='Body', look='plastic', recess=True, sides=None, lod=0):
     if recess: c.panel(S, S.side(rrect(y, z, w + .03, h + .035, .015)), 'black', obj, 'hrec', off=.0015, gap=0, thick=.004, lod=lod, share=True, sides=sides, den=.5)

@@ -11,8 +11,8 @@ def disp(x, y, z):
     for cy in (FY, RY): d = np.hypot(y - cy, z - R); o = o + .016 * np.exp(-((d - .43) / .05) ** 2) * (np.abs(x) > .6)
     return o
 def body(c):
-    B = pt_front(Band(w, lambda x, z: yf(z) - .20 * x**2 - .10 * x**4, lambda x, z: yr(z) + .10 * x**2, lambda z: yf(z) - .42, lambda z: yr(z) + .22,
-             lambda z: .62 - .05 * sstep(1.1, 2, z), .66, lambda x, y: 2.055 - .018 * (y / 2.2)**2, r=.13, zref=1.2, end=80, disp=disp))
+    B = pt_front(Band(w, lambda x, z: yf(z) - .20 * x**2 - .10 * x**4, lambda x, z: yr(z) + .10 * x**2, lambda z: yf(z) - .42, lambda z: yr(z) + .30,
+             lambda z: .62 - .05 * sstep(1.1, 2, z), .58, lambda x, y: 2.055 - .018 * (y / 2.2)**2, r=.13, zref=1.2, end=80, disp=disp))
     B.feature((1.09, 1.108, 1.122, 1.14, .30), [(FY, R, .41), (RY, R, .41)])
     roof = Cap(B, [(0, 0, 2.125), (0, 1.0, 2.118), (0, -1.6, 2.112), (.4, 0, 2.112), (.4, -1.6, 2.10)])
     arch = lambda r: unary_union([circ(FY, R, r, 40), circ(RY, R, r, 40)]); A = arch(.415)
@@ -61,7 +61,7 @@ def body(c):
     bars = unary_union([sbox(x - .017, .665, x + .017, .845) for x in np.arange(0, .44, .058)]); fr = sbox(-1, .665, .455, .845).difference(rrect(0, .755, .84, .135, .05))
     c.panel(B, B.frontv(unary_union([bars, fr]).intersection(sbox(0, .665, .455, .845))), 'paint', name='grille', off=.004, gap=.002, thick=.03, bevel=.005, lod=1)
     badge(c, B, 0, .895, .085)
-    for g, wd in ((lampo, .012), (ind, .008)): c.panel(B, g.buffer(-.004), 'plastic', name='bucket', off=-.075, gap=0, edge=False, lod=1, den=.3); frame(c, B, g, wd, 'plastic')
+    for g, wd in ((lampo, .012), (ind, .008)): c.panel(B, g.buffer(-.004), 'steel', name='bucket', off=-.075, gap=0, edge=False, lod=1, den=.3); frame(c, B, g, wd, 'plastic')
     for x, z, r in ((.60, .80, .062), (.60, .695, .036)):
         q = B._pt(x, z); P, N = B.P(*q)[0], B.N(*q)[0]; n = np.array([N[0] * .3, 1, 0]); bowl(c, P - n * .016, n, r)
     lens(c, B, lampo.buffer(-.012), 'head', 'Lamp_Head_?', off=-.003); lens(c, B, ind.buffer(-.008), 'amber', 'Lamp_Ind_F?', off=-.003)
@@ -82,7 +82,7 @@ def body(c):
     c.panel(B, S(arch(.435).difference(arch(.405))).intersection(allb), 'plastic', name='lip', off=.012, gap=0, thick=.03, lod=0, tol=2)
     for y in (FY, RY): well(c, y, R, .418, .50, .85); c.box((TR, y - .44, .27), (.22, .012, .24), 'rubber', name='flap', mirror=True, lod=0)
     # inside
-    openings = unary_union([ws, rw, AA, S(fwin), W[1], W[2]]); full = B.all(.42)
+    openings = unary_union([ws, rw, AA, S(fwin), W[1], W[2]]); full = B.all(.42, 1.93)
     for sd, dr in (('+', [S(fdoor).buffer(-.03), S(sdoor).buffer(-.03)]), ('-', [S(fdoor).buffer(-.03), W[0]])): liner(c, B, full.difference(unary_union([openings] + dr)), sides=sd)
     c.panel(roof, roof.foot, 'inner', name='head', off=-.03, gap=0, edge=False, flip=True, lod=0, den=.25, tol=4)
     c.box((0, -.06, .47), (1.60, 4.55, .05), 'carpet', name='floor', lod=1, den=.3); c.box((0, 0, .40), (1.62, 1.86, .10), 'chassis', name='pan', lod=2, den=.2)
@@ -118,7 +118,7 @@ BAND, BAND2 = (.10, .36, .42), (.78, .50, .14)
 WHEELS = {'Front_R': (TR, FY, R), 'Front_L': (-TR, FY, R), 'Back_R': (TR, RY, R), 'Back_L': (-TR, RY, R)}; LEN, ZC = 4.9, 1.0
 def main(mode, views=('front', 'rear', 'side'), **k):
     q = mode == 'quick'
-    build('Microbus', body, wheels=WHEELS, quick=q, art=art, **k, wear=dict(region='delta', dust=.55, mud=.5, rust=.45, bleach=.35, wheels=[(FY, R), (RY, R)]),
+    build('Microbus', body, wheels=WHEELS, quick=q, art=art, **k, wear=dict(region='delta', dust=.75, mud=.7, rust=.45, bleach=.35, wheels=[(FY, R), (RY, R)]),
           info=dict(maker='Barseem', makerAr='برسيم', model='B-14', modelAr='ب-14', seats=14, massEmptyKg=1750, massFullKg=2850),
           anchors=dict(Driver=(-.37, .86, .90), CabCam=(-.37, .81, 1.52), Exit=(-1.55, 1.2, 0), Exhaust=(.55, -2.52, .33), Hitch=(0, -2.5, .42)),
           cols=[('Body', (0, -.03, .80), (1.76, 4.86, .80)), ('Cab', (0, -.35, 1.66), (1.62, 4.0, .92))])
