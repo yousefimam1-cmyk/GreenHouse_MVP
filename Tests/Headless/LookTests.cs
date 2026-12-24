@@ -71,6 +71,13 @@ static class LookTests
         FakeEngine.Run(1f);
     }
 
+    /// <summary>The new people: the same outfits by the names of their parts.</summary>
+    private static bool Worn(List<string> p, string robe, string head)
+    {
+        bool r = robe == "Thobe" ? p.Contains("thobe") : robe == "Galabeya" ? p.Contains("galabeya") || p.Contains("abaya") : p.Contains("abaya");
+        return r && (head == "Shemagh" ? p.Contains("shemagh") || p.Contains("ghutra") : head == "Emma" ? p.Contains("emma") : p.Contains("hijab") || p.Contains("tarha"));
+    }
+
     public static void Run()
     {
         Console.WriteLine("Graphics makeover (look materials, vegetation, grass, terrain, clothing, presets)");
@@ -263,10 +270,11 @@ static class LookTests
 
         // ---- clothing by region
         var villagers = Villagers.Instance != null ? Villagers.Instance.Npcs.Values.Where(v => v != null).ToList() : new List<GameObject>();
-        Func<GameObject, string, string, bool> wears = (go, robe, head) =>
+        Func<GameObject, string, string, bool> wears = (go, robe, head) => People.BodyOf(go) != null ? Worn(People.BodyOf(go).Look.parts, robe, head) :
             go.transform.Find(NpcWardrobe.RobeName)?.Find(robe) != null && go.transform.Find(Appearance.HeadwearName)?.Find(head) != null;
-        T.Check("Look: Najd villagers wear thobe + shemagh / ghutra with agal (" + villagers.Count + ")", villagers.Count > 0 && villagers.All(v => wears(v, "Thobe", "Shemagh") && v.transform.Find(Appearance.HeadwearName).Find("Agal") != null));
-        var robeR = villagers.Count > 0 ? villagers[0].transform.Find(NpcWardrobe.RobeName).GetComponentInChildren<MeshRenderer>() : null;
+        T.Check("Look: Najd villagers wear thobe + shemagh / ghutra with agal (" + villagers.Count + ")", villagers.Count > 0 && villagers.All(v => wears(v, "Thobe", "Shemagh") && (People.BodyOf(v) != null ? People.BodyOf(v).Look.parts.Contains("agal") : v.transform.Find(Appearance.HeadwearName).Find("Agal") != null)));
+        var plain = new GameObject("Characters/character-male-a test"); Build.Part(PrimitiveType.Cube, plain.transform, new Vector3(0f, 0.8f, 0f), new Vector3(0.4f, 1.6f, 0.3f), Build.Mat(Color.white), "body-mesh"); NpcWardrobe.DressRegional(plain, false, 1);   // the old models are still dressed
+        var robeR = true ? plain.transform.Find(NpcWardrobe.RobeName).GetComponentInChildren<MeshRenderer>() : null;
         T.Check("Look: thobe is real cloth (linen weave PBR material, robe mesh)", robeR != null && LookLibrary.Classify(robeR.sharedMaterial) == LookMat.Linen && robeR.GetComponent<MeshFilter>().sharedMesh.vertexCount > 100);
         var woman = new GameObject("Characters/character-female-b test");
         Build.Part(PrimitiveType.Cube, woman.transform, new Vector3(0f, 0.8f, 0f), new Vector3(0.4f, 1.6f, 0.3f), Build.Mat(Color.white), "body-mesh");

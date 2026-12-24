@@ -44,6 +44,12 @@ public class AppearancePanel : MonoBehaviour
             if (d == 1) Appearance.ToggleStyle();
             else if (d == 2) Appearance.NextMain();
             else if (d == 3) Appearance.NextHead();
+            else if (d == 4) Appearance.NextClothes();
+            else if (d == 5) Appearance.NextHat();
+            else if (d == 6) Appearance.NextFace();
+            else if (d == 7) Appearance.NextSkin();
+            else if (d == 8) Appearance.NextBeard();
+            else if (d == 9) Appearance.NextHair();
         }
         else if (CozyKeys.Free && CozyKeys.Down("c")) Open();
     }
@@ -61,15 +67,23 @@ public class AppearancePanel : MonoBehaviour
             "1  " + Loc.Raw("Outfit") + ": " + Loc.Raw(thobe ? "Thobe" : "Abaya"),
             "2  " + Loc.Raw("Colour") + ": " + Loc.Raw(Appearance.MainName),
             "3  " + Loc.Raw(thobe ? "Head cloth" : "Headscarf") + ": " + Loc.Raw(Appearance.HeadName),
+            "4  " + Loc.Raw("Clothes") + ": " + Loc.Raw(Appearance.ClothesNames[(int)Appearance.Wears]),
         };
-        Panel.Show(Loc.Raw("Farmer look"), lines, Loc.Raw("[1-3] change   [C/Esc] close"));
+        if (thobe) lines.Add("5  " + Loc.Raw("Headwear") + ": " + Loc.Raw(Appearance.HatNames[(int)Appearance.Headwear]));
+        lines.Add("6  " + Loc.Raw("Face") + ": " + (Appearance.Face + 1));
+        lines.Add("7  " + Loc.Raw("Skin tone") + ": " + Loc.Raw(PersonLook.SkinToneNames[Appearance.Skin]));
+        if (thobe) lines.Add("8  " + Loc.Raw("Beard") + ": " + Loc.Raw(Appearance.BeardNames[Appearance.BeardStyle]));
+        if (thobe) lines.Add("9  " + Loc.Raw("Hair colour") + ": " + Loc.Raw(PersonLook.HairColorNames[Appearance.HairColor]));
+        Panel.Show(Loc.Raw("Farmer look"), lines, Loc.Raw("[1-9] change   [C/Esc] close"));
     }
 
     /// <summary>Third-person player model (skinned mesh under the player) and the vehicle drivers get the player's look.</summary>
     public static void DressPlayer()
     {
         var p = CozyFx.Player;
-        if (p != null && p.GetComponentInChildren<SkinnedMeshRenderer>() != null) Appearance.ApplyTo(p.gameObject);
+        var tp = ThirdPersonView.Instance;
+        if (tp != null && tp.Model != null) Appearance.ApplyTo(tp.Model);
+        else if (p != null && People.BodyOf(p.gameObject) == null && p.GetComponentInChildren<SkinnedMeshRenderer>() != null && !People.Available) Appearance.ApplyTo(p.gameObject);
         foreach (var a in FindObjectsByType<Actor>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             if (a.mode == ActorMode.Driver) Appearance.ApplyTo(a.gameObject);
     }

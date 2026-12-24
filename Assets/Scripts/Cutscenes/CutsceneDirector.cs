@@ -224,6 +224,7 @@ public class CutsceneDirector : MonoBehaviour
         foreach (var c in Camera.allCameras) if (c != cam && c.enabled) { c.enabled = false; disabledCameras.Add(c); }
         cam.gameObject.SetActive(true);
         cam.enabled = true;
+        ThirdPersonView.Film(true);   // the farmer in his clothes, not the first-person capsule
 
         canvas.gameObject.SetActive(true);
         float bar = def.letterbox ? BarHeight : 0f;
@@ -280,6 +281,7 @@ public class CutsceneDirector : MonoBehaviour
     /// <summary>Hand the screen and the controls back (the black fade may still be up).</summary>
     private void Release()
     {
+        ThirdPersonView.Film(false);
         if (cam != null) { cam.enabled = false; cam.gameObject.SetActive(false); }
         foreach (var c in disabledCameras) if (c != null) c.enabled = true;
         disabledCameras.Clear();

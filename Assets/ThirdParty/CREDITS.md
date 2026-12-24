@@ -7,6 +7,8 @@
 | Farm Animals Pack (cow, sheep) | Quaternius | CC0 1.0 | Resources/Models/cow.fbx, sheep.fbx (re-exported to face +Z, legacy animations) |
 | Chicken (animated) | Čestmír Dammer (CDmir), opengameart.org | CC0 | Resources/Models/chicken.fbx (converted from .blend) |
 | Mini Characters (4 people, 30+ animations) | Kenney (kenney.nl) | CC0 1.0 | Resources/Models/Characters (shopkeepers, workers, buyers, drivers) |
+| MakeHuman base mesh, morph targets, weights (github.com/makehumancommunity/makehuman, LICENSE.md section C) and system assets pack: skins, short01 / short04 / braid01 hair, eyebrows, eyelashes, eyes, male_casualsuit01 / 03, shoes01 / 04 (static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html) | MakeHuman team, Data Collection AB, Joel Palmius, Jonas Hauquier | CC0 1.0 | Resources/People: bodies, faces, hands, hair, two shirts, shoes (re-mixed, re-textured, thinned; robes and headwear are the project's own) |
+| Universal Animation Library, standard (quaternius.com/packs/universalanimationlibrary.html) | Quaternius | CC0 1.0 | Resources/People/people.bytes: idle, walk, run, sit, drive, talk ... retargeted; hoe, sow, pick, water, carry, greet, wave are the project's own |
 | Animal Pack Vol.2 (dog, cat, eagle) | Quaternius | CC0 1.0 | Resources/Models/dog, cat, eagle |
 | Farm Animals Pack (horse) | Quaternius | CC0 1.0 | Resources/Models/horse |
 | Tajawal Bold font | Boutros Fonts | SIL OFL 1.1 | Resources/Fonts (Arabic UI) |

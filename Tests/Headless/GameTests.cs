@@ -1016,6 +1016,7 @@ static class Program
         Loc.SetLanguage(Language.English);
 
         CozyTests.Run();
+        PeopleTests.Run();     // the new people: bodies, clothes, clips, the player look in saves (Tests/Headless/PeopleTests.cs)
         CropsTests();
         LifeTests.Run();
         EventsFinTests.Run(args[0]);

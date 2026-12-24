@@ -53,6 +53,8 @@ public static class NpcWardrobe
     /// <summary>Dress an NPC for the current map (seed picks colours). Used by AppearancePanel.DressNpc.</summary>
     public static void DressRegional(GameObject go, bool female, int seed)
     {
+        var person = People.BodyOf(go);
+        if (person != null) { person.Wear(PersonLook.Regional(EgyptianRegion, female, seed, RoleOf(go))); Dressed++; return; }
         if (!EgyptianRegion)
         {
             if (female) Dress(go, Outfit.Abaya, Appearance.AbayaColors[Mathf.Abs(seed) % 2], Appearance.ScarfColors[0]);
@@ -62,6 +64,18 @@ public static class NpcWardrobe
         int s = Mathf.Abs(seed);
         if (female) Dress(go, Outfit.Tarha, EgyptWomanColors[s % EgyptWomanColors.Length], EgyptWomanColors[(s / 3) % 2]);
         else Dress(go, Outfit.Galabeya, GalabeyaColors[s % GalabeyaColors.Length], EmmaColors[(s / 2) % EmmaColors.Length]);
+    }
+
+    /// <summary>Who this is, for the clothes: field workers, children among the shoppers, the elders and the shopkeepers by name.</summary>
+    public static string RoleOf(GameObject go)
+    {
+        string n = go.name.ToLowerInvariant(); var a = go.GetComponent<Actor>();
+        if (n.Contains("elder") || n.Contains("neighbour")) return "elder";
+        if (n.Contains("buyer")) return "sheikh";
+        if (n.Contains("shopkeeper") || n.StartsWith("villager")) return null;
+        if (a == null) return null;
+        if (a.mode == ActorMode.Worker) return "worker";
+        return a.mode == ActorMode.Wander && Mathf.Abs(Mathf.RoundToInt(a.home.x * 3f + a.home.z * 5f)) % 5 == 0 ? "child" : null;
     }
 
     /// <summary>Remove clothes added by Dress (before re-dressing).</summary>
@@ -86,6 +100,12 @@ public static class NpcWardrobe
     public static void Dress(GameObject character, Outfit style, Color robe, Color head, bool withRobe = true)
     {
         if (character == null) return;
+        var person = People.BodyOf(character);
+        if (person != null)
+        {   // the new people: the same outfit, on the body they already have
+            bool woman = style == Outfit.Abaya || style == Outfit.Tarha; var l = PersonLook.Regional(style == Outfit.Galabeya || style == Outfit.Tarha, woman, Mathf.Abs(character.name.Length));
+            l.parts = new List<string> { "head", "hands", "eyes" }; if (!woman) l.Beard(1); l.Wear(style, robe, head); person.Wear(l); Dressed++; return;
+        }
         Undress(character);
         CozyFx.Tint(character, robe, style == Outfit.Abaya || style == Outfit.Tarha ? 0.6f : 0.4f, Appearance.HeadwearName);
         Body b;
