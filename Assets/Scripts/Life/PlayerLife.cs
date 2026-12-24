@@ -100,7 +100,7 @@ public class PlayerLife : MonoBehaviour
         bool uiBlocked = (UIManager.Instance != null && UIManager.Instance.IsUIOpened) || Time.timeScale == 0f || NetSession.Typing;
         if (!uiBlocked)
         {
-            if (GameInput.Pressed(GameAction.Crouch)) SetCrouch(!IsCrouching);
+            if (GameInput.Pressed(GameAction.Crouch) && !AnimalRide.Riding) SetCrouch(!IsCrouching);
             if (GameInput.Pressed(GameAction.Carry)) Say(ToggleCarry());
             if (GameInput.Pressed(GameAction.ToolNext)) CycleTool(1);
             if (GameInput.Pressed(GameAction.ToolPrev)) CycleTool(-1);
@@ -144,6 +144,7 @@ public class PlayerLife : MonoBehaviour
         AccelerationFactor = MoveRules.Acceleration(CarryKg);
         Crouching = IsCrouching;
         JumpAllowed = !IsCrouching && CarryKg < MoveRules.NoSprintKg;
+        if (AnimalRide.Riding) { SpeedFactor = AnimalRide.SpeedFactor; SprintAllowed = true; AccelerationFactor = 0.45f; Crouching = true; JumpAllowed = false; }   // "crouching" with a negative drop = up in the saddle
     }
 
     public void SetCrouch(bool on) { IsCrouching = on; Crouching = on; }
@@ -297,6 +298,7 @@ public class PlayerLife : MonoBehaviour
     /// <summary>Pick up the nearest object, or put down the one in hand.</summary>
     public string ToggleCarry()
     {
+        if (AnimalRide.Riding) return "";
         if (player == null && !FindPlayer()) return "";
         if (Carried != null) return PutDown();
         Carriable best = null; float bd = ReachMeters;

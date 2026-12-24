@@ -86,6 +86,8 @@ public class HerdPanel
         int v = MenuNav.Vertical();
         if (v != 0 && h.Animals.Count > 0) { Select(h, (Selected + v + h.Animals.Count) % h.Animals.Count); return; }
         var a = Current(h);
+        int side = MenuNav.Horizontal();
+        if (side != 0 && a != null) { AnimalNames.Change(a, side); h.Save(); message = ""; Refresh(h); return; }
         if (MenuNav.Confirm()) { message = h.Treat(a); sellArmed = -1; Refresh(h); return; }
         if (GameInput.Pressed(GameAction.VehicleAction) && a != null) { SellPressed(h, a); return; }
         if (GameInput.Pressed(GameAction.Implement)) { message = h.CallVet(); Refresh(h); return; }
