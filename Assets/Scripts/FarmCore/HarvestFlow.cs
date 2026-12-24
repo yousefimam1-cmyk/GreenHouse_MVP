@@ -153,11 +153,11 @@ public static class GrainFlow
     public static string GoodName(string id) { var eco = EconomyManager.Instance; var g = eco != null ? eco.Good(id) : null; return g != null ? EconomyManager.GoodName(g) : id; }
 
     /// <summary>Pour for dt seconds. Returns kg moved.</summary>
-    public static float ToTruck(FarmFields ff, Tractor t, float dt)
+    public static float ToTruck(FarmFields ff, Vehicle t, float dt)
     {
         var truck = FarmTruck.Instance;
         var tank = ff.Tank;
-        if (truck == null || t == null || t.ActiveImplement != Implement.Harvester || tank.kg <= 0.01f || Mathf.Abs(t.Speed) > 1.2f || Mathf.Abs(truck.Speed) > 0.5f) { Finish(truck); return 0f; }
+        if (truck == null || t == null || !(t is CombineVehicle || (t is Tractor tr && tr.ActiveImplement == Implement.Harvester)) || tank.kg <= 0.01f || Mathf.Abs(t.Speed) > 1.2f || Mathf.Abs(truck.Speed) > 0.5f) { Finish(truck); return 0f; }
         Vector3 d = truck.transform.position - t.transform.position; d.y = 0f;
         if (d.sqrMagnitude > Reach * Reach) { Finish(truck); return 0f; }
         var good = EconomyManager.Instance != null ? EconomyManager.Instance.Good(tank.crop) : null;

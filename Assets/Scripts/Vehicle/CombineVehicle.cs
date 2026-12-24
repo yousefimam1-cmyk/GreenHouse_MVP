@@ -82,6 +82,9 @@ public class CombineVehicle : CatalogueVehicle
         if (Look == null || dt <= 0f || (Sleeping && run.x < 0.001f && Mathf.Abs(header.x - 1f) < 0.001f)) return;
         if (!IsDriving && HeaderDown) HeaderDown = false;
         header.Step(HeaderDown ? 0f : 1f, 3f, 1f, dt);
+        var truck = FarmTruck.Instance; var field = FarmFields.Instance;
+        bool unload = IsDriving && !HeaderDown && Mathf.Abs(Speed) < 1.2f && field != null && field.Tank.kg > 0.5f && truck != null && (truck.transform.position - transform.position).sqrMagnitude < 144f;
+        pipeOut.Step(unload ? 1f : 0f, 1.8f, 1f, dt);
         run.Step(HeaderDown && Drive.EngineOn ? 1f : 0f, 2.2f, 1f, dt);
         turnReel = Mathf.Repeat(turnReel + (90f * run.x + Mathf.Max(0f, Speed) * 60f * run.x) * dt, 360f);
         turnFast = Mathf.Repeat(turnFast + 540f * run.x * dt, 360f);
@@ -93,6 +96,7 @@ public class CombineVehicle : CatalogueVehicle
         Set(feeder, Quaternion.AngleAxis(-20f * header.x, Vector3.right));
         Set(reelArms, Quaternion.AngleAxis(-8f * header.x, Vector3.right));
         Set(reel, Quaternion.AngleAxis(turnReel, Vector3.right));
+        Set(pipe, Quaternion.AngleAxis(90f * pipeOut.x, Vector3.up));
         Set(auger, Quaternion.AngleAxis(turnFast, Vector3.right));
         Set(chopper, Quaternion.AngleAxis(turnFast * 2f, Vector3.right));
         Set(screen, Quaternion.AngleAxis(turnFast * 0.5f, Vector3.right));
