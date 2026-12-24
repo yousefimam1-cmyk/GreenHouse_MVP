@@ -26,6 +26,9 @@ for mp4 in sorted(glob.glob(os.path.join(sys.argv[1], "clip_*.mp4"))):
     body = [math.dist((f["bx"][i], f["bz"][i]), (f["bx"][i + 1], f["bz"][i + 1])) for i in range(len(rows) - 1)]
     going = [i for i in range(len(body)) if body[i] > 0.005]; walked = sum(body)
     wrong = []
+    dead = [t(i) for i in range(1, len(lum) - 1) if lum[i] < 0.4 * min(lum[i - 1], lum[i + 1])]   # one dark frame between two normal ones
+    if dead: wrong.append(f"{len(dead)} single black frames, first at {dead[0]} s")
+    if rows and max(f["cx"]) == min(f["cx"]) == 0: wrong.append("no camera position recorded: jerks were NOT checked")
     if flat: wrong.append(f"{len(flat)} flat one-colour pictures, first at {flat[0]} s")
     if len(frozen) > 6: wrong.append(f"{len(frozen)} frozen frames while the camera moves")
     if len(jerk) > 3: wrong.append(f"{len(jerk)} camera jerks, first at {jerk[0]} s")

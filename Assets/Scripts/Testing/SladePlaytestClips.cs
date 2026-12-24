@@ -38,7 +38,7 @@ public partial class SladePlaytest
             byte[] raw = rgb.GetRawTextureData();
             enc.StandardInput.BaseStream.Write(raw, 0, rgb.width * rgb.height * 3);
             if (rgb != tex) Destroy(rgb); Destroy(tex);
-            var cam = Camera.main; var c = cam != null ? cam.transform.position : Vector3.zero; var e = cam != null ? cam.transform.eulerAngles : Vector3.zero;
+            var cam = ViewCamera(); var c = cam != null ? cam.transform.position : Vector3.zero; var e = cam != null ? cam.transform.eulerAngles : Vector3.zero;
             var b = Body != null ? Body.position : Vector3.zero;
             track.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0},{1:F4},{2:F4},{3:F4},{4:F4},{5:F3},{6:F3},{7:F4},{8:F4},{9:F4}", n, Time.time, c.x, c.y, c.z, e.y, e.x, b.x, b.y, b.z));
             n++;
@@ -47,6 +47,14 @@ public partial class SladePlaytest
         enc.StandardInput.BaseStream.Flush(); enc.StandardInput.Close(); enc.WaitForExit(60000); enc = null; track.Dispose(); track = null;
         Note(name + ": " + n + " frames at " + ClipFps + " fps in " + (Time.realtimeSinceStartup - r0).ToString("F0") + " s");
         Expect(n >= want, "clip " + name + " stopped after " + n + " of " + want + " frames"); Fast();
+    }
+
+    /// <summary>The camera the player looks through: in a vehicle it is not Camera.main (the driving clips had no camera numbers at all).</summary>
+    private static Camera ViewCamera()
+    {
+        if (Camera.main != null) return Camera.main;
+        Camera best = null; foreach (var c in Camera.allCameras) if (c.isActiveAndEnabled && c.targetTexture == null && (best == null || c.depth > best.depth)) best = c;
+        return best;
     }
 
     /// <summary>One activity per machine: "clip_walk", "clip_greenhouse", ... so full-length clips fit in one run.</summary>
