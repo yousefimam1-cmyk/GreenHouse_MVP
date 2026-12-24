@@ -146,6 +146,7 @@ public class FarmYard : MonoBehaviour
     private void Palm(float x, float z, string age)
     {
         Vector3 p = G(x, z); if (OpenWorld.Instance != null && OpenWorld.Instance.RoadNear(p, 1.6f)) return;
+        if ((Mathf.Abs(x) > HalfWidth || Mathf.Abs(z) > HalfDepth) && DesertDressing.Instance != null && !DesertDressing.Instance.OpenGround(p, 1f)) return;   // not inside a greenhouse
         var go = MazraaModels.Spawn("DatePalm/DatePalm_" + age, transform);
         if (go == null) { Vegetation.PlaceTree(p, TreeType.DatePalm, Mathf.RoundToInt(x * 13f + z) + 500, transform, false); return; }
         go.transform.position = p - Vector3.up * 0.05f; go.transform.rotation = Quaternion.Euler(0f, x * 53f + z * 17f, 0f);

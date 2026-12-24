@@ -754,7 +754,7 @@ public partial class OpenWorld : MonoBehaviour
         if (anchor == null) return;
         Vector3 a = anchor.position;
         // a camera far from the player (photo mode, films) sees finished places too
-        eye = a; var view = Camera.main; if (view != null && Flat(view.transform.position - a).magnitude > 80f) eye = view.transform.position + Vector3.ProjectOnPlane(view.transform.forward, Vector3.up).normalized * 40f;
+        eye = a; var view = FoliageGrass.ViewCamera(); if (view != null && Flat(view.transform.position - a).magnitude > 80f) eye = view.transform.position + Vector3.ProjectOnPlane(view.transform.forward, Vector3.up).normalized * 40f;
         Cull(a);
         Stream(a);
         foreach (var p in Layout.Pois)

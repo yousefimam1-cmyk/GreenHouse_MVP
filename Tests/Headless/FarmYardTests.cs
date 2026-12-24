@@ -25,6 +25,8 @@ static class FarmYardTests
             if (AnimalPen.Instance != null && d(AnimalPen.Instance.transform.position) < R + 7f) bad += "pen "; if (d(DeliveryZone.LoadingBay.transform.position) < R + 6f) bad += "bay "; if (d(DeliveryZone.Market.transform.position) < R + 6f) bad += "market ";
             for (int k = 0; k < 4; k++) { float z = 7f + k * 8f + 4f; if (d(ff.GridCenter + ff.GridRotation * new Vector3(0f, 0f, z)) < R + 8f) bad += "office" + k + " "; }
             T.Check($"{N}: the yard is on free ground", bad == "", bad + c);
+            string inGh = ""; foreach (var g in GameManager.Instance.Greenhouses) { Vector3 q = g.transform.position - y.View; q.y = 0f; if (q.magnitude < 12f) inGh += g.name + " " + q.magnitude; }
+            T.Check($"{N}: a new farmer does not start inside a greenhouse", inGh == "", inGh);
             Vector3 v = y.View - y.transform.position; T.Check($"{N}: the first view is outside the gate, looking in", Vector3.Dot(v.normalized, y.transform.forward) > 0.9f && Vector3.Dot((y.LookAt - y.View).normalized, y.transform.forward) < -0.8f && OpenWorld.Instance.RoadNear(y.transform.position, 6f) == false);
             float h0 = Height(y); y.SetStage(3); FakeEngine.Tick(0.02f); float h3 = Height(y);
             T.Check($"{N}: the house grows with the project", y.Stage == 3 && h3 > h0 + 1f, h0 + " -> " + h3);

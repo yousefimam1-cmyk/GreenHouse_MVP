@@ -386,12 +386,14 @@ public class DesertDressing : MonoBehaviour
     {
         if (yard != null) { Destroy(yard.gameObject); yard = null; WorldLamps.Home.Clear(); }
         Vector3 fields = FarmFields.Instance != null ? Flat(FarmFields.Instance.GridCenter) : start + fwd * 18f, best = Vector3.zero; float bestScore = float.MaxValue; int slope = 0, strip = 0; yardMap = yardThing = yardRoad = 0;
+        for (int pass = 0; pass < 2 && bestScore == float.MaxValue; pass++)   // first with open ground before the gate, else anywhere it fits
         for (float r = 24f; r <= 110f; r += 4.5f)
             for (int i = 0; i < 24; i++)
             {
                 Vector3 p = fields + Quaternion.Euler(0f, i * 15f, 0f) * fwd * r;
                 float score = r + Mathf.Max(0f, Vector3.Dot(p - fields, -fwd)) * 0.4f; if (score >= bestScore) continue;
-                if (!FitsYard(p, Quaternion.LookRotation(Flat(fields - p).normalized))) continue;
+                var rot = Quaternion.LookRotation(Flat(fields - p).normalized);
+                if (!FitsYard(p, rot) || (pass == 0 && !OpenGround(p + rot * new Vector3(3.5f, 0f, FarmYard.HalfDepth + 11f), 2f))) continue;
                 float ox = Mathf.Abs(Vector3.Dot(p - fields, right)), oz = Vector3.Dot(p - fields, fwd); if (ox < 13f + FarmYard.Radius && oz > 0f && oz < 52f + FarmYard.Radius) { strip++; continue; }   // the strip the land office still sells
                 float lo = float.MaxValue, hi = float.MinValue; for (int k = 0; k < 9; k++) { float y = Ground(p + Quaternion.Euler(0f, k * 45f, 0f) * Vector3.forward * (k == 8 ? 0f : 14f)); lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y); }
                 if (hi - lo > 1.1f) { slope++; continue; }                      // level ground
@@ -423,6 +425,13 @@ public class DesertDressing : MonoBehaviour
                 Vector3 c = Flat(p + rot * new Vector3(ix * hx, 0f, iz * hz));
                 if ((OpenWorld.Instance != null && OpenWorld.Instance.RoadNear(c, 5f)) || DistanceToTrack(c) < 5f) { yardRoad++; return false; }
             }
+        return true;
+    }
+
+    /// <summary>Nothing stands within r of p (the new farmer's first step, a palm).</summary>
+    public bool OpenGround(Vector3 p, float r)
+    {
+        foreach (var k in keep) if (Flat(k.p - p).sqrMagnitude < (k.r + r) * (k.r + r)) return false;
         return true;
     }
 

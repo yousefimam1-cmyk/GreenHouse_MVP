@@ -407,6 +407,7 @@ public class WorldShape
         if (!Delta) { edge = 0f; return NoField; }
         uint h = (uint)(ia * 73856093 ^ ib * 19349663 ^ (turned ? 83492791 : 0)); h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15;
         int k = (int)(h % 100);
+        if (k >= 64 && k < 76 && Tilled(x, z)) k = (k & 1) == 0 ? 10 : 90;   // a neighbour leaves nothing bare
         return k < 36 ? Berseem : k < 64 ? Wheat : k < 76 ? Fallow : k < 88 ? Leafy : Cotton;
     }
     /// <summary>Direction of the strip rows at a point (unit, flat).</summary>
@@ -415,6 +416,13 @@ public class WorldShape
         float c = Mathf.Cos(QuiltTurn), s = Mathf.Sin(QuiltTurn);
         int bu = Mathf.FloorToInt((x * c - z * s) / 160f), bv = Mathf.FloorToInt((x * s + z * c) / 160f);
         return ((bu * 7 + bv * 13) & 1) == 1 ? new Vector3(c, 0f, -s) : new Vector3(s, 0f, c);
+    }
+
+    private bool Tilled(float x, float z)
+    {
+        if (!grid.TryGetValue(Key(Mathf.FloorToInt(x / Cell), Mathf.FloorToInt(z / Cell)), out var list)) return false;
+        foreach (int id in list) { var f = features[id]; if (f.tilled && (x - f.a.x) * (x - f.a.x) + (z - f.a.z) * (z - f.a.z) < f.flat * f.flat) return true; }
+        return false;
     }
 
     /// <summary>0..1 how much a point belongs to a road, a yard or another levelled piece of ground.</summary>

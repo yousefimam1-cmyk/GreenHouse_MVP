@@ -206,7 +206,8 @@ public class GroundCover : MonoBehaviour
         }
         if (green == null)
         {
-            green = Vegetation.GrassMaterial(false); dry = Vegetation.GrassMaterial(true);
+            green = LookLibrary.Tinted(LookMat.GrassGreen, new Color(1.75f, 1.8f, 1.15f)); dry = LookLibrary.Tinted(LookMat.GrassDry, new Color(1.5f, 1.4f, 1.15f));   // crops in full sun: the tuft photo alone is dull
+            green.enableInstancing = dry.enableInstancing = true;
             stone = LookLibrary.Tinted(LookMat.Rock, new Color(0.95f, 0.84f, 0.72f)); if (stone != null) stone.enableInstancing = true;
         }
         GeometryUtility.CalculateFrustumPlanes(cam, planes);
