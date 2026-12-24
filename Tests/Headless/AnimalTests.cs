@@ -114,17 +114,19 @@ static class AnimalTests
                 {
                     float slip = 0f, under = 0f, lift = 0f, dt = 1f / 60f; int held = 0; q.Speed = v; for (int i = 0; i < 180; i++) { root.position = root.position + root.forward * (v * dt); q.Tick(dt); }
                     var prev = Enumerable.Range(0, q.LegCount).Select(i => root.TransformPoint(q.Foot(i, root))).ToArray();
+                    var down = new int[q.LegCount]; var speeds = new List<float>[q.LegCount]; for (int l = 0; l < q.LegCount; l++) speeds[l] = new List<float>();
                     for (int i = 0; i < 240; i++)
                     {
                         root.position = root.position + root.forward * (v * dt); q.Tick(dt);
                         for (int l = 0; l < q.LegCount; l++)
                         {
                             Vector3 f = root.TransformPoint(q.Foot(l, root)); float up = f.y - ground[l]; lift = Mathf.Max(lift, up); under = Mathf.Min(under, up);
-                            if (up < 0.004f * q.LegLength) { held++; slip = Mathf.Max(slip, HerdSim.Flat(f - prev[l]).magnitude / dt / v); }
+                            // the middle of each step on the ground: the foot must stand still
+                            if (up < 0.012f * q.LegLength) speeds[l].Add(HerdSim.Flat(f - prev[l]).magnitude / dt / v); else { for (int m = 4; m < speeds[l].Count - 4; m++) { held++; slip = Mathf.Max(slip, speeds[l][m]); } speeds[l].Clear(); }
                             prev[l] = f;
                         }
                     }
-                    T.Check(sp.id + " at " + v.ToString("F1") + " m/s: feet hold the ground, lift and never sink", held > 100 && slip < 0.45f && under > -0.05f * q.LegLength && lift > 0.03f * q.LegLength, "slip " + slip.ToString("F2") + " sink " + (under / q.LegLength).ToString("F3") + " lift " + (lift / q.LegLength).ToString("F2"));
+                    T.Check(sp.id + " at " + v.ToString("F1") + " m/s: feet hold the ground, lift and never sink", held > 24 && slip < 0.35f && under > -0.05f * q.LegLength && lift > 0.03f * q.LegLength, "held " + held + " slip " + slip.ToString("F2") + " sink " + (under / q.LegLength).ToString("F3") + " lift " + (lift / q.LegLength).ToString("F2"));
                 }
                 q.Speed = 0f; q.Graze = 1f; q.FeedHeight = 0.02f * q.LegLength; for (int i = 0; i < 300; i++) q.Tick(1f / 60f);
                 float lo = 9f; for (int i = 0; i < 300; i++) { q.Tick(1f / 60f); lo = Mathf.Min(lo, q.Muzzle(root).y); }

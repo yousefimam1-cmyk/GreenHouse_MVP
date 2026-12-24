@@ -219,7 +219,8 @@ public sealed class AnimalPoser
             float ca = g.a2 + cannon * go, ha = g.a3 + hoof;
             if (sit > 0f && !g.fore) { ca = Mix(ca, 10f, sit); foot = new Vector2(Mathf.Lerp(foot.x, 0.06f * L, sit), Mathf.Lerp(foot.y, hip.z + 0.40f * L, sit)); ha = Mix(ha, 6f, sit); }
             var ankle = Sub(foot, Mul(Dir(ca), g.l2));
-            Vector2 h2 = YZ(hip), to = Sub(ankle, h2);
+            Vector2 h2 = YZ(hip); h2.x += drop - go * 0.022f * L;      // legs fold by angle while it lies down, not by squeezing the leg
+            Vector2 to = Sub(ankle, h2);
             float d = Mathf.Clamp(Len(to), Mathf.Abs(g.l0 - g.l1) + 1e-3f, (g.l0 + g.l1) * 0.9995f);
             float A0 = Mathf.Acos(Mathf.Clamp((g.l0 * g.l0 + d * d - g.l1 * g.l1) / (2f * g.l0 * d), -1f, 1f)) * Mathf.Rad2Deg;
             float ua = Ang(to) + g.bend * A0; var knee = Add(h2, Mul(Dir(ua), g.l0)); float ma = Ang(Sub(ankle, knee));
@@ -229,7 +230,7 @@ public sealed class AnimalPoser
                 float lu, lm, lc, lh;
                 if (g.fore) { lu = g.a0 + 6f; lm = 2f; lc = sp.foldedSit ? 4f : 176f; lh = sp.foldedSit ? 6f : 178f; }
                 else { lu = 38f; lm = 164f; lc = 8f; lh = 4f; }
-                ua = Mix(ua, lu, lie); ma = Mix(ma, lm, lie); ca = Mix(ca, lc, lie); ha = Mix(ha, lh, lie);
+                float k = Mathf.Clamp01(lie * 1.25f); ua = Mix(ua, lu, k); ma = Mix(ma, lm, k); ca = Mix(ca, lc, k); ha = Mix(ha, lh, k);
             }
             float splay = lie * (g.fore ? 6f : 10f) * (g.right ? 1f : -1f);
             Set(g.u, Rz(splay) * Rx(Wrap(ua - g.a0 - parentA))); Set(g.m, Rx(Wrap(ma - g.a1 - (ua - g.a0)))); Set(g.l, Rx(Wrap(ca - g.a2 - (ma - g.a1)))); Set(g.h, Rx(Wrap(ha - g.a3 - (ca - g.a2))));
@@ -308,17 +309,18 @@ public sealed class AnimalPoser
         wingPhase += dt * beat * Mathf.Lerp(0.0f, 1f, Mathf.Max(Flap, 0f)); wingPhase -= Mathf.Floor(wingPhase);
         float feed = Ease(GrazeNow) * (1f - fly), peck = feed * (0.55f + 0.45f * Mathf.Clamp01(Mathf.Sin(time * 3.1f + seed * 9f) * 2f + 0.8f));
         float pitch = peck * (sp.id == "egret" ? 16f : 30f) * (1f - go * 0.4f) - fly * climbNow + fly * 4f;
-        float flap = Mathf.Sin(wingPhase * tau), sink = lie * L * 0.62f;
+        float flap = Mathf.Sin(wingPhase * tau), sink = lie * L * 0.66f;
         var off = new Vector3(0f, -sink + go * Mathf.Abs(Mathf.Sin(Phase * tau)) * 0.03f * L - fly * flap * Flap * 0.05f * L, 0f);
         MoveBody(off, Rx(pitch) * Rz(go * Mathf.Sin(Phase * tau) * 3f - fly * bankNow));
         foreach (var g in legs)
         {
             float p = Phase + (g.right ? 0f : 0.5f); p -= Mathf.Floor(p); float z, y = 0f, foot = 0f;
             if (p < duty) z = A * (1f - 2f * p / duty); else { float s = (p - duty) / (1f - duty); z = -A + 2f * A * Ease(s); y = Mathf.Sin(s * Mathf.PI) * go * L * 0.30f; foot = 55f * Mathf.Sin(s * Mathf.PI) * go; }
-            Vector3 bp = bones[body].pos; Vector2 hip = YZ(bp + off + Rx(pitch) * (g.hip - bp)), to = Sub(new Vector2(g.j3.x + y, g.j3.y + z), hip);
+            Vector3 bp = bones[body].pos; Vector2 hip = YZ(bp + off + Vector3.up * sink + Rx(pitch) * (g.hip - bp)), to = Sub(new Vector2(g.j3.x + y, g.j3.y + z), hip);
             float d = Mathf.Clamp(Len(to), Mathf.Abs(g.l0 - g.l1) + 1e-3f, (g.l0 + g.l1) * 0.9995f);
             float a0 = Mathf.Acos(Mathf.Clamp((g.l0 * g.l0 + d * d - g.l1 * g.l1) / (2f * g.l0 * d), -1f, 1f)) * Mathf.Rad2Deg;
             float ua = Ang(to) + g.bend * a0; var knee = Add(hip, Mul(Dir(ua), g.l0)); float ma = Ang(Sub(Add(hip, to), knee)), fa = g.a3 + foot;
+            ua = Mix(ua, 122f, lie); ma = Mix(ma, 10f, lie); fa = Mix(fa, 4f, lie);        // sits on its hocks
             // in the air: legs trail (herons stretch them out behind, others tuck them)
             bool trail = sp.id == "egret"; float fu = trail ? 165f : 120f, fm = trail ? 172f : 40f, ff = trail ? 172f : 110f;
             ua = Mix(ua, fu + pitch, fly); ma = Mix(ma, fm + pitch, fly); fa = Mix(fa, ff + pitch, fly);
