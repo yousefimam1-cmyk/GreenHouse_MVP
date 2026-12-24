@@ -248,6 +248,10 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
 
     // ------------------------------------------------------------------ new career: map -> start -> economy
 
+    /// <summary>"Save to slot 1" with what is in it on a second, smaller line.</summary>
+    private static string SlotLine(string key, int slot)
+        => Loc.Display(UiText.Raw(key) + " " + slot + (SaveSlots.ActiveSlot == slot ? "  *" : "")) + "\n<size=78%><color=" + UiTheme.DimHex + ">" + Loc.Display(SaveSlots.Describe(slot)) + "</color></size>";
+
     private List<MenuRow> MapRows()
     {
         var rows = new List<MenuRow>();
@@ -256,7 +260,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
             var region = r;
             rows.Add(new MenuRow
             {
-                label = () => Loc.Display(Regions.Name(region) + " - " + Regions.Country(region)) + "\n<size=70%><color=#FFFFFFAA>" + Loc.Display(Regions.Desc(region)) + "</color></size>",
+                label = () => Loc.Display(Regions.Name(region) + " - " + Regions.Country(region)),   // the description of the selected map is on the right (WizardSummary)
                 value = () => region.comingSoon ? UiText.T("Coming soon") : region.dlc && !Dlc.Owns(region.id) ? UiText.T("DLC - not owned") : region.dlc ? UiText.T("DLC") : "",
                 confirm = () => { if (!Regions.IsPlayable(region)) return; pending.region = region.id; pending.nameIndex = GameModes.DefaultFarmName(region.id); Go(NextAfterMap()); },
                 enabled = () => Regions.IsPlayable(region),
@@ -369,9 +373,9 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
         {
             int slot = i;
             if (saving)
-                rows.Add(MenuRow.Button(() => Loc.Display(UiText.Raw("Save to slot") + " " + slot + ": " + SaveSlots.Describe(slot) + (SaveSlots.ActiveSlot == slot ? "  *" : "")), () => SaveSlot(slot)));
+                rows.Add(MenuRow.Button(() => SlotLine("Save to slot", slot), () => SaveSlot(slot)));
             else
-                rows.Add(new MenuRow { label = () => Loc.Display(UiText.Raw("Load slot") + " " + slot + ": " + SaveSlots.Describe(slot)), confirm = () => LoadSlot(slot), enabled = () => SaveSlots.HasSlot(slot) });
+                rows.Add(new MenuRow { label = () => SlotLine("Load slot", slot), confirm = () => LoadSlot(slot), enabled = () => SaveSlots.HasSlot(slot) });
         }
         rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
         return rows;

@@ -78,7 +78,7 @@ public class GreenhousePanel
     {
         string partner = GameHUD.PartnerName(Modules[i]), name = Loc.T(Names[i]);
         if (partner == "") return name;
-        partner = "<size=72%><color=" + UiTheme.MutedHex + ">" + Loc.Display(partner) + "</color></size>";
+        partner = "<size=72%><alpha=#99>" + Loc.Display(partner) + "<alpha=#FF></size>";
         return Loc.IsArabic ? partner + "   " + name : name + "   " + partner;   // shaped text is in screen order
     }
 

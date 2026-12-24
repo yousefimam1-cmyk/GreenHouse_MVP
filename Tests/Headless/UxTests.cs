@@ -43,6 +43,9 @@ static class UxTests
         T.Check("Station: Enter tunes one module and moves to the next", GreenhousePanel.Modules.Count(m => gh.IsModuleOptimized(m)) == before + 1 && (before >= 5 || !gh.IsModuleOptimized(GreenhousePanel.Modules[ui.Station.List.Selected])), before + "");
         ui.HideControlStationUI();
         FakeEngine.Run(0.4f);
+        hud.ToggleHelp(); bool helpOpen = FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.Help; FakeEngine.Tick(0.05f); hud.ToggleHelp();
+        T.Check("Help: H opens the tablet page and closes it", helpOpen && FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.None);
+        FakeEngine.Run(0.4f);
         T.Check("Station: closed, the HUD is back", !ui.Station.IsOpen && !ui.IsUIOpened && hud.ClockPanel.gameObject.activeSelf);
         foreach (var m in GreenhousePanel.Modules) gh.OptimizeModule(m, false);
     }

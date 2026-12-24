@@ -38,7 +38,7 @@ public class FirstDayGuide : MonoBehaviour
     private float pollTimer, hideAt = -1f;
     /// <summary>Seconds the card still stays (counts only while nothing else is in the way).</summary>
     public float Glimpse { get; private set; } = FirstGlimpse;
-    public const float FirstGlimpse = 12f, TickGlimpse = 6f;
+    public const float FirstGlimpse = 9f, TickGlimpse = 4f;
 
     private void Awake() => Instance = this;
     private void OnDestroy() { if (Instance == this) Instance = null; }

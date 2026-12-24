@@ -126,6 +126,7 @@ public class ShopUI : MonoBehaviour
         }
 
         detailTitle = Put(MenuKit.Text(panel, UiTheme.Heading + 4f, UiTheme.Text, "Detail title"), detailX, gridTop, detailW, 50f);
+        detailTitle.enableAutoSizing = true; detailTitle.fontSizeMin = UiTheme.Small; detailTitle.fontSizeMax = UiTheme.Heading + 4f;
         detailBody = Put(MenuKit.Text(panel, UiTheme.Body, UiTheme.TextDim, "Detail"), detailX, gridTop + 64f, detailW, 330f);
         detailBody.lineSpacing = 18f;
 

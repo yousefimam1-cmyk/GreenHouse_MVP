@@ -159,12 +159,14 @@ public class MenuList
     {
         Panel = MenuKit.Panel("Menu", parent, width);
         title = MenuKit.Text(Panel, UiTheme.Heading + 4f, UiTheme.Text, "Title");
+        title.textWrappingMode = TextWrappingModes.NoWrap;
         titleRule = UiKit.Rule(title.rectTransform);
         list = MenuKit.Rect("Rows", Panel, typeof(VerticalLayoutGroup));
         var ll = list.GetComponent<VerticalLayoutGroup>();
         ll.spacing = UiTheme.S1 + 2f; ll.childControlWidth = ll.childControlHeight = true; ll.childForceExpandWidth = true; ll.childForceExpandHeight = false;
         ll.padding = new RectOffset(0, 0, (int)UiTheme.S3, 0);
         footer = MenuKit.Text(Panel, UiTheme.Small, UiTheme.TextDim, "Footer");
+        footer.textWrappingMode = TextWrappingModes.NoWrap;
     }
 
     public void Show(Func<string> titleText, List<MenuRow> newRows, Func<string> footerText, int select = 0)
@@ -200,7 +202,7 @@ public class MenuList
         bool twoLines = r.label != null && r.label().Contains("\n");
         if (!twoLines) r.text.textWrappingMode = TextWrappingModes.NoWrap;   // one line: a long name gets a little smaller, it never runs into the next row
         r.text.enableAutoSizing = true;
-        r.text.fontSizeMin = UiTheme.Caption - 3f; r.text.fontSizeMax = UiTheme.Lead - 1f;
+        r.text.fontSizeMin = UiTheme.Caption - 1f; r.text.fontSizeMax = UiTheme.Lead - 1f;
         r.text.overflowMode = TextOverflowModes.Ellipsis;
         if (r.value != null || r.adjust != null) r.valueText = MenuKit.Text(r.rt, UiTheme.Lead - 2f, UiTheme.AccentHi, "Value");
         if (r.adjust != null)
@@ -246,7 +248,7 @@ public class MenuList
             if (r.rt != null && r.rt.gameObject.activeSelf != visible) r.rt.gameObject.SetActive(visible);
             bool on = r.IsEnabled;
             Loc.ApplyFont(r.text);
-            bool sel = i == Selected;
+            bool sel = i == Selected && on;   // nothing left to choose: no amber plate under grey words
             // selected row: solid amber plate with dark ink text (focus reads at a glance, also on a TV with a pad)
             bool ink = sel && on && !hc;
             string num = i < 9 && r.iconImg == null ? "<color=" + (ink ? "#12141799" : UiTheme.MutedHex) + "><size=80%>" + (i + 1) + "</size></color>" : "";
@@ -282,14 +284,15 @@ public class MenuList
             else
             {
                 // label on the reading side, [<  value  >] on the other side
-                lrt.offsetMin = new Vector2(rtl ? ValueSide : 16, 4); lrt.offsetMax = new Vector2(rtl ? -16 : -ValueSide, -4);
+                float room = r.adjust != null ? ValueSide : ValueWidth + 20f;
+                lrt.offsetMin = new Vector2(rtl ? room : 16, 4); lrt.offsetMax = new Vector2(rtl ? -16 : -room, -4);
                 Loc.ApplyFont(r.valueText);
                 r.valueText.text = r.value != null ? r.value() : "";
                 r.valueText.alignment = TextAlignmentOptions.Center;
                 var vrt = r.valueText.rectTransform;
                 float side = rtl ? 0f : 1f;
                 vrt.anchorMin = new Vector2(side, 0); vrt.anchorMax = new Vector2(side, 1); vrt.pivot = new Vector2(side, 0.5f);
-                vrt.sizeDelta = new Vector2(ValueWidth, 0); vrt.anchoredPosition = new Vector2(rtl ? 50 : -50, 0);
+                vrt.sizeDelta = new Vector2(ValueWidth, 0); vrt.anchoredPosition = new Vector2((r.adjust != null ? 50f : 8f) * (rtl ? 1f : -1f), 0);
                 if (r.minus != null) Place(r.minus, side, rtl ? 6 : -(ValueWidth + 50f));
                 if (r.plus != null) Place(r.plus, side, rtl ? ValueWidth + 50f : -6);
             }

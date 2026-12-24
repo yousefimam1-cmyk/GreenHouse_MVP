@@ -304,7 +304,10 @@ public partial class GameMenu
         Line(sb, "Game mode", Loc.Raw(GameModes.ModeName(f.mode)));
         if (page != PageId.GameModePick)
         {
-            Line(sb, "Map", Regions.Name(Regions.Find(f.region)));
+            bool choosing = page == PageId.Map && list.Selected < Regions.All.Length;
+            var map = choosing ? Regions.All[list.Selected] : Regions.Find(f.region);
+            Line(sb, "Map", Regions.Name(map));
+            if (choosing) { sb.Append("\n<size=90%>").Append(Loc.Display(Regions.Desc(map))).Append("</size>"); return sb.ToString(); }
             if (f.mode == GameModes.Mode.Challenge)
             {
                 var c = GameModes.FindChallenge(f.challenge) ?? GameModes.Challenges[0];

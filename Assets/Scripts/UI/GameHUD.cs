@@ -29,13 +29,13 @@ public class GameHUD : MonoBehaviour
     public const float ColumnWidth = 400f;
 
     private Canvas canvas;
-    private RectTransform statusPanel, infoPanel, hintPanel, helpPanel, trainingPanel, truckPanel;
-    private TextMeshProUGUI statusText, infoText, helpText, trainingText, truckText;
+    private RectTransform statusPanel, infoPanel, hintPanel, trainingPanel, truckPanel;
+    private TextMeshProUGUI statusText, infoText, trainingText, truckText;
     private KeyPrompt promptKeys;
     private RectTransform goalBar, goalFill;
     private string shownGoal;
-    private RectTransform arrow, pricePanel, clockPanel;
-    private TextMeshProUGUI priceText, clockText, gaugeDetail;
+    private RectTransform arrow, clockPanel;
+    private TextMeshProUGUI clockText, gaugeDetail;
     private RectTransform fuelFill, damageFill, loadFill, rpmFill;
     private TextMeshProUGUI fuelLabel, damageLabel, loadLabel, rpmLabel;
     private GameObject loadRow;
@@ -93,7 +93,6 @@ public class GameHUD : MonoBehaviour
             RefreshClock();
             RefreshContext();
             RefreshTruck();
-            RefreshPrices();
             if (infoBed != null) ShowCropInfo(infoBed);
             if (glyphVersion != GameInput.Version) RefreshAll();   // keyboard <-> gamepad, rebound keys
         }
@@ -111,7 +110,7 @@ public class GameHUD : MonoBehaviour
     {
         var kb = Keyboard.current;
         if (NetSession.Typing) kb = null;   // typing a co-op chat line / name
-        if (kb != null && kb.mKey.wasPressedThisFrame && pricePanel != null && Time.timeScale > 0f) { pricePanel.gameObject.SetActive(!pricePanel.gameObject.activeSelf); RefreshPrices(); }
+        if (kb != null && kb.mKey.wasPressedThisFrame) ToggleTablet(FarmInfoScreen.Page.Prices);
         UpdateArrow();
         StackRightColumn();
     }
@@ -170,39 +169,6 @@ public class GameHUD : MonoBehaviour
         var eco = EconomyManager.Instance;
         bool loaded = truck.CargoWeight > 0.5f && (eco == null || truck.CargoWeight >= eco.TruckCapacity * 0.98f || eco.StorageWeight < 0.5f);
         return loaded ? DeliveryZone.Market : DeliveryZone.LoadingBay;
-    }
-
-    private void RefreshPrices()
-    {
-        if (pricePanel == null || !pricePanel.gameObject.activeSelf) return;
-        var eco = EconomyManager.Instance; var market = MarketManager.Instance;
-        if (eco == null) return;
-        Loc.ApplyFont(priceText);
-        priceText.alignment = Loc.IsArabic ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
-        var sb = new StringBuilder();
-        sb.Append(Title(Loc.T("Market prices today")));
-        foreach (var g in eco.Data.goods)
-        {
-            float p = market != null ? market.Price(g.id) : g.price;
-            string arrowColor = p > g.price * 1.05f ? "#8CD95A" : p < g.price * 0.95f ? "#FF7B6B" : "#DDDDDD";
-            sb.Append('\n').Append("<color=").Append(arrowColor).Append('>')
-              .Append(Loc.Display(EconomyManager.GoodName(g) + ": " + p.ToString("F1") + " " + Loc.Raw("SAR") + " / " + EconomyManager.Unit(g)))
-              .Append("</color>");
-        }
-        if (market != null && market.Contracts.Count > 0)
-        {
-            sb.Append("\n\n").Append(Title(Loc.T("Contracts")));
-            foreach (var c in market.Contracts)
-            {
-                var g = eco.Good(c.good);
-                string what = c.Field() ? Loc.Raw(c.task) : EconomyManager.Unit(g) + " " + EconomyManager.GoodName(g);
-                sb.Append('\n').Append(Loc.Display(MarketManager.BuyerName(c) + ": " + c.delivered.ToString("F0") + "/" + c.amount.ToString("F0") + " " + what));
-                string pay = c.unitPrice > 0f ? c.unitPrice.ToString("F1") + " " + Loc.Raw("SAR") : c.Field() ? c.reward.ToString("N0") + " " + Loc.Raw("SAR") : "+" + Mathf.RoundToInt((c.bonus - 1f) * 100f) + "%";
-                sb.Append("\n<size=80%><color=#BBBBBB>").Append(Loc.Display(pay + " - " + Loc.Raw("due day") + " " + c.dueDay)).Append("</color></size>");
-            }
-        }
-        sb.Append("\n<size=80%>").Append(Loc.T("[M] close")).Append(" · ").Append(Loc.T("Pause menu: Market prices, Contracts, Production, Finances")).Append("</size>");
-        priceText.text = sb.ToString();
     }
 
     private static string FuelLine(Vehicle v)
@@ -451,10 +417,16 @@ public class GameHUD : MonoBehaviour
         return frt;
     }
 
-    public void ToggleHelp()
+    /// <summary>[H]: the tablet's Help page.</summary>
+    public void ToggleHelp() => ToggleTablet(FarmInfoScreen.Page.Help);
+
+    /// <summary>A key that opens a tablet page and closes it again ([H] help, [M] prices).</summary>
+    private static void ToggleTablet(FarmInfoScreen.Page page)
     {
-        if (helpPanel == null) return;
-        helpPanel.gameObject.SetActive(!helpPanel.gameObject.activeSelf);
+        var tab = FarmInfoScreen.Instance;
+        if (tab == null || Time.timeScale == 0f) return;
+        if (tab.Open == page) tab.Close();
+        else if (tab.Open != FarmInfoScreen.Page.None || !PanelOpen) tab.Show(page);
     }
 
     // ---------------------------------------------------------------- build
@@ -495,7 +467,6 @@ public class GameHUD : MonoBehaviour
         hintPanel.GetComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
         promptKeys = KeyPrompt.Create(hintPanel, UiTheme.Lead);
         hintPanel.gameObject.SetActive(false);
-        helpPanel = MakePanel("Help", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 0), out helpText, UiTheme.Lead);
         trainingPanel = MakePanel("Training", new Vector2(1, 1), new Vector2(-Edge, -84), new Vector2(ColumnWidth, 0), out trainingText, UiTheme.Small);
         truckPanel = MakePanel("Gauges", new Vector2(1, 0), new Vector2(-Edge, Edge), new Vector2(440, 0), out truckText, UiTheme.Body);   // bottom-right vehicle cluster
         truckText.alignment = TextAlignmentOptions.TopLeft;
@@ -535,11 +506,8 @@ public class GameHUD : MonoBehaviour
         arrow.SetParent(truckPanel, false);
         arrow.anchorMin = arrow.anchorMax = new Vector2(0.5f, 1f); arrow.anchoredPosition = new Vector2(0, 40);
         holder.AddComponent<LayoutElement>().ignoreLayout = true;
-        pricePanel = MakePanel("Prices", new Vector2(1, 0.5f), new Vector2(-Edge, 0), new Vector2(440, 0), out priceText, UiTheme.Small);
-        pricePanel.gameObject.SetActive(false);
         truckPanel.gameObject.SetActive(false);
         infoPanel.gameObject.SetActive(false);
-        helpPanel.gameObject.SetActive(false);
     }
 
     private RectTransform MakePanel(string name, Vector2 anchor, Vector2 offset, Vector2 size, out TextMeshProUGUI text, float fontSize)
@@ -583,10 +551,9 @@ public class GameHUD : MonoBehaviour
         Mirror(statusPanel, !rtl);
         Mirror(clockPanel, !rtl);
         Mirror(trainingPanel, !rtl);
-        Mirror(pricePanel, !rtl);
         Mirror(truckPanel, !rtl);
         LayoutCluster(rtl);
-        foreach (var t in new[] { statusText, infoText, helpText, trainingText, gaugeDetail })
+        foreach (var t in new[] { statusText, infoText, trainingText, gaugeDetail })
         {
             Loc.ApplyFont(t);
             t.alignment = rtl ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
@@ -596,7 +563,6 @@ public class GameHUD : MonoBehaviour
         glyphVersion = GameInput.Version;
         RefreshContext();
         RefreshClock();
-        helpText.text = Title(Loc.T("HELP")) + "\n" + Loc.T("HELP_BODY");
         RefreshStatus();
         RefreshTraining();
         if (infoBed != null) ShowCropInfo(infoBed);

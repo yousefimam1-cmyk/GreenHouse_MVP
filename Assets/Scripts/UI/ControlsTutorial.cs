@@ -197,7 +197,7 @@ public class ControlsTutorial : MonoBehaviour
             return;
         }
         if (canvas == null) return;
-        bool blocked = Time.timeScale == 0f || GameMenu.IsOpen || (UIManager.Instance != null && UIManager.Instance.IsUIOpened && Step != StepId.Map);
+        bool blocked = Time.timeScale == 0f || GameMenu.IsOpen || (UIManager.Instance != null && UIManager.Instance.IsUIOpened && !(Step == StepId.Map && Minimap.Instance != null && Minimap.Instance.FullOpen));
         canvas.enabled = !blocked;
         if (blocked) return;
 
