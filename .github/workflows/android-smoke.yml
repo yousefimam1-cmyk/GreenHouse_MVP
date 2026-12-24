@@ -17,6 +17,7 @@ jobs:
       - run: echo "RUN=$(cat Tools/android/smoke_run.txt)" >> $GITHUB_ENV
       - uses: actions/download-artifact@v4
         with: { name: Mazraa-Android, path: apk, run-id: '${{ env.RUN }}', github-token: '${{ github.token }}' }
+      - run: bash Tools/android/inspect.sh apk/Mazraa.apk out
       - if: false
         run: |
           bt=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)

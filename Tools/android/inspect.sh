@@ -1,6 +1,6 @@
 #!/bin/bash
 # inspect.sh <apk> <outdir>: size, package, version, permissions, ABIs, signature. Fails on anything the test APK must not have.
-set -euo pipefail
+set -eu   # no pipefail: "| head" and "| grep -q" close the pipe early and would fail the check at random
 apk=$1; out=$2; mkdir -p "$out"
 bt=$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* | sort -V | tail -1)
 r=$out/apk.txt
