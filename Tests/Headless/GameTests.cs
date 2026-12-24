@@ -2399,7 +2399,7 @@ static class CozyTests
         lm.StartQuiz("rotation"); lines.Add(lm.Panel.LastText); lm.Panel.Close();
         foreach (var e in ShopCatalog.Entries.Where(e => e.category == "Decor" || e.category == "Sponsors")) lines.Add(e.name() + " " + e.detail());
         foreach (var f in HudLines.Status) lines.Add(f() ?? "");
-        var english = lines.Where(l => !NoEnglish(l.Replace("(K)", "").Replace("Enter", "").Replace("Esc", ""))).ToList();
+        var english = lines.Where(l => !NoEnglish(l.Replace("(K)", "").Replace("[A]", "").Replace("Enter", "").Replace("Esc", ""))).ToList();
         T.Check("Cozy texts are Arabic in Arabic mode", english.Count == 0, string.Join(" || ", english.Take(3)));
         T.Check("Prompts in Arabic", pets.Saluki.GetComponent<CozyProp>().InteractionPrompt.Any(c => c >= 'ﹰ'));
         Loc.SetLanguage(Language.English);
