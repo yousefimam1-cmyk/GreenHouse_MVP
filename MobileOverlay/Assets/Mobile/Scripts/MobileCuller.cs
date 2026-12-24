@@ -28,15 +28,24 @@ public class MobileCuller : MonoBehaviour
             var b = r.bounds;
             float size = b.size.magnitude;
             if (size > 25f) continue;   // ground, roads, big buildings
+            if (size < 1.2f && r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;   // every caster is drawn twice
             items.Add(new Item { r = r, center = b.center, size = size, moves = r.GetComponentInParent<Rigidbody>() != null || r.GetComponentInParent<Vehicle>() != null });
         }
+    }
+
+    /// <summary>The camera on screen (films and the title use their own, untagged ones).</summary>
+    private static Camera View()
+    {
+        Camera best = null;
+        foreach (var c in Camera.allCameras) if (c.targetTexture == null && !c.orthographic && (best == null || c.depth > best.depth)) best = c;
+        return best;
     }
 
     private void LateUpdate()
     {
         refresh -= Time.unscaledDeltaTime;
         if (refresh <= 0f) { refresh = 20f; Collect(); }
-        var cam = Camera.main;
+        var cam = View();
         if (cam == null || items.Count == 0) return;
         Vector3 at = cam.transform.position;
         float min = MobileTier.Limits.minScreenSize * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * 2f;

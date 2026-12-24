@@ -13,7 +13,7 @@ The repository is an HDRP project (PC). `Tools/mobile/to_urp.py` turns a throwaw
 | Smoothness remap max | `_Smoothness` (a remap minimum is lost, and reported) |
 | Emissive colour | `_EmissionColor` = colour x pi (`Rp.EmissiveScale`) |
 | HDRP/Unlit | URP/Particles/Unlit |
-| HDRP/TerrainLit | URP/Terrain/Lit, same layers. Low tier: `TerrainLow`, albedo only |
+| HDRP/TerrainLit | URP/Terrain/Lit, same layers without mask maps and height blend. Low tier: `TerrainLow`, albedo only |
 | Look foliage | Mazraa/MobileFoliage: wind, one light, light through leaves |
 | Look water | Mazraa/MobileWater: three waves, sky reflection, no depth or colour copy |
 | Gradient sky, volumetric clouds | Mazraa/MobileSky: same three colours, sun disc, noise clouds (Mid, High) |
@@ -28,7 +28,7 @@ HdrpLook, DayNightCycle and GraphicsEnhancer write HDRP-named volumes (`HdrpShim
 | Target | 30 fps | 30 fps | 60 fps |
 | 3D lines, governor floor | 540, 400 | 720, 480 | 1000, 620 |
 | MSAA | off | 2x | 4x |
-| Sun shadows | off, blobs | 1 cascade 1024, 40 m | 2 cascades 2048, 70 m |
+| Sun shadows | off, blobs | 1 cascade 1024, 30 m | 2 cascades 2048, 70 m |
 | Lamps per object | 1 | 2 | 4 |
 | Far clip | 900 m | 1400 m | 2200 m |
 | Draw-call budget | 250 | 450 | 800 |
