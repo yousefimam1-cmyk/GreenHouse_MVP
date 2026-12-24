@@ -1,0 +1,38 @@
+{
+ "NajdHouse_1": {
+  "kb": 764,
+  "path": "Models/Mazraa/NajdHouse/NajdHouse_1",
+  "place": "Farm home plot; door faces +Z in Unity. All stages keep the first room at the same spot, so swap in place.",
+  "sheet": "docs/art/sheets/NajdHouse_1.jpg",
+  "size": [
+   5.85,
+   4.84,
+   4.52
+  ],
+  "tex": 1024,
+  "tris": [
+   1074,
+   590,
+   268
+  ],
+  "use": "Player farmhouse, growth stage 1 of 4 (Najd map)"
+ },
+ "NajdHouse_3": {
+  "kb": 2304,
+  "path": "Models/Mazraa/NajdHouse/NajdHouse_3",
+  "place": "Farm home plot; door faces +Z in Unity. All stages keep the first room at the same spot, so swap in place.",
+  "sheet": "docs/art/sheets/NajdHouse_3.jpg",
+  "size": [
+   11.6,
+   9.21,
+   7.52
+  ],
+  "tex": 2048,
+  "tris": [
+   3760,
+   2948,
+   1920
+  ],
+  "use": "Player farmhouse, growth stage 3 of 4 (Najd map)"
+ }
+}
