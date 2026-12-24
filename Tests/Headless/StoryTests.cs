@@ -222,7 +222,7 @@ static class SpotTests
         FakeEngine.Run(3f, 0.25f); p = CozyFx.Player; Vector3 d = p.position - at; d.y = 0f;
         T.Check("Loading puts you back where you saved, looking the same way", d.magnitude < 2.5f && Mathf.Abs(Mathf.DeltaAngle(p.eulerAngles.y, 123f)) < 2f, d.magnitude + " m " + p.eulerAngles.y);
         GameMenu.Instance.StartCareer("nile_delta", Career.Start.NewFarmer, Career.Economy.Normal); FakeEngine.Run(0.1f);
-        var c = WorldClock.Instance; T.SetProp(c, "Day", 1); c.BeginFirstEvening(); float p0 = c.DayProgress; FakeEngine.Run(60f, 1f);
+        var c = WorldClock.Instance; c.secondsPerDay = 1440f; T.SetProp(c, "Day", 1); c.BeginFirstEvening(); float p0 = c.DayProgress; FakeEngine.Run(60f, 1f);
         T.Check("First evening: golden light from 16:30, about 25 minutes to 18:00", p0 > 0.43f && (0.5f - p0) / ((c.DayProgress - p0) / 60f) > 1200f && (0.5f - p0) / ((c.DayProgress - p0) / 60f) < 1800f, p0 + " " + c.DayProgress);
         T.SetProp(c, "DayProgress", 0.51f); p0 = c.DayProgress; FakeEngine.Run(30f, 1f); T.Check("The night runs at the normal pace", c.DayProgress - p0 > 0.015f, c.DayProgress - p0 + "");
         T.Check("A new farm forgets the old spot", !SaveData.HasKey("mazraa.me.x"));
@@ -276,6 +276,21 @@ static class FazaTests
         T.Check("Faz'a " + region + ": no errors", FakeEngine.Errors.Count == 0, FakeEngine.Errors.FirstOrDefault());
     }
     static int Ripe(FarmField f) { int n = 0; for (int i = 0; i < f.Cells; i++) if (FarmSim.Ripe(f, i)) n++; return n; }
+
+    // one straight line with the machine: nothing under it is missed, and a ripe field fills the store
+    static void FieldPass()
+    {
+        Farm("najd", 0); var f = FF.Fields[0]; FC.Whole(f, FieldTool.Cultivator, true); Eco.AddSeeds("wheat", 5); FF.SetSowCrop("wheat");
+        var t = Tractor.Instance; t.Attach(Implement.Seeder); if (!t.ImplementLowered) t.ToggleLower();
+        Vector3 fw = f.Rotation * Vector3.forward, side = f.Rotation * Vector3.right; float w = FarmTools.Width(Implement.Seeder); FarmTools.ResetPass(t); t.transform.position = f.center;
+        for (float z = -f.depth * 0.5f - 1f; z <= f.depth * 0.5f + 1f; z += 0.3f) FarmTools.TractorWork(t, Implement.Seeder, f.center + fw * z, 2.2f);
+        int under = 0, hit = 0; for (int i = 0; i < f.Cells; i++) if (Mathf.Abs(Vector3.Dot(f.CellCenter(i) - f.center, side)) <= w * 0.5f - 0.05f) { under++; if (f.ground[i] == (byte)Ground.Sown) hit++; }
+        T.Check("Field pass: one line of the seeder sows all it covers, half the field", hit >= under * 0.95f && under >= f.Cells * 0.4f, hit + " of " + under + " under " + w + " m, field " + f.Cells);
+        FC.Whole(f, FieldTool.Seeder, true, "wheat"); for (int i = 0; i < f.Cells; i++) { f.Set(FieldLayer.Growth, i, 1f); f.Set(FieldLayer.Yield, i, 0.8f); }
+        float s0 = Eco.StorageWeight; FC.Whole(f, FieldTool.Harvester, true); FF.UnloadTank();
+        T.Check("Field pass: a ripe wheat field gives 60 kg or more", Eco.StorageWeight - s0 >= 60f, Eco.StorageWeight - s0 + "");
+        foreach (var k in new[] { Implement.Plow, Implement.Cultivator, Implement.Seeder, Implement.Harvester }) { float lanes = Mathf.Ceil(10f / FarmTools.Width(k)), sec = lanes * (14f + 12f) / Mathf.Min(FarmTools.MaxSpeed(k), 8f / 3.6f); T.Check("Field pass: " + k + " needs a minute or less for the small field", sec <= 90f && lanes <= 3f, lanes + " lanes " + sec + " s"); }
+    }
 
     static void Building()
     {
@@ -336,7 +351,7 @@ static class FazaTests
     {
         Console.WriteLine("Faz'a, market day, water night, season jobs");
         bool ev = EventDirector.RandomEventsEnabled; EventDirector.RandomEventsEnabled = false; FakeEngine.Errors.Clear();
-        PlaythroughTests.Boot(); One("najd"); One("nile_delta"); Building(); Calendar();
+        PlaythroughTests.Boot(); One("najd"); One("nile_delta"); FieldPass(); Building(); Calendar();
         EventDirector.RandomEventsEnabled = ev;
     }
 }

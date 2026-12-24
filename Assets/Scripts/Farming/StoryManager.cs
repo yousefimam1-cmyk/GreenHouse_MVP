@@ -493,6 +493,7 @@ public class StoryManager : MonoBehaviour
         var s = Step;
         if (s == null) { hud = null; if (ready) ClearStep(); return; }
         ChapterCard();
+        if (s.when == "night" && !Dark && ready && !called) ClearStep();   // the sun came up: it waits for the next evening
         if (s.when == "night" && !Dark && !ready) { shownAr = Loc.IsArabic; hud = Loc.Display(T(s.textEn, s.textAr) + "  (" + Loc.Raw("after 18:00") + ")"); return; }
         if (ready && setFor != s) ClearStep();   // another job came first
         if (!ready) SetUp(s);
