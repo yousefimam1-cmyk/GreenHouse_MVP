@@ -66,6 +66,9 @@ public partial class Tractor
 
     // ---------------------------------------------------------------- input
 
+    /// <summary>One slow frame (a save, a scene hitch) must not turn a tap of V / Y into a hold.</summary>
+    public static float HoldStep => Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+
     private void HitchInput()
     {
         LoadHitchState();
@@ -78,7 +81,7 @@ public partial class Tractor
         {
             if (pad != null && pad.buttonNorth.isPressed)
             {
-                padHold += Time.unscaledDeltaTime;
+                padHold += HoldStep;
                 if (!padHoldFired && padHold >= PadHoldSeconds) { padHoldFired = true; ToggleAttach(); }
             }
             else { if (!padHoldFired) ToggleLower(); padHold = -1f; }
@@ -89,7 +92,7 @@ public partial class Tractor
         {
             if (GameInput.Held(GameAction.ImplementLower))
             {
-                keyHold += Time.unscaledDeltaTime;
+                keyHold += HoldStep;
                 if (!keyHoldFired && keyHold >= KeyHoldSeconds) { keyHoldFired = true; ToggleFold(); }
             }
             else { if (!keyHoldFired) ToggleLower(); keyHold = -1f; }

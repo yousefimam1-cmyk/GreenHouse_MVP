@@ -512,7 +512,8 @@ public class FarmFields : MonoBehaviour
             case HandAction.Leach: return LeachSalts(f) ? null : FcText.T("Nothing to do here");
             case HandAction.Treat: return FieldPests.TreatByHand(f) ? null : FcText.T("Nothing to do here");
         }
-        return FcText.T("Nothing to do here");
+        var sum = FarmSim.Summarize(f);
+        return FcText.T(sum.Planted ? FarmFieldObject.IdleHint(sum) : HasAnySeed() ? "Nothing to do here" : "No seeds - buy them at a Farm Shop");
     }
 
     private static string Blocked(WorkContext ctx) => FcText.T(ctx.blocked ?? "Nothing to do here");

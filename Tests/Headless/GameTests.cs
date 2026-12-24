@@ -911,7 +911,7 @@ static class Program
         {
             field.pest = "";   // random pests would slow growth: cleared (deterministic)
             foreach (var at in spots.Concat(new[] { field.center }))
-                if (field.Get(FieldLayer.Moisture, field.CellAt(at)) < 0.4f) ff.HandTool(FieldTool.WateringCan, at, 25f);   // what E does on dry crops
+                if (FarmFields.CellsNear(field, at, FarmFields.HandRadius).Any(c => field.Get(FieldLayer.Moisture, c) < 0.4f)) ff.HandTool(FieldTool.WateringCan, at, 25f);   // what E does: any dry cell in reach
             FakeEngine.Run(30f, 0.5f);
         }
         T.Check("Field ripens with watering", FC.Ripe(field) == field.Cells, FC.Ripe(field) + " / " + field.Cells + " growth " + FarmSim.Summarize(field).growth);

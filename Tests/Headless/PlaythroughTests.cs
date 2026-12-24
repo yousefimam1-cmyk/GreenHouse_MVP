@@ -421,6 +421,14 @@ static class PlaythroughTests
         // goals: early work counts, any order, paid once, saved
         var ff = FarmFields.Instance; var f = ff.Fields[0];
         ff.HandTool(FieldTool.Hoe, f.center); ff.HandTool(FieldTool.HandSow, f.center);
+        // E on a patch that is sown and wet: the prompt and the message say what comes next (it was a silent dead key)
+        FC.Wet(f, 0.9f);
+        string idle = FarmFieldObject.ActionText(ff, f, f.center);
+        T.Check("Sown patch: the prompt points to the bare soil next to it", ff.PlanHand(f, f.center, false).action == FarmFields.HandAction.None && idle.Contains(FcText.R("This patch is sown - work the bare soil next to it")), idle);
+        T.Check("Sown patch: pressing E answers with the same words", ff.HandJob(f.center) == FcText.T("This patch is sown - work the bare soil next to it"));
+        float udt = Time.unscaledDeltaTime; Time.unscaledDeltaTime = 0.7f;
+        T.Check("One slow frame does not turn a tap of V into a hold (seeder stayed up)", Tractor.HoldStep < 0.1f, Tractor.HoldStep + "");
+        Time.unscaledDeltaTime = udt;
         Goal("plant"); FakeEngine.Run(3f);
         T.Check("A field sown before the goal came up counts", MM.Current?.id == "fieldharvest", MM.Current?.id);
         Goal("fieldharvest");
