@@ -184,7 +184,7 @@ Shader "Mazraa/Water"
                     if (m < 0.01) discard;
                     c *= m; alpha *= m;
                 }
-                return MzFog(float4(c, alpha), i.cs.xy, i.cs.z, eye, i.rws, V, 1.0);
+                return MzOut(MzFog(float4(c, alpha), i.cs.xy, i.cs.z, eye, i.rws, V, 1.0));
             }
             ENDHLSL
         }

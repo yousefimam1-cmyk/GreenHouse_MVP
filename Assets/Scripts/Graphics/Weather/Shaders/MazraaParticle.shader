@@ -102,7 +102,7 @@ Shader "Mazraa/Particle"
                 float4 f = MzFog(float4(o.rgb, a), i.cs.xy, i.cs.z, eye, i.rws, V, _FogAmount * (1.0 - _Additive));
                 // an additive glow is only dimmed by the fog in front of it, the fog's own light is already on screen
                 if (_Additive > 0.5 && _FogAmount > 0.0) f.rgb = o.rgb * exp(-eye * 0.004 * _FogAmount);
-                return float4(f.rgb, o.a);
+                return MzOut(float4(f.rgb, o.a));
             }
             ENDHLSL
         }

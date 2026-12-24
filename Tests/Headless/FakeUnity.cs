@@ -797,7 +797,7 @@ namespace UnityEngine
     public enum ParticleSystemStopBehavior { StopEmittingAndClear }
     public enum ParticleSystemSimulationSpace { Local, World }
     public enum ParticleSystemShapeType { Box }
-    public enum ParticleSystemRenderMode { Billboard, Stretch }
+    public enum ParticleSystemRenderMode { Billboard, Stretch, HorizontalBillboard }
     public partial class ParticleSystem : Component
     {
         public bool isPlaying; public void Play() => isPlaying = true; public void Stop() => isPlaying = false; public void Pause() => isPlaying = false; public void UnPause() => isPlaying = true; public void Stop(bool c, ParticleSystemStopBehavior b) => isPlaying = false;

@@ -32,8 +32,8 @@ public class WeatherFX : MonoBehaviour
 
     private readonly RainGrid grid = new RainGrid();
     private GroundScatter puddles, drifts;
-    private GameObject wall, haze, stars, glow;
-    private Material wallMat, hazeMat, starMat, glowMat;
+    private GameObject wall, veil, haze, stars, glow;
+    private Material wallMat, veilMat, hazeMat, starMat, glowMat;
     private float shelterTimer, saveTimer, hintTimer, savedDust = -1f;
     private uint thunderSeed = 77;
     private bool calmNow, wasStorm; private int presetNow = -1;
@@ -251,7 +251,7 @@ public class WeatherFX : MonoBehaviour
 
     /// <summary>Something solid above the head (a ray down from 14 m up: it meets roofs, not the ground below you).</summary>
     public static bool UnderRoof(Vector3 head) =>
-        Physics.Raycast(head + Vector3.up * 14f, Vector3.down, out var hit, 13.7f, ~0, QueryTriggerInteraction.Ignore) && hit.point.y > head.y + 0.2f;
+        Physics.Raycast(head + Vector3.up * 14f, Vector3.down, out var hit, 13.7f, ~0, QueryTriggerInteraction.Ignore) && hit.point.y > head.y + 0.6f;   // the player's own body ends 0.4 m above the eyes
 
     private void BuildWall()
     {
@@ -261,11 +261,18 @@ public class WeatherFX : MonoBehaviour
         wallMat.SetTexture("_NoiseMap", MazraaFx.Noise());
         wall = FxMeshes.Holder("Haboob wall", transform, FxMeshes.Curtain(900f, 80f, 150f, 3), wallMat);
         wall.SetActive(false);
+        veilMat = new Material(wallMat) { name = "Storm air (runtime)", renderQueue = 3040 };
+        veilMat.SetFloat("_Veil", 1f);
+        veil = FxMeshes.Holder("Storm air", transform, FxMeshes.Box(1.1f), veilMat);
+        veil.SetActive(false);
     }
 
     private void Wall(Vector3 eye, WeatherIn i, float dt)
     {
         if (wall == null) return;
+        bool air = Model.StormDust > 0.01f;
+        if (veil.activeSelf != air) veil.SetActive(air);
+        if (air) { veil.transform.position = eye; veilMat.SetFloat(DensityId, Model.StormDust); }
         float a = i.storm ? HaboobFront.WallAlpha(i.stormT, i.stormSeconds) : 0f;
         if (wall.activeSelf != a > 0.01f) wall.SetActive(a > 0.01f);
         if (a <= 0.01f) return;

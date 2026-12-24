@@ -26,7 +26,7 @@ public static class MazraaFx
     private static readonly Def[] defs =
     {
         /* Rain    */ new Def { shape = 4, lit = 1, scatter = 0.6f, near = 1.2f, fog = 0.5f, life = 0.9f, size = 0.028f, grow = 1f, stretch = 0.035f, low = 260, medium = 700, high = 1300, ultra = 2000 },
-        /* Splash  */ new Def { shape = 5, lit = 1, scatter = 0.6f, near = 0.6f, fog = 1, life = 0.32f, size = 0.09f, grow = 3f, low = 50, medium = 140, high = 260, ultra = 400 },
+        /* Splash  */ new Def { shape = 5, lit = 1, scatter = 0.6f, near = 0.6f, fog = 1, life = 0.28f, size = 0.045f, grow = 3f, low = 50, medium = 140, high = 260, ultra = 400 },
         /* Sand    */ new Def { shape = 0, lit = 1, scatter = 0.8f, soft = 0.8f, near = 2.5f, erode = 0.9f, fog = 1, life = 3.2f, size = 1.5f, grow = 1.8f, low = 50, medium = 120, high = 220, ultra = 320 },
         /* Dust    */ new Def { shape = 0, lit = 1, scatter = 0.8f, soft = 0.35f, near = 1.4f, erode = 0.85f, fog = 1, life = 1.9f, size = 0.55f, grow = 3.2f, gravity = -0.01f, drag = 1.4f, low = 90, medium = 170, high = 260, ultra = 340 },
         /* Smoke   */ new Def { shape = 0, lit = 1, scatter = 0.7f, soft = 0.4f, near = 1.2f, erode = 0.8f, fog = 1, life = 5f, size = 0.35f, grow = 4.5f, gravity = -0.012f, drag = 0.35f, noise = 0.12f, low = 50, medium = 100, high = 150, ultra = 200 },
@@ -139,12 +139,12 @@ public static class MazraaFx
         if (d.drag > 0f) { var lv = ps.limitVelocityOverLifetime; lv.enabled = true; lv.limit = 1000f; lv.dampen = 0f; lv.drag = d.drag; }
         if (d.noise > 0f) { var n = ps.noise; n.enabled = true; n.strength = d.noise; n.frequency = 0.35f; n.scrollSpeed = 0.15f; n.quality = ParticleSystemNoiseQuality.Low; }
         var r = go.GetComponent<ParticleSystemRenderer>();
-        r.renderMode = d.stretch > 0f ? ParticleSystemRenderMode.Stretch : ParticleSystemRenderMode.Billboard;
+        r.renderMode = k == FxKind.Splash ? ParticleSystemRenderMode.HorizontalBillboard : d.stretch > 0f ? ParticleSystemRenderMode.Stretch : ParticleSystemRenderMode.Billboard;
         if (d.stretch > 0f) { r.velocityScale = d.stretch; r.lengthScale = 1f; }
         r.sharedMaterial = MakeMaterial(k);
         r.shadowCastingMode = ShadowCastingMode.Off;
         r.receiveShadows = false;
-        r.maxParticleSize = 1.5f;
+        r.maxParticleSize = 0.7f;
         ps.Play();
         return ps;
     }

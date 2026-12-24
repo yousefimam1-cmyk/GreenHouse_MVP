@@ -33,4 +33,11 @@ float4 MzFog(float4 c, float2 pixel, float deviceDepth, float eyeDepth, float3 p
 }
 
 float MzHash(float2 p) { p = frac(p * float2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return frac((p.x + p.y) * p.x); }
+
+// Last step of every effect: a broken value (NaN, infinite) would spread through bloom and blacken the whole picture for a frame.
+float4 MzOut(float4 c)
+{
+    if (AnyIsNaN(c) || AnyIsInf(c)) return 0.0;
+    return float4(clamp(c.rgb, 0.0, 64.0), saturate(c.a));
+}
 #endif

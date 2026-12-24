@@ -30,8 +30,13 @@ public class WeatherModel
 
     public const float RainEase = 8f, PuddleFill = 80f, DustDays = 1.5f;
 
+    private float lastDay = -1f;
+
     public void Step(WeatherIn i, float dt)
     {
+        // the clock jumped (sleep, a loaded game, a friend's calendar): the air is already as it should be at this hour
+        float jump = Mathf.Abs(i.dayProgress - lastDay); bool jumped = lastDay < 0f || (jump > 0.01f && jump < 0.99f);
+        lastDay = i.dayProgress;
         bool rain = i.weather == Weather.Rain;
         Rain = Mathf.MoveTowards(Rain, rain ? 1f : 0f, dt / RainEase);
         float dry = dt / Mathf.Max(60f, i.daySeconds * 0.2f) * (1f + 1.5f * i.heat);
@@ -50,14 +55,14 @@ public class WeatherModel
         wasStorm = i.storm;
 
         bool clear = !i.storm && !rain;
-        float ease = dt / 20f;
+        float ease = jumped ? 1f : dt / 20f;
         Mist = Mathf.MoveTowards(Mist, clear ? MistAt(i.dayProgress, Mathf.Max(i.humidity, Puddles * 0.6f)) * (1f - 0.7f * i.wind) : 0f, ease);
         // pollen shows best in low, warm light; the desert has less of it than the Delta
         float low = Mathf.Clamp01(i.sun * 6f) * Mathf.Lerp(1f, 0.45f, Mathf.Clamp01(i.sun));
         Motes = Mathf.MoveTowards(Motes, clear ? low * (i.green ? 1f : 0.55f) * (1f - 0.6f * i.wind) : 0f, ease);
         Leaves = Mathf.MoveTowards(Leaves, clear && i.sun > -0.2f ? Mathf.Clamp01(0.15f + i.wind) * (i.green ? 1f : 0.4f) : 0f, ease);
         Fireflies = Mathf.MoveTowards(Fireflies, clear && i.green && i.sun < -0.12f && i.wind < 0.6f ? 1f : 0f, ease);
-        Stars = Mathf.MoveTowards(Stars, StarsAt(i.sun) * (i.storm || rain ? 0f : i.weather == Weather.Cloudy ? 0.25f : 1f), dt / 10f);
+        Stars = Mathf.MoveTowards(Stars, StarsAt(i.sun) * (i.storm || rain ? 0f : i.weather == Weather.Cloudy ? 0.25f : 1f), jumped ? 1f : dt / 10f);
         Haze = i.calm ? 0f : Mathf.MoveTowards(Haze, clear ? Mathf.Clamp01(i.heat * 1.3f - 0.2f) : 0f, ease);
     }
 

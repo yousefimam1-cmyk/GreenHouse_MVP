@@ -59,7 +59,7 @@ Shader "Mazraa/Haze"
                 // never smear something that stands in front of the ring (a wall, a palm) into the haze
                 if (MzEyeDepth(to * _ScreenSize.xy) < i.cs.w) to = uv;
                 float a = saturate(k * 1.5);
-                return float4(SampleCameraColor(to) * a, a);
+                return MzOut(float4(SampleCameraColor(to) * a, a));
             }
             ENDHLSL
         }

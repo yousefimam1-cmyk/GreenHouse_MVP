@@ -28,6 +28,6 @@ Material:
     - _Density: 1
     - _FogAmount: 0.45
     m_Colors:
-    - _BaseColor: {r: 0.76, g: 0.56, b: 0.36, a: 1}
+    - _BaseColor: {r: 0.72, g: 0.58, b: 0.43, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -29,6 +29,8 @@ static class WeatherTests
         T.Check("Stars: none at noon and at sunset, all at midnight", WeatherModel.StarsAt(1f) == 0f && WeatherModel.StarsAt(0f) == 0f && WeatherModel.StarsAt(-1f) == 1f);
         m = new WeatherModel(); Go(m, In(Weather.Sunny, -0.6f, 0.7f, true), 60f);
         var d = new WeatherModel(); Go(d, In(Weather.Sunny, -0.6f, 0.7f, false), 60f);
+        var j = new WeatherModel(); j.Step(In(Weather.Sunny, 0.8f, 0.2f), 0.02f); j.Step(In(Weather.Sunny, -1f, 0.75f), 0.02f);
+        T.Check("Stars: there at once after sleeping or loading at midnight", j.Stars == 1f);
         T.Check("Fireflies: Delta nights only", m.Fireflies == 1f && d.Fireflies == 0f && m.Stars > 0.99f && m.Motes == 0f);
         Go(m, In(Weather.Rain, -0.6f, 0.7f, true), 60f);
         T.Check("Rain hides fireflies, stars and mist", m.Fireflies == 0f && m.Stars == 0f && m.Mist == 0f);

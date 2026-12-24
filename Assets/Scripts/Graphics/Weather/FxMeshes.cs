@@ -31,6 +31,14 @@ public static class FxMeshes
         new List<Vector2> { new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f) }, new List<int> { 0, 1, 2, 0, 2, 3 },
         new List<Color> { Color.white, Color.white, Color.white, Color.white });
 
+    /// <summary>Box around the camera (the air of a storm; its shader only looks at what is behind it).</summary>
+    public static Mesh Box(float size)
+    {
+        var v = new List<Vector3>(); var uv = new List<Vector2>(); float h = size * 0.5f;
+        for (int i = 0; i < 8; i++) { v.Add(new Vector3((i & 1) == 0 ? -h : h, (i & 2) == 0 ? -h : h, (i & 4) == 0 ? -h : h)); uv.Add(Vector2.zero); }
+        return Make("Fx storm air", v, uv, new List<int> { 0, 1, 2, 1, 3, 2, 4, 6, 5, 5, 6, 7, 0, 2, 4, 2, 6, 4, 1, 5, 3, 3, 5, 7, 2, 3, 6, 3, 7, 6, 0, 4, 1, 1, 4, 5 });
+    }
+
     /// <summary>Flat unit square facing up (puddles; the shader cuts the shape).</summary>
     public static Mesh Disc() => Make("Fx puddle",
         new List<Vector3> { new Vector3(-0.5f, 0f, -0.5f), new Vector3(-0.5f, 0f, 0.5f), new Vector3(0.5f, 0f, 0.5f), new Vector3(0.5f, 0f, -0.5f) },
@@ -141,7 +149,7 @@ public static class StarDome
         {
             float k = Mathf.Clamp01((4f - bright[i + 2]) / 5f);
             Color col = Color.Lerp(new Color(0.75f, 0.85f, 1f), new Color(1f, 0.74f, 0.5f), bright[i + 3]);
-            Star(v, uv, c, t, Dir(bright[i], bright[i + 1]) * radius, radius * Mathf.Lerp(0.0028f, 0.0068f, k), new Color(col.r, col.g, col.b, 0.35f + 0.65f * k));
+            Star(v, uv, c, t, Dir(bright[i], bright[i + 1]) * radius, radius * Mathf.Lerp(0.004f, 0.0085f, k), new Color(col.r, col.g, col.b, 0.35f + 0.65f * k));
         }
         uint seed = 4242;
         // plane of the Milky Way: pole at 12.86 h, +27.1 degrees
@@ -153,7 +161,7 @@ public static class StarDome
             float band = Mathf.Abs(Vector3.Dot(d, pole));
             if (FxRandom.Next(ref seed) > 0.18f + 0.82f * Mathf.Exp(-band * band * 40f)) continue;
             float k = FxRandom.Next(ref seed); k *= k;
-            Star(v, uv, c, t, d * radius, radius * Mathf.Lerp(0.0014f, 0.0028f, k), new Color(0.85f, 0.9f, 0.7f + 0.3f * FxRandom.Next(ref seed), 0.16f + 0.3f * k));
+            Star(v, uv, c, t, d * radius, radius * Mathf.Lerp(0.0022f, 0.0036f, k), new Color(0.85f, 0.9f, 0.7f + 0.3f * FxRandom.Next(ref seed), 0.16f + 0.3f * k));
             n++;
         }
         var m = new Mesh { name = "Stars" };
