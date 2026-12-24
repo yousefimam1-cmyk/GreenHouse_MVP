@@ -18,7 +18,10 @@ FOLIAGE = {'FoliageFallback', 'LeavesAcacia', 'LeavesEucalyptus', 'LeavesSidr', 
 LOOK = 'Assets/Resources/Look/Materials/'
 # not used on phones: Ultra's 2K set (no phone runs Ultra), the disabled photo sky, HDRP's own files, demo packs nothing refers to
 DROP = ['Assets/Resources/Look/Textures2K', LOOK + 'SkyHDRI.mat', 'Assets/ThirdParty/PolyHavenSky', 'Assets/Settings/HDRP', 'Assets/HDRPDefaultResources', 'Assets/TerrainDemoScene_URP', 'Assets/Fantasy Skybox FREE',
-        'Assets/TextMesh Pro/Shaders/TMP_SDF-HDRP LIT.shadergraph', 'Assets/TextMesh Pro/Shaders/TMP_SDF-HDRP UNLIT.shadergraph']
+        'Assets/TextMesh Pro/Shaders/TMP_SDF-HDRP LIT.shadergraph', 'Assets/TextMesh Pro/Shaders/TMP_SDF-HDRP UNLIT.shadergraph',
+        # HDRP-only effect shaders. The game falls back without them: water to Look/Materials/Water, no dust wall mesh, no haze
+        'Assets/Scripts/Graphics/Weather/Shaders', 'Assets/Resources/Look/Fx/FlowWater.mat', 'Assets/Resources/Look/Fx/DustWall.mat', 'Assets/Resources/Look/Fx/Haze.mat']
+HDRP_TEXT = ('render-pipelines.high-definition', '"HDRenderPipeline"')
 ASTC = {'5x5': 49, '6x6': 50, '8x8': 51}
 ASTC_BITS = {49: 128 / 25, 50: 128 / 36, 51: 2.0}
 
@@ -126,6 +129,8 @@ def convert(path, m, textures, warn):
                         floats={'_Cutoff': m.f('_AlphaCutoff', 0.4), '_Smoothness': m.f('_Smoothness', 0.15), '_Translucency': 0.45, '_WindStrength': wind, '_HueVariation': 0.2}, colors={'_BaseColor': m.colors.get('_BaseColor', (1, 1, 1, 1))})
     if look and m.name == 'Water':
         return material('Water', guid_of('MobileWater.shader'), queue=3000, tag='Transparent', version=False, floats={'_Smoothness': m.f('_Smoothness', 0.86), '_WaveScale': 1.8, '_WaveStrength': 0.5}, colors={'_BaseColor': m.colors['_BaseColor']})
+    if path == 'Assets/Resources/Look/Fx/FxParticle.mat':
+        return material(m.name, guid_of('MobileParticle.shader'), queue=3000, tag='Transparent', version=False, instancing='0', floats=m.floats, colors=m.colors)
     if m.shader == HDRP_TERRAIN:
         kw = [k for k in m.keywords if k == '_NORMALMAP']   # no mask maps on phones: MobileLook.RefreshBasemap
         return material(m.name, URP_TERRAIN, kw, version=False, floats={'_EnableHeightBlend': 0, '_EnableInstancedPerPixelNormal': 0})
@@ -310,6 +315,9 @@ def main():
                 if t: out.write(p, t); count[re.search(r'm_Shader: \{fileID: 4800000, guid: (\w+)', t).group(1)] += 1
                 elif m.shader and not m.shader.startswith('0000') and m.shader not in guids: left.append(p)
     n_phone = phone_materials(out, root)
+    dropped = lambda p: any(p.replace(os.sep, '/').startswith(d) for d in DROP)
+    for g, p in sorted(guids.items(), key=lambda x: x[1]):      # a new HDRP shader would be pink on the phone: say so before Unity does
+        if p.endswith('.shader') and not dropped(p) and os.path.exists(p) and any(k in read(p) for k in HDRP_TEXT): left.append(p + ' (HDRP-only shader: add a phone version or a DROP entry)')
 
     kinds, mem = collections.Counter(), collections.Counter()
     for base, _, files in os.walk('Assets'):
@@ -338,7 +346,7 @@ def main():
                 kind = 'ShaderImporter' if f.endswith('.shader') else 'MonoImporter' if f.endswith('.cs') else 'DefaultImporter'
                 out.write(p + '.meta', 'fileFormatVersion: 2\nguid: %s\n%s:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n' % (guid_of(f), kind))
 
-    names = {URP_LIT: 'URP/Lit', URP_PARTICLE: 'URP/Particles/Unlit', URP_TERRAIN: 'URP/Terrain/Lit', guid_of('MobileFoliage.shader'): 'Mazraa/MobileFoliage', guid_of('MobileWater.shader'): 'Mazraa/MobileWater'}
+    names = {URP_LIT: 'URP/Lit', URP_PARTICLE: 'URP/Particles/Unlit', URP_TERRAIN: 'URP/Terrain/Lit', guid_of('MobileFoliage.shader'): 'Mazraa/MobileFoliage', guid_of('MobileWater.shader'): 'Mazraa/MobileWater', guid_of('MobileParticle.shader'): 'Mazraa/MobileParticle'}
     print('to_urp%s: %d files changed' % (' (check only)' if a.check else '', out.n))
     print('  materials: ' + ', '.join('%d %s' % (v, names.get(k, k)) for k, v in count.most_common()) + ', %d phone-only' % n_phone)
     print('  textures: ' + ', '.join('%d at %d px ASTC %s' % (v, k[0], {b: a for a, b in ASTC.items()}[k[1]]) for k, v in sorted(kinds.items())))

@@ -16,6 +16,8 @@ The repository is an HDRP project (PC). `Tools/mobile/to_urp.py` turns a throwaw
 | HDRP/TerrainLit | URP/Terrain/Lit, same layers without mask maps and height blend. Low tier: `TerrainLow`, albedo only |
 | Look foliage | Mazraa/MobileFoliage: wind, one light, light through leaves |
 | Look water | Mazraa/MobileWater: three waves, sky reflection, no depth or colour copy |
+| Mazraa/Particle (weather, dust, sparks) | Mazraa/MobileParticle: same shapes, no soft contact |
+| Mazraa/Water, DustWall, Haze (HDRP-only) | left out: the game falls back to the Look water, no dust-wall mesh, no heat haze |
 | Gradient sky, volumetric clouds | Mazraa/MobileSky: same three colours, sun disc, noise clouds (Mid, High) |
 | Height, detail, subsurface, clear coat | not on phones (reported) |
 

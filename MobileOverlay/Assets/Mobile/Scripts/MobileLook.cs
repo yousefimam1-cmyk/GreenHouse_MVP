@@ -234,6 +234,7 @@ public class MobileLook : MonoBehaviour
             sky.SetColor("_MzSunColor", new Color(sc.r, sc.g, sc.b, 1f));
             sky.SetVector("_MzSunDir", new Vector4(dir.x, dir.y, dir.z, MobileTier.Limits.clouds && f.clouds ? f.cloudCover : 0f));
         }
+        Shader.SetGlobalFloat("_MzInvExposure", Mathf.Pow(2f, f.ev - Rp.ExposureEV));
         RenderSettings.ambientMode = AmbientMode.Custom;
         RenderSettings.ambientProbe = GradientProbe(top * f.ambient, mid * f.ambient, low * f.ambient);
         RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
