@@ -43,8 +43,9 @@ public static class VehicleSkin
             lods[Mathf.Min(2, LodOf(r.name))].Add(r);
         }
         if (lods[1].Count == 0 && lods[2].Count == 0) return;
-        foreach (var old in root.GetComponentsInChildren<LODGroup>(true)) Object.DestroyImmediate(old);   // made by the importer per part: one group decides for the whole vehicle
-        var g = root.AddComponent<LODGroup>();
+        foreach (var old in root.GetComponentsInChildren<LODGroup>(true)) if (old.gameObject != root) old.enabled = false;   // made by the importer per part: one group decides for the whole vehicle
+        var g = root.GetComponent<LODGroup>();
+        if (g == null) g = root.AddComponent<LODGroup>();
         var l = new List<LOD>();
         for (int i = 0; i < 3; i++) if (lods[i].Count > 0) l.Add(new LOD(Screen[i], lods[i].ToArray()));
         g.SetLODs(l.ToArray());
