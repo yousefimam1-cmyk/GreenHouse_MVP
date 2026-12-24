@@ -7,7 +7,8 @@ using UnityEngine;
 /// One JSON save file (persistentDataPath/mazraa_save.json) with a PlayerPrefs-style API.
 /// Old PlayerPrefs values are read once as a fallback, so existing progress carries over.
 /// Writes are batched: Save() marks the file dirty and it is flushed at most every 2 s and on quit.
-/// The timed flush serialises on the main thread and writes the file on a worker thread (no disk hitch in a frame);
+/// The timed flush and the autosave copy the entry list on the main thread; making the JSON text and writing the file
+/// (and the save slot) happen on a worker thread, so saving never costs a frame;
 /// every other file access waits for that write first (WaitForWrite).
 /// </summary>
 public static class SaveData
@@ -173,7 +174,10 @@ public static class SaveData
         pendingWrite = null;
     }
 
-    private static void Flush(bool force, bool background)
+    /// <summary>Autosave: write everything on a worker thread, then copy the finished file to copyTo (a save slot) as well.</summary>
+    public static void FlushInBackground(string copyTo = null) { Load(); Flush(true, true, copyTo); }
+
+    private static void Flush(bool force, bool background, string copyTo = null)
     {
         if (map == null || (!dirty && !force)) return;
         WaitForWrite();
@@ -181,19 +185,26 @@ public static class SaveData
         {
             var f = new FileData { version = SchemaVersion, savedAt = DateTime.UtcNow.ToString("o") };   // [Core] schema version
             f.entries.AddRange((homeMap ?? map).Values);   // during a co-op session only the player's own farm is written
-            string json = JsonUtility.ToJson(f, true), file = Path;
+            string file = Path;
             dirty = false;
 #if UNITY_WEBGL && !UNITY_EDITOR
             background = false;   // no threads on WebGL
 #endif
-            if (!background) { lock (writeLock) WriteAtomic(file, json); return; }
+            if (!background) { Write(f, file, copyTo); return; }
+            // entries are never changed after they are in the map (a new value is a new entry), so the worker can read them
             pendingWrite = System.Threading.Tasks.Task.Run(() =>
             {
-                try { lock (writeLock) WriteAtomic(file, json); }
+                try { Write(f, file, copyTo); }
                 catch (Exception ex) { dirty = true; Debug.LogWarning("[SaveData] Could not write save: " + ex.Message); }
             });
         }
         catch (Exception ex) { dirty = true; Debug.LogWarning("[SaveData] Could not write save: " + ex.Message); }
+    }
+
+    private static void Write(FileData f, string file, string copyTo)
+    {
+        string json = JsonUtility.ToJson(f, false);   // no indentation: a third smaller to build and write
+        lock (writeLock) { WriteAtomic(file, json); if (copyTo != null) File.Copy(file, copyTo, true); }
     }
 
     /// <summary>
@@ -229,5 +240,5 @@ public static class SaveData
     }
 
     /// <summary>Called every frame by SaveFlusher.</summary>
-    public static void Tick() { if (dirty && Time.unscaledTime - lastFlush > 2f) { lastFlush = Time.unscaledTime; Flush(false, true); } }
+    public static void Tick() { if (dirty && Time.unscaledTime - lastFlush > 2f && (pendingWrite == null || pendingWrite.IsCompleted)) { lastFlush = Time.unscaledTime; Flush(false, true); } }
 }

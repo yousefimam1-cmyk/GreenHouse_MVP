@@ -18,7 +18,7 @@ public static partial class GameSettings   // more settings (pages Game / Displa
     public static int GraphicsPreset
     {
         get => Mathf.Clamp(PlayerPrefs.GetInt(P + "graphics", DefaultPreset()), 0, GraphicsEnhancer.PresetCount - 1);
-        set { PlayerPrefs.SetInt(P + "graphics", Mathf.Clamp(value, 0, GraphicsEnhancer.PresetCount - 1)); Save(); }
+        set { AutoQuality.PlayerChose(); PlayerPrefs.SetInt(P + "graphics", Mathf.Clamp(value, 0, GraphicsEnhancer.PresetCount - 1)); Save(); }
     }
     public static float MouseSensitivity { get => Get("mouseSens", 1f); set => Set("mouseSens", Mathf.Clamp(value, 0.1f, 4f)); }
     public static float StickSensitivity { get => Get("stickSens", 1f); set => Set("stickSens", Mathf.Clamp(value, 0.1f, 4f)); }

@@ -334,12 +334,21 @@ public class GameHUD : MonoBehaviour
         return sb.ToString();
     }
 
+    private struct ClockKey { public int step, day, weather, money; public bool arabic; public bool Same(ClockKey o) => step == o.step && day == o.day && weather == o.weather && money == o.money && arabic == o.arabic; }
+    private ClockKey clockShown;
+    private bool clockStale = true;
     private void RefreshClock()
     {
         if (clockText == null) return;
         bool show = !PanelOpen;
         if (clockPanel.gameObject.activeSelf != show) clockPanel.gameObject.SetActive(show);
         if (!show) return;
+        // Four checks a second, but the texts are only built when something they show changed.
+        var wc = WorldClock.Instance;
+        var key = new ClockKey { step = wc != null ? Mathf.FloorToInt(wc.DayProgress * 288f) : -1, day = wc != null ? wc.Day : 0, weather = wc != null ? (int)wc.Weather : 0,
+            money = EconomyManager.Instance != null ? EconomyManager.Instance.Money : -1, arabic = Loc.IsArabic };
+        if (!clockStale && key.Same(clockShown)) return;
+        clockShown = key; clockStale = false;
         Loc.ApplyFont(clockText);
         clockText.alignment = Loc.IsArabic ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.TopRight;
         clockText.text = ClockText();   // kept (hidden) as the plain-text version; the block shows the cells below
@@ -562,6 +571,7 @@ public class GameHUD : MonoBehaviour
         truckText.alignment = rtl ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
         glyphVersion = GameInput.Version;
         RefreshContext();
+        clockStale = true;
         RefreshClock();
         RefreshStatus();
         RefreshTraining();

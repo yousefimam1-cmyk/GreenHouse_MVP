@@ -34,6 +34,7 @@ public class MultiplayerPanel : MonoBehaviour
     {
         var mp = MultiplayerManager.Instance;
         var kb = Keyboard.current;
+        GuiHost.Show(ref gui, gameObject, Draw, IsOpen || ChatOpen || NetSession.IsOnline);
         if (mp == null || kb == null) return;
         if (!NetSession.Backend.Available) { if (IsOpen) Close(); return; }   // release builds without Netcode: no co-op UI at all
         bool otherUI = UIManager.Instance != null && UIManager.Instance.IsUIOpened && !holdingUI;
@@ -153,7 +154,8 @@ public class MultiplayerPanel : MonoBehaviour
         small.fontSize = Mathf.RoundToInt(17 * scale);
     }
 
-    private void OnGUI()
+    private GuiHost gui;
+    private void Draw()
     {
         var mp = MultiplayerManager.Instance;
         if (mp == null || !NetSession.Backend.Available) return;

@@ -72,8 +72,23 @@ public class Actor : MonoBehaviour
         return null;
     }
 
+    // Called every frame by every actor: these overloads make no array and stop at once while the same loop is playing.
+    private string playKey;
+    public void Play(string a) => PlayOne(a, null, null);
+    public void Play(string a, string b) => PlayOne(a, b, null);
+    public void Play(string a, string b, string c) => PlayOne(a, b, c);
+    private void PlayOne(string a, string b, string c)
+    {
+        if (anim == null || (playKey != null && ReferenceEquals(playKey, a) && playing != null)) return;
+        string clip;
+        if (!clips.TryGetValue(a, out clip) && (b == null || !clips.TryGetValue(b, out clip)) && (c == null || !clips.TryGetValue(c, out clip))) return;
+        if (clip != playing) { anim.CrossFade(clip, BlendTime); playing = clip; }
+        playKey = a;
+    }
+
     public void Play(params string[] keys)
     {
+        playKey = null;
         string c = Clip(keys);
         if (anim == null || c == null || c == playing) return;
         anim.CrossFade(c, BlendTime);
@@ -88,12 +103,17 @@ public class Actor : MonoBehaviour
     private static readonly string[] IdleGestures = { "interact-right", "emote-yes", "pick-up" };
 
     /// <summary>Walk / run clips play at a speed matching how fast the actor really moves (no foot sliding).</summary>
+    private string syncClip; private AnimationState syncState; private bool syncRun;
     private void SyncSpeed(float metresPerSecond)
     {
         if (anim == null || playing == null) return;
-        var st = anim[playing];
+        if (!ReferenceEquals(syncClip, playing))
+        {   // looked up once per clip: this made two strings and a clip search per actor and frame
+            syncClip = playing; syncState = anim[playing];
+            syncRun = playing.IndexOf("run", System.StringComparison.OrdinalIgnoreCase) >= 0 || playing.IndexOf("sprint", System.StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+        var st = syncState; bool run = syncRun;
         if (st == null) return;
-        bool run = playing.ToLowerInvariant().Contains("run") || playing.ToLowerInvariant().Contains("sprint");
         float nominal = (run ? 3.2f : 1.25f) * Mathf.Max(0.3f, transform.lossyScale.y);
         st.speed = Mathf.Clamp(metresPerSecond / nominal, 0.6f, 1.8f);
     }
@@ -115,7 +135,7 @@ public class Actor : MonoBehaviour
         string c = Clip(key);
         if (anim == null || c == null) return;
         anim.CrossFade(c, 0.15f);
-        playing = c;
+        playing = c; playKey = null;
         wait = seconds;
     }
 

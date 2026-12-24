@@ -23,7 +23,7 @@ public static class SaveSlots
     public static bool JustLoaded { get; set; }
 
     public static string SlotPath(int slot) => Path.Combine(Application.persistentDataPath, "mazraa_slot" + slot + ".json");
-    public static bool HasSlot(int slot) => slot >= 1 && slot <= Count && File.Exists(SlotPath(slot));
+    public static bool HasSlot(int slot) { if (slot < 1 || slot > Count) return false; SaveData.WaitForWrite(); return File.Exists(SlotPath(slot)); }   // an autosave may still be writing it
 
     /// <summary>Slot the game autosaves into (0 = none: only the main save file is written).</summary>
     public static int ActiveSlot
@@ -54,14 +54,19 @@ public static class SaveSlots
             File.Copy(SaveData.Path, SlotPath(slot), true);
         }
         catch (Exception e) { Debug.LogWarning("[SaveSlots] Could not save slot " + slot + ": " + e.Message); return false; }
+        WriteInfo(slot);
+        ActiveSlot = slot;
+        return true;
+    }
+
+    private static void WriteInfo(int slot)
+    {
         int day = WorldClock.Instance != null ? WorldClock.Instance.Day : SaveData.GetInt("mazraa.day", 1);
         int money = EconomyManager.Instance != null ? EconomyManager.Instance.Money : 0;
         // day | money | saved | map | mode | play seconds | farm name (en) | farm name (ar)  (the first three are the old format)
         PlayerPrefs.SetString(InfoKey + slot, day + "|" + money + "|" + DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)
             + "|" + Regions.CurrentId + "|" + (int)GameModes.Current + "|" + Mathf.RoundToInt(GameModes.PlaySeconds).ToString(CultureInfo.InvariantCulture)
             + "|" + Clean(SaveData.GetString(GameModes.FarmKey, "")) + "|" + Clean(SaveData.GetString(GameModes.FarmArKey, "")));
-        ActiveSlot = slot;
-        return true;
     }
 
     /// <summary>Raw slot info for the main-menu farm cards. False when the slot is empty.</summary>
@@ -186,7 +191,10 @@ public static class SaveSlots
     /// <summary>Daily autosave: the save file, plus the active slot if the player uses one.</summary>
     public static void Autosave()
     {
-        SaveData.Flush(true);
-        if (ActiveSlot > 0) Save(ActiveSlot);
+        // on a worker thread: this ran twice on the main thread (save file, then slot) and froze a frame every morning
+        int slot = ActiveSlot;
+        if (slot > 0) GameModes.FlushPlayTime();
+        SaveData.FlushInBackground(slot > 0 ? SlotPath(slot) : null);
+        if (slot > 0) WriteInfo(slot);
     }
 }

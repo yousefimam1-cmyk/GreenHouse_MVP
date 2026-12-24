@@ -102,6 +102,7 @@ namespace UnityEngine
     public partial class Texture2D
     {
         public void SetPixels32(Color32[] c) { }
+        public int mipmapCount => 1; public bool isReadable => true; public TextureFormat format => TextureFormat.RGBA32; public void Apply(bool updateMipmaps) { }
         public void Apply(bool updateMipmaps, bool makeNoLongerReadable) { }
     }
     public partial class Light { public float shadowStrength = 1f; }

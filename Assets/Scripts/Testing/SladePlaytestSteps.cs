@@ -17,6 +17,9 @@ public partial class SladePlaytest
             case "lookdiag":   // what materials, lights and volumes really are (look_*.txt) + lighting A/B pictures
                 yield return Step("lookdiag_title", 420f, LookDiagTitle()); yield return Step("main_menu", 120f, MainMenuBody()); yield return NewFarm("najd", false); yield return Step("lookdiag", 900f, LookDiagBody()); break;
             case "probe": case "probe_fields": yield return Step("probe", 900f, ProbeBody()); break;
+            case "perf":       // cost of every script in the real engine, memory, mornings
+                yield return ToMainMenu(false); yield return NewFarm("najd", false); if (UiOpen) yield return CloseAll();
+                yield return Step("first_day_card", 120f, CardBody()); yield return Step("perf", 900f, PerfBody()); break;
             case "smoke":      // menus, arrival film, first day, save + load
                 yield return ToMainMenu(true); yield return NewFarm("najd", true); yield return FirstDay(); yield return SaveLoad(); break;
             case "farm":       // well, greenhouse, hand and tractor field work, harvest, sell
