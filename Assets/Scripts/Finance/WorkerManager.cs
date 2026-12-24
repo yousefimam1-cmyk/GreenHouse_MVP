@@ -89,6 +89,7 @@ public class WorkerManager : MonoBehaviour
         timers[r] = workInterval;
         Save();
         GameEvents.RaiseCustom("hireWorker", 1f);
+        if (r == WorkerRole.Driver) GameEvents.RaiseCustom("hire_driver", 1f);
         FinText.Alert(FinText.T("{0} hired - wage {1} SAR a day", FinText.R(Def(r).nameKey), Def(r).wage));
     }
 

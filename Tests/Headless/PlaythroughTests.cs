@@ -212,6 +212,16 @@ sealed class PlayBot
                 if (c.good == "crops") return HarvestBeds() > 0f;
                 return Fields(c.good, true);
             }
+            // the systems that joined later: the bot pays the same price in time, clay, wood and money, not the walking in detail
+            case "craft_mud_brick": Do("dig clay, cut straw, fetch water", 110f); foreach (var g in new[] { "clay:3", "straw:1", "water:1" }) CraftStore.Add(g.Split(':')[0], int.Parse(g.Split(':')[1])); CraftStore.Take("clay", 3); CraftStore.Take("straw", 1); CraftStore.Take("water", 1); CraftStore.Count("craft", "mud_brick", 4); CraftStore.Add("mud_brick", 4); GameEvents.RaiseCustom("craft_mud_brick", 4f); Do("shape 4 mud bricks", 6f); return true;
+            case "build": Do("bring clay and set a wall part", 60f); GameEvents.RaiseCustom("build", 1f); return true;
+            case "restFire": Do("sit by the fire", 25f); GameEvents.RaiseCustom("restFire", 1f); return true;
+            case "project_house": return Buy("project_house") || Earn();
+            case "hire_driver": return Buy("worker_driver") || Earn();
+            case "buyVehicle": return Buy(Regions.CurrentId == "nile_delta" ? "vehicle_tuktuk" : "vehicle_motorbike") || Buy("vehicle_motorbike") || Earn();
+            case "reach_marqab": case "reach_barrage": Do("drive to " + t.Substring(6), 240f); GameEvents.RaiseCustom(t, 1f); return true;
+            case "fieldJobDone": Do("work the neighbour's field", 240f); using (Ledger.As(Ledger.Contracts)) Eco.AddMoney(400); GameEvents.RaiseCustom("fieldJobDone", 1f); return true;
+            case "faza_done": return false;
             case "buyFeed": return Buy("feed") || Earn();
             case "buyAnimal": return Buy("chicken") || Earn();
             case "collectProducts": if (AnimalPen.Instance.Waiting.Values.Sum() >= 1f) { AnimalPen.Instance.Collect(); Do("collect products", CWalk); return true; } return Pen();

@@ -211,9 +211,41 @@ static class StoryTests
 
 static class SpotTests
 {
+    // the new systems in the story: at the right place, old saves keep their mission, chapters keep theirs
+    static void Progress()
+    {
+        var mm = MissionManager.Instance; var cm = CampaignManager.Instance;
+        foreach (var region in new[] { "najd", "nile_delta" })
+        {
+            GameMenu.Instance.StartCareer(region, Career.Start.NewFarmer, Career.Economy.Normal); FakeEngine.Run(1f, 0.25f);
+            string pre = region == "najd" ? "p_" : "eg_p_"; var add = mm.Missions.Where(m => !string.IsNullOrEmpty(m.after)).ToList();
+            T.Check("Progress " + region + ": 9 missions join crafting, building, projects, driver, vehicle, place, field job and faz'a", add.Count == 9 && add.All(m => m.id.StartsWith(pre) && ArabicShaper.HasArabic(m.titleAr) && ArabicShaper.HasArabic(m.descAr) && !ArabicShaper.HasArabic(m.descEn)), add.Count + "");
+            T.Check("Progress " + region + ": each stands behind the mission it follows", add.All(m => Array.FindIndex(mm.Missions, x => x.id == m.id) > Array.FindIndex(mm.Missions, x => x.id == m.after)));
+            var plain = mm.Missions.Where(m => string.IsNullOrEmpty(m.after)).Select(m => m.id).ToList(); string bad = "";
+            for (int i = 0; i < plain.Count; i++)
+            {   // a save of the old chain: only the number was kept
+                SaveData.SetInt("mazraa.mission", i); SaveData.SetString("mazraa.missionId", ""); mm.GetType().GetMethod("Awake", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(mm, null);
+                if (mm.Current?.id != plain[i]) bad += i + " " + mm.Current?.id + "; ";
+            }
+            SaveData.SetInt("mazraa.mission", plain.Count); mm.GetType().GetMethod("Awake", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(mm, null);
+            T.Check("Progress " + region + ": every old save comes back to the same mission", bad == "" && mm.AllDone, bad);
+            int from; int end; string heads = ""; for (int c = 0; c < cm.Chapters.Length; c++) { cm.Range(c, out from, out end); heads += (from < mm.Missions.Length ? mm.Missions[from].id : "-") + " "; if (end <= from || (from < mm.Missions.Length && mm.Missions[from].id != plain[cm.Chapters[c].fromMission - 1])) bad += c + " "; }
+            T.Check("Progress " + region + ": chapters still begin with their own mission", bad == "", heads);
+            mm.ResetChain();
+        }
+        Loc.SetLanguage(Language.Arabic); string delta = Loc.Raw("Hire a driver"); GameMenu.Instance.StartCareer("najd", Career.Start.NewFarmer, Career.Economy.Normal); string najd = Loc.Raw("Hire a driver"); Loc.SetLanguage(Language.English);
+        T.Check("One text, two dialects: Egyptian in the Delta, Gulf in Najd, English untouched", delta != najd && ArabicShaper.HasArabic(delta) && ArabicShaper.HasArabic(najd) && Loc.Raw("Hire a driver") == "Hire a driver", delta + " / " + najd);
+    }
+
+    static void Beds()
+    {
+        var g = GameManager.Instance.Greenhouses[0]; var bed = g.Cropbeds[0]; Vector3 c = Vector3.zero; foreach (var b in g.Cropbeds) c += b.transform.position; c /= g.Cropbeds.Count;
+        T.Check("A bed is worked from inside its house, not through the wall", !InteractionController.OutsideHouse(c + Vector3.up * 1.6f, bed) && InteractionController.OutsideHouse(c + new Vector3(60f, 1.6f, 60f), bed));
+    }
+
     public static void Run()
     {
-        PlaythroughTests.Boot();
+        PlaythroughTests.Boot(); Beds(); Progress();
         GameMenu.Instance.StartCareer("najd", Career.Start.NewFarmer, Career.Economy.Normal); FakeEngine.Run(3f, 0.25f);
         var p = CozyFx.Player; Vector3 toField = FarmFields.Instance.Fields[0].center - p.position; toField.y = 0f;
         Vector3 see = Vector3.Lerp(FarmFields.Instance.Fields[0].center, GameManager.Instance.Greenhouses[0].transform.position, 0.6f) - p.position; see.y = 0f;
