@@ -597,7 +597,7 @@ public partial class OpenWorld : MonoBehaviour
         if (S.CanalDistance(p.x, p.z) < 6f + r) return false;
         if (S.PondRadius > 0f && Flat(p - S.Pond).magnitude < S.PondRadius + 2f) return false;
         foreach (var q in S.Pools) if (Flat(p - q.c).magnitude < q.r + 3f) return false;
-        foreach (var q in WorldPlan.Pads(L.Delta)) if (new Vector2(p.x - L.Center.x - q.x, p.z - L.Center.z - q.y).magnitude < q.z + r) return false;
+        foreach (var q in WorldPlan.Pads(L.Delta)) if (Flat(p - L.Center - new Vector3(q.x, 0f, q.y)).magnitude < q.z + r) return false;
         return true;
     }
 

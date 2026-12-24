@@ -357,6 +357,7 @@ namespace UnityEngine
     {
         public float x, y, z;
         public Vector3(float x, float y, float z = 0) { this.x = x; this.y = y; this.z = z; }
+        public static Vector3 MoveTowards(Vector3 a, Vector3 b, float m) { var d = b - a; float l = d.magnitude; return l <= m || l < 1e-9f ? b : a + d * (m / l); }
         public static Vector3 LerpUnclamped(Vector3 a, Vector3 b, float t) => new Vector3(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t);
         public static Vector3 Min(Vector3 a, Vector3 b) => new Vector3(Math.Min(a.x, b.x), Math.Min(a.y, b.y), Math.Min(a.z, b.z));
         public static Vector3 Max(Vector3 a, Vector3 b) => new Vector3(Math.Max(a.x, b.x), Math.Max(a.y, b.y), Math.Max(a.z, b.z));

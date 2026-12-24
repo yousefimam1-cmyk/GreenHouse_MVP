@@ -67,7 +67,7 @@ public static class WorldPlaces
     public static Material Glass => WorldMesh.Mat(new Color(0.16f, 0.22f, 0.26f), 0.85f);
     public static Material Rubber => WorldMesh.Mat(new Color(0.06f, 0.06f, 0.065f), 0.2f);
     public static Material Paint(float r, float g, float b, float s = 0.35f) => WorldMesh.Mat(new Color(r, g, b), s);
-    public static Material Glow(float r, float g, float b) => Build.Mat(new Color(r, g, b), 0.3f, 0f, new Color(r, g, b) * 1.6f);
+    public static Material Glow(float r, float g, float b) => global::Build.Mat(new Color(r, g, b), 0.3f, 0f, new Color(r, g, b) * 1.6f);
 
     // ------------------------------------------------------------------ parts
 
@@ -560,7 +560,7 @@ public static class WorldPlaces
         Slab(c, 0, 62f, 8f, 84f, Yard(false), 0.06f); Slab(c, 0, 88f, 26f, 14f, Gravel, 0.07f);
         NajdHouse(c, -24f, 52f, 8f, 7f, 3.7f, 180f + 0f, 1); NajdHouse(c, 26f, 48f, 8f, 7f, 3.7f, 180f, 3); NajdHouse(c, 44f, -6f, 7f, 6f, 3.5f, -90f, 0);
         // the spring's rock lip, falaj channels running out through the palms
-        Vector3 pool = Local(p, -600f, 1668f, p.mapCentre); Rocks(c.m, pool + V(0, -0.3f, -0f) + Vector3.Normalize(pool + V(0.01f, 0, 0)) * 21f, 6f, 18, c.rnd, Limestone);
+        Vector3 pool = Local(p, -600f, 1668f, p.mapCentre); Rocks(c.m, pool + V(0, -0.3f, -0f) + (pool + V(0.01f, 0, 0)).normalized * 21f, 6f, 18, c.rnd, Limestone);
         for (int i = 0; i < 5; i++)
         {
             float a = i * 72f + 20f; Vector3 d = Y(a) * Vector3.forward, s = pool + d * 23f; float len = 52f + (i % 2) * 24f; var q = Y(a);

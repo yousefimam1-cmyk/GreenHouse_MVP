@@ -27,8 +27,18 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q mono-complete
       - name: Headless gameplay tests
-        env: { MAZRAA_ONLY: '${{ inputs.only }}', MAZRAA_DIFF: '${{ inputs.diff }}' }
+        env: { MAZRAA_ONLY: '${{ inputs.only }}', MAZRAA_DIFF: '${{ inputs.diff }}', MAZRAA_WORLD_OUT: "${{ contains(inputs.only, 'WorldMap') && '/tmp/worldview' || '' }}" }
         run: bash Tests/Headless/run.sh
+      # pictures of the map and its places from the generated geometry (only=WorldMap)
+      - name: World pictures
+        if: always() && contains(inputs.only, 'WorldMap')
+        env: { MAZRAA_WORLD_OUT: /tmp/worldview }
+        run: |
+          which montage || sudo apt-get install -y -q imagemagick
+          python3 Tests/worldview/render.py || true
+      - uses: actions/upload-artifact@v4
+        if: always() && contains(inputs.only, 'WorldMap')
+        with: { name: worldview, path: /tmp/worldview/img, if-no-files-found: ignore }
       - name: Static checks (metas, GUIDs, scripts, Resources paths, data, translations)
         run: python3 Tests/static_tests.py .
 

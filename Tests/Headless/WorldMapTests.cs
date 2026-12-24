@@ -8,7 +8,7 @@ using UnityEngine;
 static class WorldMapTests
 {
     static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
-    static readonly string Out = Environment.GetEnvironmentVariable("MAZRAA_WORLD_OUT");
+    static readonly string Out = string.IsNullOrEmpty(Environment.GetEnvironmentVariable("MAZRAA_WORLD_OUT")) ? null : Environment.GetEnvironmentVariable("MAZRAA_WORLD_OUT");
 
     public static void Run()
     {
@@ -57,7 +57,7 @@ static class WorldMapTests
                 foreach (var q in new[] { r.path[i], r.path[i] + side, r.path[i] - side }) { float e = Math.Abs(w.TerrainY(q) - w.BaseY - r.profile[i]); if (e > lump && L.Nodes.All(n => Flat(n.pos - q).magnitude > 30f)) { lump = e; lumpAt = r.name + " " + (q - L.Center); } }
             }
         T.Check($"{N}: the ground is flat under every road (within 0.6 m of its profile)", lump < 0.6f, lump + " " + lumpAt);
-        var through = L.Roads.Where(r => !r.inCore && !r.ferry && !r.name.StartsWith("poi:")).SelectMany(r => r.path.Select(q => (r, q))).SelectMany(x => L.Pois.Where(p => p.kind != PoiKind.Farm && Flat(p.pos - x.q).magnitude < p.radius + x.r.width * 0.5f).Select(p => x.r.name + " through " + p.id)).Distinct().ToList();
+        var through = L.Roads.Where(r => !r.inCore && !r.ferry && !r.name.StartsWith("poi:")).SelectMany(r => r.path.Select(q => new { r, q })).SelectMany(x => L.Pois.Where(p => p.kind != PoiKind.Farm && Flat(p.pos - x.q).magnitude < p.radius + x.r.width * 0.5f).Select(p => x.r.name + " through " + p.id)).Distinct().ToList();
         T.Check($"{N}: no through road runs over a place", through.Count == 0, string.Join(", ", through));
         var clash = new List<string>();
         for (int i = 0; i < L.Pois.Count; i++) for (int j = i + 1; j < L.Pois.Count; j++) if (Flat(L.Pois[i].pos - L.Pois[j].pos).magnitude < L.Pois[i].radius + L.Pois[j].radius) clash.Add(L.Pois[i].id + "/" + L.Pois[j].id);
@@ -78,7 +78,7 @@ static class WorldMapTests
         var tri = w.PlaceTriangles; T.Check($"{N}: every place has a mesh inside its triangle budget (60k)", L.Pois.Where(p => WorldPlaces.Makes(p.kind)).All(p => tri[p.id] > 400 && tri[p.id] < 60000), string.Join(" ", tri.Select(k => k.Key + ":" + k.Value)));
         T.Check($"{N}: every new place has something to do and somebody there", plan.All(d => PlaceActions.All.Any(a => a.place == d.id) && OpenWorld.Peopled.Contains(d.id)));
         T.Check($"{N}: every activity speaks Arabic", PlaceActions.All.All(a => Loc.HasTranslation(a.en) && a.replyAr.Any(c => c >= 0x600)), string.Join(",", PlaceActions.All.Where(a => !Loc.HasTranslation(a.en)).Select(a => a.en)));
-        var goods = PlaceActions.All.Where(a => plan.Any(d => d.id == a.place) && a.good != null && (a.what == PlaceAction.Do.Buy || a.what == PlaceAction.Do.Sell)).SelectMany(a => a.good.Split(',').Select(g => (a, g))).Where(x => EconomyManager.Instance.Good(x.g) == null).Select(x => x.a.place + ":" + x.g).ToList();
+        var goods = PlaceActions.All.Where(a => plan.Any(d => d.id == a.place) && a.good != null && (a.what == PlaceAction.Do.Buy || a.what == PlaceAction.Do.Sell)).SelectMany(a => a.good.Split(',').Select(g => new { a, g })).Where(x => EconomyManager.Instance.Good(x.g) == null).Select(x => x.a.place + ":" + x.g).ToList();
         T.Check($"{N}: goods of the activities exist", goods.Count == 0, string.Join(",", goods));
         // activity spots stand on free ground, not inside a wall
         var inWall = new List<string>();
