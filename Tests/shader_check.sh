@@ -8,7 +8,10 @@ if [ ! -d pk ]; then
   (cd pk && GIT_LFS_SKIP_SMUDGE=1 git sparse-checkout set --no-cone '/Packages/com.unity.render-pipelines.core/**/*.hlsl' '/Packages/com.unity.render-pipelines.high-definition/Runtime/**/*.hlsl' '/Packages/com.unity.render-pipelines.high-definition-config/Runtime/*')
 fi
 if [ ! -d dxc ]; then
-  mkdir dxc && gh release download -R microsoft/DirectXShaderCompiler -p 'linux_dxc*x86_64*.tar.gz' -O dxc.tgz && tar xzf dxc.tgz -C dxc
+  # the newest release does not always carry a Linux build: take the first of the last ten that does
+  for tag in $(gh release list -R microsoft/DirectXShaderCompiler -L 10 --json tagName -q '.[].tagName'); do
+    if gh release download "$tag" -R microsoft/DirectXShaderCompiler -p 'linux_dxc*.tar.gz' -O dxc.tgz --clobber 2>/dev/null; then echo "DXC $tag"; mkdir dxc; tar xzf dxc.tgz -C dxc; break; fi
+  done
 fi
 python3 - "$root" "$w" <<'P'
 import glob, os, re, shutil, subprocess, sys
