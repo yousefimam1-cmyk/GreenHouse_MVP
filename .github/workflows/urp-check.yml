@@ -57,7 +57,7 @@ jobs:
           - { scenario: smoke, tier: 1 }
           - { scenario: smoke, tier: 0 }
           - { scenario: delta, tier: 1 }
-          - { scenario: clip_night, tier: 2 }
+          - { scenario: look, tier: 2 }
     steps:
       - uses: actions/checkout@v4
         with:

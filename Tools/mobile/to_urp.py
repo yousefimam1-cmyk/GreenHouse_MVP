@@ -127,8 +127,8 @@ def convert(path, m, textures, warn):
     if look and m.name == 'Water':
         return material('Water', guid_of('MobileWater.shader'), queue=3000, tag='Transparent', version=False, floats={'_Smoothness': m.f('_Smoothness', 0.86), '_WaveScale': 1.8, '_WaveStrength': 0.5}, colors={'_BaseColor': m.colors['_BaseColor']})
     if m.shader == HDRP_TERRAIN:
-        kw = [k for k in m.keywords if k in ('_NORMALMAP', '_TERRAIN_INSTANCED_PERPIXEL_NORMAL')]   # no mask maps on phones: MobileLook.RefreshBasemap
-        return material(m.name, URP_TERRAIN, kw, version=False, floats={'_EnableHeightBlend': 0, '_EnableInstancedPerPixelNormal': m.f('_EnableInstancedPerPixelNormal', 1)})
+        kw = [k for k in m.keywords if k == '_NORMALMAP']   # no mask maps on phones: MobileLook.RefreshBasemap
+        return material(m.name, URP_TERRAIN, kw, version=False, floats={'_EnableHeightBlend': 0, '_EnableInstancedPerPixelNormal': 0})
     clear = m.f('_SurfaceType', 0) > 0.5
     cut = m.f('_AlphaCutoffEnable', 0) > 0.5
     fl = dict(TRANSPARENT if clear else OPAQUE)
