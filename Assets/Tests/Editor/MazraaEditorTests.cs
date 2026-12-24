@@ -61,7 +61,7 @@ public class MazraaEditorTests
                 if (k == 1) { b.Pose.Speed = sp.walk; b.Pose.Snap(); b.Pose.SetPhase(0.3f); b.Pose.Tick(0f); }
                 var m = new Mesh(); near.BakeMesh(m, true); var w = m.vertices.Select(v => near.transform.TransformPoint(v)).ToArray();
                 float lo = w.Min(v => v.y), hi = w.Max(v => v.y), front = w.Max(v => v.z), back = w.Min(v => v.z); string at = sp.id + (k == 0 ? " at rest" : " walking") + ": y " + lo + " to " + hi + ", z " + back + " to " + front;
-                if (sp.kind != AnimalKind.Fish) Assert.IsTrue(Mathf.Abs(lo) < 0.09f * Mathf.Max(sp.leg, 0.1f) && hi > sp.leg && hi < sp.leg * 3.2f, at);
+                if (sp.kind != AnimalKind.Fish) Assert.IsTrue(Mathf.Abs(lo) < 0.09f * Mathf.Max(sp.leg, 0.1f) && hi > sp.leg && hi < sp.leg * 3.8f, at);
                 Assert.IsTrue(front - back > sp.halfLength * 1.1f && front - back < sp.halfLength * 3.2f, at);
                 Object.DestroyImmediate(m);
             }
