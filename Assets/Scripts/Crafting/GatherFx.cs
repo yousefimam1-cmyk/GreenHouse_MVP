@@ -22,7 +22,7 @@ public class GatherFx
         audio.playOnAwake = false; audio.spatialBlend = 1f; audio.minDistance = 2f; audio.maxDistance = 30f;
         for (int i = 0; i < Chips; i++)
         {
-            var g = Build.Part(PrimitiveType.Cube, root.transform, Vector3.zero, Vector3.one * 0.05f, Build.Mat(Color.gray, 0.1f), "Chip");
+            var g = Build.Part(PrimitiveType.Cube, root.transform, Vector3.zero, Vector3.one * 0.05f, Build.Mat(new Color(0.5f, 0.5f, 0.5f), 0.1f), "Chip");
             chip[i] = g.transform; look[i] = g.GetComponent<MeshRenderer>(); g.SetActive(false);
         }
     }
