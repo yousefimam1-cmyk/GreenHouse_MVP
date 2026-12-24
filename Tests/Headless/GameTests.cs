@@ -2956,10 +2956,9 @@ static class DrivingTests
         // ---- cruise control + limiter (also fuel by load)
         truck.SurfaceOverride = DriveSurface.DirtRoad; truck.RefreshSurface();
         Stop(truck); Step(truck, 3f, 1f);
-        foreach (var nb in UnityEngine.Object.FindObjectsByType<NpcBump>(FindObjectsSortMode.None)) nb.enabled = false;   // bumping into someone in the yard slows the truck: not the question here
+        float whenPressed = truck.Speed;   // someone in the yard may slow the truck in the same frame
         PressKey(kb.yKey);
-        foreach (var nb in UnityEngine.Object.FindObjectsByType<NpcBump>(FindObjectsSortMode.None)) nb.enabled = true;
-        T.Check("Driving: Y sets cruise control at the current speed", truck.Assist.Cruise == CruiseMode.Cruise && Math.Abs(truck.Assist.CruiseSpeed - truck.Speed) < 0.6f, truck.Assist.CruiseSpeed + " vs " + truck.Speed);
+        T.Check("Driving: Y sets cruise control at the current speed", truck.Assist.Cruise == CruiseMode.Cruise && Math.Abs(truck.Assist.CruiseSpeed - whenPressed) < 0.6f, truck.Assist.CruiseSpeed + " vs " + whenPressed);
         truck.Assist.SetCruise(CruiseMode.Cruise, 30f / 3.6f);
         Step(truck, 15f, 0f);
         float fuelA = truck.Fuel; Step(truck, 10f, 0f); float useEmpty = fuelA - truck.Fuel;
