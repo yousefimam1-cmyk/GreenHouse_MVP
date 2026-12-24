@@ -75,7 +75,7 @@ public class FieldDriver : MonoBehaviour
 
     private Tractor tractor;
     private FieldCourse course;
-    private int line, dir = 1, sweeps;
+    private int line, dir = 1, sweeps, tries;
     private float owed, stuck, waitTimer, stepTime;
     private bool subscribed;
     private readonly HashSet<FieldTool> did = new HashSet<FieldTool>();   // "everything it needs": each job once, never round and round
@@ -183,7 +183,7 @@ public class FieldDriver : MonoBehaviour
     {
         var product = Product;
         course = FieldCourse.Build(Field, FarmTools.Width(FarmTools.ImplementOf(Tool)), i => FieldWork.Needs(Field, i, Tool, product));
-        line = 0;
+        line = 0; tries = 0;
         if (course.offsets.Count == 0) return false;
         if (tractor != null)
         {   // begin at the corner next to the tractor
@@ -264,10 +264,13 @@ public class FieldDriver : MonoBehaviour
         stuck = Mathf.Abs(v.Speed) < 0.25f ? stuck + dt : 0f;
         if (stuck > 4f || (Now != Step.Line && stepTime > 40f) || stepTime > 40f + course.half * 2f)
         {
-            Rescues++;
+            Rescues++; tries++;
             tractor.SetLowered(false);
             FarmTools.ResetPass(tractor);
-            tractor.RescueTo(course.World(across, (edge - 1f) * dir), heading);
+            if (tries > 3) { NextLine(); return o; }             // no way through here: the rest first, the end report says what is left
+            // something stands at the end of the line: work it from there, starting inside the field with the implement at the edge
+            if (Now == Step.Line && tries != 2) { dir = -dir; heading = course.YawOf(dir); tractor.RescueTo(course.World(across, (edge - 0.2f) * dir), heading); }
+            else tractor.RescueTo(course.World(across, (edge - 1f) * dir), heading);
             Go(Step.Line);
         }
         return o;
@@ -320,7 +323,7 @@ public class FieldDriver : MonoBehaviour
 
     private void NextLine()
     {
-        line++; dir = -dir;
+        line++; dir = -dir; tries = 0;
         if (line < course.offsets.Count) { Go(Step.Approach); return; }
         int left;
         float done = FieldWork.Done(Field, Tool, Product, out left);
