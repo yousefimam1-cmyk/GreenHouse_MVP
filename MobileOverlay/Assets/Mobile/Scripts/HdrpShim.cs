@@ -36,7 +36,7 @@ namespace UnityEngine.Rendering.HighDefinition
     [SupportedOnRenderPipeline(typeof(MazraaHdrpOnly))]
     public class GradientSky : VolumeComponent
     {
-        public HdParam<Color> top = new HdParam<Color>(Color.blue), middle = new HdParam<Color>(new Color(0.3f, 0.7f, 1f)), bottom = new HdParam<Color>(Color.white);
+        public HdParam<Color> top = new HdParam<Color>(new Color(0f, 0f, 1f)), middle = new HdParam<Color>(new Color(0.3f, 0.7f, 1f)), bottom = new HdParam<Color>(Color.white);
         public HdParam<float> gradientDiffusion = new HdParam<float>(1f), multiplier = new HdParam<float>(1f), exposure = new HdParam<float>(0f);
     }
     [SupportedOnRenderPipeline(typeof(MazraaHdrpOnly))]
@@ -155,7 +155,7 @@ namespace UnityEngine.Rendering.HighDefinition
         [NonSerialized] public bool allowDynamicResolution, customRenderingSettings;
         [NonSerialized] public ClearColorMode clearColorMode;
         [NonSerialized] public Color backgroundColorHDR;
-        [NonSerialized] public LayerMask volumeLayerMask = 1;
+        [NonSerialized] public LayerMask volumeLayerMask;
         [NonSerialized] public FrameSettingsOverrideMask renderingPathCustomFrameSettingsOverrideMask = new FrameSettingsOverrideMask();
         [NonSerialized] public FrameSettings renderingPathCustomFrameSettings = new FrameSettings();
     }

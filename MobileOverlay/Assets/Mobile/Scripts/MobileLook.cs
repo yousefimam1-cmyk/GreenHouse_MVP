@@ -44,8 +44,7 @@ public class MobileLook : MonoBehaviour
     private float slowTimer, governorTimer, frameSum;
     private int frameCount;
     private float governor = 1f;   // 0 = minLines .. 1 = lines
-    private Material terrainLow;
-    private readonly List<KeyValuePair<Terrain, Material>> terrainOriginal = new List<KeyValuePair<Terrain, Material>>();
+    private Material terrainLow, terrainDetail;
     private bool fogHeld, heldFog; private Color heldColor; private float heldDensity;
 
     /// <summary>Picture height the 3D scene is drawn at now (tests, overlay).</summary>
@@ -369,17 +368,22 @@ public class MobileLook : MonoBehaviour
             if (t.heightmapPixelError < lim.pixelError) t.heightmapPixelError = lim.pixelError;
             if (t.basemapDistance > lim.basemap) t.basemapDistance = lim.basemap;
             RefreshBasemap(t);
-            // Low: albedo only (a third of the texture reads)
-            if (!lim.terrainDetail && terrainLow != null)
-            {
-                if (t.materialTemplate == terrainLow) continue;
-                terrainOriginal.RemoveAll(k => k.Key == null || k.Key == t);
-                terrainOriginal.Add(new KeyValuePair<Terrain, Material>(t, t.materialTemplate));
-                t.materialTemplate = terrainLow;
-            }
-            else if (t.materialTemplate == terrainLow)
-                foreach (var k in terrainOriginal) if (k.Key == t && k.Value != null) t.materialTemplate = k.Value;
+            // Low: albedo only. The others get their own copy of the game's material, set after RefreshBasemap has taken the mask maps
+            // off: a new material is what makes Unity bake the far ground again (SetBaseMapDirty alone left the scene terrain black).
+            var want = lim.terrainDetail ? DetailMaterial(t.materialTemplate) : terrainLow;
+            if (want != null && t.materialTemplate != want) t.materialTemplate = want;
         }
+    }
+
+    private Material DetailMaterial(Material now)
+    {
+        if (terrainDetail == null)
+        {
+            var src = Resources.Load<Material>(GroundLook.TerrainMaterial);
+            if (src == null || src.shader == null || !src.shader.isSupported) return now;
+            terrainDetail = new Material(src) { name = "Terrain (phone)" };
+        }
+        return terrainDetail;
     }
 
     private struct Dressed { public TerrainLayer layer; public Material material; public int again; }
