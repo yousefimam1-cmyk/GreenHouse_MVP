@@ -57,7 +57,7 @@ namespace UnityEngine.InputSystem
 }
 namespace UnityEngine.Rendering
 {
-    public class VolumeParameter<T> { public T value; public void Override(T v) { value = v; } }
+    public class VolumeParameter<T> { public bool overrideState; public T value; public void Override(T v) { value = v; } }
     public class VolumeComponent : ScriptableObject { public bool active = true; }
     public class VolumeProfile : ScriptableObject
     {

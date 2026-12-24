@@ -3,7 +3,7 @@
 // (real HDRP uses BoolParameter, MinFloatParameter... which all have .value and .Override). Rendering is inert.
 namespace UnityEngine
 {
-    public partial struct Color { public Color linear => this; }
+    public partial struct Color { public float maxColorComponent => Mathf.Max(r, Mathf.Max(g, b)); public Color linear => this; }
     public partial class Material
     {
         public readonly System.Collections.Generic.Dictionary<string, string> tags = new System.Collections.Generic.Dictionary<string, string>();
@@ -26,13 +26,15 @@ namespace UnityEngine.Rendering.HighDefinition
     public enum SkyType { HDRI = 1, Procedural = 2, Gradient = 3, PhysicallyBased = 4 }
     public enum FogColorMode { ConstantColor, SkyColor }
     public enum ExposureMode { Fixed = 0, Automatic = 1, UsePhysicalCamera = 3, CurveMapping = 4, AutomaticHistogram = 5 }
-    public class VisualEnvironment : VolumeComponent { public VolumeParameter<int> skyType, cloudType; }
+    public enum SkyAmbientMode { Static, Dynamic }
+    public class VisualEnvironment : VolumeComponent { public VolumeParameter<int> skyType, cloudType; public VolumeParameter<SkyAmbientMode> skyAmbientMode; }
+    public class GradientSky : VolumeComponent { public VolumeParameter<Color> top, middle, bottom; public VolumeParameter<float> gradientDiffusion, multiplier, exposure; }
     public class PhysicallyBasedSky : VolumeComponent { }
-    public class VolumetricClouds : VolumeComponent { public VolumeParameter<bool> enable; }
+    public class VolumetricClouds : VolumeComponent { public enum CloudPresets { Sparse, Cloudy, Overcast, Stormy, Custom } public CloudPresets cloudPreset; public VolumeParameter<float> densityMultiplier, shapeFactor, erosionFactor, shapeScale, erosionScale; public VolumeParameter<bool> enable; }
     public class Fog : VolumeComponent
     {
         public VolumeParameter<bool> enabled, enableVolumetricFog; public VolumeParameter<float> meanFreePath, baseHeight, maximumHeight;
-        public VolumeParameter<FogColorMode> colorMode; public VolumeParameter<Color> color;
+        public VolumeParameter<FogColorMode> colorMode; public VolumeParameter<Color> color, tint;
     }
     public class Exposure : VolumeComponent { public VolumeParameter<ExposureMode> mode; public VolumeParameter<float> fixedExposure, compensation; }
     public class ScreenSpaceAmbientOcclusion : VolumeComponent { public VolumeParameter<float> intensity; }
@@ -59,5 +61,5 @@ namespace UnityEngine.Rendering.HighDefinition
         public FrameSettingsOverrideMask renderingPathCustomFrameSettingsOverrideMask;
         public FrameSettings renderingPathCustomFrameSettings = new FrameSettings();
     }
-    public class HDAdditionalLightData : MonoBehaviour { public int shadowResolution; public void SetShadowResolution(int r) => shadowResolution = r; public void SetShadowResolutionOverride(bool o) { } }
+    public class HDAdditionalLightData : MonoBehaviour { public bool affectsVolumetric = true; public float volumetricDimmer = 1f; public int shadowResolution; public void SetShadowResolution(int r) => shadowResolution = r; public void SetShadowResolutionOverride(bool o) { } }
 }

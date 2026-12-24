@@ -140,7 +140,7 @@ namespace UnityEngine
         public Vector4 diffuseRemapMin = Vector4.zero, diffuseRemapMax = Vector4.one, maskMapRemapMin = Vector4.zero, maskMapRemapMax = Vector4.one;
     }
     public partial class Terrain
-    {
+    { public float detailObjectDensity = 1f;
         public static Terrain[] activeTerrains => FindObjectsByType<Terrain>(FindObjectsSortMode.None);
         public Material materialTemplate;
         public float basemapDistance = 1000f, detailObjectDistance = 80f;
@@ -171,13 +171,14 @@ namespace UnityEngine
     // ------------------------------------------------------------------ instanced drawing, culling, probes
     public struct RenderParams
     {
+        public uint renderingLayerMask; public UnityEngine.Rendering.LightProbeUsage lightProbeUsage; public MaterialPropertyBlock matProps;
         public Material material;
         public int layer;
         public Bounds worldBounds;
         public Camera camera;
         public Rendering.ShadowCastingMode shadowCastingMode;
         public bool receiveShadows;
-        public RenderParams(Material mat) { material = mat; layer = 0; worldBounds = default; camera = null; shadowCastingMode = Rendering.ShadowCastingMode.On; receiveShadows = true; }
+        public RenderParams(Material mat) : this() { material = mat; layer = 0; worldBounds = default; camera = null; shadowCastingMode = Rendering.ShadowCastingMode.On; receiveShadows = true; }
     }
     public static class Graphics
     {
@@ -324,4 +325,10 @@ namespace UnityEngine.Rendering.HighDefinition
 {
     using UnityEngine.Rendering;
     public class ShadowsMidtonesHighlights : VolumeComponent { public VolumeParameter<UnityEngine.Vector4> shadows, midtones, highlights; }
+}
+
+namespace UnityEngine.Rendering { public struct SphericalHarmonicsL2 { } public enum LightProbeUsage { Off = 0, BlendProbes = 1, CustomProvided = 4 } public enum LightUnit { Lumen, Candela, Lux, Nits, Ev100 } }
+namespace UnityEngine
+{
+    public class MaterialPropertyBlock { public void CopySHCoefficientArraysFrom(UnityEngine.Rendering.SphericalHarmonicsL2[] sh) { } }
 }

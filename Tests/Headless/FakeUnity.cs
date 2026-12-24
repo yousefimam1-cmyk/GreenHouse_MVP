@@ -260,6 +260,7 @@ namespace UnityEngine
         public Coroutine StartCoroutine(IEnumerator e) { FakeEngine.Coroutines.Add((this, e, Time.time)); return new Coroutine(); }
     }
     public class Coroutine { }
+    public class WaitForSecondsRealtime { public float seconds; public WaitForSecondsRealtime(float s) { seconds = s; } }
     public class WaitForSeconds { public float seconds; public WaitForSeconds(float s) { seconds = s; } }
     public class ScriptableObject : Object
     {
@@ -497,6 +498,7 @@ namespace UnityEngine
         public static float Floor(float v) => (float)Math.Floor(v);
         public static float Pow(float a, float b) => (float)Math.Pow(a, b);
         public static float InverseLerp(float a, float b, float v) => a == b ? 0 : Clamp01((v - a) / (b - a));
+        public static float Asin(float v) => (float)Math.Asin(v);
         public static float Atan2(float y, float x) => (float)Math.Atan2(y, x);
         public static float PerlinNoise(float x, float y) => 0.5f + 0.25f * (float)(Math.Sin(x * 1.7 + y * 0.3) + Math.Sin(y * 1.3 - x * 0.2)) * 0.5f;
     }
@@ -764,8 +766,8 @@ namespace UnityEngine
     }
     public enum LightType { Spot, Directional, Point }
     public enum LightShadows { None, Hard, Soft }
-    public partial class Light : Behaviour { public LightType type; public float intensity = 1, range, spotAngle; public Color color; public LightShadows shadows; }
-    public static class RenderSettings { public static Light sun; public static float ambientIntensity = 1; public static Color ambientLight; public static Material skybox; public static bool fog; public static float fogDensity = 0.01f; public static Color fogColor; public static FogMode fogMode = FogMode.Exponential; }
+    public partial class Light : Behaviour { public UnityEngine.Rendering.LightUnit lightUnit; public LightType type; public float intensity = 1, range, spotAngle; public Color color; public LightShadows shadows; }
+    public static class RenderSettings { public static UnityEngine.Rendering.SphericalHarmonicsL2 ambientProbe; public static Light sun; public static float ambientIntensity = 1; public static Color ambientLight; public static Material skybox; public static bool fog; public static float fogDensity = 0.01f; public static Color fogColor; public static FogMode fogMode = FogMode.Exponential; }
     public enum FogMode { Linear = 1, Exponential = 2, ExponentialSquared = 3 }
     public class Camera : Behaviour
     {

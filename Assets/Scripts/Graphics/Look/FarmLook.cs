@@ -34,8 +34,8 @@ public static class FarmLook
                 if (r == null || !done.Add(r.GetInstanceID())) continue;
                 var mf = r.GetComponent<MeshFilter>();
                 var m = r.sharedMaterial;
-                if (mf == null || mf.sharedMesh == null || m == null || r.sharedMaterials.Length != 1) continue;
-                string mesh = mf.sharedMesh.name;
+                if (mf == null || mf.sharedMesh == null || m == null || r.sharedMaterials == null || r.sharedMaterials.Length != 1) continue;
+                string mesh = mf.sharedMesh.name ?? "";
                 if (!mesh.StartsWith("Cube") && !mesh.StartsWith("Cylinder")) continue;
                 if (m.renderQueue >= 2450 || Rp.GetBaseMap(m) != null) continue;                      // cut-out / glass / already textured
                 if (m.HasProperty("_Metallic") && m.GetFloat("_Metallic") > 0.3f) continue;          // metal keeps its shine
