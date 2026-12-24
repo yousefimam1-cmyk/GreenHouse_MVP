@@ -136,11 +136,12 @@ public class PlayerLife : MonoBehaviour
         bool jump = inputs != null && inputs.jump;
         lastJump = jump;
         float day = WorldClock.Instance != null ? WorldClock.Instance.secondsPerDay : 360f;
-        Model.Tick(dt, moving, wantSprint && canSprint, IsCrouching, HeatNow(), CarryKg, dt / Mathf.Max(1f, day));
+        if (!GameSettings.BodyNeeds) Model.Reset();   // Settings > Game: no thirst
+        else Model.Tick(dt, moving, wantSprint && canSprint, IsCrouching, HeatNow(), CarryKg, dt / Mathf.Max(1f, day));
         canSprint = MoveRules.CanSprint(CarryKg, IsCrouching);
         if (!canSprint && inputs != null && inputs.sprint) inputs.sprint = false;
         SprintAllowed = canSprint;
-        SpeedFactor = MoveRules.SpeedFactor(CarryKg, IsCrouching);
+        SpeedFactor = MoveRules.SpeedFactor(CarryKg, IsCrouching) * PlayerNeeds.SpeedMul;
         AccelerationFactor = MoveRules.Acceleration(CarryKg);
         Crouching = IsCrouching;
         JumpAllowed = !IsCrouching && CarryKg < MoveRules.NoSprintKg;
@@ -272,7 +273,7 @@ public class PlayerLife : MonoBehaviour
             }
             default:
             {
-                if (WaterSourceNear() != null) { Model.Drink(); Save(); return Loc.T("You drink cool water"); }
+                if (WaterSourceNear() != null) { Model.Drink(); Save(); if (CraftPage.WaterNear) CraftPage.DoWater(); return Loc.T("You drink cool water"); }
                 return Loc.T("Nothing to do here - pick a tool with [,] [.]");
             }
         }

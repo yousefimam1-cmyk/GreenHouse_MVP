@@ -1,0 +1,61 @@
+{
+ "notes": "Handmade goods (Data/Crafting/items.json 'good'). They only get here when the player sends crafted things to the market store; raw materials never do.",
+ "goods": [
+  {
+   "id": "craft_basket",
+   "nameEn": "Palm basket",
+   "nameAr": "زبيل",
+   "unitEn": "pcs",
+   "unitAr": "قطعة",
+   "price": 30,
+   "weight": 1.0
+  },
+  {
+   "id": "craft_clay_jar",
+   "nameEn": "Clay jar",
+   "nameAr": "جرة فخار",
+   "unitEn": "pcs",
+   "unitAr": "قطعة",
+   "price": 34,
+   "weight": 1.0
+  },
+  {
+   "id": "craft_cloth",
+   "nameEn": "Woven cloth",
+   "nameAr": "قماش سدو",
+   "unitEn": "pcs",
+   "unitAr": "قطعة",
+   "price": 105,
+   "weight": 1.0
+  },
+  {
+   "id": "craft_lantern",
+   "nameEn": "Copper lantern",
+   "nameAr": "فانوس نحاس",
+   "unitEn": "pcs",
+   "unitAr": "قطعة",
+   "price": 120,
+   "weight": 1.0
+  },
+  {
+   "id": "craft_coffee_pot",
+   "nameEn": "Coffee pot",
+   "nameAr": "دلّة نحاس",
+   "unitEn": "pcs",
+   "unitAr": "قطعة",
+   "price": 135,
+   "weight": 1.0
+  },
+  {
+   "id": "craft_date_syrup",
+   "nameEn": "Date syrup",
+   "nameAr": "دبس تمر",
+   "unitEn": "pcs",
+   "unitAr": "قطعة",
+   "price": 46,
+   "weight": 1.0
+  }
+ ],
+ "animals": [],
+ "fieldCrops": []
+}

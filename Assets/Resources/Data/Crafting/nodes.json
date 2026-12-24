@@ -1,0 +1,394 @@
+{
+ "notes": "Gathering spots (Scripts/Crafting/GatherNodes). health = work needed (a stone tool does 1 per hit, bare hands 0.5 where 'bare' is true; a hit on the bright mark counts 1.5). where: any, dry, sand, rock, water, grove, salt. perCell = average spots per 60 m cell. regrowDays: a spot comes back after this many days (twice as fast when at least a third of its patch was left standing; stone and scrap surface somewhere else in the cell).",
+ "nodes": [
+  {
+   "id": "fallen_palm",
+   "nameEn": "Fallen palm",
+   "nameAr": "نخلة طايحة",
+   "tool": "axe",
+   "minTier": 1,
+   "health": 8,
+   "bare": false,
+   "yields": [
+    {
+     "item": "palm_trunk",
+     "min": 3,
+     "max": 5,
+     "chance": 1.0
+    },
+    {
+     "item": "palm_fibre",
+     "min": 2,
+     "max": 4,
+     "chance": 1.0
+    }
+   ],
+   "fx": "wood",
+   "where": "grove",
+   "perCell": 0.35,
+   "regrowDays": 12,
+   "regions": [],
+   "r": 0.45,
+   "g": 0.33,
+   "b": 0.22,
+   "nameEg": "نخلة واقعة"
+  },
+  {
+   "id": "palm_skirt",
+   "nameEn": "Dry palm fronds",
+   "nameAr": "سعف يابس",
+   "tool": "sickle",
+   "minTier": 0,
+   "health": 3,
+   "bare": true,
+   "yields": [
+    {
+     "item": "palm_frond",
+     "min": 4,
+     "max": 6,
+     "chance": 1.0
+    },
+    {
+     "item": "palm_fibre",
+     "min": 2,
+     "max": 3,
+     "chance": 1.0
+    }
+   ],
+   "fx": "plant",
+   "where": "grove",
+   "perCell": 1.0,
+   "regrowDays": 3,
+   "regions": [],
+   "r": 0.62,
+   "g": 0.52,
+   "b": 0.3,
+   "nameEg": "جريد ناشف"
+  },
+  {
+   "id": "deadwood",
+   "nameEn": "Dead acacia",
+   "nameAr": "سمرة يابسة",
+   "tool": "axe",
+   "minTier": 0,
+   "health": 6,
+   "bare": true,
+   "yields": [
+    {
+     "item": "wood",
+     "min": 5,
+     "max": 8,
+     "chance": 1.0
+    }
+   ],
+   "fx": "wood",
+   "where": "dry",
+   "perCell": 0.8,
+   "regrowDays": 6,
+   "regions": [],
+   "r": 0.4,
+   "g": 0.32,
+   "b": 0.25,
+   "nameEg": "شجرة ناشفة"
+  },
+  {
+   "id": "twigs",
+   "nameEn": "Fallen twigs",
+   "nameAr": "عيدان",
+   "tool": "",
+   "minTier": 0,
+   "health": 1,
+   "bare": true,
+   "yields": [
+    {
+     "item": "wood",
+     "min": 1,
+     "max": 2,
+     "chance": 1.0
+    }
+   ],
+   "fx": "wood",
+   "where": "any",
+   "perCell": 1.2,
+   "regrowDays": 2,
+   "regions": [],
+   "r": 0.45,
+   "g": 0.36,
+   "b": 0.27
+  },
+  {
+   "id": "loose_stone",
+   "nameEn": "Loose stones",
+   "nameAr": "حصى",
+   "tool": "",
+   "minTier": 0,
+   "health": 1,
+   "bare": true,
+   "yields": [
+    {
+     "item": "stone",
+     "min": 1,
+     "max": 3,
+     "chance": 1.0
+    }
+   ],
+   "fx": "stone",
+   "where": "any",
+   "perCell": 1.2,
+   "regrowDays": 3,
+   "regions": [],
+   "r": 0.6,
+   "g": 0.55,
+   "b": 0.48,
+   "nameEg": "زلط"
+  },
+  {
+   "id": "rock",
+   "nameEn": "Rock outcrop",
+   "nameAr": "صخرة",
+   "tool": "pick",
+   "minTier": 1,
+   "health": 8,
+   "bare": false,
+   "yields": [
+    {
+     "item": "stone",
+     "min": 7,
+     "max": 11,
+     "chance": 1.0
+    }
+   ],
+   "fx": "stone",
+   "where": "rock",
+   "perCell": 0.7,
+   "regrowDays": 10,
+   "regions": [],
+   "r": 0.62,
+   "g": 0.54,
+   "b": 0.44
+  },
+  {
+   "id": "gypsum_seam",
+   "nameEn": "White gypsum seam",
+   "nameAr": "عرق جبس",
+   "tool": "pick",
+   "minTier": 1,
+   "health": 7,
+   "bare": false,
+   "yields": [
+    {
+     "item": "gypsum",
+     "min": 4,
+     "max": 6,
+     "chance": 1.0
+    },
+    {
+     "item": "stone",
+     "min": 1,
+     "max": 2,
+     "chance": 1.0
+    }
+   ],
+   "fx": "stone",
+   "where": "rock",
+   "perCell": 0.25,
+   "regrowDays": 12,
+   "regions": [
+    "najd"
+   ],
+   "r": 0.9,
+   "g": 0.88,
+   "b": 0.84
+  },
+  {
+   "id": "scrap",
+   "nameEn": "Old machine wreck",
+   "nameAr": "خردة مكاين",
+   "tool": "pick",
+   "minTier": 1,
+   "health": 7,
+   "bare": false,
+   "yields": [
+    {
+     "item": "iron_scrap",
+     "min": 3,
+     "max": 5,
+     "chance": 1.0
+    },
+    {
+     "item": "copper_scrap",
+     "min": 1,
+     "max": 2,
+     "chance": 0.45
+    }
+   ],
+   "fx": "metal",
+   "where": "any",
+   "perCell": 0.16,
+   "regrowDays": 14,
+   "regions": [],
+   "r": 0.45,
+   "g": 0.28,
+   "b": 0.2,
+   "nameEg": "مكنة خردة"
+  },
+  {
+   "id": "reed_bed",
+   "nameEn": "Reed bed",
+   "nameAr": "قصب بري",
+   "tool": "sickle",
+   "minTier": 0,
+   "health": 3,
+   "bare": true,
+   "yields": [
+    {
+     "item": "reed",
+     "min": 5,
+     "max": 8,
+     "chance": 1.0
+    }
+   ],
+   "fx": "plant",
+   "where": "water",
+   "perCell": 1.4,
+   "regrowDays": 3,
+   "regions": [],
+   "r": 0.55,
+   "g": 0.6,
+   "b": 0.32,
+   "nameEg": "بوص"
+  },
+  {
+   "id": "grass",
+   "nameEn": "Dry grass",
+   "nameAr": "حشيش يابس",
+   "tool": "sickle",
+   "minTier": 0,
+   "health": 2,
+   "bare": true,
+   "yields": [
+    {
+     "item": "straw",
+     "min": 3,
+     "max": 5,
+     "chance": 1.0
+    }
+   ],
+   "fx": "plant",
+   "where": "any",
+   "perCell": 1.6,
+   "regrowDays": 2,
+   "regions": [],
+   "r": 0.74,
+   "g": 0.64,
+   "b": 0.38
+  },
+  {
+   "id": "clay_bank",
+   "nameEn": "Clay bank",
+   "nameAr": "طين",
+   "tool": "shovel",
+   "minTier": 0,
+   "health": 5,
+   "bare": true,
+   "yields": [
+    {
+     "item": "clay",
+     "min": 5,
+     "max": 8,
+     "chance": 1.0
+    }
+   ],
+   "fx": "earth",
+   "where": "water",
+   "perCell": 1.2,
+   "regrowDays": 3,
+   "regions": [],
+   "r": 0.45,
+   "g": 0.32,
+   "b": 0.22
+  },
+  {
+   "id": "sand_drift",
+   "nameEn": "Sand drift",
+   "nameAr": "نفود صغير",
+   "tool": "shovel",
+   "minTier": 0,
+   "health": 4,
+   "bare": true,
+   "yields": [
+    {
+     "item": "sand",
+     "min": 6,
+     "max": 9,
+     "chance": 1.0
+    }
+   ],
+   "fx": "earth",
+   "where": "sand",
+   "perCell": 0.8,
+   "regrowDays": 2,
+   "regions": [],
+   "r": 0.85,
+   "g": 0.68,
+   "b": 0.45,
+   "nameEg": "كوم رمل"
+  },
+  {
+   "id": "salt_crust",
+   "nameEn": "Salt crust",
+   "nameAr": "سبخة ملح",
+   "tool": "shovel",
+   "minTier": 0,
+   "health": 4,
+   "bare": true,
+   "yields": [
+    {
+     "item": "salt",
+     "min": 3,
+     "max": 5,
+     "chance": 1.0
+    }
+   ],
+   "fx": "earth",
+   "where": "salt",
+   "perCell": 0.7,
+   "regrowDays": 5,
+   "regions": [],
+   "r": 0.93,
+   "g": 0.92,
+   "b": 0.9,
+   "nameEg": "ملّاحة"
+  },
+  {
+   "id": "herb_patch",
+   "nameEn": "Wild herbs",
+   "nameAr": "أعشاب برية",
+   "tool": "sickle",
+   "minTier": 0,
+   "health": 1,
+   "bare": true,
+   "yields": [
+    {
+     "item": "herbs",
+     "min": 2,
+     "max": 3,
+     "chance": 1.0
+    }
+   ],
+   "fx": "plant",
+   "where": "any",
+   "perCell": 0.7,
+   "regrowDays": 3,
+   "regions": [],
+   "r": 0.42,
+   "g": 0.55,
+   "b": 0.33,
+   "seasons": [
+    "autumn",
+    "winter",
+    "spring"
+   ]
+  }
+ ]
+}
