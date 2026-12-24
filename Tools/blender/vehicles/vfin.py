@@ -59,17 +59,17 @@ def make_objects(kit, weld=True):
 def tri_count(objs): return sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs if o.type == 'MESH')
 
 # ---------------------------------------------------------------- render
-def stage(ground=(0.50, 0.42, 0.31), sun=(50, 20), strength=4.0):
+def stage(ground=(0.58, 0.44, 0.27), sun=(50, 20), strength=4.0):
     s = bpy.context.scene
     w = bpy.data.worlds.new('W'); s.world = w; w.use_nodes = True
     nt = w.node_tree; bg = nt.nodes['Background']
     # soft two-tone sky: gradient by the view direction
     tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); ramp = nt.nodes.new('ShaderNodeValToRGB')
-    ramp.color_ramp.elements[0].position = 0.45; ramp.color_ramp.elements[0].color = (0.75, 0.70, 0.60, 1)
+    ramp.color_ramp.elements[0].position = 0.45; ramp.color_ramp.elements[0].color = (0.80, 0.72, 0.58, 1)
     ramp.color_ramp.elements[1].position = 0.75; ramp.color_ramp.elements[1].color = (0.32, 0.52, 0.85, 1)
     mp = nt.nodes.new('ShaderNodeMapRange'); mp.inputs[1].default_value = -1; mp.inputs[2].default_value = 1
-    nt.links.new(tc.outputs['Generated'], sep.inputs[0]); nt.links.new(sep.outputs['Z'], mp.inputs[0]); nt.links.new(mp.outputs[0], ramp.inputs[0]); nt.links.new(ramp.outputs[0], bg.inputs[0])
-    bg.inputs[1].default_value = 1.1
+    nt.links.new(nt.nodes.new('ShaderNodeNewGeometry').outputs['Incoming'], sep.inputs[0]); nt.links.new(sep.outputs['Z'], mp.inputs[0]); nt.links.new(mp.outputs[0], ramp.inputs[0]); nt.links.new(ramp.outputs[0], bg.inputs[0])
+    bg.inputs[1].default_value = 0.85
     L = bpy.data.lights.new('Sun', 'SUN'); L.energy = strength; L.angle = math.radians(1.5); L.color = (1, 0.95, 0.86)
     lo = bpy.data.objects.new('Sun', L); s.collection.objects.link(lo)
     lo.rotation_euler = (math.radians(sun[0]), 0, math.radians(sun[1]))
@@ -219,7 +219,8 @@ def compose(maps, style, decor=None):
     # painted metal: chips on edges and low down, rust blooms, bleaching on top faces
     R = style.get('rust', 0.5)
     low = 1 - sstep(0.3, 1.0, z)
-    chip = np.clip(edge * sstep(0.50 - 0.25 * R, 0.75, n3) * 1.2 + sstep(0.80 - 0.22 * R - 0.12 * low, 0.86 - 0.1 * low, n2 * 0.6 + n3 * 0.4) * (0.5 + 0.5 * low), 0, 1) * is_paint
+    zone = np.clip(sstep(0.50, 0.70, n1) + low * 0.6, 0, 1)
+    chip = np.clip(edge * sstep(0.66 - 0.2 * R, 0.86, n3) * zone + sstep(0.90 - 0.16 * R - 0.10 * low, 0.95 - 0.08 * low, n2 * 0.6 + n3 * 0.4) * (0.25 + 0.75 * low) * zone, 0, 1) * is_paint
     rustc = np.stack([0.30 + 0.12 * n4, 0.13 + 0.05 * n4, 0.055 + 0.02 * n4], 1).astype(np.float32)
     primer = np.array([0.50, 0.47, 0.42], np.float32)
     woodc = np.stack([0.42 + 0.1 * n3, 0.30 + 0.07 * n3, 0.19 + 0.04 * n3], 1).astype(np.float32)
@@ -255,7 +256,7 @@ def compose(maps, style, decor=None):
     crev = 1 - sstep(0.35, 0.95, ao)
     dust = np.clip((low * 0.85 + up * 0.30 + crev * 0.55) * (0.45 + 0.9 * n2) * (0.7 + 0.6 * n1), 0, 1) * D
     dust = np.where((wc == 2) | (wc == 3), np.clip(dust + 0.45 * D, 0, 1), dust)
-    dust = np.where(wc == 4, np.clip(0.25 * D + 0.5 * D * n2 + crev * 0.4 * D, 0, 1), dust)
+    dust = np.where(wc == 4, np.clip(0.08 * D + 0.22 * D * n2 + crev * 0.25 * D, 0, 1), dust)
     dust = np.where(wc == 5, dust * 0.35, dust)
     dc = np.array(style.get('dust_rgb', (0.66, 0.56, 0.42)), np.float32)
     col = col + (dc[None] * (0.85 + 0.3 * n3[:, None]) - col) * (dust * 0.80)[:, None]
@@ -350,6 +351,10 @@ def bm_to_obj(nb, name, piv, parent, atlasmat=None, collection=None):
     for mn in mats: me.materials.append(umat(mn))
     ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob)
     ob.location = piv; ob.parent = parent
+    try:
+        md = ob.modifiers.new('wn', 'WEIGHTED_NORMAL'); md.keep_sharp = True; md.weight = 60
+        dg = bpy.context.evaluated_depsgraph_get(); me2 = bpy.data.meshes.new_from_object(ob.evaluated_get(dg)); ob.modifiers.clear(); ob.data = me2; me2.name = name
+    except Exception as e: print('weighted normal skipped', e)
     return ob
 
 def decimated(nbs, target, drop_kinds=(), name='L'):
@@ -401,7 +406,7 @@ def export_fbx(root, path):
 
 LOD0_ONLY_DROP = ('seat', 'dash', 'liner', 'dial')
 
-def finish(kit, repo, style, decor=None, L=5.0, H=1.8, lod1=6000, lod2=1500, S=2048, renders=True, tag='final', wheels_static_lod1=False):
+def finish(kit, repo, style, decor=None, L=5.0, H=1.8, lod1=6000, lod2=1500, S=2048, renders=True, tag='final', variants=()):
     """full pipeline. Call after the kit is built and reset() was called before building."""
     import time; T0 = time.time()
     vid = kit.id
@@ -426,15 +431,20 @@ def finish(kit, repo, style, decor=None, L=5.0, H=1.8, lod1=6000, lod2=1500, S=2
     tri0 = tri_count(final.values())
     # LOD1: body shell without interior, wheels apart; LOD2: one mesh
     wheel_names = [n for n in parts if n.startswith('Wheel_')]
-    rest = [parts[n] for n in parts if n not in wheel_names and n != 'SteeringWheel']
+    rest = [parts[n] for n in parts if n not in wheel_names and n != 'SteeringWheel' and n not in variants]
     wt1 = 260
     b1 = decimated(rest, lod1 - wt1 * len(wheel_names), LOD0_ONLY_DROP, 'Body_L1'); b1.parent = root
     l1 = [b1]
     for wn in wheel_names:
         nb, piv = parts[wn]
         w1 = decimated([(nb, Vector((0, 0, 0)))], wt1, (), 'Tyre' + wn[5:] + '_L1'); w1.parent = final[wn]; l1.append(w1)
-    b2 = decimated(list(parts.values()), lod2, LOD0_ONLY_DROP + ('glass',), 'Body_L2'); b2.parent = root
-    tri1, tri2 = tri_count(l1), tri_count([b2])
+    b2 = decimated([parts[n] for n in parts if n not in variants], lod2, LOD0_ONLY_DROP + ('glass',), 'Body_L2'); b2.parent = root
+    l2 = [b2]
+    for vn in variants:
+        v1 = decimated([parts[vn]], 700, (), vn + '_L1'); v1.parent = root; l1.append(v1)
+        v2 = decimated([parts[vn]], 250, (), vn + '_L2'); v2.parent = root; l2.append(v2)
+    tri1, tri2 = tri_count(l1), tri_count(l2)
+    if variants: man_var = len(variants)
     for name, pos in kit.anchors.items():
         e = bpy.data.objects.new(name, None); bpy.context.scene.collection.objects.link(e); e.location = V(*pos); e.parent = root; e.empty_display_size = 0.1
     cols = []
@@ -456,7 +466,9 @@ def finish(kit, repo, style, decor=None, L=5.0, H=1.8, lod1=6000, lod2=1500, S=2
         for sfx in ('', '_1K'): meta_file(os.path.join(outdir, f'{vid}_{nm}{sfx}.png'), '' if nm == 'Albedo' else lin)
     print(f'[{vid}] tris LOD0 {tri0} LOD1 {tri1} LOD2 {tri2}  built in {time.time() - T0:.0f} s', flush=True)
     if renders:
-        for o in l1 + [b2] + cols: o.hide_render = True
+        for o in l1 + l2 + cols: o.hide_render = True
+        for vn in variants[1:]: final[vn].hide_render = True
+        pm = kmat('plate'); pb = pm.node_tree.nodes.get('Principled BSDF'); pt = pm.node_tree.nodes.new('ShaderNodeTexImage'); pt.image = bpy.data.images.load(os.path.join(repo, 'Assets/Resources/Models/Vehicles/Plates', style.get('plate', 'Plate_Najd') + '.png')); pm.node_tree.links.new(pt.outputs[0], pb.inputs['Base Color'])
         am = atlas_material(paths)
         for o in final.values():
             for i, m in enumerate(o.data.materials):
@@ -466,6 +478,9 @@ def finish(kit, repo, style, decor=None, L=5.0, H=1.8, lod1=6000, lod2=1500, S=2
                     o.data.materials[i] = kmat(kn)
         stage(); person(1.8, (-0.95, L / 2 + 0.7, 0))
         views(kit, docs, tag, L, H)
+        if len(variants) > 1:
+            final[variants[0]].hide_render = True; final[variants[1]].hide_render = False
+            views(kit, docs, tag + '_' + variants[1], L, H, which=('rear',))
         if renders == 'lods':
             for o in final.values(): o.hide_render = True
             for o in l1: o.hide_render = False

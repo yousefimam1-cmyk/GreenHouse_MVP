@@ -154,5 +154,5 @@ def build():
 if __name__ == '__main__':
     repo = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..'))
     vfin.reset(); kit = build()
-    style = dict(dust=0.5, rust=0.5, bleach=0.5, mud=0.35, dust_rgb=(0.60, 0.52, 0.40))
+    style = dict(dust=0.5, rust=0.5, bleach=0.5, mud=0.35, dust_rgb=(0.60, 0.52, 0.40), plate='Plate_Delta')
     vfin.finish(kit, repo, style, decor, 4.9, 2.0, tag=sys.argv[2] if len(sys.argv) > 2 else 'final', variants=('Bed_Delta', 'Bed_Najd'))

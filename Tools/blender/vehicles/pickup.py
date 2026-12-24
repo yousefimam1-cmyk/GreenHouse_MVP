@@ -270,7 +270,11 @@ class Pickup:
     def bed(self):
         p = self.p; B = self.B; xi = self.bed_xi; fl = p['bed_floor']; f0, f1 = p['bed_f0'], p['tail'] + p['post']; top = p['bed_top']
         L = f0 - f1; fm = (f0 + f1) / 2
-        box(B, (0, fm, fl - 0.025), (2 * xi + 0.1, L, 0.05), 'bedfloor')
+        xin = p['track'] - p['tw'] / 2 - 0.13; fa_, fb_ = self.fR + p['Ra'] + 0.02, self.fR - p['Ra'] - 0.02
+        box(B, (0, fm, fl - 0.025), (2 * xin, L, 0.05), 'bedfloor')
+        for sx in (1, -1):
+            box(B, (sx * (xi + 0.05 + xin) / 2, (f0 + fa_) / 2, fl - 0.025), (xi + 0.05 - xin, f0 - fa_, 0.05), 'bedfloor')
+            box(B, (sx * (xi + 0.05 + xin) / 2, (fb_ + f1) / 2, fl - 0.025), (xi + 0.05 - xin, fb_ - f1, 0.05), 'bedfloor')
         for i in range(-4, 5):
             box(B, (i * xi * 0.21, fm, fl + 0.005), (0.07, L - 0.04, 0.012), 'bedfloor', 0.004, seg=1)
         # headboard
