@@ -25,7 +25,14 @@ public partial class SladePlaytest
         if (pink > n / 500) AddIssue("pink", "pink pixels " + (100f * pink / n).ToString("F1") + "% in " + lastShot);
         if (black > n * 9 / 10) AddIssue("black-picture", (100f * black / n).ToString("F0") + "% black in " + lastShot);
         if (white > n / 2) AddIssue("white-picture", (100f * white / n).ToString("F0") + "% white in " + lastShot);
+        // A gameplay picture that is mostly one flat colour is a broken 3D view (white after loading passed every other check).
+        var bins = new Dictionary<int, int>(); int top = 0;
+        for (int i = 0; i < px.Length; i += 7) { var c = px[i]; int k = (c.r >> 4) << 8 | (c.g >> 4) << 4 | (c.b >> 4); int v; bins.TryGetValue(k, out v); bins[k] = ++v; if (v > top) top = v; }
+        lastFlat = n > 0 ? (float)top / n : 0f;
+        bool gameplay = !LoadingScreen.Visible && !GameMenu.IsOpen && Time.timeScale > 0f;
+        if (gameplay && lastFlat > 0.8f) Expect(false, "flat picture: " + (100f * lastFlat).ToString("F0") + "% one colour in " + lastShot);
     }
+    private float lastFlat;
 
     // ------------------------------------------------------------------ UI
 

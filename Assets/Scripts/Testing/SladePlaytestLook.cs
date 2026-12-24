@@ -101,5 +101,54 @@ public partial class SladePlaytest
         c.ApplyRemote(c.Day, 0.25f, Weather.Rain); yield return Game(12f); Note("rain: " + SunLine()); yield return Tour("rain_1200", from, at);
         c.ApplyRemote(c.Day, 0.25f, Weather.Sunny); yield return Game(10f);
     }
+
+    /// <summary>Numbers that decide the picture: exposure, light, sky, fog, every override of the environment profile, cameras.</summary>
+    private string LookNumbers()
+    {
+        var b = new StringBuilder(); var h = HdrpLook.Instance; var s = RenderSettings.sun;
+        b.Append("EV " + HdrpLook.TargetExposureEV.ToString("F3") + " applied " + (h != null ? h.AppliedExposureEV.ToString("F3") : "?") + " level " + HdrpLook.LightLevel.ToString("F4") + " ref " + HdrpLook.SunReference.ToString("F4")
+            + " sun " + (s != null ? s.intensity.ToString("F4") + " unit " + s.lightUnit + " en " + s.enabled + " hd " + (s.GetComponent<HDAdditionalLightData>() != null) : "NULL")
+            + " sky " + Col(HdrpLook.SkyZenith) + " / " + Col(HdrpLook.SkyHorizon) + " ts " + Time.timeScale + " dirLights " + CountDir());
+        if (h != null && h.Environment != null && h.Environment.sharedProfile != null)
+            foreach (var c in h.Environment.sharedProfile.components)
+            {
+                if (c == null) { b.Append(" | NULL COMPONENT"); continue; }
+                b.Append(" | " + c.GetType().Name + (c.active ? "" : "(off)") + ":");
+                foreach (var p in c.parameters) if (p != null && p.overrideState) { object v = null; try { v = p.GetType().GetProperty("value").GetValue(p, null); } catch (Exception) { } b.Append(" " + (v is Color ? Col((Color)v) : v)); }
+            }
+        else b.Append(" | NO ENVIRONMENT PROFILE");
+        foreach (var cam in Camera.allCameras) { var hc = cam.GetComponent<HDAdditionalCameraData>(); b.Append(" | cam " + cam.name + " depth " + cam.depth + " hdr " + cam.allowHDR + " hd " + (hc != null ? "clear " + hc.clearColorMode + " mask " + hc.volumeLayerMask.value + " aa " + hc.antialiasing : "NONE")); }
+        return b.ToString();
+    }
+    private static int CountDir() { int n = 0; foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.type == LightType.Directional && l.isActiveAndEnabled) n++; return n; }
+
+    /// <summary>Scenario "loaddiag": the picture before and after loading a save, with the numbers, then one switch at a time to find what whites it out.</summary>
+    private IEnumerator LoadDiagBody()
+    {
+        Fast(); yield return Game(4f);
+        DumpLook("look_before_load.txt"); Note("before: " + LookNumbers()); yield return Shot("before_load");
+        yield return SaveBody(); yield return LoadBody();
+        DumpLook("look_after_load.txt"); Note("after: " + LookNumbers()); Note("flat after load " + lastFlat.ToString("F2"));
+        var env = HdrpLook.Instance.Environment.sharedProfile;
+        var vol = new GameObject("Load AB Volume").AddComponent<Volume>(); vol.isGlobal = true; vol.priority = 3000f; vol.weight = 1f;
+        var prof = ScriptableObject.CreateInstance<VolumeProfile>(); vol.sharedProfile = prof;
+        var ex = prof.Add<Exposure>(true); ex.mode.Override(ExposureMode.Fixed); ex.fixedExposure.Override(HdrpLook.TargetExposureEV + 5f);
+        yield return Ab("ab_exposure_plus5"); ex.active = false;
+        var bl = prof.Add<Bloom>(true); bl.intensity.Override(0f); yield return Ab("ab_bloom_off"); bl.active = false;
+        var fg = prof.Add<Fog>(true); fg.enabled.Override(false); yield return Ab("ab_fog_off"); fg.active = false;
+        var cl = prof.Add<VolumetricClouds>(true); cl.enable.Override(false); yield return Ab("ab_clouds_off"); cl.active = false;
+        var tm = prof.Add<Tonemapping>(true); tm.mode.Override(TonemappingMode.None); yield return Ab("ab_tonemap_none"); tm.active = false;
+        var ve = prof.Add<VisualEnvironment>(true); ve.skyAmbientMode.Override(SkyAmbientMode.Static); yield return Ab("ab_ambient_static"); ve.active = false;
+        var ve2 = prof.Add<IndirectLightingController>(true); ve2.indirectDiffuseLightingMultiplier.Override(0f); ve2.reflectionLightingMultiplier.Override(0f); yield return Ab("ab_indirect_zero"); ve2.active = false;
+        var sun = RenderSettings.sun; if (sun != null) { sun.enabled = false; yield return Ab("ab_sun_off"); sun.enabled = true; }
+        foreach (var v in FindObjectsByType<Volume>(FindObjectsSortMode.None)) if (v != vol && v.priority >= 50f) v.enabled = false;
+        yield return Ab("ab_post_volumes_off");
+        foreach (var v in FindObjectsByType<Volume>(FindObjectsInactive.Include, FindObjectsSortMode.None)) v.enabled = true;
+        HdrpLook.Instance.Environment.enabled = false; yield return Ab("ab_environment_volume_off"); HdrpLook.Instance.Environment.enabled = true;
+        foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.type != LightType.Directional) l.enabled = false;
+        yield return Ab("ab_lamps_off");
+        Destroy(vol.gameObject);
+    }
+    private IEnumerator Ab(string name) { yield return Real(1.5f); yield return RawShot(name); Note(name + ": flat " + lastFlat.ToString("F2") + " brightness " + lastBrightness.ToString("F0")); }
 }
 #endif
