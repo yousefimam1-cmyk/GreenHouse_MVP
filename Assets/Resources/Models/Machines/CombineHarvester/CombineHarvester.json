@@ -10,14 +10,14 @@
  "working_width": 3.0,
  "size": [
   3.43,
-  3.59,
+  3.62,
   9.34
  ],
  "ground_y": 0.0,
  "triangles": {
-  "lod0": 28256,
-  "lod1": 10446,
-  "lod2": 3460
+  "lod0": 29024,
+  "lod1": 10552,
+  "lod2": 3518
  },
  "parts": {
   "Body": {
