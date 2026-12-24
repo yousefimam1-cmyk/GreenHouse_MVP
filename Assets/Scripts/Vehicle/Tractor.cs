@@ -66,6 +66,8 @@ public partial class Tractor : Vehicle
     protected override float BallastMass => BallastSteps[BallastLevel];
     protected override float ReferenceMass => emptyMass + ImplementMass(Implement.Plow);
     protected override float DraftForce => Working ? ImplementDraft(ActiveImplement) : 0f;
+    /// <summary>GPS lanes as wide as the implement (was 6 m whatever was behind the tractor).</summary>
+    protected override float WorkWidth => WorkingWidth > 0.5f ? WorkingWidth : 6f;
     protected override float WorkSpeedLimit => Working ? ImplementMaxSpeed(ActiveImplement) : 0f;
 
     private float workCheckTime = -1f; private bool working;

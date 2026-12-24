@@ -231,7 +231,7 @@ public class ProcessingYard : MonoBehaviour
         if (eco == null || p?.def?.recipes == null) return false;
         foreach (var r in p.def.recipes)
             if (r != null && eco.Good(r.output) != null && r.inputs != null)
-                foreach (var g in r.inputs) if (eco.Good(g) != null) return true;
+                foreach (var g in r.inputs) if (eco.Good(g) != null && eco.GoodAvailable(g)) return true;   // no cotton gin in Najd
         return false;
     }
 

@@ -168,7 +168,7 @@ static class Program
         T.Check("Crops: mission 'plant alfalfa' done", mm.Current?.id == "crops_cure", mm.Current?.id);
         FC.Ripen(ap);
         float feed = eco.Feed, hay = eco.Stored("alfalfa"), nBefore = FarmSim.Summarize(ap).n;
-        FC.Whole(ap, FieldTool.Mower); FC.Whole(ap, FieldTool.Baler);
+        FC.Whole(ap, FieldTool.Mower); FC.Whole(ap, FieldTool.Baler); FieldBales.FetchAll();
         T.Check("Crops: alfalfa cut and baled stores hay (~12 t/ha fresh)", eco.Stored("alfalfa") > hay + 50f, (eco.Stored("alfalfa") - hay).ToString());
         T.Check("Crops: alfalfa hay adds animal feed", eco.Feed > feed + 5f, feed + " -> " + eco.Feed);
         T.Check("Crops: alfalfa regrows for the next cut", FC.Sown(ap) == ap.Cells && FC.Crop(ap) == "alfalfa" && ap.Get(FieldLayer.Growth, 0) > 0.5f && ap.Get(FieldLayer.Growth, 0) < 1f);
@@ -2706,7 +2706,7 @@ static class EgyptTests
         T.Check("Egypt: berseem sown (2 bags of the starting seed), story moves on", FC.Crop(p) == "berseem" && FC.Sown(p) == p.Cells && mm.Current?.id == "eg_cut", FC.Crop(p) + " " + FC.Sown(p) + " " + mm.Current?.id);
         float feed0 = eco.Feed, n0 = FarmSim.Summarize(p).n;
         FC.Ripen(p);
-        FC.Whole(p, FieldTool.Mower); FC.Whole(p, FieldTool.Baler);
+        FC.Whole(p, FieldTool.Mower); FC.Whole(p, FieldTool.Baler); FieldBales.FetchAll();
         T.Check("Egypt: a berseem cut feeds the animals, grows back and adds nitrogen", eco.Feed > feed0 && eco.Stored("berseem") > 20f && FC.Sown(p) == p.Cells && FC.Crop(p) == "berseem" && FarmSim.Summarize(p).n > n0 - 1f,
             eco.Feed + " " + eco.Stored("berseem") + " " + FC.Sown(p) + " n " + n0 + "->" + FarmSim.Summarize(p).n);
 

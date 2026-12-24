@@ -131,7 +131,7 @@ sealed class PlayBot
         return any;
     }
 
-    public void Tractor(FarmField f, FieldTool tool, string crop = null) { GameEvents.RaiseVehicleChanged(true); FC.Whole(f, tool, true, crop); if (FF.Tank.kg > 0.5f) FF.UnloadTank(); Do("tractor " + tool + " field " + f.id + (crop != null ? " " + crop : ""), CTractorPass); }
+    public void Tractor(FarmField f, FieldTool tool, string crop = null) { GameEvents.RaiseVehicleChanged(true); FC.Whole(f, tool, true, crop); FieldBales.FetchAll(); if (FF.Tank.kg > 0.5f) FF.UnloadTank(); Do("tractor " + tool + " field " + f.id + (crop != null ? " " + crop : ""), CTractorPass); }
 
     public string BestCrop(bool must = true)
     {

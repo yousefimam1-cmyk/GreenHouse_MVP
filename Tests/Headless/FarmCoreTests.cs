@@ -26,6 +26,7 @@ static class FC
     {
         var rot = f.Rotation;
         WorkContext last = null;
+        if (tool == FieldTool.Baler && f.swathKg > 0f) f.swathDry = 1f;
         for (float x = -f.width * 0.5f + 1f; x < f.width * 0.5f; x += 2f)
         {
             var ctx = FF.NewContext(tool, false);   // a fresh context per pass, like one tractor frame
