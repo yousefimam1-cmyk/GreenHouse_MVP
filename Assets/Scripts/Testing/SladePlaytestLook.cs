@@ -187,5 +187,27 @@ public partial class SladePlaytest
         }
         Destroy(go);
     }
+
+    private static string Amb() { var sh = RenderSettings.ambientProbe; return sh[0, 0].ToString("F3") + "," + sh[1, 0].ToString("F3") + "," + sh[2, 0].ToString("F3"); }
+    /// <summary>Scenario "loaddiag3": the ambient probe frame by frame after loading, then a forced sky update.</summary>
+    private IEnumerator LoadDiag3Body()
+    {
+        Fast(); yield return Game(4f); Note("first boot ambient " + Amb()); yield return SaveBody();
+        for (int round = 0; round < 2; round++)
+        {
+            Need(SaveSlots.Load(2), "load refused"); RealTime(); walker = null;
+            var b = new StringBuilder("round " + round + " ambient per frame:");
+            for (int i = 0; i < 40; i++) { yield return null; b.Append(" " + (LoadingScreen.Visible ? "L" : "") + Amb().Split(',')[0]); }
+            Note(b.ToString());
+            yield return Until(() => !LoadingScreen.Visible && !GameMenu.IsOpen && EconomyManager.Instance != null && WorldClock.Instance != null && Body != null, 240f, "the loaded farm");
+            yield return Real(1f); yield return RawShot("loaded_" + round); Note("round " + round + " loaded: ambient " + Amb() + " brightness " + lastBrightness.ToString("F0"));
+            if (round == 0)
+            {
+                var hd = RenderPipelineManager.currentPipeline as HDRenderPipeline; if (hd != null) hd.RequestSkyEnvironmentUpdate();
+                yield return Real(2f); yield return RawShot("after_sky_update"); Note("after RequestSkyEnvironmentUpdate: ambient " + Amb() + " brightness " + lastBrightness.ToString("F0"));
+            }
+        }
+        yield return Tap(UnityEngine.InputSystem.Key.L, 0.5f); yield return Real(6f); yield return RawShot("other_language"); Note("after language switch: ambient " + Amb() + " brightness " + lastBrightness.ToString("F0") + " title " + GameMenu.OnTitle);
+    }
 }
 #endif
