@@ -89,7 +89,7 @@ public static class MazraaFx
     /// <summary>Make the systems (once per scene; called by WeatherFX).</summary>
     public static void Build(Transform parent)
     {
-        if (root != null) return;
+        if (root != null && root.transform.parent == parent) return;   // another parent = the farm was loaded again
         root = new GameObject("Mazraa Effects");
         root.transform.SetParent(parent, false);
         for (int i = 0; i < Kinds; i++)

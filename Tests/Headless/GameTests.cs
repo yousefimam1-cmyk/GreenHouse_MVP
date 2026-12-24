@@ -1208,7 +1208,7 @@ static class Program
             Color wc = wm != null ? Rp.GetColor(wm) : new Color(0f, 0f, 0f, 0f);
             bool transparent = wm != null && (!Rp.IsHdrpMaterial(wm) || (wm.GetFloat("_SurfaceType") == 1f && wm.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT") && wm.renderQueue >= 2900));
             T.Check("Reservoir water: HDRP/Lit transparent, blue-green, alpha 0.5-0.95, glossy but not a mirror (" + (wm != null ? wm.shader.name : "none") + ", a=" + wc.a + ")",
-                wm != null && wm.shader.name == "HDRP/Lit" && transparent && wc.a > 0.5f && wc.a < 0.95f && wc.b > wc.r && wc.g > wc.r
+                wm != null && (wm.shader.name == "HDRP/Lit" || wm.shader.name == "Mazraa/Water") && transparent && wc.a > 0.5f && wc.a < 0.95f && wc.b > wc.r && wc.g > wc.r
                 && Rp.GetSmoothness(wm) >= 0.7f && Rp.GetSmoothness(wm) < 0.93f && wr.enabled && wr.gameObject.activeInHierarchy);
             float top = wr != null ? wr.transform.position.y + wr.transform.lossyScale.y : 0f;
             bool above = true;

@@ -94,7 +94,7 @@ static class WeatherTests
         }
         T.Check("Budget: 6000 puffs in one frame stay inside the limit on every preset", within);
         GraphicsEnhancer.SetPreset(p0); FakeEngine.Tick(0.05f);
-        T.Check("Budget: one particle system per kind, whatever happens", UnityEngine.Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None).Count(x => x.name.StartsWith("Fx ")) == MazraaFx.Kinds);
+        T.Check("Budget: one particle system per kind, whatever happens", UnityEngine.Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None).Count(x => x.name.StartsWith("Fx ") && x.transform.IsChildOf(WeatherFX.Instance.transform)) == MazraaFx.Kinds);
     }
 
     static void InGame()
@@ -124,7 +124,7 @@ static class WeatherTests
         float evBefore = HdrpLook.TargetExposureEV; Color skyBefore = HdrpLook.SkyZenith;
         int done = 0; Action<string, float> on = (t, a) => { if (t == "shelterHaboob") done++; }; GameEvents.Custom += on;
         ed.StartNow("haboob"); FakeEngine.Run(1.5f, 0.1f);
-        T.Check("Haboob: the wall stands on the horizon and the player is told to find a roof", fx.WallVisible && HudLines.Top() != null && HudLines.Top().Contains("Dust wall"), HudLines.Top());
+        T.Check("Haboob: the wall stands on the horizon and the player is told to find a roof", fx.WallVisible && HudLines.Top() != null && HudLines.Top().Contains(Loc.Display(Loc.Raw("Dust wall coming: get under a roof or into a vehicle"))), HudLines.Top());
         float density = 0f, slow = 1f; for (int i = 0; i < 160 && ed.Active != null; i++) { FakeEngine.Tick(0.2f); density = Math.Max(density, fx.Model.StormDust); slow = Math.Min(slow, WeatherFX.WalkFactor); }
         T.Check("Haboob: dust all around, sand blows, breathing it slows you", density > 0.95f && slow < 1f && MazraaFx.Emitted(FxKind.Sand) > 50, density + " " + slow);
         ed.EndActive(); FakeEngine.Run(12f, 0.2f);
@@ -158,8 +158,11 @@ static class WeatherTests
         var strip = WaterLook.Strip(null, path, new[] { 1f, 1f, 1f }, 7f, 0.4f, WaterLook.Channel());
         var mesh = strip.GetComponent<MeshFilter>().sharedMesh;
         T.Check("Water: five points across, 0 m at the bank, 3.5 m in the middle, length measured", mesh.vertexCount == 15 && mesh.uv[0].x == 0f && Math.Abs(mesh.uv[2].x - 3.5f) < 0.01f && Math.Abs(mesh.uv[14].y - (10f + 14.142f)) < 0.05f);
-        T.Check("Water: mist and fireflies find the shore, and forget it when it is gone", WaterLook.ShoreNear(new Vector3(0, 0, 5), 30f, out var sp) && Math.Abs(sp.y - 1f) < 0.01f);
-        UnityEngine.Object.Destroy(strip); FakeEngine.Tick(0.05f);
+        bool found = false; Vector3 sp = Vector3.zero; for (int i = 0; i < 400 && !found; i++) found = WaterLook.ShoreNear(new Vector3(0, 0, 5), 6f, out sp) && Math.Abs(sp.y - 1f) < 0.01f;
+        T.Check("Water: mist and fireflies find the shore near the player", found, WaterLook.ShorePoints + " points");
+        UnityEngine.Object.Destroy(strip); FakeEngine.Tick(0.05f); found = false;
+        for (int i = 0; i < 400; i++) found |= WaterLook.ShoreNear(new Vector3(0, 0, 5), 6f, out sp) && Math.Abs(sp.y - 1f) < 0.01f && Math.Abs(sp.x) < 0.01f;
+        T.Check("Water: the shore is forgotten when its canal is gone", !found);
         T.Check("Stars: the bright ones and the faint ones in one mesh, inside the radius", StarDome.Build(900f, 1100).vertexCount == (StarDome.Bright + 1100) * 4, StarDome.Bright + "");
         Vector3 polaris = StarDome.Turn(0.3f, 30f) * StarDome.Dir(2.53f, 89.3f);
         T.Check("Stars: Polaris stands in the north at the height of the latitude", polaris.z > 0.8f && Math.Abs(polaris.y - 0.5f) < 0.03f, polaris.ToString());

@@ -14,7 +14,7 @@ public static class WaterLook
     private static readonly List<Shore> shores = new List<Shore>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { channel = puddle = null; tried = false; shores.Clear(); }
+    private static void ResetStatics() { channel = puddle = null; tried = false; shores.Clear(); nearCount = cursor = 0; System.Array.Clear(near, 0, near.Length); }
 
     /// <summary>0 colour only, 1 ripples and foam, 2 + refraction and short reflections, 3 + long reflections.</summary>
     public static int Quality => Mathf.Clamp(GraphicsEnhancer.Preset, 0, 3);
@@ -93,18 +93,33 @@ public static class WaterLook
         return go;
     }
 
-    /// <summary>A random point on the water within reach of the eye (tries a few; false when there is no water near).</summary>
+    /// <summary>
+    /// A random point on the water within reach of the eye (false when there is none). A 4 km map has thousands of shore points, so
+    /// a short list of the near ones is kept up to date: every call looks at a few dozen more.
+    /// </summary>
     public static bool ShoreNear(Vector3 eye, float reach, out Vector3 p)
     {
         p = eye;
-        for (int tries = 0; tries < 12 && shores.Count > 0; tries++)
+        for (int n = Mathf.Min(48, shores.Count); n > 0 && shores.Count > 0; n--)
         {
-            int i = Mathf.Min(shores.Count - 1, (int)(FxRandom.Value * shores.Count));
-            var s = shores[i];
-            if (s.owner == null) { shores[i] = shores[shores.Count - 1]; shores.RemoveAt(shores.Count - 1); continue; }   // the map was rebuilt
-            float dx = s.p.x - eye.x, dz = s.p.z - eye.z;
-            if (dx * dx + dz * dz < reach * reach) { p = s.p; return true; }
+            cursor = (cursor + 1) % shores.Count;
+            var s = shores[cursor];
+            if (s.owner == null) { shores[cursor] = shores[shores.Count - 1]; shores.RemoveAt(shores.Count - 1); continue; }   // the map was rebuilt
+            if (nearCount < near.Length && Within(s.p, eye, NearReach) && !Listed(s.p)) near[nearCount++] = s;
+        }
+        for (int tries = 0; tries < 10 && nearCount > 0; tries++)
+        {
+            int i = Mathf.Min(nearCount - 1, (int)(FxRandom.Value * nearCount));
+            var s = near[i];
+            if (s.owner == null || !Within(s.p, eye, NearReach * 1.2f)) { near[i] = near[--nearCount]; near[nearCount] = default(Shore); continue; }
+            if (Within(s.p, eye, reach)) { p = s.p; return true; }
         }
         return false;
     }
+
+    public const float NearReach = 130f;
+    private static readonly Shore[] near = new Shore[96];
+    private static int nearCount, cursor;
+    private static bool Within(Vector3 a, Vector3 b, float r) { float x = a.x - b.x, z = a.z - b.z; return x * x + z * z < r * r; }
+    private static bool Listed(Vector3 p) { for (int i = 0; i < nearCount; i++) if (near[i].p.x == p.x && near[i].p.z == p.z) return true; return false; }
 }
