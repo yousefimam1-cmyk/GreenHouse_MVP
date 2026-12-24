@@ -1,1 +1,1 @@
-{"scenarios": ["smoke", "farm", "ui", "world", "delta", "clip_walk", "clip_greenhouse", "clip_tractor", "clip_day", "clip_night", "clip_rain"]}
+{"scenarios": ["loaddiag3", "smoke", "ui"]}

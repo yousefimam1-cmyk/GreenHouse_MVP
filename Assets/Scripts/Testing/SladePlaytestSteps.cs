@@ -16,6 +16,10 @@ public partial class SladePlaytest
             case "look": yield return Step("look", 300f, LookBody()); break;
             case "lookdiag":   // what materials, lights and volumes really are (look_*.txt) + lighting A/B pictures
                 yield return Step("lookdiag_title", 420f, LookDiagTitle()); yield return Step("main_menu", 120f, MainMenuBody()); yield return NewFarm("najd", false); yield return Step("lookdiag", 900f, LookDiagBody()); break;
+            case "loaddiag2": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("loaddiag2", 1500f, LoadDiag2Body()); break;
+            case "loaddiag3": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("loaddiag3", 900f, LoadDiag3Body()); break;
+            case "loaddiag4": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("loaddiag4", 900f, LoadDiag4Body()); break;
+            case "loaddiag": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("loaddiag", 900f, LoadDiagBody()); break;
             case "probe": case "probe_fields": yield return Step("probe", 900f, ProbeBody()); break;
             case "perf":       // cost of every script in the real engine, memory, mornings
                 yield return ToMainMenu(false); yield return NewFarm("najd", false); if (UiOpen) yield return CloseAll();
@@ -674,10 +678,11 @@ public partial class SladePlaytest
     }
     private IEnumerator SaveLoad() { yield return Step("save_game", 120f, SaveBody()); yield return Step("load_game", 420f, LoadBody()); }
 
-    private int savedMoney, savedDay; private Vector3 savedPos;
+    private int savedMoney, savedDay; private Vector3 savedPos; private float savedBright;
     private IEnumerator SaveBody()
     {
         yield return CloseAll(); savedMoney = Money; savedDay = WorldClock.Instance.Day; savedPos = Body.position;
+        yield return Shot("before_save"); savedBright = lastBrightness;
         yield return Tap(Key.P); yield return Pick("Save game"); yield return WaitPage("Save"); yield return Shot("save_page");
         yield return Press(Key.DownArrow); yield return Tap(Key.Enter, 0.6f); yield return Shot("saved");   // slot 2
         Expect(SaveSlots.HasSlot(2), "slot 2 is empty after saving"); yield return CloseAll();
@@ -689,6 +694,7 @@ public partial class SladePlaytest
         yield return Press(Key.DownArrow); yield return Press(Key.Enter); RealTime(); walker = null; yield return Real(4f);
         yield return Until(() => !LoadingScreen.Visible && !GameMenu.IsOpen && EconomyManager.Instance != null && WorldClock.Instance != null && Body != null, 240f, "the loaded farm");
         Fast(); yield return Game(3f); yield return Shot("loaded_farm", 8);
+        Expect(Mathf.Abs(lastBrightness - savedBright) <= 0.25f * Mathf.Max(40f, savedBright), "picture after loading differs from before saving: brightness " + savedBright.ToString("F0") + " -> " + lastBrightness.ToString("F0"));
         Note("money " + savedMoney + " -> " + Money + ", day " + savedDay + " -> " + WorldClock.Instance.Day + ", player moved " + Flat(savedPos, Body.position).ToString("F1") + " m");
         Expect(Money == savedMoney, "money after loading is " + Money + ", saved " + savedMoney); Expect(WorldClock.Instance.Day == savedDay, "wrong day after loading");
     }

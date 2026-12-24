@@ -342,9 +342,7 @@ def _():
 @test('Look assets credited (Assets/ThirdParty/CREDITS.md lists Poly Haven and every source asset)')
 def _():
     c = open(os.path.join(A, 'ThirdParty', 'CREDITS.md'), encoding='utf-8').read()
-    srcs = ['sandy_gravel_02', 'gravelly_sand', 'dry_riverbed_rock', 'brown_mud_02', 'grass_ground', 'aerial_mud_1', 'rough_plaster_brick_02', 'white_stucco',
-            'concrete_wall_008', 'corrugated_iron', 'rusty_metal_sheet', 'weathered_brown_planks', 'rough_linen', 'curly_teddy_natural', 'hessian_230',
-            'palm_bark', 'bark_brown_02', 'palm_tree_bark', 'jacaranda_tree', 'grass_medium_01', 'island_tree_02', 'shrub_04']
+    srcs = ['white_stucco', 'corrugated_iron', 'rusty_metal_sheet', 'rough_linen', 'curly_teddy_natural', 'hessian_230', 'bark_brown_02', 'palm_tree_bark', 'jacaranda_tree', 'grass_medium_01', 'island_tree_02', 'shrub_04', 'dirt_floor', 'gravel_floor', 'marble_rock_02', 'farm_soil', 'dry_mud_field_001', 'Grass007', 'slumped_mortar_brick', 'concrete_floor_worn_02', 'Asphalt026A', 'worn_corrugated_iron', 'weathered_planks', 'Bark004']
     miss = [x for x in srcs if x not in c]
     return 'Poly Haven' in c and not miss, miss
 # ---------------------------------------------------------------- online co-op

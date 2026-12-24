@@ -251,7 +251,14 @@ static class LookTests
         T.Check("Look: procedural sky installed (sun disk follows the sun)", atmo.SkyInstalled && RenderSettings.skybox != null && RenderSettings.skybox.shader.name == "Skybox/Procedural");
         int env0 = DynamicGI.Updates;
         FakeEngine.Run(10f, 0.5f);
-        T.Check("Look: ambient light re-baked from the sky as the sun moves (High)", DynamicGI.Updates > env0 || atmo.EnvironmentUpdates > 0, DynamicGI.Updates + "");
+        T.Check("Look: on HDRP the legacy ambient re-bake never runs (it overwrote the sky ambient: white picture after loading)", Rp.IsHdrp ? DynamicGI.Updates == env0 && atmo.EnvironmentUpdates == 0 : DynamicGI.Updates > env0 || atmo.EnvironmentUpdates > 0, DynamicGI.Updates + "");
+        {   // white picture after loading: a wrong ambient probe is noticed and the environment volume re-registered
+            var probe = new UnityEngine.Rendering.SphericalHarmonicsL2(); probe[0, 0] = 493f; probe[1, 0] = 428f; probe[2, 0] = 386f;
+            int heals0 = hd.AmbientHeals; RenderSettings.ambientProbe = probe; FakeEngine.Run(0.1f, 0.05f);
+            bool acted = hd.AmbientHeals == heals0 + 1;
+            RenderSettings.ambientProbe = new UnityEngine.Rendering.SphericalHarmonicsL2(); FakeEngine.Run(0.5f, 0.05f);
+            T.Check("Look: an impossible ambient probe (493 for a sky under 1) re-registers the environment volume once, a normal one never", acted && hd.Environment.enabled && hd.AmbientHeals == heals0 + 1 && !HdrpLook.AmbientIsBroken(0.07f, 0.27f) && HdrpLook.AmbientIsBroken(493f, 0.27f), hd.AmbientHeals + "");
+        }
         T.Check("Look: foliage wind is set globally", Shader.Globals.ContainsKey("_MazraaWind") && Shader.Globals["_MazraaWind"].w > 0.2f);
         var clock = WorldClock.Instance;
         T.SetProp(clock, "Weather", Weather.Rain); FakeEngine.Run(70f, 0.5f);
