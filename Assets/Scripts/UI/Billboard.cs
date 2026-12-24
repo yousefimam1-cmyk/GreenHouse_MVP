@@ -44,10 +44,13 @@ public class Billboard : MonoBehaviour
     {
         var c = View();
         if (c == null) return;
+        if (label != null)
+        {   // a label nobody sees only checks ten times a second whether that has changed
+            check -= Time.unscaledDeltaTime;
+            if (check > 0f && rend != null && !rend.enabled) return;
+        }
         transform.forward = c.transform.forward;
-        if (label == null) return;
-        check -= Time.unscaledDeltaTime;
-        if (check > 0f) return;
+        if (label == null || check > 0f) return;
         check = 0.1f;
         Vector3 v = c.WorldToViewportPoint(transform.position);
         bool panel = UIManager.Instance != null && UIManager.Instance.IsUIOpened;

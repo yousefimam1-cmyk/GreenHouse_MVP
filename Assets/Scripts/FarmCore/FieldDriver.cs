@@ -127,10 +127,10 @@ public class FieldDriver : MonoBehaviour
     public string Hire(FarmField f, FieldTool tool, bool next = false)
     {
         did.Clear();
-        return Start(f, tool, next);
+        return Begin(f, tool, next);
     }
 
-    private string Start(FarmField f, FieldTool tool, bool next)
+    private string Begin(FarmField f, FieldTool tool, bool next)
     {
         if (NetSession.IsClient) return "Only the host can hire a driver";
         var t = Tractor.Instance; var eco = EconomyManager.Instance;
@@ -341,7 +341,7 @@ public class FieldDriver : MonoBehaviour
         if (more && !f.IsJob)
         {
             var next = BestTool(f);
-            if (next != FieldTool.None && !did.Contains(next)) { string why = Start(f, next, true); Paid += paid; if (why == null) return; }
+            if (next != FieldTool.None && !did.Contains(next)) { string why = Begin(f, next, true); Paid += paid; if (why == null) return; }
         }
         Dismiss(null);
         FcText.Say(FcText.R("Driver finished") + ": " + FarmFields.FieldName(f) + " " + FcText.Pct(done) + " · " + paid.ToString("F0") + " " + FcText.R("SAR"));

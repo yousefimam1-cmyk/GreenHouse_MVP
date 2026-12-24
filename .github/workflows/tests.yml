@@ -16,6 +16,8 @@ on:
 concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
+permissions: { contents: read, checks: write, actions: read }
+
 jobs:
   headless:
     runs-on: ubuntu-latest
