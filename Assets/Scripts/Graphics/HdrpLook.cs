@@ -39,7 +39,7 @@ public class HdrpLook : MonoBehaviour
     /// <summary>Day exposure a touch brighter than the URP calibration (HDRP's sky ambient is darker than URP's flat ambient).</summary>
     public const float DayLiftEV = 0.1f;   // the gradient sky now lights the shadows (dynamic sky ambient), so the sun needs less
     /// <summary>Night / bad weather: exposure follows this fraction of the light drop, at most MaxNightLiftEV (the floor).</summary>
-    public const float NightAdapt = 0.55f, MaxNightLiftEV = 1.6f;
+    public const float NightAdapt = 0.55f, MaxNightLiftEV = 1.9f;
     /// <summary>Hard range of the exposure (EV100) whatever the sun: covers the legacy 1-lux scale and a physical 100 000 lux sun.</summary>
     public const float MinExposureEV = -8f, MaxExposureEV = 16f;
     /// <summary>Indirect diffuse (sky ambient) multiplier at clear noon and at night.</summary>
@@ -217,12 +217,20 @@ public class HdrpLook : MonoBehaviour
         }
         SyncFog();
         SyncExposure();
+        if (bakedChecks < 5 || Time.frameCount % 240 == 0) { bakedChecks++; DropBakedLighting(); }   // the getter makes an array: not every frame
         GuardAmbient();
+    }
+
+    /// <summary>Baked light probes and lightmaps (from before HDRP, baked at noon) light meshes the same day and night. None are kept.</summary>
+    private static void DropBakedLighting()
+    {
+        if (LightmapSettings.lightProbes != null) LightmapSettings.lightProbes = null;
+        if (LightmapSettings.lightmaps != null && LightmapSettings.lightmaps.Length > 0) LightmapSettings.lightmaps = new LightmapData[0];
     }
 
     /// <summary>Times the ambient guard had to act (tests, diagnostics).</summary>
     public int AmbientHeals { get; private set; }
-    private int reEnableIn, guardQuiet;
+    private int reEnableIn, guardQuiet, lowHeals, bakedChecks;
     /// <summary>Frames the guard waits after a repair before it looks again (HDRP needs a few frames to make the new probe; without
     /// the wait the guard re-registered the volume up to 27 times in the first second after loading).</summary>
     public const int GuardQuietFrames = 20;
@@ -244,6 +252,12 @@ public class HdrpLook : MonoBehaviour
         var sh = RenderSettings.ambientProbe;
         float l0 = Mathf.Max(sh[0, 0], Mathf.Max(sh[1, 0], sh[2, 0]));
         float sky = Mathf.Max(skyTop.maxColorComponent, Mathf.Max(skyMid.maxColorComponent, skyLow.maxColorComponent));
+        // The scene no longer carries baked lighting (its old bake put a day-bright ambient probe, light probes and a lightmap
+        // under everything: that was the 493 after every scene load, and why pale meshes glowed at midnight). A probe of zero
+        // under a bright sky means HDRP has not written its own yet: re-register too, a few times at most.
+        bool dead = l0 < sky * 0.02f && sky > 0.01f;
+        if (!dead) lowHeals = 0;
+        if (dead && lowHeals < 3) { lowHeals++; Environment.enabled = false; reEnableIn = 2; return; }
         if (!AmbientIsBroken(l0, sky)) return;
         Environment.enabled = false; reEnableIn = 2; AmbientHeals++;
         Debug.LogWarning("[HdrpLook] ambient probe " + l0.ToString("F1") + " for a sky of " + sky.ToString("F2") + ": environment volume re-registered (" + AmbientHeals + ")");

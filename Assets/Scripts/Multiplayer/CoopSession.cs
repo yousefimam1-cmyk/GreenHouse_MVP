@@ -62,7 +62,7 @@ public partial class MultiplayerManager
     private readonly Dictionary<ulong, Dictionary<string, NetRate>> rates = new Dictionary<ulong, Dictionary<string, NetRate>>();
     private readonly Dictionary<ulong, float> lastRefusal = new Dictionary<ulong, float>();
     private float worldTimer;
-    private bool backgroundBefore, backgroundSet;
+    private static bool backgroundBefore, backgroundSet;
 
     public bool Reconnecting => S.reconnecting;
     /// <summary>Guest: the host's farm is still being received or built.</summary>
