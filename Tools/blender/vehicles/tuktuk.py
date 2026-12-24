@@ -10,7 +10,7 @@ def body(c):
     c.look('paint', (.055, .30, .31)); c.look('paint2', (.84, .74, .50)); c.look('cloth', (.50, .11, .09)); c.look('seat', (.36, .10, .08)); c.look('wheelpaint', (.72, .66, .50)); c.look('cloth2', (.86, .66, .20)); c.look('cloth3', (.08, .34, .36))
     # nose cowl
     N = pt_front(Band(lambda y, z: nw(y) * (.93 + .07 * sstep(.3, .6, z)), lambda x, z: nf(z) - .55 * x**2 - 1.2 * x**4, lambda x, z: 0 * z - .5, lambda z: nf(z) - .26, -.2, lambda z: .24 + 0 * z, .3, lambda x, y: 1.075 + 0 * x, r=.05, zref=.7, end=80))
-    ns = N.strip(0, N.k[3], .345).difference(N.side(sbox(-3, 0, .47, 2))).difference(N.side(fpoly([(1.4, .2), (1.4, .43), (1.16, .46, .1), (.62, .44, .12), (.62, .2)])))
+    ns = N.strip(0, N.k[3], .345).difference(N.side(sbox(-3, 0, .47, 2))).difference(N.side(fpoly([(1.4, .2), (1.4, .43), (1.16, .46, .1), (.78, .46, .12), (.44, .385), (.44, .2)])))
     ns = ns.difference(N.frontv(rrect(0, .3, .40, .42, .16)))
     lo = N.frontv(ell(.135, .640, .088, .080, 20)); mask = N.frontv(rrect(0, .845, .40, .165, .06)); pod = N.frontv(rrect(0, .640, .50, .205, .10))
     c.panel(N, ns.difference(pod).difference(mask), 'paint', name='nose', thick=.016)
@@ -59,7 +59,7 @@ def body(c):
     top = Cap(K, [(0, -.3, 1.745), (.30, -.3, 1.725), (0, .3, 1.725), (0, -1.0, 1.725)]); K.feat = None
     c.panel(top, top.foot, 'cloth', name='canvast', gap=0, edge=False, lod=2); c.panel(top, top.foot, 'inner', name='canvasi', off=-.012, gap=0, edge=False, flip=True, den=.2, lod=1, share=True)
     rw = K.rearv(rrect(0, 1.36, .66, .24, .06)); K_s = K.side
-    sk = K.all(1.565).union(K_s(fpoly([(-.52, 1.60), (-.66, 1.30, .3), (-.80, .95), (-1.6, .95), (-1.6, 1.60)]))).union(K.strip((K.k[3] + K.k[4]) / 2, K.k[5], .95))
+    sk = K.all(1.565).union(K_s(fpoly([(-.52, 1.60), (-.66, 1.30, .3), (-.80, .978), (-1.6, .978), (-1.6, 1.60)]))).union(K.strip((K.k[3] + K.k[4]) / 2, K.k[5], .978))
     c.panel(K, sk.difference(rw), 'cloth', name='canvas', gap=0, thick=.006, bevel=.002, lod=2); c.panel(K, sk.difference(rw), 'inner', name='canvass', off=-.01, gap=0, edge=False, flip=True, den=.2, lod=1, share=True)
     c.panel(K, rw, 'glass', 'Glass', name='rwin', off=-.002, gap=0, edge=False, lod=2); seal(c, K, rw, .02, off=.004, look='cloth2')
     c.panel(K, K.strip(0, K.k[5], 1.560, 1.590), 'cloth2', name='trim', off=.005, gap=0, thick=.006, lod=1)
@@ -87,7 +87,7 @@ def art(d):
     P = d['pos']; y, z = P[..., 1], P[..., 2]; b = d['part']('board'); a = d['alb']; u = (y + .90) / .10; v = (z - .825) / .10
     fu = np.abs(u - np.round(u)); k = fu + np.abs(v); a[b & (k < .46)] = lin((.60, .13, .10)); a[b & (k < .28)] = lin((.92, .80, .45)); a[b & (k < .13)] = lin((.06, .32, .36))
     e = b & (np.abs(np.abs(v) - .82) < .10); a[e] = lin((.06, .32, .36)); e = b & (np.abs(np.abs(v) - .62) < .05); a[e] = lin((.60, .13, .10))
-    n = d['part']('npanel'); k = np.hypot((y - .66), (z - .72)); th = np.arctan2(z - .72, y - .66); a[n & (k < .085 * (.55 + .45 * np.abs(np.cos(1.5 * th))))] = lin((.06, .32, .36)); a[n & (np.abs(k - .105) < .006)] = lin((.60, .13, .10))
+    n = d['part']('npanel'); k = np.hypot((y - .66), (z - .72)); th = np.arctan2(z - .72, y - .66); a[n & (k < .085 * (.55 + .45 * np.abs(np.cos(1.5 * (th - math.pi / 2)))))] = lin((.06, .32, .36)); a[n & (np.abs(k - .105) < .006)] = lin((.60, .13, .10))
     c = d['part']('canvas'); s = c & d['look']('cloth') & (np.mod(np.abs(P[..., 0]) * 1.0 + .06, .24) < .035) & (z > 1.60); a[s] = lin((.80, .66, .40))
     rear_text(d, d['part']('canvas'), 'على مهلك', 1.13, .13, (.93, .84, .58))
 def main(mode, views=(), **k):
@@ -97,5 +97,5 @@ def main(mode, views=(), **k):
           variants=[('', art, {}, {}), ('Red', art, red, {})],
           info=dict(maker='Barseem', makerAr='برسيم', model='T-3', modelAr='ت-3', seats=4, massEmptyKg=380, massFullKg=760, extraNodes=dict(Fork_Front='front fork and mudguard, turn about its local up axis with the steering; SteeringWheel is a handlebar')),
           anchors=dict(Driver=(0, .0, .80), CabCam=(0, -.05, 1.42), Exit=(-1.2, .2, 0), Exhaust=(.30, -1.53, .27), Hitch=(0, -1.45, .30)), cols=[('Body', (0, -.12, .62), (1.26, 2.5, .60)), ('Cab', (0, -.32, 1.36), (1.16, 2.0, .74))])
-    return dict(id='TukTuk', L=LEN, W=1.35, zc=ZC)
+    return dict(id='TukTuk', L=LEN, W=1.35, zc=ZC, scale=1.18)
 if __name__ == '__main__': from carsb_out import run; run(main)

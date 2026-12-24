@@ -361,9 +361,13 @@ def run(main):
     """python3 <id>.py [test|quick|full] [views] [livery tags]   test: tiny smoke run; quick: 1K atlas, renders to /tmp/cb; full: final files and docs/vehicles"""
     a = sys.argv[1:]; mode = a[0] if a else 'full'; views = a[1].split(',') if len(a) > 1 else ('front', 'rear', 'side')
     k = main(mode, **({'tiny': True} if mode == 'test' else {})); L = k.pop('L'); id = k.pop('id'); tags = a[2].split(',') if len(a) > 2 else [k.pop('tag', None)]
+    o = dict(test=dict(out='/tmp/cb', spp=2, res=(240, 135)), quick=dict(out='/tmp/cb', spp=20, res=(960, 540)), full=dict(spp=20, res=(1280, 720)))[mode]; k.pop('tag', None)
+    os.makedirs('/tmp/cb', exist_ok=True); bpy.ops.wm.save_as_mainfile(filepath=f'/tmp/cb/{id}.blend'); json.dump(dict(L=L, **k), open(f'/tmp/cb/{id}.kw', 'w'))
     if not views[0]: return
-    o = dict(test=dict(out='/tmp/cb', spp=2, res=(240, 135)), quick=dict(out='/tmp/cb', spp=20, res=(960, 540)), full=dict(spp=28, res=(1280, 720)))[mode]; k.pop('tag', None)
-    bpy.ops.wm.save_as_mainfile(filepath=f'/tmp/cb/{id}.blend')
     for i, t in enumerate(tags):
         if i: bpy.ops.wm.open_mainfile(filepath=f'/tmp/cb/{id}.blend')
         shoot(id, L, tag=t, views=views, **k, **o)
+
+if __name__ == '__main__':      # carsb_out.py <Id> <views> [livery tags]: renders only, from the last build
+    os.makedirs('/tmp/cb', exist_ok=True); id, views = sys.argv[1], sys.argv[2].split(','); tags = sys.argv[3].split(',') if len(sys.argv) > 3 else [None]; k = json.load(open(f'/tmp/cb/{id}.kw')); L = k.pop('L')
+    for t in tags: bpy.ops.wm.open_mainfile(filepath=f'/tmp/cb/{id}.blend'); shoot(id, L, tag=t, views=views, spp=20, res=(1280, 720), **k)
