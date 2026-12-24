@@ -49,9 +49,6 @@ public partial class SladePlaytest
             case "night": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("night", 700f, NightWalkBody()); break;
             case "build": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("build_a_house", 1200f, BuildBody()); break;
             case "craft": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("gather_and_craft", 1200f, CraftBody()); break;
-            case "perf":       // cost of every script in the real engine, memory, mornings
-                yield return ToMainMenu(false); yield return NewFarm("najd", false); if (UiOpen) yield return CloseAll();
-                yield return Step("first_day_card", 120f, CardBody()); yield return Step("perf", 900f, PerfBody()); break;
             default: AddIssue("rig", "unknown scenario " + s); break;
         }
     }

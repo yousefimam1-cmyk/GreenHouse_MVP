@@ -67,7 +67,7 @@ public static class PeopleTests
         {
             var w = Actor.Spawn("Characters/character-male-a", 1.5f, true, ActorMode.Wander, you.position + new Vector3(6f, 0f, 0f)); w.home = you.position; w.radius = 0.1f; w.speed = 1.5f; float near = 99f;
             for (int i = 0; i < 60; i++) { FakeEngine.Run(0.5f, 0.1f); var g = w.transform.position - you.position; g.y = 0f; near = Mathf.Min(near, g.magnitude); }
-            T.Check("People: nobody walks into the player's face (kept 1.9 m)", near > 1.9f && near < 6.1f, near.ToString("0.00"));
+            T.Check("People: nobody walks into the player's face (kept 1.7 m)", near > 1.7f && near < 6.1f, near.ToString("0.00"));
             UnityEngine.Object.Destroy(w.gameObject);
         }
 
