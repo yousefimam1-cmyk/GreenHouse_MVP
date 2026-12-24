@@ -366,13 +366,14 @@ static class UxTests
         var eco = EconomyManager.Instance;
         CutsceneDirector.AutoPlay = false;   // the day-end cutscene would (rightly) play before the card; tested below
         FakeEngine.Run(0.1f);                 // the per-frame balance check has caught up with whatever earlier suites did to the money
+        float kg0 = ds.Today.harvestKg, sold0 = ds.Today.soldKg;
+        GameEvents.RaiseHarvested(null, 80f); GameEvents.RaiseDelivered(50f, 500);   // first: a random daily quest may pay for the harvest
         int money0 = eco.Money;               // read after that run: the farm can earn or pay during it
         GameEvents.RaiseMoneyChanged(money0);   // booked: money that moved later in the same frame is not part of this check
         var before = new DayStats { earned = ds.Today.earned, spent = ds.Today.spent, harvestKg = ds.Today.harvestKg, soldKg = ds.Today.soldKg, missions = ds.Today.missions };
         GameEvents.RaiseMoneyChanged(money0 + 700); GameEvents.RaiseMoneyChanged(money0 + 450); GameEvents.RaiseMoneyChanged(money0);
-        GameEvents.RaiseHarvested(null, 80f); GameEvents.RaiseDelivered(50f, 500);
         T.Check("Day stats: income, spending, harvest and sales are counted from the game's events",
-            ds.Today.earned - before.earned == 700 && ds.Today.spent - before.spent == 700 && Math.Abs(ds.Today.harvestKg - before.harvestKg - 80f) < 0.01f && Math.Abs(ds.Today.soldKg - before.soldKg - 50f) < 0.01f,
+            ds.Today.earned - before.earned == 700 && ds.Today.spent - before.spent == 700 && Math.Abs(ds.Today.harvestKg - kg0 - 80f) < 0.01f && Math.Abs(ds.Today.soldKg - sold0 - 50f) < 0.01f,
             ds.Today.earned + " " + ds.Today.spent);
         T.Check("Day stats are kept in the save", SaveData.GetInt("mazraa.daysum.earned", 0) == ds.Today.earned && SaveData.GetFloat("mazraa.daysum.kg", 0f) == ds.Today.harvestKg);
         var sample = new DayStats { day = 3, earned = 1250, spent = 300, harvestKg = 180f, soldKg = 120f, missions = 2, deliveries = 1 };
