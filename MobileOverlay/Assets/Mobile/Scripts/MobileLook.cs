@@ -385,17 +385,18 @@ public class MobileLook : MonoBehaviour
     private struct Dressed { public TerrainLayer layer; public Material material; public int again; }
     private readonly Dictionary<Terrain, Dressed> dressed = new Dictionary<Terrain, Dressed>();
 
-    /// <summary>The far ground is one baked picture per terrain. The scene terrain was baked with the layers it shipped with, before
-    /// GroundLook dressed it (near-black ground past the basemap distance, which is much closer on phones than on PC): bake again after a change.</summary>
+    /// <summary>The far ground is one baked picture per terrain, baked again when the layers change. Phones use the layers without their
+    /// mask maps: URP bakes "has a mask, but the mask keyword is off" as fully metallic and smooth (dark, mirror-like far ground),
+    /// and four texture reads per pixel are saved.</summary>
     private void RefreshBasemap(Terrain t)
     {
         var data = t.terrainData;
         if (data == null) return;
         dressed.TryGetValue(t, out var d);
-        if (d.again == 0 && d.material == t.materialTemplate && d.layer != null) { if (Time.frameCount % 7 != 0) return; }
         var ls = data.terrainLayers;
         var first = ls != null && ls.Length > 0 ? ls[0] : null;
         if (first != d.layer || t.materialTemplate != d.material) d = new Dressed { layer = first, material = t.materialTemplate, again = 3 };   // textures may still be loading: twice more
+        if (ls != null) foreach (var l in ls) if (l != null && l.maskMapTexture != null) { l.maskMapTexture = null; d.again = 3; }
         if (d.again > 0) { data.SetBaseMapDirty(); d.again--; }
         dressed[t] = d;
     }
