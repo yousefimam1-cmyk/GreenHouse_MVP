@@ -68,8 +68,8 @@ public partial class SladePlaytest
         if (GameType("BuildMode") == null) { Fail("this game version has no free building"); yield break; }
         yield return CloseAll(); Fast(); placed = refused = 0;
         EconomyManager.Instance.AddMoney(60000);
-        var parts = Peek("BuildData.Items") as Array; if (parts != null) foreach (var it in parts) { var id = Peek(it, "id") as string; if (id != null && GameType("CraftStore") != null) Call("CraftStore", "Add", id, 600); }
-        Note("robot help: 60,000 money and 600 of each material given");
+        if (GameType("CraftStore") != null) foreach (var id in new[] { "palm_trunk", "palm_frond", "reed", "rope", "clay", "straw", "mud_brick", "stone", "gravel", "fired_brick", "lime", "wood_plank", "cloth", "wool", "iron", "glass", "copper" }) Call("CraftStore", "Add", id, 400);
+        Note("robot help: 60,000 money and 400 of each material given");
         // a free flat place on the farm, seen from the player
         Vector3 c = Vector3.zero; bool found = false; Vector3 farm = FarmFields.Instance.GridCenter;
         for (float r = 14f; r < 75f && !found; r += 5f) for (int i = 0; i < 16 && !found; i++)
@@ -104,6 +104,21 @@ public partial class SladePlaytest
         int saved = Pieces; yield return SaveBody(); yield return LoadBody(); Expect(Pieces == saved, "after loading the house has " + Pieces + " parts instead of " + saved); yield return Tour("house_loaded", mid + (-z * 3f + x * 1.2f + Vector3.up * 1.2f), mid);
     }
     private static object FirstPiece() { var d = Peek("Buildings.Instance.Site.Pieces") as IDictionary; if (d != null) foreach (var v in d.Values) return v; return null; }
+
+    /// <summary>The furnished sample houses of the build agent, outside by day and night and inside.</summary>
+    private IEnumerator HousesBody()
+    {
+        if (GameType("Buildings") == null) Fail("this game version has no free building"); var c = WorldClock.Instance;
+        foreach (var kt in new[] { new[] { 0, 1 }, new[] { 1, 3 } })
+        {
+            var args = new object[] { Body.position + Vector3.forward * 12f, kt[0], kt[1], null }; System.Reflection.MethodInfo m = null; foreach (var x in GameType("Buildings").GetMethods(Any)) if (x.Name == "ShowHouse" && x.GetParameters().Length == 4) m = x;
+            Need(m != null, "Buildings.ShowHouse is missing"); m.Invoke(Peek("Buildings.Instance"), args); Vector3 at = args[3] is Vector3 ? (Vector3)args[3] : Body.position; string n = kt[0] == 0 ? "najd" : "delta";
+            yield return Game(1f); c.ApplyRemote(c.Day, 0.25f, Weather.Sunny); yield return Game(3f); Vector3 e = at + Vector3.up * 1.5f;
+            yield return Tour("sample_" + n + "_day", e + new Vector3(8f, 3f, 11f), e); yield return Tour("sample_" + n + "_inside", at + new Vector3(1.5f, 1.7f, 1.5f), at + new Vector3(-2f, 1f, -2f));
+            c.ApplyRemote(c.Day, 0.75f, Weather.Sunny); yield return Game(3f); yield return Tour("sample_" + n + "_night", e + new Vector3(8f, 3f, 11f), e); CheckWorld(at, 14f, "house " + n);
+        }
+        c.ApplyRemote(c.Day, 0.25f, Weather.Sunny);
+    }
 
     // ------------------------------------------------------------------ gather and craft
 
