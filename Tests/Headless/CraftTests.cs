@@ -184,7 +184,8 @@ static class CraftTests
         // blunt, sharpen
         var ax = CraftData.Item("axe_2"); CraftStore.Wear(ax, 9999f);
         T.Check("A blunt tool stays yours; sharpening is cheap", CraftStore.Owns("axe_2") && CraftStore.BestTool("axe")?.id != "axe_2" && Crafting.SharpenCost(ax).Sum(c => c.n) < CraftData.Recipe("axe_2").inputs.Sum(c => c.n));
-        CraftStore.Add("wood_plank", 5); CraftStore.Add("iron", 5);
+        CraftStore.Add("wood_plank", 20); CraftStore.Add("iron", 5); CraftStore.Add("wood", 10); CraftStore.Add("stone", 10); CraftStore.Add("rope", 5);
+        CraftNet.Handle(Spot("workbench"), "craft.station", new[] { "workbench" });
         T.Check("Sharpen at the bench", CraftNet.Handle(Spot("workbench"), "craft.sharpen", new[] { "axe_2" }) == null && CraftStore.BestTool("axe").id == "axe_2");
     }
 
@@ -222,7 +223,8 @@ static class CraftTests
             var list = CraftPage.Recipes("workbench");
             T.Check("Page: known recipes first, inputs with have / need, a reason when it cannot start (" + l + ")", list.Count >= 8 && list[0].known && list.All(x => x.can == (x.block == "")) && list.Where(x => !x.known).All(x => x.unlockText.Contains("/")) && list.All(x => x.inputs.Count > 0 && x.inputs.All(i => i.name.Length > 0)));
             CraftPage.Open("workbench"); FakeEngine.Run(0.3f, 0.1f);
-            T.Check("Built-in page opens, tabs change, closes (" + l + ")", CraftPage.IsOpen && C.Panel.List.Rows.Count > 4 && Tabs(3) && Close());
+            bool open = CraftPage.IsOpen, ui = UIManager.Instance.IsUIOpened; int rowsN = C.Panel.List != null ? C.Panel.List.Rows.Count : -1; bool tabs = open && Tabs(3), shut = Close();
+            T.Check("Built-in page opens, tabs change, closes (" + l + ")", open && ui && rowsN > 4 && tabs && shut, open + " " + ui + " " + rowsN + " " + tabs + " " + shut + " time " + Time.timeScale + " menu " + GameMenu.IsOpen);
         }
         Loc.SetLanguage(Language.English);
         string got = null; CraftPage.Opener = s => { got = s; return true; }; CraftPage.Open("loom"); CraftPage.Opener = null;
@@ -270,8 +272,25 @@ static class CraftTests
             T.Check("Selling " + i.id + " pays more than its farm goods", i.price > goods, i.price + " vs " + goods);
         }
         Console.WriteLine("  " + string.Join(", ", lines));
-        // the farm: a wheat plot 70 kg x 7 - 120 seed for about a minute of work; an early field player earns 250 to 400 a minute
-        T.Check("No craft beats early farming per active minute (under 200 SAR)", worst < 200f, "" + worst);
+        // a day of crafting for sale (14 active minutes, each station works 24): best things first
+        float left = 14f, day = 0f; var busy = new Dictionary<string, float>();
+        foreach (var i in CraftData.Items.Where(x => !string.IsNullOrEmpty(x.good)).OrderByDescending(x => (x.price - GoodsIn(x.id)) / Minutes(x.id)))
+        {
+            var r = CraftData.Recipes.First(x => x.output == i.id); busy.TryGetValue(r.station, out float used);
+            float n = Mathf.Min(left / Minutes(i.id), (1440f - used) / r.seconds);
+            left -= n * Minutes(i.id); busy[r.station] = used + n * r.seconds; day += n * (i.price - GoodsIn(i.id));
+        }
+        Console.WriteLine("  crafting all day for sale: " + day.ToString("F0") + " SAR/min-day");
+        // the same days as a farmer (the career robot of PlaythroughTests)
+        foreach (var region in new[] { "najd", "nile_delta" })
+        {
+            int minutes = GameSettings.DayMinutes; bool bonus = FarmLife.PassiveBonuses;
+            var bot = PlaythroughTests.Play(region, Career.Start.NewFarmer, "beginner", 12, 7, false, new System.IO.StringWriter());
+            GameSettings.DayMinutes = minutes; FarmLife.PassiveBonuses = bonus;
+            var net = bot.NetByDay; float early = (net[Math.Min(4, net.Count - 1)] - 500f) / Math.Min(5, net.Count), late = (net[net.Count - 1] - net[Math.Min(5, net.Count - 2)]) / (float)Math.Max(1, net.Count - 6);
+            Console.WriteLine("  career " + region + ": farmer earns /min-day " + early.ToString("F0") + " in days 1-5, " + late.ToString("F0") + " in days 6-12; by day " + string.Join(" ", net));
+            T.Check("Career " + region + ": a farmer earns more than someone who only crafts for sale", day < late, day + " vs " + late);
+        }
     }
     static float Minutes(string item, int depth = 0)
     {

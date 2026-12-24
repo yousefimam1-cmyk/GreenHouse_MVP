@@ -298,7 +298,7 @@
    "sourceAr": "",
    "nameEg": "زير فخار",
    "good": "craft_clay_jar",
-   "price": 34
+   "price": 30
   },
   {
    "id": "cloth",
@@ -309,7 +309,7 @@
    "sourceAr": "",
    "nameEg": "قماش نول",
    "good": "craft_cloth",
-   "price": 105
+   "price": 88
   },
   {
    "id": "lantern",
@@ -341,7 +341,7 @@
    "sourceAr": "",
    "nameEg": "عسل بلح",
    "good": "craft_date_syrup",
-   "price": 46
+   "price": 38
   },
   {
    "id": "axe_1",
