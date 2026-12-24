@@ -695,6 +695,8 @@ static class Program
         var p = Minimap.ToMap(new Vector3(10, 0, 0), Vector3.zero, 90f, 2f);
         T.Check("Minimap turns with the view (what you face is up)", Math.Abs(p.x) < 0.01f && Math.Abs(p.y - 20f) < 0.01f, p.x + "," + p.y);
         PressKey(kb.nKey);
+        FakeEngine.Tick(0.05f);
+        T.Check("Full map: places carry their names", mm.VisibleNames >= 3, mm.VisibleNames + "");
         T.Check("N opens the full north-up map", mm.FullOpen && UIManager.Instance.IsUIOpened);
         FakeEngine.Tick(0.02f);
         T.Check("Full map frames the whole farm", mm.MapCamera.orthographicSize >= 60f && Math.Abs(mm.ViewYaw) < 0.01f, "" + mm.MapCamera.orthographicSize);

@@ -358,7 +358,7 @@ public class Minimap : MonoBehaviour
         fullRoot.gameObject.SetActive(open);
         miniRoot.gameObject.SetActive(!open);
         if (UIManager.Instance != null) UIManager.Instance.SetExternalPanel(open);
-        if (open) { RefreshTexts(); FitFullMap(); }
+        if (open) { RefreshTexts(); FitFullMap(); namesDirty = true; }
     }
 
     // Frame every icon (and the player) on the north-up map.
@@ -398,6 +398,7 @@ public class Minimap : MonoBehaviour
             mapCam.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
             float k = fullSize * 0.5f / FullRange;
             PlaceIcons(fullPool, fullIcons, Center, 0f, k, fullSize * 0.5f, false);
+            if (Time.frameCount != namesFrame && (namesDirty || Mathf.Abs(namesScale - k) > 1e-4f)) PlaceNames(k);
             PlaceObjective(fullObjective, Center, 0f, k, fullSize * 0.5f, false);
             PlaceRoute(fullRoute, fullIcons, Center, 0f, k, fullSize * 0.5f, false);
             fullArrow.anchoredPosition = ToMap(anchor.position, Center, 0f, k);
@@ -453,6 +454,50 @@ public class Minimap : MonoBehaviour
             if (letter != null && letter.text != icon.letter) letter.text = icon.letter;
         }
         for (int i = used; i < pool.Count; i++) if (pool[i].gameObject.activeSelf) pool[i].gameObject.SetActive(false);
+    }
+
+    // ---- names of the places on the full map (written once when it opens or zooms, not every frame)
+    private readonly List<TextMeshProUGUI> names = new List<TextMeshProUGUI>();
+    private bool namesDirty;
+    private float namesScale;
+    private int namesFrame = -1;
+    /// <summary>Place names on the full map now (tests).</summary>
+    public int VisibleNames { get { int n = 0; foreach (var t in names) if (t.gameObject.activeSelf) n++; return n; } }
+
+    private void PlaceNames(float k)
+    {
+        namesDirty = false; namesScale = k; namesFrame = Time.frameCount;
+        int used = 0;
+        float half = fullSize * 0.5f;
+        var map = WorldMap.Instance;
+        if (map != null)
+            foreach (var p in map.Entries)
+            {
+                Vector2 at = ToMap(p.pos, Center, 0f, k) + new Vector2(0f, -20f);
+                if (Mathf.Abs(at.x) > half - 60f || Mathf.Abs(at.y) > half - 14f) continue;
+                bool crowded = false;   // two names on each other are no names: the first one stays
+                for (int i = 0; i < used && !crowded; i++)
+                {
+                    var q = names[i].rectTransform.anchoredPosition;
+                    crowded = Mathf.Abs(q.x - at.x) < 130f && Mathf.Abs(q.y - at.y) < 22f;
+                }
+                if (crowded) continue;
+                if (used >= names.Count)
+                {
+                    var n = MenuKit.Text(fullIcons, UiTheme.Caption, UiTheme.Text, "Name");
+                    n.rectTransform.anchorMin = n.rectTransform.anchorMax = n.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                    n.rectTransform.sizeDelta = new Vector2(240f, 24f);
+                    n.alignment = TextAlignmentOptions.Center;
+                    n.textWrappingMode = TextWrappingModes.NoWrap;
+                    names.Add(n);
+                }
+                var t = names[used++];
+                Loc.ApplyFont(t);
+                t.text = Loc.Display(Loc.IsArabic && !string.IsNullOrEmpty(p.nameAr) ? p.nameAr : p.nameEn);
+                t.rectTransform.anchoredPosition = at;
+                t.gameObject.SetActive(true);
+            }
+        for (int i = used; i < names.Count; i++) names[i].gameObject.SetActive(false);
     }
 
     /// <summary>GPS route (GpsRoute) as dots every ~9 px along the polyline, clipped to the map.</summary>

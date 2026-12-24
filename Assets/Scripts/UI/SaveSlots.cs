@@ -194,7 +194,7 @@ public static class SaveSlots
         Time.timeScale = 1f;
         if (Vehicle.Current != null) Vehicle.Current.Exit();   // fuel and wear are saved; the old scene's player is not left hidden
         // Feature registries are refilled by the systems of the new scene.
-        HudLines.Status.Clear();
+        HudLines.Clear();
         ShopCatalog.Entries.Clear();
         LoadingScreen.Show();
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);

@@ -484,6 +484,14 @@ public class MultiplayerManager : MonoBehaviour
         if (!inClientSession) return;
         inClientSession = false;
         SaveData.EndSession();
+        if (reloadOwn && !quitting && SaveSlots.ReloadAfterCoop)
+        {
+            // the farm is loaded afresh from our save, so only the gifts have to get into it
+            foreach (var g in PendingGifts) if (g.Value > 0f) SaveData.SetFloat("mazraa.store." + g.Key, SaveData.GetFloat("mazraa.store." + g.Key, 0f) + g.Value);
+            if (PendingGifts.Count > 0) SaveData.SetInt(GiftsKey, SaveData.GetInt(GiftsKey, 0) + PendingGifts.Count);
+            PendingGifts.Clear();
+            if (SaveSlots.ReloadOwn()) return;
+        }
         var eco = EconomyManager.Instance;
         if (eco != null)
         {
@@ -520,7 +528,6 @@ public class MultiplayerManager : MonoBehaviour
         if (IrrigationSystem.Instance != null) IrrigationSystem.Instance.Load();
         if (MarketManager.Instance != null) MarketManager.Instance.ReloadLocal();
         SaveData.Flush(true);
-        if (reloadOwn && !quitting) SaveSlots.ReloadOwn();
     }
 
     private bool quitting;
