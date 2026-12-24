@@ -90,7 +90,7 @@ public class DayNightCycle : MonoBehaviour
     /// <summary>Moonlight and the night light level (exposure), as fractions of the clear-noon sun.</summary>
     public const float MoonLevel = 0.07f, NightLevel = 0.2f;
     /// <summary>The title screen is always shown in the late afternoon (long warm shadows); the game clock is not touched.</summary>
-    public const float TitleHour = 16.6f;
+    public const float TitleHour = 15.5f;
     /// <summary>Sun altitude in degrees (negative below the horizon).</summary>
     public float SunAltitude { get; private set; }
 

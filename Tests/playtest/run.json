@@ -1,1 +1,1 @@
-{"scenarios": ["lookdiag"]}
+{"scenarios": ["smoke", "ui", "farm", "world", "delta", "lookdiag"]}

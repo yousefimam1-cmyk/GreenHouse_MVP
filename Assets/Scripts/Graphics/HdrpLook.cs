@@ -43,7 +43,7 @@ public class HdrpLook : MonoBehaviour
     /// <summary>Hard range of the exposure (EV100) whatever the sun: covers the legacy 1-lux scale and a physical 100 000 lux sun.</summary>
     public const float MinExposureEV = -8f, MaxExposureEV = 16f;
     /// <summary>Indirect diffuse (sky ambient) multiplier at clear noon and at night.</summary>
-    public const float AmbientDay = 1f, AmbientNight = 1.1f;
+    public const float AmbientDay = 1.25f, AmbientNight = 1.3f;
 
     /// <summary>The scene sun's intensity at clear noon (DayNightCycle / WorldClock record it): 1 on the legacy scale, ~100000 lux physical.</summary>
     public static float SunReference { get; private set; } = 1f;
