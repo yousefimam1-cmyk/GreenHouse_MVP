@@ -2936,7 +2936,8 @@ static class DrivingTests
         // ---- cruise control + limiter (also fuel by load)
         truck.SurfaceOverride = DriveSurface.DirtRoad; truck.RefreshSurface();
         Stop(truck); Step(truck, 3f, 1f);
-        PressKey(kb.yKey);
+        var inYard = truck.transform.position; truck.transform.position += new Vector3(0f, 0f, 300f);   // away from people in the yard (bumping into one slows the truck)
+        PressKey(kb.yKey); truck.transform.position = inYard;
         T.Check("Driving: Y sets cruise control at the current speed", truck.Assist.Cruise == CruiseMode.Cruise && Math.Abs(truck.Assist.CruiseSpeed - truck.Speed) < 0.6f, truck.Assist.CruiseSpeed + " vs " + truck.Speed);
         truck.Assist.SetCruise(CruiseMode.Cruise, 30f / 3.6f);
         Step(truck, 15f, 0f);
