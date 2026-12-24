@@ -251,7 +251,7 @@ static class DriveTests
     {
         var truck = FarmTruck.Instance;
         int honk = 0, door = 0; var radio = new List<int>();
-        Action<Vehicle, bool> h = (v, on) => honk += on ? 1 : 10; Action<Vehicle, int> r = (v, s) => radio.Add(s);
+        Action<Vehicle, bool> h = (v, o) => honk += o ? 1 : 10; Action<Vehicle, int> r = (v, s) => radio.Add(s);
         Vehicle.HornChanged += h; Vehicle.RadioChanged += r;
         truck.Interact(); FakeEngine.Tick(Dt);
         kb.hKey.isPressed = true; FakeEngine.Tick(Dt); FakeEngine.Tick(Dt); bool on = truck.HornOn; kb.hKey.isPressed = false; FakeEngine.Tick(Dt);
