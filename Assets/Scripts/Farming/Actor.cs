@@ -122,7 +122,7 @@ public class Actor : MonoBehaviour
     private void IdleVariety()
     {
         if (idleVariety < 0f) idleVariety = Random.Range(6f, 14f);
-        idleVariety -= Time.deltaTime;
+        idleVariety -= dt;
         if (idleVariety > 0f) return;
         idleVariety = Random.Range(8f, 16f);
         string g = IdleGestures[Random.Range(0, IdleGestures.Length)];
@@ -141,14 +141,18 @@ public class Actor : MonoBehaviour
 
     private void Start() { target = home; wait = Random.Range(0f, 3f); angle = Random.Range(0f, 360f); }
 
+    private float dt, farTime;
     private void Update()
     {
+        // far wanderers and birds move in fewer, longer steps; pets and drivers stay smooth
+        dt = IsPet || mode == ActorMode.FollowPlayer || mode == ActorMode.Driver ? Time.deltaTime : FarTick.Dt(ref farTime, transform.position, GetInstanceID());
+        if (dt <= 0f) return;
         switch (mode)
         {
             case ActorMode.Wander: case ActorMode.Worker: Wander(); break;
             case ActorMode.FollowPlayer: Follow(); break;
             case ActorMode.Fly: Fly(); break;
-            case ActorMode.Stand: if ((wait -= Time.deltaTime) <= 0f) { Play("idle"); IdleVariety(); } break;
+            case ActorMode.Stand: if ((wait -= dt) <= 0f) { Play("idle"); IdleVariety(); } break;
             case ActorMode.Driver:
                 bool show = vehicle != null && (vehicle.IsDriving || vehicle.RemoteDriven);
                 if (model != null && model.activeSelf != show) model.SetActive(show);
@@ -162,7 +166,7 @@ public class Actor : MonoBehaviour
         Vector3 to = target - transform.position; to.y = 0f;
         if (wait > 0f)
         {
-            wait -= Time.deltaTime;
+            wait -= dt;
             if (mode == ActorMode.Worker && wait > 1f) Play("pick-up", "interact-right", "idle"); else Play("idle");
             return;
         }
@@ -200,7 +204,7 @@ public class Actor : MonoBehaviour
 
     private void Fly()
     {
-        angle += speed * 6f * Time.deltaTime;
+        angle += speed * 6f * dt;
         float rad = angle * Mathf.Deg2Rad;
         Vector3 p = home + new Vector3(Mathf.Cos(rad) * radius, flyHeight + Mathf.Sin(rad * 2f) * 2f, Mathf.Sin(rad) * radius);
         Vector3 dir = p - transform.position;
@@ -224,8 +228,8 @@ public class Actor : MonoBehaviour
     private void MoveTowards(Vector3 to, float s)
     {
         Quaternion look = Quaternion.LookRotation(to.normalized);
-        transform.rotation = Quaternion.RotateTowards(transform.rotation, look, 240f * Time.deltaTime);
-        Vector3 next = transform.position + transform.forward * s * Time.deltaTime;
+        transform.rotation = Quaternion.RotateTowards(transform.rotation, look, 240f * dt);
+        Vector3 next = transform.position + transform.forward * s * dt;
         // Pets look for the ground just around their feet (a ray from 60 m up put them on roofs and greenhouses).
         transform.position = IsPet || mode == ActorMode.FollowPlayer ? Build.GroundNear(next) : Build.OnGround(next);
     }

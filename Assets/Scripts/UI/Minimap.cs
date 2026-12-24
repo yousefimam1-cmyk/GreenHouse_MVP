@@ -49,6 +49,8 @@ public class Minimap : MonoBehaviour
     private Vector3 shotAt; private bool haveShot;
     /// <summary>Minimap camera renders so far (tests, F3 overlay).</summary>
     public int MapRenders { get; private set; }
+    /// <summary>The round map is on screen.</summary>
+    public bool MiniShown => miniRoot != null && miniRoot.gameObject.activeSelf;
 
     /// <summary>True when a throttled render is due at time now; schedules the next one.</summary>
     public static bool RenderDue(ref float next, float now, float interval)
