@@ -1,1 +1,1 @@
-{"scenarios": ["clips"]}
+{"scenarios": ["farm", "world", "ui", "delta", "clip_walk", "clip_greenhouse", "clip_tractor", "clip_day", "clip_night", "clip_rain"]}

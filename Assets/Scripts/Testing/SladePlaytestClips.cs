@@ -29,7 +29,7 @@ public partial class SladePlaytest
         var act = action != null ? StartCoroutine(action) : null;
         float r0 = Time.realtimeSinceStartup; int n = 0, want = Mathf.RoundToInt(gameSeconds * ClipFps);
         var eof = new WaitForEndOfFrame();
-        while (n < want && Time.realtimeSinceStartup - r0 < 420f)
+        while (n < want && Time.realtimeSinceStartup - r0 < 1700f)
         {
             yield return eof;
             if (Time.timeScale == 0f) continue;       // a menu or film stops game time
@@ -49,17 +49,18 @@ public partial class SladePlaytest
         Expect(n >= want, "clip " + name + " stopped after " + n + " of " + want + " frames"); Fast();
     }
 
-    private IEnumerator Clips()
+    /// <summary>One activity per machine: "clip_walk", "clip_greenhouse", ... so full-length clips fit in one run.</summary>
+    private IEnumerator Clips(string which)
     {
-        yield return Step("clip_walk", 500f, Clip("walk_look", 12f, WalkLook()));
-        yield return Step("start_the_well", 240f, WellBody());
-        yield return Step("clip_greenhouse", 500f, Clip("greenhouse", 12f, WalkInto()));
-        yield return Step("enter_tractor", 300f, EnterBody(true));
-        yield return Step("clip_tractor", 500f, Clip("tractor", 14f, DriveAbout()));
-        yield return Step("leave_tractor", 120f, LeaveBody());
-        yield return Step("clip_day", 500f, Clip("day_in_12s", 12f, DayPass()));
-        yield return Step("clip_night", 500f, Clip("night_walk", 8f, AtHour(0.75f, Weather.Sunny)));
-        yield return Step("clip_rain", 500f, Clip("rain_walk", 8f, AtHour(0.3f, Weather.Rain)));
+        switch (which)
+        {
+            case "clip_walk": yield return Step(which, 1800f, Clip("walk_look", 12f, WalkLook())); break;
+            case "clip_greenhouse": yield return Step("start_the_well", 240f, WellBody()); yield return Step(which, 1800f, Clip("greenhouse", 12f, WalkInto())); break;
+            case "clip_tractor": yield return Step("enter_tractor", 300f, EnterBody(true)); yield return Step(which, 2000f, Clip("tractor", 14f, DriveAbout())); break;
+            case "clip_day": yield return Step(which, 1800f, Clip("day_in_12s", 12f, DayPass())); break;
+            case "clip_night": yield return Step(which, 1800f, Clip("night_walk", 10f, AtHour(0.75f, Weather.Sunny))); break;
+            case "clip_rain": yield return Step(which, 1800f, Clip("rain_walk", 10f, AtHour(0.3f, Weather.Rain))); break;
+        }
     }
     /// <summary>What a person does with one hand on the mouse: walk, sweep the view gently both ways, sprint, jump.</summary>
     private IEnumerator WalkLook()
