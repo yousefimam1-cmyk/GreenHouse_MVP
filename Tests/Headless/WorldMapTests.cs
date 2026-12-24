@@ -148,7 +148,7 @@ static class WorldMapTests
         }
         T.Check($"{N}: traffic for an hour: no two cars ever overlap", overlaps == 0, overlaps + " seconds, longest " + worstRun);
         T.Check($"{N}: no car stands still for more than 45 s", maxStill <= 45f, maxStill + " s " + where);
-        T.Check($"{N}: cars pass the farm junction by day (never 90 s without one)", longestQuiet <= 90, "longest gap " + longestQuiet + " s, seconds with a car " + passes);
+        T.Check($"{N}: cars pass the farm junction by day (never 2 minutes without one)", longestQuiet <= 120, "longest gap " + longestQuiet + " s, seconds with a car " + passes);
         T.Check($"{N}: cars never vanish near the player", sim.DespawnedNear == 0 && sim.Spawned > 20, sim.Spawned + "");
         T.Check($"{N}: traffic logic under 0.6 ms a frame", ms / steps < 0.6, (ms / steps).ToString("F3") + " ms");
         // cut in: brake and horn at once

@@ -100,7 +100,7 @@ public class TrafficSim
             bool surplus = Cars.Count > want && d > SpawnMin + 60f;
             if (d > DropAt || surplus) Remove(i, d);
         }
-        for (int tries = 0; Cars.Count < want && tries < 6; tries++) TrySpawn(p);
+        for (int tries = 0; Cars.Count < want && tries < 10; tries++) TrySpawn(p);
     }
 
     private void Remove(int i, float d) { var c = Cars[i]; if (d < NeverWithin) DespawnedNear++; Free(c, c.holds); Free(c, c.tail); Cars.RemoveAt(i); }
@@ -114,6 +114,7 @@ public class TrafficSim
         float s = l.trimA + (float)rnd.NextDouble() * (l.length - l.trimA - l.trimB);
         Vector3 at = At(l, s, out var dir); float d = Dist(at, p);
         if (d < SpawnMin || d > SpawnMax) return false;
+        if (Vector3.Dot(dir, p - at) < 0f && rnd.Next(5) != 0) return false;     // mostly cars on their way past the player
         foreach (var o in Cars) if (Dist(o.pos, at) < 22f) return false;
         var c = new Car { id = nextId++, road = k / 2, forward = k % 2 == 0, s = s, model = rnd.Next(1 << 20), cruise = l.limit * (0.82f + 0.3f * (float)rnd.NextDouble()) };
         c.speed = Mathf.Min(c.cruise, l.limit) * 0.8f; c.pos = at; c.yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
