@@ -251,7 +251,7 @@ static class ParityTests
         fis.Close();
         GameInput.ForceDevice(false, false);
         string help = MenuPages.HelpText(2);
-        T.Check("Help: encyclopedia topics with text (implements topic explains Q / V and the gamepad Y)", MenuPages.RowCount(FarmInfoScreen.Page.Help) == 9 && help.Contains("Implements") && help.Contains("press Q") && help.Contains("V lowers") && help.Contains("hold Y") && help.Length > 200, help);
+        T.Check("Help: encyclopedia topics with text (implements topic explains Q / V and the gamepad Y)", MenuPages.RowCount(FarmInfoScreen.Page.Help) == 10 && help.Contains("Implements") && help.Contains("press Q") && help.Contains("V lowers") && help.Contains("hold Y") && help.Length > 200, help);
         T.Check("Animals tab: herds, products, feed and pen state", MenuPages.AnimalsText(0).Contains("Feed") && MenuPages.AnimalsText(0).Contains("Water"), MenuPages.AnimalsText(0));
         GameMenu.Instance.Open(GameMenu.Mode.Pause);
         var labels = GameMenu.Instance.List.Rows.Select(r => r.label()).ToList();

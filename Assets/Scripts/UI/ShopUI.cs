@@ -369,6 +369,9 @@ public class ShopUI : MonoBehaviour
         int price = eco.PriceOf(id);
         string d = Detail(id);
         if (d != "") lines.Add(d);
+        var extra = ShopCatalog.Find(id);
+        string info = extra != null && extra.info != null ? extra.info() : null;
+        if (!string.IsNullOrEmpty(info)) lines.AddRange(info.Split('\n'));
         float earns = eco.EarnsPerMinute(id);
         if (earns > 0f)
         {

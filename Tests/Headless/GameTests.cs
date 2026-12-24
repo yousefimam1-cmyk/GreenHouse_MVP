@@ -1164,6 +1164,7 @@ static class Program
         DrivingTests.Run();
         SharedKeyTests.Run();
         BumpTests.Run();
+        DriveTests.Run();      // driving feel, trailer, cameras, exits, catalogue, garage, traffic
         FrontEndTests.Run();   // title screen, main menu, Career slots + new-farm wizard, play modes, multiplayer screen
         LookTests.Run();   // graphics makeover (Tests/Headless/LookTests.cs)
         WorldTests.Run();      // open world: terrain tiles, roads, places, selling at a place, land, map, waypoint, fast travel, Delta layout
@@ -3049,7 +3050,7 @@ static class DrivingTests
         Stop(tractor);
 
         // ---- GPS straight line
-        tractor.transform.position = DeliveryZone.LoadingBay.transform.position + new Vector3(0f, 0.55f, 20f);
+        tractor.transform.position = new Vector3(900f, 0.75f, 900f);   // open ground: beside the farm a stall can stand in the way
         T.Set(tractor, "yaw", 0f); tractor.transform.rotation = Quaternion.identity;
         FakeEngine.Tick(Dt);
         PressKey(kb.slashKey);
@@ -3066,7 +3067,7 @@ static class DrivingTests
         FakeEngine.Run(12f, Dt);
         float off = tractor.Assist.LaneOffset(tractor.transform.position);
         T.Check("Driving: after a headland turn it follows the next parallel lane back", Math.Abs(Mathf.DeltaAngle(tractor.Yaw, 180f)) < 4f && Math.Abs(off) < 0.6f,
-            "offset " + off + ", yaw " + tractor.Yaw);
+            "offset " + off + ", yaw " + tractor.Yaw + " speed " + tractor.Speed + " at " + tractor.transform.position + " hit " + (tractor.LastObstacle != null ? tractor.LastObstacle.name + " " + tractor.LastObstacle.transform.position + " " + (Time.time - tractor.LastObstacleTime) + " s ago" : "-") + " rescues " + (StuckRescue.Instance != null ? StuckRescue.Instance.VehicleRescues : 0));
         pad.rightTrigger.value = 0f;
         Press(pad.rightStickButton);
         T.Check("Driving: R3 turns the GPS line off", !tractor.Assist.LaneAssist);

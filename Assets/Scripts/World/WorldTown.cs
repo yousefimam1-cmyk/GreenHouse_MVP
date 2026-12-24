@@ -839,7 +839,7 @@ public static class WorldTown
         t.cols.Add(new WorldCollider(Mid(l.P(0f, 0f, -d * 0.5f + 0.2f), H * 0.5f), Size(l, w, H, 0.4f)));
         foreach (float sx in new[] { -1f, 1f }) t.cols.Add(new WorldCollider(Mid(l.P(sx * (w * 0.5f - 0.15f), 0f, -d * 0.25f), H * 0.5f), Size(l, 0.3f, H, d * 0.5f)));
         t.cols.Add(new WorldCollider(Mid(l.P(-w * 0.3f, 0f, -d * 0.3f), 0.53f), Size(l, 2.2f, 1.05f, 0.7f)));
-        t.pl.shops.Add(new ShopSpot { s = new Spot(l.P(-w * 0.3f, 0f, -d * 0.3f + 0.35f), l.yaw), category = "Upgrades", en = l.nameEn, ar = l.nameAr, use = Use.Dealer });
+        t.pl.shops.Add(new ShopSpot { s = new Spot(l.P(-w * 0.3f, 0f, -d * 0.3f + 0.35f), l.yaw), category = VehicleGarage.Category, en = l.nameEn, ar = l.nameAr, use = Use.Dealer });
         // display models: a tractor in the showroom, a pickup outside
         t.pl.props.Add(new Prop { s = new Spot(l.P(w * 0.18f, 0.06f, -0.5f), l.yaw + 150f), model = "Tractor", length = 4.5f, solid = true });
         t.pl.props.Add(new Prop { s = new Spot(l.P(-w * 0.12f, 0.06f, 0.8f), l.yaw + 200f), model = "Truck", length = 4.6f, solid = true });

@@ -115,6 +115,7 @@ public partial class Tractor
 
     public bool TryAttachNearest()
     {
+        if (Trailer != null) { Alert(Loc.T("Leave the trailer first")); return false; }
         var p = ParkedImplement.Nearest(HitchPoint, AttachRange);
         if (p == null) { Alert(Glyphs.Apply(Loc.T(ParkedImplement.All.Count == 0 ? "No implements in the yard" : "No implement in reach - reverse up to one and press [Q]"))); return false; }
         if (Mathf.Abs(Speed) > AttachMaxSpeed) { Alert(Loc.T("Stop to attach or detach an implement")); return false; }

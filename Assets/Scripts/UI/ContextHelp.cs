@@ -68,6 +68,8 @@ public static class ContextHelp
         lines.Add(G("[Y] Cruise   [Plus] / [Minus] Speed"));
         lines.Add(G("[Z] 4WD / diff lock   [Slash] GPS line"));
         if (!pad) lines.Add(G("[Tab] Switch vehicle"));
+        lines.Add(G("[C] Camera   [H] Horn   [L] Lights"));
+        if (v != null && (v.Trailer != null || (v.CanTow && UnityEngine.Mathf.Abs(v.Speed) < 1.5f && VehicleTrailer.Nearest(v.TowPoint, Vehicle.HitchRange) != null))) lines.Add(Hi(G(v.Trailer != null ? "[B] Leave trailer" : "[B] Hitch trailer")));
         lines.Add(G("[E] Get out   [R] Reset"));
         if (v != null && v.AtWorkshop && v.NeedsRepair) lines.Add(Hi(G("[R] Repair")));
     }
@@ -85,6 +87,7 @@ public static class ContextHelp
         if (v == null) return null;
         if (!v.Drive.EngineOn) return G("[F] Start engine");
         if (v.AtWorkshop && v.NeedsRepair) return G("[R] Repair");
+        if (v.Trailer == null && v.CanTow && UnityEngine.Mathf.Abs(v.Speed) < 1.5f && VehicleTrailer.Nearest(v.TowPoint, Vehicle.HitchRange) != null) return G("[B] Hitch trailer");
         if (v is Tractor t && t.ActiveImplement == Implement.None)
         {
             var near = ParkedImplement.Nearest(t.HitchPoint, Tractor.AttachRange);

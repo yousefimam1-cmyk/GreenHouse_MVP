@@ -45,7 +45,7 @@ public class AppearancePanel : MonoBehaviour
             else if (d == 2) Appearance.NextMain();
             else if (d == 3) Appearance.NextHead();
         }
-        else if (CozyKeys.Free && CozyKeys.Down("c")) Open();
+        else if (CozyKeys.Free && Vehicle.Current == null && CozyKeys.Down("c")) Open();   // driving: C is the camera
     }
 
     public void Open() { Panel.Open(); Refresh(); }

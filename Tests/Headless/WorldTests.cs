@@ -249,7 +249,7 @@ static class WorldTests
         T.Check("Town: built with a street grid and 40+ buildings", tn != null && tn.plan.Buildings >= 40 && tn.plan.streets.Count == 5, tn == null ? "null" : tn.plan.Buildings + "");
         T.Check("Town: no building stands on a street", tn.plan.lots.All(l => !tn.plan.streets.Any(a => a.Contains(l.c, -0.5f))));
         T.Check("Town: mosque, fuel station, dealership, animal market, bank, cafe, seed shop, general store", new[] { WorldTown.Use.Mosque, WorldTown.Use.Fuel, WorldTown.Use.Dealer, WorldTown.Use.AnimalMarket, WorldTown.Use.Bank, WorldTown.Use.Cafe, WorldTown.Use.SeedShop, WorldTown.Use.GeneralStore }.All(u => tn.plan.lots.Any(l => l.use == u)));
-        T.Check("Town: working shops (Seeds, Supplies, Animals, Upgrades, Cafe, Bank)", new[] { "Seeds", "Supplies", "Animals", "Upgrades", "Cafe" }.All(c => tn.shops.OfType<TownShop>().Any(x => x.category == c)) && tn.shops.Any(x => x is BankSign)
+        T.Check("Town: working shops (Seeds, Supplies, Animals, Vehicles, Cafe, Bank)", new[] { "Seeds", "Supplies", "Animals", "Vehicles", "Cafe" }.All(c => tn.shops.OfType<TownShop>().Any(x => x.category == c)) && tn.shops.Any(x => x is BankSign)
             && tn.shops.All(x => x.gameObject.layer == 7));
         T.Check("Town: shop signs in English and Arabic", tn.plan.signs.Count >= 10 && tn.plan.signs.All(x => !string.IsNullOrEmpty(x.en) && !string.IsNullOrEmpty(x.ar)) && tn.plan.signs.All(x => Loc.HasTranslation(x.en)),
             string.Join(",", tn.plan.signs.Where(x => !Loc.HasTranslation(x.en)).Select(x => x.en)));

@@ -366,6 +366,8 @@ namespace UnityEngine
         public float x, y;
         public Vector2(float x, float y) { this.x = x; this.y = y; }
         public static Vector2 zero => new Vector2(0, 0);
+        public float sqrMagnitude => x * x + y * y;
+        public float magnitude => (float)Math.Sqrt(x * x + y * y);
         public static Vector2 one => new Vector2(1, 1);
         public static Vector2 operator *(Vector2 a, float k) => new Vector2(a.x * k, a.y * k);
         public static Vector2 operator +(Vector2 a, Vector2 b) => new Vector2(a.x + b.x, a.y + b.y);
@@ -381,7 +383,6 @@ namespace UnityEngine
         public static Vector3 Min(Vector3 a, Vector3 b) => new Vector3(Math.Min(a.x, b.x), Math.Min(a.y, b.y), Math.Min(a.z, b.z));
         public static Vector3 Max(Vector3 a, Vector3 b) => new Vector3(Math.Max(a.x, b.x), Math.Max(a.y, b.y), Math.Max(a.z, b.z));
         public static Vector3 zero => new Vector3(0, 0, 0);
-        public static Vector3 MoveTowards(Vector3 a, Vector3 b, float d) { var v = b - a; float m = v.magnitude; return m <= d || m < 1e-6f ? b : a + v * (d / m); }
         public static Vector3 one => new Vector3(1, 1, 1);
         public static Vector3 up => new Vector3(0, 1, 0);
         public static Vector3 down => new Vector3(0, -1, 0);
@@ -488,6 +489,13 @@ namespace UnityEngine
     }
     public static class ColorUtility
     {
+        /// <summary>"#RRGGBB" only.</summary>
+        public static bool TryParseHtmlString(string t, out Color c)
+        {
+            c = default; int v;
+            if (t == null || t.Length != 7 || t[0] != '#' || !int.TryParse(t.Substring(1), System.Globalization.NumberStyles.HexNumber, null, out v)) return false;
+            c = new Color((v >> 16 & 255) / 255f, (v >> 8 & 255) / 255f, (v & 255) / 255f); return true;
+        }
         static string H(float v) => ((int)Math.Round(Mathf.Clamp01(v) * 255)).ToString("X2");
         public static string ToHtmlStringRGB(Color c) => H(c.r) + H(c.g) + H(c.b);
         public static string ToHtmlStringRGBA(Color c) => H(c.r) + H(c.g) + H(c.b) + H(c.a);
@@ -664,6 +672,7 @@ namespace UnityEngine
         public Vector3 position { get => transform.position; set => transform.position = value; }
         public Quaternion rotation { get => transform.rotation; set => transform.rotation = value; }
         public void MoveRotation(Quaternion q) => transform.rotation = q;
+        public void MovePosition(Vector3 p) => transform.position = p;
         internal void Integrate(float dt) { transform.position = transform.position + linearVelocity * dt; }
         // Like Unity: sweeps every collider of this body; colliders it already overlaps at the start are not reported.
         public bool SweepTest(Vector3 direction, out RaycastHit hit, float maxDistance, QueryTriggerInteraction q) => FakePhysics.Sweep(this, direction, out hit, maxDistance);
@@ -736,6 +745,12 @@ namespace UnityEngine
         public static bool Raycast(Vector3 o, Vector3 d, out RaycastHit h, float dist, int mask, QueryTriggerInteraction q)
         {   // flat ground at y = 0
             h = default;
+            if (GroundFn != null && d.y < -0.99f)
+            {   // tests can shape the ground
+                float g = GroundFn(o.x, o.z), k = o.y - g;
+                if (float.IsNaN(g) || k < 0 || k > dist) return false;
+                h.point = new Vector3(o.x, g, o.z); h.normal = Vector3.up; h.distance = k; return true;
+            }
             if (d.y >= 0 || o.y < 0) return false;
             float t = o.y / -d.y; if (t > dist) return false;
             h.point = o + d * t; h.normal = Vector3.up; h.distance = t; return true;
@@ -762,6 +777,35 @@ namespace UnityEngine
             if (d.y >= 0 || o.y < radius) return false;
             float t = (o.y - radius) / -d.y; if (t > dist) return false;
             h.point = o + d * t - Vector3.up * radius; h.normal = Vector3.up; h.distance = t; return true;
+        }
+        /// <summary>Ground height for downward rays (null = flat at 0, NaN = a hole).</summary>
+        public static Func<float, float, float> GroundFn;
+        // Real Unity signatures; box colliders only.
+        public static int SphereCastNonAlloc(Vector3 o, float radius, Vector3 d, RaycastHit[] results, float dist, int mask, QueryTriggerInteraction q)
+        {
+            int n = 0; d = d.normalized;
+            foreach (var g in FakeEngine.Objects)
+            {
+                if (g.destroyed || !g.activeInHierarchy || (mask & (1 << g.layer)) == 0) continue;
+                foreach (var col in g.components.OfType<BoxCollider>())
+                {
+                    if (col.destroyed || !col.enabled || col.isTrigger || n >= results.Length) continue;
+                    var box = FakePhysics.Of(col, Vector3.zero);
+                    if ((box.c - o).magnitude > dist + radius + box.e[0] + box.e[1] + box.e[2]) continue;
+                    for (float t = 0f; t <= dist; t += 0.05f)
+                    {
+                        if (!FakePhysics.Overlap(new FakePhysics.Box { c = o + d * t, ax = new[] { Vector3.right, Vector3.up, Vector3.forward }, e = new[] { radius, radius, radius } }, box)) continue;
+                        results[n++] = new RaycastHit { collider = col, distance = Math.Max(0f, t - 0.05f), point = o + d * t, normal = d * -1f };
+                        break;
+                    }
+                }
+            }
+            return n;
+        }
+        public static bool Linecast(Vector3 a, Vector3 b, int mask, QueryTriggerInteraction q)
+        {
+            var one = new RaycastHit[1]; Vector3 d = b - a;
+            return d.magnitude > 1e-4f && SphereCastNonAlloc(a, 0.01f, d, one, d.magnitude, mask, q) > 0;
         }
         public static void IgnoreCollision(Collider a, Collider b, bool i) { }
     }
@@ -865,6 +909,7 @@ namespace UnityEngine
 
     // attributes
     public class SerializeField : Attribute { }
+    public class HideInInspector : Attribute { }
     public class HeaderAttribute : Attribute { public HeaderAttribute(string s) { } }
     public class SpaceAttribute : Attribute { }
     public class TooltipAttribute : Attribute { public TooltipAttribute(string s) { } }

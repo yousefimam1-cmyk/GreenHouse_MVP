@@ -804,7 +804,7 @@ public partial class OpenWorld : MonoBehaviour
 
     private void TrySell()
     {
-        var truck = FarmTruck.Instance;
+        var truck = Vehicle.Current;   // anything with farm goods on board
         if (truck == null || !truck.IsDriving || Mathf.Abs(truck.Speed) > 3f || truck.Cargo.Count == 0 || sellCooldown > 0f) return;
         var poi = SellPointAt(truck.transform.position);
         if (poi == null) return;
