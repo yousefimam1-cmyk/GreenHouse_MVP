@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-/// <summary>Kit materials from the look library. A material asset Resources/Look/Materials/Build_&lt;name&gt; wins when it exists (dedicated brick, tile... textures).</summary>
+/// <summary>Kit materials from the look library. A material asset Resources/Look/Materials/Building/&lt;name&gt; wins when it exists (dedicated brick, tile... textures).</summary>
 public static class BuildMaterials
 {
     private static readonly Dictionary<BMat, Material> cache = new Dictionary<BMat, Material>();
@@ -27,7 +27,7 @@ public static class BuildMaterials
     public static Material Get(BMat m)
     {
         if (cache.TryGetValue(m, out var mat) && mat != null) return mat;
-        mat = Resources.Load<Material>("Look/Materials/Build_" + m);
+        mat = Resources.Load<Material>("Look/Materials/Building/" + m);
         if (mat == null || mat.shader == null || !mat.shader.isSupported) mat = Default(m);
         cache[m] = mat;
         return mat;

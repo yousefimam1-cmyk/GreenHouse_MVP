@@ -432,6 +432,48 @@ public class Buildings : MonoBehaviour
         }
     }
 
+    // ------------------------------------------------------------------ show house (play robot, photo tests)
+
+    private static BuildPiece Part(string id, int kit, int tier, Vector3 pos, float yaw) { var d = BuildData.Find(id); return new BuildPiece { def = d, kit = kit, tier = d.Tiered ? tier : 1, pos = pos, yaw = yaw }; }
+
+    /// <summary>
+    /// Puts a small furnished house on free ground near a point without paying (play robot: pictures of building).
+    /// Returns false when there is no room; centre = the middle of its floor, the door faces +z.
+    /// </summary>
+    public bool ShowHouse(Vector3 near, int kit, int tier, out Vector3 centre)
+    {
+        centre = near;
+        for (int ring = 0; ring < 14; ring++)
+            for (int i = 0; i < 12; i++)
+            {
+                float a = i * Mathf.PI / 6f; Vector3 p = near + new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * (9f + ring * 5f);
+                float top = float.MinValue;
+                for (int x = -1; x <= 3; x++) for (int z = -1; z <= 3; z++) top = Mathf.Max(top, GroundSnap.GroundY(p + new Vector3(x * 1.5f, 0f, z * 1.5f)));
+                p.y = top + 0.2f;
+                bool free = true;
+                for (int x = -1; x <= 2 && free; x++) for (int z = -1; z <= 2 && free; z++)
+                {
+                    var f = Part("foundation", kit, tier, p + new Vector3(x * 3f, 0f, z * 3f), 0f); Site.Fit(f);
+                    string why = Site.BlockReason(f, out _);
+                    free = why == null || (why.StartsWith("The ground is higher") && (x < 0 || z < 0 || x > 1 || z > 1));   // a yard around it, may slope
+                }
+                if (!free) continue;
+                Action<string, float, float, float, float> Show = (id, px, py, pz, yaw) => { var q = Part(id, kit, tier, p + new Vector3(px, py, pz), yaw); Site.Fit(q); Site.Put(q); };
+                for (int x = 0; x < 2; x++) for (int z = 0; z < 2; z++) { Show("foundation", x * 3f, 0f, z * 3f, 0f); Show("roof_palm", x * 3f, 3f, z * 3f, 0f); }
+                for (int k = 0; k < 2; k++)
+                {
+                    Show(k == 0 ? "wall_door" : "wall_window", k * 3f, 0f, 4.5f, 0f); Show("wall", k * 3f, 0f, -1.5f, 180f); Show("wall_window", 4.5f, 0f, k * 3f, 90f); Show("wall", -1.5f, 0f, k * 3f, 270f);
+                    Show("parapet", k * 3f, 3f, 4.5f, 0f); Show("parapet", k * 3f, 3f, -1.5f, 180f); Show("parapet", 4.5f, 3f, k * 3f, 90f); Show("parapet", -1.5f, 3f, k * 3f, 270f);
+                }
+                Show("steps", 0f, 0f, 5.25f, 0f); Show("carpet", 1.5f, 0f, 0.6f, 0f); Show("majlis_seat", 1.2f, 0f, -0.9f, 0f); Show("majlis_seat", 3.3f, 0f, -0.9f, 0f); Show("coffee_table", 1.5f, 0f, 0.4f, 0f);
+                Show("bed", -0.6f, 0f, -0.2f, 0f); Show("lamp_stand", 3.9f, 0f, 0.2f, 0f); Show("lamp_wall", 1f, 2f, 4.67f, 0f); Show("hearth", 3.4f, 0f, 1.6f, 270f);
+                Site.Resolve(null);
+                centre = p + new Vector3(1.5f, 0f, 1.5f);
+                return true;
+            }
+        return false;
+    }
+
     // ------------------------------------------------------------------ aiming
 
     /// <summary>The built part at a point of the world (its surface was hit there), or null.</summary>
