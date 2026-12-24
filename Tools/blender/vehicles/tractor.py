@@ -20,7 +20,7 @@ def build():
         return r + [(-x, z) for x, z in r[-2::-1]]
     pts = [[V(x, f, z) for x, z in sect(f)] for f in fs_]
     panel(B, pts, 'paint', c=(0, 1.0, 1.2), t=0.012)
-    grid(B, pts, 'under', c=(0, 1.0, 1.2), inside=True)
+    grid(B, [[V(x * 0.94, f, z - 0.018) for x, z in sect(f)] for f in fs_], 'under', c=(0, 1.0, 1.2), inside=True)
     # nose face with the tall narrow grille (vertical slots) and two low lamps close together
     fn = 2.06; s0 = sect(fn); hw = s0[0][0]; zt = s0[4][1]
     xs = [-hw, -0.15, 0.15, hw]; zs = [0.86, 1.02, 1.40, zt - 0.02]
@@ -126,5 +126,5 @@ def build():
 if __name__ == '__main__':
     repo = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..'))
     vfin.reset(); kit = build()
-    style = dict(dust=0.55, rust=0.45, bleach=0.55, dust_rgb=(0.66, 0.57, 0.43), rgb={'paint': (0.60, 0.09, 0.06), 'paint2': (0.80, 0.76, 0.62)})
+    style = dict(dust=0.5, rust=0.45, bleach=0.25, dust_rgb=(0.66, 0.57, 0.43), rgb={'paint': (0.60, 0.09, 0.06), 'paint2': (0.80, 0.76, 0.62)})
     vfin.finish(kit, repo, style, None, 4.5, 2.65, tag=sys.argv[2] if len(sys.argv) > 2 else 'final')

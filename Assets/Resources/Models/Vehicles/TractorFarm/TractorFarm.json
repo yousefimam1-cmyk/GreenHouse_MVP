@@ -26,9 +26,9 @@
  },
  "id": "TractorFarm",
  "triangles": {
-  "lod0": 12992,
+  "lod0": 13072,
   "lod1": 5998,
-  "lod2": 1499
+  "lod2": 1500
  },
  "anchors": {
   "Anchor_Exhaust": [

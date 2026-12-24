@@ -85,11 +85,11 @@ def build():
     kit = Kit('PickupDouble')
     Pickup(kit, P).build()
     kit.meta.update(maker_en='Dhalool', maker_ar='ذلول', model_en='D-2', model_ar='د-٢', cls='double-cab pickup', seats=5, mass_empty=1950, mass_full=2950,
-                    paint_default=[0.60, 0.585, 0.55])
+                    paint_default=[0.30, 0.35, 0.40])
     return kit
 
 if __name__ == '__main__':
     repo = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..'))
     vfin.reset(); kit = build()
-    style = dict(dust=0.45, rust=0.12, bleach=0.3, dust_rgb=(0.69, 0.60, 0.46), rgb={'paint': (0.60, 0.585, 0.55), 'paint2': (0.60, 0.585, 0.55)})
+    style = dict(dust=0.42, rust=0.12, bleach=0.15, dust_rgb=(0.69, 0.60, 0.46), rgb={'paint': (0.30, 0.35, 0.40), 'paint2': (0.30, 0.35, 0.40), 'galv': (0.50, 0.50, 0.49)})
     vfin.finish(kit, repo, style, None, 5.3, 1.85, tag=sys.argv[2] if len(sys.argv) > 2 else 'final')
