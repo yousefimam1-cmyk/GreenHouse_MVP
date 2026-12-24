@@ -173,6 +173,15 @@ public static class TouchUi
             Set(hud.ContextPanel, new Vector2(0.5f, 0f), show ? new Vector2((from + width * 0.5f - (i.safe.x + i.safe.w * 0.5f)) / s, GameHUD.Edge) : new Vector2(0f, -5000f), 1f);
         }
         else if (hud.ContextPanel != null) Set(hud.ContextPanel, new Vector2(0.5f, 0f), new Vector2(0f, -5000f), 1f);
+        if (BuildMode.IsOpen && BuildMode.Instance.Panel != null)
+        {
+            // the card stands under the top strip, between the minimap and the clock column
+            float m = l.Dp(TouchLayout.MiniDp + 2f * TouchLayout.Gap), col = GameHUD.ColumnWidth * s, w = i.safe.w - m - col;
+            float mid = i.safe.x + (l.Prefs.rtl ? col : m) + w * 0.5f;
+            Set(BuildMode.Instance.Panel, new Vector2(0.5f, 1f), new Vector2((mid - (i.safe.x + i.safe.w * 0.5f)) / s, -(TouchLayout.MinTarget + TouchLayout.Gap) * i.Density / s), 1f);
+            float units = Mathf.Min(760f, w / s);
+            if (BuildMode.Instance.Panel.sizeDelta.x != units) BuildMode.Instance.Panel.sizeDelta = new Vector2(units, BuildMode.Instance.Panel.sizeDelta.y);
+        }
         var life = PlayerLife.Instance;
         if (life != null && life.Hud != null && life.Hud.Panel != null)
             Set(life.Hud.Panel, new Vector2(0.5f, 1f), new Vector2(0f, -(TouchLayout.MinTarget + 2f * TouchLayout.Gap) * i.Density / s), 1f);

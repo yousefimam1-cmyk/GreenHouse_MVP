@@ -296,6 +296,9 @@ static class TouchTests
     static void Settle(float s = 0.3f) { for (float t = 0; t < s; t += 0.02f) Frame(); }
     static void TapOn(TouchButton b) { var c = tc.Layout.Get(b).Center; int i = ++id; Frame(new Finger(i, c, FingerPhase.Down)); Frame(); Frame(new Finger(i, c, FingerPhase.Up)); Settle(0.12f); }
 
+    // names of the screens over the game, for the failure line
+    static string OpenNow() => string.Join(", ", UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None).Where(c => c.gameObject.activeInHierarchy && c.sortingOrder > 45 && c.name != "Touch Controls").Select(c => c.name + " " + c.sortingOrder));
+
     /// <summary>Called by GameTests with the farm running.</summary>
     public static void Scene()
     {
@@ -335,17 +338,30 @@ static class TouchTests
             T.Check("Dragging looks around, and stops with the finger", look > 5f && inp.look.x == 0f, look + "");
 
             // the same action system as E: a mode's prompt fills the big button and the small ones
-            string prompt = "[E] Place   [R] Rotate   [Q] Next piece";
+            string prompt = "[E] Place   [V] Rotate   [Q] Next piece";
             Func<string> build = () => prompt; TouchPrompt.Add(build);
             Settle(0.3f);
-            T.Check("Building: the big button places, two small ones rotate and change", tc.Actions.Count >= 3 && tc.Actions[0].label == "Place" && tc.Actions[1].token == "R" && tc.Actions[2].token == "Q" && tc.Layout.Buttons.Contains(TouchButton.Chip1), string.Join(",", tc.Actions.Select(a => a.token)));
+            T.Check("Building: the big button places, two small ones rotate and change", tc.Actions.Count >= 3 && tc.Actions[0].label == "Place" && tc.Actions[1].token == "V" && tc.Actions[2].token == "Q" && tc.Layout.Buttons.Contains(TouchButton.Chip1), string.Join(",", tc.Actions.Select(a => a.token)));
             bool r = false; var rc = tc.Layout.Get(TouchButton.Chip0).Center; int rf = ++id;
-            Frame(new Finger(rf, rc, FingerPhase.Down)); Frame(); r = GameInput.Held(GameAction.VehicleAction); Frame(new Finger(rf, rc, FingerPhase.Up)); Settle(0.1f);
-            T.Check("The small button presses the action's own key while held", r && !GameInput.Held(GameAction.VehicleAction));
+            Frame(new Finger(rf, rc, FingerPhase.Down)); Frame(); r = GameInput.Held(GameAction.View); Frame(new Finger(rf, rc, FingerPhase.Up)); Settle(0.1f);
+            T.Check("The small button presses the action's own key while held", r && !GameInput.Held(GameAction.View));
             TouchPrompt.Remove(build); Settle(0.3f);
 
+            // free building with the thumb alone
+            var bm = BuildMode.Instance;
+            bm.Open(); Settle(0.4f);
+            T.Check("Free building: do it, next, turn, undo, close", BuildMode.IsOpen && tc.Mode == TouchMode.Walk && string.Join(",", tc.Actions.Select(a => a.token)) == "Enter,RightArrow,R,Backspace,Esc", string.Join(",", tc.Actions.Select(a => a.token)));
+            string part = bm.Part.id; float turn = bm.Turn;
+            TapOn(TouchButton.Chip0); TapOn(TouchButton.Chip1);
+            T.Check("Next part and turn by touch, and turning does not open the crafting page", bm.Part.id != part && bm.Turn != turn && !CraftPage.IsOpen, bm.Part.id + " " + bm.Turn);
+            TapOn(TouchButton.Tool); int mat = bm.Material; TapOn(TouchButton.Ring2);
+            T.Check("The ring holds the rest (material)", bm.Material != mat && tc.Mode == TouchMode.Walk, bm.Material + " " + tc.Mode);
+            TapOn(TouchButton.Chip3); Settle(0.3f);
+            T.Check("Closed by touch", !BuildMode.IsOpen && !GameMenu.IsOpen);
+            if (CraftPage.IsOpen) TapOn(TouchButton.Close);
+
             TapOn(TouchButton.Map);
-            T.Check("Tapping the minimap opens the map", Minimap.Instance.FullOpen && tc.Mode == TouchMode.Map, tc.Mode + "");
+            T.Check("Tapping the minimap opens the map", Minimap.Instance.FullOpen && tc.Mode == TouchMode.Map, tc.Mode + " " + OpenNow());
             float range = Minimap.Instance.FullRange;
             int p1 = ++id, p2 = ++id;
             Frame(new Finger(p1, V(1400, 500), FingerPhase.Down), new Finger(p2, V(1500, 500), FingerPhase.Down)); Frame(new Finger(p1, V(1375, 500), FingerPhase.Move), new Finger(p2, V(1525, 500), FingerPhase.Move));
