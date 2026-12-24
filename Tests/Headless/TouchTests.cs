@@ -306,7 +306,6 @@ static class TouchTests
         // leftovers of the suites before
         if (GameMenu.IsOpen) GameMenu.Instance.Close();
         if (Vehicle.Current != null) Vehicle.Current.Exit();
-        for (int n = 0; n < 6 && UIManager.Instance.IsUIOpened; n++) UIManager.Instance.SetExternalPanel(false);
         Time.timeScale = 1f; NetSession.Typing = false;
         Screen.width = 2400; Screen.height = 1080; Screen.dpi = 420; Screen.FakeSafe = new Rect(96f, 48f, 2304f, 1032f);
         TouchControls.ForceShow = true;
@@ -314,7 +313,16 @@ static class TouchTests
         tc.TestFingers = new List<Finger>();
         try
         {
-            Settle();
+            Settle(1.5f);
+            // a fresh farm opens with its story: a phone player must get past it with the thumb alone
+            bool story = GameObject.Find("Story Intro") != null;
+            for (int n = 0; n < 12 && tc.Mode != TouchMode.Walk; n++)
+            {
+                if (tc.Mode == TouchMode.Panel) TapOn(TouchButton.Ok);
+                else if (tc.Mode == TouchMode.Cinematic) { int m = ++id; Frame(new Finger(m, V(1200, 500), FingerPhase.Down)); Frame(new Finger(m, V(1200, 500), FingerPhase.Up)); }
+                Settle(0.6f);
+            }
+            if (story) T.Check("The opening story closes with a tap on OK", GameObject.Find("Story Intro") == null);
             T.Check("Phone: the overlay is up, on foot", tc.Active && tc.Mode == TouchMode.Walk, tc.Mode + "");
             var inp = UnityEngine.Object.FindAnyObjectByType<StarterAssets.StarterAssetsInputs>();
             Settle(1.2f);
@@ -330,7 +338,7 @@ static class TouchTests
             string prompt = "[E] Place   [R] Rotate   [Q] Next piece";
             Func<string> build = () => prompt; TouchPrompt.Add(build);
             Settle(0.3f);
-            T.Check("Building: the big button places, two small ones rotate and change", tc.Actions.Count == 3 && tc.Actions[0].label == "Place" && tc.Layout.Buttons.Contains(TouchButton.Chip1) && !tc.Layout.Buttons.Contains(TouchButton.Chip2), string.Join(",", tc.Actions.Select(a => a.token)));
+            T.Check("Building: the big button places, two small ones rotate and change", tc.Actions.Count >= 3 && tc.Actions[0].label == "Place" && tc.Actions[1].token == "R" && tc.Actions[2].token == "Q" && tc.Layout.Buttons.Contains(TouchButton.Chip1), string.Join(",", tc.Actions.Select(a => a.token)));
             bool r = false; var rc = tc.Layout.Get(TouchButton.Chip0).Center; int rf = ++id;
             Frame(new Finger(rf, rc, FingerPhase.Down)); Frame(); r = GameInput.Held(GameAction.VehicleAction); Frame(new Finger(rf, rc, FingerPhase.Up)); Settle(0.1f);
             T.Check("The small button presses the action's own key while held", r && !GameInput.Held(GameAction.VehicleAction));
@@ -436,3 +444,6 @@ static class TouchTests
         if (log) Console.Write(sb.ToString()); else System.IO.File.WriteAllText(file, sb.ToString());
     }
 }
+
+/// <summary>MAZRAA_ONLY=TouchScene: the live overlay alone, on a farm of its own.</summary>
+static class TouchSceneTests { public static void Run() { Program.BuildWorld(); FakeEngine.Run(1f); TouchTests.Scene(); } }

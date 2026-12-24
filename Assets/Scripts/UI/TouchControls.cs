@@ -224,11 +224,11 @@ public class TouchControls : MonoBehaviour
         }
         else
         {
-            if (CardShown()) Merge(Loc.T("[Enter] Continue"), rtl);
             Merge(TouchPrompt.FromSources(), rtl);
             if (Vehicle.Current != null)
             {
                 Merge(VehiclePrompt(), rtl);
+                if (CardShown()) Merge(Loc.T("[Enter] Continue"), rtl);
             }
             else
             {
@@ -236,6 +236,7 @@ public class TouchControls : MonoBehaviour
                 Merge(p, rtl);
                 detail = p != null && p.IndexOf('\n') > 0;
                 if (string.IsNullOrEmpty(TouchPrompt.FromSources())) Merge(HudLines.Top(), rtl);   // while building, only building
+                if (CardShown()) Merge(Loc.T("[Enter] Continue"), rtl);   // a card waits: never in front of what the hands are doing
                 Lead();
             }
         }
