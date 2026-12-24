@@ -3040,7 +3040,7 @@ static class DrivingTests
         Stop(tractor);
 
         // ---- GPS straight line
-        tractor.transform.position = DeliveryZone.LoadingBay.transform.position + new Vector3(0f, 0.55f, 20f);
+        tractor.transform.position = new Vector3(900f, 0.75f, 900f);   // open ground: beside the farm a stall can stand in the way
         T.Set(tractor, "yaw", 0f); tractor.transform.rotation = Quaternion.identity;
         FakeEngine.Tick(Dt);
         PressKey(kb.slashKey);
