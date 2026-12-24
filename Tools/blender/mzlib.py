@@ -975,3 +975,60 @@ def m_dots(name, col, col2, hole, n_around=14, row_h=0.6, r=0.16, z0=0.0, z1=99.
     h = _math(nt, 'SUBTRACT', _math(nt, 'ADD', _math(nt, 'MULTIPLY', big, 0.5), _math(nt, 'MULTIPLY', rim, 0.5)), _math(nt, 'MULTIPLY', inside, 2.0))
     _finish(nt, p, c, rough, h, bump, 0.04, bevel=bevel, ground=ground)
     return m
+
+
+# ----------------------------------------------------------------------------------------------- kits: one bake, many models
+def piece(ob, pid):
+    """Mark every face of ob as belonging to kit piece pid (>= 1)."""
+    a = ob.data.attributes.get("piece") or ob.data.attributes.new("piece", 'INT', 'FACE')
+    a.data.foreach_set("value", [pid] * len(ob.data.polygons))
+    return ob
+
+
+def _only_piece(ob, pid, name, origin, keep_origin=False):
+    d = dup(ob, name)
+    bm = bmesh.new(); bm.from_mesh(d.data)
+    lay = bm.faces.layers.int.get("piece")
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f[lay] != pid], context='FACES')
+    bmesh.ops.translate(bm, verts=bm.verts, vec=-Vector(origin))
+    bm.to_mesh(d.data); bm.free()
+    d.location = Vector(origin) if keep_origin else Vector((0, 0, 0))
+    return d
+
+
+def finish_kit(ob, atlas, group, pieces, size=2048, ao_dist=1.2, single=None, views=((25, 16, 1.0), (205, 20, 1.0)), ground_col=(0.62, 0.45, 0.30), far=None):
+    """One atlas for several models. pieces: [dict(id, name, origin, use, place, lods=True)].
+    single = FBX name: all pieces go into one FBX (piece 1 gets the LODs, the others are children with their own pivots)."""
+    folder = os.path.join(OUT, group)
+    apply(ob); unwrap(ob)
+    col8, nrm8, mask8, _ = bake_all(ob, size, ao_dist=ao_dist)
+    guids, paths = save_textures(os.path.join(folder, "Textures"), atlas, col8, nrm8, mask8)
+    gm = mat_file(os.path.join(folder, "Materials", atlas + ".mat"), atlas, guids[0], guids[1], guids[2], smooth_max=0.6)
+    folder_meta(os.path.join(folder, "Materials"))
+    to_final(ob, final_material(atlas, paths))
+    shots = render_views([ob], os.path.join(SHEETS, atlas), views, ground_col=ground_col, far=far)
+    sh = sheet(shots, os.path.join(SHEETS, atlas + ".jpg"), cols=len(shots), label="%s kit  tex %d" % (atlas, size))
+    tex_kb = sum(os.path.getsize(p) for p in paths) // 1024
+    allobjs = []
+    for i, pc in enumerate(pieces):
+        nm = pc['name']
+        base = _only_piece(ob, pc['id'], nm, pc.get('origin', (0, 0, 0)), keep_origin=bool(single))
+        if pc.get('lods', True):
+            base.name = nm + "_LOD0"
+            objs = [base, lod_detail(base, nm + "_LOD1", 2), lod_detail(base, nm + "_LOD2", 1, planar=4.0)]
+        else:
+            objs = [base]
+        lo, hi = size_of([base]); dims = hi - lo
+        tl = [tris(o) for o in objs]
+        if single:
+            allobjs += objs
+        else:
+            fbx = os.path.join(folder, nm + ".fbx")
+            export_fbx(objs, fbx); fbx_meta(fbx, {atlas: gm}, lod_pct=(0.15, 0.05, 0.008) if len(objs) == 3 else None)
+        register(nm if not single else single + "/" + nm, path="%s/%s/%s" % (RES, group, single or nm), size=[round(dims.x, 2), round(dims.y, 2), round(dims.z, 2)], tris=tl, tex=size,
+                 use=pc.get('use', ''), place=pc.get('place', ''), kb=(tex_kb if i == 0 else 0), sheet=os.path.relpath(sh, ROOT))
+        print("PIECE", nm, tl, [round(v, 2) for v in dims])
+    if single:
+        fbx = os.path.join(folder, single + ".fbx")
+        export_fbx(allobjs, fbx); fbx_meta(fbx, {atlas: gm}, lod_pct=(0.2, 0.06, 0.008))
+    print("DONE kit", atlas, sh)
