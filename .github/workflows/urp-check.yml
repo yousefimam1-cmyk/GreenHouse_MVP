@@ -1,0 +1,89 @@
+# Phone render path (URP) on a Linux desktop player: converts the checkout with Tools/mobile/to_urp.py, builds, and lets the
+# robot play it on software Vulkan. Proves the conversion compiles and shows the picture; it says nothing about phone speed.
+# The APK itself is built by android.yml.
+name: URP check
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feat/mobile-graphics']
+permissions:
+  contents: read
+concurrency:
+  group: urp-check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@v4
+      - name: C# check without Unity (seconds; lists HDRP members the phone shim lacks)
+        run: |
+          sudo apt-get update -q; sudo apt-get install -y -q mono-mcs > /dev/null
+          curl -sSL -o /tmp/nj.zip https://www.nuget.org/api/v2/package/Newtonsoft.Json/13.0.3 && unzip -q -o -j /tmp/nj.zip lib/net45/Newtonsoft.Json.dll -d Tests/Headless
+          python3 Tools/mobile/compile_check.py
+      - name: Convert to URP (this checkout only)
+        run: |
+          python3 -m pip install -q pillow || sudo apt-get install -y -q python3-pil
+          python3 Tools/mobile/to_urp.py --yes-modify-checkout | tee -a "$GITHUB_STEP_SUMMARY"
+          exit ${PIPESTATUS[0]}
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android || true
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-LinuxURP-${{ hashFiles('Packages/packages-lock.json') }}
+          restore-keys: Library-LinuxURP-
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: StandaloneLinux64
+          buildMethod: MazraaMobileSetup.LinuxCheck
+          allowDirtyBuild: true
+      - name: Pack
+        run: |
+          sudo chown -R "$USER" build
+          rm -rf build/Playtest/Mazraa/*DoNotShip*
+          tar -C build/Playtest -I 'zstd -T0 -6' -cf player.tar.zst Mazraa
+          ls -la player.tar.zst
+      - uses: actions/upload-artifact@v4
+        with: { name: mazraa-linux-urp, path: player.tar.zst, compression-level: 0, retention-days: 5, if-no-files-found: error }
+  play:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:   # tier 0 Low, 1 Mid, 2 High
+          - { scenario: smoke, tier: 1 }
+          - { scenario: smoke, tier: 0 }
+          - { scenario: smoke, tier: 2 }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Tests/playtest
+            Assets/Scripts/Testing
+      - uses: actions/download-artifact@v4
+        with: { name: mazraa-linux-urp }
+      - name: Software Vulkan, virtual screen, compiler
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q mesa-vulkan-drivers vulkan-tools libvulkan-dev xvfb ffmpeg imagemagick mono-mcs fonts-noto-core > /dev/null
+          tar -I zstd -xf player.tar.zst && rm player.tar.zst
+          printf '#!/bin/sh\nexec "$(dirname "$0")/game.x86_64" -mazraa-tier "$MZ_TIER" "$@"\n' > /tmp/start
+          mv Mazraa/Mazraa.x86_64 Mazraa/game.x86_64 && mv Mazraa/Mazraa_Data Mazraa/game_Data
+          sudo install -m 755 /tmp/start Mazraa/Mazraa.x86_64 && ln -s game_Data Mazraa/Mazraa_Data
+      - name: Play
+        env:
+          MZ_TIER: ${{ matrix.tier }}
+          SCENARIO: ${{ matrix.scenario }}
+          PLAY_TIMEOUT: 60m
+        run: bash Tests/playtest/play.sh "$SCENARIO" en 1280x720
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'urp-${{ matrix.scenario }}-tier${{ matrix.tier }}', path: out, retention-days: 14 }
