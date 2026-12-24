@@ -121,7 +121,7 @@ public class PartMesh
             float r = rh[e == 0 ? 0 : rh.Length - 2], h = rh[e == 0 ? 1 : rh.Length - 1]; if (r < 1e-4f) continue;
             for (int i = 1; i + 1 < sides; i++)
             {
-                Vector3 P(int k) { float q = k * Mathf.PI * 2f / sides; return a + dir * h + (side * Mathf.Cos(q) + side2 * Mathf.Sin(q)) * r; }
+                System.Func<int, Vector3> P = k => { float q = k * Mathf.PI * 2f / sides; return a + dir * h + (side * Mathf.Cos(q) + side2 * Mathf.Sin(q)) * r; };
                 Tri(mat, P(0), P(i), P(i + 1), e == 0 ? -dir : dir);
             }
         }
@@ -393,12 +393,12 @@ public static class BuildModels
     {
         bool door = id == "wall_door", win = id == "wall_window", arch = id == "wall_arch";
         float hw = door ? DoorHalf : win ? 0.45f : arch ? 1.05f : 0f, lo = win ? 1f : 0f, hi = door ? DoorTop : win ? 2f : arch ? 2.5f : 0f;
-        void Panel(float a, float b, float c, float d)
+        System.Action<float, float, float, float> Panel = (a, b, c, d) =>
         {
             if (b - a < 0.05f || d - c < 0.05f) return;
             m.Box(BMat.PalmMat, a, c, -0.035f, b, d, 0.035f);
             m.Solid(a, c, -0.1f, b, d, 0.1f);
-        }
+        };
         if (hw <= 0f) Panel(x0, x1, 0.06f, 2.95f);
         else { Panel(x0, -hw, 0.06f, 2.95f); Panel(hw, x1, 0.06f, 2.95f); Panel(-hw, hw, 0.06f, lo); Panel(-hw, hw, hi, 2.95f); }
         for (int i = -1; i <= 1; i += 2)
@@ -508,7 +508,7 @@ public static class BuildModels
         {
             float a0 = Mathf.PI * i / n, a1 = Mathf.PI * (i + 1) / n;
             Vector3 d0 = V(-Mathf.Cos(a0), Mathf.Sin(a0), 0), d1 = V(-Mathf.Cos(a1), Mathf.Sin(a1), 0);
-            Vector3 P(Vector3 d, float r, float z) => V(d.x * r, d.y * r * hs, z);
+            System.Func<Vector3, float, float, Vector3> P = (d, r, z) => V(d.x * r, d.y * r * hs, z);
             m.Quad(o, P(d0, ro, -1.5f), P(d1, ro, -1.5f), P(d1, ro, 1.5f), P(d0, ro, 1.5f), d0, d1, d1, d0);
             m.Quad(i0, P(d0, ri, -1.5f), P(d1, ri, -1.5f), P(d1, ri, 1.5f), P(d0, ri, 1.5f), -d0, -d1, -d1, -d0);
             for (int s = -1; s <= 1; s += 2) m.Quad(i0, P(d0, ri, s * 1.5f), P(d1, ri, s * 1.5f), P(d1, ro, s * 1.5f), P(d0, ro, s * 1.5f), V(0, 0, s));
@@ -536,7 +536,7 @@ public static class BuildModels
             for (int j = 0; j < n; j++)
             {   // inside
                 float a0 = Mathf.PI * 0.5f * i / k, a1 = Mathf.PI * 0.5f * (i + 1) / k, b0 = j * Mathf.PI * 2f / n, b1 = (j + 1) * Mathf.PI * 2f / n;
-                Vector3 P(float a, float b) => V(Mathf.Cos(a) * Mathf.Cos(b) * (r - 0.1f), Mathf.Sin(a) * (h - 0.1f), Mathf.Cos(a) * Mathf.Sin(b) * (r - 0.1f));
+                System.Func<float, float, Vector3> P = (a, b) => V(Mathf.Cos(a) * Mathf.Cos(b) * (r - 0.1f), Mathf.Sin(a) * (h - 0.1f), Mathf.Cos(a) * Mathf.Sin(b) * (r - 0.1f));
                 Vector3 p00 = P(a0, b0), p01 = P(a0, b1), p10 = P(a1, b0), p11 = P(a1, b1);
                 if (i == k - 1) m.Tri(inner, p00, p01, p10, -(p00 + p01 + p10)); else m.Quad(inner, p00, p01, p11, p10, -p00, -p01, -p11, -p10);
             }
@@ -554,7 +554,7 @@ public static class BuildModels
         Vector3 up = V(-0.5f, 1f, 0f).normalized; float th = 0.1f;
         Vector3 a = V(-1.8f, -0.15f, 0), b = V(1.5f, 1.5f, 0); Vector3 lift = up * th;
         float zf = (free & 1) != 0 ? 1.68f : 1.5f, zb = (free & 4) != 0 ? -1.68f : -1.5f;
-        Vector3 Z(Vector3 p, float z) => V(p.x, p.y, z);
+        System.Func<Vector3, float, Vector3> Z = (p, q) => V(p.x, p.y, q);
         m.Quad(under, Z(a, zb), Z(b, zb), Z(b, zf), Z(a, zf), -up);
         m.Quad(o, Z(a, zb) + lift, Z(b, zb) + lift, Z(b, zf) + lift, Z(a, zf) + lift, up);
         m.Quad(o, Z(a, zb), Z(a, zf), Z(a, zf) + lift, Z(a, zb) + lift, V(-1, -0.4f, 0));
@@ -580,7 +580,7 @@ public static class BuildModels
     private static void Fence(PartMesh m, int kit, int tier, float rise)
     {   // sheared to the slope: posts stay upright, rails follow the ground
         float k = rise / 3f;
-        float Y(float x) => x * k;
+        System.Func<float, float> Y = q => q * k;
         m.SolidHull(new[] { V(-1.5f, Y(-1.5f) - 0.4f, -0.09f), V(1.5f, Y(1.5f) - 0.4f, -0.09f), V(1.5f, Y(1.5f) + 1.25f, -0.09f), V(-1.5f, Y(-1.5f) + 1.25f, -0.09f), V(-1.5f, Y(-1.5f) - 0.4f, 0.09f), V(1.5f, Y(1.5f) - 0.4f, 0.09f), V(1.5f, Y(1.5f) + 1.25f, 0.09f), V(-1.5f, Y(-1.5f) + 1.25f, 0.09f) });
         if (tier == 0)
         {
@@ -595,12 +595,12 @@ public static class BuildModels
             return;
         }
         var w0 = WallM(kit, tier); var cap = tier == 1 ? BMat.Mud : tier == 2 ? BMat.Limestone : BMat.White; float t = 0.1f;
-        void Run(BMat mat, float h0, float h1, float tt)
+        System.Action<BMat, float, float, float> Run = (mat, h0, h1, tt) =>
         {
             Vector3 a = V(-1.5f, Y(-1.5f) + h0, 0), b = V(1.5f, Y(1.5f) + h0, 0), c = V(1.5f, Y(1.5f) + h1, 0), d = V(-1.5f, Y(-1.5f) + h1, 0), z = V(0, 0, tt);
             m.Quad(mat, a + z, b + z, c + z, d + z, Vector3.forward); m.Quad(mat, a - z, b - z, c - z, d - z, Vector3.back);
             m.Quad(mat, d - z, c - z, c + z, d + z, V(-k, 1, 0)); m.Quad(mat, a - z, a + z, d + z, d - z, Vector3.left); m.Quad(mat, b - z, b + z, c + z, c - z, Vector3.right);
-        }
+        };
         Run(w0, -0.4f, 1f, t); Run(cap, 1f, 1.09f, t + 0.04f);
         m.Bevel(w0, V(-1.5f, Y(-1.5f) - 0.4f, 0), V(0.34f, 1.6f, 0.34f), 0.025f); m.Bevel(cap, V(-1.5f, Y(-1.5f) + 1.2f, 0), V(0.42f, 0.1f, 0.42f), 0.02f);
     }

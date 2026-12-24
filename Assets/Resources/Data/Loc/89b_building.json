@@ -407,6 +407,18 @@
   {
    "en": "SAR",
    "ar": "ريال"
+  },
+  {
+   "en": "Sit by the fire for a moment to rest",
+   "ar": "اجلس عند النار قليلاً لترتاح"
+  },
+  {
+   "en": "Rested: you walk faster",
+   "ar": "ارتحت: تمشي أسرع"
+  },
+  {
+   "en": "min",
+   "ar": "دقيقة"
   }
  ]
 }

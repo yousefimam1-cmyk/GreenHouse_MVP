@@ -30,7 +30,7 @@ static class BuildingTests
     /// <summary>A house of w x d modules with door, windows, roof and parapet at (x, z); returns the first refusal.</summary>
     public static string House(BuildSite s, float x, float z, int w, int d, int tier, int kit, float y = 0.2f, bool furnish = false)
     {
-        string bad = null; void Do(string r, string what) { if (r != null && bad == null) bad = what + ": " + r + " " + s.LastDetail; }
+        string bad = null; Action<string, string> Do = (r, what) => { if (r != null && bad == null) bad = what + ": " + r + " " + s.LastDetail; };
         for (int i = 0; i < w; i++) for (int j = 0; j < d; j++) Do(Put(s, "foundation", x + i * 3, y, z + j * 3, 0, tier, kit), "foundation");
         for (int i = 0; i < w; i++)
         {
@@ -325,7 +325,7 @@ static class BuildingTests
     {
         string file = Environment.GetEnvironmentVariable("MAZRAA_DUMP");
         if (string.IsNullOrEmpty(file)) return;
-        var s = new BuildSite(); string bad = null; void B(string r) { if (r != null) { bad = r + " " + s.LastDetail; Console.WriteLine("    dump: " + bad); } }
+        var s = new BuildSite(); string bad = null; Action<string> B = r => { if (r != null) { bad = r + " " + s.LastDetail; Console.WriteLine("    dump: " + bad); } };
         for (int t = 0; t < 4; t++) for (int k = 0; k < 2; k++) B(House(s, t * 11, k * 13, 2, 2, t, k, 0.4f));
         float z = 30; int n = 0;
         foreach (var d in BuildData.Parts) if (d.type == PartClass.Prop) { B(Put(s, d.id, (n % 9) * 3f, 0, z + n / 9 * 3f)); n++; }
