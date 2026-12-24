@@ -1,0 +1,43 @@
+using UnityEngine;
+
+/// <summary>
+/// Our own Blender-made models (Tools/blender, Assets/Resources/Models/Mazraa/&lt;Group&gt;/&lt;Name&gt;.fbx; list in
+/// MODELS.md). All are in metres with the origin on the ground, face +Z, and carry LOD0-2 and one HDRP/Lit material.
+/// Spawn("NajdHouse/NajdHouse_1", parent, "Barn") gives the new model, or today's model (the fallback id of the
+/// model catalog) when the new one is not in the build, or null: the caller then keeps its primitive placeholder.
+/// </summary>
+public static class MazraaModels
+{
+    public const string Root = "Mazraa/";
+
+    public static bool Has(string name) => !string.IsNullOrEmpty(name) && Resources.Load<GameObject>("Models/" + Root + name) != null;
+
+    /// <summary>Spawn at real size (no fitting). name = "Group/Name". fallbackId = id for Build.TryModel when ours is missing.</summary>
+    public static GameObject Spawn(string name, Transform parent, string fallbackId = null, float fallbackFit = 0f)
+    {
+        GameObject go = Has(name) ? Build.TryModel(Root + name, parent) : null;
+        if (go == null && !string.IsNullOrEmpty(fallbackId)) go = Build.TryModel(fallbackId, parent, fallbackFit, 0f);
+        return go;
+    }
+
+    /// <summary>
+    /// Put our well on a scene well whose old model is broken or missing: hides the old renderers, keeps colliders and
+    /// scripts, and returns the windlass ("Handle", turns about its local X) or null when our model is not in the build.
+    /// </summary>
+    public static Transform DressWell(Transform well)
+    {
+        if (well == null || !Has("Well/Well")) return null;
+        var old = well.GetComponentsInChildren<Renderer>(true);
+        var go = Build.TryModel(Root + "Well/Well", well);
+        if (go == null) return null;
+        foreach (var r in old) if (r != null) r.enabled = false;
+        Vector3 s = well.lossyScale;
+        go.transform.localPosition = Vector3.zero;
+        go.transform.localRotation = Quaternion.identity;
+        go.transform.localScale = new Vector3(Inv(s.x), Inv(s.y), Inv(s.z));   // real metres whatever the scene object's scale
+        foreach (var t in go.GetComponentsInChildren<Transform>(true)) if (t != null && t.name == "Handle") return t;
+        return go.transform;
+    }
+
+    private static float Inv(float v) => Mathf.Abs(v) < 1e-4f ? 1f : 1f / v;
+}
