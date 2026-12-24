@@ -48,7 +48,8 @@ public partial class SladePlaytest
         rows.Sort((x, y) => y.Key.CompareTo(x.Key));
         var t = new StringBuilder("whole frame, nothing drawn: " + whole.ms.ToString("F2") + " ms, " + whole.bytes.ToString("F0") + " bytes\nall scripts below: " + allMs.ToString("F2") + " ms, " + allBytes.ToString("F0") + " bytes\n\n");
         foreach (var r in rows) t.Append(r.Value).Append('\n');
-        t.Append("\n").Append(MemoryReport.Text(25));
+        var mem = typeof(GameManager).Assembly.GetType("MemoryReport");   // older players do not have it (before / after runs)
+        if (mem != null) t.Append("\n").Append(mem.GetMethod("Text").Invoke(null, new object[] { 25 }));
         System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "perf_scripts.txt"), t.ToString());
         Debug.Log("[Perf]\n" + t);
         Note("whole frame without drawing " + whole.ms.ToString("F2") + " ms, " + whole.bytes.ToString("F0") + " bytes; top: " + string.Join(" | ", rows.Take(6).Select(r => string.Join(" ", r.Value.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)))));
