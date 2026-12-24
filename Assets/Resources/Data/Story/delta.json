@@ -1261,9 +1261,9 @@
  "secrets": [
   {
    "id": "delta_sakia",
-   "textEn": "The old water wheel still turns! Buyers come to see it: +1% prices.",
-   "textAr": "الساقية القديمة لسه بتلف! والناس بتيجي تتفرج: +1% على الأسعار",
-   "gift": "price:1",
+   "textEn": "The old water wheel still turns! You learned its trick: your fields dry a fifth slower.",
+   "textAr": "الساقية القديمة لسه بتلف! واتعلمت سرّها: غيطانك بتنشف أبطأ بالخُمس",
+   "gift": "skill:slowdry",
    "money": 0
   },
   {
@@ -1289,10 +1289,10 @@
   },
   {
    "id": "delta_lock_key",
-   "textEn": "The lock keeper's lost key! He thanks you with everything in his drawer: +2,500 EGP.",
-   "textAr": "مفتاح الهويس الضايع! وصاحبه شكرك بكل اللي في الدرج: +2,500 جنيه",
-   "gift": "prop:crates",
-   "money": 2500
+   "textEn": "The lock keeper's lost key! He opens the gate for you a day earlier now.",
+   "textAr": "مفتاح الهويس الضايع! وصاحبه بقى يفتحلك البوابة بدري بيوم",
+   "gift": "skill:earlyturn",
+   "money": 0
   }
  ]
 }

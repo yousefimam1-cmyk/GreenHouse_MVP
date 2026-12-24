@@ -61,8 +61,8 @@ public class StoryManager : MonoBehaviour
     private static bool Enabled => GameModes.HasStory && !NetSession.IsClient;
     private readonly List<StoryFile> files = new List<StoryFile>();
     private GameObject holder, beacon, animal; private readonly List<GameObject> gifts = new List<GameObject>();
-    private bool ready, called, talking; private int pressed, page, pick; private string[] pages; private float timer = 3f; private string hud;
-    private static readonly Func<string> Line = () => Instance != null ? Instance.hud : null;
+    private bool ready, called, talking, answered; private int pressed, page, pick; private string[] pages; private float timer = 3f; private string hud;
+    private static readonly Func<string> Line = () => Instance != null && Instance.shownAr == Loc.IsArabic ? Instance.hud : null;
 
     private void Awake()
     {
@@ -104,6 +104,7 @@ public class StoryManager : MonoBehaviour
             if (f.secrets != null) foreach (var s in f.secrets) SaveData.DeleteKey(K + "secret." + s.id);
         }
         foreach (var e in SaveData.GetString(K + "props", "").Split(';')) if (e != "") FarmProps.Forget("story." + e);
+        foreach (var sk in Skills) SaveData.DeleteKey(K + "skill." + sk);
         foreach (var k in new[] { "at", "step", "props", "price", "chapter" }) SaveData.DeleteKey(K + k);
         Select();
     }
@@ -290,13 +291,13 @@ public class StoryManager : MonoBehaviour
     private void Talk(StoryStep s)
     {
         if (Step != s || talking) return;
-        talking = true; page = 0; pick = 1;
+        talking = true; answered = false; page = 0; pick = 1;
         pages = T(s.sayEn, s.sayAr).Split('|');
         if (Things.Count > 0 && Things[0] != null) { var a = Things[0].GetComponent<Actor>(); if (a != null) a.React("emote-yes", 1.2f); }
         Panel.Open(); ShowPage();
     }
 
-    private static bool Asks(StoryStep s) => !string.IsNullOrEmpty(s.aEn);
+    private bool Asks(StoryStep s) => !answered && !string.IsNullOrEmpty(s.aEn);
 
     private void ShowPage()
     {
@@ -315,6 +316,7 @@ public class StoryManager : MonoBehaviour
         if (Asks(s) && page == pages.Length - 1)
         {
             if (answer != 0) pick = answer;
+            answered = true;
             SaveData.SetInt(K + "pick." + Current.id, pick);
             string after = pick == 1 ? T(s.afterAEn, s.afterAAr) : T(s.afterBEn, s.afterBAr);
             if (after != "") { var l = new List<string>(pages); l.AddRange(after.Split('|')); pages = l.ToArray(); page++; ShowPage(); return; }
@@ -324,6 +326,8 @@ public class StoryManager : MonoBehaviour
         Next();
     }
     public bool Talking => talking;
+    /// <summary>One line about the open story step ("Abu Saleh is waiting by the house"), or null.</summary>
+    public string WhoWaits() { var s = Step; return s != null ? T(s.textEn, s.textAr) : null; }
     public static int Choice(string mission) => SaveData.GetInt(K + "pick." + mission, 0);
 
     private void TalkInput()
@@ -362,10 +366,16 @@ public class StoryManager : MonoBehaviour
                 case "animal": eco.AddAnimal(what); if (AnimalPen.Instance != null) AnimalPen.Instance.SyncAnimals(true); break;
                 case "hearts":
                     string key = "mazraa.cozy.v." + what + ".hearts"; SaveData.SetInt(key, Mathf.Min(Villagers.MaxHearts, SaveData.GetInt(key, 0) + 1)); break;
+                case "skill": SaveData.SetInt(K + "skill." + what, 1); break;
                 case "price": int pc; int.TryParse(what, out pc); SaveData.SetInt(K + "price", SaveData.GetInt(K + "price", 0) + pc); break;
             }
         }
     }
+
+    /// <summary>An ability the farm found out in the world: "handwater" (water by hand on restriction days), "slowdry" (fields dry slower),
+    /// "bigload" (30 kg more on the truck), "earlyturn" (the canal turn comes a day earlier).</summary>
+    public static bool Skill(string id) => Instance != null && SaveData.GetInt(K + "skill." + id, 0) == 1;
+    public static readonly string[] Skills = { "handwater", "slowdry", "bigload", "earlyturn" };
 
     private void ShowGifts()
     {
@@ -418,7 +428,7 @@ public class StoryManager : MonoBehaviour
         var s = Step;
         if (s == null) { hud = null; if (ready) ClearStep(); return; }
         ChapterCard();
-        if (s.when == "night" && !Dark && !ready) { hud = Loc.Display(T(s.textEn, s.textAr) + "  (" + Loc.Raw("after 18:00") + ")"); return; }
+        if (s.when == "night" && !Dark && !ready) { shownAr = Loc.IsArabic; hud = Loc.Display(T(s.textEn, s.textAr) + "  (" + Loc.Raw("after 18:00") + ")"); return; }
         if (!ready) SetUp(s);
         float d = Flat(Here, Target);
         if (s.kind == "go" || s.kind == "drive")

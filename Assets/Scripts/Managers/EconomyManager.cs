@@ -39,7 +39,7 @@ public class EconomyManager : MonoBehaviour
     private readonly Dictionary<string, int> animalsOwned = new Dictionary<string, int>();
     private readonly Dictionary<string, int> seeds = new Dictionary<string, int>();
 
-    public float TruckCapacity => CapacityLevels[Mathf.Clamp(CapacityLevel, 0, CapacityLevels.Length - 1)];
+    public float TruckCapacity => CapacityLevels[Mathf.Clamp(CapacityLevel, 0, CapacityLevels.Length - 1)] + (StoryManager.Skill("bigload") ? 30f : 0f);
     public static float GrowthSpeed => Instance == null ? 1f : GrowthLevels[Mathf.Clamp(Instance.GrowthLevel, 0, GrowthLevels.Length - 1)];
     public int NextCapacityCost => CapacityLevel < CapacityCosts.Length ? CapacityCosts[CapacityLevel] : -1;
     public int NextGrowthCost => GrowthLevel < GrowthCosts.Length ? GrowthCosts[GrowthLevel] : -1;

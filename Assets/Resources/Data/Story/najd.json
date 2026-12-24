@@ -1293,10 +1293,10 @@
  "secrets": [
   {
    "id": "najd_old_well",
-   "textEn": "Hidden well: a coin purse on a hook, and a note: 'For a thirsty day.' +1,500 SAR",
-   "textAr": "بير مخفي: صرة فلوس معلقة وورقة: «ليوم العطش»، +1,500 ريال",
-   "gift": "prop:sign",
-   "money": 1500
+   "textEn": "Hidden well: a rope, a bucket and a note: 'For a thirsty day.' You can now water by hand even on restriction days.",
+   "textAr": "بير مخفي: حبل ودلو وورقة: «ليوم العطش»، والحين تقدر تسقي بيدك حتى بأيام منع الري",
+   "gift": "prop:sign;skill:handwater",
+   "money": 0
   },
   {
    "id": "najd_cave",
@@ -1321,10 +1321,10 @@
   },
   {
    "id": "najd_truck_wreck",
-   "textEn": "Grandfather's first pickup! The seat still smells of cardamom. The tool box is full: +2,500 SAR in parts.",
-   "textAr": "أول وانيت لجدي! والمرتبة للحين ريحتها هيل، وصندوق العدة مليان: قطع بـ 2,500 ريال",
-   "gift": "prop:crates",
-   "money": 2500
+   "textEn": "Grandfather's first pickup! The seat still smells of cardamom. Its old side boards fit your truck: 30 kg more on every load.",
+   "textAr": "أول وانيت لجدي! والمرتبة للحين ريحتها هيل، وجوانبه القديمة ركبت على شاحنتك: 30 كجم زيادة بكل حمولة",
+   "gift": "prop:crates;skill:bigload",
+   "money": 0
   }
  ]
 }

@@ -111,7 +111,7 @@ static class StoryTests
         }
         foreach (var g in GameObject.FindObjectsByType<Transform>(FindObjectsSortMode.None).Where(t => t.name == "probe").ToList()) UnityEngine.Object.Destroy(g.gameObject);
         T.Check("Story data: 40 missions, both languages, every prop and gift exists", ids.Count == 40 && bad == "", bad);
-        T.Check("Story data: choices, races and nights are in it", choices >= 8 && races >= 10 && nights >= 8 && verbs > 80, choices + " " + races + " " + nights + " " + verbs);
+        T.Check("Story data: choices, races and nights are in it", choices >= 7 && races >= 10 && nights >= 8 && verbs > 80, choices + " " + races + " " + nights + " " + verbs);
         bad = "";
         foreach (var d in FarmProjects.Instance.Data.projects) foreach (var s in d.stages) { if (!Pair(s.nameEn, s.nameAr, true) || !Pair(s.gainEn, s.gainAr, true)) bad += d.id + "; "; var o = new GameObject("probe2"); if (!FarmProps.Make(s.prop, o.transform)) bad += s.prop + "; "; UnityEngine.Object.Destroy(o); }
         T.Check("Projects: names, gains and buildings exist", bad == "", bad);
@@ -145,6 +145,9 @@ static class StoryTests
         T.Check("Closing a talk leaves it to do", open && !S.Talking && S.StepIndex == 0);
         T.Check("Story page in the campaign menu", CampaignManager.Instance.Overview().Contains("1/4"));
         int money = Eco.Money; T.Check("A hidden place pays once", Found("najd_meteor") && !S.OnSecret("najd_meteor") && !S.OnSecret("delta_sakia") && Eco.Money == money + 4000);
+        float load = Eco.TruckCapacity; Found("najd_truck_wreck"); Found("najd_old_well");
+        T.Check("Hidden places give abilities: a bigger load, water by hand on restriction days", Mathf.Abs(Eco.TruckCapacity - load - 30f) < 0.01f && StoryManager.Skill("handwater"));
+        for (int d = 0; d < 6; d++) { var plan = DaySummary.Plan(); T.Check("Day card: three different things for today (" + d + ")", plan.Count == 3 && plan.Distinct().Count() == 3, string.Join(" / ", plan)); T.SetProp(Clock, "DayProgress", 0.55f); SleepSystem.Instance.TrySleep(); FakeEngine.Run(1.5f, 0.5f); }
         GameMenu.Instance.StartCareer("nile_delta", Career.Start.NewFarmer, Career.Economy.Normal); FakeEngine.Run(3f, 0.5f);
         T.Check("A new farm on the other map starts its own story", S.File.region == "nile_delta" && S.Done == 0 && SaveData.GetString("mazraa.story.props", "") == "" && SaveData.GetInt("mazraa.story.price", 0) == 0);
     }
@@ -160,7 +163,9 @@ static class StoryTests
         T.Check("House stage: paid, a building site, no effect yet", Eco.TryBuy("project_house") && P.UnderConstruction("house") && P.Ready("house") == 0 && P.ReputationBonus == 0f && P.Standing("house") != null && !Eco.TryBuy("project_house"));
         Eco.TryBuy("project_shed"); Eco.TryBuy("project_flower");
         Clock.Sleep_(); FakeEngine.Run(2f, 0.5f);
-        T.Check("Next morning the majlis stands and buyers pay 2% more", P.Ready("house") == 1 && !P.UnderConstruction("house") && Mathf.Abs(P.ReputationBonus - 0.02f) < 1e-4f, P.ReputationBonus + "");
+        T.SetProp(Clock, "DayProgress", 0.46f); T.Check("The first stage is a roof: sleep opens at 17:00", P.Ready("house") == 1 && SleepSystem.CanSleepNow(Clock));
+        Eco.TryBuy("project_house"); Clock.Sleep_(); FakeEngine.Run(2f, 0.5f);
+        T.Check("The majlis stands and buyers pay 2% more", P.Ready("house") == 2 && !P.UnderConstruction("house") && Mathf.Abs(P.ReputationBonus - 0.02f) < 1e-4f, P.ReputationBonus + "");
         T.Check("Pallets: vegetables take half the truck", Mathf.Abs(FarmProjects.RoomOf("crops", 1f) - 0.5f) < 1e-4f && FarmProjects.RoomOf("milk", 1f) == 1f);
         var cargo = new Dictionary<string, float>(); Eco.AddGood("crops", 1000f); Eco.LoadInto(cargo, 100f);
         T.Check("Pallets: 200 kg on a 100 kg truck", Mathf.Abs(cargo.Where(k => k.Key == "crops").Sum(k => k.Value) - 200f) < 0.5f, cargo.Sum(k => k.Value) + "");
@@ -176,7 +181,7 @@ static class StoryTests
         for (int i = 0; i < spots.Count; i++) { if (FarmFields.Instance.FieldAt(spots[i].position, 1f) != null) clash += spots[i].id + " on a field "; for (int k = 0; k < i; k++) if ((spots[i].position - spots[k].position).magnitude < spots[i].radius + spots[k].radius - 0.1f) clash += spots[i].id + "/" + spots[k].id + " "; }
         T.Check("Projects do not stand on a field or in each other", spots.Count == 8 && clash == "", spots.Count + " " + clash);
         int sum = P.Data.projects.Where(d => Regions.Allows(d.regions)).Sum(d => d.stages.Sum(s => s.price));
-        T.Check("Projects are worth a long farm (700,000 to 1,100,000)", sum > 700000 && sum < 1100000, sum + "");
+        T.Check("Projects are worth a long farm (650,000 to 1,000,000)", sum > 650000 && sum < 1000000, sum + "");
         GameMenu.Instance.StartCareer("najd", Career.Start.NewFarmer, Career.Economy.Normal); FakeEngine.Run(3f, 0.5f);
         T.Check("A new farm has no projects", P.Paid("house") == 0 && P.Standing("house") == null && P.ReputationBonus == 0f && FarmProjects.RoomOf("crops", 1f) == 1f);
     }
@@ -207,6 +212,9 @@ static class SpotTests
         FakeEngine.Run(3f, 0.25f); p = CozyFx.Player; Vector3 d = p.position - at; d.y = 0f;
         T.Check("Loading puts you back where you saved, looking the same way", d.magnitude < 2.5f && Mathf.Abs(Mathf.DeltaAngle(p.eulerAngles.y, 123f)) < 2f, d.magnitude + " m " + p.eulerAngles.y);
         GameMenu.Instance.StartCareer("nile_delta", Career.Start.NewFarmer, Career.Economy.Normal); FakeEngine.Run(0.1f);
+        var c = WorldClock.Instance; T.SetProp(c, "Day", 1); c.BeginFirstEvening(); float p0 = c.DayProgress; FakeEngine.Run(60f, 1f);
+        T.Check("First evening: golden light from 16:30, about 25 minutes to 18:00", p0 > 0.43f && (0.5f - p0) / ((c.DayProgress - p0) / 60f) > 1200f && (0.5f - p0) / ((c.DayProgress - p0) / 60f) < 1800f, p0 + " " + c.DayProgress);
+        T.SetProp(c, "DayProgress", 0.51f); p0 = c.DayProgress; FakeEngine.Run(30f, 1f); T.Check("The night runs at the normal pace", c.DayProgress - p0 > 0.015f, c.DayProgress - p0 + "");
         T.Check("A new farm forgets the old spot", !SaveData.HasKey("mazraa.me.x"));
     }
 }

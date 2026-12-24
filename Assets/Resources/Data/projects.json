@@ -4,6 +4,7 @@
  "flowerDelta": "jasmine",
  "lorryKg": 1200,
  "lorryShare": 0.85,
+ "deltaPrice": 0.3,
  "projects": [
   {
    "id": "house",
@@ -13,6 +14,16 @@
    "near": "farm",
    "radius": 11,
    "stages": [
+    {
+     "prop": "house0",
+     "price": 2500,
+     "level": 2,
+     "value": 0,
+     "nameEn": "Roof and door",
+     "nameAr": "السقف والباب",
+     "gainEn": "a home with a lamp: sleep from 17:00",
+     "gainAr": "بيت بفانوس: تنام من 17:00"
+    },
     {
      "prop": "house1",
      "price": 15000,
@@ -95,33 +106,33 @@
    "stages": [
     {
      "prop": "flower1",
-     "price": 42000,
+     "price": 24000,
      "level": 8,
-     "value": 5,
+     "value": 11,
      "nameEn": "First bay",
      "nameAr": "الجناح الأول",
-     "gainEn": "5 kg of flowers every morning",
-     "gainAr": "5 كجم زهور كل صباح"
+     "gainEn": "11 kg of flowers every morning",
+     "gainAr": "11 كجم زهور كل صباح"
     },
     {
      "prop": "flower2",
-     "price": 68000,
+     "price": 42000,
      "level": 11,
-     "value": 6,
+     "value": 14,
      "nameEn": "Second bay",
      "nameAr": "الجناح الثاني",
-     "gainEn": "+6 kg of flowers every morning",
-     "gainAr": "+6 كجم زهور كل صباح"
+     "gainEn": "+14 kg of flowers every morning",
+     "gainAr": "+14 كجم زهور كل صباح"
     },
     {
      "prop": "flower3",
-     "price": 110000,
+     "price": 64000,
      "level": 14,
-     "value": 8,
+     "value": 18,
      "nameEn": "Third bay",
      "nameAr": "الجناح الثالث",
-     "gainEn": "+8 kg of flowers every morning",
-     "gainAr": "+8 كجم زهور كل صباح"
+     "gainEn": "+18 kg of flowers every morning",
+     "gainAr": "+18 كجم زهور كل صباح"
     }
    ]
   },

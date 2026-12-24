@@ -142,7 +142,7 @@ public class EventDirector : MonoBehaviour
         }
         // Canal water turn (nobat el-mayya): on maps with a canal rotation the turn comes round every few days (not random).
         var region = Regions.Current;
-        if (region != null && region.canalEvery > 0 && Pending == null && Active == null && (day + 1) % region.canalEvery == 0 && Find(region.canalEvent) != null)
+        if (region != null && region.canalEvery > 0 && Pending == null && Active == null && (day + 1) % CanalEvery(region) == 0 && Find(region.canalEvent) != null)
             Schedule(region.canalEvent, day + 1);
         if (RandomEventsEnabled && Pending == null && (Active == null || lastDay <= day) && UnityEngine.Random.value < Data.dailyChance)
         {
@@ -176,6 +176,9 @@ public class EventDirector : MonoBehaviour
     }
 
     /// <summary>Forecast an event for a day (normally tomorrow) and warn the player.</summary>
+    /// <summary>Days between two canal turns (the lock keeper's key opens the gate a day earlier).</summary>
+    public static int CanalEvery(RegionDef region) => Mathf.Max(2, region.canalEvery - (StoryManager.Skill("earlyturn") ? 1 : 0));
+
     public bool Schedule(string id, int day)
     {
         var e = Find(id);

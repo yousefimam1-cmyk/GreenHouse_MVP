@@ -39,11 +39,18 @@ public class PlayerSpot : MonoBehaviour
             }
             else
             {
+                Vector3 stand = p.position;
+                bool story = SaveSlots.ActiveSlot > 0 && GameModes.HasStory && WorldClock.Instance != null && WorldClock.Instance.Day == 1;   // a farm the player just named
+                if (story)
+                {
+                    stand = Gate(home);
+                    if (Career.CurrentStart == Career.Start.NewFarmer) WorldClock.Instance.BeginFirstEvening();
+                }
                 Vector3 see = FarmFields.Instance != null && FarmFields.Instance.Fields.Count > 0 ? FarmFields.Instance.Fields[0].center : home + p.forward;
                 var gm = GameManager.Instance;
                 if (gm != null && gm.Greenhouses.Count > 0 && gm.Greenhouses[0] != null) see = Vector3.Lerp(see, gm.Greenhouses[0].transform.position, 0.6f);
-                see -= p.position;
-                Place(p, p.position, Mathf.Atan2(see.x, see.z) * Mathf.Rad2Deg);
+                see -= stand;
+                Place(p, stand, Mathf.Atan2(see.x, see.z) * Mathf.Rad2Deg);
             }
             last = p.position;
             return;
@@ -54,6 +61,16 @@ public class PlayerSpot : MonoBehaviour
         last = pos;
         SaveData.SetFloat(K + "x", pos.x); SaveData.SetFloat(K + "z", pos.z);
         SaveData.SetFloat(K + "yaw", (v != null ? v.transform : p).eulerAngles.y);
+    }
+
+    // At the farm gate, or on the way to it when the gate is far: the farm lies in front of you, not under your feet.
+    private static Vector3 Gate(Vector3 home)
+    {
+        var w = OpenWorld.Instance;
+        if (w == null || !w.IsBuilt || w.Layout.FarmPoi < 0) return home;
+        Vector3 d = w.Layout.Pois[w.Layout.FarmPoi].arrival - home; d.y = 0f;
+        if (d.magnitude < 12f) return home;
+        return FarmProps.Spot(home + d.normalized * Mathf.Min(d.magnitude, 30f), 0f, 14f, 1.2f);
     }
 
     private static void Place(Transform p, Vector3 at, float yaw)

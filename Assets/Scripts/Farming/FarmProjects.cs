@@ -11,7 +11,7 @@ public class ProjectDef
     public float radius = 8f;
     public ProjectStage[] stages;
 }
-[Serializable] public class ProjectFile { public string flowerNajd = "rose", flowerDelta = "jasmine"; public int lorryKg = 1200; public float lorryShare = 0.85f; public ProjectDef[] projects; }
+[Serializable] public class ProjectFile { public string flowerNajd = "rose", flowerDelta = "jasmine"; public int lorryKg = 1200; public float lorryShare = 0.85f, deltaPrice = 0.3f; public ProjectDef[] projects; }
 
 /// <summary>
 /// What a rich farm is for: projects that are paid in stages and change what you see (shop page "Projects"). The farmhouse
@@ -66,11 +66,15 @@ public class FarmProjects : MonoBehaviour
         id = "project_" + d.id, category = "Projects",
         name = () => { var s = Next(d); return Text(d.nameEn, d.nameAr) + (s != null ? ": " + Text(s.nameEn, s.nameAr) : ""); },
         detail = () => { var s = Next(d); return "(" + Paid(d.id) + "/" + d.stages.Length + ")" + (s != null ? " " + Text(s.gainEn, s.gainAr) : ""); },
-        price = () => { var s = Next(d); return s != null ? s.price : -1; },
+        price = () => PriceOf(Next(d)),
         blockReason = () => Next(d) == null ? "Project finished" : UnderConstruction(d.id) ? "The builders are still at work - ready tomorrow"
-            : FarmLevel.Instance != null && FarmLevel.Instance.Level < Next(d).level ? "Your farm level is too low" : null,
+            : FarmLevel.Instance != null && FarmLevel.Instance.Level < LevelOf(Next(d)) ? "Your farm level is too low" : null,
         onBought = () => Begin(d),
     };
+
+    /// <summary>One farm of the Delta earns about a third of a Najd farm: so do its builders.</summary>
+    public int PriceOf(ProjectStage s) => s == null ? -1 : Regions.CurrentId == "nile_delta" ? Mathf.RoundToInt(s.price * Data.deltaPrice / 50f) * 50 : s.price;
+    public static int LevelOf(ProjectStage s) => Regions.CurrentId == "nile_delta" ? Mathf.CeilToInt(s.level * 0.75f) : s.level;
 
     // Only this map's projects are in the shop.
     private void FilterShop()

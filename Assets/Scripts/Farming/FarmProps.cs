@@ -135,6 +135,10 @@ public static class FarmProps
         switch (id)
         {
             // ---- the farmhouse grows (each stage is added to the ones before)
+            case "house0":   // the first room: a roof, a door and a lamp
+                Box(t, 5.2f, 1.4f, -1.2f, 3.4f, 2.8f, 3.4f, Wall); Box(t, 5.2f, 2.9f, -1.2f, 3.7f, 0.2f, 3.7f, M(LookMat.PalmBark)); Box(t, 5.2f, 1f, 0.53f, 1f, 2f, 0.08f, Paint);
+                Lantern(t, 3.6f, 1.2f);
+                return true;
             case "house1":   // guest majlis under a woven roof
                 for (int i = -1; i <= 1; i += 2) for (int k = -1; k <= 1; k += 2) Pole(t, i * 3f, k * 2f, 2.6f, 0.16f, Wood);
                 Box(t, 0f, 2.68f, 0f, 6.8f, 0.1f, 4.8f, M(LookMat.Hessian, 1.1f, 0.95f, 0.8f)); Box(t, 0f, 0.05f, 0f, 6f, 0.1f, 4f, M(LookMat.Wool, 0.72f, 0.2f, 0.16f));

@@ -25,6 +25,46 @@
    "ar": "اكتمل"
   },
   {
+   "en": "{0} is ripe - {1}",
+   "ar": "{0} استوى - {1}"
+  },
+  {
+   "en": "{0} greenhouse beds are ripe",
+   "ar": "{0} أحواض في البيت المحمي استوت"
+  },
+  {
+   "en": "The flowers are open - pick them",
+   "ar": "الزهور تفتحت - اقطفها"
+  },
+  {
+   "en": "{0}: {1} {2} short",
+   "ar": "{0}: ينقصك {1} {2}"
+  },
+  {
+   "en": "You can pay for: {0}",
+   "ar": "تقدر تدفع ثمن: {0}"
+  },
+  {
+   "en": "{0} kg wait in the store - drive to the market",
+   "ar": "{0} كجم في المخزن - امش للسوق"
+  },
+  {
+   "en": "New contracts on the board",
+   "ar": "عقود جديدة على اللوحة"
+  },
+  {
+   "en": "Look around: something may have grown wild near the farm",
+   "ar": "تمشّى حول المزرعة: ممكن شي نبت لحاله"
+  },
+  {
+   "en": "Visit a neighbour",
+   "ar": "زر جارك"
+  },
+  {
+   "en": "Tune the greenhouse",
+   "ar": "اضبط البيت المحمي"
+  },
+  {
    "en": "[E] Pick the flowers ({0} kg)",
    "ar": "[E] اقطف الزهور ({0} كجم)"
   },

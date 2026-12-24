@@ -483,7 +483,7 @@ public class FarmFields : MonoBehaviour
         if (!worker && FieldPests.OwnedCure(f) != null) return new HandPlan { action = HandAction.Treat, detail = FieldPests.OwnedCure(f).id };
         if (ripe > 0) return new HandPlan { action = HandAction.Harvest };
         if (!worker && Items(KitId) > 0 && !Sampled(f) && sown == 0) return new HandPlan { action = HandAction.Sample };
-        if (dry > 0 && !FarmModifiers.IrrigationBanned && WellRunning()) return new HandPlan { action = HandAction.Water };   // water from the well by hand
+        if (dry > 0 && (!FarmModifiers.IrrigationBanned || StoryManager.Skill("handwater")) && WellRunning()) return new HandPlan { action = HandAction.Water };   // water from the well by hand
         if (sowable > 0 && !string.IsNullOrEmpty(CropToSow())) return new HandPlan { action = HandAction.Sow, detail = CropToSow() };
         if (!worker)
         {

@@ -6,7 +6,7 @@
   "otherFamilyMult": 1.1,
   "seedM2PerBag": 100,
   "crops": [
-    { "id": "wheat", "family": "grain", "yieldT": 6.5, "growDays": 5, "harvestDays": 3, "seedBagHa": 0.01,
+    { "id": "wheat", "family": "grain", "yieldT": 11, "growDays": 5, "harvestDays": 3, "seedBagHa": 0.01,
       "n": 100, "p": 25, "k": 60, "rn": 50, "rp": 12, "rk": 20, "phMin": 5.5, "phMax": 8.5, "ecT": 6.0, "ecS": 7.1, "tBase": 3, "tOptLo": 15, "tOptHi": 24, "tMax": 32, "et": 450, "ky": 1.05, "residue": 1.0 },
     { "id": "potato", "family": "nightshade", "yieldT": 35, "growDays": 4, "harvestDays": 3, "seedBagHa": 0.01, "rows": true,
       "n": 120, "p": 35, "k": 150, "rn": 60, "rp": 15, "rk": 80, "phMin": 5.0, "phMax": 8.2, "ecT": 1.7, "ecS": 12, "tBase": 5, "tOptLo": 15, "tOptHi": 22, "tMax": 29, "et": 500, "ky": 1.1, "residue": 0.4 },
@@ -16,9 +16,9 @@
       "n": 90, "p": 30, "k": 120, "rn": 40, "rp": 12, "rk": 60, "phMin": 5.5, "phMax": 8.0, "ecT": 2.0, "ecS": 9, "tBase": 12, "tOptLo": 24, "tOptHi": 32, "tMax": 38, "et": 450, "ky": 1.1, "residue": 0.5 },
     { "id": "alfalfa", "family": "legume", "yieldT": 12, "growDays": 2.5, "harvestDays": 3, "seedBagHa": 0.01, "cuts": 6, "regrowFrom": 0.6, "feedPerKg": 0.1, "forage": true,
       "n": 0, "p": 30, "k": 120, "rn": 0, "rp": 8, "rk": 30, "fix": 25, "phMin": 6.2, "phMax": 8.3, "ecT": 2.0, "ecS": 7.3, "tBase": 5, "tOptLo": 18, "tOptHi": 30, "tMax": 38, "et": 180, "ky": 1.1, "residue": 0.2 },
-    { "id": "sorghum", "family": "grain", "yieldT": 5, "growDays": 4, "harvestDays": 3, "seedBagHa": 0.01, "feedPerKg": 0.05,
+    { "id": "sorghum", "family": "grain", "yieldT": 9, "growDays": 4, "harvestDays": 3, "seedBagHa": 0.01, "feedPerKg": 0.05,
       "n": 90, "p": 20, "k": 60, "rn": 45, "rp": 10, "rk": 30, "phMin": 5.5, "phMax": 8.5, "ecT": 6.8, "ecS": 16, "tBase": 10, "tOptLo": 26, "tOptHi": 34, "tMax": 40, "et": 500, "ky": 0.9, "residue": 1.0 },
-    { "id": "millet", "family": "grain", "yieldT": 2.5, "growDays": 3, "harvestDays": 3, "seedBagHa": 0.01, "feedPerKg": 0.05,
+    { "id": "millet", "family": "grain", "yieldT": 7, "growDays": 3, "harvestDays": 3, "seedBagHa": 0.01, "feedPerKg": 0.05,
       "n": 60, "p": 15, "k": 40, "rn": 30, "rp": 8, "rk": 20, "phMin": 5.0, "phMax": 8.5, "ecT": 6.0, "ecS": 10, "tBase": 12, "tOptLo": 28, "tOptHi": 36, "tMax": 42, "et": 400, "ky": 0.8, "residue": 1.0 },
     { "id": "tomato", "family": "nightshade", "yieldT": 60, "growDays": 4, "harvestDays": 2, "seedBagHa": 0.01, "rows": true,
       "n": 120, "p": 35, "k": 150, "rn": 55, "rp": 15, "rk": 90, "phMin": 5.5, "phMax": 8.0, "ecT": 2.5, "ecS": 9.9, "tBase": 10, "tOptLo": 20, "tOptHi": 28, "tMax": 34, "et": 550, "ky": 1.05, "residue": 0.5 }

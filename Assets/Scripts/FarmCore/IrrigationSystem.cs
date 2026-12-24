@@ -75,7 +75,7 @@ public class IrrigationSystem : MonoBehaviour
         var ed = EventDirector.Instance;
         if (ed != null && ed.Running && ed.Active != null && ed.Active.type == "canal") return true;
         var reg = Regions.Current;
-        int every = reg != null && reg.canalEvery > 0 ? reg.canalEvery : 4;
+        int every = reg != null && reg.canalEvery > 0 ? EventDirector.CanalEvery(reg) : 4;
         int day = WorldClock.Instance != null ? WorldClock.Instance.Day : 1;
         return day % every == 0;
     }
