@@ -20,8 +20,10 @@ public static class AnimalRigs
         // bones with awkward rest rotations and a turned armature node, like an importer makes them
         var j = JObject.Parse(json); var map = new Dictionary<string, Transform>(); rest = new Dictionary<string, Vector3>();
         var arm = new GameObject("Rig").transform; arm.SetParent(root, false); arm.localRotation = Quaternion.Euler(-90f, 0f, 0f);
-        foreach (var p in j.Properties())
-        {
+        var left = j.Properties().ToList();
+        while (left.Count > 0)
+        {   // parents first, whatever the order in the file
+            var p = left.First(x => (string)x.Value["parent"] == "" || map.ContainsKey((string)x.Value["parent"])); left.Remove(p);
             var t = new GameObject("b_" + p.Name).transform; string par = (string)p.Value["parent"]; t.SetParent(par == "" ? arm : map[par], false);
             var h = p.Value["head"].Select(x => (float)x).ToArray(); var e = p.Value["tail"].Select(x => (float)x).ToArray(); var hv = new Vector3(h[0], h[1], h[2]); var d = new Vector3(e[0], e[1], e[2]) - hv;
             t.position = root.TransformPoint(hv); t.rotation = root.rotation * Quaternion.LookRotation(d) * Quaternion.Euler(90f, 30f, 0f); map[p.Name] = t; rest[p.Name] = hv;

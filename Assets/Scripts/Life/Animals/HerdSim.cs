@@ -238,6 +238,7 @@ public class HerdSim
                 case AnimalDoing.Graze: if (Pasture) a.hunger = Mathf.Max(0f, a.hunger - dt * 0.012f); break;
                 case AnimalDoing.Sleep: if (!Night(a.sp)) a.timer = 0f; break;
             }
+            if (Leader.HasValue && a.sp.herd && a.doing != AnimalDoing.Follow && a.doing != AnimalDoing.Flee && (Leader.Value - a.pos).magnitude > 5f + 0.35f * n * a.sp.halfWidth) a.timer = 0f;   // called: come along now
             if (a.timer <= 0f) Decide(a);
             else if (a.doing != AnimalDoing.Sleep && a.arrived && Night(a.sp) && a.doing != AnimalDoing.Watch) a.timer = Mathf.Min(a.timer, R(0.5f, 6f));
             Move(a, dt);
