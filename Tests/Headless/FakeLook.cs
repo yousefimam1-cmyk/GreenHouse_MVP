@@ -327,7 +327,7 @@ namespace UnityEngine.Rendering.HighDefinition
     public class ShadowsMidtonesHighlights : VolumeComponent { public VolumeParameter<UnityEngine.Vector4> shadows, midtones, highlights; }
 }
 
-namespace UnityEngine.Rendering { public struct SphericalHarmonicsL2 { } public enum LightProbeUsage { Off = 0, BlendProbes = 1, CustomProvided = 4 } public enum LightUnit { Lumen, Candela, Lux, Nits, Ev100 } }
+namespace UnityEngine.Rendering { public struct SphericalHarmonicsL2 { private float[] v; public float this[int rgb, int c] { get { return v == null ? 0f : v[rgb * 9 + c]; } set { if (v == null) v = new float[27]; v[rgb * 9 + c] = value; } } } public enum LightProbeUsage { Off = 0, BlendProbes = 1, CustomProvided = 4 } public enum LightUnit { Lumen, Candela, Lux, Nits, Ev100 } }
 namespace UnityEngine
 {
     public class MaterialPropertyBlock { public void CopySHCoefficientArraysFrom(UnityEngine.Rendering.SphericalHarmonicsL2[] sh) { } }
