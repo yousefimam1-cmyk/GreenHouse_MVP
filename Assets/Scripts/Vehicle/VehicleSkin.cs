@@ -32,6 +32,8 @@ public static class VehicleSkin
 
     public static void Dress(GameObject root, string id, bool detailed, VehicleAtlas atlas)
     {
+        var json = Resources.Load<TextAsset>("Models/Machines/" + id + "/" + id);
+        Straighten(root.transform, json != null ? json.text : null);
         var lods = new[] { new List<Renderer>(), new List<Renderer>(), new List<Renderer>() };
         foreach (var r in root.GetComponentsInChildren<Renderer>(true))
         {
@@ -64,6 +66,36 @@ public static class VehicleSkin
         g.SetLODs(l.ToArray());
         g.RecalculateBounds();
     }
+
+    private static readonly System.Text.RegularExpressions.Regex partRx = new System.Text.RegularExpressions.Regex("\"(\\w+)\":\\s*\\{\\s*\"parent\":\\s*\"\\w+\",\\s*\"pivot\":\\s*\\[\\s*([-\\d.eE+]+),\\s*([-\\d.eE+]+),\\s*([-\\d.eE+]+)");
+    private static readonly System.Text.RegularExpressions.Regex anchorRx = new System.Text.RegularExpressions.Regex("\"(Anchor_\\w+|Work_[LR])\":\\s*\\[\\s*([-\\d.eE+]+),\\s*([-\\d.eE+]+),\\s*([-\\d.eE+]+)");
+
+    /// <summary>
+    /// The model files have a known fault: a part that hangs under another part came out turned by 90 degrees and moved (its
+    /// shape is right). Detail levels and door glass sit exactly on their part; machine parts and anchors stand where the
+    /// machine's json says (positions from the root).
+    /// </summary>
+    public static void Straighten(Transform root, string machineJson)
+    {
+        var all = root.GetComponentsInChildren<Transform>(true);
+        if (!string.IsNullOrEmpty(machineJson))
+        {
+            var at = new Dictionary<string, Vector3>();
+            foreach (var rx in new[] { partRx, anchorRx })
+                foreach (System.Text.RegularExpressions.Match m in rx.Matches(machineJson)) at[m.Groups[1].Value] = new Vector3(Num(m.Groups[2].Value), Num(m.Groups[3].Value), Num(m.Groups[4].Value));
+            foreach (var t in all)
+            {
+                if (t == root || !at.TryGetValue(t.name, out var p)) continue;
+                Vector3 from = Vector3.zero;
+                for (var up = t.parent; up != null && up != root; up = up.parent) if (at.TryGetValue(up.name, out from)) break;
+                t.localPosition = p - from; t.localRotation = Quaternion.identity; t.localScale = Vector3.one;
+            }
+        }
+        foreach (var t in all)
+            if (t != root && t.parent != root && (LodOf(t.name) > 0 || t.name.EndsWith("_LOD0") || t.name.EndsWith("_Glass"))) { t.localPosition = Vector3.zero; t.localRotation = Quaternion.identity; }
+    }
+
+    private static float Num(string s) => float.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 0f;
 
     /// <summary>A material name of our vehicle and machine models (VPaint, VGlass..., MAtlas).</summary>
     public static bool IsOurs(string n) => n != null && (n.StartsWith("MAtlas") || (n.Length > 2 && n[0] == 'V' && n[1] >= 'A' && n[1] <= 'Z'));

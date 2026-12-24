@@ -2,6 +2,7 @@
 // catalogue, garage (buy, save, paint, refuel, repair, load, sell) and traffic looks. MAZRAA_ONLY=Drive runs just these.
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using UnityEngine;
@@ -443,6 +444,13 @@ static class DriveTests
         im.SetState(true, false); float high = 0f; for (int i = 0; i < 400; i++) { im.Step(Dt); high = Math.Max(high, im.Lift); }
         T.Check("Plough: turns over in the air, then goes back in", high > 0.6f && Math.Abs(im.Turn - 180f) < 1f && im.Lift < 0.02f, high + " " + im.Turn + " " + im.Lift);
         UnityEngine.Object.Destroy(go);
+
+        // the model files' nested parts are put right from the json
+        var js = File.ReadAllText(System.IO.Path.Combine(FakeEngine.ResourcesRoot, "Models/Machines/SeedDrill/SeedDrill.json"));
+        var sd = new GameObject("SeedDrill").transform; var b2 = node("Body", sd, Vector3.zero); var op = node("Openers", b2, new Vector3(0f, 1.17f, -0.19f)); op.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        var df = node("Discs_Front", op, new Vector3(0f, 0.32f, 0.23f)); var l1 = node("Discs_Front_L1", df, new Vector3(0f, 0.2f, -0.66f)); l1.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        VehicleSkin.Straighten(sd, js);
+        T.Check("Machines: turned parts stand where the json says", Vector3.Distance(df.position, new Vector3(0f, -0.62f, -0.94f)) < 0.01f && Vector3.Distance(l1.position, df.position) < 0.001f && Quaternion.Angle(l1.rotation, Quaternion.identity) < 0.1f && Vector3.Distance(op.position, new Vector3(0f, -0.19f, -0.42f)) < 0.01f, df.position + " " + op.position);
 
         // the combine cuts a ripe field
         var def = VehicleCatalogue.Find("combine");
