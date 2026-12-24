@@ -128,12 +128,15 @@ def paint(m, name, V, F, W, N, uv, part, tags, parts):
         c = q['V'] - q['V'].mean(0); a = np.linalg.svd(c, full_matrices=False)[2][0]; a = a if a @ (q['V'][len(q['V']) // 2 - 1] - q['V'][0]) > 0 else -a; d = a - Nn[s] * (Nn[s] @ a)[:, None]; fl[s] = d / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-6)
     h = np.zeros(len(P)); tone = np.ones(len(P)); ln, freq = m.fur
     if freq: 
-        a = lic(P, fl, freq * 1.9 / max(size, .06) ** .55 * (1 if size < .3 else 1), .16 * size ** .7 * .42, 3); b_ = lic(P, fl, freq * .75 / max(size, .06) ** .55, .20 * size ** .7 * .5, 7); clump = lic(P, fl, freq * .2 / max(size, .06) ** .55, .25 * size ** .7 * .5, 9)
-        h = (a * .5 + b_ * .9) * ln * .55 + clump * ln * .5; k = min(1, .45 + ln * 110); tone = 1 + ((a - .5) * .20 + (b_ - .5) * .30 + (clump - .5) * .16) * k
+        a = lic(P, fl, freq * 2.6 / max(size, .06) ** .55, .035 * size ** .7, 3); b_ = lic(P, fl, freq * 1.5 / max(size, .06) ** .55, .05 * size ** .7, 7); clump = lic(P, fl, freq * .35 / max(size, .06) ** .55, .07 * size ** .7, 9)
+        h = (a * .5 + b_ * .5) * ln * .5 + clump * ln * .25; k = min(1, .45 + ln * 110); tone = 1 + ((a - .5) * .20 + (b_ - .5) * .16 + (clump - .5) * .08) * k
     if getattr(m, 'feather', 0):
-        q = m.feather; s_ = np.einsum('ij,ij->i', P, np.tile([0, -.35, 1.0], (len(P), 1))); rowp = s_ * q; col = np.arctan2(P[:, 0], P[:, 1] - np.interp(P[:, 2], [-1, 1], [0, 0]) - .25 * 0) * 9 + np.floor(rowp) * np.pi
-        sc = (rowp - np.floor(rowp)); edge = sstep(.0, .22, sc) * (1 - .35 * sstep(.75, 1, sc)); a = lic(P, fl, 420 / max(size, .2) ** .3, .03, 3); g = lic(P, fl, 1100, .012, 5)
-        bodyf = body & (Wp[:, m.order.index('head')] < .6); tone = 1 + (a - .5) * .22 + (g - .5) * .20; tone = np.where(bodyf, tone * (.90 + .10 * edge) * (1 + .05 * np.sin(col)), tone); h = np.where(bodyf, edge * .0011 * size / .3, 0) + a * .0005
+        # overlapping contour feathers: rows of rounded tips, darker where one slides under the next, fine barbs along them
+        q = m.feather; u = (P[:, 2] - .35 * P[:, 1]) * -q; v = np.arctan2(P[:, 0], P[:, 1] - .55 * m.eye[0][1]) * (5 + 26 * size); best = np.zeros(len(P))
+        for r_ in (0, 1):
+            r = np.floor(u) - r_; vv = v + (r % 2) * .5; cu = u - r - .55; cv = vv - np.floor(vv) - .5; e = np.sqrt((cu / 1.05)**2 + (cv / .62)**2); inside = (e < 1) & (best == 0); best = np.where(inside, 1 - .75 * e**3 + .25 * np.clip(cu, 0, 1), best)
+        a = lic(P, fl, 520 / max(size, .2) ** .3, .010, 3); head = Wp[:, m.order.index('head')]; bodyf = np.where(body, 1 - sstep(.3, .7, head), 0); f_ = np.clip(best, 0, 1.2)
+        tone = 1 + (a - .5) * .12 + bodyf * (f_ - .72) * .30; h = bodyf * f_ * .0011 * size / .3 + a * .00022
     if getattr(m, 'scales', 0):
         q = m.scales; u = P[:, 2] * q; v = np.arctan2(P[:, 0], P[:, 1]) * 26; r = np.floor(u); v = v + (r % 2) * .5; d = np.hypot(u - r - .5, v - np.floor(v) - .5); s_ = sstep(.62, .30, d); tone = .84 + .20 * s_ + .06 * noise(P, q, 4); h = s_ * .0006
     ao = np.ones(len(P))

@@ -94,7 +94,7 @@ public class PetSystem : MonoBehaviour
     /// <summary>Renderers on, shadows on, and skinned meshes always updated (their bounds can lag behind an animated root and get culled).</summary>
     public static void MakeVisible(GameObject pet)
     {
-        if (pet.GetComponentInChildren<AnimalBody>(true) != null) return;   // it shows and hides its own levels of detail
+        if (pet.GetComponentsInChildren<AnimalBody>(true).Length > 0) return;   // it shows and hides its own levels of detail
         foreach (var r in pet.GetComponentsInChildren<Renderer>(true))
         {
             if (r == null) continue;
