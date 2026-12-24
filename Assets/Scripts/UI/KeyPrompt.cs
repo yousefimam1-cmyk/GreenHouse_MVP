@@ -145,7 +145,7 @@ public class KeyPrompt : MonoBehaviour
         if (!UiKit.Sliced(img, "button_selected", Color.white)) img.color = UiTheme.Accent;
         img.pixelsPerUnitMultiplier = 2.4f;
         cap.GetComponent<LayoutElement>().minWidth = size * 1.45f;
-        cap.GetComponent<LayoutElement>().flexibleWidth = 0f;   // as wide as its letter: spare room in the line is not shared out to the caps
+        cap.GetComponent<LayoutElement>().flexibleWidth = 0f; cap.GetComponent<LayoutElement>().flexibleHeight = 0f;   // as wide as its letter: spare room in the line is not shared out to the caps
         var h = cap.GetComponent<HorizontalLayoutGroup>();
         h.childControlWidth = h.childControlHeight = true; h.childForceExpandWidth = h.childForceExpandHeight = true;
         h.padding = new RectOffset(12, 12, 3, 3); h.childAlignment = TextAnchor.MiddleCenter;
