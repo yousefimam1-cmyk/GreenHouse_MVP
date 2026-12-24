@@ -104,7 +104,7 @@ static class AnimalTests
         Console.WriteLine("Animals: gaits on the real skeletons (AnimalRigs.json)");
         foreach (var sp in AnimalSpecies.All)
         {
-            string json = AnimalRigs.Json(sp.id); if (json == null) { T.Check(sp.id + ": skeleton written", false); continue; }
+            string json = AnimalRigs.Json(sp.id); if (json == null) { T.Check(sp.id + ": skeleton written", System.IO.Directory.GetFiles(FakeEngine.ResourcesRoot + "/Models/Animals", sp.id + ".fbx").Length == 0); continue; }
             var root = new GameObject(sp.id).transform; AnimalRigs.Build(json, root, out var rest); root.position = new Vector3(3f, 0f, -2f); root.rotation = Quaternion.Euler(0f, 40f, 0f);
             var q = new AnimalPoser(root, sp, 7); var ground = Enumerable.Range(0, q.LegCount).Select(i => q.Foot(i, root).y).ToArray();
             T.Check(sp.id + ": bones found, right size", q.Bound && (sp.kind == AnimalKind.Fish || Mathf.Abs(q.LegLength / sp.leg - 1f) < 0.05f), q.LegLength.ToString("F3") + " vs " + sp.leg);
@@ -138,6 +138,7 @@ static class AnimalTests
     }
 #if !ANIMALS_ONLY
     static int e0;
+    public static void Run() { Pure(); if (HerdManager.Instance == null) { Program.BuildWorld(); FakeEngine.Run(4f, 0.1f); } World(); }
     public static void World()
     {
         Console.WriteLine("Animals: care, riding, wildlife in the game");

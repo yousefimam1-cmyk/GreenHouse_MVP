@@ -104,9 +104,9 @@ public sealed class AnimalPoser
         var g = new Leg { u = u, m = m, l = l, h = h, fore = fore, right = side == "R", hip = bones[u].pos };
         int toe = Find(part + "T" + side);
         Vector2 j0 = YZ(bones[u].pos), j1 = YZ(bones[m].pos), j2 = bird ? YZ(bones[h].pos) : YZ(bones[l].pos), j3 = YZ(bones[h].pos), j4 = toe >= 0 ? YZ(bones[toe].pos) : j3 + new Vector2(-0.05f, 0.03f);
-        g.j0 = j0; g.j3 = j3; g.l0 = Len(j1 - j0); g.l1 = Len(j2 - j1); g.l2 = bird ? 0f : Len(j3 - j2);
-        g.a0 = Ang(j1 - j0); g.a1 = Ang(j2 - j1); g.a2 = bird ? 90f : Ang(j3 - j2); g.a3 = Ang(j4 - j3);
-        g.bend = Mathf.Sign(Wrap(g.a0 - Ang(j2 - j0)));
+        g.j0 = j0; g.j3 = j3; g.l0 = Len(Sub(j1, j0)); g.l1 = Len(Sub(j2, j1)); g.l2 = bird ? 0f : Len(Sub(j3, j2));
+        g.a0 = Ang(Sub(j1, j0)); g.a1 = Ang(Sub(j2, j1)); g.a2 = bird ? 90f : Ang(Sub(j3, j2)); g.a3 = Ang(Sub(j4, j3));
+        g.bend = Mathf.Sign(Wrap(g.a0 - Ang(Sub(j2, j0))));
         legs.Add(g);
     }
     private static float Len(Vector2 v) => Mathf.Max(1e-4f, Mathf.Sqrt(v.x * v.x + v.y * v.y));

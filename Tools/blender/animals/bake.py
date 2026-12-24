@@ -3,7 +3,7 @@ then PoseDump (mono, the game's own AnimalPoser) writes the poses, then  python 
 See build.sh. Needs numpy, scipy, scikit-image, Pillow and bpy 5."""
 import sys, os, json, hashlib, pickle, time, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sculpt import *; import species
+from sculpt import *; import species; from species import mix
 from PIL import Image
 from scipy import ndimage
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..')); OUT = ROOT + '/Assets/Resources/Models/Animals'; WORK = '/tmp/an'
