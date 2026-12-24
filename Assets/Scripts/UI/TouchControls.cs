@@ -45,7 +45,6 @@ public class TouchControls : MonoBehaviour
     private float findTimer, actionTimer, canvasTimer;
     private bool ring, runLatch, ownsMove, feeding, detail, tiltOn;
     private int ringPage;
-    private string actionsKey = "", vehiclePrompt;
     private Key contextKey = Key.None;
     private readonly Key[] chipKeys = new Key[4];
     private TouchScreenInfo info;
