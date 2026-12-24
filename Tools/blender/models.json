@@ -1,19 +1,55 @@
 {
+ "DeltaHouse_Brick": {
+  "kb": 2003,
+  "path": "Models/Mazraa/Delta/DeltaHouse_Brick",
+  "place": "Villages, neighbours' farms and the player's farm on the Delta map. Door faces +Z in Unity.",
+  "sheet": "docs/art/sheets/DeltaHouse_Brick.jpg",
+  "size": [
+   7.64,
+   9.06,
+   8.38
+  ],
+  "tex": 2048,
+  "tris": [
+   1909,
+   1208,
+   588
+  ],
+  "use": "Delta village / farm house: whitewashed ground floor, raw red-brick upper floor, balcony, rooftop life"
+ },
+ "DeltaHouse_Wash": {
+  "kb": 1790,
+  "path": "Models/Mazraa/Delta/DeltaHouse_Wash",
+  "place": "Player's first house on the Delta map and neighbours (Am Hassan). Door faces +Z in Unity.",
+  "sheet": "docs/art/sheets/DeltaHouse_Wash.jpg",
+  "size": [
+   8.85,
+   7.55,
+   5.15
+  ],
+  "tex": 2048,
+  "tris": [
+   1501,
+   876,
+   548
+  ],
+  "use": "Older Delta farmhouse: whitewashed mud brick with a blue dado, reed porch, bread oven, rooftop straw"
+ },
  "NajdHouse_1": {
-  "kb": 764,
+  "kb": 1853,
   "path": "Models/Mazraa/NajdHouse/NajdHouse_1",
   "place": "Farm home plot; door faces +Z in Unity. All stages keep the first room at the same spot, so swap in place.",
   "sheet": "docs/art/sheets/NajdHouse_1.jpg",
   "size": [
    5.85,
-   4.84,
+   4.78,
    4.52
   ],
   "tex": 1024,
   "tris": [
    1074,
-   590,
-   268
+   794,
+   370
   ],
   "use": "Player farmhouse, growth stage 1 of 4 (Najd map)"
  },
@@ -34,5 +70,23 @@
    1920
   ],
   "use": "Player farmhouse, growth stage 3 of 4 (Najd map)"
+ },
+ "PigeonTower": {
+  "kb": 635,
+  "path": "Models/Mazraa/Delta/PigeonTower",
+  "place": "One per Delta village and one buyable for the farm. Door faces +Z in Unity.",
+  "sheet": "docs/art/sheets/PigeonTower.jpg",
+  "size": [
+   3.66,
+   4.05,
+   10.85
+  ],
+  "tex": 1024,
+  "tris": [
+   1266,
+   574,
+   342
+  ],
+  "use": "Delta pigeon tower (burj hamam): landmark seen from far, pigeons circle it"
  }
 }

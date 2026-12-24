@@ -465,7 +465,10 @@ def m_brick(name, col, col2, mortar, bw=0.25, bh=0.07, gap=0.012, rough=0.88, be
     h = _math(nt, 'SUBTRACT', _math(nt, 'MULTIPLY', _noise(nt, vec, 22.0, 3.0), 0.25), br.outputs['Fac'])
     if wash is not None:
         wc, amt = wash
-        wm = _ramp(nt, _noise(nt, vec, 0.7, 4.0, 0.65, 0.5), [(0.5 - amt * 0.5, 1.0), (0.62 - amt * 0.3 + 0.2, 0.0)])
+        wn = _noise(nt, vec, 0.7, 4.0, 0.65, 0.5)
+        tcw = nt.nodes.new('ShaderNodeTexCoord'); spw = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tcw.outputs['Object'], spw.inputs[0])
+        low = _ramp(nt, spw.outputs[2], [(0.0, 0.22), (0.9, 0.0)])          # the wash wears off near the ground
+        wm = _ramp(nt, _math(nt, 'ADD', wn, low), [(0.2 + amt * 0.45, 1.0), (0.36 + amt * 0.45, 0.0)])
         c = _mixc(nt, wm, c, wc)
         h = _math(nt, 'ADD', _math(nt, 'MULTIPLY', h, _math(nt, 'SUBTRACT', 1.0, _math(nt, 'MULTIPLY', wm, 0.8))), _math(nt, 'MULTIPLY', wm, 0.4))
     _finish(nt, p, c, rough, h, bump, 0.02, bevel=bevel, ground=ground)
@@ -949,3 +952,26 @@ def finish(ob, name, group, size=1024, use="", place="", lods=(0.5, 0.22), ao_di
              use=use, place=place, kb=kb, sheet=os.path.relpath(sh, ROOT))
     print("DONE %s tris %s size %.2f %.2f %.2f  %d KB  sheet %s" % (name, tl, dims.x, dims.y, dims.z, kb, sh))
     return ob
+
+
+def m_dots(name, col, col2, hole, n_around=14, row_h=0.6, r=0.16, z0=0.0, z1=99.0, rough=0.92, bevel=0.03, ground=None, bump=0.4):
+    """Plaster on a round tower with rows of dark nest holes (cylindrical cells around the object's Z axis)."""
+    m, nt, p = _nodes(name)
+    vec, tc = _coords(nt)
+    sp = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'], sp.inputs[0])
+    ang = _math(nt, 'ARCTAN2', sp.outputs[1], sp.outputs[0])
+    row = _math(nt, 'DIVIDE', _math(nt, 'SUBTRACT', sp.outputs[2], z0), row_h)
+    rowi = _math(nt, 'FLOOR', row)
+    u = _math(nt, 'ADD', _math(nt, 'MULTIPLY', ang, n_around / (2 * math.pi)), _math(nt, 'MULTIPLY', rowi, 0.5))
+    fu = _math(nt, 'SUBTRACT', _math(nt, 'FRACT', u), 0.5)
+    fv = _math(nt, 'SUBTRACT', _math(nt, 'FRACT', row), 0.5)
+    d = _math(nt, 'SQRT', _math(nt, 'ADD', _math(nt, 'MULTIPLY', fu, fu), _math(nt, 'MULTIPLY', _math(nt, 'MULTIPLY', fv, fv), 1.0)))
+    inside = _math(nt, 'MULTIPLY', _math(nt, 'LESS_THAN', d, r), _math(nt, 'MULTIPLY', _math(nt, 'GREATER_THAN', sp.outputs[2], z0), _math(nt, 'LESS_THAN', sp.outputs[2], z1)))
+    rim = _math(nt, 'MULTIPLY', _math(nt, 'LESS_THAN', d, r * 1.5), _math(nt, 'MULTIPLY', _math(nt, 'GREATER_THAN', sp.outputs[2], z0), _math(nt, 'LESS_THAN', sp.outputs[2], z1)))
+    big = _noise(nt, vec, 0.7, 3.0, 0.5, 0.5)
+    c = _mixc(nt, _ramp(nt, big, [(0.3, 0.0), (0.7, 1.0)]), col, col2)
+    c = _mixc(nt, _math(nt, 'MULTIPLY', rim, 0.5), c, tuple(x * 0.7 for x in col2))
+    c = _mixc(nt, inside, c, hole)
+    h = _math(nt, 'SUBTRACT', _math(nt, 'ADD', _math(nt, 'MULTIPLY', big, 0.5), _math(nt, 'MULTIPLY', rim, 0.5)), _math(nt, 'MULTIPLY', inside, 2.0))
+    _finish(nt, p, c, rough, h, bump, 0.04, bevel=bevel, ground=ground)
+    return m

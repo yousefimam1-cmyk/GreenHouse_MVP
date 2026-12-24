@@ -38,7 +38,7 @@ class Wall:
         tx, ty = (w - 2 * self.b) / w, (d - 2 * self.b) / d
         body = box("body", (w, d, self.H), (x, y, z), M['mud'], taper=tx, taper_y=ty)
         if roof and parapet > 0:
-            c = box("c", (w - 2 * self.b - 0.6, d - 2 * self.b - 0.6, parapet + 0.2), (x, y, z + h), M['mud'])
+            c = box("c", (w - 2 * self.b - 0.6, d - 2 * self.b - 0.6, parapet + 0.2), (x, y, z + h), M.get('roof', M['mud']))
             cut(body, c)
         self.body = body
         self.parapet = parapet
