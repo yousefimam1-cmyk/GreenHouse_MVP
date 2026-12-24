@@ -72,3 +72,8 @@ from the leaf textures listed below (cluster cards, grass tufts). The date palm 
 | Barrel 03 (barrel_03), Wooden Crate 02 (wooden_crate_02), Plastic Crate 02 (plastic_crate_02), Metal Jerrycan (metal_jerrycan), Cement Bag (cement_bag) | Poly Haven | CC0 1.0 | ThirdParty/PolyHavenFarmProps: `Props/*` barn yard clutter |
 | Shrub 02 (shrub_02), Wild Rooibos Bush (wild_rooibos_bush) | Poly Haven | CC0 1.0 | ThirdParty/PolyHavenFarmProps: `Shrub`, `DryShrub` |
 | Realtime Rancher's 3D Model Pack (cow) | LD, opengameart.org | CC0 | ThirdParty/OGARealtimeRanchers: `cow` (2K textures) |
+
+## Music and sound (made for Mazraa)
+`Assets/Resources/Music` (12 pieces, 3 stingers) and `Assets/Resources/Sounds` (58 world, foley and menu sounds) are original:
+composed and synthesised by the scripts in `Tools/audio` (written with an AI assistant). No samples, recordings, borrowed
+melodies or paid generators. Measurements: `Tools/audio/measured.json`.
