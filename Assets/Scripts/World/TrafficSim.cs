@@ -53,7 +53,7 @@ public class TrafficSim
 
     private Lane MakeLane(WorldRoad road, bool forward)
     {
-        var src = road.path; int n = src.Count; float off = road.width * 0.25f;
+        var src = road.path; int n = src.Count; float off = Mathf.Max(1.15f, road.width * 0.25f);   // on a narrow track both keep to the edge
         var pts = new List<Vector3>(n);
         for (int i = 0; i < n; i++)
         {
@@ -212,6 +212,7 @@ public class TrafficSim
         foreach (var o in Cars)
         {
             if (o == c) continue;
+            if (!o.turning && o.road == c.road && o.forward == c.forward && o.s > c.s) return false;   // the first in the lane goes first
             if (!o.turning && o.road == c.nextRoad && o.forward == c.nextForward && o.s - o.length * 0.5f < need) return false;
             // someone still standing inside the junction's square
             if (!o.turning && Dist(o.pos, centre) < 6f && o.road != c.nextRoad && !(o.road == c.road && o.forward == c.forward)) return false;

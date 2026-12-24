@@ -172,7 +172,7 @@ public static class WorldPlaces
     {
         var q = Y(yaw); Vector3 o = V(x, 0, z); const float F = 3.2f; float h = floors * F;
         c.m.Box(o, V(w + 0.2f, 0.4f, d + 0.2f), q, Concrete);
-        c.m.Box(o, V(w - 0.16f, h, d - 0.16f), q, Brick);
+        c.m.Box(o, V(w - 0.16f, h - 0.05f, d - 0.16f), q, Brick);   // under the roof slab, not in its plane
         if (painted) c.m.Box(o + q * V(0, 0.4f, d * 0.5f - 0.09f), V(w - 0.3f, h - 0.4f, 0.1f), q, Pastel(style));
         foreach (float sx in new[] { -1f, 0f, 1f }) foreach (float sz in new[] { -1f, 1f }) c.m.Box(o + q * V(sx * (w * 0.5f - 0.14f), 0, sz * (d * 0.5f - 0.14f)), V(0.3f, h, 0.3f), q, Concrete);
         for (int f = 1; f <= floors; f++) c.m.Box(o + q * V(0, f * F - 0.28f, 0), V(w + 0.14f, 0.28f, d + 0.14f), q, Concrete);
@@ -860,6 +860,9 @@ public static class WorldPlaces
         // water tower, semaphore, wagons on the siding
         Vector3 w = n * (d - 14f) + side * 22f; c.m.Cylinder(w, 1.6f, 6f, 14, Quaternion.identity, BrickOld); c.m.Cylinder(w + Vector3.up * 6f, 2f, 2.8f, 16, Quaternion.identity, SteelGreen); c.m.Cone(w + Vector3.up * 8.8f, 2.2f, 0.8f, 16, SheetRed); c.cols.Add(new WorldCollider(w + Vector3.up * 4f, V(3f, 8f, 3f), 0f)); Vector3 sg = pl + side * 36f; c.m.Cylinder(sg, 0.12f, 8f, 8, Quaternion.identity, Steel); c.m.Box(sg + side * 0.8f + Vector3.up * 7f, V(1.6f, 0.3f, 0.06f), q * Quaternion.Euler(0, 0, 35f), Paint(0.8f, 0.12f, 0.08f)); c.m.Box(sg + Vector3.up * 6.4f, V(0.25f, 0.25f, 0.2f), q, Glow(0.1f, 0.9f, 0.3f));
         for (int i = 0; i < 3; i++) { Vector3 o = n * (d - 26f) + side * (-30f + i * 9.4f); if (Mathf.Abs(o.x) < 6f && o.z > 0) continue; c.m.Box(o + Vector3.up * 0.95f, V(8.6f, 0.2f, 2.6f), q, SteelDark); if (i == 2) { c.m.Box(o + Vector3.up * 1.15f, V(8.4f, 2.4f, 2.5f), q, SheetRust); } else foreach (float s in new[] { -1.2f, 1.2f }) c.m.Box(o + n * s + Vector3.up * 1.15f, V(8.4f, 1.1f, 0.1f), q, SheetRust); foreach (float u in new[] { -3f, -1.8f, 1.8f, 3f }) foreach (float s in new[] { -0.75f, 0.75f }) c.m.Cylinder(o + side * u + n * (s - 0.06f) + Vector3.up * 0.5f, 0.46f, 0.12f, 14, q * Quaternion.Euler(90f, 0, 0), SteelDark); c.cols.Add(new WorldCollider(o + Vector3.up * 1.6f, V(8.6f, 3.2f, 2.6f), q.eulerAngles.y)); }
+        // the forecourt: a shade tree, tea, stalls, a truck being loaded, the crossing keeper's hut
+        Fig(c, -20f, -8f, 9f, 5.4f); TeaTable(c, -15f, -3f, 3); TeaTable(c, -18f, -14f, 3); Stall(c, 14f, 8f, 230f, 1); Stall(c, 19f, 3f, 230f, 2); Truck(c, 16f, -16f, 60f, 1); Sacks(c, 9f, -14f, 13); Crates(c, 11f, -9f, 9); Cart(c, -8f, -20f, 120f, Hay); Bench(c, -12f, 6f, 40f, Wood);
+        foreach (float s in new[] { -1f, 1f }) Lamp(c, V(s * 9f, 4.4f, 16f), Quaternion.identity, true); Box(c, -24f, 0, 14f, 3f, 2.7f, 3f, Pastel(1)); Box(c, -24f, 2.7f, 14f, 3.6f, 0.16f, 3.6f, SheetRed); Solid(c, -24f, 14f, 3f, 2.8f, 3f);
         for (int i = 0; i < 3; i++) Bench(c, (pl + side * (-6f + i * 6f)).x, (pl + side * (-6f + i * 6f)).z, q.eulerAngles.y, Wood); Sacks(c, (h + side * 10f).x, (h + side * 10f).z, 9);
     }
 
