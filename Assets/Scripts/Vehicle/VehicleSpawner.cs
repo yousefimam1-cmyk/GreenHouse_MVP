@@ -90,7 +90,7 @@ public class VehicleSpawner : MonoBehaviour
 
         // the farm's own pickup model when it is in the build (data: "farm_pickup"), else the older look below
         var def = VehicleCatalogue.Find("farm_pickup");
-        VehicleModel own = def != null && VehicleModel.Exists(def.model) ? OwnModel(def, bodyRoot, 0.55f, col) : null;
+        VehicleModel own = def != null && VehicleModel.Exists(def) ? OwnModel(def, bodyRoot, 0.55f, col) : null;
         var model = own != null ? own.root : Build.TryModel("Truck", bodyRoot, 4.6f, -0.55f);
         Transform cargo;
         var wheels = new Transform[4];
@@ -373,7 +373,7 @@ public class VehicleSpawner : MonoBehaviour
         VehicleVisuals.Layout layout;
         Build.MissingMaterialColor = new Color(0.72f, 0.12f, 0.08f);     // tractor red if the model's material is missing
         var def = VehicleCatalogue.Find("farm_tractor");
-        VehicleModel own = def != null && VehicleModel.Exists(def.model) ? OwnModel(def, bodyRoot, 0.75f, col) : null;
+        VehicleModel own = def != null && VehicleModel.Exists(def) ? OwnModel(def, bodyRoot, 0.75f, col) : null;
         var tractorModel = own != null ? own.root : Build.TryModel("Tractor", bodyRoot, 4.5f, -0.75f);
         Build.MissingMaterialColor = new Color(0.6f, 0.6f, 0.6f);
         if (own != null) { wheels = own.wheels.ToArray(); layout = own.Layout(def, bodyRoot, -0.75f); }
@@ -427,7 +427,7 @@ public class VehicleSpawner : MonoBehaviour
         {
             UseOwn(tractor, def, own);
             var pin = own.Anchor("hitch");
-            if (pin != null) { Vector3 lp = t.InverseTransformPoint(pin.position); hitch.localPosition = new Vector3(0f, 0f, lp.z - 0.3f); }
+            if (pin != null) { Vector3 lp = t.InverseTransformPoint(pin.position); hitch.localPosition = new Vector3(0f, 0f, lp.z); }
         }
         VehicleVisuals.Setup(tractor, bodyRoot, layout, own);
 

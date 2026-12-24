@@ -103,6 +103,7 @@ public static class VehicleConfig
     {
         if (v == null) return;
         applied.Add(v);
+        if (v.Look != null && v.Look.atlas != null) VehicleWear.Of(v).Refresh();   // our own models are painted in their texture
         int paint = Paint(v.Id);
         Transform hitch = v is Tractor t ? t.hitch : null;
         foreach (var r in v.GetComponentsInChildren<Renderer>(true))

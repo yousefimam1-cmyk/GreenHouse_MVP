@@ -22,7 +22,15 @@ public static class VehicleSkin
         return name.EndsWith("_L" + name[n - 1]) || name.EndsWith("_LOD" + name[n - 1]) ? name[n - 1] - '0' : 0;
     }
 
-    public static void Dress(GameObject root, string id, bool detailed)
+    /// <summary>Materials and detail levels. detailed = own vehicle (full detail near, its own colour and dirt); else traffic (from LOD1, shared).</summary>
+    public static VehicleAtlas Dress(GameObject root, string id, bool detailed, Color? paint = null)
+    {
+        var atlas = detailed ? VehicleAtlas.Own("Models/Vehicles/" + id + "/" + id, paint) : VehicleAtlas.Shared("Models/Vehicles/" + id + "/" + id, paint);
+        Dress(root, id, detailed, atlas);
+        return atlas;
+    }
+
+    public static void Dress(GameObject root, string id, bool detailed, VehicleAtlas atlas)
     {
         var lods = new[] { new List<Renderer>(), new List<Renderer>(), new List<Renderer>() };
         foreach (var r in root.GetComponentsInChildren<Renderer>(true))
@@ -34,7 +42,7 @@ public static class VehicleSkin
                 bool changed = false;
                 for (int i = 0; i < ms.Length; i++)
                 {
-                    var m = ms[i] != null ? Skin(id, ms[i], detailed) : null;
+                    var m = ms[i] != null ? Skin(ms[i], atlas) : null;
                     if (m == null) continue;
                     ms[i] = m; changed = true;
                 }
@@ -43,6 +51,11 @@ public static class VehicleSkin
             lods[Mathf.Min(2, LodOf(r.name))].Add(r);
         }
         if (lods[1].Count == 0 && lods[2].Count == 0) return;
+        if (!detailed && lods[1].Count > 0)
+        {   // traffic: the middle model close up, with the lamps and glass that only the full one has as parts
+            foreach (var r in lods[0]) { if (r.name.StartsWith("Lamp_")) lods[1].Add(r); else r.enabled = false; }
+            lods[0].Clear();
+        }
         foreach (var old in root.GetComponentsInChildren<LODGroup>(true)) if (old.gameObject != root) old.enabled = false;   // made by the importer per part: one group decides for the whole vehicle
         var g = root.GetComponent<LODGroup>();
         if (g == null) g = root.AddComponent<LODGroup>();
@@ -52,31 +65,15 @@ public static class VehicleSkin
         g.RecalculateBounds();
     }
 
-    private static Material Skin(string id, Material src, bool detailed)
+    private static Material Skin(Material src, VehicleAtlas atlas)
     {
         string n = src.name ?? "";
         int cut = n.IndexOfAny(new[] { ' ', '.', '(' });
         if (cut > 0) n = n.Substring(0, cut);
-        if (n.Length < 3 || n[0] != 'V' || n[1] < 'A' || n[1] > 'Z') return null;
-        string key = id + "|" + n + (detailed ? "" : "|1K");
-        if (mats.TryGetValue(key, out var m) && m != null) return m;
-        string dir = "Models/Vehicles/" + id + "/" + id;
+        if (n == "VPaint" || n == "VTrim" || n == "VMetal" || n == "MAtlas") return atlas != null ? atlas.Material : null;
+        if (mats.TryGetValue(n, out var m) && m != null) return m;
         switch (n)
         {
-            case "VPaint": case "VTrim": case "VMetal":
-                var albedo = Tex(dir + "_Albedo", detailed);
-                if (albedo == null) return null;                                 // no atlas: the importer's material stays
-                m = new Material(Rp.Lit());
-                Rp.SetColor(m, Color.white); Rp.SetBaseMap(m, albedo);
-                Rp.SetMetallic(m, n == "VMetal" ? 0.8f : 0f); Rp.SetSmoothness(m, n == "VPaint" ? 0.5f : 0.3f);
-                var mask = Tex(dir + "_Mask", detailed);
-                if (mask != null && Rp.IsHdrpLit(m))
-                {
-                    m.SetTexture("_MaskMap", mask); m.EnableKeyword("_MASKMAP");
-                    m.SetFloat("_MetallicRemapMin", 0f); m.SetFloat("_MetallicRemapMax", 1f); m.SetFloat("_SmoothnessRemapMin", 0f); m.SetFloat("_SmoothnessRemapMax", 1f);
-                    m.SetFloat("_AORemapMin", 0f); m.SetFloat("_AORemapMax", 1f);
-                }
-                break;
             case "VGlass":
                 m = new Material(Rp.Lit());
                 Rp.SetColor(m, new Color(0.06f, 0.09f, 0.1f, 0.42f)); Rp.SetSmoothness(m, 0.94f); Rp.SetMetallic(m, 0f); Rp.MakeTransparent(m);
@@ -93,16 +90,10 @@ public static class VehicleSkin
                 break;
             default: return null;
         }
-        m.name = n + " " + id;
-        mats[key] = m;
+        m.name = n + " (shared)";
+        mats[n] = m;
         return m;
     }
 
     private static Material Lens(Color c) { var m = new Material(Rp.Lit()); Rp.SetColor(m, c); Rp.SetSmoothness(m, 0.88f); Rp.SetMetallic(m, 0f); return m; }
-
-    private static Texture2D Tex(string path, bool detailed)
-    {
-        Texture2D t = detailed ? null : Resources.Load<Texture2D>(path + "_1K");
-        return t != null ? t : Resources.Load<Texture2D>(path);
-    }
 }

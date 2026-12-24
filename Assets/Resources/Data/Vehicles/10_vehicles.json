@@ -42,7 +42,8 @@
    "seats": 5,
    "road": 1,
    "loose": 1,
-   "spring": 12
+   "spring": 12,
+   "paint": ""
   },
   {
    "id": "farm_tractor",
@@ -86,7 +87,8 @@
    "burn": 0.12,
    "seats": 5,
    "road": 1,
-   "loose": 1
+   "loose": 1,
+   "paint": ""
   },
   {
    "id": "motorbike",
@@ -132,7 +134,8 @@
    "tow": false,
    "regions": [],
    "nameArEgypt": "",
-   "spring": 12
+   "spring": 12,
+   "paint": ""
   },
   {
    "id": "tuktuk",
@@ -178,7 +181,8 @@
    "tow": false,
    "trafficRegions": [],
    "nameArEgypt": "",
-   "spring": 12
+   "spring": 12,
+   "paint": ""
   },
   {
    "id": "sedan_old",
@@ -222,7 +226,8 @@
    "seats": 5,
    "road": 1,
    "loose": 1,
-   "engineSound": "petrol"
+   "engineSound": "petrol",
+   "paint": ""
   },
   {
    "id": "trailer_flat",
@@ -266,7 +271,8 @@
    "spring": 12,
    "camera": 7,
    "engineSound": "petrol",
-   "horn": 420
+   "horn": 420,
+   "paint": ""
   },
   {
    "id": "pickup_double",
@@ -310,7 +316,8 @@
    "steer": 34,
    "seats": 5,
    "road": 1,
-   "spring": 12
+   "spring": 12,
+   "paint": "#5E6B78"
   },
   {
    "id": "microbus",
@@ -356,7 +363,8 @@
    "steer": 34,
    "gears": 5,
    "road": 1,
-   "loose": 1
+   "loose": 1,
+   "paint": ""
   },
   {
    "id": "sedan_family",
@@ -400,7 +408,8 @@
    "steer": 34,
    "seats": 5,
    "spring": 12,
-   "engineSound": "petrol"
+   "engineSound": "petrol",
+   "paint": ""
   },
   {
    "id": "truck_half",
@@ -444,7 +453,8 @@
    "regions": [],
    "trafficRegions": [],
    "road": 1,
-   "loose": 1
+   "loose": 1,
+   "paint": ""
   },
   {
    "id": "suv",
@@ -490,7 +500,8 @@
    "nameArEgypt": "",
    "turn": 70,
    "steer": 34,
-   "road": 1
+   "road": 1,
+   "paint": ""
   },
   {
    "id": "taxi",
@@ -534,7 +545,8 @@
    "spring": 12,
    "camera": 7,
    "engineSound": "petrol",
-   "horn": 420
+   "horn": 420,
+   "paint": ""
   },
   {
    "id": "school_bus",
@@ -578,7 +590,8 @@
    "road": 1,
    "loose": 1,
    "spring": 12,
-   "camera": 7
+   "camera": 7,
+   "paint": ""
   },
   {
    "id": "water_tanker",
@@ -622,7 +635,8 @@
    "road": 1,
    "loose": 1,
    "spring": 12,
-   "camera": 7
+   "camera": 7,
+   "paint": ""
   },
   {
    "id": "hatchback",
@@ -666,7 +680,53 @@
    "spring": 12,
    "camera": 7,
    "engineSound": "petrol",
-   "horn": 420
+   "horn": 420,
+   "paint": ""
+  },
+  {
+   "id": "combine",
+   "model": "CombineHarvester",
+   "standIn": "Tractor",
+   "kind": "combine",
+   "nameEn": "Combine harvester",
+   "nameAr": "حصّادة",
+   "infoEn": "Cuts, threshes and cleans in one pass. Press V to lower the header.",
+   "infoAr": "تحصد وتدرس وتنظف في مرة واحدة، اضغط V لإنزال المقدمة",
+   "sale": true,
+   "traffic": 0,
+   "length": 6.4,
+   "width": 2.9,
+   "height": 3.55,
+   "wheelbase": 3.3,
+   "wheelRadius": 0.78,
+   "camera": 11,
+   "cargo": 0,
+   "payload": 2500,
+   "tow": false,
+   "horn": 240,
+   "engineSound": "tractor",
+   "colour": "#B7201A",
+   "price": 38000,
+   "level": 10,
+   "regions": [],
+   "trafficRegions": [],
+   "nameArEgypt": "كومباين",
+   "ride": 0.75,
+   "mass": 7800,
+   "top": 26,
+   "reverse": 10,
+   "accel": 2.6,
+   "brake": 7,
+   "turn": 45,
+   "steer": 36,
+   "gears": 4,
+   "fuel": 220,
+   "burn": 0.3,
+   "seats": 1,
+   "road": 1,
+   "loose": 1.3,
+   "spring": 9,
+   "paint": ""
   }
  ]
 }

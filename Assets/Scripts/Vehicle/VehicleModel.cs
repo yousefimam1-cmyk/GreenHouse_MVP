@@ -12,13 +12,15 @@ public class VehicleModel
 {
     /// <summary>Sizes measured on the finished model (&lt;Id&gt;.json next to it); they win over the catalogue.</summary>
     [Serializable] public class ManifestSize { public float length, width, height; }
-    [Serializable] public class Manifest { public ManifestSize size; public float wheelbase, track, wheelRadius, wheelWidth, massEmptyKg, massFullKg; }
+    [Serializable] public class Manifest { public ManifestSize size; public float wheelbase, track, wheelRadius, wheelWidth, massEmptyKg, massFullKg;
+        public float length, width, height, track_rear, wheel_radius, wheel_width, wheel_width_rear, mass_empty, mass_full; }   // the pickups' and trucks' spelling
 
     public GameObject root;
     public bool real;                                   // the vehicle's own model (not a stand-in)
     public readonly List<Transform> wheels = new List<Transform>();
     public readonly List<Transform> doors = new List<Transform>();
-    public Transform tailgate, steeringWheel;
+    public Transform tailgate, steeringWheel, fork;
+    public VehicleAtlas atlas;                          // colour and dirt of the vehicle's own model (null: stand-in)
     public readonly Dictionary<string, List<Renderer>> lamps = new Dictionary<string, List<Renderer>>();
     private readonly Dictionary<string, Transform> anchors = new Dictionary<string, Transform>();
 
@@ -31,18 +33,25 @@ public class VehicleModel
     }
 
     public static string PathOf(string model) => "Vehicles/" + model + "/" + model;
+    public static string PathOf(VehicleDef d) => d.kind == "combine" ? "Machines/" + d.model + "/" + d.model : PathOf(d.model);
     public static bool Exists(string model) => !string.IsNullOrEmpty(model) && Resources.Load<GameObject>("Models/" + PathOf(model)) != null;
+    public static bool Exists(VehicleDef d) => d != null && !string.IsNullOrEmpty(d.model) && Resources.Load<GameObject>("Models/" + PathOf(d)) != null;
 
     /// <summary>Put the model's measured sizes into the definition (once, harmless to repeat).</summary>
     public static void ApplyManifest(VehicleDef d)
     {
-        if (d == null || string.IsNullOrEmpty(d.model)) return;
+        if (d == null || string.IsNullOrEmpty(d.model) || d.kind == "combine") return;   // machines keep their size in the catalogue
         var t = Resources.Load<TextAsset>("Models/" + PathOf(d.model));
         if (t == null || string.IsNullOrEmpty(t.text)) return;
         Manifest m = null;
         try { m = JsonUtility.FromJson<Manifest>(t.text); } catch (Exception e) { Debug.LogWarning("[Vehicles] " + d.model + ".json: " + e.Message); }
         if (m == null) return;
-        if (m.size != null)
+        if (m.size == null || m.size.length <= 0f) m.size = new ManifestSize { length = m.length, width = m.width, height = m.height };
+        if (m.track <= 0f) m.track = m.track_rear;
+        if (m.wheelRadius <= 0f) m.wheelRadius = m.wheel_radius;
+        if (m.wheelWidth <= 0f) m.wheelWidth = Mathf.Max(m.wheel_width, m.wheel_width_rear);
+        if (m.massEmptyKg <= 0f) { m.massEmptyKg = m.mass_empty; m.massFullKg = m.mass_full; }
+        if (m.size.length > 0f)
         {
             float wide = m.size.width;                                       // with the mirrors: the body is as wide as the wheels
             if (m.track > 0.4f) wide = Mathf.Min(wide, m.track + m.wheelWidth + 0.14f);
@@ -56,15 +65,16 @@ public class VehicleModel
     }
 
     /// <summary>Build the look under <paramref name="parent"/>, wheels touching the ground at local height <paramref name="groundY"/>.</summary>
-    public static VehicleModel Build(VehicleDef d, Transform parent, float groundY, bool detailed = true)
+    public static VehicleModel Build(VehicleDef d, Transform parent, float groundY, bool detailed = true, Color? paint = null)
     {
         var m = new VehicleModel();
-        if (Exists(d.model))
+        if (Exists(d))
         {
-            m.root = global::Build.TryModel(PathOf(d.model), parent, 0f, 0f);
+            m.root = global::Build.TryModel(PathOf(d), parent, 0f, 0f);
             m.root.transform.localPosition = new Vector3(0f, groundY, 0f);   // origin on the ground, real size
             m.real = true;
-            VehicleSkin.Dress(m.root, d.model, detailed);
+            if (d.kind == "combine") VehicleSkin.Dress(m.root, d.model, true, VehicleAtlas.Machines);
+            else m.atlas = VehicleSkin.Dress(m.root, d.model, detailed, paint ?? d.Paint);
         }
         else
         {
@@ -93,6 +103,9 @@ public class VehicleModel
             if (IsWheelName(n)) { if (!UnderAny(t, wheels)) wheels.Add(t); }
             else if (n.StartsWith("door_")) { if (!UnderAny(t, doors) && !n.EndsWith("_glass")) doors.Add(t); }
             else if (n.StartsWith("tailgate")) { if (tailgate == null) tailgate = t; }
+            else if (n.StartsWith("fork_front")) { if (fork == null) fork = t; }
+            else if (n.StartsWith("bed_najd")) t.gameObject.SetActive(!Regions.IsEgypt);
+            else if (n.StartsWith("bed_delta")) t.gameObject.SetActive(Regions.IsEgypt);
             else if (n.StartsWith("steeringwheel")) { if (steeringWheel == null) steeringWheel = t; }
             else if (n.StartsWith("anchor_")) anchors[n.Substring(7)] = t;
             else if (n.StartsWith("lamp_"))

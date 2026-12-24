@@ -239,7 +239,7 @@ namespace UnityEngine.EventSystems
 namespace UnityEngine
 {
     public enum TextureFormat { Alpha8 = 1, RGB24 = 3, RGBA32 = 4, ARGB32 = 5, DXT1 = 10, DXT5 = 12, RGBAHalf = 17, BC5 = 26, BC7 = 25, ASTC_6x6 = 50 }
-    public enum FilterMode { Point, Bilinear }
+    public enum FilterMode { Point, Bilinear, Trilinear }
     public enum CameraClearFlags { Skybox = 1, SolidColor = 2, Depth = 3, Nothing = 4 }
     public enum SendMessageOptions { RequireReceiver, DontRequireReceiver }
     public class Texture : Object { public int width, height; public FilterMode filterMode; public TextureWrapMode wrapMode; }
@@ -249,7 +249,9 @@ namespace UnityEngine
         public Texture2D(int w, int h, TextureFormat f, bool mips) { width = w; height = h; }
         public void SetPixels(Color[] c) => pixels = c; public void Apply() { } public void SetPixel(int x, int y, Color c) { }
     }
-    public class RenderTexture : Texture { public bool released; public RenderTexture(int w, int h, int depth) { width = w; height = h; } public void Release() => released = true; }
+    public enum RenderTextureFormat { ARGB32 }
+    public enum RenderTextureReadWrite { Default, Linear, sRGB }
+    public class RenderTexture : Texture { public bool released; public RenderTexture(int w, int h, int depth) { width = w; height = h; } public RenderTexture(int w, int h, int depth, RenderTextureFormat f, RenderTextureReadWrite rw) : this(w, h, depth) { } public static RenderTexture active; public bool useMipMap, autoGenerateMips = true; public int anisoLevel; public bool Create() => true; public bool IsCreated() => !released; public void GenerateMips() { } public void Release() => released = true; }
     public class DefaultExecutionOrder : Attribute { public DefaultExecutionOrder(int order) { } }
 }
 namespace UnityEngine.SceneManagement

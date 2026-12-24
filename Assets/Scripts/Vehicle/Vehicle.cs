@@ -175,6 +175,7 @@ public abstract partial class Vehicle : Interactable
         if (eco.Money < cost) { Alert(Loc.T("Not enough money")); return false; }
         using (Ledger.As(Ledger.Repairs)) eco.AddMoney(-cost);
         drive.EngineWear = drive.TyreWear = 0f;
+        var skin = GetComponent<VehicleWear>(); if (skin != null) skin.Wash();
         SaveCondition();
         GameEvents.RaiseCustom("repairVehicle");
         Alert(Loc.T("Repaired engine and tyres for {0} SAR", cost.ToString("N0")));
@@ -587,6 +588,9 @@ public abstract partial class Vehicle : Interactable
     // ---------------------------------------------------------------- wheels: spin with speed, front wheels steer
     public const float MaxSteerDeg = 32f;
     private Quaternion[] wheelBase;
+    /// <summary>Steers with the back wheels (combine).</summary>
+    public bool rearSteer;
+    private bool forkKnown; private Quaternion forkBase;
     private Vector3[] wheelUp, wheelRest;
     private float[] wheelDrop;
     private readonly float[] corner = new float[4];       // ground under each corner, relative to where the wheels rest
@@ -628,13 +632,15 @@ public abstract partial class Vehicle : Interactable
         if (wheelBase == null || wheelBase.Length != wheels.Length) InitWheels();
         float dt = Time.deltaTime;
         WheelSteer = chassis.SteerAngle;
-        if (steeringWheel != null) steeringWheel.localRotation = steeringBase * Quaternion.AngleAxis(-WheelSteer * 9f, Vector3.forward);
+        if (steeringWheel != null) steeringWheel.localRotation = steeringBase * Quaternion.AngleAxis(-WheelSteer * (Def != null && Def.Open ? 1f : 9f), Vector3.forward);
+        if (Look != null && Look.fork != null) { if (!forkKnown) { forkKnown = true; forkBase = Look.fork.localRotation; } Look.fork.localRotation = forkBase * Quaternion.AngleAxis(WheelSteer, Vector3.up); }
         for (int i = 0; i < wheels.Length; i++)
         {
             var w = wheels[i];
             if (w == null) continue;
             wheelSpin[i] = Mathf.Repeat(wheelSpin[i] + Speed / wheelRadius[i] * Mathf.Rad2Deg * dt, 360f);
-            Quaternion steer = wheelFront[i] ? Quaternion.AngleAxis(WheelSteer, wheelUp[i]) : Quaternion.identity;
+            bool turns = rearSteer ? !wheelFront[i] : wheelFront[i];
+            Quaternion steer = turns ? Quaternion.AngleAxis(rearSteer ? -WheelSteer : WheelSteer, wheelUp[i]) : Quaternion.identity;
             float drop = WheelDrop(i, w);
             wheelDrop[i] = Mathf.Lerp(wheelDrop[i], drop, 1f - Mathf.Exp(-30f * dt));
             w.localPosition = wheelRest[i] + wheelUp[i] * wheelDrop[i];
