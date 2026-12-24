@@ -207,7 +207,7 @@ public class EconomyManager : MonoBehaviour
     public void AddAnimal(string id)
     {
         var a = Animal(id);
-        if (a == null || Owned(id) >= a.max) return;
+        if (a == null || Owned(id) >= a.max + HerdManager.NurseryRoom) return;   // the shop stops at max; a birth may add one more
         animalsOwned[id] = Owned(id) + 1;
         Save();
     }
