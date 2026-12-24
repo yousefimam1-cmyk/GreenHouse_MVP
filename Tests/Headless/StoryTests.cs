@@ -193,7 +193,7 @@ static class StoryTests
         for (int i = 0; i < spots.Count; i++) { if (FarmFields.Instance.FieldAt(spots[i].position, 1f) != null) clash += spots[i].id + " on a field "; for (int k = 0; k < i; k++) if ((spots[i].position - spots[k].position).magnitude < spots[i].radius + spots[k].radius - 0.1f) clash += spots[i].id + "/" + spots[k].id + " "; }
         T.Check("Projects do not stand on a field or in each other", spots.Count == 8 && clash == "", spots.Count + " " + clash);
         int sum = P.Data.projects.Where(d => Regions.Allows(d.regions)).Sum(d => d.stages.Sum(s => s.price));
-        T.Check("Projects are worth a long farm (650,000 to 1,000,000)", sum > 650000 && sum < 1000000, sum + "");
+        T.Check("Projects are worth a long farm (400,000 to 650,000)", sum > 400000 && sum < 650000, sum + "");
         GameMenu.Instance.StartCareer("najd", Career.Start.NewFarmer, Career.Economy.Normal); FakeEngine.Run(3f, 0.5f);
         T.Check("A new farm has no projects", P.Paid("house") == 0 && P.Standing("house") == null && P.ReputationBonus == 0f && FarmProjects.RoomOf("crops", 1f) == 1f);
     }

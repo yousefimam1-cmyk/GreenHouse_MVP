@@ -11,7 +11,7 @@ public class ProjectDef
     public float radius = 8f;
     public ProjectStage[] stages;
 }
-[Serializable] public class ProjectFile { public string flowerNajd = "rose", flowerDelta = "jasmine"; public int lorryKg = 1200; public float lorryShare = 0.85f, deltaPrice = 0.3f; public ProjectDef[] projects; }
+[Serializable] public class ProjectFile { public string flowerNajd = "rose", flowerDelta = "jasmine"; public int lorryKg = 1200; public float lorryShare = 0.85f, deltaPrice = 0.6f; public ProjectDef[] projects; }
 
 /// <summary>
 /// What a rich farm is for: projects that are paid in stages and change what you see (shop page "Projects"). The farmhouse
@@ -77,8 +77,10 @@ public class FarmProjects : MonoBehaviour
     public static int LevelOf(ProjectStage s) => Regions.CurrentId == "nile_delta" ? Mathf.CeilToInt(s.level * 0.75f) : s.level;
 
     // Only this map's projects are in the shop.
+    private string shopFor;
     private void FilterShop()
     {
+        shopFor = Regions.CurrentId;
         for (int i = 0; i < entries.Count; i++)
         {
             ShopCatalog.Entries.Remove(entries[i]);
@@ -246,6 +248,7 @@ public class FarmProjects : MonoBehaviour
 
     private void Refresh()
     {
+        if (shopFor != Regions.CurrentId) FilterShop();
         reputation = Sum("house") + Sum("village");
         foreach (var d in Data.projects)
         {

@@ -16,6 +16,7 @@ static class CareerTests
             Console.WriteLine("CAREER " + region + " level " + FarmLevel.Instance.Level + ", hours " + (bot.Minutes / 60f).ToString("F1") + ", trips " + bot.Trips + ", idle " + (100f * bot.IdleMin / bot.Minutes).ToString("F0") + "%, longest gap " + gap + " days, still to build " + left);
             Console.WriteLine("CAREER " + region + " bought " + string.Join("; ", bot.Bought.Select((b, i) => "d" + bot.BoughtDay[i] + " " + b)));
             Console.WriteLine("CAREER " + region + " income " + string.Join(", ", bot.Income.OrderByDescending(x => x.Value).Take(8).Select(x => x.Key + " " + x.Value.ToString("F0"))));
+            T.Check("Career " + region + ": only projects of this map were offered", bot.Bought.All(b => !b.StartsWith(region == "najd" ? "project_d_" : "project_n_")));
             T.Check("Career " + region + ": something to build at least every 12 days", gap <= 12, gap + "");
             T.Check("Career " + region + ": first project by day 6, and there is still something to want on day 60", bot.BoughtDay.Count > 0 && bot.BoughtDay[0] <= 6 && left > 0, (bot.BoughtDay.Count > 0 ? bot.BoughtDay[0] : 0) + " " + left);
         }

@@ -354,7 +354,9 @@ for reg,near,cid in(('najd',('n_abufahd','n_alotaibi','town'),'n'),('nile_delta'
      P(cid+'_lights','village','Street lights # إنارة الطريق',near[0],9,reg,('v_lights',48000,10,.01,'Solar lamps # أعمدة شمسية',one)),
      P(cid+'_pitch','village','Football pitch # ملعب كرة',near[2],11,reg,('v_pitch',60000,12,.01,'Grass and goals # عشب ومرميان',one)),
      P(cid+'_clinic','village','Clinic # عيادة',near[2],8,reg,('v_clinic',120000,15,.02,'A doctor every day # طبيب كل يوم',two2))]
-json.dump(dict(notes="Farm projects (FarmProjects.cs): paid in stages, a building site until the next morning. kind house / village: value = share added to every price; flower: value = kg per morning; shed: stage 1 pallets, stage 2 co-op lorry.",flowerNajd='rose',flowerDelta='jasmine',lorryKg=1200,lorryShare=.85,deltaPrice=.3,projects=pr),open(R+'projects.json','w'),ensure_ascii=False,indent=1)
+for _p in pr:   # careers that sleep (Tests/Headless/CareerTests.cs): about 300,000 in 60 days on Najd, 220,000 in the Delta
+    for _s in _p['stages']: _s['price']=int(round(_s['price']*(1 if _s['price']<12000 else .8 if _s['price']<30000 else .6)/500.)*500)
+json.dump(dict(notes="Farm projects (FarmProjects.cs): paid in stages, a building site until the next morning. kind house / village: value = share added to every price; flower: value = kg per morning; shed: stage 1 pallets, stage 2 co-op lorry.",flowerNajd='rose',flowerDelta='jasmine',lorryKg=1200,lorryShare=.85,deltaPrice=.6,projects=pr),open(R+'projects.json','w'),ensure_ascii=False,indent=1)
 json.dump(dict(notes="Flower house goods and the Delta's winter and spring crops.",goods=[
  dict(id='rose',nameEn='Roses',nameAr='ورد',unitEn='kg',unitAr='كجم',price=70,weight=1),dict(id='jasmine',nameEn='Jasmine',nameAr='ياسمين',unitEn='kg',unitAr='كيلو',price=70,weight=1),
  dict(id='ful',nameEn='Broad beans',nameAr='فول',unitEn='kg',unitAr='كيلو',price=11,weight=1),dict(id='garlic',nameEn='Garlic',nameAr='توم',unitEn='kg',unitAr='كيلو',price=14,weight=1),dict(id='okra',nameEn='Okra',nameAr='بامية',unitEn='kg',unitAr='كيلو',price=16,weight=1)],
