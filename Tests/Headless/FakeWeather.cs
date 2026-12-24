@@ -35,6 +35,7 @@ namespace UnityEngine
         }
     }
     public partial class ParticleSystemRenderer { public float velocityScale, maxParticleSize; }
+    public partial struct Color { public static Color operator +(Color a, Color b) => new Color(a.r + b.r, a.g + b.g, a.b + b.b, a.a + b.a); }
     public partial struct Color32 { public static implicit operator Color32(Color c) => new Color32((byte)(Mathf.Clamp01(c.r) * 255f), (byte)(Mathf.Clamp01(c.g) * 255f), (byte)(Mathf.Clamp01(c.b) * 255f), (byte)(Mathf.Clamp01(c.a) * 255f)); }
     public partial class Shader
     {
