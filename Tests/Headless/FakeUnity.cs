@@ -458,6 +458,13 @@ namespace UnityEngine
     }
     public static class ColorUtility
     {
+        /// <summary>"#RRGGBB" only.</summary>
+        public static bool TryParseHtmlString(string t, out Color c)
+        {
+            c = default; int v;
+            if (t == null || t.Length != 7 || t[0] != '#' || !int.TryParse(t.Substring(1), System.Globalization.NumberStyles.HexNumber, null, out v)) return false;
+            c = new Color((v >> 16 & 255) / 255f, (v >> 8 & 255) / 255f, (v & 255) / 255f); return true;
+        }
         static string H(float v) => ((int)Math.Round(Mathf.Clamp01(v) * 255)).ToString("X2");
         public static string ToHtmlStringRGB(Color c) => H(c.r) + H(c.g) + H(c.b);
         public static string ToHtmlStringRGBA(Color c) => H(c.r) + H(c.g) + H(c.b) + H(c.a);
@@ -852,6 +859,7 @@ namespace UnityEngine
 
     // attributes
     public class SerializeField : Attribute { }
+    public class HideInInspector : Attribute { }
     public class HeaderAttribute : Attribute { public HeaderAttribute(string s) { } }
     public class SpaceAttribute : Attribute { }
     public class TooltipAttribute : Attribute { public TooltipAttribute(string s) { } }

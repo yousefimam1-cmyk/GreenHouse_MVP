@@ -219,7 +219,7 @@ static class DriveTests
     static void Exits()
     {
         var truck = FarmTruck.Instance;
-        var player = UnityEngine.Object.FindAnyObjectByType<StarterAssets.StarterAssetsInputs>(FindObjectsInactive.Include).transform;
+        var player = UnityEngine.Object.FindAnyObjectByType<StarterAssets.StarterAssetsInputs>().transform;
         int good = 0; string bad = "";
         for (int k = 0; k < 10; k++)
         {
