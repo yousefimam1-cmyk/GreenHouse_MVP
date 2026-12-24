@@ -1,4 +1,3 @@
-using StarterAssets;
 using UnityEngine;
 
 /// <summary>
@@ -79,7 +78,7 @@ public class PlayerSpot : MonoBehaviour
         if (cc != null) cc.enabled = false;
         p.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
         if (cc != null) cc.enabled = true;
-        var fp = p.GetComponent<FirstPersonController>();
+        var fp = p.GetComponent<StarterAssets.FirstPersonController>()   /* there is a second one without a namespace */;
         if (fp != null) fp.LookPitch(4f);
     }
 }

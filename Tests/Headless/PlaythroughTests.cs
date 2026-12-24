@@ -268,7 +268,19 @@ sealed class PlayBot
     // ------------------------------------------------------------------ players
     public void Step()
     {
-        if (who == "beginner") Beginner(); else if (who == "greedy") Greedy(); else Careless();
+        if (who == "builder") Builder(); else if (who == "beginner") Beginner(); else if (who == "greedy") Greedy(); else Careless();
+    }
+
+    public readonly List<string> Bought = new List<string>(); public readonly List<int> BoughtDay = new List<int>();
+    /// <summary>A beginner who goes to bed when it gets dark and builds as soon as he can pay for it.</summary>
+    void Builder()
+    {
+        if (Clock.DayProgress > 0.5f && Rest()) return;
+        if (FarmProjects.Instance.Flowers > 0f) { FarmProjects.Instance.PickFlowers(); Do("pick flowers", 30f); return; }
+        ShopEntry best = null;
+        foreach (var e in ShopCatalog.Entries) if (e.category == "Projects" && e.price() > 0 && (e.blockReason == null || e.blockReason() == null) && (best == null || e.price() < best.price())) best = e;
+        if (best != null && Eco.Money > best.price() + 400) { string n = best.id + " " + best.price(); if (Buy(best.id)) { Bought.Add(n); BoughtDay.Add(Clock.Day); return; } }
+        Beginner();
     }
 
     void Beginner()

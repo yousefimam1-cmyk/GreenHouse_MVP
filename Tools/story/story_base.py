@@ -15,7 +15,8 @@ def M(id,ch,day,title,steps,money=0,gift='',note='',xp=40,**k):
     if note: d['giftEn'],d['giftAr']=two(note)
     d.update(k); d['steps']=steps; return d
 def C(t,i): e,a=two(t); x,y=two(i); return dict(titleEn=e,titleAr=a,introEn=x,introAr=y)
-def S(id,t,gift='',money=0): e,a=two(t); return dict(id=id,textEn=e,textAr=a,gift=gift,money=money)
+WHERE=dict(najd_old_well=(-1380,1120),najd_cave=(-1560,-320),najd_meteor=(-1420,-1700),najd_grandfather_palm=(-640,1700),najd_truck_wreck=(700,-1250),delta_sakia=(-1820,-940),delta_sunk_boat=(620,1840),delta_grandma_tree=(-1010,300),delta_kiln_cat=(420,-1690),delta_lock_key=(-1500,150))   # PLACES.md
+def S(id,t,gift='',money=0): e,a=two(t); return dict(id=id,textEn=e,textAr=a,gift=gift,money=money,x=WHERE[id][0],z=WHERE[id][1])
 def save(name,region,ch,ms,sec):
     json.dump(dict(region=region,chapters=ch,missions=ms,secrets=sec),open(R+'Story/'+name,'w'),ensure_ascii=False,indent=1)
 

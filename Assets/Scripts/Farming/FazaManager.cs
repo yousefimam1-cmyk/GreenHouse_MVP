@@ -376,7 +376,7 @@ public class FazaManager : MonoBehaviour
     private void OnFavour(string id, bool done)
     {
         var s = StoryManager.Instance; var owed = Owed;
-        if (!done || owed.Count == 0 || s == null || s.File.favours == null || Array.FindIndex(s.File.favours, f => f.id == id) < 0) return;
+        if (Instance != this || !done || owed.Count == 0 || s == null || s.File.favours == null || Array.FindIndex(s.File.favours, f => f.id == id) < 0) return;
         owed.RemoveAt(0);
         SaveData.SetString(K + "owed", string.Join(",", owed.ToArray()));
         GameEvents.RaiseCustom("faza_favour", 1f);

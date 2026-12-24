@@ -31,7 +31,7 @@ public class StoryMission
     public StoryStep[] steps;
 }
 [Serializable] public class StoryChapter { public string titleEn, titleAr, introEn, introAr; }
-[Serializable] public class StorySecret { public string id, textEn, textAr, gift; public int money; }
+[Serializable] public class StorySecret { public string id, textEn, textAr, gift; public int money; public float x, z; }   // x, z: metres from the middle of the map
 [Serializable] public class StoryFile { public string region; public StoryChapter[] chapters; public StoryMission[] missions, favours, commissions, events; public StorySecret[] secrets; }
 
 /// <summary>
@@ -116,7 +116,7 @@ public class StoryManager : MonoBehaviour
     }
 
     private void OnRegion(string id) => Select();
-    private void OnCustom(string type, float amount) { if (type != null && type.StartsWith("secret_")) OnSecret(type.Substring(7)); }   // World/WorldEvents
+    private void OnCustom(string type, float amount) { if (type == null) return; if (type.StartsWith("secret_")) OnSecret(type.Substring(7)); else if (type == "use_marqab_climb_tower" || type == "reach_barrage") Glint(); }   // World/WorldEvents
     private void OnNewGame()
     {
         foreach (var f in files)
@@ -215,6 +215,7 @@ public class StoryManager : MonoBehaviour
         if (look.sqrMagnitude > 0.1f) go.transform.rotation = Quaternion.LookRotation(look);
         CozyFx.DataLabel(go.transform, new Vector3(0f, 2.2f, 0f), () => Loc.Display(T(s.nameEn, s.nameAr)), 2f, new Color(1f, 0.82f, 0.45f));
         CozyFx.MakeInteractable(go, new Vector3(0f, 0.9f, 0f), new Vector3(1f, 1.9f, 1f), () => PersonPrompt(s), () => { if (s.kind == "give") Give(s); else Talk(s); });
+        go.GetComponent<BoxCollider>().isTrigger = true;   // a truck does not crash into a story
         Things.Add(go);
     }
 
@@ -453,6 +454,29 @@ public class StoryManager : MonoBehaviour
         }
     }
 
+    // ---- from the tower (Najd) or the barrage (Delta): the hidden places not found yet glint for a minute
+
+    public readonly List<GameObject> Glints = new List<GameObject>(); private float glintEnd;
+    public int Glint()
+    {
+        foreach (var g in Glints) if (g != null) Destroy(g);
+        Glints.Clear();
+        var w = OpenWorld.Instance;
+        if (File == null || File.secrets == null || w == null || !w.IsBuilt) return 0;
+        foreach (var s in File.secrets)
+        {
+            Vector3 p = w.Layout.Center + new Vector3(s.x, 0f, s.z);
+            if (Glints.Count >= 3 || SaveData.GetInt(K + "secret." + s.id, 0) == 1 || !w.HasGroundAt(p)) continue;
+            var go = new GameObject("Glint " + s.id); go.transform.SetParent(transform, false); go.transform.position = Build.OnGround(p);
+            Build.Part(PrimitiveType.Cylinder, go.transform, new Vector3(0f, 40f, 0f), new Vector3(1.6f, 40f, 1.6f), Build.Mat(new Color(1f, 0.95f, 0.8f), 0.2f, 0f, new Color(3f, 2.4f, 1.4f)), "Light");
+            MinimapIcon.Add(go, MinimapIconKind.Custom, new Color(1f, 0.95f, 0.7f), "?", 20f);
+            Glints.Add(go);
+        }
+        glintEnd = Time.time + 60f;
+        if (Glints.Count > 0) CozyFx.Alert(Loc.Display(Loc.Raw("From up here you see three glints - go and look")));
+        return Glints.Count;
+    }
+
     /// <summary>A hidden place of the map was found (WorldEvents.SecretFound): its gift, once.</summary>
     public bool OnSecret(string id)
     {
@@ -483,6 +507,7 @@ public class StoryManager : MonoBehaviour
 
     private void Update()
     {
+        if (Glints.Count > 0 && Time.time >= glintEnd) { foreach (var g in Glints) if (g != null) Destroy(g); Glints.Clear(); }
         if (talking) { TalkInput(); return; }
         if (TimeLeft > 0f && ready) { TimeLeft -= Time.deltaTime; if (TimeLeft <= 0f) { Fail(Step); return; } }
         timer -= Time.deltaTime;

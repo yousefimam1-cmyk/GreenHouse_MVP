@@ -121,10 +121,10 @@ ne=[M('ne_race',0,1,'The ninety-second race # سباق التسعين ثانية
   st('talk','dealer','Collect the prize # خذ الجايزة',who=('a',('Mishari','مشاري')),say="You drive like your farm depends on it. Here, the prize. And you owe me a tea anyway. # تسوق كأن مزرعتك عليها، خذ الجايزة، والشاي عليك بكل الأحوال")],400,'')]
 de=[M('de_night',0,1,'Water night # ليلة المية',[
   st('talk','field','The turn comes at 20:00: meet the neighbours at your field # النوبة الساعة 8: قابل الجيران عند غيطك',when='night',who=HAS,say="The water is on its way. Four gates, one after the other, and quickly: open one too late and it runs into Fathy's living room. # المية جاية، أربع بوابات ورا بعض وبسرعة: لو اتأخرت في واحدة تدخل صالة فتحي"),
-  st('work','field','First gate # البوابة الأولى',when='night',prop='pipe',count=2,ring=10,pace=1.5,extra=45,verb='Open the gate # افتح البوابة'),
-  st('work','field','Second gate # البوابة التانية',when='night',prop='pipe',count=2,ring=16,pace=1.5,extra=40,back=2,verb='Open the gate # افتح البوابة'),
-  st('work','field','Third gate # البوابة التالتة',when='night',prop='pipe',count=2,ring=22,pace=1.5,extra=40,back=3,verb='Open the gate # افتح البوابة'),
-  st('work','field','Last gate # آخر بوابة',when='night',prop='pipe',count=2,ring=28,pace=1.5,extra=40,back=4,verb='Open the gate # افتح البوابة'),
+  st('work','field','First gate # البوابة الأولى',when='night',prop='pipe',count=2,ring=10,pace=1.5,extra=45,verb='Open the gate # افتح البوابة',fail='The water was faster. From the first gate again! # المية كانت أسرع، من أول بوابة تاني!'),
+  st('work','field','Second gate # البوابة التانية',when='night',prop='pipe',count=2,ring=16,pace=1.5,extra=40,back=2,verb='Open the gate # افتح البوابة',fail='The water was faster. From the first gate again! # المية كانت أسرع، من أول بوابة تاني!'),
+  st('work','field','Third gate # البوابة التالتة',when='night',prop='pipe',count=2,ring=22,pace=1.5,extra=40,back=3,verb='Open the gate # افتح البوابة',fail='The water was faster. From the first gate again! # المية كانت أسرع، من أول بوابة تاني!'),
+  st('work','field','Last gate # آخر بوابة',when='night',prop='pipe',count=2,ring=28,pace=1.5,extra=40,back=4,verb='Open the gate # افتح البوابة',fail='The water was faster. From the first gate again! # المية كانت أسرع، من أول بوابة تاني!'),
   st('talk','field','Listen to the water # اسمع المية',when='night',who=HAS,say="Hear it? That sound is older than the road, the school and me.|Every field drinks. Go to sleep, my dear. # سامع؟ الصوت ده أقدم من الطريق والمدرسة ومني|كل الغيطان بتشرب، روح نام يا حبيبي")],150,'')]
 def add(name,f,c,e):
     p=R+'Story/'+name; d=json.load(open(p)); d['favours'],d['commissions'],d['events']=f,c,e; json.dump(d,open(p,'w'),ensure_ascii=False,indent=1)
@@ -170,6 +170,7 @@ another buyer # مشتري ثاني
 Sold to you for {0} {1} # رسا عليك بـ {0} {1}
 Another buyer took it for {0} {1} # أخذها غيرك بـ {0} {1}
 The pen is full or the purse is empty # الحظيرة مليانة أو الفلوس ما تكفي
-A new season job: {0} # شغلة الموسم: {0}"""
+A new season job: {0} # شغلة الموسم: {0}
+From up here you see three glints - go and look # من فوق تشوف ثلاث لمعات - رح شوفها"""
 p=R+'Loc/9c_story.json'; d=json.load(open(p)); d['entries']+=[dict(en=two(l)[0],ar=two(l)[1]) for l in loc2.split('\n')]; json.dump(d,open(p,'w'),ensure_ascii=False,indent=1)
 meta(R+'faza.json')

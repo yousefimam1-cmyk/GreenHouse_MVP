@@ -1264,35 +1264,45 @@
    "textEn": "The old water wheel still turns! You learned its trick: your fields dry a fifth slower.",
    "textAr": "الساقية القديمة لسه بتلف! واتعلمت سرّها: غيطانك بتنشف أبطأ بالخُمس",
    "gift": "skill:slowdry",
-   "money": 0
+   "money": 0,
+   "x": -1820,
+   "z": -940
   },
   {
    "id": "delta_sunk_boat",
    "textEn": "A sunken boat, and a chest full of old coins: +4,000 EGP. The crabs were not happy.",
    "textAr": "مركب غرقانة وصندوق عملات قديمة: +4,000 جنيه، والكابوريا زعلت",
    "gift": "",
-   "money": 4000
+   "money": 4000,
+   "x": 620,
+   "z": 1840
   },
   {
    "id": "delta_grandma_tree",
    "textEn": "Her name in the bark, and a small heart beside it. Someone oiled this bench every year.",
    "textAr": "اسمها محفور على الشجرة وجنبه قلب صغير، وحد كان بيدهن الدكة دي كل سنة",
    "gift": "prop:bench;hearts:neighbour",
-   "money": 0
+   "money": 0,
+   "x": -1010,
+   "z": 300
   },
   {
    "id": "delta_kiln_cat",
    "textEn": "Four kittens in the cold kiln. Two hens followed you home, do not ask.",
    "textAr": "أربع قطط في القمينة الباردة، وفرختين مشيوا وراك للبيت، ما تسألش",
    "gift": "animal:chicken;animal:chicken",
-   "money": 0
+   "money": 0,
+   "x": 420,
+   "z": -1690
   },
   {
    "id": "delta_lock_key",
    "textEn": "The lock keeper's lost key! He opens the gate for you a day earlier now.",
    "textAr": "مفتاح الهويس الضايع! وصاحبه بقى يفتحلك البوابة بدري بيوم",
    "gift": "skill:earlyturn",
-   "money": 0
+   "money": 0,
+   "x": -1500,
+   "z": 150
   }
  ],
  "favours": [
@@ -1807,7 +1817,9 @@
      "pace": 1.5,
      "extra": 45,
      "verbEn": "Open the gate",
-     "verbAr": "افتح البوابة"
+     "verbAr": "افتح البوابة",
+     "failEn": "The water was faster. From the first gate again!",
+     "failAr": "المية كانت أسرع، من أول بوابة تاني!"
     },
     {
      "kind": "work",
@@ -1822,7 +1834,9 @@
      "extra": 40,
      "back": 2,
      "verbEn": "Open the gate",
-     "verbAr": "افتح البوابة"
+     "verbAr": "افتح البوابة",
+     "failEn": "The water was faster. From the first gate again!",
+     "failAr": "المية كانت أسرع، من أول بوابة تاني!"
     },
     {
      "kind": "work",
@@ -1837,7 +1851,9 @@
      "extra": 40,
      "back": 3,
      "verbEn": "Open the gate",
-     "verbAr": "افتح البوابة"
+     "verbAr": "افتح البوابة",
+     "failEn": "The water was faster. From the first gate again!",
+     "failAr": "المية كانت أسرع، من أول بوابة تاني!"
     },
     {
      "kind": "work",
@@ -1852,7 +1868,9 @@
      "extra": 40,
      "back": 4,
      "verbEn": "Open the gate",
-     "verbAr": "افتح البوابة"
+     "verbAr": "افتح البوابة",
+     "failEn": "The water was faster. From the first gate again!",
+     "failAr": "المية كانت أسرع، من أول بوابة تاني!"
     },
     {
      "kind": "talk",

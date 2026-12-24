@@ -16,7 +16,7 @@ static class StoryTests
     {
         if (Vehicle.Current != null) Cur.SetValue(null, null);
         GameMenu.Instance.StartCareer(region, Career.Start.FarmManager, Career.Economy.Normal);
-        FakeEngine.Run(6f, 0.5f); Time.timeScale = 1f;
+        FakeEngine.Run(6f, 0.5f); Time.timeScale = 1f; Clock.secondsPerDay = 1440f;
         PlayBot.OnlyLogic("StoryManager", "FarmProjects", "CampaignManager", "OpenWorld", "StarterAssetsInputs", "FarmTruck", "FazaManager", "VillageCalendar");
         FakeEngine.Run(2f, 0.25f);
     }
@@ -155,6 +155,8 @@ static class StoryTests
         T.Check("Closing a talk leaves it to do", open && !S.Talking && S.StepIndex == 0);
         T.Check("Story page in the campaign menu", CampaignManager.Instance.Overview().Contains("1/4"));
         int money = Eco.Money; T.Check("A hidden place pays once", Found("najd_meteor") && !S.OnSecret("najd_meteor") && !S.OnSecret("delta_sakia") && Eco.Money == money + 4000);
+        int far = S.Glint(); GameEvents.RaiseCustom("use_marqab_climb_tower", 1f); bool lit = S.Glints.Count == far; FakeEngine.Run(61f, 0.5f);
+        T.Check("From the tower the hidden places glint for a minute (as far as this map reaches)", lit && far <= 3 && S.Glints.Count == 0, far + "");
         float load = Eco.TruckCapacity; Found("najd_truck_wreck"); Found("najd_old_well");
         T.Check("Hidden places give abilities: a bigger load, water by hand on restriction days", Mathf.Abs(Eco.TruckCapacity - load - 30f) < 0.01f && StoryManager.Skill("handwater"));
         for (int d = 0; d < 6; d++) { var plan = DaySummary.Plan(); T.Check("Day card: three different things for today (" + d + ")", plan.Count == 3 && plan.Distinct().Count() == 3, string.Join(" / ", plan)); T.SetProp(Clock, "DayProgress", 0.55f); SleepSystem.Instance.TrySleep(); FakeEngine.Run(1.5f, 0.5f); }

@@ -77,7 +77,7 @@ public class VillageCalendar : MonoBehaviour
 
     private void OnEnded(string id, bool done)
     {
-        var s = StoryManager.Instance; if (s == null || s.File == null || !done) return;
+        var s = StoryManager.Instance; if (Instance != this || s == null || s.File == null || !done) return;
         if (s.File.commissions != null && Array.FindIndex(s.File.commissions, m => m.id == id) >= 0)
         {
             SaveData.SetInt(CountKey, SaveData.GetInt(CountKey, 0) + 1);
