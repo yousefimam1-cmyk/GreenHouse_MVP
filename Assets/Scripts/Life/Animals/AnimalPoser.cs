@@ -118,7 +118,7 @@ public sealed class AnimalPoser
     public void Snap()
     {
         GrazeNow = Graze; LieNow = Lie; SitNow = Sit; sleepNow = Sleep; FlyNow = Fly; speedNow = Speed; turnNow = Turn; yawNow = LookYaw; pitchNow = LookPitch; heightNow = FeedHeight; alertNow = Alert; chewNow = Chew; climbNow = Climb; bankNow = Bank;
-        float f = Froude(speedNow); trotNow = f > 0.55f ? 1f : 0f; gallopNow = f > 1.4f ? 1f : 0f;
+        bendNow = float.NaN; float f = Froude(speedNow); trotNow = f > 0.55f ? 1f : 0f; gallopNow = f > 1.4f ? 1f : 0f;
     }
     public void SetPhase(float p) { Phase = p; wingPhase = p; }
 
@@ -129,14 +129,14 @@ public sealed class AnimalPoser
     {
         float f = Froude(v);
         duty = Mathf.Lerp(Mathf.Lerp(0.64f, 0.46f, trotNow), 0.32f, gallopNow);
-        float want = LegLength * (0.85f + 1.2f * f), reach = sp.kind == AnimalKind.Bird ? 0.55f : 0.42f;
+        float want = LegLength * (0.85f + 1.2f * f), reach = 0.42f;
         return Mathf.Clamp(want, LegLength * 0.35f, 2f * reach * LegLength / duty);
     }
 
     public void Tick(float dt)
     {
         if (!Bound) return;
-        time += dt;
+        time += dt; maxBend = dt > 0f ? dt * 220f : 360f;
         // states blend at an animal's pace: big ones lie down slowly
         float slow = Mathf.Lerp(1.4f, 0.55f, Mathf.Clamp01(LegLength));
         bool moving = Speed > 0.03f;
@@ -259,9 +259,7 @@ public sealed class AnimalPoser
         float bend = 0f;
         if (w > 0.001f)
         {
-            float lo = -40f, hi = 200f;
-            for (int i = 0; i < 11; i++) { float mid = (lo + hi) * 0.5f; if (MuzzleY(basePos, bodyPitch, mid, headDown) > want) lo = mid; else hi = mid; }
-            bend = (lo + hi) * 0.5f;
+            bend = Reach(basePos, bodyPitch, headDown, want);
         }
         float nod = go * (Mathf.Sin(Phase * Mathf.PI * 4f + 0.9f) * Mathf.Lerp(sp.id == "camel" ? 3.5f : 2.4f, 1.2f, trotNow) + gallopNow * Mathf.Sin(Phase * Mathf.PI * 2f) * 6f);
         float idle = (1f - w) * (1f - go) * Mathf.Sin(time * 0.6f + seed * 5f) * 1.5f, sum = bodyPitch, yaw = Mathf.Clamp(yawNow + turnNow * 0.12f, -95f, 95f) * (1f - w * 0.7f), pit = pitchNow * (1f - w);
@@ -280,6 +278,25 @@ public sealed class AnimalPoser
     }
 
     private float Share(int i) => neck.Length == 1 ? 1f : neck.Length == 2 ? (i == 0 ? 0.6f : 0.4f) : (i == 0 ? 0.55f : i == 1 ? 0.27f : 0.18f);
+
+    /// <summary>Smallest neck bend that brings the muzzle down to the height (the lowest it can get when that is out of reach).</summary>
+    private float Reach(Vector3 basePos, float pitch, float headDown, float want)
+    {
+        float lo = -40f, low = 1e9f, at = 0f;
+        for (float a = -40f; a <= 170f; a += 15f)
+        {
+            float y = MuzzleY(basePos, pitch, a, headDown);
+            if (y <= want)
+            {
+                float hi = a; for (int i = 0; i < 6; i++) { float mid = (lo + hi) * 0.5f; if (MuzzleY(basePos, pitch, mid, headDown) > want) lo = mid; else hi = mid; }
+                at = (lo + hi) * 0.5f; low = 0f; break;
+            }
+            if (y < low) { low = y; at = a; }
+            lo = a;
+        }
+        bendNow = float.IsNaN(bendNow) ? at : bendNow + Mathf.Clamp(at - bendNow, -maxBend, maxBend); return bendNow;
+    }
+    private float bendNow = float.NaN, maxBend = 360f;
 
     private float MuzzleY(Vector3 basePos, float pitch, float bend, float headDown)
     {
@@ -310,7 +327,8 @@ public sealed class AnimalPoser
         float feed = Ease(GrazeNow) * (1f - fly), peck = feed * (0.55f + 0.45f * Mathf.Clamp01(Mathf.Sin(time * 3.1f + seed * 9f) * 2f + 0.8f));
         float pitch = peck * (sp.id == "egret" ? 16f : 30f) * (1f - go * 0.4f) - fly * climbNow + fly * 4f;
         float flap = Mathf.Sin(wingPhase * tau), sink = lie * L * 0.66f;
-        var off = new Vector3(0f, -sink + go * Mathf.Abs(Mathf.Sin(Phase * tau)) * 0.03f * L - fly * flap * Flap * 0.05f * L, 0f);
+        float knees = go > 0f ? L * (1f - Mathf.Sqrt(1f - Mathf.Min(0.8f, A * A / (L * L)))) + 0.045f * L * go : 0f;    // short straight legs: walks with bent knees or the feet would leave the ground
+        var off = new Vector3(0f, -sink - knees + go * Mathf.Abs(Mathf.Sin(Phase * tau)) * 0.03f * L - fly * flap * Flap * 0.05f * L, 0f);
         MoveBody(off, Rx(pitch) * Rz(go * Mathf.Sin(Phase * tau) * 3f - fly * bankNow));
         foreach (var g in legs)
         {
@@ -340,7 +358,7 @@ public sealed class AnimalPoser
         if (neck.Length < 2 || head < 0) return;
         float g = Ease(GrazeNow), restHead = Ang(YZ(muzzle - bones[head].pos)), headDown = 62f, bend = 0f;
         Vector3 basePos = bones[body].pos + off + Rx(pitch) * (bones[neck[0]].pos - bones[body].pos);
-        if (g > 0.001f) { float lo = -40f, hi = 190f; for (int i = 0; i < 11; i++) { float mid = (lo + hi) * 0.5f; if (MuzzleY(basePos, pitch, mid, headDown) > heightNow) lo = mid; else hi = mid; } bend = (lo + hi) * 0.5f; }
+        if (g > 0.001f) bend = Reach(basePos, pitch, headDown, heightNow);
         float yaw = yawNow * (1f - g), tuck = Ease(sleepNow) * 1f, fwd = fly * (sp.id == "egret" ? -28f : 42f);   // herons fly with the neck folded back
         float b0 = bend * 0.6f * g + bob + fwd - pitch * (1f - g) * 0.6f + tuck * -20f, b1 = bend * 0.4f * g - bob * 1.4f + (sp.id == "egret" ? fly * 70f : fly * 10f) - pitch * (1f - g) * 0.4f + tuck * 34f;
         Set(neck[0], Ry(yaw * 0.2f) * Rx(b0)); Set(neck[1], Ry(yaw * 0.3f) * Rx(b1));
