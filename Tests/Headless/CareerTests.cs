@@ -11,7 +11,7 @@ static class CareerTests
         foreach (var region in new[] { "najd", "nile_delta" })
         {
             var bot = PlaythroughTests.Play(region, Career.Start.NewFarmer, "builder", 60, 7, false, new StringWriter());
-            int gap = 0, last = 4; foreach (var d in bot.BoughtDay.Where(d => d >= 4).Concat(new[] { 60 })) { gap = Math.Max(gap, d - last); last = d; }
+            int gap = 0, last = 4; foreach (var d in bot.BigDays.Where(d => d >= 4).Concat(new[] { 60 })) { gap = Math.Max(gap, d - last); last = d; }
             int left = FarmProjects.Instance.Data.projects.Where(p => Regions.Allows(p.regions)).Sum(p => p.stages.Skip(FarmProjects.Instance.Paid(p.id)).Sum(s => FarmProjects.Instance.PriceOf(s)));
             Console.WriteLine("CAREER " + region + " money " + string.Join(" ", bot.NetByDay.Select((m, i) => (i + 2) % 5 == 1 || i < 5 ? (i + 2) + ":" + m : null).Where(x => x != null)));
             Console.WriteLine("CAREER " + region + " level " + FarmLevel.Instance.Level + ", hours " + (bot.Minutes / 60f).ToString("F1") + ", trips " + bot.Trips + ", idle " + (100f * bot.IdleMin / bot.Minutes).ToString("F0") + "%, longest gap " + gap + " days, still to build " + left);
@@ -40,7 +40,7 @@ static class LoopTests
                 float a = r.inputs.Select(i => eco.Good(i)).Where(g => g != null).Select(g => (float)g.price).DefaultIfEmpty(0f).Min() * r.inputAmount, b = eco.Good(r.output) != null ? eco.Good(r.output).price * r.outputAmount : 0f;
                 if (a > 0f && b > a * 2.8f) bad += p.def.id + " x" + (b / a).ToString("F1") + "; ";
             }
-        T.Check("Processing adds value, not a printing press (at most 2.8 x)", bad == "", bad);
+        T.Check("Processing adds value, not a printing press (at most 2.8 x)", bad == "", bad); bad = "";
         var yard = VehicleGarage.Instance; eco.AddMoney(200000); if (FarmLevel.Instance != null) FarmLevel.Instance.AddXp(50000f); int m0 = eco.Money;
         bool ok = yard.Buy("sedan_old"); FakeEngine.Run(2f, 0.25f); int back = yard.OwnedList.Count > 0 ? yard.SellValue(yard.OwnedList[0]) : 0; T.Check("A vehicle sells for less than it cost", ok && back > 0 && back <= (m0 - eco.Money) * 0.7f, (m0 - eco.Money) + " -> " + back);
         int offers = 0, most = 0; for (int d = 5; d < 35; d++) { FieldJobs.MakeOffers(d); offers = Math.Max(offers, FieldJobs.Offers.Count); foreach (var j in FieldJobs.Offers) { most = Math.Max(most, j.pay); if (FieldJobs.PayOf(j, true) >= j.pay) bad += "borrow pays as much; "; } }

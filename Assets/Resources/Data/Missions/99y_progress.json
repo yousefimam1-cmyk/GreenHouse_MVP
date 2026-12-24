@@ -2,7 +2,7 @@
  "missions": [
   {
    "id": "p_brick",
-   "after": "seed",
+   "after": "deliver1",
    "type": "craft_mud_brick",
    "target": 4,
    "reward": 150,
@@ -12,7 +12,8 @@
    "titleEn": "Clay on your hands",
    "titleAr": "طين على يديك",
    "descEn": "Dig clay by the wadi with a shovel, cut dry grass, take a bucket of water and shape 4 mud bricks. Grandfather's pick and sickle are in the shed.",
-   "descAr": "خذ الطين من جنب الوادي بالمسحاة، وحش التبن، وعب سطل مويه، وسوّ أربع لبنات. فاس جدك ومحشّه بالمخزن"
+   "descAr": "خذ الطين من جنب الوادي بالمسحاة، وحش التبن، وعب سطل مويه، وسوّ أربع لبنات. فاس جدك ومحشّه بالمخزن",
+   "day": 1
   },
   {
    "id": "p_hut",
@@ -26,7 +27,8 @@
    "titleEn": "Walls of your own",
    "titleAr": "جدران من يدك",
    "descEn": "Open the build mode and put up 6 parts of your first hut. It does not have to be straight.",
-   "descAr": "افتح وضع البناء وركّب 6 قطع من أول عشة لك، مو لازم تكون عدلة"
+   "descAr": "افتح وضع البناء وركّب 6 قطع من أول عشة لك، مو لازم تكون عدلة",
+   "day": 1
   },
   {
    "id": "p_fire",
@@ -40,11 +42,12 @@
    "titleEn": "By the fire",
    "titleAr": "عند المشبّ",
    "descEn": "Build a fire place and a seat, sit down for a moment and get up rested.",
-   "descAr": "سوّ مشبّ وجلسة، اقعد لك شوي، وتقوم وأنت مرتاح"
+   "descAr": "سوّ مشبّ وجلسة، اقعد لك شوي، وتقوم وأنت مرتاح",
+   "day": 1
   },
   {
    "id": "p_home",
-   "after": "deliver1",
+   "after": "p_fire",
    "type": "project_house",
    "target": 1,
    "reward": 300,
@@ -54,7 +57,8 @@
    "titleEn": "A roof and a door",
    "titleAr": "سقف وباب",
    "descEn": "Shop > Projects: pay the builders for the first room. Then you can sleep from 17:00.",
-   "descAr": "المتجر > المشاريع: ادفع للعمال أول غرفة، وبعدها تقدر تنام من 17:00"
+   "descAr": "المتجر > المشاريع: ادفع للعمال أول غرفة، وبعدها تقدر تنام من 17:00",
+   "day": 2
   },
   {
    "id": "p_driver",
@@ -68,7 +72,8 @@
    "titleEn": "Somebody else drives",
    "titleAr": "خل غيرك يسوق",
    "descEn": "Hire a driver in the shop. He takes full loads to the market and tells you about it in the evening.",
-   "descAr": "استأجر سائق من المتجر، يودّي الحمولات للسوق ويعطيك الخلاصة المغرب"
+   "descAr": "استأجر سائق من المتجر، يودّي الحمولات للسوق ويعطيك الخلاصة المغرب",
+   "day": 4
   },
   {
    "id": "p_place",
@@ -82,7 +87,8 @@
    "titleEn": "The hill you see from everywhere",
    "titleAr": "التل اللي ينشاف من كل مكان",
    "descEn": "Drive to the old watchtower on the hill, climb up and look around: something glints out there.",
-   "descAr": "امش للمرقب القديم فوق التل، اطلع وطالع حولك: فيه شي يلمع بعيد"
+   "descAr": "امش للمرقب القديم فوق التل، اطلع وطالع حولك: فيه شي يلمع بعيد",
+   "day": 5
   },
   {
    "id": "p_vehicle",
@@ -96,7 +102,8 @@
    "titleEn": "A second set of keys",
    "titleAr": "مفتاح ثاني",
    "descEn": "Buy your first own vehicle at the dealer. A motorbike is enough.",
-   "descAr": "اشتر أول مركبة لك من المعرض، دبّاب يكفي"
+   "descAr": "اشتر أول مركبة لك من المعرض، دبّاب يكفي",
+   "day": 7
   },
   {
    "id": "p_job",
@@ -110,7 +117,8 @@
    "titleEn": "The neighbour's field",
    "titleAr": "حقل الجار",
    "descEn": "Take a field job from the board and do it with your machine or the neighbour's.",
-   "descAr": "خذ شغل حقل من اللوحة وخلّصه بمعدتك أو بمعدة الجار"
+   "descAr": "خذ شغل حقل من اللوحة وخلّصه بمعدتك أو بمعدة الجار",
+   "day": 9
   },
   {
    "id": "p_faza",
@@ -124,11 +132,12 @@
    "titleEn": "One call, the whole village",
    "titleAr": "نداء واحد والكل يجي",
    "descEn": "When the neighbours know you, call them from the fire in the evening. The next morning you work together.",
-   "descAr": "إذا عرفوك الجيران، نادهم من عند النار المغرب، والصبح تشتغلون سوا"
+   "descAr": "إذا عرفوك الجيران، نادهم من عند النار المغرب، والصبح تشتغلون سوا",
+   "day": 8
   },
   {
    "id": "eg_p_brick",
-   "after": "eg_animals",
+   "after": "eg_souq",
    "type": "craft_mud_brick",
    "target": 4,
    "reward": 150,
@@ -138,7 +147,8 @@
    "titleEn": "Clay on your hands",
    "titleAr": "إيدك في الطين",
    "descEn": "Dig clay on the canal bank with a shovel, cut dry grass, take a bucket of water and shape 4 mud bricks.",
-   "descAr": "هات طين من جنب الترعة بالكوريك، وحش شوية تبن، واملا جردل مية، واعمل أربع طوبات لِبن"
+   "descAr": "هات طين من جنب الترعة بالكوريك، وحش شوية تبن، واملا جردل مية، واعمل أربع طوبات لِبن",
+   "day": 1
   },
   {
    "id": "eg_p_hut",
@@ -152,7 +162,8 @@
    "titleEn": "Walls of your own",
    "titleAr": "حيطان من شغلك",
    "descEn": "Open the build mode and put up 6 parts of your first hut. It does not have to be straight.",
-   "descAr": "افتح وضع البنا وركّب 6 حتت من أول عشة ليك، مش لازم تبقى عدلة"
+   "descAr": "افتح وضع البنا وركّب 6 حتت من أول عشة ليك، مش لازم تبقى عدلة",
+   "day": 1
   },
   {
    "id": "eg_p_fire",
@@ -166,11 +177,12 @@
    "titleEn": "By the fire",
    "titleAr": "قعدة النار",
    "descEn": "Build a fire place and a seat, sit down for a moment and get up rested.",
-   "descAr": "اعمل راكية وقعدة، اقعدلك شوية، وهتقوم مرتاح"
+   "descAr": "اعمل راكية وقعدة، اقعدلك شوية، وهتقوم مرتاح",
+   "day": 1
   },
   {
    "id": "eg_p_home",
-   "after": "eg_souq",
+   "after": "eg_p_fire",
    "type": "project_house",
    "target": 1,
    "reward": 300,
@@ -180,7 +192,8 @@
    "titleEn": "A roof and a door",
    "titleAr": "سقف وباب",
    "descEn": "Shop > Projects: pay the builders for the first room. Then you can sleep from 17:00.",
-   "descAr": "المحل > المشاريع: ادفع للبنّايين أول أوضة، وبعدها تقدر تنام من 17:00"
+   "descAr": "المحل > المشاريع: ادفع للبنّايين أول أوضة، وبعدها تقدر تنام من 17:00",
+   "day": 2
   },
   {
    "id": "eg_p_driver",
@@ -194,7 +207,8 @@
    "titleEn": "Somebody else drives",
    "titleAr": "خلي غيرك يسوق",
    "descEn": "Hire a driver in the shop. He takes full loads to the market and tells you about it in the evening.",
-   "descAr": "أجّر سواق من المحل، بيودّي الحمولة السوق وبيقولك الخلاصة بالليل"
+   "descAr": "أجّر سواق من المحل، بيودّي الحمولة السوق وبيقولك الخلاصة بالليل",
+   "day": 4
   },
   {
    "id": "eg_p_place",
@@ -208,7 +222,8 @@
    "titleEn": "The arches over the river",
    "titleAr": "العيون اللي على النيل",
    "descEn": "Drive along the river to the old barrage and look around from there: something glints far away.",
-   "descAr": "امشي بحذا النيل لحد القناطر القديمة وبص حواليك من هناك: فيه حاجة بتلمع بعيد"
+   "descAr": "امشي بحذا النيل لحد القناطر القديمة وبص حواليك من هناك: فيه حاجة بتلمع بعيد",
+   "day": 5
   },
   {
    "id": "eg_p_vehicle",
@@ -222,7 +237,8 @@
    "titleEn": "A second set of keys",
    "titleAr": "مفتاح تاني",
    "descEn": "Buy your first own vehicle at the dealer. A tuktuk is enough.",
-   "descAr": "اشتري أول عربية ليك من المعرض، توكتوك يكفي"
+   "descAr": "اشتري أول عربية ليك من المعرض، توكتوك يكفي",
+   "day": 7
   },
   {
    "id": "eg_p_job",
@@ -236,7 +252,8 @@
    "titleEn": "The neighbour's field",
    "titleAr": "غيط الجار",
    "descEn": "Take a field job from the board and do it with your machine or the neighbour's.",
-   "descAr": "خد شغلانة غيط من اللوحة وخلّصها بمكنتك أو بمكنة الجار"
+   "descAr": "خد شغلانة غيط من اللوحة وخلّصها بمكنتك أو بمكنة الجار",
+   "day": 9
   },
   {
    "id": "eg_p_faza",
@@ -250,7 +267,8 @@
    "titleEn": "One call, the whole village",
    "titleAr": "نداء واحد والبلد كلها تيجي",
    "descEn": "When the neighbours know you, call them from the fire in the evening. The next morning you work together.",
-   "descAr": "لما الجيران يعرفوك، نادي عليهم من عند النار بالليل، والصبح تشتغلوا سوا"
+   "descAr": "لما الجيران يعرفوك، نادي عليهم من عند النار بالليل، والصبح تشتغلوا سوا",
+   "day": 8
   }
  ]
 }

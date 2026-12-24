@@ -116,7 +116,7 @@ public class StoryManager : MonoBehaviour
     }
 
     private void OnRegion(string id) => Select();
-    private void OnCustom(string type, float amount) { if (type == null) return; if (type.StartsWith("secret_")) OnSecret(type.Substring(7)); else if (type == "use_marqab_climb_tower" || type == "reach_barrage") Glint(); }   // World/WorldEvents
+    private void OnCustom(string type, float amount) { if (type == null || Instance != this) return; if (type.StartsWith("secret_")) OnSecret(type.Substring(7)); else if (type == "use_marqab_climb_tower" || type == "reach_barrage") Glint(); }   // World/WorldEvents
     private void OnNewGame()
     {
         foreach (var f in files)

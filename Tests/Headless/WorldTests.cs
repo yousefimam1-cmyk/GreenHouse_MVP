@@ -96,7 +96,7 @@ static class WorldTests
         var mm = MissionManager.Instance;
         int wRoad = Array.FindIndex(mm.Missions, m => m.id == "w_road");
         var camp = CampaignManager.Instance;
-        T.Check("Campaign (Najd): chapter 8 'The Open Road' starts with the open-world missions", wRoad == mm.PlaceOf(45) && camp.Chapters.Length == 8 && camp.Chapters[7].fromMission == wRoad + 1
+        T.Check("Campaign (Najd): chapter 8 'The Open Road' starts with the open-world missions", wRoad == mm.PlaceOf(45) && camp.Chapters.Length == 8 && mm.PlaceOf(camp.Chapters[7].fromMission - 1) == wRoad
             && new[] { "w_road", "w_town_sell", "w_dealer", "w_land", "w_travel" }.All(id => mm.Missions.Any(m => m.id == id)), wRoad + "");
         T.Set(mm, "<Index>k__BackingField", wRoad); T.Set(mm, "<Progress>k__BackingField", 0f);
         var target = typeof(ObjectiveMarker).GetMethod("FindTarget", BindingFlags.NonPublic | BindingFlags.Static);

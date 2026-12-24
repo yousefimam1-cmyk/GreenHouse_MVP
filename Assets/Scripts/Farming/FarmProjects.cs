@@ -144,12 +144,14 @@ public class FarmProjects : MonoBehaviour
 
     private void OnNewGame()
     {
+        if (Instance != this) return;
         foreach (var d in Data.projects) { SaveData.DeleteKey(Key(d.id)); SaveData.DeleteKey(Key(d.id) + ".day"); FarmProps.Forget("proj." + d.id); }
         SaveData.DeleteKey(FlowerKey);
         OnRegion("");
     }
     private void OnRegion(string id)
     {
+        if (Instance != this) return;
         FarmProps.Reset(); FilterShop();
         foreach (var g in built.Values) if (g != null) Destroy(g);
         built.Clear(); shown.Clear(); reported = Today; driverKg = 0f; driverSar = 0; shedStage = 0; reputation = 0f; timer = 2.5f;
@@ -165,7 +167,7 @@ public class FarmProjects : MonoBehaviour
 
     private void OnDay(int day)
     {
-        if (NetSession.IsClient) return;
+        if (NetSession.IsClient || Instance != this) return;
         if (reported != day - 1) EveningReport();   // slept before the evening
         reported = day - 1;
         foreach (var d in Data.projects)

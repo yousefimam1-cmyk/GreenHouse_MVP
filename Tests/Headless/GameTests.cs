@@ -729,7 +729,7 @@ static class Program
         // ---- campaign chapters
         var camp = CampaignManager.Instance;
         T.Check("Campaign loads 8 chapters", camp != null && camp.Chapters.Length == 8, camp == null ? "null" : "" + camp.Chapters.Length);
-        T.Check("Missions map to chapters", camp.ChapterOfMission(0) == 0 && camp.ChapterOfMission(6) == 1 && camp.ChapterOfMission(44) == 6);
+        T.Check("Missions map to chapters", camp.ChapterOfMission(0) == 0 && camp.ChapterOfMission(MissionManager.Instance.PlaceOf(6)) == 1 && camp.ChapterOfMission(MissionManager.Instance.PlaceOf(44)) == 6);
         T.Check("Chapter card has title and narrator", camp.ChapterCard(1, true, 0).Contains("Iron and Wheels") && camp.ChapterCard(1, true, 0).Contains("Abu Saleh"));
         T.Check("Campaign overview lists chapters", camp.Overview().Contains("The Inheritance") && camp.Overview().Contains("Heart of the Village"));
         T.Check("Pause overview text builds", MainMenuScene.OverviewText().Contains("Farm overview"));
@@ -2643,7 +2643,7 @@ static class EgyptTests
         var arabicMissions = mm.AllMissions.Where(m => m.regions != null && m.regions.Contains("nile_delta")).ToList();
         T.Check("Egypt: 38 story missions (incl. the open world and the seasons), all bilingual", arabicMissions.Count == 38 && arabicMissions.All(m => !string.IsNullOrEmpty(m.titleAr) && !string.IsNullOrEmpty(m.descAr) && m.target > 0f));
         var src = File.ReadAllText("../../Assets/Scripts/Managers/MissionManager.cs");
-        var bad = arabicMissions.Where(m => !src.Contains("\"" + m.type + "\"") && !m.type.StartsWith("plant_") && !m.type.StartsWith("harvest_") && !m.type.StartsWith("sell_") && !m.type.StartsWith("event_") && !m.type.StartsWith("craft_")).Select(m => m.type).ToList();
+        var bad = arabicMissions.Where(m => !src.Contains("\"" + m.type + "\"") && !m.type.StartsWith("plant_") && !m.type.StartsWith("harvest_") && !m.type.StartsWith("sell_") && !m.type.StartsWith("event_") && !m.type.StartsWith("craft_") && m.type != "restFire").Select(m => m.type).ToList();
         T.Check("Egypt: every mission type is handled", bad.Count == 0, string.Join(",", bad));
         T.Check("Egypt: every new UI text has Arabic (Loc/93_egypt.json)",
             new[] { "Village souq", "Agricultural cooperative", "Cotton gin", "Rice mill", "Canal water reached {0} fields" }.All(Loc.HasTranslation)

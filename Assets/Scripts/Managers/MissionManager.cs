@@ -11,6 +11,8 @@ public class MissionDef
     public string[] regions;
     /// <summary>Inserted into the chain after this mission (packs that join new systems into the story). Old saves keep their place.</summary>
     public string after;
+    /// <summary>Not opened beside the current goal before this day (the right hour for a new system).</summary>
+    public int day;
 }
 
 [Serializable] public class MissionFile { public MissionDef[] missions; }
@@ -68,7 +70,7 @@ public class MissionManager : MonoBehaviour
             int max = NetSession.IsClient ? 1 : Mathf.Max(1, OpenGoals);
             for (int i = Index; i < Missions.Length && max > 0 && l.Count < MaxOpen; i++)
             {
-                if (doneEarly.Contains(Missions[i].id)) continue;
+                if (doneEarly.Contains(Missions[i].id) || (i > Index && Missions[i].day > CozyFx.Today)) continue;
                 l.Add(Missions[i]);
                 if (!Waits(Missions[i])) max--;
             }
@@ -165,10 +167,11 @@ public class MissionManager : MonoBehaviour
     public int PlaceOf(int n) => n >= original.Count ? Missions.Length : n <= 0 ? 0 : System.Array.FindIndex(Missions, m => m.id == original[n]);
 
     private const string IdKey = "mazraa.missionId";
-    private void SaveIndex() { SaveData.SetInt(IndexKey, Index); SaveData.SetString(IdKey, Current != null ? Current.id : "end"); }
+    private void SaveIndex() { SaveData.SetInt(IndexKey, Index); SaveData.SetString(IdKey, Index + ":" + (Current != null ? Current.id : "end")); }
     private int LoadIndex()
     {
         int saved = SaveData.GetInt(IndexKey, 0); string id = SaveData.GetString(IdKey, "");
+        int colon = id.IndexOf(':'), of; id = colon > 0 && int.TryParse(id.Substring(0, colon), out of) && of == saved ? id.Substring(colon + 1) : "";
         if (id == "end") return Missions.Length;
         if (id != "") { int at = System.Array.FindIndex(Missions, m => m.id == id); if (at >= 0) return at; }
         return PlaceOf(saved);   // a save from before the additions: same mission, new place
