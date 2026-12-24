@@ -187,7 +187,7 @@ static class CoopTests
         var mp = MultiplayerManager.Instance;
         object map = SaveField("map").GetValue(null), home = SaveField("homeMap").GetValue(null);
         typeof(MultiplayerManager).GetMethod("OnDestroy", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(mp, null);
-        Program.BuildWorld(() => { SaveField("map").SetValue(null, map); SaveField("homeMap").SetValue(null, home); });
+        Program.RebuildWorld(() => { SaveField("map").SetValue(null, map); SaveField("homeMap").SetValue(null, home); });
     }
 
     public static void Run()
@@ -282,7 +282,7 @@ static class CoopTests
         var net = new NetPair { Loss = 0.1f, Delay = 0.12f, Jitter = 0.06f };
         NetSession.Register(net);
         FakeEngine.Run(0.1f);
-        eco.AddMoney(4000);
+        eco.AddMoney(4500 - eco.Money);
         eco.AddGood("wheat", 50f);
         var rnd = new System.Random(3);
         string big = new string(Enumerable.Range(0, 90000).Select(_ => (char)('a' + rnd.Next(26))).ToArray()) + "قمح😀";
@@ -493,8 +493,9 @@ static class CoopTests
         T.Check("Guest: reports when the world stands", net.Sent.Any(x => x.msg == NetProtocol.Ready) && !mp.LoadingWorld);
         for (; i < sent.Count; i++) net.Receive(0, sent[i]);
         FakeEngine.Run(1f);
+        string farmNow = new FarmSection().Capture(), farmSent = NetText.Unescape(NetProtocol.Split(sent.Last(m => m.StartsWith(NetProtocol.Section + NetProtocol.Sep + "farm")))[2]);
         T.Check("Guest: live state on top (field, pieces, animals)", FarmFields.Instance.Fields[1].EncodeCells() == hostField && toy.Pieces.Count == 1 && toy.Pieces[42] == "final"
-            && sent.Any(m => m == NetProtocol.Make(NetProtocol.Section, "farm", NetText.Escape(new FarmSection().Capture()))), toy.Pieces.Count + " " + new FarmSection().Capture().Replace('\u001f', '|'));
+            && farmNow == farmSent, toy.Pieces.Count + " " + farmNow.Replace('\u001f', '|') + " / " + farmSent.Replace('\u001f', '|') + " field " + (FarmFields.Instance.Fields[1].EncodeCells() == hostField));
         T.Check("Guest: stands next to the host", Vector3.Distance(mp.LocalPose().position, mp.Remotes.First(r => r.Id == 0).TargetPosition) < 12f, mp.LocalPose().position + "");
         T.Check("Guest: missions and the clock follow the host", !MissionManager.Instance.enabled && WorldClock.Instance.FollowRemote);
         int before = toy.Applied; string sec = sent.Last(m => m.StartsWith(NetProtocol.Section + NetProtocol.Sep + "toy")); net.Receive(0, sec); net.Receive(0, sec);

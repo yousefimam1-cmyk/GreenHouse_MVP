@@ -82,7 +82,7 @@ public class CoopPing : MonoBehaviour
         t.alignment = TextAlignmentOptions.Center; t.fontSize = 4f; t.color = c; t.richText = false; t.textWrappingMode = TextWrappingModes.NoWrap;
         Loc.ExcludeFromScene(t);
         string words = Mp.Tr(Text(k));
-        if (Mp.HasArabic(words + n) && Loc.ArabicFont != null) t.font = Loc.ArabicFont;
+        if (Mp.HasArabic(words + n)) Loc.ApplyFont(t);
         t.text = (string.IsNullOrEmpty(n) ? "" : Mp.UserText(PlayerNames.Display(n)) + "\n") + words;
         tag.AddComponent<Billboard>();
         Markers.Add(new Marker { kind = k, from = from, position = at, until = Time.unscaledTime + Seconds, go = go });

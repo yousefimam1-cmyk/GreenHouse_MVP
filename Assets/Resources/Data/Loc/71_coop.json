@@ -122,15 +122,15 @@
   },
   {
    "en": "Getting your friend's farm...",
-   "ar": "جاري تحميل مزرعة صديقك..."
+   "ar": "جاري تحميل مزرعة صديقك"
   },
   {
    "en": "Building your friend's farm...",
-   "ar": "جاري تجهيز مزرعة صديقك..."
+   "ar": "جاري تجهيز مزرعة صديقك"
   },
   {
    "en": "Connection lost - getting you back in...",
-   "ar": "انقطع الاتصال - جاري إرجاعك للمزرعة..."
+   "ar": "انقطع الاتصال - جاري إرجاعك للمزرعة"
   },
   {
    "en": "You are back on the farm",
@@ -142,7 +142,7 @@
   },
   {
    "en": "Hosting stopped - the connection was lost. Your farm is saved",
-   "ar": "توقفت الاستضافة - انقطع الاتصال. مزرعتك محفوظة"
+   "ar": "توقفت الاستضافة - انقطع الاتصال، ومزرعتك محفوظة"
   },
   {
    "en": "{0} lost the connection - their place is kept for 2 minutes",

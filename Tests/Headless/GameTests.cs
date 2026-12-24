@@ -98,7 +98,9 @@ static class Program
         });
     }
 
-    internal static void BuildWorld(Action beforeScene = null)
+    internal static void BuildWorld() => RebuildWorld(null);
+    /// <summary>beforeScene runs after the statics are reset and before any object awakes.</summary>
+    internal static void RebuildWorld(Action beforeScene)
     {
         FakeEngine.Reset();
         ResetStatics();
@@ -2015,6 +2017,7 @@ static class MpTests
         T.Check("Host: client's sowing density applied", ffm.Density == 2);
         ffm.SetDensity(1);
         eco.AddMoney(5000);
+        mp.SetLevel(5, NetPermission.Partner);   // a well costs more than a helper may spend in a day
         int nodes0 = IrrigationSystem.Instance.Net.Nodes.Count, hostMoney = eco.Money;
         net.Receive(5, NetProtocol.Make(FarmNet.IrrEdit, "add", ((int)IrrKind.Well).ToString(), FarmNet.V(hf.center + new Vector3(-10f, 0, 0)), "0"));
         T.Check("Host: client's irrigation edit is built (and paid) on the host", IrrigationSystem.Instance.Net.Nodes.Count == nodes0 + 1 && eco.Money < hostMoney);
