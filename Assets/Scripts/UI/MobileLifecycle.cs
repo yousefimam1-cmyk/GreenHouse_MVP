@@ -121,7 +121,7 @@ public static class TouchHaptics
                 using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity")) motor = activity.Call<AndroidJavaObject>("getSystemService", "vibrator");
                 if (motor != null && !motor.Call<bool>("hasVibrator")) motor = null;
             }
-            if (motor == null) return;
+            if (motor == null) { if (ms >= 60) Handheld.Vibrate(); return; }   // also makes Unity add the VIBRATE permission to the manifest
             if (!effects) { motor.Call("vibrate", (long)ms); return; }
             using (var type = new AndroidJavaClass("android.os.VibrationEffect"))
             using (var effect = type.CallStatic<AndroidJavaObject>("createOneShot", (long)ms, Mathf.Clamp(Mathf.RoundToInt(strength * 255f), 1, 255))) motor.Call("vibrate", effect);
@@ -129,9 +129,6 @@ public static class TouchHaptics
         catch (Exception) { motor = null; }
 #endif
     }
-
-    /// <summary>Never called: its presence makes Unity add the VIBRATE permission to the Android manifest.</summary>
-    public static void PermissionMarker() { if (Count < 0) Handheld.Vibrate(); }
 }
 
 /// <summary>The phone's own keyboard for the few things that are typed (join code, address, chat).</summary>

@@ -78,7 +78,7 @@ public static class TouchKeys
     public static Key Parse(string name)
     {
         if (string.IsNullOrEmpty(name)) return Key.None;
-        int s = name.LastIndexOf('/');
+        int s = name[0] == '<' ? name.LastIndexOf('/') : -1;   // a binding path; "W/S" in a text is no key
         string n = s >= 0 && s < name.Length - 1 ? name.Substring(s + 1) : name;
         if (n.Length == 1 && n[0] >= '0' && n[0] <= '9') n = "Digit" + n;
         switch (n)

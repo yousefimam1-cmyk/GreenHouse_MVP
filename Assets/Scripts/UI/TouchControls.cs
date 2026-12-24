@@ -171,7 +171,7 @@ public class TouchControls : MonoBehaviour
     private TouchMode Want()
     {
         if (TouchTyping.Open) return TouchMode.None;
-        if (GameMenu.IsOpen) return GameMenu.Instance.OnTitle ? TouchMode.Cinematic : TouchMode.Menu;
+        if (GameMenu.IsOpen) return GameMenu.Instance.TitlePage ? TouchMode.Cinematic : TouchMode.Menu;
         if (CutsceneDirector.Instance != null && CutsceneDirector.Instance.IsPlaying) return TouchMode.Cinematic;
         if (Photo) return TouchMode.Walk;
         if (Minimap.Instance != null && Minimap.Instance.FullOpen) return TouchMode.Map;
@@ -188,7 +188,7 @@ public class TouchControls : MonoBehaviour
         {
             leftHanded = GameSettings.LeftHanded, rtl = Loc.IsArabic, size = GameSettings.TouchSize, steer = GameSettings.TouchSteering,
             chips = mode == TouchMode.Walk ? Mathf.Max(0, Actions.Count - 1) : mode == TouchMode.Drive || mode == TouchMode.Panel ? Actions.Count : 0,
-            ring = ring ? RingCount : 0, chat = NetSession.IsOnline,
+            ring = ring ? RingCount : 0, page = ringPage, noView = mode == TouchMode.Drive && !HasDriveCamera, chat = NetSession.IsOnline,
         };
         prefs.chips = Mathf.Min(4, prefs.chips);
         var now = TouchUi.Info;
@@ -205,7 +205,7 @@ public class TouchControls : MonoBehaviour
     }
 
     private static bool Same(TouchPrefs a, TouchPrefs b)
-        => a.leftHanded == b.leftHanded && a.rtl == b.rtl && a.size == b.size && a.steer == b.steer && a.chips == b.chips && a.ring == b.ring && a.chat == b.chat;
+        => a.leftHanded == b.leftHanded && a.rtl == b.rtl && a.size == b.size && a.steer == b.steer && a.chips == b.chips && a.ring == b.ring && a.page == b.page && a.noView == b.noView && a.chat == b.chat;
 
     // ================================================================== what can be done now
 
@@ -297,7 +297,7 @@ public class TouchControls : MonoBehaviour
         switch (b)
         {
             case TouchButton.Map: return TouchKeys.Of(GameAction.Map);
-            case TouchButton.View: return TouchKeys.Of(GameAction.View);
+            case TouchButton.View: return Vehicle.Current != null ? (HasDriveCamera ? TouchKeys.Of(DriveCamera) : Key.None) : TouchKeys.Of(GameAction.View);
             case TouchButton.HandBrake: return TouchKeys.Of(GameAction.Brake);
             case TouchButton.Exit: case TouchButton.Travel: return TouchKeys.Of(GameAction.Interact);
             case TouchButton.Close: return Key.Escape;
@@ -400,25 +400,38 @@ public class TouchControls : MonoBehaviour
     private static RingItem A(string label, GameAction a, string icon) => new RingItem { label = label, icon = icon, action = a, isAction = true };
     private static RingItem R(string label, Key k, string icon) => new RingItem { label = label, icon = icon, key = k };
 
-    private static readonly RingItem[] FootRing =
+    // Features that live on other branches show up here by themselves once their class or action is in the game.
+    private static RingItem N(string label, string action, string icon) { GameAction a; return System.Enum.TryParse(action, out a) ? A(label, a, icon) : default(RingItem); }
+    private static RingItem If(string type, RingItem item) => typeof(TouchControls).Assembly.GetType(type) != null ? item : default(RingItem);
+    private static readonly RingItem More = new RingItem { label = "More", icon = "plus", more = true };
+    private static RingItem[] Ring(params RingItem[] items) => System.Array.FindAll(items, x => x.label != null);
+
+    private static readonly RingItem[][] FootRings =
     {
-        T(HandTool.Hands, "cross"), T(HandTool.Hoe, "implement_cultivator"), T(HandTool.WateringCan, "water"), T(HandTool.Shovel, "implement_plow"), T(HandTool.Brush, "animal_horse"),
-        A("Pick up / put down", GameAction.Carry, "warehouse"), A("Crouch / rest", GameAction.Crouch, "arrow_down"), new RingItem { label = "More", icon = "plus", more = true },
+        Ring(T(HandTool.Hands, "cross"), T(HandTool.Hoe, "implement_cultivator"), T(HandTool.WateringCan, "water"), T(HandTool.Shovel, "implement_plow"), T(HandTool.Brush, "animal_horse"),
+            A("Pick up / put down", GameAction.Carry, "warehouse"), A("Crouch / rest", GameAction.Crouch, "arrow_down"), More),
+        Ring(If("BuildMode", R("Build", Key.B, "poi_home")), If("Crafting", A("Craft", GameAction.VehicleAction, "poi_workshop")), A("Inventory", GameAction.Inventory, "warehouse"), R("Prices", Key.M, "coins"),
+            R("Utilities", Key.U, "electricity"), R("Decorate", Key.X, "home_menu"), R("Co-op Farm", Key.F8, "gamepad"), More),
+        Ring(R("Collection book", Key.J, "journal"), R("Learn", Key.K, "help"), R("Look", Key.C, "friends")),
     };
-    private static readonly RingItem[] MoreRing =
+    private static readonly RingItem[][] DriveRings =
     {
-        A("Inventory", GameAction.Inventory, "warehouse"), R("Prices", Key.M, "coins"), R("Utilities", Key.U, "electricity"), R("Decorate", Key.X, "home_menu"),
-        R("Collection book", Key.J, "journal"), R("Learn", Key.K, "help"), R("Look", Key.C, "friends"), R("Co-op Farm", Key.F8, "gamepad"),
+        Ring(A("Engine", GameAction.EngineToggle, "electricity"), A("Cruise", GameAction.Cruise, "clock"), A("Faster", GameAction.CruiseFaster, "plus"), A("Slower", GameAction.CruiseSlower, "minus"),
+            A("4WD", GameAction.Traction, "settings"), A("Reset / tow", GameAction.VehicleAction, "poi_workshop"), A("Next vehicle", GameAction.SwitchVehicle, "vehicle_truck"), More),
+        Ring(A("GPS line", GameAction.LaneAssist, "compass"), N("Horn", "Horn", "audio"), N("Lights", "VehicleLights", "weather_sun"), N("Radio", "Radio", "audio"), N("Trailer", "HitchTrailer", "implement_trailer")),
     };
-    private static readonly RingItem[] DriveRing =
-    {
-        A("Engine", GameAction.EngineToggle, "electricity"), A("Cruise", GameAction.Cruise, "clock"), A("Faster", GameAction.CruiseFaster, "plus"), A("Slower", GameAction.CruiseSlower, "minus"),
-        A("4WD", GameAction.Traction, "settings"), A("GPS line", GameAction.LaneAssist, "compass"), A("Reset / tow", GameAction.VehicleAction, "poi_workshop"), A("Next vehicle", GameAction.SwitchVehicle, "vehicle_truck"),
-    };
-    private RingItem[] RingItems => Vehicle.Current != null ? DriveRing : ringPage == 1 ? MoreRing : FootRing;
+    private RingItem[] RingItems { get { var r = Vehicle.Current != null ? DriveRings : FootRings; return r[Mathf.Clamp(ringPage, 0, r.Length - 1)]; } }
     private int RingCount => RingItems.Length;
     /// <summary>English names on the rings (Arabic check in tests).</summary>
-    public static IEnumerable<string> RingLabels() { foreach (var set in new[] { FootRing, MoreRing, DriveRing }) foreach (var r in set) yield return r.label; }
+    public static IEnumerable<string> RingLabels()
+    {
+        foreach (var set in new[] { FootRings, DriveRings }) foreach (var page in set) foreach (var r in page) yield return r.label;
+        foreach (var s in new[] { "Build", "Craft", "Horn", "Lights", "Radio", "Trailer" }) yield return s;
+    }
+
+    // Camera button while driving: the vehicle camera action, once the driving branch has it.
+    private static readonly bool HasDriveCamera = System.Enum.TryParse("VehicleCamera", out DriveCamera);
+    private static GameAction DriveCamera;
 
     private void OpenRing() { ring = true; ringPage = 0; }
 
@@ -426,7 +439,7 @@ public class TouchControls : MonoBehaviour
     {
         if (i < 0 || i >= RingCount) return;
         var r = RingItems[i];
-        if (r.more) { ringPage = 1; Show(); return; }
+        if (r.more) { ringPage++; return; }   // Relayout draws the next page
         ring = false;
         if (r.isTool) { if (PlayerLife.Instance != null) PlayerLife.Instance.SetTool(r.tool); }
         else pendingKey = r.isAction ? TouchKeys.Of(r.action) : r.key;   // pressed once the ring is gone
@@ -660,7 +673,7 @@ public class TouchControls : MonoBehaviour
     private static string ToolIcon()
     {
         var life = PlayerLife.Instance;
-        if (life != null) foreach (var r in FootRing) if (r.isTool && r.tool == life.Tool) return r.tool == HandTool.Hands ? "implement_cultivator" : r.icon;
+        if (life != null) foreach (var r in FootRings[0]) if (r.isTool && r.tool == life.Tool) return r.tool == HandTool.Hands ? "implement_cultivator" : r.icon;
         return "implement_cultivator";
     }
 

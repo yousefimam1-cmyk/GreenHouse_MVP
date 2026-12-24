@@ -165,14 +165,14 @@ public static class TouchUi
             Set(hud.GaugePanel, new Vector2(0.5f, 0f), new Vector2((from + width * 0.5f - (i.safe.x + i.safe.w * 0.5f)) / s, GameHUD.Edge), Mathf.Min(1f, width / s / w));
             if (hud.GaugePanel.sizeDelta.x != w) hud.GaugePanel.sizeDelta = new Vector2(w, hud.GaugePanel.sizeDelta.y);
         }
-        if (l.Mode == TouchMode.Walk && hud.PromptPanel != null)
+        if (l.Mode == TouchMode.Walk && hud.ContextPanel != null)
         {
             // the button already says what it does: the panel only comes for a second line (growth, price, need)
             l.PromptGap(out from, out width);
             bool show = detailLines && width > l.Dp(110f);
-            Set(hud.PromptPanel, new Vector2(0.5f, 0f), show ? new Vector2((from + width * 0.5f - (i.safe.x + i.safe.w * 0.5f)) / s, GameHUD.Edge) : new Vector2(0f, -5000f), 1f);
+            Set(hud.ContextPanel, new Vector2(0.5f, 0f), show ? new Vector2((from + width * 0.5f - (i.safe.x + i.safe.w * 0.5f)) / s, GameHUD.Edge) : new Vector2(0f, -5000f), 1f);
         }
-        else if (hud.PromptPanel != null) Set(hud.PromptPanel, new Vector2(0.5f, 0f), new Vector2(0f, -5000f), 1f);
+        else if (hud.ContextPanel != null) Set(hud.ContextPanel, new Vector2(0.5f, 0f), new Vector2(0f, -5000f), 1f);
         var life = PlayerLife.Instance;
         if (life != null && life.Hud != null && life.Hud.Panel != null)
             Set(life.Hud.Panel, new Vector2(0.5f, 1f), new Vector2(0f, -(TouchLayout.MinTarget + 2f * TouchLayout.Gap) * i.Density / s), 1f);

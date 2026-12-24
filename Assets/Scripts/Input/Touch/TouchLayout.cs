@@ -63,7 +63,8 @@ public struct TouchPrefs
     public int steer;       // 0 slider, 1 buttons, 2 tilt
     public int chips;       // extra actions on screen now (0..4)
     public int ring;        // items on the open ring (0..8)
-    public bool chat;
+    public int page;        // ring page (a new page is drawn anew)
+    public bool chat, noView;
 }
 
 /// <summary>
@@ -181,7 +182,7 @@ public class TouchLayout
         float s = Dp(MinTarget), x = Safe.x + G + mini.w + G, y = Safe.Top - G - s;
         foreach (var b in new[] { TouchButton.Pause, TouchButton.View, TouchButton.Chat })
         {
-            if (b == TouchButton.Chat && !Prefs.chat) continue;
+            if (b == TouchButton.Chat && !Prefs.chat || b == TouchButton.View && Prefs.noView) continue;
             var r = new TouchRect(x, y, s, s);
             Put(b, Prefs.rtl ? Mirror(r) : r);
             x += s + G;
