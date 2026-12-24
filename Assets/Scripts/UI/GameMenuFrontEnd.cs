@@ -274,7 +274,7 @@ public partial class GameMenu
         foreach (var ch in GameModes.Challenges)
         {
             var c = ch;
-            rows.Add(MenuRow.Button(() => TwoLines(UiText.T(c.name), UiText.T(c.desc) + "  " + GameModes.GoalText(c)), () => { pending.challenge = c.id; Go(PageId.FarmName); }));
+            rows.Add(MenuRow.Button(() => TwoLines(UiText.T(c.name), GameModes.GoalText(c) + "\n" + UiText.T(c.desc)), () => { pending.challenge = c.id; Go(PageId.FarmName); }));
         }
         rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
         return rows;
@@ -356,7 +356,7 @@ public partial class GameMenu
             rows.Add(MenuRow.Button(() => UiText.T("Cancel"), () => { mp.CancelOnline(); }));
         }
         else if (NetSession.IsHost && mp.IsOnlineSession)
-            rows.Add(new MenuRow { label = () => TwoLines(UiText.T("Join code") + ":  <size=130%><b>" + JoinCodes.Pretty(mp.JoinCode) + "</b></size>", UiText.T("Friends choose Multiplayer > Join with a code")), enabled = () => false, height = 96f });
+            rows.Add(new MenuRow { label = () => TwoLines(Loc.Display(UiText.Raw("Join code") + ":  <size=130%><b>" + JoinCodes.Pretty(mp.JoinCode) + "</b></size>"), UiText.T("Friends choose Multiplayer > Join with a code")), enabled = () => false, height = 96f });
 
         bool online = OnlineAvailable;
         var hostOnline = new MenuRow { label = () => UiText.T("Host an online game"), confirm = () => Go(PageId.MpHost), enabled = () => online && CanStart };
@@ -452,7 +452,7 @@ public partial class GameMenu
             int at = i;
             rows.Add(MenuRow.Setting(() => Loc.Display(UiText.Raw("Character") + " " + (at + 1)), () => "<b>" + joinCode[at] + "</b>", d => joinCode[at] = JoinCodes.Step(joinCode[at], d)));
         }
-        rows.Add(MenuRow.Button(() => UiText.T("Join") + "  <b>" + JoinCodes.Pretty(PickedCode) + "</b>", JoinCodeGame));
+        rows.Add(MenuRow.Button(() => Loc.Display(UiText.Raw("Join") + "  <b>" + JoinCodes.Pretty(PickedCode) + "</b>"), JoinCodeGame));
         rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
         return rows;
     }
@@ -593,7 +593,7 @@ public partial class GameMenu
             int part = i;
             rows.Add(MenuRow.Setting(() => Loc.Display(UiText.Raw("Host address, part") + " " + (part + 1)), () => ip[part].ToString(), d => StepIp(part, d)));
         }
-        rows.Add(MenuRow.Button(() => UiText.T("Connect") + "  " + JoinAddress, JoinGame));
+        rows.Add(MenuRow.Button(() => Loc.Display(UiText.Raw("Connect") + "  " + JoinAddress), JoinGame));
         rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
         return rows;
     }

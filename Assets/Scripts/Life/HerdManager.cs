@@ -377,6 +377,7 @@ public class HerdManager : MonoBehaviour
     /// <summary>Sell one animal at its value. Returns money earned.</summary>
     public int Sell(AnimalRecord a)
     {
+        if (NetSession.HostOnly()) return 0;
         var eco = EconomyManager.Instance;
         if (a == null || eco == null || Find(a.uid) == null) return 0;
         int v = ValueOf(a);

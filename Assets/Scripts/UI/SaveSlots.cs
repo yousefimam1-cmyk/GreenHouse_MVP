@@ -166,7 +166,7 @@ public static class SaveSlots
     /// </summary>
     public static bool ReloadOwn()
     {
-        if (pendingBootstrap || SaveData.InSession) return false;
+        if (!ReloadAfterCoop || pendingBootstrap || SaveData.InSession) return false;
         SaveData.Flush(true);
         try { pendingOwn = File.Exists(SaveData.Path) ? File.ReadAllText(SaveData.Path) : null; }
         catch (Exception e) { Debug.LogWarning("[SaveSlots] Could not read the save: " + e.Message); pendingOwn = null; }
@@ -174,6 +174,9 @@ public static class SaveSlots
         Reload();
         return true;
     }
+
+    /// <summary>Headless tests share one world and switch this off.</summary>
+    public static bool ReloadAfterCoop = true;
 
     private static string pendingOwn;   // our save as it was when leaving; the old scene may still write to the file until it is gone
     private static void RestoreOwn()

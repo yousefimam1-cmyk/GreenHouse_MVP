@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 
 /// <summary>
 /// All keyboard reads of the cozy features in one place (C look, J book (journal), K learn, X place decor, 0-4 panel choices,
@@ -54,7 +55,7 @@ public static class CozyKeys
         return false;
     }
 
-    private static bool P(UnityEngine.InputSystem.Controls.ButtonControl b) => b != null && b.wasPressedThisFrame;
+    private static bool P(ButtonControl b) => b != null && b.wasPressedThisFrame;
 
     /// <summary>Panel text for the device in use: on a pad "[1]", a leading "1  " / "1)" and "[Esc]" become the pad's buttons.</summary>
     public static string PadLabels(string text)

@@ -811,6 +811,7 @@ static class Program
     {
         FakeEngine.ResourcesRoot = args[0];
         EventDirector.RandomEventsEnabled = false; // random farm events would make the core checks flaky; EventsFinTests turn them on
+        SaveSlots.ReloadAfterCoop = false;   // ReloadTests turns it on
         GameMenu.ShowOnStart = false;   // the main menu pauses the game; the UI section tests it on its own
         CutsceneDirector.AutoPlay = false; DaySummary.AutoShow = false;   // they hide the HUD / add a card; UxTests turns them on
         FarmLife.PassiveBonuses = false; // beauty / mastery bonuses would shift exact price and amount checks; FarmLifeTests turns them on

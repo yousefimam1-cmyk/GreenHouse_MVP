@@ -261,7 +261,9 @@ public class MenuList
             bool ink = sel && on && !hc;
             string num = i < 9 && r.iconImg == null ? "<color=" + (ink ? "#12141799" : UiTheme.MutedHex) + "><size=80%>" + (i + 1) + "</size></color>" : "";
             string lbl = r.label != null ? r.label() : "";
-            r.text.text = num == "" ? lbl : rtl ? lbl + "   " + num : num + "   " + lbl;
+            int nl = lbl.IndexOf('\n');
+            string head = nl < 0 ? lbl : lbl.Substring(0, nl), tail = nl < 0 ? "" : lbl.Substring(nl);
+            r.text.text = num == "" ? lbl : rtl ? head + "   " + num + tail : num + "   " + lbl;
             r.text.color = hc && sel ? Color.black : ink ? UiTheme.Ink : on ? UiTheme.Text : new Color(1f, 1f, 1f, hc ? 0.6f : 0.35f);
             if (!MenuKit.RowStyle(r.bg, sel, hc)) r.bg.color = hc ? (sel ? MenuKit.RowSelectedHighContrast : MenuKit.RowHighContrast) : sel ? MenuKit.RowSelected : MenuKit.RowColor;
             if (r.valueText != null) r.valueText.color = hc ? (sel ? Color.black : Color.white) : ink ? UiTheme.Ink : UiTheme.AccentHi;

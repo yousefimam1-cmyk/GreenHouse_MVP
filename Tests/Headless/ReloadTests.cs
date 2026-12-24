@@ -96,10 +96,13 @@ static class ReloadTests
         var eco = EconomyManager.Instance;
         eco.AddMoney(3000000);
         // own one or two of everything the shop sells
+        PanelsOnAPad();
         var ids = new List<string> { "feed", "capacity", "growth" };
         foreach (var c in eco.AvailableFieldCrops()) ids.Add("seed_" + c.id);
         foreach (var a in eco.Data.animals) ids.Add(a.id);
         ids.AddRange(ShopCatalog.Entries.Select(e => e.id));
+        var stars = ids.Where(x => ItemCard.IconFor(x) == "star" || !UiKit.HasIcon(ItemCard.IconFor(x))).ToList();
+        T.Check("Shop: every item has its own picture", stars.Count == 0, string.Join(", ", stars));
         for (int n = 0; n < 2; n++) foreach (var id in ids.ToList()) { try { eco.TryBuy(id); } catch (Exception e) { T.Check("Reload setup: buying " + id, false, e.Message); } }
         WorldClock.Instance.NextDay(); FakeEngine.Run(3f, 0.1f);
         WorldClock.Instance.NextDay(); FakeEngine.Run(3f, 0.1f);
@@ -119,7 +122,24 @@ static class ReloadTests
         var diff = Diff(a0, b0);
         Show("SAME", diff);
         T.Check("Reload: compared systems", a0.Count > 200, a0.Count + " fields, " + diff.Count + " differ");
+        SaveData.BeginSession();
+        string before = System.IO.File.ReadAllText(SaveSlots.SlotPath(2));
+        T.Check("Co-op guest: saving or autosaving never touches a slot", !SaveSlots.Save(2) && System.IO.File.ReadAllText(SaveSlots.SlotPath(2)) == before);
+        SaveData.EndSession();
+        T.Check("Shop notes: numbers get a meaning", ShopUI.Note("(3)") == "You have 3" && ShopUI.Note("(0/12)") == "You have 0 / 12" && ShopUI.Note("(180 SAR/day)") == "180 SAR/day" && ShopUI.Note("(2) 0.5 ha") == "You have 2  ·  0.5 ha" && ShopUI.Note("") == "", ShopUI.Note("(2) 0.5 ha"));
         RealReload(2);
+        // back from a friend's farm: our own farm comes back whole, whatever the guest session left in memory
+        SaveSlots.ReloadAfterCoop = true;
+        int seeds0 = EconomyManager.Instance.Seeds("wheat"), money2 = EconomyManager.Instance.Money;
+        MultiplayerManager.Instance.BeginClientSession();
+        EconomyManager.Instance.AddSeeds("wheat", 50); EconomyManager.Instance.AddMoney(7777);
+        UnityEngine.SceneManagement.SceneManager.Unload = FakeEngine.UnloadScene; UnityEngine.SceneManagement.SceneManager.Build = () => Program.BuildScene(false);
+        MultiplayerManager.Instance.EndClientSession();
+        UnityEngine.SceneManagement.SceneManager.Unload = UnityEngine.SceneManagement.SceneManager.Build = null;
+        for (int i = 0; i < 400 && LoadingScreen.Visible; i++) FakeEngine.Tick(0.1f);
+        FakeEngine.Run(8f, 0.1f);
+        SaveSlots.ReloadAfterCoop = false;
+        T.Check("Co-op guest: leaving loads our own farm again, nothing of the friend's stays", EconomyManager.Instance.Seeds("wheat") == seeds0 && EconomyManager.Instance.Money == money2 && !SaveData.InSession, EconomyManager.Instance.Seeds("wheat") + "/" + seeds0 + " " + EconomyManager.Instance.Money + "/" + money2);
         Show("FRESH", Diff(fresh, Digest())); Show("FRESH", Diff(freshStatic, Statics()));
     }
 
@@ -139,6 +159,29 @@ static class ReloadTests
             foreach (var kv in p.OrderByDescending(k => k.Value.worst).Take(8)) Console.WriteLine("    worst " + kv.Key + "  " + kv.Value.worst.ToString("F1") + " ms");
         }
         return perFrame;
+    }
+
+    // quest board, look, learn, book and utilities were keyboard only: opened with A, no way out with a controller
+    static void PanelsOnAPad()
+    {
+        var pad0 = UnityEngine.InputSystem.Gamepad.current;
+        var pad = new UnityEngine.InputSystem.Gamepad();
+        foreach (var f in typeof(UnityEngine.InputSystem.Gamepad).GetFields()) if (f.FieldType == typeof(UnityEngine.InputSystem.ButtonControl) && f.GetValue(pad) == null) f.SetValue(pad, new UnityEngine.InputSystem.ButtonControl());
+        UnityEngine.InputSystem.Gamepad.current = pad;
+        Action b = () => { FakeEngine.Tick(0.02f); pad.buttonEast.wasPressedThisFrame = true; FakeEngine.Tick(0.02f); pad.buttonEast.wasPressedThisFrame = false; FakeEngine.Tick(0.02f); };
+        var open = new List<string>();
+        foreach (var x in new (string, Action, Func<bool>)[] {
+            ("quests", () => DailyQuests.Instance.Open(), () => DailyQuests.Instance.Panel.IsOpen), ("look", () => AppearancePanel.Instance.Open(), () => AppearancePanel.Instance.Panel.IsOpen),
+            ("learn", () => LearnMode.Instance.Open(), () => LearnMode.Instance.Panel.IsOpen), ("book", () => CollectionBook.Instance.Open(), () => CollectionBook.Instance.Panel.IsOpen),
+            ("utilities", () => UtilitiesUI.Instance.Open(), () => UtilitiesUI.Instance.IsOpen), ("prices", () => FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Prices), () => FarmInfoScreen.Instance.Open != FarmInfoScreen.Page.None),
+            ("journal", () => FarmLifeScreen.Instance.Show(FarmLifeScreen.Tab.Overview), () => FarmLifeScreen.Instance.IsOpen), ("shop", () => ShopUI.Instance.Open(), () => ShopUI.Instance.IsOpen),
+            ("map", () => Minimap.Instance.SetFull(true), () => Minimap.Instance.FullOpen), ("photo mode", () => PhotoMode.Instance.Enter(), () => PhotoMode.Instance.Active) })
+        {
+            x.Item2(); bool was = x.Item3(); b();
+            if (!was || x.Item3()) open.Add(x.Item1 + (was ? "" : " (did not open)"));
+        }
+        T.Check("Controller: B closes every panel", open.Count == 0 && !UIManager.Instance.IsUIOpened, string.Join(", ", open));
+        UnityEngine.InputSystem.Gamepad.current = pad0;
     }
 
     static string Around(string a, string b)

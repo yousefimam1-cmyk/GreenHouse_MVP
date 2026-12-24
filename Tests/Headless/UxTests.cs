@@ -173,6 +173,19 @@ static class UxTests
         q.Add("", 0f, 1f); q.Add(null, 0f, 1f);
         T.Check("Toasts: empty messages are ignored", q.Count == 0);
 
+        Loc.SetLanguage(Language.Arabic);
+        {
+            var go = new GameObject("wrap"); var tm = go.AddComponent<TMPro.TextMeshProUGUI>(); tm.fontSize = 2f; tm.textWrappingMode = TMPro.TextWrappingModes.Normal;
+            var wrap = go.AddComponent<ArabicAutoWrap>(); typeof(ArabicAutoWrap).GetField("text", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(wrap, tm);
+            string line = ArabicShaper.Shape("خانة فارغة ابدأ مزرعة جديدة من هنا"); tm.text = line;
+            tm.rectTransform.sizeDelta = new Vector2(10f, 20f); wrap.Apply(); string narrow = tm.text;
+            tm.rectTransform.sizeDelta = new Vector2(900f, 20f); wrap.Apply();
+            T.Check("Wrap guard: text wrapped for the first narrow layout is unwrapped when the box gets its real width", narrow.Contains("\n") && tm.text == line, narrow.Replace("\n", "|") + " / " + tm.text);
+            string over = MainMenuScene.OverviewText();
+            UnityEngine.Object.Destroy(go);
+        }
+        Loc.SetLanguage(Language.English);
+
         Console.WriteLine("UX: prompt, labels, one urgent line");
         var parts = KeyPrompt.Parse("[E] Plant Wheat   [Q] Field details");
         T.Check("Prompt: keys become caps, words stay words", parts.Count == 4 && parts[0].key && parts[0].text == "E" && !parts[1].key && parts[1].text == "Plant Wheat" && parts[2].key && parts[2].text == "Q" && parts[3].text == "Field details");

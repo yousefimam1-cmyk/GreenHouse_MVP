@@ -90,8 +90,7 @@ public class GameModeDirector : MonoBehaviour
         sb.Append("<size=150%><b>").Append(Loc.T(c.name)).Append("</b></size>\n\n");
         sb.Append(won ? "<color=#9BE07A>" + Loc.T("Challenge complete!") + "</color>" : "<color=#FF8A70>" + Loc.T("Challenge failed") + "</color>").Append('\n');
         sb.Append(GameModes.GoalText(c)).Append('\n');
-        sb.Append(Loc.T("Money")).Append(": ").Append(money.ToString("N0")).Append(' ').Append(Loc.T("SAR")).Append("   ")
-          .Append(Loc.T("Days used: {0}", used)).Append('\n');
+        sb.Append(Loc.Display(Loc.Raw("Money") + ": " + money.ToString("N0") + " " + Loc.Raw("SAR") + "   " + string.Format(Loc.Raw("Days used: {0}"), used))).Append('\n');
         sb.Append("\n<size=70%><color=#FFFFFF99>").Append(Loc.T("Keep farming as long as you like")).Append("</color></size>");
         return sb.ToString();
     }
@@ -100,11 +99,11 @@ public class GameModeDirector : MonoBehaviour
     {
         var c = GameModes.CurrentChallenge;
         if (c == null) return GameModes.UnlimitedMoney ? Loc.T("Free play - unlimited money") : null;
-        if (GameModes.Result == 1) return Loc.T(c.name) + ": " + Loc.T("Challenge complete!");
-        if (GameModes.Result == 2) return Loc.T(c.name) + ": " + Loc.T("Challenge failed");
+        if (GameModes.Result == 1) return Loc.Display(Loc.Raw(c.name) + ": " + Loc.Raw("Challenge complete!"));
+        if (GameModes.Result == 2) return Loc.Display(Loc.Raw(c.name) + ": " + Loc.Raw("Challenge failed"));
         int money = EconomyManager.Instance != null ? EconomyManager.Instance.Money : 0;
         int day = WorldClock.Instance != null ? WorldClock.Instance.Day : 1;
         int left = Mathf.Max(0, GameModes.DeadlineDay - day + 1);
-        return Loc.T(c.name) + ": " + money.ToString("N0") + " / " + c.goal.ToString("N0") + "  -  " + Loc.T("{0} days left", left);
+        return Loc.Display(Loc.Raw(c.name) + ": " + money.ToString("N0") + " / " + c.goal.ToString("N0") + "  -  " + string.Format(Loc.Raw("{0} days left"), left));
     }
 }
