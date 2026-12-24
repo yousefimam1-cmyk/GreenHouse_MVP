@@ -11,16 +11,17 @@ act=$(adb shell cmd package resolve-activity --brief -c android.intent.category.
 echo "start $act" | tee -a "$out/smoke.txt"
 timeout 120 adb shell am start -W -n "$act" 2>&1 | tee -a "$out/smoke.txt"
 alive=1
-for i in $(seq 1 24); do
+for i in $(seq 1 34); do
   sleep 20
   pid=$(adb shell pidof $pkg | tr -d '\r')
   echo "$((i*20)) s: pid ${pid:-GONE}" | tee -a "$out/smoke.txt"
   [ -n "$pid" ] || { alive=0; break; }
-  case $i in 2|5|7|8|10|12|14|15|17|20|22|24) timeout 60 adb exec-out screencap -p > "$out/s$(printf %03d $((i*20))).png";; esac
-  # title: tap; then Career, the first slot and what follows it: always the first row (screen 2400 x 1080, long presses: few frames a second)
-  case $i in 6|9|11|13) if [ $i = 6 ]; then y=700; else y=330; fi; adb shell input swipe 700 $y 701 $((y+1)) 900;; esac
-  # in the farm: walk forward with the left stick, look right with the other thumb
-  case $i in 18|19) adb shell input swipe 300 750 300 600 6000;; 21) adb shell input swipe 1500 500 1900 500 1500;; esac
+  case $i in 2|4|9|11|13|15|18|21|24|26|29|32|34) timeout 60 adb exec-out screencap -p > "$out/s$(printf %03d $((i*20))).png";; esac
+  # title: tap; then Career, first slot, Campaign, first map and what follows: always the first row (screen 2400 x 1080, long presses: few
+  # frames a second). Extra presses in the farm only touch the look area.
+  case $i in 5) adb shell input swipe 700 700 701 701 900;; 6|7|8|9|10|11|12) adb shell input swipe 700 320 701 321 900;; esac
+  # in the farm: walk forward with the left stick, then look right with the other thumb
+  case $i in 22|23|25) adb shell input swipe 500 890 500 740 8000;; 27|30) adb shell input swipe 1400 500 1900 500 1500;; esac
 done
 adb shell 'cat /data/anr/* 2>/dev/null' | head -200 > "$out/anr.txt"
 adb shell dumpsys meminfo $pkg > "$out/meminfo.txt" 2>&1
