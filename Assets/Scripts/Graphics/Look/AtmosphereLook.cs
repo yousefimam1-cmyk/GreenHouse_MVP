@@ -120,6 +120,9 @@ public class AtmosphereLook : MonoBehaviour
     // ------------------------------------------------------------------ sky
     private void InstallSky()
     {
+        // HDRP draws and lights from its own sky (HdrpLook). A legacy skybox here only feeds Unity's built-in ambient probe,
+        // which then overwrote HDRP's (hundreds instead of 0.07: white frames in the middle of play).
+        if (Rp.IsHdrp) return;
         var src = Resources.Load<Material>(SkyMaterial);
         if (src == null || src.shader == null || !src.shader.isSupported) return;
         originalSky = RenderSettings.skybox;
@@ -185,6 +188,7 @@ public class AtmosphereLook : MonoBehaviour
     /// <summary>Ultra: swap the procedural sky for the HDRI photo sky (real clouds); other presets keep the procedural one.</summary>
     private void SetHdriSky(bool on)
     {
+        if (Rp.IsHdrp) return;   // legacy skybox swap: not on HDRP
         if (on == HdriActive) return;
         if (on)
         {

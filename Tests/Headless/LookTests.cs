@@ -255,7 +255,7 @@ static class LookTests
         T.Check("Look: Ultra / High / Medium / Low names have Arabic", GraphicsEnhancer.PresetNames.All(n => Loc.HasTranslation(n)) && Loc.HasTranslation(GameSettings.PresetName(3)));
 
         // ---- sky, ambient, wind, wet ground
-        T.Check("Look: procedural sky installed (sun disk follows the sun)", atmo.SkyInstalled && RenderSettings.skybox != null && RenderSettings.skybox.shader.name == "Skybox/Procedural");
+        T.Check("Look: legacy procedural sky only without HDRP (on HDRP it fed a wrong ambient probe)", Rp.IsHdrp ? !atmo.SkyInstalled : atmo.SkyInstalled && RenderSettings.skybox != null && RenderSettings.skybox.shader.name == "Skybox/Procedural");
         int env0 = DynamicGI.Updates;
         FakeEngine.Run(10f, 0.5f);
         T.Check("Look: on HDRP the legacy ambient re-bake never runs (it overwrote the sky ambient: white picture after loading)", Rp.IsHdrp ? DynamicGI.Updates == env0 && atmo.EnvironmentUpdates == 0 : DynamicGI.Updates > env0 || atmo.EnvironmentUpdates > 0, DynamicGI.Updates + "");
