@@ -13,7 +13,7 @@ using UnityEngine.UI;
 /// R = turn 90°, F = material (or one part / whole building), Q = style, X = snapping, PageUp / PageDown = higher /
 /// lower, arrows = part / group, 1-7 = tool, Backspace = undo (Shift: redo), Esc = close.
 /// Gamepad: A do, B close, X turn, Y material, LB / RB part, D-pad left / right tool, up / down group, left stick press
-/// undo, right stick press snapping, LT / RT lower / higher. Touch: buttons on the panel. Every action is a public
+/// undo, right stick press snapping, LT / RT lower / higher. Touch: the big button, small ones and the ring (TouchControls). Every action is a public
 /// method, so the three share one path.
 /// </summary>
 [MazraaSystem(67)]
@@ -47,7 +47,8 @@ public class BuildMode : MonoBehaviour
     private int openedFrame, movingUid;
     private float refresh, planTimer, repeat;
     private Vector3 lastPlaced = new Vector3(0f, -9999f, 0f);
-    private Canvas canvas, touchCanvas;
+    private Canvas canvas;
+    private RectTransform panelRt, toolRow;
     private TextMeshProUGUI text, status;
     private readonly List<Image> toolButtons = new List<Image>();
     private readonly List<TextMeshProUGUI> labels = new List<TextMeshProUGUI>();
@@ -59,7 +60,7 @@ public class BuildMode : MonoBehaviour
     private int planShown = -1;
 
     private void Awake() { Instance = this; }
-    private void OnDestroy() { if (Instance == this) Instance = null; if (ghost != null) Destroy(ghost); if (mark != null) Destroy(mark); }
+    private void OnDestroy() { TouchPrompt.Remove(TouchKeysNow); if (Instance == this) Instance = null; if (ghost != null) Destroy(ghost); if (mark != null) Destroy(mark); }
 
     private void Start()
     {
@@ -67,7 +68,7 @@ public class BuildMode : MonoBehaviour
         if (BuildData.Parts.Length > 0) Part = BuildData.Parts[0];
         Kit = Regions.CurrentId == "nile_delta" ? 1 : 0;
         MakePanel();
-        MakeTouchButton();
+        TouchPrompt.Add(TouchKeysNow);
     }
 
     // ------------------------------------------------------------------ open / close
@@ -97,7 +98,6 @@ public class BuildMode : MonoBehaviour
     private void Update()
     {
         var kb = Keyboard.current; var pad = Gamepad.current;
-        if (touchCanvas != null) Show(touchCanvas.gameObject, !open && TouchOn && Vehicle.Current == null && !Busy);
         if (!open)
         {
             if (Busy || Vehicle.Current != null || CozyFx.Player == null || !CozyFx.Player.gameObject.activeInHierarchy) return;
@@ -131,6 +131,7 @@ public class BuildMode : MonoBehaviour
             if (K(kb.backspaceKey)) { if (shift) Redo(); else Undo(); }
             if (K(kb.enterKey) || K(kb.numpadEnterKey)) Do();
             if (K(kb.vKey) && Current == Tool.Blueprint) ImportCode(GUIUtility.systemCopyBuffer);
+            held = H(kb.enterKey);
             int d = MenuNav.Digit();
             if (d >= 0 && d < ToolNames.Length) SetTool((Tool)d);
         }
@@ -141,7 +142,7 @@ public class BuildMode : MonoBehaviour
             bool ui = TouchOn;   // on a phone taps reach the panel buttons, not the world
             if (!ui && mouse.leftButton.wasPressedThisFrame) Do();
             if (!ui && mouse.rightButton.wasPressedThisFrame) Pick();
-            held = !ui && mouse.leftButton.isPressed;
+            held |= !ui && mouse.leftButton.isPressed;
         }
         if (pad != null)
         {
@@ -425,27 +426,23 @@ public class BuildMode : MonoBehaviour
     {
         canvas = MenuKit.Canvas("Build UI", transform, 57);
         var panel = MenuKit.Panel("Panel", canvas.transform, 1080f);
+        panelRt = panel;
         panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 0f);
         panel.anchoredPosition = new Vector2(0f, 18f);
-        Row(panel, 46f, r => { for (int i = 0; i < ToolNames.Length; i++) { int t = i; toolButtons.Add(Key(r, ToolNames[i], (i + 1) + " ", () => SetTool((Tool)t))); } });
+        toolRow = Row(panel, 46f, r => { for (int i = 0; i < ToolNames.Length; i++) { int t = i; toolButtons.Add(Key(r, ToolNames[i], (i + 1) + " ", () => SetTool((Tool)t))); } });
         text = MenuKit.Text(panel, 24f, UiTheme.Text);
         status = MenuKit.Text(panel, 24f, UiTheme.Good, "Status");
-        if (TouchOn)
-        {
-            Row(panel, 62f, r => { Key(r, "Group", "", () => NextGroup(1)); Key(r, "Back", "", () => NextPart(-1)); Key(r, "Next", "", () => NextPart(1)); Key(r, "Turn", "", () => TurnBy(Snapping ? 90f : 15f)); Key(r, "Lower", "", () => Raise(-1)); Key(r, "Higher", "", () => Raise(1)); });
-            Row(panel, 62f, r => { Key(r, "Material", "", NextMaterial); Key(r, "Style", "", NextStyle); Key(r, "Snapping", "", ToggleSnap); Key(r, "Pick", "", Pick); Key(r, "Undo", "", Undo); Key(r, "Close", "", Close); });
-            Row(panel, 84f, r => Key(r, "Do it", "", Do));
-        }
         canvas.gameObject.SetActive(false);
     }
 
-    private static void Row(Transform panel, float height, System.Action<RectTransform> fill)
+    private static RectTransform Row(Transform panel, float height, System.Action<RectTransform> fill)
     {
         var rt = MenuKit.Rect("Row", panel, typeof(HorizontalLayoutGroup), typeof(LayoutElement));
         var h = rt.GetComponent<HorizontalLayoutGroup>();
         h.spacing = 8f; h.childControlWidth = h.childControlHeight = true; h.childForceExpandWidth = h.childForceExpandHeight = true;
         rt.GetComponent<LayoutElement>().preferredHeight = height;
         fill(rt);
+        return rt;
     }
 
     private Image Key(RectTransform row, string label, string prefix, System.Action act)
@@ -458,19 +455,20 @@ public class BuildMode : MonoBehaviour
         return bg;
     }
 
-    private void MakeTouchButton()
+    private static string L(string key, string words) => Loc.Display("[" + key + "] " + Loc.Raw(words)) + "\n";
+    /// <summary>Touch: the big button and the small ones (TouchControls); everything else is in its ring.</summary>
+    private string TouchKeysNow()
     {
-        if (!TouchOn) return;
-        touchCanvas = MenuKit.Canvas("Build touch button", transform, 41);
-        MenuKit.Button(touchCanvas.transform, "Build", Open, out var bg);
-        var rt = bg.rectTransform; rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 1f); rt.anchoredPosition = new Vector2(-170f, -46f); rt.sizeDelta = new Vector2(150f, 84f);
-        var t = MenuKit.Text(bg.transform, 26f, UiTheme.Text); t.alignment = TextAlignmentOptions.Center; MenuKit.Stretch(t.rectTransform);
-        labels.Add(t); labelKeys.Add("|Build");
+        if (!open) return null;
+        return L("Enter", "Do it") + L("RightArrow", "Next") + L("R", "Turn") + L("Backspace", "Undo") + L("Esc", "Close");
     }
+    /// <summary>The info card (TouchUi puts it above the thumbs).</summary>
+    public RectTransform Panel => panelRt;
 
     private void Refresh()
     {
         if (text == null || !open) return;
+        Show(toolRow.gameObject, !TouchOn);   // a phone picks the tool from the ring
         for (int i = 0; i < labels.Count; i++)
         {
             int c = labelKeys[i].IndexOf('|');

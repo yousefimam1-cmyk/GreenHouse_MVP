@@ -224,19 +224,21 @@ public class TouchControls : MonoBehaviour
         }
         else
         {
-            if (CardShown()) Merge(Loc.T("[Enter] Continue"), rtl);
             Merge(TouchPrompt.FromSources(), rtl);
             if (Vehicle.Current != null)
             {
                 Merge(VehiclePrompt(), rtl);
+                if (CardShown()) Merge(Loc.T("[Enter] Continue"), rtl);
             }
             else
             {
-                string p = InteractionController.CurrentPrompt;
+                bool own = !string.IsNullOrEmpty(TouchPrompt.FromSources());   // building: only its own buttons
+                string p = own ? null : InteractionController.CurrentPrompt;
                 Merge(p, rtl);
                 detail = p != null && p.IndexOf('\n') > 0;
-                if (string.IsNullOrEmpty(TouchPrompt.FromSources())) Merge(HudLines.Top(), rtl);   // while building, only building
-                Lead();
+                if (!own) Merge(HudLines.Top(), rtl);
+                if (CardShown()) Merge(Loc.T("[Enter] Continue"), rtl);   // a card waits: never in front of what the hands are doing
+                if (!own) Lead();
             }
         }
         bool same = merged.Count == Actions.Count;
@@ -267,7 +269,7 @@ public class TouchControls : MonoBehaviour
         bool tool = life != null && life.Tool != HandTool.Hands;
         if (merged.Count == 0 && tool) merged.Add(new TouchAction { token = "Z", label = Loc.T(HandTools.Key(life.Tool)) });
         // nothing to use: a waiting E keeps the button's place, greyed out, so the small ones do not jump
-        else if (merged.Count == 0 || merged[0].token != "E" && merged[0].token != "Enter" && TouchPrompt.FromSources() == null) merged.Insert(0, new TouchAction { token = "", label = "" });
+        else if (merged.Count == 0 || merged[0].token != "E" && merged[0].token != "Enter") merged.Insert(0, new TouchAction { token = "", label = "" });
     }
 
     private static bool CardShown()
@@ -353,7 +355,7 @@ public class TouchControls : MonoBehaviour
             case TouchButton.Run: if (e == TouchCore.Event.Down) runLatch = !runLatch; return;
             case TouchButton.Tool:
                 var life = PlayerLife.Instance;
-                if (e == TouchCore.Event.Hold || (e == TouchCore.Event.Tap && (life == null || life.Tool == HandTool.Hands))) OpenRing();
+                if (e == TouchCore.Event.Hold || (e == TouchCore.Event.Tap && (BuildMode.IsOpen || life == null || life.Tool == HandTool.Hands))) OpenRing();
                 else if (e == TouchCore.Event.Tap) TouchKeys.Tap(TouchKeys.Of(GameAction.UseTool));
                 return;
             case TouchButton.Wheel: if (e == TouchCore.Event.Tap) OpenRing(); return;
@@ -394,7 +396,7 @@ public class TouchControls : MonoBehaviour
 
     // ================================================================== ring (tools, vehicle switches, more)
 
-    private struct RingItem { public string label, icon; public HandTool tool; public bool isTool; public GameAction action; public bool isAction; public Key key; public bool more; }
+    private struct RingItem { public string label, icon; public HandTool tool; public bool isTool; public GameAction action; public bool isAction; public Key key; public bool more; public System.Action act; }
     private static RingItem T(HandTool t, string icon) => new RingItem { label = HandTools.Key(t), icon = icon, tool = t, isTool = true };
     private static RingItem A(string label, GameAction a, string icon) => new RingItem { label = label, icon = icon, action = a, isAction = true };
     private static RingItem R(string label, Key k, string icon) => new RingItem { label = label, icon = icon, key = k };
@@ -419,12 +421,20 @@ public class TouchControls : MonoBehaviour
             A("4WD", GameAction.Traction, "settings"), A("Reset / tow", GameAction.VehicleAction, "poi_workshop"), A("Next vehicle", GameAction.SwitchVehicle, "vehicle_truck"), More),
         Ring(A("GPS line", GameAction.LaneAssist, "compass"), N("Horn", "Horn", "audio"), N("Lights", "VehicleLights", "weather_sun"), N("Radio", "Radio", "audio"), N("Trailer", "HitchTrailer", "implement_trailer")),
     };
-    private RingItem[] RingItems { get { var r = Vehicle.Current != null ? DriveRings : FootRings; return r[Mathf.Clamp(ringPage, 0, r.Length - 1)]; } }
+    private static RingItem B(string label, string icon, System.Action<BuildMode> act) => new RingItem { label = label, icon = icon, act = () => { if (BuildMode.Instance != null) act(BuildMode.Instance); } };
+    private static RingItem Tool(int i, string icon) => B(BuildMode.ToolNames[i], icon, m => m.SetTool((BuildMode.Tool)i));
+    private static readonly RingItem[][] BuildRings =
+    {
+        Ring(B("Group", "sort", m => m.NextGroup(1)), B("Back", "arrow_left", m => m.NextPart(-1)), B("Material", "implement_plow", m => m.NextMaterial()), B("Style", "star", m => m.NextStyle()),
+            B("Higher", "arrow_up", m => m.Raise(1)), B("Lower", "arrow_down", m => m.Raise(-1)), B("Pick", "search", m => m.Pick()), More),
+        Ring(Tool(0, "poi_home"), Tool(1, "arrow_right"), Tool(2, "plus"), Tool(3, "poi_workshop"), Tool(4, "trash"), Tool(5, "save"), Tool(6, "journal"), B("Snapping", "pin", m => m.ToggleSnap())),
+    };
+    private RingItem[] RingItems { get { var r = BuildMode.IsOpen ? BuildRings : Vehicle.Current != null ? DriveRings : FootRings; return r[Mathf.Clamp(ringPage, 0, r.Length - 1)]; } }
     private int RingCount => RingItems.Length;
     /// <summary>English names on the rings (Arabic check in tests).</summary>
     public static IEnumerable<string> RingLabels()
     {
-        foreach (var set in new[] { FootRings, DriveRings }) foreach (var page in set) foreach (var r in page) yield return r.label;
+        foreach (var set in new[] { FootRings, DriveRings, BuildRings }) foreach (var page in set) foreach (var r in page) yield return r.label;
         foreach (var s in new[] { "Build", "Craft", "Horn", "Lights", "Radio", "Trailer" }) yield return s;
     }
 
@@ -440,7 +450,8 @@ public class TouchControls : MonoBehaviour
         var r = RingItems[i];
         if (r.more) { ringPage++; return; }   // Relayout draws the next page
         ring = false;
-        if (r.isTool) { if (PlayerLife.Instance != null) PlayerLife.Instance.SetTool(r.tool); }
+        if (r.act != null) r.act();
+        else if (r.isTool) { if (PlayerLife.Instance != null) PlayerLife.Instance.SetTool(r.tool); }
         else pendingKey = r.isAction ? TouchKeys.Of(r.action) : r.key;   // pressed once the ring is gone
     }
     private Key pendingKey = Key.None;
@@ -700,7 +711,7 @@ public class TouchControls : MonoBehaviour
             v.rt.sizeDelta = new Vector2(r.w, r.h);
             v.bg.raycastTarget = overUi;   // a row under a pad button is not clicked too
             bool isRing = b >= TouchButton.Ring0;
-            string icon = isRing ? RingItems[Mathf.Min(b - TouchButton.Ring0, RingCount - 1)].icon : b == TouchButton.Tool ? ToolIcon() : IconOf(b);
+            string icon = isRing ? RingItems[Mathf.Min(b - TouchButton.Ring0, RingCount - 1)].icon : b == TouchButton.Tool ? (BuildMode.IsOpen ? "settings" : ToolIcon()) : IconOf(b);
             string label = LabelOf(b);
             if (v.iconName != icon) { v.iconName = icon; if (icon != null) UiKit.SetIcon(v.icon, icon, UiTheme.Text); else v.icon.enabled = false; }
             float s = Mathf.Min(r.w, r.h) * (isRing ? 0.4f : 0.5f);
