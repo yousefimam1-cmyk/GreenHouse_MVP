@@ -151,6 +151,10 @@ public class HdrpLook : MonoBehaviour
         clouds.cloudPreset = VolumetricClouds.CloudPresets.Sparse;
         clouds.densityMultiplier.overrideState = true; clouds.shapeFactor.overrideState = true; clouds.erosionFactor.overrideState = true;
         clouds.shapeScale.overrideState = true; clouds.erosionScale.overrideState = true;
+        // The clouds are drawn into the sky that makes the ambient light, and were themselves lit by that ambient light: a loop.
+        // Below a gain of 1 it settles; a kick (a scene reload, a brighter ambient setting) made it run away, the ambient probe
+        // went to ~2500 times its value and the whole picture turned white and stayed white. Clouds take sun light only.
+        clouds.ambientLightProbeDimmer.Override(0f);
 
         fog = profile.Add<Fog>(true);
         fog.enabled.Override(true);
