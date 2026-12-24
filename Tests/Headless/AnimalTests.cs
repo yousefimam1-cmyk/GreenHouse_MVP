@@ -162,7 +162,7 @@ static class AnimalTests
     {
         var player = CozyFx.Player; var life = PlayerLife.Instance; if (player == null || AnimalRide.Instance == null) { T.Check("Ride: player and system there", false); return; }
         var horse = UnityEngine.Object.FindObjectsByType<Actor>(FindObjectsSortMode.None).FirstOrDefault(a => a.Body != null && a.Body.Species.id == "horse"); T.Check("The farm has a horse", horse != null); if (horse == null) return;
-        if (life.Carried != null) life.ToggleCarry(); Vector3 back = player.position; var fpc = player.GetComponent<StarterAssets.FirstPersonController>(); float drop = fpc != null ? fpc.CrouchDrop : 0f;
+        if (life.Carried != null) life.ToggleCarry(); Vector3 back = player.position; var fpc = player.GetComponent<StarterAssets.FirstPersonController>() ?? player.gameObject.AddComponent<StarterAssets.FirstPersonController>(); float drop = fpc != null ? fpc.CrouchDrop : 0f;
         T.Check("Get on the horse", AnimalRide.Mount(horse) && AnimalRide.Riding && !horse.enabled); FakeEngine.Run(0.2f, 0.05f);
         T.Check("In the saddle: higher and faster", fpc.CrouchDrop < -0.4f && PlayerLife.SpeedFactor > 1.2f && PlayerLife.Crouching && !PlayerLife.JumpAllowed);
         for (int i = 0; i < 40; i++) { player.position = player.position + new Vector3(0.25f, 0f, 0f); FakeEngine.Run(0.05f, 0.05f); }

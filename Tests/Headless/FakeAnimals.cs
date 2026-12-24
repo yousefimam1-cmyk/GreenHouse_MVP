@@ -10,6 +10,8 @@ namespace UnityEngine
     public static partial class Mathf { public static float Acos(float v) => (float)Math.Acos(v); }
 }
 
+namespace StarterAssets { public partial class FirstPersonController : MonoBehaviour { public float CrouchDrop = 0.7f; } }
+
 /// <summary>Skeletons of the animal models (Tests/Headless/AnimalRigs.json, written by Tools/blender/animals/bake.py) as transforms.</summary>
 public static class AnimalRigs
 {
