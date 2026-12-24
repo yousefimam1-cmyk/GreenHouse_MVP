@@ -16,8 +16,8 @@ EMISSIVE = math.pi          # Rp.EmissiveScale = 1 / pi on HDRP
 OVERLAY, MOBILE = 'MobileOverlay/Assets/Mobile', 'Assets/Mobile'
 FOLIAGE = {'FoliageFallback', 'LeavesAcacia', 'LeavesEucalyptus', 'LeavesSidr', 'PalmFrond', 'GrassGreen', 'GrassDry'}
 LOOK = 'Assets/Resources/Look/Materials/'
-# not used on phones: Ultra's 2K set (no phone runs Ultra), the disabled photo sky, HDRP's own files
-DROP = ['Assets/Resources/Look/Textures2K', LOOK + 'SkyHDRI.mat', 'Assets/ThirdParty/PolyHavenSky', 'Assets/Settings/HDRP', 'Assets/HDRPDefaultResources',
+# not used on phones: Ultra's 2K set (no phone runs Ultra), the disabled photo sky, HDRP's own files, demo packs nothing refers to
+DROP = ['Assets/Resources/Look/Textures2K', LOOK + 'SkyHDRI.mat', 'Assets/ThirdParty/PolyHavenSky', 'Assets/Settings/HDRP', 'Assets/HDRPDefaultResources', 'Assets/TerrainDemoScene_URP', 'Assets/Fantasy Skybox FREE',
         'Assets/TextMesh Pro/Shaders/TMP_SDF-HDRP LIT.shadergraph', 'Assets/TextMesh Pro/Shaders/TMP_SDF-HDRP UNLIT.shadergraph']
 ASTC = {'5x5': 49, '6x6': 50, '8x8': 51}
 ASTC_BITS = {49: 128 / 25, 50: 128 / 36, 51: 2.0}

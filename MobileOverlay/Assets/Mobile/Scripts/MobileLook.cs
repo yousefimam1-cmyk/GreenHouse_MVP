@@ -1,6 +1,6 @@
 #if MAZRAA_URP
 using System.Collections.Generic;
-using Unity.Collections;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -72,8 +72,15 @@ public class MobileLook : MonoBehaviour
         go.AddComponent<MobileBlobShadows>();
     }
 
+    private ProfilerRecorder draws, passes, triangles, memory;
+    private float logTimer = 15f;
+
     private void OnEnable()
     {
+        draws = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
+        passes = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count");
+        triangles = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
+        memory = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "System Used Memory");
         RenderPipelineManager.beginContextRendering += BeginDraw;
         RenderPipelineManager.endContextRendering += EndDraw;
         Application.lowMemory += OnLowMemory;
@@ -85,6 +92,18 @@ public class MobileLook : MonoBehaviour
         RenderPipelineManager.endContextRendering -= EndDraw;
         Application.lowMemory -= OnLowMemory;
         RestoreFog();
+        draws.Dispose(); passes.Dispose(); triangles.Dispose(); memory.Dispose();
+    }
+
+    /// <summary>One line every 30 s in the player log / logcat: what the budgets in MobileTier are checked against.</summary>
+    private void LogStats()
+    {
+        logTimer -= Time.unscaledDeltaTime;
+        if (logTimer > 0f) return;
+        logTimer = 30f;
+        var cull = GetComponent<MobileCuller>();
+        Debug.Log("[Mazraa mobile] tier " + MobileTier.Current + " lines " + SceneLines + " draws " + draws.LastValue + " setpass " + passes.LastValue + " tris " + triangles.LastValue
+            + " memory " + memory.LastValue / 1048576 + " MB culled " + (cull != null ? cull.Culled : 0));
     }
 
     private void OnDestroy() { if (Instance == this) Instance = null; if (sky != null) Destroy(sky); if (reflection != null) Destroy(reflection); }
@@ -149,21 +168,19 @@ public class MobileLook : MonoBehaviour
             {
                 var c = list[i];
                 if (c == null || !c.active) continue;
-                switch (c)
+                if (c is H.Exposure ex) { f.ev = L(ex.fixedExposure, f.ev, w); f.comp = L(ex.compensation, f.comp, w); }
+                else if (c is H.ColorAdjustments ca) { f.postEv = L(ca.postExposure, f.postEv, w); f.contrast = L(ca.contrast, f.contrast, w); f.saturation = L(ca.saturation, f.saturation, w); f.filter = L(ca.colorFilter, f.filter, w); }
+                else if (c is H.WhiteBalance wb) { f.temperature = L(wb.temperature, f.temperature, w); f.wbTint = L(wb.tint, f.wbTint, w); }
+                else if (c is H.Bloom bl) { f.bloom = L(bl.intensity, f.bloom, w); f.bloomThreshold = L(bl.threshold, f.bloomThreshold, w); f.bloomScatter = L(bl.scatter, f.bloomScatter, w); }
+                else if (c is H.Vignette vi) { f.vignette = L(vi.intensity, f.vignette, w); f.vignetteSmooth = L(vi.smoothness, f.vignetteSmooth, w); }
+                else if (c is H.ShadowsMidtonesHighlights sm) { f.shadows = L(sm.shadows, f.shadows, w); f.midtones = L(sm.midtones, f.midtones, w); f.highlights = L(sm.highlights, f.highlights, w); }
+                else if (c is H.GradientSky gs) { f.top = L(gs.top, f.top, w); f.mid = L(gs.middle, f.mid, w); f.low = L(gs.bottom, f.low, w); }
+                else if (c is H.Fog fo) { if (fo.enabled.overrideState) f.fog = fo.enabled.value; f.fogPath = L(fo.meanFreePath, f.fogPath, w); f.fogTint = L(fo.tint, f.fogTint, w); }
+                else if (c is H.IndirectLightingController il) { f.ambient = L(il.indirectDiffuseLightingMultiplier, f.ambient, w); f.reflect = L(il.reflectionLightingMultiplier, f.reflect, w); }
+                else if (c is H.VolumetricClouds vc)
                 {
-                    case H.Exposure e: f.ev = L(e.fixedExposure, f.ev, w); f.comp = L(e.compensation, f.comp, w); break;
-                    case H.ColorAdjustments a:
-                        f.postEv = L(a.postExposure, f.postEv, w); f.contrast = L(a.contrast, f.contrast, w); f.saturation = L(a.saturation, f.saturation, w); f.filter = L(a.colorFilter, f.filter, w); break;
-                    case H.WhiteBalance b: f.temperature = L(b.temperature, f.temperature, w); f.wbTint = L(b.tint, f.wbTint, w); break;
-                    case H.Bloom b: f.bloom = L(b.intensity, f.bloom, w); f.bloomThreshold = L(b.threshold, f.bloomThreshold, w); f.bloomScatter = L(b.scatter, f.bloomScatter, w); break;
-                    case H.Vignette g: f.vignette = L(g.intensity, f.vignette, w); f.vignetteSmooth = L(g.smoothness, f.vignetteSmooth, w); break;
-                    case H.ShadowsMidtonesHighlights s: f.shadows = L(s.shadows, f.shadows, w); f.midtones = L(s.midtones, f.midtones, w); f.highlights = L(s.highlights, f.highlights, w); break;
-                    case H.GradientSky g: f.top = L(g.top, f.top, w); f.mid = L(g.middle, f.mid, w); f.low = L(g.bottom, f.low, w); break;
-                    case H.Fog g: if (g.enabled.overrideState) f.fog = g.enabled.value; f.fogPath = L(g.meanFreePath, f.fogPath, w); f.fogTint = L(g.tint, f.fogTint, w); break;
-                    case H.IndirectLightingController n: f.ambient = L(n.indirectDiffuseLightingMultiplier, f.ambient, w); f.reflect = L(n.reflectionLightingMultiplier, f.reflect, w); break;
-                    case H.VolumetricClouds k:
-                        f.clouds = k.enable.value;
-                        f.cloudCover = k.cloudPreset == H.VolumetricClouds.CloudPresets.Sparse ? 0.35f : k.cloudPreset == H.VolumetricClouds.CloudPresets.Cloudy ? 0.6f : 0.95f; break;
+                    f.clouds = vc.enable.value;
+                    f.cloudCover = vc.cloudPreset == H.VolumetricClouds.CloudPresets.Sparse ? 0.35f : vc.cloudPreset == H.VolumetricClouds.CloudPresets.Cloudy ? 0.6f : 0.95f;
                 }
             }
         }
@@ -186,6 +203,7 @@ public class MobileLook : MonoBehaviour
         ApplyGrade();
         ApplySkyAndLight();
         Govern();
+        LogStats();
         if (slow) { ApplyLimits(); ApplyCameras(); ApplyTerrains(); }
     }
 
@@ -350,6 +368,7 @@ public class MobileLook : MonoBehaviour
             if (t == null) continue;
             if (t.heightmapPixelError < lim.pixelError) t.heightmapPixelError = lim.pixelError;
             if (t.basemapDistance > lim.basemap) t.basemapDistance = lim.basemap;
+            RefreshBasemap(t);
             // Low: albedo only (a third of the texture reads)
             if (!lim.terrainDetail && terrainLow != null)
             {
@@ -361,6 +380,24 @@ public class MobileLook : MonoBehaviour
             else if (t.materialTemplate == terrainLow)
                 foreach (var k in terrainOriginal) if (k.Key == t && k.Value != null) t.materialTemplate = k.Value;
         }
+    }
+
+    private struct Dressed { public TerrainLayer layer; public Material material; public int again; }
+    private readonly Dictionary<Terrain, Dressed> dressed = new Dictionary<Terrain, Dressed>();
+
+    /// <summary>The far ground is one baked picture per terrain. The scene terrain was baked with the layers it shipped with, before
+    /// GroundLook dressed it (near-black ground past the basemap distance, which is much closer on phones than on PC): bake again after a change.</summary>
+    private void RefreshBasemap(Terrain t)
+    {
+        var data = t.terrainData;
+        if (data == null) return;
+        dressed.TryGetValue(t, out var d);
+        if (d.again == 0 && d.material == t.materialTemplate && d.layer != null) { if (Time.frameCount % 7 != 0) return; }
+        var ls = data.terrainLayers;
+        var first = ls != null && ls.Length > 0 ? ls[0] : null;
+        if (first != d.layer || t.materialTemplate != d.material) d = new Dressed { layer = first, material = t.materialTemplate, again = 3 };   // textures may still be loading: twice more
+        if (d.again > 0) { data.SetBaseMapDirty(); d.again--; }
+        dressed[t] = d;
     }
 
     /// <summary>Resolution governor: average frame over a second, one small step at a time (a new size reallocates the targets, so at
