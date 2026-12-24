@@ -195,7 +195,7 @@ public static class GrainFlow
         if (d.sqrMagnitude > Reach * Reach) { Finish(truck); return 0f; }
         var good = EconomyManager.Instance != null ? EconomyManager.Instance.Good(tank.crop) : null;
         float weight = good != null ? Mathf.Max(0.05f, good.weight) : 1f;
-        float kg = Mathf.Min(tank.kg, KgPerSecond * dt, Room(truck) / weight);
+        float kg = Mathf.Min(tank.kg, Mathf.Min(KgPerSecond * dt, Room(truck) / weight));
         if (kg <= 0.0001f)
         {
             Finish(truck);
