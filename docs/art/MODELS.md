@@ -2,7 +2,7 @@
 
 Load: `MazraaModels.Spawn("Group/Name", parent, fallbackId)` or `Build.TryModel("Mazraa/Group/Name", parent)` (Resources path `Models/Mazraa/Group/Name`).
 All: real metres, origin on the ground at the centre of the first room / base, front faces +Z, LOD0-2 in a LODGroup (LOD1 below 15 % screen height, LOD2 below 5 %), one HDRP/Lit material with albedo, normal (OpenGL) and mask map (metal, AO, detail 0.5, smoothness). No colliders: add a BoxCollider of the size below.
-Original designs, no third-party art: nothing to add to CREDITS.md. Total on disk: 19.9 MB. Sheets: docs/art/sheets/.
+Original designs, no third-party art: nothing to add to CREDITS.md. Total on disk: 24.5 MB. Sheets: docs/art/sheets/.
 
 | Name | Resources path | Size w x d x h (m) | Tris LOD0/1/2 | Tex | Use | Place |
 |---|---|---|---|---|---|---|

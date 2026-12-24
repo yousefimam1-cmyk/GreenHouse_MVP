@@ -72,7 +72,7 @@
   "use": "Delta village / farm house: whitewashed ground floor, raw red-brick upper floor, balcony, rooftop life"
  },
  "DeltaHouse_Wash": {
-  "kb": 1790,
+  "kb": 2360,
   "path": "Models/Mazraa/Delta/DeltaHouse_Wash",
   "place": "Player's first house on the Delta map and neighbours (Am Hassan). Door faces +Z in Unity.",
   "sheet": "docs/art/sheets/DeltaHouse_Wash.jpg",
@@ -234,7 +234,7 @@
   "use": "Round watch tower (marqab), landmark"
  },
  "NajdWall_4m": {
-  "kb": 1910,
+  "kb": 2741,
   "path": "Models/Mazraa/NajdKit/NajdWall_4m",
   "place": "Najd map: villages, farm yard edges, qasr ruins. Snap walls end to end (4 m), put a Corner on each joint.",
   "sheet": "docs/art/sheets/NajdKit.jpg",
@@ -304,7 +304,7 @@
   "use": "Windlass + crank, child of Well; turn about local X while the well runs"
  },
  "Well/Well": {
-  "kb": 606,
+  "kb": 1783,
   "path": "Models/Mazraa/Well/Well",
   "place": "Farm core, the first goal (scene object Well); also villages",
   "sheet": "docs/art/sheets/Well.jpg",
