@@ -276,7 +276,10 @@ public class AtmosphereLook : MonoBehaviour
         int p = GraphicsEnhancer.Preset;
         float every = p >= 2 ? 4f : p == 1 ? 20f : -1f;
         envTimer -= dt;
-        if (SkyInstalled && every > 0f && envTimer <= 0f)
+        // HDRP makes the ambient light from its own sky (HdrpLook, dynamic). The old re-bake wrote the legacy skybox's ambient
+        // probe over it (about 2500 times brighter); HDRP only writes its probe again when its sky changes, so after a scene
+        // reload (a new AtmosphereLook = a first re-bake, an unchanged sky) the picture stayed white. Never re-bake on HDRP.
+        if (SkyInstalled && every > 0f && envTimer <= 0f && !Rp.IsHdrp)
         {
             Quaternion sr = sun != null ? sun.transform.rotation : Quaternion.identity;
             if (EnvironmentUpdates == 0 || Quaternion.Angle(sr, lastSunRot) > 1.5f)
