@@ -16,7 +16,14 @@ public partial class SladePlaytest
             case "look": yield return Step("look", 300f, LookBody()); break;
             case "lookdiag":   // what materials, lights and volumes really are (look_*.txt) + lighting A/B pictures
                 yield return Step("lookdiag_title", 420f, LookDiagTitle()); yield return Step("main_menu", 120f, MainMenuBody()); yield return NewFarm("najd", false); yield return Step("lookdiag", 900f, LookDiagBody()); break;
+            case "loaddiag2": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("loaddiag2", 1500f, LoadDiag2Body()); break;
+            case "loaddiag3": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("loaddiag3", 900f, LoadDiag3Body()); break;
+            case "loaddiag4": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("loaddiag4", 900f, LoadDiag4Body()); break;
+            case "loaddiag": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("loaddiag", 900f, LoadDiagBody()); break;
             case "probe": case "probe_fields": yield return Step("probe", 900f, ProbeBody()); break;
+            case "perf":       // cost of every script in the real engine, memory, mornings
+                yield return ToMainMenu(false); yield return NewFarm("najd", false); if (UiOpen) yield return CloseAll();
+                yield return Step("first_day_card", 120f, CardBody()); yield return Step("perf", 900f, PerfBody()); break;
             case "smoke":      // menus, arrival film, first day, save + load
                 yield return ToMainMenu(true); yield return NewFarm("najd", true); yield return FirstDay(); yield return SaveLoad(); break;
             case "farm":       // well, greenhouse, hand and tractor field work, harvest, sell
@@ -30,9 +37,18 @@ public partial class SladePlaytest
             case "delta":      // the Egypt map
                 Dlc.Provider = id => true;   // the paid map, unlocked for this test process only
                 yield return ToMainMenu(false); yield return NewFarm("nile_delta", true); yield return Step("delta_currency", 240f, DeltaBody()); yield return Step("places", 1200f, PlacesBody()); break;
-            case "clip_walk": case "clip_greenhouse": case "clip_tractor": case "clip_day": case "clip_night": case "clip_rain":   // 60 fps gameplay footage
+            case "clip_walk": case "clip_greenhouse": case "clip_tractor": case "clip_day": case "clip_night": case "clip_rain": case "clip_storm": case "clip_truck":   // 60 fps gameplay footage
                 yield return ToMainMenu(false); yield return NewFarm("najd", false); if (UiOpen) yield return CloseAll();
                 yield return Step("first_day_card", 120f, CardBody()); yield return Clips(s); break;
+            case "load_save": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("start_the_well", 240f, WellBody()); yield return Step("load_and_save", 1500f, LoadSaveBody()); break;
+            case "first_hour": yield return ToMainMenu(false); yield return FirstHour(60f); break;
+            case "vehicles": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Vehicles(false); break;
+            case "tour": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return TourAll(); break;
+            case "tour_delta": Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm("nile_delta", false); yield return Step("first_day_card", 120f, CardBody()); yield return TourAll(); break;
+            case "storm": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("storm_and_rain", 700f, StormBody()); break;
+            case "night": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("night", 700f, NightWalkBody()); break;
+            case "build": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("build_a_house", 1200f, BuildBody()); break;
+            case "craft": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("gather_and_craft", 1200f, CraftBody()); break;
             default: AddIssue("rig", "unknown scenario " + s); break;
         }
     }
@@ -88,31 +104,38 @@ public partial class SladePlaytest
         return new Vector2(yaw, pitch);
     }
 
-    /// <summary>Walk with W (Shift = run) and the mouse to within reach; sidesteps and jumps when blocked. Sets walkOk.</summary>
-    private bool walkOk;
+    /// <summary>Walk with W (Shift = run) and the mouse to within reach, around what is in the way; sidesteps and jumps when blocked. Sets walkOk, wayExists.</summary>
+    private bool walkOk, wayExists;
+    private float walkedSeconds;
     private IEnumerator Walk(Vector3 to, float reach, float gameSeconds = 25f)
     {
         walkOk = false; Fast();
-        float t0 = Time.time, lastMove = Time.time; Vector3 lastPos = Body.position; int side = 1;
+        float t0 = Time.time, lastMove = Time.time; Vector3 lastPos = Body.position, startPos = lastPos; int side = 1, wedged = 0;
+        List<Vector3> way = FindPath(Body.position, to, reach, out wayExists); int at = 0;
         while (Time.time - t0 < gameSeconds)
         {
             var b = Body; float dist = Flat(b.position, to);
             if (dist <= reach) { walkOk = true; break; }
             var cam = Camera.main; if (cam == null) break;
-            Vector2 e = AimError(cam, new Vector3(to.x, cam.transform.position.y - 0.4f, to.z));
+            while (at < way.Count && Flat(b.position, way[at]) < (at < way.Count - 1 ? 0.9f : 0.35f)) at++;
+            if (at >= way.Count && !wayExists) break;   // as near as one can get
+            Vector3 next = at < way.Count ? way[at] : to;
+            Vector2 e = AimError(cam, new Vector3(next.x, cam.transform.position.y - 0.4f, next.z));
             MouseMove(new Vector2(Mathf.Clamp(e.x * 0.35f / gainYaw, -200f, 200f), Mathf.Clamp(e.y * 0.2f / gainPitch, -80f, 80f)));
-            Hold(Key.W, Mathf.Abs(e.x) < 60f); Hold(Key.LeftShift, dist > 8f && Mathf.Abs(e.x) < 15f);
+            Hold(Key.W, Mathf.Abs(e.x) < 40f); Hold(Key.LeftShift, dist > 8f && Mathf.Abs(e.x) < 15f);
             if (Flat(b.position, lastPos) > 0.25f) { lastPos = b.position; lastMove = Time.time; }
             else if (Time.time - lastMove > 1.2f)
             {
                 StuckAt(b.position, "on foot");
+                if (++wedged > 6) { AddIssue("wedged", "cannot get away on foot from " + V(b.position)); break; }
                 Key k = side > 0 ? Key.D : Key.A; side = -side;
                 Hold(k, true); Hold(Key.Space, true); yield return Frames(2); Hold(Key.Space, false); yield return Game(0.9f); Hold(k, false);
-                lastMove = Time.time; lastPos = b.position;
+                lastMove = Time.time; lastPos = b.position; way = FindPath(Body.position, to, reach, out wayExists); at = 0;
             }
             yield return null;
         }
         Hold(Key.W, false); Hold(Key.LeftShift, false);
+        walkedSeconds += Time.time - t0;
         yield return Frames(3);
     }
 
@@ -120,6 +143,7 @@ public partial class SladePlaytest
     private IEnumerator Teleport(Vector3 near, float ring, string why)
     {
         var b = Body; if (b == null) Fail("no player");
+        if (onlyLikeAPerson) Fail("cannot be reached on foot: " + why + " from " + V(b.position));
         Vector3 best = near; bool found = false; float bestScore = float.MaxValue; RaycastHit hit;
         for (int r = 0; r < 3 && !found; r++)
             for (int i = 0; i < 16; i++)
@@ -148,10 +172,11 @@ public partial class SladePlaytest
         canUse = false; Need(target != null, name + " does not exist"); Fast();
         var col = target.GetComponentInChildren<Collider>();
         Vector3 c = col != null ? col.bounds.center : target.transform.position + Vector3.up;
-        if (Flat(Body.position, c) > 30f) yield return Teleport(c, 6f, name);
-        for (int attempt = 0; attempt < 3 && !canUse; attempt++)
+        if (Flat(Body.position, c) > 90f && !onlyLikeAPerson) yield return Teleport(c, 6f, name);
+        for (int attempt = 0; attempt < 4 && !canUse; attempt++)
         {
-            if (attempt == 0) yield return Walk(c, 2.3f, 20f);
+            if (attempt == 0) yield return Walk(c, 2.3f, 15f + Flat(Body.position, c) * 0.6f);
+            else if (attempt == 1) { yield return Walk(c, 1.3f, 15f); if (!wayExists) Note("no way on foot closer than " + Flat(Body.position, c).ToString("F1") + " m to " + name); }
             else yield return Teleport(c, 1.6f + attempt * 0.5f, name + " (not reached on foot, try " + attempt + ")");
             foreach (Vector3 off in new[] { Vector3.zero, Vector3.up * 0.5f, Vector3.down * 0.5f, Vector3.right * 0.5f, Vector3.left * 0.5f, Vector3.forward * 0.5f, Vector3.back * 0.5f })
             {
@@ -169,7 +194,8 @@ public partial class SladePlaytest
     private IEnumerator Use(Component target, string name, string shotName = null)
     {
         yield return GoTo(target, name);
-        if (shotName != null) yield return Shot(shotName);
+        if (shotName != null) { yield return Shot(shotName); Vector3 c = target.transform.position + Vector3.up; yield return Tour(shotName + "_from_outside", c + new Vector3(4f, 1.8f, -4f), c); }
+        CheckVisible(target, name);
         if (!canUse) Fail("no [E] prompt at " + name + " (prompt: " + (InteractionController.CurrentPrompt ?? "none") + ")");
         Note("prompt: " + Snip(InteractionController.CurrentPrompt));
         yield return Press(Key.E); yield return Frames(4);
@@ -253,6 +279,7 @@ public partial class SladePlaytest
         yield return Step("standing_on_the_farm", 240f, StandBody());
         yield return Step("feel", 300f, FeelBody());
     }
+    private string startAs = "Farm manager";
     private IEnumerator WizardBody(string region)
     {
         RealTime();
@@ -266,7 +293,7 @@ public partial class SladePlaytest
         Need(Menu.Rows[idx].IsEnabled, "map " + region + " cannot be chosen: " + (Menu.Rows[idx].value != null ? Menu.Rows[idx].value() : ""));
         for (int n = 0; n < 12 && Menu.Selected != idx; n++) yield return Press(Key.DownArrow);
         yield return Press(Key.Enter); yield return WaitPage("Start"); yield return Shot("wizard_start");
-        yield return Pick("Farm manager"); yield return WaitPage("Economy"); yield return Shot("wizard_economy");
+        yield return Pick(startAs); yield return WaitPage("Economy"); yield return Shot("wizard_economy");
         yield return Press(Key.Enter); yield return WaitPage("FarmName"); yield return Shot("wizard_name");
         yield return Pick("Start farming");
         yield return Until(() => !GameMenu.IsOpen, 60f, "the menu to close");
@@ -286,7 +313,7 @@ public partial class SladePlaytest
             {
                 shot = d.ShotIndex; yield return Game(1.2f);
                 if (!d.IsPlaying) break;
-                yield return Shot("arrival_" + (shot + 1), 2);
+                yield return Shot("arrival_" + (shot + 1), 2); CheckFilmShot(d.Cam, "arrival film, shot " + (shot + 1));
                 Vector3 p = d.Cam.transform.position; float g;
                 Expect(!Physics.CheckSphere(p, 0.25f, ~0, QueryTriggerInteraction.Ignore), "film camera of shot " + (shot + 1) + " is inside something at " + V(p));
                 Expect(!TerrainHeight(p, out g) || p.y > g + 0.2f, "film camera of shot " + (shot + 1) + " is under the ground");
@@ -382,7 +409,7 @@ public partial class SladePlaytest
         yield return Until(() => d.IsPlaying, 15f, "film " + name, false);
         if (!d.IsPlaying) yield break;
         Note("film " + (d.Current != null ? d.Current.id : "?")); yield return Real(1f);
-        yield return Shot("film_" + name, 3);
+        yield return Shot("film_" + name, 3); CheckFilmShot(d.Cam, "film " + name);
         // the film counts at most 0.1 s per frame, so its 0.6 s "no skipping yet" lasts longer here: press Enter again
         for (int i = 0; i < 12 && d.IsPlaying; i++) { yield return Frames(10); yield return Press(Key.Enter); yield return Real(1.5f); }
         yield return Until(() => !d.IsPlaying, 20f, "film " + name + " to end after [Enter]");
@@ -412,7 +439,7 @@ public partial class SladePlaytest
     private IEnumerator HandFieldBody()
     {
         var f = FieldNo(0); Need(f != null, "no field"); Fast();
-        if (Flat(Body.position, f.center) > 40f) yield return Teleport(f.center, 4f, "field 1"); else yield return Walk(f.center, 5f, 30f);
+        yield return Walk(f.center, 3f, 60f);
         yield return Shot("field_before");
         for (int i = 0; i < 3; i++)
         {
@@ -492,9 +519,19 @@ public partial class SladePlaytest
         int cells = FarmTools.CellsWorked; float stored = EconomyManager.Instance.StorageWeight + ff.Tank.kg;
         yield return Drive(f.center, 3f, 40f, 4f); yield return Shot("work_" + kind + "_middle");
         yield return Drive(f.center + fw * (half + 3f), 4f, 40f, 4f); yield return Shot("work_" + kind + "_end");
+        // the rest of the field, lane by lane like a player: a crop has to stand on all of it for the harvest to prove anything
+        Vector3 side = f.Rotation * Vector3.right; float lane = Mathf.Max(2f, FarmTools.Width(kind) - 0.6f); int dir = -1;
+        for (float x = -f.width * 0.5f + lane * 0.5f; x < f.width * 0.5f + lane * 0.4f; x += lane, dir = -dir)
+        {
+            Vector3 c = f.center + side * Mathf.Min(x, f.width * 0.5f - 1f);
+            yield return Drive(c - fw * (half + 7f) * dir, 3f, 60f, 4f); yield return Drive(c + fw * (half + 3f) * dir, 3f, 40f, 4f);
+        }
         int done = FarmTools.CellsWorked - cells;
         Note(kind + ": " + done + " cells worked" + (FarmTools.LastBlocked != null ? ", blocked: " + FarmTools.LastBlocked : ""));
-        Expect(done > 0, kind + " worked no ground");
+        int need = f.Cells * 2 / 3, have = 0;
+        for (int i = 0; i < f.Cells; i++) { var g = (Ground)f.ground[i]; if (kind == Implement.Seeder ? g == Ground.Sown : kind == Implement.Harvester ? g == Ground.Stubble : g != Ground.Untilled && g != Ground.Stubble) have++; }
+        Note(kind + ": " + have + " of " + f.Cells + " cells are done");
+        Expect(have >= need, kind + " left " + (f.Cells - have) + " of " + f.Cells + " cells");
         if (kind == Implement.Harvester) { float now = EconomyManager.Instance.StorageWeight + ff.Tank.kg; Note("harvested " + (now - stored).ToString("F0") + " kg"); Expect(now > stored, "no crop came in"); }
         if (t.ImplementLowered) yield return Press(Key.V);
     }
@@ -502,7 +539,8 @@ public partial class SladePlaytest
     private IEnumerator GrowBody()
     {
         Pace(0.05f, 40); var ff = FarmFields.Instance; ripeField = null;
-        yield return Shot("crop_sown");
+        int sownCells = 0; foreach (var f in ff.Fields) { int k = 0; for (int i = 0; i < f.Cells; i++) if (f.G(i) == Ground.Sown) k++; sownCells = Mathf.Max(sownCells, k); }
+        Note("biggest sown field: " + sownCells + " cells"); yield return Shot("crop_sown");
         for (int day = 0; day < 40 && ripeField == null; day++)
         {
             WorldClock.Instance.NextDay();
@@ -510,7 +548,7 @@ public partial class SladePlaytest
             yield return Game(1f);
             if (CutsceneDirector.Busy) yield return Film("day_end");
             if (day == 0 && DaySummary.Instance != null && DaySummary.Instance.IsOpen) { yield return Shot("day_summary"); yield return Press(Key.Backspace); }
-            foreach (var f in ff.Fields) { int ripe = 0; for (int i = 0; i < f.Cells; i++) if (FarmSim.Ripe(f, i)) ripe++; if (ripe > 20) ripeField = f; }
+            foreach (var f in ff.Fields) { int ripe = 0; for (int i = 0; i < f.Cells; i++) if (FarmSim.Ripe(f, i)) ripe++; if (ripe > 0 && ripe >= sownCells * 0.6f) ripeField = f; }
             if (day == 4) yield return Shot("crop_growing");
         }
         Note("robot help: days skipped with WorldClock.NextDay, fields watered by script; now day " + WorldClock.Instance.Day);
@@ -671,10 +709,11 @@ public partial class SladePlaytest
     }
     private IEnumerator SaveLoad() { yield return Step("save_game", 120f, SaveBody()); yield return Step("load_game", 420f, LoadBody()); }
 
-    private int savedMoney, savedDay; private Vector3 savedPos;
+    private int savedMoney, savedDay; private Vector3 savedPos; private float savedBright;
     private IEnumerator SaveBody()
     {
         yield return CloseAll(); savedMoney = Money; savedDay = WorldClock.Instance.Day; savedPos = Body.position;
+        yield return Shot("before_save"); savedBright = lastBrightness;
         yield return Tap(Key.P); yield return Pick("Save game"); yield return WaitPage("Save"); yield return Shot("save_page");
         yield return Press(Key.DownArrow); yield return Tap(Key.Enter, 0.6f); yield return Shot("saved");   // slot 2
         Expect(SaveSlots.HasSlot(2), "slot 2 is empty after saving"); yield return CloseAll();
@@ -686,7 +725,9 @@ public partial class SladePlaytest
         yield return Press(Key.DownArrow); yield return Press(Key.Enter); RealTime(); walker = null; yield return Real(4f);
         yield return Until(() => !LoadingScreen.Visible && !GameMenu.IsOpen && EconomyManager.Instance != null && WorldClock.Instance != null && Body != null, 240f, "the loaded farm");
         Fast(); yield return Game(3f); yield return Shot("loaded_farm", 8);
+        Expect(Mathf.Abs(lastBrightness - savedBright) <= 0.25f * Mathf.Max(40f, savedBright), "picture after loading differs from before saving: brightness " + savedBright.ToString("F0") + " -> " + lastBrightness.ToString("F0"));
         Note("money " + savedMoney + " -> " + Money + ", day " + savedDay + " -> " + WorldClock.Instance.Day + ", player moved " + Flat(savedPos, Body.position).ToString("F1") + " m");
+        Expect(Flat(savedPos, Body.position) < 5f, "after loading the player stands " + Flat(savedPos, Body.position).ToString("F0") + " m from where the game was saved");
         Expect(Money == savedMoney, "money after loading is " + Money + ", saved " + savedMoney); Expect(WorldClock.Instance.Day == savedDay, "wrong day after loading");
     }
     private IEnumerator LanguageBody()

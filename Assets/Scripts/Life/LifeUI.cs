@@ -3,40 +3,6 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>Screen-space canvas with one rich-text label, built in code (tool wheel HUD, records panel).</summary>
-public static class LifeCanvas
-{
-    public static TextMeshProUGUI Make(Transform host, string name, int sorting, Vector2 anchor, Vector2 size, float fontSize, bool backdrop, out GameObject root)
-    {
-        root = new GameObject(name, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
-        root.transform.SetParent(host, false);
-        var canvas = root.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = sorting;
-        var scaler = root.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.matchWidthOrHeight = 0.5f;
-        var panelGo = new GameObject("Panel", typeof(RectTransform), typeof(Image));
-        panelGo.transform.SetParent(root.transform, false);
-        var panel = (RectTransform)panelGo.transform;
-        panel.anchorMin = panel.anchorMax = panel.pivot = anchor;
-        panel.sizeDelta = size;
-        var img = panelGo.GetComponent<Image>();
-        img.color = backdrop ? UiTheme.GlassStrong : new Color(0f, 0f, 0f, 0.35f);
-        img.raycastTarget = false;
-        var textGo = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
-        textGo.transform.SetParent(panel, false);
-        var tr = (RectTransform)textGo.transform;
-        tr.anchorMin = Vector2.zero; tr.anchorMax = Vector2.one; tr.offsetMin = new Vector2(24, 14); tr.offsetMax = new Vector2(-24, -14);
-        var t = textGo.GetComponent<TextMeshProUGUI>();
-        t.fontSize = fontSize; t.color = Color.white; t.richText = true; t.raycastTarget = false;
-        t.textWrappingMode = TextWrappingModes.Normal;
-        Loc.ExcludeFromScene(t);
-        return t;
-    }
-}
-
 /// <summary>
 /// Animal records for the pen (opened at the records board): every animal with age, sex, health, illness and pregnancy,
 /// the selected one in detail. Up / Down (D-pad, stick, arrows) select, Enter / A gives medicine, R / X sells
@@ -55,7 +21,9 @@ public class HerdPanel
 
     public HerdPanel(Transform host)
     {
-        text = LifeCanvas.Make(host, "Animal Records", 62, new Vector2(0.5f, 0.5f), new Vector2(1100f, 760f), 22f, true, out root);
+        root = MenuKit.Canvas("Animal Records", host, 62).gameObject;
+        MenuKit.Backdrop(root.transform, 0.45f);
+        text = MenuKit.Text(MenuKit.Panel("Panel", root.transform, 1240f), UiTheme.Body, UiTheme.Text);
         root.SetActive(false);
     }
 
@@ -86,6 +54,8 @@ public class HerdPanel
         int v = MenuNav.Vertical();
         if (v != 0 && h.Animals.Count > 0) { Select(h, (Selected + v + h.Animals.Count) % h.Animals.Count); return; }
         var a = Current(h);
+        int side = MenuNav.Horizontal();
+        if (side != 0 && a != null) { AnimalNames.Change(a, side); h.Save(); message = ""; Refresh(h); return; }
         if (MenuNav.Confirm()) { message = h.Treat(a); sellArmed = -1; Refresh(h); return; }
         if (GameInput.Pressed(GameAction.VehicleAction) && a != null) { SellPressed(h, a); return; }
         if (GameInput.Pressed(GameAction.Implement)) { message = h.CallVet(); Refresh(h); return; }
@@ -160,6 +130,7 @@ public class LifeHud
     private bool allowed = true, needed;
     public string LastText { get; private set; } = "";
     public bool Shown => root != null && root.activeSelf;
+    public RectTransform Panel => panel;
 
     public LifeHud(Transform host)
     {

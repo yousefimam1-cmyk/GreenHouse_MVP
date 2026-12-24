@@ -116,5 +116,5 @@ public class VehicleSwitcher : MonoBehaviour
     }
 
     /// <summary>Display name of a vehicle (translated, unshaped).</summary>
-    public static string VehicleName(Vehicle v) => v == null ? "" : Loc.Raw(v is Tractor ? "Tractor" : v is FarmTruck ? "Farm truck" : v.Id);
+    public static string VehicleName(Vehicle v) => v == null ? "" : v.DisplayName;
 }

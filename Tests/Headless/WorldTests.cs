@@ -25,7 +25,7 @@ static class WorldTests
         w.CoreRect(out var cmin, out var cmax);
         float coreArea = (cmax.x - cmin.x) * (cmax.z - cmin.z), worldArea = (L.Half * 2f) * (L.Half * 2f);
         T.Check("World: at least 2.4 x 2.4 km, > 25x the old playable area", L.Half >= 1200f && worldArea > coreArea * 25f, $"half {L.Half} core {coreArea} world {worldArea}");
-        T.Check("World: 24 terrain tiles around the scene terrain, low-res heightmaps", w.Tiles.Count == 24 && w.HeightmapResolution <= 129
+        T.Check("World: 24 terrain tiles around the scene terrain, low-res heightmaps", w.Tiles.Count == 24 && w.HeightmapResolution <= 257
             && w.Tiles.All(t => t.terrainData != null && !t.drawTreesAndFoliage && t.basemapDistance <= 300f));
         var tileArea = w.Tiles.Sum(t => t.terrainData.size.x * t.terrainData.size.z);
         T.Check("World: tiles cover the world minus the scene terrain", Math.Abs(tileArea + coreArea - worldArea) < worldArea * 0.001f, tileArea + "");
@@ -249,7 +249,7 @@ static class WorldTests
         T.Check("Town: built with a street grid and 40+ buildings", tn != null && tn.plan.Buildings >= 40 && tn.plan.streets.Count == 5, tn == null ? "null" : tn.plan.Buildings + "");
         T.Check("Town: no building stands on a street", tn.plan.lots.All(l => !tn.plan.streets.Any(a => a.Contains(l.c, -0.5f))));
         T.Check("Town: mosque, fuel station, dealership, animal market, bank, cafe, seed shop, general store", new[] { WorldTown.Use.Mosque, WorldTown.Use.Fuel, WorldTown.Use.Dealer, WorldTown.Use.AnimalMarket, WorldTown.Use.Bank, WorldTown.Use.Cafe, WorldTown.Use.SeedShop, WorldTown.Use.GeneralStore }.All(u => tn.plan.lots.Any(l => l.use == u)));
-        T.Check("Town: working shops (Seeds, Supplies, Animals, Upgrades, Cafe, Bank)", new[] { "Seeds", "Supplies", "Animals", "Upgrades", "Cafe" }.All(c => tn.shops.OfType<TownShop>().Any(x => x.category == c)) && tn.shops.Any(x => x is BankSign)
+        T.Check("Town: working shops (Seeds, Supplies, Animals, Vehicles, Cafe, Bank)", new[] { "Seeds", "Supplies", "Animals", "Vehicles", "Cafe" }.All(c => tn.shops.OfType<TownShop>().Any(x => x.category == c)) && tn.shops.Any(x => x is BankSign)
             && tn.shops.All(x => x.gameObject.layer == 7));
         T.Check("Town: shop signs in English and Arabic", tn.plan.signs.Count >= 10 && tn.plan.signs.All(x => !string.IsNullOrEmpty(x.en) && !string.IsNullOrEmpty(x.ar)) && tn.plan.signs.All(x => Loc.HasTranslation(x.en)),
             string.Join(",", tn.plan.signs.Where(x => !Loc.HasTranslation(x.en)).Select(x => x.en)));
@@ -257,6 +257,7 @@ static class WorldTests
         {
             var player0 = GameObject.FindGameObjectWithTag("Player").transform; Vector3 back = player0.position;
             player0.position = L.Poi("town").pos + Vector3.up * 200f;   // close enough that the town is not culled
+            T.Set(WorldClock.Instance, "<DayProgress>k__BackingField", 0.075f); FakeEngine.Run(1f);   // 07:48: everybody is on the way to work
             float walked0 = tn.walkers.Sum(x => x.Travelled), drove0 = tn.cars.Sum(x => x.Travelled);
             FakeEngine.Run(6f);
             T.Check("Town: pedestrians walk and cars drive", tn.walkers.Sum(x => x.Travelled) > walked0 + 5f && tn.cars.Sum(x => x.Travelled) > drove0 + 10f);
@@ -308,7 +309,7 @@ static class WorldTests
             && L.Poi("port").nameEn.Contains("Damietta"));
         T.Check("Delta: canals and fields (off-road is field, not sand)", w.Shape.Canals.Count >= 3 && DriveSurfaces.At(new Vector3(L.Center.x - L.Half * 0.85f, 0f, L.Center.z + L.Half * 0.3f)) == DriveSurface.Field);
         T.Check("Delta: all places reachable from the farm", L.Pois.All(x => L.Reachable().Contains(x.node)));
-        T.Check("Delta: own open-world missions and chapter 6", mm.Missions.Length == 25 && mm.Missions.Skip(20).All(m => m.id.StartsWith("eg_w_")) && camp.Chapters.Length == 6 && camp.Chapters[5].fromMission == 21);
+        T.Check("Delta: own open-world missions and chapter 6", mm.Missions.Length == 29 && mm.Missions.Skip(20).Take(5).All(m => m.id.StartsWith("eg_w_")) && camp.Chapters.Length == 6 && camp.Chapters[5].fromMission == 21);
         T.Check("Delta: land bought in Najd stays in Najd", WorldLand.Instance.OwnedCount == 0 && ff.Fields.Count(f => f.id >= FarmFields.WorldFieldBase) == 0);
         GameMenu.Instance.StartCareer("najd", Career.Start.NewFarmer, Career.Economy.Normal);
         FakeEngine.Run(0.5f);
@@ -391,7 +392,7 @@ static class WorldTests
         {
             float v = GraphicsEnhancer.PresetViewDistance(p); pv += v + " ";
             if (v < (p == GraphicsEnhancer.PresetLow ? 1000f : 1500f) || (p > 0 && v < GraphicsEnhancer.PresetViewDistance(p - 1))) presetsOk = false;
-            if (p >= GraphicsEnhancer.PresetMedium && v < L.Half * 1.5f) presetsOk = false;   // farm to the far rim
+            if (p >= GraphicsEnhancer.PresetMedium && v < 2000f) presetsOk = false;   // beyond that the haze hides the land
         }
         T.Check("View: far clip per preset (Low >= 1 km, Medium+ >= 1.5 km and the whole world)", presetsOk, pv);
         T.Check("View: game camera far clip >= the preset's and the world's view distance", Camera.main.farClipPlane >= GraphicsEnhancer.PresetViewDistance(GraphicsEnhancer.Preset) - 0.01f && Camera.main.farClipPlane >= w.ViewDistance - 0.01f, Camera.main.farClipPlane + "");

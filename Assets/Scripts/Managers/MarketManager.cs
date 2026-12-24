@@ -321,6 +321,7 @@ public class MarketManager : MonoBehaviour
         if (eco == null || NetSession.IsClient) return;   // co-op: the host runs the market
         foreach (var g in eco.Data.goods)
         {
+            if (g.handmade) continue;
             float t = trend.TryGetValue(g.id, out var v) ? v : 1f;
             trend[g.id] = Mathf.Clamp(t * UnityEngine.Random.Range(0.88f, 1.13f) + (1f - t) * 0.15f, 0.65f, 1.5f);
         }
@@ -332,7 +333,7 @@ public class MarketManager : MonoBehaviour
             foreach (var g in eco.Data.goods)
             {
                 if (!MarketMath.Accepts(p, g.id)) continue;
-                accepted.Add(g.id);
+                if (!g.handmade) accepted.Add(g.id);
                 string k = Key(p.id, g.id);
                 float q = glut.TryGetValue(k, out var gv) ? gv : 0f;
                 q = Mathf.Max(0f, q - Mathf.Max(0.01f, p.recovery));

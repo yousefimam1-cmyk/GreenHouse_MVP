@@ -1,0 +1,115 @@
+{
+ "maker_en": "Barseem",
+ "maker_ar": "برسيم",
+ "model_en": "B-90",
+ "model_ar": "ب-٩٠",
+ "cls": "farm tractor, open station with canopy",
+ "seats": 1,
+ "mass_empty": 3400,
+ "length": 4.5,
+ "width": 2.2,
+ "height": 2.65,
+ "wheelbase": 2.42,
+ "track_front": 1.6,
+ "track_rear": 1.72,
+ "wheel_radius_front": 0.47,
+ "wheel_radius_rear": 0.8,
+ "wheel_width_front": 0.27,
+ "wheel_width_rear": 0.44,
+ "paint_default": [
+  0.6,
+  0.09,
+  0.06
+ ],
+ "game": {
+  "note": "drop-in for Resources/Models/Tractor: fit 4.5, bottom -0.75; front is +Z; wheel nodes Wheel_Front_*/Wheel_Back_*"
+ },
+ "id": "TractorFarm",
+ "triangles": {
+  "lod0": 13072,
+  "lod1": 5998,
+  "lod2": 1500
+ },
+ "anchors": {
+  "Anchor_Exhaust": [
+   0.37,
+   2.22,
+   0.75
+  ],
+  "Anchor_Driver": [
+   -0.0,
+   1.36,
+   -0.88
+  ],
+  "Anchor_CabCam": [
+   -0.0,
+   1.98,
+   -0.93
+  ],
+  "Anchor_Exit": [
+   -1.75,
+   0.0,
+   -0.2
+  ],
+  "Anchor_Hitch": [
+   0,
+   0.46,
+   -2.18
+  ]
+ },
+ "colliders": [
+  {
+   "name": "Col_Body",
+   "center": [
+    0,
+    1.0,
+    0.25
+   ],
+   "size": [
+    1.2,
+    1.0,
+    4.0
+   ]
+  },
+  {
+   "name": "Col_Fenders",
+   "center": [
+    0,
+    1.1,
+    -1.2
+   ],
+   "size": [
+    2.2,
+    1.3,
+    1.9
+   ]
+  },
+  {
+   "name": "Col_Canopy",
+   "center": [
+    0,
+    2.5,
+    -0.7
+   ],
+   "size": [
+    1.5,
+    0.12,
+    2.05
+   ]
+  }
+ ],
+ "lod": {
+  "rule": "nodes ending _L1 / _L2 are LOD1 / LOD2, all other renderers are LOD0; Col_* are not rendered",
+  "screen": [
+   0.25,
+   0.08,
+   0.015
+  ]
+ },
+ "textures": {
+  "albedo": "TractorFarm_Albedo",
+  "mask": "TractorFarm_Mask",
+  "tint": "TractorFarm_Tint"
+ },
+ "axes": "x right, y up, z forward (Unity), metres"
+}

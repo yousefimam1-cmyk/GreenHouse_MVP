@@ -13,10 +13,11 @@ using UnityEngine.InputSystem;
 /// Subclasses: FarmTruck (cargo), Tractor (implements).
 /// Collisions: each physics step the body box is swept ahead (Rigidbody.SweepTest); fences, walls, buildings, trees and
 /// stalls stop the vehicle or make it slide along them (VehicleObstacles decides what blocks), with a thump, lost speed
-/// and a little wear. People and animals are bumped instead (NpcBump). Wheels spin with speed and the front wheels steer.
+/// and a little wear. How it turns, slides and rides over the ground is VehicleChassis; cameras are VehicleCamera; horn,
+/// lamps, doors and radio VehicleExtras.cs; cargo and trailer VehicleCargo.cs. People and animals are bumped instead (NpcBump). Wheels spin with speed and the front wheels steer.
 /// </summary>
 [RequireComponent(typeof(Rigidbody))]
-public abstract class Vehicle : Interactable
+public abstract partial class Vehicle : Interactable
 {
     public static Vehicle Current { get; private set; }
 
@@ -24,11 +25,13 @@ public abstract class Vehicle : Interactable
     public float maxSpeed = 16f;
     public float reverseSpeed = 6f;
     public float acceleration = 7f;
-    public float brakeForce = 18f;
+    public float brakeForce = 12f;
     public float turnRate = 70f;
     public float rideHeight = 0.55f;
     public Vector2 footprint = new Vector2(0.9f, 1.6f);   // half width, half length for ground probes
-    public float camDistance = 9f;
+    public float camDistance = 7.5f;
+    public float wheelbase = 2.9f;
+    public float springOmega = 12f;
 
     [Header("Drivetrain")]
     public float emptyMass = 3000f;
@@ -44,6 +47,11 @@ public abstract class Vehicle : Interactable
     public Transform exitPoint;
 
     public bool IsDriving { get; private set; }
+    /// <summary>Pedals and wheel from a hired driver (FarmCore FieldDriver) while nobody sits in it.</summary>
+    public struct PilotInput { public float throttle, steer; public bool brake; }
+    public System.Func<Vehicle, float, PilotInput> AutoPilot;
+    /// <summary>Somebody drives: the player, or a hired driver.</summary>
+    public bool Operated => IsDriving || (AutoPilot != null && !RemoteDriven);
     public float Speed { get; protected set; }
     /// <summary>Raw driver input of the last step (lights and visuals): throttle -1..1, brake held.</summary>
     public float ThrottleInput { get; private set; }
@@ -79,12 +87,19 @@ public abstract class Vehicle : Interactable
     public int TractionMode => drive.DiffLock ? 2 : drive.FourWD ? 1 : 0;
     private float surfaceTimer, steerSmooth;
     protected float yaw;
+    private readonly VehicleChassis chassis = new VehicleChassis();
+    /// <summary>Turning, grip and suspension state (body motion, skid, landing).</summary>
+    public VehicleChassis Chassis => chassis;
+    /// <summary>0..1 how much the tyres slide sideways or spin now (sound, dust, marks).</summary>
+    public float Skid => Mathf.Max(chassis.Skid, Mathf.Abs(Speed) > 0.3f || ThrottleInput != 0f ? Mathf.Clamp01((drive.Slip - 0.15f) * 1.5f) : 0f);
+    public float LandingImpact => chassis.LandingImpact;
     private Camera chaseCam, mainCam;
+    private VehicleCamera rig;
+    public VehicleCamera CameraRig => rig;
     private AudioListener mainListener;
     private GameObject player;
     private InteractionController interaction;
     private int enteredFrame;
-    private float camYaw;
 
     /// <summary>Co-op: another player is driving this vehicle; it follows their poses and can't be entered here.</summary>
     public bool RemoteDriven { get; private set; }
@@ -102,6 +117,7 @@ public abstract class Vehicle : Interactable
         rb.interpolation = RigidbodyInterpolation.Interpolate;
         rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         rb.freezeRotation = true;
+        rb.useGravity = false;                 // VehicleChassis carries the weight
         yaw = transform.eulerAngles.y;
         var box = GetComponent<BoxCollider>();
         if (box != null) { BodyHalfExtents = box.size * 0.5f; BodyCenter = box.center; }
@@ -130,6 +146,7 @@ public abstract class Vehicle : Interactable
         drive.FourWD = drive.DiffLock = false;
         Assist.Reset();
         SaveCondition();
+        ClearCargo();
     }
 
     public float EngineCondition => 1f - drive.EngineWear;
@@ -187,9 +204,11 @@ public abstract class Vehicle : Interactable
         drive.emptyMass = emptyMass; drive.refMass = ReferenceMass;
         drive.maxSpeed = maxSpeed; drive.reverseSpeed = reverseSpeed; drive.acceleration = acceleration; drive.brakeForce = brakeForce;
         drive.fuelPerSecond = fuelPerSecond; drive.gears = Mathf.Max(1, gears);
-        drive.ExtraMass = LoadMass; drive.BallastMass = BallastMass;
+        drive.ExtraMass = LoadMass + TrailerMass; drive.BallastMass = BallastMass;
         drive.DraftForce = DraftForce; drive.WorkSpeedLimit = WorkSpeedLimit;
         drive.Mode = GameSettings.Gearbox; drive.LowPressure = VehicleConfig.LowPressure(SaveId, GameSettings.LowTyrePressure);   // FS parity hook: dealer wheel type
+        chassis.wheelbase = wheelbase; chassis.maxYawRate = turnRate; chassis.rideHeight = rideHeight;
+        chassis.halfBase = Mathf.Max(0.4f, footprint.y); chassis.halfTrack = Mathf.Max(0.2f, footprint.x); chassis.springOmega = springOmega;
         surfaceTimer -= dt;
         if (surfaceTimer <= 0f)
         {
@@ -217,6 +236,10 @@ public abstract class Vehicle : Interactable
         player = inputs != null ? inputs.gameObject : GameObject.FindGameObjectWithTag("Player");
         interaction = FindAnyObjectByType<InteractionController>();
         mainCam = Camera.main;
+        CameraHandover.Finish();               // a hand-over from the last vehicle still running
+        Vector3 eye = mainCam != null ? mainCam.transform.position : transform.position; Quaternion look = mainCam != null ? mainCam.transform.rotation : transform.rotation;
+        float lens = mainCam != null ? mainCam.fieldOfView : 60f;
+        Wake();
         if (player != null) player.SetActive(false);
         if (interaction != null) interaction.enabled = false;
         if (mainCam != null)
@@ -227,12 +250,12 @@ public abstract class Vehicle : Interactable
         }
         EnsureCamera();
         chaseCam.gameObject.SetActive(true);
-        chaseCam.transform.position = transform.position - transform.forward * camDistance + Vector3.up * 4f;
-        camYaw = yaw;
         IsDriving = true;
         Current = this;
         enteredFrame = Time.frameCount;
         GraphicsEnhancer.ConfigureCamera(chaseCam);
+        rig.Begin(this, eye, look, lens);
+        MoveDriverDoor();
         Assist.Reset();
         if (GameSettings.AutoEngineStart && Fuel > 0f) drive.StartEngine(true);
         GameEvents.RaiseVehicleChanged(true);
@@ -245,27 +268,35 @@ public abstract class Vehicle : Interactable
         Speed = 0f;
         drive.StopEngine();
         Assist.Reset();
+        SetHorn(false); SetRadio(0);
+        MoveDriverDoor();
         if (Current == this) Current = null;
+        Vector3 eye = chaseCam != null ? chaseCam.transform.position : transform.position; Quaternion look = chaseCam != null ? chaseCam.transform.rotation : transform.rotation;
+        float lens = chaseCam != null ? chaseCam.fieldOfView : 60f;
         if (chaseCam != null) chaseCam.gameObject.SetActive(false);
-        if (mainCam != null) mainCam.enabled = true;
-        if (mainListener != null) mainListener.enabled = true;
         if (player != null)
         {
-            Vector3 p = exitPoint != null ? exitPoint.position : transform.position - transform.right * 2.6f;
-            p = Build.OnGround(p, 1.1f);
+            Vector3 p = VehicleExits.Find(this);
             var cc = player.GetComponent<CharacterController>();
             if (cc != null) cc.enabled = false;
-            player.transform.position = p;
+            player.transform.position = p + Vector3.up * 0.06f;              // feet on the ground: no drop
+            player.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             player.SetActive(true);
             if (cc != null) cc.enabled = true;
         }
+        if (mainCam != null) mainCam.enabled = true;
+        if (mainListener != null) mainListener.enabled = true;
+        CameraHandover.Begin(mainCam, eye, look, lens);
         if (interaction != null) interaction.enabled = true;
         SaveData.SetFloat("mazraa.fuel." + SaveId, Fuel);
         SaveCondition();
+        OnParked();
         SaveData.Save();
         GameEvents.RaiseVehicleChanged(false);
     }
 
+    /// <summary>The driver got out: remember where the vehicle stands (owned vehicles).</summary>
+    protected virtual void OnParked() { }
     protected virtual void OnEntered() { }
     protected virtual void DrivingUpdate(Keyboard kb) { }
 
@@ -278,20 +309,24 @@ public abstract class Vehicle : Interactable
         chaseCam.nearClipPlane = 0.2f;
         chaseCam.farClipPlane = mainCam != null ? mainCam.farClipPlane : 1000f;
         go.AddComponent<AudioListener>();
+        rig = go.AddComponent<VehicleCamera>();
         go.SetActive(false);
     }
 
     protected virtual void Update()
     {
         UpdateWheels();
+        UpdateDoors(Time.deltaTime);
+        UpdateCrates();
         if (!IsDriving || Time.timeScale == 0f) return;
         var kb = Keyboard.current;
         if (Time.frameCount == enteredFrame || NetSession.Typing) return;
         // A menu closing this frame (e.g. Resume with A / Esc) must not also exit or reset the vehicle.
         if ((UIManager.Instance != null && UIManager.Instance.IsUIOpened) || UIManager.PanelClosedFrame == Time.frameCount) return;
-        if ((GameInput.Pressed(GameAction.Interact) || MenuNav.Back()) && Mathf.Abs(Speed) < 4f) { Exit(); return; }
+        if ((GameInput.Pressed(GameAction.Interact) || (MenuNav.Back() && !TouchInput.Active)) && Mathf.Abs(Speed) < 4f) { Exit(); return; }
         if (GameInput.Pressed(GameAction.VehicleAction)) { if (AtWorkshop && NeedsRepair) TryRepair(); else Recover(); }
         DriveControls();
+        ExtraControls();
         DrivingUpdate(kb);
     }
 
@@ -306,7 +341,7 @@ public abstract class Vehicle : Interactable
         }
         if (GameInput.Pressed(GameAction.GearUp) || GameInput.Pressed(GameAction.GearDown))
         {
-            if (drive.Mode != GearboxMode.Manual) Alert(Loc.T("Gearbox: {0} - choose Manual in Settings to shift", Loc.Raw(GameSettings.GearboxName(drive.Mode))));
+            if (drive.Mode != GearboxMode.Manual) { if (!PadShoulder) Alert(Loc.T("Gearbox: {0} - choose Manual in Settings to shift", Loc.Raw(GameSettings.GearboxName(drive.Mode)))); }
             else if (GameInput.Pressed(GameAction.GearUp)) drive.ShiftUp();
             else drive.ShiftDown();
         }
@@ -365,47 +400,63 @@ public abstract class Vehicle : Interactable
             throttle += pad.rightTrigger.ReadValue() - pad.leftTrigger.ReadValue();   // LT brakes, then reverses
             steer += pad.leftStick.ReadValue().x;
         }
+        if (IsDriving) { throttle += TouchInput.Throttle; steer += TouchInput.Steer; }   // pedals and steering on the screen
         if (IsDriving) brake = GameInput.Held(GameAction.Brake);
         throttle = Mathf.Clamp(throttle, -1f, 1f);
         steer = GameSettings.ShapeSteer(Mathf.Clamp(steer, -1f, 1f));   // Settings > Controls: dead zone, steering sensitivity
         float dt = Time.fixedDeltaTime;
+        if (AutoPilot == null && Asleep()) { rb.linearVelocity = Vector3.zero; return; }
+        if (!IsDriving && AutoPilot != null) { var p = AutoPilot(this, dt); throttle = p.throttle; steer = p.steer; brake = p.brake; }
         StepDrive(throttle, steer, brake, dt);
 
         Vector3 pos = rb.position;
-        Vector3 n = Vector3.zero; float groundY = 0f; int hits = 0;
         Vector3 f = Quaternion.Euler(0, yaw, 0) * Vector3.forward, r = Quaternion.Euler(0, yaw, 0) * Vector3.right;
-        // four ground probes at the corners (no array: this runs every physics step)
-        for (int c = 0; c < 4; c++)
-        {
-            Vector3 o = f * (c < 2 ? footprint.y : -footprint.y) + r * ((c & 1) == 0 ? footprint.x : -footprint.x);
-            if (Physics.Raycast(pos + o + Vector3.up * 2f, Vector3.down, out var h, 4f + rideHeight, Build.GroundMask, QueryTriggerInteraction.Ignore))
-            { n += h.normal; groundY += h.point.y; hits++; }
-        }
-        bool grounded = hits >= 2;
-        // A crest or a road edge under the middle of the body (between the wheels): ride over it instead of high-centring.
-        float crest = float.MinValue;
-        if (grounded && Physics.Raycast(pos + Vector3.up * 2f, Vector3.down, out var mid, 4f + rideHeight, Build.GroundMask, QueryTriggerInteraction.Ignore))
-            crest = mid.point.y - CrestClearance(rideHeight);
-        Vector3 up = grounded ? (n / hits).normalized : Vector3.up;
-        Vector3 fwd = Vector3.ProjectOnPlane(f, up).normalized;
-        drive.SlopeSin = grounded ? fwd.y : 0f;
-        rb.MoveRotation(Quaternion.Slerp(rb.rotation, Quaternion.LookRotation(fwd, up), 10f * dt));
+        float fr = Probe(pos + f * footprint.y + r * footprint.x), fl = Probe(pos + f * footprint.y - r * footprint.x);
+        float br = Probe(pos - f * footprint.y + r * footprint.x), bl = Probe(pos - f * footprint.y - r * footprint.x);
+        bool lost = float.IsNaN(fr) && float.IsNaN(fl) && float.IsNaN(br) && float.IsNaN(bl);
+        if (lost && !IsDriving) { rb.linearVelocity = Vector3.zero; return; }   // the ground under a parked vehicle is not loaded: wait for it
+        // The middle: a crest or a road edge between the wheels is ridden over instead of high-centring.
+        float rise = chassis.StepRide(pos.y, fr, fl, br, bl, lost ? float.NaN : Probe(pos), Speed, dt);
+        drive.SlopeSin = chassis.SlopeSin;
+        Quaternion pose = chassis.Rotation(yaw);
+        rb.MoveRotation(pose);
+        if (chassis.LandingImpact > 3f) OnLanded(chassis.LandingImpact);
+        if (!lost) KeepHeights(pos.y, fr, fl, br, bl);
 
         if (Mathf.Abs(Speed) > NpcBump.MinVehicleSpeed && NpcBump.Instance != null) NpcBump.Instance.CheckVehicle(this);
         if (impactCooldown > 0f) impactCooldown -= dt;
-        Vector3 vel = Collide(fwd * Speed, dt, grounded ? groundY / hits : pos.y - rideHeight);
-        if (grounded)
-        {
-            float targetY = Mathf.Max(groundY / hits, crest) + rideHeight;
-            vel.y += Mathf.Clamp((targetY - pos.y) * 12f, -8f, 8f);
-            rb.useGravity = false;
-        }
-        else
-        {
-            vel.y = rb.linearVelocity.y;
-            rb.useGravity = true;
-        }
+        Vector3 vel = Collide(f * (Speed * Mathf.Cos(chassis.PitchDeg * Mathf.Deg2Rad)) + r * chassis.Lateral, dt, chassis.Grounded && !lost ? pos.y - rideHeight - chassis.Travel : pos.y - rideHeight);
+        vel.y = rise;
         rb.linearVelocity = vel;
+        StepTrailer(dt);
+    }
+
+    /// <summary>Ground height under a point near the body (NaN = none within reach).</summary>
+    private float Probe(Vector3 p)
+    {
+        return Physics.Raycast(p + Vector3.up * 2f, Vector3.down, out var h, 5f + rideHeight, Build.GroundMask, QueryTriggerInteraction.Ignore) ? h.point.y : float.NaN;
+    }
+
+    // ---- parked vehicles sleep: no ground probes and no sweeps until something moves them
+    private float still; private Vector3 stillAt;
+    public bool Sleeping { get; private set; }
+    private void Wake() { still = 0f; Sleeping = false; }
+    private bool Asleep()
+    {
+        if (IsDriving || Mathf.Abs(Speed) > 0.01f) { Wake(); return false; }
+        Vector3 p = rb.position;
+        if ((p - stillAt).sqrMagnitude > 0.0004f) { stillAt = p; Wake(); return false; }
+        if (Sleeping) return true;
+        still += Time.fixedDeltaTime;
+        if (still > 1.5f && Mathf.Abs(chassis.VerticalSpeed) < 0.02f) Sleeping = true;
+        return Sleeping;
+    }
+
+    private void OnLanded(float speed)
+    {
+        if (AmbientAudio.Instance != null) AmbientAudio.Instance.PlayThump(transform.position, Mathf.Clamp01((speed - 2f) / 10f));
+        if (speed > 7f) drive.TyreWear = Mathf.Clamp01(drive.TyreWear + 0.0008f * speed);
+        if (IsDriving) GameSettings.Rumble(0.4f, 0.2f, 0.12f);
     }
 
     /// <summary>
@@ -421,6 +472,7 @@ public abstract class Vehicle : Interactable
         Vector3 dir = flat / v;
         RaycastHit hit;
         if (!rb.SweepTest(dir, out hit, v * dt + Skin * 2f, QueryTriggerInteraction.Ignore)) return vel;
+        if (Trailer != null && hit.collider != null && hit.collider.transform.IsChildOf(Trailer.transform)) return vel;   // its own trailer looks out for itself
         if (!VehicleObstacles.Blocks(hit, groundY)) return vel;
         Vector3 n = hit.normal; n.y = 0f;
         n = n.sqrMagnitude > 1e-4f ? n.normalized : -dir;
@@ -433,6 +485,7 @@ public abstract class Vehicle : Interactable
         // Speed along the heading after the hit: what is left of the slide, or a small bounce back from a hard head-on hit.
         float slide = Vector3.Dot(result, dir) / v;
         Speed = into > 0.75f && impact > 4f ? -Mathf.Sign(Speed) * Mathf.Min(1.5f, impact * 0.15f) : Speed * Mathf.Clamp01(slide);
+        chassis.Bump(slide);
         OnImpact(hit.collider, impact, hit.point);
         vel.x = result.x; vel.z = result.z;
         return vel;
@@ -460,36 +513,24 @@ public abstract class Vehicle : Interactable
     public void StepDrive(float throttle, float steer, bool brake, float dt)
     {
         SyncDrive(dt);
-        if (!IsDriving) { throttle = 0f; steer = 0f; brake = false; }
+        if (!Operated) { throttle = 0f; steer = 0f; brake = false; }
         ThrottleInput = throttle; BrakeInput = brake;
-        if (IsDriving && throttle > 0.05f && !drive.EngineOn && GameSettings.AutoEngineStart && Fuel > 0f) drive.StartEngine(false);
+        if (Operated && throttle > 0.05f && !drive.EngineOn && GameSettings.AutoEngineStart && Fuel > 0f) drive.StartEngine(false);
         throttle = Assist.ApplyThrottle(throttle, brake, Speed, dt);
         float fuel = Fuel;
-        Speed = drive.Step(Speed, throttle, brake, IsDriving, dt, ref fuel);
+        Speed = drive.Step(Speed, throttle, brake, Operated, dt, ref fuel);
         Fuel = fuel;
 
         steer = Assist.Steer(steer, transform.position, yaw, Speed);
-        steerSmooth = Mathf.MoveTowards(steerSmooth, steer, 6f * dt);
-        float lowSpeed = Mathf.Clamp01(Mathf.Abs(Speed) / 4f) * Mathf.Sign(Speed);
-        float highSpeed = Mathf.Lerp(1f, 0.5f, Mathf.Clamp01(Mathf.Abs(Speed) / Mathf.Max(1f, maxSpeed)));   // calmer steering when fast
-        float grip = (drive.DiffLock ? 0.7f : 1f) * (1f - 0.4f * drive.Slip);                                  // diff lock and spinning wheels push wide
-        yaw += steerSmooth * turnRate * lowSpeed * highSpeed * grip * dt;
+        // hands on the wheel: quick back to straight, calmer into a bend the faster you go
+        float fast = Mathf.Clamp01(Mathf.Abs(Speed) / 22f);
+        float rate = Mathf.Abs(steer) < Mathf.Abs(steerSmooth) || steer * steerSmooth < 0f ? 7f : Mathf.Lerp(6f, 3.2f, fast);
+        steerSmooth = Mathf.MoveTowards(steerSmooth, steer, rate * dt);
+        float push = 0.4f * drive.Slip + (drive.DiffLock ? 0.3f : 0f);       // spinning wheels and a locked diff push wide
+        yaw += chassis.StepTurn(steerSmooth, Speed, drive.Surface, drive.Wet, push, brake, dt);
     }
 
     public float Yaw => yaw;
-
-    private void LateUpdate()
-    {
-        if (!IsDriving || chaseCam == null) return;
-        camYaw = Mathf.LerpAngle(camYaw, yaw, 4f * Time.deltaTime);
-        Quaternion rot = Quaternion.Euler(14f, camYaw, 0f);
-        Vector3 target = transform.position + Vector3.up * 1.6f;
-        Vector3 desired = target - rot * Vector3.forward * camDistance + Vector3.up * 1.5f;
-        float gy = Build.GroundY(desired) + 0.8f;
-        if (desired.y < gy) desired.y = gy;
-        chaseCam.transform.position = Vector3.Lerp(chaseCam.transform.position, desired, 1f - Mathf.Exp(-8f * Time.deltaTime));
-        chaseCam.transform.LookAt(target);
-    }
 
     /// <summary>How far the ground under the body's middle may rise above the wheels' average before the body lifts (m).</summary>
     public static float CrestClearance(float rideHeight) => Mathf.Max(0.05f, rideHeight * 0.45f);
@@ -517,13 +558,16 @@ public abstract class Vehicle : Interactable
     {
         Speed = 0f;
         yaw = newYaw;
-        rb.position = Build.OnGround(p, rideHeight + 0.6f);
+        chassis.Reset(); Wake();
+        rb.position = Build.OnGround(p, rideHeight + 0.15f);
         rb.rotation = Quaternion.Euler(0, yaw, 0);
         rb.linearVelocity = Vector3.zero;
         Assist.Reset();
+        PlaceTrailer();
+        if (rig != null) rig.Cut();
     }
 
-    /// <summary>Put the vehicle back on its wheels. Out of fuel (or off the map): tow it to the loading bay for a fee.</summary>
+    /// <summary>Put the vehicle back on its wheels, on the nearest free road (or open ground). Out of fuel (or off the map): tow it to the loading bay for a fee.</summary>
     public void Recover()
     {
         Speed = 0f;
@@ -537,15 +581,21 @@ public abstract class Vehicle : Interactable
             Assist.Reset();
             if (UIManager.Instance != null) UIManager.Instance.ShowAlertMessage(Loc.T("Towed to the loading bay for {0} SAR", TowFee));
         }
-        rb.position = Build.OnGround(p, rideHeight + 1f);
-        rb.rotation = Quaternion.Euler(0, yaw, 0);
-        rb.linearVelocity = Vector3.zero;
+        else
+        {
+            float to = yaw; Vector3 spot;
+            bool fine = OpenWorld.Instance != null && OpenWorld.Instance.RoadNear(p, 0.5f) && Time.time - LastObstacleTime > 1f && StuckRescue.Clear(Build.OnGround(p), BodyHalfExtents.x + 0.3f);
+            if (!fine && StuckRescue.FindSpot(p, Mathf.Min(2.2f, BodyHalfExtents.x + 0.6f), true, out spot, ref to)) { p = spot; yaw = to; }
+        }
+        RescueTo(p, yaw);
     }
 
     // ---------------------------------------------------------------- wheels: spin with speed, front wheels steer
     public const float MaxSteerDeg = 32f;
     private Quaternion[] wheelBase;
-    private Vector3[] wheelUp;
+    private Vector3[] wheelUp, wheelRest;
+    private float[] wheelDrop;
+    private readonly float[] corner = new float[4];       // ground under each corner, relative to where the wheels rest
     private float[] wheelRadius, wheelSpin;
     private bool[] wheelFront;
     /// <summary>Spin of the first wheel (degrees, 0..360) and the front wheels' steering angle (degrees).</summary>
@@ -557,24 +607,24 @@ public abstract class Vehicle : Interactable
     private void InitWheels()
     {
         int n = wheels.Length;
-        wheelBase = new Quaternion[n]; wheelUp = new Vector3[n]; wheelRadius = new float[n]; wheelSpin = new float[n]; wheelFront = new bool[n];
+        wheelBase = new Quaternion[n]; wheelRest = new Vector3[n]; wheelDrop = new float[n]; wheelUp = new Vector3[n]; wheelRadius = new float[n]; wheelSpin = new float[n]; wheelFront = new bool[n];
         for (int i = 0; i < n; i++)
         {
             var w = wheels[i];
             wheelRadius[i] = 0.45f;
             if (w == null) continue;
-            wheelBase[i] = w.localRotation;
+            wheelBase[i] = w.localRotation; wheelRest[i] = w.localPosition;
             Quaternion parentRot = w.parent != null ? w.parent.rotation : Quaternion.identity;
             wheelUp[i] = Quaternion.Inverse(parentRot) * (transform.rotation * Vector3.up);   // steering axis in the wheel's parent space
             string nm = w.name.ToLowerInvariant();
-            wheelFront[i] = nm.Contains("front") || (!nm.Contains("back") && !nm.Contains("rear") && transform.InverseTransformPoint(w.position).z > 0.05f);
+            wheelFront[i] = nm.Contains("front") || (!nm.Contains("back") && !nm.Contains("rear") && !nm.Contains("mid") && transform.InverseTransformPoint(w.position).z > 0.05f);
             float r = 0f;
             foreach (var rend in w.GetComponentsInChildren<Renderer>())
             {
                 var b = rend.bounds.size;
                 r = Mathf.Max(r, Mathf.Max(b.x, Mathf.Max(b.y, b.z)) * 0.5f);
             }
-            if (r > 0.05f) wheelRadius[i] = Mathf.Clamp(r, 0.25f, 1.2f);
+            if (r > 0.05f) wheelRadius[i] = Mathf.Clamp(r, 0.2f, 1.2f);
         }
     }
 
@@ -583,21 +633,43 @@ public abstract class Vehicle : Interactable
         if (wheels == null || wheels.Length == 0) return;
         if (wheelBase == null || wheelBase.Length != wheels.Length) InitWheels();
         float dt = Time.deltaTime;
-        WheelSteer = Mathf.Lerp(WheelSteer, steerSmooth * MaxSteerDeg, 1f - Mathf.Exp(-10f * dt));
+        WheelSteer = chassis.SteerAngle;
+        if (steeringWheel != null) steeringWheel.localRotation = steeringBase * Quaternion.AngleAxis(-WheelSteer * 9f, Vector3.forward);
         for (int i = 0; i < wheels.Length; i++)
         {
             var w = wheels[i];
             if (w == null) continue;
             wheelSpin[i] = Mathf.Repeat(wheelSpin[i] + Speed / wheelRadius[i] * Mathf.Rad2Deg * dt, 360f);
             Quaternion steer = wheelFront[i] ? Quaternion.AngleAxis(WheelSteer, wheelUp[i]) : Quaternion.identity;
+            float drop = WheelDrop(i, w);
+            wheelDrop[i] = Mathf.Lerp(wheelDrop[i], drop, 1f - Mathf.Exp(-30f * dt));
+            w.localPosition = wheelRest[i] + wheelUp[i] * wheelDrop[i];
             w.localRotation = steer * wheelBase[i] * Quaternion.AngleAxis(wheelSpin[i], Vector3.right);
         }
+    }
+
+    private void KeepHeights(float y, float fr, float fl, float br, float bl)
+    {
+        float rest = y - rideHeight, nose = Mathf.Sin(chassis.PitchDeg * Mathf.Deg2Rad) * footprint.y, side = Mathf.Sin(chassis.RollDeg * Mathf.Deg2Rad) * footprint.x;
+        corner[0] = Gap(fr, rest + nose + side); corner[1] = Gap(fl, rest + nose - side); corner[2] = Gap(br, rest - nose + side); corner[3] = Gap(bl, rest - nose - side);
+    }
+
+    private static float Gap(float ground, float wheel) => float.IsNaN(ground) ? -0.12f : Mathf.Clamp(ground - wheel, -0.12f, 0.14f);
+
+    /// <summary>How far a wheel hangs down (-) or is pushed up (+) to touch its own piece of ground (m, in its parent's scale).</summary>
+    private float WheelDrop(int i, Transform w)
+    {
+        if (RemoteDriven || Sleeping) return wheelDrop[i];
+        Vector3 p = transform.InverseTransformPoint(w.position);
+        float s = w.parent != null ? Mathf.Max(1e-3f, Mathf.Abs(w.parent.lossyScale.y)) : 1f;
+        return corner[(p.z >= 0f ? 0 : 2) + (p.x >= 0f ? 0 : 1)] / s;
     }
 
     public void SetRemoteDriven(bool on)
     {
         if (RemoteDriven == on || (on && IsDriving)) return;
         RemoteDriven = on;
+        Wake(); chassis.Reset();
         rb.isKinematic = on;
         if (!on) { Speed = 0f; rb.position = transform.position; rb.rotation = transform.rotation; }
     }
@@ -633,6 +705,7 @@ public abstract class Vehicle : Interactable
             if (interaction != null) interaction.enabled = true;
             IsDriving = false;
         }
+        UnhitchOnDestroy();
         if (chaseCam != null) Destroy(chaseCam.gameObject);
         if (Current == this) Current = null;
     }

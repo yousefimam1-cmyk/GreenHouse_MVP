@@ -11,9 +11,12 @@ using UnityEngine.InputSystem;
 /// </summary>
 public static partial class GameSettings
 {
-    private static int GetI(string k, int d) => PlayerPrefs.GetInt(P + k, d);
+    // Settings are read many times a frame (every map icon asked for the colour mode): the full key is joined once, not per read.
+    private static readonly Dictionary<string, string> fullKeys = new Dictionary<string, string>();
+    private static string Key(string k) { string f; if (!fullKeys.TryGetValue(k, out f)) fullKeys[k] = f = P + k; return f; }
+    private static int GetI(string k, int d) => PlayerPrefs.GetInt(Key(k), d);
     private static void SetI(string k, int v) { PlayerPrefs.SetInt(P + k, v); Save(); }
-    private static bool GetB(string k, bool d) => PlayerPrefs.GetInt(P + k, d ? 1 : 0) == 1;
+    private static bool GetB(string k, bool d) => PlayerPrefs.GetInt(Key(k), d ? 1 : 0) == 1;
     private static void SetB(string k, bool v) { PlayerPrefs.SetInt(P + k, v ? 1 : 0); Save(); }
     /// <summary>Remove keys without raising Changed for each (one Save() at the end).</summary>
     private static void Delete(params string[] keys) { foreach (var k in keys) PlayerPrefs.DeleteKey(P + k); Save(); }
@@ -42,6 +45,8 @@ public static partial class GameSettings
     public static bool Weeds { get => GetB("weeds", true); set => SetB("weeds", value); }
     /// <summary>Soil compaction lowers yields until the field is ploughed deep (Soil model).</summary>
     public static bool PlowingRequired { get => GetB("plowing", true); set => SetB("plowing", value); }
+    /// <summary>Energy, heat and thirst on foot (PlayerNeeds): a gentle rhythm; off = never tired, hot or thirsty.</summary>
+    public static bool BodyNeeds { get => GetB("bodyNeeds", true); set => SetB("bodyNeeds", value); }
     /// <summary>Hired field hands buy seeds themselves when the store is empty.</summary>
     public static bool HelperRefill { get => GetB("helperRefill", false); set => SetB("helperRefill", value); }
     /// <summary>Ambient people / animals around the farm: 0 Off, 1 Low, 2 Medium, 3 High.</summary>
@@ -57,7 +62,7 @@ public static partial class GameSettings
 
     public static void ResetGameDefaults()
     {
-        Delete("timeScale", "dayMinutes", "autosave", "withering", "weeds", "plowing", "helperRefill", "ambientDensity", "hints", "cameraShake", "tutorials", "cutscenes", "daySummary",
+        Delete("timeScale", "dayMinutes", "autosave", "withering", "weeds", "plowing", "bodyNeeds", "helperRefill", "ambientDensity", "hints", "cameraShake", "tutorials", "cutscenes", "daySummary",
             "gearbox", "lowTyres", "autoEngine");
     }
 
@@ -134,7 +139,13 @@ public static partial class GameSettings
     public static float UiVolume { get => Get("volUi", 1f); set => Set("volUi", Mathf.Clamp01(value)); }
     public static float VoiceVolume { get => Get("volVoice", 1f); set => Set("volVoice", Mathf.Clamp01(value)); }
 
-    public static void ResetSoundDefaults() => Delete("master", "music", "sfx", "volVehicles", "volAmbient", "volAnimals", "volUi", "volVoice");
+    /// <summary>How often a piece of music plays while farming (the rest is world sound).</summary>
+    public static readonly string[] MusicOftenNames = { "Off", "Rare", "Normal", "Often" };
+    public static MusicBrain.Often MusicOften { get => (MusicBrain.Often)Mathf.Clamp(GetI("musicOften", 2), 0, 3); set => SetI("musicOften", Mathf.Clamp((int)value, 0, 3)); }
+    /// <summary>No sound while another window is in front.</summary>
+    public static bool MuteInBackground { get => GetB("muteBackground", true); set => SetB("muteBackground", value); }
+
+    public static void ResetSoundDefaults() => Delete("musicOften", "muteBackground", "master", "music", "sfx", "volVehicles", "volAmbient", "volAnimals", "volUi", "volVoice");
 
     // ================================================================== CONTROLS (mouse / stick sensitivity, invert Y, camera view are in GameSettings.cs)
     /// <summary>Extra radial dead zone for the sticks (look and steering), 0..0.5.</summary>
@@ -168,6 +179,7 @@ public static partial class GameSettings
     /// <summary>Short controller rumble (ignored when Vibration is off or no pad is used).</summary>
     public static void Rumble(float low, float high, float seconds)
     {
+        if (TouchInput.Active) { TouchHaptics.Play(Mathf.RoundToInt(seconds * 300f), Mathf.Max(low, high)); return; }
         var pad = Gamepad.current;
         if (pad == null || !Vibration || !GameInput.UsingGamepad) return;
         try { pad.SetMotorSpeeds(Mathf.Clamp01(low), Mathf.Clamp01(high)); } catch (Exception) { return; }
@@ -193,11 +205,13 @@ public static partial class GameSettings
     public static float NotificationScale => NotificationPercent / 100f;
     /// <summary>No camera shake / bob, no motion blur or depth of field.</summary>
     public static bool ReduceMotion { get => GetB("reduceMotion", false); set => SetB("reduceMotion", value); }
+    /// <summary>Softer weather and effects: no distant lightning, no heat shimmer, steady fires, half the particles.</summary>
+    public static bool CalmEffects { get => GetB("calmFx", false); set => SetB("calmFx", value); }
     public static bool HighContrast { get => GetB("highContrast", false); set => SetB("highContrast", value); }
     /// <summary>Slight head bob while walking on foot (Settings > Controls); always off with Reduce motion.</summary>
     public static bool HeadBob { get => GetB("headBob", true); set => SetB("headBob", value); }
 
-    public static void ResetAccessibilityDefaults() => Delete("uiScale", "colorBlind", "notify", "reduceMotion", "highContrast");
+    public static void ResetAccessibilityDefaults() => Delete("uiScale", "colorBlind", "notify", "reduceMotion", "highContrast", "calmFx");
 
     /// <summary>Camera shake strength other systems should use (0 when off or Reduce motion is on).</summary>
     public static float ShakeScale => CameraShake && !ReduceMotion ? 1f : 0f;
@@ -245,7 +259,7 @@ public static partial class GameSettings
                 }
             }
             QualitySettings.vSyncCount = VSync ? 1 : 0;
-            Application.targetFrameRate = FpsLimit > 0 ? FpsLimit : -1;
+            Application.targetFrameRate = MobileLifecycle.FrameRate(FpsLimit);
             QualitySettings.globalTextureMipmapLimit = TextureQuality;
             if (LodBias > 0) QualitySettings.lodBias = LodBias / 100f;
         }
@@ -258,7 +272,7 @@ public static partial class GameSettings
     /// <summary>All option names shown by the settings pages (Arabic check in tests).</summary>
     public static IEnumerable<string> OptionNames()
     {
-        foreach (var a in new[] { DensityNames, WindowModeNames, ShadowQualityNames, TextureQualityNames, AntiAliasingNames, ColorBlindNames })
+        foreach (var a in new[] { DensityNames, WindowModeNames, ShadowQualityNames, TextureQualityNames, AntiAliasingNames, ColorBlindNames, MusicOftenNames })
             foreach (var n in a) yield return n;
     }
 }

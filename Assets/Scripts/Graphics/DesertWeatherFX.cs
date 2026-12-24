@@ -78,6 +78,14 @@ public class DesertWeatherFX : MonoBehaviour
     /// ships); falls back to a plain lit colour. HDRP/Unlit ignores particle vertex colours: dust and smoke keep one tint.</summary>
     public static Material DustMaterial()
     {
+        // Mazraa/Particle (WeatherFX): takes the particle colour, the light of the hour and fades at the ground
+        if (MazraaFx.Template() != null) return MazraaFx.MakeMaterial(FxKind.Dust);
+        return PlainDustMaterial();
+    }
+
+    /// <summary>The old dust (HDRP/Unlit), for when the Mazraa/Particle shader is missing.</summary>
+    public static Material PlainDustMaterial()
+    {
         var template = Resources.Load<Material>(DustTemplate);
         Material m;
         if (template != null && template.shader != null && template.shader.isSupported) m = new Material(template);
@@ -159,7 +167,7 @@ public class DesertWeatherFX : MonoBehaviour
         float density = GraphicsEnhancer.DressingDensity;
         float dustiness = w == Weather.Rain ? 0f : Mathf.Clamp01((Wind01 - 0.25f) / 0.6f);
         DustRate = dustiness * 420f * density * look.dust;            // mild dust on the Delta, no big dust storms
-        var em = dust.emission; em.rateOverTime = DustRate;
+        var em = dust.emission; em.rateOverTime = MazraaFx.Ready ? 0f : DustRate;   // WeatherFX blows the sand along the ground
         if (DustRate > 1f && !dust.isPlaying) dust.Play();
         else if (DustRate <= 1f && dust.isPlaying) dust.Stop();
 
@@ -188,6 +196,6 @@ public class DesertWeatherFX : MonoBehaviour
     {
         if (haze == null) return;
         haze.weight = GraphicsEnhancer.PostEnabled && GameSettings.FogHaze ? Heat01 : 0f;
-        if (wobble != null) wobble.intensity.Override(Heat01 * 0.045f * Mathf.Sin(Time.time * 3.7f) * Mathf.Sin(Time.time * 1.3f + 0.7f));
+        if (wobble != null) wobble.intensity.Override((WeatherFX.Instance != null || MazraaFx.Calm ? 0f : Heat01) * 0.045f * Mathf.Sin(Time.time * 3.7f) * Mathf.Sin(Time.time * 1.3f + 0.7f));
     }
 }

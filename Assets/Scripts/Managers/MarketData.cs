@@ -101,7 +101,7 @@ public static class MarketMath
         return now > avg * 1.03f ? 1 : now < avg * 0.97f ? -1 : 0;
     }
 
-    public static string Arrow(int trend) => trend > 0 ? "<color=#8CD95A>▲</color>" : trend < 0 ? "<color=#FF7B6B>▼</color>" : "<color=#BBBBBB>■</color>";
+    public static string Arrow(int trend) => trend > 0 ? "<color=#8CD95A>▲</color>" : trend < 0 ? "<color=#FF7B6B>▼</color>" : "";
 
     /// <summary>Lowest, highest and average of a price history.</summary>
     public static void Range(IList<float> h, out float lo, out float hi, out float avg)

@@ -144,6 +144,7 @@ public class WorldMap : MonoBehaviour
         Vector3 dest = w.OnGround(p.arrival, 0.2f);
         Vector3 look = p.pos - p.arrival; look.y = 0f;
         Quaternion rot = look.sqrMagnitude > 0.01f ? Quaternion.LookRotation(look.normalized) : Quaternion.identity;
+        w.StreamNow(dest);   // the place is there when the picture comes back
         var v = Vehicle.Current;
         if (v != null)
         {
@@ -271,11 +272,13 @@ public class WorldMap : MonoBehaviour
         var w = World;
         var sb = new StringBuilder(1024);
         sb.Append(MenuKit.Title(Loc.T("Places"))).Append('\n');
-        int first = Mathf.Clamp(Selected - 8, 0, Mathf.Max(0, list.Count - 17));
-        for (int i = first; i < list.Count && i < first + 17; i++)
+        int most = TouchUi.MapListRows(17);
+        if (TouchInput.Available) panel.sizeDelta = new Vector2(400f, TouchUi.MapListHeight(860f));
+        int first = Mathf.Clamp(Selected - most / 2, 0, Mathf.Max(0, list.Count - most));
+        for (int i = first; i < list.Count && i < first + most; i++)
         {
             var p = list[i];
-            string name = Loc.Raw(p.nameEn);
+            string name = w.Known(p) ? Loc.Raw(p.nameEn) : Loc.Raw("Unknown place");
             string state;
             if (p.kind == PoiKind.Land)
             {

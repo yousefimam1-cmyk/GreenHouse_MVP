@@ -89,7 +89,7 @@ public class MainMenuScene : MonoBehaviour
 
         // Right side: news / tips, the DLC card, and an info panel (Career slot, wizard summary, multiplayer).
         newsBg = Panel("News", new Vector2(-64f, -170f), new Vector2(540f, 350f), out news, UiTheme.Body);
-        dlcBg = Panel("DLC Card", new Vector2(-64f, -530f), new Vector2(540f, 156f), out dlc, UiTheme.Body);
+        dlcBg = Panel("DLC Card", new Vector2(-64f, -530f), new Vector2(540f, 190f), out dlc, UiTheme.Body);
         var bar = MenuKit.Rect("Flag", dlcBg.rectTransform, typeof(Image));
         bar.anchorMin = new Vector2(0f, 0f); bar.anchorMax = new Vector2(0f, 1f); bar.pivot = new Vector2(0f, 0.5f);
         bar.offsetMin = new Vector2(UiTheme.ShadowInset + 10f, UiTheme.ShadowInset + 16f); bar.offsetMax = new Vector2(UiTheme.ShadowInset + 14f, -UiTheme.ShadowInset - 16f);
@@ -230,6 +230,12 @@ public class MainMenuScene : MonoBehaviour
         dlcBg.gameObject.SetActive(front && s == GameMenu.FrontScreen.Main);
         infoBg.gameObject.SetActive(front && (s == GameMenu.FrontScreen.Career || s == GameMenu.FrontScreen.NewFarm || s == GameMenu.FrontScreen.Multiplayer));
         LogoCentered = title;
+        if (TouchUi.Narrow)   // a phone has room for the menu only
+        {
+            foreach (var b in new[] { overviewBg, newsBg, dlcBg, infoBg }) b.gameObject.SetActive(false);
+            leftShade.gameObject.SetActive(false);
+        }
+        logo.gameObject.SetActive(title || !TouchUi.Narrow);
         // Title: big centred logo; elsewhere top-left over the menu column.
         var lr = logo.rectTransform;
         var anchor = title ? new Vector2(0.5f, 0.62f) : new Vector2(0f, 1f);
@@ -256,19 +262,16 @@ public class MainMenuScene : MonoBehaviour
         sb.Append("<size=85%><color=#FFFFFFAA>").Append(Loc.Display(GameModes.CurrentFarmNameRaw + "  -  " + Loc.Raw(GameModes.ModeName(GameModes.Current)))).Append("</color></size>\n\n");
         var clock = WorldClock.Instance;
         if (clock != null)
-            sb.Append(Loc.T("Day")).Append(' ').Append(clock.Day).Append("  -  ").Append(Loc.Display(clock.SeasonName())).Append("  -  ")
-              .Append(clock.TimeText()).Append("  -  ").Append(Loc.Display(clock.WeatherName())).Append('\n');
+            sb.Append(Loc.Display(Loc.Raw("Day") + " " + clock.Day + "  -  " + clock.SeasonName() + "  -  " + clock.TimeText() + "  -  " + clock.WeatherName())).Append('\n');   // one line, shaped once: pieces shaped one by one stood in English order
         if (EconomyManager.Instance != null)
-            sb.Append(Loc.T("Money")).Append(": <color=#7CCB6B>").Append(EconomyManager.Instance.Money.ToString("N0")).Append(' ').Append(Loc.T("SAR")).Append("</color>\n");
+            sb.Append(Loc.Display(Loc.Raw("Money") + ": <color=#7CCB6B>" + EconomyManager.Instance.Money.ToString("N0") + " " + Loc.Raw("SAR") + "</color>")).Append('\n');
         var ch0 = GameModes.CurrentChallenge;
         if (ch0 != null) sb.Append("\n<color=#F2A93B><b>").Append(Loc.T(ch0.name)).Append("</b></color>\n<size=90%>").Append(GameModes.GoalText(ch0)).Append("</size>\n");
         var cm = CampaignManager.Instance;
         if (cm != null && cm.Chapters.Length > 0)
         {
             int ch = cm.CurrentChapter;
-            sb.Append("\n<color=#F2A93B><b>").Append(Loc.T("CHAPTER")).Append(' ').Append(ch + 1).Append(": ")
-              .Append(Loc.Display(CampaignManager.Title(cm.Chapters[ch]))).Append("</b></color>  ")
-              .Append(Mathf.RoundToInt(cm.ChapterProgress(ch) * 100f)).Append("%\n");
+            sb.Append('\n').Append(Loc.Display("<color=#F2A93B><b>" + Loc.Raw("CHAPTER") + " " + (ch + 1) + ": " + CampaignManager.Title(cm.Chapters[ch]) + "</b></color>  " + Mathf.RoundToInt(cm.ChapterProgress(ch) * 100f) + "%")).Append('\n');
         }
         var mm = MissionManager.Instance;
         if (mm != null && mm.Current != null)
@@ -334,7 +337,7 @@ public class MainMenuScene : MonoBehaviour
         bool ar = Loc.IsArabic;
         var align = ar ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
         news.alignment = dlc.alignment = info.alignment = overview.alignment = align;
-        prompt.text = GameInput.UsingGamepad ? UiKit.Keycaps(Glyphs.Apply(Loc.T("Press [Enter] to start"))) : Loc.T("Press any key to start");
+        prompt.text = GameInput.UsingGamepad ? UiKit.Keycaps(Glyphs.Apply(Loc.T("Press [Enter] to start"))) : Loc.T(TouchInput.Active ? "Tap to start" : "Press any key to start");
         switch (Layout)
         {
             case GameMenu.FrontScreen.Main: news.text = NewsPanelText(tipIndex); dlc.text = DlcCardText(); dlcBar.color = Dlc.Owns("nile_delta") ? GameMenu.FlagColor("nile_delta") : new Color(1f, 1f, 1f, 0.3f); break;
@@ -391,10 +394,10 @@ public class MainMenuScene : MonoBehaviour
         sb.Append("<size=115%><b><color=#F5F2EB>").Append(s.FarmName).Append("</color></b></size>\n");
         sb.Append(Loc.Display(Regions.Name(map) + " - " + Regions.Country(map))).Append('\n');
         sb.Append("<color=#F2A93B>").Append(Loc.T(GameModes.ModeName(s.mode))).Append("</color>\n\n");
-        sb.Append(Loc.T("Day")).Append(' ').Append(s.day).Append('\n');
-        sb.Append(Loc.T("Money")).Append(": <color=#7CCB6B>").Append(s.money.ToString("N0")).Append("</color>\n");
-        sb.Append(Loc.T("Play time")).Append(": ").Append(GameModes.FormatPlayTime(s.playSeconds)).Append('\n');
-        if (!string.IsNullOrEmpty(s.saved)) sb.Append(Loc.T("Last saved")).Append(": ").Append(s.saved).Append('\n');
+        sb.Append(Loc.Display(Loc.Raw("Day") + " " + s.day)).Append('\n');
+        sb.Append(Loc.Display(Loc.Raw("Money") + ": <color=#7CCB6B>" + s.money.ToString("N0") + "</color>")).Append('\n');
+        sb.Append(Loc.Display(Loc.Raw("Play time") + ": " + GameModes.PlayTimeRaw(s.playSeconds))).Append('\n');
+        if (!string.IsNullOrEmpty(s.saved)) sb.Append(Loc.Display(Loc.Raw("Last saved") + ": " + s.saved)).Append('\n');
         return sb.ToString();
     }
 

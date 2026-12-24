@@ -5,9 +5,8 @@ using UnityEngine.UI;
 /// <summary>
 /// Branded loading screen with music, in the style of big farming sims: full-screen Mazraa artwork (logo, palm-green and
 /// sand bands), a progress bar, the farm being loaded and a rotating gameplay tip. Shown when the game starts and while a
-/// save is loaded (SaveSlots.Load reloads the scene; the overlay survives the reload). The Mazraa theme (MenuMusic,
-/// synthesised) plays here and keeps playing under the main menu, then fades out when the farm starts and the normal
-/// farm music resumes. Built in code: one canvas, flat Images, no textures except the logo.
+/// save is loaded (SaveSlots.Load reloads the scene; the overlay survives the reload). The title theme (MusicDirector)
+/// plays here and keeps playing under the main menu, then fades out when the farm starts. Built in code: one canvas, flat Images, no textures except the logo.
 /// </summary>
 [MazraaSystem(-50)]
 public class LoadingScreen : MonoBehaviour
@@ -15,7 +14,7 @@ public class LoadingScreen : MonoBehaviour
     public const float MinSeconds = 3.2f, FadeSeconds = 0.6f;
     public static bool Visible => overlay != null && overlay.canvasGo != null && overlay.canvasGo.activeSelf;
     public static float Progress => overlay != null ? overlay.progress : 1f;
-    public static bool MusicPlaying => overlay != null && overlay.music != null && overlay.music.isPlaying;
+    public static bool MusicPlaying => MusicDirector.Instance != null && MusicDirector.Instance.TitlePlaying && MusicDirector.Instance.Sounding;
     public static string TipText => overlay != null && overlay.tip != null ? overlay.tip.text : "";
 
     private static LoadingOverlay overlay;

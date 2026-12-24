@@ -71,8 +71,10 @@ public static class Glyphs
 
     // Bracketed keyboard tokens used in texts -> action (or a fixed gamepad button for non-rebindable keys).
     // F, Ctrl and Z are shared: in a vehicle they mean engine / gear down / 4WD, on foot pick up / crouch / hand tool.
-    private static readonly string[] Tokens = { "E", "R", "Q", "Space", "P", "N", "I", "O", "V", "Esc", "Enter", "Backspace", "LB", "RB",
+    private static readonly string[] Tokens = { "E", "R", "Q", "Space", "P", "N", "I", "O", "V", "C", "H", "L", "B", "Esc", "Enter", "Backspace", "LB", "RB",
         "F", "Shift", "Ctrl", "Y", "Plus", "Minus", "Z", "Slash", ",", ".", "Tab" };
+
+    private static string Driving(GameAction a) => Vehicle.Current != null ? For(a) : null;   // on foot these keys mean something else
 
     private static string Replacement(string token)
     {
@@ -92,6 +94,10 @@ public static class Glyphs
             case "F": return For(Vehicle.Current != null ? GameAction.EngineToggle : GameAction.Carry);
             case "Shift": return For(GameAction.GearUp);
             case "Ctrl": return For(Vehicle.Current != null ? GameAction.GearDown : GameAction.Crouch);
+            case "C": return Driving(GameAction.VehicleCamera);
+            case "H": return Driving(GameAction.Horn);
+            case "L": return Driving(GameAction.VehicleLights);
+            case "B": return Driving(GameAction.HitchTrailer);
             case "Y": return For(GameAction.Cruise);
             case "Plus": return For(GameAction.CruiseFaster);
             case "Minus": return For(GameAction.CruiseSlower);
@@ -112,6 +118,8 @@ public static class Glyphs
     public static string Apply(string text)
     {
         if (string.IsNullOrEmpty(text) || text.IndexOf('[') < 0) return text;
+        if (TouchPrompt.KeepKeys) return text;                         // the touch layer reads the key names itself
+        if (TouchInput.Active) return TouchPrompt.Strip(text);         // no keys on a phone
         var sb = new StringBuilder(text.Length + 16);
         int i = 0;
         while (i < text.Length)

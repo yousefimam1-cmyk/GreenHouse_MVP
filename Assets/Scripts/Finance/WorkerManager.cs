@@ -142,7 +142,7 @@ public class WorkerManager : MonoBehaviour
             float t;
             timers.TryGetValue(d.role, out t);
             t -= dt;
-            if (t <= 0f) { t = workInterval; if (Work(d.role)) JobsDone++; }
+            if (t <= 0f) { t = workInterval / BuildComfort.WorkerPace; if (Work(d.role)) JobsDone++; }
             timers[d.role] = t;
         }
     }
@@ -213,7 +213,6 @@ public class WorkerManager : MonoBehaviour
         Actor a;
         if (actors.TryGetValue(WorkerRole.Driver, out a) && a != null) a.gameObject.SetActive(false);
         Save();
-        FinText.Alert(FinText.T("The driver took {0} kg to the market", moved.ToString("F0")));
         return true;
     }
 
@@ -223,6 +222,7 @@ public class WorkerManager : MonoBehaviour
         var eco = EconomyManager.Instance;
         if (eco == null || TripCargo.Count == 0) { Save(); return; }
         var notes = new List<string>();
+        float tripKg = 0f; foreach (var kv in TripCargo) tripKg += kv.Value;
         int earned = eco.SellAll(TripCargo, notes);
         int fee = Mathf.RoundToInt(earned * DriverFee);
         using (Ledger.As(Ledger.Wages)) eco.AddMoney(-fee);
@@ -230,8 +230,8 @@ public class WorkerManager : MonoBehaviour
         Actor a;
         if (actors.TryGetValue(WorkerRole.Driver, out a) && a != null) a.gameObject.SetActive(true);
         Save();
-        notes.Insert(0, FinText.T("The driver sold the load: {0} SAR (fee {1} SAR)", (earned - fee).ToString("N0"), fee.ToString("N0")));
-        FinText.Alert(string.Join("\n", notes));
+        FarmProjects.DriverSold(tripKg, earned - fee);   // one line in the evening, not two messages a trip
+        if (MarketManager.Instance != null && MarketManager.Instance.LastContractEarnings > 0f && notes.Count > 0) FinText.Alert(string.Join("\n", notes));
     }
 
     private static bool WellRunning()

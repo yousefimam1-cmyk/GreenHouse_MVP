@@ -94,6 +94,7 @@ public class Dovecote : MonoBehaviour
             if (!on) continue;
             float a = t * (0.8f + i * 0.11f) + i * 0.9f;
             birds[i].localPosition = new Vector3(Mathf.Cos(a) * (3f + i % 3), 6f + Mathf.Sin(a * 0.7f) * 1.2f, Mathf.Sin(a) * (3f + i % 2));
+            birds[i].localRotation = Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 0f);   // nose along the circle
         }
     }
 
@@ -149,7 +150,10 @@ public class Dovecote : MonoBehaviour
         var greyBirdMat = Build.Mat(new Color(0.55f, 0.57f, 0.62f), 0.3f);
         for (int i = 0; i < 8; i++)
         {
-            var b = Build.Part(PrimitiveType.Sphere, root.transform, Vector3.zero, new Vector3(0.18f, 0.14f, 0.28f), greyBirdMat, "Pigeon").transform;
+            Transform b; var real = new GameObject("Pigeon"); real.transform.SetParent(root.transform, false);
+            var body = AnimalBody.TryAttach(real, "pigeon", 40 + i * 57);
+            if (body != null) { body.OnGround = false; body.Pose.Fly = 1f; b = real.transform; }
+            else { Destroy(real); b = Build.Part(PrimitiveType.Sphere, root.transform, Vector3.zero, new Vector3(0.18f, 0.14f, 0.28f), greyBirdMat, "Pigeon").transform; }
             b.gameObject.SetActive(false);
             birds.Add(b);
         }

@@ -11,6 +11,6 @@ public class MenuClick : MonoBehaviour, IPointerClickHandler, IPointerEnterHandl
     public Action onClick;
     public Action onHover;
 
-    public void OnPointerClick(PointerEventData eventData) { if (onClick != null) onClick(); }
+    public void OnPointerClick(PointerEventData eventData) { if (onClick != null && !(TouchInput.Active && TouchInput.SwallowClick)) onClick(); }   // a swipe is not a click
     public void OnPointerEnter(PointerEventData eventData) { if (onHover != null) onHover(); }
 }

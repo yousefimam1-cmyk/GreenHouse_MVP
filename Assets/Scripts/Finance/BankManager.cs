@@ -118,7 +118,7 @@ public class BankManager : MonoBehaviour
 
     public bool TakeLoan(int size)
     {
-        if (LoanBlock(size) != null || EconomyManager.Instance == null) return false;
+        if (LoanBlock(size) != null || EconomyManager.Instance == null || NetSession.GuestBlocked()) return false;
         Debt += size;
         Save();
         using (Ledger.As(Ledger.Loans)) EconomyManager.Instance.AddMoney(size);

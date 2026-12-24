@@ -48,10 +48,29 @@ namespace UnityEngine
             foreach (var mb in list) if (mb.started && !mb.destroyed && mb.enabled && mb.gameObject.activeInHierarchy) Call(mb, name);
         }
 
+        /// <summary>Set to a new dictionary to measure every message: "Type.Method" -> { ms, bytes, calls, worst ms, worst bytes } (PerfBudgetTests).</summary>
+        public static Dictionary<string, double[]> Profile;
+        static readonly object[] noArgs = new object[0];
+        static object Measured(MethodInfo m, object o, string name)
+        {
+            string key = o.GetType().Name + "." + name;
+            if (!Profile.TryGetValue(key, out var p)) Profile[key] = p = new double[5];
+            long b0 = GC.GetAllocatedBytesForCurrentThread(); long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            try { return m.Invoke(o, noArgs); }
+            catch (TargetInvocationException e) { Errors.Add(key + ": " + e.InnerException); return null; }
+            finally
+            {
+                double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency, by = GC.GetAllocatedBytesForCurrentThread() - b0;
+                p[0] += ms; p[1] += by; p[2]++; p[3] = Math.Max(p[3], ms); p[4] = Math.Max(p[4], by);
+            }
+        }
+        public static long Allocated() => GC.GetAllocatedBytesForCurrentThread();
+
         static object Call(object o, string name)
         {
             var m = Message(o.GetType(), name);
             if (m == null) return null;
+            if (Profile != null) return Measured(m, o, name);
             try { return m.Invoke(o, null); }
             catch (TargetInvocationException e) { Errors.Add(o.GetType().Name + "." + name + ": " + e.InnerException); return null; }
         }
@@ -62,6 +81,15 @@ namespace UnityEngine
         public static void BeginScene() { Loading = true; pendingAwake.Clear(); }
         public static void EndScene() { Loading = false; foreach (var mb in pendingAwake.ToList()) { Call(mb, "Awake"); Call(mb, "OnEnable"); } pendingAwake.Clear(); }
         internal static void Awake(MonoBehaviour mb) { if (Loading) { pendingAwake.Add(mb); return; } Call(mb, "Awake"); Call(mb, "OnEnable"); }
+
+        /// <summary>What LoadScene does to the old scene: OnDisable / OnDestroy on everything, then it is gone.</summary>
+        public static void UnloadScene()
+        {
+            var all = AllBehaviours().ToList();
+            foreach (var mb in all) { if (mb.enabled && mb.gameObject.activeInHierarchy) Call(mb, "OnDisable"); Call(mb, "OnDestroy"); }
+            foreach (var g in Objects) { foreach (var c in g.components) c.destroyed = true; g.destroyed = true; }
+            Objects.Clear(); Coroutines.Clear(); Invokes.Clear();
+        }
 
         /// <summary>Advance one frame of dt seconds: Start (first time), coroutines, invokes, Update, FixedUpdate, LateUpdate.</summary>
         public static void Tick(float dt)
@@ -253,6 +281,7 @@ namespace UnityEngine
     public class MonoBehaviour : Behaviour
     {
         internal bool started;
+        public bool useGUILayout = true;
         public void Invoke(string m, float t) => FakeEngine.Invokes.Add((this, m, Time.time + t, 0));
         public void InvokeRepeating(string m, float t, float r) => FakeEngine.Invokes.Add((this, m, Time.time + t, Math.Max(0.0001f, r)));
         public void CancelInvoke(string m) => FakeEngine.Invokes.RemoveAll(x => x.mb == this && x.method == m);
@@ -347,6 +376,8 @@ namespace UnityEngine
         public float x, y;
         public Vector2(float x, float y) { this.x = x; this.y = y; }
         public static Vector2 zero => new Vector2(0, 0);
+        public float sqrMagnitude => x * x + y * y;
+        public float magnitude => (float)Math.Sqrt(x * x + y * y);
         public static Vector2 one => new Vector2(1, 1);
         public static Vector2 operator *(Vector2 a, float k) => new Vector2(a.x * k, a.y * k);
         public static Vector2 operator +(Vector2 a, Vector2 b) => new Vector2(a.x + b.x, a.y + b.y);
@@ -357,6 +388,10 @@ namespace UnityEngine
     {
         public float x, y, z;
         public Vector3(float x, float y, float z = 0) { this.x = x; this.y = y; this.z = z; }
+        public static Vector3 MoveTowards(Vector3 a, Vector3 b, float m) { var d = b - a; float l = d.magnitude; return l <= m || l < 1e-9f ? b : a + d * (m / l); }
+        public static Vector3 LerpUnclamped(Vector3 a, Vector3 b, float t) => new Vector3(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t);
+        public static Vector3 Min(Vector3 a, Vector3 b) => new Vector3(Math.Min(a.x, b.x), Math.Min(a.y, b.y), Math.Min(a.z, b.z));
+        public static Vector3 Max(Vector3 a, Vector3 b) => new Vector3(Math.Max(a.x, b.x), Math.Max(a.y, b.y), Math.Max(a.z, b.z));
         public static Vector3 zero => new Vector3(0, 0, 0);
         public static Vector3 one => new Vector3(1, 1, 1);
         public static Vector3 up => new Vector3(0, 1, 0);
@@ -413,6 +448,14 @@ namespace UnityEngine
             return u * (2f * Vector3.Dot(u, v)) + v * (s * s - Vector3.Dot(u, u)) + Vector3.Cross(u, v) * (2f * s);
         }
         public static Quaternion Inverse(Quaternion q) => new Quaternion(-q.x, -q.y, -q.z, q.w);
+        public static Quaternion FromToRotation(Vector3 a, Vector3 b)
+        {
+            a = a.normalized; b = b.normalized; float d = Vector3.Dot(a, b);
+            if (d > 0.99999f) return identity;
+            Vector3 c = d < -0.99999f ? Vector3.Cross(Math.Abs(a.x) < 0.9f ? Vector3.right : Vector3.up, a).normalized : Vector3.Cross(a, b);
+            float w = d < -0.99999f ? 0f : 1f + d, l = (float)Math.Sqrt(c.x * c.x + c.y * c.y + c.z * c.z + w * w);
+            return new Quaternion(c.x / l, c.y / l, c.z / l, w / l);
+        }
         public static Quaternion LookRotation(Vector3 fwd) => LookRotation(fwd, Vector3.up);
         public static Quaternion LookRotation(Vector3 fwd, Vector3 up)
         {
@@ -456,6 +499,13 @@ namespace UnityEngine
     }
     public static class ColorUtility
     {
+        /// <summary>"#RRGGBB" only.</summary>
+        public static bool TryParseHtmlString(string t, out Color c)
+        {
+            c = default; int v;
+            if (t == null || t.Length != 7 || t[0] != '#' || !int.TryParse(t.Substring(1), System.Globalization.NumberStyles.HexNumber, null, out v)) return false;
+            c = new Color((v >> 16 & 255) / 255f, (v >> 8 & 255) / 255f, (v & 255) / 255f); return true;
+        }
         static string H(float v) => ((int)Math.Round(Mathf.Clamp01(v) * 255)).ToString("X2");
         public static string ToHtmlStringRGB(Color c) => H(c.r) + H(c.g) + H(c.b);
         public static string ToHtmlStringRGBA(Color c) => H(c.r) + H(c.g) + H(c.b) + H(c.a);
@@ -485,6 +535,7 @@ namespace UnityEngine
         public static int Clamp(int v, int a, int b) => v < a ? a : v > b ? b : v;
         public static float Clamp01(float v) => Clamp(v, 0, 1);
         public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t);
+        public static float MoveTowardsAngle(float current, float target, float maxDelta) { float d = DeltaAngle(current, target); return -maxDelta < d && d < maxDelta ? target : MoveTowards(current, current + d, maxDelta); }
         public static float DeltaAngle(float current, float target) { float d = Repeat(target - current, 360f); if (d > 180f) d -= 360f; return d; }
         public static float LerpAngle(float a, float b, float t) { float d = ((b - a) % 360 + 540) % 360 - 180; return a + d * Clamp01(t); }
         public static float MoveTowards(float c, float t, float m) => Math.Abs(t - c) <= m ? t : c + Math.Sign(t - c) * m;
@@ -524,11 +575,12 @@ namespace UnityEngine
         public static void LogError(object o) => FakeEngine.Errors.Add("" + o);
     }
     public enum RuntimePlatform { WindowsPlayer, WebGLPlayer, LinuxEditor }
+    public enum SystemLanguage { Arabic = 1, English = 10 }
     public static class Application
     { public static bool isPlaying => true;
         public static string persistentDataPath => FakeEngine.PersistentPath;
         public static RuntimePlatform platform => RuntimePlatform.LinuxEditor;
-        public static bool isEditor => true;
+        public static bool isEditor => true; public static bool isFocused = true, runInBackground; public static SystemLanguage systemLanguage = SystemLanguage.English;
         public static string version => "0.9.0";
         public static void Quit() { }
         public static string LastUrl;
@@ -554,6 +606,7 @@ namespace UnityEngine
     }
     public static partial class Resources
     {
+        public static T[] FindObjectsOfTypeAll<T>() where T : Object => new T[0];
         public static T[] LoadAll<T>(string path) where T : Object
         {
             var dir = Path.Combine(FakeEngine.ResourcesRoot, path);
@@ -566,6 +619,7 @@ namespace UnityEngine
             if (typeof(T) == typeof(TextAsset))
             {
                 var f = Path.Combine(FakeEngine.ResourcesRoot, path + ".json");
+                if (File.Exists(Path.Combine(FakeEngine.ResourcesRoot, path + ".bytes"))) return (T)(Object)new TextAsset { bytes = File.ReadAllBytes(Path.Combine(FakeEngine.ResourcesRoot, path + ".bytes")), name = path };
                 if (!File.Exists(f)) f = Path.Combine(FakeEngine.ResourcesRoot, path + ".txt");
                 return File.Exists(f) ? new TextAsset { text = File.ReadAllText(f), name = path } as T : null;
             }
@@ -574,10 +628,18 @@ namespace UnityEngine
                 var g = new GameObject(path); g.SetActive(false); FakeEngine.Objects.Remove(g);
                 return g as T;
             }
+            if (typeof(T) == typeof(AudioClip))
+            {   // stand-in for an imported .ogg: name and real length (last page's sample position), no samples
+                var f = Path.Combine(FakeEngine.ResourcesRoot, path + ".ogg");
+                if (!File.Exists(f)) return null;
+                var b = File.ReadAllBytes(f); int at = b.Length - 27;
+                while (at > 0 && !(b[at] == 'O' && b[at + 1] == 'g' && b[at + 2] == 'g' && b[at + 3] == 'S')) at--;
+                return new AudioClip { name = Path.GetFileName(path), frequency = 44100, channels = 2, samples = (int)BitConverter.ToInt64(b, at + 6) } as T;
+            }
             return LoadLook<T>(path); // look materials / textures (FakeLook.cs); fonts etc.: placeholders are used
         }
     }
-    public class TextAsset : Object { public string text; }
+    public class TextAsset : Object { public string text; public byte[] bytes; }
     public class Font : Object { }
     public partial class Shader : Object { public static Shader Find(string n) => new Shader { name = n }; public bool isSupported = true; }
     public enum MaterialGlobalIlluminationFlags { None }
@@ -591,7 +653,7 @@ namespace UnityEngine
         public Color color; public MaterialGlobalIlluminationFlags globalIlluminationFlags; public int renderQueue; public Texture mainTexture; public void SetTexture(string n, Texture t) { if (n != "_BumpMap" && n != "_NormalMap" && n != "_MaskMap" && n != "_HeightMap" && n != "_OcclusionMap" && n != "_MetallicGlossMap" && n != "_ParallaxMap" && !n.StartsWith("_Detail")) mainTexture = t; texs[n] = t; }
         public void SetColor(string n, Color c) { } public void SetFloat(string n, float v) { floats[n] = v; } public float GetFloat(string n) => floats.TryGetValue(n, out var v) ? v : 1; public bool HasProperty(string n) => true; public void EnableKeyword(string k) { keywords.Add(k); }
     }
-    public partial class Mesh : Object { public int subMeshCount = 1; public Bounds bounds; public int vertexCount => vertices.Length; public void CombineMeshes(CombineInstance[] c, bool merge, bool useMatrices) { } public Vector3[] vertices = new Vector3[0]; public int[] triangles = new int[0]; public Rendering.IndexFormat indexFormat; public void RecalculateNormals() { } public void RecalculateBounds() { } }
+    public partial class Mesh : Object { public bool isReadable = true; public int subMeshCount = 1; public Bounds bounds; public int vertexCount => vertices.Length; public void CombineMeshes(CombineInstance[] c, bool merge, bool useMatrices) { } public Vector3[] vertices = new Vector3[0]; public int[] triangles = new int[0]; public Rendering.IndexFormat indexFormat; public void RecalculateNormals() { } public void RecalculateBounds() { } }
     public class MeshCollider : Collider { public Mesh sharedMesh; }
     public struct CombineInstance { public Mesh mesh; public Matrix4x4 transform; public int subMeshIndex; }
     public partial struct Matrix4x4 { public static Matrix4x4 identity => new Matrix4x4(); public static Matrix4x4 operator *(Matrix4x4 a, Matrix4x4 b) => a; }
@@ -605,7 +667,7 @@ namespace UnityEngine
         public Bounds bounds => new Bounds(transform.position, transform.lossyScale);
     }
     public class MeshRenderer : Renderer { }
-    public class SkinnedMeshRenderer : Renderer { public bool updateWhenOffscreen; }
+    public partial class SkinnedMeshRenderer : Renderer { public bool updateWhenOffscreen; }
     public class Collider : Component { public bool enabled = true, isTrigger; public PhysicsMaterial material; public Bounds bounds => this is BoxCollider b ? FakePhysics.WorldBounds(b) : new Bounds(transform.position, transform.lossyScale); }
     public class BoxCollider : Collider { public Vector3 center, size; }
     // Unity defaults (CharacterController component): height 2, radius 0.5, step offset 0.3, slope limit 45, skin width 0.08.
@@ -621,6 +683,7 @@ namespace UnityEngine
         public Vector3 position { get => transform.position; set => transform.position = value; }
         public Quaternion rotation { get => transform.rotation; set => transform.rotation = value; }
         public void MoveRotation(Quaternion q) => transform.rotation = q;
+        public void MovePosition(Vector3 p) => transform.position = p;
         internal void Integrate(float dt) { transform.position = transform.position + linearVelocity * dt; }
         // Like Unity: sweeps every collider of this body; colliders it already overlaps at the start are not reported.
         public bool SweepTest(Vector3 direction, out RaycastHit hit, float maxDistance, QueryTriggerInteraction q) => FakePhysics.Sweep(this, direction, out hit, maxDistance);
@@ -684,20 +747,27 @@ namespace UnityEngine
     }
     public struct ContactPoint { public Vector3 normal, point; }
     public class Collision { public int contactCount; public Collider collider; public ContactPoint GetContact(int i) => default; }
-    public struct RaycastHit { public Vector3 point, normal; public float distance; public Collider collider; }
+    public struct RaycastHit { public Vector3 point, normal; public float distance; public Collider collider; public Rigidbody rigidbody => null; }
     public struct Ray { public Vector3 origin, direction; }
     public struct LayerMask { public int value; public static implicit operator int(LayerMask m) => m.value; }
     public enum QueryTriggerInteraction { UseGlobal, Ignore, Collide }
-    public static class Physics
+    public static partial class Physics
     {
         public static bool Raycast(Vector3 o, Vector3 d, out RaycastHit h, float dist, int mask, QueryTriggerInteraction q)
         {   // flat ground at y = 0
             h = default;
+            if (GroundFn != null && d.y < -0.99f)
+            {   // tests can shape the ground
+                float g = GroundFn(o.x, o.z), k = o.y - g;
+                if (float.IsNaN(g) || k < 0 || k > dist) return false;
+                h.point = new Vector3(o.x, g, o.z); h.normal = Vector3.up; h.distance = k; return true;
+            }
             if (d.y >= 0 || o.y < 0) return false;
             float t = o.y / -d.y; if (t > dist) return false;
             h.point = o + d * t; h.normal = Vector3.up; h.distance = t; return true;
         }
         public static bool Raycast(Ray r, out RaycastHit h, float dist, int mask) { h = default; return false; }
+        public static Collider[] OverlapSphere(Vector3 p, float r) => new Collider[0];   // no scenery colliders here: placement is checked in the 3D game
         /// <summary>Like Unity: true if any enabled, non-trigger collider of the mask overlaps the capsule (box colliders only here).</summary>
         public static bool CheckCapsule(Vector3 start, Vector3 end, float radius, int layerMask, QueryTriggerInteraction q)
         {
@@ -718,6 +788,35 @@ namespace UnityEngine
             if (d.y >= 0 || o.y < radius) return false;
             float t = (o.y - radius) / -d.y; if (t > dist) return false;
             h.point = o + d * t - Vector3.up * radius; h.normal = Vector3.up; h.distance = t; return true;
+        }
+        /// <summary>Ground height for downward rays (null = flat at 0, NaN = a hole).</summary>
+        public static Func<float, float, float> GroundFn;
+        // Real Unity signatures; box colliders only.
+        public static int SphereCastNonAlloc(Vector3 o, float radius, Vector3 d, RaycastHit[] results, float dist, int mask, QueryTriggerInteraction q)
+        {
+            int n = 0; d = d.normalized;
+            foreach (var g in FakeEngine.Objects)
+            {
+                if (g.destroyed || !g.activeInHierarchy || (mask & (1 << g.layer)) == 0) continue;
+                foreach (var col in g.components.OfType<BoxCollider>())
+                {
+                    if (col.destroyed || !col.enabled || col.isTrigger || n >= results.Length) continue;
+                    var box = FakePhysics.Of(col, Vector3.zero);
+                    if ((box.c - o).magnitude > dist + radius + box.e[0] + box.e[1] + box.e[2]) continue;
+                    for (float t = 0f; t <= dist; t += 0.05f)
+                    {
+                        if (!FakePhysics.Overlap(new FakePhysics.Box { c = o + d * t, ax = new[] { Vector3.right, Vector3.up, Vector3.forward }, e = new[] { radius, radius, radius } }, box)) continue;
+                        results[n++] = new RaycastHit { collider = col, distance = Math.Max(0f, t - 0.05f), point = o + d * t, normal = d * -1f };
+                        break;
+                    }
+                }
+            }
+            return n;
+        }
+        public static bool Linecast(Vector3 a, Vector3 b, int mask, QueryTriggerInteraction q)
+        {
+            var one = new RaycastHit[1]; Vector3 d = b - a;
+            return d.magnitude > 1e-4f && SphereCastNonAlloc(a, 0.01f, d, one, d.magnitude, mask, q) > 0;
         }
         public static void IgnoreCollision(Collider a, Collider b, bool i) { }
     }
@@ -783,9 +882,16 @@ namespace UnityEngine
     }
     public class AudioListener : Behaviour { public static float volume = 1f; }
     public class AudioClip : Object { public int samples, channels, frequency; public float[] data; public float length => frequency > 0 ? samples / (float)frequency : 0; public static AudioClip Create(string n, int len, int ch, int freq, bool stream) => new AudioClip { name = n, samples = len, channels = ch, frequency = freq }; public bool SetData(float[] d, int off) { data = d; return true; } }
-    public class AudioSource : Behaviour { public bool isPlaying, loop, playOnAwake = true; public AudioClip clip; public float volume = 1, pitch = 1, spatialBlend, dopplerLevel = 1, minDistance = 1, maxDistance = 500; public AudioRolloffMode rolloffMode; public int oneShots; public void Play() => isPlaying = true; public void Stop() => isPlaying = false; public void Pause() => isPlaying = false; public void UnPause() => isPlaying = true; public void PlayOneShot(AudioClip c) { oneShots++; } public void PlayOneShot(AudioClip c, float v) { oneShots++; } }
+    public class AudioSource : Behaviour
+    {   // a clip that does not loop ends by itself after its length (real seconds), like in Unity
+        public bool loop, playOnAwake = true; public AudioClip clip; public float volume = 1, pitch = 1, spatialBlend, dopplerLevel = 1, minDistance = 1, maxDistance = 500, spread; public int priority = 128; public AudioRolloffMode rolloffMode; public int oneShots; public float lastOneShotVolume;
+        private bool on; private float since;
+        public bool isPlaying => on && (loop || clip == null || clip.length <= 0f || Time.unscaledTime - since < clip.length);
+        public void Play() { on = true; since = Time.unscaledTime; } public void Stop() => on = false; public void Pause() => on = false; public void UnPause() => on = true;
+        public void PlayOneShot(AudioClip c) => PlayOneShot(c, 1f); public void PlayOneShot(AudioClip c, float v) { oneShots++; lastOneShotVolume = v * volume; }
+    }
     public enum AudioRolloffMode { Logarithmic, Linear, Custom }
-    public enum WrapMode { Once, Loop }
+    public enum WrapMode { Once, Loop, ClampForever }
     public partial class AnimationState { public string name; public WrapMode wrapMode; }
     public partial class Animation : Behaviour, IEnumerable { public IEnumerator GetEnumerator() { yield break; } public void CrossFade(string n, float t) { } }
     public enum CursorLockMode { None, Locked }
@@ -797,16 +903,16 @@ namespace UnityEngine
     public enum ParticleSystemStopBehavior { StopEmittingAndClear }
     public enum ParticleSystemSimulationSpace { Local, World }
     public enum ParticleSystemShapeType { Box }
-    public enum ParticleSystemRenderMode { Billboard, Stretch }
-    public class ParticleSystem : Component
+    public enum ParticleSystemRenderMode { Billboard, Stretch, HorizontalBillboard }
+    public partial class ParticleSystem : Component
     {
         public bool isPlaying; public void Play() => isPlaying = true; public void Stop() => isPlaying = false; public void Pause() => isPlaying = false; public void UnPause() => isPlaying = true; public void Stop(bool c, ParticleSystemStopBehavior b) => isPlaying = false;
         public MainModule main => new MainModule(); public EmissionModule emission => new EmissionModule(); public ShapeModule shape => new ShapeModule();
-        public struct MainModule { public float startLifetime { set { } } public float startSpeed { set { } } public float startSize { set { } } public int maxParticles { set { } } public Color startColor { set { } } public ParticleSystemSimulationSpace simulationSpace { set { } } public float gravityModifier { set { } } }
-        public struct EmissionModule { public float rateOverTime { set { } } }
-        public struct ShapeModule { public ParticleSystemShapeType shapeType { set { } } public Vector3 scale { set { } } }
+        public partial struct MainModule { public float startLifetime { set { } } public float startSpeed { set { } } public float startSize { set { } } public int maxParticles { set { } } public Color startColor { set { } } public ParticleSystemSimulationSpace simulationSpace { set { } } public float gravityModifier { set { } } }
+        public partial struct EmissionModule { public float rateOverTime { set { } } }
+        public partial struct ShapeModule { public ParticleSystemShapeType shapeType { set { } } public Vector3 scale { set { } } }
     }
-    public class ParticleSystemRenderer : Renderer { public ParticleSystemRenderMode renderMode; public float lengthScale; }
+    public partial class ParticleSystemRenderer : Renderer { public ParticleSystemRenderMode renderMode; public float lengthScale; }
 
     public enum TextureWrapMode { Repeat, Clamp }
     public enum SpriteMeshType { FullRect, Tight }
@@ -814,6 +920,7 @@ namespace UnityEngine
 
     // attributes
     public class SerializeField : Attribute { }
+    public class HideInInspector : Attribute { }
     public class HeaderAttribute : Attribute { public HeaderAttribute(string s) { } }
     public class SpaceAttribute : Attribute { }
     public class TooltipAttribute : Attribute { public TooltipAttribute(string s) { } }
@@ -841,7 +948,7 @@ namespace UnityEngine
     public struct Rect { public float x, y, width, height; public Rect(float x, float y, float w, float h) { this.x = x; this.y = y; width = w; height = h; } }
     public static class Screen
     {
-        public static int width = 1920, height = 1080;
+        public static int width = 1920, height = 1080, sleepTimeout; public static float dpi = 96f; public static Rect? FakeSafe; public static Rect safeArea => FakeSafe ?? new Rect(0f, 0f, width, height);
         // Settings > Display (fake: remembers the last call)
         public static Resolution[] resolutions = { new Resolution { width = 1280, height = 720 }, new Resolution { width = 1920, height = 1080 }, new Resolution { width = 2560, height = 1440 } };
         public static Resolution currentResolution => new Resolution { width = 2560, height = 1440 };
@@ -872,6 +979,7 @@ namespace UnityEngine
         public static GUISkin skin = new GUISkin();
         public static bool enabled = true;   // real: UnityEngine.GUI.enabled
         public static void Box(Rect r, string t, GUIStyle s) { }
+        public static void DrawTexture(Rect r, Texture t) { }
         public static void Label(Rect r, string t, GUIStyle s) { }
         public static bool Button(Rect r, string t, GUIStyle s) => false;
         public static string TextField(Rect r, string t, int max, GUIStyle s) => t;

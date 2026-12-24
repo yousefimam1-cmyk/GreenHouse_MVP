@@ -81,6 +81,7 @@ public static class WorldTown
         public readonly List<TownWalker> walkers = new List<TownWalker>();
         public readonly List<TownCar> cars = new List<TownCar>();
         public int people, trees, parked;
+        public NpcSim sim;
     }
 
     /// <summary>The plan of the last BuildMesh (Populate uses it right after, tests read it).</summary>
@@ -838,7 +839,7 @@ public static class WorldTown
         t.cols.Add(new WorldCollider(Mid(l.P(0f, 0f, -d * 0.5f + 0.2f), H * 0.5f), Size(l, w, H, 0.4f)));
         foreach (float sx in new[] { -1f, 1f }) t.cols.Add(new WorldCollider(Mid(l.P(sx * (w * 0.5f - 0.15f), 0f, -d * 0.25f), H * 0.5f), Size(l, 0.3f, H, d * 0.5f)));
         t.cols.Add(new WorldCollider(Mid(l.P(-w * 0.3f, 0f, -d * 0.3f), 0.53f), Size(l, 2.2f, 1.05f, 0.7f)));
-        t.pl.shops.Add(new ShopSpot { s = new Spot(l.P(-w * 0.3f, 0f, -d * 0.3f + 0.35f), l.yaw), category = "Upgrades", en = l.nameEn, ar = l.nameAr, use = Use.Dealer });
+        t.pl.shops.Add(new ShopSpot { s = new Spot(l.P(-w * 0.3f, 0f, -d * 0.3f + 0.35f), l.yaw), category = VehicleGarage.Category, en = l.nameEn, ar = l.nameAr, use = Use.Dealer });
         // display models: a tractor in the showroom, a pickup outside
         t.pl.props.Add(new Prop { s = new Spot(l.P(w * 0.18f, 0.06f, -0.5f), l.yaw + 150f), model = "Tractor", length = 4.5f, solid = true });
         t.pl.props.Add(new Prop { s = new Spot(l.P(-w * 0.12f, 0.06f, 0.8f), l.yaw + 200f), model = "Truck", length = 4.6f, solid = true });
@@ -1042,48 +1043,30 @@ public static class WorldTown
         // ---- people
         var life = new GameObject("Town People");
         life.transform.SetParent(place, false);
-        var rnd = new System.Random(pl.lots.Count * 13 + (delta ? 5 : 0));
         int n = 0;
-        // walkers on the sidewalks (two per walk), pausing at shop doors on their way
-        for (int i = 0; i < pl.walks.Count; i++)
-            for (int k = 0; k < (i < 2 ? 3 : 1); k++)
-            {
-                bool female = (n % 3) == 1;
-                var path = new List<Vector3>();
-                foreach (var q in pl.walks[i]) path.Add(W(q) + Vector3.up * WalkHeight);
-                var stops = new List<Spot>();
-                foreach (var dsp in pl.doors) if (Near(pl.walks[i], dsp.p, 2.5f)) stops.Add(new Spot(W(dsp.p) + Vector3.up * WalkHeight, yaw0 + dsp.yaw));
-                var a = Person(life.transform, female, n, W(Vector3.Lerp(pl.walks[i][0], pl.walks[i][1], (float)rnd.NextDouble())) + Vector3.up * WalkHeight);
-                if (a == null) continue;
-                var walker = a.gameObject.AddComponent<TownWalker>();
-                walker.Setup(a, path, stops, 1.05f + (float)rnd.NextDouble() * 0.35f, rnd.Next());
-                info.walkers.Add(walker);
-                n++;
-            }
-        // cafe guests
-        foreach (var s in pl.seats)
+        // the town's people live by the clock (NpcSim): homes, shops and stalls they work at, the mosque, the cafe
+        var sim = new NpcSim(pl.lots.Count * 31 + 7);
+        sim.SetWalks(pl.walks);
+        var homes = new List<int>(); var works = new List<int>(); var errands = new List<int>(); var seats = new List<int>(); int mosque = -1;
+        foreach (var l in pl.lots)
         {
-            if (rnd.Next(3) == 0) continue;
-            var a = Person(life.transform, false, n, W(s.p));
+            if (l.use == Use.House) homes.Add(sim.AddPlace(l.P(0f, 0f, l.d * 0.5f + 0.5f), l.yaw, true, false));
+            else if (l.use == Use.Mosque) mosque = sim.AddPlace(l.P(0f, 0f, l.d * 0.5f + 0.6f), l.yaw + 180f, true, false);
+        }
+        foreach (var s in pl.stalls) { var r = Quaternion.Euler(0f, s.yaw, 0f); works.Add(sim.AddPlace(s.p + r * new Vector3(0f, 0f, -1.1f), s.yaw, false, false)); errands.Add(sim.AddPlace(s.p + r * new Vector3(0.4f, 0f, 1.25f), s.yaw + 180f, false, false)); }
+        foreach (var d in pl.doors) errands.Add(sim.AddPlace(d.p, d.yaw, false, false));
+        foreach (var s in pl.seats) seats.Add(sim.AddPlace(s.p, s.yaw, false, true));
+        sim.Settle(34, homes, works, errands, seats, mosque);
+        life.AddComponent<TownLife>().sim = sim; info.sim = sim;
+        sim.CatchUp(TownLife.Day, TownLife.Hour);
+        foreach (var c in sim.People)
+        {
+            var a = Person(life.transform, c.female, n, W(c.pos) + Vector3.up * WalkHeight);
             if (a == null) continue;
-            a.transform.rotation = Quaternion.Euler(0f, yaw0 + s.yaw, 0f);
             var walker = a.gameObject.AddComponent<TownWalker>();
-            walker.SetupSitting(a);
+            walker.Setup(a, c, place, WalkHeight);
             info.walkers.Add(walker);
             n++;
-        }
-        // stall keepers behind the counters, shoppers in front of some
-        int si = 0;
-        foreach (var s in pl.stalls)
-        {
-            var rot = Quaternion.Euler(0f, yaw0 + s.yaw, 0f);
-            var keeper = Person(life.transform, false, n, W(s.p) + rot * new Vector3(0f, 0f, -1.1f));
-            if (keeper != null) { keeper.mode = ActorMode.Stand; keeper.transform.rotation = rot; n++; }
-            if (si++ % 2 == 0)
-            {
-                var buyer = Person(life.transform, si % 4 == 1, n, W(s.p) + rot * new Vector3(0.4f, 0f, 1.25f));
-                if (buyer != null) { buyer.mode = ActorMode.Stand; buyer.transform.rotation = rot * Quaternion.Euler(0f, 180f, 0f); n++; }
-            }
         }
         // animals in the market pen
         if (pl.penRadius > 0f)
@@ -1097,12 +1080,6 @@ public static class WorldTown
         info.people = n;
         culled.Add((life, place.position, 240f));
         return info;
-    }
-
-    private static bool Near(List<Vector3> line, Vector3 p, float r)
-    {
-        for (int i = 0; i + 1 < line.Count; i++) if (WorldShape.Seg(p, line[i], line[i + 1], out _) < r) return true;
-        return false;
     }
 
     private static Actor Person(Transform parent, bool female, int i, Vector3 pos)

@@ -1,0 +1,32 @@
+{
+ "entries": [
+  {
+   "en": "Calm effects (no flashes)",
+   "ar": "مؤثرات هادئة بدون وميض"
+  },
+  {
+   "en": "Dust wall coming: get under a roof or into a vehicle",
+   "ar": "جدار غبار جاي: ادخل تحت سقف أو اركب السيارة"
+  },
+  {
+   "en": "You are sheltered. Wait for the storm to pass",
+   "ar": "أنت بأمان، انتظر العاصفة تعدي"
+  },
+  {
+   "en": "You are breathing dust! Find a roof or a vehicle",
+   "ar": "الغبار في صدرك! دوّر سقف أو سيارة"
+  },
+  {
+   "en": "Dust storm: find shelter, or crouch and go slowly",
+   "ar": "عاصفة غبار: دوّر مكان مسقوف، أو انزل وامش بشويش"
+  },
+  {
+   "en": "The storm has passed and you kept out of the dust",
+   "ar": "عدّت العاصفة وأنت بعيد عن الغبار"
+  },
+  {
+   "en": "The storm has passed. You breathed a lot of dust: rest and drink",
+   "ar": "عدّت العاصفة والغبار في صدرك: ارتح واشرب ماء"
+  }
+ ]
+}

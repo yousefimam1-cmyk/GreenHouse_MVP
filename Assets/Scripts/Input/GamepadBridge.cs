@@ -21,10 +21,11 @@ public class GamepadBridge : MonoBehaviour
     private void Start()
     {
         GameSettings.Changed += GameSettings.Apply;
+        InputSystem.onDeviceChange += GameInput.OnDeviceChange;
         GameSettings.Apply();
     }
 
-    private void OnDestroy() => GameSettings.Changed -= GameSettings.Apply;
+    private void OnDestroy() { GameSettings.Changed -= GameSettings.Apply; InputSystem.onDeviceChange -= GameInput.OnDeviceChange; }
 
     private void Update()
     {
@@ -54,7 +55,7 @@ public class GamepadBridge : MonoBehaviour
 
     private void FeedLook(bool uiBlocked)
     {
-        if (lookAction == null || uiBlocked || !inputs.cursorInputForLook) return;
+        if (TouchInput.Active || lookAction == null || uiBlocked || !inputs.cursorInputForLook) return;
         float ms = GameSettings.MouseSensitivity; bool inv = GameSettings.InvertY;
         bool dz = Mathf.Abs(GameSettings.StickDeadZone - 0.1f) > 0.001f;   // Settings > Controls > Stick dead zone (0.1 = Input System default feel)
         bool pad = playerInput != null && playerInput.currentControlScheme != "KeyboardMouse";
@@ -75,7 +76,7 @@ public class GamepadBridge : MonoBehaviour
     {
         var pad = Gamepad.current;
         if (pad == null || !pad.buttonSouth.isPressed) return;
-        if (uiBlocked || InteractionController.HasTarget)
+        if (uiBlocked || InteractionController.HasTarget || BuildMode.IsOpen)
             inputs.SendMessage("JumpInput", false, SendMessageOptions.DontRequireReceiver);
     }
 }

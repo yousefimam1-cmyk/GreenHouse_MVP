@@ -204,6 +204,7 @@ public class UtilityGrid : MonoBehaviour
     /// <summary>Buy litres of diesel straight into the generator tank at the per-litre price.</summary>
     public bool BuyDiesel(float litres)
     {
+        if (NetSession.HostOnly()) return false;
         if (!Model.Generator) { Say(Loc.T("Buy a diesel generator first")); return false; }
         litres = Mathf.Min(litres, UtilityModel.DieselTankL - Model.DieselL);
         if (litres < 1f) { Say(Loc.T("The fuel tank is full")); return false; }

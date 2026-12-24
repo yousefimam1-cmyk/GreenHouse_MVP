@@ -1,0 +1,122 @@
+{
+ "notes": "Flower house goods and the Delta's winter and spring crops.",
+ "goods": [
+  {
+   "id": "rose",
+   "nameEn": "Roses",
+   "nameAr": "ورد",
+   "unitEn": "kg",
+   "unitAr": "كجم",
+   "price": 70,
+   "weight": 1
+  },
+  {
+   "id": "jasmine",
+   "nameEn": "Jasmine",
+   "nameAr": "ياسمين",
+   "unitEn": "kg",
+   "unitAr": "كيلو",
+   "price": 70,
+   "weight": 1
+  },
+  {
+   "id": "ful",
+   "nameEn": "Broad beans",
+   "nameAr": "فول",
+   "unitEn": "kg",
+   "unitAr": "كيلو",
+   "price": 11,
+   "weight": 1
+  },
+  {
+   "id": "garlic",
+   "nameEn": "Garlic",
+   "nameAr": "توم",
+   "unitEn": "kg",
+   "unitAr": "كيلو",
+   "price": 14,
+   "weight": 1
+  },
+  {
+   "id": "okra",
+   "nameEn": "Okra",
+   "nameAr": "بامية",
+   "unitEn": "kg",
+   "unitAr": "كيلو",
+   "price": 16,
+   "weight": 1
+  }
+ ],
+ "fieldCrops": [
+  {
+   "id": "ful",
+   "nameEn": "Broad beans",
+   "nameAr": "فول بلدي",
+   "seedPrice": 110,
+   "seasons": [
+    "autumn",
+    "winter"
+   ],
+   "growSeconds": 170,
+   "yieldKg": 70,
+   "r": 0.42,
+   "g": 0.62,
+   "b": 0.34,
+   "regions": [
+    "nile_delta"
+   ],
+   "model": "cucumber"
+  },
+  {
+   "id": "garlic",
+   "nameEn": "Garlic",
+   "nameAr": "توم بلدي",
+   "seedPrice": 150,
+   "seasons": [
+    "winter"
+   ],
+   "growSeconds": 190,
+   "yieldKg": 70,
+   "r": 0.88,
+   "g": 0.86,
+   "b": 0.8,
+   "regions": [
+    "nile_delta"
+   ],
+   "model": "onion"
+  },
+  {
+   "id": "okra",
+   "nameEn": "Okra",
+   "nameAr": "بامية",
+   "seedPrice": 140,
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "growSeconds": 150,
+   "yieldKg": 55,
+   "r": 0.36,
+   "g": 0.6,
+   "b": 0.22,
+   "regions": [
+    "nile_delta"
+   ],
+   "model": "corn"
+  }
+ ],
+ "cropMeta": [
+  {
+   "id": "ful",
+   "family": "legume"
+  },
+  {
+   "id": "garlic",
+   "family": "allium"
+  },
+  {
+   "id": "okra",
+   "family": "fiber"
+  }
+ ]
+}

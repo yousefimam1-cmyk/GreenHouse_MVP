@@ -54,6 +54,7 @@ public static class VehicleConfig
     public static string Block(Vehicle v, int cost)
     {
         if (v == null) return "No vehicle";
+        if (NetSession.IsClient) return NetSession.HostOnlyText;
         if (!v.AtWorkshop) return "Park at a workshop (farm loading bay or dealership) to change the configuration";
         var eco = EconomyManager.Instance;
         if (eco != null && eco.Money < cost) return "Not enough money";
@@ -171,7 +172,7 @@ public static class VehicleConfig
     public static bool IsPaint(Material m)
     {
         if (m == null) return false;
-        if (!string.IsNullOrEmpty(m.name) && m.name.EndsWith("(paint)")) return true;
+        if (!string.IsNullOrEmpty(m.name) && (m.name.EndsWith("(paint)") || m.name.StartsWith("VPaint"))) return true;
         return Near(m.color, VehicleVisuals.TractorRed) || Near(m.color, VehicleVisuals.MazraaGreen);
     }
 
@@ -181,7 +182,7 @@ public static class VehicleConfig
     {
         string key = src.GetHashCode() + "|" + paint;
         if (tinted.TryGetValue(key, out var m) && m != null) return m;
-        bool textured = !string.IsNullOrEmpty(src.name) && src.name.EndsWith("(paint)");
+        bool textured = !string.IsNullOrEmpty(src.name) && (src.name.EndsWith("(paint)") || src.name.StartsWith("VPaint"));
         Color c = textured ? Color.Lerp(Color.white, PaintColors[paint], 0.8f) : PaintColors[paint];
         m = new Material(src);
         m.name = (src.name ?? "") + " " + PaintNames[paint];

@@ -136,6 +136,10 @@ static class OnlineTests
         if (market.Offers.Count == 0) market.GenerateOffer(false);
         var offer = market.Offers[0];
         FakeEngine.Run(0.2f);
+        net.Receive(5, NetProtocol.Make(NetProtocol.ContractAccept, offer.id));
+        T.Check("Host: a helper can't sign contracts for the farm", !market.Contracts.Contains(offer));
+        mp.SetLevel(5, NetPermission.Partner);
+        FakeEngine.Run(0.2f);
         net.Sent.Clear();
         net.Receive(5, NetProtocol.Make(NetProtocol.ContractAccept, offer.id));
         FakeEngine.Run(0.2f);

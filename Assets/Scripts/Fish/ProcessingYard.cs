@@ -231,7 +231,7 @@ public class ProcessingYard : MonoBehaviour
         if (eco == null || p?.def?.recipes == null) return false;
         foreach (var r in p.def.recipes)
             if (r != null && eco.Good(r.output) != null && r.inputs != null)
-                foreach (var g in r.inputs) if (eco.Good(g) != null) return true;
+                foreach (var g in r.inputs) if (eco.Good(g) != null && eco.GoodAvailable(g)) return true;   // no cotton gin in Najd
         return false;
     }
 
@@ -256,7 +256,7 @@ public class ProcessingYard : MonoBehaviour
     public float Supply(Plant p)
     {
         var eco = EconomyManager.Instance;
-        if (p == null || !p.owned || eco == null) return 0f;
+        if (p == null || !p.owned || eco == null || NetSession.HostOnly()) return 0f;
         float moved = 0f;
         foreach (var g in Inputs(p))
         {

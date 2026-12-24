@@ -36,11 +36,12 @@ sealed class PlayBot
     void Do(string what, float seconds) { Decisions++; int m = Eco.Money; Log("do", what + " [money " + m + "]"); Pass(seconds, false); }
 
     /// <summary>Only the systems that decide something tick; animated scenery does not (60 days in minutes instead of hours).</summary>
-    public static void OnlyLogic()
+    public static void OnlyLogic(params string[] also)
     {
         var keep = new HashSet<string> { "EconomyManager", "MissionManager", "MarketManager", "WorldClock", "FarmFields", "EventDirector", "AnimalPen", "HerdManager", "UtilityGrid",
             "IrrigationSystem", "WorkerManager", "Cropbed", "GreenhouseManager", "ProcessingYard", "DailyQuests", "OrchardManager", "TreeSlot", "CropCareManager", "AquaFarm", "HiveFarm", "Dovecote", "UIManager",
-            "CampaignManager", "GameModeDirector", "FarmLevel", "BankManager", "LandOffice", "RoadsideStand", "SeasonalEvents", "Festivals", "GameManager", "FinanceLedger", "Villagers", "Friendship", "CropMastery" };
+            "CampaignManager", "GameModeDirector", "FarmLevel", "BankManager", "LandOffice", "RoadsideStand", "SeasonalEvents", "Festivals", "GameManager", "FinanceLedger", "Villagers", "Friendship", "CropMastery", "FarmProjects", "StoryManager", "SleepSystem", "FazaManager", "VillageCalendar" };
+        foreach (var a in also) keep.Add(a);
         foreach (var mb in FakeEngine.AllBehaviours().ToList()) if (!keep.Contains(mb.GetType().Name) && mb.enabled) mb.enabled = false;
         // scenery objects without any logic leave the frame loop (they are not looked up by the game's own code any more)
         var need = new HashSet<string>(keep) { "WellController", "ControllStation", "Camera", "Light", "FarmTruck", "Tractor", "DeliveryZone", "FarmFieldObject", "VentSwitch" };
@@ -131,7 +132,7 @@ sealed class PlayBot
         return any;
     }
 
-    public void Tractor(FarmField f, FieldTool tool, string crop = null) { GameEvents.RaiseVehicleChanged(true); FC.Whole(f, tool, true, crop); if (FF.Tank.kg > 0.5f) FF.UnloadTank(); Do("tractor " + tool + " field " + f.id + (crop != null ? " " + crop : ""), CTractorPass); }
+    public void Tractor(FarmField f, FieldTool tool, string crop = null) { GameEvents.RaiseVehicleChanged(true); FC.Whole(f, tool, true, crop); FieldBales.FetchAll(); if (FF.Tank.kg > 0.5f) FF.UnloadTank(); Do("tractor " + tool + " field " + f.id + (crop != null ? " " + crop : ""), CTractorPass); }
 
     public string BestCrop(bool must = true)
     {
@@ -267,7 +268,19 @@ sealed class PlayBot
     // ------------------------------------------------------------------ players
     public void Step()
     {
-        if (who == "beginner") Beginner(); else if (who == "greedy") Greedy(); else Careless();
+        if (who == "builder") Builder(); else if (who == "beginner") Beginner(); else if (who == "greedy") Greedy(); else Careless();
+    }
+
+    public readonly List<string> Bought = new List<string>(); public readonly List<int> BoughtDay = new List<int>();
+    /// <summary>A beginner who goes to bed when it gets dark and builds as soon as he can pay for it.</summary>
+    void Builder()
+    {
+        if (Clock.DayProgress > 0.5f && Rest()) return;
+        if (FarmProjects.Instance.Flowers > 0f) { FarmProjects.Instance.PickFlowers(); Do("pick flowers", 30f); return; }
+        ShopEntry best = null;
+        foreach (var e in ShopCatalog.Entries) if (e.category == "Projects" && e.price() > 0 && (e.blockReason == null || e.blockReason() == null) && (best == null || e.price() < best.price())) best = e;
+        if (best != null && Eco.Money > best.price() + 400) { string n = best.id + " " + best.price(); if (Buy(best.id)) { Bought.Add(n); BoughtDay.Add(Clock.Day); return; } }
+        Beginner();
     }
 
     void Beginner()
@@ -333,7 +346,7 @@ static class PlaythroughTests
         Time.timeScale = 1f;
     }
 
-    static void Boot()
+    public static void Boot()
     {
         SaveData.DeleteAll();
         typeof(Program).GetMethod("BuildWorld", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).Invoke(null, null);

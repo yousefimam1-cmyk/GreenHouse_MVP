@@ -39,7 +39,18 @@ public class Minimap : MonoBehaviour
     private Camera mapCam;
     private float nextMapRender;
     /// <summary>Seconds between minimap camera renders (0 = every frame).</summary>
-    public static float MiniRenderInterval = 1f / 30f, FullRenderInterval = 0.1f;
+    public static float MiniRenderInterval = 1f, FullRenderInterval = 0.1f;
+    /// <summary>
+    /// The round map shows a north-up picture MiniOversize times larger than the circle and turns / slides that picture every
+    /// frame. The camera (a whole extra HDRP render) only works again after MiniMoveShare of the range was walked, or once a second.
+    /// </summary>
+    public const float MiniOversize = 1.5f, MiniMoveShare = 0.3f;
+    private RectTransform miniMap;
+    private Vector3 shotAt; private bool haveShot;
+    /// <summary>Minimap camera renders so far (tests, F3 overlay).</summary>
+    public int MapRenders { get; private set; }
+    /// <summary>The round map is on screen.</summary>
+    public bool MiniShown => miniRoot != null && miniRoot.gameObject.activeSelf;
 
     /// <summary>True when a throttled render is due at time now; schedules the next one.</summary>
     public static bool RenderDue(ref float next, float now, float interval)
@@ -107,9 +118,12 @@ public class Minimap : MonoBehaviour
             hd.clearColorMode = UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData.ClearColorMode.Color;
             hd.backgroundColorHDR = Sand.linear;
             hd.customRenderingSettings = true;
+            hd.hasPersistentHistory = true;   // the camera is off most frames: without this HDRP throws its buffers away and makes them again for every render
             foreach (var f in new[] { UnityEngine.Rendering.HighDefinition.FrameSettingsField.ShadowMaps, UnityEngine.Rendering.HighDefinition.FrameSettingsField.SSAO,
                 UnityEngine.Rendering.HighDefinition.FrameSettingsField.SSR, UnityEngine.Rendering.HighDefinition.FrameSettingsField.Volumetrics,
-                UnityEngine.Rendering.HighDefinition.FrameSettingsField.ContactShadows, UnityEngine.Rendering.HighDefinition.FrameSettingsField.VolumetricClouds })
+                UnityEngine.Rendering.HighDefinition.FrameSettingsField.ContactShadows,
+                UnityEngine.Rendering.HighDefinition.FrameSettingsField.Refraction, UnityEngine.Rendering.HighDefinition.FrameSettingsField.Distortion, UnityEngine.Rendering.HighDefinition.FrameSettingsField.MotionVectors,   // a flat picture from above: nothing to see through glass
+                UnityEngine.Rendering.HighDefinition.FrameSettingsField.VolumetricClouds })
             {
                 hd.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)f] = true;
                 hd.renderingPathCustomFrameSettings.SetEnabled(f, false);
@@ -156,7 +170,9 @@ public class Minimap : MonoBehaviour
         var maskImg = maskRt.GetComponent<RawImage>(); maskImg.texture = circleTex; maskImg.raycastTarget = false;
         maskRt.GetComponent<Mask>().showMaskGraphic = false;
         var map = MenuKit.Rect("Map", maskRt, typeof(RawImage));
-        MenuKit.Stretch(map);
+        map.anchorMin = map.anchorMax = map.pivot = new Vector2(0.5f, 0.5f);
+        map.sizeDelta = new Vector2(miniSize, miniSize) * MiniOversize;
+        miniMap = map;
         var mapImg = map.GetComponent<RawImage>(); mapImg.texture = rt; mapImg.raycastTarget = false;
         miniIcons = MenuKit.Rect("Icons", miniRoot);
         MenuKit.Stretch(miniIcons);
@@ -356,7 +372,7 @@ public class Minimap : MonoBehaviour
         fullRoot.gameObject.SetActive(open);
         miniRoot.gameObject.SetActive(!open);
         if (UIManager.Instance != null) UIManager.Instance.SetExternalPanel(open);
-        if (open) { RefreshTexts(); FitFullMap(); }
+        if (open) { RefreshTexts(); FitFullMap(); namesDirty = true; }
     }
 
     // Frame every icon (and the player) on the north-up map.
@@ -382,20 +398,28 @@ public class Minimap : MonoBehaviour
         var anchor = Anchor();
         bool show = anchor != null && (FullOpen || UIManager.Instance == null || !UIManager.Instance.IsUIOpened);   // steps aside for panels, like the rest of the HUD
         if (miniRoot.gameObject.activeSelf != (show && !FullOpen)) miniRoot.gameObject.SetActive(show && !FullOpen);
-        // The map image only needs ~30 Hz (full map 10 Hz): every skipped frame saves a whole extra HDRP camera render.
-        // The disabled camera keeps its last image in the RenderTexture; icons/arrow below still move every frame.
-        mapCam.enabled = show && RenderDue(ref nextMapRender, Time.unscaledTime, FullOpen ? FullRenderInterval : MiniRenderInterval);
+        // Every skipped frame saves a whole extra HDRP camera render. The disabled camera keeps its last image in the
+        // RenderTexture; icons, arrow and the picture itself still move every frame.
+        if (!FullOpen && haveShot && anchor != null)
+        {
+            Vector3 moved = anchor.position - shotAt; moved.y = 0f;
+            if (moved.sqrMagnitude > miniRange * miniRange * MiniMoveShare * MiniMoveShare) haveShot = false;
+        }
+        bool due = RenderDue(ref nextMapRender, Time.unscaledTime, FullOpen ? FullRenderInterval : MiniRenderInterval);
+        mapCam.enabled = show && (due || (!FullOpen && !haveShot));
+        if (mapCam.enabled) MapRenders++;
         if (!show) return;
 
         float yawAnchor = anchor.eulerAngles.y;
         if (FullOpen)
         {
-            ViewYaw = 0f;
+            ViewYaw = 0f; haveShot = false;
             mapCam.orthographicSize = FullRange;
             mapCam.transform.position = new Vector3(Center.x, Center.y + 150f, Center.z);
             mapCam.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
             float k = fullSize * 0.5f / FullRange;
             PlaceIcons(fullPool, fullIcons, Center, 0f, k, fullSize * 0.5f, false);
+            if (Time.frameCount != namesFrame && (namesDirty || Mathf.Abs(namesScale - k) > 1e-4f)) PlaceNames(k);
             PlaceObjective(fullObjective, Center, 0f, k, fullSize * 0.5f, false);
             PlaceRoute(fullRoute, fullIcons, Center, 0f, k, fullSize * 0.5f, false);
             fullArrow.anchoredPosition = ToMap(anchor.position, Center, 0f, k);
@@ -406,10 +430,16 @@ public class Minimap : MonoBehaviour
 
         ViewYaw = ViewYawNow(anchor);
         Center = anchor.position;
-        mapCam.orthographicSize = miniRange;
-        mapCam.transform.position = anchor.position + Vector3.up * 150f;
-        mapCam.transform.rotation = Quaternion.Euler(90f, ViewYaw, 0f);   // image top = view direction
+        if (mapCam.enabled)
+        {
+            mapCam.orthographicSize = miniRange * MiniOversize;
+            mapCam.transform.position = anchor.position + Vector3.up * 150f;
+            mapCam.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            shotAt = anchor.position; haveShot = true;
+        }
         float km = miniSize * 0.5f / miniRange;
+        miniMap.localRotation = Quaternion.Euler(0f, 0f, ViewYaw);   // image top = view direction
+        miniMap.anchoredPosition = ToMap(shotAt, Center, ViewYaw, km);
         float radius = miniSize * 0.5f;
         PlaceIcons(miniPool, miniIcons, Center, ViewYaw, km, radius, true);
         PlaceObjective(miniObjective, Center, ViewYaw, km, radius, true);
@@ -430,9 +460,12 @@ public class Minimap : MonoBehaviour
         return new Vector2(local.x * pixelsPerMetre, local.z * pixelsPerMetre);
     }
 
+    private struct IconUi { public Image image; public TextMeshProUGUI letter; }
+    private readonly Dictionary<RectTransform, IconUi> iconUi = new Dictionary<RectTransform, IconUi>();   // no component look-ups per icon and frame
+
     private void PlaceIcons(List<RectTransform> pool, RectTransform parent, Vector3 center, float yaw, float k, float half, bool round)
     {
-        int used = 0;
+        int used = 0, colours = GameSettings.ColorBlindMode;
         foreach (var icon in MinimapIcon.All)
         {
             if (icon == null || !icon.isActiveAndEnabled) continue;
@@ -446,11 +479,56 @@ public class Minimap : MonoBehaviour
             rt.anchoredPosition = p;
             float s = round ? icon.size : icon.size * 1.3f;
             rt.sizeDelta = new Vector2(s, s);
-            rt.GetComponent<Image>().color = GameSettings.Palette(icon.color);   // Settings > Accessibility > Colour-blind mode
-            var letter = rt.GetComponentInChildren<TextMeshProUGUI>();
-            if (letter != null && letter.text != icon.letter) letter.text = icon.letter;
+            IconUi ui;
+            if (!iconUi.TryGetValue(rt, out ui)) iconUi[rt] = ui = new IconUi { image = rt.GetComponent<Image>(), letter = rt.GetComponentInChildren<TextMeshProUGUI>() };
+            if (ui.image != null) ui.image.color = GameSettings.Palette(icon.color, colours);   // Settings > Accessibility > Colour-blind mode
+            if (ui.letter != null && ui.letter.text != icon.letter) ui.letter.text = icon.letter;
         }
         for (int i = used; i < pool.Count; i++) if (pool[i].gameObject.activeSelf) pool[i].gameObject.SetActive(false);
+    }
+
+    // ---- names of the places on the full map (written once when it opens or zooms, not every frame)
+    private readonly List<TextMeshProUGUI> names = new List<TextMeshProUGUI>();
+    private bool namesDirty;
+    private float namesScale;
+    private int namesFrame = -1;
+    /// <summary>Place names on the full map now (tests).</summary>
+    public int VisibleNames { get { int n = 0; foreach (var t in names) if (t.gameObject.activeSelf) n++; return n; } }
+
+    private void PlaceNames(float k)
+    {
+        namesDirty = false; namesScale = k; namesFrame = Time.frameCount;
+        int used = 0;
+        float half = fullSize * 0.5f;
+        var map = WorldMap.Instance;
+        if (map != null)
+            foreach (var p in map.Entries)
+            {
+                Vector2 at = ToMap(p.pos, Center, 0f, k) + new Vector2(0f, -20f);
+                if (Mathf.Abs(at.x) > half - 60f || Mathf.Abs(at.y) > half - 14f) continue;
+                bool crowded = false;   // two names on each other are no names: the first one stays
+                for (int i = 0; i < used && !crowded; i++)
+                {
+                    var q = names[i].rectTransform.anchoredPosition;
+                    crowded = Mathf.Abs(q.x - at.x) < 130f && Mathf.Abs(q.y - at.y) < 22f;
+                }
+                if (crowded) continue;
+                if (used >= names.Count)
+                {
+                    var n = MenuKit.Text(fullIcons, UiTheme.Caption, UiTheme.Text, "Name");
+                    n.rectTransform.anchorMin = n.rectTransform.anchorMax = n.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                    n.rectTransform.sizeDelta = new Vector2(240f, 24f);
+                    n.alignment = TextAlignmentOptions.Center;
+                    n.textWrappingMode = TextWrappingModes.NoWrap;
+                    names.Add(n);
+                }
+                var t = names[used++];
+                Loc.ApplyFont(t);
+                t.text = Loc.Display(Loc.IsArabic && !string.IsNullOrEmpty(p.nameAr) ? p.nameAr : p.nameEn);
+                t.rectTransform.anchoredPosition = at;
+                t.gameObject.SetActive(true);
+            }
+        for (int i = used; i < names.Count; i++) names[i].gameObject.SetActive(false);
     }
 
     /// <summary>GPS route (GpsRoute) as dots every ~9 px along the polyline, clipped to the map.</summary>

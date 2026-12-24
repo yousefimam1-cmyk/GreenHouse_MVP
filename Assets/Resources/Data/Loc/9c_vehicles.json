@@ -1,0 +1,152 @@
+{
+ "entries": [
+  {
+   "en": "Camera: close",
+   "ar": "الكاميرا: قريبة"
+  },
+  {
+   "en": "Camera: far",
+   "ar": "الكاميرا: بعيدة"
+  },
+  {
+   "en": "Camera: cab",
+   "ar": "الكاميرا: من الداخل"
+  },
+  {
+   "en": "Camera: free",
+   "ar": "الكاميرا: حرة"
+  },
+  {
+   "en": "Lights: automatic",
+   "ar": "الأنوار: تلقائي"
+  },
+  {
+   "en": "Lights: low beam",
+   "ar": "الأنوار: نور منخفض"
+  },
+  {
+   "en": "Lights: high beam",
+   "ar": "الأنوار: نور عالي"
+  },
+  {
+   "en": "Lights: off",
+   "ar": "الأنوار: مطفأة"
+  },
+  {
+   "en": "No radio signal here",
+   "ar": "لا يوجد إرسال راديو هنا"
+  },
+  {
+   "en": "Radio off",
+   "ar": "الراديو مغلق"
+  },
+  {
+   "en": "Radio",
+   "ar": "الراديو"
+  },
+  {
+   "en": "Horn",
+   "ar": "البوري"
+  },
+  {
+   "en": "Lights",
+   "ar": "الأنوار"
+  },
+  {
+   "en": "Vehicle camera",
+   "ar": "كاميرا المركبة"
+  },
+  {
+   "en": "Hitch / leave trailer",
+   "ar": "ربط / فك المقطورة"
+  },
+  {
+   "en": "This vehicle cannot pull a trailer",
+   "ar": "هذه المركبة لا تسحب مقطورة"
+  },
+  {
+   "en": "Stop to hitch or leave the trailer",
+   "ar": "توقف لربط المقطورة أو فكها"
+  },
+  {
+   "en": "No trailer in reach - reverse up to its drawbar",
+   "ar": "لا توجد مقطورة قريبة - ارجع للخلف حتى ذراعها"
+  },
+  {
+   "en": "Trailer hitched",
+   "ar": "تم ربط المقطورة"
+  },
+  {
+   "en": "Unload first: the load does not fit without the trailer",
+   "ar": "فرّغ أولا: الحمولة لا تكفيها المركبة بدون المقطورة"
+  },
+  {
+   "en": "Trailer left here",
+   "ar": "تركت المقطورة هنا"
+  },
+  {
+   "en": "Leave the trailer first",
+   "ar": "فك المقطورة أولا"
+  },
+  {
+   "en": "[E] Drive",
+   "ar": "[E] قيادة"
+  },
+  {
+   "en": "pulls a trailer",
+   "ar": "تسحب مقطورة"
+  },
+  {
+   "en": "The farm yard is full of vehicles",
+   "ar": "ساحة المزرعة مليئة بالمركبات"
+  },
+  {
+   "en": "it stands at the dealership",
+   "ar": "واقفة عند المعرض"
+  },
+  {
+   "en": "delivered to the farm",
+   "ar": "وصلت المزرعة"
+  },
+  {
+   "en": "The farm needs this one",
+   "ar": "المزرعة تحتاج هذه المركبة"
+  },
+  {
+   "en": "Only the farm's owner can sell vehicles",
+   "ar": "صاحب المزرعة فقط يبيع المركبات"
+  },
+  {
+   "en": "Get out first",
+   "ar": "انزل من المركبة أولا"
+  },
+  {
+   "en": "Unload first",
+   "ar": "فرّغ الحمولة أولا"
+  },
+  {
+   "en": "[C] Camera   [H] Horn   [L] Lights",
+   "ar": "[C] الكاميرا   [H] البوري   [L] الأنوار"
+  },
+  {
+   "en": "[B] Leave trailer",
+   "ar": "[B] فك المقطورة"
+  },
+  {
+   "en": "[B] Hitch trailer",
+   "ar": "[B] ربط المقطورة"
+  },
+  {
+   "en": "Cars and trailers",
+   "ar": "السيارات والمقطورات"
+  },
+  {
+   "en": "The dealership and the farm shop sell pickups, trucks, cars and a trailer as your farm level grows. Any vehicle with room loads at the loading bay and sells at the selling points. [C] changes the camera and the mouse looks around, [H] horn, [L] lights, [U] radio, [B] hitches the trailer when its drawbar is behind you. [R] puts you back on the road. Sell a vehicle from the Vehicles tab.",
+   "ar": "• المعرض ومتجر المزرعة يبيعون السيارات والشاحنات ومقطورة كلما ارتفع مستوى مزرعتك\n• أي مركبة فيها مكان تحمّل من منصة التحميل وتبيع في نقاط البيع\n• [C] يغير الكاميرا والفأرة تلف النظر\n• [H] البوري، و[L] الأنوار، و[U] الراديو\n• [B] يربط المقطورة إذا كان ذراعها خلفك\n• [R] يرجعك إلى الطريق\n• بيع المركبة من صفحة المركبات"
+  },
+  {
+   "en": "Needs farm level {0}",
+   "ar": "يحتاج مستوى مزرعة {0}"
+  }
+ ]
+}

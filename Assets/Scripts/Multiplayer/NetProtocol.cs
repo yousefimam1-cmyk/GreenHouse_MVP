@@ -12,7 +12,7 @@ public static class NetProtocol
     public const char Sep = '\u001f', Item = '\u001e', Pair = '\u001d';
 
     // client -> host
-    public const string Hello = "H";       // name
+    public const string Hello = "H";       // name, stamp of the host's world this guest already has ("" = send it; left out = only a rename)
     public const string Interact = "I";    // object id
     public const string Buy = "B";         // shop item id
     public const string Sell = "S";        // goods
@@ -21,14 +21,23 @@ public static class NetProtocol
     public const string FieldSet = FarmNet.FieldSet;     // "F" "d", sowing density (FarmNet)
     public const string IrrEdit = FarmNet.IrrEdit;       // "X" irrigation planner edit: add / pipe / del / set (FarmNet)
     public const string ContractAccept = "Q";   // contract offer id (MarketManager)
+    public const string Action = "D";      // NetActions id, args...
+    public const string Ready = "Z";       // the world has been built here: send me everything
+    public const string Bye = "z";         // leaving on purpose (not a lost connection)
+    public const string RoleSet = "r";     // CoopRole number
     // both ways (client -> host, host relays with the sender id first)
     public const string Pose = "P";        // [id] x, y, z, yaw, vehicle id, speed
     public const string Emote = "E";       // [id] emote index
     public const string Chat = "C";        // [id] text
+    public const string Ping = "!";        // [id] kind, position
     public const string Optimize = "O";    // greenhouse name, module
     // host -> client
-    public const string Welcome = "W";     // your id
-    public const string Roster = "R";      // players: id, name
+    public const string Welcome = "W";     // your id, world stamp, host position, host yaw
+    public const string Roster = "R";      // players: id, name, role, permission
+    public const string World = "V";       // the host's farm for a joining player, in parts (NetFarm)
+    public const string Section = "T";     // NetWorld section id, whole state
+    public const string SectionEvent = "n"; // NetWorld section id, one change
+    public const string Eject = "v";       // get out of this vehicle: vehicle id, English Loc key
     public const string Sync = "Y";        // NetSyncState
     public const string Echo = "U";        // object id used on the host (well started, bed harvested)
     public const string Alert = "A";       // English Loc key, args...
@@ -103,7 +112,13 @@ public struct NetPose
     public float yaw, speed;
     public string vehicle;     // object id of the vehicle being driven, "" on foot
 
-    public string[] Fields() => new[] { NetProtocol.F(position.x), NetProtocol.F(position.y), NetProtocol.F(position.z), NetProtocol.F(yaw), vehicle ?? "", NetProtocol.F(speed) };
+    private static string Q(float v, string format) => v.ToString(format, CultureInfo.InvariantCulture);
+
+    /// <summary>Centimetres, whole degrees and a short vehicle code: about 30 bytes, 10 times a second.</summary>
+    public string[] Fields() => new[] { Q(position.x, "0.##"), Q(position.y, "0.##"), Q(position.z, "0.##"), NetText.A(yaw), NetIds.Short(vehicle), Q(speed, "0.#") };
+
+    /// <summary>Different enough to be worth sending.</summary>
+    public bool Moved(NetPose old) => (position - old.position).sqrMagnitude > 0.0004f || Mathf.Abs(Mathf.DeltaAngle(yaw, old.yaw)) > 1f || Mathf.Abs(speed - old.speed) > 0.1f || (vehicle ?? "") != (old.vehicle ?? "");
 
     /// <summary>Parse from parts starting at index first.</summary>
     public static NetPose Parse(string[] p, int first)
@@ -112,7 +127,7 @@ public struct NetPose
         {
             position = new Vector3(NetProtocol.PF(NetProtocol.Field(p, first)), NetProtocol.PF(NetProtocol.Field(p, first + 1)), NetProtocol.PF(NetProtocol.Field(p, first + 2))),
             yaw = NetProtocol.PF(NetProtocol.Field(p, first + 3)),
-            vehicle = NetProtocol.Field(p, first + 4),
+            vehicle = NetIds.Long(NetProtocol.Field(p, first + 4)),
             speed = NetProtocol.PF(NetProtocol.Field(p, first + 5)),
         };
     }

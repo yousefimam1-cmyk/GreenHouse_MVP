@@ -91,7 +91,7 @@ namespace StarterAssets
 			get
 			{
 #if ENABLE_INPUT_SYSTEM
-				return _playerInput == null || _playerInput.currentControlScheme == "KeyboardMouse";
+				return TouchInput.Active || _playerInput == null || _playerInput.currentControlScheme == "KeyboardMouse";
 #else
 				return true;
 #endif
@@ -138,6 +138,13 @@ namespace StarterAssets
 				float pitch = CinemachineCameraTarget.transform.localEulerAngles.x;
 				_cinemachineTargetPitch = pitch > 180f ? pitch - 360f : pitch;
 			}
+		}
+
+		/// <summary>Look this many degrees down (loading a farm, starting a new one).</summary>
+		public void LookPitch(float degrees)
+		{
+			_cinemachineTargetPitch = Mathf.Clamp(degrees, BottomClamp, TopClamp);
+			if (CinemachineCameraTarget != null) CinemachineCameraTarget.transform.localRotation = Quaternion.Euler(_cinemachineTargetPitch, 0.0f, 0.0f);
 		}
 
 		private void Update()

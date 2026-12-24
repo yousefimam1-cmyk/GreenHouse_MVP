@@ -1,0 +1,108 @@
+{
+ "bed": {
+  "length": 2.07,
+  "width": 1.56,
+  "height": 0.46
+ },
+ "length": 5.1,
+ "width": 1.73,
+ "height": 1.733,
+ "wheelbase": 3.05,
+ "track": 1.45,
+ "wheel_radius": 0.38,
+ "wheel_width": 0.2,
+ "ride_height": 0.37,
+ "maker_en": "Dhalool",
+ "maker_ar": "ذلول",
+ "model_en": "D-1",
+ "model_ar": "د-١",
+ "cls": "single-cab farm pickup",
+ "seats": 3,
+ "mass_empty": 1450,
+ "mass_full": 2450,
+ "paint_default": [
+  0.86,
+  0.85,
+  0.8
+ ],
+ "id": "PickupClassic",
+ "triangles": {
+  "lod0": 23924,
+  "lod1": 6000,
+  "lod2": 1499
+ },
+ "anchors": {
+  "Anchor_Bed": [
+   0,
+   0.632,
+   -1.618
+  ],
+  "Anchor_Driver": [
+   -0.38,
+   0.8,
+   -0.15
+  ],
+  "Anchor_CabCam": [
+   -0.38,
+   1.42,
+   -0.2
+  ],
+  "Anchor_Exit": [
+   -1.615,
+   0.0,
+   -0.15
+  ],
+  "Anchor_Exhaust": [
+   0.58,
+   0.42,
+   -2.605
+  ],
+  "Anchor_Hitch": [
+   -0.0,
+   0.625,
+   -2.72
+  ]
+ },
+ "colliders": [
+  {
+   "name": "Col_Body",
+   "center": [
+    0,
+    0.735,
+    -0.175
+   ],
+   "size": [
+    1.73,
+    0.7300000000000001,
+    5.1
+   ]
+  },
+  {
+   "name": "Col_Cab",
+   "center": [
+    0,
+    1.417,
+    0.16
+   ],
+   "size": [
+    1.53,
+    0.6329999999999998,
+    1.22
+   ]
+  }
+ ],
+ "lod": {
+  "rule": "nodes ending _L1 / _L2 are LOD1 / LOD2, all other renderers are LOD0; Col_* are not rendered",
+  "screen": [
+   0.25,
+   0.08,
+   0.015
+  ]
+ },
+ "textures": {
+  "albedo": "PickupClassic_Albedo",
+  "mask": "PickupClassic_Mask",
+  "tint": "PickupClassic_Tint"
+ },
+ "axes": "x right, y up, z forward (Unity), metres"
+}

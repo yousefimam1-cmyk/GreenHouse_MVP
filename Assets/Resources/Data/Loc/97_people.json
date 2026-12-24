@@ -1,0 +1,100 @@
+{
+ "entries": [
+  {
+   "en": "Your farmer",
+   "ar": "مزارعك"
+  },
+  {
+   "en": "Farmer",
+   "ar": "المزارع"
+  },
+  {
+   "en": "Man",
+   "ar": "رجل"
+  },
+  {
+   "en": "Woman",
+   "ar": "امرأة"
+  },
+  {
+   "en": "Face",
+   "ar": "الوجه"
+  },
+  {
+   "en": "Skin tone",
+   "ar": "لون البشرة"
+  },
+  {
+   "en": "Light",
+   "ar": "فاتح"
+  },
+  {
+   "en": "Olive",
+   "ar": "حنطي"
+  },
+  {
+   "en": "Tan",
+   "ar": "قمحي"
+  },
+  {
+   "en": "Dark",
+   "ar": "داكن"
+  },
+  {
+   "en": "Clothes",
+   "ar": "اللباس"
+  },
+  {
+   "en": "Najdi",
+   "ar": "نجدي"
+  },
+  {
+   "en": "Delta",
+   "ar": "الدلتا"
+  },
+  {
+   "en": "Work clothes",
+   "ar": "ملابس العمل"
+  },
+  {
+   "en": "Headwear",
+   "ar": "غطاء الرأس"
+  },
+  {
+   "en": "Taqiyah",
+   "ar": "طاقية"
+  },
+  {
+   "en": "No head cloth",
+   "ar": "بدون غطاء"
+  },
+  {
+   "en": "Beard",
+   "ar": "اللحية"
+  },
+  {
+   "en": "None",
+   "ar": "بدون"
+  },
+  {
+   "en": "Moustache",
+   "ar": "شارب"
+  },
+  {
+   "en": "Short beard",
+   "ar": "لحية خفيفة"
+  },
+  {
+   "en": "Full beard",
+   "ar": "لحية كاملة"
+  },
+  {
+   "en": "Hair colour",
+   "ar": "لون الشعر"
+  },
+  {
+   "en": "[1-9] change   [C/Esc] close",
+   "ar": "[1-9] تغيير   [C/Esc] إغلاق"
+  }
+ ]
+}

@@ -36,6 +36,18 @@ public class WorldMesh
         Triangles++;
     }
 
+    /// <summary>Add another mesh's geometry, moved and turned (the other mesh is emptied).</summary>
+    public void Merge(WorldMesh o, Vector3 at, Quaternion rot)
+    {
+        foreach (var kv in o.parts)
+        {
+            var p = P(kv.Key); int n = p.v.Count;
+            foreach (var v in kv.Value.v) p.v.Add(at + rot * v);
+            foreach (int i in kv.Value.t) p.t.Add(n + i);
+        }
+        Triangles += o.Triangles; o.parts.Clear(); o.Triangles = 0;
+    }
+
     /// <summary>One quad (a b c d counter-clockwise seen from its front) / triangle of a material (custom shapes: facades, roofs).</summary>
     public void AddQuad(Material m, Vector3 a, Vector3 b, Vector3 c, Vector3 d) => Quad(P(m), a, b, c, d);
     public void AddTri(Material m, Vector3 a, Vector3 b, Vector3 c) => Tri(P(m), a, b, c);
@@ -290,6 +302,15 @@ public class WorldMesh
         float h = 7f + (float)rnd.NextDouble() * 4f;
         Cylinder(pos, 0.2f, h * 0.55f, 5, Quaternion.identity, new Color(0.62f, 0.58f, 0.5f), false);
         Cone(pos + Vector3.up * h * 0.35f, 1.9f, h * 0.75f, 6, new Color(0.3f, 0.42f, 0.28f), 0.6f);
+    }
+
+    /// <summary>A round-crowned tree seen from afar (sidr, ghaf, sycamore).</summary>
+    public void Crown(Vector3 pos, System.Random rnd, float h, float r, Color leaf)
+    {
+        float k = 0.85f + (float)rnd.NextDouble() * 0.35f;
+        Cylinder(pos, 0.18f * k, h * 0.5f * k, 5, Quaternion.identity, new Color(0.38f, 0.3f, 0.22f), false);
+        Cone(pos + Vector3.up * h * 0.32f * k, r * 0.7f * k, h * 0.25f * k, 7, leaf, r * k);
+        Cone(pos + Vector3.up * h * 0.57f * k, r * k, h * 0.43f * k, 7, leaf * 1.08f, r * 0.35f * k);
     }
 
     public void Shrub(Vector3 pos, System.Random rnd, Color c)

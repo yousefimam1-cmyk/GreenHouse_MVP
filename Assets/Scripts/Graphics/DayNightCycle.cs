@@ -103,6 +103,7 @@ public class DayNightCycle : MonoBehaviour
 
     private static float Smooth(float a, float b, float x) { float t = Mathf.Clamp01((x - a) / (b - a)); return t * t * (3f - 2f * t); }
 
+    private readonly Color[] skyNow = new Color[3];
     private void Update()
     {
         var clock = WorldClock.Instance;
@@ -134,7 +135,7 @@ public class DayNightCycle : MonoBehaviour
         // sky: night -> twilight -> day; dawn is pink and cool, dusk is deep orange; bad weather greys it
         var twi = morning ? SkyDawn : SkyDusk;
         float grey = Mathf.Clamp01((1f - weather) * 1.4f);
-        var c = new Color[3];
+        var c = skyNow;   // (no array per frame)
         for (int i = 0; i < 3; i++)
         {
             Color k = Color.Lerp(SkyNight[i], Color.Lerp(SkyNoon[i], twi[i], low), day);

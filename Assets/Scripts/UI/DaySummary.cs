@@ -176,6 +176,50 @@ public class DaySummary : MonoBehaviour
         return rows;
     }
 
+    /// <summary>What today is good for: always three different things that can be done or nearly bought (translated, not shaped).</summary>
+    public static List<string> Plan()
+    {
+        var l = new List<string>();
+        var eco = EconomyManager.Instance; var story = StoryManager.Instance; var mm = MissionManager.Instance; var gm = GameManager.Instance;
+        System.Action<string> Add = x => { if (!string.IsNullOrEmpty(x) && l.Count < 3 && !l.Contains(x)) l.Add(x); };
+        // 1. what is ripe or waiting on the farm
+        if (FarmFields.Instance != null)
+            foreach (var f in FarmFields.Instance.Fields) { var s = FarmSim.Summarize(f); if (s.ripe > s.cells / 3) { Add(string.Format(Loc.Raw("{0} is ripe - {1}"), FcText.CropName(s.mainCrop), FarmFields.FieldName(f))); break; } }
+        int beds = 0; if (gm != null) foreach (var g in gm.Greenhouses) if (g != null) foreach (var b in g.Cropbeds) if (b.IsReadyToHarvest) beds++;
+        if (l.Count == 0 && beds > 0) Add(string.Format(Loc.Raw("{0} greenhouse beds are ripe"), beds));
+        if (l.Count == 0 && FarmProjects.Instance != null && FarmProjects.Instance.Flowers > 0f) Add(Loc.Raw("The flowers are open - pick them"));
+        // 2. who waits
+        if (WorldClock.Instance != null && VillageCalendar.IsMarketDay(WorldClock.Instance.Day)) Add(Loc.Raw("Market day") + ": 08:00 - 12:00");
+        if (FazaManager.Instance != null && FazaManager.Instance.Job != "") Add(Loc.Raw("The neighbours come at 07:00"));
+        if (story != null && story.WhoWaits() != null) Add(story.WhoWaits());
+        // 3. what is nearly yours
+        Add(NextWant());
+        // always three
+        if (mm != null) foreach (var m in mm.Open) if (!MissionManager.Waits(m)) Add(MissionManager.Title(m));
+        if (eco != null && eco.StorageWeight > 40f) Add(string.Format(Loc.Raw("{0} kg wait in the store - drive to the market"), eco.StorageWeight.ToString("N0")));
+        if (MarketManager.Instance != null && MarketManager.Instance.Offers.Count > 0) Add(Loc.Raw("New contracts on the board"));
+        Add(Loc.Raw("Look around: something may have grown wild near the farm"));
+        Add(Loc.Raw("Visit a neighbour"));
+        Add(Loc.Raw("Tune the greenhouse"));
+        return l;
+    }
+
+    /// <summary>The cheapest thing worth saving for: a project stage or an upgrade, with what is missing.</summary>
+    public static string NextWant()
+    {
+        var eco = EconomyManager.Instance; if (eco == null) return null;
+        string best = null; int price = int.MaxValue;
+        foreach (var e in ShopCatalog.Entries)
+        {
+            if (e.category != "Projects" && e.category != "Land") continue;
+            int p = e.price(); if (p <= 0 || p >= price || (e.blockReason != null && e.blockReason() != null)) continue;
+            price = p; best = e.name();
+        }
+        if (best == null) return null;
+        int short_ = price - eco.Money;
+        return short_ > 0 ? string.Format(Loc.Raw("{0}: {1} {2} short"), best, short_.ToString("N0"), Loc.Raw("SAR")) : string.Format(Loc.Raw("You can pay for: {0}"), best);
+    }
+
     /// <summary>The card text (rich text, shaped for the current language).</summary>
     public string BodyText()
     {
@@ -190,10 +234,9 @@ public class DaySummary : MonoBehaviour
         if (wc != null)
             sb.Append("\n<size=85%><color=").Append(UiTheme.MutedHex).Append('>').Append(UiText.T("Today")).Append("</color>   ")
               .Append(UiText.T(wc.Season.ToString())).Append("  ").Append(UiText.T(wc.Weather.ToString())).Append("</size>");
-        var m = MissionManager.Instance != null ? MissionManager.Instance.Current : null;
-        if (m != null)
-            sb.Append("\n<size=85%><color=").Append(UiTheme.AccentHex).Append('>').Append(UiText.T("Next job")).Append("</color>   ")
-              .Append(Loc.Display(MissionManager.Title(m))).Append("</size>");
+        var plan = Plan();
+        for (int i = 0; i < plan.Count; i++)
+            sb.Append("\n<size=85%><color=").Append(UiTheme.AccentHex).Append('>').Append(i == 0 ? UiText.T("Next job") : "-").Append("</color>   ").Append(Loc.Display(plan[i])).Append("</size>");
         return sb.ToString();
     }
 
@@ -206,6 +249,7 @@ public class DaySummary : MonoBehaviour
         panel.anchoredPosition = new Vector2(0f, -(UiTheme.Margin - UiTheme.ShadowInset));
         var img = panel.GetComponent<Image>();
         if (img != null) img.raycastTarget = false;   // never eats a click meant for the world
+        TopStack.Add(panel, 0);
         netText = MenuKit.Text(panel, UiTheme.Display, UiTheme.Text, "Net");
         body = MenuKit.Text(panel, UiTheme.Body, UiTheme.Text, "Rows");
         canvas.gameObject.SetActive(false);

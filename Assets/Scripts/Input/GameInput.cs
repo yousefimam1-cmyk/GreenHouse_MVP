@@ -5,7 +5,8 @@ using UnityEngine.InputSystem;
 /// <summary>Game actions that can be pressed on keyboard or gamepad (keyboard keys can be rebound in Settings).</summary>
 public enum GameAction { Interact, VehicleAction, Implement, Brake, Pause, Map, Inventory, Stats, View, Crouch, Carry, UseTool, ToolPrev, ToolNext,
     EngineToggle, GearUp, GearDown, Cruise, CruiseFaster, CruiseSlower, Traction, LaneAssist,
-    SwitchVehicle, ImplementLower }   // FS parity: Tab next vehicle (also from on foot), V lower / raise the implement (driving only)
+    SwitchVehicle, ImplementLower,   // FS parity: Tab next vehicle (also from on foot), V lower / raise the implement (driving only)
+    VehicleCamera, Horn, VehicleLights, Radio, HitchTrailer }   // driving only (Vehicle.ExtraControls); pad: RB camera, LB horn with an automatic gearbox
 
 /// <summary>
 /// One Input System action map built in code for the farm actions (E, R, Q, Space, P, N, I, O, V), the on-foot actions
@@ -56,6 +57,11 @@ public static class GameInput
         // FS parity (VehicleSwitcher, TractorHitch): gamepad switches vehicles from the menu's Vehicles tab; Y tap lowers in code
         new Def("Switch vehicle", "<Keyboard>/tab", null),
         new Def("Lower / raise implement", "<Keyboard>/v", null),
+        new Def("Vehicle camera", "<Keyboard>/c", null),
+        new Def("Horn", "<Keyboard>/h", null),
+        new Def("Lights", "<Keyboard>/l", null),
+        new Def("Radio", "<Keyboard>/u", null),
+        new Def("Hitch / leave trailer", "<Keyboard>/b", null),
     };
 
     private static InputActionAsset asset;
@@ -213,13 +219,16 @@ public static class GameInput
         bool padUsed = pad != null && PadActive(pad);
         bool keysUsed = false;
         var kb = Keyboard.current;
-        if (kb != null && kb.anyKey != null && kb.anyKey.wasPressedThisFrame) keysUsed = true;
+        // the touch layer's own keyboard and Android's back button (Escape) are not somebody typing
+        if (kb != null && kb != TouchKeys.Device && kb.anyKey != null && kb.anyKey.wasPressedThisFrame && !(TouchInput.Available && kb.escapeKey != null && kb.escapeKey.wasPressedThisFrame)) keysUsed = true;
         var mouse = Mouse.current;
         if (mouse != null)
         {
             var d = mouse.delta.ReadValue();
             if (d.x * d.x + d.y * d.y > 9f || mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame) keysUsed = true;
         }
+        if (TouchInput.Track(TouchControls.Instance != null && TouchControls.Instance.Touching, padUsed, keysUsed && !TouchControls.ForceShow)) Bump();
+        if (TouchInput.Active) { padUsed = false; keysUsed = true; }
         bool ps = pad != null && IsPlayStationPad(pad);
         bool usePad = padUsed ? true : keysUsed ? false : UsingGamepad;
         if (usePad != UsingGamepad || ps != IsPlayStation)
@@ -228,6 +237,16 @@ public static class GameInput
             IsPlayStation = ps;
             Bump();
         }
+    }
+
+    /// <summary>The controller in use went away: hold the game (alone) so nothing happens while it is found again.</summary>
+    public static void OnDeviceChange(InputDevice device, InputDeviceChange change)
+    {
+        if (!(device is Gamepad) || !UsingGamepad || (change != InputDeviceChange.Disconnected && change != InputDeviceChange.Removed)) return;
+        ForceDevice(false, false);   // prompts show keys again
+        GameSettings.StopRumble();
+        var menu = GameMenu.Instance;
+        if (menu != null && !GameMenu.IsOpen && !LoadingScreen.Visible && !NetSession.IsOnline && !CutsceneDirector.Busy && Time.timeScale > 0f && Application.isFocused) menu.Open(GameMenu.Mode.Pause);
     }
 
     /// <summary>For tests and the settings menu preview.</summary>

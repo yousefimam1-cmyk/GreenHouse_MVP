@@ -25,7 +25,7 @@ public struct FarmEnv
             weather = c != null ? c.Weather : Weather.Sunny,
             hour = c != null ? Mathf.FloorToInt((6f + c.DayProgress * 24f) % 24f) : 12,
             growthSpeed = EconomyManager.GrowthSpeed,
-            fieldDry = FarmModifiers.FieldDry,
+            fieldDry = FarmModifiers.FieldDry * (StoryManager.Skill("slowdry") ? 0.8f : 1f),
             withering = GameSettings.Withering,
             weeds = GameSettings.Weeds,
             plowingRequired = GameSettings.PlowingRequired,

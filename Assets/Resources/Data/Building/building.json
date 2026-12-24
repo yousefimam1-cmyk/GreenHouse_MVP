@@ -1,0 +1,947 @@
+{
+ "maxParts": 4000,
+ "span": [
+  1,
+  1,
+  2,
+  2
+ ],
+ "wear": [
+  4,
+  2,
+  0.5,
+  0
+ ],
+ "tiersEn": [
+  "Palm and reed",
+  "Mud brick",
+  "Stone",
+  "Fired brick"
+ ],
+ "tiersAr": [
+  "نخل وقصب",
+  "طوب لبن",
+  "حجر",
+  "طوب أحمر"
+ ],
+ "items": [
+  {
+   "id": "palm_trunk",
+   "nameEn": "Palm trunk",
+   "nameAr": "جذع نخل",
+   "price": 12
+  },
+  {
+   "id": "palm_frond",
+   "nameEn": "Palm frond",
+   "nameAr": "سعف",
+   "price": 2
+  },
+  {
+   "id": "reed",
+   "nameEn": "Reeds",
+   "nameAr": "قصب",
+   "price": 1
+  },
+  {
+   "id": "rope",
+   "nameEn": "Rope",
+   "nameAr": "حبل",
+   "price": 3
+  },
+  {
+   "id": "clay",
+   "nameEn": "Clay",
+   "nameAr": "طين",
+   "price": 2
+  },
+  {
+   "id": "straw",
+   "nameEn": "Straw",
+   "nameAr": "تبن",
+   "price": 1
+  },
+  {
+   "id": "mud_brick",
+   "nameEn": "Mud brick",
+   "nameAr": "طوب لبن",
+   "price": 2
+  },
+  {
+   "id": "stone",
+   "nameEn": "Stone",
+   "nameAr": "حجر",
+   "price": 4
+  },
+  {
+   "id": "gravel",
+   "nameEn": "Gravel",
+   "nameAr": "حصى",
+   "price": 2
+  },
+  {
+   "id": "fired_brick",
+   "nameEn": "Fired brick",
+   "nameAr": "طوب أحمر",
+   "price": 4
+  },
+  {
+   "id": "lime",
+   "nameEn": "Gypsum plaster",
+   "nameAr": "جبس",
+   "price": 5
+  },
+  {
+   "id": "wood_plank",
+   "nameEn": "Wood plank",
+   "nameAr": "لوح خشب",
+   "price": 8
+  },
+  {
+   "id": "cloth",
+   "nameEn": "Cloth",
+   "nameAr": "قماش",
+   "price": 12
+  },
+  {
+   "id": "wool",
+   "nameEn": "Wool",
+   "nameAr": "صوف",
+   "price": 10
+  },
+  {
+   "id": "iron",
+   "nameEn": "Iron bar",
+   "nameAr": "سيخ حديد",
+   "price": 25
+  },
+  {
+   "id": "glass",
+   "nameEn": "Glass",
+   "nameAr": "زجاج",
+   "price": 18
+  },
+  {
+   "id": "copper",
+   "nameEn": "Copper bar",
+   "nameAr": "سبيكة نحاس",
+   "price": 40
+  }
+ ],
+ "camps": [
+  {
+   "id": "camp_acacia",
+   "region": "najd",
+   "nameEn": "Acacia camp",
+   "nameAr": "مخيم الطلح",
+   "x": -420,
+   "z": -560,
+   "radius": 22,
+   "price": 600
+  },
+  {
+   "id": "camp_spring",
+   "region": "najd",
+   "nameEn": "Spring camp",
+   "nameAr": "مخيم العين",
+   "x": -430,
+   "z": 1500,
+   "radius": 24,
+   "price": 1500
+  },
+  {
+   "id": "camp_dunes",
+   "region": "najd",
+   "nameEn": "Dune camp",
+   "nameAr": "مخيم النفود",
+   "x": -1020,
+   "z": -1380,
+   "radius": 24,
+   "price": 900
+  },
+  {
+   "id": "camp_cliff",
+   "region": "najd",
+   "nameEn": "Cliff camp",
+   "nameAr": "مخيم الجرف",
+   "x": -1420,
+   "z": 120,
+   "radius": 22,
+   "price": 1200
+  },
+  {
+   "id": "camp_canal",
+   "region": "nile_delta",
+   "nameEn": "Canal bank",
+   "nameAr": "شط الترعة",
+   "x": -420,
+   "z": -560,
+   "radius": 22,
+   "price": 600
+  },
+  {
+   "id": "camp_lake",
+   "region": "nile_delta",
+   "nameEn": "Lake shore",
+   "nameAr": "شط البحيرة",
+   "x": 560,
+   "z": 1430,
+   "radius": 24,
+   "price": 1500
+  },
+  {
+   "id": "camp_river",
+   "region": "nile_delta",
+   "nameEn": "River dyke",
+   "nameAr": "جسر النيل",
+   "x": -1180,
+   "z": -520,
+   "radius": 22,
+   "price": 900
+  },
+  {
+   "id": "camp_grove",
+   "region": "nile_delta",
+   "nameEn": "Sycamore grove",
+   "nameAr": "ضل الجميزة",
+   "x": -820,
+   "z": 480,
+   "radius": 22,
+   "price": 1200
+  }
+ ],
+ "parts": [
+  {
+   "id": "foundation",
+   "cat": "Base",
+   "cls": "Foundation",
+   "nameEn": "Foundation",
+   "nameAr": "أساس",
+   "w": 3,
+   "h": 0.3,
+   "d": 3,
+   "cost": [
+    "palm_trunk:1,gravel:1",
+    "mud_brick:4,gravel:1",
+    "stone:4,gravel:1",
+    "fired_brick:5,stone:1,lime:1"
+   ],
+   "comfort": 0,
+   "tag": "",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "steps",
+   "cat": "Base",
+   "cls": "Steps",
+   "nameEn": "Entrance steps",
+   "nameAr": "درجات المدخل",
+   "w": 1.6,
+   "h": 1.2,
+   "d": 1.5,
+   "cost": [
+    "palm_trunk:1",
+    "mud_brick:2",
+    "stone:2",
+    "fired_brick:3,lime:1"
+   ],
+   "comfort": 0,
+   "tag": "",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "column",
+   "cat": "Base",
+   "cls": "Column",
+   "nameEn": "Column",
+   "nameAr": "عمود",
+   "w": 0.4,
+   "h": 3,
+   "d": 0.4,
+   "cost": [
+    "palm_trunk:1,rope:1",
+    "mud_brick:2,clay:1",
+    "stone:2,lime:1",
+    "fired_brick:2,lime:1"
+   ],
+   "comfort": 0,
+   "tag": "",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "stairs",
+   "cat": "Base",
+   "cls": "Stairs",
+   "nameEn": "Stairs",
+   "nameAr": "سلم",
+   "w": 1.4,
+   "h": 3,
+   "d": 3,
+   "cost": [
+    "palm_trunk:1,wood_plank:1,rope:1",
+    "mud_brick:5,palm_trunk:1",
+    "stone:5,lime:1",
+    "fired_brick:6,lime:1"
+   ],
+   "comfort": 0,
+   "tag": "",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "wall",
+   "cat": "Walls",
+   "cls": "Wall",
+   "nameEn": "Wall",
+   "nameAr": "جدار",
+   "w": 3,
+   "h": 3,
+   "d": 0.34,
+   "cost": [
+    "palm_trunk:1,palm_frond:4,rope:1",
+    "mud_brick:4,clay:1,straw:1",
+    "stone:5,lime:1",
+    "fired_brick:5,lime:1"
+   ],
+   "comfort": 0,
+   "tag": "",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "wall_door",
+   "cat": "Walls",
+   "cls": "Wall",
+   "nameEn": "Wall with door",
+   "nameAr": "جدار بباب",
+   "w": 3,
+   "h": 3,
+   "d": 0.34,
+   "cost": [
+    "palm_trunk:1,palm_frond:2,rope:1",
+    "mud_brick:3,clay:1,wood_plank:1",
+    "stone:4,lime:1,wood_plank:1,iron:1",
+    "fired_brick:4,lime:1,wood_plank:1,iron:1"
+   ],
+   "comfort": 0,
+   "tag": "",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": "door"
+  },
+  {
+   "id": "wall_window",
+   "cat": "Walls",
+   "cls": "Wall",
+   "nameEn": "Wall with window",
+   "nameAr": "جدار بشباك",
+   "w": 3,
+   "h": 3,
+   "d": 0.34,
+   "cost": [
+    "palm_trunk:1,palm_frond:3,rope:1",
+    "mud_brick:4,clay:1,wood_plank:1",
+    "stone:4,lime:1,wood_plank:1",
+    "fired_brick:5,lime:1,wood_plank:1,glass:1"
+   ],
+   "comfort": 0,
+   "tag": "",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "wall_arch",
+   "cat": "Walls",
+   "cls": "Wall",
+   "nameEn": "Arch",
+   "nameAr": "قوس",
+   "w": 3,
+   "h": 3,
+   "d": 0.34,
+   "cost": [
+    "palm_trunk:1,palm_frond:1,rope:1",
+    "mud_brick:3,clay:1",
+    "stone:4,lime:1",
+    "fired_brick:4,lime:1"
+   ],
+   "comfort": 0,
+   "tag": "",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "parapet",
+   "cat": "Walls",
+   "cls": "Parapet",
+   "nameEn": "Roof parapet",
+   "nameAr": "سترة السطح",
+   "w": 3,
+   "h": 1,
+   "d": 0.34,
+   "cost": [
+    "palm_frond:2,rope:1",
+    "mud_brick:2,clay:1",
+    "stone:2,lime:1",
+    "fired_brick:2,lime:1"
+   ],
+   "comfort": 0,
+   "tag": "",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "gable",
+   "cat": "Walls",
+   "cls": "Gable",
+   "nameEn": "Gable end",
+   "nameAr": "مثلث السقف",
+   "w": 3,
+   "h": 1.5,
+   "d": 0.34,
+   "cost": [
+    "palm_frond:2,rope:1",
+    "mud_brick:2,clay:1",
+    "stone:2,lime:1",
+    "fired_brick:3,lime:1"
+   ],
+   "comfort": 0,
+   "tag": "",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "roof_palm",
+   "cat": "Roofs",
+   "cls": "Slab",
+   "nameEn": "Palm trunk roof / floor",
+   "nameAr": "سقف جذوع النخل",
+   "w": 3,
+   "h": 0.3,
+   "d": 3,
+   "cost": [
+    "palm_trunk:1,palm_frond:3",
+    "palm_trunk:1,palm_frond:2,clay:2",
+    "palm_trunk:1,wood_plank:1,lime:1",
+    "wood_plank:2,fired_brick:2,lime:1"
+   ],
+   "comfort": 0,
+   "tag": "",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "roof_vault",
+   "cat": "Roofs",
+   "cls": "Roof",
+   "nameEn": "Vault roof",
+   "nameAr": "سقف قبو",
+   "w": 3,
+   "h": 1.3,
+   "d": 3,
+   "cost": [
+    "reed:6,rope:1",
+    "mud_brick:5,clay:2",
+    "stone:6,lime:1",
+    "fired_brick:7,lime:1"
+   ],
+   "comfort": 0,
+   "tag": "",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "roof_dome",
+   "cat": "Roofs",
+   "cls": "Roof",
+   "nameEn": "Dome",
+   "nameAr": "قبة",
+   "w": 3,
+   "h": 1.6,
+   "d": 3,
+   "cost": [
+    "reed:7,rope:1",
+    "mud_brick:6,clay:2",
+    "stone:7,lime:1",
+    "fired_brick:7,lime:2"
+   ],
+   "comfort": 0,
+   "tag": "",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "roof_tile",
+   "cat": "Roofs",
+   "cls": "Roof",
+   "nameEn": "Sloped roof",
+   "nameAr": "سقف مائل",
+   "w": 3,
+   "h": 1.5,
+   "d": 3,
+   "cost": [
+    "palm_trunk:1,palm_frond:5,rope:1",
+    "palm_trunk:1,clay:4",
+    "wood_plank:1,clay:4",
+    "wood_plank:1,fired_brick:5"
+   ],
+   "comfort": 0,
+   "tag": "",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "fence",
+   "cat": "Yard",
+   "cls": "Fence",
+   "nameEn": "Fence",
+   "nameAr": "سور",
+   "w": 3,
+   "h": 1.3,
+   "d": 0.2,
+   "cost": [
+    "palm_trunk:1,palm_frond:2,rope:1",
+    "mud_brick:2,clay:1",
+    "stone:3",
+    "fired_brick:3,lime:1"
+   ],
+   "comfort": 0,
+   "tag": "",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "gate",
+   "cat": "Yard",
+   "cls": "Fence",
+   "nameEn": "Gate",
+   "nameAr": "بوابة",
+   "w": 3,
+   "h": 1.5,
+   "d": 0.3,
+   "cost": [
+    "palm_trunk:1,wood_plank:1,rope:1",
+    "mud_brick:1,wood_plank:2,iron:1",
+    "stone:2,wood_plank:2,iron:1",
+    "fired_brick:2,wood_plank:1,iron:1"
+   ],
+   "comfort": 0,
+   "tag": "",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": "gate"
+  },
+  {
+   "id": "tower_base",
+   "cat": "Yard",
+   "cls": "Tower",
+   "nameEn": "Pigeon tower base",
+   "nameAr": "قاعدة برج حمام",
+   "w": 3,
+   "h": 3,
+   "d": 3,
+   "cost": [
+    "mud_brick:17,clay:4"
+   ],
+   "comfort": 0,
+   "tag": "deco",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "tower_mid",
+   "cat": "Yard",
+   "cls": "Tower",
+   "nameEn": "Pigeon tower middle",
+   "nameAr": "وسط برج حمام",
+   "w": 2.7,
+   "h": 2.4,
+   "d": 2.7,
+   "cost": [
+    "mud_brick:12,clay:5,palm_trunk:1"
+   ],
+   "comfort": 0,
+   "tag": "deco",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "tower_top",
+   "cat": "Yard",
+   "cls": "Tower",
+   "nameEn": "Pigeon tower top",
+   "nameAr": "قمة برج حمام",
+   "w": 2.4,
+   "h": 2.6,
+   "d": 2.4,
+   "cost": [
+    "mud_brick:9,clay:5,palm_trunk:1"
+   ],
+   "comfort": 0,
+   "tag": "deco",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "well",
+   "cat": "Yard",
+   "cls": "Prop",
+   "nameEn": "Stone well",
+   "nameAr": "بئر حجري",
+   "w": 1.9,
+   "h": 2.3,
+   "d": 1.9,
+   "cost": [
+    "stone:13,palm_trunk:2,rope:2,wood_plank:1"
+   ],
+   "comfort": 0,
+   "tag": "water",
+   "station": "well",
+   "light": 0,
+   "flat": false,
+   "use": "drink"
+  },
+  {
+   "id": "oven",
+   "cat": "Yard",
+   "cls": "Prop",
+   "nameEn": "Clay bread oven",
+   "nameAr": "فرن طين",
+   "w": 1.7,
+   "h": 1.5,
+   "d": 1.7,
+   "cost": [
+    "clay:10,mud_brick:6,straw:3"
+   ],
+   "comfort": 6,
+   "tag": "fire",
+   "station": "oven",
+   "light": 0.5,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "hearth",
+   "cat": "Home",
+   "cls": "Prop",
+   "nameEn": "Coffee hearth",
+   "nameAr": "وجار القهوة",
+   "w": 1.2,
+   "h": 0.6,
+   "d": 0.9,
+   "cost": [
+    "stone:4,clay:3,copper:1"
+   ],
+   "comfort": 10,
+   "tag": "fire",
+   "station": "hearth",
+   "light": 0.5,
+   "flat": false,
+   "use": "drink"
+  },
+  {
+   "id": "workbench",
+   "cat": "Yard",
+   "cls": "Prop",
+   "nameEn": "Workbench",
+   "nameAr": "طاولة عمل",
+   "w": 1.8,
+   "h": 1,
+   "d": 0.8,
+   "cost": [
+    "wood_plank:4,iron:1"
+   ],
+   "comfort": 0,
+   "tag": "",
+   "station": "workbench",
+   "light": 0,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "loom",
+   "cat": "Home",
+   "cls": "Prop",
+   "nameEn": "Sadu loom",
+   "nameAr": "نول سدو",
+   "w": 1.6,
+   "h": 1.4,
+   "d": 1,
+   "cost": [
+    "wood_plank:2,wool:2,rope:1"
+   ],
+   "comfort": 4,
+   "tag": "deco",
+   "station": "loom",
+   "light": 0,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "majlis_seat",
+   "cat": "Home",
+   "cls": "Prop",
+   "nameEn": "Majlis seat",
+   "nameAr": "جلسة مجلس",
+   "w": 2,
+   "h": 0.75,
+   "d": 0.8,
+   "cost": [
+    "wool:3,cloth:2,straw:3"
+   ],
+   "comfort": 12,
+   "tag": "seat",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "majlis_corner",
+   "cat": "Home",
+   "cls": "Prop",
+   "nameEn": "Majlis corner seat",
+   "nameAr": "ركن مجلس",
+   "w": 0.8,
+   "h": 0.75,
+   "d": 0.8,
+   "cost": [
+    "wool:2,cloth:1,straw:2"
+   ],
+   "comfort": 5,
+   "tag": "seat",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "carpet",
+   "cat": "Home",
+   "cls": "Prop",
+   "nameEn": "Woven carpet",
+   "nameAr": "سجادة",
+   "w": 2.75,
+   "h": 0.03,
+   "d": 1.8,
+   "cost": [
+    "wool:4"
+   ],
+   "comfort": 8,
+   "tag": "carpet",
+   "station": "",
+   "light": 0,
+   "flat": true,
+   "use": ""
+  },
+  {
+   "id": "coffee_table",
+   "cat": "Home",
+   "cls": "Prop",
+   "nameEn": "Coffee tray and dallah",
+   "nameAr": "صينية ودلة",
+   "w": 0.8,
+   "h": 0.5,
+   "d": 0.8,
+   "cost": [
+    "wood_plank:1,copper:1"
+   ],
+   "comfort": 8,
+   "tag": "coffee",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": "drink"
+  },
+  {
+   "id": "bed",
+   "cat": "Home",
+   "cls": "Prop",
+   "nameEn": "Bed",
+   "nameAr": "سرير",
+   "w": 1.2,
+   "h": 0.8,
+   "d": 2.1,
+   "cost": [
+    "wood_plank:3,wool:2,cloth:2"
+   ],
+   "comfort": 15,
+   "tag": "bed",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": "sleep"
+  },
+  {
+   "id": "chest",
+   "cat": "Home",
+   "cls": "Prop",
+   "nameEn": "Carved chest",
+   "nameAr": "صندوق منقوش",
+   "w": 1.1,
+   "h": 0.65,
+   "d": 0.6,
+   "cost": [
+    "wood_plank:3,copper:1"
+   ],
+   "comfort": 5,
+   "tag": "table",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "water_jar",
+   "cat": "Home",
+   "cls": "Prop",
+   "nameEn": "Water jar",
+   "nameAr": "زير ماء",
+   "w": 0.7,
+   "h": 1.1,
+   "d": 0.7,
+   "cost": [
+    "clay:4,wood_plank:1"
+   ],
+   "comfort": 6,
+   "tag": "water",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": "drink"
+  },
+  {
+   "id": "plant_pot",
+   "cat": "Home",
+   "cls": "Prop",
+   "nameEn": "Palm in a pot",
+   "nameAr": "نخلة في أصيص",
+   "w": 0.7,
+   "h": 1.5,
+   "d": 0.7,
+   "cost": [
+    "clay:2,palm_frond:2"
+   ],
+   "comfort": 5,
+   "tag": "deco",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "mashrabiya",
+   "cat": "Home",
+   "cls": "Prop",
+   "nameEn": "Mashrabiya screen",
+   "nameAr": "مشربية",
+   "w": 1.8,
+   "h": 2,
+   "d": 0.12,
+   "cost": [
+    "wood_plank:4"
+   ],
+   "comfort": 6,
+   "tag": "deco",
+   "station": "",
+   "light": 0,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "lamp_stand",
+   "cat": "Home",
+   "cls": "Prop",
+   "nameEn": "Standing lantern",
+   "nameAr": "فانوس واقف",
+   "w": 0.45,
+   "h": 1.6,
+   "d": 0.45,
+   "cost": [
+    "copper:1,glass:1,iron:1"
+   ],
+   "comfort": 7,
+   "tag": "light",
+   "station": "",
+   "light": 1.35,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "lamp_wall",
+   "cat": "Home",
+   "cls": "WallProp",
+   "nameEn": "Wall lantern",
+   "nameAr": "فانوس حائط",
+   "w": 0.3,
+   "h": 0.5,
+   "d": 0.3,
+   "cost": [
+    "copper:1,glass:1"
+   ],
+   "comfort": 6,
+   "tag": "light",
+   "station": "",
+   "light": 0.1,
+   "flat": false,
+   "use": ""
+  },
+  {
+   "id": "lamp_post",
+   "cat": "Yard",
+   "cls": "Prop",
+   "nameEn": "Yard lamp post",
+   "nameAr": "عمود إنارة",
+   "w": 0.5,
+   "h": 3,
+   "d": 0.5,
+   "cost": [
+    "wood_plank:2,iron:1,glass:1"
+   ],
+   "comfort": 0,
+   "tag": "light",
+   "station": "",
+   "light": 2.7,
+   "flat": false,
+   "use": ""
+  }
+ ]
+}

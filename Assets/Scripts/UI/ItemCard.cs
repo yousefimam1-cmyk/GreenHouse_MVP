@@ -35,8 +35,9 @@ public class ItemCard
         irt.anchorMin = irt.anchorMax = new Vector2(0.5f, 0.2f); irt.pivot = new Vector2(0.5f, 0f); irt.anchoredPosition = Vector2.zero;   // stands on the field strip
 
         float textTop = 1f - ArtShare;
-        c.title = Line(c.root, "Title", UiTheme.Lead, UiTheme.Text, textTop - 0.19f, textTop - 0.01f);
-        c.line = Line(c.root, "Line", UiTheme.Small, UiTheme.TextDim, textTop - 0.35f, textTop - 0.19f);
+        c.title = Line(c.root, "Title", UiTheme.Body, UiTheme.Text, textTop - 0.24f, textTop - 0.01f);
+        c.title.textWrappingMode = TextWrappingModes.Normal;   // a long name takes two lines
+        c.line = Line(c.root, "Line", UiTheme.Small, UiTheme.TextDim, textTop - 0.38f, textTop - 0.24f);
         c.price = Line(c.root, "Price", UiTheme.Lead, UiTheme.Accent, 0.02f, textTop - 0.36f);
         return c;
     }
@@ -68,15 +69,48 @@ public class ItemCard
         bg.color = selected ? new Color(UiTheme.Accent.r, UiTheme.Accent.g, UiTheme.Accent.b, 0.32f) : UiTheme.Row;
     }
 
+    // shop item or good -> its picture (tests: nothing in the shop falls back to the star)
+    private static readonly System.Collections.Generic.Dictionary<string, string> Icons = new System.Collections.Generic.Dictionary<string, string>
+    {
+        { "feed", "shop_feed" }, { "pesticide", "shop_pesticide" }, { "care_pesticide", "shop_pesticide" }, { "care_neem", "shop_neem" }, { "care_ladybugs", "shop_ladybug" },
+        { "care_weevil_trap", "shop_trap" }, { "care_fertilizer", "shop_sack_npk" }, { "care_manure", "shop_manure" }, { "manure", "shop_manure" },
+        { "soil_kit", "shop_lab" }, { "soil_urea", "shop_sack_n" }, { "soil_superphosphate", "shop_sack_p" }, { "soil_potash", "shop_sack_k" }, { "soil_compost", "shop_compost" },
+        { "soil_gypsum", "shop_sack_ca" }, { "soil_sulfur", "shop_sack_s" }, { "soil_lime", "shop_sack_lime" }, { "soil_herbicide", "shop_herbicide" }, { "soil_mulch", "shop_straw" },
+        { "soil_fertilizer", "shop_sack_npk" }, { "soil_manure", "shop_manure" }, { "soil_pesticide", "shop_pesticide" }, { "soil_neem", "shop_neem" },
+        { "bee_hive", "animal_bee" }, { "dovecote", "poi_pigeon_tower" }, { "pigeon_pair", "shop_pigeon" }, { "squab", "shop_pigeon" }, { "animal_medicine", "shop_medicine" },
+        { "pen_shade", "shop_canopy" }, { "pen_fans", "shop_fan" }, { "tractor_ballast", "shop_weight" }, { "growth", "mazraa_leaf" },
+        { "sapling_palm_sukkari", "crop_dates" }, { "sapling_palm_khalas", "crop_dates" }, { "sapling_palm_ajwa", "crop_dates" }, { "sapling_olive", "shop_olive" },
+        { "sapling_pomegranate", "shop_pomegranate" }, { "sapling_grape", "shop_grape" }, { "sapling_lemon", "shop_lemon" },
+        { "worker_ghworker", "poi_greenhouse" }, { "worker_herder", "animal_goat" }, { "worker_driver", "vehicle_truck" }, { "land_next", "poi_field" },
+        { "bank_repay", "coins" }, { "bank_repay_all", "check" }, { "bank_autorepay", "calendar" },
+        { "rod_bamboo", "shop_rod" }, { "rod_carbon", "shop_rod_reel" }, { "bait_worms", "shop_worm" }, { "bait_shrimp", "shop_shrimp" },
+        { "proc_dates", "shop_crate" }, { "proc_dairy", "milk" }, { "proc_mill", "shop_mill" }, { "proc_juice", "shop_juice" }, { "proc_olive", "shop_oil" }, { "proc_tomato", "shop_can" },
+        { "decor_majlis", "shop_tent" }, { "decor_lantern", "shop_lantern" }, { "decor_fence", "shop_fence" }, { "decor_pot", "shop_flowerpot" },
+        { "fl_zir", "shop_jar" }, { "fl_bench", "shop_bench" }, { "fl_shade", "shop_canopy" }, { "fl_roses", "shop_rose" }, { "fl_fountain", "shop_fountain" }, { "fl_dovecote", "poi_pigeon_tower" },
+        { "fl_door", "shop_arch" }, { "fl_trophy_palm", "trophy" }, { "fl_rosette", "medal_gold" }, { "fl_melon_statue", "crop_watermelon" }, { "fl_flower_arch", "shop_flower_arch" },
+        { "fl_crescent", "shop_crescent" }, { "fl_gold_lantern", "shop_lantern" },
+        { "sp_wheat_pack", "crop_wheat" }, { "sp_melon_pack", "crop_watermelon" }, { "sp_fert", "shop_sack_npk" }, { "sp_drip", "irrigation" }, { "sp_solar", "solar" },
+        { "util_grid", "electricity" }, { "util_solar", "solar" }, { "util_wind", "shop_turbine" }, { "util_biogas", "shop_biogas" }, { "util_generator", "shop_generator" }, { "util_diesel", "fuel" },
+        { "util_deepwell", "poi_well" }, { "util_tank", "shop_watertank" }, { "util_tanker", "shop_tanker" }, { "util_tse", "shop_pipe" },
+        { "seed_sorghum", "crop_wheat" }, { "seed_millet", "crop_wheat" }, { "sorghum", "crop_wheat" }, { "millet", "crop_wheat" },
+        { "wool", "shop_wool" }, { "laban", "milk" }, { "camel_milk", "milk" }, { "goat_milk", "milk" }, { "cheese", "shop_cheese" }, { "flour", "shop_flour" }, { "juice", "shop_juice" },
+        { "honey", "shop_honey" }, { "packed_dates", "shop_crate" }, { "olives", "shop_olive" }, { "pomegranate", "shop_pomegranate" }, { "grapes", "shop_grape" }, { "lemons", "shop_lemon" },
+        { "olive_oil", "shop_oil" }, { "tomato_paste", "shop_can" }, { "truffles", "shop_truffle" }, { "khuzama", "shop_lavender" }, { "khobeza", "mazraa_leaf" },
+    };
+
     /// <summary>Kit icon for a shop / storage id (animal_cow, crop_wheat, ...), with a generic fallback.</summary>
     public static string IconFor(string id)
     {
         if (string.IsNullOrEmpty(id)) return "coins";
-        if (id == "feed") return "warehouse";
+        if (Icons.TryGetValue(id, out string own)) return own;
         if (id == "capacity") return "vehicle_pickup";
         if (id == "growth") return "season";
         if (id == "eggs") return "egg";
         if (id == "crops") return "crop_tomato";
+        if (id.StartsWith("bank_loan")) return "loan";
+        if (id.StartsWith("worker_")) return "worker";
+        if (id.StartsWith("dates")) return "crop_dates";
+        if (id.StartsWith("fish_")) return "animal_fish";
         if (id.StartsWith("seed_")) { string c = "crop_" + id.Substring(5); return UiKit.HasIcon(c) ? c : "seed_bag"; }
         foreach (string prefix in new[] { "animal_", "crop_", "vehicle_", "implement_", "" })
             if (UiKit.HasIcon(prefix + id)) return prefix + id;

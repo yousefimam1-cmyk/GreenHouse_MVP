@@ -22,10 +22,12 @@ namespace UnityEngine
         public static implicit operator Vector3(Vector4 v) => new Vector3(v.x, v.y, v.z);
         public static implicit operator Vector4(Vector3 v) => new Vector4(v.x, v.y, v.z, 0f);
     }
-    public struct Color32
+    public partial struct Color32
     {
         public byte r, g, b, a;
         public Color32(byte r, byte g, byte b, byte a) { this.r = r; this.g = g; this.b = b; this.a = a; }
+        public static implicit operator Color32(Color c) => new Color32(B(c.r), B(c.g), B(c.b), B(c.a));
+        static byte B(float v) => (byte)Math.Round(Math.Max(0f, Math.Min(1f, v)) * 255f);
     }
     public partial struct Color
     {
@@ -102,6 +104,7 @@ namespace UnityEngine
     public partial class Texture2D
     {
         public void SetPixels32(Color32[] c) { }
+        public int mipmapCount => 1; public bool isReadable => true; public TextureFormat format => TextureFormat.RGBA32; public void Apply(bool updateMipmaps) { }
         public void Apply(bool updateMipmaps, bool makeNoLongerReadable) { }
     }
     public partial class Light { public float shadowStrength = 1f; }
@@ -327,7 +330,7 @@ namespace UnityEngine.Rendering.HighDefinition
     public class ShadowsMidtonesHighlights : VolumeComponent { public VolumeParameter<UnityEngine.Vector4> shadows, midtones, highlights; }
 }
 
-namespace UnityEngine.Rendering { public struct SphericalHarmonicsL2 { } public enum LightProbeUsage { Off = 0, BlendProbes = 1, CustomProvided = 4 } public enum LightUnit { Lumen, Candela, Lux, Nits, Ev100 } }
+namespace UnityEngine.Rendering { public struct SphericalHarmonicsL2 { private float[] v; public float this[int rgb, int c] { get { return v == null ? 0f : v[rgb * 9 + c]; } set { if (v == null) v = new float[27]; v[rgb * 9 + c] = value; } } } public enum LightProbeUsage { Off = 0, BlendProbes = 1, CustomProvided = 4 } public enum LightUnit { Lumen, Candela, Lux, Nits, Ev100 } }
 namespace UnityEngine
 {
     public class MaterialPropertyBlock { public void CopySHCoefficientArraysFrom(UnityEngine.Rendering.SphericalHarmonicsL2[] sh) { } }

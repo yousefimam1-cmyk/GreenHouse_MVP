@@ -342,9 +342,7 @@ def _():
 @test('Look assets credited (Assets/ThirdParty/CREDITS.md lists Poly Haven and every source asset)')
 def _():
     c = open(os.path.join(A, 'ThirdParty', 'CREDITS.md'), encoding='utf-8').read()
-    srcs = ['sandy_gravel_02', 'gravelly_sand', 'dry_riverbed_rock', 'brown_mud_02', 'grass_ground', 'aerial_mud_1', 'rough_plaster_brick_02', 'white_stucco',
-            'concrete_wall_008', 'corrugated_iron', 'rusty_metal_sheet', 'weathered_brown_planks', 'rough_linen', 'curly_teddy_natural', 'hessian_230',
-            'palm_bark', 'bark_brown_02', 'palm_tree_bark', 'jacaranda_tree', 'grass_medium_01', 'island_tree_02', 'shrub_04']
+    srcs = ['white_stucco', 'corrugated_iron', 'rusty_metal_sheet', 'rough_linen', 'curly_teddy_natural', 'hessian_230', 'bark_brown_02', 'palm_tree_bark', 'jacaranda_tree', 'grass_medium_01', 'island_tree_02', 'shrub_04', 'dirt_floor', 'gravel_floor', 'marble_rock_02', 'farm_soil', 'dry_mud_field_001', 'Grass007', 'slumped_mortar_brick', 'concrete_floor_worn_02', 'Asphalt026A', 'worn_corrugated_iron', 'weathered_planks', 'Bark004']
     miss = [x for x in srcs if x not in c]
     return 'Poly Haven' in c and not miss, miss
 # ---------------------------------------------------------------- online co-op
@@ -609,6 +607,22 @@ def _():
         for i, l in enumerate(open(p, encoding='utf-8', errors='replace').read().split('\n'), 1):
             m = re.search(r'\S.*;\s*//(.*)$', l.rstrip())
             if m and re.search(r'\b[a-zA-Z_]\w*\.\w+\s*=\s*[^=;]+;$', m.group(1)): bad.append(os.path.relpath(p, root) + ':' + str(i))
+    return not bad, bad
+
+@test('Update / LateUpdate stay cheap: OnGUI only in GuiHost, no new scene search, LINQ or array per frame (budget: PERF_LINES)')
+def _():
+    PERF_LINES = 14   # lines there today, all behind a timer or a null check; lower it when you remove one
+    bad, lines = [], []
+    pat = r'FindObjectsByType|FindObjectsOfType|GameObject\.Find|GetComponentsInChildren|\.(Where|Select|ToList|ToArray|OrderBy)\(|new\s+\w+\s*\[|new\s*\[\s*\]|new\s+(List|Dictionary|HashSet)<|\.materials?\b'
+    for p, s in code.items():
+        rel = os.path.relpath(p, A)
+        if 'Testing' in rel or 'Editor' in rel or 'Scripts' not in rel: continue
+        if re.search(r'void\s+OnGUI\s*\(', s) and not rel.endswith('GuiHost.cs'): bad.append(rel + ': OnGUI costs garbage every frame even when it draws nothing, use GuiHost')
+        for m in re.finditer(r'void\s+(Update|LateUpdate)\s*\(\s*\)\s*\{', s):
+            i, d = m.end(), 1
+            while d and i < len(s): d += {'{': 1, '}': -1}.get(s[i], 0); i += 1
+            for x in re.finditer(pat, s[m.end():i]): lines.append(f'{rel}:{s[:m.end() + x.start()].count(chr(10)) + 1}: {x.group(0)}')
+    if len(lines) > PERF_LINES: bad += [f'{len(lines)} of {PERF_LINES}:'] + lines
     return not bad, bad
 
 # ---------------------------------------------------------------- report

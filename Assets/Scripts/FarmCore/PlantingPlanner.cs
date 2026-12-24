@@ -465,7 +465,7 @@ public static class PlantingPlanner
         int lv = Level;
         string note = Note(f);
         if (note != "") lines.Add("<color=#F2A93B>" + note + "</color>");
-        lines.Add(FcText.R("Planting skill") + " " + lv + " (" + Mathf.FloorToInt(Xp) + " " + FcText.R("XP") + ") · " + FcText.R("Action") + ": < " + ActionName(action) + " >");
+        lines.Add(FcText.R("Planting skill") + " " + lv + " (" + Mathf.FloorToInt(Xp) + " " + FcText.R("XP") + ") · " + FcText.R("Action") + ": < " + (action >= ActionCount ? FieldActions.Name(f, action - ActionCount) : ActionName(action)) + " >");
         if (list.Count == 0) return lines;
         if (lv < 2)
         {

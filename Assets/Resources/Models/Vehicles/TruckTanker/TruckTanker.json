@@ -1,0 +1,123 @@
+{
+ "maker_en": "Dhalool",
+ "maker_ar": "ذلول",
+ "model_en": "D-Tank",
+ "model_ar": "د-وايت",
+ "cls": "two-axle water tanker",
+ "seats": 2,
+ "mass_empty": 6200,
+ "mass_full": 16200,
+ "tank_litres": 10000,
+ "length": 6.55,
+ "width": 2.2,
+ "height": 2.72,
+ "wheelbase": 3.9,
+ "track": 1.86,
+ "wheel_radius": 0.47,
+ "wheel_width": 0.24,
+ "rear_twin": true,
+ "ride_height": 0.74,
+ "paint_default": [
+  0.8,
+  0.62,
+  0.2
+ ],
+ "id": "TruckTanker",
+ "triangles": {
+  "lod0": 26940,
+  "lod1": 5998,
+  "lod2": 1499
+ },
+ "anchors": {
+  "Anchor_Driver": [
+   -0.52,
+   1.27,
+   1.97
+  ],
+  "Anchor_CabCam": [
+   -0.52,
+   1.89,
+   1.92
+  ],
+  "Anchor_Exit": [
+   -1.85,
+   0.0,
+   1.97
+  ],
+  "Anchor_Exhaust": [
+   0.79,
+   0.7,
+   -1.2
+  ],
+  "Anchor_Fill": [
+   0,
+   2.7,
+   -0.006
+  ],
+  "Anchor_Outlet": [
+   0.35,
+   1.08,
+   -3.54
+  ],
+  "Anchor_Hitch": [
+   0,
+   0.56,
+   -3.6
+  ]
+ },
+ "colliders": [
+  {
+   "name": "Col_Body",
+   "center": [
+    0,
+    0.95,
+    -0.075
+   ],
+   "size": [
+    2.2,
+    0.5,
+    6.550000000000001
+   ]
+  },
+  {
+   "name": "Col_Cab",
+   "center": [
+    0,
+    1.8,
+    2.35
+   ],
+   "size": [
+    2.2,
+    1.2,
+    1.7000000000000002
+   ]
+  },
+  {
+   "name": "Col_Tank",
+   "center": [
+    0,
+    1.78,
+    -0.89
+   ],
+   "size": [
+    2.04,
+    1.44,
+    4.72
+   ]
+  }
+ ],
+ "lod": {
+  "rule": "nodes ending _L1 / _L2 are LOD1 / LOD2, all other renderers are LOD0; Col_* are not rendered",
+  "screen": [
+   0.25,
+   0.08,
+   0.015
+  ]
+ },
+ "textures": {
+  "albedo": "TruckTanker_Albedo",
+  "mask": "TruckTanker_Mask",
+  "tint": "TruckTanker_Tint"
+ },
+ "axes": "x right, y up, z forward (Unity), metres"
+}

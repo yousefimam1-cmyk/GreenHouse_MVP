@@ -2,12 +2,12 @@
 using System;
 namespace UnityEngine.UI
 {
-    public class Graphic : UnityEngine.EventSystems.UIBehaviour { public Color color; public bool raycastTarget; public RectTransform rectTransform => (RectTransform)transform; }
+    public class Graphic : UnityEngine.EventSystems.UIBehaviour { public Color color; public bool raycastTarget; public Vector4 raycastPadding; public RectTransform rectTransform => (RectTransform)transform; }
     public class Image : Graphic { public UnityEngine.Sprite sprite; public enum Type { Simple, Sliced, Tiled, Filled } public Type type; public bool fillCenter = true, preserveAspect; public enum FillMethod { Horizontal, Vertical, Radial90, Radial180, Radial360 } public enum Origin360 { Bottom, Right, Top, Left } public enum OriginHorizontal { Left, Right } public FillMethod fillMethod; public int fillOrigin; public bool fillClockwise = true; public float fillAmount = 1f; public float pixelsPerUnitMultiplier = 1f; }
     public class Button : UnityEngine.EventSystems.UIBehaviour { public bool interactable; public UnityEngine.Events.UnityEvent onClick = new UnityEngine.Events.UnityEvent(); }
     public class LayoutElement : UnityEngine.EventSystems.UIBehaviour { public float minHeight, minWidth, preferredHeight = -1f, preferredWidth = -1f, flexibleWidth = -1f, flexibleHeight = -1f; public bool ignoreLayout; }
     public class GraphicRaycaster : UnityEngine.EventSystems.UIBehaviour { }
-    public class CanvasScaler : UnityEngine.EventSystems.UIBehaviour { public enum ScaleMode { ScaleWithScreenSize } public ScaleMode uiScaleMode; public Vector2 referenceResolution; public float matchWidthOrHeight; }
+    public class CanvasScaler : UnityEngine.EventSystems.UIBehaviour { public enum ScaleMode { ConstantPixelSize, ScaleWithScreenSize } public ScaleMode uiScaleMode; public Vector2 referenceResolution; public float matchWidthOrHeight; }
     public class VerticalLayoutGroup : UnityEngine.EventSystems.UIBehaviour { public RectOffset padding; public float spacing; public bool childControlWidth, childControlHeight, childForceExpandWidth, childForceExpandHeight; public TextAnchor childAlignment; }
     public class HorizontalLayoutGroup : VerticalLayoutGroup { }
     public class Outline : UnityEngine.EventSystems.UIBehaviour { }
@@ -27,7 +27,9 @@ namespace TMPro
 }
 namespace UnityEngine.InputSystem
 {
-    public enum Key { Digit0, Digit1, Digit2, Digit3, Digit4, Digit5, Digit6, Digit7, Digit8, Digit9 }
+    public enum Key { None, Space, Enter, Tab, Backquote, Quote, Semicolon, Comma, Period, Slash, Backslash, LeftBracket, RightBracket, Minus, Equals, A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z,
+        Digit1, Digit2, Digit3, Digit4, Digit5, Digit6, Digit7, Digit8, Digit9, Digit0, LeftShift, RightShift, LeftAlt, RightAlt, LeftCtrl, RightCtrl, Escape, LeftArrow, RightArrow, UpArrow, DownArrow, Backspace, PageDown, PageUp, Home, End, Insert, Delete,
+        F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12 }
     public class KeyControl { public bool wasPressedThisFrame, isPressed; }
     public class Keyboard
     {
@@ -39,6 +41,8 @@ namespace UnityEngine.InputSystem
     public class ButtonControl { public bool wasPressedThisFrame, isPressed, wasReleasedThisFrame; public float value; public float ReadValue() => value; }
     public class StickControl { public UnityEngine.Vector2 value; public UnityEngine.Vector2 ReadValue() => value; }
     public class InputDevice { public string displayName = "", name = "", description_product = ""; }
+    public enum InputDeviceChange { Added, Removed, Disconnected, Reconnected }
+    public static partial class InputSystem { public static event System.Action<InputDevice, InputDeviceChange> onDeviceChange; public static void RaiseDeviceChange(InputDevice d, InputDeviceChange c) => onDeviceChange?.Invoke(d, c); }
     public class Gamepad : InputDevice
     {
         public static Gamepad current;
@@ -52,7 +56,7 @@ namespace UnityEngine.InputSystem
         public void SetMotorSpeeds(float low, float high) { lowMotor = low; highMotor = high; }
     }
     public class DpadControl { public ButtonControl up = new ButtonControl(), down = new ButtonControl(), left = new ButtonControl(), right = new ButtonControl(); public UnityEngine.Vector2 ReadValue() => UnityEngine.Vector2.zero; }
-    public class Mouse : InputDevice { public static Mouse current; public ButtonControl leftButton = new ButtonControl(), rightButton = new ButtonControl(); public StickControl delta = new StickControl(), position = new StickControl(), scroll = new StickControl(); }
+    public class Mouse : InputDevice { public static Mouse current; public ButtonControl leftButton = new ButtonControl(), rightButton = new ButtonControl(), middleButton = new ButtonControl(); public StickControl delta = new StickControl(), position = new StickControl(), scroll = new StickControl(); }
     public class InputValue { }
 }
 namespace UnityEngine.Rendering
@@ -82,7 +86,8 @@ namespace UnityEngine.Rendering.HighDefinition
 }
 namespace StarterAssets
 {
-    public class StarterAssetsInputs : UnityEngine.MonoBehaviour { public UnityEngine.Vector2 move, look; public bool jump, sprint; public bool cursorInputForLook; public void SetCursorState(bool b) { } public void LookInput(UnityEngine.Vector2 v) { } }
+    public partial class FirstPersonController : UnityEngine.MonoBehaviour { public float Pitch; public void LookPitch(float d) { Pitch = d; } }
+    public class StarterAssetsInputs : UnityEngine.MonoBehaviour { public void MoveInput(UnityEngine.Vector2 v) => move = v; public void JumpInput(bool v) => jump = v; public void SprintInput(bool v) => sprint = v; public bool analogMovement; public UnityEngine.Vector2 move, look; public bool jump, sprint; public bool cursorInputForLook; public void SetCursorState(bool b) { } public void LookInput(UnityEngine.Vector2 v) => look = v; }
 }
 namespace DG.Tweening
 {
@@ -233,7 +238,7 @@ namespace UnityEngine.EventSystems
 }
 namespace UnityEngine
 {
-    public enum TextureFormat { RGBA32 = 4, ARGB32 = 5 }
+    public enum TextureFormat { Alpha8 = 1, RGB24 = 3, RGBA32 = 4, ARGB32 = 5, DXT1 = 10, DXT5 = 12, RGBAHalf = 17, BC5 = 26, BC7 = 25, ASTC_6x6 = 50 }
     public enum FilterMode { Point, Bilinear }
     public enum CameraClearFlags { Skybox = 1, SolidColor = 2, Depth = 3, Nothing = 4 }
     public enum SendMessageOptions { RequireReceiver, DontRequireReceiver }
@@ -258,7 +263,9 @@ namespace UnityEngine.SceneManagement
         public static event System.Action<Scene> sceneUnloaded;
         public static Scene GetActiveScene() => new Scene { buildIndex = 0, name = "Fake" };
         /// <summary>Fake: no real objects are swapped; the unload / load callbacks run straight away.</summary>
-        public static void LoadScene(int index) { LoadCount++; var s = new Scene { buildIndex = index }; sceneUnloaded?.Invoke(s); sceneLoaded?.Invoke(s, LoadSceneMode.Single); }
+        /// <summary>Set by the reload tests: takes the old scene away and builds the new one between the two callbacks, like Unity.</summary>
+        public static System.Action Unload, Build;
+        public static void LoadScene(int index) { LoadCount++; var s = new Scene { buildIndex = index }; Unload?.Invoke(); sceneUnloaded?.Invoke(s); Build?.Invoke(); sceneLoaded?.Invoke(s, LoadSceneMode.Single); }
     }
 }
 // Added for art/audio/touch (DesertWeatherFX, TouchControls)

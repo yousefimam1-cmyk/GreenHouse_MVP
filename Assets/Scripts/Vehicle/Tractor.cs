@@ -24,14 +24,19 @@ public partial class Tractor : Vehicle
     private readonly Dictionary<Implement, GameObject> visuals = new Dictionary<Implement, GameObject>();
 
     protected override string SaveId => "tractor";
+    public override string DisplayName => Loc.Raw("Tractor");
+    public override bool CanTow => ActiveImplement == Implement.None;   // the implement sits where the drawbar goes
+    public override Vector3 TowPoint { get { Vector3 p = HitchPoint; p.y = transform.position.y - rideHeight + 0.5f; return p; } }
     public override string InteractionPrompt => Loc.T("[E] Drive tractor");
 
     protected override void Awake()
     {
         base.Awake();
         Instance = this;
-        maxSpeed = 9f; acceleration = 4.5f; turnRate = 60f; fuelPerSecond = 0.25f;
+        maxSpeed = 9f; acceleration = 4.5f; turnRate = 60f; fuelPerSecond = 0.25f; wheelbase = 2.3f; springOmega = 10f;
         emptyMass = 4500f; repairCostScale = 1.4f;
+        LoadCargo();
+        Chassis.looseGrip = 1.25f;          // big lugged tyres
         ActiveImplement = (Implement)Mathf.Clamp(SaveData.GetInt("mazraa.implement", 1), 0, FarmTools.ImplementCount - 1);
         BallastLevel = Mathf.Clamp(SaveData.GetInt("mazraa.ballast", 0), 0, BallastSteps.Length - 1);
         ShopCatalog.Register(new ShopEntry
@@ -62,10 +67,12 @@ public partial class Tractor : Vehicle
     /// <summary>Highest speed the implement works at (m/s).</summary>
     public static float ImplementMaxSpeed(Implement i) => FarmTools.MaxSpeed(i);
 
-    protected override float LoadMass => ImplementMass(ActiveImplement) + BallastSteps[BallastLevel];
+    protected override float LoadMass => ImplementMass(ActiveImplement) + BallastSteps[BallastLevel] + CargoMass;
     protected override float BallastMass => BallastSteps[BallastLevel];
     protected override float ReferenceMass => emptyMass + ImplementMass(Implement.Plow);
     protected override float DraftForce => Working ? ImplementDraft(ActiveImplement) : 0f;
+    /// <summary>GPS lanes as wide as the implement (was 6 m whatever was behind the tractor).</summary>
+    protected override float WorkWidth => WorkingWidth > 0.5f ? WorkingWidth : 6f;
     protected override float WorkSpeedLimit => Working ? ImplementMaxSpeed(ActiveImplement) : 0f;
 
     private float workCheckTime = -1f; private bool working;
