@@ -584,6 +584,8 @@ static class Program
         var pad = new UnityEngine.InputSystem.Gamepad { name = "DualSenseGamepadHID", displayName = "DualSense Wireless Controller" };
         UnityEngine.InputSystem.Gamepad.current = pad;
         PressPad(pad.buttonWest);
+        bool craftOpen = CraftPage.IsOpen; PressPad(pad.buttonEast);
+        T.Check("X / Square on foot opens the crafting page, B / Circle closes it", craftOpen && !CraftPage.IsOpen);
         T.Check("Using a DualSense switches glyphs to PlayStation", GameInput.UsingGamepad && GameInput.IsPlayStation);
         var mouse = new UnityEngine.InputSystem.Mouse(); UnityEngine.InputSystem.Mouse.current = mouse;
         PressPad(mouse.leftButton);

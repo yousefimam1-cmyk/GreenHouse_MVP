@@ -154,6 +154,7 @@ public class CraftPanel
     public void Tick()
     {
         if (!IsOpen || Time.frameCount == openedFrame) return;
+        if (Vehicle.Current != null) { Close(); return; }   // got into a vehicle (a friend's, the switch key): the page never stays over the wheel
         if (MenuNav.BackOrTab()) { Close(); return; }
         if (MenuNav.PageNext()) { SetTab(Tab + 1); return; }
         if (MenuNav.PagePrev()) { SetTab(Tab - 1); return; }
