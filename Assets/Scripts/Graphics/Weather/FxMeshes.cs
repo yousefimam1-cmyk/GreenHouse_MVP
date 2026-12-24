@@ -122,7 +122,6 @@ public static class StarDome
         11.82f,14.6f,2.1f,0f,  10.33f,19.8f,2.1f,0.6f,  11.24f,20.5f,2.6f,0f,  9.46f,-8.7f,2f,0.8f,  7.14f,-26.4f,1.8f,0.2f,  6.98f,-29.0f,1.5f,0f,  6.38f,-18.0f,2f,0f,  6.63f,16.4f,1.9f,0f,
         8.16f,-47.3f,1.8f,0f,  8.38f,-59.5f,1.9f,0.8f,  5.55f,-17.8f,2.6f,0.2f,  21.74f,9.9f,2.4f,0.8f,  21.31f,62.6f,2.5f,0f,  0.73f,-18.0f,2f,0.6f
     };
-    public const int BrightCount = 77;
     public static int Bright => bright.Length / 4;
 
     /// <summary>Direction of a star in the dome's own space (y = north pole).</summary>

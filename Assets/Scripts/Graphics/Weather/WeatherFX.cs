@@ -179,7 +179,7 @@ public class WeatherFX : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ air
-    private void Air(Vector3 eye, in WeatherIn i, float dt)
+    private void Air(Vector3 eye, WeatherIn i, float dt)
     {
         Vector3 wind = WindDir * (0.4f + 3.5f * DesertWeatherFX.Wind01);
         // blowing sand: low sheets over open ground on windy days, thick in the storm
@@ -263,7 +263,7 @@ public class WeatherFX : MonoBehaviour
         wall.SetActive(false);
     }
 
-    private void Wall(Vector3 eye, in WeatherIn i, float dt)
+    private void Wall(Vector3 eye, WeatherIn i, float dt)
     {
         if (wall == null) return;
         float a = i.storm ? HaboobFront.WallAlpha(i.stormT, i.stormSeconds) : 0f;

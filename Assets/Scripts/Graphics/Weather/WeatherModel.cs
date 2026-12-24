@@ -30,7 +30,7 @@ public class WeatherModel
 
     public const float RainEase = 8f, PuddleFill = 80f, DustDays = 1.5f;
 
-    public void Step(in WeatherIn i, float dt)
+    public void Step(WeatherIn i, float dt)
     {
         bool rain = i.weather == Weather.Rain;
         Rain = Mathf.MoveTowards(Rain, rain ? 1f : 0f, dt / RainEase);
