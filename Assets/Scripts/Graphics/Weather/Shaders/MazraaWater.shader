@@ -122,10 +122,10 @@ Shader "Mazraa/Water"
                 float2 r = 0.0;
                 if (q > 0.5)
                 {
-                    float far = saturate(1.0 - dist / 160.0);
+                    float close = saturate(1.0 - dist / 160.0);
                     r = Ripples(p, flow, t * calm, 0.32) * 0.65 + Ripples(p.yx, flow.yx * 1.6, t * calm + 1.7, 0.95) * 0.35;
-                    r *= _Ripple * (0.05 + 0.10 * far) * (0.6 + 0.6 * saturate(_MazraaWind.w));
-                    if (_MazraaWet.x > 0.02) r += RainRings(p, t * calm) * 0.22 * _MazraaWet.x * far;
+                    r *= _Ripple * (0.05 + 0.10 * close) * (0.6 + 0.6 * saturate(_MazraaWind.w));
+                    if (_MazraaWet.x > 0.02) r += RainRings(p, t * calm) * 0.22 * _MazraaWet.x * close;
                 }
                 float3 N = normalize(float3(-r.x, 1.0, -r.y));
                 N = normalize(lerp(i.n, N, up));
