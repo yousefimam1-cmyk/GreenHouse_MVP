@@ -29,6 +29,10 @@ jobs:
       - name: Headless gameplay tests
         env: { MAZRAA_ONLY: '${{ inputs.only }}', MAZRAA_DIFF: '${{ inputs.diff }}' }
         run: bash Tests/Headless/run.sh
+      - name: Field depth (own world, hired driver in real time)
+        if: ${{ !inputs.only && !inputs.diff }}
+        env: { MAZRAA_ONLY: 'Depth' }
+        run: cd Tests/Headless && mono tests.exe ../../Assets/Resources
       - name: Static checks (metas, GUIDs, scripts, Resources paths, data, translations)
         run: python3 Tests/static_tests.py .
 
