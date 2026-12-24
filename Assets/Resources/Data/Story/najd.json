@@ -1326,5 +1326,559 @@
    "gift": "prop:crates;skill:bigload",
    "money": 0
   }
+ ],
+ "favours": [
+  {
+   "id": "nf_well",
+   "chapter": 0,
+   "day": 1,
+   "titleEn": "A neighbour's bucket",
+   "titleAr": "دلو الجار",
+   "money": 0,
+   "xp": 40,
+   "gift": "hearts:neighbour",
+   "steps": [
+    {
+     "kind": "talk",
+     "place": "n_abufahd",
+     "textEn": "Someone from the faz'a needs you now",
+     "textAr": "واحد من أهل الفزعة يحتاجك الحين",
+     "who": "c",
+     "nameEn": "Abu Nasser",
+     "nameAr": "أبو ناصر",
+     "sayEn": "You came! I dropped my phone in the trough. And my glasses. And then the bucket.",
+     "sayAr": "جيت! طاح جوالي بالحوض، وبعده نظارتي، وبعده الدلو"
+    },
+    {
+     "kind": "find",
+     "place": "n_abufahd",
+     "textEn": "Find what he dropped",
+     "textAr": "لق اللي طاح منه",
+     "prop": "cloth",
+     "count": 3,
+     "ring": 8,
+     "verbEn": "Fish it out",
+     "verbAr": "طلّعه"
+    },
+    {
+     "kind": "talk",
+     "place": "n_abufahd",
+     "textEn": "Give everything back",
+     "textAr": "رجّع له أغراضه",
+     "who": "c",
+     "nameEn": "Abu Nasser",
+     "nameAr": "أبو ناصر",
+     "sayEn": "The phone still rings! It is my wife. Let it ring. We are even now, my friend.",
+     "sayAr": "الجوال للحين يرن! أم ناصر، خله يرن، كذا متساوين يا صاحبي"
+    }
+   ]
+  },
+  {
+   "id": "nf_roof",
+   "chapter": 0,
+   "day": 1,
+   "titleEn": "Hold this end",
+   "titleAr": "امسك من عندك",
+   "money": 0,
+   "xp": 40,
+   "gift": "hearts:neighbour",
+   "steps": [
+    {
+     "kind": "talk",
+     "place": "n_alotaibi",
+     "textEn": "Al-Otaibi is lifting a roof alone",
+     "textAr": "العتيبي يرفع سقف لحاله",
+     "who": "a",
+     "nameEn": "Al-Otaibi",
+     "nameAr": "العتيبي",
+     "sayEn": "Perfect timing! I have been holding this beam since... what day is it?",
+     "sayAr": "جيت بوقتك! ماسك هالجذع من... وش اليوم؟"
+    },
+    {
+     "kind": "work",
+     "place": "n_alotaibi",
+     "textEn": "Lift the roof with him",
+     "textAr": "ارفع السقف معه",
+     "prop": "site",
+     "count": 5,
+     "ring": 10,
+     "verbEn": "Push up!",
+     "verbAr": "ارفع!"
+    },
+    {
+     "kind": "talk",
+     "place": "n_alotaibi",
+     "textEn": "Step back and look",
+     "textAr": "ارجع خطوة وشوف",
+     "who": "a",
+     "nameEn": "Al-Otaibi",
+     "nameAr": "العتيبي",
+     "sayEn": "Straight! ...Straight enough. The goats have no complaints.",
+     "sayAr": "عدل! ...يعني، العنز ما اشتكت"
+    }
+   ]
+  },
+  {
+   "id": "nf_sand",
+   "chapter": 0,
+   "day": 1,
+   "titleEn": "Stuck again",
+   "titleAr": "غرّزنا مرة ثانية",
+   "money": 0,
+   "xp": 40,
+   "gift": "hearts:buyer",
+   "steps": [
+    {
+     "kind": "talk",
+     "place": "n_alharbi",
+     "textEn": "Al-Harbi is singing beside his car",
+     "textAr": "الحربي يغني جنب سيارته",
+     "who": "c",
+     "nameEn": "Al-Harbi",
+     "nameAr": "الحربي",
+     "sayEn": "I sing when I am in trouble. You have heard me sing a lot.",
+     "sayAr": "أنا أغني إذا تورطت، وأنت سمعتني أغني واجد"
+    },
+    {
+     "kind": "work",
+     "place": "n_alharbi",
+     "textEn": "Dig him out",
+     "textAr": "طلّع سيارته",
+     "prop": "car",
+     "count": 5,
+     "ring": 10,
+     "verbEn": "Dig",
+     "verbAr": "احفر"
+    },
+    {
+     "kind": "drive",
+     "place": "farm",
+     "textEn": "Drive ahead of him to the good road",
+     "textAr": "امش قدامه للطريق الزين",
+     "pace": 5,
+     "extra": 80,
+     "failEn": "He took the short cut again. Go back for him.",
+     "failAr": "أخذ المختصر مرة ثانية، ارجع له"
+    },
+    {
+     "kind": "talk",
+     "place": "farm",
+     "textEn": "Say goodbye",
+     "textAr": "ودّعه",
+     "who": "c",
+     "nameEn": "Al-Harbi",
+     "nameAr": "الحربي",
+     "sayEn": "Next time I will sing at YOUR wedding. That is a promise, not a threat.",
+     "sayAr": "المرة الجاية أغني بعرسك، وعد مو تهديد"
+    }
+   ]
+  },
+  {
+   "id": "nf_medicine",
+   "chapter": 0,
+   "day": 1,
+   "titleEn": "Before the fever",
+   "titleAr": "قبل الحرارة",
+   "money": 0,
+   "xp": 40,
+   "gift": "hearts:shopkeeper;hearts:neighbour",
+   "steps": [
+    {
+     "kind": "talk",
+     "place": "n_abufahd",
+     "textEn": "Umm Fahd's grandson has a fever",
+     "textAr": "ولد بنت أم فهد حرارته مرتفعة",
+     "who": "d",
+     "nameEn": "Umm Fahd",
+     "nameAr": "أم فهد",
+     "sayEn": "He is hot as a stove. The pharmacy in town has it ready. I would go, but he only sleeps if I hold his ear.",
+     "sayAr": "حار مثل التنور، والدوا جاهز بصيدلية البلدة، كنت بروح بس ما ينام إلا وأنا ماسكة أذنه"
+    },
+    {
+     "kind": "drive",
+     "place": "town",
+     "textEn": "Fetch the medicine",
+     "textAr": "جب الدوا"
+    },
+    {
+     "kind": "work",
+     "place": "town",
+     "textEn": "Pick it up",
+     "textAr": "خذ الدوا",
+     "prop": "crates",
+     "count": 1,
+     "ring": 8,
+     "verbEn": "Take the bag",
+     "verbAr": "خذ الكيس"
+    },
+    {
+     "kind": "drive",
+     "place": "n_abufahd",
+     "textEn": "Hurry back",
+     "textAr": "ارجع بسرعة",
+     "pace": 6,
+     "extra": 90,
+     "back": 2,
+     "failEn": "You brought cough sweets. Umm Fahd looks at you for a long time.",
+     "failAr": "جبت حلاوة كحة، أم فهد طالعتك مطوّل"
+    },
+    {
+     "kind": "talk",
+     "place": "n_abufahd",
+     "textEn": "Knock softly",
+     "textAr": "دق الباب بشويش",
+     "who": "d",
+     "nameEn": "Umm Fahd",
+     "nameAr": "أم فهد",
+     "sayEn": "...Shh. He sleeps. Half the village owes you, and all of my heart.",
+     "sayAr": "...اش، نام، نص القرية مديونة لك، وقلبي كله"
+    }
+   ]
+  }
+ ],
+ "commissions": [
+  {
+   "id": "nc_fort",
+   "chapter": 0,
+   "day": 41,
+   "titleEn": "The fort wakes up",
+   "titleAr": "القلعة تصحى",
+   "money": 6000,
+   "xp": 40,
+   "gift": "price:1",
+   "steps": [
+    {
+     "kind": "talk",
+     "place": "old_village",
+     "textEn": "Abu Mishal has a plan and a drawing",
+     "textAr": "أبو مشعل عنده خطة ورسمة",
+     "who": "c",
+     "nameEn": "Abu Mishal",
+     "nameAr": "أبو مشعل",
+     "sayEn": "See that wall? Boys used to jump from it. Now it jumps by itself, one stone a week. We rebuild it. Three parts, no hurry, no excuses.",
+     "sayAr": "تشوف الجدار؟ كنا نقمز من فوقه، والحين هو يقمز لحاله، كل أسبوع حصاة، نرجّعه، ثلاث مراحل، بلا عجلة وبلا أعذار"
+    },
+    {
+     "kind": "drive",
+     "place": "quarry",
+     "textEn": "Fetch stone from the quarry",
+     "textAr": "جب حصى من المحجر"
+    },
+    {
+     "kind": "work",
+     "place": "quarry",
+     "textEn": "Load the stone",
+     "textAr": "حمّل الحصى",
+     "prop": "rocks",
+     "count": 6,
+     "ring": 10,
+     "verbEn": "Lift",
+     "verbAr": "شل"
+    },
+    {
+     "kind": "give",
+     "place": "old_village",
+     "textEn": "Feed the builders: 60 kg from the greenhouse",
+     "textAr": "أطعم العمال: 60 كجم من البيت المحمي",
+     "who": "c",
+     "nameEn": "Abu Mishal",
+     "nameAr": "أبو مشعل",
+     "rest": 2,
+     "good": "crops",
+     "amount": 60,
+     "sayEn": "Stone work makes hungry men. They asked if you cook, too.",
+     "sayAr": "شغل الحصى يجوّع، يسألون إذا تطبخ بعد"
+    },
+    {
+     "kind": "work",
+     "place": "old_village",
+     "textEn": "Raise the wall with the village",
+     "textAr": "ارفع الجدار مع أهل القرية",
+     "prop": "site",
+     "count": 8,
+     "ring": 12,
+     "verbEn": "Set a stone",
+     "verbAr": "حط حصاة",
+     "rest": 2
+    },
+    {
+     "kind": "talk",
+     "place": "old_village",
+     "textEn": "Light on the wall, everyone is there",
+     "textAr": "النور على الجدار والكل موجود",
+     "who": "c",
+     "nameEn": "Abu Mishal",
+     "nameAr": "أبو مشعل",
+     "when": "night",
+     "sayEn": "They told us it would fall in our lifetime. Look, it will outlive the lot of us.|Come, jump. ...I am joking. My knees.",
+     "sayAr": "قالوا بيطيح بحياتنا، طالع، بيعيش أكثر منا كلنا|تعال نقمز، ...أمزح، ركبي"
+    }
+   ]
+  },
+  {
+   "id": "nc_wedding",
+   "chapter": 0,
+   "day": 41,
+   "titleEn": "Feed a wedding",
+   "titleAr": "عشا العرس",
+   "money": 6500,
+   "xp": 40,
+   "gift": "price:1;prop:lantern",
+   "steps": [
+    {
+     "kind": "talk",
+     "place": "n_alharbi",
+     "textEn": "Al-Harbi has news, and no sleep",
+     "textAr": "الحربي عنده خبر وما نام",
+     "who": "c",
+     "nameEn": "Al-Harbi",
+     "nameAr": "الحربي",
+     "sayEn": "My daughter is getting married! Two hundred guests, and I promised everything from OUR road. Nothing from a shop. My mouth is faster than my farm.",
+     "sayAr": "بنتي بتتزوج! ميتين ضيف، ووعدتهم كل شي من طريقنا، ولا شي من محل، لساني أسرع من مزرعتي"
+    },
+    {
+     "kind": "give",
+     "place": "n_alharbi",
+     "textEn": "Bring 150 kg of vegetables",
+     "textAr": "جب 150 كجم خضار",
+     "who": "c",
+     "nameEn": "Al-Harbi",
+     "nameAr": "الحربي",
+     "rest": 1,
+     "good": "crops",
+     "amount": 150,
+     "sayEn": "Green mountains! My kitchen has disappeared.",
+     "sayAr": "جبال خضرا! اختفى المطبخ"
+    },
+    {
+     "kind": "give",
+     "place": "n_alharbi",
+     "textEn": "Bring 40 eggs",
+     "textAr": "جب 40 بيضة",
+     "who": "c",
+     "nameEn": "Al-Harbi",
+     "nameAr": "الحربي",
+     "rest": 2,
+     "good": "eggs",
+     "amount": 40,
+     "sayEn": "Not one broken! You drive better than you dance.",
+     "sayAr": "ولا وحدة مكسورة! سواقتك أحسن من رقصك"
+    },
+    {
+     "kind": "find",
+     "place": "n_alharbi",
+     "textEn": "Hang the lights",
+     "textAr": "علّق الأنوار",
+     "prop": "lantern",
+     "count": 5,
+     "ring": 12,
+     "verbEn": "Hang one",
+     "verbAr": "علّق وحدة",
+     "rest": 2
+    },
+    {
+     "kind": "talk",
+     "place": "n_alharbi",
+     "textEn": "The wedding night",
+     "textAr": "ليلة العرس",
+     "who": "c",
+     "nameEn": "Al-Harbi",
+     "nameAr": "الحربي",
+     "when": "night",
+     "sayEn": "Tonight I sang, and nobody left. NOBODY!|This table came from four farms and one stubborn neighbour. Eat, eat.",
+     "sayAr": "غنيت الليلة وما أحد طلع، ولا أحد!|هالسفرة من أربع مزارع وجار عنيد، كل، كل"
+    }
+   ]
+  },
+  {
+   "id": "nc_export",
+   "chapter": 0,
+   "day": 41,
+   "titleEn": "The first shipload",
+   "titleAr": "أول شحنة",
+   "money": 8000,
+   "xp": 40,
+   "gift": "price:1",
+   "steps": [
+    {
+     "kind": "talk",
+     "place": "port",
+     "textEn": "A buyer is waiting at the dry port",
+     "textAr": "مشتري ينتظر بالميناء الجاف",
+     "who": "b",
+     "nameEn": "Ms. Layan",
+     "nameAr": "الأستاذة ليان",
+     "sayEn": "They want something with a name and a place. Not 'mixed vegetables'. A place. I said I know one. Please do not make me a liar.",
+     "sayAr": "يبون شي له اسم ومكان، مو «خضار مشكلة»، مكان، قلت لهم أعرف واحد، تكفى لا تطلعني كذابة"
+    },
+    {
+     "kind": "work",
+     "place": "farm",
+     "textEn": "Paint your sign on the boxes",
+     "textAr": "ارسم علامتك على الصناديق",
+     "prop": "crates",
+     "count": 6,
+     "ring": 10,
+     "verbEn": "Paint a box",
+     "verbAr": "ارسم على صندوق",
+     "rest": 1
+    },
+    {
+     "kind": "give",
+     "place": "port",
+     "textEn": "Bring 250 kg of vegetables",
+     "textAr": "جب 250 كجم خضار",
+     "who": "b",
+     "nameEn": "Ms. Layan",
+     "nameAr": "الأستاذة ليان",
+     "rest": 2,
+     "good": "crops",
+     "amount": 250,
+     "sayEn": "I opened one box to check. Then I ate it. The box says 249 now.",
+     "sayAr": "فتحت صندوق أفحصه، وأكلته، صاروا 249"
+    },
+    {
+     "kind": "drive",
+     "place": "port",
+     "textEn": "The ship leaves tonight: bring the papers",
+     "textAr": "السفينة تمشي الليلة: ودّ الأوراق",
+     "pace": 7,
+     "extra": 120,
+     "rest": 2,
+     "back": 1,
+     "failEn": "Wrong stamp. There is always a wrong stamp.",
+     "failAr": "الختم غلط، دايم فيه ختم غلط"
+    },
+    {
+     "kind": "talk",
+     "place": "port",
+     "textEn": "Watch it go",
+     "textAr": "شوفها وهي تمشي",
+     "who": "b",
+     "nameEn": "Ms. Layan",
+     "nameAr": "الأستاذة ليان",
+     "sayEn": "In nine days someone far away opens that box and reads the name of your road. Out loud. Wrongly, but out loud.",
+     "sayAr": "بعد تسعة أيام أحد بعيد بيفتح الصندوق ويقرا اسم طريقكم بصوت عالي، غلط، بس بصوت عالي"
+    }
+   ]
+  },
+  {
+   "id": "nc_race",
+   "chapter": 0,
+   "day": 41,
+   "titleEn": "The small jockey",
+   "titleAr": "الفارس الصغير",
+   "money": 6000,
+   "xp": 40,
+   "gift": "hearts:buyer;prop:flag",
+   "steps": [
+    {
+     "kind": "talk",
+     "place": "camel_market",
+     "textEn": "Mishari found a horse for Little Noura",
+     "textAr": "مشاري لقى فرس لنورة",
+     "who": "a",
+     "nameEn": "Mishari",
+     "nameAr": "مشاري",
+     "sayEn": "Noura wants to ride in the children's race. She is brave. The horse is not. The horse is afraid of buckets.",
+     "sayAr": "نورة تبي تدخل سباق الصغار، هي شجاعة، الفرس لا، الفرس تخاف من الأسطل"
+    },
+    {
+     "kind": "find",
+     "place": "camel_market",
+     "textEn": "Take the buckets out of sight",
+     "textAr": "خبّ الأسطل",
+     "prop": "crates",
+     "count": 4,
+     "ring": 12,
+     "verbEn": "Hide it",
+     "verbAr": "خبّه"
+    },
+    {
+     "kind": "work",
+     "place": "n_alotaibi",
+     "textEn": "Build a practice track",
+     "textAr": "سوّ مضمار تدريب",
+     "prop": "site",
+     "count": 6,
+     "ring": 12,
+     "verbEn": "Set a pole",
+     "verbAr": "ركّب عمود",
+     "rest": 2
+    },
+    {
+     "kind": "give",
+     "place": "n_alotaibi",
+     "textEn": "Pay for a sack of training dates: 600",
+     "textAr": "ادفع قيمة كيس تمر للتدريب: 600",
+     "who": "a",
+     "nameEn": "Al-Otaibi",
+     "nameAr": "العتيبي",
+     "rest": 2,
+     "money": 600,
+     "sayEn": "Noura ate half, the horse the other half. Both are faster.",
+     "sayAr": "نورة أكلت النص والفرس النص، والثنتين صاروا أسرع"
+    },
+    {
+     "kind": "talk",
+     "place": "camel_market",
+     "textEn": "Race evening",
+     "textAr": "ليلة السباق",
+     "who": "b",
+     "nameEn": "Little Noura",
+     "nameAr": "نورة الصغيرة",
+     "when": "night",
+     "rest": 1,
+     "sayEn": "FOURTH! Out of five!|The fifth one was looking at a bucket. We taught him that.",
+     "sayAr": "الرابعة! من خمسة!|الخامس كان يطالع سطل، حنا علمناه"
+    }
+   ]
+  }
+ ],
+ "events": [
+  {
+   "id": "ne_race",
+   "chapter": 0,
+   "day": 1,
+   "titleEn": "The ninety-second race",
+   "titleAr": "سباق التسعين ثانية",
+   "money": 400,
+   "xp": 40,
+   "gift": "",
+   "steps": [
+    {
+     "kind": "talk",
+     "place": "camel_market",
+     "textEn": "Enter the truck race around the track",
+     "textAr": "ادخل سباق الوانيتات",
+     "who": "a",
+     "nameEn": "Mishari",
+     "nameAr": "مشاري",
+     "sayEn": "Camels ran this morning. Now it is the farm trucks. To the dealer's sign, and the loser buys the tea.",
+     "sayAr": "الإبل خلصت الصبح، والحين دور الوانيتات، لين لوحة المعرض، والخسران عليه الشاي"
+    },
+    {
+     "kind": "drive",
+     "place": "dealer",
+     "textEn": "Reach the sign first",
+     "textAr": "وصل اللوحة أول واحد",
+     "pace": 9,
+     "extra": 30,
+     "failEn": "Second place. The tea was very expensive.",
+     "failAr": "الثاني، والشاي طلع غالي"
+    },
+    {
+     "kind": "talk",
+     "place": "dealer",
+     "textEn": "Collect the prize",
+     "textAr": "خذ الجايزة",
+     "who": "a",
+     "nameEn": "Mishari",
+     "nameAr": "مشاري",
+     "sayEn": "You drive like your farm depends on it. Here, the prize. And you owe me a tea anyway.",
+     "sayAr": "تسوق كأن مزرعتك عليها، خذ الجايزة، والشاي عليك بكل الأحوال"
+    }
+   ]
+  }
  ]
 }

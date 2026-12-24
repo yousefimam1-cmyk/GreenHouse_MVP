@@ -96,6 +96,22 @@ public class FarmProjects : MonoBehaviour
     public int Ready(string id) => Paid(id) - (UnderConstruction(id) ? 1 : 0);
     public ProjectStage Next(ProjectDef d) => Paid(d.id) < d.stages.Length ? d.stages[Paid(d.id)] : null;
 
+    public bool AnySite { get { foreach (var d in Data.projects) if (Regions.Allows(d.regions) && UnderConstruction(d.id)) return true; return false; } }
+    private int helped;
+    /// <summary>Neighbours help on the first building site: after two jobs each it is finished today instead of tomorrow.</summary>
+    public bool HelpBuild(int people, out Vector3 where)
+    {
+        where = Vector3.zero;
+        foreach (var d in Data.projects)
+        {
+            if (!Regions.Allows(d.regions) || !UnderConstruction(d.id)) continue;
+            var g = Standing(d.id); if (g != null) where = g.transform.position + g.transform.forward * 3f;
+            if (++helped >= people * 2) { helped = 0; SaveData.SetInt(Key(d.id) + ".day", Today); Announce(d); Refresh(); }
+            return true;
+        }
+        return false;
+    }
+
     private float Sum(string kind)
     {
         float v = 0f;
@@ -137,6 +153,14 @@ public class FarmProjects : MonoBehaviour
         built.Clear(); shown.Clear(); reported = Today; driverKg = 0f; driverSar = 0; shedStage = 0; reputation = 0f; timer = 2.5f;
     }
 
+    private static void Announce(ProjectDef d)
+    {
+        var s = d.stages[Instance.Paid(d.id) - 1];
+        CozyFx.Alert(Loc.Display(Loc.Raw("Finished") + ": " + Text(s.nameEn, s.nameAr) + " - " + Text(s.gainEn, s.gainAr)));
+        if (FarmLevel.Instance != null) FarmLevel.Instance.AddXp(60f);
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayHarvest();
+    }
+
     private void OnDay(int day)
     {
         if (NetSession.IsClient) return;
@@ -144,12 +168,7 @@ public class FarmProjects : MonoBehaviour
         reported = day - 1;
         foreach (var d in Data.projects)
             if (Regions.Allows(d.regions) && Paid(d.id) > 0 && SaveData.GetInt(Key(d.id) + ".day", 0) == day)
-            {
-                var s = d.stages[Paid(d.id) - 1];
-                CozyFx.Alert(Loc.Display(Loc.Raw("Finished") + ": " + Text(s.nameEn, s.nameAr) + " - " + Text(s.gainEn, s.gainAr)));
-                if (FarmLevel.Instance != null) FarmLevel.Instance.AddXp(60f);
-                if (AudioManager.Instance != null) AudioManager.Instance.PlayHarvest();
-            }
+                Announce(d);
         Refresh();
         float kg = Sum("flower");   // the flowers open at dawn; what was not picked yesterday has faded
         if (kg > 0f) SaveData.SetFloat(FlowerKey, kg);
@@ -177,6 +196,7 @@ public class FarmProjects : MonoBehaviour
         if (driverKg > 0.5f) lines.Add(Loc.T("The driver sold {0} kg today for {1} SAR", driverKg.ToString("N0"), driverSar.ToString("N0")));
         if (sar > 0) lines.Add(Loc.T("The co-op lorry took {0} kg of vegetables for {1} SAR", kg.ToString("N0"), sar.ToString("N0")));
         driverKg = 0f; driverSar = 0;
+        foreach (var x in VillageCalendar.About(reported + 1)) lines.Add(Loc.Display(x));   // tomorrow is not like the other days
         if (lines.Count == 0) return null;
         string text = string.Join("\n", lines.ToArray());
         CozyFx.Alert(text);

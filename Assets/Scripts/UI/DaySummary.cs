@@ -189,6 +189,8 @@ public class DaySummary : MonoBehaviour
         if (l.Count == 0 && beds > 0) Add(string.Format(Loc.Raw("{0} greenhouse beds are ripe"), beds));
         if (l.Count == 0 && FarmProjects.Instance != null && FarmProjects.Instance.Flowers > 0f) Add(Loc.Raw("The flowers are open - pick them"));
         // 2. who waits
+        if (WorldClock.Instance != null && VillageCalendar.IsMarketDay(WorldClock.Instance.Day)) Add(Loc.Raw("Market day") + ": 08:00 - 12:00");
+        if (FazaManager.Instance != null && FazaManager.Instance.Job != "") Add(Loc.Raw("The neighbours come at 07:00"));
         if (story != null && story.WhoWaits() != null) Add(story.WhoWaits());
         // 3. what is nearly yours
         Add(NextWant());

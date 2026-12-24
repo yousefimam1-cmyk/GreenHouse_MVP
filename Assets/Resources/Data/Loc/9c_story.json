@@ -123,6 +123,166 @@
   {
    "en": "The co-op lorry took {0} kg of vegetables for {1} SAR",
    "ar": "شاحنة الجمعية أخذت {0} كجم خضار بـ {1} ريال"
+  },
+  {
+   "en": "Nobody here knows you well enough yet",
+   "ar": "ما أحد هنا يعرفك زين للحين"
+  },
+  {
+   "en": "The neighbours are already coming",
+   "ar": "الجيران جايين خلاص"
+  },
+  {
+   "en": "Call from the fire after 18:00",
+   "ar": "ناد من عند النار بعد 18:00"
+  },
+  {
+   "en": "They helped you - help one of them first",
+   "ar": "ساعدوك - ساعد واحد منهم أول"
+  },
+  {
+   "en": "They have their own work this week - ask again in a few days",
+   "ar": "عندهم شغلهم هذا الأسبوع - اسأل بعد كم يوم"
+  },
+  {
+   "en": "{0} neighbours are coming tomorrow at 07:00",
+   "ar": "{0} من الجيران جايين بكرة الساعة 07:00"
+  },
+  {
+   "en": "[E] Take the coffee tray",
+   "ar": "[E] خذ صينية القهوة"
+  },
+  {
+   "en": "[E] Call the neighbours for tomorrow",
+   "ar": "[E] ناد الجيران لبكرة"
+  },
+  {
+   "en": "{0} neighbours can come. No wage: coffee and bread for everyone, {1} {2}.",
+   "ar": "يقدر يجي {0} من الجيران. بدون أجرة: قهوة وخبز للكل، {1} {2}."
+  },
+  {
+   "en": "[1] - [4] Choose   [Esc] Not today",
+   "ar": "[1] - [4] اختر   [Esc] مو اليوم"
+  },
+  {
+   "en": "Raise the building together",
+   "ar": "نرفع البناء سوا"
+  },
+  {
+   "en": "Clean the ditches and water everything",
+   "ar": "ننظف السواقي ونسقي كل شي"
+  },
+  {
+   "en": "Shut the farm before the storm",
+   "ar": "نقفل المزرعة قبل العاصفة"
+  },
+  {
+   "en": "Harvest and sow the fields",
+   "ar": "نحصد ونزرع الحقول"
+  },
+  {
+   "en": "The neighbours are here!",
+   "ar": "وصلوا الجيران!"
+  },
+  {
+   "en": "The neighbours come at 07:00",
+   "ar": "الجيران يوصلون 07:00"
+  },
+  {
+   "en": "Working together: {0} jobs done",
+   "ar": "نشتغل سوا: {0} شغلات خلصت"
+  },
+  {
+   "en": "take the coffee tray at the fire",
+   "ar": "خذ صينية القهوة من عند النار"
+  },
+  {
+   "en": "bring the cups",
+   "ar": "وزّع الفناجين"
+  },
+  {
+   "en": "The coffee is ready - carry the tray round while it is hot",
+   "ar": "القهوة جاهزة - وزّعها وهي حارة"
+  },
+  {
+   "en": "Hot coffee for everyone - they work a quarter faster",
+   "ar": "قهوة حارة للكل - صاروا أسرع بالربع"
+  },
+  {
+   "en": "A bit cold, but nobody says so",
+   "ar": "باردة شوي، بس ما أحد قال شي"
+  },
+  {
+   "en": "One mat, one meal - sit with them",
+   "ar": "سفرة وحدة - اقعد معهم"
+  },
+  {
+   "en": "{0} neighbours, {1} jobs, one meal. You owe each of them a favour.",
+   "ar": "{0} جيران، {1} شغلات، وسفرة وحدة. لكل واحد منهم عندك فزعة."
+  },
+  {
+   "en": "{0} calls: now they need you",
+   "ar": "{0} ينادي: الحين هم يحتاجونك"
+  },
+  {
+   "en": "Market day",
+   "ar": "يوم السوق"
+  },
+  {
+   "en": "Market day tomorrow: {0}, 08:00 - 12:00",
+   "ar": "يوم السوق بكرة: {0}، 08:00 - 12:00"
+  },
+  {
+   "en": "Water night tonight at 20:00 - meet at your field",
+   "ar": "ليلة المية الليلة الساعة 20:00 - موعدنا عند غيطك"
+  },
+  {
+   "en": "Water night tomorrow at 20:00",
+   "ar": "ليلة المية بكرة الساعة 20:00"
+  },
+  {
+   "en": "[E] Join the auction",
+   "ar": "[E] ادخل المزاد"
+  },
+  {
+   "en": "The auction is over for today",
+   "ar": "المزاد خلص اليوم"
+  },
+  {
+   "en": "Lot {0} of 3: {1}",
+   "ar": "القطعة {0} من 3: {1}"
+  },
+  {
+   "en": "Highest bid: {0} {1} - {2}",
+   "ar": "أعلى سعر: {0} {1} - {2}"
+  },
+  {
+   "en": "you",
+   "ar": "أنت"
+  },
+  {
+   "en": "another buyer",
+   "ar": "مشتري ثاني"
+  },
+  {
+   "en": "[1] Bid {0}   [2] Let it go   [Esc] Leave",
+   "ar": "[1] زايد {0}   [2] خلها   [Esc] اطلع"
+  },
+  {
+   "en": "Sold to you for {0} {1}",
+   "ar": "رسا عليك بـ {0} {1}"
+  },
+  {
+   "en": "Another buyer took it for {0} {1}",
+   "ar": "أخذها غيرك بـ {0} {1}"
+  },
+  {
+   "en": "The pen is full or the purse is empty",
+   "ar": "الحظيرة مليانة أو الفلوس ما تكفي"
+  },
+  {
+   "en": "A new season job: {0}",
+   "ar": "شغلة الموسم: {0}"
   }
  ]
 }

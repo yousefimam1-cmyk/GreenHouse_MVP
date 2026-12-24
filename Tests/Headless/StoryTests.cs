@@ -12,20 +12,20 @@ static class StoryTests
     static WorldClock Clock => WorldClock.Instance;
     static readonly System.Reflection.PropertyInfo Cur = typeof(Vehicle).GetProperty("Current");
 
-    static void Farm(string region)
+    public static void Farm(string region)
     {
         if (Vehicle.Current != null) Cur.SetValue(null, null);
         GameMenu.Instance.StartCareer(region, Career.Start.FarmManager, Career.Economy.Normal);
         FakeEngine.Run(6f, 0.5f); Time.timeScale = 1f;
-        PlayBot.OnlyLogic("StoryManager", "FarmProjects", "CampaignManager", "OpenWorld", "StarterAssetsInputs", "FarmTruck");
+        PlayBot.OnlyLogic("StoryManager", "FarmProjects", "CampaignManager", "OpenWorld", "StarterAssetsInputs", "FarmTruck", "FazaManager", "VillageCalendar");
         FakeEngine.Run(2f, 0.25f);
     }
     static void Put(Vector3 p) { if (Vehicle.Current != null) Vehicle.Current.transform.position = p; else CozyFx.Player.position = p; }
 
     /// <summary>Play the step that is open now like a player would. False when it cannot be played.</summary>
-    static bool PlayStep(int answer, out string why)
+    public static bool PlayStep(int answer, out string why)
     {
-        why = ""; var s = S.Step; int at = S.StepIndex, done = S.Done;
+        why = ""; var s = S.Step; int at = S.StepIndex, done = S.Done; var mis = S.Current;
         if (s == null) { why = "no step"; return false; }
         if (s.when == "night") { T.SetProp(Clock, "DayProgress", 0.4f); FakeEngine.Run(0.6f, 0.2f); if (S.Things.Count > 0) { why = "night step is open by day"; return false; } T.SetProp(Clock, "DayProgress", 0.55f); }
         else T.SetProp(Clock, "DayProgress", 0.2f);
@@ -35,13 +35,13 @@ static class StoryTests
         if (s.kind == "drive")
         {
             Put(to); FakeEngine.Run(0.6f, 0.2f);
-            if (S.StepIndex != at || S.Done != done) { why = "a drive step passed on foot"; return false; }
+            if (S.StepIndex != at || S.Done != done || S.Current != mis) { why = "a drive step passed on foot"; return false; }
             var truck = UnityEngine.Object.FindAnyObjectByType<FarmTruck>(); Cur.SetValue(null, truck); Put(to); FakeEngine.Run(0.6f, 0.2f); Cur.SetValue(null, null);
         }
         else if (s.kind == "go") { Put(to); FakeEngine.Run(0.6f, 0.2f); }
         else
         {
-            for (int guard = 0; guard < 40 && S.StepIndex == at && S.Done == done; guard++)
+            for (int guard = 0; guard < 40 && S.StepIndex == at && S.Done == done && S.Current == mis; guard++)
             {
                 if (S.Things.Count == 0 && !S.AnimalFollows) { why = "nothing to press [E] on"; return false; }
                 if (S.Things.Count > 0)
@@ -54,8 +54,17 @@ static class StoryTests
                 if (S.AnimalFollows) { Put(S.Target); FakeEngine.Run(0.6f, 0.2f); }
             }
         }
-        if (S.StepIndex == at && S.Done == done) { why = "stuck on " + s.kind; return false; }
+        if (S.StepIndex == at && S.Done == done && S.Current == mis) { why = "stuck on " + s.kind; return false; }
         return true;
+    }
+
+    public static void Reselect() { typeof(StoryManager).GetMethod("Select", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(S, null); T.Set(S, "timer", 0f); }
+    /// <summary>Play the open favour or evening event to its end. Returns what went wrong, or "".</summary>
+    public static string PlaySide(int answer)
+    {
+        string id = S.Side?.id, why = ""; if (id == null) return "no side job";
+        for (int g = 0; g < 40 && S.Side != null && S.Side.id == id; g++) { FakeEngine.Run(0.6f, 0.2f); int st = S.StepIndex; if (!PlayStep(answer, out why) && S.Side != null) return id + " step " + st + ": " + why; }
+        return S.Side == null || S.Side.id != id ? "" : id + " does not end";
     }
 
     static void PlayAll(string region, int answer)
@@ -89,11 +98,12 @@ static class StoryTests
         foreach (var f in DataPacks.LoadAs<StoryFile>("Story"))
         {
             int day = 0;
-            foreach (var m in f.missions)
+            foreach (var m in f.missions.Concat(f.favours).Concat(f.commissions).Concat(f.events))
             {
+                if (m == f.favours[0] || m == f.commissions[0] || m == f.events[0]) day = 0;
                 if (!ids.Add(m.id)) bad += m.id + " twice; ";
                 if (m.day < day || m.chapter >= f.chapters.Length) bad += m.id + " order; "; day = m.day;
-                if (m.steps.Length < 3 || m.steps.Last().kind == "drive") bad += m.id + " too thin; ";
+                if (m.steps.Length < 2 || m.steps.Last().kind == "drive") bad += m.id + " too thin; ";
                 if (m.steps[0].pace > 0f) bad += m.id + " starts with a race; ";
                 if (string.IsNullOrEmpty(m.titleAr) || ArabicShaper.HasArabic(m.titleEn)) bad += m.id + " title; ";
                 foreach (var g in new[] { m.gift, m.giftA, m.giftB }) foreach (var x in (g ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries)) if (!GiftOk(x)) bad += m.id + " gift " + x + "; ";
@@ -110,7 +120,7 @@ static class StoryTests
             foreach (var x in f.secrets) if (!Pair(x.textEn, x.textAr, true)) bad += x.id + "; ";
         }
         foreach (var g in GameObject.FindObjectsByType<Transform>(FindObjectsSortMode.None).Where(t => t.name == "probe").ToList()) UnityEngine.Object.Destroy(g.gameObject);
-        T.Check("Story data: 40 missions, both languages, every prop and gift exists", ids.Count == 40 && bad == "", bad);
+        T.Check("Story data: 58 missions, both languages, every prop and gift exists", ids.Count == 58 && bad == "", bad);
         T.Check("Story data: choices, races and nights are in it", choices >= 7 && races >= 10 && nights >= 8 && verbs > 80, choices + " " + races + " " + nights + " " + verbs);
         bad = "";
         foreach (var d in FarmProjects.Instance.Data.projects) foreach (var s in d.stages) { if (!Pair(s.nameEn, s.nameAr, true) || !Pair(s.gainEn, s.gainAr, true)) bad += d.id + "; "; var o = new GameObject("probe2"); if (!FarmProps.Make(s.prop, o.transform)) bad += s.prop + "; "; UnityEngine.Object.Destroy(o); }
@@ -216,5 +226,117 @@ static class SpotTests
         T.Check("First evening: golden light from 16:30, about 25 minutes to 18:00", p0 > 0.43f && (0.5f - p0) / ((c.DayProgress - p0) / 60f) > 1200f && (0.5f - p0) / ((c.DayProgress - p0) / 60f) < 1800f, p0 + " " + c.DayProgress);
         T.SetProp(c, "DayProgress", 0.51f); p0 = c.DayProgress; FakeEngine.Run(30f, 1f); T.Check("The night runs at the normal pace", c.DayProgress - p0 > 0.015f, c.DayProgress - p0 + "");
         T.Check("A new farm forgets the old spot", !SaveData.HasKey("mazraa.me.x"));
+    }
+}
+
+static class FazaTests
+{
+    static FazaManager F => FazaManager.Instance; static StoryManager S => StoryManager.Instance; static EconomyManager Eco => EconomyManager.Instance; static WorldClock Clock => WorldClock.Instance; static FarmFields FF => FarmFields.Instance;
+    static void Farm(string region, int done)
+    {
+        StoryTests.Farm(region);
+        SaveData.SetInt("mazraa.story.at", done); SaveData.SetInt("mazraa.story.step", 0); StoryTests.Reselect();
+        foreach (var id in Villagers.Ids) SaveData.SetInt("mazraa.cozy.v." + id + ".hearts", 0);
+    }
+    static void At(int day, float progress) { T.SetProp(Clock, "Day", day); T.SetProp(Clock, "DayProgress", progress); }
+
+    static void One(string region)
+    {
+        Farm(region, 3); At(10, 0.6f); FakeEngine.Run(1.5f, 0.5f);
+        T.Check("Faz'a " + region + ": closed before the pump of the neighbour is repaired", !F.Unlocked && !F.Call("harvest") && F.FirePlace == null);
+        SaveData.SetInt("mazraa.story.at", 4); StoryTests.Reselect(); T.Check("Faz'a " + region + ": closed without a friend", !F.Unlocked);
+        SaveData.SetInt("mazraa.cozy.v.neighbour.hearts", 2); FakeEngine.Run(1.5f, 0.5f);
+        T.Check("Faz'a " + region + ": the fire stands when it opens", F.Unlocked && F.FirePlace != null);
+        T.SetProp(Clock, "DayProgress", 0.3f); T.Check("Faz'a " + region + ": only after 18:00", F.BlockReason() == "Call from the fire after 18:00"); T.SetProp(Clock, "DayProgress", 0.6f);
+        T.Check("Faz'a: jobs that make no sense are not offered", F.JobFits("harvest") && !F.JobFits("build") && !F.JobFits("storm"));
+        // a ripe field, nobody else working
+        var f = FF.Fields[0]; for (int i = 0; i < f.Cells; i++) { f.ground[i] = (byte)Ground.Sown; f.crop[i] = FcData.CropIndex("wheat"); f.Set(FieldLayer.Growth, i, 1f); f.Set(FieldLayer.Yield, i, 1f); f.Set(FieldLayer.Moisture, i, 0.8f); f.SetFlag(i, CellFlags.Withered, false); }
+        int guests = FarmLevel.Instance != null && FarmLevel.Instance.Level >= 9 ? 6 : 3; int m0 = Eco.Money;
+        T.Check("Faz'a " + region + ": called, coffee and bread are paid, once", F.Call("harvest") && !F.Call("harvest") && F.Coming.Count == guests && m0 - Eco.Money == guests * 40, F.Coming.Count + " " + (m0 - Eco.Money));
+        At(11, 0.03f); FakeEngine.Run(1f, 0.25f); T.Check("Faz'a: nobody before 07:00", F.People.Count == 0);
+        T.SetProp(Clock, "DayProgress", 0.0425f); FakeEngine.Run(0.5f, 0.25f); T.Check("Faz'a " + region + ": they are there at 07:00", F.People.Count == guests && F.People.All(p => p != null));
+        m0 = Eco.Money; int ripe0 = Ripe(f); FakeEngine.Run(60f, 0.5f);
+        // quit in the middle of the morning and come back
+        int work = F.Work; typeof(FazaManager).GetMethod("Store", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(F, null); SaveData.Flush(true); SaveData.Reload();
+        typeof(FazaManager).GetMethod("OnRegion", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(F, new object[] { "" });
+        FakeEngine.Run(1f, 0.25f); T.Check("Faz'a: loading in the morning brings them back to work", F.People.Count == guests && F.Work == work && F.Job == "harvest", F.People.Count + " " + F.Work + "/" + work);
+        T.SetProp(Clock, "DayProgress", 3.02f / 24f); FakeEngine.Run(0.5f, 0.25f); T.Check("Faz'a: the tray is ready at 09:00", F.TrayReady);
+        F.FirePlace.GetComponent<CozyProp>().Interact();
+        foreach (var p in F.People.ToList()) { CozyFx.Player.position = p.transform.position; FakeEngine.Run(0.25f, 0.25f); }
+        T.Check("Faz'a: everybody served in a minute", F.Served);
+        for (int i = 0; i < 400 && Clock.DayProgress < FazaManager.Eleven - 0.001f; i++) FakeEngine.Run(0.5f, 0.5f);
+        T.Check("Faz'a " + region + ": with you idle they finish 60% of the field by 11:00", ripe0 >= 30 && Ripe(f) <= ripe0 * 0.4f && Eco.Stored("wheat") > 20f, ripe0 + " -> " + Ripe(f) + ", " + Eco.Stored("wheat") + " kg, " + F.Work + " jobs");
+        FakeEngine.Run(3f, 0.5f); T.Check("Faz'a: one mat, one meal, no wage", F.Ate && F.People.Count == guests && Eco.Money >= m0);
+        FakeEngine.Run(33f, 0.5f); T.Check("Faz'a: they go home, each is owed a favour", F.People.Count == 0 && F.Job == "" && F.Owed.Count == guests, F.Owed.Count + "");
+        T.SetProp(Clock, "DayProgress", 0.6f); T.Check("Faz'a: no new call while favours are open", F.BlockReason() == "They helped you - help one of them first" && !F.Call("harvest"));
+        SleepSystem.Instance.TrySleep(); FakeEngine.Run(0.5f, 0.25f); SleepSystem.Instance.TrySleep(); T.SetProp(Clock, "DayProgress", 0.6f); SleepSystem.Instance.TrySleep(); FakeEngine.Run(1f, 0.25f);
+        T.Check("Faz'a " + region + ": within days one of them calls you", S.Side != null && S.Side.id.Contains("f_"), S.Side == null ? "none on day " + Clock.Day : S.Side.id);
+        string why = StoryTests.PlaySide(1); T.Check("Faz'a " + region + ": the favour can be done and is paid back", why == "" && F.Owed.Count == guests - 1, why + F.Owed.Count);
+        At(18, 0.6f); T.Check("Faz'a: after one favour the next call goes out", F.BlockReason() == null, F.BlockReason());
+        T.Check("Faz'a " + region + ": no errors", FakeEngine.Errors.Count == 0, FakeEngine.Errors.FirstOrDefault());
+    }
+    static int Ripe(FarmField f) { int n = 0; for (int i = 0; i < f.Cells; i++) if (FarmSim.Ripe(f, i)) n++; return n; }
+
+    static void Building()
+    {
+        Farm("najd", 4); SaveData.SetInt("mazraa.cozy.v.neighbour.hearts", 3); At(10, 0.6f); Eco.AddMoney(50000); FarmLevel.Instance.AddXp(3000f); Eco.TryBuy("project_house"); FakeEngine.Run(1.5f, 0.5f);
+        T.Check("Faz'a: a building site makes 'raise the building' possible", F.JobFits("build") && F.Call("build"));
+        SaveData.SetInt("mazraa.proj.house.day", 12);   // would be ready a day later
+        At(11, 0.0425f); FakeEngine.Run(110f, 0.5f);
+        T.Check("Faz'a: the neighbours finish the building the same morning", FarmProjects.Instance.Ready("house") == 1 && !FarmProjects.Instance.UnderConstruction("house"), F.Work + "");
+    }
+
+    static void Calendar()
+    {
+        var V = VillageCalendar.Instance;
+        foreach (var region in new[] { "najd", "nile_delta" })
+        {
+            Farm(region, 0); int markets = 0, nights = 0; for (int d = 1; d <= 60; d++) { if (VillageCalendar.IsMarketDay(d)) markets++; if (VillageCalendar.IsWaterNight(d)) nights++; }
+            T.Check("Calendar " + region + ": 8 markets in 60 days, water nights only in the Delta", markets == 8 && (region == "najd" ? nights == 0 : nights >= 14), markets + " " + nights);
+            At(14, 0.05f); FakeEngine.Run(1.5f, 0.5f); bool early = V.Ring != null; T.SetProp(Clock, "DayProgress", 0.1f); FakeEngine.Run(1.5f, 0.5f);
+            T.Check("Market " + region + ": the ring stands from 08:00", !early && V.Ring != null);
+            Eco.AddMoney(200000); int won = 0; string bad = ""; V.Ring.GetComponent<CozyProp>().Interact();
+            for (int guard = 0; guard < 200 && V.Lot < 3; guard++)
+            {
+                int lot = V.Lot, had = Eco.Owned(V.Animal.id), money = Eco.Money; var a = V.Animal;
+                if (!V.Raise()) { V.LetGo(); continue; }
+                int bid = V.Bid; if (bid > a.price * 1.3f + 11) bad += a.id + " " + bid + "; ";
+                V.Rival(); if (V.Lot != lot && Eco.Owned(a.id) == had + 1) { won++; if (money - Eco.Money != bid) bad += "paid " + (money - Eco.Money) + "; "; }
+            }
+            T.Check("Market " + region + ": three lots, bids end, never above 1.3 x value", V.Lot == 3 && bad == "" && won >= 1 && !V.Panel.IsOpen, won + " " + bad);
+            T.SetProp(Clock, "DayProgress", 0.3f); FakeEngine.Run(1.5f, 0.5f); T.Check("Market " + region + ": gone after 12:00", V.Ring == null);
+        }
+        Farm("nile_delta", 0); At(16, 0.51f); FakeEngine.Run(1.5f, 0.5f);
+        T.Check("Water night: Am Hassan waits at the field", S.Side != null && S.Side.id == "de_night");
+        foreach (var f in FF.Fields) FC.Wet(f, 0.2f);
+        string why = StoryTests.PlaySide(1); T.Check("Water night: four gates in order, every field drinks", why == "" && FF.Fields.All(f => f.Get(FieldLayer.Moisture, 3) > 0.9f), why);
+        At(20, 0.51f); FakeEngine.Run(1.5f, 0.5f); bool open = S.Side != null; T.SetProp(Clock, "DayProgress", 0.6f); SleepSystem.Instance.TrySleep(); FakeEngine.Run(1f, 0.25f); T.Check("Water night missed: gone in the morning, nothing lost", open && S.Side == null);
+        foreach (var region in new[] { "najd", "nile_delta" })
+        {
+            Farm(region, 20); At(41, 0.1f); Eco.AddMoney(50000); var seen = new List<string>(); int longest = 0;
+            for (int n = 0; n < 4; n++)
+            {
+                for (int d = 0; d < 4 && S.Commission == null; d++) Night();
+                if (S.Commission == null) break;
+                string id = S.Commission.id; int d0 = Clock.Day; why = "";
+                for (int guard = 0; guard < 60 && S.Commission != null && S.Commission.id == id && why == ""; guard++)
+                {
+                    if (S.Side != null) S.DropSide();
+                    if (S.Current == S.Commission) { Eco.AddGood("crops", 300f); Eco.AddGood("eggs", 60f); FakeEngine.Run(0.6f, 0.2f); StoryTests.PlayStep(1, out why); }
+                    else Night();
+                }
+                if (why == "") seen.Add(id); else seen.Add(id + " " + why); longest = Mathf.Max(longest, Clock.Day - d0);
+            }
+            T.Check("After the story " + region + ": one season job after the other, each inside 10 days", seen.Distinct().Count() == 4 && seen.All(x => !x.Contains(" ")) && longest >= 3 && longest <= 10, string.Join(",", seen) + " " + longest);
+        }
+    }
+    static void Night() { T.SetProp(Clock, "DayProgress", 0.6f); SleepSystem.Instance.TrySleep(); FakeEngine.Run(1f, 0.25f); }
+
+    public static void Run()
+    {
+        Console.WriteLine("Faz'a, market day, water night, season jobs");
+        bool ev = EventDirector.RandomEventsEnabled; EventDirector.RandomEventsEnabled = false; FakeEngine.Errors.Clear();
+        PlaythroughTests.Boot(); One("najd"); One("nile_delta"); Building(); Calendar();
+        EventDirector.RandomEventsEnabled = ev;
     }
 }

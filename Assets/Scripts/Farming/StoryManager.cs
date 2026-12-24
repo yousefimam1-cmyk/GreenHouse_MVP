@@ -8,6 +8,7 @@ public class StoryStep
 {
     /// <summary>talk | go | drive | find | work | lead | give</summary>
     public string kind;
+    public int rest = 0;                       // opens this many days after the step before (a season commission takes its time)
     public string place = "farm";              // farm | field | pen | well | market | a place id of the map
     public float ring = 0f;                    // look for the spot this far from the place (0 = right beside it)
     public string when = "";                   // "night": only after 18:00
@@ -31,7 +32,7 @@ public class StoryMission
 }
 [Serializable] public class StoryChapter { public string titleEn, titleAr, introEn, introAr; }
 [Serializable] public class StorySecret { public string id, textEn, textAr, gift; public int money; }
-[Serializable] public class StoryFile { public string region; public StoryChapter[] chapters; public StoryMission[] missions; public StorySecret[] secrets; }
+[Serializable] public class StoryFile { public string region; public StoryChapter[] chapters; public StoryMission[] missions, favours, commissions, events; public StorySecret[] secrets; }
 
 /// <summary>
 /// The people story that runs beside the farm goals: someone waits for you, and you drive, search, repair, lead a lost
@@ -47,11 +48,22 @@ public class StoryManager : MonoBehaviour
     private const string K = "mazraa.story.";
     public StoryFile File { get; private set; }
     public int Done { get; private set; }
-    public int StepIndex { get; private set; }
+    /// <summary>Three things can be open: a quick job (a favour, an evening event), a season commission, and the main story.
+    /// The first one that can be played now is shown; a commission that rests until tomorrow steps aside.</summary>
+    private class Track { public string key; public StoryMission m; public int step, day; }
+    private readonly Track quick = new Track { key = "side" }, season = new Track { key = "long" }, main = new Track { key = "main" };
+    private Track On => quick.m != null ? quick : season.m != null && !Rests(season) ? season : main;
+    private static bool Rests(Track t) { int r = t.step < t.m.steps.Length ? t.m.steps[t.step].rest : 0; return r > 0 && CozyFx.Today < t.day + r; }
+    public int StepIndex { get { return On.step; } private set { On.step = value; } }
+    public StoryMission Side => quick.m;
+    public StoryMission Commission => season.m;
+    /// <summary>A quick job or a commission ended: its id, and true when it was finished (false: its time was over).</summary>
+    public static event Action<string, bool> SideEnded;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] private static void ResetStatics() => SideEnded = null;
     public float TimeLeft { get; private set; } = -1f;
     public StoryMission Mission => File != null && Done < File.missions.Length && Enabled ? File.missions[Done] : null;
     /// <summary>The mission that can be played now (its day has come).</summary>
-    public StoryMission Current { get { var m = Mission; return m != null && CozyFx.Today >= m.day ? m : null; } }
+    public StoryMission Current { get { if (Enabled && On != main) return On.m; var m = Mission; return m != null && CozyFx.Today >= m.day ? m : null; } }
     public StoryStep Step { get { var m = Current; return m != null && StepIndex < m.steps.Length ? m.steps[StepIndex] : null; } }
     public bool AllDone => File != null && Done >= File.missions.Length;
     public Vector3 Target { get; private set; }
@@ -61,7 +73,7 @@ public class StoryManager : MonoBehaviour
     private static bool Enabled => GameModes.HasStory && !NetSession.IsClient;
     private readonly List<StoryFile> files = new List<StoryFile>();
     private GameObject holder, beacon, animal; private readonly List<GameObject> gifts = new List<GameObject>();
-    private bool ready, called, talking, answered; private int pressed, page, pick; private string[] pages; private float timer = 3f; private string hud;
+    private StoryStep setFor; private bool ready, called, talking, answered; private int pressed, page, pick; private string[] pages; private float timer = 3f; private string hud;
     private static readonly Func<string> Line = () => Instance != null && Instance.shownAr == Loc.IsArabic ? Instance.hud : null;
 
     private void Awake()
@@ -85,13 +97,22 @@ public class StoryManager : MonoBehaviour
     {
         File = files.Find(f => f.region == Regions.CurrentId);
         Done = File == null ? 0 : Mathf.Clamp(SaveData.GetInt(K + "at", 0), 0, File.missions.Length);
-        StepIndex = SaveData.GetInt(K + "step", 0);
-        if (Mission != null && StepIndex >= Mission.steps.Length) StepIndex = 0;
-        // a step that needs a running animal or a clock starts again from the one before
-        while (StepIndex > 0 && Mission != null && Mission.steps[StepIndex].pace > 0f) StepIndex = Mathf.Max(0, StepIndex - Mathf.Max(1, Mission.steps[StepIndex].back));
+        main.m = Mission; main.step = SaveData.GetInt(K + "step", 0); Rewind(main);
+        foreach (var t in new[] { quick, season })
+        {
+            t.m = FindSide(SaveData.GetString(K + t.key, "")); t.step = SaveData.GetInt(K + t.key + ".step", 0); t.day = SaveData.GetInt(K + t.key + ".day", 0);
+            Rewind(t);
+        }
         ClearStep(); timer = 3f;
         foreach (var g in gifts) if (g != null) Destroy(g);
         gifts.Clear();
+    }
+
+    // a step that needs a running animal or a clock starts again from the one before
+    private static void Rewind(Track t)
+    {
+        if (t.m == null || t.step < 0 || t.step >= t.m.steps.Length) { t.step = 0; return; }
+        while (t.step > 0 && t.m.steps[t.step].pace > 0f) t.step = Mathf.Max(0, t.step - Mathf.Max(1, t.m.steps[t.step].back));
     }
 
     private void OnRegion(string id) => Select();
@@ -103,9 +124,9 @@ public class StoryManager : MonoBehaviour
             foreach (var m in f.missions) SaveData.DeleteKey(K + "pick." + m.id);
             if (f.secrets != null) foreach (var s in f.secrets) SaveData.DeleteKey(K + "secret." + s.id);
         }
-        foreach (var e in SaveData.GetString(K + "props", "").Split(';')) if (e != "") FarmProps.Forget("story." + e);
+        for (int i = 0; i < 80; i++) FarmProps.Forget("story." + i);
         foreach (var sk in Skills) SaveData.DeleteKey(K + "skill." + sk);
-        foreach (var k in new[] { "at", "step", "props", "price", "chapter" }) SaveData.DeleteKey(K + k);
+        foreach (var k in new[] { "at", "step", "props", "price", "chapter", "side", "side.step", "side.day", "long", "long.step", "long.day" }) SaveData.DeleteKey(K + k);
         Select();
     }
 
@@ -160,7 +181,7 @@ public class StoryManager : MonoBehaviour
 
     private void SetUp(StoryStep s)
     {
-        ready = true;
+        ready = true; setFor = s;
         holder = new GameObject("Story step"); holder.transform.SetParent(transform, false);
         Vector3 c = PlaceOf(s.place); int seed = Done * 7 + StepIndex;
         Target = s.kind == "go" || s.kind == "drive" ? Build.OnGround(c) : FarmProps.Spot(c, Mathf.Max(4f, s.ring), Mathf.Max(60f, s.ring + 50f), 1.4f, seed * 67.5f);
@@ -252,11 +273,11 @@ public class StoryManager : MonoBehaviour
 
     private void Next()
     {
-        var m = Current; if (m == null) return;
+        var m = Current; var t = On; if (m == null) return;
         ClearStep();
-        StepIndex++;
-        SaveData.SetInt(K + "step", StepIndex);
-        if (StepIndex >= m.steps.Length) Finish(m); else SaveData.Save();
+        t.step++;
+        SaveStep(t);
+        if (t.step >= m.steps.Length) { if (t == main) Finish(m); else End(t, true); } else SaveData.Save();
         timer = 0f;
     }
 
@@ -266,14 +287,60 @@ public class StoryManager : MonoBehaviour
         CozyFx.Alert(Loc.Display(msg != "" ? msg : Loc.Raw("Too late - try once more")));
         ClearStep();
         StepIndex = Mathf.Max(0, StepIndex - Mathf.Max(1, s.back));
-        SaveData.SetInt(K + "step", StepIndex);
+        SaveStep(On);
         timer = 1f;
+    }
+
+    private static void SaveStep(Track t)
+    {
+        if (t.key == "main") { SaveData.SetInt(K + "step", t.step); return; }
+        t.day = CozyFx.Today;
+        SaveData.SetInt(K + t.key + ".step", t.step); SaveData.SetInt(K + t.key + ".day", t.day);
+    }
+
+    public StoryMission FindSide(string id)
+    {
+        if (File == null || string.IsNullOrEmpty(id)) return null;
+        foreach (var l in new[] { File.favours, File.commissions, File.events }) if (l != null) foreach (var m in l) if (m.id == id) return m;
+        return null;
+    }
+
+    /// <summary>Begin a favour or evening event (quick), or a season commission. False while one of its kind is open or a talk goes on.</summary>
+    public bool StartSide(string id)
+    {
+        var m = FindSide(id);
+        var t = m != null && File.commissions != null && Array.IndexOf(File.commissions, m) >= 0 ? season : quick;
+        if (m == null || t.m != null || talking || !Enabled) return false;
+        ClearStep();
+        t.m = m; t.step = 0; timer = 0f;
+        SaveData.SetString(K + t.key, id); SaveStep(t); SaveData.Save();
+        return true;
+    }
+
+    /// <summary>The time of a quick job is over: nothing is lost, the story goes on where it was.</summary>
+    public void DropSide() { if (quick.m != null) End(quick, false); }
+
+    private void End(Track t, bool finished)
+    {
+        var m = t.m;
+        ClearStep(); t.m = null; t.step = 0;
+        SaveData.SetString(K + t.key, "");
+        if (finished) Reward(m);
+        SaveData.Save(); timer = 1f;
+        SideEnded?.Invoke(m.id, finished);
     }
 
     private void Finish(StoryMission m)
     {
-        Done++; StepIndex = 0;
+        Done++; main.step = 0; main.m = Mission;
         SaveData.SetInt(K + "at", Done); SaveData.SetInt(K + "step", 0);
+        Reward(m);
+        SaveData.Save();
+        timer = 3f;
+    }
+
+    private void Reward(StoryMission m)
+    {
         if (m.money > 0 && EconomyManager.Instance != null) using (Ledger.As(Ledger.Rewards)) EconomyManager.Instance.AddMoney(m.money);
         GiveGift(m.gift);
         int choice = SaveData.GetInt(K + "pick." + m.id, 0);
@@ -282,8 +349,6 @@ public class StoryManager : MonoBehaviour
         string gift = T(m.giftEn, m.giftAr);
         CozyFx.Alert(Loc.Display(Loc.Raw("Story complete") + ": " + T(m.titleEn, m.titleAr) + (m.money > 0 ? "  +" + m.money.ToString("N0") + " " + Loc.Raw("SAR") : "") + (gift != "" ? "\n" + gift : "")));
         GameEvents.RaiseCustom("story", 1f); GameEvents.RaiseCustom("story_" + m.id, 1f);
-        SaveData.Save();
-        timer = 3f;
     }
 
     // ------------------------------------------------------------------ talking
@@ -383,7 +448,7 @@ public class StoryManager : MonoBehaviour
         var all = SaveData.GetString(K + "props", "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
         for (int i = gifts.Count; i < all.Length; i++)
         {
-            Vector3 pos = FarmProps.Remembered("story." + all[i], CozyFx.FarmStart, 9f, 70f, 1.8f, i * 47f), look = CozyFx.FarmStart - pos;
+            Vector3 pos = FarmProps.Remembered("story." + i, CozyFx.FarmStart, 9f, 70f, 1.8f, i * 47f), look = CozyFx.FarmStart - pos;
             gifts.Add(FarmProps.Create(all[i], pos, Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg, transform));
         }
     }
@@ -429,6 +494,7 @@ public class StoryManager : MonoBehaviour
         if (s == null) { hud = null; if (ready) ClearStep(); return; }
         ChapterCard();
         if (s.when == "night" && !Dark && !ready) { shownAr = Loc.IsArabic; hud = Loc.Display(T(s.textEn, s.textAr) + "  (" + Loc.Raw("after 18:00") + ")"); return; }
+        if (ready && setFor != s) ClearStep();   // another job came first
         if (!ready) SetUp(s);
         float d = Flat(Here, Target);
         if (s.kind == "go" || s.kind == "drive")
@@ -456,7 +522,7 @@ public class StoryManager : MonoBehaviour
     private void ChapterCard()
     {
         var m = Current;
-        if (m == null || File.chapters == null || m.chapter >= File.chapters.Length || SaveData.GetInt(K + "chapter", 0) > m.chapter) return;
+        if (m == null || On != main || File.chapters == null || m.chapter >= File.chapters.Length || SaveData.GetInt(K + "chapter", 0) > m.chapter) return;
         var cm = CampaignManager.Instance;
         if (cm == null || cm.CardOpen || GameMenu.IsOpen || (UIManager.Instance != null && UIManager.Instance.IsUIOpened)) return;
         SaveData.SetInt(K + "chapter", m.chapter + 1);
