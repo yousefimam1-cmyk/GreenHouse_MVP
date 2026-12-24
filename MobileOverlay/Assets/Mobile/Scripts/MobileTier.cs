@@ -7,7 +7,7 @@ public struct MobileLimits
     /// <summary>Picture height in pixels the 3D scene is drawn at (short side of the screen); the governor may go down to minLines.</summary>
     public int lines, minLines, msaa, shadowRes, cascades, lights, fps, mipLimit, maxBlobs;
     public float shadowDistance, farClip, pixelError, basemap, minScreenSize, lodBias;
-    public bool bloom, clouds, hdrGrade, terrainDetail;
+    public bool bloom, clouds, /* HDR grading table: far too dark in the robot's High pictures, so off on every tier */ hdrGrade, terrainDetail;
 }
 
 public static class MobileTier
@@ -27,7 +27,7 @@ public static class MobileTier
             shadowDistance = 30f, farClip = 1400f, pixelError = 8f, basemap = 110f, minScreenSize = 0.015f, lodBias = 1f, bloom = false, clouds = true, hdrGrade = false, terrainDetail = true },
         // High: flagships from 2022 on (Snapdragon 8 Gen 1+, Dimensity 9000, Xclipse): 60 fps.
         new MobileLimits { lines = 1000, minLines = 620, msaa = 4, shadowRes = 2048, cascades = 2, lights = 4, fps = 60, mipLimit = 0, maxBlobs = 0,
-            shadowDistance = 70f, farClip = 2200f, pixelError = 5f, basemap = 200f, minScreenSize = 0.008f, lodBias = 1.3f, bloom = true, clouds = true, hdrGrade = true, terrainDetail = true },
+            shadowDistance = 70f, farClip = 2200f, pixelError = 5f, basemap = 200f, minScreenSize = 0.008f, lodBias = 1.3f, bloom = true, clouds = true, hdrGrade = false, terrainDetail = true },
     };
 
     public static int Current => Mathf.Clamp(GraphicsEnhancer.Preset, Low, High);

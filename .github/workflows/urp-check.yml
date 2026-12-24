@@ -17,6 +17,11 @@ jobs:
     timeout-minutes: 170
     steps:
       - uses: actions/checkout@v4
+      - name: C# check without Unity (seconds; lists HDRP members the phone shim lacks)
+        run: |
+          sudo apt-get update -q; sudo apt-get install -y -q mono-mcs > /dev/null
+          curl -sSL -o /tmp/nj.zip https://www.nuget.org/api/v2/package/Newtonsoft.Json/13.0.3 && unzip -q -o -j /tmp/nj.zip lib/net45/Newtonsoft.Json.dll -d Tests/Headless
+          python3 Tools/mobile/compile_check.py
       - name: Convert to URP (this checkout only)
         run: |
           python3 -m pip install -q pillow || sudo apt-get install -y -q python3-pil
@@ -57,7 +62,8 @@ jobs:
           - { scenario: smoke, tier: 1 }
           - { scenario: smoke, tier: 0 }
           - { scenario: delta, tier: 1 }
-          - { scenario: look, tier: 2 }
+          - { scenario: smoke, tier: 2 }
+          - { scenario: clip_rain, tier: 1 }
     steps:
       - uses: actions/checkout@v4
         with:

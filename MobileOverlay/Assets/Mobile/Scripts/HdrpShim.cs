@@ -36,7 +36,7 @@ namespace UnityEngine.Rendering.HighDefinition
     [SupportedOnRenderPipeline(typeof(MazraaHdrpOnly))]
     public class GradientSky : VolumeComponent
     {
-        public HdParam<Color> top = new HdParam<Color>(Color.blue), middle = new HdParam<Color>(new Color(0.3f, 0.7f, 1f)), bottom = new HdParam<Color>(Color.white);
+        public HdParam<Color> top = new HdParam<Color>(new Color(0f, 0f, 1f)), middle = new HdParam<Color>(new Color(0.3f, 0.7f, 1f)), bottom = new HdParam<Color>(Color.white);
         public HdParam<float> gradientDiffusion = new HdParam<float>(1f), multiplier = new HdParam<float>(1f), exposure = new HdParam<float>(0f);
     }
     [SupportedOnRenderPipeline(typeof(MazraaHdrpOnly))]
@@ -129,11 +129,15 @@ namespace UnityEngine.Rendering.HighDefinition
         public HdParam<Vector4> shadows = new HdParam<Vector4>(new Vector4(1f, 1f, 1f, 0f)), midtones = new HdParam<Vector4>(new Vector4(1f, 1f, 1f, 0f)), highlights = new HdParam<Vector4>(new Vector4(1f, 1f, 1f, 0f));
     }
 
+    /// <summary>Never the current pipeline on a phone: `currentPipeline as HDRenderPipeline` is null there.</summary>
+    public abstract class HDRenderPipeline : RenderPipeline { public void RequestSkyEnvironmentUpdate() { } }
+
     // ---- per-camera and per-light data
     public enum FrameSettingsField
     {
         LitShaderMode = 0, DepthPrepassWithDeferredRendering = 1, Postprocess = 15, ShadowMaps = 20, ContactShadows = 21, ScreenSpaceShadows = 34, SSR = 23, SSAO = 24,
-        SubsurfaceScattering = 46, Transmission = 26, AtmosphericScattering = 27, Volumetrics = 28, ExposureControl = 32, VolumetricClouds = 79, TransparentObjects = 3
+        SubsurfaceScattering = 46, Transmission = 26, AtmosphericScattering = 27, Volumetrics = 28, ExposureControl = 32, VolumetricClouds = 79, TransparentObjects = 3,
+        Refraction = 13, Distortion = 14, MotionVectors = 10
     }
     public class HdBits { private readonly System.Collections.Generic.HashSet<uint> on = new System.Collections.Generic.HashSet<uint>(); public bool this[uint i] { get => on.Contains(i); set { if (value) on.Add(i); else on.Remove(i); } } }
     public class FrameSettingsOverrideMask { public readonly HdBits mask = new HdBits(); }
@@ -152,10 +156,10 @@ namespace UnityEngine.Rendering.HighDefinition
         public enum ClearColorMode { Sky, Color, None }
         [NonSerialized] public AntialiasingMode antialiasing;
         [NonSerialized] public SMAAQualityLevel SMAAQuality;
-        [NonSerialized] public bool allowDynamicResolution, customRenderingSettings;
+        [NonSerialized] public bool allowDynamicResolution, customRenderingSettings, hasPersistentHistory;
         [NonSerialized] public ClearColorMode clearColorMode;
         [NonSerialized] public Color backgroundColorHDR;
-        [NonSerialized] public LayerMask volumeLayerMask = 1;
+        [NonSerialized] public LayerMask volumeLayerMask;
         [NonSerialized] public FrameSettingsOverrideMask renderingPathCustomFrameSettingsOverrideMask = new FrameSettingsOverrideMask();
         [NonSerialized] public FrameSettings renderingPathCustomFrameSettings = new FrameSettings();
     }
