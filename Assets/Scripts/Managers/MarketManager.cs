@@ -437,6 +437,31 @@ public class MarketManager : MonoBehaviour
         return false;
     }
 
+    /// <summary>Field work a client can ask for: what one round over the farm's own fields gives.</summary>
+    public static int MaxFieldPasses()
+    {
+        float m2 = 0f;
+        if (FarmFields.Instance != null) foreach (var f in FarmFields.Instance.Fields) m2 += f.Area;
+        return Mathf.Max(1, Mathf.FloorToInt(m2 / FieldEvents.WorkUnitM2));
+    }
+
+    /// <summary>The most of a good a client asks for: a field crop is limited to the store plus about half of a full harvest of all fields.</summary>
+    public static float MostOf(string goodId)
+    {
+        var eco = EconomyManager.Instance; var crop = FcData.Crop(goodId);
+        if (eco == null || crop == null || eco.FieldCrop(goodId) == null || FarmFields.Instance == null) return float.MaxValue;
+        float m2 = 0f;
+        foreach (var f in FarmFields.Instance.Fields) m2 += f.Area;
+        return Mathf.Max(5f, Mathf.Round((eco.Stored(goodId) + crop.yieldT * 0.1f * m2 * 0.5f) / 5f) * 5f);
+    }
+
+    /// <summary>Days a delivery needs at least: a crop that is not in the store has to be sown, grown and cut first.</summary>
+    public static int DaysToGrow(string goodId)
+    {
+        var eco = EconomyManager.Instance; var crop = FcData.Crop(goodId);
+        return eco == null || crop == null || eco.FieldCrop(goodId) == null || eco.Stored(goodId) >= MostOf(goodId) * 0.5f ? 0 : Mathf.CeilToInt(crop.growDays) + 2;
+    }
+
     private ClientDef PickClient(ClientDef[] all)
     {
         string region = Regions.Current != null ? Regions.Current.id : "";
@@ -459,7 +484,7 @@ public class MarketManager : MonoBehaviour
         {
             var cl = PickClient(cfg.fieldClients);
             string[] tasks = { "Plow", "Seeder", "Harvester" };
-            int passes = UnityEngine.Random.Range(cfg.fieldMin, cfg.fieldMax + 1);
+            int passes = Mathf.Min(UnityEngine.Random.Range(cfg.fieldMin, cfg.fieldMax + 1), MaxFieldPasses());
             int reward = Mathf.RoundToInt(passes * UnityEngine.Random.Range(cfg.fieldPayMin, cfg.fieldPayMax) / 10f) * 10;
             c = new Contract { buyerEn = cl.en, buyerAr = cl.ar, kind = "field", task = tasks[UnityEngine.Random.Range(0, tasks.Length)], good = "", amount = passes, reward = reward,
                 penalty = Mathf.RoundToInt(reward * cfg.penaltyShare / 10f) * 10 };
@@ -474,6 +499,7 @@ public class MarketManager : MonoBehaviour
             float unit = Mathf.Max(0.1f, Mathf.Round(g.price * SeasonFactor(g.id) * UnityEngine.Random.Range(cfg.minPremium, cfg.maxPremium) * 10f) / 10f);
             float amount = UnityEngine.Random.Range(cfg.minValue, cfg.maxValue) / unit;
             amount = amount >= 50f ? Mathf.Round(amount / 10f) * 10f : Mathf.Max(5f, Mathf.Round(amount));
+            amount = Mathf.Min(amount, MostOf(g.id));
             float value = amount * unit;
             c = new Contract { buyerEn = cl.en, buyerAr = cl.ar, kind = "deliver", good = g.id, amount = amount, unitPrice = unit,
                 reward = Mathf.RoundToInt(value * cfg.rewardShare / 10f) * 10, penalty = Mathf.RoundToInt(value * cfg.penaltyShare / 10f) * 10 };
@@ -482,6 +508,7 @@ public class MarketManager : MonoBehaviour
         c.board = true;
         c.bonus = 1f;
         c.days = UnityEngine.Random.Range(cfg.minDays, cfg.maxDays + 1);
+        if (c.kind == "deliver") c.days = Mathf.Max(c.days, DaysToGrow(c.good));
         c.offerUntil = today + Mathf.Max(1, cfg.offerDays);
         c.dueDay = today + c.days;
         Offers.Add(c);

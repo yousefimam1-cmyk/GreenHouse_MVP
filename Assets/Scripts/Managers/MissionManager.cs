@@ -46,6 +46,17 @@ public class MissionManager : MonoBehaviour
     /// <summary>Missions finished, in order or early.</summary>
     public int DoneCount => Index + doneEarly.Count;
 
+    /// <summary>Goals that mostly wait for a season, a storm or a birth do not use up one of the open places.</summary>
+    public static bool Waits(MissionDef m)
+    {
+        switch (m.type)
+        {
+            case "cropsDateHarvest": case "animalBorn": case "surviveDustStorm": case "reachDay": case "powerPositiveDays": return !NetSession.IsClient && OpenGoals > 1;
+        }
+        return m.type != null && OpenGoals > 1 && !NetSession.IsClient && (m.type.StartsWith("event_") || m.type.StartsWith("harvest_"));
+    }
+    private const int MaxOpen = 6;
+
     /// <summary>The goals open now: the current mission first, then the next ones not done yet.</summary>
     public System.Collections.Generic.List<MissionDef> Open
     {
@@ -53,7 +64,12 @@ public class MissionManager : MonoBehaviour
         {
             var l = new System.Collections.Generic.List<MissionDef>(4);
             int max = NetSession.IsClient ? 1 : Mathf.Max(1, OpenGoals);
-            for (int i = Index; i < Missions.Length && l.Count < max; i++) if (!doneEarly.Contains(Missions[i].id)) l.Add(Missions[i]);
+            for (int i = Index; i < Missions.Length && max > 0 && l.Count < MaxOpen; i++)
+            {
+                if (doneEarly.Contains(Missions[i].id)) continue;
+                l.Add(Missions[i]);
+                if (!Waits(Missions[i])) max--;
+            }
             return l;
         }
     }
@@ -62,14 +78,7 @@ public class MissionManager : MonoBehaviour
 
     private MissionDef OpenOf(string type)
     {
-        int left = NetSession.IsClient ? 1 : Mathf.Max(1, OpenGoals);
-        for (int i = Index; i < Missions.Length && left > 0; i++)
-        {
-            var m = Missions[i];
-            if (doneEarly.Contains(m.id)) continue;
-            left--;
-            if (string.Equals(m.type, type, StringComparison.OrdinalIgnoreCase)) return m;
-        }
+        foreach (var m in Open) if (string.Equals(m.type, type, StringComparison.OrdinalIgnoreCase)) return m;
         return null;
     }
 
@@ -106,7 +115,7 @@ public class MissionManager : MonoBehaviour
         var open = Open;
         if (open.Count < 2) return null;
         var parts = new System.Collections.Generic.List<string>();
-        for (int i = open[0] == Current ? 1 : 0; i < open.Count; i++)
+        for (int i = open[0] == Current ? 1 : 0; i < open.Count && parts.Count < 3; i++)
             parts.Add(Title(open[i]) + (open[i].target > 1f ? " " + Mathf.Min(ProgressOf(open[i]), open[i].target).ToString("F0") + "/" + open[i].target.ToString("F0") : ""));
         return Loc.Display(Loc.Raw("Also open") + ": " + string.Join(" - ", parts.ToArray()));
     }
@@ -264,6 +273,19 @@ public class MissionManager : MonoBehaviour
             case "startWell":
                 foreach (var w in FindObjectsByType<WellController>(FindObjectsSortMode.None)) if (w.IsRunning) { value = m.target; return true; }
                 return false;
+            // bought or hired before the goal came up: counts (the last parcel, worker or upgrade cannot be bought twice)
+            case "hireWorker":
+                if (WorkerManager.Instance == null || WorkerManager.Instance.HiredCount == 0) return false;
+                value = m.target; return true;
+            case "buyLand":
+                if ((LandOffice.Instance == null || LandOffice.Instance.Owned == 0) && (WorldLand.Instance == null || WorldLand.Instance.OwnedCount == 0)) return false;
+                value = m.target; return true;
+            case "buyWorldLand":
+                if (WorldLand.Instance == null || WorldLand.Instance.OwnedCount == 0) return false;
+                value = m.target; return true;
+            case "buyUpgrade":
+                if (eco == null || eco.CapacityLevel + eco.GrowthLevel == 0) return false;
+                value = m.target; return true;
             case "reachDay":
                 if (WorldClock.Instance == null) return false;
                 value = WorldClock.Instance.Day; return true;

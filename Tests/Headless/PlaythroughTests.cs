@@ -205,7 +205,7 @@ sealed class PlayBot
                 var mk = MarketManager.Instance;
                 var c = mk.Contracts.FirstOrDefault(x => x.board);
                 if (c == null) { var o = mk.Offers.OrderBy(x => x.Field() ? 0 : x.good == "crops" ? 1 : 2).FirstOrDefault(); if (o == null) return false; if (o.Field() || o.good == "crops" || Eco.FieldCrop(o.good) != null || Eco.Stored(o.good) > 0) { mk.Accept(o); Do("accept contract " + MarketManager.ContractWhat(o), 20f); return true; } return false; }
-                if (c.Field()) { var imp = c.task == "Plow" ? FieldTool.Plough : c.task == "Seeder" ? FieldTool.Seeder : FieldTool.Harvester; var free = FF.Fields.FirstOrDefault(x => FarmSim.Summarize(x).sown == 0); if (imp == FieldTool.Plough && free != null) { Tractor(free, imp); return true; } return Fields(BestCrop(), true); }
+                if (c.Field()) { var imp = c.task == "Plow" ? FieldTool.Plough : c.task == "Seeder" ? FieldTool.Seeder : FieldTool.Harvester; var free = FF.Fields.FirstOrDefault(x => FarmSim.Summarize(x).sown == 0); if (imp == FieldTool.Plough && free != null && FC.Worked(free) < free.Cells / 2) { Tractor(free, imp); return true; } return Fields(BestCrop(), true); }
                 if (Eco.Stored(c.good) >= Mathf.Min(c.Left(), 60f)) { Sell(); return true; }
                 if (c.good == "crops") return HarvestBeds() > 0f;
                 return Fields(c.good, true);
@@ -301,8 +301,9 @@ sealed class PlayBot
         if (LandOffice.Instance.Next != null && Eco.Money > LandOffice.Instance.Next.Value.price * 2 && Buy(ShopCatalog.Entries.First(x => x.category == "Land" || x.id.Contains("land")).id)) return;
         if (Eco.StorageWeight >= Eco.TruckCapacity * 0.9f && WorkerManager.Instance.TripLeft <= 0f) { Sell(); return; }
         if (!WorkerManager.Instance.IsHired(WorkerRole.GreenhouseWorker) && HarvestBeds() > 0f) return;
+        if (rnd.Next(2) == 0 && FollowGoal()) return;
         if (Fields(BestCrop(), true)) return;
-        if (MM.Current != null && FollowGoal()) return;
+        if (FollowGoal()) return;
         if (Rest()) return;
         Pass(15f, true);
     }
@@ -440,6 +441,31 @@ static class PlaythroughTests
         m0 = Eco.Money; FieldEvents.RaiseHarvested(f, "watermelon", 80f);
         T.Check("Finishing the waiting goal passes the early ones without paying them twice", MM.Current?.id == "seed" && Eco.Money == m0 + 400, MM.Current?.id + " " + (Eco.Money - m0));
 
+        // goals that were already done when they come up, or that wait for a season, never block the story
+        NewFarm("najd", Career.Start.FarmManager, 6);
+        Eco.AddMoney(200000); Eco.TryBuy("growth"); Eco.TryBuy("worker_fieldhand");
+        while (LandOffice.Instance.Next != null && Eco.TryBuy("land_next")) { }
+        T.Check("All land is bought and a worker hired before the story asks", LandOffice.Instance.Next == null && WorkerManager.Instance.HiredCount == 1);
+        foreach (var id in new[] { "upgrade", "fin_hire", "fin_land" }) { Goal(id); FakeEngine.Run(2.5f); T.Check("Goal " + id + ": done before it came up counts", MM.Current?.id != id && !MM.Open.Exists(m => m.id == id), MM.Current?.id); }
+        Goal("crops_dates");
+        T.Check("Waiting for the date harvest leaves three other goals open", MM.Open.Count(m => !MissionManager.Waits(m)) == 3 && MM.Open[0].id == "crops_dates", string.Join(",", MM.Open.Select(m => m.id)));
+        T.Check("The HUD line stays short with more goals open", MM.OtherGoalsLine().Split(new[] { " - " }, StringSplitOptions.None).Length <= 3, MM.OtherGoalsLine());
+        // a pen bought full can still have a birth
+        var cow = Eco.Animal("chicken"); while (Eco.Owned("chicken") < cow.max && Eco.TryBuy("chicken")) { }
+        Eco.AddFeed(400f); int born = 0; Action<string> onBorn = id => born++; GameEvents.AnimalBorn += onBorn;
+        for (int d = 0; d < 30 && born == 0; d++) { foreach (var a in HerdManager.Instance.Animals) { a.happiness = 1f; a.health = 1f; a.ageDays = Mathf.Max(a.ageDays, 30); } typeof(HerdManager).GetMethod("Breed", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(HerdManager.Instance, new object[] { 1 }); }
+        GameEvents.AnimalBorn -= onBorn;
+        T.Check("A pen bought full still gets one birth, and only one", born == 1 && Eco.Owned("chicken") == cow.max + 1 && !Eco.TryBuy("chicken"), born + " " + Eco.Owned("chicken"));
+
+        // contracts: never more than the farm can grow or work in the time given
+        var ctr = MarketManager.Instance; string tooMuch = "";
+        for (int i = 0; i < 300; i++)
+        {
+            ctr.Offers.Clear(); var c = ctr.GenerateOffer(false);
+            if (c.Field() ? c.amount > MarketManager.MaxFieldPasses() : c.amount > MarketManager.MostOf(c.good) || c.days < MarketManager.DaysToGrow(c.good)) tooMuch = MarketManager.ContractWhat(c) + " in " + c.days + " days";
+        }
+        T.Check("300 contracts: all can be delivered from the farm's own fields in time", tooMuch == "", tooMuch);
+
         // sleep
         NewFarm("najd", Career.Start.FarmManager, 5);
         foreach (var w in UnityEngine.Object.FindObjectsByType<WellController>(FindObjectsSortMode.None)) w.Interact();
@@ -490,9 +516,9 @@ static class PlaythroughTests
 
         // contracts ask for what can be delivered
         NewFarm("najd", Career.Start.NewFarmer, 10);
-        var mk = MarketManager.Instance; int bad = 0;
-        for (int i = 0; i < 60; i++) { var o = mk.GenerateOffer(false); if (!o.Field() && !mk.Deliverable(o.good)) bad++; mk.Offers.Remove(o); }
-        T.Check("Contracts do not ask for crops that cannot be grown this season", bad <= 1 && !mk.Deliverable("wheat") && mk.Deliverable("watermelon"), bad + " of 60");
+        var board = MarketManager.Instance; int bad = 0;
+        for (int i = 0; i < 60; i++) { var o = board.GenerateOffer(false); if (!o.Field() && !board.Deliverable(o.good)) bad++; board.Offers.Remove(o); }
+        T.Check("Contracts do not ask for crops that cannot be grown this season", bad <= 1 && !board.Deliverable("wheat") && board.Deliverable("watermelon"), bad + " of 60");
 
         // things to find around the farm
         NewFarm("najd", Career.Start.NewFarmer, 9); FakeEngine.Run(3f);
