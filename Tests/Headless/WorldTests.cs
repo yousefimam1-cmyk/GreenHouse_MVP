@@ -13,6 +13,7 @@ static class WorldTests
 
     public static void Run()
     {
+        TownCar.All.Clear();   // cars of the worlds of earlier sections: nothing switches them off here, and they would hold up the new ones
         Console.WriteLine("Open world: terrain, roads, places, selling, land, map, fast travel");
         Program.BuildWorld();
         FakeEngine.Run(3f);
