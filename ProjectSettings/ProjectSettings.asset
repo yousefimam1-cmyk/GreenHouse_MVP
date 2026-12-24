@@ -833,7 +833,7 @@ PlayerSettings:
   webWasm2023: 0
   webEnableSubmoduleStrippingCompatibility: 0
   scriptingDefineSymbols:
-    Android: DOTWEEN;DOTWEEN_NOPHYSICS2D
+    Android: DOTWEEN;DOTWEEN_NOPHYSICS2D;MAZRAA_NETCODE;MAZRAA_ONLINE
     EmbeddedLinux: DOTWEEN;DOTWEEN_NOPHYSICS2D
     GameCoreScarlett: DOTWEEN;DOTWEEN_NOPHYSICS2D
     GameCoreXboxOne: DOTWEEN;DOTWEEN_NOPHYSICS2D

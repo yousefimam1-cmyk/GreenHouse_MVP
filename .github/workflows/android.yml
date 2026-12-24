@@ -3,7 +3,7 @@
 # ("allow unknown apps"). Debug-signed with a key made on the build machine: a newer test APK needs the old one uninstalled
 # first. Not for Google Play.
 # HDRP does not run on Android, so the job turns its own checkout into the URP project first (nothing is committed):
-# Tools/mobile/to_urp.py, or the bare Tools/android/urp_fallback.py while that one is missing.
+# Tools/mobile/to_urp.py (see MobileOverlay/README.md).
 name: Android build
 on:
   workflow_dispatch:
@@ -26,9 +26,9 @@ jobs:
           df -h /
       - name: Turn this checkout into the phone (URP) project
         run: |
-          if [ -f Tools/mobile/to_urp.py ]; then python3 Tools/mobile/to_urp.py --yes-modify-checkout
-          else python3 Tools/android/urp_fallback.py --yes-modify-checkout; fi
-          git status --short | wc -l
+          python3 -m pip install -q pillow || sudo apt-get install -y -q python3-pil
+          python3 Tools/mobile/to_urp.py --yes-modify-checkout | tee -a "$GITHUB_STEP_SUMMARY"
+          exit ${PIPESTATUS[0]}
       - uses: actions/cache/restore@v4
         with:
           path: Library

@@ -65,8 +65,8 @@ public static class MazraaBuild
         // The phone graphics (URP assets, materials, quality tiers) are set up by MazraaMobileSetup.Ensure() when it is there.
         var setup = System.AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("MazraaMobileSetup")).FirstOrDefault(x => x != null);
         var ensure = setup != null ? setup.GetMethod("Ensure", System.Type.EmptyTypes) : null;
-        if (ensure != null) ensure.Invoke(null, null);
-        else Debug.LogWarning("[Mazraa Android] MazraaMobileSetup.Ensure not found: building with the plain URP fallback");
+        if (ensure == null) throw new BuildFailedException("Not a phone project: run Tools/mobile/to_urp.py on a throw-away checkout first (HDRP does not run on Android).");
+        ensure.Invoke(null, null);
         AssetDatabase.SaveAssets();
         string outDir = "build/Android";
         Directory.CreateDirectory(outDir);
