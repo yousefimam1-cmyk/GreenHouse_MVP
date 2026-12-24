@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>Finds a way on foot around fences, walls and machines (A* on what is really walkable), like a person who can see. Without it the robot walked straight into the greenhouse wall and had to be teleported.</summary>
 public partial class SladePlaytest
 {
-    private const float CellSize = 0.6f;
+    private float CellSize = 0.6f;   // 0.3 for a second try through a narrow door
     private class PathNode { public int x, z, from = -1; public float y, g, f; public bool closed; }
     private readonly Collider[] touch = new Collider[16];
     private readonly RaycastHit[] under = new RaycastHit[8];
@@ -31,7 +31,13 @@ public partial class SladePlaytest
     }
 
     /// <summary>Way points to within reach of a target. complete is false when only a nearer point can be reached.</summary>
-    private List<Vector3> FindPath(Vector3 from, Vector3 to, float reach, out bool complete, int maxNodes = 26000)
+    private List<Vector3> FindPath(Vector3 from, Vector3 to, float reach, out bool complete)
+    {
+        CellSize = 0.6f; var way = FindPath(from, to, reach, out complete, 26000);
+        if (!complete && Flat(from, to) < 14f) { bool fine; CellSize = 0.3f; var w = FindPath(from, to, reach, out fine, 26000); CellSize = 0.6f; if (fine) { complete = true; return w; } }
+        return way;
+    }
+    private List<Vector3> FindPath(Vector3 from, Vector3 to, float reach, out bool complete, int maxNodes)
     {
         var nodes = new List<PathNode>(); var at = new Dictionary<long, int>(); var open = new List<int>();   // open: binary heap on f
         System.Func<int, int, long> key = (x, z) => ((long)x << 32) ^ (uint)z;

@@ -90,8 +90,10 @@ public partial class SladePlaytest
         Vector3 x = q * Vector3.right * 3f, z = q * Vector3.forward * 3f; if (Vector3.Dot(z, c - stand) < 0f) z = -z;
         yield return Put("foundation", a + x); yield return Put("foundation", a + z); yield return Put("foundation", a + x + z); yield return Shot("build_floor");
         Vector3 up = Vector3.up * 0.25f;
+        // the far walls are placed standing on the floor: from outside the near walls are in the way of the crosshair
+        yield return Walk(a + (x + z) * 0.5f, 1f, 15f);
         yield return Put("wall", a + z * 1.5f + up); yield return Put("wall_window", a + x + z * 1.5f + up); yield return Put("wall", a - x * 0.5f + z + up); yield return Put("wall_window", a - x * 0.5f + up); yield return Put("wall", a + x * 1.5f + z + up); yield return Put("wall", a + x * 1.5f + up);
-        yield return Put("wall_door", a - z * 0.5f + up); yield return Put("wall_window", a + x - z * 0.5f + up); yield return Shot("build_walls");
+        yield return Put("wall_window", a + x - z * 0.5f + up); yield return Walk(a - z * 1.6f, 1f, 20f); yield return Put("wall_door", a - z * 0.5f + up); yield return Shot("build_walls"); yield return Walk(a - z * 1.6f, 1f, 20f);
         Vector3 top = Vector3.up * 3.05f; yield return Put("roof_palm", a - z * 0.4f + top); yield return Put("roof_palm", a + x - z * 0.4f + top); yield return Put("roof_palm", a + z * 0.6f + top); yield return Put("roof_palm", a + x + z * 0.6f + top); yield return Shot("build_roof");
         int before = Pieces; yield return Press(Key.Backspace); yield return Game(0.3f); Expect(Pieces == before - 1, "Backspace does not undo the last part"); Hold(Key.LeftShift, true); yield return Press(Key.Backspace); Hold(Key.LeftShift, false); yield return Game(0.3f); Expect(Pieces == before, "Shift + Backspace does not bring it back");
         yield return Press(Key.B); yield return Game(0.3f); Expect(!(bool)Peek("BuildMode.IsOpen"), "B does not close the build mode");
