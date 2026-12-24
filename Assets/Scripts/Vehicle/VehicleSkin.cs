@@ -98,13 +98,20 @@ public static class VehicleSkin
     private static float Num(string s) => float.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 0f;
 
     /// <summary>A material name of our vehicle and machine models (VPaint, VGlass..., MAtlas).</summary>
-    public static bool IsOurs(string n) => n != null && (n.StartsWith("MAtlas") || (n.Length > 2 && n[0] == 'V' && n[1] >= 'A' && n[1] <= 'Z'));
+    public static bool IsOurs(string name) { string n = Key(name); return n == "MAtlas" || (n.Length > 2 && n[0] == 'V' && n[1] >= 'A' && n[1] <= 'Z'); }
+
+    /// <summary>"PickupClassic-VPaint (Instance)" -> "VPaint": Unity's importer puts the file's name in front.</summary>
+    public static string Key(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return "";
+        int cut = name.IndexOfAny(new[] { ' ', '.', '(' });
+        if (cut > 0) name = name.Substring(0, cut);
+        return name.Substring(name.LastIndexOf('-') + 1);
+    }
 
     private static Material Skin(Material src, VehicleAtlas atlas)
     {
-        string n = src.name ?? "";
-        int cut = n.IndexOfAny(new[] { ' ', '.', '(' });
-        if (cut > 0) n = n.Substring(0, cut);
+        string n = Key(src.name);
         if (n == "VPaint" || n == "VTrim" || n == "VMetal" || n == "MAtlas") return atlas != null ? atlas.Material : null;
         if (mats.TryGetValue(n, out var m) && m != null) return m;
         switch (n)

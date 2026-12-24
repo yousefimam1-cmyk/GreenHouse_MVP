@@ -312,7 +312,7 @@ static class DriveTests
         }
         var car = new GameObject("Car");
         foreach (var n in new[] { "Body", "Body_L1", "Body_L2", "Tyre_Front_L", "Tyre_Front_L_L1", "Lamp_Head_L", "Col_Body" })
-        { var c = new GameObject(n); c.transform.SetParent(car.transform, false); c.AddComponent<MeshRenderer>().sharedMaterials = new[] { new Material(Shader.Find("HDRP/Lit")) { name = n == "Lamp_Head_L" ? "VLampHead" : "VPaint" } }; }
+        { var c = new GameObject(n); c.transform.SetParent(car.transform, false); c.AddComponent<MeshRenderer>().sharedMaterials = new[] { new Material(Shader.Find("HDRP/Lit")) { name = n == "Lamp_Head_L" ? "Car-VLampHead" : "Car-VPaint" } }; }
         foreach (var r in car.GetComponentsInChildren<Renderer>()) r.sharedMaterials[0].shader.name = "Standard";   // what the importer really gives
         Build.FixPinkMaterials(car);
         T.Check("Models: replacing the importer's materials keeps their names (else the cars stay white)", car.GetComponentsInChildren<Renderer>().All(x => VehicleSkin.IsOurs(x.sharedMaterials[0].name)), car.GetComponentsInChildren<Renderer>()[0].sharedMaterials[0].name);
