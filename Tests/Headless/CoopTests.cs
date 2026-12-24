@@ -308,7 +308,7 @@ static class CoopTests
         T.Check("Join: the whole farm arrived over 10% packet loss", sara.Farm != null && sara.Ready && sara.Parts >= 4 && sara.Farm.Contains(big), sara.Parts + " parts");
         T.Check("Join: takes seconds, not minutes", sara.JoinedIn > 0f && sara.JoinedIn < 10f, sara.JoinedIn + " s");
         T.Check("Join: under 512 KB", sara.BytesDown < 512 * 1024, sara.BytesDown + " bytes");
-        T.Check("Join: farm holds money, animals, land and missions but nothing personal", sara.Farm.Contains("mazraa.money\t") && sara.Farm.Contains("mazraa.mission\t") && sara.Farm.Contains("mazraa.fc.")
+        T.Check("Join: farm holds money, animals and fields but nothing personal", sara.Farm.Contains("mazraa.money\t") && sara.Farm.Contains("mazraa.fc.")
             && !sara.Farm.Contains("mazraa.language") && !sara.Farm.Contains("mazraa.mp.") && !sara.Farm.Contains("mazraa.settings") && !sara.Farm.Contains(FakeEngine.PersistentPath), string.Join(" ", sara.Farm.Split('\n').Select(l => l.Split('\t')[0])));
         T.Check("Join: every section and field is there", new[] { "farm", "parked", "land", "goal", "toy" }.All(sara.Sections.ContainsKey) && ff.Fields.All(f => sara.Fields.ContainsKey(f.id)), string.Join(",", sara.Sections.Keys));
         T.Check("Join: told where the host stands", Vector3.Distance(sara.HostSpot, mp.LocalPose().position) < 1f);

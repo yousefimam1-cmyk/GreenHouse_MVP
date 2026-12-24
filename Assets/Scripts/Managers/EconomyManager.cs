@@ -223,6 +223,7 @@ public class EconomyManager : MonoBehaviour
     public bool ConsumeFeed(float units)
     {
         if (Feed < units) return false;
+        if (NetSession.IsClient) return true;   // co-op guest: the host's animals eat, not this copy
         Feed -= units;
         Save();
         return true;
