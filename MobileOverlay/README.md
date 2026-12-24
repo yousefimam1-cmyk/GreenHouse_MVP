@@ -24,6 +24,8 @@ The repository is an HDRP project (PC). `Tools/mobile/to_urp.py` turns a throwaw
 ## Look
 HdrpLook, DayNightCycle and GraphicsEnhancer write HDRP-named volumes (`HdrpShim.cs`). `MobileLook` blends them and drives URP: exposure becomes post-exposure, the gradient lights the world (spherical harmonics and a 16 px reflection cube), mean free path becomes fog density.
 
+Baked light and its shadow mask are removed from the scenes (they were baked for a fixed sun and blacked out the ground past the shadow distance).
+
 ## Tiers (`MobileTier.cs`; the graphics preset is the tier)
 | | Low | Mid (2022 mid-range) | High (2022+ flagship) |
 |---|---|---|---|
