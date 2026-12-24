@@ -147,7 +147,9 @@ public abstract partial class Vehicle
     private void StepTrailer(float dt)
     {
         if (Trailer == null || dt <= 0f) return;
-        if (Trailer.Follow(TowPoint, yaw, Speed, steerSmooth, dt)) return;
+        // where the ball will be after this step (the body itself moves when physics runs), so there is no gap at speed
+        Vector3 ball = rb.position + rb.linearVelocity * dt + chassis.Rotation(yaw) * transform.InverseTransformPoint(TowPoint);
+        if (Trailer.Follow(ball, yaw, Speed, steerSmooth, dt)) return;
         Speed = 0f; chassis.Bump(0f);                                       // the trailer backed into something solid
         LastObstacleTime = Time.time;
     }

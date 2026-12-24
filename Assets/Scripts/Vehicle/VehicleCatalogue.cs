@@ -34,6 +34,20 @@ public class VehicleDef
     public float horn = 420f;
     public string colour = "#E8E2D2";     // stand-in paint
 
+    /// <summary>Numbers an entry left out: sensible ones, whatever the JSON reader made of them.</summary>
+    public void Fill()
+    {
+        if (string.IsNullOrEmpty(kind)) kind = "car";
+        if (string.IsNullOrEmpty(engineSound)) engineSound = "petrol";
+        if (string.IsNullOrEmpty(colour)) colour = "#E8E2D2";
+        Or(ref length, 4.6f); Or(ref width, 1.8f); Or(ref height, 1.6f); Or(ref wheelbase, length * 0.6f); Or(ref wheelRadius, 0.36f); Or(ref ride, 0.4f);
+        Or(ref mass, 1500f); Or(ref payload, 500f); Or(ref top, 100f); Or(ref reverse, 25f); Or(ref accel, 6f); Or(ref brake, 11f); Or(ref turn, 70f); Or(ref steer, 34f);
+        Or(ref fuel, 55f); Or(ref burn, 0.12f); Or(ref road, 1f); Or(ref loose, 1f); Or(ref spring, 12f); Or(ref camera, 7f); Or(ref horn, 420f);
+        if (gears < 1) gears = 5; if (seats < 1) seats = 2; if (level < 1) level = 1;
+        VehicleModel.ApplyManifest(this);
+    }
+    private static void Or(ref float v, float d) { if (!(v > 0f)) v = d; }
+
     public bool IsTrailer => kind == "trailer";
     public bool IsBike => kind == "bike";
     public bool Open => kind == "bike" || kind == "tuktuk";
@@ -69,6 +83,7 @@ public static class VehicleCatalogue
             foreach (var d in f.vehicles)
             {
                 if (d == null || string.IsNullOrEmpty(d.id)) continue;
+                d.Fill();
                 if (byId.TryGetValue(d.id, out var old)) all[all.IndexOf(old)] = d; else all.Add(d);
                 byId[d.id] = d;
             }

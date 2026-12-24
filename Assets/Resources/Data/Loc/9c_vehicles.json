@@ -142,7 +142,11 @@
   },
   {
    "en": "The dealership and the farm shop sell pickups, trucks, cars and a trailer as your farm level grows. Any vehicle with room loads at the loading bay and sells at the selling points. [C] changes the camera and the mouse looks around, [H] horn, [L] lights, [U] radio, [B] hitches the trailer when its drawbar is behind you. [R] puts you back on the road. Sell a vehicle from the Vehicles tab.",
-   "ar": "المعرض ومتجر المزرعة يبيعون البيك أب والشاحنات والسيارات ومقطورة كلما ارتفع مستوى مزرعتك. أي مركبة فيها مكان تحمّل من منطقة التحميل وتبيع في نقاط البيع. [C] يغير الكاميرا والفأرة تلف النظر، [H] البوري، [L] الأنوار، [U] الراديو، [B] يربط المقطورة إذا كان ذراعها خلفك. [R] يرجعك إلى الطريق. بيع المركبة من صفحة المركبات."
+   "ar": "المعرض ومتجر المزرعة يبيعون البيك أب والشاحنات والسيارات ومقطورة كلما ارتفع مستوى مزرعتك، أي مركبة فيها مكان تحمّل من منطقة التحميل وتبيع في نقاط البيع، [C] يغير الكاميرا والفأرة تلف النظر، [H] البوري، [L] الأنوار، [U] الراديو، [B] يربط المقطورة إذا كان ذراعها خلفك، [R] يرجعك إلى الطريق، بيع المركبة من صفحة المركبات"
+  },
+  {
+   "en": "Needs farm level {0}",
+   "ar": "يحتاج مستوى مزرعة {0}"
   }
  ]
 }

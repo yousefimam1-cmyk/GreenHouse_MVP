@@ -43,6 +43,7 @@ public class VehicleGarage : MonoBehaviour
                 id = "vehicle_" + def.id, category = Category,
                 name = () => def.Name,
                 detail = () => Detail(def),
+                info = () => def.Info + (FarmLevel.Instance != null && FarmLevel.Instance.Level < def.level ? "\n" + string.Format(Loc.Raw("Needs farm level {0}"), def.level) : ""),
                 price = () => def.price,
                 blockReason = () => Instance != null ? Instance.Block(def) : "Not available",
                 onBought = () => { if (Instance != null) Instance.Deliver(def); },

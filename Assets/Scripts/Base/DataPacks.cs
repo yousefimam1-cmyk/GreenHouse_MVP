@@ -52,6 +52,7 @@ public class ShopEntry
     public string category = "Other";            // English key, translated with Loc
     public Func<string> name;                   // already translated
     public Func<string> detail;                 // optional, e.g. "(2/4)"
+    public Func<string> info;                   // optional line(s) under the item, already translated
     public Func<int> price;                     // < 0 = not available / fully upgraded
     public Func<string> blockReason;            // optional: English Loc key when it can't be bought (e.g. "Pen is full")
     public Action onBought;

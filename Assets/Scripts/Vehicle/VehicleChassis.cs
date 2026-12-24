@@ -190,7 +190,6 @@ public sealed class VehicleChassis
             nu = Mathf.Max(u - G * dt, -40f);
             nx = x + (u + nu) * 0.5f * dt;
             Grounded = false;
-            if (nx <= 0f) { LandingImpact = -nu; }
         }
         else
         {
@@ -202,7 +201,7 @@ public sealed class VehicleChassis
             if (x > 0f && nu < fastest) { nu = fastest; nx = x + (u + nu) * 0.5f * dt; }
         }
         float low = -0.55f * rideHeight;                                      // bump stops
-        if (nx < low) { nx = Mathf.Min(low, x + 8f * dt); if (nx > low) nx = low; nu = Mathf.Max(nu, 0f); }
+        if (nx < low) { nx = Mathf.Min(low, x + 8f * dt); nu = Mathf.Max(nu, 0f); }
         Travel = nx;
         VerticalSpeed = nu + climb;
         float air = Grounded ? 1f : 0.25f;

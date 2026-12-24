@@ -333,7 +333,7 @@ public class VehicleVisuals : MonoBehaviour
         // dust on loose dry ground, more with speed
         var surf = v.SurfaceNow;
         bool loose = !v.SurfaceWet && (surf == DriveSurface.Sand || surf == DriveSurface.DirtRoad || surf == DriveSurface.Field);
-        DustRate = loose ? Mathf.Clamp01((Mathf.Abs(v.Speed) - 1.5f) / 9f) * (surf == DriveSurface.Sand ? 40f : 28f) : 0f;
+        DustRate = loose ? Mathf.Clamp01((Mathf.Abs(v.Speed) - 1.5f) / 9f) * (surf == DriveSurface.Sand ? 40f : 28f) * (1f + 0.6f * v.Skid) : 0f;
         var dem = dust.emission; dem.rateOverTime = DustRate;
 
         // The body on its springs: nose up under power, down under the brakes, out of the bend, a dip after a landing. The
