@@ -180,7 +180,7 @@ static class Program
         T.Check("Crops: mission 'plant alfalfa' done", mm.Current?.id == "crops_cure", mm.Current?.id);
         FC.Ripen(ap);
         float feed = eco.Feed, hay = eco.Stored("alfalfa"), nBefore = FarmSim.Summarize(ap).n;
-        FC.Whole(ap, FieldTool.Mower); FC.Whole(ap, FieldTool.Baler);
+        FC.Whole(ap, FieldTool.Mower); FC.Whole(ap, FieldTool.Baler); FieldBales.FetchAll();
         T.Check("Crops: alfalfa cut and baled stores hay (~12 t/ha fresh)", eco.Stored("alfalfa") > hay + 50f, (eco.Stored("alfalfa") - hay).ToString());
         T.Check("Crops: alfalfa hay adds animal feed", eco.Feed > feed + 5f, feed + " -> " + eco.Feed);
         T.Check("Crops: alfalfa regrows for the next cut", FC.Sown(ap) == ap.Cells && FC.Crop(ap) == "alfalfa" && ap.Get(FieldLayer.Growth, 0) > 0.5f && ap.Get(FieldLayer.Growth, 0) < 1f);
@@ -1182,6 +1182,7 @@ static class Program
         DriveTests.Run();      // driving feel, trailer, cameras, exits, catalogue, garage, traffic
         FrontEndTests.Run();   // title screen, main menu, Career slots + new-farm wizard, play modes, multiplayer screen
         WeatherTests.Run();   // rain, haboob, thunder, water, particle budget (Tests/Headless/WeatherTests.cs)
+        AnimalTests.Run();     // herds, gaits, petting, riding, wildlife (Tests/Headless/AnimalTests.cs)
         LookTests.Run();   // graphics makeover (Tests/Headless/LookTests.cs)
         WorldTests.Run();      // open world: terrain tiles, roads, places, selling at a place, land, map, waypoint, fast travel, Delta layout
         WorldMapTests.Run();   // the 4 x 4 km map: both regions, traffic, people, streaming (Tests/Headless/WorldMapTests.cs)
@@ -1360,7 +1361,7 @@ static class Program
         T.Check("Buy an Ardi goat", eco.TryBuy("goat"));
         FakeEngine.Run(1.5f);
         var camels = UnityEngine.Object.FindObjectsByType<FarmAnimal>(FindObjectsSortMode.None).Where(a => a.animalId == "camel").ToList();
-        T.Check("Camels appear in the pen (horse model tinted + hump)", camels.Count == 2 && camels[0].transform.Find("Hump") != null);
+        T.Check("Camels appear in the pen with their own model", camels.Count == 2 && camels.All(c => c.Body != null && c.Body.Species.id == "camel"));
         T.Check("Goat appears in the pen", UnityEngine.Object.FindObjectsByType<FarmAnimal>(FindObjectsSortMode.None).Count(a => a.animalId == "goat") == 1);
         T.Check("Mission 'own a camel' completes", mm.Current == null || mm.Current.id != "fish_camel", mm.Current?.id);
         T.SetProp(AnimalPen.Instance, "WaterLevel", 1f);
@@ -2726,7 +2727,7 @@ static class EgyptTests
         T.Check("Egypt: berseem sown (2 bags of the starting seed), story moves on", FC.Crop(p) == "berseem" && FC.Sown(p) == p.Cells && mm.Current?.id == "eg_cut", FC.Crop(p) + " " + FC.Sown(p) + " " + mm.Current?.id);
         float feed0 = eco.Feed, n0 = FarmSim.Summarize(p).n;
         FC.Ripen(p);
-        FC.Whole(p, FieldTool.Mower); FC.Whole(p, FieldTool.Baler);
+        FC.Whole(p, FieldTool.Mower); FC.Whole(p, FieldTool.Baler); FieldBales.FetchAll();
         T.Check("Egypt: a berseem cut feeds the animals, grows back and adds nitrogen", eco.Feed > feed0 && eco.Stored("berseem") > 20f && FC.Sown(p) == p.Cells && FC.Crop(p) == "berseem" && FarmSim.Summarize(p).n > n0 - 1f,
             eco.Feed + " " + eco.Stored("berseem") + " " + FC.Sown(p) + " n " + n0 + "->" + FarmSim.Summarize(p).n);
 

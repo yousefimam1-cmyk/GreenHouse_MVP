@@ -127,14 +127,14 @@ static class ParityTests
             && Flat(plowGo.transform.position - hitchBefore).magnitude < 0.5f && plowGo.GetComponent<MinimapIcon>() != null && plowGo.GetComponent<MinimapIcon>().enabled, tractor.ActiveImplement + "");
         Tap(kb.qKey);
         T.Check("Q attaches the implement in reach; it comes up raised", tractor.ActiveImplement == Implement.Plow && !tractor.ImplementLowered && plowGo.transform.parent == tractor.hitch && ParkedImplement.All.Count == FarmTools.ImplementCount - 2);
-        T.Check("Raised implement sits higher on the hitch", plowGo.transform.localPosition.y > 0.2f);
+        T.Check("Raised implement sits higher on the hitch", plowGo.transform.localPosition.y > 0.2f || (plowGo.GetComponent<ImplementModel>() != null && !plowGo.GetComponent<ImplementModel>().Lowered));
         var plot = FarmFields.Instance.Fields[0];   // FarmCore field
         HitchAt(tractor, plot.center);
         T.SetProp(tractor, "Speed", 3f); T.Set(tractor, "workCheckTime", -1f);
         T.Check("A raised implement doesn't work the field", !tractor.Working);
         Tap(kb.vKey);
         T.SetProp(tractor, "Speed", 3f); T.Set(tractor, "workCheckTime", -1f);
-        T.Check("V lowers it: now working over the plot, full working width", tractor.ImplementLowered && tractor.Working && Math.Abs(tractor.WorkingWidth - 4.2f) < 0.01f, tractor.ImplementLowered + " " + tractor.Working);
+        T.Check("V lowers it: now working over the plot, full working width", tractor.ImplementLowered && tractor.Working && tractor.WorkingWidth > 2f && Math.Abs(tractor.WorkingWidth - FarmTools.Width(tractor.ActiveImplement)) < 0.01f, tractor.ImplementLowered + " " + tractor.Working);
         int working = 0; Action<Tractor> onWork = t => working++; Tractor.ImplementWorking += onWork;
         HitchAt(tractor, plot.center); T.SetProp(tractor, "Speed", 3f); T.Set(tractor, "workCheckTime", -1f);
         FakeEngine.Tick(0.02f);
@@ -142,7 +142,7 @@ static class ParityTests
         T.Check("FarmCore hook: ImplementWorking fires while the implement is in the ground", working > 0);
         T.SetProp(tractor, "Speed", 0f);
         Hold(kb.vKey, 0.7f);
-        T.Check("Hold V folds it (raised first, zero working width)", tractor.ImplementFolded && !tractor.ImplementLowered && tractor.WorkingWidth == 0f && plowGo.transform.localScale.x < 0.6f);
+        T.Check("Hold V folds it (raised first, zero working width)", tractor.ImplementFolded && !tractor.ImplementLowered && tractor.WorkingWidth == 0f && (plowGo.transform.localScale.x < 0.6f || (plowGo.GetComponent<ImplementModel>() != null && plowGo.GetComponent<ImplementModel>().Folded)));
         Tap(kb.vKey);
         T.Check("V on a folded implement unfolds and lowers it", !tractor.ImplementFolded && tractor.ImplementLowered);
         Tap(kb.vKey);

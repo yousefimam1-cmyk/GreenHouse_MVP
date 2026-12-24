@@ -128,6 +128,7 @@ public static class Build
             if (fitSize <= 0f && entry.fit > 0f) fitSize = entry.fit;   // the pack's own units: scale to real-world size
         }
         FixPinkMaterials(go);
+        if (entry != null && entry.path != null && entry.path.StartsWith("Models/Vehicles/")) VehicleSkin.Dress(go, entry.path.Substring(entry.path.LastIndexOf('/') + 1), false);   // our own cars parked or driving in town
         // ---- graphics makeover: matte fur / wool / skin materials and shadows for animals and characters (ModelLook)
         ModelLook.Upgrade(go, name);
         foreach (var c in go.GetComponentsInChildren<Collider>(true)) Object.Destroy(c);

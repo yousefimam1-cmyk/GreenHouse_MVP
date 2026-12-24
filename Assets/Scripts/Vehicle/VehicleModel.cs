@@ -223,7 +223,7 @@ public class VehicleModel
         {
             headL = new Vector3(-in_, lampY, l), headR = new Vector3(in_, lampY, l),
             tailL = new Vector3(-in_, lampY + 0.05f, -l), tailR = new Vector3(in_, lampY + 0.05f, -l),
-            beacon = new Vector3(0f, groundY + d.height, 0f), noBeacon = d.kind != "truck",
+            beacon = new Vector3(0f, groundY + d.height, 0f), noBeacon = !(d.kind == "truck" || d.kind == "tractor" || d.kind == "combine" || d.id == "farm_pickup"),
             exhaust = new Vector3(w * 0.55f, groundY + 0.3f, -l), dust = new Vector3(0f, groundY + 0.15f, -l * 0.8f),
             lamp = Mathf.Clamp(d.width * 0.12f, 0.1f, 0.24f),
         };

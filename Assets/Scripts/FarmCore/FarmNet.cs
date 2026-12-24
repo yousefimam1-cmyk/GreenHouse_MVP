@@ -39,7 +39,7 @@ public static class FarmNet
     {
         if (!NetSession.IsClient) return;
         NetSession.Backend.SendToHost(NetProtocol.Make(FieldWork, NetProtocol.I((int)tool), V(a), V(b), NetProtocol.F(width), byHand ? "1" : "0", tractor ? "1" : "0",
-            NetProtocol.Clean(ctx.crop, 40), NetProtocol.Clean(ctx.product, 40), NetProtocol.I(ctx.density), NetProtocol.F(ctx.waterMm)), tool != FieldTool.None);
+            NetProtocol.Clean(ctx.crop, 40), NetProtocol.Clean(ctx.product, 40), NetProtocol.I(ctx.density), NetProtocol.F(ctx.waterMm), V(ctx.prevDir)), tool != FieldTool.None);
     }
 
     /// <summary>E on a field on a client: the host does the next hand job at that point (tool None, by hand).</summary>
@@ -79,6 +79,7 @@ public static class FarmNet
             ctx.density = Mathf.Clamp(NetProtocol.PI(NetProtocol.Field(p, 9)), 0, 2);
             float mm = NetProtocol.PF(NetProtocol.Field(p, 10));
             if (mm > 0f) ctx.waterMm = Mathf.Min(mm, 40f);
+            ctx.prevDir = PV(NetProtocol.Field(p, 11));
             if (byHand)
             {
                 var f = ff.FieldAt(a, 0.5f);

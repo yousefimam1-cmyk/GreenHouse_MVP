@@ -47,6 +47,11 @@ public abstract partial class Vehicle : Interactable
     public Transform exitPoint;
 
     public bool IsDriving { get; private set; }
+    /// <summary>Pedals and wheel from a hired driver (FarmCore FieldDriver) while nobody sits in it.</summary>
+    public struct PilotInput { public float throttle, steer; public bool brake; }
+    public System.Func<Vehicle, float, PilotInput> AutoPilot;
+    /// <summary>Somebody drives: the player, or a hired driver.</summary>
+    public bool Operated => IsDriving || (AutoPilot != null && !RemoteDriven);
     public float Speed { get; protected set; }
     /// <summary>Raw driver input of the last step (lights and visuals): throttle -1..1, brake held.</summary>
     public float ThrottleInput { get; private set; }
@@ -401,7 +406,8 @@ public abstract partial class Vehicle : Interactable
         throttle = Mathf.Clamp(throttle, -1f, 1f);
         steer = GameSettings.ShapeSteer(Mathf.Clamp(steer, -1f, 1f));   // Settings > Controls: dead zone, steering sensitivity
         float dt = Time.fixedDeltaTime;
-        if (Asleep()) { rb.linearVelocity = Vector3.zero; return; }
+        if (AutoPilot == null && Asleep()) { rb.linearVelocity = Vector3.zero; return; }
+        if (!IsDriving && AutoPilot != null) { var p = AutoPilot(this, dt); throttle = p.throttle; steer = p.steer; brake = p.brake; }
         StepDrive(throttle, steer, brake, dt);
 
         Vector3 pos = rb.position;
@@ -508,12 +514,12 @@ public abstract partial class Vehicle : Interactable
     public void StepDrive(float throttle, float steer, bool brake, float dt)
     {
         SyncDrive(dt);
-        if (!IsDriving) { throttle = 0f; steer = 0f; brake = false; }
+        if (!Operated) { throttle = 0f; steer = 0f; brake = false; }
         ThrottleInput = throttle; BrakeInput = brake;
-        if (IsDriving && throttle > 0.05f && !drive.EngineOn && GameSettings.AutoEngineStart && Fuel > 0f) drive.StartEngine(false);
+        if (Operated && throttle > 0.05f && !drive.EngineOn && GameSettings.AutoEngineStart && Fuel > 0f) drive.StartEngine(false);
         throttle = Assist.ApplyThrottle(throttle, brake, Speed, dt);
         float fuel = Fuel;
-        Speed = drive.Step(Speed, throttle, brake, IsDriving, dt, ref fuel);
+        Speed = drive.Step(Speed, throttle, brake, Operated, dt, ref fuel);
         Fuel = fuel;
 
         steer = Assist.Steer(steer, transform.position, yaw, Speed);
