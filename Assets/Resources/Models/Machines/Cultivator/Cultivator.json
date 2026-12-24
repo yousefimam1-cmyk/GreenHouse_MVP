@@ -1,0 +1,190 @@
+{
+ "id": "Cultivator",
+ "maker_en": "Barseem",
+ "maker_ar": "برسيم",
+ "model_en": "Tine 13",
+ "model_ar": "حرّاث ١٣",
+ "cls": "spring tine cultivator with roller",
+ "tool": "Cultivator",
+ "working_width": 3.0,
+ "size": [
+  3.08,
+  1.61,
+  2.21
+ ],
+ "ground_y": -0.75,
+ "triangles": {
+  "lod0": 7928,
+  "lod1": 6214,
+  "lod2": 2208
+ },
+ "parts": {
+  "Body": {
+   "parent": "Cultivator",
+   "pivot": [
+    -0.0,
+    -0.75,
+    -0.0
+   ],
+   "move": "fixed"
+  },
+  "Wing_L": {
+   "parent": "Body",
+   "pivot": [
+    -0.92,
+    -0.1,
+    -0.0
+   ],
+   "move": "fold Z 0..-95"
+  },
+  "Wing_R": {
+   "parent": "Body",
+   "pivot": [
+    0.92,
+    -0.1,
+    -0.0
+   ],
+   "move": "fold Z 0..95"
+  },
+  "Ram_Wing_L_Barrel": {
+   "parent": "Body",
+   "pivot": [
+    -0.3,
+    0.19,
+    -0.86
+   ],
+   "move": "aim at Ram_Wing_L_Rod"
+  },
+  "Ram_Wing_L_Rod": {
+   "parent": "Wing_L",
+   "pivot": [
+    -1.02,
+    0.01,
+    -0.86
+   ],
+   "move": "aim at Ram_Wing_L_Barrel"
+  },
+  "Ram_Wing_R_Barrel": {
+   "parent": "Body",
+   "pivot": [
+    0.3,
+    0.19,
+    -0.86
+   ],
+   "move": "aim at Ram_Wing_R_Rod"
+  },
+  "Ram_Wing_R_Rod": {
+   "parent": "Wing_R",
+   "pivot": [
+    1.02,
+    0.01,
+    -0.86
+   ],
+   "move": "aim at Ram_Wing_R_Barrel"
+  },
+  "RollerArm": {
+   "parent": "Body",
+   "pivot": [
+    -0.0,
+    -0.15,
+    -1.34
+   ],
+   "move": "depth X +-12"
+  },
+  "Roller": {
+   "parent": "RollerArm",
+   "pivot": [
+    -0.0,
+    -0.56,
+    -1.95
+   ],
+   "move": "spin X"
+  }
+ },
+ "anchors": {
+  "Anchor_Hitch": [
+   0,
+   0.0,
+   0
+  ],
+  "Anchor_TopLink": [
+   0,
+   0.63,
+   -0.05
+  ],
+  "Work_L": [
+   -1.5,
+   -0.75,
+   -0.86
+  ],
+  "Work_R": [
+   1.5,
+   -0.75,
+   -0.86
+  ]
+ },
+ "poses": {
+  "raised": {
+   "Body": {
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": 0.0,
+    "offset": [
+     0.0,
+     0.42,
+     0.0
+    ]
+   },
+   "Wing_L": {
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "degrees": 95.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Wing_R": {
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "degrees": 95.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "colliders": [
+  {
+   "name": "Col_Body",
+   "center": [
+    0,
+    -0.25,
+    -1.0
+   ],
+   "size": [
+    3.0,
+    0.7,
+    1.9
+   ]
+  }
+ ],
+ "materials": {
+  "MAtlas": "Shared/Machines_{Albedo,Mask,Normal,Tint}",
+  "others": "VGlass VLampHead VLampTail VLampAmber as in VEHICLES.md"
+ },
+ "lod": "nodes ending _L1 / _L2; Col_* not rendered",
+ "axes": "x right, y up, z forward (Unity), metres; rest pose of the FBX = working; pose = localRotation about axis, localPosition += offset"
+}
