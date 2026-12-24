@@ -3,6 +3,7 @@
 apk=$1; out=$2; mkdir -p "$out"; pkg=com.almadarek.mazraa
 adb wait-for-device
 echo "abis: $(adb shell getprop ro.product.cpu.abilist)  android: $(adb shell getprop ro.build.version.release)" | tee "$out/smoke.txt"
+adb shell settings put secure immersive_mode_confirmations confirmed; adb shell settings put global hide_error_dialogs 1
 adb logcat -G 16M; adb logcat -c
 timeout 600 adb install -r -g "$apk" 2>&1 | tee -a "$out/smoke.txt"
 adb shell pm path $pkg | grep -q package: || { echo "::error::not installed"; exit 1; }
@@ -19,6 +20,7 @@ for i in $(seq 1 24); do
   # wake the title screen and press in the middle once it has had time to load
   [ $i -eq 9 ] && adb shell input tap 1200 540
 done
+adb shell 'cat /data/anr/* 2>/dev/null' | head -200 > "$out/anr.txt"
 adb shell dumpsys meminfo $pkg > "$out/meminfo.txt" 2>&1
 adb logcat -d > "$out/logcat.txt"
 grep -E ' (Unity|CRASH|DEBUG|AndroidRuntime|ActivityManager|ActivityTaskManager|libc)( |:)' "$out/logcat.txt" | grep -vE 'broadcast|Start proc' > "$out/unity.txt"

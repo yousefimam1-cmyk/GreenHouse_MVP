@@ -10,10 +10,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: 30, patch: yes }
-          - { api: 33, patch: no }
-          - { api: 34, patch: no }
-          - { api: 35, patch: no }
+          - { api: 30, patch: true }
+          - { api: 34, patch: true }
+          - { api: 35, patch: false }
+          - { api: 36, patch: false }
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: Tools/android }
