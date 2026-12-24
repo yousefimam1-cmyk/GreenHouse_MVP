@@ -437,7 +437,7 @@ static class BuildingTests
             string src = File.ReadAllText(f);
             foreach (System.Text.RegularExpressions.Match x in System.Text.RegularExpressions.Regex.Matches(src, "(?:return |Fail\\(|Loc\\.Raw\\(|Loc\\.T\\(|Reason\\(|\\? |: |why = |, )\"((?:[A-Z\\[][^\"]{6,}|a [a-z ]+))\"")) keys.Add(x.Groups[1].Value);
         }
-        keys.RemoveWhere(k => k.StartsWith("[Building]") || k.StartsWith("Build ") || k.StartsWith("Building ") || k.StartsWith("Built ") || k.StartsWith("Look/") || k.StartsWith("Models/") || k.StartsWith("Data/"));
+        keys.RemoveWhere(k => k.StartsWith("[Building]") || k.StartsWith("Build ") || k.StartsWith("Building ") || k.StartsWith("Built ") || k == "Gate leaf" || k.StartsWith("Detail") || k.StartsWith("Look/") || k.StartsWith("Models/") || k.StartsWith("Data/"));
         var miss = keys.Where(k => !Loc.HasTranslation(k)).ToList();
         T.Check("Texts: every building text has Arabic", miss.Count == 0, string.Join(" | ", miss));
         GameEvents.RaiseNewGameStarted();

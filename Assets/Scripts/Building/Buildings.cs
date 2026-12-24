@@ -86,7 +86,7 @@ public class Buildings : MonoBehaviour
     {
         if (Site == null || region == null || NetSession.IsClient || savedVersion == Site.Version) return;
         savedVersion = Site.Version;
-        SaveData.SetString(Key(region), BuildCodec.Encode(Site.Pieces.Values));
+        SaveData.SetString(Key(region), BuildCodec.Encode(Site.Ordered()));
         SaveData.Save();
     }
 

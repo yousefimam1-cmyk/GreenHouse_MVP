@@ -598,6 +598,9 @@ public class BuildSite
         undo.Clear(); redo.Clear(); NextUid = 1;
     }
 
+    /// <summary>All parts by id: the same farm always gives the same text.</summary>
+    public List<BuildPiece> Ordered() { var l = new List<BuildPiece>(Pieces.Values); l.Sort((a, b) => a.uid.CompareTo(b.uid)); return l; }
+
     private void Record(string who, Op op)
     {
         if (!undo.TryGetValue(who, out var l)) undo[who] = l = new List<Op>();

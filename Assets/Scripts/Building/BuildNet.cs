@@ -97,7 +97,7 @@ public static class BuildNet
 
     // ------------------------------------------------------------------ state: whole, and small changes
 
-    public static string Capture() => Buildings.Instance == null ? "" : BuildCodec.Encode(Buildings.Instance.Site.Pieces.Values) + "|" + Buildings.Instance.CampsOwned();
+    public static string Capture() => Buildings.Instance == null ? "" : BuildCodec.Encode(Buildings.Instance.Site.Ordered()) + "|" + Buildings.Instance.CampsOwned();
 
     /// <summary>Make the buildings equal to a captured state; the same state twice changes nothing.</summary>
     public static bool Apply(string data)
