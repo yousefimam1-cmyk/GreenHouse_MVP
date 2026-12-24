@@ -3676,6 +3676,7 @@ static class MarketTests
         if (!mill.owned) eco.TryBuy("proc_mill");
         T.Check("Production: flour mill built", mill.owned);
         T.Check("Production: Production page lists buildings with input, output, rate and running cost", EconomyPages.ProductionText(0, 0).Contains("Flour mill") && EconomyPages.ProductionText(0, 0).Contains("running cost"));
+        eco.TakeGood("wheat", eco.Stored("wheat"));   // whatever the earlier field tests left
         float wheat0 = eco.Stored("wheat");
         eco.AddGood("wheat", 100f);
         float moved = yard.Supply(mill);
@@ -3686,7 +3687,7 @@ static class MarketTests
         FakeEngine.Run(52f, 0.5f);
         T.Check("Production: one batch later 16 kg of flour in the output store", Math.Abs(mill.OutTotal - 16f) < 0.01f, mill.OutTotal + "");
         FakeEngine.Run(51f * (float)Math.Ceiling(load / 20f), 0.5f);
-        T.Check("Production: inputs converted over time into flour (20 -> 16)", mill.InTotal < 0.01f && !mill.busy && Math.Abs(mill.OutTotal - load * 0.8f) < 0.2f, mill.InTotal + " -> " + mill.OutTotal);
+        T.Check("Production: inputs converted over time into flour (20 -> 16)", mill.InTotal < 0.01f && !mill.busy && Math.Abs(mill.OutTotal - load * 0.8f) < 0.2f, load + ": " + mill.InTotal + " -> " + mill.OutTotal + " busy " + mill.busy);
         float flour0 = eco.Stored("flour");
         float collected = yard.Collect(mill);
         T.Check("Production: collect moves outputs to farm storage", Math.Abs(eco.Stored("flour") - flour0 - collected) < 0.01f && collected > 70f && mill.OutTotal == 0f);
