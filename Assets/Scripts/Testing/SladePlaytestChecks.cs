@@ -43,6 +43,21 @@ public partial class SladePlaytest
         var cam = Camera.main; if (cam == null || !cam.isActiveAndEnabled || GameMenu.IsOpen || UiOpen || CutsceneDirector.Busy) return;
         string what = Blocked(cam, 0.45f, 0.7f); if (what != null) AddIssue("camera-inside", "the player's view is filled by " + what + " in " + lastShot);
     }
+    private readonly HashSet<string> visibleDone = new HashSet<string>();
+    /// <summary>A thing with an [E] prompt that nobody can see is a trap (the well's prompt was shown over empty sand).</summary>
+    private void CheckVisible(Component target, string name)
+    {
+        if (target == null || target is FarmFieldObject || !visibleDone.Add(name)) return;
+        var b = new System.Text.StringBuilder(); int shown = 0;
+        foreach (var r in target.GetComponentsInChildren<Renderer>(true))
+        {
+            var mf = r.GetComponent<MeshFilter>(); int v = mf != null ? (mf.sharedMesh != null ? mf.sharedMesh.vertexCount : 0) : r is SkinnedMeshRenderer ? 1 : 0;
+            bool on = r.enabled && r.gameObject.activeInHierarchy && !r.forceRenderingOff && v > 0; if (on) shown++;
+            if (b.Length < 500) b.Append(" | " + r.name + (on ? "" : " OFF") + " " + v + " verts, size " + V(r.bounds.size) + " at " + V(r.bounds.center) + ", seen " + r.isVisible + ", " + (r.sharedMaterial != null ? r.sharedMaterial.name + " [" + r.sharedMaterial.shader.name + "]" : "no material"));
+        }
+        if (Vehicle.Current == null) Note(name + " at " + V(target.transform.position) + ", player eye " + (Camera.main != null ? V(Camera.main.transform.position) + " looks " + V(Camera.main.transform.forward) : "") + ": " + shown + " visible parts" + b);
+        if (shown == 0) AddIssue("invisible", name + " has a prompt but nothing to see at " + V(target.transform.position));
+    }
     /// <summary>A film shot must show its subject: not a wall or a pane right in front of the lens.</summary>
     private void CheckFilmShot(Camera cam, string name)
     {

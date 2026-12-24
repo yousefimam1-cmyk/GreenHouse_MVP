@@ -185,7 +185,8 @@ public partial class SladePlaytest
     private IEnumerator Use(Component target, string name, string shotName = null)
     {
         yield return GoTo(target, name);
-        if (shotName != null) yield return Shot(shotName);
+        if (shotName != null) { yield return Shot(shotName); Vector3 c = target.transform.position + Vector3.up; yield return Tour(shotName + "_from_outside", c + new Vector3(4f, 1.8f, -4f), c); }
+        CheckVisible(target, name);
         if (!canUse) Fail("no [E] prompt at " + name + " (prompt: " + (InteractionController.CurrentPrompt ?? "none") + ")");
         Note("prompt: " + Snip(InteractionController.CurrentPrompt));
         yield return Press(Key.E); yield return Frames(4);

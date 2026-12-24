@@ -128,7 +128,7 @@ public partial class SladePlaytest : MonoBehaviour
 
     /// <summary>Kinds that make a step fail even when it did its job. The others (stuck, floating, under-ground) are suspects: look at the picture.</summary>
     private static readonly string[] Hard = { "exception", "error", "pink", "black-picture", "white-picture", "flat-picture", "camera-inside", "film-blocked", "material", "terrain-material", "ui-overlap", "ui-off-screen", "ui-truncated",
-        "ui-text-taller-than-box", "ui-text-wider-than-box", "missing-glyph", "wrong-currency", "nan", "fell-through", "wedged", "not-translated", "feel" };
+        "ui-text-taller-than-box", "ui-text-wider-than-box", "missing-glyph", "wrong-currency", "nan", "fell-through", "wedged", "invisible", "wheel", "not-translated", "feel" };
 
     private void AddIssue(string kind, string detail)
     {
