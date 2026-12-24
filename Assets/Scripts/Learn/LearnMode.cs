@@ -232,6 +232,6 @@ public class LearnMode : MonoBehaviour
         }
         lines.Add("");
         lines.Add("0  " + Loc.Raw("Share play stats (saved only on this computer)") + ": " + Loc.Raw(CozyAnalytics.OptIn ? "On" : "Off"));
-        Panel.Show(Loc.Raw("Learn") + "  " + UnlockedCount + "/" + Cards.Count, lines, GameInput.UsingGamepad ? Loc.Raw("[Up/Down] card   [1] quiz   [0] stats   [K/Esc] close").Replace("[1]", "[" + Glyphs.PadLabel(Glyphs.Pad.South) + "]") : Loc.Raw("[Up/Down] card   [1] quiz   [0] stats   [K/Esc] close"));
+        Panel.Show(Loc.Raw("Learn") + "  " + UnlockedCount + "/" + Cards.Count, lines, GameInput.UsingGamepad ? Loc.Raw("[Up/Down] card   [1] quiz   [0] stats   [K/Esc] close").Replace("[1]", "[" + KeyPrompt.Plain(Glyphs.PadLabel(Glyphs.Pad.South)) + "]") : Loc.Raw("[Up/Down] card   [1] quiz   [0] stats   [K/Esc] close"));
     }
 }

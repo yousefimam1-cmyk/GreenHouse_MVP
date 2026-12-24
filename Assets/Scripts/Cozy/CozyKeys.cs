@@ -67,9 +67,9 @@ public static class CozyKeys
             if (text.StartsWith(n + "  ") || text.StartsWith(n + ")  ")) return key + text.Substring(text.IndexOf(' '));
             text = text.Replace("[" + n + "]", key);
         }
-        if (text.StartsWith("0  ")) return "[" + Glyphs.PadLabel(Glyphs.Pad.West) + "]" + text.Substring(1);
-        string ends = "[" + Pad(1) + Pad(2) + Pad(3) + "]", back = "[" + Glyphs.PadLabel(Glyphs.Pad.East) + "]";
-        return text.Replace("[1-3]", ends).Replace("[0]", "[" + Glyphs.PadLabel(Glyphs.Pad.West) + "]").Replace("[Up/Down]", "[" + Glyphs.PadLabel(Glyphs.Pad.LStick) + "]")
+        if (text.StartsWith("0  ")) return "[" + KeyPrompt.Plain(Glyphs.PadLabel(Glyphs.Pad.West)) + "]" + text.Substring(1);
+        string ends = "[" + Pad(1) + Pad(2) + Pad(3) + "]", back = "[" + KeyPrompt.Plain(Glyphs.PadLabel(Glyphs.Pad.East)) + "]";
+        return text.Replace("[1-3]", ends).Replace("[0]", "[" + KeyPrompt.Plain(Glyphs.PadLabel(Glyphs.Pad.West)) + "]").Replace("[Up/Down]", "[" + KeyPrompt.Plain(Glyphs.PadLabel(Glyphs.Pad.LStick)) + "]")
             .Replace("[C/Esc]", back).Replace("[K/Esc]", back).Replace("[J/Esc]", back).Replace("[E/Esc]", back).Replace("[U]", back).Replace("[Esc]", back);
     }
 
