@@ -525,11 +525,12 @@ namespace UnityEngine
         public static void LogError(object o) => FakeEngine.Errors.Add("" + o);
     }
     public enum RuntimePlatform { WindowsPlayer, WebGLPlayer, LinuxEditor }
+    public enum SystemLanguage { Arabic = 1, English = 10 }
     public static class Application
     { public static bool isPlaying => true;
         public static string persistentDataPath => FakeEngine.PersistentPath;
         public static RuntimePlatform platform => RuntimePlatform.LinuxEditor;
-        public static bool isEditor => true;
+        public static bool isEditor => true; public static bool isFocused = true, runInBackground; public static SystemLanguage systemLanguage = SystemLanguage.English;
         public static string version => "0.9.0";
         public static void Quit() { }
         public static string LastUrl;

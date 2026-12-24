@@ -265,7 +265,7 @@ public static class Loc
     }
 
     /// <summary>Restore the language the player chose last time.</summary>
-    public static void LoadSaved() => SetLanguage((Language)Mathf.Clamp(SaveData.GetInt(PrefKey, 0), 0, 1));
+    public static void LoadSaved() => SetLanguage((Language)Mathf.Clamp(SaveData.GetInt(PrefKey, Application.systemLanguage == SystemLanguage.Arabic ? 1 : 0), 0, 1));   // first start: the language of the computer
 
     public static void SetLanguage(Language lang)
     {

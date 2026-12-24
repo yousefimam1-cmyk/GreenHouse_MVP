@@ -25,7 +25,7 @@ public class MusicDirector : MonoBehaviour
     private int pendingRank;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() => Instance = null;
+    private static void ResetStatics() { Instance = null; online = false; }
 
     /// <summary>Make it if it does not exist yet. Safe to call from every scene, every time.</summary>
     public static MusicDirector Ensure()
@@ -68,6 +68,15 @@ public class MusicDirector : MonoBehaviour
     // Losing the window mutes the game (Settings > Sound > Mute in the background).
     private void OnApplicationFocus(bool focused) => MazraaAudio.SetFocus(focused);
 
+    /// <summary>In co-op the game goes on in the background (a host that stands still freezes everyone); alone it pauses.</summary>
+    private static void KeepRunning()
+    {
+        if (NetSession.IsOnline == online) return;
+        online = NetSession.IsOnline;
+        Application.runInBackground = online;
+    }
+    private static bool online;
+
     // ------------------------------------------------------------------ stingers
     private void OnGoal(MissionDef m) => Sting("sting_goal", 1);
     private void OnHarvest(Cropbed bed, float kg) { if (GameManager.Instance != null && GameManager.Instance.HarvestCount == 1) Sting("sting_harvest", 2); }
@@ -103,6 +112,7 @@ public class MusicDirector : MonoBehaviour
     /// <summary>One step (real seconds: the score goes on under the pause menu).</summary>
     public void Tick(float dt)
     {
+        KeepRunning();
         MazraaAudio.StepDuck(dt);
         Cue = Read(dt);
         string start = Brain.Step(dt, Cue, music.isPlaying, GameSettings.MusicOften);
