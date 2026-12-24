@@ -81,9 +81,9 @@ public class FarmProjects : MonoBehaviour
     private void FilterShop()
     {
         shopFor = Regions.CurrentId;
+        ShopCatalog.Entries.RemoveAll(e => e.category == "Projects");   // also those a farm before this one left behind
         for (int i = 0; i < entries.Count; i++)
         {
-            ShopCatalog.Entries.Remove(entries[i]);
             if (Regions.Allows(Data.projects[i].regions)) ShopCatalog.Register(entries[i]);
         }
     }
