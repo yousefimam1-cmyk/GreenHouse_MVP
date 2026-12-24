@@ -1182,6 +1182,7 @@ static class Program
         DriveTests.Run();      // driving feel, trailer, cameras, exits, catalogue, garage, traffic
         FrontEndTests.Run();   // title screen, main menu, Career slots + new-farm wizard, play modes, multiplayer screen
         WeatherTests.Run();   // rain, haboob, thunder, water, particle budget (Tests/Headless/WeatherTests.cs)
+        AnimalTests.Run();     // herds, gaits, petting, riding, wildlife (Tests/Headless/AnimalTests.cs)
         LookTests.Run();   // graphics makeover (Tests/Headless/LookTests.cs)
         WorldTests.Run();      // open world: terrain tiles, roads, places, selling at a place, land, map, waypoint, fast travel, Delta layout
         WorldMapTests.Run();   // the 4 x 4 km map: both regions, traffic, people, streaming (Tests/Headless/WorldMapTests.cs)
@@ -1360,7 +1361,7 @@ static class Program
         T.Check("Buy an Ardi goat", eco.TryBuy("goat"));
         FakeEngine.Run(1.5f);
         var camels = UnityEngine.Object.FindObjectsByType<FarmAnimal>(FindObjectsSortMode.None).Where(a => a.animalId == "camel").ToList();
-        T.Check("Camels appear in the pen (horse model tinted + hump)", camels.Count == 2 && camels[0].transform.Find("Hump") != null);
+        T.Check("Camels appear in the pen with their own model", camels.Count == 2 && camels.All(c => c.Body != null && c.Body.Species.id == "camel"));
         T.Check("Goat appears in the pen", UnityEngine.Object.FindObjectsByType<FarmAnimal>(FindObjectsSortMode.None).Count(a => a.animalId == "goat") == 1);
         T.Check("Mission 'own a camel' completes", mm.Current == null || mm.Current.id != "fish_camel", mm.Current?.id);
         T.SetProp(AnimalPen.Instance, "WaterLevel", 1f);

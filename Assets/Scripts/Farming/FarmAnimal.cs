@@ -1,15 +1,20 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Simple wandering animal with a procedural low-poly body (or Resources/Models/&lt;id&gt; if present).</summary>
+/// <summary>
+/// One animal of the pen: its body (AnimalBody: Resources/Models/Animals; older models or primitives when that is missing)
+/// and its link to the herd (HerdSim in AnimalPen decides where it goes and what it does; this only carries it out).
+/// </summary>
 public class FarmAnimal : MonoBehaviour
 {
     public string animalId;
     public AnimalPen pen;
     /// <summary>HerdManager record of this animal (0 = not linked yet).</summary>
     public int uid;
-    private Vector3 target;
-    private float wait;
+    /// <summary>The new animal model, or null when this kind has none yet.</summary>
+    public AnimalBody Body { get; private set; }
+    /// <summary>This animal in the pen's herd logic.</summary>
+    public HerdAgent Agent { get; private set; }
     private float speed;
     private Transform head;
     private readonly List<Transform> legs = new List<Transform>();
@@ -25,7 +30,8 @@ public class FarmAnimal : MonoBehaviour
         root.transform.rotation = Quaternion.Euler(0, Random.Range(0f, 360f), 0);
         var a = root.AddComponent<FarmAnimal>();
         a.animalId = id; a.pen = pen;
-        if (CustomBody == null || !CustomBody(a))
+        a.Body = AnimalBody.TryAttach(root, id, a.GetHashCode() & 0xffff);
+        if (a.Body == null && (CustomBody == null || !CustomBody(a)))
         {
             float fit = id == "cow" ? 2.2f : id == "sheep" ? 1.3f : 0.55f;
             var model = Build.TryModel(id, root.transform, fit, 0f);
@@ -33,9 +39,24 @@ public class FarmAnimal : MonoBehaviour
             else { a.SetupAnimation(model); if (a.anim == null) { a.bob = model.transform; a.bobPos = a.bob.localPosition; a.bobRot = a.bob.localRotation; } }
         }
         a.speed = id == "chicken" ? 1.1f : id == "sheep" ? 0.8f : 0.6f;
-        a.PickTarget();
+        if (pen != null) a.Agent = pen.Join(a);
         return a;
     }
+
+    /// <summary>HerdManager gave this body its record: the same animal always looks the same, is as big as its age and knows you.</summary>
+    public void Link(AnimalRecord r)
+    {
+        uid = r != null ? r.uid : 0;
+        if (r == null) return;
+        if (Body != null) Body.SetCoat(Body.Species.Coat(r.uid, AnimalBody.Delta));
+        grow = r.Adult ? 1f : Mathf.Lerp(0.5f, 1f, r.ageDays / Mathf.Max(1f, SpeciesTraits.Get(r.species).maturity));
+        recordAge = r.ageDays; transform.localScale = Vector3.one * grow;
+        if (Agent != null) { Agent.scale = grow; Agent.trust = r.trust; }
+        AnimalCare.Prepare(this);
+    }
+    private int recordAge = -1;
+    /// <summary>A day older: young ones grow with their record.</summary>
+    public void Aged(AnimalRecord r) { if (r != null && r.ageDays != recordAge) Link(r); else if (r != null && Agent != null) Agent.trust = r.trust; }
 
     private void BuildBody()
     {
@@ -124,37 +145,38 @@ public class FarmAnimal : MonoBehaviour
     /// <summary>Newborn: starts small and grows to full size over about two in-game days.</summary>
     public void MakeBaby() { grow = 0.55f; transform.localScale = Vector3.one * grow; }
 
-    private void PickTarget()
+    // bumped or startled (BumpReaction moves the object itself meanwhile): the herd keeps the place it ends up in
+    private void OnDisable() { if (Agent != null) Agent.doing = AnimalDoing.Held; }
+    private void OnEnable()
     {
-        target = pen != null ? pen.RandomPoint() : transform.position;
-        wait = Random.Range(1.5f, 6f);
+        if (Agent == null || pen == null) return;
+        Vector3 p = pen.transform.InverseTransformPoint(transform.position); p.y = 0f; Agent.pos = p;
+        Agent.heading = Mathf.DeltaAngle(pen.transform.eulerAngles.y, transform.eulerAngles.y); Agent.doing = AnimalDoing.Idle; Agent.timer = 0.5f; Agent.speed = 0f; Agent.arrived = true;
     }
+    private void OnDestroy() { if (pen != null) pen.Leave(this); }
 
-    private float farTime;
+    private float groundY, groundTimer; private bool grounded;
+
+    /// <summary>Put the body where the herd logic has the animal.</summary>
     private void Update()
     {
-        float dt = FarTick.Dt(ref farTime, transform.position, GetInstanceID());
-        if (dt <= 0f) return;
-        if (grow < 1f)
+        float dt = Time.deltaTime;
+        if (grow < 1f && recordAge < 0)
         {
             float day = WorldClock.Instance != null ? WorldClock.Instance.secondsPerDay : 360f;
             grow = Mathf.Min(1f, grow + dt / (day * 2f) * 0.45f);
-            transform.localScale = Vector3.one * grow;
+            transform.localScale = Vector3.one * grow; if (Agent != null) Agent.scale = grow;
         }
-        Vector3 to = target - transform.position; to.y = 0f;
-        bool walking = wait <= 0f && to.magnitude > 0.3f;
-        if (wait > 0f) wait -= dt;
-        else if (to.magnitude <= 0.3f) PickTarget();
-
-        if (walking)
-        {
-            Quaternion look = Quaternion.LookRotation(to.normalized);
-            transform.rotation = Quaternion.RotateTowards(transform.rotation, look, 120f * dt);
-            Vector3 p = transform.position + transform.forward * speed * dt;
-            transform.position = Build.OnGround(p);
-            walkPhase += dt * speed * 7f;
-        }
-        if (anim != null) Play(walking ? (walkClip ?? idleClip) : (pen != null && pen.HasFeed && eatClip != null && Time.time % 9f > 6f ? eatClip : idleClip));
+        if (Agent == null || pen == null) return;
+        if (Agent.doing == AnimalDoing.Held) return;
+        bool walking = Agent.Moving;
+        Vector3 w = pen.transform.TransformPoint(Agent.pos);
+        if (!grounded || (walking && (groundTimer -= dt) <= 0f)) { groundTimer = 0.12f; float y = Build.OnGround(w).y; groundY = y; if (!grounded) w.y = y; else w.y = transform.position.y; grounded = true; }
+        w.y = Mathf.Lerp(transform.position.y, groundY, 1f - Mathf.Exp(-dt * 10f)); if (Mathf.Abs(w.y - groundY) > 1f) w.y = groundY;
+        transform.SetPositionAndRotation(w, Quaternion.Euler(0f, pen.transform.eulerAngles.y + Agent.heading, 0f));
+        if (Body != null) { Body.Apply(Agent, pen.PlayerHasFeed); return; }
+        if (walking) walkPhase += dt * Mathf.Max(Agent.speed, speed) * 7f;
+        if (anim != null) Play(walking ? (walkClip ?? idleClip) : (eatClip != null && Agent.arrived && (Agent.doing == AnimalDoing.Eat || Agent.doing == AnimalDoing.Graze) ? eatClip : idleClip));
         if (bob != null)
         {
             float g = walking ? Mathf.Sin(walkPhase) : 0f;

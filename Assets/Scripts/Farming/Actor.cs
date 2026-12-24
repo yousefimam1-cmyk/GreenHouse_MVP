@@ -33,6 +33,14 @@ public class Actor : MonoBehaviour
         var go = new GameObject("Actor " + modelName);
         if (parent != null) go.transform.SetParent(parent, false);
         go.transform.position = pos;
+        // our own animals (Resources/Models/Animals): real size, code-driven gaits, levels of detail
+        var body = AnimalBody.TryAttach(go, modelName, (Mathf.RoundToInt(pos.x * 7f + pos.z * 13f) + spawned++) & 0x7fff);
+        if (body != null)
+        {
+            var animal = Attach(go, body.Model, mode, true);
+            animal.Body = body; body.OnGround = mode != ActorMode.Fly;
+            return animal;
+        }
         var m = byHeight ? Build.TryModelHeight(modelName, go.transform, size) : Build.TryModel(modelName, go.transform, size, 0f);
         if (m == null) { Destroy(go); return null; }   // model not in Resources: skip quietly
         return Attach(go, m, mode, !modelName.StartsWith("Characters/"));
@@ -51,6 +59,10 @@ public class Actor : MonoBehaviour
     }
 
     public GameObject Model => model;
+    /// <summary>The new animal body (null for people and older models).</summary>
+    public AnimalBody Body { get; private set; }
+    private static int spawned;
+    private float calm;
 
     private PersonBody person;
     /// <summary>The new people (Scripts/People), or null for animals and the old models.</summary>
@@ -164,6 +176,7 @@ public class Actor : MonoBehaviour
         // far wanderers and birds move in fewer, longer steps; pets and drivers stay smooth
         dt = IsPet || mode == ActorMode.FollowPlayer || mode == ActorMode.Driver ? Time.deltaTime : FarTick.Dt(ref farTime, transform.position, GetInstanceID());
         if (dt <= 0f) return;
+        if (Body != null) Mood();
         switch (mode)
         {
             case ActorMode.Wander: case ActorMode.Worker: Wander(); break;
@@ -180,6 +193,16 @@ public class Actor : MonoBehaviour
 
     /// <summary>Metres a wandering person keeps from the player.</summary>
     public const float Personal = 2.2f;
+    /// <summary>Animals: graze or sit while they wait, look at whoever is close.</summary>
+    private void Mood()
+    {
+        var q = Body.Pose; if (mode == ActorMode.Fly) { q.Fly = 1f; q.Flap = Mathf.Sin(Time.time * 0.35f + home.x) > 0.55f ? 1f : 0.05f; q.Bank = -18f; return; }
+        bool still = q.Speed < 0.05f; calm = still ? calm + Time.deltaTime : 0f;
+        var p = PlayerTransform(); Vector3 to = p != null ? transform.InverseTransformPoint(p.position) : Vector3.zero; float d = p != null ? to.magnitude : 99f;
+        if (IsPet) { q.Sit = calm > 3f ? 1f : 0f; q.Lie = calm > 45f ? 1f : 0f; q.Alert = d < 4f && calm < 30f ? 1f : 0f; }
+        else { q.Graze = Body.Species.grazer && calm > 1f && d > 3f ? 1f : 0f; q.FeedHeight = 0.02f; q.Alert = d < 4f ? 0.5f : 0f; }
+        Body.Look(still && d < (IsPet ? 7f : 5f), to);
+    }
 
     private void Wander()
     {

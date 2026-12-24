@@ -124,6 +124,10 @@ public class AnimalRecord
     public int gestationLeft;          // > 0 while pregnant
     public float sireTrait = 1f;
     public int groomedDay = -99;
+    // added with the new animals; old saves simply have none of these yet
+    public string name = "";       // chosen name ("" = the one it was born with, AnimalNames.For)
+    public float trust;            // 0 stranger .. 1 comes to you
+    public int petDay = -99, treatDay = -99;
 
     public bool Sick => !string.IsNullOrEmpty(illness);
     public bool Pregnant => gestationLeft > 0;

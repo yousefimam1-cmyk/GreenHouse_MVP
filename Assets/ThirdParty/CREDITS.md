@@ -83,3 +83,7 @@ melodies or paid generators. Measurements: `Tools/audio/measured.json`.
 | weathered_planks | https://polyhaven.com/a/weathered_planks | CC0 1.0 | wood_* |
 | Bark004 | https://ambientcg.com/a/Bark004 | CC0 1.0 | palmbark_* |
 Not used (looked worse in a 3x3 tile test than today's): lime_wash for Plaster (stain patches repeat), najd_cliff_limestone as the terrain rock layer (busy, repeats; fine for cliff meshes).
+## Animals (Resources/Models/Animals): the project's own
+Camel, Najdi sheep, Ardi goat, cow, buffalo, donkey, horse, saluki, cat, desert fox, gerbil, dhab lizard, hen, pigeon, hoopoe, egret, eagle / falcon and tilapia
+are sculpted, painted and rigged by our scripts in Tools/blender/animals from general anatomy (no third-party model, scan or texture). They replace the Quaternius / CDmir
+animals, which stay as a fallback when a file is missing.
