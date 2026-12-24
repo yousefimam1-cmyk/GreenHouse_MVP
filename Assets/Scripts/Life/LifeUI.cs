@@ -160,6 +160,7 @@ public class LifeHud
     private bool allowed = true, needed;
     public string LastText { get; private set; } = "";
     public bool Shown => root != null && root.activeSelf;
+    public RectTransform Panel => panel;
 
     public LifeHud(Transform host)
     {

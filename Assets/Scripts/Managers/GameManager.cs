@@ -73,7 +73,7 @@ public class GameManager : MonoBehaviour
         WorldClock.TimeSkipped += OnTimeSkipped;
     }
 
-    private void SaveBeds() { foreach (var gh in greenhouses) if (gh != null) foreach (var b in gh.Cropbeds) if (b != null) b.SaveGrowth(); }
+    public void SaveBeds() { foreach (var gh in greenhouses) if (gh != null) foreach (var b in gh.Cropbeds) if (b != null) b.SaveGrowth(); }
     private void OnTimeSkipped(float seconds) { foreach (var gh in greenhouses) if (gh != null) foreach (var b in gh.Cropbeds) if (b != null) b.Skip(seconds); }
 
     private void OnDestroy()

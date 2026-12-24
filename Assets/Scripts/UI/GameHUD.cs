@@ -385,6 +385,9 @@ public class GameHUD : MonoBehaviour
     /// <summary>Fuel bar fill now (0..1).</summary>
     public float FuelBar => fuelFill != null ? fuelFill.anchorMax.x : 0f;
     public RectTransform ClockPanel => clockPanel;
+    /// <summary>Vehicle cluster and button prompt (TouchUi moves them out from under the thumbs).</summary>
+    public RectTransform GaugePanel => truckPanel;
+    public RectTransform PromptPanel => hintPanel;
     public RectTransform ContextPanel => hintPanel;
     public RectTransform GaugePanel => truckPanel;
 

@@ -230,6 +230,12 @@ public class MainMenuScene : MonoBehaviour
         dlcBg.gameObject.SetActive(front && s == GameMenu.FrontScreen.Main);
         infoBg.gameObject.SetActive(front && (s == GameMenu.FrontScreen.Career || s == GameMenu.FrontScreen.NewFarm || s == GameMenu.FrontScreen.Multiplayer));
         LogoCentered = title;
+        if (TouchUi.Narrow)   // a phone has room for the menu only
+        {
+            foreach (var b in new[] { overviewBg, newsBg, dlcBg, infoBg }) b.gameObject.SetActive(false);
+            leftShade.gameObject.SetActive(false);
+        }
+        logo.gameObject.SetActive(title || !TouchUi.Narrow);
         // Title: big centred logo; elsewhere top-left over the menu column.
         var lr = logo.rectTransform;
         var anchor = title ? new Vector2(0.5f, 0.62f) : new Vector2(0f, 1f);
@@ -334,7 +340,7 @@ public class MainMenuScene : MonoBehaviour
         bool ar = Loc.IsArabic;
         var align = ar ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
         news.alignment = dlc.alignment = info.alignment = overview.alignment = align;
-        prompt.text = GameInput.UsingGamepad ? UiKit.Keycaps(Glyphs.Apply(Loc.T("Press [Enter] to start"))) : Loc.T("Press any key to start");
+        prompt.text = GameInput.UsingGamepad ? UiKit.Keycaps(Glyphs.Apply(Loc.T("Press [Enter] to start"))) : Loc.T(TouchInput.Active ? "Tap to start" : "Press any key to start");
         switch (Layout)
         {
             case GameMenu.FrontScreen.Main: news.text = NewsPanelText(tipIndex); dlc.text = DlcCardText(); dlcBar.color = Dlc.Owns("nile_delta") ? GameMenu.FlagColor("nile_delta") : new Color(1f, 1f, 1f, 0.3f); break;

@@ -2,12 +2,12 @@
 using System;
 namespace UnityEngine.UI
 {
-    public class Graphic : UnityEngine.EventSystems.UIBehaviour { public Color color; public bool raycastTarget; public RectTransform rectTransform => (RectTransform)transform; }
+    public class Graphic : UnityEngine.EventSystems.UIBehaviour { public Color color; public bool raycastTarget; public Vector4 raycastPadding; public RectTransform rectTransform => (RectTransform)transform; }
     public class Image : Graphic { public UnityEngine.Sprite sprite; public enum Type { Simple, Sliced, Tiled, Filled } public Type type; public bool fillCenter = true, preserveAspect; public enum FillMethod { Horizontal, Vertical, Radial90, Radial180, Radial360 } public enum Origin360 { Bottom, Right, Top, Left } public enum OriginHorizontal { Left, Right } public FillMethod fillMethod; public int fillOrigin; public bool fillClockwise = true; public float fillAmount = 1f; public float pixelsPerUnitMultiplier = 1f; }
     public class Button : UnityEngine.EventSystems.UIBehaviour { public bool interactable; public UnityEngine.Events.UnityEvent onClick = new UnityEngine.Events.UnityEvent(); }
     public class LayoutElement : UnityEngine.EventSystems.UIBehaviour { public float minHeight, minWidth, preferredHeight = -1f, preferredWidth = -1f, flexibleWidth = -1f, flexibleHeight = -1f; public bool ignoreLayout; }
     public class GraphicRaycaster : UnityEngine.EventSystems.UIBehaviour { }
-    public class CanvasScaler : UnityEngine.EventSystems.UIBehaviour { public enum ScaleMode { ScaleWithScreenSize } public ScaleMode uiScaleMode; public Vector2 referenceResolution; public float matchWidthOrHeight; }
+    public class CanvasScaler : UnityEngine.EventSystems.UIBehaviour { public enum ScaleMode { ConstantPixelSize, ScaleWithScreenSize } public ScaleMode uiScaleMode; public Vector2 referenceResolution; public float matchWidthOrHeight; }
     public class VerticalLayoutGroup : UnityEngine.EventSystems.UIBehaviour { public RectOffset padding; public float spacing; public bool childControlWidth, childControlHeight, childForceExpandWidth, childForceExpandHeight; public TextAnchor childAlignment; }
     public class HorizontalLayoutGroup : VerticalLayoutGroup { }
     public class Outline : UnityEngine.EventSystems.UIBehaviour { }
@@ -27,7 +27,9 @@ namespace TMPro
 }
 namespace UnityEngine.InputSystem
 {
-    public enum Key { Digit0, Digit1, Digit2, Digit3, Digit4, Digit5, Digit6, Digit7, Digit8, Digit9 }
+    public enum Key { None, Space, Enter, Tab, Backquote, Quote, Semicolon, Comma, Period, Slash, Backslash, LeftBracket, RightBracket, Minus, Equals, A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z,
+        Digit1, Digit2, Digit3, Digit4, Digit5, Digit6, Digit7, Digit8, Digit9, Digit0, LeftShift, RightShift, LeftAlt, RightAlt, LeftCtrl, RightCtrl, Escape, LeftArrow, RightArrow, UpArrow, DownArrow, Backspace, PageDown, PageUp, Home, End, Insert, Delete,
+        F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12 }
     public class KeyControl { public bool wasPressedThisFrame, isPressed; }
     public class Keyboard
     {

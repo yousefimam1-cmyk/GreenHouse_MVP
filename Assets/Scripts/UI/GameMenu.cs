@@ -25,6 +25,8 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
 
     public Mode CurrentMode => mode;
     public MenuList List => list;
+    /// <summary>The title screen ("press any key" / tap) is up.</summary>
+    public bool OnTitle => mode != Mode.Closed && page == PageId.Title;
     public Canvas MenuCanvas => canvas;
 
     private Mode mode = Mode.Closed;
@@ -110,6 +112,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
         p.pivot = new Vector2(0f, 0.5f);
         p.anchoredPosition = new Vector2(48f, -60f);   // room for the logo above the longest list
         p.sizeDelta = new Vector2(700f, p.sizeDelta.y);
+        TouchUi.MenuPanel(p);
     }
 
     public void Close()
