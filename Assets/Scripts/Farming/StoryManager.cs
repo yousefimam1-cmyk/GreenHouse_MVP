@@ -74,8 +74,8 @@ public class StoryManager : MonoBehaviour
         MarketManager.PriceMultipliers.Remove(Thanks); MarketManager.PriceMultipliers.Add(Thanks);
         Select();
     }
-    private void OnEnable() { GameEvents.NewGameStarted += OnNewGame; GameEvents.RegionChanged += OnRegion; }
-    private void OnDisable() { GameEvents.NewGameStarted -= OnNewGame; GameEvents.RegionChanged -= OnRegion; }
+    private void OnEnable() { GameEvents.NewGameStarted += OnNewGame; GameEvents.RegionChanged += OnRegion; GameEvents.Custom += OnCustom; }
+    private void OnDisable() { GameEvents.NewGameStarted -= OnNewGame; GameEvents.RegionChanged -= OnRegion; GameEvents.Custom -= OnCustom; }
     private void OnDestroy() { if (Instance != this) return; Instance = null; HudLines.Status.Remove(Line); MarketManager.PriceMultipliers.Remove(Thanks); }
 
     private static float Thanks(string good) => 1f + Mathf.Min(10, SaveData.GetInt(K + "price", 0)) * 0.01f;
@@ -95,6 +95,7 @@ public class StoryManager : MonoBehaviour
     }
 
     private void OnRegion(string id) => Select();
+    private void OnCustom(string type, float amount) { if (type != null && type.StartsWith("secret_")) OnSecret(type.Substring(7)); }   // World/WorldEvents
     private void OnNewGame()
     {
         foreach (var f in files)

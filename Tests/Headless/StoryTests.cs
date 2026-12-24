@@ -144,10 +144,12 @@ static class StoryTests
         FakeEngine.Run(1f, 0.25f); S.Things[0].GetComponent<CozyProp>().Interact(); bool open = S.Talking; S.Panel.Close(); FakeEngine.Run(0.4f, 0.2f);
         T.Check("Closing a talk leaves it to do", open && !S.Talking && S.StepIndex == 0);
         T.Check("Story page in the campaign menu", CampaignManager.Instance.Overview().Contains("1/4"));
-        int money = Eco.Money; T.Check("A hidden place pays once", S.OnSecret("najd_meteor") && !S.OnSecret("najd_meteor") && !S.OnSecret("delta_sakia") && Eco.Money == money + 4000);
+        int money = Eco.Money; T.Check("A hidden place pays once", Found("najd_meteor") && !S.OnSecret("najd_meteor") && !S.OnSecret("delta_sakia") && Eco.Money == money + 4000);
         GameMenu.Instance.StartCareer("nile_delta", Career.Start.NewFarmer, Career.Economy.Normal); FakeEngine.Run(3f, 0.5f);
         T.Check("A new farm on the other map starts its own story", S.File.region == "nile_delta" && S.Done == 0 && SaveData.GetString("mazraa.story.props", "") == "" && SaveData.GetInt("mazraa.story.price", 0) == 0);
     }
+
+    static bool Found(string id) { GameEvents.RaiseCustom("secret_" + id, 1f); return SaveData.GetInt("mazraa.story.secret." + id, 0) == 1; }
 
     static void Projects()
     {
