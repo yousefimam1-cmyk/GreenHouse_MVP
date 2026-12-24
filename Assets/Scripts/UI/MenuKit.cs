@@ -199,7 +199,15 @@ public class MenuList
         }
         if (!string.IsNullOrEmpty(r.icon) && UiKit.HasIcon(r.icon)) r.iconImg = UiKit.IconImage(r.rt, r.icon, 26f, UiTheme.TextDim);
         r.text = MenuKit.Text(r.rt, UiTheme.Lead - 1f, UiTheme.Text, "Label");
-        bool twoLines = r.label != null && r.label().Contains("\n");
+        string first = r.label != null ? r.label() : "";
+        bool twoLines = first.Contains("\n");
+        if (!twoLines && r.valueText == null && r.text.GetPreferredValues(first).x * (UiTheme.Caption / UiTheme.Lead) > Panel.sizeDelta.x - 120f)
+        { twoLines = true; r.rt.GetComponent<LayoutElement>().minHeight = Mathf.Max(84f, r.height); }   // too long even in small letters: wrap
+        if (r.valueText != null)
+        {
+            r.valueText.textWrappingMode = TextWrappingModes.NoWrap; r.valueText.enableAutoSizing = true;
+            r.valueText.fontSizeMin = UiTheme.Caption - 1f; r.valueText.fontSizeMax = UiTheme.Lead - 2f; r.valueText.overflowMode = TextOverflowModes.Ellipsis;
+        }
         if (!twoLines) r.text.textWrappingMode = TextWrappingModes.NoWrap;   // one line: a long name gets a little smaller, it never runs into the next row
         r.text.enableAutoSizing = true;
         r.text.fontSizeMin = UiTheme.Caption - 1f; r.text.fontSizeMax = UiTheme.Lead - 1f;
@@ -284,15 +292,17 @@ public class MenuList
             else
             {
                 // label on the reading side, [<  value  >] on the other side
-                float room = r.adjust != null ? ValueSide : ValueWidth + 20f;
-                lrt.offsetMin = new Vector2(rtl ? room : 16, 4); lrt.offsetMax = new Vector2(rtl ? -16 : -room, -4);
+                string shownValue = r.value != null ? r.value() : "";
                 Loc.ApplyFont(r.valueText);
-                r.valueText.text = r.value != null ? r.value() : "";
+                float vw = r.adjust != null ? ValueWidth : Mathf.Clamp(r.valueText.GetPreferredValues(shownValue).x + 12f, 90f, 330f);
+                float room = r.adjust != null ? ValueSide : vw + 20f;
+                lrt.offsetMin = new Vector2(rtl ? room : 16, 4); lrt.offsetMax = new Vector2(rtl ? -16 : -room, -4);
+                r.valueText.text = shownValue;
                 r.valueText.alignment = TextAlignmentOptions.Center;
                 var vrt = r.valueText.rectTransform;
                 float side = rtl ? 0f : 1f;
                 vrt.anchorMin = new Vector2(side, 0); vrt.anchorMax = new Vector2(side, 1); vrt.pivot = new Vector2(side, 0.5f);
-                vrt.sizeDelta = new Vector2(ValueWidth, 0); vrt.anchoredPosition = new Vector2((r.adjust != null ? 50f : 8f) * (rtl ? 1f : -1f), 0);
+                vrt.sizeDelta = new Vector2(vw, 0); vrt.anchoredPosition = new Vector2((r.adjust != null ? 50f : 8f) * (rtl ? 1f : -1f), 0);
                 if (r.minus != null) Place(r.minus, side, rtl ? 6 : -(ValueWidth + 50f));
                 if (r.plus != null) Place(r.plus, side, rtl ? ValueWidth + 50f : -6);
             }

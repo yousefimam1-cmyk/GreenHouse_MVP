@@ -118,6 +118,7 @@ public class MultiplayerManager : MonoBehaviour
 
     private void OnApplicationQuit()
     {
+        quitting = true;
         if (NetSession.IsHost && IsOnlineSession) NetSession.Online.CloseLobby();
         if (inClientSession) EndClientSession();
         SaveData.Flush(true);
@@ -330,8 +331,10 @@ public class MultiplayerManager : MonoBehaviour
 
     private void Changed() => StateVersion++;
 
-    public void Leave()
+    /// <summary>Leave or stop hosting. ownFarm: a guest's own farm is loaded again (not when another farm is about to load anyway).</summary>
+    public void Leave(bool ownFarm = true)
     {
+        reloadOwn = ownFarm;
         bool wasClient = inClientSession;
         bool wasHost = NetSession.IsHost;
         if (wasHost && IsOnlineSession) NetSession.Online.CloseLobby();
@@ -341,7 +344,10 @@ public class MultiplayerManager : MonoBehaviour
         Status = wasClient ? "You left the farm - back on your own farm" : wasHost ? "Stopped hosting" : "";
         if (Status.Length > 0) Say(Mp.Tr(Status));
         Changed();
+        reloadOwn = true;
     }
+
+    private bool reloadOwn = true;
 
     // ------------------------------------------------------------ host tools: approval, kick, ban
 
@@ -514,7 +520,10 @@ public class MultiplayerManager : MonoBehaviour
         if (IrrigationSystem.Instance != null) IrrigationSystem.Instance.Load();
         if (MarketManager.Instance != null) MarketManager.Instance.ReloadLocal();
         SaveData.Flush(true);
+        if (reloadOwn && !quitting) SaveSlots.ReloadOwn();
     }
+
+    private bool quitting;
 
     // ------------------------------------------------------------ frame
 

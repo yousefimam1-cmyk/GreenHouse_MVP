@@ -48,10 +48,33 @@ namespace UnityEngine
             foreach (var mb in list) if (mb.started && !mb.destroyed && mb.enabled && mb.gameObject.activeInHierarchy) Call(mb, name);
         }
 
+        // ---- where do garbage and long frames come from? Profile = new ...; run; read it
+        public class Cost { public long bytes, calls; public double ms, worst; }
+        public static Dictionary<string, Cost> Profile;
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static object Measured(object o, MethodInfo m, string name)
+        {
+            string key = o.GetType().Name + "." + name;
+            if (!Profile.TryGetValue(key, out var c)) Profile[key] = c = new Cost();
+            var a = m.IsStatic ? null : (Action)null;
+            if (m.ReturnType == typeof(void)) a = (Action)Delegate.CreateDelegate(typeof(Action), o, m);
+            var w = System.Diagnostics.Stopwatch.StartNew();
+            long b0 = Allocated();
+            object r = null;
+            try { if (a != null) a(); else r = m.Invoke(o, null); }
+            catch (Exception e) { Errors.Add(o.GetType().Name + "." + name + ": " + (e.InnerException ?? e)); }
+            c.bytes += Allocated() - b0; c.calls++;
+            double ms = w.Elapsed.TotalMilliseconds; c.ms += ms; if (ms > c.worst) c.worst = ms;
+            return r;
+        }
+        static readonly Func<long> allocated = (Func<long>)Delegate.CreateDelegate(typeof(Func<long>), typeof(GC).GetMethod("GetAllocatedBytesForCurrentThread", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic));
+        public static long Allocated() => allocated();
+
         static object Call(object o, string name)
         {
             var m = Message(o.GetType(), name);
             if (m == null) return null;
+            if (Profile != null) return Measured(o, m, name);
             try { return m.Invoke(o, null); }
             catch (TargetInvocationException e) { Errors.Add(o.GetType().Name + "." + name + ": " + e.InnerException); return null; }
         }

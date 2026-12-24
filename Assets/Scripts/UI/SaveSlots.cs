@@ -35,7 +35,7 @@ public static class SaveSlots
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Hook()
     {
-        pendingSlot = 0; pendingBootstrap = false; JustLoaded = false;
+        pendingSlot = 0; pendingOwn = null; pendingBootstrap = false; JustLoaded = false;
         SceneManager.sceneUnloaded -= OnSceneUnloaded;
         SceneManager.sceneUnloaded += OnSceneUnloaded;
         SceneManager.sceneLoaded -= OnSceneLoaded;
@@ -46,6 +46,7 @@ public static class SaveSlots
     public static bool Save(int slot)
     {
         if (slot < 1 || slot > Count) return false;
+        if (SaveData.InSession) return false;   // on a friend's farm: the slot would get our own farm under the friend's day and money, over whatever was in it
         GameModes.FlushPlayTime();
         try
         {
@@ -153,7 +154,38 @@ public static class SaveSlots
     public static bool Load(int slot)
     {
         if (!HasSlot(slot) || !SaveData.IsReadable(SlotPath(slot))) return false;   // damaged slot: stay in the current game
+        if (NetSession.IsOnline && MultiplayerManager.Instance != null) MultiplayerManager.Instance.Leave(false);   // nobody stays connected to a farm that is gone
         pendingSlot = slot;
+        Reload();
+        return true;
+    }
+
+    /// <summary>
+    /// Back from a friend's farm: load our own farm again through a fresh scene. Every system then starts from our save;
+    /// before, only money, goods, fields and the market were put back and the rest (animals, seeds, quests) kept the friend's values.
+    /// </summary>
+    public static bool ReloadOwn()
+    {
+        if (pendingBootstrap || SaveData.InSession) return false;
+        SaveData.Flush(true);
+        try { pendingOwn = File.Exists(SaveData.Path) ? File.ReadAllText(SaveData.Path) : null; }
+        catch (Exception e) { Debug.LogWarning("[SaveSlots] Could not read the save: " + e.Message); pendingOwn = null; }
+        if (pendingOwn == null) return false;
+        Reload();
+        return true;
+    }
+
+    private static string pendingOwn;   // our save as it was when leaving; the old scene may still write to the file until it is gone
+    private static void RestoreOwn()
+    {
+        if (pendingOwn == null) return;
+        string own = pendingOwn; pendingOwn = null;
+        try { File.WriteAllText(SaveData.Path, own); } catch (Exception e) { Debug.LogWarning("[SaveSlots] Could not put the save back: " + e.Message); }
+        SaveData.Reload();
+    }
+
+    private static void Reload()
+    {
         pendingBootstrap = true;
         JustLoaded = true;
         Time.timeScale = 1f;
@@ -163,11 +195,11 @@ public static class SaveSlots
         ShopCatalog.Entries.Clear();
         LoadingScreen.Show();
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-        return true;
     }
 
     private static void OnSceneUnloaded(Scene s)
     {
+        RestoreOwn();
         if (pendingSlot == 0) return;
         int slot = pendingSlot; pendingSlot = 0;
         CopySlotToSave(slot);
@@ -178,6 +210,7 @@ public static class SaveSlots
     {
         if (!pendingBootstrap) return;
         pendingBootstrap = false;
+        RestoreOwn();
         if (pendingSlot != 0) { int slot = pendingSlot; pendingSlot = 0; CopySlotToSave(slot); }
         if (GameManager.Instance == null && UnityEngine.Object.FindAnyObjectByType<GreenhouseManager>() != null)
             new GameObject("GameManager (auto)").AddComponent<GameManager>();

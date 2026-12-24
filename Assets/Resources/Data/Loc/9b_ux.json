@@ -1,5 +1,10 @@
 {
  "entries": [
+  { "en": "Only the farm's owner can do this", "ar": "هذا يسويه صاحب المزرعة بس" },
+  { "en": "You have {0}", "ar": "عندك {0}" },
+  { "en": "[Enter] Choose", "ar": "[Enter] اختر" },
+  { "en": "Power and water", "ar": "الكهرباء والماء" },
+  { "en": "Buy equipment at a Farm Shop (Power and Water pages)   [Esc] close", "ar": "اشترِ المعدات من محل المزرعة (صفحات الكهرباء والماء)   [Esc] إغلاق" },
   { "en": "Good", "ar": "تمام" },
   { "en": "Tune", "ar": "اضبط" },
   { "en": "[Enter] Tune   [Esc] Close", "ar": "[Enter] اضبط   [Esc] إغلاق" },

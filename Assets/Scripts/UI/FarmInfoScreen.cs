@@ -35,7 +35,7 @@ public class FarmInfoScreen : MonoBehaviour
     private readonly Image[] incBars = new Image[7], expBars = new Image[7];
     private readonly TextMeshProUGUI[] dayLabels = new TextMeshProUGUI[7];
     private TextMeshProUGUI graphLegend;
-    private const float TabW = 64f, GraphH = 150f;
+    private const float TabW = 64f, GraphH = 150f, PanelW = 1360f;
     private static readonly string[] TabIcons = { "warehouse", "info", "poi_field", "coins", "contract", "poi_barn", "money", "map", "calendar", "weather_sun", "vehicle_tractor", "animal_cow", "help" };
     private int lastMoney = -1;
     private int openedFrame;
@@ -68,7 +68,7 @@ public class FarmInfoScreen : MonoBehaviour
         if (EconomyManager.Instance != null) lastMoney = EconomyManager.Instance.Money;
         canvas = MenuKit.Canvas("Farm Info UI", transform, 62);
         MenuKit.Backdrop(canvas.transform, 0.55f);
-        panel = MenuKit.Panel("Panel", canvas.transform, 1040);
+        panel = MenuKit.Panel("Panel", canvas.transform, PanelW);
         BuildTabBar(panel);
         tabTitle = MenuKit.Text(panel, UiTheme.Heading, UiTheme.Text, "Page title");
         tabTitle.fontStyle = FontStyles.Bold;
@@ -206,13 +206,13 @@ public class FarmInfoScreen : MonoBehaviour
         {
             case Page.Inventory: body = InventoryText(); break;
             case Page.Stats: body = StatsText(); break;
-            case Page.Fields: body = "<size=68%>" + FieldsPage.Text() + "</size>"; break;
-            case Page.Prices: body = "<size=72%>" + EconomyPages.PricesText(Row) + "</size>"; break;
-            case Page.Contracts: body = "<size=72%>" + EconomyPages.ContractsText(Row) + "</size>"; break;
-            case Page.Production: body = "<size=72%>" + EconomyPages.ProductionText(Row, EconAction) + "</size>"; break;
+            case Page.Fields: body = "<size=84%>" + FieldsPage.Text() + "</size>"; break;
+            case Page.Prices: body = "<size=88%>" + EconomyPages.PricesText(Row) + "</size>"; break;
+            case Page.Contracts: body = "<size=88%>" + EconomyPages.ContractsText(Row) + "</size>"; break;
+            case Page.Production: body = "<size=88%>" + EconomyPages.ProductionText(Row, EconAction) + "</size>"; break;
             case Page.Map: case Page.Calendar: case Page.Weather: case Page.Vehicles: case Page.Animals: case Page.Help:
-                body = "<size=72%>" + MenuPages.Text(Open, Row, EconAction) + "</size>"; break;
-            default: body = "<size=80%>" + EconomyPages.FinancesText() + "</size>"; break;
+                body = "<size=88%>" + MenuPages.Text(Open, Row, EconAction) + "</size>"; break;
+            default: body = "<size=88%>" + EconomyPages.FinancesText() + "</size>"; break;
         }
         string hint = Open == Page.Inventory ? "[I] or [Esc] close   [O] Farm stats" : Open == Page.Stats ? "[O] or [Esc] close   [I] Inventory"
             : Open == Page.Fields ? "Up / Down: choose   Left / Right: change   [Enter] irrigation planner   [Esc] close"
@@ -337,7 +337,7 @@ public class FarmInfoScreen : MonoBehaviour
         int today = FinanceLedger.Today;
         int max = 1;
         for (int i = 0; i < 7; i++) if (led != null) max = Mathf.Max(max, Mathf.Max(led.DayIncome(today - 6 + i), led.DayExpense(today - 6 + i)));
-        float width = 1040f - 2f * (UiTheme.ShadowInset + UiTheme.S5), col = width / 7f;
+        float width = PanelW - 2f * (UiTheme.ShadowInset + UiTheme.S5), col = width / 7f;
         bool rtl = Loc.IsArabic;
         for (int i = 0; i < 7; i++)
         {
@@ -377,7 +377,7 @@ public class FarmInfoScreen : MonoBehaviour
     private static string Line(string s) => "\n" + Loc.Display(s);
 
     // ---------------- storage cards (Inventory page): one art card per good in storage, with today's price ----------------
-    public const int StorageSlots = 8, StorageColumns = 4;
+    public const int StorageSlots = 10, StorageColumns = 5;
     private RectTransform storageBox;
     private readonly List<ItemCard> storageCards = new List<ItemCard>();
     /// <summary>Goods shown as cards right now (tests).</summary>

@@ -109,7 +109,9 @@ public class Minimap : MonoBehaviour
             hd.customRenderingSettings = true;
             foreach (var f in new[] { UnityEngine.Rendering.HighDefinition.FrameSettingsField.ShadowMaps, UnityEngine.Rendering.HighDefinition.FrameSettingsField.SSAO,
                 UnityEngine.Rendering.HighDefinition.FrameSettingsField.SSR, UnityEngine.Rendering.HighDefinition.FrameSettingsField.Volumetrics,
-                UnityEngine.Rendering.HighDefinition.FrameSettingsField.ContactShadows, UnityEngine.Rendering.HighDefinition.FrameSettingsField.VolumetricClouds })
+                UnityEngine.Rendering.HighDefinition.FrameSettingsField.ContactShadows,
+                UnityEngine.Rendering.HighDefinition.FrameSettingsField.Refraction, UnityEngine.Rendering.HighDefinition.FrameSettingsField.Distortion, UnityEngine.Rendering.HighDefinition.FrameSettingsField.MotionVectors,   // a flat picture from above: nothing to see through glass
+                UnityEngine.Rendering.HighDefinition.FrameSettingsField.VolumetricClouds })
             {
                 hd.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)f] = true;
                 hd.renderingPathCustomFrameSettings.SetEnabled(f, false);

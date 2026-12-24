@@ -105,6 +105,11 @@ static class ReloadTests
         WorldClock.Instance.NextDay(); FakeEngine.Run(3f, 0.1f);
         foreach (var g in GameManager.Instance.Greenhouses) g.OptimizeModule(ModuleType.Energy);
         int e0 = FakeEngine.Errors.Count;
+        Costs("walking about", () => FakeEngine.Run(6f, 1f / 60f), 360);
+        Tractor.Instance.Interact(); FakeEngine.Tick(0.02f);
+        Costs("driving", () => FakeEngine.Run(6f, 1f / 60f), 360);
+        if (Vehicle.Current != null) Vehicle.Current.Exit();
+        Costs("a new day", () => { WorldClock.Instance.NextDay(); FakeEngine.Run(0.5f, 1f / 60f); }, 30);
         Time.timeScale = 0f;
         T.Check("Reload: the farm is saved in slot 3", SaveSlots.Save(3));
         var a0 = Digest();
@@ -116,6 +121,24 @@ static class ReloadTests
         T.Check("Reload: compared systems", a0.Count > 200, a0.Count + " fields, " + diff.Count + " differ");
         RealReload(2);
         Show("FRESH", Diff(fresh, Digest())); Show("FRESH", Diff(freshStatic, Statics()));
+    }
+
+    /// <summary>Garbage per frame and the slowest call, by system.</summary>
+    static double Costs(string what, Action run, int frames)
+    {
+        FakeEngine.Profile = new Dictionary<string, FakeEngine.Cost>();
+        long b0 = FakeEngine.Allocated(); var w = System.Diagnostics.Stopwatch.StartNew();
+        run();
+        double ms = w.Elapsed.TotalMilliseconds;
+        var p = FakeEngine.Profile; FakeEngine.Profile = null;
+        double perFrame = p.Values.Sum(c => c.bytes) / (double)frames;
+        if (Environment.GetEnvironmentVariable("MAZRAA_DIFF") != null)
+        {
+            Console.WriteLine("  COST " + what + ": " + perFrame.ToString("F0") + " B/frame in game scripts, " + ms.ToString("F0") + " ms in all");
+            foreach (var kv in p.OrderByDescending(k => k.Value.bytes).Take(22)) Console.WriteLine("    " + kv.Key + "  " + (kv.Value.bytes / (double)frames).ToString("F0") + " B/frame  " + kv.Value.ms.ToString("F1") + " ms");
+            foreach (var kv in p.OrderByDescending(k => k.Value.worst).Take(8)) Console.WriteLine("    worst " + kv.Key + "  " + kv.Value.worst.ToString("F1") + " ms");
+        }
+        return perFrame;
     }
 
     static string Around(string a, string b)

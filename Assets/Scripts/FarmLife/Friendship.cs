@@ -268,6 +268,7 @@ public class Friendship : MonoBehaviour
         var v = Def(id);
         var eco = EconomyManager.Instance;
         if (v == null || eco == null || eco.Good(good) == null) return null;
+        if (NetSession.HostOnly()) return null;
         var e = Entry(id);
         if (e.giftDay == CozyFx.Today) { CozyFx.Alert(Loc.Display(ShortName(v) + ": " + Loc.Raw("You already gave me something today, thank you!"))); return null; }
         float unit = Mathf.Min(1f, eco.Stored(good));

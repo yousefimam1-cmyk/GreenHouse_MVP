@@ -29,33 +29,9 @@ public class UtilitiesUI : MonoBehaviour
 
     private void Build()
     {
-        var go = new GameObject("Utilities UI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        go.transform.SetParent(transform, false);
-        canvas = go.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 61;
-        var scaler = go.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.matchWidthOrHeight = 0.5f;
-
-        var panelGo = new GameObject("Panel", typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
-        panelGo.transform.SetParent(canvas.transform, false);
-        var panel = (RectTransform)panelGo.transform;
-        panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 0.5f);
-        panel.sizeDelta = new Vector2(860, 0);
-        panelGo.GetComponent<Image>().color = new Color(0.05f, 0.07f, 0.08f, 0.94f);
-        var vl = panelGo.GetComponent<VerticalLayoutGroup>();
-        vl.padding = new RectOffset(28, 28, 22, 22); vl.spacing = 8;
-        vl.childControlWidth = vl.childControlHeight = true; vl.childForceExpandWidth = true; vl.childForceExpandHeight = false;
-        panelGo.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-        var tgo = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
-        tgo.transform.SetParent(panel, false);
-        body = tgo.GetComponent<TextMeshProUGUI>();
-        body.fontSize = 22; body.color = Color.white; body.richText = true; body.raycastTarget = false;
-        body.textWrappingMode = TextWrappingModes.Normal;
-        Loc.ExcludeFromScene(body);
+        canvas = MenuKit.Canvas("Utilities UI", transform, 61);
+        MenuKit.Backdrop(canvas.transform, 0.45f);
+        body = MenuKit.Text(MenuKit.Panel("Panel", canvas.transform, 1080f), UiTheme.Body, UiTheme.Text);
         canvas.gameObject.SetActive(false);
     }
 
@@ -86,8 +62,8 @@ public class UtilitiesUI : MonoBehaviour
         {
             bool shopOpen = ShopUI.Instance != null && ShopUI.Instance.IsOpen;
             if (kb.uKey.wasPressedThisFrame && !shopOpen && !NetSession.Typing && Time.frameCount != openedFrame) Toggle();
-            else if (IsOpen && Time.frameCount != openedFrame && (kb.escapeKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame)) Close();
         }
+        if (IsOpen && Time.frameCount != openedFrame && MenuNav.BackOrTab()) Close();   // B on a pad too
         if (!IsOpen) return;
         refreshTimer -= Time.unscaledDeltaTime;
         if (refreshTimer <= 0f) { refreshTimer = 0.5f; Refresh(); }
@@ -139,7 +115,7 @@ public class UtilitiesUI : MonoBehaviour
         if (m.Generator && m.DieselL < 50f) sb.Append('\n').Append(Bad(Loc.T("! Generator fuel is low")));
         if (m.WaterUsedToday >= limit * 0.8f) sb.Append('\n').Append(Bad(Loc.T("! Save water: drip irrigation uses about half the water")));
 
-        sb.Append("\n\n<color=#BBBBBB>").Append(Loc.T("Buy equipment at a Farm Shop (Power and Water pages)   [U] / [Esc] close")).Append("</color>");
+        sb.Append("\n\n<color=#BBBBBB>").Append(UiKit.Keycaps(Glyphs.Apply(Loc.T("Buy equipment at a Farm Shop (Power and Water pages)   [Esc] close")))).Append("</color>");
         return sb.ToString();
     }
 

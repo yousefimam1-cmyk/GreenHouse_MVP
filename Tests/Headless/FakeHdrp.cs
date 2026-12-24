@@ -43,7 +43,7 @@ namespace UnityEngine.Rendering.HighDefinition
     public class IndirectLightingController : VolumeComponent { public VolumeParameter<float> indirectDiffuseLightingMultiplier, reflectionLightingMultiplier; }
     public class HDShadowSettings : VolumeComponent { public VolumeParameter<float> maxShadowDistance; public VolumeParameter<int> cascadeShadowSplitCount; }
 
-    public enum FrameSettingsField { ShadowMaps = 20, SSR = 23, SSAO = 24, ContactShadows = 21, Volumetrics = 28, VolumetricClouds = 79, Postprocess = 15 }
+    public enum FrameSettingsField { ShadowMaps = 20, SSR = 23, SSAO = 24, ContactShadows = 21, Volumetrics = 28, VolumetricClouds = 79, Postprocess = 15, Refraction = 13, Distortion = 14, MotionVectors = 11 }
     public class BitArray128 { readonly System.Collections.Generic.HashSet<uint> on = new System.Collections.Generic.HashSet<uint>(); public bool this[uint i] { get => on.Contains(i); set { if (value) on.Add(i); else on.Remove(i); } } }
     public struct FrameSettingsOverrideMask { private BitArray128 m; public BitArray128 mask => m ?? (m = new BitArray128()); }
     public class FrameSettings

@@ -70,7 +70,7 @@ public static class LabelView
     {
         if (z < Near || z > Far) return 0f;
         float outer = rtl ? 1f - x : x;
-        if (outer > 0.74f && y > 0.55f) return 0f;                    // clock and goal column
+        if (outer > 0.68f && y > 0.5f) return 0f;                    // clock and goal column
         if (y < 0.16f && x > 0.25f && x < 0.75f) return 0f;           // button prompt
         if (z <= FadeFrom) return 1f;
         return Mathf.Ceil((Far - z) / (Far - FadeFrom) * 5f) / 5f;
