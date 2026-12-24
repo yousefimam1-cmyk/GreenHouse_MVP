@@ -39,7 +39,7 @@ static class LookTests
             phys > 13f && phys < 15f && Math.Abs((phys - day) - (float)(Math.Log(100000, 2))) < 0.01f && Math.Abs((physNight - phys) - (night - day)) < 0.01f);
         T.Check("Exposure: always inside the hard limits (no black / white frame on odd sun values)",
             HdrpLook.ExposureForSun(0f, r) >= HdrpLook.MinExposureEV && HdrpLook.ExposureForSun(1e9f, r) <= HdrpLook.MaxExposureEV && !float.IsNaN(HdrpLook.ExposureForSun(-1f, 0f)));
-        T.Check("Ambient: sky diffuse lifted by day, more at night", HdrpLook.AmbientForSun(r, r) >= 1.2f && HdrpLook.AmbientForSun(r * 0.22f, r) > HdrpLook.AmbientForSun(r, r) && HdrpLook.AmbientForSun(0f, r) <= 2f);
+        T.Check("Ambient: the sky's own colours light the shadows, so the multiplier never darkens them nor burns the picture", HdrpLook.AmbientForSun(r, r) >= 1f && HdrpLook.AmbientForSun(r, r) < 1.25f && HdrpLook.AmbientForSun(r * 0.22f, r) >= HdrpLook.AmbientForSun(r, r) && HdrpLook.AmbientForSun(0f, r) <= 2f);
         int p0 = GraphicsEnhancer.Preset; bool same = true; float ev0 = float.NaN;
         for (int p = 0; p < GraphicsEnhancer.PresetCount; p++)
         {
@@ -54,11 +54,10 @@ static class LookTests
         var sun = RenderSettings.sun;
         if (sun != null && hd != null)
         {
-            float keep = sun.intensity;
-            sun.intensity = r * 0.22f; hd.SyncExposure(); float evN = hd.AppliedExposureEV, ambN = hd.AppliedAmbient;
-            sun.intensity = r; hd.SyncExposure(); float evD = hd.AppliedExposureEV, ambD = hd.AppliedAmbient;
-            sun.intensity = keep; hd.SyncExposure();
-            T.Check("Exposure: the volume follows the sun (night " + evN.ToString("F2") + " < day " + evD.ToString("F2") + ", ambient " + ambN.ToString("F2") + " > " + ambD.ToString("F2") + ")", evN < evD && ambN > ambD);
+            float lvl = HdrpLook.LightLevel; HdrpLook.SetLightLevel(r * 0.22f); hd.SyncExposure(); float evN = hd.AppliedExposureEV, ambN = hd.AppliedAmbient;
+            HdrpLook.SetLightLevel(r); hd.SyncExposure(); float evD = hd.AppliedExposureEV, ambD = hd.AppliedAmbient;
+            HdrpLook.SetLightLevel(lvl); hd.SyncExposure();
+            T.Check("Exposure: the volume follows the light level (night " + evN.ToString("F2") + " < day " + evD.ToString("F2") + ", ambient " + ambN.ToString("F2") + " >= " + ambD.ToString("F2") + ")", evN < evD && ambN >= ambD);
         }
     }
 

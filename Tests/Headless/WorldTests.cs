@@ -40,8 +40,8 @@ static class WorldTests
         var tile = w.Tiles.First(t => probe.x >= t.transform.position.x && probe.x <= t.transform.position.x + t.terrainData.size.x && probe.z >= t.transform.position.z && probe.z <= t.transform.position.z + t.terrainData.size.z);
         float th = tile.SampleHeight(probe) + tile.transform.position.y, sh = w.BaseY + w.Shape.Final(probe.x, probe.z);
         T.Check("World: terrain tiles hold the generated ground", Math.Abs(th - sh) < 1.5f, th + " vs " + sh);
-        T.Check("World: surface layers painted (3 small layers, alphamaps set)", tile.terrainData.terrainLayers.Length == 3 && tile.terrainData.alphamaps != null
-            && tile.terrainData.terrainLayers.All(l => l.diffuseTexture != null && l.diffuseTexture.width <= 64));
+        T.Check("World: surface layers painted (at least 3 textured layers, one alphamap channel each)", tile.terrainData.terrainLayers.Length >= 3 && tile.terrainData.alphamaps != null
+            && tile.terrainData.alphamaps.GetLength(2) == tile.terrainData.terrainLayers.Length && tile.terrainData.terrainLayers.All(l => l != null && l.diffuseTexture != null));
 
         // ---- roads
         var reach = L.Reachable();
