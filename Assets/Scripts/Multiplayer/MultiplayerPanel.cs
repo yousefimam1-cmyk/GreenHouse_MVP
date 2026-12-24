@@ -158,14 +158,59 @@ public class MultiplayerPanel : MonoBehaviour
         var mp = MultiplayerManager.Instance;
         if (mp == null || !NetSession.Backend.Available) return;
         MakeStyles();
+        TypeCode();
+        if (mp.Reconnecting || mp.LoadingWorld)
+        {
+            float bw = 760f, bx = (Screen.width / scale - bw) * 0.5f;
+            GUI.Box(R(bx, 60f, bw, 56f), "", box);
+            GUI.Label(R(bx + 20f, 66f, bw - 40f, 44f), Mp.Tr(mp.Status), label);
+        }
         if (IsOpen) DrawPanel(mp);
         DrawChat(mp);
+    }
+
+    /// <summary>The "Join with a code" page also takes the keyboard: type the six characters or paste them (Ctrl+V).
+    /// On phones the system keyboard opens (OpenCodeKeyboard).</summary>
+    private void TypeCode()
+    {
+#if UNITY_5_3_OR_NEWER
+        var menu = GameMenu.Instance;
+        if (menu == null || !menu.CodePageOpen) { touchKeyboard = null; return; }
+        if (touchKeyboard != null)
+        {
+            if (touchKeyboard.status == TouchScreenKeyboard.Status.Done) { menu.PasteCode(touchKeyboard.text); touchKeyboard = null; }
+            else if (touchKeyboard.status != TouchScreenKeyboard.Status.Visible) touchKeyboard = null;
+        }
+        var e = Event.current;
+        if (e == null || e.type != EventType.KeyDown) return;
+        if ((e.control || e.command) && e.keyCode == KeyCode.V) { menu.PasteCode(GUIUtility.systemCopyBuffer); e.Use(); }
+        else if (e.character != 0 && menu.TypeCode(e.character)) e.Use();
+#endif
+    }
+
+#if UNITY_5_3_OR_NEWER
+    private TouchScreenKeyboard touchKeyboard;
+#endif
+
+    /// <summary>Phones: type the join code with the system keyboard.</summary>
+    public void OpenCodeKeyboard()
+    {
+#if UNITY_5_3_OR_NEWER
+        if (TouchScreenKeyboard.isSupported) touchKeyboard = TouchScreenKeyboard.Open("", TouchScreenKeyboardType.ASCIICapable, false, false, false, false, "ABC123", 8);
+#endif
+    }
+
+    public static void CopyText(string s)
+    {
+#if UNITY_5_3_OR_NEWER
+        GUIUtility.systemCopyBuffer = s;
+#endif
     }
 
     private void DrawPanel(MultiplayerManager mp)
     {
         var backend = NetSession.Backend;
-        float w = 620f, x = (Screen.width / scale - w) * 0.5f, y = 110f, line = 40f;
+        float w = 760f, x = (Screen.width / scale - w) * 0.5f, y = 110f, line = 40f;
         float h;
 
         float cy = y;
@@ -177,7 +222,7 @@ public class MultiplayerPanel : MonoBehaviour
         else if (backend.Connecting) cy += line * 1.4f;
         else
         {
-            cy += line * (1.3f + mp.Players.Count) + line * 0.4f + line * 1.2f;
+            cy += line * (1.3f + mp.Players.Count) + line * 0.4f + line * 1.2f + line * 2.4f + (CoopGoals.Instance != null && CoopGoals.Instance.Target > 0 ? line : 0f);
             var target = mp.NearestGiftTarget();
             cy += target == null ? line : line * (1f + ((GiftGoods().Count + 1) / 2));
             if (mp.PendingGifts.Count > 0) cy += line;
@@ -229,15 +274,19 @@ public class MultiplayerPanel : MonoBehaviour
             {
                 bool me = kv.Key == backend.LocalId;
                 string who = "- " + Mp.UserText(PlayerNames.Display(kv.Value)) + (kv.Key == 0UL ? "  (" + Mp.Tr("host") + ")" : "") + (me ? "  (" + Mp.Tr("you") + ")" : "")
-                           + (ChatSafety.IsFriend(kv.Value) ? "  *" : "");
+                           + (ChatSafety.IsFriend(kv.Value) ? "  *" : "")
+                           + (mp.RoleOf(kv.Key) != CoopRole.None ? "  - " + Mp.Tr(CoopRoles.Label(mp.RoleOf(kv.Key))) : "");
                 float bw = 96f;
-                int nb = NetSession.IsHost ? 5 : 3;
+                int nb = NetSession.IsHost ? 6 : 3;
                 GUI.Label(R(x + 16f, cy, me ? w - 16f : w - 16f - bw * nb - 12f, 34f), who, label);
                 if (!me)
                 {
                     float bx = x + w - bw * nb - 8f;
                     if (NetSession.IsHost)
                     {
+                        var level = mp.LevelOf(kv.Key);
+                        if (GUI.Button(R(bx, cy, bw - 4f, 32f), Mp.Tr(CoopRules.Label(level)), small)) mp.SetLevel(kv.Key, (NetPermission)(((int)level + 1) % 3));
+                        bx += bw;
                         if (GUI.Button(R(bx, cy, bw - 4f, 32f), Mp.Tr("Remove"), small)) mp.Kick(kv.Key);
                         if (GUI.Button(R(bx + bw, cy, bw - 4f, 32f), Mp.Tr("Ban"), small)) mp.Ban(kv.Key);
                         bx += bw * 2f;
@@ -252,6 +301,17 @@ public class MultiplayerPanel : MonoBehaviour
                 }
                 cy += line;
             }
+            if (GUI.Button(R(x, cy, w, 36f), Mp.Tr("Your role") + ": " + Mp.Tr(CoopRoles.Label(CoopRoles.Mine)), button)) CoopRoles.Next();
+            cy += line * 1.2f;
+            if (CoopPing.Instance != null)
+            {
+                float third = w / 3f;
+                if (GUI.Button(R(x, cy, third - 6f, 36f), Mp.Tr("Point where you look"), button)) { Close(); CoopPing.Instance.PingLook(); return; }
+                if (GUI.Button(R(x + third, cy, third - 6f, 36f), Mp.Tr("Come to me"), button)) CoopPing.Instance.Call(CoopPing.Kind.Come);
+                if (GUI.Button(R(x + third * 2f, cy, third - 6f, 36f), Mp.Tr("I need help"), button)) CoopPing.Instance.Call(CoopPing.Kind.Help);
+            }
+            cy += line * 1.2f;
+            if (CoopGoals.Instance != null && CoopGoals.Instance.Target > 0) { GUI.Label(R(x, cy, w, 34f), CoopGoals.Instance.Text(), label); cy += line; }
             cy = DrawSafety(x, cy, w, line);
             cy += line * 0.4f;
             var target = mp.NearestGiftTarget();
@@ -283,7 +343,7 @@ public class MultiplayerPanel : MonoBehaviour
         }
         if (!string.IsNullOrEmpty(mp.Status)) GUI.Label(R(x, cy, w, 34f), Mp.Tr(mp.Status), small);
         cy += line * 0.8f;
-        GUI.Label(R(x, cy, w, 34f), Mp.Tr("[1-4] emotes   [Enter] chat   [F8] close"), small);
+        GUI.Label(R(x, cy, w, 34f), Mp.Tr("[Middle mouse] point   [1-4] emotes   [Enter] chat   [F8] close"), small);
     }
 
     /// <summary>Chat and join settings row: Chat (Everyone / Friends only / Off), Who can join (Anyone / Friends only).</summary>

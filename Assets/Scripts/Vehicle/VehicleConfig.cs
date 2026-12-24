@@ -54,6 +54,7 @@ public static class VehicleConfig
     public static string Block(Vehicle v, int cost)
     {
         if (v == null) return "No vehicle";
+        if (NetSession.IsClient) return NetSession.HostOnly;
         if (!v.AtWorkshop) return "Park at a workshop (farm loading bay or dealership) to change the configuration";
         var eco = EconomyManager.Instance;
         if (eco != null && eco.Money < cost) return "Not enough money";

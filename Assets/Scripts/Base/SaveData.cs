@@ -133,6 +133,36 @@ public static class SaveData
         map = new Dictionary<string, Entry>(homeMap);
     }
 
+    // ---- co-op: the farm as text (host -> joining player), see NetFarm / SaveKeysSection
+
+    /// <summary>Every entry whose key passes, sorted: "key TAB type TAB value" lines, control characters escaped.</summary>
+    public static string Export(Func<string, bool> include)
+    {
+        Load();
+        var keys = new List<string>();
+        foreach (var k in map.Keys) if (include == null || include(k)) keys.Add(k);
+        keys.Sort(string.CompareOrdinal);
+        var sb = new System.Text.StringBuilder(keys.Count * 32);
+        foreach (var k in keys) { var e = map[k]; sb.Append(NetText.Escape(k)).Append('\t').Append((char)('0' + Mathf.Clamp(e.t, 0, 2))).Append('\t').Append(NetText.Escape(e.v)).Append('\n'); }
+        return sb.ToString();
+    }
+
+    /// <summary>Replace every entry whose key passes with the exported ones. Only while visiting (the own save can't be written this way).</summary>
+    public static bool Import(string text, Func<string, bool> include)
+    {
+        if (homeMap == null || text == null) return false;
+        foreach (var k in new List<string>(map.Keys)) if (include == null || include(k)) map.Remove(k);
+        foreach (var line in text.Split('\n'))
+        {
+            var p = line.Split('\t');
+            if (p.Length != 3 || p[1].Length != 1) continue;
+            string k = NetText.Unescape(p[0]);
+            if (k.Length == 0 || (include != null && !include(k))) continue;
+            map[k] = new Entry { k = k, t = Mathf.Clamp(p[1][0] - '0', 0, 2), v = NetText.Unescape(p[2]) };
+        }
+        return true;
+    }
+
     public static void EndSession()
     {
         if (homeMap == null) return;

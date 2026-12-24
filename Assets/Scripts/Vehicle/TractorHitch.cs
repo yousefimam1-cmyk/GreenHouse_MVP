@@ -217,7 +217,7 @@ public partial class Tractor
     /// <summary>Sell a parked implement (Vehicles tab); bought back from the Farm Shop. Returns the money paid.</summary>
     public int SellImplement(Implement kind)
     {
-        if (kind == Implement.None || kind == ActiveImplement || ImplementYard.IsSold(kind)) return 0;
+        if (kind == Implement.None || kind == ActiveImplement || ImplementYard.IsSold(kind) || NetSession.GuestBlocked()) return 0;
         int value = ImplementYard.SellValue(kind);
         ImplementYard.SetSold(kind, true, Visual(kind));
         var eco = EconomyManager.Instance;

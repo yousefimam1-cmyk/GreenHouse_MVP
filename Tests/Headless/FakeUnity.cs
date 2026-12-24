@@ -526,6 +526,7 @@ namespace UnityEngine
     public enum RuntimePlatform { WindowsPlayer, WebGLPlayer, LinuxEditor }
     public static class Application
     { public static bool isPlaying => true;
+        public static bool runInBackground;
         public static string persistentDataPath => FakeEngine.PersistentPath;
         public static RuntimePlatform platform => RuntimePlatform.LinuxEditor;
         public static bool isEditor => true;

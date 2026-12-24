@@ -183,6 +183,7 @@ public static class MenuPages
             int price = ImplementYard.Price(kind);
             if (!ImplementYard.IsSold(kind)) msg = Loc.T("You already own it");
             else if (eco == null || eco.Money < price) msg = Loc.T("Not enough money");
+            else if (NetSession.IsClient) msg = Loc.T(NetSession.HostOnly);
             else
             {
                 using (Ledger.As(Ledger.Purchases)) eco.AddMoney(-price);

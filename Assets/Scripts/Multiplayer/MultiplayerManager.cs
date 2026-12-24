@@ -14,7 +14,7 @@ using UnityEngine.InputSystem;
 /// A client's own save file is never touched while connected (SaveData session); gifts are added when leaving.
 /// </summary>
 [MazraaSystem(70)]
-public class MultiplayerManager : MonoBehaviour
+public partial class MultiplayerManager : MonoBehaviour
 {
     private static readonly Key[] EmoteKeys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4 };
     public static MultiplayerManager Instance;
@@ -34,28 +34,28 @@ public class MultiplayerManager : MonoBehaviour
     public string PlayerName { get; private set; }
     public string LastAddress { get; private set; }
     /// <summary>Last status/error, English Loc key.</summary>
-    public string Status { get; private set; } = "";
+    public string Status { get => S.status; private set => S.status = value ?? ""; }
     /// <summary>Everyone on the farm (including you): id -> name.</summary>
-    public readonly SortedDictionary<ulong, string> Players = new SortedDictionary<ulong, string>();
-    public readonly List<ChatLine> ChatLog = new List<ChatLine>();
+    public SortedDictionary<ulong, string> Players => S.players;
+    public List<ChatLine> ChatLog => S.chat;
     /// <summary>Goods given to you as a visitor; added to your own farm when you leave.</summary>
-    public readonly Dictionary<string, float> PendingGifts = new Dictionary<string, float>();
+    public Dictionary<string, float> PendingGifts => S.gifts;
     public IEnumerable<RemotePlayer> Remotes => remotes.Values;
 
     /// <summary>What an online step is waiting for (the menu shows a "please wait" line and a Cancel button).</summary>
     public enum OnlineStep { Idle, Hosting, Joining, Browsing }
     public OnlineStep Busy { get; private set; }
     /// <summary>The current session goes through a Unity Relay server (internet), not LAN.</summary>
-    public bool IsOnlineSession { get; private set; }
+    public bool IsOnlineSession { get => S.online; private set => S.online = value; }
     /// <summary>Host of an online farm: the 6-character code friends type ("" otherwise).</summary>
-    public string JoinCode { get; private set; } = "";
+    public string JoinCode { get => S.joinCode; private set => S.joinCode = value; }
     /// <summary>Public farms found by the last BrowsePublic().</summary>
     public readonly List<LobbyInfo> PublicGames = new List<LobbyInfo>();
     public bool BrowsedOnce { get; private set; }
     /// <summary>Changes whenever the multiplayer state changes (menus rebuild their rows).</summary>
     public int StateVersion { get; private set; }
     /// <summary>Host: anonymous Unity player id of each player ("" on LAN).</summary>
-    public readonly Dictionary<ulong, string> PlayerIds = new Dictionary<ulong, string>();
+    public Dictionary<ulong, string> PlayerIds => S.playerIds;
     /// <summary>Host: players banned until hosting stops.</summary>
     public readonly SessionBans Bans = new SessionBans();
 
@@ -90,7 +90,11 @@ public class MultiplayerManager : MonoBehaviour
     private readonly Dictionary<ulong, Vehicle> drivenBy = new Dictionary<ulong, Vehicle>();
     private readonly Dictionary<ulong, float> lastGift = new Dictionary<ulong, float>();
     private INetBackend backend;
-    private bool inClientSession;
+    private bool inClientSession { get => S.client; set => S.client = value; }
+    private NetPose lastSent;
+    private float poseAge = 99f, syncAge = 99f;
+    private string lastSync = "";
+    private readonly Dictionary<ulong, string> approvedKeys = new Dictionary<ulong, string>();
     private float poseTimer, syncTimer, fieldTimer;
     /// <summary>Host: send every FarmCore field in full on the next frame (a player joined).</summary>
     public bool FieldsForce;
@@ -102,6 +106,20 @@ public class MultiplayerManager : MonoBehaviour
     private void Awake()
     {
         Instance = this;
+        if (carry != null) S = carry;   // the scene was rebuilt for a shared farm: the session goes on
+        carry = null;
+        NetWorld.Register(new FarmSection());
+        NetWorld.Register(new ParkedSection());
+        NetWorld.Register(new SaveKeysSection("land", 2f, () => { if (WorldLand.Instance != null) WorldLand.Instance.Refresh(); }, "mazraa.world.land."));
+        NetActions.Register("land.buy", NetPermission.Partner, (who, a) =>
+        {
+            var land = WorldLand.Instance;
+            var parcel = land != null && OpenWorld.Instance != null && OpenWorld.Instance.Layout != null ? OpenWorld.Instance.Layout.Parcels.Find(x => x.id == NetText.Arg(a, 0)) : null;
+            string why = land == null ? "Not for sale" : land.BlockReason(parcel);
+            if (why != null) return why;
+            FieldsForce = true;
+            return land.Buy(parcel) ? null : "Not for sale";
+        });
         PlayerName = SaveData.GetString(NameKey, "");
         if (string.IsNullOrEmpty(PlayerName)) PlayerName = PlayerNames.Current;   // picked from the list, never typed
         LastAddress = SaveData.GetString(AddressKey, "127.0.0.1");
@@ -113,13 +131,15 @@ public class MultiplayerManager : MonoBehaviour
     private void OnDestroy()
     {
         Detach();
+        if (Time.frameCount - reloadFrame < 3) carry = S;
         if (Instance == this) Instance = null;
     }
 
     private void OnApplicationQuit()
     {
         if (NetSession.IsHost && IsOnlineSession) NetSession.Online.CloseLobby();
-        if (inClientSession) EndClientSession();
+        if (NetSession.IsHost) foreach (var id in new List<ulong>(backend.ClientIds)) backend.Kick(id, NetHandshake.Closed);
+        if (inClientSession) { if (S.swapped) SettleHome(); else EndClientSession(); }
         SaveData.Flush(true);
     }
 
@@ -261,6 +281,7 @@ public class MultiplayerManager : MonoBehaviour
             Busy = OnlineStep.Idle;
             if (err != OnlineError.None) { OnlineFailed(err); return; }
             IsOnlineSession = true;
+            S.codeUsed = code;
             backend.ConnectPayload = HandshakePayload();
             if (!backend.StartRelayClient()) { IsOnlineSession = false; OnlineFailed(OnlineError.ServiceError); return; }
             Status = "Connecting...";
@@ -314,13 +335,13 @@ public class MultiplayerManager : MonoBehaviour
         if (!PlayerNames.IsGenerated(PlayerName)) PlayerName = PlayerNames.Current;
     }
 
-    private string HandshakePayload() => NetHandshake.Encode(NetHandshake.GameVersion, IsOnlineSession ? NetSession.Online.PlayerId : "", PlayerName);
+    private string HandshakePayload() => NetHandshake.Encode(NetHandshake.GameVersion, IsOnlineSession ? NetSession.Online.PlayerId : "", PlayerName, NetWire.Protocol, NetHandshake.Token);
 
     private void BeginHosting()
     {
-        Players.Clear();
-        PlayerIds.Clear();
-        approvedNames.Clear(); approvedIds.Clear();
+        S.ClearPeople(); S.ClearWorld();
+        ForgetGuests();
+        NetWorld.Restart();
         Bans.Clear();
         sessionMaxPlayers = MaxPlayers;
         Players[backend.LocalId] = PlayerName;
@@ -336,10 +357,18 @@ public class MultiplayerManager : MonoBehaviour
         bool wasHost = NetSession.IsHost;
         if (wasHost && IsOnlineSession) NetSession.Online.CloseLobby();
         Busy = OnlineStep.Idle;
+        S.reconnecting = false; NetSession.Holding = false;
+        if (wasHost)
+        {   // everybody is told why, and this farm is on disk before the connection goes
+            foreach (var id in new List<ulong>(backend.ClientIds)) backend.Kick(id, NetHandshake.Closed);
+            if (FarmFields.Instance != null) FarmFields.Instance.SaveAll();
+            SaveData.Flush(true);
+        }
+        else if (wasClient && NetSession.IsClient) backend.SendToHost(NetProtocol.Make(NetProtocol.Bye), true);
         if (backend != null) backend.Leave();
         CleanupSession();
         Status = wasClient ? "You left the farm - back on your own farm" : wasHost ? "Stopped hosting" : "";
-        if (Status.Length > 0) Say(Mp.Tr(Status));
+        if (Status.Length > 0) SayHome(Status);
         Changed();
     }
 
@@ -349,13 +378,23 @@ public class MultiplayerManager : MonoBehaviour
     public string Approve(ulong clientId, string payload)
     {
         var r = NetHandshake.Decode(payload);
-        if (!r.ok || r.version != NetHandshake.GameVersion) return NetHandshake.Version + ":" + NetHandshake.GameVersion;
+        if (!NetHandshake.Compatible(r)) return NetHandshake.VersionReason();
         string n = r.name;
         if (IsOnlineSession && !PlayerNames.IsGenerated(n)) return NetHandshake.BadName;
         if (Bans.IsBanned(r.playerId, n)) return NetHandshake.Banned;
         if (ChatSafety.IsBlocked(n)) return NetHandshake.Blocked;
         if (ChatSafety.Join == ChatSafety.JoinMode.FriendsOnly && !ChatSafety.IsFriend(n)) return NetHandshake.FriendsOnly;
-        if (Players.Count + approvedNames.Count >= sessionMaxPlayers) return NetHandshake.Full;
+        string key = !string.IsNullOrEmpty(r.playerId) ? r.playerId : r.token ?? "";
+        ulong ghost = 0; int kept = 0;
+        if (key.Length > 0) foreach (var kv in S.keys) if (kv.Value == key && kv.Key != clientId && Players.ContainsKey(kv.Key)) ghost = kv.Key;
+        foreach (var a in S.away) if (a.Key != key && a.Value.until > Time.unscaledTime) kept++;   // places of players who dropped out
+        if (Players.Count + approvedNames.Count + kept - (ghost != 0 ? 1 : 0) >= sessionMaxPlayers) return NetHandshake.Full;
+        if (ghost != 0)
+        {   // the same player is back before their old connection timed out
+            backend.Kick(ghost, "");
+            if (Players.ContainsKey(ghost)) Forget(ghost, false);
+        }
+        approvedKeys[clientId] = key;
         approvedNames[clientId] = n.Length > 0 ? n : "Player " + clientId;
         approvedIds[clientId] = r.playerId ?? "";
         return null;
@@ -366,6 +405,7 @@ public class MultiplayerManager : MonoBehaviour
     {
         if (!NetSession.IsHost || id == backend.LocalId) return;
         string n = Players.ContainsKey(id) ? Players[id] : "Player " + id;
+        leaving.Add(id);
         backend.Kick(id, NetHandshake.Kicked);
         Say(Mp.Tr("{0} was removed from the farm", Mp.Name(n)));
         Changed();
@@ -377,6 +417,7 @@ public class MultiplayerManager : MonoBehaviour
         if (!NetSession.IsHost || id == backend.LocalId) return;
         string n = Players.ContainsKey(id) ? Players[id] : "Player " + id;
         Bans.Add(PlayerIds.ContainsKey(id) ? PlayerIds[id] : "", n);
+        leaving.Add(id);
         backend.Kick(id, NetHandshake.Banned);
         Say(Mp.Tr("{0} is banned from this session", Mp.Name(n)));
         Changed();
@@ -387,16 +428,25 @@ public class MultiplayerManager : MonoBehaviour
     private void OnClientConnected(ulong id)
     {
         if (!NetSession.IsHost) return;
-        string n, pid;
+        string n, pid, key;
+        approvedKeys.TryGetValue(id, out key);
+        approvedKeys.Remove(id);
         approvedNames.TryGetValue(id, out n);
         approvedIds.TryGetValue(id, out pid);
         approvedNames.Remove(id); approvedIds.Remove(id);
         if (Players.Count >= sessionMaxPlayers) { backend.Kick(id, NetHandshake.Full); return; }   // the farm is full
         Players[id] = string.IsNullOrEmpty(n) ? "Player " + id : n;
         PlayerIds[id] = pid ?? "";
-        backend.SendToClient(id, NetProtocol.Make(NetProtocol.Welcome, NetProtocol.I((long)id)), true);
+        S.keys[id] = key ?? "";
+        S.levels[id] = CoopRules.For(key);
+        S.roles.Remove(id);
+        leaving.Remove(id); quiet[id] = 0f; rates.Remove(id);
+        bool back = !string.IsNullOrEmpty(key) && S.away.Remove(key);
+        var me = LocalPose();
+        backend.SendToClient(id, NetProtocol.Make(NetProtocol.Welcome, NetProtocol.I((long)id), WorldStamp, NetText.V(me.position), NetText.A(me.yaw)), true);
         BroadcastRoster();
-        if (!string.IsNullOrEmpty(n)) Say(Mp.Tr("{0} joined the farm", Mp.Name(n)));
+        if (!string.IsNullOrEmpty(n)) Say(Mp.Tr(back ? "{0} is back on the farm" : "{0} joined the farm", Mp.Name(n)));
+        Signals.Raise(new PlayerPresenceSignal { ClientId = id, Name = Players[id], Joined = true });
         syncDirty = true;
         marketDirty = true;
         FieldsForce = true;   // the new player gets every field and the irrigation network
@@ -406,17 +456,31 @@ public class MultiplayerManager : MonoBehaviour
 
     private void OnClientDisconnected(ulong id)
     {
-        approvedNames.Remove(id); approvedIds.Remove(id);
-        if (!NetSession.IsHost) return;
-        string n;
-        if (Players.TryGetValue(id, out n)) Say(Mp.Tr("{0} left the farm", Mp.Name(n)));
-        Players.Remove(id);
-        PlayerIds.Remove(id);
-        RemoveRemote(id);
-        BroadcastRoster();
+        approvedNames.Remove(id); approvedIds.Remove(id); approvedKeys.Remove(id);
+        if (!NetSession.IsHost || !Players.ContainsKey(id)) return;
+        string key;
+        bool lost = !leaving.Remove(id) && S.keys.TryGetValue(id, out key) && key.Length > 0;
+        Say(Mp.Tr(lost ? "{0} lost the connection - their place is kept for 2 minutes" : "{0} left the farm", Mp.Name(Players[id])));
+        Forget(id, lost);
         LobbyCount();
         Changed();
     }
+
+    /// <summary>Host: a guest is gone; keep their place when the connection was lost.</summary>
+    private void Forget(ulong id, bool keepPlace)
+    {
+        string n, key;
+        Players.TryGetValue(id, out n);
+        if (keepPlace && S.keys.TryGetValue(id, out key) && !string.IsNullOrEmpty(key)) S.away[key] = new Away { name = n, until = Time.unscaledTime + KeepPlaceSeconds };
+        Players.Remove(id); PlayerIds.Remove(id);
+        S.keys.Remove(id); S.roles.Remove(id); S.levels.Remove(id);
+        worldOut.Remove(id); quiet.Remove(id); rates.Remove(id); lastRefusal.Remove(id); lastGift.Remove(id);
+        RemoveRemote(id);
+        BroadcastRoster();
+        Signals.Raise(new PlayerPresenceSignal { ClientId = id, Name = n ?? "", Joined = false });
+    }
+
+    private void ForgetGuests() { approvedNames.Clear(); approvedIds.Clear(); approvedKeys.Clear(); worldOut.Clear(); quiet.Clear(); rates.Clear(); lastRefusal.Clear(); leaving.Clear(); lastGift.Clear(); lastSync = ""; }
 
     /// <summary>Public online farm: keep the player count in the games list up to date.</summary>
     private void LobbyCount()
@@ -426,9 +490,14 @@ public class MultiplayerManager : MonoBehaviour
 
     private void OnConnected()
     {
+        bool back = S.reconnecting;
+        S.reconnecting = S.trying = false; S.silence = 0f; S.ticket++;
+        NetSession.Holding = false;
         BeginClientSession();
-        Status = "Connected - you are on the host's farm";
-        backend.SendToHost(NetProtocol.Make(NetProtocol.Hello, PlayerName), true);
+        Status = back ? "You are back on the farm" : "Connected - you are on the host's farm";
+        backend.SendToHost(NetProtocol.Make(NetProtocol.Hello, PlayerName, S.stamp), true);   // the world I already have; the host sends it when it is another one
+        backend.SendToHost(NetProtocol.Make(NetProtocol.RoleSet, NetProtocol.I((int)CoopRoles.Mine)), true);
+        lastSent = default(NetPose); poseAge = 99f;
         Say(Mp.Tr(Status));
         Changed();
     }
@@ -438,22 +507,33 @@ public class MultiplayerManager : MonoBehaviour
         bool was = inClientSession;
         bool online = IsOnlineSession;
         string reason = NetHandshake.ReasonMessage(backend != null ? backend.DisconnectReason : "");
+        if (S.reconnecting)
+        {   // a try to come back failed; only a clear answer from the host ends it
+            if (reason.Length > 0) GiveUp(reason); else RetryLater();
+            return;
+        }
+        if (was && reason.Length == 0 && S.stamp.Length > 0) { BeginReconnect(); return; }
         CleanupSession();
         if (reason.Length > 0) Status = reason;
         else if (was) Status = "The host left the game";
         else Status = online ? "Could not connect to the farm - the host may have left" : "Could not connect - check the IP address and firewall";
-        Say(Mp.Tr(Status));
+        SayHome(Status);
         Changed();
     }
 
     private void CleanupSession()
     {
-        if (inClientSession) EndClientSession();
         foreach (var id in new List<ulong>(remotes.Keys)) RemoveRemote(id);
-        Players.Clear();
-        PlayerIds.Clear();
-        approvedNames.Clear(); approvedIds.Clear();
-        lastGift.Clear();
+        if (inClientSession && S.swapped)
+        {   // the scene shows the host's farm: build your own again
+            inClientSession = false;
+            reloadFrame = Time.frameCount;
+            SaveSlots.ReloadWorld(SettleHome);
+        }
+        else if (inClientSession) { EndClientSession(); NetWorld.RestoreLocal(); }
+        S.ClearPeople(); S.ClearWorld();
+        ForgetGuests();
+        NetSession.MenuHold = false;
         IsOnlineSession = false;
         JoinCode = "";
         Bans.Clear();
@@ -521,20 +601,40 @@ public class MultiplayerManager : MonoBehaviour
     private void Update()
     {
         Attach();   // a network backend may register after this system started
-        NetSession.Online.Tick(Time.unscaledDeltaTime);
-        if (!NetSession.IsOnline) return;
+        float dt = Time.unscaledDeltaTime;
+        NetSession.Online.Tick(dt);
+        if (S.say.Length > 0 && !LoadingScreen.Visible) { Say(Mp.Tr(S.say)); S.say = ""; }
+        if (!NetSession.IsOnline)
+        {
+            if (hosting) HostingLost();
+            return;
+        }
+        hosting = NetSession.IsHost;
+        HoldLocalSim();
+        if (S.reconnecting) { TickReconnect(dt); return; }
+        TickLoading(dt);
+        if (S.client && S.stamp.Length > 0 && !S.loading && (S.silence += Mathf.Min(dt, 0.25f)) > SilenceSeconds) { backend.Leave(); BeginReconnect(); return; }
+        foreach (var t in tracks.Values) t.Draw(Time.unscaledTime);
 
-        poseTimer -= Time.unscaledDeltaTime;
+        poseTimer -= dt; poseAge += dt;
         if (poseTimer <= 0f) { poseTimer = 0.1f; SendPose(); }
 
         if (NetSession.IsHost)
         {
+            SendWorldParts(dt);
+            foreach (var id in new List<ulong>(quiet.Keys))
+                if ((quiet[id] += Mathf.Min(dt, 0.25f)) > SilenceSeconds && remotes.ContainsKey(id)) RemoveRemote(id);   // phone in the background: free the vehicle they drove
+            if (Players.Count > 1) foreach (var m in NetWorld.HostMessages(dt)) backend.SendToClients(m, true);
+            syncAge += dt;
             syncTimer -= Time.unscaledDeltaTime;
             fieldTimer -= Time.unscaledDeltaTime;
             if (syncTimer <= 0f || syncDirty)
             {
+                var now = NetSyncState.Capture();
+                float at = now.dayProgress; now.dayProgress = 0f;
+                string same = now.Encode(); now.dayProgress = at;
+                if (syncDirty || same != lastSync || syncAge >= 5f) { backend.SendToClients(now.Encode(), true); lastSync = same; syncAge = 0f; }   // the clock runs by itself between two syncs
                 syncTimer = 1f; syncDirty = false;
-                backend.SendToClients(NetSyncState.Capture().Encode(), true);
             }
             if (fieldTimer <= 0f || FieldsForce)
             {   // FarmCore cells: deltas 4 times a second while someone works a field, a snapshot of one field every few seconds
@@ -578,6 +678,20 @@ public class MultiplayerManager : MonoBehaviour
         return new NetPose { position = p.position, yaw = p.eulerAngles.y, vehicle = "" };
     }
 
+    private bool hosting;
+
+    /// <summary>Hosting stopped without Leave() (network card gone, relay server closed, phone was asleep).</summary>
+    private void HostingLost()
+    {
+        hosting = false;
+        if (S.client || Players.Count == 0) return;
+        if (FarmFields.Instance != null) FarmFields.Instance.SaveAll();
+        SaveData.Flush(true);
+        CleanupSession();
+        SetStatus("Hosting stopped - the connection was lost. Your farm is saved");
+        Say(Mp.Tr(Status));
+    }
+
     private void SendPose()
     {
         var pose = LocalPose();
@@ -586,6 +700,8 @@ public class MultiplayerManager : MonoBehaviour
             pose.speed = Mathf.Min((pose.position - lastPlayerPos).magnitude / 0.1f, 20f);
             lastPlayerPos = pose.position;
         }
+        if (!pose.Moved(lastSent) && poseAge < 1f) return;   // standing still: once a second is enough
+        lastSent = pose; poseAge = 0f;
         if (NetSession.IsHost)
         {
             var f = new List<string> { NetProtocol.I((long)backend.LocalId) };
@@ -641,7 +757,7 @@ public class MultiplayerManager : MonoBehaviour
     {
         ChatSafety.SetBlocked(name, true);
         ChatLog.RemoveAll(c => c.from == name);
-        if (NetSession.IsHost && id != backend.LocalId && Players.ContainsKey(id)) backend.Kick(id, NetHandshake.Blocked);
+        if (NetSession.IsHost && id != backend.LocalId && Players.ContainsKey(id)) { leaving.Add(id); backend.Kick(id, NetHandshake.Blocked); }
         Say(Mp.Tr("{0} is blocked", Mp.Name(name)));
     }
 
@@ -685,7 +801,9 @@ public class MultiplayerManager : MonoBehaviour
     {
         try
         {
+            if (NetSession.IsHost && msg != null && msg.Length > NetWire.MaxFromGuest) return;
             var p = NetProtocol.Split(msg);
+            S.silence = 0f;
             if (NetSession.IsHost) HostReceive(sender, p, msg);
             else if (NetSession.IsClient) ClientReceive(p, msg);
         }
@@ -697,8 +815,12 @@ public class MultiplayerManager : MonoBehaviour
         if (sender == backend.LocalId) return;   // the host acts directly, never through messages to itself
         string type = p[0];
         string who = Players.ContainsKey(sender) ? Players[sender] : "Player " + sender;
+        quiet[sender] = 0f;
+        if (!InRate(sender, type == NetProtocol.Pose ? "pose" : type == NetProtocol.FieldWork ? "field" : type == NetProtocol.Action ? "do." + NetProtocol.Field(p, 1) : "other",
+                    type == NetProtocol.Pose ? 20f : type == NetProtocol.FieldWork ? 60f : type == NetProtocol.Action ? Mathf.Max(1f, NetActions.PerSecond(NetProtocol.Field(p, 1))) : 10f, 60f)) return;
         if (type == NetProtocol.Hello)
         {
+            if (p.Length >= 3 && Players.ContainsKey(sender)) WorldFor(sender, NetProtocol.Field(p, 2));
             string n = NetProtocol.Clean(NetProtocol.Field(p, 1), 20);
             if (n.Length == 0) n = "Player " + sender;
             if (IsOnlineSession && !PlayerNames.IsGenerated(n)) n = Players.ContainsKey(sender) ? Players[sender] : "Player " + sender;   // strangers: list names only
@@ -719,18 +841,53 @@ public class MultiplayerManager : MonoBehaviour
         else if (type == NetProtocol.Pose)
         {
             var pose = NetPose.Parse(p, 1);
+            if (pose.vehicle.Length > 0)
+            {   // one driver per vehicle, and the host decides who
+                var v = NetIds.Find<Vehicle>(pose.vehicle);
+                string why = LevelOf(sender) < NetPermission.Helper ? NetActions.NoPermission : v != null && (v.IsDriving || DrivenByOther(v, sender)) ? "Someone is already driving this" : null;
+                if (why != null)
+                {
+                    if (InRate(sender, "eject", 1f, 1f)) backend.SendToClient(sender, NetProtocol.Make(NetProtocol.Eject, pose.vehicle, why), true);
+                    pose.vehicle = "";
+                }
+            }
             ApplyRemotePose(sender, pose);
             var f = new List<string> { NetProtocol.I((long)sender) };
             f.AddRange(pose.Fields());
             SendToOthers(sender, NetProtocol.Make(NetProtocol.Pose, f.ToArray()), false);
         }
-        else if (type == NetProtocol.Interact) HostInteract(sender, NetProtocol.Field(p, 1));
-        else if (type == NetProtocol.Buy) HostBuy(sender, who, NetProtocol.Field(p, 1));
-        else if (type == NetProtocol.Sell) HostSell(sender, who, NetProtocol.DecodeGoods(NetProtocol.Field(p, 1)));
-        else if (type == NetProtocol.Gift) HostGift(sender, msg);
-        else if (FarmNet.HostReceive(p)) syncDirty = true;
+        else if (type == NetProtocol.Interact) { if (Allowed(sender, NetPermission.Helper)) AsGuest(sender, () => HostInteract(sender, NetProtocol.Field(p, 1))); }
+        else if (type == NetProtocol.Buy) { if (Allowed(sender, NetPermission.Helper)) AsGuest(sender, () => HostBuy(sender, who, NetProtocol.Field(p, 1))); }
+        else if (type == NetProtocol.Sell) { if (Allowed(sender, NetPermission.Helper)) AsGuest(sender, () => HostSell(sender, who, NetProtocol.DecodeGoods(NetProtocol.Field(p, 1)))); }
+        else if (type == NetProtocol.Gift) { if (Allowed(sender, NetPermission.Partner)) HostGift(sender, msg); }
+        else if (type == NetProtocol.Ready) SendEverything(sender);
+        else if (type == NetProtocol.Bye) { leaving.Add(sender); }
+        else if (type == NetProtocol.RoleSet) { S.roles[sender] = CoopRoles.Parse(NetProtocol.PI(NetProtocol.Field(p, 1))); BroadcastRoster(); Changed(); }
+        else if (type == NetProtocol.Action)
+        {
+            var args = new string[Mathf.Max(0, p.Length - 2)];
+            for (int i = 0; i < args.Length; i++) args[i] = NetText.Unescape(p[i + 2]);
+            string why = null;
+            AsGuest(sender, () => why = NetActions.Run(ActorOf(sender), NetProtocol.Field(p, 1), args));
+            if (why != null) Refuse(sender, why); else syncDirty = true;
+        }
+        else if (type == NetProtocol.Ping)
+        {
+            if (!InRate(sender, "ping", 1.5f, 3f)) return;
+            ShowPing(sender, NetProtocol.Field(p, 1), NetProtocol.Field(p, 2));
+            SendToOthers(sender, NetProtocol.Make(NetProtocol.Ping, NetProtocol.I((long)sender), NetProtocol.Field(p, 1), NetProtocol.Field(p, 2)), true);
+        }
+        else if (type == NetProtocol.FieldWork || type == NetProtocol.FieldSet || type == NetProtocol.IrrEdit)
+        {
+            string why = type == NetProtocol.FieldWork ? FieldBlock(sender, p) : null;
+            if (why != null) { Refuse(sender, why); return; }
+            if (!Allowed(sender, type == NetProtocol.IrrEdit && NetProtocol.Field(p, 1) == "del" ? NetPermission.Partner : NetPermission.Helper)) return;
+            AsGuest(sender, () => FarmNet.HostReceive(p));
+            syncDirty = true;
+        }
         else if (type == NetProtocol.ContractAccept)
         {
+            if (!Allowed(sender, NetPermission.Partner)) return;
             if (MarketManager.Instance != null && MarketManager.Instance.HostAccept(NetProtocol.Field(p, 1))) { marketDirty = true; Say(Mp.Tr("{0} accepted a contract", Mp.Name(who))); }
             else Reply(sender, "That contract is no longer available");
         }
@@ -751,13 +908,30 @@ public class MultiplayerManager : MonoBehaviour
         }
         else if (type == NetProtocol.Optimize)
         {
-            if (ApplyOptimize(NetProtocol.Field(p, 1), NetProtocol.Field(p, 2))) SendToOthers(sender, msg, true);
+            if (Allowed(sender, NetPermission.Helper) && ApplyOptimize(NetProtocol.Field(p, 1), NetProtocol.Field(p, 2))) SendToOthers(sender, msg, true);
         }
     }
 
     private void ClientReceive(string[] p, string msg)
     {
         string type = p[0];
+        if (type == NetProtocol.Welcome)
+        {
+            S.hostSpot = NetText.PV(NetProtocol.Field(p, 3));
+            string stamp = NetProtocol.Field(p, 2);
+            if (stamp.Length > 0 && stamp != S.stamp) S.loading = true;   // the host's world follows
+            return;
+        }
+        if (type == NetProtocol.World) { OnWorldPart(p); return; }
+        if (S.loading && type != NetProtocol.Roster && type != NetProtocol.Chat && type != NetProtocol.Alert && type != NetProtocol.Pose && type != NetProtocol.GiftIn) return;   // sent again when the world stands
+        if (NetWorld.ClientReceive(p)) return;
+        if (type == NetProtocol.Ping) { ulong from = NetProtocol.PU(NetProtocol.Field(p, 1)); if (from != backend.LocalId) ShowPing(from, NetProtocol.Field(p, 2), NetProtocol.Field(p, 3)); return; }
+        if (type == NetProtocol.Eject)
+        {
+            var v = Vehicle.Current;
+            if (v != null && NetIds.Of(v) == NetProtocol.Field(p, 1)) { v.Exit(); Say(Mp.Tr(NetProtocol.Field(p, 2))); }
+            return;
+        }
         if (type == NetProtocol.Sync) { var s = NetSyncState.Decode(msg); if (s != null) s.Apply(); }
         else if (FarmNet.ClientReceive(p)) { }
         else if (type == NetProtocol.MarketSync) { if (MarketManager.Instance != null) MarketManager.Instance.ApplySync(p); }
@@ -768,13 +942,18 @@ public class MultiplayerManager : MonoBehaviour
         }
         else if (type == NetProtocol.Roster)
         {
-            Players.Clear();
+            Players.Clear(); S.roles.Clear(); S.levels.Clear();
             string list = NetProtocol.Field(p, 1);
             if (list.Length > 0)
                 foreach (var item in list.Split(NetProtocol.Item))
                 {
                     var kv = item.Split(NetProtocol.Pair);
-                    if (kv.Length == 2) Players[NetProtocol.PU(kv[0])] = kv[1];
+                    if (kv.Length < 2) continue;
+                    ulong id = NetProtocol.PU(kv[0]);
+                    Players[id] = kv[1];
+                    if (kv.Length < 4) continue;
+                    S.roles[id] = CoopRoles.Parse(NetProtocol.PI(kv[2]));
+                    S.levels[id] = (NetPermission)Mathf.Clamp(NetProtocol.PI(kv[3]), 0, 3);
                 }
             foreach (var id in new List<ulong>(remotes.Keys)) if (!Players.ContainsKey(id)) RemoveRemote(id);
             foreach (var kv in Players) if (kv.Key != backend.LocalId) GetRemote(kv.Key).SetName(kv.Value);
@@ -841,7 +1020,10 @@ public class MultiplayerManager : MonoBehaviour
     {
         var eco = EconomyManager.Instance;
         if (eco == null) return;
-        int before = eco.Money;
+        int before = eco.Money, price = eco.PriceOf(itemId), left = SpendLeft(sender);
+        var entry = ShopCatalog.Find(itemId);
+        if (entry != null && entry.category == "Bank" && !Allowed(sender, NetPermission.Partner)) return;   // loans are the partners' business
+        if (price > left && eco.Money >= price) { Refuse(sender, "That costs more than you may spend today ({0} SAR left) - ask the host", NetText.I(left)); return; }
         if (eco.TryBuy(itemId))
         {
             Say(Mp.Tr("{0} spent {1} SAR at the shop", Mp.Name(who), (before - eco.Money).ToString("N0")));
@@ -920,7 +1102,7 @@ public class MultiplayerManager : MonoBehaviour
     {
         if (!NetSession.IsHost) return;
         var items = new List<string>();
-        foreach (var kv in Players) items.Add(NetProtocol.I((long)kv.Key) + NetProtocol.Pair + NetProtocol.Clean(kv.Value, 20));
+        foreach (var kv in Players) items.Add(NetProtocol.I((long)kv.Key) + NetProtocol.Pair + NetProtocol.Clean(kv.Value, 20) + NetProtocol.Pair + NetProtocol.I((int)RoleOf(kv.Key)) + NetProtocol.Pair + NetProtocol.I((int)LevelOf(kv.Key)));
         backend.SendToClients(NetProtocol.Make(NetProtocol.Roster, string.Join(NetProtocol.Item.ToString(), items.ToArray())), true);
     }
 
@@ -958,7 +1140,7 @@ public class MultiplayerManager : MonoBehaviour
     {
         Vehicle v;
         if (drivenBy.TryGetValue(id, out v) && v != null) v.SetRemoteDriven(false);
-        drivenBy.Remove(id);
+        drivenBy.Remove(id); tracks.Remove(id);
         RemotePlayer r;
         if (remotes.TryGetValue(id, out r) && r != null) Destroy(r.gameObject);
         remotes.Remove(id);
@@ -975,11 +1157,15 @@ public class MultiplayerManager : MonoBehaviour
         if (now != null)
         {
             now.SetRemoteDriven(true);
-            now.ApplyRemotePose(pose.position, pose.yaw, pose.speed);
+            Track t;
+            if (prev != now || !tracks.TryGetValue(id, out t)) { tracks[id] = t = new Track { vehicle = now }; now.ApplyRemotePose(pose.position, pose.yaw, pose.speed); }
+            t.Add(pose, Time.unscaledTime);
             drivenBy[id] = now;
         }
-        else drivenBy.Remove(id);
+        else { drivenBy.Remove(id); tracks.Remove(id); }
     }
+
+    private bool DrivenByOther(Vehicle v, ulong me) { foreach (var kv in drivenBy) if (kv.Key != me && kv.Value == v) return true; return false; }
 
     private static void Say(string text)
     {

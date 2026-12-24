@@ -98,10 +98,11 @@ static class Program
         });
     }
 
-    internal static void BuildWorld()
+    internal static void BuildWorld(Action beforeScene = null)
     {
         FakeEngine.Reset();
         ResetStatics();
+        beforeScene?.Invoke();
         FakeEngine.BeginScene();
         config = ScriptableObject.CreateInstance<ConfigurationData>();
         var cam = new GameObject("MainCamera"); cam.tag = "MainCamera"; cam.AddComponent<Camera>(); cam.AddComponent<AudioListener>();
@@ -1168,6 +1169,7 @@ static class Program
         CoreTests.Run();       // [Core] tick scheduler, signals, save migrations, content packs (Tests/Headless/CoreTests.cs)
         PerfTests.Run();       // F3 overlay maths (avg / 1% low), dynamic resolution, benchmark log, minimap throttle, background save (Tests/Headless/PerfTests.cs)
         UxTests.Run();         // UX pass: Arabic line wrapping, tweens, cutscenes, day summary, first-day guide (Tests/Headless/UxTests.cs)
+        CoopTests.Run();       // co-op over a bad connection: late join, permissions, reconnect, budget (Tests/Headless/CoopTests.cs)
         PlaythroughTests.Run();   // whole careers as three kinds of player + the fixes they led to (Tests/Headless/PlaythroughTests.cs)
 
         Console.WriteLine($"\n{T.Pass} passed, {T.Fail} failed");
