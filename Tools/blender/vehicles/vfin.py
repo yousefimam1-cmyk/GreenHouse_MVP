@@ -220,7 +220,7 @@ def compose(maps, style, decor=None):
     R = style.get('rust', 0.5)
     low = 1 - sstep(0.3, 1.0, z)
     zone = np.clip(sstep(0.50, 0.70, n1) + low * 0.6, 0, 1)
-    chip = np.clip(edge * sstep(0.66 - 0.2 * R, 0.86, n3) * zone + sstep(0.90 - 0.16 * R - 0.10 * low, 0.95 - 0.08 * low, n2 * 0.6 + n3 * 0.4) * (0.25 + 0.75 * low) * zone, 0, 1) * is_paint
+    chip = np.clip(edge * sstep(0.61 - 0.2 * R, 0.84, n3) * zone + sstep(0.875 - 0.16 * R - 0.10 * low, 0.93 - 0.08 * low, n2 * 0.6 + n3 * 0.4) * (0.25 + 0.75 * low) * zone, 0, 1) * is_paint
     rustc = np.stack([0.30 + 0.12 * n4, 0.13 + 0.05 * n4, 0.055 + 0.02 * n4], 1).astype(np.float32)
     primer = np.array([0.50, 0.47, 0.42], np.float32)
     woodc = np.stack([0.42 + 0.1 * n3, 0.30 + 0.07 * n3, 0.19 + 0.04 * n3], 1).astype(np.float32)
@@ -254,7 +254,7 @@ def compose(maps, style, decor=None):
     # dust: low parts, top faces, crevices, behind the wheels; mud lower and wetter in the Delta
     D = style.get('dust', 0.6)
     crev = 1 - sstep(0.35, 0.95, ao)
-    dust = np.clip((low * 0.85 + up * 0.30 + crev * 0.55) * (0.45 + 0.9 * n2) * (0.7 + 0.6 * n1), 0, 1) * D
+    dust = np.clip((low * 1.05 + up * 0.30 + crev * 0.55) * (0.45 + 0.9 * n2) * (0.7 + 0.6 * n1), 0, 1) * D
     dust = np.where((wc == 2) | (wc == 3), np.clip(dust + 0.45 * D, 0, 1), dust)
     dust = np.where(wc == 4, np.clip(0.08 * D + 0.22 * D * n2 + crev * 0.25 * D, 0, 1), dust)
     dust = np.where(wc == 5, dust * 0.35, dust)
