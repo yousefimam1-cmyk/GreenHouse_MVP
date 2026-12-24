@@ -19,6 +19,7 @@ public static class CozyKeys
             case "x": return kb.xKey != null && kb.xKey.wasPressedThisFrame;
             case "e": return kb.eKey != null && kb.eKey.wasPressedThisFrame;
             case "esc": return (kb.escapeKey != null && kb.escapeKey.wasPressedThisFrame) || (kb.tabKey != null && kb.tabKey.wasPressedThisFrame);
+            case "z": return kb.zKey != null && kb.zKey.wasPressedThisFrame;
             case "0": return kb.digit0Key != null && kb.digit0Key.wasPressedThisFrame;
             case "1": return kb.digit1Key != null && kb.digit1Key.wasPressedThisFrame;
             case "2": return kb.digit2Key != null && kb.digit2Key.wasPressedThisFrame;

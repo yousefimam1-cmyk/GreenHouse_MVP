@@ -530,7 +530,7 @@ public class FarmInfoScreen : MonoBehaviour
         if (clock != null) sb.Append(Line(UiText.Raw("Days played") + ": " + clock.Day));
         var sw = VehicleSwitcher.Instance;
         if (sw != null) sb.Append(Line(UiText.Raw("Distance driven") + ": " + (sw.TotalDistance / 1000f).ToString("0.0") + " " + Loc.Raw("km")));
-        if (mm != null) sb.Append(Line(UiText.Raw("Missions done") + ": " + Mathf.Min(mm.Index, mm.Missions.Length) + " / " + mm.Missions.Length));
+        if (mm != null) sb.Append(Line(UiText.Raw("Missions done") + ": " + Mathf.Min(mm.DoneCount, mm.Missions.Length) + " / " + mm.Missions.Length));
         if (eco != null)
         {
             int animals = 0; foreach (var a in eco.Data.animals) animals += eco.Owned(a.id);

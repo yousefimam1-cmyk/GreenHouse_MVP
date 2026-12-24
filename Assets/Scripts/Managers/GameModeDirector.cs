@@ -56,7 +56,7 @@ public class GameModeDirector : MonoBehaviour
             return;
         }
         var c = GameModes.CurrentChallenge;
-        if (c != null && GameModes.Result == 0 && balance >= c.goal) Finish(true);
+        if (c != null && GameModes.Result == 0 && balance - (BankManager.Instance != null ? BankManager.Instance.Debt : 0) >= c.goal)   /* borrowed money does not win */ Finish(true);
     }
 
     private void OnDay(int day)

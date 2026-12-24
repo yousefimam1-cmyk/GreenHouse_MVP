@@ -148,11 +148,40 @@ public class Cropbed : Interactable
         ApplyGrowthVisual();
     }
 
+    /// <summary>Pickings a bed gives in one in-game day without growth upgrades.</summary>
+    public const float PickingsPerDay = 3f;
+    /// <summary>The first picking of every bed of a new farm is quick (seedlings are already up); then beds follow the day.</summary>
+    public const int QuickHarvests = 8;
+    /// <summary>Real seconds a bed needs now. Tied to the day, so a longer day setting does not earn more per day.</summary>
+    public static float GrowSeconds
+    {
+        get
+        {
+            float quick = GreenHouseHelper.Config.growthSeconds;
+            if (GameManager.Instance == null || GameManager.Instance.HarvestCount < QuickHarvests || WorldClock.Instance == null) return Mathf.Max(1f, quick / EconomyManager.GrowthSpeed);
+            return Mathf.Max(1f, Mathf.Max(quick, WorldClock.Instance.secondsPerDay / PickingsPerDay) / EconomyManager.GrowthSpeed);
+        }
+    }
+
+    private string GrowthKey => "mazraa.bed." + ProfileKey;
+    private bool restored;
+    /// <summary>Growth is part of the save: leaving the game does not throw the crop away.</summary>
+    public void SaveGrowth() { if (restored) SaveData.SetFloat(GrowthKey, Growth); }
+
+    /// <summary>Hours passed without frames (sleeping).</summary>
+    public void Skip(float seconds) => Grow(seconds);
+
     private void Update()
     {
+        if (!IsInitialized) return;
+        if (!restored) { restored = true; if (IsActive) Growth = Mathf.Max(Growth, Mathf.Clamp01(SaveData.GetFloat(GrowthKey, 0f))); }
+        Grow(Time.deltaTime);
+    }
+
+    private void Grow(float dt)
+    {
         if (!IsInitialized || !IsActive || Growth >= 1f) return;
-        float seconds = Mathf.Max(1f, GreenHouseHelper.Config.growthSeconds / EconomyManager.GrowthSpeed);
-        Growth = Mathf.Min(1f, Growth + Time.deltaTime / seconds * UtilityHooks.GreenhouseGrowth); // power/water supply (Utilities)
+        Growth = Mathf.Min(1f, Growth + dt / GrowSeconds * UtilityHooks.GreenhouseGrowth); // power/water supply (Utilities)
         ApplyGrowthVisual();
     }
 

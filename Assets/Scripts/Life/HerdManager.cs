@@ -238,6 +238,9 @@ public class HerdManager : MonoBehaviour
         Save();
     }
 
+    /// <summary>A pen bought full still has room for one young animal per species (else a full pen could never finish the 'New arrivals' goal).</summary>
+    public const int NurseryRoom = 1;
+
     private void Breed(int day)
     {
         var eco = EconomyManager.Instance;
@@ -249,7 +252,7 @@ public class HerdManager : MonoBehaviour
             {
                 mother.gestationLeft--;
                 if (mother.gestationLeft > 0) continue;
-                if (eco.Owned(mother.species) >= def.max) { mother.gestationLeft = 1; continue; }   // wait for room in the pen
+                if (eco.Owned(mother.species) >= def.max + NurseryRoom) { mother.gestationLeft = 1; continue; }   // wait for room in the pen
                 Birth(mother, def);
                 continue;
             }
@@ -259,7 +262,7 @@ public class HerdManager : MonoBehaviour
             if (father == null) continue;
             int pregnant = 0, count = 0;
             foreach (var a in animals) if (a.species == mother.species) { count++; if (a.Pregnant) pregnant++; }
-            if (count + pregnant >= def.max) continue;
+            if (count + pregnant >= def.max + NurseryRoom) continue;
             if (rnd.NextDouble() < 0.35 + 0.3 * (mother.happiness - 0.55))
             {
                 mother.gestationLeft = SpeciesTraits.Get(mother.species).gestation;
@@ -362,10 +365,11 @@ public class HerdManager : MonoBehaviour
         return Loc.Display(Loc.Raw("The vet treated the sick animals") + " (" + sick + ") -" + VetPrice + " " + Loc.Raw("SAR"));
     }
 
+    public const float ResaleShare = 0.8f;
     public int ValueOf(AnimalRecord a)
     {
         var def = EconomyManager.Instance != null ? EconomyManager.Instance.Animal(a.species) : null;
-        return def == null ? 0 : Husbandry.Value(a, def.price);
+        return def == null ? 0 : Mathf.RoundToInt(Husbandry.Value(a, def.price) * ResaleShare);   // the trader keeps his share: buying to sell again never pays
     }
 
     /// <summary>Sell one animal at its value. Returns money earned.</summary>

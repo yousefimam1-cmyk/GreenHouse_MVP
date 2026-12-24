@@ -154,7 +154,7 @@
       "price": 18000,
       "product": "camel_milk",
       "amount": 6,
-      "interval": 150,
+      "interval": 300,
       "feedPerCycle": 2,
       "max": 2
     },
@@ -165,7 +165,7 @@
       "price": 1800,
       "product": "goat_milk",
       "amount": 2,
-      "interval": 70,
+      "interval": 280,
       "feedPerCycle": 0.4,
       "max": 6
     }

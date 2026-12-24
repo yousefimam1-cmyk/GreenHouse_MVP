@@ -1,5 +1,5 @@
 {
-  "notes": "Game economy. Prices are game-balance values in SAR, not market quotes. weight = kg of truck space per unit. Animals produce 'amount' of their product every 'interval' seconds while the pen trough has feed (feedPerCycle consumed per cycle). fieldCrops: open-field crops; seasons lists when they grow at full speed (Saudi climate: main season Oct-Apr; wheat/onion/potato in the cool months, watermelon spring and autumn, little open-field growth in the summer heat); growSeconds is real time at full water and season; yieldKg per plot. Field crop values (seasons, growSeconds, yieldKg) and produce prices follow real Saudi data scaled for play; see DATA_SOURCES.md (growSeconds = 1.6 s per real day to harvest; prices ~1.4x GASTAT average retail).",
+  "notes": "Game economy. Prices are game-balance values in SAR, not market quotes. weight = kg of truck space per unit. Animals produce 'amount' of their product every 'interval' seconds (at the default 24-minute day; scaled with the day length) while the pen trough has feed (feedPerCycle consumed per cycle). fieldCrops: open-field crops; seasons lists when they grow at full speed (Saudi climate: main season Oct-Apr; wheat/onion/potato in the cool months, watermelon spring and autumn, little open-field growth in the summer heat); growSeconds is real time at full water and season; yieldKg per plot. Field crop values (seasons, growSeconds, yieldKg) and produce prices follow real Saudi data scaled for play; see DATA_SOURCES.md (growSeconds = 1.6 s per real day to harvest; prices ~1.4x GASTAT average retail).",
   "goods": [
     {
       "id": "crops",
@@ -7,7 +7,7 @@
       "nameAr": "خضروات",
       "unitEn": "kg",
       "unitAr": "كجم",
-      "price": 10,
+      "price": 7,
       "weight": 1
     },
     {
@@ -82,7 +82,7 @@
       "price": 300,
       "product": "eggs",
       "amount": 1,
-      "interval": 25,
+      "interval": 100,
       "feedPerCycle": 0.1,
       "max": 12
     },
@@ -92,8 +92,8 @@
       "nameAr": "خروف",
       "price": 2500,
       "product": "wool",
-      "amount": 2,
-      "interval": 90,
+      "amount": 3,
+      "interval": 300,
       "feedPerCycle": 0.5,
       "max": 6
     },
@@ -104,7 +104,7 @@
       "price": 6000,
       "product": "milk",
       "amount": 8,
-      "interval": 60,
+      "interval": 240,
       "feedPerCycle": 1,
       "max": 4
     }

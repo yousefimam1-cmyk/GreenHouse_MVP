@@ -120,9 +120,17 @@ public class CampaignManager : MonoBehaviour
         var mm = MissionManager.Instance;
         if (mm == null || Chapters.Length == 0) return;
         int doneIndex = mm.Index;                         // index already moved on to the next mission
-        int chapterDone = ChapterOfMission(Mathf.Max(0, doneIndex - 1));
-        int first, end; Range(chapterDone, out first, out end);
-        if (doneIndex < end) return;                      // chapter not finished yet
+        // goals finished early can carry the index past more than one chapter: close every chapter passed, in order
+        for (int ch = ChapterOfMission(mm.PreviousIndex); ch < Chapters.Length; ch++)
+        {
+            int first, end; Range(ch, out first, out end);
+            if (doneIndex < end || mm.PreviousIndex >= end) break;   // chapter not finished yet / finished before
+            CloseChapter(ch);
+        }
+    }
+
+    private void CloseChapter(int chapterDone)
+    {
         if (SaveData.GetInt(PaidKey, 0) > chapterDone) return;
         SaveData.SetInt(PaidKey, chapterDone + 1);
         int reward = Chapters[chapterDone].reward;

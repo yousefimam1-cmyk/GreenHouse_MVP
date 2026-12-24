@@ -234,9 +234,12 @@ public class FarmFieldObject : Interactable
             case FarmFields.HandAction.Water: return FcText.R("[E] Water");
         }
         var s = FarmSim.Summarize(f);
-        if (s.Planted) return FcText.CropName(s.mainCrop) + " " + Mathf.FloorToInt(s.growth * 100f) + "%";
+        if (s.Planted) return FcText.CropName(s.mainCrop) + " " + Mathf.FloorToInt(s.growth * 100f) + "% - " + FcText.R(IdleHint(s));
         return ff.HasAnySeed() ? FcText.R("Plow the field with the tractor") : FcText.R("No seeds - buy them at a Farm Shop");
     }
+
+    /// <summary>Nothing to do on this patch of a planted field: say what comes next instead of a dead [E].</summary>
+    public static string IdleHint(FieldSummary s) => s.sown < s.cells * 0.9f ? "This patch is sown - work the bare soil next to it" : "Growing - nothing to do here now";
 
     public override void Interact()
     {

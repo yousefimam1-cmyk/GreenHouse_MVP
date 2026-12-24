@@ -911,7 +911,7 @@ static class Program
         {
             field.pest = "";   // random pests would slow growth: cleared (deterministic)
             foreach (var at in spots.Concat(new[] { field.center }))
-                if (field.Get(FieldLayer.Moisture, field.CellAt(at)) < 0.4f) ff.HandTool(FieldTool.WateringCan, at, 25f);   // what E does on dry crops
+                if (FarmFields.CellsNear(field, at, FarmFields.HandRadius).Any(c => field.Get(FieldLayer.Moisture, c) < 0.4f)) ff.HandTool(FieldTool.WateringCan, at, 25f);   // what E does: any dry cell in reach
             FakeEngine.Run(30f, 0.5f);
         }
         T.Check("Field ripens with watering", FC.Ripe(field) == field.Cells, FC.Ripe(field) + " / " + field.Cells + " growth " + FarmSim.Summarize(field).growth);
@@ -1168,6 +1168,7 @@ static class Program
         CoreTests.Run();       // [Core] tick scheduler, signals, save migrations, content packs (Tests/Headless/CoreTests.cs)
         PerfTests.Run();       // F3 overlay maths (avg / 1% low), dynamic resolution, benchmark log, minimap throttle, background save (Tests/Headless/PerfTests.cs)
         UxTests.Run();         // UX pass: Arabic line wrapping, tweens, cutscenes, day summary, first-day guide (Tests/Headless/UxTests.cs)
+        PlaythroughTests.Run();   // whole careers as three kinds of player + the fixes they led to (Tests/Headless/PlaythroughTests.cs)
 
         Console.WriteLine($"\n{T.Pass} passed, {T.Fail} failed");
         if (FakeEngine.Errors.Count > 0) { Console.WriteLine("Logged errors:"); foreach (var e in FakeEngine.Errors.Distinct().Take(10)) Console.WriteLine("  " + e.Split('\n')[0]); }
@@ -3675,6 +3676,7 @@ static class MarketTests
         if (!mill.owned) eco.TryBuy("proc_mill");
         T.Check("Production: flour mill built", mill.owned);
         T.Check("Production: Production page lists buildings with input, output, rate and running cost", EconomyPages.ProductionText(0, 0).Contains("Flour mill") && EconomyPages.ProductionText(0, 0).Contains("running cost"));
+        eco.TakeGood("wheat", eco.Stored("wheat"));   // whatever the earlier field tests left
         float wheat0 = eco.Stored("wheat");
         eco.AddGood("wheat", 100f);
         float moved = yard.Supply(mill);
@@ -3685,7 +3687,7 @@ static class MarketTests
         FakeEngine.Run(52f, 0.5f);
         T.Check("Production: one batch later 16 kg of flour in the output store", Math.Abs(mill.OutTotal - 16f) < 0.01f, mill.OutTotal + "");
         FakeEngine.Run(51f * (float)Math.Ceiling(load / 20f), 0.5f);
-        T.Check("Production: inputs converted over time into flour (20 -> 16)", mill.InTotal < 0.01f && !mill.busy && Math.Abs(mill.OutTotal - load * 0.8f) < 0.2f, mill.InTotal + " -> " + mill.OutTotal);
+        T.Check("Production: inputs converted over time into flour (20 -> 16)", mill.InTotal < 0.01f && !mill.busy && Math.Abs(mill.OutTotal - load * 0.8f) < 0.2f, load + ": " + mill.InTotal + " -> " + mill.OutTotal + " busy " + mill.busy);
         float flour0 = eco.Stored("flour");
         float collected = yard.Collect(mill);
         T.Check("Production: collect moves outputs to farm storage", Math.Abs(eco.Stored("flour") - flour0 - collected) < 0.01f && collected > 70f && mill.OutTotal == 0f);
@@ -3705,7 +3707,7 @@ static class MarketTests
         int purch0 = led.Expense(clock.Day, Ledger.Purchases);
         eco.TryBuy("feed");
         T.Check("Finances: shop purchases booked as Purchases", led.Expense(clock.Day, Ledger.Purchases) - purch0 == eco.Data.feed.price);
-        int sales0 = led.Income(clock.Day, Ledger.Sales);
+        int sales0 = led.Income(clock.Day, Ledger.Sales), seasonNo0 = FinanceLedger.SeasonNo;
         int s = eco.SellAll(new Dictionary<string, float> { { "watermelon", 30f } });
         T.Check("Finances: sales booked as Sales", led.Income(clock.Day, Ledger.Sales) - sales0 == s && s > 0, (led.Income(clock.Day, Ledger.Sales) - sales0) + " vs " + s);
         var bank = BankManager.Instance;
@@ -3726,7 +3728,7 @@ static class MarketTests
         int wages0 = led.Expense(clock.Day, Ledger.Wages);
         using (Ledger.As(Ledger.Wages)) eco.Spend(100);
         T.Check("Finances: wages scope", led.Expense(clock.Day, Ledger.Wages) - wages0 == 100);
-        T.Check("Finances: season totals add up the days", led.SeasonIncomeTotal >= led.DayIncome(clock.Day) && led.SeasonExpenseTotal >= led.DayExpense(clock.Day) && led.SeasonIncome(Ledger.Sales) >= s);
+        T.Check("Finances: season totals add up the days", led.SeasonIncomeTotal >= led.DayIncome(clock.Day) && led.SeasonExpenseTotal >= led.DayExpense(clock.Day) && (FinanceLedger.SeasonNo != seasonNo0 || led.SeasonIncome(Ledger.Sales) >= s));
         string fin = EconomyPages.FinancesText();
         T.Check("Finances: page with categories, last 7 days and the season", fin.Contains("Sales") && fin.Contains("Purchases") && fin.Contains("Production") && fin.Contains("Season") && fin.Contains("Today") && fin.Contains("Net"), fin);
 

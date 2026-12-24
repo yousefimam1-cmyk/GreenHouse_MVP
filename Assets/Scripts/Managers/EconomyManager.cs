@@ -207,7 +207,7 @@ public class EconomyManager : MonoBehaviour
     public void AddAnimal(string id)
     {
         var a = Animal(id);
-        if (a == null || Owned(id) >= a.max) return;
+        if (a == null || Owned(id) >= a.max + HerdManager.NurseryRoom) return;   // the shop stops at max; a birth may add one more
         animalsOwned[id] = Owned(id) + 1;
         Save();
     }
@@ -333,7 +333,7 @@ public class EconomyManager : MonoBehaviour
         var a = Animal(animalId);
         if (a == null || a.interval <= 0f) return 0f;
         var g = Good(a.product);
-        return g != null ? a.amount * g.price / a.interval * 60f : 0f;
+        return g != null ? a.amount * g.price / (a.interval * WorldClock.DayScale) * 60f : 0f;
     }
 
     public int PriceOf(string id)
@@ -366,15 +366,19 @@ public class EconomyManager : MonoBehaviour
         GameEvents.RaiseMoneyChanged(Money);
     }
 
+    // Save runs on every sale, harvest and feeding: the ~100 key names are built once.
+    private readonly Dictionary<string, string> storeKeys = new Dictionary<string, string>(), animalKeys = new Dictionary<string, string>(), seedKeys = new Dictionary<string, string>();
+    private static string SaveKey(Dictionary<string, string> cache, string prefix, string id) { if (!cache.TryGetValue(id, out var k)) cache[id] = k = prefix + id; return k; }
+
     private void Save()
     {
         SaveData.SetInt("mazraa.money", Money);
         SaveData.SetFloat("mazraa.feed", Feed);
         SaveData.SetInt("mazraa.capLevel", CapacityLevel);
         SaveData.SetInt("mazraa.growLevel", GrowthLevel);
-        foreach (var kv in storage) SaveData.SetFloat("mazraa.store." + kv.Key, kv.Value);
-        foreach (var kv in animalsOwned) SaveData.SetInt("mazraa.animal." + kv.Key, kv.Value);
-        foreach (var kv in seeds) SaveData.SetInt("mazraa.seed." + kv.Key, kv.Value);
+        foreach (var kv in storage) SaveData.SetFloat(SaveKey(storeKeys, "mazraa.store.", kv.Key), kv.Value);
+        foreach (var kv in animalsOwned) SaveData.SetInt(SaveKey(animalKeys, "mazraa.animal.", kv.Key), kv.Value);
+        foreach (var kv in seeds) SaveData.SetInt(SaveKey(seedKeys, "mazraa.seed.", kv.Key), kv.Value);
         SaveData.Save();
     }
 

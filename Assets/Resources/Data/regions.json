@@ -1,7 +1,7 @@
 {
  "notes": "Playable regions (maps) of the Arab world. dlc = sold separately (Microsoft Store add-on / Steam DLC); comingSoon = shown locked in the map list. weather: heat = chance multiplier for heatwaves, rain = extra rain chance per day. market = sell price multiplier. ownContent = the map has its own story (missions, campaign, events, quests tagged with its id); startSeeds, marketName/shopName (Loc keys), canalEvery/canalEvent (canal water turn) and look (ground/track/fog colours, dunes, canals, trees, dust, humidity haze, colour grade) make a DLC map its own content pack; a region without them plays like Najd. Selling points (cotton gin, rice mill, village souq) and contract clients of a map are region-gated entries in market.json. currency is shown instead of SAR; prices keep the same numbers so the balance stays the same.",
  "regions": [
-  {"id": "najd", "nameEn": "Najd Oasis", "nameAr": "واحة نجد", "countryEn": "Saudi Arabia", "countryAr": "السعودية", "dlc": false, "comingSoon": false,
+  {"id": "najd", "startSeeds": ["watermelon", "watermelon"], "nameEn": "Najd Oasis", "nameAr": "واحة نجد", "countryEn": "Saudi Arabia", "countryAr": "السعودية", "dlc": false, "comingSoon": false,
    "currency": "SAR", "currencyAr": "ريال", "heat": 1.0, "rain": 0.0, "market": 1.0,
    "descEn": "Desert oasis farm: palms, wheat and greenhouses, scarce groundwater and hot summers.",
    "descAr": "مزرعة في واحة صحراوية: نخيل وقمح وبيوت محمية، ومياه جوفية شحيحة وصيف حار"},

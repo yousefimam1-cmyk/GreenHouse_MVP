@@ -13,6 +13,8 @@ public class InteractionController : MonoBehaviour
 
     private IInteractable currentInteractable;
     private Collider currentCollider;
+    public const float PromptInterval = 0.1f;
+    private float nextPrompt;
     private string shownPrompt;
 
     /// <summary>True while something interactable is under the crosshair (A / Cross then interacts instead of jumping).</summary>
@@ -62,9 +64,11 @@ public class InteractionController : MonoBehaviour
                     CurrentPrompt = shownPrompt;
                 }
             }
-            else if (currentInteractable != null)
+            else if (currentInteractable != null && (shownPrompt == null || Time.unscaledTime >= nextPrompt))
             {
                 // Prompt can change while looking (growth %, harvest ready, language switch).
+                // Ten times a second is enough: a field prompt sums up every cell and builds strings.
+                nextPrompt = Time.unscaledTime + PromptInterval;
                 string prompt = currentInteractable.InteractionPrompt;
                 if (prompt != shownPrompt)
                 {

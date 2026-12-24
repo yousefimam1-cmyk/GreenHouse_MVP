@@ -730,9 +730,30 @@ public class GameHUD : MonoBehaviour
             goalFill.anchorMin = new Vector2(rtl ? 1f - progress : 0f, 0f); goalFill.anchorMax = new Vector2(rtl ? 1f : progress, 1f);
         }
         var mm = MissionManager.Instance;
+<<<<<<< HEAD
         string id = mm != null && mm.Current != null ? mm.Current.id : "";
         if (shownGoal != null && shownGoal != id) UiTween.Pop(statusPanel, 0.05f, 0.25f);   // a new goal catches the eye once
         shownGoal = id;
+=======
+        if (mm != null && mm.Missions.Length == 0)
+            sb.Append("\n\n").Append(Title(Loc.T(GameModes.Current == GameModes.Mode.Challenge ? "Challenge" : "Free play")));   // no mission chain outside the campaign
+        else if (mm != null)
+        {
+            sb.Append("\n\n");
+            if (mm.AllDone) sb.Append(Title(Loc.T("All missions complete - free play")));
+            else
+            {
+                var m = mm.Current;
+                sb.Append(Title(Loc.Display(Loc.Raw("Mission") + " " + (mm.Index + 1) + "/" + mm.Missions.Length + ": " + MissionManager.Title(m))));
+                sb.Append('\n').Append(Loc.Display(MissionManager.Desc(m)));
+                if (m.target > 1f) sb.Append('\n').Append(Loc.Display(Mathf.Min(mm.Progress, m.target).ToString("F0") + " / " + m.target.ToString("F0")));
+                sb.Append("\n<size=85%><color=#FFC24D>").Append(Loc.Display(Loc.Raw("Reward") + ": " + m.reward.ToString("N0") + " " + Loc.Raw("SAR"))).Append("</color></size>");
+                string others = mm.OtherGoalsLine();
+                if (others != null) sb.Append("\n<size=85%>").Append(others).Append("</size>");
+            }
+        }
+        statusText.text = sb.ToString();
+>>>>>>> fix/slade-playtest
     }
 
     private static readonly CropAttributeType[] Attributes = { CropAttributeType.Water, CropAttributeType.Nutrients, CropAttributeType.Energy, CropAttributeType.Climate, CropAttributeType.Health, CropAttributeType.Yield };

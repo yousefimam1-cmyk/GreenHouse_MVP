@@ -33,6 +33,93 @@ public class MissionManager : MonoBehaviour
     /// <summary>Every mission of every map, in file order (Missions is the current map's chain).</summary>
     public MissionDef[] AllMissions { get; private set; } = new MissionDef[0];
 
+    // ---- open goals: the next few missions can be worked on and finished in any order, so a goal that waits (a crop growing,
+    // a storm, a season) never leaves the player with nothing to do, and work done a little early counts.
+    private const string EarlyKey = "mazraa.missionEarly";
+    /// <summary>How many missions are open at once (1 = strictly one after the other).</summary>
+    public static int OpenGoals = 3;
+    private readonly System.Collections.Generic.Dictionary<string, float> early = new System.Collections.Generic.Dictionary<string, float>();
+    private readonly System.Collections.Generic.HashSet<string> doneEarly = new System.Collections.Generic.HashSet<string>();
+    /// <summary>Index before the last completion (CampaignManager: chapters passed in one step).</summary>
+    public int PreviousIndex { get; private set; }
+
+    /// <summary>Missions finished, in order or early.</summary>
+    public int DoneCount => Index + doneEarly.Count;
+
+    /// <summary>Goals that mostly wait for a season, a storm or a birth do not use up one of the open places.</summary>
+    public static bool Waits(MissionDef m)
+    {
+        switch (m.type)
+        {
+            case "cropsDateHarvest": case "animalBorn": case "surviveDustStorm": case "reachDay": case "powerPositiveDays": return !NetSession.IsClient && OpenGoals > 1;
+        }
+        return m.type != null && OpenGoals > 1 && !NetSession.IsClient && (m.type.StartsWith("event_") || m.type.StartsWith("harvest_"));
+    }
+    private const int MaxOpen = 6;
+
+    /// <summary>The goals open now: the current mission first, then the next ones not done yet.</summary>
+    public System.Collections.Generic.List<MissionDef> Open
+    {
+        get
+        {
+            var l = new System.Collections.Generic.List<MissionDef>(4);
+            int max = NetSession.IsClient ? 1 : Mathf.Max(1, OpenGoals);
+            for (int i = Index; i < Missions.Length && max > 0 && l.Count < MaxOpen; i++)
+            {
+                if (doneEarly.Contains(Missions[i].id)) continue;
+                l.Add(Missions[i]);
+                if (!Waits(Missions[i])) max--;
+            }
+            return l;
+        }
+    }
+
+    public float ProgressOf(MissionDef m) => m == null ? 0f : m == Current ? Progress : early.TryGetValue(m.id, out var p) ? p : 0f;
+
+    private MissionDef OpenOf(string type)
+    {
+        foreach (var m in Open) if (string.Equals(m.type, type, StringComparison.OrdinalIgnoreCase)) return m;
+        return null;
+    }
+
+    private void SetProgress(MissionDef m, float v)
+    {
+        if (m == Current) { Progress = v; SaveData.SetFloat(ProgressKey, v); }
+        else { if (early.TryGetValue(m.id, out var old) && Mathf.Abs(old - v) < 1e-4f) return; early[m.id] = v; SaveEarly(); }
+    }
+
+    private void SaveEarly()
+    {
+        var parts = new System.Collections.Generic.List<string>();
+        foreach (var id in doneEarly) parts.Add(id + "=done");
+        foreach (var kv in early) if (kv.Value > 0f) parts.Add(kv.Key + "=" + kv.Value.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+        SaveData.SetString(EarlyKey, string.Join(";", parts.ToArray()));
+    }
+
+    private void LoadEarly()
+    {
+        early.Clear(); doneEarly.Clear();
+        foreach (var part in SaveData.GetString(EarlyKey, "").Split(';'))
+        {
+            int eq = part.IndexOf('='); float v;
+            if (eq <= 0) continue;
+            string id = part.Substring(0, eq), val = part.Substring(eq + 1);
+            if (val == "done") doneEarly.Add(id);
+            else if (float.TryParse(val, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v)) early[id] = v;
+        }
+    }
+
+    /// <summary>HUD: the other open goals, shown under the mission.</summary>
+    public string OtherGoalsLine()
+    {
+        var open = Open;
+        if (open.Count < 2) return null;
+        var parts = new System.Collections.Generic.List<string>();
+        for (int i = open[0] == Current ? 1 : 0; i < open.Count && parts.Count < 3; i++)
+            parts.Add(Title(open[i]) + (open[i].target > 1f ? " " + Mathf.Min(ProgressOf(open[i]), open[i].target).ToString("F0") + "/" + open[i].target.ToString("F0") : ""));
+        return Loc.Display(Loc.Raw("Also open") + ": " + string.Join(" - ", parts.ToArray()));
+    }
+
     private void Awake()
     {
         Instance = this;
@@ -47,6 +134,7 @@ public class MissionManager : MonoBehaviour
         BuildChain();
         Index = Mathf.Clamp(SaveData.GetInt(IndexKey, 0), 0, Missions.Length);
         Progress = SaveData.GetFloat(ProgressKey, 0f);
+        LoadEarly();
     }
 
     // The chain of the current map (only in a campaign, see GameModes): Najd plays the base missions; a map with its own story (Egypt DLC) plays its tagged ones.
@@ -118,13 +206,12 @@ public class MissionManager : MonoBehaviour
         InvokeRepeating(nameof(CheckState), 2f, 1f);
     }
 
-    private bool Is(string type) => Current != null && string.Equals(Current.type, type, StringComparison.OrdinalIgnoreCase);
     private void Add(string type, float amount)
     {
-        if (!Is(type)) return;
-        Progress += amount;
-        SaveData.SetFloat(ProgressKey, Progress);
-        CheckDone();
+        var m = OpenOf(type);
+        if (m == null) return;
+        SetProgress(m, ProgressOf(m) + amount);
+        CheckDone(m);
     }
 
     private void OnWell(WellController w) => Add("startWell", 1f);
@@ -139,15 +226,21 @@ public class MissionManager : MonoBehaviour
     private void OnCleaned() => Add("cleanPen", 1f);
     private void OnTractor(Implement i) { Add("tractorWork", 1f); if (i == Implement.Plow) Add("tractorPlow", 1f); if (i == Implement.Harvester) Add("tractorHarvest", 1f); }
     private void OnContract() => Add("completeContract", 1f);
-    private void OnMoney(int balance) { if (Is("haveMoney")) { Progress = balance; CheckDone(); } }
+    // borrowed money is not savings: the balance counts after the loan
+    private void OnMoney(int balance)
+    {
+        var m = OpenOf("haveMoney");
+        if (m == null) return;
+        SetProgress(m, Mathf.Max(0, balance - (BankManager.Instance != null ? BankManager.Instance.Debt : 0)));
+        CheckDone(m);
+    }
     private void OnFieldHarvest(FarmField p, string crop, float kg) => Add("harvestField", kg);
     // a purchase that was taken back does not count (one that finished a mission cannot be taken back: ShopUI.Buy)
     private void OnUndone(string id, int refund)
     {
         bool animal = EconomyManager.Instance != null && EconomyManager.Instance.Animal(id) != null;
-        if (!(id == "feed" && Is("buyFeed")) && !(animal && Is("buyAnimal"))) return;
-        Progress = Mathf.Max(0f, Progress - 1f);
-        SaveData.SetFloat(ProgressKey, Progress);
+        var m = id == "feed" ? OpenOf("buyFeed") : animal ? OpenOf("buyAnimal") : null;
+        if (m != null) SetProgress(m, Mathf.Max(0f, ProgressOf(m) - 1f));
     }
     private void OnBought(string id)
     {
@@ -163,53 +256,86 @@ public class MissionManager : MonoBehaviour
     public static readonly System.Collections.Generic.Dictionary<string, Func<float>> StateMissions =
         new System.Collections.Generic.Dictionary<string, Func<float>>(StringComparer.OrdinalIgnoreCase);
 
-    // State-based missions
+    // State-based missions: every open goal is checked against the farm as it is, so something already done counts.
     private void CheckState()
     {
-        if (Current == null) return;
-        if (Current.type != null && StateMissions.TryGetValue(Current.type, out var state)) { Progress = state(); CheckDone(); return; }
-        var gm = GameManager.Instance;
-        if (Is("startWell"))
-        {
-            foreach (var w in FindObjectsByType<WellController>(FindObjectsSortMode.None))
-                if (w.IsRunning) { Progress = Current.target; CheckDone(); return; }
-        }
-        if (Is("reachDay") && WorldClock.Instance != null) { Progress = WorldClock.Instance.Day; CheckDone(); return; }
-        if (Is("animalTypes") && EconomyManager.Instance != null)
-        {
-            int types = 0; foreach (var a in EconomyManager.Instance.Data.animals) if (EconomyManager.Instance.Owned(a.id) > 0) types++;
-            Progress = types; CheckDone(); return;
-        }
-        if (gm == null) return;
-        if (Is("healthyGreenhouse"))
-        {
-            foreach (var gh in gm.Greenhouses)
-                if (gh != null && gh.Cropbeds.Count > 0 && gh.HealthyCount == gh.Cropbeds.Count) { Progress = Current.target; CheckDone(); return; }
-        }
-        else if (Is("allHealthy"))
-        {
-            int total = 0, healthy = 0;
-            foreach (var gh in gm.Greenhouses) if (gh != null) { total += gh.Cropbeds.Count; healthy += gh.HealthyCount; }
-            if (total > 0 && healthy == total) { Progress = Current.target; CheckDone(); }
-        }
+        foreach (var m in Open) if (StateOf(m, out var value)) { SetProgress(m, value); CheckDone(m); }
     }
 
-    private void CheckDone()
+    private static bool StateOf(MissionDef m, out float value)
     {
-        var m = Current;
-        if (m == null || Progress < m.target - 0.001f) return;
+        value = 0f;
+        if (m == null || m.type == null) return false;
+        if (StateMissions.TryGetValue(m.type, out var state)) { value = state(); return true; }
+        var eco = EconomyManager.Instance; var gm = GameManager.Instance;
+        switch (m.type)
+        {
+            case "startWell":
+                foreach (var w in FindObjectsByType<WellController>(FindObjectsSortMode.None)) if (w.IsRunning) { value = m.target; return true; }
+                return false;
+            // bought or hired before the goal came up: counts (the last parcel, worker or upgrade cannot be bought twice)
+            case "hireWorker":
+                if (WorkerManager.Instance == null || WorkerManager.Instance.HiredCount == 0) return false;
+                value = m.target; return true;
+            case "buyLand":
+                if ((LandOffice.Instance == null || LandOffice.Instance.Owned == 0) && (WorldLand.Instance == null || WorldLand.Instance.OwnedCount == 0)) return false;
+                value = m.target; return true;
+            case "buyWorldLand":
+                if (WorldLand.Instance == null || WorldLand.Instance.OwnedCount == 0) return false;
+                value = m.target; return true;
+            case "buyUpgrade":
+                if (eco == null || eco.CapacityLevel + eco.GrowthLevel == 0) return false;
+                value = m.target; return true;
+            case "reachDay":
+                if (WorldClock.Instance == null) return false;
+                value = WorldClock.Instance.Day; return true;
+            case "animalTypes":
+                if (eco == null) return false;
+                foreach (var a in eco.Data.animals) if (eco.Owned(a.id) > 0) value++;
+                return true;
+            case "healthyGreenhouse":
+                if (gm != null) foreach (var gh in gm.Greenhouses) if (gh != null && gh.Cropbeds.Count > 0 && gh.HealthyCount == gh.Cropbeds.Count && gh.TunedByPlayer) { value = m.target; return true; }
+                return false;
+            case "allHealthy":
+                if (gm == null) return false;
+                int total = 0, healthy = 0;
+                foreach (var gh in gm.Greenhouses) if (gh != null) { total += gh.Cropbeds.Count; healthy += gh.HealthyCount; }
+                if (total == 0 || healthy < total) return false;
+                value = m.target; return true;
+        }
+        // fields sown before the goal came up count (they stay sown for days: the goal would be stuck until the harvest)
+        string crop = m.type == "plantField" ? "" : m.type.StartsWith("plant_") ? m.type.Substring(6) : null;
+        if (crop == null || FarmFields.Instance == null) return false;
+        int n = 0;
+        foreach (var f in FarmFields.Instance.Fields) if (f.plantedCrop != "" && (crop == "" || f.plantedCrop == crop)) n++;
+        value = Mathf.Max(n, Instance != null ? Instance.ProgressOf(m) : 0f);
+        return n > 0;
+    }
+
+    private void CheckDone(MissionDef m)
+    {
+        if (m == null || ProgressOf(m) < m.target - 0.001f || doneEarly.Contains(m.id)) return;
         // Advance first: paying the reward raises MoneyChanged, which must not re-complete this mission.
-        Index++;
-        Progress = 0f;
+        PreviousIndex = Index;
+        bool wasCurrent = m == Current;
+        if (wasCurrent)
+        {
+            Index++;
+            while (Current != null && doneEarly.Remove(Current.id)) Index++;   // goals already finished early are passed
+            Progress = Current != null && early.TryGetValue(Current.id, out var p) ? p : 0f;
+            if (Current != null) early.Remove(Current.id);
+        }
+        else { doneEarly.Add(m.id); early.Remove(m.id); }
         SaveData.SetInt(IndexKey, Index);
-        SaveData.SetFloat(ProgressKey, 0f);
+        SaveData.SetFloat(ProgressKey, Progress);
+        SaveEarly();
         SaveData.Save();
         if (EconomyManager.Instance != null) { using (Ledger.As(Ledger.Rewards)) EconomyManager.Instance.AddMoney(m.reward); }
         if (UIManager.Instance != null)
             UIManager.Instance.ShowAlertMessage(Loc.Display(Loc.Raw("Mission complete") + ": " + Title(m) + "  +" + m.reward.ToString("N0") + " " + Loc.Raw("SAR")));
         if (AudioManager.Instance != null) AudioManager.Instance.PlayHarvest();
         GameEvents.RaiseMissionCompleted(m);
-        if (Current != null) GameEvents.RaiseMissionStarted(Current);
+        if (wasCurrent && Current != null) GameEvents.RaiseMissionStarted(Current);
     }
 
     /// <summary>Co-op client: show the host's mission (rewards are paid on the host). announce = alert on completion.</summary>
@@ -232,7 +358,9 @@ public class MissionManager : MonoBehaviour
     public void ResetChain()
     {
         BuildChain();   // the play mode may have changed (GameModes): campaign chain or none
-        Index = 0; Progress = 0f;
+        Index = 0; Progress = 0f; PreviousIndex = 0;
+        early.Clear(); doneEarly.Clear();
+        SaveData.SetString(EarlyKey, "");
         SaveData.SetInt(IndexKey, 0);
         SaveData.SetFloat(ProgressKey, 0f);
         if (Current != null) GameEvents.RaiseMissionStarted(Current);

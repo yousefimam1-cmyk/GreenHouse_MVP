@@ -28,11 +28,29 @@ namespace UnityEngine
             RenderSettings.sun = null;
         }
 
+        static readonly Dictionary<(Type, string), MethodInfo> messages = new Dictionary<(Type, string), MethodInfo>();
+        static MethodInfo Message(Type t, string name)
+        {
+            if (messages.TryGetValue((t, name), out var m)) return m;
+            for (var ty = t; ty != null && m == null; ty = ty.BaseType)
+                m = ty.GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null);
+            return messages[(t, name)] = m;
+        }
+        /// <summary>Update / FixedUpdate / LateUpdate on everything that is switched on (the list is taken first, like before).</summary>
+        static void Phase(string name)
+        {
+            var list = new List<MonoBehaviour>();
+            for (int i = 0; i < Objects.Count; i++)
+            {
+                var g = Objects[i]; if (g.destroyed) continue;
+                for (int k = 0; k < g.components.Count; k++) if (g.components[k] is MonoBehaviour mb && !mb.destroyed && Message(mb.GetType(), name) != null) list.Add(mb);
+            }
+            foreach (var mb in list) if (mb.started && !mb.destroyed && mb.enabled && mb.gameObject.activeInHierarchy) Call(mb, name);
+        }
+
         static object Call(object o, string name)
         {
-            MethodInfo m = null;
-            for (var ty = o.GetType(); ty != null && m == null; ty = ty.BaseType)
-                m = ty.GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null);
+            var m = Message(o.GetType(), name);
             if (m == null) return null;
             try { return m.Invoke(o, null); }
             catch (TargetInvocationException e) { Errors.Add(o.GetType().Name + "." + name + ": " + e.InnerException); return null; }
@@ -49,6 +67,7 @@ namespace UnityEngine
         public static void Tick(float dt)
         {
             Time.frameCount++;
+            if (Time.frameCount % 50 == 0) Objects.RemoveAll(g => g.destroyed);
             Time.unscaledDeltaTime = dt;
             Time.deltaTime = dt * Time.timeScale;
             Time.fixedDeltaTime = Time.deltaTime;
@@ -81,10 +100,10 @@ namespace UnityEngine
                 if (rep > 0) Invokes[i] = (mb, method, at + rep, rep); else Invokes.RemoveAt(i--);
                 Call(mb, method);
             }
-            foreach (var mb in AllBehaviours().ToList()) if (mb.started && !mb.destroyed && mb.enabled && mb.gameObject.activeInHierarchy) Call(mb, "Update");
-            foreach (var mb in AllBehaviours().ToList()) if (mb.started && !mb.destroyed && mb.enabled && mb.gameObject.activeInHierarchy) Call(mb, "FixedUpdate");
+            Phase("Update");
+            Phase("FixedUpdate");
             foreach (var rb in Objects.Where(g => !g.destroyed).SelectMany(g => g.components).OfType<Rigidbody>().ToList()) rb.Integrate(Time.fixedDeltaTime);
-            foreach (var mb in AllBehaviours().ToList()) if (mb.started && !mb.destroyed && mb.enabled && mb.gameObject.activeInHierarchy) Call(mb, "LateUpdate");
+            Phase("LateUpdate");
         }
 
         public static void Run(float seconds, float dt = 0.1f) { for (float t = 0; t < seconds; t += dt) Tick(dt); }
@@ -140,8 +159,13 @@ namespace UnityEngine
         public static T[] FindObjectsByType<T>(FindObjectsInactive inc, FindObjectsSortMode m) where T : Object
         {
             if (typeof(GameObject).IsAssignableFrom(typeof(T))) return FakeEngine.Objects.Where(g => !g.destroyed).Cast<T>().ToArray();
-            return FakeEngine.Objects.Where(g => !g.destroyed && (inc == FindObjectsInactive.Include || g.activeInHierarchy))
-                .SelectMany(g => g.components).Where(c => !c.destroyed).OfType<T>().ToArray();
+            var found = new List<T>(); var objs = FakeEngine.Objects;
+            for (int i = 0; i < objs.Count; i++)
+            {
+                var g = objs[i]; if (g.destroyed) continue;
+                for (int k = 0; k < g.components.Count; k++) if (g.components[k] is T c && !c.destroyed && (inc == FindObjectsInactive.Include || g.activeInHierarchy)) found.Add(c);
+            }
+            return found.ToArray();
         }
     }
     public enum HideFlags { None, HideAndDontSave = 61 }
@@ -192,7 +216,7 @@ namespace UnityEngine
             if (c is MonoBehaviour mb) FakeEngine.Awake(mb);
             return c;
         }
-        public T GetComponent<T>() => components.Where(c => !c.destroyed).OfType<T>().FirstOrDefault();
+        public T GetComponent<T>() { for (int i = 0; i < components.Count; i++) if (!components[i].destroyed && components[i] is T t) return t; return default; }
         public Component GetComponent(Type t) => components.Where(c => !c.destroyed).FirstOrDefault(c => t.IsInstanceOfType(c));
         public T[] GetComponentsInChildren<T>(bool inc = false) => transform.GetComponentsInChildren<T>(inc);
         public T GetComponentInChildren<T>() => transform.GetComponentsInChildren<T>(false).FirstOrDefault();
@@ -745,7 +769,8 @@ namespace UnityEngine
     public enum FogMode { Linear = 1, Exponential = 2, ExponentialSquared = 3 }
     public class Camera : Behaviour
     {
-        public static Camera main => FindObjectsByType<Camera>(FindObjectsSortMode.None).FirstOrDefault(c => c.tag == "MainCamera");
+        static Camera mainCam;
+        public static Camera main => mainCam != null && mainCam.tag == "MainCamera" && mainCam.gameObject.activeInHierarchy && FakeEngine.Objects.Contains(mainCam.gameObject) ? mainCam : mainCam = FindObjectsByType<Camera>(FindObjectsSortMode.None).FirstOrDefault(c => c.tag == "MainCamera");
         public static Camera[] allCameras => FindObjectsByType<Camera>(FindObjectsSortMode.None).Where(c => c.isActiveAndEnabled).ToArray();
         public float fieldOfView, nearClipPlane, farClipPlane = 1000;
         public Ray ViewportPointToRay(Vector3 v) => new Ray { origin = transform.position, direction = transform.forward };

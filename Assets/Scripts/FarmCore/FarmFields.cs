@@ -513,7 +513,8 @@ public class FarmFields : MonoBehaviour
             case HandAction.Leach: return LeachSalts(f) ? null : FcText.T("Nothing to do here");
             case HandAction.Treat: return FieldPests.TreatByHand(f) ? null : FcText.T("Nothing to do here");
         }
-        return FcText.T("Nothing to do here");
+        var sum = FarmSim.Summarize(f);
+        return FcText.T(sum.Planted ? FarmFieldObject.IdleHint(sum) : HasAnySeed() ? "Nothing to do here" : "No seeds - buy them at a Farm Shop");
     }
 
     private static string Blocked(WorkContext ctx) => FcText.T(ctx.blocked ?? "Nothing to do here");
@@ -660,6 +661,10 @@ public class FarmFields : MonoBehaviour
         var eco = EconomyManager.Instance;
         if (eco == null) return "";
         if (!string.IsNullOrEmpty(SowCrop) && (eco.Seeds(SowCrop) > 0 || SeedLeft(SowCrop) > 0f)) return SowCrop;
+        // seed an open goal asks for (Delta: berseem) before whatever else is in the bag
+        if (MissionManager.Instance != null)
+            foreach (var m in MissionManager.Instance.Open)
+                if (m.type != null && m.type.StartsWith("plant_")) { string w = m.type.Substring(6); if (eco.Seeds(w) > 0 || SeedLeft(w) > 0f) return w; }
         if (!string.IsNullOrEmpty(PreferredSeed) && (eco.Seeds(PreferredSeed) > 0 || SeedLeft(PreferredSeed) > 0f) && EconomyManager.Available(eco.FieldCrop(PreferredSeed))) return PreferredSeed;
         string fallback = "";
         foreach (var c in eco.Data.fieldCrops)
