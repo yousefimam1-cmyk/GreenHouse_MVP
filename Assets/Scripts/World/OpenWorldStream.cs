@@ -114,18 +114,19 @@ public partial class OpenWorld
         foreach (var l in Shape.Lines)
         {
             if (float.IsNaN(l.def.water)) continue;
-            // ribbons of about 500 m, so far ones are culled
+            // ribbons of about 500 m, so far ones are culled; the water runs (foam at the banks, ripples with the flow)
+            float width = (l.def.half + l.def.bank * 0.85f) * 2f, speed = l.def.name == "river" ? 0.7f : l.def.name == "arm" ? 0.35f : l.def.name.Contains("drain") ? 0.06f : 0.4f;
             for (int i = 0; i + 1 < l.pts.Count; i += 25)
             {
                 var pts = l.pts.GetRange(i, Mathf.Min(26, l.pts.Count - i));
                 if (pts.Count < 2) break;
                 var hs = new List<float>(); foreach (var p in pts) hs.Add(BaseY + l.def.water);
-                var m = new WorldMesh();
-                m.Strip(pts, hs, (l.def.half + l.def.bank * 0.85f) * 2f, 0f, mat);
-                m.Emit(holder, "Water " + l.def.name, false);
+                WaterLook.Strip(holder, pts, hs, width, speed, mat, "Water " + l.def.name);
             }
             Water.Add(l.def.name);
         }
+        // still water (pools, lagoon): the same material without flow and bank foam
+        if (WaterLook.Channel() != null && mat != null) { mat = new Material(mat); WaterLook.Still(mat); owned.Add(mat); }
         foreach (var q in Shape.Pools)
         {
             var m = new WorldMesh(); m.Disc(new Vector3(q.c.x, BaseY + q.c.y, q.c.z), q.r + 5f, 32, mat); m.Emit(holder, "Water pool", false); Water.Add("pool");

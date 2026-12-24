@@ -10,6 +10,11 @@ public class WorldLamps : MonoBehaviour
 {
     public static WorldLamps Instance { get; private set; }
     private static readonly int[] pool = { 3, 5, 8, 10 };   // by graphics preset
+    /// <summary>Lamps of the player's own farm (FarmYard).</summary>
+    public static readonly List<Vector3> Home = new List<Vector3>();
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => Home.Clear();
+    private readonly List<Vector3> all = new List<Vector3>();
     private readonly List<Light> lights = new List<Light>();
     private readonly List<int> near = new List<int>();
     private float tick, level;
@@ -28,7 +33,7 @@ public class WorldLamps : MonoBehaviour
         if (w == null || !w.IsBuilt || cam == null || level <= 0.01f) { if (Lit > 0) { foreach (var l in lights) if (l != null) l.enabled = false; Lit = 0; } return; }
         if ((tick -= Time.deltaTime) > 0f) return;
         tick = 0.3f;
-        int n = pool[Mathf.Clamp(GraphicsEnhancer.Preset, 0, pool.Length - 1)]; Vector3 eye = cam.transform.position; var s = w.LampSpots;
+        int n = pool[Mathf.Clamp(GraphicsEnhancer.Preset, 0, pool.Length - 1)]; Vector3 eye = cam.transform.position; all.Clear(); all.AddRange(Home); all.AddRange(w.LampSpots); var s = all;
         near.Clear();
         for (int i = 0; i < s.Count; i++)
         {

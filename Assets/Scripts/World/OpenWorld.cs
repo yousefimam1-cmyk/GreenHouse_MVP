@@ -77,6 +77,7 @@ public partial class OpenWorld : MonoBehaviour
         GameEvents.NewGameStarted += OnNewGame;
         DriveSurfaces.WorldSurface = SurfaceAt;
         Vehicle.WorkshopAt = AtWorkshop;
+        PlaceActionSpot.GiveMaterial = (id, n) => { CraftStore.Add(id, Mathf.RoundToInt(n)); return true; };   // stone, gravel and bricks go to the builder's store
         ObjectiveMarker.TargetHooks.RemoveAll(h => h.Target is OpenWorld);   // a previous scene's world
         ObjectiveMarker.TargetHooks.Add(MissionTarget);
         Invoke(nameof(BuildWorld), 0.4f);   // after VehicleSpawner, FarmFields and the land office placed the farm
@@ -113,7 +114,7 @@ public partial class OpenWorld : MonoBehaviour
         if (root != null) Destroy(root.gameObject);
         root = null;
         foreach (var o in owned) if (o != null) Destroy(o);
-        owned.Clear(); Tiles.Clear(); culled.Clear(); Places.Clear(); EdgeWalls.Clear(); TreeBases.Clear(); Town = null; Actions.Clear(); LampSpots.Clear(); PlaceTriangles.Clear();
+        owned.Clear(); Tiles.Clear(); culled.Clear(); Places.Clear(); EdgeWalls.Clear(); TreeBases.Clear(); Town = null; Actions.Clear(); LampSpots.Clear(); PlaceTriangles.Clear(); Models = 0;
         Horizon = null; HorizonReach = 0f;
         GroundSnap.Invalidate();
         Layout = null;
@@ -439,8 +440,8 @@ public partial class OpenWorld : MonoBehaviour
             local.mapPos = p.pos; local.mapYaw = p.yaw; local.mapCentre = Layout.Center;
             Transform gt = go.transform;
             local.mapGround = q => GroundY(gt.TransformPoint(q)) - gt.position.y;
-            List<Vector3> lamps = null;
-            if (WorldPlaces.Makes(p.kind)) lamps = WorldPlaces.Build(m, cols, local, Layout.Delta, seed++ * 7919);
+            List<Vector3> lamps = null; var models = new List<PlaceModel>();
+            if (WorldPlaces.Makes(p.kind)) lamps = WorldPlaces.Build(m, cols, local, Layout.Delta, seed++ * 7919, models);
             else WorldBuildings.Build(m, cols, local, Layout.Delta, seed++ * 7919);
             if (lamps != null) foreach (var l in lamps) LampSpots.Add(gt.TransformPoint(l));
             PlaceTriangles[p.id] = m.Triangles;
@@ -448,6 +449,7 @@ public partial class OpenWorld : MonoBehaviour
             visual.transform.SetParent(go.transform, false);
             m.Emit(visual.transform, p.id, true);
             Colliders(visual, cols);
+            Models += PlaceModel.SpawnAll(visual.transform, models);
             float view = p.kind == PoiKind.Town || p.kind == PoiKind.Port ? 1400f : p.kind == PoiKind.Land ? 450f : Landmark(p.kind) ? 2600f : 900f;
             culled.Add((visual, go.transform.position, view));
             if (p.kind == PoiKind.Town) Town = WorldTown.Populate(this, go.transform, p, Layout.Delta, culled);
@@ -470,6 +472,8 @@ public partial class OpenWorld : MonoBehaviour
     }
 
     /// <summary>Triangles of each place's merged mesh (budget tests).</summary>
+    /// <summary>Finished models standing in the places (houses, vehicles, trees).</summary>
+    public int Models { get; private set; }
     public readonly Dictionary<string, int> PlaceTriangles = new Dictionary<string, int>();
     /// <summary>Every lamp of the places (world positions): WorldLamps lights the nearest at night.</summary>
     public readonly List<Vector3> LampSpots = new List<Vector3>();
