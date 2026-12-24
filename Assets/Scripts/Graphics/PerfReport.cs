@@ -28,7 +28,6 @@ public class PerfReport : MonoBehaviour
     private readonly List<Result> results = new List<Result>();
     private readonly StringBuilder hitchLog = new StringBuilder();
     private int oldVsync, oldFps, oldPreset;
-    private float oldDynamic = -1f;
     private bool quit, restored;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -54,6 +53,7 @@ public class PerfReport : MonoBehaviour
     private IEnumerator Start()
     {
         oldVsync = QualitySettings.vSyncCount; oldFps = Application.targetFrameRate; oldPreset = GraphicsEnhancer.Preset;
+        if (quit) for (float t = 0f; t < 10f; t += Time.unscaledDeltaTime) yield return null;   // unattended: let the loading screen finish first
         for (int p = 0; p < GraphicsEnhancer.PresetCount; p++)
         {
             Status = "Performance test " + (p + 1) + " / " + GraphicsEnhancer.PresetCount + "  -  F10: stop";
@@ -72,9 +72,11 @@ public class PerfReport : MonoBehaviour
         string text = Build(results, hitchLog.ToString(), Hardware(), MemoryReport.Text(15), DateTime.Now);
         try { File.WriteAllText(LogPath, text); Debug.Log("[PerfReport] " + LogPath + "\n" + text); } catch (Exception e) { Debug.LogWarning("[PerfReport] Could not write " + LogPath + ": " + e.Message); }
         if (UIManager.Instance != null) UIManager.Instance.ShowAlertMessage(Loc.T("Performance report saved"));
+        bool close = quit;
         current = null; Status = "";
         Destroy(gameObject);
-        if (quit) Application.Quit();
+        if (close) Application.Quit();
+        else if (!Application.isEditor) Application.OpenURL("file:///" + Application.persistentDataPath.Replace('\\', '/').Replace(" ", "%20"));   // shows the file
     }
 
     private void Restore()

@@ -463,7 +463,7 @@ public class Minimap : MonoBehaviour
 
     private void PlaceIcons(List<RectTransform> pool, RectTransform parent, Vector3 center, float yaw, float k, float half, bool round)
     {
-        int used = 0;
+        int used = 0, colours = GameSettings.ColorBlindMode;
         foreach (var icon in MinimapIcon.All)
         {
             if (icon == null || !icon.isActiveAndEnabled) continue;
@@ -479,7 +479,7 @@ public class Minimap : MonoBehaviour
             rt.sizeDelta = new Vector2(s, s);
             IconUi ui;
             if (!iconUi.TryGetValue(rt, out ui)) iconUi[rt] = ui = new IconUi { image = rt.GetComponent<Image>(), letter = rt.GetComponentInChildren<TextMeshProUGUI>() };
-            if (ui.image != null) ui.image.color = GameSettings.Palette(icon.color);   // Settings > Accessibility > Colour-blind mode
+            if (ui.image != null) ui.image.color = GameSettings.Palette(icon.color, colours);   // Settings > Accessibility > Colour-blind mode
             if (ui.letter != null && ui.letter.text != icon.letter) ui.letter.text = icon.letter;
         }
         for (int i = used; i < pool.Count; i++) if (pool[i].gameObject.activeSelf) pool[i].gameObject.SetActive(false);

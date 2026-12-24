@@ -52,7 +52,7 @@ public static partial class GameSettings   // more settings (pages Game / Displa
         return high == 1 ? 2 : 0;
     }
 
-    private static float Get(string k, float d) => PlayerPrefs.GetFloat(P + k, d);
+    private static float Get(string k, float d) => PlayerPrefs.GetFloat(Key(k), d);
     private static void Set(string k, float v) { PlayerPrefs.SetFloat(P + k, v); Save(); }
     private static void Save() { PlayerPrefs.Save(); if (Changed != null) Changed(); }
 
