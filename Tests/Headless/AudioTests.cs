@@ -113,7 +113,6 @@ public static class AudioTests
         FakeEngine.Run(1f, 0.1f);
         var playingScore = UnityEngine.Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None).Where(s => s.isPlaying && s.clip != null && MusicBrain.Pieces.Contains(s.clip.name)).ToList();
         T.Check("Loading a save does not double the music", MusicDirector.Ensure() == md && UnityEngine.Object.FindObjectsByType<MusicDirector>(FindObjectsSortMode.None).Length == 1 && playingScore.Count == 1 && md.Brain.Piece == before && md.Brain.Started == started, playingScore.Count + " sources");
-        UnityEngine.Object.Destroy(GameObject.Find("Second scene")); FakeEngine.Tick(0.02f);
         var score = playingScore.FirstOrDefault();
         for (int i = 0; i < 80; i++) md.Tick(0.1f);
         float full = score.volume;

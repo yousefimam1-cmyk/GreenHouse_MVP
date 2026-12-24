@@ -95,9 +95,9 @@ public class MusicBrain
                 if (!sounding) { Finish(often); break; }
                 if (cue.hold) break;
                 bool off = often == Often.Off && !settled.title;
-                if (!off && Pool(settled).Contains(Piece)) { wrong = 0f; break; }
+                if (!off && !leavingTitle && Pool(settled).Contains(Piece)) { wrong = 0f; break; }
                 wrong += dt;
-                if (off || wrong >= Grace) { Now = State.Fading; fadeSeconds = off || settled.title || leavingTitle ? TitleFade : FadeOut; }
+                if (off || leavingTitle || wrong >= Grace) { Now = State.Fading; fadeSeconds = off || settled.title || leavingTitle ? TitleFade : FadeOut; }
                 break;
             case State.Fading:
                 Level -= dt / fadeSeconds;
@@ -120,12 +120,13 @@ public class MusicBrain
         string k = KeyOf(cue);
         if (k != candidate) { candidate = k; held = 0f; } else held += dt;
         if (k == key || !(cue.title || key == "title" || key == "" || held >= Settle)) return;
-        leavingTitle = key == "title";
+        bool fromTitle = key == "title";
+        leavingTitle = fromTitle && Now != State.Silent;
         if (cue.title) Gap = 0.2f;
-        else if (leavingTitle || key == "") Gap = FirstPiece;                                            // let the farm be heard first
+        else if (fromTitle || key == "") Gap = FirstPiece;                                            // let the farm be heard first
         else if (Now == State.Silent && Started > 0) Gap = Math.Min(Gap, Math.Max(AfterChange, GapMin(often) - Rest));   // the new hour's piece, but never before the rest is over
         key = k; settled = cue;
-        wrong = cue.title || leavingTitle ? Grace : 0f;
+        wrong = cue.title || fromTitle ? Grace : 0f;
     }
 
     private string Begin()
@@ -144,7 +145,7 @@ public class MusicBrain
     {
         bool title = settled.title, wasTitle = leavingTitle;
         Now = State.Silent; Piece = ""; Level = 0f; leavingTitle = false;
-        if (title) Gap = wrong >= Grace ? 0.2f : TitleGap;
+        if (title) Gap = wrong >= Grace ? 0.2f : TitleGap;     // straight on when a game piece just made room
         else if (wasTitle) Gap = FirstPiece;
         else { Rest = 0f; Gap = GapMin(often) + (float)rnd.NextDouble() * (GapMax(often) - GapMin(often)); }
     }

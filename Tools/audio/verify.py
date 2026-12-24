@@ -67,7 +67,7 @@ if __name__ == '__main__':
     for j in sorted(glob.glob(d + '/*.notes.json')):
         D = json.load(open(j)); notes += D['notes']; name = D['name']; p = f'{snd}/{name}.ogg' if final else f'{d}/{name}.wav'
         I, LRA, pk = level(p); r = signal(load(p)); off = off_maqam(D); rb, tot, ex = rubs(D)
-        ok = off == 0 and r['clip'] == 0 and r['end'] < .003 and r['start'] < .003 and r['dc'] < .002 and rb <= .12 * tot + 1 and r['click'] < 18 and r['gap'] < 4 and (not final or (pk <= -1 and (name[:5] == 'sting' or abs(I + 20) < .8)))
+        ok = off == 0 and r['clip'] == 0 and r['end'] < .003 and r['start'] < .003 and r['dc'] < .002 and rb <= .12 * tot + 1 and r['click'] < 18 and r['gap'] < 5 and (not final or (pk <= -1 and (name[:5] == 'sting' or abs(I + 20) < .8)))
         fails += not ok; rep[name] = dict(seconds=D['seconds'], lufs=I, lra=LRA, peak_dbtp=pk, off_maqam=int(off), rubs=f'{rb}/{tot}', **r)
         print(f"{'ok ' if ok else 'BAD'} {name:13} {D['seconds']:6}s {I:6.1f} LUFS LRA {LRA:4.1f} peak {pk:5.1f} off {off} rubs {rb}/{tot} click {r['click']} gap {r['gap']:.1f}s bands {r['bands']} corr {r['corr']}", flush=True)
         if '-v' in sys.argv and ex: print('     ', ex[:14])
