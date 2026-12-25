@@ -1,0 +1,259 @@
+{
+ "id": "TrailerTipper",
+ "maker_en": "Barseem",
+ "maker_ar": "برسيم",
+ "model_en": "Haul 8",
+ "model_ar": "نقّال ٨",
+ "cls": "tipping grain trailer",
+ "tool": "",
+ "volume_m3": 8.0,
+ "tank_kg": 6000,
+ "size": [
+  2.38,
+  2.09,
+  5.63
+ ],
+ "ground_y": -0.75,
+ "triangles": {
+  "lod0": 17032,
+  "lod1": 8911,
+  "lod2": 2815
+ },
+ "parts": {
+  "Body": {
+   "parent": "TrailerTipper",
+   "pivot": [
+    -0.0,
+    -0.75,
+    -0.0
+   ],
+   "move": "fixed"
+  },
+  "Wheel_Front_L": {
+   "parent": "Body",
+   "pivot": [
+    -0.9,
+    -0.32,
+    -3.3
+   ],
+   "move": "spin X"
+  },
+  "Wheel_Front_R": {
+   "parent": "Body",
+   "pivot": [
+    0.9,
+    -0.32,
+    -3.3
+   ],
+   "move": "spin X"
+  },
+  "Wheel_Back_L": {
+   "parent": "Body",
+   "pivot": [
+    -0.9,
+    -0.32,
+    -4.28
+   ],
+   "move": "spin X"
+  },
+  "Wheel_Back_R": {
+   "parent": "Body",
+   "pivot": [
+    0.9,
+    -0.32,
+    -4.28
+   ],
+   "move": "spin X"
+  },
+  "Lamp_Tail_L": {
+   "parent": "Body",
+   "pivot": [
+    -0.78,
+    -0.13,
+    -5.56
+   ],
+   "move": "fixed"
+  },
+  "Lamp_Ind_RL": {
+   "parent": "Body",
+   "pivot": [
+    -0.78,
+    -0.13,
+    -5.56
+   ],
+   "move": "fixed"
+  },
+  "Lamp_Tail_R": {
+   "parent": "Body",
+   "pivot": [
+    0.78,
+    -0.13,
+    -5.56
+   ],
+   "move": "fixed"
+  },
+  "Lamp_Ind_RR": {
+   "parent": "Body",
+   "pivot": [
+    0.78,
+    -0.13,
+    -5.56
+   ],
+   "move": "fixed"
+  },
+  "Bed": {
+   "parent": "Body",
+   "pivot": [
+    -0.0,
+    0.23,
+    -5.36
+   ],
+   "move": "tip X 0..-48"
+  },
+  "Tailgate": {
+   "parent": "Bed",
+   "pivot": [
+    -0.0,
+    1.25,
+    -5.48
+   ],
+   "move": "hangs: X = -tip angle (0..48)"
+  },
+  "Fill": {
+   "parent": "Bed",
+   "pivot": [
+    -0.0,
+    0.315,
+    -3.45
+   ],
+   "move": "scale Y 0..1 = load level, hide when empty"
+  },
+  "Ram_Tip_Barrel": {
+   "parent": "Body",
+   "pivot": [
+    -0.0,
+    -0.19,
+    -2.05
+   ],
+   "move": "aim at Ram_Tip_Rod"
+  },
+  "Ram_Tip_Rod": {
+   "parent": "Bed",
+   "pivot": [
+    -0.0,
+    0.23,
+    -2.05
+   ],
+   "move": "aim at Ram_Tip_Barrel, scale local Y by pin distance / rest distance"
+  }
+ },
+ "anchors": {
+  "Anchor_Hitch": [
+   0,
+   -0.25,
+   0
+  ],
+  "Anchor_Unload": [
+   0,
+   0.31,
+   -5.55
+  ],
+  "Anchor_Bed": [
+   0,
+   0.31,
+   -3.45
+  ]
+ },
+ "poses": {
+  "tipped": {
+   "Bed": {
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "degrees": 48.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Tailgate": {
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "degrees": 48.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "half": {
+   "Bed": {
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "degrees": 24.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Tailgate": {
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "degrees": 24.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "colliders": [
+  {
+   "name": "Col_Bed",
+   "center": [
+    0,
+    0.7,
+    -3.45
+   ],
+   "size": [
+    2.25,
+    1.0,
+    4.1
+   ]
+  },
+  {
+   "name": "Col_Chassis",
+   "center": [
+    0,
+    -0.15,
+    -3
+   ],
+   "size": [
+    1.0,
+    0.4,
+    4.5
+   ]
+  }
+ ],
+ "materials": {
+  "MAtlas": "Shared/Machines_{Albedo,Mask,Normal,Tint}",
+  "others": "VGlass VLampHead VLampTail VLampAmber as in VEHICLES.md"
+ },
+ "lod": "nodes ending _L1 / _L2; Col_* not rendered",
+ "axes": "x right, y up, z forward (Unity), metres; rest pose of the FBX = working; pose = localRotation about axis, localPosition += offset"
+}

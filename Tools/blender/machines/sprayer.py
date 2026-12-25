@@ -14,7 +14,7 @@ def nozzles(p, xs):
         for x in xs: box(p, (x, BF - .06, ZB - .03), (.05, .04, .045), 'plastic', .006)
 def build():
     kit = implement('SprayerBoom', model_en='Mist 12', model_ar='رذاذ ١٢', cls='mounted boom sprayer', tool='Sprayer', tank_l=1000, nozzles=24); B = kit.part('Body'); hitch3(kit, HZ, 0)
-    for s in (1, -1): sweep(B, [(s * .41, -.18, HZ + .02), (s * .41, -.18, .42), (s * .41, -1.20, .42)], .07, .07, 'frame', .01); sweep(B, [(s * .06, -.18, HZ + .60), (s * .41, -.24, .46)], .05, .05, 'frame', .008); box(B, (s * .41, -.62, .20), (.06, .10, .40), 'frame', .008); box(B, (s * .41, -.62, .015), (.16, .22, .03), 'frame', .005)
+    for s in (1, -1): sweep(B, [(s * .41, -.18, HZ + .02), (s * .41, -.18, .42), (s * .41, -1.20, .42)], .07, .07, 'frame', .01); sweep(B, [(s * .06, -.18, HZ + .60), (s * .41, -.24, .46)], .05, .05, 'frame', .008); ST = kit.part('Stand', (0, -.62, .42), 'Body', 'parking feet: show only when parked'); box(ST, (s * .41, -.62, .20), (.06, .10, .40), 'frame', .008); box(ST, (s * .41, -.62, .015), (.16, .22, .03), 'frame', .005)
     box(B, (0, -.30, .42), (.84, .07, .07), 'frame', .01); box(B, (0, -1.16, .42), (.84, .07, .07), 'frame', .01)
     # tank: rounded moulded body, ring of sections along x
     T = kit.part('Tank', (0, -.72, .46), 'Body'); cf, cz, hw = -.72, .98, .76; sec = lambda k: [(cf + math.copysign(abs(math.cos(a)) ** .55, math.cos(a)) * .44 * k, cz + math.copysign(abs(math.sin(a)) ** .55, math.sin(a)) * .50 * k) for a in frange(0, 2 * math.pi, 24)]
@@ -41,5 +41,5 @@ def build():
         ram(kit, 'Ram_Boom1_' + sd, (s * .55, BF + .12, ZB + .30), (s * 1.55, BF + .12, ZB + .36), .028, 'Boom', 'Boom1_' + sd); cyl(Z_, (s * 5.95, BF - .02, ZB - .05), (s * 5.95, BF - .02, ZB + .14), .05, 'hazard', 10); tube(A, [(s * 1.0, BF - .05, ZB + .06), (s * 1.2, BF - .11, ZB + .02), (s * 1.4, BF - .06, ZB)], .012, 'hose', 6)
     kit.moves['Tank'] = 'fixed'; width_marker(kit, 12.0, BF, 0); kit.anchor('Anchor_Fill', (0, cf + .05, cz + .60)); kit.col('Col_Body', (0, -.8, 1.0), (1.7, 1.3, 1.3)); fo = {f'Boom{i}_{d}': ('f', (90 if i == 1 else 180) * (1 if d == 'L' else -1)) for i in (1, 2) for d in 'LR'}
     kit.poses = {'folded': fo, 'half': {k: ('f', v[1] / 2) for k, v in fo.items()}, 'raised': dict(fo, Body=('f', 0, (0, 0, .35)))}; return kit
-VIEWS = {'front': ('folded', (4.6, 5.2, 2.2), (0, -.8, 1.55), 40, (-2.1, .1, 0)), 'rear': ('folded', (3.8, -6.6, 2.2), (0, -.8, 1.5), 40, (2.1, -.2, 0)), 'work': (None, (-6.0, -10.2, 3.4), (.4, -1.2, .75), 34, (-1.9, .2, 0))}
+VIEWS = {'front': ('folded', (4.6, 5.2, 2.2), (0, -.8, 1.55), 40, (-2.1, .1, 0)), 'rear': ('folded', (4.4, -8.0, 2.4), (0, -.8, 1.6), 40, (2.1, -.2, 0)), 'work': (None, (-5.2, -9.6, 2.9), (-.35, -1.2, .75), 28, (-1.9, .2, 0))}
 if __name__ == '__main__': mfin.main(build, VIEWS, 0, (2, 0, 0), 6000, 1500)

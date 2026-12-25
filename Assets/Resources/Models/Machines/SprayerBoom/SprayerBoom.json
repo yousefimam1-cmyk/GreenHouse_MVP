@@ -1,0 +1,367 @@
+{
+ "id": "SprayerBoom",
+ "maker_en": "Barseem",
+ "maker_ar": "برسيم",
+ "model_en": "Mist 12",
+ "model_ar": "رذاذ ١٢",
+ "cls": "mounted boom sprayer",
+ "tool": "Sprayer",
+ "tank_l": 1000,
+ "nozzles": 24,
+ "working_width": 12.0,
+ "size": [
+  12.0,
+  1.89,
+  1.69
+ ],
+ "ground_y": -0.75,
+ "triangles": {
+  "lod0": 9404,
+  "lod1": 6954,
+  "lod2": 1942
+ },
+ "parts": {
+  "Body": {
+   "parent": "SprayerBoom",
+   "pivot": [
+    -0.0,
+    -0.75,
+    -0.0
+   ],
+   "move": "fixed"
+  },
+  "Tank": {
+   "parent": "Body",
+   "pivot": [
+    -0.0,
+    -0.29,
+    -0.72
+   ],
+   "move": "fixed"
+  },
+  "Fill": {
+   "parent": "Body",
+   "pivot": [
+    -0.79,
+    -0.15,
+    -0.5
+   ],
+   "move": "scale Y 0..1 = tank level"
+  },
+  "Boom": {
+   "parent": "Body",
+   "pivot": [
+    -0.0,
+    -0.13,
+    -1.52
+   ],
+   "move": "height Y 0..0.9"
+  },
+  "BoomRam": {
+   "parent": "Boom",
+   "pivot": [
+    -0.0,
+    0.21,
+    -1.32
+   ],
+   "move": "moves with Boom"
+  },
+  "Boom1_L": {
+   "parent": "Boom",
+   "pivot": [
+    -1.2,
+    0.02,
+    -1.52
+   ],
+   "move": "fold Z 90 (up)"
+  },
+  "Boom2_L": {
+   "parent": "Boom1_L",
+   "pivot": [
+    -3.6,
+    0.23,
+    -1.52
+   ],
+   "move": "fold Z 180 (over the inner section)"
+  },
+  "Ram_Boom1_L_Barrel": {
+   "parent": "Boom",
+   "pivot": [
+    -0.55,
+    0.17,
+    -1.4
+   ],
+   "move": "aim at Ram_Boom1_L_Rod"
+  },
+  "Ram_Boom1_L_Rod": {
+   "parent": "Boom1_L",
+   "pivot": [
+    -1.55,
+    0.23,
+    -1.4
+   ],
+   "move": "aim at Ram_Boom1_L_Barrel"
+  },
+  "Boom1_R": {
+   "parent": "Boom",
+   "pivot": [
+    1.2,
+    0.02,
+    -1.52
+   ],
+   "move": "fold Z 90 (up)"
+  },
+  "Boom2_R": {
+   "parent": "Boom1_R",
+   "pivot": [
+    3.6,
+    0.23,
+    -1.52
+   ],
+   "move": "fold Z 180 (over the inner section)"
+  },
+  "Ram_Boom1_R_Barrel": {
+   "parent": "Boom",
+   "pivot": [
+    0.55,
+    0.17,
+    -1.4
+   ],
+   "move": "aim at Ram_Boom1_R_Rod"
+  },
+  "Ram_Boom1_R_Rod": {
+   "parent": "Boom1_R",
+   "pivot": [
+    1.55,
+    0.23,
+    -1.4
+   ],
+   "move": "aim at Ram_Boom1_R_Barrel"
+  }
+ },
+ "anchors": {
+  "Anchor_Hitch": [
+   0,
+   0.0,
+   0
+  ],
+  "Anchor_TopLink": [
+   0,
+   0.63,
+   -0.05
+  ],
+  "Work_L": [
+   -6.0,
+   -0.75,
+   -1.52
+  ],
+  "Work_R": [
+   6.0,
+   -0.75,
+   -1.52
+  ],
+  "Anchor_Fill": [
+   0,
+   0.83,
+   -0.67
+  ]
+ },
+ "poses": {
+  "folded": {
+   "Boom1_L": {
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "degrees": 90.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Boom1_R": {
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "degrees": 90.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Boom2_L": {
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "degrees": 180.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Boom2_R": {
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "degrees": 180.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "half": {
+   "Boom1_L": {
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "degrees": 45.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Boom1_R": {
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "degrees": 45.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Boom2_L": {
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "degrees": 90.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Boom2_R": {
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "degrees": 90.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "raised": {
+   "Boom1_L": {
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "degrees": 90.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Boom1_R": {
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "degrees": 90.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Boom2_L": {
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "degrees": 180.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Boom2_R": {
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "degrees": 180.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Body": {
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": 0.0,
+    "offset": [
+     0.0,
+     0.35,
+     0.0
+    ]
+   }
+  }
+ },
+ "colliders": [
+  {
+   "name": "Col_Body",
+   "center": [
+    0,
+    0.25,
+    -0.8
+   ],
+   "size": [
+    1.7,
+    1.3,
+    1.3
+   ]
+  }
+ ],
+ "materials": {
+  "MAtlas": "Shared/Machines_{Albedo,Mask,Normal,Tint}",
+  "others": "VGlass VLampHead VLampTail VLampAmber as in VEHICLES.md"
+ },
+ "lod": "nodes ending _L1 / _L2; Col_* not rendered",
+ "axes": "x right, y up, z forward (Unity), metres; rest pose of the FBX = working; pose = localRotation about axis, localPosition += offset"
+}

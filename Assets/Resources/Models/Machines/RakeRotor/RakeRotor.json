@@ -1,0 +1,340 @@
+{
+ "id": "RakeRotor",
+ "maker_en": "Barseem",
+ "maker_ar": "برسيم",
+ "model_en": "Windrow 2",
+ "model_ar": "سطر ٢",
+ "cls": "two-rotor hay rake",
+ "tool": "Mower",
+ "note": "turns cut fodder into one windrow for the baler",
+ "working_width": 5.0,
+ "size": [
+  5.19,
+  1.14,
+  5.01
+ ],
+ "ground_y": -0.75,
+ "triangles": {
+  "lod0": 15872,
+  "lod1": 8174,
+  "lod2": 2336
+ },
+ "parts": {
+  "Body": {
+   "parent": "RakeRotor",
+   "pivot": [
+    -0.0,
+    -0.75,
+    -0.0
+   ],
+   "move": "fixed"
+  },
+  "Wheel_L": {
+   "parent": "Body",
+   "pivot": [
+    -1.1,
+    -0.39,
+    -4.55
+   ],
+   "move": "spin X"
+  },
+  "RotorArm_L": {
+   "parent": "Body",
+   "pivot": [
+    -0.2,
+    0.2,
+    -2.55
+   ],
+   "move": "lift Z -70 (up)"
+  },
+  "Ram_Rotor_L_Barrel": {
+   "parent": "Body",
+   "pivot": [
+    -0.1,
+    0.35,
+    -2.33
+   ],
+   "move": "aim at Ram_Rotor_L_Rod"
+  },
+  "Ram_Rotor_L_Rod": {
+   "parent": "RotorArm_L",
+   "pivot": [
+    -0.82,
+    0.3,
+    -2.49
+   ],
+   "move": "aim at Ram_Rotor_L_Barrel"
+  },
+  "Castor_L1": {
+   "parent": "RotorArm_L",
+   "pivot": [
+    -1.64,
+    -0.6,
+    -2.17
+   ],
+   "move": "spin X"
+  },
+  "Castor_L2": {
+   "parent": "RotorArm_L",
+   "pivot": [
+    -0.8,
+    -0.6,
+    -2.17
+   ],
+   "move": "spin X"
+  },
+  "Castor_L3": {
+   "parent": "RotorArm_L",
+   "pivot": [
+    -1.64,
+    -0.6,
+    -2.93
+   ],
+   "move": "spin X"
+  },
+  "Castor_L4": {
+   "parent": "RotorArm_L",
+   "pivot": [
+    -0.8,
+    -0.6,
+    -2.93
+   ],
+   "move": "spin X"
+  },
+  "Rotor_L": {
+   "parent": "RotorArm_L",
+   "pivot": [
+    -1.22,
+    -0.13,
+    -2.55
+   ],
+   "move": "spin Y, clockwise from above (throws to the middle)"
+  },
+  "Wheel_R": {
+   "parent": "Body",
+   "pivot": [
+    1.1,
+    -0.39,
+    -4.55
+   ],
+   "move": "spin X"
+  },
+  "RotorArm_R": {
+   "parent": "Body",
+   "pivot": [
+    0.2,
+    0.2,
+    -2.55
+   ],
+   "move": "lift Z 70 (up)"
+  },
+  "Ram_Rotor_R_Barrel": {
+   "parent": "Body",
+   "pivot": [
+    0.1,
+    0.35,
+    -2.33
+   ],
+   "move": "aim at Ram_Rotor_R_Rod"
+  },
+  "Ram_Rotor_R_Rod": {
+   "parent": "RotorArm_R",
+   "pivot": [
+    0.82,
+    0.3,
+    -2.49
+   ],
+   "move": "aim at Ram_Rotor_R_Barrel"
+  },
+  "Castor_R1": {
+   "parent": "RotorArm_R",
+   "pivot": [
+    0.8,
+    -0.6,
+    -2.17
+   ],
+   "move": "spin X"
+  },
+  "Castor_R2": {
+   "parent": "RotorArm_R",
+   "pivot": [
+    1.64,
+    -0.6,
+    -2.17
+   ],
+   "move": "spin X"
+  },
+  "Castor_R3": {
+   "parent": "RotorArm_R",
+   "pivot": [
+    0.8,
+    -0.6,
+    -2.93
+   ],
+   "move": "spin X"
+  },
+  "Castor_R4": {
+   "parent": "RotorArm_R",
+   "pivot": [
+    1.64,
+    -0.6,
+    -2.93
+   ],
+   "move": "spin X"
+  },
+  "Rotor_R": {
+   "parent": "RotorArm_R",
+   "pivot": [
+    1.22,
+    -0.13,
+    -2.55
+   ],
+   "move": "spin Y, anticlockwise from above (throws to the middle)"
+  },
+  "Lamp_Tail_L": {
+   "parent": "Body",
+   "pivot": [
+    -0.7,
+    -0.15,
+    -4.63
+   ],
+   "move": "fixed"
+  },
+  "Lamp_Ind_RL": {
+   "parent": "Body",
+   "pivot": [
+    -0.7,
+    -0.15,
+    -4.63
+   ],
+   "move": "fixed"
+  },
+  "Lamp_Tail_R": {
+   "parent": "Body",
+   "pivot": [
+    0.7,
+    -0.15,
+    -4.63
+   ],
+   "move": "fixed"
+  },
+  "Lamp_Ind_RR": {
+   "parent": "Body",
+   "pivot": [
+    0.7,
+    -0.15,
+    -4.63
+   ],
+   "move": "fixed"
+  }
+ },
+ "anchors": {
+  "Anchor_Hitch": [
+   0,
+   -0.25,
+   0
+  ],
+  "Work_L": [
+   -2.5,
+   -0.75,
+   -2.55
+  ],
+  "Work_R": [
+   2.5,
+   -0.75,
+   -2.55
+  ]
+ },
+ "poses": {
+  "folded": {
+   "RotorArm_L": {
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "degrees": 72.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "RotorArm_R": {
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "degrees": 72.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "raised": {
+   "RotorArm_L": {
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "degrees": 14.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "RotorArm_R": {
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "degrees": 14.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "colliders": [
+  {
+   "name": "Col_Body",
+   "center": [
+    0,
+    -0.05,
+    -2.6
+   ],
+   "size": [
+    0.6,
+    0.7,
+    4.4
+   ]
+  },
+  {
+   "name": "Col_Rotors",
+   "center": [
+    0,
+    -0.3,
+    -2.55
+   ],
+   "size": [
+    4.9,
+    0.6,
+    2.5
+   ]
+  }
+ ],
+ "materials": {
+  "MAtlas": "Shared/Machines_{Albedo,Mask,Normal,Tint}",
+  "others": "VGlass VLampHead VLampTail VLampAmber as in VEHICLES.md"
+ },
+ "lod": "nodes ending _L1 / _L2; Col_* not rendered",
+ "axes": "x right, y up, z forward (Unity), metres; rest pose of the FBX = working; pose = localRotation about axis, localPosition += offset"
+}

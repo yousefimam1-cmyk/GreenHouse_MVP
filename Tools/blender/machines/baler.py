@@ -9,7 +9,7 @@ def build():
     fr = arc(93, 0, 8) + [(CF + RC, CZ - .28), (CF + .42, .50), (CF + .02, .44)]; gt = arc(94, 262, 13) + [(CF - .02, .44)]
     G = kit.part('Gate', (0, CF - .02, CZ + RC + .04), 'Body', 'open X 0..60')
     for P_, o, cc in ((B, fr, 'clay'), (G, gt, 'clay')):
-        op = [(f + (.012 if P_ is B else -.012), z) for f, z in o]; panel(P_, [[V(x, f, z) for f, z in (o[:-3] if P_ is B else o[:-1])] for x in frange(-HW, HW, 3)], cc, c=(0, CF, CZ), t=.016); grid(P_, [[V(x, CF + (f - CF) * .97, CZ + (z - CZ) * .97) for f, z in (o[:-3] if P_ is B else o[:-1])] for x in (-HW, HW)], 'belt', c=(0, CF, CZ), inside=True)
+        op = [(f + (.012 if P_ is B else -.012), z) for f, z in o]; panel(P_, [[V(x, f, z) for f, z in (o[:-2] if P_ is B else o[:-1])] for x in frange(-HW, HW, 3)], cc, c=(0, CF, CZ), t=.016); grid(P_, [[V(x, CF + (f - CF) * .97, CZ + (z - CZ) * .97) for f, z in (o[:-2] if P_ is B else o[:-1])] for x in (-HW, HW)], 'belt', c=(0, CF, CZ), inside=True)
         for s in (1, -1): sheet(P_, op[::-1], s * HW, .03, 'cream', .008)
         for x in (-.45, 0, .45):
             q = [V(x, f, z) for f, z in arc(*((88, 8) if P_ is B else (100, 250)), 8, RC + .02)]; [sweep(P_, [(x, a[0], a[1]), (x, b[0], b[1])], .06, .035, cc, .006) for a, b in zip(arc(*((88, 8) if P_ is B else (100, 250)), 8, RC + .014), arc(*((88, 8) if P_ is B else (100, 250)), 8, RC + .014)[1:])]
@@ -24,7 +24,7 @@ def build():
         guard(B, s * 1.02, CF, .46, .58, .38, 30, 150, 'teal'); box(B, (s * .85, CF, 1.02), (.30, .06, .04), 'frame', .005); ram(kit, 'Ram_Gate_' + sd, (s * (HW + .10), CF + .10, .92), (s * (HW + .10), CF - .40, 1.62), .035, 'Body', 'Gate')
     # press rollers seen through the open gate
     for i, a in enumerate((60, 35, 10, -15)): f, z = CF + math.cos(math.radians(a)) * .70, CZ + math.sin(math.radians(a)) * .70; r = kit.part('Roller_%d' % (i + 1), (0, f, z), 'Body', 'spin X'); cyl(r, (-HW + .03, f, z), (HW - .03, f, z), .085, 'soil', 14)
-    box(B, (0, CF + .50, CZ + .84), (1.40, .36, .30), 'cream', .04, seg=2); box(B, (0, CF + .69, CZ + .84), (1.2, .01, .10), 'teal'); box(B, (0, CF + .70, 1.70), (.10, .06, .4), 'frame', .008)
+    box(B, (0, CF + .70, CZ + .64), (1.40, .32, .28), 'cream', .04, seg=2, rot=(-42, 0, 0)); box(B, (0, CF + .823, CZ + .755), (1.2, .006, .10), 'teal', rot=(-42, 0, 0)); [box(B, (x, CF + .60, CZ + .52), (.06, .20, .20), 'frame', .008, rot=(-42, 0, 0)) for x in (-.5, .5)]
     # pickup: 2.2 m of tines plus gathering wheels, swath up to 3 m
     pf, pz, pw = -1.92, .34, 1.10; U_ = kit.part('PickupFrame', (0, CF + .5, .62), 'Body', 'lift X 0..-14'); P = kit.part('Pickup', (0, pf, pz), 'PickupFrame', 'spin X (up at the front)')
     for s in (1, -1): sheet(U_, [(pf + .24, .20), (pf + .24, .50), (pf + .02, .62), (CF + .34, .74), (CF + .34, .46), (pf - .16, .14)][::-1], s * (pw + .03), .03, 'clay', .008)

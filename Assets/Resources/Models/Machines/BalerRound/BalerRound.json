@@ -1,0 +1,324 @@
+{
+ "id": "BalerRound",
+ "maker_en": "Barseem",
+ "maker_ar": "برسيم",
+ "model_en": "Drum 120",
+ "model_ar": "أسطوانة ١٢٠",
+ "cls": "round baler",
+ "tool": "Baler",
+ "bale": "BaleRound",
+ "working_width": 3.0,
+ "size": [
+  3.22,
+  2.21,
+  4.04
+ ],
+ "ground_y": -0.75,
+ "triangles": {
+  "lod0": 19888,
+  "lod1": 9676,
+  "lod2": 3076
+ },
+ "parts": {
+  "Body": {
+   "parent": "BalerRound",
+   "pivot": [
+    -0.0,
+    -0.75,
+    -0.0
+   ],
+   "move": "fixed"
+  },
+  "PTOShaft": {
+   "parent": "Body",
+   "pivot": [
+    -0.0,
+    -0.03,
+    -0.1
+   ],
+   "move": "spin along its length"
+  },
+  "Gate": {
+   "parent": "Body",
+   "pivot": [
+    -0.0,
+    1.29,
+    -2.74
+   ],
+   "move": "open X 0..60"
+  },
+  "Wheel_L": {
+   "parent": "Body",
+   "pivot": [
+    -1.02,
+    -0.29,
+    -2.72
+   ],
+   "move": "spin X"
+  },
+  "Ram_Gate_L_Barrel": {
+   "parent": "Body",
+   "pivot": [
+    -0.78,
+    0.17,
+    -2.62
+   ],
+   "move": "aim at Ram_Gate_L_Rod"
+  },
+  "Ram_Gate_L_Rod": {
+   "parent": "Gate",
+   "pivot": [
+    -0.78,
+    0.87,
+    -3.12
+   ],
+   "move": "aim at Ram_Gate_L_Barrel"
+  },
+  "Wheel_R": {
+   "parent": "Body",
+   "pivot": [
+    1.02,
+    -0.29,
+    -2.72
+   ],
+   "move": "spin X"
+  },
+  "Ram_Gate_R_Barrel": {
+   "parent": "Body",
+   "pivot": [
+    0.78,
+    0.17,
+    -2.62
+   ],
+   "move": "aim at Ram_Gate_R_Rod"
+  },
+  "Ram_Gate_R_Rod": {
+   "parent": "Gate",
+   "pivot": [
+    0.78,
+    0.87,
+    -3.12
+   ],
+   "move": "aim at Ram_Gate_R_Barrel"
+  },
+  "Roller_1": {
+   "parent": "Body",
+   "pivot": [
+    -0.0,
+    1.056,
+    -2.37
+   ],
+   "move": "spin X"
+  },
+  "Roller_2": {
+   "parent": "Body",
+   "pivot": [
+    -0.0,
+    0.852,
+    -2.147
+   ],
+   "move": "spin X"
+  },
+  "Roller_3": {
+   "parent": "Body",
+   "pivot": [
+    -0.0,
+    0.572,
+    -2.031
+   ],
+   "move": "spin X"
+  },
+  "Roller_4": {
+   "parent": "Body",
+   "pivot": [
+    -0.0,
+    0.269,
+    -2.044
+   ],
+   "move": "spin X"
+  },
+  "PickupFrame": {
+   "parent": "Body",
+   "pivot": [
+    -0.0,
+    -0.13,
+    -2.22
+   ],
+   "move": "lift X 0..-14"
+  },
+  "Pickup": {
+   "parent": "PickupFrame",
+   "pivot": [
+    -0.0,
+    -0.41,
+    -1.92
+   ],
+   "move": "spin X (up at the front)"
+  },
+  "GaugeWheel_L": {
+   "parent": "PickupFrame",
+   "pivot": [
+    -1.32,
+    -0.58,
+    -1.97
+   ],
+   "move": "spin X"
+  },
+  "GatherWheel_L": {
+   "parent": "PickupFrame",
+   "pivot": [
+    -1.36,
+    -0.33,
+    -1.5
+   ],
+   "move": "spin with ground speed about its axle"
+  },
+  "GaugeWheel_R": {
+   "parent": "PickupFrame",
+   "pivot": [
+    1.32,
+    -0.58,
+    -1.97
+   ],
+   "move": "spin X"
+  },
+  "GatherWheel_R": {
+   "parent": "PickupFrame",
+   "pivot": [
+    1.36,
+    -0.33,
+    -1.5
+   ],
+   "move": "spin with ground speed about its axle"
+  },
+  "Lamp_Tail_L": {
+   "parent": "Gate",
+   "pivot": [
+    -0.5,
+    0.87,
+    -3.57
+   ],
+   "move": "fixed"
+  },
+  "Lamp_Ind_RL": {
+   "parent": "Gate",
+   "pivot": [
+    -0.5,
+    0.87,
+    -3.57
+   ],
+   "move": "fixed"
+  },
+  "Lamp_Tail_R": {
+   "parent": "Gate",
+   "pivot": [
+    0.5,
+    0.87,
+    -3.57
+   ],
+   "move": "fixed"
+  },
+  "Lamp_Ind_RR": {
+   "parent": "Gate",
+   "pivot": [
+    0.5,
+    0.87,
+    -3.57
+   ],
+   "move": "fixed"
+  }
+ },
+ "anchors": {
+  "Anchor_Hitch": [
+   0,
+   -0.25,
+   0
+  ],
+  "Anchor_Bale": [
+   0,
+   0.45,
+   -2.72
+  ],
+  "Anchor_BaleOut": [
+   0,
+   -0.14,
+   -4.82
+  ],
+  "Work_L": [
+   -1.5,
+   -0.75,
+   -1.92
+  ],
+  "Work_R": [
+   1.5,
+   -0.75,
+   -1.92
+  ]
+ },
+ "poses": {
+  "open": {
+   "Gate": {
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "degrees": 58.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "transport": {
+   "PickupFrame": {
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "degrees": 14.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "colliders": [
+  {
+   "name": "Col_Body",
+   "center": [
+    0,
+    0.5,
+    -2.72
+   ],
+   "size": [
+    1.6,
+    1.6,
+    1.7
+   ]
+  },
+  {
+   "name": "Col_Pickup",
+   "center": [
+    0,
+    -0.35,
+    -1.92
+   ],
+   "size": [
+    2.3,
+    0.5,
+    0.7
+   ]
+  }
+ ],
+ "materials": {
+  "MAtlas": "Shared/Machines_{Albedo,Mask,Normal,Tint}",
+  "others": "VGlass VLampHead VLampTail VLampAmber as in VEHICLES.md"
+ },
+ "lod": "nodes ending _L1 / _L2; Col_* not rendered",
+ "axes": "x right, y up, z forward (Unity), metres; rest pose of the FBX = working; pose = localRotation about axis, localPosition += offset"
+}

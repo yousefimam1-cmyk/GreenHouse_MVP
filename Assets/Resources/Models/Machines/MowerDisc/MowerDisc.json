@@ -1,0 +1,357 @@
+{
+ "id": "MowerDisc",
+ "maker_en": "Barseem",
+ "maker_ar": "برسيم",
+ "model_en": "Scythe 500",
+ "model_ar": "منجل ٥٠٠",
+ "cls": "disc mower, two wings",
+ "tool": "Mower",
+ "working_width": 5.0,
+ "size": [
+  4.98,
+  1.43,
+  2.12
+ ],
+ "ground_y": -0.75,
+ "triangles": {
+  "lod0": 8336,
+  "lod1": 8662,
+  "lod2": 2324
+ },
+ "parts": {
+  "Body": {
+   "parent": "MowerDisc",
+   "pivot": [
+    -0.0,
+    -0.75,
+    -0.0
+   ],
+   "move": "fixed"
+  },
+  "Wing_L": {
+   "parent": "Body",
+   "pivot": [
+    -0.34,
+    -0.01,
+    -1.27
+   ],
+   "move": "fold Z -82 (up)"
+  },
+  "Cutter_L": {
+   "parent": "Wing_L",
+   "pivot": [
+    -1.42,
+    -0.07,
+    -1.49
+   ],
+   "move": "follows the ground: Z +-8"
+  },
+  "Disc_L1": {
+   "parent": "Cutter_L",
+   "pivot": [
+    -0.24,
+    -0.62,
+    -1.5
+   ],
+   "move": "spin Y fast"
+  },
+  "Disc_L2": {
+   "parent": "Cutter_L",
+   "pivot": [
+    -0.644,
+    -0.62,
+    -1.5
+   ],
+   "move": "spin Y fast"
+  },
+  "Disc_L3": {
+   "parent": "Cutter_L",
+   "pivot": [
+    -1.048,
+    -0.62,
+    -1.5
+   ],
+   "move": "spin Y fast"
+  },
+  "Disc_L4": {
+   "parent": "Cutter_L",
+   "pivot": [
+    -1.452,
+    -0.62,
+    -1.5
+   ],
+   "move": "spin Y fast"
+  },
+  "Disc_L5": {
+   "parent": "Cutter_L",
+   "pivot": [
+    -1.856,
+    -0.62,
+    -1.5
+   ],
+   "move": "spin Y fast"
+  },
+  "Disc_L6": {
+   "parent": "Cutter_L",
+   "pivot": [
+    -2.26,
+    -0.62,
+    -1.5
+   ],
+   "move": "spin Y fast"
+  },
+  "Ram_Wing_L_Barrel": {
+   "parent": "Body",
+   "pivot": [
+    -0.16,
+    0.35,
+    -1.13
+   ],
+   "move": "aim at Ram_Wing_L_Rod"
+  },
+  "Ram_Wing_L_Rod": {
+   "parent": "Wing_L",
+   "pivot": [
+    -1.0,
+    0.09,
+    -1.25
+   ],
+   "move": "aim at Ram_Wing_L_Barrel"
+  },
+  "PTOShaft_L": {
+   "parent": "Body",
+   "pivot": [
+    -0.16,
+    0.1,
+    -0.56
+   ],
+   "move": "spin along its length; hide or stretch when folded"
+  },
+  "Wing_R": {
+   "parent": "Body",
+   "pivot": [
+    0.34,
+    -0.01,
+    -1.27
+   ],
+   "move": "fold Z 82 (up)"
+  },
+  "Cutter_R": {
+   "parent": "Wing_R",
+   "pivot": [
+    1.42,
+    -0.07,
+    -1.49
+   ],
+   "move": "follows the ground: Z +-8"
+  },
+  "Disc_R1": {
+   "parent": "Cutter_R",
+   "pivot": [
+    0.24,
+    -0.62,
+    -1.5
+   ],
+   "move": "spin Y fast"
+  },
+  "Disc_R2": {
+   "parent": "Cutter_R",
+   "pivot": [
+    0.644,
+    -0.62,
+    -1.5
+   ],
+   "move": "spin Y fast"
+  },
+  "Disc_R3": {
+   "parent": "Cutter_R",
+   "pivot": [
+    1.048,
+    -0.62,
+    -1.5
+   ],
+   "move": "spin Y fast"
+  },
+  "Disc_R4": {
+   "parent": "Cutter_R",
+   "pivot": [
+    1.452,
+    -0.62,
+    -1.5
+   ],
+   "move": "spin Y fast"
+  },
+  "Disc_R5": {
+   "parent": "Cutter_R",
+   "pivot": [
+    1.856,
+    -0.62,
+    -1.5
+   ],
+   "move": "spin Y fast"
+  },
+  "Disc_R6": {
+   "parent": "Cutter_R",
+   "pivot": [
+    2.26,
+    -0.62,
+    -1.5
+   ],
+   "move": "spin Y fast"
+  },
+  "Ram_Wing_R_Barrel": {
+   "parent": "Body",
+   "pivot": [
+    0.16,
+    0.35,
+    -1.13
+   ],
+   "move": "aim at Ram_Wing_R_Rod"
+  },
+  "Ram_Wing_R_Rod": {
+   "parent": "Wing_R",
+   "pivot": [
+    1.0,
+    0.09,
+    -1.25
+   ],
+   "move": "aim at Ram_Wing_R_Barrel"
+  },
+  "PTOShaft_R": {
+   "parent": "Body",
+   "pivot": [
+    0.16,
+    0.1,
+    -0.56
+   ],
+   "move": "spin along its length; hide or stretch when folded"
+  }
+ },
+ "anchors": {
+  "Anchor_Hitch": [
+   0,
+   0.0,
+   0
+  ],
+  "Anchor_TopLink": [
+   0,
+   0.63,
+   -0.05
+  ],
+  "Work_L": [
+   -2.5,
+   -0.75,
+   -1.55
+  ],
+  "Work_R": [
+   2.5,
+   -0.75,
+   -1.55
+  ]
+ },
+ "poses": {
+  "folded": {
+   "Wing_L": {
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "degrees": 82.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Wing_R": {
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "degrees": 82.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Body": {
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": 0.0,
+    "offset": [
+     0.0,
+     0.15,
+     0.0
+    ]
+   }
+  },
+  "raised": {
+   "Wing_L": {
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "degrees": 14.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Wing_R": {
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "degrees": 14.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Body": {
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": 0.0,
+    "offset": [
+     0.0,
+     0.3,
+     0.0
+    ]
+   }
+  }
+ },
+ "colliders": [
+  {
+   "name": "Col_Body",
+   "center": [
+    0,
+    -0.15,
+    -1.2
+   ],
+   "size": [
+    4.9,
+    0.8,
+    1.4
+   ]
+  }
+ ],
+ "materials": {
+  "MAtlas": "Shared/Machines_{Albedo,Mask,Normal,Tint}",
+  "others": "VGlass VLampHead VLampTail VLampAmber as in VEHICLES.md"
+ },
+ "lod": "nodes ending _L1 / _L2; Col_* not rendered",
+ "axes": "x right, y up, z forward (Unity), metres; rest pose of the FBX = working; pose = localRotation about axis, localPosition += offset"
+}
