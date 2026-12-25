@@ -187,7 +187,7 @@ public class MainMenuScene : MonoBehaviour
             Vector3 eye = aim + yard.rotation * Quaternion.Euler(0f, turn, 0f) * new Vector3(0f, 3.4f + 1.2f * Mathf.Cos(film * 0.045f), 29f);
             float ground; if (GroundLook.HeightAt(eye, out ground)) eye.y = Mathf.Max(eye.y, ground + 2.2f);
             menuCam.transform.position = eye; menuCam.transform.LookAt(aim);
-            if (Layout != GameMenu.FrontScreen.Title && !TouchUi.Narrow) menuCam.transform.Rotate(0f, Loc.IsArabic && MenuOnRight ? 11f : -11f, 0f, Space.World);
+            if (Layout != GameMenu.FrontScreen.Title && !TouchUi.Narrow) menuCam.transform.rotation = Quaternion.Euler(0f, MenuOnRight ? 11f : -11f, 0f) * menuCam.transform.rotation;
             return;
         }
         // No yard yet: slow orbit around the farm (unscaled: the game is paused under the menu).

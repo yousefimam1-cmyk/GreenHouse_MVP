@@ -1,0 +1,175 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// The road surfaces: one continuous ribbon per road draped on the drawn ground, rows of vertices every 2 m. At a junction
+/// the smaller road widens into a rounded mouth, runs just under the bigger one and loses its verge there, and the bigger
+/// one's verge gives way, so asphalt meets asphalt. Dirt tracks have two wheel ruts, a grown-over crown and ragged verges.
+/// In 320 m pieces which rise a few centimetres with distance: the terrain's far detail levels never bury them.
+/// </summary>
+public partial class OpenWorld
+{
+    private const float RoadCell = 320f, MouthReach = 8f;
+    private struct RoadSeg { public Vector3 a, b; public int road; }
+    private readonly Dictionary<long, List<RoadSeg>> roadGrid = new Dictionary<long, List<RoadSeg>>();
+    private readonly List<(Transform t, Vector3 c)> roadPieces = new List<(Transform, Vector3)>();
+    /// <summary>Pieces of road surface (tests).</summary>
+    public int RoadPieces => roadPieces.Count;
+
+    private static int Rank(WorldRoad r) => r.highway || r.width >= WorldLayout.HighwayWidth ? 0 : r.asphalt ? (r.width >= WorldLayout.AsphaltWidth ? 1 : 2) : 3;
+    private bool Outranks(int a, int b)
+    {
+        int x = Rank(Layout.Roads[a]), y = Rank(Layout.Roads[b]);
+        return x != y ? x < y : a < b;
+    }
+
+    private void IndexRoads()
+    {
+        roadGrid.Clear();
+        for (int i = 0; i < Layout.Roads.Count; i++)
+        {
+            var r = Layout.Roads[i]; if (r.ferry) continue;
+            for (int k = 0; k + 1 < r.path.Count; k++)
+            {
+                Vector3 a = Flat(r.path[k]), b = Flat(r.path[k + 1]); const float pad = 16f;
+                int x0 = Mathf.FloorToInt((Mathf.Min(a.x, b.x) - pad) / 40f), x1 = Mathf.FloorToInt((Mathf.Max(a.x, b.x) + pad) / 40f), z0 = Mathf.FloorToInt((Mathf.Min(a.z, b.z) - pad) / 40f), z1 = Mathf.FloorToInt((Mathf.Max(a.z, b.z) + pad) / 40f);
+                for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++)
+                { long key = ((long)x << 32) ^ (uint)z; if (!roadGrid.TryGetValue(key, out var l)) roadGrid[key] = l = new List<RoadSeg>(); l.Add(new RoadSeg { a = a, b = b, road = i }); }
+            }
+        }
+    }
+
+    /// <summary>Metres from q to the carriageway's edge of the nearest road that is bigger (or smaller) than road self; negative on it.</summary>
+    private float OtherEdge(Vector3 q, int self, bool bigger, bool asphaltOnly = false)
+    {
+        float best = float.MaxValue; var me = Layout.Roads[self];
+        if (!roadGrid.TryGetValue(((long)Mathf.FloorToInt(q.x / 40f) << 32) ^ (uint)Mathf.FloorToInt(q.z / 40f), out var l)) return best;
+        foreach (var s in l)
+        {
+            if (s.road == self) continue; var o = Layout.Roads[s.road];
+            if (o.name == me.name && o.highway == me.highway || asphaltOnly && !o.asphalt || Outranks(s.road, self) != bigger) continue;
+            best = Mathf.Min(best, WorldShape.Seg(q, s.a, s.b, out _) - o.width * 0.5f);
+        }
+        return best;
+    }
+
+    // The point beyond a road's end where the same road goes on (its next piece), so the two pieces share their last row.
+    private Vector3? Beyond(int self, Vector3 end)
+    {
+        var me = Layout.Roads[self];
+        for (int i = 0; i < Layout.Roads.Count; i++)
+        {
+            var o = Layout.Roads[i]; if (i == self || o.ferry || o.name != me.name || o.path.Count < 2) continue;
+            if (Flat(o.path[0] - end).sqrMagnitude < 0.01f) return Vector3.MoveTowards(Flat(o.path[0]), Flat(o.path[1]), RoadSampleStep);
+            int n = o.path.Count - 1; if (Flat(o.path[n] - end).sqrMagnitude < 0.01f) return Vector3.MoveTowards(Flat(o.path[n]), Flat(o.path[n - 1]), RoadSampleStep);
+        }
+        return null;
+    }
+
+    /// <summary>Highest drawn ground within a metre of q along and across the road: the ~3.5 m terrain grid never pokes through between two vertices.</summary>
+    private float RoadBed(Vector3 q, Vector3 dir, Vector3 side) =>
+        Mathf.Max(TerrainY(q), Mathf.Max(Mathf.Max(TerrainY(q + dir), TerrainY(q - dir)), Mathf.Max(TerrainY(q + side), TerrainY(q - side))));
+
+    private class RoadRow { public Vector3 c, side; public Vector3[] p; public float half, bigger; public bool hidden; }
+
+    private void BuildRoads()
+    {
+        IndexRoads(); roadPieces.Clear();
+        bool delta = Shape.Delta;
+        var asphalt = LookLibrary.Tinted(LookMat.Asphalt, delta ? new Color(0.86f, 0.85f, 0.84f) : new Color(0.95f, 0.92f, 0.88f), 0.2f);
+        var gravel = LookLibrary.Tinted(LookMat.Gravel, delta ? new Color(0.82f, 0.74f, 0.62f) : new Color(1.05f, 0.88f, 0.72f));
+        var rut = delta ? LookLibrary.Tinted(LookMat.Soil, new Color(1.9f, 1.75f, 1.5f)) : LookLibrary.Tinted(LookMat.Sand, new Color(0.86f, 0.8f, 0.74f));
+        var crown = delta ? LookLibrary.Tinted(LookMat.Grass, new Color(1.05f, 1.2f, 0.75f)) : LookLibrary.Tinted(LookMat.Gravel, new Color(1.12f, 0.84f, 0.64f));
+        var paint = WorldMesh.Mat(new Color(0.82f, 0.8f, 0.74f), 0.25f);
+        var holder = new GameObject("Roads").transform; holder.SetParent(root, false);
+        var cells = new Dictionary<long, (WorldMesh m, Vector3 c)>();
+        System.Func<Vector3, (WorldMesh m, Vector3 c)> at = p =>
+        {
+            int x = Mathf.FloorToInt(p.x / RoadCell), z = Mathf.FloorToInt(p.z / RoadCell); long k = ((long)x << 32) ^ (uint)z;
+            if (!cells.TryGetValue(k, out var v)) cells[k] = v = (new WorldMesh(), new Vector3((x + 0.5f) * RoadCell, BaseY, (z + 0.5f) * RoadCell));
+            return v;
+        };
+        for (int ri = 0; ri < Layout.Roads.Count; ri++)
+        {
+            var r = Layout.Roads[ri];
+            if (r.ferry || r.path.Count < 2) continue;
+            var pts = WorldMesh.Densify(r.path, RoadSampleStep); Vector3? before = Beyond(ri, r.path[0]), after = Beyond(ri, r.path[r.path.Count - 1]);
+            // columns across: skirt foot, verge edge, carriageway..., verge edge, skirt foot
+            float w = r.width * 0.5f, lift = RoadLift - 0.012f * Rank(r);
+            float[] o = r.asphalt ? Columns(w) : new[] { -w, -1.2f, -0.5f, 0.5f, 1.2f, w }; int n = o.Length;
+            RoadRow last = null; float run = 0f;
+            for (int i = 0; i < pts.Count; i++)
+            {
+                Vector3 c = Flat(pts[i]), a = i > 0 ? Flat(pts[i - 1]) : before ?? c, b = i + 1 < pts.Count ? Flat(pts[i + 1]) : after ?? c, dir = (b - a).normalized;
+                if (dir.sqrMagnitude < 0.5f) dir = last != null ? Vector3.Cross(last.side, Vector3.up) : Vector3.forward;
+                var row = new RoadRow { c = c, side = Vector3.Cross(Vector3.up, dir), p = new Vector3[n + 4] };
+                float e = row.bigger = OtherEdge(c, ri, true), open = e < MouthReach ? 1f - Mathf.Clamp01(e / MouthReach) : 0f, flare = open * open * (r.asphalt ? 5f : 2.6f);
+                row.half = w + flare; row.hidden = e < -1.8f;
+                for (int k = 0; k < n; k++)
+                {
+                    Vector3 q = c + row.side * (o[k] * row.half / w); q.y = RoadBed(q, dir, row.side) + lift;
+                    float under = OtherEdge(q, ri, true); if (under < 0f) q.y -= Mathf.Min(0.16f, -under * 0.16f);   // dives under the bigger road
+                    row.p[k + 2] = q;
+                }
+                foreach (int s in new[] { -1, 1 })
+                {
+                    float ragged = Mathf.PerlinNoise(c.x * 0.21f + s * 7f, c.z * 0.21f) - 0.5f;
+                    float verge = r.asphalt ? WorldLayout.Shoulder + 0.25f + ragged * 0.5f : 0.55f + ragged * 0.9f;
+                    Vector3 q = c + row.side * (s * (row.half + verge)), f = q + row.side * (s * 0.5f);
+                    float ground = TerrainY(q); q.y = ground + 0.015f; f.y = TerrainY(f) - 0.4f;
+                    // a smaller road opens here, or this verge lies on a bigger one: out of its way
+                    if (OtherEdge(q, ri, false, true) < 3.4f || OtherEdge(q, ri, true) < 0.4f) { q.y = ground - 0.25f; f.y = ground - 0.5f; }
+                    int edge = s < 0 ? 1 : n + 2, foot = s < 0 ? 0 : n + 3; row.p[edge] = q; row.p[foot] = f;
+                }
+                if (last != null && !(row.hidden && last.hidden))
+                {
+                    var g = at((last.c + c) * 0.5f);
+                    for (int k = 0; k + 1 < n + 4; k++)
+                    {
+                        bool verge = k < 2 || k >= n + 1; Material m = verge ? (r.asphalt ? gravel : crown) : r.asphalt || k == 3 || k == 5 || (k == 4 && row.bigger < 10f) ? (r.asphalt ? asphalt : rut) : crown;
+                        g.m.AddQuad(m, last.p[k] - g.c, row.p[k] - g.c, row.p[k + 1] - g.c, last.p[k + 1] - g.c);
+                    }
+                    float step = (c - last.c).magnitude; run += step;
+                    if (r.asphalt && r.width >= WorldLayout.AsphaltWidth)
+                    {
+                        if (run % 12f < 5f && row.bigger > 4f && OtherEdge(c, ri, false, true) > 1.5f) Line(g, last, row, 0f, 0.07f, n, w, paint);
+                        if (r.highway || r.width >= WorldLayout.HighwayWidth)
+                            foreach (float s in new[] { -1f, 1f }) if (OtherEdge(row.c + row.side * s * w, ri, false, true) > 4.5f && row.bigger > 0.5f) Line(g, last, row, s * (w - 0.28f), 0.06f, n, w, paint);
+                    }
+                }
+                last = row;
+            }
+        }
+        foreach (var v in cells.Values)
+        {
+            var go = new GameObject("Road"); go.transform.SetParent(holder, false); go.transform.position = v.c;
+            v.m.Emit(go.transform, "Road", false);   // no colliders: the terrain under the road carries wheels and feet
+            roadPieces.Add((go.transform, v.c));
+        }
+    }
+
+    private static float[] Columns(float w)
+    {
+        int n = Mathf.CeilToInt(w * 2f / 1.4f) + 1; var o = new float[n];
+        for (int i = 0; i < n; i++) o[i] = Mathf.Lerp(-w, w, i / (n - 1f));
+        return o;
+    }
+
+    // A painted line between two rows, lying exactly on the ribbon.
+    private static void Line((WorldMesh m, Vector3 c) g, RoadRow a, RoadRow b, float off, float half, int n, float w, Material paint)
+    {
+        System.Func<RoadRow, float, Vector3> on = (r, x) => { float f = Mathf.Clamp((x + w) / (2f * w) * (n - 1), 0f, n - 1.001f); int k = (int)f; return Vector3.Lerp(r.p[k + 2], r.p[k + 3], f - k) + Vector3.up * 0.012f - g.c; };
+        g.m.AddQuad(paint, on(a, off - half), on(b, off - half), on(b, off + half), on(a, off + half));
+    }
+
+    // Terrain drawn at a coarser level far away can be a little higher than the road on it: far pieces ride a little higher too.
+    private void RaiseRoads(Vector3 a)
+    {
+        foreach (var piece in roadPieces)
+        {
+            Transform t = piece.t; Vector3 c = piece.c; if (t == null) continue;
+            float d = Mathf.Max(0f, Mathf.Min(Flat(c - a).magnitude, Flat(c - eye).magnitude) - RoadCell * 0.72f), y = c.y + Mathf.Min(1.4f, d * 0.0016f);
+            if (Mathf.Abs(t.position.y - y) > 0.01f) t.position = new Vector3(c.x, y, c.z);
+        }
+    }
+}

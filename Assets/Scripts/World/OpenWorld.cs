@@ -114,7 +114,7 @@ public partial class OpenWorld : MonoBehaviour
         if (root != null) Destroy(root.gameObject);
         root = null;
         foreach (var o in owned) if (o != null) Destroy(o);
-        owned.Clear(); Tiles.Clear(); culled.Clear(); Places.Clear(); EdgeWalls.Clear(); TreeBases.Clear(); Town = null; Actions.Clear(); LampSpots.Clear(); PlaceTriangles.Clear(); Models = 0;
+        owned.Clear(); Tiles.Clear(); tileRects.Clear(); culled.Clear(); Places.Clear(); EdgeWalls.Clear(); TreeBases.Clear(); Town = null; Actions.Clear(); LampSpots.Clear(); PlaceTriangles.Clear(); Models = 0;
         Horizon = null; HorizonReach = 0f;
         GroundSnap.Invalidate();
         Layout = null;
@@ -144,15 +144,14 @@ public partial class OpenWorld : MonoBehaviour
         return BaseY + Shape.Final(p.x, p.z);
     }
 
+    private struct TileRect { public float x0, x1, z0, z1, y; public Terrain t; }
+    private readonly List<TileRect> tileRects = new List<TileRect>();   // (asking the engine for every tile's place cost seconds at world build)
+
     /// <summary>Height of the world tile under p as drawn (false outside every tile).</summary>
     private bool TileY(Vector3 p, out float y)
     {
-        foreach (var t in Tiles)
-        {
-            if (t == null || t.terrainData == null) continue;
-            Vector3 o = t.transform.position, sz = t.terrainData.size;
-            if (p.x >= o.x && p.x <= o.x + sz.x && p.z >= o.z && p.z <= o.z + sz.z) { y = t.SampleHeight(p) + o.y; return true; }
-        }
+        foreach (var r in tileRects)
+            if (p.x >= r.x0 && p.x <= r.x1 && p.z >= r.z0 && p.z <= r.z1 && r.t != null) { y = r.t.SampleHeight(p) + r.y; return true; }
         y = 0f;
         return false;
     }
@@ -223,10 +222,10 @@ public partial class OpenWorld : MonoBehaviour
         {
             // Najd: the same sand / rock / gravel as the farm's own terrain, so the two grounds meet without a colour edge
             // (the flat-colour world next to the textured farm showed the stepped outline of the farm terrain)
-            var same = Shape.Delta ? GroundLook.Layer(i == 1 ? LookMat.Soil : LookMat.Grass) : GroundLook.Layer(i == 1 ? LookMat.Rock : i == 2 ? LookMat.Gravel : LookMat.Sand);
+            var same = Shape.Delta ? GroundLook.Layer(i == 1 ? LookMat.Soil : i == 3 ? LookMat.Gravel : LookMat.Grass) : GroundLook.Layer(i == 1 ? LookMat.Rock : i == 2 ? LookMat.Gravel : LookMat.Sand);
             if (same != null)
             {
-                Vector4? tint = !Shape.Delta && i == 3 ? new Vector4(1f, 0.62f, 0.44f, 1f) : Shape.Delta && i == 2 ? new Vector4(1.35f, 1.05f, 0.5f, 1f) : Shape.Delta && i == 0 ? new Vector4(0.95f, 1.4f, 0.55f, 1f) : (Vector4?)null;
+                Vector4? tint = !Shape.Delta && i == 3 ? new Vector4(1f, 0.62f, 0.44f, 1f) : Shape.Delta && i == 2 ? new Vector4(1.35f, 1.05f, 0.5f, 1f) : Shape.Delta && i == 0 ? new Vector4(0.95f, 1.4f, 0.55f, 1f) : Shape.Delta && i == 3 ? new Vector4(0.78f, 0.68f, 0.55f, 1f) : (Vector4?)null;
                 if (tint.HasValue)
                 {   // the same texture in another colour: red sands, ripening fields
                     same = new TerrainLayer { name = same.name + " tinted " + i, diffuseTexture = same.diffuseTexture, normalMapTexture = same.normalMapTexture, maskMapTexture = same.maskMapTexture, normalScale = same.normalScale,
@@ -307,11 +306,11 @@ public partial class OpenWorld : MonoBehaviour
         var t = go.GetComponent<Terrain>();
         if (CoreTerrain != null && CoreTerrain.materialTemplate != null) t.materialTemplate = CoreTerrain.materialTemplate;
         t.drawTreesAndFoliage = false;
-        GraphicsEnhancer.ConfigureTerrain(t); t.heightmapPixelError = Mathf.Min(t.heightmapPixelError, 4f);   // pixel error / basemap distance of the preset (fine LOD: no cracks at the seams)
+        GraphicsEnhancer.ConfigureTerrain(t); t.heightmapPixelError = Mathf.Min(t.heightmapPixelError, GraphicsEnhancer.Preset <= GraphicsEnhancer.PresetLow ? 3f : 1.5f);   // pixel error / basemap distance of the preset (fine LOD: no cracks at the seams)
         t.drawInstanced = true;
         t.allowAutoConnect = false;
         t.groupingID = 7177;
-        Tiles.Add(t);
+        Tiles.Add(t); tileRects.Add(new TileRect { x0 = x0, x1 = x0 + w, z0 = z0, z1 = z0 + l, y = BaseY + WorldShape.MinH, t = t });
         return t;
     }
 
@@ -351,37 +350,6 @@ public partial class OpenWorld : MonoBehaviour
 
     /// <summary>Road surface height at a point of the carriageway (what the road mesh is built from).</summary>
     public float RoadSurfaceY(Vector3 p) => TerrainY(p) + RoadLift;
-
-    private void BuildRoads()
-    {
-        var look = Regions.Look;
-        var asphalt = LookLibrary.Tinted(LookMat.Asphalt, Color.white, 0.2f);
-        var dirt = WorldMesh.Mat(RegionLook.C(look.track, DesertDressing.TrackColor), 0.05f);
-        var gravel = LookLibrary.Tinted(LookMat.Gravel, Color.white);
-        var paint = WorldMesh.Mat(new Color(0.92f, 0.9f, 0.82f), 0.3f);
-        var m = new WorldMesh();
-        System.Func<Vector3, float> ground = TerrainY;
-        foreach (var r in Layout.Roads)
-        {
-            if (r.ferry) continue;
-            var pts = WorldMesh.Densify(r.path, RoadSampleStep);
-            m.Road(pts, ground, r.width, WorldLayout.Shoulder, RoadLift, ShoulderLift, r.asphalt ? asphalt : dirt, r.asphalt ? gravel : null);
-            if (!r.asphalt || r.width < WorldLayout.AsphaltWidth) continue;
-            // dashed centre line (1 cm over the asphalt)
-            float run = 0f;
-            for (int i = 1; i < pts.Count; i++)
-            {
-                Vector3 a = pts[i - 1], b = pts[i];
-                a.y = TerrainY(a) + RoadLift + 0.01f; b.y = TerrainY(b) + RoadLift + 0.01f;
-                run += Flat(b - a).magnitude;
-                if (run % 12f < 6f) m.FlatLine(a, b, 0.15f, paint);
-            }
-        }
-        var go = new GameObject("Roads");
-        go.transform.SetParent(root, false);
-        m.Emit(go.transform, "Road", false);   // no colliders: the terrain under the road carries wheels and feet
-        StaticBatchingUtility.Combine(go);
-    }
 
     /// <summary>What the wheels are on in the open world (null inside the scene terrain: the farm's own rules).</summary>
     public DriveSurface? SurfaceAt(Vector3 p)
@@ -757,6 +725,7 @@ public partial class OpenWorld : MonoBehaviour
         // a camera far from the player (photo mode, films) sees finished places too
         eye = a; var view = FoliageGrass.ViewCamera(); if (view != null && Flat(view.transform.position - a).magnitude > 80f) eye = view.transform.position + Vector3.ProjectOnPlane(view.transform.forward, Vector3.up).normalized * 40f;
         Cull(a);
+        RaiseRoads(a);
         Stream(a);
         foreach (var p in Layout.Pois)
             if (p.kind != PoiKind.Farm && !Seen(p) && Flat(a - p.pos).magnitude < Mathf.Max(p.radius, p.reach) + DiscoverPad) Discover(p);

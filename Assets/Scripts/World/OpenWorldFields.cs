@@ -73,7 +73,7 @@ public partial class OpenWorld
                 for (int k = 0; k <= B; k++)
                 {
                     Vector3 q = at(Mathf.Lerp(inset, 20f - inset, i / (float)A), Mathf.Lerp(inset, 80f - inset, k / (float)B));
-                    ok[i, k] = Layout.InWorld(q, -30f) && !Layout.InCore(q, 12f) && Shape.CanalDistance(q.x, q.z) > 28.5f && Shape.Built(q.x, q.z) < 0.12f;
+                    ok[i, k] = Layout.InWorld(q, -30f) && !Layout.InCore(q, 12f) && Shape.CanalDistance(q.x, q.z) > 28.5f && Shape.Built(q.x, q.z) < 0.12f && !InOrchard(q);
                     if (ok[i, k]) { g[i, k] = TerrainY(q); any = true; }
                     p[i, k] = q;
                 }

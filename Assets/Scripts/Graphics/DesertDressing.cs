@@ -560,7 +560,7 @@ public class DesertDressing : MonoBehaviour
             if (DistanceToFarm(p) < 16f) continue;
             if (!Free(p, 3.2f)) continue;
             if (delta) { if (rnd.NextDouble() < 0.65) { DesertProps.Eucalyptus(root, OnGround(p), rnd); Eucalyptus++; } else DesertProps.Sidr(root, OnGround(p), rnd); }
-            else { double k = rnd.NextDouble(); if (k < 0.42) DesertProps.Acacia(root, OnGround(p), rnd); else if (k < 0.62) DesertProps.Ghaf(root, OnGround(p), rnd); else DesertProps.Sidr(root, OnGround(p), rnd); }
+            else { double k = rnd.NextDouble(); if (k < 0.42) DesertProps.Acacia(root, OnGround(p), rnd); else if (k < 0.62) DesertProps.Tamarisk(root, OnGround(p), rnd); else DesertProps.Sidr(root, OnGround(p), rnd); }
             Mark(p); Trees++;
         }
     }

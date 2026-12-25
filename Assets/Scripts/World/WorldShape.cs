@@ -282,6 +282,11 @@ public class WorldShape
         foreach (var r in w.Roads)
         {
             if (r.inCore || r.ferry || r.path.Count < 2) continue;
+            if (r.name.StartsWith("poi:") && r.profile != null)
+            {   // an access road is on the yard's level before it reaches the yard
+                var yard = w.Poi(r.name.Substring(4));
+                if (yard != null) for (int i = 0; i < r.path.Count; i++) { float d = Mathf.Sqrt((r.path[i].x - yard.pos.x) * (r.path[i].x - yard.pos.x) + (r.path[i].z - yard.pos.z) * (r.path[i].z - yard.pos.z)); r.profile[i] = Mathf.Lerp(r.profile[i], yard.pos.y, WorldLayout.Smooth01((yard.radius + 14f - d) / 14f)); }
+            }
             for (int i = 0; i + 1 < r.path.Count; i++)
                 Add(new Feature { a = r.path[i], b = r.path[i + 1], ha = r.profile[i], hb = r.profile[i + 1], flat = r.width * 0.5f + WorldLayout.Shoulder + RoadFlatPad, shoulder = r.asphalt ? 14f : 10f, half = r.width * 0.5f, road = true, asphalt = r.asphalt });
         }
@@ -359,7 +364,7 @@ public class WorldShape
             float w = d <= f.flat ? 1f : 1f - WorldLayout.Smooth01((d - f.flat) / f.shoulder);
             if (f.basin) { if (w > basinW) { basinW = w; basinY = f.ha; } continue; }
             // where two of them meet (road into a yard, junctions) the ground runs over from one height to the other
-            float k = w * w; k *= k; if (!f.disc && d > f.half) k *= 0.35f; if (f.disc) k *= Mathf.Clamp(2.2f - 2f * d / Mathf.Max(1f, f.flat), 0.05f, 1f) * 6f; if (w > 0f) { sum += k; mix += k * Mathf.Lerp(f.ha, f.hb, t); }
+            float k = w * w; k *= k; if (!f.disc && d > f.half) k *= 0.35f; if (f.disc) k *= Mathf.Clamp(2.2f - 2f * d / Mathf.Max(1f, f.flat), 0.05f, 1f) * (d > f.flat ? 1f : 6f); if (w > 0f) { sum += k; mix += k * Mathf.Lerp(f.ha, f.hb, t); }
             if (w > bestW) bestW = w;
         }
         if (sum > 1e-6f) target = mix / sum;
@@ -388,7 +393,7 @@ public class WorldShape
     /// <summary>Surface layer colours: Najd sand, rock, gravel, red sand; Delta young crops (berseem), soil, ripening fields.</summary>
     public Color[] LayerColors(Color ground)
     {
-        if (Delta) return new[] { ground, new Color(0.33f, 0.25f, 0.17f), new Color(0.58f, 0.6f, 0.3f) };
+        if (Delta) return new[] { ground, new Color(0.33f, 0.25f, 0.17f), new Color(0.58f, 0.6f, 0.3f), new Color(0.5f, 0.44f, 0.36f) };
         return new[] { ground, new Color(0.55f, 0.43f, 0.33f), new Color(0.66f, 0.56f, 0.44f), new Color(0.72f, 0.36f, 0.2f) };
     }
 
@@ -458,14 +463,17 @@ public class WorldShape
         {
             // the quilt: strips 20 x 80 m, one crop each; dry dark soil on yards, road sides, banks and between strips
             int crop = FieldAt(x, z, out float edge);
-            w[0] = w[1] = w[2] = 0f;
-            float soil = crop == Fallow || edge < 1.2f ? 1f : crop == Berseem || crop == Rice || crop == Cane ? 0.08f : crop == Wheat ? 0.15f : 0.35f;
+            w[0] = w[1] = w[2] = w[3] = 0f;
+            float soil = crop == Fallow || edge < 1.2f ? 1f : crop == Berseem || crop == Rice || crop == Cane ? 0.08f : crop == Wheat ? 0.15f : 0.22f;
             float worked = Mathf.Clamp01(Built(x, z) * 1.6f) * (0.35f + 0.65f * Mathf.Clamp01(N(x, z, 1f / 11f, 6.2f, 3.8f) * 1.6f - 0.3f));   // trodden in patches, grass between
             soil = Mathf.Max(soil, worked * 0.85f);
             float bank = LineEdge(x, z, WorldPlan.LineKind.Water), lag = -LagoonDepth(x, z);
             float wet = Mathf.Min(bank, lag);
             if (wet < 5f) soil = 1f; else if (wet < 26f) soil = 0.3f;   // mud at the water, then the grassy bank
-            w[1] = soil; w[crop == Wheat && wet >= 26f ? 2 : 0] += 1f - soil;
+            // roads and yards: pale dust trodden into the soil; rice and cane a yellower green than clover and maize
+            float dust = Mathf.Clamp01(Built(x, z) * 1.3f - 0.15f) * (0.5f + 0.4f * N(x, z, 1f / 7f, 1.2f, 8.4f)); if (wet < 5f) dust = 0f;
+            float pale = wet < 26f ? 0f : crop == Wheat ? 1f : crop == Rice ? 0.3f : crop == Cane ? 0.18f : 0f;
+            w[3] = dust; w[1] = soil * (1f - dust); float green = (1f - soil) * (1f - dust); w[2] = green * pale; w[0] = green * (1f - pale);
             Normalize(w);
             return;
         }

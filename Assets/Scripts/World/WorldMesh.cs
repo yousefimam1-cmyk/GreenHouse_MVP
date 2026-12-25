@@ -193,38 +193,6 @@ public class WorldMesh
         }
     }
 
-    /// <summary>
-    /// Road surface draped on the ground: a row of vertices about 1.5 m apart across the carriageway at every point of the
-    /// path, each over the highest ground within a metre of it, so the 4 m terrain grid never pokes through between two of
-    /// them. The shoulders end in a clean line a little above the ground with a skirt down into it (no zigzag edge, no gap).
-    /// </summary>
-    public void Road(IList<Vector3> path, System.Func<Vector3, float> ground, float width, float shoulder, float lift, float edgeLift, Material surface, Material shoulderMat)
-    {
-        if (path.Count < 2) return;
-        var ps = P(surface); var pv = shoulderMat != null ? P(shoulderMat) : ps;
-        int n = Mathf.Max(2, Mathf.CeilToInt(width / 1.5f)); if (shoulderMat == null) shoulder = 0.25f;
-        var last = new Vector3[n + 5]; var row = new Vector3[n + 5];   // skirt foot, shoulder edge, carriageway 0..n, shoulder edge, skirt foot
-        for (int i = 0; i < path.Count; i++)
-        {
-            Vector3 dir = path[Mathf.Min(i + 1, path.Count - 1)] - path[Mathf.Max(i - 1, 0)];
-            dir.y = 0f; dir = dir.sqrMagnitude < 1e-4f ? Vector3.forward : dir.normalized;
-            Vector3 side = Vector3.Cross(Vector3.up, dir), c = new Vector3(path[i].x, 0f, path[i].z);
-            for (int k = 0; k < row.Length; k++)
-            {
-                float o = k <= 1 ? -width * 0.5f - shoulder : k >= n + 3 ? width * 0.5f + shoulder : ((k - 2) / (float)n - 0.5f) * width;
-                Vector3 q = c + side * o; float y = ground(q);
-                if (k == 0 || k == n + 4) q = c + side * (o + Mathf.Sign(o) * 0.25f);
-                else foreach (float a in RoadProbe) y = Mathf.Max(y, Mathf.Max(ground(q + dir * a), ground(q + side * a)));
-                q.y = y + (k == 0 || k == n + 4 ? -0.45f : k == 1 || k == n + 3 ? Mathf.Min(lift, 0.03f) : lift);
-                row[k] = q;
-            }
-            if (i > 0)
-                for (int k = 0; k + 1 < row.Length; k++) Quad(k >= 2 && k < n + 2 ? ps : pv, last[k], row[k], row[k + 1], last[k + 1]);
-            var t = last; last = row; row = t;
-        }
-    }
-    private static readonly float[] RoadProbe = { -1f, 1f };
-
     /// <summary>Split a polyline into points no further apart than step (roads follow the ground between the layout points).</summary>
     public static List<Vector3> Densify(IList<Vector3> path, float step)
     {
@@ -307,7 +275,7 @@ public class WorldMesh
         Cone(pos + Vector3.up * h * 0.35f, 1.9f, h * 0.75f, 6, new Color(0.3f, 0.42f, 0.28f), 0.6f);
     }
 
-    /// <summary>A round-crowned tree seen from afar (sidr, ghaf, sycamore).</summary>
+    /// <summary>A round-crowned tree seen from afar (sidr, tamarisk, sycamore).</summary>
     public void Crown(Vector3 pos, System.Random rnd, float h, float r, Color leaf)
     {
         float k = 0.85f + (float)rnd.NextDouble() * 0.35f;

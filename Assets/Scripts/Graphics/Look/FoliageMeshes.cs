@@ -100,7 +100,7 @@ public class MeshKit
 }
 
 /// <summary>Kinds of vegetation the look can build (Vegetation.PlaceTree / Scatter).</summary>
-public enum TreeType { DatePalm, Acacia, Ghaf, Sidr, Eucalyptus, Shrub, DryShrub }
+public enum TreeType { DatePalm, Acacia, Tamarisk, Sidr, Eucalyptus, Shrub, DryShrub, Sycamore, Casuarina, Citrus }
 
 /// <summary>
 /// Procedural, game-ready vegetation meshes with three levels of detail each (LOD0 full, LOD1 reduced, LOD2 a few
@@ -148,9 +148,11 @@ public static class FoliageMeshes
             {
                 case TreeType.DatePalm: DatePalm(kit, rnd, lod); break;
                 case TreeType.Acacia: Acacia(kit, rnd, lod, false); break;
-                case TreeType.Ghaf: Acacia(kit, rnd, lod, true); break;
-                case TreeType.Sidr: Sidr(kit, rnd, lod); break;
-                case TreeType.Eucalyptus: Eucalyptus(kit, rnd, lod); break;
+                case TreeType.Tamarisk: Acacia(kit, rnd, lod, true); break;
+                case TreeType.Sidr: Sidr(kit, rnd, lod, 1f, 1f, 1f); break;
+                case TreeType.Sycamore: Sidr(kit, rnd, lod, 1.9f, 2f, 2.4f); break;     // Ficus sycomorus: broad, dark, on a thick short trunk
+                case TreeType.Citrus: Sidr(kit, rnd, lod, 0.72f, 0.62f, 0.7f); break;
+                case TreeType.Eucalyptus: case TreeType.Casuarina: Eucalyptus(kit, rnd, lod); break;
                 case TreeType.Shrub: Shrub(kit, rnd, lod); break;
                 case TreeType.DryShrub: DryShrub(kit, rnd, lod); break;
             }
@@ -300,20 +302,20 @@ public static class FoliageMeshes
     }
 
     // ------------------------------------------------------------------ sidr (Ziziphus spina-christi)
-    private static void Sidr(MeshKit k, System.Random r, int lod)
+    private static void Sidr(MeshKit k, System.Random r, int lod, float tall, float wide, float thick)
     {
         int stems = lod == 2 ? 1 : 2 + r.Next(2);
         int sides = lod == 0 ? 7 : lod == 1 ? 5 : 4;
-        float crownY = R(r, 2.9f, 3.6f);
-        Vector3 rad = new Vector3(R(r, 2.4f, 3.1f), R(r, 1.7f, 2.2f), R(r, 2.4f, 3.1f));
+        float crownY = R(r, 2.9f, 3.6f) * tall;
+        Vector3 rad = new Vector3(R(r, 2.4f, 3.1f) * wide, R(r, 1.7f, 2.2f) * Mathf.Min(tall, wide) * (wide > 1f ? 0.85f : 1f), R(r, 2.4f, 3.1f) * wide);
         for (int s = 0; s < stems; s++)
         {
             Vector3 d = Quaternion.Euler(0f, s * 360f / stems + R(r, -30f, 30f), 0f) * Vector3.forward;
-            var path = new List<Vector3> { d * 0.1f, d * 0.45f + Vector3.up * 1.2f, d * 1.1f + Vector3.up * (crownY - 0.6f) };
-            k.Tube(0, path, new List<float> { 0.17f, 0.12f, 0.06f }, sides, 1f, 1f, Still);
+            var path = new List<Vector3> { d * 0.1f, d * 0.45f + Vector3.up * 1.2f, d * (1.1f * wide) + Vector3.up * (crownY - 0.6f * tall) };
+            k.Tube(0, path, new List<float> { 0.17f * thick, 0.12f * thick, 0.06f * thick }, sides, 1f, 1f, Still);
         }
-        int cards = lod == 0 ? 120 : lod == 1 ? 50 : 10;
-        float len = lod == 2 ? 2.8f : lod == 1 ? 2f : 1.6f;
+        int cards = lod == 0 ? (wide > 1f ? 210 : 120) : lod == 1 ? (wide > 1f ? 80 : 50) : (wide > 1f ? 14 : 10);
+        float len = (lod == 2 ? 2.8f : lod == 1 ? 2f : 1.6f) * Mathf.Sqrt(wide);
         Vector3 c = new Vector3(0f, crownY, 0f);
         for (int i = 0; i < cards; i++)
         {
@@ -324,7 +326,7 @@ public static class FoliageMeshes
             Vector3 unit = new Vector3(Mathf.Cos(a) * ring, y, Mathf.Sin(a) * ring);
             float depth = R(r, 0.7f, 1f);
             Vector3 p = c + Vector3.Scale(unit, rad) * depth;
-            if (p.y < 1.2f) p.y = 1.2f + R(r, 0f, 0.3f);
+            if (p.y < 1.2f * tall) p.y = 1.2f * tall + R(r, 0f, 0.3f);
             Vector3 outward = new Vector3(unit.x, 0f, unit.z).normalized;
             if (outward.sqrMagnitude < 0.01f) outward = Vector3.forward;
             Vector3 down = (outward * 0.7f + Vector3.down * 0.7f).normalized;

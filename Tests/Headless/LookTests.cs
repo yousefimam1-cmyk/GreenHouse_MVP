@@ -148,9 +148,9 @@ static class LookTests
         T.Check("Look: near trees cast shadows, far cards don't", farShadows == 0 && nearShadows);
         var treeMats = groups.SelectMany(g => g.GetLODs()[0].renderers).SelectMany(r => r.sharedMaterials).Distinct().ToList();
         T.Check("Look: trees share a handful of instanced materials (" + treeMats.Count + ")", treeMats.Count <= 12 && treeMats.Where(m => m.shader.name == "HDRP/Lit" && m.name.Contains("Leaves")).All(m => m.enableInstancing));
-        T.Check("Look: Najd has acacia, ghaf or sidr trees and date palms", groups.Any(g => g.name == "Date Palm") && groups.Any(g => g.name == "Acacia" || g.name == "Ghaf" || g.name == "Sidr"));
-        var props = UnityEngine.Object.FindObjectsByType<BoxCollider>(FindObjectsSortMode.None).Where(c => c.name == "Ghaf").ToList();
-        T.Check("Look: ghaf trees keep the prop collider layer", props.All(c => c.gameObject.layer == DesertProps.PropLayer));
+        T.Check("Look: Najd has acacia, tamarisk or sidr trees and date palms", groups.Any(g => g.name == "Date Palm") && groups.Any(g => g.name == "Acacia" || g.name == "Tamarisk" || g.name == "Sidr"));
+        var props = UnityEngine.Object.FindObjectsByType<BoxCollider>(FindObjectsSortMode.None).Where(c => c.name == "Tamarisk").ToList();
+        T.Check("Look: tamarisk trees keep the prop collider layer", props.All(c => c.gameObject.layer == DesertProps.PropLayer));
 
         // ---- ground meshes and terrain
         var sand = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).FirstOrDefault(r => r.name == "Sand" && r.transform.IsChildOf(dd.transform));

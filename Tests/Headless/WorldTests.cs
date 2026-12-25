@@ -386,7 +386,7 @@ static class WorldTests
         T.Check("Ground: no holes on a grid across the world and out to the horizon", samples > 2000 && holes == 0, holes + "/" + samples + " first " + first);
         T.Check("Ground: horizon ring built (no shadows) at least 2.5 km past the world's edge", w.Horizon != null && w.HorizonReach >= 2500f && w.Horizon.GetComponentsInChildren<MeshRenderer>().Length > 0
             && w.Horizon.GetComponentsInChildren<MeshRenderer>().All(r => r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off));
-        T.Check("Ground: every world tile uses the preset's terrain LOD (fine pixel error)", w.Tiles.All(t => Math.Abs(t.heightmapPixelError - GraphicsEnhancer.PresetPixelError(GraphicsEnhancer.Preset)) < 1e-3f && t.heightmapPixelError <= 8f));
+        T.Check("Ground: every world tile uses the preset's terrain LOD (fine pixel error)", w.Tiles.All(t => t.heightmapPixelError <= GraphicsEnhancer.PresetPixelError(GraphicsEnhancer.Preset) && t.heightmapPixelError <= 3f));
 
         // ---- view distance per preset
         bool presetsOk = true; string pv = "";
