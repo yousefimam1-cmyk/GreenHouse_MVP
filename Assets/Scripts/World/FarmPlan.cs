@@ -48,7 +48,8 @@ public static class FarmPlan
         W("field_track", 4f, true, "dirt", 0, YardZ0, 0, -64);
         W("home_lane", 5f, true, "earth", YardX0, 32, -38, 32);
         W("glass_lane", 4f, true, "gravel", YardX1, 37, 52, 37);
-        W("glass_walk", 1.6f, false, "gravel", 32, 46, 32, 24.2f);
+        W("glass_walk", 1.6f, false, "gravel", 51.2f, 46, 51.2f, 28);
+        W("well_walk2", 1.6f, false, "gravel", 30.2f, 24.2f, 30.2f, 35.2f);
         W("well_walk", 1.6f, false, "gravel", YardX1, 21, 27.4f, 21);
         W("headland", 4f, true, "dirt", 0, 4.5f, 30, 4.5f);
         W("west_walk", 1.6f, false, "earth", -2, -12, -26, -12, -26, -47);
@@ -70,7 +71,7 @@ public static class FarmPlan
         S("job_board", 25.3f, 24.5f, 270, 1.8f, 0.4f, 'S');
         S("fuel", 6.5f, 13, 90, 2.4f, 4.6f); S("silo", 13.5f, 13.6f, 0, 4.6f, 4.6f); S("utilities", 21, 13.6f, 90, 3, 8.3f);
         // ---- glass: two houses side by side, doors to the yard, the well between yard and house 1
-        S("gh1", 42, 29, 90, 8, 15); S("gh2", 42, 45, 90, 8, 15);
+        S("gh1", 42, 29, 270, 8, 15); S("gh2", 42, 45, 270, 8, 15);   // as in the scene: control station at the east end
         S("well", 29.6f, 21.2f, 0, 2.6f, 2.6f);
         // ---- south: fields east of the track (more land is sold southward), animals and trees west of it
         S("fields", 16, -6, 180, 21.2f, 14, 'F');

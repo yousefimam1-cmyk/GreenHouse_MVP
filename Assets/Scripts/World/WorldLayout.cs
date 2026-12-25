@@ -181,7 +181,7 @@ public class WorldLayout
         w.Legacy = LegacyFor(coreMin, coreMax);
         w.BuildRing(w.Delta ? DeltaRing : NajdRing);
         // farm POI + farm road
-        var farm = new WorldPoi { id = "farm", kind = PoiKind.Farm, nameEn = "Your farm", nameAr = "مزرعتك", letter = "", pos = Flat(farmPad), radius = 8f, asphalt = true, color = new Color(0.35f, 0.85f, 0.35f) };
+        var farm = new WorldPoi { id = "farm", kind = PoiKind.Farm, nameEn = "Your farm", nameAr = "مزرعتك", letter = "", pos = Flat(farmPad), radius = FarmPlan.On ? 2.4f : 8f, asphalt = true, color = new Color(0.35f, 0.85f, 0.35f) };
         w.FarmPoi = w.AddPoi(farm);
         // POIs
         foreach (var d in PoiDefs(w.Region))
@@ -562,6 +562,7 @@ public class WorldLayout
     private Vector3 FarmGate(Vector3 pad, IList<Obstacle> obstacles)
     {
         pad = Flat(pad);
+        if (FarmPlan.On) return new Vector3(pad.x, 0f, CoreMax.z);   // the site plan: straight north from the farm gate
         var candidates = new List<Vector3>();
         for (int i = 0; i <= 8; i++)
         {
