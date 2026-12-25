@@ -94,6 +94,9 @@ static class BuildingTests
         T.Check("Snap: a second storey stands on the wall below", sn && Math.Abs(up.pos.y - 3.2f) < 0.01f, up.pos + "");
         var roof = Aim("roof_palm", eye, f.pos + Vector3.up * 3f, out sn);
         T.Check("Snap: a roof lies on top of the wall over the room", sn && (roof.pos - (f.pos + Vector3.up * 3f)).magnitude < 0.01f && S.Place(roof, "") == null, roof.pos + "");
+        var farEdge = g.World(new Vector3(1.5f, 0f, 0f)); var back = f.World(new Vector3(-3.5f, 3.2f, 0.4f));   // the building camera: behind and above
+        var fw = Aim("wall", back, farEdge, out sn);
+        T.Check("Snap: looking at the foot of the far edge picks it, not the seam in the middle of the room", sn && (fw.pos - farEdge).magnitude < 0.05f, fw.pos + " want " + farEdge);
         var free = Aim("foundation", eye, side, out sn, 5f, false);
         T.Check("Snap: snapping off places at the exact spot", !sn && free.yaw == 5f);
         var lamp = Aim("lamp_wall", eye, f.World(new Vector3(0.6f, 1.9f, 1.5f + 0.17f)), out sn);
