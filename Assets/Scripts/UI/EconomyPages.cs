@@ -17,8 +17,8 @@ public static class EconomyPages
     private static string Sar(float v) => Mathf.RoundToInt(v).ToString("N0") + " " + Loc.Raw("SAR");
     private static string Price(float v) => v.ToString(v < 10f ? "0.00" : v < 100f ? "0.0" : "N0");
     private static string Line(string s) => "\n" + Loc.Display(s);
-    private static string Hint(string s) => "\n<size=80%><color=#BBBBBB>" + s + "</color></size>";
-    private static string Sel(bool on, string s) => on ? "<color=#F2A93B>> " + s + "</color>" : "  " + s;
+    private static string Hint(string s) => "\n<size=80%><color=#C9C4B6>" + s + "</color></size>";
+    private static string Sel(bool on, string s) => on ? "<color=#F6B93B>> " + s + "</color>" : "  " + s;
 
     // ---------------- rows ----------------
 
@@ -230,7 +230,7 @@ public static class EconomyPages
                 for (int a = 0; a < ProductionActions.Length; a++)
                 {
                     string label = Loc.Raw(ProductionActions[a]) + (a == 3 ? ": " + Loc.Raw(p.auto ? "on" : "off") : "");
-                    acts.Append(a == action ? "<color=#F2A93B>[" + Loc.Display(label) + "]</color>  " : Loc.Display(label) + "  ");
+                    acts.Append(a == action ? "<color=#F6B93B>[" + Loc.Display(label) + "]</color>  " : Loc.Display(label) + "  ");
                 }
                 sb.Append("\n").Append(acts);
             }

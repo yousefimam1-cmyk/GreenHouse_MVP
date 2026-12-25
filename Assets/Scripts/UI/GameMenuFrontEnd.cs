@@ -87,7 +87,8 @@ public partial class GameMenu
             || (mouse != null && mouse.leftButton.wasPressedThisFrame);
     }
 
-    private static string Footer() => UiText.T("[Enter] Choose   [Esc] Back");
+    private string Footer() => CanDelete ? KeyLine("[Enter] Choose", "[F] Delete", "[Esc] Back") : KeyLine("[Enter] Choose", mode == Mode.Pause && history.Count == 0 ? "[Esc] Close" : "[Esc] Back");
+    private static string Line2(string small) => "\n<size=70%><color=#FFFFFFAA>" + small + "</color></size>";
 
     /// <summary>Front-end pages. Returns false for the pages GameMenu.ShowPage builds itself.</summary>
     private bool ShowFrontEndPage(PageId p, int sel, bool fresh)
@@ -102,18 +103,18 @@ public partial class GameMenu
                 {
                     MenuRow.Button(() => UiText.T("No, keep it"), Back),
                     MenuRow.Button(() => UiText.T("Yes, delete it for good"), DeleteSlot),
-                }, () => UiText.T("[Enter] Choose   [Esc] Back"));
+                }, Footer);
                 return true;
             case PageId.GameModePick: list.Show(() => MenuKit.Title(UiText.T("Game mode")), ModeRows(), Footer, sel); return true;
             case PageId.FreeMoney: list.Show(() => MenuKit.Title(UiText.T("Start money")), FreeMoneyRows(), Footer, fresh ? GameModes.DefaultFreeMoney : sel); return true;
             case PageId.ChallengePick: list.Show(() => MenuKit.Title(UiText.T("Choose a challenge")), ChallengeRows(), Footer, sel); return true;
-            case PageId.FarmName: list.Show(() => MenuKit.Title(UiText.T("Name your farm")), FarmNameRows(), () => ChangeKeys + "   " + UiText.T("[Esc] Back"), sel); return true;
-            case PageId.Farmer: list.Show(() => MenuKit.Title(UiText.T("Your farmer")), FarmerRows(), () => ChangeKeys + "   " + UiText.T("[Esc] Back"), sel); return true;
+            case PageId.FarmName: list.Show(() => MenuKit.Title(UiText.T("Name your farm")), FarmNameRows(), ChangeFooter, sel); return true;
+            case PageId.Farmer: list.Show(() => MenuKit.Title(UiText.T("Your farmer")), FarmerRows(), ChangeFooter, sel); return true;
             case PageId.Multiplayer: list.Show(() => MenuKit.Title(UiText.T("Multiplayer")), MultiplayerRows(), MultiplayerFooter, sel); return true;
-            case PageId.MpJoin: list.Show(() => MenuKit.Title(UiText.T("Join a game")), JoinRows(), () => ChangeKeys + "   " + UiText.T("[Enter] Choose   [Esc] Back"), sel); return true;
-            case PageId.MpSettings: list.Show(() => MenuKit.Title(UiText.T("Multiplayer settings")), MpSettingRows(), () => ChangeKeys + "   " + UiText.T("[Esc] Back"), sel); return true;
-            case PageId.MpHost: list.Show(() => MenuKit.Title(UiText.T("Host an online game")), HostOptionRows(), () => ChangeKeys + "   " + UiText.T("[Enter] Choose   [Esc] Back"), sel); return true;
-            case PageId.MpCode: list.Show(() => MenuKit.Title(UiText.T("Join with a code")), CodeRows(), () => ChangeKeys + "   " + UiText.T("[Enter] Choose   [Esc] Back"), sel); return true;
+            case PageId.MpJoin: list.Show(() => MenuKit.Title(UiText.T("Join a game")), JoinRows(), ChangeFooter, sel); return true;
+            case PageId.MpSettings: list.Show(() => MenuKit.Title(UiText.T("Multiplayer settings")), MpSettingRows(), ChangeFooter, sel); return true;
+            case PageId.MpHost: list.Show(() => MenuKit.Title(UiText.T("Host an online game")), HostOptionRows(), ChangeFooter, sel); return true;
+            case PageId.MpCode: list.Show(() => MenuKit.Title(UiText.T("Join with a code")), CodeRows(), ChangeFooter, sel); return true;
             case PageId.MpBrowse: list.Show(() => MenuKit.Title(UiText.T("Public games")), BrowseRows(), MultiplayerFooter, sel); return true;
             case PageId.MpPlayers: list.Show(() => MenuKit.Title(UiText.T("Players")), PlayerRows(), MultiplayerFooter, sel); return true;
             case PageId.MpPlayer: list.Show(() => MenuKit.Title(Mp.Name(MpPlayerName(mpPlayer))), PlayerActionRows(), Footer, sel); return true;
@@ -177,7 +178,7 @@ public partial class GameMenu
         bool ar = Loc.IsArabic;
         string line1 = head + ":  " + s.FarmNameRaw;
         string line2 = Regions.Name(map) + "  ·  " + UiText.Raw("Day") + " " + s.day + "  ·  " + s.money.ToString("N0") + " " + Currency(map, ar);
-        return "<b>" + Loc.Display(line1) + "</b>" + (SaveSlots.ActiveSlot == slot ? "   <size=78%><color=#F2A93B>" + UiText.T("Playing") + "</color></size>" : "")
+        return "<b>" + Loc.Display(line1) + "</b>" + (SaveSlots.ActiveSlot == slot ? "   <size=78%><color=#F6B93B>" + UiText.T("Playing") + "</color></size>" : "")
              + "\n<size=78%><color=#FFFFFFAA>" + Loc.Display(line2) + "</color></size>";
     }
 
@@ -195,13 +196,14 @@ public partial class GameMenu
             int slot = i;
             rows.Add(new MenuRow
             {
+                photo = () => { SaveSlots.Summary s; return SaveSlots.Info(slot, out s) ? Regions.Picture(s.region) : null; },
                 label = () => SlotCard(slot),
                 confirm = () => ChooseSlot(slot),
                 accent = () => { SaveSlots.Summary s; return SaveSlots.Info(slot, out s) ? FlagColor(s.region) : new Color(1f, 1f, 1f, 0.15f); },
-                height = 104f,
+                height = 128f,
             });
         }
-        rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
+        rows.Add(MenuRow.BackRow(Back));
         return rows;
     }
 
@@ -220,7 +222,7 @@ public partial class GameMenu
         {
             MenuRow.Button(() => UiText.T("Load"), () => LoadSlot(actionSlot)),
             MenuRow.Button(() => UiText.T("Delete"), () => Go(PageId.ConfirmDelete)),
-            MenuRow.Button(() => UiText.T("Back"), Back),
+            MenuRow.BackRow(Back),
         };
     }
 
@@ -233,7 +235,7 @@ public partial class GameMenu
 
     // ------------------------------------------------------------------ new-farm wizard
 
-    private static string TwoLines(string title, string desc) => title + "\n<size=78%><color=#FFFFFFAA>" + desc + "</color></size>";
+    private static string TwoLines(string title, string desc) => title + Line2(desc);
 
     private List<MenuRow> ModeRows()
     {
@@ -241,9 +243,9 @@ public partial class GameMenu
         foreach (GameModes.Mode m in Enum.GetValues(typeof(GameModes.Mode)))
         {
             var gm = m;
-            rows.Add(MenuRow.Button(() => TwoLines(UiText.T(GameModes.ModeName(gm)), UiText.T(GameModes.ModeDesc(gm))), () => { pending.mode = gm; Go(PageId.Map); }));
+            rows.Add(MenuRow.Button(() => TwoLines(UiText.T(GameModes.ModeName(gm)), UiText.T(GameModes.ModeDesc(gm))), () => { pending.mode = gm; Go(PageId.Map); }).WithItem(gm == GameModes.Mode.Campaign ? "house" : gm == GameModes.Mode.FreePlay ? "farm_tractor" : "combine"));
         }
-        rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
+        rows.Add(MenuRow.BackRow(Back));
         return rows;
     }
 
@@ -264,7 +266,7 @@ public partial class GameMenu
             int index = i;
             rows.Add(MenuRow.Button(() => MoneyLabel(GameModes.FreeMoney[index]), () => { pending.freeMoney = index; Go(PageId.Economy); }));
         }
-        rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
+        rows.Add(MenuRow.BackRow(Back));
         return rows;
     }
 
@@ -274,9 +276,9 @@ public partial class GameMenu
         foreach (var ch in GameModes.Challenges)
         {
             var c = ch;
-            rows.Add(MenuRow.Button(() => TwoLines(UiText.T(c.name), UiText.T(c.desc)), () => { pending.challenge = c.id; Go(PageId.FarmName); }));
+            rows.Add(MenuRow.Button(() => TwoLines(UiText.T(c.name), UiText.T(c.desc)), () => { pending.challenge = c.id; Go(PageId.FarmName); }).WithPicture(c.id == "desert_start" ? "trophy" : "coins"));
         }
-        rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
+        rows.Add(MenuRow.BackRow(Back));
         return rows;
     }
 
@@ -290,7 +292,7 @@ public partial class GameMenu
                           confirm = StartPending },
             MenuRow.Button(() => UiText.T("Start farming"), StartPending),
             MenuRow.Button(() => TwoLines(UiText.T("Your farmer"), FarmerSummary()), () => Go(PageId.Farmer)),
-            MenuRow.Button(() => UiText.T("Back"), Back),
+            MenuRow.BackRow(Back),
         };
     }
 
@@ -314,11 +316,32 @@ public partial class GameMenu
             rows.Add(row("Beard", () => UiText.T(Appearance.BeardNames[Appearance.BeardStyle]), Appearance.NextBeard));
             rows.Add(row("Hair colour", () => UiText.T(PersonLook.HairColorNames[Appearance.HairColor]), Appearance.NextHair));
         }
-        rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
+        rows.Add(MenuRow.BackRow(Back));
         return rows;
     }
 
     private void StartPending() => StartCareer(pending);
+
+    /// <summary>The steps of the new farm as words beside the page name; returns the one we are on.</summary>
+    private int WizardSteps()
+    {
+        bool story = pending.mode == GameModes.Mode.Campaign, free = pending.mode == GameModes.Mode.FreePlay;
+        Sub("Game mode", null); Sub("Map", null); Sub(story ? "Start" : free ? "Start money" : "Challenge", null); if (story || free) Sub("Economy", null); Sub("Farm name", null);
+        switch (page) { case PageId.GameModePick: return 0; case PageId.Map: return 1; case PageId.Start: case PageId.FreeMoney: case PageId.ChallengePick: return 2; case PageId.Economy: return 3; default: return subNames.Count - 1; }
+    }
+
+    /// <summary>What was chosen so far, beside the last steps: the map as picture, the rest as facts.</summary>
+    private TableDetail NewFarmDetail()
+    {
+        var f = pending; var map = Regions.Find(f.region);
+        var d = new TableDetail { photo = Regions.Picture(f.region), eyebrow = UiText.T(GameModes.ModeName(f.mode)), title = page == PageId.FarmName || page == PageId.Farmer ? GameModes.FarmNameOf(f.nameIndex) : Loc.Display(Regions.Name(map)) };
+        if (page == PageId.FarmName || page == PageId.Farmer) d.Add("map", Loc.Display(Regions.Name(map)));
+        if (f.mode == GameModes.Mode.Challenge) { var c = GameModes.FindChallenge(f.challenge) ?? GameModes.Challenges[0]; d.Add("trophy", UiText.T(c.name)); return d; }
+        if (f.mode == GameModes.Mode.FreePlay) { if (page != PageId.FreeMoney) d.Add("coins", MoneyLabel(GameModes.FreeMoneyAt(f.freeMoney)), UiTheme.Accent); }
+        else { d.Add("worker", UiText.T(Career.StartName(f.start))); d.Add("coins", Loc.Display(Career.StartMoney(f.start, f.region).ToString("N0") + " " + Currency(map, Loc.IsArabic)), UiTheme.Accent); }
+        if (page == PageId.FarmName || page == PageId.Farmer) d.Add("sort", Loc.Display(UiText.Raw("Economy") + ": " + UiText.Raw(Career.EconomyName(f.economy))));
+        return d;
+    }
 
     /// <summary>Summary of the new farm being set up (right side of the wizard).</summary>
     public string WizardSummary()
@@ -409,15 +432,13 @@ public partial class GameMenu
             if (NetSession.IsOnline) rows.Add(MenuRow.Button(() => UiText.T("Continue farming"), Close));
         }
         rows.Add(MenuRow.Button(() => UiText.T("Multiplayer settings"), () => Go(PageId.MpSettings)));
-        rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
+        rows.Add(MenuRow.BackRow(Back));
         return rows;
     }
 
     private static string MultiplayerFooter()
     {
-        var mp = MultiplayerManager.Instance;
-        string status = MultiplayerAvailable && mp != null && !string.IsNullOrEmpty(mp.Status) ? Mp.Tr(mp.Status) + "\n" : "";
-        return status + UiText.T("[Enter] Choose   [Esc] Back");
+        return KeyLine("[Enter] Choose", "[Esc] Back");
     }
 
     /// <summary>Multiplayer pages: rebuild when the co-op state changes (connected, code ready, error...); close the
@@ -447,7 +468,7 @@ public partial class GameMenu
             MenuRow.Setting(() => UiText.T("Chat"), () => UiText.T(ChatSafety.ChatModeLabel(ChatSafety.Chat)), StepChat),
             MenuRow.Setting(() => UiText.T("Your name"), () => Mp.Name(PlayerNames.Current), StepName),
             MenuRow.Button(() => UiText.T("Start hosting"), HostOnlineGame),
-            MenuRow.Button(() => UiText.T("Back"), Back),
+            MenuRow.BackRow(Back),
         };
     }
 
@@ -495,7 +516,7 @@ public partial class GameMenu
             list.Select(JoinCodes.Length + 1);
         })));
         rows.Add(MenuRow.Button(() => Loc.Display(UiText.Raw("Join") + "  <b>" + JoinCodes.Pretty(PickedCode) + "</b>"), JoinCodeGame));
-        rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
+        rows.Add(MenuRow.BackRow(Back));
         return rows;
     }
 
@@ -562,7 +583,7 @@ public partial class GameMenu
                 rows.Add(new MenuRow { label = () => UiText.T("No public farms right now - host one, or join a friend with a code"), enabled = () => false });
         }
         rows.Add(new MenuRow { label = () => UiText.T("Refresh"), confirm = () => { if (MultiplayerManager.Instance != null) MultiplayerManager.Instance.BrowsePublic(); }, enabled = () => MpIdle });
-        rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
+        rows.Add(MenuRow.BackRow(Back));
         return rows;
     }
 
@@ -588,7 +609,7 @@ public partial class GameMenu
                 string tag = (id == 0UL ? "  (" + Mp.Tr("host") + ")" : "") + (me ? "  (" + Mp.Tr("you") + ")" : "") + (ChatSafety.IsFriend(name) ? "  *" : "");
                 rows.Add(new MenuRow { label = () => Mp.Name(name) + tag, confirm = () => { mpPlayer = id; Go(PageId.MpPlayer); }, enabled = () => !me });
             }
-        rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
+        rows.Add(MenuRow.BackRow(Back));
         return rows;
     }
 
@@ -624,7 +645,7 @@ public partial class GameMenu
             rows.Add(MenuRow.Button(() => UiText.T("Remove from the farm"), () => { if (mp != null) mp.Kick(mpPlayer); BackTo(PageId.MpPlayers); }));
             rows.Add(MenuRow.Button(() => UiText.T("Ban for this session"), () => { if (mp != null) mp.Ban(mpPlayer); BackTo(PageId.MpPlayers); }));
         }
-        rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
+        rows.Add(MenuRow.BackRow(Back));
         return rows;
     }
 
@@ -672,7 +693,7 @@ public partial class GameMenu
             list.Select(5);
         })));
         rows.Add(MenuRow.Button(() => Loc.Display(UiText.Raw("Connect") + "  " + JoinAddress), JoinGame));
-        rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
+        rows.Add(MenuRow.BackRow(Back));
         return rows;
     }
 
@@ -712,7 +733,7 @@ public partial class GameMenu
                             d => MultiplayerManager.MaxPlayers = 2 + (((MultiplayerManager.MaxPlayers - 2 + d) % 3) + 3) % 3),
             MenuRow.Setting(() => UiText.T("Your name"), () => Mp.Name(PlayerNames.Current), StepName),
             MenuRow.Button(() => UiText.T("New random name"), () => { PlayerNames.Randomize(); if (MultiplayerManager.Instance != null) MultiplayerManager.Instance.UseGeneratedName(); }),
-            MenuRow.Button(() => UiText.T("Back"), Back),
+            MenuRow.BackRow(Back),
         };
     }
 }

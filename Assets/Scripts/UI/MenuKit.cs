@@ -10,7 +10,7 @@ public static class MenuKit
     // Colours come from the design tokens (UiTheme in UiKit.cs)
     public static readonly Color PanelColor = UiTheme.GlassStrong;
     public static readonly Color RowColor = UiTheme.Row;
-    public static readonly Color RowSelected = UiTheme.Accent;
+    public static readonly Color RowSelected = UiTheme.Raised;
     public static readonly Color Orange = UiTheme.Accent;
     // Settings > Accessibility > High-contrast menus
     public static readonly Color PanelHighContrast = new Color(0f, 0f, 0f, 1f);
@@ -89,24 +89,35 @@ public static class MenuKit
     {
         var rt = Rect(name, parent, typeof(Image), typeof(MenuClick));
         bg = rt.GetComponent<Image>();
-        if (!UiKit.Sliced(bg, "button")) bg.color = RowColor;
-        bg.pixelsPerUnitMultiplier = 1.4f;   // slightly tighter corner radius on the 52 px rows
+        UiKit.Plate(bg, RowColor);
         bg.raycastTarget = true;
         var click = rt.GetComponent<MenuClick>();
         click.onClick = onClick;
         return click;
     }
 
-    /// <summary>Kit sprite for a menu row (plain / selected / high-contrast). False when the kit is not available.</summary>
+    /// <summary>A list row: a faint plate at rest; in focus a raised plate with the gold bar on the reading side.</summary>
     public static bool RowStyle(Image bg, bool selected, bool highContrast)
     {
-        if (bg == null || !UiKit.Enabled) return false;
-        if (!UiKit.Sliced(bg, highContrast ? (selected ? "button_hc" : "button") : selected ? "button_selected" : "button")) return false;
-        if (highContrast && !selected) bg.color = new Color(1f, 1f, 1f, 2f);   // brighter rows under the black panel
+        if (bg == null) return false;
+        UiKit.Plate(bg, highContrast ? (selected ? RowSelectedHighContrast : RowHighContrast) : selected ? UiTheme.Raised : RowColor);
+        var f = bg.transform.Find("Focus"); var bar = f != null ? f.GetComponent<Image>() : null;
+        if (bar == null && selected) bar = UiKit.FocusBar(bg.transform);
+        UiKit.PlaceFocus(bar, selected && !highContrast, Loc.IsArabic);
         return true;
     }
 
-    public static string Title(string s) => "<color=" + UiTheme.AccentHex + "><b>" + s + "</b></color>";
+    /// <summary>Text colour of a row: only the yellow high-contrast plate needs black words.</summary>
+    public static Color OnRow(bool selected, Color rest) => selected ? (GameSettings.HighContrast ? Color.black : UiTheme.Text) : rest;
+
+    /// <summary>A button of the design: gold for the ONE main thing, a quiet plate for the rest.</summary>
+    public static void ButtonStyle(Image bg, TextMeshProUGUI label, bool primary, bool on = true)
+    {
+        UiKit.Plate(bg, primary && on ? UiTheme.Accent : UiTheme.Row);
+        if (label != null) label.color = !on ? UiTheme.TextMuted : primary ? UiTheme.Ink : UiTheme.Text;
+    }
+
+    public static string Title(string s) => "<b>" + s + "</b>";
 }
 
 /// <summary>One line of a code-built menu: a button, or a setting changed with left / right.</summary>
@@ -129,6 +140,12 @@ public class MenuRow
     /// <summary>A rendered picture (ItemCard.PictureOf) on the reading side: maps, goods.</summary>
     public string item;
     public MenuRow WithItem(string id) { item = id; return this; }
+    /// <summary>A wide picture on a card (map, farm); cut to fit.</summary>
+    public Func<Texture> photo;
+    public MenuRow WithPhoto(Func<Texture> p) { photo = p; return this; }
+    /// <summary>"Back": inside the frame the bar at the bottom has it, so the row is not drawn and not reached.</summary>
+    public bool back;
+    public static MenuRow BackRow(Action confirm) => new MenuRow { label = () => UiText.T("Back"), confirm = confirm, back = true };
 
     public static MenuRow Button(Func<string> label, Action confirm) => new MenuRow { label = label, confirm = confirm };
     public static MenuRow Setting(Func<string> label, Func<string> value, Action<int> adjust) => new MenuRow { label = label, value = value, adjust = adjust, confirm = () => adjust(1) };
@@ -139,50 +156,58 @@ public class MenuRow
     internal MenuClick button;
     internal RectTransform minus, plus;
     internal Image accentBar, iconImg, art;
-    internal TextMeshProUGUI minusText, plusText;
+    internal Image minusIcon, plusIcon, ring, plate; internal RawImage photoImg;
     public bool IsEnabled => enabled == null || enabled();
 }
 
+/// <summary>How a list inside the frame looks: plain rows, the big words of a main menu, or picture cards side by side.</summary>
+public enum MenuStyle { Rows, Entries, Cards }
+
 /// <summary>
-/// A navigable list panel (title, rows, footer) used by the main / pause / settings menus.
+/// A navigable list used by the main / pause / settings menus and the small panels.
 /// Up / Down (arrows, W S, D-pad, stick) select, Left / Right adjust, Enter / A confirm, number keys pick a row.
+/// On its own it draws a panel with title and keys; inside the MenuFrame only the rows, in one of the MenuStyles.
 /// </summary>
 public class MenuList
 {
     public const int MaxVisible = 10;
     /// <summary>Rows shown at once (less when the rows are tall).</summary>
     public int MostRows = MaxVisible;
-    private const float ValueWidth = 210f, ValueSide = ValueWidth + 110f;
+    private const float ValueWidth = 260f, ValueSide = ValueWidth + 124f, Gap = 4f;
     public RectTransform Panel { get; private set; }
     public int Selected { get; private set; }
     public IReadOnlyList<MenuRow> Rows => rows;
 
     private readonly TextMeshProUGUI title, footer;
-    private readonly Image titleRule;
     private readonly RectTransform list;
     private readonly List<MenuRow> rows = new List<MenuRow>();
     private Func<string> titleText, footerText;
     private string shownTitle;
-    private bool framed; private float frameW, frameH; private int columns = 1;
-    /// <summary>Tiles beside each other instead of lines (the pause menu); 1 = lines.</summary>
-    public int Columns => framed ? columns : 1;
+    private bool framed; private float frameW, frameH; private int columns = 1; private MenuStyle style;
+    /// <summary>Cards beside each other (1 = lines).</summary>
+    public int Columns => Cards ? columns : 1;
+    private bool Cards => framed && style == MenuStyle.Cards;
+    private bool Entries => framed && style == MenuStyle.Entries;
     /// <summary>After every refresh (the frame around the list writes its name and keys).</summary>
     public Action onRefresh;
     public string TitlePlain => KeyPrompt.Plain(titleText != null ? titleText() : "");
     public string FooterText => footerText != null ? footerText() : "";
+    private bool Reach(MenuRow r) => r.IsEnabled && !(framed && r.back);
 
-    /// <summary>Inside the MenuFrame: no plate, name and keys of its own. columns &gt; 1: big tiles with a picture.</summary>
-    public bool SetFrame(bool on, float width = 0f, float height = 0f, int columns = 1)
+    /// <summary>Inside the MenuFrame: no plate, name and keys of its own.</summary>
+    public bool SetFrame(bool on, float width = 0f, float height = 0f, MenuStyle look = MenuStyle.Rows, int columns = 1)
     {
-        bool changed = on != framed || (on && (width != frameW || height != frameH || Mathf.Max(1, columns) != this.columns));
-        framed = on; frameW = width; frameH = height; this.columns = Mathf.Max(1, columns);
+        bool changed = on != framed || (on && (width != frameW || height != frameH || look != style || Mathf.Max(1, columns) != this.columns));
+        framed = on; frameW = width; frameH = height; style = look; this.columns = Mathf.Max(1, columns);
         Panel.GetComponent<Image>().enabled = !on; Panel.GetComponent<VerticalLayoutGroup>().enabled = !on; Panel.GetComponent<ContentSizeFitter>().enabled = !on;
         title.gameObject.SetActive(!on); footer.gameObject.SetActive(!on);
-        list.GetComponent<VerticalLayoutGroup>().enabled = Columns == 1;
+        var ll = list.GetComponent<VerticalLayoutGroup>(); ll.enabled = !Cards; ll.padding = new RectOffset(0, 0, on ? 0 : (int)UiTheme.S3, 0);
+        if (changed && on) foreach (var r in rows) if (r.rt != null) r.rt.GetComponent<LayoutElement>().minHeight = HeightOf(r);
         if (!on) return changed;
         bool rtl = Loc.IsArabic; float x = rtl ? 1f : 0f;
         MenuFrame.Box(Panel, new Vector2(x, 1f), new Vector2(x, 1f), new Vector2(x, 1f), Vector2.zero, new Vector2(width, height));
         MenuFrame.Box(list, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, height));
+        if (rows.Count > 0 && !Reach(rows[Selected])) Move(1);
         return changed;
     }
 
@@ -191,12 +216,11 @@ public class MenuList
         Panel = MenuKit.Panel("Menu", parent, width);
         title = MenuKit.Text(Panel, UiTheme.Heading + 4f, UiTheme.Text, "Title");
         title.textWrappingMode = TextWrappingModes.NoWrap;
-        titleRule = UiKit.Rule(title.rectTransform);
         list = MenuKit.Rect("Rows", Panel, typeof(VerticalLayoutGroup));
         var ll = list.GetComponent<VerticalLayoutGroup>();
-        ll.spacing = UiTheme.S1 + 2f; ll.childControlWidth = ll.childControlHeight = true; ll.childForceExpandWidth = true; ll.childForceExpandHeight = false;
+        ll.spacing = Gap; ll.childControlWidth = ll.childControlHeight = true; ll.childForceExpandWidth = true; ll.childForceExpandHeight = false;
         ll.padding = new RectOffset(0, 0, (int)UiTheme.S3, 0);
-        footer = MenuKit.Text(Panel, UiTheme.Small, UiTheme.TextDim, "Footer");
+        footer = MenuKit.Text(Panel, UiTheme.Small, UiTheme.TextMuted, "Footer");
         footer.textWrappingMode = TextWrappingModes.NoWrap;
     }
 
@@ -213,61 +237,71 @@ public class MenuList
         rows.AddRange(newRows);
         foreach (var r in rows) BuildRow(r);
         Selected = Mathf.Clamp(select, 0, Mathf.Max(0, rows.Count - 1));
-        if (rows.Count > 0 && !rows[Selected].IsEnabled) Move(1);
+        if (rows.Count > 0 && !Reach(rows[Selected])) Move(1);
         Refresh();
-        string t = title.text;
-        if (t != shownTitle) UiMotion.Play(Panel);   // a new screen fades / scales the panel in (not a rebuild of the same one)
+        string t = titleText != null ? titleText() : "";
+        if (t != shownTitle) UiMotion.Play(Panel, framed ? 0.99f : 0.97f);   // a new screen fades / scales the panel in (not a rebuild of the same one)
         shownTitle = t;
+    }
+
+    private static bool TwoLines(MenuRow r) => r.label != null && r.label().Contains("\n");
+
+    private float HeightOf(MenuRow r)
+    {
+        if (Entries) return TouchUi.RowHeight(TwoLines(r) ? 96f : 68f);
+        return TouchUi.RowHeight(r.height > 0f ? r.height : r.item != null ? 120f : TwoLines(r) ? 88f : UiTheme.RowH);
     }
 
     private void BuildRow(MenuRow r)
     {
         int index = rows.IndexOf(r);
         r.button = MenuKit.Button(list, "Row " + index, () => { Selected = rows.IndexOf(r); if (r.IsEnabled && r.confirm != null) r.confirm(); Refresh(); }, out r.bg);
-        r.button.onHover = () => { int i = rows.IndexOf(r); if (PointerMoved() && i >= 0 && i != Selected && r.IsEnabled) { Selected = i; Refresh(); } };
+        r.button.onHover = () => { int i = rows.IndexOf(r); if (PointerMoved() && i >= 0 && i != Selected && Reach(r)) { Selected = i; Refresh(); } };
         r.rt = (RectTransform)r.button.transform;
-        r.rt.gameObject.AddComponent<LayoutElement>().minHeight = TouchUi.RowHeight(r.height > 0f ? r.height : r.item != null ? 128f : r.label != null && r.label().Contains("\n") ? 96f : 66f);   // two-line rows (map / start choice)
+        r.rt.gameObject.AddComponent<LayoutElement>().minHeight = HeightOf(r);   // two-line rows (map / start choice)
+        if (r.photo != null || r.item != null || r.picture)
+        {   // the plate a picture stands on: only the cards show it
+            r.plate = UiKit.Plate(r.rt, "Plate", UiTheme.Raised);
+            if (r.photo != null) { r.photoImg = MenuKit.Rect("Photo", r.rt, typeof(RawImage)).GetComponent<RawImage>(); r.photoImg.raycastTarget = false; }
+        }
         if (r.accent != null)
         {
             var bar = MenuKit.Rect("Accent", r.rt, typeof(Image));
             r.accentBar = bar.GetComponent<Image>();
             r.accentBar.raycastTarget = false;
         }
-        if (!string.IsNullOrEmpty(r.icon) && UiKit.HasIcon(r.icon)) r.iconImg = UiKit.IconImage(r.rt, r.icon, r.picture ? 52f : 34f, UiTheme.TextDim);
+        if (!string.IsNullOrEmpty(r.icon) && UiKit.HasIcon(r.icon)) r.iconImg = UiKit.IconImage(r.rt, r.icon, r.picture ? 48f : 28f, UiTheme.TextDim);
         if (r.item != null) r.art = ItemCard.ArtImage(r.rt, "Picture");
-        r.text = MenuKit.Text(r.rt, UiTheme.Lead + 2f, UiTheme.Text, "Label");
+        r.text = MenuKit.Text(r.rt, UiTheme.Body, UiTheme.Text, "Label");
         string first = r.label != null ? r.label() : "";
         bool twoLines = first.Contains("\n");
-        if (!twoLines && r.value == null && r.adjust == null && r.text.GetPreferredValues(first).x * (UiTheme.Caption / UiTheme.Lead) > Panel.sizeDelta.x - 120f)
-        { twoLines = true; r.rt.GetComponent<LayoutElement>().minHeight = Mathf.Max(84f, r.height); }   // too long even in small letters: wrap
+        if (!twoLines && r.value == null && r.adjust == null && r.text.GetPreferredValues(first).x * (UiTheme.Caption / UiTheme.Body) > (framed ? frameW : Panel.sizeDelta.x) - 120f)
+        { twoLines = true; r.height = Mathf.Max(84f, r.height); r.rt.GetComponent<LayoutElement>().minHeight = HeightOf(r); }   // too long even in small letters: wrap
         if (!twoLines) r.text.textWrappingMode = TextWrappingModes.NoWrap;   // one line: a long name gets a little smaller, it never runs into the next row
         r.text.enableAutoSizing = true;
-        r.text.fontSizeMin = UiTheme.Caption; r.text.fontSizeMax = UiTheme.Lead + 2f;
+        r.text.fontSizeMin = UiTheme.Caption; r.text.fontSizeMax = UiTheme.Lead;
         r.text.overflowMode = TextOverflowModes.Ellipsis;
-        if (r.value != null || r.adjust != null) r.valueText = MenuKit.Text(r.rt, UiTheme.Lead, UiTheme.AccentHi, "Value");
+        if (r.value != null || r.adjust != null) r.valueText = MenuKit.Text(r.rt, UiTheme.Body, UiTheme.Text, "Value");
         if (r.valueText != null)
         {
             r.valueText.textWrappingMode = TextWrappingModes.NoWrap; r.valueText.enableAutoSizing = true;
-            r.valueText.fontSizeMin = UiTheme.Caption; r.valueText.fontSizeMax = UiTheme.Lead; r.valueText.overflowMode = TextOverflowModes.Ellipsis;
+            r.valueText.fontSizeMin = UiTheme.Caption; r.valueText.fontSizeMax = UiTheme.Body; r.valueText.overflowMode = TextOverflowModes.Ellipsis;
         }
         if (r.adjust != null)
         {
-            r.minus = SmallButton(r.rt, "<", () => { Selected = rows.IndexOf(r); r.adjust(-1); Refresh(); }, out r.minusText);
-            r.plus = SmallButton(r.rt, ">", () => { Selected = rows.IndexOf(r); r.adjust(1); Refresh(); }, out r.plusText);
+            r.minus = SmallButton(r.rt, "<", "chevron_left", () => { Selected = rows.IndexOf(r); r.adjust(-1); Refresh(); }, out r.minusIcon);
+            r.plus = SmallButton(r.rt, ">", "chevron_right", () => { Selected = rows.IndexOf(r); r.adjust(1); Refresh(); }, out r.plusIcon);
         }
+        r.ring = UiKit.Ring(r.rt);
     }
 
-    private static RectTransform SmallButton(RectTransform row, string label, Action click, out TextMeshProUGUI t)
+    private static RectTransform SmallButton(RectTransform row, string label, string icon, Action click, out Image ic)
     {
         Image bg;
         var b = MenuKit.Button(row, "Adjust " + label, click, out bg);
-        bg.color = new Color(1f, 1f, 1f, 0.12f);
-        var rt = (RectTransform)b.transform;
-        t = MenuKit.Text(rt, 24, Color.white);
-        MenuKit.Stretch(t.rectTransform);
-        t.alignment = TextAlignmentOptions.Center;
-        t.text = label;
-        return rt;
+        UiKit.Plate(bg, UiTheme.RowHover);
+        ic = UiKit.IconImage(b.transform, icon, 22f, UiTheme.Text);
+        return (RectTransform)b.transform;
     }
 
     /// <summary>Re-translate and lay out (call after a language change or value change).</summary>
@@ -280,7 +314,6 @@ public class MenuList
         Loc.ApplyFont(title); Loc.ApplyFont(footer);
         title.text = titleText != null ? titleText() : "";
         title.alignment = rtl ? TextAlignmentOptions.Right : TextAlignmentOptions.Left;
-        UiKit.PlaceRule(titleRule != null ? titleRule.rectTransform : null, rtl);
         footer.text = footerText != null ? UiKit.Keycaps(Glyphs.Apply(footerText())) : "";
         footer.alignment = title.alignment;
         // Long lists (achievements, controls) show a window of rows around the selection, so they always fit on screen
@@ -289,96 +322,137 @@ public class MenuList
         if (framed)
         {   // as many as the frame has room for
             float used = 0f; most = 0;
-            for (int i = 0; i < rows.Count; i++) { float rh = rows[i].rt != null ? rows[i].rt.GetComponent<LayoutElement>().minHeight + 6f : 72f; if (used + rh > frameH + 6f && most > 0) break; used += rh; most++; }
-            if (Columns > 1) most = rows.Count;
+            for (int i = 0; i < rows.Count; i++) { if (rows[i].back) continue; float rh = rows[i].rt != null ? rows[i].rt.GetComponent<LayoutElement>().minHeight + Gap : UiTheme.RowH; if (used + rh > frameH + Gap && most > 0) break; used += rh; most++; }
+            if (Cards) most = rows.Count;
         }
-        int first = rows.Count > most ? Mathf.Clamp(Selected - most / 2, 0, rows.Count - most) : 0;
+        int real = 0; foreach (var r in rows) if (!(framed && r.back)) real++;
+        int first = real > most ? Mathf.Clamp(Selected - most / 2, 0, real - most) : 0;
         for (int i = 0; i < rows.Count; i++)
         {
             var r = rows[i];
-            bool visible = i >= first && i < first + most;
+            bool visible = i >= first && i < first + most && !(framed && r.back);
             if (r.rt != null && r.rt.gameObject.activeSelf != visible) r.rt.gameObject.SetActive(visible);
             bool on = r.IsEnabled;
             Loc.ApplyFont(r.text);
-            bool sel = i == Selected && on;   // nothing left to choose: no amber plate under grey words
-            // selected row: solid amber plate with dark ink text (focus reads at a glance, also on a TV with a pad)
-            bool ink = sel && on && !hc;
+            bool sel = i == Selected && on;   // nothing left to choose: no lit plate under grey words
+            bool ink = hc && sel;
             string lbl = r.label != null ? r.label() : "";
-            r.text.text = lbl;
-            if (ink) r.text.text = r.text.text.Replace("<color=#FFFFFFAA>", "<color=" + UiTheme.InkHex + ">").Replace("<color=" + UiTheme.BadHex + ">", "<color=#7A1408>");   // small print on the amber row: dark, not white on orange
-            r.text.color = hc && sel ? Color.black : ink ? UiTheme.Ink : on ? UiTheme.Text : new Color(1f, 1f, 1f, hc ? 0.6f : 0.35f);
-            if (!MenuKit.RowStyle(r.bg, sel, hc)) r.bg.color = hc ? (sel ? MenuKit.RowSelectedHighContrast : MenuKit.RowHighContrast) : sel ? MenuKit.RowSelected : MenuKit.RowColor;
-            if (r.valueText != null) r.valueText.color = hc ? (sel ? Color.black : Color.white) : ink ? UiTheme.Ink : UiTheme.AccentHi;
-            foreach (var at in new[] { r.minusText, r.plusText }) if (at != null) at.color = hc && sel ? Color.black : ink ? UiTheme.Ink : UiTheme.Text;
+            r.text.text = ink ? lbl.Replace("<color=#FFFFFFAA>", "<color=#000000>") : lbl.Replace("<color=#FFFFFFAA>", "<color=" + (on ? UiTheme.DimHex : UiTheme.MutedHex) + ">");
+            r.text.color = ink ? Color.black : !on ? UiTheme.TextMuted : Entries && !sel ? UiTheme.TextDim : UiTheme.Text;
+            r.text.fontSizeMax = Entries ? UiTheme.Entry : Cards ? UiTheme.Heading : UiTheme.Lead; r.text.fontSize = r.text.fontSizeMax;
+            r.text.fontStyle = framed ? FontStyles.Bold : FontStyles.Normal;
+            if (Entries) { UiKit.Plate(r.bg, hc ? (sel ? MenuKit.RowSelectedHighContrast : MenuKit.RowHighContrast) : UiTheme.None); EntryFocus(r, sel && !hc, rtl); }
+            else if (Cards) UiKit.Plate(r.bg, hc ? (sel ? MenuKit.RowSelectedHighContrast : MenuKit.RowHighContrast) : sel ? UiTheme.Raised : UiTheme.Row);
+            else MenuKit.RowStyle(r.bg, sel, hc);
+            if (r.ring != null && r.ring.gameObject.activeSelf != (Cards && sel)) r.ring.gameObject.SetActive(Cards && sel);
+            if (r.valueText != null) r.valueText.color = ink ? Color.black : !on ? UiTheme.TextMuted : r.adjust != null || sel ? UiTheme.Text : UiTheme.TextDim;
+            foreach (var at in new[] { r.minusIcon, r.plusIcon }) if (at != null) at.color = ink ? Color.black : sel ? UiTheme.Accent : UiTheme.TextDim;
+            foreach (var g in new[] { r.minus, r.plus }) if (g != null && g.gameObject.activeSelf == Cards) g.gameObject.SetActive(!Cards);
+            if (r.plate != null && r.plate.gameObject.activeSelf != Cards) r.plate.gameObject.SetActive(Cards);
+            if (r.photoImg != null) r.photoImg.gameObject.SetActive(Cards || Rows0(r));
+            if (Cards) { Card(r, i, rtl, on); continue; }
             float iconPad = 0f;
             if (r.iconImg != null)
             {
-                var irt = r.iconImg.rectTransform;
-                float iside = rtl ? 1f : 0f;
+                var irt = r.iconImg.rectTransform; bool show = !Entries;   // the big menu is words only
+                r.iconImg.enabled = show && r.iconImg.sprite != null;
+                float iside = rtl ? 1f : 0f, s = r.picture ? 48f : 28f;
+                irt.sizeDelta = new Vector2(s, s);
                 irt.anchorMin = irt.anchorMax = irt.pivot = new Vector2(iside, 0.5f);
-                irt.anchoredPosition = new Vector2(rtl ? -18f : 18f, 0f);
-                r.iconImg.color = hc && sel ? Color.black : ink ? UiTheme.Ink : on ? UiTheme.TextDim : UiTheme.TextMuted;
-                iconPad = r.picture ? 70f : 52f;
+                irt.anchoredPosition = new Vector2(rtl ? -20f : 20f, 0f);
+                r.iconImg.color = ink ? Color.black : sel ? UiTheme.Text : on ? UiTheme.TextDim : UiTheme.TextMuted;
+                iconPad = !show ? 0f : r.picture ? 68f : 48f;
             }
+            float ah = r.rt.GetComponent<LayoutElement>().minHeight - 12f;
+            if (r.photoImg != null && Rows0(r)) { r.photoImg.texture = r.photo(); Crop(r.photoImg, 1.6f); SideBox(r.photoImg.rectTransform, rtl, ah * 1.6f, ah); iconPad = ah * 1.6f + 8f; }
             if (r.art != null)
             {
-                var art = r.art.rectTransform; float aside = rtl ? 1f : 0f, ah = r.rt.GetComponent<LayoutElement>().minHeight - 12f;
-                MenuFrame.Box(art, new Vector2(aside, 0.5f), new Vector2(aside, 0.5f), new Vector2(aside, 0.5f), new Vector2(rtl ? -12f : 12f, 0f), new Vector2(ah * 1.5f, ah));
+                SideBox(r.art.rectTransform, rtl, ah * 1.5f, ah);
                 ItemCard.Picture(r.art, r.iconImg, r.item, "", Color.white, !on); iconPad = ah * 1.5f + 14f;
             }
             var lrt = r.text.rectTransform;
             lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one;
-            if (r.accentBar != null)
-            {
-                // flag-colour bar on the reading side (left in English, right in Arabic)
-                var art = r.accentBar.rectTransform;
-                float aside = rtl ? 1f : 0f;
-                art.anchorMin = new Vector2(aside, 0f); art.anchorMax = new Vector2(aside, 1f); art.pivot = new Vector2(aside, 0.5f);
-                art.sizeDelta = new Vector2(10f, 0f); art.anchoredPosition = Vector2.zero;
-                var ac = r.accent(); if (!on) ac.a *= 0.4f;
-                r.accentBar.color = ac;
-            }
-            if (r.valueText == null) { lrt.offsetMin = new Vector2((r.accentBar != null && !rtl ? 30 : 18) + (rtl ? 0f : iconPad), 4); lrt.offsetMax = new Vector2(-(r.accentBar != null && rtl ? 30 : 18) - (rtl ? iconPad : 0f), -4); }
+            if (r.accentBar != null) r.accentBar.enabled = false;   // the flag colour stays with the row (tests, map pins); one accent on the screen
+            float near = Entries ? (sel ? 32f : 12f) : 20f;
+            if (r.valueText == null) { lrt.offsetMin = new Vector2(rtl ? 18f : near + iconPad, 4); lrt.offsetMax = new Vector2(rtl ? -near - iconPad : -18f, -4); }
             else
             {
                 // label on the reading side, [<  value  >] on the other side
                 string shownValue = r.value != null ? r.value() : "";
+                if (!r.valueText.gameObject.activeSelf) r.valueText.gameObject.SetActive(true);
                 Loc.ApplyFont(r.valueText);
                 float vw = r.adjust != null ? ValueWidth : Mathf.Clamp(r.valueText.GetPreferredValues(shownValue).x + 12f, 90f, 330f);
-                float room = r.adjust != null ? ValueSide : vw + 20f;
-                lrt.offsetMin = new Vector2(rtl ? room : 18f + iconPad, 4); lrt.offsetMax = new Vector2(rtl ? -18f - iconPad : -room, -4);
+                float room = r.adjust != null ? ValueSide : vw + 28f;
+                lrt.offsetMin = new Vector2(rtl ? room : near + iconPad, 4); lrt.offsetMax = new Vector2(rtl ? -near - iconPad : -room, -4);
                 r.valueText.text = shownValue;
                 r.valueText.alignment = TextAlignmentOptions.Center;
                 var vrt = r.valueText.rectTransform;
                 float side = rtl ? 0f : 1f;
                 vrt.anchorMin = new Vector2(side, 0); vrt.anchorMax = new Vector2(side, 1); vrt.pivot = new Vector2(side, 0.5f);
-                vrt.sizeDelta = new Vector2(vw, 0); vrt.anchoredPosition = new Vector2((r.adjust != null ? 50f : 8f) * (rtl ? 1f : -1f), 0);
-                if (r.minus != null) Place(r.minus, side, rtl ? 6 : -(ValueWidth + 50f));
-                if (r.plus != null) Place(r.plus, side, rtl ? ValueWidth + 50f : -6);
+                vrt.sizeDelta = new Vector2(vw, 0); vrt.anchoredPosition = new Vector2((r.adjust != null ? 60f : 16f) * (rtl ? 1f : -1f), 0);
+                if (r.minus != null) Place(r.minus, side, rtl ? 8 : -(ValueWidth + 64f));
+                if (r.plus != null) Place(r.plus, side, rtl ? ValueWidth + 64f : -8);
             }
             r.text.alignment = rtl ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft;
-            if (Columns > 1) Tile(r, i, rtl);
         }
         if (onRefresh != null) onRefresh();
     }
 
-    private void Tile(MenuRow r, int i, bool rtl)
+    // a saved farm in a list has its picture too
+    private bool Rows0(MenuRow r) => framed && style == MenuStyle.Rows && r.photo != null;
+
+    private static void SideBox(RectTransform rt, bool rtl, float w, float h)
+    { float x = rtl ? 1f : 0f; MenuFrame.Box(rt, new Vector2(x, 0.5f), new Vector2(x, 0.5f), new Vector2(x, 0.5f), new Vector2(rtl ? -8f : 8f, 0f), new Vector2(w, h)); }
+
+    // the big words: only a short gold bar beside the one in focus
+    private static void EntryFocus(MenuRow r, bool on, bool rtl)
     {
-        int lines = (rows.Count + columns - 1) / columns; const float gap = 16f;
-        float w = (frameW - gap * (columns - 1)) / columns, h = Mathf.Min((frameH - gap * (lines - 1)) / lines, w * 0.7f);
-        MenuTable.Place(r.rt, i % columns * (w + gap), i / columns * (h + gap), w, h, frameW, rtl);
-        if (r.iconImg != null) { float s = Mathf.Min(72f, h * 0.42f); MenuFrame.Box(r.iconImg.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, h * 0.15f), new Vector2(s, s)); }
-        MenuFrame.Box(r.text.rectTransform, Vector2.zero, new Vector2(1f, 0.36f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-16f, 0f));
-        r.text.alignment = TextAlignmentOptions.Center;
+        var f = r.rt.Find("Focus"); var bar = f != null ? f.GetComponent<Image>() : null;
+        if (bar == null) { if (!on) return; bar = UiKit.FocusBar(r.rt); }
+        UiKit.PlaceFocus(bar, on, rtl);
+        var b = bar.rectTransform; float x = rtl ? 1f : 0f;
+        b.anchorMin = b.anchorMax = b.pivot = new Vector2(x, 0.5f); b.sizeDelta = new Vector2(UiTheme.FocusW, 44f); b.anchoredPosition = Vector2.zero;
     }
+
+    /// <summary>Cut a texture to this shape (width / height) without stretching it.</summary>
+    public static void Crop(RawImage img, float shape)
+    {
+        var t = img.texture; img.enabled = t != null; if (t == null || t.height < 1) return;
+        float have = t.width / (float)t.height;
+        img.uvRect = have > shape ? new Rect((1f - shape / have) * 0.5f, 0f, shape / have, 1f) : new Rect(0f, (1f - have / shape) * 0.5f, 1f, have / shape);
+    }
+
+    // a picture on top, the name under it, one small line and the value
+    private void Card(MenuRow r, int i, bool rtl, bool on)
+    {
+        int n = 0, at = 0; for (int k = 0; k < rows.Count; k++) if (!rows[k].back) { if (k == i) at = n; n++; }
+        int lines = (n + columns - 1) / columns; const float gap = UiTheme.S5;
+        float w = (frameW - gap * (columns - 1)) / columns, h = Mathf.Min((frameH - gap * (lines - 1)) / lines, Mathf.Max(w * 1.05f, 360f)), pad = Mathf.Min(UiTheme.S5, w * 0.08f);
+        MenuTable.Place(r.rt, at % columns * (w + gap), at / columns * (h + gap), w, h, frameW, rtl);
+        bool two = TwoLines(r), val = r.valueText != null && r.value != null && r.value() != "";
+        float valueH = val ? 44f : 0f, wordsH = Mathf.Min(two ? 132f : 64f, h * 0.5f), artH = h - wordsH - valueH - (val ? 8f : 0f);
+        if (r.plate != null) Top(r.plate.rectTransform, 0f, 0f, w, artH, w);
+        if (r.photoImg != null) { r.photoImg.texture = r.photo(); Crop(r.photoImg, w / Mathf.Max(1f, artH)); r.photoImg.color = on ? Color.white : new Color(0.5f, 0.5f, 0.5f, 1f); Top(r.photoImg.rectTransform, 0f, 0f, w, artH, w); }
+        if (r.art != null) { ItemCard.Picture(r.art, r.iconImg, r.item, r.icon, UiTheme.TextDim, !on); Top(r.art.rectTransform, pad, pad * 0.5f, w - 2f * pad, artH - pad, w); }
+        if (r.iconImg != null && (r.art == null || !r.art.enabled)) { r.iconImg.enabled = r.iconImg.sprite != null; r.iconImg.color = on ? UiTheme.TextDim : UiTheme.TextMuted; float s = Mathf.Min(96f, artH * 0.5f); Top(r.iconImg.rectTransform, (w - s) * 0.5f, (artH - s) * 0.5f, s, s, w); }
+        Top(r.text.rectTransform, pad, artH + 4f, w - 2f * pad, wordsH - 8f, w);
+        r.text.alignment = rtl ? (two ? TextAlignmentOptions.TopRight : TextAlignmentOptions.MidlineRight) : two ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.MidlineLeft;
+        if (r.accentBar != null) r.accentBar.enabled = false;
+        if (r.valueText == null) return;
+        r.valueText.gameObject.SetActive(val); if (!val) return;
+        Loc.ApplyFont(r.valueText); r.valueText.text = r.value(); r.valueText.color = on ? UiTheme.Accent : UiTheme.TextMuted;
+        r.valueText.alignment = rtl ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft; Top(r.valueText.rectTransform, pad, artH + wordsH, w - 2f * pad, valueH, w);
+    }
+
+    private static void Top(RectTransform rt, float x, float y, float w, float h, float rowW) => MenuTable.Place(rt, x, y, w, h, rowW, false);
 
     private static void Place(RectTransform b, float side, float x)
     {
         b.anchorMin = new Vector2(side, 0.5f); b.anchorMax = new Vector2(side, 0.5f);
         b.pivot = new Vector2(x > 0 ? 0f : 1f, 0.5f);
-        b.sizeDelta = new Vector2(44, 40);
+        b.sizeDelta = new Vector2(44, 44);
         b.anchoredPosition = new Vector2(x, 0);
-        TouchUi.Grow(b.GetComponent<Image>(), 44f, 40f);
+        TouchUi.Grow(b.GetComponent<Image>(), 44f, 44f);
     }
 
     private void Move(int dir)
@@ -388,7 +462,7 @@ public class MenuList
         for (int n = 0; n < rows.Count; n++)
         {
             Selected = (Selected + dir + rows.Count) % rows.Count;
-            if (rows[Selected].IsEnabled) return;
+            if (Reach(rows[Selected])) return;
         }
     }
 
@@ -397,11 +471,13 @@ public class MenuList
     {
         if (rows.Count == 0) return false;
         int v = MenuNav.Vertical(), h = MenuNav.Horizontal();
-        if (Columns > 1)
-        {   // tiles: all four directions
-            int to = Selected + v * columns + h * (Loc.IsArabic ? -1 : 1);
-            if ((v != 0 || h != 0) && to >= 0 && to < rows.Count && rows[to].IsEnabled) { Selected = to; restingPointer = Pointer(); UiSounds.Play("ui_move"); Refresh(); return true; }
-            if (v != 0 || h != 0) return false;
+        if (Cards && (v != 0 || h != 0))
+        {   // cards: all four directions; one line of cards also goes on with up and down
+            int n = 0; foreach (var c in rows) if (!c.back) n++;
+            int step = v * (n <= columns ? 1 : columns) + h * (Loc.IsArabic ? -1 : 1), to = Selected + step;
+            if (to < 0 || to >= n) { if (n > columns) return false; to = (to + n) % n; }
+            if (!Reach(rows[to])) return false;
+            Selected = to; restingPointer = Pointer(); UiSounds.Play("ui_move"); Refresh(); return true;
         }
         if (v != 0) { Move(v); UiSounds.Play("ui_move"); Refresh(); return true; }
         var r = rows[Selected];

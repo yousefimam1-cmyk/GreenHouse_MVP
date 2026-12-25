@@ -9,7 +9,7 @@ using UnityEngine;
 public class CollectionBook : MonoBehaviour
 {
     public static CollectionBook Instance;
-    public CozyPanel Panel { get; private set; }
+    public PagePanel Panel { get; private set; }
 
     public static readonly string[] Categories = { "crops", "animals", "fish", "sponsors", "feats" };
     private readonly Dictionary<string, HashSet<string>> found = new Dictionary<string, HashSet<string>>();
@@ -34,7 +34,7 @@ public class CollectionBook : MonoBehaviour
 
     private void Start()
     {
-        Panel = new CozyPanel(transform, "Collection Book UI", 820f);
+        Panel = new PagePanel(FarmInfoScreen.Page.Book, PlainText);
         GameEvents.Harvested += OnHarvested;
         FieldEvents.Harvested += OnFieldHarvested;
         GameEvents.Custom += OnCustom;
@@ -42,7 +42,6 @@ public class CollectionBook : MonoBehaviour
         GameEvents.UpgradeBought += OnBought;
         GameEvents.PurchaseUndone += OnUndone;
         GameEvents.NewGameStarted += OnNewGame;
-        Loc.OnLanguageChanged += Refresh;
         InvokeRepeating(nameof(CheckAnimals), 3f, 5f);
     }
 
@@ -55,11 +54,10 @@ public class CollectionBook : MonoBehaviour
         GameEvents.UpgradeBought -= OnBought;
         GameEvents.PurchaseUndone -= OnUndone;
         GameEvents.NewGameStarted -= OnNewGame;
-        Loc.OnLanguageChanged -= Refresh;
         if (Instance == this) Instance = null;
     }
 
-    private void OnNewGame() { boughtNew = ""; Load(); Refresh(); }
+    private void OnNewGame() { boughtNew = ""; Load(); }
 
     /// <summary>Add an entry (category: crops, animals, fish, sponsors, feats). Returns true when it is new.</summary>
     public static bool Record(string category, string id)
@@ -69,7 +67,6 @@ public class CollectionBook : MonoBehaviour
         if (!b.found[category].Add(id)) return false;
         CozyFx.SaveSet("mazraa.cozy.book." + category, b.found[category]);
         CozyFx.Alert(Loc.Display(Loc.Raw("New in your collection book") + ": " + b.EntryName(category, id)));
-        b.Refresh();
         return true;
     }
 
@@ -94,7 +91,6 @@ public class CollectionBook : MonoBehaviour
         if (EconomyManager.Instance != null && EconomyManager.Instance.Owned(id) > 0) return;
         found["animals"].Remove(id);
         CozyFx.SaveSet("mazraa.cozy.book.animals", found["animals"]);
-        Refresh();
     }
 
     private void OnCustom(string type, float amount)
@@ -171,16 +167,40 @@ public class CollectionBook : MonoBehaviour
 
     private void Update()
     {
-        if (Panel == null) return;
-        if (Panel.IsOpen) { if (Panel.CloseRequested || (CozyKeys.Down("j") && Time.frameCount != Panel.OpenedFrame)) Panel.Close(); }
-        else if (CozyKeys.Free && Vehicle.Current == null && CozyKeys.Down("j")) Open();   // driving: J calls the hired driver
+        if (Panel == null || !CozyKeys.Down("j")) return;
+        if (Panel.IsOpen) Panel.Close();
+        else if (CozyKeys.Free && Vehicle.Current == null) Open();   // driving: J calls the hired driver
     }
 
-    public void Open() { Panel.Open(); Refresh(); }
+    public void Open() => Panel.Open();
 
-    private void Refresh()
+    private static readonly string[] Names = { "Crops harvested", "Animals raised", "Fish caught", "Sponsors met", "Feats" }, Icons = { "crop_wheat", "animal_cow", "animal_fish", "star", "medal_gold" };
+
+    /// <summary>The page of the menu: a line per kind with how much of it is found, beside it the things themselves.</summary>
+    public void Table(TablePage t, int sel)
     {
-        if (Panel == null || !Panel.IsOpen) return;
+        PageTables.Cols(t, new[] { 4f, 1.8f, 3f }, "Collection", "Found", "");
+        for (int i = 0; i < Categories.Length; i++)
+        {
+            int have = Count(Categories[i]), all = Total(Categories[i]);
+            PageTables.Row(t, "", Icons[i], UiText.T(Names[i]), have + " / " + all, all > 0 ? PageTables.Bar(have / (float)all, UiTheme.Accent) : "");
+        }
+        if (sel < 0 || sel >= Categories.Length) return;
+        string c = Categories[sel]; var d = t.detail = new TableDetail { eyebrow = UiText.T(Names[sel]), title = Loc.Display(Loc.Raw("Collection book") + "  " + Mathf.FloorToInt(Percent) + "%"), gallery = new List<TableDetail.Shown>() };
+        if (c == "fish") { d.icon = "animal_fish"; d.Add("animal_fish", Loc.Display(FishCaught.ToString("N0"))); }
+        var eco = EconomyManager.Instance;
+        if (c == "crops")
+        {
+            foreach (var g in greenhouseCrops) d.gallery.Add(new TableDetail.Shown { item = g.id, icon = ItemCard.IconFor("seed_" + g.id), have = Has(c, g.id) });
+            if (eco != null) foreach (var f in eco.AvailableFieldCrops()) d.gallery.Add(new TableDetail.Shown { item = f.id, icon = ItemCard.IconFor("seed_" + f.id), have = Has(c, f.id) });
+            if (eco != null && eco.Good("dates") != null) d.gallery.Add(new TableDetail.Shown { item = "dates", icon = "crop_dates", have = Has(c, "dates") });
+        }
+        else if (c == "animals" && eco != null) foreach (var a in eco.Data.animals) d.gallery.Add(new TableDetail.Shown { item = a.id, icon = ItemCard.IconFor(a.id), have = Has(c, a.id) });
+        else foreach (var id in found[c]) d.Add(Icons[sel], Loc.Display(EntryName(c, id)));
+    }
+
+    private string PlainText()
+    {
         var lines = new List<string>();
         var eco = EconomyManager.Instance;
         lines.Add(Section("crops", "Crops harvested"));
@@ -199,7 +219,7 @@ public class CollectionBook : MonoBehaviour
         foreach (var id in found["sponsors"]) sp.Add(EntryName("sponsors", id));
         if (sp.Count > 0) lines.Add("   " + string.Join("   ", sp.ToArray()));
         lines.Add(Section("feats", "Feats"));
-        Panel.Show(Loc.Raw("Collection book") + "  " + Mathf.FloorToInt(Percent) + "%", lines, Loc.Raw("[J/Esc] close"));
+        return Loc.Raw("Collection book") + "  " + Mathf.FloorToInt(Percent) + "%\n" + string.Join("\n", lines.ToArray());
     }
 
     private string Section(string category, string key) => Loc.Raw(key) + ": " + Count(category) + "/" + Total(category);

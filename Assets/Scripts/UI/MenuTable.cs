@@ -27,6 +27,10 @@ public class TableDetail
     public struct Fact { public string icon, text; public float bar; public Color? color; }
     public string item = "", icon = "", title = "";
     public Texture picture;                   // instead of the item's picture (the map)
+    public Texture photo;                     // a wide picture (the farm, a map card), cut to fit
+    public string eyebrow = "", words = "";   // shaped: a small line above the name, a text to read under the facts
+    public struct Shown { public string item, icon; public bool have; }
+    public List<Shown> gallery;               // small pictures: what is collected and what is missing
     public readonly List<Fact> facts = new List<Fact>();
     public string[] actions;                  // shaped; null = nothing to do
     public int action;
@@ -61,30 +65,21 @@ public class MenuTable
     public int First { get; private set; }
 
     public readonly RectTransform root;
-    private readonly RectTransform list, card, track, thumb, factBox;
+    private readonly RectTransform list, track, thumb;
+    private readonly DetailCard card;
     private readonly List<RowUi> rows = new List<RowUi>();
     private readonly List<TextMeshProUGUI> heads = new List<TextMeshProUGUI>();
-    private readonly Image art, artIcon;
-    private readonly RawImage map;
-    private readonly TextMeshProUGUI name, empty;
-    private readonly List<Image> factIcon = new List<Image>(); private readonly List<TextMeshProUGUI> factText = new List<TextMeshProUGUI>(); private readonly List<RectTransform> factFill = new List<RectTransform>(), factTrack = new List<RectTransform>();
+    private readonly TextMeshProUGUI empty;
     private readonly List<Image> actBg = new List<Image>(); private readonly List<TextMeshProUGUI> actText = new List<TextMeshProUGUI>();
     private readonly RectTransform turnL, turnR;
-    public const float HeadH = 40f, Gap = 6f, CardW = 480f;
-    /// <summary>The map picture inside the card (pins are put on it).</summary>
-    public RectTransform MapRect => map.rectTransform;
+    public const float HeadH = 40f, Gap = 4f, CardW = 560f;
 
     public MenuTable(Transform parent)
     {
         root = MenuKit.Rect("Table", parent); MenuKit.Stretch(root);
-        list = MenuKit.Rect("List", root); card = MenuKit.Rect("Card", root, typeof(Image));
-        var ci = card.GetComponent<Image>(); ci.color = new Color(0f, 0f, 0f, 0.22f); ci.raycastTarget = false;
+        list = MenuKit.Rect("List", root); card = new DetailCard(root);
         track = MenuKit.Rect("Scroll", list, typeof(Image)); track.GetComponent<Image>().color = UiTheme.Track; track.GetComponent<Image>().raycastTarget = false;
         thumb = MenuKit.Rect("Thumb", track, typeof(Image)); thumb.GetComponent<Image>().color = UiTheme.TextMuted; thumb.GetComponent<Image>().raycastTarget = false;
-        art = ItemCard.ArtImage(card, "Art"); artIcon = UiKit.IconImage(card, "", 130f, UiTheme.AccentHi);
-        var mr = MenuKit.Rect("Map", card, typeof(RawImage)); map = mr.GetComponent<RawImage>(); map.raycastTarget = false;
-        name = MenuKit.Text(card, UiTheme.Heading, UiTheme.Text, "Name"); name.fontStyle = FontStyles.Bold; Shrink(name, UiTheme.Heading);
-        factBox = MenuKit.Rect("Facts", card);
         empty = MenuKit.Text(list, UiTheme.Lead, UiTheme.TextDim, "Empty"); empty.alignment = TextAlignmentOptions.Center; MenuKit.Stretch(empty.rectTransform);
         turnL = Turn("<", "chevron_left", -1); turnR = Turn(">", "chevron_right", 1);
     }
@@ -100,15 +95,15 @@ public class MenuTable
 
     public void Hide() { Shown = 0; if (root.gameObject.activeSelf) root.gameObject.SetActive(false); }
 
-    /// <summary>Row height for this screen: 74 units, at least a finger on a phone.</summary>
-    public static float RowH => TouchUi.RowHeight(74f);
+    /// <summary>Row height for this screen: 64 units, at least a finger on a phone.</summary>
+    public static float RowH => TouchUi.RowHeight(64f);
 
     /// <summary>Draw the page; selected -1 = nothing to choose.</summary>
     public void Show(TablePage p, int selected, float width, float height)
     {
         if (!root.gameObject.activeSelf) root.gameObject.SetActive(true);
         bool rtl = Loc.IsArabic, side = p.detail != null && width >= 1150f, acts = p.detail != null && p.detail.actions != null && p.detail.actions.Length > 0;
-        float below = acts && !side ? RowH + 8f : 0f, w = side ? width - CardW - 36f : width, h = height - below, rowH = RowH;
+        float below = acts && !side ? RowH + 8f : 0f, w = side ? width - CardW - UiTheme.S6 : width, h = height - below, rowH = RowH;
         Place(list, 0f, 0f, w, h, width, rtl);
         bool head = p.heads != null && p.rows.Count > 0;
         float top = head ? HeadH : 0f;
@@ -145,7 +140,8 @@ public class MenuTable
         bool none = p.rows.Count == 0 && p.empty != "";
         if (empty.gameObject.activeSelf != none) empty.gameObject.SetActive(none);
         if (none) { Loc.ApplyFont(empty); empty.text = p.empty; }
-        ShowCard(p.detail, side, width, height, rtl);
+        int buttons = !acts ? 0 : p.detail.turn || p.detail.actions.Length > 3 ? 1 : p.detail.actions.Length;
+        if (side) card.Show(p.detail, width - CardW, CardW, height, width, buttons > 0 ? buttons * (UiTheme.ButtonH + 8f) + UiTheme.S5 : 0f, rtl); else card.Hide();
         ShowActions(p.detail, acts, side, width, height, rtl);
     }
 
@@ -154,19 +150,19 @@ public class MenuTable
         var r = new RowUi(); Image bg;
         var b = MenuKit.Button(list, "Card " + slot, () => { if (onRow != null) onRow(First + slot); }, out bg);
         r.bg = bg; r.rt = (RectTransform)b.transform;
-        r.art = ItemCard.ArtImage(r.rt, "Picture"); r.icon = UiKit.IconImage(r.rt, "", 44f, UiTheme.AccentHi);
+        r.art = ItemCard.ArtImage(r.rt, "Picture"); r.icon = UiKit.IconImage(r.rt, "", 32f, UiTheme.TextDim);
         return r;
     }
 
     private void Fill(RowUi r, TableRow d, bool sel, int cols)
     {
         bool hc = GameSettings.HighContrast, rtl = Loc.IsArabic;
-        if (d.strong || !MenuKit.RowStyle(r.bg, sel, hc)) { r.bg.sprite = null; r.bg.color = d.strong ? new Color(1f, 1f, 1f, 0.09f) : sel ? MenuKit.RowSelected : MenuKit.RowColor; }
-        Color ink = hc && sel ? Color.black : sel ? UiTheme.Ink : d.dim ? UiTheme.TextMuted : UiTheme.Text;
+        MenuKit.RowStyle(r.bg, sel, hc); if (d.strong && !sel) UiKit.Plate(r.bg, UiTheme.RowHover);
+        Color ink = hc && sel ? Color.black : d.dim && !sel ? UiTheme.TextMuted : UiTheme.Text;
         float h = RowH, near = rtl ? 1f : 0f, dir = rtl ? -1f : 1f;
-        ItemCard.Picture(r.art, r.icon, d.item, d.icon, sel ? UiTheme.Ink : d.dim ? UiTheme.TextMuted : UiTheme.AccentHi, d.dim);
+        ItemCard.Picture(r.art, r.icon, d.item, d.icon, MenuKit.OnRow(sel, d.dim ? UiTheme.TextMuted : UiTheme.TextDim), d.dim);
         MenuFrame.Box(r.art.rectTransform, new Vector2(near, 0.5f), new Vector2(near, 0.5f), new Vector2(near, 0.5f), new Vector2(dir * 4f, 0f), new Vector2(h + 6f, h - 6f));
-        MenuFrame.Box(r.icon.rectTransform, new Vector2(near, 0.5f), new Vector2(near, 0.5f), new Vector2(near, 0.5f), new Vector2(dir * 16f, 0f), new Vector2(h - 28f, h - 28f));
+        MenuFrame.Box(r.icon.rectTransform, new Vector2(near, 0.5f), new Vector2(near, 0.5f), new Vector2(near, 0.5f), new Vector2(dir * 20f, 0f), new Vector2(Mathf.Min(34f, h - 28f), Mathf.Min(34f, h - 28f)));
         for (int c = 0; c < Mathf.Max(cols, r.cells.Count); c++)
         {
             if (c >= r.cells.Count) r.cells.Add(NewCell(r.rt, c));
@@ -175,9 +171,9 @@ public class MenuTable
             if (ui.text.gameObject.activeSelf != text) ui.text.gameObject.SetActive(text);
             if (ui.track.gameObject.activeSelf != bar) ui.track.gameObject.SetActive(bar);
             if (ui.arrow.gameObject.activeSelf != arrow) ui.arrow.gameObject.SetActive(arrow);
-            if (text) { Loc.ApplyFont(ui.text); if (ui.text.text != cell.text) ui.text.text = cell.text; ui.text.color = sel ? ink : cell.color ?? (c == 0 ? ink : d.dim ? UiTheme.TextMuted : UiTheme.TextDim); ui.text.fontStyle = c == 0 || d.strong ? FontStyles.Bold : FontStyles.Normal; }
+            if (text) { Loc.ApplyFont(ui.text); if (ui.text.text != cell.text) ui.text.text = cell.text; ui.text.color = hc && sel ? ink : cell.color ?? (c == 0 || sel ? ink : d.dim ? UiTheme.TextMuted : UiTheme.TextDim); ui.text.fontStyle = c == 0 || d.strong ? FontStyles.Bold : FontStyles.Normal; }
             if (bar) { UiKit.SetBar(ui.fill, cell.bar); ui.fillImg.color = cell.color ?? (cell.bar < 0.2f ? UiTheme.Bad : cell.bar < 0.45f ? UiTheme.Warn : UiTheme.Good); }
-            if (arrow) UiKit.SetIcon(ui.arrow, cell.icon != "" ? cell.icon : cell.trend > 0 ? "arrow_up" : "arrow_down", sel ? UiTheme.Ink : cell.icon != "" ? cell.color ?? UiTheme.AccentHi : cell.trend > 0 ? UiTheme.Good : UiTheme.Bad);
+            if (arrow) UiKit.SetIcon(ui.arrow, cell.icon != "" ? cell.icon : cell.trend > 0 ? "arrow_up" : "arrow_down", hc && sel ? Color.black : cell.icon != "" ? cell.color ?? UiTheme.TextDim : cell.trend > 0 ? UiTheme.Good : UiTheme.Bad);
         }
     }
 
@@ -185,7 +181,7 @@ public class MenuTable
     {
         var u = new CellUi { text = MenuKit.Text(row, UiTheme.Lead, UiTheme.Text, "Cell " + c) };
         Shrink(u.text, UiTheme.Lead);
-        u.fill = UiKit.Bar(row, "Bar " + c, new Vector2(100f, 12f), "bar_fill_white", out Image tr, out u.fillImg); u.track = tr.rectTransform;
+        u.fill = UiKit.Bar(row, "Bar " + c, new Vector2(100f, UiTheme.BarH), "bar_fill_white", out Image tr, out u.fillImg); u.track = tr.rectTransform;
         u.arrow = UiKit.IconImage(row, "", 26f, UiTheme.Good, "Mark " + c);
         return u;
     }
@@ -199,27 +195,7 @@ public class MenuTable
             u.text.alignment = first ? (rtl ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft) : TextAlignmentOptions.Center;
         }
         if (mark) Place(u.arrow.rectTransform, text ? x + w - 32f : x + (w - 34f) * 0.5f, (rowH - (text ? 26f : 34f)) * 0.5f, text ? 26f : 34f, text ? 26f : 34f, rowW, rtl);
-        if (u.track.gameObject.activeSelf) { float bw = Mathf.Min(w - 12f, 190f); Place(u.track, x + (w - bw) * 0.5f, (rowH - 12f) * 0.5f, bw, 12f, rowW, rtl); }
-    }
-
-    private void ShowCard(TableDetail d, bool side, float width, float height, bool rtl)
-    {
-        if (card.gameObject.activeSelf != side) card.gameObject.SetActive(side);
-        if (!side) return;
-        Place(card, width - CardW, 0f, CardW, height, width, rtl);
-        bool pic = d.picture != null; float artH = pic ? Mathf.Min(CardW, height * 0.72f) : Mathf.Min(280f, height * 0.40f);
-        map.gameObject.SetActive(pic);
-        if (pic) { map.texture = d.picture; Place(map.rectTransform, (CardW - artH) * 0.5f, 0f, artH, artH, CardW, rtl); art.enabled = artIcon.enabled = false; }
-        else
-        {
-            ItemCard.Picture(art, artIcon, d.item, d.icon, UiTheme.AccentHi, false);
-            Place(art.rectTransform, 16f, 12f, CardW - 32f, artH - 16f, CardW, rtl); Place(artIcon.rectTransform, (CardW - 130f) * 0.5f, (artH - 130f) * 0.5f, 130f, 130f, CardW, rtl);
-        }
-        Loc.ApplyFont(name); name.text = d.title; name.alignment = rtl ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft;
-        Place(name.rectTransform, 24f, artH + 4f, CardW - 48f, 48f, CardW, rtl);
-        float fy = artH + 62f; Place(factBox, 24f, fy, CardW - 48f, height - fy, CardW, rtl);
-        int buttons = d.actions == null || d.actions.Length == 0 ? 0 : d.turn || d.actions.Length > 3 ? 1 : d.actions.Length;
-        Facts(d.facts, factBox, CardW - 48f, 50f, rtl, factIcon, factText, factTrack, factFill, height - fy - buttons * 70f - 12f);
+        if (u.track.gameObject.activeSelf) { float bw = Mathf.Min(w - 12f, 190f); Place(u.track, x + (w - bw) * 0.5f, (rowH - UiTheme.BarH) * 0.5f, bw, UiTheme.BarH, rowW, rtl); }
     }
 
     /// <summary>Facts as lines of a picture and a few words, or a picture and a bar (shop and menu).</summary>
@@ -230,17 +206,17 @@ public class MenuTable
         {
             if (i >= icons.Count)
             {
-                icons.Add(UiKit.IconImage(box, "", 30f, UiTheme.TextDim, "Fact icon " + i));
-                var t = MenuKit.Text(box, UiTheme.Lead, UiTheme.Text, "Fact " + i); Shrink(t, UiTheme.Lead); texts.Add(t);
-                fills.Add(UiKit.Bar(box, "Fact bar " + i, new Vector2(100f, 14f), "bar_fill_white", out Image tr, out Image fl)); tracks.Add(tr.rectTransform);
+                icons.Add(UiKit.IconImage(box, "", 28f, UiTheme.TextDim, "Fact icon " + i));
+                var t = MenuKit.Text(box, UiTheme.Body, UiTheme.Text, "Fact " + i); Shrink(t, UiTheme.Body); texts.Add(t);
+                fills.Add(UiKit.Bar(box, "Fact bar " + i, new Vector2(100f, UiTheme.BarH), "bar_fill_white", out Image tr, out Image fl)); tracks.Add(tr.rectTransform);
             }
             bool on = i < most, bar = on && facts[i].bar >= 0f;
             icons[i].gameObject.SetActive(on); texts[i].gameObject.SetActive(on && !bar); tracks[i].gameObject.SetActive(bar);
             if (!on) continue;
             var f = facts[i]; float y = i * lineH;
-            UiKit.SetIcon(icons[i], f.icon, f.color ?? UiTheme.TextDim); Place(icons[i].rectTransform, 0f, y + (lineH - 32f) * 0.5f, 32f, 32f, w, rtl);
-            if (bar) { UiKit.SetBar(fills[i], f.bar); fills[i].GetComponent<Image>().color = f.color ?? (f.bar < 0.2f ? UiTheme.Bad : f.bar < 0.45f ? UiTheme.Warn : UiTheme.Good); Place(tracks[i], 50f, y + (lineH - 14f) * 0.5f, w - 50f, 14f, w, rtl); }
-            else { Loc.ApplyFont(texts[i]); texts[i].text = f.text; texts[i].color = f.color ?? UiTheme.Text; texts[i].alignment = rtl ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft; Place(texts[i].rectTransform, 50f, y, w - 50f, lineH, w, rtl); }
+            UiKit.SetIcon(icons[i], f.icon, f.color ?? UiTheme.TextDim); Place(icons[i].rectTransform, 0f, y + (lineH - 28f) * 0.5f, 28f, 28f, w, rtl);
+            if (bar) { UiKit.SetBar(fills[i], f.bar); fills[i].GetComponent<Image>().color = f.color ?? (f.bar < 0.2f ? UiTheme.Bad : f.bar < 0.45f ? UiTheme.Warn : UiTheme.Good); Place(tracks[i], 46f, y + (lineH - UiTheme.BarH) * 0.5f, w - 46f, UiTheme.BarH, w, rtl); }
+            else { Loc.ApplyFont(texts[i]); texts[i].text = f.text; texts[i].color = f.color ?? UiTheme.Text; texts[i].alignment = rtl ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft; Place(texts[i].rectTransform, 46f, y, w - 46f, lineH, w, rtl); }
         }
     }
 
@@ -248,26 +224,25 @@ public class MenuTable
     private void ShowActions(TableDetail d, bool acts, bool side, float width, float height, bool rtl)
     {
         int n = acts ? d.actions.Length : 0; bool one = n > 3 || (n > 0 && d.turn); int show = one ? 1 : n;
-        float h = side ? 60f : RowH, gap = 10f, x0 = side ? width - CardW + 20f : 0f, room = side ? CardW - 40f : width, y = side ? 0f : height - h;
+        float h = side ? UiTheme.ButtonH : RowH, gap = UiTheme.S2, x0 = side ? width - CardW + UiTheme.S6 : 0f, room = side ? CardW - 2f * UiTheme.S6 : width, y = side ? 0f : height - h;
         for (int i = 0; i < Mathf.Max(show, actBg.Count); i++)
         {
             if (i >= actBg.Count)
             {
                 int k = i; Image bg; var b = MenuKit.Button(root, "Action " + i, () => { if (onAction != null) onAction(k); }, out bg); actBg.Add(bg);
-                var t = MenuKit.Text(b.transform, UiTheme.Lead, UiTheme.Text, "Label"); Shrink(t, UiTheme.Lead); t.alignment = TextAlignmentOptions.Center; MenuKit.Stretch(t.rectTransform, 8f); actText.Add(t);
+                var t = MenuKit.Text(b.transform, UiTheme.Body, UiTheme.Text, "Label"); Shrink(t, UiTheme.Body); t.alignment = TextAlignmentOptions.Center; MenuKit.Stretch(t.rectTransform, 8f); actText.Add(t);
             }
             bool on = i < show; if (actBg[i].gameObject.activeSelf != on) actBg[i].gameObject.SetActive(on);
             if (!on) continue;
             int a = one ? Mathf.Clamp(d.action, 0, n - 1) : i; bool lit = a == d.action;
             Loc.ApplyFont(actText[i]); actText[i].text = d.actions[a];
-            if (!UiKit.Sliced(actBg[i], lit ? "button_selected" : "button")) actBg[i].color = lit ? UiTheme.Accent : UiTheme.Row;
-            actText[i].color = lit ? UiTheme.Ink : UiTheme.Text;
-            if (one) Place(actBg[i].rectTransform, x0 + h + gap, side ? height - h - 18f : y, room - 2f * (h + gap), h, width, rtl);
-            else if (side) Place(actBg[i].rectTransform, x0, height - (show - i) * (h + gap) - 8f, room, h, width, rtl);
+            MenuKit.ButtonStyle(actBg[i], actText[i], lit); actText[i].fontStyle = FontStyles.Bold;
+            if (one) Place(actBg[i].rectTransform, x0 + h + gap, side ? height - h - UiTheme.S5 : y, room - 2f * (h + gap), h, width, rtl);
+            else if (side) Place(actBg[i].rectTransform, x0, height - (show - i) * (h + gap) - UiTheme.S4, room, h, width, rtl);
             else { float bw = (room - gap * (show - 1)) / show; Place(actBg[i].rectTransform, x0 + i * (bw + gap), y, bw, h, width, rtl); }
         }
         turnL.gameObject.SetActive(one); turnR.gameObject.SetActive(one);
-        if (one) { float ty = side ? height - h - 18f : y; Place(rtl ? turnR : turnL, x0, ty, h, h, width, rtl); Place(rtl ? turnL : turnR, x0 + room - h, ty, h, h, width, rtl); }
+        if (one) { float ty = side ? height - h - UiTheme.S5 : y; Place(rtl ? turnR : turnL, x0, ty, h, h, width, rtl); Place(rtl ? turnL : turnR, x0 + room - h, ty, h, h, width, rtl); }
     }
 
     /// <summary>Put a box at x, y (from the top corner of the reading side) of a parent of width rowW.</summary>

@@ -105,8 +105,8 @@ public static class MenuPages
     public static bool Handles(FarmInfoScreen.Page p) => p >= FarmInfoScreen.Page.Map;
 
     private static string L(string s) => "\n" + Loc.Display(s);
-    private static string Sel(bool on, string s) => on ? "<color=#F2A93B>> " + s + "</color>" : "  " + s;
-    private static string Dim(string s) => "<color=#BBBBBB>" + s + "</color>";
+    private static string Sel(bool on, string s) => on ? "<color=#F6B93B>> " + s + "</color>" : "  " + s;
+    private static string Dim(string s) => "<color=#C9C4B6>" + s + "</color>";
 
     public static int RowCount(FarmInfoScreen.Page p)
     {
@@ -117,6 +117,9 @@ public static class MenuPages
             case FarmInfoScreen.Page.Vehicles: return VehicleSwitcher.All().Count + Implements.Length;
             case FarmInfoScreen.Page.Animals: return AnimalRows();
             case FarmInfoScreen.Page.Help: return HelpTopics.GetLength(0);
+            case FarmInfoScreen.Page.Utilities: return UtilitiesUI.RowCount;
+            case FarmInfoScreen.Page.Book: return CollectionBook.Categories.Length;
+            case FarmInfoScreen.Page.Learn: return LearnMode.Instance != null ? LearnMode.Instance.RowCount : 0;
             default: return 0;
         }
     }
@@ -136,6 +139,8 @@ public static class MenuPages
     public static string Confirm(FarmInfoScreen.Page p, int row, int action)
     {
         string msg = "";
+        if (p == FarmInfoScreen.Page.Learn) { if (LearnMode.Instance != null) LearnMode.Instance.Act(row); return ""; }
+        if (p == FarmInfoScreen.Page.Utilities) { UtilitiesUI.Act(); return ""; }
         if (p == FarmInfoScreen.Page.Map)
         {
             if (row < 0 || row >= FarmMenuData.Fields.Count) return "";
@@ -373,7 +378,7 @@ public static class MenuPages
         {
             if (i > 0) sb.Append("  ");
             string n = UiText.T(names[i]);
-            sb.Append(i == a ? "<color=#F2A93B>[" + n + "]</color>" : Dim(n));
+            sb.Append(i == a ? "<color=#F6B93B>[" + n + "]</color>" : Dim(n));
         }
         return sb.ToString();
     }

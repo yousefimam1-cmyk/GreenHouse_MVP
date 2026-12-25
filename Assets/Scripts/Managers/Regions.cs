@@ -108,6 +108,8 @@ public static class Regions
     public static RegionLook Look => Current != null && Current.look != null ? Current.look : DefaultLook;
 
     public static string Name(RegionDef r) => r == null ? "" : Loc.Pick(r.nameEn, r.nameAr);
+    /// <summary>A wide picture of the map, taken in the game (Resources/UI/Maps); the Najd one when a map has none yet.</summary>
+    public static Texture2D Picture(string id) => Resources.Load<Texture2D>("UI/Maps/" + id) ?? Resources.Load<Texture2D>("UI/Maps/" + DefaultId);
     public static string Country(RegionDef r) => r == null ? "" : Loc.Pick(r.countryEn, r.countryAr);
     public static string Desc(RegionDef r) => r == null ? "" : Loc.Pick(r.descEn, r.descAr);
 

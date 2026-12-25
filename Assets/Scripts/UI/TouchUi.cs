@@ -186,19 +186,6 @@ public static class TouchUi
             Set(life.Hud.Panel, new Vector2(0.5f, 1f), new Vector2(0f, -(TouchLayout.MinTarget + 2f * TouchLayout.Gap) * i.Density / s), 1f);
     }
 
-    /// <summary>Full map beside the list of places, with the thumb column free.</summary>
-    public static void PlaceMap(TouchLayout l)
-    {
-        var mm = Minimap.Instance;
-        if (mm == null || mm.FullMapRect == null || mm.FullMapRect.parent == null) return;
-        var frame = mm.FullMapRect.parent.parent as RectTransform;
-        if (frame == null) return;
-        float u = Unit(l.Info), right = l.Dp(TouchLayout.MinTarget + 2f * TouchLayout.Gap) + (l.Info.width - l.Info.safe.Right);
-        Set(frame, new Vector2(1f, 0.5f), new Vector2(-right / u, 0f), Mathf.Min(1f, l.Info.safe.h / u / 920f));
-        var legend = frame.parent != null ? frame.parent.Find("Legend") : null;
-        if (legend != null && legend.gameObject.activeSelf) legend.gameObject.SetActive(false);
-    }
-
     /// <summary>World map list: height and number of places that fit.</summary>
     public static float MapListHeight(float pc) => On ? Mathf.Min(pc, CanvasSize(Info, GameSettings.UiScale).y - 24f) : pc;
     public static int MapListRows(int pc) => On ? Mathf.Clamp((int)((MapListHeight(860f) - 180f) / 44f), 3, pc) : pc;

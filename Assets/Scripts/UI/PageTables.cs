@@ -16,14 +16,13 @@ public static class PageTables
     private static string Pct(float v) => Mathf.RoundToInt(v * 100f) + "%";
 
     /// <summary>The calendar has cells per season (RowCards); every other page is a table.</summary>
-    public static bool Has(FarmInfoScreen.Page p) => p != FarmInfoScreen.Page.None && p != FarmInfoScreen.Page.Calendar;
+    public static bool Has(FarmInfoScreen.Page p) => p != FarmInfoScreen.Page.None && p != FarmInfoScreen.Page.Calendar && p != FarmInfoScreen.Page.Map;
 
     public static TablePage Build(FarmInfoScreen.Page p, int sel, int action)
     {
         var t = new TablePage();
         switch (p)
         {
-            case FarmInfoScreen.Page.Map: Map(t, sel); break;
             case FarmInfoScreen.Page.Fields: Fields(t, sel); break;
             case FarmInfoScreen.Page.Weather: Weather(t); break;
             case FarmInfoScreen.Page.Animals: Animals(t, sel); break;
@@ -35,33 +34,23 @@ public static class PageTables
             case FarmInfoScreen.Page.Stats: Stats(t); break;
             case FarmInfoScreen.Page.Vehicles: Vehicles(t, sel, action); break;
             case FarmInfoScreen.Page.Help: Help(t, sel); break;
+            case FarmInfoScreen.Page.Utilities: UtilitiesUI.Table(t, sel); break;
+            case FarmInfoScreen.Page.Book: if (CollectionBook.Instance != null) CollectionBook.Instance.Table(t, sel); break;
+            case FarmInfoScreen.Page.Learn: if (LearnMode.Instance != null) LearnMode.Instance.Table(t, sel); break;
         }
         return t;
     }
 
-    private static void Cols(TablePage t, float[] widths, params string[] heads)
+    internal static void Cols(TablePage t, float[] widths, params string[] heads)
     {
         t.widths = widths; t.heads = new string[heads.Length];
         for (int i = 0; i < heads.Length; i++) t.heads[i] = heads[i] == "" ? "" : T(heads[i]);
     }
-    private static TableRow Row(TablePage t, string item, string icon, params TableCell[] cells) { var r = new TableRow { item = item, icon = icon, cells = cells }; t.rows.Add(r); return r; }
-    private static TableCell Bar(float v, Color? c = null) => new TableCell { bar = Mathf.Clamp01(v), color = c };
-    private static TableCell Cell(string s, Color? c) => new TableCell { text = s, color = c };
+    internal static TableRow Row(TablePage t, string item, string icon, params TableCell[] cells) { var r = new TableRow { item = item, icon = icon, cells = cells }; t.rows.Add(r); return r; }
+    internal static TableCell Bar(float v, Color? c = null) => new TableCell { bar = Mathf.Clamp01(v), color = c };
+    internal static TableCell Cell(string s, Color? c) => new TableCell { text = s, color = c };
 
-    // ---------------------------------------------------------------- map, fields
-
-    private static void Map(TablePage t, int sel)
-    {
-        var src = FarmMenuData.Fields;
-        Cols(t, new[] { 3.2f, 3f, 2f }, "Field", "State", "Area");
-        for (int i = 0; i < src.Count; i++)
-        {
-            var f = src.Row(i);
-            Row(t, "", "poi_field", D(Loc.Raw("Field") + " " + f.number), D(string.IsNullOrEmpty(f.crop) ? (string.IsNullOrEmpty(f.state) ? "" : UiText.Raw(f.state)) : f.crop), D(FcText.Area(f.areaM2)));
-        }
-        t.empty = T("No fields yet");
-        t.detail = new TableDetail { picture = Minimap.Instance != null ? Minimap.Instance.Picture : null, icon = "map", title = sel >= 0 && sel < src.Count ? D(Loc.Raw("Field") + " " + src.Row(sel).number) : T("Map"), actions = new[] { T("Open the map") } };
-    }
+    // ---------------------------------------------------------------- fields, weather
 
     /// <summary>Rows of the Fields page: the fields first, then the five tool settings (FieldsPage has them the other way round).</summary>
     public static int FieldRow(int shown) { int n = FieldCount; return shown < n ? FieldsPage.SettingRows + shown : shown - n; }
@@ -170,7 +159,7 @@ public static class PageTables
         foreach (var g in goods)
         {
             float have = eco.Stored(g.id); bool wanted = m.Events.Exists(e => e.good == g.id);
-            Row(t, g.id, "", D(EconomyManager.GoodName(g)), new TableCell { text = Price(m.Price(g.id)), trend = m.Trend(g.id, MarketManager.CentralId), color = UiTheme.AccentHi },
+            Row(t, g.id, "", D(EconomyManager.GoodName(g)), new TableCell { text = Price(m.Price(g.id)), trend = m.Trend(g.id, MarketManager.CentralId), color = UiTheme.Accent },
                 Cell(D(MarketManager.PointName(m.Point(m.BestPoint(g.id)))), wanted ? UiTheme.Good : (Color?)null), have >= 0.5f ? N(have) : "");
         }
         if (sel < 0 || sel >= goods.Length) return;
@@ -191,7 +180,7 @@ public static class PageTables
         foreach (var kv in FarmInfoScreen.StoredGoods())
         {
             var g = eco.Good(kv.Key); float price = m != null ? m.Price(g.id) : g.price;
-            Row(t, g.id, "", D(EconomyManager.GoodName(g)), D(N(kv.Value) + " " + EconomyManager.Unit(g)), Price(price), Cell(N(kv.Value * price), UiTheme.AccentHi));
+            Row(t, g.id, "", D(EconomyManager.GoodName(g)), D(N(kv.Value) + " " + EconomyManager.Unit(g)), Price(price), Cell(N(kv.Value * price), UiTheme.Accent));
         }
         var truck = FarmTruck.Instance;
         if (truck != null && truck.CargoWeight > 0.05f) Row(t, "vehicle_truck", "", T("Truck cargo"), D(N(truck.CargoWeight) + " " + Loc.Raw("kg")), "", "");
@@ -206,7 +195,7 @@ public static class PageTables
         Cols(t, new[] { 4f, 2.4f, 2f, 2.4f }, "Building", "State", "Output stock", "Cost per day");
         foreach (var p in plants)
         {
-            var state = !p.owned ? Cell(N(p.def.price), UiTheme.AccentHi) : p.busy ? Cell(T("Working"), UiTheme.Good) : p.inStore.Count > 0 ? Cell(T("Waiting"), UiTheme.Warn) : (TableCell)T("Idle now");
+            var state = !p.owned ? Cell(N(p.def.price), UiTheme.Accent) : p.busy ? Cell(T("Working"), UiTheme.Good) : p.inStore.Count > 0 ? Cell(T("Waiting"), UiTheme.Warn) : (TableCell)T("Idle now");
             Row(t, p.def.id, "", D(EconomyPages.Name(p)), state, p.owned ? Bar(p.OutTotal / Mathf.Max(1f, p.def.outputCapacity), UiTheme.Accent) : "", N(p.def.dailyCost)).dim = !p.owned;
         }
         if (sel < 0 || sel >= plants.Count) return;
@@ -236,12 +225,12 @@ public static class PageTables
         {
             var c = EconomyPages.ContractAt(i, out bool active);
             Row(t, c.Field() ? "" : c.good, c.Field() ? c.task == "Seeder" ? "implement_seeder" : c.task == "Harvester" ? "vehicle_harvester" : "implement_plow" : "", D(MarketManager.ContractWhat(c)),
-                (active ? Mathf.Max(0, c.dueDay - today) : c.days).ToString(), active ? Bar(c.delivered / Mathf.Max(0.01f, c.amount), UiTheme.Good) : "", Cell(Pay(c), active ? UiTheme.Good : UiTheme.AccentHi));
+                (active ? Mathf.Max(0, c.dueDay - today) : c.days).ToString(), active ? Bar(c.delivered / Mathf.Max(0.01f, c.amount), UiTheme.Good) : "", Cell(Pay(c), active ? UiTheme.Good : UiTheme.Accent));
         }
         var pick = EconomyPages.ContractAt(sel, out bool on);
         if (pick == null) return;
         var d = t.detail = new TableDetail { item = pick.Field() ? "" : pick.good, icon = pick.Field() ? "poi_field" : "", title = D(MarketManager.BuyerName(pick)) };
-        d.Add("coins", D(Pay(pick) + (pick.reward > 0 || pick.unitPrice > 0f ? " " + Loc.Raw("SAR") : "")), UiTheme.AccentHi);
+        d.Add("coins", D(Pay(pick) + (pick.reward > 0 || pick.unitPrice > 0f ? " " + Loc.Raw("SAR") : "")), UiTheme.Accent);
         if (pick.unitPrice > 0f && !pick.Field()) d.Add("sort", D(Price(pick.unitPrice) + " / " + EconomyManager.Unit(EconomyManager.Instance?.Good(pick.good))));
         if (pick.reward > 0 && pick.unitPrice > 0f) d.Add("plus", D(Loc.Raw("bonus") + " " + N(pick.reward)), UiTheme.Good);
         if (pick.penalty > 0) d.Add("flag", D(Loc.Raw("penalty") + " " + N(pick.penalty)), UiTheme.Bad);
@@ -284,7 +273,7 @@ public static class PageTables
     {
         var info = FarmInfoScreen.Instance; var eco = EconomyManager.Instance; var gm = GameManager.Instance; var mm = MissionManager.Instance; var clock = WorldClock.Instance; var sw = VehicleSwitcher.Instance;
         t.widths = new[] { 5f, 3f }; t.heads = null;
-        System.Action<string, string, string> add = (icon, name, v) => Row(t, "", icon, T(name), Cell(D(v), UiTheme.AccentHi));
+        System.Action<string, string, string> add = (icon, name, v) => Row(t, "", icon, T(name), Cell(D(v), UiTheme.Accent));
         if (info != null) add("coins", "Money earned", Money(info.MoneyEarned));
         if (gm != null) add("crop_wheat", "Harvested", N(gm.TotalHarvestKg) + " " + Loc.Raw("kg"));
         if (eco != null) add("warehouse", "In store", N(eco.StorageWeight) + " " + Loc.Raw("kg"));
@@ -292,6 +281,8 @@ public static class PageTables
         if (mm != null) add("journal", "Missions done", Mathf.Min(mm.DoneCount, mm.Missions.Length) + " / " + mm.Missions.Length);
         if (sw != null) add("vehicle_pickup", "Distance driven", (sw.TotalDistance / 1000f).ToString("0.0") + " " + Loc.Raw("km"));
         if (eco != null) { int n = 0; foreach (var a in eco.Data.animals) n += eco.Owned(a.id); add("animal_cow", "Animals", N(n)); }
+        t.detail = new TableDetail { photo = Regions.Picture(Regions.CurrentId), title = GameModes.CurrentFarmName };
+        var lvl = FarmLevel.Instance; if (lvl != null) { t.detail.Add("star", D(Loc.Raw("Farm level") + " " + lvl.Level)); t.detail.Bar("trophy", lvl.Progress, UiTheme.Accent); }
     }
 
     private static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
@@ -306,7 +297,7 @@ public static class PageTables
         foreach (var kind in MenuPages.Implements)
         {
             bool sold = ImplementYard.IsSold(kind);
-            Row(t, kind.ToString().ToLowerInvariant(), GameHUD.ToolIcon(kind), D(Tractor.ImplementName(kind)), "", "", sold ? Cell(D(Money(ImplementYard.Price(kind))), UiTheme.AccentHi) : (TableCell)T(tractor != null && tractor.ActiveImplement == kind ? "on the tractor" : "parked")).dim = sold;
+            Row(t, kind.ToString().ToLowerInvariant(), GameHUD.ToolIcon(kind), D(Tractor.ImplementName(kind)), "", "", sold ? Cell(D(Money(ImplementYard.Price(kind))), UiTheme.Accent) : (TableCell)T(tractor != null && tractor.ActiveImplement == kind ? "on the tractor" : "parked")).dim = sold;
         }
         if (sel < 0 || sel >= t.rows.Count) return;
         var d = t.detail = new TableDetail { item = t.rows[sel].item, icon = t.rows[sel].icon, title = t.rows[sel].cells[0].text };
@@ -316,14 +307,14 @@ public static class PageTables
             if (sw != null) d.Add("map", D((sw.Distance(v.Id) / 1000f).ToString("0.0") + " " + Loc.Raw("km")));
             if (v.CanCarry) d.Add("warehouse", D(N(v.CargoWeight) + " / " + N(v.CargoCapacity) + " " + Loc.Raw("kg")));
             if (Mathf.Min(v.EngineCondition, v.TyreCondition) < 0.8f) d.Add("poi_workshop", D(Loc.Raw("Repair") + " " + Money(v.RepairCost)), UiTheme.Warn);
-            if (own != null) d.Add("coins", D(Loc.Raw("Sells for") + " " + N(g.SellValue(own))), UiTheme.AccentHi);
+            if (own != null) d.Add("coins", D(Loc.Raw("Sells for") + " " + N(g.SellValue(own))), UiTheme.Accent);
         }
         else
         {
             var kind = MenuPages.Implements[sel - all.Count];
             d.Add("sort", D(Tractor.ImplementWidth(kind).ToString("0.0") + " " + Loc.Raw("m")));
             bool lease = FieldLeases.Leased(kind);
-            d.Add("coins", D(lease ? Loc.Raw("Leased") + " " + N(FieldLeases.DayFee(kind)) + " / " + Loc.Raw("day") : ImplementYard.IsSold(kind) ? Money(ImplementYard.Price(kind)) : Loc.Raw("Sells for") + " " + N(ImplementYard.SellValue(kind))), UiTheme.AccentHi);
+            d.Add("coins", D(lease ? Loc.Raw("Leased") + " " + N(FieldLeases.DayFee(kind)) + " / " + Loc.Raw("day") : ImplementYard.IsSold(kind) ? Money(ImplementYard.Price(kind)) : Loc.Raw("Sells for") + " " + N(ImplementYard.SellValue(kind))), UiTheme.Accent);
         }
         var names = MenuPages.ActionsFor(sel); d.actions = new string[names.Length]; d.action = Mathf.Clamp(action, 0, names.Length - 1);
         for (int i = 0; i < names.Length; i++) d.actions[i] = T(names[i]);
@@ -346,7 +337,10 @@ public static class PageTables
         int n = MenuPages.HelpTopics.GetLength(0);
         t.widths = new[] { 1f }; t.heads = null;
         for (int i = 0; i < n; i++) Row(t, "", HelpIcons[i % HelpIcons.Length], T(MenuPages.HelpTopics[i, 0]));
+        if (sel >= 0 && sel < n) t.detail = new TableDetail { title = T(MenuPages.HelpTopics[sel, 0]), words = UiKit.Keycaps(Glyphs.Apply(T(MenuPages.HelpTopics[sel, 1]))) };
     }
+    /// <summary>Enter on a help topic: nothing more to do when its text already stands beside the list.</summary>
+    public static bool HelpAct(int row) => !TouchInput.Available && MenuFrame.ScreenUnits().x > 1300f;
 
     /// <summary>The long text of a page, shown on request ([F] / Y), or null when the page has none.</summary>
     public static string More(FarmInfoScreen.Page p, int sel)

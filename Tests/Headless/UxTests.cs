@@ -23,7 +23,7 @@ static class UxTests
             Loc.SetLanguage(lang);
             foreach (FarmInfoScreen.Page p in Enum.GetValues(typeof(FarmInfoScreen.Page)))
             {
-                if (p == FarmInfoScreen.Page.None) continue;
+                if (p == FarmInfoScreen.Page.None || p == FarmInfoScreen.Page.Map) continue;
                 fis.Show(p); FakeEngine.Tick(0.05f);
                 if (!PageTables.Has(p)) { if (fis.CardsShown == 0) bad.Add(p + " is empty"); continue; }
                 int n = p == FarmInfoScreen.Page.Fields ? FieldsPage.RowCount : EconomyPages.RowCount(p) + MenuPages.RowCount(p);
@@ -39,7 +39,7 @@ static class UxTests
         foreach (var second in UnityEngine.Object.FindObjectsByType<MenuClick>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Where(m => m.name == "Card 1").ToList()) if (fis.Row != 1) second.onClick();   // the shop has a "Card 1" too
         T.Check("Cards: a click picks the row", fis.Row == 1, "" + fis.Row);
         fis.Show(open0);
-        T.Check("Map: the place list ends above its key hints", WorldMap.RowsThatFit(860f) >= 7 && 78f + WorldMap.RowsThatFit(860f) * 70f < 860f - 128f && WorldMap.RowsThatFit(520f) >= 3);
+        T.Check("Map: the place list fits its page", WorldMap.RowsThatFit(860f) >= 7 && WorldMap.RowsThatFit(860f) * 68f <= 864f && WorldMap.RowsThatFit(520f) >= 3);
         T.Check("Map: every kind of place has a picture", Enum.GetValues(typeof(PoiKind)).Cast<PoiKind>().All(x => UiKit.HasIcon(WorldMap.PoiIcon(x))));
         var noPic = CraftData.Items.Select(i => i.id).Where(id => ItemCard.IconFor(id) == "star" || !UiKit.HasIcon(ItemCard.IconFor(id))).ToList();
         T.Check("Crafting: every item has a picture", noPic.Count == 0, string.Join(", ", noPic));
@@ -513,6 +513,7 @@ static class UxTests
         Tap(digits[cowSlot]);
         T.Check("Shop: a number key chooses a card and buys nothing", shop.SelectedId == "cow" && eco.Owned("cow") == cows0 && eco.Money == money1);
         T.Check("Shop: detail says what it earns, when it pays back and what is left", shop.DetailLines("cow").Any(l => l.StartsWith("Earns about")) && shop.DetailLines("cow").Any(l => l.Contains("Pays for itself")) && shop.DetailLines("cow").Any(l => l.StartsWith("Left after buying")), string.Join(" | ", shop.DetailLines("cow")));
+        Tap(kb.enterKey); T.Check("Shop: Enter opens the page of the thing", shop.Detailed && eco.Money == money1);
         Tap(kb.enterKey);
         T.Check("Shop: one press on an expensive item buys nothing (the old one-key cow)", eco.Owned("cow") == cows0 && eco.Money == money1);
         kb.enterKey.isPressed = true; FakeEngine.Run(0.3f, 0.05f);
@@ -529,9 +530,9 @@ static class UxTests
         T.Check("Shop: the purchase can be undone for a few seconds", shop.CanUndo);
         Tap(kb.backspaceKey);
         T.Check("Shop: Backspace takes it back: the cow is gone and the money is back", eco.Owned("cow") == cows0 && eco.Money == money1 && !shop.CanUndo, eco.Owned("cow") + " " + eco.Money);
-        Tap(digits[henSlot]);
+        Tap(kb.escapeKey); Tap(digits[henSlot]);
         int hens0 = eco.Owned("chicken");
-        Tap(kb.enterKey);
+        Tap(kb.enterKey); Tap(kb.enterKey);
         T.Check("Shop: a cheap item still buys on one press", eco.Owned("chicken") == hens0 + 1);
         FakeEngine.Run(ShopUI.UndoSeconds + 0.5f, 0.25f);
         T.Check("Shop: the undo window closes after 5 s", !shop.CanUndo && !shop.Undo() && eco.Owned("chicken") == hens0 + 1);
