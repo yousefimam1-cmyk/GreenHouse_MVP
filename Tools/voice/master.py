@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""Chooses the best take of every line and writes the game's clips.  master.py scores.json WAVDIR [--max 0.12] [--report r.json]
+"""Chooses the best take of every line and writes the game's clips.  master.py 'scores_*.json' WAVDIR [--max 0.12] [--report r.json]
 A take passes when the machine wrote back (almost) the same words, at a human pace, without a long hole, in the map's accent.
 A line with no passing take gets no clip: the game shows its text."""
-import argparse, json, os, re, subprocess
+import argparse, glob, json, os, re, subprocess
 import lines
-ap = argparse.ArgumentParser(); ap.add_argument('scores'); ap.add_argument('wavs'); ap.add_argument('--max', type=float, default=0.12); ap.add_argument('--accent', type=float, default=0.5)
+ap = argparse.ArgumentParser(); ap.add_argument('scores'); ap.add_argument('wavs'); ap.add_argument('--max', type=float, default=0.12); ap.add_argument('--accent', type=float, default=0.3)
 ap.add_argument('--report', default='report.json'); ap.add_argument('--out', default=os.path.join(lines.GAME, 'Voices')); a = ap.parse_args()
 best, rep = {}, []
-for r in json.load(open(a.scores, encoding='utf-8')):
+for r in sum((json.load(open(f, encoding='utf-8')) for f in glob.glob(a.scores)), []):
     line, seed = r['id'].rsplit('_s', 1)
-    acc = r['dialect'].get('Egyptian' if line.startswith('eg') else 'Peninsular', 0)
-    ok = r['cer'] <= a.max and 5 <= r['cps'] <= 22 and acc >= a.accent
+    acc = r['dialect'].get('Egyptian' if line.startswith('eg') else 'Gulf', 0)
+    ok = r['cer'] <= a.max and 5 <= r['cps'] <= 22 and acc >= a.accent and r['dialect'].get('MSA', 0) < 0.5
+    ok = ok and not (line.startswith('eg') and 'dʒ' in r['phones'])   # Cairo says g for jim
     k = (ok, round(acc - 4 * r['cer'] - .02 * abs(r['cps'] - 12), 3))
     if line not in best or k > best[line][0]: best[line] = (k, r, acc)
 os.makedirs(a.out, exist_ok=True)
