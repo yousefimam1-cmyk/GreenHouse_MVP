@@ -218,7 +218,7 @@ public class CutsceneDirector : MonoBehaviour
             cam = go.AddComponent<Camera>();
         }
         if (main != null) { cam.CopyFrom(main); cam.depth = main.depth + 10f; }
-        cam.targetTexture = null;
+        cam.targetTexture = null; GraphicsEnhancer.ConfigureCamera(cam);   // same picture as the game: anti-aliasing, no black frames from a broken pixel
         // one camera renders at a time (two full HDRP views would halve the frame rate); same pattern as PhotoMode
         disabledCameras.Clear();
         foreach (var c in Camera.allCameras) if (c != cam && c.enabled) { c.enabled = false; disabledCameras.Add(c); }
@@ -341,6 +341,9 @@ public class CutsceneDirector : MonoBehaviour
         Transform t = null;
         switch (anchor)
         {
+            case "yard":   // the walled home yard: +z looks out of its gate
+                if (FarmYard.Instance != null) { pos = FarmYard.Instance.transform.position; yawDegrees = FarmYard.Instance.transform.eulerAngles.y; return; }
+                break;
             case "world": pos = Vector3.zero; yawDegrees = 0f; return;
             case "farm":
                 if (GameManager.Instance != null && GameManager.Instance.Greenhouses.Count > 0 && GameManager.Instance.Greenhouses[0] != null) t = GameManager.Instance.Greenhouses[0].transform;

@@ -191,7 +191,7 @@ def dict_keys(name):
     m = re.search(r'Dictionary<string, string> ' + name + r' = new Dictionary<string, string>\s*\{(.*?)\n    \};', loc, re.S)
     return re.findall(r'^\s*\{ "((?:[^"\\]|\\.)*)",', m.group(1), re.M)
 
-ar_keys = set(dict_keys('arabic')); long_en = set(dict_keys('englishLong')); long_ar = set(dict_keys('arabicLong'))
+ar_keys = set(dict_keys('arabic')); long_en = set(dict_keys('englishLong')); long_ar = {e['en'] for e in json.load(open(os.path.join(A, 'Resources/Data/Loc/00a_long.json'), encoding='utf-8'))['entries']}
 # feature translation packs (Resources/Data/Loc/*.json) count as translated too
 import glob as _glob
 for _f in _glob.glob(os.path.join(A, 'Resources', 'Data', 'Loc', '*.json')):
@@ -201,7 +201,7 @@ for _f in _glob.glob(os.path.join(A, 'Resources', 'Data', 'Loc', '*.json')):
 @test('No duplicate translation keys')
 def _():
     bad = []
-    for n in ('arabic', 'englishLong', 'arabicLong'):
+    for n in ('arabic', 'englishLong'):
         bad += [f'{n}: {k}' for k, c in collections.Counter(dict_keys(n)).items() if c > 1]
     return not bad, bad
 
@@ -214,6 +214,10 @@ def _():
         for m in re.finditer(r'Build\.Label\([^"\n]*"([^"]+)"', s): used.add(m.group(1))
         for m in re.finditer(r'Loc\.T\(\w+ \? "([^"]+)" : "([^"]+)"\)', s): used.update(m.groups())
         for m in re.finditer(r'Loc\.Raw\(\w+ \? "([^"]+)" : "([^"]+)"\)', s): used.update(m.groups())
+        # every wrapper of the language table (UiText.T, FcText.R, FinText.R ...), also with a choice inside
+        for m in re.finditer(r'\b(?:\w*Text|Loc)\.(?:T|R|Raw)\(([^()]*(?:\([^()]*\)[^()]*)*)\)', s):
+            for l in re.finditer(r'(==\s*|!=\s*|\+\s*|\[|\(\s*)?"((?:[^"\\]|\\.)*)"(\s*\+)?', m.group(1)):
+                if not l.group(1) and not l.group(3) and re.search('[A-Za-z]{2}', l.group(2)): used.add(l.group(2))
     # strings chosen through variables
     used.update(['Fully upgraded', 'The pen is full for this animal', 'Not enough money', 'Gold', 'Silver', 'Bronze',
                  'Spring', 'Summer', 'Autumn', 'Winter', 'Sunny', 'Cloudy', 'Rain', 'Heatwave', 'Plow', 'Seeder', 'Harvester',
@@ -306,7 +310,7 @@ def _():
         if re.search(r'textureCompression: 0', m): bad.append(f + ' uncompressed')
         if f.endswith('_n.jpg') and 'textureType: 1' not in m: bad.append(f + ' not a normal map')
         if (f.endswith('_n.jpg') or f.endswith('_m.png')) and 'sRGBTexture: 0' not in m: bad.append(f + ' should be linear')
-        if f.endswith('_d.png') and 'mipMapsPreserveCoverage: 1' not in m: bad.append(f + ' alpha coverage')
+        if f.endswith('_d.png') and not f.startswith('edge_') and 'mipMapsPreserveCoverage: 1' not in m: bad.append(f + ' alpha coverage')   # edge_: a soft blend, not cut-out leaves
     if total > 150 * 1024 * 1024: bad.append('total %d MB' % (total // 2**20))
     return not bad, bad + ['%.1f MB' % (total / 2**20)]
 
@@ -623,6 +627,36 @@ def _():
             while d and i < len(s): d += {'{': 1, '}': -1}.get(s[i], 0); i += 1
             for x in re.finditer(pat, s[m.end():i]): lines.append(f'{rel}:{s[:m.end() + x.start()].count(chr(10)) + 1}: {x.group(0)}')
     if len(lines) > PERF_LINES: bad += [f'{len(lines)} of {PERF_LINES}:'] + lines
+    return not bad, bad
+
+# ---------------------------------------------------------------- Arabic in two dialects (Tests/arabic_text.py)
+ns = {'__name__': 'arabic_text'}
+exec(compile(open(os.path.join(root, 'Tests', 'arabic_text.py'), encoding='utf-8').read(), 'arabic_text.py', 'exec'), ns)
+ar_stored, (ar_rows, ar_bad) = ns['stored'](root), ns['rows'](root)
+
+@test('Arabic: every text a player can see has a Saudi and an Egyptian wording (Resources/Data/Dialect, or "ar" + "eg" in Data/Loc)')
+def _():
+    bad = ar_bad + [ar_stored[k][0] + ': ' + k[:70] for k in ar_stored if ns['esc'](k) not in ar_rows]
+    return not bad, [len(bad)] + bad if bad else bad
+
+@test('Arabic: every English field in the data files has its Arabic one')
+def _():
+    bad = ns['english_only'](root)
+    return not bad, bad
+
+@test('Arabic: no word of the other dialect, no stiff written Arabic, keys and numbers equal, no Latin words')
+def _():
+    bad = ns['lint'](root)
+    return not bad, bad
+
+@test('Arabic: code reads "...Ar" fields only through Loc.Pick / Loc.Of (that is where the dialect comes from)')
+def _():
+    bad = []
+    for p, s in src.items():
+        rel = os.path.relpath(p, A)
+        if 'Testing' in rel or rel.endswith(('Loc.cs', 'CutsceneData.cs')): continue
+        for i, l in enumerate(s.split('\n'), 1):
+            if re.search(r'IsArabic[^;]*\? *[\w.]+(Ar|\.ar)\b(?!Name)', l) and 'Loc.Of' not in l: bad.append(f'{rel}:{i}: {l.strip()[:110]}')
     return not bad, bad
 
 # ---------------------------------------------------------------- report

@@ -34,7 +34,7 @@ public class MultiplayerPanel : MonoBehaviour
     {
         var mp = MultiplayerManager.Instance;
         var kb = Keyboard.current;
-        GuiHost.Show(ref gui, gameObject, Draw, IsOpen || ChatOpen || NetSession.IsOnline);
+        GuiHost.Show(ref gui, gameObject, Draw, IsOpen || ChatOpen || NetSession.IsOnline || (GameMenu.Instance != null && GameMenu.Instance.CodePageOpen));   // the code page takes typed characters
         if (mp == null || kb == null) return;
         if (!NetSession.Backend.Available) { if (IsOpen) Close(); return; }   // release builds without Netcode: no co-op UI at all
         bool otherUI = UIManager.Instance != null && UIManager.Instance.IsUIOpened && !holdingUI;
@@ -59,7 +59,8 @@ public class MultiplayerPanel : MonoBehaviour
             if (kb.escapeKey.wasPressedThisFrame && Time.frameCount != openedFrame) Close();
             return;
         }
-        if (enterPressed && NetSession.IsOnline && !otherUI && Time.timeScale > 0f && Vehicle.Current == null) OpenChat();
+        if (enterPressed && NetSession.IsOnline && !otherUI && Time.timeScale > 0f && Vehicle.Current == null
+            && !BuildMode.IsOpen && !IrrigationPlanner.IsOpen && !CraftPage.IsOpen) OpenChat();   // Enter places a part there
     }
 
     // ------------------------------------------------------------ open / close
@@ -268,7 +269,7 @@ public class MultiplayerPanel : MonoBehaviour
         }
         else
         {
-            string role = NetSession.IsHost && mp.IsOnlineSession ? Mp.Tr("Join code") + ":  <size=140%><b>" + JoinCodes.Pretty(mp.JoinCode) + "</b></size>"
+            string role = NetSession.IsHost && mp.JoinCode.Length > 0 ? Mp.Tr("Join code") + ":  <size=140%><b>" + JoinCodes.Pretty(mp.JoinCode) + "</b></size>"
                         : NetSession.IsHost ? Mp.Tr("You are hosting - friends join with your IP address") + (string.IsNullOrEmpty(lanAddress) ? "" : "  " + lanAddress)
                                             : Mp.Tr("You are visiting a friend's farm");
             GUI.Label(R(x, cy, w, 48f), role, label); cy += line * 1.3f;
@@ -390,6 +391,16 @@ public class MultiplayerPanel : MonoBehaviour
     /// <summary>This PC's LAN address to tell friends (first IPv4 that isn't loopback).</summary>
     public static string LanAddress()
     {
+        try
+        {   // which network card leads out: nothing is sent (works on phones too, where the host name gives only loopback)
+            using (var s = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetwork, System.Net.Sockets.SocketType.Dgram, System.Net.Sockets.ProtocolType.Udp))
+            {
+                s.Connect("192.0.2.1", 9);
+                var e = s.LocalEndPoint as System.Net.IPEndPoint;
+                if (e != null && !System.Net.IPAddress.IsLoopback(e.Address) && !e.Address.Equals(System.Net.IPAddress.Any)) return e.Address.ToString();
+            }
+        }
+        catch (System.Exception) { }
         try
         {
             foreach (var a in System.Net.Dns.GetHostEntry(System.Net.Dns.GetHostName()).AddressList)

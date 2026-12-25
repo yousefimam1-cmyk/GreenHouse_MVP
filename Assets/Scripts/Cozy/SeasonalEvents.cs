@@ -124,13 +124,13 @@ public class SeasonalEvents : MonoBehaviour
         var eco = EconomyManager.Instance;
         if (e.id == "eid" && eco != null)
         {
-            eco.AddMoney(300); eco.AddFeed(5f);
-            CozyFx.Alert(Loc.Display(Loc.Raw("Eid gift (eidiya)") + ": +300 " + Loc.Raw("SAR") + ", " + Loc.Raw("Feed") + " +5"));
+            int gift = Prices.Reward(300); eco.AddMoney(gift); eco.AddFeed(5f);
+            CozyFx.Alert(Loc.Display(Loc.Raw("Eid gift (eidiya)") + ": +" + gift.ToString("N0") + " " + Loc.Raw("SAR") + ", " + Loc.Raw("Feed") + " +5"));
         }
         else if (e.id == "national" && eco != null)
         {
-            eco.AddMoney(250);
-            CozyFx.Alert(Loc.Display(Loc.Raw("National Day celebration bonus") + ": +250 " + Loc.Raw("SAR")));
+            int bonus = Prices.Reward(250); eco.AddMoney(bonus);
+            CozyFx.Alert(Loc.Display(Loc.Raw("National Day celebration bonus") + ": +" + bonus.ToString("N0") + " " + Loc.Raw("SAR")));
         }
         else if (e.id == "dates" && MarketManager.Instance != null && eco != null && eco.Good("dates") != null)
         {
@@ -258,10 +258,19 @@ public class SeasonalEvents : MonoBehaviour
     {
         var go = new GameObject("Banner"); go.transform.SetParent(parent, false); go.transform.position = Build.OnGround(pos);
         var pole = Build.Mat(new Color(0.85f, 0.85f, 0.85f), 0.4f);
-        Build.Part(PrimitiveType.Cylinder, go.transform, new Vector3(-2.2f, 2f, 0), new Vector3(0.08f, 2f, 0.08f), pole);
-        Build.Part(PrimitiveType.Cylinder, go.transform, new Vector3(2.2f, 2f, 0), new Vector3(0.08f, 2f, 0.08f), pole);
-        Build.Part(PrimitiveType.Cube, go.transform, new Vector3(0, 3.5f, 0), new Vector3(4.4f, 0.8f, 0.04f), Build.Mat(color, 0.3f), "Cloth");
-        CozyFx.Label(go.transform, new Vector3(0, 4.4f, 0), key, 3f, Color.white);
+        // two tall poles, a sagging string of small flags high over the way, and the festival's name on a narrow cloth
+        // (a 4.4 m cloth at eye level was a wall in front of the market)
+        foreach (float x in new[] { -4.2f, 4.2f }) Build.Part(PrimitiveType.Cylinder, go.transform, new Vector3(x, 2.6f, 0), new Vector3(0.09f, 2.6f, 0.09f), pole);
+        Material cloth = Build.Mat(color, 0.15f), light = Build.Mat(Color.Lerp(color, new Color(0.96f, 0.9f, 0.76f), 0.75f), 0.15f);
+        for (int i = 0; i < 20; i++)
+        {
+            float t = (i + 0.5f) / 20f, x = Mathf.Lerp(-4.2f, 4.2f, t), y = 5f - 0.6f * 4f * t * (1f - t);
+            if (Mathf.Abs(x) < 1.35f) continue;
+            var flag = Build.Part(PrimitiveType.Cube, go.transform, new Vector3(x, y - 0.16f, 0), new Vector3(0.2f, 0.2f, 0.015f), i % 2 == 0 ? cloth : light, "Flag");
+            if (flag != null) flag.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+        }
+        Build.Part(PrimitiveType.Cube, go.transform, new Vector3(0, 4.2f, 0), new Vector3(2.5f, 0.42f, 0.03f), cloth, "Cloth");
+        CozyFx.Label(go.transform, new Vector3(0, 4.75f, 0), key, 2.2f, Color.white);
     }
 
     // ---------------- date palms ----------------

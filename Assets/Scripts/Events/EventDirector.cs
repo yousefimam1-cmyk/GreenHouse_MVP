@@ -79,7 +79,7 @@ public class EventDirector : MonoBehaviour
             id = "pesticide", category = "Supplies",
             name = () => FinText.R("Locust pesticide"),
             detail = () => Instance != null ? "(" + Instance.Pesticide + ")" : "",
-            price = () => 350,
+            price = () => Prices.Int("locust", 350),
             onBought = () => { if (Instance != null) { Instance.Pesticide++; Instance.Save(); } }
         });
         if (!HudLines.Status.Contains(Line)) HudLines.Status.Add(Line);
@@ -448,7 +448,7 @@ public class EventDirector : MonoBehaviour
         return "<color=#FFB347>" + Loc.Display(s) + "</color>";
     }
 
-    private static string Txt(string en, string ar) => Loc.IsArabic && !string.IsNullOrEmpty(ar) ? ar : (en ?? "");
+    private static string Txt(string en, string ar) => Loc.Pick((en ?? ""), ar);
 
     private void OnNewGame()
     {

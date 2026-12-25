@@ -166,7 +166,7 @@ def ui_error(): t = T(.22); return edge(norm(np.sin(2 * np.pi * 147 * t) * np.ex
 def interact(): return edge(norm(wood(440, 45) , peak=.4), .001, .04)
 def harvest(): return strum([293.66, 440, 587.33], .06, .42)
 
-LOOPS = [wind, palms, crickets, frogs, water, rain, murmur, engine_tractor, engine_truck]
+LOOPS = [wind, palms, crickets, frogs, water, rain, murmur]
 SHOTS = [cow, sheep, goat, camel, donkey, chicken, rooster, dog, dig, pour, brush, cut, thump, coins, ui_move, ui_click, ui_back, ui_open, ui_error, interact, harvest]
 GROUNDS = ['sand', 'soil', 'straw', 'gravel', 'stone', 'grass']
 NAMES = {f: n for f, n in zip((cow, sheep, goat, camel), ('cow', 'sheep', 'goat', 'camel'))}

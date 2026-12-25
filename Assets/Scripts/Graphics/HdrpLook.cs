@@ -37,13 +37,13 @@ public class HdrpLook : MonoBehaviour
     public static HdrpLook Instance { get; private set; }
     public const float FogMaxHeight = 250f, MinFogDistance = 25f, MaxFogDistance = 6000f;
     /// <summary>Day exposure a touch brighter than the URP calibration (HDRP's sky ambient is darker than URP's flat ambient).</summary>
-    public const float DayLiftEV = 0.1f;   // the gradient sky now lights the shadows (dynamic sky ambient), so the sun needs less
+    public const float DayLiftEV = 0.25f;   // the gradient sky now lights the shadows (dynamic sky ambient), so the sun needs less
     /// <summary>Night / bad weather: exposure follows this fraction of the light drop, at most MaxNightLiftEV (the floor).</summary>
     public const float NightAdapt = 0.55f, MaxNightLiftEV = 1.9f;
     /// <summary>Hard range of the exposure (EV100) whatever the sun: covers the legacy 1-lux scale and a physical 100 000 lux sun.</summary>
     public const float MinExposureEV = -8f, MaxExposureEV = 16f;
     /// <summary>Indirect diffuse (sky ambient) multiplier at clear noon and at night.</summary>
-    public const float AmbientDay = 1f, AmbientNight = 1.1f;   // 1.25 turned the whole frame white at full sun on the software renderer: keep 1
+    public const float AmbientDay = 1.15f, AmbientNight = 1.2f;   // 1.25 turned the whole frame white at full sun on the software renderer: keep 1
 
     /// <summary>The scene sun's intensity at clear noon (DayNightCycle / WorldClock record it): 1 on the legacy scale, ~100000 lux physical.</summary>
     public static float SunReference { get; private set; } = 1f;
@@ -108,7 +108,13 @@ public class HdrpLook : MonoBehaviour
     private static void ResetStatics() { Instance = null; HdrpSettings.Current = new HdrpSettings(); SunReference = 1f; LightLevel = 0f; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    private static void Boot() => Ensure();
+    private static void Boot()
+    {
+        Ensure();
+        // the pipeline (and its default sky) is made just before the first picture: put ours in before anything is drawn
+        RenderPipelineManager.activeRenderPipelineCreated -= OnPipeline; RenderPipelineManager.activeRenderPipelineCreated += OnPipeline;
+    }
+    private static void OnPipeline() { if (Instance != null) Instance.OwnDefaults(); }
 
     /// <summary>Create the environment once (survives scene loads; the menu gets the same sky and exposure).</summary>
     public static HdrpLook Ensure()
@@ -151,6 +157,12 @@ public class HdrpLook : MonoBehaviour
         clouds.cloudPreset = VolumetricClouds.CloudPresets.Sparse;
         clouds.densityMultiplier.overrideState = true; clouds.shapeFactor.overrideState = true; clouds.erosionFactor.overrideState = true;
         clouds.shapeScale.overrideState = true; clouds.erosionScale.overrideState = true;
+        // white by day: more sun on them, less of the (ground-brown) ambient from below; fewer and thinner
+        clouds.sunLightDimmer.Override(2.2f); clouds.ambientLightProbeDimmer.Override(1f);
+        clouds.densityMultiplier.Override(0.3f);
+        // the preset's height and curves are only used when marked too: high fair-weather clouds, not heavy ones at 1200 m
+        clouds.bottomAltitude.overrideState = true; clouds.altitudeRange.overrideState = true;
+        clouds.densityCurve.overrideState = true; clouds.erosionCurve.overrideState = true; clouds.ambientOcclusionCurve.overrideState = true;
 
         fog = profile.Add<Fog>(true);
         fog.enabled.Override(true);
@@ -186,14 +198,34 @@ public class HdrpLook : MonoBehaviour
 
         Environment.sharedProfile = profile;
         ApplyPreset(true);
+        OwnDefaults();
     }
+
+    /// <summary>
+    /// HDRP's built-in default volume profile holds a photo sky in real lux. Any camera or frame that is not yet inside our
+    /// volume (a new camera, a scene that is loading) was lit by it: an ambient probe of 429 to 493 instead of 0.07, a white
+    /// picture. Our own environment is now the default as well, so there is nothing else to fall back to.
+    /// </summary>
+    private void OwnDefaults()
+    {
+        if (Environment == null || Environment.sharedProfile == null) return;
+        try
+        {
+            var vm = VolumeManager.instance;
+            if (vm == null || !vm.isInitialized) { defaultsAt = -1f; return; }
+            vm.SetCustomDefaultProfiles(new System.Collections.Generic.List<VolumeProfile> { Environment.sharedProfile });
+            defaultsAt = Time.unscaledTime; defaultsEV = TargetExposureEV;
+        }
+        catch (System.Exception e) { defaultsAt = Time.unscaledTime; Debug.LogWarning("[HdrpLook] default profile: " + e.Message); }
+    }
+    private float defaultsAt = -1f, defaultsEV;
 
     /// <summary>Feature switches for the current preset (cheap; called when the preset or Settings change).</summary>
     public void ApplyPreset(bool force = false)
     {
         int p = GraphicsEnhancer.Preset;
         if (p == lastPreset && !force && !settingsDirty) return;
-        lastPreset = p; settingsDirty = false;
+        lastPreset = p; settingsDirty = false; defaultsAt = -1f;   // a quality change makes a new pipeline, with HDRP's defaults again
         if (clouds != null) clouds.enable.Override(p >= GraphicsEnhancer.PresetMedium);
         if (fog != null) fog.enableVolumetricFog.Override(p >= GraphicsEnhancer.PresetHigh);
         if (ssao != null) ssao.active = p >= GraphicsEnhancer.PresetMedium && GameSettings.AmbientOcclusion;
@@ -218,7 +250,10 @@ public class HdrpLook : MonoBehaviour
         SyncFog();
         SyncExposure();
         if (bakedChecks < 5 || Time.frameCount % 240 == 0) { bakedChecks++; DropBakedLighting(); }   // the getter makes an array: not every frame
+        // the defaults are a copy: made again when HDRP was not ready yet, and now and then as the light changes
+        if (defaultsAt < 0f || (Time.unscaledTime - defaultsAt > 5f && Mathf.Abs(defaultsEV - TargetExposureEV) > 0.25f)) OwnDefaults();
         GuardAmbient();
+        GroundLook.SyncAmbient();
     }
 
     /// <summary>Baked light probes and lightmaps (from before HDRP, baked at noon) light meshes the same day and night. None are kept.</summary>
@@ -228,8 +263,16 @@ public class HdrpLook : MonoBehaviour
         if (LightmapSettings.lightmaps != null && LightmapSettings.lightmaps.Length > 0) LightmapSettings.lightmaps = new LightmapData[0];
     }
 
+    /// <summary>Pictures drawn in a row with a believable sky light. The loading screen stays up until there are a few (SkyReady):
+    /// the first pictures of a session are lit by HDRP's own default sky and were flat grey-white on the title.</summary>
+    public int GoodFrames { get; private set; }
+    public static bool SkyReady => Instance == null || !Rp.IsHdrp || Instance.GoodFrames >= 6;
+    /// <summary>A new picture is coming up behind the loading screen (start, scene load): count again.</summary>
+    public static void WaitForSky() { if (Instance != null) Instance.GoodFrames = 0; }
     /// <summary>Times the ambient guard had to act (tests, diagnostics).</summary>
     public int AmbientHeals { get; private set; }
+    /// <summary>Times the ambient probe read zero under a bright sky (diagnostics).</summary>
+    public int AmbientDead { get; private set; }
     private int reEnableIn, guardQuiet, lowHeals, bakedChecks;
     /// <summary>Frames the guard waits after a repair before it looks again (HDRP needs a few frames to make the new probe; without
     /// the wait the guard re-registered the volume up to 27 times in the first second after loading).</summary>
@@ -257,8 +300,10 @@ public class HdrpLook : MonoBehaviour
         // under a bright sky means HDRP has not written its own yet: re-register too, a few times at most.
         bool dead = l0 < sky * 0.02f && sky > 0.01f;
         if (!dead) lowHeals = 0;
-        if (dead && lowHeals < 3) { lowHeals++; Environment.enabled = false; reEnableIn = 2; return; }
-        if (!AmbientIsBroken(l0, sky)) return;
+        if (dead && lowHeals < 3) { lowHeals++; AmbientDead++; }   // counted only: switching the volume off here showed HDRP's defaults for 2 frames (a suspect for the single black frames)
+        bool drawn = OnDemandRendering.willCurrentFrameRender;
+        if (!AmbientIsBroken(l0, sky)) { if (!drawn) return; GoodFrames = dead && lowHeals < 3 ? 0 : GoodFrames + 1; return; }
+        GoodFrames = 0;
         Environment.enabled = false; reEnableIn = 2; AmbientHeals++;
         Debug.LogWarning("[HdrpLook] ambient probe " + l0.ToString("F1") + " for a sky of " + sky.ToString("F2") + ": environment volume re-registered (" + AmbientHeals + ")");
     }
@@ -268,6 +313,7 @@ public class HdrpLook : MonoBehaviour
     {
         if (exposure != null) { exposure.mode.Override(ExposureMode.Fixed); exposure.fixedExposure.Override(TargetExposureEV); }
         if (indirect != null) indirect.indirectDiffuseLightingMultiplier.Override(TargetAmbient);
+        if (clouds != null) clouds.sunLightDimmer.Override(Mathf.Lerp(0.6f, 2.2f, Mathf.Clamp01(CurrentSun() / Mathf.Max(1e-4f, SunReference) * 1.4f - 0.15f)));   // white by day, dim grey under the moon
         SyncSky();
     }
 
@@ -299,7 +345,7 @@ public class HdrpLook : MonoBehaviour
         float d = Mathf.Max(1e-5f, RenderSettings.fogDensity);
         fog.meanFreePath.Override(Mathf.Clamp(FogReach / d, MinFogDistance, MaxFogDistance));
         Color c = RenderSettings.fogColor; float mx = Mathf.Max(0.001f, Mathf.Max(c.r, Mathf.Max(c.g, c.b)));
-        fog.tint.Override(Color.Lerp(Color.white, new Color(c.r / mx, c.g / mx, c.b / mx), 0.6f));   // hue of the weather's fog, brightness of the sky
+        fog.tint.Override(Color.Lerp(Color.white, new Color(c.r / mx, c.g / mx, c.b / mx), 0.4f) * 1.2f);   // hue of the weather's fog, brightness of the sky
     }
 
     /// <summary>Directional shadow map resolution for the sun (Settings > Shadow quality); ignored when the HDRP API differs.</summary>

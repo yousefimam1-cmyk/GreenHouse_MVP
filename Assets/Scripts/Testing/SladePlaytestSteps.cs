@@ -16,6 +16,7 @@ public partial class SladePlaytest
             case "look": yield return Step("look", 300f, LookBody()); break;
             case "lookdiag":   // what materials, lights and volumes really are (look_*.txt) + lighting A/B pictures
                 yield return Step("lookdiag_title", 420f, LookDiagTitle()); yield return Step("main_menu", 120f, MainMenuBody()); yield return NewFarm("najd", false); yield return Step("lookdiag", 900f, LookDiagBody()); break;
+            case "grounddiag": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("grounddiag", 900f, GroundDiagBody()); break;
             case "loaddiag2": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("loaddiag2", 1500f, LoadDiag2Body()); break;
             case "loaddiag3": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("loaddiag3", 900f, LoadDiag3Body()); break;
             case "loaddiag4": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("loaddiag4", 900f, LoadDiag4Body()); break;
@@ -31,6 +32,8 @@ public partial class SladePlaytest
             case "ui":         // shop, panels, every farm tab, every settings page, the other language
                 yield return ToMainMenu(true); yield return NewFarm("najd", false); yield return Shop(); yield return Panels(); yield return MenuPagesAll();
                 yield return Step("other_language", 600f, LanguageBody()); break;
+            case "ui_delta":   // the same pages on the Egypt map (Arabic there is Egyptian)
+                Dlc.Provider = id => true; yield return ToMainMenu(true); yield return NewFarm("nile_delta", false); yield return Shop(); yield return Panels(); yield return MenuPagesAll(); break;
             case "world":      // animals, day / night, weather, places, object checks
                 yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("animals", 420f, AnimalBody());
                 yield return Step("day_night", 400f, NightBody()); yield return Step("weather", 420f, WeatherBody()); yield return Step("places", 1200f, PlacesBody()); break;
@@ -42,14 +45,25 @@ public partial class SladePlaytest
                 yield return Step("first_day_card", 120f, CardBody()); yield return Clips(s); break;
             case "load_save": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("start_the_well", 240f, WellBody()); yield return Step("load_and_save", 1500f, LoadSaveBody()); break;
             case "first_hour": yield return ToMainMenu(false); yield return FirstHour(60f); break;
-            case "cars": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("car_park", 1500f, CarParkBody()); break;
+            case "fields": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("field_chain", 2400f, FieldsBody()); break;
+            case "combine": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("combine_field", 900f, CombineBody()); break;
+            case "cars": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("combine_field", 900f, CombineBody()); yield return Step("car_park", 1500f, CarParkBody()); break;
+            case "people": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("people_close", 1500f, PeopleBody()); yield return Step("villagers", 500f, VillagersBody("old_village")); yield return Step("townspeople", 500f, VillagersBody("town")); break;
+            case "people_delta": Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm("nile_delta", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("people_close", 1500f, PeopleBody()); yield return Step("villagers", 500f, VillagersBody("ezba")); yield return Step("village_souq", 500f, VillagersBody("village")); yield return Step("townspeople", 500f, VillagersBody("town")); break;
             case "vehicles": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Vehicles(false); break;
             case "tour": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return TourAll(); break;
             case "tour_delta": Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm("nile_delta", false); yield return Step("first_day_card", 120f, CardBody()); yield return TourAll(); break;
+            case "animals": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("animals", 1500f, AnimalsBody(false)); break;
+            case "animals_delta": Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm("nile_delta", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("animals_delta", 1500f, AnimalsBody(true)); break;
+            case "sponsors": case "sponsors_delta": if (s == "sponsors_delta") Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm(s == "sponsors" ? "najd" : "nile_delta", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("sponsor_places", 1500f, SponsorBody()); break;
             case "storm": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("storm_and_rain", 700f, StormBody()); break;
+            case "fx": case "fx_black": case "fx_black_a": case "fx_black_b": case "fx_black_c": case "fx_black_d": case "fx_black_e": case "fx_black_f": case "fx_black_g": case "fx_black_h": case "fx_delta":   // weather and effects close up; black frames counted with effects on and off
+                Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm(s == "fx_delta" ? "nile_delta" : "najd", false); yield return Step("first_day_card", 120f, CardBody());
+                yield return Step(s, 1500f, s == "fx" ? FxBody() : s.StartsWith("fx_black") ? FxBlackBody() : FxDeltaBody()); break;
             case "night": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("night", 700f, NightWalkBody()); break;
-            case "build": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("build_a_house", 1200f, BuildBody()); break;
+            case "build": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("build_a_house", 1200f, BuildBody()); yield return Step("sample_houses", 500f, HousesBody()); break;
             case "craft": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("gather_and_craft", 1200f, CraftBody()); break;
+            case "coop_host": case "coop_guest": yield return Coop(s.Substring(5)); break;   // started in pairs by Tests/playtest/coop.sh
             default: AddIssue("rig", "unknown scenario " + s); break;
         }
     }
@@ -262,6 +276,7 @@ public partial class SladePlaytest
     {
         if (GameMenu.Instance.PageName == "Title") yield return Press(Key.Enter);
         yield return WaitPage("Root");
+        if (lang != "ar" && Loc.IsArabic) { yield return Tap(Key.L); if (Loc.IsArabic) Loc.SetLanguage(Language.English); }   // the game starts in Arabic
         if (lang == "ar" && !Loc.IsArabic) { yield return Tap(Key.L); if (!Loc.IsArabic) { Note("key L does not work in the main menu"); Loc.SetLanguage(Language.Arabic); } }
         yield return Real(1f); yield return Shot("main_menu");
     }

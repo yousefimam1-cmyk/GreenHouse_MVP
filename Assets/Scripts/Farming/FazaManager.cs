@@ -42,7 +42,7 @@ public class FazaManager : MonoBehaviour
     private static readonly Func<string> Line = () => Instance != null ? Instance.hud : null;
 
     private static WorldClock Clock => WorldClock.Instance;
-    private static string T(string en, string ar) => Loc.IsArabic && !string.IsNullOrEmpty(ar) ? ar : en;
+    private static string T(string en, string ar) => Loc.Pick(en, ar);
 
     private void Awake()
     {
@@ -106,7 +106,7 @@ public class FazaManager : MonoBehaviour
         }
     }
     public List<string> Owed => new List<string>(SaveData.GetString(K + "owed", "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
-    public int Food => GuestCount * Data.foodPerGuest;
+    public int Food => Prices.Cost(GuestCount * Data.foodPerGuest);
 
     /// <summary>English Loc key why nobody can be called now, or null.</summary>
     public string BlockReason()

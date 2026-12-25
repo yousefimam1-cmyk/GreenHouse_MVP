@@ -17,6 +17,8 @@ public class TownWalker : MonoBehaviour
     public float Travelled => citizen != null ? citizen.travelled : 0f;
     public bool Visible { get; private set; } = true;
     public int Greetings { get; private set; }
+    /// <summary>Outside the paved town: stand on the ground under the feet.</summary>
+    public bool onGround; private Vector3 groundAt = new Vector3(0f, -9999f, 0f); private float groundY;
     private Transform root; private float lift, greetAt = -100f, look; private Vector3 aside;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -36,7 +38,9 @@ public class TownWalker : MonoBehaviour
     private void Place()
     {
         Vector3 p = root.TransformPoint(citizen.pos); p.y += citizen.Sitting ? 0f : lift;
-        transform.position = p + aside;
+        p += aside;
+        if (onGround) { if ((p.x - groundAt.x) * (p.x - groundAt.x) + (p.z - groundAt.z) * (p.z - groundAt.z) > 0.04f) { groundAt = p; groundY = Build.GroundNear(p + Vector3.up).y; } p.y = Mathf.MoveTowards(transform.position.y, groundY, Mathf.Max(0.02f, Time.deltaTime)); if (Mathf.Abs(p.y - groundY) > 1f) p.y = groundY; }
+        transform.position = p;
     }
 
     private void Update()
@@ -55,7 +59,7 @@ public class TownWalker : MonoBehaviour
             if (m < GreetDistance)
             {
                 look = 1f;
-                if (Time.time - greetAt > GreetAgain) { greetAt = Time.time; Greetings++; WorldBark.Say(transform, WorldBark.Greeting(citizen.id, citizen.female)); }
+                if (Time.time - greetAt > GreetAgain) { greetAt = Time.time; Greetings++; WorldBark.Say(transform, WorldBark.Greeting(citizen.id, citizen.female)); PersonFace.Speak(gameObject, 2.2f); }
                 if (m < 0.9f && m > 0.01f) want = -d / m * (0.9f - m);     // makes room instead of being walked through
             }
             if (look > 0f && m > 0.01f && !citizen.moving && !citizen.Sitting) yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
@@ -64,7 +68,7 @@ public class TownWalker : MonoBehaviour
         aside = Vector3.MoveTowards(aside, want, dt * 1.6f);
         Place();
         transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.Euler(0f, yaw, 0f), 300f * dt);
-        if (citizen.moving) actor.Play("walking", "walk", "run");
+        if (citizen.moving) { actor.Play("walking", "walk", "run"); if (actor.Person != null) actor.Person.Pace(citizen.speed); }
         else if (citizen.Sitting) actor.Play("sit", "idle");
         else if (look > 0.6f && Time.time - greetAt < 1.6f) actor.Play("emote-yes", "interact-right", "idle");
         else actor.Play("idle");

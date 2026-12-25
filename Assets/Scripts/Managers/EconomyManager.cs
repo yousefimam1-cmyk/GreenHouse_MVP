@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-[Serializable] public class GoodDef { public string id, nameEn, nameAr, unitEn, unitAr; public int price; public float weight = 1f; /* made by hand (Crafting): a steady price, no rival farmers */ public bool handmade; }
-[Serializable] public class AnimalDef { public string id, nameEn, nameAr, product; public int price, max = 6; public float amount = 1f, interval = 60f, feedPerCycle = 1f; }
+[Serializable] public class GoodDef { public string id, nameEn, nameAr, unitEn, unitAr; public float price; public float weight = 1f; /* made by hand (Crafting): a steady price, no rival farmers */ public bool handmade; }
+[Serializable] public class AnimalDef { public string id, nameEn, nameAr, product; public int price, max = 6; public float amount = 1f, interval = 60f, feedPerCycle = 1f; /* maps where it is sold (empty = all) */ public string[] regions; }
 [Serializable] public class FeedDef { public string nameEn, nameAr; public int price = 200; public float units = 10f; }
 [Serializable] public class FieldCropDef
 {
@@ -24,10 +24,10 @@ public class EconomyManager : MonoBehaviour
 {
     public static EconomyManager Instance;
 
-    private static readonly float[] CapacityLevels = { 150f, 300f, 500f };
-    private static readonly int[] CapacityCosts = { 1500, 3500 };
+    private static readonly float[] CapacityLevels = { 1500f, 3000f, 5000f };
+    private static readonly int[] CapacityCosts = { 6500, 14000 };
     private static readonly float[] GrowthLevels = { 1f, 1.35f, 1.7f, 2.1f };
-    private static readonly int[] GrowthCosts = { 800, 2000, 4500 };
+    private static readonly int[] GrowthCosts = { 4500, 12000, 28000 };
 
     public EconomyFile Data { get; private set; }
     public int Money { get; private set; }
@@ -39,16 +39,17 @@ public class EconomyManager : MonoBehaviour
     private readonly Dictionary<string, int> animalsOwned = new Dictionary<string, int>();
     private readonly Dictionary<string, int> seeds = new Dictionary<string, int>();
 
-    public float TruckCapacity => CapacityLevels[Mathf.Clamp(CapacityLevel, 0, CapacityLevels.Length - 1)] + (StoryManager.Skill("bigload") ? 30f : 0f);
+    public float TruckCapacity => CapacityLevels[Mathf.Clamp(CapacityLevel, 0, CapacityLevels.Length - 1)] + (StoryManager.Skill("bigload") ? 300f : 0f);
     public static float GrowthSpeed => Instance == null ? 1f : GrowthLevels[Mathf.Clamp(Instance.GrowthLevel, 0, GrowthLevels.Length - 1)];
-    public int NextCapacityCost => CapacityLevel < CapacityCosts.Length ? CapacityCosts[CapacityLevel] : -1;
-    public int NextGrowthCost => GrowthLevel < GrowthCosts.Length ? GrowthCosts[GrowthLevel] : -1;
+    public int NextCapacityCost => CapacityLevel < CapacityCosts.Length ? Prices.Int("truck." + CapacityLevel, CapacityCosts[CapacityLevel]) : -1;
+    public int NextGrowthCost => GrowthLevel < GrowthCosts.Length ? Prices.Int("grow." + GrowthLevel, GrowthCosts[GrowthLevel]) : -1;
 
     private void Awake()
     {
         Instance = this;
         LoadData();
-        Money = SaveData.GetInt("mazraa.money", 500);
+        Prices.Refresh();
+        Money = SaveData.GetInt("mazraa.money", Prices.Money.startNew);
         Feed = SaveData.GetFloat("mazraa.feed", 5f);
         CapacityLevel = SaveData.GetInt("mazraa.capLevel", 0);
         GrowthLevel = SaveData.GetInt("mazraa.growLevel", 0);
@@ -75,6 +76,26 @@ public class EconomyManager : MonoBehaviour
             Data.animals = Merge(Data.animals, pack.animals, a => a.id);
             Data.fieldCrops = Merge(Data.fieldCrops, pack.fieldCrops, c => c.id);
         }
+        BindPrices();
+    }
+
+    /// <summary>Real prices and names of this map (Data/Realism/prices.json).</summary>
+    private void BindPrices()
+    {
+        Prices.Bind("goods", Data.goods, g => g.price, (g, v) => g.price = v, g => "good." + g.id);
+        Prices.Bind("animals", Data.animals, a => a.price, (a, v) => a.price = Mathf.RoundToInt(v), a => "animal." + a.id);
+        Prices.Bind("seeds", Data.fieldCrops, c => c.seedPrice, (c, v) => c.seedPrice = Mathf.RoundToInt(v), c => "seed." + c.id);
+        Prices.Bind("feed", new[] { Data.feed }, f => f.price, (f, v) => f.price = Mathf.RoundToInt(v), f => "feed");
+        var goods = Data.goods; var animals = Data.animals; var crops = Data.fieldCrops;
+        var gEn = Array.ConvertAll(goods, g => g.nameEn); var gAr = Array.ConvertAll(goods, g => g.nameAr);
+        var aEn = Array.ConvertAll(animals, a => a.nameEn); var aAr = Array.ConvertAll(animals, a => a.nameAr);
+        var cAr = Array.ConvertAll(crops, c => c.nameAr);
+        Prices.Bind("names", () =>
+        {
+            for (int i = 0; i < goods.Length; i++) { goods[i].nameEn = Prices.Name("good." + goods[i].id, false, gEn[i]); goods[i].nameAr = Prices.Name("good." + goods[i].id, true, gAr[i]); }
+            for (int i = 0; i < animals.Length; i++) { animals[i].nameEn = Prices.Name("animal." + animals[i].id, false, aEn[i]); animals[i].nameAr = Prices.Name("animal." + animals[i].id, true, aAr[i]); }
+            for (int i = 0; i < crops.Length; i++) crops[i].nameAr = Prices.Name("good." + crops[i].id, true, cAr[i]);
+        });
     }
 
     private static T[] Merge<T>(T[] baseArr, T[] add, Func<T, string> id)
@@ -108,8 +129,8 @@ public class EconomyManager : MonoBehaviour
         return list;
     }
 
-    /// <summary>False for the produce of a crop that can't be grown on this map (contracts and quests skip it).</summary>
-    public bool GoodAvailable(string goodId) { var c = FieldCrop(goodId); return c == null || Available(c); }
+    /// <summary>False for goods this map does not have (contracts and quests skip them).</summary>
+    public bool GoodAvailable(string goodId) { var c = FieldCrop(goodId); return (c == null || Available(c)) && Prices.Sold("good." + goodId); }
     private void OnDestroy() { if (Instance == this) Instance = null; }
 
     // Greenhouse beds give "crops"; field plots add their own crop good themselves (bed == null).
@@ -145,7 +166,7 @@ public class EconomyManager : MonoBehaviour
 
     /// <summary>Move goods from storage into a cargo dictionary, up to maxWeight. Returns weight moved.</summary>
     /// <summary>Straw that stays at home for mud bricks and thatch when the truck is loaded.</summary>
-    public const float StrawKept = 30f;
+    public const float StrawKept = 60f;
 
     public float LoadInto(Dictionary<string, float> cargo, float maxWeight)
     {
@@ -350,7 +371,7 @@ public class EconomyManager : MonoBehaviour
         if (id == "growth") return NextGrowthCost;
         if (id.StartsWith("seed_")) { var fc = FieldCrop(id.Substring(5)); return fc != null && Available(fc) ? fc.seedPrice : -1; }
         var a = Animal(id);
-        return a != null ? a.price : -1;
+        return a != null && Regions.Allows(a.regions) && Prices.Sold("animal." + id) ? a.price : -1;
     }
 
     /// <summary>Co-op client: show the host's money and storage (not saved; the client's own save is untouched).</summary>
@@ -373,7 +394,7 @@ public class EconomyManager : MonoBehaviour
 
     public void ResetAll()
     {
-        Money = 500; Feed = 5f; CapacityLevel = 0; GrowthLevel = 0;
+        Money = Prices.Money.startNew; Feed = 5f; CapacityLevel = 0; GrowthLevel = 0;
         foreach (var g in Data.goods) storage[g.id] = 0f;
         foreach (var a in Data.animals) animalsOwned[a.id] = 0;
         foreach (var c in Data.fieldCrops) seeds[c.id] = c.id == "wheat" ? 2 : 0;
@@ -397,12 +418,12 @@ public class EconomyManager : MonoBehaviour
         SaveData.Save();
     }
 
-    public static string GoodName(GoodDef g) => g == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(g.nameAr) ? g.nameAr : g.nameEn);
-    public static string Unit(GoodDef g) => g == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(g.unitAr) ? g.unitAr : g.unitEn);
-    public static string AnimalName(AnimalDef a) => a == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(a.nameAr) ? a.nameAr : a.nameEn);
+    public static string GoodName(GoodDef g) => g == null ? "" : Loc.Pick(g.nameEn, g.nameAr);
+    public static string Unit(GoodDef g) => g == null ? "" : Loc.Pick(g.unitEn, g.unitAr);
+    public static string AnimalName(AnimalDef a) => a == null ? "" : Loc.Pick(a.nameEn, a.nameAr);
 }
 
 public static class FieldCropText
 {
-    public static string Name(FieldCropDef c) => c == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(c.nameAr) ? c.nameAr : c.nameEn);
+    public static string Name(FieldCropDef c) => c == null ? "" : Loc.Pick(c.nameEn, c.nameAr);
 }

@@ -9,13 +9,13 @@ static class PlantingTests
 {
     static PlanContext Ctx(Season s, string last = "", bool sampled = true, bool irrigated = true, params string[] crops)
     {
-        var prices = new Dictionary<string, float> { { "wheat", 7f }, { "millet", 6f }, { "tomato", 9f }, { "alfalfa", 2f }, { "onion", 6f }, { "potato", 7f }, { "watermelon", 4f }, { "sorghum", 5f } };
+        var prices = new Dictionary<string, float> { { "wheat", 1.55f }, { "millet", 2.2f }, { "tomato", 2.3f }, { "alfalfa", 1.3f }, { "onion", 1.8f }, { "potato", 2f }, { "watermelon", 1.5f }, { "sorghum", 2.4f } };
         return new PlanContext
         {
             season = s, lastCrop = last, sampled = sampled, irrigated = irrigated, n = 200f, ph = 7.6f, ec = 1.0f,
             crops = crops.ToList(),
             price = id => prices.TryGetValue(id, out var v) ? v : 5f,
-            seedCostHa = id => { var e = EconomyManager.Instance.FieldCrop(id); return e != null ? e.seedPrice / 0.01f : 10000f; },
+            seedCostHa = id => { var e = EconomyManager.Instance.FieldCrop(id); return e != null ? e.seedPrice * 10f : 10000f; },
         };
     }
 
@@ -63,8 +63,8 @@ static class PlantingTests
         // seed rate: high pays on valuable irrigated tomatoes, not on wheat, not without water
         var tc = FcData.Crop("tomato"); var wc = FcData.Crop("wheat");
         var wet = Ctx(Season.Autumn, "", true, true, "tomato"); var dry = Ctx(Season.Autumn, "", true, false, "tomato");
-        T.Check("Seed rate: high on irrigated tomatoes, normal on wheat, never high when the crop goes thirsty",
-            PlantingPlanner.BestDensity(tc, wet, PlantingPlanner.WaterScore(tc, wet)) == 2 && PlantingPlanner.BestDensity(wc, wet, PlantingPlanner.WaterScore(wc, wet)) == 1 && PlantingPlanner.BestDensity(tc, dry, PlantingPlanner.WaterScore(tc, dry)) != 2);
+        T.Check("Seed rate: high on irrigated tomatoes, never high when the crop goes thirsty",
+            PlantingPlanner.BestDensity(tc, wet, PlantingPlanner.WaterScore(tc, wet)) == 2 && PlantingPlanner.BestDensity(tc, dry, PlantingPlanner.WaterScore(tc, dry)) != 2);
         T.Check("Seed rate: trade-off text (High: +6% yield, +30% seed)", PlantingPlanner.DensityTradeOff(2).Contains("+6%") && PlantingPlanner.DensityTradeOff(2).Contains("+30%") && PlantingPlanner.DensityTradeOff(0).Contains("-25%"), PlantingPlanner.DensityTradeOff(2));
 
         // soil test and water

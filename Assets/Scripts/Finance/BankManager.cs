@@ -12,10 +12,11 @@ public class BankManager : MonoBehaviour
 {
     public static BankManager Instance;
 
-    public static readonly int[] LoanSizes = { 10000, 25000, 50000 };
-    public const float DailyInterest = 0.015f;     // 1.5% per in-game day
+    /// <summary>Small, middle and large farm loan of this map (Najd: development fund, no interest; Delta: 5% a year farm loan).</summary>
+    public static int[] LoanSizes => Prices.Money.loans != null && Prices.Money.loans.Length == 3 ? Prices.Money.loans : new[] { 10000, 25000, 50000 };
+    public static float DailyInterest => Prices.Money.interest;   // per in-game day (20 days are a year)
     public const float AutoRepayShare = 0.1f;      // auto-repay pays 10% of the debt (min 500) each morning
-    public const int RepayChunk = 5000;
+    public static int RepayChunk => LoanSizes[0] / 5;
 
     public int Debt { get; private set; }
     public bool AutoRepay { get; private set; }
@@ -30,7 +31,7 @@ public class BankManager : MonoBehaviour
     {
         Instance = this;
         Load();
-        for (int i = 0; i < LoanSizes.Length; i++) RegisterLoan(LoanSizes[i]);
+        for (int i = 0; i < 3; i++) RegisterLoan(i);
         ShopCatalog.Register(new ShopEntry
         {
             id = "bank_repay", category = "Bank",
@@ -58,16 +59,16 @@ public class BankManager : MonoBehaviour
         if (!HudLines.Status.Contains(Line)) HudLines.Status.Add(Line);
     }
 
-    private static void RegisterLoan(int size)
+    private static void RegisterLoan(int step)
     {
         ShopCatalog.Register(new ShopEntry
         {
-            id = "bank_loan_" + (size / 1000) + "k", category = "Bank",
-            name = () => FinText.R("Loan") + " " + FinText.Sar(size),
+            id = "bank_loan_" + (step == 0 ? "10k" : step == 1 ? "25k" : "50k"), category = "Bank",
+            name = () => FinText.R("Loan") + " " + FinText.Sar(LoanSizes[step]),
             detail = () => Instance != null ? "(" + FinText.R("Credit left") + " " + FinText.Sar(Instance.CreditLeft) + ")" : "",
             price = () => 0,
-            blockReason = () => Instance == null ? "Not available" : Instance.LoanBlock(size),
-            onBought = () => { if (Instance != null) Instance.TakeLoan(size); }
+            blockReason = () => Instance == null ? "Not available" : Instance.LoanBlock(LoanSizes[step]),
+            onBought = () => { if (Instance != null) Instance.TakeLoan(LoanSizes[step]); }
         });
     }
 
@@ -96,14 +97,14 @@ public class BankManager : MonoBehaviour
             float v = eco.Money;
             foreach (var g in eco.Data.goods) v += eco.Stored(g.id) * g.price;
             foreach (var a in eco.Data.animals) v += eco.Owned(a.id) * a.price;
-            v += (eco.CapacityLevel + eco.GrowthLevel) * 2000f;
-            if (FarmFields.Instance != null) v += FarmFields.Instance.TotalHectares * 10000f / 36f * 1500f;   // land value: 1,500 SAR per 36 m2 (an old plot)
-            if (GameManager.Instance != null) v += GameManager.Instance.Greenhouses.Count * 10000f;
+            v += (eco.CapacityLevel + eco.GrowthLevel) * Prices.Of("truck.0", 6500f);
+            if (FarmFields.Instance != null) v += FarmFields.Instance.TotalHectares * 10f * Prices.LandScale * Prices.Of("land.dunam", 20000f);
+            if (GameManager.Instance != null) v += GameManager.Instance.Greenhouses.Count * Prices.Reward(10000);
             return Mathf.RoundToInt(v);
         }
     }
 
-    public int CreditLimit => 5000 + Mathf.RoundToInt(Mathf.Max(0, FarmValue - Debt) * 0.8f / 1000f)   /* borrowed cash is not collateral */ * 1000;
+    public int CreditLimit => Prices.Money.loanFloor + Mathf.RoundToInt(Mathf.Max(0, FarmValue - Debt) * 0.8f / 1000f)   /* borrowed cash is not collateral */ * 1000;
     public int CreditLeft => Mathf.Max(0, CreditLimit - Debt);
 
     /// <summary>English key why a loan can't be taken, or null.</summary>
@@ -123,7 +124,7 @@ public class BankManager : MonoBehaviour
         Save();
         using (Ledger.As(Ledger.Loans)) EconomyManager.Instance.AddMoney(size);
         GameEvents.RaiseCustom("takeLoan", 1f);
-        FinText.Alert(FinText.T("Loan approved: {0} SAR. Interest 1.5% a day", size.ToString("N0")));
+        FinText.Alert(FinText.T(DailyInterest > 0f ? "Farm loan approved: {0} SAR. Interest 5% a year" : "Farm loan approved: {0} SAR, without interest", size.ToString("N0")));
         return true;
     }
 

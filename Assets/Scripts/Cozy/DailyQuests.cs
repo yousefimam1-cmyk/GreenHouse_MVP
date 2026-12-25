@@ -126,7 +126,8 @@ public class DailyQuests : MonoBehaviour
             int target = t.min + UnityEngine.Random.Range(0, steps + 1) * Mathf.Max(1, t.step);
             string good = t.goods != null && t.goods.Length > 0 ? t.goods[UnityEngine.Random.Range(0, t.goods.Length)] : null;
             if (good != null && eco != null && !eco.GoodAvailable(good)) { i--; continue; }   // never ask for a crop this map can't grow
-            int reward = t.rewardBase + Mathf.RoundToInt(target * t.rewardPerUnit);
+            if (t.type == "earn") target = Prices.Reward(target);
+            int reward = t.type == "earn" ? Prices.Reward(t.rewardBase) + Mathf.RoundToInt(target * t.rewardPerUnit) : Prices.Reward(t.rewardBase + Mathf.RoundToInt(target * t.rewardPerUnit));
             state.quests.Add(new ActiveQuest { template = t.id, type = t.type, good = good, target = target, reward = reward });
         }
         Save();
@@ -204,7 +205,7 @@ public class DailyQuests : MonoBehaviour
     public string Title(ActiveQuest q)
     {
         var t = Array.Find(templates, x => x.id == q.template);
-        string fmt = t == null ? q.type : (Loc.IsArabic && !string.IsNullOrEmpty(t.titleAr) ? t.titleAr : t.titleEn);
+        string fmt = t == null ? q.type : Loc.Pick(t.titleEn, t.titleAr);
         var g = q.good != null && EconomyManager.Instance != null ? EconomyManager.Instance.Good(q.good) : null;
         return string.Format(fmt, q.target, g != null ? EconomyManager.Unit(g) : "", g != null ? EconomyManager.GoodName(g) : "");
     }

@@ -168,6 +168,9 @@ public class Cropbed : Interactable
     /// <summary>Growth is part of the save: leaving the game does not throw the crop away.</summary>
     public void SaveGrowth() { if (restored) SaveData.SetFloat(GrowthKey, Growth); }
 
+    /// <summary>Co-op guest: the host's growth, when this copy ran ahead or behind.</summary>
+    public void SetRemoteGrowth(float g) { if (!IsActive || Mathf.Abs(g - Growth) < 0.08f) return; Growth = Mathf.Clamp01(g); ApplyGrowthVisual(); }
+
     /// <summary>Hours passed without frames (sleeping).</summary>
     public void Skip(float seconds) => Grow(seconds);
 

@@ -21,22 +21,16 @@ public class FieldCourse
         c.half = (c.turned ? f.width : f.depth) * 0.5f;
         float eff = Mathf.Max(0.8f, width - 0.3f);
         int n = Mathf.Max(1, Mathf.CeilToInt(across / eff - 0.02f));
-        for (int k = 0; k < n; k++)
+        float x0 = n == 1 ? 0f : -across * 0.5f + width * 0.5f, step = n == 1 ? 1f : (across - width) / (n - 1);
+        var wanted = new bool[n];   // every cell with work left belongs to the line nearest to it
+        for (int i = 0; i < f.Cells; i++)
         {
-            float x = n == 1 ? 0f : Mathf.Lerp(-across * 0.5f + width * 0.5f, across * 0.5f - width * 0.5f, k / (float)(n - 1));
-            if (needs == null || c.AnyIn(x, width, needs)) c.offsets.Add(x);
+            if (needs != null && !needs(i)) continue;
+            Vector3 l = f.LocalCellCenter(i);
+            wanted[n == 1 ? 0 : Mathf.Clamp(Mathf.RoundToInt(((c.turned ? l.z : l.x) - x0) / step), 0, n - 1)] = true;
         }
+        for (int k = 0; k < n; k++) if (wanted[k]) c.offsets.Add(x0 + k * step);
         return c;
-    }
-
-    private bool AnyIn(float x, float width, System.Func<int, bool> needs)
-    {
-        for (int i = 0; i < field.Cells; i++)
-        {
-            Vector3 l = field.LocalCellCenter(i);
-            if (Mathf.Abs((turned ? l.z : l.x) - x) <= width * 0.5f + 0.2f && needs(i)) return true;
-        }
-        return false;
     }
 
     public Vector3 World(float across, float along) => field.center + field.Rotation * (turned ? new Vector3(along, 0f, across) : new Vector3(across, 0f, along));
@@ -60,7 +54,7 @@ public class FieldDriver : MonoBehaviour
     public const float LineSpeed = 3.0f, TurnSpeed = 1.9f, BackSpeed = 1.6f;
     private const string Key = "mazraa.fc.driver";
 
-    public enum Step { Approach, Line, Back, Wait }
+    public enum Step { Approach, Line, Back, Wait, Free }
 
     public FarmField Field { get; private set; }
     public FieldTool Tool { get; private set; }
@@ -76,6 +70,8 @@ public class FieldDriver : MonoBehaviour
     private Tractor tractor;
     private FieldCourse course;
     private int line, dir = 1, sweeps, tries;
+    private float stuckSoon;
+    private float bestGap, gapTime, detourSide; private int detours; private bool detour;   // on the way to a line: no progress = back off, then be put there
     private float owed, stuck, waitTimer, stepTime;
     private bool subscribed;
     private readonly HashSet<FieldTool> did = new HashSet<FieldTool>();   // "everything it needs": each job once, never round and round
@@ -157,6 +153,32 @@ public class FieldDriver : MonoBehaviour
         return null;
     }
 
+    /// <summary>What he would do if you left him the tractor here, or None with the field (null = no field near).</summary>
+    public static FieldTool Offer(Tractor t, out FarmField f)
+    {
+        var ff = FarmFields.Instance;
+        f = ff != null && t != null ? ff.FieldAt(t.HitchPoint, 1f) ?? ff.FieldAt(t.transform.position, 14f) : null;
+        if (f == null) return FieldTool.None;
+        var tool = FarmTools.ToolOf(t.ActiveImplement);
+        int left = 0;
+        if (tool != FieldTool.None) FieldWork.Done(f, tool, FcData.Amendment(f.IsJob ? FieldJobs.ProductOf(f) : tool == FieldTool.Sprayer ? ff.SprayProduct : tool == FieldTool.Spreader ? ff.SpreadProduct : ""), out left);
+        return left > 0 ? tool : BestTool(f);
+    }
+
+    /// <summary>J in the tractor: get out, the hired driver goes on with this field.</summary>
+    public static bool TakeOver(Tractor t)
+    {
+        if (Mathf.Abs(t.Speed) > 1.5f) { FcText.Say(FcText.R("Stop first, then hire the driver")); return false; }
+        FarmField f;
+        var tool = Offer(t, out f);
+        if (f == null) { FcText.Say(FcText.R("Drive to a field first, then the driver takes over")); return false; }
+        if (tool == FieldTool.None) { FcText.Say(FcText.R("Nothing to do on this field now")); return false; }
+        t.Exit();
+        string why = Ensure().Hire(f, tool);
+        if (why != null) FcText.Say(FcText.R(why));
+        return why == null;
+    }
+
     /// <summary>Send him home. why = English key for the message, null = quietly.</summary>
     public static void Dismiss(string why)
     {
@@ -166,7 +188,7 @@ public class FieldDriver : MonoBehaviour
         d.Release();
         d.Field = null; d.course = null; d.Waiting = null;
         d.Save();
-        if (why != null) FcText.Say(FcText.R("Driver") + ": " + FcText.R(why));
+        if (why != null) FcText.Say(FcText.R("Field driver") + ": " + FcText.R(why));
     }
 
     private void Release()
@@ -183,7 +205,7 @@ public class FieldDriver : MonoBehaviour
     {
         var product = Product;
         course = FieldCourse.Build(Field, FarmTools.Width(FarmTools.ImplementOf(Tool)), i => FieldWork.Needs(Field, i, Tool, product));
-        line = 0; tries = 0;
+        line = 0; tries = 0; detours = 0;
         if (course.offsets.Count == 0) return false;
         if (tractor != null)
         {   // begin at the corner next to the tractor
@@ -195,7 +217,7 @@ public class FieldDriver : MonoBehaviour
         return true;
     }
 
-    private void Go(Step s) { Now = s; stepTime = 0f; stuck = 0f; }
+    private void Go(Step s) { if (s != Step.Free) detour = false; bestGap = float.MaxValue; gapTime = 0f; Now = s; stepTime = 0f; stuck = 0f; aheadAt = -1f; }
 
     // ------------------------------------------------------------------ driving (every physics step)
 
@@ -234,6 +256,12 @@ public class FieldDriver : MonoBehaviour
                     float turn = Mathf.DeltaAngle(v.Yaw, to0);
                     o.steer = Mathf.Clamp(turn * 0.05f, -1f, 1f);
                     want = Mathf.Abs(turn) > 50f ? TurnSpeed : Mathf.Min(4.5f, 1.5f + to.magnitude * 0.3f);
+                    if (to.magnitude < bestGap - 0.4f) { bestGap = to.magnitude; gapTime = 0f; }
+                    else if ((gapTime += dt) > (Mathf.Abs(turn) > 50f ? 9f : 3f))
+                    {   // sliding along a fence or round a post: back off to the free side once or twice, then be put on the line
+                        if (detours++ < 2) { detourSide = turn >= 0f ? -1f : 1f; Go(Step.Free); detour = true; }
+                        else stuck = 99f;
+                    }
                 }
                 else
                 {
@@ -249,20 +277,31 @@ public class FieldDriver : MonoBehaviour
                 want = -BackSpeed;
                 if (z < edge - 0.8f) Go(Step.Line);
                 break;
+            case Step.Free:   // something was in the way: back off a little and try again
+                o.steer = detour ? detourSide : SteerTo(v.Yaw, heading, e, true);
+                want = -BackSpeed;
+                if (detour && stepTime > 2.4f) { Go(Step.Approach); break; }
+                if (stepTime > 2.4f) { stuckSoon = 30f; Go(Step.Line); }
+                break;
             default:          // Line
                 o.steer = SteerTo(v.Yaw, heading, e, false);
                 want = Mathf.Min(LineSpeed, FarmTools.MaxSpeed(tractor.ActiveImplement) * 0.95f);
                 bool over = z > edge && z < course.half + hitch + 0.4f;
-                tractor.SetLowered(over);
-                if (over) Work(v);
+                bool needed = over && Ahead(v);                 // finished ground is crossed with the tool up, and quicker
+                if (over && !needed) want = Mathf.Min(4.5f, want + 1.5f);
+                want = Mathf.Min(want, Mathf.Max(1.2f, (course.half + hitch + 0.4f - z) * 0.9f));   // ease off before the turn
+                tractor.SetLowered(needed);
+                if (needed) Work(v);
                 if (z >= course.half + hitch + 0.4f) { tractor.SetLowered(false); FarmTools.ResetPass(tractor); NextLine(); }
                 break;
         }
         if (Now == Step.Wait || !Active) { o.steer = 0f; o.brake = true; return o; }
         o.throttle = Mathf.Clamp((want - v.Speed) * 1.4f, -1f, 1f);
         // held by a fence, a car, a steep edge: put it at the start of the line (what a driver does by getting out and looking)
-        stuck = Mathf.Abs(v.Speed) < 0.25f ? stuck + dt : 0f;
-        if (stuck > 4f || (Now != Step.Line && stepTime > 40f) || stepTime > 40f + course.half * 2f)
+        if (stuck < 90f) stuck = Mathf.Abs(v.Speed) < 0.25f ? stuck + dt : 0f;
+        if (stuckSoon > 0f) stuckSoon -= dt;
+        if (Now == Step.Line && stuck > 1.5f && stuckSoon <= 0f) { tractor.SetLowered(false); FarmTools.ResetPass(tractor); Go(Step.Free); return o; }
+        if (stuck > 4f || (Now != Step.Line && stepTime > 25f) || stepTime > 40f + course.half * 2f)
         {
             Rescues++; tries++;
             tractor.SetLowered(false);
@@ -276,13 +315,29 @@ public class FieldDriver : MonoBehaviour
         return o;
     }
 
+    private static readonly List<int> strip = new List<int>();
+    private float aheadAt; private bool ahead;
+
+    /// <summary>Is there still work under the tool or just before it? (asked five times a second)</summary>
+    private bool Ahead(Vehicle v)
+    {
+        if (stepTime - aheadAt < 0.2f && stepTime >= aheadAt) return ahead;
+        aheadAt = stepTime;
+        strip.Clear();
+        Vector3 at = tractor.HitchPoint, dirNow = v.transform.forward;
+        FieldWork.CellsInStrip(Field, at - dirNow * 0.8f, at + dirNow * 1.4f, FarmTools.Width(tractor.ActiveImplement), strip);
+        var product = Product;
+        for (int i = 0; i < strip.Count; i++) if (FieldWork.Needs(Field, strip[i], Tool, product)) return ahead = true;
+        return ahead = strip.Count == 0;
+    }
+
     private void Work(Vehicle v)
     {
         int cells = FarmTools.TractorWork(tractor, tractor.ActiveImplement, tractor.HitchPoint, v.Speed);
         if (!Active) return;                                      // the job board closed the job with this stroke
         if (cells > 0)
         {
-            owed += cells * Field.CellArea * WagePerM2;
+            owed += cells * Field.CellArea * WagePerM2 * Prices.Money.reward;
             if (owed >= 5f && !Settle()) { Hold("Not enough money"); return; }
         }
         else if (FarmTools.LastBlocked != null && v.Speed > 0.5f && StillStops()) Hold(FarmTools.LastBlocked);
@@ -308,7 +363,7 @@ public class FieldDriver : MonoBehaviour
         Waiting = why; waitTimer = 2f; Now = Step.Wait;
         tractor.SetLowered(false);
         FarmTools.ResetPass(tractor);
-        FcText.Say(FcText.R("Driver") + ": " + FcText.R(why));
+        FcText.Say(FcText.R("Field driver") + ": " + FcText.R(why));
     }
 
     private bool Settle()
@@ -323,7 +378,7 @@ public class FieldDriver : MonoBehaviour
 
     private void NextLine()
     {
-        line++; dir = -dir; tries = 0;
+        line++; dir = -dir; tries = 0; detours = 0;
         if (line < course.offsets.Count) { Go(Step.Approach); return; }
         int left;
         float done = FieldWork.Done(Field, Tool, Product, out left);
@@ -391,7 +446,7 @@ public class FieldDriver : MonoBehaviour
     private string HudLine()
     {
         if (!Active) return null;
-        string s = FcText.R("Driver") + ": " + Tractor.ImplementName(FarmTools.ImplementOf(Tool)) + " - " + FarmFields.FieldName(Field);
+        string s = FcText.R("Field driver") + ": " + Tractor.ImplementName(FarmTools.ImplementOf(Tool)) + " - " + FarmFields.FieldName(Field);
         int left;
         s += Waiting != null ? " · " + FcText.R(Waiting) : " · " + FcText.Pct(FieldWork.Done(Field, Tool, Product, out left));
         return Loc.Display(s);
@@ -414,7 +469,7 @@ public static class FieldPass
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() { blocked = null; lastTime = lineTime = -10f; line = null; strip = null; stripLook = null; raised = works = idle = null; shownLeft = 0f; }
 
-    public static void Worked(Tractor t, WorkContext ctx)
+    public static void Worked(Vehicle t, WorkContext ctx)
     {
         blocked = ctx.cells > 0 ? null : ctx.blocked;
         if (ctx.cells > 0) lastTime = Time.time;
@@ -423,30 +478,42 @@ public static class FieldPass
     /// <summary>"Field 1: plough 63%, 52 m2 left" while the implement is over a field (rebuilt twice a second).</summary>
     public static string Line()
     {
-        var t = Tractor.Instance; var ff = FarmFields.Instance;
-        if (t == null || ff == null || t.ActiveImplement == Implement.None) return null;
+        var ff = FarmFields.Instance;
+        Vector3 at; float width; bool down; FieldTool tool; string name;
+        if (ff == null || !ToolNow(out at, out width, out down, out tool, out name)) return null;
         if (Time.time - lineTime < 0.5f && Time.time >= lineTime) return line;
         lineTime = Time.time;
-        var f = ff.FieldAt(t.HitchPoint, 2f);
+        var f = ff.FieldAt(at, 2f);
         if (f == null) return line = null;
-        var tool = FarmTools.ToolOf(t.ActiveImplement);
         var product = FcData.Amendment(f.IsJob ? FieldJobs.ProductOf(f) : tool == FieldTool.Sprayer ? ff.SprayProduct : tool == FieldTool.Spreader ? ff.SpreadProduct : "");
         int left;
         float done = FieldWork.Done(f, tool, product, out left);
         shownLeft = left * f.CellArea;
-        string s = FarmFields.FieldName(f) + ": " + Tractor.ImplementName(t.ActiveImplement) + " " + FcText.Pct(done);
+        string s = FarmFields.FieldName(f) + ": " + name + " " + FcText.Pct(done);
         if (left == 0) s += " · " + FcText.R("Nothing left for this machine here");
-        else if (!t.InWorkPose) s += " · " + FcText.R("Implement is raised - lower it");
+        else if (!down) s += " · " + FcText.R("Implement is raised - lower it");
         else if (blocked != null) s += " · " + FcText.R(blocked);
         else s += " · " + FcText.R("left") + " " + FcText.Area(shownLeft);
         return line = s;
     }
 
+    /// <summary>The tool behind (or in front of) what you drive.</summary>
+    private static bool ToolNow(out Vector3 at, out float width, out bool down, out FieldTool tool, out string name)
+    {
+        at = Vector3.zero; width = 0f; down = false; tool = FieldTool.None; name = "";
+        if (Vehicle.Current is CombineVehicle c) { at = c.CutPoint; width = CombineVehicle.Width; down = c.HeaderDown; tool = FieldTool.Harvester; name = FcText.R("Harvester"); return true; }
+        var t = Vehicle.Current as Tractor;
+        if (t == null || t.ActiveImplement == Implement.None) return false;
+        at = t.HitchPoint; width = t.ImplementFolded ? 0f : Tractor.ImplementWidth(t.ActiveImplement); down = t.InWorkPose; tool = FarmTools.ToolOf(t.ActiveImplement); name = Tractor.ImplementName(t.ActiveImplement);
+        return true;
+    }
+
     /// <summary>Every frame: the strip under the implement (only while the player drives near a field).</summary>
     public static void Show()
     {
-        var t = Vehicle.Current as Tractor; var ff = FarmFields.Instance;
-        bool on = t != null && ff != null && t.ActiveImplement != Implement.None && !t.ImplementFolded && ff.FieldAt(t.HitchPoint, 6f) != null;
+        var ff = FarmFields.Instance;
+        Vector3 p; float w; bool down; FieldTool tool; string name;
+        bool on = ToolNow(out p, out w, out down, out tool, out name) && ff != null && w > 0.1f && ff.FieldAt(p, 6f) != null;
         if (strip == null)
         {
             if (!on) return;
@@ -458,10 +525,8 @@ public static class FieldPass
         }
         if (strip.gameObject.activeSelf != on) strip.gameObject.SetActive(on);
         if (!on) return;
-        float w = Tractor.ImplementWidth(t.ActiveImplement);
-        Vector3 p = t.HitchPoint;
-        strip.SetPositionAndRotation(new Vector3(p.x, Build.GroundY(p) + 0.09f, p.z), Quaternion.Euler(0f, t.Yaw, 0f));
+        strip.SetPositionAndRotation(new Vector3(p.x, Build.GroundY(p) + 0.09f, p.z), Quaternion.Euler(0f, Vehicle.Current.Yaw, 0f));
         strip.localScale = new Vector3(w, 0.02f, 0.12f);
-        if (stripLook != null) stripLook.sharedMaterial = !t.InWorkPose ? raised : Time.time - lastTime < 0.6f ? works : idle;
+        if (stripLook != null) stripLook.sharedMaterial = !down ? raised : Time.time - lastTime < 0.6f ? works : idle;
     }
 }

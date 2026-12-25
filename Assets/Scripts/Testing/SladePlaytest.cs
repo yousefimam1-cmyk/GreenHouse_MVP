@@ -164,6 +164,7 @@ public partial class SladePlaytest : MonoBehaviour
     private void Pace(float dt, int drawEvery)
     {
         if (recording) { dt = 1f / ClipFps; drawEvery = 1; }   // a clip keeps its 60 frames per game second
+        if (liveClock) dt = 0f;   // two games share the real clock (scenarios coop_*)
         paceDt = dt; Time.captureDeltaTime = Time.timeScale == 0f ? 0f : dt;   // paused game: menus and films run on real time
         OnDemandRendering.renderFrameInterval = Mathf.Max(1, drawEvery);
     }

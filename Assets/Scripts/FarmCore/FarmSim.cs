@@ -7,7 +7,7 @@ public struct FieldSummary
     public int cells, untilled, cultivated, ploughed, sown, stubble, ripe, withered, weedy, dry, wet;
     public string mainCrop;
     public int mainCropCells;
-    public float growth, moisture, n, p, k, ph, weeds, ec, compaction, yieldFactor, expectedKg;
+    public float growth, moisture, n, p, k, ph, weeds, ec, compaction, yieldFactor, expectedKg, forecastKg, potentialKg;
     public int limiting;
     public CellFactors factors;
     public bool Planted => sown > 0;
@@ -58,6 +58,7 @@ public static class FarmSim
             float dry = env.rainMmPerHour > 0f ? -0.08f * hours : hours * Mathf.Clamp(env.et0Day / 6f, 0.3f, 1.6f) * FarmAgronomy.Diurnal(env.hour) / 28f;
             f.swathDry = Mathf.Clamp01(f.swathDry + dry);
         }
+        float hold = f.basin && f.gate == 2 ? 1f + Paddies.DrainTo(f, cap) * 10f / cap : 1f;
         var moist = f.layers[(int)FieldLayer.Moisture];
         for (int i = 0; i < n; i++)
         {
@@ -80,6 +81,7 @@ public static class FarmSim
                 float comp = f.Get(FieldLayer.Compaction, i);
                 if (f.basin && f.gate != 2) flood *= 0.12f;   // banked: only slow seepage
                 else if (f.basin) flood = 6f;
+                if (f.basin && f.gate == 2) excess = Mathf.Max(0f, m - hold);   // let out down to the level the crop wants
                 float drain = Mathf.Min(excess, drainRate * flood * 4f * (1.2f - comp));
                 m -= drain;
                 if (drain > 0f)
@@ -180,7 +182,7 @@ public static class FarmSim
     public static float CellKg(FarmField f, int i, FcCropDef c, float extraMul = 1f)
     {
         if (c == null) return 0f;
-        float kgHa = c.yieldT * 1000f;
+        float kgHa = c.yieldT * 1000f * Prices.LandScale;
         float yp = Mathf.Clamp01(f.Get(FieldLayer.Yield, i));
         float bonus = 1f;
         if (f.Has(i, CellFlags.Rolled)) bonus *= 1.025f;
@@ -188,6 +190,14 @@ public static class FarmSim
         if (f.Has(i, CellFlags.PoorSeedbed)) bonus *= 0.92f;
         float density = f.density == 0 ? 0.9f : f.density == 2 ? 1.06f : 1f;
         return kgHa * f.CellHa * yp * bonus * density * f.rotation * (1f - Mathf.Clamp01(f.pestDamage)) * extraMul;
+    }
+
+    /// <summary>The summary for things drawn every frame: counted again when a cell changed or four times a second.</summary>
+    public static FieldSummary Look(FarmField f)
+    {
+        float t = Time.unscaledTime;
+        if (f.seenVersion != f.Version || t - f.seenAt > 0.25f || t < f.seenAt) { f.seen = Summarize(f, GameSettings.PlowingRequired); f.seenVersion = f.Version; f.seenAt = t; }
+        return f.seen;
     }
 
     public static FieldSummary Summarize(FarmField f, bool plowingRequired = true)
@@ -222,11 +232,16 @@ public static class FarmSim
                 s.growth += Mathf.Min(1f, g);
                 if (g >= 1f) s.ripe++;
                 s.yieldFactor += f.Get(FieldLayer.Yield, i);
-                s.expectedKg += CellKg(f, i, c);
+                float now = CellKg(f, i, c);
+                s.expectedKg += now;
                 if (c != null)
                 {
                     var cf = FarmAgronomy.Factors(f, i, c, plowingRequired);
                     fn += cf.n; fp += cf.p; fk += cf.k; fph += cf.ph; fs += cf.salt; fc += cf.compaction; fw += cf.water; fl += cf.waterlog; fwd += cf.weeds; fst += cf.stones; fa += 1f;
+                    // the rest of the growth under today's conditions, averaged with what the crop has behind it
+                    float yp = Mathf.Max(0.0001f, f.Get(FieldLayer.Yield, i)), g1 = Mathf.Min(1f, g);
+                    s.forecastKg += now / yp * Mathf.Clamp01(yp * g1 + cf.Product * (1f - g1));
+                    s.potentialKg += c.yieldT * 1000f * Prices.LandScale * f.CellHa;
                 }
                 sownCells++;
             }

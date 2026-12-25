@@ -67,6 +67,7 @@ public class FarmFields : MonoBehaviour
     private readonly Dictionary<FieldTool, float> unitM2 = new Dictionary<FieldTool, float>();
     private float hourAccum, hoursToday, saveTimer = 10f, flushTimer;
     private bool started;
+    private float siloWait;   // the silo looks for free ground after everything else stands
 
     // ------------------------------------------------------------------ lifecycle
 
@@ -114,6 +115,7 @@ public class FarmFields : MonoBehaviour
         var spot = GameObject.Find("FieldsSpot");
         GridCenter = spot != null ? spot.transform.position : start.position + fwd * 18f;
         GridRotation = Quaternion.LookRotation(fwd);
+        if (FarmPlan.On && spot == null) { GridCenter = FarmPlan.Pos("fields", GridCenter); GridRotation = FarmPlan.Rot("fields", GridRotation); }
         float off = (FarmFieldWidth + FarmFieldGap) * 0.5f;
         CreateField(1, "Field 1", Build.OnGround(GridCenter + GridRotation * new Vector3(-off, 0f, 0f)), GridRotation, FarmFieldWidth, FarmFieldDepth, "farm");
         CreateField(2, "Field 2", Build.OnGround(GridCenter + GridRotation * new Vector3(off, 0f, 0f)), GridRotation, FarmFieldWidth, FarmFieldDepth, "farm");
@@ -143,7 +145,7 @@ public class FarmFields : MonoBehaviour
     {
         var old = Find(id);
         if (old != null) RemoveField(old, false);
-        var f = new FarmField(id, name, center, rot.eulerAngles.y, width, depth) { source = source };
+        var f = new FarmField(id, name, center, rot.eulerAngles.y, width, depth, FarmField.CellFor(width * depth)) { source = source };
         if (!f.DecodeCells(SaveData.GetString(P + "f." + id, ""))) f.ResetSoil(FcData.CurrentRegion);
         else f.DecodeMeta(SaveData.GetString(P + "m." + id, ""));
         f.SaveDirty = false;
@@ -199,10 +201,11 @@ public class FarmFields : MonoBehaviour
             float dh = Time.deltaTime / spd * 24f;
             hourAccum += dh;
             if (hourAccum >= StepHours) { float h = hourAccum; hourAccum = 0f; Simulate(h); hoursToday += h; }
+            Paddies.Live(this, dh);
             flushTimer -= Time.deltaTime;
             if (flushTimer <= 0f) { flushTimer = 0.5f; FlushHarvests(false); }
             AutoUnload();
-            FieldBales.Tick(); FieldJobs.Tick(this); FieldLeases.Tick(this);
+            FieldBales.Tick(); if ((siloWait += Time.deltaTime) > 3f) GrainSilo.Ensure(); FieldJobs.Tick(this); FieldLeases.Tick(this);
         }
         saveTimer -= Time.deltaTime;
         if (saveTimer <= 0f) { saveTimer = 10f; SaveDirty(); }
@@ -215,7 +218,7 @@ public class FarmFields : MonoBehaviour
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var env = FarmEnv.Now();
         if (IrrigationSystem.Instance != null) IrrigationSystem.Instance.Step(hours, env);
-        foreach (var f in Fields) { Paddies.Step(f, hours, env); if (!f.IsJob) FarmSim.Step(f, hours, env, FieldPests.GrowthMultiplier(f)); }   // a job waits as you found it
+        foreach (var f in Fields) { Paddies.Step(f, Mathf.Max(0f, hours - f.gateHours), env); f.gateHours = 0f; if (!f.IsJob) FarmSim.Step(f, hours, env, FieldPests.GrowthMultiplier(f)); }   // a job waits as you found it
         SimHours += hours;
         sw.Stop();
         LastStepMs = (float)sw.Elapsed.TotalMilliseconds;
@@ -434,7 +437,7 @@ public class FarmFields : MonoBehaviour
         byte ci = FcData.CropIndex(crop);
         for (int i = 0; i < f.Cells; i++) if (f.crop[i] == ci) { cleared = false; break; }
         var s = FarmSim.Summarize(f);
-        float potential = c != null ? c.yieldT * 1000f * f.CellHa * Mathf.Max(1f, cells) : kg;
+        float potential = c != null ? c.yieldT * 1000f * Prices.LandScale * f.CellHa * Mathf.Max(1f, cells) : kg;
         int pct = potential > 0.01f ? Mathf.RoundToInt(kg / potential * 100f) : 100;
         var clock = WorldClock.Instance;
         AddHistory(f, (clock != null ? clock.Day : 0) + "|" + crop + "|" + kg.ToString("F0", CultureInfo.InvariantCulture) + "|" + Mathf.Clamp(pct, 0, 999) + "|" +
@@ -476,12 +479,12 @@ public class FarmFields : MonoBehaviour
     private void AutoUnload()
     {
         if (Tank.kg <= 0.01f) return;
-        Vehicle t = Vehicle.Current is CombineVehicle ? Vehicle.Current : Tractor.Instance;
+        Vehicle t = GrainFlow.Machine();
         var bay = DeliveryZone.LoadingBay;
         if (t == null || bay == null) return;
         Vector3 d = t.transform.position - bay.transform.position; d.y = 0f;
-        if (d.magnitude < bay.radius + 6f) { UnloadTank(); return; }
-        GrainFlow.ToTruck(this, t, Time.deltaTime);   // or over the side into the truck parked at the field
+        if (d.magnitude < bay.radius && Mathf.Abs(t.Speed) < 1.5f) { UnloadTank(); return; }   // on the pad itself, not when the field is next to it
+        GrainFlow.Pour(this, t, Time.deltaTime);   // or over the side into the truck parked at the field
     }
 
     // ------------------------------------------------------------------ hand work (E on a field, field hands)
@@ -997,10 +1000,10 @@ public class FarmFields : MonoBehaviour
 
     private string HudLine()
     {
-        if (!(Vehicle.Current is Tractor || Vehicle.Current is CombineVehicle)) return null;
+        if (Vehicle.Current == null || !(Vehicle.Current is Tractor || Vehicle.Current is CombineVehicle || GrainFlow.Running)) return null;
         string pass = FieldPass.Line();
-        if (Tank.kg <= 0.5f) return pass;
-        string tank = Loc.Display(FcText.R("Harvester tank") + ": " + Tank.kg.ToString("F0") + " / " + Tank.capacity.ToString("F0") + " " + FcText.R("kg") + " " + FcText.CropName(Tank.crop));
-        return pass == null ? tank : tank + "  ·  " + pass;
+        if (Tank.kg <= 0.5f) return pass == null ? null : Loc.Display(pass);
+        string tank = FcText.R("Harvester tank") + " " + FcText.Pct(Tank.kg / Tank.capacity) + ": " + Tank.kg.ToString("F0") + " / " + Tank.capacity.ToString("F0") + " " + FcText.R("kg") + " " + FcText.CropName(Tank.crop);
+        return Loc.Display(pass == null ? tank : tank + "\n" + pass);   // shaped once, as a whole
     }
 }

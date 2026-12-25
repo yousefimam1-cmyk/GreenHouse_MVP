@@ -40,7 +40,8 @@ public class MainMenuScene : MonoBehaviour
     private float overviewTimer, textTimer, tipTimer, pulse;
     private int tipIndex;
     private Camera menuCam;
-    private float angle;
+    private float angle, film;
+    private bool MenuOnRight => leftShade != null && leftShade.anchorMin.x > 0.5f;
     private Vector3 focus;
 
     private void Awake() => Instance = this;
@@ -178,7 +179,18 @@ public class MainMenuScene : MonoBehaviour
             var c = prompt.color; c.a = GameSettings.ReduceMotion ? 1f : 0.75f + 0.25f * Mathf.Abs(Mathf.Sin(pulse * 2f)); prompt.color = c;
         }
         if (menuCam == null) return;
-        // Slow orbit around the farm (unscaled: the game is paused under the menu).
+        // The home yard at golden hour: a slow sway before the open gate, the yard right of the menu column.
+        if (FarmYard.Instance != null)
+        {
+            var yard = FarmYard.Instance.transform; film += dt;
+            float turn = Mathf.Sin(film * 0.045f) * 34f; Vector3 aim = yard.TransformPoint(new Vector3(-2f, 2.4f, -1f));
+            Vector3 eye = aim + yard.rotation * Quaternion.Euler(0f, turn, 0f) * new Vector3(0f, 3.4f + 1.2f * Mathf.Cos(film * 0.045f), 29f);
+            float ground; if (GroundLook.HeightAt(eye, out ground)) eye.y = Mathf.Max(eye.y, ground + 2.2f);
+            menuCam.transform.position = eye; menuCam.transform.LookAt(aim);
+            if (Layout != GameMenu.FrontScreen.Title && !TouchUi.Narrow) menuCam.transform.rotation = Quaternion.Euler(0f, MenuOnRight ? 11f : -11f, 0f) * menuCam.transform.rotation;
+            return;
+        }
+        // No yard yet: slow orbit around the farm (unscaled: the game is paused under the menu).
         angle += dt * 3.5f;
         Quaternion rot = Quaternion.Euler(0f, angle, 0f);
         Vector3 pos = focus + rot * new Vector3(0f, 8.5f, -46f);   // low: the farm against the sky (from high up it was a map of bare ground)
@@ -324,9 +336,9 @@ public class MainMenuScene : MonoBehaviour
         }
         brand.enabled = logoTex == null;
         string arName = ArabicShaper.Shape("مزرعة");   // always shaped, also in English
-        brand.text = ar ? arName + "  <size=55%><color=#F2A93B>MAZRAA</color></size>" : "MAZRAA  <size=55%><color=#F2A93B>" + arName + "</color></size>";
+        brand.text = ar ? arName : "MAZRAA  <size=55%><color=#F2A93B>" + arName + "</color></size>";
         tagline.text = Loc.T("Grow, trade and build your farm");
-        version.text = "Almadarek Games  -  " + Loc.T("Early access") + "  -  v" + Application.version;
+        version.text = Loc.T("Almadarek Games") + "  -  " + Loc.T("Early access") + "  -  v" + Application.version;
         version.alignment = ar ? TextAlignmentOptions.Right : TextAlignmentOptions.Left;
         RefreshTexts();
     }
@@ -352,7 +364,7 @@ public class MainMenuScene : MonoBehaviour
     {
         var sb = new StringBuilder(512);
         sb.Append("<size=115%><b><color=#F5F2EB>").Append(Loc.T("News and tips")).Append("</color></b></size>\n\n");
-        sb.Append("<color=#F2A93B><b>").Append(Loc.T("Tip")).Append("</b></color>  ").Append(Loc.T(LoadingScreen.Tips[((tip % LoadingScreen.Tips.Length) + LoadingScreen.Tips.Length) % LoadingScreen.Tips.Length])).Append("\n\n");
+        sb.Append("<color=#F2A93B><b>").Append(Loc.T("Tip")).Append("</b></color>\n").Append(Loc.T(LoadingScreen.Tips[((tip % LoadingScreen.Tips.Length) + LoadingScreen.Tips.Length) % LoadingScreen.Tips.Length])).Append("\n\n");
         sb.Append("<color=#F2A93B><b>").Append(Loc.T("Last played")).Append("</b></color>\n");
         int slot = SaveSlots.ActiveSlot;
         SaveSlots.Summary s;

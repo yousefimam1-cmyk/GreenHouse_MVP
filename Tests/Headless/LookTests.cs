@@ -84,6 +84,7 @@ static class LookTests
         var urp = HdrpSettings.Current; urp.renderScale = 1f; urp.msaaSampleCount = 4; urp.shadowDistance = 90f;
         GameSettings.FoliageDensity = -1;
         GraphicsEnhancer.SetPreset(GraphicsEnhancer.PresetHigh);
+        FakeEngine.HideModels = new[] { "Models/Mazraa/Trees", "Models/Mazraa/DatePalm" };   // here: the trees the game makes itself (the Blender trees are checked at the end; their meshes cannot be read here)
         Boot();
         int e0 = FakeEngine.Errors.Count;
         var dd = DesertDressing.Instance;
@@ -172,8 +173,17 @@ static class LookTests
         for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) { float s = 0; for (int l = 0; l < 4; l++) s += data.alphamaps[y, x, l]; if (Math.Abs(s - 1f) > 0.01f) sumsToOne = false; if (x >= 30) rock += data.alphamaps[y, x, 2]; }
         T.Check("Look: terrain gets 4 PBR layers (albedo + normal + mask) and the Terrain/Lit look material", dressed && data.terrainLayers.Length == 4 && data.terrainLayers.All(l => l.diffuseTexture != null && l.normalMapTexture != null && l.maskMapTexture != null) && terrain.materialTemplate == terrainMat);
         T.Check("Look: splat map is normalised, rock on steep slopes", sumsToOne && rock > 50f, "rock " + rock);
+        float corner = data.alphamaps[2, 2, 3];   // layer 3 = the ground's second shade, mixed in by noise
         GroundLook.PaintArea(terrain, new Bounds(new Vector3(100f, 0f, 100f), new Vector3(20f, 5f, 20f)), 3, 1f, 1f);
-        T.Check("Look: PaintArea lays tilled soil (layer 3) for the world generator", data.alphamaps[16, 16, 3] > 0.99f && data.alphamaps[2, 2, 3] < 0.01f);
+        T.Check("Look: PaintArea paints one layer inside its area only", data.alphamaps[16, 16, 3] > 0.99f && Mathf.Abs(data.alphamaps[2, 2, 3] - corner) < 0.001f);
+        // soft edges (GroundEdge): strips face up, solid inside, gone outside; the shade noise stays in range
+        var strip = new GroundEdge.Strip(); strip.Ring(Vector3.zero, 10f, 13f, 24); strip.Rect(Vector3.zero, Quaternion.Euler(0f, 30f, 0f), 12f, 8f, 0.5f, 1.4f);
+        bool up = strip.t.Count > 0 && strip.v.Count == strip.uv.Count;
+        for (int i = 0; i + 2 < strip.t.Count; i += 3) if (Vector3.Cross(strip.v[strip.t[i + 1]] - strip.v[strip.t[i]], strip.v[strip.t[i + 2]] - strip.v[strip.t[i]]).y < -1e-4f) up = false;
+        T.Check("Look: ground edge strips face up and carry one uv per vertex", up);
+        float shLo = 9f, shHi = -9f; for (int i = 0; i < 900; i++) { float q = GroundLook.ShadeAt(i * 13.7f - 4000f, i * 7.1f - 2500f); shLo = Mathf.Min(shLo, q); shHi = Mathf.Max(shHi, q); }
+        T.Check("Look: ground shade patches between 0 and 0.75 (" + shLo + " to " + shHi + ")", shLo >= 0f && shHi <= 0.76f);
+        T.Check("Look: our environment is HDRP's default profile too (no photo sky to fall back to)", HdrpLook.Ensure() != null && UnityEngine.Rendering.VolumeManager.instance.Defaults != null && UnityEngine.Rendering.VolumeManager.instance.Defaults.Count == 1);
         T.Check("Look: Delta terrain = alluvial soil + grass", GroundLook.LayersOf(Biome.Delta)[0] == LookMat.Soil && GroundLook.LayersOf(Biome.Delta)[1] == LookMat.Grass);
         UnityEngine.Object.Destroy(tgo);
 
@@ -268,7 +278,7 @@ static class LookTests
         }
         T.Check("Look: foliage wind is set globally", Shader.Globals.ContainsKey("_MazraaWind") && Shader.Globals["_MazraaWind"].w > 0.2f);
         var clock = WorldClock.Instance;
-        T.SetProp(clock, "Weather", Weather.Rain); FakeEngine.Run(70f, 0.5f);
+        T.SetProp(clock, "DayProgress", 0.3f); T.SetProp(clock, "Weather", Weather.Rain); FakeEngine.Run(70f, 0.5f);   // not over midnight: a new day has its own weather
         float wetRain = atmo.Wetness;
         var sandMat = LookLibrary.Get(LookMat.Sand);
         T.Check("Look: rain soaks the ground (wet = darker, glossier)", wetRain > 0.9f && LookLibrary.Wetness > 0.9f, wetRain + "");
@@ -323,6 +333,12 @@ static class LookTests
         T.Check("Look: FoliageGrass.ClearArea removes a tile's grass", removed >= r1.Grass && FoliageGrass.Instance.InstanceCount == before - removed, removed + " of " + before);
         var tree = Vegetation.PlaceTree(new Vector3(2100f, 0f, 2100f), TreeType.DatePalm, 5);
         T.Check("Look: Vegetation.PlaceTree -> LOD palm with a trunk collider on the prop layer", tree.name == "Date Palm" && tree.GetComponent<LODGroup>() != null && tree.GetComponent<BoxCollider>() != null && tree.layer == DesertProps.PropLayer);
+        // ---- our Blender trees: chosen by map, with every level of detail in the file (Unity makes the LODGroup from the _LOD names)
+        FakeEngine.HideModels = new string[0];
+        Func<TreeType, string> treeModel = tt => { var g = Vegetation.PlaceTree(new Vector3(2150f, 0f, 2100f), tt, 5); var m = g.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name.Contains("Mazraa/")); string n = m == null ? "none" : m.name; bool ok = g.GetComponent<BoxCollider>() != null && g.layer == DesertProps.PropLayer; UnityEngine.Object.Destroy(g); return (ok ? "" : "no trunk ") + n; };
+        T.Check("Look: Najd trees are our palm, acacia, sidr and athel, with a trunk on the prop layer", treeModel(TreeType.DatePalm).StartsWith("Models/Mazraa/DatePalm/") && treeModel(TreeType.Acacia).StartsWith("Models/Mazraa/Trees/Acacia") && treeModel(TreeType.Sidr).StartsWith("Models/Mazraa/Trees/Sidr") && treeModel(TreeType.Ghaf).StartsWith("Models/Mazraa/Trees/Athel"), treeModel(TreeType.DatePalm) + " " + treeModel(TreeType.Acacia) + " " + treeModel(TreeType.Ghaf));
+        var noLod = new[] { "Trees", "DatePalm" }.SelectMany(d => Directory.GetFiles(Path.Combine(FakeEngine.ResourcesRoot, "Models/Mazraa/" + d), "*.fbx")).Where(f => { string raw = System.Text.Encoding.GetEncoding(28591).GetString(File.ReadAllBytes(f)); return !Enumerable.Range(0, 4).All(i => raw.Contains(Path.GetFileNameWithoutExtension(f) + "_LOD" + i)); }).Select(Path.GetFileName).ToList();
+        T.Check("Look: every tree model has three meshes and a far card (_LOD0 to _LOD3)", noLod.Count == 0, string.Join(", ", noLod));
         T.Check("Look: biome of each map", Vegetation.BiomeOf("najd") == Biome.Desert && Vegetation.BiomeOf("nile_delta") == Biome.Delta && Vegetation.BiomeOf("batinah") == Biome.Coastal);
 
         T.Check("Look: no errors", FakeEngine.Errors.Count == e0, string.Join(" | ", FakeEngine.Errors.Skip(e0).Take(3)));

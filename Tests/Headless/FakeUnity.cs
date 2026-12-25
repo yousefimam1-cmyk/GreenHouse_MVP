@@ -50,9 +50,20 @@ namespace UnityEngine
 
         /// <summary>Set to a new dictionary to measure every message: "Type.Method" -> { ms, bytes, calls, worst ms, worst bytes } (PerfBudgetTests).</summary>
         public static Dictionary<string, double[]> Profile;
+        /// <summary>Resources paths (starts) of models to leave out, to test what the game builds itself when a model is not in the build.</summary>
+        public static string[] HideModels = new string[0];
         static readonly object[] noArgs = new object[0];
+        static double meter = -1;   // what one measured call of an empty method "allocates" (the reflection call itself, 32 bytes in mono)
+        static void Nothing() { }
+        static double Meter()
+        {
+            var m = typeof(FakeEngine).GetMethod("Nothing", BindingFlags.Static | BindingFlags.NonPublic); m.Invoke(null, noArgs);
+            long b0 = GC.GetAllocatedBytesForCurrentThread(); for (int i = 0; i < 1000; i++) m.Invoke(null, noArgs);
+            return (GC.GetAllocatedBytesForCurrentThread() - b0) / 1000.0;
+        }
         static object Measured(MethodInfo m, object o, string name)
         {
+            if (meter < 0) { meter = Meter(); Console.WriteLine("  (the meter itself: " + meter + " bytes per call, taken off)"); }
             string key = o.GetType().Name + "." + name;
             if (!Profile.TryGetValue(key, out var p)) Profile[key] = p = new double[5];
             long b0 = GC.GetAllocatedBytesForCurrentThread(); long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -60,7 +71,7 @@ namespace UnityEngine
             catch (TargetInvocationException e) { Errors.Add(key + ": " + e.InnerException); return null; }
             finally
             {
-                double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency, by = GC.GetAllocatedBytesForCurrentThread() - b0;
+                double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency, by = Math.Max(0, GC.GetAllocatedBytesForCurrentThread() - b0 - meter);
                 p[0] += ms; p[1] += by; p[2]++; p[3] = Math.Max(p[3], ms); p[4] = Math.Max(p[4], by);
             }
         }
@@ -310,6 +321,7 @@ namespace UnityEngine
         public Quaternion localRotation = Quaternion.identity;
         public Transform parent { get => _parent; set => SetParent(value); }
         public int childCount => children.Count;
+        public Vector3 InverseTransformDirection(Vector3 d) => Quaternion.Inverse(rotation) * d;
         public Transform GetChild(int i) => children[i];
         public int GetSiblingIndex() => _parent != null ? _parent.children.IndexOf(this) : 0;
         public IEnumerator GetEnumerator() => children.GetEnumerator();
@@ -388,6 +400,7 @@ namespace UnityEngine
     {
         public float x, y, z;
         public Vector3(float x, float y, float z = 0) { this.x = x; this.y = y; this.z = z; }
+        public float this[int i] { get => i == 0 ? x : i == 1 ? y : z; set { if (i == 0) x = value; else if (i == 1) y = value; else z = value; } }
         public static Vector3 MoveTowards(Vector3 a, Vector3 b, float m) { var d = b - a; float l = d.magnitude; return l <= m || l < 1e-9f ? b : a + d * (m / l); }
         public static Vector3 LerpUnclamped(Vector3 a, Vector3 b, float t) => new Vector3(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t);
         public static Vector3 Min(Vector3 a, Vector3 b) => new Vector3(Math.Min(a.x, b.x), Math.Min(a.y, b.y), Math.Min(a.z, b.z));
@@ -512,7 +525,7 @@ namespace UnityEngine
     }
     public partial struct Bounds
     {
-        public Vector3 center, size;
+        public Vector3 center, size; public Vector3 extents => size * 0.5f;
         public Bounds(Vector3 c, Vector3 s) { center = c; size = s; }
         public Vector3 min => center - size * 0.5f; public Vector3 max => center + size * 0.5f;
         public void Encapsulate(Vector3 p)
@@ -611,7 +624,7 @@ namespace UnityEngine
         {
             var dir = Path.Combine(FakeEngine.ResourcesRoot, path);
             if (typeof(T) != typeof(TextAsset) || !Directory.Exists(dir)) return new T[0];
-            return Directory.GetFiles(dir, "*.json").OrderBy(f => f, StringComparer.Ordinal)
+            return Directory.GetFiles(dir).Where(f => f.EndsWith(".json") || f.EndsWith(".txt")).OrderBy(f => f, StringComparer.Ordinal)
                 .Select(f => (T)(Object)new TextAsset { text = File.ReadAllText(f), name = Path.GetFileNameWithoutExtension(f) }).ToArray();
         }
         public static T Load<T>(string path) where T : Object
@@ -623,6 +636,7 @@ namespace UnityEngine
                 if (!File.Exists(f)) f = Path.Combine(FakeEngine.ResourcesRoot, path + ".txt");
                 return File.Exists(f) ? new TextAsset { text = File.ReadAllText(f), name = path } as T : null;
             }
+            if (typeof(T) == typeof(GameObject) && FakeEngine.HideModels.Any(h => path.StartsWith(h, StringComparison.Ordinal))) return null;
             if (typeof(T) == typeof(GameObject) && path.StartsWith("Models/") && File.Exists(Path.Combine(FakeEngine.ResourcesRoot, path + ".fbx")))
             {   // stand-in for an imported model: an inactive template the game instantiates
                 var g = new GameObject(path); g.SetActive(false); FakeEngine.Objects.Remove(g);
@@ -796,15 +810,17 @@ namespace UnityEngine
         // Real Unity signatures; box colliders only.
         public static int SphereCastNonAlloc(Vector3 o, float radius, Vector3 d, RaycastHit[] results, float dist, int mask, QueryTriggerInteraction q)
         {
-            int n = 0; d = d.normalized;
-            foreach (var g in FakeEngine.Objects)
+            int n = 0; d = d.normalized; var objs = FakeEngine.Objects;   // Unity's NonAlloc casts make no garbage: neither may this one until a box is near (PerfBudgetTests counts it as the caller's)
+            for (int gi = 0; gi < objs.Count; gi++)
             {
-                if (g.destroyed || !g.activeInHierarchy || (mask & (1 << g.layer)) == 0) continue;
-                foreach (var col in g.components.OfType<BoxCollider>())
+                var g = objs[gi]; if (g.destroyed || (mask & (1 << g.layer)) == 0) continue;
+                for (int ci = 0; ci < g.components.Count; ci++)
                 {
-                    if (col.destroyed || !col.enabled || col.isTrigger || n >= results.Length) continue;
+                    var col = g.components[ci] as BoxCollider; if (col == null || col.destroyed || !col.enabled || col.isTrigger || n >= results.Length || !g.activeInHierarchy) continue;
+                    var ct = col.transform; var cs = ct.lossyScale; Vector3 off = ct.TransformPoint(col.center) - o;
+                    float half = (Math.Abs(col.size.x * cs.x) + Math.Abs(col.size.y * cs.y) + Math.Abs(col.size.z * cs.z)) * 0.5f + radius, along = Mathf.Clamp(Vector3.Dot(off, d), 0f, dist);
+                    if ((off - d * along).sqrMagnitude > half * half) continue;   // too far from the ray to touch it
                     var box = FakePhysics.Of(col, Vector3.zero);
-                    if ((box.c - o).magnitude > dist + radius + box.e[0] + box.e[1] + box.e[2]) continue;
                     for (float t = 0f; t <= dist; t += 0.05f)
                     {
                         if (!FakePhysics.Overlap(new FakePhysics.Box { c = o + d * t, ax = new[] { Vector3.right, Vector3.up, Vector3.forward }, e = new[] { radius, radius, radius } }, box)) continue;
@@ -815,9 +831,10 @@ namespace UnityEngine
             }
             return n;
         }
+        static readonly RaycastHit[] oneHit = new RaycastHit[1];
         public static bool Linecast(Vector3 a, Vector3 b, int mask, QueryTriggerInteraction q)
         {
-            var one = new RaycastHit[1]; Vector3 d = b - a;
+            var one = oneHit; Vector3 d = b - a;
             return d.magnitude > 1e-4f && SphereCastNonAlloc(a, 0.01f, d, one, d.magnitude, mask, q) > 0;
         }
         public static void IgnoreCollision(Collider a, Collider b, bool i) { }
@@ -828,6 +845,7 @@ namespace UnityEngine
         public static Terrain activeTerrain;
         public TerrainData terrainData;
         public float heightmapPixelError = 5f;
+        public MaterialPropertyBlock splatBlock; public void SetSplatMaterialPropertyBlock(MaterialPropertyBlock b) { splatBlock = b; }
         public bool drawTreesAndFoliage = true, drawInstanced, allowAutoConnect = true;
         public int groupingID;
         public Terrain leftNeighbor, rightNeighbor, topNeighbor, bottomNeighbor;
@@ -876,6 +894,8 @@ namespace UnityEngine
         static Camera mainCam;
         public static Camera main => mainCam != null && mainCam.tag == "MainCamera" && mainCam.gameObject.activeInHierarchy && FakeEngine.Objects.Contains(mainCam.gameObject) ? mainCam : mainCam = FindObjectsByType<Camera>(FindObjectsSortMode.None).FirstOrDefault(c => c.tag == "MainCamera");
         public static Camera[] allCameras => FindObjectsByType<Camera>(FindObjectsSortMode.None).Where(c => c.isActiveAndEnabled).ToArray();
+        public static int allCamerasCount => allCameras.Length;
+        public static int GetAllCameras(Camera[] into) { var a = allCameras; int n = Math.Min(a.Length, into.Length); Array.Copy(a, into, n); return n; }
         public float fieldOfView, nearClipPlane, farClipPlane = 1000;
         public Ray ViewportPointToRay(Vector3 v) => new Ray { origin = transform.position, direction = transform.forward };
         public bool orthographic; public float orthographicSize = 5, depth; public RenderTexture targetTexture; public int cullingMask = -1; public CameraClearFlags clearFlags; public Color backgroundColor;
@@ -884,6 +904,7 @@ namespace UnityEngine
         public void CopyFrom(Camera o) { if (o == null) return; fieldOfView = o.fieldOfView; nearClipPlane = o.nearClipPlane; farClipPlane = o.farClipPlane; cullingMask = o.cullingMask; clearFlags = o.clearFlags; depth = o.depth; }
     }
     public class AudioListener : Behaviour { public static float volume = 1f; }
+    public class AudioLowPassFilter : Behaviour { public float cutoffFrequency = 5000f, lowpassResonanceQ = 1f; }
     public class AudioClip : Object { public int samples, channels, frequency; public float[] data; public float length => frequency > 0 ? samples / (float)frequency : 0; public static AudioClip Create(string n, int len, int ch, int freq, bool stream) => new AudioClip { name = n, samples = len, channels = ch, frequency = freq }; public bool SetData(float[] d, int off) { data = d; return true; } }
     public class AudioSource : Behaviour
     {   // a clip that does not loop ends by itself after its length (real seconds), like in Unity

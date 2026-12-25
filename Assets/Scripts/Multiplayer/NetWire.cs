@@ -16,8 +16,8 @@ public static class NetWire
     public const int Protocol = 2;
     /// <summary>Largest message after unpacking (characters are at least one byte each): protects against decompression bombs.</summary>
     public const int MaxText = 1 << 20;
-    /// <summary>Host: longest message accepted from a guest.</summary>
-    public const int MaxFromGuest = 8192;
+    /// <summary>Host: longest message accepted from a guest (a shared blueprint is the longest).</summary>
+    public const int MaxFromGuest = 32768;
     /// <summary>Unreliable messages must fit one packet on mobile networks.</summary>
     public const int MaxUnreliable = 1000;
     private const byte Plain = 0, Deflated = 1;

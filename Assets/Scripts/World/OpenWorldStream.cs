@@ -90,7 +90,7 @@ public partial class OpenWorld
         if (building != null) { while (building != null && building.run.MoveNext()) { } if (building != null) Finish(building); }
         foreach (var c in chunks)
             if (!c.ready && Flat(c.c - p).magnitude < c.near * NearScale) { Begin(c); while (c.run.MoveNext()) { } Finish(c); }
-        eye = p; Stream(p); Cull(p);
+        eye = p; Stream(p); Cull(p); RaiseRoads(p);
         GroundCover.Refresh(p);
     }
 
@@ -149,13 +149,16 @@ public partial class OpenWorld
 
     // ------------------------------------------------------------------ trees and roadside
 
+    /// <summary>Orchards of the Delta (no field crop under the trees).</summary>
+    public readonly List<Vector3> Orchards = new List<Vector3>();
+    public bool InOrchard(Vector3 q) { foreach (var o in Orchards) if (Flat(o - q).sqrMagnitude < 26f * 26f) return true; return false; }
     private struct TreeSpot { public Vector3 p; public TreeType type; }
 
     private void BuildScenery()
     {
         var rnd = new System.Random(BuiltRegion.Length * 977 + 31);
         var L = Layout; var S = Shape;
-        Trees = 0;
+        Trees = 0; Orchards.Clear();
         float density = Mathf.Clamp(GraphicsEnhancer.DressingDensity, 0f, 1.5f);
         var spots = new List<TreeSpot>();
         System.Action<Vector3, TreeType, float> plant = (p, t, clear) => { if (FreeSpot(p, clear)) spots.Add(new TreeSpot { p = p, type = t }); };
@@ -169,22 +172,28 @@ public partial class OpenWorld
                 foreach (float side in l.def.name == "canal" ? new[] { -1f } : new[] { -1f, 1f }) Along(l.pts, step, (p, d) =>
                 {
                     Vector3 q = p + Vector3.Cross(Vector3.up, d) * (off * side + (R() - 0.5f) * 1.5f);
-                    plant(q, l.def.name == "river" && R() < 0.6f ? TreeType.DatePalm : R() < 0.12f ? TreeType.Sidr : TreeType.Eucalyptus, 0.4f);
+                    plant(q, TreeSpecies.Pick(l.def.name == "river" ? Habitat.DeltaRiver : l.def.name.Contains("drain") ? Habitat.DeltaDrain : Habitat.DeltaCanal, R()), 0.4f);
                 });
             }
             foreach (var r in L.Roads)   // shade trees along the highway and the asphalt roads
             {
                 if (r.inCore || r.ferry || !r.asphalt || r.name.StartsWith("poi:")) continue;
                 float side = 1f;
-                Along(r.path, r.highway ? 24f : 40f, (p, d) => { side = -side; plant(p + Vector3.Cross(Vector3.up, d) * side * (r.width * 0.5f + 7f), r.highway ? TreeType.Eucalyptus : R() < 0.4f ? TreeType.DatePalm : TreeType.Eucalyptus, 0.2f); });
+                Along(r.path, r.highway ? 24f : 40f, (p, d) => { side = -side; plant(p + Vector3.Cross(Vector3.up, d) * side * (r.width * 0.5f + 7f), TreeSpecies.Pick(r.highway ? Habitat.DeltaRoad : R() < 0.5f ? Habitat.DeltaRoad : Habitat.DeltaCanal, R()), 0.2f); });
             }
-            for (int i = 0; i < 110; i++)   // palm clumps and single sycamores on the field corners
+            for (int i = 0; i < 110; i++)   // palm clumps, single mulberries and a few old sycamores on the field corners
             {
-                Vector3 p = Anywhere(rnd); int n = 1 + rnd.Next(5); var t = R() < 0.7f ? TreeType.DatePalm : TreeType.Sidr;
+                Vector3 p = Anywhere(rnd); var t = TreeSpecies.Pick(Habitat.DeltaField, R()); int n = t == TreeType.DatePalm ? 1 + rnd.Next(5) : 1;
                 for (int k = 0; k < n; k++) plant(p + new Vector3((R() - 0.5f) * 11f, 0f, (R() - 0.5f) * 11f), t, 3f);
             }
+            for (int i = 0, made = 0; i < 200 && made < 14; i++)   // mango and orange orchards: 6 x 5 trees on an 8 m grid
+            {
+                Vector3 p = Anywhere(rnd); if (!FreeSpot(p, 26f)) continue; made++; Vector3 row = S.RowDirection(p.x, p.z), across = Vector3.Cross(Vector3.up, row);
+                for (int a = -3; a <= 2; a++) for (int b = -2; b <= 2; b++) plant(p + row * (a * 8f + 4f) + across * (b * 8f), TreeType.Mango, 0.5f);
+                Orchards.Add(p);
+            }
             Vector3 isl = L.Center + new Vector3(-1800f, 0f, -1000f);
-            for (int i = 0; i < 230; i++) { Vector3 q = isl + new Vector3((R() - 0.5f) * 190f, 0f, (R() - 0.5f) * 460f); if (S.CanalDistance(q.x, q.z) > 9f) plant(q, R() < 0.55f ? TreeType.Sidr : TreeType.DatePalm, 0f); }
+            for (int i = 0; i < 230; i++) { Vector3 q = isl + new Vector3((R() - 0.5f) * 190f, 0f, (R() - 0.5f) * 460f); if (S.CanalDistance(q.x, q.z) > 9f) plant(q, TreeSpecies.Pick(Habitat.DeltaOrchard, R()), 0f); }
         }
         else
         {
@@ -201,13 +210,25 @@ public partial class OpenWorld
                         spots.Add(new TreeSpot { p = q, type = TreeType.DatePalm });
                     }
             var wadi = S.Lines[0];
-            Along(wadi.pts, 17f, (p, d) => { Vector3 q = p + Vector3.Cross(Vector3.up, d) * ((R() - 0.5f) * 62f); if (R() < 0.75f) plant(q, R() < 0.55f ? TreeType.Ghaf : TreeType.Acacia, 1f); });
-            for (int i = 0; i < 260; i++)
+            Along(wadi.pts, 17f, (p, d) => { Vector3 q = p + Vector3.Cross(Vector3.up, d) * ((R() - 0.5f) * 62f); if (R() < 0.75f) plant(q, TreeSpecies.Pick(Habitat.NajdWadi, R()), 1f); });
+            for (int i = 0; i < 420; i++)
             {
                 Vector3 p = Anywhere(rnd);
-                if (S.RedSands(p.x, p.z) > 0.3f || S.PlateauMask(p.x, p.z) > 0.05f) continue;
-                if (i % 7 == 0) for (int k = 0; k < 3 + rnd.Next(4); k++) plant(p + new Vector3((R() - 0.5f) * 40f, 0f, (R() - 0.5f) * 40f), TreeType.Acacia, 3f);   // acacia groups
-                else plant(p, i % 3 == 0 ? TreeType.Acacia : TreeType.DryShrub, 3f);
+                if (S.PlateauMask(p.x, p.z) > 0.05f) continue;
+                if (S.RedSands(p.x, p.z) > 0.3f) continue;   // below
+                if (i % 11 == 0) for (int k = 0; k < 3 + rnd.Next(4); k++) plant(p + new Vector3((R() - 0.5f) * 40f, 0f, (R() - 0.5f) * 40f), TreeType.Acacia, 3f);   // acacia groups
+                else plant(p, TreeSpecies.Pick(Habitat.NajdPlain, R()), 3f);
+            }
+            foreach (var poi in L.Pois)   // athel wind-break rows on the north side of the farms
+            {
+                if (poi.kind != PoiKind.Neighbour && poi.kind != PoiKind.Dairy && poi.kind != PoiKind.Fodder && poi.kind != PoiKind.Silo) continue;
+                foreach (float off in new[] { 0f, 7f }) for (int i = -9; i <= 9; i++) plant(poi.pos + new Vector3(i * 5.5f + off * 0.4f, 0f, poi.radius + 13f + off), TreeType.Athel, 0.2f);
+            }
+            for (int i = 0, clumps = 0; i < 4000 && clumps < 120; i++)   // ghada and arfaj on the red sands
+            {
+                Vector3 p = Anywhere(rnd); if (S.RedSands(p.x, p.z) < 0.3f) continue;
+                clumps++;
+                for (int k = 0; k < 2 + rnd.Next(4); k++) plant(p + new Vector3((R() - 0.5f) * 26f, 0f, (R() - 0.5f) * 26f), TreeSpecies.Pick(Habitat.NajdSand, R()), 2f);
             }
             if (S.PondRadius > 0f)
                 for (int i = 0; i < 16; i++)
@@ -230,21 +251,14 @@ public partial class OpenWorld
         foreach (var kv in cells)
         {
             var list = kv.Value; Vector3 c = Vector3.zero; foreach (var t in list) c += t.p / list.Count;
-            var m = new WorldMesh(); var fr = new System.Random(list.Count * 31 + 7);
+            var m = new WorldMesh(); var fr = new System.Random(list.Count * 31 + 7); var cards = new Dictionary<Material, List<CombineInstance>>();
             for (int i = 0; i < list.Count; i++)
             {
                 var t = list[i]; t.p = Base(t.p, 0.3f); list[i] = t; Vector3 o = t.p - new Vector3(c.x, 0f, c.z);
-                switch (t.type)
-                {
-                    case TreeType.DatePalm: m.DatePalm(o, fr); break;
-                    case TreeType.Eucalyptus: m.Eucalyptus(o, fr); break;
-                    case TreeType.Sidr: m.Crown(o, fr, 5.2f, 3f, new Color(0.26f, 0.36f, 0.18f)); break;
-                    case TreeType.Ghaf: m.Crown(o, fr, 5f, 2.6f, new Color(0.4f, 0.46f, 0.32f)); break;
-                    case TreeType.Acacia: m.Acacia(o, fr); break;
-                    default: m.Shrub(o, fr, new Color(0.45f, 0.45f, 0.3f)); break;
-                }
+                if (TreeModels.AddFar(cards, o, t.p, t.type)) continue;
+                TreeSpecies.Far(m, t.type, o, fr);
             }
-            var far = new GameObject("Far trees"); far.transform.SetParent(trees, false); far.transform.position = c;
+            var far = new GameObject("Far trees"); far.transform.SetParent(trees, false); far.transform.position = c; TreeModels.EmitFar(cards, far.transform);
             foreach (var r in m.Emit(far.transform, "Trees", false)) r.receiveShadows = false;
             AddChunk(new Chunk { name = "Trees", c = c, near = 190f, far = far, build = t => Plant(t, list) });
         }
@@ -349,6 +363,7 @@ public partial class OpenWorld
         var go = new GameObject("Spot " + s.id); go.transform.SetParent(parent, false); go.transform.position = SpotPos(s);
         var m = new WorldMesh(); var cols = new List<WorldCollider>();
         WorldPlaces.BuildSpot(m, cols, s.id, p => GroundY(go.transform.position + p) - go.transform.position.y);
+        if (s.id == "najd_grandfather_palm" && MazraaModels.Has(WorldPlaces.OldPalm)) { var old = MazraaModels.Spawn(WorldPlaces.OldPalm, go.transform); if (old != null) old.transform.localScale *= 1.3f; }
         m.Emit(go.transform, s.id, true); Colliders(go, cols);
         culled.Add((go, go.transform.position, view));
     }

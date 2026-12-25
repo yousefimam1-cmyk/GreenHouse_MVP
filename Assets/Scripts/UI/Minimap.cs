@@ -106,7 +106,7 @@ public class Minimap : MonoBehaviour
         mapCam.farClipPlane = 400f;
         mapCam.clearFlags = CameraClearFlags.SolidColor;
         mapCam.backgroundColor = Sand;
-        mapCam.cullingMask = ~(1 << 5);        // everything but UI
+        mapCam.cullingMask = ~((1 << 5) | (1 << MazraaFx.Layer));        // everything but UI and weather effects
         mapCam.depth = -10f;
         mapCam.targetTexture = rt;
         // Top-down map needs no shadows, SSAO, SSR or volumetrics: saves a full shadow pass and the screen-space effects every frame.
@@ -117,6 +117,7 @@ public class Minimap : MonoBehaviour
         {
             hd.clearColorMode = UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData.ClearColorMode.Color;
             hd.backgroundColorHDR = Sand.linear;
+            hd.stopNaNs = true;
             hd.customRenderingSettings = true;
             hd.hasPersistentHistory = true;   // the camera is off most frames: without this HDRP throws its buffers away and makes them again for every render
             foreach (var f in new[] { UnityEngine.Rendering.HighDefinition.FrameSettingsField.ShadowMaps, UnityEngine.Rendering.HighDefinition.FrameSettingsField.SSAO,
@@ -474,6 +475,12 @@ public class Minimap : MonoBehaviour
             float edge = half - icon.size * 0.35f;
             bool inside = round ? p.x * p.x + p.y * p.y <= edge * edge : Mathf.Abs(p.x) <= edge && Mathf.Abs(p.y) <= edge;
             if (!inside) continue;
+            if (!round && icon.kind != MinimapIconKind.Custom)
+            {   // zoomed out, the farm's own pictures would lie on each other: the first one stays, the rest come back when you zoom in
+                bool crowded = false;
+                for (int i = 0; i < used && !crowded; i++) { var q = pool[i].anchoredPosition; crowded = Mathf.Abs(q.x - p.x) < 15f && Mathf.Abs(q.y - p.y) < 15f; }
+                if (crowded) continue;
+            }
             var rt = Pooled(pool, parent, used++);
             if (!rt.gameObject.activeSelf) rt.gameObject.SetActive(true);
             rt.anchoredPosition = p;
@@ -495,6 +502,8 @@ public class Minimap : MonoBehaviour
     /// <summary>Place names on the full map now (tests).</summary>
     public int VisibleNames { get { int n = 0; foreach (var t in names) if (t.gameObject.activeSelf) n++; return n; } }
 
+    private const float NameRoom = 210f;   // a two-word name in either language
+
     private void PlaceNames(float k)
     {
         namesDirty = false; namesScale = k; namesFrame = Time.frameCount;
@@ -510,7 +519,7 @@ public class Minimap : MonoBehaviour
                 for (int i = 0; i < used && !crowded; i++)
                 {
                     var q = names[i].rectTransform.anchoredPosition;
-                    crowded = Mathf.Abs(q.x - at.x) < 130f && Mathf.Abs(q.y - at.y) < 22f;
+                    crowded = Mathf.Abs(q.x - at.x) < NameRoom && Mathf.Abs(q.y - at.y) < 26f;
                 }
                 if (crowded) continue;
                 if (used >= names.Count)
@@ -524,7 +533,7 @@ public class Minimap : MonoBehaviour
                 }
                 var t = names[used++];
                 Loc.ApplyFont(t);
-                t.text = Loc.Display(Loc.IsArabic && !string.IsNullOrEmpty(p.nameAr) ? p.nameAr : p.nameEn);
+                t.text = Loc.Display(Loc.Pick(p.nameEn, p.nameAr));
                 t.rectTransform.anchoredPosition = at;
                 t.gameObject.SetActive(true);
             }

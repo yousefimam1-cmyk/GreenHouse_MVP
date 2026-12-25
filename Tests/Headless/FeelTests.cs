@@ -191,7 +191,7 @@ static class FeelTests
         int e0 = FakeEngine.Errors.Count;
         CheckPets("after start", 8f);
         var pets = PetSystem.Instance;
-        T.Check("Pets: falcon perch near the farmhouse with a visible falcon", pets.Perch != null && Flat(pets.Perch.transform.position, new Vector3(0, 0, -57.4f)) < 12f && Visible(pets.Perch.transform.Find("Falcon").gameObject));
+        T.Check("Pets: falcon perch near the farmhouse with a visible falcon", pets.Perch != null && Flat(pets.Perch.transform.position, FarmPlan.On ? FarmPlan.Flat("perch") : new Vector3(0, 0, -57.4f)) < 12f && Visible(pets.Perch.transform.Find("Falcon").gameObject));
 
         // they walk after you
         var player = GameObject.Find("PlayerCapsule").transform;

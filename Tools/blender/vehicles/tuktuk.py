@@ -95,7 +95,7 @@ def main(mode, views=(), **k):
     red = {'paint': (.52, .09, .07), 'cloth': (.09, .22, .30), 'seat': (.10, .10, .11), 'cloth3': (.62, .14, .10)}
     build('TukTuk', body, wheels=WHEELS, quick=mode == 'quick', art=art, **k, wear=dict(region='delta', dust=.55, mud=.55, rust=.35, bleach=.25, wheels=[(FY, R), (RY, R)]),
           variants=[('', art, {}, {}), ('Red', art, red, {})],
-          info=dict(maker='Barseem', makerAr='برسيم', model='T-3', modelAr='ت-3', seats=4, massEmptyKg=380, massFullKg=760, extraNodes=dict(Fork_Front='front fork and mudguard, turn about its local up axis with the steering; SteeringWheel is a handlebar')),
+          info=dict(maker='Madarik Cars', makerAr='مدارك للسيارات', model='T-3', modelAr='ت-3', seats=4, massEmptyKg=380, massFullKg=760, extraNodes=dict(Fork_Front='front fork and mudguard, turn about its local up axis with the steering; SteeringWheel is a handlebar')),
           anchors=dict(Driver=(0, .0, .80), CabCam=(0, -.05, 1.42), Exit=(-1.2, .2, 0), Exhaust=(.30, -1.53, .27), Hitch=(0, -1.45, .30)), cols=[('Body', (0, -.12, .62), (1.26, 2.5, .60)), ('Cab', (0, -.32, 1.36), (1.16, 2.0, .74))])
     return dict(id='TukTuk', L=LEN, W=1.35, zc=ZC, scale=1.18)
 if __name__ == '__main__': from carsb_out import run; run(main)

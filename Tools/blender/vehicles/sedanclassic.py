@@ -1,4 +1,4 @@
-"""Boxy older sedan, our own Barseem S-4: upright cabin, slotted centre mask between square lamps, one crease under the handles. Plain; taxisedan.py adds the roof sign and our own taxi liveries."""
+"""Boxy older sedan, our own Madarik Cars S-4: upright cabin, slotted centre mask between square lamps, one crease under the handles. Plain; taxisedan.py adds the roof sign and our own taxi liveries."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from carsb_auto import *
 FY, RY, TR, R = 1.30, -1.27, .705, .310
@@ -72,7 +72,7 @@ def main(mode, views=(), **k):
     from carsb_out import build
     build('SedanClassic', body, wheels=WHEELS, quick=mode == 'quick', **k, wear=dict(region='najd', dust=.60, mud=.12, rust=.55, bleach=.55, wheels=[(FY, R), (RY, R)]),
           variants=[('', art_plain, {}, {}), ('Blue', art_plain, {'paint': (.42, .53, .58)}, {}), ('Brick', art_plain, {'paint': (.45, .13, .09)}, dict(region='delta', mud=.4, bleach=.4))],
-          info=dict(maker='Barseem', makerAr='برسيم', model='S-4', modelAr='س-4', seats=5, massEmptyKg=1020, massFullKg=1480),
+          info=dict(maker='Madarik Cars', makerAr='مدارك للسيارات', model='S-4', modelAr='س-4', seats=5, massEmptyKg=1020, massFullKg=1480),
           anchors=dict(Driver=(-.36, -.08, .54), CabCam=(-.36, -.13, 1.14), Exit=(-1.45, .2, 0), Exhaust=(.45, -2.20, .265), Hitch=(0, -2.2, .38)), cols=[('Body', (0, 0, .58), (1.68, 4.34, .68)), ('Cab', (0, -.32, 1.16), (1.36, 1.9, .52))])
     return dict(id='SedanClassic', L=LEN, W=1.70, zc=ZC)
 if __name__ == '__main__': from carsb_out import run; run(main)

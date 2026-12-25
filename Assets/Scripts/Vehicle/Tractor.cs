@@ -45,7 +45,7 @@ public partial class Tractor : Vehicle
             category = "Upgrades",
             name = () => Loc.Raw("Tractor front weights"),
             detail = () => "(" + (Instance != null ? Instance.BallastLevel : 0) + "/" + (BallastSteps.Length - 1) + ")",
-            price = () => Instance == null || Instance.BallastLevel >= BallastSteps.Length - 1 ? -1 : BallastPrices[Instance.BallastLevel],
+            price = () => Instance == null || Instance.BallastLevel >= BallastSteps.Length - 1 ? -1 : Prices.Int("ballast." + Instance.BallastLevel, BallastPrices[Instance.BallastLevel]),
             onBought = () => { if (Instance != null) Instance.SetBallast(Instance.BallastLevel + 1); },
         });
     }
@@ -100,10 +100,14 @@ public partial class Tractor : Vehicle
 
     protected override void DrivingUpdate(Keyboard kb)
     {
+        if (GameInput.Pressed(GameAction.HireDriver)) { if (HireHere()) return; }
         HitchInput();   // Q / hold Y attach-detach, V / tap Y lower-raise, hold V fold (TractorHitch.cs)
         Work();
         if (Working) RaiseWorking();
     }
+
+    /// <summary>J: hand the tractor to a hired driver: he goes on with the tool that is on, else with the most useful job here.</summary>
+    public bool HireHere() => FieldDriver.TakeOver(this);
 
     // FarmCore: the attached, lowered, unfolded implement paints the field cells under its working width along the hitch's path.
     private void Work() => FarmTools.TractorWork(this, ActiveImplement, HitchPoint, Speed);

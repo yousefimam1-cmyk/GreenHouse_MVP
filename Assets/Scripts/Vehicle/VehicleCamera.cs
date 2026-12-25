@@ -26,6 +26,7 @@ public class VehicleCamera : MonoBehaviour
     public float LookPitch { get; private set; }
     public float Boom { get; private set; } = -1f;
     private SpringValue heading, fov, reach;
+    private bool wasBack;
     private float pivotY, idle, blend = 1f, orbitYaw;
     private bool first = true;
     private Vector3 fromPos; private Quaternion fromRot; private float fromFov;
@@ -72,8 +73,13 @@ public class VehicleCamera : MonoBehaviour
             if (p != null) { Vector2 s = GameSettings.ApplyDeadZone(p.rightStick.ReadValue()); look += s * (s.magnitude * 170f * GameSettings.StickSensitivity * dt); }
             if (GameSettings.InvertY) look.y = -look.y;
         }
+        back = !ui && !NetSession.Typing && GameInput.Held(GameAction.LookBack);
         Step(dt, look);
     }
+
+    private bool back;
+    /// <summary>Hold X: turn round to the implement and tip down to it; let go and the view swings forward again.</summary>
+    public bool LookingBack { get => back; set => back = value; }
 
     /// <summary>One frame. look = degrees to turn (x right, y up). Public so tests can run it at any frame rate.</summary>
     public void Step(float dt, Vector2 look)
@@ -107,6 +113,19 @@ public class VehicleCamera : MonoBehaviour
         {
             orbitYaw = Mathf.Repeat(orbitYaw + look.x, 360f);
             LookPitch = Mathf.Clamp(LookPitch - look.y, -14f, 62f);
+            return;
+        }
+        if (back)
+        {
+            float k = 1f - Mathf.Exp(-9f * dt), to = View == DriveView.Cab ? 128f : 179f;
+            LookYaw = Mathf.Lerp(LookYaw, LookYaw < -1f ? -to : to, k); LookPitch = Mathf.Lerp(LookPitch, View == DriveView.Cab ? 16f : 20f, k);
+            wasBack = true; idle = 0f;
+            return;
+        }
+        if (wasBack)
+        {
+            LookYaw *= Mathf.Exp(-9f * dt); LookPitch *= Mathf.Exp(-9f * dt);
+            if (Mathf.Abs(LookYaw) < 1f || look.sqrMagnitude > 0.5f) wasBack = false;
             return;
         }
         float side = View == DriveView.Cab ? 130f : 180f;

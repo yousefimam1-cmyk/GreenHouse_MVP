@@ -1,10 +1,10 @@
-"""Barseem "Sanabel" (ears of grain): self-propelled combine harvester, 3 m grain header. Original design:
+"""Madarik Machines "Sanabel" (ears of grain): self-propelled combine harvester, 3 m grain header. Original design:
 what the crop does decides the shape: reel > knife > cross auger > feeder house > threshing body > tank > unloading pipe, straw out of the back."""
 from mkit import *
 import mfin
 FF, FR, RF, RR, TF, TR = 1.55, -1.75, .78, .50, 1.12, .98
 def build():
-    kit = Kit('CombineHarvester'); B = kit.part('Body'); kit.meta.update(maker_en='Barseem', maker_ar='برسيم', model_en='Sanabel 300', model_ar='سنابل ٣٠٠', cls='combine harvester', tool='Harvester', tank_kg=2500)
+    kit = Kit('CombineHarvester'); B = kit.part('Body'); kit.meta.update(maker_en='Madarik Machines', maker_ar='مدارك للمعدات', model_en='Sanabel 300', model_ar='سنابل ٣٠٠', cls='combine harvester', tool='Harvester', tank_kg=2500)
     # chassis and axles
     for s in (1, -1):
         box(B, (s * .52, -.2, .82), (.12, 4.6, .20), 'frame', .015); box(B, (s * .82, FF, RF), (.30, .42, .46), 'frame', .04); cyl(B, (s * .9, FF, RF), (s * 1.02, FF, RF), .16, 'frame', 14)

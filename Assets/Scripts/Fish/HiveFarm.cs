@@ -12,7 +12,7 @@ public class HiveFarm : MonoBehaviour
     public static HiveFarm Instance;
     public const string HiveId = "bee_hive";
     public const int MaxHives = 6;
-    public const int HivePrice = 1500;
+    public static int HivePrice => Prices.Int("hive", 1500);
     public const float KgPerHivePerDay = 1.5f;
     public const float CapPerHive = 5f;
 
@@ -32,7 +32,7 @@ public class HiveFarm : MonoBehaviour
         ShopCatalog.Register(new ShopEntry
         {
             id = HiveId, category = "Animals",
-            name = () => FishText.Raw("Bee hive (Sidr honey)"),
+            name = () => FishText.Raw(Prices.IsDelta ? "Bee hive (clover honey)" : "Bee hive (Sidr honey)"),
             detail = () => "(" + (Instance != null ? Instance.Hives : 0) + "/" + MaxHives + ")",
             price = () => HivePrice,
             blockReason = () => Instance != null && Instance.Hives >= MaxHives ? "The apiary is full" : null,
@@ -136,8 +136,7 @@ public class HiveFarm : MonoBehaviour
             bees.Add(b);
         }
         // Sidr tree beside the hives
-        Build.Part(PrimitiveType.Cylinder, root.transform, new Vector3(5f, 1.2f, 1.5f), new Vector3(0.3f, 1.2f, 0.3f), Build.Mat(new Color(0.4f, 0.3f, 0.2f), 0.1f), "Sidr trunk");
-        Build.Part(PrimitiveType.Sphere, root.transform, new Vector3(5f, 2.9f, 1.5f), new Vector3(3f, 2f, 3f), Build.Mat(new Color(0.42f, 0.55f, 0.25f), 0.1f), "Sidr crown");
+        DesertProps.Species(root.transform, Build.OnGround(root.transform.TransformPoint(new Vector3(5f, 0f, 1.5f))), new System.Random(7), Prices.IsDelta ? TreeType.Mulberry : TreeType.Sidr);
         string label = "Apiary";
         Build.Label(root.transform, new Vector3(0, 2.4f, 0), label, 2.5f, Color.white);
         SyncHives();

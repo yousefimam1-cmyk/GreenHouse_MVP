@@ -179,6 +179,10 @@
   {
    "en": "[Middle mouse] point   [1-4] emotes   [Enter] chat   [F8] close",
    "ar": "[زر الفأرة الأوسط] أشر   [1-4] تعابير   [Enter] دردشة   [F8] إغلاق"
+  },
+  {
+   "en": "Friends on the same Wi-Fi type the code {0}",
+   "ar": "ربعك على نفس الواي فاي يكتبون الكود {0}", "eg": "صحابك على نفس الواي فاي يكتبوا الكود {0}"
   }
  ]
 }

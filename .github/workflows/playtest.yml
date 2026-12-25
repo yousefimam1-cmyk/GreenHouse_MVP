@@ -1,7 +1,7 @@
 # Robot playtest: builds a Linux player once per game version, then a robot ("Slade") really plays it on a software
 # Vulkan driver (Mesa lavapipe) and uploads screenshots, a time-lapse video, results.json and Player.log.
 # Start:  Actions > Playtest > Run workflow, or push to test/** or fix/** (Tests/playtest/run.json picks the scenarios).
-# Scenarios: smoke, farm, ui, world, delta, load_save, first_hour, vehicles, tour, tour_delta, storm, night, build, craft, clip_*, look, probe
+# Scenarios: smoke, farm, ui, ui_delta, world, delta, load_save, first_hour, vehicles, tour, tour_delta, sponsors, sponsors_delta, storm, night, build, craft, coop (two games, one farm), clip_*, look, probe
 # (Assets/Scripts/Testing/SladePlaytestSteps.cs).
 # Test another branch with the newest test steps:  gh workflow run playtest.yml --ref feat/qa-robot -f branch=feat/x -f scenario=farm
 # Fetch:  bash Tests/playtest/fetch.sh
@@ -84,7 +84,7 @@ jobs:
   play:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.build.outputs.matrix) }}
@@ -111,7 +111,8 @@ jobs:
           RESOLUTION: ${{ inputs.resolution || '1280x720' }}
           SCENARIO: ${{ matrix.scenario }}
           EXTRA: ${{ inputs.args }}
-        run: bash Tests/playtest/play.sh "$SCENARIO" "$LANGUAGE" "$RESOLUTION"
+        run: |
+          if [ "$SCENARIO" = coop ]; then bash Tests/playtest/coop.sh "$LANGUAGE"; else bash Tests/playtest/play.sh "$SCENARIO" "$LANGUAGE" "$RESOLUTION"; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -120,4 +121,6 @@ jobs:
           retention-days: 30
       - name: Verdict (red when a step failed, a clip is wrong or the log has an exception)
         if: always()
-        run: python3 Tests/playtest/summary.py out/results.json --strict > /dev/null
+        run: |
+          if [ -d out/host ]; then a=0; for s in host guest; do python3 Tests/playtest/summary.py out/$s/results.json --strict > /dev/null || a=1; done; exit $a; fi
+          python3 Tests/playtest/summary.py out/results.json --strict > /dev/null

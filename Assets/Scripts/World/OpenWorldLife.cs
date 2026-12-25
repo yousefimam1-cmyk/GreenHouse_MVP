@@ -14,7 +14,7 @@ public partial class OpenWorld
         new Who("old_village", 'm', -10.2f, -31.8f, 90f, 6f, 11f), new Who("old_village", 'm', -10.2f, -35.2f, 90f, 16f, 22f), new Who("old_village", 'm', -6.8f, 5f, 90f, 7f, 21f), new Who("old_village", 'm', -6.8f, 14f, 90f, 7f, 21f), new Who("old_village", 'w', 6f, 0f, 0f, 7f, 20f, 9f), new Who("old_village", 'm', 1f, 32f, 180f, 7f, 21f, 12f), new Who("old_village", 'k', -8f, -34f, 0f, 0f, 24f, 4f), new Who("old_village", 'k', 5f, 20f, 0f, 0f, 24f, 8f), new Who("old_village", 'g', 10f, -36f, 0f, 6f, 18f, 5f), new Who("old_village", 'D', 14f, -30f, 90f, 0f, 24f), new Who("old_village", 'g', 12f, -38f, 0f, 6f, 18f, 5f), new Who("old_village", 'b', 0f, -40f, 16f, 6f, 18f),
         new Who("marqab", 'm', 4f, 8f, 200f, 17f, 20f), new Who("marqab", 'e', 0f, 0f, 30f, 7f, 18f),
         new Who("oasis", 'm', 30f, 40f, 0f, 6f, 11f, 6f), new Who("oasis", 'm', -20f, 43f, 20f, 6f, 19f), new Who("oasis", 'w', -9f, 28f, 0f, 16f, 20f), new Who("oasis", 's', -34f, 26f, 0f, 6f, 18f, 9f), new Who("oasis", 's', -30f, 22f, 0f, 6f, 18f, 9f), new Who("oasis", 's', -38f, 20f, 0f, 6f, 18f, 9f), new Who("oasis", 'b', 0f, 0f, 14f, 6f, 18f),
-        new Who("pivots", 'm', 24f, -15f, 0f, 6f, 18f), new Who("pivots", 'm', 20f, 6f, 90f, 6f, 17f, 8f), new Who("pivots", 'E', 14f, 20f, 0f, 6f, 17f, 9f), new Who("pivots", 'E', 18f, 24f, 0f, 6f, 17f, 9f), new Who("pivots", 'b', -160f, 0f, 9f, 6f, 17f),
+        new Who("pivots", 'm', 24f, -15f, 0f, 6f, 18f), new Who("pivots", 'm', 20f, 6f, 90f, 6f, 17f, 8f), new Who("pivots", 'b', -160f, 0f, 9f, 6f, 17f),
         new Who("camel_market", 'm', -20f, 4f, 0f, 6f, 18f, 5f), new Who("camel_market", 'm', 20f, 2f, 20f, 6f, 18f), new Who("camel_market", 'm', 34f, -6f, 0f, 7f, 12f), new Who("camel_market", 'm', 3.4f, 18f, 200f, 6f, 22f), new Who("camel_market", 's', -46f, -3f, 0f, 0f, 24f, 4f), new Who("camel_market", 's', -45f, -4f, 0f, 0f, 24f, 4f), new Who("camel_market", 's', -48f, -2f, 0f, 0f, 24f, 4f), new Who("camel_market", 'C', -33f, -3f, 0f, 0f, 24f, 3.5f), new Who("camel_market", 'C', -31f, -5f, 90f, 0f, 24f, 3.5f), new Who("camel_market", 'C', -20f, -3f, 40f, 0f, 24f, 3.5f), new Who("camel_market", 'C', -21f, -25f, 200f, 0f, 24f, 3.5f), new Who("camel_market", 'C', -18f, -23f, 20f, 0f, 24f, 3.5f), new Who("camel_market", 'C', -7f, -3f, 300f, 0f, 24f, 3.5f), new Who("camel_market", 'C', -8f, -25f, 100f, 0f, 24f, 3.5f), new Who("camel_market", 'C', 6f, -25f, 0f, 0f, 24f, 3.5f), new Who("camel_market", 'C', 5f, -3f, 60f, 0f, 24f, 3.5f), new Who("camel_market", 'C', 34f, -14f, 20f, 0f, 24f, 3.5f), new Who("camel_market", 'd', 10f, 30f, 0f, 0f, 24f, 9f),
         new Who("date_factory", 'm', -18f, -7f, 0f, 6f, 14f), new Who("date_factory", 'w', -20f, 6f, 90f, 6f, 14f, 5f), new Who("date_factory", 'm', 21f, 12.6f, 0f, 0f, 24f),
         new Who("rest_stop", 'm', -8f, -14.2f, 0f, 6f, 23f), new Who("rest_stop", 'm', 14f, -17f, 20f, 7f, 23f), new Who("rest_stop", 'm', -14f, -15.4f, 180f, 11f, 23f), new Who("rest_stop", 'm', -30f, 8f, 90f, 6f, 22f, 10f), new Who("rest_stop", 'd', 22f, -12f, 0f, 0f, 24f, 7f),
@@ -38,12 +38,50 @@ public partial class OpenWorld
     /// <summary>Places that have somebody in them (tests).</summary>
     public static HashSet<string> Peopled { get { var h = new HashSet<string>(); foreach (var w in People4) h.Add(w.place); return h; } }
 
-    private void Life(Transform place, WorldPoi p)
+    /// <summary>What somebody at a place does with their hands (a clip of the people), for the ones who move about.</summary>
+    public static string JobOf(string place, char kind)
     {
+        switch (place)
+        {
+            case "pivots": case "oasis": case "island": return kind == 'w' ? "work-pick" : "work-hoe";
+            case "ezba": return kind == 'w' ? "carry-walk" : "work-hoe";
+            case "quarry": return "work-hoe";
+            case "brick_kiln": case "sugar_factory": case "silo": case "port": case "date_factory": return "carry-walk";
+            case "fodder": case "dairy": return "work-sow";
+            case "fish_lake": return "carry-walk";
+            default: return null;
+        }
+    }
+
+    /// <summary>Villages with households: doors, lanes and a daily round (VillageFolk).</summary>
+    public static bool HasHouseholds(PoiKind k) => k == PoiKind.OldVillage || k == PoiKind.Ezba || k == PoiKind.VillageSouq || k == PoiKind.Island;
+
+    private void Life(Transform place, WorldPoi p, List<Vector3> doors = null, List<WorldCollider> solid = null)
+    {
+        if (HasHouseholds(p.kind) && doors != null && doors.Count >= 3)
+        {
+            var spots = new List<Vector3>(); foreach (var a in PlaceActions.All) { if (a.place != p.id) continue; float d = Mathf.Sqrt(a.x * a.x + a.z * a.z); Vector3 v = new Vector3(a.x, Mathf.Atan2(a.x, a.z) * Mathf.Rad2Deg, a.z); if (d > 1.5f) { v.x -= a.x / d * 1.3f; v.z -= a.z / d * 1.3f; } spots.Add(v); }
+            AddChunk(new Chunk { name = "Households " + p.id, c = place.position, near = Mathf.Max(p.radius, 60f) + 110f, build = t => Households(t, place, doors, solid, spots, p.id) });
+        }
         var list = new List<Who>(); foreach (var w in People4) if (w.place == p.id) list.Add(w);
-        if (p.kind == PoiKind.Neighbour) { list.Add(new Who(p.id, 'm', -8f, -14f, 0f, 6f, 18f, 16f)); list.Add(new Who(p.id, 'm', 6f, -8f, 0f, 6f, 18f, 16f)); list.Add(new Who(p.id, 's', 40f, 20f, 0f, 0f, 24f, 6f)); list.Add(new Who(p.id, 'd', 38f, 36f, 0f, 0f, 24f, 8f)); }
+        if (p.kind == PoiKind.Neighbour) { list.Add(new Who(p.id, 'm', -8f, -14f, 0f, 6f, 18f, 16f)); list.Add(new Who(p.id, 'm', 6f, -8f, 0f, 6f, 18f, 16f)); if (Shape.Delta) { list.Add(new Who(p.id, 'B', 40f, 20f, 0f, 0f, 24f, 5f)); list.Add(new Who(p.id, 'D', 35f, 24f, 60f, 0f, 24f, 3f)); list.Add(new Who(p.id, 'E', 20f, -6f, 0f, 6f, 18f, 12f)); list.Add(new Who(p.id, 'E', 24f, -9f, 0f, 6f, 18f, 12f)); }
+            else { list.Add(new Who(p.id, 's', 40f, 20f, 0f, 0f, 24f, 6f)); list.Add(new Who(p.id, 's', 43f, 23f, 90f, 0f, 24f, 6f)); list.Add(new Who(p.id, 'g', 37f, 24f, 200f, 0f, 24f, 6f)); }
+             list.Add(new Who(p.id, 'd', 38f, 36f, 0f, 0f, 24f, 8f)); }
         if (list.Count == 0) return;
         AddChunk(new Chunk { name = "Life " + p.id, c = place.position, near = Mathf.Max(p.radius, 60f) + 90f, build = t => Spawn(t, place, list, p) });
+    }
+
+    private IEnumerator Households(Transform parent, Transform place, List<Vector3> doors, List<WorldCollider> solid, List<Vector3> spots, string id)
+    {
+        var sim = VillageFolk.Make(doors, solid, spots, id.Length * 31 + 5); if (sim == null) yield break;
+        parent.gameObject.AddComponent<TownLife>().sim = sim; sim.CatchUp(TownLife.Day, TownLife.Hour); yield return null;
+        foreach (var c in sim.People)
+        {
+            var a = Actor.Spawn(c.female ? "Characters/character-female-b" : "Characters/character-male-a", 1.75f, true, ActorMode.Stand, OnGround(place.TransformPoint(c.pos)), parent); if (a == null) continue;
+            int seed = c.id * 5 + id.Length * 3;
+            if (a.Person != null) a.Person.Wear(PersonLook.Regional(NpcWardrobe.EgyptianRegion, c.female, seed, c.id % 4 == 3 ? "elder" : c.id % 5 == 2 ? "child" : null)); else NpcWardrobe.DressRegional(a.gameObject, c.female, seed);
+            var w = a.gameObject.AddComponent<TownWalker>(); w.onGround = true; w.Setup(a, c, place, 0f); yield return null;
+        }
     }
 
     private IEnumerator Spawn(Transform parent, Transform place, List<Who> list, WorldPoi p)
@@ -56,7 +94,8 @@ public partial class OpenWorld
             bool person = w.kind == 'm' || w.kind == 'w'; Actor a;
             if (person)
             {
-                a = Actor.Spawn(w.kind == 'w' ? (n % 2 == 0 ? "Characters/character-female-b" : "Characters/character-female-d") : (n % 2 == 0 ? "Characters/character-male-a" : "Characters/character-male-c"), 1.7f + (n % 4) * 0.03f, true, p.kind == PoiKind.Neighbour ? ActorMode.Worker : w.roam > 0f ? ActorMode.Wander : ActorMode.Stand, at, parent);
+                a = Actor.Spawn(w.kind == 'w' ? (n % 2 == 0 ? "Characters/character-female-b" : "Characters/character-female-d") : (n % 2 == 0 ? "Characters/character-male-a" : "Characters/character-male-c"), 1.7f + (n % 4) * 0.03f, true, p.kind == PoiKind.Neighbour || w.roam > 0f && JobOf(p.id, w.kind) != null ? ActorMode.Worker : w.roam > 0f ? ActorMode.Wander : ActorMode.Stand, at, parent);
+                if (a != null) a.job = JobOf(p.id, w.kind);
                 if (a != null) NpcWardrobe.DressRegional(a.gameObject, w.kind == 'w', n * 7 + 3);
             }
             else
@@ -66,7 +105,7 @@ public partial class OpenWorld
             }
             if (a == null) continue;
             a.transform.rotation = Quaternion.Euler(0f, place.eulerAngles.y + w.yaw, 0f);
-            a.home = at; a.radius = Mathf.Max(w.roam, w.kind == 'e' ? 40f : 0.5f); a.speed = person ? 1f : 0.55f;
+            a.home = at; a.radius = Mathf.Max(w.roam, w.kind == 'e' ? 40f : 0.5f); a.speed = person ? a.mode == ActorMode.Worker ? 0.9f : 1f : 0.55f; if (a.mode == ActorMode.Worker) a.radius = Mathf.Min(a.radius, 5f);
             hours.Add(a.gameObject, w.from, w.to);
             yield return null;
         }

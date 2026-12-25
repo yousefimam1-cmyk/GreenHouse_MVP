@@ -81,6 +81,8 @@ static class ParityTests
         FakeEngine.Run(0.6f);
         T.Check("HUD: clock block top-right with time, day, season, weather, temperature and money", hud.ClockPanel.anchorMin.x == 1f && hud.ClockPanel.anchorMin.y == 1f
             && GameHUD.ClockText().Contains(WorldClock.Instance.TimeText()) && GameHUD.ClockText().Contains("Spring") && GameHUD.ClockText().Contains(" C") && GameHUD.ClockText().Contains("SAR"), GameHUD.ClockText());
+        var badClock = System.Linq.Enumerable.Range(-300, 6000).Select(k => 15.9f + k * 0.0001f).Concat(new[] { 15.9999999f, 23.999999f, 24f, 30f, -1.5f }).Select(WorldClock.ClockText).Where(s => !System.Text.RegularExpressions.Regex.IsMatch(s, "^([01][0-9]|2[0-3]):[0-5]0$")).ToList();
+        T.Check("Clock text is always a real time (never 16:-10)", badClock.Count == 0 && WorldClock.ClockText(16f) == "16:00" && WorldClock.ClockText(30f) == "06:00", string.Join(" ", badClock.Take(3)));
         T.Check("HUD: no key list on foot - the one button prompt sits centre-bottom and is hidden with nothing to use", hud.ContextPanel.anchorMin.x == 0.5f && hud.ContextPanel.anchorMin.y == 0f
             && !hud.PromptShown && hud.ContextText == "", hud.ContextText);
         T.Check("HUD: minimap bottom-left", Minimap.Instance.MiniRoot.anchorMin.x == 0f && Minimap.Instance.MiniRoot.anchorMin.y == 0f);
@@ -229,6 +231,7 @@ static class ParityTests
         money = EconomyManager.Instance.Money;
         MenuPages.Confirm(FarmInfoScreen.Page.Vehicles, seederRow, 1);
         T.Check("Vehicles: the attached implement can't be sold", !ImplementYard.IsSold(Implement.Seeder) && EconomyManager.Instance.Money == money);
+        EconomyManager.Instance.AddMoney(100000); money = EconomyManager.Instance.Money;
         MenuPages.Confirm(FarmInfoScreen.Page.Vehicles, harvesterRow, 2);
         T.Check("Vehicles: buy it back - delivered to the yard", !ImplementYard.IsSold(Implement.Harvester) && harvGo.activeSelf && EconomyManager.Instance.Money == money - ImplementYard.Price(Implement.Harvester)
             && Flat(harvGo.transform.position - ImplementYard.YardSlot(Implement.Harvester)).magnitude < 0.5f);

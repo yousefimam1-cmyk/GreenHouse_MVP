@@ -92,6 +92,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
             timeScaleBefore = Time.timeScale > 0f ? Time.timeScale : 1f;
             Time.timeScale = 0f;
             canvas.gameObject.SetActive(true);
+            if (m == Mode.Pause) UiSounds.Play("ui_open");
             if (UIManager.Instance != null) UIManager.Instance.SetExternalPanel(true);
         }
         mode = m;
@@ -148,6 +149,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
 
     public void Back()
     {
+        UiSounds.Play("ui_back");
         if (history.Count > 0) { var h = history.Pop(); ShowPage(h.Key, false, h.Value); return; }
         if (mode == Mode.Pause) Close();
         else if (mode == Mode.Main && page == PageId.Root) ShowPage(PageId.Title);   // B on the main menu: back to the title screen
@@ -244,6 +246,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
         rows.Add(MenuRow.Button(() => UiText.T("Farmer look"), () => { Close(); if (AppearancePanel.Instance != null) AppearancePanel.Instance.Open(); }).WithIcon("worker"));
         rows.Add(MenuRow.Button(() => UiText.T("Sleep until morning"), () => { Close(); if (SleepSystem.Instance != null) SleepSystem.Instance.TrySleep(); }).WithIcon("home_menu"));
         rows.Add(MenuRow.Button(() => UiText.T("Build"), () => { Close(); if (BuildMode.Instance != null) BuildMode.Instance.Open(); }).WithIcon("home_menu"));
+        if (MultiplayerAvailable) rows.Add(MenuRow.Button(() => UiText.T("Multiplayer"), () => Go(PageId.Multiplayer)).WithIcon("friends"));
         rows.Add(MenuRow.Button(() => UiText.T("Photo mode"), () => { Close(); if (PhotoMode.Instance != null) PhotoMode.Instance.Enter(); }).WithIcon("photo"));
         if (CampaignManager.Instance != null && CampaignManager.Instance.Chapters.Length > 0)
             rows.Add(MenuRow.Button(() => UiText.T("Campaign"), () => Go(PageId.Campaign)).WithIcon("flag"));
@@ -293,7 +296,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
             rows.Add(new MenuRow
             {
                 label = () => UiText.T(Career.StartName(start)) + "\n<size=70%><color=#FFFFFFAA>" + UiText.T(Career.StartDesc(start)) + "</color></size>",
-                value = () => Career.StartMoney(start).ToString("N0") + " " + UiText.T("SAR"),
+                value = () => Career.StartMoney(start, pending.region).ToString("N0") + " " + Loc.Display(Currency(Regions.Find(pending.region), Loc.IsArabic)),   // in the money of the chosen map
                 confirm = () => { pending.start = start; Go(PageId.Economy); },
             });
         }
@@ -361,6 +364,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
         "Chicken: CDmir (opengameart.org) - CC0",
         "Arabic font: Tajawal by Boutros Fonts - SIL Open Font License",
         "Crop growth stages, skybox, well and first-person controller: Unity Asset Store packages",
+        "Madarik names, logos and signs in the game are placeholder brands of the developer: the places are free for sponsors",
         "Made with Unity",
         "Thank you for playing!",
     };
@@ -397,7 +401,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
     }
 
     private static string Pct(float v) => Mathf.RoundToInt(v * 100f) + "%";
-    private static string Mult(float v) => v.ToString("0.0") + "x";
+    private static string Mult(float v) => "×" + v.ToString("0.0");
     private static string OnOff(bool v) => UiText.T(v ? "On" : "Off");
 
     private static float Step(float v, float d, float min, float max) => Mathf.Clamp(Mathf.Round((v + d) * 10f) / 10f, min, max);

@@ -151,6 +151,26 @@ public partial class SladePlaytest
     }
     private IEnumerator Ab(string name) { yield return Real(1.5f); yield return RawShot(name); Note(name + ": flat " + lastFlat.ToString("F2") + " brightness " + lastBrightness.ToString("F0")); }
 
+    /// <summary>Scenario "grounddiag": the same shadow on the ground with the sky light fed to the terrain in different ways (which one fills it?).</summary>
+    private IEnumerator GroundDiagBody()
+    {
+        Fast(); yield return Game(4f);
+        var c = WorldClock.Instance; c.ApplyRemote(c.Day, 0.25f, Weather.Sunny); yield return Game(3f);
+        var well = GameObject.Find("Well"); Vector3 at = well != null ? well.transform.position : FarmFields.Instance.GridCenter; Vector3 from = at + new Vector3(-6f, 4f, -6f);
+        Transform fuel = null; if (OpenWorld.Instance != null) OpenWorld.Instance.Places.TryGetValue("fuel", out fuel);   // no "out var" in a coroutine: mcs crashes on it
+        Vector3 far = fuel != null ? fuel.position : at;
+        string[] names = { "fed", "own", "own_not_instanced", "fed_not_instanced", "own_flushed", "own_toggled" };
+        for (int v = 0; v < names.Length; v++)
+        {
+            GroundLook.FeedAmbient = v == 0 || v == 3;
+            foreach (var t in Terrain.activeTerrains) { t.drawInstanced = v < 2 || v > 3; if (v == 4) t.Flush(); if (v == 5) { t.enabled = false; t.enabled = true; } }
+            GroundLook.SyncAmbient(true); yield return Real(1f);
+            yield return Tour("well_" + names[v], from, at); Note(names[v] + ": core " + lastBrightness.ToString("F1") + " ambient " + Amb() + " lightmap " + string.Join(",", Array.ConvertAll(Terrain.activeTerrains, t => t.lightmapIndex.ToString())));
+            yield return Tour("tile_" + names[v], far + new Vector3(-30f, 14f, -30f), far); Note(names[v] + ": tile " + lastBrightness.ToString("F1"));
+        }
+        GroundLook.FeedAmbient = true; GroundLook.SyncAmbient(true);
+    }
+
     /// <summary>Scenario "loaddiag2": load the save several times, each time with one thing switched off from before the load, and sample the picture over 8 s.</summary>
     private IEnumerator LoadDiag2Body()
     {

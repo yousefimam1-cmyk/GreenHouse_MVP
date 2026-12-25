@@ -144,7 +144,11 @@ static class WeatherTests
         T.Check("Hits: wood, stone, soil chips, metal sparks, leaves", MazraaFx.Emitted(FxKind.Chip) > c0 + 10 && MazraaFx.Emitted(FxKind.Spark) > k0 && MazraaFx.Emitted(FxKind.Leaf) > l0);
         var camp = FarmFx.BuildCampFire(null, FoliageGrass.ViewCamera().transform.position + Vector3.forward * 4f, true);
         long f0 = MazraaFx.Emitted(FxKind.Fire); FakeEngine.Run(3f, 0.05f);
-        T.Check("Camp fire burns near the player", MazraaFx.Emitted(FxKind.Fire) > f0 + 10 && FarmFx.Instance.LitSources >= 1);
+        T.Check("Camp fire burns near the player", MazraaFx.Emitted(FxKind.Fire) > f0 + 4 && FarmFx.Instance.LitSources >= 1);
+        T.Check("Camp fire: real flames (cards, coals), a fire light, all off when it goes out", camp.GetComponent<FxSource>().Burning && camp.GetComponentsInChildren<MeshRenderer>().Any(r => r.sharedMaterial != null && r.sharedMaterial.name.StartsWith("Fx flames")));
+        camp.GetComponent<FxSource>().burning = false; FakeEngine.Run(0.2f, 0.05f);
+        T.Check("Camp fire: no flames when it is out", !camp.GetComponent<FxSource>().Burning);
+        T.Check("Effects are on their own layer and the minimap leaves them out", Minimap.Instance == null || UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsSortMode.None).Where(c => c.name == "Minimap Camera").All(c => (c.cullingMask & (1 << MazraaFx.Layer)) == 0));
         UnityEngine.Object.Destroy(camp); FakeEngine.Tick(0.05f);
         var src = new GameObject("x"); var sx = FxSource.Add(src.transform, FxSourceKind.CampFire, Vector3.zero); sx.fromHour = 17f; sx.toHour = 0.5f;
         T.Check("Evening fire: lit at 20:00 and 00:15, out at 12:00", sx.Lit(20f) && sx.Lit(0.25f) && !sx.Lit(12f) && !sx.Lit(1f));

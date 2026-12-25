@@ -368,7 +368,7 @@
   },
   {
    "id": "sedan_family",
-   "model": "SedanFamily",
+   "model": "SedanClassic",
    "standIn": "TownSedan",
    "kind": "car",
    "nameEn": "Family sedan",
@@ -550,7 +550,7 @@
   },
   {
    "id": "school_bus",
-   "model": "SchoolBus",
+   "model": "Microbus",
    "standIn": "TownDelivery",
    "kind": "bus",
    "nameEn": "School bus",
@@ -640,7 +640,7 @@
   },
   {
    "id": "hatchback",
-   "model": "SedanHatch",
+   "model": "SedanClassic",
    "standIn": "TownHatchback",
    "kind": "car",
    "nameEn": "Small hatchback",

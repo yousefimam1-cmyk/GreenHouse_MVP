@@ -151,7 +151,7 @@ public abstract partial class Vehicle : Interactable
 
     public float EngineCondition => 1f - drive.EngineWear;
     public float TyreCondition => 1f - drive.TyreWear;
-    public int RepairCost => drive.RepairCost(repairCostScale);
+    public int RepairCost { get { int c = drive.RepairCost(repairCostScale); return c <= 0 ? c : Prices.Cost(c); } }
     /// <summary>Worn enough that the workshop offers a repair (R / X on the loading bay repairs instead of resetting).</summary>
     public bool NeedsRepair => drive.EngineWear + drive.TyreWear > 0.01f;
 
@@ -552,7 +552,7 @@ public abstract partial class Vehicle : Interactable
         }
     }
 
-    public const int TowFee = 150;
+    public static int TowFee => Prices.Int("tow", 150);
 
     /// <summary>Stuck rescue (World/StuckRescue): put the vehicle down at p facing yaw, stopped, on its wheels.</summary>
     public void RescueTo(Vector3 p, float newYaw)

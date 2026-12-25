@@ -30,7 +30,7 @@ namespace UnityEngine.Rendering.HighDefinition
     public class VisualEnvironment : VolumeComponent { public VolumeParameter<int> skyType, cloudType; public VolumeParameter<SkyAmbientMode> skyAmbientMode; }
     public class GradientSky : VolumeComponent { public VolumeParameter<Color> top, middle, bottom; public VolumeParameter<float> gradientDiffusion, multiplier, exposure; }
     public class PhysicallyBasedSky : VolumeComponent { }
-    public class VolumetricClouds : VolumeComponent { public enum CloudPresets { Sparse, Cloudy, Overcast, Stormy, Custom } public CloudPresets cloudPreset; public VolumeParameter<float> ambientLightProbeDimmer = new VolumeParameter<float>(); public VolumeParameter<float> densityMultiplier, shapeFactor, erosionFactor, shapeScale, erosionScale; public VolumeParameter<bool> enable; }
+    public class VolumetricClouds : VolumeComponent { public enum CloudPresets { Sparse, Cloudy, Overcast, Stormy, Custom } public CloudPresets cloudPreset; public VolumeParameter<float> ambientLightProbeDimmer = new VolumeParameter<float>(); public VolumeParameter<float> sunLightDimmer = new VolumeParameter<float>(); public VolumeParameter<float> densityMultiplier, shapeFactor, erosionFactor, shapeScale, erosionScale; public VolumeParameter<bool> enable; public VolumeParameter<float> bottomAltitude = new VolumeParameter<float>(), altitudeRange = new VolumeParameter<float>(); public VolumeParameter<AnimationCurve> densityCurve = new VolumeParameter<AnimationCurve>(), erosionCurve = new VolumeParameter<AnimationCurve>(), ambientOcclusionCurve = new VolumeParameter<AnimationCurve>(); }
     public class Fog : VolumeComponent
     {
         public VolumeParameter<bool> enabled, enableVolumetricFog; public VolumeParameter<float> meanFreePath, baseHeight, maximumHeight;
@@ -49,14 +49,14 @@ namespace UnityEngine.Rendering.HighDefinition
     public class FrameSettings
     {
         public readonly System.Collections.Generic.Dictionary<FrameSettingsField, bool> enabled = new System.Collections.Generic.Dictionary<FrameSettingsField, bool>();
-        public void SetEnabled(FrameSettingsField f, bool on) => enabled[f] = on;
+        public void SetEnabled(FrameSettingsField f, bool on) => enabled[f] = on; public bool IsEnabled(FrameSettingsField f) => !enabled.TryGetValue(f, out var v) || v;
     }
     public class HDAdditionalCameraData : MonoBehaviour
     {
         public enum AntialiasingMode { None, FastApproximateAntialiasing, TemporalAntialiasing, SubpixelMorphologicalAntiAliasing }
         public enum SMAAQualityLevel { Low, Medium, High }
         public enum ClearColorMode { Sky, Color, None }
-        public AntialiasingMode antialiasing; public SMAAQualityLevel SMAAQuality; public bool allowDynamicResolution, customRenderingSettings, hasPersistentHistory;
+        public AntialiasingMode antialiasing; public SMAAQualityLevel SMAAQuality; public bool allowDynamicResolution, customRenderingSettings, hasPersistentHistory, stopNaNs;
         public ClearColorMode clearColorMode; public Color backgroundColorHDR;
         public FrameSettingsOverrideMask renderingPathCustomFrameSettingsOverrideMask;
         public FrameSettings renderingPathCustomFrameSettings = new FrameSettings();

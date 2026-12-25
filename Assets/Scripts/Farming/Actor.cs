@@ -65,10 +65,16 @@ public class Actor : MonoBehaviour
     private float calm;
 
     private PersonBody person;
+    /// <summary>Field worker: the clip of the job (work-hoe, work-pick, work-sow, work-water, carry-walk, kneel-work); null = by the spot.</summary>
+    public string job;
+    private int step; private float rowYaw = float.NaN;
+    /// <summary>Metres between two spots along a row, and between two rows.</summary>
+    public const float RowStep = 0.9f, RowGap = 1.1f;
     /// <summary>The new people (Scripts/People), or null for animals and the old models.</summary>
     public PersonBody Person => person;
     /// <summary>Which job a field worker does, by its spot.</summary>
-    private string WorkClip() { string[] jobs = { "work-hoe", "work-pick", "work-sow", "work-water" }; int k = Mathf.Abs(Mathf.RoundToInt(home.x * 7f + home.z * 13f)); return jobs[k % jobs.Length]; }
+    private static readonly string[] jobs = { "work-hoe", "work-pick", "work-sow", "work-water" };
+    private string WorkClip() { if (!string.IsNullOrEmpty(job)) return job; int k = Mathf.Abs(Mathf.RoundToInt(home.x * 7f + home.z * 13f)); return jobs[k % jobs.Length]; }
 
     private void SetupClips()
     {
@@ -92,6 +98,7 @@ public class Actor : MonoBehaviour
         }
     }
 
+    private string Clip(string key) => clips.TryGetValue(key, out var c) ? c : null;   // no array per call
     private string Clip(params string[] keys)
     {
         foreach (var k in keys) if (clips.TryGetValue(k, out var c)) return c;
@@ -134,6 +141,7 @@ public class Actor : MonoBehaviour
     private void SyncSpeed(float metresPerSecond)
     {
         if (anim == null || playing == null) return;
+        if (person != null) { person.Pace(metresPerSecond); return; }
         if (!ReferenceEquals(syncClip, playing))
         {   // looked up once per clip: this made two strings and a clip search per actor and frame
             syncClip = playing; syncState = anim[playing];
@@ -210,16 +218,22 @@ public class Actor : MonoBehaviour
         if (wait > 0f)
         {
             wait -= dt;
-            if (mode == ActorMode.Worker && wait > 1f && person != null) { string job = WorkClip(); if (playing != job) { person.Play(job, BlendTime); playing = job; playKey = null; } }
-            else if (person != null && playing != null && playing != Clip("walk") && playing != Clip("idle") && !playing.StartsWith("work-") && wait > 0.4f) { }   // a greeting or a talk plays to its end
+            if (mode == ActorMode.Worker && person != null) { string job = WorkClip() == "carry-walk" ? carrying ? "work-pick" : "idle" : WorkClip(); if (wait < 0.35f && job != "idle") { } else if (playing != job) { person.Play(job, BlendTime); playing = job; playKey = null; } }
+            else if (person != null && playing != null && playing != "walk" && playing != "idle" && playing != "carry-walk" && !playing.StartsWith("work-", System.StringComparison.Ordinal) && wait > 0.4f) { }   // a greeting or a talk plays to its end
             else if (mode == ActorMode.Worker && wait > 1f) Play("pick-up", "interact-right", "idle"); else Play("idle");
             return;
         }
         if (to.magnitude < 0.4f)
         {
-            Vector2 r = Random.insideUnitCircle * radius;
-            target = home + new Vector3(r.x, 0f, r.y);
-            wait = mode == ActorMode.Worker ? Random.Range(3f, 6f) : Random.Range(1.5f, 5f);
+            if (mode == ActorMode.Worker && person != null) { NextSpot(); return; }
+            for (int i = 0; i < 4; i++)
+            {
+                Vector2 r = Random.insideUnitCircle * radius;
+                target = home + new Vector3(r.x, 0f, r.y);
+                if (person == null || Clear(target)) break;
+                target = transform.position;   // a house or a wall is in the way: look for another way, else stay
+            }
+            wait = Random.Range(1.5f, 5f);
             return;
         }
         // people keep a polite distance: nobody walks up into the player's face
@@ -230,25 +244,84 @@ public class Actor : MonoBehaviour
             if (gap.sqrMagnitude < Personal * Personal && Vector3.Dot(gap, to) > 0f) { target = transform.position - gap.normalized * 2.5f; wait = 1.5f; return; }
         }
         MoveTowards(to, speed);
-        Play("walking", "walk", "run");
+        if (carrying && person != null) { person.Play("carry-walk", BlendTime); playing = "carry-walk"; playKey = null; }
+        else Play("walking", "walk", "run");
         SyncSpeed(speed);
     }
 
+    private bool carrying;
+    /// <summary>Field workers go along the rows: a few strokes at a plant, a step to the next one, back along the next row. Pickers and carriers take the full crate to the edge.</summary>
+    private void NextSpot()
+    {
+        if (float.IsNaN(rowYaw)) rowYaw = Mathf.Round(Mathf.Repeat(home.x * 37f + home.z * 17f, 4f)) * 90f;
+        string clip = WorkClip(); bool carrier = clip == "carry-walk"; int along = Mathf.Max(2, Mathf.RoundToInt(radius * 2f / RowStep)), rows = Mathf.Max(1, Mathf.RoundToInt(radius * 2f / RowGap)); step++;
+        if (carrier || clip == "work-pick" && step % (along + 1) == 0)
+        {   // the crate: from the heap to the edge of the plot and back
+            carrying = !carrying; target = home + Quaternion.Euler(0f, rowYaw, 0f) * new Vector3(0f, 0f, carrying ? radius : -radius); if (!Clear(target)) target = home; wait = carrier ? 2.2f : 1f; if (!carrier && !carrying) step++; else if (!carrier) step--; return;
+        }
+        carrying = false; int row = step / along % rows, at = step % along; if (row % 2 == 1) at = along - 1 - at;
+        Vector3 spot = home + Quaternion.Euler(0f, rowYaw, 0f) * new Vector3(at * RowStep - radius, 0f, row * RowGap - radius);
+        if (Clear(spot)) target = spot;
+        wait = clip == "work-pick" ? 5.2f : clip == "work-hoe" ? 5.7f : clip == "work-sow" ? 2.4f : 6f;
+    }
+
+    /// <summary>Nothing solid between here and there at chest height.</summary>
+    private bool Clear(Vector3 to) { Vector3 up = Vector3.up * 1.1f, a = transform.position + up; to.y = transform.position.y; return !Physics.Linecast(a, to + up, Build.GroundMask, QueryTriggerInteraction.Ignore); }
+
+    private Vector3 leaderLast; private float leaderSpeed, inTheWay; private bool heeling;
+
+    /// <summary>
+    /// Pets walk at heel: behind and to one side (beside you in third person, whose camera is behind you), the dog right, the
+    /// cat left and further back. One that ends up in the middle of the picture steps aside, unless you aim at it (to pet it).
+    /// </summary>
     private void Follow()
     {
         Transform leader = Vehicle.Current != null ? Vehicle.Current.transform : PlayerTransform();
         if (leader == null) return;
+        float dt = Mathf.Max(Time.deltaTime, 1e-4f);
+        Vector3 moved = leader.position - leaderLast; moved.y = 0f; leaderLast = leader.position;
+        leaderSpeed = Mathf.Lerp(leaderSpeed, Mathf.Min(moved.magnitude / dt, 20f), 1f - Mathf.Exp(-dt * 5f));
         Vector3 to = leader.position - transform.position; to.y = 0f;
         float d = to.magnitude;
         if (d > 45f) { CatchUp(leader); return; } // catch up after driving away / fast travel
-        if (d > followNear)
+        Vector3 heel = HeelSpot(leader); Vector3 go = heel - transform.position; go.y = 0f; float off = go.magnitude;
+        bool aimed; bool front = InPicture(leader, out aimed);
+        inTheWay = front && !aimed ? inTheWay + dt : 0f;
+        // sets off when you walk away or it stands in the picture; settles when it is at heel
+        if (!heeling) heeling = d > followNear + 1.2f || (leaderSpeed > 0.5f && off > 1.6f) || inTheWay > 0.9f;
+        else if (off < 0.45f || (aimed && leaderSpeed < 0.3f)) heeling = false;
+        if (!heeling) { Play("idle", "sit"); return; }
+        // round you, not through you or across your view: first out to the side, then back
+        Vector3 local = Quaternion.Inverse(Quaternion.Euler(0f, leader.eulerAngles.y, 0f)) * (-to); float side = HeelSide;
+        if (local.z > -0.6f && Mathf.Abs(local.x) < 1.5f && local.z < 5f && off > 1f)
         {
-            float s = d > followNear + 5.5f ? speed * 3f : speed * 1.6f;
-            MoveTowards(to, s);
-            Play(d > followNear + 5.5f ? "run" : "walking", "walking", "walk", "run");
-            SyncSpeed(s);
+            float s = Mathf.Abs(local.x) > 0.25f ? Mathf.Sign(local.x) : side;
+            go = Quaternion.Euler(0f, leader.eulerAngles.y, 0f) * new Vector3(s * 2.1f - local.x, 0f, Mathf.Min(0f, -local.z * 0.35f)); go.y = 0f;
         }
-        else Play("idle", "sit");
+        float want = Mathf.Clamp(Mathf.Max(speed * 1.1f, leaderSpeed * 1.08f + (off - 0.8f) * 0.7f), speed * 0.7f, 8.5f);
+        MoveTowards(go.sqrMagnitude > 1e-4f ? go : to, Mathf.Min(want, off / dt));
+        Play(want > speed * 2f ? "run" : "walking", "walking", "walk", "run");
+        SyncSpeed(want);
+    }
+
+    private float HeelSide => name.ToLowerInvariant().Contains("cat") ? -1f : 1f;
+
+    /// <summary>Where a pet belongs: behind and beside the leader; next to him in third person; well behind a vehicle.</summary>
+    public Vector3 HeelSpot(Transform leader)
+    {
+        bool cat = HeelSide < 0f, third = ThirdPersonView.Instance != null && ThirdPersonView.Instance.IsThirdPerson; bool car = Vehicle.Current != null;
+        Vector3 l = car ? new Vector3(HeelSide * 3.2f, 0f, -5f) : third ? new Vector3(HeelSide * (cat ? 2.6f : 2.1f), 0f, cat ? 0.2f : 0.5f) : new Vector3(HeelSide * (cat ? 1.7f : 1.4f), 0f, cat ? -2.4f : -1.5f);
+        return leader.position + Quaternion.Euler(0f, leader.eulerAngles.y, 0f) * l;
+    }
+
+    /// <summary>Close in front of the eyes? aimed: the player looks right at it, so it stays to be petted.</summary>
+    private bool InPicture(Transform leader, out bool aimed)
+    {
+        aimed = false; if (Vehicle.Current != null) return false;
+        var c = Camera.main; Transform eye = c != null ? c.transform : leader;
+        Vector3 v = transform.position + Vector3.up * 0.45f - eye.position; float d = v.magnitude; if (d > 7f || d < 0.05f) return false;
+        aimed = Vector3.Angle(eye.forward, v) < 9f && d < 5f;
+        Vector3 f = eye.forward; f.y = 0f; v.y = 0f; return Vector3.Angle(f, v) < 34f;
     }
 
     // one shared, reset-on-load player lookup (CozyFx) instead of a second static cache that could outlive a scene
@@ -273,7 +346,8 @@ public class Actor : MonoBehaviour
         if (back.sqrMagnitude < 1e-4f) back = Vector3.forward;
         back.Normalize();
         Vector3 side = Vector3.Cross(Vector3.up, back) * (name.ToLowerInvariant().Contains("cat") ? -1.5f : 1.5f);
-        transform.position = Build.GroundNear(leader.position - back * 2.5f + side);
+        transform.position = Build.GroundNear(mode == ActorMode.FollowPlayer ? HeelSpot(leader) : leader.position - back * 2.5f + side);
+        transform.rotation = Quaternion.LookRotation(back); leaderLast = leader.position; heeling = false; inTheWay = 0f;
         target = transform.position;
     }
 

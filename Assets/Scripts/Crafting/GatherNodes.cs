@@ -21,7 +21,7 @@ public class GatherNodes : MonoBehaviour
     public class Spot
     {
         public string key; public GatherNodeDef def; public Vector3 pos; public int gen; public float yaw;
-        public GameObject go, mark; public int chunks; public Vector3 size;
+        public GameObject go, mark; public List<PartMesh> look; public int chunks; public Vector3 size;
     }
     private class Touched { public float left; public int back, gen; }   // back = day it returns (0 = still being worked)
     private readonly Dictionary<string, Touched> touched = new Dictionary<string, Touched>();
@@ -112,7 +112,7 @@ public class GatherNodes : MonoBehaviour
                     int salt = i * 101 + gen * 1009 + k * 17;
                     var p = new Vector3((cx + Roll(seed, cx, cz, d.id, salt + 1)) * Cell, 0f, (cz + Roll(seed, cx, cz, d.id, salt + 2)) * Cell);
                     if (Roll(seed, cx, cz, d.id, salt + 3) >= Fit(d, p, world)) continue;
-                    if (list.Exists(o => Flat(o.pos - p) < 2.6f)) continue;
+                    if (list.Exists(o => Flat(o.pos - p) < (d.id == "fallen_palm" || o.def.id == "fallen_palm" ? 4.5f : 2.6f))) continue;
                     list.Add(new Spot { key = key, def = d, pos = p, gen = gen, yaw = Roll(seed, cx, cz, d.id, salt + 4) * 360f });
                     break;
                 }
@@ -125,10 +125,11 @@ public class GatherNodes : MonoBehaviour
     /// <summary>0..1: how well a spot of this kind sits at p (0 = never: roads, places, fields, the farm yard).</summary>
     public static float Fit(GatherNodeDef d, Vector3 p, OpenWorld world)
     {
-        if (Flat(p - CozyFx.FarmStart) < FarmClear) return 0f;
+        if (Flat(p - CozyFx.FarmStart) < FarmClear || FarmPlan.Reserved(p, 1.8f)) return 0f;
         if (FarmFields.Instance != null && FarmFields.Instance.FieldAt(p, 4f) != null) return 0f;
         if (world == null || !world.IsBuilt) return d.where == "any" || d.where == "dry" ? 1f : 0.4f;
         var S = world.Shape; var L = world.Layout;
+        if (world.TreeNear(p)) return 0f;
         if (!L.InWorld(p, 25f) || !world.HasGroundAt(p)) return 0f;
         if (S.RoadDistance(p, out _, out float half) < half + 3f) return 0f;
         foreach (var poi in L.Pois) if (Flat(p - poi.pos) < poi.radius + 8f) return 0f;
@@ -338,6 +339,7 @@ public class GatherNodes : MonoBehaviour
         root.transform.SetParent(transform, false);
         root.transform.SetPositionAndRotation(Build.OnGround(s.pos), Quaternion.Euler(0f, s.yaw, 0f));
         s.size = StationLooks.Node(s.def, root.transform, new System.Random((int)(s.yaw * 1000f)));
+        s.look = GatherLooks.Last;
         s.chunks = root.transform.childCount;
         s.go = root;
         var spot = s;
@@ -460,14 +462,30 @@ public class GatherNodes : MonoBehaviour
         if (s.def.health < 3f || s.go == null) return;
         if (s.mark == null)
         {
-            s.mark = Build.Part(PrimitiveType.Sphere, null, Vector3.zero, Vector3.one * 0.13f, Build.Mat(new Color(1f, 0.82f, 0.35f), 0.6f, 0f, new Color(2.2f, 1.5f, 0.5f)), "Mark");
+            // a gold chalk cross lying on the surface: strike here
+            var gold = Build.Mat(new Color(1f, 0.74f, 0.2f), 0.3f, 0f, new Color(1.5f, 0.95f, 0.2f));
+            s.mark = new GameObject("Mark");
+            for (int i = -1; i <= 1; i += 2) Build.Part(PrimitiveType.Cube, s.mark.transform, Vector3.zero, new Vector3(0.2f, 0.034f, 0.014f), gold, "Stroke", new Vector3(0f, 0f, 45f * i));
             s.mark.transform.SetParent(s.go.transform, true);
         }
         markStep++;
         Vector3 to = p.position - s.go.transform.position; to.y = 0f; to = to.sqrMagnitude > 0.01f ? to.normalized : Vector3.forward;
         Vector3 side = new Vector3(to.z, 0f, -to.x);
         float r = Mathf.Min(s.size.x, s.size.z) * 0.42f;
-        s.mark.transform.position = s.go.transform.position + to * r + side * (Roll(markStep, 1, 2, s.key, 1) - 0.5f) * r * 1.3f + Vector3.up * s.size.y * Mathf.Lerp(0.3f, 0.7f, Roll(markStep, 1, 2, s.key, 2));
+        Vector3 want = s.go.transform.position + to * r + side * (Roll(markStep, 1, 2, s.key, 1) - 0.5f) * r * 1.3f + Vector3.up * s.size.y * Mathf.Lerp(0.3f, 0.7f, Roll(markStep, 1, 2, s.key, 2));
+        s.mark.transform.SetPositionAndRotation(want, Quaternion.LookRotation(to));
+        if (s.look == null) return;
+        // from the eye towards the wished spot, onto the piece that is really there; else straight at the middle
+        var cam = Camera.main; Vector3 eye = cam != null ? cam.transform.position : p.position + Vector3.up * 1.6f; var root = s.go.transform; int standing = 0;
+        while (standing < s.chunks && root.GetChild(standing).gameObject.activeSelf) standing++;
+        for (int i = 0; i < 6; i++)
+        {
+            Vector3 aim = Vector3.Lerp(want, root.position + Vector3.up * s.size.y * 0.25f, i / 5f);
+            if (!GatherLooks.Surface(s.look, standing, root.InverseTransformPoint(eye), (Quaternion.Inverse(root.rotation) * (aim - eye)).normalized, out var at, out var n)) continue;
+            Vector3 up = root.rotation * n;
+            s.mark.transform.SetPositionAndRotation(root.TransformPoint(at) + up * 0.012f, Quaternion.LookRotation(up));
+            break;
+        }
     }
 }
 

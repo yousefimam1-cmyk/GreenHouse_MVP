@@ -81,6 +81,7 @@ public static class CropVisuals
     /// </summary>
     public static string Get(string cropId, float growth01)
     {
+        string own = TreeModels.Crop(cropId, StageIndex(growth01)); if (own != null) return MazraaModels.Root + own;
         string crop = Resolve(cropId);
         if (crop != null) { var s = stages[crop]; return Folder + s[StageIndex(growth01, s.Length)]; }
         return KenneyPath(cropId, growth01);
@@ -125,6 +126,11 @@ public static class CropVisuals
     {
         string path = Get(cropId, growth01);
         if (path == null) return null;
+        if (path.StartsWith(MazraaModels.Root))
+        {   // a patch of about 1 x 1 m
+            var o = Build.TryModel(path, parent);
+            if (o != null) { if (maxSpread < 1.1f) o.transform.localScale *= maxSpread / 1.1f; return o; }
+        }
         if (!path.StartsWith(Folder)) return Build.TryModel(path, parent, kenneyFit, 0f);
         var go = Build.TryModel(path, parent);
         if (go == null) return Build.TryModel(KenneyPath(cropId, growth01), parent, kenneyFit, 0f);
@@ -160,7 +166,8 @@ public static class CropVisuals
     /// <summary>Mesh + materials of the visible (non "C_") part of the stage model, for swapping into scene plants.</summary>
     public static bool TryGetMesh(string cropId, float growth01, out Mesh mesh, out Material[] materials)
     {
-        mesh = null; materials = null;
+        mesh = null; materials = null; Material one; string own = TreeModels.Crop(cropId, StageIndex(growth01));
+        if (own != null && TreeModels.Part(own, 0, out mesh, out one)) { materials = new[] { one }; return true; }
         if (!HasModels(cropId)) return false;
         var p = Prefab(cropId, growth01);
         if (p == null) return false;

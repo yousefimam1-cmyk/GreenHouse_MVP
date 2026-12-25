@@ -53,9 +53,9 @@ Material:
     m_Floats:
     - _AORemapMax: 1
     - _AORemapMin: 0
-    - _AlphaCutoff: 0.45
+    - _AlphaCutoff: 0.4
     - _AlphaCutoffEnable: 1
-    - _AlphaCutoffShadow: 0.45
+    - _AlphaCutoffShadow: 0.4
     - _AlphaDstBlend: 0
     - _AlphaSrcBlend: 1
     - _AlphaToMask: 0
@@ -78,7 +78,7 @@ Material:
     - _ReceivesSSRTransparent: 0
     - _ShadowCasting: 1
     - _Smoothness: 1
-    - _SmoothnessRemapMax: 0.4
+    - _SmoothnessRemapMax: 1
     - _SmoothnessRemapMin: 0
     - _SrcBlend: 1
     - _SupportDecals: 1

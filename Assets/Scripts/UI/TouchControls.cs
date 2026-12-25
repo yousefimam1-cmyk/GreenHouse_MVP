@@ -419,7 +419,7 @@ public class TouchControls : MonoBehaviour
     {
         Ring(A("Engine", GameAction.EngineToggle, "electricity"), A("Cruise", GameAction.Cruise, "clock"), A("Faster", GameAction.CruiseFaster, "plus"), A("Slower", GameAction.CruiseSlower, "minus"),
             A("4WD", GameAction.Traction, "settings"), A("Reset / tow", GameAction.VehicleAction, "poi_workshop"), A("Next vehicle", GameAction.SwitchVehicle, "vehicle_truck"), More),
-        Ring(A("GPS line", GameAction.LaneAssist, "compass"), N("Horn", "Horn", "audio"), N("Lights", "VehicleLights", "weather_sun"), N("Radio", "Radio", "audio"), N("Trailer", "HitchTrailer", "implement_trailer")),
+        Ring(A("GPS line", GameAction.LaneAssist, "compass"), N("Horn", "Horn", "audio"), N("Lights", "VehicleLights", "weather_sun"), N("Radio", "Radio", "audio"), N("Trailer", "HitchTrailer", "implement_trailer"), N("Field driver", "HireDriver", "friends")),
     };
     private static RingItem B(string label, string icon, System.Action<BuildMode> act) => new RingItem { label = label, icon = icon, act = () => { if (BuildMode.Instance != null) act(BuildMode.Instance); } };
     private static RingItem Tool(int i, string icon) => B(BuildMode.ToolNames[i], icon, m => m.SetTool((BuildMode.Tool)i));
@@ -435,7 +435,7 @@ public class TouchControls : MonoBehaviour
     public static IEnumerable<string> RingLabels()
     {
         foreach (var set in new[] { FootRings, DriveRings, BuildRings }) foreach (var page in set) foreach (var r in page) yield return r.label;
-        foreach (var s in new[] { "Build", "Craft", "Horn", "Lights", "Radio", "Trailer" }) yield return s;
+        foreach (var s in new[] { "Build", "Craft", "Horn", "Lights", "Radio", "Trailer", "Field driver" }) yield return s;
     }
 
     // Camera button while driving: the vehicle camera action, once the driving branch has it.

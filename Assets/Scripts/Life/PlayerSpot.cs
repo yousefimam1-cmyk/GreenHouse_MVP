@@ -3,7 +3,7 @@ using UnityEngine;
 /// <summary>
 /// Where the player stands is part of the save: loading a farm puts you back where you saved (beside the vehicle when you
 /// were driving). A new farm starts looking at the farm, eyes level, not at the ground.
-/// Saved: mazraa.me.x / .z / .yaw.
+/// Saved: mazraa.me.x / .y / .z / .yaw (y: indoors you come back on the floor, not on the roof).
 /// </summary>
 [MazraaSystem(75)]
 public class PlayerSpot : MonoBehaviour
@@ -17,7 +17,7 @@ public class PlayerSpot : MonoBehaviour
     private void OnEnable() { GameEvents.NewGameStarted += Forget; GameEvents.RegionChanged += OnRegion; }
     private void OnDisable() { GameEvents.NewGameStarted -= Forget; GameEvents.RegionChanged -= OnRegion; }
     private void OnRegion(string id) => Forget();
-    private void Forget() { foreach (var k in new[] { "x", "z", "yaw" }) SaveData.DeleteKey(K + k); placed = false; waited = 0; timer = 0.5f; }
+    private void Forget() { foreach (var k in new[] { "x", "y", "z", "yaw" }) SaveData.DeleteKey(K + k); placed = false; waited = 0; timer = 0.5f; }
 
     private void Update()
     {
@@ -34,7 +34,8 @@ public class PlayerSpot : MonoBehaviour
             placed = true;
             if (SaveData.HasKey(K + "x"))
             {
-                Vector3 at = Build.OnGround(new Vector3(SaveData.GetFloat(K + "x"), 0f, SaveData.GetFloat(K + "z")), 0.1f);
+                Vector3 at = new Vector3(SaveData.GetFloat(K + "x"), SaveData.GetFloat(K + "y", 0f), SaveData.GetFloat(K + "z"));
+                at = SaveData.HasKey(K + "y") ? Build.GroundNear(at) + Vector3.up * 0.1f : Build.OnGround(at, 0.1f);   // saves from before had no height
                 if (OpenWorld.Instance == null || OpenWorld.Instance.HasGroundAt(at)) Place(p, at, SaveData.GetFloat(K + "yaw"));
             }
             else
@@ -60,7 +61,7 @@ public class PlayerSpot : MonoBehaviour
         Vector3 pos = v != null ? v.transform.position + v.transform.right * 3f : p.position;
         if ((pos - last).sqrMagnitude < 4f) return;   // standing still does not touch the save
         last = pos;
-        SaveData.SetFloat(K + "x", pos.x); SaveData.SetFloat(K + "z", pos.z);
+        SaveData.SetFloat(K + "x", pos.x); SaveData.SetFloat(K + "y", pos.y); SaveData.SetFloat(K + "z", pos.z);
         SaveData.SetFloat(K + "yaw", (v != null ? v.transform : p).eulerAngles.y);
     }
 

@@ -23,6 +23,7 @@ public interface IFieldInfoSource
 /// <summary>One crop of the Calendar tab: sow / harvest per season (Spring, Summer, Autumn, Winter).</summary>
 public class CropCalendarRow
 {
+    public string id;                           // crop id (its picture)
     public string name;                         // translated
     public readonly bool[] sow = new bool[4], harvest = new bool[4];
 }
@@ -57,7 +58,7 @@ public class EconomyCropCalendar : ICropCalendarSource
         foreach (var c in eco.Data.fieldCrops)
         {
             if (c.regions != null && c.regions.Length > 0 && Regions.Current != null && System.Array.IndexOf(c.regions, Regions.Current.id) < 0) continue;
-            var row = new CropCalendarRow { name = FieldCropText.Name(c) };
+            var row = new CropCalendarRow { id = c.id, name = FieldCropText.Name(c) };
             int shift = Mathf.Clamp(Mathf.CeilToInt(c.growSeconds / dayLen / perSeason), 0, 3);
             bool anySeason = c.seasons == null || c.seasons.Length == 0;
             for (int s = 0; s < 4; s++)
@@ -114,7 +115,7 @@ public static class MenuPages
             case FarmInfoScreen.Page.Map: return FarmMenuData.Fields.Count;
             case FarmInfoScreen.Page.Calendar: return FarmMenuData.Calendar.Rows().Count;
             case FarmInfoScreen.Page.Vehicles: return VehicleSwitcher.All().Count + Implements.Length;
-            case FarmInfoScreen.Page.Animals: return EconomyManager.Instance != null ? EconomyManager.Instance.Data.animals.Length : 0;
+            case FarmInfoScreen.Page.Animals: return AnimalRows();
             case FarmInfoScreen.Page.Help: return HelpTopics.GetLength(0);
             default: return 0;
         }
@@ -361,6 +362,9 @@ public static class MenuPages
         return sb.ToString();
     }
 
+    /// <summary>What Left / Right and Enter do on a row of the Vehicles page.</summary>
+    public static string ActionsLine(int row, int action) => Actions(ActionsFor(row), action);
+
     private static string Actions(string[] names, int action)
     {
         var sb = new StringBuilder();
@@ -374,6 +378,16 @@ public static class MenuPages
         return sb.ToString();
     }
 
+    internal static int AnimalRows() => AnimalsHere().Count;
+
+    /// <summary>Animals of this map, and any others the farm already owns.</summary>
+    public static List<AnimalDef> AnimalsHere()
+    {
+        var list = new List<AnimalDef>(); var eco = EconomyManager.Instance; if (eco == null) return list;
+        foreach (var a in eco.Data.animals) if (Regions.Allows(a.regions) || eco.Owned(a.id) > 0) list.Add(a);
+        return list;
+    }
+
     public static string AnimalsText(int sel)
     {
         var sb = new StringBuilder();
@@ -381,9 +395,10 @@ public static class MenuPages
         var eco = EconomyManager.Instance;
         if (eco == null) return sb.ToString();
         var pen = AnimalPen.Instance;
-        for (int i = 0; i < eco.Data.animals.Length; i++)
+        var here = AnimalsHere();
+        for (int i = 0; i < here.Count; i++)
         {
-            var a = eco.Data.animals[i];
+            var a = here[i];
             var g = eco.Good(a.product);
             string product = g != null ? EconomyManager.GoodName(g) : a.product;
             float waiting = 0f; if (pen != null && pen.Waiting != null) pen.Waiting.TryGetValue(a.id, out waiting);

@@ -16,7 +16,7 @@ public class LoadingOverlay : MonoBehaviour
     private string artRegion;
     private static readonly string[] ArtLayers = { "sky", "far", "mid", "fg" };
     private float shown, tipTimer, fade = -1f;
-    private bool ready;
+    private bool ready; private int skyWait;   // frames waited for the sky (never for ever)
     private int tipIndex, shownPct = -1;
 
     internal void Build()
@@ -101,7 +101,7 @@ public class LoadingOverlay : MonoBehaviour
         MusicDirector.Ensure();   // the title theme starts under the first loading screen
     }
 
-    internal void SceneReady() { ready = true; }
+    internal void SceneReady() { ready = true; skyWait = 0; HdrpLook.WaitForSky(); }
 
     /// <summary>Which illustration is shown ("najd", "delta") or "" for the flat bands.</summary>
     public string ArtRegion => artRegion ?? "";
@@ -145,7 +145,8 @@ public class LoadingOverlay : MonoBehaviour
     private void NextTip()
     {
         tipIndex = (tipIndex + 1) % LoadingScreen.Tips.Length;
-        tip.text = "<color=#FAC240><b>" + Loc.T("Tip") + "</b></color>   " + Loc.T(LoadingScreen.Tips[tipIndex]);
+        string word = "<color=#FAC240><b>" + Loc.T("Tip") + "</b></color>", said = Loc.T(LoadingScreen.Tips[tipIndex]);
+        tip.text = Loc.IsArabic ? said + "   " + word : word + "   " + said;   // shaped texts stand in screen order
         tipTimer = 6f;
     }
 
@@ -171,7 +172,7 @@ public class LoadingOverlay : MonoBehaviour
         if (fade < 0f) ShaderPrewarm.Step();   // warm recorded shader variants while the screen is up (Graphics/ShaderPrewarm.cs)
         tipTimer -= dt;
         if (tipTimer <= 0f) NextTip();
-        if (fade < 0f && ready && shown >= LoadingScreen.MinSeconds && progress >= 0.999f) fade = LoadingScreen.FadeSeconds;
+        if (fade < 0f && ready && shown >= LoadingScreen.MinSeconds && progress >= 0.999f && (HdrpLook.SkyReady || ++skyWait > 240)) fade = LoadingScreen.FadeSeconds;
         if (fade >= 0f)
         {
             fade -= dt;

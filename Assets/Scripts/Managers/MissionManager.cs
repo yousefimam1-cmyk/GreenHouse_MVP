@@ -67,7 +67,7 @@ public class MissionManager : MonoBehaviour
         get
         {
             var l = new System.Collections.Generic.List<MissionDef>(4);
-            int max = NetSession.IsClient ? 1 : Mathf.Max(1, OpenGoals);
+            int max = Mathf.Max(1, OpenGoals);
             for (int i = Index; i < Missions.Length && max > 0 && l.Count < MaxOpen; i++)
             {
                 if (doneEarly.Contains(Missions[i].id) || (i > Index && Missions[i].day > CozyFx.Today)) continue;
@@ -99,6 +99,9 @@ public class MissionManager : MonoBehaviour
         foreach (var kv in early) if (kv.Value > 0f) parts.Add(kv.Key + "=" + kv.Value.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
         SaveData.SetString(EarlyKey, string.Join(";", parts.ToArray()));
     }
+
+    /// <summary>Co-op guest: the host's other open goals changed in the visiting copy of the save.</summary>
+    public void ReloadEarly() => LoadEarly();
 
     private void LoadEarly()
     {
@@ -138,6 +141,7 @@ public class MissionManager : MonoBehaviour
         var all = new System.Collections.Generic.List<MissionDef>(baseList ?? new MissionDef[0]);
         foreach (var pack in DataPacks.LoadAs<MissionFile>("Missions")) if (pack.missions != null) all.AddRange(pack.missions);
         AllMissions = all.ToArray();
+        Prices.Bind("missions", AllMissions, m => m.reward, (m, v) => m.reward = Mathf.RoundToInt(v), null, true);
         BuildChain();
         int raw = SaveData.GetInt(IndexKey, 0);
         Index = Mathf.Clamp(LoadIndex(), 0, Missions.Length);
@@ -418,6 +422,6 @@ public class MissionManager : MonoBehaviour
         if (Current != null) GameEvents.RaiseMissionStarted(Current);
     }
 
-    public static string Title(MissionDef m) => m == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(m.titleAr) ? m.titleAr : m.titleEn);
-    public static string Desc(MissionDef m) => m == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(m.descAr) ? m.descAr : m.descEn);
+    public static string Title(MissionDef m) => m == null ? "" : Loc.Pick(m.titleEn, m.titleAr);
+    public static string Desc(MissionDef m) => m == null ? "" : Loc.Pick(m.descEn, m.descAr);
 }

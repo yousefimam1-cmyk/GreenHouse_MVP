@@ -93,7 +93,7 @@ public static class FieldJobs
             Vector2 s = Size(p);
             var j = new Job { parcel = p.id, tool = tool, crop = inSeason[rnd.Next(inSeason.Count)], m2 = s.x * s.y, due = day + 2 };
             j.product = tool == FieldTool.Sprayer ? "herbicide" : tool == FieldTool.Spreader ? "urea" : "";
-            j.pay = Mathf.RoundToInt((TravelPay + Rate(tool) * j.m2) * (1f + 0.02f * Mathf.Min(15, DoneCount)) / 5f) * 5;
+            j.pay = Mathf.RoundToInt(Prices.Reward(1) * (TravelPay + Rate(tool) * j.m2) * (1f + 0.02f * Mathf.Min(15, DoneCount)) / 5f) * 5;
             Offers.Add(j);
         }
     }
@@ -161,7 +161,7 @@ public static class FieldJobs
             if (g == Ground.Sown) f.crop[i] = crop;
             f.Set(FieldLayer.Growth, i, growth);
         }
-        if (j.tool == FieldTool.Baler) { f.swathCrop = j.crop; var c = FcData.Crop(j.crop); f.swathKg = (c != null ? c.yieldT * 1000f * f.Hectares : 100f) * 0.8f; f.swathDry = 1f; }
+        if (j.tool == FieldTool.Baler) { f.swathCrop = j.crop; var c = FcData.Crop(j.crop); f.swathKg = (c != null ? c.yieldT * 1000f * Prices.LandScale * f.Hectares : 1000f) * 0.8f; f.swathDry = 1f; }
         f.density = 1;
         f.TouchAll();
     }
@@ -327,7 +327,7 @@ public static class FieldJobs
 /// </summary>
 public static class FieldLeases
 {
-    public const float MachineStart = 0.05f, MachineDay = 0.02f, LandSeason = 0.06f;
+    public const float MachineStart = 0.03f, MachineDay = 0.013f;
     private const string P = "mazraa.fc.lease.";
     private static readonly Dictionary<Implement, bool> machines = new Dictionary<Implement, bool>();
     private static readonly Dictionary<string, int> land = new Dictionary<string, int>();   // "region.parcel" -> last day
@@ -338,7 +338,7 @@ public static class FieldLeases
     public static bool Leased(Implement i) => machines.ContainsKey(i);
     public static int StartFee(Implement i) => Mathf.Max(50, Mathf.RoundToInt(ImplementYard.Price(i) * MachineStart));
     public static int DayFee(Implement i) => Mathf.Max(20, Mathf.RoundToInt(ImplementYard.Price(i) * MachineDay));
-    public static int LandFee(LandParcel p) => Mathf.Max(100, Mathf.RoundToInt(p.price * LandSeason / 10f) * 10);
+    public static int LandFee(LandParcel p) => Mathf.Max(100, Mathf.RoundToInt(p.price * Prices.Money.landRent * 0.5f / 10f) * 10);
 
     private static string LandKey(LandParcel p) => (OpenWorld.Instance != null ? OpenWorld.Instance.BuiltRegion : "") + "." + p.id;
     public static bool LandLeased(LandParcel p) => p != null && land.ContainsKey(LandKey(p));

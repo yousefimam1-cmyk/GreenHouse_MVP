@@ -17,7 +17,7 @@ namespace UnityEngine.EventSystems { public class UIBehaviour : MonoBehaviour { 
 namespace TMPro
 {
     public class TMP_FontAsset : UnityEngine.ScriptableObject { public static TMP_FontAsset CreateFontAsset(UnityEngine.Font f) => null; }
-    public enum TextAlignmentOptions { TopLeft, TopRight, Top, Center, Left, Right, MidlineLeft, MidlineRight }
+    public enum TextAlignmentOptions { TopLeft, TopRight, Top, Center, Left, Right, MidlineLeft, MidlineRight, Bottom, BottomLeft, BottomRight }
     public enum TextWrappingModes { NoWrap, Normal }
     [Flags] public enum FontStyles { Normal = 0, Bold = 1 }
     public enum TextOverflowModes { Overflow, Ellipsis }
@@ -62,6 +62,13 @@ namespace UnityEngine.InputSystem
 namespace UnityEngine.Rendering
 {
     public class VolumeParameter<T> { public bool overrideState; public T value; public void Override(T v) { value = v; } }
+    public static class OnDemandRendering { public static int renderFrameInterval = 1; public static bool willCurrentFrameRender => true; }
+    public static class RenderPipelineManager { public static event System.Action activeRenderPipelineCreated; public static void Created() { if (activeRenderPipelineCreated != null) activeRenderPipelineCreated(); } }
+    public class VolumeManager { public static readonly VolumeManager instance = new VolumeManager(); public bool isInitialized = true; public System.Collections.Generic.List<VolumeProfile> Defaults; public void SetCustomDefaultProfiles(System.Collections.Generic.List<VolumeProfile> p) { Defaults = p; } }
+    public enum SRPLensFlareType { Image, Circle, Polygon }
+    public class LensFlareDataElementSRP { public SRPLensFlareType flareType; public float localIntensity, uniformScale, fallOff, edgeOffset; public int count; public bool modulateByLightColor; public Color tint; }
+    public class LensFlareDataSRP : ScriptableObject { public LensFlareDataElementSRP[] elements; }
+    public class LensFlareComponentSRP : MonoBehaviour { public LensFlareDataSRP lensFlareData; public bool useOcclusion, allowOffScreen; public float scale, intensity; }
     public class VolumeComponent : ScriptableObject { public bool active = true; }
     public class VolumeProfile : ScriptableObject
     {
@@ -69,7 +76,13 @@ namespace UnityEngine.Rendering
         {
             var c = System.Activator.CreateInstance<T>();
             foreach (var f in typeof(T).GetFields()) if (f.FieldType.IsGenericType) f.SetValue(c, System.Activator.CreateInstance(f.FieldType));
-            return c;
+            parts.Add(c); return c;
+        }
+        private readonly System.Collections.Generic.List<VolumeComponent> parts = new System.Collections.Generic.List<VolumeComponent>();
+        public bool TryGet<T>(out T found) where T : VolumeComponent
+        {
+            foreach (var c in parts) if (c is T) { found = (T)c; return true; }
+            found = null; return false;
         }
     }
     public class Volume : MonoBehaviour { public bool isGlobal; public float priority, weight; public VolumeProfile sharedProfile; }
@@ -242,7 +255,7 @@ namespace UnityEngine
     public enum FilterMode { Point, Bilinear, Trilinear }
     public enum CameraClearFlags { Skybox = 1, SolidColor = 2, Depth = 3, Nothing = 4 }
     public enum SendMessageOptions { RequireReceiver, DontRequireReceiver }
-    public class Texture : Object { public int width, height; public FilterMode filterMode; public TextureWrapMode wrapMode; }
+    public class Texture : Object { public int width, height; public FilterMode filterMode; public TextureWrapMode wrapMode; public int anisoLevel; }
     public partial class Texture2D : Texture
     {
         public Color[] pixels;
@@ -251,7 +264,7 @@ namespace UnityEngine
     }
     public enum RenderTextureFormat { ARGB32 }
     public enum RenderTextureReadWrite { Default, Linear, sRGB }
-    public class RenderTexture : Texture { public bool released; public RenderTexture(int w, int h, int depth) { width = w; height = h; } public RenderTexture(int w, int h, int depth, RenderTextureFormat f, RenderTextureReadWrite rw) : this(w, h, depth) { } public static RenderTexture active; public bool useMipMap, autoGenerateMips = true; public int anisoLevel; public bool Create() => true; public bool IsCreated() => !released; public void GenerateMips() { } public void Release() => released = true; }
+    public class RenderTexture : Texture { public bool released; public RenderTexture(int w, int h, int depth) { width = w; height = h; } public RenderTexture(int w, int h, int depth, RenderTextureFormat f, RenderTextureReadWrite rw) : this(w, h, depth) { } public static RenderTexture active; public bool useMipMap, autoGenerateMips = true; public bool Create() => true; public bool IsCreated() => !released; public void GenerateMips() { } public void Release() => released = true; }
     public class DefaultExecutionOrder : Attribute { public DefaultExecutionOrder(int order) { } }
 }
 namespace UnityEngine.SceneManagement

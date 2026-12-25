@@ -14,14 +14,14 @@ public static class FieldBales
     public const float HayDry = 0.6f, TruckReach = 3.4f;
     public const int Max = 240;
     /// <summary>Small square bales (the ones people carry) on small fields, big ones on large land.</summary>
-    public static float BaleKg(FarmField f) => f.Area < 3000f ? 20f : 250f;
+    public static float BaleKg(FarmField f) => f.Area < 3000f ? 75f : 250f;
 
     public static readonly List<Bale> All = new List<Bale>();
     private static bool dirty;
     private static float timer;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { All.Clear(); dirty = false; timer = 0f; }
+    private static void ResetStatics() { All.Clear(); unfed.Clear(); dirty = false; timer = 0f; }
 
     /// <summary>Goods of one baler stroke on a field: into the chamber, full bales drop behind it.</summary>
     public static void Drop(FarmField f, Dictionary<string, float> got, Vector3 at)
@@ -59,8 +59,15 @@ public static class FieldBales
         var eco = EconomyManager.Instance;
         if (eco == null) return;
         eco.AddGood(good, kg);
+        Fodder(good, kg);
+    }
+
+    private static void Fodder(string good, float kg)
+    {
+        var eco = EconomyManager.Instance;
+        if (eco == null) return;
         var c = FcData.Crop(good);
-        float feed = good == "silage" ? 0.12f : c != null ? c.feedPerKg : 0f;
+        float feed = good == "silage" ? 0.012f : c != null ? c.feedPerKg : 0f;
         if (feed > 0f) eco.AddFeed(kg * feed);
     }
 
@@ -91,25 +98,39 @@ public static class FieldBales
         timer -= Time.deltaTime;
         if (timer > 0f || All.Count == 0) return;
         timer = 0.25f;
-        var truck = FarmTruck.Instance; var eco = EconomyManager.Instance;
-        if (truck == null || eco == null || !truck.IsDriving) return;
+        var truck = Vehicle.Current; var eco = EconomyManager.Instance;
+        if (truck == null || eco == null || !truck.CanCarry) return;
         for (int i = All.Count - 1; i >= 0; i--)
         {
             var b = All[i];
             Vector3 d = b.pos - truck.transform.position; d.y = 0f;
             if (d.sqrMagnitude > TruckReach * TruckReach) continue;
-            if (GrainFlow.Room(truck) < b.kg) { if (Time.time - fullSaid > 6f || Time.time < fullSaid) { fullSaid = Time.time; FcText.Say(FcText.R("The truck is full")); } return; }
+            if (GrainFlow.Room(truck) < b.kg * GrainFlow.Weight(b.good)) { if (Time.time - fullSaid > 6f || Time.time < fullSaid) { fullSaid = Time.time; FcText.Say(FcText.R("The truck is full")); } return; }
             All.RemoveAt(i);
             if (b.go != null) Object.Destroy(b.go);
             float have; truck.Cargo.TryGetValue(b.good, out have);
             truck.Cargo[b.good] = have + b.kg;
             truck.SaveCargo();
+            float owed; unfed.TryGetValue(b.good, out owed); unfed[b.good] = owed + b.kg;   // it is feed once it is home, not on the road to the market
             dirty = true;
             GameEvents.RaiseCustom("baleFetched", 1f);
             return;   // one after another
         }
     }
     private static float fullSaid = -10f;
+    private static readonly Dictionary<string, float> unfed = new Dictionary<string, float>();
+
+    /// <summary>Goods tipped at the farm: bales fetched from the field now fill the feed store. had = kg on the vehicle before.</summary>
+    public static void Arrived(string good, float kg, float had)
+    {
+        float owed;
+        if (!unfed.TryGetValue(good, out owed)) return;
+        owed = Mathf.Min(owed, had);
+        float take = Mathf.Min(owed, kg);
+        Fodder(good, take);
+        if (owed - take > 0.001f) unfed[good] = owed - take; else unfed.Remove(good);
+        dirty = true;
+    }
 
     public static void Save()
     {
@@ -118,6 +139,9 @@ public static class FieldBales
         var parts = new List<string>();
         foreach (var b in All) parts.Add(F(b.pos.x) + "," + F(b.pos.y) + "," + F(b.pos.z) + "," + F(b.yaw) + "," + b.good + "," + F(b.kg));
         SaveData.SetString(FarmFields.P + "bales", string.Join(";", parts.ToArray()));
+        parts.Clear();
+        foreach (var kv in unfed) parts.Add(kv.Key + "," + F(kv.Value));
+        SaveData.SetString(FarmFields.P + "unfed", string.Join(";", parts.ToArray()));
     }
 
     public static void Load()
@@ -131,11 +155,17 @@ public static class FieldBales
             var b = new Bale { pos = new Vector3(x, y, z), yaw = yaw, good = p[4], kg = kg };
             All.Add(b); FieldBale.Create(b);
         }
+        unfed.Clear();
+        foreach (var s in SaveData.GetString(FarmFields.P + "unfed", "").Split(';'))
+        {
+            var p = s.Split(','); float kg;
+            if (p.Length == 2 && P(p[1], out kg) && kg > 0f) unfed[p[0]] = kg;
+        }
         dirty = false;
     }
 
     private static void Drop() { foreach (var b in All) if (b.go != null) Object.Destroy(b.go); All.Clear(); }
-    public static void Clear() { Drop(); dirty = false; SaveData.DeleteKey(FarmFields.P + "bales"); }
+    public static void Clear() { Drop(); unfed.Clear(); dirty = false; SaveData.DeleteKey(FarmFields.P + "bales"); SaveData.DeleteKey(FarmFields.P + "unfed"); }
     private static string F(float v) => v.ToString("0.##", CultureInfo.InvariantCulture);
     private static bool P(string s, out float v) => float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v);
 }
@@ -147,21 +177,68 @@ public static class GrainFlow
     private static float moved, said = -10f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { moved = 0f; said = -10f; }
+    private static void ResetStatics() { moved = 0f; said = ranAt = -10f; carrier = into = null; carrierAt = -10f; }
 
-    public static float Room(FarmTruck t) => t == null || EconomyManager.Instance == null ? 0f : Mathf.Max(0f, t.CargoCapacity - t.CargoWeight);
+    /// <summary>Room one kg takes on a vehicle (the same as the loading bay counts).</summary>
+    public static float Weight(string good) { var g = EconomyManager.Instance != null ? EconomyManager.Instance.Good(good) : null; return g != null ? Mathf.Max(0.05f, FarmProjects.RoomOf(g.id, g.weight)) : 1f; }
+
+    /// <summary>The machine whose tank this is now: the combine or harvester you drive, else the one that was left standing.</summary>
+    public static Vehicle Machine()
+    {
+        if (Vehicle.Current is CombineVehicle) return Vehicle.Current;
+        var t = Tractor.Instance;
+        if (t != null && t.ActiveImplement == Implement.Harvester && (Vehicle.Current == t || t.AutoPilot != null)) CombineVehicle.Forget();   // the tractor's harvester works now
+        return CombineVehicle.Last != null ? CombineVehicle.Last : (Vehicle)t;
+    }
+
+    /// <summary>Grain is running over right now.</summary>
+    public static bool Running => Time.time - ranAt < 0.3f && Time.time >= ranAt;
+    private static float ranAt = -10f;
+
+    public static float Room(Vehicle t) => t == null || EconomyManager.Instance == null ? 0f : Mathf.Max(0f, t.CargoCapacity - t.CargoWeight);
+
+    private static float carrierAt = -10f; private static Vehicle carrier;
+
+    /// <summary>The nearest standing vehicle with a bed beside the machine, its trailer counts too (looked up four times a second).</summary>
+    public static Vehicle Carrier(Vehicle from)
+    {
+        if (Time.time - carrierAt < 0.25f && Time.time >= carrierAt && carrier != null && Near(carrier, from) <= Reach) return carrier;
+        carrierAt = Time.time; carrier = null;
+        float best = Reach;
+        Try(FarmTruck.Instance, from, ref best);
+        var g = VehicleGarage.Instance;
+        if (g != null) foreach (var o in g.OwnedList) Try(o.vehicle, from, ref best);
+        return carrier;
+    }
+
+    private static void Try(Vehicle v, Vehicle from, ref float best)
+    {
+        if (v == null || v == from || !v.CanCarry || Mathf.Abs(v.Speed) > 0.5f) return;
+        float d = Near(v, from);
+        if (d <= best) { best = d; carrier = v; }
+    }
+
+    private static float Near(Vehicle v, Vehicle from)
+    {
+        Vector3 a = v.transform.position - from.transform.position; a.y = 0f;
+        float d = a.magnitude;
+        if (v.Trailer != null) { a = v.Trailer.transform.position - from.transform.position; a.y = 0f; d = Mathf.Min(d, a.magnitude); }
+        return d;
+    }
+
     public static string GoodName(string id) { var eco = EconomyManager.Instance; var g = eco != null ? eco.Good(id) : null; return g != null ? EconomyManager.GoodName(g) : id; }
 
-    /// <summary>Pour for dt seconds. Returns kg moved.</summary>
-    public static float ToTruck(FarmFields ff, Vehicle t, float dt)
+    /// <summary>Pour for dt seconds into the vehicle (or its trailer) beside the machine. Returns kg moved; what leaves the tank arrives.</summary>
+    public static float Pour(FarmFields ff, Vehicle t, float dt)
     {
-        var truck = FarmTruck.Instance;
         var tank = ff.Tank;
-        if (truck == null || t == null || !(t is CombineVehicle || (t is Tractor tr && tr.ActiveImplement == Implement.Harvester)) || tank.kg <= 0.01f || Mathf.Abs(t.Speed) > 1.2f || Mathf.Abs(truck.Speed) > 0.5f) { Finish(truck); return 0f; }
-        Vector3 d = truck.transform.position - t.transform.position; d.y = 0f;
-        if (d.sqrMagnitude > Reach * Reach) { Finish(truck); return 0f; }
-        var good = EconomyManager.Instance != null ? EconomyManager.Instance.Good(tank.crop) : null;
-        float weight = good != null ? Mathf.Max(0.05f, good.weight) : 1f;
+        if (t == null || !(t is CombineVehicle || (t is Tractor tr && tr.ActiveImplement == Implement.Harvester)) || tank.kg <= 0.01f || Mathf.Abs(t.Speed) > 1.2f) { Finish(into); return 0f; }
+        var truck = Carrier(t);
+        if (truck == null) { Finish(into); return 0f; }
+        var combine = t as CombineVehicle;
+        if (combine != null && !combine.PipeReady) return 0f;   // first the pipe swings out
+        into = truck;
+        float weight = Weight(tank.crop);
         float kg = Mathf.Min(tank.kg, Mathf.Min(KgPerSecond * dt, Room(truck) / weight));
         if (kg <= 0.0001f)
         {
@@ -171,16 +248,18 @@ public static class GrainFlow
         }
         float have; truck.Cargo.TryGetValue(tank.crop, out have);
         truck.Cargo[tank.crop] = have + kg;
-        tank.kg -= kg; moved += kg;
+        tank.kg -= kg; moved += kg; ranAt = Time.time;
         if (tank.kg <= 0.01f) { tank.kg = 0f; tank.crop = ""; Finish(truck); }
         return kg;
     }
 
-    private static void Finish(FarmTruck truck)
+    private static Vehicle into;
+
+    private static void Finish(Vehicle truck)
     {
         if (moved <= 0f) return;
         float kg = moved; moved = 0f;
         if (truck != null) truck.SaveCargo();
-        if (kg >= 1f) FcText.Say(FcText.R("Loaded into the truck") + ": " + kg.ToString("F0") + " " + FcText.R("kg"));
+        if (kg >= 1f) FcText.Say(FcText.R("Loaded") + ": " + kg.ToString("F0") + " " + FcText.R("kg"));
     }
 }

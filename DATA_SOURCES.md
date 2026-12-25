@@ -1,5 +1,9 @@
 # Mazraa: crop data sources and scale factors
 
+**25 Dec 2026: prices are now real 2026 prices per map** (`Assets/Resources/Data/Realism/prices.json`, made by
+`Tools/realism/make_prices.py` with ranges and sources; estimates are marked). The money and yield factors below are
+history: one square metre of field now stands for 10 real ones (`landScale`), a season is still 5 days.
+
 The open-field crops, orchard trees and prices in `Assets/Resources/Data/economy.json` and
 `Assets/Resources/Data/Economy/30_crops.json` are based on real Saudi data for Al-Qassim, scaled for play.
 Researched in October 2026. Values marked *estimate* are standard agronomy figures that were not found in an

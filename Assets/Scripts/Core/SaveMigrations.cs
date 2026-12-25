@@ -87,6 +87,14 @@ public static class SaveMigrations
         s.Remove(from);
     }
 
+    /// <summary>Multiply a whole-number key (money).</summary>
+    public static void ScaleInt(ISaveStore s, string key, float factor)
+    {
+        int v;
+        if (s.Has(key) && int.TryParse(s.Get(key), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out v))
+            s.Set(key, ((int)Math.Min(2000000000d, Math.Round((double)v * factor))).ToString(System.Globalization.CultureInfo.InvariantCulture), 0);
+    }
+
     /// <summary>Multiply a float key (unit change), e.g. litres -> m3.</summary>
     public static void Scale(ISaveStore s, string key, float factor)
     {
@@ -105,6 +113,17 @@ public static class SaveMigrations
         Register(1, s =>
         {
             if (!s.Has("mazraa.save.origin")) s.Set("mazraa.save.origin", "1", 0);
+        });
+        // v2 -> v3: real prices (riyal in Najd, pounds in the Delta). Cash, debt and open deals grow like the rewards did,
+        // what is in the store grows like the harvests, so an old farm can buy about what it could before.
+        Register(2, s =>
+        {
+            bool delta = s.Get("mazraa.region") == "nile_delta";
+            float money = 3f; foreach (var m in Prices.File.money) if (m.id == (delta ? "nile_delta" : Regions.DefaultId)) money = m.reward;
+            foreach (var k in new[] { "mazraa.money", "mazraa.fin.bank.debt", "mazraa.fin.bank.unpaidInterest", "mazraa.fin.bank.interest" }) ScaleInt(s, k, money);
+            foreach (var c in new[] { "wheat", "potato", "onion", "watermelon", "tomato", "alfalfa", "sorghum", "millet", "rice", "cotton", "maize", "berseem", "ful", "garlic", "okra", "straw", "silage" })
+                Scale(s, "mazraa.store." + c, Prices.LandScale);
+            s.Remove("mazraa.contracts"); s.Remove("mazraa.market.state");   // offers written in the old prices
         });
     }
 }

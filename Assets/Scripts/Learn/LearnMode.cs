@@ -129,10 +129,10 @@ public class LearnMode : MonoBehaviour
     public int UnlockedCount => unlocked.Count;
     public bool InQuiz => quizCard != null;
 
-    public static string Title(LearnCard c) => Loc.IsArabic && !string.IsNullOrEmpty(c.titleAr) ? c.titleAr : c.titleEn;
-    public static string Text(LearnCard c) => Loc.IsArabic && !string.IsNullOrEmpty(c.textAr) ? c.textAr : c.textEn;
-    private static string Q(LearnQuestion q) => Loc.IsArabic && !string.IsNullOrEmpty(q.qAr) ? q.qAr : q.qEn;
-    private static string[] A(LearnQuestion q) => Loc.IsArabic && q.aAr != null && q.aAr.Length == q.aEn.Length ? q.aAr : q.aEn;
+    public static string Title(LearnCard c) => Loc.Pick(c.titleEn, c.titleAr);
+    public static string Text(LearnCard c) => Loc.Pick(c.textEn, c.textAr);
+    private static string Q(LearnQuestion q) => Loc.Pick(q.qEn, q.qAr);
+    private static string[] A(LearnQuestion q) => Loc.IsArabic && q.aAr != null && q.aAr.Length == q.aEn.Length ? System.Array.ConvertAll(q.aAr, Loc.Of) : q.aEn;
 
     // ---------------- quiz ----------------
 
@@ -168,7 +168,7 @@ public class LearnMode : MonoBehaviour
         {
             bool first = passed.Add(c.id);
             CozyFx.SaveSet("mazraa.learn.passed", passed);
-            int right = quizRight, paid = first && c.reward > 0 && EconomyManager.Instance != null ? c.reward : 0;
+            int right = quizRight, paid = first && c.reward > 0 && EconomyManager.Instance != null ? Prices.Reward(c.reward) : 0;
             if (paid > 0) EconomyManager.Instance.AddMoney(paid);
             lastResult = () => Loc.Raw("Quiz passed") + " " + right + "/" + total + (paid > 0 ? "  +" + paid + " " + Loc.Raw("SAR") : "");
             CozyFx.Alert(Loc.Display(lastResult()));

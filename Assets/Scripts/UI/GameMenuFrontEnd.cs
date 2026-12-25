@@ -383,17 +383,17 @@ public partial class GameMenu
             rows.Add(new MenuRow { label = () => TwoLines(UiText.T("Please wait..."), Mp.Tr(mp.Status)), enabled = () => false });
             rows.Add(MenuRow.Button(() => UiText.T("Cancel"), () => { mp.CancelOnline(); }));
         }
-        else if (NetSession.IsHost && mp.IsOnlineSession)
+        else if (NetSession.IsHost && mp.JoinCode.Length > 0)
             rows.Add(new MenuRow { label = () => TwoLines(Loc.Display(UiText.Raw("Join code") + ":  <size=130%><b>" + JoinCodes.Pretty(mp.JoinCode) + "</b></size>"), UiText.T("Friends choose Multiplayer > Join with a code")), enabled = () => false, height = 96f });
-        if (MultiplayerAvailable && NetSession.IsHost && mp.IsOnlineSession)
+        if (MultiplayerAvailable && NetSession.IsHost && mp.JoinCode.Length > 0)
             rows.Add(MenuRow.Button(() => UiText.T("Copy the code"), () => { MultiplayerPanel.CopyText(mp.JoinCode); if (UIManager.Instance != null) UIManager.Instance.ShowAlertMessage(UiText.T("Code copied - send it to your friends")); }));
 
         bool online = OnlineAvailable;
         var hostOnline = new MenuRow { label = () => UiText.T("Host an online game"), confirm = () => Go(PageId.MpHost), enabled = () => online && CanStart };
-        var joinCodeRow = new MenuRow { label = () => UiText.T("Join with a code"), confirm = OpenCode, enabled = () => online && CanStart };
+        var joinCodeRow = new MenuRow { label = () => UiText.T("Join with a code"), confirm = OpenCode, enabled = () => MultiplayerAvailable && CanStart };   // Relay codes and codes of the same Wi-Fi
         var browse = new MenuRow { label = () => UiText.T("Browse public games"), confirm = OpenBrowse, enabled = () => online && CanStart };
         if (MultiplayerAvailable && !online)
-            foreach (var r in new[] { hostOnline, joinCodeRow, browse }) r.value = () => UiText.T("Not in this version");
+            foreach (var r in new[] { hostOnline, browse }) r.value = () => UiText.T("Not in this version");
         rows.Add(hostOnline);
         rows.Add(joinCodeRow);
         rows.Add(browse);
@@ -531,7 +531,7 @@ public partial class GameMenu
     private void JoinCodeGame()
     {
         var mp = MultiplayerManager.Instance;
-        if (mp == null || !OnlineAvailable) return;
+        if (mp == null || !MultiplayerAvailable) return;
         PlayerPrefs.SetString(LastCodeKey, PickedCode); PlayerPrefs.Save();
         mp.UseGeneratedName();
         if (mp.JoinWithCode(PickedCode)) BackTo(PageId.Multiplayer);

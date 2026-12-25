@@ -16,15 +16,15 @@
   {
    "id": "eg_ful_harvest",
    "type": "harvest_ful",
-   "target": 30,
+   "target": 300,
    "reward": 700,
    "regions": [
     "nile_delta"
    ],
    "titleEn": "Breakfast for the village",
    "titleAr": "فطار البلد",
-   "descEn": "Harvest 30 kg of broad beans. Umm Karim has the pots ready.",
-   "descAr": "احصد 30 كيلو فول، وأم كريم مجهزة القِدَر"
+   "descEn": "Harvest 300 kg of broad beans. Umm Karim has the pots ready.",
+   "descAr": "احصد 300 كيلو فول، وأم كريم مجهزة القِدَر"
   },
   {
    "id": "eg_okra",
@@ -42,15 +42,15 @@
   {
    "id": "eg_okra_harvest",
    "type": "harvest_okra",
-   "target": 25,
+   "target": 250,
    "reward": 700,
    "regions": [
     "nile_delta"
    ],
    "titleEn": "Pick it young",
    "titleAr": "اقطفها صغيرة",
-   "descEn": "Harvest 25 kg of okra.",
-   "descAr": "احصد 25 كيلو بامية"
+   "descEn": "Harvest 250 kg of okra.",
+   "descAr": "احصد 250 كيلو بامية"
   }
  ]
 }

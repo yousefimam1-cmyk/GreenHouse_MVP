@@ -90,15 +90,16 @@ public class DayNightCycle : MonoBehaviour
     /// <summary>Moonlight and the night light level (exposure), as fractions of the clear-noon sun.</summary>
     public const float MoonLevel = 0.1f, NightLevel = 0.12f;
     /// <summary>The title screen is always shown in the late afternoon (long warm shadows); the game clock is not touched.</summary>
-    public const float TitleHour = 9.5f;   // a clear bright morning (late afternoon read as dull violet over the red ground)
+    public const float TitleHour = 16.8f;   // golden hour over the home yard
     /// <summary>Sun altitude in degrees (negative below the horizon).</summary>
     public float SunAltitude { get; private set; }
 
     // sky colours as seen on screen (linear): zenith, horizon, ground bounce
-    private static readonly Color[] SkyNoon = { new Color(0.07f, 0.27f, 0.82f), new Color(0.45f, 0.64f, 0.9f), new Color(0.32f, 0.23f, 0.14f) };
+    private static readonly Color[] SkyNoon = { new Color(0.07f, 0.27f, 0.82f), new Color(0.5f, 0.68f, 0.92f), new Color(0.46f, 0.38f, 0.27f) };
     private static readonly Color[] SkyDawn = { new Color(0.14f, 0.26f, 0.6f), new Color(1f, 0.62f, 0.42f), new Color(0.24f, 0.16f, 0.11f) };
     private static readonly Color[] SkyDusk = { new Color(0.1f, 0.13f, 0.42f), new Color(1f, 0.42f, 0.15f), new Color(0.26f, 0.14f, 0.08f) };
     private static readonly Color[] SkyNight = { new Color(0.012f, 0.026f, 0.075f), new Color(0.03f, 0.055f, 0.13f), new Color(0.012f, 0.016f, 0.03f) };
+    private static readonly Color StormSun = new Color(1f, 0.72f, 0.42f);
     private static readonly Color SunDay = new Color(1f, 0.96f, 0.9f), SunDawn = new Color(1f, 0.76f, 0.58f), SunDusk = new Color(1f, 0.5f, 0.26f);
 
     private static float Smooth(float a, float b, float x) { float t = Mathf.Clamp01((x - a) / (b - a)); return t * t * (3f - 2f * t); }
@@ -117,6 +118,7 @@ public class DayNightCycle : MonoBehaviour
         float wTarget = GameMenu.OnTitle ? 1f : clock.WeatherLight;
         weatherLight = weatherLight < 0f ? wTarget : Mathf.MoveTowards(weatherLight, wTarget, Time.deltaTime * 0.12f);
         float weather = weatherLight;
+        float storm = WeatherFX.Instance != null && !GameMenu.OnTitle ? WeatherFX.Instance.Model.StormDust : 0f;
         float sunAmt = Smooth(-2f, 8f, alt), moonAmt = Smooth(-5f, -12f, alt);
         float day = Smooth(-12f, 6f, alt);           // sky: night .. day (the dusk glow outlasts the sun)
         float level = Smooth(-2f, 12f, alt);         // exposure: opens up as the sun goes, so 18:00 glows instead of going black
@@ -128,8 +130,10 @@ public class DayNightCycle : MonoBehaviour
             float yaw = sunBaseRot.eulerAngles.y;
             if (alt > -3.5f) sun.transform.rotation = Quaternion.Euler(0f, yaw, 0f) * Quaternion.AngleAxis(SunTilt, Vector3.forward) * Quaternion.Euler(a, 0f, 0f);
             else sun.transform.rotation = Quaternion.Euler(42f, yaw + 160f, 0f);
-            sun.intensity = Mathf.Max(1e-4f, sunIntensity * weather * (sunAmt * Mathf.Lerp(0.75f, 1f, Smooth(8f, 35f, alt)) + moonAmt * MoonLevel));
+            sun.intensity = Mathf.Max(1e-4f, sunIntensity * weather * (1f - 0.7f * storm) * (sunAmt * Mathf.Lerp(0.75f, 1f, Smooth(8f, 35f, alt)) + moonAmt * MoonLevel));
             sun.color = alt > -3.5f ? Color.Lerp(SunDay, morning ? SunDawn : SunDusk, low) : Moon;
+            if (storm > 0f) sun.color = Color.Lerp(sun.color, StormSun, storm);
+            SunDisc.Set(sun, Mathf.Clamp01(weather) * (1f - storm) * (sunAmt + 0.35f * moonAmt));
             HdrpLook.SetLightLevel(sunIntensity * weather * Mathf.Lerp(NightLevel, 1f, level));
         }
         // sky: night -> twilight -> day; dawn is pink and cool, dusk is deep orange; bad weather greys it
@@ -141,6 +145,7 @@ public class DayNightCycle : MonoBehaviour
             Color k = Color.Lerp(SkyNight[i], Color.Lerp(SkyNoon[i], twi[i], low), day);
             float lum = k.r * 0.3f + k.g * 0.55f + k.b * 0.15f;
             c[i] = Color.Lerp(k, new Color(lum * 0.78f, lum * 0.8f, lum * 0.84f), grey);
+            if (storm > 0f) c[i] = Color.Lerp(c[i], new Color(lum * 1.05f, lum * 0.76f, lum * 0.47f), storm * 0.9f);   // the light under a dust wall is brown, not blue
         }
         HdrpLook.SetSky(c[0], c[1], c[2]);
         if (Rp.IsHdrp) { foreach (var nl in nightLights) if (nl != null) nl.enabled = IsNight; return; }   // legacy ambient: never written on HDRP
