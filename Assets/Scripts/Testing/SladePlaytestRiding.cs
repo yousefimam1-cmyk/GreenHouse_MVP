@@ -9,7 +9,7 @@ using UnityEngine;
 /// and behind and close up. The player rides the horse, villagers the others (same code). "riding_clips": two clips of 4 s at 60 fps of the horse.</summary>
 public partial class SladePlaytest
 {
-    private class RideNpc { public AnimalBody body; public RideRig rig; public Vector3 off; }
+    private class RideNpc { public global::AnimalBody body; public RideRig rig; public Vector3 off; }
     private readonly List<RideNpc> rideNpcs = new List<RideNpc>(); private Camera rideCam; private Vector3 rideDir; private float rideSpeed; private readonly Camera[] rideCams = new Camera[16];
 
     private static Vector3 RideGround(Vector3 p, float up) { p.y = Build.GroundY(p) + up; return p; }
@@ -38,7 +38,7 @@ public partial class SladePlaytest
     }
     private RideNpc RideCast(string animal, PersonLook look, Vector3 off)
     {
-        var go = new GameObject("Riding " + animal); go.transform.position = Body.position + off; var body = AnimalBody.TryAttach(go, animal, 11); Need(body != null, "no model " + animal);
+        var go = new GameObject("Riding " + animal); go.transform.position = Body.position + off; var body = global::AnimalBody.TryAttach(go, animal, 11); Need(body != null, "no model " + animal);
         var a = Actor.Spawn("Characters/character-male-a", 1.75f, true, ActorMode.Stand, go.transform.position); a.enabled = false; a.Person.Wear(look); a.transform.SetParent(go.transform, true);
         var n = new RideNpc { body = body, rig = RideRig.On(body), off = off }; Need(n.rig != null, "no saddle for " + animal); n.rig.Seat(a.Person, true); rideNpcs.Add(n); return n;
     }
