@@ -347,7 +347,7 @@ static class Program
         PressPad(pad.dpad.up);
         var sel = menu.List.Rows[menu.List.Selected];
         T.Check("Long settings page scrolls to its last row with the D-pad", deepest > 8 && menu.List.Selected == deepest && sel.rt.gameObject.activeSelf && !menu.List.Rows[0].rt.gameObject.activeSelf, sel.label());
-        PressPad(pad.dpad.up);
+        for (int i = 0; i < 4 && menu.List.Rows[menu.List.Selected].label() != "Reset to defaults"; i++) PressPad(pad.dpad.up);
         PressPad(pad.buttonSouth);   // Reset to defaults
         T.Check("Reset to defaults (Graphics) from the page", GameSettings.ShadowQuality == -1 && !PlayerPrefs.HasKey(P + "shadowQ") && GraphicsEnhancer.Preset == 1);
         PressPad(pad.buttonEast); PressPad(pad.buttonEast); PressPad(pad.buttonEast);
