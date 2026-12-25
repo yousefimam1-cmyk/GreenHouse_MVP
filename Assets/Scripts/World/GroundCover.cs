@@ -125,7 +125,7 @@ public class GroundCover : MonoBehaviour
                     if (SponsorWorld.NearBoard(p, 6f)) crop = WorldShape.NoField;   // nothing sown round a roadside board
                     if (edge < 0.9f) continue;
                     Quaternion q = Quaternion.LookRotation(row) * Yaw(R() * 0.12f);
-                    int own = TreeModels.CoverOf(crop);
+                    int own = crop == WorldShape.Wheat && (world.WheatGreen || !WorldShape.Early(p.x, p.z)) ? TreeModels.GreenWheat : TreeModels.CoverOf(crop);   // like the carpet under it
                     if (own >= 0) { put(11 + own, p, Yaw(R()), Vector3.one * (1.12f + R() * 0.24f)); continue; }
                     switch (crop)
                     {

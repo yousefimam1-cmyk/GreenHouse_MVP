@@ -148,7 +148,7 @@ public static class TreeModels
 
     // What GroundCover draws besides its tufts: field crops of the Delta by WorldShape crop number, reeds in the shallows.
     public const int CoverKinds = 11, ReedA = 7, BushA = 9;
-    private static readonly string[] cover = { "Crops/Berseem_3", "Crops/Wheat_4", "Crops/Cotton_4", "Crops/Rice_3", "Crops/Maize_4", "Crops/Berseem_4", "Crops/Maize_3", "Trees/Reed_1", "Trees/Typha_1", "Trees/Rimth_1", "Trees/Arfaj_1" };
+    private static readonly string[] cover = { "Crops/Berseem_3", "Crops/Wheat_4", "Crops/Cotton_4", "Crops/Rice_3", "Crops/Maize_4", "Crops/Wheat_3", "Crops/Maize_3", "Trees/Reed_1", "Trees/Typha_1", "Trees/Rimth_1", "Trees/Arfaj_1" };
 
     /// <summary>Index of the plant for a Delta field crop (WorldShape: 0 berseem, 1 wheat, 4 cotton, 5 rice, 6 maize), -1 = none of ours.</summary>
     public static int CoverOf(int crop)
@@ -156,6 +156,9 @@ public static class TreeModels
         int i = crop == 0 ? 0 : crop == 1 ? 1 : crop == 4 ? 2 : crop == 5 ? 3 : crop == 6 ? 4 : -1;
         return i >= 0 && MazraaModels.Has(cover[i]) ? i : -1;
     }
+
+    /// <summary>Wheat that is still green (it turns gold strip by strip).</summary>
+    public static int GreenWheat => MazraaModels.Has(cover[5]) ? 5 : -1;
 
     /// <summary>Draw cover plants: the near mesh within 34 m, cards (reeds: the lightest mesh) further out.</summary>
     public static void DrawCover(int i, Matrix4x4[] arr, int n, Bounds b, float dist)

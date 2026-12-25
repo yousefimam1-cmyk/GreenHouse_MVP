@@ -199,7 +199,8 @@ public class RideRig : MonoBehaviour
         if (Leaving) { clock -= dt / MountTime; if (clock <= 0f) { Let(); return; } } else clock = Mathf.Min(1f, clock + dt / MountTime);
         Seated = clock; var q = Animal.Pose; float go = q.GoNow, gallop = q.GallopNow * go, trot = q.TrotNow * go * (1f - q.GallopNow), phase = q.Phase * Mathf.PI * 2f, ease = 1f - Mathf.Exp(-dt * 7f);
         Vector3 up = Quaternion.Inverse(saddle.rotation) * Vector3.up;
-        pitchNow += (Mathf.Clamp(Mathf.Atan2(up.z, up.y) * Mathf.Rad2Deg, -35f, 35f) * 0.8f - pitchNow) * (dt > 0f ? 1f - Mathf.Exp(-dt * 18f) : 1f); rollNow += (Mathf.Clamp(-Mathf.Atan2(up.x, up.y) * Mathf.Rad2Deg, -20f, 20f) * 0.75f - rollNow) * (dt > 0f ? 1f - Mathf.Exp(-dt * 18f) : 1f);
+        // the bounce of the gait is evened out; a slope tilts the rider with the saddle, who gives way by less than half of it
+        pitchNow += (Mathf.Clamp(Mathf.Atan2(up.z, up.y) * Mathf.Rad2Deg, -35f, 35f) * 0.8f + Animal.SlopeNow * 0.4f - pitchNow) * (dt > 0f ? 1f - Mathf.Exp(-dt * 18f) : 1f); rollNow += (Mathf.Clamp(-Mathf.Atan2(up.x, up.y) * Mathf.Rad2Deg, -20f, 20f) * 0.75f - rollNow) * (dt > 0f ? 1f - Mathf.Exp(-dt * 18f) : 1f);
         bool camel = Shape.ahead > 0.3f; leanNow += (2f * go + trot * (camel ? 2f : 6f) + gallop * (camel ? 6f : 15f) - leanNow) * ease;
         Vector3 bit = (Rest(Bit(0)) + Rest(Bit(1))) * 0.5f; reinNow += (Mathf.Clamp((bit.z - Shape.bit.z) * 0.35f + (bit.y - Shape.bit.y) * 0.05f, -0.05f, 0.06f) - reinNow) * (dt > 0f ? 1f - Mathf.Exp(-dt * 14f) : 1f);
         float lift = trot * (camel ? 0.008f : 0.030f) * (0.5f + 0.5f * Mathf.Sin(phase)) + gallop * (camel ? 0.01f : 0.020f + 0.014f * Mathf.Sin(phase + 1.8f)), sway = Mathf.Sin(phase * 2f) * (1f - gallop);
