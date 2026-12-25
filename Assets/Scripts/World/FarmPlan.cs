@@ -137,9 +137,10 @@ public static class FarmPlan
     public static void ApplyScene()
     {
         if (!On) return;
-        Move("GreenHouse", "gh1"); Move("GreenHouse-1", "gh2"); Move("Well", "well");
+        foreach (var g in Object.FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None)) { var r = Top(g.transform); Move(r, r.name.EndsWith("-1") ? "gh2" : "gh1"); }
+        var well = Object.FindAnyObjectByType<WellController>(); if (well != null) Move(Top(well.transform), "well");
         foreach (var n in new[] { "Fences", "Soils" }) { var g = GameObject.Find(n); if (g != null && g.transform.parent == null) g.SetActive(false); }
-        var player = GameObject.Find("PlayerCapsule");
+        var inputs = Object.FindAnyObjectByType<StarterAssets.StarterAssetsInputs>(); var player = inputs != null ? inputs.gameObject : GameObject.Find("PlayerCapsule");
         if (player != null)
         {
             var cc = player.GetComponent<CharacterController>(); if (cc != null) cc.enabled = false;
@@ -148,9 +149,11 @@ public static class FarmPlan
             foreach (var n in new[] { "PlayerFollowCamera", "MainCamera" }) { var c = GameObject.Find(n); if (c != null && c.transform.parent == null) c.transform.position = at + Vector3.up * 1.38f; }
         }
     }
-    private static void Move(string name, string id)
+    private static Transform Top(Transform t) { while (t.parent != null) t = t.parent; return t; }
+    private static readonly HashSet<int> moved = new HashSet<int>();
+    private static void Move(Transform root, string id)
     {
-        var g = GameObject.Find(name); if (g == null) return;
+        if (root == null || root.GetComponent<GameManager>() != null || !moved.Add(root.gameObject.GetInstanceID())) return; var g = root.gameObject;
         float lift = g.transform.position.y - Build.GroundY(g.transform.position); if (lift < -0.5f || lift > 3f) lift = 0f;
         g.transform.SetPositionAndRotation(Build.OnGround(Flat(id), lift), Quaternion.Euler(0f, Get(id).yaw, 0f));
     }

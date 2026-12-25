@@ -1202,6 +1202,7 @@ static class Program
         PlaythroughTests.Run();   // whole careers as three kinds of player + the fixes they led to (Tests/Headless/PlaythroughTests.cs)
         AudioTests.Run();      // score state machine, silences, ducking, places, no doubled music after loading (Tests/Headless/AudioTests.cs)
         ReloadTests.Run();     // last: it leaves its own world behind. Saving, a real scene reload and loading: every system the same as before (Tests/Headless/ReloadTests.cs)
+        LayoutTests.Run();     // after everything: both maps rebuilt, the placed objects judged like a site plan (Tests/Headless/LayoutTests.cs)
 
         Console.WriteLine($"\n{T.Pass} passed, {T.Fail} failed");
         if (FakeEngine.Errors.Count > 0) { Console.WriteLine("Logged errors:"); foreach (var e in FakeEngine.Errors.Distinct().Take(10)) Console.WriteLine("  " + e.Split('\n')[0]); }
