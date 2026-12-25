@@ -76,8 +76,21 @@ Shader "Mazraa/Particle"
                     return smoothstep(0.0, 0.08, w - abs(d.x)) * (0.75 + 0.25 * smoothstep(0.0, 0.08, abs(d.x)));
                 }
                 if (_Shape < 3.5) return step(max(abs(d.x * 1.3), abs(d.y + d.x * 0.3)), 0.75);
-                if (_Shape < 4.5) return saturate(1.0 - abs(d.x)) * saturate(1.0 - abs(d.y)) * saturate((1.0 - abs(d.y)) * 3.0);
                 return smoothstep(0.55, 0.75, r) * smoothstep(1.0, 0.8, r);
+            }
+
+            // A card of rain: eight thin streaks of different length, never thinner than a pixel (then paler instead).
+            float Streaks(float2 uv, float height, float seed)
+            {
+                float2 gu = float2(ddx(uv.x), ddy(uv.x)), gv = float2(ddx(uv.y), ddy(uv.y)), gh = float2(ddx(height), ddy(height));
+                bool alongX = abs(dot(gu, gh)) * length(gv) > abs(dot(gv, gh)) * length(gu);   // which way the card is stretched
+                float2 q = alongX ? uv.yx : uv;
+                float px = (alongX ? length(gv) : length(gu)) * 8.0;
+                float x = q.x * 8.0, k = floor(min(x, 7.0)), s = floor(seed * 255.0);
+                float h1 = MzHash(float2(k * 3.1 + s, 3.7)), h2 = MzHash(float2(k + 11.3, s * 1.7 + 0.9));
+                float w = max(0.11, px * 0.75), thin = saturate(1.0 - abs(x - k - 0.5 - (h1 - 0.5) * 0.7) / w) * sqrt(0.11 / w);
+                float y = (q.y - h2 * 0.55) / (0.28 + 0.17 * h1);
+                return thin * saturate(y * 5.0) * saturate((1.0 - y) * 3.0) * (0.55 + 0.75 * h2);
             }
 
             float N(float2 uv) { return SAMPLE_TEXTURE2D_LOD(_NoiseMap, s_linear_repeat_sampler, uv, 0).r; }
@@ -106,7 +119,7 @@ Shader "Mazraa/Particle"
                     return MzOut(float4(f.rgb * _Emit * fa, fa * (1.0 - _Additive)));
                 }
                 float3 posAbs = GetAbsolutePositionWS(i.rws);
-                float a = i.color.a * ShapeMask(i.uv, floor(posAbs.xz * 0.5) * 0.137);
+                float a = i.color.a * (_Shape > 3.5 && _Shape < 4.5 ? Streaks(i.uv, i.rws.y, i.color.r) : ShapeMask(i.uv, floor(posAbs.xz * 0.5) * 0.137));
                 float eye = i.cs.w;
                 if (_Soft > 0.001) a *= saturate((MzEyeDepth(i.cs.xy) - eye) / _Soft);
                 a *= saturate((eye - 0.25) / max(_Near, 0.01));

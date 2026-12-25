@@ -53,8 +53,9 @@ public class FarmYard : MonoBehaviour
         FarmFx.BuildOven(transform, G(10.5f, 1.5f), transform.rotation * Quaternion.Euler(0f, -110f, 0f));
         FarmFx.BuildCampFire(transform, G(2.5f, 3.2f));
         for (int i = 0; i < 4; i++) { var hen = Actor.Spawn("chicken", 0.4f, false, ActorMode.Wander, G(11f + (i % 2) * 1.2f, 6.4f + (i / 2) * 1.2f), transform); if (hen != null) { hen.home = G(11.4f, 7f); hen.radius = 1.7f; hen.speed = 0.4f; } }
-        // young palms along the way to the gate, grown ones over the yard
-        foreach (float s in new[] { -1f, 1f }) for (int i = 0; i < 3; i++) Palm(s * 9.5f, HalfDepth + 3.5f + i * 5f, i == 0 ? "Mid" : "Young");
+        // palms along the way to the gate, grown ones over the yard
+        // grown: a young crown hangs at eye height, right where the new farmer walks; one side only, the arrival film looks in over the other
+        for (int i = 0; i < 3; i++) Palm(i == 0 ? -10.5f : -9.5f, HalfDepth + 3.5f + i * 5f, "Adult"); Palm(12.4f, HalfDepth + 3.5f, "Adult");
         Palm(-13f, 9.2f, "Adult"); Palm(-10.4f, 10.2f, "Mid"); Palm(13.2f, -9.6f, "Adult"); Palm(-17.2f, -4f, "Adult"); Palm(17f, 3f, "Adult");
     }
 
@@ -149,7 +150,7 @@ public class FarmYard : MonoBehaviour
         if ((Mathf.Abs(x) > HalfWidth || Mathf.Abs(z) > HalfDepth) && DesertDressing.Instance != null && !DesertDressing.Instance.OpenGround(p, 1f)) return;   // not inside a greenhouse
         var go = MazraaModels.Spawn("DatePalm/DatePalm_" + age, transform);
         if (go == null) { Vegetation.PlaceTree(p, TreeType.DatePalm, Mathf.RoundToInt(x * 13f + z) + 500, transform, false); return; }
-        go.transform.position = p - Vector3.up * 0.05f; go.transform.rotation = Quaternion.Euler(0f, x * 53f + z * 17f, 0f);
+        go.transform.position = p - Vector3.up * 0.05f; go.transform.rotation = Quaternion.Euler(0f, x * 53f + z * 17f, 0f); TreeSway.Add(go.transform);
         var col = new GameObject("Collider") { layer = DesertProps.PropLayer }; col.transform.SetParent(transform, false); col.transform.position = p + Vector3.up * 1.2f; col.AddComponent<BoxCollider>().size = new Vector3(0.5f, 2.4f, 0.5f);
         Models++;
     }

@@ -102,6 +102,7 @@ public class WorldLand : MonoBehaviour
         if (signs.TryGetValue(p.id, out var s) && s != null) Destroy(s.gameObject);
         signs.Remove(p.id);
         CreatePlots(p);
+        GroundCover.Regrow();
         UpdateIcon(p);
         GameEvents.RaiseCustom("buyLand", 1f);
         GameEvents.RaiseCustom("buyWorldLand", 1f);
@@ -125,6 +126,7 @@ public class WorldLand : MonoBehaviour
         foreach (var region in new[] { "najd", "nile_delta" })
             foreach (var l in WorldLayout.LandDefs) SaveData.DeleteKey(Key(region, l.id));
         if (world != null) Apply(world);
+        GroundCover.Regrow();
     }
 
     private static void Alert(string msg) { if (UIManager.Instance != null) UIManager.Instance.ShowAlertMessage(msg); }

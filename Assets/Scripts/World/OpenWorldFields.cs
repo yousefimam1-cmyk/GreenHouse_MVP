@@ -73,6 +73,14 @@ public partial class OpenWorld
             }
     }
 
+    /// <summary>Is this on (or beside) a parcel nobody has bought yet?</summary>
+    public bool LandFree(Vector3 q)
+    {
+        foreach (var p in Layout.Pois)
+            if (p.kind == PoiKind.Land && (p.pos.x - q.x) * (p.pos.x - q.x) + (p.pos.z - q.z) * (p.pos.z - q.z) < (p.radius + 8f) * (p.radius + 8f)) return WorldLand.Instance == null || !WorldLand.Instance.Owned(p.parcel);
+        return true;
+    }
+
     /// <summary>May a field crop of the quilt stand here?</summary>
     public bool CropGround(Vector3 q) => Layout.InWorld(q, -30f) && !Layout.InCore(q, 12f) && Shape.CanalDistance(q.x, q.z) > 28.5f && Shape.Built(q.x, q.z) < 0.12f && !InOrchard(q);
 

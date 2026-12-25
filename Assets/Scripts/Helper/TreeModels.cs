@@ -53,6 +53,7 @@ public static class TreeModels
         string n = Pick(type.ToString(), variant); if (n == null) return false;
         var go = MazraaModels.Spawn(n, root.transform); if (go == null) return false;
         foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = root.layer;
+        TreeSway.Add(go.transform);
         return true;
     }
 
@@ -95,7 +96,7 @@ public static class TreeModels
     private static readonly Dictionary<string, P> found = new Dictionary<string, P>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { found.Clear(); farTones.Clear(); }
+    private static void ResetStatics() { found.Clear(); farTones.Clear(); System.Array.Clear(coverParts, 0, coverParts.Length); }
 
     public static bool Part(string name, int lod, out Mesh mesh, out Material mat) { Matrix4x4 own; return Part(name, lod, out mesh, out mat, out own); }
 
@@ -120,6 +121,16 @@ public static class TreeModels
         return mesh != null && mat != null;
     }
 
+    private class CoverPart { public Mesh mesh; public Material[] mats; }
+    private static readonly CoverPart[] coverParts = new CoverPart[CoverKinds * 4];
+    /// <summary>All materials of one LOD of a plant (instancing on), in submesh order.</summary>
+    private static Material[] Mats(string name, int lod)
+    {
+        var m = new Material[0]; var prefab = Resources.Load<GameObject>("Models/" + MazraaModels.Root + name);
+        if (prefab != null) foreach (var r in prefab.GetComponentsInChildren<MeshRenderer>(true)) if (r.name.EndsWith("_LOD" + lod)) { m = r.sharedMaterials; foreach (var x in m) if (x != null) x.enableInstancing = true; break; }
+        return m;
+    }
+
     // ------------------------------------------------------------------ crops
     private static readonly Dictionary<string, string> crops = new Dictionary<string, string>
     {
@@ -136,8 +147,8 @@ public static class TreeModels
     }
 
     // What GroundCover draws besides its tufts: field crops of the Delta by WorldShape crop number, reeds in the shallows.
-    public const int CoverKinds = 9, ReedA = 7;
-    private static readonly string[] cover = { "Crops/Berseem_3", "Crops/Wheat_4", "Crops/Cotton_4", "Crops/Rice_3", "Crops/Maize_4", "Crops/Berseem_4", "Crops/Maize_3", "Trees/Reed_1", "Trees/Typha_1" };
+    public const int CoverKinds = 11, ReedA = 7, BushA = 9;
+    private static readonly string[] cover = { "Crops/Berseem_3", "Crops/Wheat_4", "Crops/Cotton_4", "Crops/Rice_3", "Crops/Maize_4", "Crops/Berseem_4", "Crops/Maize_3", "Trees/Reed_1", "Trees/Typha_1", "Trees/Rimth_1", "Trees/Arfaj_1" };
 
     /// <summary>Index of the plant for a Delta field crop (WorldShape: 0 berseem, 1 wheat, 4 cotton, 5 rice, 6 maize), -1 = none of ours.</summary>
     public static int CoverOf(int crop)
@@ -149,7 +160,15 @@ public static class TreeModels
     /// <summary>Draw cover plants: the near mesh within 34 m, cards (reeds: the lightest mesh) further out.</summary>
     public static void DrawCover(int i, Matrix4x4[] arr, int n, Bounds b, float dist)
     {
-        Mesh mesh; Material mat; bool reed = i >= ReedA;
-        if (Part(cover[i], reed ? (dist < 34f ? 1 : 2) : (dist < 34f ? 0 : 1), out mesh, out mat)) FoliageGrass.DrawInstanced(mat, mesh, arr, n, b);
+        bool reed = i >= ReedA && i < BushA;
+        int lod = i >= BushA ? (dist < 30f ? 1 : dist < 60f ? 2 : 3) : reed ? (dist < 34f ? 1 : 2) : dist < 34f ? 0 : 1;
+        var k = coverParts[i * 4 + lod];
+        if (k == null || (k.mesh == null && !ReferenceEquals(k.mesh, null)))
+        {   // looked up once: no text is put together while drawing
+            k = new CoverPart(); Material mat; if (Part(cover[i], lod, out k.mesh, out mat)) k.mats = i >= BushA ? Mats(cover[i], lod) : new[] { mat };
+            coverParts[i * 4 + lod] = k;
+        }
+        if (k.mats == null) return;
+        for (int s = 0; s < k.mats.Length && s < Mathf.Max(1, k.mesh.subMeshCount); s++) FoliageGrass.DrawInstanced(k.mats[s], k.mesh, arr, n, b, s);   // bushes: wood and leaves
     }
 }

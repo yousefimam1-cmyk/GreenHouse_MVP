@@ -124,7 +124,10 @@ Shader "Mazraa/Water"
                 {
                     float close = saturate(1.0 - dist / 160.0);
                     r = Ripples(p, flow, t * calm, 0.32) * 0.65 + Ripples(p.yx, flow.yx * 1.6, t * calm + 1.7, 0.95) * 0.35;
-                    r *= _Ripple * (0.05 + 0.10 * close) * (0.6 + 0.6 * saturate(_MazraaWind.w));
+                    // wind lies on the water in patches (dark ruffled, light smooth) over a slow long swell
+                    float gust = smoothstep(0.32, 0.68, Noise(p * 0.017 + _MazraaWind.xz * t * calm * 0.006).r);
+                    r = r * (0.45 + 1.1 * gust) + Ripples(p, _MazraaWind.xz * 0.35, t * calm * 0.6 + 3.1, 0.075) * 0.55;
+                    r *= _Ripple * (0.07 + 0.13 * close) * (0.7 + 0.8 * saturate(_MazraaWind.w));
                     if (_MazraaWet.x > 0.02) r += RainRings(p, t * calm) * 0.22 * _MazraaWet.x * close;
                 }
                 float3 N = normalize(float3(-r.x, 1.0, -r.y));
@@ -167,6 +170,12 @@ Shader "Mazraa/Water"
                     float bank = 1.0 - saturate(i.uv.x / (0.12 + 0.38 * n2));
                     foam = saturate(bank * 1.6 - (1.0 - n) * 0.9) + smoothstep(0.80, 0.95, n * n2 * 1.9) * 0.35;
                     foam = saturate(foam) * _Foam * saturate(1.0 - dist / 90.0);
+                }
+
+                if (refr && _Mode < 0.5 && dist < 70.0)
+                {   // still water laps at its edge: a thin broken line that breathes
+                    float lap = saturate(1.0 - path / 0.35) * smoothstep(0.35, 0.75, Noise(p * 0.45 + t * calm * 0.02).a + 0.22 * sin(t * calm * 0.9 + path * 16.0));
+                    foam = max(foam, lap * 0.4 * _Clarity * saturate(1.4 - dist / 50.0));
                 }
 
                 float alpha; float3 c;
