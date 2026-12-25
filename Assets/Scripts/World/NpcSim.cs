@@ -129,6 +129,11 @@ public class NpcSim
             int pray = mosque >= 0 ? mosque : home; var d = new List<Stop>();
             Action<float, Act, int> at = (h, a, p) => d.Add(new Stop { from = h, act = a, place = p });
             if (c.worker) { at(6f + j, Act.Work, work); at(11.9f + j * 0.2f, Act.Pray, pray); at(12.8f, i % 2 == 0 ? Act.Work : Act.Home, i % 2 == 0 ? work : home); at(15.5f + j * 0.5f, Act.Work, work); at(20.2f + j, cafe ? Act.Cafe : Act.Home, cafe ? seat : home); }
+            else if (nightOwls == 0)
+            {   // a village: always somebody on the way, to a neighbour, the well, the oven
+                for (float h = 6.6f + j; h < 11.4f; h += 0.55f + (float)rnd.NextDouble() * 0.5f) at(h, Act.Errand, any(errands));
+                at(11.8f + j * 0.3f, Act.Home, home); for (float h = 15.4f + j * 0.8f; h < 19.2f; h += 0.6f + (float)rnd.NextDouble() * 0.5f) at(h, h > 17f ? Act.Stroll : Act.Errand, any(errands)); at(19.4f + j, Act.Home, home);
+            }
             else { at(7f + j * 2f, Act.Errand, any(errands)); at(9.5f + j, Act.Errand, any(errands)); at(11.8f + j * 0.3f, c.female ? Act.Home : Act.Pray, c.female ? home : pray); at(13f + j, i % 3 == 0 ? Act.Errand : Act.Home, i % 3 == 0 ? any(errands) : home); at(15.8f + j, Act.Stroll, any(errands)); at(17.4f + j * 0.4f, Act.Errand, any(errands)); at(19f + j, cafe ? Act.Cafe : Act.Home, cafe ? seat : home); }
             at(i < nightOwls ? 25f : cafe ? 22.3f + j : 21.6f + j, Act.Home, home);     // four of them are still about after midnight
             if (i < nightOwls) d[d.Count - 1] = new Stop { from = 21.4f, act = seats.Count > 0 ? Act.Cafe : Act.Stroll, place = seats.Count > 0 ? seats[i % seats.Count] : any(errands) };
