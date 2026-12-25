@@ -66,6 +66,8 @@ public class FieldDriver : MonoBehaviour
     public float Paid { get; private set; }
     public int LinesLeft => course == null ? 0 : course.offsets.Count - line;
     public int Rescues { get; private set; }
+    /// <summary>Where he last had to be put on the line, and what he had hit (log, tests).</summary>
+    public string LastRescue { get; private set; }
 
     private Tractor tractor;
     private FieldCourse course;
@@ -254,6 +256,7 @@ public class FieldDriver : MonoBehaviour
         path.Clear(); pathAt = 0;
         float side = (course.offsets[line] - at.x) * -dir;   // to the right of the old driving direction
         HeadlandTurn(side, at.z * -dir - (-entry), TurnRadius, loop);
+        var end = loop[loop.Count - 1]; for (int k = 1; k <= 6; k++) loop.Add(new Vector2(end.x, end.y - k * 0.6f));   // and a little of the next row, so he comes out straight
         for (int i = 0; i < loop.Count; i++)
         {
             Vector3 w = course.World(at.x - loop[i].x * dir, at.z - loop[i].y * dir); w.y = tractor.transform.position.y;
@@ -370,6 +373,7 @@ public class FieldDriver : MonoBehaviour
         if (stuck > 4f || (Now != Step.Line && stepTime > (routed ? 150f : 25f)) || stepTime > 40f + course.half * 2f)
         {
             Rescues++; tries++;
+            LastRescue = Now + " " + stepTime.ToString("F0") + " s, stuck " + stuck.ToString("F1") + " at " + at.ToString("F1") + " row " + across.ToString("F1") + ", " + (v.LastObstacle != null && Time.time - v.LastObstacleTime < 8f ? NetIds.Path(v.LastObstacle.transform) : "nothing hit");
             tractor.SetLowered(false);
             FarmTools.ResetPass(tractor);
             if (tries > 3) { skipped++; NextLine(); return o; }             // no way through here: the rest first, the end report says what is left
