@@ -82,7 +82,8 @@ namespace UnityEngine
         public void SetNormals(List<Vector3> n) => normals = n.ToArray();
         public void SetUVs(int channel, List<Vector2> u) { if (channel == 0) uv = u.ToArray(); }
         public void SetColors(List<Color> c) => colors = c.ToArray();
-        public void SetTriangles(List<int> t, int submesh) { indexCounts[submesh] = t.Count; triangles = triangles.Concat(t).ToArray(); }
+        public readonly Dictionary<int, int[]> subs = new Dictionary<int, int[]>(); public int[] GetTriangles(int submesh) => subs.TryGetValue(submesh, out var s) ? s : new int[0];
+        public void SetTriangles(List<int> t, int submesh) { subs[submesh] = t.ToArray(); indexCounts[submesh] = t.Count; triangles = triangles.Concat(t).ToArray(); }
         public uint GetIndexCount(int submesh) => indexCounts.TryGetValue(submesh, out var n) ? (uint)n : 0u;
         public void RecalculateTangents() { }
     }

@@ -311,6 +311,17 @@ public sealed class AnimalPoser
         return y + Dir(headDown).x * Len(YZ(muzzle - bones[head].pos));
     }
 
+    /// <summary>A bone with its rotation and place in the rest pose, in the animal's space (things that hang on it: saddle, bridle).</summary>
+    public bool Rest(string bone, out Transform t, out Quaternion rest, out Vector3 pos)
+    {
+        int i = Find(bone); if (i < 0) { t = null; rest = Quaternion.identity; pos = Vector3.zero; return false; }
+        t = bones[i].t; rest = bones[i].rest; pos = bones[i].pos; return true;
+    }
+    /// <summary>How much of the gait is trot and gallop, how much it moves at all (0..1).</summary>
+    public float TrotNow => trotNow;
+    public float GallopNow => gallopNow;
+    public float GoNow => Mathf.Clamp01(speedNow / Mathf.Max(0.05f, sp.walk * 0.5f));
+
     /// <summary>Muzzle in the animal's space as posed now (feeding by hand, tests).</summary>
     public Vector3 Muzzle(Transform root) { int m = Find("muzzle"); return m >= 0 ? root.InverseTransformPoint(bones[m].t.position) : Vector3.zero; }
     /// <summary>Foot (fetlock) in the animal's space as posed now; order: fore right, fore left, hind right, hind left (birds: right, left).</summary>
