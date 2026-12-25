@@ -116,8 +116,42 @@ public static class RidingTests
                 }
                 UnityEngine.Object.Destroy(holder);
             }
+            Slopes(b, rig);
             UnityEngine.Object.Destroy(b.go);
         }
+    }
+
+    /// <summary>Over a dune with a sharp crest, along and across: hooves on the sand, rider in the saddle and tilted with it.</summary>
+    static void Slopes(Beast b, RideRig rig)
+    {
+        typeof(AnimalBody).GetField("tilt", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(b.body, b.go.transform.GetChild(0)); var q = b.body.Pose; var root = b.go.transform; var tilt = root.GetChild(0);
+        var pg = new GameObject("Body"); var p = pg.AddComponent<PersonBody>(); p.Wear(Dress("thobe")); q.Speed = 0f; q.Turn = 0f; q.LookYaw = 0f; for (int i = 0; i < 120; i++) q.Tick(1f / 60f); rig.Seat(p, true);
+        var rest = Enumerable.Range(0, 4).Select(i => q.Foot(i, tilt).y).ToArray(); var before = Physics.GroundFn; float air = 0f, dig = 0f, stand = 0f, seat = 0f, jump = 0f, most = 0f, rider = 0f, rein = 0f; string at = "";
+        Physics.GroundFn = (x, z) => 2.2f - 0.5f * Mathf.Sqrt(z * z + 0.16f) + 0.18f * x;      // 27 degrees up, 27 degrees down, 10 degrees across
+        try
+        {
+            foreach (float speed in new[] { 0f, b.body.Species.walk, b.body.Species.run })
+            {
+                q.Speed = speed; float z = -3.5f, was = float.NaN; int n = 0;
+                while (z < 3.5f)
+                {
+                    root.position = new Vector3(0f, Physics.GroundFn(0f, z), z); for (int k = 0; k < (speed == 0f ? 40 : 1); k++) { b.body.Stand(1f / 60f); q.Tick(1f / 60f); rig.Tick(1f / 60f); }
+                    if (n++ > 30 || speed == 0f)
+                    {
+                        float low = 9f, deep = 9f; for (int i = 0; i < 4; i++) { Vector3 f = tilt.TransformPoint(q.Foot(i, tilt)); float c = f.y - Physics.GroundFn(f.x, f.z) - rest[i]; low = Mathf.Min(low, Mathf.Abs(c)); deep = Mathf.Min(deep, c); if (speed == 0f) stand = Mathf.Max(stand, Mathf.Abs(c)); }
+                        if (low > air) { air = low; at = speed.ToString("F1") + " m/s at z " + z.ToString("F2"); } dig = Mathf.Max(dig, -deep); most = Mathf.Max(most, Mathf.Abs(b.body.SlopeNow)); seat = Mathf.Max(seat, (p.Bones[0].position - rig.World(rig.At(0))).magnitude);
+                        rider = Mathf.Max(rider, Vector3.Angle(p.Bones[2].rotation * Vector3.up, Vector3.up)); for (int s = 0; s < 2; s++) rein = Mathf.Max(rein, (rig.ReinEnd(s) - rig.Grip(s)).magnitude); if (speed > 0f && !float.IsNaN(was)) jump = Mathf.Max(jump, Mathf.Abs(b.body.SlopeNow - was)); was = b.body.SlopeNow;
+                    }
+                    z += speed == 0f ? 0.25f : speed / 60f;
+                }
+            }
+        }
+        finally { Physics.GroundFn = before; }
+        T.Check("Riding: " + b.id + " on a dune crest: standing hooves on the sand (6 cm)", stand < 0.06f, (stand * 100f).ToString("F1") + " cm");
+        T.Check("Riding: " + b.id + " over the crest at walk and gallop: the hooves follow the sand (12 cm in the leap), none deep in it (6 cm)", air < 0.12f && dig < 0.06f, (air * 100f).ToString("F1") + " " + at + ", dig " + (dig * 100f).ToString("F1"));
+        T.Check("Riding: " + b.id + " pitches with the slope, smoothly (4 degrees a frame)", most > 18f && most <= AnimalBody.MaxSlope + 0.1f && jump < 4.5f, most.ToString("F1") + ", " + jump.ToString("F1"));
+        T.Check("Riding: rider on the sloping " + b.id + " stays in the saddle, leans with it, reins in hand", seat < 0.01f && rider > 8f && rider < 45f && rein < 0.03f, (seat * 100f).ToString("F1") + " cm, " + rider.ToString("F0") + " degrees, rein " + (rein * 100f).ToString("F1"));
+        for (int i = 0; i < 4; i++) q.Uneven[i] = 0f; tilt.localPosition = Vector3.zero; tilt.localRotation = Quaternion.identity; rig.Let(); UnityEngine.Object.Destroy(pg);
     }
 
     static void Dump(string file, Beast b, Vector3[] av, PersonBody p, Mesh m, Vector3[] pv)

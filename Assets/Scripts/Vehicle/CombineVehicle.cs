@@ -92,6 +92,7 @@ public class CombineVehicle : CatalogueVehicle
         var field = FarmFields.Instance;
         var bed = field != null && field.Tank.kg > 0.5f && GrainFlow.Machine() == this ? GrainFlow.Carrier(this) : null;
         bool unload = bed != null && GrainFlow.Meet(bed, this) && (!HeaderDown || GrainFlow.Alongside(bed, this));   // beside a standing truck the header comes up first; rolling side by side it goes on cutting
+        Aim(unload ? bed : null, dt);
         if (dt > 0f && (unload || pipeOut.x > 0.0001f)) { pipeOut.Step(unload ? 1f : 0f, 1.8f, 1f, dt); Stream(unload && (GrainFlow.Running || NetSession.IsClient && PipeReady)); }
         if (Look == null || dt <= 0f || (Sleeping && !unload && pipeOut.x < 0.001f && run.x < 0.001f && Mathf.Abs(header.x - 1f) < 0.001f)) return;
         if (!IsDriving && HeaderDown) HeaderDown = false;
@@ -107,7 +108,7 @@ public class CombineVehicle : CatalogueVehicle
         Set(feeder, Quaternion.AngleAxis(-20f * header.x, Vector3.right));
         Set(reelArms, Quaternion.AngleAxis(-8f * header.x, Vector3.right));
         Set(reel, Quaternion.AngleAxis(turnReel, Vector3.right));
-        Set(pipe, Quaternion.AngleAxis(90f * pipeOut.x, Vector3.up));
+        Set(pipe, Quaternion.AngleAxis(aim * pipeOut.x, Vector3.up));
         Set(auger, Quaternion.AngleAxis(turnFast, Vector3.right));
         Set(chopper, Quaternion.AngleAxis(turnFast * 2f, Vector3.right));
         Set(screen, Quaternion.AngleAxis(turnFast * 0.5f, Vector3.right));
@@ -119,6 +120,25 @@ public class CombineVehicle : CatalogueVehicle
 
     /// <summary>Height of the grain in the hopper, 0..1. Its sides slope, so the first sacks already show: height goes with the root of the load.</summary>
     public static float Level(HarvestTank t) => t.kg <= 0.01f ? 0f : Mathf.Sqrt(Mathf.Clamp01(t.kg / t.capacity));
+
+    private float aim = 90f; private Vector3 bedAt; private bool hasBed;
+
+    /// <summary>Where grain for this vehicle goes: the middle of the bed that is nearer to the pipe (its own or the trailer's), on top of the load.</summary>
+    private static Vector3 BedOf(Vehicle v, Vector3 from)
+    {
+        Transform own = v.cargoRoot, tow = v.Trailer != null ? v.Trailer.Bed : null; if (own == null || tow != null && (tow.position - from).sqrMagnitude < (own.position - from).sqrMagnitude) own = tow;
+        return own != null ? own.position + Vector3.up * 0.25f : v.transform.TransformPoint(new Vector3(0f, 1f, -1.3f));
+    }
+
+    /// <summary>Turns the pipe (45 to 135 degrees out) so its mouth points at the bed and not at the cab of a truck that stands a little further on.</summary>
+    private void Aim(Vehicle truck, float dt)
+    {
+        hasBed = truck != null; if (!hasBed) return;
+        var mouth = Look != null ? Look.Anchor("Unload") : null; Vector3 pivot = pipe.t != null ? pipe.t.position : transform.TransformPoint(new Vector3(-1.2f, 2.6f, -0.9f)); bedAt = BedOf(truck, mouth != null ? mouth.position : pivot);
+        if (mouth == null || pipe.t == null || pipeOut.x < 0.5f) return;
+        Vector3 up = transform.up, now = Vector3.ProjectOnPlane(mouth.position - pivot, up), want = Vector3.ProjectOnPlane(bedAt - pivot, up); if (now.sqrMagnitude < 0.01f || want.sqrMagnitude < 0.01f) return;
+        float to = Mathf.Clamp(aim * pipeOut.x + Vector3.SignedAngle(now, want, up), 45f, 135f); aim = Mathf.MoveTowards(aim, to, dt * 40f);
+    }
 
     private Transform stream;
 
@@ -137,8 +157,9 @@ public class CombineVehicle : CatalogueVehicle
         if (!on) return;
         var mouth = Look != null ? Look.Anchor("Unload") : null;
         Vector3 top = mouth != null ? mouth.position : transform.TransformPoint(new Vector3(-4.3f, 2.6f - rideHeight, -0.9f));
-        float drop = Mathf.Max(0.3f, top.y - Build.GroundY(top) - 1.1f), w = 0.17f + 0.03f * Mathf.Sin(Time.time * 31f);
-        stream.SetPositionAndRotation(top + Vector3.down * drop * 0.5f, Quaternion.identity);
+        // out of the mouth and into the bed; the hose at the end of the pipe throws it the last bit when the bed is not right below
+        Vector3 end = hasBed ? bedAt : new Vector3(top.x, Build.GroundY(top) + 1.1f, top.z), run = end - top; if (run.y > -0.3f) run.y = -0.3f; float drop = run.magnitude, w = 0.17f + 0.03f * Mathf.Sin(Time.time * 31f);
+        stream.SetPositionAndRotation(top + run * 0.5f, Quaternion.FromToRotation(Vector3.down, run));
         stream.localScale = new Vector3(w, drop * 0.5f, w);
     }
 

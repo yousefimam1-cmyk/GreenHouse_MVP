@@ -164,6 +164,7 @@ public class WeatherFX : MonoBehaviour
         Color c = sun != null && sun.enabled ? sun.color.linear * sun.intensity : Color.black;
         if (sun == null) c = Color.white * HdrpLook.SunReference;
         Shader.SetGlobalVector(SunId, new Vector4(c.r, c.g, c.b, 1f));
+        TreeModels.SunThrough(c, to.y);
         Shader.SetGlobalVector(SunDirId, new Vector4(to.x, to.y, to.z, Time.time % 3600f));
         Color a = HdrpLook.SkyZenith * 0.35f + HdrpLook.SkyHorizon * 0.45f + HdrpLook.SkyGround * 0.2f;
         Shader.SetGlobalVector(AmbientId, new Vector4(a.r, a.g, a.b, calmNow ? 1f : 0f));

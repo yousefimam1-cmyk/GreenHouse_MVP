@@ -103,9 +103,15 @@ public partial class OpenWorld
             if (!any) { yield return null; continue; }
             int column = crop == WorldShape.Wheat && (greenWheat || !WorldShape.Early(mid.x, mid.z)) ? WorldShape.Rice : crop;   // wheat turns gold strip by strip in spring
             float u0 = column / 8f + 0.004f, uw = 0.117f, wave = mid.x * 0.13f + mid.z * 0.07f;
+            // the carpet runs down to its border, so a field has no step where the plants begin
+            System.Func<Vector2, float> bank = q =>
+            {
+                float i = q.x * A, k = q.y * B; int gi = Mathf.RoundToInt(i), gk = Mathf.RoundToInt(k); if (q.x < 0.001f || q.x > 0.999f || q.y < 0.001f || q.y > 0.999f) return 0.3f;
+                return Mathf.Abs(i - gi) < 0.001f && Mathf.Abs(k - gk) < 0.001f && ok[gi, gk] ? 1f : 0.3f;   // points between the cells' corners lie on a cut
+            };
             System.Func<Vector2, bool, int> put = (q, top) =>
             {
-                Vector3 w = at(q); w.y = TerrainY(w) + (top ? h * (0.88f + 0.24f * Mathf.PerlinNoise(w.x * 0.21f, w.z * 0.21f)) : -0.1f);
+                Vector3 w = at(q); w.y = TerrainY(w) + (top ? h * bank(q) * (0.88f + 0.24f * Mathf.PerlinNoise(w.x * 0.21f, w.z * 0.21f)) : -0.1f);
                 v.Add(new Vector3(w.x - c.x, w.y - y0, w.z - c.z)); uv.Add(new Vector2(u0 + uw * q.x, q.y * B * 0.41f + wave + (top ? 0f : 0.12f))); return v.Count - 1;
             };
             for (int i = 0; i < A; i++)
@@ -180,6 +186,16 @@ public partial class OpenWorld
             }
         }
         tex.SetPixels(px); tex.Apply(true, false);
+        // From afar the plants of GroundCover are gone: the smaller mips take on the light of their leaves, so the colour does not jump where they end.
+        var small = px; int w = W, hh = H;
+        for (int m = 1; m < tex.mipmapCount && w > 1 && hh > 1; m++)
+        {
+            var next = new Color[w / 2 * (hh / 2)]; for (int y = 0; y < hh / 2; y++) for (int x = 0; x < w / 2; x++) next[y * (w / 2) + x] = (small[y * 2 * w + x * 2] + small[y * 2 * w + x * 2 + 1] + small[(y * 2 + 1) * w + x * 2] + small[(y * 2 + 1) * w + x * 2 + 1]) * 0.25f;
+            small = next; w /= 2; hh /= 2; float far = Mathf.Clamp01(m * 0.3f); if (w < 8) far = 1f; var lit = new Color[small.Length];
+            for (int i = 0; i < lit.Length; i++) { int c = Mathf.Min(7, i % w * 8 / w); Color k = small[i]; Color to = c == WorldShape.Wheat ? new Color(k.r * 1.04f, k.g * 1.02f, k.b * 0.96f) : c == WorldShape.Fallow ? k : new Color(k.r * 1.22f + 0.01f, k.g * 1.3f + 0.015f, k.b * 1.2f); to.a = 1f; lit[i] = Color.Lerp(k, to, far); }
+            tex.SetPixels(lit, m);
+        }
+        tex.Apply(false, false);
         return tex;
     }
 
