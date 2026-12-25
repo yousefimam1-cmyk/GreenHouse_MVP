@@ -95,7 +95,7 @@ public class ItemCard
         { "util_deepwell", "poi_well" }, { "util_tank", "shop_watertank" }, { "util_tanker", "shop_tanker" }, { "util_tse", "shop_pipe" },
         { "seed_sorghum", "crop_wheat" }, { "seed_millet", "crop_wheat" }, { "sorghum", "crop_wheat" }, { "millet", "crop_wheat" },
         { "wool", "shop_wool" }, { "laban", "milk" }, { "camel_milk", "milk" }, { "goat_milk", "milk" }, { "cheese", "shop_cheese" }, { "flour", "shop_flour" }, { "juice", "shop_juice" },
-        { "honey", "shop_honey" }, { "packed_dates", "shop_crate" }, { "olives", "shop_olive" }, { "pomegranate", "shop_pomegranate" }, { "grapes", "shop_grape" }, { "lemons", "shop_lemon" },
+        { "honey", "shop_honey" }, { "packed_dates", "shop_crate" }, { "olives", "shop_olive" }, { "pomegranate", "shop_pomegranate" }, { "grapes", "shop_grape" }, { "lemons", "shop_lemon" }, { "orange", "shop_orange" }, { "mango", "shop_mango" }, { "guava", "shop_guava" },
         { "olive_oil", "shop_oil" }, { "tomato_paste", "shop_can" }, { "truffles", "shop_truffle" }, { "khuzama", "shop_lavender" }, { "khobeza", "mazraa_leaf" },
         { "straw", "shop_straw" }, { "silage", "shop_feed" }, { "cotton_lint", "crop_cotton" }, { "white_rice", "crop_rice" }, { "rose", "shop_rose" }, { "jasmine", "shop_rose" }, { "ful", "shop_bowl" }, { "garlic", "crop_onion" }, { "okra", "crop_generic" },
         // crafting (Resources/Data/Crafting/items.json)

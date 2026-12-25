@@ -261,7 +261,7 @@ public static class TabletCards
     {
         var eco = EconomyManager.Instance; var pen = AnimalPen.Instance;
         if (eco == null) return;
-        foreach (var a in eco.Data.animals)
+        foreach (var a in MenuPages.AnimalsHere())   // the same rows as the page: no buffalo in Najd
         {
             float waiting = 0f; if (pen != null && pen.Waiting != null) pen.Waiting.TryGetValue(a.id, out waiting);
             var g = eco.Good(a.product);

@@ -379,11 +379,14 @@ public static class MenuPages
     }
 
     /// <summary>Kinds of animals on this map (those of other maps are the last ones in the list and left out).</summary>
-    private static int AnimalRows()
+    private static int AnimalRows() => AnimalsHere().Count;
+
+    /// <summary>Animals of this map, and any others the farm already owns.</summary>
+    public static List<AnimalDef> AnimalsHere()
     {
-        var eco = EconomyManager.Instance; if (eco == null) return 0;
-        int n = eco.Data.animals.Length; while (n > 0 && !Regions.Allows(eco.Data.animals[n - 1].regions) && eco.Owned(eco.Data.animals[n - 1].id) == 0) n--;
-        return n;
+        var list = new List<AnimalDef>(); var eco = EconomyManager.Instance; if (eco == null) return list;
+        foreach (var a in eco.Data.animals) if (Regions.Allows(a.regions) || eco.Owned(a.id) > 0) list.Add(a);
+        return list;
     }
 
     public static string AnimalsText(int sel)
@@ -393,9 +396,10 @@ public static class MenuPages
         var eco = EconomyManager.Instance;
         if (eco == null) return sb.ToString();
         var pen = AnimalPen.Instance;
-        for (int i = 0; i < AnimalRows(); i++)
+        var here = AnimalsHere();
+        for (int i = 0; i < here.Count; i++)
         {
-            var a = eco.Data.animals[i];
+            var a = here[i];
             var g = eco.Good(a.product);
             string product = g != null ? EconomyManager.GoodName(g) : a.product;
             float waiting = 0f; if (pen != null && pen.Waiting != null) pen.Waiting.TryGetValue(a.id, out waiting);

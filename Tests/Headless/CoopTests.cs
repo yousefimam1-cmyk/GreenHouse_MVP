@@ -394,9 +394,14 @@ static class CoopTests
         T.Check("Vehicle: where it was left is told to everyone", !truck.RemoteDriven && ali.Sections["parked"].Contains(tid) && Vector3.Distance(truck.transform.position, road) < 8f);
 
         // ---- ping, role, shared goal
+        // 0.4 s is two trips of 0.12 to 0.18 s; one lost packet costs 0.15 s more and which one is lost was chance: timed on a line without loss, with loss below
+        float loss0 = net.Loss; net.Loss = 0f;
         ali.Send(true, NetProtocol.Ping, "2", NetText.V(new Vector3(3f, 0f, 4f)));
-        net.Run(0.4f);
+        net.Run(0.4f); net.Loss = loss0;
         T.Check("Ping: a visitor's call is seen by the host and the others within 0.4 s", CoopPing.Instance.Markers.Any(m => m.from == 7 && m.kind == CoopPing.Kind.Help) && omar.Log.Any(m => m.StartsWith(NetProtocol.Ping + NetProtocol.Sep + "7")) && !ali.Log.Any(m => m.StartsWith(NetProtocol.Ping + NetProtocol.Sep + "7")));
+        net.Run(1.5f); int seenBefore = sara.Log.Count(m => m.StartsWith(NetProtocol.Ping + NetProtocol.Sep + "6"));
+        omar.Send(true, NetProtocol.Ping, "0", NetText.V(new Vector3(5f, 0f, 4f))); net.Run(1.5f);
+        T.Check("Ping: over 10% packet loss it still arrives, once", sara.Log.Count(m => m.StartsWith(NetProtocol.Ping + NetProtocol.Sep + "6")) == seenBefore + 1 && CoopPing.Instance.Markers.Any(m => m.from == 6));
         T.Check("Ping: host's own ping reaches all", CoopPing.Instance.Call(CoopPing.Kind.Come) && !CoopPing.Instance.Call(CoopPing.Kind.Come));
         net.Run(CoopPing.Seconds + 1f);
         T.Check("Ping: markers disappear", CoopPing.Instance.Markers.Count == 0 && ali.Log.Any(m => m.StartsWith(NetProtocol.Ping + NetProtocol.Sep + "0" + NetProtocol.Sep + "1")));
