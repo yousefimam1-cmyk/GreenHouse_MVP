@@ -58,6 +58,7 @@ public class Wildlife : MonoBehaviour
             for (int a = 0; a < 24 && !found; a++) { Vector3 q = poi.pos + Quaternion.Euler(0f, 47f * (a + i * 5), 0f) * Vector3.forward * (poi.radius + 24f + a * 0.8f); if (w.FreeSpot(q, 11f)) { at = q; found = true; } }
             if (!found) return false;
         }
+        if (Flat(at - player) > WakeAt) return false;   // the place is near, its animals are not yet: woken now they fell asleep at the next look, again and again, and nobody else ever came
         var sp = AnimalSpecies.Get(k.id); var g = new Group { species = k.id, sp = sp, origin = w.OnGround(at), yaw = yaw, key = key, want = k.n, seed = 500 + i * 37, tame = true, kept = true, sim = new HerdSim(500 + i) { HasFeed = false, HasWater = false, Pasture = k.half <= 0f, RestRadius = 4f } };
         if (k.half > 0f) { g.sim.Half = new Vector2(k.half, k.half); float s = k.z > -14f ? 1f : -1f; g.sim.Blocks.Add(new Vector4(-1.8f, s * 4.6f - 0.4f, 1.8f, s * 4.6f + 0.4f)); g.sim.Radius = 0f; }
         else g.sim.Radius = 10f;

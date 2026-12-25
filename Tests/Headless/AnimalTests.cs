@@ -198,6 +198,14 @@ static class AnimalTests
         var L = OpenWorld.Instance.Layout; int most = 0, groups = 0;
         for (int i = 0; i < 6; i++) { Vector3 at = L.Center + Quaternion.Euler(0f, i * 60f, 0f) * new Vector3(0f, 0f, L.Half * 0.72f); for (int k = 0; k < 90; k++) w.Scan(at); most = Math.Max(most, w.Alive); groups += w.Groups.Count(); }
         T.Check("Wildlife: herds around you, within the budget", most > 5 && most <= Wildlife.Budget && groups >= 4, most + " alive at most, " + groups + " groups");
+        // coming up to a place with its own animals: they wake once and stay, they do not block the herds of the plain
+        var empty = new List<string>();
+        foreach (var k in (L.Delta ? Wildlife.DeltaKept : Wildlife.NajdKept).Select(k => k.place).Distinct())
+        {
+            var poi = L.Pois.FirstOrDefault(q => q.id == k); if (poi == null) continue;
+            foreach (float far in new[] { 60f, 130f, 190f }) { Vector3 at = poi.pos + new Vector3(poi.radius + far, 0f, 0f); for (int n = 0; n < 40; n++) w.Scan(at); if (w.Groups.Any(g => g.members.Count == 0)) empty.Add(k + " from " + far + " m"); }
+        }
+        T.Check("Animals of a place do not wake and sleep in a loop while you come closer", empty.Count == 0, string.Join(", ", empty));
         T.Check("Nobody lives on a road or in a field", w.Groups.All(g => OpenWorld.Instance.FreeSpot(g.origin, 5f)));
         var market = L.Pois.FirstOrDefault(x => x.id == "camel_market");
         if (market != null) { w.Clear(); for (int k = 0; k < 120; k++) w.Scan(market.pos); var penned = w.Groups.Where(g => g.kept && g.sim.Radius <= 0f).ToList(); T.Check("Camels, sheep and goats stand in the pens of the camel market", penned.Count == 6 && penned.Where(g => g.species == "camel").Sum(g => g.members.Count) == 13, penned.Count + " pens, " + w.Alive + " animals"); }
