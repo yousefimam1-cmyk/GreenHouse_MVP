@@ -434,8 +434,9 @@ public partial class OpenWorld : MonoBehaviour
             var brands = new GameObject("Sponsors"); brands.transform.SetParent(go.transform, false);
             if (SponsorWorld.Emit(brands.transform) > 0) culled.Add((brands, go.transform.position, p.radius + 320f)); else Destroy(brands);
             if (p.kind == PoiKind.Town) Town = WorldTown.Populate(this, go.transform, p, Layout.Delta, culled);
-            // name label
-            if (p.kind != PoiKind.Land && p.kind != PoiKind.Town)
+            // name: painted on the building where it has a front for it, else a label over the place
+            if (NameBoard(go.transform, p)) { }
+            else if (p.kind != PoiKind.Land && p.kind != PoiKind.Town)
             {
                 var label = new GameObject("Label");
                 label.transform.SetParent(go.transform, false);
@@ -450,6 +451,37 @@ public partial class OpenWorld : MonoBehaviour
         }
         // land parcels: signs and plots
         if (WorldLand.Instance != null) WorldLand.Instance.Apply(this);
+    }
+
+    // Local place of the name on a building's front, facing the road (+z): x, height, z, letter size, width of the board (0 = one is there already).
+    private static Vector4 Board(PoiKind k, out float wide)
+    {
+        wide = 0f;
+        switch (k)
+        {
+            case PoiKind.Silo: wide = 7.5f; return new Vector4(0f, 9.4f, -13.7f, 5.5f);
+            case PoiKind.Gin: return new Vector4(-2f, 6.75f, -11.2f, 5f);
+            case PoiKind.Port: return new Vector4(-17f, 8.35f, -18.22f, 5f);
+            case PoiKind.RiceMill: wide = 9f; return new Vector4(-5f, 7.05f, -11.1f, 5.5f);
+            default: return Vector4.zero;
+        }
+    }
+    private bool NameBoard(Transform place, WorldPoi p)
+    {
+        var b = Board(p.kind, out float wide); if (b.w <= 0f) return false;
+        var holder = new GameObject("Name board").transform; holder.SetParent(place, false); holder.localPosition = new Vector3(b.x, b.y, b.z); holder.localRotation = Quaternion.Euler(0f, 180f, 0f);
+        if (wide > 0f)
+        {
+            var paint = Build.Mat(new Color(0.15f, 0.3f, 0.36f), 0.3f); foreach (var s in new[] { new Vector3(wide, 1.7f, 0.1f), new Vector3(wide + 0.2f, 1.9f, 0.06f) })
+            { var g = Build.Part(PrimitiveType.Cube, holder, new Vector3(0f, 0f, s.x > wide ? 0.09f : 0.05f), s, s.x > wide ? Build.Mat(new Color(0.8f, 0.76f, 0.66f), 0.3f) : paint, "Board"); var col = g.GetComponent<Collider>(); if (col != null) Destroy(col); }
+        }
+        foreach (bool ar in new[] { true, false })
+        {
+            var t = SignText(holder, new Vector3(0f, ar ? 0.27f : -0.32f, -0.03f), ar ? ArabicShaper.Shape(p.nameAr) : p.nameEn, ar); if (t == null) continue;
+            var bb = t.GetComponent<Billboard>(); if (bb != null) Destroy(bb); t.transform.localRotation = Quaternion.identity; t.fontSize = ar ? b.w : b.w * 0.62f;
+        }
+        culled.Add((holder.gameObject, place.position, 260f));
+        return true;
     }
 
     /// <summary>Triangles of each place's merged mesh (budget tests).</summary>

@@ -1,0 +1,145 @@
+{
+  "notes": "The first ten minutes on the three prepared plots (FarmCore/StartPlots). before = *: placed before the whole chain, only on farms that were started with the plots.",
+  "missions": [
+    {
+      "id": "start_tractor",
+      "type": "start_tractor",
+      "target": 1,
+      "reward": 100,
+      "before": "*",
+      "regions": [
+        "najd"
+      ],
+      "titleEn": "Climb on the tractor",
+      "titleAr": "اركب الجرار",
+      "descEn": "It stands by the field with the plow on. Press [E] at the tractor.",
+      "descAr": "واقف جنب الحقل والمحراث عليه. اضغط [E] عند الجرار"
+    },
+    {
+      "id": "start_plough",
+      "type": "start_plough",
+      "target": 80,
+      "reward": 150,
+      "before": "*",
+      "regions": [
+        "najd"
+      ],
+      "titleEn": "Plow the stubble",
+      "titleAr": "احرث بقايا الحصاد",
+      "descEn": "Lower the plow with [V] and drive slowly over the pale strip.",
+      "descAr": "نزّل المحراث بـ [V] وسُق على مهلك فوق الشريط الفاتح"
+    },
+    {
+      "id": "start_sow",
+      "type": "start_sow",
+      "target": 80,
+      "reward": 150,
+      "before": "*",
+      "regions": [
+        "najd"
+      ],
+      "titleEn": "Sow the dark strip",
+      "titleAr": "ازرع الشريط الغامق",
+      "descEn": "Stop: the seed drill is hitched for you. Lower it with [V] and drive over the ploughed strip.",
+      "descAr": "وقّف: البذّارة تتركّب لك. نزّلها بـ [V] وسُق فوق الشريط المحروث"
+    },
+    {
+      "id": "start_cut",
+      "type": "start_cut",
+      "target": 80,
+      "reward": 250,
+      "before": "*",
+      "regions": [
+        "najd"
+      ],
+      "titleEn": "Bring in the wheat",
+      "titleAr": "احصد القمح",
+      "descEn": "The gold field is ripe. Stop for the harvester, lower it with [V] and cut row by row.",
+      "descAr": "الحقل الذهبي استوى. وقّف لين تتركّب الحصّادة، نزّلها بـ [V] واحصد صف صف"
+    },
+    {
+      "id": "start_sell",
+      "type": "deliverKg",
+      "target": 100,
+      "reward": 300,
+      "before": "*",
+      "regions": [
+        "najd"
+      ],
+      "titleEn": "First money",
+      "titleAr": "أول فلوس",
+      "descEn": "Unload the tractor on the green bay, load the pickup there and sell 100 kg at the market outside the gate.",
+      "descAr": "فرّغ الجرار على الساحة الخضراء، حمّل الونيت منها وبع ١٠٠ كجم في السوق برّا البوابة"
+    },
+    {
+      "id": "eg_start_tractor",
+      "type": "start_tractor",
+      "target": 1,
+      "reward": 100,
+      "before": "*",
+      "regions": [
+        "nile_delta"
+      ],
+      "titleEn": "Climb on the tractor",
+      "titleAr": "اركب الجرار",
+      "descEn": "It stands by the field with the plow on. Press [E] at the tractor.",
+      "descAr": "واقف جنب الغيط والمحراث راكب عليه. دوس [E] عند الجرار"
+    },
+    {
+      "id": "eg_start_plough",
+      "type": "start_plough",
+      "target": 80,
+      "reward": 150,
+      "before": "*",
+      "regions": [
+        "nile_delta"
+      ],
+      "titleEn": "Plow the stubble",
+      "titleAr": "احرت بواقي الحصاد",
+      "descEn": "Lower the plow with [V] and drive slowly over the pale strip.",
+      "descAr": "نزّل المحراث بـ [V] وامشي بالراحة على الشريط الفاتح"
+    },
+    {
+      "id": "eg_start_sow",
+      "type": "start_sow",
+      "target": 80,
+      "reward": 150,
+      "before": "*",
+      "regions": [
+        "nile_delta"
+      ],
+      "titleEn": "Sow the dark strip",
+      "titleAr": "ازرع الشريط الغامق",
+      "descEn": "Stop: the seed drill is hitched for you. Lower it with [V] and drive over the ploughed strip.",
+      "descAr": "اقف: السطّارة هتتركّب لك. نزّلها بـ [V] وامشي على الشريط المحروت"
+    },
+    {
+      "id": "eg_start_cut",
+      "type": "start_cut",
+      "target": 80,
+      "reward": 250,
+      "before": "*",
+      "regions": [
+        "nile_delta"
+      ],
+      "titleEn": "Bring in the wheat",
+      "titleAr": "احصد القمح",
+      "descEn": "The gold field is ripe. Stop for the harvester, lower it with [V] and cut row by row.",
+      "descAr": "الغيط الدهبي استوى. اقف لحد ما الحصّادة تتركّب، نزّلها بـ [V] واحصد صف صف"
+    },
+    {
+      "id": "eg_start_sell",
+      "type": "deliverKg",
+      "target": 100,
+      "reward": 300,
+      "before": "*",
+      "regions": [
+        "nile_delta"
+      ],
+      "titleEn": "First money",
+      "titleAr": "أول فلوس",
+      "descEn": "Unload the tractor on the green bay, load the pickup there and sell 100 kg at the market outside the gate.",
+      "descAr": "فضّي الجرار على ساحة التحميل الخضرا، حمّل العربية من هناك وبيع ١٠٠ كيلو في السوق برّه البوابة"
+    }
+  ]
+}

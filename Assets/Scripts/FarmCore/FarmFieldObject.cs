@@ -184,8 +184,8 @@ public class FarmFieldObject : Interactable
     }
 
     private static readonly Color32 untilled = new Color32(150, 128, 92, 255), cultivated = new Color32(128, 98, 68, 255), ploughed = new Color32(110, 82, 56, 255),
-        sown = new Color32(104, 80, 54, 255), stubble = new Color32(176, 152, 96, 255), weed = new Color32(92, 128, 52, 255), stone = new Color32(108, 92, 72, 255),
-        straw = new Color32(196, 170, 104, 255), swath = new Color32(150, 170, 80, 255), dead = new Color32(120, 100, 60, 255), black = new Color32(20, 13, 8, 255), crest = new Color32(188, 152, 108, 255);
+        sown = new Color32(104, 80, 54, 255), stubble = new Color32(204, 174, 110, 255), weed = new Color32(92, 128, 52, 255), stone = new Color32(108, 92, 72, 255),
+        straw = new Color32(196, 170, 104, 255), swath = new Color32(150, 170, 80, 255), dead = new Color32(120, 100, 60, 255), black = new Color32(20, 13, 8, 255), crest = new Color32(188, 152, 108, 255), strawRow = new Color32(232, 204, 136, 255);
 
     /// <summary>Base colour of a cell (before furrows, weeds and stones).</summary>
     public static Color32 CellColor(FarmField f, int i)
@@ -233,7 +233,7 @@ public class FarmFieldObject : Interactable
                 float h = f.Hash01(i * 16 + y * n + x, 5);
                 if (weeds > 0.15f && h < weeds * 0.5f) c = Lerp(c, weed, 0.75f);
                 if (stones > 0 && h > 1f - (f.cellSize < 1f ? 0.025f : 0.08f) * stones) c = Lerp(c, stone, 0.4f);   // a hint only: one pale pixel is a metre wide on the ground and read as spilt white powder
-                if (sw) { int pr = Mathf.Max(1, Mathf.RoundToInt(n * FieldRidges.Spacing / f.cellSize)); if ((i % f.cols * n + x) / pr % 4 == 1) c = Lerp(swath, straw, f.Hash01(i * 64 + y * n + x, 41)); }
+int run = Mathf.Max(1, Mathf.RoundToInt(n * FieldRidges.Spacing / f.cellSize)); if (FieldRidges.IsStraw(f, i, (i % f.cols * n + x) / run)) c = Lerp(sw ? swath : strawRow, straw, f.Hash01(i * 64 + y * n + x, 41));
                 pixels[(py0 + y) * texW + px0 + x] = c;
             }
     }

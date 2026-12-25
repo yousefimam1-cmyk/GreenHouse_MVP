@@ -158,8 +158,8 @@ public class WorldLayout
     public static readonly (string id, float fx, float fz, int rows, int cols, int price)[] LandDefs =
     {
         ("land_west", -0.27f, -0.08f, 2, 2, 3000),
-        ("land_east", 0.24f, -0.04f, 2, 3, 5000),
-        ("land_north", 0.10f, 0.34f, 3, 3, 9000),
+        ("land_east", 0.24f, -0.04f, 6, 8, 5000),    // 91 x 67 m, 0.6 ha
+        ("land_north", 0.10f, 0.34f, 9, 9, 9000),    // 101 x 101 m: a hectare, work for the combine
     };
 
     private static readonly Vector2[] NajdRing = { new Vector2(0.30f, -0.30f), new Vector2(-0.05f, -0.34f), new Vector2(-0.40f, -0.26f), new Vector2(-0.55f, 0.02f), new Vector2(-0.47f, 0.40f), new Vector2(-0.14f, 0.66f), new Vector2(0.24f, 0.70f), new Vector2(0.52f, 0.48f), new Vector2(0.66f, 0.14f), new Vector2(0.60f, -0.16f) };
@@ -199,7 +199,7 @@ public class WorldLayout
         {
             var parcel = new LandParcel { id = l.id, rows = l.rows, cols = l.cols, indexBase = FarmFields.WorldFieldBase + (w.Delta ? 100 : 0) + li++ * 10 };
             var hx = parcel.HalfExtents;
-            var p = new WorldPoi { id = l.id, kind = PoiKind.Land, nameEn = LandNameEn, nameAr = LandNameAr, sellPoint = "", letter = "L", radius = Mathf.Max(hx.x, hx.y) + 4f, asphalt = false, color = KindColor(PoiKind.Land), parcel = parcel };
+            var p = new WorldPoi { id = l.id, kind = PoiKind.Land, nameEn = LandNameEn, nameAr = LandNameAr, sellPoint = "", letter = "L", radius = hx.magnitude + 2f, asphalt = false, color = KindColor(PoiKind.Land), parcel = parcel };
             p.pos = w.OutsideCore(w.Center + new Vector3(l.fx * w.Legacy, 0f, l.fz * w.Legacy), p.radius + 45f);
             parcel.center = p.pos;
             w.Parcels.Add(parcel);
@@ -376,7 +376,7 @@ public class WorldLayout
         float dist = dir.magnitude;
         dir /= dist;
         p.yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;   // buildings face their road
-        p.gate = p.pos + dir * (p.kind == PoiKind.Land ? p.radius - 2f : p.kind == PoiKind.Town ? WorldTown.GateDistance : p.radius * (p.Planned ? 0.6f : 0.45f));
+        p.gate = p.pos + dir * (p.kind == PoiKind.Land ? p.parcel.HalfExtents.y + 5f : p.kind == PoiKind.Town ? WorldTown.GateDistance : p.radius * (p.Planned ? 0.6f : 0.45f));
         p.arrival = p.pos + dir * (p.Planned ? Mathf.Min(p.radius + 16f, dist) : p.radius + 16f);
         if (p.parcel != null) p.parcel.rot = Quaternion.Euler(0f, p.yaw, 0f);
     }
@@ -412,7 +412,7 @@ public class WorldLayout
             int jn = JunctionOn(ring, at.ringIndex);
             if (at.target >= 0) { Spur(jn, Pois[at.target], Pois[at.target].asphalt ? AsphaltWidth : DirtWidth, false); continue; }
             var t = new Trunk { name = "farmroad", width = FarmRoadWidth, grade = 0.1f };
-            Branch(t.pts, Nodes[jn].pos, gate, gateIndex);
+            if (CrossesCore(Nodes[jn].pos, gate)) RoundCore(t.pts, Nodes[jn].pos, gate); else Branch(t.pts, Nodes[jn].pos, gate, gateIndex);
             t.cuts.Add((0, jn)); t.cuts.Add((t.pts.Count - 1, gateIndex));
             trunks.Add(t);
         }
@@ -549,6 +549,21 @@ public class WorldLayout
             Vector3 q = Vector3.Lerp(Vector3.Lerp(a, m, t), Vector3.Lerp(m, b, t), t);   // quadratic Bezier
             path.Add(q);
         }
+    }
+
+    /// <summary>Would a straight road from the highway to the gate run over the farm? (In Najd it did: asphalt through the yard and past the fields.)</summary>
+    public bool CrossesCore(Vector3 a, Vector3 gate)
+    {
+        for (int i = 1; i < 60; i++) { Vector3 q = Vector3.Lerp(Flat(a), Flat(gate), i / 60f); if (InCore(q, -2f)) return true; }
+        return false;
+    }
+    // The farm road leaves the gate outward, swings round the farm's land at a distance and runs on to the highway.
+    private void RoundCore(List<Vector3> path, Vector3 a, Vector3 gate)
+    {
+        const float off = 62f; float side = a.x > Center.x + 40f || Mathf.Abs(a.x - Center.x) <= 40f ? 1f : -1f, x = (side > 0f ? CoreMax.x : CoreMin.x) + side * off, dir = gate.z > Center.z ? 1f : -1f, far = dir > 0f ? CoreMin.z : CoreMax.z;
+        var c = new[] { new Vector2(a.x, a.z), new Vector2(Mathf.Lerp(a.x, x, 0.42f), Mathf.Lerp(a.z, far, 0.45f)), new Vector2(x - side * 6f, far - dir * 12f), new Vector2(x + side * 4f, Center.z), new Vector2(x - side * 8f, gate.z - dir * 14f),
+            new Vector2(Mathf.Lerp(gate.x, x, 0.62f), gate.z + dir * 38f), new Vector2(gate.x + side * 17f, gate.z + dir * 37f), new Vector2(gate.x, gate.z + dir * 14f), new Vector2(gate.x, gate.z) };
+        path.AddRange(WorldPlan.Curve(c, Vector3.zero, RoadStep));
     }
 
     private Vector3 OutwardFromCore(Vector3 p)

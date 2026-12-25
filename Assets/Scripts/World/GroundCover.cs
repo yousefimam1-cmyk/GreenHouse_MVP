@@ -93,6 +93,12 @@ public class GroundCover : MonoBehaviour
             float dx = p.x - yard.pos.x, dz = p.z - yard.pos.z, d = Mathf.Sqrt(dx * dx + dz * dz) / Mathf.Max(1f, yard.radius);
             return d > 0.16f && d < 1.15f && Mathf.PerlinNoise(p.x / 6.5f + 11f, p.z / 6.5f + 2f) > 0.66f - 0.24f * d && !world.RoadNear(p, 1.2f);
         };
+        // weeds along the verge where nobody drives, and a few between the two lines of a track
+        System.Func<Vector3, bool> verge = p =>
+        {
+            float d = S.RoadDistance(p, out bool tar, out float half); if (d > half + 2.8f) return false;
+            return tar ? d > half + 0.75f && Mathf.PerlinNoise(p.x / 9f + 31f, p.z / 9f) > 0.36f : d > half * 0.85f || d < 0.4f && Mathf.PerlinNoise(p.x / 7f, p.z / 7f + 17f) > 0.42f;
+        };
         if (!L.InWorld(mid, -20f) || L.InCore(mid, 10f)) { }
         else if (L.Delta)
         {
@@ -114,7 +120,7 @@ public class GroundCover : MonoBehaviour
                         else if (R() < 0.22f) put(rnd.Next(4), p, Yaw(R()), Vector3.one * (0.6f + R() * 0.5f));
                         continue;
                     }
-                    if (!world.CropGround(p)) { if (R() < 0.45f && weeds(p)) put(R() < 0.8f ? rnd.Next(4) : 5, p, Yaw(R()), Vector3.one * (0.3f + R() * 0.4f)); continue; }
+                    if (!world.CropGround(p)) { if (R() < 0.55f && verge(p)) { put(R() < 0.75f ? rnd.Next(4) : 5, p, Yaw(R()), Vector3.one * (0.35f + R() * 0.45f)); continue; } if (R() < 0.45f && weeds(p)) put(R() < 0.8f ? rnd.Next(4) : 5, p, Yaw(R()), Vector3.one * (0.3f + R() * 0.4f)); continue; }
                     int crop = S.FieldAt(p.x, p.z, out float edge);
                     if (SponsorWorld.NearBoard(p, 6f)) crop = WorldShape.NoField;   // nothing sown round a roadside board
                     if (edge < 0.9f) continue;
@@ -155,7 +161,7 @@ public class GroundCover : MonoBehaviour
             for (int i = 0; i < n; i++)
             {
                 Vector3 p = new Vector3(x0 + R() * ChunkSize, 0f, z0 + R() * ChunkSize);
-                if (S.Built(p.x, p.z, !world.LandFree(p)) > 0.15f) { if (R() < 0.6f && weeds(p)) { if (R() < 0.7f) put(4 + rnd.Next(4), p, Yaw(R()), Vector3.one * (0.35f + R() * 0.4f)); else { float s = 0.07f + R() * 0.14f; put(8 + rnd.Next(3), p, Quaternion.Euler(R() * 25f, R() * 360f, R() * 25f), new Vector3(s * 1.3f, s * 0.8f, s)); } } continue; }   // land still for sale is open steppe, not a swept floor
+                if (S.Built(p.x, p.z, !world.LandFree(p)) > 0.15f) { if (R() < 0.75f && verge(p)) { put(4 + rnd.Next(4), p, Yaw(R()), Vector3.one * (0.4f + R() * 0.55f)); continue; } if (R() < 0.6f && weeds(p)) { if (R() < 0.7f) put(4 + rnd.Next(4), p, Yaw(R()), Vector3.one * (0.35f + R() * 0.4f)); else { float s = 0.07f + R() * 0.14f; put(8 + rnd.Next(3), p, Quaternion.Euler(R() * 25f, R() * 360f, R() * 25f), new Vector3(s * 1.3f, s * 0.8f, s)); } } continue; }   // land still for sale is open steppe, not a swept floor
                 float red = S.RedSands(p.x, p.z), cliff = S.PlateauMask(p.x, p.z), wadi = S.WadiMask(p.x, p.z), basin = S.OasisBasin(p.x, p.z);
                 float patch = Mathf.PerlinNoise(p.x / 23f + 5f, p.z / 23f + 9f);   // things gather in patches
                 float grass = red > 0.5f ? (patch > 0.68f ? 0.25f : 0f) : cliff > 0.3f ? 0.06f : 0.11f + 0.75f * Mathf.Clamp01((patch - 0.46f) * 4f) + wadi * 0.35f + basin * 0.4f;

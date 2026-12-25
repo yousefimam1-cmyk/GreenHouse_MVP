@@ -14,6 +14,7 @@ public class TyreMarks : MonoBehaviour
     public const int Meshes = 10, PerMesh = 240, Max = Meshes * PerMesh, Row = 5, PerPiece = Row * 4;
     public const float Step = 0.65f, HalfWidth = 0.3f, Range = 70f;
     public int Pieces { get; private set; }
+    public static TyreMarks Instance { get; private set; }
 
     private class Trail { public Vector3 at, side; public bool drawing; public float run; }
     private readonly Dictionary<Vehicle, Trail> trails = new Dictionary<Vehicle, Trail>();
@@ -22,7 +23,7 @@ public class TyreMarks : MonoBehaviour
     private readonly bool[] changed = new bool[Meshes];
     private Vehicle[] near = new Vehicle[0]; private float scan; private int head; private GameObject go; private static Texture2D print;
 
-    private void OnEnable() { GameEvents.RegionChanged += OnRegion; GameEvents.NewGameStarted += Clear; WorldClock.DayStarted += OnDay; }
+    private void OnEnable() { Instance = this; GameEvents.RegionChanged += OnRegion; GameEvents.NewGameStarted += Clear; WorldClock.DayStarted += OnDay; }
     private void OnDisable() { GameEvents.RegionChanged -= OnRegion; GameEvents.NewGameStarted -= Clear; WorldClock.DayStarted -= OnDay; }
     private void OnRegion(string id) { if (go != null) Destroy(go); go = null; Clear(); }
 
@@ -95,6 +96,21 @@ public class TyreMarks : MonoBehaviour
             }
         }
         if (age[head] == 0) Pieces++; age[head] = 1; changed[m] = true; head = (head + 1) % Max; tr.run = r1 > 64f ? r1 - 64f : r1; tr.at = p; tr.side = side;
+    }
+
+    /// <summary>A tool worked this strip: the marks on it are gone, and only there.</summary>
+    public void Wipe(Vector3 a, Vector3 b, float width)
+    {
+        if (go == null) return; a.y = b.y = 0f; float r = width * 0.5f + 0.1f;
+        for (int i = 0; i < Max; i++)
+        {
+            if (age[i] == 0) continue; int m = i / PerMesh, o = i % PerMesh * PerPiece;
+            for (int k = 0; k < 2; k++)
+            {
+                int q = o + k * Row * 2; Vector3 p = v[m][q + 2]; p.y = 0f; if (p.x == 0f && p.z == 0f || Mathf.Abs(p.x - b.x) > r + 9f || Mathf.Abs(p.z - b.z) > r + 9f || WorldShape.Seg(p, a, b, out _) > r) continue;
+                System.Array.Clear(v[m], q, Row * 2); changed[m] = true;
+            }
+        }
     }
 
     private void Send()

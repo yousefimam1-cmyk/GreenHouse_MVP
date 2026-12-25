@@ -125,7 +125,7 @@ public class GatherNodes : MonoBehaviour
     /// <summary>0..1: how well a spot of this kind sits at p (0 = never: roads, places, fields, the farm yard).</summary>
     public static float Fit(GatherNodeDef d, Vector3 p, OpenWorld world)
     {
-        if (Flat(p - CozyFx.FarmStart) < FarmClear || FarmPlan.Reserved(p, 1.8f)) return 0f;
+        if (Flat(p - CozyFx.FarmStart) < FarmClear || FarmPlan.Reserved(p, 3.2f)) return 0f;
         if (FarmFields.Instance != null && FarmFields.Instance.FieldAt(p, 4f) != null) return 0f;
         if (world == null || !world.IsBuilt) return d.where == "any" || d.where == "dry" ? 1f : 0.4f;
         var S = world.Shape; var L = world.Layout;

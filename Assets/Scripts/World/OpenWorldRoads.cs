@@ -4,7 +4,8 @@ using UnityEngine;
 /// <summary>
 /// The road surfaces: one continuous ribbon per road draped on the drawn ground, rows of vertices every 2 m. At a junction
 /// the smaller road widens into a rounded mouth, runs just under the bigger one and loses its verge there, and the bigger
-/// one's verge gives way, so asphalt meets asphalt. Dirt tracks have two wheel ruts, a grown-over crown and ragged verges.
+/// one's verge gives way, so asphalt meets asphalt. Dirt tracks are two worn lines on trodden ground. A road that
+/// ends somewhere fans out and its lip lies under dust.
 /// In 320 m pieces which rise a few centimetres with distance: the terrain's far detail levels never bury them.
 /// </summary>
 public partial class OpenWorld
@@ -90,7 +91,8 @@ public partial class OpenWorld
         var crown = delta ? LookLibrary.Tinted(LookMat.Grass, new Color(0.82f, 0.8f, 0.62f)) : WorldPlaces.Dye(LookMat.Gravel, 0.75f, 0.63f, 0.48f);
         var paint = WorldMesh.Mat(new Color(0.82f, 0.8f, 0.74f), 0.25f);
         var edgePaint = delta ? paint : WorldMesh.Mat(new Color(0.8f, 0.6f, 0.14f), 0.25f);   // Saudi roads: yellow edge line
-        bool softRuts = !delta && GroundEdge.Mat(loose) != null;
+        bool softRuts = GroundEdge.Mat(loose) != null;
+        Color wornLine = delta ? new Color(0.36f, 0.29f, 0.21f, 0.92f) : new Color(0.56f, 0.45f, 0.325f, 0.8f), trodden = delta ? new Color(0.44f, 0.37f, 0.26f, 0.75f) : new Color(0.7f, 0.585f, 0.44f, 0.55f);
         var holder = new GameObject("Roads").transform; holder.SetParent(root, false);
         var cells = new Dictionary<long, (WorldMesh m, Vector3 c)>();
         System.Func<Vector3, (WorldMesh m, Vector3 c)> at = p =>
@@ -107,13 +109,16 @@ public partial class OpenWorld
             // columns across: skirt foot, verge edge, carriageway..., verge edge, skirt foot
             float w = r.width * 0.5f, lift = RoadLift - 0.012f * Rank(r);
             float[] o = r.asphalt ? Columns(w) : new[] { -w, -1.15f, -0.45f, 0.45f, 1.15f, w }; int n = o.Length;
-            RoadRow last = null; float run = 0f;
+            RoadRow last = null; float run = 0f, total = (pts.Count - 1) * RoadSampleStep;
+            bool openA = !r.inCore && !before.HasValue && Layout.Nodes[r.a].roads.Count == 1, openB = !r.inCore && !after.HasValue && Layout.Nodes[r.b].roads.Count == 1;   // the road stops here, at a yard or a field
             for (int i = 0; i < pts.Count; i++)
             {
                 Vector3 c = Flat(pts[i]), a = i > 0 ? Flat(pts[i - 1]) : before ?? c, b = i + 1 < pts.Count ? Flat(pts[i + 1]) : after ?? c, dir = (b - a).normalized;
                 if (dir.sqrMagnitude < 0.5f) dir = last != null ? Vector3.Cross(last.side, Vector3.up) : Vector3.forward;
                 var row = new RoadRow { c = c, side = Vector3.Cross(Vector3.up, dir), p = new Vector3[n + 4] };
                 float e = row.bigger = OtherEdge(c, ri, true), open = e < MouthReach ? 1f - Mathf.Clamp01(e / MouthReach) : 0f, flare = open * open * (r.asphalt ? 5f : 2.6f);
+                // where a road ends it fans out into the yard, as wheels turn off to both sides
+                float toEnd = Mathf.Min(openA ? i * RoadSampleStep : 99f, openB ? total - i * RoadSampleStep : 99f), fan = 1f - Mathf.Clamp01(toEnd / 12f); flare = Mathf.Max(flare, fan * fan * (r.asphalt ? 3.2f : 2f));
                 row.half = w + flare; row.hidden = e < -1.8f;
                 for (int k = 0; k < n; k++)
                 {
@@ -137,12 +142,14 @@ public partial class OpenWorld
                 {
                     var g = at((last.c + c) * 0.5f);
                     if (!r.asphalt && softRuts)
-                    {   // a desert track is two worn lines in the sand itself, not a striped carpet laid on it
-                        var worn = g.m.Edge(new Color(0.56f, 0.45f, 0.325f, 0.8f)); float len = (c - last.c).magnitude;
+                    {   // a track is two worn lines on trodden ground, not a striped carpet laid on it; at its end the lines fade out
+                        var worn = g.m.Edge(wornLine); var soil = g.m.Edge(trodden); float len = (c - last.c).magnitude, fade = Mathf.Clamp01(1f - toEnd / 7f) * 0.8f;
+                        Vector3 c0 = (last.p[4] + last.p[5]) * 0.5f - g.c, c1 = (row.p[4] + row.p[5]) * 0.5f - g.c; c0.y -= 0.012f; c1.y -= 0.012f;
+                        foreach (float eo in new[] { -1f, 1f }) soil.Quad(c0, c0 + last.side * (eo * (last.half + 0.7f)), c1, c1 + row.side * (eo * (row.half + 0.7f)), run + 3f + eo, run + len + 3f + eo, 0.12f + fade);
                         for (int k = 3; k <= 5; k += 2)
                         {
                             Vector3 m0 = (last.p[k] + last.p[k + 1]) * 0.5f - g.c, m1 = (row.p[k] + row.p[k + 1]) * 0.5f - g.c;
-                            foreach (float eo in new[] { -0.62f, 0.62f }) worn.Quad(m0, m0 + last.side * eo, m1, m1 + row.side * eo, run + k, run + len + k);
+                            foreach (float eo in new[] { -0.6f, 0.6f }) worn.Quad(m0, m0 + last.side * eo, m1, m1 + row.side * eo, run + k, run + len + k, fade);
                         }
                     }
                     else
@@ -153,7 +160,7 @@ public partial class OpenWorld
                     }
                     float step = (c - last.c).magnitude; run += step;
                     var dust = g.m.Edge(loose);
-                    foreach (int sd in new[] { -1, 1 })
+                    if (r.asphalt || !softRuts) foreach (int sd in new[] { -1, 1 })
                     {   // blown dust from the verge out over the land, and a little in over the tarmac's edge
                         if (row.OpenSide(sd) || last.OpenSide(sd)) continue;
                         float shift = sd < 0 ? 0f : 4.3f;
@@ -165,6 +172,15 @@ public partial class OpenWorld
                         if (run % 12f < 5f && row.bigger > 4f && OtherEdge(c, ri, false, true) > 1.5f) Line(g, last, row, 0f, 0.07f, n, w, paint);
                         if (r.highway || r.width >= WorldLayout.HighwayWidth)
                             foreach (float s in new[] { -1f, 1f }) if (OtherEdge(row.c + row.side * s * w, ri, false, true) > 4.5f && row.bigger > 0.5f) Line(g, last, row, s * (w - 0.28f), 0.06f, n, w, edgePaint);
+                    }
+                }
+                if (r.asphalt && (i == 0 && openA || i == pts.Count - 1 && openB))
+                {   // the lip of the tarmac is worn and buried, never a cut: dust out over the yard and in over the last metres
+                    var g = at(c); var cap = g.m.Edge(loose); Vector3 outward = i == 0 ? -dir : dir;
+                    for (int k = 0; k + 1 < n; k++)
+                    {
+                        Vector3 a0 = row.p[k + 2] - g.c + Vector3.up * 0.02f, a1 = row.p[k + 3] - g.c + Vector3.up * 0.02f; float s0 = k * 1.4f, s1 = s0 + 1.4f, reach = 2.4f + 1.2f * Mathf.PerlinNoise(c.x + k * 0.7f, c.z), reach1 = 2.4f + 1.2f * Mathf.PerlinNoise(c.x + (k + 1) * 0.7f, c.z);
+                        cap.Quad(a0, a0 + outward * reach, a1, a1 + outward * reach1, s0, s1); cap.Quad(a0, a0 - outward * reach, a1, a1 - outward * reach1, s0 + 4f, s1 + 4f);
                     }
                 }
                 last = row;

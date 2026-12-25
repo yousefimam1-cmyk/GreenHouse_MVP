@@ -63,7 +63,9 @@ public class FieldRidges
         float h = Height((Ground)f.ground[i]); byte p = pressed[i * per + k]; return p == 0 ? h : h * (p == 1 ? 0.3f : 0.12f);
     }
     // the straw bank runs along the rows, one in every two metres
-    private bool Straw(int i, int cx, int k) => f.Has(i, CellFlags.Swath) && (cx * per + k) % 4 == 1;
+    private bool Straw(int i, int cx, int k) => IsStraw(f, i, cx * per + k);
+    /// <summary>Mown hay lies in a bank every two metres; behind the combine there is one bank to a cut of three metres.</summary>
+    public static bool IsStraw(FarmField f, int i, int ridge) => f.Has(i, CellFlags.Swath) ? ridge % 4 == 1 : ridge % 6 == 2 && f.ground[i] == (byte)Ground.Stubble && f.Has(i, CellFlags.Residue) && !f.Has(i, CellFlags.Mulched);
 
     /// <summary>Draw anew what changed; at most three patches a call unless all is asked for.</summary>
     public void Rebuild(bool all)

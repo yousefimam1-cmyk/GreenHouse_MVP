@@ -94,7 +94,7 @@ public static class FarmTools
         ff.Prepare(pass, tool, false);
         pass.prevDir = before;
         var ctx = ff.Work(tool, last, hitch, width + EdgeAssist * 2f, false, true, pass);
-        FieldPass.Worked(t, ctx); if (ctx.cells > 0) FarmFx.Working(t, tool, hitch, width);
+        FieldPass.Worked(t, ctx); if (ctx.cells > 0) { FarmFx.Working(t, tool, hitch, width); if (TyreMarks.Instance != null && Tills(tool)) TyreMarks.Instance.Wipe(last, hitch, width); }
         CellsWorked += ctx.cells;
         LastBlocked = ctx.blocked;
         if (ctx.blocked != null && ctx.cells == 0 && Time.time - lastBlockedAlert > 4f)
@@ -104,6 +104,8 @@ public static class FarmTools
         }
         return ctx.cells;
     }
+
+    private static bool Tills(FieldTool t) => t == FieldTool.Plough || t == FieldTool.Cultivator || t == FieldTool.Seeder || t == FieldTool.Roller;
 
     /// <summary>Forget the tractor's last hitch point (implement switched, vehicle reset).</summary>
     public static void ResetPass(Vehicle t) { if (t == null) return; lastHitch.Remove(t.GetInstanceID()); lastDir.Remove(t.GetInstanceID()); }

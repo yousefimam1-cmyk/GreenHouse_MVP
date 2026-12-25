@@ -731,6 +731,37 @@ static class FarmCoreTests
         T.Check("FarmCore: new game: fresh untilled fields, no network, no supplies", ff.Fields.Count == 2 && ff.Fields.All(FC.AllUntilled) && IrrigationSystem.Instance.Net.Nodes.Count == 0 && ff.Items(FarmFields.KitId) == 0 && ff.Tank.kg == 0f);
     }
 
+    // ------------------------------------------------------------------ the prepared start
+
+    /// <summary>MAZRAA_ONLY=StartPlots: the first ten minutes, and an old farm beside them.</summary>
+    internal static void Start()
+    {
+        foreach (var region in new[] { "najd", "nile_delta" })
+        {
+            string first = region == "najd" ? "well" : "eg_pump", tag = region == "najd" ? "Start (Najd): " : "Start (Delta): "; if (region == "nile_delta") { File.WriteAllText(Dlc.KeyFilePath, "nile_delta\n"); Dlc.Refresh(); }
+            Program.BuildWorld(); FakeEngine.Run(3f); StartPlots.On = false; GameMenu.Instance.StartCareer(region, Career.Start.NewFarmer, Career.Economy.Normal); FakeEngine.Run(3f, 0.05f);
+            var mm = MissionManager.Instance; int plain = mm.Missions.Length;
+            T.Check(tag + "a farm without the plots keeps the old chain", !StartPlots.Active && mm.Current?.id == first && mm.Missions.All(m => string.IsNullOrEmpty(m.before)), mm.Current?.id);
+            StartPlots.On = true; GameMenu.Instance.StartCareer(region, Career.Start.NewFarmer, Career.Economy.Normal); FakeEngine.Run(3f, 0.05f); mm = MissionManager.Instance;
+            var ripe = FarmFields.Instance.Find(1); var strip = FarmFields.Instance.Find(2); int g = Enumerable.Range(0, ripe.Cells).Count(i => FarmSim.Ripe(ripe, i)), st = strip.ground.Count(b => b == (byte)Ground.Stubble), pl = strip.ground.Count(b => b == (byte)Ground.Ploughed);
+            T.Check(tag + "one field ripe, half a field stubble, half ploughed", g == ripe.Cells && st == strip.Cells / 2 && pl == strip.Cells / 2, g + " ripe, " + st + " stubble, " + pl + " ploughed");
+            T.Check(tag + "the first goal is the tractor, the well comes after the first sale", mm.Current?.type == "start_tractor" && mm.Missions.Length == plain + 5 && mm.Missions[5].id == first, mm.Current?.id);
+            var t = Tractor.Instance; T.Check(tag + "the tractor stands at the strip with the plough on", t.ActiveImplement == Implement.Plow && Vector3.Distance(t.transform.position, strip.center) < 18f, t.transform.position + "");
+            T.Check(tag + "seed for the strip is in the bag", FarmFields.Instance.HasAnySeed());
+            // the goals by the state of the ground; the next implement comes by itself
+            t.Interact(); FakeEngine.Run(2.5f, 0.05f); T.Check(tag + "sitting on it ticks the goal", mm.Current?.type == "start_plough", mm.Current?.id);
+            for (int i = 0; i < strip.Cells; i++) if (i % strip.cols < strip.cols / 2) strip.ground[i] = (byte)Ground.Ploughed; FakeEngine.Run(3f, 0.05f);
+            T.Check(tag + "ploughed: the seed drill is on", mm.Current?.type == "start_sow" && t.ActiveImplement == Implement.Seeder, mm.Current?.id + ", " + t.ActiveImplement);
+            for (int i = 0; i < strip.Cells; i++) if (i % strip.cols >= strip.cols / 2) { strip.ground[i] = (byte)Ground.Sown; strip.crop[i] = FcData.CropIndex("wheat"); } FakeEngine.Run(3f, 0.05f);
+            T.Check(tag + "sown: the harvester is on", mm.Current?.type == "start_cut" && t.ActiveImplement == Implement.Harvester, mm.Current?.id + ", " + t.ActiveImplement);
+            for (int i = 0; i < ripe.Cells; i++) { ripe.ground[i] = (byte)Ground.Stubble; ripe.crop[i] = 0; } FakeEngine.Run(3f, 0.05f);
+            T.Check(tag + "cut: now haul and sell", mm.Current?.type == "deliverKg" && mm.Index == 4, mm.Current?.id);
+            GameEvents.RaiseDelivered(120f, 300); FakeEngine.Run(1f, 0.05f); T.Check(tag + "first money, then the well", mm.Current?.id == first, mm.Current?.id);
+            T.Check(tag + "goals and messages are in Arabic", Loc.HasTranslation("The seed drill is on - press [V] to lower it") && Loc.HasTranslation("The harvester is on - press [V] to lower it") && mm.AllMissions.Where(m => !string.IsNullOrEmpty(m.before)).All(m => !string.IsNullOrEmpty(m.titleAr) && !string.IsNullOrEmpty(m.descAr)));
+        }
+        StartPlots.On = false; Regions.Select("najd");
+    }
+
     // ------------------------------------------------------------------ translations
 
     static void Translations()
@@ -761,3 +792,5 @@ static class FarmCoreTests
         Loc.SetLanguage(Language.English);
     }
 }
+
+static class StartPlotsTests { public static void Run() { Console.WriteLine("Start plots"); FarmCoreTests.Start(); } }
