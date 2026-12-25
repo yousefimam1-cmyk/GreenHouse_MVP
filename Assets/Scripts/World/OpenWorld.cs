@@ -223,9 +223,10 @@ public partial class OpenWorld : MonoBehaviour
             // Najd: the same sand / rock / gravel as the farm's own terrain, so the two grounds meet without a colour edge
             // (the flat-colour world next to the textured farm showed the stepped outline of the farm terrain)
             var same = Shape.Delta ? GroundLook.Layer(i == 1 ? LookMat.Soil : LookMat.Grass) : GroundLook.Layer(i == 1 ? LookMat.Rock : i == 2 ? LookMat.Gravel : LookMat.Sand);
+            if (!Shape.Delta && i == 3) same = GroundLook.Variation(Biome.Desert) ?? same;   // ochre sand of the dunes and of the soft patches everywhere (shared with the farm terrain)
             if (same != null)
             {
-                Vector4? tint = !Shape.Delta && i == 3 ? new Vector4(1f, 0.62f, 0.44f, 1f) : Shape.Delta && i == 2 ? new Vector4(1f, 0.92f, 0.55f, 1f) : (Vector4?)null;
+                Vector4? tint = Shape.Delta && i == 2 ? new Vector4(1f, 0.92f, 0.55f, 1f) : (Vector4?)null;
                 if (tint.HasValue)
                 {   // the same texture in another colour: red sands, ripening fields
                     same = new TerrainLayer { name = same.name + " tinted " + i, diffuseTexture = same.diffuseTexture, normalMapTexture = same.normalMapTexture, maskMapTexture = same.maskMapTexture, normalScale = same.normalScale,
@@ -297,6 +298,7 @@ public partial class OpenWorld : MonoBehaviour
                 for (int k = 0; k < wt.Length; k++) al[az, ax, k] = wt[k];
             }
         });
+        if (!Shape.Delta) GroundLook.Soften(al, 1);   // Najd: sand, rock, gravel and red dunes meet in a soft band, not in texel stairs (the Delta keeps its sharp field strips)
         td.SetAlphamaps(0, 0, al);
         owned.Add(td);
         var go = Terrain.CreateTerrainGameObject(td);
@@ -355,16 +357,19 @@ public partial class OpenWorld : MonoBehaviour
     {
         var look = Regions.Look;
         var asphalt = LookLibrary.Tinted(LookMat.Asphalt, Color.white, 0.2f);
-        var dirt = WorldMesh.Mat(RegionLook.C(look.track, DesertDressing.TrackColor), 0.05f);
-        var gravel = LookLibrary.Tinted(LookMat.Gravel, Color.white);
+        var dirt = Shape.Delta ? WorldPlaces.Dye(LookMat.Soil, 0.47f, 0.4f, 0.3f, 0.05f) : WorldPlaces.Dye(LookMat.Gravel, 0.74f, 0.61f, 0.45f, 0.05f);   // textured like the ground, a shade paler: worn, dusty
+        var side = GroundEdge.Dust(Shape.Delta);
+        var gravel = WorldPlaces.Dye(LookMat.Gravel, side.r, side.g, side.b);   // the shoulder in the colour of the dust on it (it showed as an orange line)
         var paint = WorldMesh.Mat(new Color(0.92f, 0.9f, 0.82f), 0.3f);
         var m = new WorldMesh();
+        var dust = m.Edge(GroundEdge.Dust(Shape.Delta));
         System.Func<Vector3, float> ground = TerrainY;
         foreach (var r in Layout.Roads)
         {
             if (r.ferry) continue;
             var pts = WorldMesh.Densify(r.path, RoadSampleStep);
             m.Road(pts, ground, r.width, WorldLayout.Shoulder, RoadLift, ShoulderLift, r.asphalt ? asphalt : dirt, r.asphalt ? gravel : null);
+            GroundEdge.Road(dust, pts, ground, r.width, r.asphalt ? WorldLayout.Shoulder : 0f, RoadLift, true);
             if (!r.asphalt || r.width < WorldLayout.AsphaltWidth) continue;
             // dashed centre line (1 cm over the asphalt)
             float run = 0f;
