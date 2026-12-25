@@ -126,7 +126,8 @@ public static class TreeModels
     private static readonly List<Material> ripe = new List<Material>(); private static Color through; private static readonly int EmissiveId = Shader.PropertyToID("_EmissiveColor");
     private static readonly Color Straw = new Color(0.52f, 0.31f, 0.09f);     // linear
     /// <summary>A material of ripe grain (its copies too): it takes part in the light through the leaves.</summary>
-    public static Material Ripe(Material m) { if (m != null && m.HasProperty("_EmissiveColor") && !ripe.Contains(m)) { ripe.Add(m); m.SetColor(EmissiveId, through); } return m; }
+    public static Material Ripe(Material m) { if (m != null && m.HasProperty("_EmissiveColor") && !ripe.Contains(m)) { ripe.Add(m); m.SetColor(EmissiveId, through); if (m.HasProperty("_SmoothnessRemapMax")) m.SetFloat("_SmoothnessRemapMax", 0.35f); }   // dry straw is dull: it does not mirror the blue sky
+    return m; }
     /// <summary>Told by WeatherFX: the sun's light (colour x lux, linear) and how high it stands (0 horizon, 1 overhead).</summary>
     public static void SunThrough(Color sun, float high)
     {
