@@ -32,7 +32,7 @@ SKIN = {'light': (1.06, 1.02, .98), 'olive': (.97, .93, .88), 'tan': (.84, .77, 
 _C = {'white': (.97, .96, .93), 'cream': (.93, .88, .76), 'grey': (.62, .63, .64), 'brown': (.48, .37, .27), 'navy': (.16, .20, .32), 'black': (.085, .085, .092), 'blue': (.42, .48, .56), 'sand': (.74, .70, .60), 'olive': (.36, .42, .36), 'burgundy': (.42, .10, .16), 'green': (.10, .30, .24), 'plum': (.38, .20, .36), 'teal': (.10, .36, .42), 'rose': (.70, .42, .44), 'hblack': (.17, .15, .14), 'hbrown': (.36, .25, .18), 'hgrey': (1.25, 1.23, 1.2)}
 
 
-def add(D, S, body, parts, main='white', head='white', hair='hblack', skin='olive', clip=None, t=0, lod=0, at=(0, 0, 0), yaw=0):
+def add(D, S, body, parts, main='white', head='white', hair='hblack', skin='olive', printed=(), clip=None, t=0, lod=0, at=(0, 0, 0), yaw=0):
     """parts: names. Unity space is mirrored back for the renderer."""
     from rig import axis_angle
     bi = D.bi[body]; W, p = D.pose(bi, clip, t); j = D.bodies[bi]['j']; Y = axis_angle([0, 1, 0], yaw); n_ = 0; m_ = 0
@@ -43,6 +43,6 @@ def add(D, S, body, parts, main='white', head='white', hair='hblack', skin='oliv
         for k in range(4): x += w[:, k:k + 1] * (np.einsum('nij,nj->ni', W[b[:, k]], v - j[b[:, k]]) + p[b[:, k]]); nx += w[:, k:k + 1] * np.einsum('nij,nj->ni', W[b[:, k]], nn)
         x = x * [-1, 1, 1] @ Y.T + at; nx = nx * [-1, 1, 1] @ Y.T; uv = l['uv'].copy(); a = P['atlas']
         if a == 0: k = D.bodies[bi]['skin']; uv = uv + [(k % 4) * .25, -(k // 4) * .5]
-        f = OUT + '/' + ('people_skin', 'people_cloth_a', 'people_cloth_b', 'people_hair')[a]; col = {0: SKIN[skin], 1: _C[main], 2: _C[head], 3: (1, 1, 1), 4: _C[hair]}[P['ch']]
-        S.add(x, l['t'], uv, dict(color=np.array(col), tex=f + '.png', nrm=None if a == 3 else f + '_n.png', cut=a == 3, clip=.42, skin=a == 0, rough=.55 if a == 0 else .5 if a == 3 else .85), nx); n_ += len(v); m_ += len(l['t'])
+        f = OUT + '/' + ('people_cloth_c' if a == 1 and P['ch'] in printed else ('people_skin', 'people_cloth_a', 'people_cloth_b', 'people_hair')[a]); col = {0: SKIN[skin], 1: _C[main], 2: _C[head], 3: (1, 1, 1), 4: _C[hair]}[P['ch']]
+        S.add(x, l['t'], uv, dict(color=np.array(col), tex=f + '.png', nrm=None if a == 3 else (f[:-1] + 'a' if f.endswith('_c') else f) + '_n.png', cut=a == 3, clip=.42, skin=a == 0, rough=.55 if a == 0 else .5 if a == 3 else .85), nx); n_ += len(v); m_ += len(l['t'])
     return n_, m_

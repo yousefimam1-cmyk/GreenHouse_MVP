@@ -57,7 +57,7 @@ class Lib:
 
 def align(lib, rest):
     """Per bone: rotation from our rest direction to the library's rest direction."""
-    p = {b: lib.rest[lib.id[SRC[b]]][1] for b in BONES}; A = np.stack([np.eye(3)] * N); j = {b: rest[i] for i, b in enumerate(BONES)}
+    p = {b: lib.rest[lib.id[SRC[b]]][1] for b in BONES[:26]}; A = np.stack([np.eye(3)] * N); j = {b: rest[i] for i, b in enumerate(BONES)}
     for s in ('Left', 'Right'):
         for a, c in (('UpperArm', 'LowerArm'), ('LowerArm', 'Hand'), ('UpperLeg', 'LowerLeg'), ('LowerLeg', 'Foot')):
             A[B[s + a]] = between(j[s + c] - j[s + a], p[s + c] - p[s + a])
@@ -70,7 +70,8 @@ def retarget(lib, A, rest, name):
     fr, dur = lib.sample(name); T = len(fr); W = np.zeros((T, N, 3, 3)); H = np.zeros((T, 3))
     leg = p_leg(lib)
     for t, w in enumerate(fr):
-        for i, b in enumerate(BONES):
+        W[t] = np.eye(3)
+        for i, b in enumerate(BONES[:26]):
             k = lib.id[SRC[b]]; W[t, i] = w[k][0] @ lib.rest[k][0].T @ A[i]
         H[t] = (w[lib.id['DEF-hips']][1] - lib.rest[lib.id['DEF-hips']][1]) / leg
     return W, H, dur
@@ -217,12 +218,29 @@ CLIPS = [('idle', 'Idle_Loop', 1), ('walk', 'Walk_Loop', 1), ('walk-formal', 'Wa
          ('jump', 'Jump_Loop', 1)]
 
 
+def skirt(W, H, rest, leg):
+    """Skirt chains of a frame: each follows the leg that reaches furthest its way; between the legs, and when both go together (sitting), their mean."""
+    K = (N - 26) // 2; p = fk(rest, W, H * leg); yaw = W[0][:, 2] * [1, 0, 1]; yaw = norm(yaw); right = np.cross([0, 1, 0], yaw); L, R_ = 'Left', 'Right'
+    for lv, (bone, end) in enumerate((('UpperLeg', 'LowerLeg'), ('LowerLeg', 'Foot'))):
+        a, b = W[B[L + bone]], W[B[R_ + bone]]; pa, pb = p[B[L + end]], p[B[R_ + end]]
+        if lv: pa = pa + a @ np.array([0, -.03, -.05]); pb = pb + b @ np.array([0, -.03, -.05])
+        for k in range(K):
+            t = 2 * np.pi * k / K; d = yaw * np.cos(t) + right * np.sin(t); g = np.clip((pa - pb) @ d / (.24 if lv else .16), -1, 1); f = .5 - .5 * np.sin(g * np.pi / 2); W[26 + 2 * k + lv] = mat(nl(a, b, f))
+    return W
+
+
+RELAX = {'idle', 'walk', 'walk-formal', 'talk', 'sit', 'sit-talk', 'emote-greet', 'emote-wave', 'crouch', 'jump'}
+
+
 def build(rest):
     lib = Lib(); A = align(lib, rest); out = []; raw = {}
     for n, src, loop in CLIPS:
         W, H, dur = retarget(lib, A, rest, src); raw[n] = (W, H, dur, bool(loop))
     raw.update(authored(rest, raw['idle'][0][0], raw['walk'][0], raw['walk'][1]))
+    leg = leg_len(rest)
     for n, (W, H, dur, loop) in raw.items():
+        if n in RELAX: W = np.stack([curl(w.copy(), 16, 6, rest=rest) for w in W])   # loose hands, not fists
+        W = np.stack([skirt(w.copy(), h, rest, leg) for w, h in zip(W, H)])
         T = len(W); L = np.zeros((T, N, 3, 3))
         for i in range(N): L[:, i] = W[:, i] if PARENT[i] < 0 else np.transpose(W[:, PARENT[i]], (0, 2, 1)) @ W[:, i]
         q = quat(L)

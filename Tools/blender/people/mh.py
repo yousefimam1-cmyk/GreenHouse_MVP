@@ -12,6 +12,8 @@ BONES = ['Hips', 'Spine', 'Chest', 'UpperChest', 'Neck', 'Head',
          'LeftUpperLeg', 'LeftLowerLeg', 'LeftFoot', 'LeftToes',
          'RightUpperLeg', 'RightLowerLeg', 'RightFoot', 'RightToes']
 PARENT = [-1, 0, 1, 2, 3, 4, 3, 6, 7, 8, 9, 9, 3, 12, 13, 14, 15, 15, 0, 18, 19, 20, 0, 22, 23, 24]
+SKIRT = 6   # chains of the skirt round the hips (0 = front, then towards the person's left), two bones each: hip to knee, knee to hem
+for _k in range(SKIRT): BONES += [f'Skirt{_k}A', f'Skirt{_k}B']; PARENT += [0, len(BONES) - 2]
 B = {n: i for i, n in enumerate(BONES)}
 # joint (bone head) of each of our bones in the MakeHuman default rig; .L is +x (the person's left)
 _HEADS = {'Hips': 'spine05', 'Spine': 'spine04', 'Chest': 'spine03', 'UpperChest': 'spine02', 'Neck': 'neck01', 'Head': 'head',
@@ -98,14 +100,22 @@ class Base:
 
     def rest(s, v):
         out = []
-        for n in BONES:
+        for n in BONES[:26]:
             side = 'Left' if n.startswith('Left') else 'Right' if n.startswith('Right') else ''
             k = _HEADS[n[len(side):]] + ('.' + side[0] if side else '')
             out.append(s.joint(v, s.mhb[k]['head']))
         j = np.array(out)
         up = [s.joint(v, s.mhb['upperleg01.' + c]['head']) for c in 'LR']
         j[0] = np.array([0, (up[0][1] + up[1][1]) / 2 + 0.25, (up[0][2] + j[0][2]) / 2])
-        return j
+        return np.concatenate([j, np.zeros((2 * SKIRT, 3))])
+
+
+def skirt_joints(j):
+    """Pivots of the skirt chains on a posed body."""
+    hip, kn = j[0], j[B['LeftLowerLeg']][1]; s = (j[B['LeftUpperLeg']][1] - j[B['LeftFoot']][1]) / .85; j = j.copy()
+    for k in range(SKIRT):
+        a = 2 * np.pi * k / SKIRT; d = np.array([np.sin(a), 0, np.cos(a)]); j[26 + 2 * k] = [d[0] * .15 * s, hip[1] - .02, hip[2] + d[2] * .11 * s]; j[27 + 2 * k] = [d[0] * .19 * s, kn, hip[2] + d[2] * .16 * s]
+    return j
 
 
 def fit(mhclo, v, dir_=None):

@@ -25,7 +25,7 @@ public static class PeopleTests
                     {
                         var look = PersonLook.Regional(egypt, female, seed, role); var set = People.Meshes(look); int bi = PeopleData.BodyIndex(look.body);
                         foreach (var p in look.parts) if (PeopleData.PartIndex(p) < 0 || PeopleData.ShapeOf(bi, PeopleData.PartIndex(p)) == null) { ok = false; bad = look.body + " has no " + p; }
-                        for (int l = 0; l < 3; l++) { var m = set.lods[l]; if (m.vertices.Length < 100 || m.boneWeights.Length != m.vertices.Length || m.triangles.Any(t => t < 0 || t >= m.vertices.Length) || m.boneWeights.Any(w => Math.Abs(w.weight0 + w.weight1 + w.weight2 + w.weight3 - 1f) > 0.01f || w.boneIndex0 > 25)) { ok = false; bad = look.MeshKey + " lod " + l; } }
+                        for (int l = 0; l < 3; l++) { var m = set.lods[l]; if (m.vertices.Length < 100 || m.boneWeights.Length != m.vertices.Length || m.triangles.Any(t => t < 0 || t >= m.vertices.Length) || m.boneWeights.Any(w => Math.Abs(w.weight0 + w.weight1 + w.weight2 + w.weight3 - 1f) > 0.01f || w.boneIndex0 >= PeopleData.BoneNames.Length)) { ok = false; bad = look.MeshKey + " lod " + l; } }
                         worst0 = Math.Max(worst0, set.lods[0].vertices.Length); worst1 = Math.Max(worst1, set.lods[1].vertices.Length); worst2 = Math.Max(worst2, set.lods[2].vertices.Length);
                         if (female && (look.parts.Contains("thobe") || (role != "child" && !look.parts.Contains("hijab") && !look.parts.Contains("tarha")))) { ok = false; bad = "woman's clothes"; }
                     }
@@ -36,7 +36,7 @@ public static class PeopleTests
 
         var parent = new GameObject("People test"); var go = Build.TryModelHeight("Characters/character-male-a", parent.transform, 1.75f); var body = People.BodyOf(parent);
         T.Check("People: characters are the new bodies, dressed from the start", go != null && body != null && body.Look.parts.Count > 5);
-        T.Check("People: 3 levels of detail, 26 bones, materials per sub-mesh", body.GetComponent<LODGroup>().lodCount == 3 && body.Skin(0).bones.Length == 26 && body.Skin(0).sharedMaterials.Length == body.Skin(0).sharedMesh.subMeshCount && body.Skin(0).sharedMaterials.Length <= 6, body.Skin(0).sharedMaterials.Length + "");
+        T.Check("People: 3 levels of detail, 38 bones, materials per sub-mesh", body.GetComponent<LODGroup>().lodCount == 3 && body.Skin(0).bones.Length == 38 && body.Skin(0).sharedMaterials.Length == body.Skin(0).sharedMesh.subMeshCount && body.Skin(0).sharedMaterials.Length <= 6, body.Skin(0).sharedMaterials.Length + "");
         var other = new GameObject("People test 2"); Build.TryModelHeight("Characters/character-male-a", other.transform, 1.75f); People.BodyOf(other).Wear(body.Look);
         T.Check("People: the same outfit shares its meshes", People.BodyOf(other).Skin(0).sharedMesh == body.Skin(0).sharedMesh);
         var idle = body.GetComponent<Animation>().added["idle"];
@@ -70,6 +70,9 @@ public static class PeopleTests
             T.Check("People: nobody walks into the player's face (kept 1.7 m)", near > 1.7f && near < 6.1f, near.ToString("0.00"));
             UnityEngine.Object.Destroy(w.gameObject);
         }
+
+        var sit = body.HipsIn("drive"); T.Check("People: seated hips are lower than standing ones, over the feet", sit.y > 0.35f && sit.y < 0.7f && Mathf.Abs(sit.z) < 0.5f, sit.ToString());
+        T.Check("People: crowds mix faces and clothes", Enumerable.Range(0, 24).Select(i => PersonLook.Regional(true, i % 2 == 0, i)).Select(l => l.MeshKey + l.main + l.printMain).Distinct().Count() >= 20 && Enumerable.Range(0, 24).Any(i => PersonLook.Regional(true, true, i).printMain));
 
         People.Enabled = false; var old = new GameObject("People fallback"); Build.TryModelHeight("Characters/character-male-a", old.transform, 1.75f);
         T.Check("People: switched off, no new body is made (old models stay the fallback)", People.BodyOf(old) == null);

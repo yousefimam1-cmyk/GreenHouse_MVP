@@ -117,7 +117,14 @@ def robe(sdf, j, B, neck, hem=0.03, ease=0.022, skirt=0.20, flare=0.30, sleeve=(
     for s_ in ('Left', 'Right'):
         a, b = j[B[s_ + 'UpperArm']], j[B[s_ + 'Hand']]; dr = (b - a) / np.linalg.norm(b - a); up = np.array([0, 1.0, 0]) - dr * dr[1]; up /= np.linalg.norm(up); q = v - a; al = q @ dr; off = q - np.outer(al, dr); h_ = off @ up; sd = np.linalg.norm(off - np.outer(h_, up), axis=1); L_ = np.linalg.norm(b - a); r_ = np.interp(al / L_, [0, .45, .55, 1], [.060, .046, .044, .034]) + .016; w_ = np.clip((al + .02) / .12, 0, 1) * np.clip((abs(v[:, 0]) - abs(a[0]) + .02) / .06, 0, 1) * (al < L_ + .3); rad = sleeve[0] + (sleeve[1] - sleeve[0]) * np.clip(al / (L_ + .10), 0, 1.3); v -= np.outer(w_ * np.clip(rad - r_, 0, .2), up); pin = np.union1d(pin, np.nonzero((al > .10) & (h_ > 0) & (sd < .010))[0])
     rng = np.random.default_rng(seed); th = np.arctan2(v[:, 0], v[:, 2] - hipz); below = np.clip((hy + .15 - v[:, 1]) / .7, 0, 1); a = sum(np.sin(th * k + rng.uniform(0, 6.28)) * rng.uniform(.4, 1) for k in (5, 8, 11, 14, 19)) * foldk * below; v2 = v.copy(); v2[:, 0] += np.sin(th) * a; v2[:, 2] += np.cos(th) * a
-    x = sim(v2, t, sdf, pin=pin, size=size, bend=bend, steps=steps, selfd=0.0); return dict(rest=rest, v=x, t=t, field=np.maximum(d, G[..., 1] - neck - .01).astype(np.float32))
+    x = sim(v2, t, sdf, pin=pin, size=size, bend=bend, steps=steps, selfd=0.0); x = level(x, np.array([0, 0, hipz]), hem + .025); return dict(rest=rest, v=x, t=t, field=np.maximum(d, G[..., 1] - neck - .01).astype(np.float32))
+
+
+def level(x, c, y, top=.75, bins=36):
+    """Even hem: cloth stretched onto the floor is taken up along its length, so nothing lies flat under the feet."""
+    th = (np.arctan2(x[:, 0] - c[0], x[:, 2] - c[2]) / (2 * np.pi) % 1) * bins; b = th.astype(int) % bins; low = np.full(bins, np.inf); np.minimum.at(low, b, x[:, 1]); low = np.where(np.isfinite(low) & (low < .4), low, np.median(low))
+    for _ in range(3): low = (np.roll(low, 1) + low * 2 + np.roll(low, -1)) / 4
+    k = th - .5; i = np.floor(k).astype(int); f = k - i; m = low[i % bins] * (1 - f) + low[(i + 1) % bins] * f; x = x.copy(); x[:, 1] += (y - m) * np.clip((top - x[:, 1]) / np.maximum(top - m, .01), 0, 1); x[:, 1] = np.maximum(x[:, 1], y - .012); return x
 
 
 def over(sdf, g, k=.004):

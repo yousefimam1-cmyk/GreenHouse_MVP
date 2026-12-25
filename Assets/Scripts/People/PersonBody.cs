@@ -29,7 +29,9 @@ public class PersonBody : MonoBehaviour
             {
                 int ch = set.keys[l][i] % 8;
                 Color c = ch == PeopleData.Skin ? look.skin : ch == PeopleData.Main ? look.main : ch == PeopleData.Head ? look.head : ch == PeopleData.Hair ? look.hair : Color.white;
-                ms[i] = People.MaterialFor(set.keys[l][i] / 8, c);
+                int atlas = set.keys[l][i] / 8;
+                if (atlas == 1 && (ch == PeopleData.Main && look.printMain || ch == PeopleData.Head && look.printHead)) atlas = People.Printed;
+                ms[i] = People.MaterialFor(atlas, c);
             }
             r.sharedMaterials = ms;
             r.localBounds = new Bounds(new Vector3(0f, data.height * 0.5f, 0f), new Vector3(1.8f, data.height + 0.6f, 1.8f));
@@ -72,6 +74,16 @@ public class PersonBody : MonoBehaviour
     }
 
     private string current;
+    /// <summary>Where the hips are in a clip's first frame, from the feet's origin (to put someone on a seat).</summary>
+    public Vector3 HipsIn(string clip)
+    {
+        foreach (var c in PeopleData.Clips) if (c.name == clip) return Vector3.Scale(Data.joints[0] + c.hips[0] * Data.LegLength, transform.localScale);
+        return Data.joints[0];
+    }
+
+    /// <summary>Someone who is only seen from outside a car: gone sooner than people on foot.</summary>
+    public void Small() { if (group == null) return; var l = group.GetLODs(); l[2].screenRelativeTransitionHeight = 0.03f; group.SetLODs(l); }
+
     /// <summary>A legacy Animation stops when its object is switched off (parked drivers, first person): go on where it was.</summary>
     private void OnEnable() { if (anim != null) anim.Play(string.IsNullOrEmpty(current) ? "idle" : current); }
 
