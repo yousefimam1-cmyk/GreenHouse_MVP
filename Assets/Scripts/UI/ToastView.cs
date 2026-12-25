@@ -3,7 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>The short messages (ToastQueue) on one glass plate at the top centre, away from the prompt and the goal.</summary>
+/// <summary>One short message at a time (ToastQueue) on a glass plate at the top centre: at most eight words, the whole text is in the details (hold Alt).</summary>
 public class ToastView
 {
     private const float MaxWidth = 820f;
@@ -27,10 +27,14 @@ public class ToastView
         TopStack.Add(panel, 2);
     }
 
-    public void Show(string lines)
+    /// <summary>The words on the screen now ("" = none).</summary>
+    public string Shown { get; private set; } = "";
+
+    public void Show(string message)
     {
         Loc.ApplyFont(text);
-        text.text = UiKit.Keycaps(Glyphs.Apply(lines));
+        Shown = HudText.Short(message, HudText.MessageWords);
+        text.text = UiKit.Keycaps(Glyphs.Apply(Shown));
         panel.sizeDelta = new Vector2(Mathf.Min(MaxWidth, text.GetPreferredValues(text.text).x + 84f), 0f);
         panel.gameObject.SetActive(true);
         group.DOKill();
@@ -39,6 +43,7 @@ public class ToastView
 
     public void Hide()
     {
+        Shown = "";
         group.DOKill();
         group.DOFade(0f, 0.25f).SetUpdate(true).OnComplete(() => { if (group.alpha <= 0.01f) panel.gameObject.SetActive(false); });
     }

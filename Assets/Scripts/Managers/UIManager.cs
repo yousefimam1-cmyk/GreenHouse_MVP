@@ -37,7 +37,8 @@ public class UIManager : MonoBehaviour
     public CropbedUI[] cropbedStatsUI;
 
     [SerializeField] private TextMeshProUGUI alertMsg;
-    [SerializeField] private float alertDuration = 1.6f;
+    /// <summary>How long one message stays (times Settings > Accessibility > Message duration).</summary>
+    public const float MessageSeconds = 3f;
 
     public bool IsUIOpened { get; private set; } = false;
     public ConfigurationData configurationData;
@@ -250,29 +251,39 @@ public class UIManager : MonoBehaviour
 
     // ---------------- Alerts ----------------
 
-    /// <summary>
-    /// Show a short message. Text should already be localized (Loc.T). Up to three messages stay on screen together
-    /// (ToastQueue): "Mission complete", "+150" and "Harvested 72 kg" in the same second no longer overwrite each other.
-    /// </summary>
+    /// <summary>Show a short message (already localized): one at a time, at most eight words, three seconds; the others wait.</summary>
     public void ShowAlertMessage(string msg)
     {
-        toasts.Add(msg, Time.unscaledTime, 0.2f + alertDuration * GameSettings.NotificationScale);   // Settings > Accessibility
-        if (toasts.Count == 0) return;
+        if (string.IsNullOrEmpty(msg)) return;
+        string was = toasts.Current;
+        toasts.Add(msg, Time.unscaledTime, MessageSeconds * GameSettings.NotificationScale);   // Settings > Accessibility
+        LastMessage = msg;
         if (toastView == null) toastView = new ToastView(transform);
-        toastView.Show(toasts.Text());
+        if (!MessagesWait && (toasts.Current != was || toastView.Shown == "")) toastView.Show(toasts.Current);
     }
+
+    /// <summary>The day card or a celebration is up: messages come after it, one thing at a time.</summary>
+    private bool MessagesWait => !IsUIOpened && ((DaySummary.Instance != null && DaySummary.Instance.IsOpen) || CelebrationCard.Showing);
+
+    /// <summary>The newest message in full (the details card).</summary>
+    public string LastMessage { get; private set; } = "";
+    /// <summary>The words of the message on the screen now, "" when there is none.</summary>
+    public string MessageShown => toastView != null ? toastView.Shown : "";
 
     private readonly ToastQueue toasts = new ToastQueue();
     private ToastView toastView;
-    /// <summary>Messages on screen now (tests).</summary>
+    /// <summary>Messages on the screen and waiting (tests).</summary>
     public int AlertCount => toasts.Count;
-    /// <summary>The alert lines as shown, oldest first (tests).</summary>
+    /// <summary>The message on the screen first, then those waiting (tests).</summary>
     public string AlertText => toasts.Text();
 
     // unscaled time: alerts raised in a paused menu show and leave as well
     private void TickAlerts()
     {
-        if (toastView == null || toasts.Count == 0 || !toasts.Tick(Time.unscaledTime)) return;
-        if (toasts.Count > 0) toastView.Show(toasts.Text()); else toastView.Hide();
+        if (toastView == null || toasts.Count == 0) return;
+        if (MessagesWait) { if (toastView.Shown != "") toastView.Hide(); toasts.Restart(Time.unscaledTime); return; }
+        if (toastView.Shown == "") toastView.Show(toasts.Current);
+        if (!toasts.Tick(Time.unscaledTime)) return;
+        if (toasts.Count > 0) toastView.Show(toasts.Current); else toastView.Hide();
     }
 }

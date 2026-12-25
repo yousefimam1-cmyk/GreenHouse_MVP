@@ -47,7 +47,8 @@ public class RegionFile { public RegionDef[] regions; }
 
 /// <summary>
 /// Maps of the Arab world (Resources/Data/regions.json). The base game is Najd (Saudi Arabia); Egypt's Nile Delta is
-/// the first DLC; more regions are listed as "coming soon". The chosen region is stored in the save and changes the
+/// the
+/// second map; regions marked comingSoon are never shown (see Listed). The chosen region is stored in the save and changes the
 /// currency shown, the weather odds and market prices. DLC ownership comes from Dlc.Owns.
 /// </summary>
 public static class Regions
@@ -71,6 +72,9 @@ public static class Regions
             return all;
         }
     }
+
+    /// <summary>The maps a player may see: finished ones only. Maps still in the works stay out of every menu.</summary>
+    public static RegionDef[] Listed => Array.FindAll(All, r => !r.comingSoon);
 
     public static RegionDef Find(string id) { foreach (var r in All) if (r.id == id) return r; return null; }
     public static RegionDef Current => Find(SaveData.GetString(Key, DefaultId)) ?? All[0];
@@ -104,6 +108,8 @@ public static class Regions
     public static RegionLook Look => Current != null && Current.look != null ? Current.look : DefaultLook;
 
     public static string Name(RegionDef r) => r == null ? "" : Loc.Pick(r.nameEn, r.nameAr);
+    /// <summary>A wide picture of the map, taken in the game (Resources/UI/Maps); the Najd one when a map has none yet.</summary>
+    public static Texture2D Picture(string id) => Resources.Load<Texture2D>("UI/Maps/" + id) ?? Resources.Load<Texture2D>("UI/Maps/" + DefaultId);
     public static string Country(RegionDef r) => r == null ? "" : Loc.Pick(r.countryEn, r.countryAr);
     public static string Desc(RegionDef r) => r == null ? "" : Loc.Pick(r.descEn, r.descAr);
 
@@ -117,13 +123,15 @@ public static class Regions
 }
 
 /// <summary>
-/// DLC ownership. Unlocked when: the editor / a development build, the id is listed in persistentDataPath/mazraa_dlc.txt
+/// DLC ownership. THE SWITCH: AllMapsFree = true makes every finished map playable for everybody (the free release);
+/// false brings ownership back. Then a map is unlocked when: the editor / a development build, the id is listed in persistentDataPath/mazraa_dlc.txt
 /// (tester and partner keys), or a store provider says so (Provider: set by a store integration, e.g. the Microsoft
 /// Store add-on check).
 /// </summary>
 public static class Dlc
 {
     public static Func<string, bool> Provider;
+    public static bool AllMapsFree = true;
     public static bool UnlockAllInDevBuilds = true;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -135,6 +143,7 @@ public static class Dlc
     public static bool Owns(string id)
     {
         if (string.IsNullOrEmpty(id)) return false;
+        if (AllMapsFree) return true;
         if (UnlockAllInDevBuilds && (Application.isEditor || Debug.isDebugBuild)) return true;
         if (Provider != null) { try { if (Provider(id)) return true; } catch (Exception) { } }
         if (cache == null)

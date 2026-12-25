@@ -173,7 +173,7 @@ static class DepthTests
         float took = 0f; ended = TickUntil(900f, () => { took += Dt; return !d.Active; });
         float cov = FieldWork.Done(big, FieldTool.Cultivator, null, out left);
         T.Check("Driver: 1500 m2 turned 25 degrees: 98% or more", why == null && ended && cov >= 0.98f, why + " " + cov + " in " + took + " s, rescues " + d.Rescues);
-        int unsteady = d.Rescues; T.Check("Driver: no rescue on open land", unsteady == 0, unsteady + "");
+        int unsteady = d.Rescues; T.Check("Driver: no rescue on open land", unsteady == 0, unsteady + " " + d.LastRescue);
 
         // stop, take over, resume with what is left
         for (int i = 0; i < big.Cells; i++) { big.ground[i] = (byte)Ground.Stubble; }

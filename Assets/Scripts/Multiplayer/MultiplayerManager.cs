@@ -111,6 +111,7 @@ public partial class MultiplayerManager : MonoBehaviour
         CoopMaking.Register();   // guests gather, craft and build
         NetWorld.Register(new FarmSection());
         NetWorld.Register(new ParkedSection());
+        NetWorld.Register(new GuestLoad());
         NetWorld.Register(new GreenhouseSection());
         NetWorld.Register(new SaveKeysSection("land", 2f, () => { if (WorldLand.Instance != null) WorldLand.Instance.Refresh(); }, "mazraa.world.land."));
         NetWorld.Register(new SaveKeysSection("goals", 1f, () => { if (MissionManager.Instance != null) MissionManager.Instance.ReloadEarly(); }, "mazraa.missionEarly"));
@@ -698,7 +699,7 @@ public partial class MultiplayerManager : MonoBehaviour
         if (v != null) return new NetPose { position = v.transform.position, yaw = v.transform.eulerAngles.y, vehicle = NetIds.Of(v), speed = v.Speed };
         var p = PlayerTransform();
         if (p == null) return new NetPose { vehicle = "" };
-        return new NetPose { position = p.position, yaw = p.eulerAngles.y, vehicle = "" };
+        return new NetPose { position = p.position, yaw = AnimalRide.Riding ? AnimalRide.Heading : p.eulerAngles.y, vehicle = "", ride = AnimalRide.Code };
     }
 
     private bool hosting;

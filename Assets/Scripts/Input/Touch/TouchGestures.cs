@@ -277,7 +277,7 @@ public class TouchCore
         else
         {
             Swiped = t.moved;
-            if (!t.moved && t.job != Job.Look && OnTap != null) OnTap(p);
+            if (!t.moved && OnTap != null) OnTap(p);
         }
     }
 }

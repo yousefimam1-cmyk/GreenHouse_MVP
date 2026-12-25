@@ -32,6 +32,11 @@ public class Minimap : MonoBehaviour
     public static float MaxFullRange = 400f;
     /// <summary>The full map's icon layer (same size and centre as the map image): map clicks are measured in it.</summary>
     public RectTransform FullMapRect => fullIcons;
+    private MenuFrame frame;   // the map is the first page of the menu
+    /// <summary>Free area beside the map for the list of places (WorldMap).</summary>
+    public RectTransform FullContent => frame != null ? frame.content : null;
+    public float FullListWidth => frame != null ? frame.Width - fullFrame.sizeDelta.x - UiTheme.S6 : 470f;
+    public float FullHeight => frame != null ? frame.Height : 860f;
     /// <summary>Look at a part of the full map (zoom / pan), clamped to 40 m .. MaxFullRange.</summary>
     public void SetFullView(Vector3 center, float range) { Center = center; FullRange = Mathf.Clamp(range, 40f, MaxFullRange); }
     // ---- end open world
@@ -63,7 +68,7 @@ public class Minimap : MonoBehaviour
     private RenderTexture rt;
     private Canvas canvas;
     private RectTransform miniRoot, miniIcons, fullRoot, fullIcons, miniArrow, fullArrow, northTag, fullFrame;
-    private TextMeshProUGUI fullTitle, fullFooter, legendText;
+    
     private readonly List<RectTransform> miniPool = new List<RectTransform>(), fullPool = new List<RectTransform>();
     private RectTransform miniObjective, fullObjective;
     private readonly List<RectTransform> miniRoute = new List<RectTransform>(), fullRoute = new List<RectTransform>();
@@ -74,7 +79,7 @@ public class Minimap : MonoBehaviour
 
     private static readonly Color Sand = new Color(0.78f, 0.68f, 0.5f);
 
-    private void Awake() => Instance = this;
+    private void Awake() { Instance = this; }
     private void OnDestroy()
     {
         if (Instance == this) Instance = null;
@@ -184,14 +189,9 @@ public class Minimap : MonoBehaviour
         var n = MenuKit.Text(northTag, UiTheme.Small, UiTheme.Accent); MenuKit.Stretch(n.rectTransform); n.alignment = TextAlignmentOptions.Center; n.text = "<b>N</b>";
 
         // Full map
-        fullRoot = MenuKit.Rect("Full Map", canvas.transform);
-        MenuKit.Stretch(fullRoot);
-        MenuKit.Backdrop(fullRoot, 0.75f);
-        fullFrame = MenuKit.Rect("Frame", fullRoot, typeof(Image));
-        fullFrame.anchorMin = fullFrame.anchorMax = fullFrame.pivot = new Vector2(0.5f, 0.5f);
-        fullFrame.sizeDelta = new Vector2(fullSize + 12, fullSize + 12);
-        fullFrame.sizeDelta = new Vector2(fullSize + 2f * (UiTheme.ShadowInset + 6f), fullSize + 2f * (UiTheme.ShadowInset + 6f));
-        UiKit.Glass(fullFrame.GetComponent<Image>());
+        fullRoot = (RectTransform)MenuKit.Canvas("Map Page UI", transform, 62).transform;   // its own canvas: scaled like every page, also on a phone
+        this.frame = new MenuFrame(fullRoot, "Map Page") { onKey = k => { if (k == "Esc") SetFull(false); else if (WorldMap.Instance != null) WorldMap.Instance.Key(k); } };
+        fullFrame = MenuKit.Rect("Frame", this.frame.content);
         var fmap = MenuKit.Rect("Map", fullFrame, typeof(RawImage));
         fmap.anchorMin = fmap.anchorMax = fmap.pivot = new Vector2(0.5f, 0.5f);
         fmap.sizeDelta = new Vector2(fullSize, fullSize);
@@ -200,14 +200,6 @@ public class Minimap : MonoBehaviour
         MenuKit.Stretch(fullIcons);
         fullObjective = MakeIcon(fullIcons, new Color(1f, 0.5f, 0.1f), 22f, true);
         fullArrow = MakeArrow(fullIcons, 1.1f);
-        fullTitle = MenuKit.Text(fullFrame, UiTheme.Heading, UiTheme.Text, "Title");
-        var trt = fullTitle.rectTransform; trt.anchorMin = new Vector2(0, 1); trt.anchorMax = new Vector2(1, 1); trt.pivot = new Vector2(0.5f, 0); trt.sizeDelta = new Vector2(0, 50); trt.anchoredPosition = new Vector2(0, 8);
-        fullFooter = MenuKit.Text(fullFrame, UiTheme.Small, UiTheme.TextDim, "Footer");
-        var frt = fullFooter.rectTransform; frt.anchorMin = new Vector2(0, 0); frt.anchorMax = new Vector2(1, 0); frt.pivot = new Vector2(0.5f, 1); frt.sizeDelta = new Vector2(0, 40); frt.anchoredPosition = new Vector2(0, -8);
-        var legend = MenuKit.Panel("Legend", fullRoot, 300);
-        legend.anchorMin = legend.anchorMax = legend.pivot = new Vector2(1f, 0.5f);
-        legend.anchoredPosition = new Vector2(-30, 0);
-        legendText = MenuKit.Text(legend, 21, Color.white);
         fullRoot.gameObject.SetActive(false);
     }
 
@@ -251,14 +243,18 @@ public class Minimap : MonoBehaviour
     private void RefreshTexts()
     {
         if (miniRoot != null) PlaceMini(Loc.IsArabic);
-        if (fullTitle == null) return;
-        foreach (var t in new[] { fullTitle, fullFooter, legendText }) Loc.ApplyFont(t);
-        fullTitle.alignment = TextAlignmentOptions.Center;
-        fullFooter.alignment = TextAlignmentOptions.Center;
-        legendText.alignment = Loc.IsArabic ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
-        fullTitle.text = "<b>" + UiText.T("Farm map") + "</b>";
-        fullFooter.text = UiKit.Keycaps(Glyphs.Apply(UiText.T("[N] or [Esc] close")));
-        legendText.text = LegendText();
+        if (FullOpen) LayoutFull();
+    }
+
+    // page icons, sub pages and keys; the map as large as fits on the far side, the places beside it
+    private void LayoutFull()
+    {
+        if (frame == null) return;
+        frame.Layout(MenuFrame.Tab.Map, UiText.T("Map"), GameMenu.KeyLine("[Enter] Waypoint", "[F] Fast travel", "[Esc] Close"), new[] { UiText.T("Map"), UiText.T("Fields") }, 0,
+            new System.Action[] { null, () => { SetFull(false); if (FarmInfoScreen.Instance != null) FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Fields); } });
+        fullSize = Mathf.Min(frame.Height, frame.Width - 380f);
+        ((RectTransform)fullIcons.parent).sizeDelta = new Vector2(fullSize, fullSize);
+        MenuTable.Place(fullFrame, frame.Width - fullSize, 0f, fullSize, fullSize, frame.Width, Loc.IsArabic);
     }
 
     public static string LegendText()
@@ -308,7 +304,7 @@ public class Minimap : MonoBehaviour
         while (pool.Count <= i)
         {
             var icon = MakeIcon(parent, Color.white, 16f, false);
-            var t = MenuKit.Text(icon, 18, Color.black, "Letter");
+            var t = MenuKit.Text(icon, UiTheme.Caption, Color.black, "Letter");
             MenuKit.Stretch(t.rectTransform);
             t.alignment = TextAlignmentOptions.Center;
             pool.Add(icon);
@@ -357,7 +353,10 @@ public class Minimap : MonoBehaviour
         if (miniRoot == null) return;
         if (FullOpen)
         {
-            if (GameMenu.IsOpen) return;
+            if (GameMenu.IsOpen || Time.frameCount == openedFrame) return;
+            int turn = MenuFrame.TurnPressed();
+            if (turn > 0) { SetFull(false); if (FarmInfoScreen.Instance != null) FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Fields); return; }
+            if (turn < 0) { SetFull(false); if (FarmInfoScreen.Instance != null) FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Help); return; }
             if (Time.frameCount != openedFrame && (GameInput.Pressed(GameAction.Map) || MenuNav.Back())) SetFull(false);
             return;
         }
@@ -515,6 +514,8 @@ public class Minimap : MonoBehaviour
             {
                 Vector2 at = ToMap(p.pos, Center, 0f, k) + new Vector2(0f, -20f);
                 if (Mathf.Abs(at.x) > half - 60f || Mathf.Abs(at.y) > half - 14f) continue;
+                float reach = Loc.Display(Loc.Pick(p.nameEn, p.nameAr)).Length * 4f + 12f;
+                if (OnIcon(at, reach)) { at.y += 40f; if (OnIcon(at, reach)) continue; }   // above its dot when a lettered dot stands under it
                 bool crowded = false;   // two names on each other are no names: the first one stays
                 for (int i = 0; i < used && !crowded; i++)
                 {
@@ -538,6 +539,17 @@ public class Minimap : MonoBehaviour
                 t.gameObject.SetActive(true);
             }
         for (int i = used; i < names.Count; i++) names[i].gameObject.SetActive(false);
+    }
+
+    /// <summary>Is a dot of the big map (not a name) under a line of text at this place?</summary>
+    private bool OnIcon(Vector2 at, float reach)
+    {
+        for (int i = 0; i < fullIcons.childCount; i++)
+        {
+            var c = fullIcons.GetChild(i) as RectTransform; if (c == null || !c.gameObject.activeSelf || c.childCount == 0) continue;   // only lettered dots
+            Vector2 q = c.anchoredPosition; if (Mathf.Abs(q.x - at.x) < reach && Mathf.Abs(q.y - at.y) < 19f) return true;
+        }
+        return false;
     }
 
     /// <summary>GPS route (GpsRoute) as dots every ~9 px along the polyline, clipped to the map.</summary>

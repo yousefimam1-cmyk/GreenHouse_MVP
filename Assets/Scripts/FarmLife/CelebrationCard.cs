@@ -4,12 +4,17 @@ using UnityEngine;
 
 /// <summary>
 /// Non-blocking celebration card at the top of the screen (level up, mastery star, heart event, festival, daily gift).
-/// Cards queue up and each stays ~6 s (unscaled time); it never takes input, so play goes on underneath.
+/// Two short lines (a name, what it brings): the long story is in the Farm life journal. Cards queue up and each stays
+/// ~5 s (unscaled time), after the day card and before the messages; it never takes input, so play goes on underneath.
 /// </summary>
 public class CelebrationCard : MonoBehaviour
 {
     public static CelebrationCard Instance { get; private set; }
-    public const float Seconds = 6f;
+    public const float Seconds = 5f;
+    /// <summary>A card is on the screen.</summary>
+    public static bool Showing => Instance != null && Instance.left > 0f && Instance.canvas != null && Instance.canvas.enabled && Instance.canvas.gameObject.activeSelf;
+    /// <summary>Words on it now.</summary>
+    public static int Words => Showing ? HudText.Words(Instance.text.text) : 0;
 
     private class Item { public string title, body, footer; }
     private readonly Queue<Item> queue = new Queue<Item>();
@@ -48,7 +53,7 @@ public class CelebrationCard : MonoBehaviour
     {
         if (canvas != null) return;
         canvas = MenuKit.Canvas("Celebration Card UI", transform, 70);
-        var panel = MenuKit.Panel("Card", canvas.transform, 780f);
+        var panel = MenuKit.Panel("Card", canvas.transform, 520f);
         panel.GetComponent<UnityEngine.UI.Image>().raycastTarget = false;
         panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 1f);
         TopStack.Add(panel, 1);
@@ -64,8 +69,8 @@ public class CelebrationCard : MonoBehaviour
         Current = it.title + "\n" + it.body + (string.IsNullOrEmpty(it.footer) ? "" : "\n" + it.footer);
         Loc.ApplyFont(text);
         text.alignment = Loc.IsArabic ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
-        text.text = "<size=125%><color=#FFC94A><b>" + Loc.Display(it.title) + "</b></color></size>\n" + Loc.Display(it.body)
-                  + (string.IsNullOrEmpty(it.footer) ? "" : "\n<size=80%><color=#D8CDB8>" + Glyphs.Apply(Loc.Display(it.footer)) + "</color></size>");
+        string body = HudText.Short(Loc.Display(it.body), 7);
+        text.text = "<size=112%><color=" + UiTheme.AccentHex + "><b>" + HudText.Short(Loc.Display(it.title), 5) + "</b></color></size>" + (body == "" ? "" : "\n" + body);
         canvas.gameObject.SetActive(true);
         left = Seconds;
     }
@@ -73,7 +78,7 @@ public class CelebrationCard : MonoBehaviour
     private void Update()
     {
         if (left <= 0f) return;
-        bool covered = UIManager.Instance != null && UIManager.Instance.IsUIOpened;   // waits behind an open panel instead of lying over its title
+        bool covered = (UIManager.Instance != null && UIManager.Instance.IsUIOpened) || (DaySummary.Instance != null && DaySummary.Instance.IsOpen);   // waits behind an open panel instead of lying over its title
         if (canvas != null && canvas.enabled == covered) canvas.enabled = !covered;
         if (covered) return;
         left -= Time.unscaledDeltaTime;

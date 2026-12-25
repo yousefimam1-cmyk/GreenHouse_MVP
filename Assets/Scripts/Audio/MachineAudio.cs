@@ -117,7 +117,7 @@ public class MachineAudio : MonoBehaviour
                 cls = EngineClass.Of(v);
                 for (int i = 0; i < 7; i++) { engine[i].s.Stop(); engine[i].gain = 0f; engine[i].clip = null; }
                 wasOn = v.Drive.EngineOn; wasStarting = false; wasShifting = false;
-                var t0 = v as Tractor; if (t0 != null) { wasLowered = t0.ImplementLowered; lastImplement = t0.ActiveImplement; }
+                var t0 = v as Tractor; wasDown = true; if (t0 != null) { wasLowered = t0.ImplementLowered; lastImplement = t0.ActiveImplement; }
                 Event("door", cls.open ? 0f : 0.5f);
             }
         }
@@ -188,12 +188,14 @@ public class MachineAudio : MonoBehaviour
         if (t != null)
         {
             if (t.ActiveImplement != Implement.None && t.ActiveImplement == lastImplement && t.ImplementLowered != wasLowered) Event("hydraulic", 0.6f);
+            Landed(t.ActiveImplement != Implement.None && t.ToolDown);
             wasLowered = t.ImplementLowered; lastImplement = t.ActiveImplement;
             if (t.Working) { loop = WorkLoop(t.ActiveImplement); g = Mathf.Clamp01((kmh - 0.5f) / 4.5f); grain = t.ActiveImplement == Implement.Harvester; }
         }
         else if (c != null)
         {
             if (c.HeaderDown != wasLowered) Event("hydraulic", 0.6f);
+            Landed(c.HeaderReady);
             wasLowered = c.HeaderDown;
             if (c.Running > 0.02f) { loop = "work_thresh"; g = Mathf.Clamp01(c.Running); grain = c.HeaderDown && kmh > 1f; }
         }
@@ -203,9 +205,13 @@ public class MachineAudio : MonoBehaviour
         Set(extra, "grain_flow", on && grain ? 0.3f : 0f, 1f, dt, 0.8f);
     }
 
+    private bool wasDown;
+    /// <summary>The tool settles on the ground: a dull knock at the end of the hydraulics' hiss.</summary>
+    private void Landed(bool down) { if (down && !wasDown) Event("hit_metal", 0.3f); wasDown = down; }
+
     private void OnImplement(Tractor t)
     {
-        if (t != last) return;
+        if (t != last || t.ActiveImplement == lastImplement) return;   // lowered, raised, folded: StepWork gives that its own sound
         lastImplement = t.ActiveImplement; wasLowered = t.ImplementLowered;
         Event("hitch_clank", 0.7f);
     }

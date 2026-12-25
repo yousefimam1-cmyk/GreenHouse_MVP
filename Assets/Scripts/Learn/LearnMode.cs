@@ -11,17 +11,16 @@ using UnityEngine;
 /// Resources/Data/Learn/*.json in English and Saudi Arabic. Cards unlock while playing (card.unlock = start,
 /// wellStarted, fieldPlanted, harvestField, harvestGreenhouse, animal, animal:&lt;id&gt;, heatwave, day:N, dates,
 /// villager:neighbour, sponsor). Each card has a 3-question quiz; 2+ right answers pass and pay a small reward once.
-/// The panel also holds the analytics opt-in (0). Saved under mazraa.learn.*.
+/// It is a page of the farm menu. Saved under mazraa.learn.*.
 /// </summary>
 [MazraaSystem(68)]
 public class LearnMode : MonoBehaviour
 {
     public static LearnMode Instance;
-    public CozyPanel Panel { get; private set; }
+    public PagePanel Panel { get; private set; }
     public readonly List<LearnCard> Cards = new List<LearnCard>();
 
     private HashSet<string> unlocked, passed;
-    private int selected;
     private LearnCard quizCard;
     private int quizStep, quizRight;
     private Func<string> lastResult;   // re-translated on each refresh
@@ -43,7 +42,7 @@ public class LearnMode : MonoBehaviour
 
     private void Start()
     {
-        Panel = new CozyPanel(transform, "Learn UI", 900f);
+        Panel = new PagePanel(FarmInfoScreen.Page.Learn, PlainText);
         GameEvents.WellStarted += OnWell;
         FieldEvents.Planted += OnPlanted;
         FieldEvents.Harvested += OnFieldHarvest;
@@ -55,7 +54,6 @@ public class LearnMode : MonoBehaviour
         WorldClock.DayStarted += OnDay;
         SponsorManager.Purchased += OnSponsor;
         GameEvents.NewGameStarted += OnNewGame;
-        Loc.OnLanguageChanged += Refresh;
         OnDay(CozyFx.Today);
     }
 
@@ -72,11 +70,10 @@ public class LearnMode : MonoBehaviour
         WorldClock.DayStarted -= OnDay;
         SponsorManager.Purchased -= OnSponsor;
         GameEvents.NewGameStarted -= OnNewGame;
-        Loc.OnLanguageChanged -= Refresh;
         if (Instance == this) Instance = null;
     }
 
-    private void OnNewGame() { boughtCards.Clear(); quizCard = null; selected = 0; LoadState(); CozyAnalytics.WriteOptIn(); Refresh(); }
+    private void OnNewGame() { boughtCards.Clear(); quizCard = null; LoadState(); CozyAnalytics.WriteOptIn(); }
 
     private void OnWell(WellController w) => Trigger("wellStarted");
     private void OnPlanted(FarmField p, string crop) => Trigger("fieldPlanted");
@@ -100,7 +97,6 @@ public class LearnMode : MonoBehaviour
         foreach (var c in boughtCards) if (!passed.Contains(c)) unlocked.Remove(c);
         boughtCards.Clear();
         CozyFx.SaveSet("mazraa.learn.unlocked", unlocked);
-        Refresh();
     }
     private void OnDay(int day)
     {
@@ -121,7 +117,6 @@ public class LearnMode : MonoBehaviour
         if (!unlocked.Add(c.id)) return;
         CozyFx.SaveSet("mazraa.learn.unlocked", unlocked);
         CozyFx.Alert(Loc.Display(Loc.Raw("New learn card") + ": " + Title(c) + "  (K)"));
-        Refresh();
     }
 
     public bool IsUnlocked(string id) => unlocked.Contains(id);
@@ -141,7 +136,6 @@ public class LearnMode : MonoBehaviour
         var c = Cards.Find(x => x.id == id);
         if (c == null || !IsUnlocked(id) || c.quiz == null || c.quiz.Length == 0) return false;
         quizCard = c; quizStep = 0; quizRight = 0; lastResult = null;
-        Refresh();
         return true;
     }
 
@@ -155,7 +149,6 @@ public class LearnMode : MonoBehaviour
         lastResult = () => right ? Loc.Raw("Correct!") : Loc.Raw("Not quite. The answer was") + ": " + A(q)[Mathf.Clamp(q.correct, 0, A(q).Length - 1)];
         quizStep++;
         if (quizStep >= quizCard.quiz.Length) FinishQuiz();
-        Refresh();
         return right;
     }
 
@@ -182,56 +175,60 @@ public class LearnMode : MonoBehaviour
     private void Update()
     {
         if (Panel == null) return;
-        if (!Panel.IsOpen)
-        {
-            if (CozyKeys.Free && CozyKeys.Down("k")) Open();
-            return;
-        }
-        if (Panel.CloseRequested || (CozyKeys.Down("k") && Time.frameCount != Panel.OpenedFrame)) { quizCard = null; Panel.Close(); return; }
-        if (quizCard != null)
-        {
-            int d = CozyKeys.Digit();
-            if (d > 0 && d <= quizCard.quiz[quizStep].aEn.Length) Answer(d);
-            return;
-        }
-        int v = MenuNav.Vertical();   // arrows, D-pad, stick
-        if (v < 0) { selected = (selected + Cards.Count - 1) % Mathf.Max(1, Cards.Count); Refresh(); }
-        if (v > 0) { selected = (selected + 1) % Mathf.Max(1, Cards.Count); Refresh(); }
-        if (v == 0 && CozyKeys.Down(GameInput.UsingGamepad ? "e" : "1") && selected < Cards.Count) StartQuiz(Cards[selected].id);
-        if (CozyKeys.Down("0")) { CozyAnalytics.SetOptIn(!CozyAnalytics.OptIn); Refresh(); }
+        if (!Panel.IsOpen) { if (CozyKeys.Free && CozyKeys.Down("k")) Open(); return; }
+        if (CozyKeys.Down("k")) { Panel.Close(); return; }
+        if (quizCard == null) return;
+        int d = MenuNav.Digit() + 1;
+        if (d > 0 && d <= quizCard.quiz[quizStep].aEn.Length) Answer(d);
     }
 
-    public void Open() { Panel.Open(); Refresh(); }
+    public void Open() => Panel.Open();
+    public void StopQuiz() { quizCard = null; lastResult = null; }
 
-    private void Refresh()
+    /// <summary>Rows of the page: the cards, or the answers of the question.</summary>
+    public int RowCount => quizCard != null ? quizCard.quiz[quizStep].aEn.Length : Cards.Count;
+
+    /// <summary>Enter on a row: start the questions of the card, or give this answer.</summary>
+    public void Act(int row)
     {
-        if (Panel == null || !Panel.IsOpen) return;
+        if (quizCard != null) Answer(row + 1);
+        else if (row >= 0 && row < Cards.Count) StartQuiz(Cards[row].id);
+    }
+
+    /// <summary>The page of the menu: the cards with their state and beside them the text; in a quiz the answers and the question.</summary>
+    public void Table(TablePage t, int sel)
+    {
+        if (quizCard != null)
+        {
+            var q = quizCard.quiz[quizStep]; var ans = A(q);
+            t.widths = new[] { 1f }; for (int i = 0; i < ans.Length; i++) PageTables.Row(t, "", i == 0 ? "medal_gold" : i == 1 ? "medal_silver" : "medal_bronze", Loc.Display(ans[i]));
+            t.detail = new TableDetail { eyebrow = Loc.Display(Loc.Raw("Question") + " " + (quizStep + 1) + " / " + quizCard.quiz.Length), title = Loc.Display(Title(quizCard)), words = Loc.Display(Q(q)) + (lastResult != null ? "\n\n" + Loc.Display(lastResult()) : ""), actions = new[] { UiText.T("Answer") } };
+            return;
+        }
+        PageTables.Cols(t, new[] { 4f, 2f }, "Card", "Quiz");
+        foreach (var c in Cards) { bool on = IsUnlocked(c.id); PageTables.Row(t, "", on ? "journal" : "lock", on ? Loc.Display(Title(c)) : UiText.T("Not found yet"), !on ? "" : IsPassed(c.id) ? PageTables.Cell(UiText.T("Passed"), UiTheme.Good) : UiText.T("New")).dim = !on; }
+        if (sel < 0 || sel >= Cards.Count) return;
+        var pick = Cards[sel]; bool open = IsUnlocked(pick.id);
+        t.detail = new TableDetail { icon = open ? "journal" : "lock", title = open ? Loc.Display(Title(pick)) : UiText.T("Not found yet"), words = (lastResult != null ? Loc.Display(lastResult()) + "\n\n" : "") + (open ? Loc.Display(Text(pick)) : UiText.T("Keep farming to find this card")) };
+        if (open && pick.quiz != null && pick.quiz.Length > 0) t.detail.actions = new[] { UiText.T("Start the quiz") };
+    }
+
+    private string PlainText()
+    {
         var lines = new List<string>();
+        if (lastResult != null) lines.Add(lastResult());
         if (quizCard != null)
         {
             var q = quizCard.quiz[quizStep];
-            if (lastResult != null) lines.Add(lastResult());
+            lines.Insert(0, Loc.Raw("Quiz") + " - " + Title(quizCard));
             lines.Add(Loc.Raw("Question") + " " + (quizStep + 1) + "/" + quizCard.quiz.Length + ": " + Q(q));
-            var ans = A(q);
-            for (int i = 0; i < ans.Length; i++) lines.Add((i + 1) + ")  " + ans[i]);
-            Panel.Show(Loc.Raw("Quiz") + " - " + Title(quizCard), lines, Loc.Raw("[1-3] answer   [K/Esc] close"));
-            return;
+            foreach (var a in A(q)) lines.Add(a);
         }
-        if (lastResult != null) lines.Add(lastResult());
-        for (int i = 0; i < Cards.Count; i++)
+        else
         {
-            var c = Cards[i];
-            string mark = i == selected ? "> " : "   ";
-            string state = !IsUnlocked(c.id) ? Loc.Raw("locked - keep farming") : IsPassed(c.id) ? Loc.Raw("quiz passed") : Loc.Raw("new");
-            lines.Add(mark + (IsUnlocked(c.id) ? Title(c) : "???") + "  (" + state + ")");
+            lines.Insert(0, Loc.Raw("Learn") + "  " + UnlockedCount + "/" + Cards.Count);
+            foreach (var c in Cards) if (IsUnlocked(c.id)) lines.Add(Title(c) + "\n" + Text(c));
         }
-        if (selected < Cards.Count && IsUnlocked(Cards[selected].id))
-        {
-            lines.Add("");
-            foreach (var para in Text(Cards[selected]).Split('\n')) lines.Add(para);
-        }
-        lines.Add("");
-        lines.Add("0  " + Loc.Raw("Share play stats (saved only on this computer)") + ": " + Loc.Raw(CozyAnalytics.OptIn ? "On" : "Off"));
-        Panel.Show(Loc.Raw("Learn") + "  " + UnlockedCount + "/" + Cards.Count, lines, GameInput.UsingGamepad ? Loc.Raw("[Up/Down] card   [1] quiz   [0] stats   [K/Esc] close").Replace("[1]", "[" + KeyPrompt.Plain(Glyphs.PadLabel(Glyphs.Pad.South)) + "]") : Loc.Raw("[Up/Down] card   [1] quiz   [0] stats   [K/Esc] close"));
+        return string.Join("\n", lines.ToArray());
     }
 }

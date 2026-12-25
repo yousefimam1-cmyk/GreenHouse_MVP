@@ -4,17 +4,16 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// One art card of the shop and the storage page (docs/ux/DESIGN.md): a dusk-sky art window with the item's icon as a
-/// silhouette, then a title, one line and a price / amount line. Built in code, placed by its owner. The art window is
-/// the kit sprite "art_dusk" (flat terracotta when the kit is missing); a rendered thumbnail of the real model can
-/// replace the icon later without touching the layout.
+/// One big card of the shop and the store: a large picture of the thing itself (rendered from the game's own models,
+/// Resources/UI/Items, made by Tools/blender/build_item_pictures.py) on a warm plate, its name, its price, and a small
+/// badge with how many you have. Things without a model show their icon. Built in code, placed by its owner.
 /// </summary>
 public class ItemCard
 {
     public RectTransform root;
-    public Image bg, art, icon;
-    public TextMeshProUGUI title, line, price;
-    public const float ArtShare = 0.46f;
+    public Image bg, art, icon, badge, plate, glow, ring, under;
+    public TextMeshProUGUI title, price, count;
+    public const float ArtShare = 0.66f;
 
     public static ItemCard Create(Transform parent, string name, Vector2 size, Action onClick)
     {
@@ -22,52 +21,123 @@ public class ItemCard
         c.root = MenuKit.Rect(name, parent, typeof(Image), typeof(MenuClick));
         c.root.sizeDelta = size;
         c.bg = c.root.GetComponent<Image>();
-        c.bg.color = UiTheme.Row; c.bg.raycastTarget = true;
+        UiKit.Plate(c.bg, UiTheme.Row); c.bg.raycastTarget = true;
         c.root.GetComponent<MenuClick>().onClick = onClick;
-
-        var art = MenuKit.Rect("Art", c.root, typeof(Image));
-        art.anchorMin = new Vector2(0f, 1f - ArtShare); art.anchorMax = Vector2.one; art.offsetMin = new Vector2(3f, 0f); art.offsetMax = new Vector2(-3f, -3f);
-        c.art = art.GetComponent<Image>(); c.art.raycastTarget = false;
-        var dusk = UiKit.Kit("art_dusk");
-        if (dusk != null) { c.art.sprite = dusk; c.art.color = Color.white; } else c.art.color = new Color(0.91f, 0.41f, 0.29f);
-        c.icon = UiKit.IconImage(art, "", size.y * ArtShare * 0.72f, UiTheme.Ink);
-        var irt = (RectTransform)c.icon.transform;
-        irt.anchorMin = irt.anchorMax = new Vector2(0.5f, 0.2f); irt.pivot = new Vector2(0.5f, 0f); irt.anchoredPosition = Vector2.zero;   // stands on the field strip
-
-        float textTop = 1f - ArtShare;
-        c.title = Line(c.root, "Title", UiTheme.Body, UiTheme.Text, textTop - 0.22f, textTop - 0.01f);
-        c.title.textWrappingMode = TextWrappingModes.Normal;   // a long name takes two lines
-        c.line = Line(c.root, "Line", UiTheme.Small, UiTheme.TextDim, textTop - 0.39f, textTop - 0.22f);
-        c.line.textWrappingMode = TextWrappingModes.Normal;
-        c.price = Line(c.root, "Price", UiTheme.Lead, UiTheme.Accent, 0.01f, textTop - 0.39f);
+        c.plate = UiKit.Plate(c.root, "Plate", UiTheme.Raised); var prt = c.plate.rectTransform; prt.anchorMin = new Vector2(0f, 1f - ArtShare); prt.anchorMax = Vector2.one; prt.offsetMin = prt.offsetMax = Vector2.zero;
+        c.glow = MenuKit.Rect("Glow", c.root, typeof(Image)).GetComponent<Image>(); c.glow.raycastTarget = false; c.glow.sprite = UiKit.Kit("glow"); c.glow.color = new Color(1f, 1f, 1f, 0.09f); c.glow.enabled = c.glow.sprite != null;
+        var grt = c.glow.rectTransform; grt.anchorMin = new Vector2(0.05f, 1f - ArtShare); grt.anchorMax = new Vector2(0.95f, 1f); grt.offsetMin = grt.offsetMax = Vector2.zero;
+        c.art = ArtImage(c.root, "Art");
+        var art = c.art.rectTransform; art.anchorMin = new Vector2(0f, 1f - ArtShare); art.anchorMax = Vector2.one; art.offsetMin = new Vector2(10f, 0f); art.offsetMax = new Vector2(-10f, -8f);
+        c.icon = UiKit.IconImage(c.root, "", 96f, UiTheme.TextDim);
+        var irt = c.icon.rectTransform; irt.anchorMin = new Vector2(0f, 1f - ArtShare); irt.anchorMax = Vector2.one; irt.offsetMin = new Vector2(40f, 12f); irt.offsetMax = new Vector2(-40f, -26f);
+        float top = 1f - ArtShare;
+        c.title = Line(c.root, "Title", UiTheme.Lead, UiTheme.Text, top * 0.5f, top);
+        c.price = Line(c.root, "Price", UiTheme.Body, UiTheme.Accent, 0.03f, top * 0.5f);
+        c.title.fontStyle = c.price.fontStyle = FontStyles.Bold;
+        var b = MenuKit.Rect("Badge", c.root, typeof(Image)); c.badge = b.GetComponent<Image>(); c.badge.raycastTarget = false; UiKit.Plate(c.badge, new Color(UiTheme.Ink.r, UiTheme.Ink.g, UiTheme.Ink.b, 0.75f));
+        c.count = MenuKit.Text(b, UiTheme.Small, UiTheme.Text, "Count"); c.count.textWrappingMode = TextWrappingModes.NoWrap; c.count.alignment = TextAlignmentOptions.Center; MenuKit.Stretch(c.count.rectTransform);
+        c.ring = UiKit.Ring(c.root);
         return c;
     }
+
+    /// <summary>A low card (a kind of the shop): the picture on the reading side, the name beside it.</summary>
+    public void Side() { price.gameObject.SetActive(false); plate.enabled = false; glow.enabled = false; under = MenuKit.Rect("Under", root, typeof(Image)).GetComponent<Image>(); under.raycastTarget = false; under.color = UiTheme.Accent; Under(false); }
+    public void PlaceSide(float w, float h, bool rtl)
+    {
+        float pic = Mathf.Min(h * 1.25f, w * 0.5f);
+        MenuTable.Place(art.rectTransform, 10f, 8f, pic - 12f, h - 16f, w, rtl); float s = Mathf.Min(56f, h * 0.5f); MenuTable.Place(icon.rectTransform, (pic - s) * 0.5f + 4f, (h - s) * 0.5f, s, s, w, rtl);
+        MenuTable.Place(title.rectTransform, pic + 8f, 0f, w - pic - 20f, h, w, rtl);
+        MenuTable.Place(under.rectTransform, 0f, h - 3f, w, 3f, w, rtl);
+    }
+    /// <summary>The open kind while the focus is on its things.</summary>
+    public void Under(bool on) { if (under != null && under.gameObject.activeSelf != on) under.gameObject.SetActive(on); }
 
     private static TextMeshProUGUI Line(Transform parent, string name, float size, Color color, float y0, float y1)
     {
         var t = MenuKit.Text(parent, size, color, name);
         var rt = (RectTransform)t.transform;
-        rt.anchorMin = new Vector2(0f, y0); rt.anchorMax = new Vector2(1f, y1); rt.offsetMin = new Vector2(16f, 0f); rt.offsetMax = new Vector2(-16f, 0f);
+        rt.anchorMin = new Vector2(0f, y0); rt.anchorMax = new Vector2(1f, y1); rt.offsetMin = new Vector2(14f, 0f); rt.offsetMax = new Vector2(-14f, 0f);
         t.textWrappingMode = TextWrappingModes.NoWrap;
-        t.enableAutoSizing = true; t.fontSizeMin = UiTheme.Caption - 1f; t.fontSizeMax = size; t.overflowMode = TextOverflowModes.Ellipsis;   // long names shrink a little, then end in dots
+        t.enableAutoSizing = true; t.fontSizeMin = UiTheme.Caption; t.fontSizeMax = size; t.overflowMode = TextOverflowModes.Ellipsis;
         return t;
     }
 
-    /// <summary>Fill the card. Texts are already translated and shaped; dim = cannot be bought / empty.</summary>
-    public void Set(string iconName, string titleText, string lineText, string priceText, bool selected, bool dim)
+    /// <summary>Fill the card. Texts are already translated and shaped; dim = cannot be bought / empty; have = the badge ("" = none).</summary>
+    public void Set(string id, string iconName, string titleText, string priceText, string have, bool selected, bool dim)
     {
         bool rtl = Loc.IsArabic;
-        UiKit.SetIcon(icon, iconName, UiTheme.Ink);
-        foreach (var t in new[] { title, line, price })
+        Picture(art, icon, id, iconName, dim ? UiTheme.TextMuted : UiTheme.TextDim, dim);
+        foreach (var t in new[] { title, price, count }) Loc.ApplyFont(t);
+        title.alignment = price.alignment = rtl ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft;
+        title.text = titleText; price.text = priceText;
+        bool hc = GameSettings.HighContrast;
+        title.color = hc && selected ? Color.black : dim && !selected ? UiTheme.TextMuted : UiTheme.Text;
+        price.color = hc && selected ? Color.black : dim ? UiTheme.TextMuted : UiTheme.Accent;
+        UiKit.Plate(bg, hc ? (selected ? MenuKit.RowSelectedHighContrast : MenuKit.RowHighContrast) : selected ? UiTheme.Raised : UiTheme.Row);
+        if (ring.gameObject.activeSelf != selected) ring.gameObject.SetActive(selected);
+        bool b = !string.IsNullOrEmpty(have);
+        if (badge.gameObject.activeSelf != b) badge.gameObject.SetActive(b);
+        if (!b) return;
+        count.text = have;
+        var r = badge.rectTransform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(rtl ? 0f : 1f, 1f); r.anchoredPosition = new Vector2(rtl ? 8f : -8f, -8f);
+        r.sizeDelta = new Vector2(Mathf.Max(44f, count.GetPreferredValues(have).x + 20f), 34f);
+    }
+
+    // ---------------------------------------------------------------- pictures of the things themselves
+
+    private static readonly System.Collections.Generic.Dictionary<string, Sprite> pictures = new System.Collections.Generic.Dictionary<string, Sprite>();
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetPictures() => pictures.Clear();
+
+    // id (without seed_, sapling_, craft_ ...) -> picture, where they differ
+    private static readonly System.Collections.Generic.Dictionary<string, string> Same = new System.Collections.Generic.Dictionary<string, string>
+    {
+        { "vegetables", "crates" }, { "crops", "crates" }, { "watermelon", "watermelon" }, { "field_tomato", "tomato" }, { "corn", "maize" }, { "alfalfa", "berseem" }, { "clover", "berseem" }, { "barley", "wheat" }, { "sorghum", "maize" }, { "millet", "wheat" }, { "melon", "watermelon" },
+        { "feed", "sacks" }, { "flour", "sacks" }, { "straw", "straw" }, { "hay", "straw" }, { "soil_mulch", "straw" }, { "silage", "straw" }, { "white_rice", "rice" }, { "cotton_lint", "cotton" },
+        { "palm_sukkari", "palm" }, { "palm_khalas", "palm" }, { "palm_ajwa", "palm" }, { "dates", "palm" }, { "dates_sukkari", "palm" }, { "dates_khalas", "palm" }, { "dates_ajwa", "palm" }, { "dates_zaghloul", "palm" }, { "lemon", "citrus" }, { "orange", "citrus" }, { "lemons", "citrus" }, { "packed_dates", "crates" },
+        { "fence", "fence" }, { "decor_fence", "fence" }, { "decor_majlis", "tent" }, { "fl_bench", "bench" }, { "fl_zir", "jars" }, { "clay_jar", "jars" }, { "decor_pot", "jars" }, { "fl_dovecote", "pigeon_tower" }, { "dovecote", "pigeon_tower" }, { "pigeon_pair", "pigeon" }, { "squab", "pigeon" },
+        { "vehicle_tractor", "farm_tractor" }, { "vehicle_truck", "farm_pickup" }, { "capacity", "farm_pickup" }, { "sedan_old", "sedan" }, { "sedan_family", "sedan" }, { "taxi", "sedan" }, { "hatchback", "sedan" }, { "school_bus", "microbus" },
+        { "util_diesel", "jerrycan" }, { "util_generator", "generator" }, { "util_solar", "solar" }, { "sp_solar", "solar" }, { "util_tank", "watertank" }, { "util_biogas", "biogas" }, { "util_deepwell", "well" }, { "util_tanker", "water_tanker" }, { "project_n_well", "well" }, { "project_house", "house" },
+        { "worker_herder", "goat" }, { "worker_driver", "farm_pickup" }, { "wood", "log" }, { "palm_trunk", "log" }, { "stone", "stone" }, { "gravel", "stone" }, { "tilapia", "fish" }, { "sp_wheat_pack", "wheat" }, { "sp_melon_pack", "watermelon" }, { "basket", "crates" }, { "rice_sack", "sacks" }, { "proc_dates", "crates" },
+        { "tractor_ballast", "farm_tractor" }, { "Harvester", "combine" }, { "harvester", "combine" }, { "leaseland", "" },
+    };
+
+    /// <summary>The picture of a shop item, good, animal, vehicle or crop, or null when there is no model of it.</summary>
+    public static Sprite PictureOf(string id)
+    {
+        if (string.IsNullOrEmpty(id)) return null;
+        Sprite s;
+        if (pictures.TryGetValue(id, out s)) return s;
+        string n = id, to;
+        for (int k = 0; k < 3; k++)
         {
-            Loc.ApplyFont(t);
-            t.alignment = rtl ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft;
+            if (Same.TryGetValue(n, out to)) { n = to; break; }
+            string cut = null; foreach (string p in new[] { "seed_", "sapling_", "craft_", "pantry_", "lease_", "vehicle_", "implement_", "fish_" }) if (n.StartsWith(p)) { cut = n.Substring(p.Length); break; }
+            if (cut == null) break;
+            n = cut;
         }
-        title.text = titleText; line.text = lineText; price.text = priceText;
-        title.color = dim ? UiTheme.TextMuted : UiTheme.Text;
-        price.color = dim ? UiTheme.Bad : UiTheme.Accent;
-        art.color = dim ? new Color(0.55f, 0.5f, 0.5f, 0.7f) : Color.white;
-        bg.color = selected ? new Color(UiTheme.Accent.r, UiTheme.Accent.g, UiTheme.Accent.b, 0.32f) : UiTheme.Row;
+        n = n.ToLowerInvariant();
+        var tex = n == "" ? null : Resources.Load<Texture2D>("UI/Items/" + n);
+        s = tex == null ? null : Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+        if (s != null) s.name = "UI/Items/" + n;
+        pictures[id] = s;
+        return s;
+    }
+
+    public static Image ArtImage(Transform parent, string name)
+    {
+        var img = MenuKit.Rect(name, parent, typeof(Image)).GetComponent<Image>();
+        img.raycastTarget = false; img.preserveAspect = true; img.enabled = false;
+        return img;
+    }
+
+    /// <summary>Show the thing itself, or its icon when there is no picture of it.</summary>
+    public static void Picture(Image art, Image icon, string id, string iconName, Color tint, bool dim)
+    {
+        var s = PictureOf(id);
+        art.enabled = s != null;
+        if (s != null) { art.sprite = s; art.color = dim ? new Color(0.62f, 0.6f, 0.58f, 0.8f) : Color.white; if (icon != null) icon.enabled = false; }
+        else if (icon != null) UiKit.SetIcon(icon, string.IsNullOrEmpty(iconName) ? IconFor(id) : iconName, tint);
     }
 
     // shop item or good -> its picture (tests: nothing in the shop falls back to the star)
@@ -109,6 +179,11 @@ public class ItemCard
         if (string.IsNullOrEmpty(id)) return "coins";
         if (Icons.TryGetValue(id, out string own)) return own;
         if (id.StartsWith("craft_") || id.StartsWith("pantry_") || id.StartsWith("lease_")) { string part = IconFor(id.Substring(id.IndexOf('_') + 1)); if (part != "star") return part; }
+        if (id.StartsWith("lease_")) id = id.Substring(6).ToLowerInvariant();
+        if (id.StartsWith("leaseland_")) return "poi_field";
+        if (id == "spreader" || id == "sprayer") return "implement_sprayer";
+        if (id == "plow" || id == "seeder" || id == "cultivator") return "implement_" + id;
+        if (id == "roller" || id == "mulcher" || id == "mower" || id == "baler" || id == "stonepicker") return "implement_cultivator";
         if (id == "water") return "water";
         if (id == "capacity") return "vehicle_pickup";
         if (id == "growth") return "season";

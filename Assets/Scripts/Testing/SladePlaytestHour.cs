@@ -202,7 +202,7 @@ public partial class SladePlaytest
 
     private IEnumerator BuyLikeAPerson(params string[] idParts)
     {
-        yield return OnFoot(); var shop = ShopUI.Instance; yield return Use(Nearest<ShopStall>(Body.position), "farm shop"); Need(shop != null && shop.IsOpen, "the shop did not open"); yield return Real(0.3f);
+        yield return OnFoot(); var shop = ShopUI.Instance; yield return Use(Nearest<ShopStall>(Body.position), "farm shop"); Need(shop != null && shop.IsOpen, "the shop did not open"); yield return Real(0.3f); if (shop.Choosing) yield return Tap(Key.Enter, 0.3f);
         var eco = EconomyManager.Instance;
         for (int p = 0; p < shop.PageCount; p++)
         {
@@ -210,12 +210,12 @@ public partial class SladePlaytest
             for (int i = 0; i < ids.Count; i++)
             {
                 if (!Array.Exists(idParts, x => ids[i].ToLowerInvariant().Contains(x))) continue;
-                for (int n = 0; n < 12 && shop.SelectedRow != i; n++) yield return Press(Key.DownArrow);
+                for (int n = 0; n < 12 && shop.SelectedRow != i; n++) yield return Press(shop.SelectedRow < i != Loc.IsArabic ? Key.RightArrow : Key.LeftArrow);
                 int m0 = Money; float t0 = Time.realtimeSinceStartup; Hold(Key.Enter, true); while (Money == m0 && Time.realtimeSinceStartup - t0 < 1.5f) yield return null; Hold(Key.Enter, false); yield return Real(0.3f);
                 if (Money < m0) { Note(Clock + ": bought " + ids[i] + " for " + (m0 - Money)); yield return CloseAll(); yield break; }
                 trouble = ids[i] + " cannot be bought with " + Money;
             }
-            yield return Tap(Key.RightArrow, 0.2f);
+            yield return Tap(Key.PageDown, 0.2f);
         }
         yield return CloseAll(); Fail("could not buy " + string.Join("/", idParts) + ": " + trouble);
     }

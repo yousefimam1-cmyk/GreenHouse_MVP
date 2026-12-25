@@ -20,7 +20,7 @@ public class WorldMap : MonoBehaviour
     public WorldPoi WaypointPoi { get; private set; }
     public int Selected { get; private set; }
     public bool PanelVisible => panel != null && panel.gameObject.activeSelf;
-    public string ListText => listText != null ? listText.text : "";
+    public string ListText { get { var sb = new StringBuilder(); foreach (var c in cardsNow) sb.Append(c.title).Append(" ").Append(c.sub).Append("\n"); return sb.ToString(); } }
 
     public static int FeeBase => Prices.Cost(20);
     public static float FeePerMetre => 0.05f * Prices.Money.cost;
@@ -28,7 +28,6 @@ public class WorldMap : MonoBehaviour
 
     private Canvas canvas;
     private RectTransform panel;
-    private TextMeshProUGUI listText, hintText;
     private GameObject marker;
     private TextMeshPro markerText;
     private float listTimer;
@@ -174,25 +173,22 @@ public class WorldMap : MonoBehaviour
 
     private void BuildUI()
     {
-        canvas = MenuKit.Canvas("World Map UI", transform, 42);
-        panel = MenuKit.Rect("Places", canvas.transform, typeof(UnityEngine.UI.Image));
-        panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0f, 0.5f);
-        panel.anchoredPosition = new Vector2(24f, 0f);
-        panel.sizeDelta = new Vector2(ListW, 860f);
-        var bg = panel.GetComponent<UnityEngine.UI.Image>();
-        if (!UiKit.Sliced(bg, "panel")) bg.color = MenuKit.PanelColor;
-        listText = MenuKit.Text(panel, UiTheme.Heading, UiTheme.Text, "List");
-        var lr = listText.rectTransform;
-        lr.anchorMin = new Vector2(0f, 1f); lr.anchorMax = new Vector2(1f, 1f); lr.pivot = new Vector2(0.5f, 1f); lr.sizeDelta = new Vector2(-56f, 44f); lr.anchoredPosition = new Vector2(0f, -26f);
-        rows = new RowCards(panel, "Place cards", ListW - 48f, RowH);
-        rows.root.anchorMin = rows.root.anchorMax = rows.root.pivot = new Vector2(0.5f, 1f); rows.root.anchoredPosition = new Vector2(0f, -78f);
+        canvas = MenuKit.Canvas("World Map UI", transform, 42);   // until the map's own page is there
+        panel = MenuKit.Rect("Places", canvas.transform);
+        rows = new RowCards(panel, "Place cards", ListW, RowH);
         rows.onClick = i => { var e = Entries; if (i < e.Count) { if (Selected == i) ToggleWaypoint(e[i]); Selected = i; listTimer = 0f; } };
-        hintText = MenuKit.Text(panel, UiTheme.Caption, UiTheme.TextDim, "Hint");
-        var hr = hintText.rectTransform;
-        hr.anchorMin = new Vector2(0f, 0f); hr.anchorMax = new Vector2(1f, 0f); hr.pivot = new Vector2(0.5f, 0f); hr.sizeDelta = new Vector2(-56f, HintH); hr.anchoredPosition = new Vector2(0f, 24f);
-        hintText.enableAutoSizing = true; hintText.fontSizeMin = 17f; hintText.fontSizeMax = UiTheme.Caption;
+        rows.root.anchorMin = rows.root.anchorMax = rows.root.pivot = new Vector2(0f, 1f); rows.root.anchoredPosition = Vector2.zero;
         panel.gameObject.SetActive(false);
     }
+
+    /// <summary>A button of the page's bottom bar.</summary>
+    public void Key(string key)
+    {
+        var list = Entries; if (Selected < 0 || Selected >= list.Count) return;
+        if (key == "Enter") ToggleWaypoint(list[Selected]); else if (key == "F") FastTravel(list[Selected]);
+        listTimer = 0f;
+    }
+
 
     private void BuildMarker()
     {
@@ -236,7 +232,7 @@ public class WorldMap : MonoBehaviour
         int v = MenuNav.Vertical();
         if (v != 0) { Selected = (Selected + v + list.Count) % list.Count; listTimer = 0f; }
         if (MenuNav.Confirm()) ToggleWaypoint(list[Selected]);
-        if (GameInput.Pressed(GameAction.Interact)) FastTravel(list[Selected]);
+        if (MenuNav.Extra()) FastTravel(list[Selected]);
         MouseInput(map, list);
         listTimer -= Time.unscaledDeltaTime;
         if (listTimer <= 0f) { listTimer = 0.5f; UpdateList(list, a); }
@@ -276,8 +272,9 @@ public class WorldMap : MonoBehaviour
     private void UpdateList(List<WorldPoi> list, Transform anchor)
     {
         var w = World;
-        float h = TouchInput.Available ? TouchUi.MapListHeight(860f) : 860f;
-        panel.sizeDelta = new Vector2(ListW, h);
+        var mm = Minimap.Instance; float h = mm.FullHeight, wide = Mathf.Clamp(mm.FullListWidth, 300f, 760f);
+        if (mm.FullContent != null && panel.parent != mm.FullContent) panel.SetParent(mm.FullContent, false);
+        MenuTable.Place(panel, 0f, 0f, wide, h, mm.FullContent != null ? mm.FullContent.sizeDelta.x : wide, Loc.IsArabic); rows.SetWidth(wide);
         int most = RowsThatFit(h);
         cardsNow.Clear();
         for (int i = 0; i < list.Count; i++)
@@ -287,27 +284,22 @@ public class WorldMap : MonoBehaviour
             string name = known ? Loc.Pick(Loc.Raw(p.nameEn) , p.nameAr): Loc.Raw("Unknown place");
             string state;
             if (land) state = WorldLand.Instance != null && WorldLand.Instance.Owned(p.parcel) ? Loc.Raw("owned") : Loc.Raw("for sale") + " " + p.parcel.price.ToString("N0");
-            else state = seen ? Loc.Raw("fast travel") + " " + Fee(p, anchor != null ? anchor.position : p.arrival).ToString("N0") : Loc.Raw("not visited");
+            else state = seen ? Loc.Raw("fast travel") + " " + Fee(p, anchor != null ? anchor.position : p.arrival).ToString("N0") : "";   // the grey name says it
             cardsNow.Add(new RowCard
             {
-                icon = WaypointPoi == p ? "pin" : PoiIcon(p.kind), title = Loc.Display(name), sub = Loc.Display(state), dim = !seen && !land,
+                icon = WaypointPoi == p ? "pin" : PoiIcon(p.kind), title = Loc.Display(ShopUI.CardName(name)), sub = Loc.Display(state), dim = !seen && !land,
                 value = anchor != null ? Loc.Display(Metres(Flat(anchor.position - p.pos).magnitude)) : "",
             });
         }
         rows.Show(cardsNow, Selected, most);
-        Loc.ApplyFont(listText); Loc.ApplyFont(hintText);
-        listText.text = Loc.T("Places");
-        listText.alignment = Loc.IsArabic ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
-        hintText.alignment = Loc.IsArabic ? TextAlignmentOptions.BottomRight : TextAlignmentOptions.BottomLeft;
-        hintText.text = UiKit.Keycaps(Glyphs.Apply(Loc.T("[W/S] choose  [Enter] waypoint  [E] fast travel"))) + "\n" + Loc.T("Click: waypoint  Right click: clear  Wheel: zoom");
     }
 
     private RowCards rows;
     private readonly List<RowCard> cardsNow = new List<RowCard>();
-    private const float ListW = 440f, RowH = 64f, HintH = 104f;
+    private const float ListW = 470f, RowH = 64f;
 
-    /// <summary>Rows between the heading and the key hints of a list this high (tests).</summary>
-    public static int RowsThatFit(float height) => Mathf.Max(2, (int)((height - 78f - HintH - 36f) / (RowH + 6f)));
+    /// <summary>Rows of a list this high (tests).</summary>
+    public static int RowsThatFit(float height) => Mathf.Max(2, (int)((height + 4f) / (RowH + 4f)));
 
     /// <summary>Picture of a place in the list.</summary>
     public static string PoiIcon(PoiKind k)

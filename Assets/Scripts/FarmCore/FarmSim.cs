@@ -98,7 +98,7 @@ public static class FarmSim
             {
                 if (growth < 1f)
                 {
-                    float speed = days / Mathf.Max(0.2f, c.growDays) * env.growthSpeed * (0.05f + 0.95f * FarmAgronomy.TempFactor(t, c))
+                    float speed = days / Mathf.Max(0.2f, c.growDays) * env.growthSpeed * (0.35f + 0.65f * FarmAgronomy.TempFactor(t, c))   // out of season slow, never standing still
                                   * FarmAgronomy.SoilGrowth(f, i, c) * FarmAgronomy.WaterGrowth(m, c) * growthMul;
                     if (frost) speed *= FarmModifiers.FieldGrowth(c.id);
                     float g1 = Mathf.Min(1f, growth + speed);
@@ -116,7 +116,7 @@ public static class FarmSim
                     }
                     if (env.withering && m <= 0.02f)
                     {
-                        float yp = f.Get(FieldLayer.Yield, i) - days;   // a whole day bone dry kills the crop
+                        float yp = f.Get(FieldLayer.Yield, i) - days * 0.45f;   // two days bone dry kill the crop: one hot day away from the farm must not take a whole field
                         f.Set(FieldLayer.Yield, i, Mathf.Max(0f, yp));
                         if (yp <= 0.001f) { f.SetFlag(i, CellFlags.Withered, true); f.Touch(i); }
                     }

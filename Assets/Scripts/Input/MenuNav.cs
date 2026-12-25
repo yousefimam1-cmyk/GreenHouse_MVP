@@ -64,6 +64,13 @@ public static class MenuNav
         return (kb != null && K(kb.escapeKey)) || (pad != null && B(pad.buttonEast));
     }
 
+    /// <summary>The page's own extra key: F / Y (details, delete a farm, fast travel on the map).</summary>
+    public static bool Extra()
+    {
+        var kb = Keyboard.current; var pad = Gamepad.current;
+        return (kb != null && K(kb.fKey)) || (pad != null && B(pad.buttonNorth));
+    }
+
     /// <summary>Tab (keyboard only) also closes the game's panels.</summary>
     public static bool BackOrTab()
     {
@@ -73,6 +80,13 @@ public static class MenuNav
 
     public static bool PageNext() { var p = Gamepad.current; return p != null && B(p.rightShoulder); }
     public static bool PagePrev() { var p = Gamepad.current; return p != null && B(p.leftShoulder); }
+
+    /// <summary>LB / Page Up = -1, RB / Page Down = +1, else 0 (shop pages, settings pages).</summary>
+    public static int PageTurn()
+    {
+        var kb = Keyboard.current;
+        return PageNext() || (kb != null && K(kb.pageDownKey)) ? 1 : PagePrev() || (kb != null && K(kb.pageUpKey)) ? -1 : 0;
+    }
 
     /// <summary>Number key pressed this frame as a row index (1 = 0 ... 9 = 8, 0 = 9), or -1.</summary>
     public static int Digit()

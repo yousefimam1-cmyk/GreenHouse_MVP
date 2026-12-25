@@ -452,7 +452,7 @@ public static class Loc
             if (excluded.Contains(t)) continue;
             if (!sceneOriginals.ContainsKey(t))
             {
-                if (!HasTranslation(t.text)) continue;
+                if (!HasTranslation(t.text)) { ApplyFont(t); continue; }   // numbers and texts filled in later: the game's typeface too, not the scene's stand-in
                 sceneOriginals[t] = t.text.Trim();
             }
             Set(t, sceneOriginals[t]);

@@ -160,6 +160,8 @@ public class HdrpLook : MonoBehaviour
         // white by day: more sun on them, less of the (ground-brown) ambient from below; fewer and thinner
         clouds.sunLightDimmer.Override(2.2f); clouds.ambientLightProbeDimmer.Override(1f);
         clouds.densityMultiplier.Override(0.3f);
+        // large and small clouds instead of one stamp repeated: a wider noise that drifts and starts elsewhere every day (SyncClouds)
+        clouds.shapeScale.Override(8.4f); clouds.shapeFactor.Override(0.93f); clouds.erosionScale.Override(83f); clouds.erosionFactor.Override(0.76f);
         // the preset's height and curves are only used when marked too: high fair-weather clouds, not heavy ones at 1200 m
         clouds.bottomAltitude.overrideState = true; clouds.altitudeRange.overrideState = true;
         clouds.densityCurve.overrideState = true; clouds.erosionCurve.overrideState = true; clouds.ambientOcclusionCurve.overrideState = true;
@@ -253,7 +255,7 @@ public class HdrpLook : MonoBehaviour
         // the defaults are a copy: made again when HDRP was not ready yet, and now and then as the light changes
         if (defaultsAt < 0f || (Time.unscaledTime - defaultsAt > 5f && Mathf.Abs(defaultsEV - TargetExposureEV) > 0.25f)) OwnDefaults();
         GuardAmbient();
-        GroundLook.SyncAmbient();
+        if (GoodFrames < 6 || (Time.frameCount & 3) == 0) GroundLook.SyncAmbient();   // sky light on the ground changes slowly: every 4th frame
     }
 
     /// <summary>Baked light probes and lightmaps (from before HDRP, baked at noon) light meshes the same day and night. None are kept.</summary>
@@ -314,7 +316,42 @@ public class HdrpLook : MonoBehaviour
         if (exposure != null) { exposure.mode.Override(ExposureMode.Fixed); exposure.fixedExposure.Override(TargetExposureEV); }
         if (indirect != null) indirect.indirectDiffuseLightingMultiplier.Override(TargetAmbient);
         if (clouds != null) clouds.sunLightDimmer.Override(Mathf.Lerp(0.6f, 2.2f, Mathf.Clamp01(CurrentSun() / Mathf.Max(1e-4f, SunReference) * 1.4f - 0.15f)));   // white by day, dim grey under the moon
-        SyncSky();
+        SyncClouds(); SyncSky();
+    }
+
+    /// <summary>Which sky (robot scenario fieldlook photographs them): 0 many small, 1 fewer and wider, 2 fields of cloud with clear sky between (a coverage map), 3 sparse and tall.</summary>
+    public static int CloudLook = 2;
+    private int cloudWas = -1; private static Texture2D coverage;
+    private void CloudShape(int day)
+    {
+        clouds.cloudControl.Override(CloudLook == 2 ? VolumetricClouds.CloudControl.Advanced : VolumetricClouds.CloudControl.Simple);
+        if (CloudLook == 2)
+        {
+            if (coverage == null)
+            {   // broad banks and small groups, tiled without a seam
+                const int n = 128; coverage = new Texture2D(n, n, TextureFormat.RGBA32, false, true) { name = "Cloud coverage", wrapMode = TextureWrapMode.Repeat }; var px = new Color32[n * n];
+                for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+                {
+                    float u = x / (float)n, v = y / (float)n, f = 0f; foreach (var o in new[] { new Vector2(3f, 0.6f), new Vector2(7f, 0.3f), new Vector2(17f, 0.2f) })
+                    { System.Func<float, float, float> P = (a, b) => Mathf.PerlinNoise(a * o.x + 31.7f, b * o.x + 11.3f); f += o.y * (P(u, v) * (1f - u) * (1f - v) + P(u - 1f, v) * u * (1f - v) + P(u, v - 1f) * (1f - u) * v + P(u - 1f, v - 1f) * u * v); }
+                    byte c = (byte)(255f * Mathf.Clamp01((f - 0.5f) * 3.4f)); px[y * n + x] = new Color32(c, c, c, 255);
+                }
+                coverage.SetPixels32(px); coverage.Apply(false, false);
+            }
+            clouds.cumulusMap.Override(coverage); clouds.cumulusMapMultiplier.Override(0.85f); clouds.cloudTiling.Override(new Vector2(2f, 2f)); clouds.cloudOffset.Override(new Vector2(FxRandom.Hash(day, 5, 91), FxRandom.Hash(day, 9, 93)));
+            clouds.shapeScale.Override(6.5f); clouds.shapeFactor.Override(0.82f); clouds.erosionFactor.Override(0.75f); return;
+        }
+        clouds.shapeScale.Override(CloudLook == 1 ? 14f : CloudLook == 3 ? 10f : 8.4f); clouds.erosionFactor.Override(CloudLook == 1 ? 0.66f : 0.76f);
+        if (CloudLook == 1) clouds.shapeFactor.Override(0.95f); if (CloudLook == 3) { clouds.shapeFactor.Override(0.975f); clouds.altitudeRange.Override(2300f); }
+    }
+
+    private int cloudDay = -1;
+    /// <summary>Every day has its own sky: another part of the noise, a little more or less of it, one bank of tall ones now and then.</summary>
+    private void SyncClouds()
+    {
+        int day = WorldClock.Instance != null ? WorldClock.Instance.Day : 1; if (clouds == null || day == cloudDay && cloudWas == CloudLook) return; cloudDay = day; cloudWas = CloudLook;
+        float a = FxRandom.Hash(day, 3, 41), b = FxRandom.Hash(day, 7, 43), full = FxRandom.Hash(day, 11, 47);
+        clouds.shapeOffset.Override(new Vector3(a * 5200f, 0f, b * 5200f)); clouds.shapeFactor.Override(Mathf.Lerp(0.955f, 0.9f, full)); clouds.altitudeRange.Override(Mathf.Lerp(900f, 1700f, b)); CloudShape(day);
     }
 
     /// <summary>Sky radiance for the wanted on-screen colours at the current exposure. Written only when it changed by more than

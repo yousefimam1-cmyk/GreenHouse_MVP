@@ -93,7 +93,7 @@ public static class FieldJobs
             Vector2 s = Size(p);
             var j = new Job { parcel = p.id, tool = tool, crop = inSeason[rnd.Next(inSeason.Count)], m2 = s.x * s.y, due = day + 2 };
             j.product = tool == FieldTool.Sprayer ? "herbicide" : tool == FieldTool.Spreader ? "urea" : "";
-            j.pay = Mathf.RoundToInt(Prices.Reward(1) * (TravelPay + Rate(tool) * j.m2) * (1f + 0.02f * Mathf.Min(15, DoneCount)) / 5f) * 5;
+            j.pay = Mathf.Min(Prices.Reward(3900) / 5, Mathf.RoundToInt(Prices.Reward(1) * (TravelPay + Rate(tool) * j.m2) * (1f + 0.02f * Mathf.Min(15, DoneCount)) / 5f)) * 5;   // an hour's work at most, also on the hectare
             Offers.Add(j);
         }
     }

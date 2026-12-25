@@ -11,6 +11,8 @@ public class MissionDef
     public string[] regions;
     /// <summary>Inserted into the chain after this mission (packs that join new systems into the story). Old saves keep their place.</summary>
     public string after;
+    /// <summary>"*" = before the whole chain, only on farms started with the prepared plots (StartPlots).</summary>
+    public string before;
     /// <summary>Not opened beside the current goal before this day (the right hour for a new system).</summary>
     public int day;
 }
@@ -119,6 +121,7 @@ public class MissionManager : MonoBehaviour
     /// <summary>HUD: the other open goals, shown under the mission.</summary>
     public string OtherGoalsLine()
     {
+        if (FirstDayGuide.Instance != null && FirstDayGuide.Instance.Shown) return null;   // the first day has its own list: one thing at a time
         var open = Open;
         if (open.Count < 2) return null;
         var parts = new System.Collections.Generic.List<string>();
@@ -159,13 +162,15 @@ public class MissionManager : MonoBehaviour
         // late additions take their place behind the mission they follow
         var late = chain.FindAll(m => !string.IsNullOrEmpty(m.after));
         chain.RemoveAll(m => !string.IsNullOrEmpty(m.after));
-        original.Clear(); foreach (var m in chain) original.Add(m.id);
+        original.Clear(); foreach (var m in chain) if (string.IsNullOrEmpty(m.before)) original.Add(m.id);
         foreach (var m in late)
         {
             int at = chain.FindIndex(x => x.id == m.after);
             if (at < 0) { Debug.LogWarning("[Missions] " + m.id + " follows an unknown mission " + m.after); continue; }
             chain.Insert(at + 1, m);
         }
+        var first = chain.FindAll(m => !string.IsNullOrEmpty(m.before)); chain.RemoveAll(m => !string.IsNullOrEmpty(m.before));
+        if (StartPlots.Active) chain.InsertRange(0, first);
         Missions = chain.ToArray();
     }
     private readonly System.Collections.Generic.List<string> original = new System.Collections.Generic.List<string>();   // the chain without additions
@@ -371,6 +376,7 @@ public class MissionManager : MonoBehaviour
     private void CheckDone(MissionDef m)
     {
         if (m == null || ProgressOf(m) < m.target - 0.001f || doneEarly.Contains(m.id)) return;
+        if (EconomyManager.Instance != null) EconomyManager.Instance.KeepBuy();   // a purchase that finished a goal, also one done early, cannot be taken back: its reward is paid
         // Advance first: paying the reward raises MoneyChanged, which must not re-complete this mission.
         PreviousIndex = Index;
         bool wasCurrent = m == Current;

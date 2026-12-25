@@ -4,49 +4,57 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Mazraa design tokens: every code-built screen takes its colours, type sizes and spacing from here so menus, HUD and
-/// pages read as one product. Flat, near-opaque charcoal surfaces (no gradients, no gloss), a faint hairline, one warm
-/// amber accent for focus / selection / headings, and a small status palette. Readability first, minimal text. Spacing is a 4 px grid at the 1920x1080
-/// reference resolution (CanvasScaler scales it from 1280x720 to 4K).
+/// Mazraa design tokens (plan BRAND.md v2): every code-built screen takes its colours, type sizes, radius and spacing from
+/// here, so menus, HUD and pages read as one product. Night-palm ink surfaces, bone type, one sun-gold accent for the ONE
+/// thing in focus and for money, a small status palette for values. Flat: no gradients, borders or shadows on chrome.
+/// Spacing is a 4 px grid at the 1920x1080 reference resolution (CanvasScaler scales it from 1280x720 to 4K).
 /// </summary>
 public static class UiTheme
 {
     // surfaces
-    // "Dar" palette (docs/ux/DESIGN.md): warm clay surfaces, sand text, saffron accent
-    public static readonly Color Glass = new Color(0.137f, 0.102f, 0.071f, 0.93f);
-    public static readonly Color GlassStrong = new Color(0.137f, 0.102f, 0.071f, 0.96f);
-    public static readonly Color Scrim = new Color(0.102f, 0.075f, 0.051f, 1f);
-    public static readonly Color Row = new Color(0.914f, 0.847f, 0.706f, 0.06f);
-    public static readonly Color RowHover = new Color(0.914f, 0.847f, 0.706f, 0.12f);
-    public static readonly Color Track = new Color(0.914f, 0.847f, 0.706f, 0.12f);
-    public static readonly Color Stroke = new Color(0.914f, 0.847f, 0.706f, 0.14f);
-    // accent (focus, selection, headings) - the only saturated colour of the chrome
-    public static readonly Color Accent = new Color(0.949f, 0.663f, 0.231f);
-    public static readonly Color AccentHi = new Color(1f, 0.784f, 0.431f);
+    public static readonly Color Scrim = new Color(0.055f, 0.078f, 0.071f, 1f);           // Ink #0E1412
+    public static readonly Color Glass = new Color(0.094f, 0.125f, 0.110f, 0.92f);        // Ink 2 #18201C
+    public static readonly Color GlassStrong = new Color(0.094f, 0.125f, 0.110f, 0.97f);
+    /// <summary>Raised: the row in focus, a pressed plate, the plate behind a picture (Ink 3 #232D28).</summary>
+    public static readonly Color Raised = new Color(0.137f, 0.176f, 0.157f, 1f);
+    public static readonly Color Row = new Color(0.957f, 0.937f, 0.894f, 0.018f);
+    public static readonly Color RowHover = new Color(0.957f, 0.937f, 0.894f, 0.045f);
+    public static readonly Color Track = new Color(0.957f, 0.937f, 0.894f, 0.05f);
+    public static readonly Color Stroke = new Color(0.957f, 0.937f, 0.894f, 0.06f);
+    public static readonly Color KeyPlate = new Color(0.957f, 0.937f, 0.894f, 0.09f);
+    public static readonly Color None = new Color(0f, 0f, 0f, 0f);
+    // accent (focus, selection, primary button, money) - the only saturated colour of the chrome
+    public static readonly Color Accent = new Color(0.965f, 0.725f, 0.231f);               // Sun gold #F6B93B
+    public static readonly Color AccentHi = new Color(1f, 0.824f, 0.478f);
     // text
-    public static readonly Color Text = new Color(0.965f, 0.929f, 0.863f);
-    public static readonly Color TextDim = new Color(0.847f, 0.776f, 0.635f);      // solid colours: better contrast than alpha
-    public static readonly Color TextMuted = new Color(0.651f, 0.584f, 0.478f);
-    public static readonly Color Ink = new Color(0.102f, 0.075f, 0.051f);
+    public static readonly Color Text = new Color(0.957f, 0.937f, 0.894f);                 // Bone #F4EFE4
+    public static readonly Color TextDim = new Color(0.788f, 0.769f, 0.714f);              // solid colours: better contrast than alpha
+    public static readonly Color TextMuted = new Color(0.580f, 0.561f, 0.510f);
+    public static readonly Color Ink = new Color(0.055f, 0.078f, 0.071f);
     // status
     public static readonly Color Good = new Color(0.486f, 0.796f, 0.42f);
     public static readonly Color Warn = new Color(0.949f, 0.757f, 0.306f);
-    public static readonly Color Bad = new Color(0.910f, 0.408f, 0.290f);
+    public static readonly Color Bad = new Color(0.937f, 0.435f, 0.322f);
     public static readonly Color Info = new Color(0.498f, 0.722f, 0.902f);
     // the same colours for TMP rich text
-    public const string AccentHex = "#F2A93B", TextHex = "#F6EDDC", DimHex = "#D8C6A2", MutedHex = "#A6957A", InkHex = "#1A130D",
-        GoodHex = "#7CCB6B", WarnHex = "#F2C14E", BadHex = "#E8684A", InfoHex = "#7FB8E6";
-    // type scale (px at 1080p)
-    // raised after the first real pictures at 720p: nothing on screen is under 20 px at 1080p (13 px at 720p)
-    public const float Caption = 20f, Small = 22f, Body = 25f, Lead = 28f, Heading = 34f, Display = 44f, Hero = 96f;
+    public const string AccentHex = "#F6B93B", TextHex = "#F4EFE4", DimHex = "#C9C4B6", MutedHex = "#948F82", InkHex = "#0E1412",
+        GoodHex = "#7CCB6B", WarnHex = "#F2C14E", BadHex = "#EF6F52", InfoHex = "#7FB8E6";
+    // type scale (px at 1080p): nothing on screen is under 20 px at 1080p (13 px at 720p)
+    public const float Caption = 20f, Small = 22f, Body = 25f, Lead = 28f, Heading = 34f, Display = 44f, Entry = 46f, Hero = 96f;
     // spacing: 4 px grid
-    public const float S1 = 4f, S2 = 8f, S3 = 12f, S4 = 16f, S5 = 24f, S6 = 32f, S7 = 48f;
+    public const float S1 = 4f, S2 = 8f, S3 = 12f, S4 = 16f, S5 = 24f, S6 = 32f, S7 = 48f, S8 = 64f, S9 = 96f;
+    /// <summary>Heights: a list row, a button, the bar of gold that marks the focus, a hairline, a progress bar.</summary>
+    public const float RowH = 60f, ButtonH = 60f, FocusW = 4f, Hair = 1f, BarH = 6f;
+    /// <summary>Full-screen pages: distance from the sides of the screen.</summary>
+    public const float PageSide = 96f;
     /// <summary>Distance of HUD blocks from the screen edge.</summary>
     public const float Margin = 28f;
     /// <summary>Shadow margin baked into the panel / card sprites (the visible glass starts this far inside the rect).</summary>
     public const float ShadowInset = 14f;
     /// <summary>Screen / panel transition length (seconds, unscaled).</summary>
     public const float Motion = 0.18f;
+    /// <summary>How dark the blurred world is behind a page.</summary>
+    public const float PageShade = 0.965f;   // (blending is linear: 0.86 left the page grey and the words hard to read)
 }
 
 /// <summary>
@@ -68,12 +76,12 @@ public static class UiKit
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() { cache.Clear(); borders = null; iconNames = null; glyphNames = null; loaded = false; }
 
-    // Brand colours used by the kit (BRAND.md)
-    public static readonly Color Gold = new Color(0.98f, 0.76f, 0.25f);
-    public static readonly Color Sand = new Color(0.91f, 0.85f, 0.71f);
-    public static readonly Color PalmDark = new Color(0.086f, 0.227f, 0.125f);
-    public static readonly Color Brown = new Color(0.17f, 0.106f, 0.055f);
-    public static readonly Color Mint = new Color(0.61f, 0.88f, 0.48f);
+    // Older names of the brand colours (HUD, world signs)
+    public static readonly Color Gold = UiTheme.Accent;
+    public static readonly Color Sand = UiTheme.Text;
+    public static readonly Color PalmDark = UiTheme.Glass;
+    public static readonly Color Brown = UiTheme.Ink;
+    public static readonly Color Mint = UiTheme.Good;
 
     /// <summary>True once the kit sprites were found in Resources (false in a build that stripped them).</summary>
     public static bool Enabled { get { Load(); return borders != null && borders.Count > 0; } }
@@ -218,7 +226,7 @@ public static class UiKit
         var t = MenuKit.Rect(name, parent, typeof(Image));
         t.sizeDelta = size;
         track = t.GetComponent<Image>(); track.raycastTarget = false;
-        if (!Sliced(track, "bar_track")) track.color = new Color(0f, 0f, 0f, 0.45f);
+        if (!Sliced(track, "bar_track")) track.color = UiTheme.Track;
         var f = MenuKit.Rect("Fill", t, typeof(Image));
         f.anchorMin = new Vector2(0f, 0f); f.anchorMax = new Vector2(0f, 1f);
         f.offsetMin = f.offsetMax = Vector2.zero;
@@ -231,6 +239,47 @@ public static class UiKit
     public static void SetBar(RectTransform fill, float t) { if (fill != null) fill.anchorMax = new Vector2(Mathf.Clamp01(t), 1f); }
 
     // ------------------------------------------------------------------ design-system helpers
+
+    /// <summary>A flat plate of the design: one colour, radius 4.</summary>
+    public static void Plate(Image img, Color c)
+    {
+        if (img == null) return;
+        if (!Sliced(img, "flat", c)) { img.sprite = null; img.color = c; }
+    }
+
+    /// <summary>A new plate under parent that never catches clicks.</summary>
+    public static Image Plate(Transform parent, string name, Color c)
+    {
+        var img = MenuKit.Rect(name, parent, typeof(Image)).GetComponent<Image>(); img.raycastTarget = false;
+        Plate(img, c);
+        return img;
+    }
+
+    /// <summary>The 2 px gold ring inside a tile or button in focus.</summary>
+    public static Image Ring(Transform parent)
+    {
+        var img = MenuKit.Rect("Ring", parent, typeof(Image)).GetComponent<Image>(); img.raycastTarget = false;
+        if (!Sliced(img, "flat_ring", UiTheme.Accent)) img.enabled = false;
+        MenuKit.Stretch(img.rectTransform); img.gameObject.SetActive(false);
+        return img;
+    }
+
+    /// <summary>The 4 px gold bar on the reading side of a row in focus.</summary>
+    public static Image FocusBar(Transform parent)
+    {
+        var img = MenuKit.Rect("Focus", parent, typeof(Image)).GetComponent<Image>(); img.raycastTarget = false; img.color = UiTheme.Accent;
+        img.gameObject.SetActive(false);
+        return img;
+    }
+
+    public static void PlaceFocus(Image bar, bool on, bool rtl)
+    {
+        if (bar == null) return;
+        if (bar.gameObject.activeSelf != on) bar.gameObject.SetActive(on);
+        if (!on) return;
+        var rt = bar.rectTransform; float x = rtl ? 1f : 0f;
+        rt.anchorMin = new Vector2(x, 0f); rt.anchorMax = new Vector2(x, 1f); rt.pivot = new Vector2(x, 0.5f); rt.anchoredPosition = Vector2.zero; rt.sizeDelta = new Vector2(UiTheme.FocusW, 0f);
+    }
 
     /// <summary>Standard panel surface on an Image (flat kit sprite with a small baked shadow, or the flat colour).</summary>
     public static void Glass(Image img, bool plain = false)
@@ -276,7 +325,8 @@ public static class UiKit
         return sb.ToString();
     }
 
-    private const string KeycapOpen = "<mark=#FFFFFF30><b><color=#FFFFFF>", KeycapClose = "</color></b></mark>";
+    private static readonly string KeycapOpen = "<mark=#F4EFE42E><b><color=" + UiTheme.TextHex + ">";
+    private const string KeycapClose = "</color></b></mark>";
 
     /// <summary>Small upper-case accent label above a heading or a HUD value.</summary>
     public static string Eyebrow(string s) => "<size=72%><color=" + UiTheme.AccentHex + "><b>" + (Loc.IsArabic ? s : (s ?? "").ToUpperInvariant()) + "</b></color></size>";
@@ -288,7 +338,7 @@ public static class UiKit
         rt.GetComponent<LayoutElement>().ignoreLayout = true;
         var img = rt.GetComponent<Image>(); img.raycastTarget = false;
         if (!Sliced(img, "bar_fill")) img.color = UiTheme.Accent;
-        rt.sizeDelta = new Vector2(width, 4f);
+        rt.sizeDelta = new Vector2(width, 3f);
         PlaceRule(rt, Loc.IsArabic);
         return img;
     }

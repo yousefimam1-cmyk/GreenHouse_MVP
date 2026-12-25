@@ -107,7 +107,7 @@ static class Program
     internal static void RebuildWorld(Action beforeScene)
     {
         FakeEngine.Reset();
-        ResetStatics();
+        ResetStatics(); WorldBlur.On = false; StartPlots.On = false;   // most tests want the bare fields; FarmCoreTests plays the prepared start
         if (!SaveData.HasKey("mazraa.language")) SaveData.SetInt("mazraa.language", 0);   // the game starts in Arabic; most tests read English
         beforeScene?.Invoke();
         BuildScene();
@@ -339,14 +339,15 @@ static class Program
         PressPad(pad.rightShoulder);
         bool rb = menu.CurrentSettingsTab == GameMenu.SettingsTab.Display;
         PressPad(pad.leftShoulder); PressPad(pad.leftShoulder);
-        T.Check("RB / LB turn the settings pages (wrapping)", rb && menu.CurrentSettingsTab == GameMenu.SettingsTab.Accessibility && menu.OnSettingsPage, menu.CurrentSettingsTab + "");
+        T.Check("RB / LB turn the settings pages, before the first comes the farm actions page", rb && !menu.OnSettingsPage && GameMenu.IsOpen, menu.CurrentSettingsTab + "");
         PressPad(pad.rightShoulder); PressPad(pad.rightShoulder); PressPad(pad.rightShoulder);   // Game -> Display -> Graphics
         PressPad(pad.dpad.down); PressPad(pad.dpad.right);
         T.Check("Gamepad: Graphics page, Shadow quality Auto -> Off", menu.CurrentSettingsTab == GameMenu.SettingsTab.Graphics && GameSettings.ShadowQuality == 0, menu.CurrentSettingsTab + " " + GameSettings.ShadowQuality);
-        for (int i = 0; i < 13; i++) PressPad(pad.dpad.down);   // row 1 -> Back (row 14)
-        var sel = menu.List.Rows[menu.List.Selected];
-        T.Check("Long settings page scrolls to Back with the D-pad", sel.label() == "Back" && sel.rt.gameObject.activeSelf && !menu.List.Rows[0].rt.gameObject.activeSelf, sel.label());
+        int deepest = menu.List.Selected; for (int i = 0; i < 40 && menu.List.Selected > 0; i++) { deepest = menu.List.Selected; PressPad(pad.dpad.down); }   // row 1 -> the last row, then round to the first
         PressPad(pad.dpad.up);
+        var sel = menu.List.Rows[menu.List.Selected];
+        T.Check("Long settings page scrolls to its last row with the D-pad", deepest > 8 && menu.List.Selected == deepest && sel.rt.gameObject.activeSelf && !menu.List.Rows[0].rt.gameObject.activeSelf, sel.label());
+        for (int i = 0; i < 4 && menu.List.Rows[menu.List.Selected].label() != "Reset to defaults"; i++) PressPad(pad.dpad.up);
         PressPad(pad.buttonSouth);   // Reset to defaults
         T.Check("Reset to defaults (Graphics) from the page", GameSettings.ShadowQuality == -1 && !PlayerPrefs.HasKey(P + "shadowQ") && GraphicsEnhancer.Preset == 1);
         PressPad(pad.buttonEast); PressPad(pad.buttonEast); PressPad(pad.buttonEast);
@@ -379,9 +380,9 @@ static class Program
         ap.TickWithering(1f);
         bool halfDay = FC.Count(wf, i => wf.Has(i, CellFlags.Withered)) == 0;
         for (int i = 0; i < wf.Cells; i++) wf.Set(FieldLayer.Moisture, i, 0f);
-        FarmFields.Instance.SimulateLong(14f);
+        for (int d = 0; d < 3; d++) { for (int i = 0; i < wf.Cells; i++) wf.Set(FieldLayer.Moisture, i, 0f); FarmFields.Instance.SimulateLong(24f); }
         ap.TickWithering(1f);
-        T.Check("Withering: off keeps dry crops, on kills them after a dry day", alive && halfDay && FC.Count(wf, i => wf.Has(i, CellFlags.Withered)) == wf.Cells && ap.Withered == 1, alive + " " + halfDay + " " + ap.Withered);
+        T.Check("Withering: off keeps dry crops, on kills them after about two dry days", alive && halfDay && FC.Count(wf, i => wf.Has(i, CellFlags.Withered)) == wf.Cells && ap.Withered == 1, alive + " " + halfDay + " " + ap.Withered);
         GameSettings.Withering = false;
         wf.DecodeCells(wsave);
         var eco = EconomyManager.Instance; var wm = WorkerManager.Instance;
@@ -628,16 +629,21 @@ static class Program
         EconomyManager.Instance.AddMoney(5000);
         var shop = ShopUI.Instance;
         shop.Open(); FakeEngine.Tick(0.02f);
-        PressPad(pad.rightShoulder);
-        T.Check("RB turns the shop page", shop.Page == 1 && shop.CurrentCategory == "Seeds", shop.Page + " " + shop.CurrentCategory);
-        PressPad(pad.dpad.down);
-        T.Check("D-pad down selects the next row", shop.SelectedRow == 1);
+        for (int k = 0; k < 30 && shop.CurrentCategory != "Supplies"; k++) PressPad(pad.rightShoulder);
+        PressPad(pad.buttonSouth); T.Check("Shop: A on a kind goes to its things", !shop.Choosing && !shop.Detailed && shop.CurrentCategory == "Supplies");
+        int page0 = shop.Page; PressPad(pad.rightShoulder);
+        T.Check("RB turns the shop page", shop.Page == page0 + 1 && shop.CurrentCategory == "Seeds", shop.Page + " " + shop.CurrentCategory);
+        PressPad(pad.dpad.right);
+        T.Check("D-pad right selects the next card", shop.SelectedRow == 1);
         string crop = EconomyManager.Instance.Data.fieldCrops[1].id;
         int seeds = EconomyManager.Instance.Seeds(crop);
+        PressPad(pad.buttonSouth); T.Check("A opens the page of the thing and buys nothing yet", shop.Detailed && EconomyManager.Instance.Seeds(crop) == seeds);
         PressPad(pad.buttonSouth);
         T.Check("A / Cross buys the selected row", EconomyManager.Instance.Seeds(crop) == seeds + 1, crop + " " + seeds + " -> " + EconomyManager.Instance.Seeds(crop));
-        PressPad(pad.leftShoulder);
-        T.Check("LB goes back a page", shop.Page == 0);
+        PressPad(pad.buttonEast); PressPad(pad.leftShoulder);
+        T.Check("LB goes back a page", shop.Page == page0);
+        PressPad(pad.buttonEast);
+        T.Check("B / Circle goes back to the categories", shop.IsOpen && shop.Choosing);
         PressPad(pad.buttonEast);
         T.Check("B / Circle closes the shop", !shop.IsOpen && !UIManager.Instance.IsUIOpened);
 
@@ -673,8 +679,8 @@ static class Program
         menu.List.Choose(menu.List.Rows.ToList().FindIndex(r => r.label() == UiText.T("New game")));
         EconomyManager.Instance.AddMoney(1234);
         menu.List.Choose(1); // "Yes, clear the current save"
-        T.Check("New game: map choice lists Najd and the Egypt DLC", menu.List.Rows.Count == Regions.All.Length + 1 && menu.List.Rows[0].label().Contains("Najd") && menu.List.Rows[1].label().Contains("Nile"));
-        T.Check("New game: coming-soon maps are locked", !menu.List.Rows[2].IsEnabled && menu.List.Rows[2].value() == UiText.T("Coming soon"));
+        T.Check("New game: map choice lists Najd and the Egypt DLC", menu.List.Rows.Count == 3 && menu.List.Rows[0].label().Contains("Najd") && menu.List.Rows[1].label().Contains("Nile"));
+        T.Check("New game: only finished maps, both open, no DLC or 'coming soon' label", menu.List.Rows.Take(2).All(r => r.IsEnabled && r.value() == ""));
         menu.List.Choose(0);   // Najd
         T.Check("New game: start choice (New farmer / Farm manager / From scratch)", menu.List.Rows.Count == 4 && menu.List.Rows[1].label().Contains("Farm manager"));
         menu.List.Choose(0);   // New farmer
@@ -1129,13 +1135,15 @@ static class Program
         T.Check("Hard economy sells for less than Normal", hardEarn > 0 && hardEarn < normalEarn, hardEarn + " vs " + normalEarn);
         T.Check("Najd shows SAR", Loc.Raw("SAR") == "SAR" && Regions.Current.id == "najd");
         Dlc.UnlockAllInDevBuilds = false;
+        T.Check("Free release: the Egypt map is open to everybody, unfinished maps are not", Dlc.AllMapsFree && Regions.IsPlayable(Regions.Find("nile_delta")) && !Regions.IsPlayable(Regions.Find("souss")));
+        Dlc.AllMapsFree = false;
         T.Check("Egypt DLC locked without ownership", !Dlc.Owns("nile_delta") && !Regions.IsPlayable(Regions.Find("nile_delta")));
         File.WriteAllText(Dlc.KeyFilePath, "nile_delta\n"); Dlc.Refresh();
         T.Check("Egypt DLC unlocked by a key", Dlc.Owns("nile_delta") && Regions.IsPlayable(Regions.Find("nile_delta")));
         gmenu.StartCareer("nile_delta", Career.Start.NewFarmer, Career.Economy.Normal);
         FakeEngine.Run(0.2f);
         T.Check("Egypt map: region saved, money shown in EGP", Regions.Current.id == "nile_delta" && Loc.Raw("SAR") == "EGP" && Regions.Current.market < 1f);
-        File.Delete(Dlc.KeyFilePath); Dlc.Refresh(); Dlc.UnlockAllInDevBuilds = true;
+        File.Delete(Dlc.KeyFilePath); Dlc.Refresh(); Dlc.UnlockAllInDevBuilds = Dlc.AllMapsFree = true;
         gmenu.StartCareer("jordan_valley", Career.Start.NewFarmer, Career.Economy.Normal);
         T.Check("Coming-soon map can't be chosen (stays on the default)", Regions.Current.id == "najd");
         EgyptTests.Run();   // Egypt Nile Delta DLC content pack (crops, story, events, market, look) and switching maps
@@ -1146,7 +1154,7 @@ static class Program
         EconomyManager.Instance.AddMoney(15000);
         T.Check("Money achievement unlocks with a toast", AchievementManager.IsUnlocked("money_10k") && unlocked == "money_10k");
         GameEvents.RaiseCustom("catchFish"); GameEvents.RaiseCustom("catchFish");
-        T.Check("Progress achievements count up", Math.Abs(AchievementManager.Progress("fish_20") - 2f) < 0.01f && AchievementManager.Line(AchievementManager.Find("fish_20")).Contains("2 / 20"));
+        T.Check("Progress achievements count up", Math.Abs(AchievementManager.Progress("fish_20") - 2f) < 0.01f && AchievementManager.State(AchievementManager.Find("fish_20")).Contains("2 / 20"));
         gmenu.StartCareer("najd", Career.Start.NewFarmer, Career.Economy.Normal);
         T.Check("Achievements survive a new game", AchievementManager.IsUnlocked("money_10k"));
         gmenu.Open(GameMenu.Mode.Main);
@@ -1178,7 +1186,7 @@ static class Program
         var menuRows = GameMenu.Instance != null ? GameMenu.Instance.List.Panel.GetComponent<UnityEngine.UI.Image>() : null;
         T.Check("Menus draw on the kit panel sprite", menuRows != null && menuRows.sprite != null && menuRows.type == UnityEngine.UI.Image.Type.Sliced);
         var overlayGo = UnityEngine.Object.FindAnyObjectByType<LoadingOverlay>();
-        T.Check("Loading screen shows the illustrated Najd farm (parallax layers from Resources/Branding/Loading)", overlayGo != null && overlayGo.ArtRegion == "najd", overlayGo == null ? "no overlay" : overlayGo.ArtRegion);
+        T.Check("Loading screen shows the illustrated Najd farm (key art from Resources/Branding/KeyArt)", overlayGo != null && overlayGo.ArtRegion == "najd", overlayGo == null ? "no overlay" : overlayGo.ArtRegion);
 
         DrivingTests.Run();
         SharedKeyTests.Run();
@@ -1186,10 +1194,12 @@ static class Program
         DriveTests.Run();      // driving feel, trailer, cameras, exits, catalogue, garage, traffic
         FrontEndTests.Run();   // title screen, main menu, Career slots + new-farm wizard, play modes, multiplayer screen
         WeatherTests.Run();   // rain, haboob, thunder, water, particle budget (Tests/Headless/WeatherTests.cs)
+        RidingTests.Run();     // rider, saddle, robe and reins on horse, camel, donkey (Tests/Headless/RidingTests.cs)
         AnimalTests.Run();     // herds, gaits, petting, riding, wildlife (Tests/Headless/AnimalTests.cs)
         LookTests.Run();   // graphics makeover (Tests/Headless/LookTests.cs)
         WorldTests.Run();      // open world: terrain tiles, roads, places, selling at a place, land, map, waypoint, fast travel, Delta layout
         WorldMapTests.Run();   // the 4 x 4 km map: both regions, traffic, people, streaming (Tests/Headless/WorldMapTests.cs)
+        RipenTests.Run();     // every crop gets ripe (Tests/Headless/RipenTests.cs)
         RealismTests.Run();    // species and prices per map (Tests/Headless/RealismTests.cs)
         SponsorTests.Run();    // sponsor slots: pictures, names, places, no real brands (Tests/Headless/SponsorTests.cs)
         FarmYardTests.Run();   // the home of the farm (Tests/Headless/FarmYardTests.cs)
@@ -2652,8 +2662,8 @@ static class EgyptTests
         T.Check("Egypt: rotation berseem -> cotton bonus, cotton after cotton penalty", CropsData.Family("cotton") == "fiber" && FcData.Rotation("legume", "fiber") > 1.1f && FcData.Rotation("fiber", "fiber") < 1f);
         T.Check("Egypt: cotton leafworm only attacks cotton and is treated by neem / pesticide",
             CropsData.Pest("cotton_leafworm") != null && CropsData.Pest("cotton_leafworm").families.SequenceEqual(new[] { "fiber" }) && CropsData.Pest("cotton_leafworm").curedBy.Contains("pesticide"));
-        var arabicMissions = mm.AllMissions.Where(m => m.regions != null && m.regions.Contains("nile_delta")).ToList();
-        T.Check("Egypt: 38 story missions (incl. the open world and the seasons), all bilingual", arabicMissions.Count == 38 && arabicMissions.All(m => !string.IsNullOrEmpty(m.titleAr) && !string.IsNullOrEmpty(m.descAr) && m.target > 0f));
+        var arabicMissions = mm.AllMissions.Where(m => m.regions != null && m.regions.Contains("nile_delta") && !m.type.StartsWith("start_")).ToList();   // the four first-day goals are StartPlots' own
+        T.Check("Egypt: 39 story missions (incl. the open world and the seasons), all bilingual", arabicMissions.Count == 39 && arabicMissions.All(m => !string.IsNullOrEmpty(m.titleAr) && !string.IsNullOrEmpty(m.descAr) && m.target > 0f));
         var src = File.ReadAllText("../../Assets/Scripts/Managers/MissionManager.cs");
         var bad = arabicMissions.Where(m => !src.Contains("\"" + m.type + "\"") && !m.type.StartsWith("plant_") && !m.type.StartsWith("harvest_") && !m.type.StartsWith("sell_") && !m.type.StartsWith("event_") && !m.type.StartsWith("craft_") && m.type != "restFire").Select(m => m.type).ToList();
         T.Check("Egypt: every mission type is handled", bad.Count == 0, string.Join(",", bad));
@@ -3770,22 +3780,22 @@ static class MarketTests
         // ---- pages: pause menu, LB / RB, D-pad
         GameMenu.Instance.Open(GameMenu.Mode.Pause);
         var labels = GameMenu.Instance.List.Rows.Select(r => r.label()).ToList();
-        T.Check("Pages: pause menu has Market prices, Contracts, Production, Finances", new[] { "Market prices", "Contracts", "Production", "Finances" }.All(x => labels.Contains(UiText.T(x))));
-        GameMenu.Instance.List.Choose(labels.IndexOf(UiText.T("Finances")));
-        T.Check("Pages: Finances opens from the pause menu", FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.Finances && !GameMenu.IsOpen);
+        T.Check("Pages: the pause menu is short, the farm pages are its tabs", labels.Contains(UiText.T("Resume")) && labels.Contains(UiText.T("Save game")) && !labels.Contains(UiText.T("Finances")) && labels.Count <= 8, labels.Count + "");
+        MenuFrame.Go(MenuFrame.Tab.Finances);
+        T.Check("Pages: Finances opens from the pause menu's tab", FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.Finances && !GameMenu.IsOpen);
         var prevPad = UnityEngine.InputSystem.Gamepad.current;
         var pad = new UnityEngine.InputSystem.Gamepad();
         UnityEngine.InputSystem.Gamepad.current = pad;
         Pad(pad.rightShoulder);
-        T.Check("Pages: RB goes from Finances to the Map tab (FS-style farm menu)", FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.Map);
-        Pad(pad.leftShoulder); Pad(pad.leftShoulder); Pad(pad.leftShoulder); Pad(pad.leftShoulder);
+        T.Check("Pages: RB goes from Finances to the animals", FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.Animals);
+        for (int k = 0; k < 4; k++) Pad(pad.leftShoulder);
         T.Check("Pages: LB back to Prices", FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.Prices, FarmInfoScreen.Instance.Open.ToString());
         Pad(pad.dpad.down); Pad(pad.dpad.down);
         T.Check("Pages: D-pad down moves the goods row", FarmInfoScreen.Instance.Row == 2);
         Pad(pad.dpad.right);
         T.Check("Pages: D-pad right changes where loads are sold", m.Destination == m.Points[0].id);
         Pad(pad.dpad.left);
-        Pad(pad.rightShoulder); Pad(pad.rightShoulder);
+        for (int k = 0; k < 6; k++) Pad(pad.rightShoulder);
         Pad(pad.dpad.right);
         T.Check("Pages: Production page, D-pad right picks the next action", FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.Production && FarmInfoScreen.Instance.EconAction == 1);
         Pad(pad.buttonEast);

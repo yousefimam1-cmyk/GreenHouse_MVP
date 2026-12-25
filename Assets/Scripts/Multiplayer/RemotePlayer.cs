@@ -82,7 +82,7 @@ public class RemotePlayer : MonoBehaviour
         VehicleId = p.vehicle ?? "";
         target = p.position;
         targetYaw = p.yaw;
-        speed = p.speed;
+        speed = p.speed; ride = p.ride ?? "";
         if (!hasPose) { hasPose = true; transform.position = target; transform.rotation = Quaternion.Euler(0, targetYaw, 0); }
     }
 
@@ -102,10 +102,24 @@ public class RemotePlayer : MonoBehaviour
         else if (actor != null) actor.React("emote-yes", 1.6f);
     }
 
+    // ---- in the saddle: this player brings the animal along; the same one standing on our farm is put away meanwhile
+    private string ride = ""; private AnimalBody mount, hiddenMount; private RideRig rig; private string mounted = "";
+    private void Mounted(string code)
+    {
+        if (code == mounted) return; mounted = code;
+        if (mount != null) { if (rig != null) rig.Let(); Destroy(mount.gameObject); mount = null; rig = null; } if (hiddenMount != null) { hiddenMount.Hidden = false; hiddenMount = null; }
+        string id = AnimalRide.Species(code); if (id == null || actor == null || actor.Person == null) return;
+        var go = new GameObject("Remote Mount " + id); go.transform.SetParent(transform.parent, false); go.transform.SetPositionAndRotation(transform.position, transform.rotation); AnimalBody near = null; float best = 6f;
+        foreach (var b in AnimalBody.All) { if (b == null || b.Species.id != id || AnimalRide.IsMount(b.transform)) continue; float d = (b.transform.position - target).magnitude; if (d < best) { best = d; near = b; } }
+        mount = AnimalBody.TryAttach(go, id, (int)(Id % 997), near != null ? near.Coat : null); if (mount == null) { Destroy(go); return; }
+        if (near != null) { hiddenMount = near; near.Hidden = true; } rig = RideRig.On(mount); if (rig != null) rig.Seat(actor.Person, false);
+    }
+    private void OnDestroy() => Mounted("");
+
     private void Update()
     {
         bool driving = VehicleId.Length > 0;
-        SetVisible(!driving);
+        SetVisible(!driving); Mounted(driving ? "" : ride);
         if (bubbleTimer > 0f && (bubbleTimer -= Time.deltaTime) <= 0f && bubble != null) bubble.gameObject.SetActive(false);
         if (!hasPose || driving) return;
 
@@ -115,7 +129,8 @@ public class RemotePlayer : MonoBehaviour
         float yaw = targetYaw;
         if (danceTimer > 0f) { danceTimer -= Time.deltaTime; yaw = transform.eulerAngles.y + 540f * Time.deltaTime; k = 1f; }
         transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0, yaw, 0), k);
-        if (actor != null && danceTimer <= 0f)
+        if (mount != null) { mount.transform.rotation = transform.rotation; mount.transform.position = transform.position - transform.forward * mount.Species.rideBack; if (actor != null) actor.Play("idle"); }
+        else if (actor != null && danceTimer <= 0f)
         {
             float moving = Mathf.Max(speed, (transform.position - before).magnitude / Mathf.Max(1e-4f, Time.deltaTime));
             if (moving > 3.5f) actor.Play("run", "sprint", "walking", "walk");

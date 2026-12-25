@@ -117,8 +117,9 @@ public class FarmSite : MonoBehaviour
     {
         c = new WorldPlaces.Ctx { m = new WorldMesh(), cols = new List<WorldCollider>(), rnd = new System.Random(58), delta = delta, r = 110f, models = new List<PlaceModel>(), ground = p => G(p.x, p.z) };
         foreach (var a in FarmPlan.Aprons) Pave(a.x0, a.z0, a.x1, a.z1, Surface(a.surface), a.surface == "stone" ? 0.07f : 0.045f);
+        foreach (float x in new[] { -24f, 4f }) Pave(x, 50f, x + 20f, 57.7f, Surface("gravel"), 0.04f);   // the shed floor: rolled gravel, not grass
         foreach (var w in FarmPlan.Ways) { if (w.id == "farm_road") continue; for (int i = 0; i + 1 < w.pts.Length; i++) Strip(w.pts[i], w.pts[i + 1], w.width, Surface(w.surface), w.drive ? 0.035f : 0.055f); }
-        Gate(); Sheds(); Bays(); WellApron(); FuelAndSilo(); Market(); Lanes();
+        Soften(); Gate(); Sheds(); Bays(); WellApron(); FuelAndSilo(); Market(); Lanes(); Used(); WorldPlaces.YardClutter(c);
         var visual = new GameObject("Visual"); visual.transform.SetParent(root, false);
         c.m.Emit(visual.transform, "Site", true);
         foreach (var q in c.cols)
@@ -127,6 +128,7 @@ public class FarmSite : MonoBehaviour
             h.AddComponent<BoxCollider>().size = q.size;
         }
         Built = c.cols.Count;
+        try { Vegetation.PlaceTree(P(WorldPlaces.TreeX, WorldPlaces.TreeZ, 0.15f), delta ? TreeType.Mulberry : TreeType.Sidr, 58, root, false); } catch (System.Exception e) { Debug.LogWarning("[FarmSite] shade tree: " + e.Message); }
     }
 
     // Ground that follows the terrain: 4 m cells, a little above it.
@@ -145,7 +147,7 @@ public class FarmSite : MonoBehaviour
         for (int i = 0; i < k; i++)
         {
             Vector3 p = a + d * (len * i / k), q = a + d * (len * (i + 1) / k);
-            c.m.AddQuad(mat, P(p.x - n.x, p.z - n.z, lift), P(q.x - n.x, q.z - n.z, lift), P(q.x + n.x, q.z + n.z, lift), P(p.x + n.x, p.z + n.z, lift));
+            c.m.AddQuad(mat, P(p.x + n.x, p.z + n.z, lift), P(q.x + n.x, q.z + n.z, lift), P(q.x - n.x, q.z - n.z, lift), P(p.x - n.x, p.z - n.z, lift));   // facing up (it faced down: no lane or path of the plan was ever seen)
         }
     }
     private void Box(float x, float y, float z, float w, float h, float d, Material mat, float yaw = 0f) => c.m.Box(P(x, z, y), new Vector3(w, h, d), Quaternion.Euler(0f, yaw, 0f), mat);
@@ -273,6 +275,86 @@ public class FarmSite : MonoBehaviour
             Box(13.9f, 2.9f, z, 5.6f, 0.1f, 0.1f, WorldPlaces.Trunk);
         }
         c.m.Box(P(13.9f, 80.5f, 3f), new Vector3(5.9f, 0.07f, 22.6f), Quaternion.identity, delta ? WorldPlaces.Dye(LookMat.Linen, 0.75f, 0.68f, 0.5f) : WorldPlaces.Dye(LookMat.Linen, 0.62f, 0.5f, 0.32f));
+    }
+
+    // A yard that is driven on every day: the gravel frays into the land instead of ending in a ruled line, wheels have
+    // pressed darker lines from the gate to the bays, the sheds and the field track, oil and straw lie where people work.
+    private void Used()
+    {
+        var gravel = Surface("gravel"); var rnd = new System.Random(77); System.Func<float> R = () => (float)rnd.NextDouble();
+        float x0 = FarmPlan.YardX0, x1 = FarmPlan.YardX1, z0 = FarmPlan.YardZ0, z1 = FarmPlan.YardZ1;
+        System.Action<Vector3, Vector3, Vector3> fray = (a, b, outward) =>
+        {
+            float len = (b - a).magnitude; int n = Mathf.CeilToInt(len / 1.1f); Vector3 d = (b - a) * (1f / n); float w0 = 0.2f;
+            for (int i = 0; i < n; i++)
+            {
+                float w1 = i == n - 1 ? 0.2f : 0.1f + R() * R() * 1.7f; Vector3 p = a + d * i, q = a + d * (i + 1), P0 = p + outward * w0, Q0 = q + outward * w1;
+                if (Vector3.Cross(q - p, outward).y > 0f) c.m.AddQuad(gravel, P(q.x, q.z, 0.045f), P(Q0.x, Q0.z, 0.012f), P(P0.x, P0.z, 0.012f), P(p.x, p.z, 0.045f));
+                else c.m.AddQuad(gravel, P(p.x, p.z, 0.045f), P(P0.x, P0.z, 0.012f), P(Q0.x, Q0.z, 0.012f), P(q.x, q.z, 0.045f));
+                w0 = w1;
+            }
+        };
+        fray(new Vector3(x0, 0f, z0), new Vector3(x1, 0f, z0), Vector3.back); fray(new Vector3(x0, 0f, z0), new Vector3(x0, 0f, z1), Vector3.left); fray(new Vector3(x1, 0f, z0), new Vector3(x1, 0f, z1), Vector3.right);
+        var worn = c.m.Edge(delta ? new Color(0.33f, 0.28f, 0.22f, 0.75f) : new Color(0.5f, 0.395f, 0.285f, 0.75f));
+        Wheels(worn, new Vector3(0f, 0f, 50f), new Vector3(0.3f, 0f, 38f), new Vector3(-0.3f, 0f, 24f), new Vector3(0f, 0f, 10f));
+        Wheels(worn, new Vector3(0f, 0f, 47f), new Vector3(3f, 0f, 38f), new Vector3(10f, 0f, 35.8f), new Vector3(17f, 0f, 35.5f));
+        Wheels(worn, new Vector3(-24f, 0f, 32f), new Vector3(-14f, 0f, 32.2f), new Vector3(-5f, 0f, 35.5f), new Vector3(-0.4f, 0f, 45f));
+        Wheels(worn, new Vector3(-18f, 0f, 50.5f), new Vector3(-17f, 0f, 44f), new Vector3(-9f, 0f, 38f), new Vector3(-1f, 0f, 27f));
+        Wheels(worn, new Vector3(14f, 0f, 50.5f), new Vector3(13f, 0f, 44f), new Vector3(6f, 0f, 37f), new Vector3(0.6f, 0f, 25f));
+        var oil = c.m.Edge(new Color(0.16f, 0.13f, 0.11f, 0.8f)); var straw = c.m.Edge(new Color(0.74f, 0.6f, 0.32f, 0.9f));
+        foreach (var o in new[] { new Vector3(-13.6f, 0.55f, 49.3f), new Vector3(8.2f, 0.7f, 49.1f), new Vector3(20.4f, 0.5f, 35.2f), new Vector3(9.6f, 0.6f, 15.8f) }) oil.Ring(P(o.x, o.z, 0.066f), o.y * 0.15f, o.y * 1.5f, 14);
+        foreach (var o in new[] { new Vector3(-19.4f, 1.3f, 43.6f), new Vector3(-20f, 0.9f, 47.6f), new Vector3(-5.6f, 0.8f, 21.6f) }) straw.Ring(P(o.x, o.z, 0.07f), o.y * 0.3f, o.y * 1.5f, 16);
+    }
+    /// <summary>Two worn lines, a wheel gauge apart, on a smooth curve through four points.</summary>
+    private void Wheels(GroundEdge.Strip m, Vector3 a, Vector3 b, Vector3 d, Vector3 e)
+    {
+        const int n = 16; Vector3 last = a, was = Vector3.zero; float run = 0f;
+        for (int i = 1; i <= n; i++)
+        {
+            float t = i / (float)n, u = 1f - t; Vector3 p = a * (u * u * u) + b * (3f * u * u * t) + d * (3f * u * t * t) + e * (t * t * t), f = (p - last).normalized, s = new Vector3(f.z, 0f, -f.x) * 0.85f;
+            if (i == 1) was = s; float len = (p - last).magnitude;   // both lines are darkest in the middle and fade to the sides
+            foreach (float k in new[] { -1f, 1f }) foreach (float e2 in new[] { -0.36f, 0.36f })
+            {
+                Vector3 m0 = last + was * k, m1 = p + s * k, o0 = m0 + was * e2, o1 = m1 + s * e2;
+                m.Quad(P(m0.x, m0.z, 0.06f), P(o0.x, o0.z, 0.06f), P(m1.x, m1.z, 0.06f), P(o1.x, o1.z, 0.06f), run, run + len);
+            }
+            run += len; was = s;
+            last = p;
+        }
+    }
+
+    // Lanes and tracks: blown dust over both edges instead of a ruled line, two worn lines where wheels run, no seam at the ends.
+    private void Soften()
+    {
+        var loose = c.m.Edge(GroundEdge.Dust(delta)); var worn = c.m.Edge(delta ? new Color(0.27f, 0.215f, 0.16f, 0.8f) : new Color(0.52f, 0.4f, 0.285f, 0.75f)); float run = 0f;
+        foreach (var w in FarmPlan.Ways)
+        {
+            if (w.id == "farm_road" || w.id == "drive") continue;
+            for (int i = 0; i + 1 < w.pts.Length; i++)
+            {
+                Vector3 a = w.pts[i], b = w.pts[i + 1], d = b - a; float len = d.magnitude; if (len < 0.1f) continue; d = d * (1f / len); Vector3 s = new Vector3(d.z, 0f, -d.x); int k = Mathf.CeilToInt(len / 2f); float half = w.width * 0.5f, lift = (w.drive ? 0.035f : 0.055f) + 0.012f, inn = w.drive ? 0.75f : 0.4f;
+                for (int q = 0; q < k; q++)
+                {
+                    Vector3 p0 = a + d * (len * q / k), p1 = a + d * (len * (q + 1) / k); float l = len / k;
+                    foreach (float e in new[] { -1f, 1f })
+                    {
+                        Vector3 o = s * e; System.Func<Vector3, float, float, Vector3> at = (p, off, y) => { Vector3 v = p + o * off; return P(v.x, v.z, y); };
+                        if (!FarmPlan.OnApron(p0 + o * (half + 0.3f), 0.2f) && !FarmPlan.OnApron(p1 + o * (half + 0.3f), 0.2f) && !Crossing(w, p0 + o * half) && !Crossing(w, p1 + o * half))
+                        {
+                            loose.Quad(at(p0, half + 0.12f, lift), at(p0, half - inn, lift), at(p1, half + 0.12f, lift), at(p1, half - inn, lift), run + e, run + l + e, 0.1f);
+                            loose.Quad(at(p0, half + 0.12f, lift), at(p0, half + 1.2f, 0.012f), at(p1, half + 0.12f, lift), at(p1, half + 1.2f, 0.012f), run + e, run + l + e, 0.1f);
+                        }
+                        if (w.drive) foreach (float x in new[] { -0.4f, 0.4f }) worn.Quad(at(p0, 0.85f, lift + 0.004f), at(p0, 0.85f + x, lift + 0.004f), at(p1, 0.85f, lift + 0.004f), at(p1, 0.85f + x, lift + 0.004f), run + e * 2f, run + l + e * 2f, 0.12f + 0.7f * Mathf.Clamp01(1f - Mathf.Min(i == 0 ? q : 9f, i + 2 == w.pts.Length ? k - 1 - q : 9f) / 3f));
+                    }
+                    run += l;
+                }
+            }
+        }
+    }
+    private static bool Crossing(FarmPlan.Way self, Vector3 p)
+    {
+        foreach (var w in FarmPlan.Ways) { if (w == self) continue; for (int i = 0; i + 1 < w.pts.Length; i++) if (WorldShape.Seg(p, w.pts[i], w.pts[i + 1], out _) < w.width * 0.5f + 0.4f) return true; }
+        return false;
     }
 
     private void Lanes()

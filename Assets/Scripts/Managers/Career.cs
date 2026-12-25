@@ -15,9 +15,9 @@ public static class Career
     public static Economy CurrentEconomy => (Economy)Mathf.Clamp(SaveData.GetInt(EconomyKey, 1), 0, 2);
 
     public static string StartName(Start s) => s == Start.NewFarmer ? "New farmer" : s == Start.FarmManager ? "Farm manager" : "Start from scratch";
-    public static string StartDesc(Start s) => s == Start.NewFarmer ? "Your family farm, a tractor, a truck and seeds. The academy and the story guide you."
-        : s == Start.FarmManager ? "The same farm with savings in the bank to grow fast. For players who know farming games."
-        : "Almost no money, only the land. Every coin counts - the hardest start.";
+    public static string StartDesc(Start s) => s == Start.NewFarmer ? "With help, for a first farm"
+        : s == Start.FarmManager ? "More money, for those who know"
+        : "Only land, the hardest start";
     public static string EconomyName(Economy e) => e == Economy.Easy ? "Easy" : e == Economy.Normal ? "Normal" : "Hard";
     public static string EconomyDesc(Economy e) => e == Economy.Easy ? "Crops sell for 25% more" : e == Economy.Normal ? "Normal market prices" : "Crops sell for 20% less";
 

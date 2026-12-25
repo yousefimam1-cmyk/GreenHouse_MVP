@@ -52,6 +52,7 @@ public class WorldLand : MonoBehaviour
         Vector3 front = poi != null ? poi.gate : p.center;
         Vector3 pos = world.OnGround(front + p.rot * new Vector3(4f, 0f, 0f));
         var sign = WorldLandSign.Create(pos, p.rot, p);
+        sign.transform.position = pos;   // on the drawn ground: the ray from above found something else over some Delta plots and the board hung in the air
         signs[p.id] = sign;
     }
 
@@ -102,6 +103,7 @@ public class WorldLand : MonoBehaviour
         if (signs.TryGetValue(p.id, out var s) && s != null) Destroy(s.gameObject);
         signs.Remove(p.id);
         CreatePlots(p);
+        GroundCover.Regrow();
         UpdateIcon(p);
         GameEvents.RaiseCustom("buyLand", 1f);
         GameEvents.RaiseCustom("buyWorldLand", 1f);
@@ -125,6 +127,7 @@ public class WorldLand : MonoBehaviour
         foreach (var region in new[] { "najd", "nile_delta" })
             foreach (var l in WorldLayout.LandDefs) SaveData.DeleteKey(Key(region, l.id));
         if (world != null) Apply(world);
+        GroundCover.Regrow();
     }
 
     private static void Alert(string msg) { if (UIManager.Instance != null) UIManager.Instance.ShowAlertMessage(msg); }

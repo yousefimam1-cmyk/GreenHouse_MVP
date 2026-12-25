@@ -70,7 +70,7 @@ def _():
         cls = ident.split('::')[-1]
         if 'Assembly-CSharp' in ident and cls in ours: broken.append(f'{cls} -> {g}')
     # Assets referenced from project scripts by GUID that we created ourselves
-    critical = {'fe684c2a3fbb97b4c9ddf49d1dbf559c': 'Configuration.asset', '9ef8512ef9d3c694e9eecb58be35b2d3': 'Newscrash SDF',
+    critical = {'fe684c2a3fbb97b4c9ddf49d1dbf559c': 'Configuration.asset', '8f586378b4e144a9851e7b34d9b748ee': 'LiberationSans SDF',
                 'd0634fdda9e46c34a82d9ca13caae2e9': 'InteractSound', '2b77fa8a25ea029498a452b66376d9f9': 'FieldDead.mat',
                 'e0e4f09f1b077104eb6c12e22f11e792': 'Irrigation module'}
     for g, n in critical.items():

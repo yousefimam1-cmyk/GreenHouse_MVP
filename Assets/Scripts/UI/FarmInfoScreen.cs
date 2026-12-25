@@ -5,38 +5,64 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// I = inventory (goods in storage, truck cargo, seeds, feed, animals), O = farm stats (money earned, kg harvested,
-/// days played, missions done), Fields = FarmCore's Fields page (FieldsPage: seeder / spreader / sprayer settings, density,
-/// map layer, every field's crop, water, soil test, expected yield, limiting factor, irrigation, history). On the Fields page
-/// Up / Down picks a row, Left / Right changes a setting and Enter opens the irrigation planner on a field. Prices / Contracts / Production / Finances = the economy pages (EconomyPages: market prices per good and
-/// selling point, contracts board, production lines, farm accounts); LB / RB or 1-7 switch pages, Up / Down picks a row,
-/// Left / Right changes its value and A / Enter acts. Esc / B or the same key closes.
-/// Farming-Simulator parity (MenuPages): one tabbed farm menu - also Map (fields), Calendar, Weather forecast, Vehicles
-/// (enter / locate / dealer paint and wheels / sell implements), Animals and Help; LB / RB or Q / E switch tabs like FS,
-/// 1-9 / 0 jump to the first ten tabs. Also tracks "money earned" (every increase of the
-/// balance), saved as "mazraa.ui.moneyEarned" in the save file, so a New Game resets it.
+/// The farm pages of the menu, in the one MenuFrame (order: plan MENU_MAP.md): every icon has one to three pages and a page
+/// is ONE table with the chosen row beside it (PageTables, MenuTable). Q / E or LB / RB go through all pages, 1-9 jump to
+/// an icon, Up / Down pick a row, Left / Right change its value or action, Enter / A acts, F / Y shows the long text of a
+/// page that has one, Esc / B closes. I opens the store, O the farm numbers, M the prices, H the help, U power and water,
+/// J the collection, K the learn cards. The big map (Minimap), farm life (FarmLifeScreen) and the menu itself (GameMenu)
+/// stand in the same frame. Also tracks "money earned" (every increase of the balance), saved as "mazraa.ui.moneyEarned"
+/// in the save file, so a New Game resets it.
 /// </summary>
 [MazraaSystem(55)]
 public class FarmInfoScreen : MonoBehaviour
 {
     public const string EarnedKey = "mazraa.ui.moneyEarned";
-    public enum Page { None, Inventory, Stats, Fields, Prices, Contracts, Production, Finances, Map, Calendar, Weather, Vehicles, Animals, Help }
-    public const int PageCount = 13;
-    public const int FieldsPerPage = 4;
+    /// <summary>Map is the big map: it is Minimap's, Show(Map) hands over to it.</summary>
+    public enum Page { None, Inventory, Stats, Fields, Prices, Contracts, Production, Finances, Map, Calendar, Weather, Vehicles, Animals, Help, Utilities, Book, Learn }
+    /// <summary>Pages of this screen (all but the map).</summary>
+    public const int PageCount = 15;
+    private const int PageIds = 17;
+    /// <summary>The pages of every icon, in reading order (farm life has its own screen).</summary>
+    private static readonly Page[][] TabPages =
+    {
+        new[] { Page.Map, Page.Fields }, new[] { Page.Calendar, Page.Weather }, new[] { Page.Prices, Page.Inventory }, new[] { Page.Vehicles },
+        new[] { Page.Finances }, new[] { Page.Animals }, new[] { Page.Contracts }, new[] { Page.Production, Page.Utilities }, new Page[0],
+        new[] { Page.Stats, Page.Book, Page.Learn }, new[] { Page.Help },
+    };
+    public static Page FirstPage(MenuFrame.Tab t) => TabPages[(int)t].Length > 0 ? TabPages[(int)t][0] : Page.None;
+    public static Page LastPageOf(MenuFrame.Tab t) => TabPages[(int)t].Length > 0 ? TabPages[(int)t][TabPages[(int)t].Length - 1] : Page.None;
+    public static MenuFrame.Tab TabOf(Page p) { for (int i = 0; i < TabPages.Length; i++) if (System.Array.IndexOf(TabPages[i], p) >= 0) return (MenuFrame.Tab)i; return MenuFrame.Tab.Map; }
+
+    /// <summary>One page on (1) or back (-1); past the pages of this icon the next icon.</summary>
+    private void TurnTo(int dir)
+    {
+        var tab = TabOf(Open); var pages = TabPages[(int)tab]; int i = System.Array.IndexOf(pages, Open) + dir;
+        if (Open == Page.Learn && dir > 0 && GameMenu.Instance != null) { Close(); GameMenu.Instance.OpenAchievements(); }   // the menu keeps these two
+        else if (Open == Page.Help && dir < 0 && GameMenu.Instance != null) { Close(); GameMenu.Instance.OpenSettingsEnd(); }
+        else if (i >= 0 && i < pages.Length) Show(pages[i]);
+        else MenuFrame.Turn(tab, dir);
+    }
+
+    /// <summary>The sub pages of the farm book: three of this screen, two of the menu.</summary>
+    public static void BookSubs(List<string> names, List<System.Action> clicks)
+    {
+        foreach (var p in TabPages[(int)MenuFrame.Tab.Book]) { var q = p; names.Add(UiText.T(PageName(q))); clicks.Add(() => { if (GameMenu.IsOpen) GameMenu.Instance.Close(); if (Instance != null) Instance.Show(q); }); }
+        names.Add(UiText.T("Achievements")); clicks.Add(() => { if (Instance != null) Instance.Close(); GameMenu.Instance.OpenAchievements(); });
+        if (CampaignManager.Instance != null && CampaignManager.Instance.Chapters.Length > 0) { names.Add(UiText.T("Story")); clicks.Add(() => { if (Instance != null) Instance.Close(); GameMenu.Instance.OpenStory(); }); }
+    }
 
     public static FarmInfoScreen Instance { get; private set; }
     public Page Open { get; private set; }
     public int MoneyEarned { get; private set; }
 
     private Canvas canvas;
-    private TextMeshProUGUI text, above, tabTitle, prevKey, nextKey, footer;
-    private RectTransform panel, tabBar, graph;
-    private readonly Image[] tabBg = new Image[PageCount], tabIcon = new Image[PageCount];
-    private readonly Image[] incBars = new Image[7], expBars = new Image[7];
-    private readonly TextMeshProUGUI[] dayLabels = new TextMeshProUGUI[7];
-    private TextMeshProUGUI graphLegend;
-    private const float TabW = 64f, GraphH = 150f, PanelW = 1360f;
-    private static readonly string[] TabIcons = { "warehouse", "info", "poi_field", "coins", "contract", "poi_barn", "money", "map", "calendar", "weather_sun", "vehicle_tractor", "animal_cow", "help" };
+    private MenuFrame frame;
+    private MenuTable table;
+    private RowCards cards;              // the calendar's cells
+    private TextMeshProUGUI more;        // the long text of a page, on request
+    private bool moreOpen;
+    private readonly List<string> subNames = new List<string>();
+    private readonly List<System.Action> subClicks = new List<System.Action>();
     private int lastMoney = -1;
     private int openedFrame;
     private float refreshTimer;
@@ -67,21 +93,13 @@ public class FarmInfoScreen : MonoBehaviour
     {
         if (EconomyManager.Instance != null) lastMoney = EconomyManager.Instance.Money;
         canvas = MenuKit.Canvas("Farm Info UI", transform, 62);
-        MenuKit.Backdrop(canvas.transform, 0.55f);
-        panel = MenuKit.Panel("Panel", canvas.transform, PanelW);
-        BuildTabBar(panel);
-        tabTitle = MenuKit.Text(panel, UiTheme.Heading, UiTheme.Text, "Page title");
-        tabTitle.fontStyle = FontStyles.Bold;
-        UiKit.Rule(tabTitle.rectTransform);
-        graph = MenuKit.Rect("Finance graph", panel, typeof(LayoutElement));
-        graph.GetComponent<LayoutElement>().preferredHeight = GraphH + 40f;
-        BuildGraph(graph);
-        BuildStorageCards(panel);
-        above = MenuKit.Text(panel, UiTheme.Body, UiTheme.AccentHi, "Above");
-        cards = new RowCards(panel, "Cards", CardsW, 76f);
-        cards.onClick = CardClicked;
-        text = MenuKit.Text(panel, UiTheme.Lead - 2f, UiTheme.Text);
-        footer = MenuKit.Text(panel, UiTheme.Small, UiTheme.TextDim, "Footer");
+        frame = new MenuFrame(canvas.transform, "Farm Menu") { onKey = KeyClicked };
+        table = new MenuTable(frame.content) { onRow = CardClicked, onAction = ActionClicked, onTurn = Turned };
+        cards = new RowCards(frame.content, "Calendar", 1400f, 60f) { onClick = CardClicked };
+        cards.root.anchorMin = cards.root.anchorMax = cards.root.pivot = new Vector2(0f, 1f);
+        more = MenuKit.Text(frame.content, UiTheme.Body, UiTheme.Text, "Long text");
+        MenuKit.Stretch(more.rectTransform);
+        more.lineSpacing = 12f;
         canvas.gameObject.SetActive(false);
         Loc.OnLanguageChanged += Refresh;
     }
@@ -113,14 +131,17 @@ public class FarmInfoScreen : MonoBehaviour
         {
             if (Time.frameCount == openedFrame) return;
             Page key = GameInput.Pressed(GameAction.Inventory) ? Page.Inventory : GameInput.Pressed(GameAction.Stats) ? Page.Stats : Page.None;
-            int digit = MenuNav.Digit();
-            if (digit >= 0 && digit < PageCount) key = (Page)(digit + 1);
-            else if (MenuNav.PageNext() || KeyTab(1)) key = (Page)((int)Open % PageCount + 1);
-            else if (MenuNav.PagePrev() || KeyTab(-1)) key = (Page)(((int)Open + PageCount - 2) % PageCount + 1);
-            if (MenuNav.Back() || (key == Open && digit < 0 && (key == Page.Inventory || key == Page.Stats))) Close();
+            int digit = Quiz ? -1 : MenuNav.Digit(), turn = Quiz ? 0 : MenuFrame.TurnPressed();
+            if (digit >= 0 && digit < MenuFrame.TabCount) { MenuFrame.Go((MenuFrame.Tab)digit); return; }
+            if (turn != 0) { TurnTo(turn); return; }
+            if (Quiz && MenuNav.Back()) { LearnMode.Instance.StopQuiz(); Refresh(); return; }
+            if (MenuNav.Back() && moreOpen && Open != Page.Stats) { moreOpen = false; Refresh(); return; }
+            if (MenuNav.Back() || (key == Open && turn == 0 && (key == Page.Inventory || key == Page.Stats))) Close();
             else if (key != Page.None && key != Open) Show(key);
+            else if (MenuNav.Extra() && HasMore) { moreOpen = !moreOpen; UiSounds.Play("ui_move"); Refresh(); }
             else if (Open == Page.Fields) FieldsInput();
             else if (Open >= Page.Prices) EconomyInput();
+            else Tick();
             return;
         }
         bool blocked = Time.timeScale == 0f || (UIManager.Instance != null && UIManager.Instance.IsUIOpened) || UIManager.PanelClosedFrame == Time.frameCount;
@@ -129,13 +150,28 @@ public class FarmInfoScreen : MonoBehaviour
         else if (GameInput.Pressed(GameAction.Stats)) Show(Page.Stats);
     }
 
-    /// <summary>Q / E (keyboard) switch tabs like Farming Simulator's menu.</summary>
-    private static bool KeyTab(int dir)
+    /// <summary>The questions of a learn card are on the page: numbers answer, Esc stops.</summary>
+    private bool Quiz => Open == Page.Learn && LearnMode.Instance != null && LearnMode.Instance.InQuiz;
+
+    // the bar at the bottom, clicked
+    private void KeyClicked(string key)
     {
-        var kb = UnityEngine.InputSystem.Keyboard.current;
-        if (kb == null) return false;
-        var k = dir > 0 ? kb.eKey : kb.qKey;
-        return k != null && k.wasPressedThisFrame;
+        if (Open == Page.None) return;
+        if (key == "Esc") { if (Quiz) { LearnMode.Instance.StopQuiz(); Refresh(); } else if (moreOpen && Open != Page.Stats) { moreOpen = false; Refresh(); } else Close(); }
+        else if (key == "Enter") { if (Open == Page.Fields) { FieldsPage.Confirm(); if (Open != Page.None) Refresh(); } else Act(); }
+        else if (key == "F") { if (HasMore) { moreOpen = !moreOpen; Refresh(); } }
+        else if (key == "A" || key == "D-pad") Turned(1);
+    }
+
+    /// <summary>The open page has a long text ([F] / Y).</summary>
+    public bool HasMore => PageTables.More(Open, ShownRow) != null;
+    /// <summary>The long text is on the screen (tests).</summary>
+    public bool MoreOpen => moreOpen;
+
+    private void Tick()
+    {
+        refreshTimer -= Time.unscaledDeltaTime;
+        if (refreshTimer <= 0f) { refreshTimer = 1f; Refresh(); }
     }
 
     // FarmCore Fields page (FieldsPage): Up / Down rows, Left / Right settings, Enter = irrigation planner on a field
@@ -143,14 +179,16 @@ public class FarmInfoScreen : MonoBehaviour
     {
         int h = MenuNav.Horizontal(), v = MenuNav.Vertical();
         if (h != 0 && FieldsPage.Adjust(h)) Refresh();
-        if (v != 0) { FieldsPage.Move(v); Refresh(); }
+        if (v != 0) { PickField(ShownRow + v); Refresh(); }
         if (MenuNav.Confirm() && FieldsPage.Confirm()) { if (Open != Page.None) Refresh(); return; }
-        refreshTimer -= Time.unscaledDeltaTime;
-        if (refreshTimer <= 0f) { refreshTimer = 1f; Refresh(); }
+        Tick();
     }
 
+    // the table shows the fields first, then the tool settings
+    private static void PickField(int shown) => FieldsPage.Move(PageTables.FieldRow(Mathf.Clamp(shown, 0, Mathf.Max(0, FieldsPage.RowCount - 1))) - FieldsPage.Row);
+
     // ---------------- economy pages (EconomyPages): Up / Down rows, Left / Right value, A / Enter acts ----------------
-    private readonly int[] econRow = new int[PageCount + 1];
+    private readonly int[] econRow = new int[PageIds];
     public int EconAction { get; private set; }
     public int Row => econRow[(int)Open];
 
@@ -161,8 +199,7 @@ public class FarmInfoScreen : MonoBehaviour
         if (v != 0) { MoveRow(v); if (parity && Open == Page.Vehicles) { EconAction = 0; Refresh(); } }
         if (h != 0) { int a = EconAction; if (parity ? MenuPages.Adjust(Open, Row, ref a, h) : EconomyPages.Adjust(Open, Row, ref a, h)) { EconAction = a; Refresh(); } }
         if (MenuNav.Confirm()) { if (parity) MenuPages.Confirm(Open, Row, EconAction); else EconomyPages.Confirm(Open, Row, EconAction); Refresh(); }
-        refreshTimer -= Time.unscaledDeltaTime;
-        if (refreshTimer <= 0f) { refreshTimer = 1f; Refresh(); }
+        Tick();
     }
 
     /// <summary>Move the selected row of an economy page.</summary>
@@ -178,6 +215,8 @@ public class FarmInfoScreen : MonoBehaviour
     public void Show(Page page)
     {
         if (canvas == null || page == Page.None) return;
+        if (page == Page.Map) { Close(); MenuFrame.Go(MenuFrame.Tab.Map); return; }
+        if (Minimap.Instance != null && Minimap.Instance.FullOpen) Minimap.Instance.SetFull(false);
         if (Open == Page.None)
         {
             UiSounds.Play("ui_open");
@@ -185,217 +224,110 @@ public class FarmInfoScreen : MonoBehaviour
             if (UIManager.Instance != null) UIManager.Instance.SetExternalPanel(true);
         }
         bool changed = Open != page;
+        if (changed) { moreOpen = false; if (page == Page.Fields && FieldsPage.Row < FieldsPage.SettingRows) FieldsPage.Move(FieldsPage.SettingRows - FieldsPage.Row); }
         Open = page;
         openedFrame = Time.frameCount;
         Refresh();
-        if (changed) UiMotion.Play(panel, 0.985f);
+        if (changed) UiMotion.Play(frame.content, 0.99f);
     }
 
     public void Close()
     {
         if (Open == Page.None) return;
-        Open = Page.None;
+        Open = Page.None; moreOpen = false; if (LearnMode.Instance != null) LearnMode.Instance.StopQuiz();
         UiSounds.Play("ui_back");
         canvas.gameObject.SetActive(false);
         if (UIManager.Instance != null) UIManager.Instance.SetExternalPanel(false);
     }
 
-    // ---------------- cards (TabletCards): Prices, Contracts, Stats, Calendar, Weather, Vehicles, Animals ----------------
-    private RowCards cards;
-    private const float CardsW = PanelW - 76f;   // the panel's padding
-    /// <summary>Row cards on screen now (tests).</summary>
-    public int CardsShown => cards != null && Open != Page.None ? cards.Shown : 0;
+    // ---------------- the page as a table (PageTables) ----------------
+    /// <summary>Rows on screen now (tests).</summary>
+    public int CardsShown => Open == Page.None ? 0 : Open == Page.Calendar ? cards.Shown : table.Shown;
+    /// <summary>The chosen row as the table counts (the Fields page has its own row numbers).</summary>
+    public int ShownRow => Open == Page.Fields ? PageTables.ShownFieldRow(FieldsPage.Row) : RowCountOf(Open) > 0 ? Row : -1;
 
     // a click picks the row, a click on the picked row acts (like Enter)
     private void CardClicked(int row)
     {
+        if (Open == Page.Fields) { if (row != ShownRow) PickField(row); else FieldsPage.Confirm(); if (Open != Page.None) Refresh(); return; }
         if (RowCountOf(Open) == 0) return;
         if (row != Row) { econRow[(int)Open] = row; EconAction = 0; Refresh(); return; }
+        Act();
+    }
+
+    private void ActionClicked(int action)
+    {
+        if (Open == Page.Fields) { FieldsPage.Confirm(); if (Open != Page.None) Refresh(); return; }
+        if (Open == Page.Prices) { Turned(1); return; }
+        if (Open == Page.Production || Open == Page.Vehicles) { var d = PageTables.Build(Open, Row, EconAction).detail; if (d != null && d.actions != null && d.actions.Length <= 3) EconAction = action; }
+        Act();
+    }
+
+    private void Turned(int dir)
+    {
+        if (Open == Page.Fields) FieldsPage.Adjust(dir);
+        else { int a = EconAction; if (MenuPages.Handles(Open) ? MenuPages.Adjust(Open, Row, ref a, dir) : EconomyPages.Adjust(Open, Row, ref a, dir)) EconAction = a; }
+        Refresh();
+    }
+
+    private void Act()
+    {
+        if (Open == Page.Help) { if (PageTables.HelpAct(Row)) return; moreOpen = !moreOpen; Refresh(); return; }
         if (MenuPages.Handles(Open)) MenuPages.Confirm(Open, Row, EconAction); else EconomyPages.Confirm(Open, Row, EconAction);
         Refresh();
     }
 
-    private string RefreshCards()
-    {
-        var list = TabletCards.Rows(Open, out string up, out string down, Row, EconAction);
-        above.text = up;
-        bool cal = Open == Page.Calendar;
-        cards.Show(list, RowCountOf(Open) > 0 ? Row : -1, TouchUi.MenuRows(TabletCards.Most(Open)), TabletCards.Columns(Open), cal ? TabletCards.SeasonNames() : null,
-            cal && WorldClock.Instance != null ? (int)WorldClock.Instance.Season : -1);
-        return down;
-    }
-
     private void Refresh()
     {
-        if (text == null || Open == Page.None) return;
-        Loc.ApplyFont(text);
-        text.alignment = Loc.IsArabic ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
+        if (frame == null || Open == Page.None) return;
         econRow[(int)Open] = Mathf.Clamp(Row, 0, Mathf.Max(0, RowCountOf(Open) - 1));
-        string body;
-        bool asCards = TabletCards.Has(Open);
-        Loc.ApplyFont(above); above.alignment = text.alignment;
-        if (!asCards) { cards.Hide(); above.text = ""; }
-        if (asCards) body = RefreshCards();
-        else switch (Open)
+        bool rtl = Loc.IsArabic; var tab = TabOf(Open);
+        var pages = TabPages[(int)tab]; subNames.Clear(); subClicks.Clear();
+        int lit = System.Array.IndexOf(pages, Open);
+        if (tab == MenuFrame.Tab.Settings)
         {
-            case Page.Inventory: body = InventoryText(); break;
-            case Page.Stats: body = StatsText(); break;
-            case Page.Fields: body = FarmMenuData.Fields.Count <= 2 ? FieldsPage.Text() : "<size=84%>" + FieldsPage.Text() + "</size>"; break;
-            case Page.Prices: body = "<size=88%>" + EconomyPages.PricesText(Row) + "</size>"; break;
-            case Page.Contracts: body = "<size=88%>" + EconomyPages.ContractsText(Row) + "</size>"; break;
-            case Page.Production: body = "<size=88%>" + EconomyPages.ProductionText(Row, EconAction) + "</size>"; break;
-            case Page.Map: case Page.Calendar: case Page.Weather: case Page.Vehicles: case Page.Animals: case Page.Help:
-                body = "<size=88%>" + MenuPages.Text(Open, Row, EconAction) + "</size>"; break;
-            default: body = "<size=88%>" + EconomyPages.FinancesText() + "</size>"; break;
+            var menu = GameMenu.Instance; lit = 3;
+            subNames.Add(UiText.T("Menu")); subClicks.Add(() => MenuFrame.Go(MenuFrame.Tab.Settings)); subNames.Add(UiText.T("On the farm")); subClicks.Add(() => { Close(); menu.OpenFarmActions(); });
+            subNames.Add(UiText.T("Settings")); subClicks.Add(() => { Close(); menu.OpenSettings(GameMenu.SettingsTab.Game); });
         }
-        string hint = Open == Page.Inventory ? "[I] or [Esc] close   [O] Farm stats" : Open == Page.Stats ? "[O] or [Esc] close   [I] Inventory"
-            : Open == Page.Fields ? "Up / Down: choose   Left / Right: change   [Enter] irrigation planner   [Esc] close"
-            : Open == Page.Prices ? "Up / Down: goods   Left / Right: where to sell   [Esc] close"
-            : Open == Page.Contracts ? "Up / Down: contracts   [Enter] accept   [Esc] close"
-            : Open == Page.Production ? "Up / Down: buildings   Left / Right: action   [Enter] do it   [Esc] close"
-            : MenuPages.Handles(Open) ? MenuPages.Hint(Open) : "[Esc] close";
-        // tab bar with icons (the open tab lit), the page name as heading, the page body, one line of keys
-        RefreshTabBar();
-        Loc.ApplyFont(tabTitle); Loc.ApplyFont(footer);
-        tabTitle.text = UiText.T(TabNames[(int)Open - 1]);
-        tabTitle.alignment = footer.alignment = Loc.IsArabic ? TextAlignmentOptions.Right : TextAlignmentOptions.Left;
-        UiKit.PlaceRule(tabTitle.rectTransform.Find("Rule") as RectTransform, Loc.IsArabic);
-        RefreshStorageCards();
-        bool fin = Open == Page.Finances;
-        if (graph.gameObject.activeSelf != fin) graph.gameObject.SetActive(fin);
-        if (fin) RefreshGraph();
-        string heading = MenuKit.Title(tabTitle.text);   // the page name is the heading above: drop the body's own copy
-        int hi = body.IndexOf(heading, System.StringComparison.Ordinal);
-        if (hi >= 0 && hi < 16)
+        if (tab == MenuFrame.Tab.Book) BookSubs(subNames, subClicks);
+        else if (pages.Length > 1 || tab == MenuFrame.Tab.Settings) foreach (var p in pages) { var q = p; subNames.Add(UiText.T(PageName(q))); subClicks.Add(() => Show(q)); }
+        if (Open != Page.Help && HasMore) { subNames.Add(UiText.T("Details")); subClicks.Add(() => { moreOpen = !moreOpen; Refresh(); }); }
+        string text = moreOpen ? PageTables.More(Open, ShownRow) : null;
+        var data = text == null && PageTables.Has(Open) ? PageTables.Build(Open, ShownRow, EconAction) : null;
+        frame.Layout(tab, UiText.T(MenuFrame.TabNames[(int)tab]), Keys(data, text != null), subNames, text != null && Open != Page.Help ? subNames.Count - 1 : lit, subClicks);
+        if (more.gameObject.activeSelf != (text != null)) more.gameObject.SetActive(text != null);
+        if (text != null)
         {
-            body = body.Remove(hi, heading.Length);
-            while (hi < body.Length && body[hi] == '\n') body = body.Remove(hi, 1);
+            table.Hide(); cards.Hide();
+            Loc.ApplyFont(more); more.alignment = rtl ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft; more.text = text;
+            more.rectTransform.offsetMin = new Vector2(rtl ? Mathf.Max(0f, frame.Width - 1200f) : 0f, 0f); more.rectTransform.offsetMax = new Vector2(rtl ? 0f : -Mathf.Max(0f, frame.Width - 1200f), 0f);   // lines short enough to read
+            return;
         }
-        text.text = body;
-        if (text.gameObject.activeSelf != (body != "")) text.gameObject.SetActive(body != "");
-        if (above.gameObject.activeSelf != (above.text != "")) above.gameObject.SetActive(above.text != "");
-        footer.text = UiKit.Keycaps(Glyphs.Apply(UiText.T(hint)));
-    }
-
-    private static readonly string[] TabNames = { "Inventory", "Stats", "Fields", "Prices", "Contracts", "Production", "Finances", "Map", "Calendar", "Weather", "Vehicles", "Animals", "Help" };
-
-    // ---------------------------------------------------------------- tab bar (icons, LB / RB at the ends)
-
-    private void BuildTabBar(RectTransform parent)
-    {
-        tabBar = MenuKit.Rect("Tabs", parent, typeof(LayoutElement));
-        tabBar.GetComponent<LayoutElement>().preferredHeight = 56f;
-        for (int i = 0; i < PageCount; i++)
+        if (Open == Page.Calendar)
         {
-            int page = i + 1;
-            Image bg;
-            var b = MenuKit.Button(tabBar, "Tab " + TabNames[i], () => Show((Page)page), out bg);
-            var rt = (RectTransform)b.transform;
-            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(TabW - 6f, 52f);
-            tabBg[i] = bg;
-            tabIcon[i] = UiKit.IconImage(rt, TabIcons[i], 28f, UiTheme.TextDim);
+            table.Hide();
+            var list = new List<RowCard>();
+            foreach (var r in FarmMenuData.Calendar.Rows()) list.Add(new RowCard { icon = string.IsNullOrEmpty(r.id) ? "crop_generic" : ItemCard.IconFor("seed_" + r.id), title = Loc.Display(r.name), left = r.sow, right = r.harvest });
+            cards.SetWidth(Mathf.Min(frame.Width, 1600f));
+            cards.Show(list, Row, Mathf.Max(2, Mathf.FloorToInt((frame.Height - 40f) / (cards.RowHeight + 6f))), 1, new[] { Loc.T("Spring"), Loc.T("Summer"), Loc.T("Autumn"), Loc.T("Winter") }, WorldClock.Instance != null ? (int)WorldClock.Instance.Season : -1);
+            cards.root.anchorMin = cards.root.anchorMax = cards.root.pivot = new Vector2(rtl ? 1f : 0f, 1f); cards.root.anchoredPosition = Vector2.zero;
+            return;
         }
-        prevKey = KeyLabel("Prev"); nextKey = KeyLabel("Next");
+        cards.Hide();
+        table.Show(data, ShownRow, Open == Page.Weather ? Mathf.Min(frame.Width, 1300f) : frame.Width, frame.Height);
     }
 
-    private TextMeshProUGUI KeyLabel(string name)
+    // only the keys that do something on this page
+    private string Keys(TablePage p, bool text)
     {
-        var t = MenuKit.Text(tabBar, UiTheme.Small, UiTheme.Text, name);
-        t.alignment = TextAlignmentOptions.Center;
-        t.textWrappingMode = TextWrappingModes.NoWrap;
-        var rt = t.rectTransform;
-        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(70f, 40f);
-        return t;
+        var d = p != null ? p.detail : null; bool acts = d != null && d.actions != null && d.actions.Length > 0;
+        string change = acts && (d.turn || d.actions.Length > 1) ? GameInput.UsingGamepad ? "[D-pad] Change" : "[A] [D] Change" : null;
+        return GameMenu.KeyLine(Open == Page.Help ? "[Enter] Read" : acts && Open != Page.Prices ? "[Enter] OK" : null, change, HasMore && Open != Page.Help ? text ? "[F] Back" : "[F] Details" : null, Quiz || (text && Open != Page.Stats) ? "[Esc] Back" : "[Esc] Close");
     }
 
-    private void RefreshTabBar()
-    {
-        bool rtl = Loc.IsArabic;
-        float span = PageCount * TabW, x0 = -span / 2f + TabW / 2f;
-        for (int i = 0; i < PageCount; i++)
-        {
-            bool on = (int)Open == i + 1;
-            var rt = tabBg[i].rectTransform;
-            float x = x0 + i * TabW;
-            rt.anchoredPosition = new Vector2(rtl ? -x : x, 0f);   // Arabic: first tab on the right
-            if (!UiKit.Sliced(tabBg[i], on ? "tab_active" : "tab")) tabBg[i].color = on ? UiTheme.RowHover : new Color(0f, 0f, 0f, 0f);
-            tabIcon[i].color = on ? UiTheme.Accent : UiTheme.TextMuted;
-        }
-        // previous / next keys at the ends (LB / RB on a pad, Q / E on the keyboard)
-        string prev = UiKit.Keycaps(GameInput.UsingGamepad ? "[" + Glyphs.PadLabel(Glyphs.Pad.LB) + "]" : "[Q]");
-        string next = UiKit.Keycaps(GameInput.UsingGamepad ? "[" + Glyphs.PadLabel(Glyphs.Pad.RB) + "]" : "[E]");
-        prevKey.text = rtl ? next : prev; nextKey.text = rtl ? prev : next;
-        prevKey.rectTransform.anchoredPosition = new Vector2(-span / 2f - 44f, 0f);
-        nextKey.rectTransform.anchoredPosition = new Vector2(span / 2f + 44f, 0f);
-    }
-
-    // ---------------------------------------------------------------- finances graph (last 7 days, income vs expenses)
-
-    private void BuildGraph(RectTransform g)
-    {
-        var baseLine = MenuKit.Rect("Baseline", g, typeof(Image));
-        baseLine.anchorMin = new Vector2(0f, 0f); baseLine.anchorMax = new Vector2(1f, 0f); baseLine.pivot = new Vector2(0.5f, 0f);
-        baseLine.sizeDelta = new Vector2(0f, 1f); baseLine.anchoredPosition = new Vector2(0f, 28f);
-        var bi = baseLine.GetComponent<Image>(); bi.color = UiTheme.Stroke; bi.raycastTarget = false;
-        for (int i = 0; i < 7; i++)
-        {
-            incBars[i] = GraphBar(g, "Income " + i, UiTheme.Good);
-            expBars[i] = GraphBar(g, "Expense " + i, UiTheme.Bad);
-            dayLabels[i] = MenuKit.Text(g, UiTheme.Caption, UiTheme.TextMuted, "Day " + i);
-            dayLabels[i].alignment = TextAlignmentOptions.Center;
-            dayLabels[i].textWrappingMode = TextWrappingModes.NoWrap;
-            var lr = dayLabels[i].rectTransform;
-            lr.anchorMin = lr.anchorMax = lr.pivot = new Vector2(0f, 0f);
-            lr.sizeDelta = new Vector2(80f, 24f);
-        }
-        graphLegend = MenuKit.Text(g, UiTheme.Caption, UiTheme.TextDim, "Legend");
-        var gl = graphLegend.rectTransform;
-        gl.anchorMin = gl.anchorMax = gl.pivot = new Vector2(1f, 1f);
-        gl.sizeDelta = new Vector2(360f, 24f); gl.anchoredPosition = Vector2.zero;
-        graphLegend.alignment = TextAlignmentOptions.Right;
-    }
-
-    private static Image GraphBar(RectTransform g, string name, Color c)
-    {
-        var rt = MenuKit.Rect(name, g, typeof(Image));
-        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 0f);
-        var img = rt.GetComponent<Image>(); img.raycastTarget = false;
-        if (!UiKit.Sliced(img, "bar_fill_white", c)) img.color = c;
-        img.pixelsPerUnitMultiplier = 3f;
-        return img;
-    }
-
-    private void RefreshGraph()
-    {
-        var led = FinanceLedger.Instance;
-        int today = FinanceLedger.Today;
-        int max = 1;
-        for (int i = 0; i < 7; i++) if (led != null) max = Mathf.Max(max, Mathf.Max(led.DayIncome(today - 6 + i), led.DayExpense(today - 6 + i)));
-        float width = PanelW - 2f * (UiTheme.ShadowInset + UiTheme.S5), col = width / 7f;
-        bool rtl = Loc.IsArabic;
-        for (int i = 0; i < 7; i++)
-        {
-            int d = today - 6 + i;
-            int inc = led != null ? led.DayIncome(d) : 0, exp = led != null ? led.DayExpense(d) : 0;
-            float cx = (rtl ? 6 - i : i) * col + col / 2f;
-            SetGraphBar(incBars[i], cx - 15f, inc / (float)max);
-            SetGraphBar(expBars[i], cx + 15f, exp / (float)max);
-            Loc.ApplyFont(dayLabels[i]);
-            dayLabels[i].text = d < 1 ? "" : i == 6 ? UiText.T("Today") : Loc.Display(Loc.Raw("D") + d);
-            dayLabels[i].rectTransform.anchoredPosition = new Vector2(cx - 40f, 0f);
-        }
-        Loc.ApplyFont(graphLegend);
-        graphLegend.text = "<mark=" + UiTheme.GoodHex + "FF>\u00A0\u00A0</mark> " + UiText.T("Income") + "     <mark=" + UiTheme.BadHex + "FF>\u00A0\u00A0</mark> " + UiText.T("Expenses");
-    }
-
-    private static void SetGraphBar(Image bar, float x, float t)
-    {
-        var rt = bar.rectTransform;
-        rt.sizeDelta = new Vector2(24f, Mathf.Max(2f, GraphH * Mathf.Clamp01(t)));
-        rt.anchoredPosition = new Vector2(x - 12f, 30f);
-    }
+    private static readonly string[] TabNames = { "Inventory", "Stats", "Fields", "Prices", "Contracts", "Production", "Finances", "Map", "Calendar", "Weather", "Vehicles", "Animals", "Help", "Power, water", "Collection", "Learn" };
+    private static string PageName(Page p) => p == Page.Inventory ? "Store" : p == Page.Stats ? "Numbers" : TabNames[(int)p - 1];
 
     /// <summary>Tab strip across the top (FS-style): the open tab highlighted.</summary>
     public string TabStrip()
@@ -405,34 +337,15 @@ public class FarmInfoScreen : MonoBehaviour
         {
             if (i > 0) sb.Append("  ");
             string n = UiText.T(TabNames[i]);
-            sb.Append((int)Open == i + 1 ? "<color=#F2A93B><b>" + n + "</b></color>" : "<color=#9A968C>" + n + "</color>");
+            sb.Append((int)Open == i + 1 ? "<color=#F6B93B><b>" + n + "</b></color>" : "<color=#948F82>" + n + "</color>");
         }
         return sb.Append("</size>").ToString();
     }
 
     private static string Line(string s) => "\n" + Loc.Display(s);
 
-    // ---------------- storage cards (Inventory page): one art card per good in storage, with today's price ----------------
-    public const int StorageSlots = 10, StorageColumns = 5;
-    private RectTransform storageBox;
-    private readonly List<ItemCard> storageCards = new List<ItemCard>();
-    /// <summary>Goods shown as cards right now (tests).</summary>
-    public int StorageCardsShown { get; private set; }
-
-    private void BuildStorageCards(Transform parent)
-    {
-        const float w = 226f, h = 210f, gap = 14f;
-        storageBox = MenuKit.Rect("Storage cards", parent, typeof(LayoutElement));
-        storageBox.GetComponent<LayoutElement>().preferredHeight = 2f * h + gap;
-        for (int i = 0; i < StorageSlots; i++)
-        {
-            var c = ItemCard.Create(storageBox, "Good " + i, new Vector2(w, h), null);
-            c.root.anchorMin = c.root.anchorMax = c.root.pivot = new Vector2(0f, 1f);
-            c.root.anchoredPosition = new Vector2((i % StorageColumns) * (w + gap), -(i / StorageColumns) * (h + gap));
-            storageCards.Add(c);
-        }
-        storageBox.gameObject.SetActive(false);
-    }
+    /// <summary>Goods of the store on the screen right now (tests).</summary>
+    public int StorageCardsShown => Open == Page.Inventory ? StoredGoods().Count : 0;
 
     /// <summary>The goods in storage, most valuable first: id, amount, today's value (tests and the cards).</summary>
     public static List<KeyValuePair<string, float>> StoredGoods()
@@ -450,32 +363,6 @@ public class FarmInfoScreen : MonoBehaviour
         if (MarketManager.Instance != null) return MarketManager.Instance.Price(id);
         var g = EconomyManager.Instance != null ? EconomyManager.Instance.Good(id) : null;
         return g != null ? g.price : 0f;
-    }
-
-    private void RefreshStorageCards()
-    {
-        if (storageBox == null) return;
-        var goods = Open == Page.Inventory ? StoredGoods() : null;
-        bool show = goods != null && goods.Count > 0;
-        StorageCardsShown = show ? Mathf.Min(goods.Count, StorageSlots) : 0;
-        if (storageBox.gameObject.activeSelf != show) storageBox.gameObject.SetActive(show);
-        if (!show) return;
-        storageBox.GetComponent<LayoutElement>().preferredHeight = goods.Count > StorageColumns ? 434f : 210f;
-        var eco = EconomyManager.Instance;
-        bool rtl = Loc.IsArabic;
-        for (int i = 0; i < storageCards.Count; i++)
-        {
-            var c = storageCards[i];
-            c.root.gameObject.SetActive(i < goods.Count);
-            if (i >= goods.Count) continue;
-            // Arabic: the first card sits on the right
-            int col = i % StorageColumns; if (rtl) col = StorageColumns - 1 - col;
-            c.root.anchoredPosition = new Vector2(col * 240f, -(i / StorageColumns) * 224f);
-            var g = eco.Good(goods[i].Key);
-            float price = GoodPrice(g.id);
-            c.Set(ItemCard.IconFor(g.id), Loc.Display(EconomyManager.GoodName(g)), Loc.Display(goods[i].Value.ToString("N0") + " " + EconomyManager.Unit(g)),
-                Loc.Display(string.Format(UiText.Raw("Worth today: {0}"), Mathf.RoundToInt(goods[i].Value * price).ToString("N0"))), false, false);
-        }
     }
 
     /// <summary>Inventory page text (also used by tests).</summary>

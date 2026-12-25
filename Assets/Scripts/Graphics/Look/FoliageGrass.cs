@@ -134,11 +134,11 @@ public class FoliageGrass : MonoBehaviour
     }
 
     /// <summary>Draw the first n instances of a list with the sky's ambient light (GroundCover shares the grass's way of drawing).</summary>
-    public static void DrawInstanced(Material mat, Mesh mesh, Matrix4x4[] arr, int n, Bounds bounds)
+    public static void DrawInstanced(Material mat, Mesh mesh, Matrix4x4[] arr, int n, Bounds bounds, int sub = 0)
     {
         if (mat == null || mesh == null) return;
         var rp = new RenderParams(mat) { shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true, worldBounds = bounds, renderingLayerMask = 1u, lightProbeUsage = LightProbeUsage.CustomProvided, matProps = Ambient() };
-        for (int start = 0; start < n; start += Batch) Graphics.RenderMeshInstanced(rp, mesh, 0, arr, Mathf.Min(Batch, n - start), start);
+        for (int start = 0; start < n; start += Batch) Graphics.RenderMeshInstanced(rp, mesh, sub, arr, Mathf.Min(Batch, n - start), start);
     }
 
     private void EnsureMaterials()

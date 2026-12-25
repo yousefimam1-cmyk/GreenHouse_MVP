@@ -112,7 +112,7 @@ public class KeyPrompt : MonoBehaviour
                 rt = r.caps[nc];
                 var t = r.capTexts[nc++];
                 Loc.ApplyFont(t);
-                t.fontSize = main ? size * 0.88f : size * 0.72f;
+                t.fontSize = Mathf.Max(UiTheme.Caption, main ? size * 0.88f : size * 0.72f);
                 t.text = Plain(parts[i].text);   // pad labels carry a colour made for dark plates
             }
             else
@@ -126,7 +126,7 @@ public class KeyPrompt : MonoBehaviour
                 }
                 var t = r.labels[nl++];
                 Loc.ApplyFont(t);
-                t.fontSize = main ? size : size * 0.8f;
+                t.fontSize = Mathf.Max(UiTheme.Caption, main ? size : size * 0.8f);
                 t.color = main ? UiTheme.Text : UiTheme.TextDim;
                 t.text = parts[i].text;
                 rt = t.rectTransform;
@@ -149,7 +149,7 @@ public class KeyPrompt : MonoBehaviour
         var h = cap.GetComponent<HorizontalLayoutGroup>();
         h.childControlWidth = h.childControlHeight = true; h.childForceExpandWidth = h.childForceExpandHeight = true;
         h.padding = new RectOffset(12, 12, 3, 3); h.childAlignment = TextAnchor.MiddleCenter;
-        var t = MenuKit.Text(cap, size * 0.88f, UiTheme.Ink, "Key name");
+        var t = MenuKit.Text(cap, Mathf.Max(UiTheme.Caption, size * 0.88f), UiTheme.Ink, "Key name");
         t.textWrappingMode = TextWrappingModes.NoWrap;
         t.fontStyle = FontStyles.Bold;
         t.alignment = TextAlignmentOptions.Center;

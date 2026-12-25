@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -10,6 +11,8 @@ public class CombineVehicle : CatalogueVehicle
     public bool HeaderDown { get; private set; }
     /// <summary>0 stopped .. 1 threshing at full speed.</summary>
     public float Running => run.x;
+    /// <summary>The header is down on the ground and turns: only now it cuts (about a second after V).</summary>
+    public bool HeaderReady => HeaderDown && header.x < 0.1f && run.x > 0.4f;
     public int CellsCut { get; private set; }
     /// <summary>The combine driven last: its tank can be emptied while it stands and you bring the truck.</summary>
     public static CombineVehicle Last { get; private set; }
@@ -17,8 +20,11 @@ public class CombineVehicle : CatalogueVehicle
     public bool PipeReady => pipeOut.x > 0.9f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetLast() => Last = null;
+    private static void ResetLast() { Last = null; All.Clear(); }
     public static void Forget() => Last = null;
+    /// <summary>Every combine on the farm.</summary>
+    public static readonly List<CombineVehicle> All = new List<CombineVehicle>();
+    protected override void Awake() { base.Awake(); All.Add(this); }
 
     private struct Part { public Transform t; public Quaternion rot; public Vector3 pos; }
     private Part feeder, reel, reelArms, auger, knife, chopper, screen, pipe, fill;
@@ -74,7 +80,7 @@ public class CombineVehicle : CatalogueVehicle
     private void Cut()
     {
         cutting = false;
-        int n = FarmTools.Stroke(this, FieldTool.Harvester, CutPoint, Width, Speed, HeaderDown && Drive.EngineOn);
+        int n = FarmTools.Stroke(this, FieldTool.Harvester, CutPoint, Width, Speed, HeaderReady && Drive.EngineOn);
         cutting = n > 0 || Time.time - cutAt < 0.4f; CellsCut += n;
         if (n > 0) cutAt = Time.time;
     }
@@ -84,12 +90,13 @@ public class CombineVehicle : CatalogueVehicle
         base.Update();
         float dt = Time.deltaTime;
         var field = FarmFields.Instance;
-        bool unload = !HeaderDown && Mathf.Abs(Speed) < 1.2f && field != null && field.Tank.kg > 0.5f && GrainFlow.Machine() == this && GrainFlow.Carrier(this) != null;
-        if (dt > 0f && (unload || pipeOut.x > 0.0001f)) { pipeOut.Step(unload ? 1f : 0f, 1.8f, 1f, dt); Stream(unload && GrainFlow.Running); }
+        var bed = field != null && field.Tank.kg > 0.5f && GrainFlow.Machine() == this ? GrainFlow.Carrier(this) : null;
+        bool unload = bed != null && GrainFlow.Meet(bed, this) && (!HeaderDown || GrainFlow.Alongside(bed, this));   // beside a standing truck the header comes up first; rolling side by side it goes on cutting
+        if (dt > 0f && (unload || pipeOut.x > 0.0001f)) { pipeOut.Step(unload ? 1f : 0f, 1.8f, 1f, dt); Stream(unload && (GrainFlow.Running || NetSession.IsClient && PipeReady)); }
         if (Look == null || dt <= 0f || (Sleeping && !unload && pipeOut.x < 0.001f && run.x < 0.001f && Mathf.Abs(header.x - 1f) < 0.001f)) return;
         if (!IsDriving && HeaderDown) HeaderDown = false;
-        header.Step(HeaderDown ? 0f : 1f, 3f, 1f, dt);
-        run.Step(HeaderDown && Drive.EngineOn ? 1f : 0f, 2.2f, 1f, dt);
+        header.Step(HeaderDown ? 0f : 1f, 4f, 1f, dt);
+        run.Step(HeaderDown && Drive.EngineOn ? 1f : 0f, 2.6f, 1f, dt);
         turnReel = Mathf.Repeat(turnReel + (90f * run.x + Mathf.Max(0f, Speed) * 60f * run.x) * dt, 360f);
         turnFast = Mathf.Repeat(turnFast + 540f * run.x * dt, 360f);
         Pose();
@@ -110,8 +117,8 @@ public class CombineVehicle : CatalogueVehicle
         if (rams != null) rams.Aim();
     }
 
-    /// <summary>Height of the grain in the hopper, 0..1. Its sides slope, so the first sacks already show: height goes with the cube root of the load.</summary>
-    public static float Level(HarvestTank t) => t.kg <= 0.01f ? 0f : Mathf.Pow(Mathf.Clamp01(t.kg / t.capacity), 1f / 3f);
+    /// <summary>Height of the grain in the hopper, 0..1. Its sides slope, so the first sacks already show: height goes with the root of the load.</summary>
+    public static float Level(HarvestTank t) => t.kg <= 0.01f ? 0f : Mathf.Sqrt(Mathf.Clamp01(t.kg / t.capacity));
 
     private Transform stream;
 
@@ -135,7 +142,7 @@ public class CombineVehicle : CatalogueVehicle
         stream.localScale = new Vector3(w, drop * 0.5f, w);
     }
 
-    protected override void OnDestroy() { if (stream != null) Destroy(stream.gameObject); if (Last == this) Last = null; base.OnDestroy(); }
+    protected override void OnDestroy() { All.Remove(this); if (stream != null) Destroy(stream.gameObject); if (Last == this) Last = null; base.OnDestroy(); }
 
     private static void Set(Part p, Quaternion turn) { if (p.t != null) p.t.localRotation = turn * p.rot; }
 }

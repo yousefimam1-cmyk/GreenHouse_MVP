@@ -134,7 +134,7 @@ static class ParityTests
         HitchAt(tractor, plot.center);
         T.SetProp(tractor, "Speed", 3f); T.Set(tractor, "workCheckTime", -1f);
         T.Check("A raised implement doesn't work the field", !tractor.Working);
-        Tap(kb.vKey);
+        Tap(kb.vKey); FakeEngine.Run(1.6f, 0.05f); HitchAt(tractor, plot.center);   // the tool takes a second to reach the ground
         T.SetProp(tractor, "Speed", 3f); T.Set(tractor, "workCheckTime", -1f);
         T.Check("V lowers it: now working over the plot, full working width", tractor.ImplementLowered && tractor.Working && tractor.WorkingWidth > 2f && Math.Abs(tractor.WorkingWidth - FarmTools.Width(tractor.ActiveImplement)) < 0.01f, tractor.ImplementLowered + " " + tractor.Working);
         int working = 0; Action<Tractor> onWork = t => working++; Tractor.ImplementWorking += onWork;
@@ -202,9 +202,10 @@ static class ParityTests
         fis.Show(FarmInfoScreen.Page.Map);
         FakeEngine.Tick(0.02f);
         string mapText = MenuPages.MapText(0);
+        T.Check("Menu: the map is the first page, in the same frame", Minimap.Instance.FullOpen && fis.Open == FarmInfoScreen.Page.None);
         T.Check("Menu: Map tab lists fields with number and state", mapText.Contains("Field 1") && mapText.Contains("Field 2") && fis.TabStrip().Contains("Calendar"), mapText);
-        Tap(kb.eKey);
-        T.Check("Menu: E switches to the next tab (Calendar)", fis.Open == FarmInfoScreen.Page.Calendar);
+        Tap(kb.eKey); T.Check("Menu: E goes from the map to the fields", fis.Open == FarmInfoScreen.Page.Fields); Tap(kb.eKey);
+        T.Check("Menu: E switches to the next page (Calendar)", fis.Open == FarmInfoScreen.Page.Calendar);
         string cal = MenuPages.CalendarText(0);
         T.Check("Menu: Calendar shows sow / harvest seasons per crop", cal.Contains("Wheat") && cal.Contains("S") && cal.Contains("H") && FarmMenuData.Calendar.Rows().All(r => r.sow.Any(x => x) && r.harvest.Any(x => x)), cal);
         Tap(kb.eKey);
@@ -249,7 +250,11 @@ static class ParityTests
         fis.Show(FarmInfoScreen.Page.Help);
         FakeEngine.Tick(0.02f);
         TapPad(pad.rightShoulder);
-        T.Check("Menu: RB wraps from Help to Inventory", fis.Open == FarmInfoScreen.Page.Inventory);
+        T.Check("Menu: RB goes from Help, the last page, on to the map", Minimap.Instance.FullOpen && fis.Open == FarmInfoScreen.Page.None);
+        TapPad(pad.leftShoulder); T.Check("Menu: LB from the map goes round to Help", fis.Open == FarmInfoScreen.Page.Help && !Minimap.Instance.FullOpen);
+        TapPad(pad.leftShoulder); T.Check("Menu: before Help stand the settings, then the menu, then the book", GameMenu.Instance.OnSettingsPage);
+        for (int i = 0; i < 7; i++) TapPad(pad.leftShoulder);
+        T.Check("Menu: seven back is its first page", GameMenu.IsOpen && GameMenu.Instance.PageName == "Root", GameMenu.Instance.PageName); GameMenu.Instance.Close();
         Gamepad.current = null;
         fis.Close();
         GameInput.ForceDevice(false, false);
@@ -258,12 +263,11 @@ static class ParityTests
         T.Check("Animals tab: herds, products, feed and pen state", MenuPages.AnimalsText(0).Contains("Feed") && MenuPages.AnimalsText(0).Contains("Water"), MenuPages.AnimalsText(0));
         GameMenu.Instance.Open(GameMenu.Mode.Pause);
         var labels = GameMenu.Instance.List.Rows.Select(r => r.label()).ToList();
-        int fm = labels.IndexOf(UiText.T("Farm menu (all tabs)"));
-        if (fm >= 0) GameMenu.Instance.List.Choose(fm);
-        T.Check("Pause menu: 'Farm menu (all tabs)' opens the Map tab", fm >= 0 && fis.Open == FarmInfoScreen.Page.Map && !GameMenu.IsOpen);
+        MenuFrame.Go(MenuFrame.Tab.Map);
+        T.Check("Pause menu: its first tab opens the map", labels.Count > 5 && Minimap.Instance.FullOpen && !GameMenu.IsOpen);
         Loc.SetLanguage(Language.Arabic);
         int eAr = FakeEngine.Errors.Count;
-        foreach (FarmInfoScreen.Page pg in new[] { FarmInfoScreen.Page.Map, FarmInfoScreen.Page.Calendar, FarmInfoScreen.Page.Weather, FarmInfoScreen.Page.Vehicles, FarmInfoScreen.Page.Animals, FarmInfoScreen.Page.Help }) { fis.Show(pg); FakeEngine.Tick(0.02f); }
+        foreach (FarmInfoScreen.Page pg in new[] { FarmInfoScreen.Page.Fields, FarmInfoScreen.Page.Calendar, FarmInfoScreen.Page.Weather, FarmInfoScreen.Page.Vehicles, FarmInfoScreen.Page.Animals, FarmInfoScreen.Page.Help }) { fis.Show(pg); FakeEngine.Tick(0.02f); }
         T.Check("Menu tabs in Arabic: translated, no errors", FakeEngine.Errors.Count == eAr && MenuPages.VehiclesText(0, 0).Any(c => c >= 'ﭐ') && MenuPages.HelpText(0).Any(c => c >= 'ﭐ'));
         Loc.SetLanguage(Language.English);
         fis.Close();

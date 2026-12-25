@@ -459,13 +459,14 @@ public class WorldShape
     }
 
     /// <summary>0..1 how much a point belongs to a road, a yard or another levelled piece of ground.</summary>
-    public float Built(float x, float z)
+    public float Built(float x, float z, bool land = true)
     {
         if (!grid.TryGetValue(Key(Mathf.FloorToInt(x / Cell), Mathf.FloorToInt(z / Cell)), out var list)) return 0f;
         float best = 0f; var p = new Vector3(x, 0f, z);
         foreach (int id in list)
         {
             var f = features[id];
+            if (f.land && !land) continue;
             if (f.tilled)
             {   // a neighbour's level land carries his crops; only the house yard in its corner is trodden
                 float dx = x - f.a.x, dz = z - f.a.z, cy = Mathf.Cos(f.yaw), sy = Mathf.Sin(f.yaw), hx = dx * cy - dz * sy - 38f, hz = dx * sy + dz * cy - 32f; best = Mathf.Max(best, 1f - Mathf.Clamp01((Mathf.Sqrt(hx * hx + hz * hz) - 24f) / 4f)); continue;

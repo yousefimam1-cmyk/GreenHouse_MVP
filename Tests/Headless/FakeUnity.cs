@@ -378,7 +378,18 @@ namespace UnityEngine
     }
     public class RectTransform : Transform
     {
-        public Vector2 anchorMin, anchorMax, pivot, anchoredPosition, sizeDelta, offsetMin, offsetMax;
+        // as in Unity: centred by default, and offsetMin / offsetMax are another way to write anchoredPosition and sizeDelta
+        public Vector2 anchorMin = new Vector2(0.5f, 0.5f), anchorMax = new Vector2(0.5f, 0.5f), pivot = new Vector2(0.5f, 0.5f), anchoredPosition, sizeDelta;
+        public Vector2 offsetMin
+        {
+            get => new Vector2(anchoredPosition.x - sizeDelta.x * pivot.x, anchoredPosition.y - sizeDelta.y * pivot.y);
+            set { float x = value.x - offsetMin.x, y = value.y - offsetMin.y; sizeDelta = new Vector2(sizeDelta.x - x, sizeDelta.y - y); anchoredPosition = new Vector2(anchoredPosition.x + x * (1f - pivot.x), anchoredPosition.y + y * (1f - pivot.y)); }
+        }
+        public Vector2 offsetMax
+        {
+            get => new Vector2(anchoredPosition.x + sizeDelta.x * (1f - pivot.x), anchoredPosition.y + sizeDelta.y * (1f - pivot.y));
+            set { float x = value.x - offsetMax.x, y = value.y - offsetMax.y; sizeDelta = new Vector2(sizeDelta.x + x, sizeDelta.y + y); anchoredPosition = new Vector2(anchoredPosition.x + x * pivot.x, anchoredPosition.y + y * pivot.y); }
+        }
         public Rect rect => new Rect(0f, 0f, sizeDelta.x, sizeDelta.y);   // real: computed by the layout (no layout here)
     }
 
@@ -475,7 +486,8 @@ namespace UnityEngine
             fwd = fwd.normalized; if (fwd.sqrMagnitude < 1e-8f) return identity;
             float yaw = (float)(Math.Atan2(fwd.x, fwd.z) * 180 / Math.PI);
             float pitch = (float)(-Math.Asin(Mathf.Clamp(fwd.y, -1, 1)) * 180 / Math.PI);
-            return Euler(pitch, yaw, 0);
+            var q = Euler(pitch, yaw, 0); if (up.x == 0f && up.z == 0f && up.y > 0f) return q;
+            var l = Inverse(q) * up; return Mathf.Abs(l.x) + Mathf.Abs(l.y) < 1e-6f ? q : q * AngleAxis((float)(-Math.Atan2(l.x, l.y) * 180 / Math.PI), Vector3.forward);
         }
         public static Quaternion Slerp(Quaternion a, Quaternion b, float t)
         {
@@ -691,9 +703,10 @@ namespace UnityEngine
     public enum PhysicsMaterialCombine { Average, Minimum }
     public enum RigidbodyInterpolation { None, Interpolate }
     public enum CollisionDetectionMode { Discrete, ContinuousDynamic }
+    [Flags] public enum RigidbodyConstraints { None = 0, FreezePositionX = 2, FreezePositionY = 4, FreezePositionZ = 8, FreezeRotationX = 16, FreezeRotationY = 32, FreezeRotationZ = 64, FreezePosition = 14, FreezeRotation = 112, FreezeAll = 126 }
     public class Rigidbody : Component
     {
-        public float mass; public RigidbodyInterpolation interpolation; public CollisionDetectionMode collisionDetectionMode; public bool freezeRotation, useGravity = true, isKinematic;
+        public float mass; public RigidbodyInterpolation interpolation; public CollisionDetectionMode collisionDetectionMode; public bool freezeRotation, useGravity = true, isKinematic; public RigidbodyConstraints constraints;
         public Vector3 linearVelocity;
         public Vector3 position { get => transform.position; set => transform.position = value; }
         public Quaternion rotation { get => transform.rotation; set => transform.rotation = value; }
@@ -923,7 +936,7 @@ namespace UnityEngine
     public enum RenderMode { ScreenSpaceOverlay, ScreenSpaceCamera, WorldSpace }
     public class Canvas : Behaviour { public RenderMode renderMode; public int sortingOrder; public bool isRootCanvas => transform.parent == null || transform.parent.GetComponentInParent<Canvas>() == null; }
     public class CanvasGroup : Component { public bool blocksRaycasts = true, interactable = true; public float alpha; }
-    public class RectOffset { public RectOffset(int a, int b, int c, int d) { } }
+    public class RectOffset { public int left, right, top, bottom; public RectOffset(int a, int b, int c, int d) { left = a; right = b; top = c; bottom = d; } }
     public enum ParticleSystemStopBehavior { StopEmittingAndClear }
     public enum ParticleSystemSimulationSpace { Local, World }
     public enum ParticleSystemShapeType { Box }
@@ -958,7 +971,7 @@ namespace UnityEngine
 namespace UnityEngine.Serialization { public class FormerlySerializedAsAttribute : System.Attribute { public FormerlySerializedAsAttribute(string s) { } } }
 namespace UnityEngine.Rendering
 {
-    public enum ShadowCastingMode { Off, On }
+    public enum ShadowCastingMode { Off, On, TwoSided, ShadowsOnly }
     public enum IndexFormat { UInt16, UInt32 }
     public enum BlendMode { Zero, One, DstColor, SrcColor, OneMinusDstColor, SrcAlpha, OneMinusSrcColor, DstAlpha, OneMinusDstAlpha, SrcAlphaSaturate, OneMinusSrcAlpha }
     public class RenderPipeline { }
@@ -969,7 +982,7 @@ namespace UnityEngine.Events { public class UnityEvent { readonly System.Collect
 // IMGUI (used by the co-op menu; OnGUI is never called headless)
 namespace UnityEngine
 {
-    public struct Rect { public float x, y, width, height; public Rect(float x, float y, float w, float h) { this.x = x; this.y = y; width = w; height = h; } }
+    public struct Rect { public float x, y, width, height; public Rect(float x, float y, float w, float h) { this.x = x; this.y = y; width = w; height = h; } public float xMin => x; public float yMin => y; public float xMax => x + width; public float yMax => y + height; }
     public static class Screen
     {
         public static int width = 1920, height = 1080, sleepTimeout; public static float dpi = 96f; public static Rect? FakeSafe; public static Rect safeArea => FakeSafe ?? new Rect(0f, 0f, width, height);
@@ -987,7 +1000,8 @@ namespace UnityEngine
     public static class QualitySettings { public static int vSyncCount = 1, globalTextureMipmapLimit, antiAliasing; public static float lodBias = 1f, shadowDistance = 150f; public static ShadowQuality shadows = ShadowQuality.All; public static ShadowResolution shadowResolution = ShadowResolution.High;
         public static string[] names = { "Low", "Medium", "High", "Ultra" }; public static int level = 2, levelChanges; public static int GetQualityLevel() => level; public static void SetQualityLevel(int l, bool applyExpensiveChanges = true) { if (l != level) levelChanges++; level = l; } }
     public struct Vector2Int { public int x, y; public Vector2Int(int x, int y) { this.x = x; this.y = y; } }
-    public static class ScreenCapture { public static string LastPath; public static int Count; public static void CaptureScreenshot(string path, int superSize = 1) { LastPath = path; Count++; } }
+    public class WaitForEndOfFrame { }
+    public static class ScreenCapture { public static string LastPath; public static int Count; public static Texture2D CaptureScreenshotAsTexture() => null; public static void CaptureScreenshot(string path, int superSize = 1) { LastPath = path; Count++; } }
     public enum TextAnchor { UpperLeft, MiddleLeft, MiddleCenter, MiddleRight }
     public class GUIStyleState { public Color textColor; }
     public class GUIStyle

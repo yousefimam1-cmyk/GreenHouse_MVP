@@ -254,7 +254,7 @@ public class CutsceneDirector : MonoBehaviour
     /// around the subject in steps of 30 degrees; when every side is blocked it comes closer (inside a greenhouse).</summary>
     public static float ClearSide(CutShot s, Vector3 origin, float yaw, out float near)
     {
-        foreach (float k in new[] { 1f, 0.7f, 0.45f })
+        foreach (float k in new[] { 1f, 0.8f, 0.6f, 0.45f })
             for (int i = 0; i < 12; i++)
             {
                 float turn = (i % 2 == 0 ? 1f : -1f) * ((i + 1) / 2) * 30f;
@@ -271,7 +271,7 @@ public class CutsceneDirector : MonoBehaviour
     private static bool Sees(Vector3 eye, Vector3 look)
     {
         eye.y = Mathf.Max(eye.y, Build.GroundY(eye) + 0.5f);
-        Vector3 d = look - eye; float len = d.magnitude - 1.6f;   // the subject itself may stop the ray
+        Vector3 d = look - eye; float len = d.magnitude - (d.magnitude < 3f ? 0.7f : 1.6f);   // the subject itself may stop the ray; close shots stand between panes and beds
         return len <= 0f || !Physics.SphereCast(eye, 0.3f, d / d.magnitude, out _, len, ~0, QueryTriggerInteraction.Ignore);
     }
 

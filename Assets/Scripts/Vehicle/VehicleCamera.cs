@@ -95,6 +95,9 @@ public class VehicleCamera : MonoBehaviour
         if (View == DriveView.Cab) Cab(t, out pos, out rot, out lens);
         else Chase(t, yaw, speed, dt, out pos, out rot, out lens);
 
+        bool seat = View == DriveView.Cab && (blend >= 1f || blend > 0.5f);
+        HideDriver(seat);
+        Inside(seat);
         if (blend < 1f)
         {
             blend = Mathf.Min(1f, blend + dt / BlendSeconds);
@@ -162,6 +165,39 @@ public class VehicleCamera : MonoBehaviour
         pos = pivot + back * Boom;
         if (GroundSnap.TryTerrainY(pos, out float ground) && pos.y < ground + 0.35f) pos.y = ground + 0.35f;
     }
+
+    private CabView cab; private Vehicle cabOf;
+    /// <summary>Dials and mirrors, only while somebody looks from the seat.</summary>
+    public CabView CabNow => cab != null && cab.gameObject.activeSelf ? cab : null;
+    private void Inside(bool on)
+    {
+        if (cabOf != v) { if (cab != null) Destroy(cab.gameObject); cab = null; cabOf = null; }
+        if (on && cabOf == null) { cabOf = v; cab = CabView.For(v); }
+        if (cab != null && cab.gameObject.activeSelf != on) cab.gameObject.SetActive(on);
+    }
+    private void OnDisable() { if (cab != null) cab.gameObject.SetActive(false); }
+
+    private Vehicle seated; private Renderer[] driver; private bool hidden;
+    /// <summary>In the cab view the eye is inside the driver's head: he keeps his shadow and is not drawn.</summary>
+    private void HideDriver(bool hide)
+    {
+        if (seated != v) { Shown(driver, true); seated = v; driver = null; hidden = false; }
+        if (hide == hidden) return;
+        if (driver == null)
+        {
+            var l = new System.Collections.Generic.List<Renderer>();
+            foreach (var a in v.GetComponentsInChildren<Actor>(true)) if (a.mode == ActorMode.Driver) l.AddRange(a.GetComponentsInChildren<Renderer>(true));
+            if (l.Count == 0) return;   // not seated yet
+            driver = l.ToArray();
+        }
+        hidden = hide; Shown(driver, !hide);
+    }
+    private static void Shown(Renderer[] list, bool on)
+    {
+        if (list == null) return;
+        foreach (var r in list) if (r != null) r.shadowCastingMode = on ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
+    }
+    public bool DriverHidden => hidden;
 
     private void Cab(Transform t, out Vector3 pos, out Quaternion rot, out float lens)
     {

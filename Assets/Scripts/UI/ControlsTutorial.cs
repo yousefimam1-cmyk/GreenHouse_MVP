@@ -89,7 +89,7 @@ public class ControlsTutorial : MonoBehaviour
         Bar(barFill.GetComponent<Image>(), "bar_fill_white", UiTheme.Accent, UiTheme.Accent);
         barFill.anchorMin = Vector2.zero; barFill.anchorMax = new Vector2(0f, 1f);
         barFill.offsetMin = barFill.offsetMax = Vector2.zero;
-        footer = KeyPrompt.Create(card, UiTheme.Small, "Footer");
+        footer = KeyPrompt.Create(card, UiTheme.Body, "Footer");
         canvas.gameObject.SetActive(false);
     }
 
@@ -383,13 +383,13 @@ public class ControlsTutorial : MonoBehaviour
         card.anchoredPosition = new Vector2(rtl ? GameHUD.Edge : -GameHUD.Edge, card.anchoredPosition.y);   // y: GameHUD stacks it under the clock
         Loc.ApplyFont(header); Loc.ApplyFont(body);
         header.alignment = body.alignment = align;
-        header.text = HeaderText();
+        header.gameObject.SetActive(false);   // the bar says how far it is
         action.Set(ActionText(), side);
         string b = BodyText();
         body.gameObject.SetActive(b != "");
         body.text = b;
-        footer.gameObject.SetActive(!finished);
-        footer.Set(GameInput.UsingGamepad ? Loc.T("[D-pad right] Skip   [D-pad down] Close") : Loc.T("[Enter] Skip   [Backspace] Close"), side);
+        footer.gameObject.SetActive(!finished && !TouchInput.Active);   // on a phone the yellow button goes on; there are no keys to name
+        footer.Set(GameInput.UsingGamepad ? Loc.T("[D-pad right] Skip") : Loc.T("[Enter] Skip"), side);
         float p = finished ? 1f : Mathf.Clamp01(((int)Step + Progress) / StepCount);
         barFill.anchorMin = new Vector2(rtl ? 1f - p : 0f, 0f); barFill.anchorMax = new Vector2(rtl ? 1f : p, 1f);
     }

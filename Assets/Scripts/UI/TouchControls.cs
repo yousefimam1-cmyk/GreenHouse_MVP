@@ -127,7 +127,6 @@ public class TouchControls : MonoBehaviour
         if (!TouchInput.Active || Layout == null) return;
         if (!canvas.enabled) canvas.enabled = true;   // the menus switch every other canvas off
         if (Layout.Mode == TouchMode.Walk || Layout.Mode == TouchMode.Drive || Layout.Mode == TouchMode.Ring) TouchUi.PlaceHud(Layout, detail);
-        else if (Layout.Mode == TouchMode.Map) TouchUi.PlaceMap(Layout);
         else if (Layout.Mode == TouchMode.Panel) MovePage();
     }
 
@@ -189,7 +188,8 @@ public class TouchControls : MonoBehaviour
             chips = mode == TouchMode.Walk ? Mathf.Max(0, Actions.Count - 1) : mode == TouchMode.Drive || mode == TouchMode.Panel ? Actions.Count : 0,
             ring = ring ? RingCount : 0, page = ringPage, noView = mode == TouchMode.Drive && !HasDriveCamera, chat = NetSession.IsOnline,
         };
-        prefs.chips = Mathf.Min(4, prefs.chips);
+        prefs.framed = mode == TouchMode.Panel ? FarmTabs || (ShopUI.Instance != null && ShopUI.Instance.IsOpen) : mode == TouchMode.Menu && GameMenu.Instance.CurrentMode == GameMenu.Mode.Pause;
+        prefs.chips = prefs.framed ? 0 : Mathf.Min(4, prefs.chips);
         var now = TouchUi.Info;
         if (Layout != null && Layout.Mode == mode && now.Same(info) && Same(prefs, Layout.Prefs)) return;
         bool turned = !now.Same(info);
@@ -204,7 +204,7 @@ public class TouchControls : MonoBehaviour
     }
 
     private static bool Same(TouchPrefs a, TouchPrefs b)
-        => a.leftHanded == b.leftHanded && a.rtl == b.rtl && a.size == b.size && a.steer == b.steer && a.chips == b.chips && a.ring == b.ring && a.page == b.page && a.noView == b.noView && a.chat == b.chat;
+        => a.leftHanded == b.leftHanded && a.rtl == b.rtl && a.size == b.size && a.steer == b.steer && a.chips == b.chips && a.ring == b.ring && a.page == b.page && a.noView == b.noView && a.chat == b.chat && a.framed == b.framed;
 
     // ================================================================== what can be done now
 
@@ -381,6 +381,7 @@ public class TouchControls : MonoBehaviour
         if (Mode == TouchMode.Cinematic) { if (GameMenu.IsOpen) TouchInput.TapFrame = Time.frameCount; else TouchKeys.Tap(Key.Enter); }
         else if (Mode == TouchMode.Ring) ring = false;
         else if (Mode == TouchMode.Map) MapTap(p);
+        else if ((Mode == TouchMode.Walk || Mode == TouchMode.Drive) && GameHUD.Instance != null) GameHUD.Instance.TapGoal(p);
     }
 
     // Android's back button arrives as Escape. In the game it opens the menu; open screens handle it themselves.
@@ -571,7 +572,7 @@ public class TouchControls : MonoBehaviour
     private float MapScale(Minimap mm)
     {
         float frame = mm.FullMapRect != null && mm.FullMapRect.parent != null && mm.FullMapRect.parent.parent != null ? mm.FullMapRect.parent.parent.localScale.x : 1f;
-        return mm.FullRange / Mathf.Max(1f, mm.fullSize * 0.5f * TouchUi.Unit(info) * frame);
+        return mm.FullRange / Mathf.Max(1f, mm.fullSize * 0.5f * TouchUi.Unit(info) * TouchUi.ScaleFor(info, GameSettings.UiScale) * frame);
     }
 
     private void MapGesture()

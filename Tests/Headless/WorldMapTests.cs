@@ -158,6 +158,21 @@ static class WorldMapTests
         var car = sim.Cars.Where(c => !c.Turning && c.speed > 5f).OrderByDescending(c => c.speed).FirstOrDefault();
         if (car != null) { Vector3 f = Quaternion.Euler(0f, car.yaw, 0f) * Vector3.forward; sim.Obstacles.Add((car.pos + f * (car.length * 0.5f + 2.5f + car.speed * 0.7f), 0.5f)); int h0 = sim.Honks; int frames = 0; while (sim.Honks == h0 && frames < 40) { sim.Step(1f / 60f); frames++; } for (int i = 0; i < 240; i++) sim.Step(1f / 60f); T.Check($"{N}: a car that is cut up sounds the horn within 0.3 s and stops short", frames <= 18 && car.speed < 0.1f && Vector3.Dot(sim.Obstacles[0].p - car.pos, f) > car.length * 0.5f, frames + " frames, speed " + car.speed); }
         else T.Check($"{N}: a car to cut up", false);
+        // a tractor at 14 km/h on the road: they come up behind it, sound the horn and pass, without touching it or each other
+        {
+            var road = L.Roads.Where(r => !r.inCore && !r.ferry && r.asphalt && r.name != "farmroad" && r.path.Count > 10).OrderByDescending(r => r.path.Count).First(); var q = road.path; var slow = new TrafficSim(L, 3); float at = 60f, len = 0f; for (int i = 1; i < q.Count; i++) len += Flat(q[i] - q[i - 1]).magnitude;
+            int hits = 0, crash = 0;
+            for (int k = 0; k < 20 * 240; k++)
+            {
+                at += 4f * dt; if (at > len - 60f) break; float a = 0f; Vector3 p = q[0], d = Vector3.forward;
+                for (int i = 1; i < q.Count; i++) { float m = Flat(q[i] - q[i - 1]).magnitude; if (a + m >= at) { d = (q[i] - q[i - 1]).normalized; p = Vector3.Lerp(q[i - 1], q[i], (at - a) / m) + Vector3.Cross(Vector3.up, d) * Mathf.Max(1.15f, road.width * 0.25f); break; } a += m; }
+                slow.Obstacles.Clear(); slow.Movers.Clear(); slow.Movers.Add(new TrafficSim.Mover { p = p, dir = d, speed = 4f, length = 5.4f, r = 1.3f }); foreach (float o in new[] { -1.8f, 0f, 1.8f }) slow.Obstacles.Add((p + d * o, 1.3f));
+                if (k % 5 == 0) slow.Populate(p, 14); slow.Step(dt);
+                foreach (var c in slow.Cars) if (c.shift >= 1f) { Vector3 e = Flat(c.pos - p); if (Mathf.Abs(Vector3.Dot(e, d)) < 4.8f && Mathf.Abs(Vector3.Dot(e, Vector3.Cross(Vector3.up, d))) < 1.95f) hits++; }
+                if (k % 4 == 0) for (int i = 0; i < slow.Cars.Count; i++) for (int j = i + 1; j < slow.Cars.Count; j++) if (Flat(slow.Cars[i].pos - slow.Cars[j].pos).sqrMagnitude < 36f && TrafficSim.Overlap(slow.Cars[i], slow.Cars[j])) crash++;
+            }
+            T.Check($"{N}: cars overtake a slow tractor with the horn, nobody is touched", slow.Overtakes > 0 && slow.Honks >= slow.Overtakes && hits == 0 && crash == 0, slow.Overtakes + " overtakes, " + hits + " touched, " + crash + " crashes");
+        }
         T.Check($"{N}: fewer cars at night", TrafficSim.Density(3f) < 0.2f && TrafficSim.Density(8f) > 0.9f);
     }
 
