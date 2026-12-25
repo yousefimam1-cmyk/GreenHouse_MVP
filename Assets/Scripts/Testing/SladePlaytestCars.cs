@@ -16,6 +16,12 @@ public partial class SladePlaytest
         foreach (var d in VehicleCatalogue.All)
         {
             if (!VehicleModel.Exists(d)) { Note(d.id + ": no model file, stand-in"); continue; }
+            if (d.IsTrailer)
+            {
+                var tow = CatalogueVehicle.Create(VehicleCatalogue.Find("pickup_double"), "park_tow", at, 30f); var tl = VehicleTrailer.Create(d, "park_" + d.id, at - tow.transform.forward * 7f, 30f); yield return Game(1f);
+                yield return Tour(d.id + "_alone", Eye(tl.transform, d.length, 35f), Mid(tl.transform)); tow.Hitch(tl); yield return Game(2f); Expect(tl.Tow == tow && tl.Jockey > 0.3f, "the trailer is not hitched");
+                yield return Tour(d.id + "_hitched_side", Eye(tl.transform, d.length + 2f, 90f), Mid(tl.transform)); yield return Tour(d.id + "_hitched_back", Eye(tl.transform, d.length, 215f), Mid(tl.transform)); Destroy(tl.gameObject); Destroy(tow.gameObject); yield return null; continue;
+            }
             var v = CatalogueVehicle.Create(d, "park_" + d.id, at, 30f); yield return Game(1.2f);
             Measure(v.Look, d, v.transform, v.rideHeight); CheckWheels(v, d.id);
             yield return Round(d.id, v.transform, d.length);
