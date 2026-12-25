@@ -21,7 +21,7 @@ T = view.tri([[mp[i] for i in base.f[f]] for f in base.body]); Tuv = view.tri([b
 
 def body(**k):
     """Posed body in metres, feet on y = 0: all base verts, joints."""
-    v = base.morph(**k) / 10; j = base.rest(v * 10) / 10; y0 = v[bi, 1].min(); v[:, 1] -= y0; j[:, 1] -= y0; raw = v.copy(), j.copy(); v, j = rig.to_rest(v, base.w_all, j); y0 = v[bi, 1].min(); v[:, 1] -= y0; j[:, 1] -= y0; return v, mh.skirt_joints(j)
+    v = base.relax_hands(base.morph(**k)) / 10; j = base.rest(v * 10) / 10; y0 = v[bi, 1].min(); v[:, 1] -= y0; j[:, 1] -= y0; raw = v.copy(), j.copy(); v, j = rig.to_rest(v, base.w_all, j); y0 = v[bi, 1].min(); v[:, 1] -= y0; j[:, 1] -= y0; return v, mh.skirt_joints(j)
 
 
 # helper vertices (eyes, lashes...) carry no weights in the default file: give them the weights of the nearest body vertex
@@ -80,6 +80,12 @@ def panels(rest, t, wide, y0, tall, two=True):
 
 
 # ---------------------------------------------------------------- garments on the two reference bodies
+def arms_down(neck):
+    """The dressed man with hanging arms: the head cloth is dropped over him, so its ends hang and do not stand off like wings."""
+    keep = rig.ARM; rig.ARM = np.array([.21, -.977, .03]); v, j = body(**REF['M']); rig.ARM = keep; sd = cloth.Sdf(v[bi], T); sd.soften(neck - .04)
+    return cloth.over(sd, cloth.robe(sd, j, B, neck=neck + .004, neck_r=.060, sleeve=(.078, .050), ease=.02, skirt=.180, flare=.262, steps=1))
+
+
 def garments():
     out = {}; refs = {}
     for r in 'MF':
@@ -92,7 +98,7 @@ def garments():
             o = cloth.over(sd, tob, .012); bs = cloth.robe(o, j, B, hem=.07, neck=neck + .0, neck_r=.095, flare=.37, skirt=.25, ease=.02, sleeve=(.13, .16), wrist=.10, size=1.02, bend=.03, foldk=.022, armk=.05, seed=8, steps=1)
             c = bs['v'][bs['t']].mean(1); gapw = .055 + .10 * np.clip((1.45 - c[:, 1]) / 1.4, 0, 1); bs_ = dict(field=bs['field'] + .010); k = ~((abs(c[:, 0]) < gapw) & (c[:, 2] > 0)); v2, t2, u = cloth.clean(bs['v'], bs['t'][k]); v2 = cloth.relax(cloth.even(v2, t2), t2, 2, .4, np.unique(cloth.boundary(t2))); rs = v2.copy(); be = cloth.boundary(t2); bd = np.unique(be)
             pin = bd[(v2[bd, 1] > neck - .06)]; x = cloth.sim(v2, t2, o, pin=pin, size=1.01, bend=.03, steps=110, thick=.008, fric=.6); x = cloth.level(x, np.array([0, 0, j[0][2]]), .075); bs = dict(v=x, t=t2, rest=rs); sheet(bs, 'bisht', 1.7, 0, 1.56)
-            o1 = cloth.over(o1, bs_); ac = np.array([0, top - .058, zc - .010]); an = norm(np.array([0, 1, -.15])); sc = cloth.triangle_scarf(o1, j, B, top, front + .026, agal=(ac, an, None)); P = sc['flat']
+            o1 = cloth.over(o1, bs_); ac = np.array([0, top - .058, zc - .010]); an = norm(np.array([0, 1, -.15])); sc = cloth.triangle_scarf(arms_down(neck), j, B, top, front + .026, agal=(ac, an, None)); P = sc['flat']
             out['scarf'] = dict(ref=r, v=sc['v'], t=sc['t'], rest=sc['rest'], luv=np.stack([P[:, 0] / 1.32 + .5, 1 - P[:, 1] / .67], 1)[sc['t']], img='ghutra', two=True)
             ag = cloth.ring(raw, ac, an, .0125, r=.0062); out['agal'] = dict(ref=r, v=ag['v'], t=ag['t'], luv=ag['uv'][ag['t']], img='sw:agal')
             tc = np.array([0, top - .066, zc - .012]); tn = norm(np.array([0, 1, -.24])); tu = cloth.turban(raw, tc, tn, thick=.034, height=.10, wraps=4.6, seg=64, rows=24); out['turban'] = dict(ref=r, v=tu['v'], t=tu['t'], luv=tu['uv'][tu['t']], img='turban')
@@ -141,14 +147,14 @@ def body_parts(refs):
     out['head'] = dict(t=np.concatenate([t, tc]), luv=skin_uv(np.concatenate([u, uc]), True))
     for side in ('Left', 'Right'):
         a = [B[side + x] for x in ('Hand', 'Fingers', 'Thumb')]; el, wr = j[B[side + 'LowerArm']], j[B[side + 'Hand']]; d = norm(wr - el); k = (w[:, a].sum(1) > .5) | ((w[:, B[side + 'LowerArm']] > .3) & ((c - wr) @ d > -.052)); out.setdefault('_h', []).append(np.nonzero(k & seen)[0])
-        k = (w[:, B[side + 'Foot']] + w[:, B[side + 'Toes']] > .5) | ((w[:, B[side + 'LowerLeg']] > .3) & (c[:, 1] < .165)); out.setdefault('_f', []).append(np.nonzero(k & seen)[0])
+        k = (w[:, B[side + 'Foot']] + w[:, B[side + 'Toes']] > .5) | ((w[:, B[side + 'LowerLeg']] > .3) & (c[:, 1] < .34)); out.setdefault('_f', []).append(np.nonzero(k & seen)[0])
     for k, n_ in (('_h', 'hands'), ('_f', 'feet')): t, u = base_faces(np.concatenate(out.pop(k))); out[n_] = dict(t=t, luv=skin_uv(np.where(u[..., 1:] > .5, .1, u), False))
     for n_, p in out.items():
         x, t, u = cloth.clean(vb, p['t'], False)[:3]
         if n_ == 'hands':   # the wrist narrows inside the sleeve, so the skin never comes through a cuff
             for side in ('Left', 'Right'): el, wr = j[B[side + 'LowerArm']], j[B[side + 'Hand']]; d = norm(wr - el); al = (x - wr) @ d; m = (x[:, 0] * wr[0] > 0); ax = wr + np.outer(al, d); k_ = 1 - .42 * np.clip(-al / .045, 0, 1); x = np.where(m[:, None], ax + (x - ax) * k_[:, None], x)
         if n_ == 'feet':   # and the shin narrows under the hem
-            for side in ('Left', 'Right'): f_ = j[B[side + 'Foot']]; m = (x[:, 0] * f_[0] > 0); k_ = 1 - .30 * np.clip((x[:, 1] - .095) / .06, 0, 1); ax = np.stack([np.full(len(x), f_[0]), x[:, 1], np.full(len(x), f_[2])], 1); x = np.where(m[:, None], ax + (x - ax) * k_[:, None], x)
+            for side in ('Left', 'Right'): f_ = j[B[side + 'Foot']]; m = (x[:, 0] * f_[0] > 0); k_ = 1 - .22 * np.clip((x[:, 1] - .13) / .06, 0, 1); ax = np.stack([np.full(len(x), f_[0]), x[:, 1], np.full(len(x), f_[2])], 1); x = np.where(m[:, None], ax + (x - ax) * k_[:, None], x)
         p.update(ref='M', v=x, t=t, img='skin')
     return out
 

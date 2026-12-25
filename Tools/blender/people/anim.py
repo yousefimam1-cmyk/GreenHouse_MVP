@@ -182,8 +182,8 @@ def authored(rest, idle, walkW, walkH):
     q = keys([(0, (0,)), (0.25, (1,)), (0.65, (1,)), (1, (0,))], m3); p0 = fk(rest, base)[B['RightHand']]
     def greet(t, i):
         k = q[i][0]; tgt = p0 * (1 - k) + np.array([0.01, sh - 0.13, 0.17]) * k; tgt = tgt + np.array([-0.05, 0, 0.09]) * np.sin(np.pi * k)
-        W, h = pose(rest, base, bend=(4 * k, 5 * k, 4 * k), head=(9 * k, 0), rh=tgt, rp=(-1, -0.7, 0.1))
-        if k > 0.3: W2, _ = pose(rest, base, bend=(4 * k, 5 * k, 4 * k), head=(9 * k, 0), rh=tgt, rp=(-1, -0.7, 0.1), rhr=((0.95, 0.35, 0.0), (0, 1, 0.1))); f = min(1, (k - 0.3) / 0.5); W[B['RightHand']] = mat(nl(W[B['RightHand']], W2[B['RightHand']], f)); W[B['RightFingers']] = W[B['RightThumb']] = W[B['RightHand']]
+        W, h = pose(rest, base, bend=(4 * k, 5 * k, 4 * k), head=(1 + 4 * k, 0), rh=tgt, rp=(-1, -0.7, 0.1))
+        if k > 0.3: W2, _ = pose(rest, base, bend=(4 * k, 5 * k, 4 * k), head=(1 + 4 * k, 0), rh=tgt, rp=(-1, -0.7, 0.1), rhr=((0.95, 0.35, 0.0), (0, 1, 0.1))); f = min(1, (k - 0.3) / 0.5); W[B['RightHand']] = mat(nl(W[B['RightHand']], W2[B['RightHand']], f)); W[B['RightFingers']] = W[B['RightThumb']] = W[B['RightHand']]
         for b in ('LeftUpperArm', 'LeftLowerArm', 'LeftHand', 'LeftFingers', 'LeftThumb'): W[B[b]] = W[B['UpperChest']] @ base[B['UpperChest']].T @ base[B[b]]
         return W, h
     clip('emote-greet', 2.2, greet, False)
@@ -201,7 +201,7 @@ def authored(rest, idle, walkW, walkH):
             a, l, h = (B[s + x] for x in ('UpperArm', 'LowerArm', 'Hand')); W[a] = u; W[l] = u
             ik(rest, W, p, a, l, h, p[B['Hips']] + np.array([sx * 0.19, 0.10, 0.40]), (sx * 0.7, -1, -0.5)); W[h] = W[B[s + 'Fingers']] = W[B[s + 'Thumb']] = frame((-sx * 0.35, 0.1, 1), (sx * 0.1, 1, 0)) @ frame(rest[B[s + 'Fingers']] - rest[h], rest[B[s + 'Thumb']] - rest[h]).T
         return curl(W, 30, 10, rest=rest)
-    out['carry-walk'] = (np.stack([hold(w, h) for w, h in zip(walkW, walkH)]), walkH, (len(walkW) - 1) / FPS, True)
+    out['carry-walk'] = (np.stack([hold(w, h) for w, h in zip(walkW, walkH)]), walkH, 1.07, True)
     def cid(t, i): return hold(base, np.zeros(3)), np.zeros(3) + [0, -0.004 * np.sin(t * 2 * np.pi), 0]
     clip('carry-idle', 2.0, cid)
     return out
@@ -212,14 +212,117 @@ def nl(a, b, f):
 
 
 # our name -> library clip, loop. Names keep the keywords Actor / ThirdPersonView look for.
-CLIPS = [('idle', 'Idle_Loop', 1), ('walk', 'Walk_Loop', 1), ('walk-formal', 'Walk_Formal_Loop', 1), ('run', 'Jog_Fwd_Loop', 1), ('sprint', 'Sprint_Loop', 1),
-         ('talk', 'Idle_Talking_Loop', 1), ('drive', 'Driving_Loop', 1), ('sit', 'Sitting_Idle_Loop', 1), ('sit-talk', 'Sitting_Talking_Loop', 1),
+CLIPS = [('run', 'Jog_Fwd_Loop', 1), ('sprint', 'Sprint_Loop', 1),
+         ('drive', 'Driving_Loop', 1), ('sit', 'Sitting_Idle_Loop', 1), ('sit-talk', 'Sitting_Talking_Loop', 1),
          ('kneel-work', 'Fixing_Kneeling', 1), ('interact-right', 'Interact', 0), ('pick-up', 'PickUp_Table', 0), ('push', 'Push_Loop', 1), ('crouch', 'Crouch_Idle_Loop', 1),
          ('jump', 'Jump_Loop', 1)]
 
 
+GAIT = {}   # clip -> metres per second of the reference man, for GroundSpeed in PeopleData.cs
+
+
+def arm(W, rest, s, chest, swing=0., elbow=14., out=9., turn=0.):
+    """A hanging arm: swing forward (deg), elbow bend (deg), away from the body (deg). Palms face the thighs."""
+    sx = 1 if s == 'Left' else -1; u, l, h = (B[s + n] for n in ('UpperArm', 'LowerArm', 'Hand')); r = np.radians
+    a = chest @ np.array([sx * np.tan(r(out)), -1, np.tan(r(swing))]); b = chest @ np.array([sx * np.tan(r(out * .35)) - sx * np.tan(r(turn)), -1, np.tan(r(min(swing + elbow, 80)))])
+    W[u] = between(chest @ (rest[l] - rest[u]), a) @ chest; W[l] = between(W[u] @ (rest[h] - rest[l]), b) @ W[u]; W[h] = W[B[s + 'Fingers']] = W[B[s + 'Thumb']] = W[l]
+
+
+def torso(W, hips, lean, yaw=0., roll=0., head=0., look=0., breath=0.):
+    """Pelvis rotation and a spine that brings the chest back to the front; returns the chest rotation."""
+    W[0] = hips; k = [axis_angle([0, 1, 0], y) @ axis_angle([0, 0, 1], ro) @ axis_angle([1, 0, 0], p) for y, ro, p in ((-yaw * .5, -roll * .6, lean * .4), (-yaw * 1.0, -roll, lean * .8), (-yaw * 1.5, -roll, lean + breath))]
+    for b, m in zip(('Spine', 'Chest', 'UpperChest'), k): W[B[b]] = axis_angle([0, 1, 0], yaw * .4) @ m
+    c = W[B['UpperChest']]
+    for s in ('Left', 'Right'): W[B[s + 'Shoulder']] = c
+    W[B['Neck']] = axis_angle([0, 1, 0], look * .5) @ axis_angle([1, 0, 0], lean * .5 + head * .5); W[B['Head']] = axis_angle([0, 1, 0], look) @ axis_angle([1, 0, 0], head); return c
+
+
+def gait(rest, name, T=1.07, stride=1.18, lean=2.5, swing=17., elbow=16., width=.075, lift=.035, head=0., bob=.014, behind=False, out=9., stance=.62):
+    """A calm walk with feet that stand still on the ground: ankles from footstep geometry, knees by IK, the rest counter-swings."""
+    n = int(round(T * 30)) + 1; v = stride / T; leg = leg_len(rest); an = rest[B['LeftFoot']][1]; GAIT[name] = v; heel, ball = np.array([0, -an, -.055]), np.array([0, -an, .125])
+    ph = [(0, 20), (.09, 0), (.36, 0), (stance, -44), (.78, -20), (.93, 16), (1, 20)]; pt, pv = zip(*ph)
+    from scipy.interpolate import PchipInterpolator; F = PchipInterpolator(pt, pv)
+    def ground(t):
+        f = float(F(t)); R = axis_angle([1, 0, 0], -f); p = heel if f > 0 else ball; z = v * T * (stance / 2 - t) - .02; return np.array([0, an, z]) + p - R @ p, f
+    e = 1e-3; p1, p0 = ground(stance)[0], ground(0)[0]; d1 = (p1 - ground(stance - e)[0]) / e; d0 = (ground(e)[0] - p0) / e
+    def foot(t):
+        t = t % 1
+        if t <= stance: return ground(t)
+        w = 1 - stance; s = (t - stance) / w; h = np.array([2 * s**3 - 3 * s**2 + 1, s**3 - 2 * s**2 + s, -2 * s**3 + 3 * s**2, s**3 - s**2]); p = h[0] * p1 + h[1] * w * d1 + h[2] * p0 + h[3] * w * d0
+        p[1] = max(p[1], an) + lift * np.sin(np.pi * s) ** 2; return p, float(F(t))
+    Ws, Hs = [], []; la = np.linalg.norm(rest[B['LeftLowerLeg']] - rest[B['LeftUpperLeg']]) + np.linalg.norm(rest[B['LeftFoot']] - rest[B['LeftLowerLeg']]); drop = []
+    for final in (False, True):
+        for i in range(n):
+            t = i / (n - 1); W = np.stack([np.eye(3)] * N); c = np.cos(2 * np.pi * t); mid = np.cos(2 * np.pi * (t - stance / 2))   # mid = 1: standing on the left foot
+            yaw = -5 * np.cos(2 * np.pi * (t - .02)); roll = 1.8 * np.cos(2 * np.pi * (t - .12)); hp = axis_angle([0, 1, 0], yaw) @ axis_angle([0, 0, 1], roll)
+            H = np.array([.016 * mid, bob * np.cos(4 * np.pi * (t - stance / 2)) - bob, .006 * np.sin(4 * np.pi * t)])
+            if final: H[1] -= max(drop)
+            ch = torso(W, hp, lean, yaw, roll, head)
+            for s, sx, o in (('Left', 1, 0), ('Right', -1, .5)):
+                if behind:
+                    pass
+                else: arm(W, rest, s, ch, swing=-swing * np.cos(2 * np.pi * (t + o - .02)) - 1, elbow=elbow + 7 * -np.cos(2 * np.pi * (t + o)), out=out)
+            p = fk(rest, W, H)
+            for s, sx, o in (('Left', 1, 0), ('Right', -1, .5)):
+                q, f = foot(t + o); q = q + [sx * width, 0, rest[B[s + 'Foot']][2]]; u, l, a = (B[s + x] for x in ('UpperLeg', 'LowerLeg', 'Foot')); D = q - p[u]; L = np.linalg.norm(D); lim = .9985 * la
+                if not final and L > lim: drop.append(-D[1] - np.sqrt(max(1e-6, lim * lim - D[0]**2 - D[2]**2)))
+                ik(rest, W, p, u, l, a, q, (sx * .03, 0, 1)); W[a] = axis_angle([1, 0, 0], -f); W[B[s + 'Toes']] = axis_angle([1, 0, 0], -max(f, -8) if (t + o) % 1 < stance else -f * .5)
+            if behind: hands_behind(rest, W, H, ch)
+            if final: Ws.append(W); Hs.append(H / leg)
+        drop = drop or [0.]
+    Ws[-1] = Ws[0].copy(); Hs[-1] = Hs[0].copy(); return np.stack(Ws), np.stack(Hs), T, True
+
+
+def hands_behind(rest, W, H, ch):
+    p = fk(rest, W, H)
+    for s, sx in (('Left', 1), ('Right', -1)):
+        u, l, h = (B[s + n] for n in ('UpperArm', 'LowerArm', 'Hand')); W[u] = ch; W[l] = ch; g = p[0] + W[0] @ np.array([sx * .035, .03 + (.02 if sx > 0 else 0), -.215]); ik(rest, W, p, u, l, h, g, (sx * .9, -.1, -.55)); W[h] = W[B[s + 'Fingers']] = W[B[s + 'Thumb']] = frame((-sx * .9, -.45, .05), (0, .35, -1)) @ frame(rest[B[s + 'Fingers']] - rest[h], rest[B[s + 'Thumb']] - rest[h]).T
+
+
+def stand(rest, dur=5., n=61, behind=False, hands=None, head=None, lean=1.0, weight=1.0):
+    """Upright and at ease: weight on one leg, slow sway, breathing. hands(t) -> targets or None per side; head(t) -> (nod, look)."""
+    Ws, Hs = [], []; leg = leg_len(rest)
+    for i in range(n):
+        t = i / (n - 1); W = np.stack([np.eye(3)] * N); a = np.sin(2 * np.pi * t); br = np.sin(4 * np.pi * t); hp = axis_angle([0, 1, 0], 2.5 * weight) @ axis_angle([0, 0, 1], 1.6 * weight + .4 * a); H = np.array([.020 * weight + .006 * a, -.012 - .001 * br, 0]); hd = head(t) if head else (1.0 + .8 * a, 3 * np.sin(2 * np.pi * t + 1)); ch = torso(W, hp, lean, 2.5 * weight, 1.6 * weight, hd[0], hd[1], -.7 * br)
+        for s, o in (('Left', .4), ('Right', -.3)): arm(W, rest, s, ch, swing=1.5 * o + .6 * br, elbow=13, out=8.5)
+        p = fk(rest, W, H)
+        for s, sx in (('Left', 1), ('Right', -1)): u, l, f = (B[s + x] for x in ('UpperLeg', 'LowerLeg', 'Foot')); ik(rest, W, p, u, l, f, rest[f] + ([.005, 0, -.015] if sx > 0 else [-.03, 0, .05]), (sx * .05, 0, 1)); W[f] = W[B[s + 'Toes']] = axis_angle([0, 1, 0], 0 if sx > 0 else -8)
+        if behind: hands_behind(rest, W, H, ch)
+        if hands:
+            for s, sx, g in zip(('Left', 'Right'), (1, -1), hands(t)):
+                if g is None: continue
+                k, tg, fd, th = g
+                if k < .01: continue
+                q = p[B['UpperChest']] + ch @ (np.array(tg, float) * [sx, 1, 1]); W2 = W.copy(); p2 = p.copy(); u, l, h = (B[s + x] for x in ('UpperArm', 'LowerArm', 'Hand')); q0 = p[h]; q = q0 * (1 - k) + q * k + np.array([sx * .04, 0, .05]) * np.sin(np.pi * k); W2[u] = ch; W2[l] = ch; ik(rest, W2, p2, u, l, h, q, (sx * .55, -1, -.45)); hw = ch @ frame(np.array(fd, float) * [sx, 1, 1], np.array(th, float) * [sx, 1, 1]) @ frame(rest[B[s + 'Fingers']] - rest[h], rest[B[s + 'Thumb']] - rest[h]).T
+                f_ = k * k * (3 - 2 * k)
+                for b, m in ((u, W2[u]), (l, W2[l])): W[b] = mat(nl(W[b], m, min(1, k * 1.6)))
+                W[h] = W[B[s + 'Fingers']] = W[B[s + 'Thumb']] = mat(nl(W[l], hw, f_))
+        Ws.append(W); Hs.append(H / leg)
+    Ws[-1] = Ws[0].copy(); Hs[-1] = Hs[0].copy(); return np.stack(Ws), np.stack(Hs), dur, True
+
+
+def ease(t, *ks):
+    """Value of keyframes (t, v) with soft ends."""
+    ts, vs = zip(*ks); i = max(0, min(len(ts) - 2, int(np.searchsorted(ts, t, 'right')) - 1)); f = (t - ts[i]) / (ts[i + 1] - ts[i]); f = f * f * (3 - 2 * f); return vs[i] * (1 - f) + vs[i + 1] * f
+
+
+def people_clips(rest):
+    """How people here stand, walk and talk."""
+    o = {}; o['idle'] = stand(rest); o['idle-back'] = stand(rest, behind=True)
+    def talk_h(t):
+        r = ease(t, (0, 0), (.10, 1), (.42, 1), (.52, .0), (.62, 0), (.72, 1), (.90, 1), (1, 0)); l = ease(t, (0, 0), (.24, 0), (.32, 1), (.44, 1), (.54, 0), (1, 0)); b = np.sin(2 * np.pi * t * 5) * .035
+        return (l, (.17, -.20 + b, .33), (-.25, .35, 1), (.35, .8, -.2)), (r, (.16 + .5 * b, -.17 - b, .34), (-.1, .5, 1), (.4, .85, -.3))
+    o['talk'] = stand(rest, 5.2, 79, hands=talk_h, head=lambda t: (2 + 3.5 * np.sin(2 * np.pi * t * 4) * (.4 + .6 * np.sin(np.pi * t) ** 2), 5 * np.sin(2 * np.pi * t)))
+    o['walk'] = gait(rest, 'walk'); o['walk-woman'] = gait(rest, 'walk-woman', T=1.0, stride=1.02, lean=2, swing=11, elbow=20, width=.055, lift=.028, out=10, bob=.011)
+    o['walk-old'] = gait(rest, 'walk-old', T=1.25, stride=.86, lean=11, swing=9, elbow=22, width=.085, lift=.022, head=6, bob=.008, stance=.66)
+    o['walk-formal'] = gait(rest, 'walk-formal', T=1.2, stride=1.08, lean=3, width=.08, lift=.03, head=1, behind=True); return o
+
+
+SEATED = {'drive', 'sit', 'sit-talk', 'kneel-work', 'crouch'}
+
+
 def skirt(W, H, rest, leg):
-    """Skirt chains of a frame: each follows the leg that reaches furthest its way; between the legs, and when both go together (sitting), their mean."""
+    """Skirt chains of a seated frame: each follows the leg that reaches furthest its way; when both go together, their mean."""
     K = (N - 26) // 2; p = fk(rest, W, H * leg); yaw = W[0][:, 2] * [1, 0, 1]; yaw = norm(yaw); right = np.cross([0, 1, 0], yaw); L, R_ = 'Left', 'Right'
     for lv, (bone, end) in enumerate((('UpperLeg', 'LowerLeg'), ('LowerLeg', 'Foot'))):
         a, b = W[B[L + bone]], W[B[R_ + bone]]; pa, pb = p[B[L + end]], p[B[R_ + end]]
@@ -229,18 +332,50 @@ def skirt(W, H, rest, leg):
     return W
 
 
-RELAX = {'idle', 'walk', 'walk-formal', 'talk', 'sit', 'sit-talk', 'emote-greet', 'emote-wave', 'crouch', 'jump'}
+def hoop(Ws, Hs, rest, leg, loop):
+    """Skirt of a standing or walking clip: cloth hangs straight down and each side is only pushed out as far as a leg reaches that way."""
+    from scipy.ndimage import gaussian_filter1d
+    K = (N - 26) // 2; T = len(Ws); need = np.zeros((2, T, K)); D = np.zeros((T, K, 3)); Y = np.zeros((T, 3, 3)); low = rest[B['LeftFoot']][1]
+    ra = [(rest[26 + 2 * k][[0, 2]] - rest[0][[0, 2]]) for k in range(K)]
+    def angle(q, r, piv, d): v = q - piv; return np.degrees(np.arctan2(v @ d + r, max(.06, -v[1])))
+    def points(p, W, s, lv):
+        u, l, f = (p[B[s + x]] for x in ('UpperLeg', 'LowerLeg', 'Foot'))
+        if lv == 0: return [(l, .068), (u * .4 + l * .6, .082)]
+        R = W[B[s + 'Foot']]; return [(l * .45 + f * .55, .058), (f, .050), (f + R @ np.array([0, -.03, -.045]), .02), (f + R @ np.array([0, -.03, .03]), .035)]
+    def rest_angle(k, lv, d):
+        piv = rest[26 + 2 * k + lv]; I = np.stack([np.eye(3)] * N); return max(angle(q, r, piv, d) for s in ('Left', 'Right') for q, r in points(rest, I, s, lv))
+    for t in range(T):
+        f = norm(Ws[t][0][:, 2] * [1, 0, 1]); Y[t] = np.stack([np.cross([0, 1, 0], f), [0, 1, 0], f], 1)
+    for lv in (0, 1):
+        for t in range(T):
+            W = Ws[t]; p = fk(rest, W, Hs[t] * leg)
+            for k in range(K):
+                a = 2 * np.pi * k / K; d0 = np.array([np.sin(a), 0, np.cos(a)]); d = Y[t] @ d0; D[t, k] = d; piv = p[0] + Y[t] @ (rest[26 + 2 * k] - rest[0])
+                if lv: piv = piv + W[26 + 2 * k] @ (rest[27 + 2 * k] - rest[26 + 2 * k])
+                slack = max(0, 9 - rest_angle(k, lv, d0)) if lv else 6   # the robe already stands off the leg by this much
+                need[lv, t, k] = max(-3, min(80, max(angle(q, r, piv, d) for s in ('Left', 'Right') for q, r in points(p, W, s, lv)) - rest_angle(k, lv, d0) - slack))
+        g = need[lv]
+        for _ in range(2):   # cloth is slower than the leg, but never inside it
+            sm = np.concatenate([gaussian_filter1d(g[:-1], 1.3, axis=0, mode='wrap'), np.zeros((1, K))]) if loop and T > 6 else gaussian_filter1d(g, 1.3, axis=0, mode='nearest')
+            if loop and T > 6: sm[-1] = sm[0]
+            g = np.maximum(sm, need[lv])
+        for t in range(T):
+            for k in range(K): Ws[t][26 + 2 * k + lv] = axis_angle(np.cross([0, -1, 0], D[t, k]), g[t, k]) @ Y[t]
+    return Ws
+
+
+RELAX = {'sit', 'sit-talk', 'crouch', 'jump', 'emote-greet', 'emote-wave'}
 
 
 def build(rest):
     lib = Lib(); A = align(lib, rest); out = []; raw = {}
     for n, src, loop in CLIPS:
         W, H, dur = retarget(lib, A, rest, src); raw[n] = (W, H, dur, bool(loop))
-    raw.update(authored(rest, raw['idle'][0][0], raw['walk'][0], raw['walk'][1]))
+    ours = people_clips(rest); raw.update(authored(rest, ours['idle'][0][0], ours['walk'][0], ours['walk'][1])); raw.update(ours)
     leg = leg_len(rest)
     for n, (W, H, dur, loop) in raw.items():
-        if n in RELAX: W = np.stack([curl(w.copy(), 16, 6, rest=rest) for w in W])   # loose hands, not fists
-        W = np.stack([skirt(w.copy(), h, rest, leg) for w, h in zip(W, H)])
+        if n in RELAX or n in ours: W = np.stack([curl(w.copy(), 10, 4, rest=rest) for w in W])   # loose hands, not fists
+        W = np.stack([skirt(w.copy(), h, rest, leg) for w, h in zip(W, H)]) if n in SEATED else hoop(W.copy(), H, rest, leg, loop)
         T = len(W); L = np.zeros((T, N, 3, 3))
         for i in range(N): L[:, i] = W[:, i] if PARENT[i] < 0 else np.transpose(W[:, PARENT[i]], (0, 2, 1)) @ W[:, i]
         q = quat(L)

@@ -288,17 +288,22 @@ ATLAS = {'skin': 0, 'a': 1, 'b': 2, 'h': 3}
 CH = dict(skin=0, main=1, head=2, none=3, hair=4)
 KID = .52
 _f = lambda **k: {('nose/' + n.replace('_', '-') if n.startswith('nose') else {'cheek': 'cheek/*-', 'chin': 'chin/', 'eyes': 'eyes/*-', 'brow': 'eyebrows/', 'head': 'head/', 'mouth': 'mouth/', 'belly': 'stomach/'}[n.split('_')[0]] + n.replace('_', '-').replace('eyes-', '', 1).replace('brow-', 'eyebrows-', 1).replace('belly-', 'stomach-', 1)): v for n, v in k.items()}
+# a relaxed, friendly resting face instead of the scan's stern one
+EASE = {f'expression/units/caucasian/{k}': v for k, v in {'mouth-corner-puller': .22, 'eyebrows-left-inner-up': .10, 'eyebrows-right-inner-up': .10, 'eyebrows-left-down': -.12, 'eyebrows-right-down': -.12}.items()}
+# shapes the game blends on faces near the camera
+MORPHS = {'blink': {'eye-left-closure': 1, 'eye-right-closure': 1}, 'smile': {'mouth-corner-puller': .75, 'eye-left-slit': .25, 'eye-right-slit': .25, 'eyebrows-left-up': .12, 'eyebrows-right-up': .12}, 'talk': {'mouth-open': .30, 'mouth-part-later': .4}, 'brow': {'eyebrows-left-up': .8, 'eyebrows-right-up': .8, 'eyebrows-left-inner-up': .4, 'eyebrows-right-inner-up': .4}}
+FACE = ('head', 'lashes', 'beard0', 'beard1', 'beard2', 'beardl0', 'beardl1', 'beardl2', 'stache0', 'stache1')
 # name, sex (0 man, 1 woman, 2 boy, 3 girl), skin tile, morph
 BODIES = [
-    ('man_young', 0, 0, dict(sex='male', age=.10, weight=-.15, eth=(.66, .24, .10), extra=_f(nose_hump_incr=.35, nose_scale_depth_incr=.25, brow_trans_down=.25, cheek_bones_incr=.3, chin_width_decr=.2))),
-    ('man_broad', 0, 1, dict(sex='male', age=.28, weight=.30, muscle=.25, eth=(.70, .22, .08), extra=_f(nose_hump_incr=.45, nose_scale_horiz_incr=.25, brow_trans_down=.35, head_square=.4, chin_width_incr=.3))),
-    ('man_lean', 0, 2, dict(sex='male', age=.34, weight=-.35, height=.12, eth=(.52, .42, .06), extra=_f(nose_scale_vert_incr=.25, nose_hump_incr=.3, cheek_inner_decr=.3, brow_trans_down=.2, head_rectangular=.3, mouth_scale_horiz_incr=.2))),
-    ('man_stout', 0, 1, dict(sex='male', age=.45, weight=.75, muscle=-.1, height=-.1, eth=(.62, .32, .06), extra=_f(nose_volume_incr=.35, nose_scale_horiz_incr=.3, head_round=.45, head_fat_incr=.3, brow_trans_down=.2))),
-    ('man_old', 0, 3, dict(sex='male', age=.80, weight=-.15, muscle=-.25, eth=(.66, .28, .06), extra=_f(nose_hump_incr=.55, nose_scale_vert_incr=.35, nose_scale_depth_incr=.3, brow_trans_down=.3, eyes_eye_bag_incr=.3))),
-    ('man_old_tan', 0, 3, dict(sex='male', age=.68, weight=.30, height=-.12, eth=(.50, .44, .06), extra=_f(nose_volume_incr=.4, head_oval=.4, brow_trans_down=.25, mouth_scale_horiz_incr=.2))),
-    ('man_slim', 0, 2, dict(sex='male', age=.22, weight=-.3, height=-.05, eth=(.58, .36, .06), extra=_f(nose_scale_depth_incr=.35, nose_point_down=.3, head_oval=.45, brow_trans_down=.2, chin_prominent_incr=.25))),
-    ('man_round', 0, 0, dict(sex='male', age=.32, weight=.45, height=-.15, eth=(.62, .28, .10), extra=_f(head_round=.5, nose_scale_horiz_incr=.35, nose_scale_vert_decr=.2, brow_trans_down=.15, mouth_scale_horiz_incr=.25))),
-    ('man_tall', 0, 1, dict(sex='male', age=.40, weight=-.05, muscle=.2, height=.20, eth=(.70, .24, .06), extra=_f(head_rectangular=.45, nose_hump_incr=.55, chin_height_incr=.3, brow_trans_down=.35, cheek_bones_incr=.35))),
+    ('man_young', 0, 0, dict(sex='male', age=.10, weight=-.15, eth=(.66, .24, .10), extra=_f(nose_hump_incr=.35, nose_scale_depth_incr=.25, brow_trans_down=0.10, cheek_bones_incr=.3, chin_width_decr=.2))),
+    ('man_broad', 0, 1, dict(sex='male', age=.28, weight=.30, muscle=.25, eth=(.70, .22, .08), extra=_f(nose_hump_incr=.45, nose_scale_horiz_incr=.25, brow_trans_down=0.14, head_square=.4, chin_width_incr=.3))),
+    ('man_lean', 0, 2, dict(sex='male', age=.34, weight=-.35, height=.12, eth=(.52, .42, .06), extra=_f(nose_scale_vert_incr=.25, nose_hump_incr=.3, cheek_inner_decr=.3, brow_trans_down=0.08, head_rectangular=.3, mouth_scale_horiz_incr=.2))),
+    ('man_stout', 0, 1, dict(sex='male', age=.45, weight=.75, muscle=-.1, height=-.1, eth=(.62, .32, .06), extra=_f(nose_volume_incr=.35, nose_scale_horiz_incr=.3, head_round=.45, head_fat_incr=.3, brow_trans_down=0.08))),
+    ('man_old', 0, 3, dict(sex='male', age=.80, weight=-.15, muscle=-.25, eth=(.66, .28, .06), extra=_f(nose_hump_incr=.55, nose_scale_vert_incr=.35, nose_scale_depth_incr=.3, brow_trans_down=0.12, eyes_eye_bag_incr=.3))),
+    ('man_old_tan', 0, 3, dict(sex='male', age=.68, weight=.30, height=-.12, eth=(.50, .44, .06), extra=_f(nose_volume_incr=.4, head_oval=.4, brow_trans_down=0.10, mouth_scale_horiz_incr=.2))),
+    ('man_slim', 0, 2, dict(sex='male', age=.22, weight=-.3, height=-.05, eth=(.58, .36, .06), extra=_f(nose_scale_depth_incr=.35, nose_point_down=.3, head_oval=.45, brow_trans_down=0.08, chin_prominent_incr=.25))),
+    ('man_round', 0, 0, dict(sex='male', age=.32, weight=.45, height=-.15, eth=(.62, .28, .10), extra=_f(head_round=.5, nose_scale_horiz_incr=.35, nose_scale_vert_decr=.2, brow_trans_down=0.06, mouth_scale_horiz_incr=.25))),
+    ('man_tall', 0, 1, dict(sex='male', age=.40, weight=-.05, muscle=.2, height=.20, eth=(.70, .24, .06), extra=_f(head_rectangular=.45, nose_hump_incr=.55, chin_height_incr=.3, brow_trans_down=0.14, cheek_bones_incr=.35))),
     ('youth', 0, 0, dict(sex='male', age=.0, child=.30, weight=-.2, eth=(.60, .32, .08), extra=_f(nose_hump_incr=.15, head_oval=.3))),
     ('woman_young', 1, 4, dict(sex='female', age=.08, eth=(.68, .22, .10), extra=_f(nose_hump_incr=.2, nose_scale_depth_incr=.1, eyes_eye_scale_incr=.25, head_oval=.3))),
     ('woman_mid', 1, 5, dict(sex='female', age=.38, weight=.30, eth=(.60, .34, .06), extra=_f(nose_hump_incr=.3, nose_scale_horiz_incr=.15, head_round=.3, eyes_eye_scale_incr=.15))),
@@ -396,8 +401,9 @@ def rest_of(P, geo, l):
 
 
 def write():
-    P, refs = pickle.load(open(WORK + '/parts.pkl', 'rb')); o = bytearray(); st = lambda s: struct.pack('<B', len(s)) + s.encode(); o += b'MZPL' + struct.pack('<BB', 1, len(BONES)) + struct.pack(f'<{len(BONES)}b', *PARENT)
+    P, refs = pickle.load(open(WORK + '/parts.pkl', 'rb')); o = bytearray(); st = lambda s: struct.pack('<B', len(s)) + s.encode(); o += b'MZPL' + struct.pack('<BB', 2, len(BONES)) + struct.pack(f'<{len(BONES)}b', *PARENT)
     for n in BONES: o += st(n)
+    for *_, k in BODIES: k['extra'] = {**k['extra'], **EASE}
     bodies = [(n, s, sk, M.body(**k)) for n, s, sk, k in BODIES]; o += struct.pack('<B', len(bodies)); hm = refs['M'][0][bi][:, 1].max(); hf = refs['F'][0][bi][:, 1].max()
     for n, s, sk, (v, j) in bodies: h = v[bi][:, 1].max(); print(n, round(h, 3)); o += st(n) + struct.pack('<BBf', s, sk, h) + u(j).astype('<f4').tobytes()
     recs = []; stats = {}; o += struct.pack('<B', len(PARTS))
@@ -427,4 +433,12 @@ def write():
     o += struct.pack('<H', len(recs)); o += b''.join(recs)
     clips, _ = anim.build(refs['M'][1]); o += struct.pack('<B', len(clips))
     for n, fps, loop, H, q in clips: qq = q * np.array([1, -1, -1, 1]); o += st(n) + struct.pack('<BfH', int(loop), fps, len(q)) + (H * [-1, 1, 1]).astype('<f4').tobytes() + np.round(qq * 32767).astype('<i2').tobytes()
-    open(OUT + '/people.bytes', 'wb').write(o); print('people.bytes', len(o), 'parts', len(PARTS), 'records', len(recs))
+    A = refs['M'][0][bi]; tree = cKDTree(A); o += struct.pack('<B', len(MORPHS))
+    for mn, tg in MORPHS.items():
+        dv = np.zeros((len(base.v), 3))
+        for f, k in tg.items(): i, d = base.target('expression/units/caucasian/' + f); dv[i] += d * k / 10
+        o += st(mn) + struct.pack('<B', len(FACE)); dv = dv[bi]
+        for f in FACE:
+            pi = [p[0] for p in PARTS].index(f); x = P[f]['lods'][0]['v']; i, a = M.near(x, 3, tree, .0004 if f == 'head' else .002); y = u((dv[i] * a[..., None]).sum(1)); k = np.nonzero(np.linalg.norm(y, axis=1) > 1e-4)[0]
+            o += struct.pack('<BH', pi, len(k)) + k.astype('<u2').tobytes() + np.round(y[k] * 16000).astype('<i2').tobytes()
+    print(anim.GAIT, 'leg', anim.leg_len(refs['M'][1])); open(OUT + '/people.bytes', 'wb').write(o); print('people.bytes', len(o), 'parts', len(PARTS), 'records', len(recs))
