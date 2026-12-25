@@ -17,6 +17,8 @@ public class FarmFieldObject : Interactable
     private Color32[] pixels;
     private int texW, texH, shownVersion = -1;
     private MeshRenderer ground;
+    private FieldRidges ridges;
+    public int Ridges => ridges != null ? ridges.Ridges : 0;
     private MinimapIcon icon;
     private float iconTimer, redrawTimer;
 
@@ -39,6 +41,7 @@ public class FarmFieldObject : Interactable
         mf.sharedMesh = Quad(f.width, f.depth);
         ground = go.AddComponent<MeshRenderer>();
         ground.sharedMaterial = GroundMaterial(f, GroundTexture);
+        ridges = FieldRidges.Create(f, transform, ground.sharedMaterial);
         var edge = new GroundEdge.Strip(); edge.Rect(new Vector3(0f, 0.055f, 0f), Quaternion.identity, f.width, f.depth, 0.45f, 1.1f);   // the soil thins out into the ground, no cut-out carpet
         edge.Emit(transform, "Field edge", GroundEdge.Mat(GroundEdge.Dust(Vegetation.Current == Biome.Delta)));
         icon = MinimapIcon.Add(gameObject, MinimapIconKind.Field, MinimapIcon.DefaultColor(MinimapIconKind.Field), "", Mathf.Clamp(Mathf.Sqrt(f.Area) * 0.6f, 18f, 40f));
@@ -170,7 +173,7 @@ public class FarmFieldObject : Interactable
             any = true;
         }
         shownVersion = f.Version;
-        if (any && GroundTexture != null) { GroundTexture.SetPixels32(pixels); GroundTexture.Apply(true, false); TextureUploads++; }
+        if (any && GroundTexture != null) { GroundTexture.SetPixels32(pixels); GroundTexture.Apply(true, false); TextureUploads++; if (ridges != null) ridges.Rebuild(f); }
     }
 
     private static readonly Color32 untilled = new Color32(150, 128, 92, 255), cultivated = new Color32(128, 98, 68, 255), ploughed = new Color32(110, 82, 56, 255),

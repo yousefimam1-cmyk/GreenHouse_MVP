@@ -93,6 +93,11 @@ static class LookTests
             T.Check("Town: in the morning a fair part of the people on the street is walking", walking > outside * 0.25f, (walking / (float)looks).ToString("F1") + " of " + (outside / (float)looks).ToString("F1"));
         }
 
+        var field = UnityEngine.Object.FindObjectsByType<FarmFieldObject>(FindObjectsSortMode.None).First(o => o.Field.cellSize < 1f); var was0 = (byte[])field.Field.ground.Clone();
+        for (int i = 0; i < field.Field.ground.Length; i++) field.Field.ground[i] = (byte)(i % field.Field.cols < 4 ? Ground.Ploughed : Ground.Untilled); field.Redraw(true);
+        T.Check("Field: a ploughed strip stands in ridges, open ground is flat", field.Ridges == field.Field.rows * 4, field.Ridges + " of " + field.Field.rows * 4);
+        System.Array.Copy(was0, field.Field.ground, was0.Length); field.Redraw(true);
+
         var marks = UnityEngine.Object.FindAnyObjectByType<TyreMarks>(); T.Check("Tyre marks: on sand, soil and dirt, not on asphalt", marks != null && TyreMarks.Soft(DriveSurface.Sand) && !TyreMarks.Soft(DriveSurface.Asphalt));
     }
 
