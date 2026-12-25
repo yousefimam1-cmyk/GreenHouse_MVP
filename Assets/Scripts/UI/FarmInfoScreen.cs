@@ -177,6 +177,7 @@ public class FarmInfoScreen : MonoBehaviour
         if (canvas == null || page == Page.None) return;
         if (Open == Page.None)
         {
+            UiSounds.Play("ui_open");
             canvas.gameObject.SetActive(true);
             if (UIManager.Instance != null) UIManager.Instance.SetExternalPanel(true);
         }
@@ -191,6 +192,7 @@ public class FarmInfoScreen : MonoBehaviour
     {
         if (Open == Page.None) return;
         Open = Page.None;
+        UiSounds.Play("ui_back");
         canvas.gameObject.SetActive(false);
         if (UIManager.Instance != null) UIManager.Instance.SetExternalPanel(false);
     }

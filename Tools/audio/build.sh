@@ -7,4 +7,4 @@ for f in $W/m/*.wav; do n=$(basename $f .wav); t=-20; case $n in sting*) t=-19;;
   I=$(ffmpeg -hide_banner -nostats -i $f -af ebur128 -f null - 2>&1 | sed -n '/Summary/,$p' | grep -oP 'I:\s*\K-?[\d.]+' | head -1)
   ffmpeg -v error -y -i $f -af "volume=$(python3 -c "print($t-($I))")dB,alimiter=limit=0.70:attack=4:release=120:level=0:asc=1" -ar 44100 -c:a libvorbis -q:a 5 -map_metadata -1 $R/Music/$n.ogg; done
 for f in $W/s/*.wav; do ffmpeg -v error -y -i $f -c:a libvorbis -q:a 5 -map_metadata -1 $R/Sounds/$(basename $f .wav).ogg; done
-python3 metas.py $R; python3 verify.py $W/m $R/Music
+python3 metas.py $R; python3 verify.py $W/m $R/Music; python3 verify_sfx.py $R/Sounds measured_sounds.json; python3 mix_check.py $R/Sounds $R/Music

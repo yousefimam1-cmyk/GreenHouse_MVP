@@ -177,6 +177,7 @@ public class ShopUI : MonoBehaviour
     {
         if (IsOpen || canvas == null) return;
         IsOpen = true;
+        UiSounds.Play("ui_open");
         openedFrame = Time.frameCount;
         selectedRow = 0; hold = 0f; armedUntil = -1f; holdConsumed = true;   // the key that opened the shop never buys
         canvas.gameObject.SetActive(true);
@@ -190,6 +191,7 @@ public class ShopUI : MonoBehaviour
     {
         if (!IsOpen) return;
         IsOpen = false;
+        UiSounds.Play("ui_back");
         undoId = ""; undoUntil = -1f;   // leaving the stall ends the take-back window
         canvas.gameObject.SetActive(false);
         if (UIManager.Instance != null) UIManager.Instance.SetExternalPanel(false);

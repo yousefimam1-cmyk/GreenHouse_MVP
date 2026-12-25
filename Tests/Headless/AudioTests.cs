@@ -92,7 +92,7 @@ public static class AudioTests
         var missing = MusicBrain.Pieces.Concat(new[] { "sting_goal", "sting_harvest", "sting_day" }).Where(n => Resources.Load<AudioClip>("Music/" + n) == null).ToList();
         var lens = MusicBrain.Pieces.Select(n => Resources.Load<AudioClip>("Music/" + n)).Where(c => c != null).Select(c => c.length).ToList();
         T.Check("Score: all 12 pieces and 3 stingers ship, 90-180 s each", missing.Count == 0 && lens.All(l => l >= 90f && l <= 180f), string.Join(",", missing) + " " + string.Join(",", lens));
-        var names = new List<string> { "wind", "palms", "crickets", "frogs", "water", "rain", "murmur", "engine_tractor", "engine_truck", "bird_bulbul", "bird_sparrow", "bird_lark", "bird_dove", "dig", "pour", "brush", "cut", "thump", "coins", "harvest", "interact", "ui_move", "ui_click", "ui_back", "ui_open", "ui_error" };
+        var names = new List<string> { "wind", "palms", "crickets", "frogs", "water", "rain", "murmur", "bird_bulbul", "bird_sparrow", "bird_lark", "bird_dove", "dig", "pour", "brush", "cut", "thump", "coins", "harvest", "interact", "ui_move", "ui_click", "ui_back", "ui_open", "ui_error" };
         foreach (var a in new[] { "cow", "sheep", "goat", "camel", "chicken", "donkey", "dog", "rooster" }) names.Add(AmbientAudio.CallFor(a));
         foreach (var g in new[] { "sand", "soil", "straw", "gravel", "stone", "grass" }) for (int i = 0; i < 4; i++) names.Add("step_" + g + i);
         var gone = names.Where(n => Resources.Load<AudioClip>("Sounds/" + n) == null).ToList();
@@ -161,6 +161,8 @@ public static class AudioTests
             player.position = home; FakeEngine.Run(2f, 0.2f);
         }
         T.Check("Birds belong to the map and the hour", AmbientAudio.BirdFor(false, 6f, 0) == "bird_lark" && AmbientAudio.BirdFor(true, 6f, 0) == "bird_bulbul");
+        T.Check("The cock crows at dawn only, egrets call in the Delta only", AmbientAudio.BirdFor(false, 5.5f, 11) == "rooster" && AmbientAudio.BirdFor(false, 13f, 11) != "rooster" && AmbientAudio.BirdFor(true, 12f, 10) == "egret" && Enumerable.Range(0, 12).All(i => AmbientAudio.BirdFor(false, 12f, i) != "egret"));
+        T.Check("An animal without a voice stays silent", AmbientAudio.CallFor("stork") == "" && AmbientAudio.CallFor("ibex") == "goat");
         int ui0 = UiSounds.Count; GameMenu.Instance.Open(GameMenu.Mode.Pause); GameMenu.Instance.List.Choose(0); if (GameMenu.IsOpen) GameMenu.Instance.Close();
         T.Check("Menu ticks", UiSounds.Count > ui0 && UiSounds.Last == "ui_click");
         float ui = GameSettings.UiVolume; GameSettings.UiVolume = 0f; int ui1 = UiSounds.Count; UiSounds.Play("ui_click"); GameSettings.UiVolume = ui;

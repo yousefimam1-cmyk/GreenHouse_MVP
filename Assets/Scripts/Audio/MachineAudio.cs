@@ -10,6 +10,8 @@ using UnityEngine;
 public class MachineAudio : MonoBehaviour
 {
     public const float CabCut = 1800f, OpenCut = 22000f, CabGain = 0.4f;
+    /// <summary>Room left in the sum for weather, music, horn and thunder (Tools/audio/mix_check.py adds everything up).</summary>
+    public const float Headroom = 0.8f;
     private const int Others = 3;
 
     private class Layer { public AudioSource s; public float gain, pitch = 1f; public string clip; }
@@ -18,7 +20,10 @@ public class MachineAudio : MonoBehaviour
     private AudioLowPassFilter muffle;
     private readonly Layer[] engine = new Layer[7];
     private Layer whine, fan, tyres, skid, rush, panels, work, extra, beep, hum, rattle;
+    private Layer[] outsideLayers;
     private AudioSource events;
+    /// <summary>0..1: how much the driven machine covers the weather around it.</summary>
+    public float Masking => EnginePlaying ? 1f - 0.4f * inside : 0f;
     private readonly EngineMix mix = new EngineMix();
     private EngineClass cls;
     private Vehicle last;
@@ -46,6 +51,7 @@ public class MachineAudio : MonoBehaviour
         for (int i = 0; i < 7; i++) engine[i] = Make(outside, 48, 3f, 70f);
         whine = Make(outside, 60, 3f, 45f); fan = Make(outside, 60, 3f, 45f); tyres = Make(outside, 96, 2f, 40f); skid = Make(outside, 96, 3f, 60f);
         rush = Make(outside, 96, 3f, 30f); panels = Make(outside, 96, 2f, 35f); work = Make(outside, 64, 4f, 60f); extra = Make(outside, 64, 4f, 60f); beep = Make(outside, 64, 5f, 60f);
+        outsideLayers = new[] { whine, fan, tyres, skid, rush, panels, work, extra, beep };
         hum = Make(cab, 96, 1f, 10f, 0f); rattle = Make(cab, 96, 1f, 10f, 0f);
         events = Make(outside, 64, 4f, 60f).s; events.loop = false; events.volume = 1f;
         muffle = outside.gameObject.AddComponent<AudioLowPassFilter>();   // one filter for everything on this object
@@ -154,9 +160,9 @@ public class MachineAudio : MonoBehaviour
         Set(beep, "reverse_beep", on && (cls.truck || cls.id == "combine") && v.Speed < -0.3f ? 0.5f : 0f, 1f, dt, 0.02f);
         StepWork(v, kmh, on, d.Load, dt);
 
-        float o = level * Mathf.Lerp(1f, CabGain, inside);
+        float o = level * Headroom * Mathf.Lerp(1f, CabGain, inside);
         for (int i = 0; i < 7; i++) engine[i].s.volume = engine[i].gain * cls.volume * o;
-        foreach (var l in new[] { whine, fan, tyres, skid, rush, panels, work, extra, beep }) l.s.volume = l.gain * o;
+        foreach (var l in outsideLayers) l.s.volume = l.gain * o;
         hum.s.volume = hum.gain * level; rattle.s.volume = rattle.gain * level;
     }
 
@@ -208,7 +214,8 @@ public class MachineAudio : MonoBehaviour
     {
         muffle.cutoffFrequency = OpenCut;
         foreach (var l in engine) Fade(l, dt);
-        foreach (var l in new[] { whine, fan, tyres, skid, rush, panels, work, extra, beep, hum, rattle }) Fade(l, dt);
+        foreach (var l in outsideLayers) Fade(l, dt);
+        Fade(hum, dt); Fade(rattle, dt);
     }
 
     private void Fade(Layer l, float dt)

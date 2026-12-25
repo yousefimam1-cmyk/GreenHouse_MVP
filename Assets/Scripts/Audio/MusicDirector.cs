@@ -19,8 +19,7 @@ public class MusicDirector : MonoBehaviour
     public bool Sounding => music != null && music.isPlaying;
 
     private AudioSource music, sting;
-    private Transform player;
-    private float findTimer, stingLeft, stingDuck = 1f, pendingTimer;
+    private float stingLeft, stingDuck = 1f, pendingTimer;
     private string pending;
     private int pendingRank;
 
@@ -104,7 +103,7 @@ public class MusicDirector : MonoBehaviour
     public void Tick(float dt)
     {
         MazraaAudio.StepDuck(dt);
-        Cue = Read(dt);
+        Cue = Read();
         string start = Brain.Step(dt, Cue, music.isPlaying, GameSettings.MusicOften);
         if (start != null)
         {
@@ -118,7 +117,7 @@ public class MusicDirector : MonoBehaviour
         music.volume = env * Loudness * GameSettings.MusicVolume * stingDuck * Mathf.Lerp(1f, 0.45f, MazraaAudio.Ducked);
     }
 
-    private MusicCue Read(float dt)
+    private MusicCue Read()
     {
         bool loading = LoadingScreen.Visible;
         var c = new MusicCue
@@ -132,7 +131,7 @@ public class MusicDirector : MonoBehaviour
         if (clock == null) { if (!c.title) c.hold = true; return c; }   // between two scenes
         c.phase = MusicBrain.PhaseAt(6f + clock.DayProgress * 24f);
         c.rain = clock.Weather == Weather.Rain;
-        c.village = InVillage(dt, Cue.village);
+        c.village = InVillage(Cue.village);
         return c;
     }
 
@@ -143,17 +142,11 @@ public class MusicDirector : MonoBehaviour
     }
 
     /// <summary>In a town or souq (leaving needs a third more distance than entering, so its edge does not flicker).</summary>
-    private bool InVillage(float dt, bool was)
+    private static bool InVillage(bool was)
     {
-        if (player == null && (findTimer -= dt) <= 0f)
-        {
-            findTimer = 1f;
-            var inputs = FindAnyObjectByType<StarterAssets.StarterAssetsInputs>();
-            if (inputs != null) player = inputs.transform;
-        }
         var world = OpenWorld.Instance;
         if (world == null || world.Layout == null) return false;
-        Vector3 p = Vehicle.Current != null ? Vehicle.Current.transform.position : player != null ? player.position : Vector3.zero;
+        Vector3 p = Vehicle.Current != null ? Vehicle.Current.transform.position : AmbientAudio.Instance != null ? AmbientAudio.Instance.Listener : Vector3.zero;
         foreach (var poi in world.Layout.Pois)
         {
             if (poi.kind != PoiKind.Town && poi.kind != PoiKind.VillageSouq) continue;

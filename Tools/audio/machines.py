@@ -102,7 +102,7 @@ buffalo = lambda: voice(1.7, 98, 78, [(280, 130, 1), (600, 170, .6), (1500, 350,
 def everything():
     m = {}; loops = set(); meta = {}
     def L(k, x):
-        pk = np.abs(x).max(); m[k] = x if pk < .8 else np.tanh(x / .5) * .5 / np.tanh(max(1, pk / .5)); m[k] = m[k] * min(1, .8 / np.abs(m[k]).max()); loops.add(k)
+        pk = np.abs(x).max(); m[k] = x if pk < .8 else np.tanh(x / .5) * .5 / np.tanh(max(1, pk / .5)); m[k] = m[k] - m[k].mean(); m[k] = m[k] * min(1, .8 / np.abs(m[k]).max()); loops.add(k)   # no DC: it would thump when a loop starts
     for name, c in CLASSES.items():
         L(f'eng_{name}_idle', engine(c, c['idle'], False)); meta[f'eng_{name}_idle'] = c['idle'] / 120
         for p, u in POINTS.items():

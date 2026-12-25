@@ -16,7 +16,7 @@ public class EngineClass
         new EngineClass { id = "truck", idle = 600f, top = 2100f, whine = 0.28f, fan = 0.35f, diesel = true, truck = true },
         new EngineClass { id = "small", idle = 1400f, top = 5000f, panels = 0.45f, open = true, volume = 0.8f },
         new EngineClass { id = "bike", idle = 1300f, top = 6500f, open = true, volume = 0.8f },
-        new EngineClass { id = "combine", idle = 900f, top = 2100f, whine = 0.2f, fan = 0.5f, diesel = true },
+        new EngineClass { id = "combine", idle = 900f, top = 2100f, whine = 0.2f, fan = 0.4f, diesel = true, volume = 0.85f },
     };
     public static readonly string[] Ids = { "tractor", "pickup", "petrol", "truck", "small", "bike", "combine" };
 

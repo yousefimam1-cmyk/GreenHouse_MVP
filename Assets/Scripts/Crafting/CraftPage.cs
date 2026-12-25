@@ -135,6 +135,7 @@ public class CraftPanel
             List = new MenuList(canvas.transform, 860f);
         }
         station = string.IsNullOrEmpty(stationId) ? "hand" : stationId;
+        UiSounds.Play("ui_open");
         IsOpen = true; openedFrame = Time.frameCount; Tab = 0; times = 1;
         canvas.gameObject.SetActive(true);
         if (UIManager.Instance != null) UIManager.Instance.SetExternalPanel(true);
@@ -145,6 +146,7 @@ public class CraftPanel
     {
         if (!IsOpen) return;
         IsOpen = false;
+        UiSounds.Play("ui_back");
         if (canvas != null) canvas.gameObject.SetActive(false);
         if (UIManager.Instance != null) UIManager.Instance.SetExternalPanel(false);
     }
