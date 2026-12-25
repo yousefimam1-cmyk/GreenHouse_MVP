@@ -151,11 +151,25 @@ public static class FarmPlan
         }
     }
     private static Transform Top(Transform t) { while (t.parent != null) t = t.parent; return t; }
+    private static readonly RaycastHit[] below = new RaycastHit[16];
+    /// <summary>Ground under p without the object itself (this runs in Awake, with the thing still standing there). Nothing found: the scene's ground plane, 0.</summary>
+    private static float Under(Transform self, Vector3 p)
+    {
+        bool found = GroundSnap.TryTerrainY(p, out float y); float best = found ? y : float.MinValue;
+        int n = Physics.RaycastNonAlloc(new Vector3(p.x, p.y + 60f, p.z), Vector3.down, below, 200f, Build.GroundMask, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < n; i++)
+        {
+            var c = below[i].collider; if (c == null || c.transform.IsChildOf(self) || c is CharacterController || c.GetComponentInParent<GreenhouseManager>() != null) continue;
+            if (below[i].point.y > best) { best = below[i].point.y; found = true; }
+        }
+        return found ? best : 0f;
+    }
     private static readonly HashSet<int> moved = new HashSet<int>();
     private static void Move(Transform root, string id)
     {
         if (root == null || root.GetComponent<GameManager>() != null || !moved.Add(root.gameObject.GetInstanceID())) return; var g = root.gameObject;
-        float lift = g.transform.position.y - Build.GroundY(g.transform.position); if (lift < -0.5f || lift > 3f) lift = 0f;
-        g.transform.position = Build.OnGround(Flat(id), lift);   // the scene rotation stays (the models carry their own import turn; the slots are drawn for it)
+        // height above the ground under it, not above its own roof: the greenhouse pivot is 1.21 m up, and with 0 the house and its beds sank that deep
+        Vector3 old = g.transform.position, to = Flat(id); float lift = old.y - Under(root, old); if (lift < -0.5f || lift > 3f) lift = 0f;
+        to.y = Under(root, to) + lift; g.transform.position = to;   // the scene rotation stays (the models carry their own import turn; the slots are drawn for it)
     }
 }
