@@ -447,6 +447,24 @@ static class DriveTests
         T.Check("Plough: turns over in the air, then goes back in", high > 0.6f && Math.Abs(im.Turn - 180f) < 1f && im.Lift < 0.02f, high + " " + im.Turn + " " + im.Lift);
         UnityEngine.Object.Destroy(go);
 
+        // hitching: it moves onto the pins instead of jumping
+        go = new GameObject("Cultivator"); go.transform.position = new Vector3(900f, 0.75f, 900f);
+        var model = node("model", go.transform, Vector3.zero); node("Body", model, Vector3.zero);
+        im = go.AddComponent<ImplementModel>(); T.SetProp(im, "Kind", Implement.Cultivator);
+        typeof(ImplementModel).GetMethod("Find", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(im, new object[] { model });
+        Vector3 stood = go.transform.position + new Vector3(0.8f, 0f, -2.4f), was = stood; im.GlideFrom(stood, Quaternion.Euler(0f, 25f, 0f)); float jump = Vector3.Distance(model.position, stood);
+        for (int i = 0; i < 60; i++) { im.Step(Dt); jump = Math.Max(jump, Vector3.Distance(model.position, was)); was = model.position; }
+        T.Check("Hitching: the implement glides onto the pins (no jump)", jump < 0.12f && !im.Gliding && model.localPosition.magnitude < 1e-4f && Quaternion.Angle(model.localRotation, Quaternion.identity) < 0.1f, jump + "");
+        UnityEngine.Object.Destroy(go);
+
+        // hydraulic cylinders keep pointing at each other
+        var mach = new GameObject("machine").transform; var frame = node("Body", mach, Vector3.zero); var arm = node("Feeder", frame, new Vector3(0f, 1.5f, 1.4f));
+        var barrel = node("Ram_A_Barrel", frame, new Vector3(0f, 0.7f, 1.6f)); var rod = node("Ram_A_Rod", arm, new Vector3(0f, -1f, 1.3f));
+        var rams = new MachineRams(mach); Vector3 along = barrel.InverseTransformPoint(rod.position).normalized;
+        arm.localRotation = Quaternion.AngleAxis(-20f, Vector3.right); rams.Aim();
+        T.Check("Machines: a cylinder follows the part it lifts", rams.Count == 1 && Vector3.Angle(barrel.rotation * along, rod.position - barrel.position) < 0.2f && Vector3.Angle(rod.rotation * -along, barrel.position - rod.position) < 0.2f);
+        UnityEngine.Object.Destroy(mach.gameObject);
+
         // the model files' nested parts are put right from the json
         var js = File.ReadAllText(System.IO.Path.Combine(FakeEngine.ResourcesRoot, "Models/Machines/SeedDrill/SeedDrill.json"));
         var sd = new GameObject("SeedDrill").transform; var b2 = node("Body", sd, Vector3.zero); var op = node("Openers", b2, new Vector3(0f, 1.17f, -0.19f)); op.localRotation = Quaternion.Euler(90f, 0f, 0f);

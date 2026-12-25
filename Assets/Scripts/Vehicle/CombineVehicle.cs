@@ -18,6 +18,7 @@ public class CombineVehicle : CatalogueVehicle
     private float turnReel, turnFast;
     private Vector3 last; private bool cutting;
     private float blockedAt = -10f;
+    private MachineRams rams;
 
     protected override float WorkSpeedLimit => HeaderDown && run.x > 0.3f ? WorkSpeed : 0f;
     protected override float DraftForce => cutting ? 6000f : 0f;
@@ -44,6 +45,7 @@ public class CombineVehicle : CatalogueVehicle
                 case "Fill": fill = p; break;
             }
         }
+        rams = new MachineRams(Look.root.transform);
         header.Set(1f);
         Pose();
     }
@@ -104,6 +106,7 @@ public class CombineVehicle : CatalogueVehicle
         if (knife.t != null) knife.t.localPosition = knife.pos + new Vector3(Mathf.Sin(turnFast * Mathf.Deg2Rad * 3f) * 0.04f * run.x, 0f, 0f);
         var ff = FarmFields.Instance;
         if (fill.t != null) { float level = ff != null ? Mathf.Clamp01(ff.Tank.kg / 400f) : 0f; Vector3 s = fill.t.localScale; s.y = Mathf.Max(0.02f, level); fill.t.localScale = s; }
+        if (rams != null) rams.Aim();
     }
 
     private static void Set(Part p, Quaternion turn) { if (p.t != null) p.t.localRotation = turn * p.rot; }
