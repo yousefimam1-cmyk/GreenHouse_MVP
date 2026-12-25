@@ -245,7 +245,7 @@ public class MainMenuScene : MonoBehaviour
         float m = BrandLook.Margin;
         sideShade.gameObject.SetActive(!title);
         BrandLook.PlaceSide(sideShade, right);
-        prompt.gameObject.SetActive(title);
+        prompt.gameObject.SetActive(title); prompt.rectTransform.anchoredPosition = new Vector2(0f, narrow ? 48f : 120f);
         titleShade.gameObject.SetActive(title);
         newsBg.gameObject.SetActive(false);   // calm main menu: the picture and the words, nothing else
         dlcBg.gameObject.SetActive(false);
@@ -356,7 +356,7 @@ public class MainMenuScene : MonoBehaviour
         if (tex != null)
         {
             bool ar = Loc.IsArabic;
-            float bw = LogoCentered ? (ar ? 640f : 760f) : (ar ? 470f : 520f), bh = LogoCentered ? 340f : 250f;
+            float bw = LogoCentered ? (ar ? 640f : 760f) : (ar ? 470f : 520f), bh = LogoCentered ? 340f : 250f; if (TouchUi.Narrow && LogoCentered) { bw *= 0.7f; bh = 210f; }   // a phone: half the height, so the words under it stay clear
             float k = Mathf.Min(bw / Mathf.Max(1, tex.width), bh / Mathf.Max(1, tex.height));
             logo.rectTransform.sizeDelta = new Vector2(tex.width * k, tex.height * k); h = tex.height * k;
         }

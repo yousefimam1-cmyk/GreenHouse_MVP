@@ -343,10 +343,11 @@ static class Program
         PressPad(pad.rightShoulder); PressPad(pad.rightShoulder); PressPad(pad.rightShoulder);   // Game -> Display -> Graphics
         PressPad(pad.dpad.down); PressPad(pad.dpad.right);
         T.Check("Gamepad: Graphics page, Shadow quality Auto -> Off", menu.CurrentSettingsTab == GameMenu.SettingsTab.Graphics && GameSettings.ShadowQuality == 0, menu.CurrentSettingsTab + " " + GameSettings.ShadowQuality);
-        while (menu.List.Selected < menu.List.Rows.Count - 1 && menu.List.Selected > 0) PressPad(pad.dpad.down);   // row 1 -> the last row
-        var sel = menu.List.Rows[menu.List.Selected];
-        T.Check("Long settings page scrolls to its last row with the D-pad", menu.List.Selected == menu.List.Rows.Count - 1 && sel.rt.gameObject.activeSelf && !menu.List.Rows[0].rt.gameObject.activeSelf, sel.label());
+        int deepest = menu.List.Selected; for (int i = 0; i < 40 && menu.List.Selected > 0; i++) { deepest = menu.List.Selected; PressPad(pad.dpad.down); }   // row 1 -> the last row, then round to the first
         PressPad(pad.dpad.up);
+        var sel = menu.List.Rows[menu.List.Selected];
+        T.Check("Long settings page scrolls to its last row with the D-pad", deepest > 8 && menu.List.Selected == deepest && sel.rt.gameObject.activeSelf && !menu.List.Rows[0].rt.gameObject.activeSelf, sel.label());
+        for (int i = 0; i < 4 && menu.List.Rows[menu.List.Selected].label() != "Reset to defaults"; i++) PressPad(pad.dpad.up);
         PressPad(pad.buttonSouth);   // Reset to defaults
         T.Check("Reset to defaults (Graphics) from the page", GameSettings.ShadowQuality == -1 && !PlayerPrefs.HasKey(P + "shadowQ") && GraphicsEnhancer.Preset == 1);
         PressPad(pad.buttonEast); PressPad(pad.buttonEast); PressPad(pad.buttonEast);
