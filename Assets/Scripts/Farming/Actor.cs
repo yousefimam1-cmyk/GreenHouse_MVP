@@ -73,7 +73,8 @@ public class Actor : MonoBehaviour
     /// <summary>The new people (Scripts/People), or null for animals and the old models.</summary>
     public PersonBody Person => person;
     /// <summary>Which job a field worker does, by its spot.</summary>
-    private string WorkClip() { if (!string.IsNullOrEmpty(job)) return job; string[] jobs = { "work-hoe", "work-pick", "work-sow", "work-water" }; int k = Mathf.Abs(Mathf.RoundToInt(home.x * 7f + home.z * 13f)); return jobs[k % jobs.Length]; }
+    private static readonly string[] jobs = { "work-hoe", "work-pick", "work-sow", "work-water" };
+    private string WorkClip() { if (!string.IsNullOrEmpty(job)) return job; int k = Mathf.Abs(Mathf.RoundToInt(home.x * 7f + home.z * 13f)); return jobs[k % jobs.Length]; }
 
     private void SetupClips()
     {
@@ -217,7 +218,7 @@ public class Actor : MonoBehaviour
         {
             wait -= dt;
             if (mode == ActorMode.Worker && person != null) { string job = WorkClip() == "carry-walk" ? carrying ? "work-pick" : "idle" : WorkClip(); if (wait < 0.35f && job != "idle") { } else if (playing != job) { person.Play(job, BlendTime); playing = job; playKey = null; } }
-            else if (person != null && playing != null && playing != Clip("walk") && playing != Clip("idle") && !playing.StartsWith("work-") && wait > 0.4f) { }   // a greeting or a talk plays to its end
+            else if (person != null && playing != null && playing != "walk" && playing != "idle" && playing != "carry-walk" && !playing.StartsWith("work-", System.StringComparison.Ordinal) && wait > 0.4f) { }   // a greeting or a talk plays to its end
             else if (mode == ActorMode.Worker && wait > 1f) Play("pick-up", "interact-right", "idle"); else Play("idle");
             return;
         }
