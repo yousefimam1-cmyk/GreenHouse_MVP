@@ -915,7 +915,7 @@ public static partial class WorldPlaces
         Shed(c, -10f, -26f, 40f, 19f, 13f, 0f, BrickOld, SheetRust, 3); Shed(c, 22f, -28f, 14f, 12f, 10f, 0f, BrickOld, SheetRust, 1);
         foreach (float x in new[] { 18f, 27f }) { c.m.Cone(V(x, 0, -40f), 1.5f, 30f, 16, Sheet, 1f); for (int i = 1; i < 5; i++) c.m.Cylinder(V(x, i * 6f, -40f), 1.55f - i * 0.09f, 0.3f, 16, Quaternion.identity, SteelDark); Box(c, x, 29f, -40f, 2f, 1f, 2f, SheetRed); Box(c, x, 30.1f, -38.8f, 0.3f, 0.3f, 0.3f, Glow(1f, 0.15f, 0.1f)); Solid(c, x, -40f, 3f, 30f, 3f); }
         for (int i = 0; i < 2; i++) { Cyl(c, 36f, 0, -24f + i * 9f, 3f, 7f, Steel, 18); c.m.Cone(V(36f, 7f, -24f + i * 9f), 3.1f, 1.2f, 18, Steel); Solid(c, 36f, -24f + i * 9f, 5.4f, 8f, 5.4f); }
-        c.m.Cone(V(-28f, 0, 4f), 7.5f, 3.6f, 20, Dye(LookMat.Gravel, 0.62f, 0.52f, 0.4f), 1.5f); Solid(c, -28f, 4f, 9f, 3f, 9f); c.m.Cone(V(-14f, 0, 6f), 5f, 2.6f, 18, Dye(LookMat.Gravel, 0.62f, 0.52f, 0.4f), 1f); Solid(c, -14f, 6f, 6f, 2.2f, 6f); Beam(c.m, V(-16f, 1f, 0f), V(-12f, 9f, -16f), 1f, SteelDark);
+        BeetHeap(c, -28f, 4f, 7.5f, 3.6f, 1.5f); Solid(c, -28f, 4f, 9f, 3f, 9f); BeetHeap(c, -14f, 6f, 5f, 2.6f, 1f); Solid(c, -14f, 6f, 6f, 2.2f, 6f); Beam(c.m, V(-16f, 1f, 0f), V(-12f, 9f, -16f), 1f, SteelDark);
         Box(c, 6f, 0.02f, 18f, 3.4f, 0.1f, 12f, Steel); Box(c, 12f, 0, 18f, 4f, 3f, 4f, Pastel(0)); Box(c, 12f, 3f, 18f, 4.6f, 0.2f, 4.6f, Concrete); Solid(c, 12f, 18f, 4f, 3.2f, 4f); Truck(c, 6f, 8f, 180f, 1); Truck(c, 24f, 22f, 180f, 3); Sacks(c, 30f, 4f, 15); Sacks(c, 33f, 4f, 11);
         for (int i = 0; i < 5; i++) Lamp(c, V(-40f + i * 20f, 7f, 30f), Quaternion.identity, true);
     }

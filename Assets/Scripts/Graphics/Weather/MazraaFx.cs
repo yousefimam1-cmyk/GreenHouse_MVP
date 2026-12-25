@@ -27,7 +27,7 @@ public static class MazraaFx
 
     private static readonly Def[] defs =
     {
-        /* Rain    */ new Def { shape = 4, lit = 1, scatter = 0.6f, near = 1.2f, fog = 0.5f, life = 0.9f, size = 0.028f, grow = 1f, stretch = 0.035f, low = 260, medium = 700, high = 1300, ultra = 2000 },
+        /* Rain    */ new Def { shape = 4, lit = 1, scatter = 0.6f, near = 1.2f, fog = 0.5f, life = 0.9f, size = 0.42f, grow = 1f, stretch = 0.035f, low = 170, medium = 460, high = 900, ultra = 1400 },   // eight streaks to a card
         /* Splash  */ new Def { shape = 5, lit = 1, scatter = 0.6f, near = 0.6f, fog = 1, life = 0.28f, size = 0.045f, grow = 3f, low = 50, medium = 140, high = 260, ultra = 400 },
         /* Sand    */ new Def { shape = 0, lit = 1, scatter = 0.8f, soft = 0.8f, near = 2.5f, erode = 0.9f, fog = 1, life = 3.2f, size = 1.5f, grow = 1.8f, low = 50, medium = 120, high = 220, ultra = 320 },
         /* Dust    */ new Def { shape = 0, lit = 1, scatter = 0.8f, soft = 0.35f, near = 1.4f, erode = 0.85f, fog = 1, life = 1.9f, size = 0.55f, grow = 3.2f, gravity = -0.01f, drag = 1.4f, low = 90, medium = 170, high = 260, ultra = 340 },
@@ -38,7 +38,7 @@ public static class MazraaFx
         /* Mist    */ new Def { shape = 0, lit = 1, scatter = 1.1f, soft = 1.6f, near = 5f, erode = 0.8f, fog = 1, life = 14f, size = 9f, grow = 1.5f, low = 0, medium = 45, high = 80, ultra = 110 },
         /* Mote    */ new Def { shape = 1, lit = 1, scatter = 4f, near = 0.5f, fog = 0, life = 7f, size = 0.022f, grow = 1f, noise = 0.12f, low = 0, medium = 50, high = 110, ultra = 170 },
         /* Leaf    */ new Def { shape = 2, lit = 1, scatter = 1.2f, near = 0.5f, fog = 1, life = 6f, size = 0.085f, grow = 1f, gravity = 0.035f, drag = 0.2f, noise = 0.35f, spin = 160f, low = 12, medium = 28, high = 50, ultra = 70 },
-        /* Firefly */ new Def { shape = 1, additive = 1, emit = 9f, near = 0.6f, fog = 1, life = 6f, size = 0.2f, grow = 1f, noise = 0.45f, low = 14, medium = 28, high = 50, ultra = 70 },
+        /* Firefly */ new Def { shape = 1, additive = 1, emit = 9f, near = 0.6f, fog = 1, life = 6f, size = 0.2f, grow = 1f, noise = 0.45f, low = 30, medium = 80, high = 150, ultra = 220 },
         /* Chip    */ new Def { shape = 3, lit = 1, near = 0.3f, fog = 1, life = 0.75f, size = 0.05f, grow = 0.6f, gravity = 1f, spin = 420f, low = 50, medium = 80, high = 120, ultra = 150 },
         /* Spark   */ new Def { shape = 1, additive = 1, emit = 5f, near = 0.3f, fog = 1, life = 0.45f, size = 0.04f, grow = 0.3f, gravity = 0.6f, low = 16, medium = 32, high = 50, ultra = 70 },
         /* Glow    */ new Def { shape = 1, additive = 1, emit = 1f, soft = 0.3f, near = 0.8f, fog = 1, life = 1f, size = 1.4f, grow = 1f, low = 12, medium = 20, high = 32, ultra = 40 },

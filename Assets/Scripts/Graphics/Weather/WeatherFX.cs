@@ -20,7 +20,7 @@ public class WeatherFX : MonoBehaviour
     public static bool CanRun => Instance == null || Instance.Lungs.CanRun;
 
     public const string WallPath = "Look/Fx/DustWall", HazePath = "Look/Fx/Haze", SaveKey = "mazraa.weather.";
-    public static readonly Color RainColor = new Color(0.8f, 0.88f, 0.95f, 0.34f), SandColor = new Color(0.8f, 0.63f, 0.42f, 0.34f);
+    public static readonly Color RainColor = new Color(0.8f, 0.88f, 0.95f, 0.46f), SandColor = new Color(0.8f, 0.63f, 0.42f, 0.34f);
 
     public WeatherModel Model { get; private set; } = new WeatherModel();
     public DustLungs Lungs { get; private set; } = new DustLungs();
@@ -188,7 +188,7 @@ public class WeatherFX : MonoBehaviour
             float h = Mathf.Max(ground, eye.y - 6f) + 3f + 9f * FxRandom.Value;
             float life = (h - ground) / fall;
             if (life <= 0.05f) continue;
-            MazraaFx.Emit(FxKind.Rain, new Vector3(x, h, z), vel, RainColor, 0.8f + 0.5f * FxRandom.Value, Mathf.Min(life, 1.2f) / MazraaFx.Life(FxKind.Rain));
+            MazraaFx.Emit(FxKind.Rain, new Vector3(x, h, z), vel, new Color(RainColor.r * (0.9f + 0.2f * FxRandom.Value), RainColor.g, RainColor.b, RainColor.a), 0.8f + 0.5f * FxRandom.Value, Mathf.Min(life, 1.2f) / MazraaFx.Life(FxKind.Rain));
         }
         n = FxRandom.Count(MazraaFx.Budget(FxKind.Splash) / MazraaFx.Life(FxKind.Splash) * 0.8f * Model.Rain * dt);
         for (int k = 0; k < n; k++)
@@ -256,8 +256,9 @@ public class WeatherFX : MonoBehaviour
         n = FxRandom.Count(Model.Fireflies * MazraaFx.Budget(FxKind.Firefly) / MazraaFx.Life(FxKind.Firefly) * dt);
         for (int k = 0; k < n; k++)
         {
-            if (!WaterLook.ShoreNear(eye, 45f, out var q)) break;
-            q += new Vector3(FxRandom.Range(-6f, 6f), 0.4f + 1.6f * FxRandom.Value, FxRandom.Range(-6f, 6f));
+            Vector3 q;
+            if (FxRandom.Value < 0.6f && WaterLook.ShoreNear(eye, 45f, out q)) q += new Vector3(FxRandom.Range(-6f, 6f), 0.4f + 1.6f * FxRandom.Value, FxRandom.Range(-6f, 6f));
+            else { q = Around(eye, 3f, 28f); q.y = Build.GroundY(q) + 0.3f + 1.5f * FxRandom.Value; }   // over the fields and the grass too
             MazraaFx.Emit(FxKind.Firefly, q, wind * 0.05f, new Color(0.75f, 1f, 0.3f, 0.9f), 0.8f + 0.5f * FxRandom.Value);
         }
     }

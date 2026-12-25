@@ -46,6 +46,9 @@ public class GroundCover : MonoBehaviour
     /// <summary>Make every chunk around p now (teleports, robot pictures, tests).</summary>
     public static void Refresh(Vector3 p) { if (Instance == null) return; Instance.Forget(p); for (int i = 0; i < 400 && Instance.Grow(p); i++) { } }
 
+    /// <summary>Forget everything and grow it again, a chunk a frame (land was bought: the steppe on it goes).</summary>
+    public static void Regrow() { if (Instance != null) { Instance.chunks.Clear(); Instance.Instances = 0; } }
+
     private static long Key(int x, int z) => ((long)x << 32) ^ (uint)z;
 
     // Make the nearest missing chunk; false when nothing is missing.
@@ -140,16 +143,18 @@ public class GroundCover : MonoBehaviour
                         put(rnd.Next(3), p, Yaw(R()), new Vector3(1.3f, 0.7f + R() * 0.25f, 1.3f));
                     }
             }
-            int n = Mathf.RoundToInt(150 * density);
+            int n = Mathf.RoundToInt(210 * density); bool bushes = MazraaModels.Has("Trees/Rimth_1");
             for (int i = 0; i < n; i++)
             {
                 Vector3 p = new Vector3(x0 + R() * ChunkSize, 0f, z0 + R() * ChunkSize);
-                if (S.Built(p.x, p.z) > 0.15f) continue;
+                if (S.Built(p.x, p.z, !world.LandFree(p)) > 0.15f) continue;   // land still for sale is open steppe, not a swept floor
                 float red = S.RedSands(p.x, p.z), cliff = S.PlateauMask(p.x, p.z), wadi = S.WadiMask(p.x, p.z), basin = S.OasisBasin(p.x, p.z);
                 float patch = Mathf.PerlinNoise(p.x / 23f + 5f, p.z / 23f + 9f);   // things gather in patches
-                float grass = red > 0.5f ? (patch > 0.68f ? 0.25f : 0f) : cliff > 0.3f ? 0.06f : 0.08f + 0.75f * Mathf.Clamp01((patch - 0.5f) * 4f) + wadi * 0.35f + basin * 0.4f;
+                float grass = red > 0.5f ? (patch > 0.68f ? 0.25f : 0f) : cliff > 0.3f ? 0.06f : 0.11f + 0.75f * Mathf.Clamp01((patch - 0.46f) * 4f) + wadi * 0.35f + basin * 0.4f;
                 float rock = red > 0.4f ? 0f : 0.10f + cliff * 0.5f + wadi * 0.4f + (patch < 0.36f ? 0.25f : 0f);
                 float u = R();
+                // low rimth and arfaj bushes in loose groups: the plain is steppe, seen from the road it has a grain
+                if (bushes && red < 0.5f && cliff < 0.3f && u > 0.965f - 0.05f * Mathf.Clamp01((Mathf.PerlinNoise(p.x / 61f + 3f, p.z / 61f + 7f) - 0.42f) * 4f)) { put(11 + TreeModels.BushA + (R() < 0.6f ? 0 : 1), p, Yaw(R()), Vector3.one * (0.55f + R() * 0.6f)); continue; }
                 if (u < grass) put((basin > 0.4f && R() < 0.6f ? 0 : 4) + rnd.Next(4), p, Yaw(R()), Vector3.one * (0.55f + R() * 0.75f));
                 else if (u < grass + rock)
                 {
