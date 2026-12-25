@@ -162,6 +162,7 @@ public partial class OpenWorld : MonoBehaviour
     public void BuildWorld()
     {
         Clear();
+        SponsorWorld.Clear();
         string region = Regions.CurrentId;
         BuiltRegion = region;
         BaseY = CoreTerrain != null ? CoreTerrain.transform.position.y : 0f;
@@ -181,6 +182,7 @@ public partial class OpenWorld : MonoBehaviour
             BuildRoads();
             BuildPlaces();
             BuildSigns();
+            SponsorWorld.BuildBoards(this, root);   // roadside boards first: trees and fields keep clear of them
             BuildScenery();
             BuildEdge();
             BuildHorizon();
@@ -447,6 +449,7 @@ public partial class OpenWorld : MonoBehaviour
             Transform gt = go.transform;
             local.mapGround = q => GroundY(gt.TransformPoint(q)) - gt.position.y;
             List<Vector3> lamps = null; var models = new List<PlaceModel>();
+            SponsorWorld.Begin();
             if (WorldPlaces.Makes(p.kind)) lamps = WorldPlaces.Build(m, cols, local, Layout.Delta, seed++ * 7919, models);
             else WorldBuildings.Build(m, cols, local, Layout.Delta, seed++ * 7919);
             if (lamps != null) foreach (var l in lamps) LampSpots.Add(gt.TransformPoint(l));
@@ -458,6 +461,8 @@ public partial class OpenWorld : MonoBehaviour
             Models += PlaceModel.SpawnAll(visual.transform, models);
             float view = p.kind == PoiKind.Town || p.kind == PoiKind.Port ? 1400f : p.kind == PoiKind.Land ? 450f : Landmark(p.kind) ? 2600f : 900f;
             culled.Add((visual, go.transform.position, view));
+            var brands = new GameObject("Sponsors"); brands.transform.SetParent(go.transform, false);
+            if (SponsorWorld.Emit(brands.transform) > 0) culled.Add((brands, go.transform.position, p.radius + 320f)); else Destroy(brands);
             if (p.kind == PoiKind.Town) Town = WorldTown.Populate(this, go.transform, p, Layout.Delta, culled);
             // name label
             if (p.kind != PoiKind.Land && p.kind != PoiKind.Town)
@@ -603,7 +608,7 @@ public partial class OpenWorld : MonoBehaviour
         if (L == null || !L.InWorld(p, 20f) || S.CoreDistance(p.x, p.z) < 25f + r) return false;
         if (S.RoadDistance(p, out _, out float half) < half + 5f + r) return false;
         foreach (var poi in L.Pois) if (Flat(p - poi.pos).magnitude < poi.radius + 10f + r) return false;
-        if (S.CanalDistance(p.x, p.z) < 6f + r) return false;
+        if (S.CanalDistance(p.x, p.z) < 6f + r || SponsorWorld.NearBoard(p, SponsorWorld.BoardClear + r)) return false;
         if (S.PondRadius > 0f && Flat(p - S.Pond).magnitude < S.PondRadius + 2f) return false;
         foreach (var q in S.Pools) if (Flat(p - q.c).magnitude < q.r + 3f) return false;
         foreach (var q in WorldPlan.Pads(L.Delta)) if (Flat(p - L.Center - new Vector3(q.x, 0f, q.y)).magnitude < q.z + r) return false;

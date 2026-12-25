@@ -15,6 +15,11 @@ public class ImplementModel : MonoBehaviour
     private Part body, beam, wingL, wingR, markL, markR, lid;
     private SpringValue lift, turn, fold, marker;
     private float turnGoal, spin; private Vector3 last; private bool started;
+    private MachineRams rams;
+    private Transform model; private Vector3 glidePos; private Quaternion glideRot; private float glide = 1f;
+    /// <summary>Seconds the implement takes from where it stood onto the hitch.</summary>
+    public const float GlideSeconds = 0.7f;
+    public bool Gliding => glide < 1f;
 
     public Implement Kind { get; private set; }
     public bool Lowered { get; private set; } = true;
@@ -63,6 +68,22 @@ public class ImplementModel : MonoBehaviour
             }
         }
         marker.Set(1f);
+        model = root; rams = new MachineRams(root);
+    }
+
+    /// <summary>It was just hitched and stood at this pose (world): draw it moving from there onto the pins instead of jumping.</summary>
+    public void GlideFrom(Vector3 pos, Quaternion rot)
+    {
+        if (model == null) return;
+        glidePos = transform.InverseTransformPoint(pos); glideRot = Quaternion.Inverse(transform.rotation) * rot; glide = 0f;
+        Glide(0f);
+    }
+
+    private void Glide(float dt)
+    {
+        glide = Mathf.Min(1f, glide + dt / GlideSeconds);
+        float k = glide * glide * (3f - 2f * glide);
+        model.localPosition = Vector3.Lerp(glidePos, Vector3.zero, k); model.localRotation = Quaternion.Slerp(glideRot, Quaternion.identity, k);
     }
 
     public void SetState(bool lowered, bool folded)
@@ -72,13 +93,14 @@ public class ImplementModel : MonoBehaviour
     }
 
     /// <summary>Standing in the yard: down on the ground, markers up, no movement.</summary>
-    public void Park() { Lowered = true; Folded = false; }
+    public void Park() { Lowered = true; Folded = false; if (glide < 1f) Glide(GlideSeconds); }
 
     private void LateUpdate() => Step(Time.deltaTime);
 
     public void Step(float dt)
     {
         if (dt <= 0f || body.t == null) return;
+        if (glide < 1f) Glide(dt);
         Vector3 here = transform.position;
         if (!started) { started = true; last = here; Pose(); }
         float move = Vector3.Dot(here - last, transform.forward);
@@ -101,6 +123,7 @@ public class ImplementModel : MonoBehaviour
         Swing(beam, -turn.x); Swing(wingL, -180f * fold.x); Swing(wingR, 180f * fold.x);
         Swing(markL, -88f * marker.x); Swing(markR, 88f);                         // one marker works at a time
         for (int i = 0; i < rolling.Count; i++) rolling[i].t.localRotation = rolling[i].rot * Quaternion.AngleAxis(Mathf.Repeat(spin / radius[i], 360f), Vector3.right);
+        if (rams != null) rams.Aim();
     }
 
     private static void Swing(Part p, float deg) { if (p.t != null) p.t.localRotation = Quaternion.AngleAxis(deg, Vector3.forward) * p.rot; }

@@ -68,7 +68,7 @@ public partial class SladePlaytest
         foreach (var w in v.wheels)
         {
             if (w == null) continue; var r = w.GetComponentInChildren<Renderer>(); if (r == null) continue; RaycastHit h; float ground = float.MinValue;
-            foreach (var x in Physics.RaycastAll(r.bounds.center + Vector3.up * 2f, Vector3.down, 6f, ~0, QueryTriggerInteraction.Ignore)) if (!x.transform.IsChildOf(v.transform) && x.point.y > ground) { ground = x.point.y; h = x; }
+            foreach (var x in Physics.RaycastAll(r.bounds.center + Vector3.up * 2f, Vector3.down, 6f, Build.GroundMask, QueryTriggerInteraction.Ignore)) if (!x.transform.IsChildOf(v.transform) && x.point.y > ground) { ground = x.point.y; h = x; }
             var mf = r.GetComponent<MeshFilter>(); float half = mf != null && mf.sharedMesh != null ? Mathf.Max(mf.sharedMesh.bounds.extents.y, mf.sharedMesh.bounds.extents.z) * w.lossyScale.y : r.bounds.extents.y;   // a turned wheel's box is bigger than the wheel
             float gap = r.bounds.center.y - half - ground; if (ground > float.MinValue && (gap > 0.12f || gap < -0.18f)) AddIssue("wheel", n + ": " + w.name + (gap > 0 ? " hangs " : " is sunk ") + Mathf.Abs(gap).ToString("F2") + " m");
         }

@@ -386,6 +386,8 @@ public class ShopUI : MonoBehaviour
         string d = Detail(id);
         if (d != "") lines.Add(d);
         var extra = ShopCatalog.Find(id);
+        string brand = SponsorSlots.ShopBrand(id, extra != null ? extra.category : id.StartsWith("seed_") ? "Seeds" : "");
+        if (brand != "" && !id.StartsWith("sp_")) lines.Add(brand);   // the branded products name theirs themselves
         string info = extra != null && extra.info != null ? extra.info() : null;
         if (!string.IsNullOrEmpty(info)) lines.AddRange(info.Split('\n'));
         float earns = eco.EarnsPerMinute(id);

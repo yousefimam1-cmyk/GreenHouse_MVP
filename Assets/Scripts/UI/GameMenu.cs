@@ -363,6 +363,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
         "Chicken: CDmir (opengameart.org) - CC0",
         "Arabic font: Tajawal by Boutros Fonts - SIL Open Font License",
         "Crop growth stages, skybox, well and first-person controller: Unity Asset Store packages",
+        "Madarik names, logos and signs in the game are placeholder brands of the developer: the places are free for sponsors",
         "Made with Unity",
         "Thank you for playing!",
     };

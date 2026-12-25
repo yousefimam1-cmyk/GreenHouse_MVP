@@ -13,7 +13,7 @@
       "titleEn": "Smart farmer", "titleAr": "المزارع الفاهم",
       "descEn": "Open Learn (K), read a card and pass its quiz.", "descAr": "افتح التعلّم (K)، اقرأ بطاقة ونجح في اختبارها" },
     { "id": "cozy_sponsor", "type": "buySponsorItem", "target": 1, "reward": 150,
-      "titleEn": "Partner products", "titleAr": "منتجات الشركاء",
-      "descEn": "Buy a sponsor product from the shop (page Sponsors).", "descAr": "اشترِ منتج من الشركاء من المتجر (صفحة الرعاة)" }
+      "titleEn": "Good brands", "titleAr": "منتجات مدارك",
+      "descEn": "Buy a branded product from the shop, for example the wheat seed pack (page Seeds).", "descAr": "اشترِ من المتجر أي منتج من مدارك، مثل كيس بذور القمح (صفحة البذور)" }
   ]
 }

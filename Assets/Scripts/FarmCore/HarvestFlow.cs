@@ -149,14 +149,31 @@ public static class GrainFlow
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() { moved = 0f; said = -10f; }
 
-    public static float Room(FarmTruck t) => t == null || EconomyManager.Instance == null ? 0f : Mathf.Max(0f, t.CargoCapacity - t.CargoWeight);
+    public static float Room(Vehicle t) => t == null || EconomyManager.Instance == null ? 0f : Mathf.Max(0f, t.CargoCapacity - t.CargoWeight);
     public static string GoodName(string id) { var eco = EconomyManager.Instance; var g = eco != null ? eco.Good(id) : null; return g != null ? EconomyManager.GoodName(g) : id; }
+
+    /// <summary>The vehicle that takes the grain: the nearest one with a bed and room, else the farm truck.</summary>
+    public static Vehicle Beside(Vehicle from)
+    {
+        Vehicle best = FarmTruck.Instance;
+        if (from == null) return best;
+        float near = best != null && Room(best) > 0.5f ? (best.transform.position - from.transform.position).sqrMagnitude : float.MaxValue;
+        var g = VehicleGarage.Instance;
+        if (g != null)
+            foreach (var o in g.OwnedList)
+            {
+                if (o.vehicle == null || o.vehicle == from || o.vehicle.cargoRoot == null || Room(o.vehicle) <= 0.5f) continue;
+                float d = (o.vehicle.transform.position - from.transform.position).sqrMagnitude;
+                if (d < near) { near = d; best = o.vehicle; }
+            }
+        return best;
+    }
 
     /// <summary>Pour for dt seconds. Returns kg moved.</summary>
     public static float ToTruck(FarmFields ff, Vehicle t, float dt)
     {
-        var truck = FarmTruck.Instance;
         var tank = ff.Tank;
+        Vehicle truck = tank.kg > 0.01f || moved > 0f ? Beside(t) : null;
         if (truck == null || t == null || !(t is CombineVehicle || (t is Tractor tr && tr.ActiveImplement == Implement.Harvester)) || tank.kg <= 0.01f || Mathf.Abs(t.Speed) > 1.2f || Mathf.Abs(truck.Speed) > 0.5f) { Finish(truck); return 0f; }
         Vector3 d = truck.transform.position - t.transform.position; d.y = 0f;
         if (d.sqrMagnitude > Reach * Reach) { Finish(truck); return 0f; }
@@ -176,7 +193,7 @@ public static class GrainFlow
         return kg;
     }
 
-    private static void Finish(FarmTruck truck)
+    private static void Finish(Vehicle truck)
     {
         if (moved <= 0f) return;
         float kg = moved; moved = 0f;

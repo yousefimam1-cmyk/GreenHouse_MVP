@@ -72,7 +72,7 @@ def palette(n):
         if k == 'wood': c = c * (.7 + .6 * noise(m, 3, 60, 5, 2))[..., None]
         if k == 'hazard':   # diagonal clay and cream stripes
             yy, xx = np.mgrid[0:m, 0:m]; on = ((xx + yy) // (m // 4)) % 2 == 0; c = np.where(on[..., None], np.array((.50, .10, .03), np.float32), c)
-        if k == 'badge':    # three leaves in a rounded square (Barseem, invented)
+        if k == 'badge':    # three leaves in a rounded square (Madarik Machines, invented)
             im = Image.new('L', (m * 4, m * 4), 0); d = ImageDraw.Draw(im); M = m * 4; d.rounded_rectangle((M * .06, M * .06, M * .94, M * .94), M * .2, outline=255, width=M // 18)
             import math
             for ang in (90, 210, 330):

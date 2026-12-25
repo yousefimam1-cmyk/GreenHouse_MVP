@@ -175,17 +175,18 @@ static class DriveTests
         T.Check("Camera: getting in starts from the player's eyes (no cut)", Vector3.Distance(cam.transform.position, eye) < 0.05f, Vector3.Distance(cam.transform.position, eye) + "");
         truck.SurfaceOverride = DriveSurface.Asphalt; truck.RefreshSurface();
         kb.wKey.isPressed = true;
-        float worst = 0f, worstTurn = 0f; Vector3 p0 = cam.transform.position, v0 = Vector3.zero; float yaw0 = cam.transform.eulerAngles.y, r0 = 0f; bool ok = false;
+        float worst = 0f, worstTurn = 0f; Vector3 p0 = cam.transform.position, v0 = Vector3.zero; float yaw0 = cam.transform.eulerAngles.y, r0 = 0f; bool ok = false; string at = "";
         for (int i = 0; i < 400; i++)
         {
             kb.dKey.isPressed = i > 180 && i < 260; kb.aKey.isPressed = i > 280 && i < 330;
             FakeEngine.Tick(Dt);
             Vector3 v = (cam.transform.position - p0) / Dt; float r = Mathf.DeltaAngle(yaw0, cam.transform.eulerAngles.y) / Dt;
+            if (i > 40 && (v - v0).magnitude > worst) at = "frame " + i + " boom " + truck.CameraRig.Boom + " y " + cam.transform.position.y + " truck " + truck.transform.position + " speed " + truck.Speed + " hit " + (truck.LastObstacle != null ? truck.LastObstacle.name : "-") + " step " + (v - v0);
             if (i > 40) { worst = Math.Max(worst, (v - v0).magnitude); worstTurn = Math.Max(worstTurn, Math.Abs(r - r0)); }
             p0 = cam.transform.position; yaw0 = cam.transform.eulerAngles.y; v0 = v; r0 = r;
         }
         kb.wKey.isPressed = kb.dKey.isPressed = kb.aKey.isPressed = false;
-        T.Check("Camera: no snaps while accelerating and weaving (speed changes under 1.2 m/s and 14 deg/s per frame)", worst < 1.2f && worstTurn < 14f, worst + " m/s, " + worstTurn + " deg/s");
+        T.Check("Camera: no snaps while accelerating and weaving (speed changes under 1.2 m/s and 14 deg/s per frame)", worst < 1.2f && worstTurn < 14f, worst + " m/s, " + worstTurn + " deg/s, " + at);
         T.Check("Camera: field of view opens with speed", cam.fieldOfView > VehicleCamera.BaseFov + 1.5f && cam.fieldOfView <= VehicleCamera.FastFov + 0.01f, cam.fieldOfView + "");
         // a wall behind: never on the far side of it
         Place(truck, new Vector3(700f, 0f, 700f), 0f);
@@ -317,6 +318,7 @@ static class DriveTests
         Build.FixPinkMaterials(car);
         T.Check("Models: replacing the importer's materials keeps their names (else the cars stay white)", car.GetComponentsInChildren<Renderer>().All(x => VehicleSkin.IsOurs(x.sharedMaterials[0].name)), car.GetComponentsInChildren<Renderer>()[0].sharedMaterials[0].name);
         VehicleSkin.Dress(car, "NoSuchCar", true);
+        T.Check("Models: a part without a material still gets the right one by its name", VehicleSkin.Guess(car.GetComponentsInChildren<Renderer>().First(x => x.name == "Lamp_Head_L")) == "VLampHead" && VehicleSkin.Guess(car.GetComponentsInChildren<Renderer>().First(x => x.name == "Body")) == "VPaint");
         var lg = car.GetComponent<LODGroup>().GetLODs();
         T.Check("Models: one LOD group for the whole car, collision boxes never drawn", lg.Length == 3 && lg[0].renderers.Length == 3 && lg[1].renderers.Length == 2 && lg[2].renderers.Length == 1 && !car.GetComponentsInChildren<Renderer>().First(x => x.name == "Col_Body").enabled);
         UnityEngine.Object.Destroy(car);
@@ -445,6 +447,24 @@ static class DriveTests
         T.Check("Plough: turns over in the air, then goes back in", high > 0.6f && Math.Abs(im.Turn - 180f) < 1f && im.Lift < 0.02f, high + " " + im.Turn + " " + im.Lift);
         UnityEngine.Object.Destroy(go);
 
+        // hitching: it moves onto the pins instead of jumping
+        go = new GameObject("Cultivator"); go.transform.position = new Vector3(900f, 0.75f, 900f);
+        var model = node("model", go.transform, Vector3.zero); node("Body", model, Vector3.zero);
+        im = go.AddComponent<ImplementModel>(); T.SetProp(im, "Kind", Implement.Cultivator);
+        typeof(ImplementModel).GetMethod("Find", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(im, new object[] { model });
+        Vector3 stood = go.transform.position + new Vector3(0.8f, 0f, -2.4f), was = stood; im.GlideFrom(stood, Quaternion.Euler(0f, 25f, 0f)); float jump = Vector3.Distance(model.position, stood);
+        for (int i = 0; i < 60; i++) { im.Step(Dt); jump = Math.Max(jump, Vector3.Distance(model.position, was)); was = model.position; }
+        T.Check("Hitching: the implement glides onto the pins (no jump)", jump < 0.12f && !im.Gliding && model.localPosition.magnitude < 1e-4f && Quaternion.Angle(model.localRotation, Quaternion.identity) < 0.1f, jump + "");
+        UnityEngine.Object.Destroy(go);
+
+        // hydraulic cylinders keep pointing at each other
+        var mach = new GameObject("machine").transform; var frame = node("Body", mach, Vector3.zero); var arm = node("Feeder", frame, new Vector3(0f, 1.5f, 1.4f));
+        var barrel = node("Ram_A_Barrel", frame, new Vector3(0f, 0.7f, 1.6f)); var rod = node("Ram_A_Rod", arm, new Vector3(0f, -1f, 1.3f));
+        var rams = new MachineRams(mach); Vector3 along = barrel.InverseTransformPoint(rod.position).normalized;
+        arm.localRotation = Quaternion.AngleAxis(-20f, Vector3.right); rams.Aim();
+        T.Check("Machines: a cylinder follows the part it lifts", rams.Count == 1 && Vector3.Angle(barrel.rotation * along, rod.position - barrel.position) < 0.2f && Vector3.Angle(rod.rotation * -along, barrel.position - rod.position) < 0.2f);
+        UnityEngine.Object.Destroy(mach.gameObject);
+
         // the model files' nested parts are put right from the json
         var js = File.ReadAllText(System.IO.Path.Combine(FakeEngine.ResourcesRoot, "Models/Machines/SeedDrill/SeedDrill.json"));
         var sd = new GameObject("SeedDrill").transform; var b2 = node("Body", sd, Vector3.zero); var op = node("Openers", b2, new Vector3(0f, 1.17f, -0.19f)); op.localRotation = Quaternion.Euler(90f, 0f, 0f);
@@ -461,6 +481,19 @@ static class DriveTests
         T.Check("Combine: V lowers the header and starts it", c.HeaderDown && c.Running > 0.95f);
         c.SurfaceOverride = DriveSurface.Field; c.RefreshSurface(); for (int i = 0; i < 600; i++) c.StepDrive(1f, 0f, false, Dt);
         T.Check("Combine: keeps to working speed with the header down", c.Speed <= CombineVehicle.WorkSpeed + 0.05f && c.Speed > 1f, c.Speed * 3.6f + "");
+        // a real ripe field: cut a strip, then over the side into the truck
+        var ff = FarmFields.Instance; var fld = ff.Fields[0]; ff.Tank.kg = 0f; ff.Tank.crop = "";
+        FC.Whole(fld, FieldTool.Plough); FC.Whole(fld, FieldTool.Seeder, true, "wheat"); FC.Ripen(fld);
+        int ripe = FC.Ripe(fld); c.SurfaceOverride = null;
+        c.RescueTo(fld.center - fld.Rotation * Vector3.forward * (fld.depth * 0.5f - 1f), fld.yaw); T.SetProp(c, "Speed", 1.5f);   // the field may lie right behind the pen: start on it
+        if (!c.HeaderDown) c.ToggleHeader();
+        kb.wKey.isPressed = true; for (int i = 0; i < 700; i++) FakeEngine.Tick(Dt); kb.wKey.isPressed = false;
+        float grain = ff.Tank.kg;
+        T.Check("Combine: cuts the ripe wheat under its header into the tank", ripe > 0 && FC.Ripe(fld) < ripe && grain > 5f && ff.Tank.crop == "wheat" && c.CellsCut > 0, ripe + " -> " + FC.Ripe(fld) + ", " + grain + " kg, last hit " + (c.LastObstacle != null ? c.LastObstacle.name : "-"));
+        c.ToggleHeader(); c.RescueTo(new Vector3(1200f, 0f, 1200f), 0f); truck.ClearCargo(); truck.RescueTo(c.transform.position + new Vector3(-5f, 0f, 0f), 0f); T.SetProp(c, "Speed", 0f);
+        for (int i = 0; i < 200; i++) FakeEngine.Tick(Dt);
+        T.Check("Combine: empties over the side into the truck next to it", ff.Tank.kg < 0.01f && truck.CargoWeight > 5f, ff.Tank.kg + " left, " + truck.CargoWeight + " kg on the truck");
+        truck.ClearCargo();
         T.SetProp(c, "Speed", 0f); c.Exit(); FakeEngine.Tick(Dt); FakeEngine.Tick(Dt);
         T.Check("Combine: the header comes up when you get out", !c.HeaderDown);
         UnityEngine.Object.Destroy(c.gameObject);

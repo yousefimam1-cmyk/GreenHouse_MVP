@@ -1,4 +1,4 @@
-"""Large Najd SUV, our own Dhalool D-Safar: two-box body, barred frame face with upright lamps, forward-leaning rear pillar, roof basket."""
+"""Large Najd SUV, our own Madarik Cars D-Safar: two-box body, barred frame face with upright lamps, forward-leaning rear pillar, roof basket."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from carsb_auto import *
 FY, RY, TR, R = 1.41, -1.41, .800, .400
@@ -73,7 +73,7 @@ def art(d):
 def main(mode, views=(), **k):
     from carsb_out import build
     build('SuvLarge', body, wheels=WHEELS, quick=mode == 'quick', art=art, **k, wear=dict(region='najd', dust=.6, mud=.12, rust=.12, bleach=.4, wheels=[(FY, R), (RY, R)]),
-          variants=[('', art, {}, {}), ('Night', art, {'paint': (.13, .15, .16)}, {})], info=dict(maker='Dhalool', makerAr='ذلول', model='D-Safar', modelAr='سفر', seats=7, massEmptyKg=2250, massFullKg=3000),
+          variants=[('', art, {}, {}), ('Night', art, {'paint': (.13, .15, .16)}, {})], info=dict(maker='Madarik Cars', makerAr='مدارك للسيارات', model='D-Safar', modelAr='سفر', seats=7, massEmptyKg=2250, massFullKg=3000),
           anchors=dict(Driver=(-.40, -.05, .84), CabCam=(-.40, -.10, 1.46), Exit=(-1.6, .3, 0), Exhaust=(.55, -2.45, .39), Hitch=(0, -2.47, .46)), cols=[('Body', (0, 0, .80), (1.88, 4.80, .78)), ('Cab', (0, -.85, 1.50), (1.60, 2.9, .62))])
     return dict(id='SuvLarge', L=LEN, W=1.92, zc=ZC)
 if __name__ == '__main__': from carsb_out import run; run(main)
