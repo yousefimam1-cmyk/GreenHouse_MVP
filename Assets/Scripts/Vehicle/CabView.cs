@@ -84,7 +84,7 @@ public class CabView : MonoBehaviour
         painted = GraphicsEnhancer.Preset < 2 || Application.isMobilePlatform || !Rp.IsHdrp;
         if (v is CombineVehicle) { AddMirror(new Vector3(-0.826f, -0.207f, 0.9f), 0.118f, 0.232f, -7f, false); AddMirror(new Vector3(0.826f, -0.207f, 0.9f), 0.118f, 0.232f, 7f, false); }
         else if (v is Tractor) { AddMirror(new Vector3(-0.66f, -0.02f, 0.85f), 0.13f, 0.2f, -8f, true); AddMirror(new Vector3(0.66f, -0.02f, 0.85f), 0.13f, 0.2f, 8f, true); }
-        else if (v.Def == null || !v.Def.Open) { AddMirror(new Vector3(-0.387f, -0.088f, 0.6f), 0.115f, 0.1f, -10f, true); AddMirror(new Vector3(0.06f, 0.13f, 0.5f), 0.2f, 0.06f, 0f, true);   // over the round one on the door; the other clear of the HUD cards }
+        else if (v.Def == null || !v.Def.Open) { AddMirror(new Vector3(-0.387f, -0.088f, 0.6f), 0.115f, 0.1f, -10f, true); AddMirror(new Vector3(0.06f, 0.13f, 0.5f), 0.2f, 0.06f, 0f, true); }
     }
 
     private Transform Dial(Transform parent, Vector3 at, float r, int marks, Material face, Material mark, Material red)
