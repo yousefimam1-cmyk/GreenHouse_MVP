@@ -203,7 +203,7 @@ public static class FarmAgronomy
         m *= 1f - 0.5f * (1f - SaltFactor(f.Get(FieldLayer.Salinity, i), c));
         m *= 1f - 0.3f * Mathf.Max(0f, f.Get(FieldLayer.Weeds, i) - 0.15f);
         m *= 1f - 0.3f * Mathf.Max(0f, f.Get(FieldLayer.Compaction, i) - 0.25f);
-        return Mathf.Clamp(m, 0.2f, 1f);
+        return Mathf.Clamp(m, 0.5f, 1f);   // bad soil costs yield; it never holds a crop up for a whole year
     }
 
     /// <summary>Growth speed from soil water: none when wilting, slower below the crop's minimum.</summary>

@@ -1195,6 +1195,7 @@ static class Program
         LookTests.Run();   // graphics makeover (Tests/Headless/LookTests.cs)
         WorldTests.Run();      // open world: terrain tiles, roads, places, selling at a place, land, map, waypoint, fast travel, Delta layout
         WorldMapTests.Run();   // the 4 x 4 km map: both regions, traffic, people, streaming (Tests/Headless/WorldMapTests.cs)
+        RipenTests.Run();     // every crop gets ripe (Tests/Headless/RipenTests.cs)
         RealismTests.Run();    // species and prices per map (Tests/Headless/RealismTests.cs)
         SponsorTests.Run();    // sponsor slots: pictures, names, places, no real brands (Tests/Headless/SponsorTests.cs)
         FarmYardTests.Run();   // the home of the farm (Tests/Headless/FarmYardTests.cs)
