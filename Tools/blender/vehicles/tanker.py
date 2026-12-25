@@ -1,4 +1,4 @@
-"""Dhalool D-Tank: two-axle water tanker (about 10 000 litres). Original design."""
+"""Madarik Cars D-Tank: two-axle water tanker (about 10 000 litres). Original design."""
 import sys, os, math
 sys.path.insert(0, os.path.dirname(__file__))
 import numpy as np
@@ -144,7 +144,7 @@ def build():
     kit.col('Col_Body', (0, (P['nose'] + P['tail']) / 2, 0.95), (2 * P['hw'], L, 0.5)); kit.col('Col_Cab', (0, (P['nose'] + P['cab_back']) / 2, 1.8), (2 * P['hw'], P['nose'] - P['cab_back'], 1.2))
     kit.col('Col_Tank', (0, (t['f0'] + t['f1']) / 2, t['zc']), (2 * t['a'], t['f0'] - t['f1'] + 0.3, 2 * t['b']))
     litres = int(math.pi * t['a'] * t['b'] * (t['f0'] - t['f1']) * 1000 / 500) * 500
-    kit.meta.update(maker_en='Dhalool', maker_ar='ذلول', model_en='D-Tank', model_ar='د-وايت', cls='two-axle water tanker', seats=2, mass_empty=6200, mass_full=6200 + litres, tank_litres=litres,
+    kit.meta.update(maker_en='Madarik Cars', maker_ar='مدارك للسيارات', model_en='D-Tank', model_ar='د-وايت', cls='two-axle water tanker', seats=2, mass_empty=6200, mass_full=6200 + litres, tank_litres=litres,
                     length=round(L, 3), width=2.2, height=round(t['zc'] + t['b'] + 0.22, 3), wheelbase=P['wb'], track=2 * P['track'], wheel_radius=P['R'], wheel_width=P['tw'], rear_twin=True,
                     ride_height=P['sill'], paint_default=[0.80, 0.62, 0.20])
     return kit

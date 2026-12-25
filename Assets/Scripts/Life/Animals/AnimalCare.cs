@@ -12,7 +12,7 @@ public static class AnimalNames
         { "Zaafaran", "زعفران" }, { "Khokha", "خوخة" }, { "Loza", "لوزة" }, { "Habhab", "حبحب" }, { "Nasma", "نسمة" }, { "Shams", "شمس" }, { "Naana", "نعناع" }, { "Rummana", "رمانة" },
     };
     public static int Count => names.GetLength(0);
-    public static string At(int i) { i = ((i % Count) + Count) % Count; return names[i, Loc.IsArabic ? 1 : 0]; }
+    public static string At(int i) { i = ((i % Count) + Count) % Count; return Loc.Pick(names[i, 0], names[i, 1]); }
     public static int IndexOf(AnimalRecord a) => a == null ? 0 : int.TryParse(a.name, out int n) ? n : a.uid * 7 + 3;
     public static string For(AnimalRecord a) => At(IndexOf(a));
     /// <summary>Next or previous name on the list.</summary>

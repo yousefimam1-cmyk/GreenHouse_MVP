@@ -95,7 +95,7 @@ public static class SaveSlots
         /// <summary>Farm name for display (shaped Arabic).</summary>
         public string FarmName => GameModes.FarmName(farmEn, farmAr);
         /// <summary>Farm name before shaping (to build a longer line that is shaped once).</summary>
-        public string FarmNameRaw => Loc.IsArabic && !string.IsNullOrEmpty(farmAr) ? farmAr : !string.IsNullOrEmpty(farmEn) ? farmEn : Loc.Raw("My farm");
+        public string FarmNameRaw => Loc.Pick(!string.IsNullOrEmpty(farmEn) ? farmEn : Loc.Raw("My farm"), farmAr);
     }
 
     /// <summary>Full slot info (map, mode, farm name, play time as well). False when the slot is empty. Old saves default to Najd / Campaign.</summary>

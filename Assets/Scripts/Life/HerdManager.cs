@@ -19,7 +19,10 @@ public class HerdManager : MonoBehaviour
 {
     public static HerdManager Instance;
     public const string MedicineId = "animal_medicine", ShadeId = "pen_shade", FansId = "pen_fans";
-    public const int MedicinePrice = 250, ShadePrice = 3000, FansPrice = 4500, VetPrice = 800;
+    public static int MedicinePrice => Prices.Int("medicine", 250);
+    public static int ShadePrice => Prices.Int("shade", 3000);
+    public static int FansPrice => Prices.Int("fans", 4500);
+    public static int VetPrice => Prices.Int("vet", 800);
 
     [Serializable] private class SaveFile { public int nextUid = 1; public int medicine; public bool shade, fans; public List<AnimalRecord> animals = new List<AnimalRecord>(); public List<AnimalRecord> returned = new List<AnimalRecord>(); }
 

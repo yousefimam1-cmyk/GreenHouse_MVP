@@ -1,4 +1,4 @@
-"""Barseem farm tractor (about 90 hp class, open station with a sun canopy) and its look. Original design.
+"""Madarik Machines farm tractor (about 90 hp class, open station with a sun canopy) and its look. Original design.
 Sized for the game's tractor: 4.5 m long, centred, wheels on the ground (Build.TryModel fit 4.5)."""
 import sys, os, math
 sys.path.insert(0, os.path.dirname(__file__))
@@ -117,7 +117,7 @@ def build():
         wheel(kit, f'Wheel_Front_{sd}', sx * TF, FF, RF, 0.27, sx, 0.27, 'hub', lugs=14, nuts=6, tread='farm')
         wheel(kit, f'Wheel_Back_{sd}', sx * TR, FR, RR, 0.44, sx, 0.50, 'dish', lugs=18, nuts=8, tread='farm')
     kit.col('Col_Body', (0, 0.25, 1.0), (1.2, 4.0, 1.0)); kit.col('Col_Fenders', (0, FR, 1.1), (2.2, 1.9, 1.3)); kit.col('Col_Canopy', (0, -0.7, 2.5), (1.5, 2.05, 0.12))
-    kit.meta.update(maker_en='Barseem', maker_ar='برسيم', model_en='B-90', model_ar='ب-٩٠', cls='farm tractor, open station with canopy', seats=1, mass_empty=3400,
+    kit.meta.update(maker_en='Madarik Machines', maker_ar='مدارك للمعدات', model_en='B-90', model_ar='ب-٩٠', cls='farm tractor, open station with canopy', seats=1, mass_empty=3400,
                     length=4.5, width=2.2, height=2.65, wheelbase=round(FF - FR, 2), track_front=2 * TF, track_rear=2 * TR, wheel_radius_front=RF, wheel_radius_rear=RR,
                     wheel_width_front=0.27, wheel_width_rear=0.44, paint_default=[0.60, 0.09, 0.06],
                     game=dict(note='drop-in for Resources/Models/Tractor: fit 4.5, bottom -0.75; front is +Z; wheel nodes Wheel_Front_*/Wheel_Back_*'))

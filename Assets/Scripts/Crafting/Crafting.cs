@@ -45,7 +45,7 @@ public class Crafting : MonoBehaviour
 
     private void Start()
     {
-        yard = FishSite.At("CraftYardSpot", -36f, -26f); yardRot = FishSite.Facing();
+        yard = FishSite.At("CraftYardSpot", -36f, -26f); yardRot = FarmPlan.Rot("craft", FishSite.Facing());
         started = true;
         Panel = new CraftPanel(transform);
         ShowStations();
@@ -345,17 +345,17 @@ public class Crafting : MonoBehaviour
 
     private static void RegisterPantry()
     {
-        foreach (var i in CraftData.Items) if (i.kind == "pantry") Pantry(i.id, 5, i.price * 5);
-        Pantry("gypsum", 4, 40);
+        foreach (var i in CraftData.Items) if (i.kind == "pantry") { var item = i; Pantry(i.id, 5, () => item.price * 5); }
+        Pantry("gypsum", 4, () => Prices.Cost(12));
     }
-    private static void Pantry(string id, int n, int price)
+    private static void Pantry(string id, int n, System.Func<int> price)
     {
         ShopCatalog.Register(new ShopEntry
         {
             id = "pantry_" + id, category = "Pantry",
             name = () => CraftData.Name(id) + " ×" + n,
             detail = () => "(" + CraftStore.Have(id) + ")",
-            price = () => price,
+            price = price,
             onBought = () => CraftStore.Add(id, n)
         });
     }

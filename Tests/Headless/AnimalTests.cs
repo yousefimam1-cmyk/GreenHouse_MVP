@@ -156,8 +156,22 @@ static class AnimalTests
         T.Check("A sheep is not for riding", !AnimalRide.Can(s, r));
         // records from before the new animals
         var old = JsonUtility.FromJson<AnimalRecord>("{\"uid\":7,\"species\":\"sheep\",\"ageDays\":12,\"trait\":1.1}"); T.Check("Old saves load: no trust yet, a name anyway", old.uid == 7 && old.trust == 0f && AnimalNames.For(old).Length > 1);
-        Ride(); Wild();
+        Heel(); Ride(); Wild();
+        var buf = eco.Animal("buffalo"); T.Check("Buffalo and donkeys are only sold in the Delta", buf != null && eco.Animal("donkey") != null && (Regions.IsEgypt ? eco.PriceOf("buffalo") == buf.price : eco.PriceOf("buffalo") < 0));
+        foreach (var act in PlaceActions.All.Where(x => x.what == PlaceAction.Do.Animal)) { var d = eco.Animal(act.good); T.Check("Buying at " + act.place + " to sell again never pays", d != null && PlaceActionSpot.CostOf(act) > d.price * HerdManager.ResaleShare * 1.05f, act.good + " " + PlaceActionSpot.CostOf(act) + " of " + (d != null ? d.price : 0)); }
         T.Check("Animals: no errors", FakeEngine.Errors.Count == e0, string.Join(" | ", FakeEngine.Errors.Skip(e0).Take(3)));
+    }
+
+    /// <summary>The dog is at heel, out of the picture, and stays when you aim at it.</summary>
+    static void Heel()
+    {
+        var pets = PetSystem.Instance; var p = CozyFx.Player; if (pets == null || pets.Saluki == null || p == null) { T.Check("Pets there", false); return; }
+        var dog = pets.Saluki.GetComponent<Actor>(); Vector3 back = p.position; Quaternion rot = p.rotation; p.rotation = Quaternion.identity; float front = 0f, all = 0f, far = 0f;
+        Func<Actor, bool> inFront = a => { Vector3 l = p.InverseTransformPoint(a.transform.position); return l.z > 0.3f && Mathf.Abs(l.x) < l.z * 0.62f; };
+        for (int i = 0; i < 300; i++) { p.position = p.position + p.forward * 0.18f; FakeEngine.Run(0.05f, 0.05f); all++; if (inFront(dog)) front++; if (i > 60) far = Mathf.Max(far, HerdSim.Flat(dog.transform.position - p.position).magnitude); }
+        T.Check("The saluki runs at heel beside you, not in your view", front / all < 0.05f && far < 6f, (front / all).ToString("P0") + " in front, at most " + far.ToString("F1") + " m away");
+        p.rotation = Quaternion.Euler(0f, 180f, 0f); FakeEngine.Run(4f, 0.05f); T.Check("Turn round: it steps out of the picture", !inFront(dog), p.InverseTransformPoint(dog.transform.position).ToString());
+        p.position = back; p.rotation = rot; FakeEngine.Run(0.5f, 0.05f);
     }
 
     static void Ride()
@@ -185,6 +199,8 @@ static class AnimalTests
         for (int i = 0; i < 6; i++) { Vector3 at = L.Center + Quaternion.Euler(0f, i * 60f, 0f) * new Vector3(0f, 0f, L.Half * 0.72f); for (int k = 0; k < 90; k++) w.Scan(at); most = Math.Max(most, w.Alive); groups += w.Groups.Count(); }
         T.Check("Wildlife: herds around you, within the budget", most > 5 && most <= Wildlife.Budget && groups >= 4, most + " alive at most, " + groups + " groups");
         T.Check("Nobody lives on a road or in a field", w.Groups.All(g => OpenWorld.Instance.FreeSpot(g.origin, 5f)));
+        var market = L.Pois.FirstOrDefault(x => x.id == "camel_market");
+        if (market != null) { w.Clear(); for (int k = 0; k < 120; k++) w.Scan(market.pos); var penned = w.Groups.Where(g => g.kept && g.sim.Radius <= 0f).ToList(); T.Check("Camels, sheep and goats stand in the pens of the camel market", penned.Count == 6 && penned.Where(g => g.species == "camel").Sum(g => g.members.Count) == 13, penned.Count + " pens, " + w.Alive + " animals"); }
         w.Clear(); T.Check("Cleared without leftovers", w.Alive == 0);
     }
 #endif

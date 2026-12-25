@@ -1,0 +1,4 @@
+*.json
+out*/
+all/
+__pycache__/

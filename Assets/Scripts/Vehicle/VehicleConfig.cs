@@ -17,7 +17,8 @@ public static class VehicleConfig
     public enum WheelType { Standard, Wide, Road }
 
     public const string PaintKey = "mazraa.parity.paint.", WheelKey = "mazraa.parity.wheels.";
-    public const int PaintCost = 400, WheelCost = 900;
+    public static int PaintCost => Prices.Int("paint", 400);
+    public static int WheelCost => Prices.Int("wheels", 900);
 
     public static readonly string[] PaintNames = { "Factory colours", "Desert sand", "Palm green", "Night blue", "Saffron yellow", "Pearl white", "Date brown" };
     public static readonly Color[] PaintColors =

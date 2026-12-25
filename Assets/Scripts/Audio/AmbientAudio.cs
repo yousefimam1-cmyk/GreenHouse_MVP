@@ -16,7 +16,7 @@ public class AmbientAudio : MonoBehaviour
 
     public float animalHearingRange = 32f;
 
-    private AudioSource engine, wind, night, oneShot, steps, animal, rain, leaves, water, frogs, crowd, hands;
+    private AudioSource wind, night, oneShot, steps, animal, rain, leaves, water, frogs, crowd, hands, storm, sand;
     private Transform player;
     private Vector3 lastPlayerPos;
     private bool hasLast;
@@ -30,8 +30,11 @@ public class AmbientAudio : MonoBehaviour
     public int Footsteps { get; private set; }
     /// <summary>Ground of the last footstep: sand, soil (field) or straw (pen).</summary>
     public string LastStepSurface { get; private set; } = "sand";
-    public float EnginePitch => engine != null ? engine.pitch : 0f;
-    public bool EnginePlaying => engine != null && engine.isPlaying;
+    /// <summary>Revs of the driven machine, in thousands.</summary>
+    public float EnginePitch => machines != null ? machines.Rpm / 1000f : 0f;
+    public bool EnginePlaying => machines != null && machines.EnginePlaying;
+    public float StormVolume => storm != null ? storm.volume : 0f;
+    public int Thunders { get; private set; }
     public float WindVolume => wind != null ? wind.volume : 0f;
     public float NightVolume => night != null ? night.volume : 0f;
 
@@ -44,12 +47,12 @@ public class AmbientAudio : MonoBehaviour
     public string LastTool { get; private set; } = "";
 
     private void Awake() => Instance = this;
-    private void OnDestroy() { GameEvents.Delivered -= OnSold; if (Instance == this) Instance = null; }
+    private void OnDestroy() { GameEvents.Delivered -= OnSold; GameEvents.Custom -= OnCustom; WeatherFX.Thunder -= OnThunder; if (Instance == this) Instance = null; }
 
     private void Start()
     {
         MazraaAudio.Apply();
-        engine = Source("Engine", ProceduralAudio.Get("engine"), true, 0.55f);
+        machines = gameObject.AddComponent<MachineAudio>();
         wind = Source("Wind", ProceduralAudio.Get("wind"), true, 0f);
         night = Source("Night", ProceduralAudio.Get("crickets"), true, 0f);
         oneShot = Source("Ambience", null, false, 0f);
@@ -65,11 +68,34 @@ public class AmbientAudio : MonoBehaviour
         oneShot.spatialBlend = 1f; oneShot.minDistance = 6f; oneShot.maxDistance = 70f;   // birds sit somewhere
         wind.Play(); night.Play();
         MusicDirector.Ensure();   // music outlives the scene: a loaded save finds the one that already plays
+        storm = Source("Storm", ProceduralAudio.Get("storm_wind"), true, 0f);
+        sand = Source("Sand", ProceduralAudio.Get("sand_hiss"), true, 0f);
+        far = Source("Thunder", null, false, 0.5f); far.minDistance = 60f; far.maxDistance = 400f;
         GameEvents.Delivered += OnSold;
+        GameEvents.Custom += OnCustom;
+        WeatherFX.Thunder += OnThunder;
         foreach (var n in new[] { "dig", "pour", "cut", "harvest", "interact", "coins", "ui_move", "ui_click" }) ProceduralAudio.Get(n);   // first use must not hitch
     }
 
     private void OnSold(float kg, int money) { if (money > 0) Hand("coins", 0.7f); }
+
+    private void OnCustom(string what, float amount)
+    {
+        if (what == "build") Hand("build_place", 0.8f);
+        else if (what == "craft") Hand("craft_done", 0.7f);
+    }
+
+    private AudioSource far;
+    /// <summary>Thunder from its side of the sky (bearing in degrees), softer the farther it is.</summary>
+    private void OnThunder(float loud, float bearing)
+    {
+        Thunders++;
+        var clip = ProceduralAudio.Get("thunder" + rnd.Next(3));
+        if (clip == null || far == null) return;
+        far.transform.position = Listener + Quaternion.Euler(0f, bearing, 0f) * Vector3.forward * 60f;
+        far.pitch = 0.85f + (float)rnd.NextDouble() * 0.25f;
+        far.PlayOneShot(clip, 0.9f * Mathf.Clamp01(loud) * MazraaAudio.Ambience * GameSettings.AmbientVolume);
+    }
 
     private AudioSource Placed(string name, string clip, float near, float far)
     {
@@ -113,32 +139,21 @@ public class AmbientAudio : MonoBehaviour
         }
         float amb = MazraaAudio.Ambience, fx = MazraaAudio.Effects;
         // Settings > Sound: vehicles, effects (footsteps), environment, animals
-        UpdateEngine(fx * GameSettings.VehicleVolume);
+        UpdateEngine(dt, fx * GameSettings.VehicleVolume);
         UpdateSteps(dt, fx * GameSettings.SfxVolume);
         UpdateAmbience(dt, amb * GameSettings.AmbientVolume);
         UpdateAnimals(dt, amb * GameSettings.AnimalVolume);
     }
 
     // ------------------------------------------------------------------ engine
-    private void UpdateEngine(float fx)
+    private MachineAudio machines;
+    public MachineAudio Machines => machines;
+
+    private void UpdateEngine(float dt, float fx)
     {
+        if (machines == null) return;
         var v = Vehicle.Current;
-        if (v == null || engine == null)
-        {
-            if (engine != null && engine.isPlaying) engine.Stop();
-            return;
-        }
-        var sound = ProceduralAudio.Get(v is Tractor ? "engine_tractor" : "engine_truck") ?? ProceduralAudio.Get("engine");
-        if (engine.clip != sound) { engine.Stop(); engine.clip = sound; }
-        if (!engine.isPlaying) engine.Play();
-        engine.transform.position = v.transform.position;
-        float speed01 = Mathf.Clamp01(Mathf.Abs(v.Speed) / Mathf.Max(1f, v.maxSpeed));
-        float basePitch = v is Tractor ? 0.75f : 0.95f;
-        bool off = v.Fuel <= 0f || !v.Drive.EngineOn;
-        float rpm01 = Mathf.Clamp01((v.Drive.Rpm - v.Drive.idleRpm) / (v.Drive.ratedRpm - v.Drive.idleRpm));
-        float target = off ? 0.5f : basePitch + rpm01 * 0.75f + speed01 * 0.35f + v.Drive.Load * 0.08f;   // follows the revs (gear changes are audible)
-        engine.pitch = Mathf.Lerp(engine.pitch <= 0f ? target : engine.pitch, target, Time.deltaTime * 4f);
-        engine.volume = (off ? 0.05f : 0.3f + 0.25f * speed01 + 0.2f * v.Drive.Load) * fx;
+        machines.Step(dt, Time.timeScale > 0f ? fx : 0f, v != null ? v.transform.position : Listener);   // the pause menu is quiet
     }
 
     // ------------------------------------------------------------------ impacts
@@ -210,7 +225,8 @@ public class AmbientAudio : MonoBehaviour
     /// <summary>Water another system built (a canal, a pond, a fountain): it is heard there from now on. Cleared with the scene.</summary>
     public static void AddWater(Vector3 at) { if (Instance != null) Instance.waters.Add(at); }
 
-    private Vector3 Listener => player != null && player.gameObject.activeInHierarchy ? player.position : (Camera.main != null ? Camera.main.transform.position : Vector3.zero);
+    /// <summary>Where the player hears from.</summary>
+    public Vector3 Listener => player != null && player.gameObject.activeInHierarchy ? player.position : (Camera.main != null ? Camera.main.transform.position : Vector3.zero);
 
     /// <summary>The nearest of each, looked up every second and a half (not every frame).</summary>
     private void FindSpots(Vector3 at)
@@ -258,17 +274,27 @@ public class AmbientAudio : MonoBehaviour
         Fade(water, hasWater, waterAt, 0.5f * amb, dt);
         Fade(frogs, hasWater && isNight && Regions.CurrentId == "nile_delta", waterAt, 0.45f * amb, dt);
         Fade(crowd, hasCrowd && !raining && hour > 7f && hour < 21f, crowdAt, 0.55f * MazraaAudio.Ambience * GameSettings.VoiceVolume, dt);
-        Fade(rain, raining, rain != null ? rain.transform.position : Vector3.zero, 0.6f * amb, dt);
+        float roof = (WeatherFX.Instance != null && WeatherFX.Instance.Sheltered ? 0.45f : 1f) * WeatherDuck;       // under a roof the weather is outside
+        Fade(rain, raining, rain != null ? rain.transform.position : Vector3.zero, 0.6f * amb * roof, dt);
+        float dust = WeatherFX.StormDust01;
+        Fade(storm, dust > 0.05f, storm != null ? storm.transform.position : Vector3.zero, 0.7f * dust * amb * roof, dt);
+        Fade(sand, dust > 0.15f, sand != null ? sand.transform.position : Vector3.zero, 0.5f * dust * amb * roof, dt);
     }
 
-    /// <summary>A bird that lives on this map and sings at this hour.</summary>
+    /// <summary>A bird that lives on this map and sings at this hour (REALISM.md). The cock crows from a yard before and after sunrise.</summary>
     public static string BirdFor(bool delta, float hour, int roll)
     {
+        if (roll == 11 && hour >= 4.5f && hour < 8f) return "rooster";
+        if (roll == 10 && delta && hour >= 6f) return "egret";                 // behind the plough and in the rice all day
+        if (roll == 9) return "hoopoe";
         bool early = hour >= 4.5f && hour < 9f;
         string[] who = delta ? (early ? new[] { "bird_bulbul", "bird_sparrow", "bird_dove", "bird_bulbul" } : new[] { "bird_sparrow", "bird_dove", "bird_sparrow" })
                              : (early ? new[] { "bird_lark", "bird_lark", "bird_dove" } : new[] { "bird_dove", "bird_lark", "bird_sparrow" });
         return who[roll % who.Length];
     }
+
+    /// <summary>A running engine covers part of the weather, so the sum never clips.</summary>
+    private float WeatherDuck => machines != null ? 1f - 0.4f * machines.Masking : 1f;
 
     // ------------------------------------------------------------------ wind, birds, crickets
     private void UpdateAmbience(float dt, float amb)
@@ -276,7 +302,7 @@ public class AmbientAudio : MonoBehaviour
         float wind01 = DesertWeatherFX.Wind01;
         if (wind != null)
         {
-            wind.volume = Mathf.MoveTowards(wind.volume, (0.05f + 0.5f * wind01) * amb, dt * 0.2f);
+            wind.volume = Mathf.MoveTowards(wind.volume, (0.05f + 0.5f * wind01) * amb * WeatherDuck, dt * 0.2f);
             wind.pitch = 0.85f + wind01 * 0.35f;
         }
         var clock = WorldClock.Instance;
@@ -321,30 +347,43 @@ public class AmbientAudio : MonoBehaviour
         var near = new List<FarmAnimal>();
         foreach (var a in animals)
             if (a != null && (a.transform.position - listener).magnitude < animalHearingRange) near.Add(a);
-        if (near.Count == 0 || animal == null) return;
-        var pick = near[rnd.Next(near.Count)];
-        var clip = ProceduralAudio.Get(CallFor(pick.animalId));
+        wild.Clear(); wildId.Clear();
+        if (Wildlife.Instance != null)
+            foreach (var g in Wildlife.Instance.Groups)
+                foreach (var m in g.members)
+                    if (m.t != null && CallFor(g.species) != "" && (m.t.position - listener).sqrMagnitude < 60f * 60f) { wild.Add(m.t); wildId.Add(g.species); }
+        if (near.Count + wild.Count == 0 || animal == null) return;
+        int n = rnd.Next(near.Count + wild.Count);
+        string id = n < near.Count ? near[n].animalId : wildId[n - near.Count];
+        Transform who = n < near.Count ? near[n].transform : wild[n - near.Count];
+        var clip = ProceduralAudio.Get(CallFor(id));
         if (clip == null) return;
-        animal.transform.position = pick.transform.position + Vector3.up;
+        animal.transform.position = who.position + Vector3.up;
         animal.pitch = 0.92f + (float)rnd.NextDouble() * 0.16f;
         animal.PlayOneShot(clip, 0.7f * amb);
-        LastCall = pick.animalId;
+        LastCall = id;
     }
 
-    /// <summary>Sound name for an animal id (unknown animals use the closest voice).</summary>
+    private readonly List<Transform> wild = new List<Transform>();
+    private readonly List<string> wildId = new List<string>();
+
+    /// <summary>Sound name for an animal id ("" = this animal is not heard).</summary>
     public static string CallFor(string animalId)
     {
         switch (animalId)
         {
             case "cow": case "calf": case "bull": return "cow";
-            case "sheep": case "lamb": return "sheep";
+            case "buffalo": case "horse": case "cat": case "pigeon": case "hoopoe": case "egret": case "eagle": case "fox": return animalId;
+            case "fish": case "lizard": case "gerbil": return "";   // they make no sound worth hearing
+            case "ibex": return "goat";
+            case "sheep": case "lamb": case "ram": case "ewe": return "sheep";
             case "goat": return "goat";
             case "camel": return "camel";
             case "donkey": case "mule": return "donkey";
             case "dog": case "saluki": return "dog";
             case "rooster": return "rooster";
             case "chicken": case "hen": case "duck": return "chicken";
-            default: return "sheep";
+            default: return "";   // silence is better than a bleating stork
         }
     }
 }

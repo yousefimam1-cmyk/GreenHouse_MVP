@@ -120,6 +120,7 @@ public class IrrigationSystem : MonoBehaviour
     private void Charge(float sar)
     {
         if (sar <= 0f) return;
+        sar *= Prices.LandScale;   // the water of the real land the field stands for
         CostToday += sar;
         unpaid += sar;
         if (unpaid < 1f || EconomyManager.Instance == null || NetSession.IsClient) return;

@@ -1,4 +1,4 @@
-"""Cab-over truck base (half-ton truck, water tanker) for the Dhalool trucks. Original design."""
+"""Cab-over truck base (half-ton truck, water tanker) for the Madarik Cars trucks. Original design."""
 import math
 from vkit import *
 from pickup import Pickup

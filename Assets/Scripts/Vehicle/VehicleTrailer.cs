@@ -27,6 +27,7 @@ public class VehicleTrailer : MonoBehaviour
     private float drawbar;                    // tow ball to axle
     private SpringValue height, roll, pitch;
     private float spin;
+    private Transform jockey; private float jockeyDown; private SpringValue jockeyUp;   // the wheel under the drawbar, wound up while towed
     private Quaternion[] wheelBase;
 
     public static VehicleTrailer Create(VehicleDef d, string uid, Vector3 pos, float yaw)
@@ -48,6 +49,7 @@ public class VehicleTrailer : MonoBehaviour
         if (t.Bed == null) { t.Bed = new GameObject("Cargo").transform; t.Bed.SetParent(t.body, false); t.Bed.localPosition = new Vector3(0f, bed, 0f); }
         var h = t.look.Anchor("hitch");
         t.drawbar = h != null ? Mathf.Max(1.2f, go.transform.InverseTransformPoint(h.position).z) : d.length * 0.6f;
+        foreach (var n in t.look.root.GetComponentsInChildren<Transform>(true)) if (n.name == "Jockey") { t.jockey = n; t.jockeyDown = n.localPosition.y; break; }
         t.wheelBase = new Quaternion[t.look.wheels.Count];
         for (int i = 0; i < t.wheelBase.Length; i++) t.wheelBase[i] = t.look.wheels[i].localRotation;
         foreach (var r in go.GetComponentsInChildren<Renderer>(true)) r.gameObject.layer = 7;
@@ -56,7 +58,7 @@ public class VehicleTrailer : MonoBehaviour
     }
 
     private void Awake() => all.Add(this);
-    private void OnDestroy() { all.Remove(this); if (Tow != null) Tow.Unhitch(true); }
+    private void OnDestroy() { VehicleVisuals.Forget(tails); VehicleVisuals.Forget(left); VehicleVisuals.Forget(right); all.Remove(this); if (Tow != null) Tow.Unhitch(true); }
 
     /// <summary>World position of the drawbar's eye.</summary>
     public Vector3 Eye => transform.position + Quaternion.Euler(0f, Yaw, 0f) * new Vector3(0f, 0.5f, drawbar);
@@ -140,6 +142,29 @@ public class VehicleTrailer : MonoBehaviour
         spin = Mathf.Repeat(spin + Vector3.Dot(move, Quaternion.Euler(0f, yaw, 0f) * Vector3.forward) / Mathf.Max(0.2f, Def.wheelRadius) * Mathf.Rad2Deg, 360f);
         for (int i = 0; i < wheelBase.Length; i++) if (look.wheels[i] != null) look.wheels[i].localRotation = wheelBase[i] * Quaternion.AngleAxis(spin, Vector3.right);
         return true;
+    }
+
+    // ---- jockey wheel and lamps
+    private Renderer[] tails, left, right; private VehicleVisuals towLamps; private Vehicle lampsOf;
+    public const float JockeyTravel = 0.34f;
+    public float Jockey => jockeyUp.x;
+
+    private void LateUpdate()
+    {
+        if (look == null) return;
+        float dt = Time.deltaTime, up = Tow != null ? JockeyTravel : 0f;
+        if (jockey != null && Mathf.Abs(jockeyUp.x - up) > 1e-4f)
+        {
+            jockeyUp.Step(up, 4f, 1f, dt);
+            if (Mathf.Abs(jockeyUp.x - up) <= 1e-4f) jockeyUp.Set(up);
+            Vector3 p = jockey.localPosition; p.y = jockeyDown + jockeyUp.x; jockey.localPosition = p;
+        }
+        if (Tow != lampsOf) { lampsOf = Tow; towLamps = Tow != null ? Tow.GetComponent<VehicleVisuals>() : null; }
+        if (tails == null) { tails = look.Lamps("tail_l", "tail_r"); left = look.Lamps("ind_rl"); right = look.Lamps("ind_rr"); }
+        // plugged into the vehicle in front
+        VehicleVisuals.Show(tails, towLamps == null ? VehicleVisuals.Lamp.Off : towLamps.BrakeLightsOn ? VehicleVisuals.Lamp.Brake : towLamps.TailLit ? VehicleVisuals.Lamp.Tail : VehicleVisuals.Lamp.Off);
+        VehicleVisuals.Show(left, towLamps != null && towLamps.IndicatorLeftOn ? VehicleVisuals.Lamp.Amber : VehicleVisuals.Lamp.Off);
+        VehicleVisuals.Show(right, towLamps != null && towLamps.IndicatorRightOn ? VehicleVisuals.Lamp.Amber : VehicleVisuals.Lamp.Off);
     }
 
     private static float Ground(Vector3 p, float near) =>

@@ -17,7 +17,7 @@ public static class SaveData
     [Serializable] private class FileData { public int version = 1; public string savedAt; public List<Entry> entries = new List<Entry>(); }
 
     // [Core] schema versioning hook (Assets/Scripts/Core/SaveMigrations.cs): bump when a key is renamed/changed and add a step there.
-    public const int SchemaVersion = 2;
+    public const int SchemaVersion = 3;
     /// <summary>Version of the file that was read (before migration); 0 when no file existed.</summary>
     public static int LoadedVersion { get; private set; }
     private sealed class Store : ISaveStore

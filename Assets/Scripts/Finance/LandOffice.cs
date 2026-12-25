@@ -14,13 +14,15 @@ public class LandOffice : MonoBehaviour
 {
     public static LandOffice Instance;
 
-    [Serializable] public struct Parcel { public int plots, price; public bool large; }
+    [Serializable] public struct Parcel { public int plots; public float dunams; public bool large;
+        /// <summary>Real land price of this map; good soil further out costs a little more.</summary>
+        public int price => Prices.Nice(Prices.Of("land.dunam", 20000f) * dunams); }
     public static readonly Parcel[] Parcels =
     {
-        new Parcel { plots = 2, price = 2500 },
-        new Parcel { plots = 2, price = 4000 },
-        new Parcel { plots = 2, price = 6000 },
-        new Parcel { plots = 6, price = 15000, large = true },
+        new Parcel { plots = 2, dunams = 1.2f },
+        new Parcel { plots = 2, dunams = 1.3f },
+        new Parcel { plots = 2, dunams = 1.4f },
+        new Parcel { plots = 6, dunams = 3.2f, large = true },
     };
 
     public int Owned { get; private set; }
