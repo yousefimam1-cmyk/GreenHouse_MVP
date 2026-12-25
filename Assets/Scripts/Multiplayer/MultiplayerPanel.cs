@@ -59,7 +59,8 @@ public class MultiplayerPanel : MonoBehaviour
             if (kb.escapeKey.wasPressedThisFrame && Time.frameCount != openedFrame) Close();
             return;
         }
-        if (enterPressed && NetSession.IsOnline && !otherUI && Time.timeScale > 0f && Vehicle.Current == null) OpenChat();
+        if (enterPressed && NetSession.IsOnline && !otherUI && Time.timeScale > 0f && Vehicle.Current == null
+            && !BuildMode.IsOpen && !IrrigationPlanner.IsOpen && !CraftPage.IsOpen) OpenChat();   // Enter places a part there
     }
 
     // ------------------------------------------------------------ open / close

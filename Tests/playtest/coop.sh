@@ -20,9 +20,12 @@ for who in host guest; do
   HOME=/tmp/home-$who XDG_CONFIG_HOME=/tmp/home-$who/.config XDG_DATA_HOME=/tmp/home-$who/.local/share DISPLAY=:$n ./Mazraa/Mazraa.x86_64 -force-vulkan -screen-fullscreen 0 -screen-width $W -screen-height $H \
     -logFile "$out/$who/Player.log" -mazraa-playtest -mazraa-scenario coop_$who -mazraa-lang "$lang" -mazraa-out "$out/$who" -mazraa-coop "$coop" & pid[$who]=$!
 done
-t0=$SECONDS; frozen=
+t0=$SECONDS; frozen=; cut=
 while kill -0 ${pid[host]} 2>/dev/null || kill -0 ${pid[guest]} 2>/dev/null; do
   if [ -z "$frozen" ] && [ -f "$coop/freeze_guest" ]; then frozen=1; echo "freezing the guest at $((SECONDS-t0)) s"; kill -STOP ${pid[guest]}; sleep 45; kill -CONT ${pid[guest]}; echo "guest runs again"; fi
+  if [ -z "$cut" ] && [ -f "$coop/cut_net" ]; then
+    cut=1; echo "no packets for 40 s"; for d in --dport --sport; do sudo iptables -I INPUT -p udp $d 7777 -j DROP; done; echo 1 > "$coop/net_is_cut"; sleep 40; for d in --dport --sport; do sudo iptables -D INPUT -p udp $d 7777 -j DROP; done; echo "packets again"
+  fi
   [ $((SECONDS-t0)) -gt ${COOP_TIMEOUT:-7800} ] && { echo "time is up"; kill ${pid[host]} ${pid[guest]} 2>/dev/null; sleep 10; kill -9 ${pid[host]} ${pid[guest]} 2>/dev/null; break; }
   [ $(( (SECONDS-t0) % 120 )) -lt 2 ] && free -m | awk 'NR==2{print "memory used " $3 " of " $2 " MB"}'
   sleep 2

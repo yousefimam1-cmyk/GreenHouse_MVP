@@ -46,6 +46,7 @@ public partial class SladePlaytest
         yield return Step("host_drives", 600f, DriveTogether(false));
         yield return Step("mission", 300f, MissionTogether());
         yield return Step("connection_lost_45s", 500f, FreezeBody());
+        yield return Step("cable_pulled_40s", 500f, CutBody());
         yield return Step("ten_minutes", 1200f, SoakBody());
         yield return Step("host_saves_and_loads", 900f, IsHostSide ? HostReloads() : GuestGoesHome("host_gone"));
         yield return Step("join_again", 900f, IsHostSide ? HostBody() : JoinBody("code2"));
@@ -78,7 +79,8 @@ public partial class SladePlaytest
         {   // changed before the guest comes: a late join must bring all of it
             Note("robot help: money and materials given to the host's farm");
             foreach (var it in CraftData.Items) CraftStore.Add(it.id, 80);
-            var f = FieldNo(1) ?? FieldNo(0); FarmFields.Instance.HandJob(f.center); FarmFields.Instance.HandJob(f.center + f.Rotation * Vector3.right * 3f); eco.TryBuy(eco.Data.animals[0].id);
+            var f = FieldNo(1) ?? FieldNo(0); foreach (var gh in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None)) { gh.BreakModule(ModuleType.Irrigation); gh.BreakModule(ModuleType.Energy); } Note("robot help: two modules of each greenhouse broken, for the guest to repair");
+            FarmFields.Instance.HandJob(f.center); FarmFields.Instance.HandJob(f.center + f.Rotation * Vector3.right * 3f); eco.TryBuy(eco.Data.animals[0].id);
         }
         yield return Game(2f); SaveData.Save(); SaveData.Flush(true); ownBefore = OwnSave(); Note("own farm: " + ownBefore.Replace('\t', ' ').Replace('\n', ',')); yield return Shot("own_farm");
     }
@@ -116,7 +118,7 @@ public partial class SladePlaytest
         b.Append("\nmission=").Append(m.Index).Append("\n~missionProgress=").Append(R(m.Progress)).Append("=0.5\nfarm=").Append(new FarmSection().Capture().Replace('\u001f', '/').Replace('\u001e', ',').Replace('\u001d', ':'));
         foreach (var g in eco.Data.goods) if (eco.Stored(g.id) > 0.05f) b.Append("\n~store ").Append(g.id).Append('=').Append(R(eco.Stored(g.id))).Append("=0.6");
         int wells = 0; foreach (var w in FindObjectsByType<WellController>(FindObjectsSortMode.None)) if (w.IsRunning) wells++; b.Append("\nwells=").Append(wells);
-        foreach (var gh in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None)) b.Append("\n~greenhouse ").Append(gh.name).Append('=').Append(R(gh.currentState.health)).Append("=3");
+        foreach (var gh in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None)) b.Append("\ngreenhouse ").Append(gh.name).Append('=').Append(gh.CaptureModules());
         foreach (var f in FarmFields.Instance.Fields)
         {
             float g = 0f, w = 0f; for (int i = 0; i < f.Cells; i++) { g += f.Get(FieldLayer.Growth, i); w += f.Get(FieldLayer.Moisture, i); }
@@ -191,13 +193,13 @@ public partial class SladePlaytest
             }
             else
             {
-                var seen = new HashSet<string>(); float far = 0f, jump = 0f; Vector3 start = Friend != null ? Friend.transform.position : Vector3.zero, last = start; float t0 = Time.realtimeSinceStartup; bool shot = false;
+                Pace(0f, 20); var seen = new HashSet<string>(); float far = 0f, jump = 0f; Vector3 start = Friend != null ? Friend.transform.position : Vector3.zero, last = start; float t0 = Time.realtimeSinceStartup; bool shot = false;
                 while (ReadPost("pos_" + who) == null && Time.realtimeSinceStartup - t0 < 200f)
                 {
-                    var f = Friend; if (f != null) { Vector3 p = f.transform.position; seen.Add(NetText.V(p)); far = Mathf.Max(far, Flat(p, start)); jump = Mathf.Max(jump, Flat(p, last)); last = p; if (!shot && far > 3f) { shot = true; yield return LookAtFriend(me + "_watches_" + who + "_walk"); } }
+                    var f = Friend; if (f != null) { Vector3 p = f.transform.position; seen.Add(NetText.V(p)); far = Mathf.Max(far, Flat(p, start)); jump = Mathf.Max(jump, Flat(p, last)); last = p; if (!shot && far > 3f) { shot = true; yield return LookAtFriend(me + "_watches_" + who + "_walk"); Pace(0f, 20); if (Friend != null) last = Friend.transform.position; } }
                     yield return null;
                 }
-                yield return Real(2f); Vector3 end = NetText.PV(ReadPost("pos_" + who)); float off = Friend != null ? Flat(Friend.transform.position, end) : 999f;
+                RealTime(); yield return Real(2f); Vector3 end = NetText.PV(ReadPost("pos_" + who)); float off = Friend != null ? Flat(Friend.transform.position, end) : 999f;
                 Note(who + " walked " + far.ToString("F1") + " m, seen at " + seen.Count + " places, biggest step " + jump.ToString("F1") + " m, ends " + off.ToString("F2") + " m from the true place");
                 Expect(off < 1f, who + " is shown " + off.ToString("F1") + " m from where they are"); Expect(far > 4f && seen.Count > 8, who + " was not seen walking (" + seen.Count + " places, " + far.ToString("F1") + " m)");
                 yield return Meet("walked_" + who);
@@ -310,9 +312,9 @@ public partial class SladePlaytest
         else
         {
             yield return Until(() => ReadPost(p + "_in") != null, 300f, "the other to sit in the vehicle"); yield return Until(() => v.RemoteDriven, 15f, "the vehicle to be driven by the other", false); Expect(v.RemoteDriven, "the vehicle is not marked as driven by the other player"); Expect(!v.CanInteract, "a second player could get in");
-            var seen = new HashSet<string>(); float far = 0f, t0 = Time.realtimeSinceStartup; bool shot = false;
-            while (ReadPost(p + "_end") == null && Time.realtimeSinceStartup - t0 < 250f) { seen.Add(NetText.V(v.transform.position)); far = Mathf.Max(far, Flat(v.transform.position, from)); if (!shot && far > 3f) { shot = true; Vector3 at = v.transform.position; yield return Tour(me + "_sees_vehicle_move", at + new Vector3(8f, 4f, -8f), at + Vector3.up); } yield return null; }
-            yield return Real(2f); float off = Flat(v.transform.position, NetText.PV(ReadPost(p + "_end"))); Note("vehicle seen moving " + far.ToString("F1") + " m over " + seen.Count + " places, " + off.ToString("F2") + " m from the true place at the end"); Expect(off < 1.5f, "the vehicle stands " + off.ToString("F1") + " m from where the driver left it"); Expect(far > 5f && seen.Count > 8, "the vehicle was not seen moving"); yield return Meet(p + "_stopped"); yield return Until(() => !v.RemoteDriven, 15f, "the vehicle to be free", false); Expect(!v.RemoteDriven && v.CanInteract, "the vehicle is not free after the driver got out");
+            Pace(0f, 20); var seen = new HashSet<string>(); float far = 0f, t0 = Time.realtimeSinceStartup; bool shot = false;
+            while (ReadPost(p + "_end") == null && Time.realtimeSinceStartup - t0 < 250f) { seen.Add(NetText.V(v.transform.position)); far = Mathf.Max(far, Flat(v.transform.position, from)); if (!shot && far > 3f) { shot = true; Vector3 at = v.transform.position; yield return Tour(me + "_sees_vehicle_move", at + new Vector3(8f, 4f, -8f), at + Vector3.up); Pace(0f, 20); } yield return null; }
+            RealTime(); yield return Real(2f); float off = Flat(v.transform.position, NetText.PV(ReadPost(p + "_end"))); Note("vehicle seen moving " + far.ToString("F1") + " m over " + seen.Count + " places, " + off.ToString("F2") + " m from the true place at the end"); Expect(off < 1.5f, "the vehicle stands " + off.ToString("F1") + " m from where the driver left it"); Expect(far > 5f && seen.Count > 8, "the vehicle was not seen moving"); yield return Meet(p + "_stopped"); yield return Until(() => !v.RemoteDriven, 15f, "the vehicle to be free", false); Expect(!v.RemoteDriven && v.CanInteract, "the vehicle is not free after the driver got out");
         }
         yield return Same(p, 40f);
     }
@@ -338,6 +340,22 @@ public partial class SladePlaytest
             bool away = false; float t0 = Time.realtimeSinceStartup; while (ReadPost("thawed") == null && Time.realtimeSinceStartup - t0 < 300f) { if (Mpm.AwayNames.Count > 0 || Friend == null) away = true; yield return null; } Expect(away, "the host never noticed that the guest was gone"); Need(ReadPost("thawed") != null, "the guest did not come back"); EconomyManager.Instance.AddMoney(11); yield return Until(() => Mpm.Players.Count == 2, 30f, "the guest in the list");
         }
         yield return Same("thawed", 60f); yield return LookAtFriend(me + "_after_reconnect");
+    }
+    /// <summary>coop.sh drops every packet between the two games for 40 s: both run on, neither hears the other.</summary>
+    private IEnumerator CutBody()
+    {
+        yield return Meet("cut"); RealTime(); float t0 = Time.realtimeSinceStartup;
+        if (!IsHostSide)
+        {
+            Post("cut_net", "40"); yield return Until(() => Mpm.Reconnecting, 60f, "the game to notice that nobody answers"); Note("noticed after " + (Time.realtimeSinceStartup - t0).ToString("F0") + " s"); yield return Shot("guest_reconnecting"); Expect(NetSession.IsClient && SaveData.InSession, "the guest fell out of the host's farm at once"); int m = Money; EconomyManager.Instance.AddMoney(500); Expect(Money == m, "money could be made while cut off");
+            yield return Until(() => !Mpm.Reconnecting && NetSession.Backend.Mode == NetMode.Client, 150f, "coming back"); Note("back " + (Time.realtimeSinceStartup - t0).ToString("F0") + " s after the cable was pulled, without loading the farm again: " + !Mpm.LoadingWorld); Post("reconnected", "1");
+        }
+        else
+        {
+            yield return Until(() => ReadPost("net_is_cut") != null, 30f, "the cut", false); yield return Until(() => Friend == null, 60f, "the guest to vanish", false); Expect(Friend == null, "a guest nobody hears still stands on the farm"); EconomyManager.Instance.AddMoney(13); FarmFields.Instance.HandJob(FieldNo(0).center + Vector3.right * 4f);
+            yield return Until(() => ReadPost("reconnected") != null, 200f, "the guest to come back"); yield return Until(() => Mpm.Players.Count == 2, 20f, "one guest in the list", false); Expect(Mpm.Players.Count == 2, Mpm.Players.Count + " players in the list after the guest came back"); Expect(Mpm.AwayNames.Count == 0, "a place is still kept for a guest who is back");
+        }
+        yield return Same("reconnected", 60f); yield return LookAtFriend(me + "_after_cable");
     }
     private IEnumerator SoakBody()
     {

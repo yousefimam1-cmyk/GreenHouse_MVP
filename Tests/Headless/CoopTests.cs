@@ -313,7 +313,7 @@ static class CoopTests
         T.Check("Join: under 512 KB", sara.BytesDown < 512 * 1024, sara.BytesDown + " bytes");
         T.Check("Join: farm holds money, animals and fields but nothing personal", sara.Farm.Contains("mazraa.money\t") && sara.Farm.Contains("mazraa.fc.")
             && !sara.Farm.Contains("mazraa.language") && !sara.Farm.Contains("mazraa.mp.") && !sara.Farm.Contains("mazraa.settings") && !sara.Farm.Contains(FakeEngine.PersistentPath), string.Join(" ", sara.Farm.Split('\n').Select(l => l.Split('\t')[0])));
-        T.Check("Join: every section and field is there", new[] { "farm", "parked", "land", "goal", "toy", "craft", "gather" }.All(sara.Sections.ContainsKey) && ff.Fields.All(f => sara.Fields.ContainsKey(f.id)), string.Join(",", sara.Sections.Keys));
+        T.Check("Join: every section and field is there", new[] { "farm", "parked", "land", "goal", "toy", "craft", "gather", "greenhouse" }.All(sara.Sections.ContainsKey) && ff.Fields.All(f => sara.Fields.ContainsKey(f.id)), string.Join(",", sara.Sections.Keys));
         T.Check("Join: told where the host stands", Vector3.Distance(sara.HostSpot, mp.LocalPose().position) < 1f);
 
         // ---- things change, then two more join late
@@ -507,6 +507,8 @@ static class CoopTests
         T.Check("Guest: live state on top (field, pieces, animals)", field && toy.Pieces.Count == 1 && toy.Pieces[42] == "final"
             && farmNow == farmSent, toy.Pieces.Count + " " + farmNow.Replace('\u001f', '|') + " / " + farmSent.Replace('\u001f', '|') + " field " + field);
         T.Check("Guest: stands next to the host", Vector3.Distance(mp.LocalPose().position, mp.Remotes.First(r => r.Id == 0).TargetPosition) < 12f, mp.LocalPose().position + "");
+        string glass = new GreenhouseSection().Capture();
+        T.Check("Guest: greenhouse modules are the host's", sent.Any(m => m.StartsWith(NetProtocol.Section + NetProtocol.Sep + "greenhouse") && NetText.Unescape(NetProtocol.Split(m)[2]).Split(NetProtocol.Item).Select(x => x.Split(NetProtocol.Pair)[1]).SequenceEqual(glass.Split(NetProtocol.Item).Select(x => x.Split(NetProtocol.Pair)[1]))), glass.Replace('\u001e', ' ').Replace('\u001d', ':'));
         T.Check("Guest: missions and the clock follow the host", !MissionManager.Instance.enabled && WorldClock.Instance.FollowRemote);
         int before = toy.Applied; string sec = sent.Last(m => m.StartsWith(NetProtocol.Section + NetProtocol.Sep + "toy")); net.Receive(0, sec); net.Receive(0, sec);
         T.Check("Guest: the same state twice changes nothing", toy.Applied == before + 2 && toy.Pieces.Count == 1);

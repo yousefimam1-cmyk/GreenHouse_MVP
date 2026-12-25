@@ -121,6 +121,49 @@ public class FarmSection : INetSection
     }
 }
 
+/// <summary>Greenhouses: what every module gives and how far each bed is.</summary>
+public class GreenhouseSection : INetSection
+{
+    public string Id => "greenhouse";
+    public float Every => 2f;
+
+    private static List<GreenhouseManager> All()
+    {
+        var l = new List<GreenhouseManager>(Object.FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None));
+        l.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+        return l;
+    }
+
+    public string Capture()
+    {
+        var sb = new StringBuilder();
+        foreach (var g in All())
+        {
+            if (sb.Length > 0) sb.Append(NetProtocol.Item);
+            sb.Append(g.name).Append(NetProtocol.Pair).Append(g.CaptureModules()).Append(NetProtocol.Pair);
+            for (int i = 0; i < g.Cropbeds.Count; i++) { if (i > 0) sb.Append(','); if (g.Cropbeds[i] != null) sb.Append(g.Cropbeds[i].Growth.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)); }
+        }
+        return sb.ToString();
+    }
+
+    public void Apply(string data)
+    {
+        var all = All();
+        foreach (var item in (data ?? "").Split(NetProtocol.Item))
+        {
+            var p = item.Split(NetProtocol.Pair);
+            var g = p.Length == 3 ? all.Find(x => x.name == p[0]) : null;
+            if (g == null) continue;
+            g.ApplyModules(p[1]);
+            var beds = p[2].Split(',');
+            for (int i = 0; i < beds.Length && i < g.Cropbeds.Count; i++) if (g.Cropbeds[i] != null && beds[i].Length > 0) g.Cropbeds[i].SetRemoteGrowth(NetText.PF(beds[i]));
+        }
+    }
+
+    public void OnEvent(string data) { }
+    public void RestoreLocal() { }
+}
+
 /// <summary>Where every vehicle nobody drives stands, so a late joiner finds them in the right place.</summary>
 public class ParkedSection : INetSection
 {
@@ -139,7 +182,7 @@ public class ParkedSection : INetSection
             if (id.Length == 0) continue;
             Vector3 p = v.transform.position;
             // 20 cm steps: settling on the springs is not news
-            p = new Vector3(Mathf.Round(p.x * 5f) / 5f, Mathf.Round(p.y * 5f) / 5f, Mathf.Round(p.z * 5f) / 5f);
+            p = new Vector3(Mathf.Round(p.x * 5f) / 5f, Mathf.Round(p.y * 10f) / 10f, Mathf.Round(p.z * 5f) / 5f);
             list.Add(id + NetProtocol.Pair + NetText.V(p) + NetProtocol.Pair + NetText.A(Mathf.Round(v.transform.eulerAngles.y / 5f) * 5f));
         }
         list.Sort(string.CompareOrdinal);
@@ -158,7 +201,9 @@ public class ParkedSection : INetSection
             Vector3 d = at - v.transform.position; d.y = 0f;
             if (d.sqrMagnitude < 0.36f && Mathf.Abs(Mathf.DeltaAngle(yaw, v.transform.eulerAngles.y)) < 8f) continue;
             v.RescueTo(at, yaw);
-            v.transform.SetPositionAndRotation(Build.OnGround(at, v.rideHeight + 0.6f), Quaternion.Euler(0f, yaw, 0f));
+            var body = v.GetComponent<Rigidbody>();   // at the host's height: put down higher it fell asleep in the air
+            if (body != null) body.position = at;
+            v.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
         }
     }
 
