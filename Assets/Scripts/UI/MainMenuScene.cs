@@ -54,10 +54,31 @@ public class MainMenuScene : MonoBehaviour
         Loc.OnLanguageChanged += Refresh;
     }
 
+    private RawImage[] boot; private float bootAge, bootFade = 1f;
+    /// <summary>The first seconds after the start: the painted farm, until the real sky is lit (it used to be a flat grey picture).</summary>
+    private void BootArt()
+    {
+        if (HdrpLook.SkyReady || PauseView) return;
+        var layers = new[] { "sky", "far", "mid", "fg" }; boot = new RawImage[layers.Length];
+        for (int i = 0; i < layers.Length; i++)
+        {
+            var r = MenuKit.Rect("Boot Art " + i, canvas.transform, typeof(RawImage)); r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero;
+            boot[i] = r.GetComponent<RawImage>(); boot[i].raycastTarget = false; boot[i].texture = Resources.Load<Texture2D>("Branding/Loading/" + "najd_" + layers[i]); boot[i].enabled = boot[i].texture != null;
+        }
+    }
+    private void TickBoot(float dt)
+    {
+        if (boot == null) return;
+        bootAge += dt; if (!HdrpLook.SkyReady && bootAge < 8f) return;
+        bootFade -= dt / 0.6f; foreach (var b in boot) if (b != null) b.color = new Color(1f, 1f, 1f, Mathf.Clamp01(bootFade));
+        if (bootFade <= 0f) { foreach (var b in boot) if (b != null) Destroy(b.gameObject); boot = null; }
+    }
+
     private void Build()
     {
         canvas = MenuKit.Canvas("Main Menu Scene UI", transform, 89);   // under the menu (90): its scrim used to lie over the rows and dim them
 
+        BootArt();
         // Backdrop over the moving farm: one flat dark column behind the menu (no gradients) and a thin status bar.
         leftShade = MenuKit.Rect("Left Shade", canvas.transform, typeof(Image));
         leftShade.anchorMin = new Vector2(0f, 0f); leftShade.anchorMax = new Vector2(0f, 1f); leftShade.pivot = new Vector2(0f, 0.5f);
@@ -167,7 +188,7 @@ public class MainMenuScene : MonoBehaviour
 
         var screen = gm != null ? gm.Front : GameMenu.FrontScreen.Main;
         if (screen != Layout) { Layout = screen; ApplyLayout(); Refresh(); }
-        float dt = Time.unscaledDeltaTime;
+        float dt = Time.unscaledDeltaTime; TickBoot(dt);
         tipTimer -= dt;
         if (tipTimer <= 0f) { tipTimer = TipSeconds; tipIndex = (tipIndex + 1) % LoadingScreen.Tips.Length; textTimer = 0f; }
         textTimer -= dt;

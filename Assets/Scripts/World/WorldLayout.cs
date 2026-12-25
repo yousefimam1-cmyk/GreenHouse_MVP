@@ -129,7 +129,7 @@ public class WorldLayout
     {
         new PoiDef("town", PoiKind.Town, "Town market", "سوق البلدة", "souq", 0.78f, 0.42f, WorldTown.Radius, true, "T"),
         new PoiDef("fuel", PoiKind.Fuel, "Fuel station", "محطة الوقود", "", 0.42f, -0.40f, 22f, true, "F"),
-        new PoiDef("dealer", PoiKind.Dealer, "Dealership & workshop", "معرض وورشة المعدات", "", 0.44f, 0.15f, 30f, true, "D"),
+        new PoiDef("dealer", PoiKind.Dealer, "Dealer & workshop", "معرض وورشة المعدات", "", 0.44f, 0.15f, 30f, true, "D"),
         new PoiDef("silo", PoiKind.Silo, "Grain silo", "صوامع الحبوب", "mill", -0.36f, 0.60f, 30f, false, "S"),
         new PoiDef("dairy", PoiKind.Dairy, "Dairy co-op", "جمعية الألبان", "dairy", -0.52f, -0.46f, 30f, false, "M"),
         new PoiDef("fodder", PoiKind.Fodder, "Fodder traders", "تجار الأعلاف", "fodder", 0.06f, 0.76f, 26f, false, "H"),
@@ -147,7 +147,7 @@ public class WorldLayout
         new PoiDef("ricemill", PoiKind.RiceMill, "Rice mill", "مضرب الرز", "ricemill", -0.62f, -0.30f, 30f, false, "R"),
         new PoiDef("dairy", PoiKind.Dairy, "Dairy co-op", "جمعية الألبان", "dairy", 0.06f, 0.74f, 28f, false, "M"),
         new PoiDef("fuel", PoiKind.Fuel, "Fuel station", "بنزينة", "", 0.46f, -0.34f, 22f, true, "F"),
-        new PoiDef("dealer", PoiKind.Dealer, "Dealership & workshop", "معرض وورشة المعدات", "", 0.44f, 0.12f, 30f, true, "D"),
+        new PoiDef("dealer", PoiKind.Dealer, "Dealer & workshop", "معرض وورشة المعدات", "", 0.44f, 0.12f, 30f, true, "D"),
         new PoiDef("port", PoiKind.Port, "Damietta port (export)", "ميناء دمياط (تصدير)", "port", 0.84f, -0.82f, 46f, true, "P"),
         new PoiDef("n_hassan", PoiKind.Neighbour, "Hajj Mahmoud's farm", "غيط الحاج محمود", "", -0.28f, 0.24f, 70f, false, "N"),
         new PoiDef("n_saad", PoiKind.Neighbour, "Saad's farm", "غيط سعد", "", 0.12f, -0.66f, 70f, false, "N"),
