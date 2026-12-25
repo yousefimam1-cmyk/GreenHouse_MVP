@@ -8,7 +8,7 @@ using UnityEngine;
 [Serializable] public class FLXp { public string id; public float xp; }
 [Serializable] public class FLReward { public int money, xp, seedCount; public float feed; public string seeds, decor; }
 [Serializable] public class FLFeature { public string id, en, ar; }
-[Serializable] public class FLDecor { public string id, en, ar, model; public int price, minLevel, beauty; }
+[Serializable] public class FLDecor { public string id, en, ar, model, enDelta, arDelta; /* its name on the Delta map */ public int price, minLevel, beauty; }
 [Serializable] public class FLMasteryCrop { public string id, en, ar; public int[] stars; }
 [Serializable] public class FLMastery { public int[] stars = { 200, 800, 2000 }; public float yieldBonus = 0.05f, orderBonus = 0.1f; public int[] starXp = { 50, 120, 250 }; public FLMasteryCrop[] crops = new FLMasteryCrop[0]; }
 [Serializable] public class FLHeartEvent : FLReward { public int hearts; public string en, ar; }
