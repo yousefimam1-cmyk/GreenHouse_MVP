@@ -319,7 +319,7 @@ public class Buildings : MonoBehaviour
         return null;
     }
 
-    private static bool OnRoad(Vector3 p, float r)
+    internal static bool OnRoad(Vector3 p, float r)
     {
         var w = OpenWorld.Instance;
         if (w == null || w.Layout == null) return false;

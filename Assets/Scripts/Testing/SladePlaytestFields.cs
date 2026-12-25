@@ -28,18 +28,18 @@ public partial class SladePlaytest
         Sow(f, "wheat", 0.6f); yield return Game(1f); yield return Tour("wheat_growing", low, f.center); Sow(f, "wheat", 1f); yield return Game(1f); yield return Tour("wheat_ripe", low, f.center);
 
         // combine over half of the field, truck beside it, then the silo
-        var c = CatalogueVehicle.Create(VehicleCatalogue.Find("combine"), "robot_combine", f.center + f.Rotation * new Vector3(-3.4f, 0f, -13f), f.yaw) as CombineVehicle;
-        Need(c != null, "no combine"); yield return Game(2f); c.Interact(); yield return Game(1.5f); if (!c.HeaderDown) c.ToggleHeader();
+        var c = CatalogueVehicle.Create(VehicleCatalogue.Find("combine"), "robot_combine", f.center + f.Rotation * new Vector3(-3.4f, 0f, 13f), f.yaw + 180f) as CombineVehicle;   // from the open side
+        Need(c != null, "no combine"); yield return Game(2f); c.Interact(); yield return Game(1.5f); if (CutsceneDirector.Busy) yield return Film("first_vehicle"); if (!c.HeaderDown) c.ToggleHeader();
         Hold(UnityEngine.InputSystem.Key.W, true); yield return Game(5.5f); yield return Shot("combine_cuts"); yield return Tour("combine_cuts_side", side, c.transform.position); Pace(0.05f, 4);
         yield return Game(2.5f); Hold(UnityEngine.InputSystem.Key.W, false); Note("tank " + ff.Tank.kg.ToString("F0") + " kg " + ff.Tank.crop); Expect(ff.Tank.kg > 5f, "combine cut nothing");
         c.ToggleHeader(); var truck = FarmTruck.Instance; truck.RescueTo(c.transform.position + c.transform.right * 4.2f, c.transform.eulerAngles.y); yield return Game(2f);
         float tank = ff.Tank.kg; yield return Tour("combine_pours", c.transform.position + c.transform.forward * 9f + Vector3.up * 4f + c.transform.right * 4f, c.transform.position + Vector3.up * 1.5f); Pace(0.05f, 4);
         yield return Game(5f); Note("poured " + (tank - ff.Tank.kg).ToString("F0") + ", on the truck " + truck.CargoWeight.ToString("F0")); c.Exit(); yield return Game(0.5f); Destroy(c.gameObject);
         var silo = GrainSilo.Instance; Need(silo != null, "no silo");
-        truck.RescueTo(silo.transform.position, silo.transform.eulerAngles.y); yield return Game(1f); truck.Interact(); yield return Game(3f);
+        truck.RescueTo(silo.transform.position, silo.transform.eulerAngles.y); yield return Game(1f); truck.Interact(); yield return Game(1f); if (CutsceneDirector.Busy) yield return Film("first_harvest"); yield return Game(2f);
         yield return Tour("silo_tipping", silo.transform.position + silo.transform.rotation * new Vector3(9f, 4f, -9f), silo.transform.position + silo.transform.rotation * new Vector3(-2f, 1.5f, 0f)); Pace(0.05f, 4);
         yield return Game(8f); Expect(truck.Cargo.Count == 0, "truck not empty after tipping"); truck.Exit(); yield return Game(0.5f);
-        truck.RescueTo(silo.transform.position + silo.transform.forward * 14f, silo.transform.eulerAngles.y);
+        truck.RescueTo(DeliveryZone.LoadingBay.transform.position, silo.transform.eulerAngles.y);
 
         // bales
         Sow(f, "alfalfa", 1f); foreach (var tool in new[] { FieldTool.Mower, FieldTool.Baler }) { if (tool == FieldTool.Baler) f.swathDry = 1f; for (float x = -5f; x <= 5f; x += 2.5f) ff.Work(tool, f.center + f.Rotation * new Vector3(x, 0f, -8f), f.center + f.Rotation * new Vector3(x, 0f, 8f), 2.6f, false, true); if (tool == FieldTool.Mower) { yield return Game(1f); yield return Tour("mown_swath", side, f.center); } }
@@ -58,7 +58,7 @@ public partial class SladePlaytest
         // board, and the driver's own eyes: strip under the tool, look back
         var board = FindAnyObjectByType<JobBoard>(); if (board != null) yield return Tour("job_board", board.transform.position + board.transform.forward * 4.5f + Vector3.up * 1.7f + board.transform.right * 1.5f, board.transform.position + Vector3.up * 1.2f); else Expect(false, "no job board");
         for (int i = 0; i < f.Cells; i++) { f.ground[i] = (byte)Ground.Stubble; f.crop[i] = 0; } f.TouchAll();
-        t.Attach(Implement.Plow); t.RescueTo(f.center + f.Rotation * new Vector3(0f, 0f, -12f), f.yaw); yield return Game(1.5f); t.Interact(); yield return Game(1.5f); t.SetLowered(true);
+        t.Attach(Implement.Plow); t.RescueTo(f.center + f.Rotation * new Vector3(0f, 0f, 12.5f), f.yaw + 180f); yield return Game(1.5f); t.Interact(); yield return Game(1.5f); t.SetLowered(true);
         Hold(UnityEngine.InputSystem.Key.W, true); yield return Game(6f); yield return Shot("own_pass"); Hold(UnityEngine.InputSystem.Key.X, true); yield return Game(1.2f); yield return Shot("look_back"); Hold(UnityEngine.InputSystem.Key.X, false);
         Hold(UnityEngine.InputSystem.Key.W, false); yield return Game(2f); yield return Tap(UnityEngine.InputSystem.Key.J, 2f); yield return Shot("driver_takes_over"); Expect(FieldDriver.Instance.Active && !t.IsDriving, "J did not hand over to the driver"); FieldDriver.Dismiss(null);
     }

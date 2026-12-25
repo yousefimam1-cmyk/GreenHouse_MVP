@@ -20,10 +20,57 @@ public class GrainSilo : MonoBehaviour
     {
         if (Instance != null || DeliveryZone.LoadingBay == null) return;
         var bay = DeliveryZone.LoadingBay.transform;
+        if (!Free(bay, out Vector3 at, out Quaternion turn)) return;
         var go = new GameObject("Grain silo");
-        go.transform.SetPositionAndRotation(Build.OnGround(bay.position - bay.right * (DeliveryZone.LoadingBay.radius + 7f)), bay.rotation);
+        go.transform.SetPositionAndRotation(at, turn);
         Instance = go.AddComponent<GrainSilo>();
         Instance.Make();
+    }
+
+    private static readonly Collider[] hits = new Collider[24];
+    private static float triedAt = -100f;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => triedAt = -100f;
+
+    /// <summary>Where the farm plan wants it (an object "GrainSiloSpot"), else the nearest empty ground round the loading bay: off the
+    /// fields with their headland, clear of everything built. No room: no silo (the loading bay still takes the harvest).</summary>
+    private static bool Free(Transform bay, out Vector3 at, out Quaternion turn)
+    {
+        at = bay.position; turn = bay.rotation;
+        var spot = GameObject.Find("GrainSiloSpot");
+        if (spot != null) { at = Build.OnGround(spot.transform.position); turn = spot.transform.rotation; return true; }
+        if (Time.time - triedAt < 20f && Time.time >= triedAt) return false;
+        triedAt = Time.time;
+        float first = DeliveryZone.LoadingBay.radius + 7f;
+        for (float r = first; r <= first + 24f; r += 3f)
+            for (int k = 0; k < 12; k++)
+            {
+                turn = bay.rotation * Quaternion.Euler(0f, (k % 2 == 0 ? 0f : 90f), 0f);
+                at = Build.OnGround(bay.position + bay.rotation * Quaternion.Euler(0f, 270f + (k + 1) / 2 * (k % 2 == 0 ? 30f : -30f), 0f) * Vector3.forward * r);
+                if (Clear(at, turn)) return true;
+            }
+        return false;
+    }
+
+    private static bool Clear(Vector3 at, Quaternion turn)
+    {
+        var ff = FarmFields.Instance;
+        // pad, silos and a trailer's length to drive on and off
+        for (float x = -6.5f; x <= 3f; x += 3f) for (float z = -9f; z <= 9f; z += 3f)
+        {
+            Vector3 p = at + turn * new Vector3(x, 0f, z);
+            if (ff != null && ff.FieldAt(p, 3f) != null || Buildings.OnRoad(p, 0.5f)) return false;
+            if (Mathf.Abs(Build.GroundY(p) - at.y) > 0.6f) return false;
+        }
+        int n = Physics.OverlapBoxNonAlloc(at + turn * new Vector3(-1.8f, 2.6f, 0f), new Vector3(5.2f, 2.2f, 8.5f), hits, turn, ~0, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < n; i++)
+        {
+            if (hits[i] is TerrainCollider || hits[i] is CharacterController) continue;
+            if (hits[i].GetComponentInParent<Vehicle>() != null || hits[i].GetComponentInParent<Actor>() != null) continue;   // they drive and walk away
+            return false;
+        }
+        return true;
     }
 
     private void OnDestroy() { if (Instance == this) Instance = null; }

@@ -183,7 +183,8 @@ public class FarmFieldRenderer : MonoBehaviour
             for (int sub = 0; sub < look.mats.Length && sub < Mathf.Max(1, look.mesh.subMeshCount); sub++)
             {
                 if (look.mats[sub] == null) continue;
-                var rp = new RenderParams(look.mats[sub]) { shadowCastingMode = GraphicsEnhancer.Preset >= 2 ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = true, worldBounds = ch.bounds };
+                var rp = new RenderParams(look.mats[sub]) { shadowCastingMode = GraphicsEnhancer.Preset >= 2 ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = true, worldBounds = ch.bounds,
+                    renderingLayerMask = 1u, lightProbeUsage = LightProbeUsage.CustomProvided, matProps = FoliageGrass.Ambient() };   // sky light: without it the shaded side of a crop is black
                 for (int start = 0; start < arr.Length; start += Batch)
                 {
                     Graphics.RenderMeshInstanced(rp, look.mesh, sub, arr, Mathf.Min(Batch, arr.Length - start), start);
