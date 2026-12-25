@@ -1182,7 +1182,7 @@ static class Program
         var menuRows = GameMenu.Instance != null ? GameMenu.Instance.List.Panel.GetComponent<UnityEngine.UI.Image>() : null;
         T.Check("Menus draw on the kit panel sprite", menuRows != null && menuRows.sprite != null && menuRows.type == UnityEngine.UI.Image.Type.Sliced);
         var overlayGo = UnityEngine.Object.FindAnyObjectByType<LoadingOverlay>();
-        T.Check("Loading screen shows the illustrated Najd farm (parallax layers from Resources/Branding/Loading)", overlayGo != null && overlayGo.ArtRegion == "najd", overlayGo == null ? "no overlay" : overlayGo.ArtRegion);
+        T.Check("Loading screen shows the illustrated Najd farm (key art from Resources/Branding/KeyArt)", overlayGo != null && overlayGo.ArtRegion == "najd", overlayGo == null ? "no overlay" : overlayGo.ArtRegion);
 
         DrivingTests.Run();
         SharedKeyTests.Run();
