@@ -272,13 +272,13 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
     private List<MenuRow> MapRows()
     {
         var rows = new List<MenuRow>();
-        foreach (var r in Regions.All)
+        foreach (var r in Regions.Listed)
         {
             var region = r;
             rows.Add(new MenuRow
             {
                 label = () => Loc.Display(Regions.Name(region) + " - " + Regions.Country(region)),   // the description of the selected map is on the right (WizardSummary)
-                value = () => region.comingSoon ? UiText.T("Coming soon") : region.dlc && !Dlc.Owns(region.id) ? UiText.T("DLC - not owned") : region.dlc ? UiText.T("DLC") : "",
+                value = () => Dlc.AllMapsFree || !region.dlc ? "" : UiText.T(Dlc.Owns(region.id) ? "DLC" : "DLC - not owned"),
                 confirm = () => { if (!Regions.IsPlayable(region)) return; pending.region = region.id; pending.nameIndex = GameModes.DefaultFarmName(region.id); Go(NextAfterMap()); },
                 enabled = () => Regions.IsPlayable(region),
             });
@@ -358,12 +358,13 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
         "<b>MAZRAA</b>  -  Almadarek Games",
         "Game design, programming and art direction: Almadarek Games",
         "Original greenhouse prototype: Omar Latif",
-        "Music: original Mazraa theme (made for the game)",
+        "Music and sounds: made for Mazraa with computer tools and AI help",
+        "Made with AI help: code, art, music. Character voices are computer generated (VoxCPM2, Chatterbox, NAMAA, Wittify Fasee7)",
         "Vehicles, crops and characters: Kenney (kenney.nl) - CC0",
         "Farm animals: Quaternius - CC0",
         "Chicken: CDmir (opengameart.org) - CC0",
         "Arabic font: Tajawal by Boutros Fonts - SIL Open Font License",
-        "Crop growth stages, skybox, well and first-person controller: Unity Asset Store packages",
+        "Crop growth stages, well and first-person controller: Unity Asset Store packages",
         "Madarik names, logos and signs in the game are placeholder brands of the developer: the places are free for sponsors",
         "Made with Unity",
         "Thank you for playing!",

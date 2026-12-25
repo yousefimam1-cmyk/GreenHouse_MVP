@@ -404,7 +404,7 @@ public class MainMenuScene : MonoBehaviour
     public static string DlcCardText()
     {
         bool owned = Dlc.Owns("nile_delta");
-        return "<b>" + Loc.T("Egypt: Nile Delta DLC") + "</b>   <size=80%>" + (owned ? "<color=#7CCB6B>" + Loc.T("Owned") + "</color>" : "<color=#FFB070>" + Loc.T("Not owned") + "</color>")
+        return "<b>" + Loc.T(Dlc.AllMapsFree ? "Egypt: Nile Delta" : "Egypt: Nile Delta DLC") + "</b>   <size=80%>" + (Dlc.AllMapsFree ? "<color=#7CCB6B>" + Loc.T("In the game") + "</color>" : owned ? "<color=#7CCB6B>" + Loc.T("Owned") + "</color>" : "<color=#FFB070>" + Loc.T("Not owned") + "</color>")
              + "</size>\n<size=85%><color=#FFFFFFCC>" + Loc.T("Rice, cotton and berseem on the canals of the Delta, with its own story.") + "</color></size>";
     }
 
@@ -420,7 +420,7 @@ public class MainMenuScene : MonoBehaviour
         if (!SaveSlots.Info(slot, out s))
         {
             sb.Append("<b><color=#F5F2EB>").Append(Loc.Display(Loc.Raw("Farm") + " " + slot)).Append("</color></b>\n\n").Append(Loc.T("Empty slot - start a new farm")).Append("\n\n")
-              .Append("<size=90%>").Append(Loc.T("Campaign, free play or a challenge, on any map you own.")).Append("</size>");
+              .Append("<size=90%>").Append(Loc.T("Campaign, free play or a challenge, on any map.")).Append("</size>");
             return sb.ToString();
         }
         var map = s.Map;
