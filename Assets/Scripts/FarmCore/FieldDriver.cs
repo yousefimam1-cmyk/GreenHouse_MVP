@@ -373,7 +373,7 @@ public class FieldDriver : MonoBehaviour
         if (stuck > 4f || (Now != Step.Line && stepTime > (routed ? 150f : 25f)) || stepTime > 40f + course.half * 2f)
         {
             Rescues++; tries++;
-            LastRescue = Now + " " + stepTime.ToString("F0") + " s, stuck " + stuck.ToString("F1") + " at " + at.ToString("F1") + " row " + across.ToString("F1") + ", " + (v.LastObstacle != null && Time.time - v.LastObstacleTime < 8f ? NetIds.Path(v.LastObstacle.transform) : "nothing hit");
+            LastRescue = Now + " " + stepTime.ToString("F0") + " s, stuck " + stuck.ToString("F1") + " at " + at + " row " + across.ToString("F1") + ", " + (v.LastObstacle != null && Time.time - v.LastObstacleTime < 8f ? NetIds.Path(v.LastObstacle.transform) : "nothing hit");
             tractor.SetLowered(false);
             FarmTools.ResetPass(tractor);
             if (tries > 3) { skipped++; NextLine(); return o; }             // no way through here: the rest first, the end report says what is left
