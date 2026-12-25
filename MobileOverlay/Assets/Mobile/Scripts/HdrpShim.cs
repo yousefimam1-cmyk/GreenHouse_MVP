@@ -52,7 +52,13 @@ namespace UnityEngine.Rendering.HighDefinition
     public class VolumetricClouds : VolumeComponent
     {
         public enum CloudPresets { Sparse, Cloudy, Overcast, Stormy, Custom }
+        public enum CloudControl { Simple, Advanced, Manual }
         public CloudPresets cloudPreset;
+        public HdParam<CloudControl> cloudControl = new HdParam<CloudControl>(CloudControl.Simple);
+        public HdParam<Texture> cumulusMap = new HdParam<Texture>(null);
+        public HdParam<float> cumulusMapMultiplier = new HdParam<float>(1f);
+        public HdParam<Vector2> cloudTiling = new HdParam<Vector2>(Vector2.one), cloudOffset = new HdParam<Vector2>(Vector2.zero);
+        public HdParam<Vector3> shapeOffset = new HdParam<Vector3>(Vector3.zero);
         public HdParam<bool> enable = new HdParam<bool>(false);
         public HdParam<float> densityMultiplier = new HdParam<float>(0.4f), shapeFactor = new HdParam<float>(0.9f), erosionFactor = new HdParam<float>(0.8f),
             shapeScale = new HdParam<float>(5f), erosionScale = new HdParam<float>(107f),
