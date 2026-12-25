@@ -1,6 +1,3 @@
-test
-vox test_eg 2
-namaa_eg test_eg 2
-vox test_sa 2
-fasee7 test_sa 2
-namaa_sa test_sa 2
+all 7,21,33
+namaa_eg all_eg 9
+fasee7 all_sa 10

@@ -14,6 +14,8 @@ V = {
  'sa_man': ('A Saudi man in his thirties, friendly energetic voice, natural Najdi Saudi Arabic accent', 'هلا بك يا أخوي، وش أخبارك اليوم؟ توني جاي من المزرعة، والشغل واجد بس الحمد لله.'),
  'sa_youth': ('A cheerful young Saudi man of eighteen, bright light energetic voice, natural Najdi Saudi Arabic accent', 'شف شف وش سويت! والله أنا اللي سويته لحالي، ومحد ساعدني أبد!'),
 }
+# The young men are the two men a little higher (ffmpeg asetrate x1.16): grown up, and still nobody's real voice
+for r in ('eg', 'sa'): V[r + '_youth'] = V[r + '_man']
 def dump(name, jobs): json.dump(jobs, open(name, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print(name, len(jobs))
 def jobs(region, seeds, only=None, both=False):
     for x in lines.rows(region):

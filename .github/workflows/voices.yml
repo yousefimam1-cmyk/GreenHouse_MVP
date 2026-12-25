@@ -42,7 +42,8 @@ jobs:
     needs: [plan, speak]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 60
+    strategy: { fail-fast: false, matrix: { n: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] } }
     steps:
       - *checkout
       - *python
@@ -52,5 +53,5 @@ jobs:
           pip install -q faster-whisper==1.2.1 'transformers<5' librosa
           cd Tools/voice && python bake.py ${{ needs.plan.outputs.bake }}
           python -c "import json,glob;json.dump(sum((json.load(open(f)) for f in glob.glob('*.json')),[]),open('jobs_seen.json','w'))"
-          python score.py jobs_seen.json all scores.json
-      - { if: always(), uses: actions/upload-artifact@v4, with: { name: scored, path: "Tools/voice/scores.json\nTools/voice/all" } }
+          python score.py jobs_seen.json all scores_${{ matrix.n }}.json ${{ matrix.n }}/12
+      - { if: always(), uses: actions/upload-artifact@v4, with: { name: 'scored-${{ matrix.n }}', path: 'Tools/voice/scores_*.json' } }

@@ -5,7 +5,8 @@ only used to check) guesses the accent. Neither replaces a native ear."""
 import json, os, re, sys, glob
 import numpy as np, librosa
 jobs = {j['id']: j for j in json.load(open(sys.argv[1], encoding='utf-8'))}
-size = sys.argv[4] if len(sys.argv) > 4 else 'large-v3-turbo'
+size = 'large-v3-turbo'
+I, N = map(int, (sys.argv[4] if len(sys.argv) > 4 else '0/1').split('/'))
 from faster_whisper import WhisperModel
 W = WhisperModel(size, device='cpu', compute_type='int8')
 from transformers import pipeline
@@ -33,7 +34,7 @@ def dist(a, b):
         p = q
     return p[-1]
 out = []
-for f in sorted(glob.glob(os.path.join(sys.argv[2], '**', '*.wav'), recursive=True)):
+for f in sorted(glob.glob(os.path.join(sys.argv[2], '**', '*.wav'), recursive=True))[I::N]:
     id = os.path.basename(f)[:-4]
     if id not in jobs: continue
     y, _ = librosa.load(f, sr=16000)
