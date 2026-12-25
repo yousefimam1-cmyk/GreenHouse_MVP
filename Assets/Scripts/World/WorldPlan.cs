@@ -52,7 +52,7 @@ public static class WorldPlan
         P("date_factory", PoiKind.DateFactory, "Date Packing House", "مصنع تعبئة التمور", 1720f, 1000f, 45f, 45f, "north", true, "B"),
         P("rest_stop", PoiKind.RestStop, "Highway Rest Stop", "استراحة الطريق", 200f, -1720f, 60f, 60f, "south", true, "R"),
         P("wadi_dam", PoiKind.WadiDam, "Wadi Dam", "سد الوادي", -1680f, -600f, 40f, 70f, "caravan", false, "A", 3f),
-        P("red_dunes", PoiKind.RedDunes, "Red Sands Camp", "مخيم الرمال الحمراء", -1200f, -1560f, 45f, 55f, "dunes", false, "X"),
+        P("red_dunes", PoiKind.RedDunes, "Red Sands Camp", "مخيم الرمال الحمراء", -1200f, -1560f, 45f, 55f, "dunes", false, "X", 11f),
         P("quarry", PoiKind.Quarry, "Stone Quarry", "المحجر", -1720f, 1440f, 55f, 65f, "quarryroad", false, "Q", 42f),
     };
 

@@ -577,6 +577,16 @@ public partial class OpenWorld : MonoBehaviour
     /// <summary>Where every open-world tree / shrub / palm was planted (tests: on the drawn ground).</summary>
     public readonly List<Vector3> TreeBases = new List<Vector3>();
 
+    private readonly HashSet<long> treeCells = new HashSet<long>(); private int treeCount;
+    /// <summary>Does a planted tree stand within about 2 m of p? (things that are strewn about later keep off the trunks)</summary>
+    public bool TreeNear(Vector3 p)
+    {
+        if (treeCount != TreeBases.Count) { treeCells.Clear(); treeCount = TreeBases.Count; foreach (var t in TreeBases) treeCells.Add(((long)Mathf.FloorToInt(t.x / 2f) << 32) ^ (uint)Mathf.FloorToInt(t.z / 2f)); }
+        int x = Mathf.FloorToInt(p.x / 2f), z = Mathf.FloorToInt(p.z / 2f);
+        for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) if (treeCells.Contains(((long)(x + i) << 32) ^ (uint)(z + k))) return true;
+        return false;
+    }
+
     /// <summary>Open ground for a prop: in the world, off the scene terrain, roads, places and canals.</summary>
     public bool FreeSpot(Vector3 p, float r)
     {
@@ -733,7 +743,7 @@ public partial class OpenWorld : MonoBehaviour
     private float menuWait;
     private void BuildBehindMenu()
     {
-        if (Time.timeScale > 0f || (menuWait += Mathf.Min(0.1f, Time.unscaledDeltaTime)) < 0.6f) return;
+        if (Time.timeScale > 0f || (menuWait += Mathf.Min(0.1f, Time.unscaledDeltaTime)) < 0.15f) return;
         CancelInvoke(nameof(BuildWorld)); BuildWorld();
         if (DesertDressing.Instance != null) DesertDressing.Instance.BuildNow();
     }

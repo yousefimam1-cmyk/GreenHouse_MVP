@@ -56,6 +56,7 @@ static class WorldMapTests
                 Vector3 d = Flat(r.path[i + 1] - r.path[i - 1]).normalized, side = Vector3.Cross(Vector3.up, d) * r.width * 0.5f;
                 foreach (var q in new[] { r.path[i], r.path[i] + side, r.path[i] - side }) { float e = Math.Abs(w.TerrainY(q) - w.BaseY - r.profile[i]); if (e > lump && L.Nodes.All(n => Flat(n.pos - q).magnitude > 30f)) { lump = e; lumpAt = r.name + " " + (q - L.Center); } }
             }
+        if (lump >= 0.6f) foreach (var r in L.Roads.Where(r => lumpAt.StartsWith(r.name + " ") && r.name.StartsWith("poi:"))) { var y = L.Poi(r.name.Substring(4)); Console.WriteLine("    " + r.name + " yard " + y.pos.y + " r " + y.radius + ": " + string.Join(" ", r.path.Select((q, i) => $"{Flat(q - y.pos).magnitude:F0}m:{r.profile[i]:F1}/{w.TerrainY(q) - w.BaseY:F1}"))); }
         T.Check($"{N}: the ground is flat under every road (within 0.6 m of its profile)", lump < 0.6f, lump + " " + lumpAt);
         var through = L.Roads.Where(r => !r.inCore && !r.ferry && !r.name.StartsWith("poi:")).SelectMany(r => r.path.Select(q => new { r, q })).SelectMany(x => L.Pois.Where(p => p.kind != PoiKind.Farm && Flat(p.pos - x.q).magnitude < p.radius + x.r.width * 0.5f).Select(p => x.r.name + " through " + p.id)).Distinct().ToList();
         T.Check($"{N}: no through road runs over a place", through.Count == 0, string.Join(", ", through));
