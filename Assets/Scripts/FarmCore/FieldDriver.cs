@@ -21,22 +21,16 @@ public class FieldCourse
         c.half = (c.turned ? f.width : f.depth) * 0.5f;
         float eff = Mathf.Max(0.8f, width - 0.3f);
         int n = Mathf.Max(1, Mathf.CeilToInt(across / eff - 0.02f));
-        for (int k = 0; k < n; k++)
+        float x0 = n == 1 ? 0f : -across * 0.5f + width * 0.5f, step = n == 1 ? 1f : (across - width) / (n - 1);
+        var wanted = new bool[n];   // every cell with work left belongs to the line nearest to it
+        for (int i = 0; i < f.Cells; i++)
         {
-            float x = n == 1 ? 0f : Mathf.Lerp(-across * 0.5f + width * 0.5f, across * 0.5f - width * 0.5f, k / (float)(n - 1));
-            if (needs == null || c.AnyIn(x, width, needs)) c.offsets.Add(x);
+            if (needs != null && !needs(i)) continue;
+            Vector3 l = f.LocalCellCenter(i);
+            wanted[n == 1 ? 0 : Mathf.Clamp(Mathf.RoundToInt(((c.turned ? l.z : l.x) - x0) / step), 0, n - 1)] = true;
         }
+        for (int k = 0; k < n; k++) if (wanted[k]) c.offsets.Add(x0 + k * step);
         return c;
-    }
-
-    private bool AnyIn(float x, float width, System.Func<int, bool> needs)
-    {
-        for (int i = 0; i < field.Cells; i++)
-        {
-            Vector3 l = field.LocalCellCenter(i);
-            if (Mathf.Abs((turned ? l.z : l.x) - x) <= width * 0.5f + 0.2f && needs(i)) return true;
-        }
-        return false;
     }
 
     public Vector3 World(float across, float along) => field.center + field.Rotation * (turned ? new Vector3(along, 0f, across) : new Vector3(across, 0f, along));

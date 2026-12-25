@@ -187,7 +187,8 @@ public static class GrainFlow
     {
         if (Vehicle.Current is CombineVehicle) return Vehicle.Current;
         var t = Tractor.Instance;
-        return t != null && (t.ActiveImplement == Implement.Harvester || CombineVehicle.Last == null) ? (Vehicle)t : CombineVehicle.Last;
+        if (t != null && t.ActiveImplement == Implement.Harvester && (Vehicle.Current == t || t.AutoPilot != null)) CombineVehicle.Forget();   // the tractor's harvester works now
+        return CombineVehicle.Last != null ? CombineVehicle.Last : (Vehicle)t;
     }
 
     /// <summary>Grain is running over right now.</summary>

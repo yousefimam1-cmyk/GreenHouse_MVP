@@ -243,7 +243,7 @@ static class DepthTests
 
         // the combine left standing at the field pours into the truck you bring, then the mill takes the load
         var parked = CatalogueVehicle.Create(VehicleCatalogue.Find("combine"), "test_pour", f.center + new Vector3(40f, 0f, 0f), 0f) as CombineVehicle;
-        t.Attach(Implement.None); T.SetProp(typeof(CombineVehicle), "Last", parked, true);
+        t.Detach(); T.SetProp(typeof(CombineVehicle), "Last", parked, true);
         ff.Tank.crop = "wheat"; ff.Tank.kg = 60f; truck.ClearCargo(); truck.RescueTo(parked.transform.position + new Vector3(4f, 0f, 0f), 0f);
         T.SetProp(typeof(Vehicle), "Current", truck, true);
         bool early = parked.PipeReady; TickUntil(8f, () => ff.Tank.kg <= 0.01f);

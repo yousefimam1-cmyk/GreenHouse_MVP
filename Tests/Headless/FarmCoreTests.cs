@@ -553,6 +553,8 @@ static class FarmCoreTests
         foreach (var f in new[] { fresh }) { f.ResetSoil(FcData.CurrentRegion); }
         int units = 0; Action<Implement> count = i => { if (i == Implement.Plow) units++; };
         GameEvents.TractorWorked += count;
+        if (tractor.ActiveImplement != Implement.Plow) tractor.Attach(Implement.Plow);   // another section may have left it raised
+        if (!tractor.ImplementLowered) tractor.ToggleLower();
         T.SetProp(tractor, "Speed", 3f);
         for (float x = -4f; x <= 4f; x += 2.4f)
         {

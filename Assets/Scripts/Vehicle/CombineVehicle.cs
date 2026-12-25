@@ -18,6 +18,7 @@ public class CombineVehicle : CatalogueVehicle
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetLast() => Last = null;
+    public static void Forget() => Last = null;
 
     private struct Part { public Transform t; public Quaternion rot; public Vector3 pos; }
     private Part feeder, reel, reelArms, auger, knife, chopper, screen, pipe, fill;
