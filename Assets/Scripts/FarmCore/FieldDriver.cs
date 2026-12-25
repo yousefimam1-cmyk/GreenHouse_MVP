@@ -60,7 +60,7 @@ public class FieldDriver : MonoBehaviour
     public const float LineSpeed = 3.0f, TurnSpeed = 1.9f, BackSpeed = 1.6f;
     private const string Key = "mazraa.fc.driver";
 
-    public enum Step { Approach, Line, Back, Wait }
+    public enum Step { Approach, Line, Back, Wait, Free }
 
     public FarmField Field { get; private set; }
     public FieldTool Tool { get; private set; }
@@ -76,6 +76,7 @@ public class FieldDriver : MonoBehaviour
     private Tractor tractor;
     private FieldCourse course;
     private int line, dir = 1, sweeps, tries;
+    private float stuckSoon;
     private float owed, stuck, waitTimer, stepTime;
     private bool subscribed;
     private readonly HashSet<FieldTool> did = new HashSet<FieldTool>();   // "everything it needs": each job once, never round and round
@@ -220,7 +221,7 @@ public class FieldDriver : MonoBehaviour
         return true;
     }
 
-    private void Go(Step s) { Now = s; stepTime = 0f; stuck = 0f; }
+    private void Go(Step s) { Now = s; stepTime = 0f; stuck = 0f; aheadAt = -1f; }
 
     // ------------------------------------------------------------------ driving (every physics step)
 
@@ -274,12 +275,20 @@ public class FieldDriver : MonoBehaviour
                 want = -BackSpeed;
                 if (z < edge - 0.8f) Go(Step.Line);
                 break;
+            case Step.Free:   // something was in the way: back off a little and try again
+                o.steer = SteerTo(v.Yaw, heading, e, true);
+                want = -BackSpeed;
+                if (stepTime > 2.4f) { stuckSoon = 30f; Go(Step.Line); }
+                break;
             default:          // Line
                 o.steer = SteerTo(v.Yaw, heading, e, false);
                 want = Mathf.Min(LineSpeed, FarmTools.MaxSpeed(tractor.ActiveImplement) * 0.95f);
                 bool over = z > edge && z < course.half + hitch + 0.4f;
-                tractor.SetLowered(over);
-                if (over) Work(v);
+                bool needed = over && Ahead(v);                 // finished ground is crossed with the tool up, and quicker
+                if (over && !needed) want = Mathf.Min(4.5f, want + 1.5f);
+                want = Mathf.Min(want, Mathf.Max(1.2f, (course.half + hitch + 0.4f - z) * 0.9f));   // ease off before the turn
+                tractor.SetLowered(needed);
+                if (needed) Work(v);
                 if (z >= course.half + hitch + 0.4f) { tractor.SetLowered(false); FarmTools.ResetPass(tractor); NextLine(); }
                 break;
         }
@@ -287,6 +296,8 @@ public class FieldDriver : MonoBehaviour
         o.throttle = Mathf.Clamp((want - v.Speed) * 1.4f, -1f, 1f);
         // held by a fence, a car, a steep edge: put it at the start of the line (what a driver does by getting out and looking)
         stuck = Mathf.Abs(v.Speed) < 0.25f ? stuck + dt : 0f;
+        if (stuckSoon > 0f) stuckSoon -= dt;
+        if (Now == Step.Line && stuck > 1.5f && stuckSoon <= 0f) { tractor.SetLowered(false); FarmTools.ResetPass(tractor); Go(Step.Free); return o; }
         if (stuck > 4f || (Now != Step.Line && stepTime > 40f) || stepTime > 40f + course.half * 2f)
         {
             Rescues++; tries++;
@@ -299,6 +310,22 @@ public class FieldDriver : MonoBehaviour
             Go(Step.Line);
         }
         return o;
+    }
+
+    private static readonly List<int> strip = new List<int>();
+    private float aheadAt; private bool ahead;
+
+    /// <summary>Is there still work under the tool or just before it? (asked five times a second)</summary>
+    private bool Ahead(Vehicle v)
+    {
+        if (stepTime - aheadAt < 0.2f && stepTime >= aheadAt) return ahead;
+        aheadAt = stepTime;
+        strip.Clear();
+        Vector3 at = tractor.HitchPoint, dirNow = v.transform.forward;
+        FieldWork.CellsInStrip(Field, at - dirNow * 0.8f, at + dirNow * 1.4f, FarmTools.Width(tractor.ActiveImplement), strip);
+        var product = Product;
+        for (int i = 0; i < strip.Count; i++) if (FieldWork.Needs(Field, strip[i], Tool, product)) return ahead = true;
+        return ahead = strip.Count == 0;
     }
 
     private void Work(Vehicle v)
