@@ -299,6 +299,7 @@ public class HdrpLook : MonoBehaviour
     {
         if (exposure != null) { exposure.mode.Override(ExposureMode.Fixed); exposure.fixedExposure.Override(TargetExposureEV); }
         if (indirect != null) indirect.indirectDiffuseLightingMultiplier.Override(TargetAmbient);
+        if (clouds != null) clouds.sunLightDimmer.Override(Mathf.Lerp(0.6f, 2.2f, Mathf.Clamp01(CurrentSun() / Mathf.Max(1e-4f, SunReference) * 1.4f - 0.15f)));   // white by day, dim grey under the moon
         SyncSky();
     }
 
