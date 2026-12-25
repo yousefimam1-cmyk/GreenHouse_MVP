@@ -245,6 +245,11 @@ static class FrontEndTests
         T.Check("Career: cards carry the map's flag colour", Menu.List.Rows[0].accent().Equals(GameMenu.FlagColor("nile_delta")) && Menu.List.Rows[1].accent().Equals(GameMenu.FlagColor("najd")));
         Pad(pad.dpad.down);
         FakeEngine.Run(0.3f);
+        int keySel = Menu.List.Selected; var restMouse = Mouse.current; Mouse.current = new Mouse(); Mouse.current.position.value = new Vector2(960f, 540f);
+        var careerRows = Menu.List.Rows; Pad(pad.dpad.up); int padSel = Menu.List.Selected; careerRows[2].button.OnPointerEnter(null);
+        bool rested = Menu.List.Selected == padSel; Mouse.current.position.value = new Vector2(900f, 500f); careerRows[2].button.OnPointerEnter(null);
+        T.Check("A resting mouse leaves the choice alone, a moving one takes it", rested && Menu.List.Selected == 2, padSel + " " + Menu.List.Selected);
+        Pad(pad.dpad.up); while (Menu.List.Selected != keySel) Pad(pad.dpad.up); Mouse.current = restMouse;
         T.Check("Career: no second panel beside the cards", Scene.InfoText == "", Scene.InfoText);
 
         // ---- delete with confirmation (slot 3)

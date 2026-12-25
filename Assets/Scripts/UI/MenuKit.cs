@@ -200,9 +200,14 @@ public class MenuList
         footer.textWrappingMode = TextWrappingModes.NoWrap;
     }
 
+    /// <summary>A page that opens or scrolls under a mouse nobody touches must not move the choice of a keyboard or controller.</summary>
+    private Vector2 restingPointer;
+    private static Vector2 Pointer() => UnityEngine.InputSystem.Mouse.current != null ? UnityEngine.InputSystem.Mouse.current.position.ReadValue() : Vector2.zero;
+    private bool PointerMoved() { Vector2 p = Pointer(); return Mathf.Abs(p.x - restingPointer.x) + Mathf.Abs(p.y - restingPointer.y) > 2f; }
+
     public void Show(Func<string> titleText, List<MenuRow> newRows, Func<string> footerText, int select = 0)
     {
-        this.titleText = titleText; this.footerText = footerText;
+        this.titleText = titleText; this.footerText = footerText; restingPointer = Pointer();
         foreach (var r in rows) if (r.rt != null) UnityEngine.Object.Destroy(r.rt.gameObject);
         rows.Clear();
         rows.AddRange(newRows);
@@ -219,7 +224,7 @@ public class MenuList
     {
         int index = rows.IndexOf(r);
         r.button = MenuKit.Button(list, "Row " + index, () => { Selected = rows.IndexOf(r); if (r.IsEnabled && r.confirm != null) r.confirm(); Refresh(); }, out r.bg);
-        r.button.onHover = () => { int i = rows.IndexOf(r); if (i >= 0 && i != Selected && r.IsEnabled) { Selected = i; Refresh(); } };
+        r.button.onHover = () => { int i = rows.IndexOf(r); if (PointerMoved() && i >= 0 && i != Selected && r.IsEnabled) { Selected = i; Refresh(); } };
         r.rt = (RectTransform)r.button.transform;
         r.rt.gameObject.AddComponent<LayoutElement>().minHeight = TouchUi.RowHeight(r.height > 0f ? r.height : r.item != null ? 128f : r.label != null && r.label().Contains("\n") ? 96f : 66f);   // two-line rows (map / start choice)
         if (r.accent != null)
@@ -378,6 +383,7 @@ public class MenuList
 
     private void Move(int dir)
     {
+        restingPointer = Pointer();
         if (rows.Count == 0) return;
         for (int n = 0; n < rows.Count; n++)
         {
@@ -394,7 +400,7 @@ public class MenuList
         if (Columns > 1)
         {   // tiles: all four directions
             int to = Selected + v * columns + h * (Loc.IsArabic ? -1 : 1);
-            if ((v != 0 || h != 0) && to >= 0 && to < rows.Count && rows[to].IsEnabled) { Selected = to; UiSounds.Play("ui_move"); Refresh(); return true; }
+            if ((v != 0 || h != 0) && to >= 0 && to < rows.Count && rows[to].IsEnabled) { Selected = to; restingPointer = Pointer(); UiSounds.Play("ui_move"); Refresh(); return true; }
             if (v != 0 || h != 0) return false;
         }
         if (v != 0) { Move(v); UiSounds.Play("ui_move"); Refresh(); return true; }

@@ -114,7 +114,7 @@ public class MainMenuScene : MonoBehaviour
         bar.anchorMin = new Vector2(0f, 0f); bar.anchorMax = new Vector2(0f, 1f); bar.pivot = new Vector2(0f, 0.5f);
         bar.offsetMin = new Vector2(UiTheme.ShadowInset + 10f, UiTheme.ShadowInset + 16f); bar.offsetMax = new Vector2(UiTheme.ShadowInset + 14f, -UiTheme.ShadowInset - 16f);
         dlcBar = Img(bar, GameMenu.FlagColor("nile_delta"));
-        infoBg = Panel("Info", new Vector2(-64f, -170f), new Vector2(540f, 500f), out info, UiTheme.Body + 1f);
+        infoBg = Panel("Info", new Vector2(-64f, -170f), new Vector2(540f, 240f), out info, UiTheme.Body + 1f);
         // Pause menu: live farm overview on the right.
         overviewBg = Panel("Farm Overview", new Vector2(-64f, -170f), new Vector2(540f, 580f), out overview, UiTheme.Body + 1f);
         foreach (var t in new[] { brand, tagline, version, prompt }) Brand(t);

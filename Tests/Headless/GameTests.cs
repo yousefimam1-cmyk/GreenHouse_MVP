@@ -1150,7 +1150,7 @@ static class Program
         EconomyManager.Instance.AddMoney(15000);
         T.Check("Money achievement unlocks with a toast", AchievementManager.IsUnlocked("money_10k") && unlocked == "money_10k");
         GameEvents.RaiseCustom("catchFish"); GameEvents.RaiseCustom("catchFish");
-        T.Check("Progress achievements count up", Math.Abs(AchievementManager.Progress("fish_20") - 2f) < 0.01f && AchievementManager.Line(AchievementManager.Find("fish_20")).Contains("2 / 20"));
+        T.Check("Progress achievements count up", Math.Abs(AchievementManager.Progress("fish_20") - 2f) < 0.01f && AchievementManager.State(AchievementManager.Find("fish_20")).Contains("2 / 20"));
         gmenu.StartCareer("najd", Career.Start.NewFarmer, Career.Economy.Normal);
         T.Check("Achievements survive a new game", AchievementManager.IsUnlocked("money_10k"));
         gmenu.Open(GameMenu.Mode.Main);
