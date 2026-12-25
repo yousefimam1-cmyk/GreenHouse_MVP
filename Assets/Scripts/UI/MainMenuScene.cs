@@ -54,10 +54,31 @@ public class MainMenuScene : MonoBehaviour
         Loc.OnLanguageChanged += Refresh;
     }
 
+    private RawImage[] boot; private float bootAge, bootFade = 1f;
+    /// <summary>The first seconds after the start: the painted farm, until the real sky is lit (it used to be a flat grey picture).</summary>
+    private void BootArt()
+    {
+        if (HdrpLook.SkyReady || PauseView) return;
+        var layers = new[] { "sky", "far", "mid", "fg" }; boot = new RawImage[layers.Length];
+        for (int i = 0; i < layers.Length; i++)
+        {
+            var r = MenuKit.Rect("Boot Art " + i, canvas.transform, typeof(RawImage)); r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero;
+            boot[i] = r.GetComponent<RawImage>(); boot[i].raycastTarget = false; boot[i].texture = Resources.Load<Texture2D>("Branding/Loading/" + "najd_" + layers[i]); boot[i].enabled = boot[i].texture != null;
+        }
+    }
+    private void TickBoot(float dt)
+    {
+        if (boot == null) return;
+        bootAge += dt; if (!HdrpLook.SkyReady && bootAge < 8f) return;
+        bootFade -= dt / 0.6f; foreach (var b in boot) if (b != null) b.color = new Color(1f, 1f, 1f, Mathf.Clamp01(bootFade));
+        if (bootFade <= 0f) { foreach (var b in boot) if (b != null) Destroy(b.gameObject); boot = null; }
+    }
+
     private void Build()
     {
         canvas = MenuKit.Canvas("Main Menu Scene UI", transform, 89);   // under the menu (90): its scrim used to lie over the rows and dim them
 
+        BootArt();
         // Backdrop over the moving farm: one flat dark column behind the menu (no gradients) and a thin status bar.
         leftShade = MenuKit.Rect("Left Shade", canvas.transform, typeof(Image));
         leftShade.anchorMin = new Vector2(0f, 0f); leftShade.anchorMax = new Vector2(0f, 1f); leftShade.pivot = new Vector2(0f, 0.5f);
@@ -167,7 +188,7 @@ public class MainMenuScene : MonoBehaviour
 
         var screen = gm != null ? gm.Front : GameMenu.FrontScreen.Main;
         if (screen != Layout) { Layout = screen; ApplyLayout(); Refresh(); }
-        float dt = Time.unscaledDeltaTime;
+        float dt = Time.unscaledDeltaTime; TickBoot(dt);
         tipTimer -= dt;
         if (tipTimer <= 0f) { tipTimer = TipSeconds; tipIndex = (tipIndex + 1) % LoadingScreen.Tips.Length; textTimer = 0f; }
         textTimer -= dt;
@@ -260,8 +281,8 @@ public class MainMenuScene : MonoBehaviour
         brand.fontSize = title ? 120 : 76;
         brand.alignment = title ? TextAlignmentOptions.Center : TextAlignmentOptions.Left;
         var trt = tagline.rectTransform;
-        trt.anchorMin = trt.anchorMax = trt.pivot = title ? new Vector2(0.5f, 0.38f) : new Vector2(0f, 1f);
-        trt.anchoredPosition = title ? Vector2.zero : new Vector2(68f, -140f);
+        trt.anchorMin = trt.anchorMax = title ? new Vector2(0.5f, 0.62f) : new Vector2(0f, 1f); trt.pivot = title ? new Vector2(0.5f, 1f) : new Vector2(0f, 1f);
+        trt.anchoredPosition = title ? new Vector2(0f, -0.62f * lr.sizeDelta.y - 14f) : new Vector2(68f, -140f);   // just under the logo (its pivot is 0.62 up), also on a wide phone
         tagline.alignment = title ? TextAlignmentOptions.Center : TextAlignmentOptions.Left;
         tipTimer = TipSeconds;
     }
@@ -331,7 +352,7 @@ public class MainMenuScene : MonoBehaviour
             if (logoTex != null)
             {
                 float k = Mathf.Min((LogoCentered ? 820f : 460f) / Mathf.Max(1, logoTex.width), (LogoCentered ? 330f : 118f) / Mathf.Max(1, logoTex.height));
-                logo.rectTransform.sizeDelta = new Vector2(logoTex.width * k, logoTex.height * k);
+                logo.rectTransform.sizeDelta = new Vector2(logoTex.width * k, logoTex.height * k); if (LogoCentered) tagline.rectTransform.anchoredPosition = new Vector2(0f, -0.62f * logoTex.height * k - 14f);
             }
         }
         brand.enabled = logoTex == null;
@@ -383,7 +404,7 @@ public class MainMenuScene : MonoBehaviour
     public static string DlcCardText()
     {
         bool owned = Dlc.Owns("nile_delta");
-        return "<b>" + Loc.T("Egypt: Nile Delta DLC") + "</b>   <size=80%>" + (owned ? "<color=#7CCB6B>" + Loc.T("Owned") + "</color>" : "<color=#FFB070>" + Loc.T("Not owned") + "</color>")
+        return "<b>" + Loc.T(Dlc.AllMapsFree ? "Egypt: Nile Delta" : "Egypt: Nile Delta DLC") + "</b>   <size=80%>" + (Dlc.AllMapsFree ? "<color=#7CCB6B>" + Loc.T("In the game") + "</color>" : owned ? "<color=#7CCB6B>" + Loc.T("Owned") + "</color>" : "<color=#FFB070>" + Loc.T("Not owned") + "</color>")
              + "</size>\n<size=85%><color=#FFFFFFCC>" + Loc.T("Rice, cotton and berseem on the canals of the Delta, with its own story.") + "</color></size>";
     }
 
@@ -399,7 +420,7 @@ public class MainMenuScene : MonoBehaviour
         if (!SaveSlots.Info(slot, out s))
         {
             sb.Append("<b><color=#F5F2EB>").Append(Loc.Display(Loc.Raw("Farm") + " " + slot)).Append("</color></b>\n\n").Append(Loc.T("Empty slot - start a new farm")).Append("\n\n")
-              .Append("<size=90%>").Append(Loc.T("Campaign, free play or a challenge, on any map you own.")).Append("</size>");
+              .Append("<size=90%>").Append(Loc.T("Campaign, free play or a challenge, on any map.")).Append("</size>");
             return sb.ToString();
         }
         var map = s.Map;

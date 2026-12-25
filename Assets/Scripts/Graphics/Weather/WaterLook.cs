@@ -39,7 +39,7 @@ public static class WaterLook
     }
 
     /// <summary>Set a copy of the water material up as still water (reservoir, fish tanks): no flow, no foam.</summary>
-    public static void Still(Material m) { m.SetFloat("_Mode", 0f); m.SetFloat("_Foam", 0f); m.SetFloat("_Ripple", 0.3f); m.SetFloat("_Clarity", 0.5f); m.renderQueue = 2970; }
+    public static void Still(Material m) { m.SetFloat("_Mode", 0f); m.SetFloat("_Foam", 0f); m.SetFloat("_Ripple", 0.5f); m.SetFloat("_Clarity", 0.5f); m.renderQueue = 2970; }
 
     public static Material PuddleMaterial()
     {

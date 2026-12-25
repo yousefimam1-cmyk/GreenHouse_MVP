@@ -97,8 +97,9 @@
    "ar": "اختر خانة: مزرعة محفوظة لتحميلها أو حذفها، أو خانة فارغة لبدء مزرعة جديدة"
   },
   {
-   "en": "Campaign, free play or a challenge, on any map you own.",
-   "ar": "حملة أو لعب حر أو تحدٍّ، على أي خريطة تملكها"
+   "en": "Campaign, free play or a challenge, on any map.",
+   "ar": "حملة أو لعب حر أو تحدي، على أي خريطة",
+   "eg": "حملة أو لعب حر أو تحدي، على أي خريطة"
   },
   {
    "en": "Connect",
@@ -119,6 +120,21 @@
   {
    "en": "Economy",
    "ar": "الاقتصاد"
+  },
+  {
+   "en": "Egypt: Nile Delta",
+   "ar": "مصر: دلتا النيل",
+   "eg": "مصر: دلتا النيل"
+  },
+  {
+   "en": "In the game",
+   "ar": "موجودة في اللعبة",
+   "eg": "موجودة في اللعبة"
+  },
+  {
+   "en": "Mazraa is already running. Close the other window first.",
+   "ar": "اللعبة شغالة عندك، سكّر النافذة الثانية أول",
+   "eg": "اللعبة شغالة عندك، اقفل الشباك التاني الأول"
   },
   {
    "en": "Egypt: Nile Delta DLC",

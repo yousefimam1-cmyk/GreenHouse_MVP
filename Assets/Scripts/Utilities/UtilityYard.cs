@@ -64,7 +64,7 @@ public class UtilityYard : MonoBehaviour
         if (tankWater != null)
         {
             float f = m.StorageCapacity > 0f ? Mathf.Clamp01(m.Stored / m.StorageCapacity) : 0f;
-            tankWater.localScale = new Vector3(tankWater.localScale.x, Mathf.Max(0.02f, Mathf.Round(f * 10f) / 10f * 2.4f), tankWater.localScale.z);
+            tankWater.localScale = new Vector3(tankWater.localScale.x, Mathf.Max(0.02f, Mathf.Round(f * 10f) / 10f * 1.12f), tankWater.localScale.z);
             tankWater.localPosition = new Vector3(tankWater.localPosition.x, 0.15f + tankWater.localScale.y * 0.5f, tankWater.localPosition.z);
         }
     }
@@ -168,7 +168,18 @@ public class UtilityYard : MonoBehaviour
         // Ground reservoir (always) + bought tanks
         var res = Item("Water Reservoir", new Vector3(0, 0, 6f), UtilityPartKind.Tank, "Water tank", new Vector3(3f + 3.5f * m.Tanks, 2.6f, 3f));
         Build.Part(PrimitiveType.Cube, res, new Vector3(0, 0.15f, 0), new Vector3(3f, 0.3f, 3f), concrete, "Reservoir");
-        var w = Build.Part(PrimitiveType.Cube, res, new Vector3(0, 0.3f, 0), new Vector3(2.6f, 0.1f, 2.6f), waterMat, "Water");
+        // an open tank with walls round the water (it was a bare blue block of water before)
+        var wall = WorldPlaces.Concrete; var cap = WorldPlaces.Dye(LookMat.Concrete, 0.72f, 0.68f, 0.6f);
+        foreach (float k in new[] { -1f, 1f })
+        {
+            Build.Part(PrimitiveType.Cube, res, new Vector3(k * 1.41f, 0.8f, 0f), new Vector3(0.18f, 1.3f, 3f), wall, "Wall"); Build.Part(PrimitiveType.Cube, res, new Vector3(0f, 0.8f, k * 1.41f), new Vector3(2.64f, 1.3f, 0.18f), wall, "Wall");
+            Build.Part(PrimitiveType.Cube, res, new Vector3(k * 1.41f, 1.49f, 0f), new Vector3(0.28f, 0.09f, 3.1f), cap, "Coping"); Build.Part(PrimitiveType.Cube, res, new Vector3(0f, 1.49f, k * 1.41f), new Vector3(2.54f, 0.09f, 0.28f), cap, "Coping");
+        }
+        Build.Part(PrimitiveType.Cylinder, res, new Vector3(1.0f, 1.05f, -1.62f), new Vector3(0.1f, 0.85f, 0.1f), steel, "Inlet"); Build.Part(PrimitiveType.Cylinder, res, new Vector3(1.0f, 1.88f, -1.3f), new Vector3(0.1f, 0.36f, 0.1f), steel, "Inlet", new Vector3(90f, 0f, 0f));
+        foreach (float k in new[] { -0.9f, -0.5f }) Build.Part(PrimitiveType.Cube, res, new Vector3(k, 0.85f, -1.58f), new Vector3(0.05f, 1.5f, 0.05f), steel, "Ladder");
+        for (int i = 0; i < 4; i++) Build.Part(PrimitiveType.Cube, res, new Vector3(-0.7f, 0.4f + i * 0.33f, -1.58f), new Vector3(0.4f, 0.04f, 0.04f), steel, "Rung");
+        var still = WaterLook.Channel(); if (still != null) { still = new Material(still) { name = "Tank water" }; WaterLook.Still(still); }
+        var w = Build.Part(PrimitiveType.Cube, res, new Vector3(0, 0.3f, 0), new Vector3(2.66f, 0.1f, 2.66f), still != null ? still : waterMat, "Water");
         tankWater = w.transform;
         for (int i = 0; i < m.Tanks; i++)
         {
@@ -179,7 +190,7 @@ public class UtilityYard : MonoBehaviour
                 Build.Part(PrimitiveType.Cylinder, tk, new Vector3(0, 2.65f, 0), new Vector3(3.1f, 0.05f, 3.1f), Build.Mat(new Color(0.2f, 0.45f, 0.75f), 0.4f), "Lid");
             }
         }
-        Build.Label(res, new Vector3(0, 3.6f, 0), "Water tank", 2f, Color.white);
+        Build.Label(res, new Vector3(0, 2.6f, 0), "Water tank", 2f, Color.white);
 
         if (m.Tse)
         {

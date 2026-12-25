@@ -346,7 +346,7 @@ public partial class SladePlaytest
         {
             bool away = false; float t0 = Time.realtimeSinceStartup; while (ReadPost("thawed") == null && Time.realtimeSinceStartup - t0 < 300f) { if (Mpm.AwayNames.Count > 0 || Friend == null) away = true; yield return null; } Expect(away, "the host never noticed that the guest was gone"); Need(ReadPost("thawed") != null, "the guest did not come back"); EconomyManager.Instance.AddMoney(11); yield return Until(() => Mpm.Players.Count == 2, 30f, "the guest in the list");
         }
-        yield return Same("thawed", 60f); yield return LookAtFriend(me + "_after_reconnect");
+        yield return Same("thawed", 60f); yield return Until(() => Friend != null, 60f, "the friend being back"); yield return LookAtFriend(me + "_after_reconnect");
     }
     /// <summary>coop.sh drops every packet between the two games for 40 s: both run on, neither hears the other.</summary>
     private IEnumerator CutBody()

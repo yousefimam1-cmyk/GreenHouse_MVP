@@ -71,6 +71,7 @@ public class TownWalker : MonoBehaviour
         if (citizen.moving) { actor.Play("walking", "walk", "run"); if (actor.Person != null) actor.Person.Pace(citizen.speed); }
         else if (citizen.Sitting) actor.Play("sit", "idle");
         else if (look > 0.6f && Time.time - greetAt < 1.6f) actor.Play("emote-yes", "interact-right", "idle");
+        else if (citizen.act == NpcSim.Act.Work && (Time.time + citizen.id * 1.7f) % 9f < 2f) actor.Play("interact-right", "idle");   // hands busy at the stall
         else actor.Play("idle");
     }
 }

@@ -515,6 +515,8 @@ public class Minimap : MonoBehaviour
             {
                 Vector2 at = ToMap(p.pos, Center, 0f, k) + new Vector2(0f, -20f);
                 if (Mathf.Abs(at.x) > half - 60f || Mathf.Abs(at.y) > half - 14f) continue;
+                float reach = Loc.Display(Loc.Pick(p.nameEn, p.nameAr)).Length * 4f + 12f;
+                if (OnIcon(at, reach)) { at.y += 40f; if (OnIcon(at, reach)) continue; }   // above its dot when a lettered dot stands under it
                 bool crowded = false;   // two names on each other are no names: the first one stays
                 for (int i = 0; i < used && !crowded; i++)
                 {
@@ -538,6 +540,17 @@ public class Minimap : MonoBehaviour
                 t.gameObject.SetActive(true);
             }
         for (int i = used; i < names.Count; i++) names[i].gameObject.SetActive(false);
+    }
+
+    /// <summary>Is a dot of the big map (not a name) under a line of text at this place?</summary>
+    private bool OnIcon(Vector2 at, float reach)
+    {
+        for (int i = 0; i < fullIcons.childCount; i++)
+        {
+            var c = fullIcons.GetChild(i) as RectTransform; if (c == null || !c.gameObject.activeSelf || c.childCount == 0) continue;   // only lettered dots
+            Vector2 q = c.anchoredPosition; if (Mathf.Abs(q.x - at.x) < reach && Mathf.Abs(q.y - at.y) < 19f) return true;
+        }
+        return false;
     }
 
     /// <summary>GPS route (GpsRoute) as dots every ~9 px along the polyline, clipped to the map.</summary>

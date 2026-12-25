@@ -24,6 +24,7 @@ public class NpcSim
         /// <summary>Indoors (home, mosque): not on the street.</summary>
         public bool Hidden { get; internal set; }
         public bool Sitting { get; internal set; }
+        internal int stop = -1; internal Act stopAct; internal bool round; internal float dwell;
     }
 
     private readonly List<Vector3> nodes = new List<Vector3>();
@@ -31,6 +32,8 @@ public class NpcSim
     public readonly List<Place> Places = new List<Place>();
     public readonly List<Citizen> People = new List<Citizen>();
     public int Nodes => nodes.Count;
+    // people on errands do not stand at one door for hours: they look, wait a little and walk on to the next one
+    private List<int> rounds;
     private readonly System.Random rnd;
 
     /// <summary>Lanes given as points and the ones that can see each other (villages).</summary>
@@ -120,6 +123,7 @@ public class NpcSim
     /// <summary>Fill the town: a worker for every work place, the rest with errands, cafe evenings and strolls.</summary>
     public void Settle(int count, List<int> homes, List<int> works, List<int> errands, List<int> seats, int mosque, int nightOwls = 4)
     {
+        rounds = nightOwls > 0 && errands.Count > 2 ? errands : null;
         for (int i = 0; i < count; i++)
         {
             var c = new Citizen { id = i, female = i % 3 == 1, worker = i < works.Count, speed = 1.15f + (float)rnd.NextDouble() * 0.35f };
@@ -157,12 +161,27 @@ public class NpcSim
         foreach (var c in People)
         {
             var d = Friday(day) ? c.friday : c.day; var s = d[Slot(d, hour)];
+            c.stop = s.place; c.stopAct = s.act; c.round = false;
             c.goal = c.at = s.place; c.act = s.act; c.path.Clear(); c.moving = false; Arrive(c, false);
+            if (Rounds(c) && c.id % 3 != 0) { Next(c); if (c.moving && c.path.Count > 2) { c.leg = 1 + rnd.Next(c.path.Count - 2); c.pos = c.path[c.leg - 1]; } }   // somebody is on the way already
         }
+    }
+
+    private bool Rounds(Citizen c) => rounds != null && (c.act == Act.Errand || c.act == Act.Stroll);
+    private void Next(Citizen c)
+    {
+        int to = c.at; float best = float.MaxValue; c.dwell = 4f;
+        for (int i = 0; i < 4; i++)
+        {   // the nearest of a few: people do their shopping in one corner
+            int r = rounds[rnd.Next(rounds.Count)]; float d = r == c.at ? float.MaxValue : (Places[r].p - c.pos).sqrMagnitude; if (d < best) { best = d; to = r; }
+        }
+        if (to == c.at || !Route(c.pos, Places[c.at].node, to, c.path)) return;
+        c.goal = to; c.leg = 0; c.moving = c.round = true; c.Hidden = c.Sitting = false;
     }
 
     private void Arrive(Citizen c, bool count)
     {
+        c.dwell = 5f + 14f * (float)rnd.NextDouble();
         var p = Places[c.goal]; c.at = c.goal; c.moving = false; c.pos = p.p; if (!p.inside && c.act != Act.Errand) c.pos += Quaternion.Euler(0f, p.yaw, 0f) * new Vector3((c.id % 3 - 1) * 0.55f * (p.sit ? 0f : 1f), 0f, 0f);
         c.yaw = p.yaw; c.Hidden = p.inside; c.Sitting = p.sit; if (count) c.reached++;
     }
@@ -173,9 +192,10 @@ public class NpcSim
         foreach (var c in People)
         {
             var d = Friday(day) ? c.friday : c.day; var s = d[Slot(d, hour)];
-            if (s.place != c.goal || s.act != c.act)
+            if (s.place != c.stop || s.act != c.stopAct)
             {
-                if (c.moving) c.missed++;
+                if (c.moving && !c.round) c.missed++;
+                c.stop = s.place; c.stopAct = s.act; c.round = false;
                 c.act = s.act; c.goal = s.place;
                 if (c.goal != c.at || c.moving)
                 {
@@ -183,15 +203,16 @@ public class NpcSim
                     if (Route(from, n, c.goal, c.path)) { c.leg = 0; c.moving = true; c.Hidden = c.Sitting = false; } else Arrive(c, false);
                 }
             }
+            if (!c.moving && Rounds(c) && (c.dwell -= dt) <= 0f) Next(c);
             if (!c.moving) continue;
-            float left = c.speed * dt;
+            float left = c.speed * (c.round ? 0.95f : 1.12f) * dt;   // an appointment is walked to a little faster than the shops
             while (left > 0f && c.leg < c.path.Count)
             {
                 Vector3 to = c.path[c.leg] - c.pos; to.y = 0f; float m = to.magnitude;
                 if (m <= left) { c.pos = c.path[c.leg++]; left -= m; c.travelled += m; continue; }
                 to /= m; c.pos += to * left; c.travelled += left; c.yaw = Mathf.MoveTowardsAngle(c.yaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, 260f * dt); left = 0f;
             }
-            if (c.leg >= c.path.Count) Arrive(c, true);
+            if (c.leg >= c.path.Count) Arrive(c, !c.round);
         }
     }
 

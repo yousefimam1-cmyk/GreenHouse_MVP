@@ -485,8 +485,9 @@
    "ar": "اسأل على القطر"
   },
   {
-   "en": "Sell to the factory",
-   "ar": "بيع للمصنع"
+   "en": "Sell to the feed mill",
+   "ar": "بيع لمصنع العلف",
+   "eg": "بيع لمصنع العلف"
   },
   {
    "en": "Buy molasses feed",

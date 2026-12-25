@@ -46,7 +46,7 @@ public static class SaveSlots
     /// <summary>Write the current game into a slot (1-3).</summary>
     public static bool Save(int slot)
     {
-        if (slot < 1 || slot > Count || SaveData.InSession) return false;   // visiting a friend: their farm never goes into your slots
+        if (slot < 1 || slot > Count || SaveData.InSession || SingleInstance.IsSecondCopy) return false;   // visiting a friend: their farm never goes into your slots
         GameModes.FlushPlayTime();
         try
         {
@@ -120,7 +120,7 @@ public static class SaveSlots
     /// <summary>Delete a saved farm (Career > slot > Delete). The running game is not touched.</summary>
     public static bool Delete(int slot)
     {
-        if (!HasSlot(slot)) return false;
+        if (!HasSlot(slot) || SingleInstance.IsSecondCopy) return false;
         try { File.Delete(SlotPath(slot)); }
         catch (Exception e) { Debug.LogWarning("[SaveSlots] Could not delete slot " + slot + ": " + e.Message); return false; }
         PlayerPrefs.DeleteKey(InfoKey + slot);
@@ -145,7 +145,7 @@ public static class SaveSlots
     /// <summary>Copy a slot over the save file and re-read it (no scene change). Used by Load() and tests.</summary>
     public static bool CopySlotToSave(int slot)
     {
-        if (!HasSlot(slot)) return false;
+        if (!HasSlot(slot) || SingleInstance.IsSecondCopy) return false;
         // A damaged slot file must not be copied over the current save (that used to lose both farms).
         if (!SaveData.IsReadable(SlotPath(slot))) { Debug.LogWarning("[SaveSlots] Slot " + slot + " is damaged; not loaded."); return false; }
         try { File.Copy(SlotPath(slot), SaveData.Path, true); }

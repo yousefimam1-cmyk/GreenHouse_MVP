@@ -78,6 +78,29 @@ static class LookTests
         return r && (head == "Shemagh" ? p.Contains("shemagh") || p.Contains("ghutra") : head == "Emma" ? p.Contains("emma") : p.Contains("hijab") || p.Contains("tarha"));
     }
 
+    // trees lean, town people go round the shops, wheels leave marks
+    static void Moving()
+    {
+        float low = 99f, high = -99f, calm = 0f, jump = 0f, was = TreeSway.Lean(1f, 0f, new Vector3(40f, 0f, 10f), 0.4f);
+        for (float t = 0f; t < 120f; t += 1f / 60f) { float a = TreeSway.Lean(1f, t, new Vector3(40f, 0f, 10f), 0.4f); low = Mathf.Min(low, a); high = Mathf.Max(high, a); jump = Mathf.Max(jump, Mathf.Abs(a - was)); was = a; calm = Mathf.Max(calm, Mathf.Abs(TreeSway.Lean(0.1f, t, Vector3.zero, 0.7f))); }
+        T.Check("Trees: lean up to about 3 degrees in a gale, under 1 in a breeze, without a jerk", high > 1.5f && high < 3.6f && low > -1f && calm < 1f && jump < 0.05f, low + " to " + high + ", breeze " + calm + ", step " + jump);
+        T.Check("Trees: a small number move, none on Low", TreeSway.Max(0) == 0 && TreeSway.Max(2) <= 48 && TreeSway.Max(3) <= 80);
+
+        var town = OpenWorld.Instance != null ? OpenWorld.Instance.Town : null;
+        if (town != null && town.sim != null)
+        {
+            town.sim.CatchUp(1, 9.6f); int walking = 0, looks = 0, outside = 0; for (int i = 0; i < 240; i++) { town.sim.Step(0.25f, 1, 9.7f); if (i % 20 == 0) { looks++; walking += town.sim.People.Count(c => c.moving && !c.Hidden); outside += town.sim.Outside; } }
+            T.Check("Town: in the morning a fair part of the people on the street is walking", walking > outside * 0.25f, (walking / (float)looks).ToString("F1") + " of " + (outside / (float)looks).ToString("F1"));
+        }
+
+        var field = UnityEngine.Object.FindObjectsByType<FarmFieldObject>(FindObjectsSortMode.None).First(o => o.Field.cellSize < 1f); var was0 = (byte[])field.Field.ground.Clone();
+        for (int i = 0; i < field.Field.ground.Length; i++) field.Field.ground[i] = (byte)(i % field.Field.cols < 4 ? Ground.Ploughed : Ground.Untilled); field.Redraw(true);
+        T.Check("Field: a ploughed strip stands in ridges, open ground is flat", field.Ridges == field.Field.rows * 4, field.Ridges + " of " + field.Field.rows * 4);
+        System.Array.Copy(was0, field.Field.ground, was0.Length); field.Redraw(true);
+
+        var marks = UnityEngine.Object.FindAnyObjectByType<TyreMarks>(); T.Check("Tyre marks: on sand, soil and dirt, not on asphalt", marks != null && TyreMarks.Soft(DriveSurface.Sand) && !TyreMarks.Soft(DriveSurface.Asphalt));
+    }
+
     public static void Run()
     {
         Console.WriteLine("Graphics makeover (look materials, vegetation, grass, terrain, clothing, presets)");
@@ -89,6 +112,7 @@ static class LookTests
         int e0 = FakeEngine.Errors.Count;
         var dd = DesertDressing.Instance;
         var atmo = AtmosphereLook.Instance;
+        Moving();
         T.Check("Look: systems running (dressing, atmosphere, grass)", dd != null && atmo != null && FoliageGrass.Instance != null);
 
         // ---- materials: shipped .mat assets with their textures and the right shaders

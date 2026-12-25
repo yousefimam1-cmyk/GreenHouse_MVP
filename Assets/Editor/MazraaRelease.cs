@@ -118,6 +118,8 @@ public static class MazraaRelease
             string src = Path.Combine("installer", doc);
             if (File.Exists(src)) File.Copy(src, Path.Combine(folder, doc), true);
         }
+        foreach (var font in new[] { "Assets/Resources/Fonts/Tajawal-OFL.txt", "Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt" })   // the font licence asks to travel with the font
+            if (File.Exists(font)) File.Copy(font, Path.Combine(folder, Path.GetFileName(font)), true);
         foreach (var c in new[] { "CREDITS.md", "Assets/ThirdParty/CREDITS.md" })
             if (File.Exists(c)) { File.Copy(c, Path.Combine(folder, "CREDITS.txt"), true); break; }
 

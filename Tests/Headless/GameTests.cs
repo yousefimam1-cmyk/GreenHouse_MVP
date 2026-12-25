@@ -673,8 +673,8 @@ static class Program
         menu.List.Choose(menu.List.Rows.ToList().FindIndex(r => r.label() == UiText.T("New game")));
         EconomyManager.Instance.AddMoney(1234);
         menu.List.Choose(1); // "Yes, clear the current save"
-        T.Check("New game: map choice lists Najd and the Egypt DLC", menu.List.Rows.Count == Regions.All.Length + 1 && menu.List.Rows[0].label().Contains("Najd") && menu.List.Rows[1].label().Contains("Nile"));
-        T.Check("New game: coming-soon maps are locked", !menu.List.Rows[2].IsEnabled && menu.List.Rows[2].value() == UiText.T("Coming soon"));
+        T.Check("New game: map choice lists Najd and the Egypt DLC", menu.List.Rows.Count == 3 && menu.List.Rows[0].label().Contains("Najd") && menu.List.Rows[1].label().Contains("Nile"));
+        T.Check("New game: only finished maps, both open, no DLC or 'coming soon' label", menu.List.Rows.Take(2).All(r => r.IsEnabled && r.value() == ""));
         menu.List.Choose(0);   // Najd
         T.Check("New game: start choice (New farmer / Farm manager / From scratch)", menu.List.Rows.Count == 4 && menu.List.Rows[1].label().Contains("Farm manager"));
         menu.List.Choose(0);   // New farmer
@@ -700,7 +700,7 @@ static class Program
         FakeEngine.Run(2.5f);
         var mm = Minimap.Instance;
         T.Check("Minimap icons registered (greenhouses, plots, vehicles, stalls, pen, bay, market)", MinimapIcon.All.Count >= 15, "" + MinimapIcon.All.Count);
-        T.Check("Minimap camera renders top-down to a texture", mm.MapCamera.orthographic && mm.MapCamera.targetTexture != null && mm.MapCamera.cullingMask == ~(1 << 5) && Math.Abs(mm.MapCamera.transform.eulerAngles.x - 90f) < 0.5f);
+        T.Check("Minimap camera renders top-down to a texture", mm.MapCamera.orthographic && mm.MapCamera.targetTexture != null && mm.MapCamera.cullingMask == ~((1 << 5) | (1 << MazraaFx.Layer))   /* no UI, no weather effects on the map */ && Math.Abs(mm.MapCamera.transform.eulerAngles.x - 90f) < 0.5f);
         T.Check("Icons near the player are drawn", mm.VisibleMiniIcons > 0, "" + mm.VisibleMiniIcons);
         T.Check("Objective shown on the minimap", ObjectiveMarker.CurrentTarget != null && mm.MiniObjective.gameObject.activeSelf);
         var p = Minimap.ToMap(new Vector3(10, 0, 0), Vector3.zero, 90f, 2f);
@@ -1129,13 +1129,15 @@ static class Program
         T.Check("Hard economy sells for less than Normal", hardEarn > 0 && hardEarn < normalEarn, hardEarn + " vs " + normalEarn);
         T.Check("Najd shows SAR", Loc.Raw("SAR") == "SAR" && Regions.Current.id == "najd");
         Dlc.UnlockAllInDevBuilds = false;
+        T.Check("Free release: the Egypt map is open to everybody, unfinished maps are not", Dlc.AllMapsFree && Regions.IsPlayable(Regions.Find("nile_delta")) && !Regions.IsPlayable(Regions.Find("souss")));
+        Dlc.AllMapsFree = false;
         T.Check("Egypt DLC locked without ownership", !Dlc.Owns("nile_delta") && !Regions.IsPlayable(Regions.Find("nile_delta")));
         File.WriteAllText(Dlc.KeyFilePath, "nile_delta\n"); Dlc.Refresh();
         T.Check("Egypt DLC unlocked by a key", Dlc.Owns("nile_delta") && Regions.IsPlayable(Regions.Find("nile_delta")));
         gmenu.StartCareer("nile_delta", Career.Start.NewFarmer, Career.Economy.Normal);
         FakeEngine.Run(0.2f);
         T.Check("Egypt map: region saved, money shown in EGP", Regions.Current.id == "nile_delta" && Loc.Raw("SAR") == "EGP" && Regions.Current.market < 1f);
-        File.Delete(Dlc.KeyFilePath); Dlc.Refresh(); Dlc.UnlockAllInDevBuilds = true;
+        File.Delete(Dlc.KeyFilePath); Dlc.Refresh(); Dlc.UnlockAllInDevBuilds = Dlc.AllMapsFree = true;
         gmenu.StartCareer("jordan_valley", Career.Start.NewFarmer, Career.Economy.Normal);
         T.Check("Coming-soon map can't be chosen (stays on the default)", Regions.Current.id == "najd");
         EgyptTests.Run();   // Egypt Nile Delta DLC content pack (crops, story, events, market, look) and switching maps
@@ -2723,7 +2725,7 @@ static class EgyptTests
         T.SetProp(clock, "Weather", Weather.Heatwave); T.SetProp(clock, "DayProgress", 0.05f);
         FakeEngine.Run(30f, 0.5f);
         T.Check("Egypt: milder wind and dust than a Najd heatwave", DesertWeatherFX.Wind01 < 0.6f && DesertWeatherFX.Instance.DustRate < 60f, DesertWeatherFX.Wind01 + " / " + DesertWeatherFX.Instance.DustRate);
-        T.Check("Egypt: humid Nile haze in the morning", DesertWeatherFX.Humidity01 > 0.3f && RenderSettings.fogDensity > 0.006f, DesertWeatherFX.Humidity01 + " / " + RenderSettings.fogDensity);
+        T.Check("Egypt: humid Nile haze in the morning", DesertWeatherFX.Humidity01 > 0.2f && RenderSettings.fogDensity > 0.0045f,   /* the Delta air was cleared on purpose (25 Dec: it looked milky) */ DesertWeatherFX.Humidity01 + " / " + RenderSettings.fogDensity);
         T.SetProp(clock, "Weather", Weather.Sunny); T.SetProp(clock, "DayProgress", 0.5f);
         FakeEngine.Run(2f, 0.5f);
 

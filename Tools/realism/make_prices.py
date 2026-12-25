@@ -20,12 +20,18 @@ SRC = {
  "ER": ("Land rent and sale per feddan Nov 2025, Al Arabiya", "https://www.alarabiya.net/aswaq/exclusive/2025/11/24/%D8%A7%D9%84%D9%81%D8%AF%D8%A7%D9%86-%D9%88%D8%B5%D9%84-125-%D8%A7%D9%84%D9%81-%D8%AC%D9%86%D9%8A%D9%87-%D8%A7%D8%B1%D9%82%D8%A7%D9%85-%D8%B5%D8%A7%D8%AF%D9%85%D8%A9-%D9%84%D8%A7%D8%B3%D8%B9%D8%A7%D8%B1-%D8%A7%D9%8A%D8%AC%D8%A7%D8%B1%D8%A7%D8%AA-%D8%A7%D9%84%D8%A7%D8%B1%D8%A7%D8%B6%D9%8A-%D8%A7%D9%84%D8%B2%D8%B1%D8%A7%D8%B9%D9%8A%D8%A9-%D9%81%D9%8A-%D9%85%D8%B5%D8%B1"),
  "EC": ("Cotton, rice, beans 11 Dec 2026, Sada El Balad", "https://elbalad.news/7213287"),
  "EP": ("Wheat costs and yield per feddan 14 May 2026, Masrawy", "https://www.masrawy.com/news/news_egypt/details/2026/5/14/2987824"),
+ "C": ("Buraydah date carnival, per 3 kg box, 25 Aug 2026, Capsula", "https://www.capsulaa.sa/%D8%A7%D9%84%D8%A7%D9%82%D8%AA%D8%B5%D8%A7%D8%AF/%D8%A3%D8%B3%D8%B9%D8%A7%D8%B1-%D8%A7%D9%84%D8%AA%D9%85%D9%88%D8%B1-%D9%81%D9%8A-%D9%83%D8%B1%D9%86%D9%81%D8%A7%D9%84-%D8%A8%D8%B1%D9%8A%D8%AF%D8%A9-%D8%A7%D9%84%D8%AF%D9%88%D9%84%D9%8A-%D8%AA%D8%AA%D8%B5%D8%AF%D8%B1%D9%87%D8%A7-%D8%A7%D9%84%D8%B3%D9%83%D8%B1%D9%8A-%D9%88%D8%B3%D8%B7-%D9%85%D8%A8%D9%8A%D8%B9%D8%A7%D8%AA-%D8%AA%D8%AA%D8%AC%D8%A7%D9%88%D8%B2-98-%D9%85%D9%84%D9%8A%D9%88%D9%86-%D8%B1%D9%8A%D8%A7%D9%84/"),
+ "EFI": ("Obour fish market 22 Dec 2026, Masrawy", "https://www.masrawy.com/news/news_economy/details/2026/12/22/3097630"),
+ "EK": ("Loose milk, Cabinet price portal, 5 Oct 2026, Cairo24 (retail)", "https://www.cairo24.com/2505742"),
+ "ESD": ("Ministry of Agriculture seed prices, 5 Apr 2026, Banker (seed rate per feddan is an estimate)", "https://banker.news/132452"),
+ "EU": ("Fertiliser prices 28 Nov 2026, Banker", "https://www.banker.news/163407"),
+ "EMW": ("Private-sector minimum wage 8,500 a month from 2027, The National, 18 Nov 2026 (day rate derived)", "https://thenationalnews.com/business/economy/2026/11/18/egypt-raises-minimum-wage-but-millions-of-workers-tell-a-different-story"),
  "est": ("estimate", ""),
 }
 ROWS = """
 # goods: farm gate, per kg / litre / piece
 good.crops|3,2,7.4|12,8,22|G EO|Greenhouse vegetables|خضار بيوت محمية
-good.milk|3.5,2.5,6|28,20,40|G est|Milk, litre|حليب
+good.milk|3.5,2.5,6|28,20,40|G EK est|Milk, litre|حليب
 good.wool|4,2,8|25,12,45|est|Raw wool|صوف
 good.eggs|0.6,0.4,0.7|5,4,6.5|G est|Egg|بيضة
 good.wheat|1.55,1.5,1.7|19,18.3,19|W EW|Wheat|قمح
@@ -37,10 +43,10 @@ good.alfalfa|1.3,0.9,1.8|-|G|Alfalfa hay (30 SAR a bale)|برسيم
 good.sorghum|2.4,1.8,3.5|-|G|Sorghum|ذرة رفيعة
 good.millet|2.2,1.6,3.1|-|G|Millet|دخن
 good.dates|8,4,15|20,10,40|G est|Dates|تمر
-good.dates_sukkari|12,6,25|-|est|Sukkari dates|سكري
+good.dates_sukkari|12,6,25|-|C|Sukkari dates|سكري
 good.dates_khalas|10,6,15.6|-|G|Khalas dates|خلاص
 good.dates_ajwa|30,20,60|-|est|Ajwa dates|عجوة
-good.packed_dates|18,12,30|45,30,80|est|Packed dates|تمور معبأة
+good.packed_dates|18,12,30|45,30,80|G est|Packed dates|تمور معبأة
 good.olives|6,4,12|35,20,60|est|Olives|زيتون
 good.pomegranate|7,4,13.9|18,10,30|G est|Pomegranates|رمان
 good.grapes|8,4,14.8|22,12,40|G est|Grapes|عنب
@@ -49,24 +55,24 @@ good.orange|-|11,8,15|EO|Oranges|برتقال
 good.mango|-|28,15,60|est|Mangoes|مانجو
 good.guava|-|15,8,25|est|Guavas|جوافة
 good.laban|5,3,8|35,25,50|est|Laban|لبن
-good.cheese|28,18,45|160,110,230|est|Cheese|جبن
+good.cheese|28,18,45|160,110,230|G est|Cheese|جبن
 good.flour|2.6,2.3,3.1|24,20,30|G est|Flour|دقيق
-good.juice|8,5,14|35,20,60|est|Juice, litre|عصير
+good.juice|8,5,14|35,20,60|G est|Juice, litre|عصير
 good.camel_milk|12,8,20|-|est|Camel milk|حليب نوق
 good.goat_milk|8,5,15|30,20,45|est|Goat milk|حليب ماعز
 good.honey|220,150,400|250,180,450|est|Honey (sidr / clover)|عسل
 good.squab|14,10,25|90,65,130|est|Squab|زغاليل
 good.manure|0.2,0.1,0.4|1,0.4,2|est|Manure|سماد بلدي
-good.fish_tilapia|14,10,20|75,60,95|est|Tilapia|بلطي
+good.fish_tilapia|14,10,20|75,60,95|EFI est|Tilapia|بلطي
 good.fish_catfish|12,8,18|60,45,85|est|Catfish|قرموط
 good.fish_carp|11,8,16|45,35,65|est|Carp|كارب
-good.fish_mullet|-|120,90,180|est|Grey mullet|بوري
+good.fish_mullet|-|120,90,180|EFI|Grey mullet|بوري
 good.fish_hamour|57,50,75|-|G|Hamour (Gulf fish, town only)|هامور
 good.fish_najil|75,60,110|-|est|Najil (Red Sea fish, town only)|ناجل
 good.truffles|120,60,300|-|est|Desert truffles|فقع
 good.khuzama|25,15,50|-|est|Khuzama|خزامى
 good.khobeza|-|12,6,20|est|Mallow|خبيزة
-good.olive_oil|35,25,60|260,200,350|est|Olive oil, litre|زيت زيتون
+good.olive_oil|35,25,60|260,200,350|G est|Olive oil, litre|زيت زيتون
 good.tomato_paste|9,6,14|55,35,85|est|Tomato paste|صلصة
 good.rice|-|18,15,22|EC est|Paddy rice|أرز شعير
 good.white_rice|-|27.9,24,33|EC|White rice|أرز أبيض
@@ -98,7 +104,7 @@ animal.buffalo|-|95000,75000,130000|EL|Buffalo (170 a kg live)|جاموسة
 animal.donkey|-|14000,8000,25000|est|Donkey|حمار
 feed|66,60,75|720,640,840|G EF|Feed, 40 kg|علف 40 كجم
 # seed for one dunam (1,000 m2)
-seed.wheat|60,45,90|380,250,500|est|Wheat seed|بذور قمح
+seed.wheat|60,45,90|380,250,500|EP est|Wheat seed|بذور قمح
 seed.potato|750,500,1100|6000,4500,9000|est|Seed potatoes|تقاوي بطاطس
 seed.onion|200,120,400|900,500,1500|est|Onion sets|شتلات بصل
 seed.watermelon|170,80,350|900,500,1800|est|Watermelon seed|بذور حبحب
@@ -106,10 +112,10 @@ seed.tomato|450,300,900|2200,1200,4000|est|Tomato seedlings|شتلات طماط�
 seed.alfalfa|110,70,160|-|est|Alfalfa seed|بذور برسيم
 seed.sorghum|40,25,70|-|est|Sorghum seed|بذور ذرة رفيعة
 seed.millet|30,18,60|-|est|Millet seed|بذور دخن
-seed.rice|-|450,300,700|est|Rice seedlings|شتلات أرز
+seed.rice|-|450,300,700|ESD est|Rice seedlings|شتلات أرز
 seed.cotton|-|350,200,600|est|Cotton seed|بذرة قطن
 seed.berseem|-|600,350,900|est|Berseem seed|تقاوي برسيم
-seed.maize|-|450,300,700|est|Maize seed|تقاوي درة
+seed.maize|-|450,300,700|ESD est|Maize seed|تقاوي درة
 seed.ful|-|800,500,1200|est|Bean seed|تقاوي فول
 seed.garlic|-|3300,2000,5000|est|Garlic cloves|تقاوي توم
 seed.okra|-|450,250,800|est|Okra seed|بذور بامية
@@ -125,7 +131,7 @@ tree.orange|-|180,90,350|est|Orange sapling|شتلة برتقال
 tree.mango|-|350,150,700|est|Mango sapling|شتلة مانجو
 tree.guava|-|150,70,300|est|Guava sapling|شتلة جوافة
 # fertiliser, sprays
-amend.urea|95,70,130|1230,290,1300|ES est|Urea, 50 kg (free market; co-op 290 a bag)|يوريا
+amend.urea|95,70,130|1230,290,1300|ES EU est|Urea, 50 kg (free market; co-op 290 a bag)|يوريا
 amend.superphosphate|75,50,110|420,250,650|est|Superphosphate, 50 kg|سوبر فوسفات
 amend.potash|160,110,220|1050,900,1400|ES est|Potassium sulphate, 50 kg|سلفات بوتاسيوم
 amend.compost|14,8,25|90,50,160|est|Compost bag|كمبوست
@@ -179,8 +185,8 @@ pipe.110|21,14,32|165,110,270|est|Pipe 110 mm|ماسورة 110
 pipe.160|42,28,65|330,210,520|est|Pipe 160 mm|ماسورة 160
 # land and labour
 land.dunam|20000,8000,60000|400000,357000,476000|ER est|Farm land, dunam (Delta 1.5 to 2 M a feddan)|أرض، دونم
-wage.fieldhand|90,70,130|300,200,400|est|Field hand, day|عامل حقل
-wage.ghworker|100,75,140|320,220,420|est|Greenhouse worker, day|عامل بيوت محمية
+wage.fieldhand|90,70,130|300,200,400|EMW est|Field hand, day|عامل حقل
+wage.ghworker|100,75,140|320,220,420|EMW est|Greenhouse worker, day|عامل بيوت محمية
 wage.herder|80,60,120|280,180,380|est|Herder, day|راعي
 wage.driver|130,90,180|420,300,600|est|Driver, day|سائق
 # machines; used machines are priced as used

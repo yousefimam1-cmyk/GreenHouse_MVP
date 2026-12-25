@@ -253,7 +253,7 @@ public class HdrpLook : MonoBehaviour
         // the defaults are a copy: made again when HDRP was not ready yet, and now and then as the light changes
         if (defaultsAt < 0f || (Time.unscaledTime - defaultsAt > 5f && Mathf.Abs(defaultsEV - TargetExposureEV) > 0.25f)) OwnDefaults();
         GuardAmbient();
-        GroundLook.SyncAmbient();
+        if (GoodFrames < 6 || (Time.frameCount & 3) == 0) GroundLook.SyncAmbient();   // sky light on the ground changes slowly: every 4th frame
     }
 
     /// <summary>Baked light probes and lightmaps (from before HDRP, baked at noon) light meshes the same day and night. None are kept.</summary>

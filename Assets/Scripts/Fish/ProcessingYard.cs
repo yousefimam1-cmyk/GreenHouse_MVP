@@ -90,7 +90,8 @@ public class ProcessingYard : MonoBehaviour
         int rows = Mathf.Max(1, (Plants.Count + 3) / 4);
         var sign = new GameObject("Processing Yard");
         sign.transform.SetPositionAndRotation(yard, yardRot);
-        Build.Part(PrimitiveType.Cube, sign.transform, new Vector3(0, 0.03f, -(rows - 1) * 3.75f), new Vector3(30f, 0.04f, 7f + (rows - 1) * 7.5f), Build.Mat(new Color(0.55f, 0.53f, 0.5f), 0.1f), "Yard floor");
+        if (!FarmPlan.On)   // the planned yard has its own gravel; the grey slab cut it in two
+            Build.Part(PrimitiveType.Cube, sign.transform, new Vector3(0, 0.03f, -(rows - 1) * 3.75f), new Vector3(30f, 0.04f, 7f + (rows - 1) * 7.5f), Build.Mat(new Color(0.55f, 0.53f, 0.5f), 0.1f), "Yard floor");
         string label = "Processing yard";
         Build.Label(sign.transform, new Vector3(0, 5.2f, 3.6f), label, 3f, Color.white);
         foreach (var p in Plants) if (p.owned) BuildVisual(p);

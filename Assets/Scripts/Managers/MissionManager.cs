@@ -119,6 +119,7 @@ public class MissionManager : MonoBehaviour
     /// <summary>HUD: the other open goals, shown under the mission.</summary>
     public string OtherGoalsLine()
     {
+        if (FirstDayGuide.Instance != null && FirstDayGuide.Instance.Shown) return null;   // the first day has its own list: one thing at a time
         var open = Open;
         if (open.Count < 2) return null;
         var parts = new System.Collections.Generic.List<string>();
@@ -371,6 +372,7 @@ public class MissionManager : MonoBehaviour
     private void CheckDone(MissionDef m)
     {
         if (m == null || ProgressOf(m) < m.target - 0.001f || doneEarly.Contains(m.id)) return;
+        if (EconomyManager.Instance != null) EconomyManager.Instance.KeepBuy();   // a purchase that finished a goal, also one done early, cannot be taken back: its reward is paid
         // Advance first: paying the reward raises MoneyChanged, which must not re-complete this mission.
         PreviousIndex = Index;
         bool wasCurrent = m == Current;

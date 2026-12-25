@@ -13,6 +13,24 @@ using UnityEngine.InputSystem;
 
 static class FrontEndTests
 {
+    /// <summary>Two copies on one PC: the second never writes the save; the co-op test flag allows both.</summary>
+    static void SaveLock()
+    {
+        SingleInstance.Release();
+        var none = new string[0];
+        using (new FileStream(SingleInstance.LockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+        {
+            T.Check("Second copy: the lock is taken", !SingleInstance.Claim(none) && SingleInstance.IsSecondCopy);
+            string before = File.Exists(SaveData.Path) ? File.ReadAllText(SaveData.Path) : null;
+            SaveData.SetInt("mazraa.test.second", 1); SaveData.Flush(true);
+            T.Check("Second copy: neither the save nor a slot is written", (File.Exists(SaveData.Path) ? File.ReadAllText(SaveData.Path) : null) == before && !SaveSlots.Save(3));
+            T.Check("Second copy with the co-op test flag may run", SingleInstance.Claim(new[] { SingleInstance.CoopFlag, "/tmp/x" }) && !SingleInstance.IsSecondCopy);
+        }
+        T.Check("The lock is free again after the other copy closed", SingleInstance.Claim(none) && !SingleInstance.IsSecondCopy);
+        SingleInstance.Release();
+        SaveData.DeleteKey("mazraa.test.second");
+    }
+
     static Keyboard kb;
     static Gamepad pad;
     static GameMenu Menu => GameMenu.Instance;
@@ -92,7 +110,7 @@ static class FrontEndTests
         FakeEngine.Run(0.3f);
         string news1 = Scene.NewsText;
         T.Check("Main menu: news panel with a tip and the last-played farm", news1.Contains("News and tips") && news1.Contains("Tip") && news1.Contains("Last played"), news1);
-        T.Check("Main menu: Egypt Nile Delta DLC card shows ownership", Scene.DlcText.Contains("Egypt: Nile Delta DLC") && Scene.DlcText.Contains(Dlc.Owns("nile_delta") ? "Owned" : "Not owned"), Scene.DlcText);
+        T.Check("Main menu: Egypt card says the map is in the game (nothing to buy)", Scene.DlcText.Contains("Egypt: Nile Delta") && Scene.DlcText.Contains("In the game") && !Scene.DlcText.Contains("DLC") && !Scene.DlcText.Contains("wned"), Scene.DlcText);
         FakeEngine.Run(MainMenuScene.TipSeconds + 0.5f);
         T.Check("Main menu: the tip rotates", Scene.NewsText != news1 && Scene.NewsText.Contains("Tip"));
         Pad(pad.buttonEast);
@@ -128,7 +146,8 @@ static class FrontEndTests
             Menu.PageName == "GameModePick" && Menu.Pending.slot == 1 && Labels().Count == 4 && Labels()[0].StartsWith("Campaign") && Labels()[1].StartsWith("Free play") && Labels()[2].StartsWith("Challenge"),
             string.Join(" | ", Labels()));
         PadTo("Free play"); Pad(pad.buttonSouth);
-        T.Check("Wizard: map choice (Najd, Egypt DLC, coming-soon maps locked)", Menu.PageName == "Map" && Labels().Count == Regions.All.Length + 1 && !Menu.List.Rows[2].IsEnabled);
+        T.Check("Wizard: map choice (Najd and Egypt, both open, no unfinished maps)", Menu.PageName == "Map" && Labels().Count == 3 && Menu.List.Rows[0].IsEnabled && Menu.List.Rows[1].IsEnabled);
+        SaveLock();
         PadTo("Nile"); Pad(pad.buttonSouth);
         T.Check("Wizard (free play): start money choice incl. Unlimited money, 100,000 preselected",
             Menu.PageName == "FreeMoney" && Labels().Any(l => l == "Unlimited money") && Sel().Contains("100,000"), Menu.PageName + " " + Sel());
