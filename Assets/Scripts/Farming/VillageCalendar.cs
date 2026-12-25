@@ -141,7 +141,7 @@ public class VillageCalendar : MonoBehaviour
     public static List<AnimalDef> Lots(int day)
     {
         var l = new List<AnimalDef>(); var eco = EconomyManager.Instance; if (eco == null) return l;
-        foreach (var a in eco.Data.animals) if (a.price >= 1000) l.Add(a);
+        foreach (var a in eco.Data.animals) if (Prices.Sold("animal." + a.id) && Regions.Allows(a.regions) && a.id != "chicken") l.Add(a);
         l.Sort((x, y) => x.price.CompareTo(y.price));
         while (l.Count > 3) l.RemoveAt((day / MarketEvery) % (l.Count - 1));
         return l;

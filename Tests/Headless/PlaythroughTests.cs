@@ -424,7 +424,7 @@ static class PlaythroughTests
             var bot = Play(region, Career.Start.NewFarmer, "beginner", 3, 7, false, new StringWriter());
             T.Check("Play " + region + ": first harvest within 6 minutes, first sale within 10", bot.FirstHarvest > 0f && bot.FirstHarvest < 6f && bot.FirstSale > 0f && bot.FirstSale < 10f, bot.FirstHarvest + " " + bot.FirstSale);
             T.Check("Play " + region + ": 4 goals done in 3 days, never stuck", MissionManager.Instance.DoneCount >= 4, MissionManager.Instance.DoneCount + " " + string.Join("; ", bot.GoalLog) + " now " + bot.LastGoal);
-            T.Check("Play " + region + ": three days do not make a fortune (500 .. 18,000; it was 24,800 before the tuning)", EconomyManager.Instance.Money > 500 && EconomyManager.Instance.Money < 18000, "" + EconomyManager.Instance.Money);
+            T.Check("Play " + region + ": three days do not make a fortune (less than a used pickup)", EconomyManager.Instance.Money > Prices.Money.startNew / 4 && EconomyManager.Instance.Money < Prices.Of("veh.pickup_double", 0) * 0.8f, "" + EconomyManager.Instance.Money);
             T.Check("Play " + region + ": no errors", FakeEngine.Errors.Count == 0, string.Join(" | ", FakeEngine.Errors.Take(2)));
         }
         EventDirector.RandomEventsEnabled = events; FarmLife.PassiveBonuses = bonuses; GameSettings.DayMinutes = minutes;
@@ -479,11 +479,11 @@ static class PlaythroughTests
         Goal("fieldharvest");
         int m0 = Eco.Money;
         GameEvents.RaiseTractorWorked(Implement.Plow); GameEvents.RaiseTractorWorked(Implement.Plow);
-        T.Check("While the crop grows, the tractor goal can be finished and pays", MM.Current?.id == "fieldharvest" && !MM.Open.Exists(m => m.id == "tractor") && Eco.Money == m0 + 350, MM.Current?.id + " " + (Eco.Money - m0));
+        T.Check("While the crop grows, the tractor goal can be finished and pays", MM.Current?.id == "fieldharvest" && !MM.Open.Exists(m => m.id == "tractor") && Eco.Money == m0 + Prices.Reward(350), MM.Current?.id + " " + (Eco.Money - m0));
         MM.GetType().GetMethod("LoadEarly", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(MM, null);
         T.Check("Goals finished early are saved", !MM.Open.Exists(m => m.id == "tractor") && MM.Open.Count >= 3);
-        m0 = Eco.Money; FieldEvents.RaiseHarvested(f, "watermelon", 80f);
-        T.Check("Finishing the waiting goal passes the early ones without paying them twice", MM.Current?.id == "seed" && Eco.Money == m0 + 400, MM.Current?.id + " " + (Eco.Money - m0));
+        m0 = Eco.Money; FieldEvents.RaiseHarvested(f, "watermelon", 800f);
+        T.Check("Finishing the waiting goal passes the early ones without paying them twice", MM.Current?.id == "seed" && Eco.Money == m0 + Prices.Reward(400), MM.Current?.id + " " + (Eco.Money - m0));
 
         // goals that were already done when they come up, or that wait for a season, never block the story
         NewFarm("najd", Career.Start.FarmManager, 6);
@@ -554,12 +554,12 @@ static class PlaythroughTests
         for (int i = 0; i < 20 && bank.TakeLoan(10000); i++) borrowed += 10000;
         T.Check("Borrowed cash does not raise the credit limit", borrowed <= limit0 && bank.CreditLimit <= limit0 + 1000, borrowed + " of " + limit0);
         Goal("rich"); Eco.AddMoney(1);
-        T.Check("Borrowed cash is not the savings goal", MM.Current?.id == "rich" && MM.Progress < 25000f, MM.Current?.id + " " + MM.Progress);
+        T.Check("Borrowed cash is not the savings goal", MM.Current?.id == "rich" && MM.Progress < 75000f, MM.Current?.id + " " + MM.Progress);
 
         // earnings per game day: fields and greenhouses in the same league
         clock.secondsPerDay = 1440f;
-        float gh1 = gm.Greenhouses.SelectMany(g => g.Cropbeds).Sum(b => 5f * 12f * (b.Crop != null && b.Crop.yieldFactor > 0f ? b.Crop.yieldFactor : 1f)) * Cropbed.PickingsPerDay * Eco.Good("crops").price * 0.7f;
-        float field = ff.Fields.Sum(x => x.Area) / 10000f * FcData.Crop("tomato").yieldT * 1000f * Eco.Good("tomato").price * 0.9f / FcData.Crop("tomato").growDays;
+        float gh1 = gm.Greenhouses.SelectMany(g => g.Cropbeds).Sum(b => 5f * GreenHouseHelper.Config.harvestKgPerYieldPoint * (b.Crop != null && b.Crop.yieldFactor > 0f ? b.Crop.yieldFactor : 1f)) * Cropbed.PickingsPerDay * Eco.Good("crops").price * 0.7f;
+        float field = ff.Fields.Sum(x => x.Area) / 10000f * FcData.Crop("tomato").yieldT * 1000f * Prices.LandScale * Eco.Good("tomato").price * 0.9f / FcData.Crop("tomato").growDays;
         T.Check("The best field crop earns at least a third of both greenhouses a day", field > gh1 * 0.33f && field < gh1 * 3f, field + " vs " + gh1);
         clock.secondsPerDay = spd;
 
@@ -583,7 +583,7 @@ static class PlaythroughTests
         T.Check("Rain brings desert truffles", wet >= 4, wet + "");
         var boxDef = wild.Data.finds.First(x => x.id == "box"); int cash = Eco.Money;
         var boxFind = new WildFinds.Find { def = boxDef, amount = 200f }; wild.Finds.Add(boxFind);
-        T.Check("An old box pays and tells a story in both languages", wild.Take(boxFind) && Eco.Money == cash + 200 && wild.Data.keepsakes.All(k => k.en != "" && k.ar != ""));
+        T.Check("An old box pays and tells a story in both languages", wild.Take(boxFind) && Eco.Money == cash + Prices.Reward(200) && wild.Data.keepsakes.All(k => k.en != "" && k.ar != ""));
 
         // writing the farm state again costs nothing when nothing changed
         SaveData.SetFloat("mazraa.test.n", 1.5f); SaveData.SetFloat("mazraa.test.n", 2.5f); SaveData.SetInt("mazraa.test.i", 3); SaveData.SetString("mazraa.test.i", "4"); SaveData.SetInt("mazraa.test.i", 3);

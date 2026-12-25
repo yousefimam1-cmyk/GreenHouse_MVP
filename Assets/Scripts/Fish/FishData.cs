@@ -16,10 +16,11 @@ public class FishSpecies
     public bool coast;         // coast fish (hamour, najil): rare, sold higher
     public int minRod;         // rod level needed
     public string bait;        // bait tag needed ("" = any)
+    public string[] regions;   // maps where it lives (empty = all)
 }
 
-[Serializable] public class FishRod { public string id, nameEn, nameAr; public int price, level; public float chanceBonus, windowBonus; }
-[Serializable] public class FishBait { public string id, nameEn, nameAr, tag; public int price, count = 10; public float chanceBonus, waitFactor = 1f; }
+[Serializable] public class FishRod { [NonSerialized] public string priceId; public string id, nameEn, nameAr; public int price, level; public float chanceBonus, windowBonus; }
+[Serializable] public class FishBait { [NonSerialized] public string priceId; public string id, nameEn, nameAr, tag; public int price, count = 10; public float chanceBonus, waitFactor = 1f; }
 [Serializable] public class FishTankDef { public int fingerlingPrice = 400, fingerlings = 100; public float growDays = 3f, kgPerFish = 0.45f, feedPerDay = 1f, starveLoss = 0.2f; }
 
 [Serializable]
@@ -61,7 +62,7 @@ public static class FishRules
     }
 
     public static bool Allowed(FishSpecies s, string season, string band, int rodLevel, string baitTag) =>
-        s != null && Has(s.seasons, season) && Has(s.times, band) && rodLevel >= s.minRod && (string.IsNullOrEmpty(s.bait) || s.bait == baitTag);
+        s != null && Regions.Allows(s.regions) && Has(s.seasons, season) && Has(s.times, band) && rodLevel >= s.minRod && (string.IsNullOrEmpty(s.bait) || s.bait == baitTag);
 
     public static List<FishSpecies> Eligible(FishFile f, string season, string band, int rodLevel, string baitTag)
     {

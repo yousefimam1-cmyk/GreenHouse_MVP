@@ -331,7 +331,7 @@ public static class PlantingPlanner
         x.seedCostHa = id =>
         {
             var def = eco != null ? eco.FieldCrop(id) : null; var fc = FcData.Crop(id);
-            return def != null && fc != null ? def.seedPrice / Mathf.Max(0.0001f, fc.seedBagHa) : 0f;
+            return def != null && fc != null ? def.seedPrice / Mathf.Max(0.0001f, fc.seedBagHa * Prices.LandScale) : 0f;
         };
         return x;
     }

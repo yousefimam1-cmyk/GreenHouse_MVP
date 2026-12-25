@@ -13,7 +13,11 @@ public class AnimalRide : MonoBehaviour
     public static bool Riding => Instance != null && Instance.mount != null;
     public static bool IsMount(Transform t) => t != null && Instance != null && Instance.mount == t;
     /// <summary>Speed against walking on foot (walk and sprint).</summary>
-    public static float SpeedFactor => !Riding ? 1f : Instance.camel ? 1.15f : 1.35f;
+    public static float SpeedFactor => !Riding ? 1f : Instance.body.Species.id == "donkey" ? 0.95f : Instance.camel ? 1.15f : 1.35f;
+
+    /// <summary>Where the rider sits (world) and which way the animal faces.</summary>
+    public static Vector3 SaddlePoint => !Riding ? Vector3.zero : Instance.mount.position + Vector3.up * (Instance.body.Species.rideHeight * Instance.mount.localScale.y) + Instance.mount.forward * Instance.body.Species.rideBack;
+    public static float Heading => Riding ? Instance.heading : 0f;
 
     private Transform mount; private FarmAnimal farm; private Actor actor; private AnimalBody body; private bool camel;
     private readonly List<Transform> away = new List<Transform>(); private float awayTimer, heading, drop0, dropTimer; private Vector3 last;

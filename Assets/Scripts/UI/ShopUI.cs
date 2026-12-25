@@ -22,7 +22,7 @@ public class ShopUI : MonoBehaviour
     private TextMeshProUGUI title, wallet, footer, detailTitle, detailBody, buyLabel, undoLabel;
     public const int PageSize = 6, Columns = 3;
     /// <summary>From this price up, buying needs a held key (or a second click).</summary>
-    public const int HoldPrice = 1000;
+    public static int HoldPrice => Prices.Reward(1000);
     public const float HoldSeconds = 0.6f, UndoSeconds = 5f, PanelW = 1560f, PanelH = 880f;
     private readonly List<ItemCard> cards = new List<ItemCard>();
     private readonly List<RectTransform> placed = new List<RectTransform>();
@@ -72,10 +72,10 @@ public class ShopUI : MonoBehaviour
         var items = new List<(string, string)> { ("Supplies", "feed") };
         var eco = EconomyManager.Instance;
         if (eco != null) foreach (var c in eco.AvailableFieldCrops()) items.Add(("Seeds", "seed_" + c.id));   // this map's crops only
-        if (eco != null) foreach (var a in eco.Data.animals) items.Add(("Animals", a.id));
+        if (eco != null) foreach (var a in eco.Data.animals) if (Regions.Allows(a.regions) || eco.Owned(a.id) > 0) items.Add(("Animals", a.id));
         items.Add(("Upgrades", "capacity"));
         items.Add(("Upgrades", "growth"));
-        foreach (var e in ShopCatalog.Entries) items.Add((string.IsNullOrEmpty(e.category) ? "Other" : e.category, e.id));
+        foreach (var e in ShopCatalog.Entries) if (e.hidden == null || !e.hidden()) items.Add((string.IsNullOrEmpty(e.category) ? "Other" : e.category, e.id));
         return items;
     }
 

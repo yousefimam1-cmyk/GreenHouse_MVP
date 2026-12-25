@@ -65,6 +65,7 @@ public static class CraftData
             items = Read<CraftItemFile>("items").items ?? new CraftItem[0];
             byId.Clear();
             foreach (var i in items) byId[i.id] = i;
+            Prices.Bind("craft", items, i => i.price, (i, v) => i.price = Mathf.RoundToInt(v), i => string.IsNullOrEmpty(i.good) ? null : "good." + i.good);
             return items;
         }
     }

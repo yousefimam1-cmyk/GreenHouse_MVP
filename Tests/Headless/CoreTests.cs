@@ -126,10 +126,10 @@ static class CoreTests
     {
         T.Static(typeof(SaveMigrations), "Reset");
         var m = new MemStore(); m.Set("mazraa.day", "12", 0); m.Set("old.water", "2500", 1);
-        T.Check("Save: schema version is 2 and the file class writes it", SaveData.SchemaVersion == 2);
+        T.Check("Save: schema version is 3 and the file class writes it", SaveData.SchemaVersion == 3);
         int v = SaveMigrations.Apply(1, SaveData.SchemaVersion, m);
-        T.Check("Save: built-in v1->v2 step stamps the origin and keeps data", v == 2 && m.Get("mazraa.save.origin") == "1" && m.Get("mazraa.day") == "12" && SaveMigrations.LastApplied.SequenceEqual(new[] { 1 }));
-        T.Check("Save: migrating an up-to-date store is a no-op", SaveMigrations.Apply(2, 2, m) == 2 && SaveMigrations.LastApplied.Count == 0);
+        T.Check("Save: built-in v1->v2 step stamps the origin and keeps data", v == 3 && m.Get("mazraa.save.origin") == "1" && m.Get("mazraa.day") == "12" && SaveMigrations.LastApplied.SequenceEqual(new[] { 1, 2 }));
+        T.Check("Save: migrating an up-to-date store is a no-op", SaveMigrations.Apply(3, 3, m) == 3 && SaveMigrations.LastApplied.Count == 0);
         T.Check("Save: a newer file is loaded as is (warning, no steps)", SaveMigrations.Apply(5, 2, m) == 5);
         // custom chain with helpers
         SaveMigrations.Register(2, s => SaveMigrations.Rename(s, "old.water", "mazraa.water.m3", 1));
@@ -153,10 +153,10 @@ static class CoreTests
         T.Check("Save: v1 file loads (values intact) and reports its version", day == 42 && SaveData.LoadedVersion == 1 && SaveData.GetInt("mazraa.save.origin", -1) == 1, day + " v" + SaveData.LoadedVersion);
         SaveData.Flush();
         var written = File.ReadAllText(path);
-        T.Check("Save: migrated file is written back at schema v2", written.Contains("\"version\": 2") || written.Contains("\"version\":2"), written.Substring(0, Math.Min(60, written.Length)));
+        T.Check("Save: migrated file is written back at schema v3", written.Contains("\"version\": 3") || written.Contains("\"version\":3"), written.Substring(0, Math.Min(60, written.Length)));
         SaveData.Reload();
         SaveMigrations.LastApplied.Clear(); SaveData.Reload();
-        T.Check("Save: reloading the v2 file runs no migration", SaveData.GetInt("mazraa.day", 0) == 42 && SaveData.LoadedVersion == 2 && SaveMigrations.LastApplied.Count == 0, SaveData.LoadedVersion + " " + SaveMigrations.LastApplied.Count);
+        T.Check("Save: reloading the v2 file runs no migration", SaveData.GetInt("mazraa.day", 0) == 42 && SaveData.LoadedVersion == 3 && SaveMigrations.LastApplied.Count == 0, SaveData.LoadedVersion + " " + SaveMigrations.LastApplied.Count);
         // no file at all
         File.Delete(path); SaveData.Reload(); SaveData.GetInt("x", 0);
         T.Check("Save: no file -> version 0, nothing to migrate", SaveData.LoadedVersion == 0);

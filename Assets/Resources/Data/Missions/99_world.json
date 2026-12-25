@@ -14,12 +14,12 @@
   {
    "id": "w_town_sell",
    "type": "sellAtTown",
-   "target": 150,
+   "target": 1500,
    "reward": 500,
    "titleEn": "Sell in town",
    "titleAr": "بيع في البلدة",
-   "descEn": "Drive a loaded truck onto the town market pad and sell 150 kg at the town's prices.",
-   "descAr": "ودّ الشاحنة محمّلة على منصة سوق البلدة وبيع 150 كجم بأسعار البلدة"
+   "descEn": "Drive a loaded truck onto the town market pad and sell 1,500 kg at the town's prices.",
+   "descAr": "ودّ الشاحنة محمّلة على منصة سوق البلدة وبيع 1,500 كجم بأسعار البلدة"
   },
   {
    "id": "w_dealer",
@@ -67,15 +67,15 @@
   {
    "id": "eg_w_town_sell",
    "type": "sellAtTown",
-   "target": 150,
+   "target": 1500,
    "reward": 500,
    "regions": [
     "nile_delta"
    ],
    "titleEn": "Sell in the bandar",
    "titleAr": "بيع في البندر",
-   "descEn": "Drive the loaded truck onto the town market pad and sell 150 kg there.",
-   "descAr": "ودّي العربية محمّلة على منصة سوق البندر وبيع 150 كيلو هناك"
+   "descEn": "Drive the loaded truck onto the town market pad and sell 1,500 kg there.",
+   "descAr": "ودّي العربية محمّلة على منصة سوق البندر وبيع 1,500 كيلو هناك"
   },
   {
    "id": "eg_w_dealer",

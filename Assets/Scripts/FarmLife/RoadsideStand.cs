@@ -137,7 +137,7 @@ public class RoadsideStand : MonoBehaviour
         if (pool.Count == 0 || eco == null) { o.active = false; o.arriveAt = FarmLife.Now + RefreshDays; return o; }
         var tpl = pool[rnd.Next(pool.Count)];
         var goods = new List<string>();
-        foreach (var g in tpl.goods) if (eco.Good(g) != null) { goods.Add(g); if (eco.Stored(g) > 0.5f) { goods.Add(g); goods.Add(g); } }
+        foreach (var g in tpl.goods) if (eco.Good(g) != null && eco.GoodAvailable(g)) { goods.Add(g); if (eco.Stored(g) > 0.5f) { goods.Add(g); goods.Add(g); } }
         if (goods.Count == 0) { o.active = false; o.arriveAt = FarmLife.Now + RefreshDays; return o; }
         int lines = Mathf.Clamp(rnd.Next(tpl.minLines, tpl.maxLines + 1), 1, 3);
         float coins = 0f;
@@ -152,7 +152,7 @@ public class RoadsideStand : MonoBehaviour
         o.template = tpl.id;
         o.festival = tpl.festival;
         o.coins = Mathf.Max(20, Mathf.RoundToInt(coins / 5f) * 5);
-        o.xp = tpl.xp + Mathf.RoundToInt(o.coins / 25f);
+        o.xp = tpl.xp + Mathf.RoundToInt(o.coins / (25f * Prices.Money.reward));
         o.nameIndex = FarmLife.Data.orders.names.Length > 0 ? rnd.Next(FarmLife.Data.orders.names.Length) : 0;
         return o;
     }

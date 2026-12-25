@@ -120,6 +120,15 @@ public static class FcData
             if (d.pipes.Length == 0) d.pipes = new[] { new FcPipeDef() };
             Array.Sort(d.pipes, (a, b) => a.diameterMm.CompareTo(b.diameterMm));
             data = d;
+            // bags cover real ground, and one field metre stands for LandScale real ones
+            foreach (var a in d.amendments) a.bagHa /= Prices.LandScale;
+            Prices.Bind("amend", d.amendments, a => a.price, (a, v) => a.price = Mathf.RoundToInt(v), a => (string.IsNullOrEmpty(a.careId) ? "amend." + a.id : "cure." + a.careId));
+            Prices.Bind("emitter", d.emitters, e => e.price, (e, v) => e.price = Mathf.RoundToInt(v), e => "emitter." + e.id);
+            Prices.Bind("emitterm", d.emitters, e => e.pricePerM, (e, v) => e.pricePerM = v, e => "emitterm." + e.id);
+            Prices.Bind("source", d.sources, e => e.price, (e, v) => e.price = Mathf.RoundToInt(v), e => "source." + e.id);
+            Prices.Bind("engine", d.power, e => e.price, (e, v) => e.price = Mathf.RoundToInt(v), e => "engine." + e.id);
+            Prices.Bind("pipe", d.pipes, e => e.pricePerM, (e, v) => e.pricePerM = v, e => "pipe." + e.diameterMm);
+            Prices.Bind("kit", () => d.kitPrice = Prices.Int("kit", 60));
             return data;
         }
     }
@@ -271,5 +280,11 @@ public static class FcText
     }
 
     /// <summary>"0.12 ha" or "850 m2".</summary>
-    public static string Area(float m2) => m2 >= 1000f ? (m2 / 10000f).ToString("0.00") + " " + R("ha") : m2.ToString("F0") + " " + R("m2");
+    /// <summary>Land as people say it: dunams in Najd, qirats and feddans in the Delta (real land: LandScale per field metre).</summary>
+    public static string Area(float m2)
+    {
+        float real = m2 * Prices.LandScale;
+        if (!Prices.IsDelta) return (real / 1000f).ToString(real < 9950f ? "0.0" : "0") + " " + R("dunam");
+        return real >= 4200f ? (real / 4200f).ToString("0.0") + " " + R("feddan") : (real / 175f).ToString("0") + " " + R("qirat");
+    }
 }

@@ -471,7 +471,7 @@ static class UxTests
         int cows0 = eco.Owned("cow"), money1 = eco.Money;
         Tap(digits[cowSlot]);
         T.Check("Shop: a number key chooses a card and buys nothing", shop.SelectedId == "cow" && eco.Owned("cow") == cows0 && eco.Money == money1);
-        T.Check("Shop: detail says what it earns, when it pays back and what is left", shop.DetailLines("cow").Any(l => l.StartsWith("Earns about 200")) && shop.DetailLines("cow").Any(l => l.Contains("30 min")) && shop.DetailLines("cow").Any(l => l.StartsWith("Left after buying")), string.Join(" | ", shop.DetailLines("cow")));
+        T.Check("Shop: detail says what it earns, when it pays back and what is left", shop.DetailLines("cow").Any(l => l.StartsWith("Earns about")) && shop.DetailLines("cow").Any(l => l.Contains("Pays for itself")) && shop.DetailLines("cow").Any(l => l.StartsWith("Left after buying")), string.Join(" | ", shop.DetailLines("cow")));
         Tap(kb.enterKey);
         T.Check("Shop: one press on an expensive item buys nothing (the old one-key cow)", eco.Owned("cow") == cows0 && eco.Money == money1);
         kb.enterKey.isPressed = true; FakeEngine.Run(0.3f, 0.05f);

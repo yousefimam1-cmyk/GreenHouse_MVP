@@ -45,7 +45,7 @@ public partial class Tractor : Vehicle
             category = "Upgrades",
             name = () => Loc.Raw("Tractor front weights"),
             detail = () => "(" + (Instance != null ? Instance.BallastLevel : 0) + "/" + (BallastSteps.Length - 1) + ")",
-            price = () => Instance == null || Instance.BallastLevel >= BallastSteps.Length - 1 ? -1 : BallastPrices[Instance.BallastLevel],
+            price = () => Instance == null || Instance.BallastLevel >= BallastSteps.Length - 1 ? -1 : Prices.Int("ballast." + Instance.BallastLevel, BallastPrices[Instance.BallastLevel]),
             onBought = () => { if (Instance != null) Instance.SetBallast(Instance.BallastLevel + 1); },
         });
     }

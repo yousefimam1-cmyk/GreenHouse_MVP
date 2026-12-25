@@ -129,12 +129,12 @@ static class WorldTests
         var truck = FarmTruck.Instance;
         truck.transform.position = w.OnGround(L.Poi("town").pos, 0.6f);
         truck.Interact();
-        truck.Cargo.Clear(); truck.Cargo["wheat"] = 200f;
+        truck.Cargo.Clear(); truck.Cargo["wheat"] = 1600f;
         T.SetProp(truck, "Speed", 0f);
         int m1 = eco.Money;
         FakeEngine.Run(1f);
         T.Check("Selling: the truck sells at the town pad it is parked on", truck.Cargo.Count == 0 && eco.Money > m1, eco.Money - m1 + "");
-        T.Check("Missions: 150 kg sold in town completes 'Sell in town'", mm.Current?.id == "w_dealer", mm.Current?.id);
+        T.Check("Missions: 1,500 kg sold in town completes 'Sell in town'", mm.Current?.id == "w_dealer", mm.Current?.id);
         // workshop and fuel
         truck.transform.position = w.OnGround(L.Poi("dealer").pos, 0.6f);
         FakeEngine.Run(0.5f);
@@ -151,7 +151,7 @@ static class WorldTests
         var parcel = L.Parcels[0];
         var ff = FarmFields.Instance;
         int plots0 = ff.Fields.Count;
-        eco.AddMoney(20000);
+        eco.AddMoney(200000);
         int m3 = eco.Money;
         var sign = UnityEngine.Object.FindObjectsByType<WorldLandSign>(FindObjectsSortMode.None).First(s => s.Parcel == parcel);
         T.Check("Land: for-sale sign with price", sign.InteractionPrompt.Contains(parcel.price.ToString("N0")), sign.InteractionPrompt);

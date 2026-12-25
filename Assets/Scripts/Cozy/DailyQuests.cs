@@ -126,7 +126,8 @@ public class DailyQuests : MonoBehaviour
             int target = t.min + UnityEngine.Random.Range(0, steps + 1) * Mathf.Max(1, t.step);
             string good = t.goods != null && t.goods.Length > 0 ? t.goods[UnityEngine.Random.Range(0, t.goods.Length)] : null;
             if (good != null && eco != null && !eco.GoodAvailable(good)) { i--; continue; }   // never ask for a crop this map can't grow
-            int reward = t.rewardBase + Mathf.RoundToInt(target * t.rewardPerUnit);
+            if (t.type == "earn") target = Prices.Reward(target);
+            int reward = t.type == "earn" ? Prices.Reward(t.rewardBase) + Mathf.RoundToInt(target * t.rewardPerUnit) : Prices.Reward(t.rewardBase + Mathf.RoundToInt(target * t.rewardPerUnit));
             state.quests.Add(new ActiveQuest { template = t.id, type = t.type, good = good, target = target, reward = reward });
         }
         Save();

@@ -8,7 +8,7 @@ public class TownShop : Interactable
 {
     public string category = "";     // ShopUI page; "" = the whole shop; "Cafe" = tea
     public string nameEn = "", nameAr = "";
-    public const int TeaPrice = 5;
+    public static int TeaPrice => Prices.Cost(2);
     public int TeaServed { get; private set; }
 
     public override string InteractionPrompt

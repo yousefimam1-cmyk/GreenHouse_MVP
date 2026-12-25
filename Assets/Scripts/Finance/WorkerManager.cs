@@ -19,13 +19,13 @@ public class WorkerManager : MonoBehaviour
 {
     public static WorkerManager Instance;
 
-    public class WorkerDef { public WorkerRole role; public string id, nameKey, model; public int wage; }
+    public class WorkerDef { public WorkerRole role; public string id, nameKey, model; public int basic; public int wage => Prices.Int("wage." + id, basic); }
     public static readonly WorkerDef[] Defs =
     {
-        new WorkerDef { role = WorkerRole.FieldHand, id = "fieldhand", nameKey = "Field hand", wage = 180, model = "Characters/character-male-c" },
-        new WorkerDef { role = WorkerRole.GreenhouseWorker, id = "ghworker", nameKey = "Greenhouse worker", wage = 150, model = "Characters/character-female-b" },
-        new WorkerDef { role = WorkerRole.Herder, id = "herder", nameKey = "Herder", wage = 150, model = "Characters/character-male-a" },
-        new WorkerDef { role = WorkerRole.Driver, id = "driver", nameKey = "Driver", wage = 220, model = "Characters/character-female-d" },
+        new WorkerDef { role = WorkerRole.FieldHand, id = "fieldhand", nameKey = "Field hand", basic = 180, model = "Characters/character-male-c" },
+        new WorkerDef { role = WorkerRole.GreenhouseWorker, id = "ghworker", nameKey = "Greenhouse worker", basic = 150, model = "Characters/character-female-b" },
+        new WorkerDef { role = WorkerRole.Herder, id = "herder", nameKey = "Herder", basic = 150, model = "Characters/character-male-a" },
+        new WorkerDef { role = WorkerRole.Driver, id = "driver", nameKey = "Driver", basic = 220, model = "Characters/character-female-d" },
     };
 
     public float workInterval = 4f;          // seconds between jobs

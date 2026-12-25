@@ -35,6 +35,18 @@ public class PlaceActionSpot : Interactable
         return s;
     }
 
+    /// <summary>What it costs (or pays, below 0) on this map.</summary>
+    public int Money => CostOf(Def);
+    public static int CostOf(PlaceAction a)
+    {
+        if (a.what == PlaceAction.Do.Animal) return Prices.Int("animal." + a.good, a.money);
+        // goods, feed and seed sold on the spot: a little dearer than the farm gate, so selling them again never pays
+        if (a.what == PlaceAction.Do.Buy && !string.IsNullOrEmpty(a.good)) return Mathf.Max(1, Prices.Nice(Prices.Of("good." + a.good, 10f) * a.amount * 1.4f));
+        if (a.what == PlaceAction.Do.Feed) return Prices.Nice(Prices.Of("feed", 66f) * a.amount / 10f * 1.1f);
+        if (a.what == PlaceAction.Do.Seeds) return Prices.Nice(Prices.Of("seed." + a.good, 100f) * a.amount * 1.1f);
+        return a.money > 0 ? Prices.Cost(a.money) : Prices.Reward(a.money);
+    }
+
     private static float Hour => WorldClock.Instance != null ? (6f + WorldClock.Instance.DayProgress * 24f) % 24f : 12f;
     private string DayKey => "mazraa.world.use." + Def.place + "." + Def.action;
     public static bool OpenAt(PlaceAction a, float hour) => a.from == a.to || (a.from < a.to ? hour >= a.from && hour < a.to : hour >= a.from || hour < a.to);
@@ -48,7 +60,7 @@ public class PlaceActionSpot : Interactable
         {
             if (!Offered) return "";
             string s = "[E] " + Loc.Raw(Def.en);
-            if (Def.money > 0) s += " - " + Def.money.ToString("N0") + " " + Loc.Raw("SAR");
+            if (Money > 0) s += " - " + Money.ToString("N0") + " " + Loc.Raw("SAR");
             if (!OpenAt(Def, Hour)) s += " (" + Loc.Raw("closed now") + ")"; else if (DoneToday) s += " (" + Loc.Raw("again tomorrow") + ")";
             return Loc.Display(s);
         }
@@ -69,7 +81,7 @@ public class PlaceActionSpot : Interactable
         if (DoneToday) return Loc.T("That was enough for today - come back tomorrow");
         var eco = EconomyManager.Instance;
         if (eco == null) return "";
-        if (Def.money > 0 && eco.Money < Def.money) return Loc.T("Not enough money");
+        if (Money > 0 && eco.Money < Money) return Loc.T("Not enough money");
         string extra = "";
         switch (Def.what)
         {
@@ -91,8 +103,8 @@ public class PlaceActionSpot : Interactable
             case PlaceAction.Do.Gate: GateOpened?.Invoke(Def.place, Def.amount); break;
             case PlaceAction.Do.Beacon: BeaconLit = true; break;
         }
-        if (Def.money > 0) using (Ledger.As(Ledger.Purchases)) eco.AddMoney(-Def.money);
-        else if (Def.money < 0) using (Ledger.As(Ledger.Sales)) eco.AddMoney(-Def.money);
+        if (Money > 0) using (Ledger.As(Ledger.Purchases)) eco.AddMoney(-Money);
+        else if (Money < 0) using (Ledger.As(Ledger.Sales)) eco.AddMoney(-Money);
         if (Def.daily && WorldClock.Instance != null) SaveData.SetInt(DayKey, WorldClock.Instance.Day);
         Uses++;
         WorldEvents.RaiseUsed(Def.place, Def.action);

@@ -100,7 +100,7 @@ public class MeshKit
 }
 
 /// <summary>Kinds of vegetation the look can build (Vegetation.PlaceTree / Scatter).</summary>
-public enum TreeType { DatePalm, Acacia, Ghaf, Sidr, Eucalyptus, Shrub, DryShrub }
+public enum TreeType { DatePalm, Acacia, Ghaf, Sidr, Eucalyptus, Shrub, DryShrub, Athel, Ghada, Rimth, Casuarina, Willow, Mulberry, Sycamore, Ficus, Mango }
 
 /// <summary>
 /// Procedural, game-ready vegetation meshes with three levels of detail each (LOD0 full, LOD1 reduced, LOD2 a few
@@ -135,6 +135,7 @@ public static class FoliageMeshes
     public static Mesh[] Get(TreeType type, int variant)
     {
         variant = ((variant % Variants) + Variants) % Variants;
+        type = TreeSpecies.Of(type).kit;   // species without a mesh of their own borrow the nearest shape
         string key = type + "/" + variant;
         Mesh[] lods;
         if (cache.TryGetValue(key, out lods) && lods[0] != null) return lods;
@@ -163,10 +164,10 @@ public static class FoliageMeshes
     }
 
     /// <summary>Triangle counts per LOD of a built variant (tests: each LOD is lighter than the one before).</summary>
-    public static int[] TriangleCounts(TreeType type, int variant) { Get(type, variant); return tris[type + "/" + (((variant % Variants) + Variants) % Variants)]; }
+    public static int[] TriangleCounts(TreeType type, int variant) { Get(type, variant); type = TreeSpecies.Of(type).kit; return tris[type + "/" + (((variant % Variants) + Variants) % Variants)]; }
 
     /// <summary>Whether a type has bark (sub-mesh 0) at all.</summary>
-    public static bool HasBark(TreeType t) => t != TreeType.Shrub && t != TreeType.DryShrub;
+    public static bool HasBark(TreeType t) { t = TreeSpecies.Of(t).kit; return t != TreeType.Shrub && t != TreeType.DryShrub; }
 
     private static float R(System.Random r, float a, float b) => a + (float)r.NextDouble() * (b - a);
     private static Color W(float bend, float flutter, float phase, float ao) => new Color(bend, flutter, phase, ao);

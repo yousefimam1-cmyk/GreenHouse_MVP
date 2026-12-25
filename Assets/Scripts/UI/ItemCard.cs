@@ -116,8 +116,11 @@ public class ItemCard
         if (id.StartsWith("seed_")) { string c = "crop_" + id.Substring(5); return UiKit.HasIcon(c) ? c : "seed_bag"; }
         foreach (string prefix in new[] { "animal_", "crop_", "vehicle_", "implement_", "" })
             if (UiKit.HasIcon(prefix + id)) return prefix + id;
+        if (id.StartsWith("sapling_")) return id.StartsWith("sapling_palm") ? "crop_dates" : IconFor("sapling_lemon");
         switch (id)
         {
+            case "buffalo": return "animal_cow";
+            case "donkey": return UiKit.HasIcon("animal_horse") ? "animal_horse" : "animal_goat";
             case "proc_gin": return "crop_cotton";
             case "proc_rice": return "crop_rice";
             case "pantry_rice_sack": return "shop_flour";

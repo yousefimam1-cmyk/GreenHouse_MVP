@@ -172,7 +172,7 @@ public class WildFinds : MonoBehaviour
         string text;
         if (string.IsNullOrEmpty(f.def.good))
         {
-            int money = Mathf.RoundToInt(f.amount / 10f) * 10;
+            int money = Prices.Reward(Mathf.RoundToInt(f.amount / 10f) * 10);
             using (Ledger.As(Ledger.Rewards)) eco.AddMoney(money);
             var lines = new List<KeepsakeDef>();
             foreach (var k in Data.keepsakes) if (Regions.Allows(k.regions)) lines.Add(k);

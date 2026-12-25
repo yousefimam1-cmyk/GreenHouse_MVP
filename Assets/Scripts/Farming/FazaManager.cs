@@ -106,7 +106,7 @@ public class FazaManager : MonoBehaviour
         }
     }
     public List<string> Owed => new List<string>(SaveData.GetString(K + "owed", "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
-    public int Food => GuestCount * Data.foodPerGuest;
+    public int Food => Prices.Cost(GuestCount * Data.foodPerGuest);
 
     /// <summary>English Loc key why nobody can be called now, or null.</summary>
     public string BlockReason()

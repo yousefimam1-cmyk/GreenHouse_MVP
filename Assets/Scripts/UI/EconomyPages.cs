@@ -15,7 +15,7 @@ public static class EconomyPages
     public static readonly string[] ProductionActions = { "Supply inputs", "Collect outputs", "Sell outputs", "Auto" };
 
     private static string Sar(float v) => Mathf.RoundToInt(v).ToString("N0") + " " + Loc.Raw("SAR");
-    private static string Price(float v) => v.ToString("F1");
+    private static string Price(float v) => v.ToString(v < 10f ? "0.00" : v < 100f ? "0.0" : "N0");
     private static string Line(string s) => "\n" + Loc.Display(s);
     private static string Hint(string s) => "\n<size=80%><color=#BBBBBB>" + s + "</color></size>";
     private static string Sel(bool on, string s) => on ? "<color=#F2A93B>> " + s + "</color>" : "  " + s;

@@ -81,6 +81,7 @@ public static class Regions
         var r = Find(id);
         if (!IsPlayable(r)) return;
         SaveData.SetString(Key, r.id);
+        Prices.Refresh();   // riyal or pounds, before anybody hears of the new map
         GameEvents.RaiseRegionChanged(r.id);
     }
 

@@ -159,7 +159,7 @@ def paint(m, name, V, F, W, N, uv, part, tags, parts):
             s = tagarr == tag
             if tag == 'eye': continue
             c[s] = m.coat(P[s], Nn[s], {k: q[s] for k, q in WD.items()}, tag, v)
-        s = tagarr == 'eye'; e, r = m.eye; out = (np.abs(P[s, 0]) - e[0]) / r; iris = np.array(getattr(m, 'iris', [.13, .07, .035])); side = np.hypot(P[s, 1] - e[1], P[s, 2] - e[2]) / r; pup = side * (1 if not getattr(m, 'slit', 0) else 1) ; slit = np.hypot((P[s, 1] - e[1]) * .55, (P[s, 2] - e[2]) * 2.0) / r if getattr(m, 'slit', 0) else side
+        s = tagarr == 'eye'; e, r = m.eye; out = (np.abs(P[s, 0]) - e[0]) / r; iris = np.array(getattr(m, 'iris', [.13, .07, .035])); side = np.hypot(P[s, 1] - e[1], P[s, 2] - e[2]) / r; pup = side * (1 if not getattr(m, 'slit', 0) else 1) ; slit = np.hypot((P[s, 1] - e[1]) * .55, (P[s, 2] - e[2]) * 2.0) / r if getattr(m, 'slit', 0) else np.hypot((P[s, 1] - e[1]) * 2.1, (P[s, 2] - e[2]) * .8) / r if getattr(m, 'bar', 0) else side      # cats: upright slit, sheep and goats: lying bar
         small = .52 if name in species.BIRDS else .50 if name in ('cat', 'dog', 'fox') else .62; ec = mix(np.tile(iris, (s.sum(), 1)), [.012, .010, .010], sstep(small, small - .09, slit)); ec = mix(ec, [.06, .045, .035], sstep(.86, .97, side)); c[s] = ec
         c = c * np.where(tagarr == 'eye', 1, tone)[:, None]; dark = np.where(tagarr == 'eye', 1, ao)[:, None]; c = c * (.45 + .55 * dark) ** np.array([.9, 1.0, 1.08])
         I = np.zeros((S, S, 3)); I[yy, xx] = np.clip(c, 0, 1); I = I[iy, ix]; Image.fromarray((I * 255 + .5).astype('uint8')).save(f'{OUT}/Textures/{name}{"_" + v if v else ""}_d.jpg', quality=91)

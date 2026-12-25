@@ -14,6 +14,8 @@ public class TreeDef
     public int saplingPrice = 300, ripenDay = 1;
     public float matureSeasons = 3f, yieldKg = 20f, r = 0.5f, g = 0.3f, b = 0.2f;
     public bool palm;
+    /// <summary>Maps where it grows (empty = all).</summary>
+    public string[] regions;
 }
 
 [Serializable]
@@ -67,6 +69,8 @@ public static class CropsData
                 data.pests = Merge(data.pests, pack.pests, x => x.id);
                 data.cures = Merge(data.cures, pack.cures, c => c.id);
             }
+            Prices.Bind("trees", data.trees, t => t.saplingPrice, (t, v) => t.saplingPrice = Mathf.RoundToInt(v), t => "tree." + t.id);
+            Prices.Bind("cures", data.cures, c => c.price, (c, v) => c.price = Mathf.RoundToInt(v), c => "cure." + c.id);
             return data;
         }
     }

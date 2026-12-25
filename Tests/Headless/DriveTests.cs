@@ -296,7 +296,7 @@ static class DriveTests
         {
             var sale = VehicleCatalogue.ForSale(reg);
             bool order = true; for (int i = 1; i < sale.Count; i++) order &= sale[i].level >= sale[i - 1].level;
-            T.Check("Catalogue (" + reg + "): the dealer's list climbs with the farm level, first one is cheap", sale.Count >= 7 && order && sale[0].price <= 3000 && sale.Last().price >= 15000, string.Join(",", sale.Select(d => d.id)));
+            T.Check("Catalogue (" + reg + "): the dealer's list climbs with the farm level, first one is cheap", sale.Count >= 7 && order && sale[0].price <= Prices.Of("veh.pickup_double", 0) * 0.3f && sale.Last().price >= Prices.Of("veh.pickup_double", 0) * 3f, string.Join(",", sale.Select(d => d.id)));
             var picks = Enumerable.Range(0, 400).Select(i => VehicleCatalogue.TrafficPick(reg, i).id).ToList();
             T.Check("Catalogue (" + reg + "): traffic is mixed and the same every time", picks.Distinct().Count() >= 6 && picks[17] == VehicleCatalogue.TrafficPick(reg, 17).id);
         }

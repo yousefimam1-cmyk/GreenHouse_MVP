@@ -22,8 +22,8 @@ public class WorldMap : MonoBehaviour
     public bool PanelVisible => panel != null && panel.gameObject.activeSelf;
     public string ListText => listText != null ? listText.text : "";
 
-    public const int FeeBase = 20;
-    public const float FeePerMetre = 0.05f;
+    public static int FeeBase => Prices.Cost(20);
+    public static float FeePerMetre => 0.05f * Prices.Money.cost;
     public const float ReachedRadius = 12f;
 
     private Canvas canvas;

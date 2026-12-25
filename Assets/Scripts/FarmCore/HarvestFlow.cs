@@ -60,7 +60,7 @@ public static class FieldBales
         if (eco == null) return;
         eco.AddGood(good, kg);
         var c = FcData.Crop(good);
-        float feed = good == "silage" ? 0.12f : c != null ? c.feedPerKg : 0f;
+        float feed = good == "silage" ? 0.012f : c != null ? c.feedPerKg : 0f;
         if (feed > 0f) eco.AddFeed(kg * feed);
     }
 

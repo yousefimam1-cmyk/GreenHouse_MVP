@@ -91,6 +91,7 @@ public static class VehicleCatalogue
                 byId[d.id] = d;
             }
         }
+        Prices.Bind("vehicles", all.ToArray(), d => d.price, (d, v) => d.price = d.sale ? Mathf.RoundToInt(v) : 0, d => "veh." + d.id);
     }
 
     public static IReadOnlyList<VehicleDef> All { get { Ensure(); return all; } }
