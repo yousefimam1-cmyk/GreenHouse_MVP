@@ -76,7 +76,7 @@ Material:
     - _ReceivesSSRTransparent: 0
     - _ShadowCasting: 1
     - _Smoothness: 1
-    - _SmoothnessRemapMax: 0.5
+    - _SmoothnessRemapMax: 1
     - _SmoothnessRemapMin: 0
     - _SrcBlend: 1
     - _SupportDecals: 1

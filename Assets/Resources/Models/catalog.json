@@ -20,8 +20,14 @@
     { "id": "Props/PlasticCrate", "path": "TP_PolyHavenFarmProps/plastic_crate", "fit": 0, "yaw": 0, "pack": "PolyHavenFarmProps" },
     { "id": "Props/Jerrycan", "path": "TP_PolyHavenFarmProps/jerrycan", "fit": 0, "yaw": 0, "pack": "PolyHavenFarmProps" },
     { "id": "Props/CementBag", "path": "TP_PolyHavenFarmProps/cement_bag", "fit": 0, "yaw": 0, "pack": "PolyHavenFarmProps" },
-    { "id": "Shrub", "path": "TP_PolyHavenFarmProps/shrub", "fit": 1.6, "yaw": 0, "pack": "PolyHavenFarmProps" },
-    { "id": "DryShrub", "path": "TP_PolyHavenFarmProps/dry_bush", "fit": 1.1, "yaw": 0, "pack": "PolyHavenFarmProps" },
-    { "id": "cow", "path": "TP_OGARealtimeRanchers/cow_realtime", "fit": 2.3, "yaw": 0, "pack": "OGARealtimeRanchers" }
+    { "id": "cow", "path": "TP_OGARealtimeRanchers/cow_realtime", "fit": 2.3, "yaw": 0, "pack": "OGARealtimeRanchers" },
+    { "id": "ShopStall", "path": "Models/Mazraa/Props/Stall", "fit": 0, "yaw": 0, "pack": "Mazraa" },
+    { "id": "Nodes/rock", "path": "Models/Mazraa/Props/Node_rock", "fit": 0, "yaw": 0, "pack": "Mazraa" },
+    { "id": "Nodes/gypsum_seam", "path": "Models/Mazraa/Props/Node_gypsum_seam", "fit": 0, "yaw": 0, "pack": "Mazraa" },
+    { "id": "Nodes/loose_stone", "path": "Models/Mazraa/Props/Node_loose_stone", "fit": 0, "yaw": 0, "pack": "Mazraa" },
+    { "id": "Nodes/salt_crust", "path": "Models/Mazraa/Props/Node_salt_crust", "fit": 0, "yaw": 0, "pack": "Mazraa" },
+    { "id": "Nodes/twigs", "path": "Models/Mazraa/Props/Node_twigs", "fit": 0, "yaw": 0, "pack": "Mazraa" },
+    { "id": "Nodes/deadwood", "path": "Models/Mazraa/Props/Node_deadwood", "fit": 0, "yaw": 0, "pack": "Mazraa" },
+    { "id": "Nodes/clay_bank", "path": "Models/Mazraa/Props/Node_clay_bank", "fit": 0, "yaw": 0, "pack": "Mazraa" }
   ]
 }

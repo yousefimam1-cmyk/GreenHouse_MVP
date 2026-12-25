@@ -231,13 +231,14 @@ public partial class OpenWorld
         foreach (var kv in cells)
         {
             var list = kv.Value; Vector3 c = Vector3.zero; foreach (var t in list) c += t.p / list.Count;
-            var m = new WorldMesh(); var fr = new System.Random(list.Count * 31 + 7);
+            var m = new WorldMesh(); var fr = new System.Random(list.Count * 31 + 7); var cards = new Dictionary<Material, List<CombineInstance>>();
             for (int i = 0; i < list.Count; i++)
             {
                 var t = list[i]; t.p = Base(t.p, 0.3f); list[i] = t; Vector3 o = t.p - new Vector3(c.x, 0f, c.z);
+                if (TreeModels.AddFar(cards, o, t.p, t.type)) continue;
                 TreeSpecies.Far(m, t.type, o, fr);
             }
-            var far = new GameObject("Far trees"); far.transform.SetParent(trees, false); far.transform.position = c;
+            var far = new GameObject("Far trees"); far.transform.SetParent(trees, false); far.transform.position = c; TreeModels.EmitFar(cards, far.transform);
             foreach (var r in m.Emit(far.transform, "Trees", false)) r.receiveShadows = false;
             AddChunk(new Chunk { name = "Trees", c = c, near = 190f, far = far, build = t => Plant(t, list) });
         }
