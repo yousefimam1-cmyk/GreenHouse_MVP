@@ -32,6 +32,8 @@ public partial class SladePlaytest
             case "ui":         // shop, panels, every farm tab, every settings page, the other language
                 yield return ToMainMenu(true); yield return NewFarm("najd", false); yield return Shop(); yield return Panels(); yield return MenuPagesAll();
                 yield return Step("other_language", 600f, LanguageBody()); break;
+            case "ui_delta":   // the same pages on the Egypt map (Arabic there is Egyptian)
+                Dlc.Provider = id => true; yield return ToMainMenu(true); yield return NewFarm("nile_delta", false); yield return Shop(); yield return Panels(); yield return MenuPagesAll(); break;
             case "world":      // animals, day / night, weather, places, object checks
                 yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("animals", 420f, AnimalBody());
                 yield return Step("day_night", 400f, NightBody()); yield return Step("weather", 420f, WeatherBody()); yield return Step("places", 1200f, PlacesBody()); break;
@@ -266,6 +268,7 @@ public partial class SladePlaytest
     {
         if (GameMenu.Instance.PageName == "Title") yield return Press(Key.Enter);
         yield return WaitPage("Root");
+        if (lang != "ar" && Loc.IsArabic) { yield return Tap(Key.L); if (Loc.IsArabic) Loc.SetLanguage(Language.English); }   // the game starts in Arabic
         if (lang == "ar" && !Loc.IsArabic) { yield return Tap(Key.L); if (!Loc.IsArabic) { Note("key L does not work in the main menu"); Loc.SetLanguage(Language.Arabic); } }
         yield return Real(1f); yield return Shot("main_menu");
     }

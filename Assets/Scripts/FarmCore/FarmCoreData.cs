@@ -250,7 +250,7 @@ public static class FcData
         return null;
     }
 
-    public static string AmendName(FcAmendDef a) => a == null ? "" : Loc.IsArabic && !string.IsNullOrEmpty(a.nameAr) ? a.nameAr : a.nameEn;
+    public static string AmendName(FcAmendDef a) => a == null ? "" : Loc.Pick(a.nameEn, a.nameAr);
 
     /// <summary>Yield multiplier for crop family 'next' after 'prev' (1 when there was no previous crop).</summary>
     public static float Rotation(string prev, string next)

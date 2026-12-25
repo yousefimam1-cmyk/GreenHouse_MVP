@@ -13,6 +13,8 @@ public class Billboard : MonoBehaviour
 
     private static Camera cam;
     private static int camFrame = -1;
+    private static float lookAgain;
+    private static Camera[] cams = new Camera[4];
     private TextMeshPro label;
     private Renderer rend;
     private Vector3 baseScale;
@@ -35,9 +37,19 @@ public class Billboard : MonoBehaviour
         if (camFrame == Time.frameCount) return cam;
         camFrame = Time.frameCount;
         if (cam != null && cam.isActiveAndEnabled) return cam;
-        cam = Camera.main != null && Camera.main.isActiveAndEnabled ? Camera.main : null;
-        if (cam == null) foreach (var c in Camera.allCameras) if (c.isActiveAndEnabled && c.targetTexture == null) { cam = c; break; }
-        return cam;
+        if (Time.unscaledTime >= lookAgain || Time.unscaledTime < lookAgain - 1f)
+        {   // no camera on (a cutscene, a loading picture): look twice a second, not every frame, and without a new array
+            lookAgain = Time.unscaledTime + 0.5f;
+            var main = Camera.main;
+            cam = main != null && main.isActiveAndEnabled ? main : null;
+            if (cam == null)
+            {
+                int n = Camera.GetAllCameras(cams);
+                if (n == cams.Length) cams = new Camera[n * 2];   // full: there may be more, seen at the next look
+                for (int i = 0; i < n && cam == null; i++) if (cams[i].isActiveAndEnabled && cams[i].targetTexture == null) cam = cams[i];
+            }
+        }
+        return cam != null && cam.isActiveAndEnabled ? cam : null;
     }
 
     private void LateUpdate()

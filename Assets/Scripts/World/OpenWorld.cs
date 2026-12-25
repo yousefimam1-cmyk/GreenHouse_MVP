@@ -515,18 +515,20 @@ public partial class OpenWorld : MonoBehaviour
             var rot = Quaternion.LookRotation(-side);
             m.Box(at, new Vector3(0.18f, hgt, 0.18f), rot, post);
             m.Box(at + Vector3.up * (hgt - 0.5f * (0.4f + 0.55f * targets.Count)), new Vector3(3.6f, 0.4f + 0.55f * targets.Count, 0.1f), rot, board);
-            var en = new System.Text.StringBuilder(); var ar = new System.Text.StringBuilder();
+            var en = new System.Text.StringBuilder();
             foreach (var t in targets)
             {
                 string km = (t.metres / 1000f).ToString("0.0");
                 en.Append(t.poi.nameEn).Append("  ").Append(km).Append(" km\n");
-                ar.Append(t.poi.nameAr).Append("  ").Append(km).Append(" كم\n");
             }
             var holder = new GameObject("Sign " + ni);
             holder.transform.SetParent(signs, false);
             holder.transform.position = at;
-            SignText(holder.transform, new Vector3(0f, hgt + 0.9f + 0.32f * targets.Count, 0f), en.ToString().TrimEnd(), false);
-            SignText(holder.transform, new Vector3(0f, hgt + 0.35f, 0f), ar.ToString().TrimEnd(), true);
+            var tEn = SignText(holder.transform, new Vector3(0f, hgt + 0.9f + 0.32f * targets.Count, 0f), en.ToString().TrimEnd(), false);
+            var tAr = SignText(holder.transform, new Vector3(0f, hgt + 0.35f, 0f), "", true);
+            var names = new string[targets.Count]; var kms = new string[targets.Count];
+            for (int k = 0; k < names.Length; k++) { names[k] = targets[k].Item1.nameAr; kms[k] = (targets[k].Item3 / 1000f).ToString("0.0"); }
+            TwoLanguageSign.On(holder, tEn, tAr, () => RoadLines(names, kms), new Vector3(0f, hgt + 0.5f, 0f));
             culled.Add((holder.gameObject, at, 140f));
             Signs++;
         }
@@ -534,6 +536,13 @@ public partial class OpenWorld : MonoBehaviour
         go.transform.SetParent(signs, false);
         m.Emit(go.transform, "Signpost", true);
         StaticBatchingUtility.Combine(go);
+    }
+
+    private static string RoadLines(string[] names, string[] kms)
+    {
+        var sb = new System.Text.StringBuilder();
+        for (int i = 0; i < names.Length; i++) { if (i > 0) sb.Append('\n'); sb.Append(Loc.Of(names[i])).Append("  ").Append(kms[i]).Append(' ').Append("كم"); }
+        return sb.ToString();
     }
 
     /// <summary>What a signpost at this node lists: the branch destinations; the farm gate lists every service place by road.</summary>
@@ -560,7 +569,7 @@ public partial class OpenWorld : MonoBehaviour
         return list;
     }
 
-    private static void SignText(Transform parent, Vector3 local, string text, bool arabic)
+    private static TMPro.TextMeshPro SignText(Transform parent, Vector3 local, string text, bool arabic)
     {
         var go = new GameObject(arabic ? "AR" : "EN");
         go.transform.SetParent(parent, false);
@@ -574,13 +583,11 @@ public partial class OpenWorld : MonoBehaviour
         {
             var f = Loc.ArabicFont;
             if (f != null) t.font = f;
-            var lines = text.Split('\n');
-            for (int i = 0; i < lines.Length; i++) lines[i] = ArabicShaper.Shape(lines[i]);
-            t.text = string.Join("\n", lines);
         }
         else t.text = text;
         Loc.ExcludeFromScene(t);
         go.AddComponent<Billboard>();
+        return t;
     }
 
     // ------------------------------------------------------------------ trees, oasis, canals

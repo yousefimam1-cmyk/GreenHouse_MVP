@@ -112,7 +112,7 @@ public class PlayerNeeds : MonoBehaviour
         if (!string.IsNullOrEmpty(f.buff)) { BuffId = f.buff; BuffLeft = f.buffSeconds; }   // one meal at a time: the newest counts
         Save();
         var b = CraftData.Buff(f.buff);
-        CozyFx.Alert(Loc.Display(CraftData.Name(id) + (b != null ? ": " + (Loc.IsArabic ? b.nameAr : b.nameEn) + " - " + Loc.Raw(b.textEn) : "")));
+        CozyFx.Alert(Loc.Display(CraftData.Name(id) + (b != null ? ": " + Loc.Pick(b.nameEn, b.nameAr) + " - " + Loc.Raw(b.textEn) : "")));
         if (AudioManager.Instance != null) AudioManager.Instance.PlaySFX();
         GameEvents.RaiseCustom("eat_" + id, 1f);
         return true;
@@ -120,7 +120,7 @@ public class PlayerNeeds : MonoBehaviour
 
     private string StatusLine()
     {
-        if (BuffLeft > 0f) { var b = CraftData.Buff(BuffId); if (b != null) return Loc.Display((Loc.IsArabic ? b.nameAr : b.nameEn) + ": " + Mathf.CeilToInt(BuffLeft / 60f) + " " + Loc.Raw("min")); }
+        if (BuffLeft > 0f) { var b = CraftData.Buff(BuffId); if (b != null) return Loc.Display(Loc.Pick(b.nameEn, b.nameAr) + ": " + Mathf.CeilToInt(BuffLeft / 60f) + " " + Loc.Raw("min")); }
         return On ? Loc.Display(Loc.Raw("Energy") + " " + Mathf.RoundToInt(Energy * 100f) + "%") : null;
     }
 

@@ -88,14 +88,14 @@ public static class GameModes
     /// <summary>Default farm name of a map (the Delta gets its river name).</summary>
     public static int DefaultFarmName(string region) => region == "nile_delta" ? 8 : 0;
     public static string[] FarmNamePair(int index) => FarmNames[((index % FarmNames.Length) + FarmNames.Length) % FarmNames.Length];
-    public static string FarmNameRawOf(int index) { var n = FarmNamePair(index); return Loc.IsArabic ? n[1] : n[0]; }
+    public static string FarmNameRawOf(int index) { var n = FarmNamePair(index); return Loc.Pick(n[0], n[1]); }
     public static string FarmNameOf(int index) => Loc.Display(FarmNameRawOf(index));
 
     public static void SetFarmName(string en, string ar) { SaveData.SetString(FarmKey, en ?? ""); SaveData.SetString(FarmArKey, ar ?? ""); }
     /// <summary>Display name of a farm (shaped Arabic in Arabic), falling back to "My farm".</summary>
     public static string FarmName(string en, string ar)
     {
-        if (Loc.IsArabic && !string.IsNullOrEmpty(ar)) return Loc.Display(ar);
+        if (Loc.IsArabic && !string.IsNullOrEmpty(ar)) return Loc.Display(Loc.Of(ar));
         if (!string.IsNullOrEmpty(en)) return en;
         return Loc.T("My farm");
     }
@@ -105,7 +105,7 @@ public static class GameModes
         get
         {
             string en = SaveData.GetString(FarmKey, ""), ar = SaveData.GetString(FarmArKey, "");
-            return Loc.IsArabic && !string.IsNullOrEmpty(ar) ? ar : !string.IsNullOrEmpty(en) ? en : Loc.Raw("My farm");
+            return Loc.Pick(!string.IsNullOrEmpty(en) ? en : Loc.Raw("My farm"), ar);
         }
     }
     public static string CurrentFarmName => FarmName(SaveData.GetString(FarmKey, ""), SaveData.GetString(FarmArKey, ""));

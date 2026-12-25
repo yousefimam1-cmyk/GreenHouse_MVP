@@ -44,8 +44,8 @@ public class VillageCalendar : MonoBehaviour
     private static string PlaceName()
     {
         var w = OpenWorld.Instance;
-        if (w != null && w.IsBuilt) foreach (var p in w.Layout.Pois) if (p.id == MarketPlace) return Loc.IsArabic ? p.nameAr : p.nameEn;
-        return Delta ? (Loc.IsArabic ? "ساحة المولد" : "Fair Ground") : Loc.IsArabic ? "سوق الإبل" : "Camel Market";
+        if (w != null && w.IsBuilt) foreach (var p in w.Layout.Pois) if (p.id == MarketPlace) return Loc.Pick(p.nameEn, p.nameAr);
+        return Delta ? Loc.Pick("Fair Ground", "ساحة المولد") : Loc.Pick("Camel Market", "سوق الإبل");
     }
 
     /// <summary>What is special tomorrow (translated, not shaped); the evening before it is told.</summary>
@@ -72,7 +72,7 @@ public class VillageCalendar : MonoBehaviour
         var s = StoryManager.Instance;
         if (!s.AllDone || s.Commission != null || s.File.commissions == null || s.File.commissions.Length == 0 || day < SaveData.GetInt(NextKey, 0)) return;
         var m = s.File.commissions[SaveData.GetInt(CountKey, 0) % s.File.commissions.Length];
-        if (s.StartSide(m.id)) CozyFx.Alert(Loc.Display(string.Format(Loc.Raw("A new season job: {0}"), Loc.IsArabic ? m.titleAr : m.titleEn)));
+        if (s.StartSide(m.id)) CozyFx.Alert(Loc.Display(string.Format(Loc.Raw("A new season job: {0}"), Loc.Pick(m.titleEn, m.titleAr))));
     }
 
     private void OnEnded(string id, bool done)

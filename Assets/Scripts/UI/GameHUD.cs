@@ -333,7 +333,7 @@ public class GameHUD : MonoBehaviour
         return sb.ToString();
     }
 
-    private struct ClockKey { public int step, day, weather, money; public bool arabic; public bool Same(ClockKey o) => step == o.step && day == o.day && weather == o.weather && money == o.money && arabic == o.arabic; }
+    private struct ClockKey { public int step, day, weather, money; public int voice; public bool Same(ClockKey o) => step == o.step && day == o.day && weather == o.weather && money == o.money && voice == o.voice; }
     private ClockKey clockShown;
     private bool clockStale = true;
     private void RefreshClock()
@@ -345,7 +345,7 @@ public class GameHUD : MonoBehaviour
         // Four checks a second, but the texts are only built when something they show changed.
         var wc = WorldClock.Instance;
         var key = new ClockKey { step = wc != null ? Mathf.FloorToInt(wc.DayProgress * 288f) : -1, day = wc != null ? wc.Day : 0, weather = wc != null ? (int)wc.Weather : 0,
-            money = EconomyManager.Instance != null ? EconomyManager.Instance.Money : -1, arabic = Loc.IsArabic };
+            money = EconomyManager.Instance != null ? EconomyManager.Instance.Money : -1, voice = Loc.Voice };
         if (!clockStale && key.Same(clockShown)) return;
         clockShown = key; clockStale = false;
         Loc.ApplyFont(clockText);
@@ -594,7 +594,7 @@ public class GameHUD : MonoBehaviour
         string id = module.ToString();
         foreach (var s in sponsors.slots)
             if (s.module == id && !string.IsNullOrEmpty(s.slot)) return SponsorSlots.Name(s.slot);
-            else if (s.module == id) return (Loc.IsArabic && !string.IsNullOrEmpty(s.nameAr) ? s.nameAr : s.nameEn) ?? "";
+            else if (s.module == id) return Loc.Pick(s.nameEn, s.nameAr) ?? "";
         return "";
     }
 

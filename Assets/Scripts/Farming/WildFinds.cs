@@ -177,7 +177,7 @@ public class WildFinds : MonoBehaviour
             var lines = new List<KeepsakeDef>();
             foreach (var k in Data.keepsakes) if (Regions.Allows(k.regions)) lines.Add(k);
             var line = lines.Count > 0 ? lines[Total % lines.Count] : null;
-            text = Loc.Display((line != null ? (Loc.IsArabic ? line.ar : line.en) + "\n" : "") + "+" + money.ToString("N0") + " " + Loc.Raw("SAR"));
+            text = Loc.Display((line != null ? Loc.Pick(line.en, line.ar) + "\n" : "") + "+" + money.ToString("N0") + " " + Loc.Raw("SAR"));
         }
         else
         {
@@ -197,7 +197,7 @@ public class WildFinds : MonoBehaviour
     private void News()
     {
         foreach (var d in Data.finds)
-            if (!string.IsNullOrEmpty(d.newsEn) && Finds.Exists(f => f.def == d)) { CozyFx.Alert(Loc.Display(Loc.IsArabic ? d.newsAr : d.newsEn)); return; }
+            if (!string.IsNullOrEmpty(d.newsEn) && Finds.Exists(f => f.def == d)) { CozyFx.Alert(Loc.Display(Loc.Pick(d.newsEn, d.newsAr))); return; }
     }
 
     // The nearest find, twice a second (no allocation while nothing is near).

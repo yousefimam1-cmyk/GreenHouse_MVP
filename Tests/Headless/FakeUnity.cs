@@ -51,8 +51,17 @@ namespace UnityEngine
         /// <summary>Set to a new dictionary to measure every message: "Type.Method" -> { ms, bytes, calls, worst ms, worst bytes } (PerfBudgetTests).</summary>
         public static Dictionary<string, double[]> Profile;
         static readonly object[] noArgs = new object[0];
+        static double meter = -1;   // what one measured call of an empty method "allocates" (the reflection call itself, 32 bytes in mono)
+        static void Nothing() { }
+        static double Meter()
+        {
+            var m = typeof(FakeEngine).GetMethod("Nothing", BindingFlags.Static | BindingFlags.NonPublic); m.Invoke(null, noArgs);
+            long b0 = GC.GetAllocatedBytesForCurrentThread(); for (int i = 0; i < 1000; i++) m.Invoke(null, noArgs);
+            return (GC.GetAllocatedBytesForCurrentThread() - b0) / 1000.0;
+        }
         static object Measured(MethodInfo m, object o, string name)
         {
+            if (meter < 0) { meter = Meter(); Console.WriteLine("  (the meter itself: " + meter + " bytes per call, taken off)"); }
             string key = o.GetType().Name + "." + name;
             if (!Profile.TryGetValue(key, out var p)) Profile[key] = p = new double[5];
             long b0 = GC.GetAllocatedBytesForCurrentThread(); long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -60,7 +69,7 @@ namespace UnityEngine
             catch (TargetInvocationException e) { Errors.Add(key + ": " + e.InnerException); return null; }
             finally
             {
-                double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency, by = GC.GetAllocatedBytesForCurrentThread() - b0;
+                double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency, by = Math.Max(0, GC.GetAllocatedBytesForCurrentThread() - b0 - meter);
                 p[0] += ms; p[1] += by; p[2]++; p[3] = Math.Max(p[3], ms); p[4] = Math.Max(p[4], by);
             }
         }
@@ -611,7 +620,7 @@ namespace UnityEngine
         {
             var dir = Path.Combine(FakeEngine.ResourcesRoot, path);
             if (typeof(T) != typeof(TextAsset) || !Directory.Exists(dir)) return new T[0];
-            return Directory.GetFiles(dir, "*.json").OrderBy(f => f, StringComparer.Ordinal)
+            return Directory.GetFiles(dir).Where(f => f.EndsWith(".json") || f.EndsWith(".txt")).OrderBy(f => f, StringComparer.Ordinal)
                 .Select(f => (T)(Object)new TextAsset { text = File.ReadAllText(f), name = Path.GetFileNameWithoutExtension(f) }).ToArray();
         }
         public static T Load<T>(string path) where T : Object
@@ -877,6 +886,8 @@ namespace UnityEngine
         static Camera mainCam;
         public static Camera main => mainCam != null && mainCam.tag == "MainCamera" && mainCam.gameObject.activeInHierarchy && FakeEngine.Objects.Contains(mainCam.gameObject) ? mainCam : mainCam = FindObjectsByType<Camera>(FindObjectsSortMode.None).FirstOrDefault(c => c.tag == "MainCamera");
         public static Camera[] allCameras => FindObjectsByType<Camera>(FindObjectsSortMode.None).Where(c => c.isActiveAndEnabled).ToArray();
+        public static int allCamerasCount => allCameras.Length;
+        public static int GetAllCameras(Camera[] into) { var a = allCameras; int n = Math.Min(a.Length, into.Length); Array.Copy(a, into, n); return n; }
         public float fieldOfView, nearClipPlane, farClipPlane = 1000;
         public Ray ViewportPointToRay(Vector3 v) => new Ray { origin = transform.position, direction = transform.forward };
         public bool orthographic; public float orthographicSize = 5, depth; public RenderTexture targetTexture; public int cullingMask = -1; public CameraClearFlags clearFlags; public Color backgroundColor;

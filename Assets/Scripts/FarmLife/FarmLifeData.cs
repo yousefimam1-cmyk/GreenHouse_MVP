@@ -94,7 +94,7 @@ public static class FarmLife
         }
     }
 
-    public static string Pick(string en, string ar) => Loc.IsArabic && !string.IsNullOrEmpty(ar) ? ar : en ?? "";
+    public static string Pick(string en, string ar) => Loc.Pick(en ?? "", ar);
 
     public static float Now => WorldClock.Instance != null ? WorldClock.Instance.Day + WorldClock.Instance.DayProgress : 1f;
     public static int DaysPerSeason => WorldClock.Instance != null ? Mathf.Max(1, WorldClock.Instance.daysPerSeason) : 5;

@@ -145,7 +145,7 @@ public class MarketManager : MonoBehaviour
     // ---------------- prices ----------------
 
     public SellPointDef Point(string id) => Points.Find(p => p.id == id);
-    public static string PointName(SellPointDef p) => p == null ? "" : Loc.IsArabic && !string.IsNullOrEmpty(p.nameAr) ? p.nameAr : p.nameEn;
+    public static string PointName(SellPointDef p) => p == null ? "" : Loc.Pick(p.nameEn, p.nameAr);
     public bool Accepts(string pointId, string goodId) => MarketMath.Accepts(Point(pointId), goodId) && EconomyManager.Instance?.Good(goodId) != null;
     private static string Key(string point, string good) => point + "|" + good;
     public float Glut(string point, string good) => glut.TryGetValue(Key(point, good), out var v) ? v : 0f;
@@ -586,7 +586,7 @@ public class MarketManager : MonoBehaviour
         SaveContracts();
     }
 
-    public static string BuyerName(Contract c) => Loc.IsArabic && !string.IsNullOrEmpty(c.buyerAr) ? c.buyerAr : c.buyerEn;
+    public static string BuyerName(Contract c) => Loc.Pick(c.buyerEn, c.buyerAr);
 
     /// <summary>"120 kg Onions" / "6 x Plow".</summary>
     public static string ContractWhat(Contract c)

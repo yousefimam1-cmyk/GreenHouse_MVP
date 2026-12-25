@@ -23,6 +23,7 @@ public interface IFieldInfoSource
 /// <summary>One crop of the Calendar tab: sow / harvest per season (Spring, Summer, Autumn, Winter).</summary>
 public class CropCalendarRow
 {
+    public string id;                           // crop id (its picture)
     public string name;                         // translated
     public readonly bool[] sow = new bool[4], harvest = new bool[4];
 }
@@ -57,7 +58,7 @@ public class EconomyCropCalendar : ICropCalendarSource
         foreach (var c in eco.Data.fieldCrops)
         {
             if (c.regions != null && c.regions.Length > 0 && Regions.Current != null && System.Array.IndexOf(c.regions, Regions.Current.id) < 0) continue;
-            var row = new CropCalendarRow { name = FieldCropText.Name(c) };
+            var row = new CropCalendarRow { id = c.id, name = FieldCropText.Name(c) };
             int shift = Mathf.Clamp(Mathf.CeilToInt(c.growSeconds / dayLen / perSeason), 0, 3);
             bool anySeason = c.seasons == null || c.seasons.Length == 0;
             for (int s = 0; s < 4; s++)
@@ -360,6 +361,9 @@ public static class MenuPages
         sb.Append("\n\n").Append(Dim(Loc.Display(UiText.Raw("Paint") + " " + VehicleConfig.PaintCost + " " + Loc.Raw("SAR") + ", " + UiText.Raw("wheels") + " " + VehicleConfig.WheelCost + " " + Loc.Raw("SAR") + " - " + UiText.Raw("at a workshop"))));
         return sb.ToString();
     }
+
+    /// <summary>What Left / Right and Enter do on a row of the Vehicles page.</summary>
+    public static string ActionsLine(int row, int action) => Actions(ActionsFor(row), action);
 
     private static string Actions(string[] names, int action)
     {

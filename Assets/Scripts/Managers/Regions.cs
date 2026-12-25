@@ -103,9 +103,9 @@ public static class Regions
     private static readonly RegionLook DefaultLook = new RegionLook();
     public static RegionLook Look => Current != null && Current.look != null ? Current.look : DefaultLook;
 
-    public static string Name(RegionDef r) => r == null ? "" : Loc.IsArabic && !string.IsNullOrEmpty(r.nameAr) ? r.nameAr : r.nameEn;
-    public static string Country(RegionDef r) => r == null ? "" : Loc.IsArabic && !string.IsNullOrEmpty(r.countryAr) ? r.countryAr : r.countryEn;
-    public static string Desc(RegionDef r) => r == null ? "" : Loc.IsArabic && !string.IsNullOrEmpty(r.descAr) ? r.descAr : r.descEn;
+    public static string Name(RegionDef r) => r == null ? "" : Loc.Pick(r.nameEn, r.nameAr);
+    public static string Country(RegionDef r) => r == null ? "" : Loc.Pick(r.countryEn, r.countryAr);
+    public static string Desc(RegionDef r) => r == null ? "" : Loc.Pick(r.descEn, r.descAr);
 
     /// <summary>Currency label for the current region (replaces "SAR" everywhere through Loc).</summary>
     public static string CurrencyRaw(bool arabic)

@@ -189,7 +189,7 @@ public static class EconomyPages
 
     public static string Name(ProcessingYard.Plant p) => FishRules.Name(p.def.nameEn, p.def.nameAr);
 
-    private static string Store(Dictionary<string, float> d)
+    internal static string Store(Dictionary<string, float> d)
     {
         var eco = EconomyManager.Instance;
         if (d.Count == 0) return Loc.Raw("empty");

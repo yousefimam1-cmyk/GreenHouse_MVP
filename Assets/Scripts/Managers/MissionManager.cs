@@ -419,6 +419,6 @@ public class MissionManager : MonoBehaviour
         if (Current != null) GameEvents.RaiseMissionStarted(Current);
     }
 
-    public static string Title(MissionDef m) => m == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(m.titleAr) ? m.titleAr : m.titleEn);
-    public static string Desc(MissionDef m) => m == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(m.descAr) ? m.descAr : m.descEn);
+    public static string Title(MissionDef m) => m == null ? "" : Loc.Pick(m.titleEn, m.titleAr);
+    public static string Desc(MissionDef m) => m == null ? "" : Loc.Pick(m.descEn, m.descAr);
 }

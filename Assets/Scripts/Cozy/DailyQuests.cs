@@ -205,7 +205,7 @@ public class DailyQuests : MonoBehaviour
     public string Title(ActiveQuest q)
     {
         var t = Array.Find(templates, x => x.id == q.template);
-        string fmt = t == null ? q.type : (Loc.IsArabic && !string.IsNullOrEmpty(t.titleAr) ? t.titleAr : t.titleEn);
+        string fmt = t == null ? q.type : Loc.Pick(t.titleEn, t.titleAr);
         var g = q.good != null && EconomyManager.Instance != null ? EconomyManager.Instance.Good(q.good) : null;
         return string.Format(fmt, q.target, g != null ? EconomyManager.Unit(g) : "", g != null ? EconomyManager.GoodName(g) : "");
     }
