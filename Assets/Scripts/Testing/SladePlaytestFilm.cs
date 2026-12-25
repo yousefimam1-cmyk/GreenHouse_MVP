@@ -297,7 +297,7 @@ public partial class SladePlaytest
             }
             case "d_train":
             {
-                var tr = WorldTrain.Instance; Need(tr != null, "no train"); yield return Hour(0.43f); Vector3 at = Build.OnGround(new Vector3(tr.transform.position.x, 0f, o.z + 60f)); yield return Wait(at + new Vector3(-14f, 0f, 0f), 10f); tr.Depart(1); float side = ToSun().x > 0f ? 1f : -1f; yield return Until(() => tr.NoseZ > at.z - 105f, 240f, "the train", false); { var c = WorldClock.Instance; c.ApplyRemote(c.Day, 0.435f, Weather.Sunny); } yield return Until(() => tr.NoseZ > at.z - 58f, 240f, "the train", false); shake = 0.4f;
+                var tr = WorldTrain.Instance; Need(tr != null, "no train"); yield return Hour(0.43f); Vector3 at = Build.OnGround(new Vector3(tr.transform.position.x, 0f, o.z + 60f)); yield return Wait(at + new Vector3(-14f, 0f, 0f), 10f); tr.Depart(1); typeof(WorldTrain).GetField("z", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(tr, at.z - 210f - tr.transform.position.z);   // the line is 4 km long float side = ToSun().x > 0f ? 1f : -1f; yield return Until(() => tr.NoseZ > at.z - 105f, 240f, "the train", false); { var c = WorldClock.Instance; c.ApplyRemote(c.Day, 0.435f, Weather.Sunny); } yield return Until(() => tr.NoseZ > at.z - 58f, 240f, "the train", false); shake = 0.4f;
                 yield return Shoot(id, 3.2f, u => G(new Vector3(at.x + side * (4.2f + u * 0.8f), 0f, at.z), 1.1f + u * 0.5f), u => new Vector3(at.x + side * 0.4f, at.y + 2.1f, Mathf.Min(tr.NoseZ, at.z - 7f) - 2f), 44f, 0.05f); break;
             }
             case "d_fair":
