@@ -427,6 +427,7 @@ public partial class OpenWorld : MonoBehaviour
             visual.transform.SetParent(go.transform, false);
             m.Emit(visual.transform, p.id, true);
             Colliders(visual, cols);
+            if (p.kind == PoiKind.RedDunes) FxSource.Add(visual.transform, FxSourceKind.CampFire, WorldPlaces.CampFireSpot, 1.3f);
             Models += PlaceModel.SpawnAll(visual.transform, models);
             float view = p.kind == PoiKind.Town || p.kind == PoiKind.Port ? 1400f : p.kind == PoiKind.Land ? 450f : Landmark(p.kind) ? 2600f : 900f;
             culled.Add((visual, go.transform.position, view));

@@ -20,6 +20,7 @@ public static class FxMeshes
     {
         var go = new GameObject(name);
         go.transform.SetParent(parent, false);
+        go.layer = MazraaFx.Layer;
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
         var r = go.AddComponent<MeshRenderer>();
         r.sharedMaterial = mat; r.receiveShadows = false; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -30,6 +31,24 @@ public static class FxMeshes
         new List<Vector3> { new Vector3(-0.5f, -0.5f, 0f), new Vector3(-0.5f, 0.5f, 0f), new Vector3(0.5f, 0.5f, 0f), new Vector3(0.5f, -0.5f, 0f) },
         new List<Vector2> { new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f) }, new List<int> { 0, 1, 2, 0, 2, 3 },
         new List<Color> { Color.white, Color.white, Color.white, Color.white });
+
+    private static Mesh flames;
+    /// <summary>Three upright cards for one fire, foot at y 0, 1 m high, facing +z; vertex red is the seed of each flame.</summary>
+    public static Mesh Flames()
+    {
+        if (flames != null) return flames;
+        var v = new List<Vector3>(); var uv = new List<Vector2>(); var c = new List<Color>(); var t = new List<int>();
+        System.Action<float, float, float, float, float> Card = (x, z, w, h, seed) =>
+        {
+            int b = v.Count; var col = new Color(seed, 1f, 1f, 1f);
+            v.Add(new Vector3(x - w, 0f, z)); v.Add(new Vector3(x - w, h, z)); v.Add(new Vector3(x + w, h, z)); v.Add(new Vector3(x + w, 0f, z));
+            uv.Add(new Vector2(0f, 0f)); uv.Add(new Vector2(0f, 1f)); uv.Add(new Vector2(1f, 1f)); uv.Add(new Vector2(1f, 0f));
+            for (int i = 0; i < 4; i++) c.Add(col);
+            t.Add(b); t.Add(b + 1); t.Add(b + 2); t.Add(b); t.Add(b + 2); t.Add(b + 3);
+        };
+        Card(0.02f, -0.12f, 0.42f, 1f, 0.31f); Card(-0.16f, 0.02f, 0.30f, 0.72f, 0.77f); Card(0.17f, 0.1f, 0.28f, 0.62f, 0.53f);
+        return flames = Make("Fx flames", v, uv, t, c);
+    }
 
     /// <summary>Box around the camera (the air of a storm; its shader only looks at what is behind it).</summary>
     public static Mesh Box(float size)

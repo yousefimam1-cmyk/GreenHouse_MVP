@@ -49,14 +49,14 @@ namespace UnityEngine.Rendering.HighDefinition
     public class FrameSettings
     {
         public readonly System.Collections.Generic.Dictionary<FrameSettingsField, bool> enabled = new System.Collections.Generic.Dictionary<FrameSettingsField, bool>();
-        public void SetEnabled(FrameSettingsField f, bool on) => enabled[f] = on;
+        public void SetEnabled(FrameSettingsField f, bool on) => enabled[f] = on; public bool IsEnabled(FrameSettingsField f) => !enabled.TryGetValue(f, out var v) || v;
     }
     public class HDAdditionalCameraData : MonoBehaviour
     {
         public enum AntialiasingMode { None, FastApproximateAntialiasing, TemporalAntialiasing, SubpixelMorphologicalAntiAliasing }
         public enum SMAAQualityLevel { Low, Medium, High }
         public enum ClearColorMode { Sky, Color, None }
-        public AntialiasingMode antialiasing; public SMAAQualityLevel SMAAQuality; public bool allowDynamicResolution, customRenderingSettings, hasPersistentHistory;
+        public AntialiasingMode antialiasing; public SMAAQualityLevel SMAAQuality; public bool allowDynamicResolution, customRenderingSettings, hasPersistentHistory, stopNaNs;
         public ClearColorMode clearColorMode; public Color backgroundColorHDR;
         public FrameSettingsOverrideMask renderingPathCustomFrameSettingsOverrideMask;
         public FrameSettings renderingPathCustomFrameSettings = new FrameSettings();

@@ -201,6 +201,8 @@ public class Buildings : MonoBehaviour
         go.transform.SetParent(root, false);
         go.transform.SetPositionAndRotation(p.pos, p.Rot);
         live[uid] = go;
+        if (p.def.station == "hearth") FxSource.Add(go.transform, FxSourceKind.CampFire, new Vector3(0f, 0.22f, -0.03f), 0.42f);
+        else if (p.def.station == "oven") FxSource.Add(go.transform, FxSourceKind.OvenSmoke, new Vector3(0f, 1.4f, 0f));
         if (p.def.use == "door")
         {
             var leaf = BuildView.Object3D(BuildModels.Leaf(p.def, p.kit, p.tier), go.transform, "Door");

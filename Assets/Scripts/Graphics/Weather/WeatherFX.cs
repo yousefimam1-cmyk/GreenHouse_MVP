@@ -95,6 +95,9 @@ public class WeatherFX : MonoBehaviour
         var cam = FoliageGrass.ViewCamera();
         if (cam == null || dt <= 0f) return;
         Vector3 eye = cam.transform.position;
+        CheckCamera(cam);
+        if (warm > 0) Warm(cam, eye);
+        Overcast();
         Survive(eye, storm, dt);
         Bolt.Step(Model.Rain, dt, ref thunderSeed);
         if (Bolt.Rumble) Thunder?.Invoke(Mathf.Lerp(0.8f, 0.25f, (Bolt.Km - 2f) / 6f), Bolt.Bearing);
@@ -105,6 +108,52 @@ public class WeatherFX : MonoBehaviour
         Sky(cam, eye);
         saveTimer -= dt;
         if (saveTimer <= 0f) { saveTimer = 15f; Save(false); }
+    }
+
+    private UnityEngine.Rendering.HighDefinition.VolumetricClouds clouds;
+    private float clearShape, clearDensity, cover = -1f;
+    /// <summary>Rain needs a closed grey sky: the clouds grow together while it starts, in 20 small steps (every change redraws the sky).</summary>
+    private void Overcast()
+    {
+        var h = HdrpLook.Instance; if (h == null || h.Environment == null || h.Environment.sharedProfile == null) return;
+        if (clouds == null)
+        {
+            if (!h.Environment.sharedProfile.TryGet(out clouds)) return;
+            clearShape = clouds.shapeFactor.value; clearDensity = clouds.densityMultiplier.value; cover = -1f;
+        }
+        float k = Mathf.Round(Model.Rain * 20f) / 20f; if (k == cover) return;
+        if (cover < 0f && k <= 0f) { cover = 0f; return; }
+        cover = k;
+        clouds.shapeFactor.Override(Mathf.Lerp(clearShape, 0.5f, k)); clouds.densityMultiplier.Override(Mathf.Lerp(clearDensity, 0.4f, k));
+    }
+
+    private int warm = 6;
+    /// <summary>First frames of a farm, behind the loading screen: every effect is drawn once, almost invisible, so its shader is
+    /// ready and the first drop of rain or the first fire does not stop the game (or, on slow drivers, lose a picture).</summary>
+    private void Warm(Camera cam, Vector3 eye)
+    {
+        warm--;
+        Vector3 at = eye + cam.transform.forward * 3f;
+        for (int k = 0; k < MazraaFx.Kinds; k++) MazraaFx.Emit((FxKind)k, at, Vector3.zero, new Color(0.5f, 0.5f, 0.5f, 0.03f), 0.3f, 0.2f);
+        if (warm == 5)
+        {
+            warmFire = new GameObject("Warm-up").AddComponent<FxSource>(); warmFire.kind = FxSourceKind.Torch; warmFire.size = 0.05f;
+            warmFire.transform.SetParent(transform, false);
+        }
+        if (warmFire != null) { warmFire.transform.position = at; if (warm == 0) { Destroy(warmFire.gameObject); warmFire = null; } }
+    }
+    private FxSource warmFire;
+
+    private float lookTimer; private int seeThrough = 3;
+    /// <summary>Highest water quality and heat haze this camera can show: without HDRP's Refraction setting there is no picture of the
+    /// scene to look through, and reading it would show an old or empty one.</summary>
+    private void CheckCamera(Camera cam)
+    {
+        lookTimer -= Time.unscaledDeltaTime; if (lookTimer > 0f) return; lookTimer = 1f;
+        var hd = cam.GetComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData>();
+        const UnityEngine.Rendering.HighDefinition.FrameSettingsField f = UnityEngine.Rendering.HighDefinition.FrameSettingsField.Refraction;
+        bool off = hd != null && hd.customRenderingSettings && hd.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)f] && !hd.renderingPathCustomFrameSettings.IsEnabled(f);
+        seeThrough = off ? 1 : 3;
     }
 
     /// <summary>Tell the effect shaders what light the scene has. Reads the sun and the sky colours, changes neither.</summary>
@@ -118,7 +167,7 @@ public class WeatherFX : MonoBehaviour
         Shader.SetGlobalVector(SunDirId, new Vector4(to.x, to.y, to.z, Time.time % 3600f));
         Color a = HdrpLook.SkyZenith * 0.35f + HdrpLook.SkyHorizon * 0.45f + HdrpLook.SkyGround * 0.2f;
         Shader.SetGlobalVector(AmbientId, new Vector4(a.r, a.g, a.b, calmNow ? 1f : 0f));
-        Shader.SetGlobalVector(WetId, new Vector4(Model.Rain, Model.Puddles, WaterLook.Quality, Model.StormDust));
+        Shader.SetGlobalVector(WetId, new Vector4(Model.Rain, Model.Puddles, Mathf.Min(WaterLook.Quality, seeThrough), Model.StormDust));
     }
 
     // ------------------------------------------------------------------ rain, puddles, drifts
@@ -194,7 +243,7 @@ public class WeatherFX : MonoBehaviour
         n = FxRandom.Count(Model.Mist * MazraaFx.Budget(FxKind.Mist) / MazraaFx.Life(FxKind.Mist) * dt);
         for (int k = 0; k < n; k++)
             if (WaterLook.ShoreNear(eye, 110f, out var w))
-                MazraaFx.Emit(FxKind.Mist, w + new Vector3(FxRandom.Range(-4f, 4f), 0.7f + FxRandom.Value, FxRandom.Range(-4f, 4f)), wind * 0.25f, new Color(0.95f, 0.97f, 1f, 0.2f), 0.7f + 0.8f * FxRandom.Value);
+                MazraaFx.Emit(FxKind.Mist, w + new Vector3(FxRandom.Range(-4f, 4f), 0.7f + FxRandom.Value, FxRandom.Range(-4f, 4f)), wind * 0.25f, new Color(0.95f, 0.97f, 1f, 0.5f), 0.7f + 0.8f * FxRandom.Value);
         n = FxRandom.Count(Model.Motes * MazraaFx.Budget(FxKind.Mote) / MazraaFx.Life(FxKind.Mote) * dt);
         for (int k = 0; k < n; k++)
             MazraaFx.Emit(FxKind.Mote, Around(eye, 1f, 13f) + Vector3.up * FxRandom.Range(-1.4f, 3f), wind * 0.12f, new Color(1f, 0.93f, 0.72f, 0.55f), 0.6f + FxRandom.Value);
@@ -250,8 +299,17 @@ public class WeatherFX : MonoBehaviour
     }
 
     /// <summary>Something solid above the head (a ray down from 14 m up: it meets roofs, not the ground below you).</summary>
-    public static bool UnderRoof(Vector3 head) =>
-        Physics.Raycast(head + Vector3.up * 14f, Vector3.down, out var hit, 13.7f, ~0, QueryTriggerInteraction.Ignore) && hit.point.y > head.y + 0.6f;   // the player's own body ends 0.4 m above the eyes
+    public static bool UnderRoof(Vector3 head)
+    {   // five rays: a palm crown, a sign or a wire over the head is not a roof
+        int n = 0;
+        for (int i = 0; i < 5; i++)
+        {
+            Vector3 o = i == 0 ? head : head + new Vector3(i == 1 ? 1.4f : i == 2 ? -1.4f : 0f, 0f, i == 3 ? 1.4f : i == 4 ? -1.4f : 0f);
+            if (Covered(o)) n++; else if (i == 0) return false;
+        }
+        return n >= 4;
+    }
+    private static bool Covered(Vector3 o) => Physics.Raycast(o + Vector3.up * 14f, Vector3.down, out var hit, 13.7f, ~0, QueryTriggerInteraction.Ignore) && hit.point.y > o.y + 0.6f;   // the player's own body ends 0.4 m above the eyes
 
     private void BuildWall()
     {
@@ -335,7 +393,7 @@ public class WeatherFX : MonoBehaviour
         float far = Mathf.Max(200f, cam.farClipPlane);
         if (haze != null)
         {
-            float h = presetNow >= 2 && GameSettings.FogHaze && !GameSettings.ReduceMotion ? Model.Haze : 0f;
+            float h = presetNow >= 2 && seeThrough > 1 && GameSettings.FogHaze && !GameSettings.ReduceMotion ? Model.Haze : 0f;
             if (haze.activeSelf != h > 0.02f) haze.SetActive(h > 0.02f);
             if (h > 0.02f) { haze.transform.position = eye; hazeMat.SetFloat(StrengthId, h); }
         }

@@ -157,7 +157,8 @@ public partial class SladePlaytest
         Fast(); yield return Game(4f);
         var c = WorldClock.Instance; c.ApplyRemote(c.Day, 0.25f, Weather.Sunny); yield return Game(3f);
         var well = GameObject.Find("Well"); Vector3 at = well != null ? well.transform.position : FarmFields.Instance.GridCenter; Vector3 from = at + new Vector3(-6f, 4f, -6f);
-        Vector3 far = OpenWorld.Instance != null && OpenWorld.Instance.Places.TryGetValue("fuel", out var fuel) && fuel != null ? fuel.position : at;
+        Transform fuel = null; if (OpenWorld.Instance != null) OpenWorld.Instance.Places.TryGetValue("fuel", out fuel);   // no "out var" in a coroutine: mcs crashes on it
+        Vector3 far = fuel != null ? fuel.position : at;
         string[] names = { "fed", "own", "own_not_instanced", "fed_not_instanced", "own_flushed", "own_toggled" };
         for (int v = 0; v < names.Length; v++)
         {
