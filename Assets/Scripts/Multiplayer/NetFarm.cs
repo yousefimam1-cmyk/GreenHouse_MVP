@@ -210,3 +210,45 @@ public class ParkedSection : INetSection
     public void OnEvent(string data) { }
     public void RestoreLocal() { }
 }
+
+/// <summary>
+/// Grain from the combine into the truck of a friend who drives (co-op). A guest's load is a claim on the farm's store (what he
+/// sells is taken from there), so the host puts the grain into the store and tells the driver what lies on his bed: it exists once.
+/// </summary>
+public class GuestLoad : INetSection
+{
+    public string Id => "poured";
+    public float Every => 60f;
+    private static Vehicle to; private static string good; private static float kg, since;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() { to = null; good = null; kg = since = 0f; }
+
+    /// <summary>Host: this much ran into his bed.</summary>
+    public static void Give(Vehicle v, string crop, float amount)
+    {
+        if (to != v || good != crop) Flush();
+        to = v; good = crop; kg += amount;
+        if (EconomyManager.Instance != null) EconomyManager.Instance.AddGood(crop, amount);
+        v.See(crop, amount);
+        if (Time.time - since > 0.5f || Time.time < since) Flush();
+    }
+
+    /// <summary>Host: tell everyone (twice a second while it runs).</summary>
+    public static void Flush()
+    {
+        if (to != null && kg > 0f) { since = Time.time; NetWorld.Event("poured", NetIds.Of(to) + NetProtocol.Pair + good + NetProtocol.Pair + NetText.F(kg)); }
+        kg = 0f; to = null;
+    }
+
+    public string Capture() => "";
+    public void Apply(string data) { }
+    public void OnEvent(string data)
+    {
+        var p = (data ?? "").Split(NetProtocol.Pair);
+        var v = p.Length == 3 ? NetIds.Find<Vehicle>(p[0]) : null; float amount = p.Length == 3 ? NetText.PF(p[2]) : 0f;
+        if (v == null || amount <= 0f) return;
+        if (!v.IsDriving) { v.See(p[1], amount); return; }
+        float have; v.Cargo.TryGetValue(p[1], out have); v.Cargo[p[1]] = have + amount;
+    }
+    public void RestoreLocal() { }
+}

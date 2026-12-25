@@ -62,6 +62,11 @@ public class DeliveryZone : MonoBehaviour
         if (!inside) warned = false;
     }
 
+    /// <summary>On the loading bay, the market pad or the silo's pad.</summary>
+    public static bool Over(Vector3 p) => On(LoadingBay, p) || On(Market, p) || GrainSilo.Instance != null && Flat2(GrainSilo.Instance.transform.position - p) < GrainSilo.Radius * GrainSilo.Radius;
+    private static bool On(DeliveryZone z, Vector3 p) => z != null && Flat2(z.transform.position - p) < z.radius * z.radius;
+    private static float Flat2(Vector3 d) => d.x * d.x + d.z * d.z;
+
     /// <summary>Pump price of a litre of diesel on this map.</summary>
     public static float FuelPricePerLitre => Prices.Of("fuel", 1.79f);
     private float refuelTimer;

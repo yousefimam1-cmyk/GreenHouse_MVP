@@ -49,6 +49,13 @@ public partial class SladePlaytest
         }
     }
 
+    private IEnumerator CabShot(string n)
+    {
+        yield return Press(Key.C); yield return Press(Key.C); yield return Game(0.5f); Hold(Key.W, true); yield return Game(1.6f); yield return Shot("cab_" + n); ReleaseAll();
+        var rig = Vehicle.Current != null ? Vehicle.Current.CameraRig : null; Note("cab " + n + ": " + (rig != null && rig.CabNow != null ? rig.CabNow.Mirrors + " mirrors, live " + rig.CabNow.LivePictures + ", needle " + rig.CabNow.SpeedNeedle.ToString("F2") : "no dials"));
+        Hold(Key.Space, true); yield return Game(1.2f); ReleaseAll(); yield return Press(Key.C); yield return Press(Key.C); yield return Game(0.5f);
+    }
+
     /// <summary>The combine at work: ripe wheat, header down, cut a strip, unload into the pickup; hitching seen half way; a hired driver by J.</summary>
     private IEnumerator CombineBody()
     {
@@ -68,8 +75,9 @@ public partial class SladePlaytest
         Note("combine: " + c.CellsCut + " cells cut, tank " + ff.Tank.kg.ToString("F0") + " kg, last obstacle " + (c.LastObstacle != null ? NetIds.Path(c.LastObstacle.transform) : "-")); Expect(c.CellsCut > 0 && ff.Tank.kg > 1f, "the combine cut nothing");
         Hold(Key.Space, true); yield return Game(2f); ReleaseAll(); if (CutsceneDirector.Busy) yield return Film("first_harvest"); yield return Press(Key.V); var truck = FarmTruck.Instance; truck.RescueTo(c.transform.position - c.transform.right * 4.5f - c.transform.forward * 1f, c.Yaw); float before = truck.CargoWeight;
         yield return Game(2.5f); if (CutsceneDirector.Busy) { yield return Film("first_harvest"); yield return Game(2.5f); } yield return Shot("combine_unloading"); yield return Game(5f); Note("on the truck: " + (truck.CargoWeight - before).ToString("F0") + " kg, left " + ff.Tank.kg.ToString("F0")); Expect(truck.CargoWeight > before, "the combine does not unload into the truck");
+        yield return Tour("combine_heap", truck.transform.position - truck.transform.forward * 4.2f + Vector3.up * 3.2f, truck.transform.position + Vector3.up * 0.8f); Note("bed heap " + (truck.OwnBed != null ? truck.OwnBed.HeapTop.ToString("F2") : "none") + " m, tank size " + ff.Tank.capacity.ToString("F0"));
         yield return Press(Key.E); yield return Game(1f); yield return Tour("combine_work_front", Eye(c.transform, 9f, 35f), Mid(c.transform)); Destroy(c.gameObject);
-        var tr = Tractor.Instance; tr.RescueTo(f.center - f.Rotation * Vector3.forward * (f.depth * 0.5f + 4f), f.yaw); yield return Game(1f); yield return Use(tr, "tractor"); yield return Until(() => Vehicle.Current == tr, 10f, "sitting in the tractor"); if (CutsceneDirector.Busy) yield return Film("tractor"); yield return Press(Key.J); yield return Game(1f);
+        var tr = Tractor.Instance; tr.RescueTo(f.center - f.Rotation * Vector3.forward * (f.depth * 0.5f + 4f), f.yaw); yield return Game(1f); yield return Use(tr, "tractor"); yield return Until(() => Vehicle.Current == tr, 10f, "sitting in the tractor"); if (CutsceneDirector.Busy) yield return Film("tractor"); yield return CabShot("tractor"); yield return Press(Key.J); yield return Game(1f);
         Expect(Vehicle.Current == null, "J does not hand the tractor to a driver"); Note("driver: " + (FieldDriver.Instance != null && FieldDriver.Instance.Active ? FieldDriver.Instance.Tool + ", " + FieldDriver.Instance.Now : "none")); yield return Game(8f);
         yield return Tour("driver_working", Eye(tr.transform, 9f, 145f), Mid(tr.transform)); yield return Game(4f); yield return Tour("driver_working_side", Eye(tr.transform, 9f, 90f), Mid(tr.transform)); FieldDriver.Dismiss(null);
     }

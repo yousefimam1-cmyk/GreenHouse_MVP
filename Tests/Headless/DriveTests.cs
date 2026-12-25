@@ -497,6 +497,7 @@ static class DriveTests
         for (int i = 0; i < 600; i++) FakeEngine.Tick(Dt);   // the pipe swings out first
         T.Check("Combine: empties over the side into the truck next to it", ff.Tank.kg < 0.01f && truck.CargoWeight > 5f, ff.Tank.kg + " left, " + truck.CargoWeight + " kg on the truck");
         truck.ClearCargo();
+        Machines(ff, fld, c, truck);
         T.SetProp(c, "Speed", 0f); c.Exit(); FakeEngine.Tick(Dt); FakeEngine.Tick(Dt);
         T.Check("Combine: the header comes up when you get out", !c.HeaderDown);
         UnityEngine.Object.Destroy(c.gameObject);
@@ -517,6 +518,69 @@ static class DriveTests
         T.Check("Traffic: the open world gets its cars from the catalogue", look != null && look.length > 1.5f && look.root != null && look.drive != null);
         WorldTraffic.Factory = null;
     }
+
+    static void Machines(FarmFields ff, FarmField fld, CombineVehicle c, FarmTruck truck)
+    {
+        var eco = EconomyManager.Instance;
+        // the tank fits the field: a pass is seen in it
+        var tank = new HarvestTank(); tank.Fit(910f);
+        float small = tank.capacity; tank.Fit(65000f); float big = tank.capacity; tank.kg = 500f; tank.Fit(910f);
+        T.Check("Tank: about one small field, larger on large land, never smaller than what is in it", small >= 910f && small <= 1100f && big == HarvestTank.Large && tank.capacity == big, small + " " + big + " " + tank.capacity);
+        tank.Set("wheat", 8000f, 0f); T.Check("Tank: an old save with more in it loses nothing", tank.kg == 8000f && tank.capacity >= 8000f);
+        T.Check("Tank: one pass of the combine moves it by 10 % or more", FcData.Crop("wheat").yieldT * 1000f * Prices.LandScale * fld.Hectares * 0.5f * CombineVehicle.Width / fld.width / small > 0.1f);
+
+        // the heap rises with every kilo, first on the truck, then on the trailer
+        truck.ClearCargo(); T.SetProp(c, "Speed", 0f); float last = 0f; bool rises = true;
+        foreach (float kg in new[] { 60f, 200f, 500f, 900f, 1400f }) { truck.Cargo["wheat"] = kg; for (int i = 0; i < 90; i++) FakeEngine.Tick(Dt); rises &= truck.OwnBed != null && truck.OwnBed.HeapTop > last + 0.03f; last = truck.OwnBed != null ? truck.OwnBed.HeapTop : 0f; }
+        T.Check("Load: the heap on the bed rises with the load", rises && last > 0.5f && last < 1f, last + "");
+        truck.ClearCargo(); for (int i = 0; i < 90; i++) FakeEngine.Tick(Dt); T.Check("Load: an empty bed shows nothing", truck.OwnBed.HeapTop == 0f);
+
+        // a second to go down
+        if (c.HeaderDown) c.ToggleHeader(); for (int i = 0; i < 150; i++) FakeEngine.Tick(Dt);
+        c.ToggleHeader(); bool at0 = c.HeaderReady; float t = 0f; while (!c.HeaderReady && t < 4f) { FakeEngine.Tick(Dt); t += Dt; }
+        T.Check("Combine: the header needs about a second to come down before it cuts", !at0 && t > 0.6f && t < 1.6f, t + " s");
+        var tr = Tractor.Instance; if (tr.ActiveImplement == Implement.None) tr.Attach(Implement.Plow);
+        tr.SetLowered(false); for (int i = 0; i < 80; i++) FakeEngine.Tick(Dt); tr.SetLowered(true); at0 = tr.ToolDown; t = 0f; while (!tr.ToolDown && t < 4f) { FakeEngine.Tick(Dt); t += Dt; }
+        T.Check("Tractor: so does the implement", !at0 && t > 0.6f && t < 1.3f, t + " s");
+
+        // side by side while driving: into your own truck, and into a friend's
+        ff.Tank.Set("wheat", 200f, 1000f); c.RescueTo(new Vector3(1200f, 0f, 1200f), 0f); truck.RescueTo(c.transform.position + new Vector3(-4.5f, 0f, 0f), 0f);
+        T.SetProp(c, "Speed", 2f); T.SetProp(truck, "Speed", 2.3f);
+        T.Check("Unloading: allowed side by side at the same pace, not when one races past", GrainFlow.Meet(truck, c) && !Racing(truck, c));
+        truck.SetRemoteDriven(true); float store = eco.Stored("wheat"), before = ff.Tank.kg;
+        for (int i = 0; i < 240; i++) { T.SetProp(c, "Speed", 2f); T.SetProp(truck, "Speed", 2f); truck.transform.position = c.transform.position + new Vector3(-4.5f, 0f, 0f); FakeEngine.Tick(Dt); }
+        float gone = before - ff.Tank.kg;
+        T.Check("Unloading: the combine pours into a friend's moving pickup, every kilo exists once", gone > 50f && Math.Abs(eco.Stored("wheat") - store - gone) < 0.1f && Math.Abs(truck.SeenKg - gone) < 0.1f && truck.Cargo.Count == 0, gone + " store +" + (eco.Stored("wheat") - store) + " seen " + truck.SeenKg);
+        truck.SetRemoteDriven(false); FakeEngine.Tick(Dt); T.Check("Unloading: when he gets out nobody can sell it a second time", truck.SeenKg == 0f && truck.CargoWeight == 0f);
+        ff.Tank.Set("", 0f, 0f);
+
+        // rows at the width the strip shows, hands not quite steady
+        foreach (var kind in new[] { Implement.Plow, Implement.Seeder, Implement.Harvester })
+        {
+            var tool = FarmTools.ToolOf(kind); float w = FarmTools.Width(kind); var ctx = new WorkContext { tool = tool, crop = "wheat" };
+            FC.Whole(fld, FieldTool.Plough); if (kind == Implement.Plow) for (int i = 0; i < fld.Cells; i++) { fld.ground[i] = (byte)Ground.Stubble; fld.crop[i] = 0; }
+            if (kind == Implement.Harvester) { FC.Whole(fld, FieldTool.Seeder, true, "wheat"); FC.Ripen(fld); }
+            if (kind == Implement.Seeder) fld.ground[7] = (byte)Ground.Untilled;                          // one clod the plough missed
+            for (float x = -fld.width * 0.5f + w * 0.5f; x < fld.width * 0.5f + w * 0.4f; x += w)
+            {
+                Vector3 p = fld.center + fld.Rotation * new Vector3(x, 0f, -fld.depth * 0.5f - 1f);
+                for (float z = -fld.depth * 0.5f; z < fld.depth * 0.5f + 1.5f; z += 0.3f) { Vector3 q = fld.center + fld.Rotation * new Vector3(x + 0.12f * Mathf.Sin(z), 0f, z); FieldWork.Paint(fld, p, q, w + FarmTools.EdgeAssist * 2f, ctx); p = q; }
+            }
+            int left; FieldWork.Done(fld, tool, null, out left);
+            T.Check("Rows: " + kind + " driven side by side at its shown width leaves no gaps, also behind an odd cell", left == 0, left + " of " + fld.Cells);
+        }
+
+        // the loop on the headland
+        var loop = new List<Vector2>(); bool fine = true; string sizes = "";
+        foreach (float side in new[] { 2.9f, -4.7f, 8.3f, 12f })
+        {
+            FieldDriver.HeadlandTurn(side, 1.8f, FieldDriver.TurnRadius, loop); float top = loop.Max(p => p.y), jump = 0f; for (int i = 1; i < loop.Count; i++) jump = Math.Max(jump, Mathf.Abs(loop[i].x - loop[i - 1].x) + Mathf.Abs(loop[i].y - loop[i - 1].y));
+            var end = loop[loop.Count - 1]; fine &= Math.Abs(end.x - side) < 0.05f && Math.Abs(end.y + 1.8f) < 0.05f && top < 12f && (jump < 1f || Math.Abs(side) > 2f * FieldDriver.TurnRadius); sizes += " " + side + ":" + top + "/" + jump;
+        }
+        T.Check("Driver: the turn ends on the next row, one loop within 12 m", fine, sizes);
+        T.Check("Cab: the needle sweeps from low left over the top to low right", CabView.Angle(0f) == 120f && CabView.Angle(0.5f) == 0f && CabView.Angle(1f) == -120f && CabView.Angle(9f) == -120f);
+    }
+    static bool Racing(Vehicle v, Vehicle c) { T.SetProp(v, "Speed", 7f); bool r = GrainFlow.Meet(v, c); T.SetProp(v, "Speed", 2f); return r; }
 
     // ---------------------------------------------------------------- traffic looks
     static void Traffic()

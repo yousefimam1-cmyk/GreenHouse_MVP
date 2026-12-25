@@ -7,10 +7,10 @@ using UnityEngine;
 /// </summary>
 public static class DriveRoute
 {
-    public const float Cell = 1f, HalfWidth = 1.6f;
+    public const float Cell = 1f, HalfWidth = 1.5f, Easy = 2.7f;
     private const int MaxNodes = 9000;
 
-    private struct Node { public int x, z, from; public float y, g, f; public bool closed; }
+    private struct Node { public int x, z, from; public float y, g, f; public bool closed, tight; }
     private static readonly List<Node> nodes = new List<Node>();
     private static readonly Dictionary<long, int> at = new Dictionary<long, int>();   // -1: something stands there
     private static readonly List<int> open = new List<int>();
@@ -22,9 +22,9 @@ public static class DriveRoute
     private static long Key(int x, int z) => ((long)x << 32) ^ (uint)z;
 
     /// <summary>May the machine stand here? own = itself, not in its own way.</summary>
-    public static bool Clear(Vector3 p, Transform own)
+    public static bool Clear(Vector3 p, Transform own, float half = HalfWidth)
     {
-        int n = Physics.OverlapBoxNonAlloc(p + Vector3.up * 1.15f, new Vector3(HalfWidth, 0.7f, HalfWidth), hits, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+        int n = Physics.OverlapBoxNonAlloc(p + Vector3.up * 1.15f, new Vector3(half, 0.7f, half), hits, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < n; i++)
         {
             var c = hits[i];
@@ -38,7 +38,7 @@ public static class DriveRoute
     /// <summary>Points to drive over from here to there. False: only as near as it gets.</summary>
     public static bool Find(Vector3 from, Vector3 to, Transform own, List<Vector3> way)
     {
-        way.Clear(); nodes.Clear(); at.Clear(); open.Clear();
+        way.Clear(); nodes.Clear(); at.Clear(); open.Clear(); from.y = Build.GroundY(from);
         nodes.Add(new Node { y = from.y, from = -1, f = Flat(from, to) }); at[Key(0, 0)] = 0; Push(0);
         int best = 0; float bestD = Flat(from, to); bool there = bestD <= Cell;
         while (open.Count > 0 && nodes.Count < MaxNodes && !there)
@@ -61,11 +61,11 @@ public static class DriveRoute
                     // he may leave a tight spot, and never drives up a wall of earth
                     bool ok = Mathf.Abs(p.y - a.y) < 0.6f && (Clear(p, own) || Flat(p, from) < 2.2f);
                     if (!ok) { at[k] = -1; continue; }
-                    j = nodes.Count; nodes.Add(new Node { x = nx, z = nz, y = p.y, g = float.MaxValue }); at[k] = j;
+                    j = nodes.Count; nodes.Add(new Node { x = nx, z = nz, y = p.y, g = float.MaxValue, tight = !Clear(p, own, Easy) }); at[k] = j;
                 }
                 if (j < 0 || nodes[j].closed) continue;
                 var b = nodes[j]; Vector3 q = Spot(from, nx, nz, b.y);
-                float g = a.g + step * (Crop(q) ? 4f : 1f);
+                float g = a.g + step * (Crop(q) ? 4f : 1f) * (b.tight ? 3f : 1f);
                 if (g >= b.g) continue;
                 b.g = g; b.from = i; b.f = g + Flat(q, to); nodes[j] = b; Push(j);
             }
@@ -78,7 +78,9 @@ public static class DriveRoute
         {
             int j = all.Count - 1;
             while (j > i + 1 && !Straight(from, all[i], all[j])) j--;
-            way.Add(all[j]); i = j;
+            int n = Mathf.Max(1, Mathf.CeilToInt(Flat(all[i], all[j]) / 1.2f));   // close marks: he steers for one just ahead
+            for (int k = 1; k <= n; k++) way.Add(Vector3.Lerp(all[i], all[j], k / (float)n));
+            i = j;
         }
         if (there && way.Count > 0) way[way.Count - 1] = new Vector3(to.x, way[way.Count - 1].y, to.z);
         return there;
@@ -94,12 +96,13 @@ public static class DriveRoute
     /// <summary>Everything between two found points is known and free (and no crop when the ends stand in none).</summary>
     private static bool Straight(Vector3 origin, Vector3 a, Vector3 b)
     {
-        float len = Flat(a, b); int n = Mathf.CeilToInt(len / 0.5f); bool crop = Crop(a) || Crop(b);
+        float len = Flat(a, b); int n = Mathf.CeilToInt(len / 0.5f); bool crop = Crop(a) || Crop(b), tight = false; int last = -1;
         for (int i = 1; i < n; i++)
         {
             Vector3 p = Vector3.Lerp(a, b, i / (float)n); int j;
             if (!at.TryGetValue(Key(Mathf.RoundToInt((p.x - origin.x) / Cell), Mathf.RoundToInt((p.z - origin.z) / Cell)), out j)) { p.y = Build.GroundY(p); if (!Clear(p, null)) return false; }
             else if (j < 0) return false;
+            else if (nodes[j].tight && j != last) { if (tight) return false; tight = true; last = j; }   // corners are not cut close by a wall
             if (!crop && Crop(p)) return false;
         }
         return true;
@@ -111,8 +114,10 @@ public static class DriveRoute
     private static void Push(int i)
     {
         open.Add(i); int c = open.Count - 1;
-        while (c > 0) { int p = (c - 1) / 2; if (nodes[open[p]].f <= nodes[open[c]].f) break; (open[p], open[c]) = (open[c], open[p]); c = p; }
+        while (c > 0) { int p = (c - 1) / 2; if (nodes[open[p]].f <= nodes[open[c]].f) break; Swap(p, c); c = p; }
     }
+
+    private static void Swap(int a, int b) { int t = open[a]; open[a] = open[b]; open[b] = t; }
 
     private static int Pop()
     {
@@ -123,7 +128,7 @@ public static class DriveRoute
             if (l < open.Count && nodes[open[l]].f < nodes[open[s]].f) s = l;
             if (r < open.Count && nodes[open[r]].f < nodes[open[s]].f) s = r;
             if (s == c) return top;
-            (open[s], open[c]) = (open[c], open[s]); c = s;
+            Swap(s, c); c = s;
         }
     }
 }

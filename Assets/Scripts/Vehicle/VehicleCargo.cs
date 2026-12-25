@@ -73,14 +73,20 @@ public abstract partial class Vehicle
     public BedLoad OwnBed => ownBed;
     public BedLoad TrailerBed => trailerBed;
 
+    /// <summary>Co-op: grain poured into a friend's vehicle as the others see it (the load itself is his).</summary>
+    public string SeenGood { get; private set; } public float SeenKg { get; private set; }
+    public void See(string good, float kg) { if (SeenGood != good) SeenKg = 0f; SeenGood = good; SeenKg += kg; }
+
     /// <summary>The own bed is filled first, what is over goes on the trailer.</summary>
     private void UpdateCrates()
     {
         if (Trailer != trailerOf) { if (trailerBed != null && trailerOf != null) trailerBed.Clear(); trailerBed = null; trailerOf = Trailer; }
-        if (Cargo.Count == 0 && ownBed == null && trailerBed == null) return;
-        float w = Cargo.Count == 0 ? 0f : CargoWeight, own = OwnCapacity, dt = Time.deltaTime;
+        if (Cargo.Count == 0 && ownBed == null && trailerBed == null && SeenKg <= 0f) return;
+        if (SeenKg > 0f && (!RemoteDriven || Mathf.Abs(Speed) < 3f && DeliveryZone.Over(transform.position))) SeenKg = 0f;   // tipped or sold, or he got out
+        float w = RemoteDriven ? SeenKg * GrainFlow.Weight(SeenGood) : Cargo.Count == 0 ? 0f : CargoWeight, own = OwnCapacity, dt = Time.deltaTime;
         string most = null; float top = 0f;
         foreach (var kv in Cargo) if (kv.Value > top) { top = kv.Value; most = kv.Key; }
+        if (RemoteDriven) most = SeenKg > 0f ? SeenGood : null;
         if (cargoRoot != null && own > 0f)
         {
             if (ownBed == null) ownBed = new BedLoad(cargoRoot, Def);

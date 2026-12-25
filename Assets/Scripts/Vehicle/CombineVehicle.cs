@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -19,8 +20,11 @@ public class CombineVehicle : CatalogueVehicle
     public bool PipeReady => pipeOut.x > 0.9f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetLast() => Last = null;
+    private static void ResetLast() { Last = null; All.Clear(); }
     public static void Forget() => Last = null;
+    /// <summary>Every combine on the farm.</summary>
+    public static readonly List<CombineVehicle> All = new List<CombineVehicle>();
+    protected override void Awake() { base.Awake(); All.Add(this); }
 
     private struct Part { public Transform t; public Quaternion rot; public Vector3 pos; }
     private Part feeder, reel, reelArms, auger, knife, chopper, screen, pipe, fill;
@@ -86,8 +90,9 @@ public class CombineVehicle : CatalogueVehicle
         base.Update();
         float dt = Time.deltaTime;
         var field = FarmFields.Instance;
-        bool unload = !HeaderDown && Mathf.Abs(Speed) < 1.2f && field != null && field.Tank.kg > 0.5f && GrainFlow.Machine() == this && GrainFlow.Carrier(this) != null;
-        if (dt > 0f && (unload || pipeOut.x > 0.0001f)) { pipeOut.Step(unload ? 1f : 0f, 1.8f, 1f, dt); Stream(unload && GrainFlow.Running); }
+        var bed = field != null && field.Tank.kg > 0.5f && GrainFlow.Machine() == this ? GrainFlow.Carrier(this) : null;
+        bool unload = bed != null && GrainFlow.Meet(bed, this) && (!HeaderDown || GrainFlow.Alongside(bed, this));   // beside a standing truck the header comes up first; rolling side by side it goes on cutting
+        if (dt > 0f && (unload || pipeOut.x > 0.0001f)) { pipeOut.Step(unload ? 1f : 0f, 1.8f, 1f, dt); Stream(unload && (GrainFlow.Running || NetSession.IsClient && PipeReady)); }
         if (Look == null || dt <= 0f || (Sleeping && !unload && pipeOut.x < 0.001f && run.x < 0.001f && Mathf.Abs(header.x - 1f) < 0.001f)) return;
         if (!IsDriving && HeaderDown) HeaderDown = false;
         header.Step(HeaderDown ? 0f : 1f, 4f, 1f, dt);
@@ -137,7 +142,7 @@ public class CombineVehicle : CatalogueVehicle
         stream.localScale = new Vector3(w, drop * 0.5f, w);
     }
 
-    protected override void OnDestroy() { if (stream != null) Destroy(stream.gameObject); if (Last == this) Last = null; base.OnDestroy(); }
+    protected override void OnDestroy() { All.Remove(this); if (stream != null) Destroy(stream.gameObject); if (Last == this) Last = null; base.OnDestroy(); }
 
     private static void Set(Part p, Quaternion turn) { if (p.t != null) p.t.localRotation = turn * p.rot; }
 }

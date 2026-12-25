@@ -267,6 +267,8 @@ public class FieldDriver : MonoBehaviour
     private bool Follow(Vehicle v, float ahead, ref Vehicle.PilotInput o)
     {
         Vector3 p = v.transform.position;
+        // swung out in a tight turn: go on from the mark that is nearest now
+        for (int i = pathAt + 1, end = Mathf.Min(path.Count, pathAt + 9); i < end; i++) if (Flat(path[i] - p) < Flat(path[pathAt] - p)) pathAt = i;
         while (pathAt < path.Count - 1 && (Flat(path[pathAt] - p) < ahead || Vector3.Dot(path[pathAt] - p, v.transform.forward) < 0f && Flat(path[pathAt] - p) < 3f)) pathAt++;
         Vector3 to = path[pathAt] - p; float d = Mathf.Max(0.5f, Flat(to));
         float a = Mathf.DeltaAngle(v.Yaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg);
@@ -312,9 +314,9 @@ public class FieldDriver : MonoBehaviour
                 {   // drive to a point in front of the line first, round whatever stands in between
                     Vector3 goal = course.World(across, (startZ - 5f) * dir);
                     if (!routed) { routed = true; pathAt = 0; DriveRoute.Find(v.transform.position, goal, tractor.transform, path); if (path.Count == 0) path.Add(goal); }
-                    if (Follow(v, 2.4f, ref o) && to.magnitude > 4f) { stuck = 99f; }          // the way ends before the field: put on the line
+                    if (Follow(v, 1.9f, ref o) && to.magnitude > 4f) { stuck = 99f; }          // the way ends before the field: put on the line
                     want = Mathf.Abs(o.steer) > 0.7f ? TurnSpeed : Mathf.Min(4.5f, 1.5f + to.magnitude * 0.3f);
-                    float gap = Flat(path[pathAt] - v.transform.position) + (path.Count - pathAt) * 200f;
+                    float gap = Flat(path[pathAt] - v.transform.position) + (path.Count - pathAt) * 5f;
                     if (gap < bestGap - 0.4f) { bestGap = gap; gapTime = 0f; }
                     else if ((gapTime += dt) > 6f || stuck > 1.6f && stuck < 90f)
                     {   // sliding along something: back off to the free side once or twice and look again, then be put on the line

@@ -509,6 +509,18 @@ public partial class SladePlaytest
         }
         ReleaseAll(); Hold(Key.Space, true); yield return Game(1.5f); Hold(Key.Space, false); yield return Frames(3);
     }
+    /// <summary>Along a row: the eyes on a point six metres ahead on it, not on its far end.</summary>
+    private IEnumerator DriveLane(Vector3 a, Vector3 b, float gameSeconds)
+    {
+        Vector3 dir = b - a; dir.y = 0f; float len = dir.magnitude, t0 = Time.time; dir /= len;
+        while (Time.time - t0 < gameSeconds && Vehicle.Current != null)
+        {
+            var v = Vehicle.Current; Vector3 p = v.transform.position - a; p.y = 0f; float s = Vector3.Dot(p, dir); if (s >= len) break;
+            Vector3 to = a + dir * (s + 6f) - v.transform.position; to.y = 0f; float err = Vector3.SignedAngle(Vector3.ProjectOnPlane(v.transform.forward, Vector3.up), to, Vector3.up);
+            Hold(Key.D, err > 1.5f); Hold(Key.A, err < -1.5f); Hold(Key.W, v.Speed < 3f); Hold(Key.Space, v.Speed > 5f); yield return null;
+        }
+        ReleaseAll(); yield return Game(0.3f);
+    }
     private IEnumerator ImplementBody(Implement kind)
     {
         var t = Tractor.Instance; Need(t != null && Vehicle.Current == t, "not in the tractor");
@@ -536,11 +548,12 @@ public partial class SladePlaytest
         yield return Drive(f.center, 3f, 40f, 4f); yield return Shot("work_" + kind + "_middle");
         yield return Drive(f.center + fw * (half + 3f), 4f, 40f, 4f); yield return Shot("work_" + kind + "_end");
         // the rest of the field, lane by lane like a player: a crop has to stand on all of it for the harvest to prove anything
-        Vector3 side = f.Rotation * Vector3.right; float lane = Mathf.Max(2f, FarmTools.Width(kind) - 0.6f); int dir = -1;
-        for (float x = -f.width * 0.5f + lane * 0.5f; x < f.width * 0.5f + lane * 0.4f; x += lane, dir = -dir)
+        Vector3 side = f.Rotation * Vector3.right; float width = FarmTools.Width(kind); int dir = -1, lanes = Mathf.CeilToInt(f.width / width);
+        for (int n = 0; n < lanes; n++, dir = -dir)
         {
-            Vector3 c = f.center + side * Mathf.Min(x, f.width * 0.5f - 1f);
-            yield return Drive(c - fw * (half + 7f) * dir, 3f, 60f, 4f); yield return Drive(c + fw * (half + 3f) * dir, 3f, 40f, 4f);
+            float x = lanes == 1 ? 0f : -f.width * 0.5f + width * 0.5f + n * (f.width - width) / (lanes - 1);   // side by side at the width the strip shows
+            Vector3 c = f.center + side * x, along = fw * dir;
+            yield return Drive(c - along * (half + 9f), 2.5f, 60f, 4f); yield return DriveLane(c - along * (half + 9f), c + along * (half + 4f), 50f);
         }
         int done = FarmTools.CellsWorked - cells;
         Note(kind + ": " + done + " cells worked" + (FarmTools.LastBlocked != null ? ", blocked: " + FarmTools.LastBlocked : ""));
