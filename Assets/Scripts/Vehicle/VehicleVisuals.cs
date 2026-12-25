@@ -84,7 +84,16 @@ public class VehicleVisuals : MonoBehaviour
     public bool BeaconOn { get; private set; }
     public float Pitch => pitch;
     public float Roll => roll;
-    public int LampCount => heads.Length + tails.Length + indL.Length + indR.Length + reverse.Length + beacons.Length;
+    /// <summary>Lamps that work: the simple ones and the model's own.</summary>
+    public int LampCount
+    {
+        get
+        {
+            int n = heads.Length + tails.Length + indL.Length + indR.Length + reverse.Length + beacons.Length;
+            foreach (var rs in new[] { mHeads, mTails, mBrakes, mIndL, mIndR, mReverse, mBeacon }) if (rs != null) n += rs.Length;
+            return n;
+        }
+    }
 
     // ------------------------------------------------------------------ setup
     public static VehicleVisuals Setup(Vehicle vehicle, Transform body, Layout layout, VehicleModel look = null)

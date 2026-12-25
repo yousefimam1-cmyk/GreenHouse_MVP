@@ -175,17 +175,18 @@ static class DriveTests
         T.Check("Camera: getting in starts from the player's eyes (no cut)", Vector3.Distance(cam.transform.position, eye) < 0.05f, Vector3.Distance(cam.transform.position, eye) + "");
         truck.SurfaceOverride = DriveSurface.Asphalt; truck.RefreshSurface();
         kb.wKey.isPressed = true;
-        float worst = 0f, worstTurn = 0f; Vector3 p0 = cam.transform.position, v0 = Vector3.zero; float yaw0 = cam.transform.eulerAngles.y, r0 = 0f; bool ok = false;
+        float worst = 0f, worstTurn = 0f; Vector3 p0 = cam.transform.position, v0 = Vector3.zero; float yaw0 = cam.transform.eulerAngles.y, r0 = 0f; bool ok = false; string at = "";
         for (int i = 0; i < 400; i++)
         {
             kb.dKey.isPressed = i > 180 && i < 260; kb.aKey.isPressed = i > 280 && i < 330;
             FakeEngine.Tick(Dt);
             Vector3 v = (cam.transform.position - p0) / Dt; float r = Mathf.DeltaAngle(yaw0, cam.transform.eulerAngles.y) / Dt;
+            if (i > 40 && (v - v0).magnitude > worst) at = "frame " + i + " boom " + truck.CameraRig.Boom + " y " + cam.transform.position.y + " truck " + truck.transform.position + " speed " + truck.Speed + " hit " + (truck.LastObstacle != null ? truck.LastObstacle.name : "-") + " step " + (v - v0);
             if (i > 40) { worst = Math.Max(worst, (v - v0).magnitude); worstTurn = Math.Max(worstTurn, Math.Abs(r - r0)); }
             p0 = cam.transform.position; yaw0 = cam.transform.eulerAngles.y; v0 = v; r0 = r;
         }
         kb.wKey.isPressed = kb.dKey.isPressed = kb.aKey.isPressed = false;
-        T.Check("Camera: no snaps while accelerating and weaving (speed changes under 1.2 m/s and 14 deg/s per frame)", worst < 1.2f && worstTurn < 14f, worst + " m/s, " + worstTurn + " deg/s");
+        T.Check("Camera: no snaps while accelerating and weaving (speed changes under 1.2 m/s and 14 deg/s per frame)", worst < 1.2f && worstTurn < 14f, worst + " m/s, " + worstTurn + " deg/s, " + at);
         T.Check("Camera: field of view opens with speed", cam.fieldOfView > VehicleCamera.BaseFov + 1.5f && cam.fieldOfView <= VehicleCamera.FastFov + 0.01f, cam.fieldOfView + "");
         // a wall behind: never on the far side of it
         Place(truck, new Vector3(700f, 0f, 700f), 0f);
@@ -466,7 +467,7 @@ static class DriveTests
         var ff = FarmFields.Instance; var fld = ff.Fields[0]; ff.Tank.kg = 0f; ff.Tank.crop = "";
         FC.Whole(fld, FieldTool.Plough); FC.Whole(fld, FieldTool.Seeder, true, "wheat"); FC.Ripen(fld);
         int ripe = FC.Ripe(fld); c.SurfaceOverride = null;
-        c.RescueTo(fld.center - fld.Rotation * Vector3.forward * (fld.depth * 0.5f + 6f), fld.yaw); T.SetProp(c, "Speed", 1.5f);
+        c.RescueTo(fld.center - fld.Rotation * Vector3.forward * (fld.depth * 0.5f - 1f), fld.yaw); T.SetProp(c, "Speed", 1.5f);   // the field may lie right behind the pen: start on it
         if (!c.HeaderDown) c.ToggleHeader();
         kb.wKey.isPressed = true; for (int i = 0; i < 700; i++) FakeEngine.Tick(Dt); kb.wKey.isPressed = false;
         float grain = ff.Tank.kg;
