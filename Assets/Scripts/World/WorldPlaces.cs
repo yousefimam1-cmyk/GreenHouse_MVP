@@ -607,7 +607,7 @@ public static partial class WorldPlaces
 
     private static void Oasis(Ctx c, WorldPoi p)
     {
-        Slab(c, 0, 62f, 8f, 84f, Yard(false), 0.06f); Slab(c, 0, 88f, 26f, 14f, Gravel, 0.085f);
+        Slab(c, 0, 62f, 8f, 84f, Yard(false), 0.073f); Slab(c, 0, 88f, 26f, 14f, Gravel, 0.1f);
         NajdHouse(c, -24f, 52f, 8f, 7f, 3.7f, 70f, 1); NajdHouse(c, 26f, 48f, 8f, 7f, 3.7f, -70f, 3); NajdHouse(c, 44f, -6f, 7f, 6f, 3.5f, -90f, 0);
         // the spring's rock lip, falaj channels running out through the palms
         Vector3 pool = Local(p, -600f, 1668f, p.mapCentre); Rocks(c.m, pool + V(0, -0.3f, -0f) + (pool + V(0.01f, 0, 0)).normalized * 21f, 6f, 18, c.rnd, Limestone);
@@ -708,7 +708,7 @@ public static partial class WorldPlaces
 
     private static void RestStop(Ctx c)
     {
-        Slab(c, 0, 10f, 104f, 46f, Asphalt, 0.07f); Slab(c, 0, -26f, 104f, 28f, Yard(false), 0.06f);
+        Slab(c, 0, 10f, 104f, 46f, Asphalt, 0.07f); Slab(c, 0, -26f, 104f, 28f, Yard(false), 0.05f);
         MosqueSmall(c, -38f, -22f, 11f, 9f, 5f, 0f, Lime, Gypsum, true); Minaret(c, -29.5f, -24f, 2.6f, 14f, true, Lime, Gypsum);
         // restaurant with a shaded front
         c.m.Box(V(-8f, 0, -24f), V(18f, 4.2f, 10f), Quaternion.identity, Pastel(0)); Box(c, -8f, 4.2f, -24f, 18.6f, 0.5f, 10.6f, Concrete); Box(c, -8f, 3f, -16.5f, 18f, 0.14f, 5f, SheetRed); for (int i = 0; i < 5; i++) Box(c, -16.6f + i * 4.3f, 0, -14.3f, 0.14f, 3f, 0.14f, SteelDark); Solid(c, -8f, -24f, 18f, 4.6f, 10f);
@@ -1137,7 +1137,7 @@ public static partial class WorldPlaces
     private static void VillageSouq(Ctx c)
     {
         Ground(c, 32f, Yard(true)); var street = Dye(LookMat.Soil, 0.4f, 0.33f, 0.25f);
-        Slab(c, 0, 2f, 5f, 62f, street, 0.08f); Slab(c, 0, 2f, 22f, 18f, Dye(LookMat.Gravel, 0.5f, 0.45f, 0.38f), 0.09f);
+        Slab(c, 0, 2f, 5f, 62f, street, 0.08f); Slab(c, 0, 2f, 22f, 18f, Dye(LookMat.Gravel, 0.5f, 0.45f, 0.38f), 0.105f);
         int k = 0;
         foreach (float z in new[] { 27f, 18f, -14f, -23f }) foreach (float s in new[] { -1f, 1f }) { if (k % 3 == 1) MudHouse(c, s * 9f, z, 7f, 6.4f, 3.3f, s < 0f ? 90f : 270f, k); else DeltaHouse(c, s * 9f, z, 7.4f, 6.6f, 1 + k % 2, s < 0f ? 90f : 270f, k, k % 2 == 0); k++; }
         Stall(c, -9.6f, -4f, 90f, 0); Stall(c, -9.6f, 1f, 90f, 1); Stall(c, 9.6f, -4f, 270f, 2); Stall(c, 9.6f, 1f, 270f, 3); Stall(c, 9.6f, 6f, 270f, 4);

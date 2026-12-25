@@ -96,7 +96,7 @@ public static class TreeModels
     private static readonly Dictionary<string, P> found = new Dictionary<string, P>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { found.Clear(); farTones.Clear(); System.Array.Clear(coverParts, 0, coverParts.Length); }
+    private static void ResetStatics() { found.Clear(); ripe.Clear(); through = new Color(0f, 0f, 0f, 0f); farTones.Clear(); System.Array.Clear(coverParts, 0, coverParts.Length); }
 
     public static bool Part(string name, int lod, out Mesh mesh, out Material mat) { Matrix4x4 own; return Part(name, lod, out mesh, out mat, out own); }
 
@@ -113,12 +113,26 @@ public static class TreeModels
                 {
                     var r = f.GetComponent<MeshRenderer>();
                     if (!f.name.EndsWith("_LOD" + lod) || f.sharedMesh == null || r == null || r.sharedMaterial == null) continue;
-                    p.mesh = f.sharedMesh; p.mat = r.sharedMaterial; p.mat.enableInstancing = true; p.own = prefab.transform.worldToLocalMatrix * f.transform.localToWorldMatrix; break;
+                    p.mesh = f.sharedMesh; p.mat = name == "Crops/Wheat_4" || name == "Crops/Rice_4" ? Ripe(new Material(r.sharedMaterial) { name = r.sharedMaterial.name + " ripe" }) : r.sharedMaterial; p.mat.enableInstancing = true; p.own = prefab.transform.worldToLocalMatrix * f.transform.localToWorldMatrix; break;
                 }
             found[key] = p;
         }
         mesh = p.mesh; mat = p.mat; own = p.own;
         return mesh != null && mat != null;
+    }
+
+    // ---- ripe grain: thin dry leaves and ears glow when the sun stands behind them. Without that a field in the low evening sun shows
+    // only its shaded sides, lit by the blue sky, and looks grey.
+    private static readonly List<Material> ripe = new List<Material>(); private static Color through; private static readonly int EmissiveId = Shader.PropertyToID("_EmissiveColor");
+    private static readonly Color Straw = new Color(0.52f, 0.31f, 0.09f);     // linear
+    /// <summary>A material of ripe grain (its copies too): it takes part in the light through the leaves.</summary>
+    public static Material Ripe(Material m) { if (m != null && m.HasProperty("_EmissiveColor") && !ripe.Contains(m)) { ripe.Add(m); m.SetColor(EmissiveId, through); } return m; }
+    /// <summary>Told by WeatherFX: the sun's light (colour x lux, linear) and how high it stands (0 horizon, 1 overhead).</summary>
+    public static void SunThrough(Color sun, float high)
+    {
+        float k = 0.17f * Mathf.Lerp(1f, 0.3f, Mathf.Clamp01(high * 1.4f)) * Mathf.Clamp01(high * 12f + 0.4f) / Mathf.PI; var c = new Color(sun.r * Straw.r * k, sun.g * Straw.g * k, sun.b * Straw.b * k, 1f);
+        if (Mathf.Abs(c.r - through.r) + Mathf.Abs(c.g - through.g) + Mathf.Abs(c.b - through.b) < 0.01f * (through.r + through.g + 1e-4f)) return;
+        through = c; for (int i = ripe.Count - 1; i >= 0; i--) if (ripe[i] == null) ripe.RemoveAt(i); else ripe[i].SetColor(EmissiveId, c);
     }
 
     private class CoverPart { public Mesh mesh; public Material[] mats; }
