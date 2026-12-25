@@ -13,7 +13,7 @@ public partial class SladePlaytest
     private static readonly Dictionary<string, string> Films = new Dictionary<string, string>
     {
         { "film_ride", "r_hook r_side r_trio" }, { "film_dunes", "r_caravan r_camp r_crest" },
-        { "film_soil", "f_plough f_pass f_sow f_grow" }, { "film_harvest", "f_combine f_side f_straw f_unload" },
+        { "film_soil", "f_plough f_pass f_sow f_grow" }, { "film_harvest", "f_combine f_side" }, { "film_harvest2", "f_straw f_unload" },
         { "film_farm", "f_gate f_glass f_flock f_home" }, { "film_storm", "s_flee s_hit s_farm" },
         { "film_najd", "n_oasis n_town n_show n_lane" }, { "film_delta", "d_canal d_road d_fields d_flock" }, { "film_delta2", "d_barrage d_train d_fair d_village" },
         { "film_ui", "" },
@@ -186,15 +186,16 @@ public partial class SladePlaytest
             // ---- a season in two seconds
             case "f_grow":
             {
-                yield return Hour(0.09f); yield return Hectare(); Land((x, z) => Cell(Ground.Sown, 0.02f), "wheat"); Tractor.Instance.RescueTo(Core(10f, 34f, 0f), 90f); yield return Wait(At(20f, -40f, 0f), 3f); { var w = Actor.Spawn("Characters/character-male-a", 1.75f, true, ActorMode.Stand, At(1.7f, -17.5f, 0f)); w.enabled = false; w.Person.Wear(PersonLook.Regional(false, false, 4, "sheikh")); w.transform.rotation = Quaternion.Euler(0f, hectare.yaw - 14f, 0f); w.Person.Play("idle", 0f); props.Add(w.gameObject); } float g0 = -1f; bool go = false;
-                everyFrame = () => { if (!go) return; if (g0 < 0f) g0 = Time.time; float g = Mathf.Clamp01(0.02f + (Time.time - g0) / 2.6f); var ff = hectare; for (int i = 0; i < ff.Cells; i++) ff.Set(FieldLayer.Growth, i, g); ff.TouchAll(); };
+                yield return Hour(0.09f); yield return Hectare(); Land((x, z) => x > -9f && x < 10f && z > -25f && z < 0f ? Cell(Ground.Sown, 0.02f) : Cell(Ground.Sown), "wheat"); Tractor.Instance.RescueTo(Core(10f, 34f, 0f), 90f); yield return Wait(At(20f, -40f, 0f), 3f); { var w = Actor.Spawn("Characters/character-male-a", 1.75f, true, ActorMode.Stand, At(1.7f, -17.5f, 0f)); w.enabled = false; w.Person.Wear(PersonLook.Regional(false, false, 4, "sheikh")); w.transform.rotation = Quaternion.Euler(0f, hectare.yaw - 14f, 0f); w.Person.Play("idle", 0f); props.Add(w.gameObject); } float g0 = -1f; bool go = false;
+                everyFrame = () => { if (!go) return; if (g0 < 0f) g0 = Time.time; float g = Mathf.Clamp01(0.02f + (Time.time - g0) / 2.6f); var ff = hectare; for (int i = 0; i < ff.Cells; i++) if (ff.crop[i] != 0) { ff.Set(FieldLayer.Growth, i, g); ff.Touch(i); } };
                 yield return Shoot(id, 3f, u => { go = u > 0.001f; return At(0f, -26f + u * 5f, 0.75f + Ease(u) * 0.7f); }, u => At(1.2f, -8f + u * 5f, 0.75f + u * 0.25f), 42f, 1f); break;
             }
             // ---- harvest
             case "f_combine": case "f_side": case "f_straw": case "f_unload":
             {
-                yield return Hour(id == "f_unload" ? 0.44f : id == "f_straw" ? 0.43f : 0.41f); yield return Hectare(); Land((x, z) => x > 1.5f && x < 13f ? Cell(Ground.Stubble) : Cell(Ground.Sown, 1f), "wheat"); yield return Game(2f);
-                yield return Combine2(0f, -hectare.depth * 0.5f - 1f, id == "f_unload" ? 5f : 8f); var c = harvester.transform; Vector3 f = hectare.Rotation * Vector3.forward, r = Right(f); shake = 0.25f; Note("combine " + harvester.Speed.ToString("F1") + " m/s, light from the " + (Lit(c) > 0f ? "right" : "left"));
+                yield return Hour(id == "f_unload" ? 0.44f : id == "f_straw" ? 0.43f : 0.41f); yield return Hectare(); Land((x, z) => x > -8f && x < 1.5f && z > -40f && z < (id == "f_unload" ? -20f : -6f) ? Cell(Ground.Sown, 1f) : Cell(Ground.Stubble), "wheat");   // the last strip: a whole hectare of ears takes the robot half a minute a picture
+                yield return Game(2f);
+                yield return Combine2(0f, -46f, 4.5f); var c = harvester.transform; Vector3 f = hectare.Rotation * Vector3.forward, r = Right(f); shake = 0.25f; Note("combine " + harvester.Speed.ToString("F1") + " m/s, light from the " + (Lit(c) > 0f ? "right" : "left"));
                 if (id == "f_combine") yield return Shoot(id, 3.2f, u => G(c.position + f * (15f - u * 7.6f) - r * (1.6f - u * 0.7f), 1.28f), u => c.position + f * 3f + U(1.75f), 42f, 0.3f);
                 else if (id == "f_side") yield return Shoot(id, 3.2f, u => G(c.position + f * (-1.5f + u * 7.5f) + r * (6.4f - u * 0.6f), 0.7f + u * 0.5f), u => c.position + f * (2.6f + u * 0.7f) + U(1.15f), 44f, 0.3f);
                 else if (id == "f_straw") yield return Shoot(id, 3.4f, u => G(c.position - f * (9f - u * 0.5f) + r * (1.9f + u * 3.2f), 0.7f + Ease(u) * 5.4f), u => c.position - f * (1.2f - u * 3f) + U(1.2f), 46f, 0.3f);
