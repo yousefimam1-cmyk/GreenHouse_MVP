@@ -12,11 +12,14 @@ public partial class SladePlaytest
 {
     private static readonly Dictionary<string, string> Reels = new Dictionary<string, string>
     {
-        { "trailer_najd_a", "plough_low plough_front combine_front combine_side combine_high unload" },
-        { "trailer_najd_b", "gate_dawn gate_dusk greenhouse well face_elder face_farmer workers farm_sunset storm_wall storm_farmer" },
-        { "trailer_najd_c", "camp_night camels oasis_sun oasis_fly village_street ride_side ride_front drive_front drive_side pivot" },
-        { "trailer_delta_a", "fields_air fields_low village_market village_walk canal_dawn buffalo delta_face delta_workers" },
-        { "trailer_delta_b", "ezba_towers ezba_lane barrage moulid_night lake delta_plough delta_drive delta_town delta_sunset" },
+        { "trailer_najd_a", "gate_dusk gate_dawn face_elder face_farmer well" },
+        { "trailer_najd_b", "workers farm_sunset storm_farmer camp_night camels" },
+        { "trailer_najd_c", "oasis_sun oasis_fly village_street drive_front" },
+        { "trailer_najd_d", "plough_low plough_front combine_front combine_side" },
+        { "trailer_najd_e", "combine_high unload greenhouse storm_wall ride_side ride_front" },
+        { "trailer_delta_a", "fields_air village_walk village_market canal_dawn delta_face" },
+        { "trailer_delta_b", "ezba_towers barrage moulid_night delta_drive delta_workers" },
+        { "trailer_delta_c", "wheat buffalo" },
     };
     private bool stillsOnly; private int clipCrf = 23;
     private Camera[] camList = new Camera[16];
@@ -33,7 +36,7 @@ public partial class SladePlaytest
     private IEnumerator RigBody()
     {
         yield return CloseAll(); CutsceneDirector.AutoPlay = false; EventDirector.RandomEventsEnabled = false; Time.fixedDeltaTime = 1f / ClipFps;
-        ThirdPersonView.SetMode(true); yield return Game(0.5f);
+        ThirdPersonView.SetMode(true); yield return Game(0.5f); var pets = PetSystem.Instance; if (pets != null) { pets.enabled = false; if (pets.Saluki != null) pets.Saluki.SetActive(false); if (pets.Cat != null) pets.Cat.SetActive(false); }
         var go = new GameObject("Trailer Camera"); DontDestroyOnLoad(go); tourCam = go.AddComponent<Camera>(); tourCam.nearClipPlane = 0.15f; tourCam.farClipPlane = 3000f; tourCam.depth = 60f; GraphicsEnhancer.ConfigureCamera(tourCam); go.tag = "MainCamera"; tourCam.enabled = false;
         Note("sun azimuth at 07:00 and 17:00 follow"); yield return Hour(0.04f); Note("to the sun 07:00 " + Az(ToSun())); yield return Hour(0.45f); Note("to the sun 16:48 " + Az(ToSun()));
         foreach (var b in FindObjectsByType<Cropbed>(FindObjectsSortMode.None)) Note("bed " + V(b.transform.position) + " " + b.data.state + " growth " + b.Growth.ToString("F2"));
@@ -41,11 +44,16 @@ public partial class SladePlaytest
     private IEnumerator Strike()
     {
         ReleaseAll(); if (Vehicle.Current != null) { yield return Press(Key.E); yield return Game(0.5f); if (Vehicle.Current != null) Vehicle.Current.Exit(); }
-        if (AnimalRide.Riding) AnimalRide.Instance.Dismount();
+        if (AnimalRide.Riding) AnimalRide.Instance.Dismount(); Walker(true);
         foreach (var o in props) if (o != null) Destroy(o); props.Clear();
         if (EventDirector.Instance != null && EventDirector.Instance.Running) EventDirector.Instance.EndActive();
         yield return Game(1f); yield return CloseAll();
     }
+    private void Walker(bool on) { var cc = Body.GetComponent<CharacterController>(); if (cc != null) cc.enabled = on; var f = Body.GetComponent<StarterAssets.FirstPersonController>(); if (f != null) f.enabled = on; }
+    private readonly Dictionary<string, string> sown = new Dictionary<string, string>();
+    private void Stubble() { foreach (var f in FarmFields.Instance.Fields) { for (int i = 0; i < f.Cells; i++) { f.ground[i] = (byte)Ground.Stubble; f.crop[i] = 0; f.Set(FieldLayer.Growth, i, 0f); } f.TouchAll(); } }
+    /// <summary>The farm's own hands stay out of the way of the machines.</summary>
+    private void ClearField() { Vector3 m = Core(16f, -10f, 0f); foreach (var a in FindObjectsByType<Actor>(FindObjectsSortMode.None)) if (!a.IsAnimal && a.mode != ActorMode.Driver && Flat(a.transform.position, m) < 22f) a.gameObject.SetActive(false); }
     private readonly List<GameObject> props = new List<GameObject>();
 
     // ------------------------------------------------------------------ camera
@@ -128,18 +136,20 @@ public partial class SladePlaytest
         var ff = FarmFields.Instance;
         foreach (var f in ff.Fields)
         {
-            foreach (var tool in new[] { FieldTool.Plough, FieldTool.Seeder })
+            string key = crop + f.id; if (crop != null && sown.ContainsKey(key)) { f.DecodeCells(sown[key]); f.TouchAll(); }
+            else foreach (var tool in new[] { FieldTool.Plough, FieldTool.Seeder })
             {
                 if (tool == FieldTool.Seeder && crop == null) continue;
                 for (float x = -f.width * 0.5f + 1f; x < f.width * 0.5f; x += 2f) { var ctx = ff.NewContext(tool, false); if (tool == FieldTool.Seeder) ctx.crop = crop; ff.Work(tool, f.center + f.Rotation * new Vector3(x, 0f, -f.depth * 0.5f - 1f), f.center + f.Rotation * new Vector3(x, 0f, f.depth * 0.5f + 1f), 2.01f, false, true, ctx); }
             }
             for (int i = 0; i < f.Cells; i++) if (f.crop[i] != 0) { f.Set(FieldLayer.Growth, i, growth); f.SetFlag(i, CellFlags.Withered, false); f.Touch(i); }
+            if (crop != null && !sown.ContainsKey(key)) sown[key] = f.EncodeCells(); f.TouchAll();
         }
     }
     private CombineVehicle harvester;
     private IEnumerator Harvest(float runUp)
     {
-        var ff = FarmFields.Instance; var f = ff.Fields[0]; Sow("wheat", 1f); yield return Game(1f);
+        var ff = FarmFields.Instance; var f = ff.Fields[0]; Sow("wheat", 1f); ClearField(); Tractor.Instance.RescueTo(Core(10f, 34f, 0f), 90f); yield return Game(1f);
         Vector3 from = f.center - f.Rotation * Vector3.forward * (f.depth * 0.5f + 5.5f);
         harvester = (CombineVehicle)CatalogueVehicle.Create(VehicleCatalogue.Find("combine"), "trailer_combine_" + Time.frameCount, from, f.yaw); props.Add(harvester.gameObject); yield return Game(1f);
         Put(from + f.Rotation * Vector3.right * 4f); harvester.Interact(); yield return Game(1f); Need(Vehicle.Current == harvester, "not in the combine"); harvester.ToggleHeader(); yield return Game(2f); Hold(Key.W, true); yield return Game(runUp);
@@ -148,7 +158,7 @@ public partial class SladePlaytest
 
     private IEnumerator Plough(float runUp)
     {
-        var f = FarmFields.Instance.Fields[0]; var tr = Tractor.Instance; Sow("wheat", 0.35f); yield return Game(1f);
+        var f = FarmFields.Instance.Fields[0]; var tr = Tractor.Instance; Stubble(); ClearField(); yield return Game(1f);
         tr.RescueTo(f.center - f.Rotation * Vector3.forward * (f.depth * 0.5f + 6f), f.yaw); yield return Game(1f); tr.Attach(Implement.Plow); yield return Game(1.5f);
         Put(tr.transform.position + tr.transform.right * 3f); tr.Interact(); yield return Game(1f); Need(Vehicle.Current == tr, "not in the tractor"); tr.SetLowered(true); Hold(Key.W, true); yield return Game(runUp);
     }
@@ -193,11 +203,11 @@ public partial class SladePlaytest
 
     private IEnumerator MachineShot(string id)
     {
-        yield return Hour(id == "delta_plough" ? 0.07f : id.StartsWith("plough") ? 0.08f : 0.445f);
+        yield return Hour(id == "delta_plough" ? 0.07f : id.StartsWith("plough") ? 0.08f : 0.44f);
         if (id.Contains("plough"))
         {
             yield return Plough(1.2f); var t = Tractor.Instance.transform; float s = Lit(t);
-            if (id == "plough_low") yield return Shoot(id, 3.5f, u => G(t.position - t.forward * (7.6f - u) + t.right * s * (3.4f - u * 0.6f), 0.75f), u => t.position + t.forward * 0.6f + U(0.9f), 44f, 0.4f);
+            if (id == "plough_low") yield return Shoot(id, 3.5f, u => G(t.position - t.forward * (9.5f - u) + t.right * s * (5.2f - u * 0.8f), 1.0f), u => t.position - t.forward * 1.2f + U(0.9f), 44f, 0.4f);
             else yield return Shoot(id, 3.5f, u => G(t.position + t.forward * (8.5f - u * 1.2f) + t.right * s * (3.6f - u), 0.9f), u => t.position + U(0.9f), 42f, 0.4f);
             yield break;
         }
@@ -223,24 +233,24 @@ public partial class SladePlaytest
             case "greenhouse":
             {
                 yield return Hour(0.42f); foreach (var b in FindObjectsByType<Cropbed>(FindObjectsSortMode.None)) { if (!b.IsActive) b.data.state = CropState.Active; b.Skip(1e6f); }
-                yield return Wait(Core(54f, 25f, 0f), 3f); Cast(new Vector3(39.5f, 0f, 29.3f), 60f, "work-pick", 9, "worker");
-                yield return Shoot(id, 4f, u => Core(48.4f - u * 3.2f, 29f, 1.65f), u => Core(37f, 29f, 0.95f), 52f); break;
+                yield return Wait(Core(54f, 25f, 0f), 3f); float y = Build.GroundY(Core(54f, 45f, 0f)); var w = Cast(new Vector3(39.6f, 0f, 45.2f), 20f, "work-pick", 9, "worker"); w.transform.position = new Vector3(39.6f, y + 0.05f, 45.2f);
+                yield return Shoot(id, 4f, u => new Vector3(47.2f - u * 3f, y + 1.6f, 45f), u => new Vector3(37f, y + 0.95f, 45f), 52f); break;
             }
             case "well":
             {
-                yield return Hour(0.45f); var w = Nearest<WellController>(Core(29.6f, 21.2f, 0f)); yield return Wait(Core(20f, 24f, 0f), 2f); w.Interact(); Vector3 at = w.transform.position + U(1f);
+                yield return Hour(0.44f); var w = Nearest<WellController>(Core(29.6f, 21.2f, 0f)); yield return Wait(Core(20f, 24f, 0f), 2f); w.Interact(); Vector3 at = w.transform.position + U(1f);
                 Vector3 p = Free(at, Sun(-50f), 5.2f, 1.6f); yield return Shoot(id, 3.6f, u => at + Quaternion.Euler(0f, u * 14f, 0f) * (p - at) * (1f - 0.12f * u), u => at + U(0.15f), 42f); break;
             }
             case "face_elder": case "face_farmer": case "delta_face":
             {
-                yield return Hour(0.448f); bool lane = id != "delta_face"; Vector3 at = Core(-32f, 32f, 0f); yield return Wait(Core(-14f, 38f, 0f), 2f); Vector3 dir = Sun(38f);
+                yield return Hour(0.44f); bool lane = id != "delta_face"; Vector3 at = Core(-32f, 32f, 0f); yield return Wait(Core(-14f, 38f, 0f), 2f); Vector3 dir = Sun(38f);
                 float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg; var a = Cast(at, yaw - 14f, id == "face_farmer" ? "work-sow" : "talk", id == "face_elder" ? 41 : id == "delta_face" ? 23 : 28, id == "face_farmer" ? "worker" : "elder");
                 if (id != "face_farmer") Cast(at + Quaternion.Euler(0f, yaw, 0f) * new Vector3(-1.15f, 0f, -0.55f), yaw + 40f, "idle", 30, id == "delta_face" ? "worker" : "sheikh"); yield return Game(1.5f);
                 Vector3 h = a.Person.Bone("Head").position; yield return Shoot(id, 3.6f, u => h + dir * (id == "face_farmer" ? 2.4f - u * 0.35f : 1.55f - u * 0.3f) + U(0.02f), u => h - U(id == "face_farmer" ? 0.35f : 0.03f), 34f, 1f); break;
             }
             default:   // workers in the field
             {
-                bool delta = id == "delta_workers"; yield return Hour(delta ? 0.06f : 0.45f); Sow(delta ? "berseem" : "wheat", 1f); var f = FarmFields.Instance.Fields[1]; var f0 = FarmFields.Instance.Fields[0]; if (f0.crop[0] == 0) Sow("wheat", 1f); yield return Wait(Core(-6f, -2f, 0f), 2f);
+                bool delta = id == "delta_workers"; yield return Hour(delta ? 0.075f : 0.43f); Sow(delta ? "berseem" : "wheat", 1f); var f = FarmFields.Instance.Fields[1]; var f0 = FarmFields.Instance.Fields[0]; if (f0.crop[0] == 0) Sow("wheat", 1f); yield return Wait(Core(-6f, -2f, 0f), 2f);
                 Vector3 north = Core(16f, 0.5f, 0f); var carry = Cast(north + new Vector3(-6f, 0f, 1.6f), 90f, "carry-walk", 9, "worker"); Stroll(carry, "carry-walk");
                 Cast(north + new Vector3(-1.4f, 0f, -0.9f), 200f, "work-pick", 16, "worker"); Cast(north + new Vector3(1.9f, 0f, -0.7f), 170f, "work-hoe", 2, "worker"); Cast(north + new Vector3(4.4f, 0f, -0.9f), 215f, "work-pick", 23, "worker");
                 yield return Shoot(id, 4f, u => Core(9.5f + u * 2.2f, 5.6f, 1.5f), u => Core(16f + u * 0.6f, -1.5f, 1.0f), 40f, 1f); break;
@@ -254,7 +264,7 @@ public partial class SladePlaytest
         if (id.EndsWith("sunset")) { yield return Hour(0.466f); yield return Wait(Core(4f, 20f, 0f), 3f); yield return Shoot(id, 4.5f, u => mid - Sun(18f) * (78f - u * 10f) + U(13f + u * 7f), u => mid + Sun(18f) * 60f + U(9f), 50f); yield break; }
         yield return Hour(0.36f); string storm = null; foreach (var e in EventDirector.Instance.AllEvents) if (e.type == "haboob") storm = e.id; Need(storm != null && EventDirector.Instance.StartNow(storm), "no storm");
         Vector3 wind = new Vector3(0.6f, 0f, 0.8f); yield return Wait(mid, 1f); Fast();
-        if (id == "storm_wall") { yield return Until(() => WeatherFX.Instance.WallVisible, 60f, "the wall", false); yield return Game(14f); yield return Shoot(id, 5f, u => Core(-6f, -34f, 0f) - wind * (4f - u * 4f) + U(7f + u * 2f), u => Core(8f, 20f, 0f) + wind * 80f + U(14f), 56f, 1f); }
+        if (id == "storm_wall") { yield return Until(() => WeatherFX.Instance.WallVisible, 60f, "the wall", false); yield return Game(25f); yield return Shoot(id, 5f, u => Core(-9f, 17f, 0f) + wind * (u * 2f) + U(6.5f + u * 1.5f), u => Core(-9f, 17f, 0f) + wind * 80f + U(13f), 56f, 1f); }
         else { Vector3 at = Core(-31f, 32f, 0f); var a = Cast(at, 100f, "walk", 4, null); yield return Game(38f); Stroll(a, "walk"); var t = a.transform; yield return Shoot(id, 4f, u => G(t.position + new Vector3(4.4f, 0f, 1.6f), 1.3f), u => t.position + U(1.05f), 42f, 0.5f); }
         Note("storm at " + EventDirector.Instance.StormProgress.ToString("F3") + ", dust " + WeatherFX.StormDust01.ToString("F2"));
     }
@@ -265,12 +275,12 @@ public partial class SladePlaytest
         {
             yield return Hour(0.455f); var pen = AnimalPen.Instance; Transform t; Vector3 run = Spot("red_dunes").TransformPoint(new Vector3(34f, 0f, 60f));
             var horse = FindObjectsByType<Actor>(FindObjectsSortMode.None).FirstOrDefault(x => x.Body != null && x.Body.Species.id == "horse"); Need(horse != null, "no horse"); if (tourCam != null) tourCam.enabled = false;
-            yield return Wait(horse.transform.position + horse.transform.right * 2f, 2f); Need(AnimalRide.Mount(horse), "cannot mount"); yield return Game(0.5f); yield return Wait(run, 6f); t = Body; Vector3 dir = Sun(75f); t.rotation = Quaternion.LookRotation(dir); Hold(Key.W, true); Hold(Key.LeftShift, true); yield return Game(1.5f);
-            if (id == "ride_side") yield return Shoot(id, 4f, u => G(t.position + t.right * -6.2f + t.forward * (2.4f - u * 1.6f), 1.5f), u => t.position + U(1.35f), 40f, 0.4f);
-            else yield return Shoot(id, 4f, u => G(t.position + t.forward * (7.5f - u) - t.right * (2.2f + u), 1.1f), u => t.position + U(1.45f), 40f, 0.4f);
+            yield return Wait(horse.transform.position + horse.transform.right * 2f, 2f); Need(AnimalRide.Mount(horse), "cannot mount"); yield return Game(0.5f); yield return Wait(run, 6f); t = Body; Vector3 dir = Sun(75f); t.rotation = Quaternion.LookRotation(dir); Walker(false); everyFrame = () => { t.rotation = Quaternion.LookRotation(dir); t.position = G(t.position + dir * 6f * Time.deltaTime, 0.05f); }; float r0 = Time.time; while (Time.time - r0 < 2.5f) { everyFrame(); yield return null; }
+            if (id == "ride_side") yield return Shoot(id, 4f, u => G(t.position - Vector3.Cross(Vector3.up, dir) * 5.6f + dir * (2.6f - u * 1.6f), 1.4f), u => t.position + U(1.35f), 40f, 0.4f);
+            else yield return Shoot(id, 4f, u => G(t.position + dir * (7f - u) - Vector3.Cross(Vector3.up, dir) * (2.2f + u), 1.0f), u => t.position + U(1.45f), 40f, 0.4f);
             yield break;
         }
-        Vector3 a, d; bool town = id == "drive_front" || id == "delta_town"; yield return Hour(town ? 0.07f : 0.45f);
+        Vector3 a, d; bool town = id == "drive_front" || id == "delta_town"; yield return Hour(town ? 0.08f : 0.44f);
         var ow = OpenWorld.Instance; var poi = ow.Layout.Pois.First(q => q.kind == PoiKind.Town); Vector3 near = town ? ow.OnGround(poi.arrival) : ow.Layout.Center + new Vector3(0f, 0f, 160f);
         a = near; d = Vector3.forward; if (!FindRoad(near, 90f)) Fail("no straight road"); a = roadA; d = roadD; if (town && Vector3.Dot(d, ow.OnGround(poi.pos) - a) < 0f) { a += d * 90f; d = -d; }
         yield return OnTheRoad(a, d, 3.2f); var c = FarmTruck.Instance.transform; float s = Lit(c);
@@ -297,7 +307,7 @@ public partial class SladePlaytest
             case "camels":
             {
                 var t = Spot("red_dunes"); yield return Hour(0.458f); yield return Wait(t.TransformPoint(new Vector3(0f, 0f, 60f)), 8f); var g = Herd("camel", t.position); Need(g != null, "no camels"); Vector3 m = Middle(g); Note(g.members.Count + " camels at " + V(m) + ", camp " + V(t.position));
-                Vector3 p = Free(m + U(1.2f), Sun(150f), 11f, 1.2f); Put(p + (p - m).normalized * 8f); yield return Game(2f); Vector3 side = Vector3.Cross(Vector3.up, m - p).normalized; yield return Shoot(id, 4f, u => p + side * (u * 1.8f - 0.9f), u => m + U(1.5f), 42f); break;
+                Vector3 p = Free(m + U(1.2f), Sun(150f), 11f, 1.2f); Put(p + (p - m).normalized * 8f); yield return Game(2f); Vector3 side = Vector3.Cross(Vector3.up, m - p).normalized; yield return Shoot(id, 4f, u => p + side * (u * 1.8f - 0.9f), u => m + U(1.7f), 32f); break;
             }
             case "oasis_sun": case "oasis_fly":
             {
@@ -309,9 +319,9 @@ public partial class SladePlaytest
             case "village_street": yield return Here(id, "old_village", 0.44f, new Vector3(0.6f, 1.7f, 33f), new Vector3(0.2f, 1.8f, 26f), new Vector3(-0.6f, 3.2f, -20f), 50f, 14f); break;
             case "pivot": { var t = Spot("n_abufahd"); yield return Hour(0.07f); yield return Wait(t.TransformPoint(new Vector3(0f, 0f, 48f)), 6f); Vector3 h = t.TransformPoint(new Vector3(0f, 0f, -10f)); yield return Shoot(id, 4f, u => G(h + Sun(40f) * (46f - u * 10f), 7f + u * 2f), u => G(h, 1.5f), 48f); break; }
             case "fields_air": { var p = ow.OnGround(ow.Layout.Pois.First(q => q.id == "n_hassan").pos); yield return Hour(0.075f); yield return Wait(p, 6f); Vector3 f = Quaternion.Euler(0f, 45f, 0f) * Vector3.forward; yield return Shoot(id, 5f, u => p - f * (62f - u * 26f) + U(15f - u * 3f), u => p + f * 45f, 52f); break; }
-            case "fields_low": { var p = ow.OnGround(ow.Layout.Pois.First(q => q.id == "n_saad").pos); yield return Hour(0.455f); yield return Wait(p, 6f); yield return Shoot(id, 4f, u => G(p + Sun(180f) * (10f - u * 5f), 1.75f), u => p + Sun(0f) * 60f + U(3f), 48f); break; }
+            case "wheat": { var p = ow.OnGround(ow.Layout.Pois.First(q => q.id == "n_saad").pos); yield return Hour(0.445f); yield return Wait(p + Sun(180f) * 20f, 6f); yield return Shoot(id, 4f, u => G(p + Sun(180f) * (10f - u * 5f), 1.25f), u => p + Sun(0f) * 60f + U(4f), 46f); break; }
             case "village_market": yield return Here(id, "village", 0.09f, new Vector3(5.2f, 1.7f, 15.5f), new Vector3(3.6f, 1.7f, 11.5f), new Vector3(-6f, 1.5f, -5f), 50f, 14f); break;
-            case "village_walk": yield return Here(id, "village", 0.445f, new Vector3(0.5f, 1.7f, 41f), new Vector3(0.3f, 1.8f, 33f), new Vector3(0f, 2.6f, -10f), 48f, 14f); break;
+            case "village_walk": yield return Here(id, "village", 0.44f, new Vector3(0.5f, 1.7f, 41f), new Vector3(0.3f, 1.8f, 33f), new Vector3(0f, 2.6f, -10f), 48f, 14f); break;
             case "canal_dawn":
             {
                 Vector3 best = Vector3.zero, dir = Vector3.forward; float bd = 1e9f, half = 6f;
@@ -321,10 +331,10 @@ public partial class SladePlaytest
             }
             case "buffalo":
             {
-                var t = Spot("ezba"); yield return Hour(0.445f); yield return Wait(t.TransformPoint(new Vector3(0f, 0f, 50f)), 10f); var g = Herd("buffalo", t.position); Need(g != null, "no buffalo"); Vector3 m = Middle(g), water = m; float bd = 1e9f; foreach (var l in ow.Shape.Lines) foreach (var q in l.pts) if (Flat(q, m) < bd) { bd = Flat(q, m); water = q; }
-                Note(g.members.Count + " buffalo at " + V(m) + ", water " + bd.ToString("F0") + " m away"); Vector3 p = Free(m + U(0.9f), bd < 60f ? (m - water).normalized : Sun(30f), 7.5f, 1.2f); Put(p + (p - m).normalized * 8f); yield return Game(2f); Vector3 side = Vector3.Cross(Vector3.up, m - p).normalized; yield return Shoot(id, 4f, u => p + side * (u * 1.6f - 0.8f), u => m + U(0.9f), 42f); break;
+                var t = Spot("ezba"); yield return Hour(0.445f); yield return Wait(t.TransformPoint(new Vector3(0f, 0f, 50f)), 10f); var g = Herd("buffalo", t.position); Need(g != null, "no buffalo"); Vector3 m = g.members.OrderBy(q => (q.t.position - Body.position).sqrMagnitude).First().t.position, water = m; float bd = 1e9f; foreach (var l in ow.Shape.Lines) foreach (var q in l.pts) if (Flat(q, m) < bd) { bd = Flat(q, m); water = q; }
+                Note(g.members.Count + " buffalo at " + V(m) + ", water " + bd.ToString("F0") + " m away"); Vector3 p = Free(m + U(0.9f), Sun(35f), 6f, 1.15f); Put(p + (p - m).normalized * 8f); yield return Game(2f); Vector3 side = Vector3.Cross(Vector3.up, m - p).normalized; yield return Shoot(id, 4f, u => p + side * (u * 1.6f - 0.8f), u => m + U(0.9f), 42f); break;
             }
-            case "ezba_towers": yield return Here(id, "ezba", 0.45f, new Vector3(-21f, 1.5f, -20f), new Vector3(-23.5f, 1.7f, -22f), new Vector3(-38.5f, 6.4f, -34f), 52f, 10f); break;
+            case "ezba_towers": yield return Here(id, "ezba", 0.443f, new Vector3(-21f, 1.5f, -20f), new Vector3(-23.5f, 1.7f, -22f), new Vector3(-38.5f, 6.4f, -34f), 52f, 10f); break;
             case "ezba_lane": yield return Here(id, "ezba", 0.07f, new Vector3(0.6f, 1.6f, 36f), new Vector3(0.3f, 1.7f, 29f), new Vector3(0f, 2.2f, -20f), 48f, 14f); break;
             case "barrage":
             {
