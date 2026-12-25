@@ -15,7 +15,7 @@ public partial class SladePlaytest
         return s / 192f * 255f;
     }
 
-    private bool cycleWalk, mapBefore;
+    private bool cycleWalk, mapBefore; private readonly List<int> badFrames = new List<int>();
     /// <summary>Pictures right after a pause in drawing (that is when the black ones came), with parts switched off in turn.</summary>
     private IEnumerator FxBlackBody()
     {
@@ -42,7 +42,7 @@ public partial class SladePlaytest
                 var t = ScreenCapture.CaptureScreenshotAsTexture(); float m = Middle(t); seen[k]++;
                 if (m < 5f || m > 250f)
                 {
-                    if (m < 5f) black[k]++; else white[k]++;
+                    if (m < 5f) black[k]++; else white[k]++; badFrames.Add(Time.frameCount);
                     Note((m < 5f ? "BLACK" : "WHITE") + " picture: cycle " + cycle + " (" + names[k] + "), frame " + f + " after the pause, minimap drawn now " + map + ", one before " + mapBefore + ", ambient " + RenderSettings.ambientProbe[0, 0].ToString("F3") + ", exposure " + (HdrpLook.Instance != null ? HdrpLook.Instance.AppliedExposureEV.ToString("F2") : "?") + " EV, haze " + fx.Model.Haze.ToString("F2") + ", motes " + MazraaFx.Live(FxKind.Mote) + ", dust " + MazraaFx.Live(FxKind.Dust));
                     if (black[k] + white[k] <= 2) System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, "bad_" + k + "_" + cycle + "_" + f + ".jpg"), t.EncodeToJPG(80));
                 }
@@ -51,7 +51,8 @@ public partial class SladePlaytest
             Hold(Key.W, false);
         }
         Fast(); if (Minimap.Instance != null) Minimap.Instance.enabled = true;
-        yield return Frames(60); Note("broken pixels before post-processing: " + spy.report + "; before the transparent things: " + NanSpy.Opaque()); NanSpy.Remove(); hd.stopNaNs = true;
+        yield return Frames(60); foreach (int bf in badFrames) for (int q = bf - 2; q <= bf + 1; q++) Note("brightness inside HDRP, frame " + q + (q == bf ? " (the black one)" : "") + ": before transparent " + NanSpy.At(q, false) + ", before post " + NanSpy.At(q, true));
+        Note("broken pixels before post-processing: " + spy.report + "; before the transparent things: " + NanSpy.Opaque()); NanSpy.Remove(); hd.stopNaNs = true;
         for (int k = 0; k < names.Length; k++) Note(names[k] + ": " + black[k] + " black, " + white[k] + " white of " + seen[k]);
     }
 
@@ -115,7 +116,8 @@ public class NanSpy : CustomPass
 {
     public string label = "", report = "nothing read";
     private SladePlaytest owner; private bool afterAll; private int read, bad, told;
-    private static NanSpy a, b;
+    private static NanSpy a, b; private static readonly Dictionary<int, string> lumOpaque = new Dictionary<int, string>(), lumPost = new Dictionary<int, string>();
+    public static string At(int frame, bool post) { string v; return (post ? lumPost : lumOpaque).TryGetValue(frame, out v) ? v : "not drawn"; }
     public static NanSpy Install(SladePlaytest o)
     {
         a = new NanSpy { name = "NaN spy", owner = o, afterAll = true }; b = new NanSpy { name = "NaN spy opaque", owner = o };
@@ -131,13 +133,14 @@ public class NanSpy : CustomPass
     protected override void Execute(CustomPassContext ctx)
     {
         Camera cam = ctx.hdCamera.camera; if (cam.targetTexture != null || a == null) return;
-        var s = new Shot3 { spy = this, label = a.label, format = ctx.cameraColorBuffer.rt.graphicsFormat.ToString(), at = cam.transform.position, turn = cam.transform.rotation, fov = cam.fieldOfView,
+        var s = new Shot3 { spy = this, frame = Time.frameCount, label = a.label, format = ctx.cameraColorBuffer.rt.graphicsFormat.ToString(), at = cam.transform.position, turn = cam.transform.rotation, fov = cam.fieldOfView,
             w = ctx.hdCamera.actualWidth, h = ctx.hdCamera.actualHeight, tw = ctx.cameraColorBuffer.rt.width };
         ctx.cmd.RequestAsyncReadback(ctx.cameraColorBuffer.rt, s.Done);
     }
     private class Shot3
     {
-        public NanSpy spy; public string label, format; public Vector3 at; public Quaternion turn; public float fov; public int w, h, tw;
+        public NanSpy spy; public string label, format; public Vector3 at; public Quaternion turn; public float fov; public int w, h, tw, frame;
+        private float green;   // mean brightness of the raw picture (every 8th pixel each way)
         private int n, fx, fy; private long sx, sy; private string first = "";
         private void Hit(int x, int y, string v) { if (n++ == 0) { fx = x; fy = y; first = v; } sx += x; sy += y; }
         public void Done(AsyncGPUReadbackRequest r)
@@ -146,7 +149,7 @@ public class NanSpy : CustomPass
             if (format.Contains("B10G11R11"))
             {
                 uint[] d = r.GetData<uint>().ToArray();
-                for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { uint v = d[y * tw + x]; if ((v & 0x7C0u) == 0x7C0u || (v & 0x3E0000u) == 0x3E0000u || (v & 0xF8000000u) == 0xF8000000u) Hit(x, y, v.ToString("X8")); }
+                for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { uint v = d[y * tw + x]; if ((x & 7) == 0 && (y & 7) == 0) { uint g = (v >> 11) & 0x7FFu; green += (1f + (g & 63u) / 64f) * Mathf.Pow(2f, (int)(g >> 6) - 15); } if ((v & 0x7C0u) == 0x7C0u || (v & 0x3E0000u) == 0x3E0000u || (v & 0xF8000000u) == 0xF8000000u) Hit(x, y, v.ToString("X8")); }
             }
             else if (format.Contains("R16G16B16A16"))
             {
@@ -154,6 +157,7 @@ public class NanSpy : CustomPass
                 for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { int i = (y * tw + x) * 4; if ((d[i] & 0x7C00) == 0x7C00 || (d[i + 1] & 0x7C00) == 0x7C00 || (d[i + 2] & 0x7C00) == 0x7C00) Hit(x, y, d[i].ToString("X4") + " " + d[i + 1].ToString("X4") + " " + d[i + 2].ToString("X4")); }
             }
             else { if (spy.told++ < 2) spy.owner.Tell("NaN spy: unknown format " + format); return; }
+            (spy.afterAll ? lumPost : lumOpaque)[frame] = (green / Mathf.Max(1, w * h / 64f)).ToString("F3");
             spy.read++; if (n > 0) spy.bad++;
             if (n == 0) { spy.report = spy.bad + " of " + spy.read + " pictures, format " + format; return; }
             spy.report = spy.bad + " of " + spy.read + " pictures, format " + format;
