@@ -20,7 +20,7 @@ public static class GroundLook
     private static float wetness = -1f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { TerrainsDressed = 0; LastBiome = null; layers.Clear(); variations.Clear(); cloned.Clear(); wetness = -1f; }
+    private static void ResetStatics() { TerrainsDressed = 0; LastBiome = null; layers.Clear(); variations.Clear(); cloned.Clear(); wetness = -1f; fedTerrains = 0; FeedAmbient = true; }
 
     /// <summary>The four terrain layers of a biome: [0] main ground, [1] patches, [2] rock (steep), [3] tilled / road.</summary>
     public static LookMat[] LayersOf(Biome b)
@@ -266,8 +266,46 @@ public static class GroundLook
 
     private static float Smooth(float a, float b, float x) { float t = Mathf.Clamp01((x - a) / (b - a)); return t * t * (3f - 2f * t); }
 
-    /// <summary>The soil photo is wet black earth: dry fields and yards in the sun are lighter and warmer.</summary>
-    private static Vector4 Gain(TerrainLayer l) => l.name.EndsWith(" variation") ? (l.name.Contains("Grass") ? new Vector4(1f, 0.92f, 0.6f, 1f) : new Vector4(1f, 0.85f, 0.67f, 1f)) : l.name == "Look " + LookMat.Soil ? new Vector4(1.7f, 1.5f, 1.3f, 1f) : Vector4.one;
+    // ------------------------------------------------------------------ sky light on terrain
+    /// <summary>Terrain gets no ambient light from HDRP: its shader is built without per-instance light probes and the engine leaves the
+    /// probe at zero, so every shadow on the ground was black while the same shadow on a slab was filled. The sky's probe is
+    /// handed to the terrains here. Off = Unity's own (diagnostics).</summary>
+    public static bool FeedAmbient = true;
+    private static MaterialPropertyBlock ambientBlock;
+    private static readonly string[] ShNames = { "unity_SHAr", "unity_SHAg", "unity_SHAb", "unity_SHBr", "unity_SHBg", "unity_SHBb", "unity_SHC" };
+    private static readonly int[] shIds = new int[7];
+    private static readonly Vector4[] shNow = new Vector4[7];
+    private static int fedTerrains;
+
+    /// <summary>The probe as the shaders want it (seven vectors, the order of unity_SHAr .. unity_SHC).</summary>
+    public static void PackProbe(UnityEngine.Rendering.SphericalHarmonicsL2 sh, Vector4[] o)
+    {
+        for (int c = 0; c < 3; c++)
+        {
+            o[c] = new Vector4(sh[c, 3], sh[c, 1], sh[c, 2], sh[c, 0] - sh[c, 6]);
+            o[3 + c] = new Vector4(sh[c, 4], sh[c, 5], sh[c, 6] * 3f, sh[c, 7]);
+        }
+        o[6] = new Vector4(sh[0, 8], sh[1, 8], sh[2, 8], 1f);
+    }
+
+    /// <summary>Give the sky's ambient probe to every terrain (called each frame; writes only when it changed by half a percent or a terrain is new).</summary>
+    public static void SyncAmbient(bool force = false)
+    {
+        var ts = Terrain.activeTerrains;
+        if (ts == null || ts.Length == 0) return;
+        var p = packed; PackProbe(RenderSettings.ambientProbe, p);
+        float d = 0f, m = 0.0005f;
+        for (int i = 0; i < 7; i++) { d = Mathf.Max(d, Mathf.Abs(p[i].x - shNow[i].x) + Mathf.Abs(p[i].y - shNow[i].y) + Mathf.Abs(p[i].z - shNow[i].z) + Mathf.Abs(p[i].w - shNow[i].w)); m = Mathf.Max(m, Mathf.Abs(shNow[i].w)); }
+        if (!force && d < m * 0.005f && fedTerrains == ts.Length) return;
+        if (ambientBlock == null) { ambientBlock = new MaterialPropertyBlock(); for (int i = 0; i < 7; i++) shIds[i] = Shader.PropertyToID(ShNames[i]); }
+        for (int i = 0; i < 7; i++) { shNow[i] = p[i]; ambientBlock.SetVector(shIds[i], p[i]); }
+        foreach (var t in ts) if (t != null) t.SetSplatMaterialPropertyBlock(FeedAmbient ? ambientBlock : null);
+        fedTerrains = ts.Length;
+    }
+    private static readonly Vector4[] packed = new Vector4[7];
+
+    /// <summary>The soil photo is wet black earth: dry fields and yards in the sun are lighter (and less red: Nile silt is grey-brown).</summary>
+    private static Vector4 Gain(TerrainLayer l) => l.name.EndsWith(" variation") ? (l.name.Contains("Grass") ? new Vector4(1f, 0.92f, 0.6f, 1f) : new Vector4(1f, 0.85f, 0.67f, 1f)) : l.name == "Look " + LookMat.Soil ? new Vector4(1.1f, 1.2f, 1.4f, 1f) : Vector4.one;
 
     /// <summary>Wet terrain after rain: darker albedo, glossier surface (0 = dry).</summary>
     public static void SetWetness(float wet01)

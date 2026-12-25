@@ -152,7 +152,7 @@ public class HdrpLook : MonoBehaviour
         clouds.densityMultiplier.overrideState = true; clouds.shapeFactor.overrideState = true; clouds.erosionFactor.overrideState = true;
         clouds.shapeScale.overrideState = true; clouds.erosionScale.overrideState = true;
         // white by day: more sun on them, less of the (ground-brown) ambient from below; fewer and thinner
-        clouds.sunLightDimmer.Override(2.2f); clouds.ambientLightProbeDimmer.Override(0.6f);
+        clouds.sunLightDimmer.Override(2.2f); clouds.ambientLightProbeDimmer.Override(1f);
         clouds.densityMultiplier.Override(0.3f);
         // the preset's height and curves are only used when marked too: high fair-weather clouds, not heavy ones at 1200 m
         clouds.bottomAltitude.overrideState = true; clouds.altitudeRange.overrideState = true;
@@ -247,6 +247,7 @@ public class HdrpLook : MonoBehaviour
         // the defaults are a copy: made again when HDRP was not ready yet, and now and then as the light changes
         if (defaultsAt < 0f || (Time.unscaledTime - defaultsAt > 5f && Mathf.Abs(defaultsEV - TargetExposureEV) > 0.25f)) OwnDefaults();
         GuardAmbient();
+        GroundLook.SyncAmbient();
     }
 
     /// <summary>Baked light probes and lightmaps (from before HDRP, baked at noon) light meshes the same day and night. None are kept.</summary>
