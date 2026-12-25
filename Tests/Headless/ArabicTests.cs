@@ -73,7 +73,7 @@ static class ArabicTests
         FakeEngine.Run(0.5f);
         foreach (var l in labels) l();
         long a = GC.GetAllocatedBytesForCurrentThread(); for (int k = 0; k < 100; k++) foreach (var l in labels) l(); long b = GC.GetAllocatedBytesForCurrentThread() - a;
-        foreach (var g in gos) UnityEngine.Object.DestroyImmediate(g);
+        foreach (var g in gos) UnityEngine.Object.Destroy(g);
         T.Check("Name labels: no garbage per frame", b < 4000, b / 4000f + " bytes per label and frame");
     }
 
