@@ -14,8 +14,8 @@ public class DayStats
 }
 
 /// <summary>
-/// End-of-day summary: when a new day starts, a card at the top of the screen shows yesterday's income, spending,
-/// net (counted up), harvest, sales, missions and births, then today's season / weather and the next mission.
+/// End-of-day summary: when a new day starts, a small card at the top of the screen shows what yesterday earned and cost,
+/// the difference (counted up) and ONE next job. Everything else about the day is on the Finances and Stats pages.
 /// It never pauses or takes the controls (the player may be driving): it closes by itself after a few seconds or with
 /// [Backspace] / D-pad down (not while a panel such as the shop is open on top of it: the key belongs to that panel). Settings > Game > Day summary turns it off. Not shown to co-op guests.
 /// </summary>
@@ -23,7 +23,7 @@ public class DayStats
 public class DaySummary : MonoBehaviour
 {
     private const string K = "mazraa.daysum.";
-    public const float ShowSeconds = 12f;
+    public const float ShowSeconds = 8f;
     /// <summary>Show the card by itself on a new day (suites that simulate many days turn it off).</summary>
     public static bool AutoShow = true;
 
@@ -227,17 +227,15 @@ public class DaySummary : MonoBehaviour
         var s = Last ?? new DayStats();
         var sb = new StringBuilder();
         sb.Append(UiKit.Eyebrow(UiText.T("Day {0} done", s.day)));
-        if (s.Empty) sb.Append('\n').Append(UiText.T("A quiet day - nothing sold or harvested"));
+        if (s.Empty) sb.Append('\n').Append(UiText.T("A quiet day"));
         else
-            foreach (var r in Rows(s))
+            for (int i = 0; i < 2; i++)
+            {
+                var r = Rows(s)[i];   // earned, spent
                 sb.Append('\n').Append("<color=").Append(UiTheme.DimHex).Append('>').Append(UiText.T(r.Key)).Append("</color>   ").Append(Loc.Display(r.Value));
-        var wc = WorldClock.Instance;
-        if (wc != null)
-            sb.Append("\n<size=85%><color=").Append(UiTheme.MutedHex).Append('>').Append(UiText.T("Today")).Append("</color>   ")
-              .Append(UiText.T(wc.Season.ToString())).Append("  ").Append(UiText.T(wc.Weather.ToString())).Append("</size>");
+            }
         var plan = Plan();
-        for (int i = 0; i < plan.Count; i++)
-            sb.Append("\n<size=85%><color=").Append(UiTheme.AccentHex).Append('>').Append(i == 0 ? UiText.T("Next job") : "-").Append("</color>   ").Append(Loc.Display(plan[i])).Append("</size>");
+        if (plan.Count > 0) sb.Append("\n<color=").Append(UiTheme.AccentHex).Append('>').Append(HudText.Short(Loc.Display(plan[0]), HudText.GoalWords)).Append("</color>");
         return sb.ToString();
     }
 
@@ -245,7 +243,7 @@ public class DaySummary : MonoBehaviour
     {
         if (canvas != null) return;
         canvas = MenuKit.Canvas("Day Summary UI", transform, 46);
-        panel = MenuKit.Panel("Day Summary", canvas.transform, 620);
+        panel = MenuKit.Panel("Day Summary", canvas.transform, 420);
         panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 1f);
         panel.anchoredPosition = new Vector2(0f, -(UiTheme.Margin - UiTheme.ShadowInset));
         var img = panel.GetComponent<Image>();

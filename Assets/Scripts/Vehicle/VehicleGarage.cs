@@ -70,6 +70,8 @@ public class VehicleGarage : MonoBehaviour
     }
 
     public int Count(string defId) { int n = 0; foreach (var o in owned) if (o.def.id == defId) n++; return n; }
+    /// <summary>The newest one of this model you own (the shop sells it back), or null.</summary>
+    public Owned LastOf(string defId) => owned.FindLast(o => o.def.id == defId);
     public Owned Find(string uid) => owned.Find(o => o.uid == uid);
     public Owned Of(Vehicle v) => v == null ? null : owned.Find(o => o.vehicle == v);
 

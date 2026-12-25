@@ -35,7 +35,7 @@ namespace UnityEngine.InputSystem
     {
         public static Keyboard current;
         public KeyControl anyKey;
-        public KeyControl aKey, bKey, cKey, dKey, eKey, fKey, gKey, hKey, iKey, jKey, kKey, lKey, mKey, nKey, oKey, pKey, qKey, rKey, sKey, tKey, uKey, vKey, wKey, xKey, yKey, zKey, f1Key, f2Key, f3Key, f4Key, f5Key, f6Key, f7Key, f8Key, f9Key, f10Key, f11Key, f12Key, digit0Key, digit1Key, digit2Key, digit3Key, digit4Key, digit5Key, digit6Key, digit7Key, digit8Key, digit9Key, enterKey, escapeKey, tabKey, spaceKey, backspaceKey, upArrowKey, downArrowKey, leftArrowKey, rightArrowKey, leftShiftKey, rightShiftKey, leftCtrlKey, numpadEnterKey, pageUpKey, pageDownKey, homeKey, endKey, deleteKey, insertKey, minusKey, equalsKey, commaKey, periodKey, slashKey, backquoteKey;
+        public KeyControl aKey, bKey, cKey, dKey, eKey, fKey, gKey, hKey, iKey, jKey, kKey, lKey, mKey, nKey, oKey, pKey, qKey, rKey, sKey, tKey, uKey, vKey, wKey, xKey, yKey, zKey, f1Key, f2Key, f3Key, f4Key, f5Key, f6Key, f7Key, f8Key, f9Key, f10Key, f11Key, f12Key, digit0Key, digit1Key, digit2Key, digit3Key, digit4Key, digit5Key, digit6Key, digit7Key, digit8Key, digit9Key, enterKey, escapeKey, tabKey, spaceKey, backspaceKey, upArrowKey, downArrowKey, leftArrowKey, rightArrowKey, leftShiftKey, rightShiftKey, leftCtrlKey, leftAltKey, numpadEnterKey, pageUpKey, pageDownKey, homeKey, endKey, deleteKey, insertKey, minusKey, equalsKey, commaKey, periodKey, slashKey, backquoteKey;
         public KeyControl this[Key k] => null;
     }
     public class ButtonControl { public bool wasPressedThisFrame, isPressed, wasReleasedThisFrame; public float value; public float ReadValue() => value; }

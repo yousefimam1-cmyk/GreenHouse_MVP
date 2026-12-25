@@ -36,11 +36,15 @@ public class RowCards
     public int Shown { get; private set; }
     public int First { get; private set; }
 
-    private readonly float width, rowH;
+    private float width; private readonly float rowH;
+    /// <summary>The list gets another width (the frame knows it only when it is laid out).</summary>
+    public void SetWidth(float w) { width = w; }
+    public float RowHeight => rowH;
     private readonly List<Row> rows = new List<Row>();
     private readonly TextMeshProUGUI[] heads = new TextMeshProUGUI[4];
     private readonly RectTransform track, thumb;
-    private const float Gap = 6f, Side = 14f, HeadH = 34f, CellsW = 760f;
+    private const float Gap = 6f, Side = 14f, HeadH = 34f, CellsMost = 760f;
+    private float CellsW => Mathf.Min(CellsMost, width * 0.6f);
     private static readonly Color SowColor = new Color(0.33f, 0.55f, 0.27f), HarvestColor = new Color(0.80f, 0.53f, 0.14f), EmptyCell = new Color(1f, 1f, 1f, 0.05f);
 
     public RowCards(Transform parent, string name, float width, float rowHeight)

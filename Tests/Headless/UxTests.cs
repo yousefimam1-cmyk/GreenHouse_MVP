@@ -25,12 +25,12 @@ static class UxTests
             {
                 if (p == FarmInfoScreen.Page.None) continue;
                 fis.Show(p); FakeEngine.Tick(0.05f);
-                if (!TabletCards.Has(p)) { if (fis.CardsShown != 0) bad.Add(p + " keeps cards of another page"); continue; }
-                int n = EconomyPages.RowCount(p) + MenuPages.RowCount(p);
-                var rows = TabletCards.Rows(p, out string up, out string down, 0, 0);
+                if (!PageTables.Has(p)) { if (fis.CardsShown == 0) bad.Add(p + " is empty"); continue; }
+                int n = p == FarmInfoScreen.Page.Fields ? FieldsPage.RowCount : EconomyPages.RowCount(p) + MenuPages.RowCount(p);
+                var rows = PageTables.Build(p, 0, 0).rows;
                 if (n > 0 && rows.Count != n) bad.Add(p + " has " + rows.Count + " cards for " + n + " rows");
-                if (fis.CardsShown != Math.Min(rows.Count, TabletCards.Most(p))) bad.Add(p + " shows " + fis.CardsShown + " of " + rows.Count);
-                foreach (var r in rows) if (r.title == "" || !UiKit.HasIcon(r.icon) || r.icon == "star") bad.Add(p + ": " + r.title + " icon " + r.icon);
+                if (fis.CardsShown == 0 || fis.CardsShown > rows.Count || (rows.Count <= 6 && fis.CardsShown != rows.Count)) bad.Add(p + " shows " + fis.CardsShown + " of " + rows.Count);
+                foreach (var r in rows) { string ic = r.icon == "" ? ItemCard.IconFor(r.item) : r.icon; if (r.cells[0].text == "" || (ItemCard.PictureOf(r.item) == null && (!UiKit.HasIcon(ic) || ic == "star"))) bad.Add(p + ": " + r.cells[0].text + " icon " + ic); }
             }
         }
         Loc.SetLanguage(Language.English);
@@ -672,7 +672,7 @@ static class UxTests
         var stored = FarmInfoScreen.StoredGoods();
         T.Check("Storage: goods listed most valuable first", stored.Count >= 2 && stored.Any(g => g.Key == "wheat") && stored.Any(g => g.Key == "eggs"), string.Join(",", stored.Select(g => g.Key)));
         FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Inventory);
-        T.Check("Storage: the Inventory page shows one card per stored good", FarmInfoScreen.Instance.StorageCardsShown == Math.Min(stored.Count, FarmInfoScreen.StorageSlots) && FarmInfoScreen.InventoryText().Contains("40"));
+        T.Check("Storage: the Inventory page shows one card per stored good", FarmInfoScreen.Instance.StorageCardsShown == stored.Count && FarmInfoScreen.InventoryText().Contains("40"));
         FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Stats);
         T.Check("Storage: cards hide on the other pages", FarmInfoScreen.Instance.StorageCardsShown == 0);
         TabletCardScene();

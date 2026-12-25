@@ -172,16 +172,13 @@ public partial class GameMenu
         SaveSlots.Summary s;
         string head = UiText.Raw("Farm") + " " + slot;
         if (!SaveSlots.Info(slot, out s))
-            return "<b>" + Loc.Display(head) + "</b>\n<size=75%><color=#FFFFFFAA>" + UiText.T("Empty slot - start a new farm") + "</color></size>";
+            return "<b>" + Loc.Display(head) + "</b>\n<size=78%><color=#FFFFFFAA>" + UiText.T("Empty slot") + "</color></size>";
         var map = s.Map;
         bool ar = Loc.IsArabic;
         string line1 = head + ":  " + s.FarmNameRaw;
-        string line2 = Regions.Name(map) + " (" + Regions.Country(map) + ")  -  " + UiText.Raw(GameModes.ModeName(s.mode));
-        string line3 = UiText.Raw("Day") + " " + s.day + "  -  " + s.money.ToString("N0") + " " + Currency(map, ar) + "  -  " + GameModes.PlayTimeRaw(s.playSeconds);
-        string line4 = string.IsNullOrEmpty(s.saved) ? "" : UiText.Raw("Last saved") + " " + s.saved;
-        return "<b>" + Loc.Display(line1) + "</b>" + (SaveSlots.ActiveSlot == slot ? "   <size=70%><color=#F2A93B>" + UiText.T("Playing") + "</color></size>" : "")
-             + "\n<size=75%><color=#F5F2EB>" + Loc.Display(line2) + "</color>\n<color=#FFFFFFCC>" + Loc.Display(line3)
-             + (line4 == "" ? "" : "   " + Loc.Display(line4)) + "</color></size>";
+        string line2 = Regions.Name(map) + "  ·  " + UiText.Raw("Day") + " " + s.day + "  ·  " + s.money.ToString("N0") + " " + Currency(map, ar);
+        return "<b>" + Loc.Display(line1) + "</b>" + (SaveSlots.ActiveSlot == slot ? "   <size=78%><color=#F2A93B>" + UiText.T("Playing") + "</color></size>" : "")
+             + "\n<size=78%><color=#FFFFFFAA>" + Loc.Display(line2) + "</color></size>";
     }
 
     private static string SlotTitle(int slot)
@@ -201,7 +198,7 @@ public partial class GameMenu
                 label = () => SlotCard(slot),
                 confirm = () => ChooseSlot(slot),
                 accent = () => { SaveSlots.Summary s; return SaveSlots.Info(slot, out s) ? FlagColor(s.region) : new Color(1f, 1f, 1f, 0.15f); },
-                height = 118f,
+                height = 104f,
             });
         }
         rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
@@ -236,7 +233,7 @@ public partial class GameMenu
 
     // ------------------------------------------------------------------ new-farm wizard
 
-    private static string TwoLines(string title, string desc) => title + "\n<size=70%><color=#FFFFFFAA>" + desc + "</color></size>";
+    private static string TwoLines(string title, string desc) => title + "\n<size=78%><color=#FFFFFFAA>" + desc + "</color></size>";
 
     private List<MenuRow> ModeRows()
     {

@@ -39,6 +39,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
     private bool waitingForKey;
     private NewFarm pending = new NewFarm();   // new-farm wizard / pause-menu New game choices
     private UnityEngine.UI.Image backdrop;
+    private MenuFrame frame;   // the pause menu stands in the same frame as the farm pages
 
     private void Awake() => Instance = this;
 
@@ -57,7 +58,8 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
     {
         canvas = MenuKit.Canvas("Game Menu UI", transform, 90);
         backdrop = MenuKit.Backdrop(canvas.transform, 0.7f);
-        list = new MenuList(canvas.transform, 860);
+        frame = new MenuFrame(canvas.transform, "Pause Menu"); frame.SetActive(false);
+        list = new MenuList(canvas.transform, 860) { onRefresh = LayoutFrame };
         canvas.gameObject.SetActive(false);
         Loc.OnLanguageChanged += OnLanguage;
         bool skip = SaveSlots.JustLoaded;
@@ -102,19 +104,39 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
         ShowPage(PageId.Root);
     }
 
-    /// <summary>Main and pause menu: list on the left (main: over the moving farm; pause: over the frozen game, lightly dimmed).</summary>
+    /// <summary>Main menu: a list over the moving farm. Pause menu: the last tab of the full-screen MenuFrame.</summary>
     private void ApplyLayout()
     {
         var p = list.Panel;
         bool main = mode == Mode.Main;
-        // Both menus: column on the left (MainMenuScene draws the farm cards / overview on the right).
+        frame.SetActive(!main);
         if (backdrop != null) { var sc = UiTheme.Scrim; sc.a = main ? 0.05f : 0.45f; backdrop.color = sc; }
+        if (!main) { p.SetParent(frame.content, false); LayoutFrame(); return; }
+        p.SetParent(frame.root.parent, false);
+        list.SetFrame(false);
         p.anchorMin = p.anchorMax = new Vector2(0f, 0.5f);
         p.pivot = new Vector2(0f, 0.5f);
         p.anchoredPosition = new Vector2(48f, -60f);   // room for the logo above the longest list
         p.sizeDelta = new Vector2(700f, p.sizeDelta.y);
         TouchUi.MenuPanel(p);
     }
+
+    private bool layingOut;
+    /// <summary>Name, sub-pages and keys of the page in the frame, the list in its free area.</summary>
+    private void LayoutFrame()
+    {
+        if (mode != Mode.Pause || frame == null || layingOut) return;
+        layingOut = true;
+        subNames.Clear(); subClicks.Clear(); int lit = -1;
+        if (page == PageId.Root) { subNames.Add(UiText.T("Menu")); subClicks.Add(null); subNames.Add(UiText.T("Help")); subClicks.Add(() => { Close(); if (FarmInfoScreen.Instance != null) FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Help); }); lit = 0; }
+        if (page == PageId.SettingsPage) { foreach (SettingsTab t in Enum.GetValues(typeof(SettingsTab))) { var tab = t; subNames.Add(UiText.T(SettingsTabNames[(int)tab])); subClicks.Add(() => { settingsTab = tab; ShowSettingsPage(0); }); } lit = (int)settingsTab; }
+        frame.Layout(MenuFrame.Tab.Settings, page == PageId.SettingsPage ? UiText.T("Settings") : page == PageId.Root ? UiText.T("Menu") : list.TitlePlain, list.FooterText, subNames, lit, subClicks);
+        bool tiles = page == PageId.Root;
+        list.SetFrame(true, tiles ? frame.Width : Mathf.Min(frame.Width, 1240f), frame.Height, tiles ? 5 : 1);
+        layingOut = false;
+    }
+    private readonly List<string> subNames = new List<string>();
+    private readonly List<Action> subClicks = new List<Action>();
 
     public void Close()
     {
@@ -141,10 +163,22 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
         if (page == PageId.Title) { if (TitleInput()) ShowPage(PageId.Root); return; }   // "Press any key / A to start"
         if (mode == Mode.Pause && page == PageId.Root && GameInput.Pressed(GameAction.Pause)) { Close(); return; }
         if (MenuNav.Back()) { Back(); return; }
+        if (mode == Mode.Pause && page == PageId.Root && TurnTab()) return;
         MpWatch();
         if (mode == Mode.Closed) return;
         if (SettingsTabInput() || IpPageInput()) return;
         list.HandleInput();
+    }
+
+    // Q / E, LB / RB on the pause menu: on to the farm pages, like on every other tab
+    private bool TurnTab()
+    {
+        var kb = UnityEngine.InputSystem.Keyboard.current;
+        int d = MenuNav.PageNext() || (kb != null && kb.eKey != null && kb.eKey.wasPressedThisFrame) ? 1 : MenuNav.PagePrev() || (kb != null && kb.qKey != null && kb.qKey.wasPressedThisFrame) ? -1 : 0;
+        if (d == 0) return false;
+        var info = FarmInfoScreen.Instance; if (info == null) return false;
+        Close(); info.Show(d > 0 ? FarmInfoScreen.Page.Map : FarmInfoScreen.LastPage);
+        return true;
     }
 
     public void Back()
@@ -171,6 +205,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
     private void ShowPage(PageId p, bool fresh = true, int returnSel = 0)
     {
         page = p;
+        list.MostRows = p == PageId.Credits || p == PageId.Achievements ? 6 : MenuList.MaxVisible;   // two lines a row: fewer at once
         int sel = fresh ? 0 : returnSel;
         list.Panel.gameObject.SetActive(p != PageId.Title);   // the title screen is only the logo and "press any key"
         if (ShowFrontEndPage(p, sel, fresh)) return;
@@ -227,34 +262,24 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
         if (mode == Mode.Main) return MainRows();   // front end: Continue, Career, Multiplayer, Achievements, Settings, Credits, Quit
         var rows = new List<MenuRow>();   // pause menu
         rows.Add(MenuRow.Button(() => UiText.T("Resume"), Close).WithIcon("play"));
-        rows.Add(MenuRow.Button(() => UiText.T("Map"), () => { Close(); if (Minimap.Instance != null) Minimap.Instance.SetFull(true); }).WithIcon("map"));
-        // FS parity: the tabbed farm menu (Map, Calendar, Weather, Vehicles, Animals, Help + the pages below; Q / E or LB / RB switch tabs)
-        rows.Add(MenuRow.Button(() => UiText.T("Farm menu (all tabs)"), () => { Close(); if (FarmInfoScreen.Instance != null) FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Map); }).WithIcon("home_menu"));
-        rows.Add(MenuRow.Button(() => UiText.T("Farm overview"), () => { Close(); if (FarmInfoScreen.Instance != null) FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Stats); }).WithIcon("info"));
-        rows.Add(MenuRow.Button(() => UiText.T("Inventory"), () => { Close(); if (FarmInfoScreen.Instance != null) FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Inventory); }).WithIcon("warehouse"));
-        rows.Add(MenuRow.Button(() => UiText.T("Fields (precision farming)"), () => { Close(); if (FarmInfoScreen.Instance != null) FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Fields); }).WithIcon("poi_field"));
-        rows.Add(MenuRow.Button(() => UiText.T("Market prices"), () => { Close(); if (FarmInfoScreen.Instance != null) FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Prices); }).WithIcon("coins"));
-        rows.Add(MenuRow.Button(() => UiText.T("Contracts"), () => { Close(); if (FarmInfoScreen.Instance != null) FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Contracts); }).WithIcon("contract"));
-        rows.Add(MenuRow.Button(() => UiText.T("Production"), () => { Close(); if (FarmInfoScreen.Instance != null) FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Production); }).WithIcon("poi_barn"));
-        rows.Add(MenuRow.Button(() => UiText.T("Finances"), () => { Close(); if (FarmInfoScreen.Instance != null) FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Finances); }).WithIcon("money"));
-        // farm life (FarmLife/*.cs): journal (level, stand orders, friends, festivals) and photo mode
-        rows.Add(MenuRow.Button(() => UiText.T("Farm life journal"), () => { Close(); if (FarmLifeScreen.Instance != null) FarmLifeScreen.Instance.Show(FarmLifeScreen.Tab.Overview); }).WithIcon("journal"));
+        rows.Add(MenuRow.Button(() => UiText.T("Save game"), () => Go(PageId.Save)).WithIcon("save"));
+        rows.Add(MenuRow.Button(() => UiText.T("Load game"), () => Go(PageId.Load)).WithIcon("load"));
+        rows.Add(MenuRow.Button(() => UiText.T("Settings"), () => Go(PageId.Settings)).WithIcon("settings"));
+        if (MultiplayerAvailable) rows.Add(MenuRow.Button(() => UiText.T("Multiplayer"), () => Go(PageId.Multiplayer)).WithIcon("friends"));
+        rows.Add(MenuRow.Button(() => UiText.T("Build"), () => { Close(); if (BuildMode.Instance != null) BuildMode.Instance.Open(); }).WithIcon("poi_home"));
+        rows.Add(MenuRow.Button(() => UiText.T("Sleep"), () => { Close(); if (SleepSystem.Instance != null) SleepSystem.Instance.TrySleep(); }).WithIcon("clock"));
+        // the farm pages (map, fields, prices, finances ...) are the other tabs of the frame; farm life: FarmLife/*.cs
+        rows.Add(MenuRow.Button(() => UiText.T("Farm life"), () => { Close(); if (FarmLifeScreen.Instance != null) FarmLifeScreen.Instance.Show(FarmLifeScreen.Tab.Overview); }).WithIcon("journal"));
         // these had only a key on the keyboard (K, J, U, C): here they are for a controller as well
         rows.Add(MenuRow.Button(() => UiText.T("Learn"), () => { Close(); if (LearnMode.Instance != null) LearnMode.Instance.Open(); }).WithIcon("search"));
         rows.Add(MenuRow.Button(() => UiText.T("Collection book"), () => { Close(); if (CollectionBook.Instance != null) CollectionBook.Instance.Open(); }).WithIcon("star"));
-        rows.Add(MenuRow.Button(() => UiText.T("Power and water"), () => { Close(); if (UtilitiesUI.Instance != null) UtilitiesUI.Instance.Open(); }).WithIcon("electricity"));
+        rows.Add(MenuRow.Button(() => UiText.T("Power, water"), () => { Close(); if (UtilitiesUI.Instance != null) UtilitiesUI.Instance.Open(); }).WithIcon("electricity"));
         rows.Add(MenuRow.Button(() => UiText.T("Farmer look"), () => { Close(); if (AppearancePanel.Instance != null) AppearancePanel.Instance.Open(); }).WithIcon("worker"));
-        rows.Add(MenuRow.Button(() => UiText.T("Sleep until morning"), () => { Close(); if (SleepSystem.Instance != null) SleepSystem.Instance.TrySleep(); }).WithIcon("home_menu"));
-        rows.Add(MenuRow.Button(() => UiText.T("Build"), () => { Close(); if (BuildMode.Instance != null) BuildMode.Instance.Open(); }).WithIcon("home_menu"));
-        if (MultiplayerAvailable) rows.Add(MenuRow.Button(() => UiText.T("Multiplayer"), () => Go(PageId.Multiplayer)).WithIcon("friends"));
         rows.Add(MenuRow.Button(() => UiText.T("Photo mode"), () => { Close(); if (PhotoMode.Instance != null) PhotoMode.Instance.Enter(); }).WithIcon("photo"));
         if (CampaignManager.Instance != null && CampaignManager.Instance.Chapters.Length > 0)
             rows.Add(MenuRow.Button(() => UiText.T("Campaign"), () => Go(PageId.Campaign)).WithIcon("flag"));
-        rows.Add(MenuRow.Button(() => UiText.T("Save game"), () => Go(PageId.Save)).WithIcon("save"));
-        rows.Add(MenuRow.Button(() => UiText.T("Load game"), () => Go(PageId.Load)).WithIcon("load"));
-        rows.Add(MenuRow.Button(() => UiText.T("Controls tutorial"), StartControls).WithIcon("controls"));
-        rows.Add(MenuRow.Button(() => UiText.T("Tutorial"), StartTutorial).WithIcon("help"));
-        rows.Add(MenuRow.Button(() => UiText.T("Settings"), () => Go(PageId.Settings)).WithIcon("settings"));
+        rows.Add(MenuRow.Button(() => UiText.T("Learn the keys"), StartControls).WithIcon("controls"));
+        rows.Add(MenuRow.Button(() => UiText.T("Tour"), StartTutorial).WithIcon("help"));
         rows.Add(MenuRow.Button(() => UiText.T("Achievements"), () => Go(PageId.Achievements)).WithIcon("trophy"));
         rows.Add(MenuRow.Button(() => UiText.T("New game"), () => { pending = new NewFarm(); Go(PageId.ConfirmNew); }).WithIcon("plus"));
         // Main menu: the front end (main menu column, Career, Multiplayer) over the cinematic farm
@@ -267,7 +292,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
 
     /// <summary>"Save to slot 1" with what is in it on a second, smaller line.</summary>
     private static string SlotLine(string key, int slot)
-        => Loc.Display(UiText.Raw(key) + " " + slot + (SaveSlots.ActiveSlot == slot ? "  *" : "")) + "\n<size=78%>" + Loc.Display(SaveSlots.Describe(slot)) + "</size>";
+        => Loc.Display(UiText.Raw(key) + " " + slot + (SaveSlots.ActiveSlot == slot ? "  *" : "")) + "\n<size=78%>" + Loc.Display(HudText.Short(SaveSlots.Describe(slot), 9)) + "</size>";
 
     private List<MenuRow> MapRows()
     {
@@ -277,7 +302,8 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
             var region = r;
             rows.Add(new MenuRow
             {
-                label = () => Loc.Display(Regions.Name(region) + " - " + Regions.Country(region)),   // the description of the selected map is on the right (WizardSummary)
+                label = () => Loc.Display(Regions.Name(region)) + "\n<size=78%><color=#FFFFFFAA>" + Loc.Display(Regions.Country(region)) + "</color></size>",
+                item = region.id == "nile_delta" ? "pigeon_tower" : "house",
                 value = () => Dlc.AllMapsFree || !region.dlc ? "" : UiText.T(Dlc.Owns(region.id) ? "DLC" : "DLC - not owned"),
                 confirm = () => { if (!Regions.IsPlayable(region)) return; pending.region = region.id; pending.nameIndex = GameModes.DefaultFarmName(region.id); Go(NextAfterMap()); },
                 enabled = () => Regions.IsPlayable(region),
@@ -295,7 +321,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
             var start = st;
             rows.Add(new MenuRow
             {
-                label = () => UiText.T(Career.StartName(start)) + "\n<size=70%><color=#FFFFFFAA>" + UiText.T(Career.StartDesc(start)) + "</color></size>",
+                label = () => UiText.T(Career.StartName(start)) + "\n<size=78%><color=#FFFFFFAA>" + UiText.T(Career.StartDesc(start)) + "</color></size>",
                 value = () => Career.StartMoney(start, pending.region).ToString("N0") + " " + Loc.Display(Currency(Regions.Find(pending.region), Loc.IsArabic)),   // in the money of the chosen map
                 confirm = () => { pending.start = start; Go(PageId.Economy); },
             });
@@ -381,7 +407,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
     private List<MenuRow> AchievementRows()
     {
         var rows = new List<MenuRow>();
-        foreach (var a in AchievementManager.All) { var def = a; rows.Add(MenuRow.Button(() => AchievementManager.Line(def), () => { })); }
+        foreach (var a in AchievementManager.All) { var def = a; rows.Add(new MenuRow { label = () => AchievementManager.Line(def), value = () => AchievementManager.State(def), confirm = () => { } }); }
         rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
         return rows;
     }

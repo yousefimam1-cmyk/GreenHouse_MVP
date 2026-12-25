@@ -32,6 +32,9 @@ public class Minimap : MonoBehaviour
     public static float MaxFullRange = 400f;
     /// <summary>The full map's icon layer (same size and centre as the map image): map clicks are measured in it.</summary>
     public RectTransform FullMapRect => fullIcons;
+    /// <summary>The menu's Map page is open: the map camera takes the whole farm, the page shows Picture.</summary>
+    public static bool PictureWanted;
+    public Texture Picture => rt;
     /// <summary>Look at a part of the full map (zoom / pan), clamped to 40 m .. MaxFullRange.</summary>
     public void SetFullView(Vector3 center, float range) { Center = center; FullRange = Mathf.Clamp(range, 40f, MaxFullRange); }
     // ---- end open world
@@ -405,6 +408,13 @@ public class Minimap : MonoBehaviour
         {
             Vector3 moved = anchor.position - shotAt; moved.y = 0f;
             if (moved.sqrMagnitude > miniRange * miniRange * MiniMoveShare * MiniMoveShare) haveShot = false;
+        }
+        if (PictureWanted && !FullOpen && anchor != null)
+        {
+            FitFullMap(); haveShot = false;
+            mapCam.enabled = RenderDue(ref nextMapRender, Time.unscaledTime, 0.5f);
+            mapCam.orthographicSize = FullRange; mapCam.transform.position = new Vector3(Center.x, Center.y + 150f, Center.z); mapCam.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            return;
         }
         bool due = RenderDue(ref nextMapRender, Time.unscaledTime, FullOpen ? FullRenderInterval : MiniRenderInterval);
         mapCam.enabled = show && (due || (!FullOpen && !haveShot));
