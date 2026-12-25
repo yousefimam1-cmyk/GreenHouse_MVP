@@ -100,7 +100,7 @@ public class TrafficSim
             bool surplus = Cars.Count > want && d > SpawnMin + 60f;
             if (d > DropAt || surplus) Remove(i, d);
         }
-        for (int tries = 0; Cars.Count < want && tries < 10; tries++) TrySpawn(p);
+        for (int tries = 0; Cars.Count < want && tries < 40; tries++) TrySpawn(p);
     }
 
     private void Remove(int i, float d) { var c = Cars[i]; if (d < NeverWithin) DespawnedNear++; Free(c, c.holds); Free(c, c.tail); Cars.RemoveAt(i); }
