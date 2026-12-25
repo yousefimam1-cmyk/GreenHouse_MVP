@@ -101,7 +101,7 @@ static class CraftTests
         tw.go.GetComponent<CozyProp>().Interact(); FakeEngine.Run(1f, 0.05f);
         T.Check("E swings once, the twigs are in the shed and the spot is gone", CraftStore.Have("wood") > wood0 && !G.Ready(tw) && tw.go == null && !G.Swinging, wood0 + " -> " + CraftStore.Have("wood"));
 
-        Gather("deadwood", 3, farm); Gather("loose_stone", 14, farm); Gather("palm_skirt", 5, farm);
+        Gather("deadwood", 3, farm); Gather("loose_stone", 14, farm); Gather("palm_skirt", 9, farm);   // enough whatever each spot happens to give
         T.Check("Rope, axe and shovel by hand", Make("rope", 4) == null && Make("axe_1") == null && Make("shovel_1") == null && new[] { "axe", "pick", "sickle", "shovel" }.All(t => CraftStore.BestTool(t) != null), string.Join(",", CraftStore.All.Select(k => k.Key + k.Value)));
         T.Check("A second axe is refused", Make("axe_1") == "You already have this tool: sharpen it instead");
         float edge = CraftStore.UsesLeft("axe_1"); int before = CraftStore.Have("wood");
@@ -169,7 +169,7 @@ static class CraftTests
         var farm = CozyFx.FarmStart;
         G.Apply(G.Seed + ";"); foreach (var t in new[] { "axe_2", "pick_2", "sickle_2", "shovel_2" }) CraftStore.Add(t, 1);
         var spots = G.Near(farm, 900f, "reed_bed"); if (spots.Count == 0) spots = G.Near(farm, 900f, "grass");
-        var a = spots[0]; int fast = G.ReturnDays(a);
+        var a = spots.Take(40).OrderByDescending(q => G.Near(q.pos, 200f, q.def.id).Count).First(); int fast = G.ReturnDays(a);
         foreach (var s in G.Near(a.pos, 200f, a.def.id)) if (s != a) while (G.Ready(s)) if (CraftNet.Handle(s.pos, "gather.hit", new[] { s.key, "0" }) != null) break;
         int slow = G.ReturnDays(a);
         T.Check("Leaving a third of a patch standing brings it back sooner", fast < slow, fast + " vs " + slow + " days");

@@ -38,7 +38,7 @@ public class WorldShape
 
     private struct Feature
     {
-        public Vector3 a, b; public float ha, hb, flat, shoulder, half; public bool disc, road, asphalt, basin;
+        public Vector3 a, b; public float ha, hb, flat, shoulder, half, yaw; public bool disc, road, asphalt, basin, tilled;
     }
     private readonly List<Feature> features = new List<Feature>();
     private const float Cell = 40f;
@@ -288,7 +288,7 @@ public class WorldShape
         foreach (var p in w.Pois)
         {
             if (p.kind == PoiKind.Farm) continue;
-            Add(new Feature { a = p.pos, b = p.pos, ha = p.pos.y, hb = p.pos.y, flat = p.radius, shoulder = 26f, disc = true });
+            Add(new Feature { a = p.pos, b = p.pos, ha = p.pos.y, hb = p.pos.y, flat = p.radius, shoulder = 26f, disc = true, tilled = Delta && p.kind == PoiKind.Neighbour, yaw = p.yaw * Mathf.Deg2Rad });
         }
         foreach (var q in WorldPlan.Pads(Delta))
         {
@@ -407,6 +407,7 @@ public class WorldShape
         if (!Delta) { edge = 0f; return NoField; }
         uint h = (uint)(ia * 73856093 ^ ib * 19349663 ^ (turned ? 83492791 : 0)); h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15;
         int k = (int)(h % 100);
+        if (k >= 64 && k < 76 && Tilled(x, z)) k = (k & 1) == 0 ? 10 : 90;   // a neighbour leaves nothing bare
         return k < 36 ? Berseem : k < 64 ? Wheat : k < 76 ? Fallow : k < 88 ? Leafy : Cotton;
     }
     /// <summary>Direction of the strip rows at a point (unit, flat).</summary>
@@ -417,6 +418,13 @@ public class WorldShape
         return ((bu * 7 + bv * 13) & 1) == 1 ? new Vector3(c, 0f, -s) : new Vector3(s, 0f, c);
     }
 
+    private bool Tilled(float x, float z)
+    {
+        if (!grid.TryGetValue(Key(Mathf.FloorToInt(x / Cell), Mathf.FloorToInt(z / Cell)), out var list)) return false;
+        foreach (int id in list) { var f = features[id]; if (f.tilled && (x - f.a.x) * (x - f.a.x) + (z - f.a.z) * (z - f.a.z) < f.flat * f.flat) return true; }
+        return false;
+    }
+
     /// <summary>0..1 how much a point belongs to a road, a yard or another levelled piece of ground.</summary>
     public float Built(float x, float z)
     {
@@ -425,6 +433,10 @@ public class WorldShape
         foreach (int id in list)
         {
             var f = features[id];
+            if (f.tilled)
+            {   // a neighbour's level land carries his crops; only the house yard in its corner is trodden
+                float dx = x - f.a.x, dz = z - f.a.z, cy = Mathf.Cos(f.yaw), sy = Mathf.Sin(f.yaw), hx = dx * cy - dz * sy - 38f, hz = dx * sy + dz * cy - 32f; best = Mathf.Max(best, 1f - Mathf.Clamp01((Mathf.Sqrt(hx * hx + hz * hz) - 24f) / 4f)); continue;
+            }
             float d = f.disc ? Mathf.Sqrt((x - f.a.x) * (x - f.a.x) + (z - f.a.z) * (z - f.a.z)) : Seg(p, f.a, f.b, out _);
             best = Mathf.Max(best, d <= f.flat ? 1f : 1f - Mathf.Clamp01((d - f.flat) / 6f));
         }
@@ -440,7 +452,7 @@ public class WorldShape
             int crop = FieldAt(x, z, out float edge);
             w[0] = w[1] = w[2] = 0f;
             float soil = crop == Fallow || edge < 1.2f ? 1f : crop == Berseem ? 0.12f : crop == Wheat ? 0.15f : 0.55f;
-            float worked = Mathf.Clamp01(Built(x, z) * 1.6f);
+            float worked = Mathf.Clamp01(Built(x, z) * 1.6f) * (0.35f + 0.65f * Mathf.Clamp01(N(x, z, 1f / 11f, 6.2f, 3.8f) * 1.6f - 0.3f));   // trodden in patches, grass between
             soil = Mathf.Max(soil, worked * 0.85f);
             float bank = LineEdge(x, z, WorldPlan.LineKind.Water), lag = -LagoonDepth(x, z);
             float wet = Mathf.Min(bank, lag);

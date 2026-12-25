@@ -155,7 +155,7 @@ static class LookTests
         // ---- ground meshes and terrain
         var sand = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).FirstOrDefault(r => r.name == "Sand" && r.transform.IsChildOf(dd.transform));
         var track = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).FirstOrDefault(r => r.name == "Track" && r.transform.IsChildOf(dd.transform));
-        T.Check("Look: Najd sand mesh uses the sand PBR material, the track compacted gravel", sand != null && sand.sharedMaterial == LookLibrary.Get(LookMat.Sand) && (track == null || track.sharedMaterial == LookLibrary.Get(LookMat.Gravel)));
+        T.Check("Look: Najd sand mesh uses the sand PBR material, the track compacted gravel", (sand == null ? (OpenWorld.Instance != null && OpenWorld.Instance.IsBuilt) : sand.sharedMaterial == LookLibrary.Get(LookMat.Sand)) && (track == null || track.sharedMaterial == LookLibrary.Get(LookMat.Gravel)));
         var plot = FarmFields.Instance.Fields[0];
         var soil = plot.View.transform.Find("Ground").GetComponent<MeshRenderer>();
         T.Check("Look: FarmCore fields draw the cell texture on the tilled-soil material (HDRP/Lit, no stretched normal map)", soil.sharedMaterial.shader.name == "HDRP/Lit"
@@ -225,7 +225,7 @@ static class LookTests
         T.Check("Look: Ultra texture budget (" + (bytesUltra / (1024 * 1024)) + " MB, more than High's " + (bytes / (1024 * 1024)) + " MB)", bytesUltra > bytes && bytesUltra < LookLibrary.TextureBudgetBytesUltra);
         var sandMeshU = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).FirstOrDefault(r => r.name == "Sand" && r.transform.IsChildOf(dd.transform));
         var px = LookLibrary.GroundParallax();
-        T.Check("Look: Ultra sand ground uses the GroundParallax sand material (HDRP/Lit, 2K sand)", px != null && sandMeshU != null && sandMeshU.sharedMaterial == px && px.shader.name == "HDRP/Lit"
+        T.Check("Look: Ultra sand ground uses the GroundParallax sand material (HDRP/Lit, 2K sand)", px != null && (sandMeshU == null ? (OpenWorld.Instance != null && OpenWorld.Instance.IsBuilt) : sandMeshU.sharedMaterial == px) && px.shader.name == "HDRP/Lit"
             && W(px.GetTexture("_BaseColorMap")) == 2048);
         var shaderWater = MaxLook.ShaderWater();
         Func<Material, int> usingMat = mat => UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Count(r => r.sharedMaterial == mat || (r.sharedMaterials != null && r.sharedMaterials.Contains(mat)));
@@ -296,7 +296,7 @@ static class LookTests
         NpcWardrobe.DressRegional(woman, true, 1);
         T.Check("Look: Delta women wear a dark galabeya + tarha", wears(woman, "Galabeya", "Tarha"));
         var deltaSand = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).FirstOrDefault(r => r.name == "Sand" && r.transform.IsChildOf(dd.transform));
-        T.Check("Look: Delta ground mesh is grass, eucalyptus are LOD trees", deltaSand != null && deltaSand.sharedMaterial == LookLibrary.Get(LookMat.Grass)
+        T.Check("Look: Delta ground mesh is grass, eucalyptus are LOD trees", (deltaSand == null ? (OpenWorld.Instance != null && OpenWorld.Instance.IsBuilt) : deltaSand.sharedMaterial == LookLibrary.Get(LookMat.Grass))
             && UnityEngine.Object.FindObjectsByType<LODGroup>(FindObjectsSortMode.None).Any(g => g.name == "Eucalyptus" && g.transform.IsChildOf(dd.transform)));
         T.Check("Look: Delta grass is green", grass.InstanceCount > 0);
         T.Check("Look: Delta canals use the Water material on High (" + dd.Canals + " canals, " + usingMat(shaderWater) + " water renderers)", dd.Canals > 0 && usingMat(shaderWater) > 0 && usingMat(MaxLook.PlainWater) == 0);

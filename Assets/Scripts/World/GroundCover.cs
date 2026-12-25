@@ -118,6 +118,19 @@ public class GroundCover : MonoBehaviour
         }
         else
         {
+            foreach (var poi in L.Pois)
+            {   // the neighbours' pivot circles: young alfalfa between the wheel tracks
+                if (poi.kind != PoiKind.Neighbour) continue;
+                Vector3 hub = poi.pos + Quaternion.Euler(0f, poi.yaw, 0f) * new Vector3(0f, 0f, -10f); float hx = hub.x, hz = hub.z; if (Mathf.Abs(mid.x - hx) > 60f || Mathf.Abs(mid.z - hz) > 60f) continue;
+                float step = 1.35f / Mathf.Sqrt(density);
+                for (float gx = x0; gx < x0 + ChunkSize; gx += step)
+                    for (float gz = z0; gz < z0 + ChunkSize; gz += step)
+                    {
+                        Vector3 p = new Vector3(gx + R() * step, 0f, gz + R() * step); float d = Mathf.Sqrt((p.x - hx) * (p.x - hx) + (p.z - hz) * (p.z - hz)), ring = d % 8.6f;
+                        if (d < 2f || d > 42.4f || ring < 0.9f || ring > 7.7f) continue;
+                        put(rnd.Next(3), p, Yaw(R()), new Vector3(1.3f, 0.7f + R() * 0.25f, 1.3f));
+                    }
+            }
             int n = Mathf.RoundToInt(150 * density);
             for (int i = 0; i < n; i++)
             {
@@ -193,7 +206,8 @@ public class GroundCover : MonoBehaviour
         }
         if (green == null)
         {
-            green = Vegetation.GrassMaterial(false); dry = Vegetation.GrassMaterial(true);
+            green = LookLibrary.Tinted(LookMat.GrassGreen, new Color(1.75f, 1.8f, 1.15f)); dry = LookLibrary.Tinted(LookMat.GrassDry, new Color(1.5f, 1.4f, 1.15f));   // crops in full sun: the tuft photo alone is dull
+            green.enableInstancing = dry.enableInstancing = true;
             stone = LookLibrary.Tinted(LookMat.Rock, new Color(0.95f, 0.84f, 0.72f)); if (stone != null) stone.enableInstancing = true;
         }
         GeometryUtility.CalculateFrustumPlanes(cam, planes);
