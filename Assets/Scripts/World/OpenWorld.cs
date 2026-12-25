@@ -452,11 +452,12 @@ public partial class OpenWorld : MonoBehaviour
             var visual = new GameObject("Visual");
             visual.transform.SetParent(go.transform, false);
             m.Emit(visual.transform, p.id, true);
-            SponsorWorld.Emit(visual.transform);
             Colliders(visual, cols);
             Models += PlaceModel.SpawnAll(visual.transform, models);
             float view = p.kind == PoiKind.Town || p.kind == PoiKind.Port ? 1400f : p.kind == PoiKind.Land ? 450f : Landmark(p.kind) ? 2600f : 900f;
             culled.Add((visual, go.transform.position, view));
+            var brands = new GameObject("Sponsors"); brands.transform.SetParent(go.transform, false);
+            if (SponsorWorld.Emit(brands.transform) > 0) culled.Add((brands, go.transform.position, p.radius + 320f)); else Destroy(brands);
             if (p.kind == PoiKind.Town) Town = WorldTown.Populate(this, go.transform, p, Layout.Delta, culled);
             // name label
             if (p.kind != PoiKind.Land && p.kind != PoiKind.Town)

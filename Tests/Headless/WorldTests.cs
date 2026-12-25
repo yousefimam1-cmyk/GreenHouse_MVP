@@ -252,7 +252,7 @@ static class WorldTests
         T.Check("Town: mosque, fuel station, dealership, animal market, bank, cafe, seed shop, general store", new[] { WorldTown.Use.Mosque, WorldTown.Use.Fuel, WorldTown.Use.Dealer, WorldTown.Use.AnimalMarket, WorldTown.Use.Bank, WorldTown.Use.Cafe, WorldTown.Use.SeedShop, WorldTown.Use.GeneralStore }.All(u => tn.plan.lots.Any(l => l.use == u)));
         T.Check("Town: working shops (Seeds, Supplies, Animals, Vehicles, Cafe, Bank)", new[] { "Seeds", "Supplies", "Animals", "Vehicles", "Cafe" }.All(c => tn.shops.OfType<TownShop>().Any(x => x.category == c)) && tn.shops.Any(x => x is BankSign)
             && tn.shops.All(x => x.gameObject.layer == 7));
-        T.Check("Town: shop signs in English and Arabic", tn.plan.signs.Count >= 10 && tn.plan.signs.All(x => !string.IsNullOrEmpty(x.en) && !string.IsNullOrEmpty(x.ar)) && tn.plan.signs.All(x => Loc.HasTranslation(x.en)),
+        T.Check("Town: shop signs in English and Arabic", tn.plan.signs.Count >= 6 && tn.plan.lots.Count(x => SponsorSlots.On(x.slot)) >= 8 && tn.plan.signs.All(x => !string.IsNullOrEmpty(x.en) && !string.IsNullOrEmpty(x.ar)) && tn.plan.signs.All(x => Loc.HasTranslation(x.en)),
             string.Join(",", tn.plan.signs.Where(x => !Loc.HasTranslation(x.en)).Select(x => x.en)));
         T.Check("Town: people on the sidewalks, cars on the streets, trees", tn.walkers.Count >= 10 && tn.cars.Count >= 4 && tn.trees >= 20 && tn.parked >= 4, $"walkers {tn.walkers.Count} cars {tn.cars.Count} trees {tn.trees} parked {tn.parked}");
         {
