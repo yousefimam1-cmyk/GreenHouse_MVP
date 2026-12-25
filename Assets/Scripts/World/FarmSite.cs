@@ -117,6 +117,7 @@ public class FarmSite : MonoBehaviour
     {
         c = new WorldPlaces.Ctx { m = new WorldMesh(), cols = new List<WorldCollider>(), rnd = new System.Random(58), delta = delta, r = 110f, models = new List<PlaceModel>(), ground = p => G(p.x, p.z) };
         foreach (var a in FarmPlan.Aprons) Pave(a.x0, a.z0, a.x1, a.z1, Surface(a.surface), a.surface == "stone" ? 0.07f : 0.045f);
+        foreach (float x in new[] { -24f, 4f }) Pave(x, 50f, x + 20f, 57.7f, Surface("gravel"), 0.04f);   // the shed floor: rolled gravel, not grass
         foreach (var w in FarmPlan.Ways) { if (w.id == "farm_road") continue; for (int i = 0; i + 1 < w.pts.Length; i++) Strip(w.pts[i], w.pts[i + 1], w.width, Surface(w.surface), w.drive ? 0.035f : 0.055f); }
         Soften(); Gate(); Sheds(); Bays(); WellApron(); FuelAndSilo(); Market(); Lanes(); Used(); WorldPlaces.YardClutter(c);
         var visual = new GameObject("Visual"); visual.transform.SetParent(root, false);

@@ -120,7 +120,7 @@ public class GroundCover : MonoBehaviour
                         else if (R() < 0.22f) put(rnd.Next(4), p, Yaw(R()), Vector3.one * (0.6f + R() * 0.5f));
                         continue;
                     }
-                    if (!world.CropGround(p)) { if (R() < 0.55f && verge(p)) { put(R() < 0.75f ? rnd.Next(4) : 5, p, Yaw(R()), Vector3.one * (0.35f + R() * 0.45f)); continue; } if (R() < 0.45f && weeds(p)) put(R() < 0.8f ? rnd.Next(4) : 5, p, Yaw(R()), Vector3.one * (0.3f + R() * 0.4f)); continue; }
+                    if (!world.CropGround(p)) { if (R() < 0.55f && verge(p)) { put(R() < 0.93f ? rnd.Next(4) : 5, p, Yaw(R()), Vector3.one * (0.35f + R() * 0.45f)); continue; } if (R() < 0.45f && weeds(p)) put(R() < 0.8f ? rnd.Next(4) : 5, p, Yaw(R()), Vector3.one * (0.3f + R() * 0.4f)); continue; }
                     int crop = S.FieldAt(p.x, p.z, out float edge);
                     if (SponsorWorld.NearBoard(p, 6f)) crop = WorldShape.NoField;   // nothing sown round a roadside board
                     if (edge < 0.9f) continue;
