@@ -201,6 +201,23 @@ static class WorldMapTests
                     var v = mf.sharedMesh.vertices; var t = mf.sharedMesh.triangles; f.Write(t.Length / 3); f.Write(c.r); f.Write(c.g); f.Write(c.b); foreach (int i in t) { f.Write(v[i].x); f.Write(v[i].y); f.Write(v[i].z); }
                 }
         }
+        // three junctions with the ground round them, seen close: roads, ditches, crops
+        w.StreamNow(w.Layout.Nodes.First(q => q.roads.Count > 2).pos);
+        int shot = 0;
+        foreach (var node in w.Layout.Nodes.Where(q => q.roads.Count > 2).Take(3))
+            using (var f = new BinaryWriter(File.Create(Path.Combine(Out, region + "_junction" + shot++ + ".mesh"))))
+            {
+                Vector3 c = node.pos; c.y = w.TerrainY(c); const float R = 70f, G = 2.5f;
+                var gt = new List<Vector3>(); for (float x = -R; x < R; x += G) for (float z = -R; z < R; z += G) { System.Func<float, float, Vector3> P = (i, k) => { var q = new Vector3(c.x + i, 0f, c.z + k); return new Vector3(i, w.TerrainY(q) - c.y, k); }; gt.Add(P(x, z)); gt.Add(P(x, z + G)); gt.Add(P(x + G, z + G)); gt.Add(P(x, z)); gt.Add(P(x + G, z + G)); gt.Add(P(x + G, z)); }
+                f.Write(gt.Count / 3); f.Write(0.45f); f.Write(0.35f); f.Write(0.22f); foreach (var q in gt) { f.Write(q.x); f.Write(q.y); f.Write(q.z); }
+                foreach (var mr in w.GetComponentsInChildren<MeshRenderer>(true).Where(m => m.name == "Road" || m.name == "Ditch bank" || m.name == "Water ditch" || m.name == "Crops"))
+                {
+                    var mf = mr.GetComponent<MeshFilter>(); if (mf == null || mf.sharedMesh == null) continue; var m = mr.sharedMaterial; var look = LookLibrary.Classify(m); Color col = Rp.GetColor(m); if (look.HasValue) { var av = LookLibrary.AverageColor(look.Value); col = new Color(col.r * av.r, col.g * av.g, col.b * av.b); } if (mr.name == "Crops") col = new Color(0.3f, 0.55f, 0.15f); if (mr.name == "Water ditch") col = new Color(0.2f, 0.4f, 0.55f);
+                    var v = mf.sharedMesh.vertices.Select(q => mr.transform.TransformPoint(q) - c).ToArray(); var t = mf.sharedMesh.triangles; var keep = new List<int>();
+                    for (int i = 0; i < t.Length; i += 3) if (Math.Abs(v[t[i]].x) < R && Math.Abs(v[t[i]].z) < R) { keep.Add(t[i]); keep.Add(t[i + 1]); keep.Add(t[i + 2]); }
+                    if (keep.Count == 0) continue; f.Write(keep.Count / 3); f.Write(col.r); f.Write(col.g); f.Write(col.b); foreach (int i in keep) { f.Write(v[i].x); f.Write(v[i].y); f.Write(v[i].z); }
+                }
+            }
         var pois = w.Layout.Pois.Select(p => $"{p.id} {p.pos.x - w.Layout.Center.x:F1} {p.pos.y:F1} {p.pos.z - w.Layout.Center.z:F1} {p.yaw:F1} {p.radius}"); File.WriteAllLines(Path.Combine(Out, region + "_pois.txt"), pois);
         const int g = 501; using (var f = new BinaryWriter(File.Create(Path.Combine(Out, region + "_height.f32")))) for (int z = 0; z < g; z++) for (int x = 0; x < g; x++) f.Write(w.Shape.Final(w.Layout.Center.x - 2000f + x * 8f, w.Layout.Center.z - 2000f + z * 8f));
     }
