@@ -12,9 +12,10 @@ public sealed class BedLoad
     [System.Serializable] private class BedSize { public float length, width, height; }
     [System.Serializable] private class BedFile { public BedSize bed; }
     private static readonly Dictionary<string, Vector3> sizes = new Dictionary<string, Vector3>();
-    private static Mesh heapMesh;
+    private static Mesh heapMesh; private static Texture2D speckle;
+    private static readonly Dictionary<string, Material> grains = new Dictionary<string, Material>();
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { sizes.Clear(); heapMesh = null; }
+    private static void ResetStatics() { sizes.Clear(); grains.Clear(); heapMesh = null; speckle = null; }
 
     private readonly Transform bed;
     private readonly Vector3 size;
@@ -62,8 +63,24 @@ public sealed class BedLoad
             case "sorghum": return new Color(0.7f, 0.42f, 0.24f);
             case "millet": return new Color(0.86f, 0.78f, 0.52f);
             case "rice": return new Color(0.86f, 0.74f, 0.44f);
-            default: return new Color(0.83f, 0.68f, 0.36f);
+            default: return new Color(0.77f, 0.59f, 0.32f);
         }
+    }
+
+    /// <summary>The colour of the crop with light and dark kernels in it.</summary>
+    private static Material Grains(string good)
+    {
+        if (grains.TryGetValue(good, out var m) && m != null) return m;
+        if (speckle == null)
+        {
+            const int S = 64; var rnd = new System.Random(5); var px = new Color[S * S];
+            for (int i = 0; i < px.Length; i++) { float k = 0.62f + 0.38f * (float)rnd.NextDouble(); px[i] = new Color(k, k * 0.985f, k * 0.95f); }
+            speckle = new Texture2D(S, S, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, name = "Grain" };
+            speckle.SetPixels(px); speckle.Apply();
+        }
+        m = new Material(Build.Mat(ColourOf(good) * 1.12f, 0.04f)) { name = "Grain " + good };
+        Rp.SetBaseMap(m, speckle); Rp.SetTiling(m, good == "potato" || good == "onion" ? new Vector2(0.4f, 0.5f) : new Vector2(1.6f, 2f));
+        return grains[good] = m;
     }
 
     /// <summary>Every frame: good = what most of the load is, share = how full this bed is (0..1).</summary>
@@ -89,7 +106,7 @@ public sealed class BedLoad
             go.AddComponent<MeshFilter>().sharedMesh = heapMesh != null ? heapMesh : heapMesh = MakeHeap();
             heapLook = go.AddComponent<MeshRenderer>();
         }
-        if (good != null && good != heapGood) { heapGood = good; heapLook.sharedMaterial = Build.Mat(ColourOf(good), 0.05f); }
+        if (good != null && good != heapGood) { heapGood = good; heapLook.sharedMaterial = Grains(good); }
         bool on = share > 0.0005f;
         if (heap.gameObject.activeSelf != on) heap.gameObject.SetActive(on);
         if (!on) return;
@@ -98,17 +115,19 @@ public sealed class BedLoad
         heap.localScale = new Vector3((size.x - 0.06f) * wide, Mathf.Max(0.05f, Mathf.Sqrt(share) * (size.y + 0.3f)), (size.z - 0.06f) * wide);
     }
 
-    private const int N = 12;
+    private const int N = 16;
 
     /// <summary>1 x 1 x 1: a crown with sides that come down to the floor, a little uneven like poured grain.</summary>
     private static Mesh MakeHeap()
     {
-        var v = new List<Vector3>(); var tri = new List<int>();
+        var v = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
         for (int z = 0; z <= N; z++) for (int x = 0; x <= N; x++)
         {
             float a = x / (float)N - 0.5f, b = z / (float)N - 0.5f, edge = Mathf.Max(Mathf.Abs(a), Mathf.Abs(b)) * 2f, round = Mathf.Sqrt(a * a + b * b) * 1.7f;
-            float y = 0.58f + 0.42f * Mathf.Clamp01(1f - round) + 0.018f * Mathf.Sin(x * 2.3f + z * 1.1f) * (1f - edge);
+            float side = Mathf.Clamp01((1f - edge) * 3.2f);                              // slopes down to the boards
+            float y = (0.5f + 0.5f * Mathf.Clamp01(1f - round)) * (0.35f + 0.65f * Mathf.Sqrt(side)) + 0.03f * Mathf.Sin(x * 2.3f + z * 1.1f) * Mathf.Cos(z * 1.9f - x * 0.7f) * side;
             if (edge > 0.99f) y = 0f;
+            uv.Add(new Vector2(a + 0.5f, b + 0.5f));
             v.Add(new Vector3(a, Mathf.Min(1f, y), b));
         }
         for (int z = 0; z < N; z++) for (int x = 0; x < N; x++)
@@ -117,7 +136,7 @@ public sealed class BedLoad
             tri.Add(i); tri.Add(i + N + 1); tri.Add(i + 1); tri.Add(i + 1); tri.Add(i + N + 1); tri.Add(i + N + 2);
         }
         var m = new Mesh { name = "Grain heap" };
-        m.SetVertices(v); m.SetTriangles(tri, 0); m.RecalculateNormals(); m.RecalculateBounds();
+        m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(tri, 0); m.RecalculateNormals(); m.RecalculateBounds();
         return m;
     }
 
