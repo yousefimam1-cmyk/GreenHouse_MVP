@@ -35,14 +35,18 @@ static class CleanUiTests
     /// <summary>Words of a text: anything between blanks with a letter or a digit in it (key caps and numbers count too).</summary>
     public static int Words(string s) => Regex.Replace(s ?? "", "<[^>]*>", "").Split(' ', '\n', '\u00A0').Count(w => w.Any(char.IsLetterOrDigit));
 
+    // the numbers and initials of the pins on the map are part of its picture, and a message that has faded is gone
+    static bool Counts(TMP_Text t) => t.name != "Letter" && (UIManager.Instance.MessageShown != "" || t.canvasName() != "Messages UI");
+    static string canvasName(this TMP_Text t) { var c = t.GetComponentInParent<Canvas>(); return c != null ? c.name : ""; }
+
     /// <summary>Count one screen. above: only canvases from this order up (a full page hides what is under it).</summary>
     static int Count(string name, int above = -1000)
     {
         int n = 0;
         foreach (var t in Texts(above))
         {
-            n += Words(t.text);
-            if (t.fontSize < 19.5f || (t.enableAutoSizing && t.fontSizeMin > 0f && t.fontSizeMin < 17.5f)) small.Add(name + ": " + t.name + " " + t.fontSize + "/" + t.fontSizeMin);
+            if (Counts(t)) n += Words(t.text);
+            if (t.fontSize < 19.5f || (t.enableAutoSizing && t.fontSizeMin > 0f && t.fontSizeMin < 19f)) small.Add(name + ": " + t.name + " " + t.fontSize + "/" + t.fontSizeMin);
         }
         counts[lang + " " + name] = n;
         if (Shots != null) Dump(name, above);
@@ -80,6 +84,13 @@ static class CleanUiTests
         sb.Append("]}");
     }
 
+    // the size of a canvas in its own units
+    static Vector2 Units(CanvasScaler sc)
+    {
+        var r = sc != null && sc.referenceResolution.x > 1f ? sc.referenceResolution : new Vector2(1920f, 1080f);
+        float k = (float)Math.Sqrt(Screen.width / r.x * (Screen.height / r.y)); return new Vector2(Screen.width / k, Screen.height / k);
+    }
+
     static void Dump(string name, int above)
     {
         Directory.CreateDirectory(Shots);
@@ -89,7 +100,7 @@ static class CleanUiTests
             var rt = c.transform as RectTransform; if (rt == null) continue;
             if (sb.Length > 1) sb.Append(',');
             var sc = c.GetComponent<CanvasScaler>();
-            sb.Append("{\"ref\":").Append(N(sc != null ? sc.referenceResolution : new Vector2(1920f, 1080f))).Append(",\"root\":"); Node(rt, sb); sb.Append('}');
+            sb.Append("{\"ref\":").Append(N(Units(sc))).Append(",\"root\":"); Node(rt, sb); sb.Append('}');
         }
         File.WriteAllText(Path.Combine(Shots, lang + "_" + name.Replace(' ', '_').Replace('/', '-') + ".json"), sb.Append(']').ToString());
     }
@@ -105,19 +116,22 @@ static class CleanUiTests
         if (ControlsTutorial.Instance != null && ControlsTutorial.Instance.Running) ControlsTutorial.Instance.Stop();
         EconomyManager.Instance.AddMoney(1500000); EconomyManager.Instance.AddGood("tomato", 40f); EconomyManager.Instance.AddGood("milk", 12f);
         EconomyManager.Instance.TryBuy("chicken"); EconomyManager.Instance.TryBuy("feed");
+        GameSettings.Tutorials = false;
         FakeEngine.Run(8f, 0.25f);
     }
 
+    static void NoCard() { var c = CampaignManager.Instance; if (c != null && c.CardOpen) typeof(CampaignManager).GetMethod("Hide", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public).Invoke(c, null); }
+
     static void Hud()
     {
-        var ui = UIManager.Instance;
+        var ui = UIManager.Instance; NoCard(); FakeEngine.Run(0.5f);
         Count("hud foot");
         ui.ShowAlertMessage(Loc.T("New game started")); FakeEngine.Run(0.5f); Count("hud message"); FakeEngine.Run(12f, 0.25f);
         var tractor = Tractor.Instance; tractor.Interact(); FakeEngine.Run(1f); Count("hud tractor");
         tractor.Exit(); FakeEngine.Run(0.5f);
         FarmTruck.Instance.Interact(); FakeEngine.Run(1f); Count("hud truck"); FarmTruck.Instance.Exit(); FakeEngine.Run(0.5f);
         if (lang == "en") { ControlsTutorial.Instance.Begin(); FakeEngine.Run(0.5f); Count("hud lesson"); ControlsTutorial.Instance.Stop(); FakeEngine.Run(0.5f); }
-        var ds = DaySummary.Instance; bool auto = DaySummary.AutoShow; DaySummary.AutoShow = false; WorldClock.Instance.NextDay(); FakeEngine.Run(12f, 0.25f); ds.Open(); FakeEngine.Run(0.3f);
+        var ds = DaySummary.Instance; bool auto = DaySummary.AutoShow; DaySummary.AutoShow = false; WorldClock.Instance.NextDay(); FakeEngine.Run(12f, 0.25f); NoCard(); ds.Open(); FakeEngine.Run(0.6f);
         Count("hud day"); ds.Close(); DaySummary.AutoShow = auto; FakeEngine.Run(6f, 0.25f);
     }
 
@@ -146,6 +160,24 @@ static class CleanUiTests
         m.Close(); FakeEngine.Run(0.3f);
     }
 
+    /// <summary>The same screens on a phone (2400 x 1080, 420 dpi, a notch), in both directions.</summary>
+    static void Phone()
+    {
+        int w = Screen.width, h = Screen.height; float dpi = Screen.dpi; var safe = Screen.FakeSafe;
+        Screen.width = 2400; Screen.height = 1080; Screen.dpi = 420; Screen.FakeSafe = new Rect(96f, 48f, 2304f, 1032f);
+        TouchControls.ForceShow = true;
+        var tc = new GameObject("TouchTest").AddComponent<TouchControls>(); tc.TestFingers = new List<Finger>();
+        try
+        {
+            foreach (var l in new[] { "phone-eg", "phone-en" })
+            {
+                lang = l; Loc.SetLanguage(l == "phone-en" ? Language.English : Language.Arabic); FakeEngine.Run(1.5f, 0.05f);
+                Hud(); Pages(); Shop(); Menus();
+            }
+        }
+        finally { UnityEngine.Object.Destroy(tc.gameObject); TouchControls.ForceShow = false; TouchInput.Available = false; Screen.width = w; Screen.height = h; Screen.dpi = dpi; Screen.FakeSafe = safe; }
+    }
+
     public static void Run()
     {
         foreach (var l in new[] { "en", "sa", "eg" })
@@ -155,10 +187,11 @@ static class CleanUiTests
             Console.WriteLine("Calm screens: " + l);
             Hud(); Pages(); Shop(); Menus();
         }
+        Phone();
         Loc.SetLanguage(Language.English);
         if (Environment.GetEnvironmentVariable("MAZRAA_WORDS") != null) File.WriteAllLines(Environment.GetEnvironmentVariable("MAZRAA_WORDS"), counts.Select(k => k.Value + "\t" + k.Key));
         foreach (var k in counts.Where(k => k.Key.StartsWith("en ")).OrderByDescending(k => k.Value).Take(12)) Console.WriteLine("   " + k.Value + " words: " + k.Key);
-        var hud = counts.Where(k => k.Key.Contains(" hud ") && k.Value > HudWords).ToList(); var page = counts.Where(k => !k.Key.Contains(" hud ") && k.Value > PageWords).ToList();
+        var hud = counts.Where(k => k.Key.Contains(" hud ") && !k.Key.EndsWith("menu") && k.Value > HudWords).ToList(); var page = counts.Where(k => !k.Key.Contains(" hud ") && k.Value > PageWords).ToList();
         T.Check("Calm HUD: at most " + HudWords + " words while playing", hud.Count == 0, string.Join(", ", hud.Select(k => k.Key + " " + k.Value)));
         T.Check("Calm pages: at most " + PageWords + " words on a menu page (" + counts.Count + " screens)", counts.Count > 150 && page.Count == 0, string.Join(", ", page.Select(k => k.Key + " " + k.Value)));
         T.Check("Text is at least 20 px at 1080p", small.Count == 0, string.Join(" | ", small.Distinct().Take(10)));

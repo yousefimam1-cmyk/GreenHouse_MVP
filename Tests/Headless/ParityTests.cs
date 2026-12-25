@@ -203,8 +203,8 @@ static class ParityTests
         FakeEngine.Tick(0.02f);
         string mapText = MenuPages.MapText(0);
         T.Check("Menu: Map tab lists fields with number and state", mapText.Contains("Field 1") && mapText.Contains("Field 2") && fis.TabStrip().Contains("Calendar"), mapText);
-        Tap(kb.eKey);
-        T.Check("Menu: E switches to the next tab (Calendar)", fis.Open == FarmInfoScreen.Page.Calendar);
+        Tap(kb.eKey); T.Check("Menu: E goes from the map to the fields", fis.Open == FarmInfoScreen.Page.Fields); Tap(kb.eKey);
+        T.Check("Menu: E switches to the next page (Calendar)", fis.Open == FarmInfoScreen.Page.Calendar);
         string cal = MenuPages.CalendarText(0);
         T.Check("Menu: Calendar shows sow / harvest seasons per crop", cal.Contains("Wheat") && cal.Contains("S") && cal.Contains("H") && FarmMenuData.Calendar.Rows().All(r => r.sow.Any(x => x) && r.harvest.Any(x => x)), cal);
         Tap(kb.eKey);
@@ -249,7 +249,8 @@ static class ParityTests
         fis.Show(FarmInfoScreen.Page.Help);
         FakeEngine.Tick(0.02f);
         TapPad(pad.rightShoulder);
-        T.Check("Menu: RB wraps from Help to Inventory", fis.Open == FarmInfoScreen.Page.Inventory);
+        T.Check("Menu: RB goes from Help to the pause menu, and on to the map", fis.Open == FarmInfoScreen.Page.None && GameMenu.IsOpen);
+        TapPad(pad.rightShoulder); T.Check("Menu: round again", fis.Open == FarmInfoScreen.Page.Map && !GameMenu.IsOpen);
         Gamepad.current = null;
         fis.Close();
         GameInput.ForceDevice(false, false);
@@ -258,9 +259,8 @@ static class ParityTests
         T.Check("Animals tab: herds, products, feed and pen state", MenuPages.AnimalsText(0).Contains("Feed") && MenuPages.AnimalsText(0).Contains("Water"), MenuPages.AnimalsText(0));
         GameMenu.Instance.Open(GameMenu.Mode.Pause);
         var labels = GameMenu.Instance.List.Rows.Select(r => r.label()).ToList();
-        int fm = labels.IndexOf(UiText.T("Farm menu (all tabs)"));
-        if (fm >= 0) GameMenu.Instance.List.Choose(fm);
-        T.Check("Pause menu: 'Farm menu (all tabs)' opens the Map tab", fm >= 0 && fis.Open == FarmInfoScreen.Page.Map && !GameMenu.IsOpen);
+        MenuFrame.Go(MenuFrame.Tab.Map);
+        T.Check("Pause menu: its first tab opens the map", labels.Count > 5 && fis.Open == FarmInfoScreen.Page.Map && !GameMenu.IsOpen);
         Loc.SetLanguage(Language.Arabic);
         int eAr = FakeEngine.Errors.Count;
         foreach (FarmInfoScreen.Page pg in new[] { FarmInfoScreen.Page.Map, FarmInfoScreen.Page.Calendar, FarmInfoScreen.Page.Weather, FarmInfoScreen.Page.Vehicles, FarmInfoScreen.Page.Animals, FarmInfoScreen.Page.Help }) { fis.Show(pg); FakeEngine.Tick(0.02f); }

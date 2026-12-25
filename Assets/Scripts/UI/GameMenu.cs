@@ -132,7 +132,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
         if (page == PageId.SettingsPage) { foreach (SettingsTab t in Enum.GetValues(typeof(SettingsTab))) { var tab = t; subNames.Add(UiText.T(SettingsTabNames[(int)tab])); subClicks.Add(() => { settingsTab = tab; ShowSettingsPage(0); }); } lit = (int)settingsTab; }
         frame.Layout(MenuFrame.Tab.Settings, page == PageId.SettingsPage ? UiText.T("Settings") : page == PageId.Root ? UiText.T("Menu") : list.TitlePlain, list.FooterText, subNames, lit, subClicks);
         bool tiles = page == PageId.Root;
-        list.SetFrame(true, tiles ? frame.Width : Mathf.Min(frame.Width, 1240f), frame.Height, tiles ? 5 : 1);
+        if (list.SetFrame(true, tiles ? frame.Width : Mathf.Min(frame.Width, 1240f), frame.Height, tiles ? 5 : 1)) list.Refresh();   // tiles or lines, for this screen
         layingOut = false;
     }
     private readonly List<string> subNames = new List<string>();

@@ -630,14 +630,16 @@ static class Program
         shop.Open(); FakeEngine.Tick(0.02f);
         PressPad(pad.rightShoulder);
         T.Check("RB turns the shop page", shop.Page == 1 && shop.CurrentCategory == "Seeds", shop.Page + " " + shop.CurrentCategory);
-        PressPad(pad.dpad.down);
-        T.Check("D-pad down selects the next row", shop.SelectedRow == 1);
+        PressPad(pad.dpad.right);
+        T.Check("D-pad right selects the next card", shop.SelectedRow == 1);
         string crop = EconomyManager.Instance.Data.fieldCrops[1].id;
         int seeds = EconomyManager.Instance.Seeds(crop);
         PressPad(pad.buttonSouth);
         T.Check("A / Cross buys the selected row", EconomyManager.Instance.Seeds(crop) == seeds + 1, crop + " " + seeds + " -> " + EconomyManager.Instance.Seeds(crop));
         PressPad(pad.leftShoulder);
         T.Check("LB goes back a page", shop.Page == 0);
+        PressPad(pad.buttonEast);
+        T.Check("B / Circle goes back to the categories", shop.IsOpen && shop.Choosing);
         PressPad(pad.buttonEast);
         T.Check("B / Circle closes the shop", !shop.IsOpen && !UIManager.Instance.IsUIOpened);
 
@@ -3772,15 +3774,15 @@ static class MarketTests
         // ---- pages: pause menu, LB / RB, D-pad
         GameMenu.Instance.Open(GameMenu.Mode.Pause);
         var labels = GameMenu.Instance.List.Rows.Select(r => r.label()).ToList();
-        T.Check("Pages: pause menu has Market prices, Contracts, Production, Finances", new[] { "Market prices", "Contracts", "Production", "Finances" }.All(x => labels.Contains(UiText.T(x))));
-        GameMenu.Instance.List.Choose(labels.IndexOf(UiText.T("Finances")));
-        T.Check("Pages: Finances opens from the pause menu", FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.Finances && !GameMenu.IsOpen);
+        T.Check("Pages: the pause menu is short, the farm pages are its tabs", labels.Contains(UiText.T("Resume")) && labels.Contains(UiText.T("Save game")) && !labels.Contains(UiText.T("Finances")) && labels.Count <= 21, labels.Count + "");
+        MenuFrame.Go(MenuFrame.Tab.Finances);
+        T.Check("Pages: Finances opens from the pause menu's tab", FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.Finances && !GameMenu.IsOpen);
         var prevPad = UnityEngine.InputSystem.Gamepad.current;
         var pad = new UnityEngine.InputSystem.Gamepad();
         UnityEngine.InputSystem.Gamepad.current = pad;
         Pad(pad.rightShoulder);
-        T.Check("Pages: RB goes from Finances to the Map tab (FS-style farm menu)", FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.Map);
-        Pad(pad.leftShoulder); Pad(pad.leftShoulder); Pad(pad.leftShoulder); Pad(pad.leftShoulder);
+        T.Check("Pages: RB goes from Finances to the farm numbers", FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.Stats);
+        for (int k = 0; k < 5; k++) Pad(pad.leftShoulder);
         T.Check("Pages: LB back to Prices", FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.Prices, FarmInfoScreen.Instance.Open.ToString());
         Pad(pad.dpad.down); Pad(pad.dpad.down);
         T.Check("Pages: D-pad down moves the goods row", FarmInfoScreen.Instance.Row == 2);

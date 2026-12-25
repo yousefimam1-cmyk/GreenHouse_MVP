@@ -412,7 +412,7 @@ static class TouchTests
 
             // a page bigger than the screen
             FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Prices); Settle(1.2f);
-            T.Check("Farm pages get arrows, OK, page and close buttons", tc.Mode == TouchMode.Panel && new[] { TouchButton.Up, TouchButton.Ok, TouchButton.PageNext, TouchButton.Close }.All(b => tc.Layout.Buttons.Contains(b)));
+            T.Check("Farm pages get page and close buttons and nothing over the table", tc.Mode == TouchMode.Panel && new[] { TouchButton.PageNext, TouchButton.Close }.All(b => tc.Layout.Buttons.Contains(b)) && !tc.Layout.Buttons.Contains(TouchButton.Up) && !tc.Layout.Buttons.Contains(TouchButton.Chip0));
             TapOn(TouchButton.PageNext);
             T.Check("Next page by touch", FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.Contracts, FarmInfoScreen.Instance.Open + "");
             TapOn(TouchButton.Close);

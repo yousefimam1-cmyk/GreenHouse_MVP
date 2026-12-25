@@ -115,7 +115,7 @@ public static class PageTables
             return;
         }
         var p = FarmSim.Summarize(pick, GameSettings.PlowingRequired);
-        var d = t.detail = new TableDetail { item = p.Planted ? p.mainCrop : "", icon = "poi_field", title = D(FarmFields.FieldName(pick) + "  " + FcText.Area(pick.Area)) };
+        var d = t.detail = new TableDetail { item = p.Planted ? p.mainCrop : "", icon = "poi_field", title = D(FarmFields.FieldName(pick) + "  ·  " + FcText.Area(pick.Area)) };
         if (p.Planted) { d.Bar("crop_generic", p.growth, UiTheme.Good); d.Add("warehouse", D(FieldOverlay.Kg(p.forecastKg))); }
         else if (!string.IsNullOrEmpty(pick.lastCrop)) d.Add("season", D(FcText.R("Last crop") + ": " + FcText.CropName(pick.lastCrop)));
         d.Bar("water", p.moisture, p.moisture < 0.25f ? UiTheme.Bad : UiTheme.Info);
@@ -206,7 +206,7 @@ public static class PageTables
         Cols(t, new[] { 4f, 2.4f, 2f, 2.4f }, "Building", "State", "Output stock", "Cost per day");
         foreach (var p in plants)
         {
-            var state = !p.owned ? Cell(D(Money(p.def.price)), UiTheme.AccentHi) : p.busy ? Cell(T("Working"), UiTheme.Good) : p.inStore.Count > 0 ? Cell(T("Waiting"), UiTheme.Warn) : (TableCell)T("Idle now");
+            var state = !p.owned ? Cell(N(p.def.price), UiTheme.AccentHi) : p.busy ? Cell(T("Working"), UiTheme.Good) : p.inStore.Count > 0 ? Cell(T("Waiting"), UiTheme.Warn) : (TableCell)T("Idle now");
             Row(t, p.def.id, "", D(EconomyPages.Name(p)), state, p.owned ? Bar(p.OutTotal / Mathf.Max(1f, p.def.outputCapacity), UiTheme.Accent) : "", N(p.def.dailyCost)).dim = !p.owned;
         }
         if (sel < 0 || sel >= plants.Count) return;
@@ -215,9 +215,9 @@ public static class PageTables
         var ins = new List<string>(); foreach (var g in ProcessingYard.Inputs(pick)) ins.Add(EconomyManager.GoodName(eco?.Good(g)));
         var outs = new List<string>(); if (pick.def.recipes != null) foreach (var r in pick.def.recipes) { var g = eco?.Good(r.output); if (g != null && !outs.Contains(EconomyManager.GoodName(g))) outs.Add(EconomyManager.GoodName(g)); }
         string and = Loc.IsArabic ? "، " : ", ";
-        d.Add("arrow_down", D(string.Join(and, ins.GetRange(0, Mathf.Min(3, ins.Count)).ToArray()) + (ins.Count > 3 ? " +" + (ins.Count - 3) : "")));
+        d.Add("arrow_down", D(string.Join(and, ins.GetRange(0, Mathf.Min(2, ins.Count)).ToArray()) + (ins.Count > 2 ? " +" + (ins.Count - 2) : "")));
         d.Add("arrow_up", D(string.Join(and, outs.ToArray())));
-        if (!pick.owned) { d.Add("coins", D(Money(pick.def.price)), UiTheme.AccentHi); d.actions = new[] { T("Build") }; return; }
+        if (!pick.owned) { d.actions = new[] { T("Build") }; return; }
         d.Bar("warehouse", pick.InTotal / Mathf.Max(1f, pick.def.inputCapacity), UiTheme.Info); d.Bar("check", pick.OutTotal / Mathf.Max(1f, pick.def.outputCapacity), UiTheme.Accent);
         d.actions = new string[EconomyPages.ProductionActions.Length]; d.action = action;
         for (int a = 0; a < d.actions.Length; a++) d.actions[a] = D(Loc.Raw(EconomyPages.ProductionActions[a]) + (a == 3 ? ": " + Loc.Raw(pick.auto ? "on" : "off") : ""));

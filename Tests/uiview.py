@@ -116,6 +116,6 @@ if __name__ == '__main__':
     d = sys.argv[1]; WW = int(sys.argv[2]) if len(sys.argv) > 2 else 1280; want = sys.argv[3:]
     for f in sorted(os.listdir(d)):
         if not f.endswith('.json') or (want and not any(w in f for w in want)): continue
-        im = Image.new('RGBA', (WW, WW * 9 // 16), (126, 140, 118, 255))
-        for c in json.load(open(os.path.join(d, f))): rw = c['ref'][0] or 1920; draw(c['root'], 0, 0, rw, c['ref'][1] or 1080, im, WW / rw, (0, 0, rw, c['ref'][1] or 1080))
+        cs = json.load(open(os.path.join(d, f))); r0 = cs[0]['ref'] if cs else [1920, 1080]; im = Image.new('RGBA', (WW, int(WW * r0[1] / r0[0])), (126, 140, 118, 255))
+        for c in cs: rw = c['ref'][0] or 1920; draw(c['root'], 0, 0, rw, c['ref'][1] or 1080, im, WW / rw, (0, 0, rw, c['ref'][1] or 1080))
         im.convert('RGB').save(os.path.join(d, f[:-5] + '.png'))

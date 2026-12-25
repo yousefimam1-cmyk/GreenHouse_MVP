@@ -148,6 +148,15 @@ public class GameHUD : MonoBehaviour
     public static float DetailsUntil = -1f;
     public const float TapSeconds = 6f;
 
+    /// <summary>A finger on the goal: the long texts for a few seconds; a second tap puts them away.</summary>
+    public void TapGoal(Vector2 screen)
+    {
+        var rt = DetailsHeld ? detailPanel : On(statusPanel) ? statusPanel : clockPanel;
+        if (!On(rt) || !RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, screen, null, out Vector2 at)) return;
+        var r = rt.rect;
+        if (at.x >= r.xMin && at.x <= r.xMax && at.y >= r.yMin && at.y <= r.yMax) DetailsUntil = DetailsHeld ? -1f : Time.unscaledTime + TapSeconds;
+    }
+
     private static bool Asked()
     {
         if (PanelOpen || Time.timeScale == 0f || NetSession.Typing) return false;
@@ -176,16 +185,17 @@ public class GameHUD : MonoBehaviour
     {
         get
         {
-            int n = 0;
+            int n = 1;   // the N of the minimap
             if (On(clockPanel)) n += HudText.Words(timeLabel.text) + HudText.Words(weatherLabel.text) + HudText.Words(moneyLabel.text);
             if (On(statusPanel)) n += HudText.Words(statusText.text);
             if (On(trainingPanel)) n += HudText.Words(trainingText.text);
             if (On(hintPanel)) n += HudText.Words(contextRaw);
             if (On(truckPanel)) n += 3 + (loadRow.activeSelf ? HudText.Words(loadLabel.text) : 0) + (truckText.gameObject.activeSelf ? HudText.Words(truckText.text) : 0);
             if (StepCardShown) n += 7;
+            n += CelebrationCard.Words;
             var life = PlayerLife.Instance; if (life != null && life.Hud != null && life.Hud.Shown) n += HudText.Words(life.Hud.LastText);
             if (UIManager.Instance != null) n += HudText.Words(UIManager.Instance.MessageShown);
-            if (DaySummary.Instance != null && DaySummary.Instance.IsOpen) n += 14;
+            if (DaySummary.Instance != null && DaySummary.Instance.IsOpen) n += 15;
             return n;
         }
     }
@@ -307,7 +317,7 @@ public class GameHUD : MonoBehaviour
         string cruise = CruiseLine(v);
         if (cruise != null) { sb.Length = 0; sb.Append(cruise); }
         Put(truckText, sb.ToString());
-        bool say = sb.Length > 0 && !TouchInput.Active;
+        bool say = sb.Length > 0 && !TouchInput.Active && (UIManager.Instance == null || UIManager.Instance.MessageShown == "");
         if (truckText.gameObject.activeSelf != say) truckText.gameObject.SetActive(say);
     }
 
@@ -700,7 +710,7 @@ public class GameHUD : MonoBehaviour
     private void RefreshTraining()
     {
         if (trainingPanel == null) return;
-        string line = PanelOpen ? null : HudLines.Top();
+        string line = PanelOpen || CelebrationCard.Showing || (DaySummary.Instance != null && DaySummary.Instance.IsOpen) ? null : HudLines.Top();
         bool show = !string.IsNullOrEmpty(line);
         if (show) Put(trainingText, UiKit.Keycaps(Glyphs.Apply(HudText.Short(line, HudText.LineWords))));
         if (trainingPanel.gameObject.activeSelf != show) trainingPanel.gameObject.SetActive(show);
@@ -852,7 +862,8 @@ public class GameHUD : MonoBehaviour
         if (statusText == null) return;
         string goal = GoalShort(out float progress, out string icon);
         bool line = Vehicle.Current != null && On(trainingPanel);   // at work the line about the field stands here
-        bool show = goal != "" && !PanelOpen && !StepCardShown && !line && !DetailsHeld;   // while the controls are taught, that is the goal
+        bool card = (DaySummary.Instance != null && DaySummary.Instance.IsOpen) || CelebrationCard.Showing, busy = Vehicle.Current != null && UIManager.Instance != null && UIManager.Instance.MessageShown != "";
+        bool show = goal != "" && !PanelOpen && !StepCardShown && !line && !card && !busy && !DetailsHeld;   // while the controls are taught, that is the goal
         if (statusPanel.gameObject.activeSelf != show) statusPanel.gameObject.SetActive(show);
         if (!show) return;
         Put(statusText, goal);

@@ -137,9 +137,8 @@ public static class TouchUi
     private static void ShowBars(RectTransform gauges, bool on)
     {
         if (gauges == null) return;
-        var row = gauges.Find("Dial row"); var bars = row != null ? row.Find("Bars") : null; var text = gauges.Find("Text");
+        var row = gauges.Find("Dial row"); var bars = row != null ? row.Find("Bars") : null;
         if (bars != null && bars.gameObject.activeSelf != on) bars.gameObject.SetActive(on);
-        if (text != null && text.gameObject.activeSelf != on) text.gameObject.SetActive(on);
     }
 
     /// <summary>Every frame while touch leads (cheap: writes only what differs).</summary>

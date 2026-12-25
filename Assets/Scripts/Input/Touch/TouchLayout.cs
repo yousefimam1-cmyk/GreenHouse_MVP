@@ -65,6 +65,7 @@ public struct TouchPrefs
     public int ring;        // items on the open ring (0..8)
     public int page;        // ring page (a new page is drawn anew)
     public bool chat, noView;
+    public bool framed;     // a full-screen page whose rows and buttons are tapped themselves: no arrows, no chips over it
 }
 
 /// <summary>
@@ -104,7 +105,7 @@ public class TouchLayout
             case TouchMode.Walk: Top(); Walk(); break;
             case TouchMode.Drive: Top(); Drive(); break;
             case TouchMode.Menu: HasDrag = true; CloseButton(); Pages(); break;
-            case TouchMode.Panel: HasDrag = true; CloseButton(); Pad(); Pages(); break;
+            case TouchMode.Panel: HasDrag = true; CloseButton(); if (!prefs.framed) Pad(); Pages(); break;
             case TouchMode.Map: HasDrag = true; CloseButton(); MapButtons(); break;
             case TouchMode.Ring: Ring(); break;
         }
@@ -238,7 +239,7 @@ public class TouchLayout
     }
 
     /// <summary>The menu column and the list of places sit on the left in both languages: there the buttons stay right.</summary>
-    private bool TopLeft => Prefs.rtl && Mode == TouchMode.Panel;
+    private bool TopLeft => Prefs.rtl && (Mode == TouchMode.Panel || (Mode == TouchMode.Menu && Prefs.framed));
 
     private void CloseButton()
     {

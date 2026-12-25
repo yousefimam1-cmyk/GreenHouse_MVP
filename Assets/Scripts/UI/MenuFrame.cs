@@ -95,10 +95,10 @@ public class MenuFrame
     {
         bool rtl = Loc.IsArabic, phone = TouchInput.Available;
         var size = ScreenUnits();
-        // on a phone the close and page buttons keep the far corner, the arrows the far side: nothing of ours under them
+        // on a phone the close and page buttons keep the far corner: nothing of ours under them
         float gap = phone ? TouchUi.Units(TouchUi.Info, TouchLayout.Gap, GameSettings.UiScale) : 0f, thumb = phone ? TouchUi.Units(TouchUi.Info, TouchLayout.MinTarget, GameSettings.UiScale) : 0f;
         float side = phone ? Mathf.Max(20f, gap) : Mathf.Max(24f, Mathf.Min(Side, size.x * 0.0375f)), stripH = phone ? thumb + gap : plain ? 0f : StripH, headH = phone ? 54f : HeadH, footH = phone ? 12f : FootH;
-        float corner = phone ? 3f * thumb + 4f * gap : 0f, pads = phone ? 3f * thumb + 4f * gap : 0f;
+        float corner = phone ? 3f * thumb + 4f * gap : 0f, pads = phone && plain ? corner : 0f; if (phone && plain) { stripH = 0f; headH = thumb + gap; }
         float near = rtl ? 1f : 0f, dir = rtl ? -1f : 1f;
         // strip
         Box(strip, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, stripH));
@@ -127,9 +127,10 @@ public class MenuFrame
         }
         // money and clock at the far end (on a phone: beside the page name)
         var eco = EconomyManager.Instance; var wc = WorldClock.Instance;
+        wallet.gameObject.SetActive(true); coin.gameObject.SetActive(true);
         Say(wallet, eco != null ? Loc.Display(eco.Money.ToString("N0") + " " + Loc.Raw("SAR")) : "", rtl ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.MidlineRight);
         Say(clock, !phone && wc != null ? wc.TimeText() : "", rtl ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.MidlineRight);
-        float ww = Mathf.Ceil(wallet.GetPreferredValues(wallet.text).x) + 4f, wy = plain && !phone ? -(18f + headH * 0.5f) : phone ? -(stripH * 0.5f + headH * 0.5f) : 0f, wx = side + pads;
+        float ww = Mathf.Ceil(wallet.GetPreferredValues(wallet.text).x) + 4f, wy = plain ? -((phone ? 0f : 18f) + headH * 0.5f) : phone ? -(stripH * 0.5f + headH * 0.5f) : 0f, wx = side + pads;
         var far = new Vector2(1f - near, 0.5f);
         Box(wallet.rectTransform, far, far, far, new Vector2(-dir * wx, wy), new Vector2(ww, 44f));
         Box(coin.rectTransform, far, far, far, new Vector2(-dir * (wx + ww + 10f), wy), new Vector2(30f, 30f));
@@ -152,12 +153,13 @@ public class MenuFrame
             Say(subText[i], subs[i], TextAlignmentOptions.Center);
             subText[i].color = lit ? UiTheme.Ink : UiTheme.TextDim;
             if (!UiKit.Sliced(subBg[i], lit ? "button_selected" : "button")) subBg[i].color = lit ? UiTheme.Accent : UiTheme.Row;
-            float w = Mathf.Ceil(subText[i].GetPreferredValues(subText[i].text).x) + 44f, h = phone ? Mathf.Max(40f, headH - 8f) : 48f;
+            if (phone && n > 4) { wallet.gameObject.SetActive(false); coin.gameObject.SetActive(false); }
+            float w = Mathf.Ceil(subText[i].GetPreferredValues(subText[i].text).x) + (phone ? 28f : 44f), h = phone ? Mathf.Max(40f, headH - 8f) : 48f;
             Box(subBg[i].rectTransform, top, top, top, new Vector2(dir * sx, head - (headH - h) * 0.5f), new Vector2(w, h));
             sx += w + 10f;
         }
         // content and keys
-        Width = size.x - 2f * side - pads; Height = size.y - stripH - headH - footH - (phone ? 10f : 42f);
+        Width = size.x - 2f * side; Height = size.y - stripH - headH - footH - (phone ? 10f : 42f);
         Box(content, top, top, top, new Vector2(dir * side, -(size.y - footH - Height)), new Vector2(Width, Height));
         bool foot = !phone && !string.IsNullOrEmpty(keys);
         if (footer.gameObject.activeSelf != foot) footer.gameObject.SetActive(foot);

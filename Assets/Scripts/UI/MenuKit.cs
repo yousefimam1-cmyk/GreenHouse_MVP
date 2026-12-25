@@ -172,17 +172,18 @@ public class MenuList
     public string FooterText => footerText != null ? footerText() : "";
 
     /// <summary>Inside the MenuFrame: no plate, name and keys of its own. columns &gt; 1: big tiles with a picture.</summary>
-    public void SetFrame(bool on, float width = 0f, float height = 0f, int columns = 1)
+    public bool SetFrame(bool on, float width = 0f, float height = 0f, int columns = 1)
     {
+        bool changed = on != framed || (on && (width != frameW || height != frameH || Mathf.Max(1, columns) != this.columns));
         framed = on; frameW = width; frameH = height; this.columns = Mathf.Max(1, columns);
         Panel.GetComponent<Image>().enabled = !on; Panel.GetComponent<VerticalLayoutGroup>().enabled = !on; Panel.GetComponent<ContentSizeFitter>().enabled = !on;
         title.gameObject.SetActive(!on); footer.gameObject.SetActive(!on);
         list.GetComponent<VerticalLayoutGroup>().enabled = Columns == 1;
-        if (!on) return;
+        if (!on) return changed;
         bool rtl = Loc.IsArabic; float x = rtl ? 1f : 0f;
         MenuFrame.Box(Panel, new Vector2(x, 1f), new Vector2(x, 1f), new Vector2(x, 1f), Vector2.zero, new Vector2(width, height));
         MenuFrame.Box(list, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, height));
-        list.GetComponent<VerticalLayoutGroup>().padding.top = 0;
+        return changed;
     }
 
     public MenuList(Transform parent, float width)
@@ -318,7 +319,7 @@ public class MenuList
             {
                 var art = r.art.rectTransform; float aside = rtl ? 1f : 0f, ah = r.rt.GetComponent<LayoutElement>().minHeight - 12f;
                 MenuFrame.Box(art, new Vector2(aside, 0.5f), new Vector2(aside, 0.5f), new Vector2(aside, 0.5f), new Vector2(rtl ? -12f : 12f, 0f), new Vector2(ah * 1.5f, ah));
-                ItemCard.Picture(r.art, r.iconImg ?? r.art, r.item, "", Color.white, !on); iconPad = ah * 1.5f + 14f;
+                ItemCard.Picture(r.art, r.iconImg, r.item, "", Color.white, !on); iconPad = ah * 1.5f + 14f;
             }
             var lrt = r.text.rectTransform;
             lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one;
@@ -340,7 +341,7 @@ public class MenuList
                 Loc.ApplyFont(r.valueText);
                 float vw = r.adjust != null ? ValueWidth : Mathf.Clamp(r.valueText.GetPreferredValues(shownValue).x + 12f, 90f, 330f);
                 float room = r.adjust != null ? ValueSide : vw + 20f;
-                lrt.offsetMin = new Vector2(rtl ? room : 16, 4); lrt.offsetMax = new Vector2(rtl ? -16 : -room, -4);
+                lrt.offsetMin = new Vector2(rtl ? room : 18f + iconPad, 4); lrt.offsetMax = new Vector2(rtl ? -18f - iconPad : -room, -4);
                 r.valueText.text = shownValue;
                 r.valueText.alignment = TextAlignmentOptions.Center;
                 var vrt = r.valueText.rectTransform;

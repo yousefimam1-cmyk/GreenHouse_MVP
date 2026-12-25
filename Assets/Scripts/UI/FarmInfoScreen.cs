@@ -270,9 +270,10 @@ public class FarmInfoScreen : MonoBehaviour
         var pages = TabPages[(int)tab]; subNames.Clear(); subClicks.Clear();
         if (tab == MenuFrame.Tab.Settings) { subNames.Add(UiText.T("Menu")); subClicks.Add(() => MenuFrame.Go(MenuFrame.Tab.Settings)); }
         if (pages.Length > 1 || tab == MenuFrame.Tab.Settings) foreach (var p in pages) { var q = p; subNames.Add(UiText.T(PageName(q))); subClicks.Add(() => Show(q)); }
+        if (Open != Page.Help && HasMore) { subNames.Add(UiText.T("Details")); subClicks.Add(() => { moreOpen = !moreOpen; Refresh(); }); }
         string text = moreOpen ? PageTables.More(Open, ShownRow) : null;
         var data = text == null && PageTables.Has(Open) ? PageTables.Build(Open, ShownRow, EconAction) : null;
-        frame.Layout(tab, UiText.T(PageName(Open)), Keys(data, text != null), subNames, System.Array.IndexOf(pages, Open) + (tab == MenuFrame.Tab.Settings ? 1 : 0), subClicks);
+        frame.Layout(tab, UiText.T(PageName(Open)), Keys(data, text != null), subNames, text != null && Open != Page.Help ? subNames.Count - 1 : System.Array.IndexOf(pages, Open) + (tab == MenuFrame.Tab.Settings ? 1 : 0), subClicks);
         if (more.gameObject.activeSelf != (text != null)) more.gameObject.SetActive(text != null);
         if (text != null)
         {
@@ -300,7 +301,7 @@ public class FarmInfoScreen : MonoBehaviour
     {
         var s = new StringBuilder();
         bool turn = p != null && p.detail != null && p.detail.actions != null && (p.detail.turn || p.detail.actions.Length > 1);
-        if (turn) s.Append(UiText.T(Open == Page.Prices ? "[<] [>] Change" : "[<] [>] Action")).Append("   ");
+        if (turn) s.Append(UiText.T(GameInput.UsingGamepad ? "[D-pad] Change" : "[A] [D] Change")).Append("   ");
         if (p != null && p.detail != null && p.detail.actions != null && Open != Page.Prices || Open == Page.Help) s.Append(UiText.T(Open == Page.Help ? "[Enter] Read" : "[Enter] OK")).Append("   ");
         if (HasMore && Open != Page.Help) s.Append(UiText.T(text ? "[F] Back" : "[F] Details")).Append("   ");
         string close = UiText.T("[Esc] Close");

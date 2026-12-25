@@ -108,11 +108,7 @@ static class FrontEndTests
         T.Check("Main menu: [Continue], Career, Multiplayer, Achievements, Settings, Credits, Quit",
             labels.Skip(cont ? 1 : 0).SequenceEqual(new[] { "Career", "Multiplayer", "Achievements", "Settings", "Credits", "Quit" }), string.Join(",", labels));
         FakeEngine.Run(0.3f);
-        string news1 = Scene.NewsText;
-        T.Check("Main menu: news panel with a tip and the last-played farm", news1.Contains("News and tips") && news1.Contains("Tip") && news1.Contains("Last played"), news1);
-        T.Check("Main menu: Egypt card says the map is in the game (nothing to buy)", Scene.DlcText.Contains("Egypt: Nile Delta") && Scene.DlcText.Contains("In the game") && !Scene.DlcText.Contains("DLC") && !Scene.DlcText.Contains("wned"), Scene.DlcText);
-        FakeEngine.Run(MainMenuScene.TipSeconds + 0.5f);
-        T.Check("Main menu: the tip rotates", Scene.NewsText != news1 && Scene.NewsText.Contains("Tip"));
+        T.Check("Main menu: only the menu over the farm, no news, no cards", Scene.NewsText == "" && Scene.DlcText == "" && Scene.InfoText == "");
         Pad(pad.buttonEast);
         T.Check("B on the main menu goes back to the title", Menu.Front == GameMenu.FrontScreen.Title);
         Pad(pad.buttonSouth);
@@ -138,7 +134,7 @@ static class FrontEndTests
         T.Check("Career: 3 slot cards (all empty) + Back", Menu.Front == GameMenu.FrontScreen.Career && labels.Count == 4 && labels.Take(3).All(l => l.Contains("Empty slot")) && labels[3] == "Back",
             string.Join(" | ", labels));
         FakeEngine.Run(0.3f);
-        T.Check("Career: the right panel explains the selected empty slot", Scene.InfoText.Contains("Farm 1") && Scene.InfoText.Contains("Empty slot"), Scene.InfoText);
+        T.Check("Career: one line per farm, no second panel", Scene.InfoText == "" && Labels()[0].Split('\n').Length == 2, Labels()[0]);
 
         // ---- wizard on slot 1 with the gamepad: Free play, Nile Delta, unlimited money, Normal, second name
         Pad(pad.buttonSouth);
@@ -158,7 +154,7 @@ static class FrontEndTests
         Pad(pad.dpad.right);
         T.Check("Wizard: left / right picks another generated name", Menu.List.Rows[0].value() == "Barakah Farm", Menu.List.Rows[0].value());
         FakeEngine.Run(0.3f);
-        T.Check("Wizard: the right panel sums up the new farm", Scene.InfoText.Contains("Free play") && Scene.InfoText.Contains("Nile Delta") && Scene.InfoText.Contains("Unlimited money") && Scene.InfoText.Contains("Barakah Farm"), Scene.InfoText);
+        string sum = Menu.WizardSummary(); T.Check("Wizard: the choices are kept", Scene.InfoText == "" && sum.Contains("Free play") && sum.Contains("Nile Delta") && sum.Contains("Unlimited money") && sum.Contains("Barakah Farm"), sum);
         Pad(pad.buttonSouth);   // Enter on the name keeps it and starts the farm
         FakeEngine.Run(0.5f);
         var eco = EconomyManager.Instance; var mm = MissionManager.Instance; var camp = CampaignManager.Instance;

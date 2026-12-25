@@ -259,8 +259,11 @@ public class UIManager : MonoBehaviour
         toasts.Add(msg, Time.unscaledTime, MessageSeconds * GameSettings.NotificationScale);   // Settings > Accessibility
         LastMessage = msg;
         if (toastView == null) toastView = new ToastView(transform);
-        if (toasts.Current != was || toastView.Shown == "") toastView.Show(toasts.Current);
+        if (!MessagesWait && (toasts.Current != was || toastView.Shown == "")) toastView.Show(toasts.Current);
     }
+
+    /// <summary>The day card or a celebration is up: messages come after it, one thing at a time.</summary>
+    private bool MessagesWait => !IsUIOpened && ((DaySummary.Instance != null && DaySummary.Instance.IsOpen) || CelebrationCard.Showing);
 
     /// <summary>The newest message in full (the details card).</summary>
     public string LastMessage { get; private set; } = "";
@@ -277,7 +280,10 @@ public class UIManager : MonoBehaviour
     // unscaled time: alerts raised in a paused menu show and leave as well
     private void TickAlerts()
     {
-        if (toastView == null || toasts.Count == 0 || !toasts.Tick(Time.unscaledTime)) return;
+        if (toastView == null || toasts.Count == 0) return;
+        if (MessagesWait) { if (toastView.Shown != "") toastView.Hide(); toasts.Restart(Time.unscaledTime); return; }
+        if (toastView.Shown == "") toastView.Show(toasts.Current);
+        if (!toasts.Tick(Time.unscaledTime)) return;
         if (toasts.Count > 0) toastView.Show(toasts.Current); else toastView.Hide();
     }
 }

@@ -53,7 +53,13 @@ static class UxTests
         var hud = GameHUD.Instance;
         var mm = MissionManager.Instance; var aca = ControlsTutorial.Instance; var ui = UIManager.Instance;
         string goal = GameHUD.GoalText(out float done);
-        T.Check("Goal: at most three short lines, no farm statistics", goal.Split('\n').Length <= 3 && !goal.Contains("Storage") && !goal.Contains("Reward"), goal.Replace("\n", " / "));
+        T.Check("Details: the goal in full, no farm statistics", goal.Split('\n').Length <= 4 && !goal.Contains("Storage") && !goal.Contains("Reward"), goal.Replace("\n", " / "));
+        string shortGoal = GameHUD.GoalShort(out float done2, out string goalIcon);
+        T.Check("Goal line: at most six words with a picture", HudText.Words(shortGoal) <= HudText.GoalWords && UiKit.HasIcon(goalIcon), shortGoal + " " + goalIcon);
+        var goals = GoalCard.All.ToList(); var longOnes = new List<string>();
+        foreach (var lang in new[] { Language.English, Language.Arabic }) { Loc.SetLanguage(lang); foreach (var g in goals) if (HudText.Words(Loc.Raw(g.Value.key).Replace("{0}", "500")) > HudText.GoalWords || !UiKit.HasIcon(g.Value.icon)) longOnes.Add(g.Key); }
+        Loc.SetLanguage(Language.English);
+        T.Check("Goal line: every mission has a short text and a picture", longOnes.Count == 0 && mm.Missions.All(x => goals.Any(g => g.Key == x.type)), string.Join(", ", longOnes) + " / " + string.Join(", ", mm.Missions.Where(x => goals.All(g => g.Key != x.type)).Select(x => x.type)));
         T.Check("Tablet: the details moved to the stats page", FarmInfoScreen.StatsText().Contains("Storage") && FarmInfoScreen.StatsText().Contains("beds healthy"));
         int money0 = EconomyManager.Instance.Money;
         aca.Begin();
@@ -197,13 +203,13 @@ static class UxTests
         Console.WriteLine("UX: alert queue");
         var q = new ToastQueue();
         q.Add("A", 0f, 2f); q.Add("B", 0.5f, 2f);
-        T.Check("Toasts: two messages in the same second both stay, oldest on top", q.Count == 2 && q.Text() == "A\nB");
+        T.Check("Toasts: one message at a time, the second waits", q.Count == 2 && q.Current == "A" && q.Text() == "A\nB");
         q.Add("A", 1f, 2f);
-        T.Check("Toasts: the same message again is not doubled, it moves to the bottom with new time", q.Count == 2 && q.Text() == "B\nA");
+        T.Check("Toasts: the same message again is not doubled, its time starts again", q.Count == 2 && q.Text() == "A\nB");
         q.Add("C", 1f, 2f); q.Add("D", 1f, 2f);
-        T.Check("Toasts: never more than three, the oldest leaves first", q.Count == ToastQueue.Max && q.Text() == "A\nC\nD", q.Text().Replace("\n", "|"));
-        T.Check("Toasts: nothing leaves early", !q.Tick(2.9f) && q.Count == 3);
-        T.Check("Toasts: each leaves at its own time", q.Tick(3.1f) && q.Count == 0);
+        T.Check("Toasts: never more than three, the oldest that waits is dropped", q.Count == ToastQueue.Max && q.Text() == "A\nC\nD", q.Text().Replace("\n", "|"));
+        T.Check("Toasts: nothing leaves early", !q.Tick(2.1f) && q.Count == 3);
+        T.Check("Toasts: then the next one has the screen, the last stays its full time", q.Tick(2.3f) && q.Current == "C" && q.Tick(3.6f) && q.Current == "D" && !q.Tick(5.5f) && q.Tick(5.7f) && q.Count == 0);
         q.Add("", 0f, 1f); q.Add(null, 0f, 1f);
         T.Check("Toasts: empty messages are ignored", q.Count == 0);
 
@@ -433,7 +439,7 @@ static class UxTests
         FakeEngine.Run(0.3f, 0.05f);
         T.Check("New day: the card opens for the finished day with yesterday's numbers", ds.IsOpen && ds.Last != null && ds.Last.day == today && ds.Last.earned - before.earned == 700 && ds.Today.earned == 0, ds.IsOpen + " " + (ds.Last?.day));
         string body = ds.BodyText();
-        T.Check("Card text: day number, income, season / weather line", body.Contains("DAY " + today + " DONE") && body.Contains("Income") && body.Contains(WorldClock.Instance.Season.ToString()), body.Replace("\n", " / "));
+        T.Check("Card text: day number, earned, spent and one next job, no more than 20 words", body.Contains("DAY " + today + " DONE") && body.Contains("Income") && body.Contains("Expenses") && body.Split('\n').Length == 4 && HudText.Words(body) <= 20, body.Replace("\n", " / "));
         T.Check("Card never locks the controls or pauses", !UIManager.Instance.IsUIOpened && Time.timeScale == 1f);
         FakeEngine.Run(DaySummary.ShowSeconds * GameSettings.NotificationScale + 1f, 0.25f);
         T.Check("Card closes by itself", !ds.IsOpen);
@@ -484,8 +490,9 @@ static class UxTests
         var ui = UIManager.Instance;
         FakeEngine.Run(6f, 0.25f);
         ui.ShowAlertMessage("Mission complete"); ui.ShowAlertMessage("+150"); ui.ShowAlertMessage("Harvested 72 kg");
-        T.Check("Three alerts in one frame are all on screen (they used to overwrite each other)", ui.AlertCount == 3 && ui.AlertText == "Mission complete\n+150\nHarvested 72 kg", ui.AlertText.Replace("\n", "|"));
-        FakeEngine.Run(6f, 0.25f);
+        T.Check("Three alerts in one frame: one on the screen, the others wait, none is lost", ui.AlertCount == 3 && ui.MessageShown == "Mission complete" && ui.AlertText == "Mission complete\n+150\nHarvested 72 kg", ui.MessageShown + " / " + ui.AlertText.Replace("\n", "|"));
+        T.Check("A long message is cut to its first words", HudText.Short("Bought: Work motorbike - delivered to the farm yard beside the loading bay", 8) == "Bought: Work motorbike" && HudText.Words(HudText.Short(ArabicShaper.Shape("السوق بكرة في ساحة المعرض من الساعة ثمانية للساعة اثنا عشر"), 8)) == 8);
+        FakeEngine.Run(9f, 0.25f);
         T.Check("and they leave by themselves", ui.AlertCount == 0);
 
         Console.WriteLine("UX: shop cards, hold to buy, undo");
@@ -500,8 +507,8 @@ static class UxTests
         shop.OpenCategory("Animals"); FakeEngine.Tick(0.02f);
         var pageIds = (List<string>)typeof(ShopUI).GetProperty("PageIds", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(shop);
         int cowSlot = pageIds.IndexOf("cow"), henSlot = pageIds.IndexOf("chicken");
-        T.Check("Shop: animals page shows cards (six a page) with cow and chicken", shop.IsOpen && shop.CurrentCategory == "Animals" && cowSlot >= 0 && henSlot >= 0 && pageIds.Count <= ShopUI.PageSize, string.Join(",", pageIds));
-        var digits = new[] { kb.digit1Key, kb.digit2Key, kb.digit3Key, kb.digit4Key, kb.digit5Key, kb.digit6Key };
+        T.Check("Shop: animals page shows cards (eight a page) with cow and chicken", shop.IsOpen && shop.CurrentCategory == "Animals" && cowSlot >= 0 && henSlot >= 0 && pageIds.Count <= ShopUI.PageSize, string.Join(",", pageIds));
+        var digits = new[] { kb.digit1Key, kb.digit2Key, kb.digit3Key, kb.digit4Key, kb.digit5Key, kb.digit6Key, kb.digit7Key, kb.digit8Key };
         int cows0 = eco.Owned("cow"), money1 = eco.Money;
         Tap(digits[cowSlot]);
         T.Check("Shop: a number key chooses a card and buys nothing", shop.SelectedId == "cow" && eco.Owned("cow") == cows0 && eco.Money == money1);

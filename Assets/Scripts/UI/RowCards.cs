@@ -117,7 +117,7 @@ public class RowCards
         var t = MenuKit.Text(p, size, c, name);
         TopLeft(t.rectTransform);
         t.textWrappingMode = TextWrappingModes.NoWrap; t.overflowMode = TextOverflowModes.Ellipsis;
-        t.enableAutoSizing = true; t.fontSizeMax = size; t.fontSizeMin = UiTheme.Caption - 2f;
+        t.enableAutoSizing = true; t.fontSizeMax = size; t.fontSizeMin = UiTheme.Caption - 0.5f;
         return t;
     }
 
@@ -130,7 +130,7 @@ public class RowCards
         r.tile.color = new Color(0f, 0f, 0f, 0.28f); TopLeft(tile);
         r.icon = UiKit.IconImage(tile, "", rowH - 30f, UiTheme.AccentHi);
         r.title = Line(r.rt, "Title", rowH > 70f ? UiTheme.Lead : UiTheme.Body, UiTheme.Text);
-        r.title.enableAutoSizing = true; r.title.fontSizeMax = r.title.fontSize; r.title.fontSizeMin = r.title.fontSize * 0.6f;   // long place names shrink instead of ending in dots
+        r.title.enableAutoSizing = true; r.title.fontSizeMax = r.title.fontSize; r.title.fontSizeMin = UiTheme.Caption - 0.5f;   // long place names shrink instead of ending in dots
         r.sub = Line(r.rt, "Sub", UiTheme.Small, UiTheme.TextDim);
         r.value = Line(r.rt, "Value", rowH > 70f ? UiTheme.Lead : UiTheme.Small, UiTheme.AccentHi);
         r.note = Line(r.rt, "Note", UiTheme.Caption, UiTheme.TextDim);

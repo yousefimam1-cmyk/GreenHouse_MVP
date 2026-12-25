@@ -24,11 +24,16 @@ public static class TopStack
 
     public static void Layout()
     {
+        bool page = GameMenu.IsOpen || (UIManager.Instance != null && UIManager.Instance.IsUIOpened);
         float y = -GameHUD.Edge;
         for (int i = 0; i < entries.Count; i++)
         {
             var rt = entries[i].rt;
             if (rt == null || !rt.gameObject.activeInHierarchy) continue;
+            // over an open page a message stands at the bottom: the tabs and the page name are at the top
+            float edge = page ? 0f : 1f;
+            if (rt.pivot.y != edge) { rt.anchorMin = new Vector2(rt.anchorMin.x, edge); rt.anchorMax = new Vector2(rt.anchorMax.x, edge); rt.pivot = new Vector2(rt.pivot.x, edge); y = page ? (TouchInput.Available ? MenuTable.RowH + 12f : -2f) : -GameHUD.Edge; rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, y); }
+            if (page) continue;
             if (Mathf.Abs(rt.anchoredPosition.y - y) > 0.5f) rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, y);
             y -= rt.rect.height - 2f * UiTheme.ShadowInset + UiTheme.S3;
         }

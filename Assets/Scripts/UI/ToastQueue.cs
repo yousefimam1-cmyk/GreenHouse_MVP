@@ -38,6 +38,9 @@ public class ToastQueue
         return true;
     }
 
+    /// <summary>The message on the screen starts its time again (it had to wait).</summary>
+    public void Restart(float now) => since = now;
+
     public void Clear() => entries.Clear();
 
     /// <summary>All of them, the one on the screen first, one per line (tests, logs).</summary>

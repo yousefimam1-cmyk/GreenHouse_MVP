@@ -127,8 +127,8 @@ public class ItemCard
     {
         var s = PictureOf(id);
         art.enabled = s != null;
-        if (s != null) { art.sprite = s; art.color = dim ? new Color(0.62f, 0.6f, 0.58f, 0.8f) : Color.white; icon.enabled = false; }
-        else UiKit.SetIcon(icon, string.IsNullOrEmpty(iconName) ? IconFor(id) : iconName, tint);
+        if (s != null) { art.sprite = s; art.color = dim ? new Color(0.62f, 0.6f, 0.58f, 0.8f) : Color.white; if (icon != null) icon.enabled = false; }
+        else if (icon != null) UiKit.SetIcon(icon, string.IsNullOrEmpty(iconName) ? IconFor(id) : iconName, tint);
     }
 
     // shop item or good -> its picture (tests: nothing in the shop falls back to the star)

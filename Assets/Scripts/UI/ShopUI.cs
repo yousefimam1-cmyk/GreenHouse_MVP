@@ -501,9 +501,9 @@ public class ShopUI : MonoBehaviour
         }
         else
         {
-            string note = Detail(id); if (note != "" && Badge(id) == "") d.Add(note.Contains("/") ? "calendar" : "info", HudText.Short(Loc.Display(FirstPart(note)), 6));
+            string note = Detail(id); if (note != "" && Badge(id) == "") d.Add(note.Contains("/") ? "calendar" : "info", HudText.Short(Loc.Display(FirstPart(note)), 5));
             string info = extra != null && extra.info != null ? extra.info() : null;
-            if (!string.IsNullOrEmpty(info)) foreach (var l in info.Split('\n')) if (d.facts.Count < 3) d.Add("info", HudText.Short(Loc.Display(l), 6));
+            if (!string.IsNullOrEmpty(info)) foreach (var l in info.Split('\n')) if (d.facts.Count < 2) d.Add("info", HudText.Short(Loc.Display(l), 5));
             Implement tool; if (id.StartsWith("lease_") && System.Enum.TryParse(id.Substring(6), out tool)) d.Add("sort", Loc.Display(Tractor.ImplementWidth(tool).ToString("0.0") + " " + Loc.Raw("m")));
             float earns = eco.EarnsPerMinute(id); if (earns > 0f) d.Add("coins", Loc.Display(string.Format(Loc.Raw("+{0} a minute"), earns.ToString("N0"))), UiTheme.Good);
         }
@@ -584,7 +584,7 @@ public class ShopUI : MonoBehaviour
             if (!on) continue;
             string id = ids[i]; int price = eco.PriceOf(id);
             MenuTable.Place(cards[i].root, cell % columns * (cw + 16f), cell / columns * (ch + 16f), cw, ch, gw, rtl);
-            cards[i].Set(id, ItemCard.IconFor(id), Loc.Display(Name(id)), price < 0 ? Loc.T("Fully upgraded") : price == 0 ? "" : Loc.Display(price.ToString("N0") + " " + Loc.Raw("SAR")), Badge(id), i == selectedRow, price < 0 || eco.Money < price);
+            cards[i].Set(id, ItemCard.IconFor(id), HudText.Short(Loc.Display(Name(id)), 4), price < 0 ? Loc.T("Fully upgraded") : price == 0 ? "" : Loc.Display(price.ToString("N0") + " " + Loc.Raw("SAR")), Badge(id), i == selectedRow, price < 0 || eco.Money < price);
         }
         string sel = SelectedId; int cost = sel != "" ? eco.PriceOf(sel) : -1;
         float bh = beside ? 68f : MenuTable.RowH, bx = beside ? w - SideW + 24f : 0f, bw = beside ? SideW - 48f : w; bool two = OtherOffer(sel) != null;

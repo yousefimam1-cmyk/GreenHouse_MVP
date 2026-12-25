@@ -259,7 +259,7 @@ public class MainMenuScene : MonoBehaviour
         titleShade.gameObject.SetActive(title);
         newsBg.gameObject.SetActive(false);   // calm main menu: the farm itself is the picture
         dlcBg.gameObject.SetActive(false);
-        infoBg.gameObject.SetActive(front && s == GameMenu.FrontScreen.Multiplayer);
+        infoBg.gameObject.SetActive(front && s == GameMenu.FrontScreen.Multiplayer && GameMenu.MultiplayerAvailable);
         LogoCentered = title;
         if (TouchUi.Narrow)   // a phone has room for the menu only
         {

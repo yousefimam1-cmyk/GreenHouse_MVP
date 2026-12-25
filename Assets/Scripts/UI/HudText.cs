@@ -29,7 +29,7 @@ public static class HudText
     private static bool Shaped(string s) { foreach (char c in s) if (c >= '\uFB50' && c <= '\uFEFC') return true; return false; }
 
     // where a sentence may end; the longer ones first
-    private static readonly string[] Breaks = { "  ·  ", " · ", " - ", ". ", "! ", "؟ ", "؛ ", "، ", ", ", ": " };
+    private static readonly string[] Breaks = { "  ·  ", " · ", " - ", ". ", "! ", "\u061F ", "\u061B ", "\u060C ", ", ", ": " };
 
     /// <summary>The first clause of a shown line, never more than max words. The whole text comes back when it is short enough.</summary>
     public static string Short(string s, int max)
@@ -55,7 +55,8 @@ public static class HudText
         }
         var words = new List<string>(p.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries));
         while (words.Count > 0 && Words(string.Join(" ", words.ToArray())) > max) words.RemoveAt(end ? 0 : words.Count - 1);
-        return string.Join(" ", words.ToArray()).Trim(' ', ',', '،', ':', '-', '·');
+        if (words.Count > 2) { string last = words[end ? 0 : words.Count - 1]; bool num = true; foreach (char c in last) if (!char.IsDigit(c) && c != ',' && c != '.') num = false; if (num) words.RemoveAt(end ? 0 : words.Count - 1); }   // a number without its unit says nothing
+        return string.Join(" ", words.ToArray()).Trim(' ', ',', '\u060C', ':', '-', '·');
     }
 
     private static string Mirror(string b) { var sb = new StringBuilder(); for (int i = b.Length - 1; i >= 0; i--) sb.Append(b[i]); return sb.ToString(); }

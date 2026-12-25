@@ -34,10 +34,13 @@ public partial class GameMenu
         list.Show(() => MenuKit.Title(UiText.T("Settings")), SettingsRows(), () => UiText.T("[Enter] Choose   [Esc] Back"), sel);
     }
 
+    /// <summary>"[A] [D] Change" for the device in use.</summary>
+    private static string ChangeKeys => UiText.T(GameInput.UsingGamepad ? "[D-pad] Change" : "[A] [D] Change");
+
     private void ShowSettingsPage(int sel)
     {
         list.Show(() => MenuKit.Title(Loc.Display(UiText.Raw("Settings") + " - " + UiText.Raw(SettingsTabNames[(int)settingsTab]))), TabRows(settingsTab),
-                  () => UiText.T("[<- ->] Change   LB / RB Page   [Esc] Back"), sel);
+                  () => ChangeKeys + "   " + UiText.T("[Esc] Back"), sel);
     }
 
     /// <summary>LB / Page Up = -1, RB / Page Down = +1, else 0 (settings tabs, the Join page's +-10).</summary>
