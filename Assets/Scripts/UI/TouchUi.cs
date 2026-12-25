@@ -69,8 +69,8 @@ public static class TouchUi
         if (!On) return;
         var c = CanvasSize(Info, GameSettings.UiScale);
         float left = Mathf.Min(48f, c.x * 0.03f);
-        p.anchoredPosition = new Vector2(left, 0f);
-        // the close and page buttons (3 x 48 dp) keep the right edge
+        p.anchoredPosition = new Vector2(p.pivot.x > 0.5f ? -left : left, 0f);
+        // the close and page buttons (3 x 48 dp) keep the other edge
         p.sizeDelta = new Vector2(Mathf.Min(700f, c.x - left - Units(Info, 3f * TouchLayout.MinTarget + 4f * TouchLayout.Gap, GameSettings.UiScale)), p.sizeDelta.y);
     }
     /// <summary>No room for the cards beside the menu column.</summary>

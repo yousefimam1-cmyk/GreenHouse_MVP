@@ -162,9 +162,9 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
 
     private void LayoutColumn()
     {
-        float h = 0f; foreach (var r in list.Rows) h += MenuList.EntryH(r.label().Contains("\n")) + 4f;
-        float x = ColumnOnRight ? 1f : 0f; h = Mathf.Min(h, MenuFrame.ScreenUnits().y - 40f);
-        MenuFrame.Box(column, new Vector2(x, 0.5f), new Vector2(x, 0.5f), new Vector2(x, 0.5f), new Vector2(ColumnOnRight ? -UiTheme.PageSide : UiTheme.PageSide, -60f), new Vector2(ColumnW, h));
+        bool right = ColumnOnRight || Loc.IsArabic; float h = 0f; foreach (var r in list.Rows) h += MenuList.EntryH(r.label().Contains("\n")) + 4f;
+        float x = right ? 1f : 0f; h = Mathf.Min(h, MenuFrame.ScreenUnits().y - 40f);
+        MenuFrame.Box(column, new Vector2(x, 0.5f), new Vector2(x, 0.5f), new Vector2(x, 0.5f), new Vector2(right ? -UiTheme.PageSide : UiTheme.PageSide, -60f), new Vector2(ColumnW, h));
         TouchUi.MenuPanel(column);
         if (list.SetFrame(true, column.sizeDelta.x, h, MenuStyle.Entries)) list.Refresh();
     }
