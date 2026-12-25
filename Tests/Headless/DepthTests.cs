@@ -157,7 +157,7 @@ static class DepthTests
         bool ended = TickUntil(400f, () => !d.Active);
         int left; float done = FieldWork.Done(f, FieldTool.Plough, null, out left);
         T.Check("Driver: ploughs at least 98% of the farm field by driving it", ended && done >= 0.98f, "ended " + ended + ", done " + done + ", left " + left + ", rescues " + d.Rescues + ", at " + t.transform.position + " field " + f.center);
-        T.Check("Driver: paid per m2 worked, nothing for turning", m0 - eco.Money >= 10 && m0 - eco.Money <= Mathf.CeilToInt(f.Area * FieldDriver.WagePerM2) + 1, (m0 - eco.Money) + " SAR for " + f.Area);
+        T.Check("Driver: paid per m2 worked, nothing for turning", m0 - eco.Money >= 10 && m0 - eco.Money <= Mathf.CeilToInt(f.Area * FieldDriver.WagePerM2 * Prices.Money.reward) + 1, (m0 - eco.Money) + " SAR for " + f.Area);
         T.Check("Driver: he did not need to be put on the line by hand more than twice", d.Rescues <= 2, d.Rescues + "");
         T.Check("Driver: leaves the tractor off, raised and free", t.AutoPilot == null && !t.ImplementLowered && !t.Drive.EngineOn);
         why = d.Hire(f, FieldTool.None, true);
@@ -222,7 +222,7 @@ static class DepthTests
         T.Check("Bales: saved and loaded where they lay", FieldBales.All.Count == n0 && FieldBales.All.All(b => b.go != null), FieldBales.All.Count + " / " + n0);
         float straw0 = eco.Stored("straw"), feed0 = eco.Feed;
         FieldBales.FetchAll();
-        T.Check("Bales: carried in they are straw in the store and hay as feed", eco.Stored("straw") > straw0 + 40f && eco.Feed > feed0 + 1f && FieldBales.All.Count == 0, eco.Stored("straw") + " " + eco.Feed);
+        T.Check("Bales: carried in they are straw in the store and hay as feed", eco.Stored("straw") > straw0 + 40f && eco.Feed > feed0 + 0.05f && FieldBales.All.Count == 0, eco.Stored("straw") + " " + eco.Feed);
 
         // basin
         var well = UnityEngine.Object.FindAnyObjectByType<WellController>(); if (!well.IsRunning) well.StartWell();

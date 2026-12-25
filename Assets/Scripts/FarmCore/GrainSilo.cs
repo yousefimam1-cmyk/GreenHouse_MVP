@@ -29,7 +29,7 @@ public class GrainSilo : MonoBehaviour
 
     private static readonly Collider[] hits = new Collider[24];
     /// <summary>Middle of the pad to middle of the planned bin (m).</summary>
-    public const float PadFromBin = 5.6f;
+    public const float PadFromBin = 5f;
     private static bool planned;
     private static float triedAt = -100f;
     private static int tries;
