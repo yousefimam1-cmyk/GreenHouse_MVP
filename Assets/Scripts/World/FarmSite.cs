@@ -211,7 +211,7 @@ public class FarmSite : MonoBehaviour
         // a low loading ramp at the head of the bay (crates are handed up from it)
         Box(24.6f, 0f, 27.4f, 1.6f, 0.5f, 2.2f, WorldPlaces.Concrete); Solid(24.6f, 27.4f, 1.6f, 0.5f, 2.2f);
         var m = FarmPlan.Get("market"); Outline(m, Yellow, true);
-        SignPost(9.9f, 80f, 270f, "Market", WorldPlaces.Paint(0.75f, 0.5f, 0.1f));
+        SignPost(9.3f, 85.6f, 270f, "Market", WorldPlaces.Paint(0.75f, 0.5f, 0.1f));
     }
 
     private void WellApron()
@@ -248,11 +248,10 @@ public class FarmSite : MonoBehaviour
         Box(9.4f, 0f, 80f, 0.18f, 0.14f, 28f, WorldPlaces.Concrete);
         for (int i = 0; i < 4; i++)
         {
-            float z = 70f + i * 7f; foreach (float x in new[] { 11.2f, 16.6f }) { Box(x, 0f, z, 0.14f, 2.9f, 0.14f, WorldPlaces.Trunk); Solid(x, z, 0.2f, 2.9f, 0.2f); }
+            float z = 70f + i * 7f; foreach (float x in new[] { 11.7f, 16.6f }) { Box(x, 0f, z, 0.14f, 2.9f, 0.14f, WorldPlaces.Trunk); Solid(x, z, 0.2f, 2.9f, 0.2f); }
             Box(13.9f, 2.9f, z, 5.6f, 0.1f, 0.1f, WorldPlaces.Trunk);
         }
         c.m.Box(P(13.9f, 80.5f, 3f), new Vector3(5.9f, 0.07f, 22.6f), Quaternion.identity, delta ? WorldPlaces.Dye(LookMat.Linen, 0.75f, 0.68f, 0.5f) : WorldPlaces.Dye(LookMat.Linen, 0.62f, 0.5f, 0.32f));
-        Rail(18f, 66f, 18f, 94f, WorldPlaces.WoodPale); Pier(18f, 65.6f, 1.3f); Pier(18f, 94.4f, 1.3f);
     }
 
     private void Lanes()

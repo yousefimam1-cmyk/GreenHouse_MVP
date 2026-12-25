@@ -26,6 +26,8 @@ public static class FarmPlan
     public static readonly List<Apron> Aprons = new List<Apron>();
     /// <summary>Root name of a thing built elsewhere -> its slot (FarmSite settles these after they appear).</summary>
     public static readonly Dictionary<string, string> Settle = new Dictionary<string, string>();
+    /// <summary>Old scene spot name -> slot (FishSite.At).</summary>
+    public static readonly Dictionary<string, string> Spots = new Dictionary<string, string> { { "ApiarySpot", "apiary" }, { "CraftYardSpot", "craft" }, { "DovecoteSpot", "dovecote" }, { "FishPondSpot", "pond" }, { "FishTankSpot", "tanks" }, { "ProcessingSpot", "processing" } };
 
     public const float GateZ = 58f, RoadW = 6f, YardX0 = -24f, YardX1 = 26f, YardZ0 = 10f, YardZ1 = 50f;
 
@@ -46,19 +48,20 @@ public static class FarmPlan
         W("field_track", 4f, true, "dirt", 0, YardZ0, 0, -64);
         W("home_lane", 5f, true, "earth", YardX0, 32, -38, 32);
         W("glass_lane", 4f, true, "gravel", YardX1, 37, 52, 37);
-        W("glass_walk", 1.6f, false, "gravel", 32, 46, 32, 21);
-        W("well_walk", 1.6f, false, "gravel", YardX1, 21, 32, 21);
-        W("west_walk", 1.6f, false, "earth", -3, -12, -36, -12, -36, -34);
-        W("market_walk", 1.6f, false, "gravel", 10.5f, 68, 10.5f, 92);
+        W("glass_walk", 1.6f, false, "gravel", 32, 46, 32, 24.2f);
+        W("well_walk", 1.6f, false, "gravel", YardX1, 21, 27.4f, 21);
+        W("headland", 4f, true, "dirt", 0, 4.5f, 30, 4.5f);
+        W("west_walk", 1.6f, false, "earth", -2, -12, -26, -12, -26, -47);
+        W("market_walk", 1.4f, false, "gravel", 10.3f, 68, 10.3f, 92);
         // ---- made ground
         A("yard", YardX0, YardZ0, YardX1, YardZ1, "gravel");
         A("layby", 3.2f, 66, 9.4f, 94, "gravel");
-        A("market", 9.4f, 66, 18, 94, "earth");
+        A("market", 9.4f, 66, 21, 94, "earth");
         A("well", 27, 18, 33.4f, 24.4f, "stone");
         // ---- the gate and what stands at the verge
         S("gate", 0, GateZ, 0, 9, 1, 'G');
         S("farm_sign", 6.2f, 61.5f, 180, 2.4f, 0.3f, 'S');
-        S("start", 4, 45, 205, 1, 1, 'P');
+        S("start", 4, 45, 180, 1, 1, 'P');
         // ---- yard: machine sheds along the gate wall (ten bays), vehicles and loading on the east edge
         for (int i = 0; i < 10; i++) S("impl" + i, i < 5 ? -22 + i * 4 : 6 + (i - 5) * 4, 54, 180, 3.4f, 6, 'V');
         S("shed_w", -14, 54.5f, 180, 20, 7); S("shed_e", 14, 54.5f, 180, 20, 7);
@@ -68,17 +71,18 @@ public static class FarmPlan
         S("fuel", 6.5f, 13, 90, 2.4f, 4.6f); S("silo", 13.5f, 13.6f, 0, 4.6f, 4.6f); S("utilities", 21, 13.6f, 90, 3, 8.3f);
         // ---- glass: two houses side by side, doors to the yard, the well between yard and house 1
         S("gh1", 42, 29, 90, 8, 15); S("gh2", 42, 45, 90, 8, 15);
-        S("well", 30.2f, 21.2f, 0, 2.6f, 2.6f);
+        S("well", 29.6f, 21.2f, 0, 2.6f, 2.6f);
         // ---- south: fields east of the track (more land is sold southward), animals and trees west of it
         S("fields", 16, -6, 180, 21.2f, 14, 'F');
         S("land_sign", 3.4f, -15.5f, 270, 2.2f, 0.6f, 'S');
         S("pen", -14, 0, 0, 18.2f, 12.8f);
-        S("orchard", -14, -22, 0, 12.2f, 7.2f, 'F');
-        S("apiary", -30, -22, 0, 7, 2.4f);
+        S("orchard", -14, -19.5f, 0, 12.2f, 7.2f, 'F');
+        S("apiary", -32, -22, 0, 7, 2.4f);
+        S("craft", -21, 22, 270, 4, 12); S("processing", -9, 13.6f, 0, 5, 4);
         S("pond", -18, -44, 0, 13, 13); S("tanks", -33, -44, 90, 9, 4.2f);
         // ---- home: walled yard, its gate to the working yard at the end of a palm lane
         S("home", -50, 32, 90, 30, 24, 'H');
-        S("dovecote", -32, 12, 0, 3.2f, 3.2f); S("date_palms", -30, 47.5f, 0, 7.5f, 2.5f, 'P'); S("perch", -27.5f, 19.5f, 90, 0.9f, 0.9f, 'P');
+        S("dovecote", -28.6f, 13, 0, 3.2f, 3.2f); S("date_palms", -30, 47.5f, 0, 7.5f, 2.5f, 'P'); S("perch", -27.5f, 19.5f, 90, 0.9f, 0.9f, 'P');
         // ---- outside the gate: lay-by, selling bay, stalls and boards behind it; sponsor boards at the verge
         S("market", 6.3f, 80, 0, 3.6f, 9, 'Z');
         S("market_stall", 14, 86, 270, 3.2f, 1.6f); S("stand", 14, 76, 270, 2.8f, 1.2f);

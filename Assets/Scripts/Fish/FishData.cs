@@ -116,6 +116,7 @@ public static class FishSite
     {
         var go = GameObject.Find(spotName);
         if (go != null) return Build.OnGround(go.transform.position);
+        if (FarmPlan.On && FarmPlan.Spots.TryGetValue(spotName, out var slot)) return FarmPlan.Pos(slot, Vector3.zero);   // the site plan
         Frame(out var s, out var fwd, out var right);
         return Build.OnGround(s + right * r + fwd * f);
     }

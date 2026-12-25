@@ -45,7 +45,7 @@ public class Crafting : MonoBehaviour
 
     private void Start()
     {
-        yard = FishSite.At("CraftYardSpot", -36f, -26f); yardRot = FishSite.Facing();
+        yard = FishSite.At("CraftYardSpot", -36f, -26f); yardRot = FarmPlan.Rot("craft", FishSite.Facing());
         started = true;
         Panel = new CraftPanel(transform);
         ShowStations();

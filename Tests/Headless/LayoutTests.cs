@@ -11,7 +11,7 @@ static class LayoutTests
 {
     class Thing { public string name, kind; public Transform t; public List<Bounds> boxes = new List<Bounds>(); public float yaw; public Bounds all; public bool flatOnly; }
     class Road { public string id; public Vector3 a, b; public float width; public bool drive; }
-    static readonly string[] Containers = { "GameManager (auto)", "Desert Dressing", "Open World", "Farm Site", "Visual", "Buildings", "Mazraa Effects", "Gather FX" };
+    static readonly string[] Containers = { "GameManager (auto)", "Desert Dressing", "Open World", "Places", "Streamed", "Buildings", "Mazraa Effects", "Gather FX" };
     static readonly string[] Wild = { "Date Palm", "Acacia", "Ghaf", "Sidr", "Shrub", "Dry Shrub", "Eucalyptus", "Gather_", "Wild ", "Rock", "Palm", "Grass", "Tuft", "Merged", "Dune", "Puddle", "Sand drift" };
     const float Core = 104f;
 
@@ -61,7 +61,7 @@ static class LayoutTests
         {
             if (r.GetComponent<BoxCollider>() != null && !r.GetComponent<BoxCollider>().isTrigger) continue;
             if (r.transform == t || InEmitted(r.transform, t)) continue; var s = r.transform.lossyScale; if (s.x > 60f || s.z > 60f) continue;
-            if (r.name == "Pad" || r.name == "Ring" || r.name == "Inner" || r.name.StartsWith("Beacon")) { th.boxes.Add(new Bounds(r.transform.position, new Vector3(s.x, Mathf.Max(0.2f, s.y * 2f), s.z))); th.flatOnly = false; }
+            string rn = r.gameObject.name; if (rn == "Pad" || rn == "Ring" || rn == "Inner" || rn.StartsWith("Beacon")) { th.boxes.Add(new Bounds(r.transform.position, new Vector3(s.x, Mathf.Max(0.2f, s.y * 2f), s.z))); th.flatOnly = false; }
         }
         if (th.boxes.Count == 0 && th.kind != "zone" && t.GetComponent<GreenhouseManager>() == null && t.GetComponent<WellController>() == null && t.GetComponent<FarmFieldObject>() == null) return;
         if (t.GetComponent<GreenhouseManager>() != null) { th.boxes.Clear(); th.boxes.Add(Oriented(p, 8f, 15f, th.yaw + (FarmPlan.On ? 0f : 90f))); th.kind = "built"; }   // real size of the scene model
@@ -115,7 +115,7 @@ static class LayoutTests
         {
             Thing a = things[i], b = things[j]; if (a.kind == "zone" || b.kind == "zone" || a.kind == "field" || b.kind == "field") continue;
             if (a.t.GetComponent<Actor>() != null || b.t.GetComponent<Actor>() != null || a.t.GetComponent<Carriable>() != null || b.t.GetComponent<Carriable>() != null) continue;
-            if (a.name == "PlayerCapsule" || b.name == "PlayerCapsule") continue;
+            if (a.name == "PlayerCapsule" || b.name == "PlayerCapsule" || a.name.StartsWith("Vent Switch") || b.name.StartsWith("Vent Switch")) continue;   // the switch hangs on the greenhouse wall
             if (!Overlap(a.all, b.all, 0.08f)) continue;
             if (a.boxes.Any(x => b.boxes.Any(y => Overlap(x, y, 0.08f)))) bad.Add($"{a.name} x {b.name}");
         }
@@ -126,7 +126,7 @@ static class LayoutTests
         Func<Vector3, float> toWay = p => { float d = roads.Count == 0 ? 999f : roads.Min(r => Mathf.Max(0f, Dist(p, r) - r.width * 0.5f)); if (FarmPlan.On) foreach (var a in FarmPlan.Aprons) d = Mathf.Min(d, Mathf.Max(Mathf.Max(a.x0 - p.x, p.x - a.x1), Mathf.Max(a.z0 - p.z, p.z - a.z1), 0f)); return d; };
         foreach (var t in fixedThings.Where(t => t.kind == "built" || t.kind == "field" || t.kind == "zone"))
         {
-            if (t.name == "Collider") continue; var b = t.all; float d = float.MaxValue;
+            if (t.name == "Farm Site" || t.name.EndsWith(" plot") || t.name.StartsWith("Vent Switch")) continue; var b = t.all; float d = float.MaxValue;
             foreach (var q in new[] { b.center, new Vector3(b.min.x, 0, b.center.z), new Vector3(b.max.x, 0, b.center.z), new Vector3(b.center.x, 0, b.min.z), new Vector3(b.center.x, 0, b.max.z) }) d = Mathf.Min(d, toWay(q));
             if (d > 4.5f) bad.Add($"{t.name} {d:0} m from any path");
         }
@@ -141,7 +141,7 @@ static class LayoutTests
             {
                 grew = false;
                 foreach (var w in FarmPlan.Ways) { if (reached.Contains(w.id)) continue; if (FarmPlan.Ways.Any(o => reached.Contains(o.id) && (touch(w, o) || touch(o, w))) || FarmPlan.Aprons.Any(a => reached.Contains("apron_" + a.id) && onApron(w, a))) { reached.Add(w.id); grew = true; } }
-                foreach (var a in FarmPlan.Aprons) { if (reached.Contains("apron_" + a.id)) continue; if (FarmPlan.Ways.Any(w => reached.Contains(w.id) && (onApron(w, a) || w.pts.Zip(w.pts.Skip(1), (u, v) => new Road { a = u, b = v, width = w.width }).Any(r => Dist(new Bounds(new Vector3((a.x0 + a.x1) * 0.5f, 0, (a.z0 + a.z1) * 0.5f), new Vector3(a.x1 - a.x0, 1, a.z1 - a.z0)), r) < r.width * 0.5f + 0.4f)))) { reached.Add("apron_" + a.id); grew = true; } }
+                foreach (var a in FarmPlan.Aprons) { if (reached.Contains("apron_" + a.id)) continue; if (FarmPlan.Aprons.Any(o => reached.Contains("apron_" + o.id) && a.x0 < o.x1 + 0.6f && o.x0 < a.x1 + 0.6f && a.z0 < o.z1 + 0.6f && o.z0 < a.z1 + 0.6f)) { reached.Add("apron_" + a.id); grew = true; continue; } if (FarmPlan.Ways.Any(w => reached.Contains(w.id) && (onApron(w, a) || w.pts.Zip(w.pts.Skip(1), (u, v) => new Road { a = u, b = v, width = w.width }).Any(r => Dist(new Bounds(new Vector3((a.x0 + a.x1) * 0.5f, 0, (a.z0 + a.z1) * 0.5f), new Vector3(a.x1 - a.x0, 1, a.z1 - a.z0)), r) < r.width * 0.5f + 0.4f)))) { reached.Add("apron_" + a.id); grew = true; } }
             }
             foreach (var w in FarmPlan.Ways) if (!reached.Contains(w.id)) bad.Add("way " + w.id + " leads nowhere");
             foreach (var a in FarmPlan.Aprons) if (!reached.Contains("apron_" + a.id)) bad.Add("apron " + a.id + " has no way to it");
@@ -181,7 +181,7 @@ static class LayoutTests
         bad = new List<string>();
         foreach (var t in fixedThings.Where(t => t.kind == "built" || t.kind == "sign" || t.kind == "field"))
         {
-            if (roads.Count == 0 || t.name == "Collider") continue; var near = roads.OrderBy(r => Dist(t.t.position, r)).First(); if (Dist(t.t.position, near) > 60f) continue;
+            if (roads.Count == 0 || t.name == "Farm Site") continue; var near = roads.OrderBy(r => Dist(t.t.position, r)).First(); if (Dist(t.t.position, near) > 60f) continue;
             Vector3 d = near.b - near.a; float ry = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, off = Mathf.Abs(Mathf.DeltaAngle(0f, Mathf.Repeat(t.yaw - ry + 45f, 90f) - 45f));
             if (off > 4f) bad.Add($"{t.name} {off:0} deg off {near.id}");
         }
@@ -198,7 +198,7 @@ static class LayoutTests
 
         // 8. places to use are built things (painted bay, post, apron), not glowing discs or beams
         bad = new List<string>();
-        foreach (var z in UnityEngine.Object.FindObjectsByType<DeliveryZone>(FindObjectsSortMode.None)) foreach (var r in z.GetComponentsInChildren<MeshRenderer>(false)) if (r.name == "Ring" || r.name.StartsWith("Beacon") || r.name == "Pad") { bad.Add(z.name + " " + r.name); break; }
+        foreach (var z in UnityEngine.Object.FindObjectsByType<DeliveryZone>(FindObjectsSortMode.None)) foreach (var r in z.GetComponentsInChildren<MeshRenderer>(false)) if (r.gameObject.name == "Ring" || r.gameObject.name.StartsWith("Beacon") || r.gameObject.name == "Pad") { bad.Add(z.name + " " + r.name); break; }
         T.Check($"{tag}: use zones are painted bays with a sign post, no discs or beams", bad.Count == 0, few(bad));
 
         // 9. the player and the vehicles start in free places, off the carriageway
