@@ -96,7 +96,7 @@ public class PlaceActionSpot : Interactable
         if (Def.daily && WorldClock.Instance != null) SaveData.SetInt(DayKey, WorldClock.Instance.Day);
         Uses++;
         WorldEvents.RaiseUsed(Def.place, Def.action);
-        string say = Loc.IsArabic ? ArabicSay(Def.replyAr) : Def.reply;
+        string say = Loc.IsArabic ? ArabicSay(Loc.Of(Def.replyAr)) : Def.reply;
         return string.IsNullOrEmpty(extra) ? say : say + "\n" + extra;
     }
 

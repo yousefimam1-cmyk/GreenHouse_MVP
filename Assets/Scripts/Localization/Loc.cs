@@ -5,13 +5,16 @@ using UnityEngine;
 
 public enum Language { English, Arabic }
 
+/// <summary>Which Arabic the player hears: the one of the map (Najd: Saudi, Nile Delta: Egyptian) or always the same.</summary>
+public enum ArabicDialect { FollowMap, Egyptian, Saudi }
+
 /// <summary>
 /// English/Arabic localization. English strings are the keys, so scene texts translate automatically.
 /// Arabic text is shaped (letters joined, right-to-left) and rendered with the Tajawal font.
 /// </summary>
 public static class Loc
 {
-    private const string PrefKey = "mazraa.language";
+    private const string PrefKey = "mazraa.language", DialectKey = "mazraa.dialect";
     private const string ArabicFontPath = "Fonts/Tajawal-Bold";
 
     public static event Action OnLanguageChanged;
@@ -200,29 +203,6 @@ public static class Loc
             "Animals need feed, a full water trough and a clean pen (barn door). Happy pairs have young." },
     };
 
-    private static readonly Dictionary<string, string> arabicLong = new Dictionary<string, string>
-    {
-        { "STORY_BODY",
-            "جدّك ترك لك مزرعته الصغيرة في القصيم: بيتين محميين وبئر قديم وأرض فاضية\n\n" +
-            "شغّل الماء، رجّع البيوت المحمية للحياة، احرث وازرع الحقول، ربِّ الحيوانات " +
-            "ووصّل محصولك للسوق، اتبع العلامة البرتقالية عشان تعرف المهمة الجاية\n\n" +
-            "خلّ مزرعتك أفضل مزرعة في القصيم" },
-        { "HELP_BODY",
-            "WASD - حركة    الماوس - نظر    E - تفاعل\n" +
-            "شغّل البئر ثم استخدم محطة التحكم لتحسين\n" +
-            "الري والتسميد والطاقة والمناخ\n" +
-            "الأحواض السليمة (الخضراء) تنمو - اضغط E على الحوض الناضج للحصاد\n" +
-            "Esc - إغلاق    H - مساعدة    L - عربي/إنجليزي\n" +
-            "T - بدء/إيقاف سيناريو تدريب    N - السيناريو التالي\n" +
-            "الوانيت: E ركوب/نزول، WASD قيادة، Space فرامل، R تعديل، الأخضر تحميل، الذهبي بيع\n" +
-            "المحلات فيها علف وحيوانات وترقيات، اجمع البيض والحليب والصوف من صندوق الحظيرة\n" +
-            "G - جودة الجرافيكس    P - إيقاف / لعبة جديدة\n" +
-            "الحقول: E للحرث والزراعة (اشترِ بذور) والري (البئر لازم يشتغل) والحصاد، المواسم والطقس تأثر على النمو\n" +
-            "M - أسعار السوق وعقود المشترين (العقود تدفع أكثر لما تبيع في السوق)\n" +
-            "الجرار: ارجع إلى معدّة في الساحة، Q للتركيب / الفك، V للإنزال / الرفع - سُقه فوق الحقل، Tab لتبديل المركبة، وقّف على المنطقة الخضراء للتموين\n" +
-            "الحيوانات تحتاج علف وحوض ماء مليان وحظيرة نظيفة (باب الحظيرة)، الأزواج المرتاحة تتكاثر" },
-    };
-
     private static TMP_FontAsset arabicFont;
     private static bool fontLoadFailed;
     private static readonly Dictionary<TMP_Text, TMP_FontAsset> originalFonts = new Dictionary<TMP_Text, TMP_FontAsset>();
@@ -262,10 +242,81 @@ public static class Loc
         sceneOriginals.Clear();
         excluded.Clear();
         Current = Language.English;
+        DialectChoice = ArabicDialect.FollowMap;
+        // numbers and dates look the same on every computer: 1,250 and 2026-12-25, also where Windows is set to Arabic
+        System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Threading.Thread.CurrentThread.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
     }
 
-    /// <summary>Restore the language the player chose last time.</summary>
-    public static void LoadSaved() => SetLanguage((Language)Mathf.Clamp(SaveData.GetInt(PrefKey, Application.systemLanguage == SystemLanguage.Arabic ? 1 : 0), 0, 1));   // first start: the language of the computer
+    /// <summary>Restore the language the player chose last time. First start: Arabic, in the dialect of the map.</summary>
+    public static void LoadSaved()
+    {
+        DialectChoice = (ArabicDialect)Mathf.Clamp(SaveData.GetInt(DialectKey, 0), 0, 2);
+        SetLanguage((Language)Mathf.Clamp(SaveData.GetInt(PrefKey, (int)Language.Arabic), 0, 1));
+    }
+
+    // ---- dialects
+
+    public static ArabicDialect DialectChoice { get; private set; }
+
+    /// <summary>Egyptian wording now? (false: Saudi)</summary>
+    public static bool Egyptian => DialectChoice == ArabicDialect.Egyptian || (DialectChoice == ArabicDialect.FollowMap && Regions.IsEgypt);
+
+    /// <summary>0 English, 1 Saudi, 2 Egyptian. Compare this, not IsArabic, to know whether a kept text is still right.</summary>
+    public static int Voice => !IsArabic ? 0 : Egyptian ? 2 : 1;
+
+    public static void SetDialect(ArabicDialect d)
+    {
+        DialectChoice = d;
+        SaveData.SetInt(DialectKey, (int)d);
+        SetLanguage(Language.Arabic);
+    }
+
+    /// <summary>Settings row: Arabic by map, Egyptian, Saudi, English.</summary>
+    public static void Cycle(int dir)
+    {
+        int at = (((IsArabic ? (int)DialectChoice : 3) + (dir < 0 ? -1 : 1)) % 4 + 4) % 4;
+        if (at == 3) SetLanguage(Language.English); else SetDialect((ArabicDialect)at);
+    }
+
+    /// <summary>The chosen language for the settings row (shaped).</summary>
+    public static string ChoiceName => !IsArabic ? "English" : Display(Raw(DialectChoice == ArabicDialect.Egyptian ? "Arabic: Egyptian" : DialectChoice == ArabicDialect.Saudi ? "Arabic: Saudi" : "Arabic: like the map"));
+
+    // Stored Arabic text -> its Saudi / Egyptian wording (Resources/Data/Dialect/*.txt; only texts that differ are kept)
+    private static Dictionary<string, string> saudiOf, egyptianOf;
+
+    private static void LoadDialects()
+    {
+        saudiOf = new Dictionary<string, string>(2048); egyptianOf = new Dictionary<string, string>(4096);
+        foreach (var file in DataPacks.Load("Dialect"))
+            foreach (var row in file.text.Split('\n'))
+            {
+                if (row.Length == 0 || row[0] == '#') continue;
+                string[] c = row.TrimEnd('\r').Split('\t');
+                if (c.Length != 3) continue;
+                string key = Unescape(c[0]);
+                if (c[1] != "=") saudiOf[key] = Unescape(c[1]);
+                if (c[2] != "=") egyptianOf[key] = Unescape(c[2]);
+            }
+    }
+
+    private static string Unescape(string s) => s.IndexOf('\\') < 0 ? s : s.Replace("\\n", "\n");
+
+    /// <summary>A stored Arabic text in the dialect of the player.</summary>
+    public static string Of(string arabicText)
+    {
+        if (string.IsNullOrEmpty(arabicText)) return arabicText;
+        if (saudiOf == null) LoadDialects();
+        return (Egyptian ? egyptianOf : saudiOf).TryGetValue(arabicText, out var t) ? t : arabicText;
+    }
+
+    /// <summary>The right one of a pair from the data files (nameEn / nameAr), in the dialect of the player.
+    /// egyptianText: a wording the file brings itself. Every place that reads an "...Ar" field goes through here.</summary>
+    public static string Pick(string en, string ar, string egyptianText = null)
+    {
+        if (!IsArabic) return en;
+        if (Egyptian && !string.IsNullOrEmpty(egyptianText)) return egyptianText;
+        return string.IsNullOrEmpty(ar) ? en : Of(ar);
+    }
 
     public static void SetLanguage(Language lang)
     {
@@ -301,9 +352,8 @@ public static class Loc
         if (!packsLoaded) LoadPacks();
         string text;
         if (!IsArabic) text = englishLong.TryGetValue(english, out var e) ? e : english;
-        else if (egyptian.TryGetValue(english, out var g) && Regions.CurrentId == "nile_delta") text = g;   // the Delta speaks Egyptian
-        else if (arabicLong.TryGetValue(english, out var l)) text = l;
-        else text = arabic.TryGetValue(english, out var a) ? a : english;
+        else if (Egyptian && egyptian.TryGetValue(english, out var g)) text = g;
+        else text = arabic.TryGetValue(english, out var a) ? Of(a) : english;
         return MapCurrency(text);
     }
 
@@ -326,7 +376,7 @@ public static class Loc
     public static string T(string english, params object[] args) => Display(string.Format(Raw(english), args));
 
     /// <summary>Shape already-translated text for display when Arabic is active.</summary>
-    public static string Display(string text) => IsArabic ? ArabicShaper.Shape(text) : text;
+    public static string Display(string text) => IsArabic ? ArabicShaper.Shape(ArabicCount.Fix(text)) : text;
 
     public static bool HasTranslation(string english) => english != null && arabic.ContainsKey(english.Trim());
 
@@ -402,5 +452,5 @@ public static class Loc
     }
 
     /// <summary>Crop name in the current language (unshaped).</summary>
-    public static string CropName(CropProfile p) => p == null ? "" : (IsArabic && !string.IsNullOrEmpty(p.nameAr) ? p.nameAr : p.nameEn);
+    public static string CropName(CropProfile p) => p == null ? "" : Pick(p.nameEn, p.nameAr);
 }

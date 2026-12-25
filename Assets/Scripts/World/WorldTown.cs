@@ -1097,6 +1097,7 @@ public static class WorldTown
         var go = new GameObject("Sign " + en);
         go.transform.SetParent(parent, false);
         go.transform.SetPositionAndRotation(pos, rot * Quaternion.Euler(0f, 180f, 0f));   // TMP faces -z
+        TMPro.TextMeshPro tEn = null, tAr = null;
         foreach (bool arabic in new[] { false, true })
         {
             var tgo = new GameObject(arabic ? "AR" : "EN");
@@ -1111,10 +1112,11 @@ public static class WorldTown
             {
                 var f = Loc.ArabicFont;
                 if (f != null) t.font = f;
-                t.text = ArabicShaper.Shape(ar);
+                tAr = t;
             }
-            else t.text = en;
+            else { t.text = en; tEn = t; }
             Loc.ExcludeFromScene(t);
         }
+        TwoLanguageSign.On(go, tEn, tAr, () => Loc.Of(ar), new Vector3(0f, -0.02f, 0f));
     }
 }

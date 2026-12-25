@@ -86,8 +86,8 @@ public static class FishRules
 
     public static float Window(FishFile f, FishRod rod) => (f != null ? f.baseWindow : 1.3f) + (rod != null ? rod.windowBonus : 0f);
 
-    public static string Name(FishSpecies s) => s == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(s.nameAr) ? s.nameAr : s.nameEn);
-    public static string Name(string en, string ar) => Loc.IsArabic && !string.IsNullOrEmpty(ar) ? ar : en;
+    public static string Name(FishSpecies s) => s == null ? "" : Loc.Pick(s.nameEn, s.nameAr);
+    public static string Name(string en, string ar) => Loc.Pick(en, ar);
 }
 
 /// <summary>Translation helpers for this feature (keys and Arabic live in Resources/Data/Loc/10_fish.json).</summary>

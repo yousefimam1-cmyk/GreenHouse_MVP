@@ -39,7 +39,7 @@ public static class WorldBark
             Loc.ExcludeFromScene(text); bubble.AddComponent<Billboard>().keepText = true; bubble.AddComponent<BarkTimer>();
         }
         bubble.transform.SetParent(who, false); bubble.transform.localPosition = new Vector3(0f, 2.15f, 0f);
-        if (Loc.IsArabic) { var f = Loc.ArabicFont; if (f != null) text.font = f; ArabicAutoWrap.Ensure(text); text.text = ArabicShaper.Shape(line.ar); } else text.text = line.en;
+        if (Loc.IsArabic) { var f = Loc.ArabicFont; if (f != null) text.font = f; ArabicAutoWrap.Ensure(text); text.text = Loc.Display(Loc.Of(line.ar)); } else text.text = line.en;
         bubble.SetActive(true);
     }
     /// <summary>Is the current line over?</summary>

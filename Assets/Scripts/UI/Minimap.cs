@@ -532,7 +532,7 @@ public class Minimap : MonoBehaviour
                 }
                 var t = names[used++];
                 Loc.ApplyFont(t);
-                t.text = Loc.Display(Loc.IsArabic && !string.IsNullOrEmpty(p.nameAr) ? p.nameAr : p.nameEn);
+                t.text = Loc.Display(Loc.Pick(p.nameEn, p.nameAr));
                 t.rectTransform.anchoredPosition = at;
                 t.gameObject.SetActive(true);
             }

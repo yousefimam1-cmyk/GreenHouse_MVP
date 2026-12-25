@@ -284,7 +284,7 @@ public class WorldMap : MonoBehaviour
         {
             var p = list[i];
             bool land = p.kind == PoiKind.Land, known = w.Known(p), seen = w.Seen(p);
-            string name = known ? Loc.IsArabic && !string.IsNullOrEmpty(p.nameAr) ? p.nameAr : Loc.Raw(p.nameEn) : Loc.Raw("Unknown place");
+            string name = known ? Loc.Pick(Loc.Raw(p.nameEn) , p.nameAr): Loc.Raw("Unknown place");
             string state;
             if (land) state = WorldLand.Instance != null && WorldLand.Instance.Owned(p.parcel) ? Loc.Raw("owned") : Loc.Raw("for sale") + " " + p.parcel.price.ToString("N0");
             else state = seen ? Loc.Raw("fast travel") + " " + Fee(p, anchor != null ? anchor.position : p.arrival).ToString("N0") : Loc.Raw("not visited");

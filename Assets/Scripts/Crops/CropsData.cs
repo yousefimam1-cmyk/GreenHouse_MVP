@@ -88,7 +88,7 @@ public static class CropsData
     public static bool Has(string[] list, string v) { if (list == null) return false; foreach (var x in list) if (x == v) return true; return false; }
 
     /// <summary>Pick the English or Arabic name (unshaped).</summary>
-    public static string Name(string en, string ar) => Loc.IsArabic && !string.IsNullOrEmpty(ar) ? ar : (en ?? "");
+    public static string Name(string en, string ar) => Loc.Pick((en ?? ""), ar);
     public static string Name(TreeDef t) => t == null ? "" : Name(t.nameEn, t.nameAr);
     public static string Name(PestDef p) => p == null ? "" : Name(p.nameEn, p.nameAr);
     public static string Name(CureDef c) => c == null ? "" : Name(c.nameEn, c.nameAr);

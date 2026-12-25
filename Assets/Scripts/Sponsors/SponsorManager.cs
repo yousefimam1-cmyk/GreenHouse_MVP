@@ -59,9 +59,9 @@ public class SponsorManager : MonoBehaviour
     }
 
     public SponsorBrand Brand(string id) => Brands.Find(b => b.id == id);
-    public string BrandName(string id) { var b = Brand(id); return b == null ? id : (Loc.IsArabic && !string.IsNullOrEmpty(b.nameAr) ? b.nameAr : b.nameEn); }
-    public static string Tagline(SponsorBrand b) => b == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(b.taglineAr) ? b.taglineAr : b.taglineEn);
-    public static string ProductName(SponsorProduct p) => p == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(p.nameAr) ? p.nameAr : p.nameEn);
+    public string BrandName(string id) { var b = Brand(id); return b == null ? id : Loc.Pick(b.nameEn, b.nameAr); }
+    public static string Tagline(SponsorBrand b) => b == null ? "" : Loc.Pick(b.taglineEn, b.taglineAr);
+    public static string ProductName(SponsorProduct p) => p == null ? "" : Loc.Pick(p.nameEn, p.nameAr);
     public bool Owns(string productId) => SaveData.GetInt("mazraa.sponsor.own." + productId, 0) > 0;
 
     // ---------------- shop ----------------

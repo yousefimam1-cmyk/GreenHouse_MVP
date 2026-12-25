@@ -74,7 +74,7 @@ public class StoryManager : MonoBehaviour
     private readonly List<StoryFile> files = new List<StoryFile>();
     private GameObject holder, beacon, animal; private readonly List<GameObject> gifts = new List<GameObject>();
     private StoryStep setFor; private bool ready, called, talking, answered; private int pressed, page, pick; private string[] pages; private float timer = 3f; private string hud;
-    private static readonly Func<string> Line = () => Instance != null && Instance.shownAr == Loc.IsArabic ? Instance.hud : null;
+    private static readonly Func<string> Line = () => Instance != null && Instance.shownVoice == Loc.Voice ? Instance.hud : null;
 
     private void Awake()
     {
@@ -91,7 +91,7 @@ public class StoryManager : MonoBehaviour
     private void OnDestroy() { if (Instance != this) return; Instance = null; HudLines.Status.Remove(Line); MarketManager.PriceMultipliers.Remove(Thanks); }
 
     private static float Thanks(string good) => 1f + Mathf.Min(10, SaveData.GetInt(K + "price", 0)) * 0.01f;
-    private static string T(string en, string ar) => Loc.IsArabic && !string.IsNullOrEmpty(ar) ? ar : en ?? "";
+    private static string T(string en, string ar) => Loc.Pick(en ?? "", ar);
 
     private void Select()
     {
@@ -519,7 +519,7 @@ public class StoryManager : MonoBehaviour
         if (s == null) { hud = null; if (ready) ClearStep(); return; }
         ChapterCard();
         if (s.when == "night" && !Dark && ready && !called) ClearStep();   // the sun came up: it waits for the next evening
-        if (s.when == "night" && !Dark && !ready) { shownAr = Loc.IsArabic; hud = Loc.Display(T(s.textEn, s.textAr) + "  (" + Loc.Raw("after 18:00") + ")"); return; }
+        if (s.when == "night" && !Dark && !ready) { shownVoice = Loc.Voice; hud = Loc.Display(T(s.textEn, s.textAr) + "  (" + Loc.Raw("after 18:00") + ")"); return; }
         if (ready && setFor != s) ClearStep();   // another job came first
         if (!ready) SetUp(s);
         float d = Flat(Here, Target);
@@ -535,12 +535,12 @@ public class StoryManager : MonoBehaviour
         Hud(s, d);
     }
 
-    private int shownM = -1, shownT = -1; private StoryStep shownStep; private bool shownCalled, shownAr;
+    private int shownM = -1, shownT = -1; private StoryStep shownStep; private bool shownCalled; private int shownVoice = -1;
     private void Hud(StoryStep s, float d)
     {
         int m = Mathf.RoundToInt(d / 5f) * 5, t = TimeLeft > 0f ? Mathf.CeilToInt(TimeLeft) : -1;
-        if (hud != null && m == shownM && t == shownT && s == shownStep && called == shownCalled && shownAr == Loc.IsArabic) return;
-        shownM = m; shownT = t; shownStep = s; shownCalled = called; shownAr = Loc.IsArabic;
+        if (hud != null && m == shownM && t == shownT && s == shownStep && called == shownCalled && shownVoice == Loc.Voice) return;
+        shownM = m; shownT = t; shownStep = s; shownCalled = called; shownVoice = Loc.Voice;
         string text = called ? Loc.Raw("Lead it home to the pen") : T(s.textEn, s.textAr);
         hud = Loc.Display(text + "  " + m + " " + Loc.Raw("m") + (t >= 0 ? "  " + t / 60 + ":" + (t % 60).ToString("00") : ""));
     }

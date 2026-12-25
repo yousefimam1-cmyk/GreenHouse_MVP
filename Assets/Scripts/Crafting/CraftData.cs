@@ -94,7 +94,7 @@ public static class CraftData
     public static CraftBuff Buff(string id) => Array.Find(Buffs, b => b.id == id);
 
     /// <summary>Unshaped name in the player's language and the map's dialect (use inside Loc.Display).</summary>
-    public static string Pick(string en, string ar, string eg) => !Loc.IsArabic ? en : Regions.IsEgypt && !string.IsNullOrEmpty(eg) ? eg : string.IsNullOrEmpty(ar) ? en : ar;
+    public static string Pick(string en, string ar, string eg) => Loc.Pick(en, ar, eg);
     /// <summary>Unshaped name of a craft item or a farm storage good.</summary>
     public static string Name(string id)
     {

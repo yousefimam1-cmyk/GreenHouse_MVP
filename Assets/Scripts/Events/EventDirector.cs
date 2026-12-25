@@ -448,7 +448,7 @@ public class EventDirector : MonoBehaviour
         return "<color=#FFB347>" + Loc.Display(s) + "</color>";
     }
 
-    private static string Txt(string en, string ar) => Loc.IsArabic && !string.IsNullOrEmpty(ar) ? ar : (en ?? "");
+    private static string Txt(string en, string ar) => Loc.Pick((en ?? ""), ar);
 
     private void OnNewGame()
     {

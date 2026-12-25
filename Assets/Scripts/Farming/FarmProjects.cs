@@ -59,7 +59,7 @@ public class FarmProjects : MonoBehaviour
         foreach (var e in entries) ShopCatalog.Entries.Remove(e);
     }
 
-    private static string Text(string en, string ar) => Loc.IsArabic && !string.IsNullOrEmpty(ar) ? ar : en;
+    private static string Text(string en, string ar) => Loc.Pick(en, ar);
 
     private ShopEntry Entry(ProjectDef d) => new ShopEntry
     {

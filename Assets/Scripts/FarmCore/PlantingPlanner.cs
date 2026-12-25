@@ -93,7 +93,7 @@ public static class PlantingPlanner
         }
     }
 
-    private static string Pick(string en, string ar) => Loc.IsArabic && !string.IsNullOrEmpty(ar) ? ar : en;
+    private static string Pick(string en, string ar) => Loc.Pick(en, ar);
 
     // ------------------------------------------------------------------ pure scoring
 

@@ -397,12 +397,12 @@ public class EconomyManager : MonoBehaviour
         SaveData.Save();
     }
 
-    public static string GoodName(GoodDef g) => g == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(g.nameAr) ? g.nameAr : g.nameEn);
-    public static string Unit(GoodDef g) => g == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(g.unitAr) ? g.unitAr : g.unitEn);
-    public static string AnimalName(AnimalDef a) => a == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(a.nameAr) ? a.nameAr : a.nameEn);
+    public static string GoodName(GoodDef g) => g == null ? "" : Loc.Pick(g.nameEn, g.nameAr);
+    public static string Unit(GoodDef g) => g == null ? "" : Loc.Pick(g.unitEn, g.unitAr);
+    public static string AnimalName(AnimalDef a) => a == null ? "" : Loc.Pick(a.nameEn, a.nameAr);
 }
 
 public static class FieldCropText
 {
-    public static string Name(FieldCropDef c) => c == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(c.nameAr) ? c.nameAr : c.nameEn);
+    public static string Name(FieldCropDef c) => c == null ? "" : Loc.Pick(c.nameEn, c.nameAr);
 }

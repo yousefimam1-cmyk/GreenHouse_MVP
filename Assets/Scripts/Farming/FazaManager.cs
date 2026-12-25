@@ -42,7 +42,7 @@ public class FazaManager : MonoBehaviour
     private static readonly Func<string> Line = () => Instance != null ? Instance.hud : null;
 
     private static WorldClock Clock => WorldClock.Instance;
-    private static string T(string en, string ar) => Loc.IsArabic && !string.IsNullOrEmpty(ar) ? ar : en;
+    private static string T(string en, string ar) => Loc.Pick(en, ar);
 
     private void Awake()
     {

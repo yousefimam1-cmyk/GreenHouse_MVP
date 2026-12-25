@@ -111,10 +111,10 @@ public class CampaignManager : MonoBehaviour
 
     public int CurrentChapter => MissionManager.Instance != null ? ChapterOfMission(Mathf.Min(MissionManager.Instance.Index, Mathf.Max(0, MissionManager.Instance.Missions.Length - 1))) : 0;
 
-    public static string Title(CampaignChapter c) => c == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(c.titleAr) ? c.titleAr : c.titleEn);
-    public static string Intro(CampaignChapter c) => c == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(c.introAr) ? c.introAr : c.introEn);
-    public static string Outro(CampaignChapter c) => c == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(c.outroAr) ? c.outroAr : c.outroEn);
-    public string Narrator => file == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(file.narratorAr) ? file.narratorAr : file.narratorEn);
+    public static string Title(CampaignChapter c) => c == null ? "" : Loc.Pick(c.titleEn, c.titleAr);
+    public static string Intro(CampaignChapter c) => c == null ? "" : Loc.Pick(c.introEn, c.introAr);
+    public static string Outro(CampaignChapter c) => c == null ? "" : Loc.Pick(c.outroEn, c.outroAr);
+    public string Narrator => file == null ? "" : Loc.Pick(file.narratorEn, file.narratorAr);
 
     // ------------------------------------------------------------------ events
 

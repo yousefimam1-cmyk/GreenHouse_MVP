@@ -336,7 +336,7 @@ public class ShopUI : MonoBehaviour
     private string Name(string id)
     {
         var eco = EconomyManager.Instance;
-        if (id == "feed") return Loc.IsArabic ? eco.Data.feed.nameAr : eco.Data.feed.nameEn;
+        if (id == "feed") return Loc.Pick(eco.Data.feed.nameEn, eco.Data.feed.nameAr);
         if (id == "capacity") return Loc.Raw("Bigger truck bed");
         if (id == "growth") return Loc.Raw("Faster growth");
         if (id.StartsWith("seed_")) return Loc.Raw("Seeds") + ": " + FieldCropText.Name(eco.FieldCrop(id.Substring(5)));

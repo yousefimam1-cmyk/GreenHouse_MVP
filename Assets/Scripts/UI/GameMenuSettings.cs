@@ -68,7 +68,7 @@ public partial class GameMenu
             var tab = t;
             rows.Add(MenuRow.Button(() => UiText.T(SettingsTabNames[(int)tab]), () => OpenTab(tab)));
         }
-        rows.Add(MenuRow.Setting(() => UiText.T("Language"), () => Loc.IsArabic ? Loc.Display("العربية") : "English", d => Loc.Toggle()));
+        rows.Add(MenuRow.Setting(() => UiText.T("Language"), () => Loc.ChoiceName, d => Loc.Cycle(d)));
         rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
         return rows;
     }

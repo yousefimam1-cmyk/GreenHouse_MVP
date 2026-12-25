@@ -21,7 +21,7 @@ public class PartDef
     [NonSerialized] public int index;
     [NonSerialized] public List<KeyValuePair<string, int>>[] costs;
     public bool Tiered => costs != null && costs.Length > 1;
-    public string Name => Loc.IsArabic && !string.IsNullOrEmpty(nameAr) ? nameAr : nameEn;
+    public string Name => Loc.Pick(nameEn, nameAr);
 }
 
 [Serializable]
@@ -93,8 +93,8 @@ public static class BuildData
     public static PartDef Find(string id) { Load(); return id != null && byId.TryGetValue(id, out var p) ? p : null; }
     public static List<KeyValuePair<string, int>> Cost(PartDef d, int tier) => d.costs[Mathf.Clamp(tier, 0, d.costs.Length - 1)];
     public static BuildItemDef Item(string id) { foreach (var i in File.items) if (i.id == id) return i; return null; }
-    public static string ItemName(string id) { var i = Item(id); return i == null ? id : Loc.IsArabic && !string.IsNullOrEmpty(i.nameAr) ? i.nameAr : i.nameEn; }
-    public static string TierName(int t) { var n = Loc.IsArabic ? File.tiersAr : File.tiersEn; return n != null && t >= 0 && t < n.Length ? n[t] : ""; }
+    public static string ItemName(string id) { var i = Item(id); return i == null ? id : Loc.Pick(i.nameEn, i.nameAr); }
+    public static string TierName(int t) { var n = Loc.IsArabic ? File.tiersAr : File.tiersEn; return n != null && t >= 0 && t < n.Length ? Loc.Of(n[t]) : ""; }
     public static int MaxSpan(int tier) => File.span[Mathf.Clamp(tier, 0, Tiers - 1)];
 
     /// <summary>What a list of materials costs in riyals when there is no crafting storage to take them from.</summary>
