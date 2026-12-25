@@ -15,11 +15,11 @@ public partial class SladePlaytest
         return s / 192f * 255f;
     }
 
-    private bool cycleWalk;
+    private bool cycleWalk, mapBefore;
     /// <summary>Pictures right after a pause in drawing (that is when the black ones came), with parts switched off in turn.</summary>
     private IEnumerator FxBlackBody()
     {
-        var names = new[] { "all effects", "all effects + stop NaN", "no effects", "no water", "no particles" };
+        var names = new[] { "all effects", "all effects + stop NaN", "no effects", "no minimap camera", "no clouds" };
         var black = new int[names.Length]; var white = new int[names.Length]; var seen = new int[names.Length];
         var cam = Camera.main; var hd = cam.GetComponent<HDAdditionalCameraData>(); var fx = WeatherFX.Instance;
         var water = new List<Renderer>(); foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)) if (r.sharedMaterial != null && r.sharedMaterial.shader != null && r.sharedMaterial.shader.name == "Mazraa/Water") water.Add(r);
@@ -30,26 +30,29 @@ public partial class SladePlaytest
         {
             int k = cycle % names.Length;
             Fast(); hd.stopNaNs = k == 1; cycleWalk = cycle % 2 == 0; fx.gameObject.SetActive(true);
-            foreach (Transform c in fx.transform) if (c.name == "Mazraa Effects") c.gameObject.SetActive(k != 2 && k != 4);
-            fx.enabled = k != 2; FarmFx.Instance.enabled = k != 2; foreach (var w in water) if (w != null) w.enabled = k != 2 && k != 3;
+            foreach (Transform c in fx.transform) if (c.name == "Mazraa Effects") c.gameObject.SetActive(k != 2);
+            fx.enabled = k != 2; FarmFx.Instance.enabled = k != 2; foreach (var w in water) if (w != null) w.enabled = k != 2;
+            var mini = Minimap.Instance; if (mini != null) { mini.enabled = k != 3; if (k == 3 && mini.MapCamera != null) mini.MapCamera.enabled = false; }
+            if (HdrpLook.Instance != null && HdrpLook.Instance.Environment != null && HdrpLook.Instance.Environment.sharedProfile.TryGet<VolumetricClouds>(out var cl)) cl.active = k != 4;
             Vector3 look = Body.position + Quaternion.Euler(0f, (cycle * 37f + shift), 0f) * new Vector3(0f, 1.2f, 12f); yield return Aim(() => look, 3f, 20); yield return Frames(20);
             Pace(1f / 60f, 1);
             Hold(Key.W, cycleWalk);   // half of the cycles walk: footstep dust, bobbing camera
-            for (int f = 0; f < 24; f++)
+            for (int f = 0; f < 10; f++)
             {
+                bool map = Minimap.Instance != null && Minimap.Instance.MapCamera != null && Minimap.Instance.MapCamera.enabled;
                 yield return new WaitForEndOfFrame();
                 var t = ScreenCapture.CaptureScreenshotAsTexture(); float m = Middle(t); seen[k]++;
                 if (m < 5f || m > 250f)
                 {
                     if (m < 5f) black[k]++; else white[k]++;
-                    Note((m < 5f ? "BLACK" : "WHITE") + " picture: cycle " + cycle + " (" + names[k] + "), frame " + f + " after the pause, guard " + (HdrpLook.Instance != null ? HdrpLook.Instance.AppliedExposureEV.ToString("F2") : "?") + " EV, haze " + fx.Model.Haze.ToString("F2") + ", motes " + MazraaFx.Live(FxKind.Mote) + ", dust " + MazraaFx.Live(FxKind.Dust));
+                    Note((m < 5f ? "BLACK" : "WHITE") + " picture: cycle " + cycle + " (" + names[k] + "), frame " + f + " after the pause, minimap drawn now " + map + ", one before " + mapBefore + ", ambient " + RenderSettings.ambientProbe[0, 0].ToString("F3") + ", exposure " + (HdrpLook.Instance != null ? HdrpLook.Instance.AppliedExposureEV.ToString("F2") : "?") + " EV, haze " + fx.Model.Haze.ToString("F2") + ", motes " + MazraaFx.Live(FxKind.Mote) + ", dust " + MazraaFx.Live(FxKind.Dust));
                     if (black[k] + white[k] <= 2) System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, "bad_" + k + "_" + cycle + "_" + f + ".jpg"), t.EncodeToJPG(80));
                 }
-                Destroy(t);
+                Destroy(t); mapBefore = map;
             }
             Hold(Key.W, false);
         }
-        Fast();
+        Fast(); if (Minimap.Instance != null) Minimap.Instance.enabled = true;
         for (int k = 0; k < names.Length; k++) Note(names[k] + ": " + black[k] + " black, " + white[k] + " white of " + seen[k]);
     }
 
