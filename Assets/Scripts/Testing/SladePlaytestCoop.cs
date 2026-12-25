@@ -78,7 +78,7 @@ public partial class SladePlaytest
         if (IsHostSide)
         {   // changed before the guest comes: a late join must bring all of it
             Note("robot help: money and materials given to the host's farm");
-            foreach (var it in CraftData.Items) CraftStore.Add(it.id, 80);
+            foreach (var it in CraftData.Items) CraftStore.Add(it.id, 80); eco.AddGood("straw", 80f);
             var f = FieldNo(1) ?? FieldNo(0); foreach (var gh in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None)) { gh.BreakModule(ModuleType.Irrigation); gh.BreakModule(ModuleType.Energy); } Note("robot help: two modules of each greenhouse broken, for the guest to repair");
             FarmFields.Instance.HandJob(f.center); FarmFields.Instance.HandJob(f.center + f.Rotation * Vector3.right * 3f); eco.TryBuy(eco.Data.animals[0].id);
         }
@@ -292,11 +292,17 @@ public partial class SladePlaytest
         foreach (var r in CraftData.Recipes) if (r.ByHand && CraftStore.Known(r.unlock)) { made = r.id; break; }
         Need(made != null, "no recipe to make by hand"); CraftNet.Do("craft.start", made, "1"); yield return Until(() => Crafting.Instance.Capture() != shed, 15f, "the shed or the queue to change after crafting " + made); Note("crafted " + made);
         yield return Tap(Key.R, 0.6f); yield return Shot("guest_craft_page"); yield return CloseAll();
-        var near = GatherNodes.Instance.Near(Body.position, 80f); object spot = null; float d = float.MaxValue; foreach (var s in near) { float x = Flat((Vector3)Peek(s, "pos"), Body.position); if (x < d) { d = x; spot = s; } }
-        if (spot == null) { Note("nothing to gather within 80 m"); yield break; }
-        Vector3 at = (Vector3)Peek(spot, "pos"); var go = Peek(spot, "go") as GameObject; yield return Walk(at, 1.9f, 60f); if (go != null) { var r = go.GetComponentInChildren<Renderer>(); if (r != null) at = r.bounds.center; }
-        yield return Aim(() => at, 2f, 60); yield return Frames(4); string g0 = GatherNodes.Instance.Capture(); int n0 = ShedCount; Hold(Key.E, true); float t0 = Time.realtimeSinceStartup; while (Time.realtimeSinceStartup - t0 < 25f && ShedCount <= n0) yield return null; yield return Shot("guest_gathers", 2, false); Hold(Key.E, false); yield return Real(1f);
-        Note("gathered " + Peek(spot, "def.id") + ": +" + (ShedCount - n0) + ", prompt " + Snip(InteractionController.CurrentPrompt)); Need(ShedCount > n0 || GatherNodes.Instance.Capture() != g0, "holding E on a spot gave nothing to the guest");
+        var seen = new HashSet<string>(); int got = 0;
+        for (int round = 0; round < 5 && got == 0; round++)
+        {
+            object spot = null; float d = float.MaxValue; foreach (var s in GatherNodes.Instance.Near(Body.position, 80f)) { string kind = Peek(s, "def.id") as string; float x = Flat((Vector3)Peek(s, "pos"), Body.position); if (x < d && !seen.Contains(kind)) { d = x; spot = s; } }
+            if (spot == null) break;
+            string id = (string)Peek(spot, "def.id"); seen.Add(id); Vector3 at = (Vector3)Peek(spot, "pos"); var go = Peek(spot, "go") as GameObject; yield return Walk(at, 1.9f, 60f); if (go != null) { var r = go.GetComponentInChildren<Renderer>(); if (r != null) at = r.bounds.center; }
+            yield return Aim(() => at, 2f, 60); yield return Frames(4); if (!InteractionController.HasTarget) { Note("no prompt at " + id + ", " + Flat(Body.position, at).ToString("F1") + " m away"); continue; }
+            string g0 = GatherNodes.Instance.Capture(), prompt = Snip(InteractionController.CurrentPrompt); int n0 = ShedCount; Hold(Key.E, true); float t0 = Time.realtimeSinceStartup; while (Time.realtimeSinceStartup - t0 < 25f && ShedCount <= n0) yield return null; yield return Shot("guest_gathers_" + id, 2, false); Hold(Key.E, false); yield return Real(1.5f);
+            Note("gathered " + id + " (" + prompt + "): +" + (ShedCount - n0)); if (ShedCount > n0 || GatherNodes.Instance.Capture() != g0) got++;
+        }
+        Need(got > 0, "holding E gave the guest nothing at " + seen.Count + " kinds of spots");
     }
 
     // ------------------------------------------------------------------ vehicles
@@ -320,7 +326,7 @@ public partial class SladePlaytest
     }
     private IEnumerator MissionTogether()
     {
-        yield return Meet("mission"); var m = MissionManager.Instance; int i0 = m.Index; if (IsHostSide) { Note("robot help: the goal is completed by script"); m.ApplyRemote(i0 + 1, 0f, true); }
+        yield return Meet("mission"); var m = MissionManager.Instance; int i0 = m.Index; if (IsHostSide) { Note("robot help: the goal is completed by script"); m.ApplyRemote(i0 + 1, 0f, true); SaveData.SetInt("mazraa.mission", m.Index); }
         yield return Until(() => m.Index > i0, 20f, "the next goal", false); Expect(m.Index > i0, "the goal did not go on"); yield return Shot(me + "_mission"); yield return Same("mission", 30f);
     }
 

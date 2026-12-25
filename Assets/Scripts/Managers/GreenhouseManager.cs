@@ -49,11 +49,17 @@ public class GreenhouseManager : MonoBehaviour
             RandomizeModules();
         else
             OptimizeAllModules();
+        // an untuned greenhouse keeps the values it started with (every load rolled new ones: a broken bed was fine after loading, or the other way round)
+        string was = SaveData.GetString(ValuesKey, "");
+        if (randomizeModules) { if (was.Length > 0) SetModules(was); else StoreModules(); }
         // modules the player tuned stay tuned after a restart
         foreach (ModuleType t in System.Enum.GetValues(typeof(ModuleType))) if (SaveData.GetInt(TunedKey(t), 0) == 1) SetOptimized(t);
         RefreshCurrentState();
         CalculateCropbeds();
     }
+
+    private string ValuesKey => "mazraa.gh." + name + ".values";
+    private void StoreModules() { SaveData.SetString(ValuesKey, CaptureModules()); SaveData.Save(); }
 
     private string TunedKey(ModuleType t) => "mazraa.gh." + name + "." + t;
 
@@ -65,6 +71,7 @@ public class GreenhouseManager : MonoBehaviour
     {
         foreach (ModuleType t in System.Enum.GetValues(typeof(ModuleType))) SaveData.DeleteKey(TunedKey(t));
         ResetModules(randomizeModules);
+        if (randomizeModules) StoreModules();
     }
 
     /// <summary>
@@ -171,6 +178,13 @@ public class GreenhouseManager : MonoBehaviour
     public void ApplyModules(string text)
     {
         if (string.IsNullOrEmpty(text) || text == CaptureModules()) return;
+        SetModules(text);
+        RefreshCurrentState();
+        CalculateCropbeds();
+    }
+
+    private void SetModules(string text)
+    {
         var p = text.Split('/'); int i = 0;
         foreach (var type in RequiredModules)
         {
@@ -178,8 +192,6 @@ public class GreenhouseManager : MonoBehaviour
             if (m == null || v.Length != 6) continue;
             m.water = NetText.PF(v[0]); m.nutrient = NetText.PF(v[1]); m.energy = NetText.PF(v[2]); m.climate = NetText.PF(v[3]); m.health = NetText.PF(v[4]); m.yieldProjection = NetText.PF(v[5]);
         }
-        RefreshCurrentState();
-        CalculateCropbeds();
     }
 
     /// <summary>Simulate a failure: the module's main value drops to 0.</summary>
@@ -196,6 +208,7 @@ public class GreenhouseManager : MonoBehaviour
         }
         RefreshCurrentState();
         CalculateCropbeds();
+        if (randomizeModules) StoreModules();
     }
 
     public void OptimizeModule(ModuleType moduleType, bool invokeAction = true)
