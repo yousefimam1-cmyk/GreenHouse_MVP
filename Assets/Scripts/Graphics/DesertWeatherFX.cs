@@ -154,7 +154,7 @@ public class DesertWeatherFX : MonoBehaviour
 
         // Humid river haze: thick at dawn over the canals, thin by noon (0 in the desert).
         float morning = clock != null ? 1f - Mathf.Clamp01(clock.DayProgress / 0.2f) : 0f;
-        Humidity01 = Mathf.Clamp01(look.humidity * (0.35f + 0.65f * morning) * (w == Weather.Rain || w == Weather.Cloudy ? 1.3f : 1f));
+        Humidity01 = Mathf.Clamp01(look.humidity * (0.05f + 0.95f * morning) * (w == Weather.Rain || w == Weather.Cloudy ? 1.3f : 1f));
 
         UpdateDust(w, look);
         UpdateFog(day, look);

@@ -263,6 +263,12 @@ public class HdrpLook : MonoBehaviour
         if (LightmapSettings.lightmaps != null && LightmapSettings.lightmaps.Length > 0) LightmapSettings.lightmaps = new LightmapData[0];
     }
 
+    /// <summary>Pictures drawn in a row with a believable sky light. The loading screen stays up until there are a few (SkyReady):
+    /// the first pictures of a session are lit by HDRP's own default sky and were flat grey-white on the title.</summary>
+    public int GoodFrames { get; private set; }
+    public static bool SkyReady => Instance == null || !Rp.IsHdrp || Instance.GoodFrames >= 6;
+    /// <summary>A new picture is coming up behind the loading screen (start, scene load): count again.</summary>
+    public static void WaitForSky() { if (Instance != null) Instance.GoodFrames = 0; }
     /// <summary>Times the ambient guard had to act (tests, diagnostics).</summary>
     public int AmbientHeals { get; private set; }
     /// <summary>Times the ambient probe read zero under a bright sky (diagnostics).</summary>
@@ -295,7 +301,9 @@ public class HdrpLook : MonoBehaviour
         bool dead = l0 < sky * 0.02f && sky > 0.01f;
         if (!dead) lowHeals = 0;
         if (dead && lowHeals < 3) { lowHeals++; AmbientDead++; }   // counted only: switching the volume off here showed HDRP's defaults for 2 frames (a suspect for the single black frames)
-        if (!AmbientIsBroken(l0, sky)) return;
+        bool drawn = OnDemandRendering.willCurrentFrameRender;
+        if (!AmbientIsBroken(l0, sky)) { if (!drawn) return; GoodFrames = dead && lowHeals < 3 ? 0 : GoodFrames + 1; return; }
+        GoodFrames = 0;
         Environment.enabled = false; reEnableIn = 2; AmbientHeals++;
         Debug.LogWarning("[HdrpLook] ambient probe " + l0.ToString("F1") + " for a sky of " + sky.ToString("F2") + ": environment volume re-registered (" + AmbientHeals + ")");
     }

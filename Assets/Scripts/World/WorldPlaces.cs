@@ -874,6 +874,7 @@ public static partial class WorldPlaces
     }
     private static void Banana(Ctx c, float x, float z)
     {
+        if (c.Model(c.R < 0.5f ? "m:Trees/Banana_1" : "m:Trees/Banana_2", x, z, c.R * 360f)) return;   // our own model; the cone with leaves only without it
         float h = 2.2f + c.R * 1f; c.m.Cone(V(x, 0, z), 0.16f, h, 7, Dye(LookMat.Bark, 0.4f, 0.42f, 0.22f), 0.1f); var leaf = Dye(LookMat.Grass, 0.26f, 0.45f, 0.14f); float y0 = c.R * 360f;
         for (int i = 0; i < 7; i++) { var q = Y(y0 + i * 51f); Vector3 o = V(x, h, z), a = o + q * V(0, 0.6f, 0.9f), b = o + q * V(0, 0.15f, 2f); foreach (float s in new[] { -0.32f, 0.32f }) { Vector3 e = a + q * V(s, -0.1f, 0); if (s < 0) { c.m.AddTri(leaf, o, e, a); c.m.AddTri(leaf, a, e, b); c.m.AddTri(leaf, a, e, o); c.m.AddTri(leaf, b, e, a); } else { c.m.AddTri(leaf, o, a, e); c.m.AddTri(leaf, a, b, e); c.m.AddTri(leaf, e, a, o); c.m.AddTri(leaf, e, b, a); } } }
     }
@@ -1099,6 +1100,8 @@ public static partial class WorldPlaces
 
     // ------------------------------------------------------------------ base sites and secrets
 
+    /// <summary>The grandfather palm is our tallest palm model (OpenWorld stands it at the spot); generated only without it.</summary>
+    public const string OldPalm = "DatePalm/DatePalm_Adult";
     public static void BuildSpot(WorldMesh m, List<WorldCollider> cols, string id, System.Func<Vector3, float> ground)
     {
         var c = new Ctx { m = m, cols = cols, rnd = new System.Random(id.Length * 31 + id[id.Length - 1]), ground = ground };
@@ -1114,7 +1117,7 @@ public static partial class WorldPlaces
             case "najd_old_well": c.m.Cylinder(Vector3.zero, 1.1f, 0.6f, 14, Quaternion.identity, Stone, false); c.m.Disc(V(0, 0.2f, 0), 1f, 14, Dark); Beam(m, V(-1.4f, 0.2f, 0.4f), V(1.2f, 1f, -0.3f), 0.16f, Trunk); Box(c, 0.4f, 0.55f, 0.9f, 0.4f, 0.22f, 0.3f, SteelDark, 20f); Rocks(m, Vector3.zero, 3.4f, 7, c.rnd, Stone, ground); break;
             case "najd_cave": for (int i = 0; i < 9; i++) { float a = -80f + i * 20f; Vector3 p = Y(90f) * V(Mathf.Sin(a * Mathf.Deg2Rad) * 3.6f, 0, 0) + Vector3.up * (Mathf.Cos(a * Mathf.Deg2Rad) * 3.4f - 0.6f); Taper(m, p, 2.4f, 2.6f, 1.6f, 0.4f, Quaternion.Euler(0, i * 37f, a * 0.4f), Limestone); } Box(c, -1.6f, 0, 0, 0.2f, 3f, 5f, Dark); for (int k = 0; k < 3; k++) Camel(m, V(-1.45f, 1f + k * 0.55f, -1.4f + k * 1.1f), 0.32f); Rocks(m, V(3f, 0, 0), 5f, 10, c.rnd, Limestone, ground); break;
             case "najd_meteor": c.m.Dome(V(0, 0.2f, 0), 0.9f, WorldMesh.Mat(new Color(0.06f, 0.05f, 0.07f), 0.9f), false); for (int i = 0; i < 16; i++) { var q = Y(i * 22.5f); Taper(m, q * V(0, -0.2f, 3.6f), 1.7f, 1.2f, 0.8f, 0.35f, q, Dye(LookMat.Sand, 0.42f, 0.2f, 0.13f)); } break;
-            case "najd_grandfather_palm": c.m.Cylinder(V(0, 0, 0), 0.34f, 11f, 9, Quaternion.Euler(3f, 0, 0), Trunk); for (int i = 0; i < 12; i++) { var q = Y(i * 30f) * Quaternion.Euler(i % 2 == 0 ? 20f : -12f, 0, 0); m.Box(V(0, 11f, 0.55f) + q * V(0, 0, 1.9f), V(0.6f, 0.06f, 3.8f), q, Dye(LookMat.Grass, 0.26f, 0.4f, 0.16f)); } Box(c, 0, 1.4f, 0.4f, 0.32f, 0.26f, 0.05f, WoodPale); Bench(c, 1.6f, 1.6f, 200f, Trunk); break;
+            case "najd_grandfather_palm": if (!MazraaModels.Has(OldPalm)) { c.m.Cylinder(V(0, 0, 0), 0.34f, 11f, 9, Quaternion.Euler(3f, 0, 0), Trunk); for (int i = 0; i < 12; i++) { var q = Y(i * 30f) * Quaternion.Euler(i % 2 == 0 ? 20f : -12f, 0, 0); m.Box(V(0, 11f, 0.55f) + q * V(0, 0, 1.9f), V(0.6f, 0.06f, 3.8f), q, Dye(LookMat.Grass, 0.26f, 0.4f, 0.16f)); } } Box(c, 0, 1.4f, 0.4f, 0.32f, 0.26f, 0.05f, WoodPale); Bench(c, 1.6f, 1.6f, 200f, Trunk); break;
             case "najd_truck_wreck": case "delta_sunk_boat": if (id == "delta_sunk_boat") { Boat(c, 0, 0.5f, 0, 8f, 25f, 1, false); m.Cylinder(V(0.4f, 0.4f, 0.8f), 0.08f, 6f, 7, Quaternion.Euler(18f, 0, 12f), Wood); Box(c, 0.6f, 0.75f, -1.2f, 0.7f, 0.45f, 0.45f, Wood, 30f); } else { var q = Quaternion.Euler(4f, 35f, -6f); m.Box(q * V(0, 0.2f, 0), V(1.7f, 0.55f, 4.4f), q, SheetRust); m.Box(q * V(0, 0.75f, 0.5f), V(1.5f, 0.75f, 1.4f), q, SheetRust); m.Box(q * V(0, 0.85f, 1.22f), V(1.3f, 0.5f, 0.05f), q, Dark); m.Box(q * V(0, 0.75f, -1.2f), V(1.5f, 0.06f, 1.7f), q, Dark); foreach (float s in new[] { -0.82f, 0.82f }) m.Box(q * V(s, 0.75f, -1.2f), V(0.07f, 0.4f, 1.9f), q, SheetRust); Rocks(m, Vector3.zero, 4f, 6, c.rnd, Stone, ground); Solid(c, 0, 0, 2f, 1.5f, 4.4f, 35f); } break;
             case "delta_sakia": Box(c, 0, 0, 0, 0.9f, 0.35f, 0.9f, BrickOld); Jar(c, 0, 0, 1.6f); break;
             case "delta_grandma_tree": Box(c, 0, 0, 0, 0.5f, 0.5f, 0.12f, WoodPale, 20f); break;

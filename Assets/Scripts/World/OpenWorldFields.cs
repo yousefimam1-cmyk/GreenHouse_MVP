@@ -54,7 +54,10 @@ public partial class OpenWorld
     {
         if (quiltMat == null)
         {
-            quiltMat = new Material(Build.Mat(Color.white, 0.12f)) { name = "Crop quilt" };
+            var carpet = Resources.Load<Material>("Look/Materials/CropCarpet");   // leaves and their normals as a tiled detail map: no flat green sheet under the plants near the camera
+            bool own = carpet != null && carpet.shader != null && carpet.shader.isSupported && Rp.IsHdrpMaterial(carpet);
+            quiltMat = new Material(own ? carpet : Build.Mat(Color.white, 0.12f)) { name = "Crop quilt" };
+            if (own) quiltMat.SetTextureScale("_DetailMap", new Vector2(64f, 5f));   // about 2.4 m a repeat (one u = 154 m across, one v = 12 m along)
             Rp.SetBaseMap(quiltMat, QuiltTexture());
         }
         int n = Mathf.CeilToInt(Layout.Half * 1.5f / Block);
@@ -134,6 +137,7 @@ public partial class OpenWorld
         }
         if (t.Count == 0) yield break;
         var mesh = ProcMesh.Finish("Quilt", v, t); mesh.SetUVs(0, uv);
+        var tan = new Vector4[v.Count]; for (int i = 0; i < tan.Length; i++) tan[i] = new Vector4(1f, 0f, 0f, -1f); mesh.tangents = tan;   // for the leaf normals
         var go = new GameObject("Crops"); go.transform.SetParent(parent, false); go.transform.position = new Vector3(c.x, y0, c.z);
         go.AddComponent<MeshFilter>().sharedMesh = mesh; var r2 = go.AddComponent<MeshRenderer>(); r2.sharedMaterial = quiltMat;
         r2.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -151,7 +155,8 @@ public partial class OpenWorld
     {
         const int W = 1024, H = 256, C = W / 8;
         var tex = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = "Crop quilt", wrapMode = TextureWrapMode.Repeat, anisoLevel = 4 };
-        var leaf = new[] { new Color(0.33f, 0.58f, 0.15f), new Color(0.8f, 0.66f, 0.3f), new Color(0.42f, 0.32f, 0.2f), new Color(0.36f, 0.62f, 0.24f), new Color(0.27f, 0.47f, 0.18f), new Color(0.52f, 0.7f, 0.2f), new Color(0.26f, 0.5f, 0.12f), new Color(0.44f, 0.64f, 0.22f) };
+        // the shaded leaf mass and soil between the plants: darker than the leaves that stand in it
+        var leaf = new[] { new Color(0.24f, 0.37f, 0.13f), new Color(0.7f, 0.57f, 0.28f), new Color(0.38f, 0.3f, 0.2f), new Color(0.27f, 0.43f, 0.18f), new Color(0.21f, 0.34f, 0.14f), new Color(0.38f, 0.5f, 0.18f), new Color(0.22f, 0.37f, 0.12f), new Color(0.31f, 0.45f, 0.17f) };
         var rows = new[] { 0f, 40f, 0f, 16f, 14f, 0f, 22f, 12f }; var gap = new[] { 0f, 0.1f, 0f, 0.55f, 0.35f, 0f, 0.4f, 0.45f };
         var soil = new Color(0.3f, 0.23f, 0.15f); var px = new Color[W * H]; var rnd = new System.Random(5);
         for (int x = 0; x < W; x++)
@@ -177,7 +182,7 @@ public partial class OpenWorld
     private void BuildDitches()
     {
         var holder = new GameObject("Ditches").transform; holder.SetParent(root, false);
-        var mat = MaxLook.WaterMaterial(); var earth = LookLibrary.Tinted(LookMat.Soil, new Color(1.5f, 1.35f, 1.1f)); var grass = LookLibrary.Tinted(LookMat.Grass, new Color(0.95f, 1.35f, 0.65f));
+        var mat = MaxLook.WaterMaterial(); var earth = LookLibrary.Tinted(LookMat.Soil, new Color(1.5f, 1.35f, 1.1f)); var grass = LookLibrary.Tinted(LookMat.Grass, new Color(0.78f, 0.82f, 0.62f));
         foreach (var r in Layout.Roads)
         {
             if (r.inCore || r.ferry || r.Length < 60f) continue;

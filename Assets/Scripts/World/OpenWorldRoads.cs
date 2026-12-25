@@ -87,7 +87,7 @@ public partial class OpenWorld
         Color loose = GroundEdge.Dust(delta);   // the map's own dust: verges, shoulders and the blown edge all wear it
         var gravel = WorldPlaces.Dye(LookMat.Gravel, loose.r, loose.g, loose.b);
         var rut = delta ? WorldPlaces.Dye(LookMat.Soil, 0.43f, 0.37f, 0.28f, 0.05f) : WorldPlaces.Dye(LookMat.Gravel, 0.68f, 0.56f, 0.42f, 0.05f);
-        var crown = delta ? LookLibrary.Tinted(LookMat.Grass, new Color(1.05f, 1.02f, 0.7f)) : WorldPlaces.Dye(LookMat.Gravel, 0.75f, 0.63f, 0.48f);
+        var crown = delta ? LookLibrary.Tinted(LookMat.Grass, new Color(0.82f, 0.8f, 0.62f)) : WorldPlaces.Dye(LookMat.Gravel, 0.75f, 0.63f, 0.48f);
         var paint = WorldMesh.Mat(new Color(0.82f, 0.8f, 0.74f), 0.25f);
         var edgePaint = delta ? paint : WorldMesh.Mat(new Color(0.8f, 0.6f, 0.14f), 0.25f);   // Saudi roads: yellow edge line
         var holder = new GameObject("Roads").transform; holder.SetParent(root, false);
