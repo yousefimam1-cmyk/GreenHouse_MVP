@@ -745,11 +745,14 @@ public static partial class WorldPlaces
         Boat(c, 6f, 0.3f, -18f, 3.6f, 70f, 1, false); Bench(c, 10f, 8f, 200f, Wood); Crates(c, 18f, -8f, 4); Lamp(c, V(-2f, 4f, 10f), Quaternion.identity, true); Rocks(c.m, V(0, 0, -4f), 32f, 26, c.rnd, Limestone);
     }
 
+    /// <summary>Middle of the fire ring of the Red Sands camp (place space).</summary>
+    public static readonly Vector3 CampFireSpot = new Vector3(1f, 0.16f, 0f);
+
     private static void RedDunes(Ctx c)
     {
         Tent(c, -12f, -12f, 9f, 4.6f, 2.6f, 30f, false); Tent(c, 2f, -17f, 9f, 4.6f, 2.6f, 0f, false); Tent(c, 15f, -10f, 9f, 4.6f, 2.6f, -35f, false);
         for (int i = 0; i < 12; i++) { var q = Y(i * 30f); c.m.Box(V(1f, 0, 0) + q * V(0, 0, 0.95f), V(0.45f, 0.28f + c.R * 0.1f, 0.35f), q, Stone); } Cyl(c, 1f, 0, 0, 0.8f, 0.1f, Dark, 12); for (int i = 0; i < 5; i++) c.m.Box(V(1f, 0.12f, 0), V(0.13f, 0.13f, 1.2f), Quaternion.Euler(12f, i * 36f, 0), Trunk);
-        c.m.Cone(V(1f, 0.15f, 0), 0.45f, 0.8f, 7, Glow(1f, 0.45f, 0.1f)); c.lamps.Add(V(1f, 1.4f, 0));
+        c.lamps.Add(V(1f, 1.4f, 0));   // the fire itself: OpenWorld puts an FxSource at CampFireSpot
         Slab(c, 1f, -5f, 6f, 5f, Carpet, 0.08f); Slab(c, -5f, 1f, 4f, 5f, Carpet, 0.08f); for (int i = 0; i < 6; i++) c.m.Box(Y(130f + i * 20f) * V(0, 0.08f, 6f) + V(1f, 0, 0), V(1.1f, 0.3f, 0.5f), Y(130f + i * 20f), Cloth(i % 2 == 0 ? 0 : 2));
         Slab(c, 2.6f, 1.4f, 1f, 0.7f, Steel, 0.14f, 30f); for (int i = 0; i < 3; i++) c.m.Cone(V(2.3f + i * 0.3f, 0.14f, 1.3f), 0.1f, 0.28f, 8, Paint(0.72f, 0.52f, 0.2f, 0.65f), 0.04f);
         Cyl(c, 7f, 0, 3f, 0.05f, 1f, Wood, 6); c.m.Box(V(7f, 1f, 3f), V(0.5f, 0.1f, 0.12f), Quaternion.identity, Cloth(3)); Barrel(c, -8f, -5f, SheetBlue); Barrel(c, -7.3f, -5.4f, SheetBlue); for (int i = 0; i < 7; i++) c.m.Cylinder(V(9f + (i % 3) * 0.22f, 0.1f + i / 3 * 0.2f, -3f), 0.1f, 1.2f, 7, Quaternion.Euler(90f, 20f, 0), Trunk);

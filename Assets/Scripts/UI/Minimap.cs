@@ -106,7 +106,7 @@ public class Minimap : MonoBehaviour
         mapCam.farClipPlane = 400f;
         mapCam.clearFlags = CameraClearFlags.SolidColor;
         mapCam.backgroundColor = Sand;
-        mapCam.cullingMask = ~(1 << 5);        // everything but UI
+        mapCam.cullingMask = ~((1 << 5) | (1 << MazraaFx.Layer));        // everything but UI and weather effects
         mapCam.depth = -10f;
         mapCam.targetTexture = rt;
         // Top-down map needs no shadows, SSAO, SSR or volumetrics: saves a full shadow pass and the screen-space effects every frame.
@@ -117,6 +117,7 @@ public class Minimap : MonoBehaviour
         {
             hd.clearColorMode = UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData.ClearColorMode.Color;
             hd.backgroundColorHDR = Sand.linear;
+            hd.stopNaNs = true;
             hd.customRenderingSettings = true;
             hd.hasPersistentHistory = true;   // the camera is off most frames: without this HDRP throws its buffers away and makes them again for every render
             foreach (var f in new[] { UnityEngine.Rendering.HighDefinition.FrameSettingsField.ShadowMaps, UnityEngine.Rendering.HighDefinition.FrameSettingsField.SSAO,

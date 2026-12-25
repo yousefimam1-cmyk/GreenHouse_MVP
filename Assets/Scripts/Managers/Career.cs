@@ -21,7 +21,8 @@ public static class Career
     public static string EconomyName(Economy e) => e == Economy.Easy ? "Easy" : e == Economy.Normal ? "Normal" : "Hard";
     public static string EconomyDesc(Economy e) => e == Economy.Easy ? "Crops sell for 25% more" : e == Economy.Normal ? "Normal market prices" : "Crops sell for 20% less";
 
-    public static int StartMoney(Start s) => s == Start.NewFarmer ? Prices.Money.startNew : s == Start.FarmManager ? Prices.Money.startManager : Prices.Money.startScratch;
+    public static int StartMoney(Start s) => StartMoney(s, Regions.CurrentId);
+    public static int StartMoney(Start s, string region) { var m = Prices.MoneyOf(region); return s == Start.NewFarmer ? m.startNew : s == Start.FarmManager ? m.startManager : m.startScratch; }
     public static float SellMultiplier => CurrentEconomy == Economy.Easy ? 1.25f : CurrentEconomy == Economy.Hard ? 0.8f : 1f;
 
     /// <summary>Apply a career right after the farm was reset for a new game.</summary>

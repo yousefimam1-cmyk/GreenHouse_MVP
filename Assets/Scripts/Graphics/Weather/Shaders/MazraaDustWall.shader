@@ -73,6 +73,7 @@ Shader "Mazraa/DustWall"
                 float a = saturate((top + 0.10 - i.uv.y) / 0.2); a = a * a * (3.0 - 2.0 * a);
                 a *= lerp(1.0, saturate(cloud * 2.4 - 0.2), saturate(i.uv.y));
                 a *= smoothstep(0.0, 0.06, i.uv.y + 0.03);
+                a *= saturate((11.0 - abs(i.uv.x)) / 4.5);   // the wings thin out instead of ending in a torn edge
                 a *= saturate((MzEyeDepth(i.cs.xy) - eye) / 12.0) * saturate((eye - 4.0) / 25.0) * _Density * _BaseColor.a;
                 if (a < 0.003) discard;
                 float3 V = GetWorldSpaceNormalizeViewDir(i.rws);

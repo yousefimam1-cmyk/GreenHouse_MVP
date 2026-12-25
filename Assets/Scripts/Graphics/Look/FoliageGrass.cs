@@ -122,7 +122,7 @@ public class FoliageGrass : MonoBehaviour
     private static int ambientFrame = -1;
 
     /// <summary>The sky's ambient probe for every instance of a batch (refreshed once per frame).</summary>
-    private static MaterialPropertyBlock Ambient()
+    internal static MaterialPropertyBlock Ambient()
     {
         if (ambientProps == null) { ambientProps = new MaterialPropertyBlock(); ambientSh = new SphericalHarmonicsL2[Batch]; }
         if (ambientFrame == Time.frameCount) return ambientProps;

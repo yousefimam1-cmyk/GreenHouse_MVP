@@ -68,10 +68,11 @@ public class PersonBody : MonoBehaviour
             anim.playAutomatically = false; anim.cullingType = AnimationCullingType.BasedOnRenderers;
         }
         if (fresh) gameObject.AddComponent<PersonFace>().Setup(this);
+        paced = null;
         // legs of another length: the clip set of that length replaces the old one
         string playing = played;
         foreach (var c in PeopleData.ClipsFor(data.LegLength)) anim.AddClip(c, c.name);
-        pace = null;
+        paced = null;   // the clips were replaced: look the state up again
         anim.Play(string.IsNullOrEmpty(playing) ? "idle" : playing);
         if (fresh) Shift("idle");
     }
@@ -95,12 +96,12 @@ public class PersonBody : MonoBehaviour
     public void Pace(float metresPerSecond)
     {
         if (anim == null || string.IsNullOrEmpty(played)) return;
-        float v = PeopleData.GroundSpeed(played); if (v <= 0f) return;
-        if (paceClip != played || pace == null) { pace = anim[played]; paceClip = played; }   // looked up once per clip, not every frame
-        var st = pace; if (st != null) st.speed = Mathf.Clamp(metresPerSecond / (v * Data.LegLength * Mathf.Max(0.3f, transform.lossyScale.y)), 0.35f, 2.2f);
+        if (!ReferenceEquals(paced, played)) { paced = played; paceSpeed = PeopleData.GroundSpeed(played); paceState = paceSpeed > 0f ? anim[played] : null; }   // looked up once per clip: the search makes garbage
+        float v = paceSpeed; if (v <= 0f) return;
+        var st = paceState; if (st != null) st.speed = Mathf.Clamp(metresPerSecond / (v * Data.LegLength * Mathf.Max(0.3f, transform.lossyScale.y)), 0.35f, 2.2f);
     }
 
-    private string current, played, paceClip; private AnimationState pace;
+    private string current, played, paced; private float paceSpeed; private AnimationState paceState;
     /// <summary>The general clip that plays (walk, idle, talk...).</summary>
     public string Current => current;
     /// <summary>The clip really on the body.</summary>
@@ -122,7 +123,7 @@ public class PersonBody : MonoBehaviour
     public bool Play(string clip, float blend = 0.3f)
     {
         if (anim == null) return false;
-        if (current == clip) return true;   // asked every frame: before the clip search, which makes garbage
+        if (current == clip) return true;
         if (anim[clip] == null) return false;
         string own = Own(clip); if (anim[own] == null) own = clip;
         anim.CrossFade(own, blend); current = clip; played = own;

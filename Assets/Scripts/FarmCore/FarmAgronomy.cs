@@ -68,6 +68,9 @@ public struct CellFactors
         }
     }
 
+    /// <summary>What is wrong, in the farmer's words (English key): "Short of water".</summary>
+    public static readonly string[] Trouble = { "Short of nitrogen", "Short of phosphorus", "Short of potassium", "The soil's pH is off", "Too much salt", "The soil is packed hard", "Short of water", "Too much water", "Too many weeds", "Too many stones" };
+
     public static string Advice(int limiting)
     {
         switch (limiting)
@@ -184,6 +187,8 @@ public static class FarmAgronomy
         r.salt = SaltFactor(f.Get(FieldLayer.Salinity, i), c);
         r.compaction = CompactionFactor(f.Get(FieldLayer.Compaction, i), plowingRequired);
         r.water = WaterFactor(m, c);
+        // rice between seedling and flowering wants a few centimetres standing on it (a basin holds them)
+        if (c.flood && f.ground[i] == (byte)Ground.Sown) { float g = f.Get(FieldLayer.Growth, i); float capMm = FcData.CurrentRegion.capacityMm, want = Paddies.RiceCm(g, capMm) * 5f / capMm; if (g > 0.05f && want > 0.001f) r.water *= Mathf.Lerp(0.85f, 1f, (m - 1f) / want); }   // half of the level its stage asks for is enough
         r.waterlog = c.flood || !Waterlogged(m) ? 1f : 0.55f;
         r.weeds = WeedFactor(f.Get(FieldLayer.Weeds, i));
         r.stones = 1f - 0.03f * f.stones[i];
@@ -240,12 +245,12 @@ public static class FarmAgronomy
     /// Tillage of one cell. Deep (plough ~25 cm) breaks compaction, buries weeds and works the straw in; shallow (cultivator / hoe ~10 cm)
     /// leaves more weeds. Working wet soil smears and compacts it; dry soil in the heat leaves a cloddy seedbed.
     /// </summary>
-    public static void Till(FarmField f, int i, bool deep, bool hot)
+    public static void Till(FarmField f, int i, bool deep, bool hot, bool straw = false)
     {
         float comp = f.Get(FieldLayer.Compaction, i), w = f.Get(FieldLayer.Weeds, i), m = f.Get(FieldLayer.Moisture, i);
         comp = Mathf.Max(0f, comp - (deep ? 0.45f : 0.12f));
         f.Set(FieldLayer.Weeds, i, deep ? 0.02f : w * 0.3f);
-        if (f.Has(i, CellFlags.Residue) || f.Has(i, CellFlags.Mulched)) { f.om += (deep ? 0.08f : 0.04f) / Mathf.Max(1, f.Cells); }
+        if (straw || f.Has(i, CellFlags.Residue) || f.Has(i, CellFlags.Mulched)) { f.om += (deep ? 0.08f : 0.04f) / Mathf.Max(1, f.Cells); }
         f.SetFlag(i, CellFlags.Residue, false); f.SetFlag(i, CellFlags.Mulched, false); f.SetFlag(i, CellFlags.Rolled, false);
         bool poor = false;
         if (m > 0.85f) { comp = Mathf.Min(1f, comp + 0.15f); poor = true; }   // too wet: smeared and compacted

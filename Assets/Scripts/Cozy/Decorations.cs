@@ -154,7 +154,7 @@ public class Decorations : MonoBehaviour
             else if (CozyKeys.Down("esc")) { CancelPlacing(); CozyFx.Alert(Loc.T("Decoration kept in storage")); }
             return;
         }
-        if (CozyKeys.Free && CozyKeys.Down("x"))
+        if (CozyKeys.Free && Vehicle.Current == null && CozyKeys.Down("x"))   // driving: X looks back
         {
             foreach (var k in Kinds) if (Stock(k) > 0) { BeginPlacing(k); return; }
             if (data.stock.Count > 0) { BeginPlacing(data.stock[0]); return; }

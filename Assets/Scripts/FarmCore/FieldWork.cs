@@ -38,13 +38,14 @@ public class WorkContext
     /// <summary>Direction of the stroke before this one (world, zero = none): in a bend the outer wedge between both strips is worked too.</summary>
     public Vector3 prevDir;
     /// <summary>Swath / straw cells left on scanField (counted once per stroke, not once per cell).</summary>
-    internal int swathCells = -1; internal FarmField scanField;
+    internal int swathCells = -1, sownCells = -1; internal FarmField scanField;
+    internal int strawCells = -1; internal FarmField strawField;
 
     /// <summary>Empty the results so the same object serves the next stroke (a tractor pass makes no garbage).</summary>
     public void Clear()
     {
         cells = 0; blocked = null; harvested.Clear(); sown.Clear(); baledKg = feed = 0f; firstCropPlanted = null; pestCured = false;
-        prevDir = Vector3.zero; swathCells = -1; scanField = null; capacityKg = float.MaxValue; maxCells = int.MaxValue; waterMm = 8f;
+        prevDir = Vector3.zero; swathCells = sownCells = strawCells = -1; scanField = strawField = null; capacityKg = float.MaxValue; maxCells = int.MaxValue; waterMm = 8f;
     }
 
     public float HarvestedKg { get { float t = 0f; foreach (var v in harvested.Values) t += v; return t; } }
@@ -143,8 +144,32 @@ public static class FieldWork
         return f.Cells > 0 ? 1f - left / (float)f.Cells : 1f;
     }
 
-    /// <summary>Straw left by a harvested grain cell (kg/m2, about as much as half the grain).</summary>
-    public const float StrawPerM2 = 0.3f;
+    /// <summary>Straw of a cell when its harvest is not known (kg/m2: older saves, crops that are no grain).</summary>
+    public static float StrawPerM2 => 0.3f * Prices.LandScale;
+    /// <summary>Kg of straw left behind for every kg of grain (times the crop's residue).</summary>
+    public const float StrawPerGrain = 0.9f;
+
+    private static int StrawCells(FarmField f) { int n = 0; for (int k = 0; k < f.Cells; k++) if (f.Has(k, CellFlags.Residue)) n++; return n; }
+
+    /// <summary>The straw of one cell leaves the ground (baled, ploughed in, mulched): its share of what lies on the field.</summary>
+    private static float TakeStraw(FarmField f, int i, WorkContext ctx)
+    {
+        if (!f.Has(i, CellFlags.Residue)) return 0f;
+        if (ctx.strawField != f || ctx.strawCells < 1) { ctx.strawField = f; ctx.strawCells = StrawCells(f); }
+        if (f.strawKg < 0f) f.strawKg = ctx.strawCells * StrawPerM2 * f.CellArea;
+        float kg = f.strawKg / Mathf.Max(1, ctx.strawCells--);
+        f.strawKg = Mathf.Max(0f, f.strawKg - kg);
+        f.SetFlag(i, CellFlags.Residue, false);
+        return kg;
+    }
+
+    /// <summary>Harvest leaves straw on a cell: as much as the grain that stood there gives.</summary>
+    private static void LeaveStraw(FarmField f, FcCropDef c, float grainKg, WorkContext ctx)
+    {
+        if (f.strawKg < 0f) f.strawKg = StrawCells(f) * StrawPerM2 * f.CellArea;
+        f.strawKg += c.family == "grain" ? grainKg * StrawPerGrain * c.residue : StrawPerM2 * f.CellArea;
+        ctx.strawField = null;
+    }
 
     /// <summary>Work the strip from a to b on one field. Returns the number of cells changed.</summary>
     public static int Paint(FarmField f, Vector3 a, Vector3 b, float width, WorkContext ctx)
@@ -195,7 +220,7 @@ public static class FieldWork
                 if (g == Ground.Cultivated) return false;
                 if (g == Ground.Sown && ctx.byHand && !f.Has(i, CellFlags.Withered)) return false;   // the hoe never destroys a crop
                 ClearCrop(f, i);
-                FarmAgronomy.Till(f, i, false, ctx.hot);
+                FarmAgronomy.Till(f, i, false, ctx.hot, TakeStraw(f, i, ctx) > 0f);
                 f.ground[i] = (byte)Ground.Cultivated;
                 return true;
             }
@@ -203,7 +228,7 @@ public static class FieldWork
             {
                 if (g == Ground.Ploughed) return false;
                 ClearCrop(f, i);
-                FarmAgronomy.Till(f, i, true, ctx.hot);
+                FarmAgronomy.Till(f, i, true, ctx.hot, TakeStraw(f, i, ctx) > 0f);
                 f.ground[i] = (byte)Ground.Ploughed;
                 // ploughing turns up stones now and then (roll them in afterwards)
                 if (f.stones[i] == 0 && f.Hash01(i, 97 + f.cuts + (int)(f.om * 10f)) < 0.08f) f.stones[i] = 1;
@@ -255,7 +280,7 @@ public static class FieldWork
                 if (!(g == Ground.Stubble || witheredCrop) || f.Has(i, CellFlags.Mulched)) return false;
                 if (witheredCrop) { ClearCrop(f, i); f.ground[i] = (byte)Ground.Stubble; }
                 f.SetFlag(i, CellFlags.Mulched, true);
-                f.SetFlag(i, CellFlags.Residue, false);
+                TakeStraw(f, i, ctx);
                 f.Set(FieldLayer.Weeds, i, f.Get(FieldLayer.Weeds, i) * 0.5f);
                 return true;
             }
@@ -274,7 +299,7 @@ public static class FieldWork
                 FarmAgronomy.HarvestCell(f, i, c, yp, !ctx.byHand);
                 Add(ctx.harvested, c.id, kg);
                 if (c.feedPerKg > 0f) ctx.feed += kg * c.feedPerKg;
-                AfterCut(f, i, c);
+                AfterCut(f, i, c, kg, ctx);
                 return true;
             }
             case FieldTool.Mower:
@@ -288,7 +313,7 @@ public static class FieldWork
                 f.swathDry = f.swathKg + kg > 0f ? f.swathDry * f.swathKg / (f.swathKg + kg) : 0f;   // fresh grass on top
                 f.swathKg += kg;
                 f.SetFlag(i, CellFlags.Swath, true);
-                AfterCut(f, i, c);
+                AfterCut(f, i, c, 0f, ctx);
                 return true;
             }
             case FieldTool.Baler:
@@ -296,9 +321,9 @@ public static class FieldWork
                 if (!f.Has(i, CellFlags.Swath))
                 {
                     if (!Needs(f, i, FieldTool.Baler)) return false;
-                    f.SetFlag(i, CellFlags.Residue, false);   // straw behind the combine
-                    Add(ctx.harvested, "straw", StrawPerM2 * area);
-                    ctx.baledKg += StrawPerM2 * area;
+                    float straw = TakeStraw(f, i, ctx);   // behind the combine
+                    Add(ctx.harvested, "straw", straw);
+                    ctx.baledKg += straw;
                     return true;
                 }
                 if (ctx.scanField != f || ctx.swathCells < 1)
@@ -332,7 +357,7 @@ public static class FieldWork
     }
 
     /// <summary>After a harvest cut: multi-cut forage regrows from part-grown, everything else leaves stubble and straw.</summary>
-    private static void AfterCut(FarmField f, int i, FcCropDef c)
+    private static void AfterCut(FarmField f, int i, FcCropDef c, float kg, WorkContext ctx)
     {
         if (c.cuts > 1 && f.cuts + 1 < c.cuts)
         {
@@ -343,7 +368,9 @@ public static class FieldWork
         f.ground[i] = (byte)Ground.Stubble;
         f.SetFlag(i, CellFlags.Fertilised, false);
         f.SetFlag(i, CellFlags.Rolled, false);
-        if (c.residue > 0.3f) f.SetFlag(i, CellFlags.Residue, true);
+        if (c.residue <= 0.3f) return;
+        LeaveStraw(f, c, kg, ctx);
+        f.SetFlag(i, CellFlags.Residue, true);
     }
 
     /// <summary>Pesticide on a field with a pest: counts the sprayed crop; the field is treated once half its crop got a dose.</summary>
@@ -351,8 +378,8 @@ public static class FieldWork
     {
         if (string.IsNullOrEmpty(f.pest) || f.ground[i] != (byte)Ground.Sown) return false;
         if (ctx.takeProduct != null && !ctx.takeProduct(a.id, f.CellArea)) { ctx.blocked = "The machine is empty - buy more at the Farm Shop"; return false; }
-        int sown = 0;
-        for (int k = 0; k < f.Cells; k++) if (f.ground[k] == (byte)Ground.Sown) sown++;
+        if (ctx.sownCells < 0) { ctx.sownCells = 0; for (int k = 0; k < f.Cells; k++) if (f.ground[k] == (byte)Ground.Sown) ctx.sownCells++; }
+        int sown = ctx.sownCells;
         f.pestSprayedCells++;
         if (f.pestSprayedCells >= Mathf.Max(1, (sown + 1) / 2)) ctx.pestCured = true;
         return true;

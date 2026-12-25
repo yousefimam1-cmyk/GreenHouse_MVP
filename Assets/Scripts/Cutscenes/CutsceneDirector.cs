@@ -218,7 +218,7 @@ public class CutsceneDirector : MonoBehaviour
             cam = go.AddComponent<Camera>();
         }
         if (main != null) { cam.CopyFrom(main); cam.depth = main.depth + 10f; }
-        cam.targetTexture = null;
+        cam.targetTexture = null; GraphicsEnhancer.ConfigureCamera(cam);   // same picture as the game: anti-aliasing, no black frames from a broken pixel
         // one camera renders at a time (two full HDRP views would halve the frame rate); same pattern as PhotoMode
         disabledCameras.Clear();
         foreach (var c in Camera.allCameras) if (c != cam && c.enabled) { c.enabled = false; disabledCameras.Add(c); }

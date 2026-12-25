@@ -15,6 +15,8 @@ public static class MazraaFx
 {
     public const string ParticlePath = "Look/Fx/FxParticle";
     public const int Kinds = 15;
+    /// <summary>TransparentFX: every effect is on it, so the minimap camera can leave them out.</summary>
+    public const int Layer = 1;
 
     private struct Def
     {
@@ -30,13 +32,13 @@ public static class MazraaFx
         /* Sand    */ new Def { shape = 0, lit = 1, scatter = 0.8f, soft = 0.8f, near = 2.5f, erode = 0.9f, fog = 1, life = 3.2f, size = 1.5f, grow = 1.8f, low = 50, medium = 120, high = 220, ultra = 320 },
         /* Dust    */ new Def { shape = 0, lit = 1, scatter = 0.8f, soft = 0.35f, near = 1.4f, erode = 0.85f, fog = 1, life = 1.9f, size = 0.55f, grow = 3.2f, gravity = -0.01f, drag = 1.4f, low = 90, medium = 170, high = 260, ultra = 340 },
         /* Smoke   */ new Def { shape = 0, lit = 1, scatter = 0.7f, soft = 0.4f, near = 1.2f, erode = 0.8f, fog = 1, life = 5f, size = 0.35f, grow = 4.5f, gravity = -0.012f, drag = 0.35f, noise = 0.12f, low = 50, medium = 100, high = 150, ultra = 200 },
-        /* Fire    */ new Def { shape = 0, additive = 1, emit = 2.6f, soft = 0.15f, near = 0.4f, erode = 0.9f, fog = 1, life = 0.65f, size = 0.34f, grow = 0.25f, gravity = -0.12f, low = 30, medium = 60, high = 90, ultra = 120 },
+        /* Fire    */ new Def { shape = 0, additive = 1, emit = 2.6f, soft = 0.15f, near = 0.4f, erode = 0.9f, fog = 1, life = 0.65f, size = 0.34f, grow = 0.25f, gravity = -0.12f, low = 20, medium = 40, high = 60, ultra = 80 },
         /* Ember   */ new Def { shape = 1, additive = 1, emit = 5f, near = 0.4f, fog = 1, life = 2.4f, size = 0.035f, grow = 0.4f, gravity = -0.05f, noise = 0.5f, low = 15, medium = 30, high = 50, ultra = 70 },
         /* Spray   */ new Def { shape = 0, lit = 1, scatter = 2.2f, soft = 0.25f, near = 0.8f, erode = 0.5f, fog = 1, life = 1.1f, size = 0.16f, grow = 3.5f, gravity = 0.75f, low = 110, medium = 240, high = 420, ultra = 600 },
-        /* Mist    */ new Def { shape = 0, lit = 1, scatter = 1.1f, soft = 1.6f, near = 5f, erode = 0.8f, fog = 1, life = 14f, size = 6.5f, grow = 1.5f, low = 0, medium = 26, high = 44, ultra = 60 },
+        /* Mist    */ new Def { shape = 0, lit = 1, scatter = 1.1f, soft = 1.6f, near = 5f, erode = 0.8f, fog = 1, life = 14f, size = 9f, grow = 1.5f, low = 0, medium = 45, high = 80, ultra = 110 },
         /* Mote    */ new Def { shape = 1, lit = 1, scatter = 4f, near = 0.5f, fog = 0, life = 7f, size = 0.022f, grow = 1f, noise = 0.12f, low = 0, medium = 50, high = 110, ultra = 170 },
         /* Leaf    */ new Def { shape = 2, lit = 1, scatter = 1.2f, near = 0.5f, fog = 1, life = 6f, size = 0.085f, grow = 1f, gravity = 0.035f, drag = 0.2f, noise = 0.35f, spin = 160f, low = 12, medium = 28, high = 50, ultra = 70 },
-        /* Firefly */ new Def { shape = 1, additive = 1, emit = 3.5f, near = 0.6f, fog = 1, life = 6f, size = 0.07f, grow = 1f, noise = 0.45f, low = 14, medium = 28, high = 50, ultra = 70 },
+        /* Firefly */ new Def { shape = 1, additive = 1, emit = 9f, near = 0.6f, fog = 1, life = 6f, size = 0.2f, grow = 1f, noise = 0.45f, low = 14, medium = 28, high = 50, ultra = 70 },
         /* Chip    */ new Def { shape = 3, lit = 1, near = 0.3f, fog = 1, life = 0.75f, size = 0.05f, grow = 0.6f, gravity = 1f, spin = 420f, low = 50, medium = 80, high = 120, ultra = 150 },
         /* Spark   */ new Def { shape = 1, additive = 1, emit = 5f, near = 0.3f, fog = 1, life = 0.45f, size = 0.04f, grow = 0.3f, gravity = 0.6f, low = 16, medium = 32, high = 50, ultra = 70 },
         /* Glow    */ new Def { shape = 1, additive = 1, emit = 1f, soft = 0.3f, near = 0.8f, fog = 1, life = 1f, size = 1.4f, grow = 1f, low = 12, medium = 20, high = 32, ultra = 40 },
@@ -54,7 +56,7 @@ public static class MazraaFx
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
     {
-        root = null; template = null; templateTried = false; noise = null; Ready = false;
+        root = null; template = null; flame = null; templateTried = false; noise = null; Ready = false;
         for (int i = 0; i < Kinds; i++) { systems[i] = null; emitted[i] = refused[i] = 0; head[i] = 0; if (expiry[i] != null) System.Array.Clear(expiry[i], 0, expiry[i].Length); }
     }
 
@@ -112,6 +114,7 @@ public static class MazraaFx
     {
         var go = new GameObject("Fx " + k);
         go.transform.SetParent(root.transform, false);
+        go.layer = Layer;
         var ps = go.AddComponent<ParticleSystem>();
         ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         var main = ps.main;
@@ -179,6 +182,18 @@ public static class MazraaFx
         m.SetFloat("_Soft", soft); m.SetFloat("_Near", near); m.SetFloat("_Erode", erode); m.SetFloat("_FogAmount", fog);
         m.SetTexture("_NoiseMap", Noise());
         m.renderQueue = 3000;
+    }
+
+    private static Material flame;
+    /// <summary>Burning cards of a fire (one shared material), or null without the shader.</summary>
+    public static Material FlameMaterial()
+    {
+        if (flame != null) return flame;
+        var t = Template(); if (t == null) return null;
+        flame = new Material(t) { name = "Fx flames (runtime)" };
+        Set(flame, 6f, 0f, 0.6f, 1.9f, 0f, 0.12f, 0.3f, 0f, 1f);
+        flame.renderQueue = 3010;
+        return flame;
     }
 
     /// <summary>128 x 128 tiling noise, made once: r = clouds, g b = slopes of the clouds (ripples), a = cells (foam).</summary>

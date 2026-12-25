@@ -494,7 +494,7 @@ static class DriveTests
         float grain = ff.Tank.kg;
         T.Check("Combine: cuts the ripe wheat under its header into the tank", ripe > 0 && FC.Ripe(fld) < ripe && grain > 5f && ff.Tank.crop == "wheat" && c.CellsCut > 0, ripe + " -> " + FC.Ripe(fld) + ", " + grain + " kg, last hit " + (c.LastObstacle != null ? c.LastObstacle.name : "-"));
         c.ToggleHeader(); c.RescueTo(new Vector3(1200f, 0f, 1200f), 0f); truck.ClearCargo(); truck.RescueTo(c.transform.position + new Vector3(-5f, 0f, 0f), 0f); T.SetProp(c, "Speed", 0f);
-        for (int i = 0; i < 200; i++) FakeEngine.Tick(Dt);
+        for (int i = 0; i < 600; i++) FakeEngine.Tick(Dt);   // the pipe swings out first
         T.Check("Combine: empties over the side into the truck next to it", ff.Tank.kg < 0.01f && truck.CargoWeight > 5f, ff.Tank.kg + " left, " + truck.CargoWeight + " kg on the truck");
         truck.ClearCargo();
         T.SetProp(c, "Speed", 0f); c.Exit(); FakeEngine.Tick(Dt); FakeEngine.Tick(Dt);

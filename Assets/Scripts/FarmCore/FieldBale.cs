@@ -7,12 +7,12 @@ public class FieldBale : Interactable
 
     public static void Create(FieldBales.Bale b)
     {
-        bool big = b.kg > 60f, wrapped = b.good == "silage";
+        bool big = b.kg > 120f, wrapped = b.good == "silage";
         var go = new GameObject("Bale");
         go.transform.SetPositionAndRotation(b.pos, Quaternion.Euler(0f, b.yaw, 0f));
         go.layer = 7;
         var mat = wrapped ? Build.Mat(new Color(0.88f, 0.9f, 0.88f), 0.6f) : Build.Mat(b.good == "straw" ? new Color(0.82f, 0.7f, 0.38f) : new Color(0.52f, 0.56f, 0.28f), 0.05f);
-        Vector3 size = big ? new Vector3(1.2f, 0.9f, 2.2f) : new Vector3(0.45f, 0.36f, 0.9f) * Mathf.Lerp(0.7f, 1f, b.kg / 20f);
+        Vector3 size = big ? new Vector3(1.2f, 0.9f, 2.2f) : new Vector3(0.45f, 0.36f, 0.9f) * Mathf.Clamp(Mathf.Pow(b.kg / 20f, 1f / 3f), 0.7f, 1.8f);
         var body = Build.Part(PrimitiveType.Cube, go.transform, new Vector3(0f, size.y * 0.5f, 0f), size, mat, "Body");
         body.layer = 7;
         var c0 = body.GetComponent<Collider>(); if (c0 != null) Destroy(c0);

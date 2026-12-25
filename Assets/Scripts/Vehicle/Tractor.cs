@@ -106,20 +106,8 @@ public partial class Tractor : Vehicle
         if (Working) RaiseWorking();
     }
 
-    /// <summary>J: hand the tractor to a hired driver for the field it stands on or beside. You get out, he does the next job.</summary>
-    public bool HireHere()
-    {
-        var fields = FarmFields.Instance;
-        var f = fields != null ? fields.FieldAt(transform.position, 14f) : null;
-        if (f == null) { Alert(Loc.T("Drive to a field first")); return false; }
-        if (Mathf.Abs(Speed) > AttachMaxSpeed) { Alert(Loc.T("Stop first, then hire the driver")); return false; }
-        if (FieldDriver.BestTool(f) == FieldTool.None) { Alert(FcText.R("Nothing to do on this field now")); return false; }
-        Exit();
-        string why = FieldDriver.Ensure().Hire(f, FieldTool.None);
-        if (why == null) return true;
-        FcText.Say(FcText.R(why));
-        return true;
-    }
+    /// <summary>J: hand the tractor to a hired driver: he goes on with the tool that is on, else with the most useful job here.</summary>
+    public bool HireHere() => FieldDriver.TakeOver(this);
 
     // FarmCore: the attached, lowered, unfolded implement paints the field cells under its working width along the hitch's path.
     private void Work() => FarmTools.TractorWork(this, ActiveImplement, HitchPoint, Speed);
