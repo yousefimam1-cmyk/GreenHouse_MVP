@@ -116,7 +116,7 @@ public class Villagers : MonoBehaviour
         if (Npcs.TryGetValue(id, out go) && go != null)
         {
             var a = go.GetComponent<Actor>();
-            if (a != null) a.React("emote-yes", 1.2f);
+            if (a != null) a.React("emote-yes", 1.2f); PersonFace.Speak(go, 4f);
         }
         MazraaAudio.Dialogue(5f);   // music steps back while they speak
         string line;

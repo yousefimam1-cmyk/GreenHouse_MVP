@@ -134,12 +134,11 @@ def sleeves(x, t, j, B, wrist, bins=20):
         a, b = j[B[s + 'UpperArm']], j[B[s + 'Hand']]; L = np.linalg.norm(b - a); dr = (b - a) / L; k = x[:, 0] * sx > abs(a[0]) - .06; al = (x - a) @ dr
         w = (k * np.clip((al + .05) / .07, 0, 1) * np.clip((.34 - al) / .12, 0, 1) * np.clip((x[:, 1] - a[1] + al * -dr[1] + .06) / .05, 0, 1))[:, None]
         for _ in range(26): g = np.zeros_like(x); np.add.at(g, e[:, 0], x[e[:, 1]]); np.add.at(g, e[:, 1], x[e[:, 0]]); x += (g / cnt - x) * .5 * w
-        al = (x - a) @ dr; be = np.unique(boundary(t)); cu = be[k[be] & (al[be] > L * .55)]
-        if len(cu) < 8: continue
-        up = np.cross(dr, [0, 0, 1.0]); up /= np.linalg.norm(up); off = x - a - np.outer(al, dr); th = (np.arctan2(off @ up, off[:, 2]) / (2 * np.pi) % 1) * bins; q = th.astype(int) % bins; m = np.array([np.median(al[cu][q[cu] == i]) if (q[cu] == i).any() else np.nan for i in range(bins)]); m = np.where(np.isfinite(m), m, np.nanmedian(m))
+        al = (x - a) @ dr; be = np.unique(boundary(t))
+        up = np.cross(dr, [0, 0, 1.0]); up /= np.linalg.norm(up); off = x - a - np.outer(al, dr); near = np.clip((.20 - np.linalg.norm(off, axis=1)) / .05, 0, 1); cu = be[k[be] & (al[be] > L * .55) & (near[be] > .5)]; th = (np.arctan2(off @ up, off[:, 2]) / (2 * np.pi) % 1) * bins; q = th.astype(int) % bins; m = np.array([np.median(al[cu][q[cu] == i]) if (q[cu] == i).any() else np.nan for i in range(bins)]); m = np.where(np.isfinite(m), m, np.nanmedian(m))
         for _ in range(3): m = (np.roll(m, 1) + 2 * m + np.roll(m, -1)) / 4
         z = th - .5; i = np.floor(z).astype(int); f = z - i; mm = m[i % bins] * (1 - f) + m[(i + 1) % bins] * f; h = L * .42; want = L - wrist * .3
-        x += np.outer(k * np.clip((al - h) / np.maximum(mm - h, .02), 0, 1.02) * (want - mm), dr)
+        x += np.outer(k * near * np.clip((al - h) / np.maximum(mm - h, .02), 0, 1.02) * (want - mm), dr)
     return x
 
 

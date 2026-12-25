@@ -65,10 +65,15 @@ public class Actor : MonoBehaviour
     private float calm;
 
     private PersonBody person;
+    /// <summary>Field worker: the clip of the job (work-hoe, work-pick, work-sow, work-water, carry-walk, kneel-work); null = by the spot.</summary>
+    public string job;
+    private int step; private float rowYaw = float.NaN;
+    /// <summary>Metres between two spots along a row, and between two rows.</summary>
+    public const float RowStep = 0.9f, RowGap = 1.1f;
     /// <summary>The new people (Scripts/People), or null for animals and the old models.</summary>
     public PersonBody Person => person;
     /// <summary>Which job a field worker does, by its spot.</summary>
-    private string WorkClip() { string[] jobs = { "work-hoe", "work-pick", "work-sow", "work-water" }; int k = Mathf.Abs(Mathf.RoundToInt(home.x * 7f + home.z * 13f)); return jobs[k % jobs.Length]; }
+    private string WorkClip() { if (!string.IsNullOrEmpty(job)) return job; string[] jobs = { "work-hoe", "work-pick", "work-sow", "work-water" }; int k = Mathf.Abs(Mathf.RoundToInt(home.x * 7f + home.z * 13f)); return jobs[k % jobs.Length]; }
 
     private void SetupClips()
     {
@@ -134,6 +139,7 @@ public class Actor : MonoBehaviour
     private void SyncSpeed(float metresPerSecond)
     {
         if (anim == null || playing == null) return;
+        if (person != null) { person.Pace(metresPerSecond); return; }
         if (!ReferenceEquals(syncClip, playing))
         {   // looked up once per clip: this made two strings and a clip search per actor and frame
             syncClip = playing; syncState = anim[playing];
@@ -210,16 +216,22 @@ public class Actor : MonoBehaviour
         if (wait > 0f)
         {
             wait -= dt;
-            if (mode == ActorMode.Worker && wait > 1f && person != null) { string job = WorkClip(); if (playing != job) { person.Play(job, BlendTime); playing = job; playKey = null; } }
+            if (mode == ActorMode.Worker && person != null) { string job = WorkClip() == "carry-walk" ? carrying ? "work-pick" : "idle" : WorkClip(); if (wait < 0.35f && job != "idle") { } else if (playing != job) { person.Play(job, BlendTime); playing = job; playKey = null; } }
             else if (person != null && playing != null && playing != Clip("walk") && playing != Clip("idle") && !playing.StartsWith("work-") && wait > 0.4f) { }   // a greeting or a talk plays to its end
             else if (mode == ActorMode.Worker && wait > 1f) Play("pick-up", "interact-right", "idle"); else Play("idle");
             return;
         }
         if (to.magnitude < 0.4f)
         {
-            Vector2 r = Random.insideUnitCircle * radius;
-            target = home + new Vector3(r.x, 0f, r.y);
-            wait = mode == ActorMode.Worker ? Random.Range(3f, 6f) : Random.Range(1.5f, 5f);
+            if (mode == ActorMode.Worker && person != null) { NextSpot(); return; }
+            for (int i = 0; i < 4; i++)
+            {
+                Vector2 r = Random.insideUnitCircle * radius;
+                target = home + new Vector3(r.x, 0f, r.y);
+                if (person == null || Clear(target)) break;
+                target = transform.position;   // a house or a wall is in the way: look for another way, else stay
+            }
+            wait = Random.Range(1.5f, 5f);
             return;
         }
         // people keep a polite distance: nobody walks up into the player's face
@@ -230,9 +242,29 @@ public class Actor : MonoBehaviour
             if (gap.sqrMagnitude < Personal * Personal && Vector3.Dot(gap, to) > 0f) { target = transform.position - gap.normalized * 2.5f; wait = 1.5f; return; }
         }
         MoveTowards(to, speed);
-        Play("walking", "walk", "run");
+        if (carrying && person != null) { person.Play("carry-walk", BlendTime); playing = "carry-walk"; playKey = null; }
+        else Play("walking", "walk", "run");
         SyncSpeed(speed);
     }
+
+    private bool carrying;
+    /// <summary>Field workers go along the rows: a few strokes at a plant, a step to the next one, back along the next row. Pickers and carriers take the full crate to the edge.</summary>
+    private void NextSpot()
+    {
+        if (float.IsNaN(rowYaw)) rowYaw = Mathf.Round(Mathf.Repeat(home.x * 37f + home.z * 17f, 4f)) * 90f;
+        string clip = WorkClip(); bool carrier = clip == "carry-walk"; int along = Mathf.Max(2, Mathf.RoundToInt(radius * 2f / RowStep)), rows = Mathf.Max(1, Mathf.RoundToInt(radius * 2f / RowGap)); step++;
+        if (carrier || clip == "work-pick" && step % (along + 1) == 0)
+        {   // the crate: from the heap to the edge of the plot and back
+            carrying = !carrying; target = home + Quaternion.Euler(0f, rowYaw, 0f) * new Vector3(0f, 0f, carrying ? radius : -radius); if (!Clear(target)) target = home; wait = carrier ? 2.2f : 1f; if (!carrier && !carrying) step++; else if (!carrier) step--; return;
+        }
+        carrying = false; int row = step / along % rows, at = step % along; if (row % 2 == 1) at = along - 1 - at;
+        Vector3 spot = home + Quaternion.Euler(0f, rowYaw, 0f) * new Vector3(at * RowStep - radius, 0f, row * RowGap - radius);
+        if (Clear(spot)) target = spot;
+        wait = clip == "work-pick" ? 5.2f : clip == "work-hoe" ? 5.7f : clip == "work-sow" ? 2.4f : 6f;
+    }
+
+    /// <summary>Nothing solid between here and there at chest height.</summary>
+    private bool Clear(Vector3 to) { Vector3 up = Vector3.up * 1.1f, a = transform.position + up; to.y = transform.position.y; return !Physics.Linecast(a, to + up, Build.GroundMask, QueryTriggerInteraction.Ignore); }
 
     private void Follow()
     {

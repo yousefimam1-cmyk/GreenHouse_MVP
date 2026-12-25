@@ -11,7 +11,7 @@ from make import B, BONES, PARENT, WORK, OUT, AT, R, S, base, bi, norm, place, s
 LOD = dict(thobe=(2400, 640, 170), galabeya=(2400, 640, 170), abaya=(2400, 640, 170), bisht=(1900, 520, 150), scarf=(1700, 420, 110), agal=(960, 200, 40), turban=(1300, 320, 80), turbancap=(240, 70, 24), taqiyah=(400, 110, 32),
            hijab=(1300, 340, 90), tarha=(1300, 340, 90), collar=(168, 60, 0), head=(3300, 880, 200), hands=(1000, 280, 70), feet=(560, 160, 40), eyes=(400, 60, 16), suit01=(2600, 700, 190), suit03=(2600, 700, 190), shoes04=(760, 200, 48), shoes01=(760, 200, 48),
            short01=(1500, 420, 110), short04=(1500, 420, 110), braid01=(1700, 440, 110), lashes=(120, 0, 0), sandals=(500, 120, 0), beard0=(420, 0, 0), beard1=(420, 260, 60), beard2=(420, 0, 0), stache0=(120, 0, 0), stache1=(120, 60, 0), beardl0=(420, 0, 0), beardl1=(420, 260, 60), beardl2=(420, 260, 0))
-HAIR = {'short01': (0, 0, 512, 512), 'short04': (512, 0, 512, 512), 'braid01': (1024, 0, 512, 512), 'lashes': (1536, 0, 256, 256), 'solid': (1800, 8, 64, 64), 'shell0': (0, 512, 512, 256), 'shell1': (512, 512, 512, 256), 'shell2': (1024, 512, 512, 256), 'shell3': (1536, 512, 512, 256)}
+HAIR = {'short01': (0, 0, 512, 512), 'short04': (512, 0, 512, 512), 'braid01': (1024, 0, 512, 512), 'lashes': (1536, 0, 256, 256), 'solid': (1800, 8, 64, 64), 'stash0': (0, 768, 512, 256), 'stash1': (512, 768, 512, 256), 'shell0': (0, 512, 512, 256), 'shell1': (512, 512, 512, 256), 'shell2': (1024, 512, 512, 256), 'shell3': (1536, 512, 512, 256)}
 HW, HH = 2048, 1024
 
 
@@ -75,7 +75,7 @@ def parts():
         for i, o in enumerate(offs):
             vv = vm[bi] + tn * (o * np.clip(d * 1.5, 0, 1)[:, None]) + (np.array([0, -1.0, .25]) * (o * o * 45 if name == 'beardl' else 0) * np.clip(d * 1.5, 0, 1)[:, None])
             if name == 'beardl': vv = vv + np.array([0, -1.0, .15]) * (np.clip((k['nose'][1] - .055 - vm[bi][:, 1]) / .03, 0, 1) * np.clip(1 - abs(vm[bi][:, 0]) / .05, 0, 1) * o * 1.6 * d)[:, None]
-            x, t, _ = cloth.clean(vv, M.T[sel], False); P[f'{name}{i}'] = dict(ref='M', v=x, t=t, luv=hair_uv(f'shell{min(3, i + (1 if name == "beardl" else 0))}', beard_uv(uvc)), img='rawh', fixed=True)
+            x, t, _ = cloth.clean(vv, M.T[sel], False); P[f'{name}{i}'] = dict(ref='M', v=x, t=t, luv=hair_uv(f'stash{i}' if name == 'stache' else f'shell{min(3, i + (1 if name == "beardl" else 0))}', beard_uv(uvc)), img='rawh', fixed=True)
     out = {}
     for n, p in P.items():
         if n in G or n == 'sandals':
@@ -189,7 +189,8 @@ def textures():
         a, x, y, w, h = R[n]; c = rs(f'clothes/{d}/{d}_diffuse.png', w, h); o = rs(f'clothes/{d}/{d}_ao.png', w, h, 'L')
         if n == 'suit01': c = c * 1.15 + .02
         put(R[n], M.spread(np.clip(c * (.35 + .65 * o)[..., None], 0, 1), used(n, w, h)), mhn(f'clothes/{d}/{d}_normal.png', w, h))
-    for n in ('shoes04', 'shoes01'): a, x, y, w, h = R[n]; put(R[n], rs(f'clothes/{n}/{n}_diffuse.png', w, h) * (1.25 if n == 'shoes04' else .9), mhn(f'clothes/{n}/{n}_normal.png', w, h))
+    dark = lambda c: np.where(c.mean(-1, keepdims=True) > .42, c * .10 + .02, c)   # white socks look odd under a gown
+    for n in ('shoes04', 'shoes01'): a, x, y, w, h = R[n]; put(R[n], dark(rs(f'clothes/{n}/{n}_diffuse.png', w, h) * 1.25) if n == 'shoes04' else rs(f'clothes/{n}/{n}_diffuse.png', w, h) * .9, mhn(f'clothes/{n}/{n}_normal.png', w, h))
     e = rs('eyes/materials/brown_eye.png', 128, 128); yy, xx = np.mgrid[0:128, 0:128]
     dark = np.where((e[..., :1] - e[..., 2:] > .16), e * np.array([.55, .50, .55]), e * np.array([.90, .87, .84]))
     hl = np.zeros((128, 128))
@@ -280,6 +281,9 @@ def hair(refs):
     st1 = noise(256, 512, (2.6, .75), 41); st2 = noise(256, 512, (1.8, .7), 42); sn = (st1 + st2 * .7) / 1.25
     for i, th in enumerate((-1.6, -.9, -.3, .4)):
         x, y, w, h = HAIR[f'shell{i}']; al = np.clip((sn - th - (1 - den) * 2.6) * .8 + .5, 0, 1) * (den > .03); sh = np.clip(.34 + .11 * i + .10 * st1, .1, .95); A[y:y + h, x:x + w, :3] = sh[..., None]; A[y:y + h, x:x + w, 3] = al
+    ds = st / max(1e-6, st.max()); im, mk = M.uvmap(M.T[hf][s], q[s], ds[M.T[hf][s]][..., None], 512, 256); den = gaussian_filter(M.spread(im[..., 0], mk), 1.2)
+    for i, (lo, no) in enumerate(((.16, .05), (.34, .12))):   # moustache: a full, trimmed shape with a soft edge
+        x, y, w, h = HAIR[f'stash{i}']; al = np.clip((den + sn * no - lo) * 7 + .5, 0, 1); A[y:y + h, x:x + w, :3] = np.clip(.46 + .16 * i + .16 * st1, .2, 1)[..., None]; A[y:y + h, x:x + w, 3] = al
     save('people_hair', A)
 
 
@@ -291,7 +295,7 @@ _f = lambda **k: {('nose/' + n.replace('_', '-') if n.startswith('nose') else {'
 # a relaxed, friendly resting face instead of the scan's stern one
 EASE = {f'expression/units/caucasian/{k}': v for k, v in {'mouth-corner-puller': .22, 'eyebrows-left-inner-up': .10, 'eyebrows-right-inner-up': .10, 'eyebrows-left-down': -.12, 'eyebrows-right-down': -.12}.items()}
 # shapes the game blends on faces near the camera
-MORPHS = {'blink': {'eye-left-closure': 1, 'eye-right-closure': 1}, 'smile': {'mouth-corner-puller': .75, 'eye-left-slit': .25, 'eye-right-slit': .25, 'eyebrows-left-up': .12, 'eyebrows-right-up': .12}, 'talk': {'mouth-open': .30, 'mouth-part-later': .4}, 'brow': {'eyebrows-left-up': .8, 'eyebrows-right-up': .8, 'eyebrows-left-inner-up': .4, 'eyebrows-right-inner-up': .4}}
+MORPHS = {'blink': {'eye-left-closure': 1, 'eye-right-closure': 1}, 'smile': {'mouth-corner-puller': .75, 'eye-left-slit': .25, 'eye-right-slit': .25, 'eyebrows-left-up': .12, 'eyebrows-right-up': .12}, 'talk': {'mouth-open': .15, 'mouth-part-later': .25}, 'brow': {'eyebrows-left-up': .8, 'eyebrows-right-up': .8, 'eyebrows-left-inner-up': .4, 'eyebrows-right-inner-up': .4}}
 FACE = ('head', 'lashes', 'beard0', 'beard1', 'beard2', 'beardl0', 'beardl1', 'beardl2', 'stache0', 'stache1')
 # name, sex (0 man, 1 woman, 2 boy, 3 girl), skin tile, morph
 BODIES = [

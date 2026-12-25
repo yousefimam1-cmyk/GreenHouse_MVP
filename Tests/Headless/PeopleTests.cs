@@ -11,9 +11,9 @@ public static class PeopleTests
         Console.WriteLine("People");
         T.Check("People: data file loads", PeopleData.Load(), "Resources/People/people.bytes");
         if (!PeopleData.Ok) return;
-        T.Check("People: men, women, elders, youth and children", PeopleData.Bodies.Count >= 13 && PeopleData.Bodies.Any(b => b.sex == 1) && PeopleData.Bodies.Any(b => b.sex == 2) && PeopleData.Bodies.Any(b => b.sex == 3), PeopleData.Bodies.Count + "");
+        T.Check("People: men, women, elders, youth and children", PeopleData.Bodies.Count >= 18 && PeopleData.Bodies.Any(b => b.sex == 1) && PeopleData.Bodies.Any(b => b.sex == 2) && PeopleData.Bodies.Any(b => b.sex == 3), PeopleData.Bodies.Count + "");
         T.Check("People: believable heights", PeopleData.Bodies.All(b => b.height > 1.2f && b.height < 1.95f));
-        foreach (var n in new[] { "idle", "walk", "run", "sprint", "sit", "drive", "talk", "work-hoe", "work-sow", "work-pick", "work-water", "kneel-work", "carry-walk", "emote-greet", "emote-wave" })
+        foreach (var n in new[] { "idle", "walk", "run", "sprint", "sit", "drive", "talk", "work-hoe", "work-sow", "work-pick", "work-water", "walk-woman", "walk-old", "walk-formal", "idle-back", "carry-idle", "kneel-work", "carry-walk", "emote-greet", "emote-wave" })
             T.Check("People: clip " + n, PeopleData.Clips.Any(c => c.name == n));
 
         // every region / sex / role dresses, with whole meshes at each level
@@ -41,7 +41,17 @@ public static class PeopleTests
         T.Check("People: the same outfit shares its meshes", People.BodyOf(other).Skin(0).sharedMesh == body.Skin(0).sharedMesh);
         var idle = body.GetComponent<Animation>().added["idle"];
         T.Check("People: clips drive the skeleton by path", idle.legacy && idle.curves.ContainsKey("Rig/Hips/Spine:localRotation.x") && idle.curves.ContainsKey("Rig/Hips:localPosition.y") && body.Bone("Spine").parent.name == "Hips" && body.Bone("Hips").parent.name == "Rig");
-        T.Check("People: a job shows the hoe, idle puts it away", body.Play("work-hoe") && body.Bone("RightHand").Find("Hoe").gameObject.activeSelf && body.Play("idle") && !body.Bone("RightHand").Find("Hoe").gameObject.activeSelf);
+        T.Check("People: every job has its tool in the hands, idle puts it away", body.Play("work-hoe") && body.Holding == PersonTools.Kind.Hoe && body.Bone("RightHand").Find("Tool Hoe").gameObject.activeSelf && body.Play("work-water") && body.Holding == PersonTools.Kind.Can && !body.Bone("RightHand").Find("Tool Hoe").gameObject.activeSelf && body.Play("work-pick") && body.Bone("LeftHand").Find("Tool Basket") != null && body.Play("work-sow") && body.Bone("LeftHand").Find("Tool SeedBag") != null && body.Play("carry-walk") && body.Bone("Hips").Find("Tool Crate") != null && body.Play("idle") && body.Holding == PersonTools.Kind.None);
+        // feet: the walk's own speed, and the standing foot does not slip at that speed
+        var paces = new[] { "walk", "walk-woman", "walk-old", "walk-formal", "run", "sprint" }.Select(PeopleData.GroundSpeed).ToArray();
+        T.Check("People: walking pace read from the clips (1.1 m/s, women 1.0, old 0.7, faster for running)", Mathf.Abs(paces[0] * 0.862f - 1.10f) < 0.06f && Mathf.Abs(paces[1] * 0.862f - 1.02f) < 0.06f && Mathf.Abs(paces[2] * 0.862f - 0.69f) < 0.06f && paces[4] > paces[0] * 1.3f && paces[5] > paces[4], string.Join(" ", paces.Select(x => (x * 0.862f).ToString("0.00"))));
+        body.Play("walk"); body.Pace(1.5f); float natural = body.GroundSpeed("walk");
+        T.Check("People: legs keep up with the ground (no sliding)", Mathf.Abs(body.GetComponent<Animation>()[body.Played].speed * natural - 1.5f) < 0.02f, body.Played + " " + natural); body.Play("idle");
+        T.Check("People: faces blink, smile and talk", PeopleData.Morphs.Count == 4 && body.Skin(0).sharedMesh.blendShapeCount == 4 && PeopleData.Morphs.All(m => m.parts.Values.Sum(v => v.Key.Length) > 20) && body.GetComponent<PersonFace>() != null);
+        var gran = new GameObject("People test 3"); Build.TryModelHeight("Characters/character-female-b", gran.transform, 1.75f); var gb = People.BodyOf(gran); gb.Wear(PersonLook.Regional(true, true, 3, "elder")); gb.Play("walk");
+        T.Check("People: the old have their own walk; an old Delta woman wears one gown and one scarf", gb.Played == "walk-old" && gb.Look.parts.Contains("tarha") && !gb.Look.parts.Contains("hijab")); gb.Wear(PersonLook.Regional(true, true, 3)); gb.Play("idle"); gb.Play("walk"); T.Check("People: women walk their own way", gb.Played == "walk-woman"); UnityEngine.Object.Destroy(gran);
+        T.Check("People: no Najd head cloth on the Delta, no galabeya in Najd", Enumerable.Range(0, 60).All(i => new[] { null, "worker", "elder", "child" }.All(r => !PersonLook.Regional(true, false, i, r).parts.Any(x => x == "shemagh" || x == "ghutra" || x == "agal" || x == "thobe" || x == "wrap" || x == "bisht") && !PersonLook.Regional(false, false, i, r).parts.Any(x => x == "galabeya" || x == "emma"))));
+        Folk();
 
         NpcWardrobe.Dress(parent, Outfit.Thobe, Appearance.ThobeColors[0], Appearance.ShemaghColors[0]);
         T.Check("People: the wardrobe dresses them (thobe, red shemagh, agal)", new[] { "thobe", "shemagh", "agal" }.All(body.Look.parts.Contains));
@@ -78,5 +88,22 @@ public static class PeopleTests
         T.Check("People: switched off, no new body is made (old models stay the fallback)", People.BodyOf(old) == null);
         People.Enabled = true;
         foreach (var g in new[] { parent, other, old }) UnityEngine.Object.Destroy(g);
+    }
+
+    /// <summary>Villages: households whose people go from door to door on lanes that never cross a wall, and are home at night.</summary>
+    private static void Folk()
+    {
+        foreach (var v in new[] { (PoiKind.OldVillage, false, 90f), (PoiKind.Ezba, true, 75f), (PoiKind.VillageSouq, true, 34f) })
+        {
+            var cols = new List<WorldCollider>(); var doors = new List<Vector3>(); var poi = new WorldPoi { id = "t", kind = v.Item1, radius = v.Item3, doors = doors };
+            WorldPlaces.Build(new WorldMesh(), cols, poi, v.Item2, 7919);
+            var spots = PlaceActions.All.Where(a => a.place == (v.Item1 == PoiKind.OldVillage ? "old_village" : v.Item1 == PoiKind.Ezba ? "ezba" : "village")).Select(a => new Vector3(a.x, 0f, a.z)).ToList();
+            var sim = VillageFolk.Make(doors, cols, spots, 9);
+            T.Check("People: " + v.Item1 + " has households with doors", sim != null && sim.People.Count >= 5, doors.Count + " doors " + (sim != null ? sim.People.Count + " people" : "none")); if (sim == null) continue;
+            var walls = cols.Where(w => w.center.y + w.size.y * 0.5f > 0.45f && w.center.y - w.size.y * 0.5f < 1.6f).ToList(); int inWall = 0, noon = 0, morning = 0, night = 0; string where = "";
+            sim.CatchUp(1, 5f); for (float t = 5f; t < 24f; t += 1f / 240f) { sim.Step(1.5f, 1, t); foreach (var c in sim.People) if (c.moving && VillageFolk.Inside(c.pos, walls, 0.05f) && c.leg > 0 && c.leg < c.path.Count - 1) { inWall++; where = c.pos.ToString(); } if (Mathf.Abs(t - 9f) < 0.003f) morning = sim.Outside; if (Mathf.Abs(t - 12.6f) < 0.003f) noon = sim.Outside; if (Mathf.Abs(t - 23.8f) < 0.003f) night = sim.Outside; }
+            T.Check("People: " + v.Item1 + ": nobody walks through a wall", inWall == 0, inWall + " " + where);
+            T.Check("People: " + v.Item1 + ": out in the morning, home at noon and at night", morning >= 3 && noon < morning && night == 0 && sim.People.Sum(c => c.reached) > sim.People.Count * 3, morning + " / " + noon + " / " + night);
+        }
     }
 }

@@ -250,7 +250,7 @@ public class WorkerManager : MonoBehaviour
         if (actors.ContainsKey(d.role)) return;
         Vector3 at = Home(d.role);
         var a = Actor.Spawn(d.model, 1.5f, true, d.role == WorkerRole.Driver ? ActorMode.Stand : ActorMode.Worker, Build.OnGround(at));
-        if (a != null) { a.radius = 2.5f; a.speed = 1.3f; a.name = "Worker " + d.id; }
+        if (a != null) { a.radius = 2.5f; a.speed = 1.2f; a.job = d.role == WorkerRole.GreenhouseWorker ? "work-pick" : d.role == WorkerRole.Herder ? "work-sow" : null; a.name = "Worker " + d.id; }
         actors[d.role] = a;   // null when the model is missing: logic still runs
     }
 

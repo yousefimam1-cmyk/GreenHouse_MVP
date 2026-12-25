@@ -12,6 +12,8 @@ public enum PoiKind { Farm, Town, Fuel, Dealer, Silo, Dairy, Fodder, Port, Gin, 
 public class WorldPoi
 {
     public string id, nameEn, nameAr, letter;
+    /// <summary>Collects the house doors while the place is built (x, direction in y, z); null = not asked for.</summary>
+    public List<Vector3> doors;
     public PoiKind kind;
     public string sellPoint;        // MarketManager point id sold to on this POI's pad ("" = none)
     public Vector3 pos;             // centre (y = flattened pad height, relative to the core terrain's base)

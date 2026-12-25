@@ -3,15 +3,15 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// The people of Mazraa (Resources/People/people.bytes, written by Tools/blender/people): 13 bodies with their own faces (men, women,
+/// The people of Mazraa (Resources/People/people.bytes, written by Tools/blender/people): 18 bodies with their own faces (men, women,
 /// elders, a youth, a boy, a girl), the parts they wear (head, hands, robes, headwear, hair, beards, work clothes, shoes) in up to three
-/// levels of detail, one shared 26-bone skeleton and 23 clips. Everything is read once; meshes are put together per outfit and shared.
+/// levels of detail, one shared skeleton (26 bones and 12 for the skirt), the clips and four face shapes. Everything is read once; meshes are put together per outfit and shared.
 /// Sources: MakeHuman (CC0) and Quaternius' Universal Animation Library (CC0), see Assets/ThirdParty/CREDITS.md.
 /// </summary>
 public static class PeopleData
 {
     public const string Path = "People/people";
-    public const int Version = 1;
+    public const int Version = 2;
 
     public class Body { public string name; public int sex, skin; public float height; public Vector3[] joints; public float LegLength => joints[18].y - joints[20].y; }
     public class PartLod { public Vector2[] uv; public byte[] weights; public int[] tris; }
@@ -27,12 +27,16 @@ public static class PeopleData
     public static readonly List<Body> Bodies = new List<Body>();
     public static readonly List<Part> Parts = new List<Part>();
     public static readonly List<Clip> Clips = new List<Clip>();
+    /// <summary>A face shape (blink, smile, talk, brow): moves of the points of some parts at the finest level.</summary>
+    public class Morph { public string name; public readonly Dictionary<int, KeyValuePair<int[], Vector3[]>> parts = new Dictionary<int, KeyValuePair<int[], Vector3[]>>(); }
+    public static readonly List<Morph> Morphs = new List<Morph>();
+    public const int Blink = 0, Smile = 1, Talk = 2, Brow = 3;
     private static readonly Dictionary<int, Shape[]> shapes = new Dictionary<int, Shape[]>();
     private static readonly Dictionary<string, int> partIndex = new Dictionary<string, int>(), bodyIndex = new Dictionary<string, int>();
     private static bool tried;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { tried = false; Ok = false; Bodies.Clear(); Parts.Clear(); Clips.Clear(); shapes.Clear(); partIndex.Clear(); bodyIndex.Clear(); }
+    private static void ResetStatics() { tried = false; Ok = false; Bodies.Clear(); Parts.Clear(); Clips.Clear(); Morphs.Clear(); paces.Clear(); shapes.Clear(); partIndex.Clear(); bodyIndex.Clear(); }
 
     public static bool Ok { get; private set; }
 
@@ -110,6 +114,18 @@ public static class PeopleData
             c.rot = new short[t * bones * 4]; Buffer.BlockCopy(b, p, c.rot, 0, c.rot.Length * 2); p += c.rot.Length * 2;
             Clips.Add(c);
         }
+        for (int n = u8(); n > 0; n--)
+        {
+            var m = new Morph { name = str() };
+            for (int k = u8(); k > 0; k--)
+            {
+                int pi = u8(), count = u16(); var ix = new int[count]; var d = new Vector3[count];
+                for (int i = 0; i < count; i++) ix[i] = u16();
+                for (int i = 0; i < count; i++) { float x = i16() / 16000f, y = i16() / 16000f, z = i16() / 16000f; d[i] = new Vector3(x, y, z); }
+                m.parts[pi] = new KeyValuePair<int[], Vector3[]>(ix, d);
+            }
+            Morphs.Add(m);
+        }
         if (p != b.Length) throw new Exception("length");
     }
 
@@ -117,6 +133,30 @@ public static class PeopleData
     {
         int i = (frame * BoneNames.Length + bone) * 4;
         return new Quaternion(c.rot[i] / 32767f, c.rot[i + 1] / 32767f, c.rot[i + 2] / 32767f, c.rot[i + 3] / 32767f);
+    }
+
+    private static readonly Dictionary<string, float> paces = new Dictionary<string, float>();
+    /// <summary>
+    /// How fast a walking clip covers ground, in leg lengths a second, read from the clip itself: the speed at which the foot that
+    /// stands on the ground moves back under the hips. 0 for clips on the spot.
+    /// </summary>
+    public static float GroundSpeed(string clip)
+    {
+        float v; if (paces.TryGetValue(clip, out v)) return v;
+        Clip c = null; foreach (var x in Clips) if (x.name == clip) c = x;
+        if (c == null || Bodies.Count == 0) return 0f;
+        var j = Bodies[0].joints; float leg = Bodies[0].LegLength, low = float.MaxValue; int n = c.Frames; var ankle = new Vector3[2, n];
+        for (int f = 0; f < n; f++)
+            for (int s = 0; s < 2; s++)
+            {
+                int u = s == 0 ? 18 : 22; Quaternion r = Rotation(c, f, 0); Vector3 at = c.hips[f] * leg + r * (j[u] - j[0]);
+                r = r * Rotation(c, f, u); at += r * (j[u + 1] - j[u]); r = r * Rotation(c, f, u + 1); at += r * (j[u + 2] - j[u + 1]);
+                ankle[s, f] = at; low = Mathf.Min(low, at.y);
+            }
+        var back = new List<float>();
+        for (int s = 0; s < 2; s++) for (int f = 1; f < n; f++) if (ankle[s, f].y < low + 0.012f && ankle[s, f - 1].y < low + 0.012f) back.Add((ankle[s, f - 1].z - ankle[s, f].z) * c.fps);
+        back.Sort(); v = back.Count > 0 ? Mathf.Max(0f, back[back.Count / 2] / leg) : 0f; if (v < 0.1f) v = 0f;
+        paces[clip] = v; return v;
     }
 
     // ------------------------------------------------------------------ meshes
@@ -153,6 +193,22 @@ public static class PeopleData
         var bind = new Matrix4x4[bd.joints.Length];
         for (int i = 0; i < bind.Length; i++) bind[i] = Matrix4x4.TRS(-bd.joints[i], Quaternion.identity, Vector3.one);
         m.bindposes = bind;
+        if (lod == 0 && Morphs.Count > 0)
+        {   // the face near the camera: blinking, smiling, talking
+            float size = bd.sex >= 2 ? 0.86f : 1f;
+            foreach (var mo in Morphs)
+            {
+                var d = new Vector3[pos.Count]; int at = 0;
+                foreach (int pi in parts)
+                {
+                    var sh = ShapeOf(body, pi); if (sh == null || lod >= Parts[pi].lods.Length) continue;
+                    KeyValuePair<int[], Vector3[]> mv;
+                    if (mo.parts.TryGetValue(pi, out mv)) for (int i = 0; i < mv.Key.Length; i++) d[at + mv.Key[i]] = mv.Value[i] * size;
+                    at += sh[lod].pos.Length;
+                }
+                m.AddBlendShapeFrame(mo.name, 100f, d, null, null);
+            }
+        }
         if (lod < 2) m.RecalculateTangents();
         m.bounds = new Bounds(new Vector3(0f, bd.height * 0.5f, 0f), new Vector3(1.8f, bd.height + 0.6f, 1.8f));
         return m;
