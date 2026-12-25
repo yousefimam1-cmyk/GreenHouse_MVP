@@ -71,6 +71,9 @@ public static class RidingTests
     {
         Console.WriteLine("Riding: legs, robe, reins on horse, camel and donkey"); if (!PeopleData.Load()) { T.Check("Riding: people data", false); return; }
         string dump = Environment.GetEnvironmentVariable("MAZRAA_RIDE_DUMP");
+        {   // the outfit was first worn by somebody who lists its parts the other way round: the shared mesh has another order
+            var other = Dress("galabeya"); other.parts.Reverse(); var first = People.Meshes(other); T.Check("Riding: looks with the same parts share one mesh", ReferenceEquals(first, People.Meshes(Dress("galabeya"))));
+        }
         foreach (string id in new[] { "horse", "camel", "donkey" })
         {
             var b = Make(id); var rig = RideRig.On(b.body); T.Check("Riding: " + id + " wears a saddle and a bridle", rig != null); if (rig == null) continue;
