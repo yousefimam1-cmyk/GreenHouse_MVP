@@ -516,7 +516,9 @@ public partial class OpenWorld : MonoBehaviour
             holder.transform.position = at;
             var tEn = SignText(holder.transform, new Vector3(0f, hgt + 0.9f + 0.32f * targets.Count, 0f), en.ToString().TrimEnd(), false);
             var tAr = SignText(holder.transform, new Vector3(0f, hgt + 0.35f, 0f), "", true);
-            TwoLanguageSign.On(holder, tEn, tAr, () => string.Join("\n", targets.ConvertAll(t => Loc.Of(t.Item1.nameAr) + "  " + (t.Item3 / 1000f).ToString("0.0") + " " + Loc.Of("كم")).ToArray()), new Vector3(0f, hgt + 0.5f, 0f));
+            var names = new string[targets.Count]; var kms = new string[targets.Count];
+            for (int k = 0; k < names.Length; k++) { names[k] = targets[k].Item1.nameAr; kms[k] = (targets[k].Item3 / 1000f).ToString("0.0"); }
+            TwoLanguageSign.On(holder, tEn, tAr, () => RoadLines(names, kms), new Vector3(0f, hgt + 0.5f, 0f));
             culled.Add((holder.gameObject, at, 140f));
             Signs++;
         }
@@ -524,6 +526,13 @@ public partial class OpenWorld : MonoBehaviour
         go.transform.SetParent(signs, false);
         m.Emit(go.transform, "Signpost", true);
         StaticBatchingUtility.Combine(go);
+    }
+
+    private static string RoadLines(string[] names, string[] kms)
+    {
+        var sb = new System.Text.StringBuilder();
+        for (int i = 0; i < names.Length; i++) { if (i > 0) sb.Append('\n'); sb.Append(Loc.Of(names[i])).Append("  ").Append(kms[i]).Append(' ').Append("كم"); }
+        return sb.ToString();
     }
 
     /// <summary>What a signpost at this node lists: the branch destinations; the farm gate lists every service place by road.</summary>

@@ -356,7 +356,7 @@ public class ShopUI : MonoBehaviour
         if (id == "feed") return string.Format(UiText.Raw("You have {0}"), eco.Feed.ToString("F0"));
         if (id.StartsWith("seed_")) return Note("(" + eco.Seeds(id.Substring(5)) + ")");
         if (id == "capacity") return eco.TruckCapacity.ToString("F0") + " " + Loc.Raw("kg");
-        if (id == "growth") return "x" + EconomyManager.GrowthSpeed.ToString("F2");
+        if (id == "growth") return "×" + EconomyManager.GrowthSpeed.ToString("F2");
         return Note(extra != null && extra.detail != null ? extra.detail() : "");
     }
 

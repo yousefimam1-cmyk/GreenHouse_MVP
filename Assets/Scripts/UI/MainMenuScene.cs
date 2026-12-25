@@ -324,9 +324,9 @@ public class MainMenuScene : MonoBehaviour
         }
         brand.enabled = logoTex == null;
         string arName = ArabicShaper.Shape("مزرعة");   // always shaped, also in English
-        brand.text = ar ? arName + "  <size=55%><color=#F2A93B>MAZRAA</color></size>" : "MAZRAA  <size=55%><color=#F2A93B>" + arName + "</color></size>";
+        brand.text = ar ? arName : "MAZRAA  <size=55%><color=#F2A93B>" + arName + "</color></size>";
         tagline.text = Loc.T("Grow, trade and build your farm");
-        version.text = "Almadarek Games  -  " + Loc.T("Early access") + "  -  v" + Application.version;
+        version.text = Loc.T("Almadarek Games") + "  -  " + Loc.T("Early access") + "  -  v" + Application.version;
         version.alignment = ar ? TextAlignmentOptions.Right : TextAlignmentOptions.Left;
         RefreshTexts();
     }

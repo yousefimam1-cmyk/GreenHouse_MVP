@@ -104,7 +104,7 @@ public partial class GameMenu
     {
         return new List<MenuRow>
         {
-            MenuRow.Setting(() => UiText.T("Time scale"), () => GameSettings.TimeScale == 0 ? UiText.T("Use day length") : "x" + GameSettings.TimeScale,
+            MenuRow.Setting(() => UiText.T("Time scale"), () => GameSettings.TimeScale == 0 ? UiText.T("Use day length") : "×" + GameSettings.TimeScale,
                             d => GameSettings.TimeScale = GameSettings.Cycle(GameSettings.TimeScales, GameSettings.TimeScale, d)),
             new MenuRow { label = () => UiText.T("Day length"), value = () => GameSettings.DayMinutes + " " + UiText.T("min"), adjust = d => GameSettings.CycleDayLength(d),
                           confirm = () => GameSettings.CycleDayLength(1), enabled = () => GameSettings.TimeScale == 0 },

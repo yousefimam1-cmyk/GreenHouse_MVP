@@ -14,8 +14,10 @@ public class TwoLanguageSign : MonoBehaviour
     {
         var s = holder.AddComponent<TwoLanguageSign>();
         s.en = en; s.ar = ar; s.arabic = arabic; s.below = ar.transform.localPosition; s.middle = middle; s.size = ar.fontSize;
-        Loc.OnLanguageChanged += s.Write; s.Write();
+        s.Begin();
     }
+
+    private void Begin() { Loc.OnLanguageChanged += Write; Write(); }
 
     private void OnDestroy() => Loc.OnLanguageChanged -= Write;
 

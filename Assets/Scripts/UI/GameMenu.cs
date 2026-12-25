@@ -397,7 +397,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
     }
 
     private static string Pct(float v) => Mathf.RoundToInt(v * 100f) + "%";
-    private static string Mult(float v) => v.ToString("0.0") + "x";
+    private static string Mult(float v) => "×" + v.ToString("0.0");
     private static string OnOff(bool v) => UiText.T(v ? "On" : "Off");
 
     private static float Step(float v, float d, float min, float max) => Mathf.Clamp(Mathf.Round((v + d) * 10f) / 10f, min, max);

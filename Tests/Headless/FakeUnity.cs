@@ -611,7 +611,7 @@ namespace UnityEngine
         {
             var dir = Path.Combine(FakeEngine.ResourcesRoot, path);
             if (typeof(T) != typeof(TextAsset) || !Directory.Exists(dir)) return new T[0];
-            return Directory.GetFiles(dir, "*.json").OrderBy(f => f, StringComparer.Ordinal)
+            return Directory.GetFiles(dir).Where(f => f.EndsWith(".json") || f.EndsWith(".txt")).OrderBy(f => f, StringComparer.Ordinal)
                 .Select(f => (T)(Object)new TextAsset { text = File.ReadAllText(f), name = Path.GetFileNameWithoutExtension(f) }).ToArray();
         }
         public static T Load<T>(string path) where T : Object

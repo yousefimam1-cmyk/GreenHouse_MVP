@@ -90,7 +90,7 @@ public static class CraftPage
             int n = CraftStore.Have(i.id);
             if (n <= 0 || i.IsTool || (kind != null && i.kind != kind)) continue;
             var b = CraftData.Buff(i.buff);
-            list.Add(new ItemView { id = i.id, name = CraftData.Name(i.id), kind = i.kind, count = n, price = i.price, source = CraftData.Pick(i.sourceEn, i.sourceAr, ""), canSell = !string.IsNullOrEmpty(i.good), canUse = i.IsFood || i.id == "water", energy = i.energy, hydration = i.id == "water" ? 0.5f : i.hydration, cool = i.cool, buff = b != null ? (Loc.Pick(b.nameEn, b.nameAr)) : "" });
+            list.Add(new ItemView { id = i.id, name = CraftData.Name(i.id), kind = i.kind, count = n, price = i.price, source = string.IsNullOrEmpty(i.sourceAr) ? Loc.Raw(i.sourceEn) : Loc.Pick(i.sourceEn, i.sourceAr), canSell = !string.IsNullOrEmpty(i.good), canUse = i.IsFood || i.id == "water", energy = i.energy, hydration = i.id == "water" ? 0.5f : i.hydration, cool = i.cool, buff = b != null ? (Loc.Pick(b.nameEn, b.nameAr)) : "" });
         }
         return list;
     }

@@ -107,6 +107,7 @@ static class Program
     {
         FakeEngine.Reset();
         ResetStatics();
+        if (!SaveData.HasKey("mazraa.language")) SaveData.SetInt("mazraa.language", 0);   // the game starts in Arabic; most tests read English
         beforeScene?.Invoke();
         BuildScene();
     }
@@ -1193,6 +1194,7 @@ static class Program
         CoreTests.Run();       // [Core] tick scheduler, signals, save migrations, content packs (Tests/Headless/CoreTests.cs)
         PerfBudgetTests.Run(); // garbage / time budgets, preset choice, report (Tests/Headless/PerfBudgetTests.cs)
         PerfTests.Run();       // F3 overlay maths (avg / 1% low), dynamic resolution, benchmark log, minimap throttle, background save (Tests/Headless/PerfTests.cs)
+        ArabicTests.Rules();
         UxTests.Run();         // UX pass: Arabic line wrapping, tweens, cutscenes, day summary, first-day guide (Tests/Headless/UxTests.cs)
         StoryTests.Run(); SpotTests.Run(); FazaTests.Run(); LoopTests.Run();
         CoopTests.Run();       // co-op over a bad connection: late join, permissions, reconnect, budget (Tests/Headless/CoopTests.cs)
