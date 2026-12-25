@@ -259,9 +259,15 @@ public class WorldClock : MonoBehaviour
     /// <summary>Clock text for the HUD, e.g. 07:30 (day starts at 06:00).</summary>
     public string TimeText()
     {
-        float hours = (6f + DayProgress * 24f) % 24f;
-        int h = Mathf.FloorToInt(hours), m = Mathf.FloorToInt((hours - h) * 60f / 10f) * 10;
-        return h.ToString("00") + ":" + m.ToString("00");
+        // whole minutes first: hour and minute from two roundings gave "16:-10" just before a full hour
+        return ClockText(6f + DayProgress * 24f);
+    }
+
+    /// <summary>Hours (any number, also past midnight or below 0) as 00:00 to 23:50 in steps of ten minutes.</summary>
+    public static string ClockText(float hours)
+    {
+        int tens = Mathf.FloorToInt(Mathf.Repeat(hours, 24f) * 6f) % 144;
+        return (tens / 6).ToString("00") + ":" + (tens % 6 * 10).ToString("00");
     }
 
     /// <summary>0 at midnight .. 1 at noon (sun height), from the clock (day starts at 06:00).</summary>
