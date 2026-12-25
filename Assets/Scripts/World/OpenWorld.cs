@@ -114,7 +114,7 @@ public partial class OpenWorld : MonoBehaviour
         if (root != null) Destroy(root.gameObject);
         root = null;
         foreach (var o in owned) if (o != null) Destroy(o);
-        owned.Clear(); Tiles.Clear(); culled.Clear(); Places.Clear(); EdgeWalls.Clear(); TreeBases.Clear(); Town = null; Actions.Clear(); LampSpots.Clear(); PlaceTriangles.Clear(); Models = 0;
+        owned.Clear(); Tiles.Clear(); tileRects.Clear(); culled.Clear(); Places.Clear(); EdgeWalls.Clear(); TreeBases.Clear(); Town = null; Actions.Clear(); LampSpots.Clear(); PlaceTriangles.Clear(); Models = 0;
         Horizon = null; HorizonReach = 0f;
         GroundSnap.Invalidate();
         Layout = null;
@@ -144,15 +144,14 @@ public partial class OpenWorld : MonoBehaviour
         return BaseY + Shape.Final(p.x, p.z);
     }
 
+    private struct TileRect { public float x0, x1, z0, z1, y; public Terrain t; }
+    private readonly List<TileRect> tileRects = new List<TileRect>();   // (asking the engine for every tile's place cost seconds at world build)
+
     /// <summary>Height of the world tile under p as drawn (false outside every tile).</summary>
     private bool TileY(Vector3 p, out float y)
     {
-        foreach (var t in Tiles)
-        {
-            if (t == null || t.terrainData == null) continue;
-            Vector3 o = t.transform.position, sz = t.terrainData.size;
-            if (p.x >= o.x && p.x <= o.x + sz.x && p.z >= o.z && p.z <= o.z + sz.z) { y = t.SampleHeight(p) + o.y; return true; }
-        }
+        foreach (var r in tileRects)
+            if (p.x >= r.x0 && p.x <= r.x1 && p.z >= r.z0 && p.z <= r.z1 && r.t != null) { y = r.t.SampleHeight(p) + r.y; return true; }
         y = 0f;
         return false;
     }
@@ -176,7 +175,7 @@ public partial class OpenWorld : MonoBehaviour
             Vector3 pad = DeliveryZone.Market != null ? DeliveryZone.Market.transform.position : start + Vector3.forward * 60f;
             if (FarmPlan.On) pad = Build.OnGround(FarmPlan.Flat("gate"));   // the farm road ends at the gate
             Layout = WorldLayout.Create(region, cmin, cmax, pad, Obstacles(), CoreHeight, Shape.Raw);
-            Shape.AddFeatures(Layout);
+            Shape.AddFeatures(Layout); SetSeason();
             BuildTerrain();
             BuildWater();
             GroundSnap.Invalidate();   // the new tiles count for GroundSnap / Build.GroundY right away
@@ -185,10 +184,12 @@ public partial class OpenWorld : MonoBehaviour
             BuildSigns();
             SponsorWorld.BuildBoards(this, root);   // roadside boards first: trees and fields keep clear of them
             BuildScenery();
+            BuildFields();
             BuildEdge();
             BuildHorizon();
             BuildSpots();
             BuildRailway();
+            GreenhouseWalls();
         }
         catch (System.Exception e) { Debug.LogWarning("[OpenWorld] " + e); }
         Minimap.MaxFullRange = Layout != null ? Layout.Half + 60f : 400f;
@@ -225,11 +226,12 @@ public partial class OpenWorld : MonoBehaviour
         {
             // Najd: the same sand / rock / gravel as the farm's own terrain, so the two grounds meet without a colour edge
             // (the flat-colour world next to the textured farm showed the stepped outline of the farm terrain)
-            var same = Shape.Delta ? GroundLook.Layer(i == 1 ? LookMat.Soil : LookMat.Grass) : GroundLook.Layer(i == 1 ? LookMat.Rock : i == 2 ? LookMat.Gravel : LookMat.Sand);
+            var same = Shape.Delta ? GroundLook.Layer(i == 1 ? LookMat.Soil : i == 3 ? LookMat.Gravel : LookMat.Grass) : GroundLook.Layer(i == 1 ? LookMat.Rock : i == 2 ? LookMat.Gravel : LookMat.Sand);
             if (!Shape.Delta && i == 3) same = GroundLook.Variation(Biome.Desert) ?? same;   // ochre sand of the dunes and of the soft patches everywhere (shared with the farm terrain)
             if (same != null)
             {
-                Vector4? tint = Shape.Delta && i == 2 ? new Vector4(1f, 0.92f, 0.55f, 1f) : (Vector4?)null;
+                // Delta: 2 = ripening strips, 3 = the grey-brown dust of roads and yards (GroundEdge.Dust)
+                Vector4? tint = Shape.Delta && i == 2 ? new Vector4(1f, 0.92f, 0.55f, 1f) : Shape.Delta && i == 3 ? new Vector4(0.5f, 0.6f, 0.64f, 1f) : (Vector4?)null;
                 if (tint.HasValue)
                 {   // the same texture in another colour: red sands, ripening fields
                     same = new TerrainLayer { name = same.name + " tinted " + i, diffuseTexture = same.diffuseTexture, normalMapTexture = same.normalMapTexture, maskMapTexture = same.maskMapTexture, normalScale = same.normalScale,
@@ -311,11 +313,11 @@ public partial class OpenWorld : MonoBehaviour
         var t = go.GetComponent<Terrain>();
         if (CoreTerrain != null && CoreTerrain.materialTemplate != null) t.materialTemplate = CoreTerrain.materialTemplate;
         t.drawTreesAndFoliage = false;
-        GraphicsEnhancer.ConfigureTerrain(t);   // pixel error / basemap distance of the preset (fine LOD: no cracks at the seams)
+        GraphicsEnhancer.ConfigureTerrain(t); t.heightmapPixelError = Mathf.Min(t.heightmapPixelError, GraphicsEnhancer.Preset <= GraphicsEnhancer.PresetLow ? 3f : 1.5f);   // pixel error / basemap distance of the preset (fine LOD: no cracks at the seams)
         t.drawInstanced = true;
         t.allowAutoConnect = false;
         t.groupingID = 7177;
-        Tiles.Add(t);
+        Tiles.Add(t); tileRects.Add(new TileRect { x0 = x0, x1 = x0 + w, z0 = z0, z1 = z0 + l, y = BaseY + WorldShape.MinH, t = t });
         return t;
     }
 
@@ -355,40 +357,6 @@ public partial class OpenWorld : MonoBehaviour
 
     /// <summary>Road surface height at a point of the carriageway (what the road mesh is built from).</summary>
     public float RoadSurfaceY(Vector3 p) => TerrainY(p) + RoadLift;
-
-    private void BuildRoads()
-    {
-        var look = Regions.Look;
-        var asphalt = LookLibrary.Tinted(LookMat.Asphalt, Color.white, 0.2f);
-        var dirt = Shape.Delta ? WorldPlaces.Dye(LookMat.Soil, 0.47f, 0.4f, 0.3f, 0.05f) : WorldPlaces.Dye(LookMat.Gravel, 0.74f, 0.61f, 0.45f, 0.05f);   // textured like the ground, a shade paler: worn, dusty
-        var side = GroundEdge.Dust(Shape.Delta);
-        var gravel = WorldPlaces.Dye(LookMat.Gravel, side.r, side.g, side.b);   // the shoulder in the colour of the dust on it (it showed as an orange line)
-        var paint = WorldMesh.Mat(new Color(0.92f, 0.9f, 0.82f), 0.3f);
-        var m = new WorldMesh();
-        var dust = m.Edge(GroundEdge.Dust(Shape.Delta));
-        System.Func<Vector3, float> ground = TerrainY;
-        foreach (var r in Layout.Roads)
-        {
-            if (r.ferry) continue;
-            var pts = WorldMesh.Densify(r.path, RoadSampleStep);
-            m.Road(pts, ground, r.width, WorldLayout.Shoulder, RoadLift, ShoulderLift, r.asphalt ? asphalt : dirt, r.asphalt ? gravel : null);
-            GroundEdge.Road(dust, pts, ground, r.width, r.asphalt ? WorldLayout.Shoulder : 0f, RoadLift, true);
-            if (!r.asphalt || r.width < WorldLayout.AsphaltWidth) continue;
-            // dashed centre line (1 cm over the asphalt)
-            float run = 0f;
-            for (int i = 1; i < pts.Count; i++)
-            {
-                Vector3 a = pts[i - 1], b = pts[i];
-                a.y = TerrainY(a) + RoadLift + 0.01f; b.y = TerrainY(b) + RoadLift + 0.01f;
-                run += Flat(b - a).magnitude;
-                if (run % 12f < 6f) m.FlatLine(a, b, 0.15f, paint);
-            }
-        }
-        var go = new GameObject("Roads");
-        go.transform.SetParent(root, false);
-        m.Emit(go.transform, "Road", false);   // no colliders: the terrain under the road carries wheels and feet
-        StaticBatchingUtility.Combine(go);
-    }
 
     /// <summary>What the wheels are on in the open world (null inside the scene terrain: the farm's own rules).</summary>
     public DriveSurface? SurfaceAt(Vector3 p)
@@ -609,6 +577,16 @@ public partial class OpenWorld : MonoBehaviour
     /// <summary>Where every open-world tree / shrub / palm was planted (tests: on the drawn ground).</summary>
     public readonly List<Vector3> TreeBases = new List<Vector3>();
 
+    private readonly HashSet<long> treeCells = new HashSet<long>(); private int treeCount;
+    /// <summary>Does a planted tree stand within about 2 m of p? (things that are strewn about later keep off the trunks)</summary>
+    public bool TreeNear(Vector3 p)
+    {
+        if (treeCount != TreeBases.Count) { treeCells.Clear(); treeCount = TreeBases.Count; foreach (var t in TreeBases) treeCells.Add(((long)Mathf.FloorToInt(t.x / 2f) << 32) ^ (uint)Mathf.FloorToInt(t.z / 2f)); }
+        int x = Mathf.FloorToInt(p.x / 2f), z = Mathf.FloorToInt(p.z / 2f);
+        for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) if (treeCells.Contains(((long)(x + i) << 32) ^ (uint)(z + k))) return true;
+        return false;
+    }
+
     /// <summary>Open ground for a prop: in the world, off the scene terrain, roads, places and canals.</summary>
     public bool FreeSpot(Vector3 p, float r)
     {
@@ -760,9 +738,19 @@ public partial class OpenWorld : MonoBehaviour
         if (p.kind == PoiKind.Dealer) GameEvents.RaiseCustom("visitDealer", 1f);
     }
 
+    // The title screen stops game time before the world's own start timer runs out: build it by the real clock, so the menu
+    // looks at the real farm and the first game starts on a finished world.
+    private float menuWait;
+    private void BuildBehindMenu()
+    {
+        if (Time.timeScale > 0f || (menuWait += Mathf.Min(0.1f, Time.unscaledDeltaTime)) < 0.15f) return;
+        CancelInvoke(nameof(BuildWorld)); BuildWorld();
+        if (DesertDressing.Instance != null) DesertDressing.Instance.BuildNow();
+    }
+
     private void Update()
     {
-        if (Layout == null) return;
+        if (Layout == null) { BuildBehindMenu(); return; }
         sellCooldown -= Time.deltaTime;
         tick -= Time.unscaledDeltaTime;
         if (tick > 0f) return;
@@ -774,6 +762,7 @@ public partial class OpenWorld : MonoBehaviour
         // a camera far from the player (photo mode, films) sees finished places too
         eye = a; var view = FoliageGrass.ViewCamera(); if (view != null && Flat(view.transform.position - a).magnitude > 80f) eye = view.transform.position + Vector3.ProjectOnPlane(view.transform.forward, Vector3.up).normalized * 40f;
         Cull(a);
+        RaiseRoads(a); TickSeason();
         Stream(a);
         foreach (var p in Layout.Pois)
             if (p.kind != PoiKind.Farm && !Seen(p) && Flat(a - p.pos).magnitude < Mathf.Max(p.radius, p.reach) + DiscoverPad) Discover(p);

@@ -12,7 +12,7 @@ static class LayoutTests
     class Thing { public string name, kind; public Transform t; public List<Bounds> boxes = new List<Bounds>(); public float yaw; public Bounds all; public bool flatOnly; }
     class Road { public string id; public Vector3 a, b; public float width; public bool drive; }
     static readonly string[] Containers = { "GameManager (auto)", "Desert Dressing", "Open World", "Places", "Streamed", "Buildings", "Mazraa Effects", "Gather FX" };
-    static readonly string[] Wild = { "Date Palm", "Acacia", "Ghaf", "Sidr", "Shrub", "Dry Shrub", "Eucalyptus", "Gather_", "Wild ", "Rock", "Palm", "Grass", "Tuft", "Merged", "Dune", "Puddle", "Sand drift" };
+    static readonly string[] Wild = { "Date Palm", "Acacia", "Ghaf", "Sidr", "Shrub", "Dry Shrub", "Eucalyptus", "Gather_", "Wild ", "Rock", "Wilds", "Athel", "Ghada", "Rimth", "Casuarina", "Willow", "Mulberry", "Sycamore", "Ficus", "Mango", "Palm", "Grass", "Tuft", "Merged", "Dune", "Puddle", "Sand drift" };
     const float Core = 104f;
 
     public static void Run()

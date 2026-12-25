@@ -129,6 +129,7 @@ public class GatherNodes : MonoBehaviour
         if (FarmFields.Instance != null && FarmFields.Instance.FieldAt(p, 4f) != null) return 0f;
         if (world == null || !world.IsBuilt) return d.where == "any" || d.where == "dry" ? 1f : 0.4f;
         var S = world.Shape; var L = world.Layout;
+        if (world.TreeNear(p)) return 0f;
         if (!L.InWorld(p, 25f) || !world.HasGroundAt(p)) return 0f;
         if (S.RoadDistance(p, out _, out float half) < half + 3f) return 0f;
         foreach (var poi in L.Pois) if (Flat(p - poi.pos) < poi.radius + 8f) return 0f;

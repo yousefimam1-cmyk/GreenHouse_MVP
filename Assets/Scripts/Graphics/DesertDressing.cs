@@ -75,6 +75,9 @@ public class DesertDressing : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
+    /// <summary>Dress the farm at once if its start timer has not run out yet (title screen).</summary>
+    public void BuildNow() { if (built) return; CancelInvoke(nameof(BuildAll)); BuildAll(); }
+
     private void OnPreset(int p) { if (built) BuildAll(); }
     // A career on another map: rebuild with that map's look (only when the map changed; meshes and materials are reused).
     private void OnRegion(string id) { if (built && id != BuiltRegion) BuildAll(); }

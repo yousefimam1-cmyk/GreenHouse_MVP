@@ -103,7 +103,7 @@ public class GroundCover : MonoBehaviour
                         else if (R() < 0.22f) put(rnd.Next(4), p, Yaw(R()), Vector3.one * (0.6f + R() * 0.5f));
                         continue;
                     }
-                    if (S.Built(p.x, p.z) > 0.1f) continue;
+                    if (!world.CropGround(p)) continue;
                     int crop = S.FieldAt(p.x, p.z, out float edge);
                     if (SponsorWorld.NearBoard(p, 6f)) crop = WorldShape.NoField;   // nothing sown round a roadside board
                     if (edge < 0.9f) continue;
@@ -113,7 +113,10 @@ public class GroundCover : MonoBehaviour
                     switch (crop)
                     {
                         case WorldShape.Berseem: put(rnd.Next(3), p, Yaw(R()), new Vector3(1.35f, 0.75f + R() * 0.2f, 1.35f)); break;
-                        case WorldShape.Wheat: put(4 + rnd.Next(4), p, q, new Vector3(1.25f, 1.5f + R() * 0.25f, 1.25f)); break;
+                        case WorldShape.Wheat: put((world.WheatGreen || !WorldShape.Early(p.x, p.z) ? 0 : 4) + rnd.Next(4), p, q, new Vector3(1.25f, 1.5f + R() * 0.25f, 1.25f)); break;
+                        case WorldShape.Rice: put(rnd.Next(4), p, q, new Vector3(1.3f, 1.25f + R() * 0.2f, 1.3f)); break;
+                        case WorldShape.Maize: put(R() < 0.85f ? 1 + rnd.Next(2) : 6, p, Yaw(R()), new Vector3(1.35f, 3.4f + R() * 0.7f, 1.35f)); break;
+                        case WorldShape.Cane: put(R() < 0.8f ? rnd.Next(4) : 5, p, Yaw(R()), new Vector3(1.6f, 4.6f + R() * 1f, 1.6f)); break;
                         case WorldShape.Leafy: if (R() < 0.8f) put(3, p, Yaw(R()), new Vector3(0.9f, 0.8f, 0.9f)); break;
                         case WorldShape.Cotton: if (R() < 0.7f) put(2, p, Yaw(R()), new Vector3(1.1f, 1.45f + R() * 0.3f, 1.1f)); break;
                         default: if (R() < 0.05f) put(5, p, Yaw(R()), Vector3.one * 0.5f); break;
