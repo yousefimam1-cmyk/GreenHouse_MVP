@@ -11,7 +11,20 @@ public enum FieldMapLayer { Crop, Moisture, Ground, Yield }
 public class HarvestTank
 {
     public string crop = "";
-    public float kg, capacity = 2500f;
+    /// <summary>The smallest tank (kg) and the largest (Data/FarmCore tools): a tank holds about one field of what is cut, so every pass is seen in it.</summary>
+    public const float Small = 1000f;
+    public static float Large => Mathf.Max(Small, FcData.Tool(FieldTool.Harvester).tankKg);
+    public float kg, capacity = Small;
+
+    /// <summary>An empty tank takes the size for this field (full = kg of a perfect harvest); a part-full one only grows.</summary>
+    public void Fit(float full)
+    {
+        float fit = Mathf.Clamp(Mathf.Ceil(full * 1.05f / 100f) * 100f, Small, Large);
+        if (kg <= 0.5f || fit > capacity) capacity = fit;
+    }
+
+    /// <summary>A saved or sent load: never more than fits.</summary>
+    public void Set(string c, float load, float cap) { crop = c; kg = Mathf.Max(0f, load); capacity = Mathf.Max(Small, Mathf.Max(cap, kg)); }
     public float Free => Mathf.Max(0f, capacity - kg);
     public bool Full => kg >= capacity - 0.5f;
 }
@@ -284,6 +297,9 @@ public class FarmFields : MonoBehaviour
         if (job != null) FieldJobs.Supply(job, ctx, free);   // the neighbour's seed, fertiliser and trailer
         else if (tool == FieldTool.Harvester && tractor)
         {
+            var cutF = FieldAt(b, width); int cutI = cutF != null ? cutF.CellAt(b) : -1;
+            var cutC = cutI >= 0 && FarmSim.Ripe(cutF, cutI) ? FarmSim.CropOf(cutF.crop[cutI]) : null;
+            if (cutC != null && !cutC.forage) Tank.Fit(cutC.yieldT * 1000f * Prices.LandScale * cutF.Hectares);
             ctx.capacityKg = Tank.Free;
             if (Tank.kg > 0.5f && !string.IsNullOrEmpty(Tank.crop))
             {
@@ -914,6 +930,7 @@ public class FarmFields : MonoBehaviour
         SaveData.SetString(P + "productM2", Pack(productM2));
         FieldBales.Save();
         SaveData.SetString(P + "tank", Tank.crop + "=" + Tank.kg.ToString("0.##", CultureInfo.InvariantCulture));
+        SaveData.SetFloat(P + "tankCap", Tank.capacity);
         SaveData.Save();
     }
 
@@ -931,9 +948,9 @@ public class FarmFields : MonoBehaviour
         Unpack(SaveData.GetString(P + "productM2", ""), productM2);
         var tank = new Dictionary<string, float>();
         Unpack(SaveData.GetString(P + "tank", ""), tank);
-        Tank.crop = ""; Tank.kg = 0f;
-        foreach (var kv in tank) { Tank.crop = kv.Key; Tank.kg = kv.Value; }
-        Tank.capacity = Mathf.Max(100f, FcData.Tool(FieldTool.Harvester).tankKg > 0f ? FcData.Tool(FieldTool.Harvester).tankKg : 2500f);
+        float cap = SaveData.GetFloat(P + "tankCap", 0f);   // saves from before the fitted tank have none: big enough for what is in it
+        Tank.Set("", 0f, cap);
+        foreach (var kv in tank) Tank.Set(kv.Key, kv.Value, cap);
     }
 
     /// <summary>Beta: field saves from before FarmCore (plots, plot soil, plot crop care) are dropped; the new fields start fresh.</summary>

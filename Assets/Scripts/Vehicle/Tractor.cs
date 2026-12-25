@@ -81,7 +81,7 @@ public partial class Tractor : Vehicle
     {
         get
         {
-            if (ActiveImplement == Implement.None || !InWorkPose || Mathf.Abs(Speed) < 0.5f) return false;
+            if (ActiveImplement == Implement.None || !ToolDown || Mathf.Abs(Speed) < 0.5f) return false;
             if (Time.time - workCheckTime < 0.2f && workCheckTime >= 0f) return working;
             workCheckTime = Time.time;
             working = FarmTools.Lowered(this) && FarmTools.OverField(HitchPoint);

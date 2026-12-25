@@ -555,6 +555,7 @@ static class FarmCoreTests
         GameEvents.TractorWorked += count;
         if (tractor.ActiveImplement != Implement.Plow) tractor.Attach(Implement.Plow);   // another section may have left it raised
         if (!tractor.ImplementLowered) tractor.ToggleLower();
+        FakeEngine.Run(1.2f);   // it takes a second to come down
         T.SetProp(tractor, "Speed", 3f);
         for (float x = -4f; x <= 4f; x += 2.4f)
         {
@@ -571,7 +572,7 @@ static class FarmCoreTests
         T.Check("Tractor: ploughing stops at walking speed and off the field", FarmTools.TractorWork(tractor, Implement.Plow, fresh.center, 0.2f) == 0 && FarmTools.TractorWork(tractor, Implement.Plow, fresh.center + new Vector3(0, 0, 60f), 3f) == 0);
         // hitch hooks (TractorHitch): only an attached, lowered, unfolded implement paints
         if (tractor.ActiveImplement != Implement.Plow) tractor.Attach(Implement.Plow);
-        if (!tractor.ImplementLowered) tractor.ToggleLower();
+        if (!tractor.ImplementLowered) tractor.ToggleLower(); FakeEngine.Run(1.2f);
         T.Check("Tractor hitch: the plough is attached, lowered and unfolded (in work pose)", tractor.ActiveImplement == Implement.Plow && tractor.InWorkPose && FarmTools.Lowered(tractor) && tractor.WorkingWidth == FarmTools.Width(Implement.Plow));
         fresh.ResetSoil(FcData.CurrentRegion);
         tractor.ToggleLower();   // raise
@@ -583,14 +584,14 @@ static class FarmCoreTests
         FarmTools.TractorWork(tractor, Implement.Plow, fresh.center - new Vector3(0, 0, 4f), 3f);
         int folded = FarmTools.TractorWork(tractor, Implement.Plow, fresh.center + new Vector3(0, 0, 4f), 3f);
         T.Check("Tractor hitch: a folded implement has no working width and paints nothing", tractor.ImplementFolded && tractor.WorkingWidth == 0f && folded == 0 && FC.AllUntilled(fresh));
-        tractor.ToggleLower();   // unfold + lower
+        tractor.ToggleLower();   FakeEngine.Run(1.2f);
         var saved = tractor.ActiveImplement;
         T.SetProp(tractor, "Speed", 0f);
         tractor.Detach();
         FarmTools.TractorWork(tractor, Implement.Plow, fresh.center - new Vector3(0, 0, 4f), 3f);
         int detached = FarmTools.TractorWork(tractor, Implement.Plow, fresh.center + new Vector3(0, 0, 4f), 3f);
         T.Check("Tractor hitch: nothing attached paints nothing", tractor.ActiveImplement == Implement.None && detached == 0 && FC.AllUntilled(fresh));
-        tractor.Attach(saved); tractor.ToggleLower();
+        tractor.Attach(saved); tractor.ToggleLower(); FakeEngine.Run(1.2f);
         T.Check("Tractor hitch: re-attached and lowered plough works again", tractor.InWorkPose && FarmTools.Lowered(tractor));
         T.Check("Tractor hitch: the FarmCore implements stand in the yard as parked implements", ParkedImplement.All.Count(p => p.kind >= Implement.Cultivator) == 7 && ImplementYard.Price(Implement.Baler) > 0, ParkedImplement.All.Count + "");
         T.Check("Menu data: the farm menu's Map / Calendar tabs read FarmCore", FarmMenuData.Fields is FarmCoreFields && FarmMenuData.Calendar is FarmCoreCalendar

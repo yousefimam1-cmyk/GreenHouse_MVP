@@ -67,51 +67,34 @@ public abstract partial class Vehicle
         Cargo.Clear(); SaveCargo();
     }
 
-    // ---------------------------------------------------------------- crates in the bed
-    private readonly List<GameObject> crates = new List<GameObject>();
-    private int crateState = -1;
+    // ---------------------------------------------------------------- what lies on the beds
+    private BedLoad ownBed, trailerBed; private VehicleTrailer trailerOf;
+    /// <summary>The load seen on the vehicle's own bed / on its trailer (null: none was ever shown).</summary>
+    public BedLoad OwnBed => ownBed;
+    public BedLoad TrailerBed => trailerBed;
 
+    /// <summary>Co-op: grain poured into a friend's vehicle as the others see it (the load itself is his).</summary>
+    public string SeenGood { get; private set; } public float SeenKg { get; private set; }
+    public void See(string good, float kg) { if (SeenGood != good) SeenKg = 0f; SeenGood = good; SeenKg += kg; }
+
+    /// <summary>The own bed is filled first, what is over goes on the trailer.</summary>
     private void UpdateCrates()
     {
-        int want = Cargo.Count == 0 ? 0 : Mathf.Clamp(Mathf.CeilToInt(LoadFraction * 6f), 1, 6);
-        int kind = want == 0 ? 0 : LoadKind();
-        int state = (want * 2 + (Trailer != null ? 1 : 0)) * 3 + kind;
-        if (state == crateState) return;
-        crateState = state;
-        foreach (var c in crates) if (c != null) Destroy(c);
-        crates.Clear();
-        Fill(cargoRoot, want, kind);
-        if (Trailer != null) Fill(Trailer.Bed, want, kind);
-    }
-
-    /// <summary>What most of the load is: 0 crates, 1 loose grain, 2 bales.</summary>
-    private int LoadKind()
-    {
+        if (Trailer != trailerOf) { if (trailerBed != null && trailerOf != null) trailerBed.Clear(); trailerBed = null; trailerOf = Trailer; }
+        if (Cargo.Count == 0 && ownBed == null && trailerBed == null && SeenKg <= 0f) return;
+        if (SeenKg > 0f && (!RemoteDriven || Mathf.Abs(Speed) < 3f && DeliveryZone.Over(transform.position))) SeenKg = 0f;   // tipped or sold, or he got out
+        float w = RemoteDriven ? SeenKg * GrainFlow.Weight(SeenGood) : Cargo.Count == 0 ? 0f : CargoWeight, own = OwnCapacity, dt = Time.deltaTime;
         string most = null; float top = 0f;
         foreach (var kv in Cargo) if (kv.Value > top) { top = kv.Value; most = kv.Key; }
-        if (most == "straw" || most == "silage" || most == "alfalfa" || most == "berseem") return 2;
-        var c = most != null ? FcData.Crop(most) : null;
-        return c != null && c.family == "grain" && !c.forage ? 1 : 0;
-    }
-
-    private void Fill(Transform bed, int n, int kind)
-    {
-        if (bed == null || n == 0) return;
-        if (kind == 1)
-        {   // a heap that grows with the load, half of it below the floor
-            var heap = Build.Part(PrimitiveType.Sphere, bed, new Vector3(0f, 0.04f, -0.15f), new Vector3(1.35f, 0.22f + n * 0.16f, 1.2f + n * 0.12f), Build.Mat(new Color(0.83f, 0.68f, 0.36f), 0.05f), "Grain");
-            crates.Add(heap);
-            return;
-        }
-        if (kind == 2)
+        if (RemoteDriven) most = SeenKg > 0f ? SeenGood : null;
+        if (cargoRoot != null && own > 0f)
         {
-            for (int i = 0; i < n; i++)
-                crates.Add(Build.Part(PrimitiveType.Cube, bed, new Vector3(0f, 0.2f + (i / 3) * 0.37f, -0.65f + (i % 3) * 0.48f), new Vector3(1.05f, 0.36f, 0.45f), Build.Mat(new Color(0.8f, 0.68f, 0.38f), 0.05f), "Bale"));
-            return;
+            if (ownBed == null) ownBed = new BedLoad(cargoRoot, Def);
+            ownBed.Show(most, Mathf.Clamp01(w / own), dt);
         }
-        for (int i = 0; i < n; i++)
-            crates.Add(Build.Part(PrimitiveType.Cube, bed, new Vector3(i % 2 == 0 ? -0.42f : 0.42f, 0.25f + (i / 4) * 0.5f, -0.55f + (i / 2 % 2) * 0.75f),
-                new Vector3(0.75f, 0.45f, 0.65f), Build.Mat(new Color(0.62f, 0.45f, 0.26f), 0.1f), "Crate"));
+        if (Trailer == null || Trailer.Bed == null) return;
+        if (trailerBed == null) trailerBed = new BedLoad(Trailer.Bed, Trailer.Def);
+        trailerBed.Show(most, Mathf.Clamp01((w - own) / Mathf.Max(1f, Trailer.Def.cargo)), dt);
     }
 
     // ---------------------------------------------------------------- trailer

@@ -186,6 +186,7 @@ public static class GrainFlow
     public static Vehicle Machine()
     {
         if (Vehicle.Current is CombineVehicle) return Vehicle.Current;
+        foreach (var c in CombineVehicle.All) if (c != null && c.RemoteDriven) return c;   // a friend threshes
         var t = Tractor.Instance;
         if (t != null && t.ActiveImplement == Implement.Harvester && (Vehicle.Current == t || t.AutoPilot != null)) CombineVehicle.Forget();   // the tractor's harvester works now
         return CombineVehicle.Last != null ? CombineVehicle.Last : (Vehicle)t;
@@ -195,7 +196,7 @@ public static class GrainFlow
     public static bool Running => Time.time - ranAt < 0.3f && Time.time >= ranAt;
     private static float ranAt = -10f;
 
-    public static float Room(Vehicle t) => t == null || EconomyManager.Instance == null ? 0f : Mathf.Max(0f, t.CargoCapacity - t.CargoWeight);
+    public static float Room(Vehicle t) => t == null || EconomyManager.Instance == null ? 0f : Mathf.Max(0f, t.CargoCapacity - (t.RemoteDriven ? t.SeenKg * Weight(t.SeenGood) : t.CargoWeight));
 
     private static float carrierAt = -10f; private static Vehicle carrier;
 
@@ -213,10 +214,18 @@ public static class GrainFlow
 
     private static void Try(Vehicle v, Vehicle from, ref float best)
     {
-        if (v == null || v == from || !v.CanCarry || Mathf.Abs(v.Speed) > 0.5f) return;
+        if (v == null || v == from || !v.CanCarry) return;
         float d = Near(v, from);
+        if (Mathf.Abs(v.Speed) > 0.5f && !Alongside(v, from)) return;
         if (d <= best) { best = d; carrier = v; }
     }
+
+    /// <summary>Both roll side by side at the same pace: the grain may run while they drive.</summary>
+    public static bool Alongside(Vehicle v, Vehicle from) => v != null && from is CombineVehicle && Mathf.Abs(v.Speed - from.Speed) < 1.6f && Mathf.Abs(from.Speed) < CombineVehicle.WorkSpeed + 1.5f
+        && Mathf.Abs(Mathf.DeltaAngle(v.transform.eulerAngles.y, from.transform.eulerAngles.y)) < 35f && Near(v, from) < 7f;
+
+    /// <summary>Both stand, or they drive alongside each other.</summary>
+    public static bool Meet(Vehicle v, Vehicle from) => v != null && (Mathf.Abs(from.Speed) <= 1.2f && Mathf.Abs(v.Speed) <= 0.5f || Alongside(v, from));
 
     private static float Near(Vehicle v, Vehicle from)
     {
@@ -232,9 +241,9 @@ public static class GrainFlow
     public static float Pour(FarmFields ff, Vehicle t, float dt)
     {
         var tank = ff.Tank;
-        if (t == null || !(t is CombineVehicle || (t is Tractor tr && tr.ActiveImplement == Implement.Harvester)) || tank.kg <= 0.01f || Mathf.Abs(t.Speed) > 1.2f) { Finish(into); return 0f; }
+        if (t == null || !(t is CombineVehicle || (t is Tractor tr && tr.ActiveImplement == Implement.Harvester)) || tank.kg <= 0.01f) { Finish(into); return 0f; }
         var truck = Carrier(t);
-        if (truck == null) { Finish(into); return 0f; }
+        if (truck == null || !Meet(truck, t)) { Finish(into); return 0f; }
         var combine = t as CombineVehicle;
         if (combine != null && !combine.PipeReady) return 0f;   // first the pipe swings out
         into = truck;
@@ -246,8 +255,8 @@ public static class GrainFlow
             if (Time.time - said > 10f || Time.time < said) { said = Time.time; FcText.Say(FcText.R("The truck is full")); }
             return 0f;
         }
-        float have; truck.Cargo.TryGetValue(tank.crop, out have);
-        truck.Cargo[tank.crop] = have + kg;
+        if (truck.RemoteDriven) GuestLoad.Give(truck, tank.crop, kg);   // a friend's truck: he keeps his own load
+        else { float have; truck.Cargo.TryGetValue(tank.crop, out have); truck.Cargo[tank.crop] = have + kg; }
         tank.kg -= kg; moved += kg; ranAt = Time.time;
         if (tank.kg <= 0.01f) { tank.kg = 0f; tank.crop = ""; Finish(truck); }
         return kg;
@@ -259,7 +268,8 @@ public static class GrainFlow
     {
         if (moved <= 0f) return;
         float kg = moved; moved = 0f;
-        if (truck != null) truck.SaveCargo();
+        GuestLoad.Flush();
+        if (truck != null && !truck.RemoteDriven) truck.SaveCargo();
         if (kg >= 1f) FcText.Say(FcText.R("Loaded") + ": " + kg.ToString("F0") + " " + FcText.R("kg"));
     }
 }

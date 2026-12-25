@@ -37,6 +37,13 @@ public partial class Tractor
     public bool ImplementFolded { get; private set; }
     /// <summary>Lowered and unfolded: the attached implement can work the ground.</summary>
     public bool InWorkPose => ImplementLowered && !ImplementFolded;
+    /// <summary>Seconds the hydraulics need to put an implement down or lift it.</summary>
+    public const float LowerSeconds = 1f;
+    private float poseAt = -100f, dropFrom = 1f, dropNow = 1f; 
+    /// <summary>0 = up, 1 = in the ground (follows ImplementLowered in LowerSeconds, also while nobody looks).</summary>
+    public float Dropped { get { float t = Time.time - poseAt, to = InWorkPose ? 1f : 0f; return t >= LowerSeconds || t < 0f ? to : Mathf.MoveTowards(dropFrom, to, t / LowerSeconds); } }
+    /// <summary>It has reached the ground: only now it works.</summary>
+    public bool ToolDown => InWorkPose && Dropped > 0.9f;
     /// <summary>Working width of the attached implement (m); 0 when nothing is attached or it is folded.</summary>
     public float WorkingWidth => ImplementFolded ? 0f : ImplementWidth(ActiveImplement);
     public static float ImplementWidth(Implement i) => FarmTools.Width(i);   // FarmCore: widths from Data/FarmCore tools
@@ -131,7 +138,7 @@ public partial class Tractor
         if (kind == Implement.None || ImplementYard.IsSold(kind)) return;
         if (ActiveImplement != Implement.None && ActiveImplement != kind) BackToYard(ActiveImplement);   // changed over (hired driver): not left standing inside the new one
         ActiveImplement = kind;
-        ImplementLowered = false; ImplementFolded = false;
+        ImplementLowered = false; ImplementFolded = false; poseAt = -100f;
         var go = Visual(kind);
         Vector3 stood = go != null ? go.transform.position : Vector3.zero; Quaternion faced = go != null ? go.transform.rotation : Quaternion.identity;
         ImplementYard.Attached(kind, go, hitch);
@@ -148,7 +155,7 @@ public partial class Tractor
         var kind = ActiveImplement;
         ParkAt(kind, HitchPoint, yaw);
         ActiveImplement = Implement.None;
-        ImplementLowered = true; ImplementFolded = false;
+        ImplementLowered = true; ImplementFolded = false; poseAt = -100f;
         Changed();
         Alert(Loc.Display(Loc.Raw("Detached") + ": " + ImplementName(kind)));
         return true;
@@ -175,7 +182,7 @@ public partial class Tractor
         LoadHitchState();
         if (ActiveImplement == Implement.None) { Alert(Glyphs.Apply(Loc.T("No implement attached - reverse up to one and press [Q]"))); return; }
         if (!ImplementLowered && ImplementFolded) ImplementFolded = false;   // unfold before lowering
-        ImplementLowered = !ImplementLowered;
+        Moving(); ImplementLowered = !ImplementLowered;
         Changed();
         Alert(Loc.Display(ImplementName(ActiveImplement) + ": " + Loc.Raw(ImplementLowered ? "lowered" : "raised")));
     }
@@ -185,6 +192,7 @@ public partial class Tractor
     {
         LoadHitchState();
         if (ActiveImplement == Implement.None || (ImplementLowered == on && !(on && ImplementFolded))) return;
+        Moving();
         if (on) ImplementFolded = false;
         ImplementLowered = on;
         Changed();
@@ -194,11 +202,28 @@ public partial class Tractor
     {
         LoadHitchState();
         if (ActiveImplement == Implement.None) return;
+        Moving();
         if (ImplementLowered && !ImplementFolded) ImplementLowered = false;   // raise before folding
         ImplementFolded = !ImplementFolded;
         Changed();
         Alert(Loc.Display(ImplementName(ActiveImplement) + ": " + Loc.Raw(ImplementFolded ? "folded" : "unfolded")));
     }
+
+    /// <summary>The arms start to move from where they are now.</summary>
+    private void Moving() { dropFrom = Dropped; poseAt = Time.time; }
+
+    protected override void Update()
+    {
+        base.Update();
+        if (ActiveImplement == Implement.None) return;
+        float d = Dropped;
+        if (d == dropNow) return;
+        dropNow = d;
+        var go = Visual(ActiveImplement);
+        if (go != null && go.GetComponent<ImplementModel>() == null) Hang(go);   // our own models move themselves
+    }
+
+    private void Hang(GameObject go) { float d = Dropped; go.transform.localPosition = new Vector3(0f, RaisedLift * (1f - d * d * (3f - 2f * d)), 0f); }
 
     /// <summary>Attached implement: raised lifts it, folded narrows it.</summary>
     private void ApplyToolPose()
@@ -207,7 +232,7 @@ public partial class Tractor
         if (go == null || ActiveImplement == Implement.None) return;
         var own = go.GetComponent<ImplementModel>();
         if (own != null) { own.SetState(ImplementLowered, ImplementFolded); go.transform.localPosition = Vector3.zero; go.transform.localScale = Vector3.one; return; }
-        go.transform.localPosition = new Vector3(0f, ImplementLowered ? 0f : RaisedLift, 0f);
+        dropNow = -1f; Hang(go);
         go.transform.localScale = new Vector3(ImplementFolded ? FoldedWidth : 1f, 1f, 1f);
     }
 
