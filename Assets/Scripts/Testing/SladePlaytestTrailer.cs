@@ -15,8 +15,8 @@ public partial class SladePlaytest
         { "trailer_najd_a", "gate_dusk gate_dawn face_elder face_farmer well" },
         { "trailer_najd_b", "workers farm_sunset storm_farmer camp_night camels" },
         { "trailer_najd_c", "oasis_sun oasis_fly village_street drive_front" },
-        { "trailer_najd_d", "plough_low plough_front combine_front combine_side" },
-        { "trailer_najd_e", "combine_high unload greenhouse storm_wall ride_side ride_front" },
+        { "trailer_najd_d", "combine_front combine_side unload combine_high plough_low plough_front" },
+        { "trailer_najd_e", "storm_wall ride_side ride_front greenhouse" },
         { "trailer_delta_a", "fields_air village_walk village_market canal_dawn delta_face" },
         { "trailer_delta_b", "ezba_towers barrage moulid_night delta_drive delta_workers" },
         { "trailer_delta_c", "wheat buffalo" },
@@ -72,6 +72,7 @@ public partial class SladePlaytest
     {
         tourCam.enabled = true;
         int n = Camera.GetAllCameras(camList); for (int i = 0; i < n; i++) if (camList[i] != tourCam && camList[i] != null && camList[i].targetTexture == null) camList[i].enabled = false;
+        var ps = PetSystem.Instance; if (ps != null) { if (ps.Saluki != null && ps.Saluki.activeSelf) ps.Saluki.SetActive(false); if (ps.Cat != null && ps.Cat.activeSelf) ps.Cat.SetActive(false); }
         if (hudTick++ % 20 != 0) return;
         var mm = Minimap.Instance; if (mm != null) { mm.enabled = false; if (mm.MapCamera != null) mm.MapCamera.enabled = false; }
         foreach (var cv in FindObjectsByType<Canvas>(FindObjectsSortMode.None)) if (cv.enabled && cv.isRootCanvas && cv.renderMode != RenderMode.WorldSpace) cv.enabled = false;
@@ -203,7 +204,7 @@ public partial class SladePlaytest
 
     private IEnumerator MachineShot(string id)
     {
-        yield return Hour(id == "delta_plough" ? 0.07f : id.StartsWith("plough") ? 0.08f : 0.44f);
+        yield return Hour(id == "delta_plough" ? 0.07f : id.StartsWith("plough") ? 0.08f : id == "unload" ? 0.36f : 0.15f);
         if (id.Contains("plough"))
         {
             yield return Plough(1.2f); var t = Tractor.Instance.transform; float s = Lit(t);
