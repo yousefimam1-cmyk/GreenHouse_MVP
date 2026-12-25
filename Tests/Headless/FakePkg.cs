@@ -22,7 +22,7 @@ namespace TMPro
     [Flags] public enum FontStyles { Normal = 0, Bold = 1 }
     public enum TextOverflowModes { Overflow, Ellipsis }
     public class TMP_Text : UnityEngine.UI.Graphic { public System.Collections.Generic.List<int> fontFeatures { get; set; } = new System.Collections.Generic.List<int> { 1 }; public bool enableAutoSizing; public float fontSizeMin, fontSizeMax; public TextOverflowModes overflowMode; public string text; public TMP_FontAsset font; public float fontSize; public float alpha; public bool richText; public TextAlignmentOptions alignment; public TextWrappingModes textWrappingMode; public FontStyles fontStyle; public float lineSpacing; public UnityEngine.Vector4 margin; public UnityEngine.Vector2 GetPreferredValues(string s) => new UnityEngine.Vector2((s ?? "").Length * fontSize * 0.5f, fontSize); }
-    public class TextMeshProUGUI : TMP_Text { }
+    public class TextMeshProUGUI : TMP_Text { public float preferredHeight => 26f * (1 + (text ?? "").Split(new[] { (char)10 }).Length); }
     public class TextMeshPro : TMP_Text { }
 }
 namespace UnityEngine.InputSystem

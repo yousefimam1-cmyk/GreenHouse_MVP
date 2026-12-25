@@ -121,7 +121,7 @@ public class MenuFrame
         if (showKeys)
         {
             bool pad = GameInput.UsingGamepad;
-            Say(prevKey, UiKit.Keycaps("[" + (pad ? Glyphs.PadLabel(Glyphs.Pad.LB) : "Q") + "]"), TextAlignmentOptions.Center); Say(nextKey, UiKit.Keycaps("[" + (pad ? Glyphs.PadLabel(Glyphs.Pad.RB) : "E") + "]"), TextAlignmentOptions.Center);
+            Say(prevKey, pad ? UiKit.Keycaps("[" + Glyphs.PadLabel(Glyphs.Pad.LB) + "]") : "<b>Q</b>", TextAlignmentOptions.Center); Say(nextKey, pad ? UiKit.Keycaps("[" + Glyphs.PadLabel(Glyphs.Pad.RB) + "]") : "<b>E</b>", TextAlignmentOptions.Center);
             Box(prevKey.rectTransform, new Vector2(near, 0.5f), new Vector2(near, 0.5f), new Vector2(near, 0.5f), new Vector2(dir * (side - 8f), 0f), new Vector2(keyW, 40f));
             Box(nextKey.rectTransform, new Vector2(near, 0.5f), new Vector2(near, 0.5f), new Vector2(near, 0.5f), new Vector2(dir * (x + 8f), 0f), new Vector2(keyW, 40f));
         }

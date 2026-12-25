@@ -268,7 +268,7 @@ public static class PageTables
             c[FinanceDays + 1] = Signed(season);
             return c;
         };
-        System.Action<string, string, TableCell[], bool> add = (icon, name, c, strong) => { c[0] = D(name); t.rows.Add(new TableRow { icon = icon, cells = c, strong = strong }); };
+        System.Action<string, string, TableCell[], bool> add = (icon, name, c, strong) => { c[0] = D(name); if (icon == "coins") for (int i = 1; i < c.Length; i++) if (string.IsNullOrEmpty(c[i].text) && !string.IsNullOrEmpty(t.heads[i])) c[i] = "0"; t.rows.Add(new TableRow { icon = icon, cells = c, strong = strong }); };
         foreach (var cat in Ledger.Categories) if (led.Used(cat)) { string k = cat; add(MoneyIcon(k), Ledger.Name(k), line(d => led.Net(d, k), led.SeasonNet(k)), false); }
         add("plus", Loc.Raw("Income"), line(d => led.DayIncome(d), led.SeasonIncomeTotal), true);
         add("minus", Loc.Raw("Expenses"), line(d => -led.DayExpense(d), -led.SeasonExpenseTotal), true);

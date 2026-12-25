@@ -109,7 +109,7 @@ public partial class SladePlaytest
             if (b.size.x < 1f || b.size.y < 1f || b.size.x > 100000f) continue;
             Rect r = ScreenRect(t.transform, b.min, b.max, root);
             string id = Snip(t.text) + " (" + PathOf(t.transform) + ")";
-            if (Loc.IsArabic && System.Text.RegularExpressions.Regex.IsMatch(System.Text.RegularExpressions.Regex.Replace(t.text, "<[^>]+>|\\b(WASD|Esc|Enter|Space|Shift|Ctrl|Delete|Backspace|Page|Down|PgUp|PgDn|Plus|Minus|Slash|GPS|CVT|NPK|LAN|UDP|Netcode|Kenney|kenney|Quaternius|CDmir|opengameart|org|SIL|Unity|English|VSync|Tab)\\b", ""), "[A-Za-z]{3,}")) AddIssue("not-translated", id);
+            if (Loc.IsArabic && System.Text.RegularExpressions.Regex.IsMatch(System.Text.RegularExpressions.Regex.Replace(t.text, "<[^>]+>|\\b(WASD|Alt|Esc|Enter|Space|Shift|Ctrl|Delete|Backspace|Page|Down|PgUp|PgDn|Plus|Minus|Slash|GPS|CVT|NPK|LAN|UDP|Netcode|Kenney|kenney|Quaternius|CDmir|opengameart|org|SIL|Unity|English|VSync|Tab)\\b", ""), "[A-Za-z]{3,}")) AddIssue("not-translated", id);
             if (r.xMin < -4f || r.yMin < -4f || r.xMax > Screen.width + 4f || r.yMax > Screen.height + 4f)
                 AddIssue("ui-off-screen", id + " x " + r.xMin.ToString("F0") + ".." + r.xMax.ToString("F0") + " y " + r.yMin.ToString("F0") + ".." + r.yMax.ToString("F0") + " of " + Screen.width + "x" + Screen.height);
             if (t.isTextTruncated || (t.overflowMode != TextOverflowModes.Overflow && t.isTextOverflowing)) AddIssue("ui-truncated", id);

@@ -292,6 +292,14 @@ public class ShopUI : MonoBehaviour
         Refresh();
     }
 
+    /// <summary>The name without what is in brackets or behind the dot: the facts beside the cards have it in full.</summary>
+    public static string CardName(string raw)
+    {
+        string s = System.Text.RegularExpressions.Regex.Replace(raw, "\\s*\\([^)]*\\)", ""); int dot = s.IndexOf(" \u00B7 ", System.StringComparison.Ordinal);
+        s = (dot > 0 ? s.Substring(0, dot) : s).Trim();
+        return s.Length > 0 ? s : raw;
+    }
+
     private void ClickCard(int slot) { if (slot < PageIds.Count) Select(slot); }
 
     // mouse: small prices buy on the click; big ones ask for a second click within 3 s
@@ -584,7 +592,7 @@ public class ShopUI : MonoBehaviour
             if (!on) continue;
             string id = ids[i]; int price = eco.PriceOf(id);
             MenuTable.Place(cards[i].root, cell % columns * (cw + 16f), cell / columns * (ch + 16f), cw, ch, gw, rtl);
-            cards[i].Set(id, ItemCard.IconFor(id), HudText.Short(Loc.Display(Name(id)), 4), price < 0 ? Loc.T("Fully upgraded") : price == 0 ? "" : Loc.Display(price.ToString("N0") + " " + Loc.Raw("SAR")), Badge(id), i == selectedRow, price < 0 || eco.Money < price);
+            cards[i].Set(id, ItemCard.IconFor(id), HudText.Short(Loc.Display(CardName(Name(id))), 4), price < 0 ? Loc.T("Fully upgraded") : price == 0 ? "" : Loc.Display(price.ToString("N0") + " " + Loc.Raw("SAR")), Badge(id), i == selectedRow, price < 0 || eco.Money < price);
         }
         string sel = SelectedId; int cost = sel != "" ? eco.PriceOf(sel) : -1;
         float bh = beside ? 68f : MenuTable.RowH, bx = beside ? w - SideW + 24f : 0f, bw = beside ? SideW - 48f : w; bool two = OtherOffer(sel) != null;

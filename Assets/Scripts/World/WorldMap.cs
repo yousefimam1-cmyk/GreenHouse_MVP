@@ -290,7 +290,7 @@ public class WorldMap : MonoBehaviour
             else state = seen ? Loc.Raw("fast travel") + " " + Fee(p, anchor != null ? anchor.position : p.arrival).ToString("N0") : Loc.Raw("not visited");
             cardsNow.Add(new RowCard
             {
-                icon = WaypointPoi == p ? "pin" : PoiIcon(p.kind), title = Loc.Display(name), sub = Loc.Display(state), dim = !seen && !land,
+                icon = WaypointPoi == p ? "pin" : PoiIcon(p.kind), title = Loc.Display(ShopUI.CardName(name)), sub = Loc.Display(state), dim = !seen && !land,
                 value = anchor != null ? Loc.Display(Metres(Flat(anchor.position - p.pos).magnitude)) : "",
             });
         }
@@ -304,7 +304,7 @@ public class WorldMap : MonoBehaviour
 
     private RowCards rows;
     private readonly List<RowCard> cardsNow = new List<RowCard>();
-    private const float ListW = 440f, RowH = 64f, HintH = 104f;
+    private const float ListW = 470f, RowH = 64f, HintH = 104f;
 
     /// <summary>Rows between the heading and the key hints of a list this high (tests).</summary>
     public static int RowsThatFit(float height) => Mathf.Max(2, (int)((height - 78f - HintH - 36f) / (RowH + 6f)));
