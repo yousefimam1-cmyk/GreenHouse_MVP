@@ -40,7 +40,7 @@ public static class BuildHint
 
     private static string Names(string[] ids) { var l = new List<string>(); foreach (var id in ids) l.Add(CraftData.Name(id)); return string.Join(" / ", l.ToArray()); }
 
-    private static string ToolName(string t) => Loc.IsArabic ? Loc.Raw("tool:" + t) : t;
+    private static string ToolName(string t) { string key = "tool:" + t; return Loc.IsArabic ? Loc.Raw(key) : t; }   // keys tool:shovel ... in 89b_building.json
 
     private static string Gather(string item)
     {
