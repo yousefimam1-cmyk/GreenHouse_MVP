@@ -138,7 +138,7 @@ public static class FarmPlan
     public static void ApplyScene()
     {
         if (!On) return;
-        foreach (var g in Object.FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None)) { var r = Top(g.transform); Move(r, r.name.EndsWith("-1") ? "gh1" : "gh2");   // the well waters the house named GreenHouse-1: it stands beside the well }
+        foreach (var g in Object.FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None)) { var r = Top(g.transform); Move(r, r.name.EndsWith("-1") ? "gh1" : "gh2"); }
         var well = Object.FindAnyObjectByType<WellController>(); if (well != null) Move(Top(well.transform), "well");
         foreach (var n in new[] { "Fences", "Soils" }) { var g = GameObject.Find(n); if (g != null && g.transform.parent == null) g.SetActive(false); }
         var inputs = Object.FindAnyObjectByType<StarterAssets.StarterAssetsInputs>(); var player = inputs != null ? inputs.gameObject : GameObject.Find("PlayerCapsule");
