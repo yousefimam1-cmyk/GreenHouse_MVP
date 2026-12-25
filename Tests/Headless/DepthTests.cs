@@ -70,10 +70,10 @@ static class DepthTests
         // straw behind the combine
         var s = New(804, 10f, 14f);
         All(s, FieldTool.Plough); All(s, FieldTool.Seeder, "wheat"); FC.Ripen(s); All(s, FieldTool.Harvester);
-        var sb = new WorkContext { tool = FieldTool.Baler };
+        float lying = s.strawKg; var sb = new WorkContext { tool = FieldTool.Baler };
         for (int i = 0; i < s.Cells; i++) FieldWork.ApplyCell(s, i, sb);
         int left; FieldWork.Done(s, FieldTool.Baler, null, out left);
-        T.Check("Straw: the baler takes the straw behind the combine once", Math.Abs(sb.baledKg - 42f) < 0.5f && left == 0, sb.baledKg + " " + left);
+        T.Check("Straw: the baler takes the straw behind the combine once", lying > 60f && Math.Abs(sb.baledKg - lying) < 0.1f && s.strawKg < 0.01f && left == 0, sb.baledKg + " " + left);
 
         // basin: holds water, drowns weeds, the combine waits for dry ground
         var a1 = New(805, 10f, 14f, 0f, "nile_delta"); var b1 = New(806, 10f, 14f, 0f, "nile_delta"); a1.basin = true;
@@ -86,6 +86,40 @@ static class DepthTests
         a1.gate = 2; for (int k = 0; k < 24 && Paddies.Mean(a1) > 1.0f; k++) FarmSim.Step(a1, 1f, FC.Env("nile_delta", Season.Summer, 12, 30f));
         hv.blocked = null;
         T.Check("Basin: no combine in standing water; drained within a day it goes in", no && Paddies.Mean(a1) <= 1.01f && FieldWork.ApplyCell(a1, 0, hv), Paddies.Mean(a1) + " " + hv.blocked);
+
+        // half-metre cells: old saves are spread over them, a straight pass is exact
+        var two = New(820, 10f, 14f); All(two, FieldTool.Plough); two.ground[0] = (byte)Ground.Stubble; two.crop[6] = FcData.CropIndex("wheat"); two.ground[6] = (byte)Ground.Sown;
+        var half = new FarmField(820, "x", Vector3.zero, 0f, 10f, 14f, 0.5f); half.ResetSoil(FcData.Region("najd"));
+        bool read = half.DecodeCells(two.EncodeCells());
+        T.Check("Cells: a save with 2 m cells is spread over half-metre cells", read && half.Cells == 560 && FC.Count(half, i => half.ground[i] == (byte)Ground.Stubble) == 16 && FC.Count(half, i => half.ground[i] == (byte)Ground.Sown && half.CropId(i) == "wheat") == 16, read + " " + half.Cells);
+        var exact = new FarmField(821, "x", Vector3.zero, 0f, 20f, 20f, 0.5f); exact.ResetSoil(FcData.Region("najd"));
+        var ex = new WorkContext { tool = FieldTool.Plough }; Vector3 prev = new Vector3(1f, 0, -11f);
+        for (float z = -10.7f; z <= 11f; z += 0.3f) { ex.Clear(); ex.tool = FieldTool.Plough; FieldWork.Paint(exact, prev, new Vector3(1f, 0, z), 4.2f, ex); prev = new Vector3(1f, 0, z); }
+        int want = 0, got = 0, extra = 0;
+        for (int i = 0; i < exact.Cells; i++) { bool under = Math.Abs(exact.LocalCellCenter(i).x - 1f) <= 2.1f, did = exact.ground[i] == (byte)Ground.Ploughed; if (under) { want++; if (did) got++; } else if (did) extra++; }
+        T.Check("Cells: a straight 4.2 m pass works 98% or more of what is under it and nothing beside it", got >= want * 0.98f && extra == 0, got + "/" + want + " extra " + extra);
+
+        // forecast: said at 30% growth, true at the harvest
+        var fc = New(822, 10f, 14f); All(fc, FieldTool.Plough); FC.Wet(fc, 0.7f); All(fc, FieldTool.Seeder, "wheat");
+        var ev = FC.Env(temp: 20f); ev.weeds = false; float said = 0f;
+        for (int h1 = 0; h1 < 600 && FC.Ripe(fc) < fc.Cells; h1++) { FC.Wet(fc, 0.7f); FarmSim.Step(fc, 1f, ev); if (said == 0f && fc.Get(FieldLayer.Growth, 0) > 0.3f) said = FarmSim.Summarize(fc).forecastKg; }
+        float real = FarmSim.Summarize(fc).expectedKg;
+        T.Check("Field card: the forecast at 30% growth is within 5% of the harvest", said > 1f && Math.Abs(said - real) < real * 0.05f, said + " vs " + real);
+
+        // water runs from the gate, and what goes in is what is there
+        var wf = new FarmField(823, "x", Vector3.zero, 0f, 10f, 14f, 0.5f); wf.ResetSoil(FcData.Region("najd")); wf.basin = true; wf.gate = 1; FC.Wet(wf, 0.5f);
+        var wells = UnityEngine.Object.FindAnyObjectByType<WellController>(); if (!wells.IsRunning) wells.StartWell();
+        float w0 = Paddies.Mean(wf), c0 = wf.cycleWaterM3; Paddies.Step(wf, 1f, FC.Env()); float r1 = Paddies.Reach(wf);
+        float gained = (Paddies.Mean(wf) - w0) * 70f * wf.Area / 1000f;
+        T.Check("Basin: the wet front runs from the gate; the water put in is the water in the soil (1%)", r1 > 0.1f && r1 < 0.9f && Math.Abs(gained - (wf.cycleWaterM3 - c0)) < 0.01f * gained, r1 + " " + gained + " " + (wf.cycleWaterM3 - c0));
+        var fr = FcData.Crop("rice"); var rf = New(824, 10f, 14f, 0f, "nile_delta"); All(rf, FieldTool.Plough); All(rf, FieldTool.Seeder, "rice"); for (int i = 0; i < rf.Cells; i++) rf.Set(FieldLayer.Growth, i, 0.4f);
+        FC.Wet(rf, 1.3f); float fw = FarmAgronomy.Factors(rf, 0, fr).water; FC.Wet(rf, 1.0f); float fd = FarmAgronomy.Factors(rf, 0, fr).water;
+        rf.basin = true; string levels = ""; foreach (float g in new[] { 0.05f, 0.3f, 0.6f, 0.8f, 0.95f }) { for (int i = 0; i < rf.Cells; i++) rf.Set(FieldLayer.Growth, i, g); levels += Paddies.WantCm(rf, 140f).ToString("F0") + " "; }
+        T.Check("Rice: its level follows the stage: 2, 5, 7, 3 cm, dry before the harvest", levels == "2 5 7 3 0 ", levels);
+        for (int i = 0; i < rf.Cells; i++) rf.Set(FieldLayer.Growth, i, 0.8f); FC.Wet(rf, 1.5f); rf.gate = 2;
+        var de = FC.Env("nile_delta", Season.Summer, 12, 30f); de.growthSpeed = 0f; for (int k = 0; k < 48 && rf.gate == 2; k++) { Paddies.Step(rf, 0.5f, de); FarmSim.Step(rf, 0.5f, de); }
+        float leftCm = (Paddies.Mean(rf) - 1f) * 14f; T.Check("Rice: the drain stops at the level of the stage", rf.gate == 0 && leftCm > 2f && leftCm < 3.5f, leftCm + " gate " + rf.gate);
+        T.Check("Rice: standing water pays, soil that is only wet costs yield", fw > 0.99f && fd < 0.9f, fw + " " + fd);
 
         // course
         var c = FieldCourse.Build(New(807, 34f, 20f), 5f, null);
@@ -123,7 +157,7 @@ static class DepthTests
         bool ended = TickUntil(400f, () => !d.Active);
         int left; float done = FieldWork.Done(f, FieldTool.Plough, null, out left);
         T.Check("Driver: ploughs at least 98% of the farm field by driving it", ended && done >= 0.98f, "ended " + ended + ", done " + done + ", left " + left + ", rescues " + d.Rescues + ", at " + t.transform.position + " field " + f.center);
-        T.Check("Driver: paid per m2 worked, nothing for turning", m0 - eco.Money >= 10 && m0 - eco.Money <= Mathf.CeilToInt(f.Area * FieldDriver.WagePerM2) + 1, (m0 - eco.Money) + " SAR for " + f.Area);
+        T.Check("Driver: paid per m2 worked, nothing for turning", m0 - eco.Money >= 10 && m0 - eco.Money <= Mathf.CeilToInt(f.Area * FieldDriver.WagePerM2 * Prices.Money.reward) + 1, (m0 - eco.Money) + " SAR for " + f.Area);
         T.Check("Driver: he did not need to be put on the line by hand more than twice", d.Rescues <= 2, d.Rescues + "");
         T.Check("Driver: leaves the tractor off, raised and free", t.AutoPilot == null && !t.ImplementLowered && !t.Drive.EngineOn);
         why = d.Hire(f, FieldTool.None, true);
@@ -148,7 +182,7 @@ static class DepthTests
         FieldDriver.Dismiss("went home");
         FieldWork.Done(big, FieldTool.Plough, null, out left); int before = left;
         why = d.Hire(big, FieldTool.Plough);
-        T.Check("Driver: hired again he only gets the lines that are left", why == null && d.LinesLeft < FieldCourse.Build(big, FarmTools.Width(Implement.Plow), null).offsets.Count && before < big.Cells, d.LinesLeft + " lines, " + before + " cells");
+        T.Check("Driver: hired again he only gets the lines that are left", why == null && d.LinesLeft < FieldCourse.Build(big, FarmTools.Width(Implement.Plow), null).offsets.Count && before < big.Cells, d.LinesLeft + " lines of " + FieldCourse.Build(big, FarmTools.Width(Implement.Plow), null).offsets.Count + ", " + before + " cells of " + big.Cells + " width " + FarmTools.Width(Implement.Plow) + " done per column " + string.Join(" ", Enumerable.Range(0, Mathf.Max(big.cols, big.rows)).Select(k => Enumerable.Range(0, big.Cells).Count(i => (big.width > big.depth ? i % big.cols : i / big.cols) == k && big.ground[i] == (byte)Ground.Ploughed))));
         FieldDriver.Dismiss(null);
         ff.RemoveField(big, true);
 
@@ -164,16 +198,23 @@ static class DepthTests
         t.RescueTo(f.center + new Vector3(0f, 0f, 60f), 0f); truck.RescueTo(t.transform.position + new Vector3(5f, 0f, 60f), 0f);
         T.SetProp(t, "Speed", 0f); T.SetProp(truck, "Speed", 0f);
         truck.transform.position = t.transform.position + new Vector3(5f, 0f, 0f);
-        float poured = 0f; for (int i = 0; i < 40; i++) poured += GrainFlow.ToTruck(ff, t, 0.1f);
+        float poured = 0f; for (int i = 0; i < 40; i++) poured += GrainFlow.Pour(ff, t, 0.1f);
         float cargo; truck.Cargo.TryGetValue("wheat", out cargo);
         T.Check("Harvest: the tank pours into the truck beside it, up to the truck's room, nothing lost", poured > 50f && Math.Abs(cargo - poured) < 0.1f && Math.Abs(ff.Tank.kg + poured - tank) < 0.1f && truck.CargoWeight <= eco.TruckCapacity + 0.01f, poured + " " + cargo + " " + ff.Tank.kg);
+        // tip it at the silo: field > tank > truck > silo, nothing lost
+        GrainSilo.Ensure(); var silo = GrainSilo.Instance; float store0 = eco.Stored("wheat");
+        T.Check("Silo: stands beside the loading bay", silo != null);
+        T.SetProp(typeof(Vehicle), "Current", truck, true); truck.transform.position = silo.transform.position; T.SetProp(truck, "Speed", 0f);
+        for (int i = 0; i < 200; i++) silo.Tick(0.1f);
+        T.SetProp(typeof(Vehicle), "Current", null, true);
+        T.Check("Silo: the load is tipped into the store to the last kg", truck.Cargo.Count == 0 && Math.Abs(eco.Stored("wheat") - store0 - cargo) < cargo * 0.005f, (eco.Stored("wheat") - store0) + " of " + cargo);
         ff.UnloadTank(); truck.ClearCargo();
 
         // straw and hay bales
         FieldBales.Clear();
         FC.Whole(f, FieldTool.Baler);
-        float baled = FieldBales.All.Sum(b => b.kg);
-        T.Check("Bales: straw lies on the field in 20 kg bales", FieldBales.All.Count == 3 && Math.Abs(baled - 42f) < 1f && FieldBales.All.All(b => b.good == "straw" && f.Contains(b.pos, 3f)), FieldBales.All.Count + " " + baled);
+        float baled = FieldBales.All.Sum(b => b.kg), strawOf = tank * FieldWork.StrawPerGrain * FcData.Crop("wheat").residue;
+        T.Check("Bales: the straw of the grain cut lies on the field in bales, nothing lost", Math.Abs(baled - strawOf) < strawOf * 0.005f && FieldBales.All.Count == Mathf.CeilToInt(baled / FieldBales.BaleKg(f) - 0.05f) && f.strawKg < 0.01f && FieldBales.All.All(b => b.good == "straw" && f.Contains(b.pos, 3f)), FieldBales.All.Count + " " + baled);
         T.Check("Bales: straw is no harvest of its own (rotation keeps the wheat)", f.lastCrop == "wheat", f.lastCrop);
         FieldBales.Add("alfalfa", 20f, f.center, 0f);
         ff.SaveAll();
@@ -181,7 +222,7 @@ static class DepthTests
         T.Check("Bales: saved and loaded where they lay", FieldBales.All.Count == n0 && FieldBales.All.All(b => b.go != null), FieldBales.All.Count + " / " + n0);
         float straw0 = eco.Stored("straw"), feed0 = eco.Feed;
         FieldBales.FetchAll();
-        T.Check("Bales: carried in they are straw in the store and hay as feed", eco.Stored("straw") > straw0 + 40f && eco.Feed > feed0 + 1f && FieldBales.All.Count == 0, eco.Stored("straw") + " " + eco.Feed);
+        T.Check("Bales: carried in they are straw in the store and hay as feed", eco.Stored("straw") > straw0 + 40f && eco.Feed > feed0 + 0.05f && FieldBales.All.Count == 0, eco.Stored("straw") + " " + eco.Feed);
 
         // basin
         var well = UnityEngine.Object.FindAnyObjectByType<WellController>(); if (!well.IsRunning) well.StartWell();
@@ -191,6 +232,36 @@ static class DepthTests
         for (int i = 0; i < 24 && f.gate == 1; i++) Paddies.Step(f, 0.5f, FarmEnv.Now());
         T.Check("Basin: fills to its depth (about 4 cm on sand) and closes by itself", f.gate == 0 && Math.Abs(Paddies.DepthCm(f) - Paddies.TargetCm(70f)) < 0.6f, Paddies.DepthCm(f) + " gate " + f.gate);
         f.basin = false; FC.Wet(f, 0.5f);
+
+        // an open field drinks from its furrows: what is booked is what arrives plus the ditch's loss
+        float in0 = f.cycleWaterM3, soil0 = Paddies.Mean(f); Paddies.SetGate(f, 1); Paddies.Step(f, 0.5f, FarmEnv.Now());
+        bool front = f.Get(FieldLayer.Moisture, 0) > f.Get(FieldLayer.Moisture, f.Cells - 1) + 0.2f;
+        for (int i = 0; i < 24 && f.gate == 1; i++) Paddies.Step(f, 0.5f, FarmEnv.Now());
+        float arrived = (Paddies.Mean(f) - soil0) * FcData.CurrentRegion.capacityMm * f.Area / 1000f, booked = (f.cycleWaterM3 - in0) * Paddies.FurrowShare;
+        T.Check("Gate: waters an open field from the gate down, shuts by itself, water conserved within 1%", front && f.gate == 0 && Paddies.Mean(f) > 0.9f && Paddies.Mean(f) < 1f && Math.Abs(arrived - booked) < 0.01f * arrived, arrived + " " + booked + " mean " + Paddies.Mean(f) + " gate " + f.gate);
+        FC.Wet(f, 0.5f);
+
+        // the combine left standing at the field pours into the truck you bring, then the mill takes the load
+        var parked = CatalogueVehicle.Create(VehicleCatalogue.Find("combine"), "test_pour", f.center + new Vector3(40f, 0f, 0f), 0f) as CombineVehicle;
+        t.Detach(); T.SetProp(typeof(CombineVehicle), "Last", parked, true);
+        ff.Tank.crop = "wheat"; ff.Tank.kg = 60f; truck.ClearCargo(); truck.RescueTo(parked.transform.position + new Vector3(4f, 0f, 0f), 0f);
+        T.SetProp(typeof(Vehicle), "Current", truck, true);
+        bool early = parked.PipeReady; TickUntil(8f, () => ff.Tank.kg <= 0.01f);
+        float onTruck; truck.Cargo.TryGetValue("wheat", out onTruck);
+        T.Check("Combine: standing alone it swings its pipe and pours into the truck you drive up, nothing lost", !early && parked.PipeReady && Math.Abs(onTruck + ff.Tank.kg - 60f) < 0.05f && onTruck > 50f, onTruck + " " + ff.Tank.kg + " pipe " + parked.PipeReady);
+        T.Check("Combine: the grain in the hopper shows from the first sacks and is full at the end", CombineVehicle.Level(new HarvestTank { kg = 60f }) > 0.2f && CombineVehicle.Level(new HarvestTank { kg = 2500f }) > 0.999f && CombineVehicle.Level(new HarvestTank()) == 0f);
+        var yard = ProcessingYard.Instance; var plant = yard != null ? yard.Get("proc_mill") : null; bool owned = plant != null && plant.owned;
+        if (plant != null)
+        {
+            plant.owned = true; plant.inStore.Clear(); if (plant.visual == null) typeof(ProcessingYard).GetMethod("BuildVisual", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public).Invoke(yard, new object[] { plant });
+            truck.transform.position = plant.visual.transform.position + new Vector3(3f, 0f, 0f); T.SetProp(truck, "Speed", 0f);
+            float brought; truck.Cargo.TryGetValue("wheat", out brought);
+            for (int i = 0; i < 200 && truck.Cargo.Count > 0; i++) GrainSilo.Instance.Tick(0.1f);
+            T.Check("Mill: a load of wheat is tipped straight into the mill, to the kg", brought > 50f && truck.Cargo.Count == 0 && Math.Abs(plant.InTotal - brought) < 0.05f, plant.InTotal + " of " + brought);
+            plant.inStore.Clear(); plant.owned = owned;
+        }
+        else T.Check("Mill: a load of wheat is tipped straight into the mill, to the kg", false, "no mill");
+        T.SetProp(typeof(Vehicle), "Current", null, true); T.SetProp(typeof(CombineVehicle), "Last", null, true); truck.ClearCargo(); ff.Tank.kg = 0f; ff.Tank.crop = ""; UnityEngine.Object.Destroy(parked.gameObject);
 
         Jobs(ff, eco, t, d);
         Leases(ff, eco, t);

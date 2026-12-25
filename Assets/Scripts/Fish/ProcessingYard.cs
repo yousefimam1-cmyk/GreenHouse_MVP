@@ -273,6 +273,17 @@ public class ProcessingYard : MonoBehaviour
         return moved;
     }
 
+    /// <summary>A load tipped straight into the building's input store. Returns kg taken (its room and its recipes decide).</summary>
+    public float Deliver(Plant p, string good, float kg)
+    {
+        if (p == null || !p.owned || kg <= 0f || !Inputs(p).Contains(good)) return 0f;
+        float take = Mathf.Min(kg, Mathf.Max(0f, p.def.inputCapacity - p.InTotal));
+        if (take > 0f) p.inStore[good] = Stored(p.inStore, good) + take;
+        return take;
+    }
+
+    public void SaveStores() { foreach (var p in Plants) if (p.owned) SavePlant(p); }
+
     /// <summary>Move finished goods from the building to farm storage. Returns the amount moved.</summary>
     public float Collect(Plant p)
     {

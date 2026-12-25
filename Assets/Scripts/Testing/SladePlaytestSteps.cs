@@ -45,6 +45,7 @@ public partial class SladePlaytest
                 yield return Step("first_day_card", 120f, CardBody()); yield return Clips(s); break;
             case "load_save": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("start_the_well", 240f, WellBody()); yield return Step("load_and_save", 1500f, LoadSaveBody()); break;
             case "first_hour": yield return ToMainMenu(false); yield return FirstHour(60f); break;
+            case "fields": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("field_chain", 2400f, FieldsBody()); break;
             case "combine": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("combine_field", 900f, CombineBody()); break;
             case "cars": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("combine_field", 900f, CombineBody()); yield return Step("car_park", 1500f, CarParkBody()); break;
             case "people": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("people_close", 1500f, PeopleBody()); yield return Step("villagers", 500f, VillagersBody("old_village")); yield return Step("townspeople", 500f, VillagersBody("town")); break;

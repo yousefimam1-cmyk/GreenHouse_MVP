@@ -70,7 +70,8 @@ public class FarmFieldRenderer : MonoBehaviour
         foreach (var l in ch.lists.Values) l.Clear();
         int before = ch.count; ch.count = 0;
         int cx0 = (c % f.chunksX) * FarmField.ChunkCells, cz0 = (c / f.chunksX) * FarmField.ChunkCells;
-        int n = PlantsPerEdge;
+        int n = f.cellSize > 1.5f ? PlantsPerEdge : 1;   // small cells: one plant, on some of them
+        bool small = f.cellSize < 0.75f, thin = GraphicsEnhancer.Preset < 2;
         var rot = f.Rotation;
         float step = f.cellSize / n;
         float minX = float.MaxValue, minY = float.MaxValue, minZ = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue, maxZ = float.MinValue;
@@ -81,6 +82,7 @@ public class FarmFieldRenderer : MonoBehaviour
                 Vector3 cc = f.CellCenter(i);
                 minX = Mathf.Min(minX, cc.x); minY = Mathf.Min(minY, cc.y); minZ = Mathf.Min(minZ, cc.z);
                 maxX = Mathf.Max(maxX, cc.x); maxY = Mathf.Max(maxY, cc.y); maxZ = Mathf.Max(maxZ, cc.z);
+                if (small && (thin ? (cx & 1) + (cz & 1) != 0 : ((cx + cz) & 1) != 0)) continue;
                 if (f.ground[i] != (byte)Ground.Sown || f.crop[i] == 0 || f.Has(i, CellFlags.Withered)) continue;
                 float g = Mathf.Min(1f, f.Get(FieldLayer.Growth, i));
                 int stage = CropVisuals.StageIndex(g);
@@ -119,6 +121,19 @@ public class FarmFieldRenderer : MonoBehaviour
 
     private float StageScale(int key) { var l = GetLook(key); return l != null && l.mats != null && l.mats.Length > 0 && l.mats[0] != null && l.mats[0].name.StartsWith("FarmCore tuft") ? 0.35f + 0.25f * (key % 8) : 1f; }
 
+    /// <summary>
+    /// The crop pack's textures are painted very dark (ripe wheat reflects 16 / 6 / 1 %: next to sand it reads as black). Brought up
+    /// here to what a field really reflects: green while it grows, ripe grain gold, ripe fodder still green.
+    /// </summary>
+    private static void Lift(Material m, string crop, bool ripe)
+    {
+        var c = FcData.Crop(crop);
+        bool grain = CropVisuals.Resolve(crop) == "wheat";
+        Color lin = !grain ? new Color(4f, 4f, 3.5f) : !ripe ? new Color(4f, 5f, 4f) : c != null && c.forage ? new Color(0.7f, 3.8f, 5f) : new Color(4.2f, 7.5f, 12f);
+        // colours are given to a material in gamma space
+        Rp.SetColor(m, new Color(Mathf.Pow(lin.r, 1f / 2.2f), Mathf.Pow(lin.g, 1f / 2.2f), Mathf.Pow(lin.b, 1f / 2.2f), 1f));
+    }
+
     private Look GetLook(int key)
     {
         Look l;
@@ -132,7 +147,7 @@ public class FarmFieldRenderer : MonoBehaviour
             l.mesh = mesh; Material fm; string own = TreeModels.Crop(crop, key % 8);
             if (own != null && TreeModels.Part(own, 1, out l.far, out fm)) l.farMats = new[] { fm };
             l.mats = new Material[mats.Length];
-            for (int i = 0; i < mats.Length; i++) { if (mats[i] == null) continue; l.mats[i] = new Material(mats[i]) { name = mats[i].name + " (instanced)" }; l.mats[i].enableInstancing = true; }
+            for (int i = 0; i < mats.Length; i++) { if (mats[i] == null) continue; l.mats[i] = new Material(mats[i]) { name = mats[i].name + " (instanced)" }; l.mats[i].enableInstancing = true; if (own == null) Lift(l.mats[i], crop, key % 8 == 3); }
         }
         else
         {
@@ -182,7 +197,8 @@ public class FarmFieldRenderer : MonoBehaviour
             for (int sub = 0; sub < mats.Length && sub < Mathf.Max(1, mesh.subMeshCount); sub++)
             {
                 if (mats[sub] == null) continue;
-                var rp = new RenderParams(mats[sub]) { shadowCastingMode = !cards && GraphicsEnhancer.Preset >= 2 ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = true, worldBounds = ch.bounds };
+                var rp = new RenderParams(mats[sub]) { shadowCastingMode = !cards && GraphicsEnhancer.Preset >= 2 ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = true, worldBounds = ch.bounds,
+                    renderingLayerMask = 1u, lightProbeUsage = LightProbeUsage.CustomProvided, matProps = FoliageGrass.Ambient() };   // sky light: without it the shaded side of a crop is black
                 for (int start = 0; start < arr.Length; start += Batch)
                 {
                     Graphics.RenderMeshInstanced(rp, mesh, sub, arr, Mathf.Min(Batch, arr.Length - start), start);

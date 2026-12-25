@@ -373,7 +373,7 @@ static class CoopTests
         T.Check("Permission: a helper can't empty the farm's account", left <= CoopRules.DailyLimit(eco.Money + 5000) && mp.SpendLeft(5) < 100 && toy.Pieces.Count < 15, left + " -> " + mp.SpendLeft(5) + ", " + toy.Pieces.Count);
         mp.SetLevel(5, NetPermission.Partner); net.Run(1f);
         plough(sara); net.Run(1f);
-        T.Check("Permission: a partner may", fld.G(fld.CellAt(fld.center)) != Ground.Sown && sara.Roster[5][3] == "2");
+        T.Check("Permission: a partner may", fld.G(fld.CellAt(fld.center + Vector3.forward * 2f)) != Ground.Sown && sara.Roster[5][3] == "2");
         for (int i = 0; i < 500; i++) sara.Send(true, NetProtocol.Emote, "0");
         int relayed = omar.Log.Count(m => m.StartsWith(NetProtocol.Emote + NetProtocol.Sep));
         net.Run(1.5f);
@@ -457,7 +457,7 @@ static class CoopTests
         NetSession.Register(null);
     }
 
-    static FarmField Snapshot(FarmField like, string cells) { var f = new FarmField(like.id, "x", like.center, like.yaw, like.width, like.depth); f.DecodeCells(cells); return f; }
+    static FarmField Snapshot(FarmField like, string cells) { var f = new FarmField(like.id, "x", like.center, like.yaw, like.width, like.depth, like.cellSize); f.DecodeCells(cells); return f; }
 
     static bool Same(CoopGoals g, int day) { string a = g.Capture(); g.New(day); return g.Capture() == a; }
 
