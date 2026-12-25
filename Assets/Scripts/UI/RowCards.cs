@@ -36,11 +36,15 @@ public class RowCards
     public int Shown { get; private set; }
     public int First { get; private set; }
 
-    private readonly float width, rowH;
+    private float width; private readonly float rowH;
+    /// <summary>The list gets another width (the frame knows it only when it is laid out).</summary>
+    public void SetWidth(float w) { width = w; }
+    public float RowHeight => rowH;
     private readonly List<Row> rows = new List<Row>();
     private readonly TextMeshProUGUI[] heads = new TextMeshProUGUI[4];
     private readonly RectTransform track, thumb;
-    private const float Gap = 6f, Side = 14f, HeadH = 34f, CellsW = 760f;
+    private const float Gap = 6f, Side = 14f, HeadH = 34f, CellsMost = 760f;
+    private float CellsW => Mathf.Min(CellsMost, width * 0.6f);
     private static readonly Color SowColor = new Color(0.33f, 0.55f, 0.27f), HarvestColor = new Color(0.80f, 0.53f, 0.14f), EmptyCell = new Color(1f, 1f, 1f, 0.05f);
 
     public RowCards(Transform parent, string name, float width, float rowHeight)
@@ -113,7 +117,7 @@ public class RowCards
         var t = MenuKit.Text(p, size, c, name);
         TopLeft(t.rectTransform);
         t.textWrappingMode = TextWrappingModes.NoWrap; t.overflowMode = TextOverflowModes.Ellipsis;
-        t.enableAutoSizing = true; t.fontSizeMax = size; t.fontSizeMin = UiTheme.Caption - 2f;
+        t.enableAutoSizing = true; t.fontSizeMax = size; t.fontSizeMin = UiTheme.Caption - 0.5f;
         return t;
     }
 
@@ -126,7 +130,7 @@ public class RowCards
         r.tile.color = new Color(0f, 0f, 0f, 0.28f); TopLeft(tile);
         r.icon = UiKit.IconImage(tile, "", rowH - 30f, UiTheme.AccentHi);
         r.title = Line(r.rt, "Title", rowH > 70f ? UiTheme.Lead : UiTheme.Body, UiTheme.Text);
-        r.title.enableAutoSizing = true; r.title.fontSizeMax = r.title.fontSize; r.title.fontSizeMin = r.title.fontSize * 0.6f;   // long place names shrink instead of ending in dots
+        r.title.enableAutoSizing = true; r.title.fontSizeMax = r.title.fontSize; r.title.fontSizeMin = UiTheme.Caption - 0.5f;   // long place names shrink instead of ending in dots
         r.sub = Line(r.rt, "Sub", UiTheme.Small, UiTheme.TextDim);
         r.value = Line(r.rt, "Value", rowH > 70f ? UiTheme.Lead : UiTheme.Small, UiTheme.AccentHi);
         r.note = Line(r.rt, "Note", UiTheme.Caption, UiTheme.TextDim);

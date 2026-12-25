@@ -398,7 +398,7 @@ static class TouchTests
             Settle(0.1f);
             T.Check("Pause menu on a phone: lists and a cross", tc.Mode == TouchMode.Menu && tc.Layout.Buttons.Contains(TouchButton.Close));
             int visible = GameMenu.Instance.List.Rows.Count(x => x.rt.gameObject.activeSelf);
-            T.Check("The menu shows only the rows that fit", visible == TouchUi.MenuRows(MenuList.MaxVisible) && visible < 12, visible + "");
+            T.Check("The pause menu shows every tile at once", visible == GameMenu.Instance.List.Rows.Count, visible + "");
             TapOn(TouchButton.Close); Settle(0.2f);
             T.Check("The cross resumes the game", !GameMenu.IsOpen && Time.timeScale > 0f);
             SaveData.DeleteKey("mazraa.test.touch");
@@ -412,9 +412,9 @@ static class TouchTests
 
             // a page bigger than the screen
             FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Prices); Settle(1.2f);
-            T.Check("Farm pages get arrows, OK, page and close buttons", tc.Mode == TouchMode.Panel && new[] { TouchButton.Up, TouchButton.Ok, TouchButton.PageNext, TouchButton.Close }.All(b => tc.Layout.Buttons.Contains(b)));
+            T.Check("Farm pages get page and close buttons and nothing over the table", tc.Mode == TouchMode.Panel && new[] { TouchButton.PageNext, TouchButton.Close }.All(b => tc.Layout.Buttons.Contains(b)) && !tc.Layout.Buttons.Contains(TouchButton.Up) && !tc.Layout.Buttons.Contains(TouchButton.Chip0));
             TapOn(TouchButton.PageNext);
-            T.Check("Next page by touch", FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.Contracts, FarmInfoScreen.Instance.Open + "");
+            T.Check("Next page by touch", FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.Inventory, FarmInfoScreen.Instance.Open + "");
             TapOn(TouchButton.Close);
             T.Check("Closed by touch", FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.None);
 

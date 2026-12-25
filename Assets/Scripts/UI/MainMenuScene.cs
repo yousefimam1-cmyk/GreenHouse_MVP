@@ -7,12 +7,10 @@ using UnityEngine.UI;
 /// Front-end presentation in the style of modern farming sims (Mazraa's own look: palm green, sand and gold, Tajawal):
 /// a slow cinematic camera circling the farm behind every front-end screen, and per screen (GameMenu.Front):
 ///  - Title: the big MAZRAA logo in the middle, "Press any key / A to start", studio and version at the bottom.
-///  - Main menu: the logo top-left over the menu column, and on the right a news / tips panel (rotating tips, the
-///    last-played farm) and the "Egypt: Nile Delta" DLC card (owned / not owned).
-///  - Career: details of the selected slot (or what an empty slot does); new-farm wizard: summary of the choices.
-///  - Multiplayer: how co-op works (or that it is coming in a future update).
-/// The pause menu shows the live farm overview on the right instead. Built in code: one canvas, flat Images and texts,
-/// no textures except the logo (low RAM).
+///  - Main menu, Career, new-farm wizard: the logo top-left over the menu column, the moving farm beside it, nothing else.
+///  - Multiplayer: a small card (your name, the join code while hosting).
+/// The pause menu needs nothing of this: it stands in the full-screen MenuFrame. Built in code: one canvas, flat Images
+/// and texts, no textures except the logo (low RAM).
 /// </summary>
 [MazraaSystem(61)]
 public class MainMenuScene : MonoBehaviour
@@ -116,7 +114,7 @@ public class MainMenuScene : MonoBehaviour
         bar.anchorMin = new Vector2(0f, 0f); bar.anchorMax = new Vector2(0f, 1f); bar.pivot = new Vector2(0f, 0.5f);
         bar.offsetMin = new Vector2(UiTheme.ShadowInset + 10f, UiTheme.ShadowInset + 16f); bar.offsetMax = new Vector2(UiTheme.ShadowInset + 14f, -UiTheme.ShadowInset - 16f);
         dlcBar = Img(bar, GameMenu.FlagColor("nile_delta"));
-        infoBg = Panel("Info", new Vector2(-64f, -170f), new Vector2(540f, 500f), out info, UiTheme.Body + 1f);
+        infoBg = Panel("Info", new Vector2(-64f, -170f), new Vector2(540f, 240f), out info, UiTheme.Body + 1f);
         // Pause menu: live farm overview on the right.
         overviewBg = Panel("Farm Overview", new Vector2(-64f, -170f), new Vector2(540f, 580f), out overview, UiTheme.Body + 1f);
         foreach (var t in new[] { brand, tagline, version, prompt }) Brand(t);
@@ -223,7 +221,7 @@ public class MainMenuScene : MonoBehaviour
     private void SetShowing(bool on)
     {
         Showing = on;
-        if (canvas != null) canvas.gameObject.SetActive(on);
+        if (canvas != null) canvas.gameObject.SetActive(on && !PauseView);
         HideGameUi(on);
         if (on)
         {
@@ -254,14 +252,14 @@ public class MainMenuScene : MonoBehaviour
         var s = Layout;
         bool front = !PauseView;
         bool title = front && s == GameMenu.FrontScreen.Title;
-        overviewBg.gameObject.SetActive(PauseView);
+        overviewBg.gameObject.SetActive(false);   // paused: the frame of the menu covers the screen
         leftShade.gameObject.SetActive(!title);
         prompt.gameObject.SetActive(title);
         tagline.gameObject.SetActive(title);   // the slogan belongs to the title; over the menu it only crowded the logo
         titleShade.gameObject.SetActive(title);
-        newsBg.gameObject.SetActive(front && s == GameMenu.FrontScreen.Main);
-        dlcBg.gameObject.SetActive(front && s == GameMenu.FrontScreen.Main);
-        infoBg.gameObject.SetActive(front && (s == GameMenu.FrontScreen.Career || s == GameMenu.FrontScreen.NewFarm || s == GameMenu.FrontScreen.Multiplayer));
+        newsBg.gameObject.SetActive(false);   // calm main menu: the farm itself is the picture
+        dlcBg.gameObject.SetActive(false);
+        infoBg.gameObject.SetActive(front && s == GameMenu.FrontScreen.Multiplayer && GameMenu.MultiplayerAvailable);
         LogoCentered = title;
         if (TouchUi.Narrow)   // a phone has room for the menu only
         {
@@ -376,7 +374,7 @@ public class MainMenuScene : MonoBehaviour
             case GameMenu.FrontScreen.Main: news.text = NewsPanelText(tipIndex); dlc.text = DlcCardText(); dlcBar.color = Dlc.Owns("nile_delta") ? GameMenu.FlagColor("nile_delta") : new Color(1f, 1f, 1f, 0.3f); break;
             case GameMenu.FrontScreen.Career: info.text = CareerInfo(); break;
             case GameMenu.FrontScreen.NewFarm: info.text = GameMenu.Instance != null ? GameMenu.Instance.WizardSummary() : ""; break;
-            case GameMenu.FrontScreen.Multiplayer: info.text = MultiplayerInfo(); break;
+            case GameMenu.FrontScreen.Multiplayer: info.text = MultiplayerInfo(); infoBg.rectTransform.sizeDelta = new Vector2(540f, Mathf.Clamp(info.preferredHeight + 96f, 160f, 560f)); break;
         }
     }
 
@@ -462,12 +460,8 @@ public class MainMenuScene : MonoBehaviour
         }
         if (mp.Busy != MultiplayerManager.OnlineStep.Idle || !string.IsNullOrEmpty(mp.Status))
             sb.Append("<color=#F2A93B>").Append(Mp.Tr(mp.Status)).Append("</color>\n\n");
-        if (GameMenu.OnlineAvailable)
-            sb.Append(Loc.T("Online: host your farm and give friends the 6-letter join code, or join with a friend's code. Public farms can be browsed."))
-              .Append("\n\n");
-        sb.Append(Loc.T("Host your farm, or join a friend's farm with their IP address.")).Append("\n<size=90%>")
-          .Append(Loc.T("Port 7777 (UDP) - allow the game in your firewall")).Append("</size>\n\n<size=85%>")
-          .Append(Loc.Display(Loc.Raw("Your name") + ": " + PlayerNames.Display(PlayerNames.Current))).Append("</size>");
+        sb.Append(Loc.T(GameMenu.OnlineAvailable ? "Play with up to 3 friends by code" : "Play with up to 3 friends")).Append("\n\n")
+          .Append(Loc.Display(Loc.Raw("Your name") + ": " + PlayerNames.Display(PlayerNames.Current)));
         return sb.ToString();
     }
 

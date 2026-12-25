@@ -378,7 +378,18 @@ namespace UnityEngine
     }
     public class RectTransform : Transform
     {
-        public Vector2 anchorMin, anchorMax, pivot, anchoredPosition, sizeDelta, offsetMin, offsetMax;
+        // as in Unity: centred by default, and offsetMin / offsetMax are another way to write anchoredPosition and sizeDelta
+        public Vector2 anchorMin = new Vector2(0.5f, 0.5f), anchorMax = new Vector2(0.5f, 0.5f), pivot = new Vector2(0.5f, 0.5f), anchoredPosition, sizeDelta;
+        public Vector2 offsetMin
+        {
+            get => new Vector2(anchoredPosition.x - sizeDelta.x * pivot.x, anchoredPosition.y - sizeDelta.y * pivot.y);
+            set { float x = value.x - offsetMin.x, y = value.y - offsetMin.y; sizeDelta = new Vector2(sizeDelta.x - x, sizeDelta.y - y); anchoredPosition = new Vector2(anchoredPosition.x + x * (1f - pivot.x), anchoredPosition.y + y * (1f - pivot.y)); }
+        }
+        public Vector2 offsetMax
+        {
+            get => new Vector2(anchoredPosition.x + sizeDelta.x * (1f - pivot.x), anchoredPosition.y + sizeDelta.y * (1f - pivot.y));
+            set { float x = value.x - offsetMax.x, y = value.y - offsetMax.y; sizeDelta = new Vector2(sizeDelta.x + x, sizeDelta.y + y); anchoredPosition = new Vector2(anchoredPosition.x + x * pivot.x, anchoredPosition.y + y * pivot.y); }
+        }
         public Rect rect => new Rect(0f, 0f, sizeDelta.x, sizeDelta.y);   // real: computed by the layout (no layout here)
     }
 
@@ -923,7 +934,7 @@ namespace UnityEngine
     public enum RenderMode { ScreenSpaceOverlay, ScreenSpaceCamera, WorldSpace }
     public class Canvas : Behaviour { public RenderMode renderMode; public int sortingOrder; public bool isRootCanvas => transform.parent == null || transform.parent.GetComponentInParent<Canvas>() == null; }
     public class CanvasGroup : Component { public bool blocksRaycasts = true, interactable = true; public float alpha; }
-    public class RectOffset { public RectOffset(int a, int b, int c, int d) { } }
+    public class RectOffset { public int left, right, top, bottom; public RectOffset(int a, int b, int c, int d) { left = a; right = b; top = c; bottom = d; } }
     public enum ParticleSystemStopBehavior { StopEmittingAndClear }
     public enum ParticleSystemSimulationSpace { Local, World }
     public enum ParticleSystemShapeType { Box }
@@ -969,7 +980,7 @@ namespace UnityEngine.Events { public class UnityEvent { readonly System.Collect
 // IMGUI (used by the co-op menu; OnGUI is never called headless)
 namespace UnityEngine
 {
-    public struct Rect { public float x, y, width, height; public Rect(float x, float y, float w, float h) { this.x = x; this.y = y; width = w; height = h; } }
+    public struct Rect { public float x, y, width, height; public Rect(float x, float y, float w, float h) { this.x = x; this.y = y; width = w; height = h; } public float xMin => x; public float yMin => y; public float xMax => x + width; public float yMax => y + height; }
     public static class Screen
     {
         public static int width = 1920, height = 1080, sleepTimeout; public static float dpi = 96f; public static Rect? FakeSafe; public static Rect safeArea => FakeSafe ?? new Rect(0f, 0f, width, height);

@@ -244,7 +244,7 @@ public partial class SladePlaytest
         string want = UiText.T(english); int idx = -1;
         for (int i = 0; i < Menu.Rows.Count; i++) if (Menu.Rows[i].label != null && Menu.Rows[i].label().Contains(want)) { idx = i; break; }
         Need(idx >= 0, "no menu row '" + english + "' on page " + GameMenu.Instance.PageName);
-        for (int n = 0; n < 40 && Menu.Selected != idx; n++) yield return Press(Menu.Selected < idx ? Key.DownArrow : Key.UpArrow);
+        for (int n = 0; n < 40 && Menu.Selected != idx; n++) yield return Press(Menu.Columns > 1 ? (Menu.Selected < idx != Loc.IsArabic ? Key.RightArrow : Key.LeftArrow) : Menu.Selected < idx ? Key.DownArrow : Key.UpArrow);   // the pause menu has tiles: one by one along the lines
         Need(Menu.Selected == idx, "arrow keys do not reach '" + english + "'");
         if (confirm) { yield return Press(Key.Enter); yield return Real(0.4f); }
     }
@@ -388,8 +388,9 @@ public partial class SladePlaytest
             yield return Tap(Key.Backspace, 0.5f); yield return Frames(20);
             if (ControlsTutorial.Instance.Running) { Expect(false, "the controls tutorial starts again from step 1 after Backspace"); yield return Shot("controls_tutorial_again"); yield return Tap(Key.Backspace, 0.5f); }
         }
-        yield return Until(() => g.Shown, 30f, "the first-day card", false);
-        yield return Shot("first_day_card"); Expect(g.Shown, "the first-day card is not on screen");
+        yield return Real(0.5f); yield return Shot("hud_calm"); Expect(!g.Shown, "the first-day list is on screen without being asked for");
+        Hold(Key.LeftAlt, true); yield return Until(() => g.Shown, 30f, "the first-day card", false);
+        yield return Shot("first_day_card"); Expect(g.Shown, "the first-day card is not on screen while Alt is held"); Hold(Key.LeftAlt, false); yield return Frames(4);
     }
     private IEnumerator WellBody()
     {
@@ -617,7 +618,8 @@ public partial class SladePlaytest
     {
         yield return Use(Nearest<ShopStall>(Body.position), "farm shop", "shop_stall");
         var shop = ShopUI.Instance; Need(shop != null && shop.IsOpen, "the shop did not open");
-        yield return Real(0.5f); yield return Shot("shop_open");
+        yield return Real(0.5f); yield return Shot("shop_categories"); Expect(shop.Choosing, "the shop does not start with its categories");
+        yield return Tap(Key.Enter, 0.4f); Expect(!shop.Choosing, "Enter does not open a category"); yield return Shot("shop_open");
         int m0 = Money; yield return Tap(Key.Digit2, 0.3f); Expect(Money == m0, "a number key bought something");
         yield return BuyTest(shop, "chicken", false); yield return BuyTest(shop, "cow", true);
         yield return CloseAll(); Expect(!shop.IsOpen, "Esc does not close the shop");
@@ -628,10 +630,10 @@ public partial class SladePlaytest
         for (int p = 0; p < shop.PageCount && slot < 0; p++)
         {
             for (int i = 0; i < ShopIds(shop).Count; i++) if (ShopIds(shop)[i] == id || ShopIds(shop)[i].EndsWith(":" + id) || ShopIds(shop)[i].EndsWith("." + id)) slot = i;
-            if (slot < 0) yield return Tap(Key.RightArrow, 0.2f);
+            if (slot < 0) yield return Tap(Key.PageDown, 0.2f);
         }
         if (slot < 0) { Expect(false, "no " + id + " in the shop (ids like " + (ShopIds(shop).Count > 0 ? ShopIds(shop)[0] : "none") + ")"); yield break; }
-        for (int n = 0; n < 12 && shop.SelectedRow != slot; n++) yield return Press(Key.DownArrow);
+        for (int n = 0; n < 12 && shop.SelectedRow != slot; n++) yield return Press(shop.SelectedRow < slot != Loc.IsArabic ? Key.RightArrow : Key.LeftArrow);
         int m0 = Money, owned = eco.Owned(id);
         yield return Tap(Key.Enter, 0.3f);
         if (big)
@@ -656,8 +658,8 @@ public partial class SladePlaytest
     }
     private IEnumerator ShopPagesBody()
     {
-        var shop = ShopUI.Instance; if (!shop.IsOpen) shop.Open(); yield return Real(0.4f);
-        for (int i = 0, n = shop.PageCount; i < n; i++) { yield return Shot("shop_page_" + (i + 1)); yield return Tap(Key.RightArrow, 0.3f); }
+        var shop = ShopUI.Instance; if (!shop.IsOpen) shop.Open(); yield return Real(0.4f); if (shop.Choosing) yield return Tap(Key.Enter, 0.3f);
+        for (int i = 0, n = shop.PageCount; i < n; i++) { yield return Shot("shop_page_" + (i + 1)); yield return Tap(Key.PageDown, 0.3f); }
         yield return CloseAll();
     }
     private IEnumerator Panels() { yield return Step("inventory_and_farm_tabs", 500f, TabsBody()); yield return Step("other_panels", 300f, PanelsBody()); }
@@ -677,6 +679,7 @@ public partial class SladePlaytest
                 if (offers > 0) { Expect(mm.Contracts.Count == c + 1, "Enter on the first offer did not accept it"); yield return Shot("contract_accepted"); }
             }
             var was = Info.Open; yield return Tap(Key.E, 0.3f);
+            if (GameMenu.IsOpen) { yield return Shot("tab_Menu"); yield return Tap(Key.E, 0.3f); }   // after the last farm page: the pause menu, then round again
             Need(Info.Open != was && Info.Open != FarmInfoScreen.Page.None, "E does not turn the page from " + was);
         }
         yield return CloseAll();
@@ -758,7 +761,7 @@ public partial class SladePlaytest
         ShopUI.Instance.Open(); yield return Real(0.4f); yield return Shot(p + "shop"); yield return CloseAll();
         yield return Tap(Key.H); yield return Shot(p + "help"); yield return Press(Key.H);
         yield return Tap(Key.P); yield return Shot(p + "pause"); yield return CloseAll(); yield return Tap(Key.I);
-        for (int i = 0; i < FarmInfoScreen.PageCount; i++) { yield return Shot(p + "tab_" + Info.Open); yield return Tap(Key.E, 0.2f); }
+        for (int i = 0; i < FarmInfoScreen.PageCount; i++) { yield return Shot(p + "tab_" + Info.Open); yield return Tap(Key.E, 0.2f); if (GameMenu.IsOpen) yield return Tap(Key.E, 0.2f); }
         yield return CloseAll(); GameMenu.Instance.OpenSettings(GameMenu.SettingsTab.Game); yield return Real(0.4f);
         for (int i = 0; i < 6; i++) { yield return Shot(p + "settings_" + GameMenu.Instance.CurrentSettingsTab); yield return Tap(Key.PageDown, 0.2f); }
         yield return CloseAll(); yield return Tap(Key.L, 0.1f);

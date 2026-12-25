@@ -29,9 +29,9 @@ public static class GameModes
     public static bool UnlimitedMoney => Current == Mode.FreePlay && SaveData.GetInt(UnlimitedKey, 0) == 1;
 
     public static string ModeName(Mode m) => m == Mode.Campaign ? "Campaign" : m == Mode.FreePlay ? "Free play" : "Challenge";
-    public static string ModeDesc(Mode m) => m == Mode.Campaign ? "The story of your family farm: chapters, missions and rewards guide you."
-        : m == Mode.FreePlay ? "Sandbox: no story or missions, pick your money, everything unlocked."
-        : "A hard start and a goal against the clock. Can you make it?";
+    public static string ModeDesc(Mode m) => m == Mode.Campaign ? "The story of your family farm"
+        : m == Mode.FreePlay ? "No story, everything unlocked"
+        : "One goal against the clock";
 
     // ------------------------------------------------------------------ free play money
 
@@ -51,9 +51,9 @@ public static class GameModes
 
     public static readonly Challenge[] Challenges =
     {
-        new Challenge { id = "desert_start", name = "Desert start", desc = "Only the land and 150 in the bank, a hard market. Build a fortune.",
+        new Challenge { id = "desert_start", name = "Desert start", desc = "Only land, almost no money",
                         start = Career.Start.FromScratch, economy = Career.Economy.Hard, goal = 1000000, years = 3 },
-        new Challenge { id = "quick_profit", name = "Market master", desc = "A farm manager's start and one year to prove yourself at the market.",
+        new Challenge { id = "quick_profit", name = "Market master", desc = "One year to get rich",
                         start = Career.Start.FarmManager, economy = Career.Economy.Normal, goal = 250000, years = 1 },
     };
 

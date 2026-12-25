@@ -160,14 +160,13 @@ public class AchievementManager : MonoBehaviour
         }
     }
 
-    /// <summary>One menu line: tick or progress, title and description.</summary>
-    public static string Line(Def d)
+    /// <summary>Name and, small under it, what to do.</summary>
+    public static string Line(Def d) => (Progress(d.id) >= d.target ? "<b>" : "<color=#FFFFFFAA>") + Loc.T(d.title) + (Progress(d.id) >= d.target ? "</b>" : "</color>") + "\n<size=78%><color=#FFFFFFAA>" + Loc.T(d.desc) + "</color></size>";
+
+    /// <summary>Done, "3 / 10", or nothing yet.</summary>
+    public static string State(Def d)
     {
         float p = Progress(d.id);
-        bool done = p >= d.target;
-        string state = done ? "<color=#9BE07A>" + Loc.T("Done") + "</color>"
-            : d.target > 1f ? "<color=#FAC240>" + Mathf.FloorToInt(Mathf.Min(p, d.target)).ToString("N0") + " / " + d.target.ToString("N0") + "</color>"
-            : "<color=#FFFFFF66>" + Loc.T("Locked") + "</color>";
-        return (done ? "<b>" : "<color=#FFFFFFAA>") + Loc.T(d.title) + (done ? "</b>" : "</color>") + "  <size=80%>" + Loc.T(d.desc) + "</size>   " + state;
+        return p >= d.target ? "<color=" + UiTheme.GoodHex + ">" + Loc.T("Done") + "</color>" : d.target > 1f ? Mathf.FloorToInt(Mathf.Min(p, d.target)).ToString("N0") + " / " + d.target.ToString("N0") : "";
     }
 }

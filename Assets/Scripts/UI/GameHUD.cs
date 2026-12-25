@@ -6,12 +6,13 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// On-screen HUD built entirely from code (no scene edits needed), laid out like Farming Simulator's HUD:
-/// top-right clock block (time, day / season, weather + temperature, money) with one goal card under it (the mission, or
-/// the running training) and at most one urgent line (HudLines.Top); one button prompt bottom-centre that nothing covers;
-/// bottom-right vehicle gauge cluster (or the tool in hand, LifeHud); minimap bottom-left. Farm details (storage, beds,
-/// duties) are on the tablet's Stats page. All of it hides while a panel is open; the crop bed card shows then.
-/// Everything mirrors left / right when Arabic is active. Key hints follow the device in use (Glyphs).
+/// On-screen HUD built entirely from code (no scene edits needed): never more than HudText.HudWords (25) words while playing.
+/// One line at the top on the far side: weather, clock, money. Under it one goal (a picture, at most six words, a thin bar);
+/// in a vehicle the line about the field takes its place. On the reading side a list of at most four keys that work right
+/// now (Settings > Game > Help hints switches it off; it gives way when other words need the room). In a vehicle: the speed
+/// dial with the gear, the fuel and load bars, the tool as pictures. The minimap is Minimap, messages are ToastView.
+/// Everything longer (what the mission asks, what else is open, the date, the first-day list) comes while Alt / D-pad left
+/// is held or the goal is tapped. All of it hides while a panel is open and mirrors itself when Arabic is active.
 /// Pausing is done by GameMenu (P / Start); NewGame() is called from its menus.
 /// </summary>
 public class GameHUD : MonoBehaviour
@@ -27,22 +28,28 @@ public class GameHUD : MonoBehaviour
     public const float Edge = UiTheme.Margin - UiTheme.ShadowInset;
     /// <summary>Width of everything in the right column (clock, goal, tutorial step).</summary>
     public const float ColumnWidth = 400f;
+    private static float ColumnNow => TouchInput.Available ? 330f : ColumnWidth;
+    /// <summary>Width of the vehicle cluster.</summary>
+    public const float GaugeWidth = 400f;
 
     private Canvas canvas;
-    private RectTransform statusPanel, infoPanel, hintPanel, trainingPanel, truckPanel;
-    private TextMeshProUGUI statusText, infoText, trainingText, truckText;
+    private RectTransform statusPanel, infoPanel, hintPanel, trainingPanel, truckPanel, detailPanel, keysPanel;
+    private TextMeshProUGUI statusText, infoText, trainingText, truckText, detailText;
+    private Image goalIcon, toolIcon, toolState, toolFold;
+    private RectTransform toolRow;
+    private readonly KeyPrompt[] keyRows = new KeyPrompt[ContextHelp.MostRows];
     private KeyPrompt promptKeys;
     private RectTransform goalBar, goalFill;
     private string shownGoal;
     private RectTransform arrow, clockPanel;
-    private TextMeshProUGUI clockText, gaugeDetail;
-    private RectTransform fuelFill, damageFill, loadFill, rpmFill;
-    private TextMeshProUGUI fuelLabel, damageLabel, loadLabel, rpmLabel;
-    private GameObject loadRow;
+    private TextMeshProUGUI clockText;
+    private RectTransform fuelFill, damageFill, loadFill;
+    private TextMeshProUGUI loadLabel;
+    private GameObject loadRow, damageRow;
     // design-system HUD pieces: speed dial, clock block cells
     private Image speedArc, rpmArc, weatherIcon, moneyIcon;
-    private TextMeshProUGUI speedValue, speedUnit, gearValue, timeLabel, dayLabel, weatherLabel, moneyLabel;
-    private RectTransform dial, barsBox, clockTop, clockMoney;
+    private TextMeshProUGUI speedValue, speedUnit, gearValue, timeLabel, weatherLabel, moneyLabel;
+    private RectTransform dial, barsBox, clockTop;
     private readonly List<RectTransform> barRows = new List<RectTransform>();
     private string contextRaw = "";
     private int glyphVersion = -1;
@@ -93,6 +100,8 @@ public class GameHUD : MonoBehaviour
             RefreshClock();
             RefreshContext();
             RefreshTruck();
+            RefreshDetails();
+            RefreshKeys();
             if (infoBed != null) ShowCropInfo(infoBed);
             if (glyphVersion != GameInput.Version) RefreshAll();   // keyboard <-> gamepad, rebound keys
         }
@@ -111,23 +120,113 @@ public class GameHUD : MonoBehaviour
         var kb = Keyboard.current;
         if (NetSession.Typing) kb = null;   // typing a co-op chat line / name
         if (kb != null && kb.mKey.wasPressedThisFrame) ToggleTablet(FarmInfoScreen.Page.Prices);
+        bool held = Asked();
+        if (held != DetailsHeld) { DetailsHeld = held; refreshTimer = 0f; }
         UpdateArrow();
         StackRightColumn();
     }
 
     /// <summary>Clock block, status and training panels stacked down the right edge (left edge in Arabic).</summary>
-    private readonly RectTransform[] column = new RectTransform[3];
+    private readonly RectTransform[] column = new RectTransform[4];
     private void StackRightColumn()
     {
         if (clockPanel == null) return;
         float y = -Edge;
-        column[0] = clockPanel; column[1] = StepCardShown ? StepCard : statusPanel; column[2] = trainingPanel;   // (no array per frame)
+        column[0] = clockPanel; column[1] = StepCardShown ? StepCard : statusPanel; column[2] = trainingPanel; column[3] = detailPanel;   // (no array per frame)
         foreach (var rt in column)
         {
             if (rt == null || !rt.gameObject.activeSelf) continue;
+            if ((rt == statusPanel || rt == trainingPanel) && rt.sizeDelta.x != ColumnNow) rt.sizeDelta = new Vector2(ColumnNow, rt.sizeDelta.y);
             if (rt.anchoredPosition.y != y) rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, y);   // no canvas re-layout when nothing moved
             y -= rt.rect.height - 2f * UiTheme.ShadowInset + UiTheme.S3;   // shadows overlap, visible gap 12 px
         }
+    }
+
+    // ---------------------------------------------------------------- details on request
+
+    /// <summary>Alt or D-pad left is held (or the goal was tapped): the long texts are on the screen.</summary>
+    public static bool DetailsHeld { get; private set; }
+    /// <summary>Tests, the phone: show the details for this many seconds.</summary>
+    public static float DetailsUntil = -1f;
+    public const float TapSeconds = 6f;
+
+    /// <summary>A finger on the goal: the long texts for a few seconds; a second tap puts them away.</summary>
+    public void TapGoal(Vector2 screen)
+    {
+        var rt = DetailsHeld ? detailPanel : On(statusPanel) ? statusPanel : clockPanel;
+        if (!On(rt) || !RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, screen, null, out Vector2 at)) return;
+        var r = rt.rect;
+        if (at.x >= r.xMin && at.x <= r.xMax && at.y >= r.yMin && at.y <= r.yMax) DetailsUntil = DetailsHeld ? -1f : Time.unscaledTime + TapSeconds;
+    }
+
+    private static bool Asked()
+    {
+        if (PanelOpen || Time.timeScale == 0f || NetSession.Typing) return false;
+        if (Time.unscaledTime < DetailsUntil) return true;
+        var kb = Keyboard.current; var pad = Gamepad.current;
+        return (kb != null && kb.leftAltKey != null && kb.leftAltKey.isPressed) || (pad != null && Vehicle.Current == null && pad.dpad.left.isPressed && !BuildMode.IsOpen);
+    }
+
+    private void RefreshDetails()
+    {
+        if (detailPanel == null) return;
+        bool show = DetailsHeld && !PanelOpen;
+        if (detailPanel.gameObject.activeSelf != show) detailPanel.gameObject.SetActive(show);
+        if (!show) return;
+        var clock = WorldClock.Instance; var ui = UIManager.Instance;
+        string s = GoalText(out _);
+        if (clock != null) s += "\n\n" + Loc.Display(Loc.Raw("Day") + " " + clock.Day + "  ·  " + clock.SeasonName() + "  ·  " + clock.WeatherName());
+        if (ui != null && ui.LastMessage != "") s += "\n<color=" + UiTheme.DimHex + ">" + ui.LastMessage + "</color>";
+        Put(detailText, UiKit.Keycaps(Glyphs.Apply(s)));
+    }
+
+    // ---------------------------------------------------------------- the keys that work now
+
+    /// <summary>Words on the screen now without the key list.</summary>
+    public int WordsShown
+    {
+        get
+        {
+            int n = 1;   // the N of the minimap
+            if (On(clockPanel)) n += HudText.Words(timeLabel.text) + HudText.Words(weatherLabel.text) + HudText.Words(moneyLabel.text);
+            if (On(statusPanel)) n += HudText.Words(statusText.text);
+            if (On(trainingPanel)) n += HudText.Words(trainingText.text);
+            if (On(hintPanel)) n += HudText.Words(contextRaw);
+            if (On(truckPanel)) n += 3 + (loadRow.activeSelf ? HudText.Words(loadLabel.text) : 0) + (truckText.gameObject.activeSelf ? HudText.Words(truckText.text) : 0);
+            if (StepCardShown) n += 7;
+            n += CelebrationCard.Words;
+            var life = PlayerLife.Instance; if (life != null && life.Hud != null && life.Hud.Shown) n += HudText.Words(life.Hud.LastText);
+            if (UIManager.Instance != null) n += HudText.Words(UIManager.Instance.MessageShown);
+            if (DaySummary.Instance != null && DaySummary.Instance.IsOpen) n += 15;
+            return n;
+        }
+    }
+    private static bool On(RectTransform rt) => rt != null && rt.gameObject.activeSelf;
+    /// <summary>Rows of the key list on the screen (tests).</summary>
+    public int KeyRowsShown { get; private set; }
+
+    /// <summary>At most four keys that do something now; as many as the word limit leaves room for.</summary>
+    private void RefreshKeys()
+    {
+        if (keysPanel == null) return;
+        KeyRowsShown = 0;
+        if (hintsEnabled && !PanelOpen && !GameMenu.IsOpen && !TouchInput.Active && !StepCardShown && !DetailsHeld && !BuildMode.IsOpen)
+        {
+            int left = HudText.HudWords - WordsShown;
+            bool rtl = Loc.IsArabic;
+            foreach (var line in ContextHelp.Now(On(hintPanel) ? contextRaw : null))
+            {
+                string shown = rtl ? line.key + " " + line.text : line.key + " " + line.text;
+                int w = HudText.Words(shown);
+                if (w > left || KeyRowsShown >= keyRows.Length) break;
+                left -= w;
+                keyRows[KeyRowsShown].Set(rtl ? line.text + " " + line.key : shown, rtl ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
+                KeyRowsShown++;
+            }
+        }
+        for (int i = 0; i < keyRows.Length; i++) if (keyRows[i].gameObject.activeSelf != i < KeyRowsShown) keyRows[i].gameObject.SetActive(i < KeyRowsShown);
+        bool any = KeyRowsShown > 0;
+        if (keysPanel.gameObject.activeSelf != any) keysPanel.gameObject.SetActive(any);
     }
 
     /// <summary>Wipe the save and reset every system in place (main menu / pause menu "New game").</summary>
@@ -213,36 +312,18 @@ public class GameHUD : MonoBehaviour
         if (truckPanel.gameObject.activeSelf != show) truckPanel.gameObject.SetActive(show);
         if (!show) return;
         RefreshGauges(v);
-        if (v is Tractor tractor)
-        {
-            // speed, gear, rpm, fuel and damage are on the dial and bars: the text says only what they cannot
-            var tb = new StringBuilder();
-            tb.Append(Loc.Display(Tractor.ImplementName(tractor.ActiveImplement) + ImplementState(tractor)));
-            string cruise = CruiseLine(tractor);
-            if (cruise != null) tb.Append('\n').Append(cruise);
-            Put(truckText, tb.ToString());
-            var db = new StringBuilder();
-            DriveLines(tractor, db);
-            gaugeDetail.text = db.ToString().TrimStart('\n');
-            return;
-        }
-        var truck = v;
-        var target = v.CanCarry ? TruckTarget(truck) : null;
-        float dist = target != null ? Vector3.Distance(target.transform.position, truck.transform.position) : 0f;
-        string where = target == DeliveryZone.Market ? Loc.Raw("Market") : Loc.Raw("Loading bay");
+        // the text says only what no picture can: how far to the next stop, and the cruise speed
         var sb = new StringBuilder();
-        if (v.CanCarry) sb.Append(Loc.T("Cargo {0}/{1} kg", truck.CargoWeight.ToString("F0"), truck.CargoCapacity.ToString("F0")));
-        else sb.Append(Loc.Display(v.DisplayName));
-        if (target != null) sb.Append('\n').Append("<color=").Append(UiTheme.DimHex).Append('>').Append(Loc.Display(where + ": " + dist.ToString("F0") + " m")).Append("</color>");
-        string tc = CruiseLine(truck);
-        if (tc != null) sb.Append('\n').Append(tc);
+        var target = v.CanCarry && !(v is Tractor) ? TruckTarget(v) : null;
+        if (target != null) sb.Append("<color=").Append(UiTheme.DimHex).Append('>').Append(Loc.Display(Loc.Raw(target == DeliveryZone.Market ? "Market" : "Loading bay") + " " + Vector3.Distance(target.transform.position, v.transform.position).ToString("F0") + " " + Loc.Raw("m"))).Append("</color>");
+        string cruise = CruiseLine(v);
+        if (cruise != null) { sb.Length = 0; sb.Append(cruise); }
         Put(truckText, sb.ToString());
-        var detail = new StringBuilder();
-        DriveLines(truck, detail);
-        gaugeDetail.text = detail.ToString().TrimStart('\n');
+        bool say = sb.Length > 0 && !TouchInput.Active && (UIManager.Instance == null || UIManager.Instance.MessageShown == "");
+        if (truckText.gameObject.activeSelf != say) truckText.gameObject.SetActive(say);
     }
 
-    // ---------------------------------------------------------------- FS-style gauge cluster + clock block + context help
+    // ---------------------------------------------------------------- vehicle cluster
 
     /// <summary>Big speed readout with the cruise / limiter setting beside it.</summary>
     public static string SpeedLine(Vehicle v)
@@ -282,7 +363,6 @@ public class GameHUD : MonoBehaviour
         float fuel = FuelFraction(v), dmg = DamageFraction(v), rpm = RpmFraction(v);
         SetBar(fuelFill, fuel, fuel < 0.15f ? UiTheme.Bad : fuel < 0.35f ? UiTheme.Warn : UiTheme.Good);
         SetBar(damageFill, dmg, dmg > 0.5f ? UiTheme.Bad : dmg > 0.2f ? UiTheme.Warn : UiTheme.TextMuted);
-        SetBar(rpmFill, rpm, rpm > 0.9f ? UiTheme.Bad : UiTheme.Info);
         // speed dial: 270 degree arc (top speed of this vehicle = full), rpm on the thin inner ring, gear underneath
         float kmh = Mathf.Abs(v.Speed) * 3.6f, top = Mathf.Max(10f, v.maxSpeed * 3.6f);
         UiKit.SetArc(speedArc, kmh / top);
@@ -291,23 +371,36 @@ public class GameHUD : MonoBehaviour
         if (speedValue != null) speedValue.text = Vehicle.Kmh(v.Speed);
         if (speedUnit != null) { Loc.ApplyFont(speedUnit); speedUnit.text = Loc.T("km/h"); }
         if (gearValue != null) gearValue.text = v.Drive.EngineOn ? v.Drive.GearLabel : "-";
-        fuelLabel.text = Loc.T("Fuel {0}%", Mathf.RoundToInt(fuel * 100f));
-        damageLabel.text = Loc.Display(Loc.Raw("Damage") + " " + Mathf.RoundToInt(dmg * 100f) + "%");
-        rpmLabel.text = v.Drive.EngineOn ? Loc.Display(Loc.Raw("Gear") + " " + v.Drive.GearLabel + "   " + Mathf.RoundToInt(v.Drive.Rpm / 10f) * 10 + " rpm") : Loc.T("Engine off");
+        // a machine in good order has no damage bar
+        bool worn = dmg > 0.2f;
+        if (damageRow.activeSelf != worn) damageRow.SetActive(worn);
         bool showLoad = v.CanCarry;
         if (loadRow.activeSelf != showLoad) loadRow.SetActive(showLoad);
         if (showLoad)
         {
             float load = Mathf.Clamp01(v.LoadFraction);
-            SetBar(loadFill, load, UiTheme.Accent);
-            loadLabel.text = Loc.Display(Loc.Raw("Load") + " " + Mathf.RoundToInt(load * 100f) + "%");
+            SetBar(loadFill, load, load > 0.98f ? UiTheme.Good : UiTheme.Accent);
+            Put(loadLabel, Mathf.RoundToInt(load * 100f) + "%");
         }
-        foreach (var l in new[] { fuelLabel, damageLabel, rpmLabel, loadLabel })
-        {
-            Loc.ApplyFont(l);
-            l.alignment = Loc.IsArabic ? TextAlignmentOptions.Right : TextAlignmentOptions.Left;
-        }
+        RefreshTool(v as Tractor);
+        LayoutBars();
     }
+
+    /// <summary>The tool on the tractor as pictures: which one, up or down, folded, cruise control.</summary>
+    private void RefreshTool(Tractor t)
+    {
+        var kind = t != null ? t.ActiveImplement : Implement.None;
+        bool show = kind != Implement.None;
+        if (toolRow.gameObject.activeSelf != show) toolRow.gameObject.SetActive(show);
+        if (!show) return;
+        UiKit.SetIcon(toolIcon, ToolIcon(kind), t.Working ? UiTheme.Good : t.ImplementLowered ? UiTheme.Accent : UiTheme.TextDim);
+        UiKit.SetIcon(toolState, t.ImplementLowered ? "arrow_down" : "arrow_up", t.Working ? UiTheme.Good : t.ImplementLowered ? UiTheme.Accent : UiTheme.TextDim);
+        UiKit.SetIcon(toolFold, "lock", UiTheme.Warn);
+        if (toolFold.enabled != t.ImplementFolded) toolFold.enabled = t.ImplementFolded;
+    }
+
+    /// <summary>Picture of an implement (HUD, vehicles page).</summary>
+    public static string ToolIcon(Implement k) => k == Implement.Seeder ? "implement_seeder" : k == Implement.Harvester ? "vehicle_harvester" : UiKit.HasIcon("implement_" + k.ToString().ToLowerInvariant()) ? "implement_" + k.ToString().ToLowerInvariant() : "implement_plow";
 
     private static void SetBar(RectTransform fill, float frac, Color c)
     {
@@ -352,11 +445,10 @@ public class GameHUD : MonoBehaviour
         clockText.alignment = Loc.IsArabic ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.TopRight;
         clockText.text = ClockText();   // kept (hidden) as the plain-text version; the block shows the cells below
         var clock = WorldClock.Instance; var eco = EconomyManager.Instance;
-        foreach (var l in new[] { timeLabel, dayLabel, weatherLabel, moneyLabel }) Loc.ApplyFont(l);
+        foreach (var l in new[] { timeLabel, weatherLabel, moneyLabel }) Loc.ApplyFont(l);
         if (clock != null)
         {
             timeLabel.text = clock.TimeText();
-            dayLabel.text = Loc.Display(Loc.Raw("Day") + " " + clock.Day + "  " + clock.SeasonName());
             weatherLabel.text = Mathf.RoundToInt(WorldClock.Temperature(clock.Season, clock.Weather).x) + "\u00B0";
             UiKit.SetIcon(weatherIcon, clock.Weather == Weather.Rain ? "weather_rain" : clock.Weather == Weather.Cloudy ? "weather_cloud" : clock.Weather == Weather.Heatwave ? "weather_heat" : "weather_sun", UiTheme.TextDim);
         }
@@ -369,6 +461,7 @@ public class GameHUD : MonoBehaviour
         if (promptKeys == null) return;
         // one short prompt, only while something can be used (looked at, or the vehicle's next action)
         string p = !hintsEnabled || GameMenu.IsOpen || PanelOpen ? null : (InteractionController.CurrentPrompt ?? ContextHelp.Prompt());
+        if (p != null && !DetailsHeld && !TouchInput.Active) { int nl = p.IndexOf('\n'); if (nl > 0) p = p.Substring(0, nl); }   // the growth, price and need lines: on request
         bool show = !string.IsNullOrEmpty(p);
         if (show) SetContext(Glyphs.Apply(p)); else contextRaw = "";
         if (hintPanel.gameObject.activeSelf == show) return;
@@ -396,33 +489,60 @@ public class GameHUD : MonoBehaviour
     public RectTransform ContextPanel => hintPanel;
     public RectTransform GaugePanel => truckPanel;
 
-    /// <summary>A labelled bar row of the gauge cluster; returns the fill (its anchorMax.x is the value).</summary>
-    private RectTransform MakeBar(Transform parent, string name, out TextMeshProUGUI label, out GameObject row)
+    /// <summary>A bar of the gauge cluster with its picture; returns the fill (its anchorMax.x is the value).</summary>
+    private RectTransform MakeBar(Transform parent, string name, string icon, out GameObject row, bool number, out TextMeshProUGUI label)
     {
-        // one row of the bar stack beside the dial: small label on top, a thin pill bar underneath
         var r = MenuKit.Rect(name, parent);
-        r.anchorMin = new Vector2(0f, 1f); r.anchorMax = new Vector2(1f, 1f); r.pivot = new Vector2(0.5f, 1f);
-        r.sizeDelta = new Vector2(0f, 36f);
-        r.anchoredPosition = new Vector2(0f, -barRows.Count * 40f - 6f);
+        r.sizeDelta = new Vector2(0f, 34f);
         barRows.Add(r);
+        var ic = UiKit.IconImage(r, icon, 28f, UiTheme.TextDim); ic.name = "Icon";
         var track = MenuKit.Rect("Track", r, typeof(Image));
-        track.anchorMin = new Vector2(0f, 0f); track.anchorMax = new Vector2(1f, 0f); track.pivot = new Vector2(0.5f, 0f);
-        track.sizeDelta = new Vector2(0f, 6f); track.anchoredPosition = Vector2.zero;
         var ti = track.GetComponent<Image>(); ti.raycastTarget = false;
         if (!UiKit.Sliced(ti, "bar_track", Color.white)) ti.color = UiTheme.Track;
-        ti.pixelsPerUnitMultiplier = 4f;   // 6 px tall: keep the pill ends round
+        ti.pixelsPerUnitMultiplier = 3f;
         var frt = MenuKit.Rect("Fill", track, typeof(Image));
-        frt.anchorMin = Vector2.zero; frt.anchorMax = new Vector2(1f, 1f); frt.offsetMin = Vector2.zero; frt.offsetMax = Vector2.zero; frt.pivot = new Vector2(0f, 0.5f);
+        frt.pivot = new Vector2(0f, 0.5f); frt.anchorMin = Vector2.zero; frt.anchorMax = new Vector2(1f, 1f); frt.offsetMin = Vector2.zero; frt.offsetMax = Vector2.zero;
         var fi = frt.GetComponent<Image>(); fi.raycastTarget = false;
         if (!UiKit.Sliced(fi, "bar_fill_white", Accent)) fi.color = Accent;
-        fi.pixelsPerUnitMultiplier = 4f;
-        label = MenuKit.Text(r, UiTheme.Caption, UiTheme.TextDim, "Label");
-        var lrt = label.rectTransform;
-        lrt.anchorMin = new Vector2(0f, 0f); lrt.anchorMax = new Vector2(1f, 1f); lrt.offsetMin = new Vector2(0f, 10f); lrt.offsetMax = Vector2.zero;
-        label.textWrappingMode = TextWrappingModes.NoWrap;
-        label.alignment = TextAlignmentOptions.Left;
+        fi.pixelsPerUnitMultiplier = 3f;
+        label = null;
+        if (number) { label = Cell(r, "Number", UiTheme.Small, UiTheme.Text, true); }
         row = r.gameObject;
         return frt;
+    }
+
+    private int barsKey = -1;
+    /// <summary>The bars that are on, under each other; the picture on the reading side.</summary>
+    private void LayoutBars()
+    {
+        bool rtl = Loc.IsArabic;
+        int key = (rtl ? 1 : 0) + (toolRow.gameObject.activeSelf ? 2 : 0) + (damageRow.activeSelf ? 4 : 0) + (loadRow.activeSelf ? 8 : 0);
+        if (key == barsKey) return;
+        barsKey = key;
+        float side = rtl ? 1f : 0f, dir = rtl ? -1f : 1f; int shown = 0;
+        foreach (var r in barRows) if (r.gameObject.activeSelf) shown++;
+        float y = (shown * 42f + (toolRow.gameObject.activeSelf ? 58f : 0f)) * 0.5f;
+        if (toolRow.gameObject.activeSelf)
+        {
+            toolRow.anchorMin = toolRow.anchorMax = new Vector2(side, 0.5f); toolRow.pivot = new Vector2(side, 1f);
+            toolRow.sizeDelta = new Vector2(150f, 50f); toolRow.anchoredPosition = new Vector2(0f, y);
+            Place(toolIcon.rectTransform, side, Vector2.zero, new Vector2(48f, 48f), 0.5f);
+            Place(toolState.rectTransform, side, new Vector2(dir * 56f, 0f), new Vector2(30f, 30f), 0.5f);
+            Place(toolFold.rectTransform, side, new Vector2(dir * 92f, 0f), new Vector2(28f, 28f), 0.5f);
+            y -= 58f;
+        }
+        foreach (var r in barRows)
+        {
+            if (!r.gameObject.activeSelf) continue;
+            r.anchorMin = new Vector2(0f, 0.5f); r.anchorMax = new Vector2(1f, 0.5f); r.pivot = new Vector2(0.5f, 1f); r.anchoredPosition = new Vector2(0f, y); r.sizeDelta = new Vector2(0f, 34f);
+            y -= 42f;
+            Place((RectTransform)r.Find("Icon"), side, Vector2.zero, new Vector2(28f, 28f), 0.5f);
+            var num = r.Find("Number") as RectTransform; float room = num != null ? 62f : 0f;
+            var tr = (RectTransform)r.Find("Track");
+            tr.anchorMin = new Vector2(0f, 0.5f); tr.anchorMax = new Vector2(1f, 0.5f); tr.pivot = new Vector2(0.5f, 0.5f);
+            tr.offsetMin = new Vector2(rtl ? room : 40f, -5f); tr.offsetMax = new Vector2(rtl ? -40f : -room, 5f);
+            if (num != null) { Place(num, 1f - side, Vector2.zero, new Vector2(58f, 30f), 0.5f); loadLabel.alignment = rtl ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.MidlineRight; }
+        }
     }
 
     /// <summary>[H]: the tablet's Help page.</summary>
@@ -451,14 +571,16 @@ public class GameHUD : MonoBehaviour
         scaler.referenceResolution = new Vector2(1920, 1080);
         scaler.matchWidthOrHeight = 0.5f;
 
-        // Layout (1920x1080 reference, scaled 1280x720 .. 4K): clock + money top-right with the farm status under it, key
-        // help top-left, vehicle cluster bottom-right, minimap bottom-left (Minimap). Small type, few words.
         clockPanel = MakePanel("Clock", new Vector2(1, 1), new Vector2(-Edge, -Edge), new Vector2(ColumnWidth, 0), out clockText, UiTheme.Body);
         clockText.gameObject.SetActive(false);
+        clockPanel.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(32, 32, 26, 26);
         BuildClock();
-        statusPanel = MakePanel("Status", new Vector2(1, 1), new Vector2(-Edge, -170), new Vector2(ColumnWidth, 0), out statusText, UiTheme.Small);
+        statusPanel = MakePanel("Status", new Vector2(1, 1), new Vector2(-Edge, -84), new Vector2(ColumnWidth, 0), out statusText, UiTheme.Body);
+        statusPanel.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(32, 32, 26, 28);
+        statusPanel.GetComponent<VerticalLayoutGroup>().spacing = UiTheme.S2 + 2f;
+        goalIcon = UiKit.IconImage(statusText.transform, "flag", 32f, UiTheme.Accent, "Goal icon");
         goalBar = MenuKit.Rect("Goal bar", statusPanel, typeof(Image), typeof(LayoutElement));
-        goalBar.GetComponent<LayoutElement>().preferredHeight = 8f;
+        goalBar.GetComponent<LayoutElement>().preferredHeight = 6f;
         var gt = goalBar.GetComponent<Image>(); gt.raycastTarget = false;
         if (!UiKit.Sliced(gt, "bar_track", Color.white)) gt.color = UiTheme.Track;
         gt.pixelsPerUnitMultiplier = 4f;
@@ -467,7 +589,6 @@ public class GameHUD : MonoBehaviour
         var gf = goalFill.GetComponent<Image>(); gf.raycastTarget = false;
         if (!UiKit.Sliced(gf, "bar_fill_white", Accent)) gf.color = Accent;
         gf.pixelsPerUnitMultiplier = 4f;
-        statusPanel.GetComponent<VerticalLayoutGroup>().spacing = UiTheme.S2;
         infoPanel = MakePanel("CropInfo", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(620, 0), out infoText, UiTheme.Body);
         // the one button prompt, bottom-centre, as wide as its words
         hintPanel = MakePanel("Context help", new Vector2(0.5f, 0), new Vector2(0, Edge), new Vector2(0, 0), out var unused, UiTheme.Lead);
@@ -475,27 +596,31 @@ public class GameHUD : MonoBehaviour
         hintPanel.GetComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
         promptKeys = KeyPrompt.Create(hintPanel, UiTheme.Lead);
         hintPanel.gameObject.SetActive(false);
-        trainingPanel = MakePanel("Training", new Vector2(1, 1), new Vector2(-Edge, -84), new Vector2(ColumnWidth, 0), out trainingText, UiTheme.Small);
-        truckPanel = MakePanel("Gauges", new Vector2(1, 0), new Vector2(-Edge, Edge), new Vector2(440, 0), out truckText, UiTheme.Body);   // bottom-right vehicle cluster
+        trainingPanel = MakePanel("Training", new Vector2(1, 1), new Vector2(-Edge, -84), new Vector2(ColumnWidth, 0), out trainingText, UiTheme.Body);
+        detailPanel = MakePanel("Details", new Vector2(1, 1), new Vector2(-Edge, -170), new Vector2(520f, 0), out detailText, UiTheme.Body);
+        detailPanel.gameObject.SetActive(false);
+        // the keys that work now, on the reading side at the top
+        keysPanel = MakePanel("Keys", new Vector2(0, 1), new Vector2(Edge, -Edge), new Vector2(0, 0), out var none, UiTheme.Body);
+        none.gameObject.SetActive(false);
+        keysPanel.GetComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        keysPanel.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(30, 34, 28, 28); keysPanel.GetComponent<VerticalLayoutGroup>().spacing = UiTheme.S2;
+        for (int k = 0; k < keyRows.Length; k++) keyRows[k] = KeyPrompt.Create(keysPanel, UiTheme.Body, "Key " + k);
+        keysPanel.gameObject.SetActive(false);
+        truckPanel = MakePanel("Gauges", new Vector2(1, 0), new Vector2(-Edge, Edge), new Vector2(GaugeWidth, 0), out truckText, UiTheme.Body);   // vehicle cluster in the far bottom corner
         truckText.alignment = TextAlignmentOptions.TopLeft;
         truckPanel.GetComponent<VerticalLayoutGroup>().spacing = UiTheme.S2;
-        // dial row: speed dial on the outer side, bar stack (rpm, fuel, damage, load) beside it
+        // speed dial on the outer side, the tool and the bars beside it
         var dialRow = MenuKit.Rect("Dial row", truckPanel, typeof(LayoutElement));
         dialRow.GetComponent<LayoutElement>().preferredHeight = 168f;
         dialRow.SetAsFirstSibling();
         BuildDial(dialRow);
         barsBox = MenuKit.Rect("Bars", dialRow);
-        rpmFill = MakeBar(barsBox, "Rpm", out rpmLabel, out _);
-        fuelFill = MakeBar(barsBox, "Fuel", out fuelLabel, out _);
-        damageFill = MakeBar(barsBox, "Damage", out damageLabel, out _);
-        loadFill = MakeBar(barsBox, "Load", out loadLabel, out loadRow);
-        var dgo = new GameObject("Detail", typeof(RectTransform), typeof(TextMeshProUGUI));
-        dgo.transform.SetParent(truckPanel, false);
-        gaugeDetail = dgo.GetComponent<TextMeshProUGUI>();
-        gaugeDetail.fontSize = UiTheme.Caption; gaugeDetail.color = UiTheme.TextDim; gaugeDetail.raycastTarget = false; gaugeDetail.richText = true;
-        gaugeDetail.textWrappingMode = TextWrappingModes.Normal;
-        Loc.ExcludeFromScene(gaugeDetail);
-        dgo.SetActive(false);   // minimal text: slip / tyres / key list stay out of the cluster (context help has the keys)
+        toolRow = MenuKit.Rect("Tool", barsBox);
+        toolIcon = UiKit.IconImage(toolRow, "implement_plow", 48f, UiTheme.TextDim, "Tool icon"); toolState = UiKit.IconImage(toolRow, "arrow_up", 30f, UiTheme.TextDim, "Tool state"); toolFold = UiKit.IconImage(toolRow, "lock", 28f, UiTheme.Warn, "Tool folded");
+        toolRow.gameObject.SetActive(false);
+        fuelFill = MakeBar(barsBox, "Fuel", "fuel", out _, false, out _);
+        loadFill = MakeBar(barsBox, "Load", "warehouse", out loadRow, true, out loadLabel);
+        damageFill = MakeBar(barsBox, "Damage", "poi_workshop", out damageRow, false, out _);
         // Direction arrow (two bars forming a chevron) above the truck panel.
         var holder = new GameObject("Arrow", typeof(RectTransform));
         holder.transform.SetParent(canvas.transform, false);
@@ -560,8 +685,11 @@ public class GameHUD : MonoBehaviour
         Mirror(clockPanel, !rtl);
         Mirror(trainingPanel, !rtl);
         Mirror(truckPanel, !rtl);
+        Mirror(detailPanel, !rtl);
+        Mirror(keysPanel, rtl);
+        barsKey = -1;
         LayoutCluster(rtl);
-        foreach (var t in new[] { statusText, infoText, trainingText, gaugeDetail })
+        foreach (var t in new[] { statusText, infoText, trainingText, detailText })
         {
             Loc.ApplyFont(t);
             t.alignment = rtl ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
@@ -570,6 +698,9 @@ public class GameHUD : MonoBehaviour
         truckText.alignment = rtl ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
         glyphVersion = GameInput.Version;
         RefreshContext();
+        // room for the picture beside the goal
+        statusText.margin = rtl ? new Vector4(0f, 0f, 44f, 0f) : new Vector4(44f, 0f, 0f, 0f);
+        Place(goalIcon.rectTransform, rtl ? 1f : 0f, Vector2.zero, new Vector2(32f, 32f), 0.5f);
         clockStale = true;
         RefreshClock();
         RefreshStatus();
@@ -581,9 +712,9 @@ public class GameHUD : MonoBehaviour
     private void RefreshTraining()
     {
         if (trainingPanel == null) return;
-        string line = PanelOpen ? null : HudLines.Top();
+        string line = PanelOpen || CelebrationCard.Showing || (DaySummary.Instance != null && DaySummary.Instance.IsOpen) ? null : HudLines.Top();
         bool show = !string.IsNullOrEmpty(line);
-        if (show) Put(trainingText, UiKit.Keycaps(Glyphs.Apply(line)));
+        if (show) Put(trainingText, UiKit.Keycaps(Glyphs.Apply(HudText.Short(line, HudText.LineWords))));
         if (trainingPanel.gameObject.activeSelf != show) trainingPanel.gameObject.SetActive(show);
     }
 
@@ -618,40 +749,28 @@ public class GameHUD : MonoBehaviour
         return t;
     }
 
-    /// <summary>Clock block: big time with day / season under it, weather icon + temperature, then money.</summary>
+    /// <summary>One line: weather and temperature, the clock, the money.</summary>
     private void BuildClock()
     {
         clockTop = MenuKit.Rect("Time row", clockPanel, typeof(LayoutElement));
-        clockTop.GetComponent<LayoutElement>().preferredHeight = 64f;
-        timeLabel = Cell(clockTop, "Time", UiTheme.Heading + 4f, UiTheme.Text, true);
-        dayLabel = Cell(clockTop, "Day", UiTheme.Caption, UiTheme.TextDim, false);
+        clockTop.GetComponent<LayoutElement>().preferredHeight = 34f;
         weatherIcon = UiKit.IconImage(clockTop, "weather_sun", 30f, UiTheme.TextDim, "Weather icon");
-        weatherLabel = Cell(clockTop, "Temperature", UiTheme.Body, UiTheme.Text, false);
-        var rule = MenuKit.Rect("Hairline", clockPanel, typeof(Image), typeof(LayoutElement));
-        rule.GetComponent<LayoutElement>().preferredHeight = 1f;
-        var ri = rule.GetComponent<Image>(); ri.color = UiTheme.Stroke; ri.raycastTarget = false;
-        clockMoney = MenuKit.Rect("Money row", clockPanel, typeof(LayoutElement));
-        clockMoney.GetComponent<LayoutElement>().preferredHeight = 34f;
-        moneyIcon = UiKit.IconImage(clockMoney, "coins", 24f, UiTheme.Accent, "Money icon");
-        moneyLabel = Cell(clockMoney, "Money", UiTheme.Lead, UiTheme.AccentHi, true);
+        weatherLabel = Cell(clockTop, "Temperature", UiTheme.Body, UiTheme.TextDim, false);
+        timeLabel = Cell(clockTop, "Time", UiTheme.Lead, UiTheme.Text, true);
+        moneyIcon = UiKit.IconImage(clockTop, "coins", 26f, UiTheme.Accent, "Money icon");
+        moneyLabel = Cell(clockTop, "Money", UiTheme.Lead, UiTheme.AccentHi, true);
     }
 
-    /// <summary>Place the clock cells for the reading direction (time on the outer edge side, weather inside).</summary>
+    /// <summary>Place the cells in reading direction, each as wide as its words; the plate is as wide as the line.</summary>
     private void LayoutClock(bool rtl)
     {
         if (clockTop == null) return;
-        float outer = rtl ? 0f : 1f, inner = 1f - outer;
-        var al = rtl ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.TopRight;
-        Place(timeLabel.rectTransform, outer, new Vector2(0f, 0f), new Vector2(170f, 40f), 1f);
-        Place(dayLabel.rectTransform, outer, new Vector2(0f, -42f), new Vector2(200f, 22f), 1f);
-        timeLabel.alignment = dayLabel.alignment = al;
-        Place(weatherIcon.rectTransform, inner, new Vector2(rtl ? -60f : 60f, -4f), new Vector2(30f, 30f), 1f);
-        Place(weatherLabel.rectTransform, inner, new Vector2(rtl ? -60f : 60f, -36f), new Vector2(60f, 26f), 1f);
-        weatherLabel.alignment = TextAlignmentOptions.Top;
-        weatherIcon.rectTransform.pivot = weatherLabel.rectTransform.pivot = new Vector2(0.5f, 1f);
-        Place(moneyLabel.rectTransform, outer, Vector2.zero, new Vector2(230f, 34f), 0.5f);
-        moneyLabel.alignment = rtl ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.MidlineRight;
-        Place(moneyIcon.rectTransform, inner, Vector2.zero, new Vector2(24f, 24f), 0.5f);
+        float side = rtl ? 1f : 0f, dir = rtl ? -1f : 1f, x = 0f;
+        var al = rtl ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft;
+        System.Action<RectTransform, float, float, float> Next = (rt, w, h, gap) => { Place(rt, side, new Vector2(dir * x, 0f), new Vector2(w, h), 0.5f); x += w + gap; };
+        System.Action<TextMeshProUGUI, float> Words = (t, gap) => { t.alignment = al; Next(t.rectTransform, Mathf.Ceil(t.GetPreferredValues(t.text).x) + 4f, 34f, gap); };
+        Next(weatherIcon.rectTransform, 30f, 30f, 8f); Words(weatherLabel, 22f); Words(timeLabel, 22f); Next(moneyIcon.rectTransform, 26f, 26f, 8f); Words(moneyLabel, 0f);
+        clockPanel.sizeDelta = new Vector2(x + 64f, clockPanel.sizeDelta.y);
     }
 
     /// <summary>Anchor a cell to one side (x 0 or 1) at a vertical anchor y, offset by pos.</summary>
@@ -699,12 +818,25 @@ public class GameHUD : MonoBehaviour
         dial.anchorMin = dial.anchorMax = dial.pivot = new Vector2(side, 0.5f);
         dial.anchoredPosition = Vector2.zero;
         barsBox.anchorMin = Vector2.zero; barsBox.anchorMax = Vector2.one;
-        barsBox.offsetMin = new Vector2(rtl ? 184f : 0f, 0f); barsBox.offsetMax = new Vector2(rtl ? 0f : -184f, 0f);
+        barsBox.offsetMin = new Vector2(rtl ? 180f : 0f, 0f); barsBox.offsetMax = new Vector2(rtl ? 0f : -180f, 0f);
+    }
+
+    /// <summary>The goal line of the HUD: at most six words, its picture and how far it is (0..1, -1 = no bar).</summary>
+    public static string GoalShort(out float progress, out string icon)
+    {
+        progress = -1f; icon = "flag";
+        var sm = ScenarioManager.Instance;
+        if (sm != null && sm.Running) { icon = "vehicle_tractor"; return HudText.Short(sm.ProgressText(), HudText.GoalWords); }
+        var mm = MissionManager.Instance;
+        if (mm == null || mm.Missions.Length == 0 || mm.AllDone || mm.Current == null) return "";   // free play: nothing to say
+        var m = mm.Current;
+        if (m.target > 1f) progress = Mathf.Clamp01(mm.Progress / m.target);
+        return HudText.Short(Loc.Display(GoalCard.Text(m, out icon)), HudText.GoalWords);
     }
 
     private static string Title(string s) => "<color=#" + ColorUtility.ToHtmlStringRGB(Accent) + "><b>" + s + "</b></color>";
 
-    /// <summary>The one next goal: the running training, else the mission. Two short lines and how far it is (0..1, -1 = no bar).</summary>
+    /// <summary>The goal in full, for the details card: title, what to do, how far (0..1, -1 = no bar) and what else is open.</summary>
     public static string GoalText(out float progress)
     {
         progress = -1f;
@@ -730,11 +862,14 @@ public class GameHUD : MonoBehaviour
     private void RefreshStatus()
     {
         if (statusText == null) return;
-        string goal = GoalText(out float progress);
-        bool show = goal != "" && !PanelOpen && !StepCardShown;   // while the controls are taught, that is the goal
+        string goal = GoalShort(out float progress, out string icon);
+        bool line = Vehicle.Current != null && On(trainingPanel);   // at work the line about the field stands here
+        bool card = (DaySummary.Instance != null && DaySummary.Instance.IsOpen) || CelebrationCard.Showing, busy = Vehicle.Current != null && UIManager.Instance != null && UIManager.Instance.MessageShown != "";
+        bool show = goal != "" && !PanelOpen && !StepCardShown && !line && !card && !busy && !DetailsHeld;   // while the controls are taught, that is the goal
         if (statusPanel.gameObject.activeSelf != show) statusPanel.gameObject.SetActive(show);
         if (!show) return;
         Put(statusText, goal);
+        UiKit.SetIcon(goalIcon, icon, UiTheme.Accent);
         if (goalBar.gameObject.activeSelf != progress >= 0f) goalBar.gameObject.SetActive(progress >= 0f);
         if (progress >= 0f)
         {

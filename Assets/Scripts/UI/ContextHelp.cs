@@ -76,6 +76,55 @@ public static class ContextHelp
         if (v != null && v.AtWorkshop && v.NeedsRepair) lines.Add(Hi(G("[R] Repair")));
     }
 
+    // ---------------------------------------------------------------- the short list on the HUD
+
+    public const int MostRows = 4;
+    public struct Line { public string key, text; }
+    private static readonly List<Line> now = new List<Line>();
+
+    /// <summary>A key and one or two words. Not when the prompt at the bottom already names this key.</summary>
+    private static void Key(string token, string text, string prompt)
+    {
+        string k = Glyphs.Apply(token);
+        if (now.Count < MostRows && (prompt == null || prompt.IndexOf(k, System.StringComparison.Ordinal) < 0)) now.Add(new Line { key = k, text = UiText.T(text) });
+    }
+
+    /// <summary>The keys that do something right now, the most useful first. prompt = the button prompt on the screen (or null).</summary>
+    public static List<Line> Now(string prompt)
+    {
+        now.Clear();
+        bool pad = GameInput.UsingGamepad;
+        var v = Vehicle.Current;
+        if (v is Tractor t)
+        {
+            if (!t.Drive.EngineOn) Key("[F]", "Start engine", prompt);
+            if (t.ActiveImplement != Implement.None)
+            {
+                if (!pad) Key("[V]", t.ImplementLowered ? "Raise tool" : "Lower tool", prompt); else Key("[Q]", t.ImplementLowered ? "Raise tool" : "Lower tool", prompt);
+                if (DriverHint(t)) Key("[J]", "Hire driver", prompt);
+                if (!pad && UnityEngine.Mathf.Abs(v.Speed) < 1.5f) Key("[Q]", "Detach tool", prompt);
+            }
+            else if (ParkedImplement.Nearest(t.HitchPoint, Tractor.AttachRange) != null) Key("[Q]", "Attach tool", prompt);
+        }
+        else if (v != null)
+        {
+            if (!v.Drive.EngineOn) Key("[F]", "Start engine", prompt);
+            if (!pad && v.Trailer != null && UnityEngine.Mathf.Abs(v.Speed) < 1.5f) Key("[B]", "Leave trailer", prompt);
+        }
+        if (v != null)
+        {
+            if (UnityEngine.Mathf.Abs(v.Speed) > 3f) Key("[Y]", "Cruise", prompt);
+            else Key("[E]", "Get out", prompt);
+            return now;
+        }
+        var life = PlayerLife.Instance;
+        if (life != null && life.Tool != HandTool.Hands) Key("[Z]", "Use tool", prompt);
+        Key("[N]", "Map", prompt);
+        Key("[P]", "Menu", prompt);
+        if (!pad) Key("[Alt]", "Details", prompt); else Key("[D-pad left]", "Details", prompt);
+        return now;
+    }
+
     private static string G(string key) => Glyphs.Apply(UiText.T(key));
     private static string Hi(string s) => "<color=#FFC24D>" + s + "</color>";
 

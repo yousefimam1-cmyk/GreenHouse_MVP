@@ -91,7 +91,6 @@ public class UtilitiesUI : MonoBehaviour
         if (m.Wind > 0) sb.Append('\n').Append("  " + Loc.T("Wind ({0} x 5 kW): {1} kW", m.Wind, F(m.WindOut)));
         if (m.Biogas) sb.Append('\n').Append("  " + Loc.T("Biogas: {0} kW (manure {1} kg)", F(m.BiogasOut), (EconomyManager.Instance != null ? EconomyManager.Instance.Stored("manure") : 0f).ToString("F0")));
         if (m.Generator) sb.Append('\n').Append("  " + Loc.T("Diesel generator: {0} kW (fuel {1} L)", F(m.DieselOut), m.DieselL.ToString("F0")));
-        sb.Append('\n').Append("  " + Loc.T("Uses: greenhouse cooling {0} kW, pumps {1} kW, irrigation {2} kW, farm {3} kW", F(m.CoolingKw), F(m.PumpKw), F(m.IrrigationKw), F(m.BaseKw)));
 
         // Water
         string wLine = Loc.T("Water: demand {0} m3/day, supply {1} m3/day, stored {2}/{3} m3", F(m.WaterDemand), F(m.WaterSupply), m.Stored.ToString("F0"), m.StorageCapacity.ToString("F0"));
@@ -99,14 +98,12 @@ public class UtilitiesUI : MonoBehaviour
         sb.Append('\n').Append(m.WellOut > 0f ? "  " + Loc.T("Farm well: {0} m3/day", F(m.WellOut)) : Bad("  " + Loc.T("Farm well: stopped - start the well")));
         if (m.DeepWell) sb.Append('\n').Append("  " + Loc.T("Deep aquifer well: {0} m3/day (needs power)", F(m.DeepOut)));
         if (m.Tse) sb.Append('\n').Append("  " + Loc.T("Treated wastewater: {0} m3/day (fodder fields only)", F(UtilityModel.TseM3)));
-        sb.Append('\n').Append("  " + Loc.T("Uses: greenhouse beds {0}, fields {1}, animals {2} m3/day", F(m.GhWater), F(IrrigationSystem.Instance != null ? IrrigationSystem.Instance.WaterM3Today : 0f), F(m.AnimalWater)));
 
         // Today + cost
         float limit = UtilityModel.DailyWaterLimit;
         string used = Loc.T("Water used today: {0} / {1} m3 (daily limit)", m.WaterUsedToday.ToString("F1"), limit.ToString("F0"));
         sb.Append("\n\n").Append(m.WaterUsedToday >= limit ? Bad(used) : used);
         sb.Append('\n').Append(Loc.T("Bill so far today: {0} SAR   Daily cost now: about {1} SAR", Mathf.RoundToInt(m.BillSoFar()), Mathf.RoundToInt(m.DailyCostEstimate())));
-        sb.Append('\n').Append(Loc.T("Days in a row with enough power: {0}", m.PowerOkDays));
 
         // Warnings
         if (m.PowerShort) sb.Append('\n').Append(Bad(Loc.T("! Not enough power: greenhouse cooling pads slow down and beds stop growing")));
@@ -115,7 +112,7 @@ public class UtilitiesUI : MonoBehaviour
         if (m.Generator && m.DieselL < 50f) sb.Append('\n').Append(Bad(Loc.T("! Generator fuel is low")));
         if (m.WaterUsedToday >= limit * 0.8f) sb.Append('\n').Append(Bad(Loc.T("! Save water: drip irrigation uses about half the water")));
 
-        sb.Append("\n\n<color=#BBBBBB>").Append(UiKit.Keycaps(Glyphs.Apply(Loc.T("Buy equipment at a Farm Shop (Power and Water pages)   [Esc] close")))).Append("</color>");
+        sb.Append("\n\n<color=#BBBBBB>").Append(UiKit.Keycaps(Glyphs.Apply(Loc.T("[Esc] close")))).Append("</color>");
         return sb.ToString();
     }
 

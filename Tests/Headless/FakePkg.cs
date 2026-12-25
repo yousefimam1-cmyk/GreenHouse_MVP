@@ -22,7 +22,7 @@ namespace TMPro
     [Flags] public enum FontStyles { Normal = 0, Bold = 1 }
     public enum TextOverflowModes { Overflow, Ellipsis }
     public class TMP_Text : UnityEngine.UI.Graphic { public System.Collections.Generic.List<int> fontFeatures { get; set; } = new System.Collections.Generic.List<int> { 1 }; public bool enableAutoSizing; public float fontSizeMin, fontSizeMax; public TextOverflowModes overflowMode; public string text; public TMP_FontAsset font; public float fontSize; public float alpha; public bool richText; public TextAlignmentOptions alignment; public TextWrappingModes textWrappingMode; public FontStyles fontStyle; public float lineSpacing; public UnityEngine.Vector4 margin; public UnityEngine.Vector2 GetPreferredValues(string s) => new UnityEngine.Vector2((s ?? "").Length * fontSize * 0.5f, fontSize); }
-    public class TextMeshProUGUI : TMP_Text { }
+    public class TextMeshProUGUI : TMP_Text { public float preferredHeight => 26f * (1 + (text ?? "").Split(new[] { (char)10 }).Length); }
     public class TextMeshPro : TMP_Text { }
 }
 namespace UnityEngine.InputSystem
@@ -35,7 +35,7 @@ namespace UnityEngine.InputSystem
     {
         public static Keyboard current;
         public KeyControl anyKey;
-        public KeyControl aKey, bKey, cKey, dKey, eKey, fKey, gKey, hKey, iKey, jKey, kKey, lKey, mKey, nKey, oKey, pKey, qKey, rKey, sKey, tKey, uKey, vKey, wKey, xKey, yKey, zKey, f1Key, f2Key, f3Key, f4Key, f5Key, f6Key, f7Key, f8Key, f9Key, f10Key, f11Key, f12Key, digit0Key, digit1Key, digit2Key, digit3Key, digit4Key, digit5Key, digit6Key, digit7Key, digit8Key, digit9Key, enterKey, escapeKey, tabKey, spaceKey, backspaceKey, upArrowKey, downArrowKey, leftArrowKey, rightArrowKey, leftShiftKey, rightShiftKey, leftCtrlKey, numpadEnterKey, pageUpKey, pageDownKey, homeKey, endKey, deleteKey, insertKey, minusKey, equalsKey, commaKey, periodKey, slashKey, backquoteKey;
+        public KeyControl aKey, bKey, cKey, dKey, eKey, fKey, gKey, hKey, iKey, jKey, kKey, lKey, mKey, nKey, oKey, pKey, qKey, rKey, sKey, tKey, uKey, vKey, wKey, xKey, yKey, zKey, f1Key, f2Key, f3Key, f4Key, f5Key, f6Key, f7Key, f8Key, f9Key, f10Key, f11Key, f12Key, digit0Key, digit1Key, digit2Key, digit3Key, digit4Key, digit5Key, digit6Key, digit7Key, digit8Key, digit9Key, enterKey, escapeKey, tabKey, spaceKey, backspaceKey, upArrowKey, downArrowKey, leftArrowKey, rightArrowKey, leftShiftKey, rightShiftKey, leftCtrlKey, leftAltKey, numpadEnterKey, pageUpKey, pageDownKey, homeKey, endKey, deleteKey, insertKey, minusKey, equalsKey, commaKey, periodKey, slashKey, backquoteKey;
         public KeyControl this[Key k] => null;
     }
     public class ButtonControl { public bool wasPressedThisFrame, isPressed, wasReleasedThisFrame; public float value; public float ReadValue() => value; }

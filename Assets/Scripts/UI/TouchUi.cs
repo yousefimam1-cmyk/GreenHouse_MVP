@@ -42,7 +42,7 @@ public static class TouchUi
     public static float RowHeightFor(TouchScreenInfo i, float h, int userPercent = 100) => Mathf.Max(h, Units(i, TouchLayout.MinTarget, userPercent));
     /// <summary>List rows that fit: the panel's title, footer and padding take about 190 units.</summary>
     public static int MenuRowsFor(TouchScreenInfo i, int most, int userPercent = 100)
-        => Mathf.Clamp((int)((CanvasSize(i, userPercent).y - 190f) / (RowHeightFor(i, 52f, userPercent) + 6f)), 3, most);
+        => Mathf.Clamp((int)((CanvasSize(i, userPercent).y - 190f) / (RowHeightFor(i, 66f, userPercent) + 6f)), 3, most);
 
     // ---------------------------------------------------------------- hooks (one line each in the PC screens)
 
@@ -137,9 +137,8 @@ public static class TouchUi
     private static void ShowBars(RectTransform gauges, bool on)
     {
         if (gauges == null) return;
-        var row = gauges.Find("Dial row"); var bars = row != null ? row.Find("Bars") : null; var text = gauges.Find("Text");
+        var row = gauges.Find("Dial row"); var bars = row != null ? row.Find("Bars") : null;
         if (bars != null && bars.gameObject.activeSelf != on) bars.gameObject.SetActive(on);
-        if (text != null && text.gameObject.activeSelf != on) text.gameObject.SetActive(on);
     }
 
     /// <summary>Every frame while touch leads (cheap: writes only what differs).</summary>
