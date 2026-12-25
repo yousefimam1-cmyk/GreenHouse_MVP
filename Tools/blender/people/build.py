@@ -282,7 +282,7 @@ def hair(refs):
     for i, th in enumerate((-1.6, -.9, -.3, .4)):
         x, y, w, h = HAIR[f'shell{i}']; al = np.clip((sn - th - (1 - den) * 2.6) * .8 + .5, 0, 1) * (den > .03); sh = np.clip(.34 + .11 * i + .10 * st1, .1, .95); A[y:y + h, x:x + w, :3] = sh[..., None]; A[y:y + h, x:x + w, 3] = al
     ds = st / max(1e-6, st.max()); im, mk = M.uvmap(M.T[hf][s], q[s], ds[M.T[hf][s]][..., None], 512, 256); den = gaussian_filter(M.spread(im[..., 0], mk), 1.2)
-    for i, (lo, no) in enumerate(((.16, .05), (.34, .12))):   # moustache: a full, trimmed shape with a soft edge
+    for i, (lo, no) in enumerate(((.40, .06), (.56, .14))):   # moustache: a full, trimmed shape with a soft edge
         x, y, w, h = HAIR[f'stash{i}']; al = np.clip((den + sn * no - lo) * 7 + .5, 0, 1); A[y:y + h, x:x + w, :3] = np.clip(.46 + .16 * i + .16 * st1, .2, 1)[..., None]; A[y:y + h, x:x + w, 3] = al
     save('people_hair', A)
 

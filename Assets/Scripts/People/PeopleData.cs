@@ -153,8 +153,11 @@ public static class PeopleData
                 r = r * Rotation(c, f, u); at += r * (j[u + 1] - j[u]); r = r * Rotation(c, f, u + 1); at += r * (j[u + 2] - j[u + 1]);
                 ankle[s, f] = at; low = Mathf.Min(low, at.y);
             }
-        var back = new List<float>();
-        for (int s = 0; s < 2; s++) for (int f = 1; f < n; f++) if (ankle[s, f].y < low + 0.012f && ankle[s, f - 1].y < low + 0.012f) back.Add((ankle[s, f - 1].z - ankle[s, f].z) * c.fps);
+        var back = new List<float>();   // running feet touch the ground for few frames: look a little higher then
+        for (float near = 0.012f; near < 0.1f && back.Count < 4; near *= 2f)
+        {
+            back.Clear(); for (int s = 0; s < 2; s++) for (int f = 1; f < n; f++) if (ankle[s, f].y < low + near && ankle[s, f - 1].y < low + near) back.Add((ankle[s, f - 1].z - ankle[s, f].z) * c.fps);
+        }
         back.Sort(); v = back.Count > 0 ? Mathf.Max(0f, back[back.Count / 2] / leg) : 0f; if (v < 0.1f) v = 0f;
         paces[clip] = v; return v;
     }

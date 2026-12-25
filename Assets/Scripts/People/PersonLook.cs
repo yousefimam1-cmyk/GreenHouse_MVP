@@ -65,12 +65,14 @@ public struct PersonLook
         if (egypt) { Add(variant % 3 == 0 ? "taqiyah" : "emma"); if (variant % 3 != 0) Add("emmacap"); head = NpcWardrobe.EmmaColors[0]; } else Add("wrap");
     }
 
+    private static int Mix(int s, int k) { unchecked { uint h = (uint)s * 2654435761u + (uint)k * 40503u; h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; h *= 3266489917u; h ^= h >> 16; return (int)(h & 0x7fffffu); } }
+
     /// <summary>Someone of this region. role: "worker", "child", "elder", "sheikh" or null; the seed picks face, tone and colours.</summary>
     public static PersonLook Regional(bool egypt, bool female, int seed, string role = null)
     {
         int s = seed < 0 ? -seed : seed;
-        // spread neighbouring seeds over the lists
-        int a = s * 7 + 3, b = s * 5 + 1, c = s * 11 + 2;
+        // neighbouring seeds land far apart in every list
+        int a = Mix(s, 1), b = Mix(s, 2), c = Mix(s, 3);
         PersonLook l;
         if (role == "child")
         {

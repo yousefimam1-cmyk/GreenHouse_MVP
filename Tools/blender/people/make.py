@@ -147,14 +147,14 @@ def body_parts(refs):
     out['head'] = dict(t=np.concatenate([t, tc]), luv=skin_uv(np.concatenate([u, uc]), True))
     for side in ('Left', 'Right'):
         a = [B[side + x] for x in ('Hand', 'Fingers', 'Thumb')]; el, wr = j[B[side + 'LowerArm']], j[B[side + 'Hand']]; d = norm(wr - el); k = (w[:, a].sum(1) > .5) | ((w[:, B[side + 'LowerArm']] > .3) & ((c - wr) @ d > -.052)); out.setdefault('_h', []).append(np.nonzero(k & seen)[0])
-        k = (w[:, B[side + 'Foot']] + w[:, B[side + 'Toes']] > .5) | ((w[:, B[side + 'LowerLeg']] > .3) & (c[:, 1] < .34)); out.setdefault('_f', []).append(np.nonzero(k & seen)[0])
+        k = (w[:, B[side + 'Foot']] + w[:, B[side + 'Toes']] > .5) | ((w[:, B[side + 'LowerLeg']] > .3) & (c[:, 1] < .25)); out.setdefault('_f', []).append(np.nonzero(k & seen)[0])
     for k, n_ in (('_h', 'hands'), ('_f', 'feet')): t, u = base_faces(np.concatenate(out.pop(k))); out[n_] = dict(t=t, luv=skin_uv(np.where(u[..., 1:] > .5, .1, u), False))
     for n_, p in out.items():
         x, t, u = cloth.clean(vb, p['t'], False)[:3]
         if n_ == 'hands':   # the wrist narrows inside the sleeve, so the skin never comes through a cuff
             for side in ('Left', 'Right'): el, wr = j[B[side + 'LowerArm']], j[B[side + 'Hand']]; d = norm(wr - el); al = (x - wr) @ d; m = (x[:, 0] * wr[0] > 0); ax = wr + np.outer(al, d); k_ = 1 - .42 * np.clip(-al / .045, 0, 1); x = np.where(m[:, None], ax + (x - ax) * k_[:, None], x)
         if n_ == 'feet':   # and the shin narrows under the hem
-            for side in ('Left', 'Right'): f_ = j[B[side + 'Foot']]; m = (x[:, 0] * f_[0] > 0); k_ = 1 - .22 * np.clip((x[:, 1] - .13) / .06, 0, 1); ax = np.stack([np.full(len(x), f_[0]), x[:, 1], np.full(len(x), f_[2])], 1); x = np.where(m[:, None], ax + (x - ax) * k_[:, None], x)
+            for side in ('Left', 'Right'): f_ = j[B[side + 'Foot']]; m = (x[:, 0] * f_[0] > 0); k_ = 1 - .34 * np.clip((x[:, 1] - .13) / .06, 0, 1); ax = np.stack([np.full(len(x), f_[0]), x[:, 1], np.full(len(x), f_[2])], 1); x = np.where(m[:, None], ax + (x - ax) * k_[:, None], x)
         p.update(ref='M', v=x, t=t, img='skin')
     return out
 

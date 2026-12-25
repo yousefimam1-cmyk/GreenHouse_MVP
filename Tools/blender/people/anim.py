@@ -337,13 +337,18 @@ def hoop(Ws, Hs, rest, leg, loop):
     from scipy.ndimage import gaussian_filter1d
     K = (N - 26) // 2; T = len(Ws); need = np.zeros((2, T, K)); D = np.zeros((T, K, 3)); Y = np.zeros((T, 3, 3)); low = rest[B['LeftFoot']][1]
     ra = [(rest[26 + 2 * k][[0, 2]] - rest[0][[0, 2]]) for k in range(K)]
-    def angle(q, r, piv, d): v = q - piv; return np.degrees(np.arctan2(v @ d + r, max(.06, -v[1])))
+    def angle(q, r, piv, d, c=None):
+        v = q - piv
+        if c is not None:   # the leg may stand between two chains: turn up to 24 degrees towards it, so the cloth between them clears it too
+            h = (q - c) * [1, 0, 1]; m = np.linalg.norm(h)
+            if m > .02: g = np.arccos(np.clip(h @ d / m, -1, 1)); v = v + d * (m * (np.cos(max(0, g - np.radians(24))) - np.cos(g)) if g < np.radians(100) else 0)
+        return np.degrees(np.arctan2(v @ d + r, max(.06, -v[1])))
     def points(p, W, s, lv):
         u, l, f = (p[B[s + x]] for x in ('UpperLeg', 'LowerLeg', 'Foot'))
         if lv == 0: return [(l, .068), (u * .4 + l * .6, .082)]
-        R = W[B[s + 'Foot']]; return [(l * .45 + f * .55, .058), (f, .050), (f + R @ np.array([0, -.03, -.045]), .02), (f + R @ np.array([0, -.03, .03]), .035)]
+        R = W[B[s + 'Foot']]; return [(l * .75 + f * .25, .075), (l * .45 + f * .55, .072), (f, .062), (f + R @ np.array([0, -.03, -.045]), .02), (f + R @ np.array([0, -.03, .03]), .035)]
     def rest_angle(k, lv, d):
-        piv = rest[26 + 2 * k + lv]; I = np.stack([np.eye(3)] * N); return max(angle(q, r, piv, d) for s in ('Left', 'Right') for q, r in points(rest, I, s, lv))
+        piv = rest[26 + 2 * k + lv]; I = np.stack([np.eye(3)] * N); return max(angle(q, r, piv, d, rest[0]) for s in ('Left', 'Right') for q, r in points(rest, I, s, lv))
     for t in range(T):
         f = norm(Ws[t][0][:, 2] * [1, 0, 1]); Y[t] = np.stack([np.cross([0, 1, 0], f), [0, 1, 0], f], 1)
     for lv in (0, 1):
@@ -352,8 +357,9 @@ def hoop(Ws, Hs, rest, leg, loop):
             for k in range(K):
                 a = 2 * np.pi * k / K; d0 = np.array([np.sin(a), 0, np.cos(a)]); d = Y[t] @ d0; D[t, k] = d; piv = p[0] + Y[t] @ (rest[26 + 2 * k] - rest[0])
                 if lv: piv = piv + W[26 + 2 * k] @ (rest[27 + 2 * k] - rest[26 + 2 * k])
-                slack = max(0, 9 - rest_angle(k, lv, d0)) if lv else 6   # the robe already stands off the leg by this much
-                need[lv, t, k] = max(-3, min(80, max(angle(q, r, piv, d) for s in ('Left', 'Right') for q, r in points(p, W, s, lv)) - rest_angle(k, lv, d0) - slack))
+                slack = max(0, 2 - rest_angle(k, lv, d0)) if lv else 2.5   # the robe already stands off the leg by this much
+                need[lv, t, k] = max(-3, min(80, max(angle(q, r, piv, d, p[0]) for s in ('Left', 'Right') for q, r in points(p, W, s, lv)) - rest_angle(k, lv, d0) - slack))
+                if need[lv, t, k] > 0: need[lv, t, k] = min(80, need[lv, t, k] * 1.12)   # between two chains the cloth is a chord
         g = need[lv]
         for _ in range(2):   # cloth is slower than the leg, but never inside it
             sm = np.concatenate([gaussian_filter1d(g[:-1], 1.3, axis=0, mode='wrap'), np.zeros((1, K))]) if loop and T > 6 else gaussian_filter1d(g, 1.3, axis=0, mode='nearest')
