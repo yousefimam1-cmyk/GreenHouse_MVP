@@ -131,6 +131,8 @@ public class GroundCover : MonoBehaviour
                     {
                         Vector3 p = new Vector3(gx + R() * step, 0f, gz + R() * step); float d = Mathf.Sqrt((p.x - hx) * (p.x - hx) + (p.z - hz) * (p.z - hz)), ring = d % 8.6f;
                         if (d < 2f || d > 42.4f || ring < 0.9f || ring > 7.7f) continue;
+                        int alfalfa = TreeModels.CoverOf(WorldShape.Berseem);     // the same low clover-like stand
+                        if (alfalfa >= 0) { put(11 + alfalfa, p, Yaw(R()), Vector3.one * (1.15f + R() * 0.25f)); continue; }
                         put(rnd.Next(3), p, Yaw(R()), new Vector3(1.3f, 0.7f + R() * 0.25f, 1.3f));
                     }
             }
