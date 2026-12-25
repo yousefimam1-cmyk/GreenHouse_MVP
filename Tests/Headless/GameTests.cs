@@ -247,6 +247,7 @@ static class Program
         T.Check("Crops: E on the bed treats whitefly", care.Bed(gbed).pest == "");
 
         // Orchard: date palms
+        T.Check("Crops: an empty tree slot is no wall for wheels, a planted one has a trunk", orch.Trees.TrueForAll(x => x.GetComponent<BoxCollider>().isTrigger && x.transform.Find("Trunk").GetComponent<BoxCollider>().enabled == (x.Def != null)));
         var palm = orch.Trees[0]; var palm2 = orch.Trees[1];
         T.Check("Crops: empty slot asks for a sapling", palm.InteractionPrompt.Contains("buy saplings"), palm.InteractionPrompt);
         T.Check("Crops: buy saplings", eco.TryBuy("sapling_palm_khalas") && eco.TryBuy("sapling_palm_sukkari"));
