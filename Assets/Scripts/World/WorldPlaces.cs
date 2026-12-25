@@ -135,7 +135,11 @@ public static class WorldPlaces
     /// <summary>Najdi mud house: leaning plastered walls, stepped crenellations, triangle vents, white trim, painted door, roof spouts.</summary>
     public static void NajdHouse(Ctx c, float x, float z, float w, float d, float h, float yaw, int style = 0, bool door = true)
     {
-        if (door && c.Model(h > 5f ? "m:NajdHouse/NajdHouse_3" : w < 7.6f ? "m:NajdHouse/NajdHouse_1" : "m:NajdHouse/NajdHouse_2", x, z, yaw, w)) { Solid(c, x, z, w, h, d, yaw); return; }
+        if (door && c.Model(h > 5f ? "m:NajdHouse/NajdHouse_3" : w < 7.6f ? "m:NajdHouse/NajdHouse_1" : "m:NajdHouse/NajdHouse_2", x, z, yaw, w))
+        {   // the collider takes the model's own footprint (sizes in MODELS.md)
+            float mw = h > 5f || w >= 7.6f ? 11.6f : 5.85f, md = h > 5f ? 10.61f : w >= 7.6f ? 9.3f : 4.78f, k = Mathf.Clamp(w / mw, 0.82f, 1.6f);
+            Solid(c, x, z, mw * k, h, md * k, yaw); return;
+        }
         var q = Y(yaw); Vector3 o = V(x, 0, z); var wall = style % 3 == 2 ? MudOld : Mud;
         c.m.Box(o, V(w + 0.3f, 0.45f, d + 0.3f), q, Stone);
         Taper(c.m, o, w, d, h, 0.22f, q, wall);
@@ -308,6 +312,7 @@ public static class WorldPlaces
     public static void Barrel(Ctx c, float x, float z, Material mat) { Cyl(c, x, 0, z, 0.3f, 0.9f, mat, 12); Cyl(c, x, 0.28f, z, 0.32f, 0.05f, SteelDark, 12); Cyl(c, x, 0.6f, z, 0.32f, 0.05f, SteelDark, 12); }
     public static void Crates(Ctx c, float x, float z, int n, float yaw = 0f)
     {
+        if (n > 2 && c.Model("m:Props/Crates", x, z, yaw)) return;
         for (int i = 0; i < n; i++)
         {
             int k = i % 3, l = i / 3; var q = Y(yaw + c.R * 6f); Vector3 p = V(x, 0, z) + Y(yaw) * V(k * 0.68f, l * 0.36f, 0);
@@ -318,6 +323,7 @@ public static class WorldPlaces
     }
     public static void Sacks(Ctx c, float x, float z, int n, float yaw = 0f)
     {
+        if (n > 2 && c.Model("m:Props/Sacks", x, z, yaw)) return;
         for (int i = 0; i < n; i++) { int l = i / 4, k = i % 4; c.m.Box(V(x, l * 0.26f, z) + Y(yaw) * V((k % 2 - 0.5f) * 0.95f, 0, (k / 2 - 0.5f) * 0.6f), V(0.88f, 0.28f, 0.52f), Y(yaw + (l % 2) * 6f + c.R * 5f), Sack); }
         Box(c, x, -0.08f, z, 2.1f, 0.1f, 1.4f, WoodPale, yaw);
     }
@@ -357,6 +363,7 @@ public static class WorldPlaces
     }
     public static void Stall(Ctx c, float x, float z, float yaw, int k)
     {
+        if (c.Model("m:Props/Stall", x, z, yaw)) { Solid(c, x, z, 3.1f, 1.1f, 1.3f, yaw); return; }
         var q = Y(yaw); Vector3 o = V(x, 0, z);
         c.m.Box(o, V(3f, 0.9f, 1.1f), q, WoodPale); c.m.Box(o + Vector3.up * 0.9f, V(3.15f, 0.06f, 1.25f), q, Wood); c.m.Box(o + q * V(0, 0.1f, 0.57f), V(3f, 0.75f, 0.03f), q, Cloth(k + 2));
         foreach (float sx in new[] { -1.5f, 1.5f }) foreach (float sz in new[] { -0.75f, 0.85f }) c.m.Box(o + q * V(sx, 0, sz), V(0.08f, sz > 0 ? 2.25f : 2.6f, 0.08f), q, Wood);
@@ -370,6 +377,7 @@ public static class WorldPlaces
     /// <summary>Goat-hair tent, open to +z.</summary>
     public static void Tent(Ctx c, float x, float z, float w, float d, float h, float yaw, bool striped)
     {
+        if (!striped && c.Model("m:Props/Tent", x, z, yaw, w)) { c.cols.Add(new WorldCollider(V(x, h * 0.4f, z) + Y(yaw) * V(0, 0, -d / 2), V(w, h * 0.8f, 0.4f), yaw)); return; }
         var q = Y(yaw); Vector3 o = V(x, 0, z); int n = Mathf.RoundToInt(w / 0.8f);
         for (int i = 0; i < n; i++)
         {

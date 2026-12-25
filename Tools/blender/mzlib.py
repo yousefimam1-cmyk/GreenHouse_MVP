@@ -28,6 +28,7 @@ def reset():
     sc.cycles.device = 'CPU'
     sc.cycles.samples = 16
     sc.cycles.use_denoising = False
+    sc.cycles.transparent_max_bounces = 64      # many leaf cards behind each other
     sc.render.threads_mode = 'FIXED'
     sc.render.threads = 2
     sc.unit_settings.system = 'METRIC'
@@ -733,7 +734,7 @@ def mat_file(path, name, g_alb, g_nrm, g_mask, cutout=False, smooth_max=1.0):
     return g
 
 
-def fbx_meta(path, mats, lod_pct=(0.15, 0.05, 0.008)):
+def fbx_meta(path, mats, lod_pct=(0.15, 0.05, 0.008), readable=False):
     """mats: {material name in the FBX: guid of the .mat}. lod_pct: screen heights where LOD1, LOD2 and culling start."""
     rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
     t = open(os.path.join(TPL, "fbx.meta.tpl")).read()
@@ -742,6 +743,7 @@ def fbx_meta(path, mats, lod_pct=(0.15, 0.05, 0.008)):
         "  - first:\n      type: UnityEngine:Material\n      assembly: UnityEngine.CoreModule\n      name: %s\n    second: {fileID: 2100000, guid: %s, type: 2}\n" % (n, g) for n, g in mats.items())
     t = t[:a] + ext + t[b:]
     t = t.replace("cba09cac3a024a94b7480471986175cd", guid(rel))
+    if readable: t = t.replace("    isReadable: 0\n", "    isReadable: 1\n", 1)      # merged at run time (far tree cards)
     if lod_pct:
         t = t.replace("    lODScreenPercentages: []\n", "    lODScreenPercentages:\n" + "".join("    - %g\n" % v for v in lod_pct))
     _w(path + ".meta", t)
@@ -872,6 +874,7 @@ def render_views(objs, path, views=((35, 18, 1.0), (215, 18, 1.0)), res=(640, 48
     sc.cycles.samples = 8 if FAST else samples
     sc.cycles.use_denoising = True
     sc.cycles.max_bounces = 3
+    sc.cycles.transparent_max_bounces = 64
     sc.view_settings.view_transform = 'Standard'
     sc.render.image_settings.file_format = 'JPEG'
     outs = []
@@ -1016,6 +1019,8 @@ def finish_kit(ob, atlas, group, pieces, size=2048, ao_dist=1.2, single=None, vi
         if pc.get('lods', True):
             base.name = nm + "_LOD0"
             objs = [base, lod_detail(base, nm + "_LOD1", 2), lod_detail(base, nm + "_LOD2", 1, planar=4.0)]
+            for q, ratio in ((objs[1], 0.45), (objs[2], 0.16)):         # round things: thin them out as well
+                if tris(q) > 700: sel([q]); m = q.modifiers.new("t", 'DECIMATE'); m.ratio = ratio; bpy.ops.object.modifier_apply(modifier="t")
         else:
             objs = [base]
         lo, hi = size_of([base]); dims = hi - lo

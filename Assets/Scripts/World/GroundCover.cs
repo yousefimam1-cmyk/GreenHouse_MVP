@@ -11,7 +11,7 @@ using UnityEngine.Rendering;
 public class GroundCover : MonoBehaviour
 {
     public const float ChunkSize = 32f;
-    private const int Slots = 11, Batch = 1023;     // 0-3 green tufts, 4-7 dry tufts, 8-10 stones
+    private const int Slots = 11 + TreeModels.CoverKinds, Batch = 1023;     // 0-3 green tufts, 4-7 dry tufts, 8-10 stones
     public static GroundCover Instance { get; private set; }
 
     private class Chunk { public Bounds bounds; public Matrix4x4[][] m = new Matrix4x4[Slots][]; public int count; }
@@ -98,7 +98,8 @@ public class GroundCover : MonoBehaviour
                     if (bank < 24f)
                     {   // banks: reeds in the shallow edge, rough grass above
                         if (S.Built(p.x, p.z) > 0.1f || bank < 1.5f) continue;
-                        if (bank < 6f) { if (R() < 0.5f) put(R() < 0.7f ? 1 : 5, p, Yaw(R()), new Vector3(1.1f, 2.6f + R() * 2f, 1.1f)); }
+                        if (bank < 6f && MazraaModels.Has("Trees/Reed_1")) { if (R() < 0.36f) put(11 + TreeModels.ReedA + (R() < 0.75f ? 0 : 1), p, Yaw(R()), Vector3.one * (0.8f + R() * 0.45f)); }
+                        else if (bank < 6f) { if (R() < 0.5f) put(R() < 0.7f ? 1 : 5, p, Yaw(R()), new Vector3(1.1f, 2.6f + R() * 2f, 1.1f)); }
                         else if (R() < 0.22f) put(rnd.Next(4), p, Yaw(R()), Vector3.one * (0.6f + R() * 0.5f));
                         continue;
                     }
@@ -106,6 +107,8 @@ public class GroundCover : MonoBehaviour
                     int crop = S.FieldAt(p.x, p.z, out float edge);
                     if (edge < 0.9f) continue;
                     Quaternion q = Quaternion.LookRotation(row) * Yaw(R() * 0.12f);
+                    int own = TreeModels.CoverOf(crop);
+                    if (own >= 0) { put(11 + own, p, Yaw(R()), Vector3.one * (1.12f + R() * 0.24f)); continue; }
                     switch (crop)
                     {
                         case WorldShape.Berseem: put(rnd.Next(3), p, Yaw(R()), new Vector3(1.35f, 0.75f + R() * 0.2f, 1.35f)); break;
@@ -224,6 +227,7 @@ public class GroundCover : MonoBehaviour
                 if (arr == null) continue;
                 int n = Mathf.CeilToInt(arr.Length * keep);
                 if (n <= 0) continue;
+                if (s >= 11) { TreeModels.DrawCover(s - 11, arr, n, c.bounds, d); BatchesLastFrame += (n + Batch - 1) / Batch; DrawnLastFrame += n; continue; }
                 FoliageGrass.DrawInstanced(s < 4 ? green : s < 8 ? dry : stone, s < 8 ? FoliageMeshes.GrassTuft(s % 4) : Stone(s - 8), arr, n, c.bounds);
                 BatchesLastFrame += (n + Batch - 1) / Batch; DrawnLastFrame += n;
             }
