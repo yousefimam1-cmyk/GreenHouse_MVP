@@ -62,7 +62,7 @@ public struct PersonLook
     public void WearWork(int variant, bool egypt = false)
     {
         Add(variant % 2 == 0 ? "suit01" : "suit03", "shoes01");
-        if (egypt) { Add(variant % 3 == 0 ? "taqiyah" : "emma"); if (variant % 3 != 0) Add("emmacap"); head = NpcWardrobe.EmmaColors[0]; } else Add("wrap");
+        if (egypt) { Add(variant % 3 == 0 ? "taqiyah" : "emma"); if (variant % 3 != 0) Add("emmacap"); head = NpcWardrobe.EmmaColors[0]; } else Add("wrap", "emmacap");   // a cap under the wound cloth, no bare scalp
     }
 
     private static int Mix(int s, int k) { unchecked { uint h = (uint)s * 2654435761u + (uint)k * 40503u; h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; h *= 3266489917u; h ^= h >> 16; return (int)(h & 0x7fffffu); } }
