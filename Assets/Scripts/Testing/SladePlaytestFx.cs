@@ -15,36 +15,29 @@ public partial class SladePlaytest
         return s / 192f * 255f;
     }
 
-    private static void CloudsActive(bool on)
-    {
-        var h = HdrpLook.Instance; if (h == null || h.Environment == null) return;
-        VolumetricClouds c; if (h.Environment.sharedProfile.TryGet<VolumetricClouds>(out c)) c.active = on;
-    }
     private bool cycleWalk, mapBefore;
     /// <summary>Pictures right after a pause in drawing (that is when the black ones came), with parts switched off in turn.</summary>
     private IEnumerator FxBlackBody()
     {
-        var names = new[] { "all effects", "all effects + stop NaN", "no effects", "no minimap camera", "no clouds" };
+        var names = new[] { "stop NaN off", "stop NaN on (as shipped)" };
         var black = new int[names.Length]; var white = new int[names.Length]; var seen = new int[names.Length];
         var cam = Camera.main; var hd = cam.GetComponent<HDAdditionalCameraData>(); var fx = WeatherFX.Instance;
         var water = new List<Renderer>(); foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)) if (r.sharedMaterial != null && r.sharedMaterial.shader != null && r.sharedMaterial.shader.name == "Mazraa/Water") water.Add(r);
         Note(water.Count + " water renderers, stop NaN is " + hd.stopNaNs + ", antialiasing " + hd.antialiasing + ", preset " + GraphicsEnhancer.Preset);
         float shift = 0f; foreach (char ch in scenario) shift += ch * 11f;   // fx_black_a, _b ...: other directions on every machine
+        var spy = NanSpy.Install(this);
         float t0 = Time.realtimeSinceStartup;
         for (int cycle = 0; Time.realtimeSinceStartup - t0 < 1150f; cycle++)
         {
             int k = cycle % names.Length;
-            Fast(); hd.stopNaNs = k == 1; cycleWalk = cycle % 2 == 0; fx.gameObject.SetActive(true);
-            foreach (Transform c in fx.transform) if (c.name == "Mazraa Effects") c.gameObject.SetActive(k != 2);
-            fx.enabled = k != 2; FarmFx.Instance.enabled = k != 2; foreach (var w in water) if (w != null) w.enabled = k != 2;
-            var mini = Minimap.Instance; if (mini != null) { mini.enabled = k != 3; if (k == 3 && mini.MapCamera != null) mini.MapCamera.enabled = false; }
-            CloudsActive(k != 4);
+            Fast(); hd.stopNaNs = k == 1; cycleWalk = cycle % 4 < 2; fx.gameObject.SetActive(true);
             Vector3 look = Body.position + Quaternion.Euler(0f, (cycle * 37f + shift), 0f) * new Vector3(0f, 1.2f, 12f); yield return Aim(() => look, 3f, 20); yield return Frames(20);
             Pace(1f / 60f, 1);
             Hold(Key.W, cycleWalk);   // half of the cycles walk: footstep dust, bobbing camera
-            for (int f = 0; f < 10; f++)
+            for (int f = 0; f < 14; f++)
             {
                 bool map = Minimap.Instance != null && Minimap.Instance.MapCamera != null && Minimap.Instance.MapCamera.enabled;
+                spy.label = names[k] + ", cycle " + cycle + " frame " + f;
                 yield return new WaitForEndOfFrame();
                 var t = ScreenCapture.CaptureScreenshotAsTexture(); float m = Middle(t); seen[k]++;
                 if (m < 5f || m > 250f)
@@ -58,6 +51,7 @@ public partial class SladePlaytest
             Hold(Key.W, false);
         }
         Fast(); if (Minimap.Instance != null) Minimap.Instance.enabled = true;
+        yield return Frames(60); Note("broken pixels before post-processing: " + spy.report + "; before the transparent things: " + NanSpy.Opaque()); NanSpy.Remove(); hd.stopNaNs = true;
         for (int k = 0; k < names.Length; k++) Note(names[k] + ": " + black[k] + " black, " + white[k] + " white of " + seen[k]);
     }
 
@@ -115,4 +109,67 @@ public partial class SladePlaytest
         }
     }
 }
+/// <summary>Reads the picture back before the post-processing (and before the transparent things) and looks for broken pixels
+/// (NaN, infinite): how many, where on the screen and which object is there. One such pixel is enough to blacken a whole frame.</summary>
+public class NanSpy : CustomPass
+{
+    public string label = "", report = "nothing read";
+    private SladePlaytest owner; private bool afterAll; private int read, bad, told;
+    private static NanSpy a, b;
+    public static NanSpy Install(SladePlaytest o)
+    {
+        a = new NanSpy { name = "NaN spy", owner = o, afterAll = true }; b = new NanSpy { name = "NaN spy opaque", owner = o };
+        CustomPassVolume.RegisterGlobalCustomPass(CustomPassInjectionPoint.BeforePostProcess, a); CustomPassVolume.RegisterGlobalCustomPass(CustomPassInjectionPoint.BeforePreRefraction, b);
+        return a;
+    }
+    public static void Remove()
+    {
+        if (a == null) return;
+        CustomPassVolume.UnregisterGlobalCustomPass(CustomPassInjectionPoint.BeforePostProcess, a); CustomPassVolume.UnregisterGlobalCustomPass(CustomPassInjectionPoint.BeforePreRefraction, b);
+        a = b = null;
+    }
+    protected override void Execute(CustomPassContext ctx)
+    {
+        Camera cam = ctx.hdCamera.camera; if (cam.targetTexture != null || a == null) return;
+        var s = new Shot3 { spy = this, label = a.label, format = ctx.cameraColorBuffer.rt.graphicsFormat.ToString(), at = cam.transform.position, turn = cam.transform.rotation, fov = cam.fieldOfView,
+            w = ctx.hdCamera.actualWidth, h = ctx.hdCamera.actualHeight, tw = ctx.cameraColorBuffer.rt.width };
+        ctx.cmd.RequestAsyncReadback(ctx.cameraColorBuffer.rt, s.Done);
+    }
+    private class Shot3
+    {
+        public NanSpy spy; public string label, format; public Vector3 at; public Quaternion turn; public float fov; public int w, h, tw;
+        private int n, fx, fy; private long sx, sy; private string first = "";
+        private void Hit(int x, int y, string v) { if (n++ == 0) { fx = x; fy = y; first = v; } sx += x; sy += y; }
+        public void Done(AsyncGPUReadbackRequest r)
+        {
+            if (r.hasError) { if (spy.told++ < 2) spy.owner.Tell("NaN spy: read-back failed"); return; }
+            if (format.Contains("B10G11R11"))
+            {
+                uint[] d = r.GetData<uint>().ToArray();
+                for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { uint v = d[y * tw + x]; if ((v & 0x7C0u) == 0x7C0u || (v & 0x3E0000u) == 0x3E0000u || (v & 0xF8000000u) == 0xF8000000u) Hit(x, y, v.ToString("X8")); }
+            }
+            else if (format.Contains("R16G16B16A16"))
+            {
+                ushort[] d = r.GetData<ushort>().ToArray();
+                for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { int i = (y * tw + x) * 4; if ((d[i] & 0x7C00) == 0x7C00 || (d[i + 1] & 0x7C00) == 0x7C00 || (d[i + 2] & 0x7C00) == 0x7C00) Hit(x, y, d[i].ToString("X4") + " " + d[i + 1].ToString("X4") + " " + d[i + 2].ToString("X4")); }
+            }
+            else { if (spy.told++ < 2) spy.owner.Tell("NaN spy: unknown format " + format); return; }
+            spy.read++; if (n > 0) spy.bad++;
+            if (n == 0) { spy.report = spy.bad + " of " + spy.read + " pictures, format " + format; return; }
+            spy.report = spy.bad + " of " + spy.read + " pictures, format " + format;
+            if (spy.told++ > 25) return;
+            float px = (fx + 0.5f) / w * 2f - 1f, py = 1f - (fy + 0.5f) / h * 2f;
+            spy.owner.Tell("BROKEN PIXELS " + (spy.afterAll ? "before post" : "after opaque") + ": " + n + ", first " + fx + "," + fy + " of " + w + "x" + h + " value " + first + ", middle " + (sx / n) + "," + (sy / n)
+                + ", there: " + There(px, py) + ", or upside down: " + There(px, -py) + " | " + label);
+        }
+        private string There(float px, float py)
+        {
+            float th = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad); RaycastHit hit;
+            Vector3 dir = turn * new Vector3(px * th * w / h, py * th, 1f).normalized;
+            return Physics.Raycast(at, dir, out hit, 3000f) ? hit.collider.name + " at " + hit.distance.ToString("F1") + " m" : "sky";
+        }
+    }
+    public static string Opaque() { return b != null ? b.report : "?"; }
+}
+public partial class SladePlaytest { public void Tell(string s) { Note(s); } }
 #endif
