@@ -1186,6 +1186,7 @@ static class Program
         LookTests.Run();   // graphics makeover (Tests/Headless/LookTests.cs)
         WorldTests.Run();      // open world: terrain tiles, roads, places, selling at a place, land, map, waypoint, fast travel, Delta layout
         WorldMapTests.Run();   // the 4 x 4 km map: both regions, traffic, people, streaming (Tests/Headless/WorldMapTests.cs)
+        SponsorTests.Run();    // sponsor slots: pictures, names, places, no real brands (Tests/Headless/SponsorTests.cs)
         FarmYardTests.Run();   // the home of the farm (Tests/Headless/FarmYardTests.cs)
         FeelTests.Run();       // on-foot movement feel, pets near the player, exposure budget / High-contrast menus (Tests/Headless/FeelTests.cs)
         QaTests.Run();         // QA pass: save robustness, damaged slots, vehicle removed while driving (Tests/Headless/QaTests.cs)
@@ -2301,8 +2302,7 @@ static class CozyTests
         // --- sponsors
         var sp = SponsorManager.Instance;
         T.Check("Sponsor brands and products from sponsors.json", sp.Brands.Count == 4 && sp.Products.Count == 5);
-        T.Check("Sponsor items in the shop (Sponsors page)", ShopCatalog.Entries.Count(e => e.category == "Sponsors") == 5);
-        T.Check("Billboards along the road", sp.Billboards.Count == 4 && sp.Billboards.All(b => b.GetComponentsInChildren<CozyLabel>().Length == 2));
+        T.Check("Branded items stand on the shop's normal pages", ShopCatalog.Entries.Count(e => e.id.StartsWith("sp_") && e.category != "Sponsors") == 5);
         int seeds = eco.Seeds("wheat");
         T.Check("Buy branded wheat seed pack", eco.TryBuy("sp_wheat_pack") && eco.Seeds("wheat") == seeds + 6 && customs.Contains("buySponsorItem"));
         T.Check("Sponsor met recorded in the book", CollectionBook.Instance.Has("sponsors", "qassim_seeds"));
@@ -2421,7 +2421,7 @@ static class CozyTests
         dq.Open(); lines.Add(dq.Panel.LastText);
         lm.Open(); lines.Add(lm.Panel.LastText);
         lm.StartQuiz("rotation"); lines.Add(lm.Panel.LastText); lm.Panel.Close();
-        foreach (var e in ShopCatalog.Entries.Where(e => e.category == "Decor" || e.category == "Sponsors")) lines.Add(e.name() + " " + e.detail());
+        foreach (var e in ShopCatalog.Entries.Where(e => e.category == "Decor" || e.id.StartsWith("sp_"))) lines.Add(e.name() + " " + e.detail());
         foreach (var f in HudLines.Status) lines.Add(f() ?? "");
         var english = lines.Where(l => !NoEnglish(l.Replace("(K)", "").Replace("[A]", "").Replace("Enter", "").Replace("Esc", ""))).ToList();
         T.Check("Cozy texts are Arabic in Arabic mode", english.Count == 0, string.Join(" || ", english.Take(3)));

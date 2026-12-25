@@ -2,13 +2,13 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-[Serializable] public class SponsorBrand { public string id, module, nameEn, nameAr, taglineEn, taglineAr; }
-[Serializable] public class SponsorProduct { public string id, brand, kind, crop, nameEn, nameAr; public int amount, price; public float bonus; }
+[Serializable] public class SponsorBrand { public string id, module, slot, nameEn, nameAr, taglineEn, taglineAr; }
+[Serializable] public class SponsorProduct { public string id, brand, kind, crop, page, nameEn, nameAr; public int amount, price; public float bonus; }
 [Serializable] public class SponsorBrandFile { public SponsorBrand[] brands; public SponsorProduct[] products; }
 
 /// <summary>
 /// Sponsor brands from Resources/Data/sponsors.json ("brands" + "products"): branded seed packs, fertilizer and equipment
-/// in the shop page "Sponsors" (with bonuses), roadside billboards between the farm and the market, and the
+/// on the shop's normal pages (with bonuses; the brand is the item's second line) and the
 /// "buySponsorItem" mission event. Walking or driving past a billboard (or buying) records the sponsor in the
 /// collection book. Saved under mazraa.sponsor.*.
 /// </summary>
@@ -21,7 +21,6 @@ public class SponsorManager : MonoBehaviour
 
     public readonly List<SponsorBrand> Brands = new List<SponsorBrand>();
     public readonly List<SponsorProduct> Products = new List<SponsorProduct>();
-    public readonly List<GameObject> Billboards = new List<GameObject>();
 
     public int FertilizerCharges => SaveData.GetInt("mazraa.sponsor.fert", 0);
     private float fertBonus = 0.25f;
@@ -47,7 +46,6 @@ public class SponsorManager : MonoBehaviour
     {
         FieldEvents.Harvested += OnFieldHarvested;
         GameEvents.Harvested += OnHarvested;
-        Invoke(nameof(BuildBillboards), 1.5f);
         InvokeRepeating(nameof(CheckBillboards), 3f, 1f);
     }
 
@@ -59,7 +57,7 @@ public class SponsorManager : MonoBehaviour
     }
 
     public SponsorBrand Brand(string id) => Brands.Find(b => b.id == id);
-    public string BrandName(string id) { var b = Brand(id); return b == null ? id : (Loc.IsArabic && !string.IsNullOrEmpty(b.nameAr) ? b.nameAr : b.nameEn); }
+    public string BrandName(string id) { var b = Brand(id); string n = b != null ? SponsorSlots.Name(b.slot) : ""; return n != "" ? n : b == null ? id : (Loc.IsArabic && !string.IsNullOrEmpty(b.nameAr) ? b.nameAr : b.nameEn); }
     public static string Tagline(SponsorBrand b) => b == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(b.taglineAr) ? b.taglineAr : b.taglineEn);
     public static string ProductName(SponsorProduct p) => p == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(p.nameAr) ? p.nameAr : p.nameEn);
     public bool Owns(string productId) => SaveData.GetInt("mazraa.sponsor.own." + productId, 0) > 0;
@@ -72,9 +70,10 @@ public class SponsorManager : MonoBehaviour
         ShopCatalog.Register(new ShopEntry
         {
             id = id,
-            category = "Sponsors",
-            name = () => { var m = Instance; var pr = m != null ? m.Products.Find(x => x.id == id) : null; return ProductName(pr) + (m != null && pr != null ? " - " + m.BrandName(pr.brand) : ""); },
+            category = string.IsNullOrEmpty(p.page) ? "Supplies" : p.page,
+            name = () => { var m = Instance; var pr = m != null ? m.Products.Find(x => x.id == id) : null; return ProductName(pr); },
             detail = () => Instance != null ? Instance.Detail(id) : "",
+            info = () => { var m = Instance; var pr = m != null ? m.Products.Find(x => x.id == id) : null; return pr != null ? m.BrandName(pr.brand) : ""; },
             price = () => Instance != null ? Instance.PriceOf(id) : -1,
             blockReason = () => Instance != null && Instance.Owns(id) && Instance.IsEquipment(id) ? "Already owned" : null,
             onBought = () => { if (Instance != null) Instance.Bought(id); },
@@ -154,51 +153,17 @@ public class SponsorManager : MonoBehaviour
         if (bonus > 0f) EconomyManager.Instance.AddGood("crops", kg * bonus);
     }
 
-    // ---------------- billboards ----------------
+    // ---------------- roadside boards (SponsorWorld builds them) ----------------
 
-    private void BuildBillboards()
-    {
-        var vs = VehicleSpawner.Instance;
-        if (vs == null || Brands.Count == 0) return;
-        Vector3 a = vs.LoadingBay, b = vs.MarketPos;
-        Vector3 dir = b - a; dir.y = 0f;
-        if (dir.sqrMagnitude < 1f) return;
-        Vector3 side = Vector3.Cross(Vector3.up, dir.normalized);
-        int n = Mathf.Min(Brands.Count, 4);
-        for (int i = 0; i < n; i++)
-        {
-            float t = (i + 1f) / (n + 1f);
-            Vector3 pos = Build.OnGround(Vector3.Lerp(a, b, t) + side * (i % 2 == 0 ? 10f : -10f));
-            Billboards.Add(BuildBillboard(Brands[i], pos, Quaternion.LookRotation(-side * (i % 2 == 0 ? 1f : -1f))));
-        }
-    }
-
-    private GameObject BuildBillboard(SponsorBrand brand, Vector3 pos, Quaternion rot)
-    {
-        var root = new GameObject("Billboard " + brand.id);
-        root.transform.SetPositionAndRotation(pos, rot);
-        var steel = Build.Mat(new Color(0.4f, 0.4f, 0.42f), 0.5f, 0.5f);
-        Color c = brand.module == "Irrigation" ? new Color(0.15f, 0.45f, 0.75f) : brand.module == "Energy" ? new Color(0.95f, 0.65f, 0.1f) : new Color(0.2f, 0.55f, 0.25f);
-        Build.Part(PrimitiveType.Cylinder, root.transform, new Vector3(-1.6f, 1.8f, 0), new Vector3(0.15f, 1.8f, 0.15f), steel, "Pole");
-        Build.Part(PrimitiveType.Cylinder, root.transform, new Vector3(1.6f, 1.8f, 0), new Vector3(0.15f, 1.8f, 0.15f), steel, "Pole");
-        Build.Part(PrimitiveType.Cube, root.transform, new Vector3(0, 4.1f, 0), new Vector3(4.6f, 2.0f, 0.15f), Build.Mat(c, 0.3f), "Board");
-        Build.Part(PrimitiveType.Cube, root.transform, new Vector3(0, 4.1f, 0.09f), new Vector3(4.3f, 1.7f, 0.02f), Build.Mat(new Color(0.97f, 0.95f, 0.9f), 0.2f), "Face");
-        string id = brand.id;
-        var name = CozyFx.DataLabel(root.transform, new Vector3(0, 4.5f, 0.2f), () => Instance != null ? Instance.BrandName(id) : id, 3f, new Color(0.1f, 0.1f, 0.1f));
-        name.GetComponent<Billboard>().enabled = false;
-        name.transform.localRotation = Quaternion.Euler(0, 180, 0);
-        var tag = CozyFx.DataLabel(root.transform, new Vector3(0, 3.7f, 0.2f), () => Tagline(Instance != null ? Instance.Brand(id) : null), 2.2f, c * 0.6f);
-        tag.GetComponent<Billboard>().enabled = false;
-        tag.transform.localRotation = Quaternion.Euler(0, 180, 0);
-        return root;
-    }
-
+    /// <summary>Passing a roadside board records its brand in the collection book.</summary>
     private void CheckBillboards()
     {
         Transform p = Vehicle.Current != null ? Vehicle.Current.transform : CozyFx.Player;
         if (p == null) return;
-        foreach (var bb in Billboards)
-            if (bb != null && Vector3.Distance(bb.transform.position, p.position) < 18f)
-                CollectionBook.Record("sponsors", bb.name.Substring("Billboard ".Length));
+        foreach (var bb in SponsorWorld.Boards)
+            if (Vector3.Distance(bb.pos, p.position) < 30f)
+                foreach (var b in Brands) if (Line(b.slot) == Line(bb.slot)) CollectionBook.Record("sponsors", b.id);
     }
+
+    private static string Line(string slot) { int cut = slot != null ? slot.IndexOf('.') : -1; return cut > 0 ? slot.Substring(0, cut) : slot; }
 }

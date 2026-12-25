@@ -40,6 +40,7 @@ public static class WorldTown
         public int floors, style;
         public bool openLeft, openRight;
         public string nameEn = "", nameAr = "";
+        public string slot;          // sponsor slot of its sign (SponsorSlots), null = plain board
         public float Height;         // walls + parapet (set when built)
         public Quaternion Rot => Quaternion.Euler(0f, yaw, 0f);
         public Vector3 Facing => Rot * Vector3.forward;
@@ -140,7 +141,7 @@ public static class WorldTown
 
     private static readonly (string en, string ar)[] NajdShops =
     {
-        ("Al-Noor Grocery", "بقالة النور"), ("Tailor", "خياط"), ("Bakery", "مخبز"), ("Spices & Dates", "بهارات وتمور"), ("Hardware", "أدوات وعدد"),
+        ("Fruit & vegetables", "خضار وفواكه"), ("Tailor", "خياط"), ("Bakery", "مخبز"), ("Spices & Dates", "بهارات وتمور"), ("Hardware", "أدوات وعدد"),
         ("Barber", "حلاق"), ("Mobile phones", "جوالات"), ("Perfumes", "عطور"), ("Restaurant", "مطعم"), ("Fabrics", "أقمشة"),
     };
     private static readonly (string en, string ar)[] DeltaShops =
@@ -185,20 +186,23 @@ public static class WorldTown
         // shop names (no two alike)
         var names = new List<(string, string)>();
         foreach (var sh in delta ? DeltaShops : NajdShops) names.Add((sh.en, sh.ar));
+        int branded = 0;   // the phone shop and the building shop are always there
         foreach (var l in pl.lots)
         {
             switch (l.use)
             {
                 case Use.Shop:
                     if (names.Count == 0) { l.use = Use.House; break; }
-                    int k = rnd.Next(names.Count); l.nameEn = names[k].Item1; l.nameAr = names[k].Item2; names.RemoveAt(k); break;
-                case Use.Bank: l.nameEn = "Farmers' Bank"; l.nameAr = "بنك المزارعين"; break;
-                case Use.SeedShop: l.nameEn = "Seeds & Fertiliser"; l.nameAr = "بذور وأسمدة"; break;
-                case Use.GeneralStore: l.nameEn = "General store"; l.nameAr = "بقالة"; break;
-                case Use.Cafe: l.nameEn = delta ? "Ahwa (cafe)" : "Qahwa (cafe)"; l.nameAr = delta ? "قهوة بلدي" : "مقهى"; break;
-                case Use.Dealer: l.nameEn = "Vehicle dealership"; l.nameAr = "معرض المركبات"; break;
+                    int k = rnd.Next(names.Count);
+                    if (branded < 2) { string want = branded++ == 0 ? "Mobile phones" : "Hardware"; k = names.FindIndex(n => n.Item1 == want); l.slot = want == "Hardware" ? "building.shop" : "telecom.shop"; }
+                    l.nameEn = names[k].Item1; l.nameAr = names[k].Item2; names.RemoveAt(k); break;
+                case Use.Bank: l.nameEn = "Farmers' Bank"; l.nameAr = "بنك المزارعين"; l.slot = "bank.sign"; break;
+                case Use.SeedShop: l.nameEn = "Seeds & Fertiliser"; l.nameAr = "بذور وأسمدة"; l.slot = "seeds.shop"; break;
+                case Use.GeneralStore: l.nameEn = "General store"; l.nameAr = "بقالة"; l.slot = "market.shop"; break;
+                case Use.Cafe: l.nameEn = delta ? "Ahwa (cafe)" : "Qahwa (cafe)"; l.nameAr = delta ? "قهوة بلدي" : "مقهى"; l.slot = "coffee.shop"; break;
+                case Use.Dealer: l.nameEn = "Vehicle dealership"; l.nameAr = "معرض المركبات"; l.slot = "cars.dealer"; break;
                 case Use.AnimalMarket: l.nameEn = "Animal market"; l.nameAr = "سوق المواشي"; break;
-                case Use.Fuel: l.nameEn = "Fuel station"; l.nameAr = delta ? "بنزينة" : "محطة الوقود"; break;
+                case Use.Fuel: l.nameEn = "Fuel station"; l.nameAr = delta ? "بنزينة" : "محطة الوقود"; l.slot = "fuel.canopy"; break;
                 case Use.Mosque: l.nameEn = "Mosque"; l.nameAr = "المسجد"; break;
             }
         }
@@ -531,22 +535,33 @@ public static class WorldTown
         {
             int k = r.Next(bayU.Count);
             if (!delta && r.Next(10) < 6) { Mashrabiya(t, l, bayU[k], fh + 0.75f, d); used.Add(k); }
-            if (delta) for (int i = 0; i < bayU.Count; i++) if ((i + l.style) % 2 == 0) { Balcony(t, l, bayU[i], fh, d); used.Add(i); }
+            if (delta && !SponsorSlots.On(l.slot)) for (int i = 0; i < bayU.Count; i++) if ((i + l.style) % 2 == 0) { Balcony(t, l, bayU[i], fh, d); used.Add(i); }
         }
         // ---- facade AC units under some windows
         for (int f = 1; f < floors; f++)
             for (int i = 0; i < bayU.Count; i++)
-                if (!(f == 1 && used.Contains(i)) && r.Next(4) == 0) AcUnit(t, l, bayU[i], f * fh + 0.25f, d);
+                if (!(f == 1 && (used.Contains(i) || SponsorSlots.On(l.slot))) && r.Next(4) == 0) AcUnit(t, l, bayU[i], f * fh + 0.25f, d);
         // ---- shop: awning, sign board, goods
         if (shop)
         {
             float sw = Mathf.Min(w - 1.2f, Mathf.Max(3.6f, w * 0.78f));
             if (l.use != Use.Bank) Awning(t, l, sw, 3.25f, d, r);
-            const float bh = 0.6f;
-            t.m.Box(l.P(0f, 3.3f, d * 0.5f + 0.06f), new Vector3(sw, bh, 0.1f), fr, l.use == Use.Bank ? M.green : M.board);
-            if (!string.IsNullOrEmpty(l.nameEn)) t.pl.signs.Add(new Sign { p = l.P(0f, 3.3f + bh * 0.5f, d * 0.5f + 0.13f), yaw = l.yaw, en = l.nameEn, ar = l.nameAr, size = 3.8f });
+            bool branded = SponsorSlots.On(l.slot);
+            float bh = branded ? 0.72f : 0.6f, front2 = d * 0.5f + (branded ? 0.2f : 0.11f);   // a branded board stands 20 cm off the wall: over the cornice
+            t.m.Box(l.P(0f, 3.3f, front2 - (branded ? 0.1f : 0.05f)), new Vector3(sw, bh, branded ? 0.2f : 0.1f), fr, branded ? SignMat(l.slot) : l.use == Use.Bank ? M.green : M.board);
+            if (branded) SponsorWorld.Face(l.slot, l.P(0f, 3.3f + bh * 0.5f, front2 + 0.006f), l.yaw);
+            else if (!string.IsNullOrEmpty(l.nameEn)) t.pl.signs.Add(new Sign { p = l.P(0f, 3.3f + bh * 0.5f, d * 0.5f + 0.13f), yaw = l.yaw, en = l.nameEn, ar = l.nameAr, size = 3.8f });
             if (l.use == Use.SeedShop)
-                for (int i = 0; i < 6; i++) t.m.Box(l.P(-w * 0.35f + (i % 3) * 0.75f, (i / 3) * 0.42f, d * 0.5f + 0.6f), new Vector3(0.6f, 0.42f, 0.45f), fr * Quaternion.Euler(0f, (i * 17) % 11 - 5f, 0f), M.hessian);
+                for (int i = 0; i < 10; i++)   // two piles of sacks beside the door, heads to the wall, prints up
+                    SponsorWorld.Sack(i < 5 ? "seeds.sack" : "fertiliser.sack", l.P((i < 5 ? -1f : 1f) * (w * 0.5f - 0.75f), (i % 5) * 0.23f, d * 0.5f + 0.75f), fr * Quaternion.Euler(0f, 180f + (i * 17) % 11 - 5f, 0f), 0.26f);
+            if (l.use == Use.GeneralStore)
+            {
+                SponsorWorld.Cooler(l.P(w * 0.5f - 0.75f, 0f, d * 0.5f + 0.33f), l.yaw);
+                SponsorWorld.WaterPacks(l.P(-w * 0.5f + 0.9f, 0f, d * 0.5f + 0.4f), l.yaw, 3, 3);
+                t.cols.Add(new WorldCollider(Mid(l.P(w * 0.5f - 0.75f, 0f, d * 0.5f + 0.33f), 0.97f), Size(l, 0.7f, 1.95f, 0.64f)));
+            }
+            if (l.slot == "building.shop")
+                for (int i = 0; i < 4; i++) SponsorWorld.Sack("building.sack", l.P(w * 0.5f - 0.75f, i * 0.2f, d * 0.5f + 0.75f), fr * Quaternion.Euler(0f, 180f + (i * 13) % 9 - 4f, 0f), 0.22f);
         }
         // ---- roof things: water tanks, AC units, a dish, the stair kiosk
         Roof(t, l, w, d, H, r, floors);
@@ -752,6 +767,8 @@ public static class WorldTown
         l.Height = 27f;
     }
 
+    private static Material SignMat(string slot) => LookLibrary.Tinted(LookMat.Metal, SponsorSlots.Colour(slot, Color.grey), 0.3f);
+
     private static Vector3 Mid(Vector3 p, float y) => new Vector3(p.x, y, p.z);
     // A flat rect given in lot space (lots are turned by multiples of 90 degrees, so it stays axis aligned in the place).
     private static void LotFlat(T t, Lot l, Material mat, float lx0, float lz0, float lx1, float lz1, float y)
@@ -777,7 +794,7 @@ public static class WorldTown
     {
         var M = t.mat; var fr = l.Rot;
         float w = l.w, d = l.d;
-        var red = LookLibrary.Tinted(LookMat.Metal, new Color(0.85f, 0.2f, 0.16f), 0.45f);
+        var red = LookLibrary.Tinted(LookMat.Metal, SponsorSlots.Colour("fuel.canopy", new Color(0.85f, 0.2f, 0.16f)), 0.45f);
         LotFlat(t, l, M.walk, -w * 0.5f, -d * 0.5f, w * 0.5f, d * 0.5f, 0.04f);
         // canopy on four columns
         float ch = 5.2f;
@@ -787,13 +804,14 @@ public static class WorldTown
         t.m.Box(l.P(0f, ch, cz), new Vector3(14f, 0.25f, 8f), fr, M.metal);
         Q(t.m, M.metal, l.P(-7f, ch, cz - 4f), l.P(7f, ch, cz - 4f), l.P(7f, ch, cz + 4f), l.P(-7f, ch, cz + 4f), Vector3.down);
         t.m.Box(l.P(0f, ch + 0.25f, cz), new Vector3(14.2f, 0.6f, 8.2f), fr, red);
-        t.pl.signs.Add(new Sign { p = l.P(0f, ch + 0.55f, cz + 4.15f), yaw = l.yaw, en = l.nameEn, ar = l.nameAr, size = 4.5f });
+        if (!SponsorWorld.Face("fuel.canopy", l.P(0f, ch + 0.55f, cz + 4.11f), l.yaw, 2.24f, 0.56f)) t.pl.signs.Add(new Sign { p = l.P(0f, ch + 0.55f, cz + 4.15f), yaw = l.yaw, en = l.nameEn, ar = l.nameAr, size = 4.5f });
         // pump islands (kerb only 15 cm: driven over at the ends, not a wall), pumps
         foreach (float x in new[] { -3.2f, 3.2f })
         {
             t.m.Box(l.P(x, 0f, cz), new Vector3(1.2f, 0.15f, 3.2f), fr, M.kerb);
             t.m.Box(l.P(x, 0.15f, cz), new Vector3(0.6f, 1.75f, 0.9f), fr, red);
             Q(t.m, M.dark, l.P(x - 0.2f, 1.1f, cz + 0.451f), l.P(x - 0.2f, 1.6f, cz + 0.451f), l.P(x + 0.2f, 1.6f, cz + 0.451f), l.P(x + 0.2f, 1.1f, cz + 0.451f), fr * Vector3.forward);
+            foreach (float e in new[] { -1f, 1f }) SponsorWorld.Face("fuel.pump", l.P(x + e * 0.305f, 0.75f, cz), l.yaw + e * 90f);
             t.cols.Add(new WorldCollider(Mid(l.P(x, 0f, cz), 0.95f), Size(l, 0.6f, 1.9f, 0.9f)));
         }
         // kiosk at the back of the forecourt
@@ -808,7 +826,8 @@ public static class WorldTown
         // a tall price sign at the street corner
         Vector3 pole = l.P(w * 0.5f - 0.6f, 0f, d * 0.5f - 0.6f);
         t.m.Box(pole, new Vector3(0.3f, 6f, 0.3f), fr, M.steel);
-        t.m.Box(pole + Vector3.up * 6f, new Vector3(0.25f, 2.2f, 1.8f), fr, red);
+        t.m.Box(pole + Vector3.up * 6f, SponsorSlots.On("fuel.pole") ? new Vector3(0.25f, 2.7f, 1.4f) : new Vector3(0.25f, 2.2f, 1.8f), fr, red);
+        foreach (float e in new[] { -1f, 1f }) SponsorWorld.Face("fuel.pole", pole + Vector3.up * 7.35f + fr * new Vector3(e * 0.13f, 0f, 0f), l.yaw + e * 90f);
         t.pl.fuel = l.P(0f, 0f, cz);
         l.Height = ch + 0.85f;
     }
@@ -817,7 +836,7 @@ public static class WorldTown
     {
         var M = t.mat; var fr = l.Rot;
         float w = l.w, d = l.d, H = 5.6f;
-        var blue = LookLibrary.Tinted(LookMat.Metal, new Color(0.2f, 0.42f, 0.78f), 0.45f);
+        var blue = LookLibrary.Tinted(LookMat.Metal, SponsorSlots.Colour("cars.dealer", new Color(0.2f, 0.42f, 0.78f)), 0.45f);
         LotFlat(t, l, M.walk, -w * 0.5f, -d * 0.5f, w * 0.5f, d * 0.5f, 0.05f);
         // open showroom: back and side walls, roof slab on columns at the front
         Material wall = M.walls[4];
@@ -833,7 +852,7 @@ public static class WorldTown
         t.m.Box(l.P(0f, H, 0f), new Vector3(w + 0.4f, 0.35f, d + 0.4f), fr, M.metal);
         Q(t.m, M.metal, l.P(-w * 0.5f - 0.2f, H, -d * 0.5f - 0.2f), l.P(w * 0.5f + 0.2f, H, -d * 0.5f - 0.2f), l.P(w * 0.5f + 0.2f, H, d * 0.5f + 0.2f), l.P(-w * 0.5f - 0.2f, H, d * 0.5f + 0.2f), Vector3.down);
         t.m.Box(l.P(0f, H + 0.35f, d * 0.5f + 0.1f), new Vector3(w + 0.4f, 0.9f, 0.2f), fr, blue);
-        t.pl.signs.Add(new Sign { p = l.P(0f, H + 0.8f, d * 0.5f + 0.22f), yaw = l.yaw, en = l.nameEn, ar = l.nameAr, size = 5f });
+        if (!SponsorWorld.Face("cars.dealer", l.P(0f, H + 0.8f, d * 0.5f + 0.206f), l.yaw, 3.44f, 0.86f)) t.pl.signs.Add(new Sign { p = l.P(0f, H + 0.8f, d * 0.5f + 0.22f), yaw = l.yaw, en = l.nameEn, ar = l.nameAr, size = 5f });
         // sales desk
         t.m.Box(l.P(-w * 0.3f, 0f, -d * 0.3f), new Vector3(2.2f, 1.05f, 0.7f), fr, M.wood);
         t.cols.Add(new WorldCollider(Mid(l.P(0f, 0f, -d * 0.5f + 0.2f), H * 0.5f), Size(l, w, H, 0.4f)));
@@ -895,7 +914,7 @@ public static class WorldTown
         // the building stands back 3 m: a terrace with tables in front, under a wide awning
         var M = t.mat; var fr = l.Rot;
         const float terrace = 3f;
-        var b = new Lot { use = Use.Cafe, c = l.P(0f, 0f, -terrace * 0.5f), w = l.w, d = l.d - terrace, yaw = l.yaw, floors = 2, style = l.style, nameEn = l.nameEn, nameAr = l.nameAr, openLeft = l.openLeft, openRight = l.openRight };
+        var b = new Lot { use = Use.Cafe, c = l.P(0f, 0f, -terrace * 0.5f), w = l.w, d = l.d - terrace, yaw = l.yaw, floors = 2, style = l.style, nameEn = l.nameEn, nameAr = l.nameAr, slot = l.slot, openLeft = l.openLeft, openRight = l.openRight };
         Building(t, b);
         l.Height = b.Height;
         LotFlat(t, l, M.plaza, -l.w * 0.5f, l.d * 0.5f - terrace, l.w * 0.5f, l.d * 0.5f, 0.06f);

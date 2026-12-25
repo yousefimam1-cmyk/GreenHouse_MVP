@@ -52,12 +52,15 @@ public static class VehicleSkin
             }
             lods[Mathf.Min(2, LodOf(r.name))].Add(r);
         }
+        var marks = SponsorBadges.Put(root, id);   // the maker's mark on grille, tailgate and wheel, the name on the tanker
         if (lods[1].Count == 0 && lods[2].Count == 0) return;
         if (!detailed && lods[1].Count > 0)
         {   // traffic: the middle model close up, with the lamps and glass that only the full one has as parts
             foreach (var r in lods[0]) { if (r.name.StartsWith("Lamp_")) lods[1].Add(r); else r.enabled = false; }
             lods[0].Clear();
         }
+        if (lods[0].Count > 0) lods[0].AddRange(marks);
+        if (lods[1].Count > 0) lods[1].AddRange(marks);
         foreach (var old in root.GetComponentsInChildren<LODGroup>(true)) if (old.gameObject != root) old.enabled = false;   // made by the importer per part: one group decides for the whole vehicle
         var g = root.GetComponent<LODGroup>();
         if (g == null) g = root.AddComponent<LODGroup>();

@@ -593,7 +593,8 @@ public class GameHUD : MonoBehaviour
         if (sponsors?.slots == null) return "";
         string id = module.ToString();
         foreach (var s in sponsors.slots)
-            if (s.module == id) return (Loc.IsArabic && !string.IsNullOrEmpty(s.nameAr) ? s.nameAr : s.nameEn) ?? "";
+            if (s.module == id && !string.IsNullOrEmpty(s.slot)) return SponsorSlots.Name(s.slot);
+            else if (s.module == id) return (Loc.IsArabic && !string.IsNullOrEmpty(s.nameAr) ? s.nameAr : s.nameEn) ?? "";
         return "";
     }
 
@@ -792,7 +793,7 @@ public class GameHUD : MonoBehaviour
 }
 
 [System.Serializable]
-public class SponsorSlot { public string module, nameEn, nameAr, taglineEn, taglineAr; }
+public class SponsorSlot { public string module, slot, nameEn, nameAr, taglineEn, taglineAr; }
 
 [System.Serializable]
 public class SponsorFile { public SponsorSlot[] slots; }

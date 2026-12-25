@@ -15,7 +15,7 @@ def main(mode, views=(), **k):
     from carsb_out import build
     build('TaxiSedan', body, wheels=WHEELS, quick=mode == 'quick', **k, wear=dict(region='delta', dust=.6, mud=.4, rust=.4, bleach=.3, wheels=[(FY, R), (RY, R)]),
           variants=[('', delta, {}, {}), ('Najd', najd, {}, dict(region='najd', mud=.1, rust=.15, bleach=.3, dust=.6))],
-          info=dict(maker='Barseem', makerAr='برسيم', model='S-4 Taxi', modelAr='س-4 أجرة', seats=5, massEmptyKg=1035, massFullKg=1490),
+          info=dict(maker='Madarik Cars', makerAr='مدارك للسيارات', model='S-4 Taxi', modelAr='س-4 أجرة', seats=5, massEmptyKg=1035, massFullKg=1490),
           anchors=dict(Driver=(-.36, -.08, .54), CabCam=(-.36, -.13, 1.14), Exit=(-1.45, .2, 0), Exhaust=(.45, -2.20, .265), Hitch=(0, -2.2, .38)), cols=[('Body', (0, 0, .58), (1.68, 4.34, .68)), ('Cab', (0, -.32, 1.16), (1.36, 1.9, .52))])
     return dict(id='TaxiSedan', L=LEN, W=1.70, zc=ZC)
 if __name__ == '__main__': from carsb_out import run; run(main)

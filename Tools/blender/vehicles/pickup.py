@@ -1,4 +1,4 @@
-"""Parametric pickup body (single or double cab) for the Dhalool pickups. Original design: the shapes come from the
+"""Parametric pickup body (single or double cab) for the Madarik Cars pickups. Original design: the shapes come from the
 numbers in the parameter dict and the face / tail functions of each vehicle, not from any real model."""
 import math
 from vkit import *
