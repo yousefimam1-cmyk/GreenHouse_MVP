@@ -361,7 +361,7 @@ public class MainMenuScene : MonoBehaviour
             logo.rectTransform.sizeDelta = new Vector2(tex.width * k, tex.height * k); h = tex.height * k;
         }
         else h = LogoCentered ? 160f : 100f;
-        tagline.rectTransform.anchoredPosition = LogoCentered ? new Vector2(0f, -0.4f * h - 30f) : new Vector2(right ? -BrandLook.Margin : BrandLook.Margin, -76f - h - 30f);
+        tagline.rectTransform.anchoredPosition = LogoCentered ? new Vector2(0f, -0.6f * h - 34f) : new Vector2(right ? -BrandLook.Margin : BrandLook.Margin, -76f - h - 30f);
     }
 
     private void RefreshTexts()
