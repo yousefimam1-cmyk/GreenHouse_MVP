@@ -1,3 +1,4 @@
+# Story, Faz'a and Loc JSON were edited by hand after this was generated: they are the truth now. Use this only for projects.json, or port the edits first.
 exec(open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'story_base.py')).read().split("save('najd.json'")[0])
 _src=open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'story_base.py')).read()
 for _l in _src.split('\n'):

@@ -44,9 +44,10 @@ public class CatalogueVehicle : Vehicle
         Transform body = new GameObject("Body").transform; body.SetParent(t, false);
         var look = VehicleModel.Build(d, body, -d.ride);
         pendingDef = d; pendingUid = uid;
-        var v = root.AddComponent<CatalogueVehicle>();
+        var v = d.kind == "combine" ? root.AddComponent<CombineVehicle>() : root.AddComponent<CatalogueVehicle>();
         pendingDef = null;
         v.wheels = look.wheels.ToArray();
+        v.rearSteer = d.kind == "combine";
         v.SetLook(look);
         v.cargoRoot = look.Anchor("bed");
         if (v.cargoRoot == null && (d.kind == "pickup" || d.kind == "truck") && d.cargo > 0f)

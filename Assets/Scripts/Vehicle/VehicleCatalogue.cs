@@ -56,6 +56,9 @@ public class VehicleDef
     public bool SoldIn(string region) => sale && price > 0 && Lists(regions, region);
     public bool DrivesIn(string region) => traffic > 0f && !IsTrailer && Lists(trafficRegions != null && trafficRegions.Length > 0 ? trafficRegions : regions, region);
     private static bool Lists(string[] list, string region) => list == null || list.Length == 0 || Array.IndexOf(list, region) >= 0;
+    /// <summary>Repaint the model in this colour from the start (hex); empty = as it was made.</summary>
+    public string paint;
+    public Color? Paint { get { Color c; return !string.IsNullOrEmpty(paint) && ColorUtility.TryParseHtmlString(paint, out c) ? c : (Color?)null; } }
     public Color Colour { get { Color c; return ColorUtility.TryParseHtmlString(colour, out c) ? c : new Color(0.9f, 0.88f, 0.82f); } }
 }
 

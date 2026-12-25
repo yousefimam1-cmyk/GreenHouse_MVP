@@ -31,7 +31,7 @@ public class DayNightCycle : MonoBehaviour
         if (sun != null) { sunIntensity = sun.intensity; sunBaseRot = sun.transform.rotation; HdrpLook.SetSunReference(sunIntensity); }
         ambientIntensity = RenderSettings.ambientIntensity;
         ambientColor = RenderSettings.ambientLight;
-        if (RenderSettings.skybox != null)
+        if (RenderSettings.skybox != null && !Rp.IsHdrp)
         {
             // Work on a copy so Play mode never edits the skybox asset.
             sky = new Material(RenderSettings.skybox);
@@ -88,9 +88,9 @@ public class DayNightCycle : MonoBehaviour
     /// <summary>The sun's arc leans this far off the vertical (noon sun at 58 degrees, never straight overhead: shadows all day).</summary>
     public const float SunTilt = 32f;
     /// <summary>Moonlight and the night light level (exposure), as fractions of the clear-noon sun.</summary>
-    public const float MoonLevel = 0.07f, NightLevel = 0.2f;
+    public const float MoonLevel = 0.1f, NightLevel = 0.12f;
     /// <summary>The title screen is always shown in the late afternoon (long warm shadows); the game clock is not touched.</summary>
-    public const float TitleHour = 16.6f;
+    public const float TitleHour = 9.5f;   // a clear bright morning (late afternoon read as dull violet over the red ground)
     /// <summary>Sun altitude in degrees (negative below the horizon).</summary>
     public float SunAltitude { get; private set; }
 
@@ -143,6 +143,7 @@ public class DayNightCycle : MonoBehaviour
             c[i] = Color.Lerp(k, new Color(lum * 0.78f, lum * 0.8f, lum * 0.84f), grey);
         }
         HdrpLook.SetSky(c[0], c[1], c[2]);
+        if (Rp.IsHdrp) { foreach (var nl in nightLights) if (nl != null) nl.enabled = IsNight; return; }   // legacy ambient: never written on HDRP
         RenderSettings.ambientIntensity = ambientIntensity * Mathf.Lerp(0.55f, 1f, day);
         RenderSettings.ambientLight = Color.Lerp(Color.Lerp(ambientColor * 0.6f, Moon * 0.45f, 0.3f), ambientColor, day);
         if (sky != null && sky.HasProperty("_Exposure")) sky.SetFloat("_Exposure", skyExposure * Mathf.Lerp(0.35f, 1f, day));

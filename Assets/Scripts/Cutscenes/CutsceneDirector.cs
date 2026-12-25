@@ -242,7 +242,7 @@ public class CutsceneDirector : MonoBehaviour
         var s = Current.shots[index];
         shotLen = CutsceneMath.ShotSeconds(s);
         Resolve(s.anchor, out origin, out yaw);
-        yaw = ClearSide(s, origin, yaw);
+        yaw = ClearSide(s, origin, yaw, out near);
         if (string.IsNullOrEmpty(s.lookAnchor) || s.lookAnchor == s.anchor) lookOrigin = origin;
         else { float unused; Resolve(s.lookAnchor, out lookOrigin, out unused); }
         Caption = CutsceneMath.Caption(s, Loc.IsArabic);
@@ -251,17 +251,21 @@ public class CutsceneDirector : MonoBehaviour
     }
 
     /// <summary>The side of the subject the camera can see it from: a wall, a pane or a post in the way turns the whole shot
-    /// around the subject in steps of 30 degrees (the written side when every side is blocked).</summary>
-    public static float ClearSide(CutShot s, Vector3 origin, float yaw)
+    /// around the subject in steps of 30 degrees; when every side is blocked it comes closer (inside a greenhouse).</summary>
+    public static float ClearSide(CutShot s, Vector3 origin, float yaw, out float near)
     {
-        for (int i = 0; i < 12; i++)
-        {
-            float turn = (i % 2 == 0 ? 1f : -1f) * ((i + 1) / 2) * 30f;
-            var r = Quaternion.Euler(0f, yaw + turn, 0f); Vector3 look = origin + r * At(s.look);
-            if (Sees(origin + r * At(s.from), look) && Sees(origin + r * At(s.to), look)) return yaw + turn;
-        }
+        foreach (float k in new[] { 1f, 0.7f, 0.45f })
+            for (int i = 0; i < 12; i++)
+            {
+                float turn = (i % 2 == 0 ? 1f : -1f) * ((i + 1) / 2) * 30f;
+                var r = Quaternion.Euler(0f, yaw + turn, 0f); Vector3 look = origin + r * At(s.look);
+                near = k;
+                if (Sees(look + (origin + r * At(s.from) - look) * k, look) && Sees(look + (origin + r * At(s.to) - look) * k, look)) return yaw + turn;
+            }
+        near = 1f;
         return yaw;
     }
+    private float near = 1f;
 
     private static Vector3 At(CutVec v) => new Vector3(v.x, v.y, v.z);
     private static bool Sees(Vector3 eye, Vector3 look)
@@ -284,6 +288,7 @@ public class CutsceneDirector : MonoBehaviour
         if (cam == null || Current == null) return;
         var s = Current.shots[ShotIndex];
         var p = CutsceneMath.Pose(s, shotLen > 0f ? shotT / shotLen : 1f, origin, yaw, lookOrigin, reduce);
+        if (near < 1f) p.position = p.lookAt + (p.position - p.lookAt) * near;
         float ground = Build.GroundY(p.position) + 0.5f;   // never under the terrain
         if (p.position.y < ground) p.position.y = ground;
         cam.transform.position = p.position;

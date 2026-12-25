@@ -177,7 +177,7 @@ public class VehicleGarage : MonoBehaviour
     private static void Forget(string uid)
     {
         string id = "own_" + uid;
-        foreach (var k in new[] { "mazraa.fuel.", "mazraa.wear.engine.", "mazraa.wear.tyre.", "mazraa.cargo.", VehicleConfig.PaintKey, VehicleConfig.WheelKey, VehicleSwitcher.DistKey, VehicleSwitcher.TimeKey })
+        foreach (var k in new[] { "mazraa.fuel.", "mazraa.wear.engine.", "mazraa.wear.tyre.", "mazraa.cargo.", VehicleWear.DustKey, VehicleWear.MudKey, VehicleConfig.PaintKey, VehicleConfig.WheelKey, VehicleSwitcher.DistKey, VehicleSwitcher.TimeKey })
             SaveData.DeleteKey(k + id);
     }
 

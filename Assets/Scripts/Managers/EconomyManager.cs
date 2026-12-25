@@ -144,17 +144,20 @@ public class EconomyManager : MonoBehaviour
     }
 
     /// <summary>Move goods from storage into a cargo dictionary, up to maxWeight. Returns weight moved.</summary>
+    /// <summary>Straw that stays at home for mud bricks and thatch when the truck is loaded.</summary>
+    public const float StrawKept = 30f;
+
     public float LoadInto(Dictionary<string, float> cargo, float maxWeight)
     {
         float moved = 0f;
         foreach (var g in Data.goods)
         {
-            float have = Stored(g.id);
+            float have = Stored(g.id) - (g.id == "straw" ? StrawKept : 0f);
             if (have <= 0f || moved >= maxWeight) continue;
             float w = Mathf.Max(0.0001f, FarmProjects.RoomOf(g.id, g.weight));
             float take = Mathf.Min(have, (maxWeight - moved) / w);
             if (take <= 0f) continue;
-            storage[g.id] = have - take;
+            storage[g.id] = Stored(g.id) - take;
             cargo[g.id] = (cargo.TryGetValue(g.id, out var c) ? c : 0f) + take;
             moved += take * w;
         }

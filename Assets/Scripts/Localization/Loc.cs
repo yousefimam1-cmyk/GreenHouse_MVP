@@ -280,6 +280,7 @@ public static class Loc
 
     /// <summary>Translate an English key (unshaped). Unknown keys are returned as-is.</summary>
     private static bool packsLoaded;
+    private static readonly Dictionary<string, string> egyptian = new Dictionary<string, string>();
     /// <summary>Load feature translations from Resources/Data/Loc/*.json once (never overrides built-in keys).</summary>
     private static void LoadPacks()
     {
@@ -287,7 +288,10 @@ public static class Loc
         foreach (var p in DataPacks.LoadAs<LocPack>("Loc"))
             if (p.entries != null)
                 foreach (var e in p.entries)
+                {
+                    if (!string.IsNullOrEmpty(e.en) && !string.IsNullOrEmpty(e.eg)) egyptian[e.en] = e.eg;
                     if (!string.IsNullOrEmpty(e.en) && !string.IsNullOrEmpty(e.ar) && !arabic.ContainsKey(e.en)) arabic[e.en] = e.ar;
+                }
     }
 
     public static string Raw(string english)
@@ -297,6 +301,7 @@ public static class Loc
         if (!packsLoaded) LoadPacks();
         string text;
         if (!IsArabic) text = englishLong.TryGetValue(english, out var e) ? e : english;
+        else if (egyptian.TryGetValue(english, out var g) && Regions.CurrentId == "nile_delta") text = g;   // the Delta speaks Egyptian
         else if (arabicLong.TryGetValue(english, out var l)) text = l;
         else text = arabic.TryGetValue(english, out var a) ? a : english;
         return MapCurrency(text);

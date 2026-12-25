@@ -156,6 +156,7 @@ public partial class Tractor
         var go = Visual(kind);
         if (go == null) return;
         go.transform.localScale = Vector3.one;
+        var own = go.GetComponent<ImplementModel>(); if (own != null) own.Park();
         ImplementYard.Park(kind, go, Build.OnGround(at, rideHeight), atYaw);
     }
 
@@ -194,6 +195,8 @@ public partial class Tractor
     {
         var go = Visual(ActiveImplement);
         if (go == null || ActiveImplement == Implement.None) return;
+        var own = go.GetComponent<ImplementModel>();
+        if (own != null) { own.SetState(ImplementLowered, ImplementFolded); go.transform.localPosition = Vector3.zero; go.transform.localScale = Vector3.one; return; }
         go.transform.localPosition = new Vector3(0f, ImplementLowered ? 0f : RaisedLift, 0f);
         go.transform.localScale = new Vector3(ImplementFolded ? FoldedWidth : 1f, 1f, 1f);
     }

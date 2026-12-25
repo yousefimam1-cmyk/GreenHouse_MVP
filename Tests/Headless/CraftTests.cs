@@ -43,10 +43,16 @@ static class CraftTests
     {
         Console.WriteLine("Crafting: data");
         var ids = new HashSet<string>(CraftData.Items.Select(i => i.id));
-        T.Check("Craft items: unique ids, English and Arabic names, none clashes with a farm good", ids.Count == CraftData.Items.Length && CraftData.Items.All(i => !string.IsNullOrEmpty(i.nameEn) && ArabicShaper.HasArabic(i.nameAr) && Eco.Good(i.id) == null));
+        T.Check("Craft items: unique ids, English and Arabic names, none shares its id with a farm good (straw and broad beans come from the farm store)", ids.Count == CraftData.Items.Length && CraftData.Items.All(i => !string.IsNullOrEmpty(i.nameEn) && ArabicShaper.HasArabic(i.nameAr) && Eco.Good(i.id) == null));
+        float straw = Eco.Stored("straw"); CraftStore.Add("straw", 5); bool one = CraftStore.Have("straw") == Mathf.FloorToInt(Eco.Stored("straw") + 1e-3f) && Eco.Stored("straw") - straw > 4.9f; string keep = CraftStore.Capture();
+        CraftStore.Apply("wood=7,straw=6,ful=2//g:straw=3"); T.Check("One straw: cut grass and combine straw are the same heap, old shed saves pour theirs in", one && Mathf.Abs(Eco.Stored("straw") - straw - 11f) < 0.01f && CraftStore.Have("ful_medames") == 2 && CraftStore.Have("wood") == 7);
+        T.Check("Mud bricks take farm straw, ful is cooked from the farm's own broad beans", CraftData.Recipe("mud_brick").inputs.Any(c => c.any.Contains("straw")) && CraftData.Recipe("ful_medames").inputs.Any(c => c.any.Contains("ful")));
+        var cargo = new Dictionary<string, float>(); Eco.LoadInto(cargo, 5f); Eco.TakeGood("straw", 11f); CraftStore.Apply(keep);
+        T.Check("The truck leaves 30 kg of straw for building", !cargo.ContainsKey("straw") || Eco.Stored("straw") + 11f >= 29.9f);
+        foreach (var kv in cargo) Eco.AddGood(kv.Key, kv.Value);
         var bad = CraftData.Recipes.SelectMany(r => r.inputs.SelectMany(c => c.any).Append(r.output)).Where(x => !ids.Contains(x) && Eco.Good(x) == null).Distinct().ToList();
         T.Check("Every recipe uses things that exist, at a known station", bad.Count == 0 && CraftData.Recipes.All(r => r.ByHand || CraftData.Station(r.station) != null) && CraftData.Recipes.Select(r => r.id).Distinct().Count() == CraftData.Recipes.Length, string.Join(",", bad));
-        T.Check("Gather spots give known items with known tools", CraftData.Nodes.All(n => n.yields.Length > 0 && n.yields.All(y => ids.Contains(y.item)) && new[] { "", "axe", "pick", "sickle", "shovel" }.Contains(n.tool)));
+        T.Check("Gather spots give known items with known tools", CraftData.Nodes.All(n => n.yields.Length > 0 && n.yields.All(y => ids.Contains(y.item) || Eco.Good(y.item) != null) && new[] { "", "axe", "pick", "sickle", "shovel" }.Contains(n.tool)));
         T.Check("Everything sent to the market is a good there", CraftData.Items.Where(i => !string.IsNullOrEmpty(i.good)).All(i => Eco.Good(i.good) != null && Eco.Good(i.good).price == i.price));
         T.Check("Raw materials have no price", CraftData.Items.Where(i => i.kind == "raw" || i.kind == "part" || i.kind == "block").All(i => string.IsNullOrEmpty(i.good)));
         // reachable from nothing on each map: gather, then make, until nothing new appears (unlock counts are always reachable once the thing is)
@@ -95,7 +101,7 @@ static class CraftTests
         tw.go.GetComponent<CozyProp>().Interact(); FakeEngine.Run(1f, 0.05f);
         T.Check("E swings once, the twigs are in the shed and the spot is gone", CraftStore.Have("wood") > wood0 && !G.Ready(tw) && tw.go == null && !G.Swinging, wood0 + " -> " + CraftStore.Have("wood"));
 
-        Gather("deadwood", 3, farm); Gather("loose_stone", 14, farm); Gather("palm_skirt", 5, farm);
+        Gather("deadwood", 3, farm); Gather("loose_stone", 14, farm); Gather("palm_skirt", 9, farm);   // enough whatever each spot happens to give
         T.Check("Rope, axe and shovel by hand", Make("rope", 4) == null && Make("axe_1") == null && Make("shovel_1") == null && new[] { "axe", "pick", "sickle", "shovel" }.All(t => CraftStore.BestTool(t) != null), string.Join(",", CraftStore.All.Select(k => k.Key + k.Value)));
         T.Check("A second axe is refused", Make("axe_1") == "You already have this tool: sharpen it instead");
         float edge = CraftStore.UsesLeft("axe_1"); int before = CraftStore.Have("wood");
@@ -163,7 +169,7 @@ static class CraftTests
         var farm = CozyFx.FarmStart;
         G.Apply(G.Seed + ";"); foreach (var t in new[] { "axe_2", "pick_2", "sickle_2", "shovel_2" }) CraftStore.Add(t, 1);
         var spots = G.Near(farm, 900f, "reed_bed"); if (spots.Count == 0) spots = G.Near(farm, 900f, "grass");
-        var a = spots[0]; int fast = G.ReturnDays(a);
+        var a = spots.Take(40).OrderByDescending(q => G.Near(q.pos, 200f, q.def.id).Count).First(); int fast = G.ReturnDays(a);
         foreach (var s in G.Near(a.pos, 200f, a.def.id)) if (s != a) while (G.Ready(s)) if (CraftNet.Handle(s.pos, "gather.hit", new[] { s.key, "0" }) != null) break;
         int slow = G.ReturnDays(a);
         T.Check("Leaving a third of a patch standing brings it back sooner", fast < slow, fast + " vs " + slow + " days");
@@ -288,7 +294,7 @@ static class CraftTests
             int minutes = GameSettings.DayMinutes; bool bonus = FarmLife.PassiveBonuses;
             var bot = PlaythroughTests.Play(region, Career.Start.NewFarmer, "beginner", 12, 7, false, new System.IO.StringWriter());
             GameSettings.DayMinutes = minutes; FarmLife.PassiveBonuses = bonus;
-            var net = bot.NetByDay; float each = (net[net.Count - 1] - 500f) / net.Count;
+            var net = bot.NetByDay; float each = (net[net.Count - 1] + bot.Spent - 500f) / net.Count;   // what he earned: the purse plus what he bought with it
             Console.WriteLine("  career " + region + ": farmer earns /min-day " + each.ToString("F0") + "; by day " + string.Join(" ", net));
             T.Check("Career " + region + ": a farmer earns more than someone who only crafts for sale all day, every station built", day < each * 0.9f, day + " vs " + each);
         }

@@ -10,14 +10,14 @@ public class PlayerSpot : MonoBehaviour
 {
     public static PlayerSpot Instance { get; private set; }
     private const string K = "mazraa.me.";
-    private float timer = 1f; private bool placed; private Vector3 last;
+    private float timer = 1f; private int waited; private bool placed; private Vector3 last;
 
     private void Awake() => Instance = this;
     private void OnDestroy() { if (Instance == this) Instance = null; }
     private void OnEnable() { GameEvents.NewGameStarted += Forget; GameEvents.RegionChanged += OnRegion; }
     private void OnDisable() { GameEvents.NewGameStarted -= Forget; GameEvents.RegionChanged -= OnRegion; }
     private void OnRegion(string id) => Forget();
-    private void Forget() { foreach (var k in new[] { "x", "z", "yaw" }) SaveData.DeleteKey(K + k); placed = false; timer = 0.5f; }
+    private void Forget() { foreach (var k in new[] { "x", "z", "yaw" }) SaveData.DeleteKey(K + k); placed = false; waited = 0; timer = 0.5f; }
 
     private void Update()
     {
@@ -28,6 +28,7 @@ public class PlayerSpot : MonoBehaviour
         var p = CozyFx.Player;
         if (p == null || (OpenWorld.Instance != null && !OpenWorld.Instance.IsBuilt)) return;
         Vector3 home = CozyFx.FarmStart;   // remembered before anyone is moved
+        if (!placed && FarmYard.Instance == null && waited++ < 3) return;   // the yard is built a moment after the world
         if (!placed)
         {
             placed = true;
@@ -42,12 +43,13 @@ public class PlayerSpot : MonoBehaviour
                 bool story = SaveSlots.ActiveSlot > 0 && GameModes.HasStory && WorldClock.Instance != null && WorldClock.Instance.Day == 1;   // a farm the player just named
                 if (story)
                 {
-                    stand = Gate(home);
+                    stand = FarmYard.Instance != null ? Build.OnGround(FarmYard.Instance.View, 0.1f) : Gate(home);
                     if (Career.CurrentStart == Career.Start.NewFarmer) WorldClock.Instance.BeginFirstEvening();
                 }
                 Vector3 see = FarmFields.Instance != null && FarmFields.Instance.Fields.Count > 0 ? FarmFields.Instance.Fields[0].center : home + p.forward;
                 var gm = GameManager.Instance;
                 if (gm != null && gm.Greenhouses.Count > 0 && gm.Greenhouses[0] != null) see = Vector3.Lerp(see, gm.Greenhouses[0].transform.position, 0.6f);
+                if (story && FarmYard.Instance != null) see = FarmYard.Instance.LookAt;   // your own gate, house and palms: the first thing you see
                 see -= stand;
                 Place(p, stand, Mathf.Atan2(see.x, see.z) * Mathf.Rad2Deg);
             }

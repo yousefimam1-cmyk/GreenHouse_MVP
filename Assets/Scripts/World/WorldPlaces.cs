@@ -14,6 +14,15 @@ public static class WorldPlaces
         public readonly List<Vector3> lamps = new List<Vector3>();
         public float R => (float)rnd.NextDouble();
         public System.Func<Vector3, float> ground = p => 0f;
+        /// <summary>Finished models to stand here; null = only generated shapes (tests of the shapes, base sites).</summary>
+        public List<PlaceModel> models;
+        /// <summary>Use a finished model at a spot. False when it is not in the build: then the shape is generated.</summary>
+        public bool Model(string id, float x, float z, float yaw, float size = 0f, float y = 0f)
+        {
+            if (models == null || !PlaceModel.Has(id)) return false;
+            models.Add(new PlaceModel { id = id, x = x, y = y, z = z, yaw = yaw, size = size });
+            return true;
+        }
     }
 
     // ------------------------------------------------------------------ materials
@@ -126,6 +135,7 @@ public static class WorldPlaces
     /// <summary>Najdi mud house: leaning plastered walls, stepped crenellations, triangle vents, white trim, painted door, roof spouts.</summary>
     public static void NajdHouse(Ctx c, float x, float z, float w, float d, float h, float yaw, int style = 0, bool door = true)
     {
+        if (door && c.Model(h > 5f ? "m:NajdHouse/NajdHouse_3" : w < 7.6f ? "m:NajdHouse/NajdHouse_1" : "m:NajdHouse/NajdHouse_2", x, z, yaw, w)) { Solid(c, x, z, w, h, d, yaw); return; }
         var q = Y(yaw); Vector3 o = V(x, 0, z); var wall = style % 3 == 2 ? MudOld : Mud;
         c.m.Box(o, V(w + 0.3f, 0.45f, d + 0.3f), q, Stone);
         Taper(c.m, o, w, d, h, 0.22f, q, wall);
@@ -170,6 +180,7 @@ public static class WorldPlaces
     /// <summary>Delta house: concrete frame with brick infill, painted front, shutters, balcony, rebar waiting for the next floor, laundry.</summary>
     public static void DeltaHouse(Ctx c, float x, float z, float w, float d, int floors, float yaw, int style, bool painted)
     {
+        if (style % 3 != 2 && c.Model(floors > 1 ? "m:Delta/DeltaHouse_Brick" : "m:Delta/DeltaHouse_Wash", x, z, yaw, w)) { Solid(c, x, z, w, floors * 3.2f, d, yaw); return; }   // every third keeps the concrete frame: villages are mixed
         var q = Y(yaw); Vector3 o = V(x, 0, z); const float F = 3.2f; float h = floors * F;
         c.m.Box(o, V(w + 0.2f, 0.4f, d + 0.2f), q, Concrete);
         c.m.Box(o, V(w - 0.16f, h - 0.05f, d - 0.16f), q, Brick);   // under the roof slab, not in its plane
@@ -453,9 +464,9 @@ public static class WorldPlaces
     }
     private static readonly Vector4[] OasisClear = { new Vector4(-24f, 52f, 12f, 8f), new Vector4(26f, 48f, 12f, 8f), new Vector4(44f, -6f, 6f, 6f), new Vector4(-46f, 4f, 6f, 6f), new Vector4(0f, 8f, 9f, 9f) };
 
-    public static List<Vector3> Build(WorldMesh m, List<WorldCollider> cols, WorldPoi p, bool delta, int seed)
+    public static List<Vector3> Build(WorldMesh m, List<WorldCollider> cols, WorldPoi p, bool delta, int seed, List<PlaceModel> models = null)
     {
-        var c = new Ctx { m = m, cols = cols, rnd = new System.Random(seed), delta = delta, r = p.radius };
+        var c = new Ctx { m = m, cols = cols, rnd = new System.Random(seed), delta = delta, r = p.radius, models = models };
         if (p.mapGround != null) c.ground = p.mapGround;
         switch (p.kind)
         {
@@ -524,8 +535,11 @@ public static class WorldPlaces
         NajdHouse(c, -17f, -34f, 13f, 9f, 4.6f, 90f, 6); Slab(c, -8.5f, -33.5f, 4f, 6f, Carpet, 0.1f);
         Cyl(c, -8.5f, 0, -33.5f, 0.55f, 0.25f, Stone, 12); for (int i = 0; i < 4; i++) { c.m.Cone(V(-9.1f + i * 0.4f, 0.25f, -33.5f), 0.12f, 0.3f, 8, Paint(0.7f, 0.5f, 0.18f, 0.65f), 0.05f); }
         Bench(c, -10.6f, -31.5f, 90f, Wood); Bench(c, -10.6f, -35.5f, 90f, Wood);
+        if (!c.Model("m:Well/Well", 9f, -31f, 0f))
+        {
         c.m.Cylinder(V(9f, 0, -31f), 1.2f, 0.85f, 14, Quaternion.identity, Stone, false); c.m.Disc(V(9f, 0.55f, -31f), 1.1f, 14, Dark); Solid(c, 9f, -31f, 2.3f, 0.9f, 2.3f);
         foreach (float s in new[] { -1.3f, 1.3f }) Box(c, 9f + s, 0, -31f, 0.16f, 2.6f, 0.16f, Trunk); Box(c, 9f, 2.5f, -31f, 3f, 0.14f, 0.14f, Trunk); Cyl(c, 9f, 1.9f, -31f, 0.16f, 0.24f, Wood, 8);
+        }
         for (int i = 0; i < 5; i++) Jar(c, 12.4f, -29.4f - i * 0.6f, 1.1f);
         Trough(c, 13.6f, -34f, 6f, 0f, Stone); Crates(c, 4.2f, 31f, 6, 90f); Sacks(c, -4.6f, 45f, 7, 90f);
         for (int i = 0; i < 6; i++) { float z = 54f - i * 18f; Box(c, (i % 2 * 2 - 1) * 3.3f, 2.7f, z, 0.5f, 0.06f, 0.06f, Wood); Vector3 h = V((i % 2 * 2 - 1) * 2.9f, 2.5f, z); c.m.Box(h, V(0.22f, 0.32f, 0.22f), Quaternion.identity, Glow(1f, 0.72f, 0.36f)); c.lamps.Add(h); }
@@ -536,13 +550,17 @@ public static class WorldPlaces
     private static void Marqab(Ctx c)
     {
         Ground(c, 20f, Dye(LookMat.Gravel, 0.62f, 0.5f, 0.38f));
+        bool tower = c.Model("m:NajdKit/NajdTower", 0f, -6f, 0f, 5.8f);
         // round tower: rubble base, tapered mud shaft, white bands, parapet teeth
+        if (!tower)
+        {
         c.m.Cone(V(0, 0, -6f), 3.4f, 2.2f, 20, Stone, 3.2f); c.m.Cone(V(0, 2.2f, -6f), 3f, 11.4f, 20, Mud, 2.1f);
         foreach (float y in new[] { 5.2f, 9f }) c.m.Cone(V(0, y, -6f), 2.72f - (y - 5f) * 0.075f, 0.22f, 20, Gypsum, 2.7f - (y - 5f) * 0.075f);
         c.m.Cylinder(V(0, 13.6f, -6f), 2.5f, 0.35f, 20, Quaternion.identity, Gypsum);
         for (int i = 0; i < 10; i++) { var q = Y(i * 36f); c.m.Box(V(0, 13.95f, -6f) + q * V(0, 0, 2.3f), V(0.95f, 0.75f, 0.3f), q, Mud); c.m.Cone(V(0, 14.7f, -6f) + q * V(0, 0, 2.3f), 0.28f, 0.4f, 4, Gypsum); }
         for (int i = 0; i < 6; i++) { var q = Y(i * 60f); c.m.Box(V(0, 4f + i * 1.4f, -6f) + q * V(0, 0, 2.85f - i * 0.11f), V(0.3f, 0.8f, 0.12f), q, Dark); }
         DoorAt(c, V(0, 0, -6f), Quaternion.identity, 0f, 3.3f, 1.1f, 2f, Door(1), Gypsum);
+        }
         Solid(c, 0, -6f, 5.6f, 14f, 5.6f);
         // stairs around the tower to the lookout platform
         for (int i = 0; i < 16; i++) { var q = Y(100f + i * 9f); Vector3 p = V(0, 0, -6f) + q * V(0, 0, 4.1f); c.m.Box(p, V(1.3f, 0.22f * (i + 1), 0.8f), q * Y(90f), Stone); c.cols.Add(new WorldCollider(p + Vector3.up * 0.11f * (i + 1), V(1.3f, 0.22f * (i + 1), 0.9f), 190f + i * 9f)); }
@@ -670,7 +688,7 @@ public static class WorldPlaces
         c.m.Box(V(28f, 0, -24f), V(9f, 3.6f, 7f), Quaternion.identity, Pastel(1)); Box(c, 28f, 3.6f, -24f, 9.5f, 0.4f, 7.5f, Concrete); Window(c, V(28f, 0, -24f), Quaternion.identity, 2f, 0.9f, 3.5f, 3f, 1.8f, SteelDark, Glass); DoorAt(c, V(28f, 0, -24f), Quaternion.identity, -2.4f, 3.52f, 1.2f, 2.2f, Door(2), Concrete); Solid(c, 28f, -24f, 9f, 4f, 7f); Crates(c, 25f, -19f, 8); Barrel(c, 33.4f, -19.6f, SheetBlue);
         Stall(c, 41f, -14f, 0f, 1); Stall(c, 46f, -14f, 0f, 2);
         for (int i = 0; i < 7; i++) Slab(c, -46f + i * 5f, 22f, 0.16f, 18f, Gypsum, 0.09f);
-        for (int i = 0; i < 4; i++) Truck(c, -43.5f + i * 5f + (i > 1 ? 5f : 0f), 22f, 180f, i);
+        for (int i = 0; i < 4; i++) Truck(c, -43.5f + i * 5f + (i > 1 ? 5f : 0f), 22f, 180f, i); c.Model("v:sedan_old", -23.5f, 24f, 180f); c.Model("v:pickup_double", -18.5f, 23f, 180f); c.Model("v:suv", 33f, 20f, 205f);
         Cyl(c, 44f, 0, 28f, 0.28f, 12f, Steel, 10); Box(c, 44f, 9.2f, 28f, 5.4f, 3.4f, 0.4f, Glow(0.2f, 0.75f, 0.55f)); Box(c, 44f, 10.2f, 28.25f, 3.4f, 1.1f, 0.1f, Paint(0.95f, 0.92f, 0.85f)); Solid(c, 44f, 28f, 0.7f, 12f, 0.7f);
         for (int i = 0; i < 6; i++) Lamp(c, V(-48f + i * 19f, 6.5f, 2f), Quaternion.identity, true);
         Bench(c, -30f, -14f, 0f, Wood);
@@ -678,6 +696,7 @@ public static class WorldPlaces
     /// <summary>A parked road truck (box body on a cab, own simple shape) facing +z of yaw.</summary>
     public static void Truck(Ctx c, float x, float z, float yaw, int k)
     {
+        if (c.Model(k % 4 == 2 ? "v:water_tanker" : "v:truck_half", x, z, yaw)) { Solid(c, x, z, 2f, 2.4f, k % 4 == 2 ? 6.6f : 5f, yaw); return; }
         var q = Y(yaw); Vector3 o = V(x, 0, z); var cab = k % 3 == 0 ? Paint(0.75f, 0.72f, 0.62f, 0.5f) : k % 3 == 1 ? Paint(0.16f, 0.32f, 0.5f, 0.5f) : Paint(0.6f, 0.2f, 0.12f, 0.5f);
         c.m.Box(o + q * V(0, 0.75f, -1f), V(1f, 0.3f, 9.4f), q, SteelDark); Taper(c.m, o + q * V(0, 0.8f, 3.6f), 2.4f, 2f, 2.3f, 0.12f, q, cab); c.m.Box(o + q * V(0, 1.9f, 4.55f), V(2.1f, 0.85f, 0.1f), q, Glass); foreach (float s in new[] { -1.17f, 1.17f }) c.m.Box(o + q * V(s, 1.9f, 3.8f), V(0.06f, 0.75f, 0.9f), q, Glass);
         c.m.Box(o + q * V(0, 0.6f, 4.65f), V(2.4f, 0.4f, 0.2f), q, Steel); c.m.Box(o + q * V(0, 1.1f, 4.6f), V(1.5f, 0.6f, 0.1f), q, SteelDark); foreach (float s in new[] { -0.95f, 0.95f }) { c.m.Box(o + q * V(s, 1.15f, 4.62f), V(0.32f, 0.3f, 0.1f), q, Paint(0.9f, 0.88f, 0.75f, 0.8f)); c.m.Box(o + q * V(s * 1.4f, 1.9f, 4.4f), V(0.12f, 0.6f, 0.2f), q, SteelDark); }
@@ -790,6 +809,7 @@ public static class WorldPlaces
     /// <summary>A big round-crowned fig / sycamore of leaf blobs on a branching trunk.</summary>
     public static void Fig(Ctx c, float x, float z, float h, float r)
     {
+        if (c.Model("t:Sidr", x, z, 0f, h)) return;
         c.m.Cone(V(x, 0, z), r * 0.16f, h * 0.45f, 9, LookLibrary.Tinted(LookMat.Bark, Color.white), r * 0.1f); Solid(c, x, z, r * 0.3f, h * 0.5f, r * 0.3f);
         for (int i = 0; i < 6; i++) { var q = Y(i * 60f + c.R * 25f); Vector3 e = V(x, h * 0.62f, z) + q * V(0, c.R * h * 0.12f, r * 0.62f); Beam(c.m, V(x, h * 0.36f, z), e, r * 0.07f, LookLibrary.Tinted(LookMat.Bark, Color.white)); c.m.Dome(e, r * (0.42f + c.R * 0.12f), Dye(LookMat.Grass, 0.2f + c.R * 0.03f, 0.33f, 0.13f), false); }
         c.m.Dome(V(x, h * 0.76f, z), r * 0.62f, Dye(LookMat.Grass, 0.23f, 0.37f, 0.15f), false);
@@ -901,6 +921,7 @@ public static class WorldPlaces
 
     private static void PigeonTower(Ctx c, float x, float z, float r, float h)
     {
+        if (c.Model("m:Delta/PigeonTower", x, z, x * 11f, h * 0.36f)) { Solid(c, x, z, r * 1.5f, h, r * 1.5f); return; }
         c.m.Cone(V(x, 0, z), r, h * 0.8f, 18, Lime, r * 0.55f); c.m.Dome(V(x, h * 0.8f, z), r * 0.56f, Lime); c.m.Cone(V(x, h * 0.8f + r * 0.5f, z), r * 0.18f, h * 0.12f, 8, Lime); c.m.Cylinder(V(x, 0, z), r * 1.06f, 0.8f, 18, Quaternion.identity, BrickRaw);
         for (int k = 0; k < 9; k++) for (int i = 0; i < 14; i++) { float y = h * (0.2f + k * 0.065f), w = Mathf.Lerp(r, r * 0.55f, y / (h * 0.8f)); var q = Y(i * 25.7f + k * 12f); c.m.Box(V(x, y, z) + q * V(0, 0, w - 0.06f), V(0.2f, 0.22f, 0.16f), q, Dark); if (k % 3 == 1 && i % 2 == 0) c.m.Box(V(x, y - 0.12f, z) + q * V(0, 0, w + 0.2f), V(0.05f, 0.05f, 0.6f), q, Wood); }
         Solid(c, x, z, r * 1.7f, h, r * 1.7f);
@@ -986,6 +1007,7 @@ public static class WorldPlaces
     }
     private static void TractorSimple(Ctx c, float x, float z, float yaw, int k)
     {
+        if (c.Model(k == 1 ? "v:pickup_double" : "v:farm_tractor", x, z, yaw)) { Solid(c, x, z, 2.1f, 2.4f, 4.2f, yaw); return; }
         var q = Y(yaw); Vector3 o = V(x, 0, z); var body = k == 0 ? Paint(0.12f, 0.4f, 0.2f, 0.5f) : k == 1 ? Paint(0.68f, 0.17f, 0.1f, 0.5f) : Paint(0.14f, 0.28f, 0.55f, 0.5f);
         Taper(c.m, o + q * V(0, 0.85f, 1f), 0.95f, 2f, 0.85f, 0.08f, q, body); c.m.Box(o + q * V(0, 0.95f, 2.02f), V(0.75f, 0.6f, 0.06f), q, SteelDark); c.m.Box(o + q * V(0, 0.6f, 0.3f), V(0.6f, 0.5f, 3f), q, SteelDark); c.m.Box(o + q * V(0, 1f, -0.7f), V(1.3f, 0.5f, 1.4f), q, body); foreach (float s in new[] { -0.62f, 0.62f }) { foreach (float d in new[] { -1.3f, 0f }) c.m.Box(o + q * V(s, 1.4f, d), V(0.07f, 1.35f, 0.07f), q, SteelDark); c.m.Box(o + q * V(s * 1.45f, 1.5f, -0.75f), V(0.45f, 0.08f, 1.5f), q, body); c.m.Cylinder(o + q * V(s * 1.45f - 0.22f, 0.82f, -0.75f), 0.82f, 0.44f, 18, q * Quaternion.Euler(0, 0, -90f), Rubber); c.m.Cylinder(o + q * V(s * 1.45f - 0.24f, 0.82f, -0.75f), 0.42f, 0.48f, 12, q * Quaternion.Euler(0, 0, -90f), Paint(0.85f, 0.75f, 0.3f)); c.m.Cylinder(o + q * V(s * 1.15f - 0.14f, 0.45f, 1.45f), 0.45f, 0.28f, 14, q * Quaternion.Euler(0, 0, -90f), Rubber); }
         c.m.Box(o + q * V(0, 1.45f, -0.65f), V(1.2f, 1.1f, 1.25f), q, Glass); c.m.Box(o + q * V(0, 2.75f, -0.65f), V(1.5f, 0.12f, 1.6f), q, body); c.m.Cylinder(o + q * V(0.3f, 1.7f, 1f), 0.05f, 1f, 8, Quaternion.identity, SteelDark); c.m.Box(o + q * V(0, 1.45f, 0f), V(0.5f, 0.1f, 0.4f), q, SteelDark); Solid(c, x, z, 2.2f, 2.8f, 4f, yaw);
@@ -1026,7 +1048,7 @@ public static class WorldPlaces
     {
         if (!c.delta)
         {
-            var hub = V(0, 0, -10f); for (int k = 0; k < 5; k++) { RingFlat(c.m, hub + Vector3.up * 0.08f, k * 8.6f + 0.4f, (k + 1) * 8.6f - 0.6f, 48, Dye(LookMat.Grass, 0.28f, 0.44f, 0.17f)); RingFlat(c.m, hub + Vector3.up * 0.085f, (k + 1) * 8.6f - 0.6f, (k + 1) * 8.6f + 0.4f, 48, Dye(LookMat.Soil, 0.45f, 0.32f, 0.22f)); }
+            var hub = V(0, 0, -10f); for (int k = 0; k < 5; k++) { RingFlat(c.m, hub + Vector3.up * 0.08f, k * 8.6f + 0.4f, (k + 1) * 8.6f - 0.6f, 48, Dye(LookMat.Grass, 0.19f, 0.29f, 0.12f)); RingFlat(c.m, hub + Vector3.up * 0.085f, (k + 1) * 8.6f - 0.6f, (k + 1) * 8.6f + 0.4f, 48, Dye(LookMat.Soil, 0.45f, 0.32f, 0.22f)); }
             var q = Y(c.R * 360f); Cyl(c, 0, 0, -10f, 0.3f, 4f, Steel, 10); Solid(c, 0, -10f, 1f, 4f, 1f); for (int k = 0; k < 4; k++) { Vector3 A = hub + q * V(0, 3.6f, k * 10.4f), B = hub + q * V(0, 3.6f, (k + 1) * 10.4f), M = (A + B) * 0.5f + Vector3.up * 0.8f; Beam(c.m, A, M, 0.16f, Steel); Beam(c.m, M, B, 0.16f, Steel); foreach (float w in new[] { -0.6f, 0.6f }) { Beam(c.m, A + q * V(w, -0.5f, 0), B + q * V(w, -0.5f, 0), 0.05f, Steel); Beam(c.m, M, (A + B) * 0.5f + q * V(w, -0.5f, 0), 0.05f, Steel); } foreach (float w in new[] { -1.6f, 1.6f }) { Beam(c.m, B, V(0, 0.55f, 0) + V(B.x, 0, B.z) + q * V(w, 0, 0), 0.1f, Steel); c.m.Cylinder(V(B.x, 0.5f, B.z) + q * V(w - 0.12f, 0, 0), 0.5f, 0.24f, 12, q * Quaternion.Euler(0, 0, -90f), Rubber); } }
             NajdHouse(c, 46f, 32f, 11f, 9f, 4.4f, 0f, 2); Shed(c, -46f, 34f, 9f, 6f, 3.8f, 20f, Sheet, SheetRust, 1); Trough(c, 38f, 24f, 4f, 90f, Concrete); Tank(c, 56f, 24f, 2.6f, 1.2f, 1.8f, Sheet); TractorSimple(c, 34f, 42f, 140f, 0); Bales(c, -36f, 42f, 2, 3, 2); Wall(c, 37f, 44f, 58f, 44f, 1.1f, 0.35f, Mud, Gypsum); Lamp(c, V(43f, 4f, 40f), Quaternion.identity, true);
         }

@@ -39,7 +39,7 @@ public class MazraaSystemAttribute : Attribute
     public MazraaSystemAttribute(int order = 0) { Order = order; }
 }
 
-[Serializable] public class LocEntry { public string en, ar; }
+[Serializable] public class LocEntry { public string en, ar, eg; }   // eg: Egyptian wording, only where it differs
 [Serializable] public class LocPack { public LocEntry[] entries; }
 
 /// <summary>

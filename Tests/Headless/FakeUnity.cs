@@ -645,6 +645,7 @@ namespace UnityEngine
     public enum MaterialGlobalIlluminationFlags { None }
     public partial class Material : Object
     {
+        public void SetVector(string n, Vector4 v) { }
         public Material(Shader s) { shader = s; } public Material(Material m) { shader = m != null ? m.shader : null; if (m != null) { mainTexture = m.mainTexture; renderQueue = m.renderQueue; enableInstancing = m.enableInstancing; color = m.color; foreach (var kv in m.texs) texs[kv.Key] = kv.Value; foreach (var kv in m.floats) floats[kv.Key] = kv.Value; foreach (var k in m.keywords) keywords.Add(k); } } public Shader shader;
         // floats / keywords are recorded (unset floats still read 1, as before) so material setup can be tested
         internal readonly System.Collections.Generic.Dictionary<string, float> floats = new System.Collections.Generic.Dictionary<string, float>();
@@ -767,6 +768,7 @@ namespace UnityEngine
             h.point = o + d * t; h.normal = Vector3.up; h.distance = t; return true;
         }
         public static bool Raycast(Ray r, out RaycastHit h, float dist, int mask) { h = default; return false; }
+        public static int RaycastNonAlloc(Vector3 o, Vector3 d, RaycastHit[] into, float dist, int mask, QueryTriggerInteraction q) => 0;
         public static Collider[] OverlapSphere(Vector3 p, float r) => new Collider[0];   // no scenery colliders here: placement is checked in the 3D game
         /// <summary>Like Unity: true if any enabled, non-trigger collider of the mask overlaps the capsule (box colliders only here).</summary>
         public static bool CheckCapsule(Vector3 start, Vector3 end, float radius, int layerMask, QueryTriggerInteraction q)
@@ -866,6 +868,7 @@ namespace UnityEngine
     public enum LightType { Spot, Directional, Point }
     public enum LightShadows { None, Hard, Soft }
     public partial class Light : Behaviour { public UnityEngine.Rendering.LightUnit lightUnit; public LightType type; public float intensity = 1, range, spotAngle; public Color color; public LightShadows shadows; }
+    public class LightProbes { } public class LightmapData { } public static class LightmapSettings { public static LightProbes lightProbes; public static LightmapData[] lightmaps = new LightmapData[0]; }
     public static class RenderSettings { public static UnityEngine.Rendering.SphericalHarmonicsL2 ambientProbe; public static Light sun; public static float ambientIntensity = 1; public static Color ambientLight; public static Material skybox; public static bool fog; public static float fogDensity = 0.01f; public static Color fogColor; public static FogMode fogMode = FogMode.Exponential; }
     public enum FogMode { Linear = 1, Exponential = 2, ExponentialSquared = 3 }
     public class Camera : Behaviour
@@ -928,7 +931,7 @@ namespace UnityEngine
     public class ContextMenu : Attribute { public ContextMenu(string s) { } }
     public class CreateAssetMenuAttribute : Attribute { public string menuName; }
     public class RequireComponent : Attribute { public RequireComponent(Type t) { } }
-    public enum RuntimeInitializeLoadType { AfterSceneLoad, SubsystemRegistration }
+    public enum RuntimeInitializeLoadType { BeforeSceneLoad = 1, AfterSceneLoad, SubsystemRegistration }
     public class RuntimeInitializeOnLoadMethodAttribute : Attribute { public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType t) { } }
 }
 namespace UnityEngine.Serialization { public class FormerlySerializedAsAttribute : System.Attribute { public FormerlySerializedAsAttribute(string s) { } } }

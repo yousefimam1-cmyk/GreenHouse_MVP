@@ -107,6 +107,8 @@ public class ItemCard
         if (id == "growth") return "season";
         if (id == "eggs") return "egg";
         if (id == "crops") return "crop_tomato";
+        if (id == "vehicle_combine") return "vehicle_harvester";
+        if (id.StartsWith("vehicle_") && !UiKit.HasIcon(id)) return "vehicle_pickup";
         if (id.StartsWith("bank_loan")) return "loan";
         if (id.StartsWith("worker_")) return "worker";
         if (id.StartsWith("dates")) return "crop_dates";
@@ -114,6 +116,27 @@ public class ItemCard
         if (id.StartsWith("seed_")) { string c = "crop_" + id.Substring(5); return UiKit.HasIcon(c) ? c : "seed_bag"; }
         foreach (string prefix in new[] { "animal_", "crop_", "vehicle_", "implement_", "" })
             if (UiKit.HasIcon(prefix + id)) return prefix + id;
+        switch (id)
+        {
+            case "proc_gin": return "crop_cotton";
+            case "proc_rice": return "crop_rice";
+            case "pantry_rice_sack": return "shop_flour";
+            case "pantry_beans": case "pantry_coffee_beans": case "pantry_spices": return "shop_jar";
+            case "pantry_tea_leaves": return "shop_neem";
+            case "pantry_gypsum": return "shop_sack_ca";
+            case "project_house": return "poi_home";
+            case "project_shed": return "poi_barn";
+            case "project_n_well": return "poi_well";
+            case "project_n_lights": return "shop_lantern";
+            case "project_n_clinic": return "shop_medicine";
+            case "project_n_pitch": return "flag";
+            case "project_flower": case "project_n_garden": return "shop_flowerpot";
+            case "vehicle_trailer_flat": return "implement_trailer";
+        }
+        if (id.StartsWith("vehicle_truck")) return "vehicle_truck";
+        if (id.StartsWith("vehicle_")) return "vehicle_pickup";
+        if (id.StartsWith("project_")) return "poi_workshop";
+        if (id.StartsWith("pantry_") || id.StartsWith("proc_")) return "shop_crate";
         return "star";
     }
 }

@@ -17,6 +17,8 @@ public static class FarmProps
 
     public static bool Free(Vector3 p, float r)
     {
+        var yard = FarmYard.Instance;   // nobody else builds in the farm's own yard or before its gate
+        if (yard != null && ((yard.transform.position - p).sqrMagnitude < (FarmYard.Radius + r) * (FarmYard.Radius + r) || (yard.View - p).sqrMagnitude < (4f + r) * (4f + r))) return false;
         foreach (var t in taken) if (Flat(p - new Vector3(t.x, 0f, t.z)) < r + t.w) return false;
         var ff = FarmFields.Instance;
         if (ff != null)

@@ -88,7 +88,7 @@ public static class GroundLook
         l.metallic = 0f;
         l.smoothness = m == LookMat.Rock ? 0.2f : 0.08f;
         l.diffuseRemapMin = Vector4.zero;
-        l.diffuseRemapMax = Vector4.one;
+        l.diffuseRemapMax = Gain(l);
         l.maskMapRemapMin = Vector4.zero;
         l.maskMapRemapMax = Vector4.one;
         if (LookLibrary.HighRes) ApplyRes(m, l, true);
@@ -212,6 +212,9 @@ public static class GroundLook
 
     private static float Smooth(float a, float b, float x) { float t = Mathf.Clamp01((x - a) / (b - a)); return t * t * (3f - 2f * t); }
 
+    /// <summary>The soil photo is wet black earth: dry fields and yards in the sun are lighter and warmer.</summary>
+    private static Vector4 Gain(TerrainLayer l) => l.name == "Look " + LookMat.Soil ? new Vector4(1.7f, 1.5f, 1.3f, 1f) : Vector4.one;
+
     /// <summary>Wet terrain after rain: darker albedo, glossier surface (0 = dry).</summary>
     public static void SetWetness(float wet01)
     {
@@ -220,7 +223,7 @@ public static class GroundLook
         foreach (var l in layers.Values)
         {
             if (l == null) continue;
-            l.diffuseRemapMax = new Vector4(1f - 0.38f * wet01, 1f - 0.4f * wet01, 1f - 0.42f * wet01, 1f);
+            var g = Gain(l); l.diffuseRemapMax = new Vector4(g.x * (1f - 0.38f * wet01), g.y * (1f - 0.4f * wet01), g.z * (1f - 0.42f * wet01), 1f);
             l.maskMapRemapMin = new Vector4(0f, 0f, 0f, 0.55f * wet01);
         }
     }

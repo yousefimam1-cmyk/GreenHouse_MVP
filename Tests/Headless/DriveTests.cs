@@ -2,6 +2,7 @@
 // catalogue, garage (buy, save, paint, refuel, repair, load, sell) and traffic looks. MAZRAA_ONLY=Drive runs just these.
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using UnityEngine;
@@ -43,6 +44,7 @@ static class DriveTests
             Catalogue();
             Garage();
             Grade();
+            Machines_();
             Traffic();
         }
         finally { Physics.GroundFn = null; UnityEngine.InputSystem.Keyboard.current = null; UnityEngine.InputSystem.Mouse.current = null; }
@@ -305,12 +307,15 @@ static class DriveTests
             var p = new GameObject("fit " + d.id);
             var m = VehicleModel.Build(d, p.transform, -d.ride);
             // FBX files are single objects here: their wheel nodes only exist in Unity
-            if (m.root != null && (!string.IsNullOrEmpty(d.standIn) || m.wheels.Count >= (d.IsBike || d.IsTrailer ? 2 : 3))) built++; else bad += " " + d.id + ":" + m.wheels.Count;
+            if (m.root != null && (m.real || !string.IsNullOrEmpty(d.standIn) || m.wheels.Count >= (d.IsBike || d.IsTrailer ? 2 : 3))) built++; else bad += " " + d.id + ":" + m.wheels.Count;
             p.SetActive(false); UnityEngine.Object.Destroy(p);
         }
         var car = new GameObject("Car");
         foreach (var n in new[] { "Body", "Body_L1", "Body_L2", "Tyre_Front_L", "Tyre_Front_L_L1", "Lamp_Head_L", "Col_Body" })
-        { var c = new GameObject(n); c.transform.SetParent(car.transform, false); c.AddComponent<MeshRenderer>().sharedMaterials = new[] { new Material(Shader.Find("HDRP/Lit")) { name = n == "Lamp_Head_L" ? "VLampHead" : "VPaint" } }; }
+        { var c = new GameObject(n); c.transform.SetParent(car.transform, false); c.AddComponent<MeshRenderer>().sharedMaterials = new[] { new Material(Shader.Find("HDRP/Lit")) { name = n == "Lamp_Head_L" ? "Car-VLampHead" : "Car-VPaint" } }; }
+        foreach (var r in car.GetComponentsInChildren<Renderer>()) r.sharedMaterials[0].shader.name = "Standard";   // what the importer really gives
+        Build.FixPinkMaterials(car);
+        T.Check("Models: replacing the importer's materials keeps their names (else the cars stay white)", car.GetComponentsInChildren<Renderer>().All(x => VehicleSkin.IsOurs(x.sharedMaterials[0].name)), car.GetComponentsInChildren<Renderer>()[0].sharedMaterials[0].name);
         VehicleSkin.Dress(car, "NoSuchCar", true);
         var lg = car.GetComponent<LODGroup>().GetLODs();
         T.Check("Models: one LOD group for the whole car, collision boxes never drawn", lg.Length == 3 && lg[0].renderers.Length == 3 && lg[1].renderers.Length == 2 && lg[2].renderers.Length == 1 && !car.GetComponentsInChildren<Renderer>().First(x => x.name == "Col_Body").enabled);
@@ -413,6 +418,59 @@ static class DriveTests
         T.Check("Trailer: left where it is when empty", tractor.Trailer == null && trailer.Tow == null);
         T.SetProp(tractor, "Speed", 0f); tractor.Exit(); tractor.SurfaceOverride = null;
         Physics.GroundFn = null;
+    }
+
+    // ---------------------------------------------------------------- dirt, implements, combine
+    static void Machines_()
+    {
+        var truck = FarmTruck.Instance; var w = VehicleWear.Of(truck); w.Wash();
+        w.Tick(1000f, 60f, DriveSurface.Sand, false, false, false); float dust = w.Dust;
+        w.Tick(200f, 30f, DriveSurface.WetField, true, false, false); float mud = w.Mud;
+        w.Tick(0f, 60f, DriveSurface.Asphalt, true, true, false); float rained = w.Dust;
+        w.Tick(0f, 10f, DriveSurface.Asphalt, false, false, true);
+        T.Check("Dirt: sand dusts, wet fields muddy, rain rinses, the workshop washes", dust > 0.3f && dust < 0.6f && mud > 0.3f && rained < dust - 0.4f && w.Dust == 0f && w.Mud == 0f, dust + " " + mud + " " + rained);
+
+        // a plough made of named nodes, as in the model file
+        var go = new GameObject("Plow"); go.transform.position = new Vector3(900f, 0.75f, 900f);
+        Func<string, Transform, Vector3, Transform> node = (n, p, at) => { var t = new GameObject(n).transform; t.SetParent(p, false); t.localPosition = at; return t; };
+        var body = node("Body", go.transform, new Vector3(0f, -0.75f, 0f)); var beam = node("Beam", body, new Vector3(0f, 0.8f, -0.6f)); var disc = node("Coulter_Down", beam, new Vector3(0.7f, -0.5f, -3f));
+        var im = go.AddComponent<ImplementModel>(); T.SetProp(im, "Kind", Implement.Plow);
+        typeof(ImplementModel).GetMethod("Find", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(im, new object[] { go.transform });
+        Action<float, float> run = (sec, v) => { for (float t = 0f; t < sec; t += Dt) { go.transform.position += Vector3.forward * (v * Dt); im.Step(Dt); } };
+        run(1f, 2f);
+        T.Check("Plough: in the ground its disc rolls with the way driven", im.Lift < 0.01f && im.Spin > 100f && Math.Abs(body.localPosition.y + 0.75f) < 0.01f, im.Lift + " " + im.Spin);
+        im.SetState(false, false); run(3f, 0f); float up = im.Lift, spin = im.Spin; run(1f, 2f);
+        T.Check("Plough: lifts out and stops rolling", Math.Abs(up - 0.45f) < 0.03f && im.Spin == spin, up + "");
+        im.SetState(true, false); float high = 0f; for (int i = 0; i < 400; i++) { im.Step(Dt); high = Math.Max(high, im.Lift); }
+        T.Check("Plough: turns over in the air, then goes back in", high > 0.6f && Math.Abs(im.Turn - 180f) < 1f && im.Lift < 0.02f, high + " " + im.Turn + " " + im.Lift);
+        UnityEngine.Object.Destroy(go);
+
+        // the model files' nested parts are put right from the json
+        var js = File.ReadAllText(System.IO.Path.Combine(FakeEngine.ResourcesRoot, "Models/Machines/SeedDrill/SeedDrill.json"));
+        var sd = new GameObject("SeedDrill").transform; var b2 = node("Body", sd, Vector3.zero); var op = node("Openers", b2, new Vector3(0f, 1.17f, -0.19f)); op.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        var df = node("Discs_Front", op, new Vector3(0f, 0.32f, 0.23f)); var l1 = node("Discs_Front_L1", df, new Vector3(0f, 0.2f, -0.66f)); l1.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        VehicleSkin.Straighten(sd, js);
+        T.Check("Machines: turned parts stand where the json says", Vector3.Distance(df.position, new Vector3(0f, -0.62f, -0.94f)) < 0.01f && Vector3.Distance(l1.position, df.position) < 0.001f && Quaternion.Angle(l1.rotation, Quaternion.identity) < 0.1f && Vector3.Distance(op.position, new Vector3(0f, -0.19f, -0.42f)) < 0.01f, df.position + " " + op.position);
+
+        // the combine cuts a ripe field
+        var def = VehicleCatalogue.Find("combine");
+        var c = CatalogueVehicle.Create(def, "test", new Vector3(900f, 0f, 940f), 0f) as CombineVehicle;
+        T.Check("Combine: a vehicle of its own that steers with the back wheels", c != null && c.rearSteer);
+        c.Interact(); FakeEngine.Tick(Dt); Tap(kb.vKey);
+        for (int i = 0; i < 200; i++) FakeEngine.Tick(Dt);
+        T.Check("Combine: V lowers the header and starts it", c.HeaderDown && c.Running > 0.95f);
+        c.SurfaceOverride = DriveSurface.Field; c.RefreshSurface(); for (int i = 0; i < 600; i++) c.StepDrive(1f, 0f, false, Dt);
+        T.Check("Combine: keeps to working speed with the header down", c.Speed <= CombineVehicle.WorkSpeed + 0.05f && c.Speed > 1f, c.Speed * 3.6f + "");
+        T.SetProp(c, "Speed", 0f); c.Exit(); FakeEngine.Tick(Dt); FakeEngine.Tick(Dt);
+        T.Check("Combine: the header comes up when you get out", !c.HeaderDown);
+        UnityEngine.Object.Destroy(c.gameObject);
+        // colours of the traffic
+        var cols = Enumerable.Range(0, 60).Select(i => TrafficVehicle.ColourOf(VehicleCatalogue.Find("sedan_old"), "najd", i)).Distinct().Count();
+        T.Check("Traffic: several colours, taxis keep theirs", cols >= 6 && Enumerable.Range(0, 60).All(i => TrafficVehicle.ColourOf(VehicleCatalogue.Find("taxi"), "najd", i) == null), cols + "");
+        TrafficVehicle.JoinWorldTraffic();
+        var look = WorldTraffic.Factory(new GameObject("street").transform, "nile_delta", 5);
+        T.Check("Traffic: the open world gets its cars from the catalogue", look != null && look.length > 1.5f && look.root != null && look.drive != null);
+        WorldTraffic.Factory = null;
     }
 
     // ---------------------------------------------------------------- traffic looks
