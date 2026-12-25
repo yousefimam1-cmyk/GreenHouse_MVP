@@ -2480,8 +2480,11 @@ static class ArtTests
     public static void Run()
     {
         Console.WriteLine("Crop visuals (FarmCrops stages)");
-        T.Check("Tomato seedling -> FarmCrops/Tomato_01", CropVisuals.Get("tomato", 0f) == "FarmCrops/Tomato_01", CropVisuals.Get("tomato", 0f));
-        T.Check("Ripe wheat -> FarmCrops/Wheat_04a", CropVisuals.Get("wheat", 1f) == "FarmCrops/Wheat_04a", CropVisuals.Get("wheat", 1f));
+        T.Check("Tomato seedling and ripe wheat are our own models", CropVisuals.Get("tomato", 0f) == "Mazraa/Crops/Tomato_1" && CropVisuals.Get("wheat", 1f) == "Mazraa/Crops/Wheat_4", CropVisuals.Get("tomato", 0f) + " " + CropVisuals.Get("wheat", 1f));   // since 25 Dec the Blender crops come first
+        FakeEngine.HideModels = new[] { "Models/Mazraa/Crops" };
+        T.Check("Without them: tomato seedling -> FarmCrops/Tomato_01", CropVisuals.Get("tomato", 0f) == "FarmCrops/Tomato_01", CropVisuals.Get("tomato", 0f));
+        T.Check("Without them: ripe wheat -> FarmCrops/Wheat_04a", CropVisuals.Get("wheat", 1f) == "FarmCrops/Wheat_04a", CropVisuals.Get("wheat", 1f));
+        FakeEngine.HideModels = new string[0];
         T.Check("Melon uses the watermelon stages", CropVisuals.Get("melon", 0.5f) == "FarmCrops/Watermelon_02", CropVisuals.Get("melon", 0.5f));
         T.Check("Crop without FarmCrops model falls back to Kenney", CropVisuals.Get("pepper", 1f) == "Crops/crops_leafsStageB", CropVisuals.Get("pepper", 1f));
         var missing = new List<string>();

@@ -50,6 +50,8 @@ namespace UnityEngine
 
         /// <summary>Set to a new dictionary to measure every message: "Type.Method" -> { ms, bytes, calls, worst ms, worst bytes } (PerfBudgetTests).</summary>
         public static Dictionary<string, double[]> Profile;
+        /// <summary>Resources paths (starts) of models to leave out, to test what the game builds itself when a model is not in the build.</summary>
+        public static string[] HideModels = new string[0];
         static readonly object[] noArgs = new object[0];
         static double meter = -1;   // what one measured call of an empty method "allocates" (the reflection call itself, 32 bytes in mono)
         static void Nothing() { }
@@ -632,6 +634,7 @@ namespace UnityEngine
                 if (!File.Exists(f)) f = Path.Combine(FakeEngine.ResourcesRoot, path + ".txt");
                 return File.Exists(f) ? new TextAsset { text = File.ReadAllText(f), name = path } as T : null;
             }
+            if (typeof(T) == typeof(GameObject) && FakeEngine.HideModels.Any(h => path.StartsWith(h, StringComparison.Ordinal))) return null;
             if (typeof(T) == typeof(GameObject) && path.StartsWith("Models/") && File.Exists(Path.Combine(FakeEngine.ResourcesRoot, path + ".fbx")))
             {   // stand-in for an imported model: an inactive template the game instantiates
                 var g = new GameObject(path); g.SetActive(false); FakeEngine.Objects.Remove(g);

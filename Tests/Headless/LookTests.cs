@@ -84,6 +84,7 @@ static class LookTests
         var urp = HdrpSettings.Current; urp.renderScale = 1f; urp.msaaSampleCount = 4; urp.shadowDistance = 90f;
         GameSettings.FoliageDensity = -1;
         GraphicsEnhancer.SetPreset(GraphicsEnhancer.PresetHigh);
+        FakeEngine.HideModels = new[] { "Models/Mazraa/Trees", "Models/Mazraa/DatePalm" };   // here: the trees the game makes itself (the Blender trees are checked at the end; their meshes cannot be read here)
         Boot();
         int e0 = FakeEngine.Errors.Count;
         var dd = DesertDressing.Instance;
@@ -332,6 +333,12 @@ static class LookTests
         T.Check("Look: FoliageGrass.ClearArea removes a tile's grass", removed >= r1.Grass && FoliageGrass.Instance.InstanceCount == before - removed, removed + " of " + before);
         var tree = Vegetation.PlaceTree(new Vector3(2100f, 0f, 2100f), TreeType.DatePalm, 5);
         T.Check("Look: Vegetation.PlaceTree -> LOD palm with a trunk collider on the prop layer", tree.name == "Date Palm" && tree.GetComponent<LODGroup>() != null && tree.GetComponent<BoxCollider>() != null && tree.layer == DesertProps.PropLayer);
+        // ---- our Blender trees: chosen by map, with every level of detail in the file (Unity makes the LODGroup from the _LOD names)
+        FakeEngine.HideModels = new string[0];
+        Func<TreeType, string> treeModel = tt => { var g = Vegetation.PlaceTree(new Vector3(2150f, 0f, 2100f), tt, 5); var m = g.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name.Contains("Mazraa/")); string n = m == null ? "none" : m.name; bool ok = g.GetComponent<BoxCollider>() != null && g.layer == DesertProps.PropLayer; UnityEngine.Object.Destroy(g); return (ok ? "" : "no trunk ") + n; };
+        T.Check("Look: Najd trees are our palm, acacia, sidr and athel, with a trunk on the prop layer", treeModel(TreeType.DatePalm).StartsWith("Models/Mazraa/DatePalm/") && treeModel(TreeType.Acacia).StartsWith("Models/Mazraa/Trees/Acacia") && treeModel(TreeType.Sidr).StartsWith("Models/Mazraa/Trees/Sidr") && treeModel(TreeType.Ghaf).StartsWith("Models/Mazraa/Trees/Athel"), treeModel(TreeType.DatePalm) + " " + treeModel(TreeType.Acacia) + " " + treeModel(TreeType.Ghaf));
+        var noLod = new[] { "Trees", "DatePalm" }.SelectMany(d => Directory.GetFiles(Path.Combine(FakeEngine.ResourcesRoot, "Models/Mazraa/" + d), "*.fbx")).Where(f => { string raw = System.Text.Encoding.GetEncoding(28591).GetString(File.ReadAllBytes(f)); return !Enumerable.Range(0, 4).All(i => raw.Contains(Path.GetFileNameWithoutExtension(f) + "_LOD" + i)); }).Select(Path.GetFileName).ToList();
+        T.Check("Look: every tree model has three meshes and a far card (_LOD0 to _LOD3)", noLod.Count == 0, string.Join(", ", noLod));
         T.Check("Look: biome of each map", Vegetation.BiomeOf("najd") == Biome.Desert && Vegetation.BiomeOf("nile_delta") == Biome.Delta && Vegetation.BiomeOf("batinah") == Biome.Coastal);
 
         T.Check("Look: no errors", FakeEngine.Errors.Count == e0, string.Join(" | ", FakeEngine.Errors.Skip(e0).Take(3)));
