@@ -90,6 +90,7 @@ public partial class OpenWorld
         var crown = delta ? LookLibrary.Tinted(LookMat.Grass, new Color(0.82f, 0.8f, 0.62f)) : WorldPlaces.Dye(LookMat.Gravel, 0.75f, 0.63f, 0.48f);
         var paint = WorldMesh.Mat(new Color(0.82f, 0.8f, 0.74f), 0.25f);
         var edgePaint = delta ? paint : WorldMesh.Mat(new Color(0.8f, 0.6f, 0.14f), 0.25f);   // Saudi roads: yellow edge line
+        bool softRuts = !delta && GroundEdge.Mat(loose) != null;
         var holder = new GameObject("Roads").transform; holder.SetParent(root, false);
         var cells = new Dictionary<long, (WorldMesh m, Vector3 c)>();
         System.Func<Vector3, (WorldMesh m, Vector3 c)> at = p =>
@@ -135,6 +136,16 @@ public partial class OpenWorld
                 if (last != null && !(row.hidden && last.hidden))
                 {
                     var g = at((last.c + c) * 0.5f);
+                    if (!r.asphalt && softRuts)
+                    {   // a desert track is two worn lines in the sand itself, not a striped carpet laid on it
+                        var worn = g.m.Edge(new Color(0.56f, 0.45f, 0.325f, 0.8f)); float len = (c - last.c).magnitude;
+                        for (int k = 3; k <= 5; k += 2)
+                        {
+                            Vector3 m0 = (last.p[k] + last.p[k + 1]) * 0.5f - g.c, m1 = (row.p[k] + row.p[k + 1]) * 0.5f - g.c;
+                            foreach (float eo in new[] { -0.62f, 0.62f }) worn.Quad(m0, m0 + last.side * eo, m1, m1 + row.side * eo, run + k, run + len + k);
+                        }
+                    }
+                    else
                     for (int k = 0; k + 1 < n + 4; k++)
                     {
                         bool verge = k < 2 || k >= n + 1; Material m = r.asphalt ? (verge ? gravel : asphalt) : k == 3 || k == 5 ? rut : k == 4 && row.bigger >= 10f ? crown : gravel;

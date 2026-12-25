@@ -20,7 +20,7 @@ public class WeatherFX : MonoBehaviour
     public static bool CanRun => Instance == null || Instance.Lungs.CanRun;
 
     public const string WallPath = "Look/Fx/DustWall", HazePath = "Look/Fx/Haze", SaveKey = "mazraa.weather.";
-    public static readonly Color RainColor = new Color(0.8f, 0.88f, 0.95f, 0.46f), SandColor = new Color(0.8f, 0.63f, 0.42f, 0.34f);
+    public static readonly Color RainColor = new Color(0.8f, 0.88f, 0.95f, 0.72f), SandColor = new Color(0.8f, 0.63f, 0.42f, 0.34f);
 
     public WeatherModel Model { get; private set; } = new WeatherModel();
     public DustLungs Lungs { get; private set; } = new DustLungs();

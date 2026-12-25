@@ -146,7 +146,7 @@ public class FarmSite : MonoBehaviour
         for (int i = 0; i < k; i++)
         {
             Vector3 p = a + d * (len * i / k), q = a + d * (len * (i + 1) / k);
-            c.m.AddQuad(mat, P(p.x - n.x, p.z - n.z, lift), P(q.x - n.x, q.z - n.z, lift), P(q.x + n.x, q.z + n.z, lift), P(p.x + n.x, p.z + n.z, lift));
+            c.m.AddQuad(mat, P(p.x + n.x, p.z + n.z, lift), P(q.x + n.x, q.z + n.z, lift), P(q.x - n.x, q.z - n.z, lift), P(p.x - n.x, p.z - n.z, lift));   // facing up (it faced down: no lane or path of the plan was ever seen)
         }
     }
     private void Box(float x, float y, float z, float w, float h, float d, Material mat, float yaw = 0f) => c.m.Box(P(x, z, y), new Vector3(w, h, d), Quaternion.Euler(0f, yaw, 0f), mat);

@@ -85,6 +85,14 @@ public class GroundCover : MonoBehaviour
             work[slot].Add(Matrix4x4.TRS(p, q, s)); c.count++;
         };
         var mid = new Vector3(x0 + 16f, 0f, z0 + 16f);
+        WorldPoi yard = null;   // a place with an earth yard: weeds stand on it in patches, away from its road and its middle
+        foreach (var q in L.Pois) if (EarthYard(q.kind) && (q.pos.x - mid.x) * (q.pos.x - mid.x) + (q.pos.z - mid.z) * (q.pos.z - mid.z) < (q.radius + 23f) * (q.radius + 23f)) { yard = q; break; }
+        System.Func<Vector3, bool> weeds = p =>
+        {
+            if (yard == null) return false;
+            float dx = p.x - yard.pos.x, dz = p.z - yard.pos.z, d = Mathf.Sqrt(dx * dx + dz * dz) / Mathf.Max(1f, yard.radius);
+            return d > 0.16f && d < 1.15f && Mathf.PerlinNoise(p.x / 6.5f + 11f, p.z / 6.5f + 2f) > 0.66f - 0.24f * d && !world.RoadNear(p, 1.2f);
+        };
         if (!L.InWorld(mid, -20f) || L.InCore(mid, 10f)) { }
         else if (L.Delta)
         {
@@ -106,7 +114,7 @@ public class GroundCover : MonoBehaviour
                         else if (R() < 0.22f) put(rnd.Next(4), p, Yaw(R()), Vector3.one * (0.6f + R() * 0.5f));
                         continue;
                     }
-                    if (!world.CropGround(p)) continue;
+                    if (!world.CropGround(p)) { if (R() < 0.45f && weeds(p)) put(R() < 0.8f ? rnd.Next(4) : 5, p, Yaw(R()), Vector3.one * (0.3f + R() * 0.4f)); continue; }
                     int crop = S.FieldAt(p.x, p.z, out float edge);
                     if (SponsorWorld.NearBoard(p, 6f)) crop = WorldShape.NoField;   // nothing sown round a roadside board
                     if (edge < 0.9f) continue;
@@ -147,7 +155,7 @@ public class GroundCover : MonoBehaviour
             for (int i = 0; i < n; i++)
             {
                 Vector3 p = new Vector3(x0 + R() * ChunkSize, 0f, z0 + R() * ChunkSize);
-                if (S.Built(p.x, p.z, !world.LandFree(p)) > 0.15f) continue;   // land still for sale is open steppe, not a swept floor
+                if (S.Built(p.x, p.z, !world.LandFree(p)) > 0.15f) { if (R() < 0.6f && weeds(p)) { if (R() < 0.7f) put(4 + rnd.Next(4), p, Yaw(R()), Vector3.one * (0.35f + R() * 0.4f)); else { float s = 0.07f + R() * 0.14f; put(8 + rnd.Next(3), p, Quaternion.Euler(R() * 25f, R() * 360f, R() * 25f), new Vector3(s * 1.3f, s * 0.8f, s)); } } continue; }   // land still for sale is open steppe, not a swept floor
                 float red = S.RedSands(p.x, p.z), cliff = S.PlateauMask(p.x, p.z), wadi = S.WadiMask(p.x, p.z), basin = S.OasisBasin(p.x, p.z);
                 float patch = Mathf.PerlinNoise(p.x / 23f + 5f, p.z / 23f + 9f);   // things gather in patches
                 float grass = red > 0.5f ? (patch > 0.68f ? 0.25f : 0f) : cliff > 0.3f ? 0.06f : 0.11f + 0.75f * Mathf.Clamp01((patch - 0.46f) * 4f) + wadi * 0.35f + basin * 0.4f;
@@ -174,6 +182,9 @@ public class GroundCover : MonoBehaviour
         Instances += c.count;
         return c;
     }
+
+    private static bool EarthYard(PoiKind k) => k == PoiKind.Ferry || k == PoiKind.Island || k == PoiKind.FishLake || k == PoiKind.Station || k == PoiKind.Moulid || k == PoiKind.Ezba || k == PoiKind.BridgeCafe || k == PoiKind.BrickKiln
+        || k == PoiKind.CamelMarket || k == PoiKind.WadiDam || k == PoiKind.Marqab || k == PoiKind.Pivots || k == PoiKind.Fodder;
 
     private static Quaternion Yaw(float t) => Quaternion.Euler(0f, t * 360f, 0f);
 
