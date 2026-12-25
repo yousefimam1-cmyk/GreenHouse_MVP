@@ -11,6 +11,13 @@ public abstract class MazraaHdrpOnly : RenderPipelineAsset { }
 
 namespace UnityEngine.Rendering.HighDefinition
 {
+    // HDRP custom passes do not exist on phones: the robot's pixel spy compiles and never runs.
+    public class HdCameraShim { public Camera camera; public int actualWidth, actualHeight; }
+    public struct CustomPassContext { public HdCameraShim hdCamera; public RTHandle cameraColorBuffer; public CommandBuffer cmd; }
+    public enum CustomPassInjectionPoint { BeforePostProcess, BeforePreRefraction }
+    public abstract class CustomPass { public string name; public bool enabled = true; protected virtual void Execute(CustomPassContext ctx) { } }
+    public static class CustomPassVolume { public static void RegisterGlobalCustomPass(CustomPassInjectionPoint p, CustomPass c) { } public static void UnregisterGlobalCustomPass(CustomPassInjectionPoint p, CustomPass c) { } }
+
     [Serializable]
     public sealed class HdParam<T> : VolumeParameter<T>
     {
