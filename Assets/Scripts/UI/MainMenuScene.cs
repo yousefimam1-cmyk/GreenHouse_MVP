@@ -247,6 +247,7 @@ public class MainMenuScene : MonoBehaviour
         BrandLook.PlaceSide(sideShade, right);
         prompt.gameObject.SetActive(title); prompt.rectTransform.anchoredPosition = new Vector2(0f, narrow ? 48f : 120f);
         titleShade.gameObject.SetActive(title);
+        version.gameObject.SetActive(!(title && narrow));   // no room next to "tap to start"
         newsBg.gameObject.SetActive(false);   // calm main menu: the picture and the words, nothing else
         dlcBg.gameObject.SetActive(false);
         infoBg.gameObject.SetActive(front && s == GameMenu.FrontScreen.Multiplayer && GameMenu.MultiplayerAvailable && !narrow);
