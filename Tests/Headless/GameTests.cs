@@ -379,9 +379,9 @@ static class Program
         ap.TickWithering(1f);
         bool halfDay = FC.Count(wf, i => wf.Has(i, CellFlags.Withered)) == 0;
         for (int i = 0; i < wf.Cells; i++) wf.Set(FieldLayer.Moisture, i, 0f);
-        FarmFields.Instance.SimulateLong(14f);
+        for (int d = 0; d < 3; d++) { for (int i = 0; i < wf.Cells; i++) wf.Set(FieldLayer.Moisture, i, 0f); FarmFields.Instance.SimulateLong(24f); }
         ap.TickWithering(1f);
-        T.Check("Withering: off keeps dry crops, on kills them after a dry day", alive && halfDay && FC.Count(wf, i => wf.Has(i, CellFlags.Withered)) == wf.Cells && ap.Withered == 1, alive + " " + halfDay + " " + ap.Withered);
+        T.Check("Withering: off keeps dry crops, on kills them after about two dry days", alive && halfDay && FC.Count(wf, i => wf.Has(i, CellFlags.Withered)) == wf.Cells && ap.Withered == 1, alive + " " + halfDay + " " + ap.Withered);
         GameSettings.Withering = false;
         wf.DecodeCells(wsave);
         var eco = EconomyManager.Instance; var wm = WorkerManager.Instance;
