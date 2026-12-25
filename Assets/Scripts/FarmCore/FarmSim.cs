@@ -98,7 +98,7 @@ public static class FarmSim
             {
                 if (growth < 1f)
                 {
-                    float speed = days / Mathf.Max(0.2f, c.growDays) * env.growthSpeed * (0.05f + 0.95f * FarmAgronomy.TempFactor(t, c))
+                    float speed = days / Mathf.Max(0.2f, c.growDays) * env.growthSpeed * (0.35f + 0.65f * FarmAgronomy.TempFactor(t, c))   // out of season slow, never standing still
                                   * FarmAgronomy.SoilGrowth(f, i, c) * FarmAgronomy.WaterGrowth(m, c) * growthMul;
                     if (frost) speed *= FarmModifiers.FieldGrowth(c.id);
                     float g1 = Mathf.Min(1f, growth + speed);
