@@ -60,7 +60,7 @@ public static class SponsorSlots
     {
         var r = Active(slot);
         if (r == null) return "";
-        string n = !Loc.IsArabic ? r.nameEn : Regions.IsEgypt ? r.nameEg : r.nameSa;
+        string n = !Loc.IsArabic ? r.nameEn : Loc.Egyptian ? r.nameEg : r.nameSa;
         return string.IsNullOrEmpty(n) ? r.nameEn ?? "" : n;
     }
 

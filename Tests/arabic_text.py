@@ -20,6 +20,7 @@ def stored(root):
     def walk(o, f, key):
         if isinstance(o, dict):
             if 'en' in o and o.get('eg') and o.get('ar'): return      # a table entry with both dialects
+            if o.get('nameSa') and o.get('nameEg'): return            # three names in the file itself (sponsor_slots.json)
             for k, v in o.items():
                 if k in EG_FIELDS: continue
                 walk(v, f, k)
@@ -27,6 +28,7 @@ def stored(root):
             for v in o: walk(v, f, key)
         elif isinstance(o, str) and AR.search(o): add(o, f + ':' + key)
     for p in sorted(glob.glob(R + '/**/*.json', recursive=True)):
+        if os.path.relpath(p, R).startswith('Voices'): continue      # spoken lines: the writing must be what is heard, recorded once per map
         walk(json.load(open(p, encoding='utf-8-sig')), os.path.relpath(p, R), '')
     S = os.path.join(root, 'Assets/Scripts')
     for p in sorted(glob.glob(S + '/**/*.cs', recursive=True)):
@@ -60,7 +62,7 @@ def english_only(root):
         if isinstance(o, dict):
             for k, v in o.items():
                 if k == 'en' or (k.endswith('En') and len(k) > 2):
-                    a = 'ar' if k == 'en' else k[:-2] + 'Ar'
+                    a = 'ar' if k == 'en' else 'nameSa' if k == 'nameEn' and o.get('nameSa') and o.get('nameEg') else k[:-2] + 'Ar'
                     if v and not o.get(a) and str(v) not in keys and not (k == 'en' and o.get('eg')): bad.append(f + ': ' + k + ' "' + str(v)[:60] + '"')
                     if isinstance(v, list) and len(o.get(a) or []) != len(v): bad.append(f + ': ' + a + ' has another length')
                 walk(v, f)
