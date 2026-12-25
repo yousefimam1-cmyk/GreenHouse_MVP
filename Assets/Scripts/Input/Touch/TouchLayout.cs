@@ -238,8 +238,8 @@ public class TouchLayout
         return Other(M + i * (s + Dp(16f)), M, s, s);
     }
 
-    /// <summary>The menu column and the list of places sit on the left in both languages: there the buttons stay right.</summary>
-    private bool TopLeft => Prefs.rtl && (Mode == TouchMode.Panel || (Mode == TouchMode.Menu && Prefs.framed));
+    /// <summary>Arabic pages have their title and menu column on the right: there the buttons go left. (The list of places stays left in both languages.)</summary>
+    private bool TopLeft => Prefs.rtl && (Mode == TouchMode.Panel || Mode == TouchMode.Menu);
 
     private void CloseButton()
     {
