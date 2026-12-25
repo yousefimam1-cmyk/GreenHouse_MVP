@@ -229,7 +229,7 @@ public partial class SladePlaytest
             case "f_home":   // the last picture: up over the farm into the evening
             {
                 yield return Hour(0.4665f); yield return Wait(Core(4f, 20f, 0f), 3f); Vector3 mid = Core(6f, 20f, 0f), s = Sun(18f);
-                yield return Shoot(id, 6f, u => mid - s * (62f - Mathf.Sqrt(Mathf.Clamp01(u)) * 12f) + U(6f + Ease(Mathf.Sqrt(Mathf.Clamp01(u))) * 15f), u => mid + s * 60f + U(9f + u * 5f), 48f, 1f); break;
+                yield return Shoot(id, 6f, u => mid - s * (62f - u * 16f) + U(5f + 17f * u * (1.45f - 0.45f * u)), u => mid + s * 60f + U(9f + u * 5f), 48f, 1f); break;
             }
             // ---- storm
             case "s_flee":
@@ -246,7 +246,7 @@ public partial class SladePlaytest
                     yield return Wait(Core(-16f, 2f, 0f), 2f); yield return StormAt(215f); for (int i = 0; i < 3; i++) { var w = Actor.Spawn("Characters/character-male-a", 1.75f, true, ActorMode.Stand, G(Core(-13f, 8.5f, 0f) + wind * (17f + i * 2.4f) + Right(wind) * (3.4f - i * 2.1f), 0f)); w.enabled = false; w.Person.Wear(PersonLook.Regional(false, false, 9 + i * 5, i == 1 ? null : "worker")); w.transform.rotation = Quaternion.LookRotation(-wind + Right(wind) * (-0.30f + 0.08f * i)); props.Add(w.gameObject); w.Person.Play("run", 0f); Stroll(w, "run");  } { float t0 = Time.time; while (Time.time - t0 < 0.5f) { if (everyFrame != null) everyFrame(); yield return null; } } shake = 0.4f; yield return Shoot(id, 3.4f, u => G(Core(-13f, 8.5f, 0f) + wind * (u * 6f), 1.5f + Ease(u) * 3.2f), u => Core(-13f, 8.5f, 0f) + wind * 70f + U(13f + u * 5f), 54f, 0.05f); break;
                 }
                 Vector3 mid = Core(-150f, -150f, 0f), a, d; yield return Wait(mid, 5f); float sunTo = Mathf.DeltaAngle(Mathf.Atan2(ToSun().x, ToSun().z) * Mathf.Rad2Deg, Mathf.Atan2(-wind.x, -wind.z) * Mathf.Rad2Deg); Run(mid, 80f, 30f, sunTo, 16f, out a, out d, 3f); Put(a - Right(d) * 14f);
-                yield return StormAt(150f); var man = Actor.Spawn("Characters/character-male-a", 1.75f, true, ActorMode.Stand, Build.OnGround(a)); man.enabled = false; man.Person.Wear(PersonLook.Regional(false, false, 4, null)); man.transform.rotation = Quaternion.LookRotation(d); props.Add(man.gameObject); man.Person.Play("run", 0f); float v = Mathf.Max(3.2f, man.Person.GroundSpeed("run")); man.Person.Pace(v);
+                yield return StormAt(150f); var man = Actor.Spawn("Characters/character-male-a", 1.75f, true, ActorMode.Stand, Build.OnGround(a)); man.enabled = false; man.Person.Wear(PersonLook.Regional(false, false, 9, "worker")); man.transform.rotation = Quaternion.LookRotation(d); props.Add(man.gameObject); man.Person.Play("run", 0f); float v = Mathf.Max(3.2f, man.Person.GroundSpeed("run")); man.Person.Pace(v);
                 everyFrame = () => { if (man != null) man.transform.position = Build.OnGround(man.transform.position + d * v * Time.deltaTime); }; yield return StormAt2(95f); var t = man.transform; shake = 0.8f;
                 yield return Shoot(id, 3.4f, u => G(t.position + d * (5.6f - u * 2.2f) + Right(d) * (1.5f - u * 0.5f), 1.0f + u * 0.2f), u => t.position + U(1.25f + (1f - u) * 0.6f), 44f, 0.05f); break;
             }
