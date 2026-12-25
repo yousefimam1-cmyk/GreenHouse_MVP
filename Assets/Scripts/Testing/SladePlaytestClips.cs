@@ -21,7 +21,7 @@ public partial class SladePlaytest
     private IEnumerator Clip(string name, float gameSeconds, IEnumerator action)
     {
         string file = Path.Combine(dir, "clip_" + name + ".mp4");
-        var p = new ProcessStartInfo("ffmpeg", string.Format("-loglevel error -y -f rawvideo -pix_fmt rgb24 -video_size {0}x{1} -framerate {2} -i - -vf vflip -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p \"{3}\"", Screen.width, Screen.height, ClipFps, file))
+        var p = new ProcessStartInfo("ffmpeg", string.Format("-loglevel error -y -f rawvideo -pix_fmt rgb24 -video_size {0}x{1} -framerate {2} -i - -vf vflip -c:v libx264 -preset veryfast -crf {4} -pix_fmt yuv420p \"{3}\"", Screen.width, Screen.height, ClipFps, file, clipCrf))
             { UseShellExecute = false, RedirectStandardInput = true };
         enc = Process.Start(p);
         track = new StreamWriter(Path.Combine(dir, "clip_" + name + ".csv")); track.WriteLine("frame,t,cx,cy,cz,yaw,pitch,bx,by,bz");
