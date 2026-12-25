@@ -196,6 +196,32 @@ public static class GroundLook
         data.SetAlphamaps(x0, z0, a);
     }
 
+    /// <summary>
+    /// Soften a splat map in place (3 x 3 box blur, clamped at the borders). Layer weights that change from one texel to the
+    /// next show as stairs on the ground (a texel is several metres); blurred, the layers meet in a soft band.
+    /// </summary>
+    public static void Soften(float[,,] a, int passes = 2)
+    {
+        int h = a.GetLength(0), w = a.GetLength(1), n = a.GetLength(2);
+        var t = new float[h, w];
+        for (int p = 0; p < passes; p++)
+            for (int l = 0; l < n; l++)
+            {
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        float s = 0f;
+                        for (int dy = -1; dy <= 1; dy++)
+                        {
+                            int yy = y + dy < 0 ? 0 : y + dy >= h ? h - 1 : y + dy;
+                            for (int dx = -1; dx <= 1; dx++) { int xx = x + dx < 0 ? 0 : x + dx >= w ? w - 1 : x + dx; s += a[yy, xx, l]; }
+                        }
+                        t[y, x] = s / 9f;
+                    }
+                for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) a[y, x, l] = t[y, x];
+            }
+    }
+
     /// <summary>Terrain height under a point (false when no terrain is there).</summary>
     public static bool HeightAt(Vector3 p, out float y)
     {

@@ -43,7 +43,7 @@ public class HdrpLook : MonoBehaviour
     /// <summary>Hard range of the exposure (EV100) whatever the sun: covers the legacy 1-lux scale and a physical 100 000 lux sun.</summary>
     public const float MinExposureEV = -8f, MaxExposureEV = 16f;
     /// <summary>Indirect diffuse (sky ambient) multiplier at clear noon and at night.</summary>
-    public const float AmbientDay = 1f, AmbientNight = 1.1f;   // 1.25 turned the whole frame white at full sun on the software renderer: keep 1
+    public const float AmbientDay = 1.15f, AmbientNight = 1.2f;   // 1.25 turned the whole frame white at full sun on the software renderer: keep 1
 
     /// <summary>The scene sun's intensity at clear noon (DayNightCycle / WorldClock record it): 1 on the legacy scale, ~100000 lux physical.</summary>
     public static float SunReference { get; private set; } = 1f;
@@ -151,6 +151,9 @@ public class HdrpLook : MonoBehaviour
         clouds.cloudPreset = VolumetricClouds.CloudPresets.Sparse;
         clouds.densityMultiplier.overrideState = true; clouds.shapeFactor.overrideState = true; clouds.erosionFactor.overrideState = true;
         clouds.shapeScale.overrideState = true; clouds.erosionScale.overrideState = true;
+        // white by day: more sun on them, less of the (ground-brown) ambient from below; fewer and thinner
+        clouds.sunLightDimmer.Override(2.2f); clouds.ambientLightProbeDimmer.Override(0.6f);
+        clouds.densityMultiplier.Override(0.3f);
 
         fog = profile.Add<Fog>(true);
         fog.enabled.Override(true);
@@ -230,6 +233,8 @@ public class HdrpLook : MonoBehaviour
 
     /// <summary>Times the ambient guard had to act (tests, diagnostics).</summary>
     public int AmbientHeals { get; private set; }
+    /// <summary>Times the ambient probe read zero under a bright sky (diagnostics).</summary>
+    public int AmbientDead { get; private set; }
     private int reEnableIn, guardQuiet, lowHeals, bakedChecks;
     /// <summary>Frames the guard waits after a repair before it looks again (HDRP needs a few frames to make the new probe; without
     /// the wait the guard re-registered the volume up to 27 times in the first second after loading).</summary>
@@ -257,7 +262,7 @@ public class HdrpLook : MonoBehaviour
         // under a bright sky means HDRP has not written its own yet: re-register too, a few times at most.
         bool dead = l0 < sky * 0.02f && sky > 0.01f;
         if (!dead) lowHeals = 0;
-        if (dead && lowHeals < 3) { lowHeals++; Environment.enabled = false; reEnableIn = 2; return; }
+        if (dead && lowHeals < 3) { lowHeals++; AmbientDead++; }   // counted only: switching the volume off here showed HDRP's defaults for 2 frames (a suspect for the single black frames)
         if (!AmbientIsBroken(l0, sky)) return;
         Environment.enabled = false; reEnableIn = 2; AmbientHeals++;
         Debug.LogWarning("[HdrpLook] ambient probe " + l0.ToString("F1") + " for a sky of " + sky.ToString("F2") + ": environment volume re-registered (" + AmbientHeals + ")");

@@ -30,7 +30,7 @@ namespace UnityEngine.Rendering.HighDefinition
     public class VisualEnvironment : VolumeComponent { public VolumeParameter<int> skyType, cloudType; public VolumeParameter<SkyAmbientMode> skyAmbientMode; }
     public class GradientSky : VolumeComponent { public VolumeParameter<Color> top, middle, bottom; public VolumeParameter<float> gradientDiffusion, multiplier, exposure; }
     public class PhysicallyBasedSky : VolumeComponent { }
-    public class VolumetricClouds : VolumeComponent { public enum CloudPresets { Sparse, Cloudy, Overcast, Stormy, Custom } public CloudPresets cloudPreset; public VolumeParameter<float> ambientLightProbeDimmer = new VolumeParameter<float>(); public VolumeParameter<float> densityMultiplier, shapeFactor, erosionFactor, shapeScale, erosionScale; public VolumeParameter<bool> enable; }
+    public class VolumetricClouds : VolumeComponent { public enum CloudPresets { Sparse, Cloudy, Overcast, Stormy, Custom } public CloudPresets cloudPreset; public VolumeParameter<float> ambientLightProbeDimmer = new VolumeParameter<float>(); public VolumeParameter<float> sunLightDimmer = new VolumeParameter<float>(); public VolumeParameter<float> densityMultiplier, shapeFactor, erosionFactor, shapeScale, erosionScale; public VolumeParameter<bool> enable; }
     public class Fog : VolumeComponent
     {
         public VolumeParameter<bool> enabled, enableVolumetricFog; public VolumeParameter<float> meanFreePath, baseHeight, maximumHeight;

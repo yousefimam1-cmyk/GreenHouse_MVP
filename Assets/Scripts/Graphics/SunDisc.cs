@@ -1,0 +1,45 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+
+/// <summary>
+/// The sun (and moon) as a soft bright disc in the sky. The gradient sky has no sun of its own, so the day had no light
+/// source to look at. A procedural SRP lens flare element (a circle, no texture) on the one sun / moon light: it sits at the
+/// light's direction, is hidden behind hills and buildings, and is not washed out by the haze. DayNightCycle sets its
+/// strength (0 while the light changes sides at the horizon).
+/// </summary>
+public static class SunDisc
+{
+    private static LensFlareComponentSRP flare;
+    private static LensFlareDataSRP data;
+    /// <summary>Disc strength now (tests).</summary>
+    public static float Strength { get; private set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() { flare = null; data = null; Strength = 0f; }
+
+    /// <summary>Attach to the sun light (once per light) and set the strength: about 1 for the noon sun, 0.35 for the moon.</summary>
+    public static void Set(Light sun, float strength)
+    {
+        Strength = strength;
+        if (sun == null || !Rp.IsHdrp) return;
+        if (flare == null || flare.gameObject != sun.gameObject)
+        {
+            flare = sun.GetComponent<LensFlareComponentSRP>();
+            if (flare == null) flare = sun.gameObject.AddComponent<LensFlareComponentSRP>();
+            if (data == null)
+            {
+                data = ScriptableObject.CreateInstance<LensFlareDataSRP>();
+                data.name = "Mazraa sun disc (runtime)";
+                var core = new LensFlareDataElementSRP { flareType = SRPLensFlareType.Circle, localIntensity = 1f, uniformScale = 0.55f, fallOff = 0.25f, edgeOffset = 0.05f, count = 1, modulateByLightColor = true, tint = Color.white };
+                var glow = new LensFlareDataElementSRP { flareType = SRPLensFlareType.Circle, localIntensity = 0.12f, uniformScale = 3.2f, fallOff = 2.5f, edgeOffset = 0.9f, count = 1, modulateByLightColor = true, tint = Color.white };
+                data.elements = new[] { core, glow };
+            }
+            flare.lensFlareData = data;
+            flare.useOcclusion = true;
+            flare.allowOffScreen = false;
+            flare.scale = 1f;
+        }
+        flare.intensity = Mathf.Max(0f, strength);
+        flare.enabled = strength > 0.01f;
+    }
+}

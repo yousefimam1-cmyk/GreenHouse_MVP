@@ -30,6 +30,7 @@ public class WorldLamps : MonoBehaviour
     {
         var w = OpenWorld.Instance; var cam = FoliageGrass.ViewCamera();
         level = Night(TownLife.Hour);
+        if (DayNightCycle.Instance != null && !DayNightCycle.Instance.IsNight) level = 0f;   // the sun is up: no lamps (they glowed along the road at noon when the town clock had not started)
         if (w == null || !w.IsBuilt || cam == null || level <= 0.01f) { if (Lit > 0) { foreach (var l in lights) if (l != null) l.enabled = false; Lit = 0; } return; }
         if ((tick -= Time.deltaTime) > 0f) return;
         tick = 0.3f;

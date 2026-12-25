@@ -102,11 +102,11 @@ public static class LookLibrary
     {
         switch (m)
         {
-            case LookMat.Sand: return new Color(0.66f, 0.52f, 0.42f);
+            case LookMat.Sand: return new Color(0.77f, 0.65f, 0.49f);
             case LookMat.Gravel: return new Color(0.72f, 0.54f, 0.38f);
             case LookMat.Rock: return new Color(0.73f, 0.62f, 0.46f);
-            case LookMat.Soil: return new Color(0.31f, 0.26f, 0.21f);
-            case LookMat.Grass: return new Color(0.35f, 0.43f, 0.24f);
+            case LookMat.Soil: return new Color(0.38f, 0.28f, 0.2f);
+            case LookMat.Grass: return new Color(0.45f, 0.56f, 0.28f);
             case LookMat.Tilled: return new Color(0.43f, 0.3f, 0.21f);
             case LookMat.MudBrick: return new Color(0.62f, 0.49f, 0.35f);
             case LookMat.Plaster: return new Color(0.88f, 0.86f, 0.82f);

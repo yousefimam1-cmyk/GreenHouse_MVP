@@ -62,6 +62,10 @@ namespace UnityEngine.InputSystem
 namespace UnityEngine.Rendering
 {
     public class VolumeParameter<T> { public bool overrideState; public T value; public void Override(T v) { value = v; } }
+    public enum SRPLensFlareType { Image, Circle, Polygon }
+    public class LensFlareDataElementSRP { public SRPLensFlareType flareType; public float localIntensity, uniformScale, fallOff, edgeOffset; public int count; public bool modulateByLightColor; public Color tint; }
+    public class LensFlareDataSRP : ScriptableObject { public LensFlareDataElementSRP[] elements; }
+    public class LensFlareComponentSRP : MonoBehaviour { public LensFlareDataSRP lensFlareData; public bool useOcclusion, allowOffScreen; public float scale, intensity; }
     public class VolumeComponent : ScriptableObject { public bool active = true; }
     public class VolumeProfile : ScriptableObject
     {

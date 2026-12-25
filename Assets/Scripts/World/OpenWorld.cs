@@ -225,7 +225,7 @@ public partial class OpenWorld : MonoBehaviour
             var same = Shape.Delta ? GroundLook.Layer(i == 1 ? LookMat.Soil : LookMat.Grass) : GroundLook.Layer(i == 1 ? LookMat.Rock : i == 2 ? LookMat.Gravel : LookMat.Sand);
             if (same != null)
             {
-                Vector4? tint = !Shape.Delta && i == 3 ? new Vector4(1f, 0.62f, 0.44f, 1f) : Shape.Delta && i == 2 ? new Vector4(1f, 0.92f, 0.55f, 1f) : (Vector4?)null;
+                Vector4? tint = !Shape.Delta && i == 3 ? new Vector4(1f, 0.8f, 0.6f, 1f) : Shape.Delta && i == 2 ? new Vector4(1f, 0.92f, 0.55f, 1f) : (Vector4?)null;
                 if (tint.HasValue)
                 {   // the same texture in another colour: red sands, ripening fields
                     same = new TerrainLayer { name = same.name + " tinted " + i, diffuseTexture = same.diffuseTexture, normalMapTexture = same.normalMapTexture, maskMapTexture = same.maskMapTexture, normalScale = same.normalScale,
@@ -297,6 +297,7 @@ public partial class OpenWorld : MonoBehaviour
                 for (int k = 0; k < wt.Length; k++) al[az, ax, k] = wt[k];
             }
         });
+        if (!Shape.Delta) GroundLook.Soften(al, 1);   // Najd: sand, rock, gravel and red dunes meet in a soft band, not in texel stairs (the Delta keeps its sharp field strips)
         td.SetAlphamaps(0, 0, al);
         owned.Add(td);
         var go = Terrain.CreateTerrainGameObject(td);
