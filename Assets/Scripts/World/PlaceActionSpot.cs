@@ -36,7 +36,16 @@ public class PlaceActionSpot : Interactable
     }
 
     /// <summary>What it costs (or pays, below 0) on this map.</summary>
-    public int Money => Def.action == "buy_camel" ? Prices.Int("animal.camel", 16500) : Def.action == "buy_offshoots" ? Prices.Int("tree.palm_sukkari", 220) : Def.money > 0 ? Prices.Cost(Def.money) : Prices.Reward(Def.money);
+    public int Money => CostOf(Def);
+    public static int CostOf(PlaceAction a)
+    {
+        if (a.what == PlaceAction.Do.Animal) return Prices.Int("animal." + a.good, a.money);
+        // goods, feed and seed sold on the spot: a little dearer than the farm gate, so selling them again never pays
+        if (a.what == PlaceAction.Do.Buy && !string.IsNullOrEmpty(a.good)) return Mathf.Max(1, Prices.Nice(Prices.Of("good." + a.good, 10f) * a.amount * 1.4f));
+        if (a.what == PlaceAction.Do.Feed) return Prices.Nice(Prices.Of("feed", 66f) * a.amount / 10f * 1.1f);
+        if (a.what == PlaceAction.Do.Seeds) return Prices.Nice(Prices.Of("seed." + a.good, 100f) * a.amount * 1.1f);
+        return a.money > 0 ? Prices.Cost(a.money) : Prices.Reward(a.money);
+    }
 
     private static float Hour => WorldClock.Instance != null ? (6f + WorldClock.Instance.DayProgress * 24f) % 24f : 12f;
     private string DayKey => "mazraa.world.use." + Def.place + "." + Def.action;

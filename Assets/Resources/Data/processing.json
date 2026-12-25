@@ -11,7 +11,7 @@
     { "id": "proc_mill", "nameEn": "Flour mill", "nameAr": "مطحنة دقيق", "price": 7000, "seconds": 50, "dailyCost": 35, "inputCapacity": 4000, "outputCapacity": 4000, "r": 0.78, "g": 0.66, "b": 0.48,
       "recipes": [ { "inputs": ["wheat"], "inputAmount": 200, "output": "flour", "outputAmount": 160 } ] },
     { "id": "proc_juice", "nameEn": "Juice press", "nameAr": "معصرة عصير", "price": 6000, "seconds": 45, "dailyCost": 30, "inputCapacity": 800, "outputCapacity": 800, "r": 0.95, "g": 0.68, "b": 0.3,
-      "recipes": [ { "inputs": ["watermelon", "grapes", "pomegranate", "orange", "citrus", "lemons", "mango", "guava", "figs", "apple", "strawberry", "fruit"], "inputAmount": 40, "output": "juice", "outputAmount": 24 } ] },
+      "recipes": [ { "inputs": ["watermelon", "grapes", "pomegranate", "orange", "citrus", "lemons", "mango", "guava", "figs", "apple", "strawberry", "fruit"], "inputAmount": 40, "output": "juice", "outputAmount": 20 } ] },
     { "id": "proc_olive", "nameEn": "Olive press", "nameAr": "معصرة زيتون", "price": 8000, "seconds": 60, "dailyCost": 45, "inputCapacity": 800, "outputCapacity": 800, "r": 0.62, "g": 0.66, "b": 0.42,
       "recipes": [ { "inputs": ["olives"], "inputAmount": 80, "output": "olive_oil", "outputAmount": 16 } ] },
     { "id": "proc_tomato", "nameEn": "Tomato paste plant", "nameAr": "مصنع صلصة الطماطم", "price": 7000, "seconds": 55, "dailyCost": 40, "inputCapacity": 2000, "outputCapacity": 2000, "r": 0.86, "g": 0.42, "b": 0.36,

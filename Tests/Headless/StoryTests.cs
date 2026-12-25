@@ -154,11 +154,11 @@ static class StoryTests
         FakeEngine.Run(1f, 0.25f); S.Things[0].GetComponent<CozyProp>().Interact(); bool open = S.Talking; S.Panel.Close(); FakeEngine.Run(0.4f, 0.2f);
         T.Check("Closing a talk leaves it to do", open && !S.Talking && S.StepIndex == 0);
         T.Check("Story page in the campaign menu", CampaignManager.Instance.Overview().Contains("1/4"));
-        int money = Eco.Money; T.Check("A hidden place pays once", Found("najd_meteor") && !S.OnSecret("najd_meteor") && !S.OnSecret("delta_sakia") && Eco.Money == money + 4000);
+        int money = Eco.Money; T.Check("A hidden place pays once", Found("najd_meteor") && !S.OnSecret("najd_meteor") && !S.OnSecret("delta_sakia") && Eco.Money == money + Prices.Reward(4000));
         int far = S.Glint(); GameEvents.RaiseCustom("use_marqab_climb_tower", 1f); bool lit = S.Glints.Count == far; FakeEngine.Run(61f, 0.5f);
         T.Check("From the tower the hidden places glint for a minute (as far as this map reaches)", lit && far <= 3 && S.Glints.Count == 0, far + "");
         float load = Eco.TruckCapacity; Found("najd_truck_wreck"); Found("najd_old_well");
-        T.Check("Hidden places give abilities: a bigger load, water by hand on restriction days", Mathf.Abs(Eco.TruckCapacity - load - 30f) < 0.01f && StoryManager.Skill("handwater"));
+        T.Check("Hidden places give abilities: a bigger load, water by hand on restriction days", Mathf.Abs(Eco.TruckCapacity - load - 300f) < 0.01f && StoryManager.Skill("handwater"));
         for (int d = 0; d < 6; d++) { var plan = DaySummary.Plan(); T.Check("Day card: three different things for today (" + d + ")", plan.Count == 3 && plan.Distinct().Count() == 3, string.Join(" / ", plan)); T.SetProp(Clock, "DayProgress", 0.55f); SleepSystem.Instance.TrySleep(); FakeEngine.Run(1.5f, 0.5f); }
         GameMenu.Instance.StartCareer("nile_delta", Career.Start.NewFarmer, Career.Economy.Normal); FakeEngine.Run(3f, 0.5f);
         T.Check("A new farm on the other map starts its own story", S.File.region == "nile_delta" && S.Done == 0 && SaveData.GetString("mazraa.story.props", "") == "" && SaveData.GetInt("mazraa.story.price", 0) == 0);
@@ -286,7 +286,7 @@ static class FazaTests
         // a ripe field, nobody else working
         var f = FF.Fields[0]; for (int i = 0; i < f.Cells; i++) { f.ground[i] = (byte)Ground.Sown; f.crop[i] = FcData.CropIndex("wheat"); f.Set(FieldLayer.Growth, i, 1f); f.Set(FieldLayer.Yield, i, 1f); f.Set(FieldLayer.Moisture, i, 0.8f); f.SetFlag(i, CellFlags.Withered, false); }
         int guests = FarmLevel.Instance != null && FarmLevel.Instance.Level >= 9 ? 6 : 3; int m0 = Eco.Money;
-        T.Check("Faz'a " + region + ": called, coffee and bread are paid, once", F.Call("harvest") && !F.Call("harvest") && F.Coming.Count == guests && m0 - Eco.Money == guests * 40, F.Coming.Count + " " + (m0 - Eco.Money));
+        T.Check("Faz'a " + region + ": called, coffee and bread are paid, once", F.Call("harvest") && !F.Call("harvest") && F.Coming.Count == guests && m0 - Eco.Money == Prices.Cost(guests * 40), F.Coming.Count + " " + (m0 - Eco.Money));
         At(11, 0.03f); FakeEngine.Run(1f, 0.25f); T.Check("Faz'a: nobody before 07:00", F.People.Count == 0);
         T.SetProp(Clock, "DayProgress", 0.0425f); FakeEngine.Run(0.5f, 0.25f); T.Check("Faz'a " + region + ": they are there at 07:00", F.People.Count == guests && F.People.All(p => p != null));
         m0 = Eco.Money; int ripe0 = Ripe(f); FakeEngine.Run(60f, 0.5f);

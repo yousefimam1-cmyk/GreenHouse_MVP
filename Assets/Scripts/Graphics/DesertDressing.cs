@@ -559,8 +559,9 @@ public class DesertDressing : MonoBehaviour
             Vector3 p = new Vector3(mapMin.x + 12f + (float)rnd.NextDouble() * (size.x - 24f), 0f, mapMin.z + 12f + (float)rnd.NextDouble() * (size.z - 24f));
             if (DistanceToFarm(p) < 16f) continue;
             if (!Free(p, 3.2f)) continue;
-            var kind = delta ? TreeSpecies.Pick(Habitat.DeltaField, rnd.NextDouble()) : rnd.NextDouble() < 0.3 ? TreeSpecies.Pick(Habitat.NajdRow, rnd.NextDouble()) : TreeSpecies.Pick(Habitat.NajdWadi, rnd.NextDouble());
+            var kind = delta ? TreeSpecies.Pick(rnd.NextDouble() < 0.6 ? Habitat.DeltaCanal : Habitat.DeltaField, rnd.NextDouble()) : rnd.NextDouble() < 0.3 ? TreeSpecies.Pick(Habitat.NajdRow, rnd.NextDouble()) : TreeSpecies.Pick(Habitat.NajdWadi, rnd.NextDouble());
             if (kind == TreeType.Shrub) kind = TreeType.Acacia;
+            if (delta && kind != TreeType.DatePalm && kind != TreeType.Sidr) Eucalyptus++;   // the canal trees: red gum, casuarina, willow, mulberry
             DesertProps.Species(root, OnGround(p), rnd, kind);
             Mark(p); Trees++;
         }

@@ -327,7 +327,7 @@ public static class FieldJobs
 /// </summary>
 public static class FieldLeases
 {
-    public const float MachineStart = 0.03f, MachineDay = 0.012f;
+    public const float MachineStart = 0.03f, MachineDay = 0.013f;
     private const string P = "mazraa.fc.lease.";
     private static readonly Dictionary<Implement, bool> machines = new Dictionary<Implement, bool>();
     private static readonly Dictionary<string, int> land = new Dictionary<string, int>();   // "region.parcel" -> last day
