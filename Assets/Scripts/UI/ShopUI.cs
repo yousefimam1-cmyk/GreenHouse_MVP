@@ -231,12 +231,12 @@ public class ShopUI : MonoBehaviour
     {
         if (!IsOpen || Time.timeScale == 0f) return;
         if (Time.frameCount == openedFrame) return;
-        var pad = Gamepad.current; var kb = Keyboard.current;
+        var pad = Gamepad.current;
         bool padConfirm = pad != null && pad.buttonSouth.wasPressedThisFrame;
         // Esc / Tab / B go back; E too (on a gamepad A buys instead)
         if (MenuNav.BackOrTab() || (GameInput.Pressed(GameAction.Interact) && !padConfirm)) { Back(); return; }
         if (UndoPressed()) { Undo(); return; }
-        int turn = MenuNav.PageNext() || (kb != null && kb.pageDownKey != null && kb.pageDownKey.wasPressedThisFrame) ? 1 : MenuNav.PagePrev() || (kb != null && kb.pageUpKey != null && kb.pageUpKey.wasPressedThisFrame) ? -1 : 0;
+        int turn = MenuNav.PageTurn();
         int v = MenuNav.Vertical(), h = MenuNav.Horizontal() * (Loc.IsArabic ? -1 : 1), digit = MenuNav.Digit();   // Arabic: the first card is on the right
         if (Choosing)
         {

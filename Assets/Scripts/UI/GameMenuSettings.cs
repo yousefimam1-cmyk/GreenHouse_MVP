@@ -44,12 +44,7 @@ public partial class GameMenu
     }
 
     /// <summary>LB / Page Up = -1, RB / Page Down = +1, else 0 (settings tabs, the Join page's +-10).</summary>
-    private static int PageInput()
-    {
-        var kb = Keyboard.current;
-        return MenuNav.PageNext() || (kb != null && kb.pageDownKey != null && kb.pageDownKey.wasPressedThisFrame) ? 1
-             : MenuNav.PagePrev() || (kb != null && kb.pageUpKey != null && kb.pageUpKey.wasPressedThisFrame) ? -1 : 0;
-    }
+    private static int PageInput() => MenuNav.PageTurn();
 
     /// <summary>LB / RB (Page Up / Page Down) turn the settings pages. Returns true when handled.</summary>
     private bool SettingsTabInput()

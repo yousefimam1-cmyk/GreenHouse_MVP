@@ -77,7 +77,7 @@ public class Minimap : MonoBehaviour
 
     private static readonly Color Sand = new Color(0.78f, 0.68f, 0.5f);
 
-    private void Awake() => Instance = this;
+    private void Awake() => Instance = this; PictureWanted = false;
     private void OnDestroy()
     {
         if (Instance == this) Instance = null;
