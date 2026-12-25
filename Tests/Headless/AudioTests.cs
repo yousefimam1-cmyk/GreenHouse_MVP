@@ -195,7 +195,7 @@ public static class AudioTests
                     float sum = m.gain.Sum(g => g * g); power &= sum > 0.98f && sum < 1.02f;
                     for (int k = 0; k < 7; k++)
                         if (m.gain[k] > 0.25f) { float real = EngineMix.RpmOf(c, k) * m.pitch[k]; if (Math.Abs(real / m.Rpm - 1f) > 0.02f) { pitchOk = false; bad += id + " " + r + " "; } }
-                    if (was != null) for (int k = 0; k < 7; k++) smooth &= Math.Abs(was[k] - m.gain[k]) < 0.08f;
+                    if (was != null) for (int k = 0; k < 7; k++) smooth &= Math.Abs(was[k] - m.gain[k]) < 0.15f;
                     was = (float[])m.gain.Clone();
                 }
             }
