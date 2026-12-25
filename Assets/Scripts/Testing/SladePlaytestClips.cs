@@ -29,7 +29,7 @@ public partial class SladePlaytest
         var act = action != null ? StartCoroutine(action) : null;
         float r0 = Time.realtimeSinceStartup; int n = 0, want = Mathf.RoundToInt(gameSeconds * ClipFps);
         var eof = new WaitForEndOfFrame();
-        while (n < want && Time.realtimeSinceStartup - r0 < 1700f)
+        while (n < want && Time.realtimeSinceStartup - r0 < 6000f)
         {
             yield return eof;
             if (Time.timeScale == 0f) continue;       // a menu or film stops game time

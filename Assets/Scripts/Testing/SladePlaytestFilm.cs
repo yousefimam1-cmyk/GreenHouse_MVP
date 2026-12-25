@@ -22,11 +22,11 @@ public partial class SladePlaytest
     private IEnumerator FilmBody(string s)
     {
         stillsOnly = Array.IndexOf(Environment.GetCommandLineArgs(), "-mazraa-stills") >= 0; clipCrf = 12;
-        bool delta = s.StartsWith("film_delta"); if (delta) Dlc.Provider = id => true;
+        bool one = s.StartsWith("shot_"), delta = s.StartsWith("film_delta") || s.StartsWith("shot_d_");   // shot_<id> films one shot: a machine each if (delta) Dlc.Provider = id => true;
         yield return ToMainMenu(false); yield return NewFarm(delta ? "nile_delta" : "najd", false); yield return Step("first_day_card", 120f, CardBody());
         if (s == "film_ui") { yield return Step("menus", 900f, UiFilm()); yield break; }
         yield return Step("rig", 60f, RigBody()); string only = Arg("-mazraa-only");
-        foreach (string shot in Films[s].Split(' ')) { string id = shot; if (only != null && Array.IndexOf(only.Split('.'), id) < 0) continue; yield return Step("shot_" + id, 3000f, Film2(id)); everyFrame = null; shake = 0f; yield return Step("clear_" + id, 90f, Strike2()); }
+        foreach (string shot in (one ? s.Substring(5) : Films[s]).Split(' ')) { string id = shot; if (only != null && Array.IndexOf(only.Split('.'), id) < 0) continue; yield return Step("shot_" + id, 7000f, Film2(id)); everyFrame = null; shake = 0f; yield return Step("clear_" + id, 90f, Strike2()); }
     }
     private static string Arg(string key) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, key); return i >= 0 && i + 1 < a.Length ? a[i + 1] : null; }
     private IEnumerator Strike2()
