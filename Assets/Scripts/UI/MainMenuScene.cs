@@ -352,7 +352,7 @@ public class MainMenuScene : MonoBehaviour
     {
         var sb = new StringBuilder(512);
         sb.Append("<size=115%><b><color=#F5F2EB>").Append(Loc.T("News and tips")).Append("</color></b></size>\n\n");
-        sb.Append("<color=#F2A93B><b>").Append(Loc.T("Tip")).Append("</b></color>  ").Append(Loc.T(LoadingScreen.Tips[((tip % LoadingScreen.Tips.Length) + LoadingScreen.Tips.Length) % LoadingScreen.Tips.Length])).Append("\n\n");
+        sb.Append("<color=#F2A93B><b>").Append(Loc.T("Tip")).Append("</b></color>\n").Append(Loc.T(LoadingScreen.Tips[((tip % LoadingScreen.Tips.Length) + LoadingScreen.Tips.Length) % LoadingScreen.Tips.Length])).Append("\n\n");
         sb.Append("<color=#F2A93B><b>").Append(Loc.T("Last played")).Append("</b></color>\n");
         int slot = SaveSlots.ActiveSlot;
         SaveSlots.Summary s;

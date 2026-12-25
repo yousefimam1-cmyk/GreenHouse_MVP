@@ -214,6 +214,10 @@ def _():
         for m in re.finditer(r'Build\.Label\([^"\n]*"([^"]+)"', s): used.add(m.group(1))
         for m in re.finditer(r'Loc\.T\(\w+ \? "([^"]+)" : "([^"]+)"\)', s): used.update(m.groups())
         for m in re.finditer(r'Loc\.Raw\(\w+ \? "([^"]+)" : "([^"]+)"\)', s): used.update(m.groups())
+        # every wrapper of the language table (UiText.T, FcText.R, FinText.R ...), also with a choice inside
+        for m in re.finditer(r'\b(?:\w*Text|Loc)\.(?:T|R|Raw)\(([^()]*(?:\([^()]*\)[^()]*)*)\)', s):
+            for l in re.finditer(r'(==\s*|!=\s*|\+\s*|\[|\(\s*)?"((?:[^"\\]|\\.)*)"(\s*\+)?', m.group(1)):
+                if not l.group(1) and not l.group(3) and re.search('[A-Za-z]{2}', l.group(2)): used.add(l.group(2))
     # strings chosen through variables
     used.update(['Fully upgraded', 'The pen is full for this animal', 'Not enough money', 'Gold', 'Silver', 'Bronze',
                  'Spring', 'Summer', 'Autumn', 'Winter', 'Sunny', 'Cloudy', 'Rain', 'Heatwave', 'Plow', 'Seeder', 'Harvester',

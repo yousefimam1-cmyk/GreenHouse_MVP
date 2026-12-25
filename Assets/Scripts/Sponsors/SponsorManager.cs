@@ -73,7 +73,8 @@ public class SponsorManager : MonoBehaviour
         {
             id = id,
             category = "Sponsors",
-            name = () => { var m = Instance; var pr = m != null ? m.Products.Find(x => x.id == id) : null; return ProductName(pr) + (m != null && pr != null ? " - " + m.BrandName(pr.brand) : ""); },
+            name = () => { var m = Instance; var pr = m != null ? m.Products.Find(x => x.id == id) : null; return ProductName(pr); },
+            info = () => { var m = Instance; var pr = m != null ? m.Products.Find(x => x.id == id) : null; return pr != null ? m.BrandName(pr.brand) : ""; },
             detail = () => Instance != null ? Instance.Detail(id) : "",
             price = () => Instance != null ? Instance.PriceOf(id) : -1,
             blockReason = () => Instance != null && Instance.Owns(id) && Instance.IsEquipment(id) ? "Already owned" : null,

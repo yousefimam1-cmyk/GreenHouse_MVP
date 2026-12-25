@@ -99,22 +99,32 @@ static class ArabicTests
         Loc.SetDialect(dialect); Loc.SetLanguage(was);
     }
 
-    public static void Run()
+    static void Farm(string region)
     {
-        Program.RebuildWorld(() => SaveData.SetInt("mazraa.language", 1));
+        Program.RebuildWorld(() => { SaveData.SetInt("mazraa.language", 1); Dlc.Provider = id => true; SaveData.SetString((string)typeof(Regions).GetField("Key", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public).GetValue(null), region); });
         FakeEngine.Run(3f);
         for (int i = 0; i < 400 && LoadingScreen.Visible; i++) FakeEngine.Tick(0.1f);
         var intro = UnityEngine.Object.FindAnyObjectByType<StoryIntro>();
         if (intro != null) typeof(StoryIntro).GetMethod("Close", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(intro, null);
+        EconomyManager.Instance.AddMoney(5000); EconomyManager.Instance.AddGood("tomato", 40f);
+    }
+
+    public static void Run()
+    {
+        Farm("nile_delta");
+        Console.WriteLine("Arabic: every page on the Delta");
+        T.Check("The Delta speaks Egyptian by itself", Regions.IsEgypt && Loc.Voice == 2 && Loc.Raw("SAR") == "جنيه");
+        FakeEngine.Run(0.5f); Pages();
+        Farm("najd");
         int e0 = FakeEngine.Errors.Count;
         Console.WriteLine("Arabic: rules");
         Rules();
         Console.WriteLine("Arabic: every page in both dialects");
-        EconomyManager.Instance.AddMoney(5000); EconomyManager.Instance.AddGood("tomato", 40f);
         foreach (var d in new[] { ArabicDialect.Saudi, ArabicDialect.Egyptian }) { Loc.SetDialect(d); FakeEngine.Run(0.5f); Pages(); }
         LabelCost();
         if (Environment.GetEnvironmentVariable("MAZRAA_DUMP") != null) System.IO.File.WriteAllLines(Environment.GetEnvironmentVariable("MAZRAA_DUMP"), left);
         T.Check("No English left on any page (" + seen + " texts)", seen > 500 && left.Count == 0, left.Count + ": " + string.Join(" | ", left.Take(12)));
+        T.Check("Every key asked for on the pages is in the table", Loc.Missing.Count == 0, string.Join(" | ", Loc.Missing.Take(40)));
         T.Check("Arabic: no errors", FakeEngine.Errors.Count == e0, string.Join(" | ", FakeEngine.Errors.Skip(e0).Take(3)));
         Loc.SetDialect(ArabicDialect.FollowMap); Loc.SetLanguage(Language.English);
     }

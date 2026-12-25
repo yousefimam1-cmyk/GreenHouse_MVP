@@ -353,8 +353,16 @@ public static class Loc
         string text;
         if (!IsArabic) text = englishLong.TryGetValue(english, out var e) ? e : english;
         else if (Egyptian && egyptian.TryGetValue(english, out var g)) text = g;
-        else text = arabic.TryGetValue(english, out var a) ? Of(a) : english;
+        else text = arabic.TryGetValue(english, out var a) ? Of(a) : Miss(english);
         return MapCurrency(text);
+    }
+
+    /// <summary>English keys that were asked for in Arabic and are in no table (tests and the robot read this; at most 200).</summary>
+    public static readonly HashSet<string> Missing = new HashSet<string>();
+    private static string Miss(string english)
+    {
+        if (Missing.Count < 200 && !ArabicShaper.HasArabic(english) && System.Text.RegularExpressions.Regex.IsMatch(english, "[A-Za-z]{3}")) Missing.Add(english);
+        return english;
     }
 
     /// <summary>
