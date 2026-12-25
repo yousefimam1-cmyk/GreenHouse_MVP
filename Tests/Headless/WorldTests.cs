@@ -50,7 +50,7 @@ static class WorldTests
         T.Check("Roads: every place is connected to the farm (graph search)", unreachable.Count == 0 && L.Pois.Count >= 12, string.Join(",", unreachable));
         T.Check("Roads: all places within driving distance by road", L.Pois.All(p => p.kind == PoiKind.Farm || L.RoadDistance(L.Pois[L.FarmPoi].node, p.node) < L.Half * 6f));
         var farmRoad = L.Roads.First(r => r.inCore);
-        T.Check("Roads: the farm road starts at the market pad and leaves the scene terrain", Flat(farmRoad.path[0] - DeliveryZone.Market.transform.position).magnitude < 1f
+        T.Check("Roads: the farm road starts at the farm gate and leaves the scene terrain", Flat(farmRoad.path[0] - FarmPlan.Flat("gate")).magnitude < 1f
             && L.CoreDistance(farmRoad.path[farmRoad.path.Count - 1]) < 1f);
         T.Check("Roads: an asphalt ring highway with dirt tracks to farms and land", L.Roads.Count(r => r.asphalt && r.highway && r.width == WorldLayout.HighwayWidth) >= 6 && L.Roads.Any(r => !r.asphalt) && L.Ring.Count > 100);
         var ring = L.Roads.First(r => r.highway);

@@ -130,7 +130,7 @@ public static class FarmPlan
         return false;
     }
     /// <summary>Ground the plan uses: nothing wild (tree, shrub, rock, thing to gather) may stand here.</summary>
-    public static bool Reserved(Vector3 p, float r) => On && (OnWay(p, r + 0.6f) || OnApron(p, r + 0.5f) || InSlot(p, r + 1f) || (p.z < -8f && p.z > -62f && p.x > 2f && p.x < 30f));
+    public static bool Reserved(Vector3 p, float r) => On && (OnWay(p, r + 0.6f) || OnApron(p, r + 0.5f) || InSlot(p, r + 1f) || (p.z < -8f && p.z > -62f && p.x > 2f && p.x < 30f) || (Mathf.Abs(p.x - 1f) < 28.5f + r && p.z > 49f - r && p.z < 60f + r));   // sold land south of the fields; the gate wall and sheds
 
     /// <summary>The scene's own objects (greenhouses, well, player) go to their slots; the prototype's loose fences and
     /// soil strips are switched off. Runs once, before any system asks where the farm starts.</summary>
@@ -146,7 +146,6 @@ public static class FarmPlan
             var cc = player.GetComponent<CharacterController>(); if (cc != null) cc.enabled = false;
             Vector3 at = Build.OnGround(Flat("start"), 0.05f); player.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, Get("start").yaw, 0f));
             if (cc != null) cc.enabled = true;
-            foreach (var n in new[] { "PlayerFollowCamera", "MainCamera" }) { var c = GameObject.Find(n); if (c != null && c.transform.parent == null) c.transform.position = at + Vector3.up * 1.38f; }
         }
     }
     private static Transform Top(Transform t) { while (t.parent != null) t = t.parent; return t; }

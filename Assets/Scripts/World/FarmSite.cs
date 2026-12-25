@@ -48,8 +48,8 @@ public class FarmSite : MonoBehaviour
 
     private void Update()
     {
-        if (!FarmPlan.On || Time.time > settleUntil) return;
-        tick -= Time.unscaledDeltaTime; if (tick > 0f) return; tick = 0.25f;
+        if (!FarmPlan.On) return;   // things built later (a stand, a perch, a board) are settled when they appear
+        tick -= Time.unscaledDeltaTime; if (tick > 0f) return; tick = Time.time > settleUntil ? 1f : 0.25f;
         SettleNow();
     }
 

@@ -850,7 +850,7 @@ static class Program
         T.Check("Truck and tractor spawned", FarmTruck.Instance != null && Tractor.Instance != null);
         T.Check("2 FarmCore fields (10 x 14 m of 2 m cells) where the 6 old plots were", FarmFields.Instance.Fields.Count == 2 && FarmFields.Instance.Fields.All(f => f.Cells == 35));
         T.Check("Loading bay and market", DeliveryZone.LoadingBay != null && DeliveryZone.Market != null);
-        T.Check("Market is ~120 m away", Vector3.Distance(DeliveryZone.LoadingBay.transform.position, DeliveryZone.Market.transform.position) > 60f);
+        T.Check("Market is a drive away, at the lay-by outside the gate", Vector3.Distance(DeliveryZone.LoadingBay.transform.position, DeliveryZone.Market.transform.position) > 40f);
         T.Check("2 shop stalls + crate + pen", UnityEngine.Object.FindObjectsByType<ShopStall>(FindObjectsSortMode.None).Length == 2 && AnimalPen.Instance != null);
         T.Check("Starting money 500 SAR", EconomyManager.Instance.Money == 500, "" + EconomyManager.Instance.Money);
         T.Check("Starts on mission 1 (well)", MissionManager.Instance.Current?.id == "well");
@@ -2238,7 +2238,7 @@ static class CozyTests
         T.Check("Can pet again the next day", pets.Pet());
 
         // --- falcon
-        T.Check("Falcon perch near the farmhouse", pets.Perch != null && Vector3.Distance(pets.Perch.transform.position, new Vector3(0, 0, -57.4f)) < 12f);
+        T.Check("Falcon perch near the farmhouse", pets.Perch != null && Vector3.Distance(pets.Perch.transform.position, FarmPlan.On ? Build.OnGround(FarmPlan.Flat("perch")) : new Vector3(0, 0, -57.4f)) < 12f);
         T.SetProp(WorldClock.Instance, "DayProgress", 0.3f);   // no day roll (daily bills) during the flight
         int m0 = Money;
         T.Check("Fly the falcon", pets.FlyFalcon() && pets.FalconFlying);
@@ -2511,7 +2511,7 @@ static class ArtTests
         T.Check("DesertDressing built", dd != null && dd.Palms > 0 && dd.Trees > 0 && dd.Dunes == 0 && (dd.SandCells > 0 || (OpenWorld.Instance != null && OpenWorld.Instance.IsBuilt)),
             dd == null ? "null" : $"palms {dd.Palms} trees {dd.Trees} dunes {dd.Dunes} sand {dd.SandCells}");
         T.Check("Cooling pads on both greenhouses", dd.CoolingWalls == 2, "" + dd.CoolingWalls);
-        T.Check("Track from loading bay to market", dd.Track.Count >= 2 && Flat(dd.Track[0], DeliveryZone.LoadingBay.transform.position) < 1f);
+        T.Check("Track: from the gate through the yard to the fields (site plan)", dd.Track.Count >= 2 && Flat(dd.Track[0], FarmPlan.Flat("gate")) < 1f);
         T.Check("Parts merged into few meshes", dd.MergedParts > 30, "" + dd.MergedParts);
         var player = GameObject.Find("PlayerCapsule").transform;
         T.Check("Najdi farmhouse near the start", dd.HasHouse && Flat(dd.HousePosition, player.position) < 75f, dd.HousePosition.ToString());
