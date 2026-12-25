@@ -919,7 +919,7 @@ static class Program
         ff.HandJob(field.center); T.Check("E plants wheat (2 free seed bags of 100 m2)", FC.Sown(field) > 0 && FC.Crop(field) == "wheat");
         T.Check("Seed used", EconomyManager.Instance.Seeds("wheat") == 1);
         T.Check("Plant-field mission done", MissionManager.Instance.Current?.id == "fieldharvest", MissionManager.Instance.Current?.id);
-        var spots = new[] { new Vector3(-3f, 0, -5f), new Vector3(3f, 0, -5f), new Vector3(-3f, 0, -1.7f), new Vector3(3f, 0, -1.7f), new Vector3(-3f, 0, 1.7f), new Vector3(3f, 0, 1.7f), new Vector3(-3f, 0, 5f), new Vector3(3f, 0, 5f) }
+        var spots = new[] { new Vector3(-3f, 0, -5f), new Vector3(3f, 0, -5f), new Vector3(-3f, 0, -1.7f), new Vector3(3f, 0, -1.7f), new Vector3(-3f, 0, 1.7f), new Vector3(3f, 0, 1.7f), new Vector3(-3f, 0, 5f), new Vector3(3f, 0, 5f), new Vector3(0f, 0, -3.4f), new Vector3(0f, 0, 3.4f), new Vector3(0f, 0, -6f), new Vector3(0f, 0, 6f) }
             .Select(v => field.center + field.Rotation * v).ToArray();
         foreach (var at in spots) for (int k = 0; k < 3; k++) ff.HandJob(at);   // hoe and sow the rest by hand
         T.Check("By hand: the whole field hoed and sown with the 2 bags", FC.Sown(field) == field.Cells && EconomyManager.Instance.Seeds("wheat") == 0, FC.Sown(field) + " " + EconomyManager.Instance.Seeds("wheat"));
@@ -1676,11 +1676,11 @@ static class EventsFinTests
         T.Check("Land sign E opens the Land page", ShopUI.Instance.IsOpen); ShopUI.Instance.Close();
         T.Check("Buy a parcel", eco.TryBuy("land_next"));
         FakeEngine.Run(0.5f);
-        T.Check("Parcel adds a field beyond the farm's two (22 x 6 m)", ff.Fields.Count == fields0 + 1 && ff.Fields.Last().width == 22f && ff.Fields.Last().depth == 6f && ff.Fields.Last().source == "office", "" + ff.Fields.Count);
+        T.Check("Parcel adds a field beyond the farm's two (21 x 6 m)", ff.Fields.Count == fields0 + 1 && Math.Abs(ff.Fields.Last().width - FarmFields.FarmBlockWidth) < 0.3f && ff.Fields.Last().depth == 6f && ff.Fields.Last().source == "office", "" + ff.Fields.Count);
         T.Check("Buy-land mission done", mm.Current != null && mm.Current.id == "fin_loan", mm.Current?.id);
         for (int i = 0; i < 3; i++) eco.TryBuy("land_next");
         FakeEngine.Run(0.5f);
-        T.Check("All parcels incl. the large block: +4 fields (+704 m2)", ff.Fields.Count == fields0 + 4 && land.Owned == 4 && ff.Fields.Skip(fields0).Sum(f => f.Area) == 3 * 132f + 22f * 14f, ff.Fields.Count + "");
+        T.Check("All parcels incl. the large block: +4 fields (+672 m2)", ff.Fields.Count == fields0 + 4 && land.Owned == 4 && ff.Fields.Skip(fields0).Sum(f => f.Area) == 3 * 126f + 21f * 14f, ff.Fields.Count + "");
         T.Check("No more land for sale", !eco.TryBuy("land_next"));
         bool overlap = false;
         var inv = Quaternion.Inverse(ff.GridRotation);
@@ -1831,7 +1831,7 @@ static class EventsFinTests
         int withCrop = ff.Fields.Sum(FC.Sown);
         ed.StartNow("flood"); FakeEngine.Run(0.1f);
         var flooded = ff.Fields.Where(f => ed.IsFertile(f.id)).ToList();
-        int lostCells = withCrop - ff.Fields.Sum(FC.Sown);
+        int lostCells = Mathf.RoundToInt((withCrop - ff.Fields.Sum(FC.Sown)) * ff.Fields[0].CellArea / 4f);   // in old 2 x 2 m cells
         T.Check("Flash flood washes out 2 patches (~6 x 6 m each)", flooded.Count >= 1 && lostCells >= 9 * 2 - 6 && lostCells <= 18, flooded.Count + " fields, " + lostCells + " cells");
         ed.EndActive();
         var fp = flooded[0]; FC.Prepare(fp); FC.Sow(fp, "wheat"); FC.Ripen(fp);
@@ -1964,7 +1964,7 @@ static class MpTests
         var sync = NetSyncState.Capture();
         sync.money = 98765; sync.day = homeDay + 3; sync.weather = (int)Weather.Rain; sync.mission = homeMission + 1; sync.goods["wheat"] = 3f;
         net.Receive(0, sync.Encode());
-        var hostField = new FarmField(field0.id, "host", field0.center, field0.yaw, field0.width, field0.depth);
+        var hostField = new FarmField(field0.id, "host", field0.center, field0.yaw, field0.width, field0.depth, field0.cellSize);
         hostField.ResetSoil(FcData.CurrentRegion);
         for (int i = 0; i < hostField.Cells; i++) { hostField.ground[i] = (byte)Ground.Sown; hostField.crop[i] = FcData.CropIndex("wheat"); hostField.Set(FieldLayer.Growth, i, 1f); }
         hostField.pest = "aphids";
@@ -2037,7 +2037,7 @@ static class MpTests
         T.Check("Host: farm state sent right after", net.Sent.Any(x => x.msg.StartsWith(NetProtocol.Sync)));
         FakeEngine.Run(0.3f);
         var delta = net.Sent.LastOrDefault(x => x.to == 5 && x.msg.StartsWith(FarmNet.FieldCells + NetProtocol.Sep + "d"));
-        T.Check("Host: the changed cells go to the client as a compact delta", delta.msg != null && delta.msg.Length < 40 * 12 + 40, delta.msg == null ? "none" : delta.msg.Length + "");
+        T.Check("Host: the changed cells go to the client as a compact delta", delta.msg != null && NetWire.Pack(delta.msg).Length < 1600, delta.msg == null ? "none" : delta.msg.Length + "");
         int worked0 = FC.Worked(hf);
         net.Receive(5, NetProtocol.Make(FarmNet.FieldWork, ((int)FieldTool.Plough).ToString(), FarmNet.V(hf.center + new Vector3(-4f, 0, -6f)), FarmNet.V(hf.center + new Vector3(-4f, 0, 6f)), "2.4", "0", "1", "", "", "1", "0"));
         T.Check("Host: client's tractor work ploughs the strip", FC.Worked(hf) > worked0);

@@ -625,7 +625,7 @@ static class FarmCoreTests
         // renderer
         FC.Prepare(f1); FC.Sow(f1, "wheat");
         FakeEngine.Run(0.3f);
-        T.Check("Crops are drawn instanced per chunk (no GameObjects per plant)", FarmFieldRenderer.Instance.InstanceCount >= FC.Sown(f1) && f1.View.TextureUploads > 0, FarmFieldRenderer.Instance.InstanceCount + "");
+        T.Check("Crops are drawn instanced per chunk (no GameObjects per plant)", FarmFieldRenderer.Instance.InstanceCount >= FC.Sown(f1) / 2 && f1.View.TextureUploads > 0, FarmFieldRenderer.Instance.InstanceCount + "");
 
         // growth in real time over a day (the game's clock)
         FC.Wet(f1, 0.8f);

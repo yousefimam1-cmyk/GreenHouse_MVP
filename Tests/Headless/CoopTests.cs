@@ -457,7 +457,7 @@ static class CoopTests
         NetSession.Register(null);
     }
 
-    static FarmField Snapshot(FarmField like, string cells) { var f = new FarmField(like.id, "x", like.center, like.yaw, like.width, like.depth); f.DecodeCells(cells); return f; }
+    static FarmField Snapshot(FarmField like, string cells) { var f = new FarmField(like.id, "x", like.center, like.yaw, like.width, like.depth, like.cellSize); f.DecodeCells(cells); return f; }
 
     static bool Same(CoopGoals g, int day) { string a = g.Capture(); g.New(day); return g.Capture() == a; }
 

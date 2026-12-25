@@ -70,10 +70,10 @@ static class DepthTests
         // straw behind the combine
         var s = New(804, 10f, 14f);
         All(s, FieldTool.Plough); All(s, FieldTool.Seeder, "wheat"); FC.Ripen(s); All(s, FieldTool.Harvester);
-        var sb = new WorkContext { tool = FieldTool.Baler };
+        float lying = s.strawKg; var sb = new WorkContext { tool = FieldTool.Baler };
         for (int i = 0; i < s.Cells; i++) FieldWork.ApplyCell(s, i, sb);
         int left; FieldWork.Done(s, FieldTool.Baler, null, out left);
-        T.Check("Straw: the baler takes the straw behind the combine once", Math.Abs(sb.baledKg - 42f) < 0.5f && left == 0, sb.baledKg + " " + left);
+        T.Check("Straw: the baler takes the straw behind the combine once", lying > 60f && Math.Abs(sb.baledKg - lying) < 0.1f && s.strawKg < 0.01f && left == 0, sb.baledKg + " " + left);
 
         // basin: holds water, drowns weeds, the combine waits for dry ground
         var a1 = New(805, 10f, 14f, 0f, "nile_delta"); var b1 = New(806, 10f, 14f, 0f, "nile_delta"); a1.basin = true;
@@ -182,7 +182,7 @@ static class DepthTests
         FieldDriver.Dismiss("went home");
         FieldWork.Done(big, FieldTool.Plough, null, out left); int before = left;
         why = d.Hire(big, FieldTool.Plough);
-        T.Check("Driver: hired again he only gets the lines that are left", why == null && d.LinesLeft < FieldCourse.Build(big, FarmTools.Width(Implement.Plow), null).offsets.Count && before < big.Cells, d.LinesLeft + " lines, " + before + " cells");
+        T.Check("Driver: hired again he only gets the lines that are left", why == null && d.LinesLeft < FieldCourse.Build(big, FarmTools.Width(Implement.Plow), null).offsets.Count && before < big.Cells, d.LinesLeft + " lines of " + FieldCourse.Build(big, FarmTools.Width(Implement.Plow), null).offsets.Count + ", " + before + " cells of " + big.Cells + " width " + FarmTools.Width(Implement.Plow) + " done per column " + string.Join(" ", Enumerable.Range(0, Mathf.Max(big.cols, big.rows)).Select(k => Enumerable.Range(0, big.Cells).Count(i => (big.width > big.depth ? i % big.cols : i / big.cols) == k && big.ground[i] == (byte)Ground.Ploughed))));
         FieldDriver.Dismiss(null);
         ff.RemoveField(big, true);
 

@@ -82,11 +82,10 @@ public class CombineVehicle : CatalogueVehicle
         float dt = Time.deltaTime;
         var field = FarmFields.Instance;
         bool unload = !HeaderDown && Mathf.Abs(Speed) < 1.2f && field != null && field.Tank.kg > 0.5f && GrainFlow.Machine() == this && GrainFlow.Carrier(this) != null;
+        if (dt > 0f && (unload || pipeOut.x > 0.0001f)) { pipeOut.Step(unload ? 1f : 0f, 1.8f, 1f, dt); Stream(unload && GrainFlow.Running); }
         if (Look == null || dt <= 0f || (Sleeping && !unload && pipeOut.x < 0.001f && run.x < 0.001f && Mathf.Abs(header.x - 1f) < 0.001f)) return;
         if (!IsDriving && HeaderDown) HeaderDown = false;
         header.Step(HeaderDown ? 0f : 1f, 3f, 1f, dt);
-        Stream(unload && GrainFlow.Running);
-        pipeOut.Step(unload ? 1f : 0f, 1.8f, 1f, dt);
         run.Step(HeaderDown && Drive.EngineOn ? 1f : 0f, 2.2f, 1f, dt);
         turnReel = Mathf.Repeat(turnReel + (90f * run.x + Mathf.Max(0f, Speed) * 60f * run.x) * dt, 360f);
         turnFast = Mathf.Repeat(turnFast + 540f * run.x * dt, 360f);
@@ -125,7 +124,7 @@ public class CombineVehicle : CatalogueVehicle
         }
         if (stream.gameObject.activeSelf != on) stream.gameObject.SetActive(on);
         if (!on) return;
-        var mouth = Look.Anchor("Unload");
+        var mouth = Look != null ? Look.Anchor("Unload") : null;
         Vector3 top = mouth != null ? mouth.position : transform.TransformPoint(new Vector3(-4.3f, 2.6f - rideHeight, -0.9f));
         float drop = Mathf.Max(0.3f, top.y - Build.GroundY(top) - 1.1f), w = 0.17f + 0.03f * Mathf.Sin(Time.time * 31f);
         stream.SetPositionAndRotation(top + Vector3.down * drop * 0.5f, Quaternion.identity);

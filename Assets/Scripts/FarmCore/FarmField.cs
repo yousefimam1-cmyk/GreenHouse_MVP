@@ -243,12 +243,20 @@ public class FarmField
     }
 
     /// <summary>Read cell layers saved by EncodeCells. False (and nothing changed) when the data doesn't fit this field.</summary>
+    /// <summary>Could a grid of c x r cells be this field, saved with another cell size (0.5, 1 or 2 m)? Its size was rounded to whole cells then.</summary>
+    private bool Fits(int c, int r)
+    {
+        if (c == cols && r == rows) return true;
+        foreach (float s in new[] { 0.5f, 1f, 2f }) if (Mathf.Abs(c * s - width) <= s * 0.6f + 0.5f && Mathf.Abs(r * s - depth) <= s * 0.6f + 0.5f) return true;
+        return false;
+    }
+
     public bool DecodeCells(string s)
     {
         if (string.IsNullOrEmpty(s)) return false;
         var p = s.Split(';');
         if (p.Length < 8 + layers.Length || p[0] != Magic) return false;
-        if (!int.TryParse(p[1], out int c) || !int.TryParse(p[2], out int r) || c < 1 || r < 1 || c * r > 4000000) return false;
+        if (!int.TryParse(p[1], out int c) || !int.TryParse(p[2], out int r) || c < 1 || r < 1 || c * r > 4000000 || !Fits(c, r)) return false;
         bool same = c == cols && r == rows;   // a save with other cells (2 m before) is spread over the new ones
         var table = p[3].Length > 0 ? p[3].Split(',') : new string[0];
         int n = c * r;
