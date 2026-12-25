@@ -42,8 +42,8 @@ public class FieldCourse
 
 /// <summary>
 /// A driver hired for one field: takes the tractor, fetches the implement, drives every line of a FieldCourse with real steering
-/// and pedals (Vehicle.AutoPilot), lowers at the edge, turns, backs up when he is not straight yet, and goes over what was
-/// missed. He is paid per m2 really worked, never for turning or waiting. Out of seed, tank full, no money, no fuel: he stops
+/// and pedals (Vehicle.AutoPilot), round fences and machines (DriveRoute), lowers at the edge, turns on the headland in one
+/// loop (HeadlandTurn), and goes over what was missed. He is paid per m2 really worked, never for turning or waiting. Out of seed, tank full, no money, no fuel: he stops
 /// and says why, and goes on by himself when it is solved. Get in and he hands over; hire again and he continues with what is left.
 /// "Everything it needs" (next = true) goes on with the next useful job on the field (plough, sow, harvest, bale...).
 /// </summary>
@@ -54,7 +54,7 @@ public class FieldDriver : MonoBehaviour
     public const float LineSpeed = 3.0f, TurnSpeed = 1.9f, BackSpeed = 1.6f;
     private const string Key = "mazraa.fc.driver";
 
-    public enum Step { Approach, Line, Back, Wait, Free }
+    public enum Step { Approach, Line, Back, Wait, Free, Turn }
 
     public FarmField Field { get; private set; }
     public FieldTool Tool { get; private set; }
@@ -138,7 +138,7 @@ public class FieldDriver : MonoBehaviour
         if (ImplementYard.IsSold(imp)) return "You don't have this machine - lease it in the shop";
         if (eco.Money < 10) return "Not enough money";
         Release();
-        tractor = t; Field = f; Tool = tool; Next = next; sweeps = 0; Waiting = null; Paid = 0f; owed = 0f; Rescues = 0;
+        tractor = t; Field = f; Tool = tool; Next = next; sweeps = 0; Waiting = null; Paid = 0f; owed = 0f; Rescues = 0; skipped = 0;
         if (tool == FieldTool.Sprayer && !f.IsJob) FarmFields.Instance.SetProduct(true, "herbicide");
         if (!Plan()) { Field = null; return "Nothing to do on this field now"; }
         if (t.ActiveImplement != imp) t.Attach(imp);
@@ -205,7 +205,7 @@ public class FieldDriver : MonoBehaviour
     {
         var product = Product;
         course = FieldCourse.Build(Field, FarmTools.Width(FarmTools.ImplementOf(Tool)), i => FieldWork.Needs(Field, i, Tool, product));
-        line = 0; tries = 0; detours = 0;
+        line = 0; tries = 0; detours = 0; sweepStart = 0;
         if (course.offsets.Count == 0) return false;
         if (tractor != null)
         {   // begin at the corner next to the tractor
@@ -217,7 +217,65 @@ public class FieldDriver : MonoBehaviour
         return true;
     }
 
-    private void Go(Step s) { if (s != Step.Free) detour = false; bestGap = float.MaxValue; gapTime = 0f; Now = s; stepTime = 0f; stuck = 0f; aheadAt = -1f; }
+    private readonly List<Vector3> path = new List<Vector3>();   // way to the field, or the loop on the headland
+    private int pathAt, skipped, sweepStart; private bool routed;
+    /// <summary>Turning circle he drives (m): a little wider than the tractor can.</summary>
+    public const float TurnRadius = 4.2f;
+
+    /// <summary>The loop from the end of one line (heading 0, at 0,0) to the start of the next (side metres over, back metres lower,
+    /// heading 180): outwards first when the next line is nearer than two circles, as a driver with a mounted tool does.</summary>
+    public static void HeadlandTurn(float side, float back, float r, List<Vector2> into)
+    {
+        into.Clear();
+        float s = Mathf.Abs(side), sign = side < 0f ? -1f : 1f;
+        if (s <= 2f * r)
+        {
+            Vector2 a = new Vector2(-r, 0f), c = new Vector2(s + r, -back), m = (a + c) * 0.5f, d = new Vector2(c.x - a.x, c.y - a.y);
+            float h = Mathf.Sqrt(Mathf.Max(0f, 4f * r * r - d.sqrMagnitude * 0.25f));
+            Vector2 b = m + new Vector2(-d.y, d.x) * (h / Mathf.Max(0.01f, d.magnitude));
+            Arc(into, a, r, 0f, Ang(a, b)); Arc(into, b, r, Ang(b, a), Ang(b, c) - 360f); Arc(into, c, r, Ang(c, b), 180f);
+        }
+        else { Arc(into, new Vector2(r, 0f), r, 180f, 90f); into.Add(new Vector2(s - r, r)); Arc(into, new Vector2(s - r, 0f), r, 90f, 0f); into.Add(new Vector2(s, -back)); }
+        for (int i = 0; i < into.Count; i++) into[i] = new Vector2(into[i].x * sign, into[i].y);
+    }
+
+    private static float Ang(Vector2 from, Vector2 to) => Mathf.Repeat(Mathf.Atan2(to.y - from.y, to.x - from.x) * Mathf.Rad2Deg, 360f);
+    private static void Arc(List<Vector2> into, Vector2 c, float r, float from, float to)
+    {
+        int n = Mathf.Max(2, Mathf.CeilToInt(Mathf.Abs(to - from) * Mathf.Deg2Rad * r / 0.5f));
+        for (int i = into.Count == 0 ? 0 : 1; i <= n; i++) { float a = Mathf.Lerp(from, to, i / (float)n) * Mathf.Deg2Rad; into.Add(c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r); }
+    }
+
+    private static readonly List<Vector2> loop = new List<Vector2>();
+
+    /// <summary>Lay the loop to the line just chosen (dir already turned). False when something stands there.</summary>
+    private bool PlanTurn(Vector3 at, float entry)
+    {
+        path.Clear(); pathAt = 0;
+        float side = (course.offsets[line] - at.x) * -dir;   // to the right of the old driving direction
+        HeadlandTurn(side, at.z * -dir - (-entry), TurnRadius, loop);
+        for (int i = 0; i < loop.Count; i++)
+        {
+            Vector3 w = course.World(at.x - loop[i].x * dir, at.z - loop[i].y * dir); w.y = tractor.transform.position.y;
+            if (i % 3 == 0 && !DriveRoute.Clear(w, tractor.transform)) { path.Clear(); return false; }
+            path.Add(w);
+        }
+        return path.Count > 2;
+    }
+
+    /// <summary>Wheel for the laid path: aim at a point a little ahead on it. True when its end is reached.</summary>
+    private bool Follow(Vehicle v, float ahead, ref Vehicle.PilotInput o)
+    {
+        Vector3 p = v.transform.position;
+        while (pathAt < path.Count - 1 && (Flat(path[pathAt] - p) < ahead || Vector3.Dot(path[pathAt] - p, v.transform.forward) < 0f && Flat(path[pathAt] - p) < 3f)) pathAt++;
+        Vector3 to = path[pathAt] - p; float d = Mathf.Max(0.5f, Flat(to));
+        float a = Mathf.DeltaAngle(v.Yaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg);
+        o.steer = Mathf.Abs(a) > 90f ? Mathf.Sign(a) : Mathf.Clamp(Mathf.Atan2(2f * v.wheelbase * Mathf.Sin(a * Mathf.Deg2Rad), d) * Mathf.Rad2Deg / Vehicle.MaxSteerDeg, -1f, 1f);
+        return pathAt >= path.Count - 1 && d < ahead + 0.2f;
+    }
+    private static float Flat(Vector3 v) => Mathf.Sqrt(v.x * v.x + v.z * v.z);
+
+    private void Go(Step s) { if (s != Step.Free) detour = false; routed = false; bestGap = float.MaxValue; gapTime = 0f; Now = s; stepTime = 0f; stuck = 0f; aheadAt = -1f; }
 
     // ------------------------------------------------------------------ driving (every physics step)
 
@@ -241,6 +299,7 @@ public class FieldDriver : MonoBehaviour
         float e = (at.x - across) * dir * right, z = at.z * dir;                // z runs from -half to +half along the pass
         float off = Mathf.Abs(Mathf.DeltaAngle(v.Yaw, heading));
         float edge = -course.half + hitch - 0.6f;                              // here the implement reaches the field
+        float drop = Mathf.Max(0f, v.Speed) * Tractor.LowerSeconds + 0.5f;     // and so much earlier he lets it down
         float want;
         switch (Now)
         {
@@ -250,16 +309,16 @@ public class FieldDriver : MonoBehaviour
                 Vector3 to = new Vector3(across - at.x, 0f, (startZ - 5f) * dir - at.z);
                 bool near = Mathf.Abs(e) < 8f && z < 2f && z > -course.half - 16f;
                 if (!near)
-                {   // drive to a point in front of the line first
-                    Vector3 w = course.World(across, (startZ - 5f) * dir) - v.transform.position;
-                    float to0 = Mathf.Atan2(w.x, w.z) * Mathf.Rad2Deg;
-                    float turn = Mathf.DeltaAngle(v.Yaw, to0);
-                    o.steer = Mathf.Clamp(turn * 0.05f, -1f, 1f);
-                    want = Mathf.Abs(turn) > 50f ? TurnSpeed : Mathf.Min(4.5f, 1.5f + to.magnitude * 0.3f);
-                    if (to.magnitude < bestGap - 0.4f) { bestGap = to.magnitude; gapTime = 0f; }
-                    else if ((gapTime += dt) > (Mathf.Abs(turn) > 50f ? 9f : 3f))
-                    {   // sliding along a fence or round a post: back off to the free side once or twice, then be put on the line
-                        if (detours++ < 2) { detourSide = turn >= 0f ? -1f : 1f; Go(Step.Free); detour = true; }
+                {   // drive to a point in front of the line first, round whatever stands in between
+                    Vector3 goal = course.World(across, (startZ - 5f) * dir);
+                    if (!routed) { routed = true; pathAt = 0; DriveRoute.Find(v.transform.position, goal, tractor.transform, path); if (path.Count == 0) path.Add(goal); }
+                    if (Follow(v, 2.4f, ref o) && to.magnitude > 4f) { stuck = 99f; }          // the way ends before the field: put on the line
+                    want = Mathf.Abs(o.steer) > 0.7f ? TurnSpeed : Mathf.Min(4.5f, 1.5f + to.magnitude * 0.3f);
+                    float gap = Flat(path[pathAt] - v.transform.position) + (path.Count - pathAt) * 200f;
+                    if (gap < bestGap - 0.4f) { bestGap = gap; gapTime = 0f; }
+                    else if ((gapTime += dt) > 6f || stuck > 1.6f && stuck < 90f)
+                    {   // sliding along something: back off to the free side once or twice and look again, then be put on the line
+                        if (detours++ < 2) { detourSide = o.steer >= 0f ? -1f : 1f; Go(Step.Free); detour = true; }
                         else stuck = 99f;
                     }
                 }
@@ -272,6 +331,11 @@ public class FieldDriver : MonoBehaviour
                 }
                 break;
             }
+            case Step.Turn:   // the loop on the headland
+                want = Mathf.Min(2.4f, TurnSpeed + 0.5f);
+                if (Follow(v, 1.7f, ref o) || z > edge - drop && Mathf.Abs(e) < 0.3f && off < 6f)
+                    Go(Mathf.Abs(e) < 0.45f && off < 14f ? Step.Line : Step.Approach);
+                break;
             case Step.Back:   // straight, but already over the field: back out to its edge
                 o.steer = SteerTo(v.Yaw, heading, e, true);
                 want = -BackSpeed;
@@ -286,13 +350,13 @@ public class FieldDriver : MonoBehaviour
             default:          // Line
                 o.steer = SteerTo(v.Yaw, heading, e, false);
                 want = Mathf.Min(LineSpeed, FarmTools.MaxSpeed(tractor.ActiveImplement) * 0.95f);
-                bool over = z > edge && z < course.half + hitch + 0.4f;
+                bool over = z > edge - drop && z < course.half + hitch + 0.4f;
                 bool needed = over && Ahead(v);                 // finished ground is crossed with the tool up, and quicker
-                if (over && !needed) want = Mathf.Min(4.5f, want + 1.5f);
+                if (over && !needed && z > edge) want = Mathf.Min(4.5f, want + 1.5f);
                 want = Mathf.Min(want, Mathf.Max(1.2f, (course.half + hitch + 0.4f - z) * 0.9f));   // ease off before the turn
                 tractor.SetLowered(needed);
                 if (needed) Work(v);
-                if (z >= course.half + hitch + 0.4f) { tractor.SetLowered(false); FarmTools.ResetPass(tractor); NextLine(); }
+                if (z >= course.half + hitch + 0.4f) { tractor.SetLowered(false); FarmTools.ResetPass(tractor); NextLine(); if (Active && Now == Step.Approach && sweepStart != line && PlanTurn(at, -course.half + hitch - 0.6f - 2.6f)) Now = Step.Turn; }
                 break;
         }
         if (Now == Step.Wait || !Active) { o.steer = 0f; o.brake = true; return o; }
@@ -301,12 +365,12 @@ public class FieldDriver : MonoBehaviour
         if (stuck < 90f) stuck = Mathf.Abs(v.Speed) < 0.25f ? stuck + dt : 0f;
         if (stuckSoon > 0f) stuckSoon -= dt;
         if (Now == Step.Line && stuck > 1.5f && stuckSoon <= 0f) { tractor.SetLowered(false); FarmTools.ResetPass(tractor); Go(Step.Free); return o; }
-        if (stuck > 4f || (Now != Step.Line && stepTime > 25f) || stepTime > 40f + course.half * 2f)
+        if (stuck > 4f || (Now != Step.Line && stepTime > (routed ? 150f : 25f)) || stepTime > 40f + course.half * 2f)
         {
             Rescues++; tries++;
             tractor.SetLowered(false);
             FarmTools.ResetPass(tractor);
-            if (tries > 3) { NextLine(); return o; }             // no way through here: the rest first, the end report says what is left
+            if (tries > 3) { skipped++; NextLine(); return o; }             // no way through here: the rest first, the end report says what is left
             // something stands at the end of the line: work it from there, starting inside the field with the implement at the edge
             if (Now == Step.Line && tries != 2) { dir = -dir; heading = course.YawOf(dir); tractor.RescueTo(course.World(across, (edge - 0.2f) * dir), heading); }
             else tractor.RescueTo(course.World(across, (edge - 1f) * dir), heading);
@@ -399,7 +463,8 @@ public class FieldDriver : MonoBehaviour
             if (next != FieldTool.None && !did.Contains(next)) { string why = Begin(f, next, true); Paid += paid; if (why == null) return; }
         }
         Dismiss(null);
-        FcText.Say(FcText.R("Driver finished") + ": " + FarmFields.FieldName(f) + " " + FcText.Pct(done) + " · " + paid.ToString("F0") + " " + FcText.R("SAR"));
+        if (done < 0.98f) FcText.Say(FcText.R("Driver stopped, something is in the way") + ": " + FarmFields.FieldName(f) + " " + FcText.Pct(done));
+        else FcText.Say(FcText.R("Driver finished") + ": " + FarmFields.FieldName(f) + " " + FcText.Pct(done) + " · " + paid.ToString("F0") + " " + FcText.R("SAR"));
     }
 
     /// <summary>Share of the field done when the last job ended.</summary>

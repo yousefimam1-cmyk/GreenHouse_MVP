@@ -51,9 +51,14 @@ public class WorldTraffic : MonoBehaviour
             int max = maxCars[Mathf.Clamp(GraphicsEnhancer.Preset, 0, maxCars.Length - 1)];
             Sim.Populate(anchor.position, w.Layout.InWorld(anchor.position) ? Mathf.RoundToInt(max * TrafficSim.Density(TownLife.Hour)) : 0);
         }
-        Sim.Obstacles.Clear();
+        Sim.Obstacles.Clear(); Sim.Movers.Clear();
         float r = Vehicle.Current != null ? 1.3f : 0.5f; Vector3 at = anchor.position; at.y -= w.BaseY;
         Sim.Obstacles.Add((at, r));
+        if (Vehicle.Current != null)
+        {
+            var pv = Vehicle.Current; Vector3 pd = pv.transform.forward; pd.y = 0f; if (pv.Speed < -0.3f) pd = -pd;
+            Sim.Movers.Add(new TrafficSim.Mover { p = at, dir = pd.normalized, speed = Mathf.Abs(pv.Speed), length = 5.4f + pv.TrailerLength, r = r });
+        }
         if (Vehicle.Current != null) foreach (float d in new[] { -1.8f, 1.8f }) Sim.Obstacles.Add((at + Vehicle.Current.transform.forward * d, r));
         foreach (var p in TownWalker.All) if (p != null && p.Visible) { Vector3 q = p.transform.position; if ((q - anchor.position).sqrMagnitude < 90000f) { q.y -= w.BaseY; Sim.Obstacles.Add((q, 0.4f)); } }
         var train = WorldTrain.Instance;   // a closed level crossing: something standing on the road at the rails

@@ -8,7 +8,8 @@ using UnityEngine;
 /// them (another car, the player, a player's vehicle, people), slow down for bends and junctions, and pass a junction one
 /// at a time - only when there is room behind it, so nobody is ever left standing on one and no two cars overlap.
 /// Cars turn round at a dead end (a place's gate, the edge of the map). They exist only near the player and never appear
-/// or vanish close by.
+/// or vanish close by. A slow or standing vehicle in front (the player's tractor, a tanker) is overtaken: only where the other
+/// lane is free far enough and no junction comes, with a short horn; oncoming cars brake for whoever is still out there.
 /// </summary>
 public class TrafficSim
 {
@@ -18,11 +19,21 @@ public class TrafficSim
         public float s, speed, cruise, length = 4.6f;
         public Vector3 pos; public float yaw; public bool braking, honk; public int indicator;
         public float stuck, cutTime;                                // seconds standing still for no reason / reaction time to being cut up
-        internal int holds = -1, tail = -1, nextRoad = -1; internal bool turning, honked; internal float t, turnLen; internal Vector3 p0, p1, p2, p3; internal bool nextForward;
+        internal int holds = -1, tail = -1, nextRoad = -1; internal bool turning, honked; internal float t, turnLen, shiftWas; internal Vector3 p0, p1, p2, p3; internal bool nextForward;
         public bool Turning => turning;
+        /// <summary>0 = in its lane, 1 = fully in the other one (overtaking).</summary>
+        public float shift;
+        public bool Overtaking => pass != null; internal Pass pass; internal float wait;
     }
 
-    private class Lane { public List<Vector3> pts; public float[] at; public float length, limit, trimA, trimB; public WorldRoad road; }
+    /// <summary>What a car overtakes: another car, or a mover (the player's vehicle).</summary>
+    internal class Pass { public Car car; public int mover = -1; public float time; }
+    /// <summary>Vehicles on the road that are not traffic: middle, direction, speed along it (m/s), length, radius to the side.</summary>
+    public struct Mover { public Vector3 p, dir; public float speed, length, r; }
+    public readonly List<Mover> Movers = new List<Mover>();
+    public int Overtakes { get; private set; }
+
+    private class Lane { public List<Vector3> pts; public float[] at; public float length, limit, trimA, trimB, off; public WorldRoad road; }
 
     private readonly WorldLayout layout;
     private readonly Lane[] lanes;                       // two per road: 2r = a -> b, 2r + 1 = b -> a
@@ -61,7 +72,7 @@ public class TrafficSim
             Vector3 d = src[b] - src[a]; d.y = 0f; d = d.sqrMagnitude > 1e-6f ? d.normalized : Vector3.forward;
             pts.Add(src[k] + Vector3.Cross(Vector3.up, d) * off);
         }
-        var l = new Lane { pts = pts, at = new float[n], road = road, limit = road.highway ? 19f : road.asphalt ? (road.width >= WorldLayout.HighwayWidth ? 18f : 14f) : 8.5f };
+        var l = new Lane { pts = pts, at = new float[n], road = road, off = off, limit = road.highway ? 19f : road.asphalt ? (road.width >= WorldLayout.HighwayWidth ? 18f : 14f) : 8.5f };
         for (int i = 1; i < n; i++) l.at[i] = l.at[i - 1] + (pts[i] - pts[i - 1]).magnitude;
         l.length = l.at[n - 1];
         float trim = Mathf.Min(l.length * 0.3f, 13f); l.trimA = trim; l.trimB = trim;
@@ -132,7 +143,10 @@ public class TrafficSim
     private void Drive(Car c, float dt)
     {
         var l = LaneOf(c);
+        c.honk = false;
+        Overtake(c, l, dt);
         float limit = Mathf.Min(c.cruise, l.limit), gap = Ahead(c, l, out bool cut), stop = float.MaxValue;
+        if (c.pass != null) limit = l.limit * 1.1f;
         if (!c.turning)
         {
             float left = l.length - l.trimB - c.s;      // metres to where the junction begins
@@ -155,7 +169,6 @@ public class TrafficSim
         float before = c.speed;
         c.speed = Mathf.MoveTowards(c.speed, want, rate * dt);
         c.braking = c.speed < before - 1e-4f || (want <= 0f && c.speed < 0.1f);
-        c.honk = false;
         if (cut) { c.cutTime += dt; if (!c.honked) { c.honked = true; c.honk = true; Honks++; } } else { c.cutTime = 0f; if (gap > 14f) c.honked = false; }
         c.stuck = c.speed < 0.05f && gap > 6f ? c.stuck + dt : 0f;
         float move = c.speed * dt;
@@ -172,7 +185,118 @@ public class TrafficSim
         c.s += move;
         if (c.tail >= 0 && c.tail != c.holds && c.s > l.trimA + Mathf.Min(c.length + 1.5f, (l.length - l.trimA - l.trimB) * 0.8f)) { Free(c, c.tail); c.tail = -1; }   // clear of the junction behind
         if (c.nextRoad >= 0 && c.holds >= 0 && c.s >= l.length - l.trimB) { Turn(c, l); return; }
-        c.pos = At(l, Mathf.Min(c.s, l.length), out var dir); Face(c, dir, dt);
+        c.pos = At(l, Mathf.Min(c.s, l.length), out var dir);
+        if (c.shift > 0f)
+        {   // out over the middle line and back in, the nose follows the way it moves
+            Vector3 left = Vector3.Cross(dir, Vector3.up); float k = Smooth(c.shift), was = Smooth(c.shiftWas); c.pos += left * (l.off * 2f * k);
+            if (move > 1e-4f) dir += left * Mathf.Clamp(l.off * 2f * (k - was) / move, -0.35f, 0.35f);
+        }
+        Face(c, dir, dt);
+    }
+    private static float Smooth(float x) => x * x * (3f - 2f * x);
+
+    // ------------------------------------------------------------------ overtaking
+
+    private const float ShiftSeconds = 1.7f;
+
+    private void Overtake(Car c, Lane l, float dt)
+    {
+        c.shiftWas = c.shift;
+        if (c.turning) { c.pass = null; c.shift = 0f; return; }
+        if (c.pass == null)
+        {
+            c.shift = Mathf.MoveTowards(c.shift, 0f, dt / ShiftSeconds);
+            if (c.shift <= 0f && Slow(c, l, out var p, out float at, out float v, out float len)) { c.wait += dt; if (c.wait > 1.2f && Room(c, l, at, v, len)) { c.pass = p; c.wait = 0f; c.honk = true; Honks++; Overtakes++; } }
+            else c.wait = 0f;
+            return;
+        }
+        c.pass.time += dt;
+        // pulled out only as fast as it rolls: nobody slides sideways
+        c.shift = Mathf.MoveTowards(c.shift, 1f, dt / ShiftSeconds * Mathf.Clamp01(c.speed / 2.5f));
+        float s, half;
+        if (c.pass.car != null) { s = Cars.Contains(c.pass.car) && c.pass.car.road == c.road && c.pass.car.forward == c.forward && !c.pass.car.turning ? c.pass.car.s : -1000f; half = c.pass.car.length * 0.5f; }
+        else if (c.pass.mover < Movers.Count) { var m = Movers[c.pass.mover]; s = c.s + Along(c, l, m.p, out float side); half = m.length * 0.5f; if (Mathf.Abs(side) > l.off * 5f) s = -1000f; }
+        else { s = -1000f; half = 0f; }
+        float past = c.s - s - half - c.length * 0.5f;
+        if (past > 5f && Free(c, l, c.s - c.length * 0.5f - 3f, c.s + c.length * 0.5f + 5f)) c.pass = null;   // by, and the own lane is empty: back in
+        else if (past < -(half * 2f + c.length + 3f) && (HeadOn(c, l) < 45f || l.length - l.trimB - c.s < 30f)) c.pass = null;   // still behind it: rather not
+    }
+
+    /// <summary>Metres along the lane from the car to p (and to the side, right = +).</summary>
+    private static float Along(Car c, Lane l, Vector3 p, out float side)
+    {
+        At(l, c.s, out var dir); Vector3 d = p - At(l, c.s, out _); d.y = 0f; dir.y = 0f; dir = dir.normalized;
+        side = Vector3.Dot(d, Vector3.Cross(Vector3.up, dir)); return Vector3.Dot(d, dir);
+    }
+
+    /// <summary>Something slow in front in our lane that is worth passing.</summary>
+    private bool Slow(Car c, Lane l, out Pass pass, out float at, out float v, out float len)
+    {
+        pass = null; at = v = len = 0f; float best = 14f + c.speed * 1.6f, slow = Mathf.Min(c.cruise, l.limit) * 0.62f;
+        if (l.off < 1.3f) return false;                                         // on a narrow track nobody passes
+        foreach (var o in Cars)
+        {
+            if (o == c || o.turning || o.road != c.road || o.forward != c.forward) continue;
+            float d = o.s - c.s;
+            if (d > -30f && d < 60f && (o.pass != null || o.shift > 0f)) return false;   // one at a time
+            if (d <= 0f || d - (o.length + c.length) * 0.5f > best) continue;
+            best = d - (o.length + c.length) * 0.5f; pass = null;
+            if (o.speed < slow && Mathf.Min(o.cruise, l.limit) < slow) { pass = new Pass { car = o }; at = o.s; v = o.speed; len = o.length; }   // slow by itself, not queueing
+        }
+        for (int i = 0; i < Movers.Count; i++)
+        {
+            var m = Movers[i]; float d = Along(c, l, m.p, out float side);
+            if (d <= 0f || Mathf.Abs(m.p.y - c.pos.y) > 4f || Mathf.Abs(side) > 1.15f + m.r || d - (m.length + c.length) * 0.5f > best) continue;
+            At(l, c.s, out var dir); float mv = m.speed * Vector3.Dot(m.dir, dir);
+            best = d - (m.length + c.length) * 0.5f; pass = null;
+            if (mv > -0.5f && mv < slow) { pass = new Pass { mover = i }; at = c.s + d; v = Mathf.Max(0f, mv); len = m.length; }
+        }
+        return pass != null;
+    }
+
+    /// <summary>Is there road enough? The other lane stays empty until we are back in ours, and no junction or bend comes before that.</summary>
+    private bool Room(Car c, Lane l, float at, float v, float len)
+    {
+        float fast = l.limit * 1.1f, mean = Mathf.Max(3f, (c.speed + fast) * 0.5f);
+        float way = at - c.s + (len + c.length) * 0.5f + 8f, seconds = way / Mathf.Max(1.5f, mean - v) + ShiftSeconds, dist = mean * seconds + 8f;
+        if (c.s < l.trimA + 6f || c.s + dist > l.length - l.trimB - 28f) return false;
+        At(l, c.s, out var d0);
+        for (float s = 15f; s <= dist; s += 15f) { At(l, c.s + s, out var d1); if (Vector3.Angle(d0, d1) > 22f) return false; }
+        if (HeadOn(c, l) < dist + seconds * l.limit + 15f) return false;
+        if (!Free(c, l, at + len * 0.5f + 2f, c.s + dist + 6f)) return false;   // a place to come back to
+        // people, animals or a closed crossing on either lane
+        foreach (var o in Obstacles)
+        {
+            if (OfMover(o.p)) continue;
+            float d = Along(c, l, o.p, out float side);
+            if (d > 0f && d < dist && side < 3f && side > -l.off * 4f - 1f && Mathf.Abs(o.p.y - c.pos.y) < 4f) return false;
+        }
+        return true;
+    }
+
+    private bool OfMover(Vector3 p) { foreach (var m in Movers) { Vector3 d = p - m.p; d.y = 0f; if (d.sqrMagnitude < (m.length * 0.5f + 0.6f) * (m.length * 0.5f + 0.6f)) return true; } return false; }
+
+    /// <summary>No car or mover in our own lane between two marks (whoever we are passing counts too).</summary>
+    private bool Free(Car c, Lane l, float from, float to)
+    {
+        foreach (var o in Cars) if (o != c && !o.turning && o.road == c.road && o.forward == c.forward && o.shift < 0.6f && o.s + o.length * 0.5f > from && o.s - o.length * 0.5f < to) return false;
+        foreach (var m in Movers) { float d = c.s + Along(c, l, m.p, out float side); if (Mathf.Abs(side) < 1.2f + m.r && d + m.length * 0.5f > from && d - m.length * 0.5f < to) return false; }
+        return true;
+    }
+
+    /// <summary>Metres to the nearest car that comes towards us on this road (also one about to turn into it).</summary>
+    private float HeadOn(Car c, Lane l)
+    {
+        float best = float.MaxValue; float scale = l.length / Mathf.Max(1f, lanes[c.road * 2 + (c.forward ? 1 : 0)].length);
+        foreach (var o in Cars)
+        {
+            if (o == c) continue;
+            float s = -1f;
+            if (!o.turning && o.road == c.road && o.forward != c.forward) s = l.length - o.s * scale;
+            else if ((o.turning || o.holds >= 0) && o.nextRoad == c.road && o.nextForward != c.forward) s = l.length - l.trimB;
+            if (s > c.s) best = Mathf.Min(best, s - c.s - (o.length + c.length) * 0.5f);
+        }
+        return best;
     }
 
     private static void Face(Car c, Vector3 d, float dt) => c.yaw = Mathf.MoveTowardsAngle(c.yaw, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, 160f * dt + 0.01f);
@@ -223,6 +347,11 @@ public class TrafficSim
             // someone still standing inside the junction's square
             if (!o.turning && Dist(o.pos, centre) < 6f && o.road != c.nextRoad && !(o.road == c.road && o.forward == c.forward)) return false;
         }
+        foreach (var o in Obstacles)
+        {   // somebody stands on the road we want, just behind the junction: we would block it
+            Vector3 q = At(n, n.trimA, out var nd), d = o.p - q; if (Mathf.Abs(d.y) > 4f) continue; d.y = 0f; float along = Vector3.Dot(d, nd);
+            if (along > -n.trimA * 0.5f && along < c.length + 7f && (d - nd * along).magnitude < 1.15f + o.r) return false;
+        }
         // a short road leads straight into the next junction: that one must be free too, or we would stand across this one
         if (n.length < n.trimA + n.trimB + c.length + 4f && holder.ContainsKey(EndNode(c.nextRoad, c.nextForward))) return false;
         holder[node] = c.id; c.holds = node;
@@ -249,6 +378,13 @@ public class TrafficSim
         foreach (var o in Cars)
         {
             if (o == c) continue;
+            if (!c.turning && !o.turning && o.road == c.road && o.forward != c.forward && (c.shift > 0.15f || o.shift > 0.15f))
+            {   // somebody is out in the other lane: the one who comes stops well short, the one who passes only when nose to nose
+                float d = l.length - o.s * l.length / Mathf.Max(1f, LaneOf(o).length) - c.s - nose - o.length * 0.5f;
+                if (d > -1f) best = Mathf.Min(best, d - (c.shift > 0.15f ? 2.5f : 9f));
+                continue;
+            }
+            if (!c.turning && !o.turning && o.road == c.road && o.forward == c.forward && (c.pass != null && c.pass.car == o && c.shift > 0.55f || o.pass != null && o.pass.car == c && o.shift > 0.55f)) continue;   // side by side
             if (!c.turning && !o.turning && o.road == c.road && o.forward == c.forward) { float d = o.s - c.s; if (d > 0f || (d == 0f && o.id < c.id)) best = Mathf.Min(best, d - nose - o.length * 0.5f - 1.6f); continue; }
             // the car still turning onto our road, or we are turning onto its road
             if (o.turning && !c.turning && o.nextRoad == c.road && o.nextForward == c.forward) continue;                       // behind us
@@ -261,7 +397,7 @@ public class TrafficSim
             Vector3 d = o.p - c.pos; if (Mathf.Abs(d.y) > 4f) continue; d.y = 0f; float along = Vector3.Dot(d, f);
             if (along < 0.2f || along > reach) continue;
             float side = (d - f * along).magnitude; if (side > 1.15f + o.r) continue;
-            float g = along - nose - o.r - 1.2f; if (g < best) { best = g; if (g < c.speed * 0.9f + 1f && c.speed > 2f) cut = true; }
+            float g = along - nose - o.r - 1.2f - (l.off >= 1.3f && !c.turning && c.shift <= 0f && OfMover(o.p) ? 3.5f : 0f);   // far enough back to pull out if (g < best) { best = g; if (g < c.speed * 0.9f + 1f && c.speed > 2f) cut = true; }
         }
         return best;
     }
