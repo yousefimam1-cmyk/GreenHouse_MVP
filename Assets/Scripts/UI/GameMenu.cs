@@ -358,7 +358,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
         "<b>MAZRAA</b>  -  Almadarek Games",
         "Game design, programming and art direction: Almadarek Games",
         "Original greenhouse prototype: Omar Latif",
-        "Music and sounds: made for Mazraa with computer tools and AI help",
+        "Music and sounds: made for Mazraa with AI help",
         "Made with AI help: code, art, music. Character voices are computer generated (VoxCPM2, Chatterbox, NAMAA, Wittify Fasee7)",
         "Vehicles, crops and characters: Kenney (kenney.nl) - CC0",
         "Farm animals: Quaternius - CC0",

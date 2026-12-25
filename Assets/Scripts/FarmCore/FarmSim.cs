@@ -116,7 +116,7 @@ public static class FarmSim
                     }
                     if (env.withering && m <= 0.02f)
                     {
-                        float yp = f.Get(FieldLayer.Yield, i) - days;   // a whole day bone dry kills the crop
+                        float yp = f.Get(FieldLayer.Yield, i) - days * 0.45f;   // two days bone dry kill the crop: one hot day away from the farm must not take a whole field
                         f.Set(FieldLayer.Yield, i, Mathf.Max(0f, yp));
                         if (yp <= 0.001f) { f.SetFlag(i, CellFlags.Withered, true); f.Touch(i); }
                     }
