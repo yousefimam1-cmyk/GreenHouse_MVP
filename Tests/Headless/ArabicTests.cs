@@ -61,6 +61,22 @@ static class ArabicTests
         Scan("hud");
     }
 
+    /// <summary>40 name labels in front of the camera: LateUpdate must not make garbage.</summary>
+    static void LabelCost()
+    {
+        var cam = Camera.main.transform; var late = typeof(Billboard).GetMethod("LateUpdate", BindingFlags.Instance | BindingFlags.NonPublic); var labels = new List<Action>(); var gos = new List<GameObject>();
+        for (int i = 0; i < 40; i++)
+        {
+            var go = new GameObject("label"); gos.Add(go); go.transform.position = cam.position + cam.forward * (3f + i * 0.5f); go.AddComponent<TMPro.TextMeshPro>().text = "x";
+            labels.Add((Action)Delegate.CreateDelegate(typeof(Action), go.AddComponent<Billboard>(), late));
+        }
+        FakeEngine.Run(0.5f);
+        foreach (var l in labels) l();
+        long a = GC.GetAllocatedBytesForCurrentThread(); for (int k = 0; k < 100; k++) foreach (var l in labels) l(); long b = GC.GetAllocatedBytesForCurrentThread() - a;
+        foreach (var g in gos) UnityEngine.Object.DestroyImmediate(g);
+        T.Check("Name labels: no garbage per frame", b < 4000, b / 4000f + " bytes per label and frame");
+    }
+
     public static void Rules()
     {
         Func<string, string> F = ArabicCount.Fix;
@@ -95,6 +111,7 @@ static class ArabicTests
         Console.WriteLine("Arabic: every page in both dialects");
         EconomyManager.Instance.AddMoney(5000); EconomyManager.Instance.AddGood("tomato", 40f);
         foreach (var d in new[] { ArabicDialect.Saudi, ArabicDialect.Egyptian }) { Loc.SetDialect(d); FakeEngine.Run(0.5f); Pages(); }
+        LabelCost();
         if (Environment.GetEnvironmentVariable("MAZRAA_DUMP") != null) System.IO.File.WriteAllLines(Environment.GetEnvironmentVariable("MAZRAA_DUMP"), left);
         T.Check("No English left on any page (" + seen + " texts)", seen > 500 && left.Count == 0, left.Count + ": " + string.Join(" | ", left.Take(12)));
         T.Check("Arabic: no errors", FakeEngine.Errors.Count == e0, string.Join(" | ", FakeEngine.Errors.Skip(e0).Take(3)));
