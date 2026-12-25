@@ -379,7 +379,7 @@ public static class MenuPages
     }
 
     /// <summary>Kinds of animals on this map (those of other maps are the last ones in the list and left out).</summary>
-    private static int AnimalRows()
+    internal static int AnimalRows()
     {
         var eco = EconomyManager.Instance; if (eco == null) return 0;
         int n = eco.Data.animals.Length; while (n > 0 && !Regions.Allows(eco.Data.animals[n - 1].regions) && eco.Owned(eco.Data.animals[n - 1].id) == 0) n--;
