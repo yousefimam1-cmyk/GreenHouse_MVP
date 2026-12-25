@@ -226,7 +226,7 @@ public partial class OpenWorld : MonoBehaviour
             var same = Shape.Delta ? GroundLook.Layer(i == 1 ? LookMat.Soil : i == 3 ? LookMat.Gravel : LookMat.Grass) : GroundLook.Layer(i == 1 ? LookMat.Rock : i == 2 ? LookMat.Gravel : LookMat.Sand);
             if (same != null)
             {
-                Vector4? tint = !Shape.Delta && i == 3 ? new Vector4(1f, 0.62f, 0.44f, 1f) : Shape.Delta && i == 2 ? new Vector4(1.35f, 1.05f, 0.5f, 1f) : Shape.Delta && i == 0 ? new Vector4(0.95f, 1.4f, 0.55f, 1f) : Shape.Delta && i == 3 ? new Vector4(0.78f, 0.68f, 0.55f, 1f) : (Vector4?)null;
+                Vector4? tint = !Shape.Delta && i == 3 ? new Vector4(1f, 0.62f, 0.44f, 1f) : Shape.Delta && i == 2 ? new Vector4(1.35f, 1.05f, 0.5f, 1f) : Shape.Delta && i == 0 ? new Vector4(0.95f, 1.4f, 0.55f, 1f) : Shape.Delta && i == 3 ? new Vector4(0.66f, 0.62f, 0.5f, 1f) : (Vector4?)null;
                 if (tint.HasValue)
                 {   // the same texture in another colour: red sands, ripening fields
                     same = new TerrainLayer { name = same.name + " tinted " + i, diffuseTexture = same.diffuseTexture, normalMapTexture = same.normalMapTexture, maskMapTexture = same.maskMapTexture, normalScale = same.normalScale,
@@ -712,9 +712,19 @@ public partial class OpenWorld : MonoBehaviour
         if (p.kind == PoiKind.Dealer) GameEvents.RaiseCustom("visitDealer", 1f);
     }
 
+    // The title screen stops game time before the world's own start timer runs out: build it by the real clock, so the menu
+    // looks at the real farm and the first game starts on a finished world.
+    private float menuWait;
+    private void BuildBehindMenu()
+    {
+        if (Time.timeScale > 0f || (menuWait += Mathf.Min(0.1f, Time.unscaledDeltaTime)) < 0.6f) return;
+        CancelInvoke(nameof(BuildWorld)); BuildWorld();
+        if (DesertDressing.Instance != null) DesertDressing.Instance.BuildNow();
+    }
+
     private void Update()
     {
-        if (Layout == null) return;
+        if (Layout == null) { BuildBehindMenu(); return; }
         sellCooldown -= Time.deltaTime;
         tick -= Time.unscaledDeltaTime;
         if (tick > 0f) return;

@@ -85,7 +85,7 @@ public partial class OpenWorld
             float a0 = (s % 8) * 20f, b0 = (s / 8) * 80f;
             // strip coordinates: x = 0..1 across, y = 0..1 along
             System.Func<Vector2, Vector3> at = q => { float a = Mathf.Lerp(inset, 20f - inset, q.x), b = Mathf.Lerp(inset, 80f - inset, q.y); return turned ? WorldShape.FromQuilt(bu * Block + b0 + b, bv * Block + a0 + a) : WorldShape.FromQuilt(bu * Block + a0 + a, bv * Block + b0 + b); };
-            Vector3 mid = at(new Vector2(0.5f, 0.5f)); float edge; int crop = Shape.FieldAt(mid.x, mid.z, out edge); float h = CropHeight(crop) * 0.72f;
+            Vector3 mid = at(new Vector2(0.5f, 0.5f)); float edge; int crop = Shape.FieldAt(mid.x, mid.z, out edge); float h = CropHeight(crop) * 0.56f;
             if (h <= 0f) continue;
             bool any = false;
             for (int i = 0; i <= A; i++) for (int k = 0; k <= B; k++) if (ok[i, k] = CropGround(at(new Vector2(i / (float)A, k / (float)B)))) any = true;
@@ -330,7 +330,7 @@ public partial class OpenWorld
             { int n = rocks++; Filler(holder, "Boulders", p, (float)rnd.NextDouble() * 360f, 620f, c => WorldPlaces.Boulders(c, n)); }
         }
         // wheel tracks across the plain: pairs of pressed lines from the roads to the camps and beyond
-        var rut = LookLibrary.Tinted(LookMat.Sand, new Color(0.62f, 0.55f, 0.5f));
+        var rut = LookLibrary.Tinted(LookMat.Sand, new Color(0.84f, 0.79f, 0.73f));
         for (int i = 0; i < 26; i++)
         {
             Vector3 p = Anywhere(rnd), d = Quaternion.Euler(0f, (float)rnd.NextDouble() * 360f, 0f) * Vector3.forward; if (i < camps && holder.childCount > i) p = holder.GetChild(i).position;

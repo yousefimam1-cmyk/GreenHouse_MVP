@@ -38,7 +38,7 @@ public class WorldShape
 
     private struct Feature
     {
-        public Vector3 a, b; public float ha, hb, flat, shoulder, half, yaw; public bool disc, road, asphalt, basin, tilled;
+        public Vector3 a, b; public float ha, hb, flat, shoulder, half, yaw; public bool disc, road, asphalt, basin, tilled, land;
     }
     private readonly List<Feature> features = new List<Feature>();
     private const float Cell = 40f;
@@ -302,7 +302,7 @@ public class WorldShape
         foreach (var p in w.Pois)
         {
             if (p.kind == PoiKind.Farm) continue;
-            Add(new Feature { a = p.pos, b = p.pos, ha = p.pos.y, hb = p.pos.y, flat = p.radius, shoulder = 26f, disc = true, tilled = Delta && p.kind == PoiKind.Neighbour, yaw = p.yaw * Mathf.Deg2Rad });
+            Add(new Feature { a = p.pos, b = p.pos, ha = p.pos.y, hb = p.pos.y, flat = p.radius, shoulder = 26f, disc = true, tilled = Delta && p.kind == PoiKind.Neighbour, land = p.kind == PoiKind.Land, yaw = p.yaw * Mathf.Deg2Rad });
         }
         foreach (var q in WorldPlan.Pads(Delta))
         {
@@ -477,6 +477,21 @@ public class WorldShape
         return best;
     }
 
+    /// <summary>Delta: 0..1 how bare and trodden the ground is: road sides and the middle of yards; grass grows at a yard's rim and on land for sale.</summary>
+    private float Trodden(float x, float z)
+    {
+        if (!grid.TryGetValue(Key(Mathf.FloorToInt(x / Cell), Mathf.FloorToInt(z / Cell)), out var list)) return 0f;
+        float best = 0f, ragged = 0.3f * (N(x, z, 1f / 13f, 4.7f, 9.3f) - 0.5f) + 0.16f * (N(x, z, 1f / 4f, 2.7f, 1.3f) - 0.5f); var p = new Vector3(x, 0f, z);
+        foreach (int id in list)
+        {
+            var f = features[id]; if (f.land || f.tilled) continue;
+            float w = f.disc ? 1f - WorldLayout.Smooth01((Mathf.Sqrt((x - f.a.x) * (x - f.a.x) + (z - f.a.z) * (z - f.a.z)) / Mathf.Max(1f, f.flat) + ragged - 0.62f) / 0.22f)
+                : 1f - WorldLayout.Smooth01((Seg(p, f.a, f.b, out _) - f.half - 1f + ragged * 4f) / 2.4f);
+            best = Mathf.Max(best, w);
+        }
+        return Mathf.Max(best, Built(x, z) > 0.9f && Tilled(x, z) ? 1f : 0f);
+    }
+
     /// <summary>Layer weights at a point (sum 1). slope = rise per metre of the ground there.</summary>
     public void Weights(float x, float z, float slope, float[] w)
     {
@@ -487,13 +502,15 @@ public class WorldShape
             w[0] = w[1] = w[2] = w[3] = 0f;
             bool thirst = crop == Wheat || crop == Rice;   // the paler third of the strips, winter and summer
             float soil = crop == Fallow || edge < 1.2f ? 1f : crop == Leafy ? 0.25f : 0.1f;
-            float worked = Mathf.Clamp01(Built(x, z) * 1.6f) * (0.35f + 0.65f * Mathf.Clamp01(N(x, z, 1f / 11f, 6.2f, 3.8f) * 1.6f - 0.3f));   // trodden in patches, grass between
+            float bare = Trodden(x, z), built = Built(x, z);
+            if (built > 0.12f) { soil = Mathf.Min(soil, 0.25f); crop = Berseem; thirst = false; }   // no crop here: rough grass
+            float worked = Mathf.Clamp01(bare * 1.6f) * (0.35f + 0.65f * Mathf.Clamp01(N(x, z, 1f / 11f, 6.2f, 3.8f) * 1.6f - 0.3f));   // trodden in patches, grass between
             soil = Mathf.Max(soil, worked * 0.85f);
             float bank = LineEdge(x, z, WorldPlan.LineKind.Water), lag = -LagoonDepth(x, z);
             float wet = Mathf.Min(bank, lag);
             if (wet < 5f) soil = 1f; else if (wet < 26f) soil = 0.3f;   // mud at the water, then the grassy bank
             // roads and yards: pale dust trodden into the soil; rice and cane a yellower green than clover and maize
-            float dust = Mathf.Clamp01(Built(x, z) * 1.3f - 0.15f) * (0.5f + 0.4f * N(x, z, 1f / 7f, 1.2f, 8.4f)); if (wet < 5f) dust = 0f;
+            float dust = Mathf.Clamp01(bare * 1.3f - 0.15f) * (0.5f + 0.4f * N(x, z, 1f / 7f, 1.2f, 8.4f)); if (wet < 5f) dust = 0f;
             float pale = wet < 26f ? 0f : thirst ? 0.55f : crop == Cotton ? 0.12f : 0f;
             w[3] = dust; w[1] = soil * (1f - dust); float green = (1f - soil) * (1f - dust); w[2] = green * pale; w[0] = green * (1f - pale);
             Normalize(w);

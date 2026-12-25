@@ -80,9 +80,9 @@ public partial class OpenWorld
         IndexRoads(); roadPieces.Clear();
         bool delta = Shape.Delta;
         var asphalt = LookLibrary.Tinted(LookMat.Asphalt, delta ? new Color(0.72f, 0.7f, 0.68f) : new Color(0.52f, 0.5f, 0.49f), 0.2f);
-        var gravel = LookLibrary.Tinted(LookMat.Gravel, delta ? new Color(0.82f, 0.74f, 0.62f) : new Color(1.05f, 0.88f, 0.72f));
-        var rut = delta ? LookLibrary.Tinted(LookMat.Soil, new Color(1.9f, 1.75f, 1.5f)) : LookLibrary.Tinted(LookMat.Sand, new Color(0.86f, 0.8f, 0.74f));
-        var crown = delta ? LookLibrary.Tinted(LookMat.Grass, new Color(1.05f, 1.2f, 0.75f)) : LookLibrary.Tinted(LookMat.Gravel, new Color(1.12f, 0.84f, 0.64f));
+        var gravel = delta ? LookLibrary.Tinted(LookMat.Gravel, new Color(0.7f, 0.66f, 0.55f)) : LookLibrary.Tinted(LookMat.Sand, new Color(0.97f, 0.95f, 0.92f));
+        var rut = delta ? LookLibrary.Tinted(LookMat.Soil, new Color(1.6f, 1.5f, 1.3f)) : LookLibrary.Tinted(LookMat.Sand, new Color(0.87f, 0.82f, 0.76f));
+        var crown = delta ? LookLibrary.Tinted(LookMat.Grass, new Color(1.05f, 1.02f, 0.7f)) : LookLibrary.Tinted(LookMat.Sand, new Color(0.99f, 0.98f, 0.95f));
         var paint = WorldMesh.Mat(new Color(0.82f, 0.8f, 0.74f), 0.25f);
         var edgePaint = delta ? paint : WorldMesh.Mat(new Color(0.8f, 0.6f, 0.14f), 0.25f);   // Saudi roads: yellow edge line
         var holder = new GameObject("Roads").transform; holder.SetParent(root, false);
@@ -100,7 +100,7 @@ public partial class OpenWorld
             var pts = WorldMesh.Densify(r.path, RoadSampleStep); Vector3? before = Beyond(ri, r.path[0]), after = Beyond(ri, r.path[r.path.Count - 1]);
             // columns across: skirt foot, verge edge, carriageway..., verge edge, skirt foot
             float w = r.width * 0.5f, lift = RoadLift - 0.012f * Rank(r);
-            float[] o = r.asphalt ? Columns(w) : new[] { -w, -1.2f, -0.5f, 0.5f, 1.2f, w }; int n = o.Length;
+            float[] o = r.asphalt ? Columns(w) : new[] { -w, -1.15f, -0.45f, 0.45f, 1.15f, w }; int n = o.Length;
             RoadRow last = null; float run = 0f;
             for (int i = 0; i < pts.Count; i++)
             {
@@ -130,7 +130,7 @@ public partial class OpenWorld
                     var g = at((last.c + c) * 0.5f);
                     for (int k = 0; k + 1 < n + 4; k++)
                     {
-                        bool verge = k < 2 || k >= n + 1; Material m = verge ? (r.asphalt ? gravel : crown) : r.asphalt || k == 3 || k == 5 || (k == 4 && row.bigger < 10f) ? (r.asphalt ? asphalt : rut) : crown;
+                        bool verge = k < 2 || k >= n + 1; Material m = r.asphalt ? (verge ? gravel : asphalt) : k == 3 || k == 5 ? rut : k == 4 && row.bigger >= 10f ? crown : gravel;
                         g.m.AddQuad(m, last.p[k] - g.c, row.p[k] - g.c, row.p[k + 1] - g.c, last.p[k + 1] - g.c);
                     }
                     float step = (c - last.c).magnitude; run += step;

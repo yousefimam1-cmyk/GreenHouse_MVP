@@ -203,7 +203,7 @@ public static class WorldTown
             }
         }
         // street trees on the sidewalks (not in front of the fuel forecourt, the market gate or at junctions)
-        TreeType street = delta ? TreeType.Eucalyptus : TreeType.Sidr;
+        TreeType street = delta ? TreeType.Mulberry : TreeType.Sidr;
         foreach (int s in new[] { 1, -1 })
             for (float z = 16f; z <= 54f; z += 12.5f)
                 foreach (float sz in new[] { 1f, -1f })
