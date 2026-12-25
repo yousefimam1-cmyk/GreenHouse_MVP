@@ -501,7 +501,7 @@ public class MarketManager : MonoBehaviour
             for (int tries = 0; tries < 8 && !Deliverable(g.id); tries++) g = eco.Good(goods[UnityEngine.Random.Range(0, goods.Count)]);
             var cl = PickClient(cfg.clients);
             float unit = Mathf.Max(0.1f, Mathf.Round(g.price * SeasonFactor(g.id) * UnityEngine.Random.Range(cfg.minPremium, cfg.maxPremium) * 20f) / 20f);
-            float amount = UnityEngine.Random.Range((float)Prices.Reward(cfg.minValue), Prices.Reward(cfg.maxValue)) / unit;
+            float amount = UnityEngine.Random.Range(cfg.minValue, cfg.maxValue) * Prices.Money.reward / unit;
             amount = amount >= 50f ? Mathf.Round(amount / 10f) * 10f : Mathf.Max(5f, Mathf.Round(amount));
             amount = Mathf.Min(amount, MostOf(g.id));
             float value = amount * unit;

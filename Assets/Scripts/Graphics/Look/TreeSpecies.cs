@@ -45,22 +45,25 @@ public static class TreeSpecies
     public static Def Of(TreeType t) => byType[t];
     public static bool GrowsOn(TreeType t, string region) { var d = Of(t); return region == "nile_delta" ? d.delta : region == Regions.DefaultId ? d.najd : true; }
 
-    private static readonly Dictionary<Habitat, (TreeType type, float share)[]> mixes = new Dictionary<Habitat, (TreeType, float)[]>
+    public struct Share { public TreeType type; public float share; public Share(TreeType t, float s) { type = t; share = s; } }
+    private static Share S(TreeType t, float s) => new Share(t, s);
+
+    private static readonly Dictionary<Habitat, Share[]> mixes = new Dictionary<Habitat, Share[]>
     {
-        { Habitat.NajdWadi, new[] { (TreeType.Acacia, 0.68f), (TreeType.Sidr, 0.1f), (TreeType.Shrub, 0.16f), (TreeType.Athel, 0.06f) } },
-        { Habitat.NajdPlain, new[] { (TreeType.Rimth, 0.6f), (TreeType.DryShrub, 0.28f), (TreeType.Shrub, 0.05f), (TreeType.Acacia, 0.07f) } },
-        { Habitat.NajdSand, new[] { (TreeType.Ghada, 0.65f), (TreeType.DryShrub, 0.35f) } },
-        { Habitat.NajdRow, new[] { (TreeType.Athel, 0.9f), (TreeType.Sidr, 0.1f) } },
-        { Habitat.NajdStreet, new[] { (TreeType.Sidr, 0.55f), (TreeType.DatePalm, 0.45f) } },
-        { Habitat.DeltaCanal, new[] { (TreeType.Eucalyptus, 0.3f), (TreeType.Willow, 0.2f), (TreeType.Mulberry, 0.18f), (TreeType.Casuarina, 0.14f), (TreeType.DatePalm, 0.18f) } },
-        { Habitat.DeltaDrain, new[] { (TreeType.Eucalyptus, 0.45f), (TreeType.Shrub, 0.4f), (TreeType.Willow, 0.15f) } },
-        { Habitat.DeltaRiver, new[] { (TreeType.DatePalm, 0.5f), (TreeType.Willow, 0.22f), (TreeType.Eucalyptus, 0.28f) } },
-        { Habitat.DeltaRoad, new[] { (TreeType.Casuarina, 0.6f), (TreeType.Eucalyptus, 0.25f), (TreeType.DatePalm, 0.15f) } },
-        { Habitat.DeltaField, new[] { (TreeType.DatePalm, 0.7f), (TreeType.Mulberry, 0.2f), (TreeType.Sycamore, 0.04f), (TreeType.Sidr, 0.06f) } },
-        { Habitat.DeltaStreet, new[] { (TreeType.Ficus, 0.75f), (TreeType.DatePalm, 0.25f) } },
-        { Habitat.DeltaOrchard, new[] { (TreeType.Mango, 0.6f), (TreeType.DatePalm, 0.4f) } },
+        { Habitat.NajdWadi, new[] { S(TreeType.Acacia, 0.68f), S(TreeType.Sidr, 0.1f), S(TreeType.Shrub, 0.16f), S(TreeType.Athel, 0.06f) } },
+        { Habitat.NajdPlain, new[] { S(TreeType.Rimth, 0.6f), S(TreeType.DryShrub, 0.28f), S(TreeType.Shrub, 0.05f), S(TreeType.Acacia, 0.07f) } },
+        { Habitat.NajdSand, new[] { S(TreeType.Ghada, 0.65f), S(TreeType.DryShrub, 0.35f) } },
+        { Habitat.NajdRow, new[] { S(TreeType.Athel, 0.9f), S(TreeType.Sidr, 0.1f) } },
+        { Habitat.NajdStreet, new[] { S(TreeType.Sidr, 0.55f), S(TreeType.DatePalm, 0.45f) } },
+        { Habitat.DeltaCanal, new[] { S(TreeType.Eucalyptus, 0.3f), S(TreeType.Willow, 0.2f), S(TreeType.Mulberry, 0.18f), S(TreeType.Casuarina, 0.14f), S(TreeType.DatePalm, 0.18f) } },
+        { Habitat.DeltaDrain, new[] { S(TreeType.Eucalyptus, 0.45f), S(TreeType.Shrub, 0.4f), S(TreeType.Willow, 0.15f) } },
+        { Habitat.DeltaRiver, new[] { S(TreeType.DatePalm, 0.5f), S(TreeType.Willow, 0.22f), S(TreeType.Eucalyptus, 0.28f) } },
+        { Habitat.DeltaRoad, new[] { S(TreeType.Casuarina, 0.6f), S(TreeType.Eucalyptus, 0.25f), S(TreeType.DatePalm, 0.15f) } },
+        { Habitat.DeltaField, new[] { S(TreeType.DatePalm, 0.7f), S(TreeType.Mulberry, 0.2f), S(TreeType.Sycamore, 0.04f), S(TreeType.Sidr, 0.06f) } },
+        { Habitat.DeltaStreet, new[] { S(TreeType.Ficus, 0.75f), S(TreeType.DatePalm, 0.25f) } },
+        { Habitat.DeltaOrchard, new[] { S(TreeType.Mango, 0.6f), S(TreeType.DatePalm, 0.4f) } },
     };
-    public static (TreeType type, float share)[] Mix(Habitat h) => mixes[h];
+    public static Share[] Mix(Habitat h) => mixes[h];
 
     /// <summary>A species of the habitat for a random number 0..1.</summary>
     public static TreeType Pick(Habitat h, double r)

@@ -102,9 +102,9 @@ public static class BuildData
     /// <summary>What a list of materials costs in riyals when there is no crafting storage to take them from.</summary>
     public static int Riyals(Dictionary<string, int> bill)
     {
-        int sum = 0;
+        float sum = 0;
         foreach (var kv in bill) { var i = Item(kv.Key); sum += (i != null ? i.price : 5) * kv.Value; }
-        return sum;
+        return Mathf.RoundToInt(sum);
     }
 }
 
