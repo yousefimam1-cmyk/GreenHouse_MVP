@@ -453,8 +453,7 @@ public class VehicleSpawner : MonoBehaviour
         Build.Part(PrimitiveType.Cube, seeder.transform, new Vector3(0, -0.35f, 0), new Vector3(2.8f, 0.12f, 0.5f), dark);
         for (int i = 0; i < 6; i++) Build.Part(PrimitiveType.Cylinder, seeder.transform, new Vector3(-1.25f + i * 0.5f, -0.55f, 0), new Vector3(0.08f, 0.2f, 0.08f), steel);
         var harvester = new GameObject("Harvester"); harvester.transform.SetParent(hitch, false);
-        Build.Part(PrimitiveType.Cube, harvester.transform, new Vector3(0, 0f, 0), new Vector3(3f, 0.6f, 1.1f), Build.Mat(new Color(0.15f, 0.5f, 0.2f), 0.4f), "Header");
-        Build.Part(PrimitiveType.Cylinder, harvester.transform, new Vector3(0, 0.1f, -0.5f), new Vector3(0.5f, 1.5f, 0.5f), yellow, "Reel", new Vector3(0, 0, 90));
+        FarmImplements.Harvester(harvester.transform, 3f);
         foreach (var r in hitch.GetComponentsInChildren<Renderer>(true)) r.gameObject.layer = 7;
         tractor.RegisterVisual(Implement.Plow, plow);
         tractor.RegisterVisual(Implement.Seeder, seeder);

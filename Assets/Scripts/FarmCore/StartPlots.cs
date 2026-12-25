@@ -88,7 +88,8 @@ public class StartPlots : MonoBehaviour
         }
         SaveData.SetInt(Key, 1); told = "";
         var t = Tractor.Instance;
-        if (t != null && Vehicle.Current == null)
+        if (t != null && Vehicle.Current != null) Vehicle.Current.Exit();
+        if (t != null)
         {   // on the headland, in line with the strip to plough
             Vector3 row = strip.Rotation * Vector3.forward, across = strip.Rotation * Vector3.right, head = FarmPlan.On ? new Vector3(0f, 0f, 3f) : strip.center - row * (strip.depth * 0.5f + 5f);
             Vector3 at = strip.center - across * (strip.width * 0.25f); if (FarmPlan.On) at.z = head.z + 1.2f; else at -= row * (strip.depth * 0.5f + 5f);

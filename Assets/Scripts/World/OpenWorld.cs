@@ -45,7 +45,7 @@ public partial class OpenWorld : MonoBehaviour
     /// <summary>Far clip the game cameras get while the open world exists. Beyond it the haze hides the land anyway, so the
     /// 4 km map costs the camera no more than the 2.4 km one did.</summary>
     public float ViewDistance => Layout != null ? viewByPreset[Mathf.Clamp(GraphicsEnhancer.Preset, 0, viewByPreset.Length - 1)] : 0f;
-    private static readonly float[] viewByPreset = { 1700f, 2200f, 2600f, 3000f };
+    private static readonly float[] viewByPreset = { 1700f, 2400f, 3600f, 4400f };   // High sees the ranges beyond the map: silhouettes only, everything with a cost has its own reach
     /// <summary>Haze cap in the open world (exponential density): the far rim and the town stay visible.</summary>
     public const float FogCap = 0.0012f;
 
@@ -731,12 +731,36 @@ public partial class OpenWorld : MonoBehaviour
                 }
             }
         }
+        Ranges(m, ground, rimAvg);
         var go = new GameObject("Horizon Ground");
         go.transform.SetParent(root, false);
         m.Emit(go.transform, "Horizon", false);
         foreach (var r in go.GetComponentsInChildren<MeshRenderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         Horizon = go;
         HorizonReach = HorizonDistance;
+    }
+
+    // Beyond the map the land goes on in layers, each paler in the haze: escarpments one behind the other in Najd, belts of
+    // palms and mango between the fields on the Delta. Three closed bands of silhouette, no colliders, a few thousand triangles.
+    private void Ranges(WorldMesh m, Color ground, float rimAvg)
+    {
+        const int n = 360; var L = Layout; bool delta = Shape.Delta; float[] at = delta ? new[] { 160f, 560f, 1200f } : new[] { 240f, 780f, 1500f }, high = delta ? new[] { 11f, 15f, 21f } : new[] { 46f, 88f, 150f };
+        for (int k = 0; k < 3; k++)
+        {
+            var mat = WorldMesh.Mat(delta ? new Color(0.16f, 0.235f, 0.12f) * (1f + k * 0.12f) : Color.Lerp(ground, new Color(0.62f, 0.44f, 0.32f), 0.45f) * (0.92f - k * 0.05f), 0.03f);
+            var low = new Vector3[n]; var mid = new Vector3[n]; var top = new Vector3[n]; var back = new Vector3[n];
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 d = Dir(i, n); float a = i * Mathf.PI * 2f / n, u = Mathf.Sin(a) * 7f + k * 13f, w = Mathf.Cos(a) * 7f + k * 5f;
+                float broad = Mathf.PerlinNoise(u + 20f, w + 20f), fine = Mathf.PerlinNoise(u * 5f + 70f, w * 5f + 70f), h;
+                // a table-land has a level rim with gaps where wadis cut it; a tree belt is ragged and never quite closed
+                if (delta) h = high[k] * (0.45f + 0.35f * broad + 0.45f * Mathf.PerlinNoise(i * 1.7f, k * 9f)) * (fine < 0.24f ? 0.25f : 1f);
+                else h = high[k] * Mathf.Clamp01((broad - 0.3f) * 3.2f) * (0.8f + 0.2f * fine);
+                float y = BaseY + rimAvg * 0.35f; Vector3 q = L.Center + d * ((L.Half + at[k]) / Mathf.Max(Mathf.Abs(d.x), Mathf.Abs(d.z)) * (0.94f + 0.1f * fine)); q.y = y;
+                low[i] = q + Vector3.down * 8f; mid[i] = q + d * (delta ? 2f : h * 1.5f) + Vector3.up * h * 0.55f; top[i] = q + d * (delta ? 6f : h * 1.9f) + Vector3.up * h; back[i] = q + d * (delta ? 14f : h * 1.9f + 160f) + Vector3.up * (delta ? 0f : h * 0.7f - 8f);
+            }
+            for (int i = 0; i < n; i++) { int j = (i + 1) % n; m.AddQuad(mat, low[i], mid[i], mid[j], low[j]); m.AddQuad(mat, mid[i], top[i], top[j], mid[j]); m.AddQuad(mat, top[i], back[i], back[j], top[j]); }
+        }
     }
 
     private static Vector3 Dir(int i, int n)
