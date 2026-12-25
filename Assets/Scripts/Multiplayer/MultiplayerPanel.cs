@@ -34,7 +34,7 @@ public class MultiplayerPanel : MonoBehaviour
     {
         var mp = MultiplayerManager.Instance;
         var kb = Keyboard.current;
-        GuiHost.Show(ref gui, gameObject, Draw, IsOpen || ChatOpen || NetSession.IsOnline);
+        GuiHost.Show(ref gui, gameObject, Draw, IsOpen || ChatOpen || NetSession.IsOnline || (GameMenu.Instance != null && GameMenu.Instance.CodePageOpen));   // the code page takes typed characters
         if (mp == null || kb == null) return;
         if (!NetSession.Backend.Available) { if (IsOpen) Close(); return; }   // release builds without Netcode: no co-op UI at all
         bool otherUI = UIManager.Instance != null && UIManager.Instance.IsUIOpened && !holdingUI;
