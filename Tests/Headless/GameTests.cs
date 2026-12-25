@@ -700,7 +700,7 @@ static class Program
         FakeEngine.Run(2.5f);
         var mm = Minimap.Instance;
         T.Check("Minimap icons registered (greenhouses, plots, vehicles, stalls, pen, bay, market)", MinimapIcon.All.Count >= 15, "" + MinimapIcon.All.Count);
-        T.Check("Minimap camera renders top-down to a texture", mm.MapCamera.orthographic && mm.MapCamera.targetTexture != null && mm.MapCamera.cullingMask == ~(1 << 5) && Math.Abs(mm.MapCamera.transform.eulerAngles.x - 90f) < 0.5f);
+        T.Check("Minimap camera renders top-down to a texture", mm.MapCamera.orthographic && mm.MapCamera.targetTexture != null && mm.MapCamera.cullingMask == ~((1 << 5) | (1 << MazraaFx.Layer))   /* no UI, no weather effects on the map */ && Math.Abs(mm.MapCamera.transform.eulerAngles.x - 90f) < 0.5f);
         T.Check("Icons near the player are drawn", mm.VisibleMiniIcons > 0, "" + mm.VisibleMiniIcons);
         T.Check("Objective shown on the minimap", ObjectiveMarker.CurrentTarget != null && mm.MiniObjective.gameObject.activeSelf);
         var p = Minimap.ToMap(new Vector3(10, 0, 0), Vector3.zero, 90f, 2f);
@@ -2723,7 +2723,7 @@ static class EgyptTests
         T.SetProp(clock, "Weather", Weather.Heatwave); T.SetProp(clock, "DayProgress", 0.05f);
         FakeEngine.Run(30f, 0.5f);
         T.Check("Egypt: milder wind and dust than a Najd heatwave", DesertWeatherFX.Wind01 < 0.6f && DesertWeatherFX.Instance.DustRate < 60f, DesertWeatherFX.Wind01 + " / " + DesertWeatherFX.Instance.DustRate);
-        T.Check("Egypt: humid Nile haze in the morning", DesertWeatherFX.Humidity01 > 0.3f && RenderSettings.fogDensity > 0.006f, DesertWeatherFX.Humidity01 + " / " + RenderSettings.fogDensity);
+        T.Check("Egypt: humid Nile haze in the morning", DesertWeatherFX.Humidity01 > 0.2f && RenderSettings.fogDensity > 0.0045f,   /* the Delta air was cleared on purpose (25 Dec: it looked milky) */ DesertWeatherFX.Humidity01 + " / " + RenderSettings.fogDensity);
         T.SetProp(clock, "Weather", Weather.Sunny); T.SetProp(clock, "DayProgress", 0.5f);
         FakeEngine.Run(2f, 0.5f);
 
