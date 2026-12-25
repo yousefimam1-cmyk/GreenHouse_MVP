@@ -63,6 +63,13 @@ public class GrainSilo : MonoBehaviour
             if (ff != null && ff.FieldAt(p, 3f) != null || Buildings.OnRoad(p, 0.5f)) return false;
             if (Mathf.Abs(Build.GroundY(p) - at.y) > 0.6f) return false;
         }
+        // trees, stalls and beds you can use have no solid collider everywhere
+        foreach (var it in FindObjectsByType<Interactable>(FindObjectsSortMode.None))
+        {
+            if (it is Vehicle) continue;
+            Vector3 l = Quaternion.Inverse(turn) * (it.transform.position - at);
+            if (l.x > -8f && l.x < 4.5f && Mathf.Abs(l.z) < 9.5f) return false;
+        }
         int n = Physics.OverlapBoxNonAlloc(at + turn * new Vector3(-1.8f, 2.6f, 0f), new Vector3(5.2f, 2.2f, 8.5f), hits, turn, ~0, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < n; i++)
         {

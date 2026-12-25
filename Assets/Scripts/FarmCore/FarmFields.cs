@@ -67,6 +67,7 @@ public class FarmFields : MonoBehaviour
     private readonly Dictionary<FieldTool, float> unitM2 = new Dictionary<FieldTool, float>();
     private float hourAccum, hoursToday, saveTimer = 10f, flushTimer;
     private bool started;
+    private float siloWait;   // the silo looks for free ground after everything else stands
 
     // ------------------------------------------------------------------ lifecycle
 
@@ -203,7 +204,7 @@ public class FarmFields : MonoBehaviour
             flushTimer -= Time.deltaTime;
             if (flushTimer <= 0f) { flushTimer = 0.5f; FlushHarvests(false); }
             AutoUnload();
-            FieldBales.Tick(); GrainSilo.Ensure(); FieldJobs.Tick(this); FieldLeases.Tick(this);
+            FieldBales.Tick(); if ((siloWait += Time.deltaTime) > 3f) GrainSilo.Ensure(); FieldJobs.Tick(this); FieldLeases.Tick(this);
         }
         saveTimer -= Time.deltaTime;
         if (saveTimer <= 0f) { saveTimer = 10f; SaveDirty(); }
@@ -1000,8 +1001,8 @@ public class FarmFields : MonoBehaviour
     {
         if (Vehicle.Current == null || !(Vehicle.Current is Tractor || Vehicle.Current is CombineVehicle || GrainFlow.Running)) return null;
         string pass = FieldPass.Line();
-        if (Tank.kg <= 0.5f) return pass;
-        string tank = Loc.Display(FcText.R("Harvester tank") + " " + FcText.Pct(Tank.kg / Tank.capacity) + ": " + Tank.kg.ToString("F0") + " / " + Tank.capacity.ToString("F0") + " " + FcText.R("kg") + " " + FcText.CropName(Tank.crop));
-        return pass == null ? tank : tank + "  ·  " + pass;
+        if (Tank.kg <= 0.5f) return pass == null ? null : Loc.Display(pass);
+        string tank = FcText.R("Harvester tank") + " " + FcText.Pct(Tank.kg / Tank.capacity) + ": " + Tank.kg.ToString("F0") + " / " + Tank.capacity.ToString("F0") + " " + FcText.R("kg") + " " + FcText.CropName(Tank.crop);
+        return Loc.Display(pass == null ? tank : tank + "\n" + pass);   // shaped once, as a whole
     }
 }

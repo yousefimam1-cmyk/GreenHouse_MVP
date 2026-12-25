@@ -111,7 +111,7 @@ public class FarmFieldObject : Interactable
         {
             basinRoot = new GameObject("Basin").transform;
             basinRoot.SetParent(transform, false);
-            var earth = Build.Mat(new Color(0.42f, 0.33f, 0.22f), 0.05f);
+            var earth = Build.Mat(new Color(0.5f, 0.36f, 0.25f), 0.02f);
             float w = Field.width * 0.5f + 0.25f, d = Field.depth * 0.5f + 0.25f;
             Bank(new Vector3(-w, 0.12f, 0f), new Vector3(0.45f, 0.3f, Field.depth + 0.9f), earth); Bank(new Vector3(w, 0.12f, 0f), new Vector3(0.45f, 0.3f, Field.depth + 0.9f), earth);
             Bank(new Vector3(0f, 0.12f, -d), new Vector3(Field.width + 0.9f, 0.3f, 0.45f), earth); Bank(new Vector3(0f, 0.12f, d), new Vector3(Field.width + 0.9f, 0.3f, 0.45f), earth);
@@ -132,7 +132,12 @@ public class FarmFieldObject : Interactable
     }
 
     // low banks the tractor simply drives over: no collider
-    private void Bank(Vector3 at, Vector3 size, Material m) => NoCollider(Build.Part(PrimitiveType.Cube, basinRoot, at, size, m, "Bank"));
+    private void Bank(Vector3 at, Vector3 size, Material m) 
+    {
+        bool side = size.x > size.z;
+        var b = FieldGate.Mound(basinRoot, new Vector3(at.x, 0.02f, at.z), 0.6f, 0.44f, side ? size.x : size.z, m, "Bank");
+        if (side) b.transform.localRotation = Quaternion.Euler(0f, 90f, 0f) * b.transform.localRotation;
+    }
     private static void NoCollider(GameObject go) { var c = go.GetComponent<Collider>(); if (c != null) Destroy(c); go.layer = 7; }
 
     /// <summary>Repaint the cell chunks that changed (all = every chunk) and upload the texture once.</summary>

@@ -935,7 +935,7 @@ static class Program
         }
         T.Check("Field ripens with watering", FC.Ripe(field) == field.Cells, FC.Ripe(field) + " / " + field.Cells + " growth " + FarmSim.Summarize(field).growth);
         float wheat = EconomyManager.Instance.Stored("wheat");
-        foreach (var at in spots.Concat(new[] { field.center })) ff.HandJob(at);
+        foreach (var at in spots.Concat(new[] { field.center })) ff.HandTool(FieldTool.HandHarvest, at);
         T.Check("Field harvest stores wheat", EconomyManager.Instance.Stored("wheat") > wheat + 20f, (EconomyManager.Instance.Stored("wheat") - wheat) + " kg");
         T.Check("Field back to stubble", FC.Sown(field) == 0 && FC.Count(field, i => field.ground[i] == (byte)Ground.Stubble) == field.Cells);
 
@@ -2037,7 +2037,7 @@ static class MpTests
         T.Check("Host: farm state sent right after", net.Sent.Any(x => x.msg.StartsWith(NetProtocol.Sync)));
         FakeEngine.Run(0.3f);
         var delta = net.Sent.LastOrDefault(x => x.to == 5 && x.msg.StartsWith(FarmNet.FieldCells + NetProtocol.Sep + "d"));
-        T.Check("Host: the changed cells go to the client as a compact delta", delta.msg != null && NetWire.Pack(delta.msg).Length < 1600, delta.msg == null ? "none" : delta.msg.Length + "");
+        T.Check("Host: the changed cells go to the client as a compact delta", delta.msg != null && delta.msg.Length < FC.Worked(hf) * 40 + 100, delta.msg == null ? "none" : delta.msg.Length + "");
         int worked0 = FC.Worked(hf);
         net.Receive(5, NetProtocol.Make(FarmNet.FieldWork, ((int)FieldTool.Plough).ToString(), FarmNet.V(hf.center + new Vector3(-4f, 0, -6f)), FarmNet.V(hf.center + new Vector3(-4f, 0, 6f)), "2.4", "0", "1", "", "", "1", "0"));
         T.Check("Host: client's tractor work ploughs the strip", FC.Worked(hf) > worked0);

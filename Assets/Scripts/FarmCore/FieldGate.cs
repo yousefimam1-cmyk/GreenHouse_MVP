@@ -15,11 +15,11 @@ public class FieldGate : Interactable
         go.transform.SetParent(root, false);
         go.transform.localPosition = Spot(f);
         go.layer = 7;
-        var wood = Build.Mat(new Color(0.4f, 0.28f, 0.17f), 0.1f); var earth = Build.Mat(new Color(0.42f, 0.33f, 0.22f), 0.05f);
+        var wood = Build.Mat(new Color(0.4f, 0.28f, 0.17f), 0.1f); var earth = Build.Mat(new Color(0.5f, 0.36f, 0.25f), 0.02f);
         for (int s = -1; s <= 1; s += 2)
         {
             Part(go.transform, new Vector3(0.42f * s, 0.4f, 0f), new Vector3(0.1f, 0.8f, 0.1f), wood, "Post");
-            Part(go.transform, new Vector3(0.62f * s, 0.1f, -1.4f), new Vector3(0.35f, 0.24f, 2.6f), earth, "Ditch bank");
+            Mound(go.transform, new Vector3(0.66f * s, 0.02f, -1.35f), 0.5f, 0.34f, 2.7f, earth, "Ditch bank");
         }
         Part(go.transform, new Vector3(0f, 0.78f, 0f), new Vector3(0.95f, 0.08f, 0.1f), wood, "Beam");
         var b = Part(go.transform, new Vector3(0f, 0.25f, 0f), new Vector3(0.74f, 0.42f, 0.05f), wood, "Board");
@@ -29,6 +29,15 @@ public class FieldGate : Interactable
         box.isTrigger = true; box.center = new Vector3(0f, 0.45f, 0f); box.size = new Vector3(1.2f, 1f, 0.7f);
         var g = go.AddComponent<FieldGate>();
         g.field = f; g.board = b; g.ditch = w;
+    }
+
+    /// <summary>A rounded earth bank along z, half of it in the ground (no collider: wheels roll over it).</summary>
+    public static GameObject Mound(Transform t, Vector3 at, float w, float h, float len, Material m, string name)
+    {
+        var p = Build.Part(PrimitiveType.Capsule, t, at, new Vector3(w, len * 0.5f, h), m, name, new Vector3(90f, 0f, 0f));
+        var c = p.GetComponent<Collider>(); if (c != null) Destroy(c);
+        p.layer = 7;
+        return p;
     }
 
     private static Transform Part(Transform t, Vector3 at, Vector3 size, Material m, string name)

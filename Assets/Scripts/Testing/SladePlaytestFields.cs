@@ -32,9 +32,10 @@ public partial class SladePlaytest
         Need(c != null, "no combine"); yield return Game(2f); c.Interact(); yield return Game(1.5f); if (CutsceneDirector.Busy) yield return Film("first_vehicle"); if (!c.HeaderDown) c.ToggleHeader();
         Hold(UnityEngine.InputSystem.Key.W, true); yield return Game(5.5f); yield return Shot("combine_cuts"); yield return Tour("combine_cuts_side", side, c.transform.position); Pace(0.05f, 4);
         yield return Game(2.5f); Hold(UnityEngine.InputSystem.Key.W, false); Note("tank " + ff.Tank.kg.ToString("F0") + " kg " + ff.Tank.crop); Expect(ff.Tank.kg > 5f, "combine cut nothing");
-        c.ToggleHeader(); var truck = FarmTruck.Instance; truck.RescueTo(c.transform.position + c.transform.right * 4.2f, c.transform.eulerAngles.y); yield return Game(2f);
-        float tank = ff.Tank.kg; yield return Tour("combine_pours", c.transform.position + c.transform.forward * 9f + Vector3.up * 4f + c.transform.right * 4f, c.transform.position + Vector3.up * 1.5f); Pace(0.05f, 4);
-        yield return Game(5f); Note("poured " + (tank - ff.Tank.kg).ToString("F0") + ", on the truck " + truck.CargoWeight.ToString("F0")); c.Exit(); yield return Game(0.5f); Destroy(c.gameObject);
+        yield return Game(2f); if (CutsceneDirector.Busy) yield return Film("first_harvest");
+        c.ToggleHeader(); var truck = FarmTruck.Instance; truck.RescueTo(c.transform.position - c.transform.right * 4.3f - c.transform.forward * 1f, c.transform.eulerAngles.y); yield return Game(2f);
+        float tank = ff.Tank.kg; yield return Tour("combine_pours", c.transform.position + c.transform.forward * 9f + Vector3.up * 4f - c.transform.right * 6f, c.transform.position + Vector3.up * 1.5f); Pace(0.05f, 4);
+        yield return Game(5f); Note("poured " + (tank - ff.Tank.kg).ToString("F0") + ", on the truck " + truck.CargoWeight.ToString("F0")); Expect(tank - ff.Tank.kg > 5f || truck.CargoWeight > 5f, "combine did not pour into the truck"); c.Exit(); yield return Game(0.5f); Destroy(c.gameObject);
         var silo = GrainSilo.Instance; Need(silo != null, "no silo");
         truck.RescueTo(silo.transform.position, silo.transform.eulerAngles.y); yield return Game(1f); truck.Interact(); yield return Game(1f); if (CutsceneDirector.Busy) yield return Film("first_harvest"); yield return Game(2f);
         yield return Tour("silo_tipping", silo.transform.position + silo.transform.rotation * new Vector3(9f, 4f, -9f), silo.transform.position + silo.transform.rotation * new Vector3(-2f, 1.5f, 0f)); Pace(0.05f, 4);
