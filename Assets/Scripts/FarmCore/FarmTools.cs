@@ -94,7 +94,7 @@ public static class FarmTools
         ff.Prepare(pass, tool, false);
         pass.prevDir = before;
         var ctx = ff.Work(tool, last, hitch, width + EdgeAssist * 2f, false, true, pass);
-        FieldPass.Worked(t, ctx);
+        FieldPass.Worked(t, ctx); if (ctx.cells > 0) FarmFx.Working(t, tool, hitch, width);
         CellsWorked += ctx.cells;
         LastBlocked = ctx.blocked;
         if (ctx.blocked != null && ctx.cells == 0 && Time.time - lastBlockedAlert > 4f)

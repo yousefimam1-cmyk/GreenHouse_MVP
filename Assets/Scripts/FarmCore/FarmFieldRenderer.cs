@@ -82,6 +82,7 @@ public class FarmFieldRenderer : MonoBehaviour
                 Vector3 cc = f.CellCenter(i);
                 minX = Mathf.Min(minX, cc.x); minY = Mathf.Min(minY, cc.y); minZ = Mathf.Min(minZ, cc.z);
                 maxX = Mathf.Max(maxX, cc.x); maxY = Mathf.Max(maxY, cc.y); maxZ = Mathf.Max(maxZ, cc.z);
+                if (f.ground[i] == (byte)Ground.Stubble && !f.Has(i, CellFlags.Mulched)) { Stubble(f, i, rot, ch); continue; }
                 if (small && (thin ? (cx & 1) + (cz & 1) != 0 : ((cx + cz) & 1) != 0)) continue;
                 if (f.ground[i] != (byte)Ground.Sown || f.crop[i] == 0 || f.Has(i, CellFlags.Withered)) continue;
                 float g = Mathf.Min(1f, f.Get(FieldLayer.Growth, i));
@@ -90,9 +91,12 @@ public class FarmFieldRenderer : MonoBehaviour
                 List<Matrix4x4> list;
                 if (!ch.lists.TryGetValue(key, out list)) ch.lists[key] = list = new List<Matrix4x4>();
                 Vector3 lc = f.LocalCellCenter(i);
-                for (int a = 0; a < n; a++)
-                    for (int b = 0; b < n; b++)
+                bool pair = !small && f.cellSize < 1.5f && !thin;   // 1 m cells: two plants on a diagonal, as dense as the small fields
+                int na = pair ? 2 : n; if (pair) step = f.cellSize * 0.5f;
+                for (int a = 0; a < na; a++)
+                    for (int b = 0; b < na; b++)
                     {
+                        if (pair && ((a + b + cx + cz) & 1) != 0) continue;
                         float jx = (f.Hash01(i * 4 + a * 2 + b, 3) - 0.5f) * step * 0.4f, jz = (f.Hash01(i * 4 + a * 2 + b, 9) - 0.5f) * step * 0.4f;
                         Vector3 lp = lc + new Vector3((a + 0.5f) * step - f.cellSize * 0.5f + jx, 0.05f, (b + 0.5f) * step - f.cellSize * 0.5f + jz);
                         float yaw = f.Hash01(i * 4 + a * 2 + b, 17) * 360f;
@@ -119,6 +123,38 @@ public class FarmFieldRenderer : MonoBehaviour
         ch.dirty = false;
     }
 
+    // ---- stubble: short cut stems in the rows, near the eye only
+    public const int StubbleKey = 1;
+    public static float StubbleReach { get { int p = GraphicsEnhancer.Preset; return p <= 0 ? 0f : p == 1 ? 14f : p == 2 ? 26f : 38f; } }
+    private void Stubble(FarmField f, int i, Quaternion rot, Chunk ch)
+    {
+        if (GraphicsEnhancer.Preset <= 0) return;
+        if (!ch.lists.TryGetValue(StubbleKey, out var list)) ch.lists[StubbleKey] = list = new List<Matrix4x4>();
+        int n = Mathf.Max(1, Mathf.RoundToInt(f.cellSize / 0.5f)); Vector3 c = f.LocalCellCenter(i);
+        for (int a = 0; a < n; a++) for (int b = 0; b < n; b++)
+        {
+            float r = f.Hash01(i * 16 + a * 4 + b, 61); Vector3 lp = c + new Vector3((a + 0.5f) * 0.5f - f.cellSize * 0.5f, 0.035f, (b + 0.5f) * 0.5f - f.cellSize * 0.5f);
+            list.Add(Matrix4x4.TRS(f.center + rot * lp, rot * Quaternion.Euler(0f, r < 0.5f ? 0f : 180f, 0f), new Vector3(1f, 0.8f + 0.4f * r, 1f)));
+            ch.count++;
+        }
+    }
+    /// <summary>Half a metre of a cut row: a dozen stems, seen from both sides.</summary>
+    public static Mesh StubbleMesh()
+    {
+        var v = new List<Vector3>(); var t = new List<int>(); var n = new List<Vector3>(); var rnd = new System.Random(5); System.Func<float> R = () => (float)rnd.NextDouble();
+        for (int k = 0; k < 12; k++)
+        {
+            float z = (k + R()) / 12f * 0.5f - 0.25f, x = (R() - 0.5f) * 0.13f, h = 0.09f + R() * 0.07f, a = R() * 6.283f, w = 0.008f + R() * 0.007f; var side = new Vector3(Mathf.Cos(a) * w, 0f, Mathf.Sin(a) * w); var foot = new Vector3(x, 0f, z); var tip = foot + new Vector3((R() - 0.5f) * 0.05f, h, (R() - 0.5f) * 0.05f);
+            for (int s = 0; s < 2; s++)
+            {
+                int o = v.Count; v.Add(foot - side); v.Add(foot + side); v.Add(tip - side * 0.8f); v.Add(tip + side * 0.8f);
+                Vector3 up = (new Vector3(side.z, 0f, -side.x).normalized * (s == 0 ? 0.5f : -0.5f) + Vector3.up).normalized; for (int q = 0; q < 4; q++) n.Add(up);
+                if (s == 0) { t.Add(o); t.Add(o + 2); t.Add(o + 1); t.Add(o + 1); t.Add(o + 2); t.Add(o + 3); } else { t.Add(o); t.Add(o + 1); t.Add(o + 2); t.Add(o + 1); t.Add(o + 3); t.Add(o + 2); }
+            }
+        }
+        var m = ProcMesh.Finish("Stubble", v, t); m.normals = n.ToArray(); return m;
+    }
+
     private float StageScale(int key) { var l = GetLook(key); return l != null && l.mats != null && l.mats.Length > 0 && l.mats[0] != null && l.mats[0].name.StartsWith("FarmCore tuft") ? 0.35f + 0.25f * (key % 8) : 1f; }
 
     /// <summary>
@@ -141,6 +177,11 @@ public class FarmFieldRenderer : MonoBehaviour
         string crop = FcData.CropId((byte)(key / 8));
         float g = (key % 8) / 3f;
         l = new Look();
+        if (key == StubbleKey)
+        {
+            l.mesh = StubbleMesh(); l.mats = new[] { new Material(Build.Mat(new Color(0.83f, 0.7f, 0.42f), 0.08f)) { name = "Stubble" } }; l.mats[0].enableInstancing = true;
+            return looks[key] = l;
+        }
         Mesh mesh; Material[] mats;
         if (CropVisuals.TryGetMesh(crop, g, out mesh, out mats) && mesh != null && mats != null && mats.Length > 0)
         {
@@ -182,22 +223,23 @@ public class FarmFieldRenderer : MonoBehaviour
                 if (ch.dirty) Rebuild(f, c, ch);
                 if (ch.count == 0) continue;
                 if (cull && (Mathf.Sqrt(ch.bounds.SqrDistance(eye)) > far || !GeometryUtility.TestPlanesAABB(planes, ch.bounds))) continue;
-                Draw(ch, cull && Mathf.Sqrt(ch.bounds.SqrDistance(eye)) > 38f);
+                float dist = cull ? Mathf.Sqrt(ch.bounds.SqrDistance(eye)) : 0f; Draw(ch, dist > 38f, dist <= StubbleReach);
             }
         }
     }
 
-    private void Draw(Chunk ch, bool far)
+    private void Draw(Chunk ch, bool far, bool stubble)
     {
         foreach (var kv in ch.arrays)
         {
+            if (kv.Key == StubbleKey && !stubble) continue;
             var look = GetLook(kv.Key);
             if (look == null || look.mesh == null) continue;
             var arr = kv.Value; bool cards = far && look.far != null; var mesh = cards ? look.far : look.mesh; var mats = cards ? look.farMats : look.mats;
             for (int sub = 0; sub < mats.Length && sub < Mathf.Max(1, mesh.subMeshCount); sub++)
             {
                 if (mats[sub] == null) continue;
-                var rp = new RenderParams(mats[sub]) { shadowCastingMode = !cards && GraphicsEnhancer.Preset >= 2 ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = true, worldBounds = ch.bounds,
+                var rp = new RenderParams(mats[sub]) { shadowCastingMode = !cards && kv.Key != StubbleKey && GraphicsEnhancer.Preset >= 2 ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = true, worldBounds = ch.bounds,
                     renderingLayerMask = 1u, lightProbeUsage = LightProbeUsage.CustomProvided, matProps = FoliageGrass.Ambient() };   // sky light: without it the shaded side of a crop is black
                 for (int start = 0; start < arr.Length; start += Batch)
                 {
