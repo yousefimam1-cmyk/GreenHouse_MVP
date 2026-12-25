@@ -429,9 +429,9 @@ public class BuildMode : MonoBehaviour
         panelRt = panel;
         panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 0f);
         panel.anchoredPosition = new Vector2(0f, 18f);
-        toolRow = Row(panel, 46f, r => { for (int i = 0; i < ToolNames.Length; i++) { int t = i; toolButtons.Add(Key(r, ToolNames[i], (i + 1) + " ", () => SetTool((Tool)t))); } });
-        text = MenuKit.Text(panel, 24f, UiTheme.Text);
-        status = MenuKit.Text(panel, 24f, UiTheme.Good, "Status");
+        toolRow = Row(panel, 78f, r => { for (int i = 0; i < ToolNames.Length; i++) { int t = i; toolButtons.Add(Key(r, ToolNames[i], (i + 1) + " ", () => SetTool((Tool)t), ToolIcons[i])); } });
+        text = MenuKit.Text(panel, UiTheme.Lead - 2f, UiTheme.Text);
+        status = MenuKit.Text(panel, UiTheme.Body, UiTheme.Good, "Status");
         canvas.gameObject.SetActive(false);
     }
 
@@ -445,11 +445,17 @@ public class BuildMode : MonoBehaviour
         return rt;
     }
 
-    private Image Key(RectTransform row, string label, string prefix, System.Action act)
+    private static readonly string[] ToolIcons = { "poi_home", "arrow_right", "plus", "poi_workshop", "trash", "save", "journal" };   // the same pictures as the ring on a phone
+    private readonly List<Image> toolIcons = new List<Image>();
+
+    private Image Key(RectTransform row, string label, string prefix, System.Action act, string icon)
     {
         MenuKit.Button(row, label, act, out var bg);
-        var t = MenuKit.Text(bg.transform, 20f, UiTheme.Text, "Label");
-        t.alignment = TextAlignmentOptions.Center; t.textWrappingMode = TextWrappingModes.NoWrap;
+        var pic = UiKit.IconImage(bg.transform, icon, 30f, UiTheme.TextDim);
+        var pr = pic.rectTransform; pr.anchorMin = pr.anchorMax = pr.pivot = new Vector2(0.5f, 1f); pr.anchoredPosition = new Vector2(0f, -9f);
+        toolIcons.Add(pic);
+        var t = MenuKit.Text(bg.transform, UiTheme.Caption, UiTheme.Text, "Label");
+        t.alignment = TextAlignmentOptions.Bottom; t.margin = new Vector4(4f, 0f, 4f, 7f); t.enableAutoSizing = true; t.fontSizeMin = 16f; t.fontSizeMax = UiTheme.Caption; t.textWrappingMode = TextWrappingModes.NoWrap;
         MenuKit.Stretch(t.rectTransform);
         labels.Add(t); labelKeys.Add(prefix + "|" + label);
         return bg;
@@ -476,6 +482,7 @@ public class BuildMode : MonoBehaviour
             labels[i].text = Loc.Display((GameInput.UsingGamepad || TouchOn ? "" : labelKeys[i].Substring(0, c)) + Loc.Raw(labelKeys[i].Substring(c + 1)));
         }
         for (int i = 0; i < toolButtons.Count; i++) if (!MenuKit.RowStyle(toolButtons[i], i == (int)Current, false)) toolButtons[i].color = i == (int)Current ? MenuKit.RowSelected : MenuKit.RowColor;
+        for (int i = 0; i < toolIcons.Count; i++) { bool on = i == (int)Current; toolIcons[i].color = on ? UiTheme.Ink : UiTheme.AccentHi; labels[i].color = on ? UiTheme.Ink : UiTheme.Text; }
         Loc.ApplyFont(text); Loc.ApplyFont(status);
         text.alignment = status.alignment = Loc.IsArabic ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
         text.text = PanelText();

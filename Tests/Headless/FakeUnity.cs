@@ -876,6 +876,8 @@ namespace UnityEngine
         static Camera mainCam;
         public static Camera main => mainCam != null && mainCam.tag == "MainCamera" && mainCam.gameObject.activeInHierarchy && FakeEngine.Objects.Contains(mainCam.gameObject) ? mainCam : mainCam = FindObjectsByType<Camera>(FindObjectsSortMode.None).FirstOrDefault(c => c.tag == "MainCamera");
         public static Camera[] allCameras => FindObjectsByType<Camera>(FindObjectsSortMode.None).Where(c => c.isActiveAndEnabled).ToArray();
+        public static int allCamerasCount => allCameras.Length;
+        public static int GetAllCameras(Camera[] into) { var a = allCameras; int n = Math.Min(a.Length, into.Length); Array.Copy(a, into, n); return n; }
         public float fieldOfView, nearClipPlane, farClipPlane = 1000;
         public Ray ViewportPointToRay(Vector3 v) => new Ray { origin = transform.position, direction = transform.forward };
         public bool orthographic; public float orthographicSize = 5, depth; public RenderTexture targetTexture; public int cullingMask = -1; public CameraClearFlags clearFlags; public Color backgroundColor;

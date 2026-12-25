@@ -29,7 +29,7 @@ public class FarmInfoScreen : MonoBehaviour
     public int MoneyEarned { get; private set; }
 
     private Canvas canvas;
-    private TextMeshProUGUI text, tabTitle, prevKey, nextKey, footer;
+    private TextMeshProUGUI text, above, tabTitle, prevKey, nextKey, footer;
     private RectTransform panel, tabBar, graph;
     private readonly Image[] tabBg = new Image[PageCount], tabIcon = new Image[PageCount];
     private readonly Image[] incBars = new Image[7], expBars = new Image[7];
@@ -77,6 +77,9 @@ public class FarmInfoScreen : MonoBehaviour
         graph.GetComponent<LayoutElement>().preferredHeight = GraphH + 40f;
         BuildGraph(graph);
         BuildStorageCards(panel);
+        above = MenuKit.Text(panel, UiTheme.Body, UiTheme.AccentHi, "Above");
+        cards = new RowCards(panel, "Cards", CardsW, 76f);
+        cards.onClick = CardClicked;
         text = MenuKit.Text(panel, UiTheme.Lead - 2f, UiTheme.Text);
         footer = MenuKit.Text(panel, UiTheme.Small, UiTheme.TextDim, "Footer");
         canvas.gameObject.SetActive(false);
@@ -195,6 +198,31 @@ public class FarmInfoScreen : MonoBehaviour
         if (UIManager.Instance != null) UIManager.Instance.SetExternalPanel(false);
     }
 
+    // ---------------- cards (TabletCards): Prices, Contracts, Stats, Calendar, Weather, Vehicles, Animals ----------------
+    private RowCards cards;
+    private const float CardsW = PanelW - 76f;   // the panel's padding
+    /// <summary>Row cards on screen now (tests).</summary>
+    public int CardsShown => cards != null && Open != Page.None ? cards.Shown : 0;
+
+    // a click picks the row, a click on the picked row acts (like Enter)
+    private void CardClicked(int row)
+    {
+        if (RowCountOf(Open) == 0) return;
+        if (row != Row) { econRow[(int)Open] = row; EconAction = 0; Refresh(); return; }
+        if (MenuPages.Handles(Open)) MenuPages.Confirm(Open, Row, EconAction); else EconomyPages.Confirm(Open, Row, EconAction);
+        Refresh();
+    }
+
+    private string RefreshCards()
+    {
+        var list = TabletCards.Rows(Open, out string up, out string down, Row, EconAction);
+        above.text = up;
+        bool cal = Open == Page.Calendar;
+        cards.Show(list, RowCountOf(Open) > 0 ? Row : -1, TouchUi.MenuRows(TabletCards.Most(Open)), TabletCards.Columns(Open), cal ? TabletCards.SeasonNames() : null,
+            cal && WorldClock.Instance != null ? (int)WorldClock.Instance.Season : -1);
+        return down;
+    }
+
     private void Refresh()
     {
         if (text == null || Open == Page.None) return;
@@ -202,7 +230,11 @@ public class FarmInfoScreen : MonoBehaviour
         text.alignment = Loc.IsArabic ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
         econRow[(int)Open] = Mathf.Clamp(Row, 0, Mathf.Max(0, RowCountOf(Open) - 1));
         string body;
-        switch (Open)
+        bool asCards = TabletCards.Has(Open);
+        Loc.ApplyFont(above); above.alignment = text.alignment;
+        if (!asCards) { cards.Hide(); above.text = ""; }
+        if (asCards) body = RefreshCards();
+        else switch (Open)
         {
             case Page.Inventory: body = InventoryText(); break;
             case Page.Stats: body = StatsText(); break;
@@ -238,6 +270,8 @@ public class FarmInfoScreen : MonoBehaviour
             while (hi < body.Length && body[hi] == '\n') body = body.Remove(hi, 1);
         }
         text.text = body;
+        if (text.gameObject.activeSelf != (body != "")) text.gameObject.SetActive(body != "");
+        if (above.gameObject.activeSelf != (above.text != "")) above.gameObject.SetActive(above.text != "");
         footer.text = UiKit.Keycaps(Glyphs.Apply(UiText.T(hint)));
     }
 
@@ -539,4 +573,7 @@ public class FarmInfoScreen : MonoBehaviour
         AppendDuties(sb);
         return sb.ToString();
     }
+
+    /// <summary>The lines under the cards of the Stats page.</summary>
+    public static string DutiesText() { var sb = new StringBuilder(); AppendDuties(sb); return sb.ToString().TrimStart('\n'); }
 }

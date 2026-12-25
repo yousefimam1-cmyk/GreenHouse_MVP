@@ -77,6 +77,7 @@ public static class MenuKit
         var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
         go.transform.SetParent(parent, false);
         var t = go.GetComponent<TextMeshProUGUI>();
+        Loc.ApplyFont(t);   // from the first letter: measuring Arabic in the default font gave warnings and wrong widths
         t.fontSize = size; t.color = color; t.richText = true; t.raycastTarget = false;
         t.textWrappingMode = TextWrappingModes.Normal;
         Loc.ExcludeFromScene(t);
@@ -122,6 +123,9 @@ public class MenuRow
 
     /// <summary>Give the row an icon (UiKit icon name); returns the row for chaining.</summary>
     public MenuRow WithIcon(string name) { icon = name; return this; }
+    /// <summary>A big picture instead of the row number (goods, recipes).</summary>
+    public MenuRow WithPicture(string name) { icon = name; picture = true; return this; }
+    public bool picture;
 
     public static MenuRow Button(Func<string> label, Action confirm) => new MenuRow { label = label, confirm = confirm };
     public static MenuRow Setting(Func<string> label, Func<string> value, Action<int> adjust) => new MenuRow { label = label, value = value, adjust = adjust, confirm = () => adjust(1) };
@@ -143,6 +147,8 @@ public class MenuRow
 public class MenuList
 {
     public const int MaxVisible = 12;
+    /// <summary>Rows shown at once (less when the rows are tall).</summary>
+    public int MostRows = MaxVisible;
     private const float ValueWidth = 210f, ValueSide = ValueWidth + 110f;
     public RectTransform Panel { get; private set; }
     public int Selected { get; private set; }
@@ -197,22 +203,22 @@ public class MenuList
             r.accentBar = bar.GetComponent<Image>();
             r.accentBar.raycastTarget = false;
         }
-        if (!string.IsNullOrEmpty(r.icon) && UiKit.HasIcon(r.icon)) r.iconImg = UiKit.IconImage(r.rt, r.icon, 26f, UiTheme.TextDim);
+        if (!string.IsNullOrEmpty(r.icon) && UiKit.HasIcon(r.icon)) r.iconImg = UiKit.IconImage(r.rt, r.icon, r.picture ? 52f : 26f, UiTheme.TextDim);
         r.text = MenuKit.Text(r.rt, UiTheme.Lead - 1f, UiTheme.Text, "Label");
         string first = r.label != null ? r.label() : "";
         bool twoLines = first.Contains("\n");
-        if (!twoLines && r.valueText == null && r.text.GetPreferredValues(first).x * (UiTheme.Caption / UiTheme.Lead) > Panel.sizeDelta.x - 120f)
+        if (!twoLines && r.value == null && r.adjust == null && r.text.GetPreferredValues(first).x * (UiTheme.Caption / UiTheme.Lead) > Panel.sizeDelta.x - 120f)
         { twoLines = true; r.rt.GetComponent<LayoutElement>().minHeight = Mathf.Max(84f, r.height); }   // too long even in small letters: wrap
-        if (r.valueText != null)
-        {
-            r.valueText.textWrappingMode = TextWrappingModes.NoWrap; r.valueText.enableAutoSizing = true;
-            r.valueText.fontSizeMin = UiTheme.Caption - 1f; r.valueText.fontSizeMax = UiTheme.Lead - 2f; r.valueText.overflowMode = TextOverflowModes.Ellipsis;
-        }
         if (!twoLines) r.text.textWrappingMode = TextWrappingModes.NoWrap;   // one line: a long name gets a little smaller, it never runs into the next row
         r.text.enableAutoSizing = true;
         r.text.fontSizeMin = UiTheme.Caption - 1f; r.text.fontSizeMax = UiTheme.Lead - 1f;
         r.text.overflowMode = TextOverflowModes.Ellipsis;
         if (r.value != null || r.adjust != null) r.valueText = MenuKit.Text(r.rt, UiTheme.Lead - 2f, UiTheme.AccentHi, "Value");
+        if (r.valueText != null)
+        {
+            r.valueText.textWrappingMode = TextWrappingModes.NoWrap; r.valueText.enableAutoSizing = true;
+            r.valueText.fontSizeMin = UiTheme.Caption - 1f; r.valueText.fontSizeMax = UiTheme.Lead - 2f; r.valueText.overflowMode = TextOverflowModes.Ellipsis;
+        }
         if (r.adjust != null)
         {
             r.minus = SmallButton(r.rt, "<", () => { Selected = rows.IndexOf(r); r.adjust(-1); Refresh(); }, out r.minusText);
@@ -248,7 +254,7 @@ public class MenuList
         footer.alignment = title.alignment;
         // Long lists (achievements, controls) show a window of rows around the selection, so they always fit on screen
         // and scroll with the keyboard / D-pad / stick.
-        int most = TouchUi.MenuRows(MaxVisible);
+        int most = TouchUi.MenuRows(MostRows);
         int first = rows.Count > most ? Mathf.Clamp(Selected - most / 2, 0, rows.Count - most) : 0;
         for (int i = 0; i < rows.Count; i++)
         {
@@ -265,7 +271,7 @@ public class MenuList
             int nl = lbl.IndexOf('\n');
             string head = nl < 0 ? lbl : lbl.Substring(0, nl), tail = nl < 0 ? "" : lbl.Substring(nl);
             r.text.text = num == "" ? lbl : rtl ? head + "   " + num + tail : num + "   " + lbl;
-            if (ink) r.text.text = r.text.text.Replace("<color=#FFFFFFAA>", "<color=" + UiTheme.InkHex + ">");   // small print on the amber row: dark, not white on orange
+            if (ink) r.text.text = r.text.text.Replace("<color=#FFFFFFAA>", "<color=" + UiTheme.InkHex + ">").Replace("<color=" + UiTheme.BadHex + ">", "<color=#7A1408>");   // small print on the amber row: dark, not white on orange
             r.text.color = hc && sel ? Color.black : ink ? UiTheme.Ink : on ? UiTheme.Text : new Color(1f, 1f, 1f, hc ? 0.6f : 0.35f);
             if (!MenuKit.RowStyle(r.bg, sel, hc)) r.bg.color = hc ? (sel ? MenuKit.RowSelectedHighContrast : MenuKit.RowHighContrast) : sel ? MenuKit.RowSelected : MenuKit.RowColor;
             if (r.valueText != null) r.valueText.color = hc ? (sel ? Color.black : Color.white) : ink ? UiTheme.Ink : UiTheme.AccentHi;
@@ -278,7 +284,7 @@ public class MenuList
                 irt.anchorMin = irt.anchorMax = irt.pivot = new Vector2(iside, 0.5f);
                 irt.anchoredPosition = new Vector2(rtl ? -18f : 18f, 0f);
                 r.iconImg.color = hc && sel ? Color.black : ink ? UiTheme.Ink : on ? UiTheme.TextDim : UiTheme.TextMuted;
-                iconPad = 40f;
+                iconPad = r.picture ? 70f : 40f;
             }
             var lrt = r.text.rectTransform;
             lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one;

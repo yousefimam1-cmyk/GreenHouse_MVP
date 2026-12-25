@@ -63,7 +63,7 @@ public class FarmCoreCalendar : ICropCalendarSource
         {
             if (c.regions != null && c.regions.Length > 0 && Regions.Current != null && System.Array.IndexOf(c.regions, Regions.Current.id) < 0) continue;
             var def = FcData.Crop(c.id);
-            var row = new CropCalendarRow { name = FcText.CropName(c.id) };
+            var row = new CropCalendarRow { id = c.id, name = FcText.CropName(c.id) };
             int shift = def != null ? Mathf.Clamp(Mathf.FloorToInt(def.growDays / perSeason), 0, 3) : 0;
             for (int s = 0; s < 4; s++)
             {

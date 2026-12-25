@@ -17,7 +17,7 @@ namespace UnityEngine.EventSystems { public class UIBehaviour : MonoBehaviour { 
 namespace TMPro
 {
     public class TMP_FontAsset : UnityEngine.ScriptableObject { public static TMP_FontAsset CreateFontAsset(UnityEngine.Font f) => null; }
-    public enum TextAlignmentOptions { TopLeft, TopRight, Top, Center, Left, Right, MidlineLeft, MidlineRight }
+    public enum TextAlignmentOptions { TopLeft, TopRight, Top, Center, Left, Right, MidlineLeft, MidlineRight, Bottom, BottomLeft, BottomRight }
     public enum TextWrappingModes { NoWrap, Normal }
     [Flags] public enum FontStyles { Normal = 0, Bold = 1 }
     public enum TextOverflowModes { Overflow, Ellipsis }

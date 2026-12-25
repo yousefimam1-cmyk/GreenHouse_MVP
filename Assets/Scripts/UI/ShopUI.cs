@@ -360,6 +360,9 @@ public class ShopUI : MonoBehaviour
         return Note(extra != null && extra.detail != null ? extra.detail() : "");
     }
 
+    /// <summary>The card shows the first part of a note; the column beside the cards has all of it.</summary>
+    public static string FirstPart(string note) { int cut = note.IndexOf("  ·  ", System.StringComparison.Ordinal); return cut > 0 ? note.Substring(0, cut) : note; }
+
     /// <summary>"(3)" -> "You have 3", "(0/12)" -> "You have 0 / 12", "(180 SAR/day)" -> "180 SAR/day": the features' short notes in words.</summary>
     public static string Note(string raw)
     {
@@ -441,7 +444,7 @@ public class ShopUI : MonoBehaviour
             int price = eco.PriceOf(id);
             bool affordable = price >= 0 && eco.Money >= price;
             string priceText = price < 0 ? Loc.T("Fully upgraded") : price == 0 ? "" : price.ToString("N0");   // a loan or a switch has no price
-            cards[i].Set(ItemCard.IconFor(id), Loc.Display(Name(id)), "<color=" + UiTheme.AccentHex + ">" + (i + 1) + "</color>   " + Loc.Display(Detail(id)), priceText, i == selectedRow, !affordable);
+            cards[i].Set(ItemCard.IconFor(id), Loc.Display(Name(id)), "<color=" + UiTheme.AccentHex + ">" + (i + 1) + "</color>   " + Loc.Display(FirstPart(Detail(id))), priceText, i == selectedRow, !affordable);
         }
         string sel = SelectedId;
         detailTitle.alignment = detailBody.alignment = rtl ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
