@@ -341,6 +341,9 @@ public class CutsceneDirector : MonoBehaviour
         Transform t = null;
         switch (anchor)
         {
+            case "yard":   // the walled home yard: +z looks out of its gate
+                if (FarmYard.Instance != null) { pos = FarmYard.Instance.transform.position; yawDegrees = FarmYard.Instance.transform.eulerAngles.y; return; }
+                break;
             case "world": pos = Vector3.zero; yawDegrees = 0f; return;
             case "farm":
                 if (GameManager.Instance != null && GameManager.Instance.Greenhouses.Count > 0 && GameManager.Instance.Greenhouses[0] != null) t = GameManager.Instance.Greenhouses[0].transform;
