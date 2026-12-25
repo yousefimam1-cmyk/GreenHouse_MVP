@@ -12,6 +12,8 @@ public static class WorldPlaces
     {
         public WorldMesh m; public List<WorldCollider> cols; public System.Random rnd; public bool delta; public float r;
         public readonly List<Vector3> lamps = new List<Vector3>();
+        /// <summary>House doors: x, z, direction out of the house (degrees in y).</summary>
+        public List<Vector3> doors = new List<Vector3>();
         public float R => (float)rnd.NextDouble();
         public System.Func<Vector3, float> ground = p => 0f;
         /// <summary>Finished models to stand here; null = only generated shapes (tests of the shapes, base sites).</summary>
@@ -123,7 +125,7 @@ public static class WorldPlaces
 
     private static void DoorAt(Ctx c, Vector3 o, Quaternion q, float u, float d, float w, float h, Material leaf, Material frame)
     {
-        Vector3 p = o + q * V(u, 0, d);
+        Vector3 p = o + q * V(u, 0, d); Vector3 face = q * Vector3.forward; c.doors.Add(new Vector3(p.x, Mathf.Atan2(face.x, face.z) * Mathf.Rad2Deg, p.z));
         c.m.Box(p, V(w, h, 0.09f), q, leaf);
         c.m.Box(p + q * V(0, h, 0.02f), V(w + 0.36f, 0.18f, 0.16f), q, frame);
         foreach (float s in new[] { -1f, 1f }) c.m.Box(p + q * V(s * (w * 0.5f + 0.09f), 0, 0.02f), V(0.18f, h, 0.14f), q, frame);
@@ -135,7 +137,7 @@ public static class WorldPlaces
     /// <summary>Najdi mud house: leaning plastered walls, stepped crenellations, triangle vents, white trim, painted door, roof spouts.</summary>
     public static void NajdHouse(Ctx c, float x, float z, float w, float d, float h, float yaw, int style = 0, bool door = true)
     {
-        if (door && c.Model(h > 5f ? "m:NajdHouse/NajdHouse_3" : w < 7.6f ? "m:NajdHouse/NajdHouse_1" : "m:NajdHouse/NajdHouse_2", x, z, yaw, w)) { Solid(c, x, z, w, h, d, yaw); return; }
+        if (door && c.Model(h > 5f ? "m:NajdHouse/NajdHouse_3" : w < 7.6f ? "m:NajdHouse/NajdHouse_1" : "m:NajdHouse/NajdHouse_2", x, z, yaw, w)) { Solid(c, x, z, w, h, d, yaw); Vector3 dp = V(x, 0, z) + Y(yaw) * V(0, 0, d * 0.5f); c.doors.Add(new Vector3(dp.x, yaw, dp.z)); return; }
         var q = Y(yaw); Vector3 o = V(x, 0, z); var wall = style % 3 == 2 ? MudOld : Mud;
         c.m.Box(o, V(w + 0.3f, 0.45f, d + 0.3f), q, Stone);
         Taper(c.m, o, w, d, h, 0.22f, q, wall);
@@ -180,7 +182,7 @@ public static class WorldPlaces
     /// <summary>Delta house: concrete frame with brick infill, painted front, shutters, balcony, rebar waiting for the next floor, laundry.</summary>
     public static void DeltaHouse(Ctx c, float x, float z, float w, float d, int floors, float yaw, int style, bool painted)
     {
-        if (style % 3 != 2 && c.Model(floors > 1 ? "m:Delta/DeltaHouse_Brick" : "m:Delta/DeltaHouse_Wash", x, z, yaw, w)) { Solid(c, x, z, w, floors * 3.2f, d, yaw); return; }   // every third keeps the concrete frame: villages are mixed
+        if (style % 3 != 2 && c.Model(floors > 1 ? "m:Delta/DeltaHouse_Brick" : "m:Delta/DeltaHouse_Wash", x, z, yaw, w)) { Solid(c, x, z, w, floors * 3.2f, d, yaw); Vector3 dp = V(x, 0, z) + Y(yaw) * V(-w * 0.24f, 0, d * 0.5f); c.doors.Add(new Vector3(dp.x, yaw, dp.z)); return; }   // every third keeps the concrete frame: villages are mixed
         var q = Y(yaw); Vector3 o = V(x, 0, z); const float F = 3.2f; float h = floors * F;
         c.m.Box(o, V(w + 0.2f, 0.4f, d + 0.2f), q, Concrete);
         c.m.Box(o, V(w - 0.16f, h - 0.05f, d - 0.16f), q, Brick);   // under the roof slab, not in its plane
@@ -476,6 +478,7 @@ public static class WorldPlaces
     {
         var c = new Ctx { m = m, cols = cols, rnd = new System.Random(seed), delta = delta, r = p.radius, models = models };
         if (p.mapGround != null) c.ground = p.mapGround;
+        if (p.doors != null) c.doors = p.doors;
         switch (p.kind)
         {
             case PoiKind.OldVillage: OldVillage(c); break;

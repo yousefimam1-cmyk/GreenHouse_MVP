@@ -446,7 +446,7 @@ public partial class OpenWorld : MonoBehaviour
             var local = new WorldPoi { kind = p.kind, pos = Vector3.zero, yaw = 0f, radius = p.radius, sellPoint = p.sellPoint, color = p.color };
             if (p.parcel != null) local.parcel = new LandParcel { rows = p.parcel.rows, cols = p.parcel.cols, plotSize = p.parcel.plotSize, gap = p.parcel.gap, center = Vector3.zero, rot = Quaternion.identity };
             local.mapPos = p.pos; local.mapYaw = p.yaw; local.mapCentre = Layout.Center;
-            Transform gt = go.transform;
+            local.doors = new List<Vector3>(); Transform gt = go.transform;
             local.mapGround = q => GroundY(gt.TransformPoint(q)) - gt.position.y;
             List<Vector3> lamps = null; var models = new List<PlaceModel>();
             SponsorWorld.Begin();
@@ -476,7 +476,7 @@ public partial class OpenWorld : MonoBehaviour
             var icon = MinimapIcon.Add(go, MinimapIconKind.Custom, p.color, p.letter, p.kind == PoiKind.Neighbour ? 15f : 20f);
             BuildActions(go.transform, p);
             if (icon != null) icon.showOnMinimap = true;
-            Life(go.transform, p);
+            Life(go.transform, p, local.doors, cols);
         }
         // land parcels: signs and plots
         if (WorldLand.Instance != null) WorldLand.Instance.Apply(this);

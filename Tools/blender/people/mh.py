@@ -12,6 +12,8 @@ BONES = ['Hips', 'Spine', 'Chest', 'UpperChest', 'Neck', 'Head',
          'LeftUpperLeg', 'LeftLowerLeg', 'LeftFoot', 'LeftToes',
          'RightUpperLeg', 'RightLowerLeg', 'RightFoot', 'RightToes']
 PARENT = [-1, 0, 1, 2, 3, 4, 3, 6, 7, 8, 9, 9, 3, 12, 13, 14, 15, 15, 0, 18, 19, 20, 0, 22, 23, 24]
+SKIRT = 6   # chains of the skirt round the hips (0 = front, then towards the person's left), two bones each: hip to knee, knee to hem
+for _k in range(SKIRT): BONES += [f'Skirt{_k}A', f'Skirt{_k}B']; PARENT += [0, len(BONES) - 2]
 B = {n: i for i, n in enumerate(BONES)}
 # joint (bone head) of each of our bones in the MakeHuman default rig; .L is +x (the person's left)
 _HEADS = {'Hips': 'spine05', 'Spine': 'spine04', 'Chest': 'spine03', 'UpperChest': 'spine02', 'Neck': 'neck01', 'Head': 'head',
@@ -94,18 +96,42 @@ class Base:
             for t in ([n.replace('*', 'l'), n.replace('*', 'r')] if '*' in n else [n]): add(t, k)
         return v
 
+    def relax_hands(s, v):
+        """The scan pose has spread, straight fingers: bring them together and let them curl a little, as hanging hands do."""
+        from rig import axis_angle, norm, between
+        if not hasattr(s, 'fw'): s.fw = json.load(open(D + '/rigs/default_weights.mhw'))['weights']
+        v = v.copy(); J = lambda b, e='head': s.joint(v, s.mhb[b][e])
+        for c in 'LR':
+            w = J('wrist.' + c); mid = norm(J(f'finger3-3.{c}', 'tail') - J('finger3-1.' + c)); ac = norm(J('finger2-1.' + c) - J('finger5-1.' + c)); n = norm(np.cross(mid, ac)); n = n * np.sign((J(f'finger1-3.{c}', 'tail') - w) @ n); out = v.copy()
+            for f in (1, 2, 3, 4, 5):
+                P = [J(f'finger{f}-{k}.{c}') for k in (1, 2, 3)]; tip = J(f'finger{f}-3.{c}', 'tail'); d = norm(tip - P[0]); fl = d - n * (d @ n); R = np.eye(3); p = P[0]; prev = P[0]
+                ang = {1: (0, 8, 10), 2: (9, 17, 12), 3: (13, 20, 14), 4: (17, 23, 15), 5: (21, 25, 16)}[f]; ax = norm(np.cross(norm(fl), n))
+                R = between(norm(fl), norm(mid * .72 + norm(fl) * .28 + ac * (3 - f) * .03)) if f > 1 else axis_angle(np.cross(d, mid), 16)
+                for k in range(3):
+                    p = p if k == 0 else p + R @ (P[k] - prev); prev = P[k]; R = axis_angle(ax, ang[k]) @ R; l = np.array(s.fw[f'finger{f}-{k + 1}.{c}']); i = l[:, 0].astype(int); g = l[:, 1:2]; out[i] += g * ((v[i] - P[k]) @ R.T + p - v[i])
+            v = out
+        return v
+
     def joint(s, v, name): return v[s.joints[name]].mean(0)
 
     def rest(s, v):
         out = []
-        for n in BONES:
+        for n in BONES[:26]:
             side = 'Left' if n.startswith('Left') else 'Right' if n.startswith('Right') else ''
             k = _HEADS[n[len(side):]] + ('.' + side[0] if side else '')
             out.append(s.joint(v, s.mhb[k]['head']))
         j = np.array(out)
         up = [s.joint(v, s.mhb['upperleg01.' + c]['head']) for c in 'LR']
         j[0] = np.array([0, (up[0][1] + up[1][1]) / 2 + 0.25, (up[0][2] + j[0][2]) / 2])
-        return j
+        return np.concatenate([j, np.zeros((2 * SKIRT, 3))])
+
+
+def skirt_joints(j):
+    """Pivots of the skirt chains on a posed body."""
+    hip, kn = j[0], j[B['LeftLowerLeg']][1]; s = (j[B['LeftUpperLeg']][1] - j[B['LeftFoot']][1]) / .85; j = j.copy()
+    for k in range(SKIRT):
+        a = 2 * np.pi * k / SKIRT; d = np.array([np.sin(a), 0, np.cos(a)]); j[26 + 2 * k] = [d[0] * .15 * s, hip[1] - .02, hip[2] + d[2] * .11 * s]; j[27 + 2 * k] = [d[0] * .19 * s, kn, hip[2] + d[2] * .16 * s]
+    return j
 
 
 def fit(mhclo, v, dir_=None):

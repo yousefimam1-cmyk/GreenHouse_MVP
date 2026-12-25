@@ -272,6 +272,7 @@ public class ThirdPersonView : MonoBehaviour
         if (speed > 3.2f) Play("sprint", "run", "walk");
         else if (speed > 0.3f) Play("walk", "run");
         else Play("idle");
+        if (person != null && speed > 0.3f) person.Pace(speed);
     }
 
     private bool seated;
