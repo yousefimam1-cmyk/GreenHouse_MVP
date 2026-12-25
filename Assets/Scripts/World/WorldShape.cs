@@ -283,9 +283,18 @@ public class WorldShape
         {
             if (r.inCore || r.ferry || r.path.Count < 2) continue;
             if (r.name.StartsWith("poi:") && r.profile != null)
-            {   // an access road is on the yard's level before it reaches the yard
-                var yard = w.Poi(r.name.Substring(4));
-                if (yard != null) for (int i = 0; i < r.path.Count; i++) { float d = Mathf.Sqrt((r.path[i].x - yard.pos.x) * (r.path[i].x - yard.pos.x) + (r.path[i].z - yard.pos.z) * (r.path[i].z - yard.pos.z)); r.profile[i] = Mathf.Lerp(r.profile[i], yard.pos.y, WorldLayout.Smooth01((yard.radius + 14f - d) / 14f)); }
+            {   // an access road is on the yard's level before it reaches the yard, as far as a 14% climb from both ends allows
+                var yard = w.Poi(r.name.Substring(4)); int n = r.path.Count; float first = r.profile[0];
+                if (yard != null && Mathf.Abs(r.profile[n - 1] - yard.pos.y) < 1f)
+                {
+                    var from = new float[n]; for (int i = 1; i < n; i++) from[i] = from[i - 1] + Vector3.Distance(Flat(r.path[i]), Flat(r.path[i - 1]));
+                    for (int i = 1; i < n - 1; i++)
+                    {
+                        Vector3 d = Flat(r.path[i] - yard.pos); float beyond = Mathf.Max(0f, d.magnitude - yard.radius - 4f), level = r.profile[i], end = r.profile[n - 1];
+                        float want = end > level ? Mathf.Max(level, end - 0.14f * beyond) : Mathf.Min(level, end + 0.14f * beyond);
+                        want = Mathf.Clamp(want, first - 0.14f * from[i], first + 0.14f * from[i]); r.profile[i] = end > level ? Mathf.Max(level, want) : Mathf.Min(level, want);
+                    }
+                }
             }
             for (int i = 0; i + 1 < r.path.Count; i++)
                 Add(new Feature { a = r.path[i], b = r.path[i + 1], ha = r.profile[i], hb = r.profile[i + 1], flat = r.width * 0.5f + WorldLayout.Shoulder + RoadFlatPad, shoulder = r.asphalt ? 14f : 10f, half = r.width * 0.5f, road = true, asphalt = r.asphalt });
@@ -323,6 +332,7 @@ public class WorldShape
         else PondRadius = 0f;
     }
 
+    private static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
     private void Basin(float x, float z, float r, float y, float shoulder, float water)
     {
         Pools.Add((new Vector3(Center.x + x, water, Center.z + z), r + shoulder * 0.55f));
