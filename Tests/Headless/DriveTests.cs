@@ -563,8 +563,8 @@ static class DriveTests
             if (kind == Implement.Seeder) fld.ground[7] = (byte)Ground.Untilled;                          // one clod the plough missed
             for (float x = -fld.width * 0.5f + w * 0.5f; x < fld.width * 0.5f + w * 0.4f; x += w)
             {
-                Vector3 p = fld.center + fld.Rotation * new Vector3(x, 0f, -fld.depth * 0.5f - 1f);
-                for (float z = -fld.depth * 0.5f; z < fld.depth * 0.5f + 1.5f; z += 0.3f) { Vector3 q = fld.center + fld.Rotation * new Vector3(x + 0.12f * Mathf.Sin(z), 0f, z); FieldWork.Paint(fld, p, q, w + FarmTools.EdgeAssist * 2f, ctx); p = q; }
+                Vector3 p = fld.center + fld.Rotation * new Vector3(x, 0f, -fld.depth * 0.5f - 1f); ctx.prevDir = Vector3.zero;
+                for (float z = -fld.depth * 0.5f; z < fld.depth * 0.5f + 1.5f; z += 0.3f) { Vector3 q = fld.center + fld.Rotation * new Vector3(x + 0.12f * Mathf.Sin(z), 0f, z); FieldWork.Paint(fld, p, q, w + FarmTools.EdgeAssist * 2f, ctx); ctx.prevDir = q - p; p = q; }
             }
             int left; FieldWork.Done(fld, tool, null, out left);
             T.Check("Rows: " + kind + " driven side by side at its shown width leaves no gaps, also behind an odd cell", left == 0, left + " of " + fld.Cells);

@@ -397,7 +397,7 @@ public class TrafficSim
             Vector3 d = o.p - c.pos; if (Mathf.Abs(d.y) > 4f) continue; d.y = 0f; float along = Vector3.Dot(d, f);
             if (along < 0.2f || along > reach) continue;
             float side = (d - f * along).magnitude; if (side > 1.15f + o.r) continue;
-            float g = along - nose - o.r - 1.2f - (l.off >= 1.3f && !c.turning && c.shift <= 0f && OfMover(o.p) ? 3.5f : 0f);   // far enough back to pull out if (g < best) { best = g; if (g < c.speed * 0.9f + 1f && c.speed > 2f) cut = true; }
+            float g = along - nose - o.r - 1.2f - (l.off >= 1.3f && !c.turning && c.shift <= 0f && OfMover(o.p) ? 3.5f : 0f); /* far enough back to pull out */ if (g < best) { best = g; if (g < c.speed * 0.9f + 1f && c.speed > 2f) cut = true; }
         }
         return best;
     }
