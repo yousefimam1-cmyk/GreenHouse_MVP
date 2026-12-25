@@ -21,7 +21,7 @@ public class GatherNodes : MonoBehaviour
     public class Spot
     {
         public string key; public GatherNodeDef def; public Vector3 pos; public int gen; public float yaw;
-        public GameObject go, mark; public int chunks; public Vector3 size;
+        public GameObject go, mark; public List<PartMesh> look; public int chunks; public Vector3 size;
     }
     private class Touched { public float left; public int back, gen; }   // back = day it returns (0 = still being worked)
     private readonly Dictionary<string, Touched> touched = new Dictionary<string, Touched>();
@@ -338,6 +338,7 @@ public class GatherNodes : MonoBehaviour
         root.transform.SetParent(transform, false);
         root.transform.SetPositionAndRotation(Build.OnGround(s.pos), Quaternion.Euler(0f, s.yaw, 0f));
         s.size = StationLooks.Node(s.def, root.transform, new System.Random((int)(s.yaw * 1000f)));
+        s.look = GatherLooks.Last;
         s.chunks = root.transform.childCount;
         s.go = root;
         var spot = s;
@@ -460,14 +461,30 @@ public class GatherNodes : MonoBehaviour
         if (s.def.health < 3f || s.go == null) return;
         if (s.mark == null)
         {
-            s.mark = Build.Part(PrimitiveType.Sphere, null, Vector3.zero, Vector3.one * 0.13f, Build.Mat(new Color(1f, 0.82f, 0.35f), 0.6f, 0f, new Color(2.2f, 1.5f, 0.5f)), "Mark");
+            // a gold chalk cross lying on the surface: strike here
+            var gold = Build.Mat(new Color(1f, 0.74f, 0.2f), 0.3f, 0f, new Color(1.5f, 0.95f, 0.2f));
+            s.mark = new GameObject("Mark");
+            for (int i = -1; i <= 1; i += 2) Build.Part(PrimitiveType.Cube, s.mark.transform, Vector3.zero, new Vector3(0.2f, 0.034f, 0.014f), gold, "Stroke", new Vector3(0f, 0f, 45f * i));
             s.mark.transform.SetParent(s.go.transform, true);
         }
         markStep++;
         Vector3 to = p.position - s.go.transform.position; to.y = 0f; to = to.sqrMagnitude > 0.01f ? to.normalized : Vector3.forward;
         Vector3 side = new Vector3(to.z, 0f, -to.x);
         float r = Mathf.Min(s.size.x, s.size.z) * 0.42f;
-        s.mark.transform.position = s.go.transform.position + to * r + side * (Roll(markStep, 1, 2, s.key, 1) - 0.5f) * r * 1.3f + Vector3.up * s.size.y * Mathf.Lerp(0.3f, 0.7f, Roll(markStep, 1, 2, s.key, 2));
+        Vector3 want = s.go.transform.position + to * r + side * (Roll(markStep, 1, 2, s.key, 1) - 0.5f) * r * 1.3f + Vector3.up * s.size.y * Mathf.Lerp(0.3f, 0.7f, Roll(markStep, 1, 2, s.key, 2));
+        s.mark.transform.SetPositionAndRotation(want, Quaternion.LookRotation(to));
+        if (s.look == null) return;
+        // from the eye towards the wished spot, onto the piece that is really there; else straight at the middle
+        var cam = Camera.main; Vector3 eye = cam != null ? cam.transform.position : p.position + Vector3.up * 1.6f; var root = s.go.transform; int standing = 0;
+        while (standing < s.chunks && root.GetChild(standing).gameObject.activeSelf) standing++;
+        for (int i = 0; i < 6; i++)
+        {
+            Vector3 aim = Vector3.Lerp(want, root.position + Vector3.up * s.size.y * 0.25f, i / 5f);
+            if (!GatherLooks.Surface(s.look, standing, root.InverseTransformPoint(eye), (Quaternion.Inverse(root.rotation) * (aim - eye)).normalized, out var at, out var n)) continue;
+            Vector3 up = root.rotation * n;
+            s.mark.transform.SetPositionAndRotation(root.TransformPoint(at) + up * 0.012f, Quaternion.LookRotation(up));
+            break;
+        }
     }
 }
 

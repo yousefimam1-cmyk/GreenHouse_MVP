@@ -39,6 +39,10 @@ public class BuildMode : MonoBehaviour
     /// <summary>The previewed part (tool Build and Move), and why it can't stand there (translated) or "".</summary>
     public BuildPiece Ghost { get; private set; }
     public string Reason { get; private set; } = "";
+    /// <summary>How to get the material that is missing, "" when nothing is.</summary>
+    public string Hint { get; private set; } = "";
+    private string hintItem;
+    private void SetHint(string item) { if (item == hintItem) return; hintItem = item; Hint = item == null ? "" : BuildHint.For(item); }
     public BuildPiece Aimed { get; private set; }
     public readonly List<string> Plans = new List<string>();
     public int PlanIndex { get; private set; }
@@ -78,12 +82,27 @@ public class BuildMode : MonoBehaviour
         if (open || Buildings.Instance == null || Vehicle.Current != null) return;
         open = true; openedFrame = Time.frameCount; Current = Tool.Build; movingUid = 0; Lift = 0f;
         if (canvas != null) canvas.gameObject.SetActive(true);
+        BackCamera(true);
         Refresh();
     }
 
+    /// <summary>
+    /// While building the camera stands behind you: next to a wall you see the wall, the roof line and yourself, not a
+    /// screen full of plaster. V still switches, and closing brings back the view you had.
+    /// </summary>
+    private void BackCamera(bool on)
+    {
+        var v = ThirdPersonView.Instance;
+        if (v == null) return;
+        ThirdPersonView.Building = on;
+        if (on) { cameraMine = !v.IsThirdPerson; if (cameraMine) v.Set(true); }
+        else if (cameraMine) { cameraMine = false; if (v.IsThirdPerson && !GameSettings.ThirdPerson) v.Set(false); }
+    }
+    private bool cameraMine;
+
     public void Close()
     {
-        open = false; movingUid = 0; Ghost = null; Aimed = null; Reason = "";
+        open = false; movingUid = 0; BackCamera(false); Ghost = null; Aimed = null; Reason = "";
         if (canvas != null) canvas.gameObject.SetActive(false);
         Show(ghost, false); Show(mark, false);
         if (Buildings.Instance != null) Buildings.Instance.SaveNow();
@@ -109,7 +128,12 @@ public class BuildMode : MonoBehaviour
         if (Time.frameCount != openedFrame) Keys(kb, Mouse.current, pad);
         if (!open) return;
         var cam = Camera.main;
-        if (cam != null) { var r = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)); Look(r.origin, r.direction); }
+        if (cam != null) {
+            var r = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            // the camera stands behind you: aim starts beside you, so nothing behind your back is picked
+            var pl = CozyFx.Player; float ahead = pl != null ? Mathf.Clamp(Vector3.Dot(pl.position + Vector3.up * 1.5f - r.origin, r.direction) - 0.3f, 0f, 8f) : 0f;
+            Look(r.origin + r.direction * ahead, r.direction);
+        }
         refresh -= Time.unscaledDeltaTime;
         if (refresh <= 0f) { refresh = 0.2f; Refresh(); }
     }
@@ -336,7 +360,8 @@ public class BuildMode : MonoBehaviour
             Ghost = s.Aim(def, moving != null ? moving.kit : Kit, moving != null ? moving.tier : Material, origin, dir, at, Reach, Turn, Lift, Snapping, out snapped);
             var old = moving == null ? s.Replaceable(def, Ghost.pos, Ghost.yaw) : null;
             string why = s.BlockReason(Ghost, out string detail, moving != null ? moving.uid : old != null ? old.uid : 0);
-            if (why == null && moving == null) { string miss = BuildWallet.Missing(BuildSite.Bill(def, Ghost.tier)); if (miss != null) { why = "Not enough: {0}"; detail = miss; } }
+            if (why == null && moving == null) { string miss = BuildWallet.Missing(BuildSite.Bill(def, Ghost.tier)); if (miss != null) { why = "Not enough: {0}"; detail = miss; } SetHint(miss != null ? BuildWallet.MissingItem(BuildSite.Bill(def, Ghost.tier)) : null); }
+            else SetHint(null);
             Reason = why != null ? BuildText.Reason(why, detail) : "";
             string key = def.id + Ghost.kit + Ghost.tier + ":" + Mathf.RoundToInt(Ghost.ext * 4f);
             if (key != ghostKey)
@@ -356,7 +381,7 @@ public class BuildMode : MonoBehaviour
         Ghost = null;
         if (Current == Tool.Blueprint) { LookPlan(s, at); return; }
         Show(ghost, false);
-        Reason = "";
+        Reason = ""; SetHint(null);
         if (Aimed == null) { Show(mark, false); return; }
         // the part (and what depends on it) you are about to change
         string mk = Current + ":" + Aimed.uid + ":" + Whole + ":" + s.Version;
@@ -397,6 +422,7 @@ public class BuildMode : MonoBehaviour
             for (int i = 0; i < plan.Count; i++) if (plan[i].def.type == PartClass.Foundation) { y = laid[i].pos.y - plan[i].pos.y; break; }
             string why = s.CheckPlan(laid, out string detail);
             Reason = why != null ? BuildText.Reason(why, detail) : "";
+            SetHint(why != null && why.StartsWith("Not enough") ? BuildWallet.MissingItem(BuildSite.PlanBill(laid)) : null);
             ghost.transform.SetPositionAndRotation(new Vector3(planAt.x, y, planAt.z), Quaternion.Euler(0f, Turn, 0f));
             Paint(ghost, why == null ? 0 : 2);
         }
@@ -481,7 +507,7 @@ public class BuildMode : MonoBehaviour
         text.text = PanelText();
         string line = StatusLine(out bool bad);
         status.color = bad ? UiTheme.Bad : UiTheme.Good;
-        status.text = Loc.Display(line);
+        status.text = Loc.Display(line) + (bad && Hint.Length > 0 && Reason.Length > 0 ? "\n<size=88%><color=" + UiTheme.TextHex + ">" + Loc.Display(Hint) + "</color></size>" : "");
     }
 
     /// <summary>Why not / what will happen, one line (translated, not shaped).</summary>

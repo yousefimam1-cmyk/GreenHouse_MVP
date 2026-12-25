@@ -136,6 +136,14 @@ public static class BuildWallet
         return money >= price ? null : Loc.Raw("SAR") + " " + money + "/" + price;
     }
 
+    /// <summary>The item id Missing() talks about, or null (paid, free, riyals).</summary>
+    public static string MissingItem(Dictionary<string, int> bill)
+    {
+        if (Free || !UsesItems) return null;
+        foreach (var kv in bill) if (Count(kv.Key) < kv.Value) return kv.Key;
+        return null;
+    }
+
     public static bool Pay(Dictionary<string, int> bill)
     {
         if (Missing(bill) != null) return false;

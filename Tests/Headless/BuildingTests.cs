@@ -55,6 +55,7 @@ static class BuildingTests
         Wallet(100000);
         Data(); Snapping(); Support(); Rules(); Money(); UndoRedo(); MoveUpgradeRepair(); SaveLoad(); Blueprints(); Terrain(); Comfort(); Meshes(); Big(); Dump();
         InGame();
+        Guests(); Hints(); Looks();
         BuildWallet.Count = null; BuildWallet.Take = null; BuildWallet.Give = null;
     }
 
@@ -349,6 +350,61 @@ static class BuildingTests
             }
         }
         Console.WriteLine("    wrote " + file);
+    }
+
+    /// <summary>BENCHMARK build 8: the first hut is built, saved, loaded and slept in.</summary>
+    /// <summary>Guests of a shared farm: who may do what, through the real co-op doors.</summary>
+    static void Guests()
+    {
+        var b = Buildings.Instance; b.Site.Clear(); b.ShowHouse(CozyFx.Player.position, 0, 1, out var c); int n = b.Site.Pieces.Count;
+        var visitor = new NetActor { Id = 5, Name = "Omar", Level = NetPermission.Visitor, Position = c }; var helper = visitor; helper.Level = NetPermission.Helper; var partner = visitor; partner.Level = NetPermission.Partner; partner.Name = "Mona";
+        T.Check("Guests: gathering, crafting and building are registered", CraftNet.Actions.All(NetActions.Known) && BuildNet.Actions.All(x => NetActions.Known("build." + x)) && CraftNet.Send != null && new[] { "build", "craft", "gather" }.All(NetWorld.Known));
+        Vector3 g = b.Site.Pieces.Values.First(p => p.def.id == "foundation").pos; var room = Enumerable.Range(1, 12).Select(i => g + new Vector3(-3f * i, 0, 0)).FirstOrDefault(p => { var q = P("fence", p.x, 0, p.z); q.pos.y = GroundSnap.GroundY(p); b.Site.Fit(q); return b.Site.BlockReason(q, out _) == null; });
+        var put = new[] { "fence", "0", "1", BuildNet.F(room.x), BuildNet.F(GroundSnap.GroundY(room)), BuildNet.F(room.z), "0" };
+        T.Check("Guests: a visitor may not build, a helper may", NetActions.Run(visitor, "build.place", put) == NetActions.NoPermission && b.Site.Pieces.Count == n && NetActions.Run(helper, "build.place", put) == null && b.Site.Pieces.Count == n + 1 && Last(b.Site).owner == "Omar", b.Site.Pieces.Count - n + " " + NetActions.Run(helper, "build.place", put));
+        var far = helper; far.Position = c + new Vector3(300, 0, 0); string own = Last(b.Site).uid.ToString(), wall = b.Site.Pieces.Values.First(p => p.def.id == "wall").uid.ToString();
+        T.Check("Guests: not from across the map", NetActions.Run(far, "build.remove", new[] { own }) == "Too far away");
+        T.Check("Guests: a helper takes down their own part, not the owner's; a partner may", NetActions.Run(helper, "build.remove", new[] { wall }).StartsWith("Only its builder") && NetActions.Run(helper, "build.remove", new[] { own }) == null && NetActions.Run(partner, "build.remove", new[] { wall }) == null && b.Site.Pieces.Count < n);
+        T.Check("Guests: undo takes back their own steps only", NetActions.Run(partner, "build.undo", new string[0]) == null && b.Site.Pieces.Count == n && NetActions.Run(partner, "build.undo", null) == "Nothing to undo");
+        T.Check("Guests: doors are for everyone", NetActions.Run(visitor, "build.door", new[] { b.Site.Pieces.Values.First(p => p.def.use == "door").uid.ToString() }) == null);
+        T.Check("Guests: a visitor may not gather or craft, a helper gets a normal answer", NetActions.Run(visitor, "gather.hit", new[] { "x", "0" }) == NetActions.NoPermission && NetActions.Run(visitor, "craft.start", new[] { "rope", "1" }) == NetActions.NoPermission && NetActions.Run(helper, "craft.start", new[] { "nonsense", "1" }) != NetActions.NoPermission && NetActions.Run(helper, "gather.hit", new string[0]) != null);
+        int have = CraftStore.Have("rope"); CraftStore.Add("palm_fibre", 9);
+        T.Check("Guests: a helper's rope is started on the farm", NetActions.Run(helper, "craft.start", new[] { "rope", "1" }) == null, CraftStore.Have("palm_fibre") + "");
+        // events carry the same farm as the whole state
+        BuildNet.TakeEvent(); string whole = BuildNet.Capture(); var before = BuildCodec.Decode(whole.Substring(0, whole.IndexOf('|'))); b.Site.Remove(int.Parse(wall), "", out _);
+        string after = BuildNet.Capture(); b.Site.Undo(""); BuildNet.OnEvent(string.Join(",", before.Select(p => p.uid).Except(BuildCodec.Decode(after.Substring(0, after.IndexOf('|'))).Select(p => p.uid))), "", b.CampsOwned());
+        T.Check("Guests: a small event gives the same farm as the whole state", BuildNet.Capture() == after);
+        b.Site.Clear();
+    }
+
+    static void Hints()
+    {
+        Wallet(0);
+        string brick = BuildHint.For("mud_brick"), frond = BuildHint.For("palm_frond"), plank = BuildHint.For("wood_plank");
+        Console.WriteLine("    " + brick + " | " + frond + " | " + plank);
+        T.Check("Hint: says how to get each material, from what", brick.Length > 20 && brick.Contains("4") && frond.Contains("fronds") && plank.Contains("Workbench") && BuildData.File.items.All(i => BuildHint.For(i.id).Length > i.nameEn.Length + 8), string.Join(" | ", BuildData.File.items.Select(i => BuildHint.For(i.id)).Where(x => x.Length < 20)));
+        var m = BuildMode.Instance; m.Open(); m.Select("foundation"); var g = CozyFx.Player.position; m.Look(g + Vector3.up * 1.7f, new Vector3(0.4f, -0.4f, 0.5f).normalized); bool shown = m.Hint.Length > 10 || !m.Reason.Contains("Not enough"); m.Close();
+        T.Check("Hint: shown while the material is missing; the view is put back after building", shown && !ThirdPersonView.Building && !ThirdPersonView.Instance.IsThirdPerson, m.Reason + " " + m.Hint);
+        Loc.SetLanguage(Language.Arabic); bool ar = BuildData.File.items.All(i => !System.Text.RegularExpressions.Regex.IsMatch(BuildHint.For(i.id), "[a-z]{3}")); string bad = BuildData.File.items.Select(i => BuildHint.For(i.id)).FirstOrDefault(x => System.Text.RegularExpressions.Regex.IsMatch(x, "[a-z]{3}")); Loc.SetLanguage(Language.English);
+        T.Check("Hint: all in Arabic", ar, bad);
+        Wallet(100000);
+    }
+
+    static void Looks()
+    {
+        var bad = new List<string>(); int most = 0;
+        foreach (var id in new[] { "rock", "loose_stone", "gypsum_seam", "salt_crust", "twigs", "deadwood", "clay_bank", "fallen_palm" }) for (int k = 0; k < 4; k++)
+        {
+            var root = new GameObject("look").transform; var def = CraftData.Nodes.First(x => x.id == id);
+            if (!GatherLooks.Make(def, root, k, out var size)) { bad.Add(id + " none"); continue; }
+            var pieces = GatherLooks.Last; int tris = pieces.Sum(x => x.Triangles); most = Math.Max(most, tris);
+            if (root.childCount != pieces.Count || pieces.SelectMany(x => x.subs).Any(s => s.v.Any(v => float.IsNaN(v.x + v.y + v.z) || Math.Abs(v.x) > size.x * 0.9f || v.y > size.y * 1.25f))) bad.Add(id + " size");
+            foreach (var s in pieces.SelectMany(x => x.subs)) for (int i = 0; i < s.t.Count; i += 3) if (Vector3.Dot(Vector3.Cross(s.v[s.t[i + 1]] - s.v[s.t[i]], s.v[s.t[i + 2]] - s.v[s.t[i]]), s.n[s.t[i]]) < -1e-6f) { bad.Add(id + " winding"); break; }
+            var eye = new Vector3(0, 1.6f, 2.2f); var dir = (new Vector3(0, size.y * 0.25f, 0) - eye).normalized;
+            if (id != "twigs" && id != "loose_stone" && id != "fallen_palm" && (!GatherLooks.Surface(pieces, pieces.Count, eye, dir, out var at, out var n) || Vector3.Dot(n, dir) > 0f)) bad.Add(id + " mark misses");
+            UnityEngine.Object.Destroy(root.gameObject);
+        }
+        T.Check("Gather models: sound, inside their box, the gold mark lies on the surface", bad.Count == 0 && most < 2500, string.Join("; ", bad.Distinct()) + " " + most);
     }
 
     /// <summary>BENCHMARK build 8: the first hut is built, saved, loaded and slept in.</summary>

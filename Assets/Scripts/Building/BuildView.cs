@@ -57,6 +57,9 @@ public static class BuildMaterials
             case BMat.ClothRed: return LookLibrary.Tinted(LookMat.Wool, C(0.62f, 0.1f, 0.09f), 0.04f);
             case BMat.ClothCream: return LookLibrary.Tinted(LookMat.Wool, C(0.96f, 0.88f, 0.72f), 0.04f);
             case BMat.ClothBlack: return LookLibrary.Tinted(LookMat.Wool, C(0.11f, 0.1f, 0.1f), 0.04f);
+            case BMat.Bark: return LookLibrary.Tinted(LookMat.Bark, C(1f, 0.88f, 0.74f), 0.05f);
+            case BMat.Gypsum: return LookLibrary.Tinted(LookMat.Plaster, C(0.9f, 0.86f, 0.78f), 0.42f);
+            case BMat.Salt: return LookLibrary.Tinted(LookMat.Concrete, C(1f, 0.95f, 0.9f), 0.3f);
             case BMat.Soil: return LookLibrary.Get(LookMat.Soil);
             case BMat.Iron: return Build.Mat(C(0.16f, 0.16f, 0.17f), 0.42f, 0.85f);
             case BMat.Brass: return Build.Mat(C(0.78f, 0.56f, 0.24f), 0.62f, 0.95f);
