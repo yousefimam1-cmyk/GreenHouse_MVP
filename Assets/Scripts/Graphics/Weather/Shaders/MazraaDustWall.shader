@@ -87,9 +87,9 @@ Shader "Mazraa/DustWall"
                 // every billow is round: the slope of the noise turns it to the sun or away from it
                 float2 g = big.yz * 1.1 + mid.yz + fine.yz * 0.22;
                 float3 n = normalize(float3(-g.x, 0.25 - g.y, 1.0));
-                float lit = saturate(dot(TransformObjectToWorldDir(n), _MazraaSunDir.xyz) * 0.8 + 0.2);
+                float lit = saturate(dot(TransformObjectToWorldDir(n), _MazraaSunDir.xyz) * 0.7 + 0.35);   // dust scatters: the side away from the sun is not black
                 float crest = saturate(1.0 - (top - uy) / 0.22);   // thin dust at the top lets the light through
-                float shade = lerp(0.34, 1.0, saturate((cloud - 0.22) * 1.9)) * lerp(k.x > 0.5 ? 0.75 : 0.42, 1.0, saturate(uy / max(top, 0.1) * 1.25));   // dark creases, heavy foot
+                float shade = lerp(0.48, 1.0, saturate((cloud - 0.22) * 1.9)) * lerp(k.x > 0.5 ? 0.8 : 0.58, 1.0, saturate(uy / max(top, 0.1) * 1.25));   // dark creases, heavy foot
                 float3 sun = MzSun() * 0.75, sky = _MazraaAmbient.rgb;
                 float3 c = _BaseColor.rgb * (sun * (lit * 1.25 + crest * 0.28) + sky * (0.75 + 0.225 * n.y)) * shade;
                 c = lerp(c, _BaseColor.rgb * (sun * (k.x > 0.5 ? 0.95 : 0.55) + sky), dot(k, float3(0.55, 0.08, 0.36)));
