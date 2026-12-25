@@ -1,4 +1,58 @@
 {
+ "Campfire": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Campfire",
+  "place": "Camps, farm yard evenings, tea spots",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   1.62,
+   1.57,
+   0.47
+  ],
+  "tex": 2048,
+  "tris": [
+   276,
+   276,
+   266
+  ],
+  "use": "Fire place: stone ring, charred logs, ash (flame and smoke come from the vfx)"
+ },
+ "Crates": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Crates",
+  "place": "Markets, packing shed, farm store (WorldPlaces.Crates)",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   2.06,
+   0.66,
+   0.66
+  ],
+  "tex": 2048,
+  "tris": [
+   960,
+   240,
+   240
+  ],
+  "use": "Stack of produce crates"
+ },
+ "Cushions": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Cushions",
+  "place": "Majlis, tents, cafe corners, house decor (FarmDecor / Decorations)",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   3.64,
+   2.45,
+   0.67
+  ],
+  "tex": 2048,
+  "tris": [
+   450,
+   364,
+   144
+  ],
+  "use": "Floor seating: rug, three long cushions, back rests, coffee tray"
+ },
  "DatePalm_Adult": {
   "kb": 144,
   "path": "Models/Mazraa/DatePalm/DatePalm_Adult",
@@ -88,6 +142,60 @@
    548
   ],
   "use": "Older Delta farmhouse: whitewashed mud brick with a blue dado, reed porch, bread oven, rooftop straw"
+ },
+ "Fence_3m": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Fence_3m",
+  "place": "Pens, yard edges, gardens (replaces Resources/Models/Fence)",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   3.12,
+   0.14,
+   1.35
+  ],
+  "tex": 2048,
+  "tris": [
+   220,
+   220,
+   64
+  ],
+  "use": "Fence segment 3 m: posts, two rails, palm ribs"
+ },
+ "Fence_Gate": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Fence_Gate",
+  "place": "Pens and yards",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   2.3,
+   0.18,
+   1.95
+  ],
+  "tex": 2048,
+  "tris": [
+   184,
+   184,
+   100
+  ],
+  "use": "Wooden gate 2 m between posts with a top bar"
+ },
+ "Jars": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Jars",
+  "place": "Doorways, wells, markets (WorldPlaces.Jar)",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   1.82,
+   0.76,
+   1.07
+  ],
+  "tex": 2048,
+  "tris": [
+   473,
+   429,
+   429
+  ],
+  "use": "Three clay water jars"
  },
  "NajdBench": {
   "kb": 0,
@@ -269,6 +377,132 @@
   ],
   "use": "Corner / end pier with stepped finial"
  },
+ "Node_clay_bank": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Node_clay_bank",
+  "place": "Gathering spot (crafting); about 1.6 m footprint",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   2.22,
+   1.54,
+   0.69
+  ],
+  "tex": 2048,
+  "tris": [
+   120,
+   120,
+   110
+  ],
+  "use": "Clay bank: red-brown lumps"
+ },
+ "Node_deadwood": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Node_deadwood",
+  "place": "Gathering spot (crafting); about 1.6 m footprint",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   1.26,
+   0.71,
+   1.95
+  ],
+  "tex": 2048,
+  "tris": [
+   72,
+   72,
+   72
+  ],
+  "use": "Dead tree stump with broken branches"
+ },
+ "Node_gypsum_seam": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Node_gypsum_seam",
+  "place": "Gathering spot (crafting); about 1.6 m footprint",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   1.67,
+   1.26,
+   0.61
+  ],
+  "tex": 2048,
+  "tris": [
+   140,
+   140,
+   132
+  ],
+  "use": "Gypsum seam: pale crystals in tan rock"
+ },
+ "Node_loose_stone": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Node_loose_stone",
+  "place": "Gathering spot (crafting); about 1.6 m footprint",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   1.09,
+   1.11,
+   0.24
+  ],
+  "tex": 2048,
+  "tris": [
+   120,
+   120,
+   112
+  ],
+  "use": "Loose stones"
+ },
+ "Node_rock": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Node_rock",
+  "place": "Gathering spot (crafting); about 1.6 m footprint",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   2.2,
+   1.55,
+   0.81
+  ],
+  "tex": 2048,
+  "tris": [
+   240,
+   240,
+   222
+  ],
+  "use": "Boulders: stone"
+ },
+ "Node_salt_crust": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Node_salt_crust",
+  "place": "Gathering spot (crafting); about 1.6 m footprint",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   1.67,
+   1.65,
+   0.28
+  ],
+  "tex": 2048,
+  "tris": [
+   156,
+   156,
+   152
+  ],
+  "use": "Salt crust: white plates and small mounds"
+ },
+ "Node_twigs": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Node_twigs",
+  "place": "Gathering spot (crafting); about 1.6 m footprint",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   1.46,
+   1.44,
+   0.12
+  ],
+  "tex": 2048,
+  "tris": [
+   108,
+   108,
+   108
+  ],
+  "use": "Fallen twigs: a scatter of dry sticks"
+ },
  "PigeonTower": {
   "kb": 1620,
   "path": "Models/Mazraa/Delta/PigeonTower",
@@ -286,6 +520,78 @@
    342
   ],
   "use": "Delta pigeon tower (burj hamam): landmark seen from far, pigeons circle it"
+ },
+ "Sacks": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Sacks",
+  "place": "Mills, markets, farm store (WorldPlaces.Sacks)",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   2.1,
+   1.5,
+   1.18
+  ],
+  "tex": 2048,
+  "tris": [
+   656,
+   656,
+   656
+  ],
+  "use": "Grain sacks on a pallet"
+ },
+ "Stall": {
+  "kb": 1992,
+  "path": "Models/Mazraa/Props/Stall",
+  "place": "Souqs, roadside stand, farm shop (catalog id ShopStall)",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   3.82,
+   2.35,
+   2.73
+  ],
+  "tex": 2048,
+  "tris": [
+   962,
+   962,
+   416
+  ],
+  "use": "Market stall with striped awning, baskets of produce; counter faces +Z"
+ },
+ "StrawHeap": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/StrawHeap",
+  "place": "Farm yards, threshing floors, Delta roofs and fields",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   2.64,
+   2.54,
+   1.91
+  ],
+  "tex": 2048,
+  "tris": [
+   120,
+   108,
+   108
+  ],
+  "use": "Straw heap 2.6 m wide with a pitchfork"
+ },
+ "Tent": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Tent",
+  "place": "Bedouin camp, desert rest stops, herders (WorldPlaces.Tent)",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   5.85,
+   6.02,
+   2.51
+  ],
+  "tex": 2048,
+  "tris": [
+   440,
+   392,
+   304
+  ],
+  "use": "Goat-hair camp tent, open to +Z, rug, cushions, Sadu-style divider"
  },
  "Well/Handle": {
   "kb": 0,

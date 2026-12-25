@@ -996,7 +996,7 @@ def _only_piece(ob, pid, name, origin, keep_origin=False):
     return d
 
 
-def finish_kit(ob, atlas, group, pieces, size=2048, ao_dist=1.2, single=None, views=((25, 16, 1.0), (205, 20, 1.0)), ground_col=(0.62, 0.45, 0.30), far=None):
+def finish_kit(ob, atlas, group, pieces, size=2048, ao_dist=1.2, single=None, views=((25, 16, 1.0), (205, 20, 1.0)), ground_col=(0.62, 0.45, 0.30), far=None, closeups=True):
     """One atlas for several models. pieces: [dict(id, name, origin, use, place, lods=True)].
     single = FBX name: all pieces go into one FBX (piece 1 gets the LODs, the others are children with their own pivots)."""
     folder = os.path.join(OUT, group)
@@ -1009,7 +1009,7 @@ def finish_kit(ob, atlas, group, pieces, size=2048, ao_dist=1.2, single=None, vi
     shots = render_views([ob], os.path.join(SHEETS, atlas), views, ground_col=ground_col, far=far)
     sh = sheet(shots, os.path.join(SHEETS, atlas + ".jpg"), cols=len(shots), label="%s kit  tex %d" % (atlas, size))
     tex_kb = sum(os.path.getsize(p) for p in paths) // 1024
-    allobjs = []
+    allobjs = []; close = []
     for i, pc in enumerate(pieces):
         nm = pc['name']
         base = _only_piece(ob, pc['id'], nm, pc.get('origin', (0, 0, 0)), keep_origin=bool(single))
@@ -1020,6 +1020,8 @@ def finish_kit(ob, atlas, group, pieces, size=2048, ao_dist=1.2, single=None, vi
             objs = [base]
         lo, hi = size_of([base]); dims = hi - lo
         tl = [tris(o) for o in objs]
+        if closeups and not single:
+            close += render_views([base], os.path.join(SHEETS, atlas + "_" + nm), ((28, 20, 1.0),), res=(384, 288), samples=14, ground_col=ground_col)
         if single:
             allobjs += objs
         else:
@@ -1028,7 +1030,46 @@ def finish_kit(ob, atlas, group, pieces, size=2048, ao_dist=1.2, single=None, vi
         register(nm if not single else single + "/" + nm, path="%s/%s/%s" % (RES, group, single or nm), size=[round(dims.x, 2), round(dims.y, 2), round(dims.z, 2)], tris=tl, tex=size,
                  use=pc.get('use', ''), place=pc.get('place', ''), kb=(tex_kb if i == 0 else 0), sheet=os.path.relpath(sh, ROOT))
         print("PIECE", nm, tl, [round(v, 2) for v in dims])
+    if close:
+        sheet(close, os.path.join(SHEETS, atlas + "_pieces.jpg"), cols=5, label=atlas + " pieces, each beside a 1.8 m person")
     if single:
         fbx = os.path.join(folder, single + ".fbx")
         export_fbx(allobjs, fbx); fbx_meta(fbx, {atlas: gm}, lod_pct=(0.2, 0.06, 0.008))
     print("DONE kit", atlas, sh)
+
+
+# ----------------------------------------------------------------------------------------------- leaf cards
+def card_textures(folder, name, rgba, fill=(70, 110, 50), smooth=56):
+    """Write <name>_d.png (alpha), _n.png (from the painted brightness), _m.png for an alpha-cut leaf atlas. Returns guids, paths."""
+    a = np.asarray(rgba).copy()
+    m = a[..., 3] < 8
+    a[m, 0], a[m, 1], a[m, 2] = fill                         # no pale halo in the mips
+    os.makedirs(folder, exist_ok=True); folder_meta(folder)
+    s = a.shape[0]
+    pa = os.path.join(folder, name + "_d.png"); Image.fromarray(a).save(pa)
+    alpha = a[..., 3].astype(np.float32) / 255
+    lum = a[..., :3].mean(-1).astype(np.float32) / 255
+    hgt = np.asarray(Image.fromarray((lum * alpha * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.5)), dtype=np.float32) / 255
+    gy, gx = np.gradient(hgt)
+    nx, ny = -gx * 6, gy * 6
+    nz = np.ones_like(nx); ln = np.sqrt(nx * nx + ny * ny + nz * nz)
+    nrm = np.stack([nx / ln * 0.5 + 0.5, ny / ln * 0.5 + 0.5, nz / ln * 0.5 + 0.5], -1)
+    pn = os.path.join(folder, name + "_n.png"); Image.fromarray((nrm * 255).astype(np.uint8)).save(pn)
+    mask = np.zeros((s, s, 4), np.uint8); mask[..., 1] = (np.clip(0.55 + lum * 0.9, 0, 1) * 255).astype(np.uint8); mask[..., 2] = 128; mask[..., 3] = smooth
+    pm = os.path.join(folder, name + "_m.png"); Image.fromarray(mask).save(pm)
+    return (tex_meta(pa, True, False, s, alpha=True), tex_meta(pn, False, True, s), tex_meta(pm, False, False, s)), (pa, pn, pm)
+
+
+def rock(name, r, seed, mat, squash=0.7, loc=(0, 0, 0), rough=0.28, sub=2, stretch=(1, 1)):
+    """Faceted boulder sitting on the ground."""
+    import random as _r
+    rnd = _r.Random(seed)
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=r)
+    for v in bm.verts:
+        k = 1.0 + rnd.uniform(-rough, rough)
+        v.co = Vector((v.co.x * k * stretch[0], v.co.y * k * stretch[1], v.co.z * k * squash))
+        if v.co.z < -r * squash * 0.45: v.co.z = -r * squash * 0.45
+    bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, r * squash * 0.45))
+    _place(bm, loc)
+    return _obj(name, bm, mat, sharp=24.0)
