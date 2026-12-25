@@ -158,7 +158,7 @@ static class AnimalTests
         var old = JsonUtility.FromJson<AnimalRecord>("{\"uid\":7,\"species\":\"sheep\",\"ageDays\":12,\"trait\":1.1}"); T.Check("Old saves load: no trust yet, a name anyway", old.uid == 7 && old.trust == 0f && AnimalNames.For(old).Length > 1);
         Heel(); Ride(); Wild();
         var buf = eco.Animal("buffalo"); T.Check("Buffalo and donkeys are only sold in the Delta", buf != null && eco.Animal("donkey") != null && (Regions.IsEgypt ? eco.PriceOf("buffalo") == buf.price : eco.PriceOf("buffalo") < 0));
-        foreach (var act in WorldActions.All.Where(x => x.what == PlaceAction.Do.Animal)) { var d = eco.Animal(act.good); T.Check("Buying at " + act.place + " to sell again never pays", d != null && act.money > d.price * HerdManager.ResaleShare * 1.05f, act.good + " " + act.money + " of " + (d != null ? d.price : 0)); }
+        foreach (var act in PlaceActions.All.Where(x => x.what == PlaceAction.Do.Animal)) { var d = eco.Animal(act.good); T.Check("Buying at " + act.place + " to sell again never pays", d != null && act.money > d.price * HerdManager.ResaleShare * 1.05f, act.good + " " + act.money + " of " + (d != null ? d.price : 0)); }
         T.Check("Animals: no errors", FakeEngine.Errors.Count == e0, string.Join(" | ", FakeEngine.Errors.Skip(e0).Take(3)));
     }
 
