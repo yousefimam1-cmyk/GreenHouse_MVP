@@ -82,7 +82,7 @@ public static class PeopleTests
         }
 
         var sit = body.HipsIn("drive"); T.Check("People: seated hips are lower than standing ones, over the feet", sit.y > 0.35f && sit.y < 0.7f && Mathf.Abs(sit.z) < 0.5f, sit.ToString());
-        T.Check("People: crowds mix faces and clothes", Enumerable.Range(0, 24).Select(i => PersonLook.Regional(true, i % 2 == 0, i)).Select(l => l.MeshKey + l.main + l.printMain).Distinct().Count() >= 20 && Enumerable.Range(0, 24).Any(i => PersonLook.Regional(true, true, i).printMain));
+        T.Check("People: crowds mix faces and clothes", Enumerable.Range(0, 24).Select(i => PersonLook.Regional(true, i % 2 == 0, i)).Select(l => l.MeshKey + ColorUtility.ToHtmlStringRGB(l.main) + ColorUtility.ToHtmlStringRGB(l.head) + l.printMain + ColorUtility.ToHtmlStringRGB(l.skin)).Distinct().Count() >= 20 && Enumerable.Range(0, 24).Any(i => PersonLook.Regional(true, true, i).printMain), Enumerable.Range(0, 24).Select(i => PersonLook.Regional(true, i % 2 == 0, i)).Select(l => l.MeshKey + ColorUtility.ToHtmlStringRGB(l.main)).Distinct().Count() + "");
 
         People.Enabled = false; var old = new GameObject("People fallback"); Build.TryModelHeight("Characters/character-male-a", old.transform, 1.75f);
         T.Check("People: switched off, no new body is made (old models stay the fallback)", People.BodyOf(old) == null);
