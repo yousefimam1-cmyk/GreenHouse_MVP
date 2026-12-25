@@ -54,6 +54,8 @@ public partial class SladePlaytest
         }
         t.RescueTo(near - fw * 14f, f.yaw + 90f); yield return Game(0.6f); Hold(Key.W, true); yield return Game(5f); ReleaseAll(); yield return Tour("wheel_marks_land", t.transform.position - t.transform.forward * 13f + Vector3.up * 2.4f + fw * 2f, t.transform.position - t.transform.forward * 5f);
         if (Vehicle.Current != null) yield return Press(Key.E);
+        for (int k = 0; k < 4; k++) { HdrpLook.CloudLook = k; HdrpLook.Instance.SyncExposure(); yield return Game(1.5f); yield return Tour("sky_" + k, near - fw * 30f + Vector3.up * 3f, near - fw * 130f + Vector3.up * 32f); }
+        HdrpLook.CloudLook = 2; HdrpLook.Instance.SyncExposure();
         // the farm road, its bend round the farm and the end of a track
         foreach (var r in ow.Layout.Roads) if (r.name == "farmroad" && r.path.Count > 30) { int k = r.path.Count - 12; Vector3 a = ow.OnGround(r.path[k - 10]), b = ow.OnGround(r.path[k]); yield return Tour("farm_road_bend", a + Vector3.up * 4f, b); a = ow.OnGround(r.path[8]); b = ow.OnGround(r.path[0]); yield return Tour("farm_road_junction", a + Vector3.up * 5f, b); break; }
         yield return Tour("land_track_end", ow.OnGround(p.center + p.rot * new Vector3(6f, 0f, p.HalfExtents.y + 22f)) + Vector3.up * 3.5f, ow.OnGround(p.center + p.rot * new Vector3(0f, 0f, p.HalfExtents.y + 4f)));

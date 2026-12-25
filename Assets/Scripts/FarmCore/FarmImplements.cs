@@ -49,11 +49,15 @@ public static class FarmImplements
         m.Emit(root, "Sprayer", true); float arm = width * 0.5f - 0.6f; var fold = root.gameObject.AddComponent<FoldingBooms>();
         for (int k = 0; k < 2; k++)
         {
-            float s = k == 0 ? -1f : 1f; var pivot = new GameObject(k == 0 ? "Boom L" : "Boom R").transform; pivot.SetParent(root, false); pivot.localPosition = V(s * 0.6f, -0.27f, -1.12f); var b = new WorldMesh();
-            b.Box(V(s * arm * 0.5f, 0f, 0f), V(arm, 0.05f, 0.05f), Quaternion.identity, frame); Bar(b, V(0f, 0.34f, 0f), V(s * arm, 0.05f, 0f), 0.04f, frame);
-            for (float x = 0.4f; x < arm; x += 1.1f) Bar(b, V(s * x, 0.02f, 0f), V(s * (x + 0.45f), 0.33f * (1f - (x + 0.45f) / arm), 0f), 0.025f, frame);
-            b.Box(V(s * arm * 0.5f, -0.06f, -0.03f), V(arm, 0.025f, 0.025f), Quaternion.identity, Dark); for (float x = 0.25f; x < arm; x += 0.5f) b.Box(V(s * x, -0.14f, -0.03f), V(0.03f, 0.08f, 0.03f), Quaternion.identity, WorldPlaces.Paint(0.75f, 0.5f, 0.08f));
-            b.Emit(pivot, "Boom", true); if (k == 0) fold.left = pivot; else fold.right = pivot;
+            float s = k == 0 ? -1f : 1f, half = arm * 0.5f; Transform inner = null;
+            for (int part = 0; part < 2; part++)
+            {   // two sections a side: folded, the outer lies back on the inner and both stand up
+                var pivot = new GameObject("Boom " + (k == 0 ? "L" : "R") + part).transform; pivot.SetParent(part == 0 ? root : inner, false); pivot.localPosition = part == 0 ? V(s * 0.6f, -0.27f, -1.12f) : V(s * half, 0f, 0f); var b = new WorldMesh(); float h0 = part == 0 ? 0.34f : 0.2f, h1 = part == 0 ? 0.2f : 0.05f;
+                b.Box(V(s * half * 0.5f, 0f, 0f), V(half, 0.05f, 0.05f), Quaternion.identity, frame); Bar(b, V(0f, h0, 0f), V(s * half, h1, 0f), 0.04f, frame); b.Box(V(0f, -0.02f, 0f), V(0.09f, h0 + 0.06f, 0.09f), Quaternion.identity, Dark);
+                for (float x = 0.2f; x < half - 0.3f; x += 0.8f) Bar(b, V(s * x, 0.02f, 0f), V(s * (x + 0.4f), Mathf.Lerp(h0, h1, (x + 0.4f) / half), 0f), 0.025f, frame);
+                b.Box(V(s * half * 0.5f, -0.06f, -0.03f), V(half, 0.025f, 0.025f), Quaternion.identity, Dark); for (float x = 0.25f; x < half; x += 0.5f) b.Box(V(s * x, -0.14f, -0.03f), V(0.03f, 0.08f, 0.03f), Quaternion.identity, WorldPlaces.Paint(0.75f, 0.5f, 0.08f));
+                b.Emit(pivot, "Boom", true); if (part == 0) { inner = pivot; if (k == 0) fold.left = pivot; else fold.right = pivot; } else if (k == 0) fold.leftTip = pivot; else fold.rightTip = pivot;
+            }
         }
     }
 
@@ -108,7 +112,7 @@ public static class FarmImplements
 /// <summary>Sprayer booms: out while the machine works on the tractor, up against the frame when it is folded or parked.</summary>
 public class FoldingBooms : MonoBehaviour
 {
-    public Transform left, right; private float fold = 1f; private ParkedImplement parked;
+    public Transform left, right, leftTip, rightTip; private float fold = 1f; private ParkedImplement parked;
     private void Start() => Pose();
     private void LateUpdate()
     {
@@ -116,5 +120,5 @@ public class FoldingBooms : MonoBehaviour
         bool away = parked != null && parked.Parked || t == null || t.ActiveImplement != Implement.Sprayer || t.ImplementFolded || !t.ImplementLowered; float goal = away ? 1f : 0f;
         if (Mathf.Abs(fold - goal) < 1e-3f) return; fold = Mathf.MoveTowards(fold, goal, Time.deltaTime * 0.6f); Pose();
     }
-    private void Pose() { float a = 82f * (fold * fold * (3f - 2f * fold)); if (left != null) left.localRotation = Quaternion.Euler(0f, 0f, -a); if (right != null) right.localRotation = Quaternion.Euler(0f, 0f, a); }
+    private void Pose() { if (leftTip != null) { leftTip.localRotation = Quaternion.Euler(0f, 174f * fold, 0f); rightTip.localRotation = Quaternion.Euler(0f, -174f * fold, 0f); } float a = 82f * (fold * fold * (3f - 2f * fold)); if (left != null) left.localRotation = Quaternion.Euler(0f, 0f, -a); if (right != null) right.localRotation = Quaternion.Euler(0f, 0f, a); }
 }

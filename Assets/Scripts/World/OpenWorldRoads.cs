@@ -129,7 +129,7 @@ public partial class OpenWorld
                 foreach (int s in new[] { -1, 1 })
                 {
                     float ragged = Mathf.PerlinNoise(c.x * 0.21f + s * 7f, c.z * 0.21f) - 0.5f;
-                    float verge = r.asphalt ? WorldLayout.Shoulder + 0.25f + ragged * 0.5f : 0.55f + ragged * 0.9f;
+                    float verge = r.asphalt ? 0.55f + ragged * 0.35f : 0.55f + ragged * 0.9f;
                     Vector3 q = c + row.side * (s * (row.half + verge)), f = q + row.side * (s * 0.5f);
                     float ground = TerrainY(q); q.y = ground + 0.015f; f.y = TerrainY(f) - 0.4f;
                     // a smaller road opens here, or this verge lies on a bigger one: out of its way

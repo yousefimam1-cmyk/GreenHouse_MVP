@@ -15,7 +15,7 @@ public partial class SladePlaytest
         switch (s)
         {
             case "start":      // the first ten minutes on the prepared plots
-                yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("first_ten_minutes", 1500f, StartBody()); break;
+                startAs = "New farmer"; yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("first_ten_minutes", 1500f, StartBody()); break;
             case "fieldlook": case "fieldlook_delta":   // a hectare in strips of every state, the combine and the plough at work, dry and wet wheel marks
                 Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm(s == "fieldlook" ? "najd" : "nile_delta", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("field_look", 1500f, FieldLookBody()); break;
             case "look": yield return Step("look", 300f, LookBody()); break;

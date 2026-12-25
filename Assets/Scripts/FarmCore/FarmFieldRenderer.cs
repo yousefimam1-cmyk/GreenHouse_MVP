@@ -97,10 +97,10 @@ public class FarmFieldRenderer : MonoBehaviour
                     for (int b = 0; b < na; b++)
                     {
                         if (pair && ((a + b + cx + cz) & 1) != 0) continue;
-                        float jx = (f.Hash01(i * 4 + a * 2 + b, 3) - 0.5f) * step * 0.4f, jz = (f.Hash01(i * 4 + a * 2 + b, 9) - 0.5f) * step * 0.4f;
+                        float jx = (f.Hash01(i * 4 + a * 2 + b, 3) - 0.5f) * step * (pair ? 0.22f : 0.4f), jz = (f.Hash01(i * 4 + a * 2 + b, 9) - 0.5f) * step * (pair ? 0.22f : 0.4f);
                         Vector3 lp = lc + new Vector3((a + 0.5f) * step - f.cellSize * 0.5f + jx, 0.05f, (b + 0.5f) * step - f.cellSize * 0.5f + jz);
                         float yaw = f.Hash01(i * 4 + a * 2 + b, 17) * 360f;
-                        float s = 0.85f + 0.3f * f.Hash01(i, 23 + a + b);
+                        float s = (pair ? 1f : 0.85f) + 0.3f * f.Hash01(i, 23 + a + b);
                         list.Add(Matrix4x4.TRS(f.center + rot * lp, rot * Quaternion.Euler(0f, yaw, 0f), Vector3.one * s * StageScale(key)));
                         ch.count++;
                     }
@@ -186,7 +186,7 @@ public class FarmFieldRenderer : MonoBehaviour
         if (CropVisuals.TryGetMesh(crop, g, out mesh, out mats) && mesh != null && mats != null && mats.Length > 0)
         {
             l.mesh = mesh; Material fm; string own = TreeModels.Crop(crop, key % 8);
-            if (own != null && TreeModels.Part(own, 1, out l.far, out fm)) l.farMats = new[] { fm };
+            if (own != null && TreeModels.Part(own, 1, out l.far, out fm)) { l.farMats = new[] { new Material(fm) { name = fm.name + " (field)" } }; l.farMats[0].enableInstancing = true; if (key % 8 < 3) Rp.SetColor(l.farMats[0], Rp.GetColor(fm) * new Color(0.72f, 0.72f, 0.7f, 1f)); if (key % 8 == 0) { l.far = null; l.farMats = null; } }   // young plants: the far card was brighter and fuller than the plant itself
             l.mats = new Material[mats.Length];
             for (int i = 0; i < mats.Length; i++) { if (mats[i] == null) continue; l.mats[i] = new Material(mats[i]) { name = mats[i].name + " (instanced)" }; l.mats[i].enableInstancing = true; if (own == null) Lift(l.mats[i], crop, key % 8 == 3); }
         }

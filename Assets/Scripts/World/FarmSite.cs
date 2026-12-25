@@ -343,7 +343,7 @@ public class FarmSite : MonoBehaviour
                             loose.Quad(at(p0, half + 0.12f, lift), at(p0, half - inn, lift), at(p1, half + 0.12f, lift), at(p1, half - inn, lift), run + e, run + l + e, 0.1f);
                             loose.Quad(at(p0, half + 0.12f, lift), at(p0, half + 1.2f, 0.012f), at(p1, half + 0.12f, lift), at(p1, half + 1.2f, 0.012f), run + e, run + l + e, 0.1f);
                         }
-                        if (w.drive) foreach (float x in new[] { -0.4f, 0.4f }) worn.Quad(at(p0, 0.85f, lift + 0.004f), at(p0, 0.85f + x, lift + 0.004f), at(p1, 0.85f, lift + 0.004f), at(p1, 0.85f + x, lift + 0.004f), run + e * 2f, run + l + e * 2f, 0.12f);
+                        if (w.drive) foreach (float x in new[] { -0.4f, 0.4f }) worn.Quad(at(p0, 0.85f, lift + 0.004f), at(p0, 0.85f + x, lift + 0.004f), at(p1, 0.85f, lift + 0.004f), at(p1, 0.85f + x, lift + 0.004f), run + e * 2f, run + l + e * 2f, 0.12f + 0.7f * Mathf.Clamp01(1f - Mathf.Min(i == 0 ? q : 9f, i + 2 == w.pts.Length ? k - 1 - q : 9f) / 3f));
                     }
                     run += l;
                 }
