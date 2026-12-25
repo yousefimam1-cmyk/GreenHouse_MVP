@@ -82,8 +82,9 @@ public class CombineVehicle : CatalogueVehicle
         if (Look == null || dt <= 0f || (Sleeping && run.x < 0.001f && Mathf.Abs(header.x - 1f) < 0.001f)) return;
         if (!IsDriving && HeaderDown) HeaderDown = false;
         header.Step(HeaderDown ? 0f : 1f, 3f, 1f, dt);
-        var truck = FarmTruck.Instance; var field = FarmFields.Instance;
-        bool unload = IsDriving && !HeaderDown && Mathf.Abs(Speed) < 1.2f && field != null && field.Tank.kg > 0.5f && truck != null && (truck.transform.position - transform.position).sqrMagnitude < 144f;
+        var field = FarmFields.Instance;
+        bool unload = IsDriving && !HeaderDown && Mathf.Abs(Speed) < 1.2f && field != null && field.Tank.kg > 0.5f;
+        if (unload) { var truck = GrainFlow.Beside(this); unload = truck != null && (truck.transform.position - transform.position).sqrMagnitude < 144f; }
         pipeOut.Step(unload ? 1f : 0f, 1.8f, 1f, dt);
         run.Step(HeaderDown && Drive.EngineOn ? 1f : 0f, 2.2f, 1f, dt);
         turnReel = Mathf.Repeat(turnReel + (90f * run.x + Mathf.Max(0f, Speed) * 60f * run.x) * dt, 360f);

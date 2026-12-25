@@ -462,6 +462,19 @@ static class DriveTests
         T.Check("Combine: V lowers the header and starts it", c.HeaderDown && c.Running > 0.95f);
         c.SurfaceOverride = DriveSurface.Field; c.RefreshSurface(); for (int i = 0; i < 600; i++) c.StepDrive(1f, 0f, false, Dt);
         T.Check("Combine: keeps to working speed with the header down", c.Speed <= CombineVehicle.WorkSpeed + 0.05f && c.Speed > 1f, c.Speed * 3.6f + "");
+        // a real ripe field: cut a strip, then over the side into the truck
+        var ff = FarmFields.Instance; var fld = ff.Fields[0]; ff.Tank.kg = 0f; ff.Tank.crop = "";
+        FC.Whole(fld, FieldTool.Plough); FC.Whole(fld, FieldTool.Seeder, true, "wheat"); FC.Ripen(fld);
+        int ripe = FC.Ripe(fld); c.SurfaceOverride = null;
+        c.RescueTo(fld.center - fld.Rotation * Vector3.forward * (fld.depth * 0.5f + 6f), fld.yaw); T.SetProp(c, "Speed", 1.5f);
+        if (!c.HeaderDown) c.ToggleHeader();
+        kb.wKey.isPressed = true; for (int i = 0; i < 700; i++) FakeEngine.Tick(Dt); kb.wKey.isPressed = false;
+        float grain = ff.Tank.kg;
+        T.Check("Combine: cuts the ripe wheat under its header into the tank", ripe > 0 && FC.Ripe(fld) < ripe && grain > 5f && ff.Tank.crop == "wheat" && c.CellsCut > 0, ripe + " -> " + FC.Ripe(fld) + ", " + grain + " kg, last hit " + (c.LastObstacle != null ? c.LastObstacle.name : "-"));
+        c.ToggleHeader(); c.RescueTo(new Vector3(1200f, 0f, 1200f), 0f); truck.ClearCargo(); truck.RescueTo(c.transform.position + new Vector3(-5f, 0f, 0f), 0f); T.SetProp(c, "Speed", 0f);
+        for (int i = 0; i < 200; i++) FakeEngine.Tick(Dt);
+        T.Check("Combine: empties over the side into the truck next to it", ff.Tank.kg < 0.01f && truck.CargoWeight > 5f, ff.Tank.kg + " left, " + truck.CargoWeight + " kg on the truck");
+        truck.ClearCargo();
         T.SetProp(c, "Speed", 0f); c.Exit(); FakeEngine.Tick(Dt); FakeEngine.Tick(Dt);
         T.Check("Combine: the header comes up when you get out", !c.HeaderDown);
         UnityEngine.Object.Destroy(c.gameObject);
