@@ -36,16 +36,16 @@ public static class VoiceTests
         T.Check("Voices: the map's dialect, the speaker's voice, the hour", right && said > 10, said + "");
         T.Check("Voices: no line twice within five minutes", fresh);
 
-        var host = new GameObject("voice test"); var v = host.AddComponent<VoiceLines>();
+        var host = new GameObject("voice test"); var vl = host.AddComponent<VoiceLines>();
         var a = new GameObject("a character-male"); var b = new GameObject("b character-female");
         FakeEngine.Tick(0.02f);
         var one = VoiceLines.Say("shop", a);
-        T.Check("Voices: a man at the stall speaks, a second person waits", one != null && one.voice == "man" && v.Talking && VoiceLines.Say("greet", b) == null);
-        T.Check("Voices: heard from where they stand", v.Source.spatialBlend == 1f && v.Source.maxDistance <= 25f);
+        T.Check("Voices: a man at the stall speaks, a second person waits", one != null && one.voice == "man" && vl.Talking && VoiceLines.Say("greet", b) == null);
+        T.Check("Voices: heard from where they stand", vl.Source.spatialBlend == 1f && vl.Source.maxDistance <= 25f);
         var hit = VoiceLines.Say("bump", b);
         T.Check("Voices: a bump is answered at once, in a woman's voice", hit != null && hit.voice == "woman");
         for (int i = 0; i < 600; i++) FakeEngine.Tick(0.02f);
-        T.Check("Voices: then it is quiet again", !v.Talking);
+        T.Check("Voices: then it is quiet again", !vl.Talking);
         T.Check("Voices: volume and subtitles are settings", GameSettings.Subtitles && GameSettings.VoiceVolume == 1f);
         UnityEngine.Object.Destroy(host); UnityEngine.Object.Destroy(a); UnityEngine.Object.Destroy(b);
         FakeEngine.Tick(0.02f);
