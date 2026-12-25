@@ -59,6 +59,7 @@ public partial class SladePlaytest
         // the farm road, its bend round the farm and the end of a track
         foreach (var r in ow.Layout.Roads) if (r.name == "farmroad" && r.path.Count > 30) { int k = r.path.Count - 12; Vector3 a = ow.OnGround(r.path[k - 10]), b = ow.OnGround(r.path[k]); yield return Tour("farm_road_bend", a + Vector3.up * 4f, b); a = ow.OnGround(r.path[8]); b = ow.OnGround(r.path[0]); yield return Tour("farm_road_junction", a + Vector3.up * 5f, b); break; }
         yield return Tour("land_track_end", ow.OnGround(p.center + p.rot * new Vector3(6f, 0f, p.HalfExtents.y + 22f)) + Vector3.up * 3.5f, ow.OnGround(p.center + p.rot * new Vector3(0f, 0f, p.HalfExtents.y + 4f)));
+        foreach (var q in ow.Layout.Pois) if (q.kind == PoiKind.Silo || q.kind == PoiKind.Gin || q.kind == PoiKind.Port || q.kind == PoiKind.RiceMill || q.kind == PoiKind.Dealer) { Vector3 o = ow.OnGround(q.pos), z = Quaternion.Euler(0f, q.yaw, 0f) * Vector3.forward; yield return Tour("front_" + q.id, o + z * 16f + Vector3.up * 3f, o - z * 14f + Vector3.up * 4f); }
         yield return Tour("home_yard_high", new Vector3(-34f, 24f, 74f), new Vector3(4f, 0f, 22f)); yield return Tour("home_track", new Vector3(1f, 2.6f, 9f), new Vector3(0f, 0f, -20f)); yield return Tour("home_sheds", new Vector3(2f, 2.4f, 34f), new Vector3(-12f, 1f, 54f)); yield return Tour("home_sheds_east", new Vector3(4f, 2.4f, 36f), new Vector3(18f, 1f, 54f));
     }
 }

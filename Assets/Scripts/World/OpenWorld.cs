@@ -477,8 +477,8 @@ public partial class OpenWorld : MonoBehaviour
         }
         foreach (bool ar in new[] { true, false })
         {
-            var t = SignText(holder, new Vector3(0f, ar ? 0.27f : -0.32f, -0.03f), ar ? ArabicShaper.Shape(p.nameAr) : p.nameEn, ar); if (t == null) continue;
-            var bb = t.GetComponent<Billboard>(); if (bb != null) Destroy(bb); t.transform.localRotation = Quaternion.identity; t.fontSize = ar ? b.w : b.w * 0.62f;
+            var t = SignText(holder, new Vector3(0f, ar ? 0.3f : -0.42f, -0.03f), ar ? ArabicShaper.Shape(p.nameAr) : p.nameEn, ar); if (t == null) continue;
+            var bb = t.GetComponent<Billboard>(); if (bb != null) Destroy(bb); t.transform.localRotation = Quaternion.identity; if (ar) t.text = ArabicShaper.Shape(p.nameAr); t.rectTransform.sizeDelta = new Vector2(12f, 2f); t.fontSize = (ar ? 1.55f : 1f) * b.w;
         }
         culled.Add((holder.gameObject, place.position, 260f));
         return true;

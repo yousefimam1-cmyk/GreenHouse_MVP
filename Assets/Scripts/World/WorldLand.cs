@@ -52,6 +52,7 @@ public class WorldLand : MonoBehaviour
         Vector3 front = poi != null ? poi.gate : p.center;
         Vector3 pos = world.OnGround(front + p.rot * new Vector3(4f, 0f, 0f));
         var sign = WorldLandSign.Create(pos, p.rot, p);
+        sign.transform.position = pos;   // on the drawn ground: the ray from above found something else over some Delta plots and the board hung in the air
         signs[p.id] = sign;
     }
 
