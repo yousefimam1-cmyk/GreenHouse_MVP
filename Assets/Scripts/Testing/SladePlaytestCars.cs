@@ -79,7 +79,11 @@ public partial class SladePlaytest
         yield return Press(Key.E); yield return Game(1f); yield return Tour("combine_work_front", Eye(c.transform, 9f, 35f), Mid(c.transform)); Destroy(c.gameObject);
         var tr = Tractor.Instance; tr.RescueTo(f.center - f.Rotation * Vector3.forward * (f.depth * 0.5f + 4f), f.yaw); yield return Game(1f); yield return Use(tr, "tractor"); yield return Until(() => Vehicle.Current == tr, 10f, "sitting in the tractor"); if (CutsceneDirector.Busy) yield return Film("tractor"); yield return CabShot("tractor"); yield return Press(Key.J); yield return Game(1f);
         Expect(Vehicle.Current == null, "J does not hand the tractor to a driver"); Note("driver: " + (FieldDriver.Instance != null && FieldDriver.Instance.Active ? FieldDriver.Instance.Tool + ", " + FieldDriver.Instance.Now : "none")); yield return Game(8f);
-        yield return Tour("driver_working", Eye(tr.transform, 9f, 145f), Mid(tr.transform)); yield return Game(4f); yield return Tour("driver_working_side", Eye(tr.transform, 9f, 90f), Mid(tr.transform)); FieldDriver.Dismiss(null);
+        yield return Tour("driver_working", Eye(tr.transform, 9f, 145f), Mid(tr.transform)); yield return Game(4f); yield return Tour("driver_working_side", Eye(tr.transform, 9f, 90f), Mid(tr.transform));
+        for (int k = 0; k < 150 && FieldDriver.Instance.Active; k++) { yield return Game(1f); if (k == 25 || k == 50) { yield return Tour("driver_rows_" + k, f.center + f.Rotation * new Vector3(-16f, 17f, -12f), f.center); Pace(0.05f, 10); } }
+        Note("driver done: " + (!FieldDriver.Instance.Active) + ", " + FieldDriver.Instance.LastCoverage.ToString("P0") + ", put on the row " + FieldDriver.Instance.Rescues + " times " + FieldDriver.Instance.LastRescue); Expect(!FieldDriver.Instance.Active && FieldDriver.Instance.LastCoverage > 0.97f, "the hired driver left some of the field"); FieldDriver.Dismiss(null);
+        yield return Tour("driver_finished", f.center + f.Rotation * new Vector3(-16f, 17f, -12f), f.center);
+        truck.RescueTo(f.center + f.Rotation * new Vector3(0f, 0f, 14f), f.yaw); yield return Game(1f); yield return Use(truck, "truck"); yield return Until(() => Vehicle.Current == truck, 10f, "sitting in the pickup"); if (CutsceneDirector.Busy) yield return Film("pickup"); yield return CabShot("pickup"); yield return Press(Key.E); yield return Game(1f);
     }
 
     private static Vector3 Mid(Transform t) => t.position + Vector3.up * 0.5f;
