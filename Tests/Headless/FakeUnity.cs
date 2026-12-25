@@ -51,8 +51,17 @@ namespace UnityEngine
         /// <summary>Set to a new dictionary to measure every message: "Type.Method" -> { ms, bytes, calls, worst ms, worst bytes } (PerfBudgetTests).</summary>
         public static Dictionary<string, double[]> Profile;
         static readonly object[] noArgs = new object[0];
+        static double meter = -1;   // what one measured call of an empty method "allocates" (the reflection call itself, 32 bytes in mono)
+        static void Nothing() { }
+        static double Meter()
+        {
+            var m = typeof(FakeEngine).GetMethod("Nothing", BindingFlags.Static | BindingFlags.NonPublic); m.Invoke(null, noArgs);
+            long b0 = GC.GetAllocatedBytesForCurrentThread(); for (int i = 0; i < 1000; i++) m.Invoke(null, noArgs);
+            return (GC.GetAllocatedBytesForCurrentThread() - b0) / 1000.0;
+        }
         static object Measured(MethodInfo m, object o, string name)
         {
+            if (meter < 0) { meter = Meter(); Console.WriteLine("  (the meter itself: " + meter + " bytes per call, taken off)"); }
             string key = o.GetType().Name + "." + name;
             if (!Profile.TryGetValue(key, out var p)) Profile[key] = p = new double[5];
             long b0 = GC.GetAllocatedBytesForCurrentThread(); long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -60,7 +69,7 @@ namespace UnityEngine
             catch (TargetInvocationException e) { Errors.Add(key + ": " + e.InnerException); return null; }
             finally
             {
-                double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency, by = GC.GetAllocatedBytesForCurrentThread() - b0;
+                double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency, by = Math.Max(0, GC.GetAllocatedBytesForCurrentThread() - b0 - meter);
                 p[0] += ms; p[1] += by; p[2]++; p[3] = Math.Max(p[3], ms); p[4] = Math.Max(p[4], by);
             }
         }
