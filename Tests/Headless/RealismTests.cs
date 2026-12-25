@@ -86,7 +86,7 @@ static class RealismTests
         // old saves
         var old = new Dictionary<string, string> { { "mazraa.region", "nile_delta" }, { "mazraa.money", "10000" }, { "mazraa.store.wheat", "50" }, { "mazraa.contracts", "x" } };
         var st = new Store(old); int ver = SaveMigrations.Apply(2, SaveData.SchemaVersion, st);
-        T.Check("Old save of the Delta: cash and grain converted once", ver == 3 && old["mazraa.money"] == "200000" && old["mazraa.store.wheat"] == "500" && !old.ContainsKey("mazraa.contracts"), old["mazraa.money"] + " " + old["mazraa.store.wheat"]);
+        T.Check("Old save of the Delta: cash and grain converted once", ver == 3 && old["mazraa.money"] == (10000 * (int)Prices.File.money.First(m => m.id == "nile_delta").reward).ToString() && old["mazraa.store.wheat"] == "500" && !old.ContainsKey("mazraa.contracts"), old["mazraa.money"] + " " + old["mazraa.store.wheat"]);
         Regions.Select(before); Dlc.UnlockAllInDevBuilds = unlock;
         T.Check("Back on the first map: its own prices again", eco.Good("wheat").price == Prices.On(Prices.Find("good.wheat"), Delta)[0]);
     }

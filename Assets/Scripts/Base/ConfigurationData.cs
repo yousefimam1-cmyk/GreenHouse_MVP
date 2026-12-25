@@ -30,7 +30,7 @@ public class ConfigurationData : ScriptableObject
     [Tooltip("Seconds a healthy bed needs to grow from planted to ready-to-harvest")]
     public float growthSeconds = 45f;
     [Tooltip("Harvested kg = bed yield projection x this x crop yield factor")]
-    public float harvestKgPerYieldPoint = 20f;
+    public float harvestKgPerYieldPoint = 30f;
     [Tooltip("Plant size at 0% growth relative to full size")]
     [Range(0.05f, 1f)] public float seedlingScale = 0.35f;
 

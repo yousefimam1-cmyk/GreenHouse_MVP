@@ -14,6 +14,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: PalmFrond
     second: {fileID: 2100000, guid: de4b0b741f8e27f22d8f4868a026f1b9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: PalmFar
+    second: {fileID: 2100000, guid: 803a3fc208289b6f02344125d9907a2d, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -28,12 +33,13 @@ ModelImporter:
     importConstraints: 0
     animationCompression: 1
     clipAnimations: []
-    isReadable: 0
+    isReadable: 1
   meshes:
     lODScreenPercentages:
-    - 0.35
-    - 0.12
-    - 0.01
+    - 0.38
+    - 0.14
+    - 0.05
+    - 0.008
     globalScale: 1
     meshCompression: 0
     addColliders: 0

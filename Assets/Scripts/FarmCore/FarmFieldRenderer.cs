@@ -22,7 +22,7 @@ public class FarmFieldRenderer : MonoBehaviour
         public int count;
     }
 
-    private class Look { public Mesh mesh; public Material[] mats; }
+    private class Look { public Mesh mesh, far; public Material[] mats, farMats; }
 
     private readonly Dictionary<FarmField, Chunk[]> fields = new Dictionary<FarmField, Chunk[]>();
     private readonly Dictionary<int, Look> looks = new Dictionary<int, Look>();
@@ -144,9 +144,10 @@ public class FarmFieldRenderer : MonoBehaviour
         Mesh mesh; Material[] mats;
         if (CropVisuals.TryGetMesh(crop, g, out mesh, out mats) && mesh != null && mats != null && mats.Length > 0)
         {
-            l.mesh = mesh;
+            l.mesh = mesh; Material fm; string own = TreeModels.Crop(crop, key % 8);
+            if (own != null && TreeModels.Part(own, 1, out l.far, out fm)) l.farMats = new[] { fm };
             l.mats = new Material[mats.Length];
-            for (int i = 0; i < mats.Length; i++) { if (mats[i] == null) continue; l.mats[i] = new Material(mats[i]) { name = mats[i].name + " (instanced)" }; l.mats[i].enableInstancing = true; Lift(l.mats[i], crop, key % 8 == 3); }
+            for (int i = 0; i < mats.Length; i++) { if (mats[i] == null) continue; l.mats[i] = new Material(mats[i]) { name = mats[i].name + " (instanced)" }; l.mats[i].enableInstancing = true; if (own == null) Lift(l.mats[i], crop, key % 8 == 3); }
         }
         else
         {
@@ -181,26 +182,26 @@ public class FarmFieldRenderer : MonoBehaviour
                 if (ch.dirty) Rebuild(f, c, ch);
                 if (ch.count == 0) continue;
                 if (cull && (Mathf.Sqrt(ch.bounds.SqrDistance(eye)) > far || !GeometryUtility.TestPlanesAABB(planes, ch.bounds))) continue;
-                Draw(ch);
+                Draw(ch, cull && Mathf.Sqrt(ch.bounds.SqrDistance(eye)) > 38f);
             }
         }
     }
 
-    private void Draw(Chunk ch)
+    private void Draw(Chunk ch, bool far)
     {
         foreach (var kv in ch.arrays)
         {
             var look = GetLook(kv.Key);
             if (look == null || look.mesh == null) continue;
-            var arr = kv.Value;
-            for (int sub = 0; sub < look.mats.Length && sub < Mathf.Max(1, look.mesh.subMeshCount); sub++)
+            var arr = kv.Value; bool cards = far && look.far != null; var mesh = cards ? look.far : look.mesh; var mats = cards ? look.farMats : look.mats;
+            for (int sub = 0; sub < mats.Length && sub < Mathf.Max(1, mesh.subMeshCount); sub++)
             {
-                if (look.mats[sub] == null) continue;
-                var rp = new RenderParams(look.mats[sub]) { shadowCastingMode = GraphicsEnhancer.Preset >= 2 ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = true, worldBounds = ch.bounds,
+                if (mats[sub] == null) continue;
+                var rp = new RenderParams(mats[sub]) { shadowCastingMode = !cards && GraphicsEnhancer.Preset >= 2 ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = true, worldBounds = ch.bounds,
                     renderingLayerMask = 1u, lightProbeUsage = LightProbeUsage.CustomProvided, matProps = FoliageGrass.Ambient() };   // sky light: without it the shaded side of a crop is black
                 for (int start = 0; start < arr.Length; start += Batch)
                 {
-                    Graphics.RenderMeshInstanced(rp, look.mesh, sub, arr, Mathf.Min(Batch, arr.Length - start), start);
+                    Graphics.RenderMeshInstanced(rp, mesh, sub, arr, Mathf.Min(Batch, arr.Length - start), start);
                     BatchesLastFrame++;
                 }
             }

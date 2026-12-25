@@ -85,7 +85,7 @@ public static class Prices
     public static string Name(string id, bool arabic, string own)
     {
         var r = Find(id);
-        string n = r == null ? null : IsDelta ? (arabic ? r.deltaAr : r.deltaEn) : (arabic ? r.najdAr : r.najdEn);
+        string n = r == null ? null : IsDelta ? (arabic ? Loc.Of(r.deltaAr) : r.deltaEn) : (arabic ? Loc.Of(r.najdAr) : r.najdEn);
         return string.IsNullOrEmpty(n) ? own : n;
     }
 

@@ -143,6 +143,7 @@ public static class Vegetation
     /// <summary>Build the LOD children (meshes + materials + LODGroup) of a vegetation root that already sits in place.</summary>
     public static void Assemble(GameObject root, TreeType type, int variant)
     {
+        if (TreeModels.Dress(root, type, variant)) return;      // our own modelled tree of this map
         var meshes = FoliageMeshes.Get(type, variant);
         var bark = BarkMaterial(type);
         var leaves = LeafMaterial(type);

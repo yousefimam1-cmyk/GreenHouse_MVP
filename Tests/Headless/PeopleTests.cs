@@ -29,6 +29,11 @@ public static class PeopleTests
                         worst0 = Math.Max(worst0, set.lods[0].vertices.Length); worst1 = Math.Max(worst1, set.lods[1].vertices.Length); worst2 = Math.Max(worst2, set.lods[2].vertices.Length);
                         if (female && (look.parts.Contains("thobe") || (role != "child" && !look.parts.Contains("hijab") && !look.parts.Contains("tarha")))) { ok = false; bad = "woman's clothes"; }
                     }
+        {   // front faces look outwards (a mirrored mesh shows the inside of the head)
+            var m = People.Meshes(PersonLook.Regional(false, false, 5)).lods[0]; int good = 0, all = m.triangles.Length / 3;
+            for (int i = 0; i < all; i++) { int a = m.triangles[i * 3], b = m.triangles[i * 3 + 1], c = m.triangles[i * 3 + 2]; if (Vector3.Dot(Vector3.Cross(m.vertices[b] - m.vertices[a], m.vertices[c] - m.vertices[a]), m.normals[a] + m.normals[b] + m.normals[c]) > 0f) good++; }
+            T.Check("People: faces and clothes are seen from the outside", good > all * 0.93f, good + " of " + all);
+        }
         T.Check("People: every look has its parts and sound meshes", ok, bad);
         T.Check("People: budgets (vertices LOD0 < 11000, LOD1 < 3000, LOD2 < 1000)", worst0 < 11000 && worst1 < 3000 && worst2 < 1000, worst0 + " / " + worst1 + " / " + worst2);
         int crowd = 6 * worst0 + 14 * worst1 + 20 * worst2;
