@@ -82,7 +82,7 @@ public class BuildMode : MonoBehaviour
         if (open || Buildings.Instance == null || Vehicle.Current != null) return;
         open = true; openedFrame = Time.frameCount; Current = Tool.Build; movingUid = 0; Lift = 0f;
         if (canvas != null) canvas.gameObject.SetActive(true);
-        BackCamera(true);
+        BackCamera(true); UiSounds.Play("ui_open");
         Refresh();
     }
 
@@ -102,6 +102,7 @@ public class BuildMode : MonoBehaviour
 
     public void Close()
     {
+        if (open) UiSounds.Play("ui_back");
         open = false; movingUid = 0; BackCamera(false); Ghost = null; Aimed = null; Reason = "";
         if (canvas != null) canvas.gameObject.SetActive(false);
         Show(ghost, false); Show(mark, false);
@@ -237,7 +238,7 @@ public class BuildMode : MonoBehaviour
 
     private bool Tell(string why, string ok)
     {
-        if (why != null) { Say(Refusal(why)); return false; }
+        if (why != null) { UiSounds.Play("ui_error"); Say(Refusal(why)); return false; }
         if (ok != null) Say(NetSession.IsClient ? "" : Loc.Raw(ok));
         if (AudioManager.Instance != null) AudioManager.Instance.PlaySFX();
         Refresh();
@@ -257,7 +258,7 @@ public class BuildMode : MonoBehaviour
         {
             case Tool.Build:
                 if (Ghost == null) return;
-                if (Reason.Length > 0) { Say(Reason); return; }
+                if (Reason.Length > 0) { UiSounds.Play("ui_error"); Say(Reason); return; }
                 var g = Ghost;
                 if (Tell(BuildNet.Do("place", g.def.id, g.kit.ToString(), g.tier.ToString(), F(g.pos.x), F(g.pos.y), F(g.pos.z), F(g.yaw)), null))
                 {

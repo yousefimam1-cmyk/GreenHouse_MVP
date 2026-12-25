@@ -57,7 +57,13 @@ public partial class SladePlaytest
     {
         yield return PickPart(id); if (turn) yield return Press(Key.R);
         if (Flat(Body.position, at) > 8f) { yield return Walk(at, 6.5f, 20f); }
-        yield return Aim(() => at, 1f, 60); yield return Frames(4); int n = Pieces;
+        // a player looks at the preview before clicking: try a few heights until it stands where the part belongs
+        bool there = false; foreach (float h in new[] { 0f, 0.6f, 1.2f, 1.8f, 2.4f, -0.3f })
+        {
+            Vector3 aim = at + Vector3.up * h; yield return Aim(() => aim, 1f, 60); yield return Frames(4);
+            var g = Peek("BuildMode.Instance.Ghost.pos"); if (g is Vector3 && Flat((Vector3)g, at) < 0.9f && string.IsNullOrEmpty((string)Peek("BuildMode.Instance.Reason"))) { there = true; break; }
+        }
+        if (!there) Note(id + ": the preview does not go to " + V(at)); int n = Pieces;
         yield return Press(Key.Enter); yield return Game(0.3f);
         if (Pieces > n) placed++; else { refused++; Note(id + " not placed at " + V(at) + ": '" + Peek("BuildMode.Instance.Reason") + "'" + (Peek("BuildMode.Instance.Ghost") == null ? ", no preview" : "")); }
         if (turn) for (int i = 0; i < 3; i++) yield return Press(Key.R);
