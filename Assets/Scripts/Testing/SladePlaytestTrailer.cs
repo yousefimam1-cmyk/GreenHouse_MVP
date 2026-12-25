@@ -26,6 +26,7 @@ public partial class SladePlaytest
     private bool stillsOnly; private int clipCrf = 23;
     private Camera[] camList = new Camera[16];
     private Action everyFrame;   // moves the actors of a shot
+    private float shake;         // degrees of hand movement
 
     private IEnumerator TrailerBody(string s)
     {
@@ -81,7 +82,7 @@ public partial class SladePlaytest
         foreach (var b in FindObjectsByType<Billboard>(FindObjectsSortMode.None)) { b.enabled = false; foreach (var r in b.GetComponentsInChildren<Renderer>()) r.enabled = false; }
         var om = FindAnyObjectByType<ObjectiveMarker>(); if (om != null) om.enabled = false; var arrow = GameObject.Find("Objective Marker"); if (arrow != null) arrow.SetActive(false);
     }
-    private void Aim(Vector3 p, Vector3 look, float fov) { Only(); tourCam.fieldOfView = fov; tourCam.transform.position = p; tourCam.transform.rotation = Quaternion.LookRotation(look - p); if (everyFrame != null) everyFrame(); }
+    private void Aim(Vector3 p, Vector3 look, float fov) { Only(); tourCam.fieldOfView = fov; tourCam.transform.position = p; tourCam.transform.rotation = Quaternion.LookRotation(look - p) * (shake > 0f ? Quaternion.Euler((Mathf.PerlinNoise(Time.time * 2.3f, 3f) - 0.5f) * 2f * shake, (Mathf.PerlinNoise(7f, Time.time * 1.9f) - 0.5f) * 2f * shake, (Mathf.PerlinNoise(Time.time * 1.6f, 11f) - 0.5f) * 1.4f * shake) : Quaternion.identity); if (everyFrame != null) everyFrame(); }
 
     private IEnumerator Move(float sec, Func<float, Vector3> pos, Func<float, Vector3> at, float fov)
     {
