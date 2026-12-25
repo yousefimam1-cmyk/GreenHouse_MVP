@@ -43,7 +43,7 @@ public struct CutPose { public Vector3 position, lookAt; public float fov; }
 public static class CutsceneMath
 {
     public const float MinShot = 1.5f, MaxShot = 14f, FadeSeconds = 0.45f, SkipGuard = 0.35f;
-    public static readonly string[] Anchors = { "player", "farm", "well", "market", "field", "vehicle", "truck", "world" };
+    public static readonly string[] Anchors = { "player", "farm", "yard", "well", "market", "field", "vehicle", "truck", "world" };
     public static readonly string[] Triggers = { "", "newGame", "firstHarvest", "firstVehicle", "dayEnd", "sandstorm", "missionsDone" };
 
     public static Vector3 V(CutVec v) => v == null ? Vector3.zero : new Vector3(v.x, v.y, v.z);
