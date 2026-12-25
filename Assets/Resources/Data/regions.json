@@ -13,7 +13,7 @@
    "canalEvery": 4, "canalEvent": "canal_turn",
    "look": {"ground": [0.36, 0.47, 0.24], "dune": [0.45, 0.5, 0.3], "track": [0.45, 0.38, 0.27], "fog": [0.74, 0.8, 0.82],
     "dunes": false, "canals": true, "pigeonTower": true, "trees": "eucalyptus", "treeCount": 30,
-    "dust": 0.2, "wind": 0.6, "fogBase": 0.0045, "humidity": 0.7, "saturation": 18, "temperature": -2}},
+    "dust": 0.2, "wind": 0.6, "fogBase": 0.0012, "humidity": 0.7, "saturation": 22, "temperature": 0}},
   {"id": "jordan_valley", "nameEn": "Jordan Valley", "nameAr": "غور الأردن", "countryEn": "Jordan", "countryAr": "الأردن", "dlc": true, "comingSoon": true,
    "currency": "JOD", "currencyAr": "دينار", "heat": 0.9, "rain": 0.02, "market": 1.05,
    "descEn": "Below sea level: winter vegetables, bananas and dates.", "descAr": "تحت مستوى البحر: خضار شتوية وموز وتمر"},

@@ -8,6 +8,7 @@ public class ShopStall : Interactable
     public override void Interact()
     {
         base.Interact();
+        VoiceLines.Say("shop", VoiceLines.Keeper(transform.position) ?? gameObject);
         if (ShopUI.Instance != null) ShopUI.Instance.Open();
     }
 }

@@ -56,7 +56,7 @@ public class ParkedImplement : MonoBehaviour
 public static class ImplementYard
 {
     public const string PoseKey = "mazraa.parity.impl.", SoldKey = "mazraa.parity.impl.sold.";
-    public static readonly int[] Prices = { 0, 3000, 4500, 9000, 3500, 2500, 4000, 2000, 3000, 2500, 7000 };   // None, Plow, Seeder, Harvester + FarmCore Cultivator, Spreader, Sprayer, Roller, Mulcher, Mower, Baler (Farm Shop buy-back price)
+    public static readonly int[] OldPrices = { 0, 3000, 4500, 9000, 3500, 2500, 4000, 2000, 3000, 2500, 7000 };   // None, Plow, Seeder, Harvester + FarmCore Cultivator, Spreader, Sprayer, Roller, Mulcher, Mower, Baler (Farm Shop buy-back price)
 
     private static Vector3 origin; private static Quaternion originRot = Quaternion.identity; private static float lift = 0.75f;
     public static bool HasOrigin { get; private set; }
@@ -67,18 +67,21 @@ public static class ImplementYard
     /// <summary>The tractor's spawn pose: the yard is a row of slots on its right.</summary>
     public static void SetOrigin(Vector3 tractorPos, Quaternion rot, float rideHeight) { origin = tractorPos; originRot = rot; lift = rideHeight; HasOrigin = true; }
 
+    /// <summary>Hitch points of plough, drill, harvester, cultivator and spreader: the plough is 5.2 m long, the others stand behind it, not in it.</summary>
+    private static readonly float[] FirstRow = { 2.5f, -4.2f, -7.8f, -11.4f, -15f };
+
     public static Vector3 YardSlot(Implement kind)
     {
         int i = Mathf.Max(0, (int)kind - 1);
         if (FarmPlan.On && FarmPlan.Has("impl" + i)) return Build.OnGround(FarmPlan.Flat("impl" + i), lift);   // its bay in the machine shed
-        Vector3 local = new Vector3(5f + (i / 5) * 6f, 0f, 2.5f - (i % 5) * 4.5f);   // FarmCore: rows of five (11 implements)
+        Vector3 local = new Vector3(5f + (i / 5) * 6f, 0f, i < 5 ? FirstRow[i] : 2.5f - (i % 5) * 4.5f);   // FarmCore: rows of five (11 implements)
         return Build.OnGround(origin + originRot * local, lift);
     }
     public static float YardYaw => FarmPlan.On ? FarmPlan.Get("impl0").yaw : originRot.eulerAngles.y;
 
     public static bool IsSold(Implement kind) => kind != Implement.None && SaveData.GetInt(SoldKey + kind, 0) == 1;
-    public static int Price(Implement kind) => Prices[Mathf.Clamp((int)kind, 0, Prices.Length - 1)];
-    public static int SellValue(Implement kind) => Mathf.RoundToInt(Price(kind) * 0.5f);
+    public static int Price(Implement kind) => kind == Implement.None ? 0 : global::Prices.Int("impl." + kind, Mathf.RoundToInt(OldPrices[Mathf.Clamp((int)kind, 0, OldPrices.Length - 1)]));
+    public static int SellValue(Implement kind) => Mathf.RoundToInt(Price(kind) * 0.35f);
 
     public static void Attached(Implement kind, GameObject go, Transform hitch)
     {

@@ -67,8 +67,8 @@ public class ScenarioManager : MonoBehaviour
     private void HandleOptimized(GreenhouseManager gh, ModuleType t) { if (Running) Optimizations++; }
     private void HandleHarvest(float kg) { if (Running) HarvestedKg += kg; }
 
-    public static string Title(ScenarioDef d) => d == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(d.titleAr) ? d.titleAr : d.titleEn);
-    public static string Brief(ScenarioDef d) => d == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(d.briefAr) ? d.briefAr : d.briefEn);
+    public static string Title(ScenarioDef d) => d == null ? "" : Loc.Pick(d.titleEn, d.titleAr);
+    public static string Brief(ScenarioDef d) => d == null ? "" : Loc.Pick(d.briefEn, d.briefAr);
 
     private void Update()
     {

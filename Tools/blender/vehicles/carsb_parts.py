@@ -124,7 +124,7 @@ def liner(c, S, g, off=-.022, look='black', lod=1, name='under', out=True, inn=T
     if inn: c.panel(S, g, il, obj, name + 'i', off=ioff, gap=0, edge=False, lod=0, den=idn, tol=3, flip=True, share=True, **kw)
 
 def badge(c, S, x, z, s=.075, view='frontv', obj='Body', off=.004):
-    """Barseem mark: three leaves in a rounded square"""
+    """Madarik Cars mark: three leaves in a rounded square"""
     f = getattr(S, view); g = f(rrect(x, z, s, s, s * .24)); c.panel(S, g, 'chrome', obj, 'badge', off=off, gap=0, thick=.006, lod=0, tol=2)
     lv = unary_union([circ(x + s * .17 * math.cos(math.radians(a)), z + s * .07 + s * .17 * math.sin(math.radians(a)), s * .155, 10) for a in (90, 205, 335)] +
                      [fpoly([(x - s * .03, z + s * .05), (x + s * .03, z + s * .05), (x + s * .13, z - s * .36), (x + s * .06, z - s * .38)])])   # clover with a bent stem

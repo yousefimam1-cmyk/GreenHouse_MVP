@@ -91,6 +91,6 @@ public static class PlayerNames
     public static string Display(string name)
     {
         if (!Loc.IsArabic || !Find(name, out int i, out int n)) return name ?? "";
-        return All[i][1] + " " + n;
+        return Loc.Of(All[i][1]) + " " + n;
     }
 }

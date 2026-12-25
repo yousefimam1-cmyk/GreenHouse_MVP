@@ -57,7 +57,9 @@ public static class People
         return set;
     }
 
-    private static readonly string[] AtlasNames = { "people_skin", "people_cloth_a", "people_cloth_b", "people_hair" };
+    private static readonly string[] AtlasNames = { "people_skin", "people_cloth_a", "people_cloth_b", "people_hair", "people_cloth_c" };
+    /// <summary>Printed cloth: cloth atlas a in other weaves, same layout and normal map.</summary>
+    public const int Printed = 4;
 
     /// <summary>Material of an atlas in a colour (one per colour, shared): the shipped material asset, else one made in code.</summary>
     public static Material MaterialFor(int atlas, Color c)
@@ -70,7 +72,7 @@ public static class People
         {
             m = new Material(Rp.Lit());
             Rp.SetBaseMap(m, Resources.Load<Texture2D>("People/" + n));
-            if (atlas != 3) Rp.SetNormalMap(m, Resources.Load<Texture2D>("People/" + n + "_n"));
+            if (atlas != 3) Rp.SetNormalMap(m, Resources.Load<Texture2D>("People/" + (atlas == Printed ? AtlasNames[1] : n) + "_n"));
             Rp.SetMetallic(m, 0f);
             if (atlas == 3 && m.HasProperty("_AlphaClip")) { m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cutoff", 0.42f); m.EnableKeyword("_ALPHATEST_ON"); m.renderQueue = 2450; }
             if (atlas != 0 && m.HasProperty("_Cull")) m.SetFloat("_Cull", 0f);

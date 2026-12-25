@@ -44,7 +44,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _NormalMap:
-        m_Texture: {fileID: 2800000, guid: 9facd16671f5908dfb83c75dc89d4a0e, type: 3}
+        m_Texture: {fileID: 2800000, guid: 26811b86b789c9e97a4295b85211aa7b, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []

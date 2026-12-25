@@ -56,6 +56,7 @@ public class ShopEntry
     public Func<int> price;                     // < 0 = not available / fully upgraded
     public Func<string> blockReason;            // optional: English Loc key when it can't be bought (e.g. "Pen is full")
     public Action onBought;
+    public Func<bool> hidden;                   // optional: not on this map
 }
 
 public static class ShopCatalog

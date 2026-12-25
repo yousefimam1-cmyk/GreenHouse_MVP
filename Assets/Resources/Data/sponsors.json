@@ -1,68 +1,76 @@
 {
- "notes": "Sponsor / partner slots shown in the HUD when a Control Station is open (brand placement, as discussed in the team chat). One slot per module. Replace the placeholders with real partner names once agreements exist - e.g. suppliers from the Mazraa suppliers database.",
+ "notes": "Brand line of each Control Station module. slot = row in sponsor_slots.json (its names win).",
  "slots": [
   {
    "module": "Irrigation",
-   "nameEn": "Mazraa Drip",
-   "nameAr": "مزرعة للري",
+   "nameEn": "Madarik Water",
+   "nameAr": "مدارك للمياه",
    "taglineEn": "Drip lines & pumps",
-   "taglineAr": "خطوط تنقيط ومضخات"
+   "taglineAr": "خطوط تنقيط ومضخات",
+   "slot": "water.item"
   },
   {
    "module": "Nutrient",
-   "nameEn": "Mazraa Fert",
-   "nameAr": "أسمدة مزرعة",
+   "nameEn": "Madarik Fertiliser",
+   "nameAr": "مدارك للأسمدة",
    "taglineEn": "Fertigation solutions",
-   "taglineAr": "حلول التسميد مع الري"
+   "taglineAr": "حلول التسميد مع الري",
+   "slot": "fertiliser.item"
   },
   {
    "module": "Energy",
-   "nameEn": "Mazraa Solar",
-   "nameAr": "مزرعة للطاقة الشمسية",
+   "nameEn": "Madarik Machines",
+   "nameAr": "مدارك للمعدات",
    "taglineEn": "Solar power for farms",
-   "taglineAr": "طاقة شمسية للمزارع"
+   "taglineAr": "طاقة شمسية للمزارع",
+   "slot": "machines.item"
   },
   {
    "module": "ClimateControl",
-   "nameEn": "Mazraa Climate",
-   "nameAr": "مزرعة للتبريد",
+   "nameEn": "Madarik Machines",
+   "nameAr": "مدارك للمعدات",
    "taglineEn": "Cooling pads, fans, sensors",
-   "taglineAr": "خلايا تبريد ومراوح وحساسات"
+   "taglineAr": "خلايا تبريد ومراوح وحساسات",
+   "slot": "machines.item"
   }
  ],
- "brandsNotes": "Dummy Mazraa / Almadarek brands (placeholders until real sponsors sign) used by the cozy features: shop page 'Sponsors', roadside billboards, sponsor missions and the collection book. Replace with real partners once agreed. kind: seeds (gives 'amount' seeds of 'crop'), fertilizer ('amount' field harvests get +bonus), equipment (permanent +bonus on harvests of 'crop': greenhouse or field).",
+ "brandsNotes": "Placeholder brands of the developer (Madarik) behind the branded products in the shop and the collection book. slot = row in sponsor_slots.json (its names win). page = shop page. kind: seeds (gives 'amount' seeds of 'crop'), fertilizer ('amount' field harvests get +bonus), equipment (permanent +bonus on harvests of 'crop': greenhouse or field).",
  "brands": [
   {
    "id": "qassim_seeds",
    "module": "Nutrient",
-   "nameEn": "Mazraa Seeds",
-   "nameAr": "بذور مزرعة",
+   "nameEn": "Madarik Seeds",
+   "nameAr": "مدارك للبذور",
    "taglineEn": "Seeds for Najd soil",
-   "taglineAr": "بذور تناسب أرض نجد"
+   "taglineAr": "بذور تناسب أرض نجد",
+   "slot": "seeds.item"
   },
   {
    "id": "najd_fert",
    "module": "Nutrient",
-   "nameEn": "Mazraa Fert",
-   "nameAr": "أسمدة مزرعة",
+   "nameEn": "Madarik Fertiliser",
+   "nameAr": "مدارك للأسمدة",
    "taglineEn": "Feed the soil, not just the plant",
-   "taglineAr": "غذِّ التربة مو بس النبتة"
+   "taglineAr": "غذِّ التربة مو بس النبتة",
+   "slot": "fertiliser.item"
   },
   {
    "id": "rawdah_drip",
    "module": "Irrigation",
-   "nameEn": "Mazraa Drip",
-   "nameAr": "مزرعة للري",
+   "nameEn": "Madarik Water",
+   "nameAr": "مدارك للمياه",
    "taglineEn": "Every drop counts",
-   "taglineAr": "كل نقطة لها قيمة"
+   "taglineAr": "كل نقطة لها قيمة",
+   "slot": "water.item"
   },
   {
    "id": "sahra_solar",
    "module": "Energy",
-   "nameEn": "Almadarek Solar",
-   "nameAr": "المدارك للطاقة الشمسية",
+   "nameEn": "Madarik Machines",
+   "nameAr": "مدارك للمعدات",
    "taglineEn": "Sun-powered farms",
-   "taglineAr": "مزارع تشتغل بالشمس"
+   "taglineAr": "مزارع تشتغل بالشمس",
+   "slot": "machines.item"
   }
  ],
  "products": [
@@ -75,7 +83,8 @@
    "bonus": 0,
    "price": 550,
    "nameEn": "Wheat seed pack x6",
-   "nameAr": "كيس بذور قمح ×6"
+   "nameAr": "كيس بذور قمح ×6",
+   "page": "Seeds"
   },
   {
    "id": "sp_melon_pack",
@@ -86,7 +95,8 @@
    "bonus": 0,
    "price": 650,
    "nameEn": "Watermelon seed pack x4",
-   "nameAr": "كيس بذور حبحب ×4"
+   "nameAr": "كيس بذور حبحب ×4",
+   "page": "Seeds"
   },
   {
    "id": "sp_fert",
@@ -97,7 +107,8 @@
    "bonus": 0.25,
    "price": 400,
    "nameEn": "Organic fertilizer (3 field harvests +25%)",
-   "nameAr": "سماد عضوي (3 حصادات +25%)"
+   "nameAr": "سماد عضوي (3 حصادات +25%)",
+   "page": "Supplies"
   },
   {
    "id": "sp_drip",
@@ -108,7 +119,8 @@
    "bonus": 0.1,
    "price": 2200,
    "nameEn": "Drip irrigation kit (fields +10%)",
-   "nameAr": "شبكة ري بالتنقيط (الحقول +10%)"
+   "nameAr": "شبكة ري بالتنقيط (الحقول +10%)",
+   "page": "Upgrades"
   },
   {
    "id": "sp_solar",
@@ -119,7 +131,8 @@
    "bonus": 0.1,
    "price": 3000,
    "nameEn": "Solar fans for the greenhouse (+10%)",
-   "nameAr": "مراوح شمسية للبيت المحمي (+10%)"
+   "nameAr": "مراوح شمسية للبيت المحمي (+10%)",
+   "page": "Upgrades"
   }
  ]
 }

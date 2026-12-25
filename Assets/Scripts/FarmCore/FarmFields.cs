@@ -435,7 +435,7 @@ public class FarmFields : MonoBehaviour
         byte ci = FcData.CropIndex(crop);
         for (int i = 0; i < f.Cells; i++) if (f.crop[i] == ci) { cleared = false; break; }
         var s = FarmSim.Summarize(f);
-        float potential = c != null ? c.yieldT * 1000f * f.CellHa * Mathf.Max(1f, cells) : kg;
+        float potential = c != null ? c.yieldT * 1000f * Prices.LandScale * f.CellHa * Mathf.Max(1f, cells) : kg;
         int pct = potential > 0.01f ? Mathf.RoundToInt(kg / potential * 100f) : 100;
         var clock = WorldClock.Instance;
         AddHistory(f, (clock != null ? clock.Day : 0) + "|" + crop + "|" + kg.ToString("F0", CultureInfo.InvariantCulture) + "|" + Mathf.Clamp(pct, 0, 999) + "|" +

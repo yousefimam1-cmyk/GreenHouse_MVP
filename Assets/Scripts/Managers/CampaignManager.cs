@@ -57,6 +57,8 @@ public class CampaignManager : MonoBehaviour
         catch (Exception e) { Debug.LogError("[Campaign] Invalid campaign.json: " + e.Message); }
         // DLC maps bring their own story (Resources/Data/Campaigns/*.json, "region" = map id).
         foreach (var c in DataPacks.LoadAs<CampaignFile>("Campaigns")) if (c != null && !string.IsNullOrEmpty(c.region) && c.chapters != null) regionFiles.Add(c);
+        if (baseFile != null) Prices.Bind("campaign", baseFile.chapters, c => c.reward, (c, v) => c.reward = Mathf.RoundToInt(v), null, true);
+        foreach (var c in regionFiles) Prices.Bind("campaign " + c.region, c.chapters, x => x.reward, (x, v) => x.reward = Mathf.RoundToInt(v), null, true);
         SelectForRegion();
     }
 
@@ -111,10 +113,10 @@ public class CampaignManager : MonoBehaviour
 
     public int CurrentChapter => MissionManager.Instance != null ? ChapterOfMission(Mathf.Min(MissionManager.Instance.Index, Mathf.Max(0, MissionManager.Instance.Missions.Length - 1))) : 0;
 
-    public static string Title(CampaignChapter c) => c == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(c.titleAr) ? c.titleAr : c.titleEn);
-    public static string Intro(CampaignChapter c) => c == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(c.introAr) ? c.introAr : c.introEn);
-    public static string Outro(CampaignChapter c) => c == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(c.outroAr) ? c.outroAr : c.outroEn);
-    public string Narrator => file == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(file.narratorAr) ? file.narratorAr : file.narratorEn);
+    public static string Title(CampaignChapter c) => c == null ? "" : Loc.Pick(c.titleEn, c.titleAr);
+    public static string Intro(CampaignChapter c) => c == null ? "" : Loc.Pick(c.introEn, c.introAr);
+    public static string Outro(CampaignChapter c) => c == null ? "" : Loc.Pick(c.outroEn, c.outroAr);
+    public string Narrator => file == null ? "" : Loc.Pick(file.narratorEn, file.narratorAr);
 
     // ------------------------------------------------------------------ events
 

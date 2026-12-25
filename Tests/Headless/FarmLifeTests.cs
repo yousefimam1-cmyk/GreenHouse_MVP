@@ -72,7 +72,7 @@ static class FarmLifeTests
         lvl.ClaimPending();
         float x0 = lvl.Xp;
         GameEvents.RaiseCustom("dailyQuestDone", 1f);
-        GameEvents.RaiseDelivered(10f, 500);
+        GameEvents.RaiseDelivered(10f, Prices.Reward(500));
         GameEvents.RaiseCustom("catchFish", 1f);
         T.Check("XP rates from farmlife.json (daily quest 20, 0.02 per SAR sold, fish 5)", lvl.Rate("dailyQuestDone") == 20f && Math.Abs(lvl.Rate("deliverMoney") - 0.02f) < 1e-6f && lvl.Rate("catchFish") == 5f);
         T.Check("XP from actions (quest + 500 SAR sale + fish >= 35; other systems may add more)", lvl.Xp - x0 >= 35f - 0.01f, (lvl.Xp - x0) + "");
@@ -87,7 +87,7 @@ static class FarmLifeTests
         float feed0 = eco.Feed;
         string claimed = lvl.ClaimPending();
         // a mission or daily quest may pay at the same moment (money, harvest...), so the level reward is read from what the claim granted
-        int reward = row != null ? row.money : FarmLevel.AutoReward(L + 1).money;
+        int reward = Prices.Reward(row != null ? row.money : FarmLevel.AutoReward(L + 1).money);
         T.Check("Collect the level reward (coins + feed / seeds)", lvl.Pending.Count == 0 && FarmLife.LastGrantMoney == reward && eco.Money >= money + reward && claimed.Contains("Level " + (L + 1)), claimed + " money " + money + " -> " + eco.Money + " mission " + MissionManager.Instance?.Current?.id + " quests " + string.Join(",", DailyQuests.Instance.Quests.Select(q => q.type + (q.done ? "*" : ""))));
         int money2 = eco.Money;
         T.Check("Nothing to collect twice", lvl.ClaimPending() == "" && eco.Money == money2, money2 + " -> " + eco.Money);
@@ -246,7 +246,7 @@ static class FarmLifeTests
         int place = fe.Enter();
         var prize = place >= 1 && place <= 3 ? data.festivals.First(f => f.id == "melon_day").prizes[place - 1] : null;
         T.Check("Enter the biggest watermelon contest: placed 1-4, one melon used, prize by place", place >= 1 && place <= 4 && Math.Abs(eco.Stored("watermelon") - 1f) < 0.01f
-            && eco.Money == money + (prize != null ? prize.money : 0) && dec.Stock("fl_melon_statue") == melonStock + (place == 1 ? 1 : 0) && fe.LastResult.Contains("kg"), place + " " + fe.LastResult);
+            && eco.Money == money + (prize != null ? Prices.Reward(prize.money) : 0) && dec.Stock("fl_melon_statue") == melonStock + (place == 1 ? 1 : 0) && fe.LastResult.Contains("kg"), place + " " + fe.LastResult);
         T.Check("Only one entry per festival per year", fe.Entered(fe.Today) && fe.Enter() == 0 && fe.BlockReason() == "Already entered this year");
         ribbonsBefore = fe.Ribbons;
         WorldClock.Instance.NextDay();
@@ -277,11 +277,11 @@ static class FarmLifeTests
         DailyGift.Clock = () => d0;
         T.Check("Daily gift: first visit = streak 1, gift ready", dg.CheckIn() == 1 && DailyGift.Ready && CelebrationCard.History.Last().Contains("Daily gift"));
         money = eco.Money;
-        T.Check("Collect day 1 gift (+50)", dg.Claim() != "" && eco.Money == money + 50 && !DailyGift.Ready);
-        T.Check("Same day: no second gift", dg.CheckIn() == 1 && !DailyGift.Ready && dg.Claim() == "" && eco.Money == money + 50);
+        T.Check("Collect day 1 gift (+50)", dg.Claim() != "" && eco.Money == money + Prices.Reward(50) && !DailyGift.Ready);
+        T.Check("Same day: no second gift", dg.CheckIn() == 1 && !DailyGift.Ready && dg.Claim() == "" && eco.Money == money + Prices.Reward(50));
         DailyGift.Clock = () => d0.AddDays(1);
         money = eco.Money;
-        T.Check("Next day: streak 2 (+80)", dg.CheckIn() == 2 && DailyGift.Ready && dg.Claim() != "" && eco.Money == money + 80);
+        T.Check("Next day: streak 2 (+80)", dg.CheckIn() == 2 && DailyGift.Ready && dg.Claim() != "" && eco.Money == money + Prices.Reward(80));
         DailyGift.Clock = () => d0.AddDays(3);
         T.Check("Missed a day: the ladder starts again (no penalty)", dg.CheckIn() == 1 && DailyGift.Step == 0);
         int lantern = dec.Stock("fl_gold_lantern");

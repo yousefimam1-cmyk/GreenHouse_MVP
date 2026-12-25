@@ -5,13 +5,13 @@ using UnityEngine;
 /// <summary>Vegetation mixes for Vegetation.Scatter (one per kind of landscape in the Arab world).</summary>
 public enum Biome
 {
-    /// <summary>Najd / open desert: acacia, ghaf and sidr far apart, dry grass tufts, desert shrubs.</summary>
+    /// <summary>Najd / open desert: talh acacia and sidr far apart, dry grass tufts, desert shrubs.</summary>
     Desert,
     /// <summary>Irrigated oasis / date garden: dense date palms, sidr, green grass under the palms.</summary>
     Oasis,
-    /// <summary>Nile Delta: eucalyptus windbreaks, sidr, lush green grass, a few palms.</summary>
+    /// <summary>Nile Delta: date palms, river red gum, mulberry, willow, lush green grass, a few palms.</summary>
     Delta,
-    /// <summary>Wadi (dry river bed): acacia and ghaf along the bed, shrubs, mixed grass.</summary>
+    /// <summary>Wadi (dry river bed): acacia, sidr and athel along the bed, shrubs, mixed grass.</summary>
     Wadi,
     /// <summary>Coast (Batinah, Red Sea): date palms and ghaf, sparse dry grass.</summary>
     Coastal,
@@ -69,7 +69,7 @@ public static class Vegetation
 
     public static Material BarkMaterial(TreeType t)
     {
-        switch (t)
+        switch (TreeSpecies.Of(t).kit)
         {
             case TreeType.DatePalm: return LookLibrary.Get(LookMat.PalmBark);
             case TreeType.Eucalyptus: return LookLibrary.Get(LookMat.EucBark);
@@ -81,6 +81,15 @@ public static class Vegetation
     {
         Material m;
         if (leafMats.TryGetValue(t, out m) && m != null) return m;
+        var sp = TreeSpecies.Of(t);
+        if (sp.kit != t)
+        {
+            var tint = sp.leaf;
+            m = LookLibrary.Tinted(sp.kit == TreeType.Eucalyptus ? LookMat.LeavesEucalyptus : LookMat.LeavesSidr, tint);
+            m.enableInstancing = true;
+            leafMats[t] = m;
+            return m;
+        }
         switch (t)
         {
             case TreeType.DatePalm: m = LookLibrary.Get(LookMat.PalmFrond); break;
@@ -117,9 +126,10 @@ public static class Vegetation
         root.transform.position = snapToGround ? Build.OnGround(pos) : pos;
         root.transform.rotation = Quaternion.Euler(0f, (float)rnd.NextDouble() * 360f, 0f);
         float s = type == TreeType.DatePalm ? 0.9f + (float)rnd.NextDouble() * 0.25f : 0.8f + (float)rnd.NextDouble() * 0.45f;
-        root.transform.localScale = Vector3.one * s;
+        var sp = TreeSpecies.Of(type);
+        root.transform.localScale = sp.scale * s;
         Assemble(root, type, rnd.Next(FoliageMeshes.Variants));
-        if (type != TreeType.Shrub && type != TreeType.DryShrub)
+        if (!sp.shrub || type == TreeType.Ghada)
         {
             var c = root.AddComponent<BoxCollider>();
             c.center = new Vector3(0f, 1.5f, 0f);
@@ -133,6 +143,7 @@ public static class Vegetation
     /// <summary>Build the LOD children (meshes + materials + LODGroup) of a vegetation root that already sits in place.</summary>
     public static void Assemble(GameObject root, TreeType type, int variant)
     {
+        if (TreeModels.Dress(root, type, variant)) return;      // our own modelled tree of this map
         var meshes = FoliageMeshes.Get(type, variant);
         var bark = BarkMaterial(type);
         var leaves = LeafMaterial(type);
@@ -147,7 +158,7 @@ public static class Vegetation
             mr.sharedMaterials = new[] { bark, leaves };
             mr.shadowCastingMode = i < 2 ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
             mr.receiveShadows = true;
-            lods[i] = new LOD(LodHeights[i] * (type == TreeType.Shrub || type == TreeType.DryShrub ? 3f : 1f), new Renderer[] { mr });
+            lods[i] = new LOD(LodHeights[i] * (TreeSpecies.Of(type).shrub ? 3f : 1f), new Renderer[] { mr });
         }
         var group = root.AddComponent<LODGroup>();
         group.fadeMode = LODFadeMode.None;     // LOD cross-fade variants are stripped from the build (MazraaShaderStripper)
@@ -182,10 +193,10 @@ public static class Vegetation
         switch (b)
         {
             case Biome.Oasis: return new Mix { trees = 26f, shrubs = 10f, grass = 900f, kinds = new[] { TreeType.DatePalm, TreeType.Sidr }, weights = new[] { 0.85f, 0.15f } };
-            case Biome.Delta: return new Mix { trees = 8f, shrubs = 8f, grass = 1400f, kinds = new[] { TreeType.Eucalyptus, TreeType.Sidr, TreeType.DatePalm }, weights = new[] { 0.55f, 0.3f, 0.15f } };
-            case Biome.Wadi: return new Mix { trees = 6f, shrubs = 14f, grass = 500f, kinds = new[] { TreeType.Acacia, TreeType.Ghaf, TreeType.Sidr }, weights = new[] { 0.5f, 0.3f, 0.2f } };
+            case Biome.Delta: return new Mix { trees = 8f, shrubs = 8f, grass = 1400f, kinds = new[] { TreeType.DatePalm, TreeType.Eucalyptus, TreeType.Mulberry, TreeType.Willow }, weights = new[] { 0.4f, 0.25f, 0.2f, 0.15f } };
+            case Biome.Wadi: return new Mix { trees = 6f, shrubs = 14f, grass = 500f, kinds = new[] { TreeType.Acacia, TreeType.Athel, TreeType.Sidr }, weights = new[] { 0.78f, 0.08f, 0.14f } };
             case Biome.Coastal: return new Mix { trees = 7f, shrubs = 6f, grass = 220f, kinds = new[] { TreeType.DatePalm, TreeType.Ghaf }, weights = new[] { 0.7f, 0.3f } };
-            default: return new Mix { trees = 2.2f, shrubs = 9f, grass = 260f, kinds = new[] { TreeType.Acacia, TreeType.Ghaf, TreeType.Sidr }, weights = new[] { 0.5f, 0.25f, 0.25f } };
+            default: return new Mix { trees = 2.2f, shrubs = 9f, grass = 260f, kinds = new[] { TreeType.Acacia, TreeType.Sidr }, weights = new[] { 0.8f, 0.2f } };
         }
     }
 

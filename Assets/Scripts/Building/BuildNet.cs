@@ -3,24 +3,21 @@ using UnityEngine;
 
 /// <summary>
 /// Co-op for building. The host owns the parts: every change is one call of Act(who, action, args), run on the host (or
-/// offline); a guest only sends it ("BE"). The host answers with small events ("BS" +, -, ~) and the whole state ("BS" s)
-/// for late joiners and when a guest's count or checksum differs. Capture / Apply / OnEvent / Act have the shape NET.md
-/// asks for, so the co-op layer can take over the transport.
+/// offline); a guest asks through NetActions "build.&lt;action&gt;" (CoopMaking registers them with the level each one needs).
+/// The result goes to everyone as section "build": small events at once, the whole state for late joiners.
 /// </summary>
 public static class BuildNet
 {
-    public const string Edit = "BE", State = "BS";
+    public static readonly string[] Actions = { "place", "move", "remove", "upgrade", "repair", "door", "undo", "redo", "plan", "camp" };
     private static readonly List<int> gone = new List<int>();
     private static readonly HashSet<int> changed = new HashSet<int>();
-    private static float check;
-    /// <summary>Host: something without a part changed (a camp was claimed): send an event at the next chance.</summary>
-    public static bool HostMessagesSoon;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { gone.Clear(); changed.Clear(); check = 0f; HostMessagesSoon = false; LastReply = ""; }
+    private static void ResetStatics() { gone.Clear(); changed.Clear(); campsChanged = false; captured = null; }
 
-    /// <summary>English Loc key of the host's last refusal ("" = none), shown by the build panel on a guest.</summary>
-    public static string LastReply = "";
+    private static bool campsChanged;
+    /// <summary>A camp was claimed: tell the guests.</summary>
+    public static void NoteCamps() => campsChanged = true;
 
     public static string F(float v) => NetProtocol.F(v);
     private static string A(string[] a, int i) => a != null && i < a.Length ? a[i] ?? "" : "";
@@ -30,23 +27,37 @@ public static class BuildNet
     /// <summary>From input code, the same offline, on the host and on a guest. Null = done (or sent), else an English Loc key.</summary>
     public static string Do(string action, params string[] args)
     {
-        if (NetSession.IsClient)
-        {
-            var f = new List<string> { action }; f.AddRange(args);
-            NetSession.Backend.SendToHost(NetProtocol.Make(Edit, f.ToArray()), true);
-            return null;
-        }
+        if (NetSession.IsClient) { NetActions.Do("build." + action, args); return null; }   // the host answers with the section or a reason
         return Act("", action, args);
     }
 
+    public const float GuestReach = 40f;
+
+    /// <summary>Host: a guest's action (also the local player's through NetActions). Partners may change what others built.</summary>
+    public static string ForGuest(NetActor who, string action, string[] a)
+    {
+        var b = Buildings.Instance;
+        if (b == null) return "Not possible here";
+        if (who.IsLocal) return Act("", action, a);
+        // no building across the map: where the part goes (or stands) must be near the guest
+        Vector3 at = who.Position; int first = action == "place" ? 3 : action == "move" || action == "plan" ? 1 : -1;
+        if (first >= 0) at = new Vector3(N(a, first), who.Position.y, N(a, first + 2));
+        else if (action != "undo" && action != "redo" && action != "camp" && b.Site.Pieces.TryGetValue(I(a, 0), out var p)) at = new Vector3(p.pos.x, who.Position.y, p.pos.z);
+        if (!((at - who.Position).sqrMagnitude < GuestReach * GuestReach)) return "Too far away";
+        string name = string.IsNullOrEmpty(who.Name) ? "guest" : who.Name;
+        string why = Act(name, action, a, who.Level >= NetPermission.Partner);
+        if (why == null || !why.Contains("{0}")) return why;
+        return why.StartsWith("Not enough") ? "Not enough materials" : "Not possible here";   // the guest's own preview already showed the number
+    }
+
     /// <summary>The one place where the farm's buildings change. who = "" for the farm's owner, else the guest. Never trusts the arguments.</summary>
-    public static string Act(string who, string action, string[] a)
+    public static string Act(string who, string action, string[] a, bool any = false)
     {
         var b = Buildings.Instance;
         if (b == null) return "Not possible here";
         var s = b.Site;
         int n;
-        if (who.Length > 0 && (action == "remove" || action == "move") && !Owns(s, I(a, 0), who, action == "remove")) return "Only its builder or the farm's owner can do that";
+        if (who.Length > 0 && !any && (action == "remove" || action == "move") && !Owns(s, I(a, 0), who, action == "remove")) return "Only its builder or the farm's owner can do that";
         switch (action)
         {
             case "place":   // part, style, material, x, y, z, yaw
@@ -97,7 +108,17 @@ public static class BuildNet
 
     // ------------------------------------------------------------------ state: whole, and small changes
 
-    public static string Capture() => Buildings.Instance == null ? "" : BuildCodec.Encode(Buildings.Instance.Site.Ordered()) + "|" + Buildings.Instance.CampsOwned();
+    private static string captured; private static int capturedVersion; private static string capturedCamps;
+    public static string Capture()
+    {
+        var b = Buildings.Instance;
+        if (b == null) return "";
+        string camps = b.CampsOwned();
+        if (captured != null && capturedVersion == b.Site.Version && capturedCamps == camps && b.Site == capturedSite) return captured;   // asked every 2 seconds: only made when something changed
+        capturedVersion = b.Site.Version; capturedCamps = camps; capturedSite = b.Site;
+        return captured = BuildCodec.Encode(b.Site.Ordered()) + "|" + camps;
+    }
+    private static BuildSite capturedSite;
 
     /// <summary>Make the buildings equal to a captured state; the same state twice changes nothing.</summary>
     public static bool Apply(string data)
@@ -136,49 +157,23 @@ public static class BuildNet
         return h;
     }
 
-    /// <summary>Host: messages to send now. force = somebody joined.</summary>
-    public static List<string> HostMessages(float dt, bool force)
+    /// <summary>Host, every frame: send what changed as one small event.</summary>
+    public static void Flush()
     {
-        var l = new List<string>(); var b = Buildings.Instance;
-        if (b == null) return l;
-        if (force) { gone.Clear(); changed.Clear(); l.Add(NetProtocol.Make(State, "s", Capture())); return l; }
-        if (gone.Count > 0 || changed.Count > 0 || HostMessagesSoon)
-        {
-            var parts = new List<BuildPiece>(); foreach (var u in changed) if (b.Site.Pieces.TryGetValue(u, out var p)) parts.Add(p);
-            l.Add(NetProtocol.Make(State, "e", string.Join(",", gone.ConvertAll(x => NetProtocol.I(x)).ToArray()), BuildCodec.Encode(parts), b.CampsOwned()));
-            gone.Clear(); changed.Clear(); HostMessagesSoon = false;
-        }
-        check -= dt;
-        if (check <= 0f) { check = 5f; l.Add(NetProtocol.Make(State, "c", NetProtocol.I(Checksum(b.Site)))); }
-        return l;
-    }
-
-    /// <summary>Host: a guest's message. True when it was for building. reply = what to tell that guest (English Loc key, detail) or null.</summary>
-    public static bool HostReceive(string who, string[] p, out string reply)
-    {
-        reply = null;
-        if (p[0] != Edit) return false;
-        string action = NetProtocol.Field(p, 1);
-        if (action == "sync") { reply = NetProtocol.Make(State, "s", Capture()); return true; }
-        var args = new string[Mathf.Max(0, p.Length - 2)];
-        System.Array.Copy(p, 2, args, 0, args.Length);
-        string why = Act(string.IsNullOrEmpty(who) ? "guest" : who, action, args);
-        if (why != null) reply = NetProtocol.Make(State, "r", why, Buildings.Instance != null ? Buildings.Instance.Site.LastDetail ?? "" : "");
-        return true;
-    }
-
-    /// <summary>Guest: a message from the host. True when it was for building.</summary>
-    public static bool ClientReceive(string[] p)
-    {
-        if (p[0] != State) return false;
         var b = Buildings.Instance;
-        if (b == null) return true;
-        string kind = NetProtocol.Field(p, 1);
-        if (kind == "s") Apply(NetProtocol.Field(p, 2));
-        else if (kind == "e") OnEvent(NetProtocol.Field(p, 2), NetProtocol.Field(p, 3), NetProtocol.Field(p, 4));
-        else if (kind == "c") { if (NetProtocol.PI(NetProtocol.Field(p, 2)) != Checksum(b.Site)) NetSession.Backend.SendToHost(NetProtocol.Make(Edit, "sync"), true); }
-        else if (kind == "r") { LastReply = BuildText.Reason(NetProtocol.Field(p, 2), NetProtocol.Field(p, 3)); BuildText.Say(LastReply); }
-        return true;
+        if (b == null || !NetSession.IsHost || (gone.Count == 0 && changed.Count == 0 && !campsChanged)) return;
+        NetWorld.Event("build", TakeEvent());
+        NetWorld.Settled("build");
+    }
+
+    /// <summary>"removed ids|changed parts|camps" and forget them.</summary>
+    public static string TakeEvent()
+    {
+        var b = Buildings.Instance; var parts = new List<BuildPiece>();
+        foreach (var u in changed) if (b.Site.Pieces.TryGetValue(u, out var p)) parts.Add(p);
+        string e = string.Join(",", gone.ConvertAll(x => NetProtocol.I(x)).ToArray()) + "|" + BuildCodec.Encode(parts) + "|" + b.CampsOwned();
+        gone.Clear(); changed.Clear(); campsChanged = false;
+        return e;
     }
 
     public static void OnEvent(string removed, string parts, string camps)

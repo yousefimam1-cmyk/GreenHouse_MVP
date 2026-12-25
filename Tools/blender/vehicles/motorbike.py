@@ -1,4 +1,4 @@
-"""Small village motorbike with a crate on the rear rack, our own Barseem M-125: slab tank with a knee cut, round lamp in a shallow cowl."""
+"""Small village motorbike with a crate on the rear rack, our own Madarik Cars M-125: slab tank with a knee cut, round lamp in a shallow cowl."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from carsb_parts import *
 FY, RY, R = .650, -.640, .300
@@ -71,7 +71,7 @@ def art(d):
 def main(mode, views=(), **k):
     from carsb_out import build
     build('Motorbike', body, wheels=WHEELS, size=1024 if mode == 'test' else 2048, quick=mode == 'quick', art=art, **k, wear=dict(region='delta', dust=.55, mud=.45, rust=.25, bleach=.2, wheels=[(FY, R), (RY, R)]),
-          variants=[('', art, {}, {}), ('Blue', art, {'paint': (.05, .16, .30)}, {})], info=dict(maker='Barseem', makerAr='برسيم', model='M-125', modelAr='م-125', seats=2, massEmptyKg=112, massFullKg=270, extraNodes=dict(Fork_Front='front fork, mudguard and lamp bowl: turn with the bars (lamps Lamp_Head, Lamp_Ind_F* too)')),
+          variants=[('', art, {}, {}), ('Blue', art, {'paint': (.05, .16, .30)}, {})], info=dict(maker='Madarik Cars', makerAr='مدارك للسيارات', model='M-125', modelAr='م-125', seats=2, massEmptyKg=112, massFullKg=270, extraNodes=dict(Fork_Front='front fork, mudguard and lamp bowl: turn with the bars (lamps Lamp_Head, Lamp_Ind_F* too)')),
           anchors=dict(Driver=(0, -.22, .86), CabCam=(0, -.20, 1.50), Exit=(-.8, -.1, 0), Exhaust=(.16, -.88, .36), Hitch=(0, -1.0, .45), Bed=(0, -.86, .88)), cols=[('Body', (0, -.05, .60), (.40, 1.9, .75))])
     return dict(id='Motorbike', L=LEN, W=.75, zc=ZC, scale=.80)
 if __name__ == '__main__': from carsb_out import run; run(main)

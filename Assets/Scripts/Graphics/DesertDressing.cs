@@ -580,8 +580,10 @@ public class DesertDressing : MonoBehaviour
             Vector3 p = new Vector3(mapMin.x + 12f + (float)rnd.NextDouble() * (size.x - 24f), 0f, mapMin.z + 12f + (float)rnd.NextDouble() * (size.z - 24f));
             if (DistanceToFarm(p) < 16f) continue;
             if (!Free(p, 3.2f)) continue;
-            if (delta) { if (rnd.NextDouble() < 0.65) { DesertProps.Eucalyptus(root, OnGround(p), rnd); Eucalyptus++; } else DesertProps.Sidr(root, OnGround(p), rnd); }
-            else { double k = rnd.NextDouble(); if (k < 0.42) DesertProps.Acacia(root, OnGround(p), rnd); else if (k < 0.62) DesertProps.Ghaf(root, OnGround(p), rnd); else DesertProps.Sidr(root, OnGround(p), rnd); }
+            var kind = delta ? TreeSpecies.Pick(rnd.NextDouble() < 0.6 ? Habitat.DeltaCanal : Habitat.DeltaField, rnd.NextDouble()) : rnd.NextDouble() < 0.3 ? TreeSpecies.Pick(Habitat.NajdRow, rnd.NextDouble()) : TreeSpecies.Pick(Habitat.NajdWadi, rnd.NextDouble());
+            if (kind == TreeType.Shrub) kind = TreeType.Acacia;
+            if (delta && kind != TreeType.DatePalm && kind != TreeType.Sidr) Eucalyptus++;   // the canal trees: red gum, casuarina, willow, mulberry
+            DesertProps.Species(root, OnGround(p), rnd, kind);
             Mark(p); Trees++;
         }
     }
@@ -607,7 +609,8 @@ public class DesertDressing : MonoBehaviour
         {
             Vector3 p = new Vector3(mapMin.x + 6f + (float)rnd.NextDouble() * (size.x - 12f), 0f, mapMin.z + 6f + (float)rnd.NextDouble() * (size.z - 12f));
             if (DistanceToFarm(p) < 12f || !Free(p, 1.4f)) continue;
-            DesertProps.Shrub(root, OnGround(p), rnd, !delta && rnd.NextDouble() < 0.6);
+            if (delta) DesertProps.Shrub(root, OnGround(p), rnd, false);
+            else { var kind = TreeSpecies.Pick(Habitat.NajdPlain, rnd.NextDouble()); DesertProps.Species(root, OnGround(p), rnd, kind == TreeType.Acacia ? TreeType.Rimth : kind); }
             Mark(p); Shrubs++;
         }
         var area = new Bounds((mapMin + mapMax) * 0.5f, new Vector3(size.x, 50f, size.z));

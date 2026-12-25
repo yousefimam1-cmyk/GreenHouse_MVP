@@ -152,6 +152,7 @@ public class DaySummary : MonoBehaviour
 
     public void Close()
     {
+        if (IsOpen) UiSounds.Play("ui_back");
         IsOpen = false;
         if (canvas != null) canvas.gameObject.SetActive(false);
     }

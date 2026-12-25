@@ -1,0 +1,146 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Our own trees, shrubs, reeds and field crops (Tools/blender/build_trees.py, build_palm.py, build_crops.py), chosen by map: only
+/// what really grows in Najd or in the Delta (REALISM.md). Kinds are looked up by name, so a kind added to TreeType needs one line
+/// here. Vegetation.Assemble asks Dress() first and keeps its generated meshes when a model is not in the build.
+/// Every tree brings its LODGroup: 3 mesh LODs and a last one of picture cards, which AddFar / EmitFar also merge for whole far cells.
+/// </summary>
+public static class TreeModels
+{
+    private const string A = "DatePalm/DatePalm_Adult";
+    private static readonly string[] None = new string[0], Palms = { A, A, A, "DatePalm/DatePalm_Mid" };
+
+    /// <summary>Models that stand for a kind of tree (TreeType name) on this map.</summary>
+    public static string[] Names(string kind, bool delta)
+    {
+        switch (kind)
+        {
+            case "DatePalm": return Palms;
+            case "Acacia": return delta ? T("Casuarina") : T("Acacia");                                 // talh, samr
+            case "Ghaf": case "Tamarisk": return delta ? T("Tarfa") : T("Athel");                       // ghaf does not grow in Qassim: athel stands in the farm rows
+            case "Sidr": return delta ? T("Mulberry") : T("Sidr");
+            case "Eucalyptus": return delta ? T("Eucalyptus", "Eucalyptus", "Willow", "Mulberry") : T("Athel");   // canal banks: a mix
+            case "Shrub": return delta ? T("Tarfa") : T("Arfaj");
+            case "DryShrub": return delta ? T("Tarfa") : T("Rimth");
+            case "Casuarina": case "Willow": case "Mulberry": case "Sycamore": case "Mango": case "Citrus": case "Banana": return delta ? T(kind) : T("Sidr");
+            case "Athel": case "Ghada": case "Tarfa": case "Reed": case "Typha": return T(kind);
+            default: return None;
+        }
+    }
+
+    private static readonly Dictionary<string, string[]> lists = new Dictionary<string, string[]>();
+    private static string[] T(params string[] species)
+    {
+        string key = string.Join("+", species); string[] l;
+        if (lists.TryGetValue(key, out l)) return l;
+        l = species.Length == 1 ? new[] { "Trees/" + key + "_1", "Trees/" + key + "_2" } : new string[species.Length];
+        for (int i = 0; species.Length > 1 && i < l.Length; i++) l[i] = "Trees/" + species[i] + "_" + (i % 2 + 1);
+        return lists[key] = l;
+    }
+
+    private static string Pick(string kind, int variant)
+    {
+        var n = Names(kind, Regions.IsEgypt); if (n.Length == 0) return null;
+        string s = n[((variant % n.Length) + n.Length) % n.Length];
+        return MazraaModels.Has(s) ? s : null;
+    }
+
+    /// <summary>Put the model under a vegetation root; false when it is not in this build.</summary>
+    public static bool Dress(GameObject root, TreeType type, int variant)
+    {
+        string n = Pick(type.ToString(), variant); if (n == null) return false;
+        var go = MazraaModels.Spawn(n, root.transform); if (go == null) return false;
+        foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = root.layer;
+        return true;
+    }
+
+    // ------------------------------------------------------------------ far cells: one merged mesh of picture cards
+    /// <summary>Collects the far card of the same tree Vegetation.PlaceTree(world, type) makes; false = not in this build.</summary>
+    public static bool AddFar(Dictionary<Material, List<CombineInstance>> parts, Vector3 local, Vector3 world, TreeType type)
+    {
+        var rnd = new System.Random(Mathf.RoundToInt(world.x * 73.1f + world.z * 31.7f));            // the same draws as PlaceTree: turn, size, variant
+        var q = Quaternion.Euler(0f, (float)rnd.NextDouble() * 360f, 0f);
+        float s = type == TreeType.DatePalm ? 0.9f + (float)rnd.NextDouble() * 0.25f : 0.8f + (float)rnd.NextDouble() * 0.45f;
+        string n = Pick(type.ToString(), rnd.Next(FoliageMeshes.Variants)); Mesh mesh; Material mat; Matrix4x4 own;
+        if (n == null || !Part(n, 3, out mesh, out mat, out own) || !mesh.isReadable) return false;
+        List<CombineInstance> l; if (!parts.TryGetValue(mat, out l)) parts[mat] = l = new List<CombineInstance>();
+        l.Add(new CombineInstance { mesh = mesh, transform = Matrix4x4.TRS(local, q, Vector3.one * s) * own });
+        return true;
+    }
+
+    public static void EmitFar(Dictionary<Material, List<CombineInstance>> parts, Transform parent)
+    {
+        foreach (var kv in parts)
+        {
+            var m = new Mesh { name = "Far tree cards" }; if (kv.Value.Count * 12 > 65000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            m.CombineMeshes(kv.Value.ToArray(), true, true);
+            var go = new GameObject("Far cards"); go.transform.SetParent(parent, false); go.AddComponent<MeshFilter>().sharedMesh = m;
+            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = kv.Key; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
+        }
+    }
+
+    // ------------------------------------------------------------------ instanced plants
+    private struct P { public Mesh mesh; public Material mat; public Matrix4x4 own; }
+    private static readonly Dictionary<string, P> found = new Dictionary<string, P>();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => found.Clear();
+
+    public static bool Part(string name, int lod, out Mesh mesh, out Material mat) { Matrix4x4 own; return Part(name, lod, out mesh, out mat, out own); }
+
+    /// <summary>Mesh, material (instancing on) and own transform of one LOD of a one-material plant, e.g. "Crops/Wheat_4", lod 1 = far cards.</summary>
+    public static bool Part(string name, int lod, out Mesh mesh, out Material mat, out Matrix4x4 own)
+    {
+        P p; string key = name + "#" + lod;
+        if (!found.TryGetValue(key, out p) || (p.mesh == null && !ReferenceEquals(p.mesh, null)))
+        {
+            p = new P { own = Matrix4x4.identity };
+            var prefab = Resources.Load<GameObject>("Models/" + MazraaModels.Root + name);
+            if (prefab != null)
+                foreach (var f in prefab.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    var r = f.GetComponent<MeshRenderer>();
+                    if (!f.name.EndsWith("_LOD" + lod) || f.sharedMesh == null || r == null || r.sharedMaterial == null) continue;
+                    p.mesh = f.sharedMesh; p.mat = r.sharedMaterial; p.mat.enableInstancing = true; p.own = prefab.transform.worldToLocalMatrix * f.transform.localToWorldMatrix; break;
+                }
+            found[key] = p;
+        }
+        mesh = p.mesh; mat = p.mat; own = p.own;
+        return mesh != null && mat != null;
+    }
+
+    // ------------------------------------------------------------------ crops
+    private static readonly Dictionary<string, string> crops = new Dictionary<string, string>
+    {
+        { "wheat", "Wheat" }, { "barley", "Wheat" }, { "corn", "Maize" }, { "maize", "Maize" }, { "sweetcorn", "Maize" }, { "sorghum", "Maize" }, { "rice", "Rice" },
+        { "berseem", "Berseem" }, { "alfalfa", "Berseem" }, { "cotton", "Cotton" }, { "tomato", "Tomato" },
+    };
+
+    /// <summary>Our model of a crop at stage 0..3 ("Crops/Wheat_4", a patch of 1 x 1 m), or null.</summary>
+    public static string Crop(string cropId, int stage)
+    {
+        string n; if (string.IsNullOrEmpty(cropId) || !crops.TryGetValue(cropId.ToLowerInvariant(), out n)) return null;
+        n = "Crops/" + n + "_" + (Mathf.Clamp(stage, 0, 3) + 1);
+        return MazraaModels.Has(n) ? n : null;
+    }
+
+    // What GroundCover draws besides its tufts: field crops of the Delta by WorldShape crop number, reeds in the shallows.
+    public const int CoverKinds = 9, ReedA = 7;
+    private static readonly string[] cover = { "Crops/Berseem_3", "Crops/Wheat_4", "Crops/Cotton_4", "Crops/Rice_3", "Crops/Maize_4", "Crops/Berseem_4", "Crops/Maize_3", "Trees/Reed_1", "Trees/Typha_1" };
+
+    /// <summary>Index of the plant for a Delta field crop (WorldShape: 0 berseem, 1 wheat, 4 cotton, 5 rice, 6 maize), -1 = none of ours.</summary>
+    public static int CoverOf(int crop)
+    {
+        int i = crop == 0 ? 0 : crop == 1 ? 1 : crop == 4 ? 2 : crop == 5 ? 3 : crop == 6 ? 4 : -1;
+        return i >= 0 && MazraaModels.Has(cover[i]) ? i : -1;
+    }
+
+    /// <summary>Draw cover plants: the near mesh within 34 m, cards (reeds: the lightest mesh) further out.</summary>
+    public static void DrawCover(int i, Matrix4x4[] arr, int n, Bounds b, float dist)
+    {
+        Mesh mesh; Material mat; bool reed = i >= ReedA;
+        if (Part(cover[i], reed ? (dist < 34f ? 1 : 2) : (dist < 34f ? 0 : 1), out mesh, out mat)) FoliageGrass.DrawInstanced(mat, mesh, arr, n, b);
+    }
+}

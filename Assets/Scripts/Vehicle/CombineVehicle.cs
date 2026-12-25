@@ -18,6 +18,7 @@ public class CombineVehicle : CatalogueVehicle
     private float turnReel, turnFast;
     private Vector3 last; private bool cutting;
     private float blockedAt = -10f;
+    private MachineRams rams;
 
     protected override float WorkSpeedLimit => HeaderDown && run.x > 0.3f ? WorkSpeed : 0f;
     protected override float DraftForce => cutting ? 6000f : 0f;
@@ -44,6 +45,7 @@ public class CombineVehicle : CatalogueVehicle
                 case "Fill": fill = p; break;
             }
         }
+        rams = new MachineRams(Look.root.transform);
         header.Set(1f);
         Pose();
     }
@@ -82,8 +84,9 @@ public class CombineVehicle : CatalogueVehicle
         if (Look == null || dt <= 0f || (Sleeping && run.x < 0.001f && Mathf.Abs(header.x - 1f) < 0.001f)) return;
         if (!IsDriving && HeaderDown) HeaderDown = false;
         header.Step(HeaderDown ? 0f : 1f, 3f, 1f, dt);
-        var truck = FarmTruck.Instance; var field = FarmFields.Instance;
-        bool unload = IsDriving && !HeaderDown && Mathf.Abs(Speed) < 1.2f && field != null && field.Tank.kg > 0.5f && truck != null && (truck.transform.position - transform.position).sqrMagnitude < 144f;
+        var field = FarmFields.Instance;
+        bool unload = IsDriving && !HeaderDown && Mathf.Abs(Speed) < 1.2f && field != null && field.Tank.kg > 0.5f;
+        if (unload) { var truck = GrainFlow.Beside(this); unload = truck != null && (truck.transform.position - transform.position).sqrMagnitude < 144f; }
         pipeOut.Step(unload ? 1f : 0f, 1.8f, 1f, dt);
         run.Step(HeaderDown && Drive.EngineOn ? 1f : 0f, 2.2f, 1f, dt);
         turnReel = Mathf.Repeat(turnReel + (90f * run.x + Mathf.Max(0f, Speed) * 60f * run.x) * dt, 360f);
@@ -103,6 +106,7 @@ public class CombineVehicle : CatalogueVehicle
         if (knife.t != null) knife.t.localPosition = knife.pos + new Vector3(Mathf.Sin(turnFast * Mathf.Deg2Rad * 3f) * 0.04f * run.x, 0f, 0f);
         var ff = FarmFields.Instance;
         if (fill.t != null) { float level = ff != null ? Mathf.Clamp01(ff.Tank.kg / 400f) : 0f; Vector3 s = fill.t.localScale; s.y = Mathf.Max(0.02f, level); fill.t.localScale = s; }
+        if (rams != null) rams.Aim();
     }
 
     private static void Set(Part p, Quaternion turn) { if (p.t != null) p.t.localRotation = turn * p.rot; }

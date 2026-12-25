@@ -138,6 +138,8 @@ public static partial class GameSettings
     public static float AnimalVolume { get => Get("volAnimals", 1f); set => Set("volAnimals", Mathf.Clamp01(value)); }
     public static float UiVolume { get => Get("volUi", 1f); set => Set("volUi", Mathf.Clamp01(value)); }
     public static float VoiceVolume { get => Get("volVoice", 1f); set => Set("volVoice", Mathf.Clamp01(value)); }
+    /// <summary>What people say, written over their head (VoiceLines).</summary>
+    public static bool Subtitles { get => GetB("subtitles", true); set => SetB("subtitles", value); }
 
     /// <summary>How often a piece of music plays while farming (the rest is world sound).</summary>
     public static readonly string[] MusicOftenNames = { "Off", "Rare", "Normal", "Often" };
@@ -145,7 +147,7 @@ public static partial class GameSettings
     /// <summary>No sound while another window is in front.</summary>
     public static bool MuteInBackground { get => GetB("muteBackground", true); set => SetB("muteBackground", value); }
 
-    public static void ResetSoundDefaults() => Delete("musicOften", "muteBackground", "master", "music", "sfx", "volVehicles", "volAmbient", "volAnimals", "volUi", "volVoice");
+    public static void ResetSoundDefaults() => Delete("musicOften", "muteBackground", "master", "music", "sfx", "volVehicles", "volAmbient", "volAnimals", "volUi", "volVoice", "subtitles");
 
     // ================================================================== CONTROLS (mouse / stick sensitivity, invert Y, camera view are in GameSettings.cs)
     /// <summary>Extra radial dead zone for the sticks (look and steering), 0..0.5.</summary>

@@ -130,7 +130,7 @@ public static class FieldsPage
         lines.Add(FcText.R("Soil water") + " " + FcText.Pct(s.moisture) + (s.dry > 0 ? " · " + FcText.R("Dry") + " " + Pct(s.dry, s.cells) : "") + (s.wet > 0 ? " · " + FcText.R("Waterlogged") + " " + Pct(s.wet, s.cells) : "")
                   + " · " + FcText.R("Weeds") + " " + FcText.Pct(s.weeds));
         lines.AddRange(FieldSteps.Lines(f, s));
-        if (ff != null && ff.Sampled(f)) lines.Add(FcText.R("Soil test") + ": " + FarmFields.TestLine(s) + " · OM " + f.om.ToString("F1") + "%");
+        if (ff != null && ff.Sampled(f)) lines.Add(FcText.R("Soil test") + ": " + FarmFields.TestLine(s) + " · " + FcText.R("Organic matter") + " " + f.om.ToString("F1") + "%");
         else lines.Add(FcText.R("No soil test this season - buy a sample kit (Soil) and press E on the field"));
         if (s.limiting >= 0 && (ff == null || ff.Sampled(f) || !CellFactors.NeedsTest(s.limiting)))
             lines.Add(FcText.R("Limiting") + ": " + FcText.R(CellFactors.Names[s.limiting]) + " " + FcText.Pct(s.factors.Get(s.limiting)) + " - " + FcText.R(CellFactors.Advice(s.limiting)));

@@ -7,6 +7,8 @@ public struct PersonLook
     public string body;
     public Color skin, main, head, hair;
     public List<string> parts;
+    /// <summary>Woven stripes / flower print instead of plain cloth, for the robe and for the scarf.</summary>
+    public bool printMain, printHead;
 
     public static readonly Color[] SkinTones =
     {
@@ -20,8 +22,8 @@ public struct PersonLook
     public static readonly Color[] TarhaColors = { new Color(0.93f, 0.90f, 0.84f), new Color(0.11f, 0.11f, 0.12f), new Color(0.74f, 0.66f, 0.54f), new Color(0.52f, 0.55f, 0.62f) };
     public static readonly Color[] ChildColors = { new Color(0.72f, 0.40f, 0.44f), new Color(0.36f, 0.52f, 0.62f), new Color(0.78f, 0.62f, 0.34f), new Color(0.44f, 0.56f, 0.42f) };
 
-    private static readonly string[] YoungMen = { "man_young", "man_lean", "man_broad" }, Men = { "man_broad", "man_stout", "man_young", "man_lean", "man_old_tan" }, OldMen = { "man_old", "man_old_tan" };
-    private static readonly string[] Women = { "woman_mid", "woman_young", "woman_strong" };
+    private static readonly string[] YoungMen = { "man_young", "man_lean", "man_broad", "man_slim", "man_round" }, Men = { "man_broad", "man_stout", "man_young", "man_tall", "man_lean", "man_round", "man_old_tan", "man_slim" }, OldMen = { "man_old", "man_old_tan" };
+    private static readonly string[] Women = { "woman_mid", "woman_young", "woman_strong", "woman_slim", "woman_round" };
 
     public static PersonLook Base(string body)
     {
@@ -57,19 +59,25 @@ public struct PersonLook
     }
 
     /// <summary>Shirt, trousers and shoes for field work, with the shemagh wound round the head.</summary>
-    public void WearWork(int variant) { Add(variant % 2 == 0 ? "suit01" : "suit03", "shoes01", "wrap"); }
+    public void WearWork(int variant, bool egypt = false)
+    {
+        Add(variant % 2 == 0 ? "suit01" : "suit03", "shoes01");
+        if (egypt) { Add(variant % 3 == 0 ? "taqiyah" : "emma"); if (variant % 3 != 0) Add("emmacap"); head = NpcWardrobe.EmmaColors[0]; } else Add("wrap");
+    }
+
+    private static int Mix(int s, int k) { unchecked { uint h = (uint)s * 2654435761u + (uint)k * 40503u; h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; h *= 3266489917u; h ^= h >> 16; return (int)(h & 0x7fffffu); } }
 
     /// <summary>Someone of this region. role: "worker", "child", "elder", "sheikh" or null; the seed picks face, tone and colours.</summary>
     public static PersonLook Regional(bool egypt, bool female, int seed, string role = null)
     {
         int s = seed < 0 ? -seed : seed;
-        // spread neighbouring seeds over the lists
-        int a = s * 7 + 3, b = s * 5 + 1, c = s * 11 + 2;
+        // neighbouring seeds land far apart in every list
+        int a = Mix(s, 1), b = Mix(s, 2), c = Mix(s, 3);
         PersonLook l;
         if (role == "child")
         {
             l = Base(female ? "girl" : "boy"); l.skin = SkinTones[(egypt ? 1 : 0) + a % 3];
-            if (female) { l.Add("abaya", "braid01", "lashes", "feet", "sandals"); l.main = ChildColors[b % ChildColors.Length]; }
+            if (female) { l.Add("abaya", "braid01", "lashes", "feet", "sandals"); l.main = ChildColors[b % ChildColors.Length]; l.printMain = c % 2 == 0; }
             else
             {
                 l.Add(egypt ? "galabeya" : "thobe", "feet", "sandals"); if (!egypt) l.Add("collar");
@@ -81,17 +89,26 @@ public struct PersonLook
         if (female)
         {
             l = Base(role == "elder" ? "woman_old" : Women[a % Women.Length]); l.skin = SkinTones[(egypt ? 1 : 0) + b % 3];
-            if (egypt) l.Wear(Outfit.Tarha, GownColors[b % GownColors.Length], TarhaColors[c % TarhaColors.Length]);
+            if (egypt)
+            {   // country gowns: flower prints and plain colours for the young, black for the old
+                l.Wear(Outfit.Tarha, role == "elder" ? GownColors[4] : GownColors[b % GownColors.Length], TarhaColors[role == "elder" ? c % 2 : c % TarhaColors.Length]);
+                if (role != "elder") { l.printMain = a % 5 < 3; l.printHead = !l.printMain && b % 3 == 0 && l.head.r > 0.4f; }
+            }
             else l.Wear(Outfit.Abaya, Appearance.AbayaColors[role == "elder" ? 0 : a % 2], Appearance.ScarfColors[0]);
             return l;
         }
         bool old = role == "elder" || role == "sheikh";
-        l = Base(old ? OldMen[a % 2] : role == "worker" ? YoungMen[a % 3] : Men[a % Men.Length]);
+        l = Base(old ? OldMen[a % 2] : role == "worker" ? YoungMen[a % YoungMen.Length] : Men[a % Men.Length]);
         old |= l.body.StartsWith("man_old");
         l.skin = SkinTones[(egypt || role == "worker" ? 1 : 0) + b % 3]; l.hair = HairColors[old ? 2 : 0];
-        if (role == "worker" && c % 3 != 0) l.WearWork(s);
+        if (role == "worker" && (egypt ? c % 3 == 0 : c % 4 != 0)) l.WearWork(s, egypt);   // on the Delta most work the field in a galabeya
         else if (egypt) l.Wear(Outfit.Galabeya, NpcWardrobe.GalabeyaColors[b % NpcWardrobe.GalabeyaColors.Length], NpcWardrobe.EmmaColors[c % NpcWardrobe.EmmaColors.Length]);
         else l.Wear(Outfit.Thobe, Appearance.ThobeColors[b % 4 == 3 ? 1 : 0], Appearance.ShemaghColors[c % 2]);
+        if (egypt) l.printMain = a % 5 < 2;                                    // striped galabeyas
+        else l.printMain = !old && role == null && a % 7 == 0;                // now and then a finely striped thobe
+        // not everybody wears the full head cloth: a taqiyah on its own, on the Delta also bare headed young men
+        if (role != "sheikh" && l.parts.Contains(egypt ? "galabeya" : "thobe") && c % 4 == 1)
+        { l.parts.RemoveAll(x => x == "shemagh" || x == "ghutra" || x == "agal" || x == "emma" || x == "emmacap"); l.head = Color.white; l.Add(egypt && !old && s % 2 == 0 ? "short01" : "taqiyah"); }
         if (role == "sheikh" && !egypt) l.Add("bisht");
         l.Beard(old ? 3 : egypt ? (b % 3 == 0 ? 0 : 1) : 1 + c % 2);
         return l;

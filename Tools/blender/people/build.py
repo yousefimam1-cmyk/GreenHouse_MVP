@@ -9,9 +9,9 @@ from make import B, BONES, PARENT, WORK, OUT, AT, R, S, base, bi, norm, place, s
 
 # triangles per LOD
 LOD = dict(thobe=(2400, 640, 170), galabeya=(2400, 640, 170), abaya=(2400, 640, 170), bisht=(1900, 520, 150), scarf=(1700, 420, 110), agal=(960, 200, 40), turban=(1300, 320, 80), turbancap=(240, 70, 24), taqiyah=(400, 110, 32),
-           hijab=(1300, 340, 90), tarha=(1300, 340, 90), collar=(168, 60, 0), head=(3200, 860, 200), hands=(1000, 280, 70), feet=(560, 160, 40), eyes=(400, 60, 16), suit01=(2600, 700, 190), suit03=(2600, 700, 190), shoes04=(760, 200, 48), shoes01=(760, 200, 48),
+           hijab=(1300, 340, 90), tarha=(1300, 340, 90), collar=(168, 60, 0), head=(3300, 880, 200), hands=(1000, 280, 70), feet=(560, 160, 40), eyes=(400, 60, 16), suit01=(2600, 700, 190), suit03=(2600, 700, 190), shoes04=(760, 200, 48), shoes01=(760, 200, 48),
            short01=(1500, 420, 110), short04=(1500, 420, 110), braid01=(1700, 440, 110), lashes=(120, 0, 0), sandals=(500, 120, 0), beard0=(420, 0, 0), beard1=(420, 260, 60), beard2=(420, 0, 0), stache0=(120, 0, 0), stache1=(120, 60, 0), beardl0=(420, 0, 0), beardl1=(420, 260, 60), beardl2=(420, 260, 0))
-HAIR = {'short01': (0, 0, 512, 512), 'short04': (512, 0, 512, 512), 'braid01': (1024, 0, 512, 512), 'lashes': (1536, 0, 256, 256), 'solid': (1800, 8, 64, 64), 'shell0': (0, 512, 512, 256), 'shell1': (512, 512, 512, 256), 'shell2': (1024, 512, 512, 256), 'shell3': (1536, 512, 512, 256)}
+HAIR = {'short01': (0, 0, 512, 512), 'short04': (512, 0, 512, 512), 'braid01': (1024, 0, 512, 512), 'lashes': (1536, 0, 256, 256), 'solid': (1800, 8, 64, 64), 'stash0': (0, 768, 512, 256), 'stash1': (512, 768, 512, 256), 'shell0': (0, 512, 512, 256), 'shell1': (512, 512, 512, 256), 'shell2': (1024, 512, 512, 256), 'shell3': (1536, 512, 512, 256)}
 HW, HH = 2048, 1024
 
 
@@ -70,12 +70,12 @@ def parts():
     V = np.concatenate(V); Tt = np.array(Tt, np.int32); luv = np.stack([swatch(n, V[list(q)][:, [0, 2]] * 6 % 1) for n, q in U]); P['sandals'] = dict(ref='M', v=V, t=Tt, luv=luv, img='raw', two=True)
     # beard: the face patch where the painted density is not zero, blown up in shells
     k = marks(vm[bi]); tn = view.vnormals(vm[bi], M.T); full, st = density(vm[bi], tn, k); hd = M.W[:, 5] > .5
-    for name, d, th, offs in (('beard', full, .12, (.0025, .005, .0075)), ('stache', st, .05, (.0025, .005)), ('beardl', full, .12, (.003, .009, .015))):
+    for name, d, th, offs in (('beard', full, .12, (.0025, .005, .0075)), ('stache', st, .05, (.0012, .0028)), ('beardl', full, .12, (.003, .009, .015))):
         sel = np.nonzero((d[M.T].max(1) > th) & hd[M.T].all(1) & (vm[bi][M.T][:, :, 2].mean(1) > 0))[0]; uvc = base.vt[M.Tuv[sel]]
         for i, o in enumerate(offs):
             vv = vm[bi] + tn * (o * np.clip(d * 1.5, 0, 1)[:, None]) + (np.array([0, -1.0, .25]) * (o * o * 45 if name == 'beardl' else 0) * np.clip(d * 1.5, 0, 1)[:, None])
             if name == 'beardl': vv = vv + np.array([0, -1.0, .15]) * (np.clip((k['nose'][1] - .055 - vm[bi][:, 1]) / .03, 0, 1) * np.clip(1 - abs(vm[bi][:, 0]) / .05, 0, 1) * o * 1.6 * d)[:, None]
-            x, t, _ = cloth.clean(vv, M.T[sel], False); P[f'{name}{i}'] = dict(ref='M', v=x, t=t, luv=hair_uv(f'shell{min(3, i + (1 if name == "stache" else 0) + (1 if name == "beardl" else 0))}', beard_uv(uvc)), img='rawh', fixed=True)
+            x, t, _ = cloth.clean(vv, M.T[sel], False); P[f'{name}{i}'] = dict(ref='M', v=x, t=t, luv=hair_uv(f'stash{i}' if name == 'stache' else f'shell{min(3, i + (1 if name == "beardl" else 0))}', beard_uv(uvc)), img='rawh', fixed=True)
     out = {}
     for n, p in P.items():
         if n in G or n == 'sandals':
@@ -189,7 +189,8 @@ def textures():
         a, x, y, w, h = R[n]; c = rs(f'clothes/{d}/{d}_diffuse.png', w, h); o = rs(f'clothes/{d}/{d}_ao.png', w, h, 'L')
         if n == 'suit01': c = c * 1.15 + .02
         put(R[n], M.spread(np.clip(c * (.35 + .65 * o)[..., None], 0, 1), used(n, w, h)), mhn(f'clothes/{d}/{d}_normal.png', w, h))
-    for n in ('shoes04', 'shoes01'): a, x, y, w, h = R[n]; put(R[n], rs(f'clothes/{n}/{n}_diffuse.png', w, h) * (1.25 if n == 'shoes04' else .9), mhn(f'clothes/{n}/{n}_normal.png', w, h))
+    dark = lambda c: np.where(c.mean(-1, keepdims=True) > .42, c * .10 + .02, c)   # white socks look odd under a gown
+    for n in ('shoes04', 'shoes01'): a, x, y, w, h = R[n]; put(R[n], dark(rs(f'clothes/{n}/{n}_diffuse.png', w, h) * 1.25) if n == 'shoes04' else rs(f'clothes/{n}/{n}_diffuse.png', w, h) * .9, mhn(f'clothes/{n}/{n}_normal.png', w, h))
     e = rs('eyes/materials/brown_eye.png', 128, 128); yy, xx = np.mgrid[0:128, 0:128]
     dark = np.where((e[..., :1] - e[..., 2:] > .16), e * np.array([.55, .50, .55]), e * np.array([.90, .87, .84]))
     hl = np.zeros((128, 128))
@@ -204,7 +205,22 @@ def textures():
         sw[cy * 128:cy * 128 + 128, cx * 128:cx * 128 + 128] = np.array(cs[n]) * np.reshape(g, (128, 128, 1))
     put(R['swatch'], np.clip(sw, 0, 1))
     for k in 'ab': save(f'people_cloth_{k}', col[k]); save(f'people_cloth_{k}_n', nrm[k] * .5 + .5, normal=True)
-    skins(refs); hair(refs)
+    prints(col['a']); skins(refs); hair(refs)
+
+
+def prints(a):
+    """Atlas c: atlas a with woven stripes (thobe, galabeya), a flower print (gown) and printed scarves. Same normal map, same uv."""
+    c = a.copy(); rng = np.random.default_rng(12); yy, xx = np.mgrid[0:682, 0:1365]
+    def at(n): _, x, y, w, h = R[n]; return slice(y, y + h), slice(x, x + w)
+    s_ = np.sin(xx * 2 * np.pi / 9.1); c[at('thobe')] *= (1 - .10 * (s_ > .75))[..., None]
+    w9 = xx % 27.3; st = np.where(w9 < 3, .52, np.where(abs(w9 - 9) < 1.2, .74, np.where(abs(w9 - 18) < 1.2, .74, 1.0))); c[at('galabeya')] *= st[..., None]
+    def flowers(h, w, n, r0, r1, cols):
+        im = np.ones((h, w, 3)); Y, X = np.mgrid[0:h, 0:w]
+        for i in range(n):
+            cx, cy, r, t0 = rng.uniform(0, w), rng.uniform(0, h), rng.uniform(r0, r1), rng.uniform(0, 6.3); y0, y1, x0, x1 = int(max(0, cy - 2 * r)), int(min(h, cy + 2 * r + 1)), int(max(0, cx - 2 * r)), int(min(w, cx + 2 * r + 1)); dx, dy = X[y0:y1, x0:x1] - cx, Y[y0:y1, x0:x1] - cy; d = np.hypot(dx, dy); an = np.arctan2(dy, dx) + t0; pet = d < r * (.62 + .38 * np.cos(an * 5)); lf = (d < r * 1.7) & (d > r * .8) & (np.cos(an * 2) > .93); q = im[y0:y1, x0:x1]; q[lf] = (.52, .68, .46); q[pet] = cols[i % len(cols)]; q[d < r * .26] = (1.0, .86, .45)
+        return gaussian_filter(im, (.5, .5, 0))
+    c[at('abaya')] *= flowers(682, 1365, 1500, 5, 11, [(1.0, .62, .62), (1.0, .93, .86), (.98, .78, .50), (.80, .70, 1.0)]); c[at('hijab')] *= flowers(480, 682, 320, 5, 9, [(.72, .56, .60), (.60, .66, .78)]); c[at('tarha')] *= flowers(620, 682, 420, 5, 9, [(.72, .56, .60), (.60, .66, .78)])
+    save('people_cloth_c', c)
 
 
 def save(n, a, normal=False):
@@ -265,6 +281,9 @@ def hair(refs):
     st1 = noise(256, 512, (2.6, .75), 41); st2 = noise(256, 512, (1.8, .7), 42); sn = (st1 + st2 * .7) / 1.25
     for i, th in enumerate((-1.6, -.9, -.3, .4)):
         x, y, w, h = HAIR[f'shell{i}']; al = np.clip((sn - th - (1 - den) * 2.6) * .8 + .5, 0, 1) * (den > .03); sh = np.clip(.34 + .11 * i + .10 * st1, .1, .95); A[y:y + h, x:x + w, :3] = sh[..., None]; A[y:y + h, x:x + w, 3] = al
+    ds = st / max(1e-6, st.max()); im, mk = M.uvmap(M.T[hf][s], q[s], ds[M.T[hf][s]][..., None], 512, 256); den = gaussian_filter(M.spread(im[..., 0], mk), 1.2)
+    for i, (lo, no) in enumerate(((.40, .06), (.56, .14))):   # moustache: a full, trimmed shape with a soft edge
+        x, y, w, h = HAIR[f'stash{i}']; al = np.clip((den + sn * no - lo) * 7 + .5, 0, 1); A[y:y + h, x:x + w, :3] = np.clip(.46 + .16 * i + .16 * st1, .2, 1)[..., None]; A[y:y + h, x:x + w, 3] = al
     save('people_hair', A)
 
 
@@ -273,18 +292,28 @@ ATLAS = {'skin': 0, 'a': 1, 'b': 2, 'h': 3}
 CH = dict(skin=0, main=1, head=2, none=3, hair=4)
 KID = .52
 _f = lambda **k: {('nose/' + n.replace('_', '-') if n.startswith('nose') else {'cheek': 'cheek/*-', 'chin': 'chin/', 'eyes': 'eyes/*-', 'brow': 'eyebrows/', 'head': 'head/', 'mouth': 'mouth/', 'belly': 'stomach/'}[n.split('_')[0]] + n.replace('_', '-').replace('eyes-', '', 1).replace('brow-', 'eyebrows-', 1).replace('belly-', 'stomach-', 1)): v for n, v in k.items()}
+# a relaxed, friendly resting face instead of the scan's stern one
+EASE = {f'expression/units/caucasian/{k}': v for k, v in {'mouth-corner-puller': .22, 'eyebrows-left-inner-up': .10, 'eyebrows-right-inner-up': .10, 'eyebrows-left-down': -.12, 'eyebrows-right-down': -.12}.items()}
+# shapes the game blends on faces near the camera
+MORPHS = {'blink': {'eye-left-closure': 1, 'eye-right-closure': 1}, 'smile': {'mouth-corner-puller': .75, 'eye-left-slit': .25, 'eye-right-slit': .25, 'eyebrows-left-up': .12, 'eyebrows-right-up': .12}, 'talk': {'mouth-open': .15, 'mouth-part-later': .25}, 'brow': {'eyebrows-left-up': .8, 'eyebrows-right-up': .8, 'eyebrows-left-inner-up': .4, 'eyebrows-right-inner-up': .4}}
+FACE = ('head', 'lashes', 'beard0', 'beard1', 'beard2', 'beardl0', 'beardl1', 'beardl2', 'stache0', 'stache1')
 # name, sex (0 man, 1 woman, 2 boy, 3 girl), skin tile, morph
 BODIES = [
-    ('man_young', 0, 0, dict(sex='male', age=.10, weight=-.15, eth=(.66, .24, .10), extra=_f(nose_hump_incr=.35, nose_scale_depth_incr=.25, brow_trans_down=.25, cheek_bones_incr=.3, chin_width_decr=.2))),
-    ('man_broad', 0, 1, dict(sex='male', age=.28, weight=.30, muscle=.25, eth=(.70, .22, .08), extra=_f(nose_hump_incr=.45, nose_scale_horiz_incr=.25, brow_trans_down=.35, head_square=.4, chin_width_incr=.3))),
-    ('man_lean', 0, 2, dict(sex='male', age=.34, weight=-.35, height=.12, eth=(.52, .42, .06), extra=_f(nose_scale_vert_incr=.25, nose_hump_incr=.3, cheek_inner_decr=.3, brow_trans_down=.2, head_rectangular=.3, mouth_scale_horiz_incr=.2))),
-    ('man_stout', 0, 1, dict(sex='male', age=.45, weight=.75, muscle=-.1, height=-.1, eth=(.62, .32, .06), extra=_f(nose_volume_incr=.35, nose_scale_horiz_incr=.3, head_round=.45, head_fat_incr=.3, brow_trans_down=.2))),
-    ('man_old', 0, 3, dict(sex='male', age=.80, weight=-.15, muscle=-.25, eth=(.66, .28, .06), extra=_f(nose_hump_incr=.55, nose_scale_vert_incr=.35, nose_scale_depth_incr=.3, brow_trans_down=.3, eyes_eye_bag_incr=.3))),
-    ('man_old_tan', 0, 3, dict(sex='male', age=.68, weight=.30, height=-.12, eth=(.50, .44, .06), extra=_f(nose_volume_incr=.4, head_oval=.4, brow_trans_down=.25, mouth_scale_horiz_incr=.2))),
+    ('man_young', 0, 0, dict(sex='male', age=.10, weight=-.15, eth=(.66, .24, .10), extra=_f(nose_hump_incr=.35, nose_scale_depth_incr=.25, brow_trans_down=0.10, cheek_bones_incr=.3, chin_width_decr=.2))),
+    ('man_broad', 0, 1, dict(sex='male', age=.28, weight=.30, muscle=.25, eth=(.70, .22, .08), extra=_f(nose_hump_incr=.45, nose_scale_horiz_incr=.25, brow_trans_down=0.14, head_square=.4, chin_width_incr=.3))),
+    ('man_lean', 0, 2, dict(sex='male', age=.34, weight=-.35, height=.12, eth=(.52, .42, .06), extra=_f(nose_scale_vert_incr=.25, nose_hump_incr=.3, cheek_inner_decr=.3, brow_trans_down=0.08, head_rectangular=.3, mouth_scale_horiz_incr=.2))),
+    ('man_stout', 0, 1, dict(sex='male', age=.45, weight=.75, muscle=-.1, height=-.1, eth=(.62, .32, .06), extra=_f(nose_volume_incr=.35, nose_scale_horiz_incr=.3, head_round=.45, head_fat_incr=.3, brow_trans_down=0.08))),
+    ('man_old', 0, 3, dict(sex='male', age=.80, weight=-.15, muscle=-.25, eth=(.66, .28, .06), extra=_f(nose_hump_incr=.55, nose_scale_vert_incr=.35, nose_scale_depth_incr=.3, brow_trans_down=0.12, eyes_eye_bag_incr=.3))),
+    ('man_old_tan', 0, 3, dict(sex='male', age=.68, weight=.30, height=-.12, eth=(.50, .44, .06), extra=_f(nose_volume_incr=.4, head_oval=.4, brow_trans_down=0.10, mouth_scale_horiz_incr=.2))),
+    ('man_slim', 0, 2, dict(sex='male', age=.22, weight=-.3, height=-.05, eth=(.58, .36, .06), extra=_f(nose_scale_depth_incr=.35, nose_point_down=.3, head_oval=.45, brow_trans_down=0.08, chin_prominent_incr=.25))),
+    ('man_round', 0, 0, dict(sex='male', age=.32, weight=.45, height=-.15, eth=(.62, .28, .10), extra=_f(head_round=.5, nose_scale_horiz_incr=.35, nose_scale_vert_decr=.2, brow_trans_down=0.06, mouth_scale_horiz_incr=.25))),
+    ('man_tall', 0, 1, dict(sex='male', age=.40, weight=-.05, muscle=.2, height=.20, eth=(.70, .24, .06), extra=_f(head_rectangular=.45, nose_hump_incr=.55, chin_height_incr=.3, brow_trans_down=0.14, cheek_bones_incr=.35))),
     ('youth', 0, 0, dict(sex='male', age=.0, child=.30, weight=-.2, eth=(.60, .32, .08), extra=_f(nose_hump_incr=.15, head_oval=.3))),
     ('woman_young', 1, 4, dict(sex='female', age=.08, eth=(.68, .22, .10), extra=_f(nose_hump_incr=.2, nose_scale_depth_incr=.1, eyes_eye_scale_incr=.25, head_oval=.3))),
     ('woman_mid', 1, 5, dict(sex='female', age=.38, weight=.30, eth=(.60, .34, .06), extra=_f(nose_hump_incr=.3, nose_scale_horiz_incr=.15, head_round=.3, eyes_eye_scale_incr=.15))),
     ('woman_strong', 1, 5, dict(sex='female', age=.28, weight=.10, height=.15, muscle=.15, eth=(.52, .42, .06), extra=_f(nose_scale_vert_incr=.2, head_rectangular=.25, cheek_bones_incr=.3, eyes_eye_scale_incr=.2))),
+    ('woman_slim', 1, 4, dict(sex='female', age=.20, weight=-.25, eth=(.58, .34, .08), extra=_f(nose_scale_vert_incr=.2, head_oval=.45, cheek_bones_incr=.35, eyes_eye_scale_incr=.2, chin_width_decr=.2))),
+    ('woman_round', 1, 5, dict(sex='female', age=.42, weight=.70, height=-.12, eth=(.54, .40, .06), extra=_f(head_round=.5, nose_volume_incr=.25, mouth_scale_horiz_incr=.2, eyes_eye_scale_incr=.15))),
     ('woman_old', 1, 6, dict(sex='female', age=.80, weight=.25, height=-.15, eth=(.64, .30, .06), extra=_f(nose_hump_incr=.4, nose_volume_incr=.25, head_round=.2, eyes_eye_bag_incr=.25))),
     ('boy', 2, 7, dict(sex='male', age=0, child=.80, eth=(.60, .32, .08), extra=_f(head_round=.2))),
     ('girl', 3, 7, dict(sex='female', age=0, child=.85, eth=(.64, .27, .09), extra=_f(eyes_eye_scale_incr=.2)))]
@@ -326,9 +355,9 @@ def part_weights(kind, l, ref, rest, loose=False):
             for b_ in ('UpperArm', 'LowerArm'): bodyw[:, B['UpperChest']] += bodyw[:, B[s + b_]]; bodyw[:, B[s + b_]] = 0
         mix = armw * sl[:, None] + bodyw * (1 - sl[:, None]); o = o * (1 - low_[:, None]) + mix * low_[:, None]; arm = sl * low_
         kn = j[B['LeftLowerLeg']][1]; top = hip + .06; t = np.clip((top - q[:, 1]) / .34, 0, 1); t = t * t * (3 - 2 * t); side = np.clip(q[:, 0] / .13 * .5 + .5, 0, 1); side = side * side * (3 - 2 * side); low = np.clip((kn + .10 - q[:, 1]) / .34, 0, 1) * .94; body_ = 1 - arm
-        leg = np.zeros_like(o); hold = .12
-        for s, k in (('Left', side), ('Right', 1 - side)): leg[:, B[s + 'UpperLeg']] = k * (1 - low); leg[:, B[s + 'LowerLeg']] = k * low
-        leg = leg * (1 - hold); leg[:, 0] += hold; m = (t * body_)[:, None]; base_ = o.copy(); 
+        leg = np.zeros_like(o); K = mh.SKIRT; th = np.arctan2(q[:, 0] / .19, (q[:, 2] - j[0][2]) / .16) / (2 * np.pi) * K % K; k0 = np.floor(th).astype(int) % K; fr = th - np.floor(th); fr = fr * fr * (3 - 2 * fr); low = np.clip((kn + .10 - q[:, 1]) / .22, 0, 1); low = low * low * (3 - 2 * low); row = np.arange(len(q))
+        for kk, wk in ((k0, 1 - fr), ((k0 + 1) % K, fr)): leg[row, 26 + 2 * kk] += wk * (1 - low); leg[row, 27 + 2 * kk] += wk * low
+        m = (t * body_)[:, None]; base_ = o.copy()
         for s in ('Left', 'Right'): base_[:, 0] += base_[:, B[s + 'UpperLeg']] + base_[:, B[s + 'LowerLeg']]; base_[:, B[s + 'UpperLeg']] = base_[:, B[s + 'LowerLeg']] = 0
         return base_ * (1 - m) + leg * m
     # scarves and the braid: head on top, shoulders and chest below
@@ -376,8 +405,9 @@ def rest_of(P, geo, l):
 
 
 def write():
-    P, refs = pickle.load(open(WORK + '/parts.pkl', 'rb')); o = bytearray(); st = lambda s: struct.pack('<B', len(s)) + s.encode(); o += b'MZPL' + struct.pack('<BB', 1, len(BONES)) + struct.pack(f'<{len(BONES)}b', *PARENT)
+    P, refs = pickle.load(open(WORK + '/parts.pkl', 'rb')); o = bytearray(); st = lambda s: struct.pack('<B', len(s)) + s.encode(); o += b'MZPL' + struct.pack('<BB', 2, len(BONES)) + struct.pack(f'<{len(BONES)}b', *PARENT)
     for n in BONES: o += st(n)
+    for *_, k in BODIES: k['extra'] = {**k['extra'], **EASE}
     bodies = [(n, s, sk, M.body(**k)) for n, s, sk, k in BODIES]; o += struct.pack('<B', len(bodies)); hm = refs['M'][0][bi][:, 1].max(); hf = refs['F'][0][bi][:, 1].max()
     for n, s, sk, (v, j) in bodies: h = v[bi][:, 1].max(); print(n, round(h, 3)); o += st(n) + struct.pack('<BBf', s, sk, h) + u(j).astype('<f4').tobytes()
     recs = []; stats = {}; o += struct.pack('<B', len(PARTS))
@@ -407,4 +437,12 @@ def write():
     o += struct.pack('<H', len(recs)); o += b''.join(recs)
     clips, _ = anim.build(refs['M'][1]); o += struct.pack('<B', len(clips))
     for n, fps, loop, H, q in clips: qq = q * np.array([1, -1, -1, 1]); o += st(n) + struct.pack('<BfH', int(loop), fps, len(q)) + (H * [-1, 1, 1]).astype('<f4').tobytes() + np.round(qq * 32767).astype('<i2').tobytes()
-    open(OUT + '/people.bytes', 'wb').write(o); print('people.bytes', len(o), 'parts', len(PARTS), 'records', len(recs))
+    A = refs['M'][0][bi]; tree = cKDTree(A); o += struct.pack('<B', len(MORPHS))
+    for mn, tg in MORPHS.items():
+        dv = np.zeros((len(base.v), 3))
+        for f, k in tg.items(): i, d = base.target('expression/units/caucasian/' + f); dv[i] += d * k / 10
+        o += st(mn) + struct.pack('<B', len(FACE)); dv = dv[bi]
+        for f in FACE:
+            pi = [p[0] for p in PARTS].index(f); x = P[f]['lods'][0]['v']; i, a = M.near(x, 3, tree, .0004 if f == 'head' else .002); y = u((dv[i] * a[..., None]).sum(1)); k = np.nonzero(np.linalg.norm(y, axis=1) > 1e-4)[0]
+            o += struct.pack('<BH', pi, len(k)) + k.astype('<u2').tobytes() + np.round(y[k] * 16000).astype('<i2').tobytes()
+    print(anim.GAIT, 'leg', anim.leg_len(refs['M'][1])); open(OUT + '/people.bytes', 'wb').write(o); print('people.bytes', len(o), 'parts', len(PARTS), 'records', len(recs))

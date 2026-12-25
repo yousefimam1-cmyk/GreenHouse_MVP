@@ -98,6 +98,7 @@ public static class Glyphs
             case "H": return Driving(GameAction.Horn);
             case "L": return Driving(GameAction.VehicleLights);
             case "B": return Driving(GameAction.HitchTrailer);
+            case "J": return Driving(GameAction.HireDriver);
             case "Y": return For(GameAction.Cruise);
             case "Plus": return For(GameAction.CruiseFaster);
             case "Minus": return For(GameAction.CruiseSlower);

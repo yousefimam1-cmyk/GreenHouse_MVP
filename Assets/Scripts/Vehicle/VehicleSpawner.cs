@@ -201,14 +201,12 @@ public class VehicleSpawner : MonoBehaviour
         var root = new GameObject(kind.ToString());
         root.transform.position = pos;
         if (FarmPlan.On) { root.AddComponent<DeliveryZone>().kind = kind; return; }   // a painted bay with a sign post (FarmSite), no disc, no beam
-        var pad = Build.Mat(color * 0.6f, 0.2f, 0f, color * 1.4f);
+        var pad = Build.Mat(color * 0.6f, 0.2f, 0f, color * 0.4f);
         Build.Part(PrimitiveType.Cylinder, root.transform, new Vector3(0, 0.03f, 0), new Vector3(12f, 0.02f, 12f), Build.Mat(new Color(0.25f, 0.24f, 0.22f), 0.1f), "Pad");
         Build.Part(PrimitiveType.Cylinder, root.transform, new Vector3(0, 0.05f, 0), new Vector3(12.4f, 0.01f, 12.4f), pad, "Ring");
         Build.Part(PrimitiveType.Cylinder, root.transform, new Vector3(0, 0.06f, 0), new Vector3(11.6f, 0.012f, 11.6f), Build.Mat(new Color(0.25f, 0.24f, 0.22f), 0.1f), "Inner");
-        // Beacon visible from far away
-        Build.Part(PrimitiveType.Cylinder, root.transform, new Vector3(6.4f, 4f, 0), new Vector3(0.18f, 4f, 0.18f), pad, "Beacon");
-        Build.Part(PrimitiveType.Sphere, root.transform, new Vector3(6.4f, 8.2f, 0), Vector3.one * 0.8f, pad, "Beacon top");
-        Build.Label(root.transform, new Vector3(6.4f, 9.4f, 0), label, 4f, Color.white);
+        // no light pole: it stood in the parked tractor; the minimap and the goal arrow show the way
+        Build.Label(root.transform, new Vector3(0, 3.6f, 0), label, 4f, Color.white);
         var z = root.AddComponent<DeliveryZone>();
         z.kind = kind;
     }

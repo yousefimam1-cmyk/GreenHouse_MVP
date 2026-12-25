@@ -29,6 +29,7 @@ public class GreenhousePanel
 
     public void Open(GreenhouseManager gh)
     {
+        if (greenhouse == null) UiSounds.Play("ui_open");
         greenhouse = gh;
         openedFrame = Time.frameCount;
         canvas.gameObject.SetActive(true);
@@ -37,6 +38,7 @@ public class GreenhousePanel
 
     public void Close()
     {
+        if (greenhouse != null) UiSounds.Play("ui_back");
         greenhouse = null;
         canvas.gameObject.SetActive(false);
     }

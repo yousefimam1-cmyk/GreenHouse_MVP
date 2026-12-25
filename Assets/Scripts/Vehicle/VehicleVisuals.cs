@@ -61,7 +61,7 @@ public class VehicleVisuals : MonoBehaviour
         }
     }
 
-    private static void Forget(Renderer[] rs) { if (rs != null) foreach (var r in rs) if (!ReferenceEquals(r, null)) own.Remove(r); }
+    public static void Forget(Renderer[] rs) { if (rs != null) foreach (var r in rs) if (!ReferenceEquals(r, null)) own.Remove(r); }
     private void OnDestroy() { foreach (var rs in new[] { mHeads, mTails, mBrakes, mIndL, mIndR, mReverse, mBeacon }) Forget(rs); }
 
     private Vehicle v;
@@ -82,9 +82,19 @@ public class VehicleVisuals : MonoBehaviour
     public bool IndicatorLeftOn { get; private set; }
     public bool IndicatorRightOn { get; private set; }
     public bool BeaconOn { get; private set; }
+    public bool TailLit { get; private set; }
     public float Pitch => pitch;
     public float Roll => roll;
-    public int LampCount => heads.Length + tails.Length + indL.Length + indR.Length + reverse.Length + beacons.Length;
+    /// <summary>Lamps that work: the simple ones and the model's own.</summary>
+    public int LampCount
+    {
+        get
+        {
+            int n = heads.Length + tails.Length + indL.Length + indR.Length + reverse.Length + beacons.Length;
+            foreach (var rs in new[] { mHeads, mTails, mBrakes, mIndL, mIndR, mReverse, mBeacon }) if (rs != null) n += rs.Length;
+            return n;
+        }
+    }
 
     // ------------------------------------------------------------------ setup
     public static VehicleVisuals Setup(Vehicle vehicle, Transform body, Layout layout, VehicleModel look = null)
@@ -314,6 +324,7 @@ public class VehicleVisuals : MonoBehaviour
         BrakeLightsOn = v.BrakeLights;
         Set(tails, BrakeLightsOn ? BrakeOn : (driving || night) ? TailOn : TailOff);
         bool back = driving && v.Speed < -0.2f, tailLit = HeadlightsOn && (night || mode != LightMode.Auto) || (night && driving);
+        TailLit = tailLit;
         Show(mTails, BrakeLightsOn && Missing(mBrakes) ? Lamp.Brake : tailLit ? Lamp.Tail : Lamp.Off); Show(mBrakes, BrakeLightsOn ? Lamp.Brake : Lamp.Off);
         Set(reverse, back ? ReverseOn : TailOff); Show(mReverse, back ? Lamp.Reverse : Lamp.Off);
         float steer = v.SteerInput;

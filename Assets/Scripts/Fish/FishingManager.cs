@@ -51,6 +51,11 @@ public class FishingManager : MonoBehaviour
         if (f.rods == null) f.rods = new FishRod[0];
         if (f.baits == null) f.baits = new FishBait[0];
         if (f.tank == null) f.tank = new FishTankDef();
+        for (int i = 0; i < f.rods.Length; i++) f.rods[i].priceId = "rod." + i;
+        for (int i = 0; i < f.baits.Length; i++) f.baits[i].priceId = "bait." + i;
+        Prices.Bind("rods", f.rods, r => r.price, (r, v) => r.price = Mathf.RoundToInt(v), r => r.priceId);
+        Prices.Bind("baits", f.baits, b => b.price, (b, v) => b.price = Mathf.RoundToInt(v), b => b.priceId);
+        Prices.Bind("fingerling", new[] { f.tank }, t => t.fingerlingPrice, (t, v) => t.fingerlingPrice = Mathf.RoundToInt(v), t => "fingerling");
         return f;
     }
 

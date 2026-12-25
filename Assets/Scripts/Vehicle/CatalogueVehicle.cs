@@ -21,7 +21,7 @@ public class CatalogueVehicle : Vehicle
         rideHeight = Def.ride; camDistance = Def.camera; wheelbase = Def.wheelbase; springOmega = Def.spring;
         footprint = new Vector2(Mathf.Max(0.22f, Def.width * 0.46f), Mathf.Max(0.5f, Def.wheelbase * 0.5f));
         emptyMass = Def.mass; gears = Def.gears; fuelCapacity = Def.fuel; fuelPerSecond = Def.burn;
-        repairCostScale = Mathf.Clamp(Def.price / 12000f, 0.4f, 3f);
+        repairCostScale = Mathf.Clamp(Def.price / Mathf.Max(1f, Prices.Of("veh.pickup_double", 12000f)), 0.4f, 3f);
         base.Awake();
         Chassis.maxSteerDeg = Def.steer; Chassis.tyreGrip = Def.road; Chassis.looseGrip = Def.loose;
         LoadCargo();

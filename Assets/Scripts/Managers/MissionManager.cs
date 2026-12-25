@@ -138,6 +138,7 @@ public class MissionManager : MonoBehaviour
         var all = new System.Collections.Generic.List<MissionDef>(baseList ?? new MissionDef[0]);
         foreach (var pack in DataPacks.LoadAs<MissionFile>("Missions")) if (pack.missions != null) all.AddRange(pack.missions);
         AllMissions = all.ToArray();
+        Prices.Bind("missions", AllMissions, m => m.reward, (m, v) => m.reward = Mathf.RoundToInt(v), null, true);
         BuildChain();
         int raw = SaveData.GetInt(IndexKey, 0);
         Index = Mathf.Clamp(LoadIndex(), 0, Missions.Length);
@@ -418,6 +419,6 @@ public class MissionManager : MonoBehaviour
         if (Current != null) GameEvents.RaiseMissionStarted(Current);
     }
 
-    public static string Title(MissionDef m) => m == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(m.titleAr) ? m.titleAr : m.titleEn);
-    public static string Desc(MissionDef m) => m == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(m.descAr) ? m.descAr : m.descEn);
+    public static string Title(MissionDef m) => m == null ? "" : Loc.Pick(m.titleEn, m.titleAr);
+    public static string Desc(MissionDef m) => m == null ? "" : Loc.Pick(m.descEn, m.descAr);
 }

@@ -1,0 +1,976 @@
+{
+ "lines": [
+  {
+   "id": "eg_greet_elder1",
+   "region": "eg",
+   "cat": "greet",
+   "voice": "elder",
+   "when": "am",
+   "ar": "صباح الخير يا ابني، نورت البلد",
+   "en": "Good morning, my child, the village is brighter with you."
+  },
+  {
+   "id": "eg_greet_elder2",
+   "region": "eg",
+   "cat": "greet",
+   "voice": "elder",
+   "when": "",
+   "ar": "أهلاً يا ابني، تعالى استريح، الشاي على النار",
+   "en": "Welcome, my child, come and sit, the tea is on the fire."
+  },
+  {
+   "id": "eg_greet_elder3",
+   "region": "eg",
+   "cat": "greet",
+   "voice": "elder",
+   "when": "pm",
+   "ar": "مساء الخير يا ابني، ربنا يقويك",
+   "en": "Good evening, my child, may God give you strength."
+  },
+  {
+   "id": "eg_greet_man1",
+   "region": "eg",
+   "cat": "greet",
+   "voice": "man",
+   "when": "",
+   "ar": "إزيك يا باشا، عامل إيه النهارده؟",
+   "en": "How are you, boss? How is it going today?"
+  },
+  {
+   "id": "eg_greet_man2",
+   "region": "eg",
+   "cat": "greet",
+   "voice": "man",
+   "when": "am",
+   "ar": "صباح الفل يا جار، يومك حلو إن شاء الله",
+   "en": "Good morning, neighbour, have a lovely day."
+  },
+  {
+   "id": "eg_greet_man3",
+   "region": "eg",
+   "cat": "greet",
+   "voice": "man",
+   "when": "pm",
+   "ar": "مساء الورد، لسه شغال؟ كفاية كده النهارده",
+   "en": "Good evening, still working? That's enough for today."
+  },
+  {
+   "id": "eg_greet_woman1",
+   "region": "eg",
+   "cat": "greet",
+   "voice": "woman",
+   "when": "",
+   "ar": "أهلاً يا حبيبي، إنت فين من زمان؟",
+   "en": "Hello, dear, where have you been?"
+  },
+  {
+   "id": "eg_greet_woman2",
+   "region": "eg",
+   "cat": "greet",
+   "voice": "woman",
+   "when": "am",
+   "ar": "صباح النور، فطرت ولا لسه؟",
+   "en": "Good morning, have you had breakfast yet?"
+  },
+  {
+   "id": "eg_greet_woman3",
+   "region": "eg",
+   "cat": "greet",
+   "voice": "woman",
+   "when": "pm",
+   "ar": "مساء الخير يا ابني، ما تنساش تتعشى",
+   "en": "Good evening, my child, don't forget your dinner."
+  },
+  {
+   "id": "eg_greet_youth1",
+   "region": "eg",
+   "cat": "greet",
+   "voice": "youth",
+   "when": "",
+   "ar": "إزيك؟ الزرعة بتاعتك بقت حلوة قوي",
+   "en": "Hi! Your crops look really good now."
+  },
+  {
+   "id": "eg_greet_youth2",
+   "region": "eg",
+   "cat": "greet",
+   "voice": "youth",
+   "when": "am",
+   "ar": "صباح الخير! هتزرع إيه النهارده؟",
+   "en": "Good morning! What will you plant today?"
+  },
+  {
+   "id": "eg_greet_youth3",
+   "region": "eg",
+   "cat": "greet",
+   "voice": "youth",
+   "when": "pm",
+   "ar": "مساء الخير، يلا نروح، الدنيا ضلمت",
+   "en": "Good evening, let's go home, it's getting dark."
+  },
+  {
+   "id": "eg_shop_man1",
+   "region": "eg",
+   "cat": "shop",
+   "voice": "man",
+   "when": "",
+   "ar": "اتفضل يا باشا، كل حاجة موجودة",
+   "en": "Come in, boss, we have everything."
+  },
+  {
+   "id": "eg_shop_man2",
+   "region": "eg",
+   "cat": "shop",
+   "voice": "man",
+   "when": "",
+   "ar": "البذور لسه واصلة النهارده الصبح",
+   "en": "The seeds came in just this morning."
+  },
+  {
+   "id": "eg_shop_man3",
+   "region": "eg",
+   "cat": "shop",
+   "voice": "man",
+   "when": "",
+   "ar": "خد راحتك، واللي يعجبك شاور عليه",
+   "en": "Take your time, and point at what you like."
+  },
+  {
+   "id": "eg_shop_man4",
+   "region": "eg",
+   "cat": "shop",
+   "voice": "man",
+   "when": "",
+   "ar": "الأسعار النهارده كويسة، ما تفوتهاش",
+   "en": "Prices are good today, don't miss them."
+  },
+  {
+   "id": "eg_shop_elder1",
+   "region": "eg",
+   "cat": "shop",
+   "voice": "elder",
+   "when": "",
+   "ar": "أهلاً بزبوني الغالي، عايز إيه النهارده؟",
+   "en": "Welcome to my dearest customer, what would you like today?"
+  },
+  {
+   "id": "eg_shop_elder2",
+   "region": "eg",
+   "cat": "shop",
+   "voice": "elder",
+   "when": "",
+   "ar": "المحل محلك يا ابني، اتفضل",
+   "en": "The shop is yours, my child, come in."
+  },
+  {
+   "id": "eg_shop_woman1",
+   "region": "eg",
+   "cat": "shop",
+   "voice": "woman",
+   "when": "",
+   "ar": "اتفضل، عندي كل اللي نفسك فيه",
+   "en": "Come in, I have everything you could want."
+  },
+  {
+   "id": "eg_shop_woman2",
+   "region": "eg",
+   "cat": "shop",
+   "voice": "woman",
+   "when": "",
+   "ar": "قول عايز إيه، وأنا أجيبهولك",
+   "en": "Tell me what you need and I'll get it for you."
+  },
+  {
+   "id": "eg_mission_elder1",
+   "region": "eg",
+   "cat": "mission",
+   "voice": "elder",
+   "when": "",
+   "ar": "تعالى يا ابني، عايزك في موضوع",
+   "en": "Come here, my child, I need you for something."
+  },
+  {
+   "id": "eg_mission_elder2",
+   "region": "eg",
+   "cat": "mission",
+   "voice": "elder",
+   "when": "",
+   "ar": "محدش هيعرف يعملها غيرك",
+   "en": "Nobody can do it but you."
+  },
+  {
+   "id": "eg_mission_elder3",
+   "region": "eg",
+   "cat": "mission",
+   "voice": "elder",
+   "when": "",
+   "ar": "عندي ليك حكاية لازم تسمعها",
+   "en": "I have a story you must hear."
+  },
+  {
+   "id": "eg_mission_man1",
+   "region": "eg",
+   "cat": "mission",
+   "voice": "man",
+   "when": "",
+   "ar": "كويس إنك جيت، محتاج مساعدتك",
+   "en": "Good that you came, I need your help."
+  },
+  {
+   "id": "eg_mission_man2",
+   "region": "eg",
+   "cat": "mission",
+   "voice": "man",
+   "when": "",
+   "ar": "عندي ليك مشوار صغير، ومش هتندم",
+   "en": "I have a small errand for you, you won't regret it."
+  },
+  {
+   "id": "eg_mission_man3",
+   "region": "eg",
+   "cat": "mission",
+   "voice": "man",
+   "when": "",
+   "ar": "اسمعني كويس، الموضوع ده مهم",
+   "en": "Listen well, this matters."
+  },
+  {
+   "id": "eg_mission_woman1",
+   "region": "eg",
+   "cat": "mission",
+   "voice": "woman",
+   "when": "",
+   "ar": "الحقني يا ابني، عندي مشكلة",
+   "en": "Help me, my child, I have a problem."
+  },
+  {
+   "id": "eg_mission_woman2",
+   "region": "eg",
+   "cat": "mission",
+   "voice": "woman",
+   "when": "",
+   "ar": "ربنا بعتك ليا في وقتك",
+   "en": "God sent you just in time."
+  },
+  {
+   "id": "eg_mission_woman3",
+   "region": "eg",
+   "cat": "mission",
+   "voice": "woman",
+   "when": "",
+   "ar": "تعالى، عايزة أقولك على حاجة",
+   "en": "Come, I want to tell you something."
+  },
+  {
+   "id": "eg_mission_youth1",
+   "region": "eg",
+   "cat": "mission",
+   "voice": "youth",
+   "when": "",
+   "ar": "بص، في حاجة غريبة لازم تشوفها",
+   "en": "Look, there is something strange you must see."
+  },
+  {
+   "id": "eg_mission_youth2",
+   "region": "eg",
+   "cat": "mission",
+   "voice": "youth",
+   "when": "",
+   "ar": "تعالى بسرعة، عايزك ضروري",
+   "en": "Come quickly, I really need you."
+  },
+  {
+   "id": "eg_mission_youth3",
+   "region": "eg",
+   "cat": "mission",
+   "voice": "youth",
+   "when": "",
+   "ar": "تيجي تساعدني؟ مش هنتأخر",
+   "en": "Will you help me? It won't take long."
+  },
+  {
+   "id": "eg_worker_man1",
+   "region": "eg",
+   "cat": "worker",
+   "voice": "man",
+   "when": "",
+   "ar": "حاضر يا ريس، هبدأ على طول",
+   "en": "Right away, chief, I'll start now."
+  },
+  {
+   "id": "eg_worker_man2",
+   "region": "eg",
+   "cat": "worker",
+   "voice": "man",
+   "when": "",
+   "ar": "الشغل ماشي تمام، ما تقلقش",
+   "en": "Work is going well, don't worry."
+  },
+  {
+   "id": "eg_worker_man3",
+   "region": "eg",
+   "cat": "worker",
+   "voice": "man",
+   "when": "",
+   "ar": "خلصت اللي عليا، في حاجة تانية؟",
+   "en": "I finished my part, anything else?"
+  },
+  {
+   "id": "eg_worker_youth1",
+   "region": "eg",
+   "cat": "worker",
+   "voice": "youth",
+   "when": "",
+   "ar": "أنا جاهز، أبدأ منين؟",
+   "en": "I'm ready, where do I start?"
+  },
+  {
+   "id": "eg_worker_youth2",
+   "region": "eg",
+   "cat": "worker",
+   "voice": "youth",
+   "when": "",
+   "ar": "خلصت يا ريس، تعالى شوف بنفسك",
+   "en": "Finished! Come and see for yourself."
+  },
+  {
+   "id": "eg_worker_youth3",
+   "region": "eg",
+   "cat": "worker",
+   "voice": "youth",
+   "when": "",
+   "ar": "تعبت شوية، بس الشغل حلو",
+   "en": "A bit tired, but the work is good."
+  },
+  {
+   "id": "eg_rain_elder1",
+   "region": "eg",
+   "cat": "rain",
+   "voice": "elder",
+   "when": "",
+   "ar": "المطرة دي خير يا ابني، سيب الزرع يشرب",
+   "en": "This rain is a blessing, my child, let the crops drink."
+  },
+  {
+   "id": "eg_rain_man1",
+   "region": "eg",
+   "cat": "rain",
+   "voice": "man",
+   "when": "",
+   "ar": "الدنيا بتمطر، لم الحاجة قبل ما تتبل",
+   "en": "It's raining, gather the things before they get wet."
+  },
+  {
+   "id": "eg_rain_woman1",
+   "region": "eg",
+   "cat": "rain",
+   "voice": "woman",
+   "when": "",
+   "ar": "ادخل بسرعة، هتاخد برد",
+   "en": "Come inside, quick, you'll catch a cold."
+  },
+  {
+   "id": "eg_rain_youth1",
+   "region": "eg",
+   "cat": "rain",
+   "voice": "youth",
+   "when": "",
+   "ar": "مطر! الغيط هيبقى كله طين",
+   "en": "Rain! The field will be all mud."
+  },
+  {
+   "id": "eg_heat_elder1",
+   "region": "eg",
+   "cat": "heat",
+   "voice": "elder",
+   "when": "",
+   "ar": "الحر صعب النهارده، اسقي الزرع بدري",
+   "en": "The heat is hard today, water your crops early."
+  },
+  {
+   "id": "eg_heat_man1",
+   "region": "eg",
+   "cat": "heat",
+   "voice": "man",
+   "when": "",
+   "ar": "الجو نار النهارده، اشرب مية كتير",
+   "en": "It's burning today, drink plenty of water."
+  },
+  {
+   "id": "eg_heat_woman1",
+   "region": "eg",
+   "cat": "heat",
+   "voice": "woman",
+   "when": "",
+   "ar": "اقعد في الضل شوية، الشمس حامية",
+   "en": "Sit in the shade a little, the sun is hot."
+  },
+  {
+   "id": "eg_heat_youth1",
+   "region": "eg",
+   "cat": "heat",
+   "voice": "youth",
+   "when": "",
+   "ar": "الدنيا حر قوي، نفسي في عصير قصب",
+   "en": "So hot! I'd love a sugar cane juice."
+  },
+  {
+   "id": "eg_storm_elder1",
+   "region": "eg",
+   "cat": "storm",
+   "voice": "elder",
+   "when": "",
+   "ar": "الهوا شايل تراب، اقفل الصوبة",
+   "en": "The wind is full of dust, close the greenhouse."
+  },
+  {
+   "id": "eg_storm_man1",
+   "region": "eg",
+   "cat": "storm",
+   "voice": "man",
+   "when": "",
+   "ar": "في عاصفة جاية، ادخل جوه بسرعة",
+   "en": "A dust storm is coming, get inside, quick."
+  },
+  {
+   "id": "eg_clear_man1",
+   "region": "eg",
+   "cat": "clear",
+   "voice": "man",
+   "when": "",
+   "ar": "الجو حلو النهارده، يوم شغل بجد",
+   "en": "Lovely weather today, a proper working day."
+  },
+  {
+   "id": "eg_clear_woman1",
+   "region": "eg",
+   "cat": "clear",
+   "voice": "woman",
+   "when": "",
+   "ar": "الشمس طلعت، الحمد لله",
+   "en": "The sun is out, thank God."
+  },
+  {
+   "id": "eg_bump_man1",
+   "region": "eg",
+   "cat": "bump",
+   "voice": "man",
+   "when": "",
+   "ar": "حاسب يا عم! بص قدامك!",
+   "en": "Watch out! Look where you're going!"
+  },
+  {
+   "id": "eg_bump_elder1",
+   "region": "eg",
+   "cat": "bump",
+   "voice": "elder",
+   "when": "",
+   "ar": "براحة يا ابني، أنا راجل كبير",
+   "en": "Easy, my child, I'm an old man."
+  },
+  {
+   "id": "eg_bump_woman1",
+   "region": "eg",
+   "cat": "bump",
+   "voice": "woman",
+   "when": "",
+   "ar": "يا لهوي! على مهلك!",
+   "en": "Oh dear! Slow down!"
+  },
+  {
+   "id": "eg_bump_youth1",
+   "region": "eg",
+   "cat": "bump",
+   "voice": "youth",
+   "when": "",
+   "ar": "إيه ده؟ خلي بالك!",
+   "en": "What was that? Be careful!"
+  },
+  {
+   "id": "sa_greet_elder1",
+   "region": "sa",
+   "cat": "greet",
+   "voice": "elder",
+   "when": "am",
+   "ar": "صباح الخير يا ولدي، حياك الله",
+   "en": "Good morning, my child, the village is brighter with you."
+  },
+  {
+   "id": "sa_greet_elder2",
+   "region": "sa",
+   "cat": "greet",
+   "voice": "elder",
+   "when": "",
+   "ar": "هلا والله، اقعد تقهو، القهوة جاهزة",
+   "en": "Welcome, my child, come and sit, the tea is on the fire."
+  },
+  {
+   "id": "sa_greet_elder3",
+   "region": "sa",
+   "cat": "greet",
+   "voice": "elder",
+   "when": "pm",
+   "ar": "مساء الخير يا ولدي، الله يقويك",
+   "en": "Good evening, my child, may God give you strength."
+  },
+  {
+   "id": "sa_greet_man1",
+   "region": "sa",
+   "cat": "greet",
+   "voice": "man",
+   "when": "",
+   "ar": "هلا والله، وش أخبارك اليوم؟",
+   "en": "How are you, boss? How is it going today?"
+  },
+  {
+   "id": "sa_greet_man2",
+   "region": "sa",
+   "cat": "greet",
+   "voice": "man",
+   "when": "am",
+   "ar": "صباح الخير يا جار، يومك طيب إن شاء الله",
+   "en": "Good morning, neighbour, have a lovely day."
+  },
+  {
+   "id": "sa_greet_man3",
+   "region": "sa",
+   "cat": "greet",
+   "voice": "man",
+   "when": "pm",
+   "ar": "مساء الخير، للحين تشتغل؟ ارتح شوي",
+   "en": "Good evening, still working? That's enough for today."
+  },
+  {
+   "id": "sa_greet_woman1",
+   "region": "sa",
+   "cat": "greet",
+   "voice": "woman",
+   "when": "",
+   "ar": "هلا يا وليدي، وينك ما تنشاف؟",
+   "en": "Hello, dear, where have you been?"
+  },
+  {
+   "id": "sa_greet_woman2",
+   "region": "sa",
+   "cat": "greet",
+   "voice": "woman",
+   "when": "am",
+   "ar": "صباح النور، أفطرت وإلا باقي؟",
+   "en": "Good morning, have you had breakfast yet?"
+  },
+  {
+   "id": "sa_greet_woman3",
+   "region": "sa",
+   "cat": "greet",
+   "voice": "woman",
+   "when": "pm",
+   "ar": "مساء الخير يا وليدي، لا تنسى العشا",
+   "en": "Good evening, my child, don't forget your dinner."
+  },
+  {
+   "id": "sa_greet_youth1",
+   "region": "sa",
+   "cat": "greet",
+   "voice": "youth",
+   "when": "",
+   "ar": "هلا! مزرعتك صايرة حلوة مرة",
+   "en": "Hi! Your crops look really good now."
+  },
+  {
+   "id": "sa_greet_youth2",
+   "region": "sa",
+   "cat": "greet",
+   "voice": "youth",
+   "when": "am",
+   "ar": "صباح الخير، وش بتزرع اليوم؟",
+   "en": "Good morning! What will you plant today?"
+  },
+  {
+   "id": "sa_greet_youth3",
+   "region": "sa",
+   "cat": "greet",
+   "voice": "youth",
+   "when": "pm",
+   "ar": "مساء الخير، خلنا نرجع، الدنيا ظلمت",
+   "en": "Good evening, let's go home, it's getting dark."
+  },
+  {
+   "id": "sa_shop_man1",
+   "region": "sa",
+   "cat": "shop",
+   "voice": "man",
+   "when": "",
+   "ar": "حياك الله، كل اللي تبيه موجود",
+   "en": "Come in, boss, we have everything."
+  },
+  {
+   "id": "sa_shop_man2",
+   "region": "sa",
+   "cat": "shop",
+   "voice": "man",
+   "when": "",
+   "ar": "البذور توها واصلة اليوم",
+   "en": "The seeds came in just this morning."
+  },
+  {
+   "id": "sa_shop_man3",
+   "region": "sa",
+   "cat": "shop",
+   "voice": "man",
+   "when": "",
+   "ar": "خذ راحتك، وآمر باللي تبي",
+   "en": "Take your time, and point at what you like."
+  },
+  {
+   "id": "sa_shop_man4",
+   "region": "sa",
+   "cat": "shop",
+   "voice": "man",
+   "when": "",
+   "ar": "الأسعار اليوم زينة، لا تفوتك",
+   "en": "Prices are good today, don't miss them."
+  },
+  {
+   "id": "sa_shop_elder1",
+   "region": "sa",
+   "cat": "shop",
+   "voice": "elder",
+   "when": "",
+   "ar": "هلا بالغالي، وش تبي اليوم؟",
+   "en": "Welcome to my dearest customer, what would you like today?"
+  },
+  {
+   "id": "sa_shop_elder2",
+   "region": "sa",
+   "cat": "shop",
+   "voice": "elder",
+   "when": "",
+   "ar": "المحل محلك يا ولدي، تفضل",
+   "en": "The shop is yours, my child, come in."
+  },
+  {
+   "id": "sa_shop_woman1",
+   "region": "sa",
+   "cat": "shop",
+   "voice": "woman",
+   "when": "",
+   "ar": "تفضل، عندي كل اللي بخاطرك",
+   "en": "Come in, I have everything you could want."
+  },
+  {
+   "id": "sa_shop_woman2",
+   "region": "sa",
+   "cat": "shop",
+   "voice": "woman",
+   "when": "",
+   "ar": "قل لي وش تبي، وأجيبه لك",
+   "en": "Tell me what you need and I'll get it for you."
+  },
+  {
+   "id": "sa_mission_elder1",
+   "region": "sa",
+   "cat": "mission",
+   "voice": "elder",
+   "when": "",
+   "ar": "تعال يا ولدي، أبيك بموضوع",
+   "en": "Come here, my child, I need you for something."
+  },
+  {
+   "id": "sa_mission_elder2",
+   "region": "sa",
+   "cat": "mission",
+   "voice": "elder",
+   "when": "",
+   "ar": "ما يقدر عليها إلا أنت",
+   "en": "Nobody can do it but you."
+  },
+  {
+   "id": "sa_mission_elder3",
+   "region": "sa",
+   "cat": "mission",
+   "voice": "elder",
+   "when": "",
+   "ar": "عندي لك سالفة لازم تسمعها",
+   "en": "I have a story you must hear."
+  },
+  {
+   "id": "sa_mission_man1",
+   "region": "sa",
+   "cat": "mission",
+   "voice": "man",
+   "when": "",
+   "ar": "زين إنك جيت، محتاج فزعتك",
+   "en": "Good that you came, I need your help."
+  },
+  {
+   "id": "sa_mission_man2",
+   "region": "sa",
+   "cat": "mission",
+   "voice": "man",
+   "when": "",
+   "ar": "عندي لك مشوار قصير، وما تندم",
+   "en": "I have a small errand for you, you won't regret it."
+  },
+  {
+   "id": "sa_mission_man3",
+   "region": "sa",
+   "cat": "mission",
+   "voice": "man",
+   "when": "",
+   "ar": "اسمعني زين، الموضوع مهم",
+   "en": "Listen well, this matters."
+  },
+  {
+   "id": "sa_mission_woman1",
+   "region": "sa",
+   "cat": "mission",
+   "voice": "woman",
+   "when": "",
+   "ar": "الحق علي يا وليدي، عندي مشكلة",
+   "en": "Help me, my child, I have a problem."
+  },
+  {
+   "id": "sa_mission_woman2",
+   "region": "sa",
+   "cat": "mission",
+   "voice": "woman",
+   "when": "",
+   "ar": "الله جابك بوقتك",
+   "en": "God sent you just in time."
+  },
+  {
+   "id": "sa_mission_woman3",
+   "region": "sa",
+   "cat": "mission",
+   "voice": "woman",
+   "when": "",
+   "ar": "تعال، أبي أقول لك شي",
+   "en": "Come, I want to tell you something."
+  },
+  {
+   "id": "sa_mission_youth1",
+   "region": "sa",
+   "cat": "mission",
+   "voice": "youth",
+   "when": "",
+   "ar": "شف، فيه شي غريب لازم تشوفه",
+   "en": "Look, there is something strange you must see."
+  },
+  {
+   "id": "sa_mission_youth2",
+   "region": "sa",
+   "cat": "mission",
+   "voice": "youth",
+   "when": "",
+   "ar": "تعال بسرعة، أبيك ضروري",
+   "en": "Come quickly, I really need you."
+  },
+  {
+   "id": "sa_mission_youth3",
+   "region": "sa",
+   "cat": "mission",
+   "voice": "youth",
+   "when": "",
+   "ar": "تجي تساعدني؟ ما نطول",
+   "en": "Will you help me? It won't take long."
+  },
+  {
+   "id": "sa_worker_man1",
+   "region": "sa",
+   "cat": "worker",
+   "voice": "man",
+   "when": "",
+   "ar": "أبشر، ببدأ الحين",
+   "en": "Right away, chief, I'll start now."
+  },
+  {
+   "id": "sa_worker_man2",
+   "region": "sa",
+   "cat": "worker",
+   "voice": "man",
+   "when": "",
+   "ar": "الشغل ماشي تمام، لا تشيل هم",
+   "en": "Work is going well, don't worry."
+  },
+  {
+   "id": "sa_worker_man3",
+   "region": "sa",
+   "cat": "worker",
+   "voice": "man",
+   "when": "",
+   "ar": "خلصت اللي عندي، تامر بشي ثاني؟",
+   "en": "I finished my part, anything else?"
+  },
+  {
+   "id": "sa_worker_youth1",
+   "region": "sa",
+   "cat": "worker",
+   "voice": "youth",
+   "when": "",
+   "ar": "أنا جاهز، من وين أبدأ؟",
+   "en": "I'm ready, where do I start?"
+  },
+  {
+   "id": "sa_worker_youth2",
+   "region": "sa",
+   "cat": "worker",
+   "voice": "youth",
+   "when": "",
+   "ar": "خلصت، تعال شف بنفسك",
+   "en": "Finished! Come and see for yourself."
+  },
+  {
+   "id": "sa_worker_youth3",
+   "region": "sa",
+   "cat": "worker",
+   "voice": "youth",
+   "when": "",
+   "ar": "تعبت شوي، بس الشغل زين",
+   "en": "A bit tired, but the work is good."
+  },
+  {
+   "id": "sa_rain_elder1",
+   "region": "sa",
+   "cat": "rain",
+   "voice": "elder",
+   "when": "",
+   "ar": "هذا مطر خير يا ولدي، خل الزرع يشرب",
+   "en": "This rain is a blessing, my child, let the crops drink."
+  },
+  {
+   "id": "sa_rain_man1",
+   "region": "sa",
+   "cat": "rain",
+   "voice": "man",
+   "when": "",
+   "ar": "السما تمطر، لم الأغراض قبل تتبلل",
+   "en": "It's raining, gather the things before they get wet."
+  },
+  {
+   "id": "sa_rain_woman1",
+   "region": "sa",
+   "cat": "rain",
+   "voice": "woman",
+   "when": "",
+   "ar": "ادخل بسرعة، لا يجيك برد",
+   "en": "Come inside, quick, you'll catch a cold."
+  },
+  {
+   "id": "sa_rain_youth1",
+   "region": "sa",
+   "cat": "rain",
+   "voice": "youth",
+   "when": "",
+   "ar": "مطر! يا زين ريحة الأرض",
+   "en": "Rain! I love the smell of the ground."
+  },
+  {
+   "id": "sa_heat_elder1",
+   "region": "sa",
+   "cat": "heat",
+   "voice": "elder",
+   "when": "",
+   "ar": "الحر شديد اليوم، اسق زرعك بدري",
+   "en": "The heat is hard today, water your crops early."
+  },
+  {
+   "id": "sa_heat_man1",
+   "region": "sa",
+   "cat": "heat",
+   "voice": "man",
+   "when": "",
+   "ar": "الجو نار اليوم، اشرب موية واجد",
+   "en": "It's burning today, drink plenty of water."
+  },
+  {
+   "id": "sa_heat_woman1",
+   "region": "sa",
+   "cat": "heat",
+   "voice": "woman",
+   "when": "",
+   "ar": "اقعد بالظل شوي، الشمس حارة",
+   "en": "Sit in the shade a little, the sun is hot."
+  },
+  {
+   "id": "sa_heat_youth1",
+   "region": "sa",
+   "cat": "heat",
+   "voice": "youth",
+   "when": "",
+   "ar": "الجو حر مرة، أبي لبن بارد",
+   "en": "So hot! I want some cold laban."
+  },
+  {
+   "id": "sa_storm_elder1",
+   "region": "sa",
+   "cat": "storm",
+   "voice": "elder",
+   "when": "",
+   "ar": "العجاج جاي، سكر البيت المحمي",
+   "en": "The wind is full of dust, close the greenhouse."
+  },
+  {
+   "id": "sa_storm_man1",
+   "region": "sa",
+   "cat": "storm",
+   "voice": "man",
+   "when": "",
+   "ar": "فيه غبار جاي، ادخل داخل بسرعة",
+   "en": "A dust storm is coming, get inside, quick."
+  },
+  {
+   "id": "sa_clear_man1",
+   "region": "sa",
+   "cat": "clear",
+   "voice": "man",
+   "when": "",
+   "ar": "الجو زين اليوم، يوم شغل",
+   "en": "Lovely weather today, a proper working day."
+  },
+  {
+   "id": "sa_clear_woman1",
+   "region": "sa",
+   "cat": "clear",
+   "voice": "woman",
+   "when": "",
+   "ar": "طلعت الشمس، الحمد لله",
+   "en": "The sun is out, thank God."
+  },
+  {
+   "id": "sa_bump_man1",
+   "region": "sa",
+   "cat": "bump",
+   "voice": "man",
+   "when": "",
+   "ar": "انتبه يا أخوي! شف قدامك!",
+   "en": "Watch out! Look where you're going!"
+  },
+  {
+   "id": "sa_bump_elder1",
+   "region": "sa",
+   "cat": "bump",
+   "voice": "elder",
+   "when": "",
+   "ar": "شوي شوي يا ولدي، أنا شايب",
+   "en": "Easy, my child, I'm an old man."
+  },
+  {
+   "id": "sa_bump_woman1",
+   "region": "sa",
+   "cat": "bump",
+   "voice": "woman",
+   "when": "",
+   "ar": "يا ويلي! على هونك!",
+   "en": "Oh dear! Slow down!"
+  },
+  {
+   "id": "sa_bump_youth1",
+   "region": "sa",
+   "cat": "bump",
+   "voice": "youth",
+   "when": "",
+   "ar": "وش ذا؟ انتبه!",
+   "en": "What was that? Be careful!"
+  }
+ ]
+}

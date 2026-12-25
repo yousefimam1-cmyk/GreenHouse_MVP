@@ -35,10 +35,11 @@ public class ItemCard
         irt.anchorMin = irt.anchorMax = new Vector2(0.5f, 0.2f); irt.pivot = new Vector2(0.5f, 0f); irt.anchoredPosition = Vector2.zero;   // stands on the field strip
 
         float textTop = 1f - ArtShare;
-        c.title = Line(c.root, "Title", UiTheme.Body, UiTheme.Text, textTop - 0.24f, textTop - 0.01f);
+        c.title = Line(c.root, "Title", UiTheme.Body, UiTheme.Text, textTop - 0.22f, textTop - 0.01f);
         c.title.textWrappingMode = TextWrappingModes.Normal;   // a long name takes two lines
-        c.line = Line(c.root, "Line", UiTheme.Small, UiTheme.TextDim, textTop - 0.38f, textTop - 0.24f);
-        c.price = Line(c.root, "Price", UiTheme.Lead, UiTheme.Accent, 0.02f, textTop - 0.36f);
+        c.line = Line(c.root, "Line", UiTheme.Small, UiTheme.TextDim, textTop - 0.39f, textTop - 0.22f);
+        c.line.textWrappingMode = TextWrappingModes.Normal;
+        c.price = Line(c.root, "Price", UiTheme.Lead, UiTheme.Accent, 0.01f, textTop - 0.39f);
         return c;
     }
 
@@ -96,6 +97,9 @@ public class ItemCard
         { "wool", "shop_wool" }, { "laban", "milk" }, { "camel_milk", "milk" }, { "goat_milk", "milk" }, { "cheese", "shop_cheese" }, { "flour", "shop_flour" }, { "juice", "shop_juice" },
         { "honey", "shop_honey" }, { "packed_dates", "shop_crate" }, { "olives", "shop_olive" }, { "pomegranate", "shop_pomegranate" }, { "grapes", "shop_grape" }, { "lemons", "shop_lemon" },
         { "olive_oil", "shop_oil" }, { "tomato_paste", "shop_can" }, { "truffles", "shop_truffle" }, { "khuzama", "shop_lavender" }, { "khobeza", "mazraa_leaf" },
+        { "straw", "shop_straw" }, { "silage", "shop_feed" }, { "cotton_lint", "crop_cotton" }, { "white_rice", "crop_rice" }, { "rose", "shop_rose" }, { "jasmine", "shop_rose" }, { "ful", "shop_bowl" }, { "garlic", "crop_onion" }, { "okra", "crop_generic" },
+        // crafting (Resources/Data/Crafting/items.json)
+        { "palm_trunk", "shop_log" }, { "palm_fibre", "shop_rope" }, { "palm_frond", "mazraa_leaf" }, { "wood", "shop_log" }, { "reed", "shop_straw" }, { "stone", "shop_stone" }, { "clay", "shop_compost" }, { "sand", "shop_compost" }, { "gypsum", "shop_sack_ca" }, { "salt", "shop_sack_s" }, { "iron_scrap", "shop_ingot" }, { "copper_scrap", "shop_ingot" }, { "herbs", "shop_neem" }, { "rice_sack", "shop_flour" }, { "beans", "shop_jar" }, { "coffee_beans", "shop_jar" }, { "tea_leaves", "shop_neem" }, { "spices", "shop_jar" }, { "rope", "shop_rope" }, { "wood_plank", "shop_plank" }, { "iron", "shop_ingot" }, { "copper", "shop_ingot" }, { "charcoal", "shop_stone" }, { "yarn", "shop_wool" }, { "glass", "shop_jar" }, { "lime", "shop_sack_lime" }, { "mud_brick", "shop_brick" }, { "fired_brick", "shop_brick" }, { "gravel", "shop_stone" }, { "mat", "shop_straw" }, { "basket", "shop_basket" }, { "clay_jar", "shop_jar" }, { "cloth", "shop_cloth" }, { "lantern", "shop_lantern" }, { "coffee_pot", "shop_coffee_pot" }, { "date_syrup", "shop_honey" }, { "bread", "shop_bread" }, { "ful_medames", "shop_bowl" }, { "kabsa", "shop_bowl" }, { "fish_rice", "shop_bowl" }, { "greens_stew", "shop_bowl" }, { "truffle_rice", "shop_bowl" }, { "stuffed_dates", "crop_dates" }, { "coffee", "shop_cup" }, { "tea", "shop_cup" }, { "lavender_tea", "shop_cup" }, { "herb_tea", "shop_cup" }, { "salted_laban", "milk" }, { "cool_date_drink", "shop_juice" }, { "axe_1", "shop_axe" }, { "axe_2", "shop_axe" }, { "axe_3", "shop_axe" }, { "pick_1", "shop_pick" }, { "pick_2", "shop_pick" }, { "pick_3", "shop_pick" }, { "sickle_1", "shop_sickle" }, { "sickle_2", "shop_sickle" }, { "sickle_3", "shop_sickle" }, { "shovel_1", "shop_shovel" }, { "shovel_2", "shop_shovel" }, { "shovel_3", "shop_shovel" }, { "bucket_1", "shop_bucket" }, { "rod_1", "shop_rod" }, { "bucket_2", "shop_bucket" }, { "rod_2", "shop_rod" },
     };
 
     /// <summary>Kit icon for a shop / storage id (animal_cow, crop_wheat, ...), with a generic fallback.</summary>
@@ -103,6 +107,8 @@ public class ItemCard
     {
         if (string.IsNullOrEmpty(id)) return "coins";
         if (Icons.TryGetValue(id, out string own)) return own;
+        if (id.StartsWith("craft_") || id.StartsWith("pantry_") || id.StartsWith("lease_")) { string part = IconFor(id.Substring(id.IndexOf('_') + 1)); if (part != "star") return part; }
+        if (id == "water") return "water";
         if (id == "capacity") return "vehicle_pickup";
         if (id == "growth") return "season";
         if (id == "eggs") return "egg";
@@ -116,8 +122,11 @@ public class ItemCard
         if (id.StartsWith("seed_")) { string c = "crop_" + id.Substring(5); return UiKit.HasIcon(c) ? c : "seed_bag"; }
         foreach (string prefix in new[] { "animal_", "crop_", "vehicle_", "implement_", "" })
             if (UiKit.HasIcon(prefix + id)) return prefix + id;
+        if (id.StartsWith("sapling_")) return id.StartsWith("sapling_palm") ? "crop_dates" : IconFor("sapling_lemon");
         switch (id)
         {
+            case "buffalo": return "animal_cow";
+            case "donkey": return UiKit.HasIcon("animal_horse") ? "animal_horse" : "animal_goat";
             case "proc_gin": return "crop_cotton";
             case "proc_rice": return "crop_rice";
             case "pantry_rice_sack": return "shop_flour";

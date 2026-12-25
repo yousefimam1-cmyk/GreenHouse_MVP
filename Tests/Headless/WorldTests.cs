@@ -129,12 +129,12 @@ static class WorldTests
         var truck = FarmTruck.Instance;
         truck.transform.position = w.OnGround(L.Poi("town").pos, 0.6f);
         truck.Interact();
-        truck.Cargo.Clear(); truck.Cargo["wheat"] = 200f;
+        truck.Cargo.Clear(); truck.Cargo["wheat"] = 1600f;
         T.SetProp(truck, "Speed", 0f);
         int m1 = eco.Money;
         FakeEngine.Run(1f);
         T.Check("Selling: the truck sells at the town pad it is parked on", truck.Cargo.Count == 0 && eco.Money > m1, eco.Money - m1 + "");
-        T.Check("Missions: 150 kg sold in town completes 'Sell in town'", mm.Current?.id == "w_dealer", mm.Current?.id);
+        T.Check("Missions: 1,500 kg sold in town completes 'Sell in town'", mm.Current?.id == "w_dealer", mm.Current?.id);
         // workshop and fuel
         truck.transform.position = w.OnGround(L.Poi("dealer").pos, 0.6f);
         FakeEngine.Run(0.5f);
@@ -151,7 +151,7 @@ static class WorldTests
         var parcel = L.Parcels[0];
         var ff = FarmFields.Instance;
         int plots0 = ff.Fields.Count;
-        eco.AddMoney(20000);
+        eco.AddMoney(200000);
         int m3 = eco.Money;
         var sign = UnityEngine.Object.FindObjectsByType<WorldLandSign>(FindObjectsSortMode.None).First(s => s.Parcel == parcel);
         T.Check("Land: for-sale sign with price", sign.InteractionPrompt.Contains(parcel.price.ToString("N0")), sign.InteractionPrompt);
@@ -181,7 +181,7 @@ static class WorldTests
         player.position = home;
         mini.SetFull(true);
         FakeEngine.Run(0.6f);
-        T.Check("Map: the full map frames the whole world with the places list", mini.FullRange > 900f && map.PanelVisible && map.ListText.Contains("Town market") && map.ListText.Contains("Farmland for sale"), mini.FullRange + "");
+        T.Check("Map: the full map frames the whole world with the places list", mini.FullRange > 900f && map.PanelVisible && map.ListText != "" && map.Entries.Any(e => e.nameEn == "Town market") && map.Entries.Any(e => e.nameEn == "Farmland for sale"), mini.FullRange + "");
         var town = L.Poi("town");
         float k = mini.fullSize * 0.5f / mini.FullRange;
         Vector2 px = new Vector2((town.pos.x - mini.Center.x) * k + 3f, (town.pos.z - mini.Center.z) * k - 2f);
@@ -252,7 +252,7 @@ static class WorldTests
         T.Check("Town: mosque, fuel station, dealership, animal market, bank, cafe, seed shop, general store", new[] { WorldTown.Use.Mosque, WorldTown.Use.Fuel, WorldTown.Use.Dealer, WorldTown.Use.AnimalMarket, WorldTown.Use.Bank, WorldTown.Use.Cafe, WorldTown.Use.SeedShop, WorldTown.Use.GeneralStore }.All(u => tn.plan.lots.Any(l => l.use == u)));
         T.Check("Town: working shops (Seeds, Supplies, Animals, Vehicles, Cafe, Bank)", new[] { "Seeds", "Supplies", "Animals", "Vehicles", "Cafe" }.All(c => tn.shops.OfType<TownShop>().Any(x => x.category == c)) && tn.shops.Any(x => x is BankSign)
             && tn.shops.All(x => x.gameObject.layer == 7));
-        T.Check("Town: shop signs in English and Arabic", tn.plan.signs.Count >= 10 && tn.plan.signs.All(x => !string.IsNullOrEmpty(x.en) && !string.IsNullOrEmpty(x.ar)) && tn.plan.signs.All(x => Loc.HasTranslation(x.en)),
+        T.Check("Town: shop signs in English and Arabic", tn.plan.signs.Count >= 6 && tn.plan.lots.Count(x => SponsorSlots.On(x.slot)) >= 8 && tn.plan.signs.All(x => !string.IsNullOrEmpty(x.en) && !string.IsNullOrEmpty(x.ar)) && tn.plan.signs.All(x => Loc.HasTranslation(x.en)),
             string.Join(",", tn.plan.signs.Where(x => !Loc.HasTranslation(x.en)).Select(x => x.en)));
         T.Check("Town: people on the sidewalks, cars on the streets, trees", tn.walkers.Count >= 10 && tn.cars.Count >= 4 && tn.trees >= 20 && tn.parked >= 4, $"walkers {tn.walkers.Count} cars {tn.cars.Count} trees {tn.trees} parked {tn.parked}");
         {
