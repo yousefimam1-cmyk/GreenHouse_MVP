@@ -15,6 +15,11 @@ public partial class SladePlaytest
         return s / 192f * 255f;
     }
 
+    private static void CloudsActive(bool on)
+    {
+        var h = HdrpLook.Instance; if (h == null || h.Environment == null) return;
+        VolumetricClouds c; if (h.Environment.sharedProfile.TryGet<VolumetricClouds>(out c)) c.active = on;
+    }
     private bool cycleWalk, mapBefore;
     /// <summary>Pictures right after a pause in drawing (that is when the black ones came), with parts switched off in turn.</summary>
     private IEnumerator FxBlackBody()
@@ -33,7 +38,7 @@ public partial class SladePlaytest
             foreach (Transform c in fx.transform) if (c.name == "Mazraa Effects") c.gameObject.SetActive(k != 2);
             fx.enabled = k != 2; FarmFx.Instance.enabled = k != 2; foreach (var w in water) if (w != null) w.enabled = k != 2;
             var mini = Minimap.Instance; if (mini != null) { mini.enabled = k != 3; if (k == 3 && mini.MapCamera != null) mini.MapCamera.enabled = false; }
-            if (HdrpLook.Instance != null && HdrpLook.Instance.Environment != null && HdrpLook.Instance.Environment.sharedProfile.TryGet<VolumetricClouds>(out var cl)) cl.active = k != 4;
+            CloudsActive(k != 4);
             Vector3 look = Body.position + Quaternion.Euler(0f, (cycle * 37f + shift), 0f) * new Vector3(0f, 1.2f, 12f); yield return Aim(() => look, 3f, 20); yield return Frames(20);
             Pace(1f / 60f, 1);
             Hold(Key.W, cycleWalk);   // half of the cycles walk: footstep dust, bobbing camera

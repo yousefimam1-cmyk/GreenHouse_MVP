@@ -53,6 +53,7 @@ Shader "Mazraa/Particle"
                 V2F o;
                 o.rws = TransformObjectToWorld(v.pos);
                 o.cs = TransformWorldToHClip(o.rws);
+                if (_Twinkle > 0.0) o.cs.z = o.cs.w * 1e-6;   // stars: behind everything, whatever the camera's far plane is
                 o.uv = v.uv;
                 o.color = v.color * _BaseColor;
                 return o;

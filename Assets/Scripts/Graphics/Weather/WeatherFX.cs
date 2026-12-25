@@ -97,6 +97,7 @@ public class WeatherFX : MonoBehaviour
         Vector3 eye = cam.transform.position;
         CheckCamera(cam);
         if (warm > 0) Warm(cam, eye);
+        Overcast();
         Survive(eye, storm, dt);
         Bolt.Step(Model.Rain, dt, ref thunderSeed);
         if (Bolt.Rumble) Thunder?.Invoke(Mathf.Lerp(0.8f, 0.25f, (Bolt.Km - 2f) / 6f), Bolt.Bearing);
@@ -107,6 +108,23 @@ public class WeatherFX : MonoBehaviour
         Sky(cam, eye);
         saveTimer -= dt;
         if (saveTimer <= 0f) { saveTimer = 15f; Save(false); }
+    }
+
+    private UnityEngine.Rendering.HighDefinition.VolumetricClouds clouds;
+    private float clearShape, clearDensity, cover = -1f;
+    /// <summary>Rain needs a closed grey sky: the clouds grow together while it starts, in 20 small steps (every change redraws the sky).</summary>
+    private void Overcast()
+    {
+        var h = HdrpLook.Instance; if (h == null || h.Environment == null || h.Environment.sharedProfile == null) return;
+        if (clouds == null)
+        {
+            if (!h.Environment.sharedProfile.TryGet(out clouds)) return;
+            clearShape = clouds.shapeFactor.value; clearDensity = clouds.densityMultiplier.value; cover = -1f;
+        }
+        float k = Mathf.Round(Model.Rain * 20f) / 20f; if (k == cover) return;
+        if (cover < 0f && k <= 0f) { cover = 0f; return; }
+        cover = k;
+        clouds.shapeFactor.Override(Mathf.Lerp(clearShape, 0.5f, k)); clouds.densityMultiplier.Override(Mathf.Lerp(clearDensity, 0.4f, k));
     }
 
     private int warm = 6;
@@ -225,7 +243,7 @@ public class WeatherFX : MonoBehaviour
         n = FxRandom.Count(Model.Mist * MazraaFx.Budget(FxKind.Mist) / MazraaFx.Life(FxKind.Mist) * dt);
         for (int k = 0; k < n; k++)
             if (WaterLook.ShoreNear(eye, 110f, out var w))
-                MazraaFx.Emit(FxKind.Mist, w + new Vector3(FxRandom.Range(-4f, 4f), 0.7f + FxRandom.Value, FxRandom.Range(-4f, 4f)), wind * 0.25f, new Color(0.95f, 0.97f, 1f, 0.2f), 0.7f + 0.8f * FxRandom.Value);
+                MazraaFx.Emit(FxKind.Mist, w + new Vector3(FxRandom.Range(-4f, 4f), 0.7f + FxRandom.Value, FxRandom.Range(-4f, 4f)), wind * 0.25f, new Color(0.95f, 0.97f, 1f, 0.5f), 0.7f + 0.8f * FxRandom.Value);
         n = FxRandom.Count(Model.Motes * MazraaFx.Budget(FxKind.Mote) / MazraaFx.Life(FxKind.Mote) * dt);
         for (int k = 0; k < n; k++)
             MazraaFx.Emit(FxKind.Mote, Around(eye, 1f, 13f) + Vector3.up * FxRandom.Range(-1.4f, 3f), wind * 0.12f, new Color(1f, 0.93f, 0.72f, 0.55f), 0.6f + FxRandom.Value);

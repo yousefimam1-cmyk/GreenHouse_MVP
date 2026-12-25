@@ -69,7 +69,13 @@ namespace UnityEngine.Rendering
         {
             var c = System.Activator.CreateInstance<T>();
             foreach (var f in typeof(T).GetFields()) if (f.FieldType.IsGenericType) f.SetValue(c, System.Activator.CreateInstance(f.FieldType));
-            return c;
+            parts.Add(c); return c;
+        }
+        private readonly System.Collections.Generic.List<VolumeComponent> parts = new System.Collections.Generic.List<VolumeComponent>();
+        public bool TryGet<T>(out T found) where T : VolumeComponent
+        {
+            foreach (var c in parts) if (c is T) { found = (T)c; return true; }
+            found = null; return false;
         }
     }
     public class Volume : MonoBehaviour { public bool isGlobal; public float priority, weight; public VolumeProfile sharedProfile; }

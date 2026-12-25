@@ -85,7 +85,7 @@ public class FxSource : MonoBehaviour
             var go = new GameObject("Fire light"); go.transform.SetParent(transform, false); go.transform.localPosition = offset + Vector3.up * 0.5f * size;
             lamp = go.AddComponent<Light>();
             lamp.type = LightType.Point; lamp.range = 9f * size; lamp.color = new Color(1f, 0.58f, 0.26f); lamp.shadows = LightShadows.None;
-            Rp.LegacyLight(lamp, 1.6f * size); lampBase = lamp.intensity;
+            Rp.LegacyLight(lamp, 0.4f * size); lampBase = lamp.intensity;
         }
         if (lamp == null) return;
         if (lamp.enabled != on) lamp.enabled = on;
