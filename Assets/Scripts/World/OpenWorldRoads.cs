@@ -48,7 +48,10 @@ public partial class OpenWorld
         {
             if (s.road == self) continue; var o = Layout.Roads[s.road];
             if (o.name == me.name && o.highway == me.highway || asphaltOnly && !o.asphalt || Outranks(s.road, self) != bigger) continue;
-            best = Mathf.Min(best, WorldShape.Seg(q, s.a, s.b, out _) - o.width * 0.5f);
+            float d = WorldShape.Seg(q, s.a, s.b, out float t) - o.width * 0.5f;
+            // the far side of this road is not touched by a smaller one that ends on its middle
+            if (!bigger && (t <= 0f && Flat(o.path[0] - s.a).sqrMagnitude < 0.01f || t >= 1f && Flat(o.path[o.path.Count - 1] - s.b).sqrMagnitude < 0.01f)) continue;
+            best = Mathf.Min(best, d);
         }
         return best;
     }

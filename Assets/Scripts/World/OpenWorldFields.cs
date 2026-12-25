@@ -70,65 +70,80 @@ public partial class OpenWorld
             }
     }
 
-    // One block: 16 strips, each a carpet of 5 x 5 m cells left out where something else is.
+    /// <summary>May a field crop of the quilt stand here?</summary>
+    public bool CropGround(Vector3 q) => Layout.InWorld(q, -30f) && !Layout.InCore(q, 12f) && Shape.CanalDistance(q.x, q.z) > 28.5f && Shape.Built(q.x, q.z) < 0.12f && !InOrchard(q);
+
+    // One block: 16 strips, each a carpet of 5 x 5 m cells, cut cleanly where a road, a yard or water is.
     private IEnumerator QuiltBlock(Transform parent, int bu, int bv, Vector3 c)
     {
         const int A = 4, B = 16; const float inset = 0.8f;
         bool turned = WorldShape.Turned(bu, bv); float y0 = BaseY;
-        var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
-        var p = new Vector3[A + 1, B + 1]; var g = new float[A + 1, B + 1]; var ok = new bool[A + 1, B + 1]; var cell = new bool[A, B];
+        var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>(); var ok = new bool[A + 1, B + 1];
+        var poly = new List<Vector2>(); var cut = new List<bool>();
         for (int s = 0; s < 16; s++)
         {
             float a0 = (s % 8) * 20f, b0 = (s / 8) * 80f;
-            System.Func<float, float, Vector3> at = (a, b) => turned ? WorldShape.FromQuilt(bu * Block + b0 + b, bv * Block + a0 + a) : WorldShape.FromQuilt(bu * Block + a0 + a, bv * Block + b0 + b);
-            Vector3 mid = at(10f, 40f); float edge; int crop = Shape.FieldAt(mid.x, mid.z, out edge); float h = CropHeight(crop) * 0.72f;
+            // strip coordinates: x = 0..1 across, y = 0..1 along
+            System.Func<Vector2, Vector3> at = q => { float a = Mathf.Lerp(inset, 20f - inset, q.x), b = Mathf.Lerp(inset, 80f - inset, q.y); return turned ? WorldShape.FromQuilt(bu * Block + b0 + b, bv * Block + a0 + a) : WorldShape.FromQuilt(bu * Block + a0 + a, bv * Block + b0 + b); };
+            Vector3 mid = at(new Vector2(0.5f, 0.5f)); float edge; int crop = Shape.FieldAt(mid.x, mid.z, out edge); float h = CropHeight(crop) * 0.72f;
             if (h <= 0f) continue;
             bool any = false;
-            for (int i = 0; i <= A; i++)
-                for (int k = 0; k <= B; k++)
-                {
-                    Vector3 q = at(Mathf.Lerp(inset, 20f - inset, i / (float)A), Mathf.Lerp(inset, 80f - inset, k / (float)B));
-                    ok[i, k] = Layout.InWorld(q, -30f) && !Layout.InCore(q, 12f) && Shape.CanalDistance(q.x, q.z) > 28.5f && Shape.Built(q.x, q.z) < 0.12f && !InOrchard(q);
-                    if (ok[i, k]) { g[i, k] = TerrainY(q); any = true; }
-                    p[i, k] = q;
-                }
+            for (int i = 0; i <= A; i++) for (int k = 0; k <= B; k++) if (ok[i, k] = CropGround(at(new Vector2(i / (float)A, k / (float)B)))) any = true;
             if (!any) { yield return null; continue; }
             int column = crop == WorldShape.Wheat && (greenWheat || !WorldShape.Early(mid.x, mid.z)) ? WorldShape.Rice : crop;   // wheat turns gold strip by strip in spring
             float u0 = column / 8f + 0.004f, uw = 0.117f, wave = mid.x * 0.13f + mid.z * 0.07f;
-            for (int i = 0; i < A; i++) for (int k = 0; k < B; k++) cell[i, k] = ok[i, k] && ok[i + 1, k] && ok[i, k + 1] && ok[i + 1, k + 1];
-            System.Func<int, int, bool, int> put = (i, k, top) =>
+            System.Func<Vector2, bool, int> put = (q, top) =>
             {
-                Vector3 q = p[i, k]; q.y = g[i, k] + (top ? h * (0.88f + 0.24f * Mathf.PerlinNoise(q.x * 0.21f, q.z * 0.21f)) : -0.1f);
-                v.Add(new Vector3(q.x - c.x, q.y - y0, q.z - c.z)); uv.Add(new Vector2(u0 + uw * i / A, k * 0.41f + wave + (top ? 0f : 0.12f))); return v.Count - 1;
+                Vector3 w = at(q); w.y = TerrainY(w) + (top ? h * (0.88f + 0.24f * Mathf.PerlinNoise(w.x * 0.21f, w.z * 0.21f)) : -0.1f);
+                v.Add(new Vector3(w.x - c.x, w.y - y0, w.z - c.z)); uv.Add(new Vector2(u0 + uw * q.x, q.y * B * 0.41f + wave + (top ? 0f : 0.12f))); return v.Count - 1;
             };
             for (int i = 0; i < A; i++)
+            {
                 for (int k = 0; k < B; k++)
                 {
-                    if (!cell[i, k]) continue;
-                    Tri2(v, t, put(i, k, true), put(i, k + 1, true), put(i + 1, k + 1, true), put(i + 1, k, true), Vector3.up);
-                    if (i == 0 || !cell[i - 1, k]) Side(v, t, put, i, k, i, k + 1, p[i, k] - p[i + 1, k]);
-                    if (i == A - 1 || !cell[i + 1, k]) Side(v, t, put, i + 1, k, i + 1, k + 1, p[i + 1, k] - p[i, k]);
-                    if (k == 0 || !cell[i, k - 1]) Side(v, t, put, i, k, i + 1, k, p[i, k] - p[i, k + 1]);
-                    if (k == B - 1 || !cell[i, k + 1]) Side(v, t, put, i, k + 1, i + 1, k + 1, p[i, k + 1] - p[i, k]);
+                    int n = (ok[i, k] ? 1 : 0) + (ok[i, k + 1] ? 1 : 0) + (ok[i + 1, k + 1] ? 1 : 0) + (ok[i + 1, k] ? 1 : 0);
+                    if (n == 0) continue;
+                    // the cell's outline, cut where the field ends (cut[e] = the side from corner e on needs a wall)
+                    poly.Clear(); cut.Clear();
+                    for (int e = 0; e < 4; e++)
+                    {
+                        int i0 = i + (e >= 2 ? 1 : 0), k0 = k + (e == 1 || e == 2 ? 1 : 0), i1 = i + (e == 1 || e == 2 ? 1 : 0), k1 = k + (e < 2 ? 1 : 0);
+                        Vector2 p0 = new Vector2(i0 / (float)A, k0 / (float)B), p1 = new Vector2(i1 / (float)A, k1 / (float)B);
+                        bool rim = e == 0 && i == 0 || e == 1 && k == B - 1 || e == 2 && i == A - 1 || e == 3 && k == 0;
+                        if (ok[i0, k0]) { poly.Add(p0); cut.Add(rim); }
+                        if (ok[i0, k0] != ok[i1, k1])
+                        {
+                            Vector2 yes = ok[i0, k0] ? p0 : p1, no = ok[i0, k0] ? p1 : p0;
+                            for (int r = 0; r < 6; r++) { Vector2 m = (yes + no) * 0.5f; if (CropGround(at(m))) yes = m; else no = m; }
+                            poly.Add(yes); cut.Add(ok[i0, k0] || rim);
+                        }
+                    }
+                    if (poly.Count < 3) continue;
+                    int first = v.Count; foreach (var q in poly) put(q, true);
+                    for (int e = 2; e < poly.Count; e++) Tri(v, t, first, first + e - 1, first + e, Vector3.up);
+                    Vector2 centre = Vector2.zero; foreach (var q in poly) centre += q * (1f / poly.Count);
+                    for (int e = 0; e < poly.Count; e++)
+                    {
+                        if (!cut[e]) continue; Vector2 q0 = poly[e], q1 = poly[(e + 1) % poly.Count];
+                        Vector3 outward = at((q0 + q1) * 0.5f) - at(centre); int w = put(q0, false); put(q0, true); put(q1, true); put(q1, false);
+                        Tri(v, t, w, w + 1, w + 2, outward); Tri(v, t, w, w + 2, w + 3, outward);
+                    }
                 }
-            yield return null;
+                yield return null;
+            }
         }
         if (t.Count == 0) yield break;
         var mesh = ProcMesh.Finish("Quilt", v, t); mesh.SetUVs(0, uv);
         var go = new GameObject("Crops"); go.transform.SetParent(parent, false); go.transform.position = new Vector3(c.x, y0, c.z);
-        go.AddComponent<MeshFilter>().sharedMesh = mesh; var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = quiltMat;
-        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        go.AddComponent<MeshFilter>().sharedMesh = mesh; var r2 = go.AddComponent<MeshRenderer>(); r2.sharedMaterial = quiltMat;
+        r2.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         go.AddComponent<MeshOwner>().mesh = mesh;
     }
 
-    private static void Side(List<Vector3> v, List<int> t, System.Func<int, int, bool, int> put, int i0, int k0, int i1, int k1, Vector3 outward) =>
-        Tri2(v, t, put(i0, k0, false), put(i0, k0, true), put(i1, k1, true), put(i1, k1, false), outward);
-
-    // A quad facing the given way.
-    private static void Tri2(List<Vector3> v, List<int> t, int a, int b, int c, int d, Vector3 facing)
+    // A triangle facing the given way.
+    private static void Tri(List<Vector3> v, List<int> t, int a, int b, int c, Vector3 facing)
     {
-        if (Vector3.Dot(Vector3.Cross(v[b] - v[a], v[c] - v[a]), facing) < 0f) { int s = b; b = d; d = s; }
-        t.Add(a); t.Add(b); t.Add(c); t.Add(a); t.Add(c); t.Add(d);
+        bool turn = Vector3.Dot(Vector3.Cross(v[b] - v[a], v[c] - v[a]), facing) < 0f; t.Add(a); t.Add(turn ? c : b); t.Add(turn ? b : c);
     }
 
     // Eight columns, one per crop: 18 m of strip across (its rows), 12 m along, repeating.

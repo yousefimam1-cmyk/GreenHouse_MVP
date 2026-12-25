@@ -471,7 +471,8 @@ public class WorldShape
                 float dx = x - f.a.x, dz = z - f.a.z, cy = Mathf.Cos(f.yaw), sy = Mathf.Sin(f.yaw), hx = dx * cy - dz * sy - 38f, hz = dx * sy + dz * cy - 32f; best = Mathf.Max(best, 1f - Mathf.Clamp01((Mathf.Sqrt(hx * hx + hz * hz) - 24f) / 4f)); continue;
             }
             float d = f.disc ? Mathf.Sqrt((x - f.a.x) * (x - f.a.x) + (z - f.a.z) * (z - f.a.z)) : Seg(p, f.a, f.b, out _);
-            best = Mathf.Max(best, d <= f.flat ? 1f : 1f - Mathf.Clamp01((d - f.flat) / 6f));
+            float flat = f.road && Delta ? f.half + 1.5f : f.flat;   // the Delta farms up to the ditch beside the road
+            best = Mathf.Max(best, d <= flat ? 1f : 1f - Mathf.Clamp01((d - flat) / (f.road && Delta ? 5.4f : 6f)));
         }
         return best;
     }

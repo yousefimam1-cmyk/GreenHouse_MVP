@@ -102,7 +102,7 @@ public class GroundCover : MonoBehaviour
                         else if (R() < 0.22f) put(rnd.Next(4), p, Yaw(R()), Vector3.one * (0.6f + R() * 0.5f));
                         continue;
                     }
-                    if (S.Built(p.x, p.z) > 0.1f || world.InOrchard(p)) continue;
+                    if (!world.CropGround(p)) continue;
                     int crop = S.FieldAt(p.x, p.z, out float edge);
                     if (edge < 0.9f) continue;
                     Quaternion q = Quaternion.LookRotation(row) * Yaw(R() * 0.12f);
