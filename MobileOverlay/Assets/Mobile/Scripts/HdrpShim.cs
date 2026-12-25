@@ -55,7 +55,9 @@ namespace UnityEngine.Rendering.HighDefinition
         public CloudPresets cloudPreset;
         public HdParam<bool> enable = new HdParam<bool>(false);
         public HdParam<float> densityMultiplier = new HdParam<float>(0.4f), shapeFactor = new HdParam<float>(0.9f), erosionFactor = new HdParam<float>(0.8f),
-            shapeScale = new HdParam<float>(5f), erosionScale = new HdParam<float>(107f);
+            shapeScale = new HdParam<float>(5f), erosionScale = new HdParam<float>(107f),
+            sunLightDimmer = new HdParam<float>(1f), ambientLightProbeDimmer = new HdParam<float>(1f), bottomAltitude = new HdParam<float>(1200f), altitudeRange = new HdParam<float>(2000f),
+            densityCurve = new HdParam<float>(0f), erosionCurve = new HdParam<float>(0f), ambientOcclusionCurve = new HdParam<float>(0f);
     }
     [SupportedOnRenderPipeline(typeof(MazraaHdrpOnly))]
     public class Fog : VolumeComponent
@@ -161,6 +163,7 @@ namespace UnityEngine.Rendering.HighDefinition
         public enum AntialiasingMode { None, FastApproximateAntialiasing, TemporalAntialiasing, SubpixelMorphologicalAntiAliasing }
         public enum SMAAQualityLevel { Low, Medium, High }
         public enum ClearColorMode { Sky, Color, None }
+        [NonSerialized] public bool stopNaNs;
         [NonSerialized] public AntialiasingMode antialiasing;
         [NonSerialized] public SMAAQualityLevel SMAAQuality;
         [NonSerialized] public bool allowDynamicResolution, customRenderingSettings, hasPersistentHistory;
