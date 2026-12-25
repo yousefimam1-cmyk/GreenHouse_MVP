@@ -278,6 +278,7 @@ public class FarmFx : MonoBehaviour
             Vector3 p = s.transform.position;
             float range = s.kind == FxSourceKind.Chimney ? SourceRange * 4f : SourceRange;
             bool near = Near(p, eye, range), lit = near && s.Lit(hour);
+            s.Burn(lit, eye);
             s.Glow(lit && dark && Near(p, eye, 45f), calm);
             if (!lit) continue;
             LitSources++;
@@ -288,9 +289,9 @@ public class FarmFx : MonoBehaviour
                 case FxSourceKind.Torch:
                 {
                     float k = s.kind == FxSourceKind.Torch ? 0.45f : 1f; z *= k;
-                    for (int n = FxRandom.Count(20f * k * dt); n > 0; n--) MazraaFx.Emit(FxKind.Fire, p + Disk(0.22f * z), wind * 0.3f + Vector3.up * FxRandom.Range(0.5f, 1.1f) * slow, Color.Lerp(new Color(1f, 0.33f, 0.07f, 0.75f), new Color(1f, 0.62f, 0.2f, 0.75f), FxRandom.Value), z);
-                    for (int n = FxRandom.Count(3f * k * dt); n > 0; n--) MazraaFx.Emit(FxKind.Ember, p + Disk(0.2f * z), wind * 0.6f + Vector3.up * FxRandom.Range(0.7f, 1.4f), new Color(1f, 0.5f, 0.15f, 1f));
-                    for (int n = FxRandom.Count(3.5f * k * dt); n > 0; n--) MazraaFx.Emit(FxKind.Smoke, p + Vector3.up * 0.7f * z, wind + Vector3.up * 0.9f, new Color(0.36f, 0.34f, 0.33f, 0.2f), z);
+                    for (int n = FxRandom.Count(7f * k * dt); n > 0; n--) MazraaFx.Emit(FxKind.Fire, p + Disk(0.2f * z) + Vector3.up * 0.45f * z, wind * 0.3f + Vector3.up * FxRandom.Range(0.5f, 1.1f) * slow, Color.Lerp(new Color(1f, 0.33f, 0.07f, 0.75f), new Color(1f, 0.62f, 0.2f, 0.75f), FxRandom.Value), z);
+                    for (int n = FxRandom.Count(5f * k * dt); n > 0; n--) MazraaFx.Emit(FxKind.Ember, p + Disk(0.2f * z), wind * 0.6f + Vector3.up * FxRandom.Range(0.7f, 1.4f), new Color(1f, 0.5f, 0.15f, 1f));
+                    for (int n = FxRandom.Count(3.5f * k * dt); n > 0; n--) MazraaFx.Emit(FxKind.Smoke, p + Vector3.up * 0.95f * z, wind + Vector3.up * 0.9f, new Color(0.36f, 0.34f, 0.33f, 0.2f), z);
                     break;
                 }
                 case FxSourceKind.OvenSmoke:

@@ -1,0 +1,106 @@
+#if UNITY_5_3_OR_NEWER
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.HighDefinition;
+
+/// <summary>Weather and effects from close by (fx, fx_delta) and the hunt for single black pictures (fx_black).</summary>
+public partial class SladePlaytest
+{
+    private static float Middle(Texture2D t)
+    {
+        float s = 0f; for (int y = 0; y < 12; y++) for (int x = 0; x < 16; x++) { var c = t.GetPixel((int)(t.width * (0.3f + 0.4f * x / 16f)), (int)(t.height * (0.25f + 0.5f * y / 12f))); s += (c.r + c.g + c.b) / 3f; }
+        return s / 192f * 255f;
+    }
+
+    /// <summary>Pictures right after a pause in drawing (that is when the black ones came), with parts switched off in turn.</summary>
+    private IEnumerator FxBlackBody()
+    {
+        var names = new[] { "all effects", "all effects + stop NaN", "no effects", "no water", "no haze" };
+        var black = new int[names.Length]; var white = new int[names.Length]; var seen = new int[names.Length];
+        var cam = Camera.main; var hd = cam.GetComponent<HDAdditionalCameraData>(); var fx = WeatherFX.Instance;
+        var water = new List<Renderer>(); foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)) if (r.sharedMaterial != null && r.sharedMaterial.shader != null && r.sharedMaterial.shader.name == "Mazraa/Water") water.Add(r);
+        Note(water.Count + " water renderers, stop NaN is " + hd.stopNaNs + ", antialiasing " + hd.antialiasing + ", preset " + GraphicsEnhancer.Preset);
+        float t0 = Time.realtimeSinceStartup;
+        for (int cycle = 0; Time.realtimeSinceStartup - t0 < 1150f; cycle++)
+        {
+            int k = cycle % names.Length;
+            Fast(); hd.stopNaNs = k == 1; fx.gameObject.SetActive(true);
+            foreach (Transform c in fx.transform) if (c.name == "Mazraa Effects") c.gameObject.SetActive(k != 2);
+            fx.enabled = k != 2; FarmFx.Instance.enabled = k != 2; foreach (var w in water) if (w != null) w.enabled = k != 2 && k != 3;
+            GameSettings.CalmEffects = k == 4;
+            Vector3 look = Body.position + Quaternion.Euler(0f, cycle * 37f, 0f) * new Vector3(0f, 1.2f, 12f); yield return Aim(() => look, 3f, 20); yield return Frames(20);
+            Pace(1f / 60f, 1);
+            for (int f = 0; f < 9; f++)
+            {
+                yield return new WaitForEndOfFrame();
+                var t = ScreenCapture.CaptureScreenshotAsTexture(); float m = Middle(t); seen[k]++;
+                if (m < 5f || m > 250f)
+                {
+                    if (m < 5f) black[k]++; else white[k]++;
+                    Note((m < 5f ? "BLACK" : "WHITE") + " picture: cycle " + cycle + " (" + names[k] + "), frame " + f + " after the pause, guard " + (HdrpLook.Instance != null ? HdrpLook.Instance.AppliedExposureEV.ToString("F2") : "?") + " EV, haze " + fx.Model.Haze.ToString("F2") + ", motes " + MazraaFx.Live(FxKind.Mote) + ", dust " + MazraaFx.Live(FxKind.Dust));
+                    if (black[k] + white[k] <= 2) System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, "bad_" + k + "_" + cycle + "_" + f + ".jpg"), t.EncodeToJPG(80));
+                }
+                Destroy(t);
+            }
+        }
+        GameSettings.CalmEffects = false; Fast();
+        for (int k = 0; k < names.Length; k++) Note(names[k] + ": " + black[k] + " black, " + white[k] + " white of " + seen[k]);
+    }
+
+    private IEnumerator FxLook(Vector3 from, Vector3 at, string name, float wait = 2f)
+    {
+        Put(from); yield return Frames(4); yield return Aim(() => at, 1.5f, 60); yield return Game(wait); yield return Shot(name, 8);
+    }
+    private void Put(Vector3 p)
+    {
+        var cc = Body.GetComponent<CharacterController>(); if (cc != null) cc.enabled = false;
+        Body.position = Build.OnGround(p, 0.1f); if (cc != null) cc.enabled = true; Physics.SyncTransforms();
+    }
+
+    private IEnumerator FxBody()
+    {
+        var c = WorldClock.Instance; var fx = WeatherFX.Instance; Fast(); Vector3 start = Body.position;
+        // fires at dusk and at night
+        FxSource fire = null; foreach (var s in FxSource.All) if (s != null && s.kind == FxSourceKind.CampFire && (fire == null || (s.Point - start).sqrMagnitude < (fire.Point - start).sqrMagnitude)) fire = s;
+        Need(fire != null, "no camp fire on the farm");
+        c.ApplyRemote(c.Day, 0.52f, Weather.Sunny); yield return Game(2f);
+        yield return FxLook(fire.Point + new Vector3(2.2f, 0f, 1.4f), fire.Point + Vector3.up * 0.4f, "fire_dusk", 4f);
+        Note("fire: burning " + fire.Burning + ", lit sources " + FarmFx.Instance.LitSources + ", flames so far " + MazraaFx.Emitted(FxKind.Fire) + ", embers " + MazraaFx.Emitted(FxKind.Ember)); Expect(fire.Burning, "the camp fire does not burn at 18:30");
+        c.ApplyRemote(c.Day, 0.72f, Weather.Sunny); yield return Game(4f); yield return FxLook(fire.Point + new Vector3(-4.5f, 0f, 3f), fire.Point + Vector3.up * 0.6f, "fire_night", 4f);
+        // stars
+        Vector3 up = Body.position + new Vector3(0f, 14f, 16f); yield return Aim(() => up, 2f, 60); yield return Shot("stars", 8);
+        foreach (Transform t in fx.transform) if (t.name == "Stars")
+        { var r = t.GetComponent<MeshRenderer>(); var mf = t.GetComponent<MeshFilter>(); Note("stars: value " + fx.Model.Stars.ToString("F2") + ", active " + t.gameObject.activeSelf + ", visible " + r.isVisible + ", shader " + r.sharedMaterial.shader.name + ", queue " + r.sharedMaterial.renderQueue + ", shape " + r.sharedMaterial.GetFloat("_Shape") + ", vertices " + mf.sharedMesh.vertexCount + ", colours " + mf.sharedMesh.colors.Length + ", scale " + t.localScale.x + ", far " + Camera.main.farClipPlane); }
+        // rain: soaked ground and puddles
+        c.ApplyRemote(c.Day, 0.3f, Weather.Rain); Put(start); yield return Game(100f); Vector3 low = start + new Vector3(0f, 0f, 6f); yield return Aim(() => low, 2f, 60); yield return Shot("rain_puddles", 8); Note("puddles: " + fx.PuddleCount + ", drops " + MazraaFx.Live(FxKind.Rain) + ", under a roof here: " + WeatherFX.UnderRoof(Camera.main.transform.position));
+        c.ApplyRemote(c.Day, 0.3f, Weather.Sunny); yield return Game(12f); yield return Shot("puddles_after", 8);
+        // storm: wall, inside, what is left
+        string storm = null; foreach (var e in EventDirector.Instance.AllEvents) if (e.type == "haboob") storm = e.id; EventDirector.Instance.StartNow(storm); yield return Film("sandstorm");
+        Vector3 wind = start + new Vector3(0.6f, 0.25f, 0.8f) * 60f; yield return Aim(() => wind, 2f, 60);
+        foreach (float t in new[] { 4f, 10f, 12f, 25f }) { yield return Game(t); yield return Shot("haboob_" + t, 8); Note("storm " + EventDirector.Instance.StormProgress.ToString("F2") + ": dust " + fx.Model.StormDust.ToString("F2") + ", sheltered " + fx.Sheltered + ", hint " + HudLines.Top()); }
+        yield return Until(() => !EventDirector.Instance.Running, 400f, "the storm to end", false); yield return Game(15f); yield return Aim(() => low, 2f, 60); yield return Shot("drifts", 8); Note("drifts: " + fx.DriftCount + ", sand left " + fx.Model.DustLeft.ToString("F2"));
+        // reservoir
+        if (FishingManager.Instance != null && FishingManager.Instance.Pond != null) { Vector3 pond = FishingManager.Instance.Pond.position; yield return FxLook(pond + new Vector3(9f, 0f, 3f), pond, "reservoir"); }
+        // the camp in the red dunes
+        var ow = OpenWorld.Instance; if (ow != null && ow.Places.TryGetValue("red_dunes", out var camp)) { c.ApplyRemote(c.Day, 0.53f, Weather.Sunny); Vector3 f = camp.TransformPoint(WorldPlaces.CampFireSpot); yield return FxLook(f + camp.forward * 5f + camp.right * 2f, f + Vector3.up * 0.7f, "camp_red_dunes", 5f); }
+    }
+
+    private IEnumerator FxDeltaBody()
+    {
+        var c = WorldClock.Instance; Fast(); var ow = OpenWorld.Instance; Need(ow != null && ow.IsBuilt, "no world");
+        foreach (var name in new[] { "canal", "river", "drain" })
+        {
+            Vector3 best = Vector3.zero; Vector3 dir = Vector3.forward; float bd = 1e9f, half = 6f;
+            foreach (var l in ow.Shape.Lines) if (l.def.name == name) for (int i = 1; i + 1 < l.pts.Count; i++) { float d = Flat(l.pts[i], ow.Layout.Center); if (d < bd && d > 90f) { bd = d; best = l.pts[i]; dir = l.pts[i + 1] - l.pts[i]; half = l.def.half + l.def.bank; } }
+            if (bd > 1e8f) { Note("no " + name); continue; }
+            dir.y = 0f; dir.Normalize(); Vector3 side = Vector3.Cross(Vector3.up, dir); Vector3 bank = best + side * (half + 1.5f); Vector3 at = best + dir * 14f; at.y = Build.GroundY(bank) - 1f;
+            c.ApplyRemote(c.Day, 0.25f, Weather.Sunny); yield return FxLook(bank, at, name + "_noon", 3f);
+            if (name == "river") continue;
+            c.ApplyRemote(c.Day, 0.03f, Weather.Sunny); yield return Game(16f); yield return Shot(name + "_dawn_mist", 8); Note(name + ": shore points " + WaterLook.ShorePoints + ", mist " + WeatherFX.Instance.Model.Mist.ToString("F2") + ", live " + MazraaFx.Live(FxKind.Mist));
+            c.ApplyRemote(c.Day, 0.6f, Weather.Sunny); yield return Game(8f); yield return Shot(name + "_fireflies", 8); Note(name + ": fireflies " + MazraaFx.Live(FxKind.Firefly) + ", value " + WeatherFX.Instance.Model.Fireflies.ToString("F2"));
+        }
+    }
+}
+#endif

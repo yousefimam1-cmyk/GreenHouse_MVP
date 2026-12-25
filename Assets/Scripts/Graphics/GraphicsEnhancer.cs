@@ -266,6 +266,7 @@ public class GraphicsEnhancer : MonoBehaviour
             : aa == 1 ? HDAdditionalCameraData.AntialiasingMode.FastApproximateAntialiasing : HDAdditionalCameraData.AntialiasingMode.None;
         data.SMAAQuality = HDAdditionalCameraData.SMAAQualityLevel.High;
         data.allowDynamicResolution = true;
+        data.stopNaNs = true;   // one broken pixel would spread through the bloom and blacken the whole picture for a frame
     }
 
     // ================================================================== Settings > Graphics / Display overrides

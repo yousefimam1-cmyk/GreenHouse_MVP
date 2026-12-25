@@ -1,6 +1,6 @@
 // Soft, lit particles for every small Mazraa effect: vertex colours work (HDRP/Unlit ignores them), they fade where they
 // touch the ground and close to the camera, take the light of the sun and sky (dust does not glow at night) and glow
-// towards the sun. The shape is drawn in the shader (no textures): 0 soft puff, 1 round glow, 2 leaf, 3 chip, 4 streak, 5 ring.
+// towards the sun. The shape is drawn in the shader (no textures): 0 soft puff, 1 round glow, 2 leaf, 3 chip, 4 streak, 5 ring, 6 flame (a card that burns; vertex red = seed).
 Shader "Mazraa/Particle"
 {
     Properties
@@ -79,8 +79,31 @@ Shader "Mazraa/Particle"
                 return smoothstep(0.55, 0.75, r) * smoothstep(1.0, 0.8, r);
             }
 
+            float N(float2 uv) { return SAMPLE_TEXTURE2D_LOD(_NoiseMap, s_linear_repeat_sampler, uv, 0).r; }
+
+            // Tongues of fire: noise climbs through a narrowing body, tears the tip and cools from pale yellow to dark red.
+            float4 Flame(float2 p, float seed, float t)
+            {
+                float n1 = N(float2(p.x * 0.55 + seed, p.y * 0.35 - t * 0.55)), n2 = N(float2(p.x * 1.3 - seed, p.y * 0.8 - t * 1.05));
+                float x = (p.x - 0.5) * 2.0 + (n1 - 0.5) * 1.3 * p.y;
+                float w = lerp(0.60, 0.08, p.y) * (0.7 + 0.7 * n2);
+                float body = 1.0 - smoothstep(0.2, 1.0, abs(x) / w);
+                body *= (1.0 - smoothstep(0.32, 0.95, p.y + (n2 - 0.5) * 1.1)) * smoothstep(0.0, 0.10, p.y);
+                float heat = body * (1.15 - p.y * 0.95);
+                float3 c = lerp(float3(1.0, 0.13, 0.02), float3(1.0, 0.42, 0.06), saturate(heat * 1.6));
+                c = lerp(c, float3(1.0, 0.80, 0.42), saturate(heat * 2.0 - 1.0));
+                return float4(c, saturate(body * 1.5));
+            }
+
             float4 Frag(V2F i) : SV_Target0
             {
+                if (_Shape > 5.5)
+                {
+                    float4 f = Flame(i.uv, i.color.r, MZ_TIME * (1.0 - 0.45 * _MazraaAmbient.a));
+                    float fa = f.a * _BaseColor.a * saturate((MzEyeDepth(i.cs.xy) - i.cs.w) / 0.12) * saturate((i.cs.w - 0.3) / 0.4);
+                    if (fa < 0.004) discard;
+                    return MzOut(float4(f.rgb * _Emit * fa, fa * (1.0 - _Additive)));
+                }
                 float3 posAbs = GetAbsolutePositionWS(i.rws);
                 float a = i.color.a * ShapeMask(i.uv, floor(posAbs.xz * 0.5) * 0.137);
                 float eye = i.cs.w;

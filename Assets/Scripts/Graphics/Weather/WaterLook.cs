@@ -83,7 +83,7 @@ public static class WaterLook
                 int a = (i - 1) * 5 + k, b = a + 5;
                 t.Add(a); t.Add(b); t.Add(a + 1); t.Add(a + 1); t.Add(b); t.Add(b + 1);
             }
-            if (i % 2 == 0) shores.Add(new Shore { owner = go.transform, p = new Vector3(path[i].x, heights[i], path[i].z) });
+            if (i % 2 == 0) shores.Add(new Shore { owner = go.transform, p = new Vector3(path[i].x, heights[i], path[i].z) + side * (width > 9f ? (i % 4 == 0 ? half : -half) * 0.8f : 0f) });
         }
         var m = new Mesh { name = "Water strip" };
         m.SetVertices(v); m.SetUVs(0, uv); m.SetUVs(1, flow); m.SetTriangles(t, 0); m.RecalculateNormals(); m.RecalculateBounds();

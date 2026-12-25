@@ -31,7 +31,7 @@ public class FxSource : MonoBehaviour
     }
 
     private void OnEnable() { if (!All.Contains(this)) All.Add(this); phase = FxRandom.Value * 10f; }
-    private void OnDisable() { All.Remove(this); if (lamp != null) lamp.enabled = false; }
+    private void OnDisable() { All.Remove(this); if (lamp != null) lamp.enabled = false; if (flames != null) flames.SetActive(false); }
     private void OnDestroy() => All.Remove(this);
 
     public Vector3 Point => transform.TransformPoint(offset);
@@ -47,6 +47,35 @@ public class FxSource : MonoBehaviour
 
     /// <summary>Brightness of the flame light around 1: slow, small waves (never a flicker that could disturb).</summary>
     public static float Flicker(float t, bool calm) => calm ? 1f : 1f + 0.08f * Mathf.Sin(t * 5.1f) + 0.05f * Mathf.Sin(t * 8.7f + 1.3f);
+
+    private GameObject flames;
+    /// <summary>The burning cards and the coals under them: shown while lit, turned to the camera about the upright axis.</summary>
+    public void Burn(bool on, Vector3 eye)
+    {
+        if (!Fire) return;
+        if (on && flames == null)
+        {
+            var mat = MazraaFx.FlameMaterial(); if (mat == null) return;
+            float k = size * (kind == FxSourceKind.Torch ? 0.4f : 0.95f);
+            flames = FxMeshes.Holder("Flames", transform, FxMeshes.Flames(), mat);
+            flames.transform.localPosition = offset; flames.transform.localScale = new Vector3(k, k * 1.05f, k);
+            if (kind == FxSourceKind.CampFire)
+            {
+                var coal = Build.Mat(new Color(0.2f, 0.05f, 0.02f), 0.05f, 0f, new Color(1.7f, 0.36f, 0.05f));
+                for (int i = 0; i < 6; i++)
+                {
+                    float a = i * 1.05f; var c = Build.Part(PrimitiveType.Sphere, flames.transform, new Vector3(Mathf.Cos(a) * 0.17f, -0.03f, Mathf.Sin(a) * 0.17f), new Vector3(0.16f, 0.09f, 0.13f), coal, "Coal", new Vector3(0f, i * 40f, 0f));
+                    var col = c.GetComponent<Collider>(); if (col != null) Destroy(col);
+                }
+            }
+        }
+        if (flames == null) return;
+        if (flames.activeSelf != on) flames.SetActive(on);
+        if (!on) return;
+        Vector3 d = eye - flames.transform.position; d.y = 0f;
+        if (d.sqrMagnitude > 0.01f) flames.transform.rotation = Quaternion.LookRotation(d);
+    }
+    public bool Burning => flames != null && flames.activeSelf;
 
     public void Glow(bool on, bool calm)
     {

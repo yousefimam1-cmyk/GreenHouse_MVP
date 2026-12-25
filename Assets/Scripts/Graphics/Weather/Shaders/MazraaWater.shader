@@ -109,7 +109,7 @@ Shader "Mazraa/Water"
 
             float4 Frag(V2F i) : SV_Target0
             {
-                float q = _MazraaWet.z, t = MZ_TIME;
+                float q = unity_OrthoParams.w > 0.5 ? min(_MazraaWet.z, 1.0) : _MazraaWet.z, t = MZ_TIME;   // the minimap has no picture to look through
                 float3 posAbs = GetAbsolutePositionWS(i.rws);
                 float2 p = posAbs.xz;
                 float3 V = GetWorldSpaceNormalizeViewDir(i.rws);
