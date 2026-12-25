@@ -205,8 +205,8 @@ static class DriveTests
         var mouse = new UnityEngine.InputSystem.Mouse(); UnityEngine.InputSystem.Mouse.current = mouse;
         mouse.delta.value = new Vector2(60f, 0f); for (int i = 0; i < 10; i++) FakeEngine.Tick(Dt); mouse.delta.value = Vector2.zero;
         float looked = truck.CameraRig.LookYaw;
-        kb.wKey.isPressed = true; for (int i = 0; i < 260; i++) FakeEngine.Tick(Dt); kb.wKey.isPressed = false;
-        T.Check("Camera: the mouse looks around and it swings back while driving", Math.Abs(looked) > 20f && Math.Abs(truck.CameraRig.LookYaw) < 3f, looked + " -> " + truck.CameraRig.LookYaw);
+        T.SetProp(truck, "Fuel", truck.fuelCapacity); kb.wKey.isPressed = true; for (int i = 0; i < 260; i++) FakeEngine.Tick(Dt); kb.wKey.isPressed = false;
+        T.Check("Camera: the mouse looks around and it swings back while driving", Math.Abs(looked) > 20f && Math.Abs(truck.CameraRig.LookYaw) < 3f, looked + " -> " + truck.CameraRig.LookYaw + ", speed " + truck.Speed + " fuel " + truck.Fuel + " at " + truck.transform.position + " hit " + (truck.LastObstacle != null ? truck.LastObstacle.name + " " + (Time.time - truck.LastObstacleTime) + " s ago" : "-") + " driving " + truck.IsDriving);
         var seen = new List<DriveView>();
         for (int i = 0; i < 4; i++) { Tap(kb.cKey); seen.Add(truck.CameraRig.View); for (int k = 0; k < 40; k++) FakeEngine.Tick(Dt); if (truck.CameraRig.View == DriveView.Cab) { Vector3 l = truck.transform.InverseTransformPoint(cam.transform.position); ok = Math.Abs(l.x) < 1f && Math.Abs(l.z) < 2f; } }
         T.Check("Camera: C goes far, cab, free and back; the cab view sits on the vehicle", seen.SequenceEqual(new[] { DriveView.Far, DriveView.Cab, DriveView.Orbit, DriveView.Chase }) && ok, string.Join(",", seen));
