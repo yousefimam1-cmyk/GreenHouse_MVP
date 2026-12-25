@@ -64,7 +64,7 @@ from the leaf textures listed below (cluster cards, grass tufts). The date palm 
 | Realtime Rancher's 3D Model Pack (cow) | LD, opengameart.org | CC0 | ThirdParty/OGARealtimeRanchers: `cow` (2K textures) |
 
 ## Music and sound (made for Mazraa)
-`Assets/Resources/Music` (12 pieces, 3 stingers) and `Assets/Resources/Sounds` (155 machine, world, foley and menu sounds) are original:
+`Assets/Resources/Music` (12 pieces, 3 stingers) and `Assets/Resources/Sounds` (153 machine, world, foley and menu sounds) are original:
 composed and synthesised by the scripts in `Tools/audio` (written with an AI assistant). No samples, recordings, borrowed
 melodies or paid generators. Measurements: `Tools/audio/measured.json`.
 ## Look textures, round 2 (24 Dec 2026): chosen in /plan/mazraa-aaa/TEXTURES.md, graded there, resized to 1K (masks 512, R metal G AO B height A smoothness) and 2K where the high preset uses it. All CC0 1.0. They replace the earlier files of the same name.
