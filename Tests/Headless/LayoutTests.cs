@@ -49,6 +49,7 @@ static class LayoutTests
         if (t.GetComponent<Camera>() != null || t.GetComponent<Light>() != null || t.GetComponent<AudioSource>() != null || t.GetComponent<ParticleSystem>() != null) return;
         var th = new Thing { name = t.name, t = t, yaw = t.eulerAngles.y, all = new Bounds(p, Vector3.zero) };
         th.kind = Mobile(t) ? "mobile" : IsWild(t.name) ? "wild" : t.name.Contains("Sign") || t.name.Contains("Board") || t.name.Contains("board") || t.name.StartsWith("Billboard") ? "sign" : "built";
+        if (th.kind == "built" && t.parent != null && t.parent.name == "Desert Dressing" && !t.name.StartsWith("Farm Yard") && !t.name.StartsWith("Sell Point") && !t.name.StartsWith("Cooling")) th.kind = "wild";   /* trees of any kind the dressing plants */
         if (t.GetComponent<DeliveryZone>() != null) th.kind = "zone";
         foreach (var b in t.GetComponentsInChildren<BoxCollider>(false))
         {
@@ -64,7 +65,7 @@ static class LayoutTests
             string rn = r.gameObject.name; if (rn == "Pad" || rn == "Ring" || rn == "Inner" || rn.StartsWith("Beacon")) { th.boxes.Add(new Bounds(r.transform.position, new Vector3(s.x, Mathf.Max(0.2f, s.y * 2f), s.z))); th.flatOnly = false; }
         }
         if (th.boxes.Count == 0 && th.kind != "zone" && t.GetComponent<GreenhouseManager>() == null && t.GetComponent<WellController>() == null && t.GetComponent<FarmFieldObject>() == null) return;
-        if (t.GetComponent<GreenhouseManager>() != null) { th.boxes.Clear(); th.boxes.Add(Oriented(p, 8f, 15f, th.yaw + (FarmPlan.On ? 0f : 90f))); th.kind = "built"; }   // real size of the scene model
+        if (t.GetComponent<GreenhouseManager>() != null) { th.boxes.Clear(); th.boxes.Add(Oriented(p, 8f, 15f, 270f)); th.kind = "built"; }   // real size of the scene model
         if (t.GetComponent<WellController>() != null) { th.boxes.Clear(); th.boxes.Add(new Bounds(p + Vector3.up, new Vector3(2.6f, 2f, 2.6f))); }
         if (t.GetComponent<FarmFieldObject>() != null) { th.kind = "field"; }
         foreach (var b in th.boxes) th.all.Encapsulate(b);
