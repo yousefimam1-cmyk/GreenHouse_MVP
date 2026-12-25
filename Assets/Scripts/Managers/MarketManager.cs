@@ -171,12 +171,15 @@ public class MarketManager : MonoBehaviour
         return g.price * t * SeasonFactor(goodId) * p.mul * MarketMath.GoodMul(p, goodId) * EventMul(p.id, goodId) * extra;
     }
 
+    /// <summary>Transport cost per kg to a point, at this map's price level.</summary>
+    public static float Haul(SellPointDef p) => p.haul * Prices.Money.cost / 1.5f;
+
     /// <summary>Price after transport to the point (what the farm actually gets per unit).</summary>
     public float NetPrice(string goodId, string pointId)
     {
         var p = Point(pointId); var g = EconomyManager.Instance?.Good(goodId);
         if (p == null || g == null) return 0f;
-        return Mathf.Max(0f, Price(goodId, pointId) - p.haul * g.weight);
+        return Mathf.Max(0f, Price(goodId, pointId) - Haul(p) * g.weight);
     }
 
     /// <summary>Selling point with the best net price for a good today.</summary>
@@ -308,7 +311,7 @@ public class MarketManager : MonoBehaviour
         if (p == null || g == null || amount <= 0f) return 0f;
         float g0 = Glut(pointId, goodId), g1 = MarketMath.GlutAfter(p, g0, amount);
         bool direct = pointId == DirectPoint;   // open world: sold on the spot
-        float value = MarketMath.SaleValue(PriceNoGlut(goodId, p), g0, g1, amount) * (direct ? DirectSaleBonus : 1f) - (direct ? 0f : amount * p.haul * g.weight);
+        float value = MarketMath.SaleValue(PriceNoGlut(goodId, p), g0, g1, amount) * (direct ? DirectSaleBonus : 1f) - (direct ? 0f : amount * Haul(p) * g.weight);
         glut[Key(pointId, goodId)] = g1;
         return Mathf.Max(0f, value);
     }
@@ -453,7 +456,7 @@ public class MarketManager : MonoBehaviour
         if (eco == null || crop == null || eco.FieldCrop(goodId) == null || FarmFields.Instance == null) return float.MaxValue;
         float m2 = 0f;
         foreach (var f in FarmFields.Instance.Fields) m2 += f.Area;
-        return Mathf.Max(5f, Mathf.Round((eco.Stored(goodId) + crop.yieldT * 0.1f * m2 * 0.5f) / 5f) * 5f);
+        return Mathf.Max(5f, Mathf.Round((eco.Stored(goodId) + crop.yieldT * 0.1f * Prices.LandScale * m2 * 0.5f) / 5f) * 5f);
     }
 
     /// <summary>Days a delivery needs at least: a crop that is not in the store has to be sown, grown and cut first.</summary>
@@ -486,7 +489,7 @@ public class MarketManager : MonoBehaviour
             var cl = PickClient(cfg.fieldClients);
             string[] tasks = { "Plow", "Seeder", "Harvester" };
             int passes = Mathf.Min(UnityEngine.Random.Range(cfg.fieldMin, cfg.fieldMax + 1), MaxFieldPasses());
-            int reward = Mathf.RoundToInt(passes * UnityEngine.Random.Range(cfg.fieldPayMin, cfg.fieldPayMax) / 10f) * 10;
+            int reward = Mathf.RoundToInt(passes * Prices.Reward(100) / 100f * UnityEngine.Random.Range(cfg.fieldPayMin, cfg.fieldPayMax) / 10f) * 10;
             c = new Contract { buyerEn = cl.en, buyerAr = cl.ar, kind = "field", task = tasks[UnityEngine.Random.Range(0, tasks.Length)], good = "", amount = passes, reward = reward,
                 penalty = Mathf.RoundToInt(reward * cfg.penaltyShare / 10f) * 10 };
         }
@@ -497,8 +500,8 @@ public class MarketManager : MonoBehaviour
             var g = eco.Good(goods[UnityEngine.Random.Range(0, goods.Count)]);
             for (int tries = 0; tries < 8 && !Deliverable(g.id); tries++) g = eco.Good(goods[UnityEngine.Random.Range(0, goods.Count)]);
             var cl = PickClient(cfg.clients);
-            float unit = Mathf.Max(0.1f, Mathf.Round(g.price * SeasonFactor(g.id) * UnityEngine.Random.Range(cfg.minPremium, cfg.maxPremium) * 10f) / 10f);
-            float amount = UnityEngine.Random.Range(cfg.minValue, cfg.maxValue) / unit;
+            float unit = Mathf.Max(0.1f, Mathf.Round(g.price * SeasonFactor(g.id) * UnityEngine.Random.Range(cfg.minPremium, cfg.maxPremium) * 20f) / 20f);
+            float amount = UnityEngine.Random.Range((float)Prices.Reward(cfg.minValue), Prices.Reward(cfg.maxValue)) / unit;
             amount = amount >= 50f ? Mathf.Round(amount / 10f) * 10f : Mathf.Max(5f, Mathf.Round(amount));
             amount = Mathf.Min(amount, MostOf(g.id));
             float value = amount * unit;

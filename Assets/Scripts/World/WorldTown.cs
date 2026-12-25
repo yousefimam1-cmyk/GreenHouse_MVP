@@ -203,7 +203,7 @@ public static class WorldTown
             }
         }
         // street trees on the sidewalks (not in front of the fuel forecourt, the market gate or at junctions)
-        TreeType street = delta ? TreeType.Eucalyptus : TreeType.Sidr;
+        TreeType street = delta ? TreeType.Ficus : TreeType.Sidr;
         foreach (int s in new[] { 1, -1 })
             for (float z = 16f; z <= 54f; z += 12.5f)
                 foreach (float sz in new[] { 1f, -1f })
@@ -1073,7 +1073,7 @@ public static class WorldTown
             for (int i = 0; i < 5; i++)
             {
                 Vector3 at = W(pl.pen + new Vector3((i - 2) * 1.6f, 0f, (i % 2) * 1.5f));
-                var sheep = Actor.Spawn(i == 4 ? "cow" : "sheep", i == 4 ? 1.9f : 1.1f, false, ActorMode.Wander, at, life.transform);
+                var sheep = Actor.Spawn(i == 4 ? (Regions.IsEgypt ? "buffalo" : "goat") : "sheep", i == 4 && Regions.IsEgypt ? 1.9f : 1.1f, false, ActorMode.Wander, at, life.transform);
                 if (sheep == null) continue;
                 sheep.home = W(pl.pen); sheep.radius = pl.penRadius; sheep.speed = 0.5f;
             }

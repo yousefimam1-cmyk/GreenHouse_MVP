@@ -26,12 +26,12 @@ public class UtilityEnv
 public class UtilityModel
 {
     // ---- prices / constants (SAR) ----
-    public const float GridTariff = 0.18f;         // SAR per kWh from SEC
-    public const float NetBillingCredit = 0.07f;   // SAR per surplus renewable kWh exported
-    public const float DieselPrice = 1.66f;        // SAR per litre
+    public static float GridTariff => Prices.Of("power.kwh", 0.18f);         // SAR per kWh from SEC
+    public static float NetBillingCredit => Prices.Of("power.export", 0.07f);   // SAR per surplus renewable kWh exported
+    public static float DieselPrice => Prices.Of("fuel", 1.79f);        // SAR per litre
     public const float DieselPerKwh = 0.3f;        // litres per kWh
-    public const float TankerPrice = 12f;          // SAR per m3 desalinated water
-    public const float TsePrice = 0.5f;            // SAR per m3 treated wastewater
+    public static float TankerPrice => Prices.Of("water.tanker", 12f);          // SAR per m3 desalinated water
+    public static float TsePrice => Prices.Of("water.tse", 0.5f);            // SAR per m3 treated wastewater
     public const float KwhPerKgManure = 2f;
     public const float DailyWaterLimit = 45f;      // m3/day conservation allowance
     public const float BaseReservoir = 20f, TankSize = 50f, DieselTankL = 800f;
@@ -39,7 +39,7 @@ public class UtilityModel
     public const float WellM3 = 25f, DeepWellM3 = 60f, DeepPumpKw = 15f, TseM3 = 30f;
     public const int MaxSolar = 4, MaxWind = 2, MaxTanks = 3;
     public static readonly float[] GridKw = { 20f, 50f, 100f };
-    public static readonly float[] GridDailyFee = { 3f, 8f, 15f };
+    public static float[] GridDailyFee => new[] { Prices.Cost(2), Prices.Cost(6), Prices.Cost(12) + 0f };
     public static readonly int[] GridUpgradeCost = { 4000, 9000 };
 
     // ---- owned equipment ----
@@ -69,7 +69,7 @@ public class UtilityModel
     public float PowerCapacity => SolarKwp * Solar + WindKw * Wind + (Biogas ? BiogasKw : 0f) + GridKw[Mathf.Clamp(GridLevel, 0, GridKw.Length - 1)] + (Generator ? GeneratorKw : 0f);
     public bool PowerShort => PowerDemand > 0.01f && PowerRatio < 0.995f;
     public bool WaterShort => WaterDemand > 0.01f && WaterRatio < 0.995f;
-    public int NextGridCost => GridLevel < GridUpgradeCost.Length ? GridUpgradeCost[GridLevel] : -1;
+    public int NextGridCost => GridLevel < GridUpgradeCost.Length ? Prices.Int("util.grid" + (GridLevel + 1), GridUpgradeCost[GridLevel]) : -1;
 
     public void ResetAll()
     {

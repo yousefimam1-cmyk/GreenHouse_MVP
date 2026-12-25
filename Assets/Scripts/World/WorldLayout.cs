@@ -40,7 +40,9 @@ public class WorldPoi
 public class LandParcel
 {
     public string id;
-    public int rows, cols, price, indexBase;
+    public int rows, cols, indexBase;
+    /// <summary>Real land price of this map for the land the plots stand for.</summary>
+    public int price => Prices.Nice(Prices.Of("land.dunam", 20000f) * rows * cols * plotSize * plotSize * Prices.LandScale / 1000f);
     public float plotSize = 10f, gap = 1.4f;
     public Vector3 center;
     public Quaternion rot = Quaternion.identity;
@@ -193,7 +195,7 @@ public class WorldLayout
         int li = 0;
         foreach (var l in LandDefs)
         {
-            var parcel = new LandParcel { id = l.id, rows = l.rows, cols = l.cols, price = l.price, indexBase = FarmFields.WorldFieldBase + (w.Delta ? 100 : 0) + li++ * 10 };
+            var parcel = new LandParcel { id = l.id, rows = l.rows, cols = l.cols, indexBase = FarmFields.WorldFieldBase + (w.Delta ? 100 : 0) + li++ * 10 };
             var hx = parcel.HalfExtents;
             var p = new WorldPoi { id = l.id, kind = PoiKind.Land, nameEn = LandNameEn, nameAr = LandNameAr, sellPoint = "", letter = "L", radius = Mathf.Max(hx.x, hx.y) + 4f, asphalt = false, color = KindColor(PoiKind.Land), parcel = parcel };
             p.pos = w.OutsideCore(w.Center + new Vector3(l.fx * w.Legacy, 0f, l.fz * w.Legacy), p.radius + 45f);

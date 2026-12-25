@@ -80,6 +80,18 @@ public class StoryManager : MonoBehaviour
     {
         Instance = this;
         foreach (var f in DataPacks.LoadAs<StoryFile>("Story")) if (f != null && f.missions != null) files.Add(f);
+        foreach (var f in files)
+        {
+            foreach (var list in new[] { f.missions, f.favours, f.commissions, f.events })
+            {
+                if (list == null) continue;
+                string at = "story " + f.region + " " + (list == f.missions ? "a" : list == f.favours ? "b" : list == f.commissions ? "c" : "d");
+                Prices.Bind(at, list, m => m.money, (m, v) => m.money = Mathf.RoundToInt(v), null, true);
+                var steps = new List<StoryStep>(); foreach (var m in list) if (m.steps != null) steps.AddRange(m.steps);
+                Prices.Bind(at + " steps", steps.ToArray(), s => s.money, (s, v) => s.money = Mathf.RoundToInt(v), null, true);
+            }
+            Prices.Bind("secrets " + f.region, f.secrets, s => s.money, (s, v) => s.money = Mathf.RoundToInt(v), null, true);
+        }
         Panel = new CozyPanel(transform, "Story UI", 860f);
         if (!HudLines.Status.Contains(Line)) HudLines.Status.Add(Line);
         HudLines.Now(Line, 45);

@@ -89,6 +89,7 @@ public static class FarmLife
             try { data = t != null ? JsonUtility.FromJson<FarmLifeFile>(t.text) : null; }
             catch (Exception e) { Debug.LogError("[FarmLife] Invalid farmlife.json: " + e.Message); }
             if (data == null) data = new FarmLifeFile();
+            Prices.Bind("decor", data.decor, d => d.price, (d, v) => d.price = Mathf.RoundToInt(v), null);
             return data;
         }
     }
@@ -136,7 +137,7 @@ public static class FarmLife
         if (r == null) return "";
         var parts = new List<string>();
         var eco = EconomyManager.Instance;
-        if (r.money > 0 && eco != null) { using (Ledger.As(Ledger.Rewards)) eco.AddMoney(r.money); LastGrantMoney = r.money; parts.Add("+" + r.money + " " + Loc.Raw("SAR")); }
+        if (r.money > 0 && eco != null) { using (Ledger.As(Ledger.Rewards)) eco.AddMoney(Prices.Reward(r.money)); LastGrantMoney = Prices.Reward(r.money); parts.Add("+" + LastGrantMoney.ToString("N0") + " " + Loc.Raw("SAR")); }
         if (r.feed > 0f && eco != null) { eco.AddFeed(r.feed); parts.Add(Loc.Raw("Feed") + " +" + r.feed.ToString("0")); }
         if (!string.IsNullOrEmpty(r.seeds) && r.seedCount > 0 && eco != null && eco.FieldCrop(r.seeds) != null)
         {
@@ -157,7 +158,7 @@ public static class FarmLife
         if (r == null) return "";
         var parts = new List<string>();
         var eco = EconomyManager.Instance;
-        if (r.money > 0) parts.Add("+" + r.money + " " + Loc.Raw("SAR"));
+        if (r.money > 0) parts.Add("+" + Prices.Reward(r.money).ToString("N0") + " " + Loc.Raw("SAR"));
         if (r.feed > 0f) parts.Add(Loc.Raw("Feed") + " +" + r.feed.ToString("0"));
         if (!string.IsNullOrEmpty(r.seeds) && r.seedCount > 0 && eco != null && eco.FieldCrop(r.seeds) != null) parts.Add(Loc.Raw("Seeds") + ": " + FieldCropText.Name(eco.FieldCrop(r.seeds)) + " +" + r.seedCount);
         if (!string.IsNullOrEmpty(r.decor) && Decor(r.decor) != null) parts.Add(Pick(Decor(r.decor).en, Decor(r.decor).ar));

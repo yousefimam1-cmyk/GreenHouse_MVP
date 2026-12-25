@@ -79,7 +79,7 @@ public class EventDirector : MonoBehaviour
             id = "pesticide", category = "Supplies",
             name = () => FinText.R("Locust pesticide"),
             detail = () => Instance != null ? "(" + Instance.Pesticide + ")" : "",
-            price = () => 350,
+            price = () => Prices.Int("locust", 350),
             onBought = () => { if (Instance != null) { Instance.Pesticide++; Instance.Save(); } }
         });
         if (!HudLines.Status.Contains(Line)) HudLines.Status.Add(Line);

@@ -87,7 +87,7 @@ public class SponsorManager : MonoBehaviour
     {
         var p = Products.Find(x => x.id == id);
         if (p == null || (p.kind == "equipment" && Owns(id))) return -1;
-        return p.price;
+        return Prices.Cost(p.price);
     }
 
     private string Detail(string id)

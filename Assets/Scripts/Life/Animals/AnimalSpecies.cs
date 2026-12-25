@@ -53,8 +53,9 @@ public class AnimalSpecies
     {
         if (coats.Length < 2) return coats[0];
         int h = (seed * 7919 + 13) & 0xff;
-        if (id == "cow") return coats[delta ? (h < 235 ? 0 : 1) : (h < 60 ? 0 : 1)];   // Baladi in the Delta, dairy herds in Najd
-        if (id == "sheep") return coats[delta ? (h < 40 ? 0 : 1) : (h < 215 ? 0 : 1)];
+        if (id == "cow") return coats[delta ? (h < 235 ? 0 : 1) : (h < 12 ? 0 : 1)];   // Baladi in the Delta, Holstein dairies in Najd
+        if (id == "sheep") return coats[delta ? 1 : (h < 190 ? 0 : 1)];   // Najdi and white Harri in Najd; no Najdi sheep in the Delta
+        if (id == "goat") return coats[delta ? 1 : (h < 235 ? 0 : 1)];   // Ardi in Najd, brown Baladi in the Delta
         if (id == "eagle") return coats[0];
         return coats[h < 175 ? 0 : 1];
     }

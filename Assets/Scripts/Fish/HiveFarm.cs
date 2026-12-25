@@ -12,7 +12,7 @@ public class HiveFarm : MonoBehaviour
     public static HiveFarm Instance;
     public const string HiveId = "bee_hive";
     public const int MaxHives = 6;
-    public const int HivePrice = 1500;
+    public static int HivePrice => Prices.Int("hive", 1500);
     public const float KgPerHivePerDay = 1.5f;
     public const float CapPerHive = 5f;
 
@@ -32,7 +32,7 @@ public class HiveFarm : MonoBehaviour
         ShopCatalog.Register(new ShopEntry
         {
             id = HiveId, category = "Animals",
-            name = () => FishText.Raw("Bee hive (Sidr honey)"),
+            name = () => FishText.Raw(Prices.IsDelta ? "Bee hive (clover honey)" : "Bee hive (Sidr honey)"),
             detail = () => "(" + (Instance != null ? Instance.Hives : 0) + "/" + MaxHives + ")",
             price = () => HivePrice,
             blockReason = () => Instance != null && Instance.Hives >= MaxHives ? "The apiary is full" : null,

@@ -260,14 +260,14 @@ public class UtilityGrid : MonoBehaviour
             () => M.NextGridCost, null, () => { M.GridLevel++; Instance.Installed("upgradeGrid"); });
         Reg("util_solar", "Power", "Solar panels 10 kW",
             () => "(" + M.Solar + "/" + UtilityModel.MaxSolar + ")",
-            () => M.Solar < UtilityModel.MaxSolar ? 4000 : -1, null, () => { M.Solar++; Instance.Installed("installSolar"); });
+            () => M.Solar < UtilityModel.MaxSolar ? Prices.Int("util.solar", 26000) : -1, null, () => { M.Solar++; Instance.Installed("installSolar"); });
         Reg("util_wind", "Power", "Small wind turbine 5 kW",
             () => "(" + M.Wind + "/" + UtilityModel.MaxWind + ")",
-            () => M.Wind < UtilityModel.MaxWind ? 3000 : -1, null, () => { M.Wind++; Instance.Installed("installWind"); });
+            () => M.Wind < UtilityModel.MaxWind ? Prices.Int("util.wind", 32000) : -1, null, () => { M.Wind++; Instance.Installed("installWind"); });
         Reg("util_biogas", "Power", "Biogas digester 8 kW (manure)", null,
-            () => M.Biogas ? -1 : 5000, null, () => { M.Biogas = true; Instance.Installed("installBiogas"); });
+            () => M.Biogas ? -1 : Prices.Int("util.biogas", 38000), null, () => { M.Biogas = true; Instance.Installed("installBiogas"); });
         Reg("util_generator", "Power", "Diesel generator 30 kW", null,
-            () => M.Generator ? -1 : 3500, null, () => { M.Generator = true; M.DieselL = Mathf.Max(M.DieselL, 100f); Instance.Installed("installGenerator"); });
+            () => M.Generator ? -1 : Prices.Int("util.generator", 24000), null, () => { M.Generator = true; M.DieselL = Mathf.Max(M.DieselL, 100f); Instance.Installed("installGenerator"); });
         Reg("util_diesel", "Power", "Diesel 200 L",
             () => "(" + M.DieselL.ToString("F0") + " L)",
             () => Mathf.CeilToInt(dieselL * UtilityModel.DieselPrice),
@@ -275,17 +275,17 @@ public class UtilityGrid : MonoBehaviour
             () => { M.DieselL += dieselL; Instance.Save(); Instance.Recompute(); });
 
         Reg("util_deepwell", "Water", "Deep aquifer well 60 m3/day", null,
-            () => M.DeepWell ? -1 : 8000, null, () => { M.DeepWell = true; Instance.Installed("installDeepWell"); });
+            () => M.DeepWell ? -1 : Prices.Int("util.deepwell", 180000), null, () => { M.DeepWell = true; Instance.Installed("installDeepWell"); });
         Reg("util_tank", "Water", "Water tank 50 m3",
             () => "(" + M.Tanks + "/" + UtilityModel.MaxTanks + ")",
-            () => M.Tanks < UtilityModel.MaxTanks ? 1500 : -1, null, () => { M.Tanks++; Instance.Installed("installTank"); });
+            () => M.Tanks < UtilityModel.MaxTanks ? Prices.Int("util.tank", 14000) : -1, null, () => { M.Tanks++; Instance.Installed("installTank"); });
         Reg("util_tanker", "Water", "Desalinated water tanker 20 m3",
             () => "(" + M.Stored.ToString("F0") + "/" + M.StorageCapacity.ToString("F0") + " m3)",
             () => Mathf.RoundToInt(tankerM3 * UtilityModel.TankerPrice),
             () => M.StorageCapacity - M.Stored < tankerM3 ? "Not enough tank space" : null,
             () => { Instance.OrderTanker(tankerM3); });
         Reg("util_tse", "Water", "Treated wastewater line (fodder fields)", null,
-            () => M.Tse ? -1 : 2000, null, () => { M.Tse = true; Instance.Installed("installTse"); });
+            () => M.Tse ? -1 : Prices.Int("util.tse", 18000), null, () => { M.Tse = true; Instance.Installed("installTse"); });
     }
 
     // ---------------- HUD + missions ----------------

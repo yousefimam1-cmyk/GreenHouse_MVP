@@ -37,9 +37,10 @@ public class OrchardManager : MonoBehaviour
             {
                 id = "sapling_" + def.id,
                 category = "Orchard",
+                hidden = () => !Regions.Allows(def.regions),
                 name = () => CropsData.Name(def),
                 detail = () => "(" + (Instance != null ? Instance.Saplings(def.id) : 0) + ")",
-                price = () => def.saplingPrice,
+                price = () => Regions.Allows(def.regions) ? def.saplingPrice : -1,   // the trees of this map only
                 onBought = () => { if (Instance != null) { Instance.AddSapling(def.id); Instance.PreferredSapling = def.id; } },
             });
         }

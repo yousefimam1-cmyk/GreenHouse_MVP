@@ -14,29 +14,29 @@
     { "id": "lemons",        "nameEn": "Lemons",          "nameAr": "ليمون",          "unitEn": "kg", "unitAr": "كجم", "price": 8,  "weight": 1 }
   ],
   "fieldCrops": [
-    { "id": "alfalfa", "nameEn": "Alfalfa (barseem)", "nameAr": "برسيم", "seedPrice": 180, "seasons": ["autumn", "winter", "spring"], "growSeconds": 100, "yieldKg": 40, "r": 0.45, "g": 0.75, "b": 0.3 },
-    { "id": "sorghum", "nameEn": "Sorghum",           "nameAr": "ذرة رفيعة", "seedPrice": 80, "seasons": ["spring", "summer"], "growSeconds": 160, "yieldKg": 60, "r": 0.7, "g": 0.35, "b": 0.2 },
-    { "id": "millet",  "nameEn": "Millet",            "nameAr": "دخن",     "seedPrice": 60,  "seasons": ["summer"], "growSeconds": 120, "yieldKg": 45, "r": 0.85, "g": 0.78, "b": 0.5 },
+    { "id": "alfalfa", "nameEn": "Alfalfa (barseem)", "nameAr": "برسيم", "seedPrice": 180, "seasons": ["autumn", "winter", "spring"], "growSeconds": 100, "yieldKg": 40, "r": 0.45, "g": 0.75, "b": 0.3, "regions": ["najd"] },
+    { "id": "sorghum", "nameEn": "Sorghum",           "nameAr": "ذرة رفيعة", "seedPrice": 80, "seasons": ["spring", "summer"], "growSeconds": 160, "yieldKg": 60, "r": 0.7, "g": 0.35, "b": 0.2, "regions": ["najd"] },
+    { "id": "millet",  "nameEn": "Millet",            "nameAr": "دخن",     "seedPrice": 60,  "seasons": ["summer"], "growSeconds": 120, "yieldKg": 45, "r": 0.85, "g": 0.78, "b": 0.5, "regions": ["najd"] },
     { "id": "tomato",  "nameEn": "Field tomatoes",    "nameAr": "طماطم مكشوفة", "seedPrice": 200, "seasons": ["autumn", "spring"], "growSeconds": 160, "yieldKg": 80, "r": 0.85, "g": 0.15, "b": 0.12 }
   ],
   "cropMeta": [
     { "id": "wheat",      "family": "grain" },
-    { "id": "sorghum",    "family": "grain",      "feedPerKg": 0.05 },
-    { "id": "millet",     "family": "grain",      "feedPerKg": 0.05 },
+    { "id": "sorghum",    "family": "grain",      "feedPerKg": 0.005 },
+    { "id": "millet",     "family": "grain",      "feedPerKg": 0.005 },
     { "id": "potato",     "family": "nightshade" },
     { "id": "tomato",     "family": "nightshade" },
     { "id": "onion",      "family": "allium" },
     { "id": "watermelon", "family": "cucurbit" },
-    { "id": "alfalfa",    "family": "legume",     "cuts": 6, "regrowFrom": 0.6, "feedPerKg": 0.1 }
+    { "id": "alfalfa",    "family": "legume",     "cuts": 6, "regrowFrom": 0.6, "feedPerKg": 0.01 }
   ],
   "trees": [
-    { "id": "palm_sukkari", "nameEn": "Sukkari palm", "nameAr": "نخلة سكري", "good": "dates_sukkari", "saplingPrice": 500, "matureSeasons": 3, "fruitSeason": "summer", "ripenDay": 3, "yieldKg": 30, "palm": true,  "model": "Trees/palm", "r": 0.85, "g": 0.6, "b": 0.2 },
-    { "id": "palm_khalas",  "nameEn": "Khalas palm",  "nameAr": "نخلة خلاص", "good": "dates_khalas",  "saplingPrice": 400, "matureSeasons": 3, "fruitSeason": "summer", "ripenDay": 3, "yieldKg": 30, "palm": true,  "model": "Trees/palm", "r": 0.6,  "g": 0.32, "b": 0.12 },
-    { "id": "palm_ajwa",    "nameEn": "Ajwa palm",    "nameAr": "نخلة عجوة", "good": "dates_ajwa",    "saplingPrice": 800, "matureSeasons": 3, "fruitSeason": "summer", "ripenDay": 3, "yieldKg": 20, "palm": true,  "model": "Trees/palm", "r": 0.25, "g": 0.12, "b": 0.08 },
-    { "id": "olive",        "nameEn": "Olive tree",   "nameAr": "شجرة زيتون", "good": "olives",       "saplingPrice": 250, "matureSeasons": 3, "fruitSeason": "autumn", "yieldKg": 20, "palm": false, "model": "Trees/olive", "r": 0.3, "g": 0.35, "b": 0.15 },
-    { "id": "pomegranate",  "nameEn": "Pomegranate tree", "nameAr": "شجرة رمان", "good": "pomegranate", "saplingPrice": 250, "matureSeasons": 2, "fruitSeason": "autumn", "yieldKg": 25, "palm": false, "model": "Trees/pomegranate", "r": 0.75, "g": 0.1, "b": 0.15 },
-    { "id": "grape",        "nameEn": "Grape vine",   "nameAr": "عريشة عنب", "good": "grapes",        "saplingPrice": 200, "matureSeasons": 2, "fruitSeason": "summer", "yieldKg": 25, "palm": false, "model": "Trees/grape", "r": 0.45, "g": 0.2, "b": 0.5 },
-    { "id": "lemon",        "nameEn": "Lemon tree",   "nameAr": "شجرة ليمون", "good": "lemons",       "saplingPrice": 250, "matureSeasons": 3, "fruitSeason": "winter", "yieldKg": 35, "palm": false, "model": "Trees/lemon", "r": 0.95, "g": 0.85, "b": 0.2 }
+    { "id": "palm_sukkari", "nameEn": "Sukkari palm", "nameAr": "نخلة سكري", "good": "dates_sukkari", "saplingPrice": 500, "matureSeasons": 3, "fruitSeason": "summer", "ripenDay": 3, "yieldKg": 80, "palm": true,  "model": "Trees/palm", "r": 0.85, "g": 0.6, "b": 0.2, "regions": ["najd"] },
+    { "id": "palm_khalas",  "nameEn": "Khalas palm",  "nameAr": "نخلة خلاص", "good": "dates_khalas",  "saplingPrice": 400, "matureSeasons": 3, "fruitSeason": "summer", "ripenDay": 3, "yieldKg": 80, "palm": true,  "model": "Trees/palm", "r": 0.6,  "g": 0.32, "b": 0.12, "regions": ["najd"] },
+    { "id": "palm_ajwa",    "nameEn": "Ajwa palm",    "nameAr": "نخلة عجوة", "good": "dates_ajwa",    "saplingPrice": 800, "matureSeasons": 3, "fruitSeason": "summer", "ripenDay": 3, "yieldKg": 50, "palm": true,  "model": "Trees/palm", "r": 0.25, "g": 0.12, "b": 0.08, "regions": ["najd"] },
+    { "id": "olive",        "nameEn": "Olive tree",   "nameAr": "شجرة زيتون", "good": "olives",       "saplingPrice": 250, "matureSeasons": 3, "fruitSeason": "autumn", "yieldKg": 25, "palm": false, "model": "Trees/olive", "r": 0.3, "g": 0.35, "b": 0.15, "regions": ["najd"] },
+    { "id": "pomegranate",  "nameEn": "Pomegranate tree", "nameAr": "شجرة رمان", "good": "pomegranate", "saplingPrice": 250, "matureSeasons": 2, "fruitSeason": "autumn", "yieldKg": 30, "palm": false, "model": "Trees/pomegranate", "r": 0.75, "g": 0.1, "b": 0.15 },
+    { "id": "grape",        "nameEn": "Grape vine",   "nameAr": "عريشة عنب", "good": "grapes",        "saplingPrice": 200, "matureSeasons": 2, "fruitSeason": "summer", "yieldKg": 15, "palm": false, "model": "Trees/grape", "r": 0.45, "g": 0.2, "b": 0.5 },
+    { "id": "lemon",        "nameEn": "Lemon tree",   "nameAr": "شجرة ليمون", "good": "lemons",       "saplingPrice": 250, "matureSeasons": 3, "fruitSeason": "winter", "yieldKg": 45, "palm": false, "model": "Trees/lemon", "r": 0.95, "g": 0.85, "b": 0.2 }
   ],
   "pests": [
     { "id": "aphids",   "nameEn": "Aphids",           "nameAr": "المنّ",               "seasons": ["winter", "spring"], "families": ["grain", "legume", "nightshade", "allium"], "chance": 0.08, "heatwave": 1, "rain": 1.5, "bedChance": 0, "growthMult": 0.6, "damagePerDay": 0.03 },

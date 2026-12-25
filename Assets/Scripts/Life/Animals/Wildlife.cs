@@ -33,7 +33,7 @@ public class Wildlife : MonoBehaviour
 
     private struct Kind { public string id; public float weight; public int min, max; public float radius; public bool water; public Kind(string id, float w, int min, int max, float r, bool water = false) { this.id = id; weight = w; this.min = min; this.max = max; radius = r; this.water = water; } }
     private static readonly Kind[] Najd = { new Kind("camel", 0.17f, 3, 6, 24f), new Kind("sheep", 0.14f, 8, 13, 19f), new Kind("goat", 0.10f, 6, 10, 18f), new Kind("lizard", 0.10f, 1, 2, 12f), new Kind("gerbil", 0.09f, 3, 6, 9f), new Kind("fox", 0.09f, 1, 2, 22f), new Kind("hoopoe", 0.08f, 1, 2, 12f), new Kind("pigeon", 0.05f, 5, 9, 9f) };
-    private static readonly Kind[] Delta = { new Kind("egret", 0.30f, 4, 8, 15f), new Kind("buffalo", 0.15f, 2, 4, 14f), new Kind("cow", 0.08f, 2, 4, 16f), new Kind("donkey", 0.10f, 1, 2, 10f), new Kind("sheep", 0.08f, 6, 10, 17f), new Kind("goat", 0.07f, 4, 8, 16f), new Kind("pigeon", 0.09f, 6, 10, 9f), new Kind("hoopoe", 0.07f, 1, 2, 12f) };
+    private static readonly Kind[] Delta = { new Kind("egret", 0.30f, 4, 8, 15f), new Kind("buffalo", 0.17f, 1, 4, 11f, true), new Kind("cow", 0.08f, 2, 4, 16f), new Kind("donkey", 0.10f, 1, 2, 10f), new Kind("sheep", 0.08f, 6, 10, 17f), new Kind("goat", 0.07f, 4, 8, 16f), new Kind("pigeon", 0.09f, 6, 10, 9f), new Kind("hoopoe", 0.07f, 1, 2, 12f) };
 
     /// <summary>Animals that belong to a place: in a pen of the camel market (x, z from its centre, half sizes) or on free ground beside it (half = 0).</summary>
     public struct Kept { public string place, id; public int n; public float x, z, half; public Kept(string p, string id, int n, float x = 0f, float z = 0f, float half = 0f) { place = p; this.id = id; this.n = n; this.x = x; this.z = z; this.half = half; } }
@@ -132,15 +132,18 @@ public class Wildlife : MonoBehaviour
         }
     }
 
-    /// <summary>A free spot in the cell: off roads, fields, places; water lovers near a canal.</summary>
+    /// <summary>Buffalo live at the water: a herd stands this close to a canal, the river or a drain, or it is not there.</summary>
+    public const float WaterSide = 60f;
+
+    /// <summary>A free spot in the cell: off roads, fields, places; water lovers only beside a canal.</summary>
     public static bool Site(OpenWorld w, int cx, int cz, string id, float radius, bool water, out Vector3 at)
     {
         bool green = w.Shape != null && w.Shape.Delta;
         for (int i = 0; i < (green ? 18 : 6); i++)
         {
             at = new Vector3((cx + 0.15f + 0.7f * Unit(Hash(cx, cz, 10 + i))) * Cell, 0f, (cz + 0.15f + 0.7f * Unit(Hash(cx, cz, 30 + i))) * Cell);
-            if (green && i < 14 && !Likes(w, id, at)) continue;
-            if (w.FreeSpot(at, radius) && (!water || i > 2 || w.Shape == null || w.Shape.CanalDistance(at.x, at.z) < 45f)) { at = w.OnGround(at); return true; }
+            if (green && !water && i < 14 && !Likes(w, id, at)) continue;
+            if (w.FreeSpot(at, radius) && (!water || w.Shape == null || w.Shape.CanalDistance(at.x, at.z) < WaterSide)) { at = w.OnGround(at); return true; }
         }
         at = Vector3.zero; return false;
     }

@@ -56,7 +56,7 @@ public class ParkedImplement : MonoBehaviour
 public static class ImplementYard
 {
     public const string PoseKey = "mazraa.parity.impl.", SoldKey = "mazraa.parity.impl.sold.";
-    public static readonly int[] Prices = { 0, 3000, 4500, 9000, 3500, 2500, 4000, 2000, 3000, 2500, 7000 };   // None, Plow, Seeder, Harvester + FarmCore Cultivator, Spreader, Sprayer, Roller, Mulcher, Mower, Baler (Farm Shop buy-back price)
+    public static readonly int[] OldPrices = { 0, 3000, 4500, 9000, 3500, 2500, 4000, 2000, 3000, 2500, 7000 };   // None, Plow, Seeder, Harvester + FarmCore Cultivator, Spreader, Sprayer, Roller, Mulcher, Mower, Baler (Farm Shop buy-back price)
 
     private static Vector3 origin; private static Quaternion originRot = Quaternion.identity; private static float lift = 0.75f;
     public static bool HasOrigin { get; private set; }
@@ -76,8 +76,8 @@ public static class ImplementYard
     public static float YardYaw => originRot.eulerAngles.y;
 
     public static bool IsSold(Implement kind) => kind != Implement.None && SaveData.GetInt(SoldKey + kind, 0) == 1;
-    public static int Price(Implement kind) => Prices[Mathf.Clamp((int)kind, 0, Prices.Length - 1)];
-    public static int SellValue(Implement kind) => Mathf.RoundToInt(Price(kind) * 0.5f);
+    public static int Price(Implement kind) => kind == Implement.None ? 0 : global::Prices.Int("impl." + kind, Mathf.RoundToInt(OldPrices[Mathf.Clamp((int)kind, 0, OldPrices.Length - 1)]));
+    public static int SellValue(Implement kind) => Mathf.RoundToInt(Price(kind) * 0.35f);
 
     public static void Attached(Implement kind, GameObject go, Transform hitch)
     {

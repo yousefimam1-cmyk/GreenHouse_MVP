@@ -168,7 +168,7 @@ public class LearnMode : MonoBehaviour
         {
             bool first = passed.Add(c.id);
             CozyFx.SaveSet("mazraa.learn.passed", passed);
-            int right = quizRight, paid = first && c.reward > 0 && EconomyManager.Instance != null ? c.reward : 0;
+            int right = quizRight, paid = first && c.reward > 0 && EconomyManager.Instance != null ? Prices.Reward(c.reward) : 0;
             if (paid > 0) EconomyManager.Instance.AddMoney(paid);
             lastResult = () => Loc.Raw("Quiz passed") + " " + right + "/" + total + (paid > 0 ? "  +" + paid + " " + Loc.Raw("SAR") : "");
             CozyFx.Alert(Loc.Display(lastResult()));

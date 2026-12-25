@@ -57,6 +57,8 @@ public class CampaignManager : MonoBehaviour
         catch (Exception e) { Debug.LogError("[Campaign] Invalid campaign.json: " + e.Message); }
         // DLC maps bring their own story (Resources/Data/Campaigns/*.json, "region" = map id).
         foreach (var c in DataPacks.LoadAs<CampaignFile>("Campaigns")) if (c != null && !string.IsNullOrEmpty(c.region) && c.chapters != null) regionFiles.Add(c);
+        if (baseFile != null) Prices.Bind("campaign", baseFile.chapters, c => c.reward, (c, v) => c.reward = Mathf.RoundToInt(v), null, true);
+        foreach (var c in regionFiles) Prices.Bind("campaign " + c.region, c.chapters, x => x.reward, (x, v) => x.reward = Mathf.RoundToInt(v), null, true);
         SelectForRegion();
     }
 

@@ -35,6 +35,9 @@ public class PlaceActionSpot : Interactable
         return s;
     }
 
+    /// <summary>What it costs (or pays, below 0) on this map.</summary>
+    public int Money => Def.action == "buy_camel" ? Prices.Int("animal.camel", 16500) : Def.action == "buy_offshoots" ? Prices.Int("tree.palm_sukkari", 220) : Def.money > 0 ? Prices.Cost(Def.money) : Prices.Reward(Def.money);
+
     private static float Hour => WorldClock.Instance != null ? (6f + WorldClock.Instance.DayProgress * 24f) % 24f : 12f;
     private string DayKey => "mazraa.world.use." + Def.place + "." + Def.action;
     public static bool OpenAt(PlaceAction a, float hour) => a.from == a.to || (a.from < a.to ? hour >= a.from && hour < a.to : hour >= a.from || hour < a.to);
@@ -48,7 +51,7 @@ public class PlaceActionSpot : Interactable
         {
             if (!Offered) return "";
             string s = "[E] " + Loc.Raw(Def.en);
-            if (Def.money > 0) s += " - " + Def.money.ToString("N0") + " " + Loc.Raw("SAR");
+            if (Money > 0) s += " - " + Money.ToString("N0") + " " + Loc.Raw("SAR");
             if (!OpenAt(Def, Hour)) s += " (" + Loc.Raw("closed now") + ")"; else if (DoneToday) s += " (" + Loc.Raw("again tomorrow") + ")";
             return Loc.Display(s);
         }
@@ -69,7 +72,7 @@ public class PlaceActionSpot : Interactable
         if (DoneToday) return Loc.T("That was enough for today - come back tomorrow");
         var eco = EconomyManager.Instance;
         if (eco == null) return "";
-        if (Def.money > 0 && eco.Money < Def.money) return Loc.T("Not enough money");
+        if (Money > 0 && eco.Money < Money) return Loc.T("Not enough money");
         string extra = "";
         switch (Def.what)
         {
@@ -91,8 +94,8 @@ public class PlaceActionSpot : Interactable
             case PlaceAction.Do.Gate: GateOpened?.Invoke(Def.place, Def.amount); break;
             case PlaceAction.Do.Beacon: BeaconLit = true; break;
         }
-        if (Def.money > 0) using (Ledger.As(Ledger.Purchases)) eco.AddMoney(-Def.money);
-        else if (Def.money < 0) using (Ledger.As(Ledger.Sales)) eco.AddMoney(-Def.money);
+        if (Money > 0) using (Ledger.As(Ledger.Purchases)) eco.AddMoney(-Money);
+        else if (Money < 0) using (Ledger.As(Ledger.Sales)) eco.AddMoney(-Money);
         if (Def.daily && WorldClock.Instance != null) SaveData.SetInt(DayKey, WorldClock.Instance.Day);
         Uses++;
         WorldEvents.RaiseUsed(Def.place, Def.action);

@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>How a part joins the others (decides sockets and what may hold it up).</summary>
 public enum PartClass { Foundation, Steps, Column, Stairs, Wall, Parapet, Gable, Slab, Roof, Fence, Tower, Prop, WallProp }
 
-[Serializable] public class BuildItemDef { public string id, nameEn, nameAr; public int price; }
+[Serializable] public class BuildItemDef { public string id, nameEn, nameAr; public float price; }
 [Serializable] public class CampDef { public string id, region, nameEn, nameAr; public float x, z, radius = 22f; public int price; }
 
 /// <summary>One building part (Resources/Data/Building/building.json). cost has one entry per material tier, or one entry for furniture.</summary>
@@ -63,6 +63,8 @@ public static class BuildData
         if (f.parts == null) f.parts = new PartDef[0];
         if (f.items == null) f.items = new BuildItemDef[0];
         if (f.camps == null) f.camps = new CampDef[0];
+        Prices.Bind("mat", f.items, i => i.price, (i, v) => i.price = v, i => "mat." + i.id);
+        Prices.Bind("camps", f.camps, c => c.price, (c, v) => c.price = Mathf.RoundToInt(v), null);
         if (f.span == null || f.span.Length < Tiers) f.span = new[] { 1, 1, 2, 2 };
         if (f.wear == null || f.wear.Length < Tiers) f.wear = new[] { 4f, 2f, 0.5f, 0f };
         var ids = new Dictionary<string, PartDef>();

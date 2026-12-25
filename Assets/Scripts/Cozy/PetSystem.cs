@@ -345,14 +345,14 @@ public class PetSystem : MonoBehaviour
         if (!reward) return;
         int flights = FalconFlights + 1;
         SaveData.SetInt("mazraa.cozy.falconFlights", flights);
-        int sar = Random.Range(20, 51);
+        int sar = Prices.Reward(Random.Range(20, 51));
         if (EconomyManager.Instance != null) EconomyManager.Instance.AddMoney(sar);
         string msg = Loc.Raw("The falcon is back on the perch") + "  +" + sar + " " + Loc.Raw("SAR");
         if (flights >= 5 && SaveData.GetInt("mazraa.cozy.falconer", 0) == 0)
         {
             SaveData.SetInt("mazraa.cozy.falconer", 1);
-            if (EconomyManager.Instance != null) EconomyManager.Instance.AddMoney(150);
-            msg = Loc.Raw("Achievement: Falconer") + "  +150 " + Loc.Raw("SAR");
+            if (EconomyManager.Instance != null) EconomyManager.Instance.AddMoney(Prices.Reward(150));
+            msg = Loc.Raw("Achievement: Falconer") + "  +" + Prices.Reward(150).ToString("N0") + " " + Loc.Raw("SAR");
             CollectionBook.Record("feats", "falconer");
         }
         SaveData.Save();

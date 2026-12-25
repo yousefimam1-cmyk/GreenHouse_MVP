@@ -355,7 +355,7 @@ public class Crafting : MonoBehaviour
             id = "pantry_" + id, category = "Pantry",
             name = () => CraftData.Name(id) + " ×" + n,
             detail = () => "(" + CraftStore.Have(id) + ")",
-            price = () => price,
+            price = () => Prices.Cost(price),
             onBought = () => CraftStore.Add(id, n)
         });
     }

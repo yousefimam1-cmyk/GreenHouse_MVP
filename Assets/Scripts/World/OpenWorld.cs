@@ -50,7 +50,7 @@ public partial class OpenWorld : MonoBehaviour
     public const float FogCap = 0.0012f;
 
     public const float SellRadius = 7.5f, FuelRadius = 12f, WorkshopRadius = 14f, DiscoverPad = 25f;
-    public const int FuelPrice = 3;   // per litre, like the farm's loading bay
+    public static float FuelPrice => DeliveryZone.FuelPricePerLitre;   // per litre, like the farm's loading bay
 
     private Transform root;
     private Vector3 start;
@@ -856,11 +856,11 @@ public partial class OpenWorld : MonoBehaviour
         refuelTimer += 0.25f;
         if (refuelTimer < 1.2f) return;
         refuelTimer = 0f;
-        int affordable = eco.Money / FuelPrice;
+        float affordable = eco.Money / FuelPrice;
         float added = v.Refuel(Mathf.Min(affordable, v.fuelCapacity));
         if (added > 0.5f)
         {
-            int cost = Mathf.CeilToInt(added) * FuelPrice;
+            int cost = Mathf.CeilToInt(added * FuelPrice);
             using (Ledger.As(Ledger.Fuel)) eco.AddMoney(-cost);
             Alert(Loc.T("Refuelled {0} L for {1} SAR", added.ToString("F0"), cost.ToString("N0")));
         }
