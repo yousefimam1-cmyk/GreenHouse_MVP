@@ -999,7 +999,8 @@ namespace UnityEngine
     public static class QualitySettings { public static int vSyncCount = 1, globalTextureMipmapLimit, antiAliasing; public static float lodBias = 1f, shadowDistance = 150f; public static ShadowQuality shadows = ShadowQuality.All; public static ShadowResolution shadowResolution = ShadowResolution.High;
         public static string[] names = { "Low", "Medium", "High", "Ultra" }; public static int level = 2, levelChanges; public static int GetQualityLevel() => level; public static void SetQualityLevel(int l, bool applyExpensiveChanges = true) { if (l != level) levelChanges++; level = l; } }
     public struct Vector2Int { public int x, y; public Vector2Int(int x, int y) { this.x = x; this.y = y; } }
-    public static class ScreenCapture { public static string LastPath; public static int Count; public static void CaptureScreenshot(string path, int superSize = 1) { LastPath = path; Count++; } }
+    public class WaitForEndOfFrame { }
+    public static class ScreenCapture { public static string LastPath; public static int Count; public static Texture2D CaptureScreenshotAsTexture() => null; public static void CaptureScreenshot(string path, int superSize = 1) { LastPath = path; Count++; } }
     public enum TextAnchor { UpperLeft, MiddleLeft, MiddleCenter, MiddleRight }
     public class GUIStyleState { public Color textColor; }
     public class GUIStyle

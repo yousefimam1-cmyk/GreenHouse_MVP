@@ -107,7 +107,7 @@ static class Program
     internal static void RebuildWorld(Action beforeScene)
     {
         FakeEngine.Reset();
-        ResetStatics(); StartPlots.On = false;   // most tests want the bare fields; FarmCoreTests plays the prepared start
+        ResetStatics(); WorldBlur.On = false; StartPlots.On = false;   // most tests want the bare fields; FarmCoreTests plays the prepared start
         if (!SaveData.HasKey("mazraa.language")) SaveData.SetInt("mazraa.language", 0);   // the game starts in Arabic; most tests read English
         beforeScene?.Invoke();
         BuildScene();
@@ -628,16 +628,19 @@ static class Program
         EconomyManager.Instance.AddMoney(5000);
         var shop = ShopUI.Instance;
         shop.Open(); FakeEngine.Tick(0.02f);
-        PressPad(pad.rightShoulder);
-        T.Check("RB turns the shop page", shop.Page == 1 && shop.CurrentCategory == "Seeds", shop.Page + " " + shop.CurrentCategory);
+        for (int k = 0; k < 30 && shop.CurrentCategory != "Supplies"; k++) PressPad(pad.rightShoulder);
+        PressPad(pad.buttonSouth); T.Check("Shop: A on a kind goes to its things", !shop.Choosing && !shop.Detailed && shop.CurrentCategory == "Supplies");
+        int page0 = shop.Page; PressPad(pad.rightShoulder);
+        T.Check("RB turns the shop page", shop.Page == page0 + 1 && shop.CurrentCategory == "Seeds", shop.Page + " " + shop.CurrentCategory);
         PressPad(pad.dpad.right);
         T.Check("D-pad right selects the next card", shop.SelectedRow == 1);
         string crop = EconomyManager.Instance.Data.fieldCrops[1].id;
         int seeds = EconomyManager.Instance.Seeds(crop);
+        PressPad(pad.buttonSouth); T.Check("A opens the page of the thing and buys nothing yet", shop.Detailed && EconomyManager.Instance.Seeds(crop) == seeds);
         PressPad(pad.buttonSouth);
         T.Check("A / Cross buys the selected row", EconomyManager.Instance.Seeds(crop) == seeds + 1, crop + " " + seeds + " -> " + EconomyManager.Instance.Seeds(crop));
-        PressPad(pad.leftShoulder);
-        T.Check("LB goes back a page", shop.Page == 0);
+        PressPad(pad.buttonEast); PressPad(pad.leftShoulder);
+        T.Check("LB goes back a page", shop.Page == page0);
         PressPad(pad.buttonEast);
         T.Check("B / Circle goes back to the categories", shop.IsOpen && shop.Choosing);
         PressPad(pad.buttonEast);
@@ -3776,22 +3779,22 @@ static class MarketTests
         // ---- pages: pause menu, LB / RB, D-pad
         GameMenu.Instance.Open(GameMenu.Mode.Pause);
         var labels = GameMenu.Instance.List.Rows.Select(r => r.label()).ToList();
-        T.Check("Pages: the pause menu is short, the farm pages are its tabs", labels.Contains(UiText.T("Resume")) && labels.Contains(UiText.T("Save game")) && !labels.Contains(UiText.T("Finances")) && labels.Count <= 21, labels.Count + "");
+        T.Check("Pages: the pause menu is short, the farm pages are its tabs", labels.Contains(UiText.T("Resume")) && labels.Contains(UiText.T("Save game")) && !labels.Contains(UiText.T("Finances")) && labels.Count <= 8, labels.Count + "");
         MenuFrame.Go(MenuFrame.Tab.Finances);
         T.Check("Pages: Finances opens from the pause menu's tab", FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.Finances && !GameMenu.IsOpen);
         var prevPad = UnityEngine.InputSystem.Gamepad.current;
         var pad = new UnityEngine.InputSystem.Gamepad();
         UnityEngine.InputSystem.Gamepad.current = pad;
         Pad(pad.rightShoulder);
-        T.Check("Pages: RB goes from Finances to the farm numbers", FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.Stats);
-        for (int k = 0; k < 5; k++) Pad(pad.leftShoulder);
+        T.Check("Pages: RB goes from Finances to the animals", FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.Animals);
+        for (int k = 0; k < 4; k++) Pad(pad.leftShoulder);
         T.Check("Pages: LB back to Prices", FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.Prices, FarmInfoScreen.Instance.Open.ToString());
         Pad(pad.dpad.down); Pad(pad.dpad.down);
         T.Check("Pages: D-pad down moves the goods row", FarmInfoScreen.Instance.Row == 2);
         Pad(pad.dpad.right);
         T.Check("Pages: D-pad right changes where loads are sold", m.Destination == m.Points[0].id);
         Pad(pad.dpad.left);
-        Pad(pad.rightShoulder); Pad(pad.rightShoulder);
+        for (int k = 0; k < 6; k++) Pad(pad.rightShoulder);
         Pad(pad.dpad.right);
         T.Check("Pages: Production page, D-pad right picks the next action", FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.Production && FarmInfoScreen.Instance.EconAction == 1);
         Pad(pad.buttonEast);

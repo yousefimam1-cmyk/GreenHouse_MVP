@@ -88,6 +88,8 @@ def draw(n, x, y, w, h, im, S, over=None):
                 if n['t'] == 'Filled': m = Image.new('L', (bw, bh)); ImageDraw.Draw(m).pieslice((-bw, -bh, 2 * bw, 2 * bh), 135, 135 + 360 * n['f'], fill=255); lay = Image.composite(lay, Image.new('RGBA', (bw, bh)), m)
             lay = Image.merge('RGBA', [ch.point(lambda v, f=c[i]: int(v * f)) for i, ch in enumerate(lay.split())])
         if lay: t = Image.new('RGBA', im.size); t.paste(lay, box[:2]); im.alpha_composite(t)
+    if n.get('raw') and bw > 0 and bh > 0 and pic('UI/Maps/' + n['raw'].split('/')[-1]):
+        p = pic('UI/Maps/' + n['raw'].split('/')[-1]); q = max(bw / p.width, bh / p.height); s = p.resize((max(1, int(p.width * q)), max(1, int(p.height * q)))); im.paste(s.crop(((s.width - bw) // 2, (s.height - bh) // 2, (s.width - bw) // 2 + bw, (s.height - bh) // 2 + bh)).convert('RGB'), box[:2])
     if 'txt' in n and n['txt']:
         d = ImageDraw.Draw(im); ml, mr = n['mg']; n['hh'] = H; L, fs = text(n, W - ml - mr); al = n['al']; th = sum(lh(l, fs) for l in L)
         yy = Y if al.startswith('Top') else Y + H - th if al.startswith('Bottom') else Y + (H - th) / 2

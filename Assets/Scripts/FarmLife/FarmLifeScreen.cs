@@ -22,7 +22,7 @@ public class FarmLifeScreen : MonoBehaviour
     public MenuList List => list;
 
     private Canvas canvas;
-    private MenuList list;
+    private MenuList list; private MenuFrame frame;
     private int openedFrame;
     private float refresh;
 
@@ -31,8 +31,8 @@ public class FarmLifeScreen : MonoBehaviour
     private void Start()
     {
         canvas = MenuKit.Canvas("Farm Life Journal UI", transform, 64);
-        MenuKit.Backdrop(canvas.transform, 0.5f);
-        list = new MenuList(canvas.transform, 1100);
+        frame = new MenuFrame(canvas.transform, "Farm Life") { onKey = k => { if (k == "Esc") Close(); else if (k == "Enter") list.Choose(list.Selected); } };
+        list = new MenuList(frame.content, 1100) { onRefresh = Frame };
         canvas.gameObject.SetActive(false);
         Loc.OnLanguageChanged += OnLanguage;
     }
@@ -64,9 +64,14 @@ public class FarmLifeScreen : MonoBehaviour
         if (Time.frameCount == openedFrame) return;
         var kb = Keyboard.current;
         if (MenuNav.BackOrTab() || (kb != null && kb.yKey != null && kb.yKey.wasPressedThisFrame)) { Close(); return; }
-        int h = MenuNav.Horizontal();
-        if (MenuNav.PageNext() || h > 0) { SetTab((Tab)(((int)Current + 1) % TabKeys.Length)); return; }
-        if (MenuNav.PagePrev() || h < 0) { SetTab((Tab)(((int)Current + TabKeys.Length - 1) % TabKeys.Length)); return; }
+        int turn = MenuFrame.TurnPressed(), h = MenuNav.Horizontal() * (Loc.IsArabic ? -1 : 1);
+        if (turn != 0)
+        {   // past the first and last page: the next page icon
+            int to = (int)Current + turn;
+            if (to < 0 || to >= TabKeys.Length) { Close(); MenuFrame.Turn(MenuFrame.Tab.Life, turn); } else SetTab((Tab)to);
+            return;
+        }
+        if (h != 0) { SetTab((Tab)(((int)Current + h + TabKeys.Length) % TabKeys.Length)); return; }
         if (list.HandleInput()) return;
         refresh -= Time.unscaledDeltaTime;
         if (refresh <= 0f) { refresh = 0.5f; list.Refresh(); }
@@ -99,18 +104,19 @@ public class FarmLifeScreen : MonoBehaviour
     private void Rebuild(int select = -1)
     {
         int sel = select >= 0 ? select : list.Selected;
-        list.Show(TitleText, Rows(Current), () => Glyphs.Apply(Loc.T("[LB] [RB] or Left / Right: tabs   [Enter] Choose   [Esc] or [Y] close")), sel);
+        list.Show(() => Loc.T("Farm life"), Rows(Current), () => GameMenu.KeyLine("[Enter] Choose", "[Esc] Close"), sel);
     }
 
-    private string TitleText()
+    private bool framing;
+    private void Frame()
     {
-        var parts = new List<string>();
-        for (int i = 0; i < TabKeys.Length; i++)
-        {
-            string n = Loc.Raw(TabKeys[i]);
-            parts.Add(i == (int)Current ? "[" + n + "]" : n);
-        }
-        return MenuKit.Title(Loc.T("Farm life journal")) + "\n<size=60%>" + Loc.Display(string.Join("   ", parts.ToArray())) + "</size>";
+        if (framing || !IsOpen) return;
+        framing = true;
+        var names = new List<string>(); var clicks = new List<Action>();
+        for (int i = 0; i < TabKeys.Length; i++) { var t = (Tab)i; names.Add(UiText.T(TabKeys[i])); clicks.Add(() => SetTab(t)); }
+        frame.Layout(MenuFrame.Tab.Life, Loc.T("Farm life"), list.FooterText, names, (int)Current, clicks);
+        if (list.SetFrame(true, Mathf.Min(frame.Width, 1400f), frame.Height)) list.Refresh();
+        framing = false;
     }
 
     private static MenuRow Info(Func<string> text) => new MenuRow { label = () => Loc.Display(text()) };
@@ -143,7 +149,7 @@ public class FarmLifeScreen : MonoBehaviour
                 }
                 break;
         }
-        rows.Add(MenuRow.Button(() => Loc.T("Close"), Close));
+        var shut = MenuRow.Button(() => Loc.T("Close"), Close); shut.back = true; rows.Add(shut);
         return rows;
     }
 

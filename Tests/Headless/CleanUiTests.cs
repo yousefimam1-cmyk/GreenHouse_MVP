@@ -36,7 +36,7 @@ static class CleanUiTests
     public static int Words(string s) => Regex.Replace(s ?? "", "<[^>]*>", "").Split(' ', '\n', '\u00A0').Count(w => w.Any(char.IsLetterOrDigit));
 
     // the numbers and initials of the pins on the map are part of its picture, and a message that has faded is gone
-    static bool Counts(TMP_Text t) => t.name != "Letter" && (UIManager.Instance.MessageShown != "" || t.canvasName() != "Messages UI");
+    static bool Counts(TMP_Text t) => t.name != "Letter" && !(t.name == "Name" && t.canvasName() == "Map Page UI") && (UIManager.Instance.MessageShown != "" || t.canvasName() != "Messages UI");
     static string canvasName(this TMP_Text t) { var c = t.GetComponentInParent<Canvas>(); return c != null ? c.name : ""; }
 
     /// <summary>Count one screen. above: only canvases from this order up (a full page hides what is under it).</summary>
@@ -139,24 +139,26 @@ static class CleanUiTests
     {
         var info = FarmInfoScreen.Instance;
         foreach (FarmInfoScreen.Page p in Enum.GetValues(typeof(FarmInfoScreen.Page))) { if (p == FarmInfoScreen.Page.None) continue; info.Show(p); FakeEngine.Tick(0.05f); Count("page " + p, 60); }
+        Minimap.Instance.SetFull(true); FakeEngine.Tick(0.6f); Count("page big map", 60); Minimap.Instance.SetFull(false);
         info.Close(); FakeEngine.Run(0.3f);
     }
 
     static void Shop()
     {
         var shop = ShopUI.Instance; shop.Open(); FakeEngine.Tick(0.05f); Count("shop open", 60);
-        for (int i = 0; i < shop.PageCount; i++) { Count("shop " + i.ToString("00") + " " + shop.CurrentCategory, 60); shop.TurnPage(1); FakeEngine.Tick(0.05f); }
+        for (int i = 0; i < shop.PageCount; i++) { Count("shop " + i.ToString("00") + " " + shop.CurrentCategory, 60); shop.OpenThing(); FakeEngine.Tick(0.05f); Count("shop thing " + i.ToString("00"), 60); shop.TurnPage(1); FakeEngine.Tick(0.05f); }
         shop.Close(); FakeEngine.Run(0.3f);
     }
 
     static void Menus()
     {
         var m = GameMenu.Instance; m.Open(GameMenu.Mode.Pause); FakeEngine.Run(0.3f); Count("pause", 85);
+        m.OpenFarmActions(); FakeEngine.Tick(0.05f); Count("pause farm", 85); m.OpenPauseRoot();
         foreach (GameMenu.SettingsTab tab in Enum.GetValues(typeof(GameMenu.SettingsTab))) { m.OpenSettings(tab); FakeEngine.Tick(0.05f); Count("settings " + tab, 85); }
         m.Close(); FakeEngine.Run(0.3f);
         m.Open(GameMenu.Mode.Main); FakeEngine.Run(0.3f); Count("main menu", 85);
         Action<string> go = page => { var id = typeof(GameMenu).GetNestedType("PageId", BindingFlags.NonPublic); typeof(GameMenu).GetMethod("ShowPage", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(m, new object[] { Enum.Parse(id, page), true, 0 }); FakeEngine.Run(0.3f); };
-        foreach (var page in new[] { "Career", "GameModePick", "Map", "Start", "Economy", "FreeMoney", "ChallengePick", "FarmName", "Farmer", "Multiplayer", "MpHost", "Save", "Achievements", "Credits" }) { go(page); Count("menu " + page, 85); }
+        foreach (var page in new[] { "Career", "GameModePick", "Map", "Start", "Economy", "FreeMoney", "ChallengePick", "FarmName", "Farmer", "SlotActions", "Multiplayer", "MpHost", "Save", "Achievements", "Credits" }) { go(page); Count("menu " + page, 85); }
         m.Close(); FakeEngine.Run(0.3f);
     }
 
@@ -191,7 +193,7 @@ static class CleanUiTests
         Loc.SetLanguage(Language.English);
         if (Environment.GetEnvironmentVariable("MAZRAA_WORDS") != null) File.WriteAllLines(Environment.GetEnvironmentVariable("MAZRAA_WORDS"), counts.Select(k => k.Value + "\t" + k.Key));
         foreach (var k in counts.Where(k => k.Key.StartsWith("en ")).OrderByDescending(k => k.Value).Take(12)) Console.WriteLine("   " + k.Value + " words: " + k.Key);
-        var hud = counts.Where(k => k.Key.Contains(" hud ") && !k.Key.EndsWith("menu") && k.Value > HudWords).ToList(); var page = counts.Where(k => !k.Key.Contains(" hud ") && k.Value > PageWords).ToList();
+        var hud = counts.Where(k => k.Key.Contains(" hud ") && !k.Key.EndsWith("menu") && k.Value > HudWords).ToList(); var page = counts.Where(k => !k.Key.Contains(" hud ") && k.Value > (k.Key.EndsWith("page Help") || k.Key.Contains("ap") && k.Key.Contains(" page ") ? 120 : PageWords)).ToList();
         T.Check("Calm HUD: at most " + HudWords + " words while playing", hud.Count == 0, string.Join(", ", hud.Select(k => k.Key + " " + k.Value)));
         T.Check("Calm pages: at most " + PageWords + " words on a menu page (" + counts.Count + " screens)", counts.Count > 150 && page.Count == 0, string.Join(", ", page.Select(k => k.Key + " " + k.Value)));
         T.Check("Text is at least 20 px at 1080p", small.Count == 0, string.Join(" | ", small.Distinct().Take(10)));

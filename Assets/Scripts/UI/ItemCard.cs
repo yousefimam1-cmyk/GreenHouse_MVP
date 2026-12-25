@@ -11,9 +11,9 @@ using UnityEngine.UI;
 public class ItemCard
 {
     public RectTransform root;
-    public Image bg, art, icon, badge;
+    public Image bg, art, icon, badge, plate, glow, ring, under;
     public TextMeshProUGUI title, price, count;
-    public const float ArtShare = 0.62f;
+    public const float ArtShare = 0.66f;
 
     public static ItemCard Create(Transform parent, string name, Vector2 size, Action onClick)
     {
@@ -21,28 +21,36 @@ public class ItemCard
         c.root = MenuKit.Rect(name, parent, typeof(Image), typeof(MenuClick));
         c.root.sizeDelta = size;
         c.bg = c.root.GetComponent<Image>();
-        c.bg.color = UiTheme.Row; c.bg.raycastTarget = true;
+        UiKit.Plate(c.bg, UiTheme.Row); c.bg.raycastTarget = true;
         c.root.GetComponent<MenuClick>().onClick = onClick;
+        c.plate = UiKit.Plate(c.root, "Plate", UiTheme.Raised); var prt = c.plate.rectTransform; prt.anchorMin = new Vector2(0f, 1f - ArtShare); prt.anchorMax = Vector2.one; prt.offsetMin = prt.offsetMax = Vector2.zero;
+        c.glow = MenuKit.Rect("Glow", c.root, typeof(Image)).GetComponent<Image>(); c.glow.raycastTarget = false; c.glow.sprite = UiKit.Kit("glow"); c.glow.color = new Color(1f, 1f, 1f, 0.09f); c.glow.enabled = c.glow.sprite != null;
+        var grt = c.glow.rectTransform; grt.anchorMin = new Vector2(0.05f, 1f - ArtShare); grt.anchorMax = new Vector2(0.95f, 1f); grt.offsetMin = grt.offsetMax = Vector2.zero;
         c.art = ArtImage(c.root, "Art");
         var art = c.art.rectTransform; art.anchorMin = new Vector2(0f, 1f - ArtShare); art.anchorMax = Vector2.one; art.offsetMin = new Vector2(10f, 0f); art.offsetMax = new Vector2(-10f, -8f);
-        c.icon = UiKit.IconImage(c.root, "", 96f, UiTheme.AccentHi);
+        c.icon = UiKit.IconImage(c.root, "", 96f, UiTheme.TextDim);
         var irt = c.icon.rectTransform; irt.anchorMin = new Vector2(0f, 1f - ArtShare); irt.anchorMax = Vector2.one; irt.offsetMin = new Vector2(40f, 12f); irt.offsetMax = new Vector2(-40f, -26f);
         float top = 1f - ArtShare;
         c.title = Line(c.root, "Title", UiTheme.Lead, UiTheme.Text, top * 0.5f, top);
-        c.price = Line(c.root, "Price", UiTheme.Lead, UiTheme.AccentHi, 0.02f, top * 0.5f);
-        c.title.fontStyle = FontStyles.Bold;
-        var b = MenuKit.Rect("Badge", c.root, typeof(Image)); c.badge = b.GetComponent<Image>(); c.badge.raycastTarget = false; c.badge.color = new Color(0f, 0f, 0f, 0.55f);
+        c.price = Line(c.root, "Price", UiTheme.Body, UiTheme.Accent, 0.03f, top * 0.5f);
+        c.title.fontStyle = c.price.fontStyle = FontStyles.Bold;
+        var b = MenuKit.Rect("Badge", c.root, typeof(Image)); c.badge = b.GetComponent<Image>(); c.badge.raycastTarget = false; UiKit.Plate(c.badge, new Color(UiTheme.Ink.r, UiTheme.Ink.g, UiTheme.Ink.b, 0.75f));
         c.count = MenuKit.Text(b, UiTheme.Small, UiTheme.Text, "Count"); c.count.textWrappingMode = TextWrappingModes.NoWrap; c.count.alignment = TextAlignmentOptions.Center; MenuKit.Stretch(c.count.rectTransform);
+        c.ring = UiKit.Ring(c.root);
         return c;
     }
 
-    /// <summary>A card without a price (a category): the picture gets the room.</summary>
-    public void OnlyName()
+    /// <summary>A low card (a kind of the shop): the picture on the reading side, the name beside it.</summary>
+    public void Side() { price.gameObject.SetActive(false); plate.enabled = false; glow.enabled = false; under = MenuKit.Rect("Under", root, typeof(Image)).GetComponent<Image>(); under.raycastTarget = false; under.color = UiTheme.Accent; Under(false); }
+    public void PlaceSide(float w, float h, bool rtl)
     {
-        price.gameObject.SetActive(false);
-        title.rectTransform.anchorMin = new Vector2(0f, 0.02f); title.rectTransform.anchorMax = new Vector2(1f, 0.26f);
-        art.rectTransform.anchorMin = icon.rectTransform.anchorMin = new Vector2(0f, 0.26f);
+        float pic = Mathf.Min(h * 1.25f, w * 0.5f);
+        MenuTable.Place(art.rectTransform, 10f, 8f, pic - 12f, h - 16f, w, rtl); float s = Mathf.Min(56f, h * 0.5f); MenuTable.Place(icon.rectTransform, (pic - s) * 0.5f + 4f, (h - s) * 0.5f, s, s, w, rtl);
+        MenuTable.Place(title.rectTransform, pic + 8f, 0f, w - pic - 20f, h, w, rtl);
+        MenuTable.Place(under.rectTransform, 0f, h - 3f, w, 3f, w, rtl);
     }
+    /// <summary>The open kind while the focus is on its things.</summary>
+    public void Under(bool on) { if (under != null && under.gameObject.activeSelf != on) under.gameObject.SetActive(on); }
 
     private static TextMeshProUGUI Line(Transform parent, string name, float size, Color color, float y0, float y1)
     {
@@ -58,14 +66,15 @@ public class ItemCard
     public void Set(string id, string iconName, string titleText, string priceText, string have, bool selected, bool dim)
     {
         bool rtl = Loc.IsArabic;
-        Picture(art, icon, id, iconName, dim ? UiTheme.TextMuted : UiTheme.AccentHi, dim);
+        Picture(art, icon, id, iconName, dim ? UiTheme.TextMuted : UiTheme.TextDim, dim);
         foreach (var t in new[] { title, price, count }) Loc.ApplyFont(t);
         title.alignment = price.alignment = rtl ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft;
         title.text = titleText; price.text = priceText;
-        title.color = selected ? UiTheme.Ink : dim ? UiTheme.TextMuted : UiTheme.Text;
-        price.color = selected ? UiTheme.Ink : dim ? UiTheme.Bad : UiTheme.AccentHi;
-        if (selected && icon.enabled) icon.color = UiTheme.Ink;
-        if (!UiKit.Sliced(bg, selected ? "button_selected" : "button")) bg.color = selected ? UiTheme.Accent : UiTheme.Row;
+        bool hc = GameSettings.HighContrast;
+        title.color = hc && selected ? Color.black : dim && !selected ? UiTheme.TextMuted : UiTheme.Text;
+        price.color = hc && selected ? Color.black : dim ? UiTheme.TextMuted : UiTheme.Accent;
+        UiKit.Plate(bg, hc ? (selected ? MenuKit.RowSelectedHighContrast : MenuKit.RowHighContrast) : selected ? UiTheme.Raised : UiTheme.Row);
+        if (ring.gameObject.activeSelf != selected) ring.gameObject.SetActive(selected);
         bool b = !string.IsNullOrEmpty(have);
         if (badge.gameObject.activeSelf != b) badge.gameObject.SetActive(b);
         if (!b) return;

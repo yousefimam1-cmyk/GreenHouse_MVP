@@ -5,37 +5,51 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// The farm pages of the menu, in the one MenuFrame: every tab has one to three pages (Fields: fields, calendar, weather;
-/// Prices: prices, store, production; Finances: accounts, farm numbers; Menu: help and the pause menu), and a page is ONE
-/// table with the chosen row beside it (PageTables, MenuTable). Q / E or LB / RB go through all pages, 1-8 jump to a tab,
-/// Up / Down pick a row, Left / Right change its value or action, Enter / A acts, F / Y shows the long text of a page that
-/// has one, Esc / B closes. I opens the store, O the farm numbers, M the prices, H the help. Also tracks "money earned"
-/// (every increase of the balance), saved as "mazraa.ui.moneyEarned" in the save file, so a New Game resets it.
+/// The farm pages of the menu, in the one MenuFrame (order: plan MENU_MAP.md): every icon has one to three pages and a page
+/// is ONE table with the chosen row beside it (PageTables, MenuTable). Q / E or LB / RB go through all pages, 1-9 jump to
+/// an icon, Up / Down pick a row, Left / Right change its value or action, Enter / A acts, F / Y shows the long text of a
+/// page that has one, Esc / B closes. I opens the store, O the farm numbers, M the prices, H the help, U power and water,
+/// J the collection, K the learn cards. The big map (Minimap), farm life (FarmLifeScreen) and the menu itself (GameMenu)
+/// stand in the same frame. Also tracks "money earned" (every increase of the balance), saved as "mazraa.ui.moneyEarned"
+/// in the save file, so a New Game resets it.
 /// </summary>
 [MazraaSystem(55)]
 public class FarmInfoScreen : MonoBehaviour
 {
     public const string EarnedKey = "mazraa.ui.moneyEarned";
-    public enum Page { None, Inventory, Stats, Fields, Prices, Contracts, Production, Finances, Map, Calendar, Weather, Vehicles, Animals, Help }
-    public const int PageCount = 13;
-    /// <summary>The pages of every tab, in reading order.</summary>
+    /// <summary>Map is the big map: it is Minimap's, Show(Map) hands over to it.</summary>
+    public enum Page { None, Inventory, Stats, Fields, Prices, Contracts, Production, Finances, Map, Calendar, Weather, Vehicles, Animals, Help, Utilities, Book, Learn }
+    /// <summary>Pages of this screen (all but the map).</summary>
+    public const int PageCount = 15;
+    private const int PageIds = 17;
+    /// <summary>The pages of every icon, in reading order (farm life has its own screen).</summary>
     private static readonly Page[][] TabPages =
     {
-        new[] { Page.Map }, new[] { Page.Fields, Page.Calendar, Page.Weather }, new[] { Page.Animals }, new[] { Page.Prices, Page.Inventory, Page.Production },
-        new[] { Page.Contracts }, new[] { Page.Finances, Page.Stats }, new[] { Page.Vehicles }, new[] { Page.Help },
+        new[] { Page.Map, Page.Fields }, new[] { Page.Calendar, Page.Weather }, new[] { Page.Prices, Page.Inventory }, new[] { Page.Vehicles },
+        new[] { Page.Finances }, new[] { Page.Animals }, new[] { Page.Contracts }, new[] { Page.Production, Page.Utilities }, new Page[0],
+        new[] { Page.Stats, Page.Book, Page.Learn }, new[] { Page.Help },
     };
-    public static Page FirstPage(MenuFrame.Tab t) => TabPages[(int)t][0];
+    public static Page FirstPage(MenuFrame.Tab t) => TabPages[(int)t].Length > 0 ? TabPages[(int)t][0] : Page.None;
+    public static Page LastPageOf(MenuFrame.Tab t) => TabPages[(int)t].Length > 0 ? TabPages[(int)t][TabPages[(int)t].Length - 1] : Page.None;
     public static MenuFrame.Tab TabOf(Page p) { for (int i = 0; i < TabPages.Length; i++) if (System.Array.IndexOf(TabPages[i], p) >= 0) return (MenuFrame.Tab)i; return MenuFrame.Tab.Map; }
-    /// <summary>The page after (dir 1) or before (-1) this one in reading order; None = past the end (the pause menu).</summary>
-    public static Page Neighbour(Page p, int dir)
+
+    /// <summary>One page on (1) or back (-1); past the pages of this icon the next icon.</summary>
+    private void TurnTo(int dir)
     {
-        int t = (int)TabOf(p), i = System.Array.IndexOf(TabPages[t], p) + dir;
-        if (i >= 0 && i < TabPages[t].Length) return TabPages[t][i];
-        t += dir;
-        if (t < 0 || t >= TabPages.Length) return Page.None;
-        return dir > 0 ? TabPages[t][0] : TabPages[t][TabPages[t].Length - 1];
+        var tab = TabOf(Open); var pages = TabPages[(int)tab]; int i = System.Array.IndexOf(pages, Open) + dir;
+        if (Open == Page.Learn && dir > 0 && GameMenu.Instance != null) { Close(); GameMenu.Instance.OpenAchievements(); }   // the menu keeps these two
+        else if (Open == Page.Help && dir < 0 && GameMenu.Instance != null) { Close(); GameMenu.Instance.OpenSettingsEnd(); }
+        else if (i >= 0 && i < pages.Length) Show(pages[i]);
+        else MenuFrame.Turn(tab, dir);
     }
-    public static Page LastPage => TabPages[TabPages.Length - 1][0];
+
+    /// <summary>The sub pages of the farm book: three of this screen, two of the menu.</summary>
+    public static void BookSubs(List<string> names, List<System.Action> clicks)
+    {
+        foreach (var p in TabPages[(int)MenuFrame.Tab.Book]) { var q = p; names.Add(UiText.T(PageName(q))); clicks.Add(() => { if (GameMenu.IsOpen) GameMenu.Instance.Close(); if (Instance != null) Instance.Show(q); }); }
+        names.Add(UiText.T("Achievements")); clicks.Add(() => { if (Instance != null) Instance.Close(); GameMenu.Instance.OpenAchievements(); });
+        if (CampaignManager.Instance != null && CampaignManager.Instance.Chapters.Length > 0) { names.Add(UiText.T("Story")); clicks.Add(() => { if (Instance != null) Instance.Close(); GameMenu.Instance.OpenStory(); }); }
+    }
 
     public static FarmInfoScreen Instance { get; private set; }
     public Page Open { get; private set; }
@@ -79,9 +93,9 @@ public class FarmInfoScreen : MonoBehaviour
     {
         if (EconomyManager.Instance != null) lastMoney = EconomyManager.Instance.Money;
         canvas = MenuKit.Canvas("Farm Info UI", transform, 62);
-        frame = new MenuFrame(canvas.transform, "Farm Menu");
+        frame = new MenuFrame(canvas.transform, "Farm Menu") { onKey = KeyClicked };
         table = new MenuTable(frame.content) { onRow = CardClicked, onAction = ActionClicked, onTurn = Turned };
-        cards = new RowCards(frame.content, "Calendar", 1400f, 64f) { onClick = CardClicked };
+        cards = new RowCards(frame.content, "Calendar", 1400f, 60f) { onClick = CardClicked };
         cards.root.anchorMin = cards.root.anchorMax = cards.root.pivot = new Vector2(0f, 1f);
         more = MenuKit.Text(frame.content, UiTheme.Body, UiTheme.Text, "Long text");
         MenuKit.Stretch(more.rectTransform);
@@ -117,13 +131,14 @@ public class FarmInfoScreen : MonoBehaviour
         {
             if (Time.frameCount == openedFrame) return;
             Page key = GameInput.Pressed(GameAction.Inventory) ? Page.Inventory : GameInput.Pressed(GameAction.Stats) ? Page.Stats : Page.None;
-            int digit = MenuNav.Digit(), turn = MenuNav.PageNext() || KeyTab(1) ? 1 : MenuNav.PagePrev() || KeyTab(-1) ? -1 : 0;
+            int digit = Quiz ? -1 : MenuNav.Digit(), turn = Quiz ? 0 : MenuFrame.TurnPressed();
             if (digit >= 0 && digit < MenuFrame.TabCount) { MenuFrame.Go((MenuFrame.Tab)digit); return; }
-            if (turn != 0) { key = Neighbour(Open, turn); if (key == Page.None) { MenuFrame.Go(MenuFrame.Tab.Settings); return; } }
+            if (turn != 0) { TurnTo(turn); return; }
+            if (Quiz && MenuNav.Back()) { LearnMode.Instance.StopQuiz(); Refresh(); return; }
             if (MenuNav.Back() && moreOpen && Open != Page.Stats) { moreOpen = false; Refresh(); return; }
             if (MenuNav.Back() || (key == Open && turn == 0 && (key == Page.Inventory || key == Page.Stats))) Close();
             else if (key != Page.None && key != Open) Show(key);
-            else if (MorePressed() && HasMore) { moreOpen = !moreOpen; UiSounds.Play("ui_move"); Refresh(); }
+            else if (MenuNav.Extra() && HasMore) { moreOpen = !moreOpen; UiSounds.Play("ui_move"); Refresh(); }
             else if (Open == Page.Fields) FieldsInput();
             else if (Open >= Page.Prices) EconomyInput();
             else Tick();
@@ -135,20 +150,19 @@ public class FarmInfoScreen : MonoBehaviour
         else if (GameInput.Pressed(GameAction.Stats)) Show(Page.Stats);
     }
 
-    /// <summary>Q / E (keyboard) switch tabs like Farming Simulator's menu.</summary>
-    private static bool KeyTab(int dir)
+    /// <summary>The questions of a learn card are on the page: numbers answer, Esc stops.</summary>
+    private bool Quiz => Open == Page.Learn && LearnMode.Instance != null && LearnMode.Instance.InQuiz;
+
+    // the bar at the bottom, clicked
+    private void KeyClicked(string key)
     {
-        var kb = UnityEngine.InputSystem.Keyboard.current;
-        if (kb == null) return false;
-        var k = dir > 0 ? kb.eKey : kb.qKey;
-        return k != null && k.wasPressedThisFrame;
+        if (Open == Page.None) return;
+        if (key == "Esc") { if (Quiz) { LearnMode.Instance.StopQuiz(); Refresh(); } else if (moreOpen && Open != Page.Stats) { moreOpen = false; Refresh(); } else Close(); }
+        else if (key == "Enter") { if (Open == Page.Fields) { FieldsPage.Confirm(); if (Open != Page.None) Refresh(); } else Act(); }
+        else if (key == "F") { if (HasMore) { moreOpen = !moreOpen; Refresh(); } }
+        else if (key == "A" || key == "D-pad") Turned(1);
     }
 
-    private static bool MorePressed()
-    {
-        var kb = UnityEngine.InputSystem.Keyboard.current; var pad = UnityEngine.InputSystem.Gamepad.current;
-        return (kb != null && kb.fKey != null && kb.fKey.wasPressedThisFrame) || (pad != null && pad.buttonNorth.wasPressedThisFrame);
-    }
     /// <summary>The open page has a long text ([F] / Y).</summary>
     public bool HasMore => PageTables.More(Open, ShownRow) != null;
     /// <summary>The long text is on the screen (tests).</summary>
@@ -174,7 +188,7 @@ public class FarmInfoScreen : MonoBehaviour
     private static void PickField(int shown) => FieldsPage.Move(PageTables.FieldRow(Mathf.Clamp(shown, 0, Mathf.Max(0, FieldsPage.RowCount - 1))) - FieldsPage.Row);
 
     // ---------------- economy pages (EconomyPages): Up / Down rows, Left / Right value, A / Enter acts ----------------
-    private readonly int[] econRow = new int[PageCount + 1];
+    private readonly int[] econRow = new int[PageIds];
     public int EconAction { get; private set; }
     public int Row => econRow[(int)Open];
 
@@ -201,6 +215,8 @@ public class FarmInfoScreen : MonoBehaviour
     public void Show(Page page)
     {
         if (canvas == null || page == Page.None) return;
+        if (page == Page.Map) { Close(); MenuFrame.Go(MenuFrame.Tab.Map); return; }
+        if (Minimap.Instance != null && Minimap.Instance.FullOpen) Minimap.Instance.SetFull(false);
         if (Open == Page.None)
         {
             UiSounds.Play("ui_open");
@@ -210,7 +226,6 @@ public class FarmInfoScreen : MonoBehaviour
         bool changed = Open != page;
         if (changed) { moreOpen = false; if (page == Page.Fields && FieldsPage.Row < FieldsPage.SettingRows) FieldsPage.Move(FieldsPage.SettingRows - FieldsPage.Row); }
         Open = page;
-        Minimap.PictureWanted = page == Page.Map;
         openedFrame = Time.frameCount;
         Refresh();
         if (changed) UiMotion.Play(frame.content, 0.99f);
@@ -219,7 +234,7 @@ public class FarmInfoScreen : MonoBehaviour
     public void Close()
     {
         if (Open == Page.None) return;
-        Open = Page.None; moreOpen = false; Minimap.PictureWanted = false;
+        Open = Page.None; moreOpen = false; if (LearnMode.Instance != null) LearnMode.Instance.StopQuiz();
         UiSounds.Play("ui_back");
         canvas.gameObject.SetActive(false);
         if (UIManager.Instance != null) UIManager.Instance.SetExternalPanel(false);
@@ -257,7 +272,7 @@ public class FarmInfoScreen : MonoBehaviour
 
     private void Act()
     {
-        if (Open == Page.Help) { moreOpen = !moreOpen; Refresh(); return; }
+        if (Open == Page.Help) { if (PageTables.HelpAct(Row)) return; moreOpen = !moreOpen; Refresh(); return; }
         if (MenuPages.Handles(Open)) MenuPages.Confirm(Open, Row, EconAction); else EconomyPages.Confirm(Open, Row, EconAction);
         Refresh();
     }
@@ -268,12 +283,19 @@ public class FarmInfoScreen : MonoBehaviour
         econRow[(int)Open] = Mathf.Clamp(Row, 0, Mathf.Max(0, RowCountOf(Open) - 1));
         bool rtl = Loc.IsArabic; var tab = TabOf(Open);
         var pages = TabPages[(int)tab]; subNames.Clear(); subClicks.Clear();
-        if (tab == MenuFrame.Tab.Settings) { subNames.Add(UiText.T("Menu")); subClicks.Add(() => MenuFrame.Go(MenuFrame.Tab.Settings)); }
-        if (pages.Length > 1 || tab == MenuFrame.Tab.Settings) foreach (var p in pages) { var q = p; subNames.Add(UiText.T(PageName(q))); subClicks.Add(() => Show(q)); }
+        int lit = System.Array.IndexOf(pages, Open);
+        if (tab == MenuFrame.Tab.Settings)
+        {
+            var menu = GameMenu.Instance; lit = 3;
+            subNames.Add(UiText.T("Menu")); subClicks.Add(() => MenuFrame.Go(MenuFrame.Tab.Settings)); subNames.Add(UiText.T("On the farm")); subClicks.Add(() => { Close(); menu.OpenFarmActions(); });
+            subNames.Add(UiText.T("Settings")); subClicks.Add(() => { Close(); menu.OpenSettings(GameMenu.SettingsTab.Game); });
+        }
+        if (tab == MenuFrame.Tab.Book) BookSubs(subNames, subClicks);
+        else if (pages.Length > 1 || tab == MenuFrame.Tab.Settings) foreach (var p in pages) { var q = p; subNames.Add(UiText.T(PageName(q))); subClicks.Add(() => Show(q)); }
         if (Open != Page.Help && HasMore) { subNames.Add(UiText.T("Details")); subClicks.Add(() => { moreOpen = !moreOpen; Refresh(); }); }
         string text = moreOpen ? PageTables.More(Open, ShownRow) : null;
         var data = text == null && PageTables.Has(Open) ? PageTables.Build(Open, ShownRow, EconAction) : null;
-        frame.Layout(tab, UiText.T(PageName(Open)), Keys(data, text != null), subNames, text != null && Open != Page.Help ? subNames.Count - 1 : System.Array.IndexOf(pages, Open) + (tab == MenuFrame.Tab.Settings ? 1 : 0), subClicks);
+        frame.Layout(tab, UiText.T(MenuFrame.TabNames[(int)tab]), Keys(data, text != null), subNames, text != null && Open != Page.Help ? subNames.Count - 1 : lit, subClicks);
         if (more.gameObject.activeSelf != (text != null)) more.gameObject.SetActive(text != null);
         if (text != null)
         {
@@ -287,31 +309,25 @@ public class FarmInfoScreen : MonoBehaviour
             table.Hide();
             var list = new List<RowCard>();
             foreach (var r in FarmMenuData.Calendar.Rows()) list.Add(new RowCard { icon = string.IsNullOrEmpty(r.id) ? "crop_generic" : ItemCard.IconFor("seed_" + r.id), title = Loc.Display(r.name), left = r.sow, right = r.harvest });
-            cards.SetWidth(Mathf.Min(frame.Width, 1500f));
+            cards.SetWidth(Mathf.Min(frame.Width, 1600f));
             cards.Show(list, Row, Mathf.Max(2, Mathf.FloorToInt((frame.Height - 40f) / (cards.RowHeight + 6f))), 1, new[] { Loc.T("Spring"), Loc.T("Summer"), Loc.T("Autumn"), Loc.T("Winter") }, WorldClock.Instance != null ? (int)WorldClock.Instance.Season : -1);
             cards.root.anchorMin = cards.root.anchorMax = cards.root.pivot = new Vector2(rtl ? 1f : 0f, 1f); cards.root.anchoredPosition = Vector2.zero;
             return;
         }
         cards.Hide();
-        table.Show(data, ShownRow, Open == Page.Stats || Open == Page.Help || Open == Page.Weather ? Mathf.Min(frame.Width, 1200f) : frame.Width, frame.Height);
+        table.Show(data, ShownRow, Open == Page.Weather ? Mathf.Min(frame.Width, 1300f) : frame.Width, frame.Height);
     }
 
     // only the keys that do something on this page
     private string Keys(TablePage p, bool text)
     {
-        var s = new StringBuilder();
-        bool turn = p != null && p.detail != null && p.detail.actions != null && (p.detail.turn || p.detail.actions.Length > 1);
-        if (turn) s.Append(UiText.T(GameInput.UsingGamepad ? "[D-pad] Change" : "[A] [D] Change")).Append("   ");
-        if (p != null && p.detail != null && p.detail.actions != null && Open != Page.Prices || Open == Page.Help) s.Append(UiText.T(Open == Page.Help ? "[Enter] Read" : "[Enter] OK")).Append("   ");
-        if (HasMore && Open != Page.Help) s.Append(UiText.T(text ? "[F] Back" : "[F] Details")).Append("   ");
-        string close = UiText.T("[Esc] Close");
-        return Loc.IsArabic ? close + "   " + string.Join("   ", Reverse(s.ToString())) : s + close;
+        var d = p != null ? p.detail : null; bool acts = d != null && d.actions != null && d.actions.Length > 0;
+        string change = acts && (d.turn || d.actions.Length > 1) ? GameInput.UsingGamepad ? "[D-pad] Change" : "[A] [D] Change" : null;
+        return GameMenu.KeyLine(Open == Page.Help ? "[Enter] Read" : acts && Open != Page.Prices ? "[Enter] OK" : null, change, HasMore && Open != Page.Help ? text ? "[F] Back" : "[F] Details" : null, Quiz || (text && Open != Page.Stats) ? "[Esc] Back" : "[Esc] Close");
     }
-    // the pieces are shaped one by one: in Arabic they stand from right to left
-    private static string[] Reverse(string s) { var a = s.Split(new[] { "   " }, System.StringSplitOptions.RemoveEmptyEntries); System.Array.Reverse(a); return a; }
 
-    private static readonly string[] TabNames = { "Inventory", "Stats", "Fields", "Prices", "Contracts", "Production", "Finances", "Map", "Calendar", "Weather", "Vehicles", "Animals", "Help" };
-    private static string PageName(Page p) => p == Page.Inventory ? "Store" : p == Page.Stats ? "Farm numbers" : TabNames[(int)p - 1];
+    private static readonly string[] TabNames = { "Inventory", "Stats", "Fields", "Prices", "Contracts", "Production", "Finances", "Map", "Calendar", "Weather", "Vehicles", "Animals", "Help", "Power, water", "Collection", "Learn" };
+    private static string PageName(Page p) => p == Page.Inventory ? "Store" : p == Page.Stats ? "Numbers" : TabNames[(int)p - 1];
 
     /// <summary>Tab strip across the top (FS-style): the open tab highlighted.</summary>
     public string TabStrip()
@@ -321,7 +337,7 @@ public class FarmInfoScreen : MonoBehaviour
         {
             if (i > 0) sb.Append("  ");
             string n = UiText.T(TabNames[i]);
-            sb.Append((int)Open == i + 1 ? "<color=#F2A93B><b>" + n + "</b></color>" : "<color=#9A968C>" + n + "</color>");
+            sb.Append((int)Open == i + 1 ? "<color=#F6B93B><b>" + n + "</b></color>" : "<color=#948F82>" + n + "</color>");
         }
         return sb.Append("</size>").ToString();
     }

@@ -31,16 +31,18 @@ public partial class GameMenu
 
     private void ShowSettingsHub(int sel)
     {
-        list.Show(() => MenuKit.Title(UiText.T("Settings")), SettingsRows(), () => UiText.T("[Enter] Choose   [Esc] Back"), sel);
+        list.Show(() => MenuKit.Title(UiText.T("Settings")), SettingsRows(), Footer, sel);
     }
 
     /// <summary>"[A] [D] Change" for the device in use.</summary>
     private static string ChangeKeys => UiText.T(GameInput.UsingGamepad ? "[D-pad] Change" : "[A] [D] Change");
 
+    private string ChangeFooter() => KeyLine(GameInput.UsingGamepad ? "[D-pad] Change" : "[A] [D] Change", mode == Mode.Pause && history.Count == 0 ? "[Esc] Close" : "[Esc] Back");
+
     private void ShowSettingsPage(int sel)
     {
         list.Show(() => MenuKit.Title(Loc.Display(UiText.Raw("Settings") + " - " + UiText.Raw(SettingsTabNames[(int)settingsTab]))), TabRows(settingsTab),
-                  () => ChangeKeys + "   " + UiText.T("[Esc] Back"), sel);
+                  ChangeFooter, sel);
     }
 
     /// <summary>LB / Page Up = -1, RB / Page Down = +1, else 0 (settings tabs, the Join page's +-10).</summary>
@@ -50,7 +52,7 @@ public partial class GameMenu
     private bool SettingsTabInput()
     {
         if (page != PageId.SettingsPage) return false;
-        int d = PageInput();
+        int d = PageInput(); if (d == 0) d = MenuFrame.TurnPressed();
         if (d == 0) return false;
         int n = SettingsTabNames.Length;
         settingsTab = (SettingsTab)(((int)settingsTab + d + n) % n);
@@ -67,7 +69,7 @@ public partial class GameMenu
             rows.Add(MenuRow.Button(() => UiText.T(SettingsTabNames[(int)tab]), () => OpenTab(tab)));
         }
         rows.Add(MenuRow.Setting(() => UiText.T("Language"), () => Loc.ChoiceName, d => Loc.Cycle(d)));
-        rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
+        rows.Add(MenuRow.BackRow(Back));
         return rows;
     }
 
@@ -85,7 +87,7 @@ public partial class GameMenu
             default: rows = AccessibilityRows(); reset = GameSettings.ResetAccessibilityDefaults; break;
         }
         rows.Add(MenuRow.Button(() => UiText.T("Reset to defaults"), () => { reset(); list.Refresh(); }));
-        rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
+        rows.Add(MenuRow.BackRow(Back));
         return rows;
     }
 
@@ -123,6 +125,8 @@ public partial class GameMenu
             MenuRow.Setting(() => UiText.T("Gearbox"), () => UiText.T(GameSettings.GearboxName(GameSettings.Gearbox)), d => GameSettings.Gearbox = (GearboxMode)(((int)GameSettings.Gearbox + d + 3) % 3)),
             MenuRow.Setting(() => UiText.T("Tyre pressure"), () => UiText.T(GameSettings.LowTyrePressure ? "Low (field)" : "High (road)"), d => GameSettings.LowTyrePressure = !GameSettings.LowTyrePressure),
             Toggle(() => UiText.T("Auto engine start"), () => GameSettings.AutoEngineStart, v => GameSettings.AutoEngineStart = v),
+            MenuRow.Setting(() => UiText.T("Language"), () => Loc.ChoiceName, d => Loc.Cycle(d)),
+            Toggle(() => UiText.T("Share play stats (saved only on this computer)"), () => CozyAnalytics.OptIn, v => CozyAnalytics.SetOptIn(v)),
         };
     }
 

@@ -60,8 +60,8 @@ public class StoryIntro : MonoBehaviour
         if (text == null) return;
         Loc.ApplyFont(text);
         text.alignment = Loc.IsArabic ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft;
-        string head = "<size=150%><color=#F2A93B><b>" + Loc.T("Mazraa") + "</b></color></size>\n\n";
-        string foot = "\n\n<size=80%><color=#BBBBBB>" + Glyphs.Apply(Loc.T("[Enter] Start   [L] Arabic / English")) + "</color></size>";   // A / Cross on a gamepad
+        string head = "<size=150%><color=#F6B93B><b>" + Loc.T("Mazraa") + "</b></color></size>\n\n";
+        string foot = "\n\n<size=80%><color=#C9C4B6>" + Glyphs.Apply(Loc.T("[Enter] Start   [L] Arabic / English")) + "</color></size>";   // A / Cross on a gamepad
         var cm = CampaignManager.Instance;
         // the base story is one long paragraph: wrap it in logical order so Arabic lines read top-down (ArabicLayout)
         if (cm == null || !cm.IsRegionCampaign || cm.Chapters.Length == 0) ArabicWrapText.Set(text, Loc.Raw("STORY_BODY"), head, foot);

@@ -22,10 +22,10 @@ def save_kit(name, im, border, max_size=256):
 
 
 # ------------------------------------------------------------------ 9-slice panels and buttons
-# Design system (UiTheme in UiKit.cs): flat, near-opaque warm clay surfaces, a faint hairline, a small soft shadow,
-# one warm amber accent. No gradients, no gloss. Radii: panels 10, buttons 6, bars fully round.
+# Design system (UiTheme in UiKit.cs, plan BRAND.md v2): night-palm ink surfaces, bone type, one sun-gold accent.
+# Flat fills, radius 4 everywhere, no borders round panels, no shadow, no gloss. Bars 6 px with radius 3.
 import numpy as _np
-AMBER = (242, 169, 59); AMBER_HI = (255, 200, 110); INK = (16, 19, 23)
+AMBER = (246, 185, 59); AMBER_HI = (255, 210, 122); INK = (14, 20, 18); INK2 = (24, 32, 28); INK3 = (35, 45, 40); BONE = (244, 239, 228)
 
 
 def _mask_min(im, mask):
@@ -34,7 +34,7 @@ def _mask_min(im, mask):
     return im
 
 
-def glass(w, h, radius, fill=(35, 26, 18, 238), stroke=(233, 216, 180, 30), top=None, shadow_px=0, shadow_a=90):
+def glass(w, h, radius, fill=INK2 + (236,), stroke=None, top=None, shadow_px=0, shadow_a=90):
     """Rounded glass rect: flat translucent fill, a faint top sheen, 1 px light hairline; optional soft shadow baked
     into a transparent margin (shadow_px on every side, a little deeper below)."""
     ss = 4; m = shadow_px
@@ -59,7 +59,7 @@ def glass(w, h, radius, fill=(35, 26, 18, 238), stroke=(233, 216, 180, 30), top=
     return out
 
 
-def btn(w=128, h=64, radius=6, fill=(233, 216, 180, 16), stroke=None, top=None, grad=None):
+def btn(w=128, h=64, radius=4, fill=BONE + (15,), stroke=None, top=None, grad=None):
     ss = 4
     im = Image.new('RGBA', (w * ss, h * ss), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     mask = Image.new('L', im.size, 0); ImageDraw.Draw(mask).rounded_rectangle([0, 0, w * ss - 1, h * ss - 1], radius=radius * ss, fill=255)
@@ -74,37 +74,41 @@ def btn(w=128, h=64, radius=6, fill=(233, 216, 180, 16), stroke=None, top=None, 
     return im.resize((w, h), Image.LANCZOS)
 
 
-# panels (shadow baked into a 14 px margin: the 9-slice border covers margin + corner radius)
-# "Dar" look (docs/ux/DESIGN.md): warm clay glass; the main panel carries a faint sunset band along its top edge
-save_kit('panel', glass(192, 192, 10, top=(150, 66, 44, 84), shadow_px=14), (28, 28, 28, 28))
-save_kit('panel_plain', glass(192, 192, 10, fill=(35, 26, 18, 205)), (16, 16, 16, 16))
-save_kit('panel_light', glass(192, 192, 10, fill=(240, 236, 228, 250), stroke=(0, 0, 0, 30), shadow_px=14), (28, 28, 28, 28))
-save_kit('tooltip', glass(128, 128, 8, fill=(26, 19, 13, 242), shadow_px=10), (20, 20, 20, 20))
-# card: glass with a thin amber rule along the top edge
-card = glass(192, 192, 10, shadow_px=14)
-ImageDraw.Draw(card).rectangle([14 + 10, 14, 192 - 14 - 10, 16], fill=AMBER + (255,))
-save_kit('card', card, (28, 28, 28, 28))
+# panels: a panel is its fill (the 14 px margin of the old shadow stays, so everything keeps its place)
+save_kit('panel', glass(192, 192, 4, shadow_px=14, shadow_a=0), (28, 28, 28, 28))
+save_kit('panel_plain', glass(192, 192, 4, fill=INK2 + (205,)), (16, 16, 16, 16))
+save_kit('panel_light', glass(192, 192, 4, fill=BONE + (250,), shadow_px=14, shadow_a=0), (28, 28, 28, 28))
+save_kit('tooltip', glass(128, 128, 4, fill=INK + (242,), shadow_px=10, shadow_a=0), (20, 20, 20, 20))
+save_kit('card', glass(192, 192, 4, shadow_px=14, shadow_a=0), (28, 28, 28, 28))
 # buttons / menu rows
 save_kit('button', btn(), (24, 24, 24, 24))
-save_kit('button_hover', btn(fill=(255, 255, 255, 26), stroke=(255, 255, 255, 40, 1)), (24, 24, 24, 24))
+save_kit('button_hover', btn(fill=BONE + (31,)), (24, 24, 24, 24))
 save_kit('button_selected', btn(fill=AMBER + (255,)), (24, 24, 24, 24))
-save_kit('button_disabled', btn(fill=(255, 255, 255, 6)), (24, 24, 24, 24))
+save_kit('button_disabled', btn(fill=BONE + (6,)), (24, 24, 24, 24))
 save_kit('button_primary', btn(fill=AMBER + (255,)), (24, 24, 24, 24))
-save_kit('button_danger', btn(fill=(214, 74, 60, 240)), (24, 24, 24, 24))
+save_kit('button_danger', btn(fill=(239, 111, 82, 255)), (24, 24, 24, 24))
 save_kit('button_hc', btn(fill=(255, 217, 0, 255), stroke=(0, 0, 0, 255, 3)), (24, 24, 24, 24))   # high-contrast selection
 # focus ring (controller focus around a card / tile)
-save_kit('highlight', btn(fill=(0, 0, 0, 0), stroke=AMBER + (255, 3), radius=8), (30, 30, 30, 30))
+save_kit('highlight', btn(fill=(0, 0, 0, 0), stroke=AMBER + (255, 2), radius=4), (30, 30, 30, 30))
+# white shapes of the menus, tinted at runtime with the tokens: a plate, a ring, a soft side for text over a picture
+save_kit('flat', btn(32, 32, 4, fill=(255, 255, 255, 255)), (8, 8, 8, 8))
+save_kit('flat_ring', btn(32, 32, 4, fill=(0, 0, 0, 0), stroke=(255, 255, 255, 255, 2)), (8, 8, 8, 8))
+fade = Image.new('RGBA', (128, 8), (255, 255, 255, 0))
+for x in range(128):
+    for y in range(8): fade.putpixel((x, y), (255, 255, 255, int(255 * (1 - x / 127) ** 1.5)))
+save_kit('fade', fade, (0, 0, 0, 0))   # solid at the left, nothing at the right
+save_kit('fade_up', fade.resize((128, 8)).transpose(Image.ROTATE_90), (0, 0, 0, 0))   # solid at the bottom
 # tabs: inactive = nothing but a faint hover plate; active = light plate with an amber underline
 save_kit('tab', btn(fill=(255, 255, 255, 0)), (24, 8, 24, 24))
-tab = btn(fill=(233, 216, 180, 26))
-ImageDraw.Draw(tab).rounded_rectangle([16, 58, 111, 63], radius=2, fill=AMBER + (255,))
+tab = btn(fill=BONE + (0,))
+ImageDraw.Draw(tab).rectangle([16, 61, 111, 63], fill=AMBER + (255,))
 save_kit('tab_active', tab, (24, 8, 24, 24))
 # progress bars: pill track + white pill fills (tinted at runtime) and coloured variants
-save_kit('bar_track', btn(64, 24, 11, fill=(255, 255, 255, 26)), (12, 11, 12, 11))
+save_kit('bar_track', btn(64, 24, 11, fill=BONE + (31,)), (12, 11, 12, 11))
 save_kit('bar_fill', btn(64, 24, 11, fill=AMBER + (255,)), (12, 11, 12, 11))
 save_kit('bar_fill_green', btn(64, 24, 11, fill=(124, 203, 107, 255)), (12, 11, 12, 11))
 save_kit('bar_fill_blue', btn(64, 24, 11, fill=(127, 184, 230, 255)), (12, 11, 12, 11))
-save_kit('bar_fill_red', btn(64, 24, 11, fill=(239, 106, 90, 255)), (12, 11, 12, 11))
+save_kit('bar_fill_red', btn(64, 24, 11, fill=(239, 111, 82, 255)), (12, 11, 12, 11))
 save_kit('bar_fill_white', btn(64, 24, 11, fill=(255, 255, 255, 255)), (12, 11, 12, 11))
 # divider: hairline fading out at both ends
 div = Image.new('RGBA', (256, 16), (0, 0, 0, 0))
@@ -142,7 +146,7 @@ disc = Image.new('RGBA', (256, 256), (0, 0, 0, 0))
 sh = Image.new('L', (256, 256), 0); ImageDraw.Draw(sh).ellipse([16, 20, 240, 244], fill=90); sh = sh.filter(ImageFilter.GaussianBlur(7))
 so = Image.new('RGBA', (256, 256), (0, 0, 0, 0)); so.putalpha(sh); disc.alpha_composite(so)
 d4 = Image.new('RGBA', (1024, 1024), (0, 0, 0, 0)); dd4 = ImageDraw.Draw(d4)
-dd4.ellipse([64, 64, 959, 959], fill=(35, 26, 18, 235), outline=(233, 216, 180, 30), width=4)
+dd4.ellipse([64, 64, 959, 959], fill=INK2 + (235,), outline=BONE + (36,), width=4)
 disc.alpha_composite(d4.resize((256, 256), Image.LANCZOS))
 plain('disc', disc, 256)
 
@@ -838,7 +842,7 @@ glyph('xbox_dpad', dpad); glyph('ps_dpad', dpad)
 def key(label):
     def _f(i):
         i.R([10, 14, 118, 114], (30, 30, 34, 255), 16); i.R([16, 20, 112, 104], (236, 230, 214, 255), 12); i.HL([22, 26, 106, 60], 8, (255, 255, 255, 120))
-        i.T(label, 44 if len(label) == 1 else 26, 64, 62, (43, 27, 14, 255))
+        i.T(label, 44 if len(label) == 1 else 26, 64, 62, INK + (255,))
     return _f
 
 
