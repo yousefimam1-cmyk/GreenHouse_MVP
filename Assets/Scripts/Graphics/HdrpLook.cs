@@ -37,7 +37,7 @@ public class HdrpLook : MonoBehaviour
     public static HdrpLook Instance { get; private set; }
     public const float FogMaxHeight = 250f, MinFogDistance = 25f, MaxFogDistance = 6000f;
     /// <summary>Day exposure a touch brighter than the URP calibration (HDRP's sky ambient is darker than URP's flat ambient).</summary>
-    public const float DayLiftEV = 0.1f;   // the gradient sky now lights the shadows (dynamic sky ambient), so the sun needs less
+    public const float DayLiftEV = 0.25f;   // the gradient sky now lights the shadows (dynamic sky ambient), so the sun needs less
     /// <summary>Night / bad weather: exposure follows this fraction of the light drop, at most MaxNightLiftEV (the floor).</summary>
     public const float NightAdapt = 0.55f, MaxNightLiftEV = 1.9f;
     /// <summary>Hard range of the exposure (EV100) whatever the sun: covers the legacy 1-lux scale and a physical 100 000 lux sun.</summary>
@@ -108,7 +108,13 @@ public class HdrpLook : MonoBehaviour
     private static void ResetStatics() { Instance = null; HdrpSettings.Current = new HdrpSettings(); SunReference = 1f; LightLevel = 0f; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    private static void Boot() => Ensure();
+    private static void Boot()
+    {
+        Ensure();
+        // the pipeline (and its default sky) is made just before the first picture: put ours in before anything is drawn
+        RenderPipelineManager.activeRenderPipelineCreated -= OnPipeline; RenderPipelineManager.activeRenderPipelineCreated += OnPipeline;
+    }
+    private static void OnPipeline() { if (Instance != null) Instance.OwnDefaults(); }
 
     /// <summary>Create the environment once (survives scene loads; the menu gets the same sky and exposure).</summary>
     public static HdrpLook Ensure()
@@ -331,7 +337,7 @@ public class HdrpLook : MonoBehaviour
         float d = Mathf.Max(1e-5f, RenderSettings.fogDensity);
         fog.meanFreePath.Override(Mathf.Clamp(FogReach / d, MinFogDistance, MaxFogDistance));
         Color c = RenderSettings.fogColor; float mx = Mathf.Max(0.001f, Mathf.Max(c.r, Mathf.Max(c.g, c.b)));
-        fog.tint.Override(Color.Lerp(Color.white, new Color(c.r / mx, c.g / mx, c.b / mx), 0.6f));   // hue of the weather's fog, brightness of the sky
+        fog.tint.Override(Color.Lerp(Color.white, new Color(c.r / mx, c.g / mx, c.b / mx), 0.4f) * 1.2f);   // hue of the weather's fog, brightness of the sky
     }
 
     /// <summary>Directional shadow map resolution for the sun (Settings > Shadow quality); ignored when the HDRP API differs.</summary>

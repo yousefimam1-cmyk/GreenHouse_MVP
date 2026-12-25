@@ -110,7 +110,7 @@ public static class GroundLook
         if (s == null) return Layer(LayersOf(b)[3]);
         l = new TerrainLayer { name = s.name + " variation", diffuseTexture = s.diffuseTexture, normalMapTexture = s.normalMapTexture, maskMapTexture = s.maskMapTexture, normalScale = s.normalScale,
             tileSize = s.tileSize * 2.7f, tileOffset = new Vector2(1.7f, 3.1f), metallic = s.metallic, smoothness = s.smoothness, diffuseRemapMin = s.diffuseRemapMin,
-            diffuseRemapMax = b == Biome.Delta ? new Vector4(1f, 0.92f, 0.6f, 1f) : new Vector4(1f, 0.85f, 0.67f, 1f), maskMapRemapMin = s.maskMapRemapMin, maskMapRemapMax = s.maskMapRemapMax };
+            diffuseRemapMax = b == Biome.Delta ? new Vector4(1f, 0.92f, 0.6f, 1f) : new Vector4(1f, 0.91f, 0.74f, 1f), maskMapRemapMin = s.maskMapRemapMin, maskMapRemapMax = s.maskMapRemapMax };
         return variations[b] = l;
     }
 
@@ -305,7 +305,7 @@ public static class GroundLook
     private static readonly Vector4[] packed = new Vector4[7];
 
     /// <summary>The soil photo is wet black earth: dry fields and yards in the sun are lighter (and less red: Nile silt is grey-brown).</summary>
-    private static Vector4 Gain(TerrainLayer l) => l.name.EndsWith(" variation") ? (l.name.Contains("Grass") ? new Vector4(1f, 0.92f, 0.6f, 1f) : new Vector4(1f, 0.85f, 0.67f, 1f)) : l.name == "Look " + LookMat.Soil ? new Vector4(1.1f, 1.2f, 1.4f, 1f) : Vector4.one;
+    private static Vector4 Gain(TerrainLayer l) => l.name.EndsWith(" variation") ? (l.name.Contains("Grass") ? new Vector4(1f, 0.92f, 0.6f, 1f) : new Vector4(1f, 0.91f, 0.74f, 1f)) : l.name == "Look " + LookMat.Soil ? new Vector4(1.1f, 1.2f, 1.4f, 1f) : Vector4.one;
 
     /// <summary>Wet terrain after rain: darker albedo, glossier surface (0 = dry).</summary>
     public static void SetWetness(float wet01)

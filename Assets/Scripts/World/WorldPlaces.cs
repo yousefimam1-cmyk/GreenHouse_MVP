@@ -69,7 +69,7 @@ public static class WorldPlaces
     public static Material Door(int i) { switch (((i % 4) + 4) % 4) { case 0: return Dye(LookMat.Wood, 0.16f, 0.4f, 0.38f); case 1: return Dye(LookMat.Wood, 0.5f, 0.17f, 0.12f); case 2: return Dye(LookMat.Wood, 0.17f, 0.3f, 0.52f); default: return Dye(LookMat.Wood, 0.62f, 0.44f, 0.18f); } }
     public static Material Pastel(int i) { switch (((i % 4) + 4) % 4) { case 0: return Dye(LookMat.Plaster, 0.82f, 0.72f, 0.5f); case 1: return Dye(LookMat.Plaster, 0.46f, 0.68f, 0.65f); case 2: return Dye(LookMat.Plaster, 0.8f, 0.52f, 0.4f); default: return Dye(LookMat.Plaster, 0.85f, 0.82f, 0.72f); } }
     public static Material Gravel => LookLibrary.Tinted(LookMat.Gravel, Color.white);
-    public static Material Yard(bool delta) => delta ? Dye(LookMat.Soil, 0.42f, 0.35f, 0.27f) : Dye(LookMat.Gravel, 0.66f, 0.5f, 0.36f);
+    public static Material Yard(bool delta) => delta ? Dye(LookMat.Soil, 0.42f, 0.35f, 0.27f) : Dye(LookMat.Gravel, 0.7f, 0.59f, 0.44f);
     public static Material Asphalt => LookLibrary.Tinted(LookMat.Asphalt, Color.white, 0.12f);
     public static Material Hay => Dye(LookMat.Hessian, 0.76f, 0.62f, 0.32f);
     public static Material Dark => WorldMesh.Mat(new Color(0.07f, 0.065f, 0.06f), 0.05f);

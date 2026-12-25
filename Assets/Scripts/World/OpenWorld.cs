@@ -357,8 +357,9 @@ public partial class OpenWorld : MonoBehaviour
     {
         var look = Regions.Look;
         var asphalt = LookLibrary.Tinted(LookMat.Asphalt, Color.white, 0.2f);
-        var dirt = Shape.Delta ? WorldPlaces.Dye(LookMat.Soil, 0.5f, 0.41f, 0.29f, 0.05f) : WorldPlaces.Dye(LookMat.Gravel, 0.74f, 0.61f, 0.45f, 0.05f);   // textured like the ground, a shade paler: worn, dusty
-        var gravel = LookLibrary.Tinted(LookMat.Gravel, Color.white);
+        var dirt = Shape.Delta ? WorldPlaces.Dye(LookMat.Soil, 0.47f, 0.4f, 0.3f, 0.05f) : WorldPlaces.Dye(LookMat.Gravel, 0.74f, 0.61f, 0.45f, 0.05f);   // textured like the ground, a shade paler: worn, dusty
+        var side = GroundEdge.Dust(Shape.Delta);
+        var gravel = WorldPlaces.Dye(LookMat.Gravel, side.r, side.g, side.b);   // the shoulder in the colour of the dust on it (it showed as an orange line)
         var paint = WorldMesh.Mat(new Color(0.92f, 0.9f, 0.82f), 0.3f);
         var m = new WorldMesh();
         var dust = m.Edge(GroundEdge.Dust(Shape.Delta));
@@ -368,7 +369,7 @@ public partial class OpenWorld : MonoBehaviour
             if (r.ferry) continue;
             var pts = WorldMesh.Densify(r.path, RoadSampleStep);
             m.Road(pts, ground, r.width, WorldLayout.Shoulder, RoadLift, ShoulderLift, r.asphalt ? asphalt : dirt, r.asphalt ? gravel : null);
-            GroundEdge.Road(dust, pts, ground, r.width, r.asphalt ? WorldLayout.Shoulder : 0f, RoadLift, r.asphalt);
+            GroundEdge.Road(dust, pts, ground, r.width, r.asphalt ? WorldLayout.Shoulder : 0f, RoadLift, true);
             if (!r.asphalt || r.width < WorldLayout.AsphaltWidth) continue;
             // dashed centre line (1 cm over the asphalt)
             float run = 0f;
