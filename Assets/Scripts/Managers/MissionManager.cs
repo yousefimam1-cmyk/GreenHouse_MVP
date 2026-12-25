@@ -119,6 +119,7 @@ public class MissionManager : MonoBehaviour
     /// <summary>HUD: the other open goals, shown under the mission.</summary>
     public string OtherGoalsLine()
     {
+        if (FirstDayGuide.Instance != null && FirstDayGuide.Instance.Shown) return null;   // the first day has its own list: one thing at a time
         var open = Open;
         if (open.Count < 2) return null;
         var parts = new System.Collections.Generic.List<string>();
