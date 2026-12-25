@@ -193,7 +193,7 @@ public partial class SladePlaytest
             // ---- harvest
             case "f_combine": case "f_side": case "f_straw": case "f_unload":
             {
-                yield return Hour(id == "f_unload" ? 0.44f : id == "f_straw" ? 0.43f : 0.41f); yield return Hectare(); Land((x, z) => x > -8f && x < 1.5f && z > -40f && z < (id == "f_unload" ? -20f : -6f) ? Cell(Ground.Sown, 1f) : Cell(Ground.Stubble), "wheat");   // the last strip: a whole hectare of ears takes the robot half a minute a picture
+                yield return Hour(id == "f_unload" ? 0.42f : 0.37f); yield return Hectare(); Land((x, z) => (id == "f_unload" ? x > -1.5f && x < 8f : x > -8f && x < 1.5f) && z > -40f && z < (id == "f_unload" ? -20f : -6f) ? Cell(Ground.Sown, 1f) : Cell(Ground.Stubble), "wheat");   // the last strip: a whole hectare of ears takes the robot half a minute a picture
                 yield return Game(2f);
                 yield return Combine2(0f, -46f, 4.5f); var c = harvester.transform; Vector3 f = hectare.Rotation * Vector3.forward, r = Right(f); shake = 0.25f; Note("combine " + harvester.Speed.ToString("F1") + " m/s, light from the " + (Lit(c) > 0f ? "right" : "left"));
                 if (id == "f_combine") yield return Shoot(id, 3.2f, u => G(c.position + f * (15f - u * 7.6f) - r * (1.6f - u * 0.7f), 1.28f), u => c.position + f * 3f + U(1.75f), 42f, 0.3f);
