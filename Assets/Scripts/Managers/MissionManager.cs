@@ -67,7 +67,7 @@ public class MissionManager : MonoBehaviour
         get
         {
             var l = new System.Collections.Generic.List<MissionDef>(4);
-            int max = NetSession.IsClient ? 1 : Mathf.Max(1, OpenGoals);
+            int max = Mathf.Max(1, OpenGoals);
             for (int i = Index; i < Missions.Length && max > 0 && l.Count < MaxOpen; i++)
             {
                 if (doneEarly.Contains(Missions[i].id) || (i > Index && Missions[i].day > CozyFx.Today)) continue;
@@ -99,6 +99,9 @@ public class MissionManager : MonoBehaviour
         foreach (var kv in early) if (kv.Value > 0f) parts.Add(kv.Key + "=" + kv.Value.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
         SaveData.SetString(EarlyKey, string.Join(";", parts.ToArray()));
     }
+
+    /// <summary>Co-op guest: the host's other open goals changed in the visiting copy of the save.</summary>
+    public void ReloadEarly() => LoadEarly();
 
     private void LoadEarly()
     {

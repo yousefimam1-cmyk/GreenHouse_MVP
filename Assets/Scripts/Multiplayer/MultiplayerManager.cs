@@ -111,7 +111,9 @@ public partial class MultiplayerManager : MonoBehaviour
         CoopMaking.Register();   // guests gather, craft and build
         NetWorld.Register(new FarmSection());
         NetWorld.Register(new ParkedSection());
+        NetWorld.Register(new GreenhouseSection());
         NetWorld.Register(new SaveKeysSection("land", 2f, () => { if (WorldLand.Instance != null) WorldLand.Instance.Refresh(); }, "mazraa.world.land."));
+        NetWorld.Register(new SaveKeysSection("goals", 1f, () => { if (MissionManager.Instance != null) MissionManager.Instance.ReloadEarly(); }, "mazraa.missionEarly"));
         NetActions.Register("land.buy", NetPermission.Partner, (who, a) =>
         {
             var land = WorldLand.Instance;
@@ -201,7 +203,9 @@ public partial class MultiplayerManager : MonoBehaviour
         if (!backend.StartHost(NetSession.DefaultPort)) { Status = "Could not host - is port 7777 already in use?"; Changed(); return false; }
         IsOnlineSession = false;
         BeginHosting();
+        JoinCode = LanCodes.Encode(MultiplayerPanel.LanAddress());
         Status = "Hosting on port 7777 - friends join with your IP address";
+        if (JoinCode.Length > 0) Say(Mp.Tr("Friends on the same Wi-Fi type the code {0}", JoinCodes.Pretty(JoinCode)));
         Changed();
         return true;
     }
@@ -271,6 +275,8 @@ public partial class MultiplayerManager : MonoBehaviour
         Attach();
         if (NetSession.IsOnline || backend.Connecting || Busy != OnlineStep.Idle) return false;
         code = JoinCodes.Normalize(code);
+        string near = LanCodes.Decode(code);
+        if (near.Length > 0) return Join(near);   // a friend on the same network
         if (!OnlineAvailable) { Status = OnlineErrors.Message(OnlineError.NotSetUp); Changed(); return false; }
         if (!JoinCodes.IsValid(code)) { Status = OnlineErrors.Message(OnlineError.WrongCode); Changed(); return false; }
         EnsureListedName();

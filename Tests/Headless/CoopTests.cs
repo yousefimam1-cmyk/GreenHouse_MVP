@@ -238,6 +238,9 @@ static class CoopTests
         for (int i = 0; i < 100; i++) if (r.Take(i * 0.01f)) let++;
         T.Check("Rate limit: a burst, then the steady rate", let >= 13 && let <= 16, let + "");
         T.Check("Pose is small (under 45 bytes)", NetWire.Pack(NetProtocol.Make(NetProtocol.Pose, new NetPose { position = new Vector3(-1234.56f, 12.3f, 1789.12f), yaw = 271.5f, vehicle = "~1a2b3c4d", speed = 12.7f }.Fields())).Length < 50);
+        var lan = new[] { "10.0.0.1", "10.255.254.253", "172.16.0.4", "172.31.255.255", "192.168.1.7", "192.168.255.255", "127.0.0.1" };
+        T.Check("Wi-Fi codes: every private address has a 6-character code and comes back", lan.All(a => JoinCodes.IsValid(LanCodes.Encode(a)) && LanCodes.Decode(LanCodes.Encode(a)) == a) && LanCodes.Encode("8.8.8.8") == "" && LanCodes.Encode("x") == ""
+            && LanCodes.Decode("ABC123") == "" && LanCodes.Decode("6789BC") == "", string.Join(" ", lan.Select(LanCodes.Encode)));
         // source check: nothing platform-dependent in the network code
         var bad = new List<string>();
         foreach (var f in Directory.GetFiles("../../Assets/Scripts/Multiplayer", "*.cs"))
@@ -310,7 +313,7 @@ static class CoopTests
         T.Check("Join: under 512 KB", sara.BytesDown < 512 * 1024, sara.BytesDown + " bytes");
         T.Check("Join: farm holds money, animals and fields but nothing personal", sara.Farm.Contains("mazraa.money\t") && sara.Farm.Contains("mazraa.fc.")
             && !sara.Farm.Contains("mazraa.language") && !sara.Farm.Contains("mazraa.mp.") && !sara.Farm.Contains("mazraa.settings") && !sara.Farm.Contains(FakeEngine.PersistentPath), string.Join(" ", sara.Farm.Split('\n').Select(l => l.Split('\t')[0])));
-        T.Check("Join: every section and field is there", new[] { "farm", "parked", "land", "goal", "toy" }.All(sara.Sections.ContainsKey) && ff.Fields.All(f => sara.Fields.ContainsKey(f.id)), string.Join(",", sara.Sections.Keys));
+        T.Check("Join: every section and field is there", new[] { "farm", "parked", "land", "goal", "toy", "craft", "gather", "greenhouse" }.All(sara.Sections.ContainsKey) && ff.Fields.All(f => sara.Fields.ContainsKey(f.id)), string.Join(",", sara.Sections.Keys));
         T.Check("Join: told where the host stands", Vector3.Distance(sara.HostSpot, mp.LocalPose().position) < 1f);
 
         // ---- things change, then two more join late
@@ -319,6 +322,9 @@ static class CoopTests
         net.Run(2f);
         T.Check("Action: a guest's request is done and paid on the host", toy.Pieces.ContainsKey(2) && toy.Pieces[2] == "door\twith tab by Sara" && eco.Money == m0 - 100, eco.Money - m0 + "");
         T.Check("Section: the change comes back to the guest", sara.Sections["toy"] == toy.Capture());
+        CraftStore.Add(CraftData.Items[0].id, 7); net.Run(2f);
+        T.Check("Craft: the shed's materials reach the guest", sara.Sections["craft"] == Crafting.Instance.Capture() && sara.Sections["craft"].Contains(CraftData.Items[0].id));
+        T.Check("Build: a guest gets the buildings", sara.Sections["build"] == BuildNet.Capture());
         toy.Pieces[3] = "roof"; NetWorld.Event("toy", "3\troof"); NetWorld.Settled("toy");
         int whole = sara.Log.Count(m => m.StartsWith(NetProtocol.Section + NetProtocol.Sep + "toy"));
         net.Run(2f);
@@ -379,7 +385,7 @@ static class CoopTests
         net.Run(1.5f);
         T.Check("Flood: 500 messages at once are cut off", omar.Log.Count(m => m.StartsWith(NetProtocol.Emote + NetProtocol.Sep)) - relayed < 90);
         int n0 = FakeEngine.Errors.Count;
-        foreach (var junk in new[] { "", "\u001f\u001f", "P", "D", "D\u001ftoy.place", "J\u001f99\u001fx", "X\u001fpipe", "T\u001ftoy\u001fhacked", "V\u001fx", "R\u001f1", "!\u001f77", new string('x', 9000) }) net.FromGuest(sara, junk, true);
+        foreach (var junk in new[] { "", "\u001f\u001f", "P", "D", "D\u001ftoy.place", "J\u001f99\u001fx", "X\u001fpipe", "T\u001ftoy\u001fhacked", "V\u001fx", "R\u001f1", "!\u001f77", new string('x', 40000) }) net.FromGuest(sara, junk, true);
         net.Run(1.5f);
         T.Check("Junk from a guest changes nothing and throws nothing", FakeEngine.Errors.Count == n0 && !toy.Capture().Contains("hacked") && mp.Players.Count == 4);
 
@@ -505,6 +511,8 @@ static class CoopTests
         T.Check("Guest: live state on top (field, pieces, animals)", field && toy.Pieces.Count == 1 && toy.Pieces[42] == "final"
             && farmNow == farmSent, toy.Pieces.Count + " " + farmNow.Replace('\u001f', '|') + " / " + farmSent.Replace('\u001f', '|') + " field " + field);
         T.Check("Guest: stands next to the host", Vector3.Distance(mp.LocalPose().position, mp.Remotes.First(r => r.Id == 0).TargetPosition) < 12f, mp.LocalPose().position + "");
+        string glass = new GreenhouseSection().Capture();
+        T.Check("Guest: greenhouse modules are the host's", sent.Any(m => m.StartsWith(NetProtocol.Section + NetProtocol.Sep + "greenhouse") && NetText.Unescape(NetProtocol.Split(m)[2]).Split(NetProtocol.Item).Select(x => x.Split(NetProtocol.Pair)[1]).SequenceEqual(glass.Split(NetProtocol.Item).Select(x => x.Split(NetProtocol.Pair)[1]))), glass.Replace('\u001e', ' ').Replace('\u001d', ':'));
         T.Check("Guest: missions and the clock follow the host", !MissionManager.Instance.enabled && WorldClock.Instance.FollowRemote);
         int before = toy.Applied; string sec = sent.Last(m => m.StartsWith(NetProtocol.Section + NetProtocol.Sep + "toy")); net.Receive(0, sec); net.Receive(0, sec);
         T.Check("Guest: the same state twice changes nothing", toy.Applied == before + 2 && toy.Pieces.Count == 1);
