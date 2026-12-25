@@ -49,6 +49,7 @@ static class LayoutTests
         if (t.GetComponent<Camera>() != null || t.GetComponent<Light>() != null || t.GetComponent<AudioSource>() != null || t.GetComponent<ParticleSystem>() != null) return;
         var th = new Thing { name = t.name, t = t, yaw = t.eulerAngles.y, all = new Bounds(p, Vector3.zero) };
         th.kind = Mobile(t) ? "mobile" : IsWild(t.name) ? "wild" : t.name.Contains("Sign") || t.name.Contains("Board") || t.name.Contains("board") || t.name.StartsWith("Billboard") ? "sign" : "built";
+        if (th.kind == "built" && t.parent != null && t.parent.name == "Desert Dressing" && !t.name.StartsWith("Farm Yard") && !t.name.StartsWith("Sell Point") && !t.name.StartsWith("Cooling")) th.kind = "wild";   /* trees of any kind the dressing plants */
         if (t.GetComponent<DeliveryZone>() != null) th.kind = "zone";
         foreach (var b in t.GetComponentsInChildren<BoxCollider>(false))
         {
