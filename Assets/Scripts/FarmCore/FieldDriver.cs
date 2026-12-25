@@ -325,7 +325,7 @@ public class FieldDriver : MonoBehaviour
         aheadAt = stepTime;
         strip.Clear();
         Vector3 at = tractor.HitchPoint, dirNow = v.transform.forward;
-        FieldWork.CellsInStrip(Field, at - dirNow * 0.8f, at + dirNow * 1.4f, FarmTools.Width(tractor.ActiveImplement), strip);
+        FieldWork.CellsInStrip(Field, at - dirNow * 0.8f, at + dirNow * (1.4f + (tractor.ToolDown ? 0f : Mathf.Max(0f, v.Speed) * Tractor.LowerSeconds)), FarmTools.Width(tractor.ActiveImplement), strip);
         var product = Product;
         for (int i = 0; i < strip.Count; i++) if (FieldWork.Needs(Field, strip[i], Tool, product)) return ahead = true;
         return ahead = strip.Count == 0;
@@ -504,7 +504,7 @@ public static class FieldPass
         if (Vehicle.Current is CombineVehicle c) { at = c.CutPoint; width = CombineVehicle.Width; down = c.HeaderDown; tool = FieldTool.Harvester; name = FcText.R("Harvester"); return true; }
         var t = Vehicle.Current as Tractor;
         if (t == null || t.ActiveImplement == Implement.None) return false;
-        at = t.HitchPoint; width = t.ImplementFolded ? 0f : Tractor.ImplementWidth(t.ActiveImplement); down = t.InWorkPose; tool = FarmTools.ToolOf(t.ActiveImplement); name = Tractor.ImplementName(t.ActiveImplement);
+        at = t.HitchPoint; width = t.ImplementFolded ? 0f : Tractor.ImplementWidth(t.ActiveImplement); down = t.ToolDown; tool = FarmTools.ToolOf(t.ActiveImplement); name = Tractor.ImplementName(t.ActiveImplement);
         return true;
     }
 

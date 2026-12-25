@@ -12,8 +12,8 @@ public static class FarmTools
 {
     /// <summary>Is the implement on this tractor lowered into the ground? Set by the vehicle code (attach / lower state).</summary>
     public static Func<Tractor, bool> Lowered = DefaultLowered;
-    /// <summary>The hitch (TractorHitch): an implement attached, lowered and unfolded.</summary>
-    public static bool DefaultLowered(Tractor t) => t != null && t.ActiveImplement != Implement.None && t.InWorkPose;
+    /// <summary>The hitch (TractorHitch): an implement attached, unfolded and all the way down (it takes a second).</summary>
+    public static bool DefaultLowered(Tractor t) => t != null && t.ActiveImplement != Implement.None && t.ToolDown;
 
     /// <summary>Number of Implement values (Tractor cycles through them).</summary>
     public static int ImplementCount => Enum.GetValues(typeof(Implement)).Length;

@@ -247,7 +247,7 @@
    "wheelRadius": 0.36,
    "mass": 700,
    "payload": 2500,
-   "cargo": 250,
+   "cargo": 1500,
    "colour": "#2F6A45",
    "sale": true,
    "traffic": 0,

@@ -137,7 +137,7 @@ public static class FarmNet
         }
         var irr = IrrigationSystem.Instance;
         string net = irr != null ? irr.Net.Encode() : "";
-        string tank = ff.Tank.crop + "=" + NetProtocol.F(ff.Tank.kg);
+        string tank = ff.Tank.crop + "=" + NetProtocol.F(ff.Tank.kg) + "/" + NetProtocol.F(ff.Tank.capacity);
         string irrMsg = NetProtocol.Make(IrrSync, net, NetProtocol.F(irr != null ? irr.Net.GroundwaterM : 0f), tank, NetProtocol.I(ff.Density));
         if (irrMsg != lastIrr || force) { lastIrr = irrMsg; list.Add(irrMsg); }
         return list;
@@ -185,7 +185,7 @@ public static class FarmNet
             {
                 string tank = NetProtocol.Field(p, 3);
                 int eq = tank.LastIndexOf('=');
-                if (eq >= 0) { ff.Tank.crop = tank.Substring(0, eq); ff.Tank.kg = NetProtocol.PF(tank.Substring(eq + 1)); }
+                if (eq >= 0) { int cap = tank.IndexOf('/', eq); ff.Tank.Set(tank.Substring(0, eq), NetProtocol.PF(cap < 0 ? tank.Substring(eq + 1) : tank.Substring(eq + 1, cap - eq - 1)), cap < 0 ? 0f : NetProtocol.PF(tank.Substring(cap + 1))); }
                 ff.SetDensityLocal(NetProtocol.PI(NetProtocol.Field(p, 4)));
             }
             return true;

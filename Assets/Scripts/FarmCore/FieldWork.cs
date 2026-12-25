@@ -28,6 +28,7 @@ public class WorkContext
 
     // ---- results
     public int cells;
+    public bool empty;                  // out of seed or product, or the tank is full
     public string blocked;              // English Loc key: why nothing could be done (no seed, tank full...)
     public readonly Dictionary<string, float> harvested = new Dictionary<string, float>();
     public readonly Dictionary<string, int> sown = new Dictionary<string, int>();
@@ -44,7 +45,7 @@ public class WorkContext
     /// <summary>Empty the results so the same object serves the next stroke (a tractor pass makes no garbage).</summary>
     public void Clear()
     {
-        cells = 0; blocked = null; harvested.Clear(); sown.Clear(); baledKg = feed = 0f; firstCropPlanted = null; pestCured = false;
+        cells = 0; empty = false; blocked = null; harvested.Clear(); sown.Clear(); baledKg = feed = 0f; firstCropPlanted = null; pestCured = false;
         prevDir = Vector3.zero; swathCells = sownCells = strawCells = -1; scanField = strawField = null; capacityKg = float.MaxValue; maxCells = int.MaxValue; waterMm = 8f;
     }
 
@@ -183,7 +184,7 @@ public static class FieldWork
             int i = scratch[n];
             if (ctx.cells >= ctx.maxCells) break;
             if (ApplyCell(f, i, ctx)) { changed++; ctx.cells++; f.Touch(i); }
-            else if (ctx.blocked != null && (ctx.tool == FieldTool.Seeder || ctx.tool == FieldTool.HandSow || ctx.tool == FieldTool.Spreader || ctx.tool == FieldTool.Sprayer || ctx.tool == FieldTool.Harvester)) break;
+            else if (ctx.empty) break;   // no seed, no product, tank full: the rest of the stroke would fail too. One odd cell (not ploughed, wet) never stops it
         }
         return changed;
     }
@@ -238,7 +239,7 @@ public static class FieldWork
             case FieldTool.HandSow:
             {
                 if (!Sowable(f, i, ctx) || string.IsNullOrEmpty(ctx.crop)) return false;
-                if (ctx.takeSeed != null && !ctx.takeSeed(ctx.crop, area * FarmAgronomy.DensitySeed[Mathf.Clamp(ctx.density, 0, 2)])) { ctx.blocked = "No seeds - buy them at a Farm Shop"; return false; }
+                if (ctx.takeSeed != null && !ctx.takeSeed(ctx.crop, area * FarmAgronomy.DensitySeed[Mathf.Clamp(ctx.density, 0, 2)])) { ctx.empty = true; ctx.blocked = "No seeds - buy them at a Farm Shop"; return false; }
                 f.ground[i] = (byte)Ground.Sown;
                 f.crop[i] = FcData.CropIndex(ctx.crop);
                 f.Set(FieldLayer.Growth, i, 0f);
@@ -260,7 +261,7 @@ public static class FieldWork
                 if (a.mulch && f.Has(i, CellFlags.Mulched)) return false;
                 if (!a.herbicide && !a.mulch && f.Has(i, CellFlags.Fertilised) && (a.n > 0f || a.p > 0f || a.k > 0f)) return false;   // one dose per crop cycle
                 if (g == Ground.Sown && !a.growing) return false;   // only top dressings go on a growing crop
-                if (ctx.takeProduct != null && !ctx.takeProduct(a.id, area)) { ctx.blocked = "The machine is empty - buy more at the Farm Shop"; return false; }
+                if (ctx.takeProduct != null && !ctx.takeProduct(a.id, area)) { ctx.empty = true; ctx.blocked = "The machine is empty - buy more at the Farm Shop"; return false; }
                 FarmAgronomy.Apply(f, i, a);
                 if (a.herbicide) f.weedFreeDays = Mathf.Max(f.weedFreeDays, 4);
                 return true;
@@ -293,7 +294,7 @@ public static class FieldWork
                 if (c.forage && ctx.tool == FieldTool.Harvester) { ctx.blocked = "Cut this crop with the mower"; return false; }
                 if (ctx.tool == FieldTool.Harvester && f.basin && FarmAgronomy.Waterlogged(f.Get(FieldLayer.Moisture, i))) { ctx.blocked = "Drain the basin before the harvest"; return false; }
                 float kg = FarmSim.CellKg(f, i, c);
-                if (kg > ctx.capacityKg) { ctx.blocked = "The harvester tank is full - unload it at the loading bay"; return false; }
+                if (kg > ctx.capacityKg) { ctx.empty = true; ctx.blocked = "The harvester tank is full - unload it at the loading bay"; return false; }
                 ctx.capacityKg -= kg;
                 float yp = Mathf.Clamp01(f.Get(FieldLayer.Yield, i));
                 FarmAgronomy.HarvestCell(f, i, c, yp, !ctx.byHand);
@@ -377,7 +378,7 @@ public static class FieldWork
     private static bool SprayPest(FarmField f, int i, FcAmendDef a, WorkContext ctx)
     {
         if (string.IsNullOrEmpty(f.pest) || f.ground[i] != (byte)Ground.Sown) return false;
-        if (ctx.takeProduct != null && !ctx.takeProduct(a.id, f.CellArea)) { ctx.blocked = "The machine is empty - buy more at the Farm Shop"; return false; }
+        if (ctx.takeProduct != null && !ctx.takeProduct(a.id, f.CellArea)) { ctx.empty = true; ctx.blocked = "The machine is empty - buy more at the Farm Shop"; return false; }
         if (ctx.sownCells < 0) { ctx.sownCells = 0; for (int k = 0; k < f.Cells; k++) if (f.ground[k] == (byte)Ground.Sown) ctx.sownCells++; }
         int sown = ctx.sownCells;
         f.pestSprayedCells++;
