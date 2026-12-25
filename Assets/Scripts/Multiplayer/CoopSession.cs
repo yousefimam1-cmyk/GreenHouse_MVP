@@ -240,6 +240,7 @@ public partial class MultiplayerManager
     {
         backend.SendToClient(id, NetSyncState.Capture().Encode(), true);
         if (MarketManager.Instance != null) backend.SendToClient(id, MarketManager.Instance.EncodeSync(), true);
+        backend.SendToClient(id, NetProtocol.Make(BuildNet.State, "s", BuildNet.Capture()), true);
         foreach (var m in NetWorld.FullState()) backend.SendToClient(id, m, true);
         FieldsForce = true;
         BroadcastRoster();

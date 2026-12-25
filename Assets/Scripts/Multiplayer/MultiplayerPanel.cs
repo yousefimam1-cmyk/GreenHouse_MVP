@@ -268,7 +268,7 @@ public class MultiplayerPanel : MonoBehaviour
         }
         else
         {
-            string role = NetSession.IsHost && mp.IsOnlineSession ? Mp.Tr("Join code") + ":  <size=140%><b>" + JoinCodes.Pretty(mp.JoinCode) + "</b></size>"
+            string role = NetSession.IsHost && mp.JoinCode.Length > 0 ? Mp.Tr("Join code") + ":  <size=140%><b>" + JoinCodes.Pretty(mp.JoinCode) + "</b></size>"
                         : NetSession.IsHost ? Mp.Tr("You are hosting - friends join with your IP address") + (string.IsNullOrEmpty(lanAddress) ? "" : "  " + lanAddress)
                                             : Mp.Tr("You are visiting a friend's farm");
             GUI.Label(R(x, cy, w, 48f), role, label); cy += line * 1.3f;
@@ -390,6 +390,16 @@ public class MultiplayerPanel : MonoBehaviour
     /// <summary>This PC's LAN address to tell friends (first IPv4 that isn't loopback).</summary>
     public static string LanAddress()
     {
+        try
+        {   // which network card leads out: nothing is sent (works on phones too, where the host name gives only loopback)
+            using (var s = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetwork, System.Net.Sockets.SocketType.Dgram, System.Net.Sockets.ProtocolType.Udp))
+            {
+                s.Connect("192.0.2.1", 9);
+                var e = s.LocalEndPoint as System.Net.IPEndPoint;
+                if (e != null && !System.Net.IPAddress.IsLoopback(e.Address) && !e.Address.Equals(System.Net.IPAddress.Any)) return e.Address.ToString();
+            }
+        }
+        catch (System.Exception) { }
         try
         {
             foreach (var a in System.Net.Dns.GetHostEntry(System.Net.Dns.GetHostName()).AddressList)

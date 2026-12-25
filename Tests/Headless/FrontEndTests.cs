@@ -297,7 +297,7 @@ static class FrontEndTests
         PadTo("Multiplayer"); Pad(pad.buttonSouth);
         labels = Labels();
         T.Check("Netcode without online services: LAN enabled, online greyed ('Not in this version'), no 'coming soon'",
-            Row("Host on local network (LAN)").IsEnabled && Row("Join on local network (LAN)").IsEnabled && !Row("Host an online game").IsEnabled && !Row("Join with a code").IsEnabled
+            Row("Host on local network (LAN)").IsEnabled && Row("Join on local network (LAN)").IsEnabled && !Row("Host an online game").IsEnabled && Row("Join with a code").IsEnabled
             && !Row("Browse public games").IsEnabled && Row("Host an online game").value() == "Not in this version" && !labels.Any(l => l.Contains("future update")), string.Join(" | ", labels));
         PadTo("Join on local network"); Pad(pad.buttonSouth);
         T.Check("LAN join: four address parts + Connect", Menu.PageName == "MpJoin" && Labels().Count == 6 && Labels()[4].StartsWith("Connect"));

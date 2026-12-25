@@ -111,6 +111,14 @@ public partial class MultiplayerManager : MonoBehaviour
         NetWorld.Register(new FarmSection());
         NetWorld.Register(new ParkedSection());
         NetWorld.Register(new SaveKeysSection("land", 2f, () => { if (WorldLand.Instance != null) WorldLand.Instance.Refresh(); }, "mazraa.world.land."));
+        foreach (var id in CraftNet.Actions)
+        {
+            string a = id;
+            NetActions.Register(a, NetPermission.Helper, (who, args) => CraftNet.Handle(who.Position, a, args));
+        }
+        CraftNet.Send = (a, args) => { NetActions.Do(a, args); return true; };   // a refusal is shown by NetActions
+        NetWorld.Register(new TextSection("craft", 1f, () => Crafting.Instance != null ? Crafting.Instance.Capture() : "", x => { if (Crafting.Instance != null) Crafting.Instance.Apply(x); }, () => { if (Crafting.Instance != null) Crafting.Instance.ReloadLocal(); }));
+        NetWorld.Register(new TextSection("gather", 1f, () => GatherNodes.Instance != null ? GatherNodes.Instance.Capture() : "", x => { if (GatherNodes.Instance != null) GatherNodes.Instance.Apply(x); }, () => { if (GatherNodes.Instance != null) GatherNodes.Instance.ReloadLocal(); }));
         NetActions.Register("land.buy", NetPermission.Partner, (who, a) =>
         {
             var land = WorldLand.Instance;
@@ -200,7 +208,9 @@ public partial class MultiplayerManager : MonoBehaviour
         if (!backend.StartHost(NetSession.DefaultPort)) { Status = "Could not host - is port 7777 already in use?"; Changed(); return false; }
         IsOnlineSession = false;
         BeginHosting();
+        JoinCode = LanCodes.Encode(MultiplayerPanel.LanAddress());
         Status = "Hosting on port 7777 - friends join with your IP address";
+        if (JoinCode.Length > 0) Say(Mp.Tr("Friends on the same Wi-Fi type the code {0}", JoinCodes.Pretty(JoinCode)));
         Changed();
         return true;
     }
@@ -270,6 +280,8 @@ public partial class MultiplayerManager : MonoBehaviour
         Attach();
         if (NetSession.IsOnline || backend.Connecting || Busy != OnlineStep.Idle) return false;
         code = JoinCodes.Normalize(code);
+        string near = LanCodes.Decode(code);
+        if (near.Length > 0) return Join(near);   // a friend on the same network
         if (!OnlineAvailable) { Status = OnlineErrors.Message(OnlineError.NotSetUp); Changed(); return false; }
         if (!JoinCodes.IsValid(code)) { Status = OnlineErrors.Message(OnlineError.WrongCode); Changed(); return false; }
         EnsureListedName();
@@ -818,7 +830,7 @@ public partial class MultiplayerManager : MonoBehaviour
     {
         try
         {
-            if (NetSession.IsHost && msg != null && msg.Length > NetWire.MaxFromGuest) return;
+            if (NetSession.IsHost && msg != null && msg.Length > (msg.StartsWith(BuildNet.Edit) ? NetWire.MaxFromGuest * 4 : NetWire.MaxFromGuest)) return;
             var p = NetProtocol.Split(msg);
             S.silence = 0f;
             if (NetSession.IsHost) HostReceive(sender, p, msg);
@@ -904,8 +916,12 @@ public partial class MultiplayerManager : MonoBehaviour
         }
         else if (type == BuildNet.Edit)
         {
-            if (NetProtocol.Field(p, 1) != "sync" && !Allowed(sender, NetPermission.Partner)) return;   // building changes the farm: not for a guest helper
-            if (BuildNet.HostReceive(who, p, out string buildReply)) { syncDirty = true; if (buildReply != null) backend.SendToClient(sender, buildReply, true); }
+            // a helper builds, and takes down or moves what they built (BuildNet checks the owner), within their daily money; whole plans are for partners
+            string op = NetProtocol.Field(p, 1), buildReply = null;
+            if (op != "sync" && !Allowed(sender, op == "plan" || op == "camp" || op == "undo" || op == "redo" || NetProtocol.Field(p, 3) == "all" ? NetPermission.Partner : NetPermission.Helper)) return;
+            if (op == "sync") BuildNet.HostReceive(who, p, out buildReply);
+            else { AsGuest(sender, () => BuildNet.HostReceive(who, p, out buildReply)); syncDirty = true; }
+            if (buildReply != null) backend.SendToClient(sender, buildReply, true);
         }
         else if (type == NetProtocol.ContractAccept)
         {

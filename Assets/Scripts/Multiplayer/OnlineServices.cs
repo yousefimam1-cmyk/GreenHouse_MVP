@@ -128,6 +128,51 @@ public static class JoinCodes
 }
 
 /// <summary>
+/// Six-character codes for the same Wi-Fi / network, without any online service: the code is the host's private address.
+/// They start with Z, which Unity Relay never uses, so one "Join with a code" page takes both.
+/// </summary>
+public static class LanCodes
+{
+    /// <summary>"192.168.1.7" -> "Z....."; "" for an address outside the private ranges.</summary>
+    public static string Encode(string address)
+    {
+        var p = (address ?? "").Split('.');
+        if (p.Length != 4) return "";
+        var b = new int[4];
+        for (int i = 0; i < 4; i++) if (!int.TryParse(p[i], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out b[i]) || b[i] > 255) return "";
+        long n;
+        if (b[0] == 10) n = (b[1] << 16) | (b[2] << 8) | b[3];
+        else if (b[0] == 172 && b[1] >= 16 && b[1] < 32) n = 0x1000000L + (((b[1] - 16) << 16) | (b[2] << 8) | b[3]);
+        else if (b[0] == 192 && b[1] == 168) n = 0x1100000L + ((b[2] << 8) | b[3]);
+        else if (b[0] == 127 && b[1] == 0) n = 0x1110000L + ((b[2] << 8) | b[3]);
+        else return "";
+        n = n * 3 + (2 - n % 3);   // a typing mistake is noticed two times out of three
+        var c = new char[6];
+        for (int i = 5; i > 0; i--) { c[i] = JoinCodes.Alphabet[(int)(n % 36)]; n /= 36; }
+        c[0] = 'Z';
+        return new string(c);
+    }
+
+    /// <summary>The address of a code, or "" when it is not one of ours.</summary>
+    public static string Decode(string code)
+    {
+        code = JoinCodes.Normalize(code);
+        if (!JoinCodes.IsValid(code) || code[0] != 'Z') return "";
+        long n = 0;
+        for (int i = 1; i < 6; i++) n = n * 36 + JoinCodes.Alphabet.IndexOf(code[i]);
+        long check = n % 3; n /= 3;
+        if (check != 2 - n % 3) return "";
+        if (n < 0x1000000L) return "10." + (n >> 16) + "." + ((n >> 8) & 255) + "." + (n & 255);
+        n -= 0x1000000L;
+        if (n < 0x100000L) return "172." + (16 + (n >> 16)) + "." + ((n >> 8) & 255) + "." + (n & 255);
+        n -= 0x100000L;
+        if (n < 0x10000L) return "192.168." + (n >> 8) + "." + (n & 255);
+        n -= 0x10000L;
+        return n < 0x10000L ? "127.0." + (n >> 8) + "." + (n & 255) : "";
+    }
+}
+
+/// <summary>
 /// Connection handshake: the joining player sends "mazraa|version|player id|name|protocol|install token" with the connection request; the
 /// host accepts or answers with a reason code (version mismatch, full, banned, friends only, blocked, kicked) that
 /// the joining player sees as a clear message.
