@@ -591,14 +591,14 @@ public class ShopUI : MonoBehaviour
         if (beside)
         {
             MenuTable.Place(side, w - SideW, 0f, SideW, h, w, rtl);
-            float artH = Mathf.Min(300f, h * 0.4f);
+            float artH = Mathf.Min(300f, h * (phone ? 0.32f : 0.4f));
             ItemCard.Picture(detailArt, detailIcon, sel, ItemCard.IconFor(sel), UiTheme.AccentHi, false);
             MenuTable.Place(detailArt.rectTransform, 16f, 10f, SideW - 32f, artH - 12f, SideW, rtl); MenuTable.Place(detailIcon.rectTransform, (SideW - 150f) * 0.5f, (artH - 150f) * 0.5f, 150f, 150f, SideW, rtl);
             foreach (var t in new[] { detailTitle, detailPrice }) { Loc.ApplyFont(t); t.alignment = rtl ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft; }
             detailTitle.text = sel != "" ? Loc.Display(Name(sel)) : ""; detailPrice.text = cost > 0 ? Loc.Display(cost.ToString("N0") + " " + Loc.Raw("SAR")) : "";
             MenuTable.Place(detailTitle.rectTransform, 24f, artH, SideW - 48f, 48f, SideW, rtl); MenuTable.Place(detailPrice.rectTransform, 24f, artH + 48f, SideW - 48f, 46f, SideW, rtl);
             MenuTable.Place(factBox, 24f, artH + 104f, SideW - 48f, 250f, SideW, rtl);
-            MenuTable.Facts(Facts(sel), factBox, SideW - 48f, 48f, rtl, factIcon, factText, factTrack, factFill);
+            MenuTable.Facts(Facts(sel), factBox, SideW - 48f, 48f, rtl, factIcon, factText, factTrack, factFill, h - artH - 104f - (two ? 2f : 1f) * (bh + 12f) - 24f);
             MenuTable.Place(buyBar, bx, h - bh - 24f, bw, bh, w, rtl);
             MenuTable.Place(otherBar, bx, h - 2f * bh - 36f, bw, bh, w, rtl);
             MenuTable.Place(undoLabel.rectTransform, bx, h - (two ? 3f : 2f) * bh - 32f, bw, 40f, w, rtl);

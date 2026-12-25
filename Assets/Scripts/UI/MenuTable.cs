@@ -218,12 +218,14 @@ public class MenuTable
         Loc.ApplyFont(name); name.text = d.title; name.alignment = rtl ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft;
         Place(name.rectTransform, 24f, artH + 4f, CardW - 48f, 48f, CardW, rtl);
         float fy = artH + 62f; Place(factBox, 24f, fy, CardW - 48f, height - fy, CardW, rtl);
-        Facts(d.facts, factBox, CardW - 48f, 50f, rtl, factIcon, factText, factTrack, factFill);
+        int buttons = d.actions == null || d.actions.Length == 0 ? 0 : d.turn || d.actions.Length > 3 ? 1 : d.actions.Length;
+        Facts(d.facts, factBox, CardW - 48f, 50f, rtl, factIcon, factText, factTrack, factFill, height - fy - buttons * 70f - 12f);
     }
 
     /// <summary>Facts as lines of a picture and a few words, or a picture and a bar (shop and menu).</summary>
-    public static void Facts(List<TableDetail.Fact> facts, RectTransform box, float w, float lineH, bool rtl, List<Image> icons, List<TextMeshProUGUI> texts, List<RectTransform> tracks, List<RectTransform> fills)
+    public static void Facts(List<TableDetail.Fact> facts, RectTransform box, float w, float lineH, bool rtl, List<Image> icons, List<TextMeshProUGUI> texts, List<RectTransform> tracks, List<RectTransform> fills, float room = 9999f)
     {
+        int most = Mathf.Min(facts.Count, Mathf.FloorToInt(Mathf.Max(0f, room) / lineH));   // only what fits above the buttons
         for (int i = 0; i < Mathf.Max(facts.Count, icons.Count); i++)
         {
             if (i >= icons.Count)
@@ -232,7 +234,7 @@ public class MenuTable
                 var t = MenuKit.Text(box, UiTheme.Lead, UiTheme.Text, "Fact " + i); Shrink(t, UiTheme.Lead); texts.Add(t);
                 fills.Add(UiKit.Bar(box, "Fact bar " + i, new Vector2(100f, 14f), "bar_fill_white", out Image tr, out Image fl)); tracks.Add(tr.rectTransform);
             }
-            bool on = i < facts.Count, bar = on && facts[i].bar >= 0f;
+            bool on = i < most, bar = on && facts[i].bar >= 0f;
             icons[i].gameObject.SetActive(on); texts[i].gameObject.SetActive(on && !bar); tracks[i].gameObject.SetActive(bar);
             if (!on) continue;
             var f = facts[i]; float y = i * lineH;

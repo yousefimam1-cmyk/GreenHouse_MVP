@@ -28,6 +28,7 @@ public class GameHUD : MonoBehaviour
     public const float Edge = UiTheme.Margin - UiTheme.ShadowInset;
     /// <summary>Width of everything in the right column (clock, goal, tutorial step).</summary>
     public const float ColumnWidth = 400f;
+    private static float ColumnNow => TouchInput.Available ? 330f : ColumnWidth;
     /// <summary>Width of the vehicle cluster.</summary>
     public const float GaugeWidth = 400f;
 
@@ -135,6 +136,7 @@ public class GameHUD : MonoBehaviour
         foreach (var rt in column)
         {
             if (rt == null || !rt.gameObject.activeSelf) continue;
+            if ((rt == statusPanel || rt == trainingPanel) && rt.sizeDelta.x != ColumnNow) rt.sizeDelta = new Vector2(ColumnNow, rt.sizeDelta.y);
             if (rt.anchoredPosition.y != y) rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, y);   // no canvas re-layout when nothing moved
             y -= rt.rect.height - 2f * UiTheme.ShadowInset + UiTheme.S3;   // shadows overlap, visible gap 12 px
         }

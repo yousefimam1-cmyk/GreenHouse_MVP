@@ -170,6 +170,11 @@ public class ItemCard
         if (string.IsNullOrEmpty(id)) return "coins";
         if (Icons.TryGetValue(id, out string own)) return own;
         if (id.StartsWith("craft_") || id.StartsWith("pantry_") || id.StartsWith("lease_")) { string part = IconFor(id.Substring(id.IndexOf('_') + 1)); if (part != "star") return part; }
+        if (id.StartsWith("lease_")) id = id.Substring(6).ToLowerInvariant();
+        if (id.StartsWith("leaseland_")) return "poi_field";
+        if (id == "spreader" || id == "sprayer") return "implement_sprayer";
+        if (id == "plow" || id == "seeder" || id == "cultivator") return "implement_" + id;
+        if (id == "roller" || id == "mulcher" || id == "mower" || id == "baler" || id == "stonepicker") return "implement_cultivator";
         if (id == "water") return "water";
         if (id == "capacity") return "vehicle_pickup";
         if (id == "growth") return "season";
