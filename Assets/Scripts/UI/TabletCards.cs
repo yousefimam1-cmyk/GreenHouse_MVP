@@ -9,10 +9,11 @@ using UnityEngine;
 public static class TabletCards
 {
     public static bool Has(FarmInfoScreen.Page p) => p == FarmInfoScreen.Page.Prices || p == FarmInfoScreen.Page.Contracts || p == FarmInfoScreen.Page.Stats
-        || p == FarmInfoScreen.Page.Calendar || p == FarmInfoScreen.Page.Weather || p == FarmInfoScreen.Page.Vehicles || p == FarmInfoScreen.Page.Animals;
+        || p == FarmInfoScreen.Page.Calendar || p == FarmInfoScreen.Page.Weather || p == FarmInfoScreen.Page.Vehicles || p == FarmInfoScreen.Page.Animals
+        || p == FarmInfoScreen.Page.Production || p == FarmInfoScreen.Page.Finances || p == FarmInfoScreen.Page.Map || p == FarmInfoScreen.Page.Help;
 
-    public static int Columns(FarmInfoScreen.Page p) => p == FarmInfoScreen.Page.Stats ? 2 : 1;
-    public static int Most(FarmInfoScreen.Page p) => p == FarmInfoScreen.Page.Prices ? 6 : p == FarmInfoScreen.Page.Stats ? 8 : 7;
+    public static int Columns(FarmInfoScreen.Page p) => p == FarmInfoScreen.Page.Stats || p == FarmInfoScreen.Page.Finances || p == FarmInfoScreen.Page.Help ? 2 : 1;
+    public static int Most(FarmInfoScreen.Page p) => p == FarmInfoScreen.Page.Prices ? 6 : p == FarmInfoScreen.Page.Stats ? 8 : p == FarmInfoScreen.Page.Finances ? 12 : p == FarmInfoScreen.Page.Help ? 10 : 7;
 
     private static string D(string s) => Loc.Display(s);
     private static string Sar(float v) => Mathf.RoundToInt(v).ToString("N0") + " " + Loc.Raw("SAR");
@@ -30,8 +31,93 @@ public static class TabletCards
             case FarmInfoScreen.Page.Weather: Weather(list, ref below); break;
             case FarmInfoScreen.Page.Vehicles: Vehicles(list, ref below, sel, action); break;
             case FarmInfoScreen.Page.Animals: Animals(list, ref below); break;
+            case FarmInfoScreen.Page.Production: Production(list, ref below, sel, action); break;
+            case FarmInfoScreen.Page.Finances: Finances(list, ref below); break;
+            case FarmInfoScreen.Page.Map: Fields(list, ref below); break;
+            case FarmInfoScreen.Page.Help: Help(list, ref below, sel); break;
         }
         return list;
+    }
+
+    private static void Production(List<RowCard> list, ref string below, int sel, int action)
+    {
+        var eco = EconomyManager.Instance; var plants = EconomyPages.Plants();
+        if (plants.Count == 0) { below = D(Loc.Raw("No production buildings in this game")); return; }
+        string and = Loc.IsArabic ? "، " : ", ";
+        for (int i = 0; i < plants.Count; i++)
+        {
+            var p = plants[i];
+            var ins = new List<string>(); var outs = new List<string>();
+            foreach (var g in ProcessingYard.Inputs(p)) ins.Add(EconomyManager.GoodName(eco?.Good(g)));
+            if (p.def.recipes != null) foreach (var r in p.def.recipes) { var og = eco?.Good(r.output); if (og != null && !outs.Contains(EconomyManager.GoodName(og))) outs.Add(EconomyManager.GoodName(og)); }
+            string state = !p.owned ? Loc.Raw("Not built") : p.busy ? Loc.Raw("Working") + " " + Mathf.CeilToInt(p.timeLeft) + " s" : p.inStore.Count > 0 ? Loc.Raw("Waiting") : Loc.Raw("Idle - needs inputs");
+            list.Add(new RowCard
+            {
+                icon = ItemCard.IconFor(p.def.id), title = D(EconomyPages.Name(p) + (p.owned ? "  ·  " + state : "")), dim = !p.owned,
+                sub = D(Loc.Raw("Input") + ": " + string.Join(and, ins.ToArray()) + "  ·  " + Loc.Raw("Output") + ": " + string.Join(and, outs.ToArray())),
+                value = p.owned ? D(p.OutTotal.ToString("F0") + " / " + p.def.outputCapacity.ToString("F0")) : D(Sar(p.def.price)),
+                note = D(Loc.Raw("running cost") + " " + Sar(p.def.dailyCost) + " / " + Loc.Raw("day")),
+            });
+        }
+        if (sel < 0 || sel >= plants.Count) return;
+        var pick = plants[sel];
+        if (!pick.owned) { below = UiKit.Keycaps(Glyphs.Apply(Loc.T("[Enter] Buy and build"))); return; }
+        below = D(Loc.Raw("Input") + " " + pick.InTotal.ToString("F0") + " / " + pick.def.inputCapacity.ToString("F0") + ": " + EconomyPages.Store(pick.inStore)) + "\n"
+            + D(Loc.Raw("Output") + " " + pick.OutTotal.ToString("F0") + " / " + pick.def.outputCapacity.ToString("F0") + ": " + EconomyPages.Store(pick.outStore)) + "\n";
+        var acts = new List<string>();
+        for (int a = 0; a < EconomyPages.ProductionActions.Length; a++)
+        {
+            string label = Loc.Display(Loc.Raw(EconomyPages.ProductionActions[a]) + (a == 3 ? ": " + Loc.Raw(pick.auto ? "on" : "off") : ""));
+            acts.Add(a == action ? "<color=" + UiTheme.AccentHex + "><b>" + label + "</b></color>" : label);
+        }
+        if (Loc.IsArabic) acts.Reverse();   // shaped texts stand in screen order
+        below += string.Join("      ", acts.ToArray());
+    }
+
+    private static string MoneyIcon(string cat) => cat == Ledger.Sales || cat == Ledger.Rewards ? "coins" : cat == Ledger.Contracts ? "contract" : cat == Ledger.Production ? "poi_workshop" : cat == Ledger.Purchases ? "poi_shop"
+        : cat == Ledger.Wages ? "worker" : cat == Ledger.Interest || cat == Ledger.Loans ? "loan" : cat == Ledger.Utilities ? "electricity" : cat == Ledger.Fuel ? "fuel" : cat == Ledger.Repairs ? "settings" : cat == Ledger.Fines ? "flag" : "money";
+
+    private static void Money(List<RowCard> list, string icon, string title, int today, int season) => list.Add(new RowCard
+    {
+        icon = icon, title = D(title), value = D(Loc.Raw("Today") + " " + Signed(today)), note = D(Loc.Raw("Season") + " " + Signed(season)),
+        valueColor = today > 0 ? UiTheme.Good : today < 0 ? UiTheme.Bad : UiTheme.TextMuted,
+    });
+    private static string Signed(int v) => v == 0 ? "0" : (v > 0 ? "+" : "-") + Mathf.Abs(v).ToString("N0");
+
+    /// <summary>Under the seven-day bars: every kind of income and cost with today and the season.</summary>
+    private static void Finances(List<RowCard> list, ref string below)
+    {
+        var led = FinanceLedger.Instance; var eco = EconomyManager.Instance;
+        if (led == null) return;
+        int today = FinanceLedger.Today;
+        Money(list, "chevron_right", Loc.Raw("Net"), led.DayIncome(today) - led.DayExpense(today), led.SeasonIncomeTotal - led.SeasonExpenseTotal);
+        foreach (var cat in Ledger.Categories) if (led.Used(cat)) Money(list, MoneyIcon(cat), Ledger.Name(cat), led.Net(today, cat), led.SeasonNet(cat));
+        if (list.Count == 1) below = D(Loc.Raw("No income or expenses yet")) + "\n";
+        if (eco != null) below += D(Loc.Raw("Money now") + ": " + Sar(eco.Money));
+        if (BankManager.Instance != null && BankManager.Instance.Debt > 0)
+            below += "\n" + D(Loc.Raw("Debt") + ": " + Sar(BankManager.Instance.Debt) + "  ·  " + Loc.Raw("interest paid so far") + " " + Sar(BankManager.Instance.InterestPaid));
+    }
+
+    private static void Fields(List<RowCard> list, ref string below)
+    {
+        var src = FarmMenuData.Fields;
+        for (int i = 0; i < src.Count; i++)
+        {
+            var f = src.Row(i);
+            list.Add(new RowCard { icon = "poi_field", title = D(Loc.Raw("Field") + " " + f.number), 
+                sub = D((string.IsNullOrEmpty(f.state) ? "" : UiText.Raw(f.state)) + (string.IsNullOrEmpty(f.crop) ? "" : "  ·  " + f.crop)), value = D(Mathf.RoundToInt(f.areaM2).ToString("N0") + " m2"),
+                note = string.IsNullOrEmpty(f.crop) ? "" : D(Loc.Raw("Growing {0}%").Replace("{0}", Mathf.RoundToInt(f.growth * 100f).ToString())), bar = string.IsNullOrEmpty(f.crop) ? -1f : f.growth });
+        }
+        if (src.Count == 0) below = UiText.T("No fields yet");
+    }
+
+    private static readonly string[] HelpIcons = { "home_menu", "vehicle_pickup", "implement_plow", "poi_field", "season", "animal_cow", "poi_market", "map", "poi_workshop", "vehicle_truck" };
+
+    private static void Help(List<RowCard> list, ref string below, int sel)
+    {
+        int n = MenuPages.HelpTopics.GetLength(0);
+        for (int i = 0; i < n; i++) list.Add(new RowCard { icon = HelpIcons[i % HelpIcons.Length], title = UiText.T(MenuPages.HelpTopics[i, 0]) });
+        if (sel >= 0 && sel < n) below = Glyphs.Apply(UiText.T(MenuPages.HelpTopics[sel, 1]));
     }
 
     private static void Prices(List<RowCard> list, int sel, ref string above, ref string below)

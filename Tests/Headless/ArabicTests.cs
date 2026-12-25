@@ -83,6 +83,7 @@ static class ArabicTests
         T.Check("Count: 1, 2, 3 to 10, 11 and more", F("باقي 1 يوم") == "باقي يوم واحد" && F("2 يوم") == "يومين" && F("3 يوم") == "3 أيام" && F("10 يوم") == "10 أيام" && F("11 أيام") == "11 يوم" && F("103 يوم") == "103 أيام" && F("1 ساعة") == "ساعة واحدة");
         T.Check("Count: currency, clock, decimals, signs and other words stay", F("5 ريال") == "5 ريال" && F("18:00 يوم") == "18:00 يوم" && F("2.5 يوم") == "2.5 يوم" && F("+2 يوم") == "+2 يوم" && F("اليوم 6") == "اليوم 6" && F("1,250 جنيه") == "1,250 جنيه" && F("") == "" && F(null) == null);
         T.Check("Count: two numbers in one line", F("{x} 5 غيط راح 2 محصول") == "{x} 5 غيطان راح محصولين");
+        T.Check("One line too long: the end of the sentence is cut, not its first words", ArabicAutoWrap.CutLeft("ddd cc bb a", s => s.Length, 7f) == "…bb a" && ArabicAutoWrap.CutLeft("bb a", s => s.Length, 7f) == "bb a");
         var was = Loc.Current; var dialect = Loc.DialectChoice;
         Loc.SetDialect(ArabicDialect.Egyptian); string eg = Loc.Raw("No feed"), egPair = Loc.Pick("Cucumber", "حظيرة نظيفة") ; string egStory = Loc.Raw("STORY_BODY");
         Loc.SetDialect(ArabicDialect.Saudi); string sa = Loc.Raw("No feed"), saStory = Loc.Raw("STORY_BODY");

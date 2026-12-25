@@ -238,7 +238,7 @@ public class FarmInfoScreen : MonoBehaviour
         {
             case Page.Inventory: body = InventoryText(); break;
             case Page.Stats: body = StatsText(); break;
-            case Page.Fields: body = "<size=84%>" + FieldsPage.Text() + "</size>"; break;
+            case Page.Fields: body = FarmMenuData.Fields.Count <= 2 ? FieldsPage.Text() : "<size=84%>" + FieldsPage.Text() + "</size>"; break;
             case Page.Prices: body = "<size=88%>" + EconomyPages.PricesText(Row) + "</size>"; break;
             case Page.Contracts: body = "<size=88%>" + EconomyPages.ContractsText(Row) + "</size>"; break;
             case Page.Production: body = "<size=88%>" + EconomyPages.ProductionText(Row, EconAction) + "</size>"; break;
