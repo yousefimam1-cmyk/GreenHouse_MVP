@@ -99,7 +99,7 @@ public static class GatherLooks
                     for (int k = 0; k < 3; k++) { Vector3 p = Vector3.Lerp(mid, end, 0.2f + k * 0.35f); m.Rod(BMat.Bark, p, p + V(R(-0.32f, 0.32f), R(0.06f, 0.3f), R(-0.32f, 0.32f)), 0.018f, 5, true, 0.005f); }
                     l.pieces.Add(m);
                 }
-                l.size = V(1.3f, 2.1f, 1.3f); return l;
+                l.size = V(1.5f, 2.3f, 1.5f); return l;
             }
             case "clay_bank":
                 Rock(l, rnd, BMat.Clay, V(0f, 0.02f, 0f), V(1.05f, 0.42f, 0.85f)); Rock(l, rnd, BMat.Clay, V(0.75f, 0f, 0.4f), V(0.55f, 0.3f, 0.5f)); Rock(l, rnd, BMat.Clay, V(-0.6f, 0.02f, 0.55f), V(0.3f, 0.2f, 0.28f));

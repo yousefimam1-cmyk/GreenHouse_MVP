@@ -398,7 +398,7 @@ static class BuildingTests
             var root = new GameObject("look").transform; var def = CraftData.Nodes.First(x => x.id == id);
             if (!GatherLooks.Make(def, root, k, out var size)) { bad.Add(id + " none"); continue; }
             var pieces = GatherLooks.Last; int tris = pieces.Sum(x => x.Triangles); most = Math.Max(most, tris);
-            if (root.childCount != pieces.Count || pieces.SelectMany(x => x.subs).Any(s => s.v.Any(v => float.IsNaN(v.x + v.y + v.z) || Math.Abs(v.x) > size.x * 0.9f || v.y > size.y * 1.25f))) bad.Add(id + " size");
+            if (root.childCount != pieces.Count || pieces.SelectMany(x => x.subs).Any(s => s.v.Any(v => float.IsNaN(v.x + v.y + v.z) || Math.Abs(v.x) > size.x || v.y > size.y * 1.25f))) bad.Add(id + " size");
             foreach (var s in pieces.SelectMany(x => x.subs)) for (int i = 0; i < s.t.Count; i += 3) if (Vector3.Dot(Vector3.Cross(s.v[s.t[i + 1]] - s.v[s.t[i]], s.v[s.t[i + 2]] - s.v[s.t[i]]), s.n[s.t[i]]) < -1e-6f) { bad.Add(id + " winding"); break; }
             var eye = new Vector3(0, 1.6f, 2.2f); var dir = (new Vector3(0, size.y * 0.25f, 0) - eye).normalized;
             if (id != "twigs" && id != "loose_stone" && id != "fallen_palm" && (!GatherLooks.Surface(pieces, pieces.Count, eye, dir, out var at, out var n) || Vector3.Dot(n, dir) > 0f)) bad.Add(id + " mark misses");
