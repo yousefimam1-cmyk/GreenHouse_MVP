@@ -35,7 +35,17 @@ public class FarmSite : MonoBehaviour
     private void OnDisable() { GameEvents.RegionChanged -= OnRegion; GameEvents.NewGameStarted -= OnNew; }
     private void OnRegion(string id) { Rebuild(); }
     private void OnNew() { SaveData.SetInt(VersionKey, FarmPlan.Version); settleUntil = Time.time + 8f; }
-    private void Start() { Rebuild(); }
+    private void Start() { Rebuild(); Invoke(nameof(Measure), 3f); }
+    /// <summary>Proof in the player log: where glass, beds and station of each greenhouse really are.</summary>
+    private void Measure()
+    {
+        foreach (var g in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None))
+        {
+            Bounds glass = new Bounds(g.transform.position, Vector3.zero); foreach (var r in g.GetComponentsInChildren<MeshRenderer>()) if (r.transform.parent == g.transform && r.GetComponent<Cropbed>() == null) { glass = r.bounds; break; }
+            var bed = g.GetComponentInChildren<Cropbed>(); var st = g.GetComponentInChildren<ControllStation>(); float ty = FarmPlan.TerrainY(g.transform.position);
+            Debug.Log($"[FarmSite] {g.name}: root {g.transform.position}, terrain y {ty:0.00}, glass {glass.min} .. {glass.max}, bed {(bed != null ? bed.transform.position.ToString() : "none")} inside {(bed != null && glass.Contains(bed.transform.position + Vector3.up * 0.3f))} above ground {(bed != null ? bed.transform.position.y - ty : 0f):0.00}, station {(st != null ? st.transform.position.ToString() : "none")}");
+        }
+    }
 
     public void Rebuild()
     {
@@ -62,9 +72,9 @@ public class FarmSite : MonoBehaviour
             if (placed.TryGetValue(kv.Key, out var there) && there != null) continue;   // stands already: no search by name every second
             var g = GameObject.Find(kv.Key); if (g == null || g.transform.parent != null) continue;
             placed[kv.Key] = g; if (!done.Add(g.GetInstanceID())) continue;
-            var s = FarmPlan.Get(kv.Value); Vector3 old = g.transform.position; float lift = old.y - global::Build.GroundY(old); if (lift < -3f || lift > 3f) lift = 0f;
-            g.transform.SetPositionAndRotation(global::Build.OnGround(new Vector3(s.x, 0f, s.z), lift), Quaternion.Euler(0f, s.yaw, 0f)); Settled++;
-            if (kv.Key == "Date Palms" || kv.Key == "Apiary") RealTrees(g.transform);
+            var s = FarmPlan.Get(kv.Value); Vector3 old = g.transform.position, to = new Vector3(s.x, 0f, s.z); to.y = old.y + FarmPlan.TerrainY(to) - FarmPlan.TerrainY(old);   // same height over the terrain as where it was built
+            g.transform.SetPositionAndRotation(to, Quaternion.Euler(0f, s.yaw, 0f)); Settled++;
+            if (kv.Key == "Date Palms") RealTrees(g.transform);   // the hives bring their own real tree: replacing it hid that one and left two trunks
         }
     }
 

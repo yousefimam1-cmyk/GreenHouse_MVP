@@ -62,7 +62,7 @@ static class LayoutTests
         {
             if (r.GetComponent<BoxCollider>() != null && !r.GetComponent<BoxCollider>().isTrigger) continue;
             if (r.transform == t || InEmitted(r.transform, t)) continue; var s = r.transform.lossyScale; if (s.x > 60f || s.z > 60f) continue;
-            string rn = r.gameObject.name; if (rn == "Pad" || rn == "Ring" || rn == "Inner" || rn.StartsWith("Beacon")) { th.boxes.Add(new Bounds(r.transform.position, new Vector3(s.x, Mathf.Max(0.2f, s.y * 2f), s.z))); th.flatOnly = false; }
+            string rn = r.gameObject.name; if (rn == "Pad" || rn == "Ring" || rn == "Inner" || rn.StartsWith("Beacon")) { float ry = r.transform.eulerAngles.y * Mathf.Deg2Rad, co = Mathf.Abs(Mathf.Cos(ry)), si = Mathf.Abs(Mathf.Sin(ry)); th.boxes.Add(new Bounds(r.transform.position, new Vector3(s.x * co + s.z * si, Mathf.Max(0.2f, s.y * 2f), s.x * si + s.z * co))); th.flatOnly = false; }   // turned like the thing: the silo pad lies across
         }
         if (th.boxes.Count == 0 && th.kind != "zone" && t.GetComponent<GreenhouseManager>() == null && t.GetComponent<WellController>() == null && t.GetComponent<FarmFieldObject>() == null) return;
         if (t.GetComponent<GreenhouseManager>() != null) { th.boxes.Clear(); th.boxes.Add(Oriented(p, 8f, 15f, 270f)); th.kind = "built"; }   // real size of the scene model

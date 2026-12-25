@@ -112,7 +112,7 @@ public class GatherNodes : MonoBehaviour
                     int salt = i * 101 + gen * 1009 + k * 17;
                     var p = new Vector3((cx + Roll(seed, cx, cz, d.id, salt + 1)) * Cell, 0f, (cz + Roll(seed, cx, cz, d.id, salt + 2)) * Cell);
                     if (Roll(seed, cx, cz, d.id, salt + 3) >= Fit(d, p, world)) continue;
-                    if (list.Exists(o => Flat(o.pos - p) < 2.6f)) continue;
+                    if (list.Exists(o => Flat(o.pos - p) < (d.id == "fallen_palm" || o.def.id == "fallen_palm" ? 4.5f : 2.6f))) continue;
                     list.Add(new Spot { key = key, def = d, pos = p, gen = gen, yaw = Roll(seed, cx, cz, d.id, salt + 4) * 360f });
                     break;
                 }

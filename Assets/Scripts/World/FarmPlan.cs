@@ -79,7 +79,7 @@ public static class FarmPlan
         S("land_sign", 3.4f, -19.5f, 270, 2.2f, 0.6f, 'S');
         S("pen", -14, 0, 0, 18.2f, 12.8f);
         S("orchard", -14, -19.5f, 0, 12.2f, 7.2f, 'F');
-        S("apiary", -32, -22, 0, 7, 2.4f);
+        S("apiary", -35, -22, 0, 7, 2.4f);
         S("craft", -21, 22, 270, 4, 12); S("processing", -9, 13.6f, 0, 5, 4);
         S("pond", -18, -44, 0, 13, 13); S("tanks", -33, -44, 90, 9, 4.2f);
         // ---- home: walled yard, its gate to the working yard at the end of a palm lane
@@ -132,7 +132,10 @@ public static class FarmPlan
         return false;
     }
     /// <summary>Ground the plan uses: nothing wild (tree, shrub, rock, thing to gather) may stand here.</summary>
-    public static bool Reserved(Vector3 p, float r) => On && (OnWay(p, r + 0.6f) || OnApron(p, r + 0.5f) || InSlot(p, r + 1f) || (p.z < -8f && p.z > -62f && p.x > 2f && p.x < 30f) || (Mathf.Abs(p.x - 1f) < 28.5f + r && p.z > 49f - r && p.z < 60f + r));   // sold land south of the fields; the gate wall and sheds
+    /// <summary>The planted palm rows (x, z from, z to): nothing to gather grows in them.</summary>
+    public static readonly Vector3[] PalmRows = { new Vector3(-5.6f, 60f, 97f), new Vector3(5.4f, 59f, 65f), new Vector3(-4.6f, -63f, -11f), new Vector3(34.6f, -61f, 1f) };
+    private static bool InRow(Vector3 p, float r) { foreach (var w in PalmRows) if (Mathf.Abs(p.x - w.x) < 1.2f + r && p.z > w.y - r && p.z < w.z + r) return true; return false; }
+    public static bool Reserved(Vector3 p, float r) => On && (InRow(p, r) || OnWay(p, r + 0.6f) || OnApron(p, r + 0.5f) || InSlot(p, r + 1f) || (p.z < -8f && p.z > -62f && p.x > 2f && p.x < 30f) || (Mathf.Abs(p.x - 1f) < 28.5f + r && p.z > 49f - r && p.z < 60f + r));   // sold land south of the fields; the gate wall and sheds
 
     /// <summary>The scene's own objects (greenhouses, well, player) go to their slots; the prototype's loose fences and
     /// soil strips are switched off. Runs once, before any system asks where the farm starts.</summary>
@@ -150,26 +153,21 @@ public static class FarmPlan
             if (cc != null) cc.enabled = true;
         }
     }
-    private static Transform Top(Transform t) { while (t.parent != null) t = t.parent; return t; }
-    private static readonly RaycastHit[] below = new RaycastHit[16];
-    /// <summary>Ground under p without the object itself (this runs in Awake, with the thing still standing there). Nothing found: the scene's ground plane, 0.</summary>
-    private static float Under(Transform self, Vector3 p)
+    /// <summary>Height of the scene terrain alone under p (no colliders); 0 without a terrain.</summary>
+    public static float TerrainY(Vector3 p)
     {
-        bool found = GroundSnap.TryTerrainY(p, out float y); float best = found ? y : float.MinValue;
-        int n = Physics.RaycastNonAlloc(new Vector3(p.x, p.y + 60f, p.z), Vector3.down, below, 200f, Build.GroundMask, QueryTriggerInteraction.Ignore);
-        for (int i = 0; i < n; i++)
-        {
-            var c = below[i].collider; if (c == null || c.transform.IsChildOf(self) || c is CharacterController || c.GetComponentInParent<GreenhouseManager>() != null) continue;
-            if (below[i].point.y > best) { best = below[i].point.y; found = true; }
-        }
-        return found ? best : 0f;
+        var t = OpenWorld.CoreTerrain != null ? OpenWorld.CoreTerrain : Terrain.activeTerrain;
+        return t != null && t.terrainData != null ? t.SampleHeight(p) + t.transform.position.y : 0f;
     }
+    private static Transform Top(Transform t) { while (t.parent != null) t = t.parent; return t; }
     private static readonly HashSet<int> moved = new HashSet<int>();
     private static void Move(Transform root, string id)
     {
         if (root == null || root.GetComponent<GameManager>() != null || !moved.Add(root.gameObject.GetInstanceID())) return; var g = root.gameObject;
-        // height above the ground under it, not above its own roof: the greenhouse pivot is 1.21 m up, and with 0 the house and its beds sank that deep
-        Vector3 old = g.transform.position, to = Flat(id); float lift = old.y - Under(root, old); if (lift < -0.5f || lift > 3f) lift = 0f;
-        to.y = Under(root, to) + lift; g.transform.position = to;   // the scene rotation stays (the models carry their own import turn; the slots are drawn for it)
+        // height: the same distance above the TERRAIN as in the scene. (A ray from above hits the model's own roof: the
+        // greenhouses were set 1.2 m into the ground that way, beds and station under the floor.)
+        Vector3 old = g.transform.position, to = Flat(id); to.y = old.y + TerrainY(to) - TerrainY(old);
+        g.transform.position = to;
+        Debug.Log($"[FarmPlan] {g.name} -> {id}: y {old.y:0.00} -> {to.y:0.00} (terrain {TerrainY(old):0.00} -> {TerrainY(to):0.00})");   // the scene rotation stays (the models carry their own import turn; the slots are drawn for it)
     }
 }

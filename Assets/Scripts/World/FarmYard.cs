@@ -184,7 +184,6 @@ public class FarmYard : MonoBehaviour
         var add = new List<PlaceModel>();
         if (!delta && ready == 1) add.Add(new PlaceModel { id = "m:NajdKit/NajdRoom", x = -11.4f, z = -8.8f, yaw = 90f });
         if (!delta && ready >= 5) add.Add(new PlaceModel { id = "m:NajdKit/NajdTower", x = 13f, z = -5.2f, yaw = 0f });
-        if (delta && ready == 1) add.Add(new PlaceModel { id = "m:NajdKit/NajdRoom", x = -11.6f, z = -9f, yaw = 90f });
         if (delta && ready >= 3) add.Add(new PlaceModel { id = "m:Delta/DeltaHouse_Wash", x = 3.4f, z = -8.4f, yaw = 0f, size = 7.4f });
         foreach (var a in add) if (PlaceModel.Has(a.id)) { a.Spawn(extra); Box(extra, new Vector3(a.x, 1.6f, a.z), a.id.Contains("Tower") ? new Vector3(3.2f, 9f, 3.2f) : a.id.Contains("Wash") ? new Vector3(6.6f, 4.6f, 5.6f) : new Vector3(3.6f, 3.4f, 4.2f)); }
         GroundSnap.Invalidate();

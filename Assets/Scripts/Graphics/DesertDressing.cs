@@ -275,7 +275,7 @@ public class DesertDressing : MonoBehaviour
         {
             Track.Add(new Vector3(0f, 0f, FarmPlan.GateZ)); Track.Add(new Vector3(0f, 0f, -64f));
             // palms in rows where people plant them: both verges of the farm road, the west verge of the field track, behind the market
-            foreach (var w in new[] { new Vector4(-5.6f, 62f, 96f, 8.5f), new Vector4(5.4f, 60.5f, 64f, 8f), new Vector4(-4.6f, -62f, 8f, 9f), new Vector4(34.6f, -60f, 0f, 10f) })
+            foreach (var w in new[] { new Vector4(-5.6f, 62f, 96f, 8.5f), new Vector4(5.4f, 60.5f, 64f, 8f), new Vector4(-4.6f, -62f, -12f, 9f), new Vector4(34.6f, -60f, 0f, 10f) })
                 for (float z = w.y; z <= w.z; z += w.w)
                 {
                     Vector3 p = new Vector3(w.x, 0f, z); if (FarmPlan.InSlot(p, 1.6f) || FarmPlan.OnWay(p, 1f) || (OpenWorld.Instance != null && OpenWorld.Instance.RoadNear(p, 1.2f))) continue;
