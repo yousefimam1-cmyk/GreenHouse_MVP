@@ -88,13 +88,15 @@ public class WorldClock : MonoBehaviour
     /// <summary>Day / night temperature (C) for a season and weather on this map (Najd: hot summers; milder regions cooler).</summary>
     public static Vector2 Temperature(Season s, Weather w)
     {
-        float hi = s == Season.Summer ? 43f : s == Season.Spring ? 32f : s == Season.Autumn ? 33f : 21f;
-        float lo = s == Season.Summer ? 28f : s == Season.Spring ? 18f : s == Season.Autumn ? 19f : 7f;
+        // season means of the monthly averages of Buraydah and Kafr El-Sheikh (plan REALISM.md, section 4)
+        bool delta = Regions.CurrentId == "nile_delta";
+        float hi = delta ? (s == Season.Summer ? 34f : s == Season.Spring ? 27f : s == Season.Autumn ? 30f : 21f) : s == Season.Summer ? 43f : s == Season.Spring ? 33f : s == Season.Autumn ? 34f : 22f;
+        float lo = delta ? (s == Season.Summer ? 22f : s == Season.Spring ? 14f : s == Season.Autumn ? 18f : 10f) : s == Season.Summer ? 25f : s == Season.Spring ? 17f : s == Season.Autumn ? 19f : 7f;
         if (w == Weather.Heatwave) { hi += 5f; lo += 3f; }
         else if (w == Weather.Rain) { hi -= 6f; lo -= 2f; }
         else if (w == Weather.Cloudy) { hi -= 3f; }
         var region = Regions.Current;
-        if (region != null && region.heat < 1f) { hi -= (1f - region.heat) * 8f; lo -= (1f - region.heat) * 4f; }
+        if (!delta && region != null && region.heat < 1f) { hi -= (1f - region.heat) * 8f; lo -= (1f - region.heat) * 4f; }
         return new Vector2(Mathf.Round(hi), Mathf.Round(lo));
     }
 
@@ -185,7 +187,7 @@ public class WorldClock : MonoBehaviour
         if (region != null)
         {
             if (weather == Weather.Heatwave && region.heat < 1f && Random.value > region.heat) weather = Weather.Sunny;
-            else if (weather != Weather.Rain && region.rain > 0f && Random.value < region.rain) weather = Weather.Rain;
+            else if (weather != Weather.Rain && region.rain > 0f && season != Season.Summer && Random.value < region.rain) weather = Weather.Rain;
         }
         return weather;
     }

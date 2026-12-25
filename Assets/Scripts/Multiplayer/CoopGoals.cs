@@ -62,7 +62,7 @@ public class CoopGoals : MonoBehaviour, INetSection
         Type = (Kind)(h % 3);
         int step = (int)(h / 3 % 4);
         Target = Type == Kind.Deliver ? 100 + 50 * step : Type == Kind.Harvest ? 80 + 40 * step : 200 + 100 * step;
-        Reward = 300 + 100 * step;
+        Reward = Prices.Reward(300 + 100 * step);
         Progress = 0f; announced = false;
         By.Clear();
         Store();

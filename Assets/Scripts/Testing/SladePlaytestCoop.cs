@@ -284,7 +284,7 @@ public partial class SladePlaytest
     private IEnumerator CoopPut(string id, Vector3 at)
     {
         yield return PickPart(id); yield return Aim(() => at, 1f, 60); yield return Frames(4); int n = Pieces; yield return Shot("guest_ghost_" + id); yield return Press(Key.Enter); yield return Until(() => Pieces > n, 10f, id + " to appear", false);
-        if (Pieces <= n) Note(id + " refused: '" + Peek("BuildMode.Instance.Reason") + "' host: '" + BuildNet.LastReply + "'");
+        if (Pieces <= n) Note(id + " refused: '" + Peek("BuildMode.Instance.Reason") + "'");
     }
     private IEnumerator GuestCrafts()
     {

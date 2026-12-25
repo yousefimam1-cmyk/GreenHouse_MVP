@@ -1,0 +1,25 @@
+# Checks takes that another "Voices" run made (also while it still runs). Tools/voice/SCORE: RUN_ID, then the arguments of bake.py.
+name: Voices check
+on:
+  push:
+    branches: ['feat/voices']
+    paths: ['Tools/voice/SCORE']
+permissions: { contents: read, actions: read }
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: { fail-fast: false, matrix: { n: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] } }
+    steps:
+      - { uses: actions/checkout@v4, with: { sparse-checkout: Tools/voice, sparse-checkout-cone-mode: false } }
+      - { uses: actions/setup-python@v5, with: { python-version: '3.11' } }
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd Tools/voice && read RUN BAKE < SCORE
+          gh run download $RUN -R ${{ github.repository }} -p 'wav-*' -D dl && mkdir all && cp -r dl/*/* all/
+          pip install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q faster-whisper==1.2.1 'transformers<5' librosa
+          python bake.py $BAKE
+          python -c "import json,glob;json.dump(sum((json.load(open(f)) for f in glob.glob('*.json')),[]),open('jobs_seen.json','w'))"
+          python score.py jobs_seen.json all scores_${{ matrix.n }}.json ${{ matrix.n }}/12
+      - { if: always(), uses: actions/upload-artifact@v4, with: { name: 'scored-${{ matrix.n }}', path: 'Tools/voice/scores_*.json' } }

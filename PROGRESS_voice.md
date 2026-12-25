@@ -1,0 +1,4 @@
+# voice (mz-voice, feat/voices)
+Game side done: Scripts/Audio/Voices (VoicePicker, VoiceLines), Data/Voices/lines.json from Tools/voice/lines.py (108 lines), Subtitles setting, hooks in shop, villagers, friends, bump; VoiceTests pass. Bake-off run 51697950101 (Voices workflow; push Tools/voice/REQUEST to start another).
+Bake-off 51700085891 (12 lines a map, machine-checked, nobody listened): Egypt NAMAA-Egyptian (words back 90-94 %, jim = g, qaf = hamza, accent heard as Egyptian 0.82) beats VoxCPM2 (jim sometimes j, slow). Najd: Fasee7 (97 % plain, Gulf 0.9+, qaf = g) = VoxCPM2 in words but trained on Najdi; NAMAA-Saudi weaker (89 %).
+NEXT: when the run 'all 7,21,33' is done: download wav-* and scored-*, `python3 Tools/voice/master.py 'DIR/scores_*.json' WAVDIR`, metas.py, two sample files, tests, push.

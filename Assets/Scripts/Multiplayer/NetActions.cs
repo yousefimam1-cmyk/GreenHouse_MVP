@@ -185,19 +185,6 @@ public static class NetWorld
     }
 }
 
-/// <summary>Section made of a system's own capture / apply / reload functions.</summary>
-public class TextSection : INetSection
-{
-    private readonly Func<string> capture; private readonly Action<string> apply; private readonly Action reload;
-    public string Id { get; private set; }
-    public float Every { get; private set; }
-    public TextSection(string id, float every, Func<string> capture, Action<string> apply, Action reload) { Id = id; Every = every; this.capture = capture; this.apply = apply; this.reload = reload; }
-    public string Capture() => capture();
-    public void Apply(string data) => apply(data);
-    public void OnEvent(string data) { }
-    public void RestoreLocal() => reload();
-}
-
 /// <summary>
 /// Ready-made section for a system that keeps its state in SaveData: every key that starts with one of the prefixes is
 /// copied to the guests' visiting copy of the save, then reload() is called there.

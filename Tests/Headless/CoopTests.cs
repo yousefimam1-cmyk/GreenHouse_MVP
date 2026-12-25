@@ -324,8 +324,7 @@ static class CoopTests
         T.Check("Section: the change comes back to the guest", sara.Sections["toy"] == toy.Capture());
         CraftStore.Add(CraftData.Items[0].id, 7); net.Run(2f);
         T.Check("Craft: the shed's materials reach the guest", sara.Sections["craft"] == Crafting.Instance.Capture() && sara.Sections["craft"].Contains(CraftData.Items[0].id));
-        sara.Send(true, BuildNet.Edit, "sync"); net.Run(1f);
-        T.Check("Build: a guest gets the buildings", sara.Log.Any(m => m.StartsWith(BuildNet.State + NetProtocol.Sep + "s")));
+        T.Check("Build: a guest gets the buildings", sara.Sections["build"] == BuildNet.Capture());
         toy.Pieces[3] = "roof"; NetWorld.Event("toy", "3\troof"); NetWorld.Settled("toy");
         int whole = sara.Log.Count(m => m.StartsWith(NetProtocol.Section + NetProtocol.Sep + "toy"));
         net.Run(2f);
@@ -386,7 +385,7 @@ static class CoopTests
         net.Run(1.5f);
         T.Check("Flood: 500 messages at once are cut off", omar.Log.Count(m => m.StartsWith(NetProtocol.Emote + NetProtocol.Sep)) - relayed < 90);
         int n0 = FakeEngine.Errors.Count;
-        foreach (var junk in new[] { "", "\u001f\u001f", "P", "D", "D\u001ftoy.place", "J\u001f99\u001fx", "X\u001fpipe", "T\u001ftoy\u001fhacked", "V\u001fx", "R\u001f1", "!\u001f77", new string('x', 9000) }) net.FromGuest(sara, junk, true);
+        foreach (var junk in new[] { "", "\u001f\u001f", "P", "D", "D\u001ftoy.place", "J\u001f99\u001fx", "X\u001fpipe", "T\u001ftoy\u001fhacked", "V\u001fx", "R\u001f1", "!\u001f77", new string('x', 40000) }) net.FromGuest(sara, junk, true);
         net.Run(1.5f);
         T.Check("Junk from a guest changes nothing and throws nothing", FakeEngine.Errors.Count == n0 && !toy.Capture().Contains("hacked") && mp.Players.Count == 4);
 

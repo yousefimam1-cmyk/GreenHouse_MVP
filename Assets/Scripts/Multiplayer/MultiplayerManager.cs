@@ -108,19 +108,12 @@ public partial class MultiplayerManager : MonoBehaviour
         Instance = this;
         if (carry != null) S = carry;   // the scene was rebuilt for a shared farm: the session goes on
         carry = null;
+        CoopMaking.Register();   // guests gather, craft and build
         NetWorld.Register(new FarmSection());
         NetWorld.Register(new ParkedSection());
         NetWorld.Register(new GreenhouseSection());
         NetWorld.Register(new SaveKeysSection("land", 2f, () => { if (WorldLand.Instance != null) WorldLand.Instance.Refresh(); }, "mazraa.world.land."));
         NetWorld.Register(new SaveKeysSection("goals", 1f, () => { if (MissionManager.Instance != null) MissionManager.Instance.ReloadEarly(); }, "mazraa.missionEarly"));
-        foreach (var id in CraftNet.Actions)
-        {
-            string a = id;
-            NetActions.Register(a, NetPermission.Helper, (who, args) => CraftNet.Handle(who.Position, a, args));
-        }
-        CraftNet.Send = (a, args) => { NetActions.Do(a, args); return true; };   // a refusal is shown by NetActions
-        NetWorld.Register(new TextSection("craft", 1f, () => Crafting.Instance != null ? Crafting.Instance.Capture() : "", x => { if (Crafting.Instance != null) Crafting.Instance.Apply(x); }, () => { if (Crafting.Instance != null) Crafting.Instance.ReloadLocal(); }));
-        NetWorld.Register(new TextSection("gather", 1f, () => GatherNodes.Instance != null ? GatherNodes.Instance.Capture() : "", x => { if (GatherNodes.Instance != null) GatherNodes.Instance.Apply(x); }, () => { if (GatherNodes.Instance != null) GatherNodes.Instance.ReloadLocal(); }));
         NetActions.Register("land.buy", NetPermission.Partner, (who, a) =>
         {
             var land = WorldLand.Instance;
@@ -669,7 +662,6 @@ public partial class MultiplayerManager : MonoBehaviour
             if (fieldTimer <= 0f || FieldsForce)
             {   // FarmCore cells: deltas 4 times a second while someone works a field, a snapshot of one field every few seconds
                 foreach (var m in FarmNet.HostMessages(0.25f, FieldsForce)) backend.SendToClients(m, true);
-                foreach (var m in BuildNet.HostMessages(0.25f, FieldsForce)) backend.SendToClients(m, true);   // player-built parts
                 fieldTimer = 0.25f; FieldsForce = false;
             }
             marketTimer -= Time.unscaledDeltaTime;
@@ -832,7 +824,7 @@ public partial class MultiplayerManager : MonoBehaviour
     {
         try
         {
-            if (NetSession.IsHost && msg != null && msg.Length > (msg.StartsWith(BuildNet.Edit) ? NetWire.MaxFromGuest * 4 : NetWire.MaxFromGuest)) return;
+            if (NetSession.IsHost && msg != null && msg.Length > NetWire.MaxFromGuest) return;
             var p = NetProtocol.Split(msg);
             S.silence = 0f;
             if (NetSession.IsHost) HostReceive(sender, p, msg);
@@ -916,15 +908,6 @@ public partial class MultiplayerManager : MonoBehaviour
             AsGuest(sender, () => FarmNet.HostReceive(p));
             syncDirty = true;
         }
-        else if (type == BuildNet.Edit)
-        {
-            // a helper builds, and takes down or moves what they built (BuildNet checks the owner), within their daily money; whole plans are for partners
-            string op = NetProtocol.Field(p, 1), buildReply = null;
-            if (op != "sync" && !Allowed(sender, op == "plan" || op == "camp" || op == "undo" || op == "redo" || NetProtocol.Field(p, 3) == "all" ? NetPermission.Partner : NetPermission.Helper)) return;
-            if (op == "sync") BuildNet.HostReceive(who, p, out buildReply);
-            else { AsGuest(sender, () => BuildNet.HostReceive(who, p, out buildReply)); syncDirty = true; }
-            if (buildReply != null) backend.SendToClient(sender, buildReply, true);
-        }
         else if (type == NetProtocol.ContractAccept)
         {
             if (!Allowed(sender, NetPermission.Partner)) return;
@@ -974,7 +957,6 @@ public partial class MultiplayerManager : MonoBehaviour
         }
         if (type == NetProtocol.Sync) { var s = NetSyncState.Decode(msg); if (s != null) s.Apply(); }
         else if (FarmNet.ClientReceive(p)) { }
-        else if (BuildNet.ClientReceive(p)) { }
         else if (type == NetProtocol.MarketSync) { if (MarketManager.Instance != null) MarketManager.Instance.ApplySync(p); }
         else if (type == NetProtocol.Pose)
         {

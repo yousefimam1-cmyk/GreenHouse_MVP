@@ -91,7 +91,7 @@ public static class CutsceneMath
     public static string Caption(CutShot s, bool arabic)
     {
         if (s == null) return "";
-        string a = s.ar ?? "", e = s.en ?? "";
+        string a = Loc.Of(s.ar ?? ""), e = s.en ?? "";
         return arabic ? (a != "" ? a : e) : (e != "" ? e : a);
     }
 

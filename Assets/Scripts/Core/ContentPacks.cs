@@ -180,7 +180,7 @@ public static class ContentPacks
         return false;
     }
 
-    public static string Name(ContentPackDef p) => p == null ? "" : Loc.IsArabic && !string.IsNullOrEmpty(p.nameAr) ? p.nameAr : p.nameEn ?? p.id;
+    public static string Name(ContentPackDef p) => p == null ? "" : Loc.Pick(p.nameEn ?? p.id, p.nameAr);
 
     /// <summary>Tell listeners the active set changed (call after Regions.Select or a DLC unlock).</summary>
     public static void Announce()

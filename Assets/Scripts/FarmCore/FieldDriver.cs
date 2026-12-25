@@ -282,7 +282,7 @@ public class FieldDriver : MonoBehaviour
         if (!Active) return;                                      // the job board closed the job with this stroke
         if (cells > 0)
         {
-            owed += cells * Field.CellArea * WagePerM2;
+            owed += cells * Field.CellArea * WagePerM2 * Prices.Money.reward;
             if (owed >= 5f && !Settle()) { Hold("Not enough money"); return; }
         }
         else if (FarmTools.LastBlocked != null && v.Speed > 0.5f && StillStops()) Hold(FarmTools.LastBlocked);

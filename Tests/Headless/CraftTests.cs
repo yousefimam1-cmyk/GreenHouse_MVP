@@ -110,7 +110,7 @@ static class CraftTests
         Gather("palm_skirt", 6, farm); Make("rope", 5); Gather("rock", 3, farm); Gather("clay_bank", 5, farm); Gather("grass", 3, farm);
 
         T.Check("A station needs you there", CraftNet.Handle(farm + Vector3.right * 90f, "craft.station", new[] { "workbench" }) == "Too far away" && CraftNet.Handle(farm, "craft.start", new[] { "wood_plank", "1" }) != null);
-        T.Check("The workbench is built from materials, no money", CraftNet.Handle(Spot("workbench"), "craft.station", new[] { "workbench" }) == null && C.Built("workbench") && Eco.Money == 500, "" + Eco.Money);
+        T.Check("The workbench is built from materials, no money", CraftNet.Handle(Spot("workbench"), "craft.station", new[] { "workbench" }) == null && C.Built("workbench") && Eco.Money == Prices.Money.startNew, "" + Eco.Money);
         T.Check("Planks at the workbench", Make("wood_plank", 4) == null && CraftStore.Have("wood_plank") == 8);
         var well = UnityEngine.Object.FindObjectsByType<WellController>(FindObjectsSortMode.None)[0];
         T.Check("Water from the well, not from the sand", CraftNet.Handle(well.transform.position, "craft.water", null) == null && CraftStore.Have("water") == Crafting.BucketWater && CraftNet.Handle(G.Near(farm, 900f, "sand_drift")[0].pos, "craft.water", null) == "No water here");
@@ -243,7 +243,7 @@ static class CraftTests
         T.Check("The truck never takes materials", !cargo.Keys.Any(k => CraftData.Item(k) != null) && cargo.ContainsKey("craft_basket"));
         foreach (var kv in cargo) Eco.AddGood(kv.Key, kv.Value);
         Eco.AddMoney(1000); int m = Eco.Money, rice = CraftStore.Have("rice_sack");
-        T.Check("Pantry in the shop", Eco.TryBuy("pantry_rice_sack") && CraftStore.Have("rice_sack") == rice + 5 && Eco.Money == m - 30);
+        T.Check("Pantry in the shop", Eco.TryBuy("pantry_rice_sack") && CraftStore.Have("rice_sack") == rice + 5 && Eco.Money == m - CraftData.Item("rice_sack").price * 5);
 
         // co-op: the same text on a cleared world gives the same state; a guest changes nothing by itself
         string craft = C.Capture(), land = G.Capture();

@@ -1,4 +1,4 @@
-"""Dhalool D-1: classic single-cab farm pickup, Najd white. Original design (see VEHICLES.md)."""
+"""Madarik Cars D-1: classic single-cab farm pickup, Najd white. Original design (see VEHICLES.md)."""
 import sys, os, math
 sys.path.insert(0, os.path.dirname(__file__))
 from vkit import *
@@ -76,7 +76,7 @@ P = dict(wb=3.05, R=0.38, Ra=0.455, tw=0.20, track=0.725, hw=0.865, nose=2.375, 
 def build():
     kit = Kit('PickupClassic')
     Pickup(kit, P).build()
-    kit.meta.update(maker_en='Dhalool', maker_ar='ذلول', model_en='D-1', model_ar='د-١', cls='single-cab farm pickup', seats=3, mass_empty=1450, mass_full=2450,
+    kit.meta.update(maker_en='Madarik Cars', maker_ar='مدارك للسيارات', model_en='D-1', model_ar='د-١', cls='single-cab farm pickup', seats=3, mass_empty=1450, mass_full=2450,
                     paint_default=[0.86, 0.85, 0.80])
     return kit
 

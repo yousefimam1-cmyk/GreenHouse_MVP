@@ -1,6 +1,14 @@
 {
   "notes": "Egypt Nile Delta DLC crops pack (EconomyFile + CropsPackFile format, merged by id). fieldCrops with regions [nile_delta] are only sold and planted on that map; wheat, onion and potato from the base game stay available on both maps. Delta agronomy (MALR / FAO): rice is transplanted in May-June and harvested in September (summer, ~125 days, flooded paddy, ~9-10 t/ha paddy); Egyptian long-staple cotton (Giza varieties) is sown in March-April and picked in September (spring-summer, ~180 days, ~2.6 t/ha seed cotton = 8 kantar/feddan); berseem (Egyptian clover, Trifolium alexandrinum) is the winter forage and nitrogen crop, sown in October, 4 cuts until April (feeds the animals: feedPerKg); summer (nili) maize ~115 days, ~8 t/ha. growSeconds = 1.6 s per real day like the Saudi crops, yields use the same ~11.5 kg per t/ha scale, prices are game-balance values relative to wheat (2024 Egyptian farm-gate prices: paddy ~1.2x wheat, seed cotton ~5x, maize ~0.9x, fresh berseem ~0.15x). model = crop whose stage models are used as a placeholder until the DLC has its own plants.",
+  "animals": [
+    { "id": "buffalo", "nameEn": "Buffalo", "nameAr": "جاموسة", "price": 8000, "product": "milk", "amount": 14, "interval": 240, "feedPerCycle": 1.25, "max": 3, "regions": ["nile_delta"] },
+    { "id": "donkey", "nameEn": "Donkey", "nameAr": "حمار", "price": 2200, "product": "manure", "amount": 6, "interval": 300, "feedPerCycle": 0.4, "max": 2, "regions": ["nile_delta"] }
+  ],
   "goods": [
+    { "id": "orange",  "nameEn": "Oranges",                  "nameAr": "برتقال",     "unitEn": "kg", "unitAr": "كيلو", "price": 5,  "weight": 1 },
+    { "id": "mango",   "nameEn": "Mangoes",                  "nameAr": "مانجة",      "unitEn": "kg", "unitAr": "كيلو", "price": 9,  "weight": 1 },
+    { "id": "guava",   "nameEn": "Guavas",                   "nameAr": "جوافة",      "unitEn": "kg", "unitAr": "كيلو", "price": 6,  "weight": 1 },
+    { "id": "fish_mullet", "nameEn": "Grey mullet",          "nameAr": "بوري",       "unitEn": "kg", "unitAr": "كيلو", "price": 25, "weight": 1 },
     { "id": "rice",    "nameEn": "Rice (paddy)",             "nameAr": "أرز شعير",   "unitEn": "kg", "unitAr": "كيلو", "price": 8,  "weight": 1 },
     { "id": "cotton",  "nameEn": "Egyptian cotton",          "nameAr": "قطن مصري",  "unitEn": "kg", "unitAr": "كيلو", "price": 35, "weight": 1 },
     { "id": "maize",   "nameEn": "Maize",                    "nameAr": "درة شامي",  "unitEn": "kg", "unitAr": "كيلو", "price": 6,  "weight": 1 },
@@ -12,11 +20,17 @@
     { "id": "berseem", "nameEn": "Berseem clover",           "nameAr": "برسيم مصري",      "seedPrice": 150, "seasons": ["autumn", "winter"], "growSeconds": 95,  "yieldKg": 45,  "r": 0.35, "g": 0.7,  "b": 0.3,  "regions": ["nile_delta"], "model": "alfalfa" },
     { "id": "maize",   "nameEn": "Summer maize",             "nameAr": "درة صيفي",        "seedPrice": 110, "seasons": ["summer"],           "growSeconds": 185, "yieldKg": 90,  "r": 0.95, "g": 0.8,  "b": 0.3,  "regions": ["nile_delta"], "model": "corn" }
   ],
+  "trees": [
+    { "id": "palm_zaghloul", "nameEn": "Zaghloul palm", "nameAr": "نخلة زغلول", "good": "dates", "saplingPrice": 100, "matureSeasons": 3, "fruitSeason": "autumn", "yieldKg": 100, "palm": true, "model": "Trees/palm", "r": 0.75, "g": 0.12, "b": 0.1, "regions": ["nile_delta"] },
+    { "id": "orange", "nameEn": "Orange tree", "nameAr": "شجرة برتقال", "good": "orange", "saplingPrice": 20, "matureSeasons": 3, "fruitSeason": "winter", "yieldKg": 60, "palm": false, "model": "Trees/orange", "r": 0.95, "g": 0.55, "b": 0.1, "regions": ["nile_delta"] },
+    { "id": "mango", "nameEn": "Mango tree", "nameAr": "شجرة مانجة", "good": "mango", "saplingPrice": 40, "matureSeasons": 3, "fruitSeason": "summer", "yieldKg": 50, "palm": false, "model": "Trees/mango", "r": 0.9, "g": 0.65, "b": 0.15, "regions": ["nile_delta"] },
+    { "id": "guava", "nameEn": "Guava tree", "nameAr": "شجرة جوافة", "good": "guava", "saplingPrice": 16, "matureSeasons": 2, "fruitSeason": "autumn", "yieldKg": 40, "palm": false, "model": "Trees/guava", "r": 0.75, "g": 0.85, "b": 0.35, "regions": ["nile_delta"] }
+  ],
   "cropMeta": [
     { "id": "rice",    "family": "grain" },
     { "id": "cotton",  "family": "fiber" },
-    { "id": "berseem", "family": "legume", "cuts": 4, "regrowFrom": 0.55, "feedPerKg": 0.1 },
-    { "id": "maize",   "family": "grain", "feedPerKg": 0.05 }
+    { "id": "berseem", "family": "legume", "cuts": 4, "regrowFrom": 0.55, "feedPerKg": 0.01 },
+    { "id": "maize",   "family": "grain", "feedPerKg": 0.005 }
   ],
   "pests": [
     { "id": "cotton_leafworm", "nameEn": "Cotton leafworm", "nameAr": "دودة ورق القطن", "seasons": ["summer", "autumn"], "families": ["fiber"],

@@ -1,0 +1,961 @@
+{
+ "notes": "Sponsor slots. One row = one place in the game. New sponsor: change the row's names and put a picture of the same shape into Resources/Sponsors, then write its name (without .png) in 'texture'. Switch a whole kind off with on:false in categories. w/h = metres in the world. map: both, najd, nile_delta. shop = shop pages or item ids whose text shows this brand (word ending with _ = every id that starts so). badges = where a mark sits on each vehicle model (metres from its root). Guide: SPONSORS.md.",
+ "categories": [
+  {
+   "id": "water",
+   "on": true,
+   "colour": "#0F6FA8"
+  },
+  {
+   "id": "cars",
+   "on": true,
+   "colour": "#22304F"
+  },
+  {
+   "id": "fuel",
+   "on": true,
+   "colour": "#D4541E"
+  },
+  {
+   "id": "seeds",
+   "on": true,
+   "colour": "#3E8A3C"
+  },
+  {
+   "id": "fertiliser",
+   "on": true,
+   "colour": "#7E5327"
+  },
+  {
+   "id": "machines",
+   "on": true,
+   "colour": "#E9A713"
+  },
+  {
+   "id": "feed",
+   "on": true,
+   "colour": "#8C7A1F"
+  },
+  {
+   "id": "dairy",
+   "on": true,
+   "colour": "#3D9CC9"
+  },
+  {
+   "id": "telecom",
+   "on": true,
+   "colour": "#5B3B93"
+  },
+  {
+   "id": "bank",
+   "on": true,
+   "colour": "#0C5949"
+  },
+  {
+   "id": "market",
+   "on": true,
+   "colour": "#B8322F"
+  },
+  {
+   "id": "coffee",
+   "on": true,
+   "colour": "#4B2D1C"
+  },
+  {
+   "id": "building",
+   "on": true,
+   "colour": "#5A6369"
+  }
+ ],
+ "table": [
+  {
+   "id": "water.item",
+   "category": "water",
+   "map": "both",
+   "w": 2.4,
+   "h": 0.6,
+   "texture": "sign_water",
+   "nameEn": "Madarik Water",
+   "nameSa": "مدارك للمياه",
+   "nameEg": "مدارك للمياه"
+  },
+  {
+   "id": "cars.item",
+   "category": "cars",
+   "map": "both",
+   "w": 2.4,
+   "h": 0.6,
+   "texture": "sign_cars",
+   "nameEn": "Madarik Cars",
+   "nameSa": "مدارك للسيارات",
+   "nameEg": "مدارك للسيارات",
+   "shop": [
+    "Vehicles"
+   ]
+  },
+  {
+   "id": "fuel.item",
+   "category": "fuel",
+   "map": "both",
+   "w": 2.4,
+   "h": 0.6,
+   "texture": "sign_fuel",
+   "nameEn": "Madarik Fuel",
+   "nameSa": "مدارك للوقود",
+   "nameEg": "مدارك للوقود"
+  },
+  {
+   "id": "seeds.item",
+   "category": "seeds",
+   "map": "both",
+   "w": 2.4,
+   "h": 0.6,
+   "texture": "sign_seeds",
+   "nameEn": "Madarik Seeds",
+   "nameSa": "مدارك للبذور",
+   "nameEg": "مدارك للبذور",
+   "shop": [
+    "Seeds",
+    "seed_"
+   ]
+  },
+  {
+   "id": "fertiliser.item",
+   "category": "fertiliser",
+   "map": "both",
+   "w": 2.4,
+   "h": 0.6,
+   "texture": "sign_fertiliser",
+   "nameEn": "Madarik Fertiliser",
+   "nameSa": "مدارك للأسمدة",
+   "nameEg": "مدارك للأسمدة",
+   "shop": [
+    "soil_"
+   ]
+  },
+  {
+   "id": "machines.item",
+   "category": "machines",
+   "map": "both",
+   "w": 2.4,
+   "h": 0.6,
+   "texture": "sign_machines",
+   "nameEn": "Madarik Machines",
+   "nameSa": "مدارك للمعدات",
+   "nameEg": "مدارك للمعدات",
+   "shop": [
+    "Leasing"
+   ]
+  },
+  {
+   "id": "feed.item",
+   "category": "feed",
+   "map": "both",
+   "w": 2.4,
+   "h": 0.6,
+   "texture": "sign_feed",
+   "nameEn": "Madarik Feed",
+   "nameSa": "مدارك للأعلاف",
+   "nameEg": "مدارك للأعلاف",
+   "shop": [
+    "feed"
+   ]
+  },
+  {
+   "id": "dairy.item",
+   "category": "dairy",
+   "map": "both",
+   "w": 2.4,
+   "h": 0.6,
+   "texture": "sign_dairy",
+   "nameEn": "Madarik Dairy",
+   "nameSa": "مدارك للألبان",
+   "nameEg": "مدارك للألبان"
+  },
+  {
+   "id": "telecom.item",
+   "category": "telecom",
+   "map": "both",
+   "w": 2.4,
+   "h": 0.6,
+   "texture": "sign_telecom",
+   "nameEn": "Madarik Telecom",
+   "nameSa": "مدارك للاتصالات",
+   "nameEg": "مدارك للاتصالات"
+  },
+  {
+   "id": "bank.item",
+   "category": "bank",
+   "map": "both",
+   "w": 2.4,
+   "h": 0.6,
+   "texture": "sign_bank",
+   "nameEn": "Madarik Finance",
+   "nameSa": "مدارك للتمويل",
+   "nameEg": "مدارك للتمويل",
+   "shop": [
+    "Bank"
+   ]
+  },
+  {
+   "id": "market.item",
+   "category": "market",
+   "map": "both",
+   "w": 2.4,
+   "h": 0.6,
+   "texture": "sign_market",
+   "nameEn": "Madarik Market",
+   "nameSa": "مدارك ماركت",
+   "nameEg": "مدارك ماركت"
+  },
+  {
+   "id": "coffee.item",
+   "category": "coffee",
+   "map": "both",
+   "w": 2.4,
+   "h": 0.6,
+   "texture": "sign_coffee",
+   "nameEn": "Madarik Coffee",
+   "nameSa": "قهوة مدارك",
+   "nameEg": "قهوة مدارك"
+  },
+  {
+   "id": "building.item",
+   "category": "building",
+   "map": "both",
+   "w": 2.4,
+   "h": 0.6,
+   "texture": "sign_building",
+   "nameEn": "Madarik Building Materials",
+   "nameSa": "مدارك لمواد البناء",
+   "nameEg": "مدارك لمواد البناء"
+  },
+  {
+   "id": "water.bottle",
+   "category": "water",
+   "map": "both",
+   "w": 0.2,
+   "h": 0.1,
+   "texture": "label_bottle",
+   "nameEn": "Madarik water bottle",
+   "nameSa": "قارورة موية مدارك",
+   "nameEg": "إزازة مية مدارك"
+  },
+  {
+   "id": "water.cooler",
+   "category": "water",
+   "map": "both",
+   "w": 0.62,
+   "h": 1.24,
+   "texture": "cooler_side",
+   "nameEn": "Madarik water cooler",
+   "nameSa": "ثلاجة مدارك للمياه",
+   "nameEg": "تلاجة مدارك للمياه"
+  },
+  {
+   "id": "water.tanker",
+   "category": "water",
+   "map": "both",
+   "w": 1.76,
+   "h": 0.44,
+   "texture": "sign_water",
+   "nameEn": "Madarik water tanker",
+   "nameSa": "وايت مدارك للمياه",
+   "nameEg": "فنطاس مدارك للمياه"
+  },
+  {
+   "id": "cars.badge",
+   "category": "cars",
+   "map": "both",
+   "w": 0.15,
+   "h": 0.15,
+   "texture": "badge_cars",
+   "nameEn": "Madarik Cars badge",
+   "nameSa": "شعار مدارك للسيارات",
+   "nameEg": "علامة مدارك للسيارات"
+  },
+  {
+   "id": "cars.wheel",
+   "category": "cars",
+   "map": "both",
+   "w": 0.06,
+   "h": 0.06,
+   "texture": "badge_cars",
+   "nameEn": "Madarik Cars steering wheel",
+   "nameSa": "طارة مدارك للسيارات",
+   "nameEg": "دركسيون مدارك للسيارات"
+  },
+  {
+   "id": "cars.dealer",
+   "category": "cars",
+   "map": "both",
+   "w": 5.2,
+   "h": 1.3,
+   "texture": "sign_cars",
+   "nameEn": "Madarik Cars showroom",
+   "nameSa": "معرض مدارك للسيارات",
+   "nameEg": "معرض مدارك للسيارات"
+  },
+  {
+   "id": "machines.badge",
+   "category": "machines",
+   "map": "both",
+   "w": 0.16,
+   "h": 0.16,
+   "texture": "badge_machines",
+   "nameEn": "Madarik Machines badge",
+   "nameSa": "شعار مدارك للمعدات",
+   "nameEg": "علامة مدارك للمعدات"
+  },
+  {
+   "id": "machines.wheel",
+   "category": "machines",
+   "map": "both",
+   "w": 0.06,
+   "h": 0.06,
+   "texture": "badge_machines",
+   "nameEn": "Madarik Machines steering wheel",
+   "nameSa": "طارة مدارك للمعدات",
+   "nameEg": "دركسيون مدارك للمعدات"
+  },
+  {
+   "id": "machines.workshop",
+   "category": "machines",
+   "map": "both",
+   "w": 4,
+   "h": 1,
+   "texture": "sign_machines",
+   "nameEn": "Madarik Machines workshop",
+   "nameSa": "ورشة مدارك للمعدات",
+   "nameEg": "ورشة مدارك للمعدات"
+  },
+  {
+   "id": "fuel.canopy",
+   "category": "fuel",
+   "map": "both",
+   "w": 2.8,
+   "h": 0.7,
+   "texture": "sign_fuel",
+   "nameEn": "Madarik fuel station",
+   "nameSa": "محطة مدارك للوقود",
+   "nameEg": "بنزينة مدارك"
+  },
+  {
+   "id": "fuel.pole",
+   "category": "fuel",
+   "map": "both",
+   "w": 1.3,
+   "h": 2.6,
+   "texture": "pole_fuel",
+   "nameEn": "Madarik fuel station pole",
+   "nameSa": "لوحة محطة مدارك",
+   "nameEg": "يافطة بنزينة مدارك"
+  },
+  {
+   "id": "fuel.pump",
+   "category": "fuel",
+   "map": "both",
+   "w": 0.5,
+   "h": 0.5,
+   "texture": "pump_fuel",
+   "nameEn": "Madarik fuel pump",
+   "nameSa": "مضخة مدارك",
+   "nameEg": "طلمبة مدارك"
+  },
+  {
+   "id": "seeds.shop",
+   "category": "seeds",
+   "map": "both",
+   "w": 2.6,
+   "h": 0.65,
+   "texture": "sign_seeds",
+   "nameEn": "Madarik seed shop",
+   "nameSa": "محل مدارك للبذور",
+   "nameEg": "محل مدارك للتقاوي"
+  },
+  {
+   "id": "seeds.sack",
+   "category": "seeds",
+   "map": "both",
+   "w": 0.52,
+   "h": 0.83,
+   "texture": "sack_seeds",
+   "nameEn": "Madarik wheat seed, 25 kg",
+   "nameSa": "بذور قمح مدارك ٢٥ كيلو",
+   "nameEg": "تقاوي قمح مدارك ٢٥ كيلو"
+  },
+  {
+   "id": "fertiliser.sack",
+   "category": "fertiliser",
+   "map": "both",
+   "w": 0.52,
+   "h": 0.83,
+   "texture": "sack_fertiliser",
+   "nameEn": "Madarik fertiliser, 50 kg",
+   "nameSa": "سماد مدارك ٥٠ كيلو",
+   "nameEg": "سماد مدارك ٥٠ كيلو"
+  },
+  {
+   "id": "feed.shop",
+   "category": "feed",
+   "map": "both",
+   "w": 2.6,
+   "h": 0.65,
+   "texture": "sign_feed",
+   "nameEn": "Madarik feed store",
+   "nameSa": "مستودع مدارك للأعلاف",
+   "nameEg": "مخزن مدارك للعلف"
+  },
+  {
+   "id": "feed.sack",
+   "category": "feed",
+   "map": "both",
+   "w": 0.52,
+   "h": 0.83,
+   "texture": "sack_feed",
+   "nameEn": "Madarik animal feed, 40 kg",
+   "nameSa": "علف مدارك ٤٠ كيلو",
+   "nameEg": "علف مدارك ٤٠ كيلو"
+  },
+  {
+   "id": "dairy.sign",
+   "category": "dairy",
+   "map": "both",
+   "w": 4,
+   "h": 1,
+   "texture": "sign_dairy",
+   "nameEn": "Madarik Dairy",
+   "nameSa": "ألبان مدارك",
+   "nameEg": "ألبان مدارك"
+  },
+  {
+   "id": "dairy.crate",
+   "category": "dairy",
+   "map": "both",
+   "w": 0.4,
+   "h": 0.2,
+   "texture": "crate_dairy",
+   "nameEn": "Madarik milk crate",
+   "nameSa": "صندوق حليب مدارك",
+   "nameEg": "صندوق لبن مدارك"
+  },
+  {
+   "id": "telecom.shop",
+   "category": "telecom",
+   "map": "both",
+   "w": 2.6,
+   "h": 0.65,
+   "texture": "sign_telecom",
+   "nameEn": "Madarik phone shop",
+   "nameSa": "محل جوالات مدارك",
+   "nameEg": "محل موبايلات مدارك"
+  },
+  {
+   "id": "bank.sign",
+   "category": "bank",
+   "map": "both",
+   "w": 2.6,
+   "h": 0.65,
+   "texture": "sign_bank",
+   "nameEn": "Madarik Finance branch",
+   "nameSa": "فرع مدارك للتمويل",
+   "nameEg": "فرع مدارك للتمويل"
+  },
+  {
+   "id": "market.shop",
+   "category": "market",
+   "map": "both",
+   "w": 2.6,
+   "h": 0.65,
+   "texture": "sign_market",
+   "nameEn": "Madarik Market",
+   "nameSa": "بقالة مدارك ماركت",
+   "nameEg": "بقالة مدارك ماركت"
+  },
+  {
+   "id": "coffee.shop",
+   "category": "coffee",
+   "map": "both",
+   "w": 2.6,
+   "h": 0.65,
+   "texture": "sign_coffee",
+   "nameEn": "Madarik café",
+   "nameSa": "مقهى مدارك",
+   "nameEg": "قهوة مدارك"
+  },
+  {
+   "id": "building.shop",
+   "category": "building",
+   "map": "both",
+   "w": 2.6,
+   "h": 0.65,
+   "texture": "sign_building",
+   "nameEn": "Madarik building materials shop",
+   "nameSa": "محل مدارك لمواد البناء",
+   "nameEg": "محل مدارك لمواد البناء"
+  },
+  {
+   "id": "building.sack",
+   "category": "building",
+   "map": "both",
+   "w": 0.52,
+   "h": 0.83,
+   "texture": "sack_cement",
+   "nameEn": "Madarik cement, 50 kg",
+   "nameSa": "أسمنت مدارك ٥٠ كيلو",
+   "nameEg": "أسمنت مدارك ٥٠ كيلو"
+  },
+  {
+   "id": "water.board",
+   "category": "water",
+   "map": "najd",
+   "w": 6,
+   "h": 3,
+   "texture": "board_najd_water",
+   "nameEn": "Roadside board: water",
+   "nameSa": "لوحة طريق: مدارك للمياه",
+   "nameEg": "يافطة طريق: مدارك للمياه"
+  },
+  {
+   "id": "cars.board",
+   "category": "cars",
+   "map": "najd",
+   "w": 6,
+   "h": 3,
+   "texture": "board_najd_cars",
+   "nameEn": "Roadside board: cars",
+   "nameSa": "لوحة طريق: مدارك للسيارات",
+   "nameEg": "يافطة طريق: مدارك للسيارات"
+  },
+  {
+   "id": "feed.board",
+   "category": "feed",
+   "map": "najd",
+   "w": 6,
+   "h": 3,
+   "texture": "board_najd_feed",
+   "nameEn": "Roadside board: feed",
+   "nameSa": "لوحة طريق: مدارك للأعلاف",
+   "nameEg": "يافطة طريق: مدارك للأعلاف"
+  },
+  {
+   "id": "seeds.board",
+   "category": "seeds",
+   "map": "nile_delta",
+   "w": 6,
+   "h": 3,
+   "texture": "board_delta_seeds",
+   "nameEn": "Roadside board: seeds",
+   "nameSa": "لوحة طريق: مدارك للبذور",
+   "nameEg": "يافطة طريق: مدارك للبذور"
+  },
+  {
+   "id": "machines.board",
+   "category": "machines",
+   "map": "nile_delta",
+   "w": 6,
+   "h": 3,
+   "texture": "board_delta_machines",
+   "nameEn": "Roadside board: machines",
+   "nameSa": "لوحة طريق: مدارك للمعدات",
+   "nameEg": "يافطة طريق: مدارك للمعدات"
+  },
+  {
+   "id": "coffee.board",
+   "category": "coffee",
+   "map": "nile_delta",
+   "w": 6,
+   "h": 3,
+   "texture": "board_delta_coffee",
+   "nameEn": "Roadside board: coffee",
+   "nameSa": "لوحة طريق: قهوة مدارك",
+   "nameEg": "يافطة طريق: قهوة مدارك"
+  }
+ ],
+ "badges": [
+  {
+   "model": "PickupClassic",
+   "slot": "cars.badge",
+   "node": "",
+   "x": 0,
+   "y": 0.79,
+   "z": 2.312,
+   "nx": 0.0,
+   "ny": 0.0,
+   "nz": 1.0,
+   "size": 0.15
+  },
+  {
+   "model": "PickupClassic",
+   "slot": "cars.badge",
+   "node": "Tailgate",
+   "x": 0.0,
+   "y": 0.9,
+   "z": -2.718,
+   "nx": 0.0,
+   "ny": 0.0,
+   "nz": -1.0,
+   "size": 0.17
+  },
+  {
+   "model": "PickupClassic",
+   "slot": "cars.wheel",
+   "node": "SteeringWheel",
+   "x": -0.38,
+   "y": 1.162,
+   "z": 0.266,
+   "nx": 0.0,
+   "ny": 0.5,
+   "nz": -0.866,
+   "size": 0.06
+  },
+  {
+   "model": "PickupDouble",
+   "slot": "cars.badge",
+   "node": "",
+   "x": 0,
+   "y": 0.895,
+   "z": 2.443,
+   "nx": 0.0,
+   "ny": 0.0,
+   "nz": 1.0,
+   "size": 0.15
+  },
+  {
+   "model": "PickupDouble",
+   "slot": "cars.badge",
+   "node": "Tailgate",
+   "x": 0.0,
+   "y": 0.895,
+   "z": -2.86,
+   "nx": 0.0,
+   "ny": 0.0,
+   "nz": -1.0,
+   "size": 0.17
+  },
+  {
+   "model": "PickupDouble",
+   "slot": "cars.wheel",
+   "node": "SteeringWheel",
+   "x": -0.4,
+   "y": 1.222,
+   "z": 0.566,
+   "nx": 0.0,
+   "ny": 0.5,
+   "nz": -0.866,
+   "size": 0.06
+  },
+  {
+   "model": "SedanClassic",
+   "slot": "cars.badge",
+   "node": "",
+   "x": 0,
+   "y": 0.8,
+   "z": 2.149,
+   "nx": 0.0,
+   "ny": 0.342,
+   "nz": 0.94,
+   "size": 0.115
+  },
+  {
+   "model": "SedanClassic",
+   "slot": "cars.badge",
+   "node": "",
+   "x": -0.42,
+   "y": 0.8,
+   "z": -2.143,
+   "nx": 0.0,
+   "ny": 0.0,
+   "nz": -1.0,
+   "size": 0.1
+  },
+  {
+   "model": "SedanClassic",
+   "slot": "cars.wheel",
+   "node": "SteeringWheel",
+   "x": -0.35,
+   "y": 0.8,
+   "z": 0.42,
+   "nx": 0.0,
+   "ny": 0.468,
+   "nz": -0.884,
+   "size": 0.06
+  },
+  {
+   "model": "TaxiSedan",
+   "slot": "cars.badge",
+   "node": "",
+   "x": 0,
+   "y": 0.8,
+   "z": 2.149,
+   "nx": 0.0,
+   "ny": 0.342,
+   "nz": 0.94,
+   "size": 0.115
+  },
+  {
+   "model": "TaxiSedan",
+   "slot": "cars.badge",
+   "node": "",
+   "x": -0.42,
+   "y": 0.8,
+   "z": -2.143,
+   "nx": 0.0,
+   "ny": 0.0,
+   "nz": -1.0,
+   "size": 0.1
+  },
+  {
+   "model": "TaxiSedan",
+   "slot": "cars.wheel",
+   "node": "SteeringWheel",
+   "x": -0.35,
+   "y": 0.8,
+   "z": 0.42,
+   "nx": 0.0,
+   "ny": 0.468,
+   "nz": -0.884,
+   "size": 0.06
+  },
+  {
+   "model": "SuvLarge",
+   "slot": "cars.badge",
+   "node": "",
+   "x": 0,
+   "y": 0.85,
+   "z": 2.386,
+   "nx": 0.0,
+   "ny": 0.0,
+   "nz": 1.0,
+   "size": 0.15
+  },
+  {
+   "model": "SuvLarge",
+   "slot": "cars.badge",
+   "node": "Tailgate",
+   "x": -0.5,
+   "y": 0.9,
+   "z": -2.401,
+   "nx": 0.0,
+   "ny": 0.0,
+   "nz": -1.0,
+   "size": 0.13
+  },
+  {
+   "model": "SuvLarge",
+   "slot": "cars.wheel",
+   "node": "SteeringWheel",
+   "x": -0.4,
+   "y": 1.06,
+   "z": 0.46,
+   "nx": 0.0,
+   "ny": 0.468,
+   "nz": -0.884,
+   "size": 0.06
+  },
+  {
+   "model": "Microbus",
+   "slot": "cars.badge",
+   "node": "",
+   "x": 0.0,
+   "y": 0.893,
+   "z": 2.391,
+   "nx": 0.0,
+   "ny": 0.381,
+   "nz": 0.924,
+   "size": 0.18
+  },
+  {
+   "model": "Microbus",
+   "slot": "cars.badge",
+   "node": "Tailgate",
+   "x": -0.5,
+   "y": 0.92,
+   "z": -2.44,
+   "nx": 0.0,
+   "ny": 0.0,
+   "nz": -1.0,
+   "size": 0.14
+  },
+  {
+   "model": "Microbus",
+   "slot": "cars.wheel",
+   "node": "SteeringWheel",
+   "x": -0.37,
+   "y": 1.146,
+   "z": 1.325,
+   "nx": 0.0,
+   "ny": 0.74,
+   "nz": -0.673,
+   "size": 0.06
+  },
+  {
+   "model": "TruckHalfTon",
+   "slot": "cars.badge",
+   "node": "",
+   "x": 0,
+   "y": 0.85,
+   "z": 2.355,
+   "nx": 0.0,
+   "ny": 0.0,
+   "nz": 1.0,
+   "size": 0.17
+  },
+  {
+   "model": "TruckHalfTon",
+   "slot": "cars.badge",
+   "node": "",
+   "x": 0.0,
+   "y": 1.2,
+   "z": -2.551,
+   "nx": 0.0,
+   "ny": 0.0,
+   "nz": -1.0,
+   "size": 0.18
+  },
+  {
+   "model": "TruckHalfTon",
+   "slot": "cars.wheel",
+   "node": "SteeringWheel",
+   "x": -0.4,
+   "y": 1.293,
+   "z": 1.767,
+   "nx": 0.0,
+   "ny": 0.739,
+   "nz": -0.674,
+   "size": 0.06
+  },
+  {
+   "model": "TruckTanker",
+   "slot": "cars.badge",
+   "node": "",
+   "x": 0,
+   "y": 1.1,
+   "z": 3.182,
+   "nx": 0.0,
+   "ny": 0.0,
+   "nz": 1.0,
+   "size": 0.18
+  },
+  {
+   "model": "TruckTanker",
+   "slot": "cars.wheel",
+   "node": "SteeringWheel",
+   "x": -0.52,
+   "y": 1.573,
+   "z": 2.387,
+   "nx": 0.0,
+   "ny": 0.78,
+   "nz": -0.626,
+   "size": 0.06
+  },
+  {
+   "model": "TukTuk",
+   "slot": "cars.badge",
+   "node": "",
+   "x": 0.0,
+   "y": 0.97,
+   "z": 0.999,
+   "nx": 0.0,
+   "ny": 0.703,
+   "nz": 0.711,
+   "size": 0.13
+  },
+  {
+   "model": "TukTuk",
+   "slot": "cars.badge",
+   "node": "",
+   "x": -0.36,
+   "y": 0.84,
+   "z": -1.382,
+   "nx": 0.0,
+   "ny": 0.0,
+   "nz": -1.0,
+   "size": 0.11
+  },
+  {
+   "model": "TractorFarm",
+   "slot": "machines.badge",
+   "node": "",
+   "x": 0,
+   "y": 1.45,
+   "z": 2.113,
+   "nx": 0.0,
+   "ny": 0.0,
+   "nz": 1.0,
+   "size": 0.16
+  },
+  {
+   "model": "TractorFarm",
+   "slot": "machines.wheel",
+   "node": "SteeringWheel",
+   "x": 0.0,
+   "y": 1.804,
+   "z": -0.423,
+   "nx": 0.0,
+   "ny": 0.833,
+   "nz": -0.553,
+   "size": 0.06
+  },
+  {
+   "model": "CombineHarvester",
+   "slot": "machines.wheel",
+   "node": "SteeringWheel",
+   "x": 0.0,
+   "y": 2.644,
+   "z": 1.957,
+   "nx": 0.0,
+   "ny": 0.806,
+   "nz": -0.592,
+   "size": 0.06
+  },
+  {
+   "model": "Motorbike",
+   "slot": "cars.badge",
+   "node": "",
+   "x": 0.131,
+   "y": 0.61,
+   "z": 0.27,
+   "nx": 1.0,
+   "ny": 0.0,
+   "nz": 0.0,
+   "size": 0.1
+  },
+  {
+   "model": "Motorbike",
+   "slot": "cars.badge",
+   "node": "",
+   "x": -0.131,
+   "y": 0.61,
+   "z": 0.27,
+   "nx": -1.0,
+   "ny": 0.0,
+   "nz": 0.0,
+   "size": 0.1
+  },
+  {
+   "model": "CombineHarvester",
+   "slot": "machines.badge",
+   "node": "",
+   "x": 0.915,
+   "y": 1.27,
+   "z": 2.35,
+   "nx": 1.0,
+   "ny": 0.0,
+   "nz": 0.0,
+   "size": 0.27
+  },
+  {
+   "model": "Cultivator",
+   "slot": "machines.badge",
+   "node": "",
+   "x": 0.0,
+   "y": 1.05,
+   "z": 0.228,
+   "nx": 0.0,
+   "ny": 0.0,
+   "nz": 1.0,
+   "size": 0.18
+  }
+ ]
+}

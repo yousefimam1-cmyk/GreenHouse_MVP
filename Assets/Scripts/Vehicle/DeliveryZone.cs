@@ -62,7 +62,8 @@ public class DeliveryZone : MonoBehaviour
         if (!inside) warned = false;
     }
 
-    public const int FuelPricePerLitre = 3;
+    /// <summary>Pump price of a litre of diesel on this map.</summary>
+    public static float FuelPricePerLitre => Prices.Of("fuel", 1.79f);
     private float refuelTimer;
 
     // Any vehicle parked (stopped) on the loading bay is refuelled, paid per litre.
@@ -75,11 +76,11 @@ public class DeliveryZone : MonoBehaviour
         refuelTimer += Time.deltaTime;
         if (refuelTimer < 1.2f) return;
         refuelTimer = 0f;
-        int affordable = eco.Money / FuelPricePerLitre;
+        float affordable = eco.Money / FuelPricePerLitre;
         float added = v.Refuel(Mathf.Min(affordable, v.fuelCapacity));
         if (added > 0.5f)
         {
-            int cost = Mathf.CeilToInt(added) * FuelPricePerLitre;
+            int cost = Mathf.CeilToInt(added * FuelPricePerLitre);
             using (Ledger.As(Ledger.Fuel)) eco.AddMoney(-cost);
             Alert(Loc.T("Refuelled {0} L for {1} SAR", added.ToString("F0"), cost.ToString("N0")));
         }

@@ -337,8 +337,23 @@ public class BuildSite
         foreach (var h in near) Sockets(h, d, turn, lift);
         Return(near);
         float score = float.MaxValue;
-        foreach (var s in offers) if (NearRay(d, s.pos, out float k) && k < score) { score = k; best = s; }
+        foreach (var s in offers) if (NearRay(d, s.pos, out float k) && (k += Wish(d, s.pos)) < score) { score = k; best = s; }
         return score < float.MaxValue;
+    }
+
+    private Vector3 rayHit;
+    /// <summary>What you most likely mean: the edge whose foot you look at, and a roof over a floor before one over the yard.</summary>
+    private float Wish(PartDef d, Vector3 pos)
+    {
+        float w = 0f;
+        if (IsWallLike(d.type) && Mathf.Abs(rayHit.y - pos.y) < 0.5f) { float x = rayHit.x - pos.x, z = rayHit.z - pos.z; if (x * x + z * z < 0.81f) w -= 2f; }
+        if (IsFlat(d.type))
+        {
+            var under = Rent(); Near(pos, 0.6f, under); bool floor = false;
+            foreach (var o in under) if ((o.def.type == PartClass.Foundation || IsFlat(o.def.type)) && o.pos.y < pos.y - 1f && o.pos.y > pos.y - 4.5f) { floor = true; break; }
+            Return(under); if (!floor) w += 0.9f;
+        }
+        return w;
     }
 
     private static Vector3 Anchor(PartDef d) => new Vector3(0f, IsWallLike(d.type) || d.type == PartClass.Column || d.type == PartClass.Tower ? d.h * 0.5f : 0f, 0f);
@@ -403,7 +418,7 @@ public class BuildSite
     public BuildPiece Aim(PartDef d, int kit, int tier, Vector3 origin, Vector3 dir, Vector3 hit, float reach, float turn, float lift, bool snap, out bool snapped)
     {
         var p = new BuildPiece { def = d, kit = kit, tier = d.Tiered ? tier : Mathf.Min(1, BuildData.Tiers - 1), yaw = Wrap(turn), pos = hit };
-        snapped = false;
+        snapped = false; rayHit = hit;
         if (d.type == PartClass.Prop || d.type == PartClass.WallProp) { AimProp(p, dir, turn, snap); }
         else if ((snap || d.type != PartClass.Foundation) && FindSnap(d, origin, dir, reach, turn, lift, out var s)) { p.pos = s.pos; p.yaw = s.yaw; snapped = true; }
         else if (d.type == PartClass.Foundation || d.type == PartClass.Tower) { GroundRange(p, out _, out float max); p.pos.y = R2(max + (d.type == PartClass.Foundation ? 0.2f + lift : 0.05f)); }

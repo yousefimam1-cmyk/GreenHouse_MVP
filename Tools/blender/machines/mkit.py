@@ -431,7 +431,7 @@ def width_marker(kit, w, f, z):
 
 HZ = 0.75   # height of the game tractor's hitch above the ground: root of every implement sits there
 def implement(vid, **meta):
-    kit = Kit(vid); kit.origin = (0, 0, HZ); kit.meta.update(maker_en='Barseem', maker_ar='برسيم', **meta); return kit
+    kit = Kit(vid); kit.origin = (0, 0, HZ); kit.meta.update(maker_en='Madarik Machines', maker_ar='مدارك للمعدات', **meta); return kit
 def drawbar(kit, f_to, w=.5, eye_z=.50, k='frame'):
     """A-frame drawbar from the eye at the hitch back to f_to, screw jack and drive shaft stub"""
     B = kit.part('Body'); revolve(B, [(.06, -.02), (.06, .02), (.03, .02), (.03, -.02), (.06, -.02)], 16, (0, 0, eye_z), 'steel', 'z'); box(B, (0, -.16, eye_z), (.10, .24, .07), k, .012)

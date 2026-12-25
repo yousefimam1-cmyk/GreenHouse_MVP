@@ -16,10 +16,11 @@ public class FishSpecies
     public bool coast;         // coast fish (hamour, najil): rare, sold higher
     public int minRod;         // rod level needed
     public string bait;        // bait tag needed ("" = any)
+    public string[] regions;   // maps where it lives (empty = all)
 }
 
-[Serializable] public class FishRod { public string id, nameEn, nameAr; public int price, level; public float chanceBonus, windowBonus; }
-[Serializable] public class FishBait { public string id, nameEn, nameAr, tag; public int price, count = 10; public float chanceBonus, waitFactor = 1f; }
+[Serializable] public class FishRod { [NonSerialized] public string priceId; public string id, nameEn, nameAr; public int price, level; public float chanceBonus, windowBonus; }
+[Serializable] public class FishBait { [NonSerialized] public string priceId; public string id, nameEn, nameAr, tag; public int price, count = 10; public float chanceBonus, waitFactor = 1f; }
 [Serializable] public class FishTankDef { public int fingerlingPrice = 400, fingerlings = 100; public float growDays = 3f, kgPerFish = 0.45f, feedPerDay = 1f, starveLoss = 0.2f; }
 
 [Serializable]
@@ -61,7 +62,7 @@ public static class FishRules
     }
 
     public static bool Allowed(FishSpecies s, string season, string band, int rodLevel, string baitTag) =>
-        s != null && Has(s.seasons, season) && Has(s.times, band) && rodLevel >= s.minRod && (string.IsNullOrEmpty(s.bait) || s.bait == baitTag);
+        s != null && Regions.Allows(s.regions) && Has(s.seasons, season) && Has(s.times, band) && rodLevel >= s.minRod && (string.IsNullOrEmpty(s.bait) || s.bait == baitTag);
 
     public static List<FishSpecies> Eligible(FishFile f, string season, string band, int rodLevel, string baitTag)
     {
@@ -86,8 +87,8 @@ public static class FishRules
 
     public static float Window(FishFile f, FishRod rod) => (f != null ? f.baseWindow : 1.3f) + (rod != null ? rod.windowBonus : 0f);
 
-    public static string Name(FishSpecies s) => s == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(s.nameAr) ? s.nameAr : s.nameEn);
-    public static string Name(string en, string ar) => Loc.IsArabic && !string.IsNullOrEmpty(ar) ? ar : en;
+    public static string Name(FishSpecies s) => s == null ? "" : Loc.Pick(s.nameEn, s.nameAr);
+    public static string Name(string en, string ar) => Loc.Pick(en, ar);
 }
 
 /// <summary>Translation helpers for this feature (keys and Arabic live in Resources/Data/Loc/10_fish.json).</summary>
@@ -116,6 +117,7 @@ public static class FishSite
     {
         var go = GameObject.Find(spotName);
         if (go != null) return Build.OnGround(go.transform.position);
+        if (FarmPlan.On && FarmPlan.Spots.TryGetValue(spotName, out var slot)) return FarmPlan.Pos(slot, Vector3.zero);   // the site plan
         Frame(out var s, out var fwd, out var right);
         return Build.OnGround(s + right * r + fwd * f);
     }

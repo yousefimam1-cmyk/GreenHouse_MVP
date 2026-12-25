@@ -15,7 +15,7 @@ public class ControlsTutorial : MonoBehaviour
 {
     public const string SeenKey = "mazraa.academy.seen";
     public const string DoneKey = "mazraa.academy.done";
-    public const int Reward = 150;
+    public static int Reward => Prices.Reward(150);
 
     public enum StepId { Look, Walk, Sprint, Jump, View, Map, Interact, EnterVehicle, Drive, Brake, ExitVehicle }
 

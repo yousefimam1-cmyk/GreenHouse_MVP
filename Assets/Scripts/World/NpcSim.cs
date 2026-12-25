@@ -33,6 +33,11 @@ public class NpcSim
     public int Nodes => nodes.Count;
     private readonly System.Random rnd;
 
+    /// <summary>Lanes given as points and the ones that can see each other (villages).</summary>
+    public int AddNode(Vector3 p) { nodes.Add(p); edges.Add(new List<int>()); return nodes.Count - 1; }
+    public void Join(int a, int b) => Link(a, b);
+    public bool Reaches(int fromPlace, int place) => Route(Places[fromPlace].p, Places[fromPlace].node, place, new List<Vector3>());
+
     public NpcSim(int seed) { rnd = new System.Random(seed); }
 
     // ------------------------------------------------------------------ walkways
@@ -113,7 +118,7 @@ public class NpcSim
     // ------------------------------------------------------------------ people
 
     /// <summary>Fill the town: a worker for every work place, the rest with errands, cafe evenings and strolls.</summary>
-    public void Settle(int count, List<int> homes, List<int> works, List<int> errands, List<int> seats, int mosque)
+    public void Settle(int count, List<int> homes, List<int> works, List<int> errands, List<int> seats, int mosque, int nightOwls = 4)
     {
         for (int i = 0; i < count; i++)
         {
@@ -125,8 +130,8 @@ public class NpcSim
             Action<float, Act, int> at = (h, a, p) => d.Add(new Stop { from = h, act = a, place = p });
             if (c.worker) { at(6f + j, Act.Work, work); at(11.9f + j * 0.2f, Act.Pray, pray); at(12.8f, i % 2 == 0 ? Act.Work : Act.Home, i % 2 == 0 ? work : home); at(15.5f + j * 0.5f, Act.Work, work); at(20.2f + j, cafe ? Act.Cafe : Act.Home, cafe ? seat : home); }
             else { at(7f + j * 2f, Act.Errand, any(errands)); at(9.5f + j, Act.Errand, any(errands)); at(11.8f + j * 0.3f, c.female ? Act.Home : Act.Pray, c.female ? home : pray); at(13f + j, i % 3 == 0 ? Act.Errand : Act.Home, i % 3 == 0 ? any(errands) : home); at(15.8f + j, Act.Stroll, any(errands)); at(17.4f + j * 0.4f, Act.Errand, any(errands)); at(19f + j, cafe ? Act.Cafe : Act.Home, cafe ? seat : home); }
-            at(i < 4 ? 25f : cafe ? 22.3f + j : 21.6f + j, Act.Home, home);     // four of them are still about after midnight
-            if (i < 4) d[d.Count - 1] = new Stop { from = 21.4f, act = seats.Count > 0 ? Act.Cafe : Act.Stroll, place = seats.Count > 0 ? seats[i % seats.Count] : any(errands) };
+            at(i < nightOwls ? 25f : cafe ? 22.3f + j : 21.6f + j, Act.Home, home);     // four of them are still about after midnight
+            if (i < nightOwls) d[d.Count - 1] = new Stop { from = 21.4f, act = seats.Count > 0 ? Act.Cafe : Act.Stroll, place = seats.Count > 0 ? seats[i % seats.Count] : any(errands) };
             c.day = d.ToArray();
             for (int k = 0; k < d.Count; k++) if (d[k].from > 10.8f && d[k].from < 15f) d[k] = new Stop { from = Mathf.Max(11.2f, d[k].from - 0.6f), act = c.female ? Act.Home : Act.Pray, place = c.female ? home : pray };
             c.friday = d.ToArray();

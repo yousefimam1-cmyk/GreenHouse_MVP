@@ -114,6 +114,7 @@ public class FarmFields : MonoBehaviour
         var spot = GameObject.Find("FieldsSpot");
         GridCenter = spot != null ? spot.transform.position : start.position + fwd * 18f;
         GridRotation = Quaternion.LookRotation(fwd);
+        if (FarmPlan.On && spot == null) { GridCenter = FarmPlan.Pos("fields", GridCenter); GridRotation = FarmPlan.Rot("fields", GridRotation); }
         float off = (FarmFieldWidth + FarmFieldGap) * 0.5f;
         CreateField(1, "Field 1", Build.OnGround(GridCenter + GridRotation * new Vector3(-off, 0f, 0f)), GridRotation, FarmFieldWidth, FarmFieldDepth, "farm");
         CreateField(2, "Field 2", Build.OnGround(GridCenter + GridRotation * new Vector3(off, 0f, 0f)), GridRotation, FarmFieldWidth, FarmFieldDepth, "farm");
@@ -434,7 +435,7 @@ public class FarmFields : MonoBehaviour
         byte ci = FcData.CropIndex(crop);
         for (int i = 0; i < f.Cells; i++) if (f.crop[i] == ci) { cleared = false; break; }
         var s = FarmSim.Summarize(f);
-        float potential = c != null ? c.yieldT * 1000f * f.CellHa * Mathf.Max(1f, cells) : kg;
+        float potential = c != null ? c.yieldT * 1000f * Prices.LandScale * f.CellHa * Mathf.Max(1f, cells) : kg;
         int pct = potential > 0.01f ? Mathf.RoundToInt(kg / potential * 100f) : 100;
         var clock = WorldClock.Instance;
         AddHistory(f, (clock != null ? clock.Day : 0) + "|" + crop + "|" + kg.ToString("F0", CultureInfo.InvariantCulture) + "|" + Mathf.Clamp(pct, 0, 999) + "|" +

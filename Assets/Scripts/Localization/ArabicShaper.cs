@@ -54,6 +54,13 @@ public static class ArabicShaper
         return false;
     }
 
+    /// <summary>Is there Arabic in it that is already shaped (presentation forms)?</summary>
+    public static bool HasShaped(string s)
+    {
+        if (!string.IsNullOrEmpty(s)) foreach (char c in s) if (c >= '\uFE70' && c <= '\uFEFC') return true;
+        return false;
+    }
+
     private static bool IsHaraka(char c) => (c >= 'ً' && c <= 'ٟ') || c == 'ٰ';
     private static bool CanJoinNext(char c) => c == Tatweel || (map.TryGetValue(c, out var f) && f.Dual);
     private static bool IsJoining(char c) => c == Tatweel || map.ContainsKey(c);

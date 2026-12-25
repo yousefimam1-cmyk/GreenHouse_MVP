@@ -28,12 +28,12 @@ public static partial class GameSettings
             MenuRow.Setting(() => UiText.T("Left-handed layout"), () => UiText.T(LeftHanded ? "On" : "Off"), d => LeftHanded = !LeftHanded),
             MenuRow.Setting(() => UiText.T("Button size"), () => TouchSize + "%", d => TouchSize = Cycle(TouchSizes, TouchSize, d)),
             MenuRow.Setting(() => UiText.T("Button strength"), () => TouchOpacity + "%", d => TouchOpacity = Cycle(TouchOpacities, TouchOpacity, d)),
-            MenuRow.Setting(() => UiText.T("Look speed"), () => "x" + TouchLook.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), d => TouchLook = TouchLook + d * 0.1f),
+            MenuRow.Setting(() => UiText.T("Look speed"), () => "×" + TouchLook.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), d => TouchLook = TouchLook + d * 0.1f),
             MenuRow.Setting(() => UiText.T("Steer with"), () => UiText.T(TouchSteerNames[TouchSteering]), d => TouchSteering = (TouchSteering + d + 3) % 3),
             MenuRow.Setting(() => UiText.T("Vibration"), () => UiText.T(Vibration ? "On" : "Off"), d => { Vibration = !Vibration; if (Vibration) TouchHaptics.Play(30); }),
             MenuRow.Setting(() => UiText.T("Battery saver"), () => UiText.T(BatterySaverNames[BatterySaver]), d => BatterySaver = (BatterySaver + d + 3) % 3),
             MenuRow.Setting(() => UiText.T("Invert Y axis"), () => UiText.T(InvertY ? "On" : "Off"), d => InvertY = !InvertY),
-            MenuRow.Setting(() => UiText.T("Steering sensitivity"), () => "x" + SteeringSensitivity.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), d => SteeringSensitivity = SteeringSensitivity + d * 0.1f),
+            MenuRow.Setting(() => UiText.T("Steering sensitivity"), () => "×" + SteeringSensitivity.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), d => SteeringSensitivity = SteeringSensitivity + d * 0.1f),
             MenuRow.Setting(() => UiText.T("Camera"), () => UiText.T(ThirdPerson ? "Third person" : "First person"), d => ThirdPersonView.SetMode(!ThirdPerson)),
         };
         return t;
