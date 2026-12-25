@@ -1,7 +1,7 @@
 # Robot playtest: builds a Linux player once per game version, then a robot ("Slade") really plays it on a software
 # Vulkan driver (Mesa lavapipe) and uploads screenshots, a time-lapse video, results.json and Player.log.
 # Start:  Actions > Playtest > Run workflow, or push to test/** or fix/** (Tests/playtest/run.json picks the scenarios).
-# Scenarios: smoke, farm, ui, world, delta, load_save, first_hour, vehicles, tour, tour_delta, storm, night, build, craft, clip_*, look, probe
+# Scenarios: smoke, farm, ui, world, delta, load_save, first_hour, vehicles, tour, tour_delta, sponsors, sponsors_delta, storm, night, build, craft, clip_*, look, probe
 # (Assets/Scripts/Testing/SladePlaytestSteps.cs).
 # Test another branch with the newest test steps:  gh workflow run playtest.yml --ref feat/qa-robot -f branch=feat/x -f scenario=farm
 # Fetch:  bash Tests/playtest/fetch.sh

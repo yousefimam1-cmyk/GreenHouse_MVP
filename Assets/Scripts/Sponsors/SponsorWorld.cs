@@ -14,15 +14,29 @@ public static class SponsorWorld
     public static readonly List<Board> Boards = new List<Board>();
     /// <summary>Slots placed since the world was built, with their count (tests, SPONSORS.md).</summary>
     public static readonly Dictionary<string, int> Placed = new Dictionary<string, int>();
+    /// <summary>One picture in the world: where it hangs and looks (robot photographs, layout checks). Many equal ones in a place count once.</summary>
+    public struct Spot { public string slot, place; public Vector3 pos, look; public float w; }
+    public static readonly List<Spot> Spots = new List<Spot>();
+    private static readonly List<Spot> fresh = new List<Spot>();
     private static SponsorMesh mesh = new SponsorMesh();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { Boards.Clear(); Placed.Clear(); mesh = new SponsorMesh(); }
+    private static void ResetStatics() { Boards.Clear(); Placed.Clear(); Spots.Clear(); fresh.Clear(); mesh = new SponsorMesh(); }
 
     public static void Clear() => ResetStatics();
-    public static void Begin() => mesh = new SponsorMesh();
-    public static int Emit(Transform parent) => mesh.Emit(parent, "Sponsor").Count;
-    private static void Count(string slot) { Placed.TryGetValue(slot, out int n); Placed[slot] = n + 1; }
+    public static void Begin() { mesh = new SponsorMesh(); fresh.Clear(); }
+    public static int Emit(Transform parent)
+    {
+        foreach (var f in fresh) Spots.Add(new Spot { slot = f.slot, place = parent.parent != null ? parent.parent.name : "", pos = parent.TransformPoint(f.pos), look = parent.rotation * f.look, w = f.w });
+        fresh.Clear();
+        return mesh.Emit(parent, "Sponsor").Count;
+    }
+    private static void Count(string slot, Vector3 p, Vector3 look, float w)
+    {
+        Placed.TryGetValue(slot, out int n); Placed[slot] = n + 1;
+        foreach (var f in fresh) if (f.slot == slot && Vector3.Distance(f.pos, p) < 12f) return;
+        fresh.Add(new Spot { slot = slot, pos = p, look = look, w = w });
+    }
 
     // ------------------------------------------------------------------ pieces (place frame; yaw = where the front looks)
 
@@ -31,7 +45,7 @@ public static class SponsorWorld
     {
         var m = SponsorSlots.Picture(slot); if (m == null) return false;
         var r = SponsorSlots.Active(slot);
-        mesh.Face(m, p, Quaternion.Euler(0f, yaw, 0f), w > 0f ? w : r.w, h > 0f ? h : r.h); Count(slot);
+        mesh.Face(m, p, Quaternion.Euler(0f, yaw, 0f), w > 0f ? w : r.w, h > 0f ? h : r.h); Count(slot, p, Quaternion.Euler(0f, yaw, 0f) * Vector3.forward, w > 0f ? w : r.w);
         return true;
     }
 
@@ -39,7 +53,7 @@ public static class SponsorWorld
     public static void Sack(string slot, Vector3 p, Quaternion rot, float h = 0.27f)
     {
         var m = SponsorSlots.Picture(slot); var r = SponsorSlots.Row(slot);
-        if (m != null) Count(slot);
+        if (m != null) Count(slot, p, rot * new Vector3(0f, 0.8f, -0.6f), 0.8f);   // read from its foot, from above
         mesh.Sack(m ?? LookLibrary.Tinted(LookMat.Hessian, Color.white), p, rot, r != null ? r.w : 0.52f, r != null ? r.h : 0.83f, h);
     }
 
@@ -53,7 +67,7 @@ public static class SponsorWorld
         mesh.Round(water, p, q, 10, new Vector2(r * 0.9f, 0f), new Vector2(r, h * 0.05f), new Vector2(r, h * 0.68f), new Vector2(r * 0.42f, h * 0.88f), new Vector2(r * 0.42f, h * 0.9f));
         mesh.Round(Plastic(SponsorSlots.Colour("water.bottle", new Color(0.2f, 0.3f, 0.4f))), p + Vector3.up * h * 0.89f, q, 8, new Vector2(r * 0.46f, 0f), new Vector2(r * 0.46f, h * 0.09f), new Vector2(0f, h * 0.11f));
         if (label == null) return;
-        mesh.Round(label, p + Vector3.up * h * 0.26f, q, 12, new Vector2(r * 1.03f, 0f), new Vector2(r * 1.03f, h * 0.34f)); Count("water.bottle");
+        mesh.Round(label, p + Vector3.up * h * 0.26f, q, 12, new Vector2(r * 1.03f, 0f), new Vector2(r * 1.03f, h * 0.34f)); Count("water.bottle", p, q * Vector3.forward, 0.3f);
     }
 
     /// <summary>Glass-door drinks fridge, 1.9 m, back against a wall (its front looks along yaw), bottles inside.</summary>
@@ -142,7 +156,7 @@ public static class SponsorWorld
                 Vector3 pos = c.p + right * (c.half + WorldLayout.Shoulder + 6.6f);
                 if (!Good(w, pos, dir, right)) continue;
                 Boards.Add(Make(w, parent, slots[s], pos, c.p, dir, right));
-                Count(slots[s]);
+                Placed[slots[s]] = 1;
                 break;
             }
         }
