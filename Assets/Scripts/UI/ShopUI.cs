@@ -72,7 +72,7 @@ public class ShopUI : MonoBehaviour
         var items = new List<(string, string)> { ("Supplies", "feed") };
         var eco = EconomyManager.Instance;
         if (eco != null) foreach (var c in eco.AvailableFieldCrops()) items.Add(("Seeds", "seed_" + c.id));   // this map's crops only
-        if (eco != null) foreach (var a in eco.Data.animals) items.Add(("Animals", a.id));
+        if (eco != null) foreach (var a in eco.Data.animals) if (Regions.Allows(a.regions) || eco.Owned(a.id) > 0) items.Add(("Animals", a.id));
         items.Add(("Upgrades", "capacity"));
         items.Add(("Upgrades", "growth"));
         foreach (var e in ShopCatalog.Entries) items.Add((string.IsNullOrEmpty(e.category) ? "Other" : e.category, e.id));

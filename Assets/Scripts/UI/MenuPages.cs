@@ -114,7 +114,7 @@ public static class MenuPages
             case FarmInfoScreen.Page.Map: return FarmMenuData.Fields.Count;
             case FarmInfoScreen.Page.Calendar: return FarmMenuData.Calendar.Rows().Count;
             case FarmInfoScreen.Page.Vehicles: return VehicleSwitcher.All().Count + Implements.Length;
-            case FarmInfoScreen.Page.Animals: return EconomyManager.Instance != null ? EconomyManager.Instance.Data.animals.Length : 0;
+            case FarmInfoScreen.Page.Animals: return AnimalRows();
             case FarmInfoScreen.Page.Help: return HelpTopics.GetLength(0);
             default: return 0;
         }
@@ -374,6 +374,14 @@ public static class MenuPages
         return sb.ToString();
     }
 
+    /// <summary>Kinds of animals on this map (those of other maps are the last ones in the list and left out).</summary>
+    private static int AnimalRows()
+    {
+        var eco = EconomyManager.Instance; if (eco == null) return 0;
+        int n = eco.Data.animals.Length; while (n > 0 && !Regions.Allows(eco.Data.animals[n - 1].regions) && eco.Owned(eco.Data.animals[n - 1].id) == 0) n--;
+        return n;
+    }
+
     public static string AnimalsText(int sel)
     {
         var sb = new StringBuilder();
@@ -381,7 +389,7 @@ public static class MenuPages
         var eco = EconomyManager.Instance;
         if (eco == null) return sb.ToString();
         var pen = AnimalPen.Instance;
-        for (int i = 0; i < eco.Data.animals.Length; i++)
+        for (int i = 0; i < AnimalRows(); i++)
         {
             var a = eco.Data.animals[i];
             var g = eco.Good(a.product);

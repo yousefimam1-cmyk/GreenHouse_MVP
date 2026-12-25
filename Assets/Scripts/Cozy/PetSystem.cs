@@ -58,8 +58,23 @@ public class PetSystem : MonoBehaviour
             BuildPerch();
             checkTimer = 0f;
         }
+        FilmCheck();
         checkTimer -= 0.5f;
         if (checkTimer <= 0f) { checkTimer = 2f; KeepPetsNear(); }
+    }
+
+    private bool filming;
+    /// <summary>Pets are not in films and come back at your heel afterwards.</summary>
+    public void FilmCheck()
+    {
+        bool film = CutsceneDirector.Instance != null && CutsceneDirector.Instance.IsPlaying; if (film == filming) return;
+        filming = film;
+        foreach (var pet in new[] { Saluki, Cat })
+        {
+            if (pet == null) continue;
+            var b = pet.GetComponent<AnimalBody>(); if (b != null) b.Hidden = film;
+            var a = pet.GetComponent<Actor>(); if (!film && a != null && CozyFx.Player != null && Vehicle.Current == null) a.CatchUp(CozyFx.Player);
+        }
     }
 
     // ---------------- keeping them visible and near

@@ -336,7 +336,7 @@ public class AmbientAudio : MonoBehaviour
     {
         switch (animalId)
         {
-            case "cow": case "calf": case "bull": return "cow";
+            case "cow": case "calf": case "bull": case "buffalo": return "cow";
             case "sheep": case "lamb": return "sheep";
             case "goat": return "goat";
             case "camel": return "camel";

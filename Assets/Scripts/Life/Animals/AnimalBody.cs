@@ -22,6 +22,9 @@ public class AnimalBody : MonoBehaviour
     public AnimalPoser Pose { get; private set; }
     public string Coat { get; private set; } = "";
     public int Level { get; private set; } = -1;          // 0 near, 1 mid, 2 far, 3 hidden
+    /// <summary>Not drawn at all (pets while a film runs).</summary>
+    public bool Hidden { get => hidden; set { if (hidden == value) return; hidden = value; Show(hidden ? 3 : 0); } }
+    private bool hidden;
     /// <summary>Follow the slope of the ground (not for fliers and fish).</summary>
     public bool OnGround = true;
     public GameObject Model { get; private set; }
@@ -135,6 +138,7 @@ public class AnimalBody : MonoBehaviour
     /// <summary>Show the right level again after something else switched renderers (pets are never to disappear).</summary>
     public void Refresh()
     {
+        if (hidden) return;
         Show(Mathf.Clamp(Level, 0, 2));
         foreach (var r in new[] { near, mid, wings, folded }) { var k = r as SkinnedMeshRenderer; if (k != null) k.updateWhenOffscreen = true; }
     }
@@ -162,7 +166,7 @@ public class AnimalBody : MonoBehaviour
     {
         Vector3 p = transform.position; float yaw = transform.eulerAngles.y;
         owed += dt;
-        float d = (p - eye).magnitude; int level = LevelFor(d, Bands, Level);
+        float d = (p - eye).magnitude; int level = hidden ? 3 : LevelFor(d, Bands, Level);
         bool flying = Pose.FlyNow > 0.04f;
         if (level != Level || (wings != null && level <= 1 && wings.enabled != flying)) Show(level);
         if (Level >= 3) { owed = 0f; last = p; lastYaw = yaw; hasLast = true; return; }

@@ -100,9 +100,9 @@ public class UtilityGrid : MonoBehaviour
     }
 
     /// <summary>m3 of water per animal per day (game balance).</summary>
-    public static float AnimalWater(string id) { switch (id) { case "chicken": return 0.05f; case "sheep": return 0.2f; case "cow": return 0.8f; default: return 0.3f; } }
+    public static float AnimalWater(string id) { switch (id) { case "chicken": return 0.05f; case "sheep": return 0.2f; case "cow": case "buffalo": return 0.8f; default: return 0.3f; } }
     /// <summary>kg of manure per animal per day.</summary>
-    public static float AnimalManure(string id) { switch (id) { case "chicken": return 0.5f; case "sheep": return 3f; case "cow": return 15f; default: return 2f; } }
+    public static float AnimalManure(string id) { switch (id) { case "chicken": return 0.5f; case "sheep": return 3f; case "cow": case "buffalo": return 15f; case "donkey": return 8f; default: return 2f; } }
 
     /// <summary>Book one (or more) in-game hours.</summary>
     public void Tick(float hours)

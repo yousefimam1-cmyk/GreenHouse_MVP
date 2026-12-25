@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [Serializable] public class GoodDef { public string id, nameEn, nameAr, unitEn, unitAr; public int price; public float weight = 1f; /* made by hand (Crafting): a steady price, no rival farmers */ public bool handmade; }
-[Serializable] public class AnimalDef { public string id, nameEn, nameAr, product; public int price, max = 6; public float amount = 1f, interval = 60f, feedPerCycle = 1f; }
+[Serializable] public class AnimalDef { public string id, nameEn, nameAr, product; public int price, max = 6; public float amount = 1f, interval = 60f, feedPerCycle = 1f; /* maps where it is sold (empty = all) */ public string[] regions; }
 [Serializable] public class FeedDef { public string nameEn, nameAr; public int price = 200; public float units = 10f; }
 [Serializable] public class FieldCropDef
 {
@@ -350,7 +350,7 @@ public class EconomyManager : MonoBehaviour
         if (id == "growth") return NextGrowthCost;
         if (id.StartsWith("seed_")) { var fc = FieldCrop(id.Substring(5)); return fc != null && Available(fc) ? fc.seedPrice : -1; }
         var a = Animal(id);
-        return a != null ? a.price : -1;
+        return a != null && Regions.Allows(a.regions) ? a.price : -1;
     }
 
     /// <summary>Co-op client: show the host's money and storage (not saved; the client's own save is untouched).</summary>

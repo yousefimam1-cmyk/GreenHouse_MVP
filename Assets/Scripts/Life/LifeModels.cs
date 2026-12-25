@@ -101,6 +101,8 @@ public class SpeciesTraits
         { "sheep",   new SpeciesTraits { ration = 0.4f, maturity = 8, prime = 70, gestation = 5, heatSens = 0.6f } },
         { "goat",    new SpeciesTraits { ration = 0.35f, maturity = 8, prime = 70, gestation = 5, heatSens = 0.45f } },
         { "cow",     new SpeciesTraits { ration = 0.8f, maturity = 12, prime = 100, gestation = 9, heatSens = 0.9f } },
+        { "buffalo", new SpeciesTraits { ration = 0.95f, maturity = 14, prime = 110, gestation = 11, heatSens = 0.7f } },
+        { "donkey",  new SpeciesTraits { ration = 0.4f, maturity = 12, prime = 120, gestation = 12, heatSens = 0.35f } },
         { "camel",   new SpeciesTraits { ration = 0.7f, maturity = 16, prime = 160, gestation = 13, heatSens = 0.15f } },
     };
     private static readonly SpeciesTraits fallback = new SpeciesTraits { ration = 0.4f, maturity = 8, prime = 80, gestation = 6, heatSens = 0.6f };

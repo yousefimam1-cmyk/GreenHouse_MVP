@@ -27,7 +27,7 @@ public class AnimalSpecies
     {
         Add(new AnimalSpecies { id = "camel", leg = 1.38f, walk = 1.15f, run = 6.5f, halfLength = 1.5f, halfWidth = 0.42f, radius = 0.85f, shy = 1.6f, flight = 7f, turn = 70f, grazer = true, ruminant = true, pace = true, rideable = true, rideHeight = 1.98f, rideBack = 0.02f });
         Add(new AnimalSpecies { id = "horse", leg = 1.17f, walk = 1.3f, run = 9f, halfLength = 1.25f, halfWidth = 0.38f, radius = 0.8f, shy = 2f, flight = 9f, turn = 90f, grazer = true, rideable = true, rideHeight = 1.40f, rideBack = 0.05f });
-        Add(new AnimalSpecies { id = "donkey", leg = 0.901f, walk = 1.0f, run = 5f, halfLength = 0.95f, halfWidth = 0.3f, radius = 0.62f, shy = 1.6f, flight = 6f, turn = 100f, grazer = true });
+        Add(new AnimalSpecies { id = "donkey", leg = 0.901f, walk = 1.0f, run = 5f, halfLength = 0.95f, halfWidth = 0.3f, radius = 0.62f, shy = 1.6f, flight = 6f, turn = 100f, grazer = true, rideable = true, rideHeight = 1.05f, rideBack = -0.12f });
         Add(new AnimalSpecies { id = "cow", leg = 1.12f, coats = new[] { "baladi", "holstein" }, walk = 0.85f, run = 4.2f, halfLength = 1.15f, halfWidth = 0.42f, radius = 0.8f, shy = 1.8f, flight = 6f, turn = 70f, grazer = true, ruminant = true });
         Add(new AnimalSpecies { id = "buffalo", leg = 1.12f, walk = 0.75f, run = 3.8f, halfLength = 1.2f, halfWidth = 0.48f, radius = 0.88f, shy = 1.6f, flight = 5f, turn = 60f, grazer = true, ruminant = true });
         Add(new AnimalSpecies { id = "sheep", leg = 0.74f, coats = new[] { "najdi", "white" }, walk = 0.8f, run = 4.5f, halfLength = 0.62f, halfWidth = 0.27f, radius = 0.42f, shy = 2.6f, flight = 8f, turn = 150f, grazer = true, ruminant = true });
