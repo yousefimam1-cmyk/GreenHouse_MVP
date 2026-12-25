@@ -8,6 +8,8 @@ using UnityEngine;
 /// </summary>
 public sealed class VehicleAtlas
 {
+    /// <summary>The baked occlusion is 0 on treads and in the wheel arches: with no sun on them they came out as pitch black patches.</summary>
+    public const float AoFloor = 0.45f;
     private static readonly Dictionary<string, VehicleAtlas> shared = new Dictionary<string, VehicleAtlas>();
     private static Material bake; private static bool bakeTried;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -42,6 +44,7 @@ public sealed class VehicleAtlas
         {
             Material.SetTexture("_MaskMap", mask); Material.EnableKeyword("_MASKMAP");
             foreach (var p in new[] { "_MetallicRemap", "_SmoothnessRemap", "_AORemap" }) { Material.SetFloat(p + "Min", 0f); Material.SetFloat(p + "Max", 1f); }
+            Material.SetFloat("_AORemapMin", AoFloor);
         }
         Texture2D normal = machine ? Load(dir + "_Normal") : null;
         Rp.SetNormalMap(Material, normal != null ? normal : Texture2D.normalTexture);   // always one: the player only ships the mask + normal variant of the shader
