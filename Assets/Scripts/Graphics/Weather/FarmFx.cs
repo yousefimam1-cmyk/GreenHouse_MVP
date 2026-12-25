@@ -268,6 +268,12 @@ public class FarmFx : MonoBehaviour
                 w.step = 0f;
                 float speed = m / dt;
                 if (!wet && speed > 0.5f && Near(p, eye, HoofRange)) MazraaFx.Kick(p, d / m, Mathf.Clamp01(speed / 7f) * 0.7f, SandDust, 0.6f);
+                if (!wet && speed > 4f && Near(p, eye, HoofRange))
+                {   // at a run the ground flies: a cloud that stays behind and clods from the hooves
+                    float run = Mathf.Clamp01((speed - 4f) / 5f); Vector3 f = d / m, side = new Vector3(f.z, 0f, -f.x);
+                    for (int k = FxRandom.Count(2f + 2f * run); k > 0; k--) MazraaFx.Kick(p - f * FxRandom.Range(0f, 1.1f) + side * FxRandom.Range(-0.3f, 0.3f), f, 0.35f + 0.5f * run, SandDust, 1.1f + 0.8f * run);
+                    for (int k = FxRandom.Count(3f * run * MazraaFx.Scale(FxKind.Chip)); k > 0; k--) MazraaFx.Emit(FxKind.Chip, p - f * FxRandom.Range(0.2f, 1f) + side * FxRandom.Range(-0.25f, 0.25f) + Vector3.up * 0.06f, -f * FxRandom.Range(0.3f, 1.6f) + side * FxRandom.Range(-0.8f, 0.8f) + Vector3.up * FxRandom.Range(1f, 2.6f), new Color(0.74f, 0.55f, 0.37f, 1f), FxRandom.Range(0.6f, 1.6f), 0.8f);
+                }
             }
             walkers[i] = w;
         }

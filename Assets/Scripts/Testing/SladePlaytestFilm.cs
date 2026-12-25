@@ -66,7 +66,7 @@ public partial class SladePlaytest
     }
     private global::AnimalBody Beast(string id, Vector3 p, float yaw, int seed)
     {
-        var go = new GameObject("Film " + id); go.transform.SetPositionAndRotation(RideGround(p, 0f), Quaternion.Euler(0f, yaw, 0f)); var b = global::AnimalBody.TryAttach(go, id, seed); Need(b != null, "no model " + id); if (b.Pose != null) b.Pose.SetPhase(seed * 0.37f % 1f); props.Add(go); return b;
+        var go = new GameObject("Film " + id); go.transform.SetPositionAndRotation(RideGround(p, 0f), Quaternion.Euler(0f, yaw, 0f)); var b = global::AnimalBody.TryAttach(go, id, seed); Need(b != null, "no model " + id); if (b.Pose != null) b.Pose.SetPhase(seed * 0.37f % 1f); FarmFx.AddWalker(go.transform); props.Add(go); return b;
     }
     /// <summary>A flock that goes along a line, each with its own small way of walking.</summary>
     private List<Transform> Flock(string id, int n, Vector3 a, Vector3 d, float wide, float deep, float speed)
@@ -155,7 +155,7 @@ public partial class SladePlaytest
             case "r_trio": case "r_crest":
             {
                 bool crest = id == "r_crest"; yield return Hour(0.458f); yield return Gallop(Spot("red_dunes").TransformPoint(new Vector3(34f, 0f, 60f)), 110f, 60f, crest ? 95f : 20f, 20f, 7.5f, 0.1f); var t = Body; Vector3 d = rideDir, r = Right(d);
-                RideCast("horse", PersonLook.Regional(false, false, 4, "sheikh"), new Vector3(-2.7f, 0f, -2.6f)); RideCast("horse", PersonLook.Regional(false, false, 12, "elder"), new Vector3(2.5f, 0f, -4.2f)); float t0 = Time.time; while (Time.time - t0 < 2f) { RideStep(); yield return null; }
+                RideCast("horse", PersonLook.Regional(false, false, 4, "sheikh"), new Vector3(-2.7f, 0f, -2.6f)); RideCast("horse", PersonLook.Regional(false, false, 12, "elder"), new Vector3(2.5f, 0f, -4.2f)); foreach (var n in rideNpcs) FarmFx.AddWalker(n.body.transform); float t0 = Time.time; while (Time.time - t0 < 2f) { RideStep(); yield return null; }
                 if (crest) yield return Shoot(id, 3f, u => G(t.position + r * (13f - u) - d * (3f - u * 5f), 0.6f), u => t.position - d * 1.5f + U(2.1f), 30f, 0.3f);
                 else yield return Shoot(id, 3.2f, u => G(t.position - d * (10.5f - u * 2f) + r * (1.2f - u * 1.4f), 0.8f + Ease(u) * 3.6f), u => t.position + d * (2f + u * 8f) + U(1.6f + u * 0.6f), 42f, 0.3f); break;
             }
