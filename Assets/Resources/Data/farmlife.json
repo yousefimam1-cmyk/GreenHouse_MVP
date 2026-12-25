@@ -89,8 +89,8 @@
         { "en": "You are like family now. Your animals are lucky.", "ar": "أصبحت مثل العائلة، حيواناتك محظوظة" }
       ],
       "events": [
-        { "hearts": 2, "en": "Dr. Huda shows you how to check a sheep's eyes for good health. 'Pink is healthy - pale means trouble.' She leaves you some feed.", "ar": "تريك الدكتورة هدى كيف تفحص عيني الخروف، «اللون الوردي صحي، والشاحب يعني مشكلة». وتترك لك بعض العلف", "feed": 6, "xp": 40 },
-        { "hearts": 4, "en": "At dawn Dr. Huda helps a newborn lamb at your neighbour's farm and asks you to hold the lantern. 'Thank you, partner.'", "ar": "عند الفجر تساعد الدكتورة هدى في ولادة حمل في مزرعة جارك وتطلب منك حمل الفانوس، «شكراً يا شريكي».", "money": 250, "xp": 80 }
+        { "hearts": 2, "en": "Dr. Huda shows you how to check a sheep's eyes for good health. 'Pink is healthy - pale means trouble.' She leaves you some feed.", "ar": "تريك الدكتورة هدى كيف تفحص عيني الخروف، «اللون الوردي صحي، والشاحب يعني مشكلة»، وتترك لك بعض العلف", "feed": 6, "xp": 40 },
+        { "hearts": 4, "en": "At dawn Dr. Huda helps a newborn lamb at your neighbour's farm and asks you to hold the lantern. 'Thank you, partner.'", "ar": "عند الفجر تساعد الدكتورة هدى في ولادة حمل في مزرعة جارك وتطلب منك حمل الفانوس، «شكراً يا شريكي»", "money": 250, "xp": 80 }
       ],
       "dailyGift": { "feed": 2 }
     },
@@ -122,7 +122,7 @@
       ],
       "events": [
         { "hearts": 2, "en": "Faisal's pump breaks and you lend him a hand. Together you fix it before sunset. He insists you take some seeds.", "ar": "تتعطل مضخة فيصل فتساعده، تصلحانها معاً قبل الغروب، ويصر أن تأخذ بعض البذور", "seeds": "watermelon", "seedCount": 3, "xp": 40 },
-        { "hearts": 4, "en": "Faisal invites you to his first harvest dinner. His mother cooks kabsa and toasts 'the best neighbour in the valley'.", "ar": "يدعوك فيصل إلى عشاء أول حصاد له، تطبخ أمه الكبسة وتحيي «أفضل جار في الوادي».", "money": 200, "xp": 80 }
+        { "hearts": 4, "en": "Faisal invites you to his first harvest dinner. His mother cooks kabsa and toasts 'the best neighbour in the valley'.", "ar": "يدعوك فيصل إلى عشاء أول حصاد له، تطبخ أمه الكبسة وتحيي «أفضل جار في الوادي»", "money": 200, "xp": 80 }
       ],
       "dailyGift": { "seeds": "potato", "seedCount": 1 }
     }
