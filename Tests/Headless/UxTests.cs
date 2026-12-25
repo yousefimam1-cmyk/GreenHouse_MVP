@@ -36,8 +36,7 @@ static class UxTests
         Loc.SetLanguage(Language.English);
         T.Check("Cards: every tablet page shows one card per row, each with its own picture, English and Arabic", bad.Count == 0, string.Join(" | ", bad.Take(6)));
         fis.Show(FarmInfoScreen.Page.Prices); fis.MoveRow(-999);
-        var second = GameObject.Find("Card 1").GetComponent<MenuClick>();
-        second.onClick();
+        foreach (var second in UnityEngine.Object.FindObjectsByType<MenuClick>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Where(m => m.name == "Card 1").ToList()) if (fis.Row != 1) second.onClick();   // the shop has a "Card 1" too
         T.Check("Cards: a click picks the row", fis.Row == 1, "" + fis.Row);
         fis.Show(open0);
         T.Check("Map: the place list ends above its key hints", WorldMap.RowsThatFit(860f) >= 7 && 78f + WorldMap.RowsThatFit(860f) * 70f < 860f - 128f && WorldMap.RowsThatFit(520f) >= 3);

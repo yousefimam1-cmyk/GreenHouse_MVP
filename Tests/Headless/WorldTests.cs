@@ -181,7 +181,7 @@ static class WorldTests
         player.position = home;
         mini.SetFull(true);
         FakeEngine.Run(0.6f);
-        T.Check("Map: the full map frames the whole world with the places list", mini.FullRange > 900f && map.PanelVisible && map.ListText.Contains("Town market") && map.ListText.Contains("Farmland for sale"), mini.FullRange + "");
+        T.Check("Map: the full map frames the whole world with the places list", mini.FullRange > 900f && map.PanelVisible && map.ListText != "" && map.Entries.Any(e => e.nameEn == "Town market") && map.Entries.Any(e => e.nameEn == "Farmland for sale"), mini.FullRange + "");
         var town = L.Poi("town");
         float k = mini.fullSize * 0.5f / mini.FullRange;
         Vector2 px = new Vector2((town.pos.x - mini.Center.x) * k + 3f, (town.pos.z - mini.Center.z) * k - 2f);

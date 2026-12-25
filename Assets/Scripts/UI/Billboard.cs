@@ -38,14 +38,14 @@ public class Billboard : MonoBehaviour
         camFrame = Time.frameCount;
         if (cam != null && cam.isActiveAndEnabled) return cam;
         if (Time.unscaledTime >= lookAgain || Time.unscaledTime < lookAgain - 1f)
-        {   // no camera on (a cutscene, a loading picture): look four times a second, not every frame, and without a new array
-            lookAgain = Time.unscaledTime + 0.25f;
+        {   // no camera on (a cutscene, a loading picture): look twice a second, not every frame, and without a new array
+            lookAgain = Time.unscaledTime + 0.5f;
             var main = Camera.main;
             cam = main != null && main.isActiveAndEnabled ? main : null;
             if (cam == null)
             {
-                if (cams.Length < Camera.allCamerasCount) cams = new Camera[Camera.allCamerasCount + 2];
                 int n = Camera.GetAllCameras(cams);
+                if (n == cams.Length) cams = new Camera[n * 2];   // full: there may be more, seen at the next look
                 for (int i = 0; i < n && cam == null; i++) if (cams[i].isActiveAndEnabled && cams[i].targetTexture == null) cam = cams[i];
             }
         }
