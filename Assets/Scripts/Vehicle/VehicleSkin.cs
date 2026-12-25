@@ -44,7 +44,7 @@ public static class VehicleSkin
                 bool changed = false;
                 for (int i = 0; i < ms.Length; i++)
                 {
-                    var m = ms[i] != null ? Skin(ms[i], atlas) : null;
+                    var m = Skin(ms[i] != null && IsOurs(ms[i].name) ? Key(ms[i].name) : Guess(r), atlas);
                     if (m == null) continue;
                     ms[i] = m; changed = true;
                 }
@@ -109,9 +109,19 @@ public static class VehicleSkin
         return name.Substring(name.LastIndexOf('-') + 1);
     }
 
-    private static Material Skin(Material src, VehicleAtlas atlas)
+    /// <summary>The material a part should have when the build carries none for it (it has happened: every slot empty in the player).</summary>
+    public static string Guess(Renderer r)
     {
-        string n = Key(src.name);
+        string n = r.name;
+        if (n.StartsWith("Glass") || n.Contains("_Glass")) return "VGlass";
+        if (n.StartsWith("Plate_")) return "VPlate";
+        if (n.StartsWith("Lamp_"))
+            return n.StartsWith("Lamp_Tail") || n.StartsWith("Lamp_Brake") ? "VLampTail" : n.StartsWith("Lamp_Ind") || n.StartsWith("Lamp_Beacon") ? "VLampAmber" : n.StartsWith("Lamp_Rev") ? "VLampWhite" : "VLampHead";
+        return "VPaint";
+    }
+
+    private static Material Skin(string n, VehicleAtlas atlas)
+    {
         if (n == "VPaint" || n == "VTrim" || n == "VMetal" || n == "MAtlas") return atlas != null ? atlas.Material : null;
         if (mats.TryGetValue(n, out var m) && m != null) return m;
         switch (n)

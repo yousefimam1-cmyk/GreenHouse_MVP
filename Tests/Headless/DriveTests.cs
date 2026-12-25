@@ -317,6 +317,7 @@ static class DriveTests
         Build.FixPinkMaterials(car);
         T.Check("Models: replacing the importer's materials keeps their names (else the cars stay white)", car.GetComponentsInChildren<Renderer>().All(x => VehicleSkin.IsOurs(x.sharedMaterials[0].name)), car.GetComponentsInChildren<Renderer>()[0].sharedMaterials[0].name);
         VehicleSkin.Dress(car, "NoSuchCar", true);
+        T.Check("Models: a part without a material still gets the right one by its name", VehicleSkin.Guess(car.GetComponentsInChildren<Renderer>().First(x => x.name == "Lamp_Head_L")) == "VLampHead" && VehicleSkin.Guess(car.GetComponentsInChildren<Renderer>().First(x => x.name == "Body")) == "VPaint");
         var lg = car.GetComponent<LODGroup>().GetLODs();
         T.Check("Models: one LOD group for the whole car, collision boxes never drawn", lg.Length == 3 && lg[0].renderers.Length == 3 && lg[1].renderers.Length == 2 && lg[2].renderers.Length == 1 && !car.GetComponentsInChildren<Renderer>().First(x => x.name == "Col_Body").enabled);
         UnityEngine.Object.Destroy(car);
