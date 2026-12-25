@@ -4,6 +4,20 @@ from mzlib import *
 import patterns
 
 reset()
+_rock = rock
+
+
+def rock(name, r, seed, mat, squash=0.7, loc=(0, 0, 0), rough=0.28, sub=2, stretch=(1, 1)):
+    """The library boulder, one subdivision finer, weathered: soft lumps plus flat broken faces."""
+    from mathutils import noise
+    o = _rock(name, r, seed, mat, squash, (0, 0, 0), rough * .8, sub, stretch)
+    if r > .25: sel([o]); m = o.modifiers.new('s', 'SUBSURF'); m.levels = 1; m.render_levels = 1; bpy.ops.object.modifier_apply(modifier='s')
+    for v in o.data.vertices:
+        q = v.co / r; d = noise.noise(q * 1.7 + Vector((seed, 0, 0))) * .16 + abs(noise.noise(q * 3.6 + Vector((0, seed, 0)))) * -.13; v.co += v.co.normalized() * d * r
+        if v.co.z < 0.02: v.co.z = -.06
+    shade(o, True, 34); return move(o, loc)
+
+
 W = {a: m_wood("wood" + a, hexc('8a6038'), axis=a, bevel=0.012) for a in 'XYZ'}
 pale = m_wood("pale", hexc('b08a58'), hexc('8a6a40'), axis='X', planks=0.11)
 thatch = m_wood("thatch", hexc('d3aa5a'), hexc('93702e'), axis='Z', planks=0.0, bump=1.1, rough=0.95)
@@ -46,12 +60,13 @@ def crate(loc, k, rz=0.0, fill=True):
     if fill:
         for i in range(3):
             for j in range(2):
-                o.append(tag(lathe("fruit", [(0.01, 0), (0.085, 0.05), (0.09, 0.1), (0.01, 0.16)], (-0.18 + i * 0.18, -0.09 + j * 0.18, 0.2), goods[k % 5], segs=6), 2))
+                o.append(tag(lathe("fruit", [(0.01, 0), (0.085, 0.05), (0.09, 0.1), (0.01, 0.16)], (-0.18 + i * 0.18, -0.09 + j * 0.18, 0.2), goods[k % 5], segs=9), 2))
     return move(join(o, "crate"), loc, (0, 0, rz))
 
 
 def sackm(loc, rz=0.0, lying=False):
-    o = lathe("sack", [(0.2, 0), (0.27, 0.08), (0.29, 0.4), (0.24, 0.62), (0.09, 0.7), (0.13, 0.8), (0.01, 0.78)], (0, 0, 0), sack, segs=8)
+    o = lathe("sack", [(0.2, 0), (0.27, 0.08), (0.29, 0.4), (0.24, 0.62), (0.09, 0.7), (0.13, 0.8), (0.01, 0.78)], (0, 0, 0), sack, segs=16)
+    for v in o.data.vertices: a = math.atan2(v.co.y, v.co.x); k = 1 + .035 * math.sin(a * 5 + v.co.z * 9) + .05 * math.sin(a * 2 + 1); v.co.x *= k; v.co.y *= k
     return move(o, loc, (math.pi / 2 if lying else 0, 0, rz), (1, 0.8, 1))
 
 
@@ -65,8 +80,8 @@ o.append(cloth(awn, 3.3, 2.1, (0, -0.1, 2.42), (math.radians(-15), 0, 0), r90=Tr
 fr = box("fringe", (3.3, 0.03, 0.26), (0, 0, 0), awn); uv_planar(fr, 'Y'); o.append(move(fr, (0, -1.12, 1.92)))
 for i in range(4):
     bx = -1.1 + i * 0.74
-    o.append(lathe("basket", [(0.2, 0), (0.3, 0.18), (0.27, 0.18), (0.18, 0.03)], (bx, -0.1, 0.96), thatch, segs=9))
-    o.append(tag(lathe("heap", [(0.27, 0), (0.2, 0.12), (0.01, 0.2)], (bx, -0.1, 1.1), goods[i], segs=9, cap_bottom=False), 1))
+    o.append(lathe("basket", [(0.2, 0), (0.3, 0.18), (0.27, 0.18), (0.18, 0.03)], (bx, -0.1, 0.96), thatch, segs=16))
+    o.append(tag(lathe("heap", [(0.27, 0), (0.2, 0.12), (0.01, 0.2)], (bx, -0.1, 1.1), goods[i], segs=14, cap_bottom=False), 1))
 o.append(tag(crate((1.0, 0.95, 0), 1, 0.2), 1)); o.append(tag(sackm((-1.9, 0.2, 0), 0.4), 1))
 add(o, "Stall", "Market stall with striped awning, baskets of produce; counter faces +Z", "Souqs, roadside stand, farm shop (catalog id ShopStall)")
 
@@ -104,14 +119,18 @@ add(o, "Tent", "Goat-hair camp tent, open to +Z, rug, cushions, Sadu-style divid
 add([crate((0, 0, 0), 0), crate((0.68, 0.02, 0), 2, 0.08), crate((0.3, 0, 0.3), 4, -0.1), crate((1.4, 0.1, 0), 3, 0.5, False)], "Crates", "Stack of produce crates", "Markets, packing shed, farm store (WorldPlaces.Crates)")
 add([box("pal", (2.1, 1.4, 0.1), (0, 0, 0), pale, bevel=0.01), sackm((-0.5, -0.3, 0.1)), sackm((0.1, -0.3, 0.1), 0.6), sackm((0.7, -0.25, 0.1), 0.2), sackm((-0.3, 0.3, 0.1), 1.0), sackm((0.45, 0.35, 0.1), -0.4),
      sackm((0.1, 0.0, 0.95), 0.3, True)], "Sacks", "Grain sacks on a pallet", "Mills, markets, farm store (WorldPlaces.Sacks)")
-add([lathe("j", JAR, (0, 0, 0.0), clay, segs=10), lathe("j", [(r * 0.75, z * 0.8) for r, z in JAR], (0.55, 0.1, 0), clay, segs=9), lathe("j", [(r * 1.3, z * 1.25) for r, z in JAR], (-0.7, 0.15, 0), clay, segs=10),
+add([lathe("j", JAR, (0, 0, 0.0), clay, segs=20), lathe("j", [(r * 0.75, z * 0.8) for r, z in JAR], (0.55, 0.1, 0), clay, segs=18), lathe("j", [(r * 1.3, z * 1.25) for r, z in JAR], (-0.7, 0.15, 0), clay, segs=20),
      tag(box("lid", (0.3, 0.3, 0.03), (-0.7, 0.15, 1.04), W['X'], bevel=0.01), 2)], "Jars", "Three clay water jars", "Doorways, wells, markets (WorldPlaces.Jar)")
 
 # ---- straw heap, cushions (floor majlis), campfire
-hp = lathe("heap", [(1.25, 0), (1.3, 0.25), (1.05, 0.9), (0.6, 1.5), (0.2, 1.85), (0.01, 1.9)], (0, 0, 0), straw, segs=10, sharp=50)
+hp = lathe("heap", [(1.42, 0), (1.36, 0.12), (1.3, 0.35), (1.17, 0.65), (1.0, 0.95), (0.78, 1.25), (0.52, 1.52), (0.27, 1.72), (0.01, 1.82)], (0, 0, 0), straw, segs=26, sharp=80)
 rnd = random.Random(5)
-for v in hp.data.vertices: v.co.x += rnd.uniform(-0.09, 0.09); v.co.y += rnd.uniform(-0.09, 0.09)
-add([hp, tag(box("fork", (0.05, 0.05, 1.7), (1.0, -0.6, 0), W['Z'], rot=(0.3, 0.25, 0)), 2)], "StrawHeap", "Straw heap 2.6 m wide with a pitchfork", "Farm yards, threshing floors, Delta roofs and fields")
+for v in hp.data.vertices: v.co.x += rnd.uniform(-0.05, 0.05); v.co.y += rnd.uniform(-0.05, 0.05)
+wisps = []
+for k in range(90):      # loose straw standing off the heap and lying round it
+    a = rnd.uniform(0, 6.283); t = rnd.random(); q = 1.42 * (1 - t * .8) + (.25 if t < .1 else 0); z = 0.02 if t < .1 else 1.75 * t ** 1.15; d = Vector((math.cos(a), math.sin(a), rnd.uniform(-.2, .9) if t >= .1 else .05)).normalized(); w = Vector((-math.sin(a), math.cos(a), 0)) * rnd.uniform(-.6, .6); p0 = Vector((math.cos(a) * q * .95, math.sin(a) * q * .95, z)); wisps.append(tube('wisp', [tuple(p0), tuple(p0 + (d + w).normalized() * rnd.uniform(.14, .34))], .008, straw, segs=3, caps=False))
+wisps = tag(join(wisps, 'wisps'), 1)
+add([hp, wisps, tag(box("fork", (0.05, 0.05, 1.7), (1.0, -0.6, 0), W['Z'], rot=(0.3, 0.25, 0)), 2)], "StrawHeap", "Straw heap 2.6 m wide with a pitchfork", "Farm yards, threshing floors, Delta roofs and fields")
 o = [cloth(rug, 3.2, 2.2, (0, 0, 0), thick=0.03)]
 for (cx, cy, w, d) in ((0, 1.0, 3.2, 0.6), (-1.45, -0.1, 0.6, 1.8), (1.45, -0.1, 0.6, 1.8)):
     c = box("seat", (w, d, 0.22), (cx, cy, 0.03), sadu, bevel=0.07); uv_planar(c, 'Z', rot90=w < d); o.append(c)
@@ -155,12 +174,14 @@ o += [rock("s", 0.2, 20, salt, 0.8, (0.1, 0.05, 0), sub=1), rock("s", 0.13, 21, 
 add(o, "Node_salt_crust", "Salt crust: white plates and small mounds", G)
 o = []
 rnd = random.Random(3)
-for k in range(9):
-    a = rnd.uniform(0, math.pi); L = rnd.uniform(0.6, 1.1)
-    o.append(cyl("tw", 0.022, L, (rnd.uniform(-0.3, 0.3), rnd.uniform(-0.3, 0.3), 0.03 + 0.02 * (k % 3)), dead if k % 2 else W['Z'], segs=4, rot=(0, math.radians(88), a)))
+for k in range(12):
+    a = rnd.uniform(0, math.pi); L = rnd.uniform(0.6, 1.2); x, y, z = rnd.uniform(-0.35, 0.35), rnd.uniform(-0.35, 0.35), 0.02 + 0.03 * (k % 4); d = Vector((math.cos(a), math.sin(a), 0)); w = Vector((-d.y, d.x, 0)); c = Vector((x, y, z)); m = dead if k % 2 else W['Z']
+    p = [c - d * L / 2, c - d * L * .15 + w * rnd.uniform(-.06, .06) + Vector((0, 0, .03)), c + d * L * .2 + w * rnd.uniform(-.06, .06), c + d * L / 2 + Vector((0, 0, rnd.uniform(0, .1)))]
+    o.append(tube("tw", [tuple(q) for q in p], [.024, .02, .015, .006], m, segs=5)); o.append(tag(tube("tw", [tuple(p[2]), tuple(p[2] + (d + w * rnd.choice((-1, 1))) * rnd.uniform(.12, .24) + Vector((0, 0, .05)))], [.012, .004], m, segs=3), 1))
 add(o, "Node_twigs", "Fallen twigs: a scatter of dry sticks", G)
-o = [cyl("dw", 0.2, 1.5, (0, 0, 0), dead, segs=7, r_top=0.12, rot=(0.1, 0.06, 0)), cyl("dw", 0.09, 0.9, (0.02, -0.1, 1.2), dead, segs=5, r_top=0.04, rot=(0, math.radians(48), 0.5)),
-     cyl("dw", 0.08, 0.8, (0, -0.05, 1.0), dead, segs=5, r_top=0.03, rot=(0, math.radians(-55), -0.4)), cyl("dw", 0.06, 0.6, (0.05, -0.15, 1.4), dead, segs=5, r_top=0.02, rot=(0.5, 0.2, 0))]
+o = [tube("dw", [(0, 0, -.1), (.02, 0, .25), (.06, .02, .7), (.02, .05, 1.2), (.1, .02, 1.65)], [.27, .2, .16, .13, .08], dead, segs=11), tube("dw", [(.05, .03, .9), (.3, -.05, 1.25), (.62, -.02, 1.45), (.8, .1, 1.8)], [.09, .07, .045, .015], dead, segs=7),
+     tube("dw", [(.03, .04, 1.15), (-.2, .1, 1.45), (-.3, .05, 1.8), (-.55, .1, 2.0)], [.08, .06, .04, .012], dead, segs=7), tube("dw", [(.1, .02, 1.6), (.12, -.1, 1.95), (.02, -.2, 2.3)], [.07, .04, .012], dead, segs=6), tube("dw", [(.62, -.02, 1.45), (.85, -.15, 1.5), (1.0, -.12, 1.62)], [.03, .02, .008], dead, segs=4),
+     tube("dw", [(-.3, .05, 1.8), (-.28, -.1, 2.05)], [.03, .008], dead, segs=4), tube("dw", [(.1, -.25, .03), (.5, -.5, .09), (1.0, -.55, .04)], [.05, .045, .02], dead, segs=6)]
 add(o, "Node_deadwood", "Dead tree stump with broken branches", G)
 o = [rock("c", 0.75, 40, clayb, 0.55, stretch=(1.3, 0.9)), rock("c", 0.3, 41, clayb, 0.7, (0.7, -0.5, 0), sub=1), rock("c", 0.22, 42, clayb, 0.7, (-0.6, -0.55, 0), sub=1)]
 add(o, "Node_clay_bank", "Clay bank: red-brown lumps", G)
