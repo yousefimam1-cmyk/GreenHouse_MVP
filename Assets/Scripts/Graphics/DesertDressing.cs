@@ -225,6 +225,7 @@ public class DesertDressing : MonoBehaviour
     {
         if (p.x < mapMin.x + 3f || p.z < mapMin.z + 3f || p.x > mapMax.x - 3f || p.z > mapMax.z - 3f) return false;
         Vector3 f = Flat(p);
+        if (FarmPlan.Reserved(f, r)) return false;
         foreach (var k in keep) if ((f - k.p).sqrMagnitude < (k.r + r) * (k.r + r)) return false;
         foreach (var q in placed) if ((f - q).sqrMagnitude < (r + 2f) * (r + 2f)) return false;
         if (OpenWorld.Instance != null && OpenWorld.Instance.RoadNear(f, r + 4f)) return false;   // open world: keep off the farm road
@@ -267,6 +268,18 @@ public class DesertDressing : MonoBehaviour
     // ------------------------------------------------------------------ track + palms
     private void BuildTrack(System.Random rnd, float density, Color trackColor)
     {
+        if (FarmPlan.On)   // the plan's own roads and tracks: nothing wild grows on them, no second track is drawn
+        {
+            Track.Add(new Vector3(0f, 0f, FarmPlan.GateZ)); Track.Add(new Vector3(0f, 0f, -64f));
+            // palms in rows where people plant them: both verges of the farm road, the west verge of the field track, behind the market
+            foreach (var w in new[] { new Vector4(-5.6f, 62f, 96f, 8.5f), new Vector4(5.4f, 60.5f, 64f, 8f), new Vector4(-4.6f, -62f, 8f, 9f), new Vector4(33f, -60f, 0f, 10f) })
+                for (float z = w.y; z <= w.z; z += w.w)
+                {
+                    Vector3 p = new Vector3(w.x, 0f, z); if (FarmPlan.InSlot(p, 1.6f) || FarmPlan.OnWay(p, 1f) || (OpenWorld.Instance != null && OpenWorld.Instance.RoadNear(p, 1.2f))) continue;
+                    DesertProps.DatePalm(root, OnGround(p), rnd); Mark(p); Palms++;
+                }
+            return;
+        }
         if (DeliveryZone.LoadingBay == null || DeliveryZone.Market == null) return;
         Vector3 a = Flat(DeliveryZone.LoadingBay.transform.position), b = Flat(DeliveryZone.Market.transform.position);
         // Pick an L-shaped route (bay -> side point -> market) that crosses the fewest keep-outs.
@@ -385,6 +398,14 @@ public class DesertDressing : MonoBehaviour
     private bool BuildYard()
     {
         if (yard != null) { Destroy(yard.gameObject); yard = null; WorldLamps.Home.Clear(); }
+        if (FarmPlan.On)   // the home stands where the site plan puts it: west of the yard, gate to the palm lane
+        {
+            Vector3 at = FarmPlan.Flat("home");
+            yard = FarmYard.Create(transform, OnGround(at), FarmPlan.Rot("home", Quaternion.identity), Regions.CurrentId == "nile_delta");
+            HousePosition = yard.HousePosition; HasHouse = true; HasPigeonTower = Regions.CurrentId == "nile_delta";
+            Keep(at, FarmYard.Radius); Mark(at); YardWhy = "site plan";
+            return true;
+        }
         Vector3 fields = FarmFields.Instance != null ? Flat(FarmFields.Instance.GridCenter) : start + fwd * 18f, best = Vector3.zero; float bestScore = float.MaxValue; int slope = 0, strip = 0; yardMap = yardThing = yardRoad = 0;
         for (int pass = 0; pass < 2 && bestScore == float.MaxValue; pass++)   // first with open ground before the gate, else anywhere it fits
         for (float r = 24f; r <= 110f; r += 4.5f)
@@ -700,7 +721,8 @@ public class DesertDressing : MonoBehaviour
         foreach (var sp in points)
         {
             if (sp == null) continue;
-            foreach (var p in new[] { m - toFarm * 17f, m - toFarm * 17f + side * 13f, m - toFarm * 17f - side * 13f, m - toFarm * 28f, m + side * 20f, m - side * 20f, m - toFarm * 28f + side * 13f, m - toFarm * 28f - side * 13f })
+            if (FarmPlan.On) toFarm = Vector3.left;   // a row behind the market ground, doors to it
+            foreach (var p in FarmPlan.On ? new[] { new Vector3(27f, 0f, 71f), new Vector3(27f, 0f, 81f), new Vector3(27f, 0f, 91f) } : new[] { m - toFarm * 17f, m - toFarm * 17f + side * 13f, m - toFarm * 17f - side * 13f, m - toFarm * 28f, m + side * 20f, m - side * 20f, m - toFarm * 28f + side * 13f, m - toFarm * 28f - side * 13f })
             {
                 if (!Free(p, 4f)) continue;
                 var go = DesertProps.SellPoint(root, OnGround(p), Quaternion.LookRotation(toFarm), new Color(sp.r, sp.g, sp.b));

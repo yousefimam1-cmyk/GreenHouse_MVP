@@ -253,7 +253,7 @@ public class RoadsideStand : MonoBehaviour
         Vector3 fwd = p != null ? Vector3.ProjectOnPlane(p.forward, Vector3.up).normalized : Vector3.forward;
         if (fwd.sqrMagnitude < 0.01f) fwd = Vector3.forward;
         Vector3 right = Vector3.Cross(Vector3.up, fwd);
-        return Build.OnGround(CozyFx.FarmStart + right * 7f + fwd * 4f);
+        return FarmPlan.Pos("stand", Build.OnGround(CozyFx.FarmStart + right * 7f + fwd * 4f));   // at the market lay-by outside the gate
     }
 
     private void BuildStand()

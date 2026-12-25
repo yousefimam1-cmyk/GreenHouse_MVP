@@ -938,14 +938,20 @@ public static class WorldPlaces
         Solid(c, x, z, r * 1.7f, h, r * 1.7f);
     }
 
+    // A hamlet is a lane with houses on both sides, doors to the lane (LAYOUT.md): the oven court opens off it, the threshing
+    // floor lies at the edge of the fields, the pigeon towers behind the last houses.
     private static void Ezba(Ctx c)
     {
-        Ground(c, 62f, Yard(true)); c.m.Disc(V(0, 0.08f, 0), 15f, 32, Dye(LookMat.Hessian, 0.6f, 0.5f, 0.32f));
-        for (int i = 0; i < 10; i++) { float a = 28f + i * 33f; if (a > 335f) continue; Vector3 o = Y(a) * V(0, 0, 27f + (i % 3) * 3f); if (i % 3 == 0) DeltaHouse(c, o.x, o.z, 8f, 8f, 1, a + 180f, i, true); else MudHouse(c, o.x, o.z, 7f + c.R, 7.6f, 3.3f, a + 180f, i); }
+        Ground(c, 62f, Yard(true)); Slab(c, 0, 4f, 5f, 76f, Dye(LookMat.Soil, 0.4f, 0.33f, 0.25f), 0.08f);
+        c.m.Disc(V(30f, 0.08f, -22f), 10f, 32, Dye(LookMat.Hessian, 0.6f, 0.5f, 0.32f));
+        int k = 0;
+        foreach (float z in new[] { 32f, 22f, 12f, 2f, -8f, -18f }) { if (k % 3 == 0) DeltaHouse(c, -11f, z, 8f, 7.6f, 1, 90f, k, true); else MudHouse(c, -11f, z, 7f + c.R, 7.6f, 3.3f, 90f, k); k++; }
+        foreach (float z in new[] { 32f, 22f, -8f, -18f }) { if (k % 3 == 0) DeltaHouse(c, 11f, z, 8f, 7.6f, 1, 270f, k, true); else MudHouse(c, 11f, z, 7f + c.R, 7.6f, 3.3f, 270f, k); k++; }
         PigeonTower(c, -34f, -34f, 2.6f, 12f); PigeonTower(c, -41f, -28f, 2.3f, 10.5f); PigeonTower(c, -40f, -38f, 2.8f, 13f); PigeonTower(c, 38f, -36f, 2.5f, 11.5f);
+        // the oven court between the east houses: oven, bench, jars, the trough where the buffalo is sold
         c.m.Dome(V(12f, 0, 13f), 1.3f, BrickRaw); Box(c, 12f, 0.15f, 14.2f, 0.7f, 0.6f, 0.1f, Glow(0.8f, 0.3f, 0.08f)); c.lamps.Add(V(12f, 1.4f, 15.4f)); Solid(c, 12f, 13f, 2.2f, 1.2f, 2.2f);
-        Box(c, -13f, 0, 14f, 8f, 0.45f, 0.7f, Dye(LookMat.Plaster, 0.55f, 0.43f, 0.32f), 40f); for (int i = 0; i < 4; i++) { Jar(c, 14f + i * 0.7f, 9.5f, 1.3f); Cyl(c, -15f - i * 1.3f, 0, 9f, 0.5f, 1.6f, Dye(LookMat.Plaster, 0.55f, 0.43f, 0.32f), 10); }
-        for (int i = 0; i < 5; i++) c.m.Cone(V(-6f + i * 3f, 0, -6f + (i % 2) * 4f), 1.3f, 1.7f, 10, Hay, 0.2f); Cart(c, 6f, 5f, 70f, Hay); Trough(c, 22f, 4f, 4f, 20f, Concrete); Bales(c, -20f, -4f, 2, 2, 3, 20f); foreach (float s in new[] { -1f, 1f }) Lamp(c, V(s * 8f, 3.4f, 30f), Quaternion.identity, true);
+        Box(c, 10f, 0, 3.2f, 7f, 0.45f, 0.7f, Dye(LookMat.Plaster, 0.55f, 0.43f, 0.32f)); for (int i = 0; i < 4; i++) { Jar(c, 14f + i * 0.7f, 9.5f, 1.3f); Cyl(c, -17.5f - i * 1.3f, 0, 7f, 0.5f, 1.6f, Dye(LookMat.Plaster, 0.55f, 0.43f, 0.32f), 10); }
+        for (int i = 0; i < 5; i++) c.m.Cone(V(24f + i * 3f, 0, -25f + (i % 2) * 5f), 1.3f, 1.7f, 10, Hay, 0.2f); Cart(c, 27f, -15f, 70f, Hay); Trough(c, 22f, 4f, 4f, 20f, Concrete); Bales(c, -20f, -4f, 2, 2, 3, 0f); foreach (float s in new[] { -1f, 1f }) Lamp(c, V(s * 3.4f, 3.4f, 38f), Quaternion.identity, true);
     }
     private static void MudHouse(Ctx c, float x, float z, float w, float d, float h, float yaw, int k)
     {
@@ -1053,11 +1059,16 @@ public static class WorldPlaces
         Sacks(c, -16f, -6f, 15); Sacks(c, -18.4f, -6f, 12); c.m.Cone(V(-17f, 0, 5f), 3.2f, 1.7f, 14, Dye(LookMat.Hessian, 0.78f, 0.66f, 0.38f), 0.3f); Cart(c, 14f, 4f, 30f, Sack); Barrel(c, 4f, -10.4f, SheetBlue); Lamp(c, V(9f, 5.5f, 13f), Quaternion.identity, true);
     }
 
+    // A village is a street: houses in rows on both sides with their doors to it, and where it widens, the souq square with
+    // stalls along its edges (LAYOUT.md). The buyer's lorry stops in the middle of the square.
     private static void VillageSouq(Ctx c)
     {
-        Ground(c, 32f, Yard(true)); Pad(c, 6f); for (int i = 0; i < 8; i++) { float x = -13.5f + (i % 4) * 9f, z = i < 4 ? -11f : 12f; if (z > 0f && Mathf.Abs(x) < 8f) continue; Stall(c, x, z, i < 4 ? 0f : 180f, i); }
-        for (int i = 0; i < 7; i++) { float a = 95f + i * 28f; Vector3 d = Y(a) * V(0, 0, 25f); if (i % 3 == 1) MudHouse(c, d.x, d.z, 7f, 6.4f, 3.3f, a + 180f, i); else DeltaHouse(c, d.x, d.z, 7.4f, 6.6f, 1 + i % 2, a + 180f, i, i % 2 == 0); }
-        PigeonTower(c, -27f, 9f, 2.1f, 9.5f); Fig(c, 24f, 11f, 8f, 4.6f); Bench(c, 20f, 9f, 250f, Wood); for (int i = 0; i < 3; i++) Jar(c, 19f + i * 0.6f, 13.6f, 1.2f); Cart(c, -17f, 1f, 80f, Hay); TeaTable(c, 14f, 3f, 3); foreach (float s in new[] { -1f, 1f }) Lamp(c, V(s * 9f, 4.6f, -6f), Quaternion.identity, true);
+        Ground(c, 32f, Yard(true)); var street = Dye(LookMat.Soil, 0.4f, 0.33f, 0.25f);
+        Slab(c, 0, 2f, 5f, 62f, street, 0.08f); Slab(c, 0, 2f, 22f, 18f, Dye(LookMat.Gravel, 0.5f, 0.45f, 0.38f), 0.09f);
+        int k = 0;
+        foreach (float z in new[] { 27f, 18f, -14f, -23f }) foreach (float s in new[] { -1f, 1f }) { if (k % 3 == 1) MudHouse(c, s * 9f, z, 7f, 6.4f, 3.3f, s < 0f ? 90f : 270f, k); else DeltaHouse(c, s * 9f, z, 7.4f, 6.6f, 1 + k % 2, s < 0f ? 90f : 270f, k, k % 2 == 0); k++; }
+        Stall(c, -9.6f, -4f, 90f, 0); Stall(c, -9.6f, 1f, 90f, 1); Stall(c, 9.6f, -4f, 270f, 2); Stall(c, 9.6f, 1f, 270f, 3); Stall(c, 9.6f, 6f, 270f, 4);
+        PigeonTower(c, -27f, 9f, 2.1f, 9.5f); Fig(c, 16f, -9f, 8f, 4.6f); Bench(c, -8.2f, 9.6f, 90f, Wood); for (int i = 0; i < 3; i++) Jar(c, 19f + i * 0.6f, 13.6f, 1.2f); Cart(c, -17f, 1f, 80f, Hay); TeaTable(c, -8f, 6.2f, 3); foreach (float s in new[] { -1f, 1f }) Lamp(c, V(s * 10.6f, 4.6f, -6.6f), Quaternion.identity, true);
     }
 
     private static void Neighbour(Ctx c)

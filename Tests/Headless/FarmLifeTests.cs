@@ -150,7 +150,7 @@ static class FarmLifeTests
 
         // ---- roadside stand
         var st = RoadsideStand.Instance;
-        T.Check("Roadside stand built near the farmhouse", st.Stand != null && Vector3.Distance(st.Stand.transform.position, CozyFx.FarmStart) < 20f && st.Stand.GetComponent<CozyProp>() != null);
+        T.Check("Roadside stand built at the market lay-by outside the gate", st.Stand != null && Vector3.Distance(st.Stand.transform.position, Build.OnGround(FarmPlan.Flat("stand"))) < 2f && st.Stand.GetComponent<CozyProp>() != null);
         FakeEngine.Run(1.2f);
         T.Check("Visitors waiting with named orders", st.ActiveCount >= 1 && st.Slots.Take(RoadsideStand.SlotCount).Where(o => o.active).All(o => o.lines.Count >= 1 && o.coins >= 20 && RoadsideStand.VisitorName(o).Length > 0));
         T.Check("A visitor stands at the stand per order", UnityEngine.Object.FindObjectsByType<CozyProp>(FindObjectsSortMode.None).Count(p => p.name.StartsWith("Stand visitor")) == st.ActiveCount);

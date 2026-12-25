@@ -114,6 +114,7 @@ public class FarmFields : MonoBehaviour
         var spot = GameObject.Find("FieldsSpot");
         GridCenter = spot != null ? spot.transform.position : start.position + fwd * 18f;
         GridRotation = Quaternion.LookRotation(fwd);
+        if (FarmPlan.On && spot == null) { GridCenter = FarmPlan.Pos("fields", GridCenter); GridRotation = FarmPlan.Rot("fields", GridRotation); }
         float off = (FarmFieldWidth + FarmFieldGap) * 0.5f;
         CreateField(1, "Field 1", Build.OnGround(GridCenter + GridRotation * new Vector3(-off, 0f, 0f)), GridRotation, FarmFieldWidth, FarmFieldDepth, "farm");
         CreateField(2, "Field 2", Build.OnGround(GridCenter + GridRotation * new Vector3(off, 0f, 0f)), GridRotation, FarmFieldWidth, FarmFieldDepth, "farm");
