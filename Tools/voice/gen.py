@@ -28,11 +28,14 @@ if a.engine in ('vox', 'fasee7'):
     kw = {}
     if a.engine == 'fasee7':
         from huggingface_hub import snapshot_download
+        from voxcpm.model.voxcpm2 import LoRAConfig
         kw['lora_weights_path'] = snapshot_download('Wittify/Fasee7-Najdi-Small', allow_patterns=['lora_*'])
+        kw['lora_config'] = LoRAConfig(**json.load(open(os.path.join(kw['lora_weights_path'], 'lora_config.json')))['lora_config'])
     model = VoxCPM.from_pretrained('openbmb/VoxCPM2', load_denoiser=False, optimize=False, device='cpu', **kw)
     sr = model.tts_model.sample_rate
     def say(j):
-        text = j['text']; g = dict(cfg_value=j.get('cfg', 2.0), inference_timesteps=a.steps, seed=j.get('seed', 42))
+        text = j['text']; g = dict(cfg_value=j.get('cfg', 2.0), inference_timesteps=a.steps)
+        seed(j.get('seed', 42))
         if j.get('design'): return model.generate(text='(' + j['design'] + ')' + text, **g)
         ref = os.path.join(a.refs, j['voice'] + '.wav')
         if j.get('ref_text'): return model.generate(text=text, prompt_wav_path=ref, prompt_text=j['ref_text'], reference_wav_path=ref, **g)
@@ -60,3 +63,4 @@ for j in jobs:
     sf.write(path, w, sr); dt = time.time() - t; spent += dt; heard += len(w) / sr
     print(f"{j['id']}  {len(w)/sr:.1f}s in {dt:.0f}s", flush=True)
 print(f'total {heard:.0f}s of speech in {spent:.0f}s = {spent/max(heard,.1):.1f}x')
+if jobs and not heard and not all(os.path.exists(os.path.join(a.out, j['id'] + '.wav')) for j in jobs): sys.exit('nothing was spoken')
