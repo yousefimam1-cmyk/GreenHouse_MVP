@@ -252,6 +252,7 @@ static class CraftTests
         var net = new TestBackend();
         NetSession.Register(net); net.mode = NetMode.Client;
         string sent = null; int w = CraftStore.Have("wood");
+        CraftNet.Send = null;   // MultiplayerManager sets it
         T.Check("Guest without the hook: refused, nothing changes", !CraftNet.Do("craft.sell", "basket", "1") && CraftStore.Have("basket") == 1);
         CraftNet.Send = (act, a) => { sent = act + ":" + string.Join(",", a); return true; };
         CraftStore.Add("wood", 10);

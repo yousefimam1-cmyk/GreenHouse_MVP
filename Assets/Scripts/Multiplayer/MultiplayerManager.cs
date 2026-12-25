@@ -111,6 +111,7 @@ public partial class MultiplayerManager : MonoBehaviour
         NetWorld.Register(new FarmSection());
         NetWorld.Register(new ParkedSection());
         NetWorld.Register(new SaveKeysSection("land", 2f, () => { if (WorldLand.Instance != null) WorldLand.Instance.Refresh(); }, "mazraa.world.land."));
+        NetWorld.Register(new SaveKeysSection("goals", 1f, () => { if (MissionManager.Instance != null) MissionManager.Instance.ReloadEarly(); }, "mazraa.missionEarly"));
         foreach (var id in CraftNet.Actions)
         {
             string a = id;
