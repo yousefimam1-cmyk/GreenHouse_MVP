@@ -103,6 +103,7 @@ namespace UnityEngine
     }
     public partial class Texture2D
     {
+        public static Texture2D normalTexture = new Texture2D(4, 4, TextureFormat.RGBA32, false);
         public void SetPixels32(Color32[] c) { }
         public int mipmapCount => 1; public bool isReadable => true; public TextureFormat format => TextureFormat.RGBA32; public void Apply(bool updateMipmaps) { }
         public void Apply(bool updateMipmaps, bool makeNoLongerReadable) { }
@@ -186,6 +187,7 @@ namespace UnityEngine
     public static class Graphics
     {
         public static int InstancedCalls, InstancesDrawn;
+        public static void Blit(Texture source, RenderTexture dest, Material mat, int pass) { }
         public static void RenderMeshInstanced<T>(in RenderParams rparams, Mesh mesh, int submeshIndex, T[] instanceData, int instanceCount = -1, int startInstance = 0) where T : struct   // real: unmanaged (mcs lacks it)
         {
             if (rparams.material == null) throw new ArgumentNullException("material");
@@ -195,6 +197,7 @@ namespace UnityEngine
             InstancedCalls++; InstancesDrawn += n;
         }
     }
+    namespace Rendering { public enum GraphicsDeviceType { Null = 4, Direct3D11 = 2 } }
     public struct Plane { public Vector3 normal; public float distance; }
     public static class GeometryUtility
     {

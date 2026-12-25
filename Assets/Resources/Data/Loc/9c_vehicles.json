@@ -147,6 +147,14 @@
   {
    "en": "Needs farm level {0}",
    "ar": "يحتاج مستوى مزرعة {0}"
+  },
+  {
+   "en": "Header down - drive slowly through ripe crop",
+   "ar": "نزلت المقدمة - امش ببطء داخل المحصول الناضج"
+  },
+  {
+   "en": "Header up",
+   "ar": "ارتفعت المقدمة"
   }
  ]
 }

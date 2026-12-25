@@ -645,6 +645,7 @@ namespace UnityEngine
     public enum MaterialGlobalIlluminationFlags { None }
     public partial class Material : Object
     {
+        public void SetVector(string n, Vector4 v) { }
         public Material(Shader s) { shader = s; } public Material(Material m) { shader = m != null ? m.shader : null; if (m != null) { mainTexture = m.mainTexture; renderQueue = m.renderQueue; enableInstancing = m.enableInstancing; color = m.color; foreach (var kv in m.texs) texs[kv.Key] = kv.Value; foreach (var kv in m.floats) floats[kv.Key] = kv.Value; foreach (var k in m.keywords) keywords.Add(k); } } public Shader shader;
         // floats / keywords are recorded (unset floats still read 1, as before) so material setup can be tested
         internal readonly System.Collections.Generic.Dictionary<string, float> floats = new System.Collections.Generic.Dictionary<string, float>();
@@ -930,7 +931,7 @@ namespace UnityEngine
     public class ContextMenu : Attribute { public ContextMenu(string s) { } }
     public class CreateAssetMenuAttribute : Attribute { public string menuName; }
     public class RequireComponent : Attribute { public RequireComponent(Type t) { } }
-    public enum RuntimeInitializeLoadType { AfterSceneLoad, SubsystemRegistration }
+    public enum RuntimeInitializeLoadType { BeforeSceneLoad = 1, AfterSceneLoad, SubsystemRegistration }
     public class RuntimeInitializeOnLoadMethodAttribute : Attribute { public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType t) { } }
 }
 namespace UnityEngine.Serialization { public class FormerlySerializedAsAttribute : System.Attribute { public FormerlySerializedAsAttribute(string s) { } } }

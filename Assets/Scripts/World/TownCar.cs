@@ -14,6 +14,7 @@ public class TownCar : MonoBehaviour
     public float Travelled { get; private set; }
     public bool Yielding { get; private set; }
     private int next;
+    private TrafficVehicle look;
     public static readonly List<TownCar> All = new List<TownCar>();
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => All.Clear();
@@ -26,10 +27,14 @@ public class TownCar : MonoBehaviour
         var go = new GameObject("Town car " + index);
         go.transform.SetParent(parent, false);
         // mixed town traffic from the model catalog (sedans, SUVs, vans); falls back to the pickup model
+        // our own cars for this map first (VehicleCatalogue), with turning wheels and lamps
+        var def = VehicleCatalogue.TrafficPick(Regions.CurrentId, index * 31 + 7);
+        TrafficVehicle own = def != null && !def.IsBike && VehicleModel.Exists(def) ? TrafficVehicle.Create(go.transform, def, TrafficVehicle.ColourOf(def, Regions.CurrentId, index * 31 + 7)) : null;
         string id = ModelCatalog.Variant("town_car", index) ?? "Truck";
         var e = ModelCatalog.Find(id);
-        if (Build.TryModel(id, go.transform, e != null && e.fit > 0f ? e.fit : 4.5f, 0f) == null) { Destroy(go); return null; }
+        if (own == null && Build.TryModel(id, go.transform, e != null && e.fit > 0f ? e.fit : 4.5f, 0f) == null) { Destroy(go); return null; }
         var car = go.AddComponent<TownCar>();
+        car.look = own;
         car.loop.AddRange(pts);
         car.cruise = speed;
         // start part-way round the loop
@@ -85,6 +90,7 @@ public class TownCar : MonoBehaviour
         Speed = Mathf.MoveTowards(Speed, want, (Yielding ? 9f : 3f) * dt);
         if (dist < 0.6f) { next = (next + 1) % loop.Count; return; }
         Vector3 dir = to / dist;
+        if (look != null) look.Drive(Speed, Mathf.Clamp(Vector3.SignedAngle(transform.forward, dir, Vector3.up), -32f, 32f), Yielding, 0, dt);
         transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(dir), 70f * dt);
         float step = Mathf.Min(Speed * dt, dist);
         Vector3 fwd = transform.forward; fwd.y = 0f;

@@ -93,7 +93,7 @@ public partial class Tractor : Vehicle
 
     protected override void OnDestroy() { base.OnDestroy(); if (Instance == this) Instance = null; }
 
-    public void RegisterVisual(Implement i, GameObject go) { visuals[i] = go; PlaceVisual(i, go); if (i == Implement.Harvester) FarmTools.EnsureVisuals(this); }   // FarmCore: + the other implements' models
+    public void RegisterVisual(Implement i, GameObject go) { ImplementModel.TryDress(i, go); visuals[i] = go; PlaceVisual(i, go); if (i == Implement.Harvester) FarmTools.EnsureVisuals(this); }   // FarmCore: + the other implements' models
 
     /// <summary>The implement's model (parented to the hitch while attached, standing in the yard while parked).</summary>
     public GameObject Visual(Implement i) => visuals.TryGetValue(i, out var go) ? go : null;

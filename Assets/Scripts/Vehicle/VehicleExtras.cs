@@ -69,7 +69,10 @@ public abstract partial class Vehicle
         steeringWheel = m != null ? m.steeringWheel : null;
         if (steeringWheel != null) steeringBase = steeringWheel.localRotation;
         doorBase = null;
+        if (m != null && m.root != null) OnLook();
     }
+    /// <summary>The model is there: find moving parts of special vehicles.</summary>
+    protected virtual void OnLook() { }
 
     // ---------------------------------------------------------------- controls
     private static bool PadShoulder

@@ -13,6 +13,7 @@ static class WorldTests
 
     public static void Run()
     {
+        TownCar.All.Clear();   // cars of the worlds of earlier sections: nothing switches them off here, and they would hold up the new ones
         Console.WriteLine("Open world: terrain, roads, places, selling, land, map, fast travel");
         Program.BuildWorld();
         FakeEngine.Run(3f);
@@ -260,7 +261,8 @@ static class WorldTests
             T.Set(WorldClock.Instance, "<DayProgress>k__BackingField", 0.075f); FakeEngine.Run(1f);   // 07:48: everybody is on the way to work
             float walked0 = tn.walkers.Sum(x => x.Travelled), drove0 = tn.cars.Sum(x => x.Travelled);
             FakeEngine.Run(6f);
-            T.Check("Town: pedestrians walk and cars drive", tn.walkers.Sum(x => x.Travelled) > walked0 + 5f && tn.cars.Sum(x => x.Travelled) > drove0 + 10f);
+            T.Check("Town: pedestrians walk and cars drive", tn.walkers.Sum(x => x.Travelled) > walked0 + 5f && tn.cars.Sum(x => x.Travelled) > drove0 + 10f,
+                "walked " + (tn.walkers.Sum(x => x.Travelled) - walked0) + " drove " + (tn.cars.Sum(x => x.Travelled) - drove0) + " cars yielding " + tn.cars.Count(x => x.Yielding) + "/" + tn.cars.Count);
             var car = tn.cars[0];
             player0.position = car.transform.position + car.transform.forward * 4f;
             T.Check("Town: a car stops for the player in front of it", car.Blocked());
