@@ -246,9 +246,12 @@ public class MenuList
 
     private static bool TwoLines(MenuRow r) => r.label != null && r.label().Contains("\n");
 
+    /// <summary>Height of a word of the big menu; on a phone just a finger, so the whole menu fits.</summary>
+    public static float EntryH(bool two) => TouchInput.Available ? TouchUi.RowHeight(two ? 60f : 44f) : two ? 96f : 68f;
+
     private float HeightOf(MenuRow r)
     {
-        if (Entries) return TouchUi.RowHeight(TwoLines(r) ? 96f : 68f);
+        if (Entries) return EntryH(TwoLines(r));
         return TouchUi.RowHeight(r.height > 0f ? r.height : r.item != null ? 120f : TwoLines(r) ? 88f : UiTheme.RowH);
     }
 
@@ -323,6 +326,7 @@ public class MenuList
         {   // as many as the frame has room for
             float used = 0f; most = 0;
             for (int i = 0; i < rows.Count; i++) { if (rows[i].back) continue; float rh = rows[i].rt != null ? rows[i].rt.GetComponent<LayoutElement>().minHeight + Gap : UiTheme.RowH; if (used + rh > frameH + Gap && most > 0) break; used += rh; most++; }
+            if (MostRows < MaxVisible) most = Mathf.Min(most, MostRows);
             if (Cards) most = rows.Count;
         }
         int real = 0; foreach (var r in rows) if (!(framed && r.back)) real++;
@@ -339,10 +343,10 @@ public class MenuList
             string lbl = r.label != null ? r.label() : "";
             r.text.text = ink ? lbl.Replace("<color=#FFFFFFAA>", "<color=#000000>") : lbl.Replace("<color=#FFFFFFAA>", "<color=" + (on ? UiTheme.DimHex : UiTheme.MutedHex) + ">");
             r.text.color = ink ? Color.black : !on ? UiTheme.TextMuted : Entries && !sel ? UiTheme.TextDim : UiTheme.Text;
-            r.text.fontSizeMax = Entries ? UiTheme.Entry : Cards ? UiTheme.Heading : UiTheme.Lead; r.text.fontSize = r.text.fontSizeMax;
+            r.text.fontSizeMax = Entries ? (TouchInput.Available ? UiTheme.Heading : UiTheme.Entry) : Cards ? UiTheme.Heading : UiTheme.Lead; r.text.fontSize = r.text.fontSizeMax;
             r.text.fontStyle = framed ? FontStyles.Bold : FontStyles.Normal;
             if (Entries) { UiKit.Plate(r.bg, hc ? (sel ? MenuKit.RowSelectedHighContrast : MenuKit.RowHighContrast) : UiTheme.None); EntryFocus(r, sel && !hc, rtl); }
-            else if (Cards) UiKit.Plate(r.bg, hc ? (sel ? MenuKit.RowSelectedHighContrast : MenuKit.RowHighContrast) : sel ? UiTheme.Raised : UiTheme.Row);
+            else if (Cards) { EntryFocus(r, false, rtl); UiKit.Plate(r.bg, hc ? (sel ? MenuKit.RowSelectedHighContrast : MenuKit.RowHighContrast) : sel ? UiTheme.Raised : UiTheme.Row); }
             else MenuKit.RowStyle(r.bg, sel, hc);
             if (r.ring != null && r.ring.gameObject.activeSelf != (Cards && sel)) r.ring.gameObject.SetActive(Cards && sel);
             if (r.valueText != null) r.valueText.color = ink ? Color.black : !on ? UiTheme.TextMuted : r.adjust != null || sel ? UiTheme.Text : UiTheme.TextDim;

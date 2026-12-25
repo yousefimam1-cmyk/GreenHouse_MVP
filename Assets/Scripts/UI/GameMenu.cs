@@ -148,9 +148,9 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
         else if (mode == Mode.Pause && (page == PageId.Achievements || page == PageId.Campaign)) { tab = MenuFrame.Tab.Book; FarmInfoScreen.BookSubs(subNames, subClicks); lit = page == PageId.Achievements ? 3 : 4; name = UiText.T("Farm book"); }
         else if (Front == FrontScreen.NewFarm) lit = WizardSteps();
         frame.Layout(tab, name, list.FooterText, subNames, lit, subClicks, mode == Mode.Pause);
-        var d = Beside(); float w = frame.Width, h = frame.Height; bool beside = d != null && w >= 1150f;
+        var d = CardPage ? null : Beside(); float w = frame.Width, h = frame.Height; bool beside = d != null && w >= 1150f;
         var style = CardPage ? MenuStyle.Cards : mode == Mode.Pause && page == PageId.Root ? MenuStyle.Entries : MenuStyle.Rows;
-        int cols = 1; if (style == MenuStyle.Cards) { foreach (var r in list.Rows) if (!r.back) cols++; cols = Mathf.Clamp(cols - 1, 1, TouchInput.Available || w < 1150f ? 3 : 4); }
+        int cols = 1; if (style == MenuStyle.Cards) { foreach (var r in list.Rows) if (!r.back) cols++; cols = Mathf.Clamp(cols - 1, 1, page != PageId.Root && (TouchInput.Available || w < 1150f) ? 3 : 4); }
         float lw = style == MenuStyle.Cards ? Mathf.Min(w, cols * 560f + (cols - 1) * UiTheme.S5) : beside ? Mathf.Round(w * (page == PageId.Root ? 0.38f : 0.52f)) : Mathf.Min(w, 1240f);
         if (beside) side.Show(d, lw + UiTheme.S8, w - lw - UiTheme.S8, h, w, 0f, Loc.IsArabic); else side.Hide();
         if (list.SetFrame(true, lw, h, style, cols)) list.Refresh();   // cards or lines, for this screen
@@ -162,7 +162,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
 
     private void LayoutColumn()
     {
-        float h = 0f; foreach (var r in list.Rows) h += TouchUi.RowHeight(r.label().Contains("\n") ? 96f : 68f) + 4f;
+        float h = 0f; foreach (var r in list.Rows) h += MenuList.EntryH(r.label().Contains("\n")) + 4f;
         float x = ColumnOnRight ? 1f : 0f; h = Mathf.Min(h, MenuFrame.ScreenUnits().y - 40f);
         MenuFrame.Box(column, new Vector2(x, 0.5f), new Vector2(x, 0.5f), new Vector2(x, 0.5f), new Vector2(ColumnOnRight ? -UiTheme.PageSide : UiTheme.PageSide, -60f), new Vector2(ColumnW, h));
         TouchUi.MenuPanel(column);
@@ -170,7 +170,8 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
     }
 
     /// <summary>Pages where every choice is a picture card.</summary>
-    private bool CardPage => page == PageId.Map || page == PageId.GameModePick || page == PageId.Start || page == PageId.ChallengePick || page == PageId.FarmActions;
+    private bool CardPage => page == PageId.Map || page == PageId.GameModePick || page == PageId.Start || page == PageId.ChallengePick || page == PageId.FarmActions
+        || (TouchInput.Available && mode == Mode.Pause && page == PageId.Root);   // on a phone the words do not fit under each other
 
     // the bar at the bottom, clicked
     private void KeyClicked(string key)
@@ -532,7 +533,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
     private List<MenuRow> AchievementRows()
     {
         var rows = new List<MenuRow>();
-        foreach (var a in AchievementManager.All) { var def = a; rows.Add(new MenuRow { label = () => AchievementManager.Line(def), value = () => AchievementManager.State(def), confirm = () => { } }); }
+        foreach (var a in AchievementManager.All) { var def = a; rows.Add(new MenuRow { label = () => UiText.T(def.title), value = () => AchievementManager.State(def), confirm = () => { } }); }
         rows.Add(MenuRow.BackRow(Back));
         return rows;
     }

@@ -607,7 +607,7 @@ public class ShopUI : MonoBehaviour
         Loc.ApplyFont(buyLabel); Loc.ApplyFont(undoLabel); Loc.ApplyFont(otherLabel);
         buyLabel.text = price < 0 ? Loc.T("Fully upgraded") : !affordable ? Loc.T("Not enough money")
             : Time.unscaledTime <= armedUntil ? UiText.T("Sure?")
-            : Glyphs.Apply(UiText.T(price == 0 ? "[Enter] Choose" : lease ? "[Enter] Lease" : price >= HoldPrice && !TouchInput.Active ? "Hold [Enter] to buy" : "[Enter] Buy"));
+            : price >= HoldPrice && !lease && !TouchInput.Active ? Glyphs.Apply(UiText.T("Hold [Enter] to buy")) : UiText.T(price == 0 ? "[Enter] Choose" : lease ? "[Enter] Lease" : "[Enter] Buy").Replace("[Enter]", "").Trim();   // the key itself stands in the bar below
         var bg = buyBar.GetComponent<Image>();
         MenuKit.ButtonStyle(bg, buyLabel, true, affordable);
         var o = Detailed ? OtherOffer(id) : null;
@@ -626,7 +626,7 @@ public class ShopUI : MonoBehaviour
         bool rtl = Loc.IsArabic, phone = TouchInput.Available;
         if (!Choosing) cat = Mathf.Max(0, cats.IndexOf(CurrentCategory));
         int inCat = 0, at = 0; for (int i = 0; i < pages.Count; i++) if (pages[i].category == CurrentCategory) { if (i == page) at = inCat; inCat++; }
-        string keys = GameMenu.KeyLine(Detailed ? null : "[Enter] Choose", Choosing ? null : GameInput.UsingGamepad ? "[LB] [RB] Page" : "[PgUp] [PgDn] Page", Detailed || (!Choosing && cameFromCategories) ? "[Esc] Back" : "[Esc] Close");
+        string keys = GameMenu.KeyLine(Detailed ? "[Enter] Buy" : "[Enter] Choose", Choosing ? null : GameInput.UsingGamepad ? "[LB] [RB] Page" : "[PgUp] [PgDn] Page", Detailed || (!Choosing && cameFromCategories) ? "[Esc] Back" : "[Esc] Close");
         var names = new List<string>(); var clicks = new List<System.Action>(); int lit = -1;
         for (int g = 0; g < Groups.Length; g++) { var l = InGroup(g); if (l.Count == 0) continue; if (g == Group) lit = names.Count; int first = l[0]; names.Add(UiText.T(Groups[g])); clicks.Add(() => { cat = first; page = Mathf.Max(0, pages.FindIndex(x => x.category == cats[first])); Choosing = cameFromCategories = true; Detailed = false; selectedRow = 0; Refresh(); }); }
         frame.Layout(MenuFrame.Tab.Settings, Loc.T("Farm Shop"), keys, names, lit, clicks);

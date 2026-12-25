@@ -284,7 +284,7 @@ public class WorldMap : MonoBehaviour
             string name = known ? Loc.Pick(Loc.Raw(p.nameEn) , p.nameAr): Loc.Raw("Unknown place");
             string state;
             if (land) state = WorldLand.Instance != null && WorldLand.Instance.Owned(p.parcel) ? Loc.Raw("owned") : Loc.Raw("for sale") + " " + p.parcel.price.ToString("N0");
-            else state = seen ? Loc.Raw("fast travel") + " " + Fee(p, anchor != null ? anchor.position : p.arrival).ToString("N0") : Loc.Raw("not visited");
+            else state = seen ? Loc.Raw("fast travel") + " " + Fee(p, anchor != null ? anchor.position : p.arrival).ToString("N0") : "";   // the grey name says it
             cardsNow.Add(new RowCard
             {
                 icon = WaypointPoi == p ? "pin" : PoiIcon(p.kind), title = Loc.Display(ShopUI.CardName(name)), sub = Loc.Display(state), dim = !seen && !land,
