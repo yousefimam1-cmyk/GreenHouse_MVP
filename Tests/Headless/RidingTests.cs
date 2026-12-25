@@ -77,7 +77,7 @@ public static class RidingTests
             foreach (string who in new[] { "thobe", "galabeya", "suit", "abaya", "bisht", "boy" })
             {
                 var holder = new GameObject("Rider " + who); var pg = new GameObject("Body"); pg.transform.SetParent(holder.transform, false); var p = pg.AddComponent<PersonBody>(); p.Wear(Dress(who)); holder.transform.position = new Vector3(-0.9f, 0f, 0f);
-                rig.Seat(p, true); float legs = 0f, cloth = 0f, hand = 0f, knee = 0f, trot = 0.95f * Mathf.Sqrt(9.81f * b.body.Pose.LegLength); string where = "";
+                rig.Seat(p, true); float legs = 0f, cloth = 0f, hand = 0f, knee = 0f, trot = 0.95f * Mathf.Sqrt(9.81f * b.body.Pose.LegLength); string where = "", hang = "";
                 foreach (float speed in new[] { 0f, b.body.Species.walk, trot, b.body.Species.run })
                 {
                     var q = b.body.Pose; q.Speed = speed; q.LookYaw = speed == 0f ? 25f : 0f; q.Turn = speed == b.body.Species.walk ? 60f : 0f; for (int i = 0; i < 90; i++) { q.Tick(1f / 60f); rig.Tick(1f / 60f); }
@@ -88,7 +88,7 @@ public static class RidingTests
                         for (int i = 0; i < pv.Length; i += dump != null ? 5 : 3)
                         {
                             var w = bw[i]; float leg = 0f; foreach (var kv in new[] { (w.boneIndex0, w.weight0), (w.boneIndex1, w.weight1), (w.boneIndex2, w.weight2), (w.boneIndex3, w.weight3) }) if (kv.Item1 >= 18 && kv.Item1 < 26) leg += kv.Item2;
-                            if (pv[i].y > rig.World(rig.At(0)).y + 0.05f) continue; float d = Depth(pv[i], av, b); if (leg > 0.5f) { if (d > legs) { legs = d; where = "vertex " + i + " bone " + w.boneIndex0 + " at " + speed.ToString("F1"); } } else cloth = Mathf.Max(cloth, d);
+                            if (pv[i].y > rig.World(rig.At(0)).y + 0.05f) continue; float d = Depth(pv[i], av, b); if (leg > 0.5f) { if (d > legs) { legs = d; where = "vertex " + i + " bone " + w.boneIndex0 + " at " + speed.ToString("F1"); } } else if (d > cloth) { cloth = d; hang = " at " + rig.Rest(pv[i]) + " speed " + speed.ToString("F1") + " weights " + w.boneIndex0 + " " + w.weight0.ToString("F2"); }
                         }
                         for (int s = 0; s < 2; s++)
                         {   // the closed hand itself: middle of the skinned finger and hand points
@@ -100,8 +100,9 @@ public static class RidingTests
                     }
                 }
                 T.Check("Riding: " + who + " on the " + id + ": legs beside the body, never in it (2 cm)", legs < 0.02f, (legs * 100f).ToString("F1") + " cm " + where);
-                T.Check("Riding: " + who + " on the " + id + ": robe lies over the back (3 cm)", cloth < 0.03f, (cloth * 100f).ToString("F1") + " cm");
+                T.Check("Riding: " + who + " on the " + id + ": robe lies over the back (3 cm)", cloth < 0.03f, (cloth * 100f).ToString("F1") + " cm" + hang);
                 T.Check("Riding: " + who + " on the " + id + ": both fists hold a rein (3 cm), knees bent", hand < 0.03f && knee > 25f && knee < 125f, (hand * 100f).ToString("F1") + " cm, knee " + knee.ToString("F0"));
+                if (dump != null) Console.WriteLine("    hip " + rig.At(22) + " knee " + rig.At(23) + " ankle " + rig.At(24) + " room " + rig.Room.ToString("F3"));
                 rig.Let(); T.Check("Riding: " + who + " gets the walking clothes back", ReferenceEquals(p.Skin(0).sharedMesh, People.Meshes(p.Look).lods[0]) && p.transform.localPosition.magnitude < 0.001f);
                 if (who == "thobe")
                 {   // on and off without a jump

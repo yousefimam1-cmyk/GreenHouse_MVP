@@ -43,7 +43,11 @@ public class RideCloth
                 float off = name == "bisht" ? 0.026f : bisht ? 0.006f : 0.010f; var moved = new bool[count]; var seat = new Vector3[count];
                 for (int i = 0; i < count; i++)
                 {
-                    var w = bw[at + i]; float skirt = Skirt(w); Vector3 q = v[at + i]; if (skirt <= 0.02f) { seat[i] = Skinned(rig, w, q, k); continue; }
+                    var w = bw[at + i]; float skirt = Skirt(w); Vector3 q = v[at + i]; if (skirt <= 0.02f)
+                    {   // the seat of the robe under the waist: out of the saddle
+                        Vector3 g = seat[i] = Skinned(rig, w, q, k); if (q.y < waist) { Vector3 c = rig.Shape.PushOut(g, 0.004f); if ((c - g).sqrMagnitude > 1e-6f) { seat[i] = c; pos[at + i] = Unskin(rig, w, c, k); } }
+                        continue;
+                    }
                     float t = Mathf.Clamp01((waist - q.y) / (waist - hem)), angle = Mathf.Atan2(q.x - joints[0].x, q.z - joints[0].z) * Mathf.Rad2Deg; bool right = angle >= 0f; angle = Mathf.Abs(angle);
                     float leg; Vector3 a = Drape(rig, angle, t, right ? 1f : -1f, k, off, out leg); float mix = Mathf.Clamp01(skirt * 1.6f) * Mathf.Clamp01(t / 0.10f); Vector3 stay = Skinned(rig, Body(w), q, k); a = Vector3.Lerp(stay, a, mix * mix * (3f - 2f * mix));
                     a = Clear(rig, a, k, off); var b = Tie(leg, t, right); seat[i] = a; moved[i] = true; bones[at + i] = b; pos[at + i] = Unskin(rig, b, a, k);

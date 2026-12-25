@@ -486,7 +486,8 @@ namespace UnityEngine
             fwd = fwd.normalized; if (fwd.sqrMagnitude < 1e-8f) return identity;
             float yaw = (float)(Math.Atan2(fwd.x, fwd.z) * 180 / Math.PI);
             float pitch = (float)(-Math.Asin(Mathf.Clamp(fwd.y, -1, 1)) * 180 / Math.PI);
-            return Euler(pitch, yaw, 0);
+            var q = Euler(pitch, yaw, 0); if (up.x == 0f && up.z == 0f && up.y > 0f) return q;
+            var l = Inverse(q) * up; return Mathf.Abs(l.x) + Mathf.Abs(l.y) < 1e-6f ? q : q * AngleAxis((float)(-Math.Atan2(l.x, l.y) * 180 / Math.PI), Vector3.forward);
         }
         public static Quaternion Slerp(Quaternion a, Quaternion b, float t)
         {
