@@ -90,7 +90,7 @@ public partial class SladePlaytest
         // reservoir
         if (FishingManager.Instance != null && FishingManager.Instance.Pond != null) { Vector3 pond = FishingManager.Instance.Pond.position; yield return FxLook(pond + new Vector3(9f, 0f, 3f), pond, "reservoir"); }
         // the camp in the red dunes
-        var ow = OpenWorld.Instance; if (ow != null && ow.Places.TryGetValue("red_dunes", out var camp)) { c.ApplyRemote(c.Day, 0.53f, Weather.Sunny); Vector3 f = camp.TransformPoint(WorldPlaces.CampFireSpot); yield return FxLook(f + camp.forward * 5f + camp.right * 2f, f + Vector3.up * 0.7f, "camp_red_dunes", 5f); }
+        var ow = OpenWorld.Instance; Transform camp = null; if (ow != null) ow.Places.TryGetValue("red_dunes", out camp); if (camp != null) { c.ApplyRemote(c.Day, 0.53f, Weather.Sunny); Vector3 f = camp.TransformPoint(WorldPlaces.CampFireSpot); yield return FxLook(f + camp.forward * 5f + camp.right * 2f, f + Vector3.up * 0.7f, "camp_red_dunes", 5f); }
     }
 
     private IEnumerator FxDeltaBody()
