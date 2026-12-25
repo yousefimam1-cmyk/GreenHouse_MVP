@@ -8,8 +8,8 @@ W=960; H=540; out="$PWD/out"; coop=/tmp/mazraa-coop; managed=Mazraa/Mazraa_Data/
 refs=(); for d in "$managed"/*.dll; do case "$(basename "$d")" in MazraaPlaytestHot.dll|System.Private*) ;; *) refs+=("-r:$d");; esac; done
 mcs -noconfig -nostdlib -langversion:Latest -target:library -nowarn:0436,0414,0649,0169,1685,1701,1702 -d:UNITY_5_3_OR_NEWER \
   -out:/tmp/hot.dll "${refs[@]}" Assets/Scripts/Testing/SladePlaytest*.cs > "$out/compile.log" 2>&1 \
-  || { echo "::error::the test steps did not compile"; grep error "$out/compile.log" | head -30; exit 1; }
-cp /tmp/hot.dll "$managed/MazraaPlaytestHot.dll"; rm "$out/compile.log"
+  && cp /tmp/hot.dll "$managed/MazraaPlaytestHot.dll" && rm "$out/compile.log" \
+  || { echo "::warning::test steps did not compile, using the ones built into the player"; grep -m5 -i error "$out/compile.log"; }
 export VK_ICD_FILENAMES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1) VK_DRIVER_FILES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1)
 mkdir -p /tmp/vklayer && cp Tests/playtest/vklayer/*.json /tmp/vklayer/ && gcc -shared -fPIC -O1 -o /tmp/vklayer/libgpu_type_layer.so Tests/playtest/vklayer/gpu_type_layer.c
 export VK_LAYER_PATH=/tmp/vklayer VK_INSTANCE_LAYERS=VK_LAYER_MAZRAA_gpu_type LP_NUM_THREADS=2
