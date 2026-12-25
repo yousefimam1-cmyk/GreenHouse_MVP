@@ -17,3 +17,7 @@ for reg in ('najd','nile_delta'):
     subprocess.call(['convert',O+reg+'_map.ppm','-quality','88',O+f'img/{reg}_map.jpg'])
     imgs=sorted(f for f in os.listdir(O+'img') if f.startswith(reg) and f.endswith(('_a.jpg','_b.jpg')))
     for s in range(0,len(imgs),12): subprocess.call(['montage']+[O+'img/'+a for a in imgs[s:s+12]]+['-tile','3x','-geometry','640x360+3+3','-label','%t','-quality','82',O+f'img/sheet_{reg}_{s//12}.jpg'])
+# close-ups of road junctions: the raw geometry goes along with the pictures
+import glob,gzip,shutil
+for m in glob.glob(O+'*_junction*.mesh'):
+    with open(m,'rb') as a, gzip.open(O+'img/'+os.path.basename(m)+'.gz','wb') as b: shutil.copyfileobj(a,b)

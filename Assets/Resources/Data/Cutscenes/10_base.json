@@ -3,7 +3,7 @@
   {
    "id": "arrival", "trigger": "newGame", "region": "najd", "once": true, "pauseWorld": false, "letterbox": true,
    "shots": [
-    {"anchor": "farm", "from": {"x": -46, "y": 24, "z": -52}, "to": {"x": -30, "y": 15, "z": -34}, "look": {"x": 0, "y": 2, "z": 0},
+    {"anchor": "yard", "from": {"x": 16, "y": 13, "z": 38}, "to": {"x": 5, "y": 5, "z": 25}, "look": {"x": -3, "y": 2, "z": -3},
      "duration": 6, "fovFrom": 46, "fovTo": 42, "ease": "out", "cut": "fade",
      "en": "Your grandfather's farm is yours now", "ar": "مزرعة جدك صارت لك"},
     {"anchor": "well", "from": {"x": 5, "y": 1.6, "z": -6}, "to": {"x": 2.5, "y": 2.2, "z": -4}, "look": {"x": 0, "y": 1.2, "z": 0},

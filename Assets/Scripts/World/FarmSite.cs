@@ -61,6 +61,7 @@ public class FarmSite : MonoBehaviour
             var g = GameObject.Find(kv.Key); if (g == null || g.transform.parent != null || !done.Add(g.GetInstanceID())) continue;
             var s = FarmPlan.Get(kv.Value); Vector3 old = g.transform.position; float lift = old.y - global::Build.GroundY(old); if (lift < -3f || lift > 3f) lift = 0f;
             g.transform.SetPositionAndRotation(global::Build.OnGround(new Vector3(s.x, 0f, s.z), lift), Quaternion.Euler(0f, s.yaw, 0f)); Settled++;
+            if (kv.Key == "Date Palms" || kv.Key == "Apiary") RealTrees(g.transform);
         }
         int b = 0;
         foreach (var t in FindObjectsByType<Transform>(FindObjectsSortMode.None))
@@ -69,6 +70,20 @@ public class FarmSite : MonoBehaviour
             if (b < 4) { var s = FarmPlan.Get("bb" + b); t.SetPositionAndRotation(global::Build.OnGround(new Vector3(s.x, 0f, s.z)), Quaternion.Euler(0f, s.x < 0f ? 267f : 87f, 0f)); Settled++; }
             b++;
         }
+    }
+
+    // The prototype's stand-in trees (posts with green slabs, a ball on a stick) give way to the real palm and sidr.
+    private void RealTrees(Transform t)
+    {
+        var rnd = new System.Random(7); var spots = new List<Vector3>(); bool sidr = false;
+        foreach (var r in t.GetComponentsInChildren<Renderer>(true))
+        {
+            Transform x = r.transform; bool palm = false, crown = false;
+            for (var p = x; p != null && p != t; p = p.parent) { if (p.name == "Palm") { palm = true; if (!spots.Contains(p.position)) spots.Add(p.position); } if (p.name.StartsWith("Sidr")) crown = true; }
+            if (palm) r.enabled = false;
+            if (crown) { r.enabled = false; if (!sidr) { sidr = true; var at = x.position; at.y = global::Build.GroundY(at); try { DesertProps.Sidr(t, at, rnd); } catch (System.Exception) { r.enabled = true; } } }
+        }
+        foreach (var p in spots) { try { DesertProps.DatePalm(t, global::Build.OnGround(p), rnd); } catch (System.Exception) { } }
     }
 
     // ------------------------------------------------------------------ building
@@ -87,7 +102,7 @@ public class FarmSite : MonoBehaviour
             case "gravel": return delta ? WorldPlaces.Dye(LookMat.Gravel, 0.55f, 0.5f, 0.44f) : WorldPlaces.Dye(LookMat.Gravel, 0.7f, 0.58f, 0.44f);
             case "stone": return WorldPlaces.Stone;
             case "asphalt": return WorldPlaces.Asphalt;
-            case "dirt": return delta ? WorldPlaces.Dye(LookMat.Soil, 0.36f, 0.29f, 0.22f) : WorldPlaces.Dye(LookMat.Soil, 0.6f, 0.44f, 0.3f);
+            case "dirt": return delta ? WorldPlaces.Dye(LookMat.Soil, 0.36f, 0.29f, 0.22f) : WorldPlaces.Dye(LookMat.Gravel, 0.72f, 0.56f, 0.4f);   // trodden sand, not grey
             default: return delta ? WorldPlaces.Dye(LookMat.Soil, 0.42f, 0.35f, 0.27f) : WorldPlaces.Dye(LookMat.Soil, 0.66f, 0.5f, 0.36f);
         }
     }

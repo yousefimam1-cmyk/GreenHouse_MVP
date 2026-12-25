@@ -261,8 +261,9 @@ public static class TabletCards
     {
         var eco = EconomyManager.Instance; var pen = AnimalPen.Instance;
         if (eco == null) return;
-        foreach (var a in eco.Data.animals)
+        for (int i = 0; i < MenuPages.AnimalRows(); i++)
         {
+            var a = eco.Data.animals[i];
             float waiting = 0f; if (pen != null && pen.Waiting != null) pen.Waiting.TryGetValue(a.id, out waiting);
             var g = eco.Good(a.product);
             list.Add(new RowCard

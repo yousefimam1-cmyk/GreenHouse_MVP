@@ -381,8 +381,8 @@
    "h": 0.83,
    "texture": "sack_seeds",
    "nameEn": "Madarik wheat seed, 25 kg",
-   "nameSa": "بذور قمح مدارك ٢٥ كيلو",
-   "nameEg": "تقاوي قمح مدارك ٢٥ كيلو"
+   "nameSa": "بذور قمح مدارك 25 كيلو",
+   "nameEg": "تقاوي قمح مدارك 25 كيلو"
   },
   {
    "id": "fertiliser.sack",
@@ -392,8 +392,8 @@
    "h": 0.83,
    "texture": "sack_fertiliser",
    "nameEn": "Madarik fertiliser, 50 kg",
-   "nameSa": "سماد مدارك ٥٠ كيلو",
-   "nameEg": "سماد مدارك ٥٠ كيلو"
+   "nameSa": "سماد مدارك 50 كيلو",
+   "nameEg": "سماد مدارك 50 كيلو"
   },
   {
    "id": "feed.shop",
@@ -414,8 +414,8 @@
    "h": 0.83,
    "texture": "sack_feed",
    "nameEn": "Madarik animal feed, 40 kg",
-   "nameSa": "علف مدارك ٤٠ كيلو",
-   "nameEg": "علف مدارك ٤٠ كيلو"
+   "nameSa": "علف مدارك 40 كيلو",
+   "nameEg": "علف مدارك 40 كيلو"
   },
   {
    "id": "dairy.sign",
@@ -502,8 +502,8 @@
    "h": 0.83,
    "texture": "sack_cement",
    "nameEn": "Madarik cement, 50 kg",
-   "nameSa": "أسمنت مدارك ٥٠ كيلو",
-   "nameEg": "أسمنت مدارك ٥٠ كيلو"
+   "nameSa": "أسمنت مدارك 50 كيلو",
+   "nameEg": "أسمنت مدارك 50 كيلو"
   },
   {
    "id": "water.board",

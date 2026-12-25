@@ -49,7 +49,8 @@ public static class Prices
     /// <summary>One square metre of field stands for so many real ones: seed, fertiliser, water, harvest and pay all count them.</summary>
     public static float LandScale => Mathf.Max(1f, File.landScale);
 
-    public static MoneyDef Money { get { string id = Regions.CurrentId; foreach (var m in File.money) if (m.id == id) return m; return File.money[0]; } }
+    public static MoneyDef Money => MoneyOf(Regions.CurrentId);
+    public static MoneyDef MoneyOf(string id) { foreach (var m in File.money) if (m.id == id) return m; return File.money[0]; }
 
     public static Row Find(string id) { var f = File; return f != null && id != null && byId.TryGetValue(id, out var r) ? r : null; }
     /// <summary>[price, lowest, highest] of a row on a map; empty = not sold there.</summary>
@@ -85,7 +86,7 @@ public static class Prices
     public static string Name(string id, bool arabic, string own)
     {
         var r = Find(id);
-        string n = r == null ? null : IsDelta ? (arabic ? r.deltaAr : r.deltaEn) : (arabic ? r.najdAr : r.najdEn);
+        string n = r == null ? null : IsDelta ? (arabic ? Loc.Of(r.deltaAr) : r.deltaEn) : (arabic ? Loc.Of(r.najdAr) : r.najdEn);
         return string.IsNullOrEmpty(n) ? own : n;
     }
 

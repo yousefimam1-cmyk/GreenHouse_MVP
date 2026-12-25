@@ -83,10 +83,11 @@ static class RealismTests
             T.Check(map + ": no sea fish in the pond", !fish.Contains("hamour") && !fish.Contains("najil") && fish.Count >= 3, List(fish));
         }
         T.Check("Shop names: Ardi goat in Najd, Baladi goat in the Delta", Prices.Name("animal.goat", false, "") == "Baladi goat" && eco.Animal("goat").nameEn == "Baladi goat");
+        T.Check("New farm: start money is that of the chosen map", Career.StartMoney(Career.Start.NewFarmer, "nile_delta") > Career.StartMoney(Career.Start.NewFarmer, "najd") * 5);
         // old saves
         var old = new Dictionary<string, string> { { "mazraa.region", "nile_delta" }, { "mazraa.money", "10000" }, { "mazraa.store.wheat", "50" }, { "mazraa.contracts", "x" } };
         var st = new Store(old); int ver = SaveMigrations.Apply(2, SaveData.SchemaVersion, st);
-        T.Check("Old save of the Delta: cash and grain converted once", ver == 3 && old["mazraa.money"] == "200000" && old["mazraa.store.wheat"] == "500" && !old.ContainsKey("mazraa.contracts"), old["mazraa.money"] + " " + old["mazraa.store.wheat"]);
+        T.Check("Old save of the Delta: cash and grain converted once", ver == 3 && old["mazraa.money"] == (10000 * (int)Prices.File.money.First(m => m.id == "nile_delta").reward).ToString() && old["mazraa.store.wheat"] == "500" && !old.ContainsKey("mazraa.contracts"), old["mazraa.money"] + " " + old["mazraa.store.wheat"]);
         Regions.Select(before); Dlc.UnlockAllInDevBuilds = unlock;
         T.Check("Back on the first map: its own prices again", eco.Good("wheat").price == Prices.On(Prices.Find("good.wheat"), Delta)[0]);
     }

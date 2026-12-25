@@ -92,3 +92,10 @@ Not used (looked worse in a 3x3 tile test than today's): lime_wash for Plaster (
 Camel, Najdi sheep, Ardi goat, cow, buffalo, donkey, horse, saluki, cat, desert fox, gerbil, dhab lizard, hen, pigeon, hoopoe, egret, eagle / falcon and tilapia
 are sculpted, painted and rigged by our scripts in Tools/blender/animals from general anatomy (no third-party model, scan or texture). They replace the Quaternius / CDmir
 animals, which stay as a fallback when a file is missing.
+## Trees, shrubs, reeds and field crops (Resources/Models/Mazraa/Trees, Crops, DatePalm): the project's own meshes
+Grown and built by Tools/blender/build_trees.py, build_crops.py, build_palm.py. The leaf pictures are composed from single leaves cut out of these CC0 scans, the bark is graded from CC0 scans; the palm trunk, needles, ears, cobs, bolls and fruit are painted by the scripts.
+| Asset | Source | Licence | Used as |
+|---|---|---|---|
+| LeafSet002, 003, 007, 010, 013, 014, 018, 022, 023, 024 | https://ambientcg.com (e.g. https://ambientcg.com/a/LeafSet024) | CC0 1.0 | leaves of trees, shrubs, cotton, tomato, berseem, maize husks, banana |
+| Foliage001, 002, 005 | https://ambientcg.com (e.g. https://ambientcg.com/a/Foliage001) | CC0 1.0 | palm leaflets, reed, cattail, wheat, rice and maize blades, reed plumes |
+| bark_willow_02, bark_bluegum, bark_platanus | https://polyhaven.com (e.g. https://polyhaven.com/a/bark_willow_02) | CC0 1.0 | BarkRough, BarkEuc, BarkSycamore |

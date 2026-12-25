@@ -2298,7 +2298,7 @@ static class CozyTests
             WorldClock.Instance.NextDay();
         }
         T.Check("Talking daily raises hearts (once a day)", Villagers.Hearts("buyer") == 3 && Villagers.Hearts("shopkeeper") == 3, Villagers.Hearts("buyer") + "");
-        T.Check("3 hearts with the buyer: market +5%", Math.Abs(MarketManager.PriceMultipliers.Aggregate(1f, (acc, f) => acc * f("wheat")) - SeasonalEvents.PriceFor("wheat") * 1.05f) < 0.001f);
+        T.Check("3 hearts with the buyer: market +5%", Math.Abs(MarketManager.PriceMultipliers.Aggregate(1f, (acc, f) => acc * f("wheat")) - SeasonalEvents.PriceFor("wheat") * 1.05f * (VillageCalendar.IsMarketDay(WorldClock.Instance.Day) ? VillageCalendar.MarketPrice : 1f)) < 0.001f);
         T.Check("Neighbour 3 hearts unlocks the kleija recipe card", LearnMode.Instance.IsUnlocked("kleija"));
         m0 = Money; int feedPrice = eco.PriceOf("feed");
         eco.TryBuy("feed");
@@ -2396,7 +2396,7 @@ static class CozyTests
         foreach (var q in palms.quiz) lm.Answer(q.correct + 1);
         T.Check("Quiz passed: reward once + mission event", lm.IsPassed("palms") && Money == m0 + Prices.Reward(palms.reward) && customs.Contains("quizPassed"));
         lm.StartQuiz("palms"); foreach (var q in palms.quiz) lm.Answer(q.correct + 1);
-        T.Check("No second reward", Money == m0 + palms.reward);
+        T.Check("No second reward", Money == m0 + Prices.Reward(palms.reward));
         lm.StartQuiz("drip"); lm.Answer(3); lm.Answer(3); lm.Answer(3);
         T.Check("Wrong answers don't pass", !lm.IsPassed("drip"));
         lm.Panel.Close();
@@ -3605,7 +3605,7 @@ static class MarketTests
         float silo1 = m.Price("wheat", "mill");
         T.Check("Market: selling 30 t of wheat at the silo lowers its price", silo1 < silo0 * 0.8f, silo0 + " -> " + silo1);
         T.Check("Market: ...but not the price at the souq", Math.Abs(m.Price("wheat", "souq") - souq0) < 0.001f);
-        T.Check("Market: the price falls while you sell (paid between start and end price, minus transport)", sold < 3000f * silo0 && sold > 3000f * (silo1 - haul) - 1f, sold + " for 3000 at " + silo0 + " -> " + silo1);
+        T.Check("Market: the price falls while you sell (paid between start and end price, minus transport)", sold < 30000f * silo0 && sold > 30000f * (silo1 - haul) - 1f, sold + " for 30000 at " + silo0 + " -> " + silo1);
         float glut1 = m.Glut("mill", "wheat");
         Day(); Day();
         T.Check("Market: the silo price recovers over the next days", m.Glut("mill", "wheat") < glut1 - 0.1f, glut1 + " -> " + m.Glut("mill", "wheat"));

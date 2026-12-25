@@ -296,7 +296,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
             rows.Add(new MenuRow
             {
                 label = () => UiText.T(Career.StartName(start)) + "\n<size=70%><color=#FFFFFFAA>" + UiText.T(Career.StartDesc(start)) + "</color></size>",
-                value = () => Career.StartMoney(start).ToString("N0") + " " + UiText.T("SAR"),
+                value = () => Career.StartMoney(start, pending.region).ToString("N0") + " " + Loc.Display(Currency(Regions.Find(pending.region), Loc.IsArabic)),   // in the money of the chosen map
                 confirm = () => { pending.start = start; Go(PageId.Economy); },
             });
         }

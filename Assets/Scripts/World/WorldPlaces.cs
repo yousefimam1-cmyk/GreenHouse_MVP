@@ -6,7 +6,7 @@ using UnityEngine;
 /// place at real scale (door 2.1 m, storey 3.2 m) with the look library's textured materials. Local frame: +z faces the
 /// access road, +x to the right, metres, y = 0 on the levelled yard. Lamps are collected in Lamps for WorldLamps.
 /// </summary>
-public static class WorldPlaces
+public static partial class WorldPlaces
 {
     public class Ctx
     {
@@ -137,7 +137,11 @@ public static class WorldPlaces
     /// <summary>Najdi mud house: leaning plastered walls, stepped crenellations, triangle vents, white trim, painted door, roof spouts.</summary>
     public static void NajdHouse(Ctx c, float x, float z, float w, float d, float h, float yaw, int style = 0, bool door = true)
     {
-        if (door && c.Model(h > 5f ? "m:NajdHouse/NajdHouse_3" : w < 7.6f ? "m:NajdHouse/NajdHouse_1" : "m:NajdHouse/NajdHouse_2", x, z, yaw, w)) { Solid(c, x, z, w, h, d, yaw); Vector3 dp = V(x, 0, z) + Y(yaw) * V(0, 0, d * 0.5f); c.doors.Add(new Vector3(dp.x, yaw, dp.z)); return; }
+        if (door && c.Model(h > 5f ? "m:NajdHouse/NajdHouse_3" : w < 7.6f ? "m:NajdHouse/NajdHouse_1" : "m:NajdHouse/NajdHouse_2", x, z, yaw, w))
+        {   // the collider takes the model's own footprint (sizes in MODELS.md)
+            float mw = h > 5f || w >= 7.6f ? 11.6f : 5.85f, md = h > 5f ? 10.61f : w >= 7.6f ? 9.3f : 4.78f, k = Mathf.Clamp(w / mw, 0.82f, 1.6f);
+            Solid(c, x, z, mw * k, h, md * k, yaw); Vector3 dp = V(x, 0, z) + Y(yaw) * V(0, 0, md * k * 0.5f); c.doors.Add(new Vector3(dp.x, yaw, dp.z)); return;
+        }
         var q = Y(yaw); Vector3 o = V(x, 0, z); var wall = style % 3 == 2 ? MudOld : Mud;
         c.m.Box(o, V(w + 0.3f, 0.45f, d + 0.3f), q, Stone);
         Taper(c.m, o, w, d, h, 0.22f, q, wall);
@@ -311,6 +315,7 @@ public static class WorldPlaces
     public static void Barrel(Ctx c, float x, float z, Material mat) { Cyl(c, x, 0, z, 0.3f, 0.9f, mat, 12); Cyl(c, x, 0.28f, z, 0.32f, 0.05f, SteelDark, 12); Cyl(c, x, 0.6f, z, 0.32f, 0.05f, SteelDark, 12); }
     public static void Crates(Ctx c, float x, float z, int n, float yaw = 0f)
     {
+        if (n > 2 && c.Model("m:Props/Crates", x, z, yaw)) return;
         for (int i = 0; i < n; i++)
         {
             int k = i % 3, l = i / 3; var q = Y(yaw + c.R * 6f); Vector3 p = V(x, 0, z) + Y(yaw) * V(k * 0.68f, l * 0.36f, 0);
@@ -324,6 +329,7 @@ public static class WorldPlaces
     /// <summary>A pallet of sacks; slot = the sponsor print on them (SponsorSlots), null = plain hessian.</summary>
     public static void Sacks(Ctx c, float x, float z, int n, float yaw = 0f, string slot = null)
     {
+        if (slot == null && n > 2 && c.Model("m:Props/Sacks", x, z, yaw)) return;
         for (int i = 0; i < n; i++)
         {
             int l = i / 4, k = i % 4; Vector3 p = V(x, l * 0.26f, z) + Y(yaw) * V((k % 2 - 0.5f) * 0.95f, 0, (k / 2 - 0.5f) * 0.6f); var q = Y(yaw + (l % 2) * 6f + c.R * 5f);
@@ -367,6 +373,7 @@ public static class WorldPlaces
     }
     public static void Stall(Ctx c, float x, float z, float yaw, int k)
     {
+        if (c.Model("m:Props/Stall", x, z, yaw)) { Solid(c, x, z, 3.1f, 1.1f, 1.3f, yaw); return; }
         var q = Y(yaw); Vector3 o = V(x, 0, z);
         c.m.Box(o, V(3f, 0.9f, 1.1f), q, WoodPale); c.m.Box(o + Vector3.up * 0.9f, V(3.15f, 0.06f, 1.25f), q, Wood); c.m.Box(o + q * V(0, 0.1f, 0.57f), V(3f, 0.75f, 0.03f), q, Cloth(k + 2));
         foreach (float sx in new[] { -1.5f, 1.5f }) foreach (float sz in new[] { -0.75f, 0.85f }) c.m.Box(o + q * V(sx, 0, sz), V(0.08f, sz > 0 ? 2.25f : 2.6f, 0.08f), q, Wood);
@@ -380,6 +387,7 @@ public static class WorldPlaces
     /// <summary>Goat-hair tent, open to +z.</summary>
     public static void Tent(Ctx c, float x, float z, float w, float d, float h, float yaw, bool striped)
     {
+        if (!striped && c.Model("m:Props/Tent", x, z, yaw, w)) { c.cols.Add(new WorldCollider(V(x, h * 0.4f, z) + Y(yaw) * V(0, 0, -d / 2), V(w, h * 0.8f, 0.4f), yaw)); return; }
         var q = Y(yaw); Vector3 o = V(x, 0, z); int n = Mathf.RoundToInt(w / 0.8f);
         for (int i = 0; i < n; i++)
         {
@@ -1075,7 +1083,7 @@ public static class WorldPlaces
     {
         if (!c.delta)
         {
-            var hub = V(0, 0, -10f); for (int k = 0; k < 5; k++) { RingFlat(c.m, hub + Vector3.up * 0.08f, k * 8.6f + 0.4f, (k + 1) * 8.6f - 0.6f, 48, Dye(LookMat.Grass, 0.19f, 0.29f, 0.12f)); RingFlat(c.m, hub + Vector3.up * 0.085f, (k + 1) * 8.6f - 0.6f, (k + 1) * 8.6f + 0.4f, 48, Dye(LookMat.Soil, 0.45f, 0.32f, 0.22f)); }
+            var hub = V(0, 0, -10f); for (int k = 0; k < 5; k++) { RingFlat(c.m, hub + Vector3.up * 0.08f, k * 8.6f + 0.4f, (k + 1) * 8.6f - 0.6f, 48, Dye(LookMat.Grass, 0.33f, 0.46f, 0.17f)); RingFlat(c.m, hub + Vector3.up * 0.085f, (k + 1) * 8.6f - 0.6f, (k + 1) * 8.6f + 0.4f, 48, Dye(LookMat.Soil, 0.45f, 0.32f, 0.22f)); }
             var q = Y(c.R * 360f); Cyl(c, 0, 0, -10f, 0.3f, 4f, Steel, 10); Solid(c, 0, -10f, 1f, 4f, 1f); for (int k = 0; k < 4; k++) { Vector3 A = hub + q * V(0, 3.6f, k * 10.4f), B = hub + q * V(0, 3.6f, (k + 1) * 10.4f), M = (A + B) * 0.5f + Vector3.up * 0.8f; Beam(c.m, A, M, 0.16f, Steel); Beam(c.m, M, B, 0.16f, Steel); foreach (float w in new[] { -0.6f, 0.6f }) { Beam(c.m, A + q * V(w, -0.5f, 0), B + q * V(w, -0.5f, 0), 0.05f, Steel); Beam(c.m, M, (A + B) * 0.5f + q * V(w, -0.5f, 0), 0.05f, Steel); } foreach (float w in new[] { -1.6f, 1.6f }) { Beam(c.m, B, V(0, 0.55f, 0) + V(B.x, 0, B.z) + q * V(w, 0, 0), 0.1f, Steel); c.m.Cylinder(V(B.x, 0.5f, B.z) + q * V(w - 0.12f, 0, 0), 0.5f, 0.24f, 12, q * Quaternion.Euler(0, 0, -90f), Rubber); } }
             NajdHouse(c, 46f, 32f, 11f, 9f, 4.4f, 0f, 2); Shed(c, -46f, 34f, 9f, 6f, 3.8f, 20f, Sheet, SheetRust, 1); Trough(c, 38f, 24f, 4f, 90f, Concrete); Tank(c, 56f, 24f, 2.6f, 1.2f, 1.8f, Sheet); TractorSimple(c, 34f, 42f, 140f, 0); Bales(c, -36f, 42f, 2, 3, 2); Wall(c, 37f, 44f, 58f, 44f, 1.1f, 0.35f, Mud, Gypsum); Lamp(c, V(43f, 4f, 40f), Quaternion.identity, true);
         }
