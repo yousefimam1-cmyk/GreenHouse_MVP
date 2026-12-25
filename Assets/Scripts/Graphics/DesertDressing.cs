@@ -34,6 +34,8 @@ public class DesertDressing : MonoBehaviour
     /// <summary>Nile Delta look (RegionLook): canal / ditch water strips beside the fields, eucalyptus windbreak trees,
     /// sell-point buildings at the market (cotton gin, rice mill, souq) and the pigeon tower by the house.</summary>
     public int Canals { get; private set; }
+    /// <summary>Start and end of every canal and ditch (pairs), for the sound of water.</summary>
+    public static readonly System.Collections.Generic.List<Vector3> CanalLines = new System.Collections.Generic.List<Vector3>();
     public int Eucalyptus { get; private set; }
     public int SellPoints { get; private set; }
     public bool HasPigeonTower { get; private set; }
@@ -73,6 +75,9 @@ public class DesertDressing : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
+    /// <summary>Dress the farm at once if its start timer has not run out yet (title screen).</summary>
+    public void BuildNow() { if (built) return; CancelInvoke(nameof(BuildAll)); BuildAll(); }
+
     private void OnPreset(int p) { if (built) BuildAll(); }
     // A career on another map: rebuild with that map's look (only when the map changed; meshes and materials are reused).
     private void OnRegion(string id) { if (built && id != BuiltRegion) BuildAll(); }
@@ -84,6 +89,7 @@ public class DesertDressing : MonoBehaviour
         root.SetParent(transform, false);
         placed.Clear(); Track.Clear();
         Palms = Trees = Dunes = CoolingWalls = SandCells = 0; HasHouse = false;
+        CanalLines.Clear();
         Canals = Eucalyptus = SellPoints = 0; HasPigeonTower = false;
         Shrubs = GrassTufts = 0;
         if (FoliageGrass.Instance != null) FoliageGrass.Instance.Clear();   // grass is rebuilt with the dressing
@@ -101,10 +107,11 @@ public class DesertDressing : MonoBehaviour
             if (look.canals) BuildCanals();        // first: the windbreak rows and the track keep off the water
             BuildTrack(rnd, density, RegionLook.C(look.track, TrackColor));
             BuildHouse(rnd, density);
-            if (look.pigeonTower) BuildPigeonTower();
+            if (look.pigeonTower && !HasPigeonTower) BuildPigeonTower();
             BuildSellPoints();
             BuildCooling();
-            BuildSand();
+            // The open world's own ground meets the farm: a sheet over it only drew its square edge and stepped holes.
+            if (OpenWorld.Instance == null || !OpenWorld.Instance.IsBuilt || !LookLibrary.IsTextured(LookMat.Sand)) BuildSand();
             if (look.dunes && OpenWorld.Instance == null) BuildDunes(rnd, RegionLook.C(look.dune, DuneColor));   // the open world replaces the closed ring of edge dunes
             if (look.trees == "eucalyptus" && density > 0.01f) BuildWindbreaks(rnd, density);   // Settings > Foliage 0 = no trees
             BuildTrees(rnd, density, look);
@@ -221,6 +228,7 @@ public class DesertDressing : MonoBehaviour
     {
         if (p.x < mapMin.x + 3f || p.z < mapMin.z + 3f || p.x > mapMax.x - 3f || p.z > mapMax.z - 3f) return false;
         Vector3 f = Flat(p);
+        if (FarmPlan.Reserved(f, r)) return false;
         foreach (var k in keep) if ((f - k.p).sqrMagnitude < (k.r + r) * (k.r + r)) return false;
         foreach (var q in placed) if ((f - q).sqrMagnitude < (r + 2f) * (r + 2f)) return false;
         if (OpenWorld.Instance != null && OpenWorld.Instance.RoadNear(f, r + 4f)) return false;   // open world: keep off the farm road
@@ -263,6 +271,18 @@ public class DesertDressing : MonoBehaviour
     // ------------------------------------------------------------------ track + palms
     private void BuildTrack(System.Random rnd, float density, Color trackColor)
     {
+        if (FarmPlan.On)   // the plan's own roads and tracks: nothing wild grows on them, no second track is drawn
+        {
+            Track.Add(new Vector3(0f, 0f, FarmPlan.GateZ)); Track.Add(new Vector3(0f, 0f, -64f));
+            // palms in rows where people plant them: both verges of the farm road, the west verge of the field track, behind the market
+            foreach (var w in new[] { new Vector4(-5.6f, 62f, 96f, 8.5f), new Vector4(5.4f, 60.5f, 64f, 8f), new Vector4(-4.6f, -62f, -12f, 9f), new Vector4(34.6f, -60f, 0f, 10f) })
+                for (float z = w.y; z <= w.z; z += w.w)
+                {
+                    Vector3 p = new Vector3(w.x, 0f, z); if (FarmPlan.InSlot(p, 1.6f) || FarmPlan.OnWay(p, 1f) || (OpenWorld.Instance != null && OpenWorld.Instance.RoadNear(p, 1.2f))) continue;
+                    DesertProps.DatePalm(root, OnGround(p), rnd); Mark(p); Palms++;
+                }
+            return;
+        }
         if (DeliveryZone.LoadingBay == null || DeliveryZone.Market == null) return;
         Vector3 a = Flat(DeliveryZone.LoadingBay.transform.position), b = Flat(DeliveryZone.Market.transform.position);
         // Pick an L-shaped route (bay -> side point -> market) that crosses the fewest keep-outs.
@@ -347,6 +367,7 @@ public class DesertDressing : MonoBehaviour
     // ------------------------------------------------------------------ farmhouse + grove
     private void BuildHouse(System.Random rnd, float density)
     {
+        if (BuildYard()) return;
         Vector3[] candidates =
         {
             start - fwd * 20f - right * 4f, start - fwd * 20f + right * 12f, start - fwd * 20f - right * 18f,
@@ -358,6 +379,9 @@ public class DesertDressing : MonoBehaviour
             Vector3 look = Flat(start - c);
             var house = DesertProps.NajdiHouse(root, OnGround(c) - new Vector3(0f, 0.15f, 0f), Quaternion.LookRotation(look.sqrMagnitude > 0.01f ? look : fwd));
             HousePosition = house.transform.position; HasHouse = true;
+            // life around the house: a clay oven that smokes at meal times and a fire to sit at in the evening
+            FarmFx.BuildOven(house.transform, OnGround(c + house.transform.right * 6.6f + house.transform.forward * 1.5f), house.transform.rotation * Quaternion.Euler(0f, -40f, 0f));
+            FarmFx.BuildCampFire(house.transform, OnGround(c - house.transform.right * 3.6f + house.transform.forward * 6.6f));
             Keep(c, 8.5f); Mark(c);
             // A small palm grove beside the house (the farm's shade garden).
             Vector3 side = Vector3.Cross(Vector3.up, look.normalized);
@@ -372,6 +396,77 @@ public class DesertDressing : MonoBehaviour
             return;
         }
     }
+
+    /// <summary>The farm's home: a walled yard (World/FarmYard) on the nearest free ground that sees the fields. False = no room for it.</summary>
+    private bool BuildYard()
+    {
+        if (yard != null) { Destroy(yard.gameObject); yard = null; WorldLamps.Home.Clear(); }
+        if (FarmPlan.On)   // the home stands where the site plan puts it: west of the yard, gate to the palm lane
+        {
+            Vector3 at = FarmPlan.Flat("home");
+            yard = FarmYard.Create(transform, OnGround(at), FarmPlan.Rot("home", Quaternion.identity), Regions.CurrentId == "nile_delta");
+            HousePosition = yard.HousePosition; HasHouse = true; HasPigeonTower = Regions.CurrentId == "nile_delta";
+            Keep(at, FarmYard.Radius); Mark(at); YardWhy = "site plan";
+            return true;
+        }
+        Vector3 fields = FarmFields.Instance != null ? Flat(FarmFields.Instance.GridCenter) : start + fwd * 18f, best = Vector3.zero; float bestScore = float.MaxValue; int slope = 0, strip = 0; yardMap = yardThing = yardRoad = 0;
+        for (int pass = 0; pass < 2 && bestScore == float.MaxValue; pass++)   // first with open ground before the gate, else anywhere it fits
+        for (float r = 24f; r <= 110f; r += 4.5f)
+            for (int i = 0; i < 24; i++)
+            {
+                Vector3 p = fields + Quaternion.Euler(0f, i * 15f, 0f) * fwd * r;
+                float score = r + Mathf.Max(0f, Vector3.Dot(p - fields, -fwd)) * 0.4f; if (score >= bestScore) continue;
+                var rot = Quaternion.LookRotation(Flat(fields - p).normalized);
+                if (!FitsYard(p, rot) || (pass == 0 && !OpenGround(p + rot * new Vector3(3.5f, 0f, FarmYard.HalfDepth + 11f), 2f))) continue;
+                float ox = Mathf.Abs(Vector3.Dot(p - fields, right)), oz = Vector3.Dot(p - fields, fwd); if (ox < 13f + FarmYard.Radius && oz > 0f && oz < 52f + FarmYard.Radius) { strip++; continue; }   // the strip the land office still sells
+                float lo = float.MaxValue, hi = float.MinValue; for (int k = 0; k < 9; k++) { float y = Ground(p + Quaternion.Euler(0f, k * 45f, 0f) * Vector3.forward * (k == 8 ? 0f : 14f)); lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y); }
+                if (hi - lo > 1.1f) { slope++; continue; }                      // level ground
+                bestScore = score; best = p;
+            }
+        YardWhy = $"off the map {yardMap}, on things {yardThing}, on roads {yardRoad}, sloping {slope}, for sale {strip}";
+        if (bestScore == float.MaxValue) return false;
+        yard = FarmYard.Create(transform, OnGround(best), Quaternion.LookRotation(Flat(fields - best).normalized), Regions.CurrentId == "nile_delta");
+        HousePosition = yard.HousePosition; HasHouse = true; HasPigeonTower = yard != null && Regions.CurrentId == "nile_delta";
+        Keep(best, FarmYard.Radius); Mark(best); Keep(Flat(yard.View), 4f);
+        return true;
+    }
+    private FarmYard yard; private int yardMap, yardThing, yardRoad;
+    /// <summary>Room for the walled yard itself (its real rectangle, not a circle round it): no thing, road or track inside or right at the wall.</summary>
+    private bool FitsYard(Vector3 p, Quaternion rot)
+    {
+        const float hx = FarmYard.HalfWidth + 1f, hz = FarmYard.HalfDepth + 1f;
+        for (int k = 0; k < 4; k++)
+        {
+            Vector3 c = p + rot * new Vector3(k < 2 ? hx : -hx, 0f, k % 2 == 0 ? hz : -hz);
+            if (c.x < mapMin.x + 3f || c.z < mapMin.z + 3f || c.x > mapMax.x - 3f || c.z > mapMax.z - 3f) { yardMap++; return false; }
+        }
+        Quaternion inv = Quaternion.Inverse(rot);
+        foreach (var k in keep) if (InYard(inv * (k.p - p), k.r)) { yardThing++; return false; }
+        foreach (var q in placed) if (InYard(inv * (q - p), 2f)) { yardThing++; return false; }
+        for (int ix = -1; ix <= 1; ix++)
+            for (int iz = -1; iz <= 1; iz++)
+            {
+                Vector3 c = Flat(p + rot * new Vector3(ix * hx, 0f, iz * hz));
+                if ((OpenWorld.Instance != null && OpenWorld.Instance.RoadNear(c, 5f)) || DistanceToTrack(c) < 5f) { yardRoad++; return false; }
+            }
+        return true;
+    }
+
+    /// <summary>Nothing stands within r of p (the new farmer's first step, a palm).</summary>
+    public bool OpenGround(Vector3 p, float r)
+    {
+        foreach (var k in keep) if (Flat(k.p - p).sqrMagnitude < (k.r + r) * (k.r + r)) return false;
+        return true;
+    }
+
+    private static bool InYard(Vector3 q, float r)
+    {
+        float dx = Mathf.Max(0f, Mathf.Abs(q.x) - FarmYard.HalfWidth - 1f), dz = Mathf.Max(0f, Mathf.Abs(q.z) - FarmYard.HalfDepth - 1f);
+        return dx * dx + dz * dz < r * r;
+    }
+
+    /// <summary>What was in the way of the yard (log, tests).</summary>
+    public string YardWhy { get; private set; } = "";
 
     // ------------------------------------------------------------------ greenhouse cooling pads
     private void BuildCooling()
@@ -393,6 +488,7 @@ public class DesertDressing : MonoBehaviour
         int nx = Mathf.CeilToInt(size.x / cell), nz = Mathf.CeilToInt(size.z / cell);
         var v = new List<Vector3>(); var t = new List<int>();
         var index = new Dictionary<int, int>();
+        var cornerP = new Vector3[4]; var cornerF = new float[4]; var cornerX = new int[4]; var cornerZ = new int[4]; var poly = new List<int>(8);
         System.Func<int, int, int> vert = (ix, iz) =>
         {
             int key = ix * (nz + 1) + iz;
@@ -407,11 +503,38 @@ public class DesertDressing : MonoBehaviour
             for (int iz = 0; iz < nz; iz++)
             {
                 Vector3 c = new Vector3(mapMin.x + (ix + 0.5f) * cell, 0f, mapMin.z + (iz + 0.5f) * cell);
-                float edge = 24f + 10f * Mathf.PerlinNoise(c.x * 0.05f + 3.1f, c.z * 0.05f + 7.7f);
-                if (DistanceToFarm(c) < edge) continue;
                 if (InKeepOut(c, cell * 0.75f, true)) continue;      // small props (fence posts) don't punch holes
-                int a = vert(ix, iz), b = vert(ix, iz + 1), d = vert(ix + 1, iz), e = vert(ix + 1, iz + 1);
-                t.Add(a); t.Add(b); t.Add(d); t.Add(d); t.Add(b); t.Add(e);
+                // Corners in order around the cell; f >= 0 is sand. Cells the farm's edge crosses are cut along it
+                // (marching squares), so the sand meets the farm soil in a smooth line instead of cell-sized steps.
+                for (int k = 0; k < 4; k++)
+                {
+                    int cx = ix + (k == 1 || k == 2 ? 1 : 0), cz = iz + (k >= 2 ? 1 : 0);
+                    cornerP[k] = new Vector3(mapMin.x + cx * cell, 0f, mapMin.z + cz * cell);
+                    cornerF[k] = DistanceToFarm(cornerP[k]) - (24f + 10f * Mathf.PerlinNoise(cornerP[k].x * 0.05f + 3.1f, cornerP[k].z * 0.05f + 7.7f));
+                    cornerX[k] = cx; cornerZ[k] = cz;
+                }
+                if (cornerF[0] < 0f && cornerF[1] < 0f && cornerF[2] < 0f && cornerF[3] < 0f) continue;
+                if (cornerF[0] >= 0f && cornerF[1] >= 0f && cornerF[2] >= 0f && cornerF[3] >= 0f)
+                {
+                    int a = vert(ix, iz), b = vert(ix, iz + 1), d = vert(ix + 1, iz), e = vert(ix + 1, iz + 1);
+                    t.Add(a); t.Add(b); t.Add(d); t.Add(d); t.Add(b); t.Add(e);
+                    SandCells++;
+                    continue;
+                }
+                poly.Clear();
+                for (int k = 0; k < 4; k++)
+                {
+                    int n2 = (k + 1) % 4;
+                    if (cornerF[k] >= 0f) poly.Add(vert(cornerX[k], cornerZ[k]));
+                    if ((cornerF[k] >= 0f) != (cornerF[n2] >= 0f))
+                    {
+                        Vector3 q = Vector3.Lerp(cornerP[k], cornerP[n2], cornerF[k] / (cornerF[k] - cornerF[n2]));
+                        q.y = Ground(q) + 0.07f;
+                        poly.Add(v.Count); v.Add(q);
+                    }
+                }
+                // corners run x+ then z+ (clockwise seen from below): fan with the same winding as the full cells
+                for (int k = 1; k + 1 < poly.Count; k++) { t.Add(poly[0]); t.Add(poly[k + 1]); t.Add(poly[k]); }
                 SandCells++;
             }
         if (t.Count == 0) return;
@@ -460,8 +583,10 @@ public class DesertDressing : MonoBehaviour
             Vector3 p = new Vector3(mapMin.x + 12f + (float)rnd.NextDouble() * (size.x - 24f), 0f, mapMin.z + 12f + (float)rnd.NextDouble() * (size.z - 24f));
             if (DistanceToFarm(p) < 16f) continue;
             if (!Free(p, 3.2f)) continue;
-            if (delta) { if (rnd.NextDouble() < 0.65) { DesertProps.Eucalyptus(root, OnGround(p), rnd); Eucalyptus++; } else DesertProps.Sidr(root, OnGround(p), rnd); }
-            else { double k = rnd.NextDouble(); if (k < 0.42) DesertProps.Acacia(root, OnGround(p), rnd); else if (k < 0.62) DesertProps.Ghaf(root, OnGround(p), rnd); else DesertProps.Sidr(root, OnGround(p), rnd); }
+            var kind = delta ? TreeSpecies.Pick(rnd.NextDouble() < 0.6 ? Habitat.DeltaCanal : Habitat.DeltaField, rnd.NextDouble()) : rnd.NextDouble() < 0.3 ? TreeSpecies.Pick(Habitat.NajdRow, rnd.NextDouble()) : TreeSpecies.Pick(Habitat.NajdWadi, rnd.NextDouble());
+            if (kind == TreeType.Shrub) kind = TreeType.Acacia;
+            if (delta && kind != TreeType.DatePalm && kind != TreeType.Sidr) Eucalyptus++;   // the canal trees: red gum, casuarina, willow, mulberry
+            DesertProps.Species(root, OnGround(p), rnd, kind);
             Mark(p); Trees++;
         }
     }
@@ -487,7 +612,8 @@ public class DesertDressing : MonoBehaviour
         {
             Vector3 p = new Vector3(mapMin.x + 6f + (float)rnd.NextDouble() * (size.x - 12f), 0f, mapMin.z + 6f + (float)rnd.NextDouble() * (size.z - 12f));
             if (DistanceToFarm(p) < 12f || !Free(p, 1.4f)) continue;
-            DesertProps.Shrub(root, OnGround(p), rnd, !delta && rnd.NextDouble() < 0.6);
+            if (delta) DesertProps.Shrub(root, OnGround(p), rnd, false);
+            else { var kind = TreeSpecies.Pick(Habitat.NajdPlain, rnd.NextDouble()); DesertProps.Species(root, OnGround(p), rnd, kind == TreeType.Acacia ? TreeType.Rimth : kind); }
             Mark(p); Shrubs++;
         }
         var area = new Bounds((mapMin + mapMax) * 0.5f, new Vector3(size.x, 50f, size.z));
@@ -532,11 +658,14 @@ public class DesertDressing : MonoBehaviour
         var go = new GameObject("Canal");
         go.transform.SetParent(root, false);
         go.transform.SetPositionAndRotation(new Vector3(mid.x, Ground(mid), mid.z), Quaternion.LookRotation(dir / len));
-        Build.Part(PrimitiveType.Cube, go.transform, new Vector3(0f, 0.035f, 0f), new Vector3(width, 0.03f, len), water, "Water");
+        float wy = go.transform.position.y + 0.05f;
+        a.y = b.y = wy;
+        WaterLook.Strip(go.transform, new[] { a, mid, b }, new[] { wy, wy, wy }, width, 0.35f, water);   // flows towards the fields, foam at the bank
         foreach (float side in new[] { -1f, 1f })
             Build.Part(PrimitiveType.Cube, go.transform, new Vector3(side * (width * 0.5f + 0.18f), 0.06f, 0f), new Vector3(0.36f, 0.12f, len), bank, "Bank");
         foreach (var c in go.GetComponentsInChildren<Collider>()) Destroy(c);   // flat decoration: nothing to bump into
         Canals++;
+        CanalLines.Add(OnGround(a)); CanalLines.Add(OnGround(b));
     }
 
     // A mesqa (field canal) along the side of the plot grid, a marwa (ditch) between each column of plots and one across the far end.
@@ -595,7 +724,8 @@ public class DesertDressing : MonoBehaviour
         foreach (var sp in points)
         {
             if (sp == null) continue;
-            foreach (var p in new[] { m - toFarm * 17f, m - toFarm * 17f + side * 13f, m - toFarm * 17f - side * 13f, m - toFarm * 28f, m + side * 20f, m - side * 20f, m - toFarm * 28f + side * 13f, m - toFarm * 28f - side * 13f })
+            if (FarmPlan.On) toFarm = Vector3.left;   // a row behind the market ground, doors to it
+            foreach (var p in FarmPlan.On ? new[] { new Vector3(27f, 0f, 71f), new Vector3(27f, 0f, 81f), new Vector3(27f, 0f, 91f) } : new[] { m - toFarm * 17f, m - toFarm * 17f + side * 13f, m - toFarm * 17f - side * 13f, m - toFarm * 28f, m + side * 20f, m - side * 20f, m - toFarm * 28f + side * 13f, m - toFarm * 28f - side * 13f })
             {
                 if (!Free(p, 4f)) continue;
                 var go = DesertProps.SellPoint(root, OnGround(p), Quaternion.LookRotation(toFarm), new Color(sp.r, sp.g, sp.b));

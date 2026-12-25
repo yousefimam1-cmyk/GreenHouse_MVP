@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 /// <summary>
 /// Small text panel built in code (title, lines, footer) used by the cozy features (look, quests, book, learn).
@@ -21,50 +20,16 @@ public class CozyPanel
 
     public CozyPanel(Transform host, string name, float width = 780f)
     {
-        var go = new GameObject(name, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        go.transform.SetParent(host, false);
-        var canvas = go.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 61;
-        var scaler = go.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.matchWidthOrHeight = 0.5f;
-
-        var panel = NewRect("Panel", go.transform, typeof(Image), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
-        panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 0.5f);
-        panel.sizeDelta = new Vector2(width, 0);
-        panel.GetComponent<Image>().color = UiTheme.GlassStrong;
-        var vl = panel.GetComponent<VerticalLayoutGroup>();
-        vl.padding = new RectOffset(28, 28, 22, 22); vl.spacing = 12;
-        vl.childControlWidth = vl.childControlHeight = true; vl.childForceExpandWidth = true; vl.childForceExpandHeight = false;
-        panel.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-        title = NewText(panel, 32, UiTheme.Accent);
-        body = NewText(panel, 22, Color.white);
-        footer = NewText(panel, 19, UiTheme.TextDim);
-        root = go;
+        root = MenuKit.Canvas(name, host, 61).gameObject;
+        MenuKit.Backdrop(root.transform, 0.45f);
+        var panel = MenuKit.Panel("Panel", root.transform, width + 120f);
+        title = MenuKit.Text(panel, UiTheme.Heading, UiTheme.Accent, "Title");
+        body = MenuKit.Text(panel, UiTheme.Body, UiTheme.Text, "Body");
+        body.richText = false;   // names and notes are shown as they are
+        body.lineSpacing = 10f;
+        footer = MenuKit.Text(panel, UiTheme.Small, UiTheme.TextDim, "Footer");
         root.SetActive(false);
         all.Add(this);
-    }
-
-    private static RectTransform NewRect(string name, Transform parent, params System.Type[] comps)
-    {
-        var list = new List<System.Type> { typeof(RectTransform) }; list.AddRange(comps);
-        var go = new GameObject(name, list.ToArray());
-        go.transform.SetParent(parent, false);
-        return (RectTransform)go.transform;
-    }
-
-    private static TextMeshProUGUI NewText(Transform parent, float size, Color c)
-    {
-        var go = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
-        go.transform.SetParent(parent, false);
-        var t = go.GetComponent<TextMeshProUGUI>();
-        t.fontSize = size; t.color = c; t.richText = false; t.raycastTarget = false;
-        t.textWrappingMode = TextWrappingModes.Normal;
-        Loc.ExcludeFromScene(t);
-        return t;
     }
 
     public void Open()
@@ -95,11 +60,11 @@ public class CozyPanel
         LastText = titleText + "\n" + string.Join("\n", lines.ToArray()) + "\n" + footerText;
         if (title == null) return;
         foreach (var t in new[] { title, body, footer }) Loc.ApplyFont(t);
-        title.text = Loc.Display(titleText);
+        title.text = "<b>" + Loc.Display(titleText) + "</b>";
         var shaped = new List<string>();
-        foreach (var l in lines) shaped.Add(Loc.Display(l));
+        foreach (var l in lines) shaped.Add(Loc.Display(CozyKeys.PadLabels(l)));
         body.text = string.Join("\n", shaped.ToArray());
-        footer.text = Loc.Display(footerText);
+        footer.text = UiKit.Keycaps(Loc.Display(CozyKeys.PadLabels(footerText)));
         var a = Loc.IsArabic ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
         title.alignment = body.alignment = footer.alignment = a;
     }

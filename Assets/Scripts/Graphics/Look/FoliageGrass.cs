@@ -117,6 +117,30 @@ public class FoliageGrass : MonoBehaviour
         return (x << 32) ^ (z & 0xffffffffL);
     }
 
+    private static MaterialPropertyBlock ambientProps;
+    private static SphericalHarmonicsL2[] ambientSh;
+    private static int ambientFrame = -1;
+
+    /// <summary>The sky's ambient probe for every instance of a batch (refreshed once per frame).</summary>
+    internal static MaterialPropertyBlock Ambient()
+    {
+        if (ambientProps == null) { ambientProps = new MaterialPropertyBlock(); ambientSh = new SphericalHarmonicsL2[Batch]; }
+        if (ambientFrame == Time.frameCount) return ambientProps;
+        ambientFrame = Time.frameCount;
+        var sh = RenderSettings.ambientProbe;
+        for (int i = 0; i < ambientSh.Length; i++) ambientSh[i] = sh;
+        ambientProps.CopySHCoefficientArraysFrom(ambientSh);
+        return ambientProps;
+    }
+
+    /// <summary>Draw the first n instances of a list with the sky's ambient light (GroundCover shares the grass's way of drawing).</summary>
+    public static void DrawInstanced(Material mat, Mesh mesh, Matrix4x4[] arr, int n, Bounds bounds)
+    {
+        if (mat == null || mesh == null) return;
+        var rp = new RenderParams(mat) { shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true, worldBounds = bounds, renderingLayerMask = 1u, lightProbeUsage = LightProbeUsage.CustomProvided, matProps = Ambient() };
+        for (int start = 0; start < n; start += Batch) Graphics.RenderMeshInstanced(rp, mesh, 0, arr, Mathf.Min(Batch, n - start), start);
+    }
+
     private void EnsureMaterials()
     {
         if (green == null) green = Vegetation.GrassMaterial(false);
@@ -164,6 +188,9 @@ public class FoliageGrass : MonoBehaviour
                     shadowCastingMode = ShadowCastingMode.Off,
                     receiveShadows = true,
                     worldBounds = c.bounds,
+                    renderingLayerMask = 1u,                       // the default light layer (instanced draws do not get it by themselves)
+                    lightProbeUsage = LightProbeUsage.CustomProvided,   // sky ambient: without it the tufts had no fill light at all
+                    matProps = Ambient(),
                 };
                 for (int start = 0; start < n; start += Batch)
                 {

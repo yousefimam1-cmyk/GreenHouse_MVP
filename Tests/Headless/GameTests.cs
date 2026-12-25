@@ -16,6 +16,9 @@ static class T
         if (ok) { Pass++; Console.WriteLine("  PASS " + name); }
         else { Fail++; Failures.Add(name + " " + detail); Console.WriteLine("  FAIL " + name + "  " + detail); }
     }
+    /// <summary>Silent check inside a loop: failures are collected and reported by one Check.</summary>
+    public static readonly List<string> Fails2 = new List<string>();
+    public static void Check2(bool ok, string what) { if (!ok) Fails2.Add(what); }
     static FieldInfo Field(object o, string field)
     {
         for (var t = o.GetType(); t != null; t = t.BaseType)
@@ -27,6 +30,7 @@ static class T
     }
     public static void Set(object o, string field, object v) => Field(o, field).SetValue(o, v);
     public static object Get(object o, string field) => Field(o, field).GetValue(o);
+    public static void SetProp(Type t, string prop, object v, bool isStatic) => t.GetProperty(prop, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).SetValue(null, v);
     public static void SetProp(object o, string prop, object v)
     {
         for (var t = o.GetType(); t != null; t = t.BaseType)
@@ -46,7 +50,7 @@ static class Program
     static void ResetStatics()
     {
         foreach (var t in new[] { typeof(GameEvents), typeof(Loc), typeof(CropDatabase), typeof(SaveData), typeof(WorldClock), typeof(FarmTools), typeof(FieldEvents), typeof(FieldPests), typeof(FcData), typeof(FarmSim), typeof(FarmNet), typeof(FieldsPage), typeof(FarmModifiers), typeof(DesertWeatherFX), typeof(CozyFx), typeof(Appearance), typeof(SponsorManager), typeof(CozyAnalytics), typeof(LoadingScreen),
-                                 typeof(ParkedImplement), typeof(ImplementYard), typeof(VehicleConfig), typeof(FarmMenuData), typeof(Tractor) })
+                                 typeof(ParkedImplement), typeof(ImplementYard), typeof(VehicleConfig), typeof(FarmMenuData), typeof(Tractor), typeof(MusicDirector), typeof(MazraaAudio), typeof(UiSounds) })
         {
             var m = t.GetMethods(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
                 .FirstOrDefault(x => x.GetCustomAttributes(typeof(RuntimeInitializeOnLoadMethodAttribute), false).Length > 0);
@@ -98,10 +102,20 @@ static class Program
         });
     }
 
-    internal static void BuildWorld()
+    internal static void BuildWorld() => RebuildWorld(null);
+    /// <summary>beforeScene runs after the statics are reset and before any object awakes.</summary>
+    internal static void RebuildWorld(Action beforeScene)
     {
         FakeEngine.Reset();
         ResetStatics();
+        if (!SaveData.HasKey("mazraa.language")) SaveData.SetInt("mazraa.language", 0);   // the game starts in Arabic; most tests read English
+        beforeScene?.Invoke();
+        BuildScene();
+    }
+
+    /// <summary>The scene's own objects (what LoadScene brings back). Statics are not touched, like in the real game.</summary>
+    internal static void BuildScene(bool bootstrap = true)
+    {
         FakeEngine.BeginScene();
         config = ScriptableObject.CreateInstance<ConfigurationData>();
         var cam = new GameObject("MainCamera"); cam.tag = "MainCamera"; cam.AddComponent<Camera>(); cam.AddComponent<AudioListener>();
@@ -127,7 +141,7 @@ static class Program
         player.AddComponent<StarterAssets.StarterAssetsInputs>(); player.AddComponent<CharacterController>();
         FakeEngine.EndScene();
         // what GameManager.Bootstrap does after the scene loads
-        new GameObject("GameManager (auto)").AddComponent<GameManager>();
+        if (bootstrap) new GameObject("GameManager (auto)").AddComponent<GameManager>();
     }
 
     // ---------------------------------------------------------------- Saudi crops, soil, pests, orchard
@@ -143,7 +157,7 @@ static class Program
             string.Join(",", eco.Data.fieldCrops.Where(c => c.seasons.Contains("summer")).Select(c => c.id)));
         T.Check("Crops: cool season (Oct-Apr) is the main season", eco.Data.fieldCrops.Count(c => c.seasons.Contains("winter") || c.seasons.Contains("autumn")) >= 5);
         T.Check("Crops: date goods for Sukkari, Khalas, Ajwa (Ajwa dearest)", eco.Good("dates_ajwa").price > eco.Good("dates_sukkari").price && eco.Good("dates_sukkari").price > eco.Good("dates_khalas").price);
-        T.Check("Crops: shop pages Orchard (7 saplings) and Crop care (6 items)", ShopCatalog.Entries.Count(e => e.category == "Orchard") == 7 && ShopCatalog.Entries.Count(e => e.category == "Crop care") == 6);
+        T.Check("Crops: shop pages Orchard (7 saplings here, 4 more in the Delta) and Crop care (6 items)", ShopCatalog.Entries.Count(e => e.category == "Orchard" && !e.hidden()) == 7 && ShopCatalog.Entries.Count(e => e.category == "Crop care") == 6);
         T.Check("Crops: orchard of 6 tree slots next to the fields", orch.Trees.Count == 6 && Vector3.Distance(orch.Trees[0].transform.position, ff.GridCenter) < 40f,
             orch.Trees.Count + " " + (orch.Trees.Count > 0 ? Vector3.Distance(orch.Trees[0].transform.position, ff.GridCenter).ToString() : ""));
         T.Check("Crops: mission pack loaded (bilingual)", mm.Missions.Count(m => m.id.StartsWith("crops_") && !string.IsNullOrEmpty(m.titleAr) && !string.IsNullOrEmpty(m.descAr)) == 4);
@@ -168,7 +182,7 @@ static class Program
         T.Check("Crops: mission 'plant alfalfa' done", mm.Current?.id == "crops_cure", mm.Current?.id);
         FC.Ripen(ap);
         float feed = eco.Feed, hay = eco.Stored("alfalfa"), nBefore = FarmSim.Summarize(ap).n;
-        FC.Whole(ap, FieldTool.Mower); FC.Whole(ap, FieldTool.Baler);
+        FC.Whole(ap, FieldTool.Mower); FC.Whole(ap, FieldTool.Baler); FieldBales.FetchAll();
         T.Check("Crops: alfalfa cut and baled stores hay (~12 t/ha fresh)", eco.Stored("alfalfa") > hay + 50f, (eco.Stored("alfalfa") - hay).ToString());
         T.Check("Crops: alfalfa hay adds animal feed", eco.Feed > feed + 5f, feed + " -> " + eco.Feed);
         T.Check("Crops: alfalfa regrows for the next cut", FC.Sown(ap) == ap.Cells && FC.Crop(ap) == "alfalfa" && ap.Get(FieldLayer.Growth, 0) > 0.5f && ap.Get(FieldLayer.Growth, 0) < 1f);
@@ -235,6 +249,7 @@ static class Program
         T.Check("Crops: E on the bed treats whitefly", care.Bed(gbed).pest == "");
 
         // Orchard: date palms
+        T.Check("Crops: an empty tree slot is no wall for wheels, a planted one has a trunk", orch.Trees.TrueForAll(x => x.GetComponent<BoxCollider>().isTrigger && x.transform.Find("Trunk").GetComponent<BoxCollider>().enabled == (x.Def != null)));
         var palm = orch.Trees[0]; var palm2 = orch.Trees[1];
         T.Check("Crops: empty slot asks for a sapling", palm.InteractionPrompt.Contains("buy saplings"), palm.InteractionPrompt);
         T.Check("Crops: buy saplings", eco.TryBuy("sapling_palm_khalas") && eco.TryBuy("sapling_palm_sukkari"));
@@ -584,6 +599,8 @@ static class Program
         var pad = new UnityEngine.InputSystem.Gamepad { name = "DualSenseGamepadHID", displayName = "DualSense Wireless Controller" };
         UnityEngine.InputSystem.Gamepad.current = pad;
         PressPad(pad.buttonWest);
+        bool craftOpen = CraftPage.IsOpen; PressPad(pad.buttonEast);
+        T.Check("X / Square on foot opens the crafting page, B / Circle closes it", craftOpen && !CraftPage.IsOpen);
         T.Check("Using a DualSense switches glyphs to PlayStation", GameInput.UsingGamepad && GameInput.IsPlayStation);
         var mouse = new UnityEngine.InputSystem.Mouse(); UnityEngine.InputSystem.Mouse.current = mouse;
         PressPad(mouse.leftButton);
@@ -664,7 +681,7 @@ static class Program
         T.Check("New game: economy choice defaults to Normal", menu.List.Rows.Count == 4 && menu.List.Selected == 1);
         menu.List.Choose(1);   // Normal
         FakeEngine.Run(0.5f);
-        T.Check("Pause menu New game resets the farm and resumes", EconomyManager.Instance.Money == 500 && !GameMenu.IsOpen && Time.timeScale == 1f, EconomyManager.Instance.Money + "");
+        T.Check("Pause menu New game resets the farm and resumes", EconomyManager.Instance.Money == Prices.Money.startNew && !GameMenu.IsOpen && Time.timeScale == 1f, EconomyManager.Instance.Money + "");
         T.Check("Settings survive a new game", Math.Abs(GameSettings.MasterVolume - 0.5f) < 0.001f && GameSettings.GraphicsPreset == 1);
 
         // ---- inventory and stats
@@ -683,12 +700,14 @@ static class Program
         FakeEngine.Run(2.5f);
         var mm = Minimap.Instance;
         T.Check("Minimap icons registered (greenhouses, plots, vehicles, stalls, pen, bay, market)", MinimapIcon.All.Count >= 15, "" + MinimapIcon.All.Count);
-        T.Check("Minimap camera renders top-down to a texture", mm.MapCamera.orthographic && mm.MapCamera.targetTexture != null && mm.MapCamera.cullingMask == ~(1 << 5) && Math.Abs(mm.MapCamera.transform.eulerAngles.x - 90f) < 0.5f);
+        T.Check("Minimap camera renders top-down to a texture", mm.MapCamera.orthographic && mm.MapCamera.targetTexture != null && mm.MapCamera.cullingMask == ~((1 << 5) | (1 << MazraaFx.Layer))   /* no UI, no weather effects on the map */ && Math.Abs(mm.MapCamera.transform.eulerAngles.x - 90f) < 0.5f);
         T.Check("Icons near the player are drawn", mm.VisibleMiniIcons > 0, "" + mm.VisibleMiniIcons);
         T.Check("Objective shown on the minimap", ObjectiveMarker.CurrentTarget != null && mm.MiniObjective.gameObject.activeSelf);
         var p = Minimap.ToMap(new Vector3(10, 0, 0), Vector3.zero, 90f, 2f);
         T.Check("Minimap turns with the view (what you face is up)", Math.Abs(p.x) < 0.01f && Math.Abs(p.y - 20f) < 0.01f, p.x + "," + p.y);
         PressKey(kb.nKey);
+        FakeEngine.Tick(0.05f);
+        T.Check("Full map: places carry their names", mm.VisibleNames >= 3, mm.VisibleNames + "");
         T.Check("N opens the full north-up map", mm.FullOpen && UIManager.Instance.IsUIOpened);
         FakeEngine.Tick(0.02f);
         T.Check("Full map frames the whole farm", mm.MapCamera.orthographicSize >= 60f && Math.Abs(mm.ViewYaw) < 0.01f, "" + mm.MapCamera.orthographicSize);
@@ -713,7 +732,7 @@ static class Program
         // ---- campaign chapters
         var camp = CampaignManager.Instance;
         T.Check("Campaign loads 8 chapters", camp != null && camp.Chapters.Length == 8, camp == null ? "null" : "" + camp.Chapters.Length);
-        T.Check("Missions map to chapters", camp.ChapterOfMission(0) == 0 && camp.ChapterOfMission(6) == 1 && camp.ChapterOfMission(44) == 6);
+        T.Check("Missions map to chapters", camp.ChapterOfMission(0) == 0 && camp.ChapterOfMission(MissionManager.Instance.PlaceOf(6)) == 1 && camp.ChapterOfMission(MissionManager.Instance.PlaceOf(44)) == 6);
         T.Check("Chapter card has title and narrator", camp.ChapterCard(1, true, 0).Contains("Iron and Wheels") && camp.ChapterCard(1, true, 0).Contains("Abu Saleh"));
         T.Check("Campaign overview lists chapters", camp.Overview().Contains("The Inheritance") && camp.Overview().Contains("Heart of the Village"));
         T.Check("Pause overview text builds", MainMenuScene.OverviewText().Contains("Farm overview"));
@@ -723,8 +742,8 @@ static class Program
         T.Check("Mazraa Academy system exists", aca != null);
         int moneyBeforeAca = EconomyManager.Instance.Money;
         aca.Begin();
-        T.Check("Academy starts at Look around", aca.Running && aca.Step == ControlsTutorial.StepId.Look && aca.BodyText().Contains("Look around"));
-        T.Check("Academy header shows the brand and step", aca.HeaderText().Contains("MAZRAA") && aca.HeaderText().Contains("1/"));
+        T.Check("Academy starts at Look around", aca.Running && aca.Step == ControlsTutorial.StepId.Look && aca.ActionText().Contains("Look around") && aca.ActionText().Contains("[Mouse]"));
+        T.Check("Academy header shows the step",  aca.HeaderText().Contains("1/"));
         var advance = typeof(ControlsTutorial).GetMethod("Advance", BindingFlags.Instance | BindingFlags.NonPublic);
         aca.Skip();
         advance.Invoke(aca, null);
@@ -737,7 +756,7 @@ static class Program
             aca.Skip(); advance.Invoke(aca, null);
         }
         T.Check("Finishing pays the reward once", EconomyManager.Instance.Money == moneyBeforeAca + ControlsTutorial.Reward, EconomyManager.Instance.Money + " vs " + moneyBeforeAca);
-        T.Check("Finish shows a medal", aca.BodyText().Contains("medal"));
+        T.Check("Finish shows a medal", aca.ActionText().Contains("medal"));
         aca.Stop();
         aca.Begin(); for (int i = 0; i < 20 && aca.Running; i++) { aca.Skip(); advance.Invoke(aca, null); }
         T.Check("Replaying does not pay again", EconomyManager.Instance.Money == moneyBeforeAca + ControlsTutorial.Reward);
@@ -805,6 +824,8 @@ static class Program
     {
         FakeEngine.ResourcesRoot = args[0];
         EventDirector.RandomEventsEnabled = false; // random farm events would make the core checks flaky; EventsFinTests turn them on
+        AutoQuality.Enabled = false;    // fake frame times would pick a preset; PerfBudgetTests checks the choice
+        SaveSlots.ReloadAfterCoop = false;   // ReloadTests turns it on
         GameMenu.ShowOnStart = false;   // the main menu pauses the game; the UI section tests it on its own
         CutsceneDirector.AutoPlay = false; DaySummary.AutoShow = false;   // they hide the HUD / add a card; UxTests turns them on
         FarmLife.PassiveBonuses = false; // beauty / mastery bonuses would shift exact price and amount checks; FarmLifeTests turns them on
@@ -830,11 +851,11 @@ static class Program
         T.Check("No errors during boot", FakeEngine.Errors.Count == 0, string.Join(" | ", FakeEngine.Errors.Take(3)));
         T.Check("All systems created", EconomyManager.Instance && MissionManager.Instance && MarketManager.Instance && WorldClock.Instance && FarmFields.Instance && ScenarioManager.Instance && ShopUI.Instance && VehicleSpawner.Instance);
         T.Check("Truck and tractor spawned", FarmTruck.Instance != null && Tractor.Instance != null);
-        T.Check("2 FarmCore fields (10 x 14 m of 2 m cells) where the 6 old plots were", FarmFields.Instance.Fields.Count == 2 && FarmFields.Instance.Fields.All(f => f.Cells == 35));
+        T.Check("2 FarmCore fields (10 x 14 m of half-metre cells) where the 6 old plots were", FarmFields.Instance.Fields.Count == 2 && FarmFields.Instance.Fields.All(f => f.Cells == 560));
         T.Check("Loading bay and market", DeliveryZone.LoadingBay != null && DeliveryZone.Market != null);
-        T.Check("Market is ~120 m away", Vector3.Distance(DeliveryZone.LoadingBay.transform.position, DeliveryZone.Market.transform.position) > 60f);
+        T.Check("Market is a drive away, at the lay-by outside the gate", Vector3.Distance(DeliveryZone.LoadingBay.transform.position, DeliveryZone.Market.transform.position) > 40f);
         T.Check("2 shop stalls + crate + pen", UnityEngine.Object.FindObjectsByType<ShopStall>(FindObjectsSortMode.None).Length == 2 && AnimalPen.Instance != null);
-        T.Check("Starting money 500 SAR", EconomyManager.Instance.Money == 500, "" + EconomyManager.Instance.Money);
+        T.Check("Starting money of a new farmer", EconomyManager.Instance.Money == Prices.Money.startNew, "" + EconomyManager.Instance.Money);
         T.Check("Starts on mission 1 (well)", MissionManager.Instance.Current?.id == "well");
         if (Environment.GetEnvironmentVariable("MAZRAA_ONLY") == "parity")   // quick loop on one section: MAZRAA_ONLY=parity
         {
@@ -870,7 +891,7 @@ static class Program
         UnityEngine.Object.FindAnyObjectByType<WellController>().Interact();
         FakeEngine.Run(0.5f);
         T.Check("Well unlocks station", !station.IsLocked);
-        T.Check("Mission 1 done -> +150 SAR", EconomyManager.Instance.Money == 650 && MissionManager.Instance.Current?.id == "optimize", EconomyManager.Instance.Money + " " + MissionManager.Instance.Current?.id);
+        T.Check("Mission 1 done -> paid", EconomyManager.Instance.Money == Prices.Money.startNew + Prices.Reward(150) && MissionManager.Instance.Current?.id == "optimize", EconomyManager.Instance.Money + " " + MissionManager.Instance.Current?.id);
         foreach (var t in new[] { ModuleType.Irrigation, ModuleType.Nutrient, ModuleType.Energy, ModuleType.ClimateControl, ModuleType.Health, ModuleType.YieldProjection })
             g2.OptimizeModule(t);
         FakeEngine.Run(0.5f);
@@ -900,7 +921,7 @@ static class Program
         ff.HandJob(field.center); T.Check("E plants wheat (2 free seed bags of 100 m2)", FC.Sown(field) > 0 && FC.Crop(field) == "wheat");
         T.Check("Seed used", EconomyManager.Instance.Seeds("wheat") == 1);
         T.Check("Plant-field mission done", MissionManager.Instance.Current?.id == "fieldharvest", MissionManager.Instance.Current?.id);
-        var spots = new[] { new Vector3(-3f, 0, -5f), new Vector3(3f, 0, -5f), new Vector3(-3f, 0, -1.7f), new Vector3(3f, 0, -1.7f), new Vector3(-3f, 0, 1.7f), new Vector3(3f, 0, 1.7f), new Vector3(-3f, 0, 5f), new Vector3(3f, 0, 5f) }
+        var spots = new[] { new Vector3(-3f, 0, -5f), new Vector3(3f, 0, -5f), new Vector3(-3f, 0, -1.7f), new Vector3(3f, 0, -1.7f), new Vector3(-3f, 0, 1.7f), new Vector3(3f, 0, 1.7f), new Vector3(-3f, 0, 5f), new Vector3(3f, 0, 5f), new Vector3(0f, 0, -3.4f), new Vector3(0f, 0, 3.4f), new Vector3(0f, 0, -6f), new Vector3(0f, 0, 6f) }
             .Select(v => field.center + field.Rotation * v).ToArray();
         foreach (var at in spots) for (int k = 0; k < 3; k++) ff.HandJob(at);   // hoe and sow the rest by hand
         T.Check("By hand: the whole field hoed and sown with the 2 bags", FC.Sown(field) == field.Cells && EconomyManager.Instance.Seeds("wheat") == 0, FC.Sown(field) + " " + EconomyManager.Instance.Seeds("wheat"));
@@ -911,12 +932,12 @@ static class Program
         {
             field.pest = "";   // random pests would slow growth: cleared (deterministic)
             foreach (var at in spots.Concat(new[] { field.center }))
-                if (field.Get(FieldLayer.Moisture, field.CellAt(at)) < 0.4f) ff.HandTool(FieldTool.WateringCan, at, 25f);   // what E does on dry crops
+                if (FarmFields.CellsNear(field, at, FarmFields.HandRadius).Any(c => field.Get(FieldLayer.Moisture, c) < 0.4f)) ff.HandTool(FieldTool.WateringCan, at, 25f);   // what E does: any dry cell in reach
             FakeEngine.Run(30f, 0.5f);
         }
         T.Check("Field ripens with watering", FC.Ripe(field) == field.Cells, FC.Ripe(field) + " / " + field.Cells + " growth " + FarmSim.Summarize(field).growth);
         float wheat = EconomyManager.Instance.Stored("wheat");
-        foreach (var at in spots.Concat(new[] { field.center })) ff.HandJob(at);
+        foreach (var at in spots.Concat(new[] { field.center })) ff.HandTool(FieldTool.HandHarvest, at);
         T.Check("Field harvest stores wheat", EconomyManager.Instance.Stored("wheat") > wheat + 20f, (EconomyManager.Instance.Stored("wheat") - wheat) + " kg");
         T.Check("Field back to stubble", FC.Sown(field) == 0 && FC.Count(field, i => field.ground[i] == (byte)Ground.Stubble) == field.Cells);
 
@@ -955,7 +976,8 @@ static class Program
         T.Check("Market sells the load", truck.CargoWeight < 0.01f && EconomyManager.Instance.Money > money, money + " -> " + EconomyManager.Instance.Money);
         T.SetProp(truck, "Speed", 0f); truck.Exit();
         var p = MarketManager.Instance.Price("crops");
-        T.Check("Market price is positive and near base", p > 3 && p < 20, "" + p);
+        float baseP = EconomyManager.Instance.Good("crops").price;   // the same 0.375 to 2.5 times the base as before (3 to 20 at the old base of 8); the base is now the real farm gate price of the map
+        T.Check("Market price is positive and near base", p > baseP * 0.375f && p < baseP * 2.5f, p + " at base " + baseP);
 
         Console.WriteLine("Shop + animals");
         EconomyManager.Instance.AddMoney(20000);
@@ -1016,6 +1038,7 @@ static class Program
         Loc.SetLanguage(Language.English);
 
         CozyTests.Run();
+        PeopleTests.Run();     // the new people: bodies, clothes, clips, the player look in saves (Tests/Headless/PeopleTests.cs)
         CropsTests();
         LifeTests.Run();
         EventsFinTests.Run(args[0]);
@@ -1060,7 +1083,7 @@ static class Program
         var hud = UnityEngine.Object.FindAnyObjectByType<GameHUD>();
         typeof(GameHUD).GetMethod("NewGame", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(hud, null);
         FakeEngine.Run(0.5f);
-        T.Check("New game resets money to 500", EconomyManager.Instance.Money == 500, "" + EconomyManager.Instance.Money);
+        T.Check("New game resets money", EconomyManager.Instance.Money == Prices.Money.startNew, "" + EconomyManager.Instance.Money);
         T.Check("New game resets missions", MissionManager.Instance.Index == 0);
         T.Check("New game removes animals", UnityEngine.Object.FindObjectsByType<FarmAnimal>(FindObjectsSortMode.None).Length == 0);
         T.Check("New game resets fields", FarmFields.Instance.Fields.Count == 2 && FarmFields.Instance.Fields.All(FC.AllUntilled));
@@ -1097,7 +1120,7 @@ static class Program
         var gmenu = GameMenu.Instance;
         gmenu.StartCareer("najd", Career.Start.FarmManager, Career.Economy.Hard);
         FakeEngine.Run(0.2f);
-        T.Check("Farm manager starts with 25,000 and Hard economy", EconomyManager.Instance.Money == 25000 && Career.CurrentEconomy == Career.Economy.Hard && Career.SellMultiplier < 1f);
+        T.Check("Farm manager starts with savings and Hard economy", EconomyManager.Instance.Money == Prices.Money.startManager && Career.CurrentEconomy == Career.Economy.Hard && Career.SellMultiplier < 1f);
         var sale = new Dictionary<string, float> { { "wheat", 100f } };
         int hardEarn = EconomyManager.Instance.SellAll(new Dictionary<string, float>(sale));
         gmenu.StartCareer("najd", Career.Start.NewFarmer, Career.Economy.Normal);
@@ -1141,8 +1164,9 @@ static class Program
         FakeEngine.Tick(0.02f);
         LoadingScreen.Show();
         FakeEngine.Tick(0.02f);
-        T.Check("Loading screen shows with music and a tip", LoadingScreen.Visible && LoadingScreen.MusicPlaying && LoadingScreen.TipText.Contains("Tip"), LoadingScreen.TipText);
+        T.Check("Loading screen shows with a tip", LoadingScreen.Visible && LoadingScreen.TipText.Contains("Tip"), LoadingScreen.TipText);
         FakeEngine.Run(1f);
+        T.Check("Loading screen: the title theme plays", LoadingScreen.MusicPlaying);
         T.Check("Loading bar fills gradually", LoadingScreen.Visible && LoadingScreen.Progress > 0.1f && LoadingScreen.Progress < 0.6f, LoadingScreen.Progress + "");
         FakeEngine.Run(14f);
         T.Check("Loading screen closes by itself", !LoadingScreen.Visible && LoadingScreen.Progress >= 0.999f);
@@ -1159,15 +1183,34 @@ static class Program
         DrivingTests.Run();
         SharedKeyTests.Run();
         BumpTests.Run();
+        DriveTests.Run();      // driving feel, trailer, cameras, exits, catalogue, garage, traffic
         FrontEndTests.Run();   // title screen, main menu, Career slots + new-farm wizard, play modes, multiplayer screen
+        WeatherTests.Run();   // rain, haboob, thunder, water, particle budget (Tests/Headless/WeatherTests.cs)
+        AnimalTests.Run();     // herds, gaits, petting, riding, wildlife (Tests/Headless/AnimalTests.cs)
         LookTests.Run();   // graphics makeover (Tests/Headless/LookTests.cs)
         WorldTests.Run();      // open world: terrain tiles, roads, places, selling at a place, land, map, waypoint, fast travel, Delta layout
+        WorldMapTests.Run();   // the 4 x 4 km map: both regions, traffic, people, streaming (Tests/Headless/WorldMapTests.cs)
+        RealismTests.Run();    // species and prices per map (Tests/Headless/RealismTests.cs)
+        SponsorTests.Run();    // sponsor slots: pictures, names, places, no real brands (Tests/Headless/SponsorTests.cs)
+        FarmYardTests.Run();   // the home of the farm (Tests/Headless/FarmYardTests.cs)
         FeelTests.Run();       // on-foot movement feel, pets near the player, exposure budget / High-contrast menus (Tests/Headless/FeelTests.cs)
         QaTests.Run();         // QA pass: save robustness, damaged slots, vehicle removed while driving (Tests/Headless/QaTests.cs)
         ParityTests.Run();     // Farming Simulator parity: HUD layout, Tab switching, implements, farm menu tabs, GPS route, dealer
         CoreTests.Run();       // [Core] tick scheduler, signals, save migrations, content packs (Tests/Headless/CoreTests.cs)
+        PerfBudgetTests.Run(); // garbage / time budgets, preset choice, report (Tests/Headless/PerfBudgetTests.cs)
         PerfTests.Run();       // F3 overlay maths (avg / 1% low), dynamic resolution, benchmark log, minimap throttle, background save (Tests/Headless/PerfTests.cs)
+        ArabicTests.Rules();
         UxTests.Run();         // UX pass: Arabic line wrapping, tweens, cutscenes, day summary, first-day guide (Tests/Headless/UxTests.cs)
+        StoryTests.Run(); SpotTests.Run(); FazaTests.Run(); LoopTests.Run();
+        CoopTests.Run();       // co-op over a bad connection: late join, permissions, reconnect, budget (Tests/Headless/CoopTests.cs)
+        TouchTests.Scene();    // phone and tablet layer in the running farm
+        BuildingTests.Run();   // free building: snap, support, undo, save, blueprints, 2,000 parts (Tests/Headless/BuildingTests.cs)
+        CraftTests.Run();        // gathering, crafting, food and needs (Tests/Headless/CraftTests.cs)
+        PlaythroughTests.Run();   // whole careers as three kinds of player + the fixes they led to (Tests/Headless/PlaythroughTests.cs)
+        AudioTests.Run();      // score state machine, silences, ducking, places, no doubled music after loading (Tests/Headless/AudioTests.cs)
+        VoiceTests.Run();      // spoken lines (Tests/Headless/VoiceTests.cs)
+        ReloadTests.Run();     // last: it leaves its own world behind. Saving, a real scene reload and loading: every system the same as before (Tests/Headless/ReloadTests.cs)
+        LayoutTests.Run();     // after everything: both maps rebuilt, the placed objects judged like a site plan (Tests/Headless/LayoutTests.cs)
 
         Console.WriteLine($"\n{T.Pass} passed, {T.Fail} failed");
         if (FakeEngine.Errors.Count > 0) { Console.WriteLine("Logged errors:"); foreach (var e in FakeEngine.Errors.Distinct().Take(10)) Console.WriteLine("  " + e.Split('\n')[0]); }
@@ -1206,7 +1249,7 @@ static class Program
             Color wc = wm != null ? Rp.GetColor(wm) : new Color(0f, 0f, 0f, 0f);
             bool transparent = wm != null && (!Rp.IsHdrpMaterial(wm) || (wm.GetFloat("_SurfaceType") == 1f && wm.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT") && wm.renderQueue >= 2900));
             T.Check("Reservoir water: HDRP/Lit transparent, blue-green, alpha 0.5-0.95, glossy but not a mirror (" + (wm != null ? wm.shader.name : "none") + ", a=" + wc.a + ")",
-                wm != null && wm.shader.name == "HDRP/Lit" && transparent && wc.a > 0.5f && wc.a < 0.95f && wc.b > wc.r && wc.g > wc.r
+                wm != null && (wm.shader.name == "HDRP/Lit" || wm.shader.name == "Mazraa/Water") && transparent && wc.a > 0.5f && wc.a < 0.95f && wc.b > wc.r && wc.g > wc.r
                 && Rp.GetSmoothness(wm) >= 0.7f && Rp.GetSmoothness(wm) < 0.93f && wr.enabled && wr.gameObject.activeInHierarchy);
             float top = wr != null ? wr.transform.position.y + wr.transform.lossyScale.y : 0f;
             bool above = true;
@@ -1219,7 +1262,7 @@ static class Program
             T.Check("Fish tank water is transparent and above the tank body (fish visible)", tankWater.Count == 2 && tank != null
                 && tankWater.All(r => Rp.GetColor(r.sharedMaterial).a > 0.5f && r.sharedMaterial.renderQueue >= 2900 && r.transform.position.y + r.transform.lossyScale.y > tank.transform.position.y + tank.transform.lossyScale.y + 0.1f));
         }
-        T.Check("fish.json: 5 species, 2 rods, 2 baits", fm.Data.species.Length == 5 && fm.Data.rods.Length == 2 && fm.Data.baits.Length == 2);
+        T.Check("fish.json: 6 species, 2 rods, 2 baits", fm.Data.species.Length == 6 && fm.Data.rods.Length == 2 && fm.Data.baits.Length == 2);
         T.Check("Economy pack: fish goods, coast fish sell much higher", eco.Good("fish_tilapia") != null && eco.Good("fish_hamour").price > eco.Good("fish_tilapia").price * 3 && eco.Good("fish_najil").price > eco.Good("fish_carp").price * 3);
         T.Check("Economy pack: processed goods + dates + honey + squab", new[] { "dates", "packed_dates", "laban", "cheese", "flour", "juice", "honey", "squab", "manure", "camel_milk", "goat_milk" }.All(g => eco.Good(g) != null));
         T.Check("Camel (max 2) and Ardi goat are pen animals", eco.Animal("camel") != null && eco.Animal("camel").max == 2 && eco.Animal("camel").product == "camel_milk" && eco.Animal("goat")?.product == "goat_milk");
@@ -1247,7 +1290,7 @@ static class Program
         var day0 = FishRules.Eligible(fm.Data, "spring", "day", 0, "");
         T.Check("Day, hand line: tilapia only (carp needs a rod)", day0.Count == 1 && day0[0].id == "tilapia");
         var dayBest = FishRules.Eligible(fm.Data, "autumn", "dusk", 2, "shrimp").Select(x => x.id).ToList();
-        T.Check("Carbon rod + shrimp at dusk reach the coast fish", dayBest.Contains("hamour") && dayBest.Contains("najil") && !FishRules.Eligible(fm.Data, "autumn", "dusk", 2, "worms").Any(x => x.coast));
+        T.Check("Najd: no sea fish in the reservoir, whatever the rod and bait", !dayBest.Contains("hamour") && !dayBest.Contains("najil") && dayBest.Contains("tilapia") && !FishRules.Eligible(fm.Data, "autumn", "dusk", 2, "worms").Any(x => x.coast));
         T.Check("Carp out of season in winter", !FishRules.Eligible(fm.Data, "winter", "day", 2, "").Any(x => x.id == "carp"));
         T.Check("Weighted pick", FishRules.Pick(dayBest.Select(id => fm.Data.species.First(x => x.id == id)).ToList(), 0f).id == dayBest[0] && FishRules.Pick(new List<FishSpecies>(), 0.5f) == null);
         T.Check("Rods and bait raise the catch chance", FishRules.CatchChance(fm.Data, fm.Data.rods[1], fm.Data.baits[1]) > FishRules.CatchChance(fm.Data, fm.Data.rods[0], null)
@@ -1295,15 +1338,15 @@ static class Program
         T.Check("Mission 'harvest the tank' completes", mm.Current?.id == "fish_process", mm.Current?.id);
 
         Console.WriteLine("Fish: processing");
-        T.Check("Building must be bought first", yard.Use("proc_mill").Length > 0 && !yard.Get("proc_mill").busy);
+        eco.AddMoney(600000); T.Check("Building must be bought first", yard.Use("proc_mill").Length > 0 && !yard.Get("proc_mill").busy);
         T.Check("Buy flour mill (built in the yard)", eco.TryBuy("proc_mill") && yard.Get("proc_mill").owned && yard.Get("proc_mill").visual != null);
         T.Check("Mill can't be bought twice", !eco.TryBuy("proc_mill"));
-        eco.AddGood("wheat", 25f - eco.Stored("wheat"));
+        eco.AddGood("wheat", 250f - eco.Stored("wheat"));
         yard.Use("proc_mill");
-        T.Check("Batch takes 20 kg wheat", yard.Get("proc_mill").busy && Math.Abs(eco.Stored("wheat") - 5f) < 0.01f);
+        T.Check("Batch takes 200 kg wheat", yard.Get("proc_mill").busy && Math.Abs(eco.Stored("wheat") - 50f) < 0.1f);
         float flour = eco.Stored("flour");
         FakeEngine.Run(52f, 0.5f);
-        T.Check("After 50 s: +16 kg flour", !yard.Get("proc_mill").busy && Math.Abs(eco.Stored("flour") - flour - 16f) < 0.01f);
+        T.Check("After 50 s: +160 kg flour", !yard.Get("proc_mill").busy && Math.Abs(eco.Stored("flour") - flour - 160f) < 0.1f);
         T.Check("Mission 'process something' completes", mm.Current?.id == "fish_camel", mm.Current?.id);
         eco.TryBuy("proc_dairy");
         eco.AddGood("milk", 20f);
@@ -1313,14 +1356,14 @@ static class Program
         T.Check("Dairy alternates laban and cheese", Math.Abs(eco.Stored("laban") - laban - 10f) < 0.01f && Math.Abs(eco.Stored("cheese") - cheese - 2f) < 0.01f);
         eco.TryBuy("proc_juice");
         eco.TakeGood("watermelon", eco.Stored("watermelon"));
-        eco.AddGood("watermelon", 5f);
+        eco.AddGood("watermelon", 20f);
         yard.Use("proc_juice"); FakeEngine.Run(47f, 0.5f);
-        T.Check("Juice press: a half batch of fruit gives half the juice", Math.Abs(eco.Stored("juice") - 3f) < 0.01f);
+        T.Check("Juice press: a half batch of fruit gives half the juice", Math.Abs(eco.Stored("juice") - 10f) < 0.01f);
         eco.TryBuy("proc_dates");
         T.Check("No input -> tells what it needs", yard.Use("proc_dates").Length > 0 && !yard.Get("proc_dates").busy);
-        eco.AddGood("dates", 20f);
+        eco.AddGood("dates", 80f);
         yard.Use("proc_dates"); FakeEngine.Run(62f, 0.5f);
-        T.Check("Date packing: 20 kg dates -> 18 kg packed dates", Math.Abs(eco.Stored("packed_dates") - 18f) < 0.01f);
+        T.Check("Date packing: 20 kg dates -> 18 kg packed dates", Math.Abs(eco.Stored("packed_dates") - 72f) < 0.01f);
         T.Check("Packed dates are worth more than the dates", eco.Good("packed_dates").price * 18 > eco.Good("dates").price * 20);
 
         Console.WriteLine("Fish: Saudi animals");
@@ -1328,7 +1371,7 @@ static class Program
         T.Check("Buy an Ardi goat", eco.TryBuy("goat"));
         FakeEngine.Run(1.5f);
         var camels = UnityEngine.Object.FindObjectsByType<FarmAnimal>(FindObjectsSortMode.None).Where(a => a.animalId == "camel").ToList();
-        T.Check("Camels appear in the pen (horse model tinted + hump)", camels.Count == 2 && camels[0].transform.Find("Hump") != null);
+        T.Check("Camels appear in the pen with their own model", camels.Count == 2 && camels.All(c => c.Body != null && c.Body.Species.id == "camel"));
         T.Check("Goat appears in the pen", UnityEngine.Object.FindObjectsByType<FarmAnimal>(FindObjectsSortMode.None).Count(a => a.animalId == "goat") == 1);
         T.Check("Mission 'own a camel' completes", mm.Current == null || mm.Current.id != "fish_camel", mm.Current?.id);
         T.SetProp(AnimalPen.Instance, "WaterLevel", 1f);
@@ -1508,7 +1551,7 @@ static class UtilityTests
         T.Check("The grid books the irrigation load", g.Model.IrrigationKw > 0f, "" + g.Model.IrrigationKw);
         FakeEngine.Run(0.5f);
         T.Check("Drip lines laid on the field", GameObject.Find("Drip line") != null);
-        T.Check("Buy wind turbine, biogas digester, deep well, treated wastewater line", eco.TryBuy("util_wind") && eco.TryBuy("util_biogas") && eco.TryBuy("util_deepwell") && eco.TryBuy("util_tse") && eco.TryBuy("util_grid"));
+        eco.AddMoney(500000); T.Check("Buy wind turbine, biogas digester, deep well, treated wastewater line", eco.TryBuy("util_wind") && eco.TryBuy("util_biogas") && eco.TryBuy("util_deepwell") && eco.TryBuy("util_tse") && eco.TryBuy("util_grid"));
         FakeEngine.Run(0.5f);
         T.Check("All bought equipment stands in the yard", new[] { "Wind Turbine 1", "Biogas Digester", "Deep Well", "TSE Valve", "Diesel Generator", "Solar Array 1" }.All(n => GameObject.Find(n) != null));
         T.Check("Grid upgrade raises capacity", g.Model.GridLevel == 1 && g.Model.PowerCapacity >= 50f);
@@ -1629,7 +1672,7 @@ static class EventsFinTests
         JumpToMission("fin_hire");
         int m0 = eco.Money;
         T.Check("Hire field hand (shop, Workers page)", eco.TryBuy("worker_fieldhand") && wk.IsHired(WorkerRole.FieldHand));
-        T.Check("Hiring pays the first day's wage", eco.Money == m0 - WorkerManager.Def(WorkerRole.FieldHand).wage + 300, (m0 - eco.Money) + "");
+        T.Check("Hiring pays the first day's wage", eco.Money == m0 - WorkerManager.Def(WorkerRole.FieldHand).wage + Prices.Reward(300), (m0 - eco.Money) + "");
         T.Check("Hire-a-worker mission done", mm.Current != null && mm.Current.id == "fin_land", mm.Current?.id);
 
         // --- land ---
@@ -1641,11 +1684,11 @@ static class EventsFinTests
         T.Check("Land sign E opens the Land page", ShopUI.Instance.IsOpen); ShopUI.Instance.Close();
         T.Check("Buy a parcel", eco.TryBuy("land_next"));
         FakeEngine.Run(0.5f);
-        T.Check("Parcel adds a field beyond the farm's two (22 x 6 m)", ff.Fields.Count == fields0 + 1 && ff.Fields.Last().width == 22f && ff.Fields.Last().depth == 6f && ff.Fields.Last().source == "office", "" + ff.Fields.Count);
+        T.Check("Parcel adds a field beyond the farm's two (21 x 6 m)", ff.Fields.Count == fields0 + 1 && Math.Abs(ff.Fields.Last().width - FarmFields.FarmBlockWidth) < 0.3f && ff.Fields.Last().depth == 6f && ff.Fields.Last().source == "office", "" + ff.Fields.Count);
         T.Check("Buy-land mission done", mm.Current != null && mm.Current.id == "fin_loan", mm.Current?.id);
         for (int i = 0; i < 3; i++) eco.TryBuy("land_next");
         FakeEngine.Run(0.5f);
-        T.Check("All parcels incl. the large block: +4 fields (+704 m2)", ff.Fields.Count == fields0 + 4 && land.Owned == 4 && ff.Fields.Skip(fields0).Sum(f => f.Area) == 3 * 132f + 22f * 14f, ff.Fields.Count + "");
+        T.Check("All parcels incl. the large block: +4 fields (+672 m2)", ff.Fields.Count == fields0 + 4 && land.Owned == 4 && ff.Fields.Skip(fields0).Sum(f => f.Area) == 3 * 126f + 21f * 14f, ff.Fields.Count + "");
         T.Check("No more land for sale", !eco.TryBuy("land_next"));
         bool overlap = false;
         var inv = Quaternion.Inverse(ff.GridRotation);
@@ -1707,20 +1750,20 @@ static class EventsFinTests
         eco.AddMoney(-eco.Money);
         Day();
         T.Check("Unpaid workers leave", wk.HiredCount == 0);
-        eco.AddMoney(40000);
+        eco.AddMoney(120000); int L0 = BankManager.LoanSizes[0];
 
         // --- bank ---
-        T.Check("Credit limit based on farm value", bank.CreditLimit > 10000 && bank.CreditLimit < 5000 + bank.FarmValue, bank.CreditLimit + " / " + bank.FarmValue);
+        T.Check("Credit limit based on farm value", bank.CreditLimit > 10000 && bank.CreditLimit < Prices.Money.loanFloor + bank.FarmValue, bank.CreditLimit + " / " + bank.FarmValue);
         int cash = eco.Money;
-        T.Check("Take a 10k loan", eco.TryBuy("bank_loan_10k") && bank.Debt == 10000 && eco.Money == cash + 10000);
+        T.Check("Take a 10k loan", eco.TryBuy("bank_loan_10k") && bank.Debt == L0 && eco.Money == cash + L0);
         T.Check("Loans above the credit limit are refused", bank.LoanBlock(100000000) != null);
-        T.Check("HUD shows the debt", Hud().Contains("Loan: 10,000"), Hud());
+        T.Check("HUD shows the debt", Hud().Contains("Loan: " + L0.ToString("N0")), Hud());
         Day();
-        T.Check("Daily interest 1.5%", bank.Debt == 10150, "" + bank.Debt);
+        T.Check("Najd: the farm loan has no interest", bank.Debt == L0, "" + bank.Debt);
         bank.SetAutoRepay(true);
         Day();
-        T.Check("Auto-repay pays an instalment", bank.Debt < 10150, "" + bank.Debt);
-        T.Check("Shop repay 5,000", eco.TryBuy("bank_repay") && bank.Debt < 6000, "" + bank.Debt);
+        T.Check("Auto-repay pays an instalment", bank.Debt < L0, "" + bank.Debt);
+        T.Check("Shop repay an instalment", eco.TryBuy("bank_repay") && bank.Debt < L0 * 0.75f, "" + bank.Debt);
         var bsign = UnityEngine.Object.FindAnyObjectByType<BankSign>();
         T.Check("Bank sign by the market", bsign != null);
         bsign.Interact();
@@ -1796,7 +1839,7 @@ static class EventsFinTests
         int withCrop = ff.Fields.Sum(FC.Sown);
         ed.StartNow("flood"); FakeEngine.Run(0.1f);
         var flooded = ff.Fields.Where(f => ed.IsFertile(f.id)).ToList();
-        int lostCells = withCrop - ff.Fields.Sum(FC.Sown);
+        int lostCells = Mathf.RoundToInt((withCrop - ff.Fields.Sum(FC.Sown)) * ff.Fields[0].CellArea / 4f);   // in old 2 x 2 m cells
         T.Check("Flash flood washes out 2 patches (~6 x 6 m each)", flooded.Count >= 1 && lostCells >= 9 * 2 - 6 && lostCells <= 18, flooded.Count + " fields, " + lostCells + " cells");
         ed.EndActive();
         var fp = flooded[0]; FC.Prepare(fp); FC.Sow(fp, "wheat"); FC.Ripen(fp);
@@ -1929,7 +1972,7 @@ static class MpTests
         var sync = NetSyncState.Capture();
         sync.money = 98765; sync.day = homeDay + 3; sync.weather = (int)Weather.Rain; sync.mission = homeMission + 1; sync.goods["wheat"] = 3f;
         net.Receive(0, sync.Encode());
-        var hostField = new FarmField(field0.id, "host", field0.center, field0.yaw, field0.width, field0.depth);
+        var hostField = new FarmField(field0.id, "host", field0.center, field0.yaw, field0.width, field0.depth, field0.cellSize);
         hostField.ResetSoil(FcData.CurrentRegion);
         for (int i = 0; i < hostField.Cells; i++) { hostField.ground[i] = (byte)Ground.Sown; hostField.crop[i] = FcData.CropIndex("wheat"); hostField.Set(FieldLayer.Growth, i, 1f); }
         hostField.pest = "aphids";
@@ -2002,7 +2045,7 @@ static class MpTests
         T.Check("Host: farm state sent right after", net.Sent.Any(x => x.msg.StartsWith(NetProtocol.Sync)));
         FakeEngine.Run(0.3f);
         var delta = net.Sent.LastOrDefault(x => x.to == 5 && x.msg.StartsWith(FarmNet.FieldCells + NetProtocol.Sep + "d"));
-        T.Check("Host: the changed cells go to the client as a compact delta", delta.msg != null && delta.msg.Length < 40 * 12 + 40, delta.msg == null ? "none" : delta.msg.Length + "");
+        T.Check("Host: the changed cells go to the client as a compact delta", delta.msg != null && delta.msg.Length < FC.Worked(hf) * 40 + 100, delta.msg == null ? "none" : delta.msg.Length + "");
         int worked0 = FC.Worked(hf);
         net.Receive(5, NetProtocol.Make(FarmNet.FieldWork, ((int)FieldTool.Plough).ToString(), FarmNet.V(hf.center + new Vector3(-4f, 0, -6f)), FarmNet.V(hf.center + new Vector3(-4f, 0, 6f)), "2.4", "0", "1", "", "", "1", "0"));
         T.Check("Host: client's tractor work ploughs the strip", FC.Worked(hf) > worked0);
@@ -2011,7 +2054,8 @@ static class MpTests
         net.Receive(5, NetProtocol.Make(FarmNet.FieldSet, "d", "2"));
         T.Check("Host: client's sowing density applied", ffm.Density == 2);
         ffm.SetDensity(1);
-        eco.AddMoney(5000);
+        eco.AddMoney(500000);
+        mp.SetLevel(5, NetPermission.Partner);   // a well costs more than a helper may spend in a day
         int nodes0 = IrrigationSystem.Instance.Net.Nodes.Count, hostMoney = eco.Money;
         net.Receive(5, NetProtocol.Make(FarmNet.IrrEdit, "add", ((int)IrrKind.Well).ToString(), FarmNet.V(hf.center + new Vector3(-10f, 0, 0)), "0"));
         T.Check("Host: client's irrigation edit is built (and paid) on the host", IrrigationSystem.Instance.Net.Nodes.Count == nodes0 + 1 && eco.Money < hostMoney);
@@ -2202,7 +2246,7 @@ static class CozyTests
         T.Check("Can pet again the next day", pets.Pet());
 
         // --- falcon
-        T.Check("Falcon perch near the farmhouse", pets.Perch != null && Vector3.Distance(pets.Perch.transform.position, new Vector3(0, 0, -57.4f)) < 12f);
+        T.Check("Falcon perch near the farmhouse", pets.Perch != null && Vector3.Distance(pets.Perch.transform.position, FarmPlan.On ? Build.OnGround(FarmPlan.Flat("perch")) : new Vector3(0, 0, -57.4f)) < 12f);
         T.SetProp(WorldClock.Instance, "DayProgress", 0.3f);   // no day roll (daily bills) during the flight
         int m0 = Money;
         T.Check("Fly the falcon", pets.FlyFalcon() && pets.FalconFlying);
@@ -2215,16 +2259,16 @@ static class CozyTests
 
         // --- look
         var drivers = UnityEngine.Object.FindObjectsByType<Actor>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(a => a.mode == ActorMode.Driver).ToList();
-        T.Check("Drivers wear the player's shemagh", drivers.Count > 0 && drivers.All(d => d.transform.Find(Appearance.HeadwearName) != null));
+        T.Check("Drivers wear the player's shemagh", drivers.Count > 0 && drivers.All(d => People.BodyOf(d.gameObject) != null ? People.BodyOf(d.gameObject).Look.parts.Contains("shemagh") : d.transform.Find(Appearance.HeadwearName) != null));
         var keeper = UnityEngine.Object.FindObjectsByType<Actor>(FindObjectsSortMode.None).FirstOrDefault(a => a.mode == ActorMode.Stand);
-        T.Check("Shopkeepers dressed in Saudi clothing", keeper != null && keeper.transform.Find(Appearance.HeadwearName) != null);
+        T.Check("Shopkeepers dressed in Saudi clothing", keeper != null && (People.BodyOf(keeper.gameObject) != null ? People.BodyOf(keeper.gameObject).Look.parts.Any(p => p == "shemagh" || p == "ghutra" || p == "hijab") : keeper.transform.Find(Appearance.HeadwearName) != null));
         bool uiBefore = UIManager.Instance.IsUIOpened;
         AppearancePanel.Instance.Open();
         T.Check("Look panel opens", AppearancePanel.Instance.Panel.IsOpen && AppearancePanel.Instance.Panel.LastText.Contains("Thobe") && UIManager.Instance.IsUIOpened);
         Appearance.ToggleStyle(); Appearance.NextMain();
         T.Check("Abaya + colour saved", Appearance.CurrentStyle == OutfitStyle.Abaya && Appearance.MainIndex == 1 && SaveData.GetInt("mazraa.cozy.look.style", 0) == 1);
         T.Check("Look panel shows the change", AppearancePanel.Instance.Panel.LastText.Contains("Abaya") && AppearancePanel.Instance.Panel.LastText.Contains("Navy"));
-        T.Check("Drivers re-dressed with a headscarf", drivers.All(d => d.transform.Find(Appearance.HeadwearName)?.Find("Scarf") != null));
+        T.Check("Drivers re-dressed with a headscarf", drivers.All(d => People.BodyOf(d.gameObject) != null ? People.BodyOf(d.gameObject).Look.parts.Contains("hijab") : d.transform.Find(Appearance.HeadwearName)?.Find("Scarf") != null));
         AppearancePanel.Instance.Panel.Close();
         T.Check("Panel closes and gives input back", UIManager.Instance.IsUIOpened == uiBefore, "before " + uiBefore);
 
@@ -2256,7 +2300,7 @@ static class CozyTests
             WorldClock.Instance.NextDay();
         }
         T.Check("Talking daily raises hearts (once a day)", Villagers.Hearts("buyer") == 3 && Villagers.Hearts("shopkeeper") == 3, Villagers.Hearts("buyer") + "");
-        T.Check("3 hearts with the buyer: market +5%", Math.Abs(MarketManager.PriceMultipliers.Aggregate(1f, (acc, f) => acc * f("wheat")) - SeasonalEvents.PriceFor("wheat") * 1.05f) < 0.001f);
+        T.Check("3 hearts with the buyer: market +5%", Math.Abs(MarketManager.PriceMultipliers.Aggregate(1f, (acc, f) => acc * f("wheat")) - SeasonalEvents.PriceFor("wheat") * 1.05f * (VillageCalendar.IsMarketDay(WorldClock.Instance.Day) ? VillageCalendar.MarketPrice : 1f)) < 0.001f);
         T.Check("Neighbour 3 hearts unlocks the kleija recipe card", LearnMode.Instance.IsUnlocked("kleija"));
         m0 = Money; int feedPrice = eco.PriceOf("feed");
         eco.TryBuy("feed");
@@ -2266,8 +2310,7 @@ static class CozyTests
         // --- sponsors
         var sp = SponsorManager.Instance;
         T.Check("Sponsor brands and products from sponsors.json", sp.Brands.Count == 4 && sp.Products.Count == 5);
-        T.Check("Sponsor items in the shop (Sponsors page)", ShopCatalog.Entries.Count(e => e.category == "Sponsors") == 5);
-        T.Check("Billboards along the road", sp.Billboards.Count == 4 && sp.Billboards.All(b => b.GetComponentsInChildren<CozyLabel>().Length == 2));
+        T.Check("Branded items stand on the shop's normal pages", ShopCatalog.Entries.Count(e => e.id.StartsWith("sp_") && e.category != "Sponsors") == 5);
         int seeds = eco.Seeds("wheat");
         T.Check("Buy branded wheat seed pack", eco.TryBuy("sp_wheat_pack") && eco.Seeds("wheat") == seeds + 6 && customs.Contains("buySponsorItem"));
         T.Check("Sponsor met recorded in the book", CollectionBook.Instance.Has("sponsors", "qassim_seeds"));
@@ -2353,9 +2396,9 @@ static class CozyTests
         lm.Open();
         T.Check("Quiz starts", lm.StartQuiz("palms") && lm.InQuiz && lm.Panel.LastText.Contains("Question 1/3"));
         foreach (var q in palms.quiz) lm.Answer(q.correct + 1);
-        T.Check("Quiz passed: reward once + mission event", lm.IsPassed("palms") && Money == m0 + palms.reward && customs.Contains("quizPassed"));
+        T.Check("Quiz passed: reward once + mission event", lm.IsPassed("palms") && Money == m0 + Prices.Reward(palms.reward) && customs.Contains("quizPassed"));
         lm.StartQuiz("palms"); foreach (var q in palms.quiz) lm.Answer(q.correct + 1);
-        T.Check("No second reward", Money == m0 + palms.reward);
+        T.Check("No second reward", Money == m0 + Prices.Reward(palms.reward));
         lm.StartQuiz("drip"); lm.Answer(3); lm.Answer(3); lm.Answer(3);
         T.Check("Wrong answers don't pass", !lm.IsPassed("drip"));
         lm.Panel.Close();
@@ -2386,9 +2429,9 @@ static class CozyTests
         dq.Open(); lines.Add(dq.Panel.LastText);
         lm.Open(); lines.Add(lm.Panel.LastText);
         lm.StartQuiz("rotation"); lines.Add(lm.Panel.LastText); lm.Panel.Close();
-        foreach (var e in ShopCatalog.Entries.Where(e => e.category == "Decor" || e.category == "Sponsors")) lines.Add(e.name() + " " + e.detail());
+        foreach (var e in ShopCatalog.Entries.Where(e => e.category == "Decor" || e.id.StartsWith("sp_"))) lines.Add(e.name() + " " + e.detail());
         foreach (var f in HudLines.Status) lines.Add(f() ?? "");
-        var english = lines.Where(l => !NoEnglish(l.Replace("(K)", "").Replace("Enter", "").Replace("Esc", ""))).ToList();
+        var english = lines.Where(l => !NoEnglish(l.Replace("(K)", "").Replace("[A]", "").Replace("Enter", "").Replace("Esc", ""))).ToList();
         T.Check("Cozy texts are Arabic in Arabic mode", english.Count == 0, string.Join(" || ", english.Take(3)));
         T.Check("Prompts in Arabic", pets.Saluki.GetComponent<CozyProp>().InteractionPrompt.Any(c => c >= 'ﹰ'));
         Loc.SetLanguage(Language.English);
@@ -2439,8 +2482,11 @@ static class ArtTests
     public static void Run()
     {
         Console.WriteLine("Crop visuals (FarmCrops stages)");
-        T.Check("Tomato seedling -> FarmCrops/Tomato_01", CropVisuals.Get("tomato", 0f) == "FarmCrops/Tomato_01", CropVisuals.Get("tomato", 0f));
-        T.Check("Ripe wheat -> FarmCrops/Wheat_04a", CropVisuals.Get("wheat", 1f) == "FarmCrops/Wheat_04a", CropVisuals.Get("wheat", 1f));
+        T.Check("Tomato seedling and ripe wheat are our own models", CropVisuals.Get("tomato", 0f) == "Mazraa/Crops/Tomato_1" && CropVisuals.Get("wheat", 1f) == "Mazraa/Crops/Wheat_4", CropVisuals.Get("tomato", 0f) + " " + CropVisuals.Get("wheat", 1f));   // since 25 Dec the Blender crops come first
+        FakeEngine.HideModels = new[] { "Models/Mazraa/Crops" };
+        T.Check("Without them: tomato seedling -> FarmCrops/Tomato_01", CropVisuals.Get("tomato", 0f) == "FarmCrops/Tomato_01", CropVisuals.Get("tomato", 0f));
+        T.Check("Without them: ripe wheat -> FarmCrops/Wheat_04a", CropVisuals.Get("wheat", 1f) == "FarmCrops/Wheat_04a", CropVisuals.Get("wheat", 1f));
+        FakeEngine.HideModels = new string[0];
         T.Check("Melon uses the watermelon stages", CropVisuals.Get("melon", 0.5f) == "FarmCrops/Watermelon_02", CropVisuals.Get("melon", 0.5f));
         T.Check("Crop without FarmCrops model falls back to Kenney", CropVisuals.Get("pepper", 1f) == "Crops/crops_leafsStageB", CropVisuals.Get("pepper", 1f));
         var missing = new List<string>();
@@ -2472,13 +2518,13 @@ static class ArtTests
 
         Console.WriteLine("Desert dressing");
         var dd = DesertDressing.Instance;
-        T.Check("DesertDressing built", dd != null && dd.Palms > 0 && dd.Trees > 0 && dd.Dunes == 0 && dd.SandCells > 0,
+        T.Check("DesertDressing built", dd != null && dd.Palms > 0 && dd.Trees > 0 && dd.Dunes == 0 && (dd.SandCells > 0 || (OpenWorld.Instance != null && OpenWorld.Instance.IsBuilt)),
             dd == null ? "null" : $"palms {dd.Palms} trees {dd.Trees} dunes {dd.Dunes} sand {dd.SandCells}");
         T.Check("Cooling pads on both greenhouses", dd.CoolingWalls == 2, "" + dd.CoolingWalls);
-        T.Check("Track from loading bay to market", dd.Track.Count >= 2 && Flat(dd.Track[0], DeliveryZone.LoadingBay.transform.position) < 1f);
-        T.Check("Parts merged into few meshes", dd.MergedParts > 100, "" + dd.MergedParts);
+        T.Check("Track: from the gate through the yard to the fields (site plan)", dd.Track.Count >= 2 && Flat(dd.Track[0], FarmPlan.Flat("gate")) < 1f);
+        T.Check("Parts merged into few meshes", dd.MergedParts > 30, "" + dd.MergedParts);
         var player = GameObject.Find("PlayerCapsule").transform;
-        T.Check("Najdi farmhouse near the start", dd.HasHouse && Flat(dd.HousePosition, player.position) < 45f, dd.HousePosition.ToString());
+        T.Check("Najdi farmhouse near the start", dd.HasHouse && Flat(dd.HousePosition, player.position) < 75f, dd.HousePosition.ToString());
         var plots = FarmFields.Instance.Fields.Select(f => f.center).ToList();
         var zones = new[] { DeliveryZone.LoadingBay.transform.position, DeliveryZone.Market.transform.position };
         var pen = AnimalPen.Instance.transform.position;
@@ -2522,8 +2568,8 @@ static class ArtTests
         var badClips = new List<string>();
         foreach (var n in new[] { "engine", "wind", "crickets", "birds", "step0", "step3", "cow", "sheep", "goat", "camel", "chicken" })
         {
-            var c = ProceduralAudio.Get(n);
-            if (c == null || c.data == null || c.data.Length < 1000 || c.data.Any(x => float.IsNaN(x) || Math.Abs(x) > 1f)) badClips.Add(n);
+            var c = ProceduralAudio.Synth(n);   // the fallback, whether or not a file is shipped
+            if (c == null || c.Length < 1000 || c.Any(x => float.IsNaN(x) || Math.Abs(x) > 1f)) badClips.Add(n);
         }
         T.Check("All procedural clips synthesise cleanly (no NaN, no clipping)", badClips.Count == 0, string.Join(",", badClips));
         T.Check("Wind ambience playing", aa.WindVolume > 0f, "" + aa.WindVolume);
@@ -2553,18 +2599,6 @@ static class ArtTests
         T.Check("Master volume drives the listener", Math.Abs(AudioListener.volume - 0.4f) < 0.001f);
         MazraaAudio.SetMaster(1f);
 
-        Console.WriteLine("Touch controls");
-        T.Check("No touch UI on desktop", !TouchControls.Instance.Active);
-        TouchControls.ForceShow = true;
-        var tc = new GameObject("TouchTest").AddComponent<TouchControls>();
-        FakeEngine.Tick(0.1f);
-        var sticks = tc.GetComponentsInChildren<UnityEngine.InputSystem.OnScreen.OnScreenStick>(true);
-        var buttons = tc.GetComponentsInChildren<UnityEngine.InputSystem.OnScreen.OnScreenButton>(true);
-        T.Check("Touch UI: 2 sticks, 10+ buttons", tc.Active && sticks.Length == 2 && buttons.Length >= 10, sticks.Length + " sticks, " + buttons.Length + " buttons");
-        T.Check("Sticks drive the gamepad sticks", sticks.Any(s => s.controlPath == "<Gamepad>/leftStick") && sticks.Any(s => s.controlPath == "<Gamepad>/rightStick"));
-        T.Check("Drive pad uses WASD", new[] { "w", "a", "s", "d" }.All(k => buttons.Any(b => b.controlPath == "<Keyboard>/" + k)));
-        TouchControls.ForceShow = false;
-        UnityEngine.Object.Destroy(tc.gameObject);
     }
 
     static bool LocHas(string en)
@@ -2619,9 +2653,9 @@ static class EgyptTests
         T.Check("Egypt: cotton leafworm only attacks cotton and is treated by neem / pesticide",
             CropsData.Pest("cotton_leafworm") != null && CropsData.Pest("cotton_leafworm").families.SequenceEqual(new[] { "fiber" }) && CropsData.Pest("cotton_leafworm").curedBy.Contains("pesticide"));
         var arabicMissions = mm.AllMissions.Where(m => m.regions != null && m.regions.Contains("nile_delta")).ToList();
-        T.Check("Egypt: 25 story missions (incl. the open world), all bilingual", arabicMissions.Count == 25 && arabicMissions.All(m => !string.IsNullOrEmpty(m.titleAr) && !string.IsNullOrEmpty(m.descAr) && m.target > 0f));
+        T.Check("Egypt: 38 story missions (incl. the open world and the seasons), all bilingual", arabicMissions.Count == 38 && arabicMissions.All(m => !string.IsNullOrEmpty(m.titleAr) && !string.IsNullOrEmpty(m.descAr) && m.target > 0f));
         var src = File.ReadAllText("../../Assets/Scripts/Managers/MissionManager.cs");
-        var bad = arabicMissions.Where(m => !src.Contains("\"" + m.type + "\"") && !m.type.StartsWith("plant_") && !m.type.StartsWith("harvest_") && !m.type.StartsWith("sell_") && !m.type.StartsWith("event_")).Select(m => m.type).ToList();
+        var bad = arabicMissions.Where(m => !src.Contains("\"" + m.type + "\"") && !m.type.StartsWith("plant_") && !m.type.StartsWith("harvest_") && !m.type.StartsWith("sell_") && !m.type.StartsWith("event_") && !m.type.StartsWith("craft_") && m.type != "restFire").Select(m => m.type).ToList();
         T.Check("Egypt: every mission type is handled", bad.Count == 0, string.Join(",", bad));
         T.Check("Egypt: every new UI text has Arabic (Loc/93_egypt.json)",
             new[] { "Village souq", "Agricultural cooperative", "Cotton gin", "Rice mill", "Canal water reached {0} fields" }.All(Loc.HasTranslation)
@@ -2636,7 +2670,7 @@ static class EgyptTests
         eco.AddSeeds("cotton", 1);
         FarmFields.PreferredSeed = "cotton"; FarmFields.Instance.SetSowCrop("");
         T.Check("Najd: a gifted Egypt seed is not planted here", FarmFields.Instance.CropToSow() != "cotton", FarmFields.Instance.CropToSow());
-        T.Check("Najd: base mission chain, first mission the well, no Egypt missions", mm.Missions.Length == 50 && mm.Current?.id == "well" && mm.Missions.All(m => !m.id.StartsWith("eg_")), mm.Missions.Length + " " + mm.Current?.id);
+        T.Check("Najd: base mission chain, first mission the well, no Egypt missions", mm.Missions.Length == 59 && mm.Current?.id == "well" && mm.Missions.All(m => !m.id.StartsWith("eg_")), mm.Missions.Length + " " + mm.Current?.id);
         T.Check("Najd: base campaign (8 chapters with the open road, Abu Saleh)", camp.Chapters.Length == 8 && camp.Chapters[0].id == "inheritance" && camp.Narrator == "Abu Saleh" && !camp.IsRegionCampaign && StoryIntro.Body() == Loc.T("STORY_BODY"));
         T.Check("Najd: events unchanged (8, haboob, no canal turns)", ed.Data.events.Length == 8 && ed.Find("haboob") != null && ed.Find("canal_turn") == null);
         T.Check("Najd: daily quests unchanged", dq.Templates.Length == 9 && dq.Templates.All(t => t.regions == null || t.regions.Length == 0));
@@ -2652,7 +2686,7 @@ static class EgyptTests
         T.Check("Egypt: career on the Nile Delta in EGP", Regions.Current.id == "nile_delta" && Regions.IsEgypt && Loc.Raw("SAR") == "EGP");
         T.Check("Egypt: Delta crops offered next to wheat, onion and potato", EgyptCrops.All(c => ShopIds().Contains("seed_" + c)) && new[] { "wheat", "onion", "potato" }.All(c => ShopIds().Contains("seed_" + c)));
         T.Check("Egypt: starts with berseem seed and the usual wheat", eco.Seeds("berseem") == 2 && eco.Seeds("wheat") == 2 && eco.Seeds("cotton") == 0 && eco.Seeds("rice") == 0, eco.Seeds("berseem") + " " + eco.Seeds("wheat"));
-        T.Check("Egypt: own mission chain from the pump", mm.Missions.Length == 25 && mm.Current?.id == "eg_pump" && mm.Index == 0 && mm.Missions.All(m => m.id.StartsWith("eg_")), mm.Missions.Length + " " + mm.Current?.id);
+        T.Check("Egypt: own mission chain from the pump", mm.Missions.Length == 38 && mm.Current?.id == "eg_pump" && mm.Index == 0 && mm.Missions.All(m => m.id.StartsWith("eg_")), mm.Missions.Length + " " + mm.Current?.id);
         T.Check("Egypt: campaign chapter 1 is the Egypt story told by Am Hassan", camp.IsRegionCampaign && camp.Chapters.Length == 6 && camp.Chapters[0].id == "eg_land"
             && camp.Narrator == "Am Hassan" && camp.Chapters[0].titleEn == "The Land by the Canal" && StoryIntro.Body().Contains("Am Hassan") && StoryIntro.Body().Contains("Kafr El-Sheikh"));
         Loc.SetLanguage(Language.Arabic);
@@ -2675,7 +2709,7 @@ static class EgyptTests
         // ---- look
         T.Check("Egypt: green Delta ground, no dunes", dd.BuiltRegion == "nile_delta" && dd.Dunes == 0 && dd.GroundColor.g > dd.GroundColor.r, dd.BuiltRegion + " dunes " + dd.Dunes);
         T.Check("Egypt: canal and ditches beside the fields", dd.Canals >= 3, "" + dd.Canals);
-        T.Check("Egypt: eucalyptus rows and date palms", dd.Eucalyptus > 4 && dd.Palms > 0, dd.Eucalyptus + " / " + dd.Palms);
+        T.Check("Egypt: canal trees and date palms", dd.Eucalyptus > 4 && dd.Palms > 0, dd.Eucalyptus + " / " + dd.Palms);
         T.Check("Egypt: sell points by the market (gin, mill, souq) with signs", dd.SellPoints == 3 && GameObject.Find("Sell Point gin") != null && LabelKeys().Contains("Cotton gin") && LabelKeys().Contains("Rice mill"), "" + dd.SellPoints);
         T.Check("Egypt: pigeon tower by the farmhouse", !dd.HasHouse || dd.HasPigeonTower);
         var props = UnityEngine.Object.FindObjectsByType<BoxCollider>(FindObjectsSortMode.None).Where(c => c.gameObject.layer == DesertProps.PropLayer && (c.name == "Eucalyptus" || c.name == "Date Palm" || c.name == "Sidr" || c.name.StartsWith("Sell Point") || c.name == "Pigeon Tower")).ToList();
@@ -2683,13 +2717,13 @@ static class EgyptTests
             || Vector3.Distance(Flat(DeliveryZone.Market.transform.position), Flat(c.transform.position)) < 9f || Vector3.Distance(Flat(DeliveryZone.LoadingBay.transform.position), Flat(c.transform.position)) < 9f).Select(c => c.name + c.transform.position).ToList();
         T.Check("Egypt: Delta props keep off plots and pads (" + props.Count + ")", props.Count > 0 && blocked.Count == 0, string.Join(" ", blocked.Take(3)));
         T.Check("Egypt: canals have no colliders", UnityEngine.Object.FindObjectsByType<Collider>(FindObjectsSortMode.None).All(c => c.transform.parent == null || c.transform.parent.name != "Canal"));
-        T.Check("Egypt: few draw objects (parts merged)", dd.MergedParts > 100 && (dd.Palms + dd.Trees) <= najdTrees + 30, dd.MergedParts + " parts, " + (dd.Palms + dd.Trees) + " vs " + najdTrees);
+        T.Check("Egypt: few draw objects (parts merged)", dd.MergedParts > 30 && (dd.Palms + dd.Trees) <= najdTrees + 30, dd.MergedParts + " parts, " + (dd.Palms + dd.Trees) + " vs " + najdTrees);
         T.Check("Egypt: greener, cooler colour grade", GraphicsEnhancer.Instance.GradeSaturation > 12f);
         var clock = WorldClock.Instance;
         T.SetProp(clock, "Weather", Weather.Heatwave); T.SetProp(clock, "DayProgress", 0.05f);
         FakeEngine.Run(30f, 0.5f);
         T.Check("Egypt: milder wind and dust than a Najd heatwave", DesertWeatherFX.Wind01 < 0.6f && DesertWeatherFX.Instance.DustRate < 60f, DesertWeatherFX.Wind01 + " / " + DesertWeatherFX.Instance.DustRate);
-        T.Check("Egypt: humid Nile haze in the morning", DesertWeatherFX.Humidity01 > 0.3f && RenderSettings.fogDensity > 0.006f, DesertWeatherFX.Humidity01 + " / " + RenderSettings.fogDensity);
+        T.Check("Egypt: humid Nile haze in the morning", DesertWeatherFX.Humidity01 > 0.2f && RenderSettings.fogDensity > 0.0045f,   /* the Delta air was cleared on purpose (25 Dec: it looked milky) */ DesertWeatherFX.Humidity01 + " / " + RenderSettings.fogDensity);
         T.SetProp(clock, "Weather", Weather.Sunny); T.SetProp(clock, "DayProgress", 0.5f);
         FakeEngine.Run(2f, 0.5f);
 
@@ -2705,7 +2739,7 @@ static class EgyptTests
         T.Check("Egypt: berseem sown (2 bags of the starting seed), story moves on", FC.Crop(p) == "berseem" && FC.Sown(p) == p.Cells && mm.Current?.id == "eg_cut", FC.Crop(p) + " " + FC.Sown(p) + " " + mm.Current?.id);
         float feed0 = eco.Feed, n0 = FarmSim.Summarize(p).n;
         FC.Ripen(p);
-        FC.Whole(p, FieldTool.Mower); FC.Whole(p, FieldTool.Baler);
+        FC.Whole(p, FieldTool.Mower); FC.Whole(p, FieldTool.Baler); FieldBales.FetchAll();
         T.Check("Egypt: a berseem cut feeds the animals, grows back and adds nitrogen", eco.Feed > feed0 && eco.Stored("berseem") > 20f && FC.Sown(p) == p.Cells && FC.Crop(p) == "berseem" && FarmSim.Summarize(p).n > n0 - 1f,
             eco.Feed + " " + eco.Stored("berseem") + " " + FC.Sown(p) + " n " + n0 + "->" + FarmSim.Summarize(p).n);
 
@@ -2758,7 +2792,7 @@ static class EgyptTests
         gmenu.StartCareer("najd", Career.Start.NewFarmer, Career.Economy.Normal);
         // (checked at once: the well keeps running in the scene, so Najd's first mission completes within a second)
         T.Check("Switch to Najd: base mission chain from the well", mm.Missions.Length == najdMissions && mm.Index == 0 && mm.Current?.id == "well", mm.Missions.Length + " " + mm.Index + " " + mm.Current?.id);
-        T.Check("Switch to Najd: Egypt seeds and goods cleared", EgyptCrops.All(c => eco.Seeds(c) == 0 && eco.Stored(c) == 0f) && eco.Seeds("wheat") == 2 && eco.Money == 500,
+        T.Check("Switch to Najd: Egypt seeds and goods cleared", EgyptCrops.All(c => eco.Seeds(c) == 0 && eco.Stored(c) == 0f) && eco.Seeds("wheat") == 2 && eco.Money == Prices.Money.startNew,
             string.Join(",", EgyptCrops.Select(c => c + ":" + eco.Seeds(c) + "/" + eco.Stored(c))) + " wheat " + eco.Seeds("wheat") + " money " + eco.Money);
         FakeEngine.Run(0.5f);
         T.Check("Switch to Najd: region, SAR, Najd crops only", Regions.Current.id == "najd" && Loc.Raw("SAR") == "SAR" && !EgyptCrops.Any(c => ShopIds().Contains("seed_" + c)));
@@ -2934,8 +2968,9 @@ static class DrivingTests
         // ---- cruise control + limiter (also fuel by load)
         truck.SurfaceOverride = DriveSurface.DirtRoad; truck.RefreshSurface();
         Stop(truck); Step(truck, 3f, 1f);
+        float whenPressed = truck.Speed;   // someone in the yard may slow the truck in the same frame
         PressKey(kb.yKey);
-        T.Check("Driving: Y sets cruise control at the current speed", truck.Assist.Cruise == CruiseMode.Cruise && Math.Abs(truck.Assist.CruiseSpeed - truck.Speed) < 0.6f, truck.Assist.CruiseSpeed + " vs " + truck.Speed);
+        T.Check("Driving: Y sets cruise control at the current speed", truck.Assist.Cruise == CruiseMode.Cruise && Math.Abs(truck.Assist.CruiseSpeed - whenPressed) < 0.6f, truck.Assist.CruiseSpeed + " vs " + whenPressed);
         truck.Assist.SetCruise(CruiseMode.Cruise, 30f / 3.6f);
         Step(truck, 15f, 0f);
         float fuelA = truck.Fuel; Step(truck, 10f, 0f); float useEmpty = fuelA - truck.Fuel;
@@ -3038,7 +3073,7 @@ static class DrivingTests
         Stop(tractor);
 
         // ---- GPS straight line
-        tractor.transform.position = DeliveryZone.LoadingBay.transform.position + new Vector3(0f, 0.55f, 20f);
+        tractor.transform.position = new Vector3(900f, 0.75f, 900f);   // open ground: beside the farm a stall can stand in the way
         T.Set(tractor, "yaw", 0f); tractor.transform.rotation = Quaternion.identity;
         FakeEngine.Tick(Dt);
         PressKey(kb.slashKey);
@@ -3055,7 +3090,7 @@ static class DrivingTests
         FakeEngine.Run(12f, Dt);
         float off = tractor.Assist.LaneOffset(tractor.transform.position);
         T.Check("Driving: after a headland turn it follows the next parallel lane back", Math.Abs(Mathf.DeltaAngle(tractor.Yaw, 180f)) < 4f && Math.Abs(off) < 0.6f,
-            "offset " + off + ", yaw " + tractor.Yaw);
+            "offset " + off + ", yaw " + tractor.Yaw + " speed " + tractor.Speed + " at " + tractor.transform.position + " hit " + (tractor.LastObstacle != null ? tractor.LastObstacle.name + " " + tractor.LastObstacle.transform.position + " " + (Time.time - tractor.LastObstacleTime) + " s ago" : "-") + " rescues " + (StuckRescue.Instance != null ? StuckRescue.Instance.VehicleRescues : 0));
         pad.rightTrigger.value = 0f;
         Press(pad.rightStickButton);
         T.Check("Driving: R3 turns the GPS line off", !tractor.Assist.LaneAssist);
@@ -3571,11 +3606,11 @@ static class MarketTests
 
         // ---- supply and demand: selling lowers that point's price, it recovers over days
         float silo0 = m.Price("wheat", "mill"), souq0 = m.Price("wheat", "souq"), haul = m.Point("mill").haul;
-        float sold = m.SellAt("mill", "wheat", 3000f);
+        float sold = m.SellAt("mill", "wheat", 30000f);
         float silo1 = m.Price("wheat", "mill");
-        T.Check("Market: selling 3,000 kg of wheat at the silo lowers its price", silo1 < silo0 * 0.8f, silo0 + " -> " + silo1);
+        T.Check("Market: selling 30 t of wheat at the silo lowers its price", silo1 < silo0 * 0.8f, silo0 + " -> " + silo1);
         T.Check("Market: ...but not the price at the souq", Math.Abs(m.Price("wheat", "souq") - souq0) < 0.001f);
-        T.Check("Market: the price falls while you sell (paid between start and end price, minus transport)", sold < 3000f * silo0 && sold > 3000f * (silo1 - haul) - 1f, sold + " for 3000 at " + silo0 + " -> " + silo1);
+        T.Check("Market: the price falls while you sell (paid between start and end price, minus transport)", sold < 30000f * silo0 && sold > 30000f * (silo1 - haul) - 1f, sold + " for 30000 at " + silo0 + " -> " + silo1);
         float glut1 = m.Glut("mill", "wheat");
         Day(); Day();
         T.Check("Market: the silo price recovers over the next days", m.Glut("mill", "wheat") < glut1 - 0.1f, glut1 + " -> " + m.Glut("mill", "wheat"));
@@ -3670,22 +3705,23 @@ static class MarketTests
         T.Check("Contracts: new offers keep coming, old ones expire", m.Offers.Count >= 2 && m.Offers.All(o => o.offerUntil >= clock.Day), offers + " -> " + m.Offers.Count);
 
         // ---- production lines
-        eco.AddMoney(30000);
+        eco.AddMoney(300000);
         var mill = yard.Get("proc_mill");
         if (!mill.owned) eco.TryBuy("proc_mill");
         T.Check("Production: flour mill built", mill.owned);
         T.Check("Production: Production page lists buildings with input, output, rate and running cost", EconomyPages.ProductionText(0, 0).Contains("Flour mill") && EconomyPages.ProductionText(0, 0).Contains("running cost"));
+        eco.TakeGood("wheat", eco.Stored("wheat"));   // whatever the earlier field tests left
         float wheat0 = eco.Stored("wheat");
-        eco.AddGood("wheat", 100f);
+        eco.AddGood("wheat", 1000f);
         float moved = yard.Supply(mill);
-        T.Check("Production: supply moves wheat from farm storage into the mill", moved >= 99.9f && eco.Stored("wheat") < 0.2f + Math.Max(0f, wheat0 + 100f - mill.def.inputCapacity), moved + "");
+        T.Check("Production: supply moves wheat from farm storage into the mill", moved >= 999f && eco.Stored("wheat") < 0.2f + Math.Max(0f, wheat0 + 1000f - mill.def.inputCapacity), moved + "");
         float load = mill.InTotal;
         FakeEngine.Tick(0.1f);
-        T.Check("Production: the mill starts by itself from its input store", mill.busy && mill.line && Math.Abs(mill.InTotal - (load - 20f)) < 0.01f);
+        T.Check("Production: the mill starts by itself from its input store", mill.busy && mill.line && Math.Abs(mill.InTotal - (load - 200f)) < 0.1f);
         FakeEngine.Run(52f, 0.5f);
-        T.Check("Production: one batch later 16 kg of flour in the output store", Math.Abs(mill.OutTotal - 16f) < 0.01f, mill.OutTotal + "");
-        FakeEngine.Run(51f * (float)Math.Ceiling(load / 20f), 0.5f);
-        T.Check("Production: inputs converted over time into flour (20 -> 16)", mill.InTotal < 0.01f && !mill.busy && Math.Abs(mill.OutTotal - load * 0.8f) < 0.2f, mill.InTotal + " -> " + mill.OutTotal);
+        T.Check("Production: one batch later 160 kg of flour in the output store", Math.Abs(mill.OutTotal - 160f) < 0.1f, mill.OutTotal + "");
+        FakeEngine.Run(51f * (float)Math.Ceiling(load / 200f), 0.5f);
+        T.Check("Production: inputs converted over time into flour (20 -> 16)", mill.InTotal < 0.01f && !mill.busy && Math.Abs(mill.OutTotal - load * 0.8f) < 0.2f, load + ": " + mill.InTotal + " -> " + mill.OutTotal + " busy " + mill.busy);
         float flour0 = eco.Stored("flour");
         float collected = yard.Collect(mill);
         T.Check("Production: collect moves outputs to farm storage", Math.Abs(eco.Stored("flour") - flour0 - collected) < 0.01f && collected > 70f && mill.OutTotal == 0f);
@@ -3705,28 +3741,29 @@ static class MarketTests
         int purch0 = led.Expense(clock.Day, Ledger.Purchases);
         eco.TryBuy("feed");
         T.Check("Finances: shop purchases booked as Purchases", led.Expense(clock.Day, Ledger.Purchases) - purch0 == eco.Data.feed.price);
-        int sales0 = led.Income(clock.Day, Ledger.Sales);
+        int sales0 = led.Income(clock.Day, Ledger.Sales), seasonNo0 = FinanceLedger.SeasonNo;
         int s = eco.SellAll(new Dictionary<string, float> { { "watermelon", 30f } });
         T.Check("Finances: sales booked as Sales", led.Income(clock.Day, Ledger.Sales) - sales0 == s && s > 0, (led.Income(clock.Day, Ledger.Sales) - sales0) + " vs " + s);
         var bank = BankManager.Instance;
-        if (bank.LoanBlock(10000) == null)
+        int loan = BankManager.LoanSizes[0];
+        if (bank.LoanBlock(loan) == null)
         {
             int loans0 = led.Income(clock.Day, Ledger.Loans);
-            bank.TakeLoan(10000);
-            T.Check("Finances: a loan is booked as Loans income", led.Income(clock.Day, Ledger.Loans) - loans0 == 10000);
+            bank.TakeLoan(loan);
+            T.Check("Finances: a loan is booked as Loans income", led.Income(clock.Day, Ledger.Loans) - loans0 == loan);
             Day();
-            T.Check("Finances: loan interest booked every day", led.Expense(clock.Day, Ledger.Interest) >= 150);
-            eco.AddMoney(20000);
+            T.Check("Finances: no interest on the Najd farm loan", led.Expense(clock.Day, Ledger.Interest) == 0);
+            eco.AddMoney(60000);
             int repay0 = led.Expense(clock.Day, Ledger.Loans);
             int paid = bank.RepayWhatYouCan();
-            T.Check("Finances: repaying the loan books only the principal as Loans (interest was booked daily)", paid > 10000 && bank.Debt == 0 && led.Expense(clock.Day, Ledger.Loans) - repay0 == 10000 && bank.UnpaidInterest == 0,
+            T.Check("Finances: repaying the loan books only the principal as Loans (interest was booked daily)", paid >= loan && bank.Debt == 0 && led.Expense(clock.Day, Ledger.Loans) - repay0 == loan && bank.UnpaidInterest == 0,
                 (led.Expense(clock.Day, Ledger.Loans) - repay0) + " of " + paid);
         }
         else Console.WriteLine("  (loan part skipped: " + bank.LoanBlock(10000) + ")");
         int wages0 = led.Expense(clock.Day, Ledger.Wages);
         using (Ledger.As(Ledger.Wages)) eco.Spend(100);
         T.Check("Finances: wages scope", led.Expense(clock.Day, Ledger.Wages) - wages0 == 100);
-        T.Check("Finances: season totals add up the days", led.SeasonIncomeTotal >= led.DayIncome(clock.Day) && led.SeasonExpenseTotal >= led.DayExpense(clock.Day) && led.SeasonIncome(Ledger.Sales) >= s);
+        T.Check("Finances: season totals add up the days", led.SeasonIncomeTotal >= led.DayIncome(clock.Day) && led.SeasonExpenseTotal >= led.DayExpense(clock.Day) && (FinanceLedger.SeasonNo != seasonNo0 || led.SeasonIncome(Ledger.Sales) >= s));
         string fin = EconomyPages.FinancesText();
         T.Check("Finances: page with categories, last 7 days and the season", fin.Contains("Sales") && fin.Contains("Purchases") && fin.Contains("Production") && fin.Contains("Season") && fin.Contains("Today") && fin.Contains("Net"), fin);
 

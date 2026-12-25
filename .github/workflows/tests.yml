@@ -6,6 +6,9 @@
 name: Tests
 on:
   workflow_dispatch:
+    inputs:
+      only: { description: 'Headless sections, comma separated (empty = all + EditMode)', default: '' }
+      diff: { description: '1 = print reload differences and per-frame costs', default: '' }
   push:
     branches: [mazraa-dev]
   pull_request:
@@ -13,10 +16,12 @@ on:
 concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
+permissions: { contents: read, checks: write, actions: read }
+
 jobs:
   headless:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50   # the merged game has 3,200 checks: 23 to 31 minutes, 30 cut runs off before the end
     steps:
       - uses: actions/checkout@v4
       - name: Install mono
@@ -24,11 +29,23 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q mono-complete
       - name: Headless gameplay tests
+        env: { MAZRAA_ONLY: '${{ inputs.only }}', MAZRAA_DIFF: '${{ inputs.diff }}', MAZRAA_WORLD_OUT: "${{ contains(inputs.only, 'WorldMap') && '/tmp/worldview' || '' }}" }
         run: bash Tests/Headless/run.sh
+      # pictures of the map and its places from the generated geometry (only=WorldMap)
+      - name: World pictures
+        if: always() && contains(inputs.only, 'WorldMap')
+        env: { MAZRAA_WORLD_OUT: /tmp/worldview }
+        run: |
+          which montage || sudo apt-get install -y -q imagemagick
+          python3 Tests/worldview/render.py || true
+      - uses: actions/upload-artifact@v4
+        if: always() && contains(inputs.only, 'WorldMap')
+        with: { name: worldview, path: /tmp/worldview/img, if-no-files-found: ignore }
       - name: Static checks (metas, GUIDs, scripts, Resources paths, data, translations)
         run: python3 Tests/static_tests.py .
 
   editmode:
+    if: ${{ !inputs.diff && !inputs.only }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:

@@ -51,6 +51,11 @@ public class FishingManager : MonoBehaviour
         if (f.rods == null) f.rods = new FishRod[0];
         if (f.baits == null) f.baits = new FishBait[0];
         if (f.tank == null) f.tank = new FishTankDef();
+        for (int i = 0; i < f.rods.Length; i++) f.rods[i].priceId = "rod." + i;
+        for (int i = 0; i < f.baits.Length; i++) f.baits[i].priceId = "bait." + i;
+        Prices.Bind("rods", f.rods, r => r.price, (r, v) => r.price = Mathf.RoundToInt(v), r => r.priceId);
+        Prices.Bind("baits", f.baits, b => b.price, (b, v) => b.price = Mathf.RoundToInt(v), b => b.priceId);
+        Prices.Bind("fingerling", new[] { f.tank }, t => t.fingerlingPrice, (t, v) => t.fingerlingPrice = Mathf.RoundToInt(v), t => "fingerling");
         return f;
     }
 
@@ -58,6 +63,7 @@ public class FishingManager : MonoBehaviour
     {
         BuildPond(FishSite.At("FishPondSpot", 22f, -18f), FishSite.Facing());
         if (!HudLines.Status.Contains(HudLine)) HudLines.Status.Add(HudLine);
+        HudLines.Now(HudLine, 100);
         GameEvents.NewGameStarted += ResetAll;
     }
 
@@ -70,6 +76,8 @@ public class FishingManager : MonoBehaviour
     // ---------------- gear ----------------
 
     public FishRod Rod => Data.rods == null ? null : Array.Find(Data.rods, r => r.level == RodLevel);
+    /// <summary>A rod made by hand (Crafting) counts like the bought one of its level.</summary>
+    public void GiveRod(int level) { if (level <= RodLevel) return; RodLevel = level; Save(); }
     public int Bait(string id) => baits.TryGetValue(id, out var n) ? n : 0;
 
     /// <summary>Best bait the player has (highest bonus), or null.</summary>

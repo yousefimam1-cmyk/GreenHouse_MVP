@@ -154,7 +154,7 @@ public class AchievementManager : MonoBehaviour
         {
             PlayerPrefs.Save();
             if (UIManager.Instance != null)
-                UIManager.Instance.ShowAlertMessage("<color=#FAC240>" + Loc.T("Achievement unlocked") + ":</color> " + Loc.T(d.title));
+                UIManager.Instance.ShowAlertMessage(Loc.Display("<color=#FAC240>" + Loc.Raw("Achievement unlocked") + ":</color> " + Loc.Raw(d.title)));
             if (AudioManager.Instance != null) AudioManager.Instance.PlayHarvest();
             Unlocked?.Invoke(d);
         }

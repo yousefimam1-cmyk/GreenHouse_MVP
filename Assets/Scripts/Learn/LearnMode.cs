@@ -129,10 +129,10 @@ public class LearnMode : MonoBehaviour
     public int UnlockedCount => unlocked.Count;
     public bool InQuiz => quizCard != null;
 
-    public static string Title(LearnCard c) => Loc.IsArabic && !string.IsNullOrEmpty(c.titleAr) ? c.titleAr : c.titleEn;
-    public static string Text(LearnCard c) => Loc.IsArabic && !string.IsNullOrEmpty(c.textAr) ? c.textAr : c.textEn;
-    private static string Q(LearnQuestion q) => Loc.IsArabic && !string.IsNullOrEmpty(q.qAr) ? q.qAr : q.qEn;
-    private static string[] A(LearnQuestion q) => Loc.IsArabic && q.aAr != null && q.aAr.Length == q.aEn.Length ? q.aAr : q.aEn;
+    public static string Title(LearnCard c) => Loc.Pick(c.titleEn, c.titleAr);
+    public static string Text(LearnCard c) => Loc.Pick(c.textEn, c.textAr);
+    private static string Q(LearnQuestion q) => Loc.Pick(q.qEn, q.qAr);
+    private static string[] A(LearnQuestion q) => Loc.IsArabic && q.aAr != null && q.aAr.Length == q.aEn.Length ? System.Array.ConvertAll(q.aAr, Loc.Of) : q.aEn;
 
     // ---------------- quiz ----------------
 
@@ -168,7 +168,7 @@ public class LearnMode : MonoBehaviour
         {
             bool first = passed.Add(c.id);
             CozyFx.SaveSet("mazraa.learn.passed", passed);
-            int right = quizRight, paid = first && c.reward > 0 && EconomyManager.Instance != null ? c.reward : 0;
+            int right = quizRight, paid = first && c.reward > 0 && EconomyManager.Instance != null ? Prices.Reward(c.reward) : 0;
             if (paid > 0) EconomyManager.Instance.AddMoney(paid);
             lastResult = () => Loc.Raw("Quiz passed") + " " + right + "/" + total + (paid > 0 ? "  +" + paid + " " + Loc.Raw("SAR") : "");
             CozyFx.Alert(Loc.Display(lastResult()));
@@ -194,9 +194,10 @@ public class LearnMode : MonoBehaviour
             if (d > 0 && d <= quizCard.quiz[quizStep].aEn.Length) Answer(d);
             return;
         }
-        if (CozyKeys.Down("up")) { selected = (selected + Cards.Count - 1) % Mathf.Max(1, Cards.Count); Refresh(); }
-        if (CozyKeys.Down("down")) { selected = (selected + 1) % Mathf.Max(1, Cards.Count); Refresh(); }
-        if (CozyKeys.Down("1") && selected < Cards.Count) StartQuiz(Cards[selected].id);
+        int v = MenuNav.Vertical();   // arrows, D-pad, stick
+        if (v < 0) { selected = (selected + Cards.Count - 1) % Mathf.Max(1, Cards.Count); Refresh(); }
+        if (v > 0) { selected = (selected + 1) % Mathf.Max(1, Cards.Count); Refresh(); }
+        if (v == 0 && CozyKeys.Down(GameInput.UsingGamepad ? "e" : "1") && selected < Cards.Count) StartQuiz(Cards[selected].id);
         if (CozyKeys.Down("0")) { CozyAnalytics.SetOptIn(!CozyAnalytics.OptIn); Refresh(); }
     }
 
@@ -231,6 +232,6 @@ public class LearnMode : MonoBehaviour
         }
         lines.Add("");
         lines.Add("0  " + Loc.Raw("Share play stats (saved only on this computer)") + ": " + Loc.Raw(CozyAnalytics.OptIn ? "On" : "Off"));
-        Panel.Show(Loc.Raw("Learn") + "  " + UnlockedCount + "/" + Cards.Count, lines, Loc.Raw("[Up/Down] card   [1] quiz   [0] stats   [K/Esc] close"));
+        Panel.Show(Loc.Raw("Learn") + "  " + UnlockedCount + "/" + Cards.Count, lines, GameInput.UsingGamepad ? Loc.Raw("[Up/Down] card   [1] quiz   [0] stats   [K/Esc] close").Replace("[1]", "[" + KeyPrompt.Plain(Glyphs.PadLabel(Glyphs.Pad.South)) + "]") : Loc.Raw("[Up/Down] card   [1] quiz   [0] stats   [K/Esc] close"));
     }
 }

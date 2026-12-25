@@ -36,7 +36,7 @@ public partial class GameMenu
 
     private void ShowSettingsPage(int sel)
     {
-        list.Show(() => MenuKit.Title(UiText.T("Settings") + " - " + UiText.T(SettingsTabNames[(int)settingsTab])), TabRows(settingsTab),
+        list.Show(() => MenuKit.Title(Loc.Display(UiText.Raw("Settings") + " - " + UiText.Raw(SettingsTabNames[(int)settingsTab]))), TabRows(settingsTab),
                   () => UiText.T("[<- ->] Change   LB / RB Page   [Esc] Back"), sel);
     }
 
@@ -68,7 +68,7 @@ public partial class GameMenu
             var tab = t;
             rows.Add(MenuRow.Button(() => UiText.T(SettingsTabNames[(int)tab]), () => OpenTab(tab)));
         }
-        rows.Add(MenuRow.Setting(() => UiText.T("Language"), () => Loc.IsArabic ? Loc.Display("العربية") : "English", d => Loc.Toggle()));
+        rows.Add(MenuRow.Setting(() => UiText.T("Language"), () => Loc.ChoiceName, d => Loc.Cycle(d)));
         rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
         return rows;
     }
@@ -83,7 +83,7 @@ public partial class GameMenu
             case SettingsTab.Display: rows = DisplayRows(); reset = GameSettings.ResetDisplayDefaults; break;
             case SettingsTab.Graphics: rows = GraphicsRows(); reset = GameSettings.ResetGraphicsDefaults; break;
             case SettingsTab.Sound: rows = SoundRows(); reset = GameSettings.ResetSoundDefaults; break;
-            case SettingsTab.Controls: rows = ControlSettingRows(); reset = GameSettings.ResetControlsDefaults; break;
+            case SettingsTab.Controls: rows = GameSettings.TouchRows(ControlSettingRows()); reset = () => { GameSettings.ResetControlsDefaults(); GameSettings.ResetTouchDefaults(); }; break;
             default: rows = AccessibilityRows(); reset = GameSettings.ResetAccessibilityDefaults; break;
         }
         rows.Add(MenuRow.Button(() => UiText.T("Reset to defaults"), () => { reset(); list.Refresh(); }));
@@ -104,7 +104,7 @@ public partial class GameMenu
     {
         return new List<MenuRow>
         {
-            MenuRow.Setting(() => UiText.T("Time scale"), () => GameSettings.TimeScale == 0 ? UiText.T("Use day length") : "x" + GameSettings.TimeScale,
+            MenuRow.Setting(() => UiText.T("Time scale"), () => GameSettings.TimeScale == 0 ? UiText.T("Use day length") : "×" + GameSettings.TimeScale,
                             d => GameSettings.TimeScale = GameSettings.Cycle(GameSettings.TimeScales, GameSettings.TimeScale, d)),
             new MenuRow { label = () => UiText.T("Day length"), value = () => GameSettings.DayMinutes + " " + UiText.T("min"), adjust = d => GameSettings.CycleDayLength(d),
                           confirm = () => GameSettings.CycleDayLength(1), enabled = () => GameSettings.TimeScale == 0 },
@@ -112,7 +112,8 @@ public partial class GameMenu
                             d => GameSettings.AutosaveMinutes = GameSettings.Cycle(GameSettings.AutosaveOptions, GameSettings.AutosaveMinutes, d)),
             Toggle(() => UiText.T("Crops wither when dry"), () => GameSettings.Withering, v => GameSettings.Withering = v),
             Toggle(() => UiText.T("Weeds"), () => GameSettings.Weeds, v => GameSettings.Weeds = v),
-            Toggle(() => UiText.T("Plowing required (soil compaction)"), () => GameSettings.PlowingRequired, v => GameSettings.PlowingRequired = v),
+            Toggle(() => UiText.T("Plowing required"), () => GameSettings.PlowingRequired, v => GameSettings.PlowingRequired = v),
+            Toggle(() => UiText.T("Energy, heat and thirst"), () => GameSettings.BodyNeeds, v => GameSettings.BodyNeeds = v),
             Toggle(() => UiText.T("Helpers buy seeds"), () => GameSettings.HelperRefill, v => GameSettings.HelperRefill = v),
             MenuRow.Setting(() => UiText.T("Ambient life"), () => UiText.T(GameSettings.DensityNames[GameSettings.AmbientDensity]), d => GameSettings.AmbientDensity = (GameSettings.AmbientDensity + d + 4) % 4),
             Toggle(() => UiText.T("Help hints"), () => GameSettings.ShowHints, v => GameSettings.ShowHints = v),
@@ -176,6 +177,9 @@ public partial class GameMenu
             Volume(() => UiText.T("Animals"), () => GameSettings.AnimalVolume, v => GameSettings.AnimalVolume = v),
             Volume(() => UiText.T("Menus"), () => GameSettings.UiVolume, v => GameSettings.UiVolume = v),
             Volume(() => UiText.T("Voices"), () => GameSettings.VoiceVolume, v => GameSettings.VoiceVolume = v),
+            Toggle(() => UiText.T("Subtitles"), () => GameSettings.Subtitles, v => GameSettings.Subtitles = v),
+            MenuRow.Setting(() => UiText.T("Music plays"), () => UiText.T(GameSettings.MusicOftenNames[(int)GameSettings.MusicOften]), d => GameSettings.MusicOften = (MusicBrain.Often)(((int)GameSettings.MusicOften + d + 4) % 4)),
+            Toggle(() => UiText.T("Mute in the background"), () => GameSettings.MuteInBackground, v => GameSettings.MuteInBackground = v),
         };
     }
 
@@ -206,6 +210,7 @@ public partial class GameMenu
             MenuRow.Setting(() => UiText.T("Colour-blind mode"), () => UiText.T(GameSettings.ColorBlindNames[GameSettings.ColorBlindMode]), d => GameSettings.ColorBlindMode = (GameSettings.ColorBlindMode + d + 4) % 4),
             MenuRow.Setting(() => UiText.T("Message duration"), () => Mult(GameSettings.NotificationScale), d => GameSettings.NotificationPercent = GameSettings.Cycle(GameSettings.NotificationPercents, GameSettings.NotificationPercent, d)),
             Toggle(() => UiText.T("Reduce motion"), () => GameSettings.ReduceMotion, v => GameSettings.ReduceMotion = v),
+            Toggle(() => UiText.T("Calm effects (no flashes)"), () => GameSettings.CalmEffects, v => GameSettings.CalmEffects = v),
             Toggle(() => UiText.T("High-contrast menus"), () => GameSettings.HighContrast, v => GameSettings.HighContrast = v),
         };
     }

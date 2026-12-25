@@ -29,13 +29,13 @@ public class FarmInfoScreen : MonoBehaviour
     public int MoneyEarned { get; private set; }
 
     private Canvas canvas;
-    private TextMeshProUGUI text, tabTitle, prevKey, nextKey, footer;
+    private TextMeshProUGUI text, above, tabTitle, prevKey, nextKey, footer;
     private RectTransform panel, tabBar, graph;
     private readonly Image[] tabBg = new Image[PageCount], tabIcon = new Image[PageCount];
     private readonly Image[] incBars = new Image[7], expBars = new Image[7];
     private readonly TextMeshProUGUI[] dayLabels = new TextMeshProUGUI[7];
     private TextMeshProUGUI graphLegend;
-    private const float TabW = 64f, GraphH = 150f;
+    private const float TabW = 64f, GraphH = 150f, PanelW = 1360f;
     private static readonly string[] TabIcons = { "warehouse", "info", "poi_field", "coins", "contract", "poi_barn", "money", "map", "calendar", "weather_sun", "vehicle_tractor", "animal_cow", "help" };
     private int lastMoney = -1;
     private int openedFrame;
@@ -68,7 +68,7 @@ public class FarmInfoScreen : MonoBehaviour
         if (EconomyManager.Instance != null) lastMoney = EconomyManager.Instance.Money;
         canvas = MenuKit.Canvas("Farm Info UI", transform, 62);
         MenuKit.Backdrop(canvas.transform, 0.55f);
-        panel = MenuKit.Panel("Panel", canvas.transform, 1040);
+        panel = MenuKit.Panel("Panel", canvas.transform, PanelW);
         BuildTabBar(panel);
         tabTitle = MenuKit.Text(panel, UiTheme.Heading, UiTheme.Text, "Page title");
         tabTitle.fontStyle = FontStyles.Bold;
@@ -77,6 +77,9 @@ public class FarmInfoScreen : MonoBehaviour
         graph.GetComponent<LayoutElement>().preferredHeight = GraphH + 40f;
         BuildGraph(graph);
         BuildStorageCards(panel);
+        above = MenuKit.Text(panel, UiTheme.Body, UiTheme.AccentHi, "Above");
+        cards = new RowCards(panel, "Cards", CardsW, 76f);
+        cards.onClick = CardClicked;
         text = MenuKit.Text(panel, UiTheme.Lead - 2f, UiTheme.Text);
         footer = MenuKit.Text(panel, UiTheme.Small, UiTheme.TextDim, "Footer");
         canvas.gameObject.SetActive(false);
@@ -177,6 +180,7 @@ public class FarmInfoScreen : MonoBehaviour
         if (canvas == null || page == Page.None) return;
         if (Open == Page.None)
         {
+            UiSounds.Play("ui_open");
             canvas.gameObject.SetActive(true);
             if (UIManager.Instance != null) UIManager.Instance.SetExternalPanel(true);
         }
@@ -191,8 +195,34 @@ public class FarmInfoScreen : MonoBehaviour
     {
         if (Open == Page.None) return;
         Open = Page.None;
+        UiSounds.Play("ui_back");
         canvas.gameObject.SetActive(false);
         if (UIManager.Instance != null) UIManager.Instance.SetExternalPanel(false);
+    }
+
+    // ---------------- cards (TabletCards): Prices, Contracts, Stats, Calendar, Weather, Vehicles, Animals ----------------
+    private RowCards cards;
+    private const float CardsW = PanelW - 76f;   // the panel's padding
+    /// <summary>Row cards on screen now (tests).</summary>
+    public int CardsShown => cards != null && Open != Page.None ? cards.Shown : 0;
+
+    // a click picks the row, a click on the picked row acts (like Enter)
+    private void CardClicked(int row)
+    {
+        if (RowCountOf(Open) == 0) return;
+        if (row != Row) { econRow[(int)Open] = row; EconAction = 0; Refresh(); return; }
+        if (MenuPages.Handles(Open)) MenuPages.Confirm(Open, Row, EconAction); else EconomyPages.Confirm(Open, Row, EconAction);
+        Refresh();
+    }
+
+    private string RefreshCards()
+    {
+        var list = TabletCards.Rows(Open, out string up, out string down, Row, EconAction);
+        above.text = up;
+        bool cal = Open == Page.Calendar;
+        cards.Show(list, RowCountOf(Open) > 0 ? Row : -1, TouchUi.MenuRows(TabletCards.Most(Open)), TabletCards.Columns(Open), cal ? TabletCards.SeasonNames() : null,
+            cal && WorldClock.Instance != null ? (int)WorldClock.Instance.Season : -1);
+        return down;
     }
 
     private void Refresh()
@@ -202,17 +232,21 @@ public class FarmInfoScreen : MonoBehaviour
         text.alignment = Loc.IsArabic ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
         econRow[(int)Open] = Mathf.Clamp(Row, 0, Mathf.Max(0, RowCountOf(Open) - 1));
         string body;
-        switch (Open)
+        bool asCards = TabletCards.Has(Open);
+        Loc.ApplyFont(above); above.alignment = text.alignment;
+        if (!asCards) { cards.Hide(); above.text = ""; }
+        if (asCards) body = RefreshCards();
+        else switch (Open)
         {
             case Page.Inventory: body = InventoryText(); break;
             case Page.Stats: body = StatsText(); break;
-            case Page.Fields: body = "<size=68%>" + FieldsPage.Text() + "</size>"; break;
-            case Page.Prices: body = "<size=72%>" + EconomyPages.PricesText(Row) + "</size>"; break;
-            case Page.Contracts: body = "<size=72%>" + EconomyPages.ContractsText(Row) + "</size>"; break;
-            case Page.Production: body = "<size=72%>" + EconomyPages.ProductionText(Row, EconAction) + "</size>"; break;
+            case Page.Fields: body = FarmMenuData.Fields.Count <= 2 ? FieldsPage.Text() : "<size=84%>" + FieldsPage.Text() + "</size>"; break;
+            case Page.Prices: body = "<size=88%>" + EconomyPages.PricesText(Row) + "</size>"; break;
+            case Page.Contracts: body = "<size=88%>" + EconomyPages.ContractsText(Row) + "</size>"; break;
+            case Page.Production: body = "<size=88%>" + EconomyPages.ProductionText(Row, EconAction) + "</size>"; break;
             case Page.Map: case Page.Calendar: case Page.Weather: case Page.Vehicles: case Page.Animals: case Page.Help:
-                body = "<size=72%>" + MenuPages.Text(Open, Row, EconAction) + "</size>"; break;
-            default: body = "<size=80%>" + EconomyPages.FinancesText() + "</size>"; break;
+                body = "<size=88%>" + MenuPages.Text(Open, Row, EconAction) + "</size>"; break;
+            default: body = "<size=88%>" + EconomyPages.FinancesText() + "</size>"; break;
         }
         string hint = Open == Page.Inventory ? "[I] or [Esc] close   [O] Farm stats" : Open == Page.Stats ? "[O] or [Esc] close   [I] Inventory"
             : Open == Page.Fields ? "Up / Down: choose   Left / Right: change   [Enter] irrigation planner   [Esc] close"
@@ -238,6 +272,8 @@ public class FarmInfoScreen : MonoBehaviour
             while (hi < body.Length && body[hi] == '\n') body = body.Remove(hi, 1);
         }
         text.text = body;
+        if (text.gameObject.activeSelf != (body != "")) text.gameObject.SetActive(body != "");
+        if (above.gameObject.activeSelf != (above.text != "")) above.gameObject.SetActive(above.text != "");
         footer.text = UiKit.Keycaps(Glyphs.Apply(UiText.T(hint)));
     }
 
@@ -337,7 +373,7 @@ public class FarmInfoScreen : MonoBehaviour
         int today = FinanceLedger.Today;
         int max = 1;
         for (int i = 0; i < 7; i++) if (led != null) max = Mathf.Max(max, Mathf.Max(led.DayIncome(today - 6 + i), led.DayExpense(today - 6 + i)));
-        float width = 1040f - 2f * (UiTheme.ShadowInset + UiTheme.S5), col = width / 7f;
+        float width = PanelW - 2f * (UiTheme.ShadowInset + UiTheme.S5), col = width / 7f;
         bool rtl = Loc.IsArabic;
         for (int i = 0; i < 7; i++)
         {
@@ -377,7 +413,7 @@ public class FarmInfoScreen : MonoBehaviour
     private static string Line(string s) => "\n" + Loc.Display(s);
 
     // ---------------- storage cards (Inventory page): one art card per good in storage, with today's price ----------------
-    public const int StorageSlots = 8, StorageColumns = 4;
+    public const int StorageSlots = 10, StorageColumns = 5;
     private RectTransform storageBox;
     private readonly List<ItemCard> storageCards = new List<ItemCard>();
     /// <summary>Goods shown as cards right now (tests).</summary>
@@ -489,6 +525,30 @@ public class FarmInfoScreen : MonoBehaviour
         return sb.ToString();
     }
 
+    /// <summary>What used to fill the HUD: storage, greenhouse beds and every feature's status line.</summary>
+    private static void AppendDuties(StringBuilder sb)
+    {
+        sb.Append("\n\n").Append(MenuKit.Title(UiText.T("On the farm now")));
+        var eco = EconomyManager.Instance; var gm = GameManager.Instance;
+        if (eco != null) sb.Append('\n').Append(Loc.T("Storage: {0} kg   Feed: {1}", eco.StorageWeight.ToString("F0"), eco.Feed.ToString("F1")));
+        if (gm != null)
+            for (int i = 0; i < gm.Greenhouses.Count; i++)
+            {
+                var gh = gm.Greenhouses[i];
+                if (gh == null) continue;
+                int healthy = gh.HealthyCount, total = gh.Cropbeds.Count;
+                sb.Append("\n<color=").Append(healthy == total ? UiTheme.GoodHex : UiTheme.WarnHex).Append('>')
+                  .Append(Loc.T("{0}: {1}/{2} beds healthy", gh.HasCustomName ? gh.DisplayName : Loc.Raw("Greenhouse") + " " + (i + 1), healthy, total)).Append("</color>");
+            }
+        var pen = AnimalPen.Instance;
+        if (pen != null && pen.AnimalCount > 0) sb.Append('\n').Append(pen.StatusLine());
+        foreach (var line in HudLines.Status)
+        {
+            string l = null; try { l = line(); } catch (System.Exception e) { Debug.LogException(e); }
+            if (!string.IsNullOrEmpty(l)) sb.Append('\n').Append(UiKit.Keycaps(Glyphs.Apply(l)));
+        }
+    }
+
     /// <summary>Farm stats page text (also used by tests).</summary>
     public static string StatsText()
     {
@@ -506,12 +566,16 @@ public class FarmInfoScreen : MonoBehaviour
         if (clock != null) sb.Append(Line(UiText.Raw("Days played") + ": " + clock.Day));
         var sw = VehicleSwitcher.Instance;
         if (sw != null) sb.Append(Line(UiText.Raw("Distance driven") + ": " + (sw.TotalDistance / 1000f).ToString("0.0") + " " + Loc.Raw("km")));
-        if (mm != null) sb.Append(Line(UiText.Raw("Missions done") + ": " + Mathf.Min(mm.Index, mm.Missions.Length) + " / " + mm.Missions.Length));
+        if (mm != null) sb.Append(Line(UiText.Raw("Missions done") + ": " + Mathf.Min(mm.DoneCount, mm.Missions.Length) + " / " + mm.Missions.Length));
         if (eco != null)
         {
             int animals = 0; foreach (var a in eco.Data.animals) animals += eco.Owned(a.id);
             sb.Append(Line(UiText.Raw("Animals") + ": " + animals));
         }
+        AppendDuties(sb);
         return sb.ToString();
     }
+
+    /// <summary>The lines under the cards of the Stats page.</summary>
+    public static string DutiesText() { var sb = new StringBuilder(); AppendDuties(sb); return sb.ToString().TrimStart('\n'); }
 }

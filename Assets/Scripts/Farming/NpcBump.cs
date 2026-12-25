@@ -18,7 +18,8 @@ public class NpcBump : MonoBehaviour
     public const float MinVehicleSpeed = 1.2f;    // m/s: slower than this the vehicle just stops at them (no bump)
     public const float RunSpeed = 4.2f;           // m/s: the player sprinting faster than this bumps people
     public const float FineSpeed = 6f;            // m/s (~22 km/h)
-    public const int BaseFine = 50, MaxFine = 150;
+    public static int BaseFine => Prices.Reward(50);
+    public static int MaxFine => Prices.Reward(150);
     public const float VehicleFriendLoss = 15f, RunFriendLoss = 5f;
     public const float StartleRadius = 7f;
 
@@ -162,7 +163,7 @@ public class NpcBump : MonoBehaviour
     /// </summary>
     public bool Hit(GameObject go, Vector3 dir, float speed, Vehicle by)
     {
-        if (go == null) return false;
+        if (go == null || AnimalRide.IsMount(go.transform)) return false;   // not your own horse under you
         var react = go.GetComponent<BumpReaction>();
         if (react == null) react = go.AddComponent<BumpReaction>();
         if (react.Cooldown > 0f || (react.Busy && !react.Fleeing)) return false;
@@ -182,7 +183,8 @@ public class NpcBump : MonoBehaviour
             var lines = vehicle ? VehicleLines : RunLines;
             LastLine = lines[lineIndex++ % lines.Length];
         }
-        var bubble = Build.Label(null, go.transform.position + new Vector3(0f, head, 0f), LastLine, animal ? 4f : 2.4f, animal ? new Color(1f, 0.85f, 0.3f) : Color.white);
+        bool spoke = !animal && VoiceLines.Say("bump", go) != null;   // their own words, with their own bubble
+        var bubble = spoke ? null : Build.Label(null, go.transform.position + new Vector3(0f, head, 0f), LastLine, animal ? 4f : 2.4f, animal ? new Color(1f, 0.85f, 0.3f) : Color.white);
         if (bubble != null) Destroy(bubble.gameObject, 2.6f);
         Startle(go.transform.position, go);
 
@@ -199,7 +201,7 @@ public class NpcBump : MonoBehaviour
         var eco = EconomyManager.Instance;
         if (vehicle && !animal && speed > FineSpeed && eco != null)
         {
-            int fine = Mathf.Clamp(BaseFine + Mathf.RoundToInt((speed - FineSpeed) * 10f), BaseFine, MaxFine);
+            int fine = Mathf.Clamp(BaseFine + Prices.Reward(Mathf.RoundToInt((speed - FineSpeed) * 10f)), BaseFine, MaxFine);
             int before = eco.Money;
             using (Ledger.As(Ledger.Fines)) eco.AddMoney(-fine);
             LastFine = before - eco.Money;
@@ -217,7 +219,7 @@ public class NpcBump : MonoBehaviour
         for (int i = 0; i < targets.Count; i++)
         {
             var t = targets[i];
-            if (t == null || t.gameObject == except || !t.gameObject.activeInHierarchy || !IsAnimal(t.gameObject)) continue;
+            if (t == null || t.gameObject == except || AnimalRide.IsMount(t) || !t.gameObject.activeInHierarchy || !IsAnimal(t.gameObject)) continue;
             Vector3 away = t.position - at; away.y = 0f;
             if (away.magnitude > StartleRadius) continue;
             var react = t.GetComponent<BumpReaction>();

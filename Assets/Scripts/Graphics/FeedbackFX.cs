@@ -44,7 +44,7 @@ public class FeedbackFX : MonoBehaviour
         t.color = color;
         t.fontStyle = FontStyles.Bold;
         Loc.ExcludeFromScene(t);
-        go.AddComponent<Billboard>();
+        go.AddComponent<Billboard>().keepText = true;
         if (!GameSettings.ReduceMotion) go.transform.DOMoveY(pos.y + 1.8f, 1.4f).SetEase(Ease.OutCubic);   // Reduce motion: it only fades
         t.DOFade(0f, 1.4f).SetEase(Ease.InQuad).OnComplete(() => Destroy(go));
     }

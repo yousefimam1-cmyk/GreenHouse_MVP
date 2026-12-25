@@ -80,6 +80,24 @@ public static class DesertProps
         return root;
     }
 
+    /// <summary>Any species of TreeSpecies (athel, casuarina, mulberry...): model Resources/Models/&lt;name&gt; when there is one.</summary>
+    public static GameObject Species(Transform parent, Vector3 pos, System.Random rnd, TreeType type)
+    {
+        if (type == TreeType.DatePalm) return DatePalm(parent, pos, rnd);
+        if (type == TreeType.Acacia) return Acacia(parent, pos, rnd);
+        if (type == TreeType.Sidr) return Sidr(parent, pos, rnd);
+        if (type == TreeType.Eucalyptus) return Eucalyptus(parent, pos, rnd);
+        var d = TreeSpecies.Of(type);
+        var root = new GameObject(Vegetation.DisplayName(type));
+        root.transform.SetParent(parent, true);
+        root.transform.position = pos;
+        root.transform.rotation = Quaternion.Euler(0f, (float)rnd.NextDouble() * 360f, 0f);
+        root.transform.localScale = d.scale * (0.85f + (float)rnd.NextDouble() * 0.35f);
+        if (Build.TryModel(type.ToString(), root.transform, 0f, 0f) == null) Tree(root, type, rnd);
+        if (!d.shrub) Blocker(root, new Vector3(0f, 1.2f, 0f), new Vector3(0.55f, 2.4f, 0.55f));
+        return root;
+    }
+
     /// <summary>Low desert shrub (green) or dry grass clump: no collider, walk-through.</summary>
     public static GameObject Shrub(Transform parent, Vector3 pos, System.Random rnd, bool dry)
     {
@@ -203,9 +221,9 @@ public static class DesertProps
         Vector3 along = longX ? Vector3.right : Vector3.forward;
         Vector3 outward = longX ? Vector3.forward : Vector3.right;
         Vector3 centre = new Vector3(b.center.x, groundY, b.center.z);
-        var pad = M(0.66f, 0.52f, 0.32f, 0.35f); var padDark = M(0.5f, 0.38f, 0.22f, 0.3f);
-        var steel = L(LookMat.Corrugated, 1f, 1.02f, 1.04f); var dark = M(0.12f, 0.12f, 0.13f, 0.4f);
-        float padLen = length * 0.7f, padH = Mathf.Min(2f, wallH * 0.45f);
+        var pad = M(0.42f, 0.33f, 0.22f, 0.2f); var padDark = M(0.3f, 0.23f, 0.15f, 0.2f);   // wet cellulose: dark brown, not a beige tarp
+        var steel = Build.Mat(new Color(0.56f, 0.58f, 0.6f), 0.5f, 0.6f); var dark = M(0.12f, 0.12f, 0.13f, 0.4f);
+        float padLen = length * 0.7f, padH = Mathf.Min(1.4f, wallH * 0.35f);
         Quaternion face = Quaternion.LookRotation(outward);
 
         // pad wall (+outward side)

@@ -14,6 +14,8 @@ public class TreeDef
     public int saplingPrice = 300, ripenDay = 1;
     public float matureSeasons = 3f, yieldKg = 20f, r = 0.5f, g = 0.3f, b = 0.2f;
     public bool palm;
+    /// <summary>Maps where it grows (empty = all).</summary>
+    public string[] regions;
 }
 
 [Serializable]
@@ -67,6 +69,8 @@ public static class CropsData
                 data.pests = Merge(data.pests, pack.pests, x => x.id);
                 data.cures = Merge(data.cures, pack.cures, c => c.id);
             }
+            Prices.Bind("trees", data.trees, t => t.saplingPrice, (t, v) => t.saplingPrice = Mathf.RoundToInt(v), t => "tree." + t.id);
+            Prices.Bind("cures", data.cures, c => c.price, (c, v) => c.price = Mathf.RoundToInt(v), c => "cure." + c.id);
             return data;
         }
     }
@@ -88,7 +92,7 @@ public static class CropsData
     public static bool Has(string[] list, string v) { if (list == null) return false; foreach (var x in list) if (x == v) return true; return false; }
 
     /// <summary>Pick the English or Arabic name (unshaped).</summary>
-    public static string Name(string en, string ar) => Loc.IsArabic && !string.IsNullOrEmpty(ar) ? ar : (en ?? "");
+    public static string Name(string en, string ar) => Loc.Pick((en ?? ""), ar);
     public static string Name(TreeDef t) => t == null ? "" : Name(t.nameEn, t.nameAr);
     public static string Name(PestDef p) => p == null ? "" : Name(p.nameEn, p.nameAr);
     public static string Name(CureDef c) => c == null ? "" : Name(c.nameEn, c.nameAr);

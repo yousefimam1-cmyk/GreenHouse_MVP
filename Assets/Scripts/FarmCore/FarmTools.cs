@@ -18,6 +18,10 @@ public static class FarmTools
     /// <summary>Number of Implement values (Tractor cycles through them).</summary>
     public static int ImplementCount => Enum.GetValues(typeof(Implement)).Length;
 
+    private static readonly Dictionary<int, Vector3> lastDir = new Dictionary<int, Vector3>();
+    private static readonly WorkContext pass = new WorkContext();   // one stroke after another, no garbage
+    /// <summary>The implement also takes cells it covers by a little more than a third: small steering errors leave no gaps.</summary>
+    public const float EdgeAssist = 0.15f;
     private static readonly Dictionary<int, Vector3> lastHitch = new Dictionary<int, Vector3>();
     private static readonly HashSet<int> visualsBuilt = new HashSet<int>();
     private static float lastBlockedAlert = -10f;
@@ -25,7 +29,7 @@ public static class FarmTools
     public static int CellsWorked { get; private set; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { Lowered = DefaultLowered; lastHitch.Clear(); visualsBuilt.Clear(); lastBlockedAlert = -10f; LastBlocked = null; CellsWorked = 0; }
+    private static void ResetStatics() { Lowered = DefaultLowered; lastHitch.Clear(); lastDir.Clear(); visualsBuilt.Clear(); lastBlockedAlert = -10f; LastBlocked = null; CellsWorked = 0; }
 
     public static FieldTool ToolOf(Implement i)
     {
@@ -61,12 +65,19 @@ public static class FarmTools
     /// <summary>One frame of a tractor pass: paint the strip the hitch moved over since the last frame. Returns cells changed.</summary>
     public static int TractorWork(Tractor t, Implement imp, Vector3 hitch, float speed)
     {
+        if (t == null) return 0;
+        return Stroke(t, ToolOf(imp), hitch, imp == Implement.None ? 0f : imp == t.ActiveImplement ? t.WorkingWidth : Width(imp), speed, imp != Implement.None && Lowered(t));   // hitch: 0 when folded
+    }
+
+    /// <summary>The same for any machine (the combine's header): what lies under the tool between its last point and this one.</summary>
+    public static int Stroke(Vehicle t, FieldTool tool, Vector3 hitch, float width, float speed, bool down)
+    {
         var ff = FarmFields.Instance;
         if (t == null || ff == null) return 0;
         int key = t.GetInstanceID();
-        if (imp == Implement.None || Mathf.Abs(speed) < 0.5f || !Lowered(t))
+        if (!down || Mathf.Abs(speed) < 0.4f)
         {
-            lastHitch.Remove(key);
+            lastHitch.Remove(key); lastDir.Remove(key);
             return 0;
         }
         Vector3 last;
@@ -74,11 +85,16 @@ public static class FarmTools
         Vector3 step = hitch - last; step.y = 0f;
         if (step.magnitude < 0.25f) return 0;            // paint in ~25 cm steps
         lastHitch[key] = hitch;
-        if (step.magnitude > 8f) return 0;               // teleported (reset, fast travel)
-        float width = imp == t.ActiveImplement ? t.WorkingWidth : Width(imp);   // hitch: 0 when folded
+        if (step.magnitude > 8f) { lastDir.Remove(key); return 0; }   // teleported (reset, fast travel)
+        Vector3 before;
+        if (!lastDir.TryGetValue(key, out before)) before = Vector3.zero;
+        lastDir[key] = step;
         if (width <= 0f) return 0;
         if (ff.FieldAt(hitch, width) == null && ff.FieldAt(last, width) == null) return 0;
-        var ctx = ff.Work(ToolOf(imp), last, hitch, width, false, true);
+        ff.Prepare(pass, tool, false);
+        pass.prevDir = before;
+        var ctx = ff.Work(tool, last, hitch, width + EdgeAssist * 2f, false, true, pass);
+        FieldPass.Worked(t, ctx);
         CellsWorked += ctx.cells;
         LastBlocked = ctx.blocked;
         if (ctx.blocked != null && ctx.cells == 0 && Time.time - lastBlockedAlert > 4f)
@@ -90,7 +106,7 @@ public static class FarmTools
     }
 
     /// <summary>Forget the tractor's last hitch point (implement switched, vehicle reset).</summary>
-    public static void ResetPass(Tractor t) { if (t != null) lastHitch.Remove(t.GetInstanceID()); }
+    public static void ResetPass(Vehicle t) { if (t == null) return; lastHitch.Remove(t.GetInstanceID()); lastDir.Remove(t.GetInstanceID()); }
 
     /// <summary>Is the tractor's hitch over a field?</summary>
     public static bool OverField(Vector3 hitch) => FarmFields.Instance != null && FarmFields.Instance.OnField(hitch);
@@ -108,10 +124,11 @@ public static class FarmTools
         var yellow = Build.Mat(new Color(0.95f, 0.75f, 0.1f), 0.4f);
         var white = Build.Mat(new Color(0.9f, 0.9f, 0.88f), 0.4f);
 
+        float cw = Width(Implement.Cultivator), mw = Width(Implement.Mower);   // what you see is what it works
         var cult = Root(t, "Cultivator");
-        Build.Part(PrimitiveType.Cube, cult, new Vector3(0, -0.15f, 0.3f), new Vector3(3f, 0.12f, 0.12f), paint, "Frame");
-        Build.Part(PrimitiveType.Cube, cult, new Vector3(0, -0.15f, -0.3f), new Vector3(3f, 0.12f, 0.12f), paint, "Frame");
-        for (int i = 0; i < 7; i++) Build.Part(PrimitiveType.Cube, cult, new Vector3(-1.35f + i * 0.45f, -0.45f, (i % 2) * 0.6f - 0.3f), new Vector3(0.05f, 0.5f, 0.08f), steel, "Tine");
+        Build.Part(PrimitiveType.Cube, cult, new Vector3(0, -0.15f, 0.3f), new Vector3(cw, 0.12f, 0.12f), paint, "Frame");
+        Build.Part(PrimitiveType.Cube, cult, new Vector3(0, -0.15f, -0.3f), new Vector3(cw, 0.12f, 0.12f), paint, "Frame");
+        for (int i = 0, n = Mathf.Max(5, Mathf.RoundToInt(cw / 0.45f)); i < n; i++) Build.Part(PrimitiveType.Cube, cult, new Vector3(-cw * 0.5f + (i + 0.5f) * cw / n, -0.45f, (i % 2) * 0.6f - 0.3f), new Vector3(0.05f, 0.5f, 0.08f), steel, "Tine");
         var spread = Root(t, "Spreader");
         Build.Part(PrimitiveType.Cylinder, spread, new Vector3(0, 0.3f, 0), new Vector3(1.2f, 0.45f, 1.2f), white, "Hopper");
         Build.Part(PrimitiveType.Cylinder, spread, new Vector3(-0.35f, -0.35f, -0.2f), new Vector3(0.5f, 0.03f, 0.5f), steel, "Disc");
@@ -127,7 +144,7 @@ public static class FarmTools
         Build.Part(PrimitiveType.Cube, mulch, new Vector3(0, -0.2f, -0.1f), new Vector3(3f, 0.6f, 0.8f), green, "Hood");
         Build.Part(PrimitiveType.Cylinder, mulch, new Vector3(0, -0.45f, -0.1f), new Vector3(0.35f, 1.45f, 0.35f), steel, "Rotor", new Vector3(0, 0, 90));
         var mow = Root(t, "Mower");
-        Build.Part(PrimitiveType.Cube, mow, new Vector3(0, -0.45f, -0.2f), new Vector3(3f, 0.1f, 0.6f), paint, "Cutter bar");
+        Build.Part(PrimitiveType.Cube, mow, new Vector3(0, -0.45f, -0.2f), new Vector3(mw, 0.1f, 0.6f), paint, "Cutter bar");
         Build.Part(PrimitiveType.Cube, mow, new Vector3(0, -0.2f, 0.2f), new Vector3(0.3f, 0.3f, 0.6f), dark, "Gearbox");
         var baler = Root(t, "Baler");
         Build.Part(PrimitiveType.Cube, baler, new Vector3(0, 0.25f, -0.6f), new Vector3(1.8f, 1.4f, 1.8f), yellow, "Chamber");

@@ -1,0 +1,41 @@
+{
+ "notes": "Goods of the field-depth update: straw and silage bales, ginned cotton, hulled rice. Prices in SAR (game balance; lint is about 35 % of seed cotton, white rice about 65 % of paddy).",
+ "goods": [
+  {
+   "id": "straw",
+   "nameEn": "Straw",
+   "nameAr": "تبن",
+   "unitEn": "kg",
+   "unitAr": "كجم",
+   "price": 1,
+   "weight": 1
+  },
+  {
+   "id": "silage",
+   "nameEn": "Silage",
+   "nameAr": "سيلاج",
+   "unitEn": "kg",
+   "unitAr": "كجم",
+   "price": 2,
+   "weight": 1
+  },
+  {
+   "id": "cotton_lint",
+   "nameEn": "Ginned cotton",
+   "nameAr": "قطن محلوج",
+   "unitEn": "kg",
+   "unitAr": "كجم",
+   "price": 130,
+   "weight": 1
+  },
+  {
+   "id": "white_rice",
+   "nameEn": "White rice",
+   "nameAr": "رز أبيض",
+   "unitEn": "kg",
+   "unitAr": "كجم",
+   "price": 16,
+   "weight": 1
+  }
+ ]
+}

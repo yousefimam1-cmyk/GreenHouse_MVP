@@ -66,6 +66,9 @@ public partial class Tractor
 
     // ---------------------------------------------------------------- input
 
+    /// <summary>One slow frame (a save, a scene hitch) must not turn a tap of V / Y into a hold.</summary>
+    public static float HoldStep => Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+
     private void HitchInput()
     {
         LoadHitchState();
@@ -78,7 +81,7 @@ public partial class Tractor
         {
             if (pad != null && pad.buttonNorth.isPressed)
             {
-                padHold += Time.unscaledDeltaTime;
+                padHold += HoldStep;
                 if (!padHoldFired && padHold >= PadHoldSeconds) { padHoldFired = true; ToggleAttach(); }
             }
             else { if (!padHoldFired) ToggleLower(); padHold = -1f; }
@@ -89,7 +92,7 @@ public partial class Tractor
         {
             if (GameInput.Held(GameAction.ImplementLower))
             {
-                keyHold += Time.unscaledDeltaTime;
+                keyHold += HoldStep;
                 if (!keyHoldFired && keyHold >= KeyHoldSeconds) { keyHoldFired = true; ToggleFold(); }
             }
             else { if (!keyHoldFired) ToggleLower(); keyHold = -1f; }
@@ -112,6 +115,7 @@ public partial class Tractor
 
     public bool TryAttachNearest()
     {
+        if (Trailer != null) { Alert(Loc.T("Leave the trailer first")); return false; }
         var p = ParkedImplement.Nearest(HitchPoint, AttachRange);
         if (p == null) { Alert(Glyphs.Apply(Loc.T(ParkedImplement.All.Count == 0 ? "No implements in the yard" : "No implement in reach - reverse up to one and press [Q]"))); return false; }
         if (Mathf.Abs(Speed) > AttachMaxSpeed) { Alert(Loc.T("Stop to attach or detach an implement")); return false; }
@@ -125,11 +129,14 @@ public partial class Tractor
     {
         LoadHitchState();
         if (kind == Implement.None || ImplementYard.IsSold(kind)) return;
-        if (ActiveImplement != Implement.None && ActiveImplement != kind) ParkAt(ActiveImplement, HitchPoint, yaw);
+        if (ActiveImplement != Implement.None && ActiveImplement != kind) BackToYard(ActiveImplement);   // changed over (hired driver): not left standing inside the new one
         ActiveImplement = kind;
         ImplementLowered = false; ImplementFolded = false;
         var go = Visual(kind);
+        Vector3 stood = go != null ? go.transform.position : Vector3.zero; Quaternion faced = go != null ? go.transform.rotation : Quaternion.identity;
         ImplementYard.Attached(kind, go, hitch);
+        var own = go != null ? go.GetComponent<ImplementModel>() : null;
+        if (own != null && (stood - HitchPoint).sqrMagnitude < 25f) own.GlideFrom(stood, faced);
         Changed();
     }
 
@@ -147,11 +154,19 @@ public partial class Tractor
         return true;
     }
 
+    private void BackToYard(Implement kind)
+    {
+        ImplementYard.ClearPose(kind);
+        Vector3 slot = ImplementYard.YardSlot(kind);
+        ParkAt(kind, slot, ImplementYard.YardYaw);
+    }
+
     private void ParkAt(Implement kind, Vector3 at, float atYaw)
     {
         var go = Visual(kind);
         if (go == null) return;
         go.transform.localScale = Vector3.one;
+        var own = go.GetComponent<ImplementModel>(); if (own != null) own.Park();
         ImplementYard.Park(kind, go, Build.OnGround(at, rideHeight), atYaw);
     }
 
@@ -163,6 +178,16 @@ public partial class Tractor
         ImplementLowered = !ImplementLowered;
         Changed();
         Alert(Loc.Display(ImplementName(ActiveImplement) + ": " + Loc.Raw(ImplementLowered ? "lowered" : "raised")));
+    }
+
+    /// <summary>Lower or raise without a message (hired driver).</summary>
+    public void SetLowered(bool on)
+    {
+        LoadHitchState();
+        if (ActiveImplement == Implement.None || (ImplementLowered == on && !(on && ImplementFolded))) return;
+        if (on) ImplementFolded = false;
+        ImplementLowered = on;
+        Changed();
     }
 
     public void ToggleFold()
@@ -180,6 +205,8 @@ public partial class Tractor
     {
         var go = Visual(ActiveImplement);
         if (go == null || ActiveImplement == Implement.None) return;
+        var own = go.GetComponent<ImplementModel>();
+        if (own != null) { own.SetState(ImplementLowered, ImplementFolded); go.transform.localPosition = Vector3.zero; go.transform.localScale = Vector3.one; return; }
         go.transform.localPosition = new Vector3(0f, ImplementLowered ? 0f : RaisedLift, 0f);
         go.transform.localScale = new Vector3(ImplementFolded ? FoldedWidth : 1f, 1f, 1f);
     }
@@ -214,13 +241,27 @@ public partial class Tractor
     /// <summary>Sell a parked implement (Vehicles tab); bought back from the Farm Shop. Returns the money paid.</summary>
     public int SellImplement(Implement kind)
     {
-        if (kind == Implement.None || kind == ActiveImplement || ImplementYard.IsSold(kind)) return 0;
+        if (kind == Implement.None || kind == ActiveImplement || ImplementYard.IsSold(kind) || FieldLeases.Leased(kind) || NetSession.GuestBlocked()) return 0;   // a leased machine is not yours to sell
         int value = ImplementYard.SellValue(kind);
         ImplementYard.SetSold(kind, true, Visual(kind));
         var eco = EconomyManager.Instance;
         if (eco != null) using (Ledger.As(Ledger.Sales)) eco.AddMoney(value);
         ImplementChanged?.Invoke(this);
         return value;
+    }
+
+    /// <summary>A leased or borrowed implement goes back to its owner, also from the hitch.</summary>
+    public void HandBack(Implement kind)
+    {
+        if (kind == Implement.None || ImplementYard.IsSold(kind)) return;
+        if (ActiveImplement == kind)
+        {
+            ParkAt(kind, HitchPoint, yaw);
+            ActiveImplement = Implement.None;
+            ImplementLowered = true; ImplementFolded = false;
+        }
+        ImplementYard.SetSold(kind, true, Visual(kind));
+        Changed();
     }
 
     /// <summary>Bought back from the shop: stands in the yard again.</summary>

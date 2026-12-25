@@ -1,0 +1,1537 @@
+{
+ "notes": "Recipes and stations (Scripts/Crafting). Inputs: 'any' lists alternatives (first one in store is used), craft items or farm storage goods. station 'hand' = anywhere. seconds are game seconds at the default day. unlock (by doing): gather / craft an id (a|b counts both together) 'count' times; none = known from the start. regions empty = every map.",
+ "stations": [
+  {
+   "id": "workbench",
+   "nameEn": "Workbench",
+   "nameAr": "طاولة نجارة",
+   "nameEg": "ترابيزة نجارة",
+   "cost": [
+    {
+     "any": [
+      "wood"
+     ],
+     "n": 10.0
+    },
+    {
+     "any": [
+      "stone"
+     ],
+     "n": 4.0
+    },
+    {
+     "any": [
+      "rope"
+     ],
+     "n": 2.0
+    }
+   ]
+  },
+  {
+   "id": "kiln",
+   "nameEn": "Kiln",
+   "nameAr": "فرن فخار",
+   "nameEg": "قمينة صغيرة",
+   "cost": [
+    {
+     "any": [
+      "stone"
+     ],
+     "n": 20.0
+    },
+    {
+     "any": [
+      "clay"
+     ],
+     "n": 12.0
+    }
+   ],
+   "unlock": {
+    "type": "gather",
+    "id": "clay",
+    "count": 6
+   }
+  },
+  {
+   "id": "kitchen",
+   "nameEn": "Farm kitchen",
+   "nameAr": "مطبخ المزرعة",
+   "nameEg": "مطبخ الغيط",
+   "cost": [
+    {
+     "any": [
+      "mud_brick"
+     ],
+     "n": 12.0
+    },
+    {
+     "any": [
+      "stone"
+     ],
+     "n": 8.0
+    }
+   ],
+   "unlock": {
+    "type": "craft",
+    "id": "mud_brick",
+    "count": 4
+   }
+  },
+  {
+   "id": "loom",
+   "nameEn": "Loom",
+   "nameAr": "نول السدو",
+   "nameEg": "نول",
+   "cost": [
+    {
+     "any": [
+      "wood_plank"
+     ],
+     "n": 8.0
+    },
+    {
+     "any": [
+      "rope"
+     ],
+     "n": 4.0
+    }
+   ],
+   "unlock": {
+    "type": "craft",
+    "id": "rope",
+    "count": 3
+   }
+  },
+  {
+   "id": "forge",
+   "nameEn": "Forge",
+   "nameAr": "كور الحدادة",
+   "nameEg": "كور حدادة",
+   "cost": [
+    {
+     "any": [
+      "stone"
+     ],
+     "n": 24.0
+    },
+    {
+     "any": [
+      "clay"
+     ],
+     "n": 10.0
+    },
+    {
+     "any": [
+      "iron_scrap"
+     ],
+     "n": 6.0
+    }
+   ],
+   "unlock": {
+    "type": "gather",
+    "id": "iron_scrap",
+    "count": 3
+   }
+  },
+  {
+   "id": "press",
+   "nameEn": "Press",
+   "nameAr": "معصرة",
+   "nameEg": "عصارة",
+   "cost": [
+    {
+     "any": [
+      "stone"
+     ],
+     "n": 16.0
+    },
+    {
+     "any": [
+      "wood_plank"
+     ],
+     "n": 8.0
+    },
+    {
+     "any": [
+      "iron"
+     ],
+     "n": 2.0
+    }
+   ],
+   "unlock": {
+    "type": "craft",
+    "id": "iron",
+    "count": 1
+   }
+  }
+ ],
+ "recipes": [
+  {
+   "id": "rope",
+   "output": "rope",
+   "amount": 1,
+   "station": "hand",
+   "inputs": [
+    {
+     "any": [
+      "palm_fibre"
+     ],
+     "n": 3.0
+    }
+   ],
+   "seconds": 2
+  },
+  {
+   "id": "axe_1",
+   "output": "axe_1",
+   "amount": 1,
+   "station": "hand",
+   "inputs": [
+    {
+     "any": [
+      "wood"
+     ],
+     "n": 3.0
+    },
+    {
+     "any": [
+      "stone"
+     ],
+     "n": 3.0
+    },
+    {
+     "any": [
+      "rope"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 3
+  },
+  {
+   "id": "pick_1",
+   "output": "pick_1",
+   "amount": 1,
+   "station": "hand",
+   "inputs": [
+    {
+     "any": [
+      "wood"
+     ],
+     "n": 3.0
+    },
+    {
+     "any": [
+      "stone"
+     ],
+     "n": 4.0
+    },
+    {
+     "any": [
+      "rope"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 3
+  },
+  {
+   "id": "sickle_1",
+   "output": "sickle_1",
+   "amount": 1,
+   "station": "hand",
+   "inputs": [
+    {
+     "any": [
+      "wood"
+     ],
+     "n": 2.0
+    },
+    {
+     "any": [
+      "stone"
+     ],
+     "n": 2.0
+    },
+    {
+     "any": [
+      "rope"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 3
+  },
+  {
+   "id": "shovel_1",
+   "output": "shovel_1",
+   "amount": 1,
+   "station": "hand",
+   "inputs": [
+    {
+     "any": [
+      "wood"
+     ],
+     "n": 3.0
+    },
+    {
+     "any": [
+      "stone"
+     ],
+     "n": 2.0
+    },
+    {
+     "any": [
+      "rope"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 3
+  },
+  {
+   "id": "gravel",
+   "output": "gravel",
+   "amount": 3,
+   "station": "hand",
+   "inputs": [
+    {
+     "any": [
+      "stone"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 2,
+   "unlock": {
+    "type": "gather",
+    "id": "stone",
+    "count": 10
+   }
+  },
+  {
+   "id": "mud_brick",
+   "output": "mud_brick",
+   "amount": 4,
+   "station": "hand",
+   "inputs": [
+    {
+     "any": [
+      "clay"
+     ],
+     "n": 3.0
+    },
+    {
+     "any": [
+      "straw"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "water"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 4,
+   "unlock": {
+    "type": "gather",
+    "id": "clay",
+    "count": 4
+   }
+  },
+  {
+   "id": "wood_plank",
+   "output": "wood_plank",
+   "amount": 2,
+   "station": "workbench",
+   "inputs": [
+    {
+     "any": [
+      "wood"
+     ],
+     "n": 3.0
+    }
+   ],
+   "seconds": 3
+  },
+  {
+   "id": "bucket_1",
+   "output": "bucket_1",
+   "amount": 1,
+   "station": "workbench",
+   "inputs": [
+    {
+     "any": [
+      "wood_plank"
+     ],
+     "n": 2.0
+    },
+    {
+     "any": [
+      "rope"
+     ],
+     "n": 2.0
+    }
+   ],
+   "seconds": 5
+  },
+  {
+   "id": "rod_1",
+   "output": "rod_1",
+   "amount": 1,
+   "station": "workbench",
+   "inputs": [
+    {
+     "any": [
+      "reed",
+      "palm_frond"
+     ],
+     "n": 3.0
+    },
+    {
+     "any": [
+      "rope"
+     ],
+     "n": 2.0
+    }
+   ],
+   "seconds": 6,
+   "unlock": {
+    "type": "gather",
+    "id": "reed|palm_frond",
+    "count": 3
+   }
+  },
+  {
+   "id": "rod_2",
+   "output": "rod_2",
+   "amount": 1,
+   "station": "workbench",
+   "inputs": [
+    {
+     "any": [
+      "reed",
+      "palm_frond"
+     ],
+     "n": 4.0
+    },
+    {
+     "any": [
+      "yarn"
+     ],
+     "n": 2.0
+    },
+    {
+     "any": [
+      "copper"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 10,
+   "unlock": {
+    "type": "craft",
+    "id": "copper",
+    "count": 1
+   }
+  },
+  {
+   "id": "axe_2",
+   "output": "axe_2",
+   "amount": 1,
+   "station": "workbench",
+   "inputs": [
+    {
+     "any": [
+      "wood_plank"
+     ],
+     "n": 2.0
+    },
+    {
+     "any": [
+      "iron"
+     ],
+     "n": 2.0
+    },
+    {
+     "any": [
+      "rope"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 10,
+   "unlock": {
+    "type": "craft",
+    "id": "iron",
+    "count": 1
+   }
+  },
+  {
+   "id": "pick_2",
+   "output": "pick_2",
+   "amount": 1,
+   "station": "workbench",
+   "inputs": [
+    {
+     "any": [
+      "wood_plank"
+     ],
+     "n": 2.0
+    },
+    {
+     "any": [
+      "iron"
+     ],
+     "n": 3.0
+    },
+    {
+     "any": [
+      "rope"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 10,
+   "unlock": {
+    "type": "craft",
+    "id": "iron",
+    "count": 1
+   }
+  },
+  {
+   "id": "sickle_2",
+   "output": "sickle_2",
+   "amount": 1,
+   "station": "workbench",
+   "inputs": [
+    {
+     "any": [
+      "wood_plank"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "iron"
+     ],
+     "n": 2.0
+    },
+    {
+     "any": [
+      "rope"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 10,
+   "unlock": {
+    "type": "craft",
+    "id": "iron",
+    "count": 1
+   }
+  },
+  {
+   "id": "shovel_2",
+   "output": "shovel_2",
+   "amount": 1,
+   "station": "workbench",
+   "inputs": [
+    {
+     "any": [
+      "wood_plank"
+     ],
+     "n": 2.0
+    },
+    {
+     "any": [
+      "iron"
+     ],
+     "n": 2.0
+    },
+    {
+     "any": [
+      "rope"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 10,
+   "unlock": {
+    "type": "craft",
+    "id": "iron",
+    "count": 1
+   }
+  },
+  {
+   "id": "charcoal",
+   "output": "charcoal",
+   "amount": 2,
+   "station": "kiln",
+   "inputs": [
+    {
+     "any": [
+      "wood"
+     ],
+     "n": 4.0
+    }
+   ],
+   "seconds": 20
+  },
+  {
+   "id": "fired_brick",
+   "output": "fired_brick",
+   "amount": 4,
+   "station": "kiln",
+   "inputs": [
+    {
+     "any": [
+      "mud_brick"
+     ],
+     "n": 4.0
+    },
+    {
+     "any": [
+      "wood"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 30,
+   "unlock": {
+    "type": "craft",
+    "id": "mud_brick",
+    "count": 8
+   }
+  },
+  {
+   "id": "clay_jar",
+   "output": "clay_jar",
+   "amount": 1,
+   "station": "kiln",
+   "inputs": [
+    {
+     "any": [
+      "clay"
+     ],
+     "n": 5.0
+    },
+    {
+     "any": [
+      "water"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "wood"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 80,
+   "unlock": {
+    "type": "gather",
+    "id": "clay",
+    "count": 10
+   }
+  },
+  {
+   "id": "lime",
+   "output": "lime",
+   "amount": 2,
+   "station": "kiln",
+   "inputs": [
+    {
+     "any": [
+      "gypsum"
+     ],
+     "n": 3.0
+    },
+    {
+     "any": [
+      "wood"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 25,
+   "unlock": {
+    "type": "gather",
+    "id": "gypsum",
+    "count": 3
+   }
+  },
+  {
+   "id": "glass",
+   "output": "glass",
+   "amount": 1,
+   "station": "kiln",
+   "inputs": [
+    {
+     "any": [
+      "sand"
+     ],
+     "n": 4.0
+    },
+    {
+     "any": [
+      "charcoal"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 35,
+   "unlock": {
+    "type": "gather",
+    "id": "sand",
+    "count": 8
+   }
+  },
+  {
+   "id": "yarn",
+   "output": "yarn",
+   "amount": 2,
+   "station": "loom",
+   "inputs": [
+    {
+     "any": [
+      "wool",
+      "cotton"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 12
+  },
+  {
+   "id": "mat",
+   "output": "mat",
+   "amount": 1,
+   "station": "loom",
+   "inputs": [
+    {
+     "any": [
+      "palm_frond",
+      "reed"
+     ],
+     "n": 6.0
+    }
+   ],
+   "seconds": 30
+  },
+  {
+   "id": "basket",
+   "output": "basket",
+   "amount": 1,
+   "station": "loom",
+   "inputs": [
+    {
+     "any": [
+      "palm_frond",
+      "reed"
+     ],
+     "n": 8.0
+    },
+    {
+     "any": [
+      "rope"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 60,
+   "unlock": {
+    "type": "craft",
+    "id": "mat",
+    "count": 2
+   }
+  },
+  {
+   "id": "cloth",
+   "output": "cloth",
+   "amount": 1,
+   "station": "loom",
+   "inputs": [
+    {
+     "any": [
+      "yarn"
+     ],
+     "n": 3.0
+    }
+   ],
+   "seconds": 60,
+   "unlock": {
+    "type": "craft",
+    "id": "yarn",
+    "count": 4
+   }
+  },
+  {
+   "id": "iron",
+   "output": "iron",
+   "amount": 1,
+   "station": "forge",
+   "inputs": [
+    {
+     "any": [
+      "iron_scrap"
+     ],
+     "n": 3.0
+    },
+    {
+     "any": [
+      "charcoal"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 20
+  },
+  {
+   "id": "copper",
+   "output": "copper",
+   "amount": 1,
+   "station": "forge",
+   "inputs": [
+    {
+     "any": [
+      "copper_scrap"
+     ],
+     "n": 3.0
+    },
+    {
+     "any": [
+      "charcoal"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 20,
+   "unlock": {
+    "type": "gather",
+    "id": "copper_scrap",
+    "count": 3
+   }
+  },
+  {
+   "id": "bucket_2",
+   "output": "bucket_2",
+   "amount": 1,
+   "station": "forge",
+   "inputs": [
+    {
+     "any": [
+      "copper"
+     ],
+     "n": 2.0
+    },
+    {
+     "any": [
+      "rope"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 20,
+   "unlock": {
+    "type": "craft",
+    "id": "copper",
+    "count": 2
+   }
+  },
+  {
+   "id": "lantern",
+   "output": "lantern",
+   "amount": 1,
+   "station": "forge",
+   "inputs": [
+    {
+     "any": [
+      "copper"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "glass"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 90,
+   "unlock": {
+    "type": "craft",
+    "id": "glass",
+    "count": 1
+   }
+  },
+  {
+   "id": "coffee_pot",
+   "output": "coffee_pot",
+   "amount": 1,
+   "station": "forge",
+   "inputs": [
+    {
+     "any": [
+      "copper"
+     ],
+     "n": 2.0
+    }
+   ],
+   "seconds": 90,
+   "unlock": {
+    "type": "craft",
+    "id": "copper",
+    "count": 3
+   }
+  },
+  {
+   "id": "axe_3",
+   "output": "axe_3",
+   "amount": 1,
+   "station": "forge",
+   "inputs": [
+    {
+     "any": [
+      "iron"
+     ],
+     "n": 4.0
+    },
+    {
+     "any": [
+      "copper"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "wood_plank"
+     ],
+     "n": 2.0
+    }
+   ],
+   "seconds": 30,
+   "unlock": {
+    "type": "craft",
+    "id": "axe_2",
+    "count": 1
+   }
+  },
+  {
+   "id": "pick_3",
+   "output": "pick_3",
+   "amount": 1,
+   "station": "forge",
+   "inputs": [
+    {
+     "any": [
+      "iron"
+     ],
+     "n": 4.0
+    },
+    {
+     "any": [
+      "copper"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "wood_plank"
+     ],
+     "n": 2.0
+    }
+   ],
+   "seconds": 30,
+   "unlock": {
+    "type": "craft",
+    "id": "pick_2",
+    "count": 1
+   }
+  },
+  {
+   "id": "sickle_3",
+   "output": "sickle_3",
+   "amount": 1,
+   "station": "forge",
+   "inputs": [
+    {
+     "any": [
+      "iron"
+     ],
+     "n": 4.0
+    },
+    {
+     "any": [
+      "copper"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "wood_plank"
+     ],
+     "n": 2.0
+    }
+   ],
+   "seconds": 30,
+   "unlock": {
+    "type": "craft",
+    "id": "sickle_2",
+    "count": 1
+   }
+  },
+  {
+   "id": "shovel_3",
+   "output": "shovel_3",
+   "amount": 1,
+   "station": "forge",
+   "inputs": [
+    {
+     "any": [
+      "iron"
+     ],
+     "n": 4.0
+    },
+    {
+     "any": [
+      "copper"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "wood_plank"
+     ],
+     "n": 2.0
+    }
+   ],
+   "seconds": 30,
+   "unlock": {
+    "type": "craft",
+    "id": "shovel_2",
+    "count": 1
+   }
+  },
+  {
+   "id": "bread",
+   "output": "bread",
+   "amount": 4,
+   "station": "kitchen",
+   "inputs": [
+    {
+     "any": [
+      "flour"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "water"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "wood"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 15
+  },
+  {
+   "id": "bread_b",
+   "output": "bread",
+   "amount": 3,
+   "station": "kitchen",
+   "inputs": [
+    {
+     "any": [
+      "wheat"
+     ],
+     "n": 2.0
+    },
+    {
+     "any": [
+      "water"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "wood"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 25
+  },
+  {
+   "id": "tea",
+   "output": "tea",
+   "amount": 2,
+   "station": "kitchen",
+   "inputs": [
+    {
+     "any": [
+      "tea_leaves"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "herbs"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "water"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 8
+  },
+  {
+   "id": "herb_tea",
+   "output": "herb_tea",
+   "amount": 2,
+   "station": "kitchen",
+   "inputs": [
+    {
+     "any": [
+      "herbs"
+     ],
+     "n": 2.0
+    },
+    {
+     "any": [
+      "water"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 8,
+   "unlock": {
+    "type": "gather",
+    "id": "herbs",
+    "count": 3
+   }
+  },
+  {
+   "id": "coffee",
+   "output": "coffee",
+   "amount": 3,
+   "station": "kitchen",
+   "inputs": [
+    {
+     "any": [
+      "coffee_beans"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "water"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "wood"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 15
+  },
+  {
+   "id": "ful_medames",
+   "output": "ful_medames",
+   "amount": 2,
+   "station": "kitchen",
+   "inputs": [
+    {
+     "any": [
+      "beans",
+      "ful"
+     ],
+     "n": 2.0
+    },
+    {
+     "any": [
+      "olive_oil",
+      "olives"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "water"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 25,
+   "unlock": {
+    "type": "craft",
+    "id": "bread",
+    "count": 4
+   }
+  },
+  {
+   "id": "stuffed_dates",
+   "output": "stuffed_dates",
+   "amount": 3,
+   "station": "kitchen",
+   "inputs": [
+    {
+     "any": [
+      "dates",
+      "dates_khalas",
+      "dates_sukkari"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "cheese",
+      "flour"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 10,
+   "unlock": {
+    "type": "craft",
+    "id": "bread",
+    "count": 4
+   }
+  },
+  {
+   "id": "salted_laban",
+   "output": "salted_laban",
+   "amount": 2,
+   "station": "kitchen",
+   "inputs": [
+    {
+     "any": [
+      "laban",
+      "milk",
+      "goat_milk",
+      "camel_milk"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "salt"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 6,
+   "unlock": {
+    "type": "gather",
+    "id": "salt",
+    "count": 2
+   }
+  },
+  {
+   "id": "greens_stew",
+   "output": "greens_stew",
+   "amount": 2,
+   "station": "kitchen",
+   "inputs": [
+    {
+     "any": [
+      "khobeza",
+      "herbs"
+     ],
+     "n": 2.0
+    },
+    {
+     "any": [
+      "onion",
+      "crops"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "water"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 25,
+   "unlock": {
+    "type": "craft",
+    "id": "herb_tea",
+    "count": 2
+   }
+  },
+  {
+   "id": "lavender_tea",
+   "output": "lavender_tea",
+   "amount": 3,
+   "station": "kitchen",
+   "inputs": [
+    {
+     "any": [
+      "khuzama"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "water"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 8,
+   "regions": [
+    "najd"
+   ]
+  },
+  {
+   "id": "kabsa",
+   "output": "kabsa",
+   "amount": 3,
+   "station": "kitchen",
+   "inputs": [
+    {
+     "any": [
+      "rice_sack"
+     ],
+     "n": 2.0
+    },
+    {
+     "any": [
+      "tomato",
+      "crops"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "onion"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "squab",
+      "eggs",
+      "laban"
+     ],
+     "n": 2.0
+    },
+    {
+     "any": [
+      "spices"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "wood"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 45,
+   "unlock": {
+    "type": "craft",
+    "id": "bread",
+    "count": 8
+   }
+  },
+  {
+   "id": "fish_rice",
+   "output": "fish_rice",
+   "amount": 3,
+   "station": "kitchen",
+   "inputs": [
+    {
+     "any": [
+      "rice_sack"
+     ],
+     "n": 2.0
+    },
+    {
+     "any": [
+      "fish_tilapia",
+      "fish_catfish",
+      "fish_carp",
+      "fish_hamour",
+      "fish_najil"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "onion"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "spices"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "wood"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 45,
+   "unlock": {
+    "type": "craft",
+    "id": "bread",
+    "count": 8
+   }
+  },
+  {
+   "id": "truffle_rice",
+   "output": "truffle_rice",
+   "amount": 3,
+   "station": "kitchen",
+   "inputs": [
+    {
+     "any": [
+      "rice_sack"
+     ],
+     "n": 2.0
+    },
+    {
+     "any": [
+      "truffles"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "spices"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "wood"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 45,
+   "unlock": {
+    "type": "craft",
+    "id": "kabsa",
+    "count": 3
+   },
+   "regions": [
+    "najd"
+   ]
+  },
+  {
+   "id": "date_syrup",
+   "output": "date_syrup",
+   "amount": 1,
+   "station": "press",
+   "inputs": [
+    {
+     "any": [
+      "dates",
+      "dates_khalas",
+      "dates_sukkari"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "water"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "wood"
+     ],
+     "n": 1.0
+    }
+   ],
+   "seconds": 60
+  },
+  {
+   "id": "cool_date_drink",
+   "output": "cool_date_drink",
+   "amount": 3,
+   "station": "press",
+   "inputs": [
+    {
+     "any": [
+      "dates",
+      "dates_khalas",
+      "dates_sukkari",
+      "date_syrup"
+     ],
+     "n": 1.0
+    },
+    {
+     "any": [
+      "water"
+     ],
+     "n": 2.0
+    }
+   ],
+   "seconds": 10
+  }
+ ],
+ "buffs": [
+  {
+   "id": "strong",
+   "nameEn": "Strong arms",
+   "nameAr": "ساعد قوي",
+   "textEn": "Tools hit 20% harder"
+  },
+  {
+   "id": "steady",
+   "nameEn": "Steady hands",
+   "nameAr": "يد ثابتة",
+   "textEn": "Tools wear 30% slower"
+  },
+  {
+   "id": "lucky",
+   "nameEn": "Good fortune",
+   "nameAr": "بركة",
+   "textEn": "15% more from gathering"
+  },
+  {
+   "id": "swift",
+   "nameEn": "Light feet",
+   "nameAr": "خطوة خفيفة",
+   "textEn": "Walk 6% faster"
+  },
+  {
+   "id": "calm",
+   "nameEn": "Clear head",
+   "nameAr": "بال مرتاح",
+   "textEn": "Energy falls half as fast"
+  },
+  {
+   "id": "cool",
+   "nameEn": "Cooled down",
+   "nameAr": "برودة",
+   "textEn": "Heat rises half as fast"
+  }
+ ]
+}

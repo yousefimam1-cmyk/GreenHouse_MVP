@@ -18,7 +18,33 @@ public class WellController : Interactable
         if (outline != null) outline.EnableOutline(false);
     }
 
+    private const string SaveKey = "mazraa.well.on";
+    protected override void Initialize()
+    {
+        base.Initialize();
+        var ours = MazraaModels.DressWell(transform);   // our own well model (the old pack's mesh does not import: invisible well)
+        if (ours != null) handleT = ours;
+        if (!started && SaveData.GetInt(SaveKey, 0) == 1) Run();   // a running well keeps running after a restart (no reward twice)
+    }
+
+    /// <summary>New farm: the well is dry again.</summary>
+    public void StopWell()
+    {
+        SaveData.DeleteKey(SaveKey);
+        if (!started) return;
+        started = false;
+        if (handleT != null) handleT.DOKill();
+        if (controlStation != null) controlStation.SetActionPerformed(false);
+    }
+
     public void StartWell()
+    {
+        SaveData.SetInt(SaveKey, 1); SaveData.Save();
+        Run();
+        GameEvents.RaiseWellStarted(this);
+    }
+
+    private void Run()
     {
         started = true;
         if (AudioManager.Instance != null) AudioManager.Instance.StartWaterSound();
@@ -31,6 +57,5 @@ public class WellController : Interactable
                 .SetLink(handleT.gameObject);
         }
         if (controlStation != null) controlStation.SetActionPerformed(true);
-        GameEvents.RaiseWellStarted(this);
     }
 }

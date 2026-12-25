@@ -81,6 +81,8 @@ static class ParityTests
         FakeEngine.Run(0.6f);
         T.Check("HUD: clock block top-right with time, day, season, weather, temperature and money", hud.ClockPanel.anchorMin.x == 1f && hud.ClockPanel.anchorMin.y == 1f
             && GameHUD.ClockText().Contains(WorldClock.Instance.TimeText()) && GameHUD.ClockText().Contains("Spring") && GameHUD.ClockText().Contains(" C") && GameHUD.ClockText().Contains("SAR"), GameHUD.ClockText());
+        var badClock = System.Linq.Enumerable.Range(-300, 6000).Select(k => 15.9f + k * 0.0001f).Concat(new[] { 15.9999999f, 23.999999f, 24f, 30f, -1.5f }).Select(WorldClock.ClockText).Where(s => !System.Text.RegularExpressions.Regex.IsMatch(s, "^([01][0-9]|2[0-3]):[0-5]0$")).ToList();
+        T.Check("Clock text is always a real time (never 16:-10)", badClock.Count == 0 && WorldClock.ClockText(16f) == "16:00" && WorldClock.ClockText(30f) == "06:00", string.Join(" ", badClock.Take(3)));
         T.Check("HUD: no key list on foot - the one button prompt sits centre-bottom and is hidden with nothing to use", hud.ContextPanel.anchorMin.x == 0.5f && hud.ContextPanel.anchorMin.y == 0f
             && !hud.PromptShown && hud.ContextText == "", hud.ContextText);
         T.Check("HUD: minimap bottom-left", Minimap.Instance.MiniRoot.anchorMin.x == 0f && Minimap.Instance.MiniRoot.anchorMin.y == 0f);
@@ -127,14 +129,14 @@ static class ParityTests
             && Flat(plowGo.transform.position - hitchBefore).magnitude < 0.5f && plowGo.GetComponent<MinimapIcon>() != null && plowGo.GetComponent<MinimapIcon>().enabled, tractor.ActiveImplement + "");
         Tap(kb.qKey);
         T.Check("Q attaches the implement in reach; it comes up raised", tractor.ActiveImplement == Implement.Plow && !tractor.ImplementLowered && plowGo.transform.parent == tractor.hitch && ParkedImplement.All.Count == FarmTools.ImplementCount - 2);
-        T.Check("Raised implement sits higher on the hitch", plowGo.transform.localPosition.y > 0.2f);
+        T.Check("Raised implement sits higher on the hitch", plowGo.transform.localPosition.y > 0.2f || (plowGo.GetComponent<ImplementModel>() != null && !plowGo.GetComponent<ImplementModel>().Lowered));
         var plot = FarmFields.Instance.Fields[0];   // FarmCore field
         HitchAt(tractor, plot.center);
         T.SetProp(tractor, "Speed", 3f); T.Set(tractor, "workCheckTime", -1f);
         T.Check("A raised implement doesn't work the field", !tractor.Working);
         Tap(kb.vKey);
         T.SetProp(tractor, "Speed", 3f); T.Set(tractor, "workCheckTime", -1f);
-        T.Check("V lowers it: now working over the plot, full working width", tractor.ImplementLowered && tractor.Working && Math.Abs(tractor.WorkingWidth - 2.4f) < 0.01f, tractor.ImplementLowered + " " + tractor.Working);
+        T.Check("V lowers it: now working over the plot, full working width", tractor.ImplementLowered && tractor.Working && tractor.WorkingWidth > 2f && Math.Abs(tractor.WorkingWidth - FarmTools.Width(tractor.ActiveImplement)) < 0.01f, tractor.ImplementLowered + " " + tractor.Working);
         int working = 0; Action<Tractor> onWork = t => working++; Tractor.ImplementWorking += onWork;
         HitchAt(tractor, plot.center); T.SetProp(tractor, "Speed", 3f); T.Set(tractor, "workCheckTime", -1f);
         FakeEngine.Tick(0.02f);
@@ -142,7 +144,7 @@ static class ParityTests
         T.Check("FarmCore hook: ImplementWorking fires while the implement is in the ground", working > 0);
         T.SetProp(tractor, "Speed", 0f);
         Hold(kb.vKey, 0.7f);
-        T.Check("Hold V folds it (raised first, zero working width)", tractor.ImplementFolded && !tractor.ImplementLowered && tractor.WorkingWidth == 0f && plowGo.transform.localScale.x < 0.6f);
+        T.Check("Hold V folds it (raised first, zero working width)", tractor.ImplementFolded && !tractor.ImplementLowered && tractor.WorkingWidth == 0f && (plowGo.transform.localScale.x < 0.6f || (plowGo.GetComponent<ImplementModel>() != null && plowGo.GetComponent<ImplementModel>().Folded)));
         Tap(kb.vKey);
         T.Check("V on a folded implement unfolds and lowers it", !tractor.ImplementFolded && tractor.ImplementLowered);
         Tap(kb.vKey);
@@ -229,6 +231,7 @@ static class ParityTests
         money = EconomyManager.Instance.Money;
         MenuPages.Confirm(FarmInfoScreen.Page.Vehicles, seederRow, 1);
         T.Check("Vehicles: the attached implement can't be sold", !ImplementYard.IsSold(Implement.Seeder) && EconomyManager.Instance.Money == money);
+        EconomyManager.Instance.AddMoney(100000); money = EconomyManager.Instance.Money;
         MenuPages.Confirm(FarmInfoScreen.Page.Vehicles, harvesterRow, 2);
         T.Check("Vehicles: buy it back - delivered to the yard", !ImplementYard.IsSold(Implement.Harvester) && harvGo.activeSelf && EconomyManager.Instance.Money == money - ImplementYard.Price(Implement.Harvester)
             && Flat(harvGo.transform.position - ImplementYard.YardSlot(Implement.Harvester)).magnitude < 0.5f);
@@ -251,7 +254,7 @@ static class ParityTests
         fis.Close();
         GameInput.ForceDevice(false, false);
         string help = MenuPages.HelpText(2);
-        T.Check("Help: encyclopedia topics with text (implements topic explains Q / V and the gamepad Y)", MenuPages.RowCount(FarmInfoScreen.Page.Help) == 9 && help.Contains("Implements") && help.Contains("press Q") && help.Contains("V lowers") && help.Contains("hold Y") && help.Length > 200, help);
+        T.Check("Help: encyclopedia topics with text (implements topic explains Q / V and the gamepad Y)", MenuPages.RowCount(FarmInfoScreen.Page.Help) == 10 && help.Contains("Implements") && help.Contains("press Q") && help.Contains("V lowers") && help.Contains("hold Y") && help.Length > 200, help);
         T.Check("Animals tab: herds, products, feed and pen state", MenuPages.AnimalsText(0).Contains("Feed") && MenuPages.AnimalsText(0).Contains("Water"), MenuPages.AnimalsText(0));
         GameMenu.Instance.Open(GameMenu.Mode.Pause);
         var labels = GameMenu.Instance.List.Rows.Select(r => r.label()).ToList();

@@ -12,7 +12,7 @@ using UnityEngine;
 public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameMenuSettings.cs
 {
     public enum Mode { Closed, Main, Pause }
-    private enum PageId { Root, Save, Load, Settings, Controls, ConfirmNew, Campaign, Map, Start, Economy, Credits, Achievements, SettingsPage,
+    private enum PageId { Farmer = 1000, Root = 0, Save, Load, Settings, Controls, ConfirmNew, Campaign, Map, Start, Economy, Credits, Achievements, SettingsPage,
                           Title, Career, SlotActions, ConfirmDelete, GameModePick, FreeMoney, ChallengePick, FarmName, Multiplayer, MpJoin, MpSettings,
                           MpHost, MpCode, MpBrowse, MpPlayers, MpPlayer }
 
@@ -20,9 +20,13 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
     public static bool ShowOnStart = true;
     public static GameMenu Instance { get; private set; }
     public static bool IsOpen => Instance != null && Instance.mode != Mode.Closed;
+    /// <summary>The title / main menu is showing (not the in-game pause menu).</summary>
+    public static bool OnTitle => Instance != null && Instance.mode == Mode.Main;
 
     public Mode CurrentMode => mode;
     public MenuList List => list;
+    /// <summary>The "press any key" page is up (a tap anywhere starts).</summary>
+    public bool TitlePage => mode != Mode.Closed && page == PageId.Title;
     public Canvas MenuCanvas => canvas;
 
     private Mode mode = Mode.Closed;
@@ -88,6 +92,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
             timeScaleBefore = Time.timeScale > 0f ? Time.timeScale : 1f;
             Time.timeScale = 0f;
             canvas.gameObject.SetActive(true);
+            if (m == Mode.Pause) UiSounds.Play("ui_open");
             if (UIManager.Instance != null) UIManager.Instance.SetExternalPanel(true);
         }
         mode = m;
@@ -105,9 +110,10 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
         // Both menus: column on the left (MainMenuScene draws the farm cards / overview on the right).
         if (backdrop != null) { var sc = UiTheme.Scrim; sc.a = main ? 0.05f : 0.45f; backdrop.color = sc; }
         p.anchorMin = p.anchorMax = new Vector2(0f, 0.5f);
-        p.pivot = new Vector2(0f, 0.6f);
-        p.anchoredPosition = new Vector2(64f, 0f);
-        p.sizeDelta = new Vector2(main ? 560f : 600f, p.sizeDelta.y);
+        p.pivot = new Vector2(0f, 0.5f);
+        p.anchoredPosition = new Vector2(48f, -60f);   // room for the logo above the longest list
+        p.sizeDelta = new Vector2(700f, p.sizeDelta.y);
+        TouchUi.MenuPanel(p);
     }
 
     public void Close()
@@ -129,6 +135,8 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
             if (GameInput.Pressed(GameAction.Pause)) Open(Mode.Pause);
             return;
         }
+        // waiting for a keyboard key: without a keyboard B / Circle gets you out again
+        if (GameInput.Rebinding && UnityEngine.InputSystem.Gamepad.current != null && UnityEngine.InputSystem.Gamepad.current.buttonEast.wasPressedThisFrame) { GameInput.CancelRebind(); rebindEndFrame = Time.frameCount; return; }
         if (Time.frameCount == openedFrame || GameInput.Rebinding || Time.frameCount - rebindEndFrame < 3) return;
         if (page == PageId.Title) { if (TitleInput()) ShowPage(PageId.Root); return; }   // "Press any key / A to start"
         if (mode == Mode.Pause && page == PageId.Root && GameInput.Pressed(GameAction.Pause)) { Close(); return; }
@@ -141,6 +149,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
 
     public void Back()
     {
+        UiSounds.Play("ui_back");
         if (history.Count > 0) { var h = history.Pop(); ShowPage(h.Key, false, h.Value); return; }
         if (mode == Mode.Pause) Close();
         else if (mode == Mode.Main && page == PageId.Root) ShowPage(PageId.Title);   // B on the main menu: back to the title screen
@@ -178,7 +187,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
             case PageId.Start: list.Show(() => MenuKit.Title(UiText.T("How do you want to start?")), StartRows(), () => UiText.T("[Enter] Choose   [Esc] Back"), sel); break;
             case PageId.Economy: list.Show(() => MenuKit.Title(UiText.T("Economy difficulty")), EconomyRows(), () => UiText.T("[Enter] Start farming   [Esc] Back"), fresh ? 1 : sel); break;
             case PageId.Credits: list.Show(() => MenuKit.Title(UiText.T("Credits")), CreditRows(), () => UiText.T("[Esc] Back"), sel); break;
-            case PageId.Achievements: list.Show(() => MenuKit.Title(UiText.T("Achievements") + "  " + AchievementManager.UnlockedCount + "/" + AchievementManager.All.Length), AchievementRows(), () => UiText.T("[Esc] Back"), sel); break;
+            case PageId.Achievements: list.Show(() => MenuKit.Title(Loc.Display(UiText.Raw("Achievements") + "  " + AchievementManager.UnlockedCount + "/" + AchievementManager.All.Length)), AchievementRows(), () => UiText.T("[Esc] Back"), sel); break;
             case PageId.ConfirmNew:
                 list.Show(() => MenuKit.Title(UiText.T("Start a new game?")), new List<MenuRow>
                 {
@@ -230,6 +239,14 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
         rows.Add(MenuRow.Button(() => UiText.T("Finances"), () => { Close(); if (FarmInfoScreen.Instance != null) FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Finances); }).WithIcon("money"));
         // farm life (FarmLife/*.cs): journal (level, stand orders, friends, festivals) and photo mode
         rows.Add(MenuRow.Button(() => UiText.T("Farm life journal"), () => { Close(); if (FarmLifeScreen.Instance != null) FarmLifeScreen.Instance.Show(FarmLifeScreen.Tab.Overview); }).WithIcon("journal"));
+        // these had only a key on the keyboard (K, J, U, C): here they are for a controller as well
+        rows.Add(MenuRow.Button(() => UiText.T("Learn"), () => { Close(); if (LearnMode.Instance != null) LearnMode.Instance.Open(); }).WithIcon("search"));
+        rows.Add(MenuRow.Button(() => UiText.T("Collection book"), () => { Close(); if (CollectionBook.Instance != null) CollectionBook.Instance.Open(); }).WithIcon("star"));
+        rows.Add(MenuRow.Button(() => UiText.T("Power and water"), () => { Close(); if (UtilitiesUI.Instance != null) UtilitiesUI.Instance.Open(); }).WithIcon("electricity"));
+        rows.Add(MenuRow.Button(() => UiText.T("Farmer look"), () => { Close(); if (AppearancePanel.Instance != null) AppearancePanel.Instance.Open(); }).WithIcon("worker"));
+        rows.Add(MenuRow.Button(() => UiText.T("Sleep until morning"), () => { Close(); if (SleepSystem.Instance != null) SleepSystem.Instance.TrySleep(); }).WithIcon("home_menu"));
+        rows.Add(MenuRow.Button(() => UiText.T("Build"), () => { Close(); if (BuildMode.Instance != null) BuildMode.Instance.Open(); }).WithIcon("home_menu"));
+        if (MultiplayerAvailable) rows.Add(MenuRow.Button(() => UiText.T("Multiplayer"), () => Go(PageId.Multiplayer)).WithIcon("friends"));
         rows.Add(MenuRow.Button(() => UiText.T("Photo mode"), () => { Close(); if (PhotoMode.Instance != null) PhotoMode.Instance.Enter(); }).WithIcon("photo"));
         if (CampaignManager.Instance != null && CampaignManager.Instance.Chapters.Length > 0)
             rows.Add(MenuRow.Button(() => UiText.T("Campaign"), () => Go(PageId.Campaign)).WithIcon("flag"));
@@ -248,6 +265,10 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
 
     // ------------------------------------------------------------------ new career: map -> start -> economy
 
+    /// <summary>"Save to slot 1" with what is in it on a second, smaller line.</summary>
+    private static string SlotLine(string key, int slot)
+        => Loc.Display(UiText.Raw(key) + " " + slot + (SaveSlots.ActiveSlot == slot ? "  *" : "")) + "\n<size=78%>" + Loc.Display(SaveSlots.Describe(slot)) + "</size>";
+
     private List<MenuRow> MapRows()
     {
         var rows = new List<MenuRow>();
@@ -256,7 +277,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
             var region = r;
             rows.Add(new MenuRow
             {
-                label = () => Loc.Display(Regions.Name(region) + " - " + Regions.Country(region)) + "\n<size=70%><color=#FFFFFFAA>" + Loc.Display(Regions.Desc(region)) + "</color></size>",
+                label = () => Loc.Display(Regions.Name(region) + " - " + Regions.Country(region)),   // the description of the selected map is on the right (WizardSummary)
                 value = () => region.comingSoon ? UiText.T("Coming soon") : region.dlc && !Dlc.Owns(region.id) ? UiText.T("DLC - not owned") : region.dlc ? UiText.T("DLC") : "",
                 confirm = () => { if (!Regions.IsPlayable(region)) return; pending.region = region.id; pending.nameIndex = GameModes.DefaultFarmName(region.id); Go(NextAfterMap()); },
                 enabled = () => Regions.IsPlayable(region),
@@ -275,7 +296,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
             rows.Add(new MenuRow
             {
                 label = () => UiText.T(Career.StartName(start)) + "\n<size=70%><color=#FFFFFFAA>" + UiText.T(Career.StartDesc(start)) + "</color></size>",
-                value = () => Career.StartMoney(start).ToString("N0") + " " + UiText.T("SAR"),
+                value = () => Career.StartMoney(start, pending.region).ToString("N0") + " " + Loc.Display(Currency(Regions.Find(pending.region), Loc.IsArabic)),   // in the money of the chosen map
                 confirm = () => { pending.start = start; Go(PageId.Economy); },
             });
         }
@@ -309,6 +330,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
     /// <summary>Start a new farm from the wizard: play mode, map, start / money / challenge, economy, name, save slot.</summary>
     public void StartCareer(NewFarm f)
     {
+        if (NetSession.IsOnline && MultiplayerManager.Instance != null) MultiplayerManager.Instance.Leave(false);   // a new farm is never made inside a shared one
         if (f == null) return;
         string region = Regions.IsPlayable(Regions.Find(f.region)) ? f.region : Regions.DefaultId;   // locked / coming-soon map: the base map
         var start = f.start; var economy = f.economy;
@@ -342,6 +364,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
         "Chicken: CDmir (opengameart.org) - CC0",
         "Arabic font: Tajawal by Boutros Fonts - SIL Open Font License",
         "Crop growth stages, skybox, well and first-person controller: Unity Asset Store packages",
+        "Madarik names, logos and signs in the game are placeholder brands of the developer: the places are free for sponsors",
         "Made with Unity",
         "Thank you for playing!",
     };
@@ -369,16 +392,16 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
         {
             int slot = i;
             if (saving)
-                rows.Add(MenuRow.Button(() => Loc.Display(UiText.Raw("Save to slot") + " " + slot + ": " + SaveSlots.Describe(slot) + (SaveSlots.ActiveSlot == slot ? "  *" : "")), () => SaveSlot(slot)));
+                rows.Add(MenuRow.Button(() => SlotLine("Save to slot", slot), () => SaveSlot(slot)));
             else
-                rows.Add(new MenuRow { label = () => Loc.Display(UiText.Raw("Load slot") + " " + slot + ": " + SaveSlots.Describe(slot)), confirm = () => LoadSlot(slot), enabled = () => SaveSlots.HasSlot(slot) });
+                rows.Add(new MenuRow { label = () => SlotLine("Load slot", slot), confirm = () => LoadSlot(slot), enabled = () => SaveSlots.HasSlot(slot) });
         }
         rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
         return rows;
     }
 
     private static string Pct(float v) => Mathf.RoundToInt(v * 100f) + "%";
-    private static string Mult(float v) => v.ToString("0.0") + "x";
+    private static string Mult(float v) => "×" + v.ToString("0.0");
     private static string OnOff(bool v) => UiText.T(v ? "On" : "Off");
 
     private static float Step(float v, float d, float min, float max) => Mathf.Clamp(Mathf.Round((v + d) * 10f) / 10f, min, max);
@@ -431,6 +454,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
 
     private void SaveSlot(int slot)
     {
+        if (NetSession.HostOnly()) return;   // a friend's farm is saved by the friend
         bool ok = SaveSlots.Save(slot);
         if (UIManager.Instance != null) UIManager.Instance.ShowAlertMessage(ok ? Loc.Display(UiText.Raw("Saved to slot") + " " + slot) : UiText.T("Could not save"));
         list.Refresh();

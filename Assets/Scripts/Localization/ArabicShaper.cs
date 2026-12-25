@@ -54,6 +54,13 @@ public static class ArabicShaper
         return false;
     }
 
+    /// <summary>Is there Arabic in it that is already shaped (presentation forms)?</summary>
+    public static bool HasShaped(string s)
+    {
+        if (!string.IsNullOrEmpty(s)) foreach (char c in s) if (c >= '\uFE70' && c <= '\uFEFC') return true;
+        return false;
+    }
+
     private static bool IsHaraka(char c) => (c >= 'ً' && c <= 'ٟ') || c == 'ٰ';
     private static bool CanJoinNext(char c) => c == Tatweel || (map.TryGetValue(c, out var f) && f.Dual);
     private static bool IsJoining(char c) => c == Tatweel || map.ContainsKey(c);
@@ -63,20 +70,78 @@ public static class ArabicShaper
     {
         if (!HasArabic(input)) return input;
         string[] lines = input.Split('\n');
-        for (int i = 0; i < lines.Length; i++) lines[i] = Reorder(Join(lines[i]));
+        for (int i = 0; i < lines.Length; i++) lines[i] = lines[i].IndexOf('<') >= 0 ? ShapeTagged(lines[i]) : Reorder(Join(lines[i]));
         return string.Join("\n", lines);
     }
 
-    private static string Join(string text)
+    // ---- rich text: "<b>" / "<color=#...>" inside a line used to be reversed letter by letter and showed up as text
+
+    private static readonly HashSet<string> Tags = new HashSet<string> { "b", "i", "u", "s", "color", "size", "mark" };
+
+    private static int TagEnd(string s, int i, out string name, out bool closing)
+    {
+        name = null; closing = false;
+        int end = s[i] == '<' ? s.IndexOf('>', i + 1) : -1;
+        if (end < 0 || end - i > 40) return -1;
+        closing = s[i + 1] == '/';
+        int n0 = i + (closing ? 2 : 1), n1 = n0;
+        while (n1 < end && s[n1] != '=' && s[n1] != ' ') n1++;
+        name = s.Substring(n0, n1 - n0).ToLowerInvariant();
+        return Tags.Contains(name) ? end : -1;
+    }
+
+    /// <summary>Shape one line that carries tags: every letter keeps its own style, and the tags are written again in screen order.</summary>
+    private static string ShapeTagged(string line)
+    {
+        var plain = new StringBuilder(line.Length);
+        var styles = new List<string[]>();          // open tags per letter of plain
+        var open = new List<string>();
+        for (int i = 0; i < line.Length; i++)
+        {
+            int end = TagEnd(line, i, out string name, out bool closing);
+            if (end < 0) { plain.Append(line[i]); styles.Add(open.ToArray()); continue; }
+            if (!closing) open.Add(line.Substring(i, end - i + 1));
+            else for (int k = open.Count - 1; k >= 0; k--) if (Name(open[k]) == name) { open.RemoveAt(k); break; }
+            i = end;
+        }
+        var joinedFrom = new List<int>(); var order = new List<int>();
+        string joined = Join(plain.ToString(), joinedFrom);
+        string visual = Reorder(joined, order);
+        var sb = new StringBuilder(line.Length + 16);
+        string[] now = new string[0];
+        for (int i = 0; i <= visual.Length; i++)
+        {
+            string[] want = i < visual.Length ? styles[joinedFrom[order[i]]] : new string[0];
+            int same = 0;
+            while (same < now.Length && same < want.Length && now[same] == want[same]) same++;
+            for (int k = now.Length - 1; k >= same; k--) sb.Append("</").Append(Name(now[k])).Append('>');
+            for (int k = same; k < want.Length; k++) sb.Append(want[k]);
+            now = want;
+            if (i < visual.Length) sb.Append(visual[i]);
+        }
+        return sb.ToString();
+    }
+
+    private static string Name(string tag)
+    {
+        int n = 1;
+        while (n < tag.Length - 1 && tag[n] != '=' && tag[n] != ' ') n++;
+        return tag.Substring(1, n - 1).ToLowerInvariant();
+    }
+
+    // from: for every letter of the result, its place in text
+    private static string Join(string text, List<int> from = null)
     {
         // Drop diacritics: TMP can't position them reliably.
         var chars = new List<char>(text.Length);
-        foreach (char c in text) if (!IsHaraka(c)) chars.Add(c);
+        var at = from != null ? new List<int>(text.Length) : null;
+        for (int i = 0; i < text.Length; i++) if (!IsHaraka(text[i])) { chars.Add(text[i]); if (at != null) at.Add(i); }
 
         var sb = new StringBuilder(chars.Count);
         for (int i = 0; i < chars.Count; i++)
         {
             char c = chars[i];
+            if (from != null) from.Add(at[i]);
             char prev = i > 0 ? chars[i - 1] : '\0';
             char next = i < chars.Count - 1 ? chars[i + 1] : '\0';
             bool joinsPrev = CanJoinNext(prev) && IsJoining(c);
@@ -119,9 +184,10 @@ public static class ArabicShaper
     }
 
     /// <summary>Logical RTL paragraph -> visual LTR string, keeping Latin/number runs intact.</summary>
-    private static string Reorder(string s)
+    // order: for every letter of the result, its place in s
+    private static string Reorder(string s, List<int> order = null)
     {
-        var tokens = new List<(bool ltr, string text)>();
+        var tokens = new List<(bool ltr, string text, int at)>();
         int i = 0;
         while (i < s.Length)
         {
@@ -135,14 +201,14 @@ public static class ArabicShaper
                 }
                 int end = lastStrong + 1;
                 if (end < s.Length && s[end] == '%') end++; // keep "75%" together
-                tokens.Add((true, s.Substring(i, end - i)));
+                tokens.Add((true, s.Substring(i, end - i), i));
                 i = end;
             }
             else
             {
                 int j = i + 1;
                 while (j < s.Length && !IsLtrStrong(s[j]) && !IsNumberSign(s, j)) j++;
-                tokens.Add((false, s.Substring(i, j - i)));
+                tokens.Add((false, s.Substring(i, j - i), i));
                 i = j;
             }
         }
@@ -150,9 +216,9 @@ public static class ArabicShaper
         var sb = new StringBuilder(s.Length);
         for (int t = tokens.Count - 1; t >= 0; t--)
         {
-            if (tokens[t].ltr) { sb.Append(tokens[t].text); continue; }
             string txt = tokens[t].text;
-            for (int k = txt.Length - 1; k >= 0; k--) sb.Append(Mirror(txt[k]));
+            if (tokens[t].ltr) { sb.Append(txt); if (order != null) for (int k = 0; k < txt.Length; k++) order.Add(tokens[t].at + k); continue; }
+            for (int k = txt.Length - 1; k >= 0; k--) { sb.Append(Mirror(txt[k])); if (order != null) order.Add(tokens[t].at + k); }
         }
         return sb.ToString();
     }

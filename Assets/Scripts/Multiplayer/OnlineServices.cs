@@ -128,7 +128,52 @@ public static class JoinCodes
 }
 
 /// <summary>
-/// Connection handshake: the joining player sends "mazraa|version|player id|name" with the connection request; the
+/// Six-character codes for the same Wi-Fi / network, without any online service: the code is the host's private address.
+/// They start with Z, which Unity Relay never uses, so one "Join with a code" page takes both.
+/// </summary>
+public static class LanCodes
+{
+    /// <summary>"192.168.1.7" -> "Z....."; "" for an address outside the private ranges.</summary>
+    public static string Encode(string address)
+    {
+        var p = (address ?? "").Split('.');
+        if (p.Length != 4) return "";
+        var b = new int[4];
+        for (int i = 0; i < 4; i++) if (!int.TryParse(p[i], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out b[i]) || b[i] > 255) return "";
+        long n;
+        if (b[0] == 10) n = (b[1] << 16) | (b[2] << 8) | b[3];
+        else if (b[0] == 172 && b[1] >= 16 && b[1] < 32) n = 0x1000000L + (((b[1] - 16) << 16) | (b[2] << 8) | b[3]);
+        else if (b[0] == 192 && b[1] == 168) n = 0x1100000L + ((b[2] << 8) | b[3]);
+        else if (b[0] == 127 && b[1] == 0) n = 0x1110000L + ((b[2] << 8) | b[3]);
+        else return "";
+        n = n * 3 + (2 - n % 3);   // a typing mistake is noticed two times out of three
+        var c = new char[6];
+        for (int i = 5; i > 0; i--) { c[i] = JoinCodes.Alphabet[(int)(n % 36)]; n /= 36; }
+        c[0] = 'Z';
+        return new string(c);
+    }
+
+    /// <summary>The address of a code, or "" when it is not one of ours.</summary>
+    public static string Decode(string code)
+    {
+        code = JoinCodes.Normalize(code);
+        if (!JoinCodes.IsValid(code) || code[0] != 'Z') return "";
+        long n = 0;
+        for (int i = 1; i < 6; i++) n = n * 36 + JoinCodes.Alphabet.IndexOf(code[i]);
+        long check = n % 3; n /= 3;
+        if (check != 2 - n % 3) return "";
+        if (n < 0x1000000L) return "10." + (n >> 16) + "." + ((n >> 8) & 255) + "." + (n & 255);
+        n -= 0x1000000L;
+        if (n < 0x100000L) return "172." + (16 + (n >> 16)) + "." + ((n >> 8) & 255) + "." + (n & 255);
+        n -= 0x100000L;
+        if (n < 0x10000L) return "192.168." + (n >> 8) + "." + (n & 255);
+        n -= 0x10000L;
+        return n < 0x10000L ? "127.0." + (n >> 8) + "." + (n & 255) : "";
+    }
+}
+
+/// <summary>
+/// Connection handshake: the joining player sends "mazraa|version|player id|name|protocol|install token" with the connection request; the
 /// host accepts or answers with a reason code (version mismatch, full, banned, friends only, blocked, kicked) that
 /// the joining player sees as a clear message.
 /// </summary>
@@ -150,14 +195,63 @@ public static class NetHandshake
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() { versionOverride = null; }
 
-    public struct Request { public bool ok; public string version, playerId, name; }
+    public struct Request { public bool ok; public string version, playerId, name, token; public int protocol; }
 
-    public static string Encode(string version, string playerId, string name)
-        => string.Join("|", new[] { Magic, Clean(version, 24), Clean(playerId, 64), Clean(name, 24) });
+    private const string TokenKey = "mazraa.mp.token";
+    /// <summary>Random id of this installation, so a host recognises a player who dropped out on a local network (no account, no device id).</summary>
+    public static string Token
+    {
+        get
+        {
+            string t = PlayerPrefs.GetString(TokenKey, "");
+            if (t.Length == 0) { t = Guid.NewGuid().ToString("N"); PlayerPrefs.SetString(TokenKey, t); PlayerPrefs.Save(); }
+            return t;
+        }
+    }
+
+    /// <summary>Same protocol and same major.minor version: a phone build and a PC build of one release play together.</summary>
+    public static bool Compatible(Request r) => r.ok && r.protocol == NetWire.Protocol && MajorMinor(r.version) == MajorMinor(GameVersion);
+
+    public static string MajorMinor(string v)
+    {
+        var p = (v ?? "").Split('.');
+        return p.Length >= 2 ? p[0] + "." + p[1] : v ?? "";
+    }
+
+    /// <summary>Below 0 when a is older than b.</summary>
+    public static int CompareVersions(string a, string b)
+    {
+        var x = (a ?? "").Split('.'); var y = (b ?? "").Split('.');
+        for (int i = 0; i < Mathf.Max(x.Length, y.Length); i++)
+        {
+            int c = NetProtocol.PI(NetProtocol.Field(x, i)).CompareTo(NetProtocol.PI(NetProtocol.Field(y, i)));
+            if (c != 0) return c;
+        }
+        return 0;
+    }
+
+    /// <summary>The refusal a host sends to a different version: its own version and protocol.</summary>
+    public static string VersionReason() => Version + ":" + GameVersion + ":" + NetProtocol.I(NetWire.Protocol);
+
+    private static string VersionMessage(string reason)
+    {
+        var p = reason.Substring(Version.Length).Split(':');
+        string host = NetProtocol.Field(p, 1);
+        int c = CompareVersions(MajorMinor(GameVersion), MajorMinor(host));
+        if (c == 0) c = NetWire.Protocol.CompareTo(NetProtocol.PI(NetProtocol.Field(p, 2)));
+        return c < 0 ? "Different game version - your game is older, update Mazraa to join this farm"
+             : c > 0 ? "Different game version - your friend's game is older, ask them to update Mazraa"
+             : "Different game version - update Mazraa so you both have the same version";
+    }
+
+
+    public static string Encode(string version, string playerId, string name) => Encode(version, playerId, name, NetWire.Protocol, "");
+    public static string Encode(string version, string playerId, string name, int protocol, string token)
+        => string.Join("|", new[] { Magic, Clean(version, 24), Clean(playerId, 64), Clean(name, 24), NetProtocol.I(protocol), Clean(token, 40) });
 
     public static Request Decode(string payload)
     {
-        var r = new Request { version = "", playerId = "", name = "" };
+        var r = new Request { version = "", playerId = "", name = "", token = "" };
         if (string.IsNullOrEmpty(payload)) return r;
         var p = payload.Split('|');
         if (p.Length < 4 || p[0] != Magic) return r;
@@ -165,6 +259,8 @@ public static class NetHandshake
         r.version = Clean(p[1], 24);
         r.playerId = Clean(p[2], 64);
         r.name = NetProtocol.Clean(p[3], 24);
+        r.protocol = NetProtocol.PI(NetProtocol.Field(p, 4));   // builds from before crossplay send none: refused as older
+        r.token = Clean(NetProtocol.Field(p, 5), 40);
         return r;
     }
 
@@ -174,7 +270,7 @@ public static class NetHandshake
     public static string ReasonMessage(string reason)
     {
         if (string.IsNullOrEmpty(reason) || !reason.StartsWith(Prefix)) return "";
-        if (reason.StartsWith(Version)) return "Different game version - update Mazraa so you both have the same version";
+        if (reason.StartsWith(Version)) return VersionMessage(reason);
         switch (reason)
         {
             case Full: return "That farm is full";

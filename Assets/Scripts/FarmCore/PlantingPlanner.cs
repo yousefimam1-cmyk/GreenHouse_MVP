@@ -93,7 +93,7 @@ public static class PlantingPlanner
         }
     }
 
-    private static string Pick(string en, string ar) => Loc.IsArabic && !string.IsNullOrEmpty(ar) ? ar : en;
+    private static string Pick(string en, string ar) => Loc.Pick(en, ar);
 
     // ------------------------------------------------------------------ pure scoring
 
@@ -331,7 +331,7 @@ public static class PlantingPlanner
         x.seedCostHa = id =>
         {
             var def = eco != null ? eco.FieldCrop(id) : null; var fc = FcData.Crop(id);
-            return def != null && fc != null ? def.seedPrice / Mathf.Max(0.0001f, fc.seedBagHa) : 0f;
+            return def != null && fc != null ? def.seedPrice / Mathf.Max(0.0001f, fc.seedBagHa * Prices.LandScale) : 0f;
         };
         return x;
     }
@@ -465,7 +465,7 @@ public static class PlantingPlanner
         int lv = Level;
         string note = Note(f);
         if (note != "") lines.Add("<color=#F2A93B>" + note + "</color>");
-        lines.Add(FcText.R("Planting skill") + " " + lv + " (" + Mathf.FloorToInt(Xp) + " " + FcText.R("XP") + ") · " + FcText.R("Action") + ": < " + ActionName(action) + " >");
+        lines.Add(FcText.R("Planting skill") + " " + lv + " (" + Mathf.FloorToInt(Xp) + " " + FcText.R("XP") + ") · " + FcText.R("Action") + ": < " + (action >= ActionCount ? FieldActions.Name(f, action - ActionCount) : ActionName(action)) + " >");
         if (list.Count == 0) return lines;
         if (lv < 2)
         {

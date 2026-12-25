@@ -111,7 +111,7 @@ public static class ModelLook
                 if (mattes.Contains(m)) up = m;
                 else if (!upgraded.TryGetValue(m, out up) || up == null)
                 {
-                    up = Make(m, animal, woolly);
+                    up = Make(m, animal, woolly, n);
                     upgraded[m] = up;
                 }
                 up = Styled(up);
@@ -122,7 +122,9 @@ public static class ModelLook
         Upgraded++;
     }
 
-    private static Material Make(Material src, bool animal, bool woolly)
+    private static Texture2D peopleMap;
+
+    private static Material Make(Material src, bool animal, bool woolly, string model = "")
     {
         if (src.shader == null || !src.HasProperty("_Smoothness")) return src;
         Color c = Rp.GetColor(src);
@@ -131,11 +133,41 @@ public static class ModelLook
             return LookLibrary.Tinted(LookMat.Wool, new Color(Mathf.Min(1f, c.r * 1.08f), Mathf.Min(1f, c.g * 1.06f), Mathf.Min(1f, c.b * 1.02f)), 0.05f);
         var m = new Material(src);
         m.name = src.name + (animal ? " (fur)" : " (matte)");
+        // People: the models' colour map (skin, hair, clothes) is embedded in the FBX and was never linked, so they were plain white.
+        if (!animal && Rp.GetBaseMap(m) == null)
+        {
+            if (peopleMap == null) peopleMap = Resources.Load<Texture2D>("Models/Textures/colormap_characters");
+            if (peopleMap != null) { Rp.SetBaseMap(m, peopleMap); if (c.r > 0.95f && c.g > 0.95f && c.b > 0.95f) Rp.SetColor(m, Color.white); }
+        }
+        // Some animal models lost their colours on import (plain white, no texture): give them a coat by part name / species.
+        if (animal && Rp.GetBaseMap(src) == null && c.r > 0.95f && c.g > 0.95f && c.b > 0.95f) Rp.SetColor(m, CoatColor(src.name, model));
         Rp.SetSmoothness(m, animal ? 0.08f : 0.18f);
         Rp.SetMetallic(m, 0f);
         if (m.renderQueue < 2450) mattes.Add(m);   // opaque only: cut-out / transparent parts keep their material
         // (no new shader keywords here: a keyword no shipped material uses has no variant in the build)
         return m;
+    }
+
+    /// <summary>Coat colour for an animal part whose material came in white: by the part's name first, then the species.</summary>
+    public static Color CoatColor(string part, string model)
+    {
+        string p = (part ?? "").ToLowerInvariant(), m = (model ?? "").ToLowerInvariant();
+        if (p.Contains("eye") || p.Contains("pupil") || p.Contains("nose") || p.Contains("hoof") || p.Contains("black")) return new Color(0.05f, 0.045f, 0.04f);
+        if (p.Contains("beak") || p.Contains("leg") || p.Contains("feet") || p.Contains("yellow")) return new Color(0.86f, 0.62f, 0.16f);
+        if (p.Contains("claw")) return new Color(0.12f, 0.1f, 0.09f);
+        if (p.Contains("pink") || p.Contains("tongue") || p.Contains("ear")) return new Color(0.84f, 0.56f, 0.52f);
+        if (p.Contains("comb") || p.Contains("red")) return new Color(0.7f, 0.12f, 0.1f);
+        if (p.Contains("white")) return new Color(0.9f, 0.87f, 0.8f);
+        if (p.Contains("grey") || p.Contains("gray")) return new Color(0.46f, 0.44f, 0.42f);
+        if (p.Contains("brown") || p.Contains("wing") || p.Contains("tail") || p.Contains("mane")) return new Color(0.3f, 0.2f, 0.12f);
+        if (m.EndsWith("eagle")) return p.Contains("head") ? new Color(0.88f, 0.84f, 0.74f) : new Color(0.36f, 0.26f, 0.17f);
+        if (m.EndsWith("horse")) return p.EndsWith("006") || p.EndsWith("002") ? new Color(0.09f, 0.06f, 0.05f) : new Color(0.42f, 0.24f, 0.12f);
+        if (m.EndsWith("cat")) return new Color(0.78f, 0.56f, 0.3f);
+        if (m.EndsWith("dog")) return new Color(0.62f, 0.46f, 0.28f);
+        if (m.EndsWith("cow")) return new Color(0.5f, 0.32f, 0.2f);
+        if (m.EndsWith("chicken")) return new Color(0.9f, 0.84f, 0.72f);
+        if (m.EndsWith("camel")) return new Color(0.74f, 0.56f, 0.36f);
+        return new Color(0.7f, 0.6f, 0.48f);
     }
 
     private static float Saturation(Color c)

@@ -49,6 +49,6 @@ Fix that needs no replacement: make the repo private (history keeps the files, s
 ## D. What to do, in order
 1. Decide: private repo, or strip section A from a public one. Private is one click and solves A completely
 2. Ask Omar which files in `Assets/Models`, `Assets/Materials`, `Assets/Artwork` are his, and record it in `Assets/ThirdParty/CREDITS.md`
-3. Get the music and the two sounds in writing, or swap them for CC0
+3. DONE (24 Dec): the scene no longer uses `FarmMusic.mp3`, `InteractSound.mp3`, `WaterSound.mp3`, so they are not in the build; own sounds replace them. The files are still in the repo
 4. Replace Newscrash with Tajawal in the scene UI
 5. Later, in the editor: remove the scene references to `ModularFirstPersonController`, `Old Water Well`, `FenceLayout`, then delete section A folders that the build no longer needs (the Store package also shrinks by hundreds of MB)

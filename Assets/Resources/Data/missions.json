@@ -34,12 +34,12 @@
     {
       "id": "harvest1",
       "type": "harvestKg",
-      "target": 100,
+      "target": 500,
       "reward": 250,
       "titleEn": "First harvest",
       "titleAr": "أول حصاد",
-      "descEn": "Harvest 100 kg of vegetables.",
-      "descAr": "احصد 100 كجم خضروات"
+      "descEn": "Harvest 500 kg of vegetables.",
+      "descAr": "احصد 500 كجم خضروات"
     },
     {
       "id": "plant",
@@ -48,18 +48,18 @@
       "reward": 150,
       "titleEn": "Open-field farming",
       "titleAr": "زراعة في الأرض المكشوفة",
-      "descEn": "Plow a field plot, then plant your wheat seeds (E twice).",
-      "descAr": "احرث قطعة أرض وازرع بذور القمح (E مرتين)"
+      "descEn": "Plow a field plot, then plant your watermelon seeds (E twice).",
+      "descAr": "احرث قطعة أرض وازرع بذور الحبحب (E مرتين)"
     },
     {
       "id": "fieldharvest",
       "type": "harvestField",
-      "target": 60,
+      "target": 600,
       "reward": 400,
       "titleEn": "Field harvest",
       "titleAr": "حصاد الحقل",
-      "descEn": "Keep the field watered and harvest 60 kg when it is ripe.",
-      "descAr": "اسقِ الحقل واحصد 60 كجم إذا نضج"
+      "descEn": "Keep the field watered and harvest 600 kg when it is ripe.",
+      "descAr": "اسقِ الحقل واحصد 600 كجم إذا نضج"
     },
     {
       "id": "tractor",
@@ -94,22 +94,22 @@
     {
       "id": "load1",
       "type": "loadKg",
-      "target": 50,
+      "target": 500,
       "reward": 100,
       "titleEn": "Load up",
       "titleAr": "حمّل الوانيت",
-      "descEn": "Park on the green loading bay to load 50 kg.",
-      "descAr": "وقّف على منطقة التحميل الخضراء وحمّل 50 كجم"
+      "descEn": "Park on the green loading bay to load 500 kg.",
+      "descAr": "وقّف على منطقة التحميل الخضراء وحمّل 500 كجم"
     },
     {
       "id": "deliver1",
       "type": "deliverKg",
-      "target": 50,
+      "target": 500,
       "reward": 300,
       "titleEn": "To the market",
       "titleAr": "إلى السوق",
-      "descEn": "Drive to the gold market pad and sell 50 kg.",
-      "descAr": "سُق لمنطقة السوق الذهبية وبع 50 كجم"
+      "descEn": "Drive to the gold market pad and sell 500 kg.",
+      "descAr": "سُق لمنطقة السوق الذهبية وبع 500 كجم"
     },
     {
       "id": "contract",
@@ -184,22 +184,22 @@
     {
       "id": "deliver2",
       "type": "deliverKg",
-      "target": 400,
+      "target": 4000,
       "reward": 800,
       "titleEn": "Big supplier",
       "titleAr": "مورّد كبير",
-      "descEn": "Sell 400 kg at the market.",
-      "descAr": "بع 400 كجم في السوق"
+      "descEn": "Sell 4,000 kg at the market.",
+      "descAr": "بع 4,000 كجم في السوق"
     },
     {
       "id": "money",
       "type": "earnMoney",
-      "target": 10000,
+      "target": 30000,
       "reward": 1500,
       "titleEn": "Profitable farm",
       "titleAr": "مزرعة رابحة",
-      "descEn": "Earn 10,000 SAR from sales.",
-      "descAr": "اكسب 10,000 ريال من المبيعات"
+      "descEn": "Earn 30,000 SAR from sales.",
+      "descAr": "اكسب 30,000 ريال من المبيعات"
     },
     {
       "id": "breed",
@@ -244,12 +244,12 @@
     {
       "id": "rich",
       "type": "haveMoney",
-      "target": 25000,
+      "target": 75000,
       "reward": 2500,
       "titleEn": "Al-Qassim's finest farm",
       "titleAr": "أفضل مزرعة في القصيم",
-      "descEn": "Have 25,000 SAR in the bank.",
-      "descAr": "يكون عندك 25,000 ريال"
+      "descEn": "Have 75,000 SAR in the bank.",
+      "descAr": "يكون عندك 75,000 ريال"
     }
   ]
 }

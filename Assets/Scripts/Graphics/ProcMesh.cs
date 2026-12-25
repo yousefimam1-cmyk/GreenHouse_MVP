@@ -133,6 +133,7 @@ public static class ProcMesh
             // (primitive parts still carry their auto collider until the end of the frame, so test MeshCollider only)
             if (mf.GetComponent<MeshCollider>() != null || (keep != null && keep(mr))) continue;
             if (mf.GetComponentInParent<LODGroup>() != null) continue;   // vegetation keeps its LODs (graphics makeover)
+            if (!mf.sharedMesh.isReadable) continue;   // Unity leaves it out of the merged mesh with only a log line: shrubs and dry bushes vanished here
             List<MeshFilter> list;
             if (!groups.TryGetValue(mr.sharedMaterial, out list)) groups[mr.sharedMaterial] = list = new List<MeshFilter>();
             list.Add(mf);

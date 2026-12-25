@@ -19,7 +19,10 @@ public class HerdManager : MonoBehaviour
 {
     public static HerdManager Instance;
     public const string MedicineId = "animal_medicine", ShadeId = "pen_shade", FansId = "pen_fans";
-    public const int MedicinePrice = 250, ShadePrice = 3000, FansPrice = 4500, VetPrice = 800;
+    public static int MedicinePrice => Prices.Int("medicine", 250);
+    public static int ShadePrice => Prices.Int("shade", 3000);
+    public static int FansPrice => Prices.Int("fans", 4500);
+    public static int VetPrice => Prices.Int("vet", 800);
 
     [Serializable] private class SaveFile { public int nextUid = 1; public int medicine; public bool shade, fans; public List<AnimalRecord> animals = new List<AnimalRecord>(); public List<AnimalRecord> returned = new List<AnimalRecord>(); }
 
@@ -190,7 +193,7 @@ public class HerdManager : MonoBehaviour
             if (body == null || (body.uid != 0 && linked.Contains(body.uid))) continue;
             body.uid = 0;
             foreach (var a in animals)
-                if (a.species == body.animalId && !linked.Contains(a.uid)) { body.uid = a.uid; linked.Add(a.uid); break; }
+                if (a.species == body.animalId && !linked.Contains(a.uid)) { body.Link(a); linked.Add(a.uid); break; }
         }
     }
 
@@ -235,8 +238,12 @@ public class HerdManager : MonoBehaviour
             Husbandry.Day(a, fed, watered, pen != null ? pen.Cleanliness : 1f, stress, day, rnd);
         }
         Breed(day);
+        if (pen != null) foreach (var body in pen.Animals) if (body != null) body.Aged(Find(body.uid));
         Save();
     }
+
+    /// <summary>A pen bought full still has room for one young animal per species (else a full pen could never finish the 'New arrivals' goal).</summary>
+    public const int NurseryRoom = 1;
 
     private void Breed(int day)
     {
@@ -249,7 +256,7 @@ public class HerdManager : MonoBehaviour
             {
                 mother.gestationLeft--;
                 if (mother.gestationLeft > 0) continue;
-                if (eco.Owned(mother.species) >= def.max) { mother.gestationLeft = 1; continue; }   // wait for room in the pen
+                if (eco.Owned(mother.species) >= def.max + NurseryRoom) { mother.gestationLeft = 1; continue; }   // wait for room in the pen
                 Birth(mother, def);
                 continue;
             }
@@ -259,7 +266,7 @@ public class HerdManager : MonoBehaviour
             if (father == null) continue;
             int pregnant = 0, count = 0;
             foreach (var a in animals) if (a.species == mother.species) { count++; if (a.Pregnant) pregnant++; }
-            if (count + pregnant >= def.max) continue;
+            if (count + pregnant >= def.max + NurseryRoom) continue;
             if (rnd.NextDouble() < 0.35 + 0.3 * (mother.happiness - 0.55))
             {
                 mother.gestationLeft = SpeciesTraits.Get(mother.species).gestation;
@@ -274,7 +281,7 @@ public class HerdManager : MonoBehaviour
         mother.gestationLeft = 0;
         var baby = new AnimalRecord
         {
-            uid = nextUid++, species = mother.species, male = rnd.NextDouble() < 0.5, ageDays = 0,
+            trust = 0.25f, uid = nextUid++, species = mother.species, male = rnd.NextDouble() < 0.5, ageDays = 0,
             trait = Husbandry.Inherit(mother.trait, mother.sireTrait, rnd), happiness = 0.9f, health = Mathf.Max(0.7f, mother.health),
         };
         animals.Add(baby);
@@ -330,6 +337,7 @@ public class HerdManager : MonoBehaviour
         int day = WorldClock.Instance != null ? WorldClock.Instance.Day : 0;
         a.clean = 1f;
         if (a.groomedDay != day) a.happiness = Mathf.Clamp01(a.happiness + 0.2f);
+        if (a.groomedDay != day) a.trust = Mathf.Clamp01(a.trust + 0.08f);
         a.groomedDay = day;
         Save();
         return Loc.Display(Loc.Raw("Groomed") + ": " + SpeciesName(a.species) + " #" + a.uid);
@@ -340,6 +348,7 @@ public class HerdManager : MonoBehaviour
     /// <summary>Give one dose of medicine to a sick animal.</summary>
     public string Treat(AnimalRecord a)
     {
+        if (NetSession.IsClient) return Loc.T("Only the farm's owner can do this");
         if (a == null || !a.Sick) return Loc.T("This animal is healthy");
         if (Medicine <= 0) return Loc.T("No medicine - buy it at the Farm Shop or call the vet");
         Medicine--;
@@ -353,6 +362,7 @@ public class HerdManager : MonoBehaviour
     /// <summary>The vet treats every sick animal for a fee.</summary>
     public string CallVet()
     {
+        if (NetSession.IsClient) return Loc.T("Only the farm's owner can do this");
         int sick = SickCount;
         if (sick == 0) return Loc.T("No sick animals - the vet is not needed");
         var eco = EconomyManager.Instance;
@@ -362,17 +372,19 @@ public class HerdManager : MonoBehaviour
         return Loc.Display(Loc.Raw("The vet treated the sick animals") + " (" + sick + ") -" + VetPrice + " " + Loc.Raw("SAR"));
     }
 
+    public const float ResaleShare = 0.8f;
     public int ValueOf(AnimalRecord a)
     {
         var def = EconomyManager.Instance != null ? EconomyManager.Instance.Animal(a.species) : null;
-        return def == null ? 0 : Husbandry.Value(a, def.price);
+        return def == null ? 0 : Mathf.RoundToInt(Husbandry.Value(a, def.price) * ResaleShare);   // the trader keeps his share: buying to sell again never pays
     }
 
     /// <summary>Sell one animal at its value. Returns money earned.</summary>
     public int Sell(AnimalRecord a)
     {
+        if (NetSession.HostOnly()) return 0;
         var eco = EconomyManager.Instance;
-        if (a == null || eco == null || Find(a.uid) == null) return 0;
+        if (a == null || eco == null || Find(a.uid) == null || NetSession.GuestBlocked()) return 0;
         int v = ValueOf(a);
         Remove(a);
         using (Ledger.As(Ledger.Sales)) eco.AddMoney(v);
@@ -402,7 +414,7 @@ public class HerdManager : MonoBehaviour
     /// <summary>One line per animal (translated, not shaped).</summary>
     public string ShortLine(AnimalRecord a)
     {
-        string s = SpeciesName(a.species) + " #" + a.uid + " (" + Loc.Raw(a.male ? "male" : "female") + ") - " + Loc.Raw("Age") + " " + a.ageDays + " " + Loc.Raw("days")
+        string s = AnimalNames.For(a) + " - " + SpeciesName(a.species) + " #" + a.uid + " (" + Loc.Raw(a.male ? "male" : "female") + ") - " + Loc.Raw("Age") + " " + a.ageDays + " " + Loc.Raw("days")
                  + " - " + Loc.Raw("Health") + " " + Pct(a.health);
         if (a.Sick) s += " - " + Loc.Raw("Sick") + ": " + Loc.Raw(Husbandry.IllnessKey(a.illness));
         if (a.Pregnant) s += " - " + Loc.Raw("Pregnant");
@@ -420,6 +432,7 @@ public class HerdManager : MonoBehaviour
             Loc.Raw("Productivity") + " " + Mathf.RoundToInt(Husbandry.Productivity(a) * 100f) + "%" + "  " + Loc.Raw("Genetics") + " " + a.trait.ToString("F2")
                 + "  " + Loc.Raw("Heat stress") + " " + Pct(a.heatStress) + "  " + Loc.Raw("Value") + " " + ValueOf(a).ToString("N0") + " " + Loc.Raw("SAR"),
         };
+        l.Add(Loc.Raw("Trust") + " " + Pct(a.trust) + "  " + Loc.Raw("[<] [>] Change name"));
         if (a.Pregnant) l.Add(Loc.Raw("Pregnant") + ": " + a.gestationLeft + " " + Loc.Raw("days left"));
         if (a.Sick) l.Add(Loc.Raw("Sick") + ": " + Loc.Raw(Husbandry.IllnessKey(a.illness)) + " (" + a.sickDays + " " + Loc.Raw("days") + ")");
         return l;

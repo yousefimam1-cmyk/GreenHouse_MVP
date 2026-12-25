@@ -23,6 +23,7 @@ public interface IFieldInfoSource
 /// <summary>One crop of the Calendar tab: sow / harvest per season (Spring, Summer, Autumn, Winter).</summary>
 public class CropCalendarRow
 {
+    public string id;                           // crop id (its picture)
     public string name;                         // translated
     public readonly bool[] sow = new bool[4], harvest = new bool[4];
 }
@@ -57,7 +58,7 @@ public class EconomyCropCalendar : ICropCalendarSource
         foreach (var c in eco.Data.fieldCrops)
         {
             if (c.regions != null && c.regions.Length > 0 && Regions.Current != null && System.Array.IndexOf(c.regions, Regions.Current.id) < 0) continue;
-            var row = new CropCalendarRow { name = FieldCropText.Name(c) };
+            var row = new CropCalendarRow { id = c.id, name = FieldCropText.Name(c) };
             int shift = Mathf.Clamp(Mathf.CeilToInt(c.growSeconds / dayLen / perSeason), 0, 3);
             bool anySeason = c.seasons == null || c.seasons.Length == 0;
             for (int s = 0; s < 4; s++)
@@ -82,7 +83,7 @@ public class EconomyCropCalendar : ICropCalendarSource
 /// </summary>
 public static class MenuPages
 {
-    public static readonly string[] VehicleActions = { "Enter vehicle", "Locate", "Repaint", "Change wheels" };
+    public static readonly string[] VehicleActions = { "Enter vehicle", "Locate", "Repaint", "Change wheels", "Sell" };
     public static readonly string[] ImplementActions = { "Locate", "Sell", "Buy back" };
     public static readonly Implement[] Implements = { Implement.Plow, Implement.Seeder, Implement.Harvester };
 
@@ -98,6 +99,7 @@ public static class MenuPages
         { "Selling and contracts", "Load the truck at the loading bay and park on a selling point. Prices differ per place and change every day - compare them on the Prices tab. Contracts pay a bonus for delivering a set amount before a due day." },
         { "Map, GPS and travel", "[N] opens the map. Pick a place and press [Enter] to set a waypoint: an orange line shows the way by road on the map, the minimap and the road itself. Places you have visited can be reached by fast travel for a small fee." },
         { "Dealer and workshop", "Park at a workshop (the farm loading bay or the dealership) and open the Vehicles tab to repaint a vehicle or change its wheels: wide tyres grip better in the field, road tyres are faster on asphalt. Implements you do not need can be sold there and bought back later." },
+        { "Cars and trailers", "The dealership and the farm shop sell pickups, trucks, cars and a trailer as your farm level grows. Any vehicle with room loads at the loading bay and sells at the selling points. [C] changes the camera and the mouse looks around, [H] horn, [L] lights, [U] radio, [B] hitches the trailer when its drawbar is behind you. [R] puts you back on the road. Sell a vehicle from the Vehicles tab." },
     };
 
     public static bool Handles(FarmInfoScreen.Page p) => p >= FarmInfoScreen.Page.Map;
@@ -113,7 +115,7 @@ public static class MenuPages
             case FarmInfoScreen.Page.Map: return FarmMenuData.Fields.Count;
             case FarmInfoScreen.Page.Calendar: return FarmMenuData.Calendar.Rows().Count;
             case FarmInfoScreen.Page.Vehicles: return VehicleSwitcher.All().Count + Implements.Length;
-            case FarmInfoScreen.Page.Animals: return EconomyManager.Instance != null ? EconomyManager.Instance.Data.animals.Length : 0;
+            case FarmInfoScreen.Page.Animals: return AnimalRows();
             case FarmInfoScreen.Page.Help: return HelpTopics.GetLength(0);
             default: return 0;
         }
@@ -157,6 +159,7 @@ public static class MenuPages
                     break;
                 case 1: msg = Locate(v.transform.position, VehicleSwitcher.VehicleName(v)); break;
                 case 2: VehicleConfig.BuyPaint(v, VehicleConfig.Paint(v.Id) + 1); break;
+                case 4: msg = SellVehicle(v); break;
                 default: VehicleConfig.BuyWheels(v, (VehicleConfig.WheelType)(((int)VehicleConfig.Wheels(v.Id) + 1) % 3)); break;
             }
             return msg;
@@ -183,6 +186,7 @@ public static class MenuPages
             int price = ImplementYard.Price(kind);
             if (!ImplementYard.IsSold(kind)) msg = Loc.T("You already own it");
             else if (eco == null || eco.Money < price) msg = Loc.T("Not enough money");
+            else if (NetSession.IsClient) msg = Loc.T(NetSession.HostOnlyText);
             else
             {
                 using (Ledger.As(Ledger.Purchases)) eco.AddMoney(-price);
@@ -191,6 +195,16 @@ public static class MenuPages
             }
         }
         if (!string.IsNullOrEmpty(msg) && UIManager.Instance != null) UIManager.Instance.ShowAlertMessage(msg);
+        return msg;
+    }
+
+    private static string SellVehicle(Vehicle v)
+    {
+        var g = VehicleGarage.Instance;
+        string why = g == null ? "Not available" : g.SellBlock(v), name = VehicleSwitcher.VehicleName(v), done = null;
+        if (why == null) done = Loc.Display(Loc.Raw("Sold") + ": " + name + " +" + g.Sell(v).ToString("N0") + " " + Loc.Raw("SAR"));
+        string msg = done ?? Loc.T(why);
+        if (UIManager.Instance != null) UIManager.Instance.ShowAlertMessage(msg);
         return msg;
     }
 
@@ -348,6 +362,9 @@ public static class MenuPages
         return sb.ToString();
     }
 
+    /// <summary>What Left / Right and Enter do on a row of the Vehicles page.</summary>
+    public static string ActionsLine(int row, int action) => Actions(ActionsFor(row), action);
+
     private static string Actions(string[] names, int action)
     {
         var sb = new StringBuilder();
@@ -361,6 +378,16 @@ public static class MenuPages
         return sb.ToString();
     }
 
+    internal static int AnimalRows() => AnimalsHere().Count;
+
+    /// <summary>Animals of this map, and any others the farm already owns.</summary>
+    public static List<AnimalDef> AnimalsHere()
+    {
+        var list = new List<AnimalDef>(); var eco = EconomyManager.Instance; if (eco == null) return list;
+        foreach (var a in eco.Data.animals) if (Regions.Allows(a.regions) || eco.Owned(a.id) > 0) list.Add(a);
+        return list;
+    }
+
     public static string AnimalsText(int sel)
     {
         var sb = new StringBuilder();
@@ -368,9 +395,10 @@ public static class MenuPages
         var eco = EconomyManager.Instance;
         if (eco == null) return sb.ToString();
         var pen = AnimalPen.Instance;
-        for (int i = 0; i < eco.Data.animals.Length; i++)
+        var here = AnimalsHere();
+        for (int i = 0; i < here.Count; i++)
         {
-            var a = eco.Data.animals[i];
+            var a = here[i];
             var g = eco.Good(a.product);
             string product = g != null ? EconomyManager.GoodName(g) : a.product;
             float waiting = 0f; if (pen != null && pen.Waiting != null) pen.Waiting.TryGetValue(a.id, out waiting);

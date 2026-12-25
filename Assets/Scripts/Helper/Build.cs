@@ -8,16 +8,26 @@ using UnityEngine;
 public static class Build
 {
     private static Shader litShader;
-    private static readonly Dictionary<string, Material> cache = new Dictionary<string, Material>();
+    private static readonly Dictionary<MatKey, Material> cache = new Dictionary<MatKey, Material>();
 
     /// <summary>Layers to ignore when looking for the ground (Outline, Interactable, Player, Ignore Raycast).</summary>
     public const int NotGroundMask = (1 << 2) | (1 << 6) | (1 << 7) | (1 << 8);
     public static int GroundMask => ~NotGroundMask;
 
+    // The key was a text made of hex colours: 2.9 KB of garbage per vehicle and frame, because lamps ask for their material every frame.
+    private struct MatKey : System.IEquatable<MatKey>
+    {
+        public Color c, e; public float smooth, metal; public bool lit;
+        public bool Equals(MatKey o) => c.r == o.c.r && c.g == o.c.g && c.b == o.c.b && c.a == o.c.a && e.r == o.e.r && e.g == o.e.g && e.b == o.e.b && smooth == o.smooth && metal == o.metal && lit == o.lit;
+        public override bool Equals(object o) => o is MatKey k && Equals(k);
+        public override int GetHashCode() => ((((c.r.GetHashCode() * 31 + c.g.GetHashCode()) * 31 + c.b.GetHashCode()) * 31 + c.a.GetHashCode()) * 31 + smooth.GetHashCode()) * 31 + metal.GetHashCode() + (lit ? e.r.GetHashCode() * 7 + e.g.GetHashCode() : 0);
+    }
+
     public static Material Mat(Color c, float smooth = 0.25f, float metal = 0f, Color? emission = null)
     {
-        string key = ColorUtility.ToHtmlStringRGBA(c) + smooth + metal + (emission.HasValue ? ColorUtility.ToHtmlStringRGB(emission.Value) : "");
+        var key = new MatKey { c = c, e = emission ?? default, smooth = smooth, metal = metal, lit = emission.HasValue };
         if (cache.TryGetValue(key, out var m) && m != null) return m;
+        if (metal < 0.3f && smooth <= 0.5f) smooth *= 0.5f;   // painted wood, plaster and cloth are matte: the default sheen read as plastic
         if (litShader == null) litShader = Rp.Lit();   // HDRP/Lit (falls back to URP/Lit, then Standard)
         m = new Material(litShader);
         Rp.SetColor(m, c);
@@ -70,6 +80,7 @@ public static class Build
                     Color c = m != null && m.HasProperty("_Color") ? m.color : MissingMaterialColor;
                     fix = Mat(c, 0.3f);
                     if (m != null && m.mainTexture != null) { fix = new Material(fix) { name = m.name + " (lit)" }; Rp.SetBaseMap(fix, m.mainTexture); }
+                    else if (m != null && VehicleSkin.IsOurs(m.name)) fix = new Material(fix) { name = m.name };   // the name says which skin it gets
                     if (m != null) fixedMats[m] = fix;
                 }
                 mats[i] = fix;
@@ -106,6 +117,7 @@ public static class Build
 
     public static GameObject TryModel(string name, Transform parent, float fitSize, float bottomY, bool fitByHeight)
     {
+        if (fitByHeight && name.StartsWith("Characters/") && parent != null) { var person = People.Create(name, parent, fitSize); if (person != null) return person; }   // the new people; the old models below stay as the fallback
         // our model catalog (Resources/Models/catalog.json: CC0 placeholder packs in Assets/ThirdParty), then Resources/Models
         var prefab = ModelCatalog.Load(name, out var entry);
         if (prefab == null) return null;
@@ -117,6 +129,7 @@ public static class Build
             if (fitSize <= 0f && entry.fit > 0f) fitSize = entry.fit;   // the pack's own units: scale to real-world size
         }
         FixPinkMaterials(go);
+        if (entry != null && entry.path != null && entry.path.StartsWith("Models/Vehicles/")) VehicleSkin.Dress(go, entry.path.Substring(entry.path.LastIndexOf('/') + 1), false);   // our own cars parked or driving in town
         // ---- graphics makeover: matte fur / wool / skin materials and shadows for animals and characters (ModelLook)
         ModelLook.Upgrade(go, name);
         foreach (var c in go.GetComponentsInChildren<Collider>(true)) Object.Destroy(c);

@@ -39,6 +39,7 @@ public class GameManager : MonoBehaviour
     {
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
         Instance = this;
+        FarmPlan.ApplyScene();   // greenhouses, well and the start stand on the site plan before anything asks where the farm is
         TotalHarvestKg = SaveData.GetFloat(KgKey, 0f);
         HarvestCount = SaveData.GetInt(CountKey, 0);
         hud = GetComponent<GameHUD>();
@@ -69,10 +70,16 @@ public class GameManager : MonoBehaviour
                 if (bed != null) bed.OnStateChanged += HandleBedStateChanged;
 
         Loc.LoadSaved();
+        InvokeRepeating(nameof(SaveBeds), 10f, 10f);
+        WorldClock.TimeSkipped += OnTimeSkipped;
     }
+
+    public void SaveBeds() { foreach (var gh in greenhouses) if (gh != null) foreach (var b in gh.Cropbeds) if (b != null) b.SaveGrowth(); }
+    private void OnTimeSkipped(float seconds) { foreach (var gh in greenhouses) if (gh != null) foreach (var b in gh.Cropbeds) if (b != null) b.Skip(seconds); }
 
     private void OnDestroy()
     {
+        WorldClock.TimeSkipped -= OnTimeSkipped;
         foreach (var gh in greenhouses)
             if (gh != null)
                 foreach (var bed in gh.Cropbeds)
@@ -84,6 +91,7 @@ public class GameManager : MonoBehaviour
     {
         var kb = Keyboard.current;
         if (kb == null || NetSession.Typing) return;
+        if (Vehicle.Current != null) return;   // at the wheel L is the lights and H the horn
         if (kb.lKey.wasPressedThisFrame) Loc.Toggle();
         if (kb.hKey.wasPressedThisFrame) hud.ToggleHelp();
     }
@@ -127,6 +135,9 @@ public class GameManager : MonoBehaviour
         HarvestCount = 0;
         SaveData.DeleteKey(KgKey);
         SaveData.DeleteKey(CountKey);
+        foreach (var gh in greenhouses) if (gh != null) gh.ResetForNewFarm();
+        foreach (var w in FindObjectsByType<WellController>(FindObjectsSortMode.None)) w.StopWell();
+        SaveBeds();
         SaveData.Save();
         OnStatsChanged?.Invoke();
     }

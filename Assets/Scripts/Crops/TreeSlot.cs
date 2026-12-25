@@ -13,6 +13,11 @@ public class TreeSlot : Interactable
     public string Kind { get; private set; } = "";
     public float Age { get; private set; }           // seasons since planting
     public bool Pollinated { get; private set; }
+    /// <summary>Bunches thinned and covered: bigger dates, nothing lost to birds and dust.</summary>
+    public bool Bagged { get; private set; }
+    public const float BaggedYield = 1.15f;
+    /// <summary>A pollinated palm whose bunches still hang open.</summary>
+    public bool NeedsBagging => Def != null && Def.palm && Pollinated && !Bagged && FruitKg <= 0f;
     public float FruitKg { get; private set; }
     public int FruitSeasonsLeft { get; private set; }
     public string Pest { get; private set; } = "";
@@ -35,6 +40,7 @@ public class TreeSlot : Interactable
 
     private string Key => "mazraa.crops.tree." + index + ".";
     private Transform visual;
+    private BoxCollider trunk;
     private string shownState = "";
 
     public void Setup(int idx)
@@ -43,6 +49,7 @@ public class TreeSlot : Interactable
         Kind = SaveData.GetString(Key + "kind", "");
         Age = SaveData.GetFloat(Key + "age", 0f);
         Pollinated = SaveData.GetInt(Key + "pollinated", 0) == 1;
+        Bagged = SaveData.GetInt(Key + "bagged", 0) == 1;
         FruitKg = SaveData.GetFloat(Key + "fruit", 0f);
         FruitSeasonsLeft = SaveData.GetInt(Key + "fruitLeft", 0);
         Pest = SaveData.GetString(Key + "pest", "");
@@ -51,7 +58,12 @@ public class TreeSlot : Interactable
         LastFruitDay = SaveData.GetInt(Key + "fruitDay", -100);
         var col = gameObject.AddComponent<BoxCollider>();
         col.center = new Vector3(0, 1.2f, 0); col.size = new Vector3(2.2f, 2.4f, 2.2f);
+        col.isTrigger = true;                       // to look at; only a tree's trunk stops wheels and people
         gameObject.layer = 7;
+        trunk = new GameObject("Trunk").AddComponent<BoxCollider>();
+        trunk.gameObject.layer = 2;
+        trunk.transform.SetParent(transform, false);
+        trunk.center = new Vector3(0f, 1.2f, 0f); trunk.size = new Vector3(0.5f, 2.4f, 0.5f); trunk.enabled = false;
         // Small irrigation basin around the trunk.
         Build.Part(PrimitiveType.Cylinder, transform, new Vector3(0, 0.03f, 0), new Vector3(2f, 0.03f, 2f), Build.Mat(new Color(0.45f, 0.34f, 0.22f), 0.05f), "Basin");
         Refresh();
@@ -78,6 +90,7 @@ public class TreeSlot : Interactable
         }
         if (FruitKg > 0f) return CropsText.R("[E] Pick") + " " + FruitKg.ToString("F0") + " " + CropsText.R("kg") + " - " + name;
         if (NeedsPollination) return CropsText.R("[E] Pollinate") + " " + name;
+        if (NeedsBagging) return CropsText.R("[E] Thin and cover the bunches") + " " + name;
         string s = name + " - ";
         if (!IsMature) s += CropsText.R("Young tree") + " " + CropsText.Pct(Age / Mathf.Max(0.01f, d.matureSeasons));
         else s += CropsText.R("Fruits in") + " " + CropsText.R(SeasonKey(d.fruitSeason)) + (d.palm && Pollinated ? " | " + CropsText.R("Pollinated") : "");
@@ -109,12 +122,19 @@ public class TreeSlot : Interactable
             CropsText.Say(CropsText.R("Palm pollinated - full crop this summer"));
             return;
         }
+        if (NeedsBagging)
+        {
+            Bagged = true; Save(); Refresh();
+            GameEvents.RaiseCustom("cropsBagDates", 1f);
+            CropsText.Say(CropsText.R("Bunches covered - bigger and cleaner dates"));
+            return;
+        }
         CropsText.Say(PromptRaw());
     }
 
     public void Plant(string kind)
     {
-        Kind = kind; Age = 0f; LastFruitDay = -100; Pollinated = false; FruitKg = 0f; FruitSeasonsLeft = 0; Pest = ""; Damage = 0f; ProtectDays = 0;
+        Kind = kind; Age = 0f; LastFruitDay = -100; Pollinated = false; Bagged = false; FruitKg = 0f; FruitSeasonsLeft = 0; Pest = ""; Damage = 0f; ProtectDays = 0;
         Save(); Refresh();
         GameEvents.RaiseCustom("cropsPlantTree", 1f);
     }
@@ -183,10 +203,10 @@ public class TreeSlot : Interactable
         if (WorldClock.SeasonId(clock.Season) != d.fruitSeason || clock.DayOfSeason < d.ripenDay) return;
         if (clock.Day - LastFruitDay < clock.daysPerSeason * 2) return;   // already fruited this year
         float pollination = d.palm ? (Pollinated ? 1f : 0.3f) : 1f;
-        FruitKg = Mathf.Round(d.yieldKg * pollination * (1f - Mathf.Clamp01(Damage)) * 10f) / 10f;
+        FruitKg = Mathf.Round(d.yieldKg * pollination * (Bagged ? BaggedYield : 1f) * (1f - Mathf.Clamp01(Damage)) * 10f) / 10f;
         FruitSeasonsLeft = 1;
         LastFruitDay = clock.Day;
-        Pollinated = false;
+        Pollinated = false; Bagged = false;
         Damage *= 0.5f;   // the tree recovers between seasons
         if (FruitKg > 0f) CropsText.Say(CropsData.Name(d) + ": " + CropsText.R("fruit is ripe"));
     }
@@ -223,7 +243,7 @@ public class TreeSlot : Interactable
 
     public void Clear()
     {
-        Kind = ""; Age = 0f; LastFruitDay = -100; Pollinated = false; FruitKg = 0f; FruitSeasonsLeft = 0; Pest = ""; Damage = 0f; ProtectDays = 0;
+        Kind = ""; Age = 0f; LastFruitDay = -100; Pollinated = false; Bagged = false; FruitKg = 0f; FruitSeasonsLeft = 0; Pest = ""; Damage = 0f; ProtectDays = 0;
         Save(); Refresh();
     }
 
@@ -232,6 +252,7 @@ public class TreeSlot : Interactable
         SaveData.SetString(Key + "kind", Kind);
         SaveData.SetFloat(Key + "age", Age);
         SaveData.SetInt(Key + "pollinated", Pollinated ? 1 : 0);
+        SaveData.SetInt(Key + "bagged", Bagged ? 1 : 0);
         SaveData.SetFloat(Key + "fruit", FruitKg);
         SaveData.SetInt(Key + "fruitLeft", FruitSeasonsLeft);
         SaveData.SetString(Key + "pest", Pest);
@@ -246,9 +267,10 @@ public class TreeSlot : Interactable
     private void Refresh()
     {
         var d = Def;
+        if (trunk != null) trunk.enabled = d != null;
         float grow = d == null ? 0f : Mathf.Clamp01(0.25f + 0.75f * Age / Mathf.Max(0.01f, d.matureSeasons));
         int step = Mathf.RoundToInt(grow * 8f);
-        string state = Kind + "|" + step + "|" + (FruitKg > 0f) + "|" + (Pest != "") + "|" + Pollinated;
+        string state = Kind + "|" + step + "|" + (FruitKg > 0f) + "|" + (Pest != "") + "|" + Pollinated + Bagged;
         if (state == shownState) return;
         shownState = state;
         if (visual != null) Destroy(visual.gameObject);
@@ -264,6 +286,7 @@ public class TreeSlot : Interactable
             else BuildTree(visual, height, s, d);
         }
         if (FruitKg > 0f) BuildFruit(visual, height, s, d);
+        if (Bagged && d.palm && FruitKg <= 0f) for (int i = 0; i < 5; i++) { float a = i * Mathf.PI * 0.4f; Build.Part(PrimitiveType.Capsule, visual, new Vector3(Mathf.Cos(a) * 0.45f, height - 0.45f, Mathf.Sin(a) * 0.45f), new Vector3(0.28f, 0.3f, 0.28f), Build.Mat(new Color(0.88f, 0.85f, 0.75f), 0.05f), "Cover"); }
         if (Pest != "") Build.Part(PrimitiveType.Sphere, visual, new Vector3(0.18f, 0.6f, 0.18f), Vector3.one * 0.18f, Build.Mat(new Color(0.75f, 0.15f, 0.1f), 0.3f), "PestMark");
         foreach (var r in visual.GetComponentsInChildren<Renderer>(true)) r.gameObject.layer = 7;
     }

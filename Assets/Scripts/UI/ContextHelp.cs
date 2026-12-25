@@ -42,7 +42,9 @@ public static class ContextHelp
                 lines.Add((t.ImplementLowered ? G("[V] Raise") : Hi(G("[V] Lower"))) + ": " + name);
                 if (!pad) lines.Add(G(t.ImplementFolded ? "Hold [V] Unfold" : "Hold [V] Fold"));
                 lines.Add(G(pad ? "Hold [Q] Detach" : "[Q] Detach"));
+                if (!pad) lines.Add(G("Hold [X] Look back at the tool"));
             }
+            if (DriverHint(t)) lines.Add(Hi(G("[J] Hired driver goes on here")));
             AddDriving(lines, pad);
         }
         else if (v != null)
@@ -68,6 +70,8 @@ public static class ContextHelp
         lines.Add(G("[Y] Cruise   [Plus] / [Minus] Speed"));
         lines.Add(G("[Z] 4WD / diff lock   [Slash] GPS line"));
         if (!pad) lines.Add(G("[Tab] Switch vehicle"));
+        lines.Add(G("[C] Camera   [H] Horn   [L] Lights"));
+        if (v != null && (v.Trailer != null || (v.CanTow && UnityEngine.Mathf.Abs(v.Speed) < 1.5f && VehicleTrailer.Nearest(v.TowPoint, Vehicle.HitchRange) != null))) lines.Add(Hi(G(v.Trailer != null ? "[B] Leave trailer" : "[B] Hitch trailer")));
         lines.Add(G("[E] Get out   [R] Reset"));
         if (v != null && v.AtWorkshop && v.NeedsRepair) lines.Add(Hi(G("[R] Repair")));
     }
@@ -85,12 +89,25 @@ public static class ContextHelp
         if (v == null) return null;
         if (!v.Drive.EngineOn) return G("[F] Start engine");
         if (v.AtWorkshop && v.NeedsRepair) return G("[R] Repair");
+        if (v.Trailer == null && v.CanTow && UnityEngine.Mathf.Abs(v.Speed) < 1.5f && VehicleTrailer.Nearest(v.TowPoint, Vehicle.HitchRange) != null) return G("[B] Hitch trailer");
         if (v is Tractor t && t.ActiveImplement == Implement.None)
         {
             var near = ParkedImplement.Nearest(t.HitchPoint, Tractor.AttachRange);
             if (near != null) return G(GameInput.UsingGamepad ? "Hold [Q] Attach" : "[Q] Attach") + ": " + Loc.Display(Tractor.ImplementName(near.kind));
         }
+        if (v is Tractor t2 && UnityEngine.Mathf.Abs(v.Speed) < 0.5f && DriverHint(t2)) return G("[J] Hired driver goes on here");
         return null;
+    }
+
+    private static float hintAt = -10f; private static bool hint;
+    /// <summary>A field with work left is under the tractor (asked every frame, looked up once a second).</summary>
+    private static bool DriverHint(Tractor t)
+    {
+        float now = UnityEngine.Time.unscaledTime;
+        if (now - hintAt < 1f && now >= hintAt) return hint;
+        hintAt = now;
+        FarmField f;
+        return hint = FieldDriver.Offer(t, out f) != FieldTool.None && f != null;
     }
 
     /// <summary>The full controls list text (no longer on the HUD).</summary>

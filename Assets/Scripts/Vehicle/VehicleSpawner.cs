@@ -29,6 +29,19 @@ public class VehicleSpawner : MonoBehaviour
         LoadingBay = Spot("TruckSpawn", start.position + right * 7f + fwd * 2f);
         PenPos = Spot("AnimalPenSpot", start.position - right * 16f + fwd * 4f);
         MarketPos = Spot("MarketSpot", PickMarket(start.position));
+        if (FarmPlan.On)   // the site plan (LAYOUT.md): bays in the yard, the pen by the track, the market at the lay-by outside the gate
+        {
+            LoadingBay = FarmPlan.Pos("bay", LoadingBay); PenPos = FarmPlan.Pos("pen", PenPos); MarketPos = FarmPlan.Pos("market", MarketPos);
+            Quaternion park = FarmPlan.Rot("bay", Quaternion.identity), pen = FarmPlan.Rot("pen", Quaternion.identity);
+            BuildTruck(LoadingBay, park);
+            BuildTractor(FarmPlan.Pos("tractor", LoadingBay), park);
+            BuildZone(LoadingBay, ZoneKind.LoadingBay, new Color(0.3f, 0.85f, 0.35f), "Loading bay");
+            BuildPen(PenPos, pen);
+            BuildZone(MarketPos, ZoneKind.Market, new Color(1f, 0.75f, 0.2f), "Market");
+            BuildStall(FarmPlan.Pos("market_stall", MarketPos), FarmPlan.Rot("market_stall", Quaternion.identity));
+            VehicleObstacles.EnsureFenceColliders(); VehicleObstacles.OpenGates(); Invoke(nameof(OpenGatesLater), 2.2f);
+            return;
+        }
 
         BuildTruck(LoadingBay, Quaternion.LookRotation(fwd));
         BuildTractor(LoadingBay + right * 5.5f, Quaternion.LookRotation(fwd));
@@ -88,11 +101,21 @@ public class VehicleSpawner : MonoBehaviour
         var chrome = VehicleVisuals.Chrome;
         var rubber = VehicleVisuals.Rubber;
 
-        var model = Build.TryModel("Truck", bodyRoot, 4.6f, -0.55f);
+        // the farm's own pickup model when it is in the build (data: "farm_pickup"), else the older look below
+        var def = VehicleCatalogue.Find("farm_pickup");
+        VehicleModel own = def != null && VehicleModel.Exists(def) ? OwnModel(def, bodyRoot, 0.55f, col) : null;
+        var model = own != null ? own.root : Build.TryModel("Truck", bodyRoot, 4.6f, -0.55f);
         Transform cargo;
         var wheels = new Transform[4];
         VehicleVisuals.Layout layout;
-        if (model != null)
+        if (own != null)
+        {
+            wheels = own.wheels.ToArray();
+            layout = own.Layout(def, bodyRoot, -0.55f);
+            cargo = own.Anchor("bed");
+            if (cargo == null) { cargo = new GameObject("Cargo").transform; cargo.SetParent(bodyRoot, false); cargo.localPosition = new Vector3(0, 0.3f, -def.length * 0.27f); }
+        }
+        else if (model != null)
         {
             wheels = Build.FaceForwardAndFindWheels(model, t);
             VehicleVisuals.Restyle(model, wheels, Resources.Load<Texture2D>("Models/Textures/colormap_truck"));
@@ -151,21 +174,39 @@ public class VehicleSpawner : MonoBehaviour
         truck.wheels = wheels;
         truck.cargoRoot = cargo;
         truck.exitPoint = exit;
-        VehicleVisuals.Setup(truck, bodyRoot, layout);
+        if (own != null) UseOwn(truck, def, own);
+        VehicleVisuals.Setup(truck, bodyRoot, layout, own);
+    }
+
+    /// <summary>One of our own models as the look of a farm vehicle; the body box takes its size.</summary>
+    private static VehicleModel OwnModel(VehicleDef d, Transform body, float ride, BoxCollider col)
+    {
+        VehicleModel.ApplyManifest(d);
+        float clear = Mathf.Clamp(d.wheelRadius * 0.7f, 0.18f, 0.45f);
+        col.center = new Vector3(0f, clear + (d.height - clear) * 0.5f - ride, 0f); col.size = new Vector3(d.width, d.height - clear, d.length);
+        return VehicleModel.Build(d, body, -ride);
+    }
+
+    private static void UseOwn(Vehicle v, VehicleDef d, VehicleModel look)
+    {
+        v.Def = d; v.SetLook(look);
+        v.wheelbase = d.wheelbase; v.camDistance = d.camera; v.springOmega = d.spring;
+        v.footprint = new Vector2(d.width * 0.46f, d.wheelbase * 0.5f);
+        var exit = look.Anchor("exit");
+        if (exit != null) v.exitPoint = exit;
     }
 
     private void BuildZone(Vector3 pos, ZoneKind kind, Color color, string label)
     {
         var root = new GameObject(kind.ToString());
         root.transform.position = pos;
-        var pad = Build.Mat(color * 0.6f, 0.2f, 0f, color * 1.4f);
+        if (FarmPlan.On) { root.AddComponent<DeliveryZone>().kind = kind; return; }   // a painted bay with a sign post (FarmSite), no disc, no beam
+        var pad = Build.Mat(color * 0.6f, 0.2f, 0f, color * 0.4f);
         Build.Part(PrimitiveType.Cylinder, root.transform, new Vector3(0, 0.03f, 0), new Vector3(12f, 0.02f, 12f), Build.Mat(new Color(0.25f, 0.24f, 0.22f), 0.1f), "Pad");
         Build.Part(PrimitiveType.Cylinder, root.transform, new Vector3(0, 0.05f, 0), new Vector3(12.4f, 0.01f, 12.4f), pad, "Ring");
         Build.Part(PrimitiveType.Cylinder, root.transform, new Vector3(0, 0.06f, 0), new Vector3(11.6f, 0.012f, 11.6f), Build.Mat(new Color(0.25f, 0.24f, 0.22f), 0.1f), "Inner");
-        // Beacon visible from far away
-        Build.Part(PrimitiveType.Cylinder, root.transform, new Vector3(6.4f, 4f, 0), new Vector3(0.18f, 4f, 0.18f), pad, "Beacon");
-        Build.Part(PrimitiveType.Sphere, root.transform, new Vector3(6.4f, 8.2f, 0), Vector3.one * 0.8f, pad, "Beacon top");
-        Build.Label(root.transform, new Vector3(6.4f, 9.4f, 0), label, 4f, Color.white);
+        // no light pole: it stood in the parked tractor; the minimap and the goal arrow show the way
+        Build.Label(root.transform, new Vector3(0, 3.6f, 0), label, 4f, Color.white);
         var z = root.AddComponent<DeliveryZone>();
         z.kind = kind;
     }
@@ -343,9 +384,12 @@ public class VehicleSpawner : MonoBehaviour
         var wheels = new Transform[4];
         VehicleVisuals.Layout layout;
         Build.MissingMaterialColor = new Color(0.72f, 0.12f, 0.08f);     // tractor red if the model's material is missing
-        var tractorModel = Build.TryModel("Tractor", bodyRoot, 4.5f, -0.75f);
+        var def = VehicleCatalogue.Find("farm_tractor");
+        VehicleModel own = def != null && VehicleModel.Exists(def) ? OwnModel(def, bodyRoot, 0.75f, col) : null;
+        var tractorModel = own != null ? own.root : Build.TryModel("Tractor", bodyRoot, 4.5f, -0.75f);
         Build.MissingMaterialColor = new Color(0.6f, 0.6f, 0.6f);
-        if (tractorModel != null)
+        if (own != null) { wheels = own.wheels.ToArray(); layout = own.Layout(def, bodyRoot, -0.75f); }
+        else if (tractorModel != null)
         {
             wheels = Build.FaceForwardAndFindWheels(tractorModel, t);
             VehicleVisuals.Restyle(tractorModel, wheels, Resources.Load<Texture2D>("Models/Textures/colormap_tractor"));
@@ -391,7 +435,13 @@ public class VehicleSpawner : MonoBehaviour
         var tractor = root.AddComponent<Tractor>();
         tractor.wheels = wheels; tractor.exitPoint = exit; tractor.hitch = hitch;
         tractor.rideHeight = 0.75f; tractor.footprint = new Vector2(0.95f, 1.5f); tractor.camDistance = 8f;
-        VehicleVisuals.Setup(tractor, bodyRoot, layout);
+        if (own != null)
+        {
+            UseOwn(tractor, def, own);
+            var pin = own.Anchor("hitch");
+            if (pin != null) { Vector3 lp = t.InverseTransformPoint(pin.position); hitch.localPosition = new Vector3(0f, 0f, lp.z); }
+        }
+        VehicleVisuals.Setup(tractor, bodyRoot, layout, own);
 
         // Implements (shown one at a time behind the tractor)
         var plow = new GameObject("Plow"); plow.transform.SetParent(hitch, false);

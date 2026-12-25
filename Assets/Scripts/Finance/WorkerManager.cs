@@ -19,13 +19,13 @@ public class WorkerManager : MonoBehaviour
 {
     public static WorkerManager Instance;
 
-    public class WorkerDef { public WorkerRole role; public string id, nameKey, model; public int wage; }
+    public class WorkerDef { public WorkerRole role; public string id, nameKey, model; public int basic; public int wage => Prices.Int("wage." + id, basic); }
     public static readonly WorkerDef[] Defs =
     {
-        new WorkerDef { role = WorkerRole.FieldHand, id = "fieldhand", nameKey = "Field hand", wage = 180, model = "Characters/character-male-c" },
-        new WorkerDef { role = WorkerRole.GreenhouseWorker, id = "ghworker", nameKey = "Greenhouse worker", wage = 150, model = "Characters/character-female-b" },
-        new WorkerDef { role = WorkerRole.Herder, id = "herder", nameKey = "Herder", wage = 150, model = "Characters/character-male-a" },
-        new WorkerDef { role = WorkerRole.Driver, id = "driver", nameKey = "Driver", wage = 220, model = "Characters/character-female-d" },
+        new WorkerDef { role = WorkerRole.FieldHand, id = "fieldhand", nameKey = "Field hand", basic = 180, model = "Characters/character-male-c" },
+        new WorkerDef { role = WorkerRole.GreenhouseWorker, id = "ghworker", nameKey = "Greenhouse worker", basic = 150, model = "Characters/character-female-b" },
+        new WorkerDef { role = WorkerRole.Herder, id = "herder", nameKey = "Herder", basic = 150, model = "Characters/character-male-a" },
+        new WorkerDef { role = WorkerRole.Driver, id = "driver", nameKey = "Driver", basic = 220, model = "Characters/character-female-d" },
     };
 
     public float workInterval = 4f;          // seconds between jobs
@@ -89,6 +89,7 @@ public class WorkerManager : MonoBehaviour
         timers[r] = workInterval;
         Save();
         GameEvents.RaiseCustom("hireWorker", 1f);
+        if (r == WorkerRole.Driver) GameEvents.RaiseCustom("hire_driver", 1f);
         FinText.Alert(FinText.T("{0} hired - wage {1} SAR a day", FinText.R(Def(r).nameKey), Def(r).wage));
     }
 
@@ -142,7 +143,7 @@ public class WorkerManager : MonoBehaviour
             float t;
             timers.TryGetValue(d.role, out t);
             t -= dt;
-            if (t <= 0f) { t = workInterval; if (Work(d.role)) JobsDone++; }
+            if (t <= 0f) { t = workInterval / BuildComfort.WorkerPace; if (Work(d.role)) JobsDone++; }
             timers[d.role] = t;
         }
     }
@@ -213,7 +214,6 @@ public class WorkerManager : MonoBehaviour
         Actor a;
         if (actors.TryGetValue(WorkerRole.Driver, out a) && a != null) a.gameObject.SetActive(false);
         Save();
-        FinText.Alert(FinText.T("The driver took {0} kg to the market", moved.ToString("F0")));
         return true;
     }
 
@@ -223,6 +223,7 @@ public class WorkerManager : MonoBehaviour
         var eco = EconomyManager.Instance;
         if (eco == null || TripCargo.Count == 0) { Save(); return; }
         var notes = new List<string>();
+        float tripKg = 0f; foreach (var kv in TripCargo) tripKg += kv.Value;
         int earned = eco.SellAll(TripCargo, notes);
         int fee = Mathf.RoundToInt(earned * DriverFee);
         using (Ledger.As(Ledger.Wages)) eco.AddMoney(-fee);
@@ -230,8 +231,8 @@ public class WorkerManager : MonoBehaviour
         Actor a;
         if (actors.TryGetValue(WorkerRole.Driver, out a) && a != null) a.gameObject.SetActive(true);
         Save();
-        notes.Insert(0, FinText.T("The driver sold the load: {0} SAR (fee {1} SAR)", (earned - fee).ToString("N0"), fee.ToString("N0")));
-        FinText.Alert(string.Join("\n", notes));
+        FarmProjects.DriverSold(tripKg, earned - fee);   // one line in the evening, not two messages a trip
+        if (MarketManager.Instance != null && MarketManager.Instance.LastContractEarnings > 0f && notes.Count > 0) FinText.Alert(string.Join("\n", notes));
     }
 
     private static bool WellRunning()
@@ -249,7 +250,7 @@ public class WorkerManager : MonoBehaviour
         if (actors.ContainsKey(d.role)) return;
         Vector3 at = Home(d.role);
         var a = Actor.Spawn(d.model, 1.5f, true, d.role == WorkerRole.Driver ? ActorMode.Stand : ActorMode.Worker, Build.OnGround(at));
-        if (a != null) { a.radius = 2.5f; a.speed = 1.3f; a.name = "Worker " + d.id; }
+        if (a != null) { a.radius = 2.5f; a.speed = 1.2f; a.job = d.role == WorkerRole.GreenhouseWorker ? "work-pick" : d.role == WorkerRole.Herder ? "work-sow" : null; a.name = "Worker " + d.id; }
         actors[d.role] = a;   // null when the model is missing: logic still runs
     }
 

@@ -179,9 +179,9 @@ static class FrontEndTests
         KeyTo("Start farming"); Key(kb.enterKey);
         FakeEngine.Run(0.5f);
         T.Check("Campaign farm started with the chosen map / start / economy / name in slot 2",
-            !GameMenu.IsOpen && GameModes.Current == GameModes.Mode.Campaign && Regions.CurrentId == "najd" && eco.Money == 25000 && Career.CurrentEconomy == Career.Economy.Hard
+            !GameMenu.IsOpen && GameModes.Current == GameModes.Mode.Campaign && Regions.CurrentId == "najd" && eco.Money == Prices.Money.startManager && Career.CurrentEconomy == Career.Economy.Hard
             && GameModes.CurrentFarmName == "Palm Oasis Farm" && SaveSlots.ActiveSlot == 2 && SaveSlots.HasSlot(2), eco.Money + " " + Career.CurrentEconomy + " " + GameModes.CurrentFarmName);
-        T.Check("Campaign: story chapters and the mission chain are on", mm.Missions.Length == 50 && mm.Current != null && camp.Chapters.Length == 8 && GameModes.HasStory && !FarmLevel.IsUnlocked(topDecor.id));
+        T.Check("Campaign: story chapters and the mission chain are on", mm.Missions.Length == 59 && mm.Current != null && camp.Chapters.Length == 8 && GameModes.HasStory && !FarmLevel.IsUnlocked(topDecor.id));
 
         // ---- challenge on slot 3 (mouse / direct choose): Desert start
         ToMain();
@@ -189,14 +189,14 @@ static class FrontEndTests
         Menu.List.Choose(2);
         Menu.List.Choose(2);   // Challenge
         Menu.List.Choose(0);   // Najd
-        T.Check("Wizard (challenge): challenge list (Desert start: 1,000,000 within 3 years)", Menu.PageName == "ChallengePick" && Labels()[0].Contains("Desert start") && Labels()[0].Contains("1,000,000") && Labels()[0].Contains("3"),
+        T.Check("Wizard (challenge): challenge list (Desert start: 1,000,000 within 3 years)", Menu.PageName == "ChallengePick" && Labels()[0].Contains("Desert start") && Menu.WizardSummary().Contains("1,000,000") && Menu.WizardSummary().Contains("3"),   // the goal is on the right panel now
             string.Join(" | ", Labels()));
         Menu.List.Choose(0);
         T.Check("Wizard (challenge): straight to the name", Menu.PageName == "FarmName");
         Menu.List.Choose(1);   // Start farming
         FakeEngine.Run(0.5f);
         var ch = GameModes.CurrentChallenge;
-        T.Check("Challenge: from scratch, hard economy, no story", GameModes.Current == GameModes.Mode.Challenge && ch != null && ch.id == "desert_start" && eco.Money == 150
+        T.Check("Challenge: from scratch, hard economy, no story", GameModes.Current == GameModes.Mode.Challenge && ch != null && ch.id == "desert_start" && eco.Money == Prices.Money.startScratch
             && Career.CurrentEconomy == Career.Economy.Hard && mm.Missions.Length == 0 && camp.Chapters.Length == 0 && SaveSlots.ActiveSlot == 3, eco.Money + " " + Career.CurrentEconomy);
         int days = GameModes.DaysPerYear * 3;
         T.Check("Challenge: deadline is 3 in-game years", GameModes.DeadlineDay == WorldClock.Instance.Day + days - 1, GameModes.DeadlineDay + " " + days);
@@ -210,7 +210,7 @@ static class FrontEndTests
         // a lost challenge: Market master runs out of time
         Menu.StartCareer(new NewFarm { mode = GameModes.Mode.Challenge, challenge = "quick_profit", region = "najd" });
         FakeEngine.Run(0.5f);
-        T.Check("Challenge: Market master starts as farm manager", GameModes.CurrentChallenge.id == "quick_profit" && eco.Money == 25000 && GameModes.Result == 0);
+        T.Check("Challenge: Market master starts as farm manager", GameModes.CurrentChallenge.id == "quick_profit" && eco.Money == Prices.Money.startManager && GameModes.Result == 0);
         int guard = 0;
         while (GameModes.Result == 0 && guard++ < 200) WorldClock.Instance.NextDay();
         FakeEngine.Run(0.2f);
@@ -218,7 +218,7 @@ static class FrontEndTests
             GameModes.Result + " day " + WorldClock.Instance.Day + " deadline " + GameModes.DeadlineDay);
         Menu.StartCareer("najd", Career.Start.NewFarmer, Career.Economy.Normal);
         FakeEngine.Run(0.3f);
-        T.Check("Pause-menu style New game is a campaign again", GameModes.Current == GameModes.Mode.Campaign && GameModes.CurrentChallenge == null && mm.Missions.Length == 50 && camp.Chapters.Length == 8);
+        T.Check("Pause-menu style New game is a campaign again", GameModes.Current == GameModes.Mode.Campaign && GameModes.CurrentChallenge == null && mm.Missions.Length == 59 && camp.Chapters.Length == 8);
 
         // ---- Career cards with map / money / day / mode
         ToMain();
@@ -226,7 +226,7 @@ static class FrontEndTests
         labels = Labels();
         T.Check("Career: card 1 = Nile Delta free play farm with money and day", labels[0].Contains("Barakah Farm") && labels[0].Contains("Nile Delta") && labels[0].Contains("Free play")
             && labels[0].Contains(GameModes.UnlimitedAmount.ToString("N0")) && labels[0].Contains("Day ") && labels[0].Contains("EGP") && labels[0].Contains("1 min"), labels[0]);
-        T.Check("Career: card 2 = Najd campaign with 25,000 SAR", labels[1].Contains("Palm Oasis Farm") && labels[1].Contains("Najd Oasis") && labels[1].Contains("Campaign") && labels[1].Contains("25,000 SAR") && labels[1].Contains("Day 1"), labels[1]);
+        T.Check("Career: card 2 = Najd campaign with its money", labels[1].Contains("Palm Oasis Farm") && labels[1].Contains("Najd Oasis") && labels[1].Contains("Campaign") && labels[1].Contains("150,000 SAR") && labels[1].Contains("Day 1"), labels[1]);
         T.Check("Career: card 3 = challenge", labels[2].Contains("Challenge") && labels[2].Contains("Last saved"), labels[2]);
         T.Check("Career: cards carry the map's flag colour", Menu.List.Rows[0].accent().Equals(GameMenu.FlagColor("nile_delta")) && Menu.List.Rows[1].accent().Equals(GameMenu.FlagColor("najd")));
         Pad(pad.dpad.down);
@@ -297,7 +297,7 @@ static class FrontEndTests
         PadTo("Multiplayer"); Pad(pad.buttonSouth);
         labels = Labels();
         T.Check("Netcode without online services: LAN enabled, online greyed ('Not in this version'), no 'coming soon'",
-            Row("Host on local network (LAN)").IsEnabled && Row("Join on local network (LAN)").IsEnabled && !Row("Host an online game").IsEnabled && !Row("Join with a code").IsEnabled
+            Row("Host on local network (LAN)").IsEnabled && Row("Join on local network (LAN)").IsEnabled && !Row("Host an online game").IsEnabled && Row("Join with a code").IsEnabled
             && !Row("Browse public games").IsEnabled && Row("Host an online game").value() == "Not in this version" && !labels.Any(l => l.Contains("future update")), string.Join(" | ", labels));
         PadTo("Join on local network"); Pad(pad.buttonSouth);
         T.Check("LAN join: four address parts + Connect", Menu.PageName == "MpJoin" && Labels().Count == 6 && Labels()[4].StartsWith("Connect"));

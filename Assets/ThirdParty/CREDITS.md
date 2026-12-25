@@ -7,6 +7,8 @@
 | Farm Animals Pack (cow, sheep) | Quaternius | CC0 1.0 | Resources/Models/cow.fbx, sheep.fbx (re-exported to face +Z, legacy animations) |
 | Chicken (animated) | Čestmír Dammer (CDmir), opengameart.org | CC0 | Resources/Models/chicken.fbx (converted from .blend) |
 | Mini Characters (4 people, 30+ animations) | Kenney (kenney.nl) | CC0 1.0 | Resources/Models/Characters (shopkeepers, workers, buyers, drivers) |
+| MakeHuman base mesh, morph targets, weights (github.com/makehumancommunity/makehuman, LICENSE.md section C) and system assets pack: skins, short01 / short04 / braid01 hair, eyebrows, eyelashes, eyes, male_casualsuit01 / 03, shoes01 / 04 (static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html) | MakeHuman team, Data Collection AB, Joel Palmius, Jonas Hauquier | CC0 1.0 | Resources/People: bodies, faces, hands, hair, two shirts, shoes (re-mixed, re-textured, thinned; robes and headwear are the project's own) |
+| Universal Animation Library, standard (quaternius.com/packs/universalanimationlibrary.html) | Quaternius | CC0 1.0 | Resources/People/people.bytes: idle, walk, run, sit, drive, talk ... retargeted; hoe, sow, pick, water, carry, greet, wave are the project's own |
 | Animal Pack Vol.2 (dog, cat, eagle) | Quaternius | CC0 1.0 | Resources/Models/dog, cat, eagle |
 | Farm Animals Pack (horse) | Quaternius | CC0 1.0 | Resources/Models/horse |
 | Tajawal Bold font | Boutros Fonts | SIL OFL 1.1 | Resources/Fonts (Arabic UI) |
@@ -27,29 +29,18 @@ from the leaf textures listed below (cluster cards, grass tufts). The date palm 
 
 | Asset (Poly Haven id) | Author | License | Used as |
 |---|---|---|---|
-| Sandy Gravel 02 (sandy_gravel_02) | Dario Barresi | CC0 1.0 | Resources/Look/Textures/sand_d/_n/_m (albedo, normal, packed mask; resized to 1K / 512) |
-| Gravelly Sand (gravelly_sand) | Dario Barresi | CC0 1.0 | Resources/Look/Textures/gravel_d/_n/_m (albedo, normal, packed mask; resized to 1K / 512) |
-| Dry Riverbed Rock (dry_riverbed_rock) | Amal Kumar | CC0 1.0 | Resources/Look/Textures/rock_d/_n/_m (albedo, normal, packed mask; resized to 1K / 512) |
-| Brown Mud 02 (brown_mud_02) | Rob Tuytel | CC0 1.0 | Resources/Look/Textures/soil_d/_n/_m (albedo, normal, packed mask; resized to 1K / 512) |
-| Grass Ground (grass_ground) | Charlotte Baglioni | CC0 1.0 | Resources/Look/Textures/grass_d/_n/_m (albedo, normal, packed mask; resized to 1K / 512) |
-| Aerial Mud 1 (aerial_mud_1) | Rob Tuytel | CC0 1.0 | Resources/Look/Textures/tilled_d/_n/_m (albedo, normal, packed mask; resized to 1K / 512) |
-| Rough Plaster Brick 02 (rough_plaster_brick_02) | Rob Tuytel | CC0 1.0 | Resources/Look/Textures/mudbrick_d/_n/_m (albedo, normal, packed mask; resized to 1K / 512) |
 | White Stucco (white_stucco) | Amal Kumar | CC0 1.0 | Resources/Look/Textures/plaster_d/_n/_m (albedo, normal, packed mask; resized to 1K / 512) |
-| Concrete Wall 008 (concrete_wall_008) | Dario Barresi, Charlotte Baglioni | CC0 1.0 | Resources/Look/Textures/concrete_d/_n/_m (albedo, normal, packed mask; resized to 1K / 512) |
-| Corrugated Iron (corrugated_iron) | Jenelle van Heerden, Dimitrios Savva | CC0 1.0 | Resources/Look/Textures/corrugated_d/_n/_m (albedo, normal, packed mask; resized to 1K / 512) |
 | Rusty Metal Sheet (rusty_metal_sheet) | Amal Kumar | CC0 1.0 | Resources/Look/Textures/metal_d/_n/_m (albedo, normal, packed mask; resized to 1K / 512) |
-| Weathered Brown Planks (weathered_brown_planks) | Dimitrios Savva, Rico Cilliers | CC0 1.0 | Resources/Look/Textures/wood_d/_n/_m (albedo, normal, packed mask; resized to 1K / 512) |
 | Rough Linen (rough_linen) | colormass, Rico Cilliers | CC0 1.0 | Resources/Look/Textures/linen_d/_n/_m (albedo, normal, packed mask; resized to 1K / 512) |
 | Curly Teddy Natural (curly_teddy_natural) | colormass, Rico Cilliers | CC0 1.0 | Resources/Look/Textures/wool_d/_n/_m (albedo, normal, packed mask; resized to 1K / 512) |
 | Hessian 230 (hessian_230) | colormass, Rico Cilliers | CC0 1.0 | Resources/Look/Textures/hessian_d/_n/_m (albedo, normal, packed mask; resized to 1K / 512) |
-| Palm Bark (palm_bark) | Charlotte Baglioni | CC0 1.0 | Resources/Look/Textures/palmbark_d/_n/_m (albedo, normal, packed mask; resized to 1K / 512) |
 | Bark Brown 02 (bark_brown_02) | Rob Tuytel | CC0 1.0 | Resources/Look/Textures/bark_d/_n/_m (albedo, normal, packed mask; resized to 1K / 512) |
 | Palm Tree Bark (palm_tree_bark) | Dimitrios Savva, Rico Cilliers | CC0 1.0 | Resources/Look/Textures/eucbark_d/_n/_m (albedo, normal, packed mask; resized to 1K / 512) |
 | Jacaranda Tree (jacaranda_tree) leaves | Poly Haven | CC0 1.0 | acacia_leaves_d.png (acacia / ghaf leaf clusters) |
 | Grass Medium 01 (grass_medium_01) diffuse, dry diffuse, alpha | Poly Haven | CC0 1.0 | grass_green_d.png, grass_dry_d.png (instanced grass tufts, dry shrubs) |
 | Island Tree 02 (island_tree_02) leaves | Poly Haven | CC0 1.0 | euc_leaves_d.png (eucalyptus clusters) |
 | Shrub 04 (shrub_04) leaves | Poly Haven | CC0 1.0 | sidr_leaves_d.png (sidr / desert shrub clusters) |
-| 2K versions (Ultra preset) of sandy_gravel_02, gravelly_sand, dry_riverbed_rock, brown_mud_02, grass_ground, aerial_mud_1, rough_plaster_brick_02, white_stucco, palm_bark | same authors as above | CC0 1.0 | Resources/Look/Textures2K/*_d.jpg / *_n.jpg (2K diffuse + OpenGL normal, re-encoded JPG q90) |
+| 2K versions (Ultra preset) of white_stucco (plaster); the other 2K ground / brick / bark files are the round-2 assets listed below | same authors as above | CC0 1.0 | Resources/Look/Textures2K/*_d.jpg / *_n.jpg (2K diffuse + OpenGL normal, re-encoded JPG q90) |
 | Date palm frond atlas | generated (project's own) | - | palm_frond_d.png |
 | Foliage shader Mazraa/Foliage | project's own | - | Resources/Look/Shaders/MazraaFoliage.shader |
 
@@ -60,7 +51,6 @@ from the leaf textures listed below (cluster cards, grass tufts). The date palm 
 | City Kit Industrial 2.0 (building-h, detail-tank, detail-tank-large, solar-panel-landscape-group, water-tower, shipping-container-a/b + colormap) | Kenney (kenney.nl) | CC0 1.0 | ThirdParty/KenneyCityKitIndustrial: Barn, Utilities/SolarPanel, WaterTank, Biogas |
 | Car Kit (sedan, suv, van, hatchback-sports, delivery + colormap) | Kenney (kenney.nl) | CC0 1.0 | ThirdParty/KenneyCarKitTown: town traffic / parked cars |
 | Kloofendal 48d Partly Cloudy (Pure Sky) HDRI, 2K (kloofendal_48d_partly_cloudy_puresky) | Greg Zaal, Poly Haven | CC0 1.0 | ThirdParty/PolyHavenSky: Look/Materials/SkyHDRI (Ultra sky) |
-| Asphalt 02 (asphalt_02) | Poly Haven | CC0 1.0 | Resources/Look/Textures/asphalt_d/_n/_m (albedo, normal, packed mask; 1K / 512): LookMat.Asphalt roads |
 
 ## Realistic pass (art-realistic branch) - converted with Blender (bpy), see PLACEHOLDERS.md
 
@@ -72,3 +62,40 @@ from the leaf textures listed below (cluster cards, grass tufts). The date palm 
 | Barrel 03 (barrel_03), Wooden Crate 02 (wooden_crate_02), Plastic Crate 02 (plastic_crate_02), Metal Jerrycan (metal_jerrycan), Cement Bag (cement_bag) | Poly Haven | CC0 1.0 | ThirdParty/PolyHavenFarmProps: `Props/*` barn yard clutter |
 | Shrub 02 (shrub_02), Wild Rooibos Bush (wild_rooibos_bush) | Poly Haven | CC0 1.0 | ThirdParty/PolyHavenFarmProps: `Shrub`, `DryShrub` |
 | Realtime Rancher's 3D Model Pack (cow) | LD, opengameart.org | CC0 | ThirdParty/OGARealtimeRanchers: `cow` (2K textures) |
+
+## Music and sound (made for Mazraa)
+`Assets/Resources/Music` (12 pieces, 3 stingers) and `Assets/Resources/Sounds` (153 machine, world, foley and menu sounds) are original:
+composed and synthesised by the scripts in `Tools/audio` (written with an AI assistant). No samples, recordings, borrowed
+melodies or paid generators. Measurements: `Tools/audio/measured.json`.
+## Look textures, round 2 (24 Dec 2026): chosen in /plan/mazraa-aaa/TEXTURES.md, graded there, resized to 1K (masks 512, R metal G AO B height A smoothness) and 2K where the high preset uses it. All CC0 1.0. They replace the earlier files of the same name.
+| Asset | Source | Licence | Used as |
+|---|---|---|---|
+| dirt_floor | https://polyhaven.com/a/dirt_floor | CC0 1.0 | Resources/Look/Textures(2K)/sand_* (Najd red soil; the old sandy_gravel_02 had bands that tiled as stripes) |
+| gravel_floor | https://polyhaven.com/a/gravel_floor | CC0 1.0 | gravel_* |
+| marble_rock_02 | https://polyhaven.com/a/marble_rock_02 | CC0 1.0 | rock_* (slab rock on slopes) |
+| farm_soil | https://polyhaven.com/a/farm_soil | CC0 1.0 | tilled_* |
+| dry_mud_field_001 | https://polyhaven.com/a/dry_mud_field_001 | CC0 1.0 | soil_* (Delta dark soil) |
+| Grass007 | https://ambientcg.com/a/Grass007 | CC0 1.0 | grass_* (Delta berseem) |
+| Bricks101 | https://ambientcg.com/a/Bricks101 | CC0 1.0 | build_brick_red_new_* (red brick of the building kit) |
+| patterned_clay_plaster | https://polyhaven.com/a/patterned_clay_plaster | CC0 1.0 | build_mud_plaster_najdi_* |
+| sandstone_blocks_08 | https://polyhaven.com/a/sandstone_blocks_08 | CC0 1.0 | build_limestone_dressed_* |
+| Plaster002 | https://ambientcg.com/a/Plaster002 | CC0 1.0 | build_gypsum_trim_* (white wash) |
+| mud_cracked_dry_03 | https://polyhaven.com/a/mud_cracked_dry_03 | CC0 1.0 | build_najd_salt_crust_* |
+| slumped_mortar_brick | https://polyhaven.com/a/slumped_mortar_brick | CC0 1.0 | mudbrick_* |
+| concrete_floor_worn_02 | https://polyhaven.com/a/concrete_floor_worn_02 | CC0 1.0 | concrete_* |
+| Asphalt026A | https://ambientcg.com/a/Asphalt026A | CC0 1.0 | asphalt_* |
+| worn_corrugated_iron | https://polyhaven.com/a/worn_corrugated_iron | CC0 1.0 | corrugated_* |
+| weathered_planks | https://polyhaven.com/a/weathered_planks | CC0 1.0 | wood_* |
+| Bark004 | https://ambientcg.com/a/Bark004 | CC0 1.0 | palmbark_* |
+Not used (looked worse in a 3x3 tile test than today's): lime_wash for Plaster (stain patches repeat), najd_cliff_limestone as the terrain rock layer (busy, repeats; fine for cliff meshes).
+## Animals (Resources/Models/Animals): the project's own
+Camel, Najdi sheep, Ardi goat, cow, buffalo, donkey, horse, saluki, cat, desert fox, gerbil, dhab lizard, hen, pigeon, hoopoe, egret, eagle / falcon and tilapia
+are sculpted, painted and rigged by our scripts in Tools/blender/animals from general anatomy (no third-party model, scan or texture). They replace the Quaternius / CDmir
+animals, which stay as a fallback when a file is missing.
+## Trees, shrubs, reeds and field crops (Resources/Models/Mazraa/Trees, Crops, DatePalm): the project's own meshes
+Grown and built by Tools/blender/build_trees.py, build_crops.py, build_palm.py. The leaf pictures are composed from single leaves cut out of these CC0 scans, the bark is graded from CC0 scans; the palm trunk, needles, ears, cobs, bolls and fruit are painted by the scripts.
+| Asset | Source | Licence | Used as |
+|---|---|---|---|
+| LeafSet002, 003, 007, 010, 013, 014, 018, 022, 023, 024 | https://ambientcg.com (e.g. https://ambientcg.com/a/LeafSet024) | CC0 1.0 | leaves of trees, shrubs, cotton, tomato, berseem, maize husks, banana |
+| Foliage001, 002, 005 | https://ambientcg.com (e.g. https://ambientcg.com/a/Foliage001) | CC0 1.0 | palm leaflets, reed, cattail, wheat, rice and maize blades, reed plumes |
+| bark_willow_02, bark_bluegum, bark_platanus | https://polyhaven.com (e.g. https://polyhaven.com/a/bark_willow_02) | CC0 1.0 | BarkRough, BarkEuc, BarkSycamore |

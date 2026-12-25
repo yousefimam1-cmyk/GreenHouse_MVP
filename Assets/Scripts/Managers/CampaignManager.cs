@@ -57,6 +57,8 @@ public class CampaignManager : MonoBehaviour
         catch (Exception e) { Debug.LogError("[Campaign] Invalid campaign.json: " + e.Message); }
         // DLC maps bring their own story (Resources/Data/Campaigns/*.json, "region" = map id).
         foreach (var c in DataPacks.LoadAs<CampaignFile>("Campaigns")) if (c != null && !string.IsNullOrEmpty(c.region) && c.chapters != null) regionFiles.Add(c);
+        if (baseFile != null) Prices.Bind("campaign", baseFile.chapters, c => c.reward, (c, v) => c.reward = Mathf.RoundToInt(v), null, true);
+        foreach (var c in regionFiles) Prices.Bind("campaign " + c.region, c.chapters, x => x.reward, (x, v) => x.reward = Mathf.RoundToInt(v), null, true);
         SelectForRegion();
     }
 
@@ -84,16 +86,19 @@ public class CampaignManager : MonoBehaviour
     public int ChapterOfMission(int missionIndex)
     {
         int c = 0;
-        for (int i = 0; i < Chapters.Length; i++) if (missionIndex + 1 >= Chapters[i].fromMission) c = i;
+        for (int i = 0; i < Chapters.Length; i++) if (missionIndex >= From(i)) c = i;
         return c;
     }
+
+    /// <summary>First mission of a chapter; fromMission counts the chain without the later additions.</summary>
+    private int From(int chapter) => MissionManager.Instance != null ? MissionManager.Instance.PlaceOf(Chapters[chapter].fromMission - 1) : Chapters[chapter].fromMission - 1;
 
     /// <summary>First and last (exclusive) 0-based mission index of a chapter.</summary>
     public void Range(int chapter, out int first, out int end)
     {
         int total = MissionManager.Instance != null ? MissionManager.Instance.Missions.Length : 0;
-        first = Mathf.Clamp(Chapters[chapter].fromMission - 1, 0, total);
-        end = chapter + 1 < Chapters.Length ? Mathf.Clamp(Chapters[chapter + 1].fromMission - 1, first, total) : total;
+        first = Mathf.Clamp(From(chapter), 0, total);
+        end = chapter + 1 < Chapters.Length ? Mathf.Clamp(From(chapter + 1), first, total) : total;
     }
 
     /// <summary>0..1 progress of a chapter from the mission chain.</summary>
@@ -108,10 +113,10 @@ public class CampaignManager : MonoBehaviour
 
     public int CurrentChapter => MissionManager.Instance != null ? ChapterOfMission(Mathf.Min(MissionManager.Instance.Index, Mathf.Max(0, MissionManager.Instance.Missions.Length - 1))) : 0;
 
-    public static string Title(CampaignChapter c) => c == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(c.titleAr) ? c.titleAr : c.titleEn);
-    public static string Intro(CampaignChapter c) => c == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(c.introAr) ? c.introAr : c.introEn);
-    public static string Outro(CampaignChapter c) => c == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(c.outroAr) ? c.outroAr : c.outroEn);
-    public string Narrator => file == null ? "" : (Loc.IsArabic && !string.IsNullOrEmpty(file.narratorAr) ? file.narratorAr : file.narratorEn);
+    public static string Title(CampaignChapter c) => c == null ? "" : Loc.Pick(c.titleEn, c.titleAr);
+    public static string Intro(CampaignChapter c) => c == null ? "" : Loc.Pick(c.introEn, c.introAr);
+    public static string Outro(CampaignChapter c) => c == null ? "" : Loc.Pick(c.outroEn, c.outroAr);
+    public string Narrator => file == null ? "" : Loc.Pick(file.narratorEn, file.narratorAr);
 
     // ------------------------------------------------------------------ events
 
@@ -120,9 +125,17 @@ public class CampaignManager : MonoBehaviour
         var mm = MissionManager.Instance;
         if (mm == null || Chapters.Length == 0) return;
         int doneIndex = mm.Index;                         // index already moved on to the next mission
-        int chapterDone = ChapterOfMission(Mathf.Max(0, doneIndex - 1));
-        int first, end; Range(chapterDone, out first, out end);
-        if (doneIndex < end) return;                      // chapter not finished yet
+        // goals finished early can carry the index past more than one chapter: close every chapter passed, in order
+        for (int ch = ChapterOfMission(mm.PreviousIndex); ch < Chapters.Length; ch++)
+        {
+            int first, end; Range(ch, out first, out end);
+            if (doneIndex < end || mm.PreviousIndex >= end) break;   // chapter not finished yet / finished before
+            CloseChapter(ch);
+        }
+    }
+
+    private void CloseChapter(int chapterDone)
+    {
         if (SaveData.GetInt(PaidKey, 0) > chapterDone) return;
         SaveData.SetInt(PaidKey, chapterDone + 1);
         int reward = Chapters[chapterDone].reward;
@@ -158,8 +171,7 @@ public class CampaignManager : MonoBehaviour
     {
         var c = Chapters[ch];
         var sb = new StringBuilder(512);
-        sb.Append("<size=70%><color=#FAC240><b>").Append(Loc.T("CHAPTER")).Append(' ').Append(ch + 1).Append(" / ").Append(Chapters.Length)
-          .Append(intro ? "" : "  -  " + Loc.T("COMPLETE")).Append("</b></color></size>\n");
+        sb.Append("<size=70%><color=#FAC240><b>").Append(Loc.Display(Loc.Raw("CHAPTER") + " " + (ch + 1) + " / " + Chapters.Length + (intro ? "" : "  -  " + Loc.Raw("COMPLETE")))).Append("</b></color></size>\n");
         sb.Append("<size=150%><b>").Append(Loc.Display(Title(c))).Append("</b></size>\n\n");
         sb.Append("<size=95%>").Append(Loc.Display(intro ? Intro(c) : Outro(c))).Append("</size>\n");
         if (intro) sb.Append("\n<size=80%><i><color=#E9D8B4>- ").Append(Loc.Display(Narrator)).Append("</color></i></size>");
@@ -181,12 +193,12 @@ public class CampaignManager : MonoBehaviour
         var panel = MenuKit.Rect("Card", canvas.transform, typeof(Image));
         panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 0.5f);
         panel.sizeDelta = new Vector2(820f, 440f);
-        panel.GetComponent<Image>().color = ControlsTutorial.GreenDark;
+        panel.GetComponent<Image>().color = UiTheme.GlassStrong;
         panel.GetComponent<Image>().raycastTarget = false;
         var stripe = MenuKit.Rect("Stripe", panel, typeof(Image));
         stripe.anchorMin = new Vector2(0f, 1f); stripe.anchorMax = new Vector2(1f, 1f); stripe.pivot = new Vector2(0.5f, 1f);
         stripe.sizeDelta = new Vector2(0f, 6f);
-        stripe.GetComponent<Image>().color = ControlsTutorial.Gold;
+        stripe.GetComponent<Image>().color = UiTheme.Accent;
         stripe.GetComponent<Image>().raycastTarget = false;
         cardText = MenuKit.Text(panel, 26, Color.white, "Text");
         var rt = cardText.rectTransform;
@@ -226,6 +238,8 @@ public class CampaignManager : MonoBehaviour
             sb.Append(i + 1).Append(".  ").Append(i <= cur || done ? Loc.Display(Title(Chapters[i])) : "<color=#FFFFFF66>" + Loc.Display(Title(Chapters[i])) + "</color>")
               .Append("   ").Append(state).Append('\n');
         }
+        string story = StoryManager.Instance != null ? StoryManager.Instance.Overview() : "";   // the people story beside the goals
+        if (story != "") sb.Append('\n').Append(story);
         return sb.ToString();
     }
 }

@@ -110,7 +110,7 @@ public class StuckRescue : MonoBehaviour
         return spot;
     }
 
-    /// <summary>Nearest open spot: a road point within 40 m (vehicles: 60 m) that is clear, else a clear spot on rings around p.</summary>
+    /// <summary>Nearest open spot: a road point within 40 m (vehicles: 160 m) that is clear, else a clear spot on rings around p.</summary>
     public static bool FindSpot(Vector3 p, float radius, bool vehicle, out Vector3 spot, ref float yaw)
     {
         spot = p;
@@ -118,7 +118,7 @@ public class StuckRescue : MonoBehaviour
         float best = float.MaxValue; bool found = false;
         if (w != null && w.Layout != null)
         {
-            float reach = vehicle ? 60f : 40f;
+            float reach = vehicle ? 160f : 40f;   // 160 m: from the middle of the river
             foreach (var road in w.Layout.Roads)
                 for (int i = 0; i + 1 < road.path.Count; i++)
                 {

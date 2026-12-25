@@ -26,13 +26,43 @@ public class WorldClock : MonoBehaviour
     public static event System.Action<int> DayStarted;
     public static event System.Action<Season> SeasonChanged;
     public static event System.Action<Weather> WeatherChanged;
+    /// <summary>Real seconds of game time passed at once (sleeping); raised before the new day starts.</summary>
+    public static event System.Action<float> TimeSkipped;
+    /// <summary>1 at the default 24-minute day. Production timers are multiplied by it, so the day length setting changes the pace, not the income.</summary>
+    public static float DayScale => Instance != null ? Mathf.Max(10f, Instance.secondsPerDay) / 1440f : 1f;
+    /// <summary>18:00 to 06:00.</summary>
+    public bool IsNight => DayProgress >= 0.5f;
+
+    /// <summary>The first evening of a new farm: it starts at 16:30 in low golden light and the sun takes its time (about 25 real
+    /// minutes to 18:00), so the first harvest, sale and wall fit into one evening. From 18:00 the clock runs as always.</summary>
+    public const float FirstEveningPace = 0.06f;
+    private const string EveningKey = "mazraa.firstEvening";
+    private bool firstEvening;
+    public void BeginFirstEvening()
+    {
+        if (Day != 1 || FollowRemote) return;
+        firstEvening = true; SaveData.SetInt(EveningKey, 1);
+        DayProgress = 0.4375f;
+        SaveState();
+    }
+
+    /// <summary>Sleep until 06:00: the skipped hours pass for beds, animals, fields and the grid, then the new day starts.</summary>
+    public bool Sleep()
+    {
+        if (!SleepSystem.CanSleepNow(this) || FollowRemote) return false;
+        float skipped = (1f - DayProgress) * secondsPerDay;
+        DayProgress = 0f;
+        TimeSkipped?.Invoke(skipped);
+        NextDay();
+        return true;
+    }
 
     private ParticleSystem rain;
     private Light sun;
     private float sunBaseIntensity = 1f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { DayStarted = null; SeasonChanged = null; WeatherChanged = null; }
+    private static void ResetStatics() { DayStarted = null; SeasonChanged = null; WeatherChanged = null; TimeSkipped = null; }
 
     private void Awake()
     {
@@ -42,6 +72,7 @@ public class WorldClock : MonoBehaviour
         DayProgress = SaveData.GetFloat("mazraa.dayProgress", 0.25f);
         Weather = (Weather)SaveData.GetInt("mazraa.weather", 0);
         LoadForecast();
+        firstEvening = SaveData.GetInt(EveningKey, 0) == 1;
     }
 
     // ---------------------------------------------------------------- forecast (FS parity: weather tab of the farm menu)
@@ -57,13 +88,15 @@ public class WorldClock : MonoBehaviour
     /// <summary>Day / night temperature (C) for a season and weather on this map (Najd: hot summers; milder regions cooler).</summary>
     public static Vector2 Temperature(Season s, Weather w)
     {
-        float hi = s == Season.Summer ? 43f : s == Season.Spring ? 32f : s == Season.Autumn ? 33f : 21f;
-        float lo = s == Season.Summer ? 28f : s == Season.Spring ? 18f : s == Season.Autumn ? 19f : 7f;
+        // season means of the monthly averages of Buraydah and Kafr El-Sheikh (plan REALISM.md, section 4)
+        bool delta = Regions.CurrentId == "nile_delta";
+        float hi = delta ? (s == Season.Summer ? 34f : s == Season.Spring ? 27f : s == Season.Autumn ? 30f : 21f) : s == Season.Summer ? 43f : s == Season.Spring ? 33f : s == Season.Autumn ? 34f : 22f;
+        float lo = delta ? (s == Season.Summer ? 22f : s == Season.Spring ? 14f : s == Season.Autumn ? 18f : 10f) : s == Season.Summer ? 25f : s == Season.Spring ? 17f : s == Season.Autumn ? 19f : 7f;
         if (w == Weather.Heatwave) { hi += 5f; lo += 3f; }
         else if (w == Weather.Rain) { hi -= 6f; lo -= 2f; }
         else if (w == Weather.Cloudy) { hi -= 3f; }
         var region = Regions.Current;
-        if (region != null && region.heat < 1f) { hi -= (1f - region.heat) * 8f; lo -= (1f - region.heat) * 4f; }
+        if (!delta && region != null && region.heat < 1f) { hi -= (1f - region.heat) * 8f; lo -= (1f - region.heat) * 4f; }
         return new Vector2(Mathf.Round(hi), Mathf.Round(lo));
     }
 
@@ -104,7 +137,7 @@ public class WorldClock : MonoBehaviour
 
     private void Update()
     {
-        DayProgress += Time.deltaTime / Mathf.Max(10f, secondsPerDay);
+        DayProgress += Time.deltaTime / Mathf.Max(10f, secondsPerDay) * (Day == 1 && firstEvening && DayProgress < 0.5f ? FirstEveningPace : 1f);
         if (FollowRemote) DayProgress = Mathf.Min(DayProgress, 0.9999f);
         else if (DayProgress >= 1f)
         {
@@ -154,13 +187,14 @@ public class WorldClock : MonoBehaviour
         if (region != null)
         {
             if (weather == Weather.Heatwave && region.heat < 1f && Random.value > region.heat) weather = Weather.Sunny;
-            else if (weather != Weather.Rain && region.rain > 0f && Random.value < region.rain) weather = Weather.Rain;
+            else if (weather != Weather.Rain && region.rain > 0f && season != Season.Summer && Random.value < region.rain) weather = Weather.Rain;
         }
         return weather;
     }
 
     private void BuildRain()
     {
+        if (MazraaFx.Template() != null) return;   // WeatherFX draws the rain (stops at roofs, splashes, puddles)
         var go = new GameObject("Rain");
         go.transform.SetParent(transform, false);
         rain = go.AddComponent<ParticleSystem>();
@@ -176,7 +210,7 @@ public class WorldClock : MonoBehaviour
         var pr = go.GetComponent<ParticleSystemRenderer>();
         pr.renderMode = ParticleSystemRenderMode.Stretch;
         pr.lengthScale = 6f;
-        pr.sharedMaterial = Build.Mat(new Color(0.75f, 0.82f, 0.9f, 1f), 0.8f);
+        pr.sharedMaterial = Build.Mat(new Color(0.75f, 0.82f, 0.9f, 1f), 0.3f, 0f, new Color(0.22f, 0.25f, 0.29f));   // lit from inside a little: the streaks were black against the sky
         pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
     }
 
@@ -225,9 +259,15 @@ public class WorldClock : MonoBehaviour
     /// <summary>Clock text for the HUD, e.g. 07:30 (day starts at 06:00).</summary>
     public string TimeText()
     {
-        float hours = (6f + DayProgress * 24f) % 24f;
-        int h = Mathf.FloorToInt(hours), m = Mathf.FloorToInt((hours - h) * 60f / 10f) * 10;
-        return h.ToString("00") + ":" + m.ToString("00");
+        // whole minutes first: hour and minute from two roundings gave "16:-10" just before a full hour
+        return ClockText(6f + DayProgress * 24f);
+    }
+
+    /// <summary>Hours (any number, also past midnight or below 0) as 00:00 to 23:50 in steps of ten minutes.</summary>
+    public static string ClockText(float hours)
+    {
+        int tens = Mathf.FloorToInt(Mathf.Repeat(hours, 24f) * 6f) % 144;
+        return (tens / 6).ToString("00") + ":" + (tens % 6 * 10).ToString("00");
     }
 
     /// <summary>0 at midnight .. 1 at noon (sun height), from the clock (day starts at 06:00).</summary>

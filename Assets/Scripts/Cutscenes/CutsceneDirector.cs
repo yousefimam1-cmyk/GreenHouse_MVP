@@ -51,7 +51,8 @@ public class CutsceneDirector : MonoBehaviour
     private Canvas canvas;
     private RectTransform barTop, barBottom;
     private Image fade;
-    private TextMeshProUGUI captionText, skipText;
+    private TextMeshProUGUI captionText;
+    private KeyPrompt skipText;
     private Camera cam;
     private float shotT, shotLen, sinceStart, phaseT, freeFor, prevTimeScale = 1f;
     private Vector3 origin, lookOrigin;
@@ -161,13 +162,14 @@ public class CutsceneDirector : MonoBehaviour
             return;
         }
 
-        sinceStart += dt;
+        sinceStart += Time.unscaledDeltaTime;   // real time: on a slow machine the short "no skipping yet" must not grow
         if (GameMenu.IsOpen) { skipped = true; Finish(); return; }   // the pause menu always wins
         if (glyphVersion != GameInput.Version) RefreshSkipHint();
         switch (phase)
         {
             case Phase.Shots:
-                if (sinceStart > CutsceneMath.SkipGuard && MenuNav.Confirm()) { Skip(); break; }
+                if (MenuNav.Confirm()) skipAsked = true;   // pressed a little early: still counts
+                if (skipAsked && sinceStart > CutsceneMath.SkipGuard) { Skip(); break; }
                 shotT += dt;
                 ApplyPose();
                 SetFade(ShotFade());
@@ -195,7 +197,7 @@ public class CutsceneDirector : MonoBehaviour
     private void Begin(CutsceneDef def)
     {
         BuildUi();
-        Current = def; IsPlaying = true; skipped = false; sinceStart = 0f; freeFor = 0f;
+        Current = def; IsPlaying = true; skipped = skipAsked = false; sinceStart = 0f; freeFor = 0f;
         reduce = GameSettings.ReduceMotion;
         if (def.once) { SaveData.SetInt(SeenPrefix + def.id, 1); SaveData.Save(); }   // saved first: a crash never loops a cutscene
         if (def.trigger == "newGame") toldStory = true;   // (a DLC map keeps its own chapter card: StoryIntro checks that)
@@ -216,12 +218,13 @@ public class CutsceneDirector : MonoBehaviour
             cam = go.AddComponent<Camera>();
         }
         if (main != null) { cam.CopyFrom(main); cam.depth = main.depth + 10f; }
-        cam.targetTexture = null;
+        cam.targetTexture = null; GraphicsEnhancer.ConfigureCamera(cam);   // same picture as the game: anti-aliasing, no black frames from a broken pixel
         // one camera renders at a time (two full HDRP views would halve the frame rate); same pattern as PhotoMode
         disabledCameras.Clear();
         foreach (var c in Camera.allCameras) if (c != cam && c.enabled) { c.enabled = false; disabledCameras.Add(c); }
         cam.gameObject.SetActive(true);
         cam.enabled = true;
+        ThirdPersonView.Film(true);   // the farmer in his clothes, not the first-person capsule
 
         canvas.gameObject.SetActive(true);
         float bar = def.letterbox ? BarHeight : 0f;
@@ -239,11 +242,37 @@ public class CutsceneDirector : MonoBehaviour
         var s = Current.shots[index];
         shotLen = CutsceneMath.ShotSeconds(s);
         Resolve(s.anchor, out origin, out yaw);
+        yaw = ClearSide(s, origin, yaw, out near);
         if (string.IsNullOrEmpty(s.lookAnchor) || s.lookAnchor == s.anchor) lookOrigin = origin;
         else { float unused; Resolve(s.lookAnchor, out lookOrigin, out unused); }
         Caption = CutsceneMath.Caption(s, Loc.IsArabic);
         captionText.alignment = TextAlignmentOptions.Center;
         ArabicWrapText.Set(captionText, Caption);
+    }
+
+    /// <summary>The side of the subject the camera can see it from: a wall, a pane or a post in the way turns the whole shot
+    /// around the subject in steps of 30 degrees; when every side is blocked it comes closer (inside a greenhouse).</summary>
+    public static float ClearSide(CutShot s, Vector3 origin, float yaw, out float near)
+    {
+        foreach (float k in new[] { 1f, 0.7f, 0.45f })
+            for (int i = 0; i < 12; i++)
+            {
+                float turn = (i % 2 == 0 ? 1f : -1f) * ((i + 1) / 2) * 30f;
+                var r = Quaternion.Euler(0f, yaw + turn, 0f); Vector3 look = origin + r * At(s.look);
+                near = k;
+                if (Sees(look + (origin + r * At(s.from) - look) * k, look) && Sees(look + (origin + r * At(s.to) - look) * k, look)) return yaw + turn;
+            }
+        near = 1f;
+        return yaw;
+    }
+    private float near = 1f;
+
+    private static Vector3 At(CutVec v) => new Vector3(v.x, v.y, v.z);
+    private static bool Sees(Vector3 eye, Vector3 look)
+    {
+        eye.y = Mathf.Max(eye.y, Build.GroundY(eye) + 0.5f);
+        Vector3 d = look - eye; float len = d.magnitude - 1.6f;   // the subject itself may stop the ray
+        return len <= 0f || !Physics.SphereCast(eye, 0.3f, d / d.magnitude, out _, len, ~0, QueryTriggerInteraction.Ignore);
     }
 
     /// <summary>Black level of the current shot: in at its start (a "cut" shot starts clear), nothing at its end.</summary>
@@ -259,6 +288,7 @@ public class CutsceneDirector : MonoBehaviour
         if (cam == null || Current == null) return;
         var s = Current.shots[ShotIndex];
         var p = CutsceneMath.Pose(s, shotLen > 0f ? shotT / shotLen : 1f, origin, yaw, lookOrigin, reduce);
+        if (near < 1f) p.position = p.lookAt + (p.position - p.lookAt) * near;
         float ground = Build.GroundY(p.position) + 0.5f;   // never under the terrain
         if (p.position.y < ground) p.position.y = ground;
         cam.transform.position = p.position;
@@ -278,6 +308,7 @@ public class CutsceneDirector : MonoBehaviour
     /// <summary>Hand the screen and the controls back (the black fade may still be up).</summary>
     private void Release()
     {
+        ThirdPersonView.Film(false);
         if (cam != null) { cam.enabled = false; cam.gameObject.SetActive(false); }
         foreach (var c in disabledCameras) if (c != null) c.enabled = true;
         disabledCameras.Clear();
@@ -286,7 +317,7 @@ public class CutsceneDirector : MonoBehaviour
         if (WorldPaused) { if (!GameMenu.IsOpen && Time.timeScale == 0f) Time.timeScale = prevTimeScale; WorldPaused = false; }   // an open pause menu restores it itself
         if (UIManager.Instance != null) UIManager.Instance.SetExternalPanel(false);
         barTop.anchorMin = new Vector2(0f, 1f); barBottom.anchorMax = new Vector2(1f, 0f);
-        captionText.text = ""; skipText.text = ""; Caption = "";
+        captionText.text = ""; skipText.Set(""); Caption = "";
         released = true;
     }
 
@@ -310,6 +341,9 @@ public class CutsceneDirector : MonoBehaviour
         Transform t = null;
         switch (anchor)
         {
+            case "yard":   // the walled home yard: +z looks out of its gate
+                if (FarmYard.Instance != null) { pos = FarmYard.Instance.transform.position; yawDegrees = FarmYard.Instance.transform.eulerAngles.y; return; }
+                break;
             case "world": pos = Vector3.zero; yawDegrees = 0f; return;
             case "farm":
                 if (GameManager.Instance != null && GameManager.Instance.Greenhouses.Count > 0 && GameManager.Instance.Greenhouses[0] != null) t = GameManager.Instance.Greenhouses[0].transform;
@@ -331,6 +365,8 @@ public class CutsceneDirector : MonoBehaviour
 
     // ------------------------------------------------------------------ UI
 
+    private bool skipAsked;
+
     private void BuildUi()
     {
         if (canvas != null) return;
@@ -345,7 +381,7 @@ public class CutsceneDirector : MonoBehaviour
         crt.offsetMin = crt.offsetMax = Vector2.zero;
         captionText.alignment = TextAlignmentOptions.Center;
 
-        skipText = MenuKit.Text(canvas.transform, UiTheme.Small, UiTheme.TextDim, "Skip Hint");
+        skipText = KeyPrompt.Create(canvas.transform, UiTheme.Small, "Skip Hint");
         var srt = (RectTransform)skipText.transform;
         srt.anchorMin = new Vector2(0.7f, 1f - BarHeight + 0.03f); srt.anchorMax = new Vector2(0.98f, 0.98f);   // top bar, away from the caption
         srt.offsetMin = srt.offsetMax = Vector2.zero;
@@ -371,11 +407,9 @@ public class CutsceneDirector : MonoBehaviour
     {
         glyphVersion = GameInput.Version;
         if (skipText == null) return;
-        Loc.ApplyFont(skipText);
         bool rtl = Loc.IsArabic;   // bottom corner on the reading side's far end: right in English, left in Arabic
         var srt = (RectTransform)skipText.transform;
         srt.anchorMin = new Vector2(rtl ? 0.02f : 0.7f, 1f - BarHeight + 0.03f); srt.anchorMax = new Vector2(rtl ? 0.3f : 0.98f, 0.98f);
-        skipText.alignment = rtl ? TextAlignmentOptions.Left : TextAlignmentOptions.Right;
-        skipText.text = Glyphs.Apply(UiText.T("[Enter] Skip"));
+        skipText.Set(Glyphs.Apply(UiText.T("[Enter] Skip")), rtl ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
     }
 }

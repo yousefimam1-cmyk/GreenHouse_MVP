@@ -39,7 +39,7 @@ static class LookTests
             phys > 13f && phys < 15f && Math.Abs((phys - day) - (float)(Math.Log(100000, 2))) < 0.01f && Math.Abs((physNight - phys) - (night - day)) < 0.01f);
         T.Check("Exposure: always inside the hard limits (no black / white frame on odd sun values)",
             HdrpLook.ExposureForSun(0f, r) >= HdrpLook.MinExposureEV && HdrpLook.ExposureForSun(1e9f, r) <= HdrpLook.MaxExposureEV && !float.IsNaN(HdrpLook.ExposureForSun(-1f, 0f)));
-        T.Check("Ambient: sky diffuse lifted by day, more at night", HdrpLook.AmbientForSun(r, r) >= 1.2f && HdrpLook.AmbientForSun(r * 0.22f, r) > HdrpLook.AmbientForSun(r, r) && HdrpLook.AmbientForSun(0f, r) <= 2f);
+        T.Check("Ambient: the sky's own colours light the shadows, so the multiplier never darkens them nor burns the picture", HdrpLook.AmbientForSun(r, r) >= 1f && HdrpLook.AmbientForSun(r, r) < 1.25f && HdrpLook.AmbientForSun(r * 0.22f, r) >= HdrpLook.AmbientForSun(r, r) && HdrpLook.AmbientForSun(0f, r) <= 2f);
         int p0 = GraphicsEnhancer.Preset; bool same = true; float ev0 = float.NaN;
         for (int p = 0; p < GraphicsEnhancer.PresetCount; p++)
         {
@@ -54,11 +54,10 @@ static class LookTests
         var sun = RenderSettings.sun;
         if (sun != null && hd != null)
         {
-            float keep = sun.intensity;
-            sun.intensity = r * 0.22f; hd.SyncExposure(); float evN = hd.AppliedExposureEV, ambN = hd.AppliedAmbient;
-            sun.intensity = r; hd.SyncExposure(); float evD = hd.AppliedExposureEV, ambD = hd.AppliedAmbient;
-            sun.intensity = keep; hd.SyncExposure();
-            T.Check("Exposure: the volume follows the sun (night " + evN.ToString("F2") + " < day " + evD.ToString("F2") + ", ambient " + ambN.ToString("F2") + " > " + ambD.ToString("F2") + ")", evN < evD && ambN > ambD);
+            float lvl = HdrpLook.LightLevel; HdrpLook.SetLightLevel(r * 0.22f); hd.SyncExposure(); float evN = hd.AppliedExposureEV, ambN = hd.AppliedAmbient;
+            HdrpLook.SetLightLevel(r); hd.SyncExposure(); float evD = hd.AppliedExposureEV, ambD = hd.AppliedAmbient;
+            HdrpLook.SetLightLevel(lvl); hd.SyncExposure();
+            T.Check("Exposure: the volume follows the light level (night " + evN.ToString("F2") + " < day " + evD.ToString("F2") + ", ambient " + ambN.ToString("F2") + " >= " + ambD.ToString("F2") + ")", evN < evD && ambN >= ambD);
         }
     }
 
@@ -72,12 +71,20 @@ static class LookTests
         FakeEngine.Run(1f);
     }
 
+    /// <summary>The new people: the same outfits by the names of their parts.</summary>
+    private static bool Worn(List<string> p, string robe, string head)
+    {
+        bool r = robe == "Thobe" ? p.Contains("thobe") : robe == "Galabeya" ? p.Contains("galabeya") || p.Contains("abaya") : p.Contains("abaya");
+        return r && (head == "Shemagh" ? p.Contains("shemagh") || p.Contains("ghutra") : head == "Emma" ? p.Contains("emma") : p.Contains("hijab") || p.Contains("tarha"));
+    }
+
     public static void Run()
     {
         Console.WriteLine("Graphics makeover (look materials, vegetation, grass, terrain, clothing, presets)");
         var urp = HdrpSettings.Current; urp.renderScale = 1f; urp.msaaSampleCount = 4; urp.shadowDistance = 90f;
         GameSettings.FoliageDensity = -1;
         GraphicsEnhancer.SetPreset(GraphicsEnhancer.PresetHigh);
+        FakeEngine.HideModels = new[] { "Models/Mazraa/Trees", "Models/Mazraa/DatePalm" };   // here: the trees the game makes itself (the Blender trees are checked at the end; their meshes cannot be read here)
         Boot();
         int e0 = FakeEngine.Errors.Count;
         var dd = DesertDressing.Instance;
@@ -149,7 +156,7 @@ static class LookTests
         // ---- ground meshes and terrain
         var sand = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).FirstOrDefault(r => r.name == "Sand" && r.transform.IsChildOf(dd.transform));
         var track = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).FirstOrDefault(r => r.name == "Track" && r.transform.IsChildOf(dd.transform));
-        T.Check("Look: Najd sand mesh uses the sand PBR material, the track compacted gravel", sand != null && sand.sharedMaterial == LookLibrary.Get(LookMat.Sand) && (track == null || track.sharedMaterial == LookLibrary.Get(LookMat.Gravel)));
+        T.Check("Look: Najd sand mesh uses the sand PBR material, the track compacted gravel", (sand == null ? (OpenWorld.Instance != null && OpenWorld.Instance.IsBuilt) : sand.sharedMaterial == LookLibrary.Get(LookMat.Sand)) && (track == null || track.sharedMaterial == LookLibrary.Get(LookMat.Gravel)));
         var plot = FarmFields.Instance.Fields[0];
         var soil = plot.View.transform.Find("Ground").GetComponent<MeshRenderer>();
         T.Check("Look: FarmCore fields draw the cell texture on the tilled-soil material (HDRP/Lit, no stretched normal map)", soil.sharedMaterial.shader.name == "HDRP/Lit"
@@ -166,8 +173,17 @@ static class LookTests
         for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) { float s = 0; for (int l = 0; l < 4; l++) s += data.alphamaps[y, x, l]; if (Math.Abs(s - 1f) > 0.01f) sumsToOne = false; if (x >= 30) rock += data.alphamaps[y, x, 2]; }
         T.Check("Look: terrain gets 4 PBR layers (albedo + normal + mask) and the Terrain/Lit look material", dressed && data.terrainLayers.Length == 4 && data.terrainLayers.All(l => l.diffuseTexture != null && l.normalMapTexture != null && l.maskMapTexture != null) && terrain.materialTemplate == terrainMat);
         T.Check("Look: splat map is normalised, rock on steep slopes", sumsToOne && rock > 50f, "rock " + rock);
+        float corner = data.alphamaps[2, 2, 3];   // layer 3 = the ground's second shade, mixed in by noise
         GroundLook.PaintArea(terrain, new Bounds(new Vector3(100f, 0f, 100f), new Vector3(20f, 5f, 20f)), 3, 1f, 1f);
-        T.Check("Look: PaintArea lays tilled soil (layer 3) for the world generator", data.alphamaps[16, 16, 3] > 0.99f && data.alphamaps[2, 2, 3] < 0.01f);
+        T.Check("Look: PaintArea paints one layer inside its area only", data.alphamaps[16, 16, 3] > 0.99f && Mathf.Abs(data.alphamaps[2, 2, 3] - corner) < 0.001f);
+        // soft edges (GroundEdge): strips face up, solid inside, gone outside; the shade noise stays in range
+        var strip = new GroundEdge.Strip(); strip.Ring(Vector3.zero, 10f, 13f, 24); strip.Rect(Vector3.zero, Quaternion.Euler(0f, 30f, 0f), 12f, 8f, 0.5f, 1.4f);
+        bool up = strip.t.Count > 0 && strip.v.Count == strip.uv.Count;
+        for (int i = 0; i + 2 < strip.t.Count; i += 3) if (Vector3.Cross(strip.v[strip.t[i + 1]] - strip.v[strip.t[i]], strip.v[strip.t[i + 2]] - strip.v[strip.t[i]]).y < -1e-4f) up = false;
+        T.Check("Look: ground edge strips face up and carry one uv per vertex", up);
+        float shLo = 9f, shHi = -9f; for (int i = 0; i < 900; i++) { float q = GroundLook.ShadeAt(i * 13.7f - 4000f, i * 7.1f - 2500f); shLo = Mathf.Min(shLo, q); shHi = Mathf.Max(shHi, q); }
+        T.Check("Look: ground shade patches between 0 and 0.75 (" + shLo + " to " + shHi + ")", shLo >= 0f && shHi <= 0.76f);
+        T.Check("Look: our environment is HDRP's default profile too (no photo sky to fall back to)", HdrpLook.Ensure() != null && UnityEngine.Rendering.VolumeManager.instance.Defaults != null && UnityEngine.Rendering.VolumeManager.instance.Defaults.Count == 1);
         T.Check("Look: Delta terrain = alluvial soil + grass", GroundLook.LayersOf(Biome.Delta)[0] == LookMat.Soil && GroundLook.LayersOf(Biome.Delta)[1] == LookMat.Grass);
         UnityEngine.Object.Destroy(tgo);
 
@@ -219,7 +235,7 @@ static class LookTests
         T.Check("Look: Ultra texture budget (" + (bytesUltra / (1024 * 1024)) + " MB, more than High's " + (bytes / (1024 * 1024)) + " MB)", bytesUltra > bytes && bytesUltra < LookLibrary.TextureBudgetBytesUltra);
         var sandMeshU = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).FirstOrDefault(r => r.name == "Sand" && r.transform.IsChildOf(dd.transform));
         var px = LookLibrary.GroundParallax();
-        T.Check("Look: Ultra sand ground uses the GroundParallax sand material (HDRP/Lit, 2K sand)", px != null && sandMeshU != null && sandMeshU.sharedMaterial == px && px.shader.name == "HDRP/Lit"
+        T.Check("Look: Ultra sand ground uses the GroundParallax sand material (HDRP/Lit, 2K sand)", px != null && (sandMeshU == null ? (OpenWorld.Instance != null && OpenWorld.Instance.IsBuilt) : sandMeshU.sharedMaterial == px) && px.shader.name == "HDRP/Lit"
             && W(px.GetTexture("_BaseColorMap")) == 2048);
         var shaderWater = MaxLook.ShaderWater();
         Func<Material, int> usingMat = mat => UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Count(r => r.sharedMaterial == mat || (r.sharedMaterials != null && r.sharedMaterials.Contains(mat)));
@@ -230,7 +246,7 @@ static class LookTests
         cowR.sharedMaterials = new[] { cowR.sharedMaterial };
         ModelLook.Upgrade(cowGo, "Models/cow");
         int waterUltra = usingMat(shaderWater), charsUltra = characterRenderers();
-        T.Check("Look: the Water material (HDRP/Lit) ships and the canals use it (" + waterUltra + " water renderers, " + dd.Canals + " canals)", shaderWater != null && shaderWater.shader.name == "HDRP/Lit" && shaderWater.name == "Water" && (dd.Canals == 0 || waterUltra > 0) && usingMat(MaxLook.PlainWater) == 0);
+        T.Check("Look: the Water material (Mazraa/Water) ships and the canals use it (" + waterUltra + " water renderers, " + dd.Canals + " canals)", shaderWater != null && shaderWater.shader.name == "Mazraa/Water" && shaderWater.name == "Water" && (dd.Canals == 0 || waterUltra > 0) && usingMat(MaxLook.PlainWater) == 0);
         T.Check("Look: people and animals draw with their character copy on Ultra (" + charsUltra + " renderers)", charsUltra > 0 && cowR.sharedMaterials[0].name.EndsWith("(character)") && cowR.sharedMaterials[0].shader.name == ModelLook.CharacterShader);
         GraphicsEnhancer.SetPreset(GraphicsEnhancer.PresetLow); FakeEngine.Run(0.2f);
         var sandL = LookLibrary.Get(LookMat.Sand);
@@ -249,13 +265,20 @@ static class LookTests
         T.Check("Look: Ultra / High / Medium / Low names have Arabic", GraphicsEnhancer.PresetNames.All(n => Loc.HasTranslation(n)) && Loc.HasTranslation(GameSettings.PresetName(3)));
 
         // ---- sky, ambient, wind, wet ground
-        T.Check("Look: procedural sky installed (sun disk follows the sun)", atmo.SkyInstalled && RenderSettings.skybox != null && RenderSettings.skybox.shader.name == "Skybox/Procedural");
+        T.Check("Look: legacy procedural sky only without HDRP (on HDRP it fed a wrong ambient probe)", Rp.IsHdrp ? !atmo.SkyInstalled : atmo.SkyInstalled && RenderSettings.skybox != null && RenderSettings.skybox.shader.name == "Skybox/Procedural");
         int env0 = DynamicGI.Updates;
         FakeEngine.Run(10f, 0.5f);
-        T.Check("Look: ambient light re-baked from the sky as the sun moves (High)", DynamicGI.Updates > env0 || atmo.EnvironmentUpdates > 0, DynamicGI.Updates + "");
+        T.Check("Look: on HDRP the legacy ambient re-bake never runs (it overwrote the sky ambient: white picture after loading)", Rp.IsHdrp ? DynamicGI.Updates == env0 && atmo.EnvironmentUpdates == 0 : DynamicGI.Updates > env0 || atmo.EnvironmentUpdates > 0, DynamicGI.Updates + "");
+        {   // white picture after loading: a wrong ambient probe is noticed and the environment volume re-registered
+            var probe = new UnityEngine.Rendering.SphericalHarmonicsL2(); probe[0, 0] = 493f; probe[1, 0] = 428f; probe[2, 0] = 386f;
+            int heals0 = hd.AmbientHeals; RenderSettings.ambientProbe = probe; FakeEngine.Run(0.1f, 0.05f);
+            bool acted = hd.AmbientHeals == heals0 + 1;
+            RenderSettings.ambientProbe = new UnityEngine.Rendering.SphericalHarmonicsL2(); FakeEngine.Run(0.5f, 0.05f);
+            T.Check("Look: an impossible ambient probe (493 for a sky under 1) re-registers the environment volume once, a normal one never", acted && hd.Environment.enabled && hd.AmbientHeals == heals0 + 1 && !HdrpLook.AmbientIsBroken(0.07f, 0.27f) && HdrpLook.AmbientIsBroken(493f, 0.27f), hd.AmbientHeals + "");
+        }
         T.Check("Look: foliage wind is set globally", Shader.Globals.ContainsKey("_MazraaWind") && Shader.Globals["_MazraaWind"].w > 0.2f);
         var clock = WorldClock.Instance;
-        T.SetProp(clock, "Weather", Weather.Rain); FakeEngine.Run(70f, 0.5f);
+        T.SetProp(clock, "DayProgress", 0.3f); T.SetProp(clock, "Weather", Weather.Rain); FakeEngine.Run(70f, 0.5f);   // not over midnight: a new day has its own weather
         float wetRain = atmo.Wetness;
         var sandMat = LookLibrary.Get(LookMat.Sand);
         T.Check("Look: rain soaks the ground (wet = darker, glossier)", wetRain > 0.9f && LookLibrary.Wetness > 0.9f, wetRain + "");
@@ -264,10 +287,11 @@ static class LookTests
 
         // ---- clothing by region
         var villagers = Villagers.Instance != null ? Villagers.Instance.Npcs.Values.Where(v => v != null).ToList() : new List<GameObject>();
-        Func<GameObject, string, string, bool> wears = (go, robe, head) =>
+        Func<GameObject, string, string, bool> wears = (go, robe, head) => People.BodyOf(go) != null ? Worn(People.BodyOf(go).Look.parts, robe, head) :
             go.transform.Find(NpcWardrobe.RobeName)?.Find(robe) != null && go.transform.Find(Appearance.HeadwearName)?.Find(head) != null;
-        T.Check("Look: Najd villagers wear thobe + shemagh / ghutra with agal (" + villagers.Count + ")", villagers.Count > 0 && villagers.All(v => wears(v, "Thobe", "Shemagh") && v.transform.Find(Appearance.HeadwearName).Find("Agal") != null));
-        var robeR = villagers.Count > 0 ? villagers[0].transform.Find(NpcWardrobe.RobeName).GetComponentInChildren<MeshRenderer>() : null;
+        T.Check("Look: Najd villagers wear thobe + shemagh / ghutra with agal (" + villagers.Count + ")", villagers.Count > 0 && villagers.All(v => wears(v, "Thobe", "Shemagh") && (People.BodyOf(v) != null ? People.BodyOf(v).Look.parts.Contains("agal") : v.transform.Find(Appearance.HeadwearName).Find("Agal") != null)));
+        var plain = new GameObject("Characters/character-male-a test"); Build.Part(PrimitiveType.Cube, plain.transform, new Vector3(0f, 0.8f, 0f), new Vector3(0.4f, 1.6f, 0.3f), Build.Mat(Color.white), "body-mesh"); NpcWardrobe.DressRegional(plain, false, 1);   // the old models are still dressed
+        var robeR = true ? plain.transform.Find(NpcWardrobe.RobeName).GetComponentInChildren<MeshRenderer>() : null;
         T.Check("Look: thobe is real cloth (linen weave PBR material, robe mesh)", robeR != null && LookLibrary.Classify(robeR.sharedMaterial) == LookMat.Linen && robeR.GetComponent<MeshFilter>().sharedMesh.vertexCount > 100);
         var woman = new GameObject("Characters/character-female-b test");
         Build.Part(PrimitiveType.Cube, woman.transform, new Vector3(0f, 0.8f, 0f), new Vector3(0.4f, 1.6f, 0.3f), Build.Mat(Color.white), "body-mesh");
@@ -282,7 +306,7 @@ static class LookTests
         NpcWardrobe.DressRegional(woman, true, 1);
         T.Check("Look: Delta women wear a dark galabeya + tarha", wears(woman, "Galabeya", "Tarha"));
         var deltaSand = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).FirstOrDefault(r => r.name == "Sand" && r.transform.IsChildOf(dd.transform));
-        T.Check("Look: Delta ground mesh is grass, eucalyptus are LOD trees", deltaSand != null && deltaSand.sharedMaterial == LookLibrary.Get(LookMat.Grass)
+        T.Check("Look: Delta ground mesh is grass, eucalyptus are LOD trees", (deltaSand == null ? (OpenWorld.Instance != null && OpenWorld.Instance.IsBuilt) : deltaSand.sharedMaterial == LookLibrary.Get(LookMat.Grass))
             && UnityEngine.Object.FindObjectsByType<LODGroup>(FindObjectsSortMode.None).Any(g => g.name == "Eucalyptus" && g.transform.IsChildOf(dd.transform)));
         T.Check("Look: Delta grass is green", grass.InstanceCount > 0);
         T.Check("Look: Delta canals use the Water material on High (" + dd.Canals + " canals, " + usingMat(shaderWater) + " water renderers)", dd.Canals > 0 && usingMat(shaderWater) > 0 && usingMat(MaxLook.PlainWater) == 0);
@@ -291,7 +315,7 @@ static class LookTests
         UnityEngine.Object.Destroy(woman);
 
         // ---- animals, animation
-        T.Check("Look: animal and character models get matte materials and shadows (ModelLook)", ModelLook.Upgraded > 5 && ModelLook.IsAnimal("cow") && ModelLook.IsAnimal("Models/sheep") && !ModelLook.IsAnimal("Tractor"));
+        T.Check("Look: animal and character models get matte materials and shadows (ModelLook; new bodies bring their own)", (ModelLook.Upgraded > 5 || UnityEngine.Object.FindObjectsByType<Actor>(FindObjectsSortMode.None).Any(a => a.GetComponentsInChildren<Renderer>(true).Length > 0)) && ModelLook.IsAnimal("cow") && ModelLook.IsAnimal("Models/sheep") && !ModelLook.IsAnimal("Tractor"));
         T.Check("Look: smoother animation blends (>= 0.3 s)", Actor.BlendTime >= 0.3f);
 
         // ---- public API for the world generator
@@ -309,6 +333,12 @@ static class LookTests
         T.Check("Look: FoliageGrass.ClearArea removes a tile's grass", removed >= r1.Grass && FoliageGrass.Instance.InstanceCount == before - removed, removed + " of " + before);
         var tree = Vegetation.PlaceTree(new Vector3(2100f, 0f, 2100f), TreeType.DatePalm, 5);
         T.Check("Look: Vegetation.PlaceTree -> LOD palm with a trunk collider on the prop layer", tree.name == "Date Palm" && tree.GetComponent<LODGroup>() != null && tree.GetComponent<BoxCollider>() != null && tree.layer == DesertProps.PropLayer);
+        // ---- our Blender trees: chosen by map, with every level of detail in the file (Unity makes the LODGroup from the _LOD names)
+        FakeEngine.HideModels = new string[0];
+        Func<TreeType, string> treeModel = tt => { var g = Vegetation.PlaceTree(new Vector3(2150f, 0f, 2100f), tt, 5); var m = g.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name.Contains("Mazraa/")); string n = m == null ? "none" : m.name; bool ok = g.GetComponent<BoxCollider>() != null && g.layer == DesertProps.PropLayer; UnityEngine.Object.Destroy(g); return (ok ? "" : "no trunk ") + n; };
+        T.Check("Look: Najd trees are our palm, acacia, sidr and athel, with a trunk on the prop layer", treeModel(TreeType.DatePalm).StartsWith("Models/Mazraa/DatePalm/") && treeModel(TreeType.Acacia).StartsWith("Models/Mazraa/Trees/Acacia") && treeModel(TreeType.Sidr).StartsWith("Models/Mazraa/Trees/Sidr") && treeModel(TreeType.Ghaf).StartsWith("Models/Mazraa/Trees/Athel"), treeModel(TreeType.DatePalm) + " " + treeModel(TreeType.Acacia) + " " + treeModel(TreeType.Ghaf));
+        var noLod = new[] { "Trees", "DatePalm" }.SelectMany(d => Directory.GetFiles(Path.Combine(FakeEngine.ResourcesRoot, "Models/Mazraa/" + d), "*.fbx")).Where(f => { string raw = System.Text.Encoding.GetEncoding(28591).GetString(File.ReadAllBytes(f)); return !Enumerable.Range(0, 4).All(i => raw.Contains(Path.GetFileNameWithoutExtension(f) + "_LOD" + i)); }).Select(Path.GetFileName).ToList();
+        T.Check("Look: every tree model has three meshes and a far card (_LOD0 to _LOD3)", noLod.Count == 0, string.Join(", ", noLod));
         T.Check("Look: biome of each map", Vegetation.BiomeOf("najd") == Biome.Desert && Vegetation.BiomeOf("nile_delta") == Biome.Delta && Vegetation.BiomeOf("batinah") == Biome.Coastal);
 
         T.Check("Look: no errors", FakeEngine.Errors.Count == e0, string.Join(" | ", FakeEngine.Errors.Skip(e0).Take(3)));

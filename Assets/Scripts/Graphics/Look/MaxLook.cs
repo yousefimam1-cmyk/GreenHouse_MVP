@@ -16,7 +16,7 @@ public static class MaxLook
     public static readonly Color PlainWaterColor = new Color(0.2f, 0.36f, 0.4f);
     public const float PlainWaterSmoothness = 0.92f;
 
-    public static bool WaterOn => GraphicsEnhancer.Preset >= GraphicsEnhancer.PresetHigh;
+    public static bool WaterOn => GraphicsEnhancer.Preset >= (WaterLook.Channel() != null ? GraphicsEnhancer.PresetMedium : GraphicsEnhancer.PresetHigh);
     public static bool CharactersOn => GraphicsEnhancer.Preset >= GraphicsEnhancer.PresetHigh;
     public static bool HiResOn => GraphicsEnhancer.Preset >= GraphicsEnhancer.PresetUltra;
     public static bool ParallaxOn => GraphicsEnhancer.Preset >= GraphicsEnhancer.PresetUltra;
@@ -56,7 +56,7 @@ public static class MaxLook
         m = new Material(src) { name = "Water (" + key + ")" };
         Rp.SetColor(m, new Color(tint.r, tint.g, tint.b, alpha));
         Rp.SetSmoothness(m, smoothness);
-        Rp.MakeTransparent(m);
+        if (src == WaterLook.Channel()) WaterLook.Still(m); else Rp.MakeTransparent(m);
         return tinted[key] = m;
     }
 
@@ -66,6 +66,8 @@ public static class MaxLook
         if (!waterTried)
         {
             waterTried = true;
+            shaderWater = WaterLook.Channel();   // flowing water with foam and reflections (Mazraa/Water)
+            if (shaderWater != null) return shaderWater;
             var m = Resources.Load<Material>(WaterMaterialPath);
             if (m != null && m.shader != null && m.shader.isSupported) shaderWater = m;
         }

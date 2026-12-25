@@ -130,7 +130,7 @@ public class PhotoMode : MonoBehaviour
             cam.fieldOfView = src.fieldOfView; cam.nearClipPlane = src.nearClipPlane; cam.farClipPlane = src.farClipPlane;
         }
         else { go.transform.position = CozyFx.FarmStart + Vector3.up * 2f; cam.fieldOfView = 60f; }
-        cam.depth = 50f;
+        cam.depth = 50f; GraphicsEnhancer.ConfigureCamera(cam);
         origin = go.transform.position;
         var e = go.transform.rotation.eulerAngles;
         yaw = e.y; pitch = e.x > 180f ? e.x - 360f : e.x;

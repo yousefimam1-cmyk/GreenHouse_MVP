@@ -1,0 +1,290 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Traffic on the open world's roads, as plain logic (no GameObjects; WorldTraffic shows it, tests run it for days):
+/// right-hand lanes on the road graph of WorldLayout, cars that keep their distance, brake for whatever is in front of
+/// them (another car, the player, a player's vehicle, people), slow down for bends and junctions, and pass a junction one
+/// at a time - only when there is room behind it, so nobody is ever left standing on one and no two cars overlap.
+/// Cars turn round at a dead end (a place's gate, the edge of the map). They exist only near the player and never appear
+/// or vanish close by.
+/// </summary>
+public class TrafficSim
+{
+    public class Car
+    {
+        public int id, road, from, model; public bool forward;      // forward = from the road's node a to b
+        public float s, speed, cruise, length = 4.6f;
+        public Vector3 pos; public float yaw; public bool braking, honk; public int indicator;
+        public float stuck, cutTime;                                // seconds standing still for no reason / reaction time to being cut up
+        internal int holds = -1, tail = -1, nextRoad = -1; internal bool turning, honked; internal float t, turnLen; internal Vector3 p0, p1, p2, p3; internal bool nextForward;
+        public bool Turning => turning;
+    }
+
+    private class Lane { public List<Vector3> pts; public float[] at; public float length, limit, trimA, trimB; public WorldRoad road; }
+
+    private readonly WorldLayout layout;
+    private readonly Lane[] lanes;                       // two per road: 2r = a -> b, 2r + 1 = b -> a
+    private readonly Dictionary<int, int> holder = new Dictionary<int, int>();   // junction node -> car id in it
+    private readonly System.Random rnd;
+    public readonly List<Car> Cars = new List<Car>();
+    public int Spawned { get; private set; }
+    public int Honks { get; private set; }
+    public int DespawnedNear { get; private set; }
+    private int nextId = 1;
+
+    public const float SpawnMin = 170f, SpawnMax = 430f, DropAt = 520f, NeverWithin = 60f;
+
+    /// <summary>Things in the way that are not traffic: position, radius (the player, vehicles, people on the road).</summary>
+    public readonly List<(Vector3 p, float r)> Obstacles = new List<(Vector3, float)>();
+
+    public TrafficSim(WorldLayout layout, int seed)
+    {
+        this.layout = layout; rnd = new System.Random(seed);
+        lanes = new Lane[layout.Roads.Count * 2];
+        for (int r = 0; r < layout.Roads.Count; r++)
+        {
+            var road = layout.Roads[r];
+            if (road.inCore || road.ferry || road.name == "farmroad" || road.path.Count < 3) continue;   // the farm's own road is private
+            for (int k = 0; k < 2; k++) lanes[r * 2 + k] = MakeLane(road, k == 0);
+        }
+    }
+
+    private Lane MakeLane(WorldRoad road, bool forward)
+    {
+        var src = road.path; int n = src.Count; float off = Mathf.Max(1.15f, road.width * 0.25f);   // on a narrow track both keep to the edge
+        var pts = new List<Vector3>(n);
+        for (int i = 0; i < n; i++)
+        {
+            int k = forward ? i : n - 1 - i, a = forward ? Mathf.Max(0, k - 1) : Mathf.Min(n - 1, k + 1), b = forward ? Mathf.Min(n - 1, k + 1) : Mathf.Max(0, k - 1);
+            Vector3 d = src[b] - src[a]; d.y = 0f; d = d.sqrMagnitude > 1e-6f ? d.normalized : Vector3.forward;
+            pts.Add(src[k] + Vector3.Cross(Vector3.up, d) * off);
+        }
+        var l = new Lane { pts = pts, at = new float[n], road = road, limit = road.highway ? 19f : road.asphalt ? (road.width >= WorldLayout.HighwayWidth ? 18f : 14f) : 8.5f };
+        for (int i = 1; i < n; i++) l.at[i] = l.at[i - 1] + (pts[i] - pts[i - 1]).magnitude;
+        l.length = l.at[n - 1];
+        float trim = Mathf.Min(l.length * 0.3f, 13f); l.trimA = trim; l.trimB = trim;
+        return l;
+    }
+
+    private Lane LaneOf(Car c) => lanes[c.road * 2 + (c.forward ? 0 : 1)];
+    private int EndNode(int road, bool forward) => forward ? layout.Roads[road].b : layout.Roads[road].a;
+    private int StartNode(int road, bool forward) => forward ? layout.Roads[road].a : layout.Roads[road].b;
+
+    private static Vector3 At(Lane l, float s, out Vector3 dir)
+    {
+        int lo = 0, hi = l.at.Length - 1;
+        while (hi - lo > 1) { int m = (lo + hi) >> 1; if (l.at[m] <= s) lo = m; else hi = m; }
+        float t = Mathf.Clamp01((s - l.at[lo]) / Mathf.Max(1e-4f, l.at[hi] - l.at[lo]));
+        dir = l.pts[hi] - l.pts[lo]; dir = dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector3.forward;
+        return Vector3.LerpUnclamped(l.pts[lo], l.pts[hi], t);
+    }
+
+    /// <summary>How many cars belong on the roads around the player at an hour (0..1 of the maximum).</summary>
+    public static float Density(float hour)
+    {
+        float h = Mathf.Repeat(hour, 24f);
+        if (h < 5f) return 0.12f; if (h < 7f) return Mathf.Lerp(0.12f, 1f, (h - 5f) / 2f); if (h < 9f) return 1f; if (h < 12f) return 0.8f;
+        if (h < 15f) return 0.62f; if (h < 19f) return 1f; if (h < 23f) return Mathf.Lerp(1f, 0.3f, (h - 19f) / 4f); return Mathf.Lerp(0.3f, 0.12f, h - 23f);
+    }
+
+    // ------------------------------------------------------------------ population
+
+    /// <summary>Bring the number of cars around p toward want (call a few times a second).</summary>
+    public void Populate(Vector3 p, int want)
+    {
+        for (int i = Cars.Count - 1; i >= 0; i--)
+        {
+            float d = Dist(Cars[i].pos, p);
+            bool surplus = Cars.Count > want && d > SpawnMin + 60f;
+            if (d > DropAt || surplus) Remove(i, d);
+        }
+        for (int tries = 0; Cars.Count < want && tries < 40; tries++) TrySpawn(p);
+    }
+
+    private void Remove(int i, float d) { var c = Cars[i]; if (d < NeverWithin) DespawnedNear++; Free(c, c.holds); Free(c, c.tail); Cars.RemoveAt(i); }
+    private void Free(Car c, int node) { if (node >= 0 && holder.TryGetValue(node, out int who) && who == c.id) holder.Remove(node); }
+    public void Clear() { Cars.Clear(); holder.Clear(); }
+
+    private bool TrySpawn(Vector3 p)
+    {
+        int k = rnd.Next(lanes.Length); var l = lanes[k];
+        if (l == null || l.length < 40f || (!l.road.asphalt && rnd.Next(3) != 0)) return false;
+        float s = l.trimA + (float)rnd.NextDouble() * (l.length - l.trimA - l.trimB);
+        Vector3 at = At(l, s, out var dir); float d = Dist(at, p);
+        if (d < SpawnMin || d > SpawnMax) return false;
+        if (Vector3.Dot(dir, p - at) < 0f && rnd.Next(8) != 0) return false;     // mostly cars on their way past the player
+        foreach (var o in Cars) if (Dist(o.pos, at) < 22f) return false;
+        var c = new Car { id = nextId++, road = k / 2, forward = k % 2 == 0, s = s, model = rnd.Next(1 << 20), cruise = l.limit * (0.82f + 0.3f * (float)rnd.NextDouble()) };
+        c.speed = Mathf.Min(c.cruise, l.limit) * 0.8f; c.pos = at; c.yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+        Cars.Add(c); Spawned++;
+        return true;
+    }
+
+    // ------------------------------------------------------------------ driving
+
+    public void Step(float dt)
+    {
+        for (int i = 0; i < Cars.Count; i++) Drive(Cars[i], dt);
+    }
+
+    private void Drive(Car c, float dt)
+    {
+        var l = LaneOf(c);
+        float limit = Mathf.Min(c.cruise, l.limit), gap = Ahead(c, l, out bool cut), stop = float.MaxValue;
+        if (!c.turning)
+        {
+            float left = l.length - l.trimB - c.s;      // metres to where the junction begins
+            float brakeFrom = c.speed * c.speed / (2f * 3f) + 8f;
+            if (left < Mathf.Max(brakeFrom, 25f))
+            {
+                if (c.nextRoad < 0) Choose(c);
+                limit = Mathf.Min(limit, Mathf.Sqrt(TurnSpeed(c, l) * TurnSpeed(c, l) + 2f * 2.6f * Mathf.Max(0f, left)));
+                if (c.holds < 0 && !Enter(c)) stop = left - 0.6f;       // not our turn: stop at the line
+            }
+            // bends
+            At(l, c.s, out var d0); At(l, Mathf.Min(l.length, c.s + 14f + c.speed), out var d1);
+            float bend = Vector3.Angle(d0, d1); if (bend > 6f) limit = Mathf.Min(limit, Mathf.Lerp(l.limit, 5f, Mathf.Clamp01(bend / 70f)));
+        }
+        else limit = Mathf.Min(limit, TurnSpeed(c, l));
+        float room = Mathf.Min(gap, stop);
+        float want = room > 900f ? limit : Mathf.Min(limit, Mathf.Sqrt(2f * 3.4f * Mathf.Max(0f, room - 0.4f)));
+        if (room < 0.8f) want = 0f;
+        float rate = want < c.speed ? (cut || c.speed * c.speed / (2f * Mathf.Max(0.3f, room)) > 3.6f ? 11f : 4.2f) : 2.4f;
+        float before = c.speed;
+        c.speed = Mathf.MoveTowards(c.speed, want, rate * dt);
+        c.braking = c.speed < before - 1e-4f || (want <= 0f && c.speed < 0.1f);
+        c.honk = false;
+        if (cut) { c.cutTime += dt; if (!c.honked) { c.honked = true; c.honk = true; Honks++; } } else { c.cutTime = 0f; if (gap > 14f) c.honked = false; }
+        c.stuck = c.speed < 0.05f && gap > 6f ? c.stuck + dt : 0f;
+        float move = c.speed * dt;
+        // never into what is in front, whatever the frame time
+        if (gap < 900f) move = Mathf.Min(move, Mathf.Max(0f, gap - 0.3f));
+        if (c.turning)
+        {
+            c.t += move / Mathf.Max(0.5f, c.turnLen);
+            if (c.t >= 1f) { c.turning = false; c.road = c.nextRoad; c.forward = c.nextForward; c.nextRoad = -1; c.indicator = 0; c.tail = c.holds; c.holds = -1; var n = LaneOf(c); c.s = n.trimA + (c.t - 1f) * c.turnLen; c.pos = At(n, c.s, out var d); Face(c, d, dt); return; }
+            c.pos = Bezier(c.p0, c.p1, c.p2, c.p3, c.t); Vector3 e = Bezier(c.p0, c.p1, c.p2, c.p3, Mathf.Min(1f, c.t + 0.03f)) - c.pos; if (e.sqrMagnitude > 1e-6f) Face(c, e, dt);
+            return;
+        }
+        if (stop < 900f) move = Mathf.Min(move, Mathf.Max(0f, stop));
+        c.s += move;
+        if (c.tail >= 0 && c.tail != c.holds && c.s > l.trimA + Mathf.Min(c.length + 1.5f, (l.length - l.trimA - l.trimB) * 0.8f)) { Free(c, c.tail); c.tail = -1; }   // clear of the junction behind
+        if (c.nextRoad >= 0 && c.holds >= 0 && c.s >= l.length - l.trimB) { Turn(c, l); return; }
+        c.pos = At(l, Mathf.Min(c.s, l.length), out var dir); Face(c, dir, dt);
+    }
+
+    private static void Face(Car c, Vector3 d, float dt) => c.yaw = Mathf.MoveTowardsAngle(c.yaw, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, 160f * dt + 0.01f);
+
+    private float TurnSpeed(Car c, Lane l)
+    {
+        if (c.nextRoad < 0) return 6f;
+        if (c.nextRoad == c.road) return 2.6f;                                  // turning round
+        At(l, l.length - l.trimB, out var a); var n = lanes[c.nextRoad * 2 + (c.nextForward ? 0 : 1)]; At(n, n.trimA, out var b);
+        return Mathf.Lerp(13f, 4.2f, Mathf.Clamp01(Vector3.Angle(a, b) / 70f));
+    }
+
+    // Which way at the next junction: mostly straight on, sometimes a turn, never back unless there is no other way.
+    private void Choose(Car c)
+    {
+        int node = EndNode(c.road, c.forward); var l = LaneOf(c); At(l, l.length, out var inDir);
+        float total = 0f; int pick = -1; bool fw = true;
+        foreach (int r in layout.Nodes[node].roads)
+        {
+            if (r == c.road || lanes[r * 2] == null) continue;
+            bool f = layout.Roads[r].a == node; var n = lanes[r * 2 + (f ? 0 : 1)]; At(n, 0f, out var d);
+            float w = 0.25f + Mathf.Max(0f, Vector3.Dot(inDir, d)) * 1.6f; if (!n.road.asphalt) w *= 0.35f; if (n.length < 60f) w *= 0.4f;
+            total += w; if (rnd.NextDouble() * total < w) { pick = r; fw = f; }
+        }
+        if (pick < 0) { c.nextRoad = c.road; c.nextForward = !c.forward; c.indicator = -1; return; }
+        c.nextRoad = pick; c.nextForward = fw;
+        At(lanes[pick * 2 + (fw ? 0 : 1)], lanes[pick * 2 + (fw ? 0 : 1)].trimA, out var o); float side = Vector3.SignedAngle(inDir, o, Vector3.up);
+        c.indicator = side > 25f ? 1 : side < -25f ? -1 : 0;
+    }
+
+    // Take the junction if it is free, there is room on the road behind it, and nothing else stands in it.
+    private bool Enter(Car c)
+    {
+        int node = EndNode(c.road, c.forward);
+        if (holder.TryGetValue(node, out int who) && who != c.id)
+        {   // a car behind us in our own lane has it (we came onto the road in front of it): it could never go, so it gives way
+            var h = Cars.Find(o => o.id == who);
+            if (h != null && (h.turning || h.road != c.road || h.forward != c.forward || h.s >= c.s)) return false;
+            if (h != null) h.holds = -1;
+        }
+        var n = lanes[c.nextRoad * 2 + (c.nextForward ? 0 : 1)];
+        float need = n.trimA + c.length + 7f; Vector3 centre = layout.Nodes[node].pos;
+        foreach (var o in Cars)
+        {
+            if (o == c) continue;
+            if (!o.turning && o.road == c.road && o.forward == c.forward && o.s > c.s) return false;   // the first in the lane goes first
+            if (!o.turning && o.road == c.nextRoad && o.forward == c.nextForward && o.s - o.length * 0.5f < need) return false;
+            // someone still standing inside the junction's square
+            if (!o.turning && Dist(o.pos, centre) < 6f && o.road != c.nextRoad && !(o.road == c.road && o.forward == c.forward)) return false;
+        }
+        // a short road leads straight into the next junction: that one must be free too, or we would stand across this one
+        if (n.length < n.trimA + n.trimB + c.length + 4f && holder.ContainsKey(EndNode(c.nextRoad, c.nextForward))) return false;
+        holder[node] = c.id; c.holds = node;
+        return true;
+    }
+
+    private void Turn(Car c, Lane l)
+    {
+        var n = lanes[c.nextRoad * 2 + (c.nextForward ? 0 : 1)];
+        c.p0 = At(l, l.length - l.trimB, out var a); c.p3 = At(n, n.trimA, out var b); float k = Dist(c.p0, c.p3) * 0.42f;
+        if (c.nextRoad == c.road) k = Mathf.Max(k, Mathf.Min(l.trimB * 0.9f, 9f));     // round the turning circle of the dead end
+        c.p1 = c.p0 + a * k; c.p2 = c.p3 - b * k; c.turnLen = 0f; Vector3 q = c.p0;
+        for (int i = 1; i <= 8; i++) { Vector3 e = Bezier(c.p0, c.p1, c.p2, c.p3, i / 8f); c.turnLen += (e - q).magnitude; q = e; }
+        if (c.tail >= 0 && c.tail != c.holds) Free(c, c.tail);
+        c.tail = -1; c.turning = true; c.t = 0f;
+    }
+
+    private static Vector3 Bezier(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float t) { float u = 1f - t; return a * (u * u * u) + b * (3f * u * u * t) + c * (3f * u * t * t) + d * (t * t * t); }
+
+    // Free metres in front of the car's bumper. cut = something that is not traffic is suddenly close.
+    private float Ahead(Car c, Lane l, out bool cut)
+    {
+        cut = false; float best = float.MaxValue, nose = c.length * 0.5f;
+        foreach (var o in Cars)
+        {
+            if (o == c) continue;
+            if (!c.turning && !o.turning && o.road == c.road && o.forward == c.forward) { float d = o.s - c.s; if (d > 0f || (d == 0f && o.id < c.id)) best = Mathf.Min(best, d - nose - o.length * 0.5f - 1.6f); continue; }
+            // the car still turning onto our road, or we are turning onto its road
+            if (o.turning && !c.turning && o.nextRoad == c.road && o.nextForward == c.forward) continue;                       // behind us
+            if (c.turning && !o.turning && o.road == c.nextRoad && o.forward == c.nextForward) best = Mathf.Min(best, (1f - c.t) * c.turnLen + o.s - LaneOf(o).trimA - nose - o.length * 0.5f - 1.6f);
+            else if (!c.turning && o.turning && o.road == c.road && o.forward == c.forward) best = Mathf.Min(best, l.length - l.trimB - c.s + o.t * o.turnLen - nose - o.length * 0.5f - 1.6f);
+        }
+        Vector3 f = Quaternion.Euler(0f, c.yaw, 0f) * Vector3.forward; float reach = 8f + c.speed * 2.2f;
+        foreach (var o in Obstacles)
+        {
+            Vector3 d = o.p - c.pos; if (Mathf.Abs(d.y) > 4f) continue; d.y = 0f; float along = Vector3.Dot(d, f);
+            if (along < 0.2f || along > reach) continue;
+            float side = (d - f * along).magnitude; if (side > 1.15f + o.r) continue;
+            float g = along - nose - o.r - 1.2f; if (g < best) { best = g; if (g < c.speed * 0.9f + 1f && c.speed > 2f) cut = true; }
+        }
+        return best;
+    }
+
+    /// <summary>What a car is waiting for (log of a failing test).</summary>
+    public string Why(Car c)
+    {
+        int node = EndNode(c.road, c.forward); var l = LaneOf(c); float gap = Ahead(c, l, out _); holder.TryGetValue(node, out int who); var h = Cars.Find(o => o.id == who);
+        return $"#{c.id} s {c.s:F0}/{l.length:F0} trim {l.trimB:F0} gap {gap:F1} next {(c.nextRoad < 0 ? "-" : layout.Roads[c.nextRoad].name)}{(c.nextRoad == c.road ? " (U)" : "")} holds {c.holds} tail {c.tail} end {node} held by #{who}" + (h != null ? $" [{layout.Roads[h.road].name} s {h.s:F0}/{LaneOf(h).length:F0} v {h.speed:F1} turning {h.turning} next {(h.nextRoad < 0 ? "-" : layout.Roads[h.nextRoad].name)} holds {h.holds} tail {h.tail}]" : " [gone]");
+    }
+
+    private static float Dist(Vector3 a, Vector3 b) { float x = a.x - b.x, z = a.z - b.z; return Mathf.Sqrt(x * x + z * z); }
+
+    /// <summary>Do two cars overlap right now (boxes on the ground)?</summary>
+    public static bool Overlap(Car a, Car b)
+    {
+        Vector3 fa = Quaternion.Euler(0f, a.yaw, 0f) * Vector3.forward, fb = Quaternion.Euler(0f, b.yaw, 0f) * Vector3.forward;
+        foreach (var x in new[] { fa, Vector3.Cross(Vector3.up, fa), fb, Vector3.Cross(Vector3.up, fb) })
+        {
+            float d = Mathf.Abs(Vector3.Dot(new Vector3(b.pos.x - a.pos.x, 0f, b.pos.z - a.pos.z), x)), ra = Half(fa, x, a.length), rb = Half(fb, x, b.length);
+            if (d > ra + rb) return false;
+        }
+        return true;
+    }
+    private static float Half(Vector3 f, Vector3 x, float len) => Mathf.Abs(Vector3.Dot(f, x)) * len * 0.5f + Mathf.Abs(Vector3.Dot(Vector3.Cross(Vector3.up, f), x)) * 0.9f;
+}

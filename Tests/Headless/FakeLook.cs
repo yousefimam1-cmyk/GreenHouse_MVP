@@ -22,10 +22,12 @@ namespace UnityEngine
         public static implicit operator Vector3(Vector4 v) => new Vector3(v.x, v.y, v.z);
         public static implicit operator Vector4(Vector3 v) => new Vector4(v.x, v.y, v.z, 0f);
     }
-    public struct Color32
+    public partial struct Color32
     {
         public byte r, g, b, a;
         public Color32(byte r, byte g, byte b, byte a) { this.r = r; this.g = g; this.b = b; this.a = a; }
+        public static implicit operator Color32(Color c) => new Color32(B(c.r), B(c.g), B(c.b), B(c.a));
+        static byte B(float v) => (byte)Math.Round(Math.Max(0f, Math.Min(1f, v)) * 255f);
     }
     public partial struct Color
     {
@@ -101,7 +103,9 @@ namespace UnityEngine
     }
     public partial class Texture2D
     {
+        public static Texture2D normalTexture = new Texture2D(4, 4, TextureFormat.RGBA32, false);
         public void SetPixels32(Color32[] c) { }
+        public int mipmapCount => 1; public bool isReadable => true; public TextureFormat format => TextureFormat.RGBA32; public void Apply(bool updateMipmaps) { }
         public void Apply(bool updateMipmaps, bool makeNoLongerReadable) { }
     }
     public partial class Light { public float shadowStrength = 1f; }
@@ -140,7 +144,7 @@ namespace UnityEngine
         public Vector4 diffuseRemapMin = Vector4.zero, diffuseRemapMax = Vector4.one, maskMapRemapMin = Vector4.zero, maskMapRemapMax = Vector4.one;
     }
     public partial class Terrain
-    {
+    { public float detailObjectDensity = 1f;
         public static Terrain[] activeTerrains => FindObjectsByType<Terrain>(FindObjectsSortMode.None);
         public Material materialTemplate;
         public float basemapDistance = 1000f, detailObjectDistance = 80f;
@@ -171,17 +175,19 @@ namespace UnityEngine
     // ------------------------------------------------------------------ instanced drawing, culling, probes
     public struct RenderParams
     {
+        public uint renderingLayerMask; public UnityEngine.Rendering.LightProbeUsage lightProbeUsage; public MaterialPropertyBlock matProps;
         public Material material;
         public int layer;
         public Bounds worldBounds;
         public Camera camera;
         public Rendering.ShadowCastingMode shadowCastingMode;
         public bool receiveShadows;
-        public RenderParams(Material mat) { material = mat; layer = 0; worldBounds = default; camera = null; shadowCastingMode = Rendering.ShadowCastingMode.On; receiveShadows = true; }
+        public RenderParams(Material mat) : this() { material = mat; layer = 0; worldBounds = default; camera = null; shadowCastingMode = Rendering.ShadowCastingMode.On; receiveShadows = true; }
     }
     public static class Graphics
     {
         public static int InstancedCalls, InstancesDrawn;
+        public static void Blit(Texture source, RenderTexture dest, Material mat, int pass) { }
         public static void RenderMeshInstanced<T>(in RenderParams rparams, Mesh mesh, int submeshIndex, T[] instanceData, int instanceCount = -1, int startInstance = 0) where T : struct   // real: unmanaged (mcs lacks it)
         {
             if (rparams.material == null) throw new ArgumentNullException("material");
@@ -191,6 +197,7 @@ namespace UnityEngine
             InstancedCalls++; InstancesDrawn += n;
         }
     }
+    namespace Rendering { public enum GraphicsDeviceType { Null = 4, Direct3D11 = 2 } }
     public struct Plane { public Vector3 normal; public float distance; }
     public static class GeometryUtility
     {
@@ -324,4 +331,10 @@ namespace UnityEngine.Rendering.HighDefinition
 {
     using UnityEngine.Rendering;
     public class ShadowsMidtonesHighlights : VolumeComponent { public VolumeParameter<UnityEngine.Vector4> shadows, midtones, highlights; }
+}
+
+namespace UnityEngine.Rendering { public struct SphericalHarmonicsL2 { private float[] v; public float this[int rgb, int c] { get { return v == null ? 0f : v[rgb * 9 + c]; } set { if (v == null) v = new float[27]; v[rgb * 9 + c] = value; } } } public enum LightProbeUsage { Off = 0, BlendProbes = 1, CustomProvided = 4 } public enum LightUnit { Lumen, Candela, Lux, Nits, Ev100 } }
+namespace UnityEngine
+{
+    public class MaterialPropertyBlock { public void SetVector(int id, Vector4 v) { } public void CopySHCoefficientArraysFrom(UnityEngine.Rendering.SphericalHarmonicsL2[] sh) { } }
 }

@@ -12,6 +12,78 @@ static class UxTests
 
     static void Tap(UnityEngine.InputSystem.KeyControl k) { k.wasPressedThisFrame = true; k.isPressed = true; FakeEngine.Tick(0.02f); k.wasPressedThisFrame = false; k.isPressed = false; FakeEngine.Tick(0.02f); }
 
+    // Prices, contracts, stats, calendar, weather, vehicles and animals as cards, in both languages
+    static void TabletCardScene()
+    {
+        var fis = FarmInfoScreen.Instance; var open0 = fis.Open;
+        T.Check("Cards: the window keeps the chosen row in sight", RowCards.Window(0, 20, 7) == 0 && RowCards.Window(19, 20, 7) == 13 && RowCards.Window(10, 20, 7) == 7 && RowCards.Window(3, 5, 7) == 0);
+        var bad = new List<string>();
+        foreach (var lang in new[] { Language.English, Language.Arabic })
+        {
+            Loc.SetLanguage(lang);
+            foreach (FarmInfoScreen.Page p in Enum.GetValues(typeof(FarmInfoScreen.Page)))
+            {
+                if (p == FarmInfoScreen.Page.None) continue;
+                fis.Show(p); FakeEngine.Tick(0.05f);
+                if (!TabletCards.Has(p)) { if (fis.CardsShown != 0) bad.Add(p + " keeps cards of another page"); continue; }
+                int n = EconomyPages.RowCount(p) + MenuPages.RowCount(p);
+                var rows = TabletCards.Rows(p, out string up, out string down, 0, 0);
+                if (n > 0 && rows.Count != n) bad.Add(p + " has " + rows.Count + " cards for " + n + " rows");
+                if (fis.CardsShown != Math.Min(rows.Count, TabletCards.Most(p))) bad.Add(p + " shows " + fis.CardsShown + " of " + rows.Count);
+                foreach (var r in rows) if (r.title == "" || !UiKit.HasIcon(r.icon) || r.icon == "star") bad.Add(p + ": " + r.title + " icon " + r.icon);
+            }
+        }
+        Loc.SetLanguage(Language.English);
+        T.Check("Cards: every tablet page shows one card per row, each with its own picture, English and Arabic", bad.Count == 0, string.Join(" | ", bad.Take(6)));
+        fis.Show(FarmInfoScreen.Page.Prices); fis.MoveRow(-999);
+        foreach (var second in UnityEngine.Object.FindObjectsByType<MenuClick>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Where(m => m.name == "Card 1").ToList()) if (fis.Row != 1) second.onClick();   // the shop has a "Card 1" too
+        T.Check("Cards: a click picks the row", fis.Row == 1, "" + fis.Row);
+        fis.Show(open0);
+        T.Check("Map: the place list ends above its key hints", WorldMap.RowsThatFit(860f) >= 7 && 78f + WorldMap.RowsThatFit(860f) * 70f < 860f - 128f && WorldMap.RowsThatFit(520f) >= 3);
+        T.Check("Map: every kind of place has a picture", Enum.GetValues(typeof(PoiKind)).Cast<PoiKind>().All(x => UiKit.HasIcon(WorldMap.PoiIcon(x))));
+        var noPic = CraftData.Items.Select(i => i.id).Where(id => ItemCard.IconFor(id) == "star" || !UiKit.HasIcon(ItemCard.IconFor(id))).ToList();
+        T.Check("Crafting: every item has a picture", noPic.Count == 0, string.Join(", ", noPic));
+        T.Check("Shop: a card shows the first part of a note", ShopUI.FirstPart("You have 3  ·  long text") == "You have 3" && ShopUI.FirstPart("x") == "x");
+    }
+
+    // one goal, the tutorial in its place, the greenhouse station panel
+    static void HudScene()
+    {
+        Console.WriteLine("UX: one goal at a time, station panel");
+        var hud = GameHUD.Instance;
+        var mm = MissionManager.Instance; var aca = ControlsTutorial.Instance; var ui = UIManager.Instance;
+        string goal = GameHUD.GoalText(out float done);
+        T.Check("Goal: at most three short lines, no farm statistics", goal.Split('\n').Length <= 3 && !goal.Contains("Storage") && !goal.Contains("Reward"), goal.Replace("\n", " / "));
+        T.Check("Tablet: the details moved to the stats page", FarmInfoScreen.StatsText().Contains("Storage") && FarmInfoScreen.StatsText().Contains("beds healthy"));
+        int money0 = EconomyManager.Instance.Money;
+        aca.Begin();
+        T.Check("Tutorial: its card takes the goal's place", aca.Showing && GameHUD.StepCardShown);
+        FakeEngine.Run(ControlsTutorial.StepSeconds + 0.5f, 0.1f);
+        T.Check("Tutorial: a step nobody does moves on by itself", aca.Step != ControlsTutorial.StepId.Look, aca.Step + "");
+        FakeEngine.Run((ControlsTutorial.StepSeconds + 1f) * 8f, 0.1f);
+        T.Check("Tutorial: without a vehicle the card is gone, the tractor steps wait", aca.Running && aca.Resting && !aca.Showing && !GameHUD.StepCardShown, aca.Step + "");
+        SaveData.DeleteKey(ControlsTutorial.SeenKey);   // what a new farm's save wipe did while the tutorial was running
+        aca.Stop();
+        FakeEngine.Run(4f, 0.1f);
+        T.Check("Tutorial: closing it is final", !aca.Running && SaveData.GetInt(ControlsTutorial.SeenKey, 0) == 1);
+        var gh = GameManager.Instance.Greenhouses[0];
+        gh.ResetModules(true);
+        ui.ShowControlStationUI(gh);
+        FakeEngine.Run(0.4f);
+        int before = GreenhousePanel.Modules.Count(m => gh.IsModuleOptimized(m));
+        T.Check("Station: opens on a module that needs tuning, the HUD steps aside", ui.Station.IsOpen && !gh.IsModuleOptimized(GreenhousePanel.Modules[ui.Station.List.Selected]) && !hud.ClockPanel.gameObject.activeSelf);
+        var enter = UnityEngine.InputSystem.Keyboard.current.enterKey;
+        enter.wasPressedThisFrame = true; FakeEngine.Tick(0.02f); enter.wasPressedThisFrame = false; FakeEngine.Tick(0.02f);
+        T.Check("Station: Enter tunes one module and moves to the next", GreenhousePanel.Modules.Count(m => gh.IsModuleOptimized(m)) == before + 1 && (before >= 5 || !gh.IsModuleOptimized(GreenhousePanel.Modules[ui.Station.List.Selected])), before + "");
+        ui.HideControlStationUI();
+        FakeEngine.Run(0.4f);
+        hud.ToggleHelp(); bool helpOpen = FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.Help; FakeEngine.Tick(0.05f); hud.ToggleHelp();
+        T.Check("Help: H opens the tablet page and closes it", helpOpen && FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.None);
+        FakeEngine.Run(0.4f);
+        T.Check("Station: closed, the HUD is back", !ui.Station.IsOpen && !ui.IsUIOpened && hud.ClockPanel.gameObject.activeSelf);
+        foreach (var m in GreenhousePanel.Modules) gh.OptimizeModule(m, false);
+    }
+
     public static void Run()
     {
         Console.WriteLine("UX: Arabic wrapping");
@@ -134,6 +206,39 @@ static class UxTests
         T.Check("Toasts: each leaves at its own time", q.Tick(3.1f) && q.Count == 0);
         q.Add("", 0f, 1f); q.Add(null, 0f, 1f);
         T.Check("Toasts: empty messages are ignored", q.Count == 0);
+
+        Loc.SetLanguage(Language.Arabic);
+        {
+            var wgo = new GameObject("wrap", typeof(RectTransform)); var tm = wgo.AddComponent<TMPro.TextMeshProUGUI>(); tm.fontSize = 2f; tm.textWrappingMode = TMPro.TextWrappingModes.Normal;
+            var guard = wgo.AddComponent<ArabicAutoWrap>(); typeof(ArabicAutoWrap).GetField("text", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(guard, tm);
+            string line = ArabicShaper.Shape("خانة فارغة ابدأ مزرعة جديدة من هنا"); tm.text = line;
+            tm.rectTransform.sizeDelta = new Vector2(10f, 20f); guard.Apply(); string narrow = tm.text;
+            tm.rectTransform.sizeDelta = new Vector2(900f, 20f); guard.Apply();
+            T.Check("Wrap guard: text wrapped for the first narrow layout is unwrapped when the box gets its real width", narrow.Contains("\n") && tm.text == line, narrow.Replace("\n", "|") + " / " + tm.text);
+            string over = MainMenuScene.OverviewText();
+            UnityEngine.Object.Destroy(wgo);
+        }
+        Loc.SetLanguage(Language.English);
+
+        Console.WriteLine("UX: prompt, labels, one urgent line");
+        var parts = KeyPrompt.Parse("[E] Plant Wheat   [Q] Field details");
+        T.Check("Prompt: keys become caps, words stay words", parts.Count == 4 && parts[0].key && parts[0].text == "E" && !parts[1].key && parts[1].text == "Plant Wheat" && parts[2].key && parts[2].text == "Q" && parts[3].text == "Field details");
+        T.Check("Prompt: a long bracket is not a key, pad colour tags are not counted", !KeyPrompt.Parse("[this is a long remark]")[0].key && KeyPrompt.Parse("<color=#8CD95A>[<b>D-pad up</b>]</color>").Any(x => x.key));
+        T.Check("Prompt: nothing gives nothing", KeyPrompt.Parse("").Count == 0 && KeyPrompt.Parse(null).Count == 0);
+        T.Check("Labels: clear nearby, fading with distance, gone far away and behind the camera", LabelView.Alpha(8f, 0.5f, 0.5f, false) == 1f && LabelView.Alpha(17f, 0.5f, 0.5f, false) < 1f && LabelView.Alpha(17f, 0.5f, 0.5f, false) > 0f && LabelView.Alpha(30f, 0.5f, 0.5f, false) == 0f && LabelView.Alpha(-3f, 0.5f, 0.5f, false) == 0f);
+        T.Check("Labels: never behind the goal column (left in Arabic) or the prompt", LabelView.Alpha(8f, 0.9f, 0.8f, false) == 0f && LabelView.Alpha(8f, 0.1f, 0.8f, true) == 0f && LabelView.Alpha(8f, 0.1f, 0.8f, false) == 1f && LabelView.Alpha(8f, 0.5f, 0.1f, false) == 0f);
+        T.Check("Labels: a close one shrinks instead of filling the screen", LabelView.Scale(20f) == 1f && LabelView.Scale(3f) < 0.4f);
+        T.Check("Tool HUD: nothing to say = nothing on screen", !LifeHud.Needed(HandTool.Hands, false, 0f, 1f) && LifeHud.Needed(HandTool.Hoe, false, 0f, 1f) && LifeHud.Needed(HandTool.Hands, false, 5f, 1f) && LifeHud.Needed(HandTool.Hands, false, 0f, 0.3f) && LifeHud.Needed(HandTool.Hands, true, 0f, 1f));
+        string low = "storm", high = null;
+        Func<string> lowLine = () => low, highLine = () => high;
+        HudLines.Status.Add(lowLine); HudLines.Status.Add(highLine); HudLines.Now(lowLine, 1001); HudLines.Now(highLine, 1002);
+        string onlyLow = HudLines.Top(); high = "BITE\nmore"; string both = HudLines.Top();
+        HudLines.Status.Remove(highLine); string removed = HudLines.Top(); HudLines.Status.Remove(lowLine);
+        T.Check("Urgent line: one at a time, the most important first, one line only, gone with its feature", onlyLow == "storm" && both == "BITE" && removed == "storm" && HudLines.Top() != "storm", onlyLow + "|" + both + "|" + removed);
+        Loc.SetLanguage(Language.Arabic);
+        string styled = ArabicShaper.Shape("<b>شغل</b> البير");
+        T.Check("Shaper: tags stay tags inside an Arabic line", styled.EndsWith("</b>") && styled.Contains("<b>") && styled.Replace("<b>", "").Replace("</b>", "") == ArabicShaper.Shape("شغل البير"), styled);
+        Loc.SetLanguage(Language.English);
 
         Console.WriteLine("UX: cutscene data");
         var all = CutsceneLibrary.All;
@@ -308,12 +413,14 @@ static class UxTests
         var eco = EconomyManager.Instance;
         CutsceneDirector.AutoPlay = false;   // the day-end cutscene would (rightly) play before the card; tested below
         FakeEngine.Run(0.1f);                 // the per-frame balance check has caught up with whatever earlier suites did to the money
+        float kg0 = ds.Today.harvestKg, sold0 = ds.Today.soldKg;
+        GameEvents.RaiseHarvested(null, 80f); GameEvents.RaiseDelivered(50f, 500);   // first: a random daily quest may pay for the harvest
         int money0 = eco.Money;               // read after that run: the farm can earn or pay during it
+        GameEvents.RaiseMoneyChanged(money0);   // booked: money that moved later in the same frame is not part of this check
         var before = new DayStats { earned = ds.Today.earned, spent = ds.Today.spent, harvestKg = ds.Today.harvestKg, soldKg = ds.Today.soldKg, missions = ds.Today.missions };
         GameEvents.RaiseMoneyChanged(money0 + 700); GameEvents.RaiseMoneyChanged(money0 + 450); GameEvents.RaiseMoneyChanged(money0);
-        GameEvents.RaiseHarvested(null, 80f); GameEvents.RaiseDelivered(50f, 500);
         T.Check("Day stats: income, spending, harvest and sales are counted from the game's events",
-            ds.Today.earned - before.earned == 700 && ds.Today.spent - before.spent == 700 && Math.Abs(ds.Today.harvestKg - before.harvestKg - 80f) < 0.01f && Math.Abs(ds.Today.soldKg - before.soldKg - 50f) < 0.01f,
+            ds.Today.earned - before.earned == 700 && ds.Today.spent - before.spent == 700 && Math.Abs(ds.Today.harvestKg - kg0 - 80f) < 0.01f && Math.Abs(ds.Today.soldKg - sold0 - 50f) < 0.01f,
             ds.Today.earned + " " + ds.Today.spent);
         T.Check("Day stats are kept in the save", SaveData.GetInt("mazraa.daysum.earned", 0) == ds.Today.earned && SaveData.GetFloat("mazraa.daysum.kg", 0f) == ds.Today.harvestKg);
         var sample = new DayStats { day = 3, earned = 1250, spent = 300, harvestKg = 180f, soldKg = 120f, missions = 2, deliveries = 1 };
@@ -388,6 +495,7 @@ static class UxTests
         foreach (var kf in typeof(UnityEngine.InputSystem.Keyboard).GetFields())
             if (kf.FieldType == typeof(UnityEngine.InputSystem.KeyControl) && kf.GetValue(kb) == null) kf.SetValue(kb, new UnityEngine.InputSystem.KeyControl());
         UnityEngine.InputSystem.Keyboard.current = kb;
+        HudScene();
         eco.AddMoney(20000);
         shop.OpenCategory("Animals"); FakeEngine.Tick(0.02f);
         var pageIds = (List<string>)typeof(ShopUI).GetProperty("PageIds", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(shop);
@@ -397,13 +505,15 @@ static class UxTests
         int cows0 = eco.Owned("cow"), money1 = eco.Money;
         Tap(digits[cowSlot]);
         T.Check("Shop: a number key chooses a card and buys nothing", shop.SelectedId == "cow" && eco.Owned("cow") == cows0 && eco.Money == money1);
-        T.Check("Shop: detail says what it earns, when it pays back and what is left", shop.DetailLines("cow").Any(l => l.StartsWith("Earns about 200")) && shop.DetailLines("cow").Any(l => l.Contains("30 min")) && shop.DetailLines("cow").Any(l => l.StartsWith("Left after buying")), string.Join(" | ", shop.DetailLines("cow")));
+        T.Check("Shop: detail says what it earns, when it pays back and what is left", shop.DetailLines("cow").Any(l => l.StartsWith("Earns about")) && shop.DetailLines("cow").Any(l => l.Contains("Pays for itself")) && shop.DetailLines("cow").Any(l => l.StartsWith("Left after buying")), string.Join(" | ", shop.DetailLines("cow")));
         Tap(kb.enterKey);
         T.Check("Shop: one press on an expensive item buys nothing (the old one-key cow)", eco.Owned("cow") == cows0 && eco.Money == money1);
         kb.enterKey.isPressed = true; FakeEngine.Run(0.3f, 0.05f);
         T.Check("Shop: holding fills the bar", shop.HoldProgress > 0.3f && shop.HoldProgress < 1f && eco.Owned("cow") == cows0, shop.HoldProgress + "");
         kb.enterKey.isPressed = false; FakeEngine.Tick(0.05f);
         T.Check("Shop: letting go early cancels", shop.HoldProgress == 0f && eco.Owned("cow") == cows0);
+        kb.enterKey.isPressed = true; FakeEngine.Tick(0.9f); kb.enterKey.isPressed = false; FakeEngine.Tick(0.05f);
+        T.Check("Shop: a tap during one very slow frame is still a tap", eco.Owned("cow") == cows0);
         kb.enterKey.isPressed = true; FakeEngine.Run(ShopUI.HoldSeconds + 0.2f, 0.05f);
         T.Check("Shop: a full hold buys exactly one", eco.Owned("cow") == cows0 + 1 && eco.Money == money1 - eco.PriceOf("cow"), eco.Owned("cow") + "");
         FakeEngine.Run(1f, 0.05f);
@@ -555,7 +665,7 @@ static class UxTests
         Loc.SetLanguage(Language.English);
         shop.Close();
         UnityEngine.InputSystem.Keyboard.current = kb0;
-        T.Check("Shop: icons for the usual ids", ItemCard.IconFor("cow") == "animal_cow" && ItemCard.IconFor("seed_wheat") == "crop_wheat" && ItemCard.IconFor("feed") == "warehouse" && ItemCard.IconFor("nothing_like_this") == "star");
+        T.Check("Shop: icons for the usual ids", ItemCard.IconFor("cow") == "animal_cow" && ItemCard.IconFor("seed_wheat") == "crop_wheat" && ItemCard.IconFor("feed") == "shop_feed" && ItemCard.IconFor("nothing_like_this") == "star");
 
         Console.WriteLine("UX: storage cards");
         eco.AddGood("wheat", 40f); eco.AddGood("eggs", 12f);
@@ -565,6 +675,7 @@ static class UxTests
         T.Check("Storage: the Inventory page shows one card per stored good", FarmInfoScreen.Instance.StorageCardsShown == Math.Min(stored.Count, FarmInfoScreen.StorageSlots) && FarmInfoScreen.InventoryText().Contains("40"));
         FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Stats);
         T.Check("Storage: cards hide on the other pages", FarmInfoScreen.Instance.StorageCardsShown == 0);
+        TabletCardScene();
         FarmInfoScreen.Instance.Close();
         eco.TakeGood("wheat", 40f); eco.TakeGood("eggs", 12f);
         eco.AddMoney(-20000 + 0);

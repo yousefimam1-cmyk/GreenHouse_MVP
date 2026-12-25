@@ -3,7 +3,7 @@ using UnityEngine;
 public enum ZoneKind { LoadingBay, Market }
 
 /// <summary>
-/// A glowing pad. The loading bay fills the truck from farm storage; the market sells the cargo.
+/// A glowing pad. The loading bay fills the vehicle you drive from farm storage; the market sells the cargo.
 /// Uses a distance check (no physics trigger needed).
 /// </summary>
 public class DeliveryZone : MonoBehaviour
@@ -25,8 +25,8 @@ public class DeliveryZone : MonoBehaviour
         var eco = EconomyManager.Instance;
         if (eco == null) return;
         if (kind == ZoneKind.LoadingBay) RefuelIfParked(eco);
-        var truck = FarmTruck.Instance;
-        if (truck == null) return;
+        var truck = Vehicle.Current;            // whatever you drive that has room
+        if (truck == null || !truck.CanCarry) { warned = false; return; }
         Vector3 d = truck.transform.position - transform.position; d.y = 0f;
         bool inside = d.magnitude < radius;
         cooldown -= Time.deltaTime;
@@ -36,7 +36,7 @@ public class DeliveryZone : MonoBehaviour
             cooldown = 1.5f;
             if (kind == ZoneKind.LoadingBay)
             {
-                float room = eco.TruckCapacity - truck.CargoWeight;
+                float room = truck.CargoCapacity - truck.CargoWeight;
                 float moved = room > 0.01f ? eco.LoadInto(truck.Cargo, room) : 0f;
                 if (moved > 0.01f)
                 {
@@ -62,7 +62,8 @@ public class DeliveryZone : MonoBehaviour
         if (!inside) warned = false;
     }
 
-    public const int FuelPricePerLitre = 3;
+    /// <summary>Pump price of a litre of diesel on this map.</summary>
+    public static float FuelPricePerLitre => Prices.Of("fuel", 1.79f);
     private float refuelTimer;
 
     // Any vehicle parked (stopped) on the loading bay is refuelled, paid per litre.
@@ -75,11 +76,11 @@ public class DeliveryZone : MonoBehaviour
         refuelTimer += Time.deltaTime;
         if (refuelTimer < 1.2f) return;
         refuelTimer = 0f;
-        int affordable = eco.Money / FuelPricePerLitre;
+        float affordable = eco.Money / FuelPricePerLitre;
         float added = v.Refuel(Mathf.Min(affordable, v.fuelCapacity));
         if (added > 0.5f)
         {
-            int cost = Mathf.CeilToInt(added) * FuelPricePerLitre;
+            int cost = Mathf.CeilToInt(added * FuelPricePerLitre);
             using (Ledger.As(Ledger.Fuel)) eco.AddMoney(-cost);
             Alert(Loc.T("Refuelled {0} L for {1} SAR", added.ToString("F0"), cost.ToString("N0")));
         }

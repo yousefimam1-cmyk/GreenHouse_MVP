@@ -64,10 +64,9 @@ public class TutorialOverlay : MonoBehaviour
     private void Start()
     {
         canvas = MenuKit.Canvas("Tutorial UI", transform, 45);
-        panel = MenuKit.Panel("Tutorial", canvas.transform, 520);
-        panel.GetComponent<Image>().color = UiTheme.GlassStrong;
+        panel = MenuKit.Panel("Tutorial", canvas.transform, GameHUD.ColumnWidth);
         panel.GetComponent<Image>().raycastTarget = false;
-        text = MenuKit.Text(panel, 22, Color.white);
+        text = MenuKit.Text(panel, UiTheme.Small, UiTheme.Text);
         canvas.gameObject.SetActive(false);
     }
 
@@ -76,6 +75,7 @@ public class TutorialOverlay : MonoBehaviour
     {
         if (ControlsTutorial.Instance != null && ControlsTutorial.Instance.Running) ControlsTutorial.Instance.Stop();
         Running = true;
+        GameHUD.StepCard = panel;
         GoTo(0);
         if (canvas != null) canvas.gameObject.SetActive(true);
     }
@@ -159,7 +159,7 @@ public class TutorialOverlay : MonoBehaviour
             sb.Append("\n<b>").Append(Loc.Display(MissionManager.Title(m))).Append("</b>");
             sb.Append("\n<size=90%>").Append(Loc.Display(MissionManager.Desc(m))).Append("</size>");
         }
-        sb.Append("\n\n").Append(Glyphs.Apply(UiText.T(Hints[Step])));
+        sb.Append("\n\n").Append(UiKit.Keycaps(Glyphs.Apply(UiText.T(Hints[Step]))));
         if (StepDone) sb.Append("\n<color=#8CD95A><b>").Append(UiText.T("Done!")).Append("</b></color>");
         return sb.ToString();
     }
@@ -169,8 +169,8 @@ public class TutorialOverlay : MonoBehaviour
         if (text == null || !Running) return;
         bool rtl = Loc.IsArabic;
         float x = rtl ? 0f : 1f;
-        panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(x, 0.62f);
-        panel.anchoredPosition = new Vector2(rtl ? 24f : -24f, 0f);
+        panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(x, 1f);
+        panel.anchoredPosition = new Vector2(rtl ? GameHUD.Edge : -GameHUD.Edge, panel.anchoredPosition.y);
         Loc.ApplyFont(text);
         text.alignment = rtl ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
         text.text = BodyText();

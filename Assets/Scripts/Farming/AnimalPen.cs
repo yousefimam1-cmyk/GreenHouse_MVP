@@ -21,6 +21,56 @@ public class AnimalPen : MonoBehaviour
     public float Health { get; private set; }       // 0..1
     private float hungryTime, thirstyTime;
 
+    // ------------------------------------------------------------------ the herd: who goes where (HerdSim, pen space)
+    /// <summary>Herd logic of the pen: fence, barn, troughs, feeding places and everyone in it.</summary>
+    public HerdSim Herd { get { if (herd == null) BuildHerd(); return herd; } }
+    private HerdSim herd;
+    private float farOwed; private Vector3 playerLast; private bool playerSeen;
+    /// <summary>The player walks around with hay: animals come closer.</summary>
+    public bool PlayerHasFeed { get; private set; }
+
+    private void BuildHerd()
+    {
+        herd = new HerdSim(17) { Half = new Vector2(size.x * 0.5f, size.y * 0.5f), RestPlace = new Vector3(-2f, 0f, 1.6f), RestRadius = 3.6f };
+        float hx = size.x * 0.5f, hz = size.y * 0.5f;
+        herd.Blocks.Add(new Vector4(hx - 6.5f, -hz, hx, -hz + 5.8f));                     // barn
+        herd.Blocks.Add(new Vector4(-1.5f, -hz + 0.85f, 1.5f, -hz + 1.55f));               // hay trough
+        herd.Blocks.Add(new Vector4(-hx + 1.1f, -1.2f, -hx + 1.9f, 1.2f));                 // water trough
+        foreach (float x in new[] { -1.05f, 0f, 1.05f }) herd.Spots.Add(new HerdSpot { pos = new Vector3(x, 0f, -hz + 1.45f), heading = 180f, height = 0.52f });
+        foreach (float z in new[] { -0.95f, 0f, 0.95f }) herd.Spots.Add(new HerdSpot { pos = new Vector3(-hx + 1.8f, 0f, z), heading = -90f, height = 0.56f, water = true });
+    }
+
+    public HerdAgent Join(FarmAnimal a)
+    {
+        var sp = AnimalSpecies.Get(a.animalId) ?? AnimalSpecies.Get("sheep");
+        Vector3 p = transform.InverseTransformPoint(a.transform.position); p.y = 0f;
+        return Herd.Add(sp, ++joined, p);
+    }
+    private int joined;
+    public void Leave(FarmAnimal a) { if (herd != null && a != null) herd.Remove(a.Agent); }
+
+    private void RunHerd(float dt)
+    {
+        if (animals.Count == 0 || dt <= 0f) return;
+        var h = Herd; var clock = WorldClock.Instance;
+        h.HasFeed = HasFeed; h.HasWater = WaterLevel > 0.05f;
+        if (clock != null) { h.Hour = (6f + clock.DayProgress * 24f) % 24f; h.DaySeconds = clock.secondsPerDay; h.Heat = Husbandry.HeatLoad(clock.Season, clock.Weather); }
+        h.Threats.Clear();
+        var veh = Vehicle.Current; var p = veh != null ? veh.transform : CozyFx.Player;
+        float dist = 1e6f;
+        if (p != null)
+        {
+            Vector3 at = transform.InverseTransformPoint(p.position); at.y = 0f; dist = at.magnitude;
+            Vector3 v = playerSeen ? (at - playerLast) / dt : Vector3.zero; if (v.magnitude > 40f) v = Vector3.zero;
+            playerLast = at; playerSeen = true;
+            var life = PlayerLife.Instance; PlayerHasFeed = veh == null && life != null && life.Carried != null && life.Carried.kind == "hay_bale";
+            if (dist < 45f && !(veh == null && AnimalRide.Riding)) h.Threats.Add(new HerdThreat { pos = at, velocity = v, vehicle = veh != null, feedInHand = PlayerHasFeed, size = veh != null ? 2f : 0.3f });
+        }
+        // nobody near: the same life in coarser steps
+        if (dist > 90f) { farOwed += dt; if (farOwed < 0.2f) return; dt = farOwed; farOwed = 0f; }
+        while (dt > 0f) { float s = Mathf.Min(dt, 0.1f); h.Step(s); dt -= s; }
+    }
+
     public bool HasFeed => EconomyManager.Instance != null && EconomyManager.Instance.Feed > 0.01f;
     public IReadOnlyDictionary<string, float> Waiting => waiting;
     public IReadOnlyList<FarmAnimal> Animals => animals;
@@ -43,6 +93,7 @@ public class AnimalPen : MonoBehaviour
         GameEvents.UpgradeBought += OnBought;
         GameEvents.PurchaseUndone += OnUndone;
         WorldClock.DayStarted += OnNewDay;
+        WorldClock.TimeSkipped += OnTimeSkipped;
         InvokeRepeating(nameof(SaveState), 5f, 5f);
     }
 
@@ -51,6 +102,7 @@ public class AnimalPen : MonoBehaviour
         GameEvents.UpgradeBought -= OnBought;
         GameEvents.PurchaseUndone -= OnUndone;
         WorldClock.DayStarted -= OnNewDay;
+        WorldClock.TimeSkipped -= OnTimeSkipped;
     }
 
     private void OnBought(string id) => SyncAnimals();
@@ -99,28 +151,32 @@ public class AnimalPen : MonoBehaviour
         Destroy(a.gameObject);
     }
 
-    private void Update()
+    private void Update() { Step(Time.deltaTime); RunHerd(Mathf.Min(Time.deltaTime, 0.5f)); }
+
+    private void OnTimeSkipped(float seconds) { for (float t = 0f; t < seconds; t += 5f) Step(Mathf.Min(5f, seconds - t)); }
+
+    private void Step(float dt)
     {
         var eco = EconomyManager.Instance;
         if (eco == null || AnimalCount == 0) return;
         float day = WorldClock.Instance != null ? WorldClock.Instance.secondsPerDay : 360f;
 
         // Needs decay over roughly one in-game day.
-        WaterLevel = Mathf.Max(0f, WaterLevel - Time.deltaTime / day * (0.6f + AnimalCount * 0.05f) * FarmModifiers.PenWaterUse);
-        if (WorldClock.Instance != null && WorldClock.Instance.Weather == Weather.Rain) WaterLevel = Mathf.Min(1f, WaterLevel + Time.deltaTime / day);
-        Cleanliness = Mathf.Max(0f, Cleanliness - Time.deltaTime / day * (0.3f + AnimalCount * 0.04f));
-        hungryTime = HasFeed ? 0f : hungryTime + Time.deltaTime;
-        thirstyTime = WaterLevel > 0.02f ? 0f : thirstyTime + Time.deltaTime;
+        WaterLevel = Mathf.Max(0f, WaterLevel - dt / day * (0.6f + AnimalCount * 0.05f) * FarmModifiers.PenWaterUse);
+        if (WorldClock.Instance != null && WorldClock.Instance.Weather == Weather.Rain) WaterLevel = Mathf.Min(1f, WaterLevel + dt / day);
+        Cleanliness = Mathf.Max(0f, Cleanliness - dt / day * (0.3f + AnimalCount * 0.04f));
+        hungryTime = HasFeed ? 0f : hungryTime + dt;
+        thirstyTime = WaterLevel > 0.02f ? 0f : thirstyTime + dt;
         bool neglected = hungryTime > day * 0.5f || thirstyTime > day * 0.5f || Cleanliness < 0.1f;
-        Health = Mathf.Clamp01(Health + Time.deltaTime / day * (neglected ? -0.8f : 0.5f));
+        Health = Mathf.Clamp01(Health + dt / day * (neglected ? -0.8f : 0.5f));
 
         foreach (var def in eco.Data.animals)
         {
             int count = eco.Owned(def.id);
             if (count == 0) continue;
             float herd = HerdManager.Instance != null ? HerdManager.Instance.ProductionFactor(def.id) : 1f;
-            float t = (timers.TryGetValue(def.id, out var v) ? v : 0f) + Time.deltaTime * Productivity * herd;
-            if (t >= def.interval)
+            float t = (timers.TryGetValue(def.id, out var v) ? v : 0f) + dt * Productivity * herd;
+            if (t >= def.interval * WorldClock.DayScale)
             {
                 t = 0f;
                 if (eco.ConsumeFeed(def.feedPerCycle * count))

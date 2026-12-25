@@ -62,7 +62,16 @@ public class AtmosphereLook : MonoBehaviour
         GameEvents.RegionChanged += OnRegion;
         GameSettings.Changed += ApplyPreset;
         ApplyPreset();
-        Invoke(nameof(DressTerrain), 0.5f);
+        DressTerrain();   // at once: the scene terrain's own material is not an HDRP one (pink at the title)
+        StartCoroutine(DressLater());
+    }
+
+    /// <summary>Again after the world is built, in real time (the title screen pauses game time, so Invoke never fired there).</summary>
+    private System.Collections.IEnumerator DressLater()
+    {
+        yield return new WaitForSecondsRealtime(0.5f); DressTerrain();
+        yield return new WaitForSecondsRealtime(1.5f); FarmLook.Dress();
+        yield return new WaitForSecondsRealtime(6f); FarmLook.Dress();   // things built late
     }
 
     private void OnDestroy()
@@ -111,6 +120,9 @@ public class AtmosphereLook : MonoBehaviour
     // ------------------------------------------------------------------ sky
     private void InstallSky()
     {
+        // HDRP draws and lights from its own sky (HdrpLook). A legacy skybox here only feeds Unity's built-in ambient probe,
+        // which then overwrote HDRP's (hundreds instead of 0.07: white frames in the middle of play).
+        if (Rp.IsHdrp) return;
         var src = Resources.Load<Material>(SkyMaterial);
         if (src == null || src.shader == null || !src.shader.isSupported) return;
         originalSky = RenderSettings.skybox;
@@ -176,6 +188,7 @@ public class AtmosphereLook : MonoBehaviour
     /// <summary>Ultra: swap the procedural sky for the HDRI photo sky (real clouds); other presets keep the procedural one.</summary>
     private void SetHdriSky(bool on)
     {
+        if (Rp.IsHdrp) return;   // legacy skybox swap: not on HDRP
         if (on == HdriActive) return;
         if (on)
         {
@@ -267,7 +280,10 @@ public class AtmosphereLook : MonoBehaviour
         int p = GraphicsEnhancer.Preset;
         float every = p >= 2 ? 4f : p == 1 ? 20f : -1f;
         envTimer -= dt;
-        if (SkyInstalled && every > 0f && envTimer <= 0f)
+        // HDRP makes the ambient light from its own sky (HdrpLook, dynamic). The old re-bake wrote the legacy skybox's ambient
+        // probe over it (about 2500 times brighter); HDRP only writes its probe again when its sky changes, so after a scene
+        // reload (a new AtmosphereLook = a first re-bake, an unchanged sky) the picture stayed white. Never re-bake on HDRP.
+        if (SkyInstalled && every > 0f && envTimer <= 0f && !Rp.IsHdrp)
         {
             Quaternion sr = sun != null ? sun.transform.rotation : Quaternion.identity;
             if (EnvironmentUpdates == 0 || Quaternion.Angle(sr, lastSunRot) > 1.5f)

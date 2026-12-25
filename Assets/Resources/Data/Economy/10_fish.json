@@ -61,7 +61,7 @@
       "nameAr": "تمور معبأة",
       "unitEn": "kg",
       "unitAr": "كجم",
-      "price": 60,
+      "price": 48,
       "weight": 1
     },
     {
@@ -97,7 +97,7 @@
       "nameAr": "عصير",
       "unitEn": "L",
       "unitAr": "لتر",
-      "price": 20,
+      "price": 16,
       "weight": 1
     },
     {
@@ -154,9 +154,10 @@
       "price": 18000,
       "product": "camel_milk",
       "amount": 6,
-      "interval": 150,
+      "interval": 300,
       "feedPerCycle": 2,
-      "max": 2
+      "max": 2,
+      "regions": ["najd"]
     },
     {
       "id": "goat",
@@ -165,7 +166,7 @@
       "price": 1800,
       "product": "goat_milk",
       "amount": 2,
-      "interval": 70,
+      "interval": 280,
       "feedPerCycle": 0.4,
       "max": 6
     }

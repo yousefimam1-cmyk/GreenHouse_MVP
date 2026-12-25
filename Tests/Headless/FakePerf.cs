@@ -17,14 +17,14 @@ namespace Unity.Profiling
 
 namespace UnityEngine
 {
-    public struct FrameTiming { public double cpuFrameTime, gpuFrameTime; }
+    public struct FrameTiming { public double cpuFrameTime, cpuMainThreadFrameTime, gpuFrameTime; }
     public static class FrameTimingManager
     {
         public static double FakeGpuMs;   // 0 = not reported
         public static void CaptureFrameTimings() { }
         public static uint GetLatestTimings(uint n, FrameTiming[] into) { if (FakeGpuMs <= 0 || into == null || into.Length == 0) return 0; into[0].gpuFrameTime = FakeGpuMs; return 1; }
     }
-    public static class SystemInfo { public static string graphicsDeviceName => "Fake GPU"; public static int systemMemorySize => 16384; }
+    public static class SystemInfo { public static Rendering.GraphicsDeviceType graphicsDeviceType = Rendering.GraphicsDeviceType.Null; public static string graphicsDeviceName = "Fake GPU", processorType = "Fake CPU"; public static int systemMemorySize = 16384, graphicsMemorySize = 8192, processorCount = 8; public static float batteryLevel = -1f; public static BatteryStatus batteryStatus = BatteryStatus.Unknown; }
     public class ShaderVariantCollection : Object
     {
         public int variantCount = 20, warmedUpVariantCount;

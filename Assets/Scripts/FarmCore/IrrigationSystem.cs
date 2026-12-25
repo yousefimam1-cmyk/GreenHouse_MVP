@@ -75,7 +75,7 @@ public class IrrigationSystem : MonoBehaviour
         var ed = EventDirector.Instance;
         if (ed != null && ed.Running && ed.Active != null && ed.Active.type == "canal") return true;
         var reg = Regions.Current;
-        int every = reg != null && reg.canalEvery > 0 ? reg.canalEvery : 4;
+        int every = reg != null && reg.canalEvery > 0 ? EventDirector.CanalEvery(reg) : 4;
         int day = WorldClock.Instance != null ? WorldClock.Instance.Day : 1;
         return day % every == 0;
     }
@@ -120,6 +120,7 @@ public class IrrigationSystem : MonoBehaviour
     private void Charge(float sar)
     {
         if (sar <= 0f) return;
+        sar *= Prices.LandScale;   // the water of the real land the field stands for
         CostToday += sar;
         unpaid += sar;
         if (unpaid < 1f || EconomyManager.Instance == null || NetSession.IsClient) return;

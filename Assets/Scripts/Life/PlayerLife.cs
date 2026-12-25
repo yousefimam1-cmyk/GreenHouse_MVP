@@ -97,10 +97,10 @@ public class PlayerLife : MonoBehaviour
             if (Hud != null) Hud.SetVisible(false);
             return;
         }
-        bool uiBlocked = (UIManager.Instance != null && UIManager.Instance.IsUIOpened) || Time.timeScale == 0f || NetSession.Typing;
+        bool uiBlocked = (UIManager.Instance != null && UIManager.Instance.IsUIOpened) || Time.timeScale == 0f || NetSession.Typing || BuildMode.IsOpen;
         if (!uiBlocked)
         {
-            if (GameInput.Pressed(GameAction.Crouch)) SetCrouch(!IsCrouching);
+            if (GameInput.Pressed(GameAction.Crouch) && !AnimalRide.Riding) SetCrouch(!IsCrouching);
             if (GameInput.Pressed(GameAction.Carry)) Say(ToggleCarry());
             if (GameInput.Pressed(GameAction.ToolNext)) CycleTool(1);
             if (GameInput.Pressed(GameAction.ToolPrev)) CycleTool(-1);
@@ -136,14 +136,17 @@ public class PlayerLife : MonoBehaviour
         bool jump = inputs != null && inputs.jump;
         lastJump = jump;
         float day = WorldClock.Instance != null ? WorldClock.Instance.secondsPerDay : 360f;
-        Model.Tick(dt, moving, wantSprint && canSprint, IsCrouching, HeatNow(), CarryKg, dt / Mathf.Max(1f, day));
+        if (!GameSettings.BodyNeeds) Model.Reset();   // Settings > Game: no thirst
+        else Model.Tick(dt, moving, wantSprint && canSprint, IsCrouching, HeatNow() * BuildComfort.ThirstFactor, CarryKg, dt / Mathf.Max(1f, day));
         canSprint = MoveRules.CanSprint(CarryKg, IsCrouching);
+        canSprint &= WeatherFX.CanRun;
         if (!canSprint && inputs != null && inputs.sprint) inputs.sprint = false;
         SprintAllowed = canSprint;
-        SpeedFactor = MoveRules.SpeedFactor(CarryKg, IsCrouching);
+        SpeedFactor = MoveRules.SpeedFactor(CarryKg, IsCrouching) * PlayerNeeds.SpeedMul * BuildComfort.RestedSpeed * WeatherFX.WalkFactor;   // food, and a night in a comfortable home, dust storm
         AccelerationFactor = MoveRules.Acceleration(CarryKg);
         Crouching = IsCrouching;
         JumpAllowed = !IsCrouching && CarryKg < MoveRules.NoSprintKg;
+        if (AnimalRide.Riding) { SpeedFactor = AnimalRide.SpeedFactor; SprintAllowed = true; AccelerationFactor = 0.45f; Crouching = true; JumpAllowed = false; }   // "crouching" with a negative drop = up in the saddle
     }
 
     public void SetCrouch(bool on) { IsCrouching = on; Crouching = on; }
@@ -197,6 +200,7 @@ public class PlayerLife : MonoBehaviour
     {
         foreach (var w in FindObjectsByType<WellController>(FindObjectsSortMode.None))
             if (w.IsRunning && Flat(w.transform.position - Pos) < 4f) return "well";
+        if (player != null && Buildings.StationNear("well", Pos, 3.5f)) return "well";   // a well the player built
         var pen = AnimalPen.Instance;
         if (pen != null && pen.WaterLevel > 0.05f)
             foreach (var t in pen.GetComponentsInChildren<PenTask>())
@@ -222,14 +226,14 @@ public class PlayerLife : MonoBehaviour
                 var ctx = FarmFields.Instance.HandTool(FieldTool.Hoe, at);
                 if (ctx.cells <= 0) return Loc.T("Nothing to hoe here - stand on an untilled field");
                
-                return Loc.T("Field plowed by hand");
+                AmbientAudio.Tool("dig"); return Loc.T("Field plowed by hand");
             }
             case HandTool.WateringCan:
             {
                 if (WaterSourceNear() == "well" || (WaterSourceNear() == "trough" && CanWater < 1f))
                 {
                     CanWater = 1f; Save();
-                    return Loc.T("Watering can filled");
+                    AmbientAudio.Tool("pour"); return Loc.T("Watering can filled");
                 }
                 if (CanWater < 0.24f) return Loc.T("The watering can is empty - fill it at the well");
                 Vector3 at;
@@ -241,7 +245,7 @@ public class PlayerLife : MonoBehaviour
                     if (ctx.cells > 0)
                     {
                         CanWater -= 0.25f; Save();
-                        return Loc.T("Field watered by hand");
+                        AmbientAudio.Tool("pour"); return Loc.T("Field watered by hand");
                     }
                 }
                 if (inPen)
@@ -249,7 +253,7 @@ public class PlayerLife : MonoBehaviour
                     pen.AddWater(0.2f);
                     if (HerdManager.Instance != null) HerdManager.Instance.WaterAll();
                     CanWater -= 0.25f; Save();
-                    return Loc.T("Poured water into the trough");
+                    AmbientAudio.Tool("pour"); return Loc.T("Poured water into the trough");
                 }
                 return Loc.T("Nothing to water here");
             }
@@ -261,18 +265,18 @@ public class PlayerLife : MonoBehaviour
                 var eco = EconomyManager.Instance;
                 if (eco != null && eco.Good("manure") != null) eco.AddGood("manure", 2f);
                
-                return Loc.T("Mucked out part of the pen");
+                AmbientAudio.Tool("dig"); return Loc.T("Mucked out part of the pen");
             }
             case HandTool.Brush:
             {
                 var body = NearestAnimal();
                 if (body == null || HerdManager.Instance == null) return Loc.T("No animal close enough");
                
-                return HerdManager.Instance.Groom(body.uid);
+                AmbientAudio.Tool("brush"); return HerdManager.Instance.Groom(body.uid);
             }
             default:
             {
-                if (WaterSourceNear() != null) { Model.Drink(); Save(); return Loc.T("You drink cool water"); }
+                if (WaterSourceNear() != null) { Model.Drink(); Save(); if (CraftPage.WaterNear) CraftPage.DoWater(); return Loc.T("You drink cool water"); }
                 return Loc.T("Nothing to do here - pick a tool with [,] [.]");
             }
         }
@@ -297,6 +301,7 @@ public class PlayerLife : MonoBehaviour
     /// <summary>Pick up the nearest object, or put down the one in hand.</summary>
     public string ToggleCarry()
     {
+        if (AnimalRide.Riding) return "";
         if (player == null && !FindPlayer()) return "";
         if (Carried != null) return PutDown();
         Carriable best = null; float bd = ReachMeters;

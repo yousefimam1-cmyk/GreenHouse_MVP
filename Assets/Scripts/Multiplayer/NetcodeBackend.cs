@@ -13,8 +13,8 @@ using UnityEngine;
 /// Only compiled when MAZRAA_NETCODE is defined (Project Settings > Player > Scripting Define Symbols; on for Windows).
 ///
 /// Kept deliberately small: no NetworkObject prefabs, no NetworkBehaviours, no scene management. The NetworkManager
-/// is created in code and everything travels as one named message ("mazraa") whose payload is a string built by
-/// NetProtocol. This avoids prefab hash registration, which needs the Unity editor, and keeps all game logic in
+/// is created in code and everything travels as one named message ("mazraa") whose payload is a NetProtocol
+/// string packed by NetWire (UTF-8, deflated: identical on PC and Android). This avoids prefab hash registration, which needs the Unity editor, and keeps all game logic in
 /// files that compile and are tested without Netcode.
 ///
 /// Two ways to connect: LAN / direct IP (StartHost / StartClient with a port) and the internet through a Unity Relay
@@ -192,9 +192,12 @@ public class NetcodeBackend : INetBackend
 
     private void OnNamedMessage(ulong senderClientId, FastBufferReader reader)
     {
-        string msg;
-        reader.ReadValueSafe(out msg);
-        if (Received != null) Received(senderClientId, msg);
+        int left = reader.Length - reader.Position;
+        if (left < 5) return;
+        var data = new byte[left];
+        reader.ReadBytesSafe(ref data, left);
+        string msg = NetWire.Unpack(data);
+        if (msg != null && Received != null) Received(senderClientId, msg);
     }
 
     private void OnClientConnected(ulong clientId)
@@ -227,6 +230,7 @@ public class NetcodeBackend : INetBackend
     {
         if (nm == null || !nm.IsListening) return;
         if (nm.IsServer) { if (Received != null) Received(nm.LocalClientId, msg); return; }
+        if (!nm.IsConnectedClient) return;   // still connecting (coming back after a drop)
         Send(NetworkManager.ServerClientId, msg, reliable);
     }
 
@@ -245,11 +249,13 @@ public class NetcodeBackend : INetBackend
     private void Send(ulong clientId, string msg, bool reliable)
     {
         if (nm.CustomMessagingManager == null || msg == null) return;
+        byte[] data = NetWire.Pack(msg);
+        if (!reliable && data.Length > NetWire.MaxUnreliable) reliable = true;   // would not fit one packet
         var delivery = reliable ? NetworkDelivery.ReliableFragmentedSequenced : NetworkDelivery.UnreliableSequenced;
-        var writer = new FastBufferWriter(FastBufferWriter.GetWriteSize(msg) + 8, Allocator.Temp);
+        var writer = new FastBufferWriter(data.Length, Allocator.Temp);
         try
         {
-            writer.WriteValueSafe(msg);
+            writer.WriteBytesSafe(data);
             nm.CustomMessagingManager.SendNamedMessage(Channel, clientId, writer, delivery);
         }
         finally { writer.Dispose(); }

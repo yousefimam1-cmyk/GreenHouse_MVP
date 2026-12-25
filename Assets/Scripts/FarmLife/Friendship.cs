@@ -238,7 +238,7 @@ public class Friendship : MonoBehaviour
         if (v == null) return "";
         if (v.old) return Villagers.Instance != null ? Villagers.Instance.Talk(id) : "";
         var e = Entry(id);
-        if (Npcs.TryGetValue(id, out var go) && go != null) { var a = go.GetComponent<Actor>(); if (a != null) a.React("emote-yes", 1.2f); }
+        if (Npcs.TryGetValue(id, out var go) && go != null) { var a = go.GetComponent<Actor>(); if (a != null) a.React("emote-yes", 1.2f); VoiceLines.Say("greet", go); }
         string line;
         if (e.talkDay == CozyFx.Today)
         {
@@ -268,6 +268,7 @@ public class Friendship : MonoBehaviour
         var v = Def(id);
         var eco = EconomyManager.Instance;
         if (v == null || eco == null || eco.Good(good) == null) return null;
+        if (NetSession.HostOnly()) return null;
         var e = Entry(id);
         if (e.giftDay == CozyFx.Today) { CozyFx.Alert(Loc.Display(ShortName(v) + ": " + Loc.Raw("You already gave me something today, thank you!"))); return null; }
         float unit = Mathf.Min(1f, eco.Stored(good));

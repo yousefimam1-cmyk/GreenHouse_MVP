@@ -49,7 +49,29 @@ public class GreenhouseManager : MonoBehaviour
             RandomizeModules();
         else
             OptimizeAllModules();
+        // an untuned greenhouse keeps the values it started with (every load rolled new ones: a broken bed was fine after loading, or the other way round)
+        string was = SaveData.GetString(ValuesKey, "");
+        if (randomizeModules) { if (was.Length > 0) SetModules(was); else StoreModules(); }
+        // modules the player tuned stay tuned after a restart
+        foreach (ModuleType t in System.Enum.GetValues(typeof(ModuleType))) if (SaveData.GetInt(TunedKey(t), 0) == 1) SetOptimized(t);
         RefreshCurrentState();
+        CalculateCropbeds();
+    }
+
+    private string ValuesKey => "mazraa.gh." + name + ".values";
+    private void StoreModules() { SaveData.SetString(ValuesKey, CaptureModules()); SaveData.Save(); }
+
+    private string TunedKey(ModuleType t) => "mazraa.gh." + name + "." + t;
+
+    /// <summary>The player tuned something here (the first greenhouse is healthy from the start: that alone is no achievement).</summary>
+    public bool TunedByPlayer { get { foreach (ModuleType t in System.Enum.GetValues(typeof(ModuleType))) if (SaveData.GetInt(TunedKey(t), 0) == 1) return true; return false; } }
+
+    /// <summary>New farm: the greenhouse is as the scene starts it again (untuned where the story asks to tune it).</summary>
+    public void ResetForNewFarm()
+    {
+        foreach (ModuleType t in System.Enum.GetValues(typeof(ModuleType))) SaveData.DeleteKey(TunedKey(t));
+        ResetModules(randomizeModules);
+        if (randomizeModules) StoreModules();
     }
 
     /// <summary>
@@ -140,6 +162,38 @@ public class GreenhouseManager : MonoBehaviour
         CalculateCropbeds();
     }
 
+    /// <summary>Co-op: every module's values as the host has them (an untuned greenhouse starts with random ones on every machine).</summary>
+    public string CaptureModules()
+    {
+        var c = System.Globalization.CultureInfo.InvariantCulture; var list = new List<string>();
+        foreach (var type in RequiredModules)
+        {
+            var m = GetModule(type);
+            if (m != null) list.Add(string.Join(",", new[] { m.water.ToString("0.##", c), m.nutrient.ToString("0.##", c), m.energy.ToString("0.##", c), m.climate.ToString("0.##", c), m.health.ToString("0.##", c), m.yieldProjection.ToString("0.##", c) }));
+            else list.Add("");
+        }
+        return string.Join("/", list.ToArray());
+    }
+
+    public void ApplyModules(string text)
+    {
+        if (string.IsNullOrEmpty(text) || text == CaptureModules()) return;
+        SetModules(text);
+        RefreshCurrentState();
+        CalculateCropbeds();
+    }
+
+    private void SetModules(string text)
+    {
+        var p = text.Split('/'); int i = 0;
+        foreach (var type in RequiredModules)
+        {
+            var m = GetModule(type); var v = i < p.Length ? p[i].Split(',') : new string[0]; i++;
+            if (m == null || v.Length != 6) continue;
+            m.water = NetText.PF(v[0]); m.nutrient = NetText.PF(v[1]); m.energy = NetText.PF(v[2]); m.climate = NetText.PF(v[3]); m.health = NetText.PF(v[4]); m.yieldProjection = NetText.PF(v[5]);
+        }
+    }
+
     /// <summary>Simulate a failure: the module's main value drops to 0.</summary>
     public void BreakModule(ModuleType moduleType)
     {
@@ -154,6 +208,7 @@ public class GreenhouseManager : MonoBehaviour
         }
         RefreshCurrentState();
         CalculateCropbeds();
+        if (randomizeModules) StoreModules();
     }
 
     public void OptimizeModule(ModuleType moduleType, bool invokeAction = true)
@@ -161,6 +216,7 @@ public class GreenhouseManager : MonoBehaviour
         SetOptimized(moduleType);
         if (invokeAction)
         {
+            SaveData.SetInt(TunedKey(moduleType), 1); SaveData.Save();
             OnModuleOptimized?.Invoke(this, moduleType);
             GameEvents.RaiseModuleOptimized(this, moduleType);
         }

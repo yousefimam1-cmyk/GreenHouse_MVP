@@ -17,7 +17,8 @@ public static class VehicleConfig
     public enum WheelType { Standard, Wide, Road }
 
     public const string PaintKey = "mazraa.parity.paint.", WheelKey = "mazraa.parity.wheels.";
-    public const int PaintCost = 400, WheelCost = 900;
+    public static int PaintCost => Prices.Int("paint", 400);
+    public static int WheelCost => Prices.Int("wheels", 900);
 
     public static readonly string[] PaintNames = { "Factory colours", "Desert sand", "Palm green", "Night blue", "Saffron yellow", "Pearl white", "Date brown" };
     public static readonly Color[] PaintColors =
@@ -54,6 +55,7 @@ public static class VehicleConfig
     public static string Block(Vehicle v, int cost)
     {
         if (v == null) return "No vehicle";
+        if (NetSession.IsClient) return NetSession.HostOnlyText;
         if (!v.AtWorkshop) return "Park at a workshop (farm loading bay or dealership) to change the configuration";
         var eco = EconomyManager.Instance;
         if (eco != null && eco.Money < cost) return "Not enough money";
@@ -102,6 +104,7 @@ public static class VehicleConfig
     {
         if (v == null) return;
         applied.Add(v);
+        if (v.Look != null && v.Look.atlas != null) VehicleWear.Of(v).Refresh();   // our own models are painted in their texture
         int paint = Paint(v.Id);
         Transform hitch = v is Tractor t ? t.hitch : null;
         foreach (var r in v.GetComponentsInChildren<Renderer>(true))
@@ -171,7 +174,7 @@ public static class VehicleConfig
     public static bool IsPaint(Material m)
     {
         if (m == null) return false;
-        if (!string.IsNullOrEmpty(m.name) && m.name.EndsWith("(paint)")) return true;
+        if (!string.IsNullOrEmpty(m.name) && (m.name.EndsWith("(paint)") || m.name.StartsWith("VPaint"))) return true;
         return Near(m.color, VehicleVisuals.TractorRed) || Near(m.color, VehicleVisuals.MazraaGreen);
     }
 
@@ -181,7 +184,7 @@ public static class VehicleConfig
     {
         string key = src.GetHashCode() + "|" + paint;
         if (tinted.TryGetValue(key, out var m) && m != null) return m;
-        bool textured = !string.IsNullOrEmpty(src.name) && src.name.EndsWith("(paint)");
+        bool textured = !string.IsNullOrEmpty(src.name) && (src.name.EndsWith("(paint)") || src.name.StartsWith("VPaint"));
         Color c = textured ? Color.Lerp(Color.white, PaintColors[paint], 0.8f) : PaintColors[paint];
         m = new Material(src);
         m.name = (src.name ?? "") + " " + PaintNames[paint];

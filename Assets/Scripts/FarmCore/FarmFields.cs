@@ -67,6 +67,7 @@ public class FarmFields : MonoBehaviour
     private readonly Dictionary<FieldTool, float> unitM2 = new Dictionary<FieldTool, float>();
     private float hourAccum, hoursToday, saveTimer = 10f, flushTimer;
     private bool started;
+    private float siloWait;   // the silo looks for free ground after everything else stands
 
     // ------------------------------------------------------------------ lifecycle
 
@@ -86,7 +87,9 @@ public class FarmFields : MonoBehaviour
         GameEvents.UpgradeBought += OnBought;
         GameEvents.PurchaseUndone += OnUndone;
         FieldEvents.Planted += PlantingPlanner.OnPlanted;
+        FieldBales.Load(); FieldJobs.Load(); FieldLeases.Load();
         if (!HudLines.Status.Contains(hudLine)) HudLines.Status.Add(hudLine);
+        HudLines.Now(hudLine, 70);
     }
 
     private void OnDisable()
@@ -112,6 +115,7 @@ public class FarmFields : MonoBehaviour
         var spot = GameObject.Find("FieldsSpot");
         GridCenter = spot != null ? spot.transform.position : start.position + fwd * 18f;
         GridRotation = Quaternion.LookRotation(fwd);
+        if (FarmPlan.On && spot == null) { GridCenter = FarmPlan.Pos("fields", GridCenter); GridRotation = FarmPlan.Rot("fields", GridRotation); }
         float off = (FarmFieldWidth + FarmFieldGap) * 0.5f;
         CreateField(1, "Field 1", Build.OnGround(GridCenter + GridRotation * new Vector3(-off, 0f, 0f)), GridRotation, FarmFieldWidth, FarmFieldDepth, "farm");
         CreateField(2, "Field 2", Build.OnGround(GridCenter + GridRotation * new Vector3(off, 0f, 0f)), GridRotation, FarmFieldWidth, FarmFieldDepth, "farm");
@@ -134,14 +138,14 @@ public class FarmFields : MonoBehaviour
 
     public bool OnField(Vector3 p) => FieldAt(p) != null;
 
-    public float TotalHectares { get { float h = 0f; foreach (var f in Fields) h += f.Hectares; return h; } }
+    public float TotalHectares { get { float h = 0f; foreach (var f in Fields) if (!f.IsJob) h += f.Hectares; return h; } }
 
     /// <summary>Create a field (its saved cells if any, else fresh soil of the region) with its scene object.</summary>
     public FarmField CreateField(int id, string name, Vector3 center, Quaternion rot, float width, float depth, string source)
     {
         var old = Find(id);
         if (old != null) RemoveField(old, false);
-        var f = new FarmField(id, name, center, rot.eulerAngles.y, width, depth) { source = source };
+        var f = new FarmField(id, name, center, rot.eulerAngles.y, width, depth, FarmField.CellFor(width * depth)) { source = source };
         if (!f.DecodeCells(SaveData.GetString(P + "f." + id, ""))) f.ResetSoil(FcData.CurrentRegion);
         else f.DecodeMeta(SaveData.GetString(P + "m." + id, ""));
         f.SaveDirty = false;
@@ -151,6 +155,7 @@ public class FarmFields : MonoBehaviour
         view.Setup(f);
         f.View = view;
         Fields.Add(f);
+        FieldDriver.Ensure();
         return f;
     }
 
@@ -196,9 +201,11 @@ public class FarmFields : MonoBehaviour
             float dh = Time.deltaTime / spd * 24f;
             hourAccum += dh;
             if (hourAccum >= StepHours) { float h = hourAccum; hourAccum = 0f; Simulate(h); hoursToday += h; }
+            Paddies.Live(this, dh);
             flushTimer -= Time.deltaTime;
             if (flushTimer <= 0f) { flushTimer = 0.5f; FlushHarvests(false); }
             AutoUnload();
+            FieldBales.Tick(); if ((siloWait += Time.deltaTime) > 3f) GrainSilo.Ensure(); FieldJobs.Tick(this); FieldLeases.Tick(this);
         }
         saveTimer -= Time.deltaTime;
         if (saveTimer <= 0f) { saveTimer = 10f; SaveDirty(); }
@@ -211,7 +218,7 @@ public class FarmFields : MonoBehaviour
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var env = FarmEnv.Now();
         if (IrrigationSystem.Instance != null) IrrigationSystem.Instance.Step(hours, env);
-        foreach (var f in Fields) FarmSim.Step(f, hours, env, FieldPests.GrowthMultiplier(f));
+        foreach (var f in Fields) { Paddies.Step(f, Mathf.Max(0f, hours - f.gateHours), env); f.gateHours = 0f; if (!f.IsJob) FarmSim.Step(f, hours, env, FieldPests.GrowthMultiplier(f)); }   // a job waits as you found it
         SimHours += hours;
         sw.Stop();
         LastStepMs = (float)sw.Elapsed.TotalMilliseconds;
@@ -232,8 +239,9 @@ public class FarmFields : MonoBehaviour
         hourAccum = 0f;
         hoursToday = WorldClock.Instance != null ? WorldClock.Instance.DayProgress * 24f : 0f;
         var env = FarmEnv.Now();
-        foreach (var f in Fields) FarmSim.Daily(f, env);
+        foreach (var f in Fields) if (!f.IsJob) FarmSim.Daily(f, env);
         FieldPests.OnDay(this);
+        FieldJobs.OnDay(day); FieldLeases.OnDay(this, day);
         if (IrrigationSystem.Instance != null) IrrigationSystem.Instance.OnDay(day);
         SaveDirty();
     }
@@ -241,20 +249,25 @@ public class FarmFields : MonoBehaviour
     // ------------------------------------------------------------------ field work
 
     /// <summary>A fresh work context with the farm's settings and supplies.</summary>
-    public WorkContext NewContext(FieldTool tool, bool byHand)
+    public WorkContext NewContext(FieldTool tool, bool byHand) => Prepare(new WorkContext(), tool, byHand);
+
+    private Func<string, float, bool> takeSeed, takeProduct;
+    private static readonly Func<string, float, bool> free = (id, m2) => true;
+
+    /// <summary>Set up a (used) context for the next stroke: settings and supplies, results empty.</summary>
+    public WorkContext Prepare(WorkContext x, FieldTool tool, bool byHand)
     {
         var c = WorldClock.Instance;
-        return new WorkContext
-        {
-            tool = tool, byHand = byHand, machine = !byHand,
-            hot = c != null && (c.Season == Season.Summer || c.Weather == Weather.Heatwave),
-            crop = tool == FieldTool.Seeder || tool == FieldTool.HandSow ? CropToSow() : "",
-            product = tool == FieldTool.Sprayer ? SprayProduct : tool == FieldTool.Spreader ? SpreadProduct : "",
-            density = Density,
-            plowingRequired = GameSettings.PlowingRequired,
-            takeSeed = TakeSeed,
-            takeProduct = TakeProduct,
-        };
+        x.Clear();
+        x.tool = tool; x.byHand = byHand; x.machine = !byHand;
+        x.hot = c != null && (c.Season == Season.Summer || c.Weather == Weather.Heatwave);
+        x.crop = tool == FieldTool.Seeder || tool == FieldTool.HandSow ? CropToSow() : "";
+        x.product = tool == FieldTool.Sprayer ? SprayProduct : tool == FieldTool.Spreader ? SpreadProduct : "";
+        x.density = Density;
+        x.plowingRequired = GameSettings.PlowingRequired;
+        x.takeSeed = takeSeed ?? (takeSeed = TakeSeed);
+        x.takeProduct = takeProduct ?? (takeProduct = TakeProduct);
+        return x;
     }
 
     /// <summary>
@@ -266,7 +279,10 @@ public class FarmFields : MonoBehaviour
     {
         ctx = ctx ?? NewContext(tool, byHand);
         if (NetSession.IsClient) { FarmNet.ForwardWork(tool, a, b, width, byHand, tractor, ctx); return ctx; }
-        if (tool == FieldTool.Harvester && tractor)
+        var job = FieldAt(b, width);
+        if (job != null && !job.IsJob) job = null;
+        if (job != null) FieldJobs.Supply(job, ctx, free);   // the neighbour's seed, fertiliser and trailer
+        else if (tool == FieldTool.Harvester && tractor)
         {
             ctx.capacityKg = Tank.Free;
             if (Tank.kg > 0.5f && !string.IsNullOrEmpty(Tank.crop))
@@ -277,14 +293,26 @@ public class FarmFields : MonoBehaviour
                 if (i0 >= 0 && FarmSim.Ripe(f0, i0) && f0.CropId(i0) != Tank.crop) { ctx.blocked = "Unload the tank first: it holds another crop"; return ctx; }
             }
         }
-        foreach (var f in Fields.ToArray())
+        for (int n = 0; n < Fields.Count; n++)   // work never adds or removes a field, so no copy of the list
         {
+            var f = Fields[n];
             if (!f.Contains(a, width + f.cellSize) && !f.Contains(b, width + f.cellSize)) continue;
             int before = ctx.cells;
             var cutBefore = ctx.harvested.Count > 0 ? new Dictionary<string, float>(ctx.harvested) : null;
             FieldWork.Paint(f, a, b, width, ctx);
             int changed = ctx.cells - before;
-            if (changed > 0) AfterWork(f, tool, changed, ctx, tractor, Diff(ctx.harvested, cutBefore));
+            if (changed > 0)
+            {
+                var got = Diff(ctx.harvested, cutBefore);
+                AfterWork(f, tool, changed, ctx, tractor, got);
+                if (tool == FieldTool.Baler && tractor && !f.IsJob) { FieldBales.Drop(f, got, b); ctx.harvested.Clear(); ctx.feed = 0f; }   // bales lie on the field until somebody fetches them
+                else if (f.IsJob && got.Count > 0)
+                {
+                    var keys = new List<string>(got.Keys);
+                    foreach (var k in keys) { float kg = got[k]; FieldJobs.Delivered(f, k, kg); ctx.harvested[k] = Mathf.Max(0f, ctx.harvested[k] - kg); }
+                    ctx.feed = 0f;
+                }
+            }
         }
         StoreHarvest(ctx, tractor);
         return ctx;
@@ -304,13 +332,14 @@ public class FarmFields : MonoBehaviour
         cut = cut ?? ctx.harvested;
         if ((tool == FieldTool.Seeder || tool == FieldTool.HandSow) && ctx.sown.Count > 0)
             foreach (var crop in ctx.sown.Keys) if (f.plantedCrop != crop && SownOn(f, crop)) Planted(f, crop);
-        if (cut.Count > 0)
+        if (cut.Count > 0 && !f.IsJob)
         {
             lastWork[f.id] = Time.time;
             float total = 0f; foreach (var v0 in cut.Values) total += v0;
             total = Mathf.Max(0.001f, total);
             foreach (var kv in cut)
             {
+                if (kv.Key == "straw") continue;   // a by-product, not a harvest
                 string k = f.id + "|" + kv.Key; Cut v;
                 if (!pending.TryGetValue(k, out v)) pending[k] = v = new Cut();
                 v.kg += kv.Value; v.cells += changed * kv.Value / total;
@@ -365,6 +394,7 @@ public class FarmFields : MonoBehaviour
         bool toTank = tractor && ctx.tool == FieldTool.Harvester;
         foreach (var kv in ctx.harvested)
         {
+            if (kv.Value <= 0f) continue;
             if (toTank) { Tank.crop = kv.Key; Tank.kg += kv.Value; }
             else if (eco != null) eco.AddGood(kv.Key, kv.Value);
         }
@@ -407,7 +437,7 @@ public class FarmFields : MonoBehaviour
         byte ci = FcData.CropIndex(crop);
         for (int i = 0; i < f.Cells; i++) if (f.crop[i] == ci) { cleared = false; break; }
         var s = FarmSim.Summarize(f);
-        float potential = c != null ? c.yieldT * 1000f * f.CellHa * Mathf.Max(1f, cells) : kg;
+        float potential = c != null ? c.yieldT * 1000f * Prices.LandScale * f.CellHa * Mathf.Max(1f, cells) : kg;
         int pct = potential > 0.01f ? Mathf.RoundToInt(kg / potential * 100f) : 100;
         var clock = WorldClock.Instance;
         AddHistory(f, (clock != null ? clock.Day : 0) + "|" + crop + "|" + kg.ToString("F0", CultureInfo.InvariantCulture) + "|" + Mathf.Clamp(pct, 0, 999) + "|" +
@@ -449,11 +479,12 @@ public class FarmFields : MonoBehaviour
     private void AutoUnload()
     {
         if (Tank.kg <= 0.01f) return;
-        var t = Tractor.Instance;
+        Vehicle t = GrainFlow.Machine();
         var bay = DeliveryZone.LoadingBay;
         if (t == null || bay == null) return;
         Vector3 d = t.transform.position - bay.transform.position; d.y = 0f;
-        if (d.magnitude < bay.radius + 6f) UnloadTank();
+        if (d.magnitude < bay.radius && Mathf.Abs(t.Speed) < 1.5f) { UnloadTank(); return; }   // on the pad itself, not when the field is next to it
+        GrainFlow.Pour(this, t, Time.deltaTime);   // or over the side into the truck parked at the field
     }
 
     // ------------------------------------------------------------------ hand work (E on a field, field hands)
@@ -482,7 +513,7 @@ public class FarmFields : MonoBehaviour
         if (!worker && FieldPests.OwnedCure(f) != null) return new HandPlan { action = HandAction.Treat, detail = FieldPests.OwnedCure(f).id };
         if (ripe > 0) return new HandPlan { action = HandAction.Harvest };
         if (!worker && Items(KitId) > 0 && !Sampled(f) && sown == 0) return new HandPlan { action = HandAction.Sample };
-        if (dry > 0 && !FarmModifiers.IrrigationBanned && WellRunning()) return new HandPlan { action = HandAction.Water };   // water from the well by hand
+        if (dry > 0 && (!FarmModifiers.IrrigationBanned || StoryManager.Skill("handwater")) && WellRunning()) return new HandPlan { action = HandAction.Water };   // water from the well by hand
         if (sowable > 0 && !string.IsNullOrEmpty(CropToSow())) return new HandPlan { action = HandAction.Sow, detail = CropToSow() };
         if (!worker)
         {
@@ -512,7 +543,8 @@ public class FarmFields : MonoBehaviour
             case HandAction.Leach: return LeachSalts(f) ? null : FcText.T("Nothing to do here");
             case HandAction.Treat: return FieldPests.TreatByHand(f) ? null : FcText.T("Nothing to do here");
         }
-        return FcText.T("Nothing to do here");
+        var sum = FarmSim.Summarize(f);
+        return FcText.T(sum.Planted ? FarmFieldObject.IdleHint(sum) : HasAnySeed() ? "Nothing to do here" : "No seeds - buy them at a Farm Shop");
     }
 
     private static string Blocked(WorkContext ctx) => FcText.T(ctx.blocked ?? "Nothing to do here");
@@ -566,6 +598,7 @@ public class FarmFields : MonoBehaviour
         int wellState = -1, seedState = -1;
         foreach (var f in Fields)
         {
+            if (f.IsJob) continue;
             for (int i = 0; i < f.Cells; i += 3)
             {
                 int rank = 0;
@@ -577,6 +610,7 @@ public class FarmFields : MonoBehaviour
                 if (rank > bestRank) { bestRank = rank; best = f; bestAt = f.CellCenter(i); }
             }
         }
+        if (bestRank < 4 && FieldBales.HandPick(out where)) return true;   // bales off the field before the next job
         if (best == null) return false;
         where = bestAt;
         int before = Total(best);
@@ -659,6 +693,10 @@ public class FarmFields : MonoBehaviour
         var eco = EconomyManager.Instance;
         if (eco == null) return "";
         if (!string.IsNullOrEmpty(SowCrop) && (eco.Seeds(SowCrop) > 0 || SeedLeft(SowCrop) > 0f)) return SowCrop;
+        // seed an open goal asks for (Delta: berseem) before whatever else is in the bag
+        if (MissionManager.Instance != null)
+            foreach (var m in MissionManager.Instance.Open)
+                if (m.type != null && m.type.StartsWith("plant_")) { string w = m.type.Substring(6); if (eco.Seeds(w) > 0 || SeedLeft(w) > 0f) return w; }
         if (!string.IsNullOrEmpty(PreferredSeed) && (eco.Seeds(PreferredSeed) > 0 || SeedLeft(PreferredSeed) > 0f) && EconomyManager.Available(eco.FieldCrop(PreferredSeed))) return PreferredSeed;
         string fallback = "";
         foreach (var c in eco.Data.fieldCrops)
@@ -819,7 +857,7 @@ public class FarmFields : MonoBehaviour
     }
 
     public static string DensityText(int d) => FcText.R(FarmAgronomy.DensityNames[Mathf.Clamp(d, 0, 2)]) + " (" + FcText.R("seed") + " " + Mathf.RoundToInt(FarmAgronomy.DensitySeed[Mathf.Clamp(d, 0, 2)] * 100f) + "%)";
-    public static string FieldName(FarmField f) => f == null ? "" : FcText.R("Field") + " " + f.name.Replace("Field ", "");
+    public static string FieldName(FarmField f) => f == null ? "" : f.IsJob ? FcText.R("Neighbour's field") : FcText.R("Field") + " " + f.name.Replace("Field ", "");
 
     // ------------------------------------------------------------------ save
 
@@ -874,6 +912,7 @@ public class FarmFields : MonoBehaviour
         SaveData.SetInt(P + "layer", (int)MapLayer);
         SaveData.SetString(P + "seedM2", Pack(seedM2));
         SaveData.SetString(P + "productM2", Pack(productM2));
+        FieldBales.Save();
         SaveData.SetString(P + "tank", Tank.crop + "=" + Tank.kg.ToString("0.##", CultureInfo.InvariantCulture));
         SaveData.Save();
     }
@@ -929,6 +968,7 @@ public class FarmFields : MonoBehaviour
     {
         ClearState();
         PlantingPlanner.ResetAll();
+        FieldBales.Clear(); FieldJobs.Clear(); FieldLeases.Clear(); FieldDriver.Dismiss(null);
         // land office and open-world fields go back on sale; the farm's own fields start with fresh soil
         foreach (var f in Fields.ToArray()) if (f.source != "farm") RemoveField(f, true);
         foreach (var f in Fields) { f.ResetSoil(FcData.CurrentRegion); SaveField(f); }
@@ -938,6 +978,8 @@ public class FarmFields : MonoBehaviour
     // A new career on another map: its own starting soil (Delta clay, Najd sand) and climate.
     private void OnRegion(string regionId)
     {
+        FieldBales.Clear(); FieldJobs.Clear(); FieldLeases.Clear(); FieldDriver.Dismiss(null);
+        foreach (var j in Fields.ToArray()) if (j.IsJob) RemoveField(j, true);
         foreach (var f in Fields) { f.ResetSoil(FcData.CurrentRegion); SaveField(f); }
     }
 
@@ -958,7 +1000,10 @@ public class FarmFields : MonoBehaviour
 
     private string HudLine()
     {
-        if (Tank.kg <= 0.5f || !(Vehicle.Current is Tractor)) return null;
-        return Loc.Display(FcText.R("Harvester tank") + ": " + Tank.kg.ToString("F0") + " / " + Tank.capacity.ToString("F0") + " " + FcText.R("kg") + " " + FcText.CropName(Tank.crop));
+        if (Vehicle.Current == null || !(Vehicle.Current is Tractor || Vehicle.Current is CombineVehicle || GrainFlow.Running)) return null;
+        string pass = FieldPass.Line();
+        if (Tank.kg <= 0.5f) return pass == null ? null : Loc.Display(pass);
+        string tank = FcText.R("Harvester tank") + " " + FcText.Pct(Tank.kg / Tank.capacity) + ": " + Tank.kg.ToString("F0") + " / " + Tank.capacity.ToString("F0") + " " + FcText.R("kg") + " " + FcText.CropName(Tank.crop);
+        return Loc.Display(pass == null ? tank : tank + "\n" + pass);   // shaped once, as a whole
     }
 }

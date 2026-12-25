@@ -59,7 +59,7 @@ public static class FieldsPage
             case 3: ff.CycleDensity(dir); return true;
             case 4: ff.CycleMapLayer(dir); return true;
         }
-        if (SelectedField != null) { int n = PlantingPlanner.ActionCount; FieldAction = ((FieldAction + dir) % n + n) % n; return true; }
+        if (SelectedField != null) { int n = PlantingPlanner.ActionCount + FieldActions.Count(SelectedField); FieldAction = ((FieldAction + dir) % n + n) % n; return true; }
         return false;
     }
 
@@ -67,6 +67,7 @@ public static class FieldsPage
     public static bool Confirm()
     {
         var f = SelectedField;
+        if (f != null && FieldAction >= PlantingPlanner.ActionCount) { FieldActions.Do(f, FieldAction - PlantingPlanner.ActionCount); return true; }
         if (f != null && Mathf.Clamp(FieldAction, 0, PlantingPlanner.ActionCount - 1) > 0) { PlantingPlanner.DoAction(f, FieldAction); return true; }
         if (f != null) { if (IrrigationPlanner.Instance != null) { if (FarmInfoScreen.Instance != null) FarmInfoScreen.Instance.Close(); IrrigationPlanner.Instance.Open(f); } return true; }
         return Adjust(1);
@@ -100,7 +101,7 @@ public static class FieldsPage
             var f = ff.Fields[k];
             sb.Append("\n\n").Append(Loc.Display(Sel(SettingRows + k, "<b>" + FarmFields.FieldName(f) + "</b> · " + FcText.Area(f.Area))));
             foreach (var line in FieldLines(f)) sb.Append('\n').Append("    ").Append(Loc.Display(line));
-            if (SettingRows + k == Row) foreach (var line in PlantingPlanner.Lines(f, Mathf.Clamp(FieldAction, 0, PlantingPlanner.ActionCount - 1))) sb.Append('\n').Append("    ").Append(Loc.Display(line));
+            if (SettingRows + k == Row) foreach (var line in PlantingPlanner.Lines(f, Mathf.Clamp(FieldAction, 0, PlantingPlanner.ActionCount + FieldActions.Count(f) - 1))) sb.Append('\n').Append("    ").Append(Loc.Display(line));
         }
         if (ff.Fields.Count > FieldsShown) sb.Append("\n\n").Append(Loc.Display(FcText.R("Fields") + " " + (first + 1) + "-" + Mathf.Min(ff.Fields.Count, first + FieldsShown) + " / " + ff.Fields.Count));
         return sb.ToString();
@@ -122,16 +123,16 @@ public static class FieldsPage
             if (c != null && c.cuts > 1) crop += " · " + FcText.R("Cut") + " " + (f.cuts + 1) + "/" + c.cuts;
             if (!FarmFields.InSeasonNow(s.mainCrop)) crop += " · " + FcText.R("Out of season - slow");
             lines.Add(crop);
-            lines.Add(FcText.R("Expected yield") + ": " + FieldOverlay.Kg(s.expectedKg) + " (" + Mathf.RoundToInt(s.yieldFactor * 100f) + "%) · " + FcText.R("Rotation") + " " + FarmFields.RotationText(f.rotation)
+            lines.Add(FieldOverlay.Trouble(f, s));
+            lines.Add(FcText.R("Expected yield") + ": " + FieldOverlay.Kg(s.forecastKg) + " " + FcText.R("of") + " " + FieldOverlay.Kg(s.potentialKg) + " · " + FcText.R("Rotation") + " " + FarmFields.RotationText(f.rotation)
                       + (f.density != 1 ? " · " + FcText.R("Sowing density") + " " + FcText.R(FarmAgronomy.DensityNames[f.density]) : ""));
         }
         else if (!string.IsNullOrEmpty(f.lastCrop)) lines.Add(FcText.R("Last crop") + ": " + FcText.CropName(f.lastCrop) + " (" + FcText.R(CropCareManager.FamilyName(FcData.Family(f.lastCrop))) + ")");
         lines.Add(FcText.R("Soil water") + " " + FcText.Pct(s.moisture) + (s.dry > 0 ? " · " + FcText.R("Dry") + " " + Pct(s.dry, s.cells) : "") + (s.wet > 0 ? " · " + FcText.R("Waterlogged") + " " + Pct(s.wet, s.cells) : "")
                   + " · " + FcText.R("Weeds") + " " + FcText.Pct(s.weeds));
-        if (ff != null && ff.Sampled(f)) lines.Add(FcText.R("Soil test") + ": " + FarmFields.TestLine(s) + " · OM " + f.om.ToString("F1") + "%");
+        lines.AddRange(FieldSteps.Lines(f, s));
+        if (ff != null && ff.Sampled(f)) lines.Add(FcText.R("Soil test") + ": " + FarmFields.TestLine(s) + " · " + FcText.R("Organic matter") + " " + f.om.ToString("F1") + "%");
         else lines.Add(FcText.R("No soil test this season - buy a sample kit (Soil) and press E on the field"));
-        if (s.limiting >= 0 && (ff == null || ff.Sampled(f) || !CellFactors.NeedsTest(s.limiting)))
-            lines.Add(FcText.R("Limiting") + ": " + FcText.R(CellFactors.Names[s.limiting]) + " " + FcText.Pct(s.factors.Get(s.limiting)) + " - " + FcText.R(CellFactors.Advice(s.limiting)));
         if (!string.IsNullOrEmpty(f.pest)) lines.Add(CropsData.Name(CropsData.Pest(f.pest)) + "! " + (FieldPests.OwnedCure(f) == null ? FcText.R("Buy a cure (Crop care)") : FcText.R("[E] Treat")) + " · " + FcText.R("Damage") + " " + FcText.Pct(f.pestDamage));
         lines.Add(FcText.R("Irrigation") + ": " + IrrigationText(f) + " · " + FcText.R("This crop") + ": " + f.cycleWaterM3.ToString("F0") + " m3, " + f.cycleCost.ToString("F0") + " " + FcText.R("SAR"));
         if (!string.IsNullOrEmpty(f.history))

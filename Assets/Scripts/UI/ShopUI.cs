@@ -22,7 +22,7 @@ public class ShopUI : MonoBehaviour
     private TextMeshProUGUI title, wallet, footer, detailTitle, detailBody, buyLabel, undoLabel;
     public const int PageSize = 6, Columns = 3;
     /// <summary>From this price up, buying needs a held key (or a second click).</summary>
-    public const int HoldPrice = 1000;
+    public static int HoldPrice => Prices.Reward(1000);
     public const float HoldSeconds = 0.6f, UndoSeconds = 5f, PanelW = 1560f, PanelH = 880f;
     private readonly List<ItemCard> cards = new List<ItemCard>();
     private readonly List<RectTransform> placed = new List<RectTransform>();
@@ -72,10 +72,10 @@ public class ShopUI : MonoBehaviour
         var items = new List<(string, string)> { ("Supplies", "feed") };
         var eco = EconomyManager.Instance;
         if (eco != null) foreach (var c in eco.AvailableFieldCrops()) items.Add(("Seeds", "seed_" + c.id));   // this map's crops only
-        if (eco != null) foreach (var a in eco.Data.animals) items.Add(("Animals", a.id));
+        if (eco != null) foreach (var a in eco.Data.animals) if (Regions.Allows(a.regions) || eco.Owned(a.id) > 0) items.Add(("Animals", a.id));
         items.Add(("Upgrades", "capacity"));
         items.Add(("Upgrades", "growth"));
-        foreach (var e in ShopCatalog.Entries) items.Add((string.IsNullOrEmpty(e.category) ? "Other" : e.category, e.id));
+        foreach (var e in ShopCatalog.Entries) if (e.hidden == null || !e.hidden()) items.Add((string.IsNullOrEmpty(e.category) ? "Other" : e.category, e.id));
         return items;
     }
 
@@ -126,6 +126,7 @@ public class ShopUI : MonoBehaviour
         }
 
         detailTitle = Put(MenuKit.Text(panel, UiTheme.Heading + 4f, UiTheme.Text, "Detail title"), detailX, gridTop, detailW, 50f);
+        detailTitle.enableAutoSizing = true; detailTitle.fontSizeMin = UiTheme.Small; detailTitle.fontSizeMax = UiTheme.Heading + 4f;
         detailBody = Put(MenuKit.Text(panel, UiTheme.Body, UiTheme.TextDim, "Detail"), detailX, gridTop + 64f, detailW, 330f);
         detailBody.lineSpacing = 18f;
 
@@ -176,6 +177,7 @@ public class ShopUI : MonoBehaviour
     {
         if (IsOpen || canvas == null) return;
         IsOpen = true;
+        UiSounds.Play("ui_open");
         openedFrame = Time.frameCount;
         selectedRow = 0; hold = 0f; armedUntil = -1f; holdConsumed = true;   // the key that opened the shop never buys
         canvas.gameObject.SetActive(true);
@@ -189,6 +191,7 @@ public class ShopUI : MonoBehaviour
     {
         if (!IsOpen) return;
         IsOpen = false;
+        UiSounds.Play("ui_back");
         undoId = ""; undoUntil = -1f;   // leaving the stall ends the take-back window
         canvas.gameObject.SetActive(false);
         if (UIManager.Instance != null) UIManager.Instance.SetExternalPanel(false);
@@ -239,7 +242,7 @@ public class ShopUI : MonoBehaviour
         {
             if (held && !holdConsumed && eco.Money >= price)
             {
-                hold += Time.unscaledDeltaTime;
+                hold += Mathf.Min(Time.unscaledDeltaTime, 0.1f);   // one long frame never turns a tap into a hold
                 if (hold >= HoldSeconds) { hold = 0f; holdConsumed = true; Buy(id); }
                 else ShowHold();
             }
@@ -325,6 +328,7 @@ public class ShopUI : MonoBehaviour
         {
             var a = eco.Animal(id);
             var extra = a == null ? ShopCatalog.Find(id) : null;
+            UiSounds.Play("ui_error");
             string block = extra != null && extra.blockReason != null ? extra.blockReason() : null;
             string why = !string.IsNullOrEmpty(block) ? block : eco.PriceOf(id) < 0 ? "Fully upgraded" : (a != null && eco.Owned(id) >= a.max) ? "The pen is full for this animal" : "Not enough money";
             UIManager.Instance.ShowAlertMessage(Loc.T(why));
@@ -335,7 +339,7 @@ public class ShopUI : MonoBehaviour
     private string Name(string id)
     {
         var eco = EconomyManager.Instance;
-        if (id == "feed") return Loc.IsArabic ? eco.Data.feed.nameAr : eco.Data.feed.nameEn;
+        if (id == "feed") return Loc.Pick(eco.Data.feed.nameEn, eco.Data.feed.nameAr);
         if (id == "capacity") return Loc.Raw("Bigger truck bed");
         if (id == "growth") return Loc.Raw("Faster growth");
         if (id.StartsWith("seed_")) return Loc.Raw("Seeds") + ": " + FieldCropText.Name(eco.FieldCrop(id.Substring(5)));
@@ -351,12 +355,28 @@ public class ShopUI : MonoBehaviour
         var eco = EconomyManager.Instance;
         var a = eco.Animal(id);
         var extra = a == null ? ShopCatalog.Find(id) : null;
-        if (a != null) return eco.Owned(id) + " / " + a.max;
-        if (id == "feed") return eco.Feed.ToString("F1");
-        if (id.StartsWith("seed_")) return eco.Seeds(id.Substring(5)).ToString();
+        if (a != null) return Note("(" + eco.Owned(id) + "/" + a.max + ")");
+        if (id == "feed") return string.Format(UiText.Raw("You have {0}"), eco.Feed.ToString("F0"));
+        if (id.StartsWith("seed_")) return Note("(" + eco.Seeds(id.Substring(5)) + ")");
         if (id == "capacity") return eco.TruckCapacity.ToString("F0") + " " + Loc.Raw("kg");
-        if (id == "growth") return "x" + EconomyManager.GrowthSpeed.ToString("F2");
-        return extra != null && extra.detail != null ? extra.detail() : "";
+        if (id == "growth") return "×" + EconomyManager.GrowthSpeed.ToString("F2");
+        return Note(extra != null && extra.detail != null ? extra.detail() : "");
+    }
+
+    /// <summary>The card shows the first part of a note; the column beside the cards has all of it.</summary>
+    public static string FirstPart(string note) { int cut = note.IndexOf("  ·  ", System.StringComparison.Ordinal); return cut > 0 ? note.Substring(0, cut) : note; }
+
+    /// <summary>"(3)" -> "You have 3", "(0/12)" -> "You have 0 / 12", "(180 SAR/day)" -> "180 SAR/day": the features' short notes in words.</summary>
+    public static string Note(string raw)
+    {
+        if (string.IsNullOrEmpty(raw) || raw[0] != '(') return raw ?? "";
+        int close = raw.IndexOf(')');
+        if (close < 0) return raw;
+        string inner = raw.Substring(1, close - 1), rest = raw.Substring(close + 1).Trim();
+        bool count = inner.Length > 0;
+        foreach (char ch in inner) if (!char.IsDigit(ch) && ch != '/' && ch != ' ') count = false;
+        if (count) inner = string.Format(UiText.Raw("You have {0}"), inner.Replace("/", " / "));
+        return rest == "" ? inner : inner + "  ·  " + rest;
     }
 
     /// <summary>The detail column for the selected item, unshaped lines (tests read it).</summary>
@@ -368,12 +388,18 @@ public class ShopUI : MonoBehaviour
         int price = eco.PriceOf(id);
         string d = Detail(id);
         if (d != "") lines.Add(d);
+        var extra = ShopCatalog.Find(id);
+        string brand = SponsorSlots.ShopBrand(id, extra != null ? extra.category : id.StartsWith("seed_") ? "Seeds" : "");
+        if (brand != "" && !id.StartsWith("sp_")) lines.Add(brand);   // the branded products name theirs themselves
+        string info = extra != null && extra.info != null ? extra.info() : null;
+        if (!string.IsNullOrEmpty(info)) lines.AddRange(info.Split('\n'));
         float earns = eco.EarnsPerMinute(id);
         if (earns > 0f)
         {
             lines.Add(string.Format(UiText.Raw("Earns about {0} a minute"), earns.ToString("N0")));
             lines.Add(string.Format(UiText.Raw("Pays for itself in {0} min"), Mathf.CeilToInt(price / earns)));
         }
+        if (price == 0) return lines;
         if (price >= 0 && eco.Money >= price) lines.Add(string.Format(UiText.Raw("Left after buying: {0}"), (eco.Money - price).ToString("N0")));
         else if (price >= 0) lines.Add(string.Format(UiText.Raw("You need {0} more"), (price - eco.Money).ToString("N0")));
         return lines;
@@ -392,8 +418,8 @@ public class ShopUI : MonoBehaviour
         Loc.ApplyFont(buyLabel); Loc.ApplyFont(undoLabel);
         string label = price < 0 ? Loc.T("Fully upgraded") : !affordable ? Loc.T("Not enough money")
             : Time.unscaledTime <= armedUntil ? UiText.T("Click again to confirm")
-            : Glyphs.Apply(UiText.T(price >= HoldPrice ? "Hold [Enter] to buy" : "[Enter] Buy"));
-        buyLabel.text = label + (affordable ? "   <b>" + price.ToString("N0") + "</b>" : "");
+            : Glyphs.Apply(UiText.T(price == 0 ? "[Enter] Choose" : price >= HoldPrice ? "Hold [Enter] to buy" : "[Enter] Buy"));
+        buyLabel.text = label + (affordable && price > 0 ? "   <b>" + price.ToString("N0") + "</b>" : "");
         buyBar.GetComponent<Image>().color = affordable ? Color.white : new Color(1f, 1f, 1f, 0.35f);
         ShowHold();
         undoShown = UndoSecondsLeft;
@@ -422,8 +448,8 @@ public class ShopUI : MonoBehaviour
             string id = ids[i];
             int price = eco.PriceOf(id);
             bool affordable = price >= 0 && eco.Money >= price;
-            string priceText = price < 0 ? Loc.T("Fully upgraded") : price.ToString("N0");
-            cards[i].Set(ItemCard.IconFor(id), Loc.Display(Name(id)), "<color=" + UiTheme.AccentHex + ">" + (i + 1) + "</color>   " + Loc.Display(Detail(id)), priceText, i == selectedRow, !affordable);
+            string priceText = price < 0 ? Loc.T("Fully upgraded") : price == 0 ? "" : price.ToString("N0");   // a loan or a switch has no price
+            cards[i].Set(ItemCard.IconFor(id), Loc.Display(Name(id)), "<color=" + UiTheme.AccentHex + ">" + (i + 1) + "</color>   " + Loc.Display(FirstPart(Detail(id))), priceText, i == selectedRow, !affordable);
         }
         string sel = SelectedId;
         detailTitle.alignment = detailBody.alignment = rtl ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
@@ -435,7 +461,7 @@ public class ShopUI : MonoBehaviour
         string keys = GameInput.UsingGamepad
             ? Glyphs.Apply(UiText.T(pages.Count > 1 ? "[Enter] Buy   [LB] [RB] Page   [Esc] Close" : "[Enter] Buy   [Esc] Close"))
             : UiText.T(pages.Count > 1 ? "[1-6] Choose   [Enter] Buy   [<- ->] Page   [Esc] Close" : "[1-6] Choose   [Enter] Buy   [Esc] Close");
-        footer.text = keys;
+        footer.text = UiKit.Keycaps(keys);
         footer.alignment = title.alignment;
     }
 }

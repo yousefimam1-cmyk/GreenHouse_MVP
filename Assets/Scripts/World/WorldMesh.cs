@@ -11,6 +11,9 @@ public class WorldMesh
     private class Part { public readonly List<Vector3> v = new List<Vector3>(); public readonly List<int> t = new List<int>(); }
     private readonly Dictionary<Material, Part> parts = new Dictionary<Material, Part>();
     public int Triangles { get; private set; }
+    /// <summary>Soft borders of the ground slabs and yards in this mesh (GroundEdge), by colour.</summary>
+    private readonly Dictionary<Color, GroundEdge.Strip> edges = new Dictionary<Color, GroundEdge.Strip>();
+    public GroundEdge.Strip Edge(Color c) { if (!edges.TryGetValue(c, out var s)) edges[c] = s = new GroundEdge.Strip(); return s; }
 
     public static Material Mat(Color c, float smooth = 0.12f) => Build.Mat(c, smooth);
 
@@ -34,6 +37,20 @@ public class WorldMesh
         p.v.Add(a); p.v.Add(b); p.v.Add(c);
         p.t.Add(i); p.t.Add(i + 1); p.t.Add(i + 2);
         Triangles++;
+    }
+
+    /// <summary>Add another mesh's geometry, moved and turned (the other mesh is emptied).</summary>
+    public void Merge(WorldMesh o, Vector3 at, Quaternion rot)
+    {
+        foreach (var kv in o.parts)
+        {
+            var p = P(kv.Key); int n = p.v.Count;
+            foreach (var v in kv.Value.v) p.v.Add(at + rot * v);
+            foreach (int i in kv.Value.t) p.t.Add(n + i);
+        }
+        foreach (var kv in o.edges) { var e = Edge(kv.Key); int n = e.v.Count; foreach (var v in kv.Value.v) e.v.Add(at + rot * v); e.uv.AddRange(kv.Value.uv); foreach (int i in kv.Value.t) e.t.Add(n + i); }
+        o.edges.Clear();
+        Triangles += o.Triangles; o.parts.Clear(); o.Triangles = 0;
     }
 
     /// <summary>One quad (a b c d counter-clockwise seen from its front) / triangle of a material (custom shapes: facades, roofs).</summary>
@@ -181,35 +198,6 @@ public class WorldMesh
         }
     }
 
-    /// <summary>
-    /// Road surface draped on the ground: 4 vertices across (shoulder edge, carriageway edge x2, shoulder edge) every
-    /// point of path, each at ground(p) + its lift. The carriageway sits `lift` above the ground, the gravel shoulders
-    /// slope down to `edgeLift` (just under the ground), so there is no kerb or step anywhere.
-    /// </summary>
-    public void Road(IList<Vector3> path, System.Func<Vector3, float> ground, float width, float shoulder, float lift, float edgeLift, Material surface, Material shoulderMat)
-    {
-        if (path.Count < 2) return;
-        var ps = P(surface); var pv = shoulderMat != null ? P(shoulderMat) : null;
-        Vector3 pl0 = default, pr0 = default, el0 = default, er0 = default;
-        for (int i = 0; i < path.Count; i++)
-        {
-            Vector3 dir = path[Mathf.Min(i + 1, path.Count - 1)] - path[Mathf.Max(i - 1, 0)];
-            dir.y = 0f;
-            if (dir.sqrMagnitude < 1e-4f) dir = Vector3.forward;
-            Vector3 side = Vector3.Cross(Vector3.up, dir.normalized);
-            Vector3 c = new Vector3(path[i].x, 0f, path[i].z);
-            Vector3 l = c - side * (width * 0.5f), r = c + side * (width * 0.5f);
-            Vector3 el = c - side * (width * 0.5f + shoulder), er = c + side * (width * 0.5f + shoulder);
-            l.y = ground(l) + lift; r.y = ground(r) + lift; el.y = ground(el) + edgeLift; er.y = ground(er) + edgeLift;
-            if (i > 0)
-            {
-                Quad(ps, pl0, l, r, pr0);
-                if (pv != null) { Quad(pv, el0, el, l, pl0); Quad(pv, pr0, r, er, er0); }
-            }
-            pl0 = l; pr0 = r; el0 = el; er0 = er;
-        }
-    }
-
     /// <summary>Split a polyline into points no further apart than step (roads follow the ground between the layout points).</summary>
     public static List<Vector3> Densify(IList<Vector3> path, float step)
     {
@@ -256,6 +244,8 @@ public class WorldMesh
             mr.receiveShadows = true;
             list.Add(mr);
         }
+        foreach (var kv in edges) { var r = kv.Value.Emit(parent, name + " edge", GroundEdge.Mat(kv.Key)); if (r != null) list.Add(r); }
+        edges.Clear();
         parts.Clear();
         return list;
     }
@@ -290,6 +280,15 @@ public class WorldMesh
         float h = 7f + (float)rnd.NextDouble() * 4f;
         Cylinder(pos, 0.2f, h * 0.55f, 5, Quaternion.identity, new Color(0.62f, 0.58f, 0.5f), false);
         Cone(pos + Vector3.up * h * 0.35f, 1.9f, h * 0.75f, 6, new Color(0.3f, 0.42f, 0.28f), 0.6f);
+    }
+
+    /// <summary>A round-crowned tree seen from afar (sidr, tamarisk, sycamore).</summary>
+    public void Crown(Vector3 pos, System.Random rnd, float h, float r, Color leaf)
+    {
+        float k = 0.85f + (float)rnd.NextDouble() * 0.35f;
+        Cylinder(pos, 0.18f * k, h * 0.5f * k, 5, Quaternion.identity, new Color(0.38f, 0.3f, 0.22f), false);
+        Cone(pos + Vector3.up * h * 0.32f * k, r * 0.7f * k, h * 0.25f * k, 7, leaf, r * k);
+        Cone(pos + Vector3.up * h * 0.57f * k, r * k, h * 0.43f * k, 7, leaf * 1.08f, r * 0.35f * k);
     }
 
     public void Shrub(Vector3 pos, System.Random rnd, Color c)

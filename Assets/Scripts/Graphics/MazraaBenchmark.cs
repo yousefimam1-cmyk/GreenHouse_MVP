@@ -19,6 +19,12 @@ public class MazraaBenchmark : MonoBehaviour
     public static string LastReport { get; private set; }
     public static string LogPath => Path.Combine(Application.persistentDataPath, "BENCHMARK.md");
 
+    /// <summary>Numbers of the last finished run and the frames over 50 ms in it, with the place (PerfReport).</summary>
+    public static PerfReport.Result LastResult { get; private set; }
+    public static readonly List<string> Hitches = new List<string>();
+    internal bool log = true;   // false: PerfReport writes its own file
+    private double cpuSum, gpuSum, gcSum, drawSum; private int cpuN, gpuN, frames, hitches; private long heap; private float drawLast = -1f;
+
     private static MazraaBenchmark current;
     private float duration, elapsed, startDelay;
     private bool quitWhenDone;
@@ -126,6 +132,12 @@ public class MazraaBenchmark : MonoBehaviour
         if (startDelay > 0f) { startDelay -= dt; Place(0f); return; }
         elapsed += dt;
         stats.Add(dt);
+        frames++;
+        if (PerfOverlay.CpuMs > 0f) { cpuSum += PerfOverlay.CpuMs; cpuN++; }
+        if (PerfOverlay.GpuMsNow > 0f) { gpuSum += PerfOverlay.GpuMsNow; gpuN++; }
+        long now = GC.GetTotalMemory(false); if (heap > 0 && now > heap) gcSum += now - heap; heap = now;
+        drawLast = PerfOverlay.DrawCalls; if (drawLast >= 0f) drawSum += drawLast;
+        if (dt > 0.05f) { hitches++; if (Hitches.Count < 40) Hitches.Add((dt * 1000f).ToString("0") + " ms after " + elapsed.ToString("0.0") + " s at " + transform.position.x.ToString("0") + ", " + transform.position.z.ToString("0")); }
         Place(elapsed / duration);
         if (shots && shotsTaken < 4 && elapsed >= duration * (shotsTaken + 0.5f) / 4f)
         {   // 4 screenshots along the path for the look audit (persistentDataPath/bench_<preset>_<n>.png)
@@ -141,8 +153,10 @@ public class MazraaBenchmark : MonoBehaviour
         paused.Clear();
         if (write)
         {
+            LastResult = new PerfReport.Result { avgFps = stats.AvgFps, low = stats.OnePercentLowFps, avgMs = stats.AvgMs, worstMs = stats.WorstMs, cpuMs = cpuN > 0 ? (float)(cpuSum / cpuN) : 0f,
+                gpuMs = gpuN > 0 ? (float)(gpuSum / gpuN) : 0f, gcKb = frames > 0 ? (float)(gcSum / frames / 1024.0) : 0f, draws = drawLast >= 0f ? (float)(drawSum / frames) : -1f, hitches = hitches };
             LastReport = Row(stats, PerfOverlay.MemoryMb(-1), DateTime.Now);
-            try { Append(LogPath, LastReport); Debug.Log("[Benchmark] " + LastReport + " -> " + LogPath); }
+            if (log) try { Append(LogPath, LastReport); Debug.Log("[Benchmark] " + LastReport + " -> " + LogPath); }
             catch (Exception e) { Debug.LogWarning("[Benchmark] Could not write " + LogPath + ": " + e.Message); }
         }
         current = null;

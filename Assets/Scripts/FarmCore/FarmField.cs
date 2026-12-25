@@ -22,6 +22,8 @@ public enum FieldLayer { Growth, N, P, K, Ph, Weeds, Moisture, Salinity, Compact
 public class FarmField
 {
     public const float DefaultCell = 2f;
+    /// <summary>Cells of a real field: half a metre, so the ground changes exactly under the tool; coarser on very large land.</summary>
+    public static float CellFor(float m2) => m2 <= 6000f ? 0.5f : m2 <= 24000f ? 1f : DefaultCell;
     public const int ChunkCells = 16;   // visual / sync chunk edge in cells
 
     public readonly int id;
@@ -47,6 +49,24 @@ public class FarmField
     public float pestDamage, rotation = 1f, cycleWaterM3, cycleCost, swathKg;
     /// <summary>Cells sprayed against the current pest (not saved).</summary>
     public int pestSprayedCells;
+
+    // ---- added with the field-depth update (saved behind the older values, so old saves still load)
+    /// <summary>How dry the mown swath is, 0 fresh .. 1 hay (FarmSim.Step dries it, rain wets it again).</summary>
+    public float swathDry;
+    /// <summary>Kg in the baler's chamber: the next bale drops when it is full.</summary>
+    public float chamberKg;
+    public string chamberGood = "";
+    /// <summary>Earth banks around the field: it holds standing water (Paddies).</summary>
+    public bool basin;
+    /// <summary>Basin gate: 0 closed (holds the water), 1 filling, 2 draining.</summary>
+    public int gate;
+    /// <summary>Straw lying on the field (kg), left by the harvest and taken by the baler; -1 = not known (older save): FieldWork.StrawPerM2.</summary>
+    public float strawKg = -1f;
+    /// <summary>A neighbour's field with a field-work job (FieldJobs): its harvest is not yours.</summary>
+    public bool IsJob => source == "job";
+    /// <summary>Game hours of water already moved through the gate since the last soil step (Paddies runs finer than the soil).</summary>
+    [NonSerialized] public float gateHours;
+    internal FieldSummary seen; internal int seenVersion = -1; internal float seenAt = -10f;   // FarmSim.Look
 
     /// <summary>Scene object of the field (set by FarmFields; null in pure tests).</summary>
     public FarmFieldObject View;
@@ -170,6 +190,7 @@ public class FarmField
     {
         var s = r != null ? r.start : new FcSoilStart();
         om = s.om; lastCrop = ""; history = ""; pest = ""; pestDamage = 0f; protectDays = 0; weedFreeDays = 0; cuts = 0; rotation = 1f;
+        swathDry = 0f; chamberKg = 0f; chamberGood = ""; gate = 0;   // the banks stay
         swathKg = 0f; swathCrop = ""; plantedCrop = ""; cycleWaterM3 = 0f; cycleCost = 0f; sampledDay = -1000;
         for (int i = 0; i < Cells; i++)
         {
@@ -222,26 +243,36 @@ public class FarmField
     }
 
     /// <summary>Read cell layers saved by EncodeCells. False (and nothing changed) when the data doesn't fit this field.</summary>
+    /// <summary>Could a grid of c x r cells be this field, saved with another cell size (0.5, 1 or 2 m)? Its size was rounded to whole cells then.</summary>
+    private bool Fits(int c, int r)
+    {
+        if (c == cols && r == rows) return true;
+        foreach (float s in new[] { 0.5f, 1f, 2f }) if (Mathf.Abs(c * s - width) <= s * 0.6f + 0.5f && Mathf.Abs(r * s - depth) <= s * 0.6f + 0.5f) return true;
+        return false;
+    }
+
     public bool DecodeCells(string s)
     {
         if (string.IsNullOrEmpty(s)) return false;
         var p = s.Split(';');
         if (p.Length < 8 + layers.Length || p[0] != Magic) return false;
-        if (!int.TryParse(p[1], out int c) || !int.TryParse(p[2], out int r) || c != cols || r != rows) return false;
+        if (!int.TryParse(p[1], out int c) || !int.TryParse(p[2], out int r) || c < 1 || r < 1 || c * r > 4000000 || !Fits(c, r)) return false;
+        bool same = c == cols && r == rows;   // a save with other cells (2 m before) is spread over the new ones
         var table = p[3].Length > 0 ? p[3].Split(',') : new string[0];
-        int n = Cells;
+        int n = c * r;
         var g = Rle.ReadBytes(p[4], n); var cr = Rle.ReadBytes(p[5], n); var fl = Rle.ReadBytes(p[6], n); var st = Rle.ReadBytes(p[7], n);
         if (g == null || cr == null || fl == null || st == null) return false;
         var ls = new ushort[layers.Length][];
         for (int l = 0; l < layers.Length; l++) { ls[l] = Rle.ReadShorts(p[8 + l], n); if (ls[l] == null) return false; }
         var map = new byte[table.Length + 1];
         for (int k = 0; k < table.Length; k++) map[k + 1] = FcData.CropIndex(table[k]);
-        for (int i = 0; i < n; i++)
+        for (int i = 0; i < Cells; i++)
         {
-            ground[i] = g[i]; flags[i] = fl[i]; stones[i] = st[i];
-            crop[i] = cr[i] < map.Length ? map[cr[i]] : (byte)0;
+            int o = same ? i : Mathf.Min(r - 1, (int)((i / cols + 0.5f) * r / rows)) * c + Mathf.Min(c - 1, (int)((i % cols + 0.5f) * c / cols));
+            ground[i] = g[o]; flags[i] = fl[o]; stones[i] = st[o];
+            crop[i] = cr[o] < map.Length ? map[cr[o]] : (byte)0;
+            for (int l = 0; l < layers.Length; l++) layers[l][i] = ls[l][o];
         }
-        for (int l = 0; l < layers.Length; l++) Array.Copy(ls[l], layers[l], n);
         TouchAll();
         return true;
     }
@@ -254,7 +285,8 @@ public class FarmField
     {
         return string.Join("|", new[] { F(om), Clean(lastCrop), sampledDay.ToString(CultureInfo.InvariantCulture), Clean(pest), F(pestDamage), protectDays.ToString(CultureInfo.InvariantCulture),
             weedFreeDays.ToString(CultureInfo.InvariantCulture), cuts.ToString(CultureInfo.InvariantCulture), F(rotation), density.ToString(CultureInfo.InvariantCulture), F(cycleWaterM3), F(cycleCost),
-            F(swathKg), Clean(swathCrop), Clean(plantedCrop), (history ?? "").Replace("|", "!") });
+            F(swathKg), Clean(swathCrop), Clean(plantedCrop), (history ?? "").Replace("|", "!"),
+            F(swathDry), F(chamberKg), Clean(chamberGood), basin ? "1" : "0", gate.ToString(CultureInfo.InvariantCulture), F(strawKg) });
     }
 
     public void DecodeMeta(string s)
@@ -277,6 +309,15 @@ public class FarmField
         float.TryParse(p[12], NumberStyles.Float, CultureInfo.InvariantCulture, out swathKg);
         swathCrop = p[13]; plantedCrop = p[14]; history = p[15].Replace("!", "|");
         if (rotation <= 0f) rotation = 1f;
+        swathDry = 0f; chamberKg = 0f; chamberGood = ""; basin = false; gate = 0; strawKg = -1f;
+        if (p.Length >= 21)
+        {
+            float.TryParse(p[16], NumberStyles.Float, CultureInfo.InvariantCulture, out swathDry);
+            float.TryParse(p[17], NumberStyles.Float, CultureInfo.InvariantCulture, out chamberKg);
+            chamberGood = p[18]; basin = p[19] == "1";
+            int.TryParse(p[20], out gate); gate = Mathf.Clamp(gate, 0, 2);
+        }
+        if (p.Length >= 22 && !float.TryParse(p[21], NumberStyles.Float, CultureInfo.InvariantCulture, out strawKg)) strawKg = -1f;
     }
 }
 

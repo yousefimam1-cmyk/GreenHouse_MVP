@@ -6,10 +6,7 @@
 # for Google Play, set a keystore in Player Settings > Publishing Settings and build an .aab instead.
 name: Android build
 on:
-  workflow_dispatch:
-  push:
-    branches: [mazraa-dev]
-    paths: ['Assets/**', 'Packages/**', 'ProjectSettings/**']
+  workflow_dispatch:   # manual only: HDRP does not support Android ("Platform Android is not supported with HDRP"), every push failed
 concurrency:
   group: android
   cancel-in-progress: true

@@ -26,6 +26,9 @@ public class PetSystem : MonoBehaviour
     /// <summary>Further than this from the player on foot, a pet is brought back next to you.</summary>
     public const float LeashDistance = 60f;
 
+    /// <summary>A falcon against the eagle it shares its shape with.</summary>
+    private const float FalconSize = 0.72f;
+    private AnimalBody flyer;
     private GameObject perchedBird, flight;
     private float flightTime;
     private Vector3 flightCenter;
@@ -55,8 +58,23 @@ public class PetSystem : MonoBehaviour
             BuildPerch();
             checkTimer = 0f;
         }
+        FilmCheck();
         checkTimer -= 0.5f;
         if (checkTimer <= 0f) { checkTimer = 2f; KeepPetsNear(); }
+    }
+
+    private bool filming;
+    /// <summary>Pets are not in films and come back at your heel afterwards.</summary>
+    public void FilmCheck()
+    {
+        bool film = CutsceneDirector.Instance != null && CutsceneDirector.Instance.IsPlaying; if (film == filming) return;
+        filming = film;
+        foreach (var pet in new[] { Saluki, Cat })
+        {
+            if (pet == null) continue;
+            var b = pet.GetComponent<AnimalBody>(); if (b != null) b.Hidden = film;
+            var a = pet.GetComponent<Actor>(); if (!film && a != null && CozyFx.Player != null && Vehicle.Current == null) a.CatchUp(CozyFx.Player);
+        }
     }
 
     // ---------------- keeping them visible and near
@@ -91,9 +109,11 @@ public class PetSystem : MonoBehaviour
     /// <summary>Renderers on, shadows on, and skinned meshes always updated (their bounds can lag behind an animated root and get culled).</summary>
     public static void MakeVisible(GameObject pet)
     {
+        var bodies = pet.GetComponentsInChildren<AnimalBody>(true); var own = bodies.Length > 0 ? bodies[0] : null;
+        if (own != null) own.Refresh();   // it shows and hides its own levels of detail
         foreach (var r in pet.GetComponentsInChildren<Renderer>(true))
         {
-            if (r == null) continue;
+            if (r == null || (own != null && own.Model != null && r.transform.IsChildOf(own.Model.transform))) continue;
             if (!r.enabled) r.enabled = true;
             var sk = r as SkinnedMeshRenderer;
             if (sk != null) sk.updateWhenOffscreen = true;
@@ -140,8 +160,8 @@ public class PetSystem : MonoBehaviour
             {
                 go.name = "Saluki";
                 // Salukis are slim, long-legged sighthounds: stretch the dog model and give it a sandy coat.
-                foreach (Transform child in go.transform) child.localScale = Vector3.Scale(child.localScale, new Vector3(0.8f, 1.15f, 1.2f));
-                CozyFx.Tint(go, new Color(0.88f, 0.76f, 0.58f), 0.6f);
+                if (dog.Body == null) foreach (Transform child in go.transform) child.localScale = Vector3.Scale(child.localScale, new Vector3(0.8f, 1.15f, 1.2f));
+                if (dog.Body == null) CozyFx.Tint(go, new Color(0.88f, 0.76f, 0.58f), 0.6f);
             }
         }
         else
@@ -241,6 +261,10 @@ public class PetSystem : MonoBehaviour
         var holder = new GameObject("Falcon");
         holder.transform.SetParent(parent, false);
         holder.transform.localPosition = localPos;
+        holder.transform.localScale = Vector3.one * FalconSize;
+        var own = AnimalBody.TryAttach(holder, "eagle", 3, "falcon");
+        if (own != null) { own.OnGround = false; return holder; }
+        holder.transform.localScale = Vector3.one;
         // ~1 m wingspan (a 0.55 m fit made the bird a hand-sized speck on the perch); perched birds play their idle loop
         var model = Build.TryModel("eagle", holder.transform, 0.95f, 0f);
         if (model != null)
@@ -278,8 +302,13 @@ public class PetSystem : MonoBehaviour
         flightCenter = Perch.transform.position;
         flight = new GameObject("Falcon (flying)");
         flight.transform.position = flightCenter + Vector3.up * 1.5f;
-        var model = Build.TryModel("eagle", flight.transform, 1.1f, 0f);
-        if (model == null) NewFalcon(flight.transform, Vector3.zero);
+        flight.transform.localScale = Vector3.one * FalconSize;
+        var own = AnimalBody.TryAttach(flight, "eagle", 3, "falcon");
+        if (own != null) { own.OnGround = false; own.Pose.Fly = 1f; flyer = own; }
+        else flight.transform.localScale = Vector3.one;
+        var model = own != null ? own.Model : Build.TryModel("eagle", flight.transform, 1.1f, 0f);
+        if (own != null) { }
+        else if (model == null) NewFalcon(flight.transform, Vector3.zero);
         else
         {
             MakeVisible(flight);
@@ -303,7 +332,8 @@ public class PetSystem : MonoBehaviour
         Vector3 p = flightCenter + new Vector3(Mathf.Cos(ang) * radius, 1.5f + 14f * climb, Mathf.Sin(ang) * radius);
         Vector3 dir = p - flight.transform.position;
         flight.transform.position = p;
-        if (dir.sqrMagnitude > 1e-4f) flight.transform.rotation = Quaternion.LookRotation(dir.normalized);
+        if (flyer != null) { flyer.Pose.Flap = t < 0.3f || t > 0.9f ? 1f : Mathf.Sin(flightTime * 1.4f) > 0.4f ? 1f : 0.05f; flyer.Pose.Bank = -25f * climb; }
+        if (dir.sqrMagnitude > 1e-4f) flight.transform.rotation = flyer != null ? Quaternion.Euler(0f, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, 0f) : Quaternion.LookRotation(dir.normalized);
         if (flightTime >= FlightSeconds) EndFlight(true);
     }
 
@@ -315,14 +345,14 @@ public class PetSystem : MonoBehaviour
         if (!reward) return;
         int flights = FalconFlights + 1;
         SaveData.SetInt("mazraa.cozy.falconFlights", flights);
-        int sar = Random.Range(20, 51);
+        int sar = Prices.Reward(Random.Range(20, 51));
         if (EconomyManager.Instance != null) EconomyManager.Instance.AddMoney(sar);
         string msg = Loc.Raw("The falcon is back on the perch") + "  +" + sar + " " + Loc.Raw("SAR");
         if (flights >= 5 && SaveData.GetInt("mazraa.cozy.falconer", 0) == 0)
         {
             SaveData.SetInt("mazraa.cozy.falconer", 1);
-            if (EconomyManager.Instance != null) EconomyManager.Instance.AddMoney(150);
-            msg = Loc.Raw("Achievement: Falconer") + "  +150 " + Loc.Raw("SAR");
+            if (EconomyManager.Instance != null) EconomyManager.Instance.AddMoney(Prices.Reward(150));
+            msg = Loc.Raw("Achievement: Falconer") + "  +" + Prices.Reward(150).ToString("N0") + " " + Loc.Raw("SAR");
             CollectionBook.Record("feats", "falconer");
         }
         SaveData.Save();

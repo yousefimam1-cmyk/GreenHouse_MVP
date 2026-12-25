@@ -1,0 +1,44 @@
+{
+ "entries": [
+  {
+   "en": "[E] Feed",
+   "ar": "[E] أطعم"
+  },
+  {
+   "en": "[E] Pet",
+   "ar": "[E] ربّت على"
+  },
+  {
+   "en": "[E] Ride",
+   "ar": "[E] اركب"
+  },
+  {
+   "en": "eats from your hand",
+   "ar": "يأكل من يدك"
+  },
+  {
+   "en": "is getting used to you",
+   "ar": "بدأ يتعود عليك"
+  },
+  {
+   "en": "likes that",
+   "ar": "أعجبه ذلك"
+  },
+  {
+   "en": "leans against you",
+   "ar": "يستند إليك بحب"
+  },
+  {
+   "en": "Move to ride, sprint to gallop, crouch to get off",
+   "ar": "تحرّك للركوب، اركض للعدو، واجلس للنزول"
+  },
+  {
+   "en": "Trust",
+   "ar": "الثقة"
+  },
+  {
+   "en": "[<] [>] Change name",
+   "ar": "[<] [>] تغيير الاسم"
+  }
+ ]
+}

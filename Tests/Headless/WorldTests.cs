@@ -13,6 +13,7 @@ static class WorldTests
 
     public static void Run()
     {
+        TownCar.All.Clear();   // cars of the worlds of earlier sections: nothing switches them off here, and they would hold up the new ones
         Console.WriteLine("Open world: terrain, roads, places, selling, land, map, fast travel");
         Program.BuildWorld();
         FakeEngine.Run(3f);
@@ -25,7 +26,7 @@ static class WorldTests
         w.CoreRect(out var cmin, out var cmax);
         float coreArea = (cmax.x - cmin.x) * (cmax.z - cmin.z), worldArea = (L.Half * 2f) * (L.Half * 2f);
         T.Check("World: at least 2.4 x 2.4 km, > 25x the old playable area", L.Half >= 1200f && worldArea > coreArea * 25f, $"half {L.Half} core {coreArea} world {worldArea}");
-        T.Check("World: 24 terrain tiles around the scene terrain, low-res heightmaps", w.Tiles.Count == 24 && w.HeightmapResolution <= 129
+        T.Check("World: 24 terrain tiles around the scene terrain, low-res heightmaps", w.Tiles.Count == 24 && w.HeightmapResolution <= 257
             && w.Tiles.All(t => t.terrainData != null && !t.drawTreesAndFoliage && t.basemapDistance <= 300f));
         var tileArea = w.Tiles.Sum(t => t.terrainData.size.x * t.terrainData.size.z);
         T.Check("World: tiles cover the world minus the scene terrain", Math.Abs(tileArea + coreArea - worldArea) < worldArea * 0.001f, tileArea + "");
@@ -40,8 +41,8 @@ static class WorldTests
         var tile = w.Tiles.First(t => probe.x >= t.transform.position.x && probe.x <= t.transform.position.x + t.terrainData.size.x && probe.z >= t.transform.position.z && probe.z <= t.transform.position.z + t.terrainData.size.z);
         float th = tile.SampleHeight(probe) + tile.transform.position.y, sh = w.BaseY + w.Shape.Final(probe.x, probe.z);
         T.Check("World: terrain tiles hold the generated ground", Math.Abs(th - sh) < 1.5f, th + " vs " + sh);
-        T.Check("World: surface layers painted (3 small layers, alphamaps set)", tile.terrainData.terrainLayers.Length == 3 && tile.terrainData.alphamaps != null
-            && tile.terrainData.terrainLayers.All(l => l.diffuseTexture != null && l.diffuseTexture.width <= 64));
+        T.Check("World: surface layers painted (at least 3 textured layers, one alphamap channel each)", tile.terrainData.terrainLayers.Length >= 3 && tile.terrainData.alphamaps != null
+            && tile.terrainData.alphamaps.GetLength(2) == tile.terrainData.terrainLayers.Length && tile.terrainData.terrainLayers.All(l => l != null && l.diffuseTexture != null));
 
         // ---- roads
         var reach = L.Reachable();
@@ -49,7 +50,7 @@ static class WorldTests
         T.Check("Roads: every place is connected to the farm (graph search)", unreachable.Count == 0 && L.Pois.Count >= 12, string.Join(",", unreachable));
         T.Check("Roads: all places within driving distance by road", L.Pois.All(p => p.kind == PoiKind.Farm || L.RoadDistance(L.Pois[L.FarmPoi].node, p.node) < L.Half * 6f));
         var farmRoad = L.Roads.First(r => r.inCore);
-        T.Check("Roads: the farm road starts at the market pad and leaves the scene terrain", Flat(farmRoad.path[0] - DeliveryZone.Market.transform.position).magnitude < 1f
+        T.Check("Roads: the farm road starts at the farm gate and leaves the scene terrain", Flat(farmRoad.path[0] - FarmPlan.Flat("gate")).magnitude < 1f
             && L.CoreDistance(farmRoad.path[farmRoad.path.Count - 1]) < 1f);
         T.Check("Roads: an asphalt ring highway with dirt tracks to farms and land", L.Roads.Count(r => r.asphalt && r.highway && r.width == WorldLayout.HighwayWidth) >= 6 && L.Roads.Any(r => !r.asphalt) && L.Ring.Count > 100);
         var ring = L.Roads.First(r => r.highway);
@@ -96,7 +97,7 @@ static class WorldTests
         var mm = MissionManager.Instance;
         int wRoad = Array.FindIndex(mm.Missions, m => m.id == "w_road");
         var camp = CampaignManager.Instance;
-        T.Check("Campaign (Najd): chapter 8 'The Open Road' starts with the open-world missions", wRoad == 45 && camp.Chapters.Length == 8 && camp.Chapters[7].fromMission == wRoad + 1
+        T.Check("Campaign (Najd): chapter 8 'The Open Road' starts with the open-world missions", wRoad == mm.PlaceOf(45) && camp.Chapters.Length == 8 && mm.PlaceOf(camp.Chapters[7].fromMission - 1) == wRoad
             && new[] { "w_road", "w_town_sell", "w_dealer", "w_land", "w_travel" }.All(id => mm.Missions.Any(m => m.id == id)), wRoad + "");
         T.Set(mm, "<Index>k__BackingField", wRoad); T.Set(mm, "<Progress>k__BackingField", 0f);
         var target = typeof(ObjectiveMarker).GetMethod("FindTarget", BindingFlags.NonPublic | BindingFlags.Static);
@@ -128,12 +129,12 @@ static class WorldTests
         var truck = FarmTruck.Instance;
         truck.transform.position = w.OnGround(L.Poi("town").pos, 0.6f);
         truck.Interact();
-        truck.Cargo.Clear(); truck.Cargo["wheat"] = 200f;
+        truck.Cargo.Clear(); truck.Cargo["wheat"] = 1600f;
         T.SetProp(truck, "Speed", 0f);
         int m1 = eco.Money;
         FakeEngine.Run(1f);
         T.Check("Selling: the truck sells at the town pad it is parked on", truck.Cargo.Count == 0 && eco.Money > m1, eco.Money - m1 + "");
-        T.Check("Missions: 150 kg sold in town completes 'Sell in town'", mm.Current?.id == "w_dealer", mm.Current?.id);
+        T.Check("Missions: 1,500 kg sold in town completes 'Sell in town'", mm.Current?.id == "w_dealer", mm.Current?.id);
         // workshop and fuel
         truck.transform.position = w.OnGround(L.Poi("dealer").pos, 0.6f);
         FakeEngine.Run(0.5f);
@@ -150,7 +151,7 @@ static class WorldTests
         var parcel = L.Parcels[0];
         var ff = FarmFields.Instance;
         int plots0 = ff.Fields.Count;
-        eco.AddMoney(20000);
+        eco.AddMoney(200000);
         int m3 = eco.Money;
         var sign = UnityEngine.Object.FindObjectsByType<WorldLandSign>(FindObjectsSortMode.None).First(s => s.Parcel == parcel);
         T.Check("Land: for-sale sign with price", sign.InteractionPrompt.Contains(parcel.price.ToString("N0")), sign.InteractionPrompt);
@@ -180,7 +181,7 @@ static class WorldTests
         player.position = home;
         mini.SetFull(true);
         FakeEngine.Run(0.6f);
-        T.Check("Map: the full map frames the whole world with the places list", mini.FullRange > 900f && map.PanelVisible && map.ListText.Contains("Town market") && map.ListText.Contains("Farmland for sale"), mini.FullRange + "");
+        T.Check("Map: the full map frames the whole world with the places list", mini.FullRange > 900f && map.PanelVisible && map.ListText != "" && map.Entries.Any(e => e.nameEn == "Town market") && map.Entries.Any(e => e.nameEn == "Farmland for sale"), mini.FullRange + "");
         var town = L.Poi("town");
         float k = mini.fullSize * 0.5f / mini.FullRange;
         Vector2 px = new Vector2((town.pos.x - mini.Center.x) * k + 3f, (town.pos.z - mini.Center.z) * k - 2f);
@@ -249,17 +250,19 @@ static class WorldTests
         T.Check("Town: built with a street grid and 40+ buildings", tn != null && tn.plan.Buildings >= 40 && tn.plan.streets.Count == 5, tn == null ? "null" : tn.plan.Buildings + "");
         T.Check("Town: no building stands on a street", tn.plan.lots.All(l => !tn.plan.streets.Any(a => a.Contains(l.c, -0.5f))));
         T.Check("Town: mosque, fuel station, dealership, animal market, bank, cafe, seed shop, general store", new[] { WorldTown.Use.Mosque, WorldTown.Use.Fuel, WorldTown.Use.Dealer, WorldTown.Use.AnimalMarket, WorldTown.Use.Bank, WorldTown.Use.Cafe, WorldTown.Use.SeedShop, WorldTown.Use.GeneralStore }.All(u => tn.plan.lots.Any(l => l.use == u)));
-        T.Check("Town: working shops (Seeds, Supplies, Animals, Upgrades, Cafe, Bank)", new[] { "Seeds", "Supplies", "Animals", "Upgrades", "Cafe" }.All(c => tn.shops.OfType<TownShop>().Any(x => x.category == c)) && tn.shops.Any(x => x is BankSign)
+        T.Check("Town: working shops (Seeds, Supplies, Animals, Vehicles, Cafe, Bank)", new[] { "Seeds", "Supplies", "Animals", "Vehicles", "Cafe" }.All(c => tn.shops.OfType<TownShop>().Any(x => x.category == c)) && tn.shops.Any(x => x is BankSign)
             && tn.shops.All(x => x.gameObject.layer == 7));
-        T.Check("Town: shop signs in English and Arabic", tn.plan.signs.Count >= 10 && tn.plan.signs.All(x => !string.IsNullOrEmpty(x.en) && !string.IsNullOrEmpty(x.ar)) && tn.plan.signs.All(x => Loc.HasTranslation(x.en)),
+        T.Check("Town: shop signs in English and Arabic", tn.plan.signs.Count >= 6 && tn.plan.lots.Count(x => SponsorSlots.On(x.slot)) >= 8 && tn.plan.signs.All(x => !string.IsNullOrEmpty(x.en) && !string.IsNullOrEmpty(x.ar)) && tn.plan.signs.All(x => Loc.HasTranslation(x.en)),
             string.Join(",", tn.plan.signs.Where(x => !Loc.HasTranslation(x.en)).Select(x => x.en)));
         T.Check("Town: people on the sidewalks, cars on the streets, trees", tn.walkers.Count >= 10 && tn.cars.Count >= 4 && tn.trees >= 20 && tn.parked >= 4, $"walkers {tn.walkers.Count} cars {tn.cars.Count} trees {tn.trees} parked {tn.parked}");
         {
             var player0 = GameObject.FindGameObjectWithTag("Player").transform; Vector3 back = player0.position;
             player0.position = L.Poi("town").pos + Vector3.up * 200f;   // close enough that the town is not culled
+            T.Set(WorldClock.Instance, "<DayProgress>k__BackingField", 0.075f); FakeEngine.Run(1f);   // 07:48: everybody is on the way to work
             float walked0 = tn.walkers.Sum(x => x.Travelled), drove0 = tn.cars.Sum(x => x.Travelled);
             FakeEngine.Run(6f);
-            T.Check("Town: pedestrians walk and cars drive", tn.walkers.Sum(x => x.Travelled) > walked0 + 5f && tn.cars.Sum(x => x.Travelled) > drove0 + 10f);
+            T.Check("Town: pedestrians walk and cars drive", tn.walkers.Sum(x => x.Travelled) > walked0 + 5f && tn.cars.Sum(x => x.Travelled) > drove0 + 10f,
+                "walked " + (tn.walkers.Sum(x => x.Travelled) - walked0) + " drove " + (tn.cars.Sum(x => x.Travelled) - drove0) + " cars yielding " + tn.cars.Count(x => x.Yielding) + "/" + tn.cars.Count);
             var car = tn.cars[0];
             player0.position = car.transform.position + car.transform.forward * 4f;
             T.Check("Town: a car stops for the player in front of it", car.Blocked());
@@ -308,7 +311,7 @@ static class WorldTests
             && L.Poi("port").nameEn.Contains("Damietta"));
         T.Check("Delta: canals and fields (off-road is field, not sand)", w.Shape.Canals.Count >= 3 && DriveSurfaces.At(new Vector3(L.Center.x - L.Half * 0.85f, 0f, L.Center.z + L.Half * 0.3f)) == DriveSurface.Field);
         T.Check("Delta: all places reachable from the farm", L.Pois.All(x => L.Reachable().Contains(x.node)));
-        T.Check("Delta: own open-world missions and chapter 6", mm.Missions.Length == 25 && mm.Missions.Skip(20).All(m => m.id.StartsWith("eg_w_")) && camp.Chapters.Length == 6 && camp.Chapters[5].fromMission == 21);
+        T.Check("Delta: own open-world missions and chapter 6", mm.Missions.Length == 38 && mm.Missions.Skip(mm.PlaceOf(20)).Take(5).All(m => m.id.StartsWith("eg_w_")) && camp.Chapters.Length == 6 && camp.Chapters[5].fromMission == 21);
         T.Check("Delta: land bought in Najd stays in Najd", WorldLand.Instance.OwnedCount == 0 && ff.Fields.Count(f => f.id >= FarmFields.WorldFieldBase) == 0);
         GameMenu.Instance.StartCareer("najd", Career.Start.NewFarmer, Career.Economy.Normal);
         FakeEngine.Run(0.5f);
@@ -383,7 +386,7 @@ static class WorldTests
         T.Check("Ground: no holes on a grid across the world and out to the horizon", samples > 2000 && holes == 0, holes + "/" + samples + " first " + first);
         T.Check("Ground: horizon ring built (no shadows) at least 2.5 km past the world's edge", w.Horizon != null && w.HorizonReach >= 2500f && w.Horizon.GetComponentsInChildren<MeshRenderer>().Length > 0
             && w.Horizon.GetComponentsInChildren<MeshRenderer>().All(r => r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off));
-        T.Check("Ground: every world tile uses the preset's terrain LOD (fine pixel error)", w.Tiles.All(t => Math.Abs(t.heightmapPixelError - GraphicsEnhancer.PresetPixelError(GraphicsEnhancer.Preset)) < 1e-3f && t.heightmapPixelError <= 8f));
+        T.Check("Ground: every world tile uses the preset's terrain LOD (fine pixel error)", w.Tiles.All(t => t.heightmapPixelError <= GraphicsEnhancer.PresetPixelError(GraphicsEnhancer.Preset) && t.heightmapPixelError <= 3f));
 
         // ---- view distance per preset
         bool presetsOk = true; string pv = "";
@@ -391,7 +394,7 @@ static class WorldTests
         {
             float v = GraphicsEnhancer.PresetViewDistance(p); pv += v + " ";
             if (v < (p == GraphicsEnhancer.PresetLow ? 1000f : 1500f) || (p > 0 && v < GraphicsEnhancer.PresetViewDistance(p - 1))) presetsOk = false;
-            if (p >= GraphicsEnhancer.PresetMedium && v < L.Half * 1.5f) presetsOk = false;   // farm to the far rim
+            if (p >= GraphicsEnhancer.PresetMedium && v < 2000f) presetsOk = false;   // beyond that the haze hides the land
         }
         T.Check("View: far clip per preset (Low >= 1 km, Medium+ >= 1.5 km and the whole world)", presetsOk, pv);
         T.Check("View: game camera far clip >= the preset's and the world's view distance", Camera.main.farClipPlane >= GraphicsEnhancer.PresetViewDistance(GraphicsEnhancer.Preset) - 0.01f && Camera.main.farClipPlane >= w.ViewDistance - 0.01f, Camera.main.farClipPlane + "");

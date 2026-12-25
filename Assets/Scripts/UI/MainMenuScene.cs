@@ -34,13 +34,14 @@ public class MainMenuScene : MonoBehaviour
 
     private Canvas canvas;
     private RawImage logo;
-    private RectTransform leftShade;
+    private RectTransform leftShade, titleShade;
     private TextMeshProUGUI brand, tagline, version, prompt, news, dlc, info, overview;
     private Image newsBg, dlcBg, dlcBar, infoBg, overviewBg;
     private float overviewTimer, textTimer, tipTimer, pulse;
     private int tipIndex;
     private Camera menuCam;
-    private float angle;
+    private float angle, film;
+    private bool MenuOnRight => leftShade != null && leftShade.anchorMin.x > 0.5f;
     private Vector3 focus;
 
     private void Awake() => Instance = this;
@@ -53,14 +54,35 @@ public class MainMenuScene : MonoBehaviour
         Loc.OnLanguageChanged += Refresh;
     }
 
+    private RawImage[] boot; private float bootAge, bootFade = 1f;
+    /// <summary>The first seconds after the start: the painted farm, until the real sky is lit (it used to be a flat grey picture).</summary>
+    private void BootArt()
+    {
+        if (HdrpLook.SkyReady || PauseView) return;
+        var layers = new[] { "sky", "far", "mid", "fg" }; boot = new RawImage[layers.Length];
+        for (int i = 0; i < layers.Length; i++)
+        {
+            var r = MenuKit.Rect("Boot Art " + i, canvas.transform, typeof(RawImage)); r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero;
+            boot[i] = r.GetComponent<RawImage>(); boot[i].raycastTarget = false; boot[i].texture = Resources.Load<Texture2D>("Branding/Loading/" + "najd_" + layers[i]); boot[i].enabled = boot[i].texture != null;
+        }
+    }
+    private void TickBoot(float dt)
+    {
+        if (boot == null) return;
+        bootAge += dt; if (!HdrpLook.SkyReady && bootAge < 8f) return;
+        bootFade -= dt / 0.6f; foreach (var b in boot) if (b != null) b.color = new Color(1f, 1f, 1f, Mathf.Clamp01(bootFade));
+        if (bootFade <= 0f) { foreach (var b in boot) if (b != null) Destroy(b.gameObject); boot = null; }
+    }
+
     private void Build()
     {
-        canvas = MenuKit.Canvas("Main Menu Scene UI", transform, 91);
+        canvas = MenuKit.Canvas("Main Menu Scene UI", transform, 89);   // under the menu (90): its scrim used to lie over the rows and dim them
 
+        BootArt();
         // Backdrop over the moving farm: one flat dark column behind the menu (no gradients) and a thin status bar.
         leftShade = MenuKit.Rect("Left Shade", canvas.transform, typeof(Image));
         leftShade.anchorMin = new Vector2(0f, 0f); leftShade.anchorMax = new Vector2(0f, 1f); leftShade.pivot = new Vector2(0f, 0.5f);
-        leftShade.offsetMin = Vector2.zero; leftShade.offsetMax = new Vector2(700f, 0f);
+        leftShade.offsetMin = Vector2.zero; leftShade.offsetMax = new Vector2(796f, 0f);
         Scrim(leftShade, 0.72f);
         var bottom = MenuKit.Rect("Bottom Bar", canvas.transform, typeof(Image));
         bottom.anchorMin = new Vector2(0f, 0f); bottom.anchorMax = new Vector2(1f, 0f);
@@ -78,14 +100,18 @@ public class MainMenuScene : MonoBehaviour
         var lr = MenuKit.Rect("Logo", canvas.transform, typeof(RawImage));
         logo = lr.GetComponent<RawImage>();
         logo.raycastTarget = false;
-        tagline = Label(canvas.transform, "Tagline", UiTheme.Lead, UiTheme.TextDim, new Vector2(0f, 1f), new Vector2(68f, -140f), new Vector2(700f, 36f));
+        titleShade = MenuKit.Rect("Title Shade", canvas.transform, typeof(Image));
+        MenuKit.Stretch(titleShade);
+        Scrim(titleShade, 0.5f);
+        titleShade.SetAsFirstSibling();
+        tagline = Label(canvas.transform, "Tagline", UiTheme.Heading, UiTheme.Text, new Vector2(0f, 1f), new Vector2(68f, -140f), new Vector2(700f, 36f));
         version = Label(canvas.transform, "Version", UiTheme.Caption, UiTheme.TextMuted, new Vector2(0f, 0f), new Vector2(UiTheme.S6, 12f), new Vector2(1200f, 24f));
         prompt = Label(canvas.transform, "Press Start", UiTheme.Heading, UiTheme.Text, new Vector2(0.5f, 0f), new Vector2(0f, 120f), new Vector2(1000f, 50f));
         prompt.alignment = TextAlignmentOptions.Center;
 
         // Right side: news / tips, the DLC card, and an info panel (Career slot, wizard summary, multiplayer).
         newsBg = Panel("News", new Vector2(-64f, -170f), new Vector2(540f, 350f), out news, UiTheme.Body);
-        dlcBg = Panel("DLC Card", new Vector2(-64f, -530f), new Vector2(540f, 156f), out dlc, UiTheme.Body);
+        dlcBg = Panel("DLC Card", new Vector2(-64f, -530f), new Vector2(540f, 190f), out dlc, UiTheme.Body);
         var bar = MenuKit.Rect("Flag", dlcBg.rectTransform, typeof(Image));
         bar.anchorMin = new Vector2(0f, 0f); bar.anchorMax = new Vector2(0f, 1f); bar.pivot = new Vector2(0f, 0.5f);
         bar.offsetMin = new Vector2(UiTheme.ShadowInset + 10f, UiTheme.ShadowInset + 16f); bar.offsetMax = new Vector2(UiTheme.ShadowInset + 14f, -UiTheme.ShadowInset - 16f);
@@ -143,6 +169,7 @@ public class MainMenuScene : MonoBehaviour
     {
         var f = Loc.ArabicFont;          // Tajawal Bold: Mazraa's font in both languages
         if (f != null) t.font = f;
+        Loc.NoKerning(t);
         ArabicAutoWrap.Ensure(t);   // wrapped Arabic must read top-down (Loc.ApplyFont does this for everything else)
         t.raycastTarget = false;
     }
@@ -161,7 +188,7 @@ public class MainMenuScene : MonoBehaviour
 
         var screen = gm != null ? gm.Front : GameMenu.FrontScreen.Main;
         if (screen != Layout) { Layout = screen; ApplyLayout(); Refresh(); }
-        float dt = Time.unscaledDeltaTime;
+        float dt = Time.unscaledDeltaTime; TickBoot(dt);
         tipTimer -= dt;
         if (tipTimer <= 0f) { tipTimer = TipSeconds; tipIndex = (tipIndex + 1) % LoadingScreen.Tips.Length; textTimer = 0f; }
         textTimer -= dt;
@@ -170,15 +197,27 @@ public class MainMenuScene : MonoBehaviour
         {
             // "Press any key" breathes gently (still in Reduce motion: just steady).
             pulse += dt;
-            var c = prompt.color; c.a = GameSettings.ReduceMotion ? 1f : 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(pulse * 2f)); prompt.color = c;
+            var c = prompt.color; c.a = GameSettings.ReduceMotion ? 1f : 0.75f + 0.25f * Mathf.Abs(Mathf.Sin(pulse * 2f)); prompt.color = c;
         }
         if (menuCam == null) return;
-        // Slow orbit around the farm (unscaled: the game is paused under the menu).
+        // The home yard at golden hour: a slow sway before the open gate, the yard right of the menu column.
+        if (FarmYard.Instance != null)
+        {
+            var yard = FarmYard.Instance.transform; film += dt;
+            float turn = Mathf.Sin(film * 0.045f) * 34f; Vector3 aim = yard.TransformPoint(new Vector3(-2f, 2.4f, -1f));
+            Vector3 eye = aim + yard.rotation * Quaternion.Euler(0f, turn, 0f) * new Vector3(0f, 3.4f + 1.2f * Mathf.Cos(film * 0.045f), 29f);
+            float ground; if (GroundLook.HeightAt(eye, out ground)) eye.y = Mathf.Max(eye.y, ground + 2.2f);
+            menuCam.transform.position = eye; menuCam.transform.LookAt(aim);
+            if (Layout != GameMenu.FrontScreen.Title && !TouchUi.Narrow) menuCam.transform.rotation = Quaternion.Euler(0f, MenuOnRight ? 11f : -11f, 0f) * menuCam.transform.rotation;
+            return;
+        }
+        // No yard yet: slow orbit around the farm (unscaled: the game is paused under the menu).
         angle += dt * 3.5f;
         Quaternion rot = Quaternion.Euler(0f, angle, 0f);
-        Vector3 pos = focus + rot * new Vector3(0f, 22f, -48f);
+        Vector3 pos = focus + rot * new Vector3(0f, 8.5f, -46f);   // low: the farm against the sky (from high up it was a map of bare ground)
+        float gy; if (GroundLook.HeightAt(pos, out gy)) pos.y = Mathf.Max(pos.y, gy + 3f);
         menuCam.transform.position = pos;
-        menuCam.transform.LookAt(focus + Vector3.up * 2f);
+        menuCam.transform.LookAt(focus + Vector3.up * 5f);
     }
 
     private void SetShowing(bool on)
@@ -218,11 +257,18 @@ public class MainMenuScene : MonoBehaviour
         overviewBg.gameObject.SetActive(PauseView);
         leftShade.gameObject.SetActive(!title);
         prompt.gameObject.SetActive(title);
-        tagline.gameObject.SetActive(front);
+        tagline.gameObject.SetActive(title);   // the slogan belongs to the title; over the menu it only crowded the logo
+        titleShade.gameObject.SetActive(title);
         newsBg.gameObject.SetActive(front && s == GameMenu.FrontScreen.Main);
         dlcBg.gameObject.SetActive(front && s == GameMenu.FrontScreen.Main);
         infoBg.gameObject.SetActive(front && (s == GameMenu.FrontScreen.Career || s == GameMenu.FrontScreen.NewFarm || s == GameMenu.FrontScreen.Multiplayer));
         LogoCentered = title;
+        if (TouchUi.Narrow)   // a phone has room for the menu only
+        {
+            foreach (var b in new[] { overviewBg, newsBg, dlcBg, infoBg }) b.gameObject.SetActive(false);
+            leftShade.gameObject.SetActive(false);
+        }
+        logo.gameObject.SetActive(title || !TouchUi.Narrow);
         // Title: big centred logo; elsewhere top-left over the menu column.
         var lr = logo.rectTransform;
         var anchor = title ? new Vector2(0.5f, 0.62f) : new Vector2(0f, 1f);
@@ -249,19 +295,16 @@ public class MainMenuScene : MonoBehaviour
         sb.Append("<size=85%><color=#FFFFFFAA>").Append(Loc.Display(GameModes.CurrentFarmNameRaw + "  -  " + Loc.Raw(GameModes.ModeName(GameModes.Current)))).Append("</color></size>\n\n");
         var clock = WorldClock.Instance;
         if (clock != null)
-            sb.Append(Loc.T("Day")).Append(' ').Append(clock.Day).Append("  -  ").Append(Loc.Display(clock.SeasonName())).Append("  -  ")
-              .Append(clock.TimeText()).Append("  -  ").Append(Loc.Display(clock.WeatherName())).Append('\n');
+            sb.Append(Loc.Display(Loc.Raw("Day") + " " + clock.Day + "  -  " + clock.SeasonName() + "  -  " + clock.TimeText() + "  -  " + clock.WeatherName())).Append('\n');   // one line, shaped once: pieces shaped one by one stood in English order
         if (EconomyManager.Instance != null)
-            sb.Append(Loc.T("Money")).Append(": <color=#7CCB6B>").Append(EconomyManager.Instance.Money.ToString("N0")).Append(' ').Append(Loc.T("SAR")).Append("</color>\n");
+            sb.Append(Loc.Display(Loc.Raw("Money") + ": <color=#7CCB6B>" + EconomyManager.Instance.Money.ToString("N0") + " " + Loc.Raw("SAR") + "</color>")).Append('\n');
         var ch0 = GameModes.CurrentChallenge;
         if (ch0 != null) sb.Append("\n<color=#F2A93B><b>").Append(Loc.T(ch0.name)).Append("</b></color>\n<size=90%>").Append(GameModes.GoalText(ch0)).Append("</size>\n");
         var cm = CampaignManager.Instance;
         if (cm != null && cm.Chapters.Length > 0)
         {
             int ch = cm.CurrentChapter;
-            sb.Append("\n<color=#F2A93B><b>").Append(Loc.T("CHAPTER")).Append(' ').Append(ch + 1).Append(": ")
-              .Append(Loc.Display(CampaignManager.Title(cm.Chapters[ch]))).Append("</b></color>  ")
-              .Append(Mathf.RoundToInt(cm.ChapterProgress(ch) * 100f)).Append("%\n");
+            sb.Append('\n').Append(Loc.Display("<color=#F2A93B><b>" + Loc.Raw("CHAPTER") + " " + (ch + 1) + ": " + CampaignManager.Title(cm.Chapters[ch]) + "</b></color>  " + Mathf.RoundToInt(cm.ChapterProgress(ch) * 100f) + "%")).Append('\n');
         }
         var mm = MissionManager.Instance;
         if (mm != null && mm.Current != null)
@@ -305,14 +348,18 @@ public class MainMenuScene : MonoBehaviour
         {
             logo.texture = logoTex;
             logo.enabled = logoTex != null;
-            float w = LogoCentered ? 820f : 560f;
-            if (logoTex != null) logo.rectTransform.sizeDelta = new Vector2(w, w * logoTex.height / Mathf.Max(1, logoTex.width));
+            // fits a box: the Arabic lockup is taller than the English one and used to run over the menu
+            if (logoTex != null)
+            {
+                float k = Mathf.Min((LogoCentered ? 820f : 460f) / Mathf.Max(1, logoTex.width), (LogoCentered ? 330f : 118f) / Mathf.Max(1, logoTex.height));
+                logo.rectTransform.sizeDelta = new Vector2(logoTex.width * k, logoTex.height * k);
+            }
         }
         brand.enabled = logoTex == null;
         string arName = ArabicShaper.Shape("مزرعة");   // always shaped, also in English
-        brand.text = ar ? arName + "  <size=55%><color=#F2A93B>MAZRAA</color></size>" : "MAZRAA  <size=55%><color=#F2A93B>" + arName + "</color></size>";
+        brand.text = ar ? arName : "MAZRAA  <size=55%><color=#F2A93B>" + arName + "</color></size>";
         tagline.text = Loc.T("Grow, trade and build your farm");
-        version.text = "Almadarek Games  -  " + Loc.T("Early access") + "  -  v" + Application.version;
+        version.text = Loc.T("Almadarek Games") + "  -  " + Loc.T("Early access") + "  -  v" + Application.version;
         version.alignment = ar ? TextAlignmentOptions.Right : TextAlignmentOptions.Left;
         RefreshTexts();
     }
@@ -323,7 +370,7 @@ public class MainMenuScene : MonoBehaviour
         bool ar = Loc.IsArabic;
         var align = ar ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
         news.alignment = dlc.alignment = info.alignment = overview.alignment = align;
-        prompt.text = GameInput.UsingGamepad ? UiKit.Keycaps(Glyphs.Apply(Loc.T("Press [Enter] to start"))) : Loc.T("Press any key to start");
+        prompt.text = GameInput.UsingGamepad ? UiKit.Keycaps(Glyphs.Apply(Loc.T("Press [Enter] to start"))) : Loc.T(TouchInput.Active ? "Tap to start" : "Press any key to start");
         switch (Layout)
         {
             case GameMenu.FrontScreen.Main: news.text = NewsPanelText(tipIndex); dlc.text = DlcCardText(); dlcBar.color = Dlc.Owns("nile_delta") ? GameMenu.FlagColor("nile_delta") : new Color(1f, 1f, 1f, 0.3f); break;
@@ -338,7 +385,7 @@ public class MainMenuScene : MonoBehaviour
     {
         var sb = new StringBuilder(512);
         sb.Append("<size=115%><b><color=#F5F2EB>").Append(Loc.T("News and tips")).Append("</color></b></size>\n\n");
-        sb.Append("<color=#F2A93B><b>").Append(Loc.T("Tip")).Append("</b></color>  ").Append(Loc.T(LoadingScreen.Tips[((tip % LoadingScreen.Tips.Length) + LoadingScreen.Tips.Length) % LoadingScreen.Tips.Length])).Append("\n\n");
+        sb.Append("<color=#F2A93B><b>").Append(Loc.T("Tip")).Append("</b></color>\n").Append(Loc.T(LoadingScreen.Tips[((tip % LoadingScreen.Tips.Length) + LoadingScreen.Tips.Length) % LoadingScreen.Tips.Length])).Append("\n\n");
         sb.Append("<color=#F2A93B><b>").Append(Loc.T("Last played")).Append("</b></color>\n");
         int slot = SaveSlots.ActiveSlot;
         SaveSlots.Summary s;
@@ -380,10 +427,10 @@ public class MainMenuScene : MonoBehaviour
         sb.Append("<size=115%><b><color=#F5F2EB>").Append(s.FarmName).Append("</color></b></size>\n");
         sb.Append(Loc.Display(Regions.Name(map) + " - " + Regions.Country(map))).Append('\n');
         sb.Append("<color=#F2A93B>").Append(Loc.T(GameModes.ModeName(s.mode))).Append("</color>\n\n");
-        sb.Append(Loc.T("Day")).Append(' ').Append(s.day).Append('\n');
-        sb.Append(Loc.T("Money")).Append(": <color=#7CCB6B>").Append(s.money.ToString("N0")).Append("</color>\n");
-        sb.Append(Loc.T("Play time")).Append(": ").Append(GameModes.FormatPlayTime(s.playSeconds)).Append('\n');
-        if (!string.IsNullOrEmpty(s.saved)) sb.Append(Loc.T("Last saved")).Append(": ").Append(s.saved).Append('\n');
+        sb.Append(Loc.Display(Loc.Raw("Day") + " " + s.day)).Append('\n');
+        sb.Append(Loc.Display(Loc.Raw("Money") + ": <color=#7CCB6B>" + s.money.ToString("N0") + "</color>")).Append('\n');
+        sb.Append(Loc.Display(Loc.Raw("Play time") + ": " + GameModes.PlayTimeRaw(s.playSeconds))).Append('\n');
+        if (!string.IsNullOrEmpty(s.saved)) sb.Append(Loc.Display(Loc.Raw("Last saved") + ": " + s.saved)).Append('\n');
         return sb.ToString();
     }
 

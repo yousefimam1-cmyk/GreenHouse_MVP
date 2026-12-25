@@ -145,7 +145,7 @@ public class MarketManager : MonoBehaviour
     // ---------------- prices ----------------
 
     public SellPointDef Point(string id) => Points.Find(p => p.id == id);
-    public static string PointName(SellPointDef p) => p == null ? "" : Loc.IsArabic && !string.IsNullOrEmpty(p.nameAr) ? p.nameAr : p.nameEn;
+    public static string PointName(SellPointDef p) => p == null ? "" : Loc.Pick(p.nameEn, p.nameAr);
     public bool Accepts(string pointId, string goodId) => MarketMath.Accepts(Point(pointId), goodId) && EconomyManager.Instance?.Good(goodId) != null;
     private static string Key(string point, string good) => point + "|" + good;
     public float Glut(string point, string good) => glut.TryGetValue(Key(point, good), out var v) ? v : 0f;
@@ -171,12 +171,15 @@ public class MarketManager : MonoBehaviour
         return g.price * t * SeasonFactor(goodId) * p.mul * MarketMath.GoodMul(p, goodId) * EventMul(p.id, goodId) * extra;
     }
 
+    /// <summary>Transport cost per kg to a point, at this map's price level.</summary>
+    public static float Haul(SellPointDef p) => p.haul * Prices.Money.cost / 1.5f;
+
     /// <summary>Price after transport to the point (what the farm actually gets per unit).</summary>
     public float NetPrice(string goodId, string pointId)
     {
         var p = Point(pointId); var g = EconomyManager.Instance?.Good(goodId);
         if (p == null || g == null) return 0f;
-        return Mathf.Max(0f, Price(goodId, pointId) - p.haul * g.weight);
+        return Mathf.Max(0f, Price(goodId, pointId) - Haul(p) * g.weight);
     }
 
     /// <summary>Selling point with the best net price for a good today.</summary>
@@ -308,7 +311,7 @@ public class MarketManager : MonoBehaviour
         if (p == null || g == null || amount <= 0f) return 0f;
         float g0 = Glut(pointId, goodId), g1 = MarketMath.GlutAfter(p, g0, amount);
         bool direct = pointId == DirectPoint;   // open world: sold on the spot
-        float value = MarketMath.SaleValue(PriceNoGlut(goodId, p), g0, g1, amount) * (direct ? DirectSaleBonus : 1f) - (direct ? 0f : amount * p.haul * g.weight);
+        float value = MarketMath.SaleValue(PriceNoGlut(goodId, p), g0, g1, amount) * (direct ? DirectSaleBonus : 1f) - (direct ? 0f : amount * Haul(p) * g.weight);
         glut[Key(pointId, goodId)] = g1;
         return Mathf.Max(0f, value);
     }
@@ -321,6 +324,7 @@ public class MarketManager : MonoBehaviour
         if (eco == null || NetSession.IsClient) return;   // co-op: the host runs the market
         foreach (var g in eco.Data.goods)
         {
+            if (g.handmade) continue;
             float t = trend.TryGetValue(g.id, out var v) ? v : 1f;
             trend[g.id] = Mathf.Clamp(t * UnityEngine.Random.Range(0.88f, 1.13f) + (1f - t) * 0.15f, 0.65f, 1.5f);
         }
@@ -332,7 +336,7 @@ public class MarketManager : MonoBehaviour
             foreach (var g in eco.Data.goods)
             {
                 if (!MarketMath.Accepts(p, g.id)) continue;
-                accepted.Add(g.id);
+                if (!g.handmade) accepted.Add(g.id);
                 string k = Key(p.id, g.id);
                 float q = glut.TryGetValue(k, out var gv) ? gv : 0f;
                 q = Mathf.Max(0f, q - Mathf.Max(0.01f, p.recovery));
@@ -427,6 +431,41 @@ public class MarketManager : MonoBehaviour
         return list;
     }
 
+    /// <summary>Can this farm bring the good before a contract is due? A crop out of its sowing window that is neither in the
+    /// store nor in the ground cannot be grown in time, so no client asks for it.</summary>
+    public bool Deliverable(string goodId)
+    {
+        var eco = EconomyManager.Instance;
+        if (eco == null || eco.FieldCrop(goodId) == null || eco.Stored(goodId) >= 1f || FarmFields.InSeasonNow(goodId)) return true;
+        if (FarmFields.Instance != null) foreach (var f in FarmFields.Instance.Fields) if (f.plantedCrop == goodId) return true;
+        return false;
+    }
+
+    /// <summary>Field work a client can ask for: what one round over the farm's own fields gives.</summary>
+    public static int MaxFieldPasses()
+    {
+        float m2 = 0f;
+        if (FarmFields.Instance != null) foreach (var f in FarmFields.Instance.Fields) m2 += f.Area;
+        return Mathf.Max(1, Mathf.FloorToInt(m2 / FieldEvents.WorkUnitM2));
+    }
+
+    /// <summary>The most of a good a client asks for: a field crop is limited to the store plus about half of a full harvest of all fields.</summary>
+    public static float MostOf(string goodId)
+    {
+        var eco = EconomyManager.Instance; var crop = FcData.Crop(goodId);
+        if (eco == null || crop == null || eco.FieldCrop(goodId) == null || FarmFields.Instance == null) return float.MaxValue;
+        float m2 = 0f;
+        foreach (var f in FarmFields.Instance.Fields) m2 += f.Area;
+        return Mathf.Max(5f, Mathf.Round((eco.Stored(goodId) + crop.yieldT * 0.1f * Prices.LandScale * m2 * 0.5f) / 5f) * 5f);
+    }
+
+    /// <summary>Days a delivery needs at least: a crop that is not in the store has to be sown, grown and cut first.</summary>
+    public static int DaysToGrow(string goodId)
+    {
+        var eco = EconomyManager.Instance; var crop = FcData.Crop(goodId);
+        return eco == null || crop == null || eco.FieldCrop(goodId) == null || eco.Stored(goodId) >= MostOf(goodId) * 0.5f ? 0 : Mathf.CeilToInt(crop.growDays) + 2;
+    }
+
     private ClientDef PickClient(ClientDef[] all)
     {
         string region = Regions.Current != null ? Regions.Current.id : "";
@@ -449,8 +488,8 @@ public class MarketManager : MonoBehaviour
         {
             var cl = PickClient(cfg.fieldClients);
             string[] tasks = { "Plow", "Seeder", "Harvester" };
-            int passes = UnityEngine.Random.Range(cfg.fieldMin, cfg.fieldMax + 1);
-            int reward = Mathf.RoundToInt(passes * UnityEngine.Random.Range(cfg.fieldPayMin, cfg.fieldPayMax) / 10f) * 10;
+            int passes = Mathf.Min(UnityEngine.Random.Range(cfg.fieldMin, cfg.fieldMax + 1), MaxFieldPasses());
+            int reward = Mathf.RoundToInt(passes * Prices.Reward(100) / 100f * UnityEngine.Random.Range(cfg.fieldPayMin, cfg.fieldPayMax) / 10f) * 10;
             c = new Contract { buyerEn = cl.en, buyerAr = cl.ar, kind = "field", task = tasks[UnityEngine.Random.Range(0, tasks.Length)], good = "", amount = passes, reward = reward,
                 penalty = Mathf.RoundToInt(reward * cfg.penaltyShare / 10f) * 10 };
         }
@@ -459,10 +498,12 @@ public class MarketManager : MonoBehaviour
             var goods = ContractGoods();
             if (goods.Count == 0) foreach (var gd in eco.Data.goods) goods.Add(gd.id);
             var g = eco.Good(goods[UnityEngine.Random.Range(0, goods.Count)]);
+            for (int tries = 0; tries < 8 && !Deliverable(g.id); tries++) g = eco.Good(goods[UnityEngine.Random.Range(0, goods.Count)]);
             var cl = PickClient(cfg.clients);
-            float unit = Mathf.Max(0.1f, Mathf.Round(g.price * SeasonFactor(g.id) * UnityEngine.Random.Range(cfg.minPremium, cfg.maxPremium) * 10f) / 10f);
-            float amount = UnityEngine.Random.Range(cfg.minValue, cfg.maxValue) / unit;
+            float unit = Mathf.Max(0.1f, Mathf.Round(g.price * SeasonFactor(g.id) * UnityEngine.Random.Range(cfg.minPremium, cfg.maxPremium) * 20f) / 20f);
+            float amount = UnityEngine.Random.Range(cfg.minValue, cfg.maxValue) * Prices.Money.reward / unit;
             amount = amount >= 50f ? Mathf.Round(amount / 10f) * 10f : Mathf.Max(5f, Mathf.Round(amount));
+            amount = Mathf.Min(amount, MostOf(g.id));
             float value = amount * unit;
             c = new Contract { buyerEn = cl.en, buyerAr = cl.ar, kind = "deliver", good = g.id, amount = amount, unitPrice = unit,
                 reward = Mathf.RoundToInt(value * cfg.rewardShare / 10f) * 10, penalty = Mathf.RoundToInt(value * cfg.penaltyShare / 10f) * 10 };
@@ -471,6 +512,7 @@ public class MarketManager : MonoBehaviour
         c.board = true;
         c.bonus = 1f;
         c.days = UnityEngine.Random.Range(cfg.minDays, cfg.maxDays + 1);
+        if (c.kind == "deliver") c.days = Mathf.Max(c.days, DaysToGrow(c.good));
         c.offerUntil = today + Mathf.Max(1, cfg.offerDays);
         c.dueDay = today + c.days;
         Offers.Add(c);
@@ -544,7 +586,7 @@ public class MarketManager : MonoBehaviour
         SaveContracts();
     }
 
-    public static string BuyerName(Contract c) => Loc.IsArabic && !string.IsNullOrEmpty(c.buyerAr) ? c.buyerAr : c.buyerEn;
+    public static string BuyerName(Contract c) => Loc.Pick(c.buyerEn, c.buyerAr);
 
     /// <summary>"120 kg Onions" / "6 x Plow".</summary>
     public static string ContractWhat(Contract c)
