@@ -483,7 +483,7 @@ public class FarmFields : MonoBehaviour
         var bay = DeliveryZone.LoadingBay;
         if (t == null || bay == null) return;
         Vector3 d = t.transform.position - bay.transform.position; d.y = 0f;
-        if (d.magnitude < bay.radius + 6f) { UnloadTank(); return; }
+        if (d.magnitude < bay.radius && Mathf.Abs(t.Speed) < 1.5f) { UnloadTank(); return; }   // on the pad itself, not when the field is next to it
         GrainFlow.Pour(this, t, Time.deltaTime);   // or over the side into the truck parked at the field
     }
 

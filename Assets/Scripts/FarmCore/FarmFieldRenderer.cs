@@ -121,6 +121,19 @@ public class FarmFieldRenderer : MonoBehaviour
 
     private float StageScale(int key) { var l = GetLook(key); return l != null && l.mats != null && l.mats.Length > 0 && l.mats[0] != null && l.mats[0].name.StartsWith("FarmCore tuft") ? 0.35f + 0.25f * (key % 8) : 1f; }
 
+    /// <summary>
+    /// The crop pack's textures are painted very dark (ripe wheat reflects 16 / 6 / 1 %: next to sand it reads as black). Brought up
+    /// here to what a field really reflects: green while it grows, ripe grain gold, ripe fodder still green.
+    /// </summary>
+    private static void Lift(Material m, string crop, bool ripe)
+    {
+        var c = FcData.Crop(crop);
+        bool grain = CropVisuals.Resolve(crop) == "wheat";
+        Color lin = !grain ? new Color(4f, 4f, 3.5f) : !ripe ? new Color(4f, 5f, 4f) : c != null && c.forage ? new Color(0.7f, 3.8f, 5f) : new Color(4.2f, 7.5f, 12f);
+        // colours are given to a material in gamma space
+        Rp.SetColor(m, new Color(Mathf.Pow(lin.r, 1f / 2.2f), Mathf.Pow(lin.g, 1f / 2.2f), Mathf.Pow(lin.b, 1f / 2.2f), 1f));
+    }
+
     private Look GetLook(int key)
     {
         Look l;
@@ -133,7 +146,7 @@ public class FarmFieldRenderer : MonoBehaviour
         {
             l.mesh = mesh;
             l.mats = new Material[mats.Length];
-            for (int i = 0; i < mats.Length; i++) { if (mats[i] == null) continue; l.mats[i] = new Material(mats[i]) { name = mats[i].name + " (instanced)" }; l.mats[i].enableInstancing = true; }
+            for (int i = 0; i < mats.Length; i++) { if (mats[i] == null) continue; l.mats[i] = new Material(mats[i]) { name = mats[i].name + " (instanced)" }; l.mats[i].enableInstancing = true; Lift(l.mats[i], crop, key % 8 == 3); }
         }
         else
         {

@@ -71,6 +71,7 @@ public class FieldDriver : MonoBehaviour
     private FieldCourse course;
     private int line, dir = 1, sweeps, tries;
     private float stuckSoon;
+    private float bestGap, gapTime, detourSide; private int detours; private bool detour;   // on the way to a line: no progress = back off, then be put there
     private float owed, stuck, waitTimer, stepTime;
     private bool subscribed;
     private readonly HashSet<FieldTool> did = new HashSet<FieldTool>();   // "everything it needs": each job once, never round and round
@@ -204,7 +205,7 @@ public class FieldDriver : MonoBehaviour
     {
         var product = Product;
         course = FieldCourse.Build(Field, FarmTools.Width(FarmTools.ImplementOf(Tool)), i => FieldWork.Needs(Field, i, Tool, product));
-        line = 0; tries = 0;
+        line = 0; tries = 0; detours = 0;
         if (course.offsets.Count == 0) return false;
         if (tractor != null)
         {   // begin at the corner next to the tractor
@@ -216,7 +217,7 @@ public class FieldDriver : MonoBehaviour
         return true;
     }
 
-    private void Go(Step s) { Now = s; stepTime = 0f; stuck = 0f; aheadAt = -1f; }
+    private void Go(Step s) { if (s != Step.Free) detour = false; bestGap = float.MaxValue; gapTime = 0f; Now = s; stepTime = 0f; stuck = 0f; aheadAt = -1f; }
 
     // ------------------------------------------------------------------ driving (every physics step)
 
@@ -255,6 +256,12 @@ public class FieldDriver : MonoBehaviour
                     float turn = Mathf.DeltaAngle(v.Yaw, to0);
                     o.steer = Mathf.Clamp(turn * 0.05f, -1f, 1f);
                     want = Mathf.Abs(turn) > 50f ? TurnSpeed : Mathf.Min(4.5f, 1.5f + to.magnitude * 0.3f);
+                    if (to.magnitude < bestGap - 0.4f) { bestGap = to.magnitude; gapTime = 0f; }
+                    else if ((gapTime += dt) > (Mathf.Abs(turn) > 50f ? 9f : 3f))
+                    {   // sliding along a fence or round a post: back off to the free side once or twice, then be put on the line
+                        if (detours++ < 2) { detourSide = turn >= 0f ? -1f : 1f; Go(Step.Free); detour = true; }
+                        else stuck = 99f;
+                    }
                 }
                 else
                 {
@@ -271,8 +278,9 @@ public class FieldDriver : MonoBehaviour
                 if (z < edge - 0.8f) Go(Step.Line);
                 break;
             case Step.Free:   // something was in the way: back off a little and try again
-                o.steer = SteerTo(v.Yaw, heading, e, true);
+                o.steer = detour ? detourSide : SteerTo(v.Yaw, heading, e, true);
                 want = -BackSpeed;
+                if (detour && stepTime > 2.4f) { Go(Step.Approach); break; }
                 if (stepTime > 2.4f) { stuckSoon = 30f; Go(Step.Line); }
                 break;
             default:          // Line
@@ -290,10 +298,10 @@ public class FieldDriver : MonoBehaviour
         if (Now == Step.Wait || !Active) { o.steer = 0f; o.brake = true; return o; }
         o.throttle = Mathf.Clamp((want - v.Speed) * 1.4f, -1f, 1f);
         // held by a fence, a car, a steep edge: put it at the start of the line (what a driver does by getting out and looking)
-        stuck = Mathf.Abs(v.Speed) < 0.25f ? stuck + dt : 0f;
+        if (stuck < 90f) stuck = Mathf.Abs(v.Speed) < 0.25f ? stuck + dt : 0f;
         if (stuckSoon > 0f) stuckSoon -= dt;
         if (Now == Step.Line && stuck > 1.5f && stuckSoon <= 0f) { tractor.SetLowered(false); FarmTools.ResetPass(tractor); Go(Step.Free); return o; }
-        if (stuck > 4f || (Now != Step.Line && stepTime > 40f) || stepTime > 40f + course.half * 2f)
+        if (stuck > 4f || (Now != Step.Line && stepTime > 25f) || stepTime > 40f + course.half * 2f)
         {
             Rescues++; tries++;
             tractor.SetLowered(false);
@@ -370,7 +378,7 @@ public class FieldDriver : MonoBehaviour
 
     private void NextLine()
     {
-        line++; dir = -dir; tries = 0;
+        line++; dir = -dir; tries = 0; detours = 0;
         if (line < course.offsets.Count) { Go(Step.Approach); return; }
         int left;
         float done = FieldWork.Done(Field, Tool, Product, out left);
