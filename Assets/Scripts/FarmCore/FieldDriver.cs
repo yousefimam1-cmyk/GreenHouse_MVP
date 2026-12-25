@@ -452,7 +452,7 @@ public class FieldDriver : MonoBehaviour
         if (line < course.offsets.Count) { Go(Step.Approach); return; }
         int left;
         float done = FieldWork.Done(Field, Tool, Product, out left);
-        if (done < 0.98f && sweeps < 2) { sweeps++; if (Plan()) return; }
+        if (left > 0 && done < 0.996f && sweeps < 2) { sweeps++; if (Plan()) return; }
         Finish(done);
     }
 

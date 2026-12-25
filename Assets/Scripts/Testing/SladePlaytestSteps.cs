@@ -512,7 +512,22 @@ public partial class SladePlaytest
     /// <summary>Along a row: the eyes on a point six metres ahead on it, not on its far end.</summary>
     private IEnumerator DriveLane(Vector3 a, Vector3 b, float gameSeconds)
     {
-        Vector3 dir = b - a; dir.y = 0f; float len = dir.magnitude, t0 = Time.time; dir /= len;
+        Vector3 dir = b - a; dir.y = 0f; float len = dir.magnitude, t0 = Time.time; dir /= len; Vector3 right = Vector3.Cross(Vector3.up, dir);
+        // like a person: not straight at the edge of the field yet? Back out and come again
+        for (int k = 0; k < 4 && Vehicle.Current != null; k++)
+        {
+            var v = Vehicle.Current; float till = Time.time + 9f; bool back = k % 2 == 1; ReleaseAll();
+            while (Time.time < till)
+            {
+                Vector3 p = v.transform.position - a, f = Vector3.ProjectOnPlane(v.transform.forward, Vector3.up); p.y = 0f; float s = Vector3.Dot(p, dir); if (back ? s < 0f : s > 7.5f) break;
+                Vector3 to = a + dir * (s + (back ? -5f : 5f)) - v.transform.position; to.y = 0f; float err = Vector3.SignedAngle(back ? -f : f, to, Vector3.up) * (back ? -1f : 1f);
+                Hold(Key.D, err > 1.5f); Hold(Key.A, err < -1.5f); Hold(back ? Key.S : Key.W, Mathf.Abs(v.Speed) < 1.8f); yield return null;
+            }
+            ReleaseAll(); Vector3 q = v.transform.position - a; q.y = 0f;
+            if (!back && Mathf.Abs(Vector3.Dot(q, right)) < 0.3f && Vector3.Angle(Vector3.ProjectOnPlane(v.transform.forward, Vector3.up), dir) < 5f) break;
+            Hold(Key.Space, true); yield return Game(0.8f); ReleaseAll();
+        }
+        t0 = Time.time;
         while (Time.time - t0 < gameSeconds && Vehicle.Current != null)
         {
             var v = Vehicle.Current; Vector3 p = v.transform.position - a; p.y = 0f; float s = Vector3.Dot(p, dir); if (s >= len) break;
@@ -538,6 +553,7 @@ public partial class SladePlaytest
             Note("seeds owned: " + seeds + ", sowing " + ff.SowCrop);
             if (seeds < 20) { foreach (var c in EconomyManager.Instance.AvailableFieldCrops()) { for (int i = 0; i < 12; i++) EconomyManager.Instance.TryBuy("seed_" + c.id); break; } int now = 0; foreach (var c in EconomyManager.Instance.AvailableFieldCrops()) now += EconomyManager.Instance.Seeds(c.id); Note("robot help: seeds bought by script, now " + now); }
         }
+        if (kind == Implement.Harvester && ripeField == null) { Sow(f, "wheat", 1f); Note("robot help: the field set ripe by script"); }
         Vector3 fw = f.Rotation * Vector3.forward; float half = f.depth * 0.5f; Vector3 start = f.center - fw * (half + 5f);
         yield return Drive(start, 5f, 60f);
         if (!driveOk) { Note("robot help: tractor placed at the field"); t.transform.SetPositionAndRotation(Build.OnGround(start) + Vector3.up * t.rideHeight, f.Rotation); Physics.SyncTransforms(); yield return Game(1f); }
