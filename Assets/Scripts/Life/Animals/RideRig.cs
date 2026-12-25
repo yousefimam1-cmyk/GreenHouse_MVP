@@ -98,12 +98,15 @@ public class RideRig : MonoBehaviour
     /// <summary>Radius of the leg with a sleeve of cloth round it: thigh (0..1) and shin (1..2).</summary>
     public static float LegRadius(float t) => t < 1f ? Mathf.Lerp(0.092f, 0.070f, t) : Mathf.Lerp(0.070f, 0.056f, t - 1f);
 
+    /// <summary>Free space between the legs and the animal where they come closest (rest pose).</summary>
+    public float Room { get; private set; }
     private void Legs()
     {   // the right leg, the left one is its mirror image
         var s = Shape; float len = thigh + shin; Vector3 h = hip0 + j[RLeg] - j[Hips]; float best = -9f;
         for (float drop = s.drop; drop > s.drop * 0.62f; drop -= s.drop * 0.08f)   // short legs on a broad back: knees higher
         for (float x = 0.12f; x < 0.62f; x += 0.01f)
         {
+            if (x < s.Skin(h.z + s.ahead * len, 90f) - (s.ahead > 0.3f ? 0.06f : -0.04f)) continue;   // beside the widest part, not under the belly where the forelegs swing
             Vector3 a = new Vector3(x, h.y - drop * len, h.z + s.ahead * len), dir = a - h; float d = dir.magnitude; if (d > len * 0.985f) break;
             if (s.Distance(a + new Vector3(0f, -0.04f * k, 0.08f * k), true) < 0.062f * k) continue;
             dir /= d; Vector3 f = Vector3.ProjectOnPlane(Vector3.forward, dir).normalized, o = Vector3.Cross(f, dir).normalized; if (o.x < 0f) o = -o;
@@ -111,7 +114,7 @@ public class RideRig : MonoBehaviour
             {
                 Vector3 pole = f * Mathf.Cos(g * Mathf.Deg2Rad) + o * Mathf.Sin(g * Mathf.Deg2Rad), knee = Knee(h, a, thigh, shin, pole); float clear = 9f;
                 for (int i = 2; i <= 16; i++) { float t = i / 8f; Vector3 q = t < 1f ? Vector3.Lerp(h, knee, t) : Vector3.Lerp(knee, a, t - 1f); clear = Mathf.Min(clear, s.Distance(q, true) - LegRadius(t) * k + (t < 0.6f ? 0.022f * (0.6f - t) / 0.35f : 0f)); }
-                if (clear > best) { best = clear; footR = a; poleR = pole; }
+                if (clear > best) { best = Room = clear; footR = a; poleR = pole; }
                 if (clear >= 0.004f) return;
             }
         }
@@ -165,7 +168,7 @@ public class RideRig : MonoBehaviour
         if (Rider != null && Rider.gameObject.activeInHierarchy && Rider.Bones != null)
         {   // on the real hand bone, also while climbing on
             int h = side == 0 ? LArm + 3 : RArm + 3; var b = Rider.Bones[h]; var d = Rider.Data.joints; Vector3 f = d[h + 1] - d[h], t = d[h + 2] - d[h], palm = Vector3.Cross(f, t).normalized * x;
-            return b.TransformPoint(f * 0.86f + palm * 0.022f);
+            return b.TransformPoint(f * 0.82f + palm * 0.024f);
         }
         var s = Shape; float y = s.centre + s.Skin(s.seat, 0f) + s.Thick(s.seat, 0f);
         return Held ? World(new Vector3(s.hands.x * x, y + 0.14f + s.hands.y, s.seat + s.hands.z)) : World(s.On(s.seat + 0.22f, 14f * x, s.Thick(s.seat + 0.22f, 14f) + 0.012f));

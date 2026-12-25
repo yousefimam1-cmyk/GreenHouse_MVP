@@ -19,6 +19,10 @@ public class AnimalRide : MonoBehaviour
     public static Vector3 SaddlePoint => !Riding ? Vector3.zero : Instance.mount.position + Vector3.up * (Instance.body.Species.rideHeight * Instance.mount.localScale.y) + Instance.mount.forward * Instance.body.Species.rideBack;
     public static float Heading => Riding ? Instance.heading : 0f;
 
+    /// <summary>One letter for the network: h horse, c camel, d donkey, empty on foot.</summary>
+    public static string Code => !Riding ? "" : Instance.body.Species.id.Substring(0, 1);
+    public static string Species(string code) => code == "h" ? "horse" : code == "c" ? "camel" : code == "d" ? "donkey" : null;
+
     private Transform mount; private FarmAnimal farm; private Actor actor; private AnimalBody body; private bool camel;
     private readonly List<Transform> away = new List<Transform>(); private float awayTimer, heading, drop0, dropTimer; private Vector3 last;
     private RideRig rig; private float glide; private bool gettingOff; private Vector3 glideFrom, glideTo; private FarmAnimal wakeFarm; private Actor wakeActor;
