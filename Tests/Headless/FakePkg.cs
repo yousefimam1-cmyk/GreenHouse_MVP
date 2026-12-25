@@ -62,6 +62,12 @@ namespace UnityEngine.InputSystem
 namespace UnityEngine.Rendering
 {
     public class VolumeParameter<T> { public bool overrideState; public T value; public void Override(T v) { value = v; } }
+    public static class RenderPipelineManager { public static event System.Action activeRenderPipelineCreated; public static void Created() { if (activeRenderPipelineCreated != null) activeRenderPipelineCreated(); } }
+    public class VolumeManager { public static readonly VolumeManager instance = new VolumeManager(); public bool isInitialized = true; public System.Collections.Generic.List<VolumeProfile> Defaults; public void SetCustomDefaultProfiles(System.Collections.Generic.List<VolumeProfile> p) { Defaults = p; } }
+    public enum SRPLensFlareType { Image, Circle, Polygon }
+    public class LensFlareDataElementSRP { public SRPLensFlareType flareType; public float localIntensity, uniformScale, fallOff, edgeOffset; public int count; public bool modulateByLightColor; public Color tint; }
+    public class LensFlareDataSRP : ScriptableObject { public LensFlareDataElementSRP[] elements; }
+    public class LensFlareComponentSRP : MonoBehaviour { public LensFlareDataSRP lensFlareData; public bool useOcclusion, allowOffScreen; public float scale, intensity; }
     public class VolumeComponent : ScriptableObject { public bool active = true; }
     public class VolumeProfile : ScriptableObject
     {

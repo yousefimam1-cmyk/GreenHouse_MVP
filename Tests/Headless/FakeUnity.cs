@@ -828,6 +828,7 @@ namespace UnityEngine
         public static Terrain activeTerrain;
         public TerrainData terrainData;
         public float heightmapPixelError = 5f;
+        public MaterialPropertyBlock splatBlock; public void SetSplatMaterialPropertyBlock(MaterialPropertyBlock b) { splatBlock = b; }
         public bool drawTreesAndFoliage = true, drawInstanced, allowAutoConnect = true;
         public int groupingID;
         public Terrain leftNeighbor, rightNeighbor, topNeighbor, bottomNeighbor;
