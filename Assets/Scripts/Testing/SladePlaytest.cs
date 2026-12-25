@@ -106,7 +106,7 @@ public partial class SladePlaytest : MonoBehaviour
             if (inner != null) { stack.Push(inner); continue; }
             yield return cur;
         }
-        ReleaseAll();
+        ReleaseAll(); goalSeen = null;
         if (step.wrong.Count > 0)
         {   // the step did what it should, but something wrong was seen on the way: that is not a pass
             if (step.status == "pass") step.status = "fail";
@@ -128,7 +128,7 @@ public partial class SladePlaytest : MonoBehaviour
 
     /// <summary>Kinds that make a step fail even when it did its job. The others (stuck, floating, under-ground) are suspects: look at the picture.</summary>
     private static readonly string[] Hard = { "exception", "error", "pink", "black-picture", "white-picture", "flat-picture", "camera-inside", "film-blocked", "material", "terrain-material", "ui-overlap", "ui-off-screen", "ui-truncated",
-        "ui-text-taller-than-box", "ui-text-wider-than-box", "missing-glyph", "wrong-currency", "nan", "fell-through", "wedged", "invisible", "untextured", "wheel", "not-translated", "feel" };
+        "ui-text-taller-than-box", "ui-text-wider-than-box", "missing-glyph", "wrong-currency", "nan", "fell-through", "wedged", "invisible", "untextured", "flash", "wheel", "not-translated", "feel" };
 
     private void AddIssue(string kind, string detail)
     {

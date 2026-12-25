@@ -30,6 +30,17 @@ public partial class SladePlaytest
         return true;
     }
 
+    /// <summary>What the player walks to use: near is not enough, a wall between the eye and it means "go round and in by the door".</summary>
+    private Collider goalSeen;
+    private bool Sees(Vector3 feet)
+    {
+        if (goalSeen == null) return true;
+        Vector3 eye = feet + Vector3.up * 1.45f, to = goalSeen.bounds.Contains(eye) ? goalSeen.bounds.center : goalSeen.bounds.ClosestPoint(eye), d = to - eye; if (d.magnitude < 0.05f) return true;
+        int n = Physics.RaycastNonAlloc(eye, d.normalized, under, d.magnitude - 0.03f, ~0, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < n; i++) if (!Own(under[i].transform) && under[i].collider != goalSeen && !under[i].transform.IsChildOf(goalSeen.transform) && !(under[i].collider is TerrainCollider)) return false;
+        return true;
+    }
+
     /// <summary>Way points to within reach of a target. complete is false when only a nearer point can be reached.</summary>
     private List<Vector3> FindPath(Vector3 from, Vector3 to, float reach, out bool complete)
     {
@@ -49,13 +60,13 @@ public partial class SladePlaytest
             return top;
         };
         nodes.Add(new PathNode { y = from.y, f = Flat(from, to) }); at[key(0, 0)] = 0; push(0);
-        int best = 0; float bestD = Flat(from, to); complete = bestD <= reach;
+        int best = 0; float bestD = Flat(from, to); complete = bestD <= reach && Sees(from);
         while (open.Count > 0 && nodes.Count < maxNodes && !complete)
         {
             int i = pop(); var a = nodes[i]; if (a.closed) continue; a.closed = true;
             float d = Flat(new Vector3(from.x + a.x * CellSize, 0f, from.z + a.z * CellSize), to);
             if (d < bestD) { bestD = d; best = i; }
-            if (d <= reach) { best = i; complete = true; break; }
+            if (d <= reach && Sees(new Vector3(from.x + a.x * CellSize, a.y, from.z + a.z * CellSize))) { best = i; complete = true; break; }
             for (int dx = -1; dx <= 1; dx++)
                 for (int dz = -1; dz <= 1; dz++)
                 {

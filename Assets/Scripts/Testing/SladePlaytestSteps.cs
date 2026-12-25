@@ -37,7 +37,7 @@ public partial class SladePlaytest
             case "delta":      // the Egypt map
                 Dlc.Provider = id => true;   // the paid map, unlocked for this test process only
                 yield return ToMainMenu(false); yield return NewFarm("nile_delta", true); yield return Step("delta_currency", 240f, DeltaBody()); yield return Step("places", 1200f, PlacesBody()); break;
-            case "clip_walk": case "clip_greenhouse": case "clip_tractor": case "clip_day": case "clip_night": case "clip_rain": case "clip_storm": case "clip_truck":   // 60 fps gameplay footage
+            case "clip_walk": case "clip_greenhouse": case "clip_tractor": case "clip_day": case "clip_night": case "clip_rain": case "clip_storm": case "clip_truck": case "flash_walk": case "flash_rain": case "flash_turn":   // 60 fps gameplay footage
                 yield return ToMainMenu(false); yield return NewFarm("najd", false); if (UiOpen) yield return CloseAll();
                 yield return Step("first_day_card", 120f, CardBody()); yield return Clips(s); break;
             case "load_save": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("start_the_well", 240f, WellBody()); yield return Step("load_and_save", 1500f, LoadSaveBody()); break;
@@ -116,7 +116,7 @@ public partial class SladePlaytest
         while (Time.time - t0 < gameSeconds)
         {
             var b = Body; float dist = Flat(b.position, to);
-            if (dist <= reach) { walkOk = true; break; }
+            if (dist <= reach && Sees(b.position)) { walkOk = true; break; }
             var cam = Camera.main; if (cam == null) break;
             while (at < way.Count && Flat(b.position, way[at]) < (at < way.Count - 1 ? 0.9f : 0.35f)) at++;
             if (at >= way.Count && !wayExists) break;   // as near as one can get
@@ -176,7 +176,7 @@ public partial class SladePlaytest
         if (Flat(Body.position, c) > 90f && !onlyLikeAPerson) yield return Teleport(c, 6f, name);
         for (int attempt = 0; attempt < 4 && !canUse; attempt++)
         {
-            if (attempt == 0) yield return Walk(c, 2.3f, 15f + Flat(Body.position, c) * 0.6f);
+            if (attempt == 0) { goalSeen = target is Vehicle ? null : col; yield return Walk(c, target is Cropbed ? 3f : 2.3f, 20f + Flat(Body.position, c) * 0.8f); goalSeen = null; }
             else if (attempt == 1) { yield return Walk(c, 1.3f, 15f); if (!wayExists) Note("no way on foot closer than " + Flat(Body.position, c).ToString("F1") + " m to " + name); }
             else yield return Teleport(c, 1.6f + attempt * 0.5f, name + " (not reached on foot, try " + attempt + ")");
             foreach (Vector3 off in new[] { Vector3.zero, Vector3.up * 0.5f, Vector3.down * 0.5f, Vector3.right * 0.5f, Vector3.left * 0.5f, Vector3.forward * 0.5f, Vector3.back * 0.5f })

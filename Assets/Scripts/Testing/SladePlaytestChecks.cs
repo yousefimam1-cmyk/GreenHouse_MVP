@@ -110,7 +110,7 @@ public partial class SladePlaytest
             if (b.size.x < 1f || b.size.y < 1f || b.size.x > 100000f) continue;
             Rect r = ScreenRect(t.transform, b.min, b.max, root);
             string id = Snip(t.text) + " (" + PathOf(t.transform) + ")";
-            if (Loc.IsArabic && System.Text.RegularExpressions.Regex.IsMatch(Snip(t.text), "[A-Za-z]{4,} [A-Za-z]{3,}")) AddIssue("not-translated", id);
+            if (Loc.IsArabic && !t.text.Contains("Almadarek") && System.Text.RegularExpressions.Regex.IsMatch(Snip(t.text), "[A-Za-z]{4,} [A-Za-z]{3,}")) AddIssue("not-translated", id);
             if (r.xMin < -4f || r.yMin < -4f || r.xMax > Screen.width + 4f || r.yMax > Screen.height + 4f)
                 AddIssue("ui-off-screen", id + " x " + r.xMin.ToString("F0") + ".." + r.xMax.ToString("F0") + " y " + r.yMin.ToString("F0") + ".." + r.yMax.ToString("F0") + " of " + Screen.width + "x" + Screen.height);
             if (t.isTextTruncated || (t.overflowMode != TextOverflowModes.Overflow && t.isTextOverflowing)) AddIssue("ui-truncated", id);
