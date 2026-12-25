@@ -79,7 +79,7 @@ public partial class SladePlaytest
         {   // changed before the guest comes: a late join must bring all of it
             Note("robot help: money and materials given to the host's farm");
             foreach (var it in CraftData.Items) CraftStore.Add(it.id, 80); eco.AddGood("straw", 80f);
-            var f = FieldNo(1) ?? FieldNo(0); foreach (var gh in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None)) { gh.BreakModule(ModuleType.Irrigation); gh.BreakModule(ModuleType.Energy); } Note("robot help: two modules of each greenhouse broken, for the guest to repair");
+            var f = FieldNo(1) ?? FieldNo(0); foreach (var gh in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None)) if (gh.randomizeModules) { gh.BreakModule(ModuleType.Irrigation); gh.BreakModule(ModuleType.Energy); } Note("robot help: two modules of the untuned greenhouse broken, for the guest to repair");
             FarmFields.Instance.HandJob(f.center); FarmFields.Instance.HandJob(f.center + f.Rotation * Vector3.right * 3f); eco.TryBuy(eco.Data.animals[0].id);
         }
         yield return Game(2f); SaveData.Save(); SaveData.Flush(true); ownBefore = OwnSave(); Note("own farm: " + ownBefore.Replace('\t', ' ').Replace('\n', ',')); yield return Shot("own_farm");
@@ -246,7 +246,8 @@ public partial class SladePlaytest
     }
     private IEnumerator GuestStation()
     {
-        yield return Use(Nearest<ControllStation>(Body.position), "control station"); Need(UiOpen, "the station panel did not open"); yield return Real(0.5f); yield return Shot("guest_station"); for (int i = 0; i < 6; i++) yield return Tap(Key.Enter, 0.3f); yield return CloseAll();
+        GreenhouseManager sick = null; foreach (var gh in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None)) if (gh.randomizeModules) sick = gh; Need(sick != null, "no untuned greenhouse");
+        yield return Use(Nearest<ControllStation>(sick.transform.position), "control station"); Need(UiOpen, "the station panel did not open"); yield return Real(0.5f); yield return Shot("guest_station"); for (int i = 0; i < 6; i++) yield return Tap(Key.Enter, 0.3f); yield return CloseAll();
     }
     private IEnumerator GuestBuys()
     {
