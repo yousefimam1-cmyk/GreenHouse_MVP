@@ -76,6 +76,11 @@ melodies or paid generators. Measurements: `Tools/audio/measured.json`.
 | farm_soil | https://polyhaven.com/a/farm_soil | CC0 1.0 | tilled_* |
 | dry_mud_field_001 | https://polyhaven.com/a/dry_mud_field_001 | CC0 1.0 | soil_* (Delta dark soil) |
 | Grass007 | https://ambientcg.com/a/Grass007 | CC0 1.0 | grass_* (Delta berseem) |
+| Bricks101 | https://ambientcg.com/a/Bricks101 | CC0 1.0 | build_brick_red_new_* (red brick of the building kit) |
+| patterned_clay_plaster | https://polyhaven.com/a/patterned_clay_plaster | CC0 1.0 | build_mud_plaster_najdi_* |
+| sandstone_blocks_08 | https://polyhaven.com/a/sandstone_blocks_08 | CC0 1.0 | build_limestone_dressed_* |
+| Plaster002 | https://ambientcg.com/a/Plaster002 | CC0 1.0 | build_gypsum_trim_* (white wash) |
+| mud_cracked_dry_03 | https://polyhaven.com/a/mud_cracked_dry_03 | CC0 1.0 | build_najd_salt_crust_* |
 | slumped_mortar_brick | https://polyhaven.com/a/slumped_mortar_brick | CC0 1.0 | mudbrick_* |
 | concrete_floor_worn_02 | https://polyhaven.com/a/concrete_floor_worn_02 | CC0 1.0 | concrete_* |
 | Asphalt026A | https://ambientcg.com/a/Asphalt026A | CC0 1.0 | asphalt_* |

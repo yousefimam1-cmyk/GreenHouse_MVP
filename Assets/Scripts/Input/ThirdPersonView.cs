@@ -34,6 +34,10 @@ public class ThirdPersonView : MonoBehaviour
     private Vector3 lastPos;
     private float speed;
     private float boom = -1f, pivotY;
+    /// <summary>Building: stand further back, higher and with a wider view (BuildMode).</summary>
+    public static bool Building;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => Building = false;
     public const float CameraRadius = 0.22f, MinBoom = 0.35f;
 
     private bool pendingSwitch;
@@ -248,7 +252,8 @@ public class ThirdPersonView : MonoBehaviour
         Vector3 eye = cameraRoot.position;
         pivotY = boom < 0f ? eye.y : SmoothPivotY(pivotY, eye.y, dt);
         Vector3 pivot = new Vector3(eye.x, pivotY, eye.z);
-        Vector3 desired = CameraPosition(pivot, yaw, pitch, distance, height, shoulder);
+        Vector3 desired = Building ? CameraPosition(pivot, yaw, pitch, 5.2f, 0.7f, 0.85f) : CameraPosition(pivot, yaw, pitch, distance, height, shoulder);
+        cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, Building ? 70f : 60f, MoveFeel.Ease(8f, dt));
         // Pull in when something is between the player and the camera (a sphere, so the near plane never clips a wall).
         Vector3 dir = desired - pivot;
         float len = dir.magnitude, target = len;

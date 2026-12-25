@@ -100,6 +100,17 @@ public class Buildings : MonoBehaviour
     }
     private void OnRegion(string id) { if (id == region) return; SaveNow(); Load(); }
 
+    /// <summary>Visiting a friend: their buildings replace mine (the section fills them in).</summary>
+    public void EnterVisit()
+    {
+        if (wasClient || !NetSession.IsClient) return;
+        wasClient = true;
+        loading = true; Site.Clear(); camps.Clear(); loading = false;
+        PlaceCampSigns();
+    }
+    /// <summary>Back home: mine return from the save.</summary>
+    public void LeaveVisit() { if (!wasClient) return; wasClient = false; Load(); PlaceCampSigns(); }
+
     // ------------------------------------------------------------------ frame
 
     private void OnChanged(BuildPiece p, bool? added)
@@ -111,12 +122,9 @@ public class Buildings : MonoBehaviour
 
     private void Update()
     {
-        if (NetSession.IsClient != wasClient)
-        {   // visiting a friend: their buildings replace mine; back home: mine return from the save
-            wasClient = NetSession.IsClient;
-            if (wasClient) { loading = true; Site.Clear(); camps.Clear(); loading = false; PlaceCampSigns(); NetSession.Backend.SendToHost(NetProtocol.Make(BuildNet.Edit, "sync"), true); }
-            else { Load(); PlaceCampSigns(); }
-        }
+        if (NetSession.IsClient && !wasClient) EnterVisit();
+        else if (!NetSession.IsClient && wasClient) LeaveVisit();
+        BuildNet.Flush();
         View.Rebuild(1);
         BuildComfort.Tick(Time.deltaTime);
         FireRest(Time.deltaTime);
@@ -369,7 +377,7 @@ public class Buildings : MonoBehaviour
         camps.Add(id);
         SaveData.SetString(CampKey(region), CampsOwned()); SaveData.Save();
         PlaceCampSigns();
-        if (NetSession.IsHost) BuildNet.HostMessagesSoon = true;
+        BuildNet.NoteCamps();
         GameEvents.RaiseCustom("claimCamp", 1f);
         BuildText.Say(Loc.Raw("This camp is yours: build here"));
         return null;
