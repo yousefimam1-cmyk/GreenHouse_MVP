@@ -70,10 +70,11 @@ public static class ImplementYard
     public static Vector3 YardSlot(Implement kind)
     {
         int i = Mathf.Max(0, (int)kind - 1);
+        if (FarmPlan.On && FarmPlan.Has("impl" + i)) return Build.OnGround(FarmPlan.Flat("impl" + i), lift);   // its bay in the machine shed
         Vector3 local = new Vector3(5f + (i / 5) * 6f, 0f, 2.5f - (i % 5) * 4.5f);   // FarmCore: rows of five (11 implements)
         return Build.OnGround(origin + originRot * local, lift);
     }
-    public static float YardYaw => originRot.eulerAngles.y;
+    public static float YardYaw => FarmPlan.On ? FarmPlan.Get("impl0").yaw : originRot.eulerAngles.y;
 
     public static bool IsSold(Implement kind) => kind != Implement.None && SaveData.GetInt(SoldKey + kind, 0) == 1;
     public static int Price(Implement kind) => Prices[Mathf.Clamp((int)kind, 0, Prices.Length - 1)];

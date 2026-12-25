@@ -225,6 +225,7 @@ public class DesertDressing : MonoBehaviour
     {
         if (p.x < mapMin.x + 3f || p.z < mapMin.z + 3f || p.x > mapMax.x - 3f || p.z > mapMax.z - 3f) return false;
         Vector3 f = Flat(p);
+        if (FarmPlan.Reserved(f, r)) return false;
         foreach (var k in keep) if ((f - k.p).sqrMagnitude < (k.r + r) * (k.r + r)) return false;
         foreach (var q in placed) if ((f - q).sqrMagnitude < (r + 2f) * (r + 2f)) return false;
         if (OpenWorld.Instance != null && OpenWorld.Instance.RoadNear(f, r + 4f)) return false;   // open world: keep off the farm road
@@ -267,6 +268,11 @@ public class DesertDressing : MonoBehaviour
     // ------------------------------------------------------------------ track + palms
     private void BuildTrack(System.Random rnd, float density, Color trackColor)
     {
+        if (FarmPlan.On)   // the plan's own roads and tracks: nothing wild grows on them, no second track is drawn
+        {
+            Track.Add(new Vector3(0f, 0f, FarmPlan.GateZ)); Track.Add(new Vector3(0f, 0f, -64f));
+            return;
+        }
         if (DeliveryZone.LoadingBay == null || DeliveryZone.Market == null) return;
         Vector3 a = Flat(DeliveryZone.LoadingBay.transform.position), b = Flat(DeliveryZone.Market.transform.position);
         // Pick an L-shaped route (bay -> side point -> market) that crosses the fewest keep-outs.
@@ -385,6 +391,14 @@ public class DesertDressing : MonoBehaviour
     private bool BuildYard()
     {
         if (yard != null) { Destroy(yard.gameObject); yard = null; WorldLamps.Home.Clear(); }
+        if (FarmPlan.On)   // the home stands where the site plan puts it: west of the yard, gate to the palm lane
+        {
+            Vector3 at = FarmPlan.Flat("home");
+            yard = FarmYard.Create(transform, OnGround(at), FarmPlan.Rot("home", Quaternion.identity), Regions.CurrentId == "nile_delta");
+            HousePosition = yard.HousePosition; HasHouse = true; HasPigeonTower = Regions.CurrentId == "nile_delta";
+            Keep(at, FarmYard.Radius); Mark(at); YardWhy = "site plan";
+            return true;
+        }
         Vector3 fields = FarmFields.Instance != null ? Flat(FarmFields.Instance.GridCenter) : start + fwd * 18f, best = Vector3.zero; float bestScore = float.MaxValue; int slope = 0, strip = 0; yardMap = yardThing = yardRoad = 0;
         for (int pass = 0; pass < 2 && bestScore == float.MaxValue; pass++)   // first with open ground before the gate, else anywhere it fits
         for (float r = 24f; r <= 110f; r += 4.5f)

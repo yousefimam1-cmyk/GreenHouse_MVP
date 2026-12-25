@@ -29,6 +29,19 @@ public class VehicleSpawner : MonoBehaviour
         LoadingBay = Spot("TruckSpawn", start.position + right * 7f + fwd * 2f);
         PenPos = Spot("AnimalPenSpot", start.position - right * 16f + fwd * 4f);
         MarketPos = Spot("MarketSpot", PickMarket(start.position));
+        if (FarmPlan.On)   // the site plan (LAYOUT.md): bays in the yard, the pen by the track, the market at the lay-by outside the gate
+        {
+            LoadingBay = FarmPlan.Pos("bay", LoadingBay); PenPos = FarmPlan.Pos("pen", PenPos); MarketPos = FarmPlan.Pos("market", MarketPos);
+            Quaternion park = FarmPlan.Rot("bay", Quaternion.identity), pen = FarmPlan.Rot("pen", Quaternion.identity);
+            BuildTruck(LoadingBay, park);
+            BuildTractor(FarmPlan.Pos("tractor", LoadingBay), park);
+            BuildZone(LoadingBay, ZoneKind.LoadingBay, new Color(0.3f, 0.85f, 0.35f), "Loading bay");
+            BuildPen(PenPos, pen);
+            BuildZone(MarketPos, ZoneKind.Market, new Color(1f, 0.75f, 0.2f), "Market");
+            BuildStall(FarmPlan.Pos("market_stall", MarketPos), FarmPlan.Rot("market_stall", Quaternion.identity));
+            VehicleObstacles.EnsureFenceColliders(); VehicleObstacles.OpenGates(); Invoke(nameof(OpenGatesLater), 2.2f);
+            return;
+        }
 
         BuildTruck(LoadingBay, Quaternion.LookRotation(fwd));
         BuildTractor(LoadingBay + right * 5.5f, Quaternion.LookRotation(fwd));
@@ -187,6 +200,7 @@ public class VehicleSpawner : MonoBehaviour
     {
         var root = new GameObject(kind.ToString());
         root.transform.position = pos;
+        if (FarmPlan.On) { root.AddComponent<DeliveryZone>().kind = kind; return; }   // a painted bay with a sign post (FarmSite), no disc, no beam
         var pad = Build.Mat(color * 0.6f, 0.2f, 0f, color * 1.4f);
         Build.Part(PrimitiveType.Cylinder, root.transform, new Vector3(0, 0.03f, 0), new Vector3(12f, 0.02f, 12f), Build.Mat(new Color(0.25f, 0.24f, 0.22f), 0.1f), "Pad");
         Build.Part(PrimitiveType.Cylinder, root.transform, new Vector3(0, 0.05f, 0), new Vector3(12.4f, 0.01f, 12.4f), pad, "Ring");

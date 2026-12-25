@@ -173,6 +173,7 @@ public partial class OpenWorld : MonoBehaviour
         {
             Shape = new WorldShape(region, cmin, cmax, CoreHeight);
             Vector3 pad = DeliveryZone.Market != null ? DeliveryZone.Market.transform.position : start + Vector3.forward * 60f;
+            if (FarmPlan.On) pad = Build.OnGround(FarmPlan.Flat("gate"));   // the farm road ends at the gate
             Layout = WorldLayout.Create(region, cmin, cmax, pad, Obstacles(), CoreHeight, Shape.Raw);
             Shape.AddFeatures(Layout);
             BuildTerrain();

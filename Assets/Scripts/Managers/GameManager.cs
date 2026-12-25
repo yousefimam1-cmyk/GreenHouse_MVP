@@ -39,6 +39,7 @@ public class GameManager : MonoBehaviour
     {
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
         Instance = this;
+        FarmPlan.ApplyScene();   // greenhouses, well and the start stand on the site plan before anything asks where the farm is
         TotalHarvestKg = SaveData.GetFloat(KgKey, 0f);
         HarvestCount = SaveData.GetInt(CountKey, 0);
         hud = GetComponent<GameHUD>();

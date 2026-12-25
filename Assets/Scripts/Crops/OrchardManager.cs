@@ -95,6 +95,7 @@ public class OrchardManager : MonoBehaviour
         var spot = GameObject.Find("OrchardSpot");
         var ff = FarmFields.Instance;
         if (spot != null) { center = spot.transform.position; rot = spot.transform.rotation; }
+        else if (FarmPlan.On) { center = FarmPlan.Flat("orchard"); rot = FarmPlan.Rot("orchard", Quaternion.identity); }
         else if (ff != null && ff.Fields.Count > 0)
         {
             // To the right of the field block (the farm's own fields, centred on the grid).
