@@ -177,6 +177,7 @@ public partial class GameMenu
             Volume(() => UiText.T("Animals"), () => GameSettings.AnimalVolume, v => GameSettings.AnimalVolume = v),
             Volume(() => UiText.T("Menus"), () => GameSettings.UiVolume, v => GameSettings.UiVolume = v),
             Volume(() => UiText.T("Voices"), () => GameSettings.VoiceVolume, v => GameSettings.VoiceVolume = v),
+            Toggle(() => UiText.T("Subtitles"), () => GameSettings.Subtitles, v => GameSettings.Subtitles = v),
             MenuRow.Setting(() => UiText.T("Music plays"), () => UiText.T(GameSettings.MusicOftenNames[(int)GameSettings.MusicOften]), d => GameSettings.MusicOften = (MusicBrain.Often)(((int)GameSettings.MusicOften + d + 4) % 4)),
             Toggle(() => UiText.T("Mute in the background"), () => GameSettings.MuteInBackground, v => GameSettings.MuteInBackground = v),
         };

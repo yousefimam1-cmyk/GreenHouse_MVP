@@ -1201,6 +1201,7 @@ static class Program
         CraftTests.Run();        // gathering, crafting, food and needs (Tests/Headless/CraftTests.cs)
         PlaythroughTests.Run();   // whole careers as three kinds of player + the fixes they led to (Tests/Headless/PlaythroughTests.cs)
         AudioTests.Run();      // score state machine, silences, ducking, places, no doubled music after loading (Tests/Headless/AudioTests.cs)
+        VoiceTests.Run();      // spoken lines (Tests/Headless/VoiceTests.cs)
         ReloadTests.Run();     // last: it leaves its own world behind. Saving, a real scene reload and loading: every system the same as before (Tests/Headless/ReloadTests.cs)
 
         Console.WriteLine($"\n{T.Pass} passed, {T.Fail} failed");

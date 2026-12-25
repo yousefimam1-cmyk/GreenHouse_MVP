@@ -182,7 +182,8 @@ public class NpcBump : MonoBehaviour
             var lines = vehicle ? VehicleLines : RunLines;
             LastLine = lines[lineIndex++ % lines.Length];
         }
-        var bubble = Build.Label(null, go.transform.position + new Vector3(0f, head, 0f), LastLine, animal ? 4f : 2.4f, animal ? new Color(1f, 0.85f, 0.3f) : Color.white);
+        bool spoke = !animal && VoiceLines.Say("bump", go) != null;   // their own words, with their own bubble
+        var bubble = spoke ? null : Build.Label(null, go.transform.position + new Vector3(0f, head, 0f), LastLine, animal ? 4f : 2.4f, animal ? new Color(1f, 0.85f, 0.3f) : Color.white);
         if (bubble != null) Destroy(bubble.gameObject, 2.6f);
         Startle(go.transform.position, go);
 

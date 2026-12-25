@@ -114,18 +114,76 @@ bump|elder||شوي شوي يا ولدي، أنا شايب.
 bump|woman||يا ويلي! على هونك!
 bump|youth||وش ذا؟ انتبه!
 """
+EN = """Good morning, my child, the village is brighter with you.
+Welcome, my child, come and sit, the tea is on the fire.
+Good evening, my child, may God give you strength.
+How are you, boss? How is it going today?
+Good morning, neighbour, have a lovely day.
+Good evening, still working? That's enough for today.
+Hello, dear, where have you been?
+Good morning, have you had breakfast yet?
+Good evening, my child, don't forget your dinner.
+Hi! Your crops look really good now.
+Good morning! What will you plant today?
+Good evening, let's go home, it's getting dark.
+Come in, boss, we have everything.
+The seeds came in just this morning.
+Take your time, and point at what you like.
+Prices are good today, don't miss them.
+Welcome to my dearest customer, what would you like today?
+The shop is yours, my child, come in.
+Come in, I have everything you could want.
+Tell me what you need and I'll get it for you.
+Come here, my child, I need you for something.
+Nobody can do it but you.
+I have a story you must hear.
+Good that you came, I need your help.
+I have a small errand for you, you won't regret it.
+Listen well, this matters.
+Help me, my child, I have a problem.
+God sent you just in time.
+Come, I want to tell you something.
+Look, there is something strange you must see.
+Come quickly, I really need you.
+Will you help me? It won't take long.
+Right away, chief, I'll start now.
+Work is going well, don't worry.
+I finished my part, anything else?
+I'm ready, where do I start?
+Finished! Come and see for yourself.
+A bit tired, but the work is good.
+This rain is a blessing, my child, let the crops drink.
+It's raining, gather the things before they get wet.
+Come inside, quick, you'll catch a cold.
+@rain4
+The heat is hard today, water your crops early.
+It's burning today, drink plenty of water.
+Sit in the shade a little, the sun is hot.
+@heat4
+The wind is full of dust, close the greenhouse.
+A dust storm is coming, get inside, quick.
+Lovely weather today, a proper working day.
+The sun is out, thank God.
+Watch out! Look where you're going!
+Easy, my child, I'm an old man.
+Oh dear! Slow down!
+What was that? Be careful!"""
+EN2 = {'eg': {'@rain4': "Rain! The field will be all mud.", '@heat4': "So hot! I'd love a sugar cane juice."},
+       'sa': {'@rain4': "Rain! I love the smell of the ground.", '@heat4': "So hot! I want some cold laban."}}
 STEER = {'eg': {}, 'sa': {}}
 HERE = os.path.dirname(os.path.abspath(__file__)); GAME = os.path.join(HERE, '../../Assets/Resources')
 
 def rows(region):
     n = {}
-    for l in (EG if region == 'eg' else SA).strip().splitlines():
+    for l, en in zip((EG if region == 'eg' else SA).strip().splitlines(), EN.splitlines()):
         cat, voice, when, text = l.split('|'); k = f'{region}_{cat}_{voice}'; n[k] = n.get(k, 0) + 1
-        yield dict(id=f'{k}{n[k]}', region=region, cat=cat, voice=voice, when=when, text=text)
+        yield dict(id=f'{k}{n[k]}', region=region, cat=cat, voice=voice, when=when, text=text, en=EN2[region].get(en, en))
 def steer(region, text):
     out = []
     for w in text.split(' '):
         core = w.strip('،.؟!'); out.append(w.replace(core, STEER[region].get(core, core)) if core else w)
     return ' '.join(out)
 if __name__ == '__main__':
-    print({r: len(list(rows(r))) for r in ('eg', 'sa')})
+    game = [dict(id=x['id'], region=r, cat=x['cat'], voice=x['voice'], when=x['when'], ar=x['text'].rstrip('.'), en=x['en']) for r in ('eg', 'sa') for x in rows(r)]
+    json.dump(dict(lines=game), open(os.path.join(GAME, 'Data/Voices/lines.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    print(len(game), 'lines')

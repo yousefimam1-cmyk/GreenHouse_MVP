@@ -117,6 +117,7 @@ public class Villagers : MonoBehaviour
         {
             var a = go.GetComponent<Actor>();
             if (a != null) a.React("emote-yes", 1.2f);
+            VoiceLines.Say("greet", go);
         }
         MazraaAudio.Dialogue(5f);   // music steps back while they speak
         string line;
