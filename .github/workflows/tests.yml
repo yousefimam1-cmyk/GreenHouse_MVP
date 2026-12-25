@@ -21,7 +21,7 @@ permissions: { contents: read, checks: write, actions: read }
 jobs:
   headless:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50   # the merged game has 3,200 checks: 23 to 31 minutes, 30 cut runs off before the end
     steps:
       - uses: actions/checkout@v4
       - name: Install mono

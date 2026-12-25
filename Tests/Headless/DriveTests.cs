@@ -164,6 +164,8 @@ static class DriveTests
     {
         var truck = FarmTruck.Instance;
         PlayerPrefs.SetInt(VehicleCamera.ViewKey, 0);
+        var litter = GatherNodes.Instance; var lying = new List<GameObject>();
+        if (litter != null) { litter.enabled = false; foreach (Transform g in litter.transform) if (g.name.StartsWith("Gather_") && g.gameObject.activeSelf) { lying.Add(g.gameObject); g.gameObject.SetActive(false); } }   // free ground for the camera: a fallen palm lies on this line since the gather spots came
         truck.RescueTo(new Vector3(640f, 0f, 640f), 0f);
         var player = UnityEngine.Object.FindAnyObjectByType<StarterAssets.StarterAssetsInputs>().transform;
         player.position = new Vector3(637f, 0f, 640f);
@@ -187,6 +189,7 @@ static class DriveTests
         }
         kb.wKey.isPressed = kb.dKey.isPressed = kb.aKey.isPressed = false;
         T.Check("Camera: no snaps while accelerating and weaving (speed changes under 1.2 m/s and 14 deg/s per frame)", worst < 1.2f && worstTurn < 14f, worst + " m/s, " + worstTurn + " deg/s, " + at);
+        foreach (var g in lying) g.SetActive(true); if (litter != null) litter.enabled = true;
         T.Check("Camera: field of view opens with speed", cam.fieldOfView > VehicleCamera.BaseFov + 1.5f && cam.fieldOfView <= VehicleCamera.FastFov + 0.01f, cam.fieldOfView + "");
         // a wall behind: never on the far side of it
         Place(truck, new Vector3(700f, 0f, 700f), 0f);

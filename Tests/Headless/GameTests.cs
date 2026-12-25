@@ -975,7 +975,8 @@ static class Program
         T.Check("Market sells the load", truck.CargoWeight < 0.01f && EconomyManager.Instance.Money > money, money + " -> " + EconomyManager.Instance.Money);
         T.SetProp(truck, "Speed", 0f); truck.Exit();
         var p = MarketManager.Instance.Price("crops");
-        T.Check("Market price is positive and near base", p > 3 && p < 20, "" + p);
+        float baseP = EconomyManager.Instance.Good("crops").price;   // the same 0.375 to 2.5 times the base as before (3 to 20 at the old base of 8); the base is now the real farm gate price of the map
+        T.Check("Market price is positive and near base", p > baseP * 0.375f && p < baseP * 2.5f, p + " at base " + baseP);
 
         Console.WriteLine("Shop + animals");
         EconomyManager.Instance.AddMoney(20000);
