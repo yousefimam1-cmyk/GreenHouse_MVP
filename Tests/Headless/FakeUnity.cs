@@ -703,9 +703,10 @@ namespace UnityEngine
     public enum PhysicsMaterialCombine { Average, Minimum }
     public enum RigidbodyInterpolation { None, Interpolate }
     public enum CollisionDetectionMode { Discrete, ContinuousDynamic }
+    [Flags] public enum RigidbodyConstraints { None = 0, FreezePositionX = 2, FreezePositionY = 4, FreezePositionZ = 8, FreezeRotationX = 16, FreezeRotationY = 32, FreezeRotationZ = 64, FreezePosition = 14, FreezeRotation = 112, FreezeAll = 126 }
     public class Rigidbody : Component
     {
-        public float mass; public RigidbodyInterpolation interpolation; public CollisionDetectionMode collisionDetectionMode; public bool freezeRotation, useGravity = true, isKinematic;
+        public float mass; public RigidbodyInterpolation interpolation; public CollisionDetectionMode collisionDetectionMode; public bool freezeRotation, useGravity = true, isKinematic; public RigidbodyConstraints constraints;
         public Vector3 linearVelocity;
         public Vector3 position { get => transform.position; set => transform.position = value; }
         public Quaternion rotation { get => transform.rotation; set => transform.rotation = value; }

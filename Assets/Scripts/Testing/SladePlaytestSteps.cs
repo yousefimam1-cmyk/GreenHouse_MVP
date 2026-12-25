@@ -595,7 +595,7 @@ public partial class SladePlaytest
         Note("biggest sown field: " + sownCells + " cells"); yield return Shot("crop_sown");
         for (int day = 0; day < 40 && ripeField == null; day++)
         {
-            WorldClock.Instance.NextDay();
+            ff.SimulateLong(WorldClock.Instance.DayProgress * 24f); WorldClock.Instance.NextDay();   // NextDay keeps the time of day and grows only the rest of today; this adds tomorrow up to the same hour
             foreach (var f in ff.Fields) for (int i = 0; i < f.Cells; i++) if (f.Get(FieldLayer.Moisture, i) < 0.6f) f.Set(FieldLayer.Moisture, i, 0.8f);
             yield return Game(1f);
             if (CutsceneDirector.Busy) yield return Film("day_end");
