@@ -58,6 +58,7 @@ public partial class SladePlaytest
             case "vehicles": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Vehicles(false); break;
             case "tour": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return TourAll(); break;
             case "tour_delta": Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm("nile_delta", false); yield return Step("first_day_card", 120f, CardBody()); yield return TourAll(); break;
+            case "delta_views": Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm("nile_delta", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("delta_views", 900f, DeltaViewsBody()); break;   // the barrage from the water, fields from the air, wheat in the low sun
             case "riding": case "riding_clips": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step(s, 6000f, RidingBody(s == "riding_clips")); break;
             case "animals": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("animals", 1500f, AnimalsBody(false)); break;
             case "animals_delta": Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm("nile_delta", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("animals_delta", 1500f, AnimalsBody(true)); break;
@@ -854,6 +855,20 @@ public partial class SladePlaytest
         string storm = null; foreach (var e in EventDirector.Instance.AllEvents) if (e.type == "haboob") storm = e.id;
         if (storm != null && EventDirector.Instance.StartNow(storm)) { yield return Film("sandstorm"); yield return Game(4f); yield return Shot("dust_storm", 6); EventDirector.Instance.EndActive(); }
         else Note("no dust storm on this map now");
+    }
+    /// <summary>The barrage from the river, the fields from the air and ripe wheat, at noon and with the sun low.</summary>
+    private IEnumerator DeltaViewsBody()
+    {
+        var ow = OpenWorld.Instance; Need(ow != null && ow.IsBuilt, "the open world is not built"); var c = WorldClock.Instance; Vector3 mid = ow.Layout.Center + new Vector3(-1652f, 0f, 200f), wheat = Vector3.zero;
+        var home = ow.Layout.Poi("n_hassan"); Vector3 h = ow.OnGround(home != null ? home.pos : ow.Layout.Pois[0].pos); float edge;
+        for (float r = 60f; r < 400f && wheat == Vector3.zero; r += 12f) for (int a = 0; a < 24 && wheat == Vector3.zero; a++) { Vector3 q = h + Quaternion.Euler(0f, a * 15f, 0f) * Vector3.forward * r; if (ow.Shape.FieldAt(q.x, q.z, out edge) == WorldShape.Wheat && edge > 6f && WorldShape.Early(q.x, q.z) && ow.CropGround(q)) wheat = ow.OnGround(q); }
+        foreach (float t in new[] { 0.2f, 0.46f, 0.5f })
+        {
+            c.ApplyRemote(c.Day, t, Weather.Sunny); int pct = Mathf.RoundToInt(t * 100f); Note(pct + "% = " + c.TimeText()); ow.StreamNow(mid); yield return Game(2f);
+            yield return Tour("barrage_side_" + pct, mid + new Vector3(6f, 1.5f, -34f), mid + new Vector3(0f, 0f, 0f)); yield return Tour("barrage_far_" + pct, mid + new Vector3(60f, 6f, -90f), mid);
+            ow.StreamNow(h); yield return Game(2f); yield return Tour("fields_air_" + pct, h + new Vector3(-30f, 22f, -60f), h + new Vector3(60f, 0f, 60f));
+            if (wheat != Vector3.zero) { ow.StreamNow(wheat); yield return Game(1f); foreach (int s in new[] { 0, 180 }) yield return Tour("wheat_" + pct + (s == 0 ? "_a" : "_b"), wheat + Quaternion.Euler(0f, 40f + s, 0f) * new Vector3(0f, 2.2f, -9f), wheat + Vector3.up * 0.7f); }
+        }
     }
     private IEnumerator PlacesBody()
     {
