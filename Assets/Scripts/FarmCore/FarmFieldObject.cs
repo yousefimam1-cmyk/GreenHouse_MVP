@@ -90,12 +90,14 @@ public class FarmFieldObject : Interactable
         if (Field == null) return;
         redrawTimer -= Time.deltaTime;
         if (Field.Version != shownVersion && redrawTimer <= 0f) { redrawTimer = 0.15f; Redraw(false); }   // at most ~7 uploads a second while working
+        if (!hasGate && !Field.IsJob) { hasGate = true; FieldGate.Create(Field, transform); }
         ShowBasin();
         iconTimer -= Time.deltaTime;
         if (iconTimer <= 0f) { iconTimer = 2f; RefreshIcon(); }
     }
 
     private Transform basinRoot, water;
+    private bool hasGate;
     private float basinTimer;
 
     /// <summary>Earth banks and the standing water of a basin (checked twice a second).</summary>
@@ -118,7 +120,6 @@ public class FarmFieldObject : Interactable
             var go = Build.Part(PrimitiveType.Quad, basinRoot, Vector3.zero, Vector3.one, look != null ? look : Build.Mat(new Color(0.2f, 0.3f, 0.3f), 0.92f), "Water", new Vector3(90f, 0f, 0f));
             NoCollider(go);
             water = go.transform;
-            FieldGate.Create(Field, basinRoot);
         }
         if (basinRoot.gameObject.activeSelf != Field.basin) basinRoot.gameObject.SetActive(Field.basin);
         // the water comes in at the gate and spreads: the sheet reaches as far as the wet front
@@ -317,16 +318,25 @@ public static class FieldOverlay
             sb.Append(" · ").Append(FcText.CropName(s.mainCrop));
             if (i >= 0 && f.ground[i] == (byte)Ground.Sown && f.crop[i] != 0)
                 sb.Append(" ").Append(FcText.R(FarmAgronomy.Stage(f.Get(FieldLayer.Growth, i)))).Append(" ").Append(Mathf.FloorToInt(Mathf.Min(1f, f.Get(FieldLayer.Growth, i)) * 100f)).Append("%");
-            sb.Append(" · ").Append(FcText.R("Expected")).Append(" ").Append(Kg(s.forecastKg));
+            sb.Append(" · ").Append(FcText.R("Expected")).Append(" ").Append(Kg(s.forecastKg)).Append(" ").Append(FcText.R("of")).Append(" ").Append(Kg(s.potentialKg));
+            sb.Append('\n').Append(Trouble(f, s));
         }
         float m = i >= 0 ? f.Get(FieldLayer.Moisture, i) : s.moisture;
         sb.Append(" · ").Append(FcText.R("Water")).Append(" ").Append(FcText.Pct(m));
         if (ff != null && ff.Sampled(f)) sb.Append(" · N ").Append(s.n.ToString("F0")).Append(" P ").Append(s.p.ToString("F0")).Append(" K ").Append(s.k.ToString("F0")).Append(" pH ").Append(s.ph.ToString("F1")).Append(" EC ").Append(s.ec.ToString("F1"));
         if (s.weeds > 0.3f) sb.Append(" · ").Append(FcText.R("Weeds")).Append(" ").Append(FcText.Pct(s.weeds));
         if (!string.IsNullOrEmpty(f.pest)) sb.Append(" · ").Append(CropsData.Name(CropsData.Pest(f.pest))).Append("!");
-        if (s.limiting >= 0 && (ff == null || ff.Sampled(f) || !CellFactors.NeedsTest(s.limiting)))
-            sb.Append(" · ").Append(FcText.R("Limiting")).Append(": ").Append(FcText.R(CellFactors.Names[s.limiting])).Append(" -").Append(Mathf.RoundToInt((1f - s.factors.Get(s.limiting)) * 100f)).Append("%");
         return sb.ToString();
+    }
+
+    /// <summary>The one thing that costs this crop most, how much, and what to do ("Short of water: -18% - water more often"). Translated, not shaped.</summary>
+    public static string Trouble(FarmField f, FieldSummary s)
+    {
+        var ff = FarmFields.Instance;
+        if (s.limiting < 0) return FcText.R("Nothing holds this crop back");
+        if (ff != null && !ff.Sampled(f) && CellFactors.NeedsTest(s.limiting)) return FcText.R("The soil holds it back: take a soil sample to see why");
+        string what = f.basin && s.limiting == 6 && Paddies.Rice(f) ? FcText.R("Open the gate: fill the basin") : FcText.R(CellFactors.Advice(s.limiting));
+        return FcText.R(CellFactors.Trouble[s.limiting]) + ": -" + Mathf.RoundToInt((1f - s.factors.Get(s.limiting)) * 100f) + "% · " + what;
     }
 
     public static string Kg(float kg) => kg >= 1000f ? (kg / 1000f).ToString("0.0") + " t" : kg.ToString("F0") + " " + FcText.R("kg");

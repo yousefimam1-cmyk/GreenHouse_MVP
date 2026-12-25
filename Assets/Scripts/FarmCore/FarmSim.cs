@@ -58,6 +58,7 @@ public static class FarmSim
             float dry = env.rainMmPerHour > 0f ? -0.08f * hours : hours * Mathf.Clamp(env.et0Day / 6f, 0.3f, 1.6f) * FarmAgronomy.Diurnal(env.hour) / 28f;
             f.swathDry = Mathf.Clamp01(f.swathDry + dry);
         }
+        float hold = f.basin && f.gate == 2 ? 1f + Paddies.DrainTo(f, cap) * 10f / cap : 1f;
         var moist = f.layers[(int)FieldLayer.Moisture];
         for (int i = 0; i < n; i++)
         {
@@ -80,6 +81,7 @@ public static class FarmSim
                 float comp = f.Get(FieldLayer.Compaction, i);
                 if (f.basin && f.gate != 2) flood *= 0.12f;   // banked: only slow seepage
                 else if (f.basin) flood = 6f;
+                if (f.basin && f.gate == 2) excess = Mathf.Max(0f, m - hold);   // let out down to the level the crop wants
                 float drain = Mathf.Min(excess, drainRate * flood * 4f * (1.2f - comp));
                 m -= drain;
                 if (drain > 0f)

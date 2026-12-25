@@ -54,16 +54,37 @@ public class GrainSilo : MonoBehaviour
 
     private void Update() => Tick(Time.deltaTime);
 
+    /// <summary>The mill (or gin, huller, press) this load is standing at and that takes some of it, or null.</summary>
+    private static ProcessingYard.Plant MillAt(Vehicle v)
+    {
+        var y = ProcessingYard.Instance;
+        if (y == null) return null;
+        var bay = DeliveryZone.LoadingBay;
+        if (bay != null && (bay.transform.position - v.transform.position).magnitude < bay.radius + 1f) return null;   // here you load
+        foreach (var p in y.Plants)
+        {
+            if (!p.owned || p.visual == null) continue;
+            Vector3 d = p.visual.transform.position - (v.Trailer != null ? v.Trailer.transform.position : v.transform.position); d.y = 0f;
+            Vector3 d2 = p.visual.transform.position - v.transform.position; d2.y = 0f;
+            if (Mathf.Min(d.magnitude, d2.magnitude) > MillReach) continue;
+            foreach (var g in ProcessingYard.Inputs(p)) if (v.Cargo.ContainsKey(g)) return p;
+        }
+        return null;
+    }
+    public const float MillReach = 6.5f;
+    private ProcessingYard.Plant mill;
+
     public void Tick(float dt)
     {
         var v = Vehicle.Current;
         bool here = v != null && v.Cargo.Count > 0 && Mathf.Abs(v.Speed) < 0.6f && Flat(v.transform.position) < Radius && !NetSession.IsClient;
         if (!here && v != null && v.Trailer != null) here = v.Cargo.Count > 0 && Mathf.Abs(v.Speed) < 0.6f && Flat(v.Trailer.transform.position) < Radius && !NetSession.IsClient;
+        if (!here && v != null && v.Cargo.Count > 0 && Mathf.Abs(v.Speed) < 0.6f && !NetSession.IsClient) { mill = MillAt(v); here = mill != null; } else mill = null;
         stood = here ? stood + dt : 0f;
         if (here && stood > 1f) Tip(v, dt);
         else if (tipped > 0f) End();
         Tipping = here && stood > 1f && tipped > 0f;
-        float want = Tipping ? 1f : 0f;
+        float want = Tipping && mill == null ? 1f : 0f;
         if (heapSize == want && want == 0f) return;
         heapSize = Mathf.MoveTowards(heapSize, want, dt * (want > 0f ? 0.8f : 0.35f));
         heap.gameObject.SetActive(heapSize > 0.02f);
@@ -83,20 +104,24 @@ public class GrainSilo : MonoBehaviour
         for (int i = 0; i < goods.Count && kg > 0f; i++)
         {
             float have = v.Cargo[goods[i]], take = Mathf.Min(have, kg);
-            if (have - take < 0.001f) { take = have; v.Cargo.Remove(goods[i]); } else v.Cargo[goods[i]] = have - take;
-            eco.AddGood(goods[i], take);
+            if (mill != null) { take = ProcessingYard.Instance.Deliver(mill, goods[i], take); if (take <= 0f) continue; atMill = true; }
+            if (have - take < 0.001f) { if (mill == null) take = have; v.Cargo.Remove(goods[i]); } else v.Cargo[goods[i]] = have - take;
+            if (mill == null) { eco.AddGood(goods[i], take); FieldBales.Arrived(goods[i], take, have); }
             kg -= take; tipped += take;
         }
         if (v.Cargo.Count == 0) End();
     }
 
+    private bool atMill;
+
     private void End()
     {
-        float kg = tipped; tipped = 0f;
+        float kg = tipped; tipped = 0f; bool milled = atMill; atMill = false;
+        if (milled && ProcessingYard.Instance != null) ProcessingYard.Instance.SaveStores();
         if (load != null) load.SaveCargo();
         load = null;
         if (kg < 0.5f) return;
         GameEvents.RaiseCustom("siloTip", kg);
-        FcText.Say(FcText.R("Tipped into the silo") + ": " + kg.ToString("F0") + " " + FcText.R("kg"));
+        FcText.Say(FcText.R(milled ? "Tipped at the mill" : "Tipped into the silo") + ": " + kg.ToString("F0") + " " + FcText.R("kg"));
     }
 }

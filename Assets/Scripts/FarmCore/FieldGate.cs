@@ -1,16 +1,19 @@
 using UnityEngine;
 
-/// <summary>The mud-and-wood gate of a basin: E opens it to fill, lets the water out, or shuts it; the board slides and the feeding ditch shows water.</summary>
+/// <summary>The mud-and-wood gate where canal, falaj or well water enters a field: E opens it, lets the water out, or shuts it; the board slides and the feeding ditch shows water.</summary>
 public class FieldGate : Interactable
 {
     private FarmField field;
     private Transform board, ditch;
 
+    /// <summary>Beside the corner of the field (field space), out of the way of the machines.</summary>
+    public static Vector3 Spot(FarmField f) => new Vector3(-f.width * 0.5f - 0.1f, 0f, -f.depth * 0.5f - 0.35f);
+
     public static void Create(FarmField f, Transform root)
     {
         var go = new GameObject("Gate");
         go.transform.SetParent(root, false);
-        go.transform.localPosition = new Vector3(0f, 0f, -f.depth * 0.5f - 0.3f);
+        go.transform.localPosition = Spot(f);
         go.layer = 7;
         var wood = Build.Mat(new Color(0.4f, 0.28f, 0.17f), 0.1f); var earth = Build.Mat(new Color(0.42f, 0.33f, 0.22f), 0.05f);
         for (int s = -1; s <= 1; s += 2)
@@ -45,12 +48,14 @@ public class FieldGate : Interactable
         if (ditch.gameObject.activeSelf != water) ditch.gameObject.SetActive(water);
     }
 
-    /// <summary>What E does now: 1 fill, 2 drain, 0 shut.</summary>
+    /// <summary>What E does now: 1 let water in, 2 let it out, 0 shut.</summary>
     public static int NextGate(FarmField f)
     {
         if (f.gate != 0) return 0;
-        if (Paddies.DepthCm(f) < 1f) return 1;
-        return FarmSim.Look(f).RipeShare > 0.3f || Paddies.DepthCm(f) > Paddies.TargetCm(FcData.CurrentRegion.capacityMm) * 0.6f ? 2 : 1;
+        if (!f.basin) return 1;
+        float now = Paddies.DepthCm(f), want = Paddies.WantCm(f);
+        if (now < 1f && want > 0.1f) return 1;
+        return FarmSim.Look(f).RipeShare > 0.3f || now > want * (Paddies.Rice(f) ? 1.25f : 0.6f) ? 2 : 1;
     }
 
     public override string InteractionPrompt
@@ -59,7 +64,11 @@ public class FieldGate : Interactable
         {
             if (field == null) return "";
             int n = NextGate(field);
-            return Loc.Display((n == 1 ? FcText.R("[E] Open the gate: fill the basin") : n == 2 ? FcText.R("[E] Let the water out") : FcText.R("[E] Close the gate")) + "\n" + FcText.R("Basin") + " " + Paddies.DepthCm(field).ToString("F1") + " " + FcText.R("cm"));
+            string s = n == 1 ? FcText.R(field.basin ? "[E] Open the gate: fill the basin" : "[E] Open the gate: water the field") : n == 2 ? FcText.R("[E] Let the water out") : FcText.R("[E] Close the gate");
+            if (!field.basin) return Loc.Display(s + "\n" + FcText.R("Soil water") + " " + FcText.Pct(FarmSim.Look(field).moisture));
+            s += "\n" + FcText.R("Basin") + " " + Paddies.DepthCm(field).ToString("F1") + " " + FcText.R("cm");
+            if (Paddies.Rice(field)) s += " · " + FcText.R("wanted now") + " " + Paddies.WantCm(field).ToString("F0") + " " + FcText.R("cm");
+            return Loc.Display(s);
         }
     }
 

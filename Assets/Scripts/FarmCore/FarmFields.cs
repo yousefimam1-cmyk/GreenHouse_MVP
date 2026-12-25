@@ -477,7 +477,7 @@ public class FarmFields : MonoBehaviour
     private void AutoUnload()
     {
         if (Tank.kg <= 0.01f) return;
-        Vehicle t = Vehicle.Current is CombineVehicle ? Vehicle.Current : Tractor.Instance;
+        Vehicle t = GrainFlow.Machine();
         var bay = DeliveryZone.LoadingBay;
         if (t == null || bay == null) return;
         Vector3 d = t.transform.position - bay.transform.position; d.y = 0f;
@@ -998,10 +998,10 @@ public class FarmFields : MonoBehaviour
 
     private string HudLine()
     {
-        if (!(Vehicle.Current is Tractor || Vehicle.Current is CombineVehicle)) return null;
+        if (Vehicle.Current == null || !(Vehicle.Current is Tractor || Vehicle.Current is CombineVehicle || GrainFlow.Running)) return null;
         string pass = FieldPass.Line();
         if (Tank.kg <= 0.5f) return pass;
-        string tank = Loc.Display(FcText.R("Harvester tank") + ": " + Tank.kg.ToString("F0") + " / " + Tank.capacity.ToString("F0") + " " + FcText.R("kg") + " " + FcText.CropName(Tank.crop));
+        string tank = Loc.Display(FcText.R("Harvester tank") + " " + FcText.Pct(Tank.kg / Tank.capacity) + ": " + Tank.kg.ToString("F0") + " / " + Tank.capacity.ToString("F0") + " " + FcText.R("kg") + " " + FcText.CropName(Tank.crop));
         return pass == null ? tank : tank + "  ·  " + pass;
     }
 }

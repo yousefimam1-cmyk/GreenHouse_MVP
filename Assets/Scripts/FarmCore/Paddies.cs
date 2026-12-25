@@ -1,7 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// Basins: earth banks around a field let water stand on it (rice; also the old way to water clover and wheat). Open the gate and it
+/// Water through the field gate, from the canal, the falaj or the running well. An open field drinks from its furrows: the water runs
+/// down from the gate and shuts when the far end is wet. Basins: earth banks around a field let water stand on it (rice; also the old way to water clover and wheat). Open the gate and it
 /// fills from the canal on its day or from the well, then closes by itself; the banks hold the water for days, weeds drown, and
 /// before the harvest the gate lets it out again (a machine will not go into a flooded basin).
 /// </summary>
@@ -11,6 +12,38 @@ public static class Paddies
 
     /// <summary>How deep a basin is filled: 6 cm on clay, about 4 on sand (it holds less).</summary>
     public static float TargetCm(float capacityMm) => Mathf.Min(DeepCm, 0.06f * capacityMm);
+
+    /// <summary>Standing water rice wants at a growth stage (cm on clay): shallow on seedlings, deepest at flowering, dry before the harvest.</summary>
+    public static float RiceCm(float growth, float capacityMm)
+    {
+        float cm = growth < 0.1f ? 2f : growth < 0.5f ? 5f : growth < 0.75f ? 7f : growth < 0.9f ? 3f : 0f;
+        return cm * TargetCm(capacityMm) / DeepCm;
+    }
+
+    /// <summary>Mean growth of the paddy rice standing on a field, or -1.</summary>
+    private static float RiceGrowth(FarmField f)
+    {
+        float g = 0f; int n = 0;
+        for (int i = 0; i < f.Cells; i++)
+        {
+            if (f.ground[i] != (byte)Ground.Sown || f.crop[i] == 0) continue;
+            var c = FarmSim.CropOf(f.crop[i]);
+            if (c == null || !c.flood) continue;
+            g += Mathf.Min(1f, f.Get(FieldLayer.Growth, i)); n++;
+        }
+        return n * 2 > f.Cells ? g / n : -1f;
+    }
+
+    public static bool Rice(FarmField f) => f.basin && RiceGrowth(f) >= 0f;
+
+    /// <summary>The level this basin should stand at now (cm): by the stage of its rice, else its full depth.</summary>
+    public static float WantCm(FarmField f) => WantCm(f, FcData.CurrentRegion.capacityMm);
+    public static float WantCm(FarmField f, float capacityMm) { float g = RiceGrowth(f); return g < 0f ? TargetCm(capacityMm) : RiceCm(g, capacityMm); }
+    /// <summary>An open drain stops here (cm): at the level the rice wants, or dry.</summary>
+    public static float DrainTo(FarmField f, float capacityMm) { float g = RiceGrowth(f); return g < 0f ? 0f : RiceCm(g, capacityMm); }
+
+    /// <summary>Of the water let onto an open field this share reaches the roots; the rest seeps from the ditch.</summary>
+    public const float FurrowShare = 0.7f, FurrowFull = 0.95f;
 
     public static int BankPrice(FarmField f) => Mathf.RoundToInt((f.width + f.depth) * 2f * BankPricePerM);
 
@@ -47,10 +80,11 @@ public static class Paddies
 
     public static bool SetGate(FarmField f, int gate)
     {
-        if (f == null || !f.basin) return false;
+        if (f == null || f.IsJob || (gate == 2 && !f.basin)) return false;
+        if (gate == 1 && f.basin && WantCm(f) < 0.1f) { FcText.Say(FcText.R("The rice is ripening: keep the basin dry for the harvest")); return false; }
         if (gate == 1 && !Source()) { FcText.Say(FcText.R("No water now: wait for the canal day or start the well")); return false; }
         f.gate = gate; f.SaveDirty = true;
-        FcText.Say(FarmFields.FieldName(f) + ": " + FcText.R(gate == 1 ? "the basin is filling" : gate == 2 ? "the basin is draining" : "the gate is closed"));
+        FcText.Say(FarmFields.FieldName(f) + ": " + FcText.R(gate == 1 && !f.basin ? "the water runs down the furrows" : gate == 1 ? "the basin is filling" : gate == 2 ? "the basin is draining" : "the gate is closed"));
         return true;
     }
 
@@ -73,7 +107,7 @@ public static class Paddies
         for (int i = 0; i < ff.Fields.Count; i++)
         {
             var f = ff.Fields[i];
-            if (!f.basin || f.gate == 0) continue;
+            if (f.gate == 0) continue;
             Step(f, h, FarmEnv.Now());
             f.gateHours += h;
         }
@@ -82,19 +116,22 @@ public static class Paddies
     /// <summary>One simulation step before the soil's own (evaporation, seepage and draining are in FarmSim).</summary>
     public static void Step(FarmField f, float hours, FarmEnv env)
     {
-        if (!f.basin || f.gate == 0) return;
+        if (f.gate == 0) return;
         float cap = Mathf.Max(10f, (env.region ?? FcData.CurrentRegion).capacityMm);
-        float mean = Mean(f), full = 1f + TargetCm(cap) * 10f / cap;
+        float full = f.basin ? 1f + WantCm(f, cap) * 10f / cap : FurrowFull;
         if (f.gate == 2)
         {
-            if (mean > 1.0f) return;
+            float stop = DrainTo(f, cap);
+            if (Mean(f) > 1.001f + stop * 10f / cap) return;
             f.gate = 0; f.TouchAll();
-            FcText.Say(FarmFields.FieldName(f) + ": " + FcText.R("the basin is dry - machines can go in"));
+            FcText.Say(FarmFields.FieldName(f) + ": " + FcText.R(stop > 0.1f ? "the water stands at the right level" : "the basin is dry - machines can go in"));
             return;
         }
         if (!Source()) return;                       // the turn is over: go on at the next one
-        float add = Mathf.Min(FillMmPerHour * hours / cap, full - mean);
-        if (add > 0f)
+        float room = 0f;
+        for (int i = 0; i < f.Cells; i++) room += Mathf.Max(0f, full - f.Get(FieldLayer.Moisture, i));
+        float add = Mathf.Min(FillMmPerHour * hours / cap * f.Cells, room) / f.Cells;
+        if (add > 0.00001f)
         {
             // it comes in at the gate and runs down the furrows: near cells are full before the far ones get any
             float mass = add * f.Cells;
@@ -109,13 +146,13 @@ public static class Paddies
                 mass -= need * share;
                 row++;
             }
-            float m3 = add * cap * f.Area / 1000f;
+            float m3 = add * cap * f.Area / 1000f / (f.basin ? 1f : FurrowShare);
             f.cycleWaterM3 += m3;
             if (IrrigationSystem.Instance != null) IrrigationSystem.Instance.BookExtraWater(m3);
             f.TouchAll();
         }
-        if (Mean(f) < full - 0.01f) return;
+        if (room / f.Cells - add > 0.01f) return;
         f.gate = 0;
-        FcText.Say(FarmFields.FieldName(f) + ": " + FcText.R("the basin is full"));
+        FcText.Say(FarmFields.FieldName(f) + ": " + FcText.R(f.basin ? "the basin is full" : "the field has drunk its fill"));
     }
 }

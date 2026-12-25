@@ -436,6 +436,114 @@
   {
    "en": "The co-op lorry took {0} kg of vegetables for {1} SAR",
    "eg": "عربية الجمعية خدت {0} كيلو خضار بـ {1} ريال"
+  },
+  {
+   "en": "The soil's pH is off",
+   "eg": "حموضة الأرض مش مظبوطة"
+  },
+  {
+   "en": "Too much salt",
+   "eg": "الأرض مملّحة"
+  },
+  {
+   "en": "The soil is packed hard",
+   "eg": "الأرض مكبوسة وناشفة"
+  },
+  {
+   "en": "Short of water",
+   "eg": "المية ناقصة"
+  },
+  {
+   "en": "Too much water",
+   "eg": "المية زيادة"
+  },
+  {
+   "en": "Too many weeds",
+   "eg": "الحشايش كتير"
+  },
+  {
+   "en": "Too many stones",
+   "eg": "الزلط كتير"
+  },
+  {
+   "en": "Nothing holds this crop back",
+   "eg": "زرعك زي الفل، مش ناقصه حاجة"
+  },
+  {
+   "en": "The soil holds it back: take a soil sample to see why",
+   "eg": "الأرض مقلّلة المحصول: خد عينة تربة وتعرف السبب"
+  },
+  {
+   "en": "Open the gate: water the field",
+   "eg": "افتح البوابة واروي الغيط"
+  },
+  {
+   "en": "[E] Open the gate: water the field",
+   "eg": "[E] افتح البوابة واروي الغيط"
+  },
+  {
+   "en": "wanted now",
+   "eg": "المطلوب دلوقتي"
+  },
+  {
+   "en": "The rice is ripening: keep the basin dry for the harvest",
+   "eg": "الرز بيستوي: سيب الحوض ناشف للحصاد"
+  },
+  {
+   "en": "the water runs down the furrows",
+   "eg": "المية ماشية في القنايات"
+  },
+  {
+   "en": "the water stands at the right level",
+   "eg": "المية على المستوى المظبوط"
+  },
+  {
+   "en": "the field has drunk its fill",
+   "eg": "الغيط ارتوى"
+  },
+  {
+   "en": "Tipped at the mill",
+   "eg": "اتكبّ في المطحنة"
+  },
+  {
+   "en": "Field driver",
+   "eg": "السواق"
+  },
+  {
+   "en": "Hired driver takes over",
+   "eg": "السواق يستلم الجرار"
+  },
+  {
+   "en": "[J] Hired driver goes on here",
+   "eg": "[J] السواق يكمّل هنا"
+  },
+  {
+   "en": "Look back at the tool (hold)",
+   "eg": "بص وراك على المعدة (دوس مطوّل)"
+  },
+  {
+   "en": "Hold [X] Look back at the tool",
+   "eg": "دوس مطوّل [X] تشوف المعدة وراك"
+  },
+  {
+   "en": "Drive to a field first, then the driver takes over",
+   "eg": "قرّب الجرار من غيط الأول، وبعدها السواق يستلم"
+  },
+  {
+   "en": "[E] Open the gate: fill the basin",
+   "eg": "[E] افتح البوابة واملا الحوض"
+  },
+  {
+   "en": "[E] Let the water out",
+   "eg": "[E] صرّف المية"
+  },
+  {
+   "en": "Loaded",
+   "eg": "اتحمّل"
+  },
+  {
+   "en": "Tipped into the silo",
+   "eg": "اتكبّ في الصومعة"
   }
  ]
 }

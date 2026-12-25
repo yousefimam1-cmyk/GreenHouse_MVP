@@ -192,7 +192,7 @@ public class FieldDriver : MonoBehaviour
         d.Release();
         d.Field = null; d.course = null; d.Waiting = null;
         d.Save();
-        if (why != null) FcText.Say(FcText.R("Driver") + ": " + FcText.R(why));
+        if (why != null) FcText.Say(FcText.R("Field driver") + ": " + FcText.R(why));
     }
 
     private void Release()
@@ -360,7 +360,7 @@ public class FieldDriver : MonoBehaviour
         Waiting = why; waitTimer = 2f; Now = Step.Wait;
         tractor.SetLowered(false);
         FarmTools.ResetPass(tractor);
-        FcText.Say(FcText.R("Driver") + ": " + FcText.R(why));
+        FcText.Say(FcText.R("Field driver") + ": " + FcText.R(why));
     }
 
     private bool Settle()
@@ -443,7 +443,7 @@ public class FieldDriver : MonoBehaviour
     private string HudLine()
     {
         if (!Active) return null;
-        string s = FcText.R("Driver") + ": " + Tractor.ImplementName(FarmTools.ImplementOf(Tool)) + " - " + FarmFields.FieldName(Field);
+        string s = FcText.R("Field driver") + ": " + Tractor.ImplementName(FarmTools.ImplementOf(Tool)) + " - " + FarmFields.FieldName(Field);
         int left;
         s += Waiting != null ? " · " + FcText.R(Waiting) : " · " + FcText.Pct(FieldWork.Done(Field, Tool, Product, out left));
         return Loc.Display(s);

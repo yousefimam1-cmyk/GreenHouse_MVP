@@ -49,7 +49,7 @@ public partial class SladePlaytest
         // basin
         var well = FindAnyObjectByType<WellController>(); if (well != null && !well.IsRunning) well.StartWell();
         Sow(f, "wheat", 0.3f); f.basin = true; for (int i = 0; i < f.Cells; i++) f.Set(FieldLayer.Moisture, i, 0.75f); f.TouchAll(); Paddies.SetGate(f, 1);
-        Vector3 gate = f.center + f.Rotation * new Vector3(-3.5f, 1.8f, -f.depth * 0.5f - 5f), gateAt = f.center + f.Rotation * new Vector3(0f, 0.2f, -f.depth * 0.5f + 2f);
+        Vector3 gate = f.center + f.Rotation * new Vector3(-1.5f, 1.9f, -f.depth * 0.5f - 4.5f), gateAt = f.center + f.Rotation * new Vector3(-4f, 0.2f, -f.depth * 0.5f + 1.5f);
         for (int k = 0; k < 400 && Paddies.Reach(f) < 0.45f; k++) yield return Game(0.5f);
         yield return Tour("basin_filling", gate, gateAt); yield return Tour("basin_filling_high", side, f.center); Pace(0.05f, 4);
         for (int k = 0; k < 400 && f.gate != 0; k++) yield return Game(0.5f);

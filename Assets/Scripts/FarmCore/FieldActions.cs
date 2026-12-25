@@ -15,7 +15,7 @@ public static class FieldActions
         if (d != null && d.Active) list.Add(Act.DriverHome);
         else { list.Add(Act.DriverNext); if (!f.IsJob) list.Add(Act.DriverAll); }
         if (f.IsJob) return list;
-        if (!f.basin) list.Add(Act.Banks);
+        if (!f.basin) { list.Add(f.gate != 1 ? Act.Fill : Act.Shut); list.Add(Act.Banks); }
         else
         {
             if (f.gate != 1) list.Add(Act.Fill);
@@ -42,7 +42,7 @@ public static class FieldActions
             case Act.DriverAll: return FcText.R("Hire a driver for everything it needs");
             case Act.DriverHome: return FcText.R("Send the driver home");
             case Act.Banks: return FcText.R("Build banks for a basin") + " (" + Paddies.BankPrice(f) + " " + FcText.R("SAR") + ")";
-            case Act.Fill: return FcText.R("Open the gate: fill the basin");
+            case Act.Fill: return FcText.R(f.basin ? "Open the gate: fill the basin" : "Open the gate: water the field");
             case Act.Drain: return FcText.R("Drain the basin");
             default: return FcText.R("Close the gate");
         }
@@ -95,7 +95,7 @@ public static class FieldSteps
         t.Add(Step("Straw cover", mulched * 10 >= s.cells * 9, "+2.5%"));
         lines.Add(FcText.R("Steps") + ": " + string.Join(" · ", t.ToArray()));
         string extra = "";
-        if (f.basin) extra += FcText.R("Basin") + " " + Paddies.DepthCm(f).ToString("F0") + " " + FcText.R("cm") + (f.gate == 1 ? " (" + FcText.R("the basin is filling") + ")" : f.gate == 2 ? " (" + FcText.R("the basin is draining") + ")" : "");
+        if (f.basin) extra += FcText.R("Basin") + " " + Paddies.DepthCm(f).ToString("F0") + " " + FcText.R("cm") + (Paddies.Rice(f) ? " (" + FcText.R("wanted now") + " " + Paddies.WantCm(f).ToString("F0") + ")" : "") + (f.gate == 1 ? " (" + FcText.R("the basin is filling") + ")" : f.gate == 2 ? " (" + FcText.R("the basin is draining") + ")" : "");
         if (f.swathKg > 0.5f) extra += (extra == "" ? "" : " · ") + FcText.R("Cut fodder") + " " + f.swathKg.ToString("F0") + " " + FcText.R("kg") + ", " + (f.swathDry >= FieldBales.HayDry ? FcText.R("dry: bale it as hay") : FcText.R("dry") + " " + FcText.Pct(f.swathDry) + " (" + FcText.R("baled now it becomes silage") + ")");
         if (extra != "") lines.Add(extra);
         var next = FieldDriver.BestTool(f);

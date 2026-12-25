@@ -60,6 +60,8 @@ public class FarmField
     public bool basin;
     /// <summary>Basin gate: 0 closed (holds the water), 1 filling, 2 draining.</summary>
     public int gate;
+    /// <summary>Straw lying on the field (kg), left by the harvest and taken by the baler; -1 = not known (older save): FieldWork.StrawPerM2.</summary>
+    public float strawKg = -1f;
     /// <summary>A neighbour's field with a field-work job (FieldJobs): its harvest is not yours.</summary>
     public bool IsJob => source == "job";
     /// <summary>Game hours of water already moved through the gate since the last soil step (Paddies runs finer than the soil).</summary>
@@ -276,7 +278,7 @@ public class FarmField
         return string.Join("|", new[] { F(om), Clean(lastCrop), sampledDay.ToString(CultureInfo.InvariantCulture), Clean(pest), F(pestDamage), protectDays.ToString(CultureInfo.InvariantCulture),
             weedFreeDays.ToString(CultureInfo.InvariantCulture), cuts.ToString(CultureInfo.InvariantCulture), F(rotation), density.ToString(CultureInfo.InvariantCulture), F(cycleWaterM3), F(cycleCost),
             F(swathKg), Clean(swathCrop), Clean(plantedCrop), (history ?? "").Replace("|", "!"),
-            F(swathDry), F(chamberKg), Clean(chamberGood), basin ? "1" : "0", gate.ToString(CultureInfo.InvariantCulture) });
+            F(swathDry), F(chamberKg), Clean(chamberGood), basin ? "1" : "0", gate.ToString(CultureInfo.InvariantCulture), F(strawKg) });
     }
 
     public void DecodeMeta(string s)
@@ -299,7 +301,7 @@ public class FarmField
         float.TryParse(p[12], NumberStyles.Float, CultureInfo.InvariantCulture, out swathKg);
         swathCrop = p[13]; plantedCrop = p[14]; history = p[15].Replace("!", "|");
         if (rotation <= 0f) rotation = 1f;
-        swathDry = 0f; chamberKg = 0f; chamberGood = ""; basin = false; gate = 0;
+        swathDry = 0f; chamberKg = 0f; chamberGood = ""; basin = false; gate = 0; strawKg = -1f;
         if (p.Length >= 21)
         {
             float.TryParse(p[16], NumberStyles.Float, CultureInfo.InvariantCulture, out swathDry);
@@ -307,6 +309,7 @@ public class FarmField
             chamberGood = p[18]; basin = p[19] == "1";
             int.TryParse(p[20], out gate); gate = Mathf.Clamp(gate, 0, 2);
         }
+        if (p.Length >= 22 && !float.TryParse(p[21], NumberStyles.Float, CultureInfo.InvariantCulture, out strawKg)) strawKg = -1f;
     }
 }
 
