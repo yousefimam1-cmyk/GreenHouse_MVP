@@ -264,16 +264,18 @@ def sheep():
         return sstep(.44, .56, P[:, 1]) * sstep(.60, .50, P[:, 2]) * np.where(P[:, 2] > .42, sstep(1.0, .9, P[:, 1]), 1)
     def disp(P):
         w = fl(P); q = P * [1.0, .45, 1.0]
-        v = noise(q, 34, 3) * .6 + noise(q, 70, 4) * .4; return w * (.012 + .040 * v**1.3)
+        v = noise(q, 44, 3) * .55 + noise(q, 92, 4) * .45; return w * (.014 + .036 * v**1.2)
     m.meta['disp'] = disp
     def coat(P, N, W, tag, rnd):
-        w = np.maximum(fl(P), W['tail1'] + W['tail2'] + W['tail3']); lock = noise(P * [1, .45, 1], 34, 3) * .6 + noise(P * [1, .45, 1], 70, 4) * .4
+        w = np.maximum(fl(P), W['tail1'] + W['tail2'] + W['tail3']); lock = noise(P * [1, .45, 1], 44, 3) * .55 + noise(P * [1, .45, 1], 92, 4) * .45
         if rnd == 'white': fle = mix([.62, .54, .43], [.90, .86, .77], sstep(.25, .7, lock)); face = flat(P, [.86, .81, .73]); leg = [.82, .76, .67]
         else: fle = mix([.060, .048, .042], [.185, .125, .085], sstep(.42, .85, lock) * sstep(.45, .8, P[:, 1])); face = flat(P, [.88, .85, .80]); leg = [.10, .08, .07]
         if rnd != 'white': face = mix(face, [.12, .09, .08], sstep(.60, .565, P[:, 2] + .15 * (P[:, 1] - .95) + .03 * (fbm(P, 16, 2) - .5)) * .95)
         c = mix(face, leg, sum(W[k] for k in W if k[:4] in ('fore', 'hind'))); c = mix(c, fle, w); h = W['head'] + W['jaw']
-        c = mix(c, [.36, .26, .24], h * sstep(.823, .84, P[:, 2])); return mix(c, [.14, .12, .11], sstep(.034, .027, P[:, 1]))
-    m.coat = coat; m.fur = (.004, 330); m.variants = ['najdi', 'white']; return m
+        e2 = np.linalg.norm(np.stack([np.abs(P[:, 0]), P[:, 1], P[:, 2]], 1) - m.eye[0], axis=1); c = mix(c, [.62, .53, .46], h * sstep(.075, .03, e2) * .55 * (1 - w)); c = mix(c, [.12, .09, .08], h * sstep(.0245, .0185, e2))
+        c = mix(c, [.70, .60, .53], h * sstep(.74, .82, P[:, 2]) * .6); c = mix(c, [.66, .57, .50], (W['jaw'] * .5 + h * sstep(-.1, -.8, N[:, 1]) * .5) * (1 - w)); c = c * (1 - .10 * (h * (1 - w) * fbm(P, 60, 12))[:, None])
+        c = mix(c, [.44, .32, .29], h * sstep(.826, .838, P[:, 2])); return mix(c, [.14, .12, .11], sstep(.034, .027, P[:, 1]))
+    m.coat = coat; m.fur = (.004, 330); m.iris = [.42, .29, .11]; m.bar = True; m.variants = ['najdi', 'white']; return m
 
 def goat():
     """Ardi type: black, long silky hair, very long drooping ears, thin backswept horns."""
@@ -302,7 +304,7 @@ def goat():
         legs = sum(W[k] for k in W if k[:4] in ('fore', 'hind')); c = mix(c, lo, legs * .7); h = W['head'] + W['jaw']; c = mix(c, [.20, .165, .15], h * sstep(.75, .775, P[:, 2]))
         if tag == 'ear': c = mix(c, [.52, .50, .48], sstep(.45, .7, fbm(P, 26, 6)) * .55)              # Ardi ears are often roan
         return mix(c, [.12, .10, .09], sstep(.032, .025, P[:, 1]))
-    m.coat = coat; m.fur = (.004, 330); m.variants = ['ardi', 'brown']; return m
+    m.coat = coat; m.fur = (.004, 330); m.iris = [.62, .44, .14]; m.bar = True; m.variants = ['ardi', 'brown']; return m
 
 # =====================================================================================================  dog, fox, cat
 def canid(name, fox=False):
@@ -311,11 +313,11 @@ def canid(name, fox=False):
         torso = [(.60, -.33, .05, .05), (.61, -.28, .105, .085), (.595, -.18, .115, .095), (.58, -.04, .105, .09), (.545, .09, .15, .10, -.1), (.54, .20, .165, .095, -.1), (.56, .29, .13, .08), (.57, .35, .07, .055)]
         neck = [(.62, .24, .115, .06), (.71, .33, .078, .05), (.79, .38, .062, .045), (.855, .415, .05, .042)]
         head = [(.87, .41, .045, .042), (.875, .455, .052, .046), (.85, .52, .042, .034), (.822, .59, .031, .023), (.805, .645, .025, .019), (.80, .665, .014, .013)]
-        jaw = ((0, .835, .46), (0, .785, .625), .02, .011); eye = (.034, .88, .492, .0105); ear = ((.042, .90, .43), (.085, .755, .445))
+        jaw = ((0, .835, .46), (0, .785, .625), .02, .011); eye = (.0335, .88, .492, .0098); ear = ((.036, .902, .432), (.066, .785, .452))
         fore = [(.055, .60, .22), (.06, .455, .165), (.055, .24, .19), (.053, .07, .185), (.053, 0, .205)]
         hind = [(.055, .63, -.19), (.07, .45, -.11), (.055, .245, -.29), (.053, .065, -.265), (.053, 0, -.24)]
         tail = [(0, .635, -.315), (0, .52, -.375), (0, .40, -.42), (0, .31, -.485), (0, .30, -.57)]; limb = ((.072, .036, .021, .016, .021), (.082, .044, .02, .016, .021)); tr = (.017, .014, .018, .021, .007)
-        ew, eh, sz, kk = .06, .02, .42, .026
+        ew, eh, sz, kk = .066, .02, .42, .026
     else:
         torso = [(.265, -.18, .03, .03), (.27, -.15, .065, .055), (.265, -.09, .078, .066), (.26, 0, .076, .066), (.255, .07, .08, .066), (.258, .125, .076, .058), (.265, .165, .055, .045), (.27, .19, .03, .03)]
         neck = [(.28, .125, .066, .05), (.315, .17, .058, .048), (.345, .20, .05, .046), (.365, .215, .042, .042)]
@@ -332,7 +334,9 @@ def canid(name, fox=False):
     e = np.array(eye[:3]); er = eye[3]; m.cone('head', e + [-er * .9, er * .75, -er * .4], e + [-er * 1.2, er * .6, er * 1.4], er * 1.35, er * .9, k=er * 1.2)
     tailhair(m, tail, tr, k=kk, flat=1 if fox else .6)
     if fox: ears(m, ear[0], ear[1], ew, cup=.55, wd=(.75, .25, -.45), thick=.004)
-    else: ears(m, ear[0], ear[1], ew, cup=.25, droop=.0, wd=(.1, .1, 1), thick=.006)
+    else:
+        p = leaf(ear[0], ear[1], (.12, .15, 1), ew, 'earR', 'ear', cup=-.30, thick=.008, nl=9, nw=5, shape=lambda t: (.45 + .75 * t) if t < .55 else (.86 * np.sqrt(max(0, 1 - ((t - .55) / .47)**2)) + .02)); m.extra += [p, mirror(p)]     # soft hanging ear, wide and round at the tip
+        m.cone('head', (.020, .853, .470), (.016, .842, .515), .026, .019, k=.02); m.cone('head', (0, .905, .455), (0, .893, .49), .024, .016, side=False, k=.02)     # cheeks and the stop
     m.cone('hindU', lerp(np.array(hind[0]), np.array(hind[1]), .2) + [0, 0, -.05 * sz / .42], lerp(np.array(hind[1]), np.array(hind[2]), .15) + [0, 0, -.04 * sz / .42], limb[1][0] * .8, limb[1][1], k=kk * 1.4, flat=.6)
     if fox: m.meta['disp'] = lambda P: .003 * sstep(.12, .2, P[:, 1]) * sstep(.25, .18, P[:, 2]) * noise(P * [1, .6, .6], 90, 3) + (P[:, 2] < -.2) * .008 * noise(P * [1, 1, .4], 80, 5)
     nose = n
@@ -344,10 +348,11 @@ def canid(name, fox=False):
             c = mix(c, [.12, .09, .075], W['tail4'] * sstep(-.42, -.455, P[:, 2])); legs = sum(W[k] for k in W if k[4:5] in ('L', 'H') and k[:4] in ('fore', 'hind')); c = mix(c, [.86, .73, .55], legs * .7)
             if tag == 'ear': inner = N[:, 2] > .15; c = mix(c, [.90, .78, .66], inner * .9); c = mix(c, [.32, .22, .15], sstep(.47, .50, P[:, 1]) * .5 * ~inner)
         else:
-            c = mix([.80, .655, .455], [.72, .565, .375], fbm(P, 5, 5)); wh = [.93, .875, .775]; c = mix(c, wh, sstep(-.1, -.7, N[:, 1]) * .85); legs = sum(W[k] for k in W if k[4:5] in ('L', 'H') and k[:4] in ('fore', 'hind')); c = mix(c, wh, legs * .7)
+            c = mix([.80, .64, .43], [.70, .53, .335], fbm(P, 5, 5)); c = mix(c, [.47, .335, .215], sstep(.25, .95, N[:, 1]) * sstep(.30, .62, fbm(P * [1, 1, .5], 16, 9)) * .50 * (1 - np.clip(h, 0, 1))); wh = [.93, .875, .775]; c = mix(c, wh, sstep(-.1, -.7, N[:, 1]) * .85); legs = sum(W[k] for k in W if k[4:5] in ('L', 'H') and k[:4] in ('fore', 'hind')); c = mix(c, wh, legs * .7)
             c = mix(c, wh, (W['tail3'] + W['tail4']) * sstep(.0, -.6, N[:, 1])); c = mix(c, [.42, .30, .20], h * sstep(.575, .635, P[:, 2]) * .45)
-            if tag == 'ear': c = mix(c, [.50, .345, .215], sstep(.90, .80, P[:, 1]) * .75)
-        er2 = np.linalg.norm(np.stack([np.abs(P[:, 0]), P[:, 1], P[:, 2]], 1) - m.eye[0], axis=1); c = mix(c, [.09, .07, .06], sstep(er * 1.7, er * 1.25, er2) * h); c = mix(c, [.06, .05, .05], nz)
+            c = mix(c, [.55, .39, .25], h * sstep(.87, .905, P[:, 1]) * .45); c = mix(c, [.90, .80, .66], h * sstep(.022, .012, np.abs(P[:, 0])) * sstep(.47, .52, P[:, 2]) * .5)
+            if tag == 'ear': c = mix([.52, .36, .225], [.40, .27, .17], sstep(.88, .80, P[:, 1]))
+        er2 = np.linalg.norm(np.stack([np.abs(P[:, 0]), P[:, 1], P[:, 2]], 1) - m.eye[0], axis=1); c = mix(c, [.09, .07, .06], sstep(er * (1.7 if fox else 1.45), er * 1.15, er2) * h); c = mix(c, [.95, .88, .76], sstep(er * 2.6, er * 1.8, er2) * sstep(er * 1.3, er * 1.6, er2) * h * .35); c = mix(c, [.06, .05, .05], nz)
         return c
     m.coat = coat; m.fur = (.0022 if not fox else .004, 420); m.iris = [.25, .13, .05]; return m
 

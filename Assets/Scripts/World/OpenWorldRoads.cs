@@ -73,16 +73,21 @@ public partial class OpenWorld
     private float RoadBed(Vector3 q, Vector3 dir, Vector3 side) =>
         Mathf.Max(TerrainY(q), Mathf.Max(Mathf.Max(TerrainY(q + dir), TerrainY(q - dir)), Mathf.Max(TerrainY(q + side), TerrainY(q - side))));
 
-    private class RoadRow { public Vector3 c, side; public Vector3[] p; public float half, bigger; public bool hidden; }
+    private class RoadRow { public Vector3 c, side; public Vector3[] p; public float half, bigger; public bool hidden; public Vector3[] dust = new Vector3[4]; public bool openL, openR;
+        public bool OpenSide(int s) => s < 0 ? openL : openR;
+        public Vector3 Dust(int s, bool solid) => dust[(s < 0 ? 0 : 2) + (solid ? 0 : 1)];
+        // the tarmac's edge (t = 0) and about a metre in (t = 1), just over the ribbon
+        public Vector3 Rim(int s, float w, int n, float t) => Vector3.Lerp(s < 0 ? p[2] : p[n + 1], s < 0 ? p[3] : p[n], t * 0.8f) + Vector3.up * 0.015f; }
 
     private void BuildRoads()
     {
         IndexRoads(); roadPieces.Clear();
         bool delta = Shape.Delta;
         var asphalt = LookLibrary.Tinted(LookMat.Asphalt, delta ? new Color(0.72f, 0.7f, 0.68f) : new Color(0.52f, 0.5f, 0.49f), 0.2f);
-        var gravel = delta ? LookLibrary.Tinted(LookMat.Gravel, new Color(0.7f, 0.66f, 0.55f)) : LookLibrary.Tinted(LookMat.Sand, new Color(0.97f, 0.95f, 0.92f));
-        var rut = delta ? LookLibrary.Tinted(LookMat.Soil, new Color(1.6f, 1.5f, 1.3f)) : LookLibrary.Tinted(LookMat.Sand, new Color(0.87f, 0.82f, 0.76f));
-        var crown = delta ? LookLibrary.Tinted(LookMat.Grass, new Color(1.05f, 1.02f, 0.7f)) : LookLibrary.Tinted(LookMat.Sand, new Color(0.99f, 0.98f, 0.95f));
+        Color loose = GroundEdge.Dust(delta);   // the map's own dust: verges, shoulders and the blown edge all wear it
+        var gravel = WorldPlaces.Dye(LookMat.Gravel, loose.r, loose.g, loose.b);
+        var rut = delta ? WorldPlaces.Dye(LookMat.Soil, 0.43f, 0.37f, 0.28f, 0.05f) : WorldPlaces.Dye(LookMat.Gravel, 0.68f, 0.56f, 0.42f, 0.05f);
+        var crown = delta ? LookLibrary.Tinted(LookMat.Grass, new Color(1.05f, 1.02f, 0.7f)) : WorldPlaces.Dye(LookMat.Gravel, 0.75f, 0.63f, 0.48f);
         var paint = WorldMesh.Mat(new Color(0.82f, 0.8f, 0.74f), 0.25f);
         var edgePaint = delta ? paint : WorldMesh.Mat(new Color(0.8f, 0.6f, 0.14f), 0.25f);   // Saudi roads: yellow edge line
         var holder = new GameObject("Roads").transform; holder.SetParent(root, false);
@@ -122,7 +127,9 @@ public partial class OpenWorld
                     Vector3 q = c + row.side * (s * (row.half + verge)), f = q + row.side * (s * 0.5f);
                     float ground = TerrainY(q); q.y = ground + 0.015f; f.y = TerrainY(f) - 0.4f;
                     // a smaller road opens here, or this verge lies on a bigger one: out of its way
-                    if (OtherEdge(q, ri, false, true) < 3.4f || OtherEdge(q, ri, true) < 0.4f) { q.y = ground - 0.25f; f.y = ground - 0.5f; }
+                    if (OtherEdge(q, ri, false, true) < 3.4f || OtherEdge(q, ri, true) < 0.4f) { q.y = ground - 0.25f; f.y = ground - 0.5f; if (s < 0) row.openL = true; else row.openR = true; }
+                    Vector3 near = c + row.side * (s * (row.half + 0.25f)), far = c + row.side * (s * (row.half + verge + 1.9f)); near.y = TerrainY(near) + lift + 0.01f; far.y = TerrainY(far) + 0.02f;
+                    row.dust[s < 0 ? 0 : 2] = near; row.dust[s < 0 ? 1 : 3] = far;
                     int edge = s < 0 ? 1 : n + 2, foot = s < 0 ? 0 : n + 3; row.p[edge] = q; row.p[foot] = f;
                 }
                 if (last != null && !(row.hidden && last.hidden))
@@ -134,6 +141,14 @@ public partial class OpenWorld
                         g.m.AddQuad(m, last.p[k] - g.c, row.p[k] - g.c, row.p[k + 1] - g.c, last.p[k + 1] - g.c);
                     }
                     float step = (c - last.c).magnitude; run += step;
+                    var dust = g.m.Edge(loose);
+                    foreach (int sd in new[] { -1, 1 })
+                    {   // blown dust from the verge out over the land, and a little in over the tarmac's edge
+                        if (row.OpenSide(sd) || last.OpenSide(sd)) continue;
+                        float shift = sd < 0 ? 0f : 4.3f;
+                        dust.Quad(last.Dust(sd, true) - g.c, last.Dust(sd, false) - g.c, row.Dust(sd, true) - g.c, row.Dust(sd, false) - g.c, run - step + shift, run + shift);
+                        if (r.asphalt) dust.Quad(last.Rim(sd, w, n, 0f) - g.c, last.Rim(sd, w, n, 1f) - g.c, row.Rim(sd, w, n, 0f) - g.c, row.Rim(sd, w, n, 1f) - g.c, run - step + shift + 2f, run + shift + 2f, 0.3f);
+                    }
                     if (r.asphalt && r.width >= WorldLayout.AsphaltWidth)
                     {
                         if (run % 12f < 5f && row.bigger > 4f && OtherEdge(c, ri, false, true) > 1.5f) Line(g, last, row, 0f, 0.07f, n, w, paint);

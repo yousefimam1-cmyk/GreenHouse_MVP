@@ -29,7 +29,7 @@ public class UtilityYard : MonoBehaviour
         Vector3 right = Vector3.Cross(Vector3.up, fwd);
         var spot = GameObject.Find("UtilitiesSpot");
         Vector3 pos = spot != null ? spot.transform.position : start.position - fwd * 14f + right * 14f;
-        yard.SetPositionAndRotation(Build.OnGround(pos), Quaternion.LookRotation(fwd));
+        yard.SetPositionAndRotation(FarmPlan.Pos("utilities", Build.OnGround(pos)), FarmPlan.Rot("utilities", Quaternion.LookRotation(fwd)));
         built = true;
         Rebuild();
     }

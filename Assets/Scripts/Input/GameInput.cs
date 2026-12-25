@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 public enum GameAction { Interact, VehicleAction, Implement, Brake, Pause, Map, Inventory, Stats, View, Crouch, Carry, UseTool, ToolPrev, ToolNext,
     EngineToggle, GearUp, GearDown, Cruise, CruiseFaster, CruiseSlower, Traction, LaneAssist,
     SwitchVehicle, ImplementLower,   // FS parity: Tab next vehicle (also from on foot), V lower / raise the implement (driving only)
-    VehicleCamera, Horn, VehicleLights, Radio, HitchTrailer }   // driving only (Vehicle.ExtraControls); pad: RB camera, LB horn with an automatic gearbox
+    VehicleCamera, Horn, VehicleLights, Radio, HitchTrailer, HireDriver }   // driving only (Vehicle.ExtraControls); pad: RB camera, LB horn with an automatic gearbox
 
 /// <summary>
 /// One Input System action map built in code for the farm actions (E, R, Q, Space, P, N, I, O, V), the on-foot actions
@@ -62,6 +62,7 @@ public static class GameInput
         new Def("Lights", "<Keyboard>/l", null),
         new Def("Radio", "<Keyboard>/u", null),
         new Def("Hitch / leave trailer", "<Keyboard>/b", null),
+        new Def("Hire a driver for this field", "<Keyboard>/j", null),
     };
 
     private static InputActionAsset asset;

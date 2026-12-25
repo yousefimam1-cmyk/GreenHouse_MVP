@@ -44,7 +44,7 @@ public static class VehicleSkin
                 bool changed = false;
                 for (int i = 0; i < ms.Length; i++)
                 {
-                    var m = ms[i] != null ? Skin(ms[i], atlas) : null;
+                    var m = Skin(ms[i] != null && IsOurs(ms[i].name) ? Key(ms[i].name) : Guess(r), atlas);
                     if (m == null) continue;
                     ms[i] = m; changed = true;
                 }
@@ -52,12 +52,15 @@ public static class VehicleSkin
             }
             lods[Mathf.Min(2, LodOf(r.name))].Add(r);
         }
+        var marks = SponsorBadges.Put(root, id);   // the maker's mark on grille, tailgate and wheel, the name on the tanker
         if (lods[1].Count == 0 && lods[2].Count == 0) return;
         if (!detailed && lods[1].Count > 0)
         {   // traffic: the middle model close up, with the lamps and glass that only the full one has as parts
             foreach (var r in lods[0]) { if (r.name.StartsWith("Lamp_")) lods[1].Add(r); else r.enabled = false; }
             lods[0].Clear();
         }
+        if (lods[0].Count > 0) lods[0].AddRange(marks);
+        if (lods[1].Count > 0) lods[1].AddRange(marks);
         foreach (var old in root.GetComponentsInChildren<LODGroup>(true)) if (old.gameObject != root) old.enabled = false;   // made by the importer per part: one group decides for the whole vehicle
         var g = root.GetComponent<LODGroup>();
         if (g == null) g = root.AddComponent<LODGroup>();
@@ -109,9 +112,19 @@ public static class VehicleSkin
         return name.Substring(name.LastIndexOf('-') + 1);
     }
 
-    private static Material Skin(Material src, VehicleAtlas atlas)
+    /// <summary>The material a part should have when the build carries none for it (it has happened: every slot empty in the player).</summary>
+    public static string Guess(Renderer r)
     {
-        string n = Key(src.name);
+        string n = r.name;
+        if (n.StartsWith("Glass") || n.Contains("_Glass")) return "VGlass";
+        if (n.StartsWith("Plate_")) return "VPlate";
+        if (n.StartsWith("Lamp_"))
+            return n.StartsWith("Lamp_Tail") || n.StartsWith("Lamp_Brake") ? "VLampTail" : n.StartsWith("Lamp_Ind") || n.StartsWith("Lamp_Beacon") ? "VLampAmber" : n.StartsWith("Lamp_Rev") ? "VLampWhite" : "VLampHead";
+        return "VPaint";
+    }
+
+    private static Material Skin(string n, VehicleAtlas atlas)
+    {
         if (n == "VPaint" || n == "VTrim" || n == "VMetal" || n == "MAtlas") return atlas != null ? atlas.Material : null;
         if (mats.TryGetValue(n, out var m) && m != null) return m;
         switch (n)
@@ -120,10 +133,10 @@ public static class VehicleSkin
                 m = new Material(Rp.Lit());
                 Rp.SetColor(m, new Color(0.06f, 0.09f, 0.1f, 0.42f)); Rp.SetSmoothness(m, 0.94f); Rp.SetMetallic(m, 0f); Rp.MakeTransparent(m);
                 break;
-            case "VLampHead": m = Lens(new Color(0.86f, 0.87f, 0.85f)); break;
+            case "VLampHead": m = Lens(new Color(0.72f, 0.74f, 0.76f)); Rp.SetMetallic(m, 0.8f); break;   // a reflector behind glass, not white plastic
             case "VLampTail": m = Lens(new Color(0.45f, 0.03f, 0.03f)); break;
             case "VLampAmber": m = Lens(new Color(0.75f, 0.36f, 0.04f)); break;
-            case "VLampWhite": m = Lens(new Color(0.8f, 0.8f, 0.8f)); break;
+            case "VLampWhite": m = Lens(new Color(0.7f, 0.72f, 0.74f)); Rp.SetMetallic(m, 0.7f); break;
             case "VPlate":
                 var plate = Resources.Load<Texture2D>("Models/Vehicles/Plates/" + (Regions.IsEgypt ? "Plate_Delta" : "Plate_Najd"));
                 m = Lens(new Color(0.88f, 0.86f, 0.78f));

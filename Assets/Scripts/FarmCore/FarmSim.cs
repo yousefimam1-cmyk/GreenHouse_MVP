@@ -180,7 +180,7 @@ public static class FarmSim
     public static float CellKg(FarmField f, int i, FcCropDef c, float extraMul = 1f)
     {
         if (c == null) return 0f;
-        float kgHa = c.yieldT * 1000f;
+        float kgHa = c.yieldT * 1000f * Prices.LandScale;
         float yp = Mathf.Clamp01(f.Get(FieldLayer.Yield, i));
         float bonus = 1f;
         if (f.Has(i, CellFlags.Rolled)) bonus *= 1.025f;

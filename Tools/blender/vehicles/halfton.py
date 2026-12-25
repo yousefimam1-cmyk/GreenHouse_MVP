@@ -1,4 +1,4 @@
-"""Dhalool D-Half: half-ton cab-over light cargo truck. Two bed styles in one file: Bed_Delta (tall hand-painted
+"""Madarik Cars D-Half: half-ton cab-over light cargo truck. Two bed styles in one file: Bed_Delta (tall hand-painted
 wooden boards, original folk patterns) and Bed_Najd (plain low steel drop sides). Original design."""
 import sys, os, math
 sys.path.insert(0, os.path.dirname(__file__))
@@ -145,7 +145,7 @@ def build():
     L = P['nose'] - P['tail']
     kit.col('Col_Body', (0, (P['nose'] + P['tail']) / 2, 0.75), (2 * P['deck_hw'], L, 0.5)); kit.col('Col_Cab', (0, (P['nose'] + P['cab_back']) / 2, 1.5), (2 * P['hw'], P['nose'] - P['cab_back'], 1.0))
     kit.col('Col_Bed', (0, (P['deck_f0'] + P['tail']) / 2, 1.15), (2 * P['deck_hw'], P['deck_f0'] - P['tail'], 0.42))
-    kit.meta.update(maker_en='Dhalool', maker_ar='ذلول', model_en='D-Half', model_ar='د-نص', cls='half-ton cab-over light truck', seats=3, mass_empty=1650, mass_full=3100,
+    kit.meta.update(maker_en='Madarik Cars', maker_ar='مدارك للسيارات', model_en='D-Half', model_ar='د-نص', cls='half-ton cab-over light truck', seats=3, mass_empty=1650, mass_full=3100,
                     length=round(L, 3), width=1.74, height=round(pk.roof_z, 3), height_with_boards=round(P['deck_z'] + P['_deck']['H'] + 0.3, 2), wheelbase=P['wb'], track=2 * P['track'],
                     wheel_radius=P['R'], wheel_width=P['tw'], ride_height=P['sill'], paint_default=[0.86, 0.85, 0.80],
                     variants=dict(Delta='show Bed_Delta, hide Bed_Najd', Najd='show Bed_Najd, hide Bed_Delta'))

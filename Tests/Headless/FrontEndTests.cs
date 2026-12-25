@@ -179,7 +179,7 @@ static class FrontEndTests
         KeyTo("Start farming"); Key(kb.enterKey);
         FakeEngine.Run(0.5f);
         T.Check("Campaign farm started with the chosen map / start / economy / name in slot 2",
-            !GameMenu.IsOpen && GameModes.Current == GameModes.Mode.Campaign && Regions.CurrentId == "najd" && eco.Money == 25000 && Career.CurrentEconomy == Career.Economy.Hard
+            !GameMenu.IsOpen && GameModes.Current == GameModes.Mode.Campaign && Regions.CurrentId == "najd" && eco.Money == Prices.Money.startManager && Career.CurrentEconomy == Career.Economy.Hard
             && GameModes.CurrentFarmName == "Palm Oasis Farm" && SaveSlots.ActiveSlot == 2 && SaveSlots.HasSlot(2), eco.Money + " " + Career.CurrentEconomy + " " + GameModes.CurrentFarmName);
         T.Check("Campaign: story chapters and the mission chain are on", mm.Missions.Length == 59 && mm.Current != null && camp.Chapters.Length == 8 && GameModes.HasStory && !FarmLevel.IsUnlocked(topDecor.id));
 
@@ -196,7 +196,7 @@ static class FrontEndTests
         Menu.List.Choose(1);   // Start farming
         FakeEngine.Run(0.5f);
         var ch = GameModes.CurrentChallenge;
-        T.Check("Challenge: from scratch, hard economy, no story", GameModes.Current == GameModes.Mode.Challenge && ch != null && ch.id == "desert_start" && eco.Money == 150
+        T.Check("Challenge: from scratch, hard economy, no story", GameModes.Current == GameModes.Mode.Challenge && ch != null && ch.id == "desert_start" && eco.Money == Prices.Money.startScratch
             && Career.CurrentEconomy == Career.Economy.Hard && mm.Missions.Length == 0 && camp.Chapters.Length == 0 && SaveSlots.ActiveSlot == 3, eco.Money + " " + Career.CurrentEconomy);
         int days = GameModes.DaysPerYear * 3;
         T.Check("Challenge: deadline is 3 in-game years", GameModes.DeadlineDay == WorldClock.Instance.Day + days - 1, GameModes.DeadlineDay + " " + days);
@@ -210,7 +210,7 @@ static class FrontEndTests
         // a lost challenge: Market master runs out of time
         Menu.StartCareer(new NewFarm { mode = GameModes.Mode.Challenge, challenge = "quick_profit", region = "najd" });
         FakeEngine.Run(0.5f);
-        T.Check("Challenge: Market master starts as farm manager", GameModes.CurrentChallenge.id == "quick_profit" && eco.Money == 25000 && GameModes.Result == 0);
+        T.Check("Challenge: Market master starts as farm manager", GameModes.CurrentChallenge.id == "quick_profit" && eco.Money == Prices.Money.startManager && GameModes.Result == 0);
         int guard = 0;
         while (GameModes.Result == 0 && guard++ < 200) WorldClock.Instance.NextDay();
         FakeEngine.Run(0.2f);
@@ -226,7 +226,7 @@ static class FrontEndTests
         labels = Labels();
         T.Check("Career: card 1 = Nile Delta free play farm with money and day", labels[0].Contains("Barakah Farm") && labels[0].Contains("Nile Delta") && labels[0].Contains("Free play")
             && labels[0].Contains(GameModes.UnlimitedAmount.ToString("N0")) && labels[0].Contains("Day ") && labels[0].Contains("EGP") && labels[0].Contains("1 min"), labels[0]);
-        T.Check("Career: card 2 = Najd campaign with 25,000 SAR", labels[1].Contains("Palm Oasis Farm") && labels[1].Contains("Najd Oasis") && labels[1].Contains("Campaign") && labels[1].Contains("25,000 SAR") && labels[1].Contains("Day 1"), labels[1]);
+        T.Check("Career: card 2 = Najd campaign with its money", labels[1].Contains("Palm Oasis Farm") && labels[1].Contains("Najd Oasis") && labels[1].Contains("Campaign") && labels[1].Contains("150,000 SAR") && labels[1].Contains("Day 1"), labels[1]);
         T.Check("Career: card 3 = challenge", labels[2].Contains("Challenge") && labels[2].Contains("Last saved"), labels[2]);
         T.Check("Career: cards carry the map's flag colour", Menu.List.Rows[0].accent().Equals(GameMenu.FlagColor("nile_delta")) && Menu.List.Rows[1].accent().Equals(GameMenu.FlagColor("najd")));
         Pad(pad.dpad.down);

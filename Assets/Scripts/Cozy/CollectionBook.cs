@@ -173,7 +173,7 @@ public class CollectionBook : MonoBehaviour
     {
         if (Panel == null) return;
         if (Panel.IsOpen) { if (Panel.CloseRequested || (CozyKeys.Down("j") && Time.frameCount != Panel.OpenedFrame)) Panel.Close(); }
-        else if (CozyKeys.Free && CozyKeys.Down("j")) Open();
+        else if (CozyKeys.Free && Vehicle.Current == null && CozyKeys.Down("j")) Open();   // driving: J hires a driver
     }
 
     public void Open() { Panel.Open(); Refresh(); }

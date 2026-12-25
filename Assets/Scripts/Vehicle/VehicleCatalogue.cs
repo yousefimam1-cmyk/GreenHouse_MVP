@@ -51,8 +51,8 @@ public class VehicleDef
     public bool IsTrailer => kind == "trailer";
     public bool IsBike => kind == "bike";
     public bool Open => kind == "bike" || kind == "tuktuk";
-    public string Name => Loc.IsArabic ? (Regions.IsEgypt && !string.IsNullOrEmpty(nameArEgypt) ? nameArEgypt : string.IsNullOrEmpty(nameAr) ? nameEn : nameAr) : nameEn;
-    public string Info => Loc.IsArabic && !string.IsNullOrEmpty(infoAr) ? infoAr : infoEn;
+    public string Name => Loc.Pick(nameEn, nameAr, nameArEgypt);
+    public string Info => Loc.Pick(infoEn, infoAr);
     public bool SoldIn(string region) => sale && price > 0 && Lists(regions, region);
     public bool DrivesIn(string region) => traffic > 0f && !IsTrailer && Lists(trafficRegions != null && trafficRegions.Length > 0 ? trafficRegions : regions, region);
     private static bool Lists(string[] list, string region) => list == null || list.Length == 0 || Array.IndexOf(list, region) >= 0;
@@ -91,6 +91,7 @@ public static class VehicleCatalogue
                 byId[d.id] = d;
             }
         }
+        Prices.Bind("vehicles", all.ToArray(), d => d.price, (d, v) => d.price = d.sale ? Mathf.RoundToInt(v) : 0, d => "veh." + d.id);
     }
 
     public static IReadOnlyList<VehicleDef> All { get { Ensure(); return all; } }

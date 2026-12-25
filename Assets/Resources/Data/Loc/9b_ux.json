@@ -49,6 +49,9 @@
   { "en": "Click again to confirm", "ar": "اضغط مرة ثانية للتأكيد" },
   { "en": "[1-6] Choose   [Enter] Buy   [<- ->] Page   [Esc] Close", "ar": "[1-6] اختيار   [Enter] شراء   [<- ->] الصفحة   [Esc] إغلاق" },
   { "en": "[1-6] Choose   [Enter] Buy   [Esc] Close", "ar": "[1-6] اختيار   [Enter] شراء   [Esc] إغلاق" },
+  { "en": "Sow", "ar": "بذار" },
+  { "en": "Harvest", "ar": "حصاد" },
+  { "en": "Nothing here yet", "ar": "ما فيه شي هنا إلى الآن" },
   { "en": "Worth today: {0}", "ar": "قيمته اليوم: {0}" },
   { "en": "Original greenhouse prototype: Omar Latif", "ar": "النسخة الأولى من البيت المحمي: Omar Latif" }
  ]

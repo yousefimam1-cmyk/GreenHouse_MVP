@@ -59,7 +59,7 @@ public class FarmProjects : MonoBehaviour
         foreach (var e in entries) ShopCatalog.Entries.Remove(e);
     }
 
-    private static string Text(string en, string ar) => Loc.IsArabic && !string.IsNullOrEmpty(ar) ? ar : en;
+    private static string Text(string en, string ar) => Loc.Pick(en, ar);
 
     private ShopEntry Entry(ProjectDef d) => new ShopEntry
     {
@@ -73,7 +73,7 @@ public class FarmProjects : MonoBehaviour
     };
 
     /// <summary>One farm of the Delta earns about a third of a Najd farm: so do its builders.</summary>
-    public int PriceOf(ProjectStage s) => s == null ? -1 : Regions.CurrentId == "nile_delta" ? Mathf.RoundToInt(s.price * Data.deltaPrice / 50f) * 50 : s.price;
+    public int PriceOf(ProjectStage s) => s == null ? -1 : Prices.Reward(s.price);   // building costs and rewards rise together
     public static int LevelOf(ProjectStage s) => Regions.CurrentId == "nile_delta" ? Mathf.CeilToInt(s.level * 0.75f) : s.level;
 
     // Only this map's projects are in the shop.

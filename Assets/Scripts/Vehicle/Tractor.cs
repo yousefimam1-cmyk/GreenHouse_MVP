@@ -45,7 +45,7 @@ public partial class Tractor : Vehicle
             category = "Upgrades",
             name = () => Loc.Raw("Tractor front weights"),
             detail = () => "(" + (Instance != null ? Instance.BallastLevel : 0) + "/" + (BallastSteps.Length - 1) + ")",
-            price = () => Instance == null || Instance.BallastLevel >= BallastSteps.Length - 1 ? -1 : BallastPrices[Instance.BallastLevel],
+            price = () => Instance == null || Instance.BallastLevel >= BallastSteps.Length - 1 ? -1 : Prices.Int("ballast." + Instance.BallastLevel, BallastPrices[Instance.BallastLevel]),
             onBought = () => { if (Instance != null) Instance.SetBallast(Instance.BallastLevel + 1); },
         });
     }
@@ -100,9 +100,25 @@ public partial class Tractor : Vehicle
 
     protected override void DrivingUpdate(Keyboard kb)
     {
+        if (GameInput.Pressed(GameAction.HireDriver)) { if (HireHere()) return; }
         HitchInput();   // Q / hold Y attach-detach, V / tap Y lower-raise, hold V fold (TractorHitch.cs)
         Work();
         if (Working) RaiseWorking();
+    }
+
+    /// <summary>J: hand the tractor to a hired driver for the field it stands on or beside. You get out, he does the next job.</summary>
+    public bool HireHere()
+    {
+        var fields = FarmFields.Instance;
+        var f = fields != null ? fields.FieldAt(transform.position, 14f) : null;
+        if (f == null) { Alert(Loc.T("Drive to a field first")); return false; }
+        if (Mathf.Abs(Speed) > AttachMaxSpeed) { Alert(Loc.T("Stop first, then hire the driver")); return false; }
+        if (FieldDriver.BestTool(f) == FieldTool.None) { Alert(FcText.R("Nothing to do on this field now")); return false; }
+        Exit();
+        string why = FieldDriver.Ensure().Hire(f, FieldTool.None);
+        if (why == null) return true;
+        FcText.Say(FcText.R(why));
+        return true;
     }
 
     // FarmCore: the attached, lowered, unfolded implement paints the field cells under its working width along the hitch's path.

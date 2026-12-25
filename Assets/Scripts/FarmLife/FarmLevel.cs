@@ -87,7 +87,7 @@ public class FarmLevel : MonoBehaviour
     private void OnHarvested(Cropbed b, float kg) => Give("harvestKg", kg);
     private void OnFieldHarvested(FarmField p, string crop, float kg) { Give("fieldHarvest", 1f); Give("fieldKg", kg); }
     private void OnPlanted(FarmField p, string crop) => Give("plant", 1f);
-    private void OnDelivered(float kg, int money) => Give("deliverMoney", money);
+    private void OnDelivered(float kg, int money) => Give("deliverMoney", money / Prices.Money.reward);
     private void OnProducts() => Give("products", 1f);
     private void OnBorn(string id) => Give("animalBorn", 1f);
     private void OnMission(MissionDef m) => Give("mission", 1f);

@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Builders for Al-Qassim desert props: date palm, acacia (talh/samur), tamarisk, sidr tree, Najdi mud-brick farmhouse and
+/// Builders for Al-Qassim desert props: date palm, acacia (talh/samur), ghaf, sidr tree, Najdi mud-brick farmhouse and
 /// evaporative cooling pads / exhaust fans for greenhouse walls. A model dropped at Resources/Models/DatePalm,
 /// Acacia, Sidr or NajdiHouse replaces the built-in version automatically.
 /// Graphics makeover: trees are the procedural LOD trees of Vegetation (real bark, CC0 leaf atlases, wind) and the
@@ -67,16 +67,34 @@ public static class DesertProps
         return root;
     }
 
-    /// <summary>Tamarisk (athel, Tamarix aphylla): the wind-break tree of Najd farms and wadis, feathery grey-green.</summary>
-    public static GameObject Tamarisk(Transform parent, Vector3 pos, System.Random rnd)
+    /// <summary>Ghaf (Prosopis cineraria): drought-proof desert tree with a drooping grey-green crown.</summary>
+    public static GameObject Ghaf(Transform parent, Vector3 pos, System.Random rnd)
     {
-        var root = new GameObject("Tamarisk");
+        var root = new GameObject("Ghaf");
         root.transform.SetParent(parent, true);
         root.transform.position = pos;
         root.transform.rotation = Quaternion.Euler(0f, (float)rnd.NextDouble() * 360f, 0f);
         root.transform.localScale = Vector3.one * (0.85f + (float)rnd.NextDouble() * 0.4f);
-        if (Build.TryModel("Tamarisk", root.transform, 0f, 0f) == null) Tree(root, TreeType.Tamarisk, rnd);
+        if (Build.TryModel("Ghaf", root.transform, 0f, 0f) == null) Tree(root, TreeType.Ghaf, rnd);
         Blocker(root, new Vector3(0f, 1.2f, 0f), new Vector3(0.55f, 2.4f, 0.55f));
+        return root;
+    }
+
+    /// <summary>Any species of TreeSpecies (athel, casuarina, mulberry...): model Resources/Models/&lt;name&gt; when there is one.</summary>
+    public static GameObject Species(Transform parent, Vector3 pos, System.Random rnd, TreeType type)
+    {
+        if (type == TreeType.DatePalm) return DatePalm(parent, pos, rnd);
+        if (type == TreeType.Acacia) return Acacia(parent, pos, rnd);
+        if (type == TreeType.Sidr) return Sidr(parent, pos, rnd);
+        if (type == TreeType.Eucalyptus) return Eucalyptus(parent, pos, rnd);
+        var d = TreeSpecies.Of(type);
+        var root = new GameObject(Vegetation.DisplayName(type));
+        root.transform.SetParent(parent, true);
+        root.transform.position = pos;
+        root.transform.rotation = Quaternion.Euler(0f, (float)rnd.NextDouble() * 360f, 0f);
+        root.transform.localScale = d.scale * (0.85f + (float)rnd.NextDouble() * 0.35f);
+        if (Build.TryModel(type.ToString(), root.transform, 0f, 0f) == null) Tree(root, type, rnd);
+        if (!d.shrub) Blocker(root, new Vector3(0f, 1.2f, 0f), new Vector3(0.55f, 2.4f, 0.55f));
         return root;
     }
 

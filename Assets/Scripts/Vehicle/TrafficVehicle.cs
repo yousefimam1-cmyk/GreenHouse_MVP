@@ -10,7 +10,7 @@ public class TrafficVehicle : MonoBehaviour
     public const float DetailDistance = 90f;
     public static event Action<TrafficVehicle> Honked;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() => Honked = null;
+    private static void ResetStatics() { Honked = null; made = 0; }
 
     public VehicleDef Def { get; private set; }
     public VehicleModel Look { get; private set; }
@@ -18,6 +18,9 @@ public class TrafficVehicle : MonoBehaviour
     public float WheelSpin { get; private set; }
     public float SteerDeg { get; private set; }
     public bool Detailed { get; private set; }
+    /// <summary>People inside (driver, passengers).</summary>
+    public int Seated { get; private set; }
+    private static int made;
 
     private Transform body;
     private Quaternion[] rest; private float[] radius; private bool[] front;
@@ -70,6 +73,7 @@ public class TrafficVehicle : MonoBehaviour
         t.heads = t.Look.Lamps("head_l", "head_r", "head"); t.tails = t.Look.Lamps("tail_l", "tail_r", "tail"); t.brakes = t.Look.Lamps("brake_l", "brake_r", "brake");
         t.left = t.Look.Lamps("ind_fl", "ind_rl"); t.right = t.Look.Lamps("ind_fr", "ind_rr");
         if (t.brakes.Length == 0) t.brakes = t.tails;
+        t.Seated = VehicleDriver.SeatTraffic(t.Look, d, t.body, Mathf.Abs(Mathf.RoundToInt(parent != null ? parent.position.x * 3f + parent.position.z * 7f : 0f)) + made++);
         return t;
     }
 

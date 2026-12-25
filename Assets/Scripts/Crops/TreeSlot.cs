@@ -40,6 +40,7 @@ public class TreeSlot : Interactable
 
     private string Key => "mazraa.crops.tree." + index + ".";
     private Transform visual;
+    private BoxCollider trunk;
     private string shownState = "";
 
     public void Setup(int idx)
@@ -57,7 +58,12 @@ public class TreeSlot : Interactable
         LastFruitDay = SaveData.GetInt(Key + "fruitDay", -100);
         var col = gameObject.AddComponent<BoxCollider>();
         col.center = new Vector3(0, 1.2f, 0); col.size = new Vector3(2.2f, 2.4f, 2.2f);
+        col.isTrigger = true;                       // to look at; only a tree's trunk stops wheels and people
         gameObject.layer = 7;
+        trunk = new GameObject("Trunk").AddComponent<BoxCollider>();
+        trunk.gameObject.layer = 2;
+        trunk.transform.SetParent(transform, false);
+        trunk.center = new Vector3(0f, 1.2f, 0f); trunk.size = new Vector3(0.5f, 2.4f, 0.5f); trunk.enabled = false;
         // Small irrigation basin around the trunk.
         Build.Part(PrimitiveType.Cylinder, transform, new Vector3(0, 0.03f, 0), new Vector3(2f, 0.03f, 2f), Build.Mat(new Color(0.45f, 0.34f, 0.22f), 0.05f), "Basin");
         Refresh();
@@ -261,6 +267,7 @@ public class TreeSlot : Interactable
     private void Refresh()
     {
         var d = Def;
+        if (trunk != null) trunk.enabled = d != null;
         float grow = d == null ? 0f : Mathf.Clamp01(0.25f + 0.75f * Age / Mathf.Max(0.01f, d.matureSeasons));
         int step = Mathf.RoundToInt(grow * 8f);
         string state = Kind + "|" + step + "|" + (FruitKg > 0f) + "|" + (Pest != "") + "|" + Pollinated + Bagged;

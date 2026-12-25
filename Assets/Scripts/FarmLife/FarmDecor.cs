@@ -21,7 +21,7 @@ public class FarmDecor : MonoBehaviour
             {
                 id = def.id,
                 category = Category,
-                name = () => FarmLife.Pick(def.en, def.ar),
+                name = () => Regions.IsEgypt && !string.IsNullOrEmpty(def.enDelta) ? FarmLife.Pick(def.enDelta, def.arDelta) : FarmLife.Pick(def.en, def.ar),
                 detail = () => !FarmLevel.IsUnlocked(def.id) ? "(" + Loc.Raw("Level") + " " + def.minLevel + ")"
                              : Decorations.Instance != null && Decorations.Instance.Stock(def.id) > 0 ? "(" + Loc.Raw("in storage") + ": " + Decorations.Instance.Stock(def.id) + ")" : "",
                 price = () => def.price,

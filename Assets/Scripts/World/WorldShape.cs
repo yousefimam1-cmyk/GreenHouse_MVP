@@ -521,7 +521,8 @@ public class WorldShape
         rock *= 1f - Built(x, z);
         float gravel = yard + WadiMask(x, z) * 0.9f + 0.25f * N(x, z, 1f / 40f, 1.9f, 8.3f);
         w[1] = Mathf.Clamp01(rock); w[2] = Mathf.Clamp01(gravel) * (1f - w[1]); w[0] = Mathf.Max(0f, 1f - w[1] - w[2]);
-        w[3] = w[0] * RedSands(x, z); w[0] -= w[3];
+        float patch = GroundLook.PatchAt(x, z, 0.55f) * w[0]; w[0] -= patch; w[2] += patch;   // the farm terrain's own patches go on outside: no colour edge at its border
+        w[3] = w[0] * Mathf.Max(RedSands(x, z), GroundLook.ShadeAt(x, z)); w[0] -= w[3];
         Normalize(w);
     }
 

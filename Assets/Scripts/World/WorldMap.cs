@@ -22,8 +22,8 @@ public class WorldMap : MonoBehaviour
     public bool PanelVisible => panel != null && panel.gameObject.activeSelf;
     public string ListText => listText != null ? listText.text : "";
 
-    public const int FeeBase = 20;
-    public const float FeePerMetre = 0.05f;
+    public static int FeeBase => Prices.Cost(20);
+    public static float FeePerMetre => 0.05f * Prices.Money.cost;
     public const float ReachedRadius = 12f;
 
     private Canvas canvas;
@@ -178,14 +178,19 @@ public class WorldMap : MonoBehaviour
         panel = MenuKit.Rect("Places", canvas.transform, typeof(UnityEngine.UI.Image));
         panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0f, 0.5f);
         panel.anchoredPosition = new Vector2(24f, 0f);
-        panel.sizeDelta = new Vector2(400f, 860f);
-        panel.GetComponent<UnityEngine.UI.Image>().color = MenuKit.PanelColor;
-        listText = MenuKit.Text(panel, 19, Color.white, "List");
+        panel.sizeDelta = new Vector2(ListW, 860f);
+        var bg = panel.GetComponent<UnityEngine.UI.Image>();
+        if (!UiKit.Sliced(bg, "panel")) bg.color = MenuKit.PanelColor;
+        listText = MenuKit.Text(panel, UiTheme.Heading, UiTheme.Text, "List");
         var lr = listText.rectTransform;
-        lr.anchorMin = new Vector2(0f, 0f); lr.anchorMax = new Vector2(1f, 1f); lr.offsetMin = new Vector2(18f, 120f); lr.offsetMax = new Vector2(-18f, -16f);
-        hintText = MenuKit.Text(panel, 16, new Color(0.85f, 0.82f, 0.76f), "Hint");
+        lr.anchorMin = new Vector2(0f, 1f); lr.anchorMax = new Vector2(1f, 1f); lr.pivot = new Vector2(0.5f, 1f); lr.sizeDelta = new Vector2(-56f, 44f); lr.anchoredPosition = new Vector2(0f, -26f);
+        rows = new RowCards(panel, "Place cards", ListW - 48f, RowH);
+        rows.root.anchorMin = rows.root.anchorMax = rows.root.pivot = new Vector2(0.5f, 1f); rows.root.anchoredPosition = new Vector2(0f, -78f);
+        rows.onClick = i => { var e = Entries; if (i < e.Count) { if (Selected == i) ToggleWaypoint(e[i]); Selected = i; listTimer = 0f; } };
+        hintText = MenuKit.Text(panel, UiTheme.Caption, UiTheme.TextDim, "Hint");
         var hr = hintText.rectTransform;
-        hr.anchorMin = new Vector2(0f, 0f); hr.anchorMax = new Vector2(1f, 0f); hr.pivot = new Vector2(0.5f, 0f); hr.sizeDelta = new Vector2(-36f, 110f); hr.anchoredPosition = new Vector2(0f, 10f);
+        hr.anchorMin = new Vector2(0f, 0f); hr.anchorMax = new Vector2(1f, 0f); hr.pivot = new Vector2(0.5f, 0f); hr.sizeDelta = new Vector2(-56f, HintH); hr.anchoredPosition = new Vector2(0f, 24f);
+        hintText.enableAutoSizing = true; hintText.fontSizeMin = 17f; hintText.fontSizeMax = UiTheme.Caption;
         panel.gameObject.SetActive(false);
     }
 
@@ -198,6 +203,7 @@ public class WorldMap : MonoBehaviour
         t.transform.SetParent(marker.transform, false);
         t.transform.localPosition = new Vector3(0f, 6f, 0f);
         markerText = t.AddComponent<TextMeshPro>();
+        Loc.ApplyFont(markerText);   // the distance is in Arabic letters too
         markerText.alignment = TextAlignmentOptions.Center;
         markerText.fontSize = 8f;
         markerText.color = new Color(0.7f, 0.95f, 1f);
@@ -270,30 +276,66 @@ public class WorldMap : MonoBehaviour
     private void UpdateList(List<WorldPoi> list, Transform anchor)
     {
         var w = World;
-        var sb = new StringBuilder(1024);
-        sb.Append(MenuKit.Title(Loc.T("Places"))).Append('\n');
-        int most = TouchUi.MapListRows(17);
-        if (TouchInput.Available) panel.sizeDelta = new Vector2(400f, TouchUi.MapListHeight(860f));
-        int first = Mathf.Clamp(Selected - most / 2, 0, Mathf.Max(0, list.Count - most));
-        for (int i = first; i < list.Count && i < first + most; i++)
+        float h = TouchInput.Available ? TouchUi.MapListHeight(860f) : 860f;
+        panel.sizeDelta = new Vector2(ListW, h);
+        int most = RowsThatFit(h);
+        cardsNow.Clear();
+        for (int i = 0; i < list.Count; i++)
         {
             var p = list[i];
-            string name = w.Known(p) ? Loc.Raw(p.nameEn) : Loc.Raw("Unknown place");
+            bool land = p.kind == PoiKind.Land, known = w.Known(p), seen = w.Seen(p);
+            string name = known ? Loc.Pick(Loc.Raw(p.nameEn) , p.nameAr): Loc.Raw("Unknown place");
             string state;
-            if (p.kind == PoiKind.Land)
+            if (land) state = WorldLand.Instance != null && WorldLand.Instance.Owned(p.parcel) ? Loc.Raw("owned") : Loc.Raw("for sale") + " " + p.parcel.price.ToString("N0");
+            else state = seen ? Loc.Raw("fast travel") + " " + Fee(p, anchor != null ? anchor.position : p.arrival).ToString("N0") : Loc.Raw("not visited");
+            cardsNow.Add(new RowCard
             {
-                bool own = WorldLand.Instance != null && WorldLand.Instance.Owned(p.parcel);
-                state = own ? Loc.Raw("owned") : Loc.Raw("for sale") + " " + p.parcel.price.ToString("N0") + " " + Loc.Raw("SAR");
-            }
-            else state = w.Seen(p) ? Loc.Raw("fast travel") + " " + Fee(p, anchor != null ? anchor.position : p.arrival).ToString("N0") + " " + Loc.Raw("SAR") : Loc.Raw("not visited");
-            string dist = anchor != null ? Metres(Flat(anchor.position - p.pos).magnitude) : "";
-            string line = (i == Selected ? "> " : "   ") + name + (WaypointPoi == p ? " [W]" : "") + "\n      " + dist + " - " + state;
-            string c = i == Selected ? "#FFB060" : w.Seen(p) || p.kind == PoiKind.Land ? "#FFFFFF" : "#FFFFFF88";
-            sb.Append("<color=").Append(c).Append('>').Append(Loc.Display(line)).Append("</color>\n");
+                icon = WaypointPoi == p ? "pin" : PoiIcon(p.kind), title = Loc.Display(name), sub = Loc.Display(state), dim = !seen && !land,
+                value = anchor != null ? Loc.Display(Metres(Flat(anchor.position - p.pos).magnitude)) : "",
+            });
         }
-        listText.text = sb.ToString();
+        rows.Show(cardsNow, Selected, most);
         Loc.ApplyFont(listText); Loc.ApplyFont(hintText);
-        hintText.text = Glyphs.Apply(Loc.T("[W/S] choose  [Enter] waypoint  [E] fast travel") + "\n" + Loc.T("Click: waypoint  Right click: clear  Wheel: zoom"));
+        listText.text = Loc.T("Places");
+        listText.alignment = Loc.IsArabic ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
+        hintText.alignment = Loc.IsArabic ? TextAlignmentOptions.BottomRight : TextAlignmentOptions.BottomLeft;
+        hintText.text = UiKit.Keycaps(Glyphs.Apply(Loc.T("[W/S] choose  [Enter] waypoint  [E] fast travel"))) + "\n" + Loc.T("Click: waypoint  Right click: clear  Wheel: zoom");
+    }
+
+    private RowCards rows;
+    private readonly List<RowCard> cardsNow = new List<RowCard>();
+    private const float ListW = 440f, RowH = 64f, HintH = 104f;
+
+    /// <summary>Rows between the heading and the key hints of a list this high (tests).</summary>
+    public static int RowsThatFit(float height) => Mathf.Max(2, (int)((height - 78f - HintH - 36f) / (RowH + 6f)));
+
+    /// <summary>Picture of a place in the list.</summary>
+    public static string PoiIcon(PoiKind k)
+    {
+        switch (k)
+        {
+            case PoiKind.Farm: return "poi_home";
+            case PoiKind.Town: case PoiKind.OldVillage: case PoiKind.Ezba: return "poi_town";
+            case PoiKind.Fuel: case PoiKind.RestStop: return "poi_fuel";
+            case PoiKind.Dealer: return "poi_workshop";
+            case PoiKind.Silo: return "poi_silo";
+            case PoiKind.Dairy: return "milk";
+            case PoiKind.Fodder: return "crop_alfalfa";
+            case PoiKind.Port: case PoiKind.Ferry: return "poi_port";
+            case PoiKind.Gin: return "crop_cotton";
+            case PoiKind.RiceMill: return "crop_rice";
+            case PoiKind.VillageSouq: case PoiKind.Moulid: return "poi_market";
+            case PoiKind.Neighbour: return "poi_farm";
+            case PoiKind.Land: case PoiKind.Pivots: return "poi_field";
+            case PoiKind.Oasis: case PoiKind.Island: return "poi_oasis";
+            case PoiKind.CamelMarket: return "animal_camel";
+            case PoiKind.DateFactory: return "crop_dates";
+            case PoiKind.WadiDam: case PoiKind.Barrage: return "poi_canal";
+            case PoiKind.BridgeCafe: return "shop_jar";
+            case PoiKind.FishLake: return "animal_fish";
+            case PoiKind.SugarFactory: case PoiKind.BrickKiln: case PoiKind.Quarry: return "poi_cooperative";
+            default: return "flag";
+        }
     }
 
     private static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }

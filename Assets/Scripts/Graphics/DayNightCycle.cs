@@ -95,7 +95,7 @@ public class DayNightCycle : MonoBehaviour
     public float SunAltitude { get; private set; }
 
     // sky colours as seen on screen (linear): zenith, horizon, ground bounce
-    private static readonly Color[] SkyNoon = { new Color(0.07f, 0.27f, 0.82f), new Color(0.45f, 0.64f, 0.9f), new Color(0.32f, 0.23f, 0.14f) };
+    private static readonly Color[] SkyNoon = { new Color(0.07f, 0.27f, 0.82f), new Color(0.5f, 0.68f, 0.92f), new Color(0.46f, 0.38f, 0.27f) };
     private static readonly Color[] SkyDawn = { new Color(0.14f, 0.26f, 0.6f), new Color(1f, 0.62f, 0.42f), new Color(0.24f, 0.16f, 0.11f) };
     private static readonly Color[] SkyDusk = { new Color(0.1f, 0.13f, 0.42f), new Color(1f, 0.42f, 0.15f), new Color(0.26f, 0.14f, 0.08f) };
     private static readonly Color[] SkyNight = { new Color(0.012f, 0.026f, 0.075f), new Color(0.03f, 0.055f, 0.13f), new Color(0.012f, 0.016f, 0.03f) };
@@ -130,6 +130,7 @@ public class DayNightCycle : MonoBehaviour
             else sun.transform.rotation = Quaternion.Euler(42f, yaw + 160f, 0f);
             sun.intensity = Mathf.Max(1e-4f, sunIntensity * weather * (sunAmt * Mathf.Lerp(0.75f, 1f, Smooth(8f, 35f, alt)) + moonAmt * MoonLevel));
             sun.color = alt > -3.5f ? Color.Lerp(SunDay, morning ? SunDawn : SunDusk, low) : Moon;
+            SunDisc.Set(sun, Mathf.Clamp01(weather) * (sunAmt + 0.35f * moonAmt));
             HdrpLook.SetLightLevel(sunIntensity * weather * Mathf.Lerp(NightLevel, 1f, level));
         }
         // sky: night -> twilight -> day; dawn is pink and cool, dusk is deep orange; bad weather greys it

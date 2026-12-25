@@ -427,6 +427,58 @@
   {
    "en": "Click: do   R: turn   Wheel: part   F: material   (hold Shift: all keys)",
    "ar": "نقرة: نفّذ   R: لف   العجلة: القطعة   F: المادة   (استمر على Shift: كل الأزرار)"
+  },
+  {
+   "en": "ask at the shop and the market",
+   "ar": "اسأل في المتجر والسوق"
+  },
+  {
+   "en": "you learn it after making {0} x {1}",
+   "ar": "تتعلمه بعد صنع {0} × {1}"
+  },
+  {
+   "en": "you learn it after gathering {0} x {1}",
+   "ar": "تتعلمه بعد جمع {0} × {1}"
+  },
+  {
+   "en": "make it",
+   "ar": "اصنعه"
+  },
+  {
+   "en": "by hand, crafting page",
+   "ar": "باليد، صفحة الصنع"
+  },
+  {
+   "en": "fill the bucket at the well",
+   "ar": "املأ الدلو من البئر"
+  },
+  {
+   "en": "gather it from",
+   "ar": "اجمعه من"
+  },
+  {
+   "en": "tool:axe",
+   "ar": "فأس"
+  },
+  {
+   "en": "tool:pick",
+   "ar": "معول"
+  },
+  {
+   "en": "tool:sickle",
+   "ar": "منجل"
+  },
+  {
+   "en": "tool:shovel",
+   "ar": "مجرفة"
+  },
+  {
+   "en": "Too far away",
+   "ar": "بعيد جداً"
+  },
+  {
+   "en": "Not enough materials",
+   "ar": "المواد لا تكفي"
   }
  ]
 }

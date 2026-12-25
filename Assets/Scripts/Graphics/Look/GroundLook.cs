@@ -3,8 +3,8 @@ using UnityEngine;
 
 /// <summary>
 /// Real ground for every map: the terrain gets four PBR layers (albedo + normal + mask with height) painted by slope,
-/// noise and biome (sand / gravel / rock in Najd; alluvial soil / grass / rock in the Delta; layer 3 = tilled soil or
-/// dirt road for the world generator, see PaintArea), using URP Terrain/Lit with height blending. The dressing's
+/// noise and biome (sand / gravel / rock in Najd; alluvial soil / grass / rock in the Delta; layer 3 = the main ground in
+/// a second shade and scale, see Variation), using URP Terrain/Lit with height blending. The dressing's
 /// sand mesh, dunes and track use the same textures with world-space UVs, so they join the terrain without a seam.
 /// After rain everything is darker and glossier (SetWetness). In the editor the TerrainData is cloned first so Play
 /// mode never changes the asset.
@@ -20,7 +20,7 @@ public static class GroundLook
     private static float wetness = -1f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { TerrainsDressed = 0; LastBiome = null; layers.Clear(); cloned.Clear(); wetness = -1f; }
+    private static void ResetStatics() { TerrainsDressed = 0; LastBiome = null; layers.Clear(); variations.Clear(); cloned.Clear(); wetness = -1f; fedTerrains = 0; FeedAmbient = true; }
 
     /// <summary>The four terrain layers of a biome: [0] main ground, [1] patches, [2] rock (steep), [3] tilled / road.</summary>
     public static LookMat[] LayersOf(Biome b)
@@ -55,6 +55,7 @@ public static class GroundLook
     public static void SetHighRes(bool on)
     {
         foreach (var kv in layers) if (kv.Value != null) ApplyRes(kv.Key, kv.Value, on);
+        foreach (var kv in variations) if (kv.Value != null) ApplyRes(kv.Key == Biome.Delta ? LookMat.Grass : LookMat.Sand, kv.Value, on);
     }
 
     private static void ApplyRes(LookMat m, TerrainLayer l, bool on)
@@ -96,6 +97,31 @@ public static class GroundLook
         return l;
     }
 
+    private static readonly Dictionary<Biome, TerrainLayer> variations = new Dictionary<Biome, TerrainLayer>();
+
+    /// <summary>
+    /// The main ground again, in a slightly different shade and 2.7 times the size. Mixed in by noise (ShadeAt) it breaks the
+    /// texture's repeat and gives the ground large soft patches of colour. The farm terrain and the open world share it.
+    /// </summary>
+    public static TerrainLayer Variation(Biome b)
+    {
+        if (variations.TryGetValue(b, out var l) && l != null) return l;
+        var s = Layer(b == Biome.Delta ? LookMat.Grass : LookMat.Sand);
+        if (s == null) return Layer(LayersOf(b)[3]);
+        l = new TerrainLayer { name = s.name + " variation", diffuseTexture = s.diffuseTexture, normalMapTexture = s.normalMapTexture, maskMapTexture = s.maskMapTexture, normalScale = s.normalScale,
+            tileSize = s.tileSize * 2.7f, tileOffset = new Vector2(1.7f, 3.1f), metallic = s.metallic, smoothness = s.smoothness, diffuseRemapMin = s.diffuseRemapMin,
+            diffuseRemapMax = b == Biome.Delta ? new Vector4(1f, 0.92f, 0.6f, 1f) : new Vector4(1f, 0.91f, 0.74f, 1f), maskMapRemapMin = s.maskMapRemapMin, maskMapRemapMax = s.maskMapRemapMax };
+        return variations[b] = l;
+    }
+
+    /// <summary>How much of the variation layer shows at a world point (0 .. 0.75, soft patches 15 to 120 m wide).</summary>
+    public static float ShadeAt(float x, float z) =>
+        0.75f * Smooth(0.34f, 0.68f, Mathf.PerlinNoise(x * 0.011f + 71.3f, z * 0.011f + 15.9f) * 0.6f + Mathf.PerlinNoise(x * 0.053f + 5.2f, z * 0.053f + 44.1f) * 0.4f);
+
+    /// <summary>Gravel (grass in the Delta) patches in the main ground: the same field on the farm terrain and the open world.</summary>
+    public static float PatchAt(float x, float z, float lo) =>
+        Smooth(lo, lo + 0.24f, Mathf.PerlinNoise(x * 0.021f + 3.7f, z * 0.021f + 1.3f) * 0.7f + Mathf.PerlinNoise(x * 0.09f, z * 0.09f) * 0.3f);
+
     /// <summary>Dress one terrain for a biome (layers + painted splat map + terrain material). False if textures are missing.</summary>
     public static bool ApplyTerrain(Terrain t, Biome biome)
     {
@@ -103,6 +129,7 @@ public static class GroundLook
         var mats = LayersOf(biome);
         var ls = new TerrainLayer[mats.Length];
         for (int i = 0; i < mats.Length; i++) { ls[i] = Layer(mats[i]); if (ls[i] == null) return false; }
+        ls[3] = Variation(biome);   // the fourth layer is the same ground in another shade and scale (nothing paints tilled soil on the terrain: fields are their own meshes)
         var data = RuntimeData(t);
         data.terrainLayers = ls;
         Paint(data, t.transform.position, biome);
@@ -147,7 +174,6 @@ public static class GroundLook
         var size = data.size;
         var a = new float[res, res, layersN];
         float patchLo = biome == Biome.Delta ? 0.42f : biome == Biome.Oasis ? 0.5f : 0.55f;
-        float patchHi = patchLo + 0.18f;
         for (int y = 0; y < res; y++)
             for (int x = 0; x < res; x++)
             {
@@ -155,19 +181,21 @@ public static class GroundLook
                 float steep = data.GetSteepness(nx, nz);
                 float wx = origin.x + nx * size.x, wz = origin.z + nz * size.z;
                 float rock = Smooth(24f, 40f, steep);
-                float n = Mathf.PerlinNoise(wx * 0.021f + 3.7f, wz * 0.021f + 1.3f) * 0.7f + Mathf.PerlinNoise(wx * 0.09f, wz * 0.09f) * 0.3f;
-                float patch = Smooth(patchLo, patchHi, n) * (1f - rock);
-                a[y, x, 0] = Mathf.Max(0f, 1f - rock - patch);
+                float patch = PatchAt(wx, wz, patchLo) * (1f - rock);
+                float main = Mathf.Max(0f, 1f - rock - patch), shade = layersN > 3 ? main * ShadeAt(wx, wz) * (biome == Biome.Delta ? 0.5f : 1f) : 0f;
+                a[y, x, 0] = main - shade;
                 a[y, x, 1] = patch;
                 a[y, x, 2] = rock;
-                for (int l = 3; l < layersN; l++) a[y, x, l] = 0f;
+                if (layersN > 3) a[y, x, 3] = shade;
+                for (int l = 4; l < layersN; l++) a[y, x, l] = 0f;
             }
+        Soften(a, 1);
         data.SetAlphamaps(0, 0, a);
     }
 
     /// <summary>
-    /// Paint one layer (0..3, see LayersOf) over a world-space area with soft edges, e.g. tilled soil under the world
-    /// generator's fields (layer 3) or rock around a quarry (layer 2). strength 0..1.
+    /// Paint one layer (0..3, see LayersOf) over a world-space area with soft edges, e.g. gravel under a
+    /// yard (layer 1) or rock around a quarry (layer 2). strength 0..1.
     /// </summary>
     public static void PaintArea(Terrain t, Bounds area, int layer, float strength = 1f, float softEdge = 2f)
     {
@@ -196,6 +224,32 @@ public static class GroundLook
         data.SetAlphamaps(x0, z0, a);
     }
 
+    /// <summary>
+    /// Soften a splat map in place (3 x 3 box blur, clamped at the borders). Layer weights that change from one texel to the
+    /// next show as stairs on the ground (a texel is several metres); blurred, the layers meet in a soft band.
+    /// </summary>
+    public static void Soften(float[,,] a, int passes = 2)
+    {
+        int h = a.GetLength(0), w = a.GetLength(1), n = a.GetLength(2);
+        var t = new float[h, w];
+        for (int p = 0; p < passes; p++)
+            for (int l = 0; l < n; l++)
+            {
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        float s = 0f;
+                        for (int dy = -1; dy <= 1; dy++)
+                        {
+                            int yy = y + dy < 0 ? 0 : y + dy >= h ? h - 1 : y + dy;
+                            for (int dx = -1; dx <= 1; dx++) { int xx = x + dx < 0 ? 0 : x + dx >= w ? w - 1 : x + dx; s += a[yy, xx, l]; }
+                        }
+                        t[y, x] = s / 9f;
+                    }
+                for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) a[y, x, l] = t[y, x];
+            }
+    }
+
     /// <summary>Terrain height under a point (false when no terrain is there).</summary>
     public static bool HeightAt(Vector3 p, out float y)
     {
@@ -212,15 +266,53 @@ public static class GroundLook
 
     private static float Smooth(float a, float b, float x) { float t = Mathf.Clamp01((x - a) / (b - a)); return t * t * (3f - 2f * t); }
 
-    /// <summary>The soil photo is wet black earth: dry fields and yards in the sun are lighter and warmer.</summary>
-    private static Vector4 Gain(TerrainLayer l) => l.name == "Look " + LookMat.Soil ? new Vector4(1.55f, 1.4f, 1.1f, 1f) : Vector4.one;
+    // ------------------------------------------------------------------ sky light on terrain
+    /// <summary>Terrain gets no ambient light from HDRP: its shader is built without per-instance light probes and the engine leaves the
+    /// probe at zero, so every shadow on the ground was black while the same shadow on a slab was filled. The sky's probe is
+    /// handed to the terrains here. Off = Unity's own (diagnostics).</summary>
+    public static bool FeedAmbient = true;
+    private static MaterialPropertyBlock ambientBlock;
+    private static readonly string[] ShNames = { "unity_SHAr", "unity_SHAg", "unity_SHAb", "unity_SHBr", "unity_SHBg", "unity_SHBb", "unity_SHC" };
+    private static readonly int[] shIds = new int[7];
+    private static readonly Vector4[] shNow = new Vector4[7];
+    private static int fedTerrains;
+
+    /// <summary>The probe as the shaders want it (seven vectors, the order of unity_SHAr .. unity_SHC).</summary>
+    public static void PackProbe(UnityEngine.Rendering.SphericalHarmonicsL2 sh, Vector4[] o)
+    {
+        for (int c = 0; c < 3; c++)
+        {
+            o[c] = new Vector4(sh[c, 3], sh[c, 1], sh[c, 2], sh[c, 0] - sh[c, 6]);
+            o[3 + c] = new Vector4(sh[c, 4], sh[c, 5], sh[c, 6] * 3f, sh[c, 7]);
+        }
+        o[6] = new Vector4(sh[0, 8], sh[1, 8], sh[2, 8], 1f);
+    }
+
+    /// <summary>Give the sky's ambient probe to every terrain (called each frame; writes only when it changed by half a percent or a terrain is new).</summary>
+    public static void SyncAmbient(bool force = false)
+    {
+        var ts = Terrain.activeTerrains;
+        if (ts == null || ts.Length == 0) return;
+        var p = packed; PackProbe(RenderSettings.ambientProbe, p);
+        float d = 0f, m = 0.0005f;
+        for (int i = 0; i < 7; i++) { d = Mathf.Max(d, Mathf.Abs(p[i].x - shNow[i].x) + Mathf.Abs(p[i].y - shNow[i].y) + Mathf.Abs(p[i].z - shNow[i].z) + Mathf.Abs(p[i].w - shNow[i].w)); m = Mathf.Max(m, Mathf.Abs(shNow[i].w)); }
+        if (!force && d < m * 0.005f && fedTerrains == ts.Length) return;
+        if (ambientBlock == null) { ambientBlock = new MaterialPropertyBlock(); for (int i = 0; i < 7; i++) shIds[i] = Shader.PropertyToID(ShNames[i]); }
+        for (int i = 0; i < 7; i++) { shNow[i] = p[i]; ambientBlock.SetVector(shIds[i], p[i]); }
+        foreach (var t in ts) if (t != null) t.SetSplatMaterialPropertyBlock(FeedAmbient ? ambientBlock : null);
+        fedTerrains = ts.Length;
+    }
+    private static readonly Vector4[] packed = new Vector4[7];
+
+    /// <summary>The soil photo is wet black earth: dry fields and yards in the sun are lighter (and less red: Nile silt is grey-brown).</summary>
+    private static Vector4 Gain(TerrainLayer l) => l.name.EndsWith(" variation") ? (l.name.Contains("Grass") ? new Vector4(1f, 0.92f, 0.6f, 1f) : new Vector4(1f, 0.91f, 0.74f, 1f)) : l.name == "Look " + LookMat.Soil ? new Vector4(1.1f, 1.2f, 1.4f, 1f) : Vector4.one;
 
     /// <summary>Wet terrain after rain: darker albedo, glossier surface (0 = dry).</summary>
     public static void SetWetness(float wet01)
     {
         if (Mathf.Abs(wet01 - wetness) < 0.02f) return;
         wetness = wet01;
-        foreach (var l in layers.Values)
+        foreach (var l in System.Linq.Enumerable.Concat(layers.Values, variations.Values))
         {
             if (l == null) continue;
             var g = Gain(l); l.diffuseRemapMax = new Vector4(g.x * (1f - 0.38f * wet01), g.y * (1f - 0.4f * wet01), g.z * (1f - 0.42f * wet01), 1f);

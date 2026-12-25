@@ -148,9 +148,9 @@ static class LookTests
         T.Check("Look: near trees cast shadows, far cards don't", farShadows == 0 && nearShadows);
         var treeMats = groups.SelectMany(g => g.GetLODs()[0].renderers).SelectMany(r => r.sharedMaterials).Distinct().ToList();
         T.Check("Look: trees share a handful of instanced materials (" + treeMats.Count + ")", treeMats.Count <= 12 && treeMats.Where(m => m.shader.name == "HDRP/Lit" && m.name.Contains("Leaves")).All(m => m.enableInstancing));
-        T.Check("Look: Najd has acacia, tamarisk or sidr trees and date palms", groups.Any(g => g.name == "Date Palm") && groups.Any(g => g.name == "Acacia" || g.name == "Tamarisk" || g.name == "Sidr"));
-        var props = UnityEngine.Object.FindObjectsByType<BoxCollider>(FindObjectsSortMode.None).Where(c => c.name == "Tamarisk").ToList();
-        T.Check("Look: tamarisk trees keep the prop collider layer", props.All(c => c.gameObject.layer == DesertProps.PropLayer));
+        T.Check("Look: Najd has acacia, ghaf or sidr trees and date palms", groups.Any(g => g.name == "Date Palm") && groups.Any(g => g.name == "Acacia" || g.name == "Ghaf" || g.name == "Sidr"));
+        var props = UnityEngine.Object.FindObjectsByType<BoxCollider>(FindObjectsSortMode.None).Where(c => c.name == "Ghaf").ToList();
+        T.Check("Look: ghaf trees keep the prop collider layer", props.All(c => c.gameObject.layer == DesertProps.PropLayer));
 
         // ---- ground meshes and terrain
         var sand = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).FirstOrDefault(r => r.name == "Sand" && r.transform.IsChildOf(dd.transform));
@@ -172,8 +172,17 @@ static class LookTests
         for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) { float s = 0; for (int l = 0; l < 4; l++) s += data.alphamaps[y, x, l]; if (Math.Abs(s - 1f) > 0.01f) sumsToOne = false; if (x >= 30) rock += data.alphamaps[y, x, 2]; }
         T.Check("Look: terrain gets 4 PBR layers (albedo + normal + mask) and the Terrain/Lit look material", dressed && data.terrainLayers.Length == 4 && data.terrainLayers.All(l => l.diffuseTexture != null && l.normalMapTexture != null && l.maskMapTexture != null) && terrain.materialTemplate == terrainMat);
         T.Check("Look: splat map is normalised, rock on steep slopes", sumsToOne && rock > 50f, "rock " + rock);
+        float corner = data.alphamaps[2, 2, 3];   // layer 3 = the ground's second shade, mixed in by noise
         GroundLook.PaintArea(terrain, new Bounds(new Vector3(100f, 0f, 100f), new Vector3(20f, 5f, 20f)), 3, 1f, 1f);
-        T.Check("Look: PaintArea lays tilled soil (layer 3) for the world generator", data.alphamaps[16, 16, 3] > 0.99f && data.alphamaps[2, 2, 3] < 0.01f);
+        T.Check("Look: PaintArea paints one layer inside its area only", data.alphamaps[16, 16, 3] > 0.99f && Mathf.Abs(data.alphamaps[2, 2, 3] - corner) < 0.001f);
+        // soft edges (GroundEdge): strips face up, solid inside, gone outside; the shade noise stays in range
+        var strip = new GroundEdge.Strip(); strip.Ring(Vector3.zero, 10f, 13f, 24); strip.Rect(Vector3.zero, Quaternion.Euler(0f, 30f, 0f), 12f, 8f, 0.5f, 1.4f);
+        bool up = strip.t.Count > 0 && strip.v.Count == strip.uv.Count;
+        for (int i = 0; i + 2 < strip.t.Count; i += 3) if (Vector3.Cross(strip.v[strip.t[i + 1]] - strip.v[strip.t[i]], strip.v[strip.t[i + 2]] - strip.v[strip.t[i]]).y < -1e-4f) up = false;
+        T.Check("Look: ground edge strips face up and carry one uv per vertex", up);
+        float shLo = 9f, shHi = -9f; for (int i = 0; i < 900; i++) { float q = GroundLook.ShadeAt(i * 13.7f - 4000f, i * 7.1f - 2500f); shLo = Mathf.Min(shLo, q); shHi = Mathf.Max(shHi, q); }
+        T.Check("Look: ground shade patches between 0 and 0.75 (" + shLo + " to " + shHi + ")", shLo >= 0f && shHi <= 0.76f);
+        T.Check("Look: our environment is HDRP's default profile too (no photo sky to fall back to)", HdrpLook.Ensure() != null && UnityEngine.Rendering.VolumeManager.instance.Defaults != null && UnityEngine.Rendering.VolumeManager.instance.Defaults.Count == 1);
         T.Check("Look: Delta terrain = alluvial soil + grass", GroundLook.LayersOf(Biome.Delta)[0] == LookMat.Soil && GroundLook.LayersOf(Biome.Delta)[1] == LookMat.Grass);
         UnityEngine.Object.Destroy(tgo);
 

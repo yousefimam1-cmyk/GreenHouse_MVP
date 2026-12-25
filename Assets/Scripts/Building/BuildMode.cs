@@ -39,6 +39,10 @@ public class BuildMode : MonoBehaviour
     /// <summary>The previewed part (tool Build and Move), and why it can't stand there (translated) or "".</summary>
     public BuildPiece Ghost { get; private set; }
     public string Reason { get; private set; } = "";
+    /// <summary>How to get the material that is missing, "" when nothing is.</summary>
+    public string Hint { get; private set; } = "";
+    private string hintItem;
+    private void SetHint(string item) { if (item == hintItem) return; hintItem = item; Hint = item == null ? "" : BuildHint.For(item); }
     public BuildPiece Aimed { get; private set; }
     public readonly List<string> Plans = new List<string>();
     public int PlanIndex { get; private set; }
@@ -78,12 +82,28 @@ public class BuildMode : MonoBehaviour
         if (open || Buildings.Instance == null || Vehicle.Current != null) return;
         open = true; openedFrame = Time.frameCount; Current = Tool.Build; movingUid = 0; Lift = 0f;
         if (canvas != null) canvas.gameObject.SetActive(true);
+        BackCamera(true); UiSounds.Play("ui_open");
         Refresh();
     }
 
+    /// <summary>
+    /// While building the camera stands behind you: next to a wall you see the wall, the roof line and yourself, not a
+    /// screen full of plaster. V still switches, and closing brings back the view you had.
+    /// </summary>
+    private void BackCamera(bool on)
+    {
+        var v = ThirdPersonView.Instance;
+        if (v == null) return;
+        ThirdPersonView.Building = on;
+        if (on) { cameraMine = !v.IsThirdPerson; if (cameraMine) v.Set(true); }
+        else if (cameraMine) { cameraMine = false; if (v.IsThirdPerson && !GameSettings.ThirdPerson) v.Set(false); }
+    }
+    private bool cameraMine;
+
     public void Close()
     {
-        open = false; movingUid = 0; Ghost = null; Aimed = null; Reason = "";
+        if (open) UiSounds.Play("ui_back");
+        open = false; movingUid = 0; BackCamera(false); Ghost = null; Aimed = null; Reason = "";
         if (canvas != null) canvas.gameObject.SetActive(false);
         Show(ghost, false); Show(mark, false);
         if (Buildings.Instance != null) Buildings.Instance.SaveNow();
@@ -109,7 +129,12 @@ public class BuildMode : MonoBehaviour
         if (Time.frameCount != openedFrame) Keys(kb, Mouse.current, pad);
         if (!open) return;
         var cam = Camera.main;
-        if (cam != null) { var r = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)); Look(r.origin, r.direction); }
+        if (cam != null) {
+            var r = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            // the camera stands behind you: aim starts beside you, so nothing behind your back is picked
+            var pl = CozyFx.Player; float ahead = pl != null ? Mathf.Clamp(Vector3.Dot(pl.position + Vector3.up * 1.5f - r.origin, r.direction) - 0.3f, 0f, 8f) : 0f;
+            Look(r.origin + r.direction * ahead, r.direction);
+        }
         refresh -= Time.unscaledDeltaTime;
         if (refresh <= 0f) { refresh = 0.2f; Refresh(); }
     }
@@ -213,7 +238,7 @@ public class BuildMode : MonoBehaviour
 
     private bool Tell(string why, string ok)
     {
-        if (why != null) { Say(Refusal(why)); return false; }
+        if (why != null) { UiSounds.Play("ui_error"); Say(Refusal(why)); return false; }
         if (ok != null) Say(NetSession.IsClient ? "" : Loc.Raw(ok));
         if (AudioManager.Instance != null) AudioManager.Instance.PlaySFX();
         Refresh();
@@ -233,7 +258,7 @@ public class BuildMode : MonoBehaviour
         {
             case Tool.Build:
                 if (Ghost == null) return;
-                if (Reason.Length > 0) { Say(Reason); return; }
+                if (Reason.Length > 0) { UiSounds.Play("ui_error"); Say(Reason); return; }
                 var g = Ghost;
                 if (Tell(BuildNet.Do("place", g.def.id, g.kit.ToString(), g.tier.ToString(), F(g.pos.x), F(g.pos.y), F(g.pos.z), F(g.yaw)), null))
                 {
@@ -336,7 +361,8 @@ public class BuildMode : MonoBehaviour
             Ghost = s.Aim(def, moving != null ? moving.kit : Kit, moving != null ? moving.tier : Material, origin, dir, at, Reach, Turn, Lift, Snapping, out snapped);
             var old = moving == null ? s.Replaceable(def, Ghost.pos, Ghost.yaw) : null;
             string why = s.BlockReason(Ghost, out string detail, moving != null ? moving.uid : old != null ? old.uid : 0);
-            if (why == null && moving == null) { string miss = BuildWallet.Missing(BuildSite.Bill(def, Ghost.tier)); if (miss != null) { why = "Not enough: {0}"; detail = miss; } }
+            if (why == null && moving == null) { string miss = BuildWallet.Missing(BuildSite.Bill(def, Ghost.tier)); if (miss != null) { why = "Not enough: {0}"; detail = miss; } SetHint(miss != null ? BuildWallet.MissingItem(BuildSite.Bill(def, Ghost.tier)) : null); }
+            else SetHint(null);
             Reason = why != null ? BuildText.Reason(why, detail) : "";
             string key = def.id + Ghost.kit + Ghost.tier + ":" + Mathf.RoundToInt(Ghost.ext * 4f);
             if (key != ghostKey)
@@ -356,7 +382,7 @@ public class BuildMode : MonoBehaviour
         Ghost = null;
         if (Current == Tool.Blueprint) { LookPlan(s, at); return; }
         Show(ghost, false);
-        Reason = "";
+        Reason = ""; SetHint(null);
         if (Aimed == null) { Show(mark, false); return; }
         // the part (and what depends on it) you are about to change
         string mk = Current + ":" + Aimed.uid + ":" + Whole + ":" + s.Version;
@@ -397,6 +423,7 @@ public class BuildMode : MonoBehaviour
             for (int i = 0; i < plan.Count; i++) if (plan[i].def.type == PartClass.Foundation) { y = laid[i].pos.y - plan[i].pos.y; break; }
             string why = s.CheckPlan(laid, out string detail);
             Reason = why != null ? BuildText.Reason(why, detail) : "";
+            SetHint(why != null && why.StartsWith("Not enough") ? BuildWallet.MissingItem(BuildSite.PlanBill(laid)) : null);
             ghost.transform.SetPositionAndRotation(new Vector3(planAt.x, y, planAt.z), Quaternion.Euler(0f, Turn, 0f));
             Paint(ghost, why == null ? 0 : 2);
         }
@@ -429,9 +456,9 @@ public class BuildMode : MonoBehaviour
         panelRt = panel;
         panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 0f);
         panel.anchoredPosition = new Vector2(0f, 18f);
-        toolRow = Row(panel, 46f, r => { for (int i = 0; i < ToolNames.Length; i++) { int t = i; toolButtons.Add(Key(r, ToolNames[i], (i + 1) + " ", () => SetTool((Tool)t))); } });
-        text = MenuKit.Text(panel, 24f, UiTheme.Text);
-        status = MenuKit.Text(panel, 24f, UiTheme.Good, "Status");
+        toolRow = Row(panel, 78f, r => { for (int i = 0; i < ToolNames.Length; i++) { int t = i; toolButtons.Add(Key(r, ToolNames[i], (i + 1) + " ", () => SetTool((Tool)t), ToolIcons[i])); } });
+        text = MenuKit.Text(panel, UiTheme.Lead - 2f, UiTheme.Text);
+        status = MenuKit.Text(panel, UiTheme.Body, UiTheme.Good, "Status");
         canvas.gameObject.SetActive(false);
     }
 
@@ -445,11 +472,17 @@ public class BuildMode : MonoBehaviour
         return rt;
     }
 
-    private Image Key(RectTransform row, string label, string prefix, System.Action act)
+    private static readonly string[] ToolIcons = { "poi_home", "arrow_right", "plus", "poi_workshop", "trash", "save", "journal" };   // the same pictures as the ring on a phone
+    private readonly List<Image> toolIcons = new List<Image>();
+
+    private Image Key(RectTransform row, string label, string prefix, System.Action act, string icon)
     {
         MenuKit.Button(row, label, act, out var bg);
-        var t = MenuKit.Text(bg.transform, 20f, UiTheme.Text, "Label");
-        t.alignment = TextAlignmentOptions.Center; t.textWrappingMode = TextWrappingModes.NoWrap;
+        var pic = UiKit.IconImage(bg.transform, icon, 30f, UiTheme.TextDim);
+        var pr = pic.rectTransform; pr.anchorMin = pr.anchorMax = pr.pivot = new Vector2(0.5f, 1f); pr.anchoredPosition = new Vector2(0f, -9f);
+        toolIcons.Add(pic);
+        var t = MenuKit.Text(bg.transform, UiTheme.Caption, UiTheme.Text, "Label");
+        t.alignment = TextAlignmentOptions.Bottom; t.margin = new Vector4(4f, 0f, 4f, 7f); t.enableAutoSizing = true; t.fontSizeMin = 16f; t.fontSizeMax = UiTheme.Caption; t.textWrappingMode = TextWrappingModes.NoWrap;
         MenuKit.Stretch(t.rectTransform);
         labels.Add(t); labelKeys.Add(prefix + "|" + label);
         return bg;
@@ -476,12 +509,13 @@ public class BuildMode : MonoBehaviour
             labels[i].text = Loc.Display((GameInput.UsingGamepad || TouchOn ? "" : labelKeys[i].Substring(0, c)) + Loc.Raw(labelKeys[i].Substring(c + 1)));
         }
         for (int i = 0; i < toolButtons.Count; i++) if (!MenuKit.RowStyle(toolButtons[i], i == (int)Current, false)) toolButtons[i].color = i == (int)Current ? MenuKit.RowSelected : MenuKit.RowColor;
+        for (int i = 0; i < toolIcons.Count; i++) { bool on = i == (int)Current; toolIcons[i].color = on ? UiTheme.Ink : UiTheme.AccentHi; labels[i].color = on ? UiTheme.Ink : UiTheme.Text; }
         Loc.ApplyFont(text); Loc.ApplyFont(status);
         text.alignment = status.alignment = Loc.IsArabic ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
         text.text = PanelText();
         string line = StatusLine(out bool bad);
         status.color = bad ? UiTheme.Bad : UiTheme.Good;
-        status.text = Loc.Display(line);
+        status.text = Loc.Display(line) + (bad && Hint.Length > 0 && Reason.Length > 0 ? "\n<size=88%><color=" + UiTheme.TextHex + ">" + Loc.Display(Hint) + "</color></size>" : "");
     }
 
     /// <summary>Why not / what will happen, one line (translated, not shaped).</summary>

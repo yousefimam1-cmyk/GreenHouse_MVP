@@ -1,0 +1,50 @@
+{
+ "notes": "Texts of the real prices and land measures; eg = Egyptian wording on the Nile Delta map.",
+ "entries": [
+  {
+   "en": "dunam",
+   "ar": "دونم",
+   "eg": "دونم"
+  },
+  {
+   "en": "feddan",
+   "ar": "فدان",
+   "eg": "فدان"
+  },
+  {
+   "en": "qirat",
+   "ar": "قيراط",
+   "eg": "قيراط"
+  },
+  {
+   "en": "Farm loan approved: {0} SAR. Interest 5% a year",
+   "ar": "تمت الموافقة على القرض الزراعي: {0} ريال، بفائدة 5% في السنة",
+   "eg": "اتوافق على القرض الزراعي: {0} ريال، بفايدة 5% في السنة"
+  },
+  {
+   "en": "Farm loan approved: {0} SAR, without interest",
+   "ar": "تمت الموافقة على القرض الزراعي: {0} ريال بدون فوائد",
+   "eg": "اتوافق على القرض الزراعي: {0} ريال من غير فوايد"
+  },
+  {
+   "en": "The same farm with savings in the bank to grow fast. For players who know farming games.",
+   "ar": "نفس المزرعة ومعك مدخرات في البنك عشان تكبر بسرعة، للي يعرف ألعاب المزارع",
+   "eg": "نفس الأرض ومعاك تحويشة في البنك عشان تكبر بسرعة، للي عارف ألعاب المزارع"
+  },
+  {
+   "en": "Almost no money, only the land. Every coin counts - the hardest start.",
+   "ar": "تقريباً بدون فلوس، بس الأرض، كل ريال يفرق، وهذي أصعب بداية",
+   "eg": "من غير فلوس تقريباً، الأرض وبس، كل قرش بيفرق، ودي أصعب بداية"
+  },
+  {
+   "en": "Bee hive (clover honey)",
+   "ar": "خلية نحل (عسل برسيم)",
+   "eg": "خلية نحل (عسل برسيم)"
+  },
+  {
+   "en": "Buy a buffalo",
+   "ar": "اشترِ جاموسة",
+   "eg": "اشتري جاموسة"
+  }
+ ]
+}

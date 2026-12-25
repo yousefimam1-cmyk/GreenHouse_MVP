@@ -50,7 +50,7 @@ public partial class OpenWorld : MonoBehaviour
     public const float FogCap = 0.0012f;
 
     public const float SellRadius = 7.5f, FuelRadius = 12f, WorkshopRadius = 14f, DiscoverPad = 25f;
-    public const int FuelPrice = 3;   // per litre, like the farm's loading bay
+    public static float FuelPrice => DeliveryZone.FuelPricePerLitre;   // per litre, like the farm's loading bay
 
     private Transform root;
     private Vector3 start;
@@ -161,6 +161,7 @@ public partial class OpenWorld : MonoBehaviour
     public void BuildWorld()
     {
         Clear();
+        SponsorWorld.Clear();
         string region = Regions.CurrentId;
         BuiltRegion = region;
         BaseY = CoreTerrain != null ? CoreTerrain.transform.position.y : 0f;
@@ -172,6 +173,7 @@ public partial class OpenWorld : MonoBehaviour
         {
             Shape = new WorldShape(region, cmin, cmax, CoreHeight);
             Vector3 pad = DeliveryZone.Market != null ? DeliveryZone.Market.transform.position : start + Vector3.forward * 60f;
+            if (FarmPlan.On) pad = Build.OnGround(FarmPlan.Flat("gate"));   // the farm road ends at the gate
             Layout = WorldLayout.Create(region, cmin, cmax, pad, Obstacles(), CoreHeight, Shape.Raw);
             Shape.AddFeatures(Layout); SetSeason();
             BuildTerrain();
@@ -180,6 +182,7 @@ public partial class OpenWorld : MonoBehaviour
             BuildRoads();
             BuildPlaces();
             BuildSigns();
+            SponsorWorld.BuildBoards(this, root);   // roadside boards first: trees and fields keep clear of them
             BuildScenery();
             BuildFields();
             BuildEdge();
@@ -224,9 +227,11 @@ public partial class OpenWorld : MonoBehaviour
             // Najd: the same sand / rock / gravel as the farm's own terrain, so the two grounds meet without a colour edge
             // (the flat-colour world next to the textured farm showed the stepped outline of the farm terrain)
             var same = Shape.Delta ? GroundLook.Layer(i == 1 ? LookMat.Soil : i == 3 ? LookMat.Gravel : LookMat.Grass) : GroundLook.Layer(i == 1 ? LookMat.Rock : i == 2 ? LookMat.Gravel : LookMat.Sand);
+            if (!Shape.Delta && i == 3) same = GroundLook.Variation(Biome.Desert) ?? same;   // ochre sand of the dunes and of the soft patches everywhere (shared with the farm terrain)
             if (same != null)
             {
-                Vector4? tint = !Shape.Delta && i == 3 ? new Vector4(1f, 0.62f, 0.44f, 1f) : Shape.Delta && i == 2 ? new Vector4(1.35f, 1.05f, 0.5f, 1f) : Shape.Delta && i == 0 ? new Vector4(0.95f, 1.4f, 0.55f, 1f) : Shape.Delta && i == 3 ? new Vector4(0.66f, 0.62f, 0.5f, 1f) : (Vector4?)null;
+                // Delta: 2 = ripening strips, 3 = the grey-brown dust of roads and yards (GroundEdge.Dust)
+                Vector4? tint = Shape.Delta && i == 2 ? new Vector4(1f, 0.92f, 0.55f, 1f) : Shape.Delta && i == 3 ? new Vector4(0.5f, 0.6f, 0.64f, 1f) : (Vector4?)null;
                 if (tint.HasValue)
                 {   // the same texture in another colour: red sands, ripening fields
                     same = new TerrainLayer { name = same.name + " tinted " + i, diffuseTexture = same.diffuseTexture, normalMapTexture = same.normalMapTexture, maskMapTexture = same.maskMapTexture, normalScale = same.normalScale,
@@ -298,6 +303,7 @@ public partial class OpenWorld : MonoBehaviour
                 for (int k = 0; k < wt.Length; k++) al[az, ax, k] = wt[k];
             }
         });
+        if (!Shape.Delta) GroundLook.Soften(al, 1);   // Najd: sand, rock, gravel and red dunes meet in a soft band, not in texel stairs (the Delta keeps its sharp field strips)
         td.SetAlphamaps(0, 0, al);
         owned.Add(td);
         var go = Terrain.CreateTerrainGameObject(td);
@@ -409,9 +415,10 @@ public partial class OpenWorld : MonoBehaviour
             var local = new WorldPoi { kind = p.kind, pos = Vector3.zero, yaw = 0f, radius = p.radius, sellPoint = p.sellPoint, color = p.color };
             if (p.parcel != null) local.parcel = new LandParcel { rows = p.parcel.rows, cols = p.parcel.cols, plotSize = p.parcel.plotSize, gap = p.parcel.gap, center = Vector3.zero, rot = Quaternion.identity };
             local.mapPos = p.pos; local.mapYaw = p.yaw; local.mapCentre = Layout.Center;
-            Transform gt = go.transform;
+            local.doors = new List<Vector3>(); Transform gt = go.transform;
             local.mapGround = q => GroundY(gt.TransformPoint(q)) - gt.position.y;
             List<Vector3> lamps = null; var models = new List<PlaceModel>();
+            SponsorWorld.Begin();
             if (WorldPlaces.Makes(p.kind)) lamps = WorldPlaces.Build(m, cols, local, Layout.Delta, seed++ * 7919, models);
             else WorldBuildings.Build(m, cols, local, Layout.Delta, seed++ * 7919);
             if (lamps != null) foreach (var l in lamps) LampSpots.Add(gt.TransformPoint(l));
@@ -423,6 +430,8 @@ public partial class OpenWorld : MonoBehaviour
             Models += PlaceModel.SpawnAll(visual.transform, models);
             float view = p.kind == PoiKind.Town || p.kind == PoiKind.Port ? 1400f : p.kind == PoiKind.Land ? 450f : Landmark(p.kind) ? 2600f : 900f;
             culled.Add((visual, go.transform.position, view));
+            var brands = new GameObject("Sponsors"); brands.transform.SetParent(go.transform, false);
+            if (SponsorWorld.Emit(brands.transform) > 0) culled.Add((brands, go.transform.position, p.radius + 320f)); else Destroy(brands);
             if (p.kind == PoiKind.Town) Town = WorldTown.Populate(this, go.transform, p, Layout.Delta, culled);
             // name label
             if (p.kind != PoiKind.Land && p.kind != PoiKind.Town)
@@ -436,7 +445,7 @@ public partial class OpenWorld : MonoBehaviour
             var icon = MinimapIcon.Add(go, MinimapIconKind.Custom, p.color, p.letter, p.kind == PoiKind.Neighbour ? 15f : 20f);
             BuildActions(go.transform, p);
             if (icon != null) icon.showOnMinimap = true;
-            Life(go.transform, p);
+            Life(go.transform, p, local.doors, cols);
         }
         // land parcels: signs and plots
         if (WorldLand.Instance != null) WorldLand.Instance.Apply(this);
@@ -475,18 +484,20 @@ public partial class OpenWorld : MonoBehaviour
             var rot = Quaternion.LookRotation(-side);
             m.Box(at, new Vector3(0.18f, hgt, 0.18f), rot, post);
             m.Box(at + Vector3.up * (hgt - 0.5f * (0.4f + 0.55f * targets.Count)), new Vector3(3.6f, 0.4f + 0.55f * targets.Count, 0.1f), rot, board);
-            var en = new System.Text.StringBuilder(); var ar = new System.Text.StringBuilder();
+            var en = new System.Text.StringBuilder();
             foreach (var t in targets)
             {
                 string km = (t.metres / 1000f).ToString("0.0");
                 en.Append(t.poi.nameEn).Append("  ").Append(km).Append(" km\n");
-                ar.Append(t.poi.nameAr).Append("  ").Append(km).Append(" كم\n");
             }
             var holder = new GameObject("Sign " + ni);
             holder.transform.SetParent(signs, false);
             holder.transform.position = at;
-            SignText(holder.transform, new Vector3(0f, hgt + 0.9f + 0.32f * targets.Count, 0f), en.ToString().TrimEnd(), false);
-            SignText(holder.transform, new Vector3(0f, hgt + 0.35f, 0f), ar.ToString().TrimEnd(), true);
+            var tEn = SignText(holder.transform, new Vector3(0f, hgt + 0.9f + 0.32f * targets.Count, 0f), en.ToString().TrimEnd(), false);
+            var tAr = SignText(holder.transform, new Vector3(0f, hgt + 0.35f, 0f), "", true);
+            var names = new string[targets.Count]; var kms = new string[targets.Count];
+            for (int k = 0; k < names.Length; k++) { names[k] = targets[k].Item1.nameAr; kms[k] = (targets[k].Item3 / 1000f).ToString("0.0"); }
+            TwoLanguageSign.On(holder, tEn, tAr, () => RoadLines(names, kms), new Vector3(0f, hgt + 0.5f, 0f));
             culled.Add((holder.gameObject, at, 140f));
             Signs++;
         }
@@ -494,6 +505,13 @@ public partial class OpenWorld : MonoBehaviour
         go.transform.SetParent(signs, false);
         m.Emit(go.transform, "Signpost", true);
         StaticBatchingUtility.Combine(go);
+    }
+
+    private static string RoadLines(string[] names, string[] kms)
+    {
+        var sb = new System.Text.StringBuilder();
+        for (int i = 0; i < names.Length; i++) { if (i > 0) sb.Append('\n'); sb.Append(Loc.Of(names[i])).Append("  ").Append(kms[i]).Append(' ').Append("كم"); }
+        return sb.ToString();
     }
 
     /// <summary>What a signpost at this node lists: the branch destinations; the farm gate lists every service place by road.</summary>
@@ -520,7 +538,7 @@ public partial class OpenWorld : MonoBehaviour
         return list;
     }
 
-    private static void SignText(Transform parent, Vector3 local, string text, bool arabic)
+    private static TMPro.TextMeshPro SignText(Transform parent, Vector3 local, string text, bool arabic)
     {
         var go = new GameObject(arabic ? "AR" : "EN");
         go.transform.SetParent(parent, false);
@@ -534,13 +552,11 @@ public partial class OpenWorld : MonoBehaviour
         {
             var f = Loc.ArabicFont;
             if (f != null) t.font = f;
-            var lines = text.Split('\n');
-            for (int i = 0; i < lines.Length; i++) lines[i] = ArabicShaper.Shape(lines[i]);
-            t.text = string.Join("\n", lines);
         }
         else t.text = text;
         Loc.ExcludeFromScene(t);
         go.AddComponent<Billboard>();
+        return t;
     }
 
     // ------------------------------------------------------------------ trees, oasis, canals
@@ -568,7 +584,7 @@ public partial class OpenWorld : MonoBehaviour
         if (L == null || !L.InWorld(p, 20f) || S.CoreDistance(p.x, p.z) < 25f + r) return false;
         if (S.RoadDistance(p, out _, out float half) < half + 5f + r) return false;
         foreach (var poi in L.Pois) if (Flat(p - poi.pos).magnitude < poi.radius + 10f + r) return false;
-        if (S.CanalDistance(p.x, p.z) < 6f + r) return false;
+        if (S.CanalDistance(p.x, p.z) < 6f + r || SponsorWorld.NearBoard(p, SponsorWorld.BoardClear + r)) return false;
         if (S.PondRadius > 0f && Flat(p - S.Pond).magnitude < S.PondRadius + 2f) return false;
         foreach (var q in S.Pools) if (Flat(p - q.c).magnitude < q.r + 3f) return false;
         foreach (var q in WorldPlan.Pads(L.Delta)) if (Flat(p - L.Center - new Vector3(q.x, 0f, q.y)).magnitude < q.z + r) return false;
@@ -837,11 +853,11 @@ public partial class OpenWorld : MonoBehaviour
         refuelTimer += 0.25f;
         if (refuelTimer < 1.2f) return;
         refuelTimer = 0f;
-        int affordable = eco.Money / FuelPrice;
+        float affordable = eco.Money / FuelPrice;
         float added = v.Refuel(Mathf.Min(affordable, v.fuelCapacity));
         if (added > 0.5f)
         {
-            int cost = Mathf.CeilToInt(added) * FuelPrice;
+            int cost = Mathf.CeilToInt(added * FuelPrice);
             using (Ledger.As(Ledger.Fuel)) eco.AddMoney(-cost);
             Alert(Loc.T("Refuelled {0} L for {1} SAR", added.ToString("F0"), cost.ToString("N0")));
         }

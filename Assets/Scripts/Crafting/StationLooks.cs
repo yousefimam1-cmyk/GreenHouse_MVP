@@ -66,7 +66,9 @@ public static class StationLooks
     public static Vector3 Node(GatherNodeDef d, Transform r, System.Random rnd)
     {
         Func<float, float, float> R = (a, b) => a + (float)rnd.NextDouble() * (b - a);
+        GatherLooks.Clear();
         if (Build.TryModel("Nodes/" + d.id, r, 0f, 0f) != null) return new Vector3(1.6f, 1.2f, 1.6f);
+        if (GatherLooks.Make(d, r, rnd.Next(4), out var made)) return made;
         Color c = d.Color, dark = c * 0.72f; dark.a = 1f;
         switch (d.id)
         {
