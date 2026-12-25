@@ -107,7 +107,7 @@ static class Program
     internal static void RebuildWorld(Action beforeScene)
     {
         FakeEngine.Reset();
-        ResetStatics();
+        ResetStatics(); StartPlots.On = false;   // most tests want the bare fields; FarmCoreTests plays the prepared start
         if (!SaveData.HasKey("mazraa.language")) SaveData.SetInt("mazraa.language", 0);   // the game starts in Arabic; most tests read English
         beforeScene?.Invoke();
         BuildScene();

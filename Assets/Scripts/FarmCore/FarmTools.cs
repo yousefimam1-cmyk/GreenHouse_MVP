@@ -94,7 +94,7 @@ public static class FarmTools
         ff.Prepare(pass, tool, false);
         pass.prevDir = before;
         var ctx = ff.Work(tool, last, hitch, width + EdgeAssist * 2f, false, true, pass);
-        FieldPass.Worked(t, ctx);
+        FieldPass.Worked(t, ctx); if (ctx.cells > 0) { FarmFx.Working(t, tool, hitch, width); if (TyreMarks.Instance != null && Tills(tool)) TyreMarks.Instance.Wipe(last, hitch, width); }
         CellsWorked += ctx.cells;
         LastBlocked = ctx.blocked;
         if (ctx.blocked != null && ctx.cells == 0 && Time.time - lastBlockedAlert > 4f)
@@ -104,6 +104,8 @@ public static class FarmTools
         }
         return ctx.cells;
     }
+
+    private static bool Tills(FieldTool t) => t == FieldTool.Plough || t == FieldTool.Cultivator || t == FieldTool.Seeder || t == FieldTool.Roller;
 
     /// <summary>Forget the tractor's last hitch point (implement switched, vehicle reset).</summary>
     public static void ResetPass(Vehicle t) { if (t == null) return; lastHitch.Remove(t.GetInstanceID()); lastDir.Remove(t.GetInstanceID()); }
@@ -118,11 +120,7 @@ public static class FarmTools
     {
         if (t == null || t.hitch == null || !visualsBuilt.Add(t.GetInstanceID())) return;
         var steel = Build.Mat(new Color(0.55f, 0.56f, 0.58f), 0.6f, 0.6f);
-        var dark = Build.Mat(new Color(0.12f, 0.12f, 0.13f), 0.3f);
         var paint = Build.Mat(new Color(0.85f, 0.18f, 0.12f), 0.45f);
-        var green = Build.Mat(new Color(0.18f, 0.48f, 0.22f), 0.4f);
-        var yellow = Build.Mat(new Color(0.95f, 0.75f, 0.1f), 0.4f);
-        var white = Build.Mat(new Color(0.9f, 0.9f, 0.88f), 0.4f);
 
         float cw = Width(Implement.Cultivator), mw = Width(Implement.Mower);   // what you see is what it works
         var cult = Root(t, "Cultivator");
@@ -130,25 +128,12 @@ public static class FarmTools
         Build.Part(PrimitiveType.Cube, cult, new Vector3(0, -0.15f, -0.3f), new Vector3(cw, 0.12f, 0.12f), paint, "Frame");
         for (int i = 0, n = Mathf.Max(5, Mathf.RoundToInt(cw / 0.45f)); i < n; i++) Build.Part(PrimitiveType.Cube, cult, new Vector3(-cw * 0.5f + (i + 0.5f) * cw / n, -0.45f, (i % 2) * 0.6f - 0.3f), new Vector3(0.05f, 0.5f, 0.08f), steel, "Tine");
         var spread = Root(t, "Spreader");
-        Build.Part(PrimitiveType.Cylinder, spread, new Vector3(0, 0.3f, 0), new Vector3(1.2f, 0.45f, 1.2f), white, "Hopper");
-        Build.Part(PrimitiveType.Cylinder, spread, new Vector3(-0.35f, -0.35f, -0.2f), new Vector3(0.5f, 0.03f, 0.5f), steel, "Disc");
-        Build.Part(PrimitiveType.Cylinder, spread, new Vector3(0.35f, -0.35f, -0.2f), new Vector3(0.5f, 0.03f, 0.5f), steel, "Disc");
-        var spray = Root(t, "Sprayer");
-        Build.Part(PrimitiveType.Cube, spray, new Vector3(0, 0.3f, 0.2f), new Vector3(1.1f, 0.9f, 0.9f), white, "Tank");
-        Build.Part(PrimitiveType.Cube, spray, new Vector3(0, -0.1f, -0.4f), new Vector3(12f, 0.06f, 0.06f), steel, "Boom");
-        for (int i = 0; i < 24; i++) Build.Part(PrimitiveType.Cube, spray, new Vector3(-5.75f + i * 0.5f, -0.2f, -0.4f), new Vector3(0.03f, 0.12f, 0.03f), dark, "Nozzle");
-        var roll = Root(t, "Roller");
-        Build.Part(PrimitiveType.Cylinder, roll, new Vector3(0, -0.25f, -0.2f), new Vector3(0.6f, 2f, 0.6f), dark, "Drum", new Vector3(0, 0, 90));
-        Build.Part(PrimitiveType.Cube, roll, new Vector3(0, 0.15f, 0.2f), new Vector3(0.2f, 0.1f, 0.8f), paint, "Drawbar");
-        var mulch = Root(t, "Mulcher");
-        Build.Part(PrimitiveType.Cube, mulch, new Vector3(0, -0.2f, -0.1f), new Vector3(3f, 0.6f, 0.8f), green, "Hood");
-        Build.Part(PrimitiveType.Cylinder, mulch, new Vector3(0, -0.45f, -0.1f), new Vector3(0.35f, 1.45f, 0.35f), steel, "Rotor", new Vector3(0, 0, 90));
-        var mow = Root(t, "Mower");
-        Build.Part(PrimitiveType.Cube, mow, new Vector3(0, -0.45f, -0.2f), new Vector3(mw, 0.1f, 0.6f), paint, "Cutter bar");
-        Build.Part(PrimitiveType.Cube, mow, new Vector3(0, -0.2f, 0.2f), new Vector3(0.3f, 0.3f, 0.6f), dark, "Gearbox");
-        var baler = Root(t, "Baler");
-        Build.Part(PrimitiveType.Cube, baler, new Vector3(0, 0.25f, -0.6f), new Vector3(1.8f, 1.4f, 1.8f), yellow, "Chamber");
-        Build.Part(PrimitiveType.Cube, baler, new Vector3(0, -0.4f, 0.5f), new Vector3(2.2f, 0.25f, 0.6f), dark, "Pickup");
+        FarmImplements.Spreader(spread);
+        var spray = Root(t, "Sprayer"); FarmImplements.Sprayer(spray, 12f);
+        var roll = Root(t, "Roller"); FarmImplements.Roller(roll, Mathf.Clamp(Width(Implement.Roller), 1.6f, 3.4f));
+        var mulch = Root(t, "Mulcher"); FarmImplements.Mulcher(mulch, Mathf.Clamp(Width(Implement.Mulcher), 1.6f, 3.2f));
+        var mow = Root(t, "Mower"); FarmImplements.Mower(mow, Mathf.Clamp(mw, 1.4f, 3.4f));
+        var baler = Root(t, "Baler"); FarmImplements.Baler(baler);
         foreach (var r in t.hitch.GetComponentsInChildren<Renderer>(true)) r.gameObject.layer = 7;
         t.RegisterVisual(Implement.Cultivator, cult.gameObject);
         t.RegisterVisual(Implement.Spreader, spread.gameObject);

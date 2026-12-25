@@ -617,7 +617,9 @@ public class DesertDressing : MonoBehaviour
             Mark(p); Shrubs++;
         }
         var area = new Bounds((mapMin + mapMax) * 0.5f, new Vector3(size.x, 50f, size.z));
-        System.Func<Vector3, bool> clear = p => ClearForVegetation(p) && DistanceToFarm(p) > 4f;
+        // weeds come in at the yard's edges, not where wheels turn all day or under the shed roofs
+        System.Func<Vector3, bool> trodden = p => FarmPlan.On && (FarmPlan.OnApron(p, -1.6f) || FarmPlan.OnWay(p, -0.35f, true) || Mathf.Abs(p.x - 1f) < 25f && p.z > 49f && p.z < 58f);
+        System.Func<Vector3, bool> clear = p => ClearForVegetation(p) && DistanceToFarm(p) > 4f && !trodden(p);
         GrassTufts += Vegetation.ScatterGrass(area, delta ? Biome.Delta : Biome.Desert, Seed + 11, clear, density);
         if (HasHouse)   // the farmhouse's palm garden is watered: green grass under the palms
             GrassTufts += Vegetation.ScatterGrass(new Bounds(HousePosition, new Vector3(46f, 50f, 46f)), Biome.Oasis, Seed + 13, clear, density);
