@@ -172,8 +172,9 @@ static class LookTests
         for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) { float s = 0; for (int l = 0; l < 4; l++) s += data.alphamaps[y, x, l]; if (Math.Abs(s - 1f) > 0.01f) sumsToOne = false; if (x >= 30) rock += data.alphamaps[y, x, 2]; }
         T.Check("Look: terrain gets 4 PBR layers (albedo + normal + mask) and the Terrain/Lit look material", dressed && data.terrainLayers.Length == 4 && data.terrainLayers.All(l => l.diffuseTexture != null && l.normalMapTexture != null && l.maskMapTexture != null) && terrain.materialTemplate == terrainMat);
         T.Check("Look: splat map is normalised, rock on steep slopes", sumsToOne && rock > 50f, "rock " + rock);
+        float corner = data.alphamaps[2, 2, 3];   // layer 3 = the ground's second shade, mixed in by noise
         GroundLook.PaintArea(terrain, new Bounds(new Vector3(100f, 0f, 100f), new Vector3(20f, 5f, 20f)), 3, 1f, 1f);
-        T.Check("Look: PaintArea lays tilled soil (layer 3) for the world generator", data.alphamaps[16, 16, 3] > 0.99f && data.alphamaps[2, 2, 3] < 0.01f);
+        T.Check("Look: PaintArea paints one layer inside its area only", data.alphamaps[16, 16, 3] > 0.99f && Mathf.Abs(data.alphamaps[2, 2, 3] - corner) < 0.001f);
         // soft edges (GroundEdge): strips face up, solid inside, gone outside; the shade noise stays in range
         var strip = new GroundEdge.Strip(); strip.Ring(Vector3.zero, 10f, 13f, 24); strip.Rect(Vector3.zero, Quaternion.Euler(0f, 30f, 0f), 12f, 8f, 0.5f, 1.4f);
         bool up = strip.t.Count > 0 && strip.v.Count == strip.uv.Count;

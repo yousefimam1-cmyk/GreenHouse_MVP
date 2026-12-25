@@ -3,8 +3,8 @@ using UnityEngine;
 
 /// <summary>
 /// Real ground for every map: the terrain gets four PBR layers (albedo + normal + mask with height) painted by slope,
-/// noise and biome (sand / gravel / rock in Najd; alluvial soil / grass / rock in the Delta; layer 3 = tilled soil or
-/// dirt road for the world generator, see PaintArea), using URP Terrain/Lit with height blending. The dressing's
+/// noise and biome (sand / gravel / rock in Najd; alluvial soil / grass / rock in the Delta; layer 3 = the main ground in
+/// a second shade and scale, see Variation), using URP Terrain/Lit with height blending. The dressing's
 /// sand mesh, dunes and track use the same textures with world-space UVs, so they join the terrain without a seam.
 /// After rain everything is darker and glossier (SetWetness). In the editor the TerrainData is cloned first so Play
 /// mode never changes the asset.
@@ -194,8 +194,8 @@ public static class GroundLook
     }
 
     /// <summary>
-    /// Paint one layer (0..3, see LayersOf) over a world-space area with soft edges, e.g. tilled soil under the world
-    /// generator's fields (layer 3) or rock around a quarry (layer 2). strength 0..1.
+    /// Paint one layer (0..3, see LayersOf) over a world-space area with soft edges, e.g. gravel under a
+    /// yard (layer 1) or rock around a quarry (layer 2). strength 0..1.
     /// </summary>
     public static void PaintArea(Terrain t, Bounds area, int layer, float strength = 1f, float softEdge = 2f)
     {
