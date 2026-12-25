@@ -66,9 +66,9 @@ public static class GatherLooks
             case "salt_crust":
                 for (int i = 0; i < 9; i++)
                 {   // dried plates with curled, broken rims
-                    var m = new PartMesh(); float a = i * 0.785f, r = i == 0 ? 0f : 0.62f + R(-0.05f, 0.08f), w = i == 0 ? 0.4f : R(0.27f, 0.34f), h = R(0.05f, 0.11f); int n = 6;
+                    var m = new PartMesh(); float a = i * 0.785f, r = i == 0 ? 0f : 0.62f + R(-0.05f, 0.08f), w = i == 0 ? 0.42f : R(0.31f, 0.38f), h = R(0.014f, 0.03f); int n = 7;
                     Vector3 c = V(Mathf.Cos(a) * r * 1.15f, 0f, Mathf.Sin(a) * r); var rim = new Vector3[n]; var foot = new Vector3[n];
-                    for (int k = 0; k < n; k++) { float b = k * Mathf.PI * 2f / n + 0.3f, q = w * R(0.78f, 1.08f); rim[k] = c + V(Mathf.Cos(b) * q * 0.9f, h + R(0f, 0.035f), Mathf.Sin(b) * q * 0.9f); foot[k] = c + V(Mathf.Cos(b) * q, -0.03f, Mathf.Sin(b) * q); }
+                    for (int k = 0; k < n; k++) { float b = k * Mathf.PI * 2f / n + 0.3f, q = w * R(0.78f, 1.08f); rim[k] = c + V(Mathf.Cos(b) * q * 0.9f, h + R(0f, 0.022f), Mathf.Sin(b) * q * 0.9f); foot[k] = c + V(Mathf.Cos(b) * q, -0.03f, Mathf.Sin(b) * q); }
                     for (int k = 0; k < n; k++)
                     {
                         int j = (k + 1) % n; Vector3 top = c + Vector3.up * h * 0.7f, nn = Vector3.Cross(rim[j] - top, rim[k] - top); if (nn.y < 0f) nn = -nn;
@@ -77,10 +77,13 @@ public static class GatherLooks
                     l.pieces.Add(m);
                 }
                 l.size = V(2.2f, 0.5f, 2f); return l;
+            case "sand_drift":
+                Drift(l, R(0f, 6f), V(0f, 0f, 0f), V(1.05f, 0.3f, 0.8f)); Drift(l, R(0f, 6f), V(0.75f, 0f, 0.4f), V(0.75f, 0.2f, 0.6f)); Drift(l, R(0f, 6f), V(-0.7f, 0f, 0.35f), V(0.6f, 0.15f, 0.5f));
+                l.size = V(2.4f, 0.7f, 1.9f); return l;
             case "twigs":
                 for (int i = 0; i < 9; i++)
                 {
-                    var m = new PartMesh(); float a = R(0f, Mathf.PI * 2f), len = R(0.35f, 0.62f), y = 0.04f + i * 0.022f; Vector3 d = V(Mathf.Cos(a), R(-0.06f, 0.1f), Mathf.Sin(a)), c = V(R(-0.16f, 0.16f), y, R(-0.16f, 0.16f)), s = V(-d.z, 0.35f, d.x);
+                    var m = new PartMesh(); float a = R(0f, Mathf.PI * 2f), len = R(0.35f, 0.62f), y = 0.025f + i * 0.009f; Vector3 d = V(Mathf.Cos(a), R(-0.02f, 0.05f), Mathf.Sin(a)), c = V(R(-0.24f, 0.24f), y, R(-0.24f, 0.24f)), s = V(-d.z, 0.12f, d.x);
                     m.Rod(BMat.Bark, c - d * len * 0.5f, c + d * len * 0.5f, 0.026f, 6, true, 0.012f);
                     m.Rod(BMat.Bark, c + d * len * 0.05f, c + d * len * 0.38f + s * len * 0.2f, 0.014f, 5, true, 0.006f); m.Rod(BMat.Bark, c - d * len * 0.12f, c + d * len * 0.12f - s * len * 0.18f + Vector3.up * len * 0.12f, 0.012f, 5, true, 0.005f);
                     l.pieces.Add(m);
@@ -112,6 +115,26 @@ public static class GatherLooks
                 l.size = V(4.8f, 0.9f, 1.1f); return l;
         }
         return null;
+    }
+
+    /// <summary>Blown sand: a smooth low heap, steep on the lee side, with wind ripples; its rim runs out under the ground.</summary>
+    private static void Drift(Look l, float seed, Vector3 at, Vector3 half)
+    {
+        Func<float, float, Vector3> P = (x, z) =>
+        {
+            float r = x * x + z * z, k = Mathf.Max(0f, 1f - r), lee = x + 0.25f * k;
+            float h = k * k * (3f - 2f * k) + 0.035f * k * Mathf.Sin((x * 1.1f + z * 0.25f) * 26f + seed + Mathf.Sin(z * 5f + seed) * 0.8f);
+            return at + new Vector3(lee * half.x, h * half.y - 0.02f, z * half.z);
+        };
+        Func<float, float, Vector3> N = (x, z) => { const float e = 0.012f; Vector3 n = Vector3.Cross(P(x, z + e) - P(x, z - e), P(x + e, z) - P(x - e, z)); return n.y < 0f ? -n.normalized : n.normalized; };
+        var m = new PartMesh(); const int U = 28, W = 20;
+        for (int j = 0; j < W; j++) for (int i = 0; i < U; i++)
+        {
+            float r0 = j / (float)W, r1 = (j + 1) / (float)W, a0 = i * Mathf.PI * 2f / U, a1 = (i + 1) * Mathf.PI * 2f / U;
+            float ax = Mathf.Cos(a0) * r0, az = Mathf.Sin(a0) * r0, bx = Mathf.Cos(a1) * r0, bz = Mathf.Sin(a1) * r0, cx = Mathf.Cos(a1) * r1, cz = Mathf.Sin(a1) * r1, dx = Mathf.Cos(a0) * r1, dz = Mathf.Sin(a0) * r1;
+            m.Quad(BMat.Sand, P(ax, az), P(bx, bz), P(cx, cz), P(dx, dz), N(ax, az), N(bx, bz), N(cx, cz), N(dx, dz));
+        }
+        l.pieces.Add(m);
     }
 
     /// <summary>A natural stone: a ball cut by random planes, so it has broad worn faces and hard edges; its foot is in the ground.</summary>

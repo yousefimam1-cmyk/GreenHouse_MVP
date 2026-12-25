@@ -18,7 +18,7 @@ public static class BuildMaterials
         switch (m)
         {
             case BMat.PalmMat: case BMat.Thatch: case BMat.ClothRed: case BMat.ClothCream: case BMat.ClothBlack: return 0.3f;
-            case BMat.Stone: case BMat.Limestone: return 3f;
+            case BMat.Stone: return 3f;
             case BMat.Wood: case BMat.WoodDark: case BMat.WoodBlue: return 1f;
             default: return 1.5f;
         }
@@ -61,6 +61,7 @@ public static class BuildMaterials
             case BMat.Gypsum: return LookLibrary.Tinted(LookMat.Plaster, C(0.9f, 0.86f, 0.78f), 0.42f);
             case BMat.Salt: return LookLibrary.Tinted(LookMat.Concrete, C(1f, 0.95f, 0.9f), 0.3f);
             case BMat.Soil: return LookLibrary.Get(LookMat.Soil);
+            case BMat.Sand: return LookLibrary.Get(LookMat.Sand);
             case BMat.Iron: return Build.Mat(C(0.16f, 0.16f, 0.17f), 0.42f, 0.85f);
             case BMat.Brass: return Build.Mat(C(0.78f, 0.56f, 0.24f), 0.62f, 0.95f);
             case BMat.Water: return Build.Mat(C(0.06f, 0.12f, 0.13f), 0.95f);

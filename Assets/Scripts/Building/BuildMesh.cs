@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>Materials of the building kits (BuildMaterials maps them to the look library).</summary>
-public enum BMat { Mud, MudBrick, Stone, Limestone, RedBrick, White, PalmTrunk, PalmMat, Reed, Thatch, Wood, WoodDark, WoodBlue, Tile, ClothRed, ClothCream, ClothBlack, Brass, Iron, Glow, Ember, Clay, Water, Soil, Leaf, Bark, Gypsum, Salt }
+public enum BMat { Mud, MudBrick, Stone, Limestone, RedBrick, White, PalmTrunk, PalmMat, Reed, Thatch, Wood, WoodDark, WoodBlue, Tile, ClothRed, ClothCream, ClothBlack, Brass, Iron, Glow, Ember, Clay, Water, Soil, Leaf, Bark, Gypsum, Salt, Sand }
 
 /// <summary>
 /// Vertex data of one part, kept as plain lists (no Unity mesh): hundreds are joined into one mesh per material and map
