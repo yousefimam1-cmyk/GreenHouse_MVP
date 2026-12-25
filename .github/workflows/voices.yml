@@ -1,5 +1,6 @@
 # Character voices, made with free open models on the runner's CPU (Tools/voice). Starts when Tools/voice/REQUEST changes on
-# feat/voices, or by hand. Its result is an artifact; nothing is written to the repo from here.
+# feat/voices, or by hand. REQUEST: line 1 = arguments of bake.py, then one line per engine: ENGINE JOBFILE SHARDS.
+# Its result is the artifact "scored"; nothing is written to the repo from here.
 name: Voices
 on:
   workflow_dispatch:
@@ -10,53 +11,46 @@ permissions: { contents: read }
 concurrency: { group: 'voices-${{ github.ref }}', cancel-in-progress: true }
 env: { HF_HUB_DISABLE_TELEMETRY: '1', PIP_NO_CACHE_DIR: '1' }
 jobs:
-  refs:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy: { fail-fast: false, matrix: { shard: [0, 1, 2, 3] } }
+    outputs: { matrix: '${{ steps.m.outputs.matrix }}', bake: '${{ steps.m.outputs.bake }}' }
     steps:
       - &checkout { uses: actions/checkout@v4, with: { sparse-checkout: Tools/voice, sparse-checkout-cone-mode: false } }
-      - &python { uses: actions/setup-python@v5, with: { python-version: '3.11' } }
-      - &vox { name: VoxCPM, run: "pip install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q voxcpm==2.0.3 torchcodec==0.7.0" }
-      - run: cd Tools/voice && python bake.py && python gen.py vox refs_jobs.json out/refs --shard ${{ matrix.shard }}/4
-      - { uses: actions/upload-artifact@v4, with: { name: 'refs-${{ matrix.shard }}', path: Tools/voice/out } }
-  test:
-    needs: refs
+      - id: m
+        run: |
+          python3 - <<'P' >> "$GITHUB_OUTPUT"
+          import json
+          l = [x.split() for x in open('Tools/voice/REQUEST') if x.strip()]
+          print('bake=' + ' '.join(l[0]))
+          print('matrix=' + json.dumps({'include': [{'engine': e, 'jobs': j, 'shard': f'{i}/{n}', 'n': i} for e, j, n in l[1:] for i in range(int(n))]}))
+          P
+  speak:
+    needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { engine: vox, region: eg }
-          - { engine: namaa_eg, region: eg }
-          - { engine: vox, region: sa }
-          - { engine: fasee7, region: sa }
-          - { engine: namaa_sa, region: sa }
+    timeout-minutes: 60
+    strategy: { fail-fast: false, matrix: '${{ fromJSON(needs.plan.outputs.matrix) }}' }
     steps:
       - *checkout
-      - *python
-      - { uses: actions/download-artifact@v4, with: { pattern: 'refs-*', merge-multiple: true, path: Tools/voice/out } }
+      - &python { uses: actions/setup-python@v5, with: { python-version: '3.11' } }
       - if: ${{ !startsWith(matrix.engine, 'namaa') }}
         run: pip install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q voxcpm==2.0.3 torchcodec==0.7.0
       - if: startsWith(matrix.engine, 'namaa')
         run: pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q chatterbox-tts==0.1.7 'setuptools<81'
-      - run: cd Tools/voice && python bake.py && python gen.py ${{ matrix.engine }} test_${{ matrix.region }}.json out2/${{ matrix.engine }}_${{ matrix.region }} --refs out/refs
-      - { uses: actions/upload-artifact@v4, with: { name: 'test-${{ matrix.engine }}-${{ matrix.region }}', path: Tools/voice/out2 } }
+      - run: cd Tools/voice && python bake.py ${{ needs.plan.outputs.bake }} && timeout 50m python gen.py ${{ matrix.engine }} ${{ matrix.jobs }}.json out/${{ matrix.engine }} --refs refs --shard ${{ matrix.shard }}
+      - { if: always(), uses: actions/upload-artifact@v4, with: { name: 'wav-${{ matrix.engine }}-${{ matrix.jobs }}-${{ matrix.n }}', path: Tools/voice/out } }
   score:
-    needs: test
-    if: always()
+    needs: [plan, speak]
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - *checkout
       - *python
       - { uses: actions/download-artifact@v4, with: { merge-multiple: true, path: Tools/voice/all } }
       - run: |
-          sudo apt-get install -y -q ffmpeg >/dev/null
           pip install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
           pip install -q faster-whisper==1.2.1 'transformers<5' librosa
-          cd Tools/voice && python bake.py
-          python -c "import json;json.dump(sum((json.load(open(f)) for f in ('refs_jobs.json','test_eg.json','test_sa.json')),[]),open('jobs.json','w'))"
-          python score.py jobs.json all scores.json
-      - { uses: actions/upload-artifact@v4, with: { name: scored, path: "Tools/voice/scores.json\nTools/voice/all" } }
+          cd Tools/voice && python bake.py ${{ needs.plan.outputs.bake }}
+          python -c "import json,glob;json.dump(sum((json.load(open(f)) for f in glob.glob('*.json')),[]),open('jobs_seen.json','w'))"
+          python score.py jobs_seen.json all scores.json
+      - { if: always(), uses: actions/upload-artifact@v4, with: { name: scored, path: "Tools/voice/scores.json\nTools/voice/all" } }

@@ -10,6 +10,16 @@ from faster_whisper import WhisperModel
 W = WhisperModel(size, device='cpu', compute_type='int8')
 from transformers import pipeline
 D = pipeline('audio-classification', model='badrex/mms-300m-arabic-dialect-identifier', device='cpu')
+# what sounds were really made (jim or gim, qaf or hamza): a phoneme recogniser, Apache-2.0
+import torch
+from huggingface_hub import hf_hub_download
+from transformers import Wav2Vec2ForCTC
+PH = 'facebook/wav2vec2-xlsr-53-espeak-cv-ft'
+P = Wav2Vec2ForCTC.from_pretrained(PH).eval(); VOC = {v: k for k, v in json.load(open(hf_hub_download(PH, 'vocab.json'))).items()}
+def phones(y):
+    x = torch.tensor((y - y.mean()) / (y.std() + 1e-7))[None].float()
+    with torch.no_grad(): t = P(x).logits[0].argmax(-1).tolist()
+    return ' '.join(VOC[c] for i, c in enumerate(t) if c != P.config.pad_token_id and (i == 0 or t[i - 1] != c) and not VOC[c].startswith('<'))
 
 def norm(s):
     s = re.sub(r'[\u064b-\u0652\u0670\u0640]', '', s)
@@ -35,6 +45,6 @@ for f in sorted(glob.glob(os.path.join(sys.argv[2], '**', '*.wav'), recursive=Tr
     f0 = librosa.yin(y, fmin=60, fmax=450, sr=16000); rms = librosa.feature.rms(y=y, frame_length=2048, hop_length=512)[0]
     m = min(len(f0), len(rms)); v = f0[:m][rms[:m] > rms.max() * .2]
     r = dict(id=id, dir=os.path.relpath(os.path.dirname(f), sys.argv[2]), cer=round(dist(a, b) / max(1, len(a)), 3), sec=round(len(y)/16000, 2),
-             cps=round(len(a) / (len(y)/16000), 1), f0=int(np.median(v)) if len(v) else 0, dialect=dia, want=want, heard=heard)
-    out.append(r); print(r['dir'], id, r['cer'], r['sec'], r['f0'], max(dia, key=dia.get), heard, flush=True)
+             cps=round(len(a) / (len(y)/16000), 1), f0=int(np.median(v)) if len(v) else 0, dialect=dia, want=want, heard=heard, phones=phones(y))
+    out.append(r); print(r['dir'], id, r['cer'], r['sec'], r['f0'], max(dia, key=dia.get), heard, '|', r['phones'], flush=True)
 json.dump(out, open(sys.argv[3], 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

@@ -34,10 +34,10 @@ if a.engine in ('vox', 'fasee7'):
     model = VoxCPM.from_pretrained('openbmb/VoxCPM2', load_denoiser=False, optimize=False, device='cpu', **kw)
     sr = model.tts_model.sample_rate
     def say(j):
-        text = j['text']; g = dict(cfg_value=j.get('cfg', 2.0), inference_timesteps=a.steps)
+        text = j['text']; g = dict(cfg_value=j.get('cfg', 2.0), inference_timesteps=a.steps, max_len=60 + 5 * len(text), retry_badcase_max_times=2)
         seed(j.get('seed', 42))
         if j.get('design'): return model.generate(text='(' + j['design'] + ')' + text, **g)
-        ref = os.path.join(a.refs, j['voice'] + '.wav')
+        ref = os.path.join(a.refs, j['voice'] + '.flac')
         if j.get('ref_text'): return model.generate(text=text, prompt_wav_path=ref, prompt_text=j['ref_text'], reference_wav_path=ref, **g)
         return model.generate(text=('(' + j['style'] + ')' if j.get('style') else '') + text, reference_wav_path=ref, **g)
 else:
@@ -50,7 +50,7 @@ else:
     model.t3.eval(); sr = model.sr
     def say(j):
         seed(j.get('seed', 42))
-        return model.generate(j['text'], language_id='ar', audio_prompt_path=os.path.join(a.refs, j['voice'] + '.wav'),
+        return model.generate(j['text'], language_id='ar', audio_prompt_path=os.path.join(a.refs, j['voice'] + '.flac'),
                               exaggeration=j.get('ex', 0.5), cfg_weight=j.get('cfgw', 0.5), temperature=j.get('temp', 0.7)).squeeze(0).numpy()
 
 spent = heard = 0.0
