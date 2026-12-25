@@ -17,6 +17,8 @@ public partial class SladePlaytest
         { "trailer_najd_c", "oasis_sun oasis_fly village_street drive_front" },
         { "trailer_najd_d", "combine_front combine_side unload combine_high plough_low plough_front" },
         { "trailer_najd_e", "storm_wall ride_side ride_front greenhouse" },
+        { "trailer_najd_f", "plough_low plough_front" }, { "trailer_najd_g", "combine_side combine_front" }, { "trailer_najd_h", "unload well" }, { "trailer_najd_i", "camp_night face_farmer storm_farmer" }, { "trailer_najd_j", "drive_front camels" },
+        { "trailer_delta_d", "delta_face delta_drive" }, { "trailer_delta_e", "moulid_night delta_workers" }, { "trailer_delta_f", "barrage ezba_towers" },
         { "trailer_delta_a", "fields_air village_walk village_market canal_dawn delta_face" },
         { "trailer_delta_b", "ezba_towers barrage moulid_night delta_drive delta_workers" },
         { "trailer_delta_c", "wheat buffalo" },
@@ -88,6 +90,7 @@ public partial class SladePlaytest
     /// <summary>One shot: settle, then a clip (or three pictures). pos / at get 0..1 and may follow moving things.</summary>
     private IEnumerator Shoot(string name, float sec, Func<float, Vector3> pos, Func<float, Vector3> at, float fov = 42f, float settle = 3f)
     {
+        if (Array.IndexOf(Environment.GetCommandLineArgs(), "-mazraa-short") >= 0) sec = Mathf.Min(sec, 2.6f);
         int bad = 0; string what = ""; for (int i = 0; i <= 12; i++) { Vector3 p = pos(i / 12f); foreach (var c in Physics.OverlapSphere(p, 0.35f, ~0, QueryTriggerInteraction.Ignore)) if (!Own(c.transform)) { bad++; what = c.name; } }
         Note(name + ": from " + V(pos(0f)) + " to " + V(pos(1f)) + ", looks at " + V(at(0f)) + ", " + WorldClock.Instance.TimeText() + (bad > 0 ? ", IN THE WAY " + bad + "x " + what : ""));
         Fast(); float t0 = Time.time; while (Time.time - t0 < settle) { Aim(pos(0f), at(0f), fov); yield return null; }
