@@ -174,5 +174,72 @@ public static class AudioTests
         var climb = new List<int>(); for (int i = 0; i < 9; i++) { am.PlayHarvest(); climb.Add(am.PickStep); FakeEngine.Tick(0.3f); } FakeEngine.Run(2f, 0.2f); am.PlayHarvest();
         T.Check("Picking in a row climbs an 8-step scale; a pause starts it again", climb.SequenceEqual(new[] { 0, 1, 2, 3, 4, 5, 6, 7, 7 }) && am.PickStep == 0, string.Join(",", climb) + " then " + am.PickStep);
         UnityEngine.Object.Destroy(am.gameObject); AudioManager.Instance = null;
+        Machines(aa, player);
     }
+
+    private static void Machines(AmbientAudio aa, Transform player)
+    {
+        Console.WriteLine("Machines");
+        // the mix, as maths: every class, over the whole rev range
+        bool files = true, power = true, pitchOk = true, smooth = true, own = true; string bad = "";
+        foreach (var id in EngineClass.Ids)
+        {
+            var c = EngineClass.Get(id); own &= c.id == id;
+            foreach (var l in EngineMix.Loops) if (Resources.Load<AudioClip>("Sounds/eng_" + id + "_" + l) == null) { files = false; bad += id + l + " "; }
+            foreach (float load in new[] { 0f, 0.5f, 1f })
+            {
+                float[] was = null;
+                for (float r = 0f; r <= 1.0001f; r += 0.01f)
+                {
+                    var m = new EngineMix(); m.Step(c, r, load, 0.02f);
+                    float sum = m.gain.Sum(g => g * g); power &= sum > 0.98f && sum < 1.02f;
+                    for (int k = 0; k < 7; k++)
+                        if (m.gain[k] > 0.25f) { float real = EngineMix.RpmOf(c, k) * m.pitch[k]; if (Math.Abs(real / m.Rpm - 1f) > 0.02f) { pitchOk = false; bad += id + " " + r + " "; } }
+                    if (was != null) for (int k = 0; k < 7; k++) smooth &= Math.Abs(was[k] - m.gain[k]) < 0.08f;
+                    was = (float[])m.gain.Clone();
+                }
+            }
+        }
+        T.Check("Engines: 7 classes with 7 own loops each", files && own, bad);
+        T.Check("Engines: constant power over all revs and loads, no jumps, pitch is the revs", power && smooth && pitchOk, power + " " + smooth + " " + pitchOk + " " + bad);
+        T.Check("Engines: a tuk-tuk is not a pitched tractor; trucks, taxis and bikes have their own", EngineClass.Of(new VehicleDef { kind = "tuktuk" }).id == "small" && EngineClass.Of(new VehicleDef { kind = "truck", engineSound = "diesel" }).id == "truck" && EngineClass.Of(new VehicleDef { kind = "car", engineSound = "petrol" }).id == "petrol" && EngineClass.Of(new VehicleDef { kind = "bike" }).id == "bike" && EngineClass.Of(Tractor.Instance).id == "tractor");
+        var extra = new[] { "gear_whine", "cooling_fan", "cab_hum", "cab_rattle", "panel_rattle", "wind_rush", "tyre_asphalt", "tyre_gravel", "tyre_soil", "tyre_sand", "tyre_skid", "work_soil", "work_mow", "work_seed", "work_spray", "work_bale", "work_thresh", "grain_flow", "reverse_beep", "start_diesel", "start_small", "engine_stop", "hydraulic", "hitch_clank", "gear_click", "air_release", "door", "pump", "storm_wind", "sand_hiss", "thunder0", "thunder1", "thunder2", "build_place", "craft_done", "hit_wood", "hit_stone", "hit_metal", "hit_earth", "hit_plant" }
+            .Concat(AnimalSpeciesIds().Select(AmbientAudio.CallFor).Where(x => x != "")).Concat(Enum.GetValues(typeof(Implement)).Cast<Implement>().Select(MachineAudio.WorkLoop).Where(x => x != null));
+        var gone = extra.Where(n => Resources.Load<AudioClip>("Sounds/" + n) == null).Distinct().ToList();
+        T.Check("Machines, storm, animals, hits: every sound has its file", gone.Count == 0, string.Join(",", gone));
+
+        // in the game
+        var truck = Tractor.Instance; var ma = aa.Machines;
+        T.SetProp(WorldClock.Instance, "Weather", Weather.Sunny);
+        truck.Interact(); FakeEngine.Run(2f, 0.05f);
+        T.Check("Tractor: you hear its own engine running", Vehicle.Current == truck && ma.EnginePlaying && ma.EngineId == "tractor" && ma.Rpm >= 790f, ma.EngineId + " " + ma.Rpm);
+        var sources = ((IEnumerable<AudioSource>)truck_sources(aa)).ToList();
+        T.Check("Tractor: at most 4 engine loops at once, silent ones stopped", sources.Count(x => x.isPlaying && x.clip != null && x.clip.name.StartsWith("eng_tractor")) >= 1 && sources.Count(x => x.isPlaying && x.clip != null && x.clip.name.StartsWith("eng_tractor")) <= 4);
+        truck.CameraRig.SetView(DriveView.Cab); FakeEngine.Run(1f, 0.05f);
+        var filter = UnityEngine.Object.FindObjectsByType<AudioLowPassFilter>(FindObjectsSortMode.None)[0]; float cabCut = filter.cutoffFrequency;
+        truck.CameraRig.SetView(DriveView.Chase); FakeEngine.Run(1f, 0.05f);
+        T.Check("Cab view: the outside is duller, and clear again outside", cabCut < 2000f && filter.cutoffFrequency > 20000f, cabCut + " " + filter.cutoffFrequency);
+        float mast = GameSettings.VehicleVolume; GameSettings.VehicleVolume = 0f; FakeEngine.Run(0.3f, 0.05f);
+        T.Check("Vehicles slider at 0: no engine", sources.All(x => x.volume <= 0.001f || x.clip == null || !x.clip.name.StartsWith("eng_"))); GameSettings.VehicleVolume = mast;
+        truck.Exit(); FakeEngine.Run(1.5f, 0.05f);
+        T.Check("Out of the seat: its loops stop", !ma.EnginePlaying && sources.All(x => !x.isPlaying || x.clip == null || !x.clip.name.StartsWith("eng_tractor")), string.Join(",", sources.Where(x => x.isPlaying && x.clip != null).Select(x => x.clip.name)));
+
+        var car = TrafficVehicle.Create(null, new VehicleDef { id = "t", kind = "tuktuk", model = "none", engineSound = "small" });
+        car.transform.position = player.position + new Vector3(12f, 0f, 0f);
+        FakeEngine.Run(2f, 0.1f); int heard = ma.OthersHeard;
+        UnityEngine.Object.Destroy(car.gameObject); FakeEngine.Run(2f, 0.1f);
+        T.Check("Traffic nearby is heard, and gone when it is gone", heard >= 1 && ma.OthersHeard < heard, heard + " -> " + ma.OthersHeard);
+
+        int th = aa.Thunders;
+        var ev = typeof(WeatherFX).GetField("Thunder", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).GetValue(null) as Action<float, float>;
+        if (ev != null) ev(0.6f, 90f);
+        T.Check("Thunder is heard", aa.Thunders == th + 1);
+        GameEvents.RaiseCustom("build"); string b = aa.LastTool; GameEvents.RaiseCustom("craft");
+        T.Check("Placing a piece and finishing a craft sound", b == "build_place" && aa.LastTool == "craft_done", b + " " + aa.LastTool);
+        GameMenu.Instance.Open(GameMenu.Mode.Pause); string open = UiSounds.Last; GameMenu.Instance.Back(); string back = UiSounds.Last; if (GameMenu.IsOpen) GameMenu.Instance.Close();
+        T.Check("Menus: open and back have their own sound", open == "ui_open" && back == "ui_back", open + " " + back);
+    }
+
+    private static AudioSource[] truck_sources(AmbientAudio aa) => UnityEngine.Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None).Where(x => x.gameObject.name.StartsWith("Machine ")).ToArray();
+    private static IEnumerable<string> AnimalSpeciesIds() => new[] { "camel", "horse", "donkey", "cow", "buffalo", "sheep", "goat", "dog", "cat", "fox", "gerbil", "lizard", "chicken", "pigeon", "hoopoe", "egret", "eagle", "fish" };
 }

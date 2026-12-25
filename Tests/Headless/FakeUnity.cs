@@ -884,6 +884,7 @@ namespace UnityEngine
         public void CopyFrom(Camera o) { if (o == null) return; fieldOfView = o.fieldOfView; nearClipPlane = o.nearClipPlane; farClipPlane = o.farClipPlane; cullingMask = o.cullingMask; clearFlags = o.clearFlags; depth = o.depth; }
     }
     public class AudioListener : Behaviour { public static float volume = 1f; }
+    public class AudioLowPassFilter : Behaviour { public float cutoffFrequency = 5000f, lowpassResonanceQ = 1f; }
     public class AudioClip : Object { public int samples, channels, frequency; public float[] data; public float length => frequency > 0 ? samples / (float)frequency : 0; public static AudioClip Create(string n, int len, int ch, int freq, bool stream) => new AudioClip { name = n, samples = len, channels = ch, frequency = freq }; public bool SetData(float[] d, int off) { data = d; return true; } }
     public class AudioSource : Behaviour
     {   // a clip that does not loop ends by itself after its length (real seconds), like in Unity

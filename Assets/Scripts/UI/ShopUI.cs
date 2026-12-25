@@ -326,6 +326,7 @@ public class ShopUI : MonoBehaviour
         {
             var a = eco.Animal(id);
             var extra = a == null ? ShopCatalog.Find(id) : null;
+            UiSounds.Play("ui_error");
             string block = extra != null && extra.blockReason != null ? extra.blockReason() : null;
             string why = !string.IsNullOrEmpty(block) ? block : eco.PriceOf(id) < 0 ? "Fully upgraded" : (a != null && eco.Owned(id) >= a.max) ? "The pen is full for this animal" : "Not enough money";
             UIManager.Instance.ShowAlertMessage(Loc.T(why));

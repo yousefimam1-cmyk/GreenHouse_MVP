@@ -361,7 +361,8 @@ public class MenuList
     /// <summary>Simulate choosing a row (tests, mouse).</summary>
     public void Choose(int index)
     {
-        if (index < 0 || index >= rows.Count || !rows[index].IsEnabled) return;
+        if (index < 0 || index >= rows.Count) return;
+        if (!rows[index].IsEnabled) { UiSounds.Play("ui_error"); return; }
         Selected = index;
         UiSounds.Play("ui_click");
         if (rows[index].confirm != null) rows[index].confirm();

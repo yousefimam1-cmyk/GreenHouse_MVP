@@ -92,6 +92,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
             timeScaleBefore = Time.timeScale > 0f ? Time.timeScale : 1f;
             Time.timeScale = 0f;
             canvas.gameObject.SetActive(true);
+            if (m == Mode.Pause) UiSounds.Play("ui_open");
             if (UIManager.Instance != null) UIManager.Instance.SetExternalPanel(true);
         }
         mode = m;
@@ -148,6 +149,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
 
     public void Back()
     {
+        UiSounds.Play("ui_back");
         if (history.Count > 0) { var h = history.Pop(); ShowPage(h.Key, false, h.Value); return; }
         if (mode == Mode.Pause) Close();
         else if (mode == Mode.Main && page == PageId.Root) ShowPage(PageId.Title);   // B on the main menu: back to the title screen

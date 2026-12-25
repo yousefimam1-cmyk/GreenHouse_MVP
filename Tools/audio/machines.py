@@ -28,7 +28,7 @@ CLASSES = {
     'bike':    dict(fire=[0], idle=1300, top=6500, modes=[(110, 45, 1), (240, 90, 1), (480, 170, .6), (1200, 420, .3)], knock=.08, rough=.10, cut=4600),
     'combine': dict(fire=[i / 6 for i in range(6)], idle=900, top=2100, modes=[(55, 24, 1), (125, 45, .9), (260, 100, .6), (700, 260, .35)], knock=.4, rough=.14, cut=3000),
 }
-POINTS = {'low': .28, 'mid': .6, 'high': .92}
+POINTS = {'low': 1 / 3, 'mid': 2 / 3, 'high': 1}   # steps of equal ratio between idle and top
 
 def engine(c, rpm, load, seconds=3.0):
     cyc = 120.0 / rpm; k = max(4, int(round(seconds / cyc))); n = int(round(k * cyc * SR)); per = n / k; y = np.zeros(n); clat = np.zeros(n)
@@ -107,7 +107,7 @@ def everything():
         L(f'eng_{name}_idle', engine(c, c['idle'], False)); meta[f'eng_{name}_idle'] = c['idle'] / 120
         for p, u in POINTS.items():
             for on in (True, False):
-                rpm = c['idle'] + (c['top'] - c['idle']) * u; k = f"eng_{name}_{p}_{'on' if on else 'off'}"; L(k, engine(c, rpm, on)); meta[k] = rpm / 120
+                rpm = c['idle'] * (c['top'] / c['idle']) ** u; k = f"eng_{name}_{p}_{'on' if on else 'off'}"; L(k, engine(c, rpm, on)); meta[k] = rpm / 120
     pump = dict(CLASSES['small'], fire=[0], modes=[(95, 40, 1), (210, 80, .8), (480, 180, .4)], knock=.35, cut=2600)
     L('pump', norm(engine(pump, 1500, True, 4) + np.resize(hits(9, 4, 500, 1800, .006, .02), len(engine(pump, 1500, True, 4))), .14)); meta['pump'] = 1500 / 120
     L('gear_whine', tones([(420, 1), (426, .5), (843, .5), (1262, .22)])); L('cooling_fan', layer(G(420, 380), 3, .12, [(27, .25, 0), (54, .1, 1)])); L('cab_hum', tones([(58, 1), (116, .5), (174, .25), (61, .35)], 3, .13)); L('cab_rattle', hits(38, 4, 1500, 3800, .004, .08))
