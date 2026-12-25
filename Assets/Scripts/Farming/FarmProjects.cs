@@ -81,9 +81,9 @@ public class FarmProjects : MonoBehaviour
     private void FilterShop()
     {
         shopFor = Regions.CurrentId;
+        ShopCatalog.Entries.RemoveAll(e => e.category == "Projects");   // also those a farm before this one left behind
         for (int i = 0; i < entries.Count; i++)
         {
-            ShopCatalog.Entries.Remove(entries[i]);
             if (Regions.Allows(Data.projects[i].regions)) ShopCatalog.Register(entries[i]);
         }
     }
@@ -144,12 +144,14 @@ public class FarmProjects : MonoBehaviour
 
     private void OnNewGame()
     {
+        if (Instance != this) return;
         foreach (var d in Data.projects) { SaveData.DeleteKey(Key(d.id)); SaveData.DeleteKey(Key(d.id) + ".day"); FarmProps.Forget("proj." + d.id); }
         SaveData.DeleteKey(FlowerKey);
         OnRegion("");
     }
     private void OnRegion(string id)
     {
+        if (Instance != this) return;
         FarmProps.Reset(); FilterShop();
         foreach (var g in built.Values) if (g != null) Destroy(g);
         built.Clear(); shown.Clear(); reported = Today; driverKg = 0f; driverSar = 0; shedStage = 0; reputation = 0f; timer = 2.5f;
@@ -165,7 +167,7 @@ public class FarmProjects : MonoBehaviour
 
     private void OnDay(int day)
     {
-        if (NetSession.IsClient) return;
+        if (NetSession.IsClient || Instance != this) return;
         if (reported != day - 1) EveningReport();   // slept before the evening
         reported = day - 1;
         foreach (var d in Data.projects)
@@ -258,6 +260,7 @@ public class FarmProjects : MonoBehaviour
             int now = ready * 2 + (site ? 1 : 0), was;
             if (now == 0 || (shown.TryGetValue(d.id, out was) && was == now)) continue;
             shown[d.id] = now;
+            if (d.kind == "house" && FarmYard.Instance != null) { ShowHouse(d, ready, site); continue; }   // the house in the yard grows
             Vector3 c = Centre(d), pos;
             GameObject root;
             if (built.TryGetValue(d.id, out root) && root != null) { pos = root.transform.position; Destroy(root); }
@@ -284,6 +287,16 @@ public class FarmProjects : MonoBehaviour
             CozyFx.DataLabel(root.transform, new Vector3(0f, 4f, d.radius * 0.35f), () => Loc.Display(Text(d.nameEn, d.nameAr)), 2f, new Color(1f, 0.9f, 0.7f));
             built[d.id] = root;
         }
+    }
+
+    private void ShowHouse(ProjectDef d, int ready, bool site)
+    {
+        var y = FarmYard.Instance; GameObject root;
+        if (built.TryGetValue(d.id, out root) && root != null) Destroy(root);
+        y.SetStage(ready);
+        root = new GameObject("Project " + d.id); root.transform.SetParent(transform, false); root.transform.SetPositionAndRotation(y.HousePosition, y.transform.rotation);
+        if (site) { var s = new GameObject("Building site"); s.transform.SetParent(root.transform, false); s.transform.localPosition = new Vector3(6.5f, 0f, 2.5f); FarmProps.Make("site", s.transform); FarmProps.Solid(root); }
+        built[d.id] = root;
     }
 
     public GameObject Standing(string id) => built.TryGetValue(id, out var g) ? g : null;

@@ -18,8 +18,8 @@ public partial class OpenWorld
 
     private void BuildActions(Transform place, WorldPoi p)
     {
-        foreach (var a in PlaceActions.All)
-            if (a.place == p.id) Actions.Add(PlaceActionSpot.Create(place, a, OnGround(place.TransformPoint(new Vector3(a.x, 0f, a.z)))));
+        foreach (var def in PlaceActions.All)
+            if (def.place == p.id || def.place == (Shape.Delta ? "delta_" : "najd_") + p.id) { var a = def; a.place = p.id; Actions.Add(PlaceActionSpot.Create(place, a, OnGround(place.TransformPoint(new Vector3(a.x, 0f, a.z))))); }
     }
 
     /// <summary>Mark every place of this map as known (the view from the watchtower). Fast travel still needs a visit.</summary>
@@ -71,7 +71,43 @@ public static class PlaceActions
         new PlaceAction("quarry", "buy_stone", Mat, -18f, 6f, "Buy a load of stone", "اشترِ حمولة حجر", "White as milk. Mind your fingers.", "أبيض مثل الحليب، انتبه لأصابعك", 120, "stone", 40f, false, 6f, 18f),
         new PlaceAction("quarry", "buy_gravel", Mat, 10f, -5f, "Buy gravel", "اشترِ بطحاء", "Straight off the belt.", "من السير على طول", 60, "gravel", 40f, false, 6f, 18f),
         new PlaceAction("quarry", "haul_job", PlaceAction.Do.Pay, 4f, 18f, "Work a shift at the crusher", "اشتغل وردية على الكسارة", "Now even your moustache is white. Here is your pay.", "حتى شنبك صار أبيض، تفضل أجرك", -120, null, 0f, true, 6f, 18f),
+        // the older places of both maps (ids that exist on both carry the map: najd_town / delta_town)
+        new PlaceAction("najd_town", "town_news", Talk, 7f, 7f, "Ask what is new in town", "اسأل عن علوم البلدة", "Prices are up, the neighbour is getting married, and your grandfather's name still opens doors here.", "الأسعار طالعة، وجارنا بيعرس، واسم جدّك للحين يفتح الأبواب هنا"),
+        new PlaceAction("najd_town", "town_coffee", Rest, -7f, 7f, "Drink karak at the square", "اشرب كرك في الميدان", "Hot, sweet, two riyals. The town walks past you.", "حار وحلو وبريالين، والبلدة كلها تمر من قدامك", 2),
+        new PlaceAction("najd_fuel", "fuel_snack", Rest, 9f, 6f, "Buy a cold drink at the kiosk", "اشترِ عصير بارد من البقالة", "The fridge hums louder than the trucks. Back on the road.", "الثلاجة صوتها أعلى من الشاحنات، يلا على الدرب", 5),
+        new PlaceAction("najd_dealer", "dealer_talk", Talk, 6f, 6f, "Ask the mechanic about your tractor", "اسأل الميكانيكي عن حراثتك", "Oil, grease, and stop reversing into the well.", "زيت وشحم، وخلّك من الرجعة على البير"),
+        new PlaceAction("silo", "silo_shift", PlaceAction.Do.Pay, 6f, 6f, "Sweep the grain floor", "اكنس أرضية الصوامع", "Not one grain left. Here is your pay.", "ما بقت ولا حبة، تفضل أجرك", -80, null, 0f, true, 6f, 18f),
+        new PlaceAction("silo", "silo_gauge", Talk, -6f, 6f, "Ask about the grain price", "اسأل عن سعر الحب", "Wheat waits for nobody. Sell before the rain, or after everyone else has.", "القمح ما ينتظر أحد، بع قبل المطر وإلا بعد ما يبيعون الناس"),
+        new PlaceAction("najd_dairy", "dairy_milk", Buy, 6f, 6f, "Buy fresh milk from the co-op", "اشترِ حليب طازج من الجمعية", "From this morning. Keep it in the shade.", "حليب اليوم، خله في الظل", 60, "milk", 5f, false, 5f, 20f),
+        new PlaceAction("najd_dairy", "dairy_job", PlaceAction.Do.Pay, -6f, 6f, "Wash the milk cans", "غسّل قدور الحليب", "I can see my face in them. Good work.", "أشوف وجهي فيها، شغل نظيف", -70, null, 0f, true, 5f, 18f),
+        new PlaceAction("fodder", "fodder_buy", PlaceAction.Do.Feed, 6f, 5f, "Buy a load of bales", "اشترِ حمولة بالات", "Dry, green inside, no dust. Your animals will argue over it.", "يابس وقلبه أخضر وما فيه غبار، حلالك بيتهاوشون عليه", 110, null, 24f, false, 6f, 20f),
+        new PlaceAction("fodder", "fodder_job", PlaceAction.Do.Pay, -6f, 5f, "Load a truck with bales", "حمّل شاحنة بالات", "Forty bales and still standing. Well done.", "أربعين بالة وأنت واقف، كفو", -100, null, 0f, true, 6f, 18f),
+        new PlaceAction("najd_port", "port_job", PlaceAction.Do.Pay, 7f, 7f, "Check the container list", "راجع قائمة الحاويات", "Every number matches. That is a first.", "كل الأرقام مضبوطة، أول مرة تصير", -130, null, 0f, true, 6f, 20f),
+        new PlaceAction("n_abufahd", "abufahd_visit", Talk, 6f, 30f, "Greet Abu Fahd", "سلّم على أبو فهد", "You water at noon? No, no. Dawn and sunset, like people.", "تسقي الظهر؟ لا لا، الفجر والمغرب مثل الناس"),
+        new PlaceAction("n_abufahd", "abufahd_help", PlaceAction.Do.Pay, 12f, 34f, "Help Abu Fahd with the pivot", "ساعد أبو فهد في المحور", "It turns again. Take this, and do not argue.", "رجع يدور، خذ هذي ولا تجادل", -90, null, 0f, true, 6f, 18f),
+        new PlaceAction("n_alotaibi", "alotaibi_visit", Talk, 6f, 30f, "Greet Al-Otaibi", "سلّم على العتيبي", "Coffee first, then talk. That is the law here.", "القهوة أول ثم السوالف، هذا نظامنا"),
+        new PlaceAction("n_alotaibi", "alotaibi_help", PlaceAction.Do.Pay, 12f, 34f, "Repair Al-Otaibi's fence", "صلّح شبك العتيبي", "Even the goats respect it now.", "حتى الغنم صارت تحترمه", -90, null, 0f, true, 6f, 18f),
+        new PlaceAction("n_alharbi", "alharbi_visit", Talk, 6f, 30f, "Greet Al-Harbi", "سلّم على الحربي", "My tomatoes are bigger than yours. I said it. Welcome.", "طماطي أكبر من طماطك، قلتها، حيّاك"),
+        new PlaceAction("n_alharbi", "alharbi_help", PlaceAction.Do.Pay, 12f, 34f, "Pick alfalfa with Al-Harbi", "احصد البرسيم مع الحربي", "Fast hands. Come again tomorrow.", "يدك سريعة، تعال بكرة", -90, null, 0f, true, 6f, 18f),
         // ---- Nile Delta
+        new PlaceAction("delta_town", "bandar_news", Talk, 7f, 7f, "Ask for the news of the town", "اسأل عن أخبار البندر", "Cotton is up, the mayor's cousin is down, and your tea is getting cold.", "القطن طالع، وابن عم العمدة نازل، والشاي بتاعك هيبرد"),
+        new PlaceAction("delta_town", "bandar_koshari", Rest, -7f, 7f, "Eat a plate of koshari", "كُل طبق كشري", "Extra crispy onions. Now you can move a buffalo.", "تقلية زيادة، دلوقتي تشيل جاموسة", 8),
+        new PlaceAction("village", "village_eggs", Buy, 6f, 8f, "Buy eggs from the souq lady", "اشتري بيض من الست في السوق", "Count them. No, I counted, count them anyway.", "عدّهم، أنا عدّيتهم، برضه عدّهم", 45, "eggs", 12f, false, 6f, 18f),
+        new PlaceAction("village", "village_talk", Talk, -6f, 8f, "Sit with the village elders", "اقعد مع كبار القرية", "The canal was wider in our day. Everything was wider in our day.", "الترعة كانت أوسع على أيامنا، كل حاجة كانت أوسع على أيامنا"),
+        new PlaceAction("gin", "gin_job", PlaceAction.Do.Pay, 6f, 5f, "Press cotton bales", "اكبس بالات القطن", "You look like a cloud. A cloud with wages.", "شكلك بقيت سحابة، بس سحابة بأجرة", -100, null, 0f, true, 6f, 18f),
+        new PlaceAction("gin", "gin_talk", Talk, -6f, 5f, "Feel the new cotton", "جس القطن الجديد", "Long staple, white as the moon. That is the Delta's gold.", "طويل التيلة وأبيض زي القمر، ده دهب الدلتا"),
+        new PlaceAction("ricemill", "ricemill_rice", Buy, 6f, 5f, "Buy a sack of rice", "اشتري شوال رز", "Polished today. The stuffed pigeons will thank you.", "متبيّض النهارده، والحمام المحشي هيدعيلك", 130, "rice", 10f, false, 6f, 19f),
+        new PlaceAction("ricemill", "ricemill_job", PlaceAction.Do.Pay, -6f, 5f, "Carry rice sacks", "شيل شكاير الرز", "Your back will remember this. So will your pocket.", "ضهرك مش هينساها، ولا جيبك", -100, null, 0f, true, 6f, 18f),
+        new PlaceAction("delta_dairy", "coop_milk", Buy, 6f, 5f, "Buy buffalo milk at the co-op", "اشتري لبن جاموسي من الجمعية", "The cream is this thick. Look, this thick!", "القشطة قد كده، بص، قد كده!", 60, "milk", 5f, false, 5f, 20f),
+        new PlaceAction("delta_fuel", "benzina_tea", Rest, 9f, 6f, "Drink something cold at the station", "اشرب حاجة ساقعة في البنزينة", "Ice cold. The attendant already washed your window.", "متلجة، والواد مسحلك الإزاز كمان", 5),
+        new PlaceAction("delta_dealer", "osta_talk", Talk, 6f, 6f, "Ask the osta about your engine", "اسأل الأسطى عن المكنة", "It is not broken, it is upset. A little oil and a kind word.", "مش عطلانة، دي زعلانة، شوية زيت وكلمة حلوة"),
+        new PlaceAction("delta_port", "damietta_job", PlaceAction.Do.Pay, 7f, 7f, "Tally crates on the quay", "عدّ الصناديق على الرصيف", "One box more than the paper. We keep quiet and drink tea.", "صندوق زيادة عن الورق، نسكت ونشرب شاي", -130, null, 0f, true, 6f, 20f),
+        new PlaceAction("n_hassan", "mahmoud_visit", Talk, 30f, 34f, "Greet Hajj Mahmoud", "سلّم على الحاج محمود", "Your land is good. It only needs somebody stubborn. Like you.", "أرضك طيبة، عايزة بس حد عنيد، زيك كده"),
+        new PlaceAction("n_hassan", "mahmoud_help", PlaceAction.Do.Pay, 14f, 14f, "Hoe a row for Hajj Mahmoud", "اعزق خط للحاج محمود", "Straight as a ruler. God give you strength.", "مستقيم زي المسطرة، يعطيك العافية", -90, null, 0f, true, 6f, 18f),
+        new PlaceAction("n_saad", "saad_visit", Talk, 30f, 34f, "Greet Saad", "سلّم على سعد", "I named the donkey after my cousin. He does not know.", "سميت الحمار على اسم ابن عمي، وهو مش عارف"),
+        new PlaceAction("n_saad", "saad_help", PlaceAction.Do.Pay, 14f, 14f, "Clear Saad's ditch", "طهّر مسقى سعد", "The water runs like a child from school!", "الميّه بتجري زي العيال وهي مروّحة!", -90, null, 0f, true, 6f, 18f),
+        new PlaceAction("n_fathy", "fathy_visit", Talk, 30f, 34f, "Greet Fathy", "سلّم على فتحي", "Sit, sit! Nobody leaves my land hungry.", "اقعد اقعد! محدش بيمشي من أرضي جعان"),
+        new PlaceAction("n_fathy", "fathy_help", PlaceAction.Do.Pay, 14f, 14f, "Tie Fathy's wheat", "اربط القمح مع فتحي", "Every sheaf like a bride. Here, take it.", "كل حزمة زي العروسة، خد دول", -90, null, 0f, true, 6f, 18f),
         new PlaceAction("barrage", "turn_gate", PlaceAction.Do.Gate, 0f, 4f, "Turn the sluice gate", "لف بوابة الترعة", "One moment, let me finish my tea... there. The water is on its way to you.", "لحظة أخلّص الشاي، أهو، الميّه جيّالك في السكة", 0, null, 6f, true, 6f, 18f),
         new PlaceAction("barrage", "picnic", Rest, -5f, 12.4f, "Sit in the garden", "اقعد في الجنينة", "River breeze and a cold drink. You feel new.", "هوا النيل وحاجة ساقعة، رجعت زي الفل"),
         new PlaceAction("bridge_cafe", "tea", Rest, -9.4f, -6.4f, "Glass of tea", "كباية شاي", "Four sugars, as God intended.", "أربع معالق سكر، زي ما ربنا خلق الشاي", 5, null, 0f, false, 6f, 24f),

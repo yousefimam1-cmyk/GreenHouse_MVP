@@ -9,6 +9,10 @@ public class MissionDef
     public int reward;
     /// <summary>Maps whose story this mission belongs to (empty = the base game's chain, Najd).</summary>
     public string[] regions;
+    /// <summary>Inserted into the chain after this mission (packs that join new systems into the story). Old saves keep their place.</summary>
+    public string after;
+    /// <summary>Not opened beside the current goal before this day (the right hour for a new system).</summary>
+    public int day;
 }
 
 [Serializable] public class MissionFile { public MissionDef[] missions; }
@@ -53,7 +57,7 @@ public class MissionManager : MonoBehaviour
         {
             case "cropsDateHarvest": case "animalBorn": case "surviveDustStorm": case "reachDay": case "powerPositiveDays": return !NetSession.IsClient && OpenGoals > 1;
         }
-        return m.type != null && OpenGoals > 1 && !NetSession.IsClient && (m.type.StartsWith("event_") || m.type.StartsWith("harvest_") || m.type.StartsWith("plant_") || m.type.StartsWith("sell_"));   // one crop: bound to its season
+        return m.type != null && OpenGoals > 1 && !NetSession.IsClient && (m.type.StartsWith("event_") || m.type.StartsWith("harvest_") || m.type.StartsWith("plant_") || m.type.StartsWith("sell_") || m.type == "harvestField" || m.type == "faza_done");   // one crop: bound to its season
     }
     private const int MaxOpen = 12;   // long enough for three goals that can be done now behind a row of crop goals
 
@@ -66,7 +70,7 @@ public class MissionManager : MonoBehaviour
             int max = NetSession.IsClient ? 1 : Mathf.Max(1, OpenGoals);
             for (int i = Index; i < Missions.Length && max > 0 && l.Count < MaxOpen; i++)
             {
-                if (doneEarly.Contains(Missions[i].id)) continue;
+                if (doneEarly.Contains(Missions[i].id) || (i > Index && Missions[i].day > CozyFx.Today)) continue;
                 l.Add(Missions[i]);
                 if (!Waits(Missions[i])) max--;
             }
@@ -135,7 +139,9 @@ public class MissionManager : MonoBehaviour
         foreach (var pack in DataPacks.LoadAs<MissionFile>("Missions")) if (pack.missions != null) all.AddRange(pack.missions);
         AllMissions = all.ToArray();
         BuildChain();
-        Index = Mathf.Clamp(SaveData.GetInt(IndexKey, 0), 0, Missions.Length);
+        int raw = SaveData.GetInt(IndexKey, 0);
+        Index = Mathf.Clamp(LoadIndex(), 0, Missions.Length);
+        if (Missions.Length > 0 && Index != raw) SaveIndex();   // an old save now carries the new place
         Progress = SaveData.GetFloat(ProgressKey, 0f);
         LoadEarly();
     }
@@ -146,7 +152,31 @@ public class MissionManager : MonoBehaviour
         var chain = new System.Collections.Generic.List<MissionDef>();
         if (!GameModes.HasStory) { Missions = chain.ToArray(); return; }   // free play / challenge: no mission chain
         foreach (var m in AllMissions) if (m != null && Regions.HasContent(m.regions)) chain.Add(m);
+        // late additions take their place behind the mission they follow
+        var late = chain.FindAll(m => !string.IsNullOrEmpty(m.after));
+        chain.RemoveAll(m => !string.IsNullOrEmpty(m.after));
+        original.Clear(); foreach (var m in chain) original.Add(m.id);
+        foreach (var m in late)
+        {
+            int at = chain.FindIndex(x => x.id == m.after);
+            if (at < 0) { Debug.LogWarning("[Missions] " + m.id + " follows an unknown mission " + m.after); continue; }
+            chain.Insert(at + 1, m);
+        }
         Missions = chain.ToArray();
+    }
+    private readonly System.Collections.Generic.List<string> original = new System.Collections.Generic.List<string>();   // the chain without additions
+    /// <summary>Where the n-th mission (0-based) of the chain without additions stands now (chapters, old saves).</summary>
+    public int PlaceOf(int n) => n >= original.Count ? Missions.Length : n <= 0 ? 0 : System.Array.FindIndex(Missions, m => m.id == original[n]);
+
+    private const string IdKey = "mazraa.missionId";
+    private void SaveIndex() { SaveData.SetInt(IndexKey, Index); SaveData.SetString(IdKey, Index + ":" + (Current != null ? Current.id : "end")); }
+    private int LoadIndex()
+    {
+        int saved = SaveData.GetInt(IndexKey, 0); string id = SaveData.GetString(IdKey, "");
+        int colon = id.IndexOf(':'), of; id = colon > 0 && int.TryParse(id.Substring(0, colon), out of) && of == saved ? id.Substring(colon + 1) : "";
+        if (id == "end") return Missions.Length;
+        if (id != "") { int at = System.Array.FindIndex(Missions, m => m.id == id); if (at >= 0) return at; }
+        return PlaceOf(saved);   // a save from before the additions: same mission, new place
     }
 
     // A career started on a map: switch to its mission chain from the first mission.
@@ -276,6 +306,24 @@ public class MissionManager : MonoBehaviour
             case "startWell":
                 foreach (var w in FindObjectsByType<WellController>(FindObjectsSortMode.None)) if (w.IsRunning) { value = m.target; return true; }
                 return false;
+            case "hire_driver":
+                if (WorkerManager.Instance == null || !WorkerManager.Instance.IsHired(WorkerRole.Driver)) return false;
+                value = m.target; return true;
+            case "build":
+                if (Buildings.Instance == null || Buildings.Instance.Site == null) return false;
+                value = Mathf.Max(Buildings.Instance.Site.Pieces.Count, Instance != null ? Instance.ProgressOf(m) : 0f); return true;
+            case "buyVehicle":
+                if (VehicleGarage.Instance == null || VehicleGarage.Instance.OwnedList.Count == 0) return false;
+                value = m.target; return true;
+            case "project_house":
+                if (FarmProjects.Instance == null || FarmProjects.Instance.Paid("house") == 0) return false;
+                value = m.target; return true;
+            case "fieldJobDone":
+                value = Mathf.Max(FieldJobs.DoneCount, Instance != null ? Instance.ProgressOf(m) : 0f); return value > 0f;
+            case "reach_marqab": case "reach_barrage":
+                var ow = OpenWorld.Instance; if (ow == null || !ow.IsBuilt) return false;
+                foreach (var p in ow.Layout.Pois) if ("reach_" + p.id == m.type && ow.Seen(p)) { value = m.target; return true; }
+                return false;
             // bought or hired before the goal came up: counts (the last parcel, worker or upgrade cannot be bought twice)
             case "hireWorker":
                 if (WorkerManager.Instance == null || WorkerManager.Instance.HiredCount == 0) return false;
@@ -306,6 +354,7 @@ public class MissionManager : MonoBehaviour
                 if (total == 0 || healthy < total) return false;
                 value = m.target; return true;
         }
+        if (m.type.StartsWith("craft_")) { value = Mathf.Max(CraftStore.Done("craft", m.type.Substring(6)), Instance != null ? Instance.ProgressOf(m) : 0f); return value > 0f; }
         // fields sown before the goal came up count (they stay sown for days: the goal would be stuck until the harvest)
         string crop = m.type == "plantField" ? "" : m.type.StartsWith("plant_") ? m.type.Substring(6) : null;
         if (crop == null || FarmFields.Instance == null) return false;
@@ -329,7 +378,7 @@ public class MissionManager : MonoBehaviour
             if (Current != null) early.Remove(Current.id);
         }
         else { doneEarly.Add(m.id); early.Remove(m.id); }
-        SaveData.SetInt(IndexKey, Index);
+        SaveIndex();
         SaveData.SetFloat(ProgressKey, Progress);
         SaveEarly();
         SaveData.Save();
@@ -364,7 +413,7 @@ public class MissionManager : MonoBehaviour
         Index = 0; Progress = 0f; PreviousIndex = 0;
         early.Clear(); doneEarly.Clear();
         SaveData.SetString(EarlyKey, "");
-        SaveData.SetInt(IndexKey, 0);
+        SaveIndex();
         SaveData.SetFloat(ProgressKey, 0f);
         if (Current != null) GameEvents.RaiseMissionStarted(Current);
     }

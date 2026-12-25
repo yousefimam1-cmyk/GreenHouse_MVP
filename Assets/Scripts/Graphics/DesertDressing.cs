@@ -104,10 +104,11 @@ public class DesertDressing : MonoBehaviour
             if (look.canals) BuildCanals();        // first: the windbreak rows and the track keep off the water
             BuildTrack(rnd, density, RegionLook.C(look.track, TrackColor));
             BuildHouse(rnd, density);
-            if (look.pigeonTower) BuildPigeonTower();
+            if (look.pigeonTower && !HasPigeonTower) BuildPigeonTower();
             BuildSellPoints();
             BuildCooling();
-            BuildSand();
+            // The open world's own ground meets the farm: a sheet over it only drew its square edge and stepped holes.
+            if (OpenWorld.Instance == null || !OpenWorld.Instance.IsBuilt || !LookLibrary.IsTextured(LookMat.Sand)) BuildSand();
             if (look.dunes && OpenWorld.Instance == null) BuildDunes(rnd, RegionLook.C(look.dune, DuneColor));   // the open world replaces the closed ring of edge dunes
             if (look.trees == "eucalyptus" && density > 0.01f) BuildWindbreaks(rnd, density);   // Settings > Foliage 0 = no trees
             BuildTrees(rnd, density, look);
@@ -350,6 +351,7 @@ public class DesertDressing : MonoBehaviour
     // ------------------------------------------------------------------ farmhouse + grove
     private void BuildHouse(System.Random rnd, float density)
     {
+        if (BuildYard()) return;
         Vector3[] candidates =
         {
             start - fwd * 20f - right * 4f, start - fwd * 20f + right * 12f, start - fwd * 20f - right * 18f,
@@ -378,6 +380,69 @@ public class DesertDressing : MonoBehaviour
             return;
         }
     }
+
+    /// <summary>The farm's home: a walled yard (World/FarmYard) on the nearest free ground that sees the fields. False = no room for it.</summary>
+    private bool BuildYard()
+    {
+        if (yard != null) { Destroy(yard.gameObject); yard = null; WorldLamps.Home.Clear(); }
+        Vector3 fields = FarmFields.Instance != null ? Flat(FarmFields.Instance.GridCenter) : start + fwd * 18f, best = Vector3.zero; float bestScore = float.MaxValue; int slope = 0, strip = 0; yardMap = yardThing = yardRoad = 0;
+        for (int pass = 0; pass < 2 && bestScore == float.MaxValue; pass++)   // first with open ground before the gate, else anywhere it fits
+        for (float r = 24f; r <= 110f; r += 4.5f)
+            for (int i = 0; i < 24; i++)
+            {
+                Vector3 p = fields + Quaternion.Euler(0f, i * 15f, 0f) * fwd * r;
+                float score = r + Mathf.Max(0f, Vector3.Dot(p - fields, -fwd)) * 0.4f; if (score >= bestScore) continue;
+                var rot = Quaternion.LookRotation(Flat(fields - p).normalized);
+                if (!FitsYard(p, rot) || (pass == 0 && !OpenGround(p + rot * new Vector3(3.5f, 0f, FarmYard.HalfDepth + 11f), 2f))) continue;
+                float ox = Mathf.Abs(Vector3.Dot(p - fields, right)), oz = Vector3.Dot(p - fields, fwd); if (ox < 13f + FarmYard.Radius && oz > 0f && oz < 52f + FarmYard.Radius) { strip++; continue; }   // the strip the land office still sells
+                float lo = float.MaxValue, hi = float.MinValue; for (int k = 0; k < 9; k++) { float y = Ground(p + Quaternion.Euler(0f, k * 45f, 0f) * Vector3.forward * (k == 8 ? 0f : 14f)); lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y); }
+                if (hi - lo > 1.1f) { slope++; continue; }                      // level ground
+                bestScore = score; best = p;
+            }
+        YardWhy = $"off the map {yardMap}, on things {yardThing}, on roads {yardRoad}, sloping {slope}, for sale {strip}";
+        if (bestScore == float.MaxValue) return false;
+        yard = FarmYard.Create(transform, OnGround(best), Quaternion.LookRotation(Flat(fields - best).normalized), Regions.CurrentId == "nile_delta");
+        HousePosition = yard.HousePosition; HasHouse = true; HasPigeonTower = yard != null && Regions.CurrentId == "nile_delta";
+        Keep(best, FarmYard.Radius); Mark(best); Keep(Flat(yard.View), 4f);
+        return true;
+    }
+    private FarmYard yard; private int yardMap, yardThing, yardRoad;
+    /// <summary>Room for the walled yard itself (its real rectangle, not a circle round it): no thing, road or track inside or right at the wall.</summary>
+    private bool FitsYard(Vector3 p, Quaternion rot)
+    {
+        const float hx = FarmYard.HalfWidth + 1f, hz = FarmYard.HalfDepth + 1f;
+        for (int k = 0; k < 4; k++)
+        {
+            Vector3 c = p + rot * new Vector3(k < 2 ? hx : -hx, 0f, k % 2 == 0 ? hz : -hz);
+            if (c.x < mapMin.x + 3f || c.z < mapMin.z + 3f || c.x > mapMax.x - 3f || c.z > mapMax.z - 3f) { yardMap++; return false; }
+        }
+        Quaternion inv = Quaternion.Inverse(rot);
+        foreach (var k in keep) if (InYard(inv * (k.p - p), k.r)) { yardThing++; return false; }
+        foreach (var q in placed) if (InYard(inv * (q - p), 2f)) { yardThing++; return false; }
+        for (int ix = -1; ix <= 1; ix++)
+            for (int iz = -1; iz <= 1; iz++)
+            {
+                Vector3 c = Flat(p + rot * new Vector3(ix * hx, 0f, iz * hz));
+                if ((OpenWorld.Instance != null && OpenWorld.Instance.RoadNear(c, 5f)) || DistanceToTrack(c) < 5f) { yardRoad++; return false; }
+            }
+        return true;
+    }
+
+    /// <summary>Nothing stands within r of p (the new farmer's first step, a palm).</summary>
+    public bool OpenGround(Vector3 p, float r)
+    {
+        foreach (var k in keep) if (Flat(k.p - p).sqrMagnitude < (k.r + r) * (k.r + r)) return false;
+        return true;
+    }
+
+    private static bool InYard(Vector3 q, float r)
+    {
+        float dx = Mathf.Max(0f, Mathf.Abs(q.x) - FarmYard.HalfWidth - 1f), dz = Mathf.Max(0f, Mathf.Abs(q.z) - FarmYard.HalfDepth - 1f);
+        return dx * dx + dz * dz < r * r;
+    }
+
+    /// <summary>What was in the way of the yard (log, tests).</summary>
+    public string YardWhy { get; private set; } = "";
 
     // ------------------------------------------------------------------ greenhouse cooling pads
     private void BuildCooling()

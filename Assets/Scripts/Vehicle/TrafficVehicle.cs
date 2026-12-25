@@ -23,9 +23,33 @@ public class TrafficVehicle : MonoBehaviour
     private Quaternion[] rest; private float[] radius; private bool[] front;
     private Renderer[] heads, tails, brakes, left, right;
     private float lastSpeed, blink, honkWait;
+    private bool forkKnown; private Quaternion forkBase;
     private SpringValue pitch, roll;
 
-    public static TrafficVehicle Create(Transform parent, VehicleDef d)
+    private static readonly Color[] najd = { new Color(0.86f, 0.85f, 0.8f), new Color(0.72f, 0.63f, 0.47f), new Color(0.55f, 0.57f, 0.58f), new Color(0.18f, 0.2f, 0.23f), new Color(0.42f, 0.52f, 0.62f), new Color(0.38f, 0.11f, 0.1f) };
+    private static readonly Color[] delta = { new Color(0.8f, 0.79f, 0.73f), new Color(0.12f, 0.3f, 0.5f), new Color(0.5f, 0.12f, 0.08f), new Color(0.16f, 0.36f, 0.25f), new Color(0.75f, 0.6f, 0.24f), new Color(0.3f, 0.32f, 0.33f) };
+
+    /// <summary>The colour of a traffic car: a third keeps the maker's, taxis, buses and tankers always do.</summary>
+    public static Color? ColourOf(VehicleDef d, string region, int seed)
+    {
+        int k = Mathf.Abs(seed * 7919 + 13) % 9;
+        if (d == null || k < 3 || d.id == "taxi" || d.kind == "bus" || d.id == "water_tanker") return d != null ? d.Paint : null;
+        return (region == "nile_delta" ? delta : najd)[k - 3];
+    }
+
+    /// <summary>For the open world's traffic (WorldTraffic.Factory).</summary>
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    public static void JoinWorldTraffic()
+    {
+        WorldTraffic.Factory = (parent, region, seed) =>
+        {
+            var d = VehicleCatalogue.TrafficPick(region, seed);
+            var t = Create(parent, d, ColourOf(d, region, seed));
+            return t == null ? null : new WorldTraffic.Look { root = t.transform, length = t.Length, drive = t.Drive, honk = t.Honk };
+        };
+    }
+
+    public static TrafficVehicle Create(Transform parent, VehicleDef d, Color? paint = null)
     {
         if (d == null) return null;
         VehicleModel.ApplyManifest(d);
@@ -34,7 +58,7 @@ public class TrafficVehicle : MonoBehaviour
         var t = go.AddComponent<TrafficVehicle>();
         t.Def = d;
         t.body = new GameObject("Body").transform; t.body.SetParent(go.transform, false);
-        t.Look = VehicleModel.Build(d, t.body, 0f, false);
+        t.Look = VehicleModel.Build(d, t.body, 0f, false, paint);
         int n = t.Look.wheels.Count;
         t.rest = new Quaternion[n]; t.radius = new float[n]; t.front = new bool[n];
         for (int i = 0; i < n; i++)
@@ -43,7 +67,7 @@ public class TrafficVehicle : MonoBehaviour
             w.SetParent(go.transform, true);                                  // the body leans, the wheels do not
             t.rest[i] = w.localRotation; t.radius[i] = Mathf.Max(0.2f, d.wheelRadius); t.front[i] = go.transform.InverseTransformPoint(w.position).z > d.wheelbase * 0.25f;
         }
-        t.heads = t.Look.Lamps("head_l", "head_r"); t.tails = t.Look.Lamps("tail_l", "tail_r"); t.brakes = t.Look.Lamps("brake_l", "brake_r");
+        t.heads = t.Look.Lamps("head_l", "head_r", "head"); t.tails = t.Look.Lamps("tail_l", "tail_r", "tail"); t.brakes = t.Look.Lamps("brake_l", "brake_r", "brake");
         t.left = t.Look.Lamps("ind_fl", "ind_rl"); t.right = t.Look.Lamps("ind_fr", "ind_rr");
         if (t.brakes.Length == 0) t.brakes = t.tails;
         return t;
@@ -64,6 +88,7 @@ public class TrafficVehicle : MonoBehaviour
         {
             var w = Look.wheels[i];
             if (w == null) continue;
+            if (Look.fork != null && front[i]) { if (!forkKnown) { forkKnown = true; forkBase = Look.fork.localRotation; } Look.fork.localRotation = forkBase * Quaternion.AngleAxis(SteerDeg, Vector3.up); }
             w.localRotation = (front[i] ? Quaternion.AngleAxis(SteerDeg, Vector3.up) : Quaternion.identity) * rest[i] * Quaternion.AngleAxis(WheelSpin, Vector3.right);
         }
         float accel = Mathf.Clamp((speed - lastSpeed) / dt, -8f, 8f);

@@ -45,14 +45,6 @@
    "nameEg": "بوص"
   },
   {
-   "id": "straw",
-   "nameEn": "Dry grass (straw)",
-   "nameAr": "تبن",
-   "kind": "raw",
-   "sourceEn": "Sickle on dry grass",
-   "sourceAr": "منجل على الحشيش اليابس"
-  },
-  {
    "id": "stone",
    "nameEn": "Stone",
    "nameAr": "حجر",
@@ -582,7 +574,7 @@
    "buffSeconds": 0
   },
   {
-   "id": "ful",
+   "id": "ful_medames",
    "nameEn": "Ful with olive oil",
    "nameAr": "فول بزيت الزيتون",
    "kind": "food",

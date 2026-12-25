@@ -1151,14 +1151,15 @@
    "seconds": 15
   },
   {
-   "id": "ful",
-   "output": "ful",
+   "id": "ful_medames",
+   "output": "ful_medames",
    "amount": 2,
    "station": "kitchen",
    "inputs": [
     {
      "any": [
-      "beans"
+      "beans",
+      "ful"
      ],
      "n": 2.0
     },

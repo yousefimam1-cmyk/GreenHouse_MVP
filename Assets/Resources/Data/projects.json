@@ -26,7 +26,7 @@
     },
     {
      "prop": "house1",
-     "price": 12000,
+     "price": 10500,
      "level": 5,
      "value": 0.02,
      "nameEn": "Guest majlis",
@@ -36,7 +36,7 @@
     },
     {
      "prop": "house2",
-     "price": 27000,
+     "price": 25000,
      "level": 9,
      "value": 0.02,
      "nameEn": "New wing",
@@ -46,7 +46,7 @@
     },
     {
      "prop": "house3",
-     "price": 57000,
+     "price": 52500,
      "level": 13,
      "value": 0.03,
      "nameEn": "Upper floor",
@@ -56,7 +56,7 @@
     },
     {
      "prop": "house4",
-     "price": 108000,
+     "price": 99000,
      "level": 17,
      "value": 0.05,
      "nameEn": "Wind tower and court",
@@ -86,7 +86,7 @@
     },
     {
      "prop": "shed2",
-     "price": 23000,
+     "price": 21000,
      "level": 9,
      "value": 0,
      "nameEn": "Cold room",
@@ -106,7 +106,7 @@
    "stages": [
     {
      "prop": "flower1",
-     "price": 19000,
+     "price": 17000,
      "level": 8,
      "value": 11,
      "nameEn": "First bay",
@@ -116,7 +116,7 @@
     },
     {
      "prop": "flower2",
-     "price": 25000,
+     "price": 23000,
      "level": 11,
      "value": 14,
      "nameEn": "Second bay",
@@ -126,7 +126,7 @@
     },
     {
      "prop": "flower3",
-     "price": 38500,
+     "price": 35000,
      "level": 14,
      "value": 18,
      "nameEn": "Third bay",
@@ -146,7 +146,7 @@
    "stages": [
     {
      "prop": "v_well",
-     "price": 14500,
+     "price": 12500,
      "level": 6,
      "value": 0.01,
      "nameEn": "Clean water for all",
@@ -169,7 +169,7 @@
    "stages": [
     {
      "prop": "v_garden",
-     "price": 20500,
+     "price": 18500,
      "level": 8,
      "value": 0.01,
      "nameEn": "Beds and a classroom",
@@ -192,7 +192,7 @@
    "stages": [
     {
      "prop": "v_lights",
-     "price": 29000,
+     "price": 26500,
      "level": 10,
      "value": 0.01,
      "nameEn": "Solar lamps",
@@ -215,7 +215,7 @@
    "stages": [
     {
      "prop": "v_pitch",
-     "price": 36000,
+     "price": 33000,
      "level": 12,
      "value": 0.01,
      "nameEn": "Grass and goals",
@@ -238,7 +238,7 @@
    "stages": [
     {
      "prop": "v_clinic",
-     "price": 72000,
+     "price": 66000,
      "level": 15,
      "value": 0.02,
      "nameEn": "A doctor every day",
@@ -261,7 +261,7 @@
    "stages": [
     {
      "prop": "v_well",
-     "price": 14500,
+     "price": 12500,
      "level": 6,
      "value": 0.01,
      "nameEn": "Clean water for all",
@@ -284,7 +284,7 @@
    "stages": [
     {
      "prop": "v_garden",
-     "price": 20500,
+     "price": 18500,
      "level": 8,
      "value": 0.01,
      "nameEn": "Beds and a classroom",
@@ -307,7 +307,7 @@
    "stages": [
     {
      "prop": "v_lights",
-     "price": 29000,
+     "price": 26500,
      "level": 10,
      "value": 0.01,
      "nameEn": "Solar lamps",
@@ -330,7 +330,7 @@
    "stages": [
     {
      "prop": "v_pitch",
-     "price": 36000,
+     "price": 33000,
      "level": 12,
      "value": 0.01,
      "nameEn": "Grass and goals",
@@ -353,7 +353,7 @@
    "stages": [
     {
      "prop": "v_clinic",
-     "price": 72000,
+     "price": 66000,
      "level": 15,
      "value": 0.02,
      "nameEn": "A doctor every day",

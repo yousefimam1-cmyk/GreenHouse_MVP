@@ -84,16 +84,19 @@ public class CampaignManager : MonoBehaviour
     public int ChapterOfMission(int missionIndex)
     {
         int c = 0;
-        for (int i = 0; i < Chapters.Length; i++) if (missionIndex + 1 >= Chapters[i].fromMission) c = i;
+        for (int i = 0; i < Chapters.Length; i++) if (missionIndex >= From(i)) c = i;
         return c;
     }
+
+    /// <summary>First mission of a chapter; fromMission counts the chain without the later additions.</summary>
+    private int From(int chapter) => MissionManager.Instance != null ? MissionManager.Instance.PlaceOf(Chapters[chapter].fromMission - 1) : Chapters[chapter].fromMission - 1;
 
     /// <summary>First and last (exclusive) 0-based mission index of a chapter.</summary>
     public void Range(int chapter, out int first, out int end)
     {
         int total = MissionManager.Instance != null ? MissionManager.Instance.Missions.Length : 0;
-        first = Mathf.Clamp(Chapters[chapter].fromMission - 1, 0, total);
-        end = chapter + 1 < Chapters.Length ? Mathf.Clamp(Chapters[chapter + 1].fromMission - 1, first, total) : total;
+        first = Mathf.Clamp(From(chapter), 0, total);
+        end = chapter + 1 < Chapters.Length ? Mathf.Clamp(From(chapter + 1), first, total) : total;
     }
 
     /// <summary>0..1 progress of a chapter from the mission chain.</summary>

@@ -92,7 +92,7 @@ public class ObjectiveMarker : MonoBehaviour
             case "enterVehicle": h = 4f; return Vehicle.Current == null && FarmTruck.Instance != null ? FarmTruck.Instance.transform : null;
             case "loadKg": h = 9f; return DeliveryZone.LoadingBay != null ? DeliveryZone.LoadingBay.transform : null;
             case "deliverKg": case "earnMoney": case "completeContract": h = 9f; return DeliveryZone.Market != null ? DeliveryZone.Market.transform : null;
-            case "buyFeed": case "buyAnimal": case "buyUpgrade": h = 4.5f; return First<ShopStall>();
+            case "buyFeed": case "buyAnimal": case "buyUpgrade": case "hire_driver": case "project_house": h = 4.5f; return First<ShopStall>();
             case "collectProducts": h = 2.5f; return First<PenCrate>();
             case "cleanPen": h = 4f; foreach (var t in FindObjectsByType<PenTask>(FindObjectsSortMode.None)) if (t.kind == PenTaskKind.Clean) return t.transform; return null;
             case "plantField": case "harvestField":

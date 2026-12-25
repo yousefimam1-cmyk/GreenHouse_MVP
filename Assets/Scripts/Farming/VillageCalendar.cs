@@ -59,7 +59,7 @@ public class VillageCalendar : MonoBehaviour
 
     private void OnDay(int day)
     {
-        if (NetSession.IsClient) return;
+        if (NetSession.IsClient || Instance != this) return;
         SaveData.SetInt(LotKey, 0); Lot = 0; raced = false; Panel.Close(); if (ring != null) Destroy(ring); ring = null;
         var s = StoryManager.Instance; if (s == null || s.File == null) return;
         if (s.Side != null && s.File.events != null && Array.IndexOf(s.File.events, s.Side) >= 0) s.DropSide();   // yesterday's evening is over

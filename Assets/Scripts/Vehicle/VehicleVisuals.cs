@@ -97,9 +97,10 @@ public class VehicleVisuals : MonoBehaviour
         vis.body = body;
         if (look != null)
         {
-            vis.mHeads = look.Lamps("head_l", "head_r"); vis.mTails = look.Lamps("tail_l", "tail_r"); vis.mBrakes = look.Lamps("brake_l", "brake_r");
+            vis.mHeads = look.Lamps("head_l", "head_r", "head"); vis.mTails = look.Lamps("tail_l", "tail_r", "tail"); vis.mBrakes = look.Lamps("brake_l", "brake_r", "brake");
             vis.mIndL = look.Lamps("ind_fl", "ind_rl"); vis.mIndR = look.Lamps("ind_fr", "ind_rr"); vis.mReverse = look.Lamps("reverse", "reverse_l", "reverse_r"); vis.mBeacon = look.Lamps("beacon");
         }
+        VehicleWear.Of(vehicle);
         vis.Construct(layout);
         vis.bodyRest = body != null ? body.localPosition : Vector3.zero;
         return vis;

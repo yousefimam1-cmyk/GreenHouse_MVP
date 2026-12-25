@@ -140,7 +140,12 @@ public static class CraftStore
     {
         items.Clear(); uses.Clear(); done.Clear();
         var p = (s ?? "").Split('/');
-        Each(p, 0, (k, v) => { if (CraftData.Item(k) != null && v >= 1f) items[k] = Mathf.RoundToInt(v); });
+        Each(p, 0, (k, v) =>
+        {   // straw is one thing now: the farm's own (sickle, combine and bales fill the same heap); cooked ful has its own name
+            if (k == "ful") k = "ful_medames";
+            if (k == "straw") { if (!NetSession.IsClient && EconomyManager.Instance != null) EconomyManager.Instance.AddGood("straw", v); return; }
+            if (CraftData.Item(k) != null && v >= 1f) items[k] = Mathf.RoundToInt(v);
+        });
         Each(p, 1, (k, v) => { var t = CraftData.Item(k); if (t != null && t.IsTool && items.ContainsKey(k)) uses[k] = Mathf.Clamp(v, 0f, t.uses); });
         Each(p, 2, (k, v) => { if (v >= 1f) done[k] = Mathf.RoundToInt(v); });
         foreach (var k in new List<string>(items.Keys)) { var t = CraftData.Item(k); if (t.IsTool && !uses.ContainsKey(k)) uses[k] = t.uses; }

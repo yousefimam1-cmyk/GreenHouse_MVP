@@ -77,6 +77,7 @@ public partial class OpenWorld : MonoBehaviour
         GameEvents.NewGameStarted += OnNewGame;
         DriveSurfaces.WorldSurface = SurfaceAt;
         Vehicle.WorkshopAt = AtWorkshop;
+        PlaceActionSpot.GiveMaterial = (id, n) => { CraftStore.Add(id, Mathf.RoundToInt(n)); return true; };   // stone, gravel and bricks go to the builder's store
         ObjectiveMarker.TargetHooks.RemoveAll(h => h.Target is OpenWorld);   // a previous scene's world
         ObjectiveMarker.TargetHooks.Add(MissionTarget);
         Invoke(nameof(BuildWorld), 0.4f);   // after VehicleSpawner, FarmFields and the land office placed the farm
@@ -113,7 +114,7 @@ public partial class OpenWorld : MonoBehaviour
         if (root != null) Destroy(root.gameObject);
         root = null;
         foreach (var o in owned) if (o != null) Destroy(o);
-        owned.Clear(); Tiles.Clear(); culled.Clear(); Places.Clear(); EdgeWalls.Clear(); TreeBases.Clear(); Town = null; Actions.Clear(); LampSpots.Clear(); PlaceTriangles.Clear();
+        owned.Clear(); Tiles.Clear(); culled.Clear(); Places.Clear(); EdgeWalls.Clear(); TreeBases.Clear(); Town = null; Actions.Clear(); LampSpots.Clear(); PlaceTriangles.Clear(); Models = 0;
         Horizon = null; HorizonReach = 0f;
         GroundSnap.Invalidate();
         Layout = null;
@@ -208,6 +209,7 @@ public partial class OpenWorld : MonoBehaviour
 
     // ------------------------------------------------------------------ terrain tiles
 
+    private Vector3 eye;   // the camera when it is far from the player, else the player
     private TerrainLayer[] layers;
 
     private void BuildTerrain()
@@ -439,8 +441,8 @@ public partial class OpenWorld : MonoBehaviour
             local.mapPos = p.pos; local.mapYaw = p.yaw; local.mapCentre = Layout.Center;
             Transform gt = go.transform;
             local.mapGround = q => GroundY(gt.TransformPoint(q)) - gt.position.y;
-            List<Vector3> lamps = null;
-            if (WorldPlaces.Makes(p.kind)) lamps = WorldPlaces.Build(m, cols, local, Layout.Delta, seed++ * 7919);
+            List<Vector3> lamps = null; var models = new List<PlaceModel>();
+            if (WorldPlaces.Makes(p.kind)) lamps = WorldPlaces.Build(m, cols, local, Layout.Delta, seed++ * 7919, models);
             else WorldBuildings.Build(m, cols, local, Layout.Delta, seed++ * 7919);
             if (lamps != null) foreach (var l in lamps) LampSpots.Add(gt.TransformPoint(l));
             PlaceTriangles[p.id] = m.Triangles;
@@ -448,6 +450,7 @@ public partial class OpenWorld : MonoBehaviour
             visual.transform.SetParent(go.transform, false);
             m.Emit(visual.transform, p.id, true);
             Colliders(visual, cols);
+            Models += PlaceModel.SpawnAll(visual.transform, models);
             float view = p.kind == PoiKind.Town || p.kind == PoiKind.Port ? 1400f : p.kind == PoiKind.Land ? 450f : Landmark(p.kind) ? 2600f : 900f;
             culled.Add((visual, go.transform.position, view));
             if (p.kind == PoiKind.Town) Town = WorldTown.Populate(this, go.transform, p, Layout.Delta, culled);
@@ -470,6 +473,8 @@ public partial class OpenWorld : MonoBehaviour
     }
 
     /// <summary>Triangles of each place's merged mesh (budget tests).</summary>
+    /// <summary>Finished models standing in the places (houses, vehicles, trees).</summary>
+    public int Models { get; private set; }
     public readonly Dictionary<string, int> PlaceTriangles = new Dictionary<string, int>();
     /// <summary>Every lamp of the places (world positions): WorldLamps lights the nearest at night.</summary>
     public readonly List<Vector3> LampSpots = new List<Vector3>();
@@ -748,6 +753,8 @@ public partial class OpenWorld : MonoBehaviour
         var anchor = Minimap.Anchor();
         if (anchor == null) return;
         Vector3 a = anchor.position;
+        // a camera far from the player (photo mode, films) sees finished places too
+        eye = a; var view = FoliageGrass.ViewCamera(); if (view != null && Flat(view.transform.position - a).magnitude > 80f) eye = view.transform.position + Vector3.ProjectOnPlane(view.transform.forward, Vector3.up).normalized * 40f;
         Cull(a);
         Stream(a);
         foreach (var p in Layout.Pois)
@@ -784,7 +791,7 @@ public partial class OpenWorld : MonoBehaviour
         {
             GameObject go = e.go; Vector3 c = e.c; float d = e.d;
             if (go == null) continue;
-            float dist = Flat(a - c).magnitude;
+            float dist = Mathf.Min(Flat(a - c).magnitude, Flat(eye - c).magnitude);
             bool on = all || dist < (go.activeSelf ? d * 1.1f : d);
             if (go.activeSelf != on) go.SetActive(on);
         }
@@ -884,7 +891,9 @@ public partial class OpenWorld : MonoBehaviour
         switch (m.type)
         {
             case "visitTown": case "sellAtTown": id = "town"; break;
-            case "visitDealer": id = "dealer"; break;
+            case "visitDealer": case "buyVehicle": id = "dealer"; break;
+            case "reach_marqab": id = "marqab"; break;
+            case "reach_barrage": id = "barrage"; break;
             case "buyWorldLand":
                 height = 4f;
                 if (WorldLand.Instance != null) { var s = WorldLand.Instance.NextForSaleSign(); if (s != null) return s; }
