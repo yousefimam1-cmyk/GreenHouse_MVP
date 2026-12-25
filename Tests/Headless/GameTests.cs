@@ -2658,7 +2658,7 @@ static class EgyptTests
         T.Check("Egypt: rotation berseem -> cotton bonus, cotton after cotton penalty", CropsData.Family("cotton") == "fiber" && FcData.Rotation("legume", "fiber") > 1.1f && FcData.Rotation("fiber", "fiber") < 1f);
         T.Check("Egypt: cotton leafworm only attacks cotton and is treated by neem / pesticide",
             CropsData.Pest("cotton_leafworm") != null && CropsData.Pest("cotton_leafworm").families.SequenceEqual(new[] { "fiber" }) && CropsData.Pest("cotton_leafworm").curedBy.Contains("pesticide"));
-        var arabicMissions = mm.AllMissions.Where(m => m.regions != null && m.regions.Contains("nile_delta")).ToList();
+        var arabicMissions = mm.AllMissions.Where(m => m.regions != null && m.regions.Contains("nile_delta") && !m.type.StartsWith("start_")).ToList();   // the four first-day goals are StartPlots' own
         T.Check("Egypt: 38 story missions (incl. the open world and the seasons), all bilingual", arabicMissions.Count == 38 && arabicMissions.All(m => !string.IsNullOrEmpty(m.titleAr) && !string.IsNullOrEmpty(m.descAr) && m.target > 0f));
         var src = File.ReadAllText("../../Assets/Scripts/Managers/MissionManager.cs");
         var bad = arabicMissions.Where(m => !src.Contains("\"" + m.type + "\"") && !m.type.StartsWith("plant_") && !m.type.StartsWith("harvest_") && !m.type.StartsWith("sell_") && !m.type.StartsWith("event_") && !m.type.StartsWith("craft_") && m.type != "restFire").Select(m => m.type).ToList();

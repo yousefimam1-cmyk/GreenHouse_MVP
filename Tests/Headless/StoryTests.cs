@@ -315,7 +315,7 @@ static class FazaTests
     static void FieldPass()
     {
         Farm("najd", 0); var f = FF.Fields[0]; FC.Whole(f, FieldTool.Cultivator, true); Eco.AddSeeds("wheat", 5); FF.SetSowCrop("wheat");
-        var t = Tractor.Instance; t.Attach(Implement.Seeder); if (!t.ImplementLowered) t.ToggleLower();
+        var t = Tractor.Instance; t.Attach(Implement.Seeder); if (!t.ImplementLowered) t.ToggleLower(); FakeEngine.Run(1.6f, 0.05f);
         Vector3 fw = f.Rotation * Vector3.forward, side = f.Rotation * Vector3.right; float w = FarmTools.Width(Implement.Seeder); FarmTools.ResetPass(t); t.transform.position = f.center;
         for (float z = -f.depth * 0.5f - 1f; z <= f.depth * 0.5f + 1f; z += 0.3f) FarmTools.TractorWork(t, Implement.Seeder, f.center + fw * z, 2.2f);
         int under = 0, hit = 0; for (int i = 0; i < f.Cells; i++) if (Mathf.Abs(Vector3.Dot(f.CellCenter(i) - f.center, side)) <= w * 0.5f - 0.05f) { under++; if (f.ground[i] == (byte)Ground.Sown) hit++; }

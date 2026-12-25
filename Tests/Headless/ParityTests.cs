@@ -134,7 +134,7 @@ static class ParityTests
         HitchAt(tractor, plot.center);
         T.SetProp(tractor, "Speed", 3f); T.Set(tractor, "workCheckTime", -1f);
         T.Check("A raised implement doesn't work the field", !tractor.Working);
-        Tap(kb.vKey);
+        Tap(kb.vKey); FakeEngine.Run(1.6f, 0.05f); HitchAt(tractor, plot.center);   // the tool takes a second to reach the ground
         T.SetProp(tractor, "Speed", 3f); T.Set(tractor, "workCheckTime", -1f);
         T.Check("V lowers it: now working over the plot, full working width", tractor.ImplementLowered && tractor.Working && tractor.WorkingWidth > 2f && Math.Abs(tractor.WorkingWidth - FarmTools.Width(tractor.ActiveImplement)) < 0.01f, tractor.ImplementLowered + " " + tractor.Working);
         int working = 0; Action<Tractor> onWork = t => working++; Tractor.ImplementWorking += onWork;

@@ -73,7 +73,7 @@ public static class FieldPests
     {
         foreach (var f in Fields)
         {
-            if (f.protectDays > 0 || !Growing(f)) continue;
+            if (f.protectDays > 0 || !Growing(f) || f.pest == "locust") continue;   // a field already eaten is not set back again: swarm after swarm kept crops from ever getting ripe
             for (int i = 0; i < f.Cells; i++)
                 if (f.ground[i] == (byte)Ground.Sown) { f.Set(FieldLayer.Growth, i, Mathf.Max(0f, Mathf.Min(1f, f.Get(FieldLayer.Growth, i)) - 0.25f)); f.Touch(i); }
             f.pest = "locust";
