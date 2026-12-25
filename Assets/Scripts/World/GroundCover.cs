@@ -104,6 +104,7 @@ public class GroundCover : MonoBehaviour
                     }
                     if (S.Built(p.x, p.z) > 0.1f) continue;
                     int crop = S.FieldAt(p.x, p.z, out float edge);
+                    if (SponsorWorld.NearBoard(p, 6f)) crop = WorldShape.NoField;   // nothing sown round a roadside board
                     if (edge < 0.9f) continue;
                     Quaternion q = Quaternion.LookRotation(row) * Yaw(R() * 0.12f);
                     switch (crop)

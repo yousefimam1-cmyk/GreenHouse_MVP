@@ -661,13 +661,13 @@
    "model": "SedanClassic",
    "slot": "cars.badge",
    "node": "",
-   "x": 0.0,
-   "y": 0.761,
-   "z": -2.16,
+   "x": -0.42,
+   "y": 0.8,
+   "z": -2.143,
    "nx": 0.0,
    "ny": 0.0,
    "nz": -1.0,
-   "size": 0.11
+   "size": 0.1
   },
   {
    "model": "SedanClassic",
@@ -697,13 +697,13 @@
    "model": "TaxiSedan",
    "slot": "cars.badge",
    "node": "",
-   "x": 0.0,
-   "y": 0.761,
-   "z": -2.16,
+   "x": -0.42,
+   "y": 0.8,
+   "z": -2.143,
    "nx": 0.0,
    "ny": 0.0,
    "nz": -1.0,
-   "size": 0.11
+   "size": 0.1
   },
   {
    "model": "TaxiSedan",
@@ -733,13 +733,13 @@
    "model": "SuvLarge",
    "slot": "cars.badge",
    "node": "Tailgate",
-   "x": 0.0,
-   "y": 0.88,
-   "z": -2.432,
+   "x": -0.5,
+   "y": 0.9,
+   "z": -2.401,
    "nx": 0.0,
    "ny": 0.0,
    "nz": -1.0,
-   "size": 0.15
+   "size": 0.13
   },
   {
    "model": "SuvLarge",
@@ -769,13 +769,13 @@
    "model": "Microbus",
    "slot": "cars.badge",
    "node": "Tailgate",
-   "x": 0.0,
-   "y": 0.84,
-   "z": -2.477,
+   "x": -0.5,
+   "y": 0.92,
+   "z": -2.44,
    "nx": 0.0,
    "ny": 0.0,
    "nz": -1.0,
-   "size": 0.15
+   "size": 0.14
   },
   {
    "model": "Microbus",
@@ -865,13 +865,13 @@
    "model": "TukTuk",
    "slot": "cars.badge",
    "node": "",
-   "x": 0.0,
-   "y": 0.82,
-   "z": -1.415,
+   "x": -0.36,
+   "y": 0.84,
+   "z": -1.382,
    "nx": 0.0,
    "ny": 0.0,
    "nz": -1.0,
-   "size": 0.13
+   "size": 0.11
   },
   {
    "model": "TractorFarm",

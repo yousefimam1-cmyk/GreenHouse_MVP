@@ -149,11 +149,13 @@ public static class SponsorWorld
         for (int s = 0; s < slots.Count; s++)
         {
             int start = Mathf.RoundToInt((s + 0.4f) / slots.Count * pts.Count);
-            for (int k = 0; k < pts.Count; k++)
+            for (int k = 0; k < pts.Count * 2; k++)
             {
+                bool first = k < pts.Count;   // first round: only where nothing is sown
                 var c = pts[(start + k) % pts.Count];
                 Vector3 dir = s % 2 == 0 ? c.d : -c.d, right = Vector3.Cross(Vector3.up, dir);
                 Vector3 pos = c.p + right * (c.half + WorldLayout.Shoulder + 6.6f);
+                if (first && (Sown(w, pos) || Sown(w, pos + right * 3f))) continue;
                 if (!Good(w, pos, dir, right)) continue;
                 Boards.Add(Make(w, parent, slots[s], pos, c.p, dir, right));
                 Placed[slots[s]] = 1;
@@ -161,6 +163,8 @@ public static class SponsorWorld
             }
         }
     }
+
+    private static bool Sown(OpenWorld w, Vector3 p) => w.Shape.FieldAt(p.x, p.z, out _) != WorldShape.NoField;
 
     // Open level ground, no other board in sight, and nothing between the driver and the board on the last 40 m.
     private static bool Good(OpenWorld w, Vector3 pos, Vector3 dir, Vector3 right)

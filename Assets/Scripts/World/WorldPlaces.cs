@@ -316,6 +316,8 @@ public static class WorldPlaces
             c.m.Box(p + Vector3.up * 0.05f, V(0.54f, 0.2f, 0.36f), q, i % 2 == 0 ? Paint(0.45f, 0.2f, 0.08f, 0.2f) : Paint(0.75f, 0.45f, 0.12f, 0.2f));
         }
     }
+    /// <summary>The board under a sponsor sign in the sponsor's colour, or the plain one.</summary>
+    private static Material BoardMat(string slot, Material plain) { if (!SponsorSlots.On(slot)) return plain; var k = SponsorSlots.Colour(slot, Color.grey); return Paint(k.r, k.g, k.b); }
     /// <summary>A pallet of sacks; slot = the sponsor print on them (SponsorSlots), null = plain hessian.</summary>
     public static void Sacks(Ctx c, float x, float z, int n, float yaw = 0f, string slot = null)
     {
@@ -980,8 +982,8 @@ public static class WorldPlaces
     private static void Dairy(Ctx c)
     {
         Ground(c, 28f, Yard(c.delta)); Pad(c, 7f); YardWall(c, 25f, 17f, -27f, 6f, 1.4f, WoodPale, null, true);
-        Shed(c, 0, -19f, 30f, 11f, 4.6f, 0f, c.delta ? Pastel(0) : Lime, SheetRed, 3, SheetBlue);
-        SponsorWorld.Face("dairy.sign", V(0, 3.95f, -13.23f), 0f); SponsorWorld.MilkCrates(V(6f, 0.06f, -11.9f), 0f, 5, 5);
+        Shed(c, 0, -19f, 30f, 11f, 4.6f, 0f, c.delta ? Pastel(0) : Lime, SheetRed, 3, BoardMat("dairy.sign", SheetBlue));
+        SponsorWorld.Face("dairy.sign", V(0, 3.95f, -13.23f), 0f); SponsorWorld.MilkCrates(V(2.8f, 0.06f, -12.3f), 0f, 5, 5);
         c.m.Cylinder(V(12f, 2f, -4f), 1.5f, 6.4f, 18, Quaternion.Euler(0, 0, -90f), Steel); foreach (float x in new[] { 13.4f, 17f }) Box(c, x, 0, -4f, 0.4f, 1.1f, 2.4f, Concrete); Cyl(c, 15f, 3.4f, -4f, 0.3f, 0.4f, SteelDark, 10); Beam(c.m, V(12f, 1.2f, -4f), V(6f, 1.2f, -13f), 0.12f, Steel); Solid(c, 15.2f, -4f, 6.6f, 3.6f, 3.2f);
         for (int i = 0; i < 8; i++) { float x = -18f + (i % 4) * 0.62f, z = -10f + (i / 4) * 0.62f; Cyl(c, x, 0, z, 0.22f, 0.6f, Steel, 12); c.m.Cone(V(x, 0.6f, z), 0.22f, 0.16f, 12, Steel, 0.12f); Cyl(c, x, 0.76f, z, 0.14f, 0.07f, Steel, 12); }
         Rail(c, -23f, -6f, -11f, -6f, 1.3f, WoodPale); Rail(c, -11f, -6f, -11f, 8f, 1.3f, WoodPale); Rail(c, -23f, 8f, -11f, 8f, 1.3f, WoodPale); Trough(c, -17f, 5f, 4f, 90f, Concrete); Bales(c, 20f, 8f, 2, 3, 3); Lamp(c, V(8f, 5f, 12f), Quaternion.identity, true);
@@ -1002,7 +1004,7 @@ public static class WorldPlaces
         for (int i = 0; i < 4; i++) { float x = i % 2 == 0 ? -6f : 6f, z = i < 2 ? -3.2f : 3.2f; Box(c, x, 0, z, 0.45f, 5f, 0.45f, Lime); Box(c, x, 0, z, 0.6f, 1.1f, 0.6f, brand); }
         foreach (float s in new[] { -2.6f, 2.6f }) { Box(c, s, 0, 0, 1.4f, 0.22f, 4.6f, Concrete); foreach (float z in new[] { -1.1f, 1.1f }) { Box(c, s, 0.22f, z, 0.62f, 1.75f, 0.9f, Lime); Box(c, s, 1.2f, z, 0.68f, 0.5f, 0.7f, Glass); Box(c, s, 1.97f, z, 0.7f, 0.28f, 1f, brand); foreach (float e in new[] { -0.36f, 0.36f }) { Box(c, s + e, 0.9f, z + 0.25f, 0.08f, 0.4f, 0.12f, SteelDark); Beam(c.m, V(s + e, 0.9f, z + 0.25f), V(s + e * 1.3f, 0.4f, z), 0.04f, Rubber); } } foreach (float z in new[] { -2.5f, 2.5f }) Cyl(c, s, 0, z, 0.1f, 1f, Paint(0.85f, 0.65f, 0.1f), 8); Solid(c, s, 0, 1.4f, 2.2f, 4.6f); c.m.Box(V(s, 4.88f, 0), V(1.6f, 0.06f, 0.4f), Quaternion.identity, Glow(1f, 0.95f, 0.85f)); c.lamps.Add(V(s, 4.3f, 0)); }
         c.m.Box(V(0, 0, -14f), V(13f, 3.8f, 6f), Quaternion.identity, Lime); Box(c, 0, 3.8f, -14f, 13.6f, 0.5f, 6.8f, brand); foreach (float x in new[] { -4.2f, 0.4f, 3.6f }) Window(c, V(0, 0, -14f), Quaternion.identity, x, 0.7f, 3f, 2.6f, 2f, SteelDark, Glass); DoorAt(c, V(0, 0, -14f), Quaternion.identity, -1.8f, 3.02f, 1.3f, 2.3f, Glass, SteelDark); Solid(c, 0, -14f, 13f, 4.2f, 6f);
-        Cyl(c, 13f, 0, 10f, 0.2f, 7f, Steel, 8); Box(c, 13f, 5f, 10f, sign ? 1.8f : 2.8f, 3.4f, 0.35f, brand); foreach (float s in new[] { 1f, -1f }) SponsorWorld.Face("fuel.pole", V(13f, 6.7f, 10f + s * 0.18f), s > 0f ? 0f : 180f, 1.65f, 3.3f); for (int i = 0; i < (sign ? 0 : 3); i++) Box(c, 13f, 5.3f + i * 0.95f, 10.2f, 2.3f, 0.7f, 0.04f, Glow(0.95f, 0.8f, 0.35f)); Solid(c, 13f, 10f, 0.5f, 7f, 0.5f); Tank(c, 14f, -12f, 2.6f, 1.2f, 1.8f, Sheet); Tyres(c, -8.4f, -10f, 4); Tyres(c, -9.5f, -10.2f, 3); Barrel(c, 8.2f, -9.9f, SheetRed); Barrel(c, 9f, -10.2f, SheetBlue); Crates(c, -5.8f, -10.3f, 5); Lamp(c, V(-13f, 6f, 9f), Quaternion.identity, true);
+        Cyl(c, 13f, 0, 10f, 0.2f, 7f, Steel, 8); Box(c, 13f, 5f, 10f, sign ? 1.8f : 2.8f, 3.4f, sign ? 0.46f : 0.35f, brand); foreach (float s in new[] { 1f, -1f }) SponsorWorld.Face("fuel.pole", V(13f, 6.7f, 10f + s * 0.236f), s > 0f ? 0f : 180f, 1.65f, 3.3f); for (int i = 0; i < (sign ? 0 : 3); i++) Box(c, 13f, 5.3f + i * 0.95f, 10.2f, 2.3f, 0.7f, 0.04f, Glow(0.95f, 0.8f, 0.35f)); Solid(c, 13f, 10f, 0.5f, 7f, 0.5f); Tank(c, 14f, -12f, 2.6f, 1.2f, 1.8f, Sheet); Tyres(c, -8.4f, -10f, 4); Tyres(c, -9.5f, -10.2f, 3); Barrel(c, 8.2f, -9.9f, SheetRed); Barrel(c, 9f, -10.2f, SheetBlue); Crates(c, -5.8f, -10.3f, 5); Lamp(c, V(-13f, 6f, 9f), Quaternion.identity, true);
         foreach (float s in new[] { 1f, -1f }) SponsorWorld.Face("fuel.canopy", V(0, 5.38f, s * 5.16f), s > 0f ? 0f : 180f);
         foreach (float s in new[] { -2.6f, 2.6f }) foreach (float z in new[] { -1.1f, 1.1f }) foreach (float e in new[] { -1f, 1f }) SponsorWorld.Face("fuel.pump", V(s + e * 0.315f, 0.72f, z), e * 90f);
         SponsorWorld.Cooler(V(5.4f, 0f, -10.65f), 0f); SponsorWorld.WaterPacks(V(4.4f, 0f, -10.8f), 0f, 3, 2);
@@ -1010,7 +1012,7 @@ public static class WorldPlaces
 
     private static void Dealer(Ctx c)
     {
-        c.m.Disc(Vector3.up * 0.06f, 27f, 36, Concrete); Shed(c, 14f, -15f, 12f, 13f, 6.2f, 0f, Sheet, SheetBlue, 1, SheetRed);
+        c.m.Disc(Vector3.up * 0.06f, 27f, 36, Concrete); Shed(c, 14f, -15f, 12f, 13f, 6.2f, 0f, Sheet, SheetBlue, 1, BoardMat("machines.workshop", SheetRed));
         c.m.Box(V(-7f, 0, -17f), V(20f, 6.2f, 11f), Quaternion.identity, Lime); Box(c, -7f, 6.2f, -17f, 20.8f, 0.7f, 11.8f, Paint(0.14f, 0.3f, 0.52f)); Solid(c, -7f, -17f, 20f, 7f, 11f); for (int i = 0; i < 6; i++) { Box(c, -15.4f + i * 3.35f, 0.35f, -11.45f, 3.1f, 4.4f, 0.08f, Glass); Box(c, -17f + i * 3.35f, 0, -11.4f, 0.16f, 5f, 0.2f, SteelDark); } Box(c, -7f, 5f, -11.3f, 20f, 0.2f, 0.3f, SteelDark); if (SponsorSlots.On("cars.dealer")) { Box(c, -7f, 6.92f, -11.35f, 5.4f, 1.5f, 0.14f, SteelDark); SponsorWorld.Face("cars.dealer", V(-7f, 7.67f, -11.27f), 0f); foreach (float s in new[] { -2f, 2f }) Beam(c.m, V(-7f + s, 6.9f, -12.6f), V(-7f + s, 8f, -11.45f), 0.08f, SteelDark); } else Box(c, -7f, 5.3f, -11.2f, 10f, 0.8f, 0.14f, Glow(0.9f, 0.88f, 0.8f)); SponsorWorld.Face("machines.workshop", V(14f, 5.55f, -8.23f), 0f); DoorAt(c, V(-7f, 0, -11.5f), Quaternion.identity, 0, 0.1f, 2f, 2.6f, Glass, SteelDark);
         TractorSimple(c, -14f, 3f, 30f, 0); TractorSimple(c, -8f, 5.4f, 22f, 1); TractorSimple(c, -2f, 6.4f, 14f, 2); Tyres(c, 7f, -7.6f, 5); Tyres(c, 8.2f, -7.4f, 3); Barrel(c, 21f, -7f, SheetRed); Barrel(c, 21.8f, -7.5f, SheetBlue); Crates(c, 17f, -7.4f, 4); foreach (float x in new[] { -20f, 6f }) Lamp(c, V(x, 6f, 11f), Quaternion.identity, true);
         for (int i = 0; i < 5; i++) { float x = -20f + i * 6f; Cyl(c, x, 0, 15f, 0.05f, 5f, Steel, 6); c.m.Box(V(x + 0.5f, 3.4f, 15f), V(0.9f, 1.5f, 0.03f), Y(6f), Cloth(i)); }

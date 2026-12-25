@@ -223,6 +223,8 @@ public static class WorldTown
                 pl.trees.Add((new Vector3(x, 0f, cz + (cz > 0 ? 6.4f : -6.4f)), street));
         foreach (var c in new[] { new Vector3(13.6f, 0f, 10.6f), new Vector3(-13.6f, 0f, 10.6f), new Vector3(13.6f, 0f, -10.6f), new Vector3(-13.6f, 0f, -10.6f) })
             pl.trees.Add((c, TreeType.DatePalm));
+        // no tree right in front of a shop sign (the street stays readable)
+        pl.trees.RemoveAll(tr => pl.lots.Exists(l => l.slot != null && l.slot != "cars.dealer" && l.slot != "fuel.canopy" && Mathf.Abs(tr.p.z - l.c.z) < 4.5f && Mathf.Abs(tr.p.x - l.c.x) < l.d * 0.5f + 5f && Vector3.Dot(tr.p - l.c, l.Facing) > 0f));
         // sidewalk walks (pedestrians go back and forth along them)
         float wk = StreetHalf + Walk * 0.45f;
         pl.walks.Add(Line(new Vector3(wk, 0f, -Extent + 1f), new Vector3(wk, 0f, GateDistance - 3f)));
@@ -767,7 +769,7 @@ public static class WorldTown
         l.Height = 27f;
     }
 
-    private static Material SignMat(string slot) => LookLibrary.Tinted(LookMat.Metal, SponsorSlots.Colour(slot, Color.grey), 0.3f);
+    private static Material SignMat(string slot) => Build.Mat(SponsorSlots.Colour(slot, Color.grey) * 0.92f, 0.3f);   // the tone of the picture on it
 
     private static Vector3 Mid(Vector3 p, float y) => new Vector3(p.x, y, p.z);
     // A flat rect given in lot space (lots are turned by multiples of 90 degrees, so it stays axis aligned in the place).
@@ -794,7 +796,7 @@ public static class WorldTown
     {
         var M = t.mat; var fr = l.Rot;
         float w = l.w, d = l.d;
-        var red = LookLibrary.Tinted(LookMat.Metal, SponsorSlots.Colour("fuel.canopy", new Color(0.85f, 0.2f, 0.16f)), 0.45f);
+        var red = SponsorSlots.On("fuel.canopy") ? SignMat("fuel.canopy") : LookLibrary.Tinted(LookMat.Metal, new Color(0.85f, 0.2f, 0.16f), 0.45f);
         LotFlat(t, l, M.walk, -w * 0.5f, -d * 0.5f, w * 0.5f, d * 0.5f, 0.04f);
         // canopy on four columns
         float ch = 5.2f;
@@ -836,7 +838,7 @@ public static class WorldTown
     {
         var M = t.mat; var fr = l.Rot;
         float w = l.w, d = l.d, H = 5.6f;
-        var blue = LookLibrary.Tinted(LookMat.Metal, SponsorSlots.Colour("cars.dealer", new Color(0.2f, 0.42f, 0.78f)), 0.45f);
+        var blue = SponsorSlots.On("cars.dealer") ? SignMat("cars.dealer") : LookLibrary.Tinted(LookMat.Metal, new Color(0.2f, 0.42f, 0.78f), 0.45f);
         LotFlat(t, l, M.walk, -w * 0.5f, -d * 0.5f, w * 0.5f, d * 0.5f, 0.05f);
         // open showroom: back and side walls, roof slab on columns at the front
         Material wall = M.walls[4];
