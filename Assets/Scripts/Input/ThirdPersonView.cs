@@ -142,7 +142,7 @@ public class ThirdPersonView : MonoBehaviour
             cam.tag = "MainCamera";
             cam.gameObject.SetActive(true);
             cam.enabled = true;
-            if (model != null) model.SetActive(true);
+            if (model != null) model.SetActive(true); shownAt = Time.time;
             lastPos = player.position;
             boom = -1f;
             LateUpdate();
@@ -243,6 +243,7 @@ public class ThirdPersonView : MonoBehaviour
 
     private void LateUpdate()
     {
+        bool riding = model != null && model.activeInHierarchy && Saddle();
         if (!IsThirdPerson || cam == null || player == null) return;
         if (!player.gameObject.activeInHierarchy) { boom = -1f; return; }      // driving: the vehicle camera is in charge
         float dt = Mathf.Max(Time.deltaTime, 0.0001f);
@@ -268,34 +269,22 @@ public class ThirdPersonView : MonoBehaviour
         Vector3 d = player.position - lastPos; d.y = 0f;
         lastPos = player.position;
         speed = Mathf.Lerp(speed, d.magnitude / dt, MoveFeel.Ease(12f, dt));
-        if (Saddle()) return;
+        if (riding) return;
         if (speed > 3.2f) Play("sprint", "run", "walk");
         else if (speed > 0.3f) Play("walk", "run");
         else Play("idle");
         if (person != null && speed > 0.3f) person.Pace(speed);
     }
 
-    private bool seated;
-    /// <summary>On a camel or horse: the farmer sits in the saddle, knees apart, facing the way the animal goes. True while riding.</summary>
+    /// <summary>On a horse, camel or donkey (or climbing on or off): RideRig moves the body, the walking clips rest. Also in films.</summary>
     private bool Saddle()
     {
-        if (model == null) return false;
-        if (!AnimalRide.Riding)
-        {
-            if (seated) { seated = false; model.transform.localPosition = Vector3.zero; model.transform.localRotation = Quaternion.identity; }
-            return false;
-        }
-        seated = true; Play("drive", "sit", "idle");
-        model.transform.rotation = Quaternion.Euler(0f, AnimalRide.Heading, 0f);
-        float hips = 0.45f; Transform hip = null;
-        if (person != null && person.Bones != null && person.Bones.Length > 0) { hip = person.Bones[0]; hips = hip.position.y - model.transform.position.y; }
-        Vector3 at = AnimalRide.SaddlePoint; model.transform.position = new Vector3(at.x, at.y + 0.10f - hips, at.z);
-        if (hip != null)
-        {   // astride: thighs out over the flanks (after the clip has posed the bones)
-            foreach (var b in person.Bones) { string n = b != null ? b.name.ToLowerInvariant() : ""; if (!(n.Contains("upperleg"))) continue; bool right = model.transform.InverseTransformPoint(b.position).x > 0f; b.rotation = Quaternion.AngleAxis(right ? 32f : -32f, Vector3.up) * Quaternion.AngleAxis(26f, model.transform.right) * b.rotation; }
-        }
-        return true;
+        if (model == null || person == null) return false;
+        var rig = AnimalRide.Rig; if (rig == null) return false;
+        if (AnimalRide.Riding && (rig.Rider != person || rig.Leaving)) { Play("idle"); rig.Seat(person, Time.time - shownAt < 0.1f || inFilm); }
+        return rig.Rider == person;
     }
+    private float shownAt = -9f;
 
     public float GroundSpeed => speed;
 }
