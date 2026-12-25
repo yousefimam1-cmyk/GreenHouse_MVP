@@ -186,7 +186,7 @@ static class FarmCoreTests
         FC.Wet(dry, 0f);
         var envW = FC.Env(); envW.withering = true;
         float before = dry.Get(FieldLayer.Growth, 0);
-        for (int h = 0; h < 60; h++) FarmSim.Step(dry, 1f, envW);
+        for (int h = 0; h < 60; h++) FarmSim.Step(dry, 1f, envW);   // two days and a bit since 25 Dec: one hot day must not take a field
         T.Check("Water: bone-dry crops don't grow and wither after two days (Withering on)", dry.Get(FieldLayer.Growth, 0) <= before + 0.0001f && FC.Count(dry, i => dry.Has(i, CellFlags.Withered)) == dry.Cells);
         var et = NewField(908, 10f, 10f);
         FC.Wet(et, 1f);
