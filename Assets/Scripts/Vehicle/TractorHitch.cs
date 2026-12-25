@@ -133,7 +133,10 @@ public partial class Tractor
         ActiveImplement = kind;
         ImplementLowered = false; ImplementFolded = false;
         var go = Visual(kind);
+        Vector3 stood = go != null ? go.transform.position : Vector3.zero; Quaternion faced = go != null ? go.transform.rotation : Quaternion.identity;
         ImplementYard.Attached(kind, go, hitch);
+        var own = go != null ? go.GetComponent<ImplementModel>() : null;
+        if (own != null && (stood - HitchPoint).sqrMagnitude < 25f) own.GlideFrom(stood, faced);
         Changed();
     }
 
