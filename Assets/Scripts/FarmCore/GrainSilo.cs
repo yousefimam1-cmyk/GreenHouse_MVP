@@ -29,9 +29,11 @@ public class GrainSilo : MonoBehaviour
 
     private static readonly Collider[] hits = new Collider[24];
     private static float triedAt = -100f;
+    private static int tries;
+    private static Interactable[] things = new Interactable[0];
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() => triedAt = -100f;
+    private static void ResetStatics() { triedAt = -100f; tries = 0; things = new Interactable[0]; }
 
     /// <summary>Where the farm plan wants it (an object "GrainSiloSpot"), else the nearest empty ground round the loading bay: off the
     /// fields with their headland, clear of everything built. No room: no silo (the loading bay still takes the harvest).</summary>
@@ -41,7 +43,9 @@ public class GrainSilo : MonoBehaviour
         var spot = GameObject.Find("GrainSiloSpot");
         if (spot != null) { at = Build.OnGround(spot.transform.position); turn = spot.transform.rotation; return true; }
         if (Time.time - triedAt < 20f && Time.time >= triedAt) return false;
+        if (tries++ >= 3) return false;
         triedAt = Time.time;
+        things = FindObjectsByType<Interactable>(FindObjectsSortMode.None);   // once per search, not per spot
         float first = DeliveryZone.LoadingBay.radius + 7f;
         for (float r = first; r <= first + 24f; r += 3f)
             for (int k = 0; k < 12; k++)
@@ -64,9 +68,9 @@ public class GrainSilo : MonoBehaviour
             if (Mathf.Abs(Build.GroundY(p) - at.y) > 0.6f) return false;
         }
         // trees, stalls and beds you can use have no solid collider everywhere
-        foreach (var it in FindObjectsByType<Interactable>(FindObjectsSortMode.None))
+        foreach (var it in things)
         {
-            if (it is Vehicle) continue;
+            if (it == null || it is Vehicle) continue;
             Vector3 l = Quaternion.Inverse(turn) * (it.transform.position - at);
             if (l.x > -8f && l.x < 4.5f && Mathf.Abs(l.z) < 9.5f) return false;
         }
