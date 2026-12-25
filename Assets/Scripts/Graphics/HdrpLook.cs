@@ -154,6 +154,9 @@ public class HdrpLook : MonoBehaviour
         // white by day: more sun on them, less of the (ground-brown) ambient from below; fewer and thinner
         clouds.sunLightDimmer.Override(2.2f); clouds.ambientLightProbeDimmer.Override(0.6f);
         clouds.densityMultiplier.Override(0.3f);
+        // the preset's height and curves are only used when marked too: high fair-weather clouds, not heavy ones at 1200 m
+        clouds.bottomAltitude.overrideState = true; clouds.altitudeRange.overrideState = true;
+        clouds.densityCurve.overrideState = true; clouds.erosionCurve.overrideState = true; clouds.ambientOcclusionCurve.overrideState = true;
 
         fog = profile.Add<Fog>(true);
         fog.enabled.Override(true);
@@ -189,14 +192,34 @@ public class HdrpLook : MonoBehaviour
 
         Environment.sharedProfile = profile;
         ApplyPreset(true);
+        OwnDefaults();
     }
+
+    /// <summary>
+    /// HDRP's built-in default volume profile holds a photo sky in real lux. Any camera or frame that is not yet inside our
+    /// volume (a new camera, a scene that is loading) was lit by it: an ambient probe of 429 to 493 instead of 0.07, a white
+    /// picture. Our own environment is now the default as well, so there is nothing else to fall back to.
+    /// </summary>
+    private void OwnDefaults()
+    {
+        if (Environment == null || Environment.sharedProfile == null) return;
+        try
+        {
+            var vm = VolumeManager.instance;
+            if (vm == null || !vm.isInitialized) { defaultsAt = -1f; return; }
+            vm.SetCustomDefaultProfiles(new System.Collections.Generic.List<VolumeProfile> { Environment.sharedProfile });
+            defaultsAt = Time.unscaledTime; defaultsEV = TargetExposureEV;
+        }
+        catch (System.Exception e) { defaultsAt = Time.unscaledTime; Debug.LogWarning("[HdrpLook] default profile: " + e.Message); }
+    }
+    private float defaultsAt = -1f, defaultsEV;
 
     /// <summary>Feature switches for the current preset (cheap; called when the preset or Settings change).</summary>
     public void ApplyPreset(bool force = false)
     {
         int p = GraphicsEnhancer.Preset;
         if (p == lastPreset && !force && !settingsDirty) return;
-        lastPreset = p; settingsDirty = false;
+        lastPreset = p; settingsDirty = false; defaultsAt = -1f;   // a quality change makes a new pipeline, with HDRP's defaults again
         if (clouds != null) clouds.enable.Override(p >= GraphicsEnhancer.PresetMedium);
         if (fog != null) fog.enableVolumetricFog.Override(p >= GraphicsEnhancer.PresetHigh);
         if (ssao != null) ssao.active = p >= GraphicsEnhancer.PresetMedium && GameSettings.AmbientOcclusion;
@@ -221,6 +244,8 @@ public class HdrpLook : MonoBehaviour
         SyncFog();
         SyncExposure();
         if (bakedChecks < 5 || Time.frameCount % 240 == 0) { bakedChecks++; DropBakedLighting(); }   // the getter makes an array: not every frame
+        // the defaults are a copy: made again when HDRP was not ready yet, and now and then as the light changes
+        if (defaultsAt < 0f || (Time.unscaledTime - defaultsAt > 5f && Mathf.Abs(defaultsEV - TargetExposureEV) > 0.25f)) OwnDefaults();
         GuardAmbient();
     }
 
