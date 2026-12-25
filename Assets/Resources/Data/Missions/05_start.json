@@ -13,12 +13,12 @@
       "titleEn": "Climb on the tractor",
       "titleAr": "اركب الجرار",
       "descEn": "It stands by the field with the plow on. Press [E] at the tractor.",
-      "descAr": "واقف جنب الحقل والمحراث عليه. اضغط [E] عند الجرار"
+      "descAr": "واقف جنب الحقل والمحراث عليه، اضغط [E] عند الجرار"
     },
     {
       "id": "start_plough",
       "type": "start_plough",
-      "target": 80,
+      "target": 70,
       "reward": 150,
       "before": "*",
       "regions": [
@@ -32,7 +32,7 @@
     {
       "id": "start_sow",
       "type": "start_sow",
-      "target": 80,
+      "target": 70,
       "reward": 150,
       "before": "*",
       "regions": [
@@ -41,12 +41,12 @@
       "titleEn": "Sow the dark strip",
       "titleAr": "ازرع الشريط الغامق",
       "descEn": "Stop: the seed drill is hitched for you. Lower it with [V] and drive over the ploughed strip.",
-      "descAr": "وقّف: البذّارة تتركّب لك. نزّلها بـ [V] وسُق فوق الشريط المحروث"
+      "descAr": "وقّف: البذّارة تتركّب لك، نزّلها بـ [V] وسُق فوق الشريط المحروث"
     },
     {
       "id": "start_cut",
       "type": "start_cut",
-      "target": 80,
+      "target": 70,
       "reward": 250,
       "before": "*",
       "regions": [
@@ -55,7 +55,7 @@
       "titleEn": "Bring in the wheat",
       "titleAr": "احصد القمح",
       "descEn": "The gold field is ripe. Stop for the harvester, lower it with [V] and cut row by row.",
-      "descAr": "الحقل الذهبي استوى. وقّف لين تتركّب الحصّادة، نزّلها بـ [V] واحصد صف صف"
+      "descAr": "الحقل الذهبي استوى، وقّف لين تتركّب الحصّادة، نزّلها بـ [V] واحصد صف صف"
     },
     {
       "id": "start_sell",
@@ -69,7 +69,7 @@
       "titleEn": "First money",
       "titleAr": "أول فلوس",
       "descEn": "Unload the tractor on the green bay, load the pickup there and sell 100 kg at the market outside the gate.",
-      "descAr": "فرّغ الجرار على الساحة الخضراء، حمّل الونيت منها وبع ١٠٠ كجم في السوق برّا البوابة"
+      "descAr": "فرّغ الجرار على الساحة الخضراء، حمّل الونيت منها وبع 100 كجم في السوق برّا البوابة"
     },
     {
       "id": "eg_start_tractor",
@@ -83,12 +83,12 @@
       "titleEn": "Climb on the tractor",
       "titleAr": "اركب الجرار",
       "descEn": "It stands by the field with the plow on. Press [E] at the tractor.",
-      "descAr": "واقف جنب الغيط والمحراث راكب عليه. دوس [E] عند الجرار"
+      "descAr": "واقف جنب الغيط والمحراث راكب عليه، دوس [E] عند الجرار"
     },
     {
       "id": "eg_start_plough",
       "type": "start_plough",
-      "target": 80,
+      "target": 70,
       "reward": 150,
       "before": "*",
       "regions": [
@@ -102,7 +102,7 @@
     {
       "id": "eg_start_sow",
       "type": "start_sow",
-      "target": 80,
+      "target": 70,
       "reward": 150,
       "before": "*",
       "regions": [
@@ -111,12 +111,12 @@
       "titleEn": "Sow the dark strip",
       "titleAr": "ازرع الشريط الغامق",
       "descEn": "Stop: the seed drill is hitched for you. Lower it with [V] and drive over the ploughed strip.",
-      "descAr": "اقف: السطّارة هتتركّب لك. نزّلها بـ [V] وامشي على الشريط المحروت"
+      "descAr": "اقف: السطّارة هتتركّب لك، نزّلها بـ [V] وامشي على الشريط المحروت"
     },
     {
       "id": "eg_start_cut",
       "type": "start_cut",
-      "target": 80,
+      "target": 70,
       "reward": 250,
       "before": "*",
       "regions": [
@@ -125,7 +125,7 @@
       "titleEn": "Bring in the wheat",
       "titleAr": "احصد القمح",
       "descEn": "The gold field is ripe. Stop for the harvester, lower it with [V] and cut row by row.",
-      "descAr": "الغيط الدهبي استوى. اقف لحد ما الحصّادة تتركّب، نزّلها بـ [V] واحصد صف صف"
+      "descAr": "الغيط الدهبي استوى، اقف لحد ما الحصّادة تتركّب، نزّلها بـ [V] واحصد صف صف"
     },
     {
       "id": "eg_start_sell",
@@ -139,7 +139,7 @@
       "titleEn": "First money",
       "titleAr": "أول فلوس",
       "descEn": "Unload the tractor on the green bay, load the pickup there and sell 100 kg at the market outside the gate.",
-      "descAr": "فضّي الجرار على ساحة التحميل الخضرا، حمّل العربية من هناك وبيع ١٠٠ كيلو في السوق برّه البوابة"
+      "descAr": "فضّي الجرار على ساحة التحميل الخضرا، حمّل العربية من هناك وبيع 100 كيلو في السوق برّه البوابة"
     }
   ]
 }
