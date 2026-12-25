@@ -506,11 +506,11 @@ static class FarmCoreTests
         T.Check("Prompt: untilled field offers the hoe and shows the field info", prompt.Contains("[E] Hoe the soil") && prompt.Contains("Field 1") && prompt.Contains("140 m2"), prompt);
         ff.HandJob(f0.center);
         int worked = FC.Worked(f0);
-        T.Check("E: hoe works the ~6 x 6 m around you", worked >= 6 && worked <= 12, worked + "");
+        T.Check("E: hoe works the ~6 x 6 m around you", worked * f0.CellArea >= 24f && worked * f0.CellArea <= 48f, worked + "");
         float seedM2 = eco.Seeds("wheat") * FarmFields.BagM2("wheat") + ff.SeedLeft("wheat");
         ff.HandJob(f0.center);
         float used = seedM2 - (eco.Seeds("wheat") * FarmFields.BagM2("wheat") + ff.SeedLeft("wheat"));
-        T.Check("E: plants wheat on the hoed patch (seed by area, from the bags)", FC.Sown(f0) == worked && Math.Abs(used - worked * 4f) < 0.01f && FC.Crop(f0) == "wheat", used + " m2");
+        T.Check("E: plants wheat on the hoed patch (seed by area, from the bags)", FC.Sown(f0) == worked && Math.Abs(used - worked * f0.CellArea) < 0.01f && FC.Crop(f0) == "wheat", used + " m2");
         FC.Wet(f0, 0.1f);
         var well = UnityEngine.Object.FindAnyObjectByType<WellController>();
         if (!well.IsRunning) well.StartWell();
@@ -564,8 +564,8 @@ static class FarmCoreTests
         GameEvents.TractorWorked -= count;
         T.SetProp(tractor, "Speed", 0f);
         int pl = FC.Count(fresh, i => fresh.ground[i] == (byte)Ground.Ploughed);
-        T.Check("Tractor: driving the plough over the field ploughs the strips under it", pl >= fresh.Cells - 2, pl + " of " + fresh.Cells);
-        T.Check("Missions: 'plow a field' counts one unit per 36 m2 (an old plot) and completes", units >= (int)(pl * 4f / 36f) && units <= (int)(pl * 4f / 36f) + 1 && mm.Index > idx, units + " units, mission " + mm.Current?.id);
+        T.Check("Tractor: driving the plough over the field ploughs the strips under it", pl >= fresh.Cells * 0.95f, pl + " of " + fresh.Cells);
+        T.Check("Missions: 'plow a field' counts one unit per 36 m2 (an old plot) and completes", units >= (int)(pl * fresh.CellArea / 36f) && units <= (int)(pl * fresh.CellArea / 36f) + 1 && mm.Index > idx, units + " units, mission " + mm.Current?.id);
         T.Check("Tractor: ploughing stops at walking speed and off the field", FarmTools.TractorWork(tractor, Implement.Plow, fresh.center, 0.2f) == 0 && FarmTools.TractorWork(tractor, Implement.Plow, fresh.center + new Vector3(0, 0, 60f), 3f) == 0);
         // hitch hooks (TractorHitch): only an attached, lowered, unfolded implement paints
         if (tractor.ActiveImplement != Implement.Plow) tractor.Attach(Implement.Plow);

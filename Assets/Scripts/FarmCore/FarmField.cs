@@ -22,6 +22,8 @@ public enum FieldLayer { Growth, N, P, K, Ph, Weeds, Moisture, Salinity, Compact
 public class FarmField
 {
     public const float DefaultCell = 2f;
+    /// <summary>Cells of a real field: half a metre, so the ground changes exactly under the tool; coarser on very large land.</summary>
+    public static float CellFor(float m2) => m2 <= 6000f ? 0.5f : m2 <= 24000f ? 1f : DefaultCell;
     public const int ChunkCells = 16;   // visual / sync chunk edge in cells
 
     public readonly int id;
@@ -60,6 +62,9 @@ public class FarmField
     public int gate;
     /// <summary>A neighbour's field with a field-work job (FieldJobs): its harvest is not yours.</summary>
     public bool IsJob => source == "job";
+    /// <summary>Game hours of water already moved through the gate since the last soil step (Paddies runs finer than the soil).</summary>
+    [NonSerialized] public float gateHours;
+    internal FieldSummary seen; internal int seenVersion = -1; internal float seenAt = -10f;   // FarmSim.Look
 
     /// <summary>Scene object of the field (set by FarmFields; null in pure tests).</summary>
     public FarmFieldObject View;
@@ -241,21 +246,23 @@ public class FarmField
         if (string.IsNullOrEmpty(s)) return false;
         var p = s.Split(';');
         if (p.Length < 8 + layers.Length || p[0] != Magic) return false;
-        if (!int.TryParse(p[1], out int c) || !int.TryParse(p[2], out int r) || c != cols || r != rows) return false;
+        if (!int.TryParse(p[1], out int c) || !int.TryParse(p[2], out int r) || c < 1 || r < 1 || c * r > 4000000) return false;
+        bool same = c == cols && r == rows;   // a save with other cells (2 m before) is spread over the new ones
         var table = p[3].Length > 0 ? p[3].Split(',') : new string[0];
-        int n = Cells;
+        int n = c * r;
         var g = Rle.ReadBytes(p[4], n); var cr = Rle.ReadBytes(p[5], n); var fl = Rle.ReadBytes(p[6], n); var st = Rle.ReadBytes(p[7], n);
         if (g == null || cr == null || fl == null || st == null) return false;
         var ls = new ushort[layers.Length][];
         for (int l = 0; l < layers.Length; l++) { ls[l] = Rle.ReadShorts(p[8 + l], n); if (ls[l] == null) return false; }
         var map = new byte[table.Length + 1];
         for (int k = 0; k < table.Length; k++) map[k + 1] = FcData.CropIndex(table[k]);
-        for (int i = 0; i < n; i++)
+        for (int i = 0; i < Cells; i++)
         {
-            ground[i] = g[i]; flags[i] = fl[i]; stones[i] = st[i];
-            crop[i] = cr[i] < map.Length ? map[cr[i]] : (byte)0;
+            int o = same ? i : Mathf.Min(r - 1, (int)((i / cols + 0.5f) * r / rows)) * c + Mathf.Min(c - 1, (int)((i % cols + 0.5f) * c / cols));
+            ground[i] = g[o]; flags[i] = fl[o]; stones[i] = st[o];
+            crop[i] = cr[o] < map.Length ? map[cr[o]] : (byte)0;
+            for (int l = 0; l < layers.Length; l++) layers[l][i] = ls[l][o];
         }
-        for (int l = 0; l < layers.Length; l++) Array.Copy(ls[l], layers[l], n);
         TouchAll();
         return true;
     }

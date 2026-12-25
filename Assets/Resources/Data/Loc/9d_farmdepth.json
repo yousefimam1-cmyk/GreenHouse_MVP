@@ -300,6 +300,42 @@
   {
    "en": "Rice huller",
    "ar": "مضرب رز صغير"
+  },
+  {
+   "en": "Hired driver takes over",
+   "ar": "السائق يستلم الجرار"
+  },
+  {
+   "en": "Look back at the tool (hold)",
+   "ar": "انظر خلفك للمعدة (اضغط مطولًا)"
+  },
+  {
+   "en": "[J] Hired driver goes on here",
+   "ar": "[J] السائق يكمّل هنا"
+  },
+  {
+   "en": "Hold [X] Look back at the tool",
+   "ar": "اضغط مطولًا [X] لترى المعدة خلفك"
+  },
+  {
+   "en": "Drive to a field first, then the driver takes over",
+   "ar": "قرّب الجرار من حقل أول، وبعدها يستلم السائق"
+  },
+  {
+   "en": "[E] Open the gate: fill the basin",
+   "ar": "[E] افتح البوابة واملأ الحوض"
+  },
+  {
+   "en": "[E] Let the water out",
+   "ar": "[E] صرّف الماء"
+  },
+  {
+   "en": "Loaded",
+   "ar": "انحمّل"
+  },
+  {
+   "en": "Tipped into the silo",
+   "ar": "انصبّ في الصومعة"
   }
  ]
 }

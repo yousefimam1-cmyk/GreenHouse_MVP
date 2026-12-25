@@ -43,6 +43,7 @@ public partial class SladePlaytest
             case "load_save": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("start_the_well", 240f, WellBody()); yield return Step("load_and_save", 1500f, LoadSaveBody()); break;
             case "first_hour": yield return ToMainMenu(false); yield return FirstHour(60f); break;
             case "cars": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("car_park", 1500f, CarParkBody()); break;
+            case "fields": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("field_chain", 2400f, FieldsBody()); break;
             case "vehicles": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Vehicles(false); break;
             case "tour": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return TourAll(); break;
             case "tour_delta": Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm("nile_delta", false); yield return Step("first_day_card", 120f, CardBody()); yield return TourAll(); break;

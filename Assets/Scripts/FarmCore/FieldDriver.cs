@@ -157,6 +157,31 @@ public class FieldDriver : MonoBehaviour
         return null;
     }
 
+    /// <summary>What he would do if you left him the tractor here, or None with the field (null = no field near).</summary>
+    public static FieldTool Offer(Tractor t, out FarmField f)
+    {
+        var ff = FarmFields.Instance;
+        f = ff != null && t != null ? ff.FieldAt(t.HitchPoint, 1f) ?? ff.FieldAt(t.transform.position, 14f) : null;
+        if (f == null) return FieldTool.None;
+        var tool = FarmTools.ToolOf(t.ActiveImplement);
+        int left = 0;
+        if (tool != FieldTool.None) FieldWork.Done(f, tool, FcData.Amendment(f.IsJob ? FieldJobs.ProductOf(f) : tool == FieldTool.Sprayer ? ff.SprayProduct : tool == FieldTool.Spreader ? ff.SpreadProduct : ""), out left);
+        return left > 0 ? tool : BestTool(f);
+    }
+
+    /// <summary>J in the tractor: get out, the hired driver goes on with this field.</summary>
+    public static bool TakeOver(Tractor t)
+    {
+        FarmField f;
+        var tool = Offer(t, out f);
+        if (f == null) { FcText.Say(FcText.R("Drive to a field first, then the driver takes over")); return false; }
+        if (tool == FieldTool.None) { FcText.Say(FcText.R("Nothing to do on this field now")); return false; }
+        t.Exit();
+        string why = Ensure().Hire(f, tool);
+        if (why != null) FcText.Say(FcText.R(why));
+        return why == null;
+    }
+
     /// <summary>Send him home. why = English key for the message, null = quietly.</summary>
     public static void Dismiss(string why)
     {
@@ -414,7 +439,7 @@ public static class FieldPass
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() { blocked = null; lastTime = lineTime = -10f; line = null; strip = null; stripLook = null; raised = works = idle = null; shownLeft = 0f; }
 
-    public static void Worked(Tractor t, WorkContext ctx)
+    public static void Worked(Vehicle t, WorkContext ctx)
     {
         blocked = ctx.cells > 0 ? null : ctx.blocked;
         if (ctx.cells > 0) lastTime = Time.time;
@@ -423,30 +448,42 @@ public static class FieldPass
     /// <summary>"Field 1: plough 63%, 52 m2 left" while the implement is over a field (rebuilt twice a second).</summary>
     public static string Line()
     {
-        var t = Tractor.Instance; var ff = FarmFields.Instance;
-        if (t == null || ff == null || t.ActiveImplement == Implement.None) return null;
+        var ff = FarmFields.Instance;
+        Vector3 at; float width; bool down; FieldTool tool; string name;
+        if (ff == null || !ToolNow(out at, out width, out down, out tool, out name)) return null;
         if (Time.time - lineTime < 0.5f && Time.time >= lineTime) return line;
         lineTime = Time.time;
-        var f = ff.FieldAt(t.HitchPoint, 2f);
+        var f = ff.FieldAt(at, 2f);
         if (f == null) return line = null;
-        var tool = FarmTools.ToolOf(t.ActiveImplement);
         var product = FcData.Amendment(f.IsJob ? FieldJobs.ProductOf(f) : tool == FieldTool.Sprayer ? ff.SprayProduct : tool == FieldTool.Spreader ? ff.SpreadProduct : "");
         int left;
         float done = FieldWork.Done(f, tool, product, out left);
         shownLeft = left * f.CellArea;
-        string s = FarmFields.FieldName(f) + ": " + Tractor.ImplementName(t.ActiveImplement) + " " + FcText.Pct(done);
+        string s = FarmFields.FieldName(f) + ": " + name + " " + FcText.Pct(done);
         if (left == 0) s += " · " + FcText.R("Nothing left for this machine here");
-        else if (!t.InWorkPose) s += " · " + FcText.R("Implement is raised - lower it");
+        else if (!down) s += " · " + FcText.R("Implement is raised - lower it");
         else if (blocked != null) s += " · " + FcText.R(blocked);
         else s += " · " + FcText.R("left") + " " + FcText.Area(shownLeft);
         return line = s;
     }
 
+    /// <summary>The tool behind (or in front of) what you drive.</summary>
+    private static bool ToolNow(out Vector3 at, out float width, out bool down, out FieldTool tool, out string name)
+    {
+        at = Vector3.zero; width = 0f; down = false; tool = FieldTool.None; name = "";
+        if (Vehicle.Current is CombineVehicle c) { at = c.CutPoint; width = CombineVehicle.Width; down = c.HeaderDown; tool = FieldTool.Harvester; name = FcText.R("Harvester"); return true; }
+        var t = Vehicle.Current as Tractor;
+        if (t == null || t.ActiveImplement == Implement.None) return false;
+        at = t.HitchPoint; width = t.ImplementFolded ? 0f : Tractor.ImplementWidth(t.ActiveImplement); down = t.InWorkPose; tool = FarmTools.ToolOf(t.ActiveImplement); name = Tractor.ImplementName(t.ActiveImplement);
+        return true;
+    }
+
     /// <summary>Every frame: the strip under the implement (only while the player drives near a field).</summary>
     public static void Show()
     {
-        var t = Vehicle.Current as Tractor; var ff = FarmFields.Instance;
-        bool on = t != null && ff != null && t.ActiveImplement != Implement.None && !t.ImplementFolded && ff.FieldAt(t.HitchPoint, 6f) != null;
+        var ff = FarmFields.Instance;
+        Vector3 p; float w; bool down; FieldTool tool; string name;
+        bool on = ToolNow(out p, out w, out down, out tool, out name) && ff != null && w > 0.1f && ff.FieldAt(p, 6f) != null;
         if (strip == null)
         {
             if (!on) return;
@@ -458,10 +495,8 @@ public static class FieldPass
         }
         if (strip.gameObject.activeSelf != on) strip.gameObject.SetActive(on);
         if (!on) return;
-        float w = Tractor.ImplementWidth(t.ActiveImplement);
-        Vector3 p = t.HitchPoint;
-        strip.SetPositionAndRotation(new Vector3(p.x, Build.GroundY(p) + 0.09f, p.z), Quaternion.Euler(0f, t.Yaw, 0f));
+        strip.SetPositionAndRotation(new Vector3(p.x, Build.GroundY(p) + 0.09f, p.z), Quaternion.Euler(0f, Vehicle.Current.Yaw, 0f));
         strip.localScale = new Vector3(w, 0.02f, 0.12f);
-        if (stripLook != null) stripLook.sharedMaterial = !t.InWorkPose ? raised : Time.time - lastTime < 0.6f ? works : idle;
+        if (stripLook != null) stripLook.sharedMaterial = !down ? raised : Time.time - lastTime < 0.6f ? works : idle;
     }
 }

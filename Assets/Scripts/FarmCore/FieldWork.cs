@@ -38,13 +38,13 @@ public class WorkContext
     /// <summary>Direction of the stroke before this one (world, zero = none): in a bend the outer wedge between both strips is worked too.</summary>
     public Vector3 prevDir;
     /// <summary>Swath / straw cells left on scanField (counted once per stroke, not once per cell).</summary>
-    internal int swathCells = -1; internal FarmField scanField;
+    internal int swathCells = -1, sownCells = -1; internal FarmField scanField;
 
     /// <summary>Empty the results so the same object serves the next stroke (a tractor pass makes no garbage).</summary>
     public void Clear()
     {
         cells = 0; blocked = null; harvested.Clear(); sown.Clear(); baledKg = feed = 0f; firstCropPlanted = null; pestCured = false;
-        prevDir = Vector3.zero; swathCells = -1; scanField = null; capacityKg = float.MaxValue; maxCells = int.MaxValue; waterMm = 8f;
+        prevDir = Vector3.zero; swathCells = sownCells = -1; scanField = null; capacityKg = float.MaxValue; maxCells = int.MaxValue; waterMm = 8f;
     }
 
     public float HarvestedKg { get { float t = 0f; foreach (var v in harvested.Values) t += v; return t; } }
@@ -351,8 +351,8 @@ public static class FieldWork
     {
         if (string.IsNullOrEmpty(f.pest) || f.ground[i] != (byte)Ground.Sown) return false;
         if (ctx.takeProduct != null && !ctx.takeProduct(a.id, f.CellArea)) { ctx.blocked = "The machine is empty - buy more at the Farm Shop"; return false; }
-        int sown = 0;
-        for (int k = 0; k < f.Cells; k++) if (f.ground[k] == (byte)Ground.Sown) sown++;
+        if (ctx.sownCells < 0) { ctx.sownCells = 0; for (int k = 0; k < f.Cells; k++) if (f.ground[k] == (byte)Ground.Sown) ctx.sownCells++; }
+        int sown = ctx.sownCells;
         f.pestSprayedCells++;
         if (f.pestSprayedCells >= Mathf.Max(1, (sown + 1) / 2)) ctx.pestCured = true;
         return true;

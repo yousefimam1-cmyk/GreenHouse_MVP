@@ -54,6 +54,31 @@ public static class Paddies
         return true;
     }
 
+    /// <summary>How far down the field water stands (0..1), counted from the gate.</summary>
+    public static float Reach(FarmField f)
+    {
+        int last = 0;
+        for (int z = 0; z < f.rows; z++) if (f.Get(FieldLayer.Moisture, z * f.cols + f.cols / 2) > 1.02f) last = z + 1;
+        return last / (float)f.rows;
+    }
+
+    private static float live;
+
+    /// <summary>While a gate is open the water moves twice a second, so you can watch it run.</summary>
+    public static void Live(FarmFields ff, float hours)
+    {
+        live += hours;
+        if (live < 0.02f) return;
+        float h = live; live = 0f;
+        for (int i = 0; i < ff.Fields.Count; i++)
+        {
+            var f = ff.Fields[i];
+            if (!f.basin || f.gate == 0) continue;
+            Step(f, h, FarmEnv.Now());
+            f.gateHours += h;
+        }
+    }
+
     /// <summary>One simulation step before the soil's own (evaporation, seepage and draining are in FarmSim).</summary>
     public static void Step(FarmField f, float hours, FarmEnv env)
     {
@@ -71,8 +96,19 @@ public static class Paddies
         float add = Mathf.Min(FillMmPerHour * hours / cap, full - mean);
         if (add > 0f)
         {
-            // water runs level: low cells fill first
-            for (int i = 0; i < f.Cells; i++) { float m = f.Get(FieldLayer.Moisture, i); f.Set(FieldLayer.Moisture, i, Mathf.Min(full + 0.02f, m + add + (mean - m) * 0.5f)); }
+            // it comes in at the gate and runs down the furrows: near cells are full before the far ones get any
+            float mass = add * f.Cells;
+            int row = 0;
+            while (mass > 0.0001f && row < f.rows)
+            {
+                float need = 0f;
+                for (int x = 0; x < f.cols; x++) need += Mathf.Max(0f, full - f.Get(FieldLayer.Moisture, row * f.cols + x));
+                float share = need > 0f ? Mathf.Min(1f, mass / need) : 0f;
+                if (share > 0f)
+                    for (int x = 0; x < f.cols; x++) { int k = row * f.cols + x; float m = f.Get(FieldLayer.Moisture, k); if (m < full) f.Set(FieldLayer.Moisture, k, m + (full - m) * share); }
+                mass -= need * share;
+                row++;
+            }
             float m3 = add * cap * f.Area / 1000f;
             f.cycleWaterM3 += m3;
             if (IrrigationSystem.Instance != null) IrrigationSystem.Instance.BookExtraWater(m3);

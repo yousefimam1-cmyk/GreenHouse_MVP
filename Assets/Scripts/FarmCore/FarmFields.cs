@@ -143,7 +143,7 @@ public class FarmFields : MonoBehaviour
     {
         var old = Find(id);
         if (old != null) RemoveField(old, false);
-        var f = new FarmField(id, name, center, rot.eulerAngles.y, width, depth) { source = source };
+        var f = new FarmField(id, name, center, rot.eulerAngles.y, width, depth, FarmField.CellFor(width * depth)) { source = source };
         if (!f.DecodeCells(SaveData.GetString(P + "f." + id, ""))) f.ResetSoil(FcData.CurrentRegion);
         else f.DecodeMeta(SaveData.GetString(P + "m." + id, ""));
         f.SaveDirty = false;
@@ -199,10 +199,11 @@ public class FarmFields : MonoBehaviour
             float dh = Time.deltaTime / spd * 24f;
             hourAccum += dh;
             if (hourAccum >= StepHours) { float h = hourAccum; hourAccum = 0f; Simulate(h); hoursToday += h; }
+            Paddies.Live(this, dh);
             flushTimer -= Time.deltaTime;
             if (flushTimer <= 0f) { flushTimer = 0.5f; FlushHarvests(false); }
             AutoUnload();
-            FieldBales.Tick(); FieldJobs.Tick(this); FieldLeases.Tick(this);
+            FieldBales.Tick(); GrainSilo.Ensure(); FieldJobs.Tick(this); FieldLeases.Tick(this);
         }
         saveTimer -= Time.deltaTime;
         if (saveTimer <= 0f) { saveTimer = 10f; SaveDirty(); }
@@ -215,7 +216,7 @@ public class FarmFields : MonoBehaviour
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var env = FarmEnv.Now();
         if (IrrigationSystem.Instance != null) IrrigationSystem.Instance.Step(hours, env);
-        foreach (var f in Fields) { Paddies.Step(f, hours, env); if (!f.IsJob) FarmSim.Step(f, hours, env, FieldPests.GrowthMultiplier(f)); }   // a job waits as you found it
+        foreach (var f in Fields) { Paddies.Step(f, Mathf.Max(0f, hours - f.gateHours), env); f.gateHours = 0f; if (!f.IsJob) FarmSim.Step(f, hours, env, FieldPests.GrowthMultiplier(f)); }   // a job waits as you found it
         SimHours += hours;
         sw.Stop();
         LastStepMs = (float)sw.Elapsed.TotalMilliseconds;
@@ -481,7 +482,7 @@ public class FarmFields : MonoBehaviour
         if (t == null || bay == null) return;
         Vector3 d = t.transform.position - bay.transform.position; d.y = 0f;
         if (d.magnitude < bay.radius + 6f) { UnloadTank(); return; }
-        GrainFlow.ToTruck(this, t, Time.deltaTime);   // or over the side into the truck parked at the field
+        GrainFlow.Pour(this, t, Time.deltaTime);   // or over the side into the truck parked at the field
     }
 
     // ------------------------------------------------------------------ hand work (E on a field, field hands)

@@ -16,8 +16,7 @@ public class CombineVehicle : CatalogueVehicle
     private Part feeder, reel, reelArms, auger, knife, chopper, screen, pipe, fill;
     private SpringValue header, run, pipeOut;
     private float turnReel, turnFast;
-    private Vector3 last; private bool cutting;
-    private float blockedAt = -10f;
+    private bool cutting; private float cutAt = -10f;
 
     protected override float WorkSpeedLimit => HeaderDown && run.x > 0.3f ? WorkSpeed : 0f;
     protected override float DraftForce => cutting ? 6000f : 0f;
@@ -51,7 +50,7 @@ public class CombineVehicle : CatalogueVehicle
     public void ToggleHeader()
     {
         HeaderDown = !HeaderDown;
-        cutting = false; last = CutPoint;
+        cutting = false; FarmTools.ResetPass(this);
         Alert(Loc.T(HeaderDown ? "Header down - drive slowly through ripe crop" : "Header up"));
     }
 
@@ -64,15 +63,9 @@ public class CombineVehicle : CatalogueVehicle
     private void Cut()
     {
         cutting = false;
-        var ff = FarmFields.Instance;
-        Vector3 at = CutPoint, step = at - last; step.y = 0f;
-        if (ff == null || !HeaderDown || !Drive.EngineOn || Speed < 0.4f) { last = at; return; }
-        if (step.magnitude < 0.25f) return;
-        Vector3 from = last; last = at;
-        if (step.magnitude > 8f || (ff.FieldAt(at, Width) == null && ff.FieldAt(from, Width) == null)) return;
-        var c = ff.Work(FieldTool.Harvester, from, at, Width, false, true);
-        cutting = c.cells > 0; CellsCut += c.cells;
-        if (c.blocked != null && c.cells == 0 && Time.time - blockedAt > 4f) { blockedAt = Time.time; FcText.Say(FcText.R(c.blocked)); }
+        int n = FarmTools.Stroke(this, FieldTool.Harvester, CutPoint, Width, Speed, HeaderDown && Drive.EngineOn);
+        cutting = n > 0 || Time.time - cutAt < 0.4f; CellsCut += n;
+        if (n > 0) cutAt = Time.time;
     }
 
     protected override void Update()
@@ -82,8 +75,8 @@ public class CombineVehicle : CatalogueVehicle
         if (Look == null || dt <= 0f || (Sleeping && run.x < 0.001f && Mathf.Abs(header.x - 1f) < 0.001f)) return;
         if (!IsDriving && HeaderDown) HeaderDown = false;
         header.Step(HeaderDown ? 0f : 1f, 3f, 1f, dt);
-        var truck = FarmTruck.Instance; var field = FarmFields.Instance;
-        bool unload = IsDriving && !HeaderDown && Mathf.Abs(Speed) < 1.2f && field != null && field.Tank.kg > 0.5f && truck != null && (truck.transform.position - transform.position).sqrMagnitude < 144f;
+        var field = FarmFields.Instance;
+        bool unload = IsDriving && !HeaderDown && Mathf.Abs(Speed) < 1.2f && field != null && field.Tank.kg > 0.5f && GrainFlow.Carrier(this) != null;
         pipeOut.Step(unload ? 1f : 0f, 1.8f, 1f, dt);
         run.Step(HeaderDown && Drive.EngineOn ? 1f : 0f, 2.2f, 1f, dt);
         turnReel = Mathf.Repeat(turnReel + (90f * run.x + Mathf.Max(0f, Speed) * 60f * run.x) * dt, 360f);

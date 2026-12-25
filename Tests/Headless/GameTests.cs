@@ -30,6 +30,7 @@ static class T
     }
     public static void Set(object o, string field, object v) => Field(o, field).SetValue(o, v);
     public static object Get(object o, string field) => Field(o, field).GetValue(o);
+    public static void SetProp(Type t, string prop, object v, bool isStatic) => t.GetProperty(prop, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).SetValue(null, v);
     public static void SetProp(object o, string prop, object v)
     {
         for (var t = o.GetType(); t != null; t = t.BaseType)
@@ -848,7 +849,7 @@ static class Program
         T.Check("No errors during boot", FakeEngine.Errors.Count == 0, string.Join(" | ", FakeEngine.Errors.Take(3)));
         T.Check("All systems created", EconomyManager.Instance && MissionManager.Instance && MarketManager.Instance && WorldClock.Instance && FarmFields.Instance && ScenarioManager.Instance && ShopUI.Instance && VehicleSpawner.Instance);
         T.Check("Truck and tractor spawned", FarmTruck.Instance != null && Tractor.Instance != null);
-        T.Check("2 FarmCore fields (10 x 14 m of 2 m cells) where the 6 old plots were", FarmFields.Instance.Fields.Count == 2 && FarmFields.Instance.Fields.All(f => f.Cells == 35));
+        T.Check("2 FarmCore fields (10 x 14 m of half-metre cells) where the 6 old plots were", FarmFields.Instance.Fields.Count == 2 && FarmFields.Instance.Fields.All(f => f.Cells == 560));
         T.Check("Loading bay and market", DeliveryZone.LoadingBay != null && DeliveryZone.Market != null);
         T.Check("Market is ~120 m away", Vector3.Distance(DeliveryZone.LoadingBay.transform.position, DeliveryZone.Market.transform.position) > 60f);
         T.Check("2 shop stalls + crate + pen", UnityEngine.Object.FindObjectsByType<ShopStall>(FindObjectsSortMode.None).Length == 2 && AnimalPen.Instance != null);

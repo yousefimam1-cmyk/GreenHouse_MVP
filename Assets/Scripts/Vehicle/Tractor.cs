@@ -102,6 +102,7 @@ public partial class Tractor : Vehicle
     {
         HitchInput();   // Q / hold Y attach-detach, V / tap Y lower-raise, hold V fold (TractorHitch.cs)
         Work();
+        if (GameInput.Pressed(GameAction.HireDriver)) { FieldDriver.TakeOver(this); return; }
         if (Working) RaiseWorking();
     }
 

@@ -1,0 +1,102 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// The farm's silo with its tipping pad beside the loading bay: stop on the pad with a load and it is tipped into the farm store
+/// in a few seconds, kg by kg (nothing appears, nothing is lost). The heap in the pit grows and runs away while it lasts.
+/// </summary>
+public class GrainSilo : MonoBehaviour
+{
+    public static GrainSilo Instance { get; private set; }
+    public const float Radius = 4.2f, TipSeconds = 8f;
+
+    private Transform heap;
+    private float stood, tipped, heapSize;
+    private Vehicle load;
+    private readonly List<string> goods = new List<string>();
+    public bool Tipping { get; private set; }
+
+    public static void Ensure()
+    {
+        if (Instance != null || DeliveryZone.LoadingBay == null) return;
+        var bay = DeliveryZone.LoadingBay.transform;
+        var go = new GameObject("Grain silo");
+        go.transform.SetPositionAndRotation(Build.OnGround(bay.position - bay.right * (DeliveryZone.LoadingBay.radius + 7f)), bay.rotation);
+        Instance = go.AddComponent<GrainSilo>();
+        Instance.Make();
+    }
+
+    private void OnDestroy() { if (Instance == this) Instance = null; }
+
+    private void Make()
+    {
+        var t = transform;
+        var steel = Build.Mat(new Color(0.72f, 0.74f, 0.75f), 0.55f, 0.7f); var rib = Build.Mat(new Color(0.58f, 0.6f, 0.62f), 0.5f, 0.7f); var concrete = Build.Mat(new Color(0.6f, 0.58f, 0.54f), 0.1f); var dark = Build.Mat(new Color(0.12f, 0.12f, 0.12f), 0.3f, 0.5f);
+        Loose(Build.Part(PrimitiveType.Cube, t, new Vector3(0f, 0.03f, 0f), new Vector3(5f, 0.06f, 6.5f), concrete, "Pad"));
+        Loose(Build.Part(PrimitiveType.Cube, t, new Vector3(0f, 0.065f, -2.2f), new Vector3(2.6f, 0.02f, 1.2f), dark, "Pit grate"));
+        for (int k = 0; k < 2; k++)
+        {
+            Vector3 at = new Vector3(-4.6f, 0f, -1.7f + k * 3.4f);
+            Build.Part(PrimitiveType.Cylinder, t, at + Vector3.up * 2.4f, new Vector3(2.9f, 2.4f, 2.9f), steel, "Silo");
+            for (int r = 0; r < 6; r++) Loose(Build.Part(PrimitiveType.Cylinder, t, at + Vector3.up * (0.4f + r * 0.8f), new Vector3(2.96f, 0.03f, 2.96f), rib, "Ring"));
+            for (int r = 0; r < 4; r++) Loose(Build.Part(PrimitiveType.Cylinder, t, at + Vector3.up * (4.88f + r * 0.18f), new Vector3(2.9f - r * 0.7f, 0.1f, 2.9f - r * 0.7f), steel, "Roof"));
+        }
+        Loose(Build.Part(PrimitiveType.Cylinder, t, new Vector3(-2.3f, 2.9f, -1.95f), new Vector3(0.22f, 3.3f, 0.22f), rib, "Elevator", new Vector3(0f, 0f, 38f)));
+        heap = new GameObject("Heap").transform; heap.SetParent(t, false); heap.localPosition = new Vector3(0f, 0.05f, -2.2f);
+        var grain = Build.Mat(new Color(0.83f, 0.68f, 0.36f), 0.05f);
+        for (int k = 0; k < 5; k++) Loose(Build.Part(PrimitiveType.Cylinder, heap, new Vector3(0f, 0.06f + k * 0.12f, 0f), new Vector3(2.4f - k * 0.48f, 0.06f, 1.6f - k * 0.32f), grain, "Grain"));
+        heap.gameObject.SetActive(false);
+        foreach (var r in GetComponentsInChildren<Renderer>(true)) r.gameObject.layer = 7;
+        MinimapIcon.Add(gameObject, MinimapIconKind.Custom, new Color(0.85f, 0.7f, 0.35f), "", 14f);
+    }
+
+    private static void Loose(GameObject g) { var c = g.GetComponent<Collider>(); if (c != null) Destroy(c); }
+
+    private void Update() => Tick(Time.deltaTime);
+
+    public void Tick(float dt)
+    {
+        var v = Vehicle.Current;
+        bool here = v != null && v.Cargo.Count > 0 && Mathf.Abs(v.Speed) < 0.6f && Flat(v.transform.position) < Radius && !NetSession.IsClient;
+        if (!here && v != null && v.Trailer != null) here = v.Cargo.Count > 0 && Mathf.Abs(v.Speed) < 0.6f && Flat(v.Trailer.transform.position) < Radius && !NetSession.IsClient;
+        stood = here ? stood + dt : 0f;
+        if (here && stood > 1f) Tip(v, dt);
+        else if (tipped > 0f) End();
+        Tipping = here && stood > 1f && tipped > 0f;
+        float want = Tipping ? 1f : 0f;
+        if (heapSize == want && want == 0f) return;
+        heapSize = Mathf.MoveTowards(heapSize, want, dt * (want > 0f ? 0.8f : 0.35f));
+        heap.gameObject.SetActive(heapSize > 0.02f);
+        heap.localScale = new Vector3(heapSize, heapSize, heapSize);
+    }
+
+    private float Flat(Vector3 p) { Vector3 d = p - transform.position; d.y = 0f; return d.magnitude; }
+
+    private void Tip(Vehicle v, float dt)
+    {
+        var eco = EconomyManager.Instance;
+        if (eco == null) return;
+        load = v;
+        float kg = Mathf.Max(20f, v.CargoCapacity / TipSeconds) * dt;
+        goods.Clear();
+        foreach (var k in v.Cargo.Keys) goods.Add(k);
+        for (int i = 0; i < goods.Count && kg > 0f; i++)
+        {
+            float have = v.Cargo[goods[i]], take = Mathf.Min(have, kg);
+            if (have - take < 0.001f) { take = have; v.Cargo.Remove(goods[i]); } else v.Cargo[goods[i]] = have - take;
+            eco.AddGood(goods[i], take);
+            kg -= take; tipped += take;
+        }
+        if (v.Cargo.Count == 0) End();
+    }
+
+    private void End()
+    {
+        float kg = tipped; tipped = 0f;
+        if (load != null) load.SaveCargo();
+        load = null;
+        if (kg < 0.5f) return;
+        GameEvents.RaiseCustom("siloTip", kg);
+        FcText.Say(FcText.R("Tipped into the silo") + ": " + kg.ToString("F0") + " " + FcText.R("kg"));
+    }
+}

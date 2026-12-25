@@ -21,7 +21,7 @@ public static class FarmTools
     private static readonly Dictionary<int, Vector3> lastDir = new Dictionary<int, Vector3>();
     private static readonly WorkContext pass = new WorkContext();   // one stroke after another, no garbage
     /// <summary>The implement also takes cells it covers by a little more than a third: small steering errors leave no gaps.</summary>
-    public const float EdgeAssist = 0.25f;
+    public const float EdgeAssist = 0.15f;
     private static readonly Dictionary<int, Vector3> lastHitch = new Dictionary<int, Vector3>();
     private static readonly HashSet<int> visualsBuilt = new HashSet<int>();
     private static float lastBlockedAlert = -10f;
@@ -65,10 +65,17 @@ public static class FarmTools
     /// <summary>One frame of a tractor pass: paint the strip the hitch moved over since the last frame. Returns cells changed.</summary>
     public static int TractorWork(Tractor t, Implement imp, Vector3 hitch, float speed)
     {
+        if (t == null) return 0;
+        return Stroke(t, ToolOf(imp), hitch, imp == Implement.None ? 0f : imp == t.ActiveImplement ? t.WorkingWidth : Width(imp), speed, imp != Implement.None && Lowered(t));   // hitch: 0 when folded
+    }
+
+    /// <summary>The same for any machine (the combine's header): what lies under the tool between its last point and this one.</summary>
+    public static int Stroke(Vehicle t, FieldTool tool, Vector3 hitch, float width, float speed, bool down)
+    {
         var ff = FarmFields.Instance;
         if (t == null || ff == null) return 0;
         int key = t.GetInstanceID();
-        if (imp == Implement.None || Mathf.Abs(speed) < 0.5f || !Lowered(t))
+        if (!down || Mathf.Abs(speed) < 0.4f)
         {
             lastHitch.Remove(key); lastDir.Remove(key);
             return 0;
@@ -82,12 +89,11 @@ public static class FarmTools
         Vector3 before;
         if (!lastDir.TryGetValue(key, out before)) before = Vector3.zero;
         lastDir[key] = step;
-        float width = imp == t.ActiveImplement ? t.WorkingWidth : Width(imp);   // hitch: 0 when folded
         if (width <= 0f) return 0;
         if (ff.FieldAt(hitch, width) == null && ff.FieldAt(last, width) == null) return 0;
-        ff.Prepare(pass, ToolOf(imp), false);
+        ff.Prepare(pass, tool, false);
         pass.prevDir = before;
-        var ctx = ff.Work(ToolOf(imp), last, hitch, width + EdgeAssist * 2f, false, true, pass);
+        var ctx = ff.Work(tool, last, hitch, width + EdgeAssist * 2f, false, true, pass);
         FieldPass.Worked(t, ctx);
         CellsWorked += ctx.cells;
         LastBlocked = ctx.blocked;
@@ -100,7 +106,7 @@ public static class FarmTools
     }
 
     /// <summary>Forget the tractor's last hitch point (implement switched, vehicle reset).</summary>
-    public static void ResetPass(Tractor t) { if (t == null) return; lastHitch.Remove(t.GetInstanceID()); lastDir.Remove(t.GetInstanceID()); }
+    public static void ResetPass(Vehicle t) { if (t == null) return; lastHitch.Remove(t.GetInstanceID()); lastDir.Remove(t.GetInstanceID()); }
 
     /// <summary>Is the tractor's hitch over a field?</summary>
     public static bool OverField(Vector3 hitch) => FarmFields.Instance != null && FarmFields.Instance.OnField(hitch);

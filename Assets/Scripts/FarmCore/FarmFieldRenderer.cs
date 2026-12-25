@@ -70,7 +70,8 @@ public class FarmFieldRenderer : MonoBehaviour
         foreach (var l in ch.lists.Values) l.Clear();
         int before = ch.count; ch.count = 0;
         int cx0 = (c % f.chunksX) * FarmField.ChunkCells, cz0 = (c / f.chunksX) * FarmField.ChunkCells;
-        int n = PlantsPerEdge;
+        int n = f.cellSize > 1.5f ? PlantsPerEdge : 1;   // small cells: one plant, on some of them
+        bool small = f.cellSize < 0.75f, thin = GraphicsEnhancer.Preset < 2;
         var rot = f.Rotation;
         float step = f.cellSize / n;
         float minX = float.MaxValue, minY = float.MaxValue, minZ = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue, maxZ = float.MinValue;
@@ -81,6 +82,7 @@ public class FarmFieldRenderer : MonoBehaviour
                 Vector3 cc = f.CellCenter(i);
                 minX = Mathf.Min(minX, cc.x); minY = Mathf.Min(minY, cc.y); minZ = Mathf.Min(minZ, cc.z);
                 maxX = Mathf.Max(maxX, cc.x); maxY = Mathf.Max(maxY, cc.y); maxZ = Mathf.Max(maxZ, cc.z);
+                if (small && (thin ? (cx & 1) + (cz & 1) != 0 : ((cx + cz) & 1) != 0)) continue;
                 if (f.ground[i] != (byte)Ground.Sown || f.crop[i] == 0 || f.Has(i, CellFlags.Withered)) continue;
                 float g = Mathf.Min(1f, f.Get(FieldLayer.Growth, i));
                 int stage = CropVisuals.StageIndex(g);

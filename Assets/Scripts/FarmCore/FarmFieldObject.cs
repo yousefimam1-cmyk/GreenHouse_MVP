@@ -30,7 +30,7 @@ public class FarmFieldObject : Interactable
         PixelsPerCell = Mathf.Max(1, Mathf.Min(4, 2048 / Mathf.Max(f.cols, f.rows)));
         texW = f.cols * PixelsPerCell; texH = f.rows * PixelsPerCell;
         pixels = new Color32[texW * texH];
-        GroundTexture = new Texture2D(texW, texH, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = f.name + " ground" };
+        GroundTexture = new Texture2D(texW, texH, TextureFormat.RGBA32, true) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = f.name + " ground" };
         var go = new GameObject("Ground");
         go.transform.SetParent(transform, false);
         go.transform.localPosition = new Vector3(0f, 0.04f, 0f);
@@ -104,7 +104,7 @@ public class FarmFieldObject : Interactable
         if (!Field.basin && basinRoot == null) return;
         basinTimer -= Time.deltaTime;
         if (basinTimer > 0f) return;
-        basinTimer = 0.5f;
+        basinTimer = Field.gate != 0 ? 0.1f : 0.5f;
         if (basinRoot == null)
         {
             basinRoot = new GameObject("Basin").transform;
@@ -113,15 +113,21 @@ public class FarmFieldObject : Interactable
             float w = Field.width * 0.5f + 0.25f, d = Field.depth * 0.5f + 0.25f;
             Bank(new Vector3(-w, 0.12f, 0f), new Vector3(0.45f, 0.3f, Field.depth + 0.9f), earth); Bank(new Vector3(w, 0.12f, 0f), new Vector3(0.45f, 0.3f, Field.depth + 0.9f), earth);
             Bank(new Vector3(0f, 0.12f, -d), new Vector3(Field.width + 0.9f, 0.3f, 0.45f), earth); Bank(new Vector3(0f, 0.12f, d), new Vector3(Field.width + 0.9f, 0.3f, 0.45f), earth);
-            var go = Build.Part(PrimitiveType.Cube, basinRoot, Vector3.zero, new Vector3(Field.width, 0.01f, Field.depth), Build.Mat(new Color(0.2f, 0.3f, 0.3f), 0.92f), "Water");
+            var look = WaterLook.PuddleMaterial();
+            if (look != null) { look = new Material(look) { name = "Basin water" }; look.SetFloat("_Ripple", 0.3f); Rp.SetColor(look, new Color(0.27f, 0.25f, 0.18f, 0.55f)); }
+            var go = Build.Part(PrimitiveType.Quad, basinRoot, Vector3.zero, Vector3.one, look != null ? look : Build.Mat(new Color(0.2f, 0.3f, 0.3f), 0.92f), "Water", new Vector3(90f, 0f, 0f));
             NoCollider(go);
             water = go.transform;
+            FieldGate.Create(Field, basinRoot);
         }
         if (basinRoot.gameObject.activeSelf != Field.basin) basinRoot.gameObject.SetActive(Field.basin);
-        float cm = Paddies.DepthCm(Field);
-        bool wet = Field.basin && cm > 0.4f;
+        // the water comes in at the gate and spreads: the sheet reaches as far as the wet front
+        float cm = Paddies.DepthCm(Field), reach = Field.basin ? Paddies.Reach(Field) : 0f;
+        bool wet = reach > 0.02f;
         if (water.gameObject.activeSelf != wet) water.gameObject.SetActive(wet);
-        if (wet) water.localPosition = new Vector3(0f, 0.05f + cm * 0.01f, 0f);
+        if (!wet) return;
+        water.localPosition = new Vector3(0f, 0.055f + cm * 0.01f, -Field.depth * 0.5f * (1f - reach));
+        water.localScale = new Vector3(Field.width, Field.depth * reach, 1f);
     }
 
     // low banks the tractor simply drives over: no collider
@@ -144,7 +150,7 @@ public class FarmFieldObject : Interactable
             any = true;
         }
         shownVersion = f.Version;
-        if (any && GroundTexture != null) { GroundTexture.SetPixels32(pixels); GroundTexture.Apply(false, false); TextureUploads++; }
+        if (any && GroundTexture != null) { GroundTexture.SetPixels32(pixels); GroundTexture.Apply(true, false); TextureUploads++; }
     }
 
     private static readonly Color32 untilled = new Color32(150, 128, 92, 255), cultivated = new Color32(128, 98, 68, 255), ploughed = new Color32(110, 82, 56, 255),
@@ -180,15 +186,16 @@ public class FarmFieldObject : Interactable
         float weeds = f.Get(FieldLayer.Weeds, i);
         int stones = f.stones[i];
         bool sw = f.Has(i, CellFlags.Swath);
+        if (f.cellSize < 1f) weeds *= 0.6f;   // small cells: tufts, not a carpet
         for (int y = 0; y < n; y++)
             for (int x = 0; x < n; x++)
             {
                 Color32 c = baseC;
-                if (rows && (x % 2 == 1)) c = Lerp(c, new Color32(0, 0, 0, 255), g == Ground.Cultivated ? 0.08f : 0.16f);   // furrows along the rows
+                if (rows && (f.cellSize < 1f ? x < n / 2 : x % 2 == 1)) c = Lerp(c, new Color32(0, 0, 0, 255), g == Ground.Cultivated ? 0.08f : 0.16f);   // furrows along the rows
                 float h = f.Hash01(i * 16 + y * n + x, 5);
                 if (weeds > 0.15f && h < weeds * 0.5f) c = Lerp(c, weed, 0.75f);
                 if (stones > 0 && h > 1f - 0.08f * stones) c = stone;
-                if (sw && x == n / 2) c = swath;
+                if (sw && (f.cellSize < 1f ? i % f.cols % 4 == 1 : x == n / 2)) c = swath;
                 pixels[(py0 + y) * texW + px0 + x] = c;
             }
     }
@@ -200,7 +207,7 @@ public class FarmFieldObject : Interactable
     {
         if (icon == null || Field == null) return;
         var ff = FarmFields.Instance;
-        var s = FarmSim.Summarize(Field);
+        var s = FarmSim.Look(Field);
         var layer = ff != null ? ff.MapLayer : FieldMapLayer.Crop;
         icon.color = LayerColor(s, layer);
         icon.letter = FarmCoreFields.Number(Field, Field.id).ToString();   // field number on the map (FS); colour = layer
@@ -267,7 +274,7 @@ public class FarmFieldObject : Interactable
             case FarmFields.HandAction.Treat: var cure = FieldPests.OwnedCure(f); return FcText.R("[E] Treat") + " " + CropsData.Name(CropsData.Pest(f.pest)) + ": " + CropsData.Name(cure);
             case FarmFields.HandAction.Water: return FcText.R("[E] Water");
         }
-        var s = FarmSim.Summarize(f);
+        var s = FarmSim.Look(f);
         if (s.Planted) return FcText.CropName(s.mainCrop) + " " + Mathf.FloorToInt(s.growth * 100f) + "% - " + FcText.R(IdleHint(s));
         return ff.HasAnySeed() ? FcText.R("Plow the field with the tractor") : FcText.R("No seeds - buy them at a Farm Shop");
     }
@@ -301,7 +308,7 @@ public static class FieldOverlay
     public static string Line(FarmField f, Vector3 at)
     {
         var ff = FarmFields.Instance;
-        var s = FarmSim.Summarize(f, GameSettings.PlowingRequired);
+        var s = FarmSim.Look(f);
         int i = f.CellAt(at);
         var sb = new StringBuilder();
         sb.Append(FarmFields.FieldName(f)).Append(" · ").Append(FcText.Area(f.Area));
@@ -310,7 +317,7 @@ public static class FieldOverlay
             sb.Append(" · ").Append(FcText.CropName(s.mainCrop));
             if (i >= 0 && f.ground[i] == (byte)Ground.Sown && f.crop[i] != 0)
                 sb.Append(" ").Append(FcText.R(FarmAgronomy.Stage(f.Get(FieldLayer.Growth, i)))).Append(" ").Append(Mathf.FloorToInt(Mathf.Min(1f, f.Get(FieldLayer.Growth, i)) * 100f)).Append("%");
-            sb.Append(" · ").Append(FcText.R("Expected")).Append(" ").Append(Kg(s.expectedKg));
+            sb.Append(" · ").Append(FcText.R("Expected")).Append(" ").Append(Kg(s.forecastKg));
         }
         float m = i >= 0 ? f.Get(FieldLayer.Moisture, i) : s.moisture;
         sb.Append(" · ").Append(FcText.R("Water")).Append(" ").Append(FcText.Pct(m));
@@ -318,7 +325,7 @@ public static class FieldOverlay
         if (s.weeds > 0.3f) sb.Append(" · ").Append(FcText.R("Weeds")).Append(" ").Append(FcText.Pct(s.weeds));
         if (!string.IsNullOrEmpty(f.pest)) sb.Append(" · ").Append(CropsData.Name(CropsData.Pest(f.pest))).Append("!");
         if (s.limiting >= 0 && (ff == null || ff.Sampled(f) || !CellFactors.NeedsTest(s.limiting)))
-            sb.Append(" · ").Append(FcText.R("Limiting")).Append(": ").Append(FcText.R(CellFactors.Names[s.limiting]));
+            sb.Append(" · ").Append(FcText.R("Limiting")).Append(": ").Append(FcText.R(CellFactors.Names[s.limiting])).Append(" -").Append(Mathf.RoundToInt((1f - s.factors.Get(s.limiting)) * 100f)).Append("%");
         return sb.ToString();
     }
 

@@ -184,6 +184,8 @@ public static class FarmAgronomy
         r.salt = SaltFactor(f.Get(FieldLayer.Salinity, i), c);
         r.compaction = CompactionFactor(f.Get(FieldLayer.Compaction, i), plowingRequired);
         r.water = WaterFactor(m, c);
+        // rice between seedling and flowering wants a few centimetres standing on it (a basin holds them)
+        if (c.flood && f.ground[i] == (byte)Ground.Sown) { float g = f.Get(FieldLayer.Growth, i); if (g > 0.05f && g < 0.85f) r.water *= Mathf.Lerp(0.85f, 1f, (m - 1f) / 0.18f); }
         r.waterlog = c.flood || !Waterlogged(m) ? 1f : 0.55f;
         r.weeds = WeedFactor(f.Get(FieldLayer.Weeds, i));
         r.stones = 1f - 0.03f * f.stones[i];

@@ -7,7 +7,7 @@ public struct FieldSummary
     public int cells, untilled, cultivated, ploughed, sown, stubble, ripe, withered, weedy, dry, wet;
     public string mainCrop;
     public int mainCropCells;
-    public float growth, moisture, n, p, k, ph, weeds, ec, compaction, yieldFactor, expectedKg;
+    public float growth, moisture, n, p, k, ph, weeds, ec, compaction, yieldFactor, expectedKg, forecastKg, potentialKg;
     public int limiting;
     public CellFactors factors;
     public bool Planted => sown > 0;
@@ -190,6 +190,14 @@ public static class FarmSim
         return kgHa * f.CellHa * yp * bonus * density * f.rotation * (1f - Mathf.Clamp01(f.pestDamage)) * extraMul;
     }
 
+    /// <summary>The summary for things drawn every frame: counted again when a cell changed or four times a second.</summary>
+    public static FieldSummary Look(FarmField f)
+    {
+        float t = Time.unscaledTime;
+        if (f.seenVersion != f.Version || t - f.seenAt > 0.25f || t < f.seenAt) { f.seen = Summarize(f, GameSettings.PlowingRequired); f.seenVersion = f.Version; f.seenAt = t; }
+        return f.seen;
+    }
+
     public static FieldSummary Summarize(FarmField f, bool plowingRequired = true)
     {
         var s = new FieldSummary { cells = f.Cells, limiting = -1, mainCrop = "" };
@@ -222,11 +230,16 @@ public static class FarmSim
                 s.growth += Mathf.Min(1f, g);
                 if (g >= 1f) s.ripe++;
                 s.yieldFactor += f.Get(FieldLayer.Yield, i);
-                s.expectedKg += CellKg(f, i, c);
+                float now = CellKg(f, i, c);
+                s.expectedKg += now;
                 if (c != null)
                 {
                     var cf = FarmAgronomy.Factors(f, i, c, plowingRequired);
                     fn += cf.n; fp += cf.p; fk += cf.k; fph += cf.ph; fs += cf.salt; fc += cf.compaction; fw += cf.water; fl += cf.waterlog; fwd += cf.weeds; fst += cf.stones; fa += 1f;
+                    // the rest of the growth under today's conditions, averaged with what the crop has behind it
+                    float yp = Mathf.Max(0.0001f, f.Get(FieldLayer.Yield, i)), g1 = Mathf.Min(1f, g);
+                    s.forecastKg += now / yp * Mathf.Clamp01(yp * g1 + cf.Product * (1f - g1));
+                    s.potentialKg += c.yieldT * 1000f * f.CellHa;
                 }
                 sownCells++;
             }

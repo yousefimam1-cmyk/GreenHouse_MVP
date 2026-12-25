@@ -42,7 +42,9 @@ public static class ContextHelp
                 lines.Add((t.ImplementLowered ? G("[V] Raise") : Hi(G("[V] Lower"))) + ": " + name);
                 if (!pad) lines.Add(G(t.ImplementFolded ? "Hold [V] Unfold" : "Hold [V] Fold"));
                 lines.Add(G(pad ? "Hold [Q] Detach" : "[Q] Detach"));
+                if (!pad) lines.Add(G("Hold [X] Look back at the tool"));
             }
+            if (DriverHint(t)) lines.Add(Hi(G("[J] Hired driver goes on here")));
             AddDriving(lines, pad);
         }
         else if (v != null)
@@ -93,7 +95,19 @@ public static class ContextHelp
             var near = ParkedImplement.Nearest(t.HitchPoint, Tractor.AttachRange);
             if (near != null) return G(GameInput.UsingGamepad ? "Hold [Q] Attach" : "[Q] Attach") + ": " + Loc.Display(Tractor.ImplementName(near.kind));
         }
+        if (v is Tractor t2 && UnityEngine.Mathf.Abs(v.Speed) < 0.5f && DriverHint(t2)) return G("[J] Hired driver goes on here");
         return null;
+    }
+
+    private static float hintAt = -10f; private static bool hint;
+    /// <summary>A field with work left is under the tractor (asked every frame, looked up once a second).</summary>
+    private static bool DriverHint(Tractor t)
+    {
+        float now = UnityEngine.Time.unscaledTime;
+        if (now - hintAt < 1f && now >= hintAt) return hint;
+        hintAt = now;
+        FarmField f;
+        return hint = FieldDriver.Offer(t, out f) != FieldTool.None && f != null;
     }
 
     /// <summary>The full controls list text (no longer on the HUD).</summary>
