@@ -15,6 +15,7 @@ public class FarmSite : MonoBehaviour
     public int Settled { get; private set; }
     private Transform root; private bool delta; private float settleUntil; private float tick;
     private readonly HashSet<int> done = new HashSet<int>();
+    private readonly Dictionary<string, GameObject> placed = new Dictionary<string, GameObject>();
     private const string VersionKey = "mazraa.layout";
 
     private void Awake()
@@ -58,16 +59,11 @@ public class FarmSite : MonoBehaviour
     {
         foreach (var kv in FarmPlan.Settle)
         {
-            var g = GameObject.Find(kv.Key); if (g == null || g.transform.parent != null || !done.Add(g.GetInstanceID())) continue;
+            if (placed.TryGetValue(kv.Key, out var there) && there != null) continue;   // stands already: no search by name every second
+            var g = GameObject.Find(kv.Key); if (g == null || g.transform.parent != null) continue;
+            placed[kv.Key] = g; if (!done.Add(g.GetInstanceID())) continue;
             var s = FarmPlan.Get(kv.Value); Vector3 old = g.transform.position; float lift = old.y - global::Build.GroundY(old); if (lift < -3f || lift > 3f) lift = 0f;
             g.transform.SetPositionAndRotation(global::Build.OnGround(new Vector3(s.x, 0f, s.z), lift), Quaternion.Euler(0f, s.yaw, 0f)); Settled++;
-        }
-        int b = 0;
-        foreach (var t in FindObjectsByType<Transform>(FindObjectsSortMode.None))
-        {
-            if (t.parent != null || !t.name.StartsWith("Billboard ") || !done.Add(t.gameObject.GetInstanceID())) { if (t.parent == null && t.name.StartsWith("Billboard ")) b++; continue; }
-            if (b < 4) { var s = FarmPlan.Get("bb" + b); t.SetPositionAndRotation(global::Build.OnGround(new Vector3(s.x, 0f, s.z)), Quaternion.Euler(0f, s.x < 0f ? 267f : 87f, 0f)); Settled++; }
-            b++;
         }
     }
 

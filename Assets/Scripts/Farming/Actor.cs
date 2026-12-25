@@ -73,7 +73,8 @@ public class Actor : MonoBehaviour
     /// <summary>The new people (Scripts/People), or null for animals and the old models.</summary>
     public PersonBody Person => person;
     /// <summary>Which job a field worker does, by its spot.</summary>
-    private string WorkClip() { if (!string.IsNullOrEmpty(job)) return job; string[] jobs = { "work-hoe", "work-pick", "work-sow", "work-water" }; int k = Mathf.Abs(Mathf.RoundToInt(home.x * 7f + home.z * 13f)); return jobs[k % jobs.Length]; }
+    private static readonly string[] Jobs = { "work-hoe", "work-pick", "work-sow", "work-water" };   // asked every frame: one array for all
+    private string WorkClip() { if (!string.IsNullOrEmpty(job)) return job; int k = Mathf.Abs(Mathf.RoundToInt(home.x * 7f + home.z * 13f)); return Jobs[k % Jobs.Length]; }
 
     private void SetupClips()
     {
@@ -97,6 +98,7 @@ public class Actor : MonoBehaviour
         }
     }
 
+    private string Clip(string key) => clips.TryGetValue(key, out var c) ? c : null;   // no array per call
     private string Clip(params string[] keys)
     {
         foreach (var k in keys) if (clips.TryGetValue(k, out var c)) return c;

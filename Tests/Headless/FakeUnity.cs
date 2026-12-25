@@ -805,15 +805,17 @@ namespace UnityEngine
         // Real Unity signatures; box colliders only.
         public static int SphereCastNonAlloc(Vector3 o, float radius, Vector3 d, RaycastHit[] results, float dist, int mask, QueryTriggerInteraction q)
         {
-            int n = 0; d = d.normalized;
-            foreach (var g in FakeEngine.Objects)
+            int n = 0; d = d.normalized; var objs = FakeEngine.Objects;   // Unity's NonAlloc casts make no garbage: neither may this one until a box is near (PerfBudgetTests counts it as the caller's)
+            for (int gi = 0; gi < objs.Count; gi++)
             {
-                if (g.destroyed || !g.activeInHierarchy || (mask & (1 << g.layer)) == 0) continue;
-                foreach (var col in g.components.OfType<BoxCollider>())
+                var g = objs[gi]; if (g.destroyed || (mask & (1 << g.layer)) == 0) continue;
+                for (int ci = 0; ci < g.components.Count; ci++)
                 {
-                    if (col.destroyed || !col.enabled || col.isTrigger || n >= results.Length) continue;
+                    var col = g.components[ci] as BoxCollider; if (col == null || col.destroyed || !col.enabled || col.isTrigger || n >= results.Length || !g.activeInHierarchy) continue;
+                    var ct = col.transform; var cs = ct.lossyScale; Vector3 off = ct.TransformPoint(col.center) - o;
+                    float half = (Math.Abs(col.size.x * cs.x) + Math.Abs(col.size.y * cs.y) + Math.Abs(col.size.z * cs.z)) * 0.5f + radius, along = Mathf.Clamp(Vector3.Dot(off, d), 0f, dist);
+                    if ((off - d * along).sqrMagnitude > half * half) continue;   // too far from the ray to touch it
                     var box = FakePhysics.Of(col, Vector3.zero);
-                    if ((box.c - o).magnitude > dist + radius + box.e[0] + box.e[1] + box.e[2]) continue;
                     for (float t = 0f; t <= dist; t += 0.05f)
                     {
                         if (!FakePhysics.Overlap(new FakePhysics.Box { c = o + d * t, ax = new[] { Vector3.right, Vector3.up, Vector3.forward }, e = new[] { radius, radius, radius } }, box)) continue;
@@ -824,9 +826,10 @@ namespace UnityEngine
             }
             return n;
         }
+        static readonly RaycastHit[] oneHit = new RaycastHit[1];
         public static bool Linecast(Vector3 a, Vector3 b, int mask, QueryTriggerInteraction q)
         {
-            var one = new RaycastHit[1]; Vector3 d = b - a;
+            var one = oneHit; Vector3 d = b - a;
             return d.magnitude > 1e-4f && SphereCastNonAlloc(a, 0.01f, d, one, d.magnitude, mask, q) > 0;
         }
         public static void IgnoreCollision(Collider a, Collider b, bool i) { }
