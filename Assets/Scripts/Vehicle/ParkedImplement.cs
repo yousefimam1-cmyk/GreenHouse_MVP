@@ -67,10 +67,13 @@ public static class ImplementYard
     /// <summary>The tractor's spawn pose: the yard is a row of slots on its right.</summary>
     public static void SetOrigin(Vector3 tractorPos, Quaternion rot, float rideHeight) { origin = tractorPos; originRot = rot; lift = rideHeight; HasOrigin = true; }
 
+    /// <summary>Hitch points of plough, drill, harvester, cultivator and spreader: the plough is 5.2 m long, the others stand behind it, not in it.</summary>
+    private static readonly float[] FirstRow = { 2.5f, -4.2f, -7.8f, -11.4f, -15f };
+
     public static Vector3 YardSlot(Implement kind)
     {
         int i = Mathf.Max(0, (int)kind - 1);
-        Vector3 local = new Vector3(5f + (i / 5) * 6f, 0f, 2.5f - (i % 5) * 4.5f);   // FarmCore: rows of five (11 implements)
+        Vector3 local = new Vector3(5f + (i / 5) * 6f, 0f, i < 5 ? FirstRow[i] : 2.5f - (i % 5) * 4.5f);   // FarmCore: rows of five (11 implements)
         return Build.OnGround(origin + originRot * local, lift);
     }
     public static float YardYaw => originRot.eulerAngles.y;

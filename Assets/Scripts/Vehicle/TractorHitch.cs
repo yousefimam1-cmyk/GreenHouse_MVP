@@ -129,7 +129,7 @@ public partial class Tractor
     {
         LoadHitchState();
         if (kind == Implement.None || ImplementYard.IsSold(kind)) return;
-        if (ActiveImplement != Implement.None && ActiveImplement != kind) ParkAt(ActiveImplement, HitchPoint, yaw);
+        if (ActiveImplement != Implement.None && ActiveImplement != kind) BackToYard(ActiveImplement);   // changed over (hired driver): not left standing inside the new one
         ActiveImplement = kind;
         ImplementLowered = false; ImplementFolded = false;
         var go = Visual(kind);
@@ -152,6 +152,13 @@ public partial class Tractor
         Changed();
         Alert(Loc.Display(Loc.Raw("Detached") + ": " + ImplementName(kind)));
         return true;
+    }
+
+    private void BackToYard(Implement kind)
+    {
+        ImplementYard.ClearPose(kind);
+        Vector3 slot = ImplementYard.YardSlot(kind);
+        ParkAt(kind, slot, ImplementYard.YardYaw);
     }
 
     private void ParkAt(Implement kind, Vector3 at, float atYaw)

@@ -63,6 +63,16 @@ def cell(name, n):
         col = mix(col, DUST * (.85 + .3 * n3[..., None]), dirt * .78); sm = sm * (1 - .75 * dirt); metal = metal * (1 - .8 * dirt); col = mix(col, MUD * (.7 + .7 * n3[..., None]), mud); sm = sm * (1 - mud) + .14 * mud; metal = metal * (1 - mud); h += mud * (.6 + .9 * n3)
     return dict(alb=np.clip(col, .012, .88), metal=metal, smooth=np.clip(sm, .03, .9), ao=ao, tint=tint * (1 - rust) * (1 - mud), dirt=np.clip(dirt, 0, 1), rust=rust, mud=mud, h=h)
 
+def sprig(d, M, fill=255):
+    """a bent stem with four leaves of different size, left and right by turns"""
+    import math
+    P = lambda t: (M * (.36 + .26 * t + .10 * math.sin(t * 2.6)), M * (.80 - .46 * t)); pts = [P(i / 24) for i in range(25)]; d.line(pts, fill=fill, width=max(2, int(M * .035)), joint='curve')
+    for t, ang, L in ((.22, 18, .24), (.42, 172, .26), (.64, 6, .21), (.98, 74, .19)):
+        x0, y0 = P(t); a = math.radians(ang); ca, sa = math.cos(a), math.sin(a); L *= M; out = []
+        for k in range(32):
+            f = k * math.pi / 16; u = L * .5 * (1 - math.cos(f)); v = L * .23 * math.sin(f) * (1.25 - .5 * u / L); out.append((x0 + ca * u - sa * v, y0 - sa * u - ca * v))
+        d.polygon(out, fill=fill)
+
 def palette(n):
     m = n // 4; out = {k: np.zeros((n, n, 3) if k == 'alb' else (n, n), np.float32) for k in ('alb', 'metal', 'smooth', 'ao', 'tint', 'dirt', 'rust', 'mud', 'h')}; out['ao'][:] = 1
     flat = dict(plastic=(.045, .045, .05, 0, .34), under=(.02, .02, .021, 0, .1), seat=(.27, .21, .145, 0, .14), hose=(.035, .035, .037, 0, .4), wood=(.36, .25, .15, 0, .14), chrome=(.72, .72, .72, 1, .82),
@@ -74,9 +84,7 @@ def palette(n):
             yy, xx = np.mgrid[0:m, 0:m]; on = ((xx + yy) // (m // 4)) % 2 == 0; c = np.where(on[..., None], np.array((.50, .10, .03), np.float32), c)
         if k == 'badge':    # three leaves in a rounded square (Madarik Machines, invented)
             im = Image.new('L', (m * 4, m * 4), 0); d = ImageDraw.Draw(im); M = m * 4; d.rounded_rectangle((M * .06, M * .06, M * .94, M * .94), M * .2, outline=255, width=M // 18)
-            import math
-            for ang in (90, 210, 330):
-                a_ = math.radians(ang); x, y = M / 2 + math.cos(a_) * M * .19, M * .5 - math.sin(a_) * M * .19; pts = [(x + math.cos(a_) * M * .17 * math.cos(t) - math.sin(a_) * M * .10 * math.sin(t), y - math.sin(a_) * M * .17 * math.cos(t) - math.cos(a_) * M * .10 * math.sin(t)) for t in [i * math.pi / 12 for i in range(24)]]; d.polygon(pts, fill=255)
+            sprig(d, M)
             t = np.asarray(im.resize((m, m), Image.LANCZOS), np.float32)[::-1] / 255; c = mix(c, (.045, .21, .23), t)
         dr = .12 + .35 * st(.45, .8, a); c = mix(c, DUST, dr * .6); out['alb'][s] = np.clip(c, .012, .88); out['metal'][s] = flat[k][3] * (1 - dr); out['smooth'][s] = flat[k][4] * (1 - .6 * dr); out['dirt'][s] = dr
     return out

@@ -133,10 +133,10 @@ public static class VehicleSkin
                 m = new Material(Rp.Lit());
                 Rp.SetColor(m, new Color(0.06f, 0.09f, 0.1f, 0.42f)); Rp.SetSmoothness(m, 0.94f); Rp.SetMetallic(m, 0f); Rp.MakeTransparent(m);
                 break;
-            case "VLampHead": m = Lens(new Color(0.86f, 0.87f, 0.85f)); break;
+            case "VLampHead": m = Lens(new Color(0.72f, 0.74f, 0.76f)); Rp.SetMetallic(m, 0.8f); break;   // a reflector behind glass, not white plastic
             case "VLampTail": m = Lens(new Color(0.45f, 0.03f, 0.03f)); break;
             case "VLampAmber": m = Lens(new Color(0.75f, 0.36f, 0.04f)); break;
-            case "VLampWhite": m = Lens(new Color(0.8f, 0.8f, 0.8f)); break;
+            case "VLampWhite": m = Lens(new Color(0.7f, 0.72f, 0.74f)); Rp.SetMetallic(m, 0.7f); break;
             case "VPlate":
                 var plate = Resources.Load<Texture2D>("Models/Vehicles/Plates/" + (Regions.IsEgypt ? "Plate_Delta" : "Plate_Najd"));
                 m = Lens(new Color(0.88f, 0.86f, 0.78f));

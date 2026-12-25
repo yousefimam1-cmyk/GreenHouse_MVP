@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 /// <summary>Scenario cars: every vehicle and machine model stood on open ground, measured against its catalogue entry and
 /// photographed from the front, the side and behind; dirty and repainted; as traffic; the implements on the tractor.</summary>
@@ -15,6 +16,12 @@ public partial class SladePlaytest
         foreach (var d in VehicleCatalogue.All)
         {
             if (!VehicleModel.Exists(d)) { Note(d.id + ": no model file, stand-in"); continue; }
+            if (d.IsTrailer)
+            {
+                var tow = CatalogueVehicle.Create(VehicleCatalogue.Find("pickup_double"), "park_tow", at, 30f); var tl = VehicleTrailer.Create(d, "park_" + d.id, at - tow.transform.forward * 7f, 30f); yield return Game(1f);
+                yield return Tour(d.id + "_alone", Eye(tl.transform, d.length, 35f), Mid(tl.transform)); tow.Hitch(tl); yield return Game(2f); Expect(tl.Tow == tow && tl.Jockey > 0.3f, "the trailer is not hitched");
+                yield return Tour(d.id + "_hitched_side", Eye(tl.transform, d.length + 2f, 90f), Mid(tl.transform)); yield return Tour(d.id + "_hitched_back", Eye(tl.transform, d.length, 215f), Mid(tl.transform)); Destroy(tl.gameObject); Destroy(tow.gameObject); yield return null; continue;
+            }
             var v = CatalogueVehicle.Create(d, "park_" + d.id, at, 30f); yield return Game(1.2f);
             Measure(v.Look, d, v.transform, v.rideHeight); CheckWheels(v, d.id);
             yield return Round(d.id, v.transform, d.length);
@@ -35,11 +42,36 @@ public partial class SladePlaytest
         var tr = Tractor.Instance; tr.RescueTo(at, 30f); yield return Game(1f);
         foreach (var k in new[] { Implement.Plow, Implement.Seeder, Implement.Cultivator })
         {
-            tr.Attach(k); yield return Game(2.5f); var go = tr.Visual(k); var im = go != null ? go.GetComponent<ImplementModel>() : null; Expect(im != null, k + " is still the old block shape");
+            var yard = tr.Visual(k); if (yard != null) yard.transform.SetPositionAndRotation(tr.HitchPoint - tr.transform.forward * 1.6f + tr.transform.right * 0.6f, Quaternion.Euler(0f, tr.Yaw + 12f, 0f)); tr.Attach(k); yield return Game(2.5f); var go = tr.Visual(k); var im = go != null ? go.GetComponent<ImplementModel>() : null; Expect(im != null, k + " is still the old block shape");
             yield return Tour("implement_" + k + "_up", Eye(tr.transform, 8f, 145f), Mid(tr.transform) - tr.transform.forward * 2.5f);
             tr.ToggleLower(); yield return Game(4f); yield return Tour("implement_" + k + "_down", Eye(tr.transform, 8f, 145f), Mid(tr.transform) - tr.transform.forward * 2.5f);
             yield return Tour("implement_" + k + "_side", Eye(tr.transform, 9f, 90f), Mid(tr.transform) - tr.transform.forward * 2.5f);
         }
+    }
+
+    /// <summary>The combine at work: ripe wheat, header down, cut a strip, unload into the pickup; hitching seen half way; a hired driver by J.</summary>
+    private IEnumerator CombineBody()
+    {
+        yield return CloseAll(); var ff = FarmFields.Instance; var f = ff.Fields[0];
+        System.Action<FieldTool, string> all = (tool, crop) => { for (float x = -f.width * 0.5f + 1f; x < f.width * 0.5f; x += 2f) { var ctx = ff.NewContext(tool, false); if (crop != null) ctx.crop = crop; ff.Work(tool, f.center + f.Rotation * new Vector3(x, 0f, -f.depth * 0.5f - 1f), f.center + f.Rotation * new Vector3(x, 0f, f.depth * 0.5f + 1f), 2.01f, false, true, ctx); } };
+        all(FieldTool.Plough, null); all(FieldTool.Seeder, "wheat");
+        for (int i = 0; i < f.Cells; i++) if (f.crop[i] != 0) { f.Set(FieldLayer.Growth, i, 1f); f.SetFlag(i, CellFlags.Withered, false); f.Touch(i); }
+        ff.Tank.kg = 0f; yield return Game(3f);
+        // drive in from the side of the field where nothing stands
+        float into = f.yaw; Vector3 from = f.center;
+        for (int k = 0; k < 4; k++) { float half = (k % 2 == 0 ? f.depth : f.width) * 0.5f + 5.5f; Vector3 q = f.center - Quaternion.Euler(0f, f.yaw + k * 90f, 0f) * Vector3.forward * half; if (k > 0 && !StuckRescue.Clear(Build.OnGround(q), 4.5f)) continue; from = q; into = f.yaw + k * 90f; if (StuckRescue.Clear(Build.OnGround(q), 4.5f)) break; }
+        Note("field " + f.width + " x " + f.depth + ", combine starts at " + from + " heading " + into);
+        var c = (CombineVehicle)CatalogueVehicle.Create(VehicleCatalogue.Find("combine"), "park_combine_work", from, into); yield return Game(1.5f);
+        yield return Use(c, "combine"); yield return Until(() => Vehicle.Current == c, 10f, "sitting in the combine"); if (CutsceneDirector.Busy) yield return Film("combine"); yield return Game(1f); yield return Shot("combine_seat");
+        yield return Press(Key.V); yield return Game(2.5f); Expect(c.HeaderDown, "V does not lower the header"); yield return Shot("combine_header_down");
+        Hold(Key.W, true); yield return Game(4f); yield return Shot("combine_cutting"); yield return Press(Key.C); yield return Press(Key.C); yield return Game(1f); yield return Shot("combine_cab"); yield return Press(Key.C); yield return Press(Key.C); yield return Game(2f); ReleaseAll();
+        Note("combine: " + c.CellsCut + " cells cut, tank " + ff.Tank.kg.ToString("F0") + " kg, last obstacle " + (c.LastObstacle != null ? NetIds.Path(c.LastObstacle.transform) : "-")); Expect(c.CellsCut > 0 && ff.Tank.kg > 1f, "the combine cut nothing");
+        Hold(Key.Space, true); yield return Game(2f); ReleaseAll(); yield return Press(Key.V); var truck = FarmTruck.Instance; truck.RescueTo(c.transform.position - c.transform.right * 4.5f - c.transform.forward * 1f, c.Yaw); float before = truck.CargoWeight;
+        yield return Game(2.5f); yield return Shot("combine_unloading"); yield return Game(5f); Note("on the truck: " + (truck.CargoWeight - before).ToString("F0") + " kg, left " + ff.Tank.kg.ToString("F0")); Expect(truck.CargoWeight > before, "the combine does not unload into the truck");
+        yield return Press(Key.E); yield return Game(1f); yield return Tour("combine_work_front", Eye(c.transform, 9f, 35f), Mid(c.transform)); Destroy(c.gameObject);
+        var tr = Tractor.Instance; tr.RescueTo(f.center - f.Rotation * Vector3.forward * (f.depth * 0.5f + 4f), f.yaw); yield return Game(1f); yield return Use(tr, "tractor"); yield return Until(() => Vehicle.Current == tr, 10f, "sitting in the tractor"); if (CutsceneDirector.Busy) yield return Film("tractor"); yield return Press(Key.J); yield return Game(1f);
+        Expect(Vehicle.Current == null, "J does not hand the tractor to a driver"); Note("driver: " + (FieldDriver.Instance != null && FieldDriver.Instance.Active ? FieldDriver.Instance.Tool + ", " + FieldDriver.Instance.Now : "none")); yield return Game(8f);
+        yield return Tour("driver_working", Eye(tr.transform, 9f, 145f), Mid(tr.transform)); yield return Game(4f); yield return Tour("driver_working_side", Eye(tr.transform, 9f, 90f), Mid(tr.transform)); FieldDriver.Dismiss(null);
     }
 
     private static Vector3 Mid(Transform t) => t.position + Vector3.up * 0.5f;
