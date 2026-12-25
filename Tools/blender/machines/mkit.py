@@ -472,3 +472,29 @@ def tilled(x0, x1, f0, f1, amp=.06, ridge=0.0, base=.01, seed=1, col=(.13, .085,
     for i in range(nx):
         for j in range(nf): bm.faces.new((g[i][j + 1], g[i + 1][j + 1], g[i + 1][j], g[i][j]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new('Tilled'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('Tilled', me); bpy.context.scene.collection.objects.link(o); m = bpy.data.materials.new('Tilled'); m.use_nodes = True; b = m.node_tree.nodes.get('Principled BSDF'); b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Roughness'].default_value = .97; me.materials.append(m); clods(int((x1 - x0) * (f1 - f0) * 45), x0 + .1, x1 - .1, f0, f1 - .15, seed, (.012, .035 + amp * .25), col)
+
+def tele(kit, name, x, f, z0, z1, r=.07, parent_rod='Bed'):
+    """upright telescopic lift ram; the rod is scaled along its length (pin distance / rest distance)"""
+    B = kit.part(name + '_Barrel', (x, f, z0), 'Body', 'aim at ' + name + '_Rod'); R = kit.part(name + '_Rod', (x, f, z1), parent_rod, 'aim at ' + name + '_Barrel, scale local Y by pin distance / rest distance')
+    cyl(B, (x, f, z0 - .02), (x, f, lerp(z0, z1, .85)), r, 'clay', 16); cyl(B, (x - r * 1.5, f, z0), (x + r * 1.5, f, z0), r * .5, 'frame', 10); h = z1 - z0
+    for i, (a, b) in enumerate(((0, .42), (.42, .72), (.72, 1))): cyl(R, (x, f, z0 + h * a), (x, f, z0 + h * b), r * (.84 - .16 * i), 'chrome', 14)
+    kit.tele = getattr(kit, 'tele', ()) + (name,)
+def lamps(kit, xs, f, z, body='Body'):
+    """rear lamp clusters facing back at +-xs"""
+    for s, sd in ((1, 'L'), (-1, 'R')):
+        box(kit.part(body), (s * xs, f + .02, z), (.24, .04, .13), 'plastic', .01); box(kit.part('Lamp_Tail_' + sd, (s * xs, f, z), body), (s * (xs + .06), f - .004, z), (.09, .014, .09), 'lamp_tail', .004); box(kit.part('Lamp_Ind_R' + sd, (s * xs, f, z), body), (s * (xs - .05), f - .004, z), (.09, .014, .09), 'lamp_amber', .004)
+def guard(p, x, f, zc, R, w, a0=25, a1=155, k='teal', n=9):
+    """mudguard over a wheel"""
+    arc = [(f + math.cos(math.radians(a)) * R, zc + math.sin(math.radians(a)) * R) for a in frange(a0, a1, n)]; panel(p, [[V(x + d * w, a, b) for a, b in arc] for d in (-.5, 0, .5)], k, c=(x, f, zc), t=.012, bev=.003)
+def reel(R, hw, f, z, r, bats=6, spokes=(-1, 0, 1), tines=14):
+    cyl(R, (-hw, f, z), (hw, f, z), r * .10, 'cream', 12)
+    for s in spokes:
+        x = s * (hw - .03)
+        for i in range(bats): a = i * 2 * math.pi / bats; b = a + 2 * math.pi / bats; sweep(R, [(x, f, z), (x, f + math.cos(a) * r, z + math.sin(a) * r)], .010, .035, 'cream'); sweep(R, [(x, f + math.cos(a) * r * .7, z + math.sin(a) * r * .7), (x, f + math.cos(b) * r * .7, z + math.sin(b) * r * .7)], .008, .022, 'cream')
+    for i in range(bats):
+        a = i * 2 * math.pi / bats; q, w = f + math.cos(a) * r, z + math.sin(a) * r; cyl(R, (-hw, q, w), (hw, q, w), .016, 'teal', 8)
+        with detail(1): [cyl(R, (x, q, w), (x, q - .03, w - r * .34), .005, 'steel', 4) for x in frange(-hw + .05, hw - .05, tines - 1)]
+def extra_objects(parts):
+    """picture props built with the kit (bales, hoses): list of Part, drawn with the atlas"""
+    import mfin
+    for i, p in enumerate(parts): o, _ = mfin.add(p.bm, 'Prop%d' % i, Vector((0, 0, 0)), None, 0.0)

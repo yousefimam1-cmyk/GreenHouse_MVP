@@ -156,6 +156,7 @@ def aim(kit):
         if not n.endswith('_Barrel'): continue
         r = kit.obs[n[:-7] + '_Rod']; d0 = (kit.parts[r.name].pivot - kit.parts[n].pivot).normalized(); d1 = (r.matrix_world.translation - o.matrix_world.translation).normalized(); q = d0.rotation_difference(d1).to_matrix()
         for a in (o, r): pr = a.parent.matrix_world.to_3x3(); a.rotation_mode = 'QUATERNION'; a.rotation_quaternion = (pr.inverted() @ q @ Matrix.Identity(3)).to_quaternion()
+        if n[:-7] in getattr(kit, 'tele', ()): r.scale = (1, 1, (r.matrix_world.translation - o.matrix_world.translation).length / (kit.parts[r.name].pivot - kit.parts[n].pivot).length)
     vl.update()
 
 def pose(kit, name):
