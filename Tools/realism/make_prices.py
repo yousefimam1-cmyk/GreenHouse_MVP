@@ -225,14 +225,14 @@ rod.1|350,200,700|2200,1200,4500|est|Carbon rod|سنارة كربون
 bait.0|12,8,25|60,30,120|est|Worms|طعم دود
 bait.1|25,15,45|120,70,220|est|Shrimp|طعم روبيان
 # buildings and processing
-proc.proc_dates|85000,50000,160000|700000,400000,1300000|est|Date packing line|تعبئة تمور
-proc.proc_dairy|65000,40000,130000|480000,300000,900000|est|Small dairy|معمل ألبان
-proc.proc_mill|55000,30000,110000|420000,250000,800000|est|Flour mill|مطحنة
-proc.proc_juice|42000,25000,80000|300000,180000,600000|est|Juice press|معصرة عصير
-proc.proc_olive|70000,45000,140000|650000,400000,1200000|est|Olive press|معصرة زيتون
-proc.proc_tomato|60000,35000,120000|450000,280000,900000|est|Tomato paste plant|مصنع صلصة
-proc.proc_gin|-|780000,450000,1500000|est|Small cotton gin|محلج
-proc.proc_rice|-|380000,220000,750000|est|Rice huller|مضرب رز
+proc.proc_dates|40000,20000,160000|330000,180000,1300000|est|Date packing line|تعبئة تمور
+proc.proc_dairy|32000,18000,130000|230000,130000,900000|est|Small dairy|معمل ألبان
+proc.proc_mill|28000,15000,110000|190000,100000,800000|est|Flour mill|مطحنة
+proc.proc_juice|20000,10000,80000|140000,80000,600000|est|Juice press|معصرة عصير
+proc.proc_olive|38000,22000,140000|320000,180000,1200000|est|Olive press|معصرة زيتون
+proc.proc_tomato|25000,12000,120000|170000,90000,900000|est|Tomato paste plant|مصنع صلصة
+proc.proc_gin|-|420000,220000,1500000|est|Small cotton gin|محلج
+proc.proc_rice|-|200000,110000,750000|est|Rice huller|مضرب رز
 procday.proc_dates|180,100,300|900,500,1500|est|Packing house, day|تشغيل
 procday.proc_dairy|200,120,350|1000,600,1700|est|Dairy, day|تشغيل
 procday.proc_mill|150,90,260|800,450,1400|est|Mill, day|تشغيل
@@ -264,8 +264,8 @@ mat.copper|55,40,80|650,450,900|est|Copper bar|نحاس
 """
 MONEY = [
  # start = cash of a new farmer, manager, from scratch; reward / cost = what 1 riyal of the first version is worth in rewards / in things without a price row
- dict(id="najd", reward=3.0, cost=1.5, startNew=6000, startManager=150000, startScratch=1500, interest=0.0, loans=[25000, 75000, 200000], loanFloor=30000, landRent=0.02),
- dict(id="nile_delta", reward=20.0, cost=9.0, startNew=60000, startManager=1500000, startScratch=15000, interest=0.0025, loans=[200000, 600000, 1500000], loanFloor=250000, landRent=0.012),
+ dict(id="najd", reward=5.0, cost=1.5, startNew=6000, startManager=150000, startScratch=1500, interest=0.0, loans=[25000, 75000, 200000], loanFloor=30000, landRent=0.02),
+ dict(id="nile_delta", reward=30.0, cost=9.0, startNew=60000, startManager=1500000, startScratch=15000, interest=0.0025, loans=[200000, 600000, 1500000], loanFloor=250000, landRent=0.012),
 ]
 # names that differ by map
 NAMES = {
