@@ -69,13 +69,14 @@ public partial class SladePlaytest
     private static Vector3 G(Vector3 p, float up) { p.y = Build.GroundY(p) + up; return p; }
     private IEnumerator Hour(float h) { var c = WorldClock.Instance; c.ApplyRemote(c.Day, h, Weather.Sunny); yield return Game(2.5f); }
 
-    private int hudTick;
+    private int hudTick; private Renderer strip;
     /// <summary>My camera is the only one; no HUD, no floating names, no goal arrow.</summary>
     private void Only()
     {
         tourCam.enabled = true;
         int n = Camera.GetAllCameras(camList); for (int i = 0; i < n; i++) if (camList[i] != tourCam && camList[i] != null && camList[i].targetTexture == null) camList[i].enabled = false;
         var ps = PetSystem.Instance; if (ps != null) { if (ps.Saluki != null && ps.Saluki.activeSelf) ps.Saluki.SetActive(false); if (ps.Cat != null && ps.Cat.activeSelf) ps.Cat.SetActive(false); }
+        if (strip == null) { var w = GameObject.Find("Working width"); if (w != null) strip = w.GetComponent<Renderer>(); } if (strip != null) strip.enabled = false;   // the driver's aid under the tool
         if (hudTick++ % 20 != 0) return;
         var mm = Minimap.Instance; if (mm != null) { mm.enabled = false; if (mm.MapCamera != null) mm.MapCamera.enabled = false; }
         foreach (var cv in FindObjectsByType<Canvas>(FindObjectsSortMode.None)) if (cv.enabled && cv.isRootCanvas && cv.renderMode != RenderMode.WorldSpace) cv.enabled = false;
