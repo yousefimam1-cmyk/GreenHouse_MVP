@@ -79,7 +79,7 @@ public static class SaveData
             // (a crash between swapping files) or the last good save.
             map.Clear();
             bool damaged = File.Exists(Path);
-            if (damaged) { try { File.Copy(Path, CorruptPath, true); } catch (Exception) { } }
+            if (damaged && !SingleInstance.IsSecondCopy) { try { File.Copy(Path, CorruptPath, true); } catch (Exception) { } }
             if (TryRead(Path + ".tmp", map) || (damaged && TryRead(BackupPath, map)))
             {
                 LoadedFromBackup = true; dirty = true;
@@ -209,7 +209,7 @@ public static class SaveData
 
     private static void Flush(bool force, bool background, string copyTo = null)
     {
-        if (map == null || (!dirty && !force)) return;
+        if (map == null || (!dirty && !force) || SingleInstance.IsSecondCopy) return;   // another running copy owns the save
         WaitForWrite();
         try
         {

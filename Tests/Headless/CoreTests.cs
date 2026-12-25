@@ -175,14 +175,14 @@ static class CoreTests
         var najd = ContentPacks.ForRegion("najd"); var delta = ContentPacks.ForRegion("nile_delta");
         T.Check("Packs: Najd gets only base; Delta gets base then nile_delta (dependency order)", najd.Select(p => p.id).SequenceEqual(new[] { "base" }) && delta.Select(p => p.id).SequenceEqual(new[] { "base", "nile_delta" }), string.Join(",", delta.Select(p => p.id)));
         T.Check("Packs: coming-soon packs never active", ContentPacks.ForRegion("souss").Select(p => p.id).SequenceEqual(new[] { "base" }));
-        Dlc.UnlockAllInDevBuilds = false; Dlc.Refresh();
+        Dlc.UnlockAllInDevBuilds = Dlc.AllMapsFree = false; Dlc.Refresh();
         string keyFile = Dlc.KeyFilePath; bool hadKey = File.Exists(keyFile); string keyText = hadKey ? File.ReadAllText(keyFile) : null;
         if (hadKey) File.Delete(keyFile); Dlc.Refresh();
         T.Check("Packs: without the DLC the Delta pack is not active", ContentPacks.ForRegion("nile_delta").Select(p => p.id).SequenceEqual(new[] { "base" }));
         File.WriteAllText(keyFile, "nile_delta\n"); Dlc.Refresh();
         T.Check("Packs: a DLC key activates it", ContentPacks.ForRegion("nile_delta").Any(p => p.id == "nile_delta"));
         if (hadKey) File.WriteAllText(keyFile, keyText); else File.Delete(keyFile);
-        Dlc.Refresh(); Dlc.UnlockAllInDevBuilds = unlock;
+        Dlc.Refresh(); Dlc.UnlockAllInDevBuilds = unlock; Dlc.AllMapsFree = true;
         // code registration, dependency pruning, ordering, validation
         ContentPacks.Register(new ContentPackDef { id = "ramadan_2027", nameEn = "Ramadan Nights", regions = new string[0], requires = new[] { "weather_plus" }, filePrefixes = new[] { "r27_" } });
         T.Check("Packs: registered pack listed; missing requirement reported and keeps it inactive", ContentPacks.Find("ramadan_2027") != null && ContentPacks.Validate().Any(x => x.Contains("unknown pack weather_plus")) && !ContentPacks.IsActive("ramadan_2027"));

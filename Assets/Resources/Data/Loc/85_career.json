@@ -29,10 +29,6 @@
    "ar": "[Esc] رجوع"
   },
   {
-   "en": "Coming soon",
-   "ar": "قريباً"
-  },
-  {
    "en": "DLC - not owned",
    "ar": "إضافة - غير مملوكة"
   },
@@ -293,8 +289,14 @@
    "ar": "تصميم اللعبة والبرمجة والإخراج الفني: المدارك جيمز"
   },
   {
-   "en": "Music: original Mazraa theme (made for the game)",
-   "ar": "الموسيقى: لحن مزرعة الأصلي (صُنع للعبة)"
+   "en": "Music and sounds: made for Mazraa with computer tools and AI help",
+   "ar": "الموسيقى والأصوات: معمولة للعبة بالكمبيوتر وبمساعدة الذكاء الاصطناعي",
+   "eg": "الموسيقى والأصوات: معمولة للعبة بالكمبيوتر وبمساعدة الذكاء الاصطناعي"
+  },
+  {
+   "en": "Made with AI help: code, art, music. Character voices are computer generated (VoxCPM2, Chatterbox, NAMAA, Wittify Fasee7)",
+   "ar": "الذكاء الاصطناعي ساعد في البرمجة والرسم والموسيقى، وأصوات الشخصيات من الكمبيوتر (VoxCPM2, Chatterbox, NAMAA, Wittify Fasee7)",
+   "eg": "الذكاء الاصطناعي ساعد في البرمجة والرسم والمزيكا، وأصوات الشخصيات من الكمبيوتر (VoxCPM2, Chatterbox, NAMAA, Wittify Fasee7)"
   },
   {
    "en": "Vehicles, crops and characters: Kenney (kenney.nl) - CC0",
@@ -313,8 +315,8 @@
    "ar": "الخط العربي: تجوال من بطرس للخطوط - رخصة SIL المفتوحة"
   },
   {
-   "en": "Crop growth stages, skybox, well and first-person controller: Unity Asset Store packages",
-   "ar": "مراحل نمو المحاصيل والسماء والبئر وتحكم الشخص الأول: حزم متجر Unity"
+   "en": "Crop growth stages, well and first-person controller: Unity Asset Store packages",
+   "ar": "مراحل نمو المحاصيل والبئر وتحكم الشخص الأول: حزم متجر Unity"
   },
   {
    "en": "Madarik names, logos and signs in the game are placeholder brands of the developer: the places are free for sponsors",

@@ -67,6 +67,14 @@ from the leaf textures listed below (cluster cards, grass tufts). The date palm 
 `Assets/Resources/Music` (12 pieces, 3 stingers) and `Assets/Resources/Sounds` (153 machine, world, foley and menu sounds) are original:
 composed and synthesised by the scripts in `Tools/audio` (written with an AI assistant). No samples, recordings, borrowed
 melodies or paid generators. Measurements: `Tools/audio/measured.json`.
+## Voices (Assets/Resources/Voices): computer generated
+Egyptian lines: NAMAA-Egyptian-TTS by NAMAA (MIT) on Chatterbox by Resemble AI (MIT). Najdi lines: Fasee7-Najdi-Small by Wittify (Apache-2.0) on VoxCPM2 by OpenBMB (Apache-2.0).
+The speakers are invented; no person was recorded for them. Details: `Tools/voice/LICENCES.md`.
+## Vehicles, machines, buildings, props (Resources/Models/Vehicles, Machines, Mazraa): the project's own meshes, built by the scripts in Tools/blender
+## Interface: logo, icons, glyphs, UI kit, loading pictures and sponsor signs are drawn by the scripts in Branding; Assets/Artwork (4 rounded button shapes) is drawn for this project
+Fonts: Tajawal (SIL OFL 1.1, text in Resources/Fonts/Tajawal-OFL.txt), Liberation Sans (SIL OFL 1.1, ships with TextMesh Pro).
+## Unity Asset Store packages (used in the game under the Asset Store EULA; the raw files may not be passed on)
+Farm Crops, Old Water Well, Modular First Person Controller (one reticle picture). Also: Unity Starter Assets (Unity Companion Licence), DOTween (Demigiant).
 ## Look textures, round 2 (24 Dec 2026): chosen in /plan/mazraa-aaa/TEXTURES.md, graded there, resized to 1K (masks 512, R metal G AO B height A smoothness) and 2K where the high preset uses it. All CC0 1.0. They replace the earlier files of the same name.
 | Asset | Source | Licence | Used as |
 |---|---|---|---|
