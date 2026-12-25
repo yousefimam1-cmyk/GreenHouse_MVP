@@ -186,7 +186,8 @@ public static class PeopleData
                 int o = i * 8; var w = l.weights;
                 bw.Add(new BoneWeight { boneIndex0 = w[o], boneIndex1 = w[o + 1], boneIndex2 = w[o + 2], boneIndex3 = w[o + 3], weight0 = w[o + 4] / 255f, weight1 = w[o + 5] / 255f, weight2 = w[o + 6] / 255f, weight3 = w[o + 7] / 255f });
             }
-            foreach (int t in l.tris) tris[sub].Add(start + t);
+            // the file mirrors the right-handed models to Unity's axes, which turns every triangle round: turn it back, or faces are seen from the inside
+            for (int i = 0; i + 2 < l.tris.Length; i += 3) { tris[sub].Add(start + l.tris[i]); tris[sub].Add(start + l.tris[i + 2]); tris[sub].Add(start + l.tris[i + 1]); }
         }
         var m = new Mesh { name = bd.name + " LOD" + lod };
         if (pos.Count > 65000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
