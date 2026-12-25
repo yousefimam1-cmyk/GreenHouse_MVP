@@ -206,9 +206,15 @@ public partial class OpenWorld
             {
                 Vector3 p = Anywhere(rnd);
                 if (S.PlateauMask(p.x, p.z) > 0.05f) continue;
-                if (S.RedSands(p.x, p.z) > 0.3f) { for (int k = 0; k < 2 + rnd.Next(4); k++) plant(p + new Vector3((R() - 0.5f) * 26f, 0f, (R() - 0.5f) * 26f), TreeSpecies.Pick(Habitat.NajdSand, R()), 3f); continue; }   // ghada on the red sands
+                if (S.RedSands(p.x, p.z) > 0.3f) continue;   // below
                 if (i % 11 == 0) for (int k = 0; k < 3 + rnd.Next(4); k++) plant(p + new Vector3((R() - 0.5f) * 40f, 0f, (R() - 0.5f) * 40f), TreeType.Acacia, 3f);   // acacia groups
                 else plant(p, TreeSpecies.Pick(Habitat.NajdPlain, R()), 3f);
+            }
+            for (int i = 0, clumps = 0; i < 4000 && clumps < 120; i++)   // ghada and arfaj on the red sands
+            {
+                Vector3 p = Anywhere(rnd); if (S.RedSands(p.x, p.z) < 0.3f) continue;
+                clumps++;
+                for (int k = 0; k < 2 + rnd.Next(4); k++) plant(p + new Vector3((R() - 0.5f) * 26f, 0f, (R() - 0.5f) * 26f), TreeSpecies.Pick(Habitat.NajdSand, R()), 2f);
             }
             if (S.PondRadius > 0f)
                 for (int i = 0; i < 16; i++)

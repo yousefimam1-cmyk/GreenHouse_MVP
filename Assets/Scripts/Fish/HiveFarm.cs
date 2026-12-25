@@ -136,8 +136,7 @@ public class HiveFarm : MonoBehaviour
             bees.Add(b);
         }
         // Sidr tree beside the hives
-        Build.Part(PrimitiveType.Cylinder, root.transform, new Vector3(5f, 1.2f, 1.5f), new Vector3(0.3f, 1.2f, 0.3f), Build.Mat(new Color(0.4f, 0.3f, 0.2f), 0.1f), "Sidr trunk");
-        Build.Part(PrimitiveType.Sphere, root.transform, new Vector3(5f, 2.9f, 1.5f), new Vector3(3f, 2f, 3f), Build.Mat(new Color(0.42f, 0.55f, 0.25f), 0.1f), "Sidr crown");
+        DesertProps.Species(root.transform, Build.OnGround(root.transform.TransformPoint(new Vector3(5f, 0f, 1.5f))), new System.Random(7), Prices.IsDelta ? TreeType.Mulberry : TreeType.Sidr);
         string label = "Apiary";
         Build.Label(root.transform, new Vector3(0, 2.4f, 0), label, 2.5f, Color.white);
         SyncHives();
