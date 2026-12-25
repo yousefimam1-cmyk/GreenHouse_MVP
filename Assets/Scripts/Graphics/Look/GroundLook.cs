@@ -213,7 +213,7 @@ public static class GroundLook
     private static float Smooth(float a, float b, float x) { float t = Mathf.Clamp01((x - a) / (b - a)); return t * t * (3f - 2f * t); }
 
     /// <summary>The soil photo is wet black earth: dry fields and yards in the sun are lighter and warmer.</summary>
-    private static Vector4 Gain(TerrainLayer l) => l.name == "Look " + LookMat.Soil ? new Vector4(1.7f, 1.5f, 1.3f, 1f) : Vector4.one;
+    private static Vector4 Gain(TerrainLayer l) => l.name == "Look " + LookMat.Soil ? new Vector4(1.55f, 1.4f, 1.1f, 1f) : Vector4.one;
 
     /// <summary>Wet terrain after rain: darker albedo, glossier surface (0 = dry).</summary>
     public static void SetWetness(float wet01)

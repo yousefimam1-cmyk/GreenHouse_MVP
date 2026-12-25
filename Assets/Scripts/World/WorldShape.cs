@@ -43,7 +43,7 @@ public class WorldShape
     private readonly List<Feature> features = new List<Feature>();
     private const float Cell = 40f;
     /// <summary>Ground kept dead flat beyond the road's shoulders (m), so the road strip never meets a slope at its edge.</summary>
-    public const float RoadFlatPad = 1.5f;
+    public const float RoadFlatPad = 4.5f;   // more than one height sample (4 m)
     private readonly Dictionary<long, List<int>> grid = new Dictionary<long, List<int>>();
 
     public WorldShape(string region, Vector3 coreMin, Vector3 coreMax, Func<Vector3, float> coreHeight)
@@ -348,7 +348,7 @@ public class WorldShape
     {
         float h = Raw(x, z);
         if (!grid.TryGetValue(Key(Mathf.FloorToInt(x / Cell), Mathf.FloorToInt(z / Cell)), out var list)) return h;
-        float bestW = 0f, target = h, basinW = 0f, basinY = 0f;
+        float bestW = 0f, sum = 0f, mix = 0f, target = h, basinW = 0f, basinY = 0f;
         var p = new Vector3(x, 0f, z);
         foreach (int id in list)
         {
@@ -358,8 +358,11 @@ public class WorldShape
             else d = Seg(p, f.a, f.b, out t);
             float w = d <= f.flat ? 1f : 1f - WorldLayout.Smooth01((d - f.flat) / f.shoulder);
             if (f.basin) { if (w > basinW) { basinW = w; basinY = f.ha; } continue; }
-            if (w > bestW) { bestW = w; target = Mathf.Lerp(f.ha, f.hb, t); }
+            // where two of them meet (road into a yard, junctions) the ground runs over from one height to the other
+            float k = w * w; k *= k; if (!f.disc && d > f.half) k *= 0.35f; if (f.disc) k *= Mathf.Clamp(2.2f - 2f * d / Mathf.Max(1f, f.flat), 0.05f, 1f) * 6f; if (w > 0f) { sum += k; mix += k * Mathf.Lerp(f.ha, f.hb, t); }
+            if (w > bestW) bestW = w;
         }
+        if (sum > 1e-6f) target = mix / sum;
         h = Mathf.Lerp(h, target, bestW);
         return basinW > 0f ? Mathf.Lerp(h, basinY, basinW) : h;
     }
@@ -390,7 +393,7 @@ public class WorldShape
     }
 
     /// <summary>Crops of the Delta quilt.</summary>
-    public const int NoField = -1, Berseem = 0, Wheat = 1, Fallow = 2, Leafy = 3, Cotton = 4;
+    public const int NoField = -1, Berseem = 0, Wheat = 1, Fallow = 2, Leafy = 3, Cotton = 4, Rice = 5, Maize = 6, Cane = 7;
     private const float QuiltTurn = 0.14f, StripW = 20f, StripL = 80f;
     /// <summary>The crop strip at a point and the metres to its nearest edge (NoField outside the fields).</summary>
     public int FieldAt(float x, float z, out float edge)
@@ -407,9 +410,14 @@ public class WorldShape
         if (!Delta) { edge = 0f; return NoField; }
         uint h = (uint)(ia * 73856093 ^ ib * 19349663 ^ (turned ? 83492791 : 0)); h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15;
         int k = (int)(h % 100);
-        if (k >= 64 && k < 76 && Tilled(x, z)) k = (k & 1) == 0 ? 10 : 90;   // a neighbour leaves nothing bare
-        return k < 36 ? Berseem : k < 64 ? Wheat : k < 76 ? Fallow : k < 88 ? Leafy : Cotton;
+        if (k >= 97 && Tilled(x, z)) k = 10;   // a neighbour leaves nothing bare
+        return k < 28 ? Berseem : k < 48 ? Rice : k < 66 ? Maize : k < 77 ? Cotton : k < 85 ? Cane : k < 92 ? Wheat : k < 97 ? Leafy : Fallow;
     }
+    /// <summary>The quilt's own turned axes (blocks of 160 m, strips 20 x 80 m).</summary>
+    public static void ToQuilt(float x, float z, out float u, out float v) { float c = Mathf.Cos(QuiltTurn), s = Mathf.Sin(QuiltTurn); u = x * c - z * s; v = x * s + z * c; }
+    public static Vector3 FromQuilt(float u, float v) { float c = Mathf.Cos(QuiltTurn), s = Mathf.Sin(QuiltTurn); return new Vector3(u * c + v * s, 0f, -u * s + v * c); }
+    /// <summary>Do the strips of this block run along u?</summary>
+    public static bool Turned(int bu, int bv) => ((bu * 7 + bv * 13) & 1) == 1;
     /// <summary>Direction of the strip rows at a point (unit, flat).</summary>
     public Vector3 RowDirection(float x, float z)
     {
@@ -451,7 +459,7 @@ public class WorldShape
             // the quilt: strips 20 x 80 m, one crop each; dry dark soil on yards, road sides, banks and between strips
             int crop = FieldAt(x, z, out float edge);
             w[0] = w[1] = w[2] = 0f;
-            float soil = crop == Fallow || edge < 1.2f ? 1f : crop == Berseem ? 0.12f : crop == Wheat ? 0.15f : 0.55f;
+            float soil = crop == Fallow || edge < 1.2f ? 1f : crop == Berseem || crop == Rice || crop == Cane ? 0.08f : crop == Wheat ? 0.15f : 0.35f;
             float worked = Mathf.Clamp01(Built(x, z) * 1.6f) * (0.35f + 0.65f * Mathf.Clamp01(N(x, z, 1f / 11f, 6.2f, 3.8f) * 1.6f - 0.3f));   // trodden in patches, grass between
             soil = Mathf.Max(soil, worked * 0.85f);
             float bank = LineEdge(x, z, WorldPlan.LineKind.Water), lag = -LagoonDepth(x, z);

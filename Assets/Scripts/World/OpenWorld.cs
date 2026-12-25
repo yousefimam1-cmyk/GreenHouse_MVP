@@ -182,6 +182,7 @@ public partial class OpenWorld : MonoBehaviour
             BuildPlaces();
             BuildSigns();
             BuildScenery();
+            BuildFields();
             BuildEdge();
             BuildHorizon();
             BuildSpots();
@@ -225,7 +226,7 @@ public partial class OpenWorld : MonoBehaviour
             var same = Shape.Delta ? GroundLook.Layer(i == 1 ? LookMat.Soil : LookMat.Grass) : GroundLook.Layer(i == 1 ? LookMat.Rock : i == 2 ? LookMat.Gravel : LookMat.Sand);
             if (same != null)
             {
-                Vector4? tint = !Shape.Delta && i == 3 ? new Vector4(1f, 0.62f, 0.44f, 1f) : Shape.Delta && i == 2 ? new Vector4(1f, 0.92f, 0.55f, 1f) : (Vector4?)null;
+                Vector4? tint = !Shape.Delta && i == 3 ? new Vector4(1f, 0.62f, 0.44f, 1f) : Shape.Delta && i == 2 ? new Vector4(1.35f, 1.05f, 0.5f, 1f) : Shape.Delta && i == 0 ? new Vector4(0.95f, 1.4f, 0.55f, 1f) : (Vector4?)null;
                 if (tint.HasValue)
                 {   // the same texture in another colour: red sands, ripening fields
                     same = new TerrainLayer { name = same.name + " tinted " + i, diffuseTexture = same.diffuseTexture, normalMapTexture = same.normalMapTexture, maskMapTexture = same.maskMapTexture, normalScale = same.normalScale,
@@ -306,7 +307,7 @@ public partial class OpenWorld : MonoBehaviour
         var t = go.GetComponent<Terrain>();
         if (CoreTerrain != null && CoreTerrain.materialTemplate != null) t.materialTemplate = CoreTerrain.materialTemplate;
         t.drawTreesAndFoliage = false;
-        GraphicsEnhancer.ConfigureTerrain(t);   // pixel error / basemap distance of the preset (fine LOD: no cracks at the seams)
+        GraphicsEnhancer.ConfigureTerrain(t); t.heightmapPixelError = Mathf.Min(t.heightmapPixelError, 4f);   // pixel error / basemap distance of the preset (fine LOD: no cracks at the seams)
         t.drawInstanced = true;
         t.allowAutoConnect = false;
         t.groupingID = 7177;

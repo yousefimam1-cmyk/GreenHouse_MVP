@@ -164,6 +164,9 @@ public static class WorldPlan
         new Vector4(-1380f, 720f, 36f, 1.4f), new Vector4(-1840f, -770f, 30f, 1.2f), new Vector4(1300f, 1700f, 34f, 0.8f), new Vector4(-250f, 700f, 26f, float.NaN),
         new Vector4(1180f, -1350f, 36f, float.NaN), new Vector4(-1000f, -1560f, 36f, float.NaN),
     };
+    /// <summary>Small villages on the Delta's roads (x, z) and herders' camps in Najd (x, z, yaw): where they stand is the architect's (LAYOUT.md); a hamlet needs a pad of 34 m in DeltaPads.</summary>
+    public static readonly Vector2[] DeltaHamlets = { };
+    public static readonly Vector3[] NajdCamps = { };
     public static Vector4[] Pads(bool delta) => delta ? DeltaPads : NajdPads;
 
     // ------------------------------------------------------------------ land and water lines

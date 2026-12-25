@@ -194,33 +194,36 @@ public class WorldMesh
     }
 
     /// <summary>
-    /// Road surface draped on the ground: 4 vertices across (shoulder edge, carriageway edge x2, shoulder edge) every
-    /// point of path, each at ground(p) + its lift. The carriageway sits `lift` above the ground, the gravel shoulders
-    /// slope down to `edgeLift` (just under the ground), so there is no kerb or step anywhere.
+    /// Road surface draped on the ground: a row of vertices about 1.5 m apart across the carriageway at every point of the
+    /// path, each over the highest ground within a metre of it, so the 4 m terrain grid never pokes through between two of
+    /// them. The shoulders end in a clean line a little above the ground with a skirt down into it (no zigzag edge, no gap).
     /// </summary>
     public void Road(IList<Vector3> path, System.Func<Vector3, float> ground, float width, float shoulder, float lift, float edgeLift, Material surface, Material shoulderMat)
     {
         if (path.Count < 2) return;
-        var ps = P(surface); var pv = shoulderMat != null ? P(shoulderMat) : null;
-        Vector3 pl0 = default, pr0 = default, el0 = default, er0 = default;
+        var ps = P(surface); var pv = shoulderMat != null ? P(shoulderMat) : ps;
+        int n = Mathf.Max(2, Mathf.CeilToInt(width / 1.5f)); if (shoulderMat == null) shoulder = 0.25f;
+        var last = new Vector3[n + 5]; var row = new Vector3[n + 5];   // skirt foot, shoulder edge, carriageway 0..n, shoulder edge, skirt foot
         for (int i = 0; i < path.Count; i++)
         {
             Vector3 dir = path[Mathf.Min(i + 1, path.Count - 1)] - path[Mathf.Max(i - 1, 0)];
-            dir.y = 0f;
-            if (dir.sqrMagnitude < 1e-4f) dir = Vector3.forward;
-            Vector3 side = Vector3.Cross(Vector3.up, dir.normalized);
-            Vector3 c = new Vector3(path[i].x, 0f, path[i].z);
-            Vector3 l = c - side * (width * 0.5f), r = c + side * (width * 0.5f);
-            Vector3 el = c - side * (width * 0.5f + shoulder), er = c + side * (width * 0.5f + shoulder);
-            l.y = ground(l) + lift; r.y = ground(r) + lift; el.y = ground(el) + edgeLift; er.y = ground(er) + edgeLift;
-            if (i > 0)
+            dir.y = 0f; dir = dir.sqrMagnitude < 1e-4f ? Vector3.forward : dir.normalized;
+            Vector3 side = Vector3.Cross(Vector3.up, dir), c = new Vector3(path[i].x, 0f, path[i].z);
+            for (int k = 0; k < row.Length; k++)
             {
-                Quad(ps, pl0, l, r, pr0);
-                if (pv != null) { Quad(pv, el0, el, l, pl0); Quad(pv, pr0, r, er, er0); }
+                float o = k <= 1 ? -width * 0.5f - shoulder : k >= n + 3 ? width * 0.5f + shoulder : ((k - 2) / (float)n - 0.5f) * width;
+                Vector3 q = c + side * o; float y = ground(q);
+                if (k == 0 || k == n + 4) q = c + side * (o + Mathf.Sign(o) * 0.25f);
+                else foreach (float a in RoadProbe) y = Mathf.Max(y, Mathf.Max(ground(q + dir * a), ground(q + side * a)));
+                q.y = y + (k == 0 || k == n + 4 ? -0.45f : k == 1 || k == n + 3 ? Mathf.Min(lift, 0.03f) : lift);
+                row[k] = q;
             }
-            pl0 = l; pr0 = r; el0 = el; er0 = er;
+            if (i > 0)
+                for (int k = 0; k + 1 < row.Length; k++) Quad(k >= 2 && k < n + 2 ? ps : pv, last[k], row[k], row[k + 1], last[k + 1]);
+            var t = last; last = row; row = t;
         }
     }
+    private static readonly float[] RoadProbe = { -1f, 1f };
 
     /// <summary>Split a polyline into points no further apart than step (roads follow the ground between the layout points).</summary>
     public static List<Vector3> Densify(IList<Vector3> path, float step)

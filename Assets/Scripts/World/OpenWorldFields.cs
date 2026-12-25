@@ -1,0 +1,274 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// The land between the places. Nile Delta: the crop quilt as far as the eye goes (every 20 x 80 m strip is a low mesh with
+/// its crop's rows on one shared texture, one draw per 160 m block, streamed; the tufts of GroundCover stand in it close to
+/// the camera), irrigation ditches beside the roads and hamlets. Najd: camps, herds, boulders and wheel tracks.
+/// </summary>
+public partial class OpenWorld
+{
+    private const float Block = 160f, QuiltReach = 720f;
+    private Material quiltMat;
+    /// <summary>Metres of ditch with water beside the roads; hamlets; camps, herds and boulder groups (tests, logs).</summary>
+    public float DitchMetres { get; private set; }
+    public int Hamlets { get; private set; }
+    public int Fillers { get; private set; }
+
+    private void BuildFields()
+    {
+        DitchMetres = 0f; Hamlets = 0; Fillers = 0;
+        if (Shape.Delta) { BuildQuilt(); BuildDitches(); BuildHamlets(); }
+        else BuildWilds();
+    }
+
+    // ------------------------------------------------------------------ the crop quilt
+
+    /// <summary>Height of a grown crop of the quilt (m; 0 = nothing stands there).</summary>
+    public static float CropHeight(int crop)
+    {
+        switch (crop)
+        {
+            case WorldShape.Berseem: return 0.45f; case WorldShape.Wheat: return 0.9f; case WorldShape.Leafy: return 0.4f; case WorldShape.Cotton: return 1f;
+            case WorldShape.Rice: return 0.75f; case WorldShape.Maize: return 2f; case WorldShape.Cane: return 2.7f; default: return 0f;
+        }
+    }
+
+    private void BuildQuilt()
+    {
+        if (quiltMat == null)
+        {
+            quiltMat = new Material(Build.Mat(Color.white, 0.12f)) { name = "Crop quilt" };
+            Rp.SetBaseMap(quiltMat, QuiltTexture());
+        }
+        int n = Mathf.CeilToInt(Layout.Half * 1.5f / Block);
+        float cu, cv; WorldShape.ToQuilt(Layout.Center.x, Layout.Center.z, out cu, out cv);
+        int bu0 = Mathf.FloorToInt(cu / Block), bv0 = Mathf.FloorToInt(cv / Block);
+        for (int i = -n; i <= n; i++)
+            for (int j = -n; j <= n; j++)
+            {
+                int bu = bu0 + i, bv = bv0 + j;
+                Vector3 c = WorldShape.FromQuilt((bu + 0.5f) * Block, (bv + 0.5f) * Block);
+                if (!Layout.InWorld(c, 60f) || Shape.LagoonDepth(c.x, c.z) > 60f) continue;
+                AddChunk(new Chunk { name = "Quilt", c = c, near = QuiltReach, build = t => QuiltBlock(t, bu, bv, c) });
+            }
+    }
+
+    // One block: 16 strips, each a carpet of 5 x 5 m cells left out where something else is.
+    private IEnumerator QuiltBlock(Transform parent, int bu, int bv, Vector3 c)
+    {
+        const int A = 4, B = 16; const float inset = 0.8f;
+        bool turned = WorldShape.Turned(bu, bv); float y0 = BaseY;
+        var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+        var p = new Vector3[A + 1, B + 1]; var g = new float[A + 1, B + 1]; var ok = new bool[A + 1, B + 1]; var cell = new bool[A, B];
+        for (int s = 0; s < 16; s++)
+        {
+            float a0 = (s % 8) * 20f, b0 = (s / 8) * 80f;
+            System.Func<float, float, Vector3> at = (a, b) => turned ? WorldShape.FromQuilt(bu * Block + b0 + b, bv * Block + a0 + a) : WorldShape.FromQuilt(bu * Block + a0 + a, bv * Block + b0 + b);
+            Vector3 mid = at(10f, 40f); float edge; int crop = Shape.FieldAt(mid.x, mid.z, out edge); float h = CropHeight(crop) * 0.72f;
+            if (h <= 0f) continue;
+            bool any = false;
+            for (int i = 0; i <= A; i++)
+                for (int k = 0; k <= B; k++)
+                {
+                    Vector3 q = at(Mathf.Lerp(inset, 20f - inset, i / (float)A), Mathf.Lerp(inset, 80f - inset, k / (float)B));
+                    ok[i, k] = Layout.InWorld(q, -30f) && !Layout.InCore(q, 12f) && Shape.CanalDistance(q.x, q.z) > 28.5f && Shape.Built(q.x, q.z) < 0.12f;
+                    if (ok[i, k]) { g[i, k] = TerrainY(q); any = true; }
+                    p[i, k] = q;
+                }
+            if (!any) { yield return null; continue; }
+            float u0 = crop / 8f + 0.004f, uw = 0.117f, wave = mid.x * 0.13f + mid.z * 0.07f;
+            for (int i = 0; i < A; i++) for (int k = 0; k < B; k++) cell[i, k] = ok[i, k] && ok[i + 1, k] && ok[i, k + 1] && ok[i + 1, k + 1];
+            System.Func<int, int, bool, int> put = (i, k, top) =>
+            {
+                Vector3 q = p[i, k]; q.y = g[i, k] + (top ? h * (0.88f + 0.24f * Mathf.PerlinNoise(q.x * 0.21f, q.z * 0.21f)) : -0.1f);
+                v.Add(new Vector3(q.x - c.x, q.y - y0, q.z - c.z)); uv.Add(new Vector2(u0 + uw * i / A, k * 0.41f + wave + (top ? 0f : 0.12f))); return v.Count - 1;
+            };
+            for (int i = 0; i < A; i++)
+                for (int k = 0; k < B; k++)
+                {
+                    if (!cell[i, k]) continue;
+                    Tri2(v, t, put(i, k, true), put(i, k + 1, true), put(i + 1, k + 1, true), put(i + 1, k, true), Vector3.up);
+                    if (i == 0 || !cell[i - 1, k]) Side(v, t, put, i, k, i, k + 1, p[i, k] - p[i + 1, k]);
+                    if (i == A - 1 || !cell[i + 1, k]) Side(v, t, put, i + 1, k, i + 1, k + 1, p[i + 1, k] - p[i, k]);
+                    if (k == 0 || !cell[i, k - 1]) Side(v, t, put, i, k, i + 1, k, p[i, k] - p[i, k + 1]);
+                    if (k == B - 1 || !cell[i, k + 1]) Side(v, t, put, i, k + 1, i + 1, k + 1, p[i, k + 1] - p[i, k]);
+                }
+            yield return null;
+        }
+        if (t.Count == 0) yield break;
+        var mesh = ProcMesh.Finish("Quilt", v, t); mesh.SetUVs(0, uv);
+        var go = new GameObject("Crops"); go.transform.SetParent(parent, false); go.transform.position = new Vector3(c.x, y0, c.z);
+        go.AddComponent<MeshFilter>().sharedMesh = mesh; var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = quiltMat;
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        go.AddComponent<MeshOwner>().mesh = mesh;
+    }
+
+    private static void Side(List<Vector3> v, List<int> t, System.Func<int, int, bool, int> put, int i0, int k0, int i1, int k1, Vector3 outward) =>
+        Tri2(v, t, put(i0, k0, false), put(i0, k0, true), put(i1, k1, true), put(i1, k1, false), outward);
+
+    // A quad facing the given way.
+    private static void Tri2(List<Vector3> v, List<int> t, int a, int b, int c, int d, Vector3 facing)
+    {
+        if (Vector3.Dot(Vector3.Cross(v[b] - v[a], v[c] - v[a]), facing) < 0f) { int s = b; b = d; d = s; }
+        t.Add(a); t.Add(b); t.Add(c); t.Add(a); t.Add(c); t.Add(d);
+    }
+
+    // Eight columns, one per crop: 18 m of strip across (its rows), 12 m along, repeating.
+    private Texture2D QuiltTexture()
+    {
+        const int W = 1024, H = 256, C = W / 8;
+        var tex = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = "Crop quilt", wrapMode = TextureWrapMode.Repeat, anisoLevel = 4 };
+        var leaf = new[] { new Color(0.33f, 0.58f, 0.15f), new Color(0.8f, 0.66f, 0.3f), new Color(0.42f, 0.32f, 0.2f), new Color(0.36f, 0.62f, 0.24f), new Color(0.27f, 0.47f, 0.18f), new Color(0.52f, 0.7f, 0.2f), new Color(0.26f, 0.5f, 0.12f), new Color(0.44f, 0.64f, 0.22f) };
+        var rows = new[] { 0f, 40f, 0f, 16f, 14f, 0f, 22f, 12f }; var gap = new[] { 0f, 0.1f, 0f, 0.55f, 0.35f, 0f, 0.4f, 0.45f };
+        var soil = new Color(0.3f, 0.23f, 0.15f); var px = new Color[W * H]; var rnd = new System.Random(5);
+        for (int x = 0; x < W; x++)
+        {
+            int c = x / C; float a = (x % C + 0.5f) / C, row = rows[c] > 0f ? 0.5f - 0.5f * Mathf.Cos(a * rows[c] * Mathf.PI * 2f) : 1f;
+            for (int y = 0; y < H; y++)
+            {
+                float yy = y / (float)H * 6.2832f, rag = Mathf.PerlinNoise(x * 0.19f + 3f, 8f + 5f * Mathf.Sin(yy) + 3f * Mathf.Cos(yy * 3f)), patch = Mathf.PerlinNoise(x * 0.035f + 20f, 4f + 1.6f * Mathf.Sin(yy));
+                float cover = Mathf.Clamp01((row + rag * 0.5f - gap[c]) * 3f), n = 0.74f + 0.34f * rag + 0.18f * (patch - 0.5f) + 0.2f * ((float)rnd.NextDouble() - 0.5f);
+                Color k = Color.Lerp(soil, leaf[c] * n, Mathf.Max(cover, gap[c] <= 0f ? 1f : 0.12f));
+                if (c == WorldShape.Cotton && cover > 0.6f && rnd.NextDouble() < 0.09) k = new Color(0.93f, 0.92f, 0.86f);
+                k.a = 1f; px[y * W + x] = k;
+            }
+        }
+        tex.SetPixels(px); tex.Apply(true, false);
+        return tex;
+    }
+
+    // ------------------------------------------------------------------ ditches beside the roads
+
+    // The raised irrigation ditch (mesqa) of every Delta road: two earth banks and running water between them, left out at
+    // junctions, yards and canals.
+    private void BuildDitches()
+    {
+        var holder = new GameObject("Ditches").transform; holder.SetParent(root, false);
+        var mat = MaxLook.WaterMaterial(); var earth = LookLibrary.Tinted(LookMat.Soil, new Color(1.5f, 1.35f, 1.1f)); var grass = LookLibrary.Tinted(LookMat.Grass, new Color(0.95f, 1.35f, 0.65f));
+        foreach (var r in Layout.Roads)
+        {
+            if (r.inCore || r.ferry || r.Length < 60f) continue;
+            float off = r.width * 0.5f + WorldLayout.Shoulder + 3f; var run = new List<Vector3>(); var road = r;
+            Along(r.path, 5f, (p, d) =>
+            {
+                Vector3 q = p - Vector3.Cross(Vector3.up, d) * off; bool asphalt; float half;
+                bool ok = Layout.InWorld(q, -40f) && !Layout.InCore(q, 6f) && Shape.CanalDistance(q.x, q.z) > 9f && Shape.RoadDistance(q, out asphalt, out half) > road.width * 0.5f + WorldLayout.Shoulder + 2.2f && ClearOfPlaces(q, 4f);
+                if (ok && run.Count > 0 && Flat(run[run.Count - 1] - q).magnitude > 11f) ok = false;
+                if (ok) { run.Add(q); if (run.Count < 60) return; }
+                Ditch(holder, run, mat, earth, grass); var keep = ok ? run[run.Count - 1] : (Vector3?)null; run.Clear(); if (keep.HasValue) run.Add(keep.Value);
+            });
+            Ditch(holder, run, mat, earth, grass);
+        }
+    }
+
+    private bool ClearOfPlaces(Vector3 q, float gap)
+    {
+        foreach (var p in Layout.Pois) if (p.kind != PoiKind.Farm && Flat(q - p.pos).magnitude < p.radius + gap) return false;
+        foreach (var h in WorldPlan.Pads(Shape.Delta)) if (h.z > 0f && Flat(q - Layout.Center - new Vector3(h.x, 0f, h.y)).magnitude < h.z + gap) return false;
+        return true;
+    }
+
+    private void Ditch(Transform holder, List<Vector3> run, Material water, Material earth, Material grass)
+    {
+        if (run.Count < 5) return;
+        var hs = new List<float>(); foreach (var q in run) hs.Add(TerrainY(q));
+        for (int k = 0; k < 2; k++) for (int i = 1; i + 1 < hs.Count; i++) hs[i] = (hs[i - 1] + hs[i] * 2f + hs[i + 1]) * 0.25f;   // water lies smooth
+        Vector3 c = run[run.Count / 2]; c.y = 0f; var m = new WorldMesh();
+        float[] o = { -2.1f, -1.35f, -1.05f, -0.7f, 0.7f, 1.05f, 1.35f, 2.1f }, y = { -0.12f, 0.42f, 0.45f, 0.05f, 0.05f, 0.45f, 0.42f, -0.12f };
+        var last = new Vector3[8]; var row = new Vector3[8];
+        for (int i = 0; i < run.Count; i++)
+        {
+            Vector3 d = Flat(run[Mathf.Min(i + 1, run.Count - 1)] - run[Mathf.Max(i - 1, 0)]).normalized, side = Vector3.Cross(Vector3.up, d); float end = i == 0 || i == run.Count - 1 ? 0.1f : 1f;
+            for (int k = 0; k < 8; k++) { row[k] = run[i] + side * (o[k] * (0.94f + 0.12f * Mathf.PerlinNoise(run[i].x * 0.3f + k, run[i].z * 0.3f))) - c; row[k].y = k == 0 || k == 7 ? TerrainY(run[i] + side * o[k]) + y[k] : hs[i] + y[k] * end; }
+            if (i > 0) for (int k = 0; k < 7; k++) m.AddQuad(k == 0 || k == 6 ? grass : earth, last[k], row[k], row[k + 1], last[k + 1]);
+            var t = last; last = row; row = t;
+        }
+        var go = new GameObject("Ditch"); go.transform.SetParent(holder, false); go.transform.position = c;
+        m.Emit(go.transform, "Ditch bank", false);
+        var pts = run.GetRange(1, run.Count - 2); var ys = new List<float>(); for (int i = 1; i + 1 < hs.Count; i++) ys.Add(hs[i] + 0.3f);
+        var strip = WaterLook.Strip(go.transform, pts, ys, 1.85f, 0.3f, water, "Water ditch");
+        DitchMetres += run.Count * 5f; culled.Add((go, c, 520f));
+    }
+
+    // ------------------------------------------------------------------ hamlets, camps, herds
+
+    /// <summary>Something of its own between the places: shapes and finished models at a spot of the map.</summary>
+    private Transform Filler(Transform parent, string name, Vector3 at, float yaw, float view, System.Action<WorldPlaces.Ctx> make)
+    {
+        var go = new GameObject(name); go.transform.SetParent(parent, false); go.transform.SetPositionAndRotation(OnGround(at), Quaternion.Euler(0f, yaw, 0f));
+        var gt = go.transform; var c = new WorldPlaces.Ctx { m = new WorldMesh(), cols = new List<WorldCollider>(), rnd = new System.Random(Mathf.RoundToInt(at.x * 7f + at.z)), delta = Shape.Delta, r = 30f, models = new List<PlaceModel>() };
+        c.ground = q => TerrainY(gt.TransformPoint(q)) - gt.position.y;
+        make(c);
+        c.m.Emit(gt, name, true); Colliders(go, c.cols); Models += PlaceModel.SpawnAll(gt, c.models);
+        foreach (var l in c.lamps) LampSpots.Add(gt.TransformPoint(l));
+        culled.Add((go, go.transform.position, view)); Fillers++;
+        return gt;
+    }
+
+    private void BuildHamlets()
+    {
+        var holder = new GameObject("Hamlets").transform; holder.SetParent(root, false); int k = 0;
+        foreach (var h in WorldPlan.DeltaHamlets)
+        {
+            Vector3 at = Layout.Center + new Vector3(h.x, 0f, h.y); at.y = 0f; Vector3 to = NearestRoad(at) - at; int n = k++;
+            Filler(holder, "Hamlet", at, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, 1000f, c => WorldPlaces.Hamlet(c, n)); Hamlets++;
+            Herd(at, 40f, new Who("filler", 'm', 1f, 4f, 0f, 6f, 20f, 7f), new Who("filler", 'w', -3f, -9f, 0f, 6f, 19f, 6f), new Who("filler", 'B', 16f, 28f, 0f, 6f, 19f, 5f), new Who("filler", 'n', -2f, -3f, 0f, 5f, 19f, 6f), new Who("filler", 'n', 0f, -1f, 0f, 5f, 19f, 6f), new Who("filler", 'D', 5f, 8f, 90f, 6f, 20f, 1f));
+        }
+    }
+
+    private Vector3 NearestRoad(Vector3 p)
+    {
+        float best = float.MaxValue; Vector3 at = p;
+        foreach (var r in Layout.Roads) if (!r.inCore && !r.ferry) foreach (var q in r.path) { float d = Flat(q - p).sqrMagnitude; if (d < best) { best = d; at = q; } }
+        at.y = p.y; return at;
+    }
+
+    private void Herd(Vector3 at, float r, params Who[] who)
+    {
+        var place = new GameObject("Herd").transform; place.SetParent(root, false); place.position = OnGround(at);
+        var poi = new WorldPoi { id = "filler" + (int)(at.x * 3f + at.z), kind = PoiKind.Ezba, pos = at, radius = r }; var list = new List<Who>(who);
+        AddChunk(new Chunk { name = "Life filler", c = at, near = r + 110f, build = t => Spawn(t, place, list, poi) });
+    }
+
+    private void BuildWilds()
+    {
+        var holder = new GameObject("Wilds").transform; holder.SetParent(root, false); var rnd = new System.Random(4711); int camps = 0, herds = 0, rocks = 0;
+        foreach (var k in WorldPlan.NajdCamps)
+        {
+            Vector3 p = Layout.Center + new Vector3(k.x, 0f, k.y); int n = camps++; Filler(holder, "Camp", p, k.z, 800f, c => WorldPlaces.Camp(c, n));
+            Herd(p, 45f, new Who("filler", 'm', 2f, 8f, 180f, 6f, 23f, 3f), new Who("filler", 'C', -14f, 12f, 40f, 0f, 24f, 9f), new Who("filler", 'C', -18f, 8f, 90f, 0f, 24f, 9f), new Who("filler", 's', 16f, 14f, 0f, 0f, 24f, 8f), new Who("filler", 's', 18f, 17f, 0f, 0f, 24f, 8f), new Who("filler", 'g', 14f, 18f, 0f, 0f, 24f, 8f));
+        }
+        for (int i = 0; i < 900 && (herds < 12 || rocks < 64); i++)
+        {
+            Vector3 p = Anywhere(rnd); bool asphalt; float half, road = Shape.RoadDistance(p, out asphalt, out half); float slope = Slope(p, 7f);
+            if (Shape.EdgeDistance(p.x, p.z) < 160f || !FreeSpot(p, 14f) || !ClearOfPlaces(p, 45f)) continue;
+            // herds where the road sees them, boulders everywhere else
+            if (herds < 12 && slope < 0.12f && road > 18f && road < 110f)
+            {
+                herds++; Fillers++;
+                Herd(p, 50f, new Who("filler", 'C', 0f, 0f, 20f, 0f, 24f, 16f), new Who("filler", 'C', 6f, 4f, 60f, 0f, 24f, 16f), new Who("filler", 'C', -5f, 7f, 300f, 0f, 24f, 16f), new Who("filler", 'C', 9f, -6f, 200f, 0f, 24f, 16f));
+            }
+            else if (rocks < 64 && Shape.RedSands(p.x, p.z) < 0.35f && road > 9f)
+            { int n = rocks++; Filler(holder, "Boulders", p, (float)rnd.NextDouble() * 360f, 620f, c => WorldPlaces.Boulders(c, n)); }
+        }
+        // wheel tracks across the plain: pairs of pressed lines from the roads to the camps and beyond
+        var rut = LookLibrary.Tinted(LookMat.Sand, new Color(0.62f, 0.55f, 0.5f));
+        for (int i = 0; i < 26; i++)
+        {
+            Vector3 p = Anywhere(rnd), d = Quaternion.Euler(0f, (float)rnd.NextDouble() * 360f, 0f) * Vector3.forward; if (i < camps && holder.childCount > i) p = holder.GetChild(i).position;
+            var m = new WorldMesh(); var l = new List<Vector3>(); Vector3 q = Flat(p);
+            for (int k = 0; k < 90; k++) { if (Shape.EdgeDistance(q.x, q.z) < 120f || Layout.InCore(q, 10f) || !ClearOfPlaces(q, 6f) || Shape.PlateauMask(q.x, q.z) > 0.1f) break; l.Add(q); d = Quaternion.Euler(0f, (Mathf.PerlinNoise(k * 0.13f, i * 3.1f) - 0.5f) * 9f, 0f) * d; q += d * 4f; }
+            if (l.Count < 12) continue; Vector3 c0 = l[l.Count / 2];
+            foreach (float s in new[] { -0.85f, 0.85f })
+                for (int k = 1; k < l.Count; k++)
+                {
+                    Vector3 side = Vector3.Cross(Vector3.up, (l[k] - l[k - 1]).normalized), a = l[k - 1] + side * s, b = l[k] + side * s, w = side * 0.17f; Vector3[] f = { a - w, b - w, b + w, a + w };
+                    for (int e = 0; e < 4; e++) { f[e].y = TerrainY(f[e]) + 0.025f; f[e] -= c0; }
+                    m.AddQuad(rut, f[0], f[1], f[2], f[3]);
+                }
+            var go = new GameObject("Wheel tracks"); go.transform.SetParent(holder, false); go.transform.position = c0; m.Emit(go.transform, "Wheel tracks", false); culled.Add((go, c0, 420f));
+        }
+    }
+}

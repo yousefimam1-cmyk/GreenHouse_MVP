@@ -6,7 +6,7 @@ using UnityEngine;
 /// place at real scale (door 2.1 m, storey 3.2 m) with the look library's textured materials. Local frame: +z faces the
 /// access road, +x to the right, metres, y = 0 on the levelled yard. Lamps are collected in Lamps for WorldLamps.
 /// </summary>
-public static class WorldPlaces
+public static partial class WorldPlaces
 {
     public class Ctx
     {
