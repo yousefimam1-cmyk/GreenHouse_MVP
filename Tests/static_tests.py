@@ -310,7 +310,7 @@ def _():
         if re.search(r'textureCompression: 0', m): bad.append(f + ' uncompressed')
         if f.endswith('_n.jpg') and 'textureType: 1' not in m: bad.append(f + ' not a normal map')
         if (f.endswith('_n.jpg') or f.endswith('_m.png')) and 'sRGBTexture: 0' not in m: bad.append(f + ' should be linear')
-        if f.endswith('_d.png') and 'mipMapsPreserveCoverage: 1' not in m: bad.append(f + ' alpha coverage')
+        if f.endswith('_d.png') and f != 'edge_d.png' and 'mipMapsPreserveCoverage: 1' not in m: bad.append(f + ' alpha coverage')   # edge_d is a blended dust edge, not cut-out leaves
     if total > 150 * 1024 * 1024: bad.append('total %d MB' % (total // 2**20))
     return not bad, bad + ['%.1f MB' % (total / 2**20)]
 
