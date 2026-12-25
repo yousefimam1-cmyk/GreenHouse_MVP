@@ -14,7 +14,8 @@ public static class People
     /// <summary>Share of the screen height at which the next level of detail / nothing is drawn.</summary>
     public const float Lod1At = 0.34f, Lod2At = 0.12f, CullAt = 0.012f;
 
-    public class MeshSet { public Mesh[] lods; public int[][] keys; }
+    /// <summary>parts: the order they lie in the meshes. Looks with the same parts share a set even when they list them in another order.</summary>
+    public class MeshSet { public Mesh[] lods; public int[][] keys; public int[] parts; }
     private static readonly Dictionary<string, MeshSet> meshes = new Dictionary<string, MeshSet>();
     private static readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
     public static int MeshSets => meshes.Count;
@@ -51,7 +52,7 @@ public static class People
         if (meshes.TryGetValue(key, out set) && set.lods[0] != null) return set;
         int body = Mathf.Max(0, PeopleData.BodyIndex(look.body)); var parts = new List<int>();
         foreach (var n in look.parts) { int i = PeopleData.PartIndex(n); if (i >= 0 && PeopleData.ShapeOf(body, i) != null) parts.Add(i); }
-        set = new MeshSet { lods = new Mesh[3], keys = new int[3][] }; var keys = new List<int>();
+        set = new MeshSet { lods = new Mesh[3], keys = new int[3][], parts = parts.ToArray() }; var keys = new List<int>();
         for (int l = 0; l < 3; l++) { set.lods[l] = PeopleData.Build(body, parts, l, keys); set.keys[l] = keys.ToArray(); }
         meshes[key] = set;
         return set;

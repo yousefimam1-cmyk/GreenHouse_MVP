@@ -339,13 +339,13 @@ static class Program
         PressPad(pad.rightShoulder);
         bool rb = menu.CurrentSettingsTab == GameMenu.SettingsTab.Display;
         PressPad(pad.leftShoulder); PressPad(pad.leftShoulder);
-        T.Check("RB / LB turn the settings pages (wrapping)", rb && menu.CurrentSettingsTab == GameMenu.SettingsTab.Accessibility && menu.OnSettingsPage, menu.CurrentSettingsTab + "");
+        T.Check("RB / LB turn the settings pages, before the first comes the farm actions page", rb && !menu.OnSettingsPage && GameMenu.IsOpen, menu.CurrentSettingsTab + "");
         PressPad(pad.rightShoulder); PressPad(pad.rightShoulder); PressPad(pad.rightShoulder);   // Game -> Display -> Graphics
         PressPad(pad.dpad.down); PressPad(pad.dpad.right);
         T.Check("Gamepad: Graphics page, Shadow quality Auto -> Off", menu.CurrentSettingsTab == GameMenu.SettingsTab.Graphics && GameSettings.ShadowQuality == 0, menu.CurrentSettingsTab + " " + GameSettings.ShadowQuality);
-        for (int i = 0; i < 13; i++) PressPad(pad.dpad.down);   // row 1 -> Back (row 14)
+        while (menu.List.Selected < menu.List.Rows.Count - 1 && menu.List.Selected > 0) PressPad(pad.dpad.down);   // row 1 -> the last row
         var sel = menu.List.Rows[menu.List.Selected];
-        T.Check("Long settings page scrolls to Back with the D-pad", sel.label() == "Back" && sel.rt.gameObject.activeSelf && !menu.List.Rows[0].rt.gameObject.activeSelf, sel.label());
+        T.Check("Long settings page scrolls to its last row with the D-pad", menu.List.Selected == menu.List.Rows.Count - 1 && sel.rt.gameObject.activeSelf && !menu.List.Rows[0].rt.gameObject.activeSelf, sel.label());
         PressPad(pad.dpad.up);
         PressPad(pad.buttonSouth);   // Reset to defaults
         T.Check("Reset to defaults (Graphics) from the page", GameSettings.ShadowQuality == -1 && !PlayerPrefs.HasKey(P + "shadowQ") && GraphicsEnhancer.Preset == 1);

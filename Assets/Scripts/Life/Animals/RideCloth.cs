@@ -35,9 +35,9 @@ public class RideCloth
         var pos = new List<Vector3>(v); var nor = new List<Vector3>(n); var tex = new List<Vector2>(uv); var bones = new List<BoneWeight>(bw); var subs = new List<List<int>>(); for (int i = 0; i < src.subMeshCount; i++) subs.Add(new List<int>(src.GetTriangles(i)));
         // the parts lie one after the other, as PeopleData.Build put them
         int at = 0, main = -1, mainVertex = 0; bool bisht = look.parts.Contains("bisht");
-        foreach (var name in look.parts)
+        foreach (int pi in set.parts)   // not look.parts: whoever wore this outfit first decided the order
         {
-            int pi = PeopleData.PartIndex(name); if (pi < 0) continue; var sh = PeopleData.ShapeOf(body, pi); if (sh == null || lod >= PeopleData.Parts[pi].lods.Length) continue; int count = sh[lod].pos.Length;
+            string name = PeopleData.Parts[pi].name; var sh = PeopleData.ShapeOf(body, pi); if (sh == null || lod >= PeopleData.Parts[pi].lods.Length) continue; int count = sh[lod].pos.Length;
             if (System.Array.IndexOf(Robes, name) >= 0)
             {
                 float off = name == "bisht" ? 0.026f : bisht ? 0.006f : 0.010f; var moved = new bool[count]; var seat = new Vector3[count];

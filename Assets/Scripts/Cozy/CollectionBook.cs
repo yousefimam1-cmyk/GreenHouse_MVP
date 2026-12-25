@@ -174,7 +174,7 @@ public class CollectionBook : MonoBehaviour
 
     public void Open() => Panel.Open();
 
-    private static readonly string[] Names = { "Crops harvested", "Animals raised", "Fish caught", "Sponsors met", "Feats" }, Icons = { "crop_wheat", "animal_cow", "animal_fish", "star", "medal_gold" };
+    private static readonly string[] Names = { "Crops harvested", "Animals raised", "Fish caught", "Sponsors met", "Feats" }, Icons = { "crop_wheat", "animal_cow", "animal_fish", "friends", "medal_gold" };
 
     /// <summary>The page of the menu: a line per kind with how much of it is found, beside it the things themselves.</summary>
     public void Table(TablePage t, int sel)

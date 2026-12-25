@@ -17,11 +17,11 @@ public static class UiTheme
     public static readonly Color GlassStrong = new Color(0.094f, 0.125f, 0.110f, 0.97f);
     /// <summary>Raised: the row in focus, a pressed plate, the plate behind a picture (Ink 3 #232D28).</summary>
     public static readonly Color Raised = new Color(0.137f, 0.176f, 0.157f, 1f);
-    public static readonly Color Row = new Color(0.957f, 0.937f, 0.894f, 0.06f);
-    public static readonly Color RowHover = new Color(0.957f, 0.937f, 0.894f, 0.12f);
-    public static readonly Color Track = new Color(0.957f, 0.937f, 0.894f, 0.12f);
-    public static readonly Color Stroke = new Color(0.957f, 0.937f, 0.894f, 0.14f);
-    public static readonly Color KeyPlate = new Color(0.957f, 0.937f, 0.894f, 0.18f);
+    public static readonly Color Row = new Color(0.957f, 0.937f, 0.894f, 0.018f);
+    public static readonly Color RowHover = new Color(0.957f, 0.937f, 0.894f, 0.045f);
+    public static readonly Color Track = new Color(0.957f, 0.937f, 0.894f, 0.05f);
+    public static readonly Color Stroke = new Color(0.957f, 0.937f, 0.894f, 0.06f);
+    public static readonly Color KeyPlate = new Color(0.957f, 0.937f, 0.894f, 0.09f);
     public static readonly Color None = new Color(0f, 0f, 0f, 0f);
     // accent (focus, selection, primary button, money) - the only saturated colour of the chrome
     public static readonly Color Accent = new Color(0.965f, 0.725f, 0.231f);               // Sun gold #F6B93B
@@ -54,7 +54,7 @@ public static class UiTheme
     /// <summary>Screen / panel transition length (seconds, unscaled).</summary>
     public const float Motion = 0.18f;
     /// <summary>How dark the blurred world is behind a page.</summary>
-    public const float PageShade = 0.86f;
+    public const float PageShade = 0.965f;   // (blending is linear: 0.86 left the page grey and the words hard to read)
 }
 
 /// <summary>

@@ -61,6 +61,7 @@ public static class RidingTests
             case "thobe": { var l = PersonLook.Base("man_young"); l.Wear(Outfit.Thobe, Appearance.ThobeColors[0], Appearance.ShemaghColors[0]); l.Beard(2); return l; }
             case "galabeya": { var l = PersonLook.Base("man_stout"); l.Wear(Outfit.Galabeya, NpcWardrobe.GalabeyaColors[0], NpcWardrobe.EmmaColors[0]); l.Beard(1); return l; }
             case "abaya": { var l = PersonLook.Base("woman_young"); l.Wear(Outfit.Abaya, Appearance.AbayaColors[0], Appearance.ScarfColors[0]); return l; }
+            case "order": { var l = PersonLook.Base("man_slim"); l.Wear(Outfit.Thobe, Appearance.ThobeColors[0], Appearance.ShemaghColors[0]); l.Beard(3); return l; }
             case "bisht": return PersonLook.Regional(false, false, 4, "sheikh");
             case "boy": return PersonLook.Regional(true, false, 2, "child");
             default: { var l = PersonLook.Base("man_tall"); l.WearWork(0, false); return l; }
@@ -71,10 +72,12 @@ public static class RidingTests
     {
         Console.WriteLine("Riding: legs, robe, reins on horse, camel and donkey"); if (!PeopleData.Load()) { T.Check("Riding: people data", false); return; }
         string dump = Environment.GetEnvironmentVariable("MAZRAA_RIDE_DUMP");
+        // "order": this outfit was first worn by somebody who lists its parts the other way round, so the shared mesh has another order
+        var other = Dress("order"); other.parts.Reverse(); var first = People.Meshes(other); T.Check("Riding: looks with the same parts share one mesh", ReferenceEquals(first, People.Meshes(Dress("order"))));
         foreach (string id in new[] { "horse", "camel", "donkey" })
         {
             var b = Make(id); var rig = RideRig.On(b.body); T.Check("Riding: " + id + " wears a saddle and a bridle", rig != null); if (rig == null) continue;
-            foreach (string who in new[] { "thobe", "galabeya", "suit", "abaya", "bisht", "boy" })
+            foreach (string who in new[] { "thobe", "galabeya", "suit", "abaya", "bisht", "boy", "order" })
             {
                 var holder = new GameObject("Rider " + who); var pg = new GameObject("Body"); pg.transform.SetParent(holder.transform, false); var p = pg.AddComponent<PersonBody>(); p.Wear(Dress(who)); holder.transform.position = new Vector3(-0.9f, 0f, 0f);
                 rig.Seat(p, true); float legs = 0f, cloth = 0f, hand = 0f, knee = 0f, trot = 0.95f * Mathf.Sqrt(9.81f * b.body.Pose.LegLength); string where = "", hang = "";
