@@ -257,7 +257,7 @@ public class HdrpLook : MonoBehaviour
         // under a bright sky means HDRP has not written its own yet: re-register too, a few times at most.
         bool dead = l0 < sky * 0.02f && sky > 0.01f;
         if (!dead) lowHeals = 0;
-        if (dead && lowHeals < 3) { lowHeals++; Environment.enabled = false; reEnableIn = 2; return; }
+        if (dead && lowHeals < 3) { lowHeals++; }   // counted only: switching the volume off here showed HDRP's default sky and exposure (white or black) for 2 frames
         if (!AmbientIsBroken(l0, sky)) return;
         Environment.enabled = false; reEnableIn = 2; AmbientHeals++;
         Debug.LogWarning("[HdrpLook] ambient probe " + l0.ToString("F1") + " for a sky of " + sky.ToString("F2") + ": environment volume re-registered (" + AmbientHeals + ")");

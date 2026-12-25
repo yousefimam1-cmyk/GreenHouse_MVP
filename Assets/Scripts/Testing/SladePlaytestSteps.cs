@@ -47,9 +47,9 @@ public partial class SladePlaytest
             case "tour": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return TourAll(); break;
             case "tour_delta": Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm("nile_delta", false); yield return Step("first_day_card", 120f, CardBody()); yield return TourAll(); break;
             case "storm": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("storm_and_rain", 700f, StormBody()); break;
-            case "fx": case "fx_black": case "fx_delta":   // weather and effects close up; black frames counted with effects on and off
+            case "fx": case "fx_black": case "fx_black_a": case "fx_black_b": case "fx_black_c": case "fx_black_d": case "fx_black_e": case "fx_delta":   // weather and effects close up; black frames counted with effects on and off
                 Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm(s == "fx_delta" ? "nile_delta" : "najd", false); yield return Step("first_day_card", 120f, CardBody());
-                yield return Step(s, 1500f, s == "fx" ? FxBody() : s == "fx_black" ? FxBlackBody() : FxDeltaBody()); break;
+                yield return Step(s, 1500f, s == "fx" ? FxBody() : s.StartsWith("fx_black") ? FxBlackBody() : FxDeltaBody()); break;
             case "night": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("night", 700f, NightWalkBody()); break;
             case "build": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("build_a_house", 1200f, BuildBody()); break;
             case "craft": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("gather_and_craft", 1200f, CraftBody()); break;

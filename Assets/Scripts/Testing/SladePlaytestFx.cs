@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 
@@ -14,25 +15,27 @@ public partial class SladePlaytest
         return s / 192f * 255f;
     }
 
+    private bool cycleWalk;
     /// <summary>Pictures right after a pause in drawing (that is when the black ones came), with parts switched off in turn.</summary>
     private IEnumerator FxBlackBody()
     {
-        var names = new[] { "all effects", "all effects + stop NaN", "no effects", "no water", "no haze" };
+        var names = new[] { "all effects", "all effects + stop NaN", "no effects", "no water", "no particles" };
         var black = new int[names.Length]; var white = new int[names.Length]; var seen = new int[names.Length];
         var cam = Camera.main; var hd = cam.GetComponent<HDAdditionalCameraData>(); var fx = WeatherFX.Instance;
         var water = new List<Renderer>(); foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)) if (r.sharedMaterial != null && r.sharedMaterial.shader != null && r.sharedMaterial.shader.name == "Mazraa/Water") water.Add(r);
         Note(water.Count + " water renderers, stop NaN is " + hd.stopNaNs + ", antialiasing " + hd.antialiasing + ", preset " + GraphicsEnhancer.Preset);
+        float shift = 0f; foreach (char ch in scenario) shift += ch * 11f;   // fx_black_a, _b ...: other directions on every machine
         float t0 = Time.realtimeSinceStartup;
         for (int cycle = 0; Time.realtimeSinceStartup - t0 < 1150f; cycle++)
         {
             int k = cycle % names.Length;
-            Fast(); hd.stopNaNs = k == 1; fx.gameObject.SetActive(true);
-            foreach (Transform c in fx.transform) if (c.name == "Mazraa Effects") c.gameObject.SetActive(k != 2);
+            Fast(); hd.stopNaNs = k == 1; cycleWalk = cycle % 2 == 0; fx.gameObject.SetActive(true);
+            foreach (Transform c in fx.transform) if (c.name == "Mazraa Effects") c.gameObject.SetActive(k != 2 && k != 4);
             fx.enabled = k != 2; FarmFx.Instance.enabled = k != 2; foreach (var w in water) if (w != null) w.enabled = k != 2 && k != 3;
-            GameSettings.CalmEffects = k == 4;
-            Vector3 look = Body.position + Quaternion.Euler(0f, cycle * 37f, 0f) * new Vector3(0f, 1.2f, 12f); yield return Aim(() => look, 3f, 20); yield return Frames(20);
+            Vector3 look = Body.position + Quaternion.Euler(0f, (cycle * 37f + shift), 0f) * new Vector3(0f, 1.2f, 12f); yield return Aim(() => look, 3f, 20); yield return Frames(20);
             Pace(1f / 60f, 1);
-            for (int f = 0; f < 9; f++)
+            Hold(Key.W, cycleWalk);   // half of the cycles walk: footstep dust, bobbing camera
+            for (int f = 0; f < 24; f++)
             {
                 yield return new WaitForEndOfFrame();
                 var t = ScreenCapture.CaptureScreenshotAsTexture(); float m = Middle(t); seen[k]++;
@@ -44,8 +47,9 @@ public partial class SladePlaytest
                 }
                 Destroy(t);
             }
+            Hold(Key.W, false);
         }
-        GameSettings.CalmEffects = false; Fast();
+        Fast();
         for (int k = 0; k < names.Length; k++) Note(names[k] + ": " + black[k] + " black, " + white[k] + " white of " + seen[k]);
     }
 
