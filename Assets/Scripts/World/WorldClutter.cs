@@ -50,4 +50,37 @@ public static partial class WorldPlaces
         Bench(c, TreeX, TreeZ + 2.9f, 0f, Wood); Jar(c, TreeX - 2.4f, TreeZ + 1.7f, 1.2f); Jar(c, TreeX - 2.9f, TreeZ + 1.1f, 1f); Cart(c, TreeX + 4.2f, TreeZ - 3.6f, 74f, Hay);
     }
     public const float TreeX = -10.5f, TreeZ = 23f;
+
+    // ------------------------------------------------------------------ sheds of the service places
+    private static Material Inside(int shade) => shade == 0 ? Paint(0.1f, 0.088f, 0.075f, 0.05f) : shade == 1 ? Paint(0.17f, 0.145f, 0.12f, 0.05f) : Paint(0.26f, 0.22f, 0.17f, 0.05f);
+    /// <summary>The splash of dust and rain at the foot of a wall, in the wall's own family of colour.</summary>
+    private static Material Grime(Material wall) => wall == Sheet || wall == SheetCream || wall == SheetBlue || wall == SheetRust ? Dye(LookMat.Corrugated, 0.47f, 0.41f, 0.34f) : wall == Brick || wall == BrickOld ? Dye(LookMat.MudBrick, 0.36f, 0.24f, 0.18f) : Dye(LookMat.Plaster, 0.62f, 0.55f, 0.45f);
+
+    /// <summary>What an open shed door shows: a floor that fades into the dark, a rack with goods, a lit tube under the roof.</summary>
+    private static void Interior(Ctx c, Vector3 o, Quaternion q, float u, float z, float dw, float dh, int k)
+    {
+        float r = dw * 0.5f, x0 = u - dw * 0.08f, x1 = u + r - 0.08f, mid = (x0 + x1) * 0.5f, wide = x1 - x0;      // the leaf covers the left part
+        c.m.Box(o + q * V(mid, 0f, z), V(wide, 0.7f, 0.02f), q, Inside(1)); c.m.Box(o + q * V(mid, 0f, z + 0.01f), V(wide, 0.3f, 0.02f), q, Inside(2));
+        foreach (float s in new[] { 0.12f, 0.92f }) c.m.Box(o + q * V(x0 + wide * s, 0.3f, z + 0.01f), V(0.07f, dh * 0.62f, 0.02f), q, Inside(2));
+        for (int l = 0; l < 3; l++)
+        {
+            float y = 0.75f + l * dh * 0.2f; c.m.Box(o + q * V(mid, y, z + 0.015f), V(wide * 0.84f, 0.06f, 0.02f), q, Inside(2));
+            for (int b = 0; b < 3; b++) { int m = (k * 5 + l * 3 + b * 7) % 5; if (m == 4) continue; float bw = wide * 0.2f, bh = dh * (0.09f + 0.02f * (m % 3)); c.m.Box(o + q * V(x0 + wide * (0.27f + b * 0.24f), y + 0.06f, z + 0.02f), V(bw, bh, 0.02f), q, m == 0 ? Paint(0.3f, 0.19f, 0.1f, 0.05f) : m == 1 ? Paint(0.16f, 0.2f, 0.24f, 0.05f) : m == 2 ? Paint(0.28f, 0.24f, 0.15f, 0.05f) : Inside(1)); }
+        }
+        c.m.Box(o + q * V(mid, dh - 0.45f, z + 0.02f), V(wide * 0.6f, 0.05f, 0.02f), q, Glow(0.95f, 0.88f, 0.7f));
+        foreach (float s in new[] { -1f, 1f }) c.m.Box(o + q * V(u + s * (r + 0.07f), 0f, z + 0.04f), V(0.14f, dh + 0.06f, 0.16f), q, SteelDark);   // jambs
+    }
+
+    /// <summary>What hangs on and leans against a shed that is used: meter box and conduit, a tap with its wet spot, pallets and drums at the ends.</summary>
+    private static void WallKit(Ctx c, Vector3 o, Quaternion q, float w, float d, float h)
+    {
+        float f = d * 0.5f, s = w * 0.5f;
+        c.m.Box(o + q * V(s - 1.15f, 1.35f, f + 0.12f), V(0.5f, 0.75f, 0.2f), q, Steel); c.m.Box(o + q * V(s - 1.15f, 2.1f, f + 0.08f), V(0.06f, h - 2.2f, 0.06f), q, SteelDark);
+        c.m.Box(o + q * V(-s + 1.1f, 0.7f, f + 0.12f), V(0.07f, 0.45f, 0.1f), q, SteelDark); c.m.Box(o + q * V(-s + 1.1f, 1.05f, f + 0.22f), V(0.06f, 0.06f, 0.22f), q, SteelDark);
+        c.m.Box(o + q * V(-s + 1.1f, 0.03f, f + 0.6f), V(0.9f, 0.03f, 0.8f), q, Dye(LookMat.Concrete, 0.3f, 0.29f, 0.27f, 0.7f));
+        if (w < 13f) return;
+        var side = q * Quaternion.Euler(0f, 90f, 0f); Vector3 a = o + q * V(s + 0.75f, 0f, f - 1.6f);
+        for (int i = 0; i < 5; i++) c.m.Box(a + Vector3.up * (i * 0.14f), V(1f, 0.1f, 1.2f), side, i % 2 == 0 ? WoodPale : Wood);
+        for (int i = 0; i < 2; i++) { Vector3 p = o + q * V(s + 0.6f, 0f, f - 3.2f - i * 0.7f); c.m.Cylinder(p, 0.29f, 0.88f, 12, Quaternion.identity, i == 0 ? SheetRust : Paint(0.2f, 0.36f, 0.5f)); }
+    }
 }

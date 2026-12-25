@@ -205,7 +205,7 @@ public class NpcSim
             }
             if (!c.moving && Rounds(c) && (c.dwell -= dt) <= 0f) Next(c);
             if (!c.moving) continue;
-            float left = c.speed * dt;
+            float left = c.speed * (c.round ? 0.95f : 1.12f) * dt;   // an appointment is walked to a little faster than the shops
             while (left > 0f && c.leg < c.path.Count)
             {
                 Vector3 to = c.path[c.leg] - c.pos; to.y = 0f; float m = to.magnitude;

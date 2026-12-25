@@ -226,13 +226,15 @@ public static partial class WorldPlaces
         for (int i = 0; i < doors; i++)
         {
             float u = -w * 0.5f + slot * (i + 0.5f), dw = Mathf.Min(4.2f, slot * 0.6f), dh = Mathf.Min(h - 0.8f, 4.2f);
-            c.m.Box(o + q * V(u, 0, d * 0.5f + 0.02f), V(dw, dh, 0.1f), q, Dark);
+            c.m.Box(o + q * V(u, 0, d * 0.5f + 0.01f), V(dw, dh, 0.1f), q, Inside(0));
+            Interior(c, o, q, u, d * 0.5f + 0.06f, dw, dh, i);
             c.m.Box(o + q * V(u - dw * 0.36f, 0.05f, d * 0.5f + 0.12f), V(dw * 0.55f, dh, 0.1f), q, roof);   // a leaf slid half open
             c.m.Box(o + q * V(u, dh, d * 0.5f + 0.16f), V(dw * 1.9f, 0.18f, 0.2f), q, SteelDark);
             c.m.Box(o + q * V(u, 0, d * 0.5f + 1.6f), V(dw + 1f, 0.06f, 3f), q, Concrete);
         }
         for (float v = -d * 0.5f + 2f; v < d * 0.5f - 1f; v += 3.4f) foreach (float s in new[] { -1f, 1f }) Window(c, o, q * Y(s * 90f), v * -s, h * 0.6f, w * 0.5f, 1.6f, 0.9f, SteelDark, Glass);
         if (sign != null) { c.m.Box(o + q * V(0, h - 1.15f, d * 0.5f + 0.2f), V(Mathf.Min(9f, w * 0.5f), 1f, 0.12f), q, sign); c.m.Box(o + q * V(0, h - 1.22f, d * 0.5f + 0.16f), V(Mathf.Min(9.3f, w * 0.52f), 1.14f, 0.1f), q, SteelDark); }
+        c.m.Box(o + Vector3.up * 0.8f, V(w + 0.03f, 0.5f, d + 0.03f), q, Grime(wall)); WallKit(c, o, q, w, d, h);
         Solid(c, x, z, w + 0.3f, h + pitch, d + 0.3f, yaw);
         Lamp(c, o + q * V(0, h - 0.4f, d * 0.5f + 1f), q, false);
     }
@@ -1006,7 +1008,7 @@ public static partial class WorldPlaces
         Ground(c, 28f, Yard(c.delta)); Pad(c, 7f); YardWall(c, 25f, 17f, -27f, 6f, 1.4f, WoodPale, null, true);
         Shed(c, 0, -19f, 30f, 11f, 4.6f, 0f, c.delta ? Pastel(0) : Lime, SheetRed, 3, BoardMat("dairy.sign", SheetBlue));
         SponsorWorld.Face("dairy.sign", V(0, 3.95f, -13.23f), 0f); SponsorWorld.MilkCrates(V(2.8f, 0.06f, -12.3f), 0f, 5, 5);
-        c.m.Cylinder(V(12f, 2f, -4f), 1.5f, 6.4f, 18, Quaternion.Euler(0, 0, -90f), Steel); foreach (float x in new[] { 13.4f, 17f }) Box(c, x, 0, -4f, 0.4f, 1.1f, 2.4f, Concrete); Cyl(c, 15f, 3.4f, -4f, 0.3f, 0.4f, SteelDark, 10); Beam(c.m, V(12f, 1.2f, -4f), V(6f, 1.2f, -13f), 0.12f, Steel); Solid(c, 15.2f, -4f, 6.6f, 3.6f, 3.2f);
+        c.m.Cylinder(V(12f, 2f, -4f), 1.5f, 6.4f, 18, Quaternion.Euler(0, 0, -90f), Steel); foreach (float x in new[] { 13.4f, 17f }) Box(c, x, 0, -4f, 0.4f, 1.1f, 2.4f, Concrete); Cyl(c, 15f, 3.4f, -4f, 0.3f, 0.4f, SteelDark, 10); Beam(c.m, V(12f, 3.3f, -4f), V(6f, 3.3f, -13f), 0.12f, Steel); Beam(c.m, V(12f, 1.2f, -4f), V(12f, 3.3f, -4f), 0.12f, Steel); Solid(c, 15.2f, -4f, 6.6f, 3.6f, 3.2f);
         for (int i = 0; i < 8; i++) { float x = -18f + (i % 4) * 0.62f, z = -10f + (i / 4) * 0.62f; Cyl(c, x, 0, z, 0.22f, 0.6f, Steel, 12); c.m.Cone(V(x, 0.6f, z), 0.22f, 0.16f, 12, Steel, 0.12f); Cyl(c, x, 0.76f, z, 0.14f, 0.07f, Steel, 12); }
         Rail(c, -23f, -6f, -11f, -6f, 1.3f, WoodPale); Rail(c, -11f, -6f, -11f, 8f, 1.3f, WoodPale); Rail(c, -23f, 8f, -11f, 8f, 1.3f, WoodPale); Trough(c, -17f, 5f, 4f, 90f, Concrete); Bales(c, 20f, 8f, 2, 3, 3); Lamp(c, V(8f, 5f, 12f), Quaternion.identity, true);
     }
