@@ -52,7 +52,7 @@ public static class WorldPlan
         P("date_factory", PoiKind.DateFactory, "Date Packing House", "مصنع تعبئة التمور", 1720f, 1000f, 45f, 45f, "north", true, "B"),
         P("rest_stop", PoiKind.RestStop, "Highway Rest Stop", "استراحة الطريق", 200f, -1720f, 60f, 60f, "south", true, "R"),
         P("wadi_dam", PoiKind.WadiDam, "Wadi Dam", "سد الوادي", -1680f, -600f, 40f, 70f, "caravan", false, "A", 3f),
-        P("red_dunes", PoiKind.RedDunes, "Red Sands Camp", "مخيم الرمال الحمراء", -1200f, -1560f, 45f, 55f, "dunes", false, "X"),
+        P("red_dunes", PoiKind.RedDunes, "Red Sands Camp", "مخيم الرمال الحمراء", -1200f, -1560f, 45f, 55f, "dunes", false, "X", 11f),
         P("quarry", PoiKind.Quarry, "Stone Quarry", "المحجر", -1720f, 1440f, 55f, 65f, "quarryroad", false, "Q", 42f),
     };
 
@@ -164,6 +164,9 @@ public static class WorldPlan
         new Vector4(-1380f, 720f, 36f, 1.4f), new Vector4(-1840f, -770f, 30f, 1.2f), new Vector4(1300f, 1700f, 34f, 0.8f), new Vector4(-250f, 700f, 26f, float.NaN),
         new Vector4(1180f, -1350f, 36f, float.NaN), new Vector4(-1000f, -1560f, 36f, float.NaN),
     };
+    /// <summary>Small villages on the Delta's roads (x, z) and herders' camps in Najd (x, z, yaw): where they stand is the architect's (LAYOUT.md); a hamlet needs a pad of 34 m in DeltaPads.</summary>
+    public static readonly Vector2[] DeltaHamlets = { };
+    public static readonly Vector3[] NajdCamps = { };
     public static Vector4[] Pads(bool delta) => delta ? DeltaPads : NajdPads;
 
     // ------------------------------------------------------------------ land and water lines

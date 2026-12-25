@@ -378,8 +378,7 @@ public static class MenuPages
         return sb.ToString();
     }
 
-    /// <summary>Kinds of animals on this map (those of other maps are the last ones in the list and left out).</summary>
-    private static int AnimalRows() => AnimalsHere().Count;
+    internal static int AnimalRows() => AnimalsHere().Count;
 
     /// <summary>Animals of this map, and any others the farm already owns.</summary>
     public static List<AnimalDef> AnimalsHere()

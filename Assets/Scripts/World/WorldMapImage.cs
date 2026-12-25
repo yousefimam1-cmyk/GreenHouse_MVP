@@ -38,7 +38,7 @@ public static class WorldMapImage
                 if (S.Delta)
                 {
                     int f = S.FieldAt(wx, wz, out float edge);
-                    c = f == WorldShape.Berseem ? new Color(0.45f, 0.62f, 0.3f) : f == WorldShape.Wheat ? new Color(0.8f, 0.7f, 0.38f) : f == WorldShape.Fallow ? new Color(0.5f, 0.4f, 0.3f) : f == WorldShape.Leafy ? new Color(0.38f, 0.55f, 0.28f) : new Color(0.55f, 0.62f, 0.4f);
+                    c = f == WorldShape.Rice ? new Color(0.6f, 0.72f, 0.34f) : f == WorldShape.Maize ? new Color(0.36f, 0.54f, 0.24f) : f == WorldShape.Cane ? new Color(0.5f, 0.66f, 0.32f) : f == WorldShape.Berseem ? new Color(0.45f, 0.62f, 0.3f) : f == WorldShape.Wheat ? new Color(0.8f, 0.7f, 0.38f) : f == WorldShape.Fallow ? new Color(0.5f, 0.4f, 0.3f) : f == WorldShape.Leafy ? new Color(0.38f, 0.55f, 0.28f) : new Color(0.55f, 0.62f, 0.4f);
                     if (edge < step * 0.6f) c *= 0.85f;
                 }
                 else
