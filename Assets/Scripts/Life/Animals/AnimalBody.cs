@@ -181,23 +181,54 @@ public class AnimalBody : MonoBehaviour
             Pose.Speed = speed; Pose.Turn = Mathf.DeltaAngle(lastYaw, yaw) / owed;
         }
         last = p; lastYaw = yaw; hasLast = true; owed = 0f;
-        if (Level == 2) { Pose.Tick(dt); Flick(); return; }
+        if (Level == 2) { if (OnGround && Species.rideable && Pose.LegCount == 4) Stand(dt); Pose.Tick(dt); Flick(); return; }
         var r = Level == 0 ? near : mid != null ? mid : near;
         if (r != null && !r.isVisible && frame % 8 != 0) return;           // out of view: keep the state, skip the bones
-        if (OnGround && Level == 0 && Species.halfLength > 0.25f && (slopeTimer -= dt) <= 0f)
+        if (OnGround && Species.rideable && Pose.LegCount == 4) Stand(dt); else
         {
-            slopeTimer = 0.18f; float h = Species.halfLength * 0.55f * transform.localScale.x; Vector3 f = transform.forward * h;
-            float a = Build.GroundNear(p + f, 1.5f, 4f).y, b = Build.GroundNear(p - f, 1.5f, 4f).y;
-            slope = Mathf.Clamp(-Mathf.Atan2(a - b, 2f * h) * Mathf.Rad2Deg, -24f, 24f); lift = Mathf.Clamp((a + b) * 0.5f - p.y, -0.4f, 0.4f);
-        }
-        if (OnGround && Species.halfLength > 0.25f)
-        {
-            float k = 1f - Mathf.Exp(-dt * 7f); slopeNow += (slope - slopeNow) * k; liftNow += (lift - liftNow) * k;
-            tilt.localRotation = Quaternion.Euler(slopeNow, 0f, 0f); tilt.localPosition = new Vector3(0f, liftNow / Mathf.Max(0.1f, transform.localScale.y), 0f);
+            if (OnGround && Level == 0 && Species.halfLength > 0.25f && (slopeTimer -= dt) <= 0f)
+            {
+                slopeTimer = 0.18f; float h = Species.halfLength * 0.55f * transform.localScale.x; Vector3 f = transform.forward * h;
+                float a = Build.GroundNear(p + f, 1.5f, 4f).y, b = Build.GroundNear(p - f, 1.5f, 4f).y;
+                slope = Mathf.Clamp(-Mathf.Atan2(a - b, 2f * h) * Mathf.Rad2Deg, -24f, 24f); lift = Mathf.Clamp((a + b) * 0.5f - p.y, -0.4f, 0.4f);
+            }
+            if (OnGround && Species.halfLength > 0.25f)
+            {
+                float k = 1f - Mathf.Exp(-dt * 7f); slopeNow += (slope - slopeNow) * k; liftNow += (lift - liftNow) * k;
+                tilt.localRotation = Quaternion.Euler(slopeNow, 0f, 0f); tilt.localPosition = new Vector3(0f, liftNow / Mathf.Max(0.1f, transform.localScale.y), 0f);
+            }
         }
         Pose.Tick(dt);
     }
     private float slopeNow, liftNow;
+    private readonly float[] under = new float[4]; private bool stood; private Vector3 stoodAt;
+    public const float MaxSlope = 30f;
+
+    /// <summary>
+    /// Horse, camel and donkey on a slope: the body lies along the line between the ground under the fore and the hind feet (smooth, up to
+    /// MaxSlope), and what is left at each foot (crest, hollow, cross slope, the lag of the smoothing) is taken up by that leg.
+    /// </summary>
+    public void Stand(float dt)
+    {
+        float s = Mathf.Max(0.05f, transform.lossyScale.y), L = Pose.LegLength; Vector3 p = transform.position; bool moved = !stood || (p - stoodAt).sqrMagnitude > 0.0001f || Mathf.Abs(Pose.Turn) > 2f;
+        Vector3 f = Pose.Stand(0), h = Pose.Stand(2); float zf = f.z * s, zh = h.z * s;
+        if (moved || (slopeTimer -= dt) <= 0f)
+        {
+            slopeTimer = 0.4f; stoodAt = p; var flat = Quaternion.Euler(0f, transform.eulerAngles.y, 0f); float level = Mathf.Cos(slopeNow * Mathf.Deg2Rad);
+            foreAt = Sand(p, flat, s, 0f, zf); hindAt = Sand(p, flat, s, 0f, zh); for (int i = 0; i < 4; i++) { under[i] = Sand(p, flat, s, Pose.Stand(i).x * s, (Pose.Stand(i).z + Pose.Reached[i]) * s * level); at[i] = (Pose.Stand(i).z + Pose.Reached[i]) * s; }
+        }
+        slope = Mathf.Clamp(-Mathf.Atan2(foreAt - hindAt, Mathf.Max(0.1f, zf - zh)) * Mathf.Rad2Deg, -MaxSlope, MaxSlope); lift = (foreAt + hindAt) * 0.5f + (zf + zh) * 0.5f * Mathf.Tan(slope * Mathf.Deg2Rad);
+        float k = stood ? 1f - Mathf.Exp(-dt * 14f) : 1f; stood = true; slopeNow += (slope - slopeNow) * k; liftNow += (lift - liftNow) * k;
+        float up = Mathf.Cos(slopeNow * Mathf.Deg2Rad), down = Mathf.Sin(slopeNow * Mathf.Deg2Rad), reach = 0.3f * L;
+        // legs are nearly straight at rest, so they bend but hardly stretch: the body comes down to the lowest foot
+        float low = 0f; for (int i = 0; i < 4; i++) { Pose.Uneven[i] = Mathf.Clamp((under[i] - liftNow + at[i] * down) * up / s, -reach, reach); low = Mathf.Min(low, Pose.Uneven[i] + 0.012f * L); }
+        lowNow += (low - lowNow) * k; for (int i = 0; i < 4; i++) Pose.Uneven[i] -= lowNow;
+        tilt.localRotation = Quaternion.Euler(slopeNow, 0f, 0f); tilt.localPosition = new Vector3(0f, liftNow / s + lowNow / up, 0f);
+    }
+    private static float Sand(Vector3 p, Quaternion yaw, float s, float x, float z) => Mathf.Clamp(Build.GroundNear(p + yaw * new Vector3(x, 0f, z), 1.6f, 3f).y - p.y, -1.4f * s, 1.4f * s);
+    private float foreAt, hindAt, lowNow; private readonly float[] at = new float[4];
+    /// <summary>How far the body is pitched to the slope now (degrees, nose down positive).</summary>
+    public float SlopeNow => slopeNow;
 
     /// <summary>Turn what the herd logic says into a pose.</summary>
     public void Apply(HerdAgent a, bool heldFeed = false)

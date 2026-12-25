@@ -116,7 +116,7 @@ public static class SponsorWorld
                 foreach (float s in new[] { -1f, 1f })
                 {
                     mesh.Box(body, o + q * new Vector3(0f, 0f, s * 0.14f), new Vector3(0.44f, 0.25f, 0.02f), q); mesh.Box(body, o + q * new Vector3(s * 0.21f, 0f, 0f), new Vector3(0.02f, 0.25f, 0.28f), q);
-                    Face("dairy.crate", o + q * new Vector3(0f, 0.125f, s * 0.153f), yaw + (s > 0f ? 0f : 180f));
+                    Face("dairy.crate", o + q * new Vector3(0f, 0.125f, s * 0.156f), yaw + (s > 0f ? 0f : 180f));
                 }
                 mesh.Box(body, o, new Vector3(0.42f, 0.02f, 0.28f), q);
                 if (r == rows - 1 - (c % 3 == 1 ? 1 : 0)) for (int b = 0; b < 8; b++) mesh.Round(milk, o + q * new Vector3((b % 4 - 1.5f) * 0.098f, 0.02f, (b / 4 - 0.5f) * 0.12f), q, 8, new Vector2(0.042f, 0f), new Vector2(0.042f, 0.17f), new Vector2(0.018f, 0.23f), new Vector2(0.018f, 0.25f), new Vector2(0f, 0.251f));
