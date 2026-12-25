@@ -20,7 +20,10 @@ public class FarmFieldObject : Interactable
     private FieldRidges ridges;
     public int Ridges => ridges != null ? ridges.Ridges : 0;
     private MinimapIcon icon;
-    private float iconTimer, redrawTimer;
+    private float iconTimer, redrawTimer, ridgeTimer;
+    /// <summary>A wheel rolled here: the ridges under it are pressed flat.</summary>
+    public void Press(Vector3 at, float half, bool wet) { if (ridges != null) ridges.Press(at, half, wet); }
+    private void OnDestroy() { if (ridges != null) ridges.Destroy(); }
 
     public void Setup(FarmField f)
     {
@@ -29,7 +32,7 @@ public class FarmFieldObject : Interactable
         var col = gameObject.AddComponent<BoxCollider>();
         col.center = new Vector3(0f, 0.12f, 0f);
         col.size = new Vector3(f.width, 0.24f, f.depth);
-        PixelsPerCell = Mathf.Max(1, Mathf.Min(4, 2048 / Mathf.Max(f.cols, f.rows)));
+        PixelsPerCell = Mathf.Max(1, Mathf.Min(f.cellSize < 0.75f ? 4 : 8, 2048 / Mathf.Max(f.cols, f.rows)));   // four pixels across a ridge
         texW = f.cols * PixelsPerCell; texH = f.rows * PixelsPerCell;
         pixels = new Color32[texW * texH];
         GroundTexture = new Texture2D(texW, texH, TextureFormat.RGBA32, true) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = f.name + " ground" };
@@ -108,6 +111,8 @@ public class FarmFieldObject : Interactable
         redrawTimer -= Time.deltaTime;
         if (Field.Version != shownVersion && redrawTimer <= 0f) { redrawTimer = 0.15f; Redraw(false); }   // at most ~7 uploads a second while working
         if (!hasGate && !Field.IsJob) { hasGate = true; FieldGate.Create(Field, transform); }
+        ridgeTimer -= Time.deltaTime;
+        if (ridges != null && ridgeTimer <= 0f) { ridgeTimer = 0.2f; ridges.Rebuild(false); var cam = FoliageGrass.ViewCamera(); if (cam != null) ridges.Show(cam.transform.position); }
         ShowBasin();
         iconTimer -= Time.deltaTime;
         if (iconTimer <= 0f) { iconTimer = 2f; RefreshIcon(); }
@@ -169,16 +174,18 @@ public class FarmFieldObject : Interactable
             for (int cz = cz0; cz < Mathf.Min(f.rows, cz0 + FarmField.ChunkCells); cz++)
                 for (int cx = cx0; cx < Mathf.Min(f.cols, cx0 + FarmField.ChunkCells); cx++) PaintCell(cz * f.cols + cx);
             if (FarmFieldRenderer.Instance != null) FarmFieldRenderer.Instance.MarkDirty(f, c);
+            if (ridges != null) ridges.Mark(c);
             f.chunkDirty[c] = false;
             any = true;
         }
         shownVersion = f.Version;
-        if (any && GroundTexture != null) { GroundTexture.SetPixels32(pixels); GroundTexture.Apply(true, false); TextureUploads++; if (ridges != null) ridges.Rebuild(f); }
+        if (any && GroundTexture != null) { GroundTexture.SetPixels32(pixels); GroundTexture.Apply(true, false); TextureUploads++; }
+        if (ridges != null) ridges.Rebuild(all);
     }
 
     private static readonly Color32 untilled = new Color32(150, 128, 92, 255), cultivated = new Color32(128, 98, 68, 255), ploughed = new Color32(110, 82, 56, 255),
-        sown = new Color32(104, 80, 54, 255), stubble = new Color32(176, 152, 96, 255), weed = new Color32(92, 128, 52, 255), stone = new Color32(108, 92, 72, 255),
-        straw = new Color32(196, 170, 104, 255), swath = new Color32(150, 170, 80, 255), dead = new Color32(120, 100, 60, 255);
+        sown = new Color32(104, 80, 54, 255), stubble = new Color32(204, 174, 110, 255), weed = new Color32(92, 128, 52, 255), stone = new Color32(108, 92, 72, 255),
+        straw = new Color32(196, 170, 104, 255), swath = new Color32(150, 170, 80, 255), dead = new Color32(120, 100, 60, 255), black = new Color32(20, 13, 8, 255), crest = new Color32(188, 152, 108, 255), strawRow = new Color32(232, 204, 136, 255);
 
     /// <summary>Base colour of a cell (before furrows, weeds and stones).</summary>
     public static Color32 CellColor(FarmField f, int i)
@@ -214,11 +221,19 @@ public class FarmFieldObject : Interactable
             for (int x = 0; x < n; x++)
             {
                 Color32 c = baseC;
-                if (rows && (f.cellSize < 1f ? x < n / 2 : x % 2 == 1)) c = Lerp(c, new Color32(0, 0, 0, 255), g == Ground.Cultivated ? 0.08f : 0.16f);   // furrows along the rows
+                if (rows)
+                {   // furrows along the rows: dark in the trough, dry and pale on the crest, with clods
+                    int pr = Mathf.Max(2, Mathf.RoundToInt(n * FieldRidges.Spacing / f.cellSize)), rx = x % pr; bool trough = rx == 0 || rx == pr - 1 && pr > 3; float k = g == Ground.Ploughed ? 1f : g == Ground.Sown ? 0.7f : 0.5f, clod = f.Hash01(i * 64 + y * n + x, 31);
+                    c = trough ? Lerp(c, black, 0.36f * k) : Lerp(c, crest, 0.22f * k); c = Lerp(c, clod < 0.5f ? black : crest, Mathf.Abs(clod - 0.5f) * 0.2f * k);
+                }
+                else if (g == Ground.Stubble)
+                {   // cut rows: pale stems, soil between them
+                    int pr = Mathf.Max(2, Mathf.RoundToInt(n * FieldRidges.Spacing / f.cellSize)), rx = x % pr; if (rx == 0 || rx == pr - 1 && pr > 3) c = Lerp(c, ploughed, 0.4f);
+                }
                 float h = f.Hash01(i * 16 + y * n + x, 5);
                 if (weeds > 0.15f && h < weeds * 0.5f) c = Lerp(c, weed, 0.75f);
                 if (stones > 0 && h > 1f - (f.cellSize < 1f ? 0.025f : 0.08f) * stones) c = Lerp(c, stone, 0.4f);   // a hint only: one pale pixel is a metre wide on the ground and read as spilt white powder
-                if (sw && (f.cellSize < 1f ? i % f.cols % 4 == 1 : x == n / 2)) c = swath;
+int run = Mathf.Max(1, Mathf.RoundToInt(n * FieldRidges.Spacing / f.cellSize)); if (FieldRidges.IsStraw(f, i, (i % f.cols * n + x) / run)) c = Lerp(sw ? swath : strawRow, straw, f.Hash01(i * 64 + y * n + x, 41));
                 pixels[(py0 + y) * texW + px0 + x] = c;
             }
     }

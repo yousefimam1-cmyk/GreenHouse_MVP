@@ -108,11 +108,7 @@ static class FrontEndTests
         T.Check("Main menu: [Continue], Career, Multiplayer, Achievements, Settings, Credits, Quit",
             labels.Skip(cont ? 1 : 0).SequenceEqual(new[] { "Career", "Multiplayer", "Achievements", "Settings", "Credits", "Quit" }), string.Join(",", labels));
         FakeEngine.Run(0.3f);
-        string news1 = Scene.NewsText;
-        T.Check("Main menu: news panel with a tip and the last-played farm", news1.Contains("News and tips") && news1.Contains("Tip") && news1.Contains("Last played"), news1);
-        T.Check("Main menu: Egypt card says the map is in the game (nothing to buy)", Scene.DlcText.Contains("Egypt: Nile Delta") && Scene.DlcText.Contains("In the game") && !Scene.DlcText.Contains("DLC") && !Scene.DlcText.Contains("wned"), Scene.DlcText);
-        FakeEngine.Run(MainMenuScene.TipSeconds + 0.5f);
-        T.Check("Main menu: the tip rotates", Scene.NewsText != news1 && Scene.NewsText.Contains("Tip"));
+        T.Check("Main menu: only the menu over the farm, no news, no cards", Scene.NewsText == "" && Scene.DlcText == "" && Scene.InfoText == "");
         Pad(pad.buttonEast);
         T.Check("B on the main menu goes back to the title", Menu.Front == GameMenu.FrontScreen.Title);
         Pad(pad.buttonSouth);
@@ -138,7 +134,7 @@ static class FrontEndTests
         T.Check("Career: 3 slot cards (all empty) + Back", Menu.Front == GameMenu.FrontScreen.Career && labels.Count == 4 && labels.Take(3).All(l => l.Contains("Empty slot")) && labels[3] == "Back",
             string.Join(" | ", labels));
         FakeEngine.Run(0.3f);
-        T.Check("Career: the right panel explains the selected empty slot", Scene.InfoText.Contains("Farm 1") && Scene.InfoText.Contains("Empty slot"), Scene.InfoText);
+        T.Check("Career: one line per farm, no second panel", Scene.InfoText == "" && Labels()[0].Split('\n').Length == 2, Labels()[0]);
 
         // ---- wizard on slot 1 with the gamepad: Free play, Nile Delta, unlimited money, Normal, second name
         Pad(pad.buttonSouth);
@@ -158,7 +154,7 @@ static class FrontEndTests
         Pad(pad.dpad.right);
         T.Check("Wizard: left / right picks another generated name", Menu.List.Rows[0].value() == "Barakah Farm", Menu.List.Rows[0].value());
         FakeEngine.Run(0.3f);
-        T.Check("Wizard: the right panel sums up the new farm", Scene.InfoText.Contains("Free play") && Scene.InfoText.Contains("Nile Delta") && Scene.InfoText.Contains("Unlimited money") && Scene.InfoText.Contains("Barakah Farm"), Scene.InfoText);
+        string sum = Menu.WizardSummary(); T.Check("Wizard: the choices are kept", Scene.InfoText == "" && sum.Contains("Free play") && sum.Contains("Nile Delta") && sum.Contains("Unlimited money") && sum.Contains("Barakah Farm"), sum);
         Pad(pad.buttonSouth);   // Enter on the name keeps it and starts the farm
         FakeEngine.Run(0.5f);
         var eco = EconomyManager.Instance; var mm = MissionManager.Instance; var camp = CampaignManager.Instance;
@@ -243,14 +239,18 @@ static class FrontEndTests
         ToMain();
         Menu.List.Choose(Labels().IndexOf("Career"));
         labels = Labels();
-        T.Check("Career: card 1 = Nile Delta free play farm with money and day", labels[0].Contains("Barakah Farm") && labels[0].Contains("Nile Delta") && labels[0].Contains("Free play")
-            && labels[0].Contains(GameModes.UnlimitedAmount.ToString("N0")) && labels[0].Contains("Day ") && labels[0].Contains("EGP") && labels[0].Contains("1 min"), labels[0]);
-        T.Check("Career: card 2 = Najd campaign with its money", labels[1].Contains("Palm Oasis Farm") && labels[1].Contains("Najd Oasis") && labels[1].Contains("Campaign") && labels[1].Contains("150,000 SAR") && labels[1].Contains("Day 1"), labels[1]);
-        T.Check("Career: card 3 = challenge", labels[2].Contains("Challenge") && labels[2].Contains("Last saved"), labels[2]);
+        T.Check("Career: card 1 = name, map, day and money", labels[0].Contains("Barakah Farm") && labels[0].Contains("Nile Delta") && labels[0].Contains(GameModes.UnlimitedAmount.ToString("N0")) && labels[0].Contains("Day ") && labels[0].Contains("EGP"), labels[0]);
+        T.Check("Career: card 2 = Najd farm with its money", labels[1].Contains("Palm Oasis Farm") && labels[1].Contains("Najd Oasis") && labels[1].Contains("150,000 SAR") && labels[1].Contains("Day 1"), labels[1]);
+        T.Check("Career: every card is at most two lines", labels.Take(3).All(l => l.Split('\n').Length <= 2), labels[2]);
         T.Check("Career: cards carry the map's flag colour", Menu.List.Rows[0].accent().Equals(GameMenu.FlagColor("nile_delta")) && Menu.List.Rows[1].accent().Equals(GameMenu.FlagColor("najd")));
         Pad(pad.dpad.down);
         FakeEngine.Run(0.3f);
-        T.Check("Career: right panel shows the selected farm in detail", Scene.InfoText.Contains("Palm Oasis Farm") && Scene.InfoText.Contains("Play time") && Scene.InfoText.Contains("Campaign"), Scene.InfoText);
+        int keySel = Menu.List.Selected; var restMouse = Mouse.current; Mouse.current = new Mouse(); Mouse.current.position.value = new Vector2(960f, 540f);
+        var careerRows = Menu.List.Rows; Pad(pad.dpad.up); int padSel = Menu.List.Selected; careerRows[2].button.OnPointerEnter(null);
+        bool rested = Menu.List.Selected == padSel; Mouse.current.position.value = new Vector2(900f, 500f); careerRows[2].button.OnPointerEnter(null);
+        T.Check("A resting mouse leaves the choice alone, a moving one takes it", rested && Menu.List.Selected == 2, padSel + " " + Menu.List.Selected);
+        Pad(pad.dpad.up); while (Menu.List.Selected != keySel) Pad(pad.dpad.up); Mouse.current = restMouse;
+        T.Check("Career: no second panel beside the cards", Scene.InfoText == "", Scene.InfoText);
 
         // ---- delete with confirmation (slot 3)
         Pad(pad.dpad.down); Pad(pad.buttonSouth);
@@ -286,8 +286,7 @@ static class FrontEndTests
             Menu.Front == GameMenu.FrontScreen.Multiplayer && labels[0].Contains("Multiplayer is coming in a future update") && !rows[0].IsEnabled
             && startRows.All(l => labels.Contains(l) && !Row(l).IsEnabled) && Sel() == "Multiplayer settings", string.Join(" | ", labels));
         FakeEngine.Run(0.3f);
-        T.Check("Multiplayer without Netcode: no developer messages", !labels.Any(l => l.Contains("Netcode") || l.Contains("package")) && !Scene.InfoText.Contains("Netcode")
-            && Scene.InfoText.Contains("coming in a future update"), Scene.InfoText);
+        T.Check("Multiplayer without Netcode: no developer messages", !labels.Any(l => l.Contains("Netcode") || l.Contains("package")) && !Scene.InfoText.Contains("Netcode"), Scene.InfoText);
         var chatBefore = ChatSafety.Chat;
         Pad(pad.buttonSouth);
         Pad(pad.dpad.right);
@@ -488,8 +487,8 @@ static class FrontEndTests
         // ---- pause menu: unchanged, and Main menu returns to the front end
         Key(kb.pKey);
         labels = Labels();
-        T.Check("Pause menu keeps its list (Resume, Map, Farm overview, Save, Load, Settings, Main menu, Quit)",
-            Menu.CurrentMode == GameMenu.Mode.Pause && labels[0] == "Resume" && new[] { "Map", "Farm overview", "Save game", "Load game", "Settings", "Main menu", "Quit" }.All(labels.Contains), string.Join(",", labels));
+        T.Check("Pause menu keeps its list (Resume, Save, Load, Settings, Main menu, Quit)",
+            Menu.CurrentMode == GameMenu.Mode.Pause && labels[0] == "Resume" && new[] { "Save game", "Load game", "Settings", "Main menu", "Quit" }.All(labels.Contains), string.Join(",", labels));
         Menu.List.Choose(labels.IndexOf("Main menu"));
         T.Check("Pause > Main menu opens the new front end", Menu.CurrentMode == GameMenu.Mode.Main && Menu.Front == GameMenu.FrontScreen.Main && Labels().Contains("Career") && Labels().Contains("Multiplayer"));
 

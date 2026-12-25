@@ -329,8 +329,8 @@ static class FarmLifeTests
         var menu = GameMenu.Instance;
         menu.Open(GameMenu.Mode.Pause);
         var labels = menu.List.Rows.Select(r => r.label()).ToList();
-        T.Check("Pause menu has Farm life journal and Photo mode", labels.Contains(UiText.T("Farm life journal")) && labels.Contains(UiText.T("Photo mode")));
-        menu.List.Choose(labels.IndexOf(UiText.T("Farm life journal")));
+        T.Check("Pause menu has Farm life journal and Photo mode", labels.Contains(UiText.T("Farm life")) && labels.Contains(UiText.T("Photo mode")));
+        menu.List.Choose(labels.IndexOf(UiText.T("Farm life")));
         T.Check("Pause menu opens the journal and resumes", js.IsOpen && !GameMenu.IsOpen && Time.timeScale == 1f);
         js.Close();
 

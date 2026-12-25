@@ -22,7 +22,10 @@
    "shots": [
     {"anchor": "truck", "from": {"x": 6, "y": 2.2, "z": 7}, "to": {"x": 4, "y": 1.8, "z": 5.5}, "look": {"x": 0, "y": 1, "z": 0},
      "duration": 4, "fovFrom": 42, "fovTo": 40, "ease": "out", "cut": "fade",
-     "en": "Your first harvest is in the farm storage. Load the truck and sell it at the market", "ar": "أول حصاد لك في مخزن المزرعة، حمّل الشاحنة وبيعه في السوق"}
+     "en": "Your first harvest is in the farm storage", "ar": "أول حصاد لك - راح لمخزن المزرعة"},
+    {"anchor": "truck", "from": {"x": -5, "y": 2, "z": 6}, "to": {"x": -3.6, "y": 1.7, "z": 5}, "look": {"x": 0, "y": 1, "z": 0},
+     "duration": 4, "fovFrom": 42, "fovTo": 40, "ease": "out", "cut": "fade",
+     "en": "Load the truck and sell it at the market", "ar": "حمّل الشاحنة وبيعه في السوق"}
    ]
   },
   {

@@ -118,7 +118,7 @@ public class MenuRow
     public Action<int> adjust;          // Left / Right (-1 / +1); also the < > buttons
     public Func<bool> enabled;          // greyed out and skipped when false
     public Func<Color> accent;          // optional colour bar on the reading side (Career slot cards: the map's flag colour)
-    public float height;                // optional row height (0 = automatic: 52, or 84 for two-line rows)
+    public float height;                // optional row height (0 = automatic: 66, or 96 for two-line rows)
     public string icon;                 // optional UiKit icon on the reading side (main menu entries)
 
     /// <summary>Give the row an icon (UiKit icon name); returns the row for chaining.</summary>
@@ -126,6 +126,9 @@ public class MenuRow
     /// <summary>A big picture instead of the row number (goods, recipes).</summary>
     public MenuRow WithPicture(string name) { icon = name; picture = true; return this; }
     public bool picture;
+    /// <summary>A rendered picture (ItemCard.PictureOf) on the reading side: maps, goods.</summary>
+    public string item;
+    public MenuRow WithItem(string id) { item = id; return this; }
 
     public static MenuRow Button(Func<string> label, Action confirm) => new MenuRow { label = label, confirm = confirm };
     public static MenuRow Setting(Func<string> label, Func<string> value, Action<int> adjust) => new MenuRow { label = label, value = value, adjust = adjust, confirm = () => adjust(1) };
@@ -135,7 +138,7 @@ public class MenuRow
     internal TextMeshProUGUI text, valueText;
     internal MenuClick button;
     internal RectTransform minus, plus;
-    internal Image accentBar, iconImg;
+    internal Image accentBar, iconImg, art;
     internal TextMeshProUGUI minusText, plusText;
     public bool IsEnabled => enabled == null || enabled();
 }
@@ -146,7 +149,7 @@ public class MenuRow
 /// </summary>
 public class MenuList
 {
-    public const int MaxVisible = 12;
+    public const int MaxVisible = 10;
     /// <summary>Rows shown at once (less when the rows are tall).</summary>
     public int MostRows = MaxVisible;
     private const float ValueWidth = 210f, ValueSide = ValueWidth + 110f;
@@ -160,6 +163,28 @@ public class MenuList
     private readonly List<MenuRow> rows = new List<MenuRow>();
     private Func<string> titleText, footerText;
     private string shownTitle;
+    private bool framed; private float frameW, frameH; private int columns = 1;
+    /// <summary>Tiles beside each other instead of lines (the pause menu); 1 = lines.</summary>
+    public int Columns => framed ? columns : 1;
+    /// <summary>After every refresh (the frame around the list writes its name and keys).</summary>
+    public Action onRefresh;
+    public string TitlePlain => KeyPrompt.Plain(titleText != null ? titleText() : "");
+    public string FooterText => footerText != null ? footerText() : "";
+
+    /// <summary>Inside the MenuFrame: no plate, name and keys of its own. columns &gt; 1: big tiles with a picture.</summary>
+    public bool SetFrame(bool on, float width = 0f, float height = 0f, int columns = 1)
+    {
+        bool changed = on != framed || (on && (width != frameW || height != frameH || Mathf.Max(1, columns) != this.columns));
+        framed = on; frameW = width; frameH = height; this.columns = Mathf.Max(1, columns);
+        Panel.GetComponent<Image>().enabled = !on; Panel.GetComponent<VerticalLayoutGroup>().enabled = !on; Panel.GetComponent<ContentSizeFitter>().enabled = !on;
+        title.gameObject.SetActive(!on); footer.gameObject.SetActive(!on);
+        list.GetComponent<VerticalLayoutGroup>().enabled = Columns == 1;
+        if (!on) return changed;
+        bool rtl = Loc.IsArabic; float x = rtl ? 1f : 0f;
+        MenuFrame.Box(Panel, new Vector2(x, 1f), new Vector2(x, 1f), new Vector2(x, 1f), Vector2.zero, new Vector2(width, height));
+        MenuFrame.Box(list, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, height));
+        return changed;
+    }
 
     public MenuList(Transform parent, float width)
     {
@@ -175,9 +200,14 @@ public class MenuList
         footer.textWrappingMode = TextWrappingModes.NoWrap;
     }
 
+    /// <summary>A page that opens or scrolls under a mouse nobody touches must not move the choice of a keyboard or controller.</summary>
+    private Vector2 restingPointer;
+    private static Vector2 Pointer() => UnityEngine.InputSystem.Mouse.current != null ? UnityEngine.InputSystem.Mouse.current.position.ReadValue() : Vector2.zero;
+    private bool PointerMoved() { Vector2 p = Pointer(); return Mathf.Abs(p.x - restingPointer.x) + Mathf.Abs(p.y - restingPointer.y) > 2f; }
+
     public void Show(Func<string> titleText, List<MenuRow> newRows, Func<string> footerText, int select = 0)
     {
-        this.titleText = titleText; this.footerText = footerText;
+        this.titleText = titleText; this.footerText = footerText; restingPointer = Pointer();
         foreach (var r in rows) if (r.rt != null) UnityEngine.Object.Destroy(r.rt.gameObject);
         rows.Clear();
         rows.AddRange(newRows);
@@ -194,30 +224,31 @@ public class MenuList
     {
         int index = rows.IndexOf(r);
         r.button = MenuKit.Button(list, "Row " + index, () => { Selected = rows.IndexOf(r); if (r.IsEnabled && r.confirm != null) r.confirm(); Refresh(); }, out r.bg);
-        r.button.onHover = () => { int i = rows.IndexOf(r); if (i >= 0 && i != Selected && r.IsEnabled) { Selected = i; Refresh(); } };
+        r.button.onHover = () => { int i = rows.IndexOf(r); if (PointerMoved() && i >= 0 && i != Selected && r.IsEnabled) { Selected = i; Refresh(); } };
         r.rt = (RectTransform)r.button.transform;
-        r.rt.gameObject.AddComponent<LayoutElement>().minHeight = TouchUi.RowHeight(r.height > 0f ? r.height : r.label != null && r.label().Contains("\n") ? 84 : 52);   // two-line rows (map / start choice)
+        r.rt.gameObject.AddComponent<LayoutElement>().minHeight = TouchUi.RowHeight(r.height > 0f ? r.height : r.item != null ? 128f : r.label != null && r.label().Contains("\n") ? 96f : 66f);   // two-line rows (map / start choice)
         if (r.accent != null)
         {
             var bar = MenuKit.Rect("Accent", r.rt, typeof(Image));
             r.accentBar = bar.GetComponent<Image>();
             r.accentBar.raycastTarget = false;
         }
-        if (!string.IsNullOrEmpty(r.icon) && UiKit.HasIcon(r.icon)) r.iconImg = UiKit.IconImage(r.rt, r.icon, r.picture ? 52f : 26f, UiTheme.TextDim);
-        r.text = MenuKit.Text(r.rt, UiTheme.Lead - 1f, UiTheme.Text, "Label");
+        if (!string.IsNullOrEmpty(r.icon) && UiKit.HasIcon(r.icon)) r.iconImg = UiKit.IconImage(r.rt, r.icon, r.picture ? 52f : 34f, UiTheme.TextDim);
+        if (r.item != null) r.art = ItemCard.ArtImage(r.rt, "Picture");
+        r.text = MenuKit.Text(r.rt, UiTheme.Lead + 2f, UiTheme.Text, "Label");
         string first = r.label != null ? r.label() : "";
         bool twoLines = first.Contains("\n");
         if (!twoLines && r.value == null && r.adjust == null && r.text.GetPreferredValues(first).x * (UiTheme.Caption / UiTheme.Lead) > Panel.sizeDelta.x - 120f)
         { twoLines = true; r.rt.GetComponent<LayoutElement>().minHeight = Mathf.Max(84f, r.height); }   // too long even in small letters: wrap
         if (!twoLines) r.text.textWrappingMode = TextWrappingModes.NoWrap;   // one line: a long name gets a little smaller, it never runs into the next row
         r.text.enableAutoSizing = true;
-        r.text.fontSizeMin = UiTheme.Caption - 1f; r.text.fontSizeMax = UiTheme.Lead - 1f;
+        r.text.fontSizeMin = UiTheme.Caption; r.text.fontSizeMax = UiTheme.Lead + 2f;
         r.text.overflowMode = TextOverflowModes.Ellipsis;
-        if (r.value != null || r.adjust != null) r.valueText = MenuKit.Text(r.rt, UiTheme.Lead - 2f, UiTheme.AccentHi, "Value");
+        if (r.value != null || r.adjust != null) r.valueText = MenuKit.Text(r.rt, UiTheme.Lead, UiTheme.AccentHi, "Value");
         if (r.valueText != null)
         {
             r.valueText.textWrappingMode = TextWrappingModes.NoWrap; r.valueText.enableAutoSizing = true;
-            r.valueText.fontSizeMin = UiTheme.Caption - 1f; r.valueText.fontSizeMax = UiTheme.Lead - 2f; r.valueText.overflowMode = TextOverflowModes.Ellipsis;
+            r.valueText.fontSizeMin = UiTheme.Caption; r.valueText.fontSizeMax = UiTheme.Lead; r.valueText.overflowMode = TextOverflowModes.Ellipsis;
         }
         if (r.adjust != null)
         {
@@ -255,6 +286,12 @@ public class MenuList
         // Long lists (achievements, controls) show a window of rows around the selection, so they always fit on screen
         // and scroll with the keyboard / D-pad / stick.
         int most = TouchUi.MenuRows(MostRows);
+        if (framed)
+        {   // as many as the frame has room for
+            float used = 0f; most = 0;
+            for (int i = 0; i < rows.Count; i++) { float rh = rows[i].rt != null ? rows[i].rt.GetComponent<LayoutElement>().minHeight + 6f : 72f; if (used + rh > frameH + 6f && most > 0) break; used += rh; most++; }
+            if (Columns > 1) most = rows.Count;
+        }
         int first = rows.Count > most ? Mathf.Clamp(Selected - most / 2, 0, rows.Count - most) : 0;
         for (int i = 0; i < rows.Count; i++)
         {
@@ -266,11 +303,8 @@ public class MenuList
             bool sel = i == Selected && on;   // nothing left to choose: no amber plate under grey words
             // selected row: solid amber plate with dark ink text (focus reads at a glance, also on a TV with a pad)
             bool ink = sel && on && !hc;
-            string num = i < 9 && r.iconImg == null ? "<color=" + (ink ? "#12141799" : UiTheme.MutedHex) + "><size=80%>" + (i + 1) + "</size></color>" : "";
             string lbl = r.label != null ? r.label() : "";
-            int nl = lbl.IndexOf('\n');
-            string head = nl < 0 ? lbl : lbl.Substring(0, nl), tail = nl < 0 ? "" : lbl.Substring(nl);
-            r.text.text = num == "" ? lbl : rtl ? head + "   " + num + tail : num + "   " + lbl;
+            r.text.text = lbl;
             if (ink) r.text.text = r.text.text.Replace("<color=#FFFFFFAA>", "<color=" + UiTheme.InkHex + ">").Replace("<color=" + UiTheme.BadHex + ">", "<color=#7A1408>");   // small print on the amber row: dark, not white on orange
             r.text.color = hc && sel ? Color.black : ink ? UiTheme.Ink : on ? UiTheme.Text : new Color(1f, 1f, 1f, hc ? 0.6f : 0.35f);
             if (!MenuKit.RowStyle(r.bg, sel, hc)) r.bg.color = hc ? (sel ? MenuKit.RowSelectedHighContrast : MenuKit.RowHighContrast) : sel ? MenuKit.RowSelected : MenuKit.RowColor;
@@ -284,7 +318,13 @@ public class MenuList
                 irt.anchorMin = irt.anchorMax = irt.pivot = new Vector2(iside, 0.5f);
                 irt.anchoredPosition = new Vector2(rtl ? -18f : 18f, 0f);
                 r.iconImg.color = hc && sel ? Color.black : ink ? UiTheme.Ink : on ? UiTheme.TextDim : UiTheme.TextMuted;
-                iconPad = r.picture ? 70f : 40f;
+                iconPad = r.picture ? 70f : 52f;
+            }
+            if (r.art != null)
+            {
+                var art = r.art.rectTransform; float aside = rtl ? 1f : 0f, ah = r.rt.GetComponent<LayoutElement>().minHeight - 12f;
+                MenuFrame.Box(art, new Vector2(aside, 0.5f), new Vector2(aside, 0.5f), new Vector2(aside, 0.5f), new Vector2(rtl ? -12f : 12f, 0f), new Vector2(ah * 1.5f, ah));
+                ItemCard.Picture(r.art, r.iconImg, r.item, "", Color.white, !on); iconPad = ah * 1.5f + 14f;
             }
             var lrt = r.text.rectTransform;
             lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one;
@@ -306,7 +346,7 @@ public class MenuList
                 Loc.ApplyFont(r.valueText);
                 float vw = r.adjust != null ? ValueWidth : Mathf.Clamp(r.valueText.GetPreferredValues(shownValue).x + 12f, 90f, 330f);
                 float room = r.adjust != null ? ValueSide : vw + 20f;
-                lrt.offsetMin = new Vector2(rtl ? room : 16, 4); lrt.offsetMax = new Vector2(rtl ? -16 : -room, -4);
+                lrt.offsetMin = new Vector2(rtl ? room : 18f + iconPad, 4); lrt.offsetMax = new Vector2(rtl ? -18f - iconPad : -room, -4);
                 r.valueText.text = shownValue;
                 r.valueText.alignment = TextAlignmentOptions.Center;
                 var vrt = r.valueText.rectTransform;
@@ -317,7 +357,19 @@ public class MenuList
                 if (r.plus != null) Place(r.plus, side, rtl ? ValueWidth + 50f : -6);
             }
             r.text.alignment = rtl ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft;
+            if (Columns > 1) Tile(r, i, rtl);
         }
+        if (onRefresh != null) onRefresh();
+    }
+
+    private void Tile(MenuRow r, int i, bool rtl)
+    {
+        int lines = (rows.Count + columns - 1) / columns; const float gap = 16f;
+        float w = (frameW - gap * (columns - 1)) / columns, h = Mathf.Min((frameH - gap * (lines - 1)) / lines, w * 0.7f);
+        MenuTable.Place(r.rt, i % columns * (w + gap), i / columns * (h + gap), w, h, frameW, rtl);
+        if (r.iconImg != null) { float s = Mathf.Min(72f, h * 0.42f); MenuFrame.Box(r.iconImg.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, h * 0.15f), new Vector2(s, s)); }
+        MenuFrame.Box(r.text.rectTransform, Vector2.zero, new Vector2(1f, 0.36f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-16f, 0f));
+        r.text.alignment = TextAlignmentOptions.Center;
     }
 
     private static void Place(RectTransform b, float side, float x)
@@ -331,6 +383,7 @@ public class MenuList
 
     private void Move(int dir)
     {
+        restingPointer = Pointer();
         if (rows.Count == 0) return;
         for (int n = 0; n < rows.Count; n++)
         {
@@ -343,10 +396,15 @@ public class MenuList
     public bool HandleInput()
     {
         if (rows.Count == 0) return false;
-        int v = MenuNav.Vertical();
+        int v = MenuNav.Vertical(), h = MenuNav.Horizontal();
+        if (Columns > 1)
+        {   // tiles: all four directions
+            int to = Selected + v * columns + h * (Loc.IsArabic ? -1 : 1);
+            if ((v != 0 || h != 0) && to >= 0 && to < rows.Count && rows[to].IsEnabled) { Selected = to; restingPointer = Pointer(); UiSounds.Play("ui_move"); Refresh(); return true; }
+            if (v != 0 || h != 0) return false;
+        }
         if (v != 0) { Move(v); UiSounds.Play("ui_move"); Refresh(); return true; }
         var r = rows[Selected];
-        int h = MenuNav.Horizontal();
         if (h != 0 && r.adjust != null && r.IsEnabled) { UiSounds.Play("ui_move"); r.adjust(h); Refresh(); return true; }
         int d = MenuNav.Digit();
         if (d >= 0 && d < rows.Count && d < 9 && rows[d].IsEnabled) { Selected = d; UiSounds.Play("ui_click"); Refresh(); if (rows[d].confirm != null) rows[d].confirm(); Refresh(); return true; }

@@ -11,8 +11,13 @@ public partial class SladePlaytest
 {
     private IEnumerator Scenario(string s)
     {
+        StartPlots.On = s == "smoke" || s == "start" || s.StartsWith("tour") || s.StartsWith("ui");   // the other scenarios work the fields from bare soil
         switch (s)
         {
+            case "start":      // the first ten minutes on the prepared plots
+                startAs = "New farmer"; yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("first_ten_minutes", 1500f, StartBody()); break;
+            case "fieldlook": case "fieldlook_delta":   // a hectare in strips of every state, the combine and the plough at work, dry and wet wheel marks
+                Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm(s == "fieldlook" ? "najd" : "nile_delta", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("field_look", 1500f, FieldLookBody()); break;
             case "look": yield return Step("look", 300f, LookBody()); break;
             case "lookdiag":   // what materials, lights and volumes really are (look_*.txt) + lighting A/B pictures
                 yield return Step("lookdiag_title", 420f, LookDiagTitle()); yield return Step("main_menu", 120f, MainMenuBody()); yield return NewFarm("najd", false); yield return Step("lookdiag", 900f, LookDiagBody()); break;
@@ -239,7 +244,7 @@ public partial class SladePlaytest
         string want = UiText.T(english); int idx = -1;
         for (int i = 0; i < Menu.Rows.Count; i++) if (Menu.Rows[i].label != null && Menu.Rows[i].label().Contains(want)) { idx = i; break; }
         Need(idx >= 0, "no menu row '" + english + "' on page " + GameMenu.Instance.PageName);
-        for (int n = 0; n < 40 && Menu.Selected != idx; n++) yield return Press(Menu.Selected < idx ? Key.DownArrow : Key.UpArrow);
+        for (int n = 0; n < 40 && Menu.Selected != idx; n++) yield return Press(Menu.Columns > 1 ? (Menu.Selected < idx != Loc.IsArabic ? Key.RightArrow : Key.LeftArrow) : Menu.Selected < idx ? Key.DownArrow : Key.UpArrow);   // the pause menu has tiles: one by one along the lines
         Need(Menu.Selected == idx, "arrow keys do not reach '" + english + "'");
         if (confirm) { yield return Press(Key.Enter); yield return Real(0.4f); }
     }
@@ -383,8 +388,9 @@ public partial class SladePlaytest
             yield return Tap(Key.Backspace, 0.5f); yield return Frames(20);
             if (ControlsTutorial.Instance.Running) { Expect(false, "the controls tutorial starts again from step 1 after Backspace"); yield return Shot("controls_tutorial_again"); yield return Tap(Key.Backspace, 0.5f); }
         }
-        yield return Until(() => g.Shown, 30f, "the first-day card", false);
-        yield return Shot("first_day_card"); Expect(g.Shown, "the first-day card is not on screen");
+        yield return Real(0.5f); yield return Shot("hud_calm"); Expect(!g.Shown, "the first-day list is on screen without being asked for");
+        Hold(Key.LeftAlt, true); yield return Until(() => g.Shown, 30f, "the first-day card", false);
+        yield return Shot("first_day_card"); Expect(g.Shown, "the first-day card is not on screen while Alt is held"); Hold(Key.LeftAlt, false); yield return Frames(4);
     }
     private IEnumerator WellBody()
     {
@@ -509,6 +515,33 @@ public partial class SladePlaytest
         }
         ReleaseAll(); Hold(Key.Space, true); yield return Game(1.5f); Hold(Key.Space, false); yield return Frames(3);
     }
+    /// <summary>Along a row: the eyes on a point six metres ahead on it, not on its far end.</summary>
+    private IEnumerator DriveLane(Vector3 a, Vector3 b, float gameSeconds)
+    {
+        Vector3 dir = b - a; dir.y = 0f; float len = dir.magnitude, t0 = Time.time; dir /= len; Vector3 right = Vector3.Cross(Vector3.up, dir);
+        // like a person: not straight at the edge of the field yet? Back out and come again
+        for (int k = 0; k < 4 && Vehicle.Current != null; k++)
+        {
+            var v = Vehicle.Current; float till = Time.time + 9f; bool back = k % 2 == 1; ReleaseAll();
+            while (Time.time < till)
+            {
+                Vector3 p = v.transform.position - a, f = Vector3.ProjectOnPlane(v.transform.forward, Vector3.up); p.y = 0f; float s = Vector3.Dot(p, dir); if (back ? s < 0f : s > 7.5f) break;
+                Vector3 to = a + dir * (s + (back ? -5f : 5f)) - v.transform.position; to.y = 0f; float err = Vector3.SignedAngle(back ? -f : f, to, Vector3.up) * (back ? -1f : 1f);
+                Hold(Key.D, err > 1.5f); Hold(Key.A, err < -1.5f); Hold(back ? Key.S : Key.W, Mathf.Abs(v.Speed) < 1.8f); yield return null;
+            }
+            ReleaseAll(); Vector3 q = v.transform.position - a; q.y = 0f;
+            if (!back && Mathf.Abs(Vector3.Dot(q, right)) < 0.3f && Vector3.Angle(Vector3.ProjectOnPlane(v.transform.forward, Vector3.up), dir) < 5f) break;
+            Hold(Key.Space, true); yield return Game(0.8f); ReleaseAll();
+        }
+        t0 = Time.time;
+        while (Time.time - t0 < gameSeconds && Vehicle.Current != null)
+        {
+            var v = Vehicle.Current; Vector3 p = v.transform.position - a; p.y = 0f; float s = Vector3.Dot(p, dir); if (s >= len) break;
+            Vector3 to = a + dir * (s + 6f) - v.transform.position; to.y = 0f; float err = Vector3.SignedAngle(Vector3.ProjectOnPlane(v.transform.forward, Vector3.up), to, Vector3.up);
+            Hold(Key.D, err > 1.5f); Hold(Key.A, err < -1.5f); Hold(Key.W, v.Speed < 3f); Hold(Key.Space, v.Speed > 5f); yield return null;
+        }
+        ReleaseAll(); yield return Game(0.3f);
+    }
     private IEnumerator ImplementBody(Implement kind)
     {
         var t = Tractor.Instance; Need(t != null && Vehicle.Current == t, "not in the tractor");
@@ -526,6 +559,7 @@ public partial class SladePlaytest
             Note("seeds owned: " + seeds + ", sowing " + ff.SowCrop);
             if (seeds < 20) { foreach (var c in EconomyManager.Instance.AvailableFieldCrops()) { for (int i = 0; i < 12; i++) EconomyManager.Instance.TryBuy("seed_" + c.id); break; } int now = 0; foreach (var c in EconomyManager.Instance.AvailableFieldCrops()) now += EconomyManager.Instance.Seeds(c.id); Note("robot help: seeds bought by script, now " + now); }
         }
+        if (kind == Implement.Harvester && ripeField == null) { Sow(f, "wheat", 1f); Note("robot help: the field set ripe by script"); }
         Vector3 fw = f.Rotation * Vector3.forward; float half = f.depth * 0.5f; Vector3 start = f.center - fw * (half + 5f);
         yield return Drive(start, 5f, 60f);
         if (!driveOk) { Note("robot help: tractor placed at the field"); t.transform.SetPositionAndRotation(Build.OnGround(start) + Vector3.up * t.rideHeight, f.Rotation); Physics.SyncTransforms(); yield return Game(1f); }
@@ -536,11 +570,12 @@ public partial class SladePlaytest
         yield return Drive(f.center, 3f, 40f, 4f); yield return Shot("work_" + kind + "_middle");
         yield return Drive(f.center + fw * (half + 3f), 4f, 40f, 4f); yield return Shot("work_" + kind + "_end");
         // the rest of the field, lane by lane like a player: a crop has to stand on all of it for the harvest to prove anything
-        Vector3 side = f.Rotation * Vector3.right; float lane = Mathf.Max(2f, FarmTools.Width(kind) - 0.6f); int dir = -1;
-        for (float x = -f.width * 0.5f + lane * 0.5f; x < f.width * 0.5f + lane * 0.4f; x += lane, dir = -dir)
+        Vector3 side = f.Rotation * Vector3.right; float width = FarmTools.Width(kind); int dir = -1, lanes = Mathf.CeilToInt(f.width / width);
+        for (int n = 0; n < lanes; n++, dir = -dir)
         {
-            Vector3 c = f.center + side * Mathf.Min(x, f.width * 0.5f - 1f);
-            yield return Drive(c - fw * (half + 7f) * dir, 3f, 60f, 4f); yield return Drive(c + fw * (half + 3f) * dir, 3f, 40f, 4f);
+            float x = lanes == 1 ? 0f : -f.width * 0.5f + width * 0.5f + n * (f.width - width) / (lanes - 1);   // side by side at the width the strip shows
+            Vector3 c = f.center + side * x, along = fw * dir;
+            yield return Drive(c - along * (half + 9f), 2.5f, 60f, 4f); yield return DriveLane(c - along * (half + 9f), c + along * (half + 4f), 50f);
         }
         int done = FarmTools.CellsWorked - cells;
         Note(kind + ": " + done + " cells worked" + (FarmTools.LastBlocked != null ? ", blocked: " + FarmTools.LastBlocked : ""));
@@ -612,7 +647,8 @@ public partial class SladePlaytest
     {
         yield return Use(Nearest<ShopStall>(Body.position), "farm shop", "shop_stall");
         var shop = ShopUI.Instance; Need(shop != null && shop.IsOpen, "the shop did not open");
-        yield return Real(0.5f); yield return Shot("shop_open");
+        yield return Real(0.5f); yield return Shot("shop_categories"); Expect(shop.Choosing, "the shop does not start with its categories");
+        yield return Tap(Key.Enter, 0.4f); Expect(!shop.Choosing, "Enter does not open a category"); yield return Shot("shop_open");
         int m0 = Money; yield return Tap(Key.Digit2, 0.3f); Expect(Money == m0, "a number key bought something");
         yield return BuyTest(shop, "chicken", false); yield return BuyTest(shop, "cow", true);
         yield return CloseAll(); Expect(!shop.IsOpen, "Esc does not close the shop");
@@ -623,10 +659,10 @@ public partial class SladePlaytest
         for (int p = 0; p < shop.PageCount && slot < 0; p++)
         {
             for (int i = 0; i < ShopIds(shop).Count; i++) if (ShopIds(shop)[i] == id || ShopIds(shop)[i].EndsWith(":" + id) || ShopIds(shop)[i].EndsWith("." + id)) slot = i;
-            if (slot < 0) yield return Tap(Key.RightArrow, 0.2f);
+            if (slot < 0) yield return Tap(Key.PageDown, 0.2f);
         }
         if (slot < 0) { Expect(false, "no " + id + " in the shop (ids like " + (ShopIds(shop).Count > 0 ? ShopIds(shop)[0] : "none") + ")"); yield break; }
-        for (int n = 0; n < 12 && shop.SelectedRow != slot; n++) yield return Press(Key.DownArrow);
+        for (int n = 0; n < 12 && shop.SelectedRow != slot; n++) yield return Press(shop.SelectedRow < slot != Loc.IsArabic ? Key.RightArrow : Key.LeftArrow);
         int m0 = Money, owned = eco.Owned(id);
         yield return Tap(Key.Enter, 0.3f);
         if (big)
@@ -651,8 +687,8 @@ public partial class SladePlaytest
     }
     private IEnumerator ShopPagesBody()
     {
-        var shop = ShopUI.Instance; if (!shop.IsOpen) shop.Open(); yield return Real(0.4f);
-        for (int i = 0, n = shop.PageCount; i < n; i++) { yield return Shot("shop_page_" + (i + 1)); yield return Tap(Key.RightArrow, 0.3f); }
+        var shop = ShopUI.Instance; if (!shop.IsOpen) shop.Open(); yield return Real(0.4f); if (shop.Choosing) yield return Tap(Key.Enter, 0.3f);
+        for (int i = 0, n = shop.PageCount; i < n; i++) { yield return Shot("shop_page_" + (i + 1)); yield return Tap(Key.PageDown, 0.3f); }
         yield return CloseAll();
     }
     private IEnumerator Panels() { yield return Step("inventory_and_farm_tabs", 500f, TabsBody()); yield return Step("other_panels", 300f, PanelsBody()); }
@@ -672,6 +708,7 @@ public partial class SladePlaytest
                 if (offers > 0) { Expect(mm.Contracts.Count == c + 1, "Enter on the first offer did not accept it"); yield return Shot("contract_accepted"); }
             }
             var was = Info.Open; yield return Tap(Key.E, 0.3f);
+            if (GameMenu.IsOpen) { yield return Shot("tab_Menu"); yield return Tap(Key.E, 0.3f); }   // after the last farm page: the pause menu, then round again
             Need(Info.Open != was && Info.Open != FarmInfoScreen.Page.None, "E does not turn the page from " + was);
         }
         yield return CloseAll();
@@ -753,7 +790,7 @@ public partial class SladePlaytest
         ShopUI.Instance.Open(); yield return Real(0.4f); yield return Shot(p + "shop"); yield return CloseAll();
         yield return Tap(Key.H); yield return Shot(p + "help"); yield return Press(Key.H);
         yield return Tap(Key.P); yield return Shot(p + "pause"); yield return CloseAll(); yield return Tap(Key.I);
-        for (int i = 0; i < FarmInfoScreen.PageCount; i++) { yield return Shot(p + "tab_" + Info.Open); yield return Tap(Key.E, 0.2f); }
+        for (int i = 0; i < FarmInfoScreen.PageCount; i++) { yield return Shot(p + "tab_" + Info.Open); yield return Tap(Key.E, 0.2f); if (GameMenu.IsOpen) yield return Tap(Key.E, 0.2f); }
         yield return CloseAll(); GameMenu.Instance.OpenSettings(GameMenu.SettingsTab.Game); yield return Real(0.4f);
         for (int i = 0; i < 6; i++) { yield return Shot(p + "settings_" + GameMenu.Instance.CurrentSettingsTab); yield return Tap(Key.PageDown, 0.2f); }
         yield return CloseAll(); yield return Tap(Key.L, 0.1f);

@@ -222,8 +222,8 @@ public class LearnMode : MonoBehaviour
         {
             var c = Cards[i];
             string mark = i == selected ? "> " : "   ";
-            string state = !IsUnlocked(c.id) ? Loc.Raw("locked - keep farming") : IsPassed(c.id) ? Loc.Raw("quiz passed") : Loc.Raw("new");
-            lines.Add(mark + (IsUnlocked(c.id) ? Title(c) : "???") + "  (" + state + ")");
+            string state = IsPassed(c.id) ? Loc.Raw("quiz passed") : Loc.Raw("new");
+            lines.Add(mark + (IsUnlocked(c.id) ? Title(c) + "  (" + state + ")" : "???"));
         }
         if (selected < Cards.Count && IsUnlocked(Cards[selected].id))
         {

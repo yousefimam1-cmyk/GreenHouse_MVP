@@ -28,7 +28,7 @@ public class FarmFx : MonoBehaviour
     public int LitSources { get; private set; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { Instance = null; extra.Clear(); }
+    private static void ResetStatics() { Instance = null; extra.Clear(); System.Array.Clear(jobs, 0, jobs.Length); }
 
     private void Awake() => Instance = this;
     private void OnDestroy() { if (Instance == this) Instance = null; }
@@ -108,24 +108,70 @@ public class FarmFx : MonoBehaviour
     }
 
     private void OnWorked(FarmField f, FieldTool tool, int cells)
-    {
-        var v = Vehicle.Current;
-        bool soil = tool == FieldTool.Cultivator || tool == FieldTool.Plough || tool == FieldTool.Seeder || tool == FieldTool.Roller;
-        if (v != null && (soil || tool == FieldTool.Mulcher || tool == FieldTool.Mower || tool == FieldTool.Harvester))
-        {   // low clods behind the implement: the furrow stays visible
-            Vector3 back = v.transform.position - v.transform.forward * 2.6f, side = v.transform.right;
-            int n = Mathf.Min(4, 1 + cells);
-            for (int i = 0; i < n; i++)
-            {
-                Vector3 p = back + side * FxRandom.Range(-1.1f, 1.1f); p.y = Build.GroundY(p) + 0.1f;
-                if (soil) MazraaFx.Emit(FxKind.Chip, p, -v.transform.forward * 0.8f + new Vector3(FxRandom.Range(-0.7f, 0.7f), FxRandom.Range(0.9f, 1.9f), FxRandom.Range(-0.7f, 0.7f)), new Color(0.33f, 0.23f, 0.15f, 1f), 1.4f);
-                else MazraaFx.Emit(FxKind.Leaf, p + Vector3.up * 0.4f, new Vector3(FxRandom.Range(-1f, 1f), 1.3f, FxRandom.Range(-1f, 1f)), new Color(0.6f, 0.58f, 0.28f, 1f));
-            }
-            if (soil && FxRandom.Value < 0.5f) MazraaFx.Kick(back + side * FxRandom.Range(-1f, 1f), Vector3.zero, 0.25f, Soil, 0.8f);
-        }
-        else if (tool == FieldTool.Hoe) Hit(FxHit.Soil, Front());
+    {   // machines report themselves with their real place and width (Working); these are the hands
+        if (tool == FieldTool.Hoe) Hit(FxHit.Soil, Front());
         else if (tool == FieldTool.WateringCan) Hit(FxHit.Water, Front());
         else if (tool == FieldTool.HandSow) Puff(Front(), Soil, 1, 0.5f);
+    }
+
+    // ---- machines at work: soil, straw and dust fly off the tool for as long as it changes the ground
+    private struct Job { public Vehicle v; public FieldTool tool; public Vector3 at; public float width, until, wet; public bool delta; }
+    private static readonly Job[] jobs = new Job[6];
+    /// <summary>Machines throwing soil or straw now (tests).</summary>
+    public static int Throwing { get { int n = 0; foreach (var j in jobs) if (j.v != null && j.until > Time.time) n++; return n; } }
+
+    /// <summary>A machine worked this strip a moment ago (FarmTools.Stroke, the hired driver): at = middle of the tool on the ground.</summary>
+    public static void Working(Vehicle v, FieldTool tool, Vector3 at, float width)
+    {
+        if (v == null) return; int free = 0;
+        for (int i = 0; i < jobs.Length; i++) { if (jobs[i].v == v) { free = i; break; } if (jobs[i].v == null || jobs[i].until < jobs[free].until) free = i; }
+        var f = FarmFields.Instance != null ? FarmFields.Instance.FieldAt(at, 1f) : null; int c = f != null ? f.CellAt(at) : -1;
+        at.y = f != null ? f.center.y + 0.06f : Build.GroundY(at);
+        jobs[free] = new Job { v = v, tool = tool, at = v.transform.InverseTransformPoint(at), width = Mathf.Max(1f, width), until = Time.time + 0.45f, wet = c >= 0 ? f.Get(FieldLayer.Moisture, c) : 0.4f, delta = Vegetation.Current == Biome.Delta };
+    }
+
+    /// <summary>How much dust a soil of this moisture gives (0..1): powder dry smokes, damp soil only throws clods.</summary>
+    public static float Dusty(float moisture) => Mathf.Clamp01((0.72f - moisture) / 0.45f);
+
+    private void Machines(Vector3 eye, float dt)
+    {
+        for (int i = 0; i < jobs.Length; i++)
+        {
+            var j = jobs[i]; if (j.v == null || j.until < Time.time || !Near(j.v.transform.position, eye, WheelRange)) continue;
+            Transform t = j.v.transform; Vector3 mid = t.TransformPoint(j.at), side = t.right, fwd = t.forward * (j.v.Speed < 0f ? -1f : 1f);
+            float speed = Mathf.Clamp01(Mathf.Abs(j.v.Speed) / 3f), dry = Dusty(j.wet); if (speed < 0.1f) continue;
+            Color soil = j.delta ? new Color(0.27f, 0.2f, 0.14f, 1f) : new Color(0.47f, 0.34f, 0.23f, 1f); soil = Color.Lerp(soil * 0.62f, soil, dry); soil.a = 1f;
+            Color smoke = j.delta ? new Color(0.5f, 0.41f, 0.3f, 0.34f) : new Color(0.76f, 0.61f, 0.44f, 0.4f); smoke.a *= 0.25f + 0.75f * dry;
+            float clods = 0f, dust = 0f, straw = 0f, high = 1f;
+            switch (j.tool)
+            {
+                case FieldTool.Plough: clods = 95f; dust = 20f; high = 1.35f; break;
+                case FieldTool.Cultivator: clods = 80f; dust = 26f; break;
+                case FieldTool.Seeder: clods = 34f; dust = 15f; high = 0.6f; break;
+                case FieldTool.Roller: clods = 6f; dust = 16f; high = 0.4f; break;
+                case FieldTool.Mulcher: case FieldTool.Mower: case FieldTool.Baler: straw = 60f; dust = 8f; break;
+                case FieldTool.Harvester: straw = 70f; dust = 12f; break;
+                default: continue;
+            }
+            float many = speed * MazraaFx.Scale(FxKind.Chip) * dt;
+            for (int n = FxRandom.Count(clods * many); n > 0; n--)
+            {
+                float u = FxRandom.Range(-0.5f, 0.5f); Vector3 p = mid + side * (u * j.width) - fwd * FxRandom.Range(0f, 0.7f);
+                MazraaFx.Emit(FxKind.Chip, p, -fwd * FxRandom.Range(0.2f, 1.1f) + side * (j.tool == FieldTool.Plough ? FxRandom.Range(0.4f, 1.9f) : FxRandom.Range(-0.8f, 0.8f)) + Vector3.up * FxRandom.Range(0.8f, 2.3f) * high, soil * FxRandom.Range(0.8f, 1.15f), FxRandom.Range(0.8f, 2.6f) * (1.35f - 0.35f * dry), 0.9f);
+            }
+            for (int n = FxRandom.Count(dust * dry * speed * MazraaFx.Scale(FxKind.Dust) * dt); n > 0; n--)
+                MazraaFx.Emit(FxKind.Dust, mid + side * (FxRandom.Range(-0.5f, 0.5f) * j.width) - fwd * 0.6f + Vector3.up * 0.15f, -fwd * 0.7f + new Vector3(FxRandom.Range(-0.4f, 0.4f), FxRandom.Range(0.3f, 0.9f), FxRandom.Range(-0.4f, 0.4f)), smoke, FxRandom.Range(1.2f, 2.2f), 1.5f);
+            if (straw <= 0f) continue;
+            bool combine = j.tool == FieldTool.Harvester; var gold = new Color(0.86f, 0.71f, 0.4f, 1f); var chaff = new Color(0.86f, 0.76f, 0.54f, 0.32f);
+            Vector3 tail = combine ? t.position - t.forward * (j.v.BodyHalfExtents.z * 0.92f) : mid - fwd * 0.5f; tail.y = mid.y + (combine ? 1.1f : 0.3f);
+            for (int n = FxRandom.Count(straw * many); n > 0; n--)
+            {   // two thirds out of the chopper, one third round the reel
+                bool front = combine && FxRandom.Value < 0.33f; Vector3 p = front ? mid + side * (FxRandom.Range(-0.5f, 0.5f) * j.width) + Vector3.up * FxRandom.Range(0.4f, 1.1f) : tail + side * FxRandom.Range(-0.7f, 0.7f);
+                MazraaFx.Emit(FxKind.Chip, p, (front ? fwd * 0.5f : -fwd * FxRandom.Range(1.2f, 3.2f)) + side * FxRandom.Range(-1.4f, 1.4f) + Vector3.up * FxRandom.Range(-0.2f, 0.9f), gold * FxRandom.Range(0.8f, 1.1f), FxRandom.Range(0.7f, 1.8f), 1.3f);
+            }
+            for (int n = FxRandom.Count(dust * (0.4f + 0.6f * dry) * speed * MazraaFx.Scale(FxKind.Dust) * dt); n > 0; n--)
+                MazraaFx.Emit(FxKind.Dust, (FxRandom.Value < 0.6f ? tail : mid + side * (FxRandom.Range(-0.5f, 0.5f) * j.width) + Vector3.up * 0.5f), -fwd * 0.9f + new Vector3(FxRandom.Range(-0.5f, 0.5f), FxRandom.Range(0.1f, 0.6f), FxRandom.Range(-0.5f, 0.5f)), chaff, FxRandom.Range(1.4f, 2.4f), 1.6f);
+        }
     }
 
     private void OnCustom(string type, float amount)
@@ -143,7 +189,7 @@ public class FarmFx : MonoBehaviour
         Vector3 eye = cam.transform.position;
         scan -= Time.unscaledDeltaTime;
         if (scan <= 0f) { scan = 5f; Rescan(); }
-        Wheels(eye, dt);
+        Wheels(eye, dt); Machines(eye, dt);
         Hooves(eye, dt);
         Spray(eye, dt);
         Sources(eye, dt);

@@ -95,7 +95,9 @@ public class VehicleCamera : MonoBehaviour
         if (View == DriveView.Cab) Cab(t, out pos, out rot, out lens);
         else Chase(t, yaw, speed, dt, out pos, out rot, out lens);
 
-        HideDriver(View == DriveView.Cab && (blend >= 1f || blend > 0.5f));
+        bool seat = View == DriveView.Cab && (blend >= 1f || blend > 0.5f);
+        HideDriver(seat);
+        Inside(seat);
         if (blend < 1f)
         {
             blend = Mathf.Min(1f, blend + dt / BlendSeconds);
@@ -163,6 +165,17 @@ public class VehicleCamera : MonoBehaviour
         pos = pivot + back * Boom;
         if (GroundSnap.TryTerrainY(pos, out float ground) && pos.y < ground + 0.35f) pos.y = ground + 0.35f;
     }
+
+    private CabView cab; private Vehicle cabOf;
+    /// <summary>Dials and mirrors, only while somebody looks from the seat.</summary>
+    public CabView CabNow => cab != null && cab.gameObject.activeSelf ? cab : null;
+    private void Inside(bool on)
+    {
+        if (cabOf != v) { if (cab != null) Destroy(cab.gameObject); cab = null; cabOf = null; }
+        if (on && cabOf == null) { cabOf = v; cab = CabView.For(v); }
+        if (cab != null && cab.gameObject.activeSelf != on) cab.gameObject.SetActive(on);
+    }
+    private void OnDisable() { if (cab != null) cab.gameObject.SetActive(false); }
 
     private Vehicle seated; private Renderer[] driver; private bool hidden;
     /// <summary>In the cab view the eye is inside the driver's head: he keeps his shadow and is not drawn.</summary>
