@@ -371,6 +371,7 @@ public class MissionManager : MonoBehaviour
     private void CheckDone(MissionDef m)
     {
         if (m == null || ProgressOf(m) < m.target - 0.001f || doneEarly.Contains(m.id)) return;
+        if (EconomyManager.Instance != null) EconomyManager.Instance.KeepBuy();   // a purchase that finished a goal, also one done early, cannot be taken back: its reward is paid
         // Advance first: paying the reward raises MoneyChanged, which must not re-complete this mission.
         PreviousIndex = Index;
         bool wasCurrent = m == Current;

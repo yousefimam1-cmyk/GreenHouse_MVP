@@ -388,7 +388,7 @@ public class ControlsTutorial : MonoBehaviour
         string b = BodyText();
         body.gameObject.SetActive(b != "");
         body.text = b;
-        footer.gameObject.SetActive(!finished);
+        footer.gameObject.SetActive(!finished && !TouchInput.Active);   // on a phone the yellow button goes on; there are no keys to name
         footer.Set(GameInput.UsingGamepad ? Loc.T("[D-pad right] Skip   [D-pad down] Close") : Loc.T("[Enter] Skip   [Backspace] Close"), side);
         float p = finished ? 1f : Mathf.Clamp01(((int)Step + Progress) / StepCount);
         barFill.anchorMin = new Vector2(rtl ? 1f - p : 0f, 0f); barFill.anchorMax = new Vector2(rtl ? 1f : p, 1f);

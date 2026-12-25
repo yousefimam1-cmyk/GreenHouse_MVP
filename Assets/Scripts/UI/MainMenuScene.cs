@@ -281,8 +281,8 @@ public class MainMenuScene : MonoBehaviour
         brand.fontSize = title ? 120 : 76;
         brand.alignment = title ? TextAlignmentOptions.Center : TextAlignmentOptions.Left;
         var trt = tagline.rectTransform;
-        trt.anchorMin = trt.anchorMax = trt.pivot = title ? new Vector2(0.5f, 0.38f) : new Vector2(0f, 1f);
-        trt.anchoredPosition = title ? Vector2.zero : new Vector2(68f, -140f);
+        trt.anchorMin = trt.anchorMax = title ? new Vector2(0.5f, 0.62f) : new Vector2(0f, 1f); trt.pivot = title ? new Vector2(0.5f, 1f) : new Vector2(0f, 1f);
+        trt.anchoredPosition = title ? new Vector2(0f, -0.62f * lr.sizeDelta.y - 14f) : new Vector2(68f, -140f);   // just under the logo (its pivot is 0.62 up), also on a wide phone
         tagline.alignment = title ? TextAlignmentOptions.Center : TextAlignmentOptions.Left;
         tipTimer = TipSeconds;
     }
@@ -352,7 +352,7 @@ public class MainMenuScene : MonoBehaviour
             if (logoTex != null)
             {
                 float k = Mathf.Min((LogoCentered ? 820f : 460f) / Mathf.Max(1, logoTex.width), (LogoCentered ? 330f : 118f) / Mathf.Max(1, logoTex.height));
-                logo.rectTransform.sizeDelta = new Vector2(logoTex.width * k, logoTex.height * k);
+                logo.rectTransform.sizeDelta = new Vector2(logoTex.width * k, logoTex.height * k); if (LogoCentered) tagline.rectTransform.anchoredPosition = new Vector2(0f, -0.62f * logoTex.height * k - 14f);
             }
         }
         brand.enabled = logoTex == null;
