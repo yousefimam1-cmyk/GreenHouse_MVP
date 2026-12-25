@@ -294,33 +294,30 @@ public class FarmSite : MonoBehaviour
             }
         };
         fray(new Vector3(x0, 0f, z0), new Vector3(x1, 0f, z0), Vector3.back); fray(new Vector3(x0, 0f, z0), new Vector3(x0, 0f, z1), Vector3.left); fray(new Vector3(x1, 0f, z0), new Vector3(x1, 0f, z1), Vector3.right);
-        var worn = delta ? WorldPlaces.Dye(LookMat.Gravel, 0.42f, 0.37f, 0.31f) : WorldPlaces.Dye(LookMat.Gravel, 0.58f, 0.465f, 0.34f);
+        var worn = c.m.Edge(delta ? new Color(0.33f, 0.28f, 0.22f, 0.75f) : new Color(0.5f, 0.395f, 0.285f, 0.75f));
         Wheels(worn, new Vector3(0f, 0f, 50f), new Vector3(0.3f, 0f, 38f), new Vector3(-0.3f, 0f, 24f), new Vector3(0f, 0f, 10f));
         Wheels(worn, new Vector3(0f, 0f, 47f), new Vector3(3f, 0f, 38f), new Vector3(10f, 0f, 35.8f), new Vector3(17f, 0f, 35.5f));
         Wheels(worn, new Vector3(-24f, 0f, 32f), new Vector3(-14f, 0f, 32.2f), new Vector3(-5f, 0f, 35.5f), new Vector3(-0.4f, 0f, 45f));
         Wheels(worn, new Vector3(-18f, 0f, 50.5f), new Vector3(-17f, 0f, 44f), new Vector3(-9f, 0f, 38f), new Vector3(-1f, 0f, 27f));
         Wheels(worn, new Vector3(14f, 0f, 50.5f), new Vector3(13f, 0f, 44f), new Vector3(6f, 0f, 37f), new Vector3(0.6f, 0f, 25f));
-        var oil = WorldPlaces.Dye(LookMat.Gravel, 0.27f, 0.23f, 0.19f); var straw = WorldPlaces.Dye(LookMat.Hessian, 0.72f, 0.59f, 0.33f);
-        foreach (var o in new[] { new Vector3(-13.6f, 0.55f, 49.3f), new Vector3(8.2f, 0.7f, 49.1f), new Vector3(20.4f, 0.5f, 35.2f), new Vector3(9.6f, 0.6f, 15.8f) }) Blot(oil, o.x, o.z, o.y, 0.066f, R);
-        foreach (var o in new[] { new Vector3(-19.4f, 1.3f, 43.6f), new Vector3(-20f, 0.9f, 47.6f), new Vector3(-5.6f, 0.8f, 21.6f) }) Blot(straw, o.x, o.z, o.y, 0.07f, R);
-    }
-    private void Blot(Material m, float x, float z, float r, float lift, System.Func<float> R)
-    {
-        const int n = 11; float first = 0f, w = 0f; for (int i = 0; i <= n; i++)
-        {
-            float next = i == n ? first : r * (0.6f + 0.6f * R()); if (i == 0) { first = w = next; continue; }
-            float a = (i - 1) * Mathf.PI * 2f / n, b = i * Mathf.PI * 2f / n;
-            c.m.AddTri(m, P(x, z, lift), P(x + Mathf.Sin(a) * w, z + Mathf.Cos(a) * w, lift), P(x + Mathf.Sin(b) * next, z + Mathf.Cos(b) * next, lift)); w = next;
-        }
+        var oil = c.m.Edge(new Color(0.16f, 0.13f, 0.11f, 0.8f)); var straw = c.m.Edge(new Color(0.74f, 0.6f, 0.32f, 0.9f));
+        foreach (var o in new[] { new Vector3(-13.6f, 0.55f, 49.3f), new Vector3(8.2f, 0.7f, 49.1f), new Vector3(20.4f, 0.5f, 35.2f), new Vector3(9.6f, 0.6f, 15.8f) }) oil.Ring(P(o.x, o.z, 0.066f), o.y * 0.15f, o.y * 1.5f, 14);
+        foreach (var o in new[] { new Vector3(-19.4f, 1.3f, 43.6f), new Vector3(-20f, 0.9f, 47.6f), new Vector3(-5.6f, 0.8f, 21.6f) }) straw.Ring(P(o.x, o.z, 0.07f), o.y * 0.3f, o.y * 1.5f, 16);
     }
     /// <summary>Two worn lines, a wheel gauge apart, on a smooth curve through four points.</summary>
-    private void Wheels(Material m, Vector3 a, Vector3 b, Vector3 d, Vector3 e)
+    private void Wheels(GroundEdge.Strip m, Vector3 a, Vector3 b, Vector3 d, Vector3 e)
     {
-        const int n = 14; Vector3 last = a;
+        const int n = 16; Vector3 last = a, was = Vector3.zero; float run = 0f;
         for (int i = 1; i <= n; i++)
         {
             float t = i / (float)n, u = 1f - t; Vector3 p = a * (u * u * u) + b * (3f * u * u * t) + d * (3f * u * t * t) + e * (t * t * t), f = (p - last).normalized, s = new Vector3(f.z, 0f, -f.x) * 0.85f;
-            foreach (float k in new[] { -1f, 1f }) Strip(last + s * k - f * 0.04f, p + s * k + f * 0.04f, 0.42f, m, 0.056f);
+            if (i == 1) was = s; float len = (p - last).magnitude;   // both lines are darkest in the middle and fade to the sides
+            foreach (float k in new[] { -1f, 1f }) foreach (float e2 in new[] { -0.36f, 0.36f })
+            {
+                Vector3 m0 = last + was * k, m1 = p + s * k, o0 = m0 + was * e2, o1 = m1 + s * e2;
+                m.Quad(P(m0.x, m0.z, 0.06f), P(o0.x, o0.z, 0.06f), P(m1.x, m1.z, 0.06f), P(o1.x, o1.z, 0.06f), run, run + len);
+            }
+            run += len; was = s;
             last = p;
         }
     }
