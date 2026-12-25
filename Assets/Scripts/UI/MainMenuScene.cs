@@ -374,7 +374,7 @@ public class MainMenuScene : MonoBehaviour
             case GameMenu.FrontScreen.Main: news.text = NewsPanelText(tipIndex); dlc.text = DlcCardText(); dlcBar.color = Dlc.Owns("nile_delta") ? GameMenu.FlagColor("nile_delta") : new Color(1f, 1f, 1f, 0.3f); break;
             case GameMenu.FrontScreen.Career: info.text = CareerInfo(); break;
             case GameMenu.FrontScreen.NewFarm: info.text = GameMenu.Instance != null ? GameMenu.Instance.WizardSummary() : ""; break;
-            case GameMenu.FrontScreen.Multiplayer: info.text = MultiplayerInfo(); infoBg.rectTransform.sizeDelta = new Vector2(540f, Mathf.Clamp(info.preferredHeight + 56f, 160f, 560f)); break;
+            case GameMenu.FrontScreen.Multiplayer: info.text = MultiplayerInfo(); infoBg.rectTransform.sizeDelta = new Vector2(540f, Mathf.Clamp(info.preferredHeight + 96f, 160f, 560f)); break;
         }
     }
 
