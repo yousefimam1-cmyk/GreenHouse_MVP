@@ -212,8 +212,8 @@ public partial class SladePlaytest
             }
             case "f_glass":
             {
-                yield return Hour(0.40f); foreach (var b in FindObjectsByType<Cropbed>(FindObjectsSortMode.None)) { b.data.crop = "tomato"; b.data.state = CropState.Active; b.Skip(1e6f); } yield return Wait(Core(54f, 25f, 0f), 4f); float y = Build.GroundY(Core(54f, 45f, 0f)); var w = Actor.Spawn("Characters/character-male-a", 1.75f, true, ActorMode.Stand, new Vector3(39.6f, y, 45.2f)); w.enabled = false; w.Person.Wear(PersonLook.Regional(false, false, 9, "worker")); w.transform.SetPositionAndRotation(new Vector3(40.2f, y + 0.05f, 45.15f), Quaternion.Euler(0f, 20f, 0f)); w.Person.Play("work-pick", 0f); props.Add(w.gameObject);
-                foreach (var b in FindObjectsByType<Cropbed>(FindObjectsSortMode.None)) Note("bed " + V(b.transform.position) + " " + b.data.crop + " " + b.data.state + " " + b.Growth.ToString("F2"));
+                yield return Hour(0.40f); foreach (var b in FindObjectsByType<Cropbed>(FindObjectsSortMode.None)) { b.data.state = CropState.Active; b.Skip(1e6f); } yield return Wait(Core(54f, 25f, 0f), 4f); float y = Build.GroundY(Core(54f, 45f, 0f)); var w = Actor.Spawn("Characters/character-male-a", 1.75f, true, ActorMode.Stand, new Vector3(39.6f, y, 45.2f)); w.enabled = false; w.Person.Wear(PersonLook.Regional(false, false, 9, "worker")); w.transform.SetPositionAndRotation(new Vector3(40.2f, y + 0.05f, 45.15f), Quaternion.Euler(0f, 20f, 0f)); w.Person.Play("work-pick", 0f); props.Add(w.gameObject);
+                foreach (var b in FindObjectsByType<Cropbed>(FindObjectsSortMode.None)) Note("bed " + V(b.transform.position) + " " + (b.Crop != null ? b.Crop.id : "?") + " " + b.data.state + " " + b.Growth.ToString("F2"));
                 yield return Shoot(id, 3.2f, u => new Vector3(47.6f - u * 4.6f, y + 0.95f + u * 0.25f, 44.6f + u * 0.1f), u => new Vector3(40.4f - u * 1.5f, y + 0.85f, 46.1f), 50f, 1f); break;
             }
             case "f_flock": case "d_flock":
