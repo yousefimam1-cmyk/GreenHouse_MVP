@@ -51,7 +51,8 @@ public static class FarmPlan
         W("glass_walk", 1.6f, false, "gravel", 51.2f, 46, 51.2f, 28);
         W("well_walk2", 1.6f, false, "gravel", 30.2f, 24.2f, 30.2f, 35.2f);
         W("well_walk", 1.6f, false, "gravel", YardX1, 21, 27.4f, 21);
-        W("headland", 4f, true, "dirt", 0, 4.5f, 30, 4.5f);
+        W("headland", 4f, true, "dirt", 0, 3f, 30, 3f);
+        W("headland_e", 4f, true, "dirt", 30, 3f, 30, -22);
         W("west_walk", 1.6f, false, "earth", -2, -12, -26, -12, -26, -47);
         W("market_walk", 1.4f, false, "gravel", 10.3f, 68, 10.3f, 92);
         // ---- made ground
@@ -68,14 +69,14 @@ public static class FarmPlan
         S("shed_w", -14, 54.5f, 180, 20, 7); S("shed_e", 14, 54.5f, 180, 20, 7);
         S("bay", 21, 30, 270, 3.6f, 7.5f, 'Z');
         S("tractor", 21, 35.5f, 270, 3.6f, 7.5f, 'V');
-        S("job_board", 25.3f, 24.5f, 270, 1.8f, 0.4f, 'S');
+        S("job_board", 25.3f, 16.8f, 270, 1.8f, 0.4f, 'S');
         S("fuel", 6.5f, 13, 90, 2.4f, 4.6f); S("silo", 13.5f, 13.6f, 0, 4.6f, 4.6f); S("utilities", 21, 13.6f, 90, 3, 8.3f);
         // ---- glass: two houses side by side, doors to the yard, the well between yard and house 1
         S("gh1", 42, 29, 270, 8, 15); S("gh2", 42, 45, 270, 8, 15);   // as in the scene: control station at the east end
-        S("well", 29.6f, 21.2f, 0, 2.6f, 2.6f);
+        S("well", 29.6f, 21.2f, 90, 2.6f, 2.6f);
         // ---- south: fields east of the track (more land is sold southward), animals and trees west of it
-        S("fields", 16, -6, 180, 21.2f, 14, 'F');
-        S("land_sign", 3.4f, -15.5f, 270, 2.2f, 0.6f, 'S');
+        S("fields", 16, -10, 180, 21.2f, 14, 'F');
+        S("land_sign", 3.4f, -19.5f, 270, 2.2f, 0.6f, 'S');
         S("pen", -14, 0, 0, 18.2f, 12.8f);
         S("orchard", -14, -19.5f, 0, 12.2f, 7.2f, 'F');
         S("apiary", -32, -22, 0, 7, 2.4f);
@@ -155,6 +156,6 @@ public static class FarmPlan
     {
         if (root == null || root.GetComponent<GameManager>() != null || !moved.Add(root.gameObject.GetInstanceID())) return; var g = root.gameObject;
         float lift = g.transform.position.y - Build.GroundY(g.transform.position); if (lift < -0.5f || lift > 3f) lift = 0f;
-        g.transform.SetPositionAndRotation(Build.OnGround(Flat(id), lift), Quaternion.Euler(0f, Get(id).yaw, 0f));
+        g.transform.position = Build.OnGround(Flat(id), lift);   // the scene rotation stays (the models carry their own import turn; the slots are drawn for it)
     }
 }
