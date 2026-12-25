@@ -108,6 +108,7 @@ public partial class MultiplayerManager : MonoBehaviour
         Instance = this;
         if (carry != null) S = carry;   // the scene was rebuilt for a shared farm: the session goes on
         carry = null;
+        CoopMaking.Register();   // guests gather, craft and build
         NetWorld.Register(new FarmSection());
         NetWorld.Register(new ParkedSection());
         NetWorld.Register(new SaveKeysSection("land", 2f, () => { if (WorldLand.Instance != null) WorldLand.Instance.Refresh(); }, "mazraa.world.land."));
@@ -655,7 +656,6 @@ public partial class MultiplayerManager : MonoBehaviour
             if (fieldTimer <= 0f || FieldsForce)
             {   // FarmCore cells: deltas 4 times a second while someone works a field, a snapshot of one field every few seconds
                 foreach (var m in FarmNet.HostMessages(0.25f, FieldsForce)) backend.SendToClients(m, true);
-                foreach (var m in BuildNet.HostMessages(0.25f, FieldsForce)) backend.SendToClients(m, true);   // player-built parts
                 fieldTimer = 0.25f; FieldsForce = false;
             }
             marketTimer -= Time.unscaledDeltaTime;
@@ -902,11 +902,6 @@ public partial class MultiplayerManager : MonoBehaviour
             AsGuest(sender, () => FarmNet.HostReceive(p));
             syncDirty = true;
         }
-        else if (type == BuildNet.Edit)
-        {
-            if (NetProtocol.Field(p, 1) != "sync" && !Allowed(sender, NetPermission.Partner)) return;   // building changes the farm: not for a guest helper
-            if (BuildNet.HostReceive(who, p, out string buildReply)) { syncDirty = true; if (buildReply != null) backend.SendToClient(sender, buildReply, true); }
-        }
         else if (type == NetProtocol.ContractAccept)
         {
             if (!Allowed(sender, NetPermission.Partner)) return;
@@ -956,7 +951,6 @@ public partial class MultiplayerManager : MonoBehaviour
         }
         if (type == NetProtocol.Sync) { var s = NetSyncState.Decode(msg); if (s != null) s.Apply(); }
         else if (FarmNet.ClientReceive(p)) { }
-        else if (BuildNet.ClientReceive(p)) { }
         else if (type == NetProtocol.MarketSync) { if (MarketManager.Instance != null) MarketManager.Instance.ApplySync(p); }
         else if (type == NetProtocol.Pose)
         {

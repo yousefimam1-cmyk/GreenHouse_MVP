@@ -124,13 +124,13 @@ public class SeasonalEvents : MonoBehaviour
         var eco = EconomyManager.Instance;
         if (e.id == "eid" && eco != null)
         {
-            eco.AddMoney(300); eco.AddFeed(5f);
-            CozyFx.Alert(Loc.Display(Loc.Raw("Eid gift (eidiya)") + ": +300 " + Loc.Raw("SAR") + ", " + Loc.Raw("Feed") + " +5"));
+            int gift = Prices.Reward(300); eco.AddMoney(gift); eco.AddFeed(5f);
+            CozyFx.Alert(Loc.Display(Loc.Raw("Eid gift (eidiya)") + ": +" + gift.ToString("N0") + " " + Loc.Raw("SAR") + ", " + Loc.Raw("Feed") + " +5"));
         }
         else if (e.id == "national" && eco != null)
         {
-            eco.AddMoney(250);
-            CozyFx.Alert(Loc.Display(Loc.Raw("National Day celebration bonus") + ": +250 " + Loc.Raw("SAR")));
+            int bonus = Prices.Reward(250); eco.AddMoney(bonus);
+            CozyFx.Alert(Loc.Display(Loc.Raw("National Day celebration bonus") + ": +" + bonus.ToString("N0") + " " + Loc.Raw("SAR")));
         }
         else if (e.id == "dates" && MarketManager.Instance != null && eco != null && eco.Good("dates") != null)
         {

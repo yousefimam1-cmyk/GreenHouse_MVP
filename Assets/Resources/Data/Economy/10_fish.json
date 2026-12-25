@@ -156,7 +156,8 @@
       "amount": 6,
       "interval": 300,
       "feedPerCycle": 2,
-      "max": 2
+      "max": 2,
+      "regions": ["najd"]
     },
     {
       "id": "goat",

@@ -145,7 +145,8 @@ public class LoadingOverlay : MonoBehaviour
     private void NextTip()
     {
         tipIndex = (tipIndex + 1) % LoadingScreen.Tips.Length;
-        tip.text = "<color=#FAC240><b>" + Loc.T("Tip") + "</b></color>   " + Loc.T(LoadingScreen.Tips[tipIndex]);
+        string word = "<color=#FAC240><b>" + Loc.T("Tip") + "</b></color>", said = Loc.T(LoadingScreen.Tips[tipIndex]);
+        tip.text = Loc.IsArabic ? said + "   " + word : word + "   " + said;   // shaped texts stand in screen order
         tipTimer = 6f;
     }
 

@@ -68,7 +68,7 @@ public partial class GameMenu
             var tab = t;
             rows.Add(MenuRow.Button(() => UiText.T(SettingsTabNames[(int)tab]), () => OpenTab(tab)));
         }
-        rows.Add(MenuRow.Setting(() => UiText.T("Language"), () => Loc.IsArabic ? Loc.Display("العربية") : "English", d => Loc.Toggle()));
+        rows.Add(MenuRow.Setting(() => UiText.T("Language"), () => Loc.ChoiceName, d => Loc.Cycle(d)));
         rows.Add(MenuRow.Button(() => UiText.T("Back"), Back));
         return rows;
     }
@@ -104,7 +104,7 @@ public partial class GameMenu
     {
         return new List<MenuRow>
         {
-            MenuRow.Setting(() => UiText.T("Time scale"), () => GameSettings.TimeScale == 0 ? UiText.T("Use day length") : "x" + GameSettings.TimeScale,
+            MenuRow.Setting(() => UiText.T("Time scale"), () => GameSettings.TimeScale == 0 ? UiText.T("Use day length") : "×" + GameSettings.TimeScale,
                             d => GameSettings.TimeScale = GameSettings.Cycle(GameSettings.TimeScales, GameSettings.TimeScale, d)),
             new MenuRow { label = () => UiText.T("Day length"), value = () => GameSettings.DayMinutes + " " + UiText.T("min"), adjust = d => GameSettings.CycleDayLength(d),
                           confirm = () => GameSettings.CycleDayLength(1), enabled = () => GameSettings.TimeScale == 0 },
@@ -177,6 +177,7 @@ public partial class GameMenu
             Volume(() => UiText.T("Animals"), () => GameSettings.AnimalVolume, v => GameSettings.AnimalVolume = v),
             Volume(() => UiText.T("Menus"), () => GameSettings.UiVolume, v => GameSettings.UiVolume = v),
             Volume(() => UiText.T("Voices"), () => GameSettings.VoiceVolume, v => GameSettings.VoiceVolume = v),
+            Toggle(() => UiText.T("Subtitles"), () => GameSettings.Subtitles, v => GameSettings.Subtitles = v),
             MenuRow.Setting(() => UiText.T("Music plays"), () => UiText.T(GameSettings.MusicOftenNames[(int)GameSettings.MusicOften]), d => GameSettings.MusicOften = (MusicBrain.Often)(((int)GameSettings.MusicOften + d + 4) % 4)),
             Toggle(() => UiText.T("Mute in the background"), () => GameSettings.MuteInBackground, v => GameSettings.MuteInBackground = v),
         };

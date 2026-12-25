@@ -47,6 +47,8 @@ public class ProcessingYard : MonoBehaviour
         try { if (json != null) Data = JsonUtility.FromJson<ProcFile>(json.text); }
         catch (Exception e) { Debug.LogError("[Processing] Invalid processing.json: " + e.Message); }
         if (Data == null || Data.buildings == null) Data = new ProcFile { buildings = new ProcBuilding[0] };
+        Prices.Bind("proc", Data.buildings, b => b.price, (b, v) => b.price = Mathf.RoundToInt(v), b => "proc." + b.id);
+        Prices.Bind("procday", Data.buildings, b => b.dailyCost, (b, v) => b.dailyCost = Mathf.RoundToInt(v), b => "procday." + b.id);
         foreach (var b in Data.buildings)
         {
             if (b == null || string.IsNullOrEmpty(b.id)) continue;
@@ -70,7 +72,8 @@ public class ProcessingYard : MonoBehaviour
                 id = b.id, category = "Processing",
                 name = () => FishRules.Name(plant.def.nameEn, plant.def.nameAr),
                 detail = () => plant.owned ? "(" + FishText.Raw("Built") + ")" : "",
-                price = () => plant.def.price,
+                price = () => Prices.Sold("proc." + plant.def.id) ? plant.def.price : -1,
+                hidden = () => !Prices.Sold("proc." + plant.def.id),
                 blockReason = () => plant.owned ? "Already built" : !Usable(plant) ? "Needs goods this map doesn't have" : null,
                 onBought = () => { plant.owned = true; SavePlant(plant); if (Instance != null) Instance.BuildVisual(plant); }
             });

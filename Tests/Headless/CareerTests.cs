@@ -41,10 +41,10 @@ static class LoopTests
                 if (a > 0f && b > a * 2.8f) bad += p.def.id + " x" + (b / a).ToString("F1") + "; ";
             }
         T.Check("Processing adds value, not a printing press (at most 2.8 x)", bad == "", bad); bad = "";
-        var yard = VehicleGarage.Instance; eco.AddMoney(200000); if (FarmLevel.Instance != null) FarmLevel.Instance.AddXp(50000f); int m0 = eco.Money;
+        var yard = VehicleGarage.Instance; eco.AddMoney(2000000); if (FarmLevel.Instance != null) FarmLevel.Instance.AddXp(50000f); int m0 = eco.Money;
         bool ok = yard.Buy("sedan_old"); FakeEngine.Run(2f, 0.25f); int back = yard.OwnedList.Count > 0 ? yard.SellValue(yard.OwnedList[0]) : 0; T.Check("A vehicle sells for less than it cost", ok && back > 0 && back <= (m0 - eco.Money) * 0.7f, (m0 - eco.Money) + " -> " + back);
         int offers = 0, most = 0; for (int d = 5; d < 35; d++) { FieldJobs.MakeOffers(d); offers = Math.Max(offers, FieldJobs.Offers.Count); foreach (var j in FieldJobs.Offers) { most = Math.Max(most, j.pay); if (FieldJobs.PayOf(j, true) >= j.pay) bad += "borrow pays as much; "; } }
-        T.Check("Field jobs: a few a day, paid like an hour's work", offers > 0 && offers <= 6 && most < 4000 && bad == "", offers + " " + most + " " + bad);
+        T.Check("Field jobs: a few a day, paid like an hour's work", offers > 0 && offers <= 6 && most < Prices.Reward(4000) && bad == "", offers + " " + most + " " + bad);
         foreach (var i in new[] { Implement.Seeder, Implement.Harvester }) if (FieldLeases.DayFee(i) * 40 < ImplementYard.Price(i) * 0.5f) bad += i + " lease too cheap; ";
         T.Check("Leasing for a long time costs more than half of buying", bad == "", bad);
         var w = WorkerManager.Instance; int wages = 0; foreach (WorkerRole r in Enum.GetValues(typeof(WorkerRole))) { w.Hire(r); wages += WorkerManager.Def(r).wage; } int before = eco.Money; WorldClock.Instance.NextDay(); T.Check("Wages are paid every morning", wages > 0 && before - eco.Money >= wages * 0.9f, wages + " " + (before - eco.Money));

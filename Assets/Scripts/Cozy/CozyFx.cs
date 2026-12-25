@@ -166,7 +166,7 @@ public static class CozyFx
             eco.AddFeed(2f);
             return Loc.Raw("Feed") + " +2";
         }
-        int sar = UnityEngine.Random.Range(minSar, maxSar + 1);
+        int sar = Prices.Reward(UnityEngine.Random.Range(minSar, maxSar + 1));
         eco.AddMoney(sar);
         return "+" + sar + " " + Loc.Raw("SAR");
     }

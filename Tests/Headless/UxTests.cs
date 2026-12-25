@@ -12,6 +12,40 @@ static class UxTests
 
     static void Tap(UnityEngine.InputSystem.KeyControl k) { k.wasPressedThisFrame = true; k.isPressed = true; FakeEngine.Tick(0.02f); k.wasPressedThisFrame = false; k.isPressed = false; FakeEngine.Tick(0.02f); }
 
+    // Prices, contracts, stats, calendar, weather, vehicles and animals as cards, in both languages
+    static void TabletCardScene()
+    {
+        var fis = FarmInfoScreen.Instance; var open0 = fis.Open;
+        T.Check("Cards: the window keeps the chosen row in sight", RowCards.Window(0, 20, 7) == 0 && RowCards.Window(19, 20, 7) == 13 && RowCards.Window(10, 20, 7) == 7 && RowCards.Window(3, 5, 7) == 0);
+        var bad = new List<string>();
+        foreach (var lang in new[] { Language.English, Language.Arabic })
+        {
+            Loc.SetLanguage(lang);
+            foreach (FarmInfoScreen.Page p in Enum.GetValues(typeof(FarmInfoScreen.Page)))
+            {
+                if (p == FarmInfoScreen.Page.None) continue;
+                fis.Show(p); FakeEngine.Tick(0.05f);
+                if (!TabletCards.Has(p)) { if (fis.CardsShown != 0) bad.Add(p + " keeps cards of another page"); continue; }
+                int n = EconomyPages.RowCount(p) + MenuPages.RowCount(p);
+                var rows = TabletCards.Rows(p, out string up, out string down, 0, 0);
+                if (n > 0 && rows.Count != n) bad.Add(p + " has " + rows.Count + " cards for " + n + " rows");
+                if (fis.CardsShown != Math.Min(rows.Count, TabletCards.Most(p))) bad.Add(p + " shows " + fis.CardsShown + " of " + rows.Count);
+                foreach (var r in rows) if (r.title == "" || !UiKit.HasIcon(r.icon) || r.icon == "star") bad.Add(p + ": " + r.title + " icon " + r.icon);
+            }
+        }
+        Loc.SetLanguage(Language.English);
+        T.Check("Cards: every tablet page shows one card per row, each with its own picture, English and Arabic", bad.Count == 0, string.Join(" | ", bad.Take(6)));
+        fis.Show(FarmInfoScreen.Page.Prices); fis.MoveRow(-999);
+        foreach (var second in UnityEngine.Object.FindObjectsByType<MenuClick>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Where(m => m.name == "Card 1").ToList()) if (fis.Row != 1) second.onClick();   // the shop has a "Card 1" too
+        T.Check("Cards: a click picks the row", fis.Row == 1, "" + fis.Row);
+        fis.Show(open0);
+        T.Check("Map: the place list ends above its key hints", WorldMap.RowsThatFit(860f) >= 7 && 78f + WorldMap.RowsThatFit(860f) * 70f < 860f - 128f && WorldMap.RowsThatFit(520f) >= 3);
+        T.Check("Map: every kind of place has a picture", Enum.GetValues(typeof(PoiKind)).Cast<PoiKind>().All(x => UiKit.HasIcon(WorldMap.PoiIcon(x))));
+        var noPic = CraftData.Items.Select(i => i.id).Where(id => ItemCard.IconFor(id) == "star" || !UiKit.HasIcon(ItemCard.IconFor(id))).ToList();
+        T.Check("Crafting: every item has a picture", noPic.Count == 0, string.Join(", ", noPic));
+        T.Check("Shop: a card shows the first part of a note", ShopUI.FirstPart("You have 3  ·  long text") == "You have 3" && ShopUI.FirstPart("x") == "x");
+    }
+
     // one goal, the tutorial in its place, the greenhouse station panel
     static void HudScene()
     {
@@ -471,7 +505,7 @@ static class UxTests
         int cows0 = eco.Owned("cow"), money1 = eco.Money;
         Tap(digits[cowSlot]);
         T.Check("Shop: a number key chooses a card and buys nothing", shop.SelectedId == "cow" && eco.Owned("cow") == cows0 && eco.Money == money1);
-        T.Check("Shop: detail says what it earns, when it pays back and what is left", shop.DetailLines("cow").Any(l => l.StartsWith("Earns about 200")) && shop.DetailLines("cow").Any(l => l.Contains("30 min")) && shop.DetailLines("cow").Any(l => l.StartsWith("Left after buying")), string.Join(" | ", shop.DetailLines("cow")));
+        T.Check("Shop: detail says what it earns, when it pays back and what is left", shop.DetailLines("cow").Any(l => l.StartsWith("Earns about")) && shop.DetailLines("cow").Any(l => l.Contains("Pays for itself")) && shop.DetailLines("cow").Any(l => l.StartsWith("Left after buying")), string.Join(" | ", shop.DetailLines("cow")));
         Tap(kb.enterKey);
         T.Check("Shop: one press on an expensive item buys nothing (the old one-key cow)", eco.Owned("cow") == cows0 && eco.Money == money1);
         kb.enterKey.isPressed = true; FakeEngine.Run(0.3f, 0.05f);
@@ -641,6 +675,7 @@ static class UxTests
         T.Check("Storage: the Inventory page shows one card per stored good", FarmInfoScreen.Instance.StorageCardsShown == Math.Min(stored.Count, FarmInfoScreen.StorageSlots) && FarmInfoScreen.InventoryText().Contains("40"));
         FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Stats);
         T.Check("Storage: cards hide on the other pages", FarmInfoScreen.Instance.StorageCardsShown == 0);
+        TabletCardScene();
         FarmInfoScreen.Instance.Close();
         eco.TakeGood("wheat", 40f); eco.TakeGood("eggs", 12f);
         eco.AddMoney(-20000 + 0);

@@ -25,6 +25,7 @@ public class CombineVehicle : CatalogueVehicle
     private SpringValue header, run, pipeOut;
     private float turnReel, turnFast;
     private bool cutting; private float cutAt = -10f;
+    private MachineRams rams;
 
     protected override float WorkSpeedLimit => HeaderDown && run.x > 0.3f ? WorkSpeed : 0f;
     protected override float DraftForce => cutting ? 6000f : 0f;
@@ -51,6 +52,7 @@ public class CombineVehicle : CatalogueVehicle
                 case "Fill": fill = p; break;
             }
         }
+        rams = new MachineRams(Look.root.transform);
         header.Set(1f);
         Pose();
     }
@@ -105,6 +107,7 @@ public class CombineVehicle : CatalogueVehicle
         if (knife.t != null) knife.t.localPosition = knife.pos + new Vector3(Mathf.Sin(turnFast * Mathf.Deg2Rad * 3f) * 0.04f * run.x, 0f, 0f);
         var ff = FarmFields.Instance;
         if (fill.t != null) { float level = ff != null ? Level(ff.Tank) : 0f; Vector3 s = fill.t.localScale; s.y = Mathf.Max(0.02f, level); fill.t.localScale = s; }
+        if (rams != null) rams.Aim();
     }
 
     /// <summary>Height of the grain in the hopper, 0..1. Its sides slope, so the first sacks already show: height goes with the cube root of the load.</summary>

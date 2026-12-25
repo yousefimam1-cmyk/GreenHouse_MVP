@@ -39,6 +39,8 @@ public class FarmFieldObject : Interactable
         mf.sharedMesh = Quad(f.width, f.depth);
         ground = go.AddComponent<MeshRenderer>();
         ground.sharedMaterial = GroundMaterial(f, GroundTexture);
+        var edge = new GroundEdge.Strip(); edge.Rect(new Vector3(0f, 0.055f, 0f), Quaternion.identity, f.width, f.depth, 0.45f, 1.1f);   // the soil thins out into the ground, no cut-out carpet
+        edge.Emit(transform, "Field edge", GroundEdge.Mat(GroundEdge.Dust(Vegetation.Current == Biome.Delta)));
         icon = MinimapIcon.Add(gameObject, MinimapIconKind.Field, MinimapIcon.DefaultColor(MinimapIconKind.Field), "", Mathf.Clamp(Mathf.Sqrt(f.Area) * 0.6f, 18f, 40f));
         RefreshIcon();
         Redraw(true);
@@ -55,6 +57,17 @@ public class FarmFieldObject : Interactable
         if (LookLibrary.IsTextured(LookMat.Tilled))
         {
             var src = LookLibrary.Get(LookMat.Tilled);
+            // HDRP: a soil material whose detail map (clods and their normals) tiles over the field; the cell texture only colours it.
+            // The tilled material's own mask map was stretched once over the whole field: pale soft blobs in the soil.
+            var hd = Rp.IsHdrpMaterial(src) ? Resources.Load<Material>("Look/Materials/FieldSoil") : null;
+            if (hd != null && hd.shader != null && hd.shader.isSupported)
+            {
+                mat = new Material(hd) { name = f.name + " soil" };
+                float rep = LookLibrary.TileSize(LookMat.Tilled) * 1.2f;
+                mat.SetTextureScale("_DetailMap", new Vector2(f.width / rep, f.depth / rep));
+                Rp.SetBaseMap(mat, cells); mat.mainTexture = cells;
+                return mat;
+            }
             mat = new Material(src) { name = f.name + " soil" };
             float tile = Mathf.Max(0.5f, LookLibrary.TileSize(LookMat.Tilled) * 0.6f);
             var soil = Rp.GetBaseMap(src); var normal = Rp.GetNormalMap(src);
@@ -81,6 +94,7 @@ public class FarmFieldObject : Interactable
         m.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
         m.triangles = new[] { 0, 2, 1, 1, 2, 3 };
         m.RecalculateNormals();
+        m.RecalculateTangents();   // the soil's normal detail needs them
         m.RecalculateBounds();
         return m;
     }

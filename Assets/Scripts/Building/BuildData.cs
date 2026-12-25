@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>How a part joins the others (decides sockets and what may hold it up).</summary>
 public enum PartClass { Foundation, Steps, Column, Stairs, Wall, Parapet, Gable, Slab, Roof, Fence, Tower, Prop, WallProp }
 
-[Serializable] public class BuildItemDef { public string id, nameEn, nameAr; public int price; }
+[Serializable] public class BuildItemDef { public string id, nameEn, nameAr; public float price; }
 [Serializable] public class CampDef { public string id, region, nameEn, nameAr; public float x, z, radius = 22f; public int price; }
 
 /// <summary>One building part (Resources/Data/Building/building.json). cost has one entry per material tier, or one entry for furniture.</summary>
@@ -21,7 +21,7 @@ public class PartDef
     [NonSerialized] public int index;
     [NonSerialized] public List<KeyValuePair<string, int>>[] costs;
     public bool Tiered => costs != null && costs.Length > 1;
-    public string Name => Loc.IsArabic && !string.IsNullOrEmpty(nameAr) ? nameAr : nameEn;
+    public string Name => Loc.Pick(nameEn, nameAr);
 }
 
 [Serializable]
@@ -63,6 +63,8 @@ public static class BuildData
         if (f.parts == null) f.parts = new PartDef[0];
         if (f.items == null) f.items = new BuildItemDef[0];
         if (f.camps == null) f.camps = new CampDef[0];
+        Prices.Bind("mat", f.items, i => i.price, (i, v) => i.price = v, i => "mat." + i.id);
+        Prices.Bind("camps", f.camps, c => c.price, (c, v) => c.price = Mathf.RoundToInt(v), null);
         if (f.span == null || f.span.Length < Tiers) f.span = new[] { 1, 1, 2, 2 };
         if (f.wear == null || f.wear.Length < Tiers) f.wear = new[] { 4f, 2f, 0.5f, 0f };
         var ids = new Dictionary<string, PartDef>();
@@ -93,16 +95,16 @@ public static class BuildData
     public static PartDef Find(string id) { Load(); return id != null && byId.TryGetValue(id, out var p) ? p : null; }
     public static List<KeyValuePair<string, int>> Cost(PartDef d, int tier) => d.costs[Mathf.Clamp(tier, 0, d.costs.Length - 1)];
     public static BuildItemDef Item(string id) { foreach (var i in File.items) if (i.id == id) return i; return null; }
-    public static string ItemName(string id) { var i = Item(id); return i == null ? id : Loc.IsArabic && !string.IsNullOrEmpty(i.nameAr) ? i.nameAr : i.nameEn; }
-    public static string TierName(int t) { var n = Loc.IsArabic ? File.tiersAr : File.tiersEn; return n != null && t >= 0 && t < n.Length ? n[t] : ""; }
+    public static string ItemName(string id) { var i = Item(id); return i == null ? id : Loc.Pick(i.nameEn, i.nameAr); }
+    public static string TierName(int t) { var n = Loc.IsArabic ? File.tiersAr : File.tiersEn; return n != null && t >= 0 && t < n.Length ? Loc.Of(n[t]) : ""; }
     public static int MaxSpan(int tier) => File.span[Mathf.Clamp(tier, 0, Tiers - 1)];
 
     /// <summary>What a list of materials costs in riyals when there is no crafting storage to take them from.</summary>
     public static int Riyals(Dictionary<string, int> bill)
     {
-        int sum = 0;
+        float sum = 0;
         foreach (var kv in bill) { var i = Item(kv.Key); sum += (i != null ? i.price : 5) * kv.Value; }
-        return sum;
+        return Mathf.RoundToInt(sum);
     }
 }
 
@@ -134,6 +136,14 @@ public static class BuildWallet
         var eco = EconomyManager.Instance;
         int price = BuildData.Riyals(bill), money = eco != null ? eco.Money : 0;
         return money >= price ? null : Loc.Raw("SAR") + " " + money + "/" + price;
+    }
+
+    /// <summary>The item id Missing() talks about, or null (paid, free, riyals).</summary>
+    public static string MissingItem(Dictionary<string, int> bill)
+    {
+        if (Free || !UsesItems) return null;
+        foreach (var kv in bill) if (Count(kv.Key) < kv.Value) return kv.Key;
+        return null;
     }
 
     public static bool Pay(Dictionary<string, int> bill)

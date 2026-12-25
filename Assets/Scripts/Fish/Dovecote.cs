@@ -12,7 +12,9 @@ public class Dovecote : MonoBehaviour
     public static Dovecote Instance;
     public const string TowerId = "dovecote";
     public const string PairId = "pigeon_pair";
-    public const int TowerPrice = 2500, PairPrice = 200, MaxPigeons = 30, StartPigeons = 4;
+    public static int TowerPrice => Prices.Int("dovecote", 2500);
+    public static int PairPrice => Prices.Int("pigeon", 200);
+    public const int MaxPigeons = 30, StartPigeons = 4;
     public const float Interval = 120f, FeedPerPigeon = 0.03f, SquabPerPair = 0.5f, ManurePerPigeon = 0.2f;
 
     public bool Built { get; private set; }

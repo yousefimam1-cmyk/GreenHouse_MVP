@@ -1,4 +1,4 @@
-"""Microbus: 14-seat village microbus, our own Barseem design (one box, short sloping nose, step line under the glass)."""
+"""Microbus: 14-seat village microbus, our own Madarik Cars design (one box, short sloping nose, step line under the glass)."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from carsb_parts import *
 FY, RY, TR, R = 1.30, -1.45, .775, .345
@@ -119,7 +119,7 @@ WHEELS = {'Front_R': (TR, FY, R), 'Front_L': (-TR, FY, R), 'Back_R': (TR, RY, R)
 def main(mode, views=('front', 'rear', 'side'), **k):
     q = mode == 'quick'
     build('Microbus', body, wheels=WHEELS, quick=q, art=art, **k, wear=dict(region='delta', dust=.75, mud=.7, rust=.45, bleach=.35, wheels=[(FY, R), (RY, R)]),
-          info=dict(maker='Barseem', makerAr='برسيم', model='B-14', modelAr='ب-14', seats=14, massEmptyKg=1750, massFullKg=2850),
+          info=dict(maker='Madarik Cars', makerAr='مدارك للسيارات', model='B-14', modelAr='ب-14', seats=14, massEmptyKg=1750, massFullKg=2850),
           anchors=dict(Driver=(-.37, .86, .90), CabCam=(-.37, .81, 1.52), Exit=(-1.55, 1.2, 0), Exhaust=(.55, -2.52, .33), Hitch=(0, -2.5, .42)),
           cols=[('Body', (0, -.03, .80), (1.76, 4.86, .80)), ('Cab', (0, -.35, 1.66), (1.62, 4.0, .92))])
     return dict(id='Microbus', L=LEN, W=1.78, zc=ZC)

@@ -229,6 +229,7 @@ static class ParityTests
         money = EconomyManager.Instance.Money;
         MenuPages.Confirm(FarmInfoScreen.Page.Vehicles, seederRow, 1);
         T.Check("Vehicles: the attached implement can't be sold", !ImplementYard.IsSold(Implement.Seeder) && EconomyManager.Instance.Money == money);
+        EconomyManager.Instance.AddMoney(100000); money = EconomyManager.Instance.Money;
         MenuPages.Confirm(FarmInfoScreen.Page.Vehicles, harvesterRow, 2);
         T.Check("Vehicles: buy it back - delivered to the yard", !ImplementYard.IsSold(Implement.Harvester) && harvGo.activeSelf && EconomyManager.Instance.Money == money - ImplementYard.Price(Implement.Harvester)
             && Flat(harvGo.transform.position - ImplementYard.YardSlot(Implement.Harvester)).magnitude < 0.5f);

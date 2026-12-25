@@ -214,7 +214,7 @@ static class DepthTests
         FieldBales.Clear();
         FC.Whole(f, FieldTool.Baler);
         float baled = FieldBales.All.Sum(b => b.kg), strawOf = tank * FieldWork.StrawPerGrain * FcData.Crop("wheat").residue;
-        T.Check("Bales: the straw of the grain cut lies on the field in 20 kg bales, nothing lost", Math.Abs(baled - strawOf) < strawOf * 0.005f && FieldBales.All.Count == Mathf.CeilToInt(baled / 20f - 0.05f) && f.strawKg < 0.01f && FieldBales.All.All(b => b.good == "straw" && f.Contains(b.pos, 3f)), FieldBales.All.Count + " " + baled);
+        T.Check("Bales: the straw of the grain cut lies on the field in bales, nothing lost", Math.Abs(baled - strawOf) < strawOf * 0.005f && FieldBales.All.Count == Mathf.CeilToInt(baled / FieldBales.BaleKg(f) - 0.05f) && f.strawKg < 0.01f && FieldBales.All.All(b => b.good == "straw" && f.Contains(b.pos, 3f)), FieldBales.All.Count + " " + baled);
         T.Check("Bales: straw is no harvest of its own (rotation keeps the wheat)", f.lastCrop == "wheat", f.lastCrop);
         FieldBales.Add("alfalfa", 20f, f.center, 0f);
         ff.SaveAll();

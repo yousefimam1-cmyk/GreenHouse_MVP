@@ -67,7 +67,7 @@ public class Decorations : MonoBehaviour
             category = "Decor",
             name = () => Loc.Raw(key),
             detail = () => Instance != null && Instance.Stock(id) > 0 ? "(" + Loc.Raw("in storage") + ": " + Instance.Stock(id) + ")" : "",
-            price = () => price,
+            price = () => global::Prices.Cost(price),
             onBought = () => { if (Instance != null) { Instance.data.stock.Add(id); Instance.Save(); Instance.BeginPlacing(id); } },
         });
     }

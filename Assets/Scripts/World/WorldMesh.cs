@@ -11,6 +11,9 @@ public class WorldMesh
     private class Part { public readonly List<Vector3> v = new List<Vector3>(); public readonly List<int> t = new List<int>(); }
     private readonly Dictionary<Material, Part> parts = new Dictionary<Material, Part>();
     public int Triangles { get; private set; }
+    /// <summary>Soft borders of the ground slabs and yards in this mesh (GroundEdge), by colour.</summary>
+    private readonly Dictionary<Color, GroundEdge.Strip> edges = new Dictionary<Color, GroundEdge.Strip>();
+    public GroundEdge.Strip Edge(Color c) { if (!edges.TryGetValue(c, out var s)) edges[c] = s = new GroundEdge.Strip(); return s; }
 
     public static Material Mat(Color c, float smooth = 0.12f) => Build.Mat(c, smooth);
 
@@ -45,6 +48,8 @@ public class WorldMesh
             foreach (var v in kv.Value.v) p.v.Add(at + rot * v);
             foreach (int i in kv.Value.t) p.t.Add(n + i);
         }
+        foreach (var kv in o.edges) { var e = Edge(kv.Key); int n = e.v.Count; foreach (var v in kv.Value.v) e.v.Add(at + rot * v); e.uv.AddRange(kv.Value.uv); foreach (int i in kv.Value.t) e.t.Add(n + i); }
+        o.edges.Clear();
         Triangles += o.Triangles; o.parts.Clear(); o.Triangles = 0;
     }
 
@@ -268,6 +273,8 @@ public class WorldMesh
             mr.receiveShadows = true;
             list.Add(mr);
         }
+        foreach (var kv in edges) { var r = kv.Value.Emit(parent, name + " edge", GroundEdge.Mat(kv.Key)); if (r != null) list.Add(r); }
+        edges.Clear();
         parts.Clear();
         return list;
     }

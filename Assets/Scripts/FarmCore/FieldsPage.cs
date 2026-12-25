@@ -131,7 +131,7 @@ public static class FieldsPage
         lines.Add(FcText.R("Soil water") + " " + FcText.Pct(s.moisture) + (s.dry > 0 ? " · " + FcText.R("Dry") + " " + Pct(s.dry, s.cells) : "") + (s.wet > 0 ? " · " + FcText.R("Waterlogged") + " " + Pct(s.wet, s.cells) : "")
                   + " · " + FcText.R("Weeds") + " " + FcText.Pct(s.weeds));
         lines.AddRange(FieldSteps.Lines(f, s));
-        if (ff != null && ff.Sampled(f)) lines.Add(FcText.R("Soil test") + ": " + FarmFields.TestLine(s) + " · OM " + f.om.ToString("F1") + "%");
+        if (ff != null && ff.Sampled(f)) lines.Add(FcText.R("Soil test") + ": " + FarmFields.TestLine(s) + " · " + FcText.R("Organic matter") + " " + f.om.ToString("F1") + "%");
         else lines.Add(FcText.R("No soil test this season - buy a sample kit (Soil) and press E on the field"));
         if (!string.IsNullOrEmpty(f.pest)) lines.Add(CropsData.Name(CropsData.Pest(f.pest)) + "! " + (FieldPests.OwnedCure(f) == null ? FcText.R("Buy a cure (Crop care)") : FcText.R("[E] Treat")) + " · " + FcText.R("Damage") + " " + FcText.Pct(f.pestDamage));
         lines.Add(FcText.R("Irrigation") + ": " + IrrigationText(f) + " · " + FcText.R("This crop") + ": " + f.cycleWaterM3.ToString("F0") + " m3, " + f.cycleCost.ToString("F0") + " " + FcText.R("SAR"));

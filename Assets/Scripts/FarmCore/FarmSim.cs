@@ -182,7 +182,7 @@ public static class FarmSim
     public static float CellKg(FarmField f, int i, FcCropDef c, float extraMul = 1f)
     {
         if (c == null) return 0f;
-        float kgHa = c.yieldT * 1000f;
+        float kgHa = c.yieldT * 1000f * Prices.LandScale;
         float yp = Mathf.Clamp01(f.Get(FieldLayer.Yield, i));
         float bonus = 1f;
         if (f.Has(i, CellFlags.Rolled)) bonus *= 1.025f;
@@ -241,7 +241,7 @@ public static class FarmSim
                     // the rest of the growth under today's conditions, averaged with what the crop has behind it
                     float yp = Mathf.Max(0.0001f, f.Get(FieldLayer.Yield, i)), g1 = Mathf.Min(1f, g);
                     s.forecastKg += now / yp * Mathf.Clamp01(yp * g1 + cf.Product * (1f - g1));
-                    s.potentialKg += c.yieldT * 1000f * f.CellHa;
+                    s.potentialKg += c.yieldT * 1000f * Prices.LandScale * f.CellHa;
                 }
                 sownCells++;
             }

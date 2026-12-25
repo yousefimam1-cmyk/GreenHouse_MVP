@@ -80,6 +80,24 @@ public static class DesertProps
         return root;
     }
 
+    /// <summary>Any species of TreeSpecies (athel, casuarina, mulberry...): model Resources/Models/&lt;name&gt; when there is one.</summary>
+    public static GameObject Species(Transform parent, Vector3 pos, System.Random rnd, TreeType type)
+    {
+        if (type == TreeType.DatePalm) return DatePalm(parent, pos, rnd);
+        if (type == TreeType.Acacia) return Acacia(parent, pos, rnd);
+        if (type == TreeType.Sidr) return Sidr(parent, pos, rnd);
+        if (type == TreeType.Eucalyptus) return Eucalyptus(parent, pos, rnd);
+        var d = TreeSpecies.Of(type);
+        var root = new GameObject(Vegetation.DisplayName(type));
+        root.transform.SetParent(parent, true);
+        root.transform.position = pos;
+        root.transform.rotation = Quaternion.Euler(0f, (float)rnd.NextDouble() * 360f, 0f);
+        root.transform.localScale = d.scale * (0.85f + (float)rnd.NextDouble() * 0.35f);
+        if (Build.TryModel(type.ToString(), root.transform, 0f, 0f) == null) Tree(root, type, rnd);
+        if (!d.shrub) Blocker(root, new Vector3(0f, 1.2f, 0f), new Vector3(0.55f, 2.4f, 0.55f));
+        return root;
+    }
+
     /// <summary>Low desert shrub (green) or dry grass clump: no collider, walk-through.</summary>
     public static GameObject Shrub(Transform parent, Vector3 pos, System.Random rnd, bool dry)
     {

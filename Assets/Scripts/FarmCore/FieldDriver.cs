@@ -167,6 +167,7 @@ public class FieldDriver : MonoBehaviour
     /// <summary>J in the tractor: get out, the hired driver goes on with this field.</summary>
     public static bool TakeOver(Tractor t)
     {
+        if (Mathf.Abs(t.Speed) > 1.5f) { FcText.Say(FcText.R("Stop first, then hire the driver")); return false; }
         FarmField f;
         var tool = Offer(t, out f);
         if (f == null) { FcText.Say(FcText.R("Drive to a field first, then the driver takes over")); return false; }
@@ -328,7 +329,7 @@ public class FieldDriver : MonoBehaviour
         if (!Active) return;                                      // the job board closed the job with this stroke
         if (cells > 0)
         {
-            owed += cells * Field.CellArea * WagePerM2;
+            owed += cells * Field.CellArea * WagePerM2 * Prices.Money.reward;
             if (owed >= 5f && !Settle()) { Hold("Not enough money"); return; }
         }
         else if (FarmTools.LastBlocked != null && v.Speed > 0.5f && StillStops()) Hold(FarmTools.LastBlocked);

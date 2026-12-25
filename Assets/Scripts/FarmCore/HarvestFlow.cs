@@ -14,7 +14,7 @@ public static class FieldBales
     public const float HayDry = 0.6f, TruckReach = 3.4f;
     public const int Max = 240;
     /// <summary>Small square bales (the ones people carry) on small fields, big ones on large land.</summary>
-    public static float BaleKg(FarmField f) => f.Area < 3000f ? 20f : 250f;
+    public static float BaleKg(FarmField f) => f.Area < 3000f ? 75f : 250f;
 
     public static readonly List<Bale> All = new List<Bale>();
     private static bool dirty;
@@ -67,7 +67,7 @@ public static class FieldBales
         var eco = EconomyManager.Instance;
         if (eco == null) return;
         var c = FcData.Crop(good);
-        float feed = good == "silage" ? 0.12f : c != null ? c.feedPerKg : 0f;
+        float feed = good == "silage" ? 0.012f : c != null ? c.feedPerKg : 0f;
         if (feed > 0f) eco.AddFeed(kg * feed);
     }
 

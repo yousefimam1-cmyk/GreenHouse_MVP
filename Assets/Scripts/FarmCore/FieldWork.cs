@@ -145,7 +145,7 @@ public static class FieldWork
     }
 
     /// <summary>Straw of a cell when its harvest is not known (kg/m2: older saves, crops that are no grain).</summary>
-    public const float StrawPerM2 = 0.3f;
+    public static float StrawPerM2 => 0.3f * Prices.LandScale;
     /// <summary>Kg of straw left behind for every kg of grain (times the crop's residue).</summary>
     public const float StrawPerGrain = 0.9f;
 

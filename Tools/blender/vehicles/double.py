@@ -1,4 +1,4 @@
-"""Dhalool D-2: modern double-cab pickup. Original design (see VEHICLES.md)."""
+"""Madarik Cars D-2: modern double-cab pickup. Original design (see VEHICLES.md)."""
 import sys, os, math
 sys.path.insert(0, os.path.dirname(__file__))
 from vkit import *
@@ -84,7 +84,7 @@ P = dict(wb=3.10, R=0.40, Ra=0.475, arch_n=2.7, tw=0.245, track=0.775, hw=0.925,
 def build():
     kit = Kit('PickupDouble')
     Pickup(kit, P).build()
-    kit.meta.update(maker_en='Dhalool', maker_ar='ذلول', model_en='D-2', model_ar='د-٢', cls='double-cab pickup', seats=5, mass_empty=1950, mass_full=2950,
+    kit.meta.update(maker_en='Madarik Cars', maker_ar='مدارك للسيارات', model_en='D-2', model_ar='د-٢', cls='double-cab pickup', seats=5, mass_empty=1950, mass_full=2950,
                     paint_default=[0.30, 0.35, 0.40])
     return kit
 

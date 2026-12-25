@@ -8,7 +8,7 @@ using UnityEngine;
 [Serializable] public class FLXp { public string id; public float xp; }
 [Serializable] public class FLReward { public int money, xp, seedCount; public float feed; public string seeds, decor; }
 [Serializable] public class FLFeature { public string id, en, ar; }
-[Serializable] public class FLDecor { public string id, en, ar, model; public int price, minLevel, beauty; }
+[Serializable] public class FLDecor { public string id, en, ar, model, enDelta, arDelta; /* its name on the Delta map */ public int price, minLevel, beauty; }
 [Serializable] public class FLMasteryCrop { public string id, en, ar; public int[] stars; }
 [Serializable] public class FLMastery { public int[] stars = { 200, 800, 2000 }; public float yieldBonus = 0.05f, orderBonus = 0.1f; public int[] starXp = { 50, 120, 250 }; public FLMasteryCrop[] crops = new FLMasteryCrop[0]; }
 [Serializable] public class FLHeartEvent : FLReward { public int hearts; public string en, ar; }
@@ -89,11 +89,12 @@ public static class FarmLife
             try { data = t != null ? JsonUtility.FromJson<FarmLifeFile>(t.text) : null; }
             catch (Exception e) { Debug.LogError("[FarmLife] Invalid farmlife.json: " + e.Message); }
             if (data == null) data = new FarmLifeFile();
+            Prices.Bind("decor", data.decor, d => d.price, (d, v) => d.price = Mathf.RoundToInt(v), null);
             return data;
         }
     }
 
-    public static string Pick(string en, string ar) => Loc.IsArabic && !string.IsNullOrEmpty(ar) ? ar : en ?? "";
+    public static string Pick(string en, string ar) => Loc.Pick(en ?? "", ar);
 
     public static float Now => WorldClock.Instance != null ? WorldClock.Instance.Day + WorldClock.Instance.DayProgress : 1f;
     public static int DaysPerSeason => WorldClock.Instance != null ? Mathf.Max(1, WorldClock.Instance.daysPerSeason) : 5;
@@ -136,7 +137,7 @@ public static class FarmLife
         if (r == null) return "";
         var parts = new List<string>();
         var eco = EconomyManager.Instance;
-        if (r.money > 0 && eco != null) { using (Ledger.As(Ledger.Rewards)) eco.AddMoney(r.money); LastGrantMoney = r.money; parts.Add("+" + r.money + " " + Loc.Raw("SAR")); }
+        if (r.money > 0 && eco != null) { using (Ledger.As(Ledger.Rewards)) eco.AddMoney(Prices.Reward(r.money)); LastGrantMoney = Prices.Reward(r.money); parts.Add("+" + LastGrantMoney.ToString("N0") + " " + Loc.Raw("SAR")); }
         if (r.feed > 0f && eco != null) { eco.AddFeed(r.feed); parts.Add(Loc.Raw("Feed") + " +" + r.feed.ToString("0")); }
         if (!string.IsNullOrEmpty(r.seeds) && r.seedCount > 0 && eco != null && eco.FieldCrop(r.seeds) != null)
         {
@@ -157,7 +158,7 @@ public static class FarmLife
         if (r == null) return "";
         var parts = new List<string>();
         var eco = EconomyManager.Instance;
-        if (r.money > 0) parts.Add("+" + r.money + " " + Loc.Raw("SAR"));
+        if (r.money > 0) parts.Add("+" + Prices.Reward(r.money).ToString("N0") + " " + Loc.Raw("SAR"));
         if (r.feed > 0f) parts.Add(Loc.Raw("Feed") + " +" + r.feed.ToString("0"));
         if (!string.IsNullOrEmpty(r.seeds) && r.seedCount > 0 && eco != null && eco.FieldCrop(r.seeds) != null) parts.Add(Loc.Raw("Seeds") + ": " + FieldCropText.Name(eco.FieldCrop(r.seeds)) + " +" + r.seedCount);
         if (!string.IsNullOrEmpty(r.decor) && Decor(r.decor) != null) parts.Add(Pick(Decor(r.decor).en, Decor(r.decor).ar));

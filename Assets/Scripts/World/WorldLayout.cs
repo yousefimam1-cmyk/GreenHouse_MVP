@@ -12,6 +12,8 @@ public enum PoiKind { Farm, Town, Fuel, Dealer, Silo, Dairy, Fodder, Port, Gin, 
 public class WorldPoi
 {
     public string id, nameEn, nameAr, letter;
+    /// <summary>Collects the house doors while the place is built (x, direction in y, z); null = not asked for.</summary>
+    public List<Vector3> doors;
     public PoiKind kind;
     public string sellPoint;        // MarketManager point id sold to on this POI's pad ("" = none)
     public Vector3 pos;             // centre (y = flattened pad height, relative to the core terrain's base)
@@ -40,7 +42,9 @@ public class WorldPoi
 public class LandParcel
 {
     public string id;
-    public int rows, cols, price, indexBase;
+    public int rows, cols, indexBase;
+    /// <summary>Real land price of this map for the land the plots stand for.</summary>
+    public int price => Prices.Nice(Prices.Of("land.dunam", 20000f) * rows * cols * plotSize * plotSize * Prices.LandScale / 1000f);
     public float plotSize = 10f, gap = 1.4f;
     public Vector3 center;
     public Quaternion rot = Quaternion.identity;
@@ -181,7 +185,7 @@ public class WorldLayout
         w.Legacy = LegacyFor(coreMin, coreMax);
         w.BuildRing(w.Delta ? DeltaRing : NajdRing);
         // farm POI + farm road
-        var farm = new WorldPoi { id = "farm", kind = PoiKind.Farm, nameEn = "Your farm", nameAr = "مزرعتك", letter = "", pos = Flat(farmPad), radius = 8f, asphalt = true, color = new Color(0.35f, 0.85f, 0.35f) };
+        var farm = new WorldPoi { id = "farm", kind = PoiKind.Farm, nameEn = "Your farm", nameAr = "مزرعتك", letter = "", pos = Flat(farmPad), radius = FarmPlan.On ? 2.4f : 8f, asphalt = true, color = new Color(0.35f, 0.85f, 0.35f) };
         w.FarmPoi = w.AddPoi(farm);
         // POIs
         foreach (var d in PoiDefs(w.Region))
@@ -193,7 +197,7 @@ public class WorldLayout
         int li = 0;
         foreach (var l in LandDefs)
         {
-            var parcel = new LandParcel { id = l.id, rows = l.rows, cols = l.cols, price = l.price, indexBase = FarmFields.WorldFieldBase + (w.Delta ? 100 : 0) + li++ * 10 };
+            var parcel = new LandParcel { id = l.id, rows = l.rows, cols = l.cols, indexBase = FarmFields.WorldFieldBase + (w.Delta ? 100 : 0) + li++ * 10 };
             var hx = parcel.HalfExtents;
             var p = new WorldPoi { id = l.id, kind = PoiKind.Land, nameEn = LandNameEn, nameAr = LandNameAr, sellPoint = "", letter = "L", radius = Mathf.Max(hx.x, hx.y) + 4f, asphalt = false, color = KindColor(PoiKind.Land), parcel = parcel };
             p.pos = w.OutsideCore(w.Center + new Vector3(l.fx * w.Legacy, 0f, l.fz * w.Legacy), p.radius + 45f);
@@ -562,6 +566,7 @@ public class WorldLayout
     private Vector3 FarmGate(Vector3 pad, IList<Obstacle> obstacles)
     {
         pad = Flat(pad);
+        if (FarmPlan.On) return new Vector3(pad.x, 0f, CoreMax.z);   // the site plan: straight north from the farm gate
         var candidates = new List<Vector3>();
         for (int i = 0; i <= 8; i++)
         {

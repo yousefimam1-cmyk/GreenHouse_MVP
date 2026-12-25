@@ -19,13 +19,13 @@ public class WorkerManager : MonoBehaviour
 {
     public static WorkerManager Instance;
 
-    public class WorkerDef { public WorkerRole role; public string id, nameKey, model; public int wage; }
+    public class WorkerDef { public WorkerRole role; public string id, nameKey, model; public int basic; public int wage => Prices.Int("wage." + id, basic); }
     public static readonly WorkerDef[] Defs =
     {
-        new WorkerDef { role = WorkerRole.FieldHand, id = "fieldhand", nameKey = "Field hand", wage = 180, model = "Characters/character-male-c" },
-        new WorkerDef { role = WorkerRole.GreenhouseWorker, id = "ghworker", nameKey = "Greenhouse worker", wage = 150, model = "Characters/character-female-b" },
-        new WorkerDef { role = WorkerRole.Herder, id = "herder", nameKey = "Herder", wage = 150, model = "Characters/character-male-a" },
-        new WorkerDef { role = WorkerRole.Driver, id = "driver", nameKey = "Driver", wage = 220, model = "Characters/character-female-d" },
+        new WorkerDef { role = WorkerRole.FieldHand, id = "fieldhand", nameKey = "Field hand", basic = 180, model = "Characters/character-male-c" },
+        new WorkerDef { role = WorkerRole.GreenhouseWorker, id = "ghworker", nameKey = "Greenhouse worker", basic = 150, model = "Characters/character-female-b" },
+        new WorkerDef { role = WorkerRole.Herder, id = "herder", nameKey = "Herder", basic = 150, model = "Characters/character-male-a" },
+        new WorkerDef { role = WorkerRole.Driver, id = "driver", nameKey = "Driver", basic = 220, model = "Characters/character-female-d" },
     };
 
     public float workInterval = 4f;          // seconds between jobs
@@ -250,7 +250,7 @@ public class WorkerManager : MonoBehaviour
         if (actors.ContainsKey(d.role)) return;
         Vector3 at = Home(d.role);
         var a = Actor.Spawn(d.model, 1.5f, true, d.role == WorkerRole.Driver ? ActorMode.Stand : ActorMode.Worker, Build.OnGround(at));
-        if (a != null) { a.radius = 2.5f; a.speed = 1.3f; a.name = "Worker " + d.id; }
+        if (a != null) { a.radius = 2.5f; a.speed = 1.2f; a.job = d.role == WorkerRole.GreenhouseWorker ? "work-pick" : d.role == WorkerRole.Herder ? "work-sow" : null; a.name = "Worker " + d.id; }
         actors[d.role] = a;   // null when the model is missing: logic still runs
     }
 

@@ -100,6 +100,17 @@ public class Buildings : MonoBehaviour
     }
     private void OnRegion(string id) { if (id == region) return; SaveNow(); Load(); }
 
+    /// <summary>Visiting a friend: their buildings replace mine (the section fills them in).</summary>
+    public void EnterVisit()
+    {
+        if (wasClient || !NetSession.IsClient) return;
+        wasClient = true;
+        loading = true; Site.Clear(); camps.Clear(); loading = false;
+        PlaceCampSigns();
+    }
+    /// <summary>Back home: mine return from the save.</summary>
+    public void LeaveVisit() { if (!wasClient) return; wasClient = false; Load(); PlaceCampSigns(); }
+
     // ------------------------------------------------------------------ frame
 
     private void OnChanged(BuildPiece p, bool? added)
@@ -111,12 +122,9 @@ public class Buildings : MonoBehaviour
 
     private void Update()
     {
-        if (NetSession.IsClient != wasClient)
-        {   // visiting a friend: their buildings replace mine; back home: mine return from the save
-            wasClient = NetSession.IsClient;
-            if (wasClient) { loading = true; Site.Clear(); camps.Clear(); loading = false; PlaceCampSigns(); NetSession.Backend.SendToHost(NetProtocol.Make(BuildNet.Edit, "sync"), true); }
-            else { Load(); PlaceCampSigns(); }
-        }
+        if (NetSession.IsClient && !wasClient) EnterVisit();
+        else if (!NetSession.IsClient && wasClient) LeaveVisit();
+        BuildNet.Flush();
         View.Rebuild(1);
         BuildComfort.Tick(Time.deltaTime);
         FireRest(Time.deltaTime);
@@ -369,7 +377,7 @@ public class Buildings : MonoBehaviour
         camps.Add(id);
         SaveData.SetString(CampKey(region), CampsOwned()); SaveData.Save();
         PlaceCampSigns();
-        if (NetSession.IsHost) BuildNet.HostMessagesSoon = true;
+        BuildNet.NoteCamps();
         GameEvents.RaiseCustom("claimCamp", 1f);
         BuildText.Say(Loc.Raw("This camp is yours: build here"));
         return null;
@@ -424,7 +432,7 @@ public class Buildings : MonoBehaviour
             m.Quad(mine ? BMat.Leaf : BMat.ClothRed, new Vector3(0, 2.28f, 0), new Vector3(0.7f, 2.12f, 0.03f), new Vector3(0.7f, 1.98f, 0.03f), new Vector3(0, 1.9f, 0), Vector3.forward);
             m.Quad(mine ? BMat.Leaf : BMat.ClothRed, new Vector3(0, 2.28f, -0.01f), new Vector3(0.7f, 2.12f, 0.02f), new Vector3(0.7f, 1.98f, 0.02f), new Vector3(0, 1.9f, -0.01f), Vector3.back);
             BuildView.Object3D(m, go.transform, "Sign");
-            CozyFx.DataLabel(go.transform, new Vector3(0f, 2.75f, 0f), () => Loc.IsArabic ? c.nameAr : c.nameEn, 2.4f, new Color(1f, 0.92f, 0.75f));
+            CozyFx.DataLabel(go.transform, new Vector3(0f, 2.75f, 0f), () => Loc.Pick(c.nameEn, c.nameAr), 2.4f, new Color(1f, 0.92f, 0.75f));
             MinimapIcon.Add(go, MinimapIconKind.Custom, mine ? new Color(0.35f, 0.85f, 0.35f) : new Color(0.85f, 0.6f, 0.25f), "C", 14f);
             if (!mine)
                 CozyFx.MakeInteractable(go, new Vector3(0f, 1.2f, 0f), new Vector3(1.4f, 2.4f, 0.5f), () => Loc.Display(Loc.Raw("[E] Claim this camp") + ": " + c.price.ToString("N0") + " " + Loc.Raw("SAR")), () => { string why = BuildNet.Do("camp", id); if (why != null) BuildText.Say(Loc.Raw(why)); });

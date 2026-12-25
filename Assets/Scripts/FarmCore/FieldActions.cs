@@ -37,7 +37,7 @@ public static class FieldActions
             case Act.DriverNext:
             {
                 var tool = FieldDriver.BestTool(f);
-                return FcText.R("Hire a driver") + ": " + (tool == FieldTool.None ? FcText.R("nothing to do now") : Tractor.ImplementName(FarmTools.ImplementOf(tool)) + " (" + Mathf.CeilToInt(f.Area * FieldDriver.WagePerM2) + " " + FcText.R("SAR") + ")");
+                return FcText.R("Hire a driver") + ": " + (tool == FieldTool.None ? FcText.R("nothing to do now") : Tractor.ImplementName(FarmTools.ImplementOf(tool)) + " (" + Mathf.CeilToInt(f.Area * FieldDriver.WagePerM2 * Prices.Money.reward) + " " + FcText.R("SAR") + ")");
             }
             case Act.DriverAll: return FcText.R("Hire a driver for everything it needs");
             case Act.DriverHome: return FcText.R("Send the driver home");
