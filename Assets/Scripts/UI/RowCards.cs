@@ -43,9 +43,9 @@ public class RowCards
     private readonly List<Row> rows = new List<Row>();
     private readonly TextMeshProUGUI[] heads = new TextMeshProUGUI[4];
     private readonly RectTransform track, thumb;
-    private const float Gap = 6f, Side = 14f, HeadH = 34f, CellsMost = 760f;
+    private const float Gap = 4f, Side = 14f, HeadH = 34f, CellsMost = 760f;
     private float CellsW => Mathf.Min(CellsMost, width * 0.6f);
-    private static readonly Color SowColor = new Color(0.33f, 0.55f, 0.27f), HarvestColor = new Color(0.80f, 0.53f, 0.14f), EmptyCell = new Color(1f, 1f, 1f, 0.05f);
+    private static readonly Color SowColor = new Color(0.33f, 0.55f, 0.27f), HarvestColor = new Color(0.72f, 0.50f, 0.12f), EmptyCell = new Color(0.957f, 0.937f, 0.894f, 0.05f);
 
     public RowCards(Transform parent, string name, float width, float rowHeight)
     {
@@ -97,7 +97,7 @@ public class RowCards
             if (heads[c] == null) { heads[c] = MenuKit.Text(root, UiTheme.Small, UiTheme.TextDim, "Head " + c); heads[c].alignment = TextAlignmentOptions.Center; heads[c].textWrappingMode = TextWrappingModes.NoWrap; TopLeft(heads[c].rectTransform); }
             Loc.ApplyFont(heads[c]);
             heads[c].gameObject.SetActive(true);
-            heads[c].text = columnNames[c]; heads[c].color = c == nowColumn ? UiTheme.Accent : UiTheme.TextDim;
+            heads[c].text = columnNames[c]; heads[c].color = c == nowColumn ? UiTheme.Accent : UiTheme.TextMuted;
             float cw = CellsW / 4f, x = rtl ? (scroll ? 14f : 0f) + (3 - c) * cw : inner - CellsW + c * cw;
             heads[c].rectTransform.sizeDelta = new Vector2(cw, HeadH - 4f); heads[c].rectTransform.anchoredPosition = new Vector2(x, 0f);
         }
@@ -127,7 +127,7 @@ public class RowCards
         var b = MenuKit.Button(root, "Card " + slot, () => { if (onClick != null) onClick(First + slot); }, out r.bg);
         r.rt = (RectTransform)b.transform; TopLeft(r.rt);
         var tile = MenuKit.Rect("Tile", r.rt, typeof(Image)); r.tile = tile.GetComponent<Image>(); r.tile.raycastTarget = false;
-        r.tile.color = new Color(0f, 0f, 0f, 0.28f); TopLeft(tile);
+        r.tile.color = UiTheme.None; TopLeft(tile);
         r.icon = UiKit.IconImage(tile, "", rowH - 30f, UiTheme.AccentHi);
         r.title = Line(r.rt, "Title", rowH > 70f ? UiTheme.Lead : UiTheme.Body, UiTheme.Text);
         r.title.enableAutoSizing = true; r.title.fontSizeMax = r.title.fontSize; r.title.fontSizeMin = UiTheme.Caption - 0.5f;   // long place names shrink instead of ending in dots
@@ -135,36 +135,36 @@ public class RowCards
         r.value = Line(r.rt, "Value", rowH > 70f ? UiTheme.Lead : UiTheme.Small, UiTheme.AccentHi);
         r.note = Line(r.rt, "Note", UiTheme.Caption, UiTheme.TextDim);
         r.arrow = UiKit.IconImage(r.rt, "", 22f, UiTheme.Good, "Trend"); TopLeft(r.arrow.rectTransform);
-        r.barFill = UiKit.Bar(r.rt, "Bar", new Vector2(100f, 8f), "bar_fill_white", out Image tr, out Image fill);
+        r.barFill = UiKit.Bar(r.rt, "Bar", new Vector2(100f, UiTheme.BarH), "bar_fill_white", out Image tr, out Image fill);
         fill.color = UiTheme.Good; r.barRt = tr.rectTransform; TopLeft(r.barRt);
         return r;
     }
 
     private void Fill(Row r, RowCard d, bool sel, float w, bool rtl, bool cells, int now)
     {
-        if (!MenuKit.RowStyle(r.bg, sel, GameSettings.HighContrast)) r.bg.color = sel ? MenuKit.RowSelected : MenuKit.RowColor;
-        Color ink = sel ? UiTheme.Ink : d.dim ? UiTheme.TextMuted : UiTheme.Text;
+        bool hc = GameSettings.HighContrast; MenuKit.RowStyle(r.bg, sel, hc);
+        Color ink = hc && sel ? Color.black : d.dim && !sel ? UiTheme.TextMuted : UiTheme.Text;
         float tileS = rowH - 14f, x0 = 7f + tileS + Side;
         Place(r.tile.rectTransform, 7f, 7f, tileS, tileS, w, rtl);
-        UiKit.SetIcon(r.icon, d.icon, d.dim ? UiTheme.TextMuted : UiTheme.AccentHi);
+        UiKit.SetIcon(r.icon, d.icon, sel && !hc ? UiTheme.Text : d.dim ? UiTheme.TextMuted : UiTheme.TextDim);
         float farW = cells ? CellsW : string.IsNullOrEmpty(d.value) && string.IsNullOrEmpty(d.note) ? 0f : Mathf.Min(w * 0.36f, 300f);
         float textW = w - x0 - farW - Side;
         bool one = string.IsNullOrEmpty(d.sub) && d.bar < 0f;
         Set(r.title, d.title, ink, rtl, x0, one ? 0f : 5f, textW, one ? rowH : rowH * 0.5f, w);
         float subH = d.bar >= 0f ? rowH * 0.30f : rowH * 0.40f;
-        Set(r.sub, d.sub, sel ? UiTheme.Ink : UiTheme.TextDim, rtl, x0, rowH * 0.5f, textW, subH, w);
+        Set(r.sub, d.sub, hc && sel ? Color.black : UiTheme.TextDim, rtl, x0, rowH * 0.5f, textW, subH, w);
         bool bar = d.bar >= 0f;
         if (r.barRt.gameObject.activeSelf != bar) r.barRt.gameObject.SetActive(bar);
-        if (bar) { Place(r.barRt, x0, rowH - 15f, Mathf.Min(textW, 420f), 8f, w, rtl); UiKit.SetBar(r.barFill, d.bar); }
+        if (bar) { Place(r.barRt, x0, rowH - 15f, Mathf.Min(textW, 420f), UiTheme.BarH, w, rtl); UiKit.SetBar(r.barFill, d.bar); }
         bool alone = string.IsNullOrEmpty(d.note);
         float arrowW = d.trend != 0 ? 28f : 0f, farX = w - farW - Side + 6f;
-        Set(r.value, cells ? "" : d.value, sel ? UiTheme.Ink : d.valueColor ?? UiTheme.AccentHi, !rtl, farX, alone ? 0f : 5f, farW - arrowW, alone ? rowH : rowH * 0.5f, w, rtl);
-        Set(r.note, cells ? "" : d.note, sel ? UiTheme.Ink : UiTheme.TextDim, !rtl, farX, rowH * 0.5f, farW, rowH * 0.40f, w, rtl);
+        Set(r.value, cells ? "" : d.value, hc && sel ? Color.black : d.valueColor ?? UiTheme.TextDim, !rtl, farX, alone ? 0f : 5f, farW - arrowW, alone ? rowH : rowH * 0.5f, w, rtl);
+        Set(r.note, cells ? "" : d.note, hc && sel ? Color.black : UiTheme.TextDim, !rtl, farX, rowH * 0.5f, farW, rowH * 0.40f, w, rtl);
         bool ar = d.trend != 0 && !cells;
         if (r.arrow.gameObject.activeSelf != ar) r.arrow.gameObject.SetActive(ar);
         if (ar)
         {
-            UiKit.SetIcon(r.arrow, d.trend > 0 ? "arrow_up" : "arrow_down", sel ? UiTheme.Ink : d.trend > 0 ? UiTheme.Good : UiTheme.Bad);
+            UiKit.SetIcon(r.arrow, d.trend > 0 ? "arrow_up" : "arrow_down", hc && sel ? Color.black : d.trend > 0 ? UiTheme.Good : UiTheme.Bad);
             Place(r.arrow.rectTransform, w - Side - 18f, (alone ? rowH : rowH * 0.5f + 8f) * 0.5f - 11f, 22f, 22f, w, rtl);
         }
         if (cells && r.cells == null)

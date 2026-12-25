@@ -464,7 +464,7 @@ public static class PlantingPlanner
         var list = Suggestions(f);
         int lv = Level;
         string note = Note(f);
-        if (note != "") lines.Add("<color=#F2A93B>" + note + "</color>");
+        if (note != "") lines.Add("<color=#F6B93B>" + note + "</color>");
         lines.Add(FcText.R("Planting skill") + " " + lv + " (" + Mathf.FloorToInt(Xp) + " " + FcText.R("XP") + ") · " + FcText.R("Action") + ": < " + (action >= ActionCount ? FieldActions.Name(f, action - ActionCount) : ActionName(action)) + " >");
         if (list.Count == 0) return lines;
         if (lv < 2)
@@ -481,7 +481,7 @@ public static class PlantingPlanner
         {
             var p = list[k];
             string head = (k + 1) + ". " + FcText.CropName(p.crop) + " " + Stars(p.stars) + " " + Mathf.RoundToInt(p.score) + "/100 · " + PatternText(p) + " · " + DensityTradeOff(p.density);
-            lines.Add(action == k + 1 ? "<color=#F2A93B>" + head + "</color>" : head);
+            lines.Add(action == k + 1 ? "<color=#F6B93B>" + head + "</color>" : head);
             var why = new List<string>();
             foreach (var r in p.Top()) why.Add((r.points >= 0f ? "+ " : "- ") + r.text);
             lines.Add("     " + string.Join(" · ", why.ToArray()));

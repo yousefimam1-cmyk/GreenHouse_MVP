@@ -6,19 +6,20 @@ using UnityEngine.UI;
 public class LoadingOverlay : MonoBehaviour
 {
     internal GameObject canvasGo;
-    internal TextMeshProUGUI tip, status, title;
+    internal TextMeshProUGUI tip, status, title, place, country;
     internal float progress;
-    private RectTransform bar;
+    private RectTransform bar, track;
     private CanvasGroup group;
-    private RawImage logo;
-    private readonly RawImage[] art = new RawImage[4];   // sky, far, mid, fg (Resources/Branding/Loading, Branding/make_brand_kit.py)
-    private RectTransform sand, dune;
+    private RawImage logo, art, side;
     private string artRegion;
-    private static readonly string[] ArtLayers = { "sky", "far", "mid", "fg" };
     private float shown, tipTimer, fade = -1f;
     private bool ready; private int skyWait;   // frames waited for the sky (never for ever)
     private int tipIndex, shownPct = -1;
 
+    /// <summary>
+    /// Brand v2 (BrandLook): the key art of the map being loaded, full-bleed and drifting; the logo small on the reading
+    /// side; at the foot the country, the map's name in big type, one tip and a thin gold line that fills. No boxes.
+    /// </summary>
     internal void Build()
     {
         var canvas = MenuKit.Canvas("Loading Canvas", transform, 200);
@@ -28,66 +29,53 @@ public class LoadingOverlay : MonoBehaviour
 
         var bg = MenuKit.Rect("Background", canvas.transform, typeof(Image));
         MenuKit.Stretch(bg);
-        Img(bg, UiTheme.Scrim);
-        // Golden-hour farm illustration in parallax layers (slightly oversized so they can drift). Missing files: flat bands below.
-        for (int i = 0; i < art.Length; i++)
-        {
-            var lr0 = MenuKit.Rect("Art " + ArtLayers[i], canvas.transform, typeof(RawImage));
-            lr0.anchorMin = new Vector2(-0.03f, -0.03f); lr0.anchorMax = new Vector2(1.03f, 1.03f);
-            lr0.offsetMin = lr0.offsetMax = Vector2.zero;
-            art[i] = lr0.GetComponent<RawImage>();
-            art[i].raycastTarget = false;
-            art[i].enabled = false;
-        }
-        // Sand horizon band with a gold rule: reads as desert farmland at sunset behind the logo.
-        sand = MenuKit.Rect("Sand", canvas.transform, typeof(Image));
-        sand.anchorMin = new Vector2(0f, 0f); sand.anchorMax = new Vector2(1f, 0.3f);
-        sand.offsetMin = sand.offsetMax = Vector2.zero;
-        Img(sand, new Color(0.62f, 0.5f, 0.32f, 1f));
-        dune = MenuKit.Rect("Dune", canvas.transform, typeof(Image));
-        dune.anchorMin = new Vector2(0f, 0f); dune.anchorMax = new Vector2(1f, 0.16f);
-        dune.offsetMin = dune.offsetMax = Vector2.zero;
-        Img(dune, new Color(0.5f, 0.39f, 0.24f, 1f));
-        var rule = MenuKit.Rect("Gold Rule", canvas.transform, typeof(Image));
-        rule.anchorMin = new Vector2(0f, 0.3f); rule.anchorMax = new Vector2(1f, 0.3f);
-        rule.sizeDelta = new Vector2(0f, 4f);
-        Img(rule, UiTheme.Accent);
+        Img(bg, BrandLook.Ink);
+        art = BrandLook.Backdrop(canvas.transform, "Key Art");
+        side = BrandLook.SideScrim(canvas.transform, "Side Shade", 0.55f);
+        BrandLook.FootScrim(canvas.transform, "Foot Shade", 0.94f, 460f);
 
         var lr = MenuKit.Rect("Logo", canvas.transform, typeof(RawImage));
-        lr.anchorMin = lr.anchorMax = lr.pivot = new Vector2(0.5f, 0.62f);
         logo = lr.GetComponent<RawImage>();
         logo.raycastTarget = false;
-        title = Label(canvas.transform, "Title", 96, UiTheme.Text, new Vector2(0.5f, 0.62f), new Vector2(1200f, 140f));
+        title = Label(canvas.transform, "Title", 64, BrandLook.Bone, 1300f, 90f);
+        country = Label(canvas.transform, "Country", UiTheme.Small, BrandLook.Gold, 1300f, 30f);
+        place = Label(canvas.transform, "Place", UiTheme.Hero, BrandLook.Bone, 1500f, 120f);
+        tip = Label(canvas.transform, "Tip", UiTheme.Lead, BrandLook.BoneDim, 1400f, 76f);
+        status = Label(canvas.transform, "Status", UiTheme.Small, BrandLook.Muted, 900f, 30f);
 
-        // Progress bar
-        var track = MenuKit.Rect("Bar Track", canvas.transform, typeof(Image));
-        track.anchorMin = track.anchorMax = track.pivot = new Vector2(0.5f, 0.3f);
-        track.anchoredPosition = new Vector2(0f, 90f);
-        track.sizeDelta = new Vector2(900f, 14f);
-        var trackImg = Img(track, new Color(0f, 0f, 0f, 0.45f));
-        UiKit.Sliced(trackImg, "bar_track");
+        // progress: one thin line across the foot
+        track = MenuKit.Rect("Bar Track", canvas.transform, typeof(Image));
+        track.anchorMin = new Vector2(0f, 0f); track.anchorMax = new Vector2(1f, 0f); track.pivot = new Vector2(0.5f, 0f);
+        var c = BrandLook.Bone; c.a = 0.18f; Img(track, c);
         bar = MenuKit.Rect("Bar Fill", track, typeof(Image));
         bar.anchorMin = new Vector2(0f, 0f); bar.anchorMax = new Vector2(0f, 1f);
         bar.offsetMin = bar.offsetMax = Vector2.zero;
-        var fillImg = Img(bar, UiTheme.Accent);
-        UiKit.Sliced(fillImg, "bar_fill");
-        status = Label(canvas.transform, "Status", 26, Color.white, new Vector2(0.5f, 0.3f), new Vector2(900f, 40f));
-        status.rectTransform.anchoredPosition = new Vector2(0f, 130f);
-
-        // Tip box
-        var box = MenuKit.Rect("Tip Box", canvas.transform, typeof(Image));
-        box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0f);
-        box.anchoredPosition = new Vector2(0f, 60f);
-        box.sizeDelta = new Vector2(1100f, 120f);
-        if (!UiKit.Sliced(box.GetComponent<Image>(), "tooltip")) Img(box, new Color(0.06f, 0.12f, 0.07f, 0.88f)); else box.GetComponent<Image>().raycastTarget = false;
-        tip = MenuKit.Text(box, 26, Color.white, "Tip");
-        var trt = tip.rectTransform;
-        trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one;
-        trt.offsetMin = new Vector2(32f, 14f); trt.offsetMax = new Vector2(-32f, -14f);
-        tip.alignment = TextAlignmentOptions.Center;
-        Brand(tip);
+        Img(bar, BrandLook.Gold);
 
         canvasGo.SetActive(false);
+    }
+
+    /// <summary>Everything hangs on the reading side: left in English, right in Arabic.</summary>
+    private void Place()
+    {
+        bool right = Loc.IsArabic; float m = BrandLook.Margin, sx = right ? 1f : 0f;
+        BrandLook.PlaceSide(side, right, 0.5f);
+        var lr = logo.rectTransform;
+        lr.anchorMin = lr.anchorMax = lr.pivot = new Vector2(sx, 1f); lr.anchoredPosition = new Vector2(right ? -m : m, -64f);
+        Hang(title, sx, 1f, right ? -m : m, -64f, right);
+        Hang(country, sx, 0f, right ? -m : m, 342f, right);
+        Hang(place, sx, 0f, right ? -m : m, 218f, right);
+        Hang(tip, sx, 0f, right ? -m : m, 132f, right);
+        Hang(status, sx, 0f, right ? -m : m, 48f, right);
+        track.offsetMin = new Vector2(m, 92f); track.offsetMax = new Vector2(-m, 96f);
+    }
+
+    private static void Hang(TextMeshProUGUI t, float ax, float ay, float x, float y, bool right)
+    {
+        var rt = t.rectTransform;
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(ax, ay);
+        rt.anchoredPosition = new Vector2(x, y);
+        t.alignment = ay > 0.5f ? (right ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft) : (right ? TextAlignmentOptions.BottomRight : TextAlignmentOptions.BottomLeft);
     }
 
     internal void Begin()
@@ -108,44 +96,39 @@ public class LoadingOverlay : MonoBehaviour
 
     private void LoadArt()
     {
-        string region = Regions.Current != null && Regions.Current.id == "nile_delta" ? "delta" : "najd";
-        if (region == artRegion) return;
-        artRegion = region;
-        bool any = false;
-        for (int i = 0; i < art.Length; i++)
-        {
-            var tex = Resources.Load<Texture2D>("Branding/Loading/" + region + "_" + ArtLayers[i]);
-            art[i].texture = tex;
-            art[i].enabled = tex != null;
-            any |= tex != null;
-        }
-        if (!any) artRegion = "";
-        if (sand != null) sand.gameObject.SetActive(!any);
-        if (dune != null) dune.gameObject.SetActive(!any);
-        // over the illustration the logo sits higher and smaller, the bar lower
-        if (logo != null) logo.rectTransform.anchorMin = logo.rectTransform.anchorMax = logo.rectTransform.pivot = new Vector2(0.5f, any ? 0.7f : 0.62f);
+        string region = BrandLook.RegionKey;
+        var tex = BrandLook.KeyArt(region);
+        artRegion = tex != null ? region : "";
+        BrandLook.Cover(art, tex, Loc.IsArabic, GameSettings.ReduceMotion ? 0f : shown, 0.5f);
     }
 
     private void Refresh()
     {
         bool ar = Loc.IsArabic;
         LoadArt();
+        Place();
         var tex = Resources.Load<Texture2D>(ar ? "Branding/mazraa_logo_ar_512" : "Branding/mazraa_logo_en_512");
         if (logo != null)
         {
             logo.texture = tex;
             logo.enabled = tex != null;
-            float w = string.IsNullOrEmpty(artRegion) ? 760f : 640f;
-            if (tex != null) logo.rectTransform.sizeDelta = new Vector2(w, w * tex.height / Mathf.Max(1, tex.width));
+            if (tex != null)
+            {
+                float k = Mathf.Min((ar ? 230f : 260f) / Mathf.Max(1, tex.width), 130f / Mathf.Max(1, tex.height));
+                logo.rectTransform.sizeDelta = new Vector2(tex.width * k, tex.height * k);
+            }
         }
         title.enabled = tex == null;
-        title.text = ar ? ArabicShaper.Shape("مزرعة") : "MAZRAA";
+        title.text = ar ? ArabicShaper.Shape("المزرعة") : "MAZRAA";
+        var r = Regions.Current;
+        place.text = Loc.Display(Regions.Name(r));
+        country.text = ar ? Loc.Display(Regions.Country(r)) : "<cspace=0.12em>" + (Regions.Country(r) ?? "").ToUpperInvariant() + "</cspace>";
     }
 
     private void NextTip()
     {
         tipIndex = (tipIndex + 1) % LoadingScreen.Tips.Length;
-        string word = "<color=#FAC240><b>" + Loc.T("Tip") + "</b></color>", said = Loc.T(LoadingScreen.Tips[tipIndex]);
+        string word = "<color=" + BrandLook.GoldHex + "><b>" + Loc.T("Tip") + "</b></color>", said = Loc.T(LoadingScreen.Tips[tipIndex]);
         tip.text = Loc.IsArabic ? said + "   " + word : word + "   " + said;   // shaped texts stand in screen order
         tipTimer = 6f;
     }
@@ -155,13 +138,7 @@ public class LoadingOverlay : MonoBehaviour
         float dt = Time.unscaledDeltaTime;
         if (!canvasGo.activeSelf) return;
         shown += dt;
-        if (!GameSettings.ReduceMotion && !string.IsNullOrEmpty(artRegion))
-        {
-            // gentle parallax drift: far layers move less than the foreground
-            float ph = shown * 0.25f;
-            for (int i = 0; i < art.Length; i++)
-                if (art[i] != null && art[i].enabled) art[i].rectTransform.anchoredPosition = new Vector2(Mathf.Sin(ph) * 6f * i, Mathf.Cos(ph * 0.7f) * 3f * i);
-        }
+        if (!GameSettings.ReduceMotion && !string.IsNullOrEmpty(artRegion)) BrandLook.Cover(art, art.texture, Loc.IsArabic, shown, 0.5f);   // slow drift
         if (!ready && shown > 12f) ready = true;      // fail-safe: never stay stuck on the loading screen
         // Fill to 90% over the minimum time, the rest once the scene is ready.
         float target = Mathf.Clamp01(shown / LoadingScreen.MinSeconds) * 0.9f + (ready ? 0.1f : 0f);
@@ -189,14 +166,10 @@ public class LoadingOverlay : MonoBehaviour
         return img;
     }
 
-    private static TextMeshProUGUI Label(Transform parent, string name, float size, Color color, Vector2 anchor, Vector2 box)
+    private static TextMeshProUGUI Label(Transform parent, string name, float size, Color color, float w, float h)
     {
         var t = MenuKit.Text(parent, size, color, name);
-        var rt = t.rectTransform;
-        rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
-        rt.anchoredPosition = Vector2.zero;
-        rt.sizeDelta = box;
-        t.alignment = TextAlignmentOptions.Center;
+        t.rectTransform.sizeDelta = new Vector2(w, h);
         Brand(t);
         return t;
     }

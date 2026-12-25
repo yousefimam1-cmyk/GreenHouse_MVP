@@ -5,14 +5,14 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// The shop, full screen, in three steps like walking through a real one: the categories as big pictures, then the things
-/// of a category as big cards (picture, name, price), and beside them the chosen thing: large picture, at most five facts,
-/// what it costs per day, and the buttons Buy and (where there is one) the second offer: sell yours, or buy instead of
-/// leasing. Arrows / D-pad walk over the cards, LB / RB or Page Up / Down turn the page, Enter / A chooses and buys.
+/// The shop, full screen, built like the shop of a big farming sim (plan MENU_MAP.md): groups as words on top (machines,
+/// fields, animals, buildings, home, office), under them the kinds of the group as one row of pictures, then the things as
+/// big cards, and a page of its own for the chosen thing: large picture, facts, and the buttons Buy / Lease and, where
+/// there is one, the second offer (sell yours, or buy instead of leasing). It opens on the row of kinds; Enter goes down
+/// to the cards and then into the thing, Esc / B the same way back. LB / RB, Q / E or Page Up / Down: the next kind.
 /// Prices from HoldPrice up need the key HELD for HoldSeconds (a stray press never buys a cow); with the mouse or a finger
-/// the buy bar asks for a second click. Animals, feed and seeds can be taken back for UndoSeconds ([Backspace] / Y).
-/// Esc / B goes back to the categories and then closes. Opened by a ShopStall; a sign opens its own category.
-/// Prices come from EconomyManager (economy.json) and ShopCatalog.
+/// the buy button asks for a second click. Animals, feed and seeds can be taken back for UndoSeconds ([Backspace] / Y).
+/// Opened by a ShopStall; a sign opens its own kind. Prices come from EconomyManager (economy.json) and ShopCatalog.
 /// </summary>
 public class ShopUI : MonoBehaviour
 {
@@ -21,21 +21,24 @@ public class ShopUI : MonoBehaviour
 
     private Canvas canvas;
     private MenuFrame frame;
-    private RectTransform holdFill, buyBar, otherBar, grid, side, factBox;
+    private RectTransform holdFill, buyBar, otherBar, grid, kinds, thing;
     private TextMeshProUGUI detailTitle, detailPrice, buyLabel, otherLabel, undoLabel;
-    private Image detailArt, detailIcon;
+    private Image detailArt, detailIcon, detailPlate, detailGlow;
+    private RectTransform factBox;
     private readonly List<Image> factIcon = new List<Image>(); private readonly List<TextMeshProUGUI> factText = new List<TextMeshProUGUI>(); private readonly List<RectTransform> factTrack = new List<RectTransform>(), factFill = new List<RectTransform>();
     private readonly List<ItemCard> tiles = new List<ItemCard>();   // the categories
     private readonly List<string> cats = new List<string>();
     private int cat;
-    /// <summary>The categories are on the screen (first step).</summary>
+    /// <summary>The page of one thing is open (third step).</summary>
+    public bool Detailed { get; private set; }
+    /// <summary>The focus is on the row of kinds (first step).</summary>
     public bool Choosing { get; private set; }
     private bool cameFromCategories;
     public const int PageSize = 8;
     private int columns = 4;
     /// <summary>From this price up, buying needs a held key (or a second click).</summary>
     public static int HoldPrice => Prices.Reward(1000);
-    public const float HoldSeconds = 0.6f, UndoSeconds = 5f, SideW = 500f;
+    public const float HoldSeconds = 0.6f, UndoSeconds = 5f;
     private readonly List<ItemCard> cards = new List<ItemCard>();
     private float hold, armedUntil = -1f, undoUntil = -1f;
     private string undoId = "";
@@ -99,6 +102,8 @@ public class ShopUI : MonoBehaviour
             if (!byCat.ContainsKey(cat)) { byCat[cat] = new List<string>(); order.Add(cat); }
             if (!byCat[cat].Contains(id)) byCat[cat].Add(id);
         }
+        var place = new Dictionary<string, int>(); for (int i = 0; i < order.Count; i++) place[order[i]] = Rank(order[i]) * 100 + i;
+        order.Sort((x, y) => place[x].CompareTo(place[y]));
         foreach (var cat in order)
             for (int i = 0; i < byCat[cat].Count; i += PageSize)
                 pages.Add((cat, byCat[cat].GetRange(i, Mathf.Min(PageSize, byCat[cat].Count - i))));
@@ -106,36 +111,72 @@ public class ShopUI : MonoBehaviour
         cats.Clear(); cats.AddRange(order);
     }
 
+    // ---------------------------------------------------------------- groups: the words on top
+
+    private static readonly string[] Groups = { "Machines", "Fields", "Animals", "Buildings", "Home", "Farm office" };
+    private static readonly string[][] GroupKinds =
+    {
+        new[] { "Vehicles", "Field jobs", "Leasing", "Upgrades" }, new[] { "Supplies", "Seeds", "Soil", "Crop care", "Orchard" }, new[] { "Animals", "Fishing" },
+        new[] { "Processing", "Power", "Water", "Projects", "Land" }, new[] { "Decor", "Farm decor", "Pantry", "Cafe" }, new[] { "Workers", "Bank", "Sponsors" },
+    };
+    /// <summary>The group of a kind; anything a feature adds later stands in the office, so nothing gets lost.</summary>
+    public static int GroupOf(string kind) { for (int g = 0; g < GroupKinds.Length; g++) if (System.Array.IndexOf(GroupKinds[g], kind) >= 0) return g; return GroupKinds.Length - 1; }
+    private List<int> InGroup(int g) { var l = new List<int>(); for (int i = 0; i < cats.Count; i++) if (GroupOf(cats[i]) == g) l.Add(i); return l; }
+    private int Group => cat < cats.Count ? GroupOf(cats[cat]) : 0;
+    // kinds stand in the order of the groups, so the next kind is always the next picture
+    private static int Rank(string kind) { int g = GroupOf(kind), k = System.Array.IndexOf(GroupKinds[g], kind); return g * 100 + (k < 0 ? 50 : k); }
+
+
     private List<string> PageIds => page < pages.Count ? pages[page].ids : new List<string>();
 
     private void Build()
     {
         canvas = MenuKit.Canvas("Shop UI", transform, 60);
-        frame = new MenuFrame(canvas.transform, "Shop") { plain = true };
+        frame = new MenuFrame(canvas.transform, "Shop") { plain = true, onKey = KeyClicked };
+        kinds = MenuKit.Rect("Kinds", frame.content);
         grid = MenuKit.Rect("Grid", frame.content);
-        side = MenuKit.Rect("Side", frame.content, typeof(Image));
-        side.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.22f); side.GetComponent<Image>().raycastTarget = false;
         for (int n = 0; n < PageSize; n++) { int captured = n; cards.Add(ItemCard.Create(grid, "Card " + n, new Vector2(280f, 340f), () => ClickCard(captured))); }
-        detailArt = ItemCard.ArtImage(side, "Detail art"); detailIcon = UiKit.IconImage(side, "", 150f, UiTheme.AccentHi);
-        detailTitle = One(MenuKit.Text(side, UiTheme.Heading, UiTheme.Text, "Detail title"), UiTheme.Heading); detailTitle.fontStyle = FontStyles.Bold;
-        detailPrice = One(MenuKit.Text(side, UiTheme.Heading, UiTheme.AccentHi, "Detail price"), UiTheme.Heading); detailPrice.fontStyle = FontStyles.Bold;
-        factBox = MenuKit.Rect("Facts", side);
+        // the page of one thing
+        thing = MenuKit.Rect("Thing", frame.content);
+        detailPlate = UiKit.Plate(thing, "Plate", UiTheme.Raised);
+        detailGlow = MenuKit.Rect("Glow", thing, typeof(Image)).GetComponent<Image>(); detailGlow.raycastTarget = false; detailGlow.sprite = UiKit.Kit("glow"); detailGlow.color = new Color(1f, 1f, 1f, 0.12f); detailGlow.enabled = detailGlow.sprite != null;
+        detailArt = ItemCard.ArtImage(thing, "Detail art"); detailIcon = UiKit.IconImage(thing, "", 220f, UiTheme.TextDim);
+        detailTitle = One(MenuKit.Text(thing, UiTheme.Display, UiTheme.Text, "Detail title"), UiTheme.Display); detailTitle.fontStyle = FontStyles.Bold;
+        detailPrice = One(MenuKit.Text(thing, UiTheme.Heading, UiTheme.Accent, "Detail price"), UiTheme.Heading); detailPrice.fontStyle = FontStyles.Bold;
+        factBox = MenuKit.Rect("Facts", thing);
         buyBar = Bar("Buy", ClickBuy, out buyLabel);
         var hf = MenuKit.Rect("Hold", buyBar, typeof(Image));
         hf.anchorMin = new Vector2(0f, 0f); hf.anchorMax = new Vector2(0f, 0.12f); hf.offsetMin = hf.offsetMax = Vector2.zero;
         hf.GetComponent<Image>().color = UiTheme.Ink; hf.GetComponent<Image>().raycastTarget = false;
         holdFill = hf;
         otherBar = Bar("Other", ClickOther, out otherLabel);
-        undoLabel = One(MenuKit.Text(frame.content, UiTheme.Body, UiTheme.AccentHi, "Undo"), UiTheme.Body);
+        undoLabel = One(MenuKit.Text(thing, UiTheme.Body, UiTheme.Text, "Undo"), UiTheme.Body);
         undoLabel.raycastTarget = true; undoLabel.gameObject.AddComponent<MenuClick>().onClick = () => Undo();   // a finger has no Backspace
         canvas.gameObject.SetActive(false);
     }
 
     private RectTransform Bar(string name, System.Action click, out TextMeshProUGUI label)
     {
-        Image bg; var b = MenuKit.Button(frame.content, name, click, out bg);
-        label = One(MenuKit.Text(b.transform, UiTheme.Lead, UiTheme.Ink, "Label"), UiTheme.Lead); label.alignment = TextAlignmentOptions.Center; MenuKit.Stretch(label.rectTransform, 10f);
+        Image bg; var b = MenuKit.Button(thing, name, click, out bg);
+        label = One(MenuKit.Text(b.transform, UiTheme.Body, UiTheme.Ink, "Label"), UiTheme.Body); label.fontStyle = FontStyles.Bold; label.alignment = TextAlignmentOptions.Center; MenuKit.Stretch(label.rectTransform, 10f);
         return (RectTransform)b.transform;
+    }
+
+    // the bar at the bottom, clicked
+    private void KeyClicked(string key)
+    {
+        if (key == "Esc") Back();
+        else if (key == "Enter") { if (Choosing) Enter(cat); else if (!Detailed) OpenThing(); else ClickBuy(); }
+        else if (key == "PgDn" || key == "RB") TurnPage(1);
+        else if (key == "PgUp" || key == "LB") TurnPage(-1);
+    }
+
+    /// <summary>Third step: the page of the chosen thing.</summary>
+    public void OpenThing()
+    {
+        if (SelectedId == "") return;
+        Detailed = true; holdConsumed = true; hold = 0f; armedUntil = otherArmed = -1f; UiSounds.Play("ui_click");
+        Refresh(); UiMotion.Play(thing, 0.985f);
     }
 
     private static TextMeshProUGUI One(TextMeshProUGUI t, float size)
@@ -179,7 +220,7 @@ public class ShopUI : MonoBehaviour
             if (UIManager.Instance != null) UIManager.Instance.SetExternalPanel(true);
             page = 0; cat = 0;
         }
-        Choosing = cameFromCategories = choosing;
+        Choosing = cameFromCategories = choosing; Detailed = false;
         openedFrame = Time.frameCount;
         selectedRow = 0; hold = 0f; armedUntil = -1f; holdConsumed = true;   // the key that opened the shop never buys
         BuildPages();
@@ -192,13 +233,14 @@ public class ShopUI : MonoBehaviour
     {
         if (category < 0 || category >= cats.Count) return;
         cat = category; page = Mathf.Max(0, pages.FindIndex(p => p.category == cats[category]));
-        Choosing = false; selectedRow = 0; holdConsumed = true; UiSounds.Play("ui_click");
+        Choosing = Detailed = false; selectedRow = 0; holdConsumed = true; UiSounds.Play("ui_click");
         Refresh(); UiMotion.Play(grid, 0.98f);
     }
 
     /// <summary>Back to the categories, or out of the shop.</summary>
     private void Back()
     {
+        if (Detailed) { Detailed = false; hold = 0f; armedUntil = otherArmed = -1f; UiSounds.Play("ui_back"); Refresh(); return; }
         if (Choosing || !cameFromCategories) { Close(); return; }
         Choosing = true; cat = Mathf.Max(0, cats.IndexOf(CurrentCategory)); hold = 0f; armedUntil = -1f; UiSounds.Play("ui_back");
         Refresh();
@@ -231,34 +273,39 @@ public class ShopUI : MonoBehaviour
     {
         if (!IsOpen || Time.timeScale == 0f) return;
         if (Time.frameCount == openedFrame) return;
-        var pad = Gamepad.current;
-        bool padConfirm = pad != null && pad.buttonSouth.wasPressedThisFrame;
-        // Esc / Tab / B go back; E too (on a gamepad A buys instead)
-        if (MenuNav.BackOrTab() || (GameInput.Pressed(GameAction.Interact) && !padConfirm)) { Back(); return; }
+        if (MenuNav.BackOrTab()) { Back(); return; }
         if (UndoPressed()) { Undo(); return; }
-        int turn = MenuNav.PageTurn();
+        int turn = MenuNav.PageTurn(); if (turn == 0) turn = MenuFrame.TurnPressed();
         int v = MenuNav.Vertical(), h = MenuNav.Horizontal() * (Loc.IsArabic ? -1 : 1), digit = MenuNav.Digit();   // Arabic: the first card is on the right
         if (Choosing)
-        {
-            if (turn != 0) { page = 0; Choosing = false; TurnPage(turn); return; }
-            int to = cat + h + v * columns;
-            if ((h != 0 || v != 0) && to >= 0 && to < cats.Count) { cat = to; UiSounds.Play("ui_move"); Refresh(); }
-            if (digit >= 0 && digit < cats.Count) Enter(digit); else if (MenuNav.Confirm()) Enter(cat);
+        {   // left and right along the kinds, over the end into the next group; down or Enter to the things
+            if (h == 0) h = turn;
+            if (h != 0) { cat = (cat + h + cats.Count) % cats.Count; page = Mathf.Max(0, pages.FindIndex(x => x.category == cats[cat])); UiSounds.Play("ui_move"); Refresh(); return; }
+            var here = InGroup(Group);
+            if (digit >= 0 && digit < here.Count) Enter(here[digit]); else if (MenuNav.Confirm() || v > 0) Enter(cat);
             return;
         }
         int ids = PageIds.Count;
-        if (turn != 0) { TurnPage(turn); return; }
+        if (turn != 0) { if (Detailed) Step(turn); else TurnPage(turn); return; }
+        if (Detailed && (h != 0 || v != 0)) { Step(h != 0 ? h : v); return; }   // the next thing, without going back
         if (digit >= 0 && digit < ids) Select(digit);
         if (v != 0 && ids > 0)
         {
             int to = selectedRow + v * columns;
             if (to >= 0 && to < ids) Select(to);
+            else if (v < 0 && cameFromCategories) { Back(); return; }   // up from the first line: the kinds
             else if (v > 0 && selectedRow / columns < (ids - 1) / columns) Select(ids - 1);
         }
         if (h != 0 && ids > 0)
         {   // over the edge: the next page
             int to = selectedRow + h;
             if (to >= 0 && to < ids) Select(to); else { TurnPage(h); if (h < 0) Select(PageIds.Count - 1); }
+        }
+        if (!Detailed)
+        {
+            if (MenuNav.Confirm()) OpenThing();
+            if (undoId != "" && Time.unscaledTime >= undoUntil) { undoId = ""; Refresh(); }
+            return;
         }
         if (OtherPressed()) { ClickOther(); return; }
 
@@ -292,6 +339,15 @@ public class ShopUI : MonoBehaviour
         Refresh();
     }
 
+    // the next thing of this kind on its own page
+    private void Step(int dir)
+    {
+        int n = PageIds.Count, to = selectedRow + dir; if (n == 0) return;
+        if (to >= 0 && to < n) { Select(to); return; }
+        string kind = CurrentCategory; TurnPage(dir); if (dir < 0) Select(PageIds.Count - 1);
+        Detailed = true; if (kind != CurrentCategory) Detailed = false; Refresh();
+    }
+
     /// <summary>The name without what is in brackets or behind the dot: the facts beside the cards have it in full.</summary>
     public static string CardName(string raw)
     {
@@ -300,7 +356,7 @@ public class ShopUI : MonoBehaviour
         return s.Length > 0 ? s : raw;
     }
 
-    private void ClickCard(int slot) { if (slot < PageIds.Count) Select(slot); }
+    private void ClickCard(int slot) { if (slot >= PageIds.Count) return; Choosing = false; Select(slot); OpenThing(); }
 
     // mouse: small prices buy on the click; big ones ask for a second click within 3 s
     private void ClickBuy()
@@ -329,7 +385,7 @@ public class ShopUI : MonoBehaviour
     {
         if (pages.Count == 0) return;
         page = (page + dir + pages.Count) % pages.Count;
-        selectedRow = 0; hold = 0f; armedUntil = -1f; Choosing = false;
+        selectedRow = 0; hold = 0f; armedUntil = -1f; Choosing = Detailed = false; cat = Mathf.Max(0, cats.IndexOf(CurrentCategory));
         UiSounds.Play("ui_move");
         Refresh();
     }
@@ -551,11 +607,10 @@ public class ShopUI : MonoBehaviour
         Loc.ApplyFont(buyLabel); Loc.ApplyFont(undoLabel); Loc.ApplyFont(otherLabel);
         buyLabel.text = price < 0 ? Loc.T("Fully upgraded") : !affordable ? Loc.T("Not enough money")
             : Time.unscaledTime <= armedUntil ? UiText.T("Sure?")
-            : Glyphs.Apply(UiText.T(price == 0 ? "[Enter] Choose" : lease ? "[Enter] Lease" : price >= HoldPrice && !TouchInput.Active ? "Hold [Enter] to buy" : "[Enter] Buy"));
+            : price >= HoldPrice && !lease && !TouchInput.Active ? Glyphs.Apply(UiText.T("Hold [Enter] to buy")) : UiText.T(price == 0 ? "[Enter] Choose" : lease ? "[Enter] Lease" : "[Enter] Buy").Replace("[Enter]", "").Trim();   // the key itself stands in the bar below
         var bg = buyBar.GetComponent<Image>();
-        if (!UiKit.Sliced(bg, affordable ? "button_selected" : "button")) bg.color = affordable ? UiTheme.Accent : UiTheme.Row;
-        buyLabel.color = affordable ? UiTheme.Ink : UiTheme.TextMuted;
-        var o = Choosing ? null : OtherOffer(id);
+        MenuKit.ButtonStyle(bg, buyLabel, true, affordable);
+        var o = Detailed ? OtherOffer(id) : null;
         if (otherBar.gameObject.activeSelf != (o != null)) otherBar.gameObject.SetActive(o != null);
         if (o != null) { otherLabel.color = UiTheme.Text; otherLabel.text = Time.unscaledTime <= otherArmed ? UiText.T("Sure?") : Glyphs.Apply("[R] ") + Loc.Display(Loc.Raw(o.Value.key) + "  " + o.Value.price.ToString("N0")); }
         ShowHold();
@@ -569,72 +624,80 @@ public class ShopUI : MonoBehaviour
         var eco = EconomyManager.Instance;
         if (eco == null || frame == null || !IsOpen) return;
         bool rtl = Loc.IsArabic, phone = TouchInput.Available;
+        if (!Choosing) cat = Mathf.Max(0, cats.IndexOf(CurrentCategory));
         int inCat = 0, at = 0; for (int i = 0; i < pages.Count; i++) if (pages[i].category == CurrentCategory) { if (i == page) at = inCat; inCat++; }
-        string close = UiText.T(Choosing || !cameFromCategories ? "[Esc] Close" : "[Esc] Back"), pageKeys = GameInput.UsingGamepad ? UiText.T("[LB] [RB] Page") : UiText.T("[PgUp] [PgDn] Page");
-        string keys = Choosing ? (rtl ? close + "   " + UiText.T("[Enter] Choose") : UiText.T("[Enter] Choose") + "   " + close) : rtl ? close + "   " + pageKeys : pageKeys + "   " + close;
-        frame.Layout(MenuFrame.Tab.Settings, Choosing ? Loc.T("Farm Shop") : Loc.Display(Loc.Raw(CurrentCategory) + (inCat > 1 ? "  " + (at + 1) + " / " + inCat : "")), keys);
-        float w = frame.Width, h = frame.Height; bool beside = !Choosing && w >= 1150f;
-        side.gameObject.SetActive(beside); buyBar.gameObject.SetActive(!Choosing); undoLabel.gameObject.SetActive(!Choosing);
-        float low = !Choosing && !beside ? MenuTable.RowH + 10f : 0f, gw = beside ? w - SideW - 32f : w, gh = h - low;
-        MenuTable.Place(grid, 0f, 0f, gw, gh, w, rtl);
-        if (Choosing) { foreach (var c in cards) c.root.gameObject.SetActive(false); Categories(gw, gh, rtl); RefreshBuyBar(); return; }
-        foreach (var t in tiles) t.root.gameObject.SetActive(false);
-
+        string keys = GameMenu.KeyLine(Detailed ? "[Enter] Buy" : "[Enter] Choose", Choosing ? null : GameInput.UsingGamepad ? "[LB] [RB] Page" : "[PgUp] [PgDn] Page", Detailed || (!Choosing && cameFromCategories) ? "[Esc] Back" : "[Esc] Close");
+        var names = new List<string>(); var clicks = new List<System.Action>(); int lit = -1;
+        for (int g = 0; g < Groups.Length; g++) { var l = InGroup(g); if (l.Count == 0) continue; if (g == Group) lit = names.Count; int first = l[0]; names.Add(UiText.T(Groups[g])); clicks.Add(() => { cat = first; page = Mathf.Max(0, pages.FindIndex(x => x.category == cats[first])); Choosing = cameFromCategories = true; Detailed = false; selectedRow = 0; Refresh(); }); }
+        frame.Layout(MenuFrame.Tab.Settings, Loc.T("Farm Shop"), keys, names, lit, clicks);
+        float w = frame.Width, h = frame.Height;
+        thing.gameObject.SetActive(Detailed); kinds.gameObject.SetActive(!Detailed); grid.gameObject.SetActive(!Detailed);
+        if (Detailed) { Thing(eco, w, h, rtl, phone); RefreshBuyBar(); return; }
+        float kh = Kinds(w, phone ? Mathf.Min(96f, h * 0.24f) : 132f, rtl), top = kh + UiTheme.S5, gh = h - top;
+        MenuTable.Place(grid, 0f, top, w, gh, w, rtl);
         var ids = PageIds;
         selectedRow = Mathf.Clamp(selectedRow, 0, Mathf.Max(0, ids.Count - 1));
-        columns = Mathf.Clamp(Mathf.FloorToInt((gw + 16f) / (phone ? 190f : 270f)), 2, 4);
-        int rows = Mathf.Clamp(Mathf.FloorToInt((gh + 16f) / (phone ? 180f : 300f)), 1, 2), first = RowCards.Window(selectedRow / columns, (ids.Count + columns - 1) / columns, rows) * columns;
-        float cw = (gw - 16f * (columns - 1)) / columns, ch = Mathf.Min((gh - 16f * (rows - 1)) / rows, cw * 1.18f);
+        bool dots = inCat > 1; float gw = w - (dots ? 20f : 0f);
+        columns = phone ? Mathf.Clamp(Mathf.FloorToInt((gw + 16f) / 190f), 2, 4) : 4; const float gap = UiTheme.S4;
+        int rows = Mathf.Clamp(Mathf.FloorToInt((gh + gap) / (phone ? 170f : 250f)), 1, 2), firstRow = RowCards.Window(selectedRow / columns, (ids.Count + columns - 1) / columns, rows) * columns;
+        float cw = (gw - gap * (columns - 1)) / columns, ch = Mathf.Min((gh - gap * (rows - 1)) / rows, cw * 0.95f);
         for (int i = 0; i < cards.Count; i++)
         {
-            int cell = i - first; bool on = i < ids.Count && cell >= 0 && cell < rows * columns;
+            int cell = i - firstRow; bool on = i < ids.Count && cell >= 0 && cell < rows * columns;
             if (cards[i].root.gameObject.activeSelf != on) cards[i].root.gameObject.SetActive(on);
             if (!on) continue;
             string id = ids[i]; int price = eco.PriceOf(id);
-            MenuTable.Place(cards[i].root, cell % columns * (cw + 16f), cell / columns * (ch + 16f), cw, ch, gw, rtl);
-            cards[i].Set(id, ItemCard.IconFor(id), HudText.Short(Loc.Display(CardName(Name(id))), 4), price < 0 ? Loc.T("Fully upgraded") : price == 0 ? "" : Loc.Display(price.ToString("N0") + " " + Loc.Raw("SAR")), Badge(id), i == selectedRow, price < 0 || eco.Money < price);
+            MenuTable.Place(cards[i].root, cell % columns * (cw + gap), cell / columns * (ch + gap), cw, ch, w, rtl);
+            cards[i].Set(id, ItemCard.IconFor(id), HudText.Short(Loc.Display(CardName(Name(id))), 4), price < 0 ? Loc.T("Fully upgraded") : price == 0 ? "" : Loc.Display(price.ToString("N0") + " " + Loc.Raw("SAR")), Badge(id), !Choosing && i == selectedRow, price < 0 || eco.Money < price);
         }
-        string sel = SelectedId; int cost = sel != "" ? eco.PriceOf(sel) : -1;
-        float bh = beside ? 68f : MenuTable.RowH, bx = beside ? w - SideW + 24f : 0f, bw = beside ? SideW - 48f : w; bool two = OtherOffer(sel) != null;
-        if (beside)
+        // which page of this kind: small marks at the far side
+        for (int i = 0; i < Mathf.Max(marks.Count, dots ? inCat : 0); i++)
         {
-            MenuTable.Place(side, w - SideW, 0f, SideW, h, w, rtl);
-            float artH = Mathf.Min(300f, h * (phone ? 0.32f : 0.4f));
-            ItemCard.Picture(detailArt, detailIcon, sel, ItemCard.IconFor(sel), UiTheme.AccentHi, false);
-            MenuTable.Place(detailArt.rectTransform, 16f, 10f, SideW - 32f, artH - 12f, SideW, rtl); MenuTable.Place(detailIcon.rectTransform, (SideW - 150f) * 0.5f, (artH - 150f) * 0.5f, 150f, 150f, SideW, rtl);
-            foreach (var t in new[] { detailTitle, detailPrice }) { Loc.ApplyFont(t); t.alignment = rtl ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft; }
-            detailTitle.text = sel != "" ? Loc.Display(Name(sel)) : ""; detailPrice.text = cost > 0 ? Loc.Display(cost.ToString("N0") + " " + Loc.Raw("SAR")) : "";
-            MenuTable.Place(detailTitle.rectTransform, 24f, artH, SideW - 48f, 48f, SideW, rtl); MenuTable.Place(detailPrice.rectTransform, 24f, artH + 48f, SideW - 48f, 46f, SideW, rtl);
-            MenuTable.Place(factBox, 24f, artH + 104f, SideW - 48f, 250f, SideW, rtl);
-            MenuTable.Facts(Facts(sel), factBox, SideW - 48f, 48f, rtl, factIcon, factText, factTrack, factFill, h - artH - 104f - (two ? 2f : 1f) * (bh + 12f) - 24f);
-            MenuTable.Place(buyBar, bx, h - bh - 24f, bw, bh, w, rtl);
-            MenuTable.Place(otherBar, bx, h - 2f * bh - 36f, bw, bh, w, rtl);
-            MenuTable.Place(undoLabel.rectTransform, bx, h - (two ? 3f : 2f) * bh - 32f, bw, 40f, w, rtl);
-        }
-        else
-        {   // a phone: one line of buttons under the cards
-            float part = two ? (w - 10f) * 0.5f : w * 0.6f;
-            MenuTable.Place(buyBar, 0f, h - bh, part, bh, w, rtl); MenuTable.Place(otherBar, part + 10f, h - bh, w - part - 10f, bh, w, rtl); MenuTable.Place(undoLabel.rectTransform, part + 10f, h - bh, w - part - 10f, bh, w, rtl);
+            if (i >= marks.Count) marks.Add(UiKit.Plate(grid, "Mark " + i, UiTheme.Track));
+            bool on = dots && i < inCat; if (marks[i].gameObject.activeSelf != on) marks[i].gameObject.SetActive(on); if (!on) continue;
+            marks[i].color = i == at ? UiTheme.Accent : UiTheme.Track; float mh = Mathf.Min(48f, gh / inCat - 6f); MenuTable.Place(marks[i].rectTransform, w - 4f, i * (mh + 6f), 4f, mh, w, rtl);
         }
         RefreshBuyBar();
     }
+    private readonly List<Image> marks = new List<Image>();
 
-    /// <summary>First step: every category as a big picture with its name.</summary>
-    private void Categories(float w, float h, bool rtl)
+    /// <summary>The page of one thing: its picture as large as the screen gives, facts and price beside it, the buttons under them.</summary>
+    private void Thing(EconomyManager eco, float w, float h, bool rtl, bool phone)
     {
-        bool phone = TouchInput.Available;
-        columns = Mathf.Clamp(Mathf.FloorToInt((w + 16f) / (phone ? 170f : 280f)), 3, 6);
-        int lines = (cats.Count + columns - 1) / columns, most = Mathf.Max(1, Mathf.FloorToInt((h + 16f) / (phone ? 150f : 190f))), first = RowCards.Window(cat / columns, lines, most) * columns;
-        float cw = (w - 16f * (columns - 1)) / columns, ch = Mathf.Min((h - 16f * (Mathf.Min(most, lines) - 1)) / Mathf.Min(most, lines), cw * 0.86f);
+        string sel = SelectedId; int cost = sel != "" ? eco.PriceOf(sel) : -1; bool two = OtherOffer(sel).HasValue;
+        MenuTable.Place(thing, 0f, 0f, w, h, w, rtl);
+        float pw = Mathf.Round(w * (phone ? 0.42f : 0.58f)), x = pw + (phone ? UiTheme.S5 : UiTheme.S8), tw = w - x, bh = phone ? MenuTable.RowH : UiTheme.ButtonH;
+        MenuTable.Place(detailPlate.rectTransform, 0f, 0f, pw, h, w, rtl); float gl = Mathf.Min(pw, h) * 1.3f; MenuTable.Place(detailGlow.rectTransform, (pw - gl) * 0.5f, (h - gl) * 0.5f, gl, gl, w, rtl);
+        ItemCard.Picture(detailArt, detailIcon, sel, ItemCard.IconFor(sel), UiTheme.TextDim, false);
+        MenuTable.Place(detailArt.rectTransform, pw * 0.06f, h * 0.08f, pw * 0.88f, h * 0.84f, w, rtl); float s = Mathf.Min(220f, h * 0.4f); MenuTable.Place(detailIcon.rectTransform, (pw - s) * 0.5f, (h - s) * 0.5f, s, s, w, rtl);
+        foreach (var t in new[] { detailTitle, detailPrice }) { Loc.ApplyFont(t); t.alignment = rtl ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft; }
+        detailTitle.text = sel != "" ? Loc.Display(Name(sel)) : ""; detailPrice.text = cost > 0 ? Loc.Display(cost.ToString("N0") + " " + Loc.Raw("SAR")) : "";
+        float ty = phone ? 0f : UiTheme.S4;
+        MenuTable.Place(detailTitle.rectTransform, x, ty, tw, 60f, w, rtl); MenuTable.Place(detailPrice.rectTransform, x, ty + 60f, tw, 46f, w, rtl);
+        float fy = ty + 60f + 46f + (phone ? 6f : UiTheme.S5), low = (two ? 2f : 1f) * (bh + 12f) + 44f, room = Mathf.Max(0f, h - fy - low);
+        MenuTable.Place(factBox, x, fy, tw, room, w, rtl);
+        MenuTable.Facts(Facts(sel), factBox, tw, phone ? 40f : 54f, rtl, factIcon, factText, factTrack, factFill, room);
+        MenuTable.Place(undoLabel.rectTransform, x, h - low, tw, 40f, w, rtl);
+        MenuTable.Place(otherBar, x, h - 2f * bh - 12f, tw, bh, w, rtl);
+        MenuTable.Place(buyBar, x, h - bh, tw, bh, w, rtl);
+    }
+
+    /// <summary>The kinds of the group as one row of pictures; returns its height.</summary>
+    private float Kinds(float w, float h, bool rtl)
+    {
+        MenuTable.Place(kinds, 0f, 0f, w, h, w, rtl);
+        var here = InGroup(Group); const float gap = UiTheme.S4; float kw = Mathf.Min((w - gap * (Mathf.Max(4, here.Count) - 1)) / Mathf.Max(4, here.Count), 420f);
         for (int i = 0; i < Mathf.Max(cats.Count, tiles.Count); i++)
         {
-            if (i >= tiles.Count) { int k = i; tiles.Add(ItemCard.Create(grid, "Category " + i, new Vector2(cw, ch), () => Enter(k))); tiles[i].OnlyName(); }
-            int cell = i - first; bool on = i < cats.Count && cell >= 0 && cell < most * columns;
+            if (i >= tiles.Count) { int k = i; tiles.Add(ItemCard.Create(kinds, "Category " + i, new Vector2(kw, h), () => { cameFromCategories = true; Enter(k); })); tiles[i].Side(); }
+            int cell = here.IndexOf(i); bool on = cell >= 0;
             if (tiles[i].root.gameObject.activeSelf != on) tiles[i].root.gameObject.SetActive(on);
             if (!on) continue;
-            MenuTable.Place(tiles[i].root, cell % columns * (cw + 16f), cell / columns * (ch + 16f), cw, ch, w, rtl);
-            tiles[i].Set(CategoryItem(cats[i]), CategoryIcon(cats[i]), Loc.T(cats[i]), "", "", i == cat, false);
-            tiles[i].title.alignment = TextAlignmentOptions.Center;
+            MenuTable.Place(tiles[i].root, cell * (kw + gap), 0f, kw, h, w, rtl);
+            tiles[i].PlaceSide(kw, h, rtl);
+            tiles[i].Set(CategoryItem(cats[i]), CategoryIcon(cats[i]), Loc.T(cats[i]), "", "", Choosing && i == cat, false);
+            tiles[i].Under(i == cat && !Choosing);
         }
+        return h;
     }
 }

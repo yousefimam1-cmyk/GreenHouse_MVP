@@ -699,7 +699,7 @@ public partial class MultiplayerManager : MonoBehaviour
         if (v != null) return new NetPose { position = v.transform.position, yaw = v.transform.eulerAngles.y, vehicle = NetIds.Of(v), speed = v.Speed };
         var p = PlayerTransform();
         if (p == null) return new NetPose { vehicle = "" };
-        return new NetPose { position = p.position, yaw = p.eulerAngles.y, vehicle = "" };
+        return new NetPose { position = p.position, yaw = AnimalRide.Riding ? AnimalRide.Heading : p.eulerAngles.y, vehicle = "", ride = AnimalRide.Code };
     }
 
     private bool hosting;

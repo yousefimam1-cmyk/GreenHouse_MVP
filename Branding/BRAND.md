@@ -1,3 +1,19 @@
+# Mazraa brand v2 (المزرعة / MAZRAA), 25 Dec 2026
+
+The tokens live in the plan file BRAND.md (copy below this line is the short version). Old look (turquoise badge, orange
+outlined letters, green pill, drawn key art) is retired; `make_brand_kit.py` / `make_logo.py` only remain for the UI kit.
+
+- Logo: custom-drawn lettering "Ufuq", `python3 Branding/make_logo_v2.py final /path/with/key_najd.jpg+key_ezba_towers.jpg`
+  writes the in-game logos, icon, splash, .ico, MSIX tiles, store art and `Assets/Resources/Branding/KeyArt`.
+  Needs Pillow (raqm), numpy, shapely; direction B of the study sheet also fontTools + uharfbuzz and Tajawal Black (OFL).
+- Key art: `soft_sky_v2.py` (ring clouds to haze) then `make_keyart_v2.py` (grade, bloom, haze, grain, tractor silhouette)
+  on a frame of our own footage (oasis_sun.mp4 at 3.7 s; ezba_towers.mp4 at 2.0 s for the Delta).
+- Palette: Ink #0E1412, Ink 2 #18201C, Ink 3 #232D28, Bone #F4EFE4, Bone dim #C9C4B6, Muted #948F82, Sun gold #F6B93B.
+- Type: Tajawal Bold (SIL OFL 1.1, `Assets/Resources/Fonts`), Inter as fallback. Radius 4, hairline 1 px, 4 px grid, margin 96.
+- Mockups: `python3 Branding/make_mockups_v2.py KEYDIR OUTDIR`.
+
+---- old notes ----
+
 # Mazraa brand (مزرعة)
 
 **Name:** MAZRAA / مزرعة  -  **Tagline:** Farming Simulator / محاكي الزراعة  -  **Publisher:** Almadarek Games

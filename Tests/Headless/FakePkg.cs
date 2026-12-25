@@ -264,7 +264,7 @@ namespace UnityEngine
     }
     public enum RenderTextureFormat { ARGB32 }
     public enum RenderTextureReadWrite { Default, Linear, sRGB }
-    public class RenderTexture : Texture { public bool released; public RenderTexture(int w, int h, int depth) { width = w; height = h; } public RenderTexture(int w, int h, int depth, RenderTextureFormat f, RenderTextureReadWrite rw) : this(w, h, depth) { } public static RenderTexture active; public bool useMipMap, autoGenerateMips = true; public bool Create() => true; public bool IsCreated() => !released; public void GenerateMips() { } public void Release() => released = true; }
+    public class RenderTexture : Texture { public bool released; public static RenderTexture GetTemporary(int w, int h, int d) => new RenderTexture(w, h, d); public static void ReleaseTemporary(RenderTexture t) { } public RenderTexture(int w, int h, int depth) { width = w; height = h; } public RenderTexture(int w, int h, int depth, RenderTextureFormat f, RenderTextureReadWrite rw) : this(w, h, depth) { } public static RenderTexture active; public bool useMipMap, autoGenerateMips = true; public bool Create() => true; public bool IsCreated() => !released; public void GenerateMips() { } public void Release() => released = true; }
     public class DefaultExecutionOrder : Attribute { public DefaultExecutionOrder(int order) { } }
 }
 namespace UnityEngine.SceneManagement

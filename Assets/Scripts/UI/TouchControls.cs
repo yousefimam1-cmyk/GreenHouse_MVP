@@ -127,7 +127,6 @@ public class TouchControls : MonoBehaviour
         if (!TouchInput.Active || Layout == null) return;
         if (!canvas.enabled) canvas.enabled = true;   // the menus switch every other canvas off
         if (Layout.Mode == TouchMode.Walk || Layout.Mode == TouchMode.Drive || Layout.Mode == TouchMode.Ring) TouchUi.PlaceHud(Layout, detail);
-        else if (Layout.Mode == TouchMode.Map) TouchUi.PlaceMap(Layout);
         else if (Layout.Mode == TouchMode.Panel) MovePage();
     }
 
@@ -573,7 +572,7 @@ public class TouchControls : MonoBehaviour
     private float MapScale(Minimap mm)
     {
         float frame = mm.FullMapRect != null && mm.FullMapRect.parent != null && mm.FullMapRect.parent.parent != null ? mm.FullMapRect.parent.parent.localScale.x : 1f;
-        return mm.FullRange / Mathf.Max(1f, mm.fullSize * 0.5f * TouchUi.Unit(info) * frame);
+        return mm.FullRange / Mathf.Max(1f, mm.fullSize * 0.5f * TouchUi.Unit(info) * TouchUi.ScaleFor(info, GameSettings.UiScale) * frame);
     }
 
     private void MapGesture()

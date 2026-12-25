@@ -189,6 +189,7 @@ namespace UnityEngine
     {
         public static int InstancedCalls, InstancesDrawn;
         public static void Blit(Texture source, RenderTexture dest, Material mat, int pass) { }
+        public static void Blit(Texture source, RenderTexture dest) { }
         public static void RenderMeshInstanced<T>(in RenderParams rparams, Mesh mesh, int submeshIndex, T[] instanceData, int instanceCount = -1, int startInstance = 0) where T : struct   // real: unmanaged (mcs lacks it)
         {
             if (rparams.material == null) throw new ArgumentNullException("material");

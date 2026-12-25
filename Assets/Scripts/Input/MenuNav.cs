@@ -64,6 +64,13 @@ public static class MenuNav
         return (kb != null && K(kb.escapeKey)) || (pad != null && B(pad.buttonEast));
     }
 
+    /// <summary>The page's own extra key: F / Y (details, delete a farm, fast travel on the map).</summary>
+    public static bool Extra()
+    {
+        var kb = Keyboard.current; var pad = Gamepad.current;
+        return (kb != null && K(kb.fKey)) || (pad != null && B(pad.buttonNorth));
+    }
+
     /// <summary>Tab (keyboard only) also closes the game's panels.</summary>
     public static bool BackOrTab()
     {
