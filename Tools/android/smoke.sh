@@ -3,12 +3,13 @@
 apk=$1; out=$2; mkdir -p "$out"; pkg=com.almadarek.mazraa
 adb wait-for-device
 echo "abis: $(adb shell getprop ro.product.cpu.abilist)  android: $(adb shell getprop ro.build.version.release)" | tee "$out/smoke.txt"
-adb shell settings put secure immersive_mode_confirmations confirmed; adb shell settings put global hide_error_dialogs 1
+adb shell settings put secure immersive_mode_confirmations confirmed; adb shell settings put global hide_error_dialogs 0
 adb logcat -G 16M; adb logcat -c
 timeout 600 adb install -r -g "$apk" 2>&1 | tee -a "$out/smoke.txt"
 adb shell pm path $pkg | grep -q package: || { echo "::error::not installed"; exit 1; }
 act=$(adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $pkg | tail -1 | tr -d '\r')
 echo "start $act" | tee -a "$out/smoke.txt"
+sleep 90   # a fresh emulator is busy with itself; a "not responding" here says nothing about the game
 timeout 120 adb shell am start -W -n "$act" 2>&1 | tee -a "$out/smoke.txt"
 alive=1
 for i in $(seq 1 34); do
