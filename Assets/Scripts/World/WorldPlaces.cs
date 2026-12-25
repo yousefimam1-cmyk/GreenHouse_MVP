@@ -296,10 +296,11 @@ public static class WorldPlaces
     }
 
     // (a trodden yard is painted into the terrain itself, WorldShape.Weights: no hard edge; only paving is a mesh)
-    public static void Ground(Ctx c, float r, Material mat) { if (mat != Yard(c.delta)) c.m.Disc(Vector3.up * 0.05f, r, 40, mat); }
+    public static void Ground(Ctx c, float r, Material mat) { if (mat == Yard(c.delta)) return; c.m.Disc(Vector3.up * 0.05f, r, 40, mat); c.m.Edge(GroundEdge.Dust(c.delta)).Ring(Vector3.up * 0.065f, r - 1.2f, r + 2.6f); }
     public static void Slab(Ctx c, float x, float z, float w, float d, Material mat, float y = 0.07f, float yaw = 0f)
     {
         var q = Y(yaw); Vector3 o = V(x, y, z);
+        if (y < 0.12f && Mathf.Min(w, d) > 2.5f) c.m.Edge(GroundEdge.Dust(c.delta)).Rect(V(x, y + 0.012f, z), q, w, d, 0.5f, 1.4f);   // no ruler-straight cut on the ground
         c.m.AddQuad(mat, o + q * V(-w / 2, 0, -d / 2), o + q * V(-w / 2, 0, d / 2), o + q * V(w / 2, 0, d / 2), o + q * V(w / 2, 0, -d / 2));
     }
 
@@ -991,7 +992,7 @@ public static class WorldPlaces
 
     private static void Fuel(Ctx c)
     {
-        c.m.Disc(Vector3.up * 0.06f, 19f, 32, Asphalt); Box(c, 0, 5f, 0, 15f, 0.75f, 10f, Lime); Box(c, 0, 5.12f, 0, 15.3f, 0.35f, 10.3f, Paint(0.12f, 0.42f, 0.36f)); Box(c, 0, 4.94f, 0, 14f, 0.06f, 9f, Lime);
+        c.m.Disc(Vector3.up * 0.06f, 19f, 32, Asphalt); c.m.Edge(GroundEdge.Dust(c.delta)).Ring(Vector3.up * 0.075f, 19f - 1.2f, 19f + 2.6f); Box(c, 0, 5f, 0, 15f, 0.75f, 10f, Lime); Box(c, 0, 5.12f, 0, 15.3f, 0.35f, 10.3f, Paint(0.12f, 0.42f, 0.36f)); Box(c, 0, 4.94f, 0, 14f, 0.06f, 9f, Lime);
         for (int i = 0; i < 4; i++) { float x = i % 2 == 0 ? -6f : 6f, z = i < 2 ? -3.2f : 3.2f; Box(c, x, 0, z, 0.45f, 5f, 0.45f, Lime); Box(c, x, 0, z, 0.6f, 1.1f, 0.6f, Paint(0.12f, 0.42f, 0.36f)); }
         foreach (float s in new[] { -2.6f, 2.6f }) { Box(c, s, 0, 0, 1.4f, 0.22f, 4.6f, Concrete); foreach (float z in new[] { -1.1f, 1.1f }) { Box(c, s, 0.22f, z, 0.62f, 1.75f, 0.9f, Lime); Box(c, s, 1.2f, z, 0.68f, 0.5f, 0.7f, Glass); Box(c, s, 1.97f, z, 0.7f, 0.28f, 1f, Paint(0.12f, 0.42f, 0.36f)); foreach (float e in new[] { -0.36f, 0.36f }) { Box(c, s + e, 0.9f, z + 0.25f, 0.08f, 0.4f, 0.12f, SteelDark); Beam(c.m, V(s + e, 0.9f, z + 0.25f), V(s + e * 1.3f, 0.4f, z), 0.04f, Rubber); } } foreach (float z in new[] { -2.5f, 2.5f }) Cyl(c, s, 0, z, 0.1f, 1f, Paint(0.85f, 0.65f, 0.1f), 8); Solid(c, s, 0, 1.4f, 2.2f, 4.6f); c.m.Box(V(s, 4.88f, 0), V(1.6f, 0.06f, 0.4f), Quaternion.identity, Glow(1f, 0.95f, 0.85f)); c.lamps.Add(V(s, 4.3f, 0)); }
         c.m.Box(V(0, 0, -14f), V(13f, 3.8f, 6f), Quaternion.identity, Lime); Box(c, 0, 3.8f, -14f, 13.6f, 0.5f, 6.8f, Paint(0.12f, 0.42f, 0.36f)); foreach (float x in new[] { -4.2f, 0.4f, 3.6f }) Window(c, V(0, 0, -14f), Quaternion.identity, x, 0.7f, 3f, 2.6f, 2f, SteelDark, Glass); DoorAt(c, V(0, 0, -14f), Quaternion.identity, -1.8f, 3.02f, 1.3f, 2.3f, Glass, SteelDark); Solid(c, 0, -14f, 13f, 4.2f, 6f);
@@ -1000,7 +1001,7 @@ public static class WorldPlaces
 
     private static void Dealer(Ctx c)
     {
-        c.m.Disc(Vector3.up * 0.06f, 27f, 36, Concrete); Shed(c, 14f, -15f, 12f, 13f, 6.2f, 0f, Sheet, SheetBlue, 1, SheetRed);
+        c.m.Disc(Vector3.up * 0.06f, 27f, 36, Concrete); c.m.Edge(GroundEdge.Dust(c.delta)).Ring(Vector3.up * 0.075f, 27f - 1.2f, 27f + 2.6f); Shed(c, 14f, -15f, 12f, 13f, 6.2f, 0f, Sheet, SheetBlue, 1, SheetRed);
         c.m.Box(V(-7f, 0, -17f), V(20f, 6.2f, 11f), Quaternion.identity, Lime); Box(c, -7f, 6.2f, -17f, 20.8f, 0.7f, 11.8f, Paint(0.14f, 0.3f, 0.52f)); Solid(c, -7f, -17f, 20f, 7f, 11f); for (int i = 0; i < 6; i++) { Box(c, -15.4f + i * 3.35f, 0.35f, -11.45f, 3.1f, 4.4f, 0.08f, Glass); Box(c, -17f + i * 3.35f, 0, -11.4f, 0.16f, 5f, 0.2f, SteelDark); } Box(c, -7f, 5f, -11.3f, 20f, 0.2f, 0.3f, SteelDark); Box(c, -7f, 5.3f, -11.2f, 10f, 0.8f, 0.14f, Glow(0.9f, 0.88f, 0.8f)); DoorAt(c, V(-7f, 0, -11.5f), Quaternion.identity, 0, 0.1f, 2f, 2.6f, Glass, SteelDark);
         TractorSimple(c, -14f, 3f, 30f, 0); TractorSimple(c, -8f, 5.4f, 22f, 1); TractorSimple(c, -2f, 6.4f, 14f, 2); Tyres(c, 7f, -7.6f, 5); Tyres(c, 8.2f, -7.4f, 3); Barrel(c, 21f, -7f, SheetRed); Barrel(c, 21.8f, -7.5f, SheetBlue); Crates(c, 17f, -7.4f, 4); foreach (float x in new[] { -20f, 6f }) Lamp(c, V(x, 6f, 11f), Quaternion.identity, true);
         for (int i = 0; i < 5; i++) { float x = -20f + i * 6f; Cyl(c, x, 0, 15f, 0.05f, 5f, Steel, 6); c.m.Box(V(x + 0.5f, 3.4f, 15f), V(0.9f, 1.5f, 0.03f), Y(6f), Cloth(i)); }
@@ -1015,7 +1016,7 @@ public static class WorldPlaces
 
     private static void Port(Ctx c)
     {
-        c.m.Disc(Vector3.up * 0.05f, 43f, 40, Concrete); Pad(c, 7f); Shed(c, -17f, -26f, 30f, 15f, 9f, 0f, Sheet, SheetBlue, 4, SheetRed);
+        c.m.Disc(Vector3.up * 0.05f, 43f, 40, Concrete); c.m.Edge(GroundEdge.Dust(c.delta)).Ring(Vector3.up * 0.065f, 41.8f, 45.6f); Pad(c, 7f); Shed(c, -17f, -26f, 30f, 15f, 9f, 0f, Sheet, SheetBlue, 4, SheetRed);
         Material[] box = { SheetRed, SheetBlue, Dye(LookMat.Corrugated, 0.2f, 0.42f, 0.28f), Dye(LookMat.Corrugated, 0.72f, 0.5f, 0.14f), Sheet };
         for (int i = 0; i < 4; i++) for (int j = 0; j < 3; j++) { int stack = 1 + (i * 3 + j * 5) % 3; for (int k = 0; k < stack; k++) { Vector3 o = V(12f + j * 3.2f, k * 2.62f, -8f - i * 7f); var m = box[(i + j + k) % 5]; c.m.Box(o, V(2.44f, 2.58f, 6.06f), Quaternion.identity, m); foreach (float s in new[] { -0.6f, 0.6f }) Box(c, o.x + s, o.y + 0.15f, o.z + 3.05f, 1.1f, 2.3f, 0.05f, m); foreach (float s in new[] { -0.3f, 0.3f }) Box(c, o.x + s, o.y + 0.1f, o.z + 3.1f, 0.05f, 2.4f, 0.05f, Steel); } }
         Solid(c, 15.2f, -18.5f, 9.2f, 7.8f, 28f); var y = Paint(0.8f, 0.58f, 0.12f);

@@ -20,7 +20,7 @@ public static class GroundLook
     private static float wetness = -1f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { TerrainsDressed = 0; LastBiome = null; layers.Clear(); cloned.Clear(); wetness = -1f; }
+    private static void ResetStatics() { TerrainsDressed = 0; LastBiome = null; layers.Clear(); variations.Clear(); cloned.Clear(); wetness = -1f; }
 
     /// <summary>The four terrain layers of a biome: [0] main ground, [1] patches, [2] rock (steep), [3] tilled / road.</summary>
     public static LookMat[] LayersOf(Biome b)
@@ -55,6 +55,7 @@ public static class GroundLook
     public static void SetHighRes(bool on)
     {
         foreach (var kv in layers) if (kv.Value != null) ApplyRes(kv.Key, kv.Value, on);
+        foreach (var kv in variations) if (kv.Value != null) ApplyRes(kv.Key == Biome.Delta ? LookMat.Grass : LookMat.Sand, kv.Value, on);
     }
 
     private static void ApplyRes(LookMat m, TerrainLayer l, bool on)
@@ -96,6 +97,31 @@ public static class GroundLook
         return l;
     }
 
+    private static readonly Dictionary<Biome, TerrainLayer> variations = new Dictionary<Biome, TerrainLayer>();
+
+    /// <summary>
+    /// The main ground again, in a slightly different shade and 2.7 times the size. Mixed in by noise (ShadeAt) it breaks the
+    /// texture's repeat and gives the ground large soft patches of colour. The farm terrain and the open world share it.
+    /// </summary>
+    public static TerrainLayer Variation(Biome b)
+    {
+        if (variations.TryGetValue(b, out var l) && l != null) return l;
+        var s = Layer(b == Biome.Delta ? LookMat.Grass : LookMat.Sand);
+        if (s == null) return Layer(LayersOf(b)[3]);
+        l = new TerrainLayer { name = s.name + " variation", diffuseTexture = s.diffuseTexture, normalMapTexture = s.normalMapTexture, maskMapTexture = s.maskMapTexture, normalScale = s.normalScale,
+            tileSize = s.tileSize * 2.7f, tileOffset = new Vector2(1.7f, 3.1f), metallic = s.metallic, smoothness = s.smoothness, diffuseRemapMin = s.diffuseRemapMin,
+            diffuseRemapMax = b == Biome.Delta ? new Vector4(1f, 0.92f, 0.6f, 1f) : new Vector4(1f, 0.85f, 0.67f, 1f), maskMapRemapMin = s.maskMapRemapMin, maskMapRemapMax = s.maskMapRemapMax };
+        return variations[b] = l;
+    }
+
+    /// <summary>How much of the variation layer shows at a world point (0 .. 0.75, soft patches 15 to 120 m wide).</summary>
+    public static float ShadeAt(float x, float z) =>
+        0.75f * Smooth(0.34f, 0.68f, Mathf.PerlinNoise(x * 0.011f + 71.3f, z * 0.011f + 15.9f) * 0.6f + Mathf.PerlinNoise(x * 0.053f + 5.2f, z * 0.053f + 44.1f) * 0.4f);
+
+    /// <summary>Gravel (grass in the Delta) patches in the main ground: the same field on the farm terrain and the open world.</summary>
+    public static float PatchAt(float x, float z, float lo) =>
+        Smooth(lo, lo + 0.24f, Mathf.PerlinNoise(x * 0.021f + 3.7f, z * 0.021f + 1.3f) * 0.7f + Mathf.PerlinNoise(x * 0.09f, z * 0.09f) * 0.3f);
+
     /// <summary>Dress one terrain for a biome (layers + painted splat map + terrain material). False if textures are missing.</summary>
     public static bool ApplyTerrain(Terrain t, Biome biome)
     {
@@ -103,6 +129,7 @@ public static class GroundLook
         var mats = LayersOf(biome);
         var ls = new TerrainLayer[mats.Length];
         for (int i = 0; i < mats.Length; i++) { ls[i] = Layer(mats[i]); if (ls[i] == null) return false; }
+        ls[3] = Variation(biome);   // the fourth layer is the same ground in another shade and scale (nothing paints tilled soil on the terrain: fields are their own meshes)
         var data = RuntimeData(t);
         data.terrainLayers = ls;
         Paint(data, t.transform.position, biome);
@@ -147,7 +174,6 @@ public static class GroundLook
         var size = data.size;
         var a = new float[res, res, layersN];
         float patchLo = biome == Biome.Delta ? 0.42f : biome == Biome.Oasis ? 0.5f : 0.55f;
-        float patchHi = patchLo + 0.18f;
         for (int y = 0; y < res; y++)
             for (int x = 0; x < res; x++)
             {
@@ -155,13 +181,15 @@ public static class GroundLook
                 float steep = data.GetSteepness(nx, nz);
                 float wx = origin.x + nx * size.x, wz = origin.z + nz * size.z;
                 float rock = Smooth(24f, 40f, steep);
-                float n = Mathf.PerlinNoise(wx * 0.021f + 3.7f, wz * 0.021f + 1.3f) * 0.7f + Mathf.PerlinNoise(wx * 0.09f, wz * 0.09f) * 0.3f;
-                float patch = Smooth(patchLo, patchHi, n) * (1f - rock);
-                a[y, x, 0] = Mathf.Max(0f, 1f - rock - patch);
+                float patch = PatchAt(wx, wz, patchLo) * (1f - rock);
+                float main = Mathf.Max(0f, 1f - rock - patch), shade = layersN > 3 ? main * ShadeAt(wx, wz) * (biome == Biome.Delta ? 0.5f : 1f) : 0f;
+                a[y, x, 0] = main - shade;
                 a[y, x, 1] = patch;
                 a[y, x, 2] = rock;
-                for (int l = 3; l < layersN; l++) a[y, x, l] = 0f;
+                if (layersN > 3) a[y, x, 3] = shade;
+                for (int l = 4; l < layersN; l++) a[y, x, l] = 0f;
             }
+        Soften(a, 1);
         data.SetAlphamaps(0, 0, a);
     }
 
@@ -239,14 +267,14 @@ public static class GroundLook
     private static float Smooth(float a, float b, float x) { float t = Mathf.Clamp01((x - a) / (b - a)); return t * t * (3f - 2f * t); }
 
     /// <summary>The soil photo is wet black earth: dry fields and yards in the sun are lighter and warmer.</summary>
-    private static Vector4 Gain(TerrainLayer l) => l.name == "Look " + LookMat.Soil ? new Vector4(1.7f, 1.5f, 1.3f, 1f) : Vector4.one;
+    private static Vector4 Gain(TerrainLayer l) => l.name.EndsWith(" variation") ? (l.name.Contains("Grass") ? new Vector4(1f, 0.92f, 0.6f, 1f) : new Vector4(1f, 0.85f, 0.67f, 1f)) : l.name == "Look " + LookMat.Soil ? new Vector4(1.7f, 1.5f, 1.3f, 1f) : Vector4.one;
 
     /// <summary>Wet terrain after rain: darker albedo, glossier surface (0 = dry).</summary>
     public static void SetWetness(float wet01)
     {
         if (Mathf.Abs(wet01 - wetness) < 0.02f) return;
         wetness = wet01;
-        foreach (var l in layers.Values)
+        foreach (var l in System.Linq.Enumerable.Concat(layers.Values, variations.Values))
         {
             if (l == null) continue;
             var g = Gain(l); l.diffuseRemapMax = new Vector4(g.x * (1f - 0.38f * wet01), g.y * (1f - 0.4f * wet01), g.z * (1f - 0.42f * wet01), 1f);
