@@ -406,6 +406,7 @@ public abstract partial class Vehicle : Interactable
         throttle = Mathf.Clamp(throttle, -1f, 1f);
         steer = GameSettings.ShapeSteer(Mathf.Clamp(steer, -1f, 1f));   // Settings > Controls: dead zone, steering sensitivity
         float dt = Time.fixedDeltaTime;
+        HoldParked(AutoPilot == null && !IsDriving && Mathf.Abs(Speed) < 0.01f);
         if (AutoPilot == null && Asleep()) { rb.linearVelocity = Vector3.zero; return; }
         if (!IsDriving && AutoPilot != null) { var p = AutoPilot(this, dt); throttle = p.throttle; steer = p.steer; brake = p.brake; }
         StepDrive(throttle, steer, brake, dt);
@@ -437,6 +438,14 @@ public abstract partial class Vehicle : Interactable
     {
         return Physics.Raycast(p + Vector3.up * 2f, Vector3.down, out var h, 5f + rideHeight, Build.GroundMask, QueryTriggerInteraction.Ignore) ? h.point.y : float.NaN;
     }
+
+    /// <summary>The parking brake: people, animals and workers that lean on a parked vehicle cannot shove it across the yard.</summary>
+    private void HoldParked(bool on)
+    {
+        if (on == held) return;
+        held = on; rb.constraints = on ? RigidbodyConstraints.FreezePositionX | RigidbodyConstraints.FreezePositionZ | RigidbodyConstraints.FreezeRotation : RigidbodyConstraints.FreezeRotation;
+    }
+    private bool held;
 
     // ---- parked vehicles sleep: no ground probes and no sweeps until something moves them
     private float still; private Vector3 stillAt;
@@ -676,7 +685,7 @@ public abstract partial class Vehicle : Interactable
         if (RemoteDriven == on || (on && IsDriving)) return;
         RemoteDriven = on;
         Wake(); chassis.Reset();
-        rb.isKinematic = on;
+        HoldParked(false); rb.isKinematic = on;
         if (!on) { Speed = 0f; rb.position = transform.position; rb.rotation = transform.rotation; }
     }
 

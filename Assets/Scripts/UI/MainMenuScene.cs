@@ -49,13 +49,13 @@ public class MainMenuScene : MonoBehaviour
     private Vector3 focus;
 
     private void Awake() => Instance = this;
-    private void OnDestroy() { if (Instance == this) Instance = null; Loc.OnLanguageChanged -= Refresh; }
+    private void OnDestroy() { if (Instance == this) Instance = null; Loc.OnLanguageChanged -= TurnRound; }
 
     private void Start()
     {
         Build();
         tipIndex = Random.Range(0, LoadingScreen.Tips.Length);
-        Loc.OnLanguageChanged += Refresh;
+        Loc.OnLanguageChanged += TurnRound;
     }
 
     /// <summary>The title picture: our key art, full-bleed, drifting slowly (BrandLook.Cover). It replaces the live
@@ -229,6 +229,9 @@ public class MainMenuScene : MonoBehaviour
         }
         else if (menuCam != null) menuCam.gameObject.SetActive(false);
     }
+
+    /// <summary>Another language: words, logo and the reading side with its menu change together.</summary>
+    private void TurnRound() { Refresh(); ApplyLayout(); PlaceLogo(); BrandLook.Cover(keyArt, BrandLook.KeyArt(BrandLook.RegionKey) ?? BrandLook.KeyArt("najd"), MenuRight, drift); }
 
     /// <summary>Show the pieces of the current screen.</summary>
     private void ApplyLayout()
