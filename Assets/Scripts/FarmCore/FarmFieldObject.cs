@@ -174,7 +174,7 @@ public class FarmFieldObject : Interactable
     }
 
     private static readonly Color32 untilled = new Color32(150, 128, 92, 255), cultivated = new Color32(128, 98, 68, 255), ploughed = new Color32(110, 82, 56, 255),
-        sown = new Color32(104, 80, 54, 255), stubble = new Color32(176, 152, 96, 255), weed = new Color32(92, 128, 52, 255), stone = new Color32(134, 118, 98, 255),
+        sown = new Color32(104, 80, 54, 255), stubble = new Color32(176, 152, 96, 255), weed = new Color32(92, 128, 52, 255), stone = new Color32(108, 92, 72, 255),
         straw = new Color32(196, 170, 104, 255), swath = new Color32(150, 170, 80, 255), dead = new Color32(120, 100, 60, 255);
 
     /// <summary>Base colour of a cell (before furrows, weeds and stones).</summary>
@@ -214,7 +214,7 @@ public class FarmFieldObject : Interactable
                 if (rows && (f.cellSize < 1f ? x < n / 2 : x % 2 == 1)) c = Lerp(c, new Color32(0, 0, 0, 255), g == Ground.Cultivated ? 0.08f : 0.16f);   // furrows along the rows
                 float h = f.Hash01(i * 16 + y * n + x, 5);
                 if (weeds > 0.15f && h < weeds * 0.5f) c = Lerp(c, weed, 0.75f);
-                if (stones > 0 && h > 1f - (f.cellSize < 1f ? 0.025f : 0.08f) * stones) c = Lerp(c, stone, 0.7f);
+                if (stones > 0 && h > 1f - (f.cellSize < 1f ? 0.025f : 0.08f) * stones) c = Lerp(c, stone, 0.4f);   // a hint only: one pale pixel is a metre wide on the ground and read as spilt white powder
                 if (sw && (f.cellSize < 1f ? i % f.cols % 4 == 1 : x == n / 2)) c = swath;
                 pixels[(py0 + y) * texW + px0 + x] = c;
             }

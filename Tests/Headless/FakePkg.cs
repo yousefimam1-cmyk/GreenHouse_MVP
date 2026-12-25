@@ -62,6 +62,7 @@ namespace UnityEngine.InputSystem
 namespace UnityEngine.Rendering
 {
     public class VolumeParameter<T> { public bool overrideState; public T value; public void Override(T v) { value = v; } }
+    public static class OnDemandRendering { public static int renderFrameInterval = 1; public static bool willCurrentFrameRender => true; }
     public static class RenderPipelineManager { public static event System.Action activeRenderPipelineCreated; public static void Created() { if (activeRenderPipelineCreated != null) activeRenderPipelineCreated(); } }
     public class VolumeManager { public static readonly VolumeManager instance = new VolumeManager(); public bool isInitialized = true; public System.Collections.Generic.List<VolumeProfile> Defaults; public void SetCustomDefaultProfiles(System.Collections.Generic.List<VolumeProfile> p) { Defaults = p; } }
     public enum SRPLensFlareType { Image, Circle, Polygon }

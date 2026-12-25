@@ -70,6 +70,15 @@ public static class TreeModels
         return true;
     }
 
+    private static readonly Dictionary<Material, Material> farTones = new Dictionary<Material, Material>();
+    /// <summary>The far cards catch the whole sun (no shadow of their own crown on them) and glowed next to the near trees: a darker copy.</summary>
+    private static Material FarTone(Material m)
+    {
+        if (farTones.TryGetValue(m, out var f) && f != null) return f;
+        f = new Material(m) { name = m.name + " far" }; var c = Rp.GetColor(m); Rp.SetColor(f, new Color(c.r * 0.7f, c.g * 0.66f, c.b * 0.7f, c.a));
+        return farTones[m] = f;
+    }
+
     public static void EmitFar(Dictionary<Material, List<CombineInstance>> parts, Transform parent)
     {
         foreach (var kv in parts)
@@ -77,7 +86,7 @@ public static class TreeModels
             var m = new Mesh { name = "Far tree cards" }; if (kv.Value.Count * 12 > 65000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             m.CombineMeshes(kv.Value.ToArray(), true, true);
             var go = new GameObject("Far cards"); go.transform.SetParent(parent, false); go.AddComponent<MeshFilter>().sharedMesh = m;
-            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = kv.Key; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
+            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = FarTone(kv.Key); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
         }
     }
 
@@ -86,7 +95,7 @@ public static class TreeModels
     private static readonly Dictionary<string, P> found = new Dictionary<string, P>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() => found.Clear();
+    private static void ResetStatics() { found.Clear(); farTones.Clear(); }
 
     public static bool Part(string name, int lod, out Mesh mesh, out Material mat) { Matrix4x4 own; return Part(name, lod, out mesh, out mat, out own); }
 

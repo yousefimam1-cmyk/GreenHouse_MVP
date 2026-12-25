@@ -363,6 +363,7 @@ public partial class OpenWorld
         var go = new GameObject("Spot " + s.id); go.transform.SetParent(parent, false); go.transform.position = SpotPos(s);
         var m = new WorldMesh(); var cols = new List<WorldCollider>();
         WorldPlaces.BuildSpot(m, cols, s.id, p => GroundY(go.transform.position + p) - go.transform.position.y);
+        if (s.id == "najd_grandfather_palm" && MazraaModels.Has(WorldPlaces.OldPalm)) { var old = MazraaModels.Spawn(WorldPlaces.OldPalm, go.transform); if (old != null) old.transform.localScale *= 1.3f; }
         m.Emit(go.transform, s.id, true); Colliders(go, cols);
         culled.Add((go, go.transform.position, view));
     }
