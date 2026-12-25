@@ -1,4 +1,42 @@
 {
+ "Acacia_1": {
+  "kb": 240,
+  "path": "Models/Mazraa/Trees/Acacia_1",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   9.68,
+   9.71,
+   6.43
+  ],
+  "tex": 1024,
+  "tris": [
+   3344,
+   1192,
+   216,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Acacia_2": {
+  "kb": 225,
+  "path": "Models/Mazraa/Trees/Acacia_2",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   8.09,
+   8.61,
+   5.8
+  ],
+  "tex": 1024,
+  "tris": [
+   3072,
+   1118,
+   274,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
  "Campfire": {
   "kb": 0,
   "path": "Models/Mazraa/Props/Campfire",
@@ -108,10 +146,10 @@
   "use": "Date palm, young. Two materials: PalmTrunk (lit), PalmFrond (cutout, double sided). Wind weights in vertex colour (R sway, G phase, B frond)"
  },
  "DeltaHouse_Brick": {
-  "kb": 2003,
+  "kb": 2371,
   "path": "Models/Mazraa/Delta/DeltaHouse_Brick",
   "place": "Villages, neighbours' farms and the player's farm on the Delta map. Door faces +Z in Unity.",
-  "sheet": "docs/art/sheets/DeltaHouse_Brick.jpg",
+  "sheet": "docs\\art\\sheets\\DeltaHouse_Brick.jpg",
   "size": [
    7.64,
    9.06,
@@ -120,7 +158,7 @@
   "tex": 2048,
   "tris": [
    1909,
-   1208,
+   1172,
    588
   ],
   "use": "Delta village / farm house: whitewashed ground floor, raw red-brick upper floor, balcony, rooftop life"
@@ -142,6 +180,44 @@
    548
   ],
   "use": "Older Delta farmhouse: whitewashed mud brick with a blue dado, reed porch, bread oven, rooftop straw"
+ },
+ "Eucalyptus_1": {
+  "kb": 318,
+  "path": "Models/Mazraa/Trees/Eucalyptus_1",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   7.87,
+   7.59,
+   13.69
+  ],
+  "tex": 1024,
+  "tris": [
+   4436,
+   1518,
+   388,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Eucalyptus_2": {
+  "kb": 262,
+  "path": "Models/Mazraa/Trees/Eucalyptus_2",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   6.66,
+   6.77,
+   12.02
+  ],
+  "tex": 1024,
+  "tris": [
+   3424,
+   1182,
+   288,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
  },
  "Fence_3m": {
   "kb": 0,
@@ -252,10 +328,10 @@
   "use": "Player farmhouse, growth stage 1 of 4 (Najd map)"
  },
  "NajdHouse_2": {
-  "kb": 2110,
+  "kb": 2810,
   "path": "Models/Mazraa/NajdHouse/NajdHouse_2",
   "place": "Farm home plot; door faces +Z in Unity. All stages keep the first room at the same spot, so swap in place.",
-  "sheet": "docs/art/sheets/NajdHouse_2.jpg",
+  "sheet": "docs\\art\\sheets\\NajdHouse_2.jpg",
   "size": [
    11.6,
    9.3,
@@ -270,28 +346,28 @@
   "use": "Player farmhouse, growth stage 2 of 4 (Najd map)"
  },
  "NajdHouse_3": {
-  "kb": 2304,
+  "kb": 3041,
   "path": "Models/Mazraa/NajdHouse/NajdHouse_3",
   "place": "Farm home plot; door faces +Z in Unity. All stages keep the first room at the same spot, so swap in place.",
-  "sheet": "docs/art/sheets/NajdHouse_3.jpg",
+  "sheet": "docs\\art\\sheets\\NajdHouse_3.jpg",
   "size": [
    11.6,
-   9.21,
+   10.61,
    7.52
   ],
   "tex": 2048,
   "tris": [
-   3760,
-   2948,
+   3784,
+   2972,
    1920
   ],
   "use": "Player farmhouse, growth stage 3 of 4 (Najd map)"
  },
  "NajdHouse_4": {
-  "kb": 2671,
+  "kb": 3645,
   "path": "Models/Mazraa/NajdHouse/NajdHouse_4",
   "place": "Farm home plot; door faces +Z in Unity. All stages keep the first room at the same spot, so swap in place.",
-  "sheet": "docs/art/sheets/NajdHouse_4.jpg",
+  "sheet": "docs\\art\\sheets\\NajdHouse_4.jpg",
   "size": [
    17.0,
    13.22,
