@@ -239,14 +239,13 @@ static class FrontEndTests
         ToMain();
         Menu.List.Choose(Labels().IndexOf("Career"));
         labels = Labels();
-        T.Check("Career: card 1 = Nile Delta free play farm with money and day", labels[0].Contains("Barakah Farm") && labels[0].Contains("Nile Delta") && labels[0].Contains("Free play")
-            && labels[0].Contains(GameModes.UnlimitedAmount.ToString("N0")) && labels[0].Contains("Day ") && labels[0].Contains("EGP") && labels[0].Contains("1 min"), labels[0]);
-        T.Check("Career: card 2 = Najd campaign with its money", labels[1].Contains("Palm Oasis Farm") && labels[1].Contains("Najd Oasis") && labels[1].Contains("Campaign") && labels[1].Contains("150,000 SAR") && labels[1].Contains("Day 1"), labels[1]);
-        T.Check("Career: card 3 = challenge", labels[2].Contains("Challenge") && labels[2].Contains("Last saved"), labels[2]);
+        T.Check("Career: card 1 = name, map, day and money", labels[0].Contains("Barakah Farm") && labels[0].Contains("Nile Delta") && labels[0].Contains(GameModes.UnlimitedAmount.ToString("N0")) && labels[0].Contains("Day ") && labels[0].Contains("EGP"), labels[0]);
+        T.Check("Career: card 2 = Najd farm with its money", labels[1].Contains("Palm Oasis Farm") && labels[1].Contains("Najd Oasis") && labels[1].Contains("150,000 SAR") && labels[1].Contains("Day 1"), labels[1]);
+        T.Check("Career: every card is at most two lines", labels.Take(3).All(l => l.Split('\n').Length <= 2), labels[2]);
         T.Check("Career: cards carry the map's flag colour", Menu.List.Rows[0].accent().Equals(GameMenu.FlagColor("nile_delta")) && Menu.List.Rows[1].accent().Equals(GameMenu.FlagColor("najd")));
         Pad(pad.dpad.down);
         FakeEngine.Run(0.3f);
-        T.Check("Career: right panel shows the selected farm in detail", Scene.InfoText.Contains("Palm Oasis Farm") && Scene.InfoText.Contains("Play time") && Scene.InfoText.Contains("Campaign"), Scene.InfoText);
+        T.Check("Career: no second panel beside the cards", Scene.InfoText == "", Scene.InfoText);
 
         // ---- delete with confirmation (slot 3)
         Pad(pad.dpad.down); Pad(pad.buttonSouth);
@@ -282,8 +281,7 @@ static class FrontEndTests
             Menu.Front == GameMenu.FrontScreen.Multiplayer && labels[0].Contains("Multiplayer is coming in a future update") && !rows[0].IsEnabled
             && startRows.All(l => labels.Contains(l) && !Row(l).IsEnabled) && Sel() == "Multiplayer settings", string.Join(" | ", labels));
         FakeEngine.Run(0.3f);
-        T.Check("Multiplayer without Netcode: no developer messages", !labels.Any(l => l.Contains("Netcode") || l.Contains("package")) && !Scene.InfoText.Contains("Netcode")
-            && Scene.InfoText.Contains("coming in a future update"), Scene.InfoText);
+        T.Check("Multiplayer without Netcode: no developer messages", !labels.Any(l => l.Contains("Netcode") || l.Contains("package")) && !Scene.InfoText.Contains("Netcode"), Scene.InfoText);
         var chatBefore = ChatSafety.Chat;
         Pad(pad.buttonSouth);
         Pad(pad.dpad.right);
@@ -484,8 +482,8 @@ static class FrontEndTests
         // ---- pause menu: unchanged, and Main menu returns to the front end
         Key(kb.pKey);
         labels = Labels();
-        T.Check("Pause menu keeps its list (Resume, Map, Farm overview, Save, Load, Settings, Main menu, Quit)",
-            Menu.CurrentMode == GameMenu.Mode.Pause && labels[0] == "Resume" && new[] { "Map", "Farm overview", "Save game", "Load game", "Settings", "Main menu", "Quit" }.All(labels.Contains), string.Join(",", labels));
+        T.Check("Pause menu keeps its list (Resume, Save, Load, Settings, Main menu, Quit)",
+            Menu.CurrentMode == GameMenu.Mode.Pause && labels[0] == "Resume" && new[] { "Save game", "Load game", "Settings", "Main menu", "Quit" }.All(labels.Contains), string.Join(",", labels));
         Menu.List.Choose(labels.IndexOf("Main menu"));
         T.Check("Pause > Main menu opens the new front end", Menu.CurrentMode == GameMenu.Mode.Main && Menu.Front == GameMenu.FrontScreen.Main && Labels().Contains("Career") && Labels().Contains("Multiplayer"));
 
