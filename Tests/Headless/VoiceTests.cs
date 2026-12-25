@@ -20,6 +20,7 @@ public static class VoiceTests
         var clips = Directory.Exists(dir) ? Directory.GetFiles(dir, "*.ogg").Select(Path.GetFileNameWithoutExtension).ToList() : new List<string>();
         T.Check("Voices: every recording belongs to a line", clips.All(c => lines.Any(l => l.id == c)), clips.Count + " of " + lines.Length + " lines recorded");
 
+        if (clips.Count > 0) T.Check("Voices: at least 3 recorded greetings and all four voices on each map", new[] { "eg", "sa" }.All(r => clips.Count(c => c.StartsWith(r + "_greet")) >= 3 && new[] { "elder", "man", "woman", "youth" }.All(v => clips.Any(c => c.StartsWith(r + "_") && c.Contains("_" + v)))));
         bool right = true, fresh = true; var last = new Dictionary<string, float>(); int said = 0;
         var p = new VoicePicker(lines, 5);
         for (float t = 0f; t < 3600f; t += 7f)
