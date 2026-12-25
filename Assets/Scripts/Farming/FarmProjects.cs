@@ -73,7 +73,7 @@ public class FarmProjects : MonoBehaviour
     };
 
     /// <summary>One farm of the Delta earns about a third of a Najd farm: so do its builders.</summary>
-    public int PriceOf(ProjectStage s) => s == null ? -1 : Prices.Reward(s.price);   // building costs and rewards rise together
+    public int PriceOf(ProjectStage s) => s == null ? -1 : Prices.Cost(s.price);
     public static int LevelOf(ProjectStage s) => Regions.CurrentId == "nile_delta" ? Mathf.CeilToInt(s.level * 0.75f) : s.level;
 
     // Only this map's projects are in the shop.

@@ -20,8 +20,8 @@ static class CareerTests
             T.Check("Career " + region + ": only projects of this map were offered", bot.Bought.All(b => !b.StartsWith(region == "najd" ? "project_d_" : "project_n_")));
             Console.WriteLine("CAREER " + region + " goals " + MissionManager.Instance.DoneCount + "/" + MissionManager.Instance.Missions.Length + ", new ones left: " + string.Join(",", MissionManager.Instance.Missions.Where(m => !string.IsNullOrEmpty(m.after) && MissionManager.Instance.Open.Contains(m)).Select(m => m.id)));
             Console.WriteLine("CAREER " + region + " progress " + string.Join("; ", bot.Progress));
-            T.Check("Career " + region + ": the purse is never idle: under 90,000 on every morning", bot.NetByDay.All(m => m < 90000), bot.NetByDay.Max() + "");
-            T.Check("Career " + region + ": something to build at least every 12 days", gap <= 12, gap + "");
+            T.Check("Career " + region + ": the purse is never idle: no more than a middle loan too much on any morning", bot.NetByDay.All(m => m < Prices.Reward(40000)), bot.NetByDay.Max() + "");
+            T.Check("Career " + region + ": something to build at least every 20 days (real prices: a year is 20 days)", gap <= 20, gap + "");
             T.Check("Career " + region + ": first project by day 6, and there is still something to want on day 60", bot.BoughtDay.Count > 0 && bot.BoughtDay[0] <= 6 && left > 0, (bot.BoughtDay.Count > 0 ? bot.BoughtDay[0] : 0) + " " + left);
         }
     }

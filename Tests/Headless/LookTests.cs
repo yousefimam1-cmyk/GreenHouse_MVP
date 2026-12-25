@@ -277,7 +277,7 @@ static class LookTests
         }
         T.Check("Look: foliage wind is set globally", Shader.Globals.ContainsKey("_MazraaWind") && Shader.Globals["_MazraaWind"].w > 0.2f);
         var clock = WorldClock.Instance;
-        T.SetProp(clock, "Weather", Weather.Rain); FakeEngine.Run(70f, 0.5f);
+        T.SetProp(clock, "DayProgress", 0.3f); T.SetProp(clock, "Weather", Weather.Rain); FakeEngine.Run(70f, 0.5f);   // not over midnight: a new day has its own weather
         float wetRain = atmo.Wetness;
         var sandMat = LookLibrary.Get(LookMat.Sand);
         T.Check("Look: rain soaks the ground (wet = darker, glossier)", wetRain > 0.9f && LookLibrary.Wetness > 0.9f, wetRain + "");

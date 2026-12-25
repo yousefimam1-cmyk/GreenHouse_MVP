@@ -22,7 +22,7 @@ def sim(key, region):
         lease = (1.44 if day > 6 else 0) + (2.16 if day > 16 else 0)          # neighbours' land, leased by the season
         gross = d["yieldT"] * 100 * LAND / 10 * p("good." + c) * 0.72       # 72 %: weeds, water and glut of a normal player
         net = (gross - p("seed." + c) - 0.4 * p("amend.urea")) * (land + lease * 0.7) / cycle - lease * p("land.dunam") * m["landRent"] * 0.5 / 5
-        beds = 8 * 5 * 20 * 3 * 0.45 * p("good.crops") * 0.7                 # 8 beds, 100 kg a picking, 3 pickings a day, 45 % caught
+        beds = 8 * 5 * 30 * 3 * 0.4 * p("good.crops") * 0.7                 # 8 beds, 150 kg a picking, 3 pickings a day, 40 % caught
         eggs = 6 * 14 * p("good.eggs") + owned.count("animal.cow") * 84 * p("good.milk") + owned.count("animal.buffalo") * 84 * p("good.milk") - 5 * p("feed") / 10
         jobs = 0.45 * m["reward"] * 210                                      # a field job every second day
         mission = MISSION[day - 1] * m["reward"] if day <= len(MISSION) else 60 * m["reward"]

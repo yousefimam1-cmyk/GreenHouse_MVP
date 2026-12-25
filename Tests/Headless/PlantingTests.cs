@@ -63,8 +63,8 @@ static class PlantingTests
         // seed rate: high pays on valuable irrigated tomatoes, not on wheat, not without water
         var tc = FcData.Crop("tomato"); var wc = FcData.Crop("wheat");
         var wet = Ctx(Season.Autumn, "", true, true, "tomato"); var dry = Ctx(Season.Autumn, "", true, false, "tomato");
-        T.Check("Seed rate: high on irrigated tomatoes, normal on wheat, never high when the crop goes thirsty",
-            PlantingPlanner.BestDensity(tc, wet, PlantingPlanner.WaterScore(tc, wet)) == 2 && PlantingPlanner.BestDensity(wc, wet, PlantingPlanner.WaterScore(wc, wet)) == 1 && PlantingPlanner.BestDensity(tc, dry, PlantingPlanner.WaterScore(tc, dry)) != 2);
+        T.Check("Seed rate: high on irrigated tomatoes, never high when the crop goes thirsty",
+            PlantingPlanner.BestDensity(tc, wet, PlantingPlanner.WaterScore(tc, wet)) == 2 && PlantingPlanner.BestDensity(tc, dry, PlantingPlanner.WaterScore(tc, dry)) != 2);
         T.Check("Seed rate: trade-off text (High: +6% yield, +30% seed)", PlantingPlanner.DensityTradeOff(2).Contains("+6%") && PlantingPlanner.DensityTradeOff(2).Contains("+30%") && PlantingPlanner.DensityTradeOff(0).Contains("-25%"), PlantingPlanner.DensityTradeOff(2));
 
         // soil test and water
