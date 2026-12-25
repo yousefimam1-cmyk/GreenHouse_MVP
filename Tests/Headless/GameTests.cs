@@ -3773,7 +3773,12 @@ static class MarketTests
         int wages0 = led.Expense(clock.Day, Ledger.Wages);
         using (Ledger.As(Ledger.Wages)) eco.Spend(100);
         T.Check("Finances: wages scope", led.Expense(clock.Day, Ledger.Wages) - wages0 == 100);
-        T.Check("Finances: season totals add up the days", led.SeasonIncomeTotal >= led.DayIncome(clock.Day) && led.SeasonExpenseTotal >= led.DayExpense(clock.Day) && (FinanceLedger.SeasonNo != seasonNo0 || led.SeasonIncome(Ledger.Sales) >= s));
+        T.Check("Finances: season totals add up the days", Ledger.Categories.All(k => led.SeasonIncome(k) >= led.Income(clock.Day, k) && led.SeasonExpense(k) >= led.Expense(clock.Day, k)) && (FinanceLedger.SeasonNo != seasonNo0 || led.SeasonIncome(Ledger.Sales) >= s));
+        // a cancelled purchase and a loan repaid the same day leave no trace in the totals
+        int di = led.DayIncome(clock.Day), de = led.DayExpense(clock.Day), dn = di - de; led.Add(Ledger.Purchases, -500000); int mid = led.DayExpense(clock.Day); led.Add(Ledger.Purchases, 500000);
+        T.Check("Finances: a cancelled purchase is neither income nor expense", mid > de && led.DayIncome(clock.Day) == di && led.DayExpense(clock.Day) == de, di + " " + de + " -> " + led.DayIncome(clock.Day) + " " + led.DayExpense(clock.Day));
+        led.Add(Ledger.Loans, 500000); led.Add(Ledger.Loans, -500000);
+        T.Check("Finances: a loan taken and repaid is neither income nor expense", led.DayIncome(clock.Day) == di && led.DayExpense(clock.Day) == de && led.DayIncome(clock.Day) - led.DayExpense(clock.Day) == dn);
         string fin = EconomyPages.FinancesText();
         T.Check("Finances: page with categories, last 7 days and the season", fin.Contains("Sales") && fin.Contains("Purchases") && fin.Contains("Production") && fin.Contains("Season") && fin.Contains("Today") && fin.Contains("Net"), fin);
 

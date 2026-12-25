@@ -43,6 +43,13 @@ public sealed class AnimalPoser
     /// <summary>Wing beats: 0 glides, 1 flaps.</summary>
     public float Flap = 1f;
 
+    /// <summary>Ground under each foot above the plane the body stands on (m, in the animal's space; order as Foot): uneven ground, crests, cross slopes.</summary>
+    public readonly float[] Uneven = new float[4];
+    /// <summary>How far each foot is before (+) or behind its resting place in the stride now (m).</summary>
+    public readonly float[] Reached = new float[4];
+    /// <summary>Where a foot stands at rest (x right, z forward, animal's space).</summary>
+    public Vector3 Stand(int i) => new Vector3(legs[i].hip.x, 0f, legs[i].j3.y);
+
     public float LegLength { get; }
     public float Phase { get; private set; }
     public bool Bound => body >= 0;
@@ -195,8 +202,10 @@ public sealed class AnimalPoser
         Quaternion hipL = Ry(-bend) * Rx(-gallopNow * go * Mathf.Sin(Phase * tau) * 6f), chL = Ry(bend * 0.6f);
         Set(hips, hipL); Set(chest, chL);
 
+        int nth = -1;
         foreach (var g in legs)
         {
+            nth++;
             // footfall order: walk = hind then fore of the same side; trot = diagonal pairs (camels pace: side pairs); gallop = hind pair, fore pair
             float walkP = (g.right ? 0f : 0.5f) + (g.fore ? 0.25f : 0f), trotP = sp.pace ? (g.right ? 0f : 0.5f) + (g.fore ? 0.07f : 0f) : (g.right == g.fore ? 0.5f : 0f);
             float gallP = (g.fore ? 0.45f : 0f) + (g.right ? 0f : 0.12f);
@@ -211,12 +220,13 @@ public sealed class AnimalPoser
                 cannon = -z / L * 42f + go * (g.fore ? 48f : 26f) * Mathf.Sin(Mathf.Clamp01(s * 1.15f) * Mathf.PI) * (0.65f + 0.35f * trotNow); hoof = go * 38f * (1f - Ease(s * 1.2f)) + go * 20f * up;
             }
             if (sp.id == "gerbil") hoof *= 0.35f;      // long flat hind feet: the toes would dig in
+            if (nth < 4) Reached[nth] = z;
             // hip joint after the body moved
             int par = g.fore ? chest : hips; Vector3 pp = par >= 0 ? bones[par].pos : bodyPos;
             Quaternion rb = Rx(pitch) * Rz(roll);
             Vector3 hip = bodyPos + off + rb * (pp - bodyPos + (g.fore ? chL : hipL) * (g.hip - pp));
             float parentA = pitch + (g.fore ? 0f : -gallopNow * go * Mathf.Sin(Phase * tau) * 6f);
-            var foot = new Vector2(g.j3.x + y, g.j3.y + z);
+            var foot = new Vector2(g.j3.x + y + (nth < 4 ? Uneven[nth] * (1f - lie) * (1f - sit) : 0f), g.j3.y + z);
             float ca = g.a2 + cannon * go, ha = g.a3 + hoof;
             if (sit > 0f && !g.fore) { ca = Mix(ca, 10f, sit); foot = new Vector2(Mathf.Lerp(foot.x, 0.06f * L, sit), Mathf.Lerp(foot.y, hip.z + 0.40f * L, sit)); ha = Mix(ha, 6f, sit); }
             var ankle = Sub(foot, Mul(Dir(ca), g.l2));

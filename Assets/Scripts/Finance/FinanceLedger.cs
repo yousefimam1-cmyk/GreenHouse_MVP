@@ -103,15 +103,20 @@ public class FinanceLedger : MonoBehaviour
     public int Expense(int day, string cat) => Get(state.days.Find(d => d.day == day)?.lines, cat)?.exp ?? 0;
     public int Net(int day, string cat) => Income(day, cat) - Expense(day, cat);
 
-    public int DayIncome(int day) { int s = 0; var b = state.days.Find(d => d.day == day); if (b != null) foreach (var l in b.lines) s += l.inc; return s; }
-    public int DayExpense(int day) { int s = 0; var b = state.days.Find(d => d.day == day); if (b != null) foreach (var l in b.lines) s += l.exp; return s; }
+    /// <summary>Money that comes back in these is no income: a cancelled or returned purchase, a loan that is taken and repaid.</summary>
+    private static bool Nets(string cat) => cat == Ledger.Purchases || cat == Ledger.Loans;
+    private static int In(Line l) => Nets(l.cat) ? Mathf.Max(0, l.inc - l.exp) : l.inc;
+    private static int Out(Line l) => Nets(l.cat) ? Mathf.Max(0, l.exp - l.inc) : l.exp;
+
+    public int DayIncome(int day) { int s = 0; var b = state.days.Find(d => d.day == day); if (b != null) foreach (var l in b.lines) s += In(l); return s; }
+    public int DayExpense(int day) { int s = 0; var b = state.days.Find(d => d.day == day); if (b != null) foreach (var l in b.lines) s += Out(l); return s; }
 
     private List<Line> Season => state.seasonNo == SeasonNo ? state.season : null;
     public int SeasonIncome(string cat) => Get(Season, cat)?.inc ?? 0;
     public int SeasonExpense(string cat) => Get(Season, cat)?.exp ?? 0;
     public int SeasonNet(string cat) => SeasonIncome(cat) - SeasonExpense(cat);
-    public int SeasonIncomeTotal { get { int s = 0; if (Season != null) foreach (var l in Season) s += l.inc; return s; } }
-    public int SeasonExpenseTotal { get { int s = 0; if (Season != null) foreach (var l in Season) s += l.exp; return s; } }
+    public int SeasonIncomeTotal { get { int s = 0; if (Season != null) foreach (var l in Season) s += In(l); return s; } }
+    public int SeasonExpenseTotal { get { int s = 0; if (Season != null) foreach (var l in Season) s += Out(l); return s; } }
 
     /// <summary>True if the category has anything in the last 7 days or this season.</summary>
     public bool Used(string cat)

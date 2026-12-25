@@ -565,7 +565,8 @@ namespace UnityEngine
         public static float LerpAngle(float a, float b, float t) { float d = ((b - a) % 360 + 540) % 360 - 180; return a + d * Clamp01(t); }
         public static float MoveTowards(float c, float t, float m) => Math.Abs(t - c) <= m ? t : c + Math.Sign(t - c) * m;
         public static float Sign(float v) => v >= 0 ? 1 : -1;
-        public static float Sin(float v) => (float)Math.Sin(v); public static float Cos(float v) => (float)Math.Cos(v);
+        public static float Tan(float f) => (float)System.Math.Tan(f);
+    public static float Sin(float v) => (float)Math.Sin(v); public static float Cos(float v) => (float)Math.Cos(v);
         public static float Exp(float v) => (float)Math.Exp(v); public static float Sqrt(float v) => (float)Math.Sqrt(v);
         public static float Round(float v) => (float)Math.Round(v, MidpointRounding.ToEven);
         public static int RoundToInt(float v) => (int)Math.Round(v, MidpointRounding.ToEven);
