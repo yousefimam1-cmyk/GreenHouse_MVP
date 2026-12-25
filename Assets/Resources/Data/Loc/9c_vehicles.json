@@ -57,6 +57,18 @@
    "ar": "كاميرا المركبة"
   },
   {
+   "en": "Hire a driver for this field",
+   "ar": "استأجر سائقًا لهذا الحقل"
+  },
+  {
+   "en": "Drive to a field first",
+   "ar": "توجّه إلى حقل أولًا"
+  },
+  {
+   "en": "Stop first, then hire the driver",
+   "ar": "توقف أولًا ثم استأجر السائق"
+  },
+  {
    "en": "Hitch / leave trailer",
    "ar": "ربط / فك المقطورة"
   },

@@ -497,6 +497,15 @@ static class DriveTests
         T.SetProp(c, "Speed", 0f); c.Exit(); FakeEngine.Tick(Dt); FakeEngine.Tick(Dt);
         T.Check("Combine: the header comes up when you get out", !c.HeaderDown);
         UnityEngine.Object.Destroy(c.gameObject);
+
+        // J in the tractor: get out and let a hired driver do the field's next job
+        var trk = Tractor.Instance; EconomyManager.Instance.AddMoney(500); FC.Whole(fld, FieldTool.Plough);
+        trk.RescueTo(new Vector3(1200f, 0f, 1200f), 0f); trk.Interact(); FakeEngine.Tick(Dt); FakeEngine.Tick(Dt); Tap(kb.jKey);
+        T.Check("Hire a driver: away from any field you stay in the seat", trk.IsDriving && !FieldDriver.Ensure().Active);
+        for (int i = 0; i < fld.Cells; i++) { fld.ground[i] = (byte)Ground.Untilled; fld.crop[i] = 0; }
+        trk.RescueTo(fld.center, fld.yaw); FakeEngine.Tick(Dt); Tap(kb.jKey);
+        T.Check("Hire a driver: J on a field gets you out and he starts", !trk.IsDriving && FieldDriver.Instance.Active && FieldDriver.Instance.Field == fld, trk.IsDriving + " " + FieldDriver.BestTool(fld));
+        FieldDriver.Dismiss(null);
         // colours of the traffic
         var cols = Enumerable.Range(0, 60).Select(i => TrafficVehicle.ColourOf(VehicleCatalogue.Find("sedan_old"), "najd", i)).Distinct().Count();
         T.Check("Traffic: several colours, taxis keep theirs", cols >= 6 && Enumerable.Range(0, 60).All(i => TrafficVehicle.ColourOf(VehicleCatalogue.Find("taxi"), "najd", i) == null), cols + "");

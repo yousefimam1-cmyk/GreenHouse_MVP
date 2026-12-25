@@ -419,7 +419,7 @@ public class TouchControls : MonoBehaviour
     {
         Ring(A("Engine", GameAction.EngineToggle, "electricity"), A("Cruise", GameAction.Cruise, "clock"), A("Faster", GameAction.CruiseFaster, "plus"), A("Slower", GameAction.CruiseSlower, "minus"),
             A("4WD", GameAction.Traction, "settings"), A("Reset / tow", GameAction.VehicleAction, "poi_workshop"), A("Next vehicle", GameAction.SwitchVehicle, "vehicle_truck"), More),
-        Ring(A("GPS line", GameAction.LaneAssist, "compass"), N("Horn", "Horn", "audio"), N("Lights", "VehicleLights", "weather_sun"), N("Radio", "Radio", "audio"), N("Trailer", "HitchTrailer", "implement_trailer")),
+        Ring(A("GPS line", GameAction.LaneAssist, "compass"), N("Horn", "Horn", "audio"), N("Lights", "VehicleLights", "weather_sun"), N("Radio", "Radio", "audio"), N("Trailer", "HitchTrailer", "implement_trailer"), N("Driver", "HireDriver", "friends")),
     };
     private static RingItem B(string label, string icon, System.Action<BuildMode> act) => new RingItem { label = label, icon = icon, act = () => { if (BuildMode.Instance != null) act(BuildMode.Instance); } };
     private static RingItem Tool(int i, string icon) => B(BuildMode.ToolNames[i], icon, m => m.SetTool((BuildMode.Tool)i));
