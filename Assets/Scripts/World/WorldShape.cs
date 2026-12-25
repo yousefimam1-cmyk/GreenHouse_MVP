@@ -399,6 +399,8 @@ public class WorldShape
 
     /// <summary>Crops of the Delta quilt.</summary>
     public const int NoField = -1, Berseem = 0, Wheat = 1, Fallow = 2, Leafy = 3, Cotton = 4, Rice = 5, Maize = 6, Cane = 7;
+    /// <summary>Delta: the summer crops stand (rice, maize, cotton), else the winter ones (berseem, wheat, beet and beans).</summary>
+    public bool Summer;
     private const float QuiltTurn = 0.14f, StripW = 20f, StripL = 80f;
     /// <summary>The crop strip at a point and the metres to its nearest edge (NoField outside the fields).</summary>
     public int FieldAt(float x, float z, out float edge)
@@ -416,7 +418,15 @@ public class WorldShape
         uint h = (uint)(ia * 73856093 ^ ib * 19349663 ^ (turned ? 83492791 : 0)); h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15;
         int k = (int)(h % 100);
         if (k >= 97 && Tilled(x, z)) k = 10;   // a neighbour leaves nothing bare
-        return k < 28 ? Berseem : k < 48 ? Rice : k < 66 ? Maize : k < 77 ? Cotton : k < 85 ? Cane : k < 92 ? Wheat : k < 97 ? Leafy : Fallow;
+        // every strip has its winter crop (sown autumn, cut April-May) and its summer crop (May to October), as the Delta farms it
+        if (Summer) return k < 34 ? Rice : k < 64 ? Maize : k < 91 ? Cotton : k < 97 ? Leafy : Fallow;
+        return k < 34 ? Wheat : k < 80 ? Berseem : k < 97 ? Leafy : Fallow;
+    }
+    /// <summary>Is the strip at a point one of the half that ripens first?</summary>
+    public static bool Early(float x, float z)
+    {
+        float u, v; ToQuilt(x, z, out u, out v); bool t = Turned(Mathf.FloorToInt(u / 160f), Mathf.FloorToInt(v / 160f));
+        int a = Mathf.FloorToInt((t ? v : u) / StripW), b = Mathf.FloorToInt((t ? u : v) / StripL); return ((a * 5 + b * 3) & 3) < 2;
     }
     /// <summary>The quilt's own turned axes (blocks of 160 m, strips 20 x 80 m).</summary>
     public static void ToQuilt(float x, float z, out float u, out float v) { float c = Mathf.Cos(QuiltTurn), s = Mathf.Sin(QuiltTurn); u = x * c - z * s; v = x * s + z * c; }
@@ -464,7 +474,8 @@ public class WorldShape
             // the quilt: strips 20 x 80 m, one crop each; dry dark soil on yards, road sides, banks and between strips
             int crop = FieldAt(x, z, out float edge);
             w[0] = w[1] = w[2] = w[3] = 0f;
-            float soil = crop == Fallow || edge < 1.2f ? 1f : crop == Berseem || crop == Rice || crop == Cane ? 0.08f : crop == Wheat ? 0.15f : 0.22f;
+            bool thirst = crop == Wheat || crop == Rice;   // the paler third of the strips, winter and summer
+            float soil = crop == Fallow || edge < 1.2f ? 1f : crop == Leafy ? 0.25f : 0.1f;
             float worked = Mathf.Clamp01(Built(x, z) * 1.6f) * (0.35f + 0.65f * Mathf.Clamp01(N(x, z, 1f / 11f, 6.2f, 3.8f) * 1.6f - 0.3f));   // trodden in patches, grass between
             soil = Mathf.Max(soil, worked * 0.85f);
             float bank = LineEdge(x, z, WorldPlan.LineKind.Water), lag = -LagoonDepth(x, z);
@@ -472,7 +483,7 @@ public class WorldShape
             if (wet < 5f) soil = 1f; else if (wet < 26f) soil = 0.3f;   // mud at the water, then the grassy bank
             // roads and yards: pale dust trodden into the soil; rice and cane a yellower green than clover and maize
             float dust = Mathf.Clamp01(Built(x, z) * 1.3f - 0.15f) * (0.5f + 0.4f * N(x, z, 1f / 7f, 1.2f, 8.4f)); if (wet < 5f) dust = 0f;
-            float pale = wet < 26f ? 0f : crop == Wheat ? 1f : crop == Rice ? 0.3f : crop == Cane ? 0.18f : 0f;
+            float pale = wet < 26f ? 0f : thirst ? 0.55f : crop == Cotton ? 0.12f : 0f;
             w[3] = dust; w[1] = soil * (1f - dust); float green = (1f - soil) * (1f - dust); w[2] = green * pale; w[0] = green * (1f - pale);
             Normalize(w);
             return;

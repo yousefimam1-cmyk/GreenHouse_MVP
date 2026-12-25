@@ -173,7 +173,7 @@ public partial class OpenWorld : MonoBehaviour
             Shape = new WorldShape(region, cmin, cmax, CoreHeight);
             Vector3 pad = DeliveryZone.Market != null ? DeliveryZone.Market.transform.position : start + Vector3.forward * 60f;
             Layout = WorldLayout.Create(region, cmin, cmax, pad, Obstacles(), CoreHeight, Shape.Raw);
-            Shape.AddFeatures(Layout);
+            Shape.AddFeatures(Layout); SetSeason();
             BuildTerrain();
             BuildWater();
             GroundSnap.Invalidate();   // the new tiles count for GroundSnap / Build.GroundY right away
@@ -186,6 +186,7 @@ public partial class OpenWorld : MonoBehaviour
             BuildHorizon();
             BuildSpots();
             BuildRailway();
+            GreenhouseWalls();
         }
         catch (System.Exception e) { Debug.LogWarning("[OpenWorld] " + e); }
         Minimap.MaxFullRange = Layout != null ? Layout.Half + 60f : 400f;
@@ -725,7 +726,7 @@ public partial class OpenWorld : MonoBehaviour
         // a camera far from the player (photo mode, films) sees finished places too
         eye = a; var view = FoliageGrass.ViewCamera(); if (view != null && Flat(view.transform.position - a).magnitude > 80f) eye = view.transform.position + Vector3.ProjectOnPlane(view.transform.forward, Vector3.up).normalized * 40f;
         Cull(a);
-        RaiseRoads(a);
+        RaiseRoads(a); TickSeason();
         Stream(a);
         foreach (var p in Layout.Pois)
             if (p.kind != PoiKind.Farm && !Seen(p) && Flat(a - p.pos).magnitude < Mathf.Max(p.radius, p.reach) + DiscoverPad) Discover(p);

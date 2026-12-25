@@ -310,6 +310,7 @@ namespace UnityEngine
         public Quaternion localRotation = Quaternion.identity;
         public Transform parent { get => _parent; set => SetParent(value); }
         public int childCount => children.Count;
+        public Vector3 InverseTransformDirection(Vector3 d) => Quaternion.Inverse(rotation) * d;
         public Transform GetChild(int i) => children[i];
         public int GetSiblingIndex() => _parent != null ? _parent.children.IndexOf(this) : 0;
         public IEnumerator GetEnumerator() => children.GetEnumerator();
@@ -388,6 +389,7 @@ namespace UnityEngine
     {
         public float x, y, z;
         public Vector3(float x, float y, float z = 0) { this.x = x; this.y = y; this.z = z; }
+        public float this[int i] { get => i == 0 ? x : i == 1 ? y : z; set { if (i == 0) x = value; else if (i == 1) y = value; else z = value; } }
         public static Vector3 MoveTowards(Vector3 a, Vector3 b, float m) { var d = b - a; float l = d.magnitude; return l <= m || l < 1e-9f ? b : a + d * (m / l); }
         public static Vector3 LerpUnclamped(Vector3 a, Vector3 b, float t) => new Vector3(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t);
         public static Vector3 Min(Vector3 a, Vector3 b) => new Vector3(Math.Min(a.x, b.x), Math.Min(a.y, b.y), Math.Min(a.z, b.z));
@@ -512,7 +514,7 @@ namespace UnityEngine
     }
     public partial struct Bounds
     {
-        public Vector3 center, size;
+        public Vector3 center, size; public Vector3 extents => size * 0.5f;
         public Bounds(Vector3 c, Vector3 s) { center = c; size = s; }
         public Vector3 min => center - size * 0.5f; public Vector3 max => center + size * 0.5f;
         public void Encapsulate(Vector3 p)

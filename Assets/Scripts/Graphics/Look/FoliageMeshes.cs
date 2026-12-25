@@ -100,7 +100,7 @@ public class MeshKit
 }
 
 /// <summary>Kinds of vegetation the look can build (Vegetation.PlaceTree / Scatter).</summary>
-public enum TreeType { DatePalm, Acacia, Tamarisk, Sidr, Eucalyptus, Shrub, DryShrub, Sycamore, Casuarina, Citrus }
+public enum TreeType { DatePalm, Acacia, Tamarisk, Sidr, Eucalyptus, Shrub, DryShrub, Sycamore, Casuarina, Citrus, Mulberry, Willow }
 
 /// <summary>
 /// Procedural, game-ready vegetation meshes with three levels of detail each (LOD0 full, LOD1 reduced, LOD2 a few
@@ -148,9 +148,10 @@ public static class FoliageMeshes
             {
                 case TreeType.DatePalm: DatePalm(kit, rnd, lod); break;
                 case TreeType.Acacia: Acacia(kit, rnd, lod, false); break;
-                case TreeType.Tamarisk: Acacia(kit, rnd, lod, true); break;
+                case TreeType.Tamarisk: case TreeType.Willow: Acacia(kit, rnd, lod, true); break;
                 case TreeType.Sidr: Sidr(kit, rnd, lod, 1f, 1f, 1f); break;
                 case TreeType.Sycamore: Sidr(kit, rnd, lod, 1.9f, 2f, 2.4f); break;     // Ficus sycomorus: broad, dark, on a thick short trunk
+                case TreeType.Mulberry: Sidr(kit, rnd, lod, 1.25f, 1.2f, 1.4f); break;
                 case TreeType.Citrus: Sidr(kit, rnd, lod, 0.72f, 0.62f, 0.7f); break;
                 case TreeType.Eucalyptus: case TreeType.Casuarina: Eucalyptus(kit, rnd, lod); break;
                 case TreeType.Shrub: Shrub(kit, rnd, lod); break;

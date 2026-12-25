@@ -152,6 +152,8 @@ public partial class OpenWorld
     /// <summary>Citrus orchards of the Delta (no field crop under the trees).</summary>
     public readonly List<Vector3> Orchards = new List<Vector3>();
     public bool InOrchard(Vector3 q) { foreach (var o in Orchards) if (Flat(o - q).sqrMagnitude < 26f * 26f) return true; return false; }
+    // Trees of the Delta banks (REALISM.md): casuarina rows on the main canal; eucalyptus, palm, mulberry and willow elsewhere.
+    private static TreeType Bank(float t, bool canal) => canal && t < 0.5f ? TreeType.Casuarina : canal ? Bank((t - 0.5f) * 2f, false) : t < 0.3f ? TreeType.Eucalyptus : t < 0.6f ? TreeType.DatePalm : t < 0.8f ? TreeType.Mulberry : TreeType.Willow;
     private struct TreeSpot { public Vector3 p; public TreeType type; }
 
     private void BuildScenery()
@@ -172,18 +174,18 @@ public partial class OpenWorld
                 foreach (float side in l.def.name == "canal" ? new[] { -1f } : new[] { -1f, 1f }) Along(l.pts, step, (p, d) =>
                 {
                     Vector3 q = p + Vector3.Cross(Vector3.up, d) * (off * side + (R() - 0.5f) * 1.5f);
-                    plant(q, l.def.name == "river" && R() < 0.6f ? TreeType.DatePalm : l.def.name == "river" ? TreeType.Sycamore : l.def.name == "canal" ? (R() < 0.12f ? TreeType.Eucalyptus : TreeType.Casuarina) : R() < 0.45f ? TreeType.DatePalm : R() < 0.35f ? TreeType.Sycamore : TreeType.Eucalyptus, 0.4f);
+                    plant(q, l.def.name == "river" && R() < 0.6f ? TreeType.DatePalm : Bank(R(), l.def.name == "canal"), 0.4f);
                 });
             }
             foreach (var r in L.Roads)   // shade trees along the highway and the asphalt roads
             {
                 if (r.inCore || r.ferry || !r.asphalt || r.name.StartsWith("poi:")) continue;
                 float side = 1f;
-                Along(r.path, r.highway ? 24f : 40f, (p, d) => { side = -side; plant(p + Vector3.Cross(Vector3.up, d) * side * (r.width * 0.5f + 7f), r.highway ? TreeType.Casuarina : R() < 0.55f ? TreeType.DatePalm : R() < 0.3f ? TreeType.Sycamore : TreeType.Eucalyptus, 0.2f); });
+                Along(r.path, r.highway ? 24f : 40f, (p, d) => { side = -side; plant(p + Vector3.Cross(Vector3.up, d) * side * (r.width * 0.5f + 7f), r.highway ? (R() < 0.8f ? TreeType.Casuarina : TreeType.DatePalm) : R() < 0.45f ? TreeType.Casuarina : R() < 0.6f ? TreeType.DatePalm : TreeType.Eucalyptus, 0.2f); });
             }
-            for (int i = 0; i < 110; i++)   // palm clumps and single sycamores on the field corners
+            for (int i = 0; i < 110; i++)   // palm clumps and single mulberries on the field corners
             {
-                Vector3 p = Anywhere(rnd); int n = 1 + rnd.Next(5); var t = R() < 0.7f ? TreeType.DatePalm : TreeType.Sycamore; if (t == TreeType.Sycamore) n = 1;
+                Vector3 p = Anywhere(rnd); int n = 1 + rnd.Next(5); var t = R() < 0.7f ? TreeType.DatePalm : TreeType.Mulberry; if (t == TreeType.Mulberry) n = 1;
                 for (int k = 0; k < n; k++) plant(p + new Vector3((R() - 0.5f) * 11f, 0f, (R() - 0.5f) * 11f), t, 3f);
             }
             for (int i = 0, made = 0; i < 200 && made < 14; i++)   // citrus orchards: 7 x 6 trees on a 6 m grid
@@ -210,14 +212,20 @@ public partial class OpenWorld
                         spots.Add(new TreeSpot { p = q, type = TreeType.DatePalm });
                     }
             var wadi = S.Lines[0];
-            Along(wadi.pts, 17f, (p, d) => { Vector3 q = p + Vector3.Cross(Vector3.up, d) * ((R() - 0.5f) * 62f); if (R() < 0.75f) plant(q, R() < 0.45f ? TreeType.Tamarisk : R() < 0.35f ? TreeType.Sidr : TreeType.Acacia, 1f); });
+            Along(wadi.pts, 17f, (p, d) => { Vector3 q = p + Vector3.Cross(Vector3.up, d) * ((R() - 0.5f) * 62f); if (R() < 0.8f) plant(q, R() < 0.12f ? TreeType.Sidr : R() < 0.2f ? TreeType.DryShrub : TreeType.Acacia, 1f); });
             for (int i = 0; i < 260; i++)
             {
                 Vector3 p = Anywhere(rnd);
                 if (S.RedSands(p.x, p.z) > 0.3f || S.PlateauMask(p.x, p.z) > 0.05f) continue;
-                if (i % 7 == 0) for (int k = 0; k < 3 + rnd.Next(4); k++) plant(p + new Vector3((R() - 0.5f) * 40f, 0f, (R() - 0.5f) * 40f), TreeType.Acacia, 3f);   // acacia groups
+                if (i % 7 == 0) for (int k = 0; k < 3 + rnd.Next(4); k++) plant(p + new Vector3((R() - 0.5f) * 110f, 0f, (R() - 0.5f) * 110f), TreeType.Acacia, 3f);   // acacia groups
                 else plant(p, i % 3 == 0 ? TreeType.Acacia : TreeType.DryShrub, 3f);
             }
+            foreach (var poi in L.Pois)   // athel wind-break rows on the north side of the farms
+            {
+                if (poi.kind != PoiKind.Neighbour && poi.kind != PoiKind.Dairy && poi.kind != PoiKind.Fodder && poi.kind != PoiKind.Silo) continue;
+                foreach (float off in new[] { 0f, 7f }) for (int i = -9; i <= 9; i++) plant(poi.pos + new Vector3(i * 5.5f + off * 0.4f, 0f, poi.radius + 13f + off), TreeType.Tamarisk, 0.2f);
+            }
+            for (int i = 0; i < 140; i++) { Vector3 p = Anywhere(rnd); if (S.RedSands(p.x, p.z) > 0.45f) plant(p, TreeType.DryShrub, 1f); }   // ghada on the red sands
             if (S.PondRadius > 0f)
                 for (int i = 0; i < 16; i++)
                 {
@@ -248,6 +256,8 @@ public partial class OpenWorld
                     case TreeType.DatePalm: m.DatePalm(o, fr); break;
                     case TreeType.Eucalyptus: case TreeType.Casuarina: m.Eucalyptus(o, fr); break;
                     case TreeType.Sycamore: m.Crown(o, fr, 9f, 5.6f, new Color(0.2f, 0.34f, 0.13f)); break;
+                    case TreeType.Mulberry: m.Crown(o, fr, 6f, 3.4f, new Color(0.25f, 0.42f, 0.14f)); break;
+                    case TreeType.Willow: m.Crown(o, fr, 5.4f, 3f, new Color(0.38f, 0.52f, 0.2f)); break;
                     case TreeType.Citrus: m.Crown(o, fr, 3.2f, 1.7f, new Color(0.2f, 0.38f, 0.12f)); break;
                     case TreeType.Sidr: m.Crown(o, fr, 5.2f, 3f, new Color(0.26f, 0.36f, 0.18f)); break;
                     case TreeType.Tamarisk: m.Crown(o, fr, 5f, 2.6f, new Color(0.4f, 0.46f, 0.32f)); break;

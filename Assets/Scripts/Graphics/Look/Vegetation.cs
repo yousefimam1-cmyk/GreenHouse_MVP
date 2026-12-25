@@ -87,6 +87,8 @@ public static class Vegetation
             case TreeType.Acacia: m = LookLibrary.Get(LookMat.LeavesAcacia); break;
             case TreeType.Tamarisk: m = LookLibrary.Tinted(LookMat.LeavesAcacia, new Color(0.78f, 0.88f, 0.84f)); break;    // feathery grey-green
             case TreeType.Sycamore: m = LookLibrary.Tinted(LookMat.LeavesSidr, new Color(0.72f, 0.92f, 0.6f)); break;
+            case TreeType.Mulberry: m = LookLibrary.Tinted(LookMat.LeavesSidr, new Color(0.86f, 1.1f, 0.6f)); break;
+            case TreeType.Willow: m = LookLibrary.Tinted(LookMat.LeavesAcacia, new Color(0.95f, 1.15f, 0.6f)); break;
             case TreeType.Citrus: m = LookLibrary.Tinted(LookMat.LeavesSidr, new Color(0.7f, 1.02f, 0.5f)); break;
             case TreeType.Casuarina: m = LookLibrary.Tinted(LookMat.LeavesEucalyptus, new Color(0.62f, 0.78f, 0.62f)); break;
             case TreeType.Sidr: m = LookLibrary.Get(LookMat.LeavesSidr); break;
@@ -185,10 +187,10 @@ public static class Vegetation
         switch (b)
         {
             case Biome.Oasis: return new Mix { trees = 26f, shrubs = 10f, grass = 900f, kinds = new[] { TreeType.DatePalm, TreeType.Sidr }, weights = new[] { 0.85f, 0.15f } };
-            case Biome.Delta: return new Mix { trees = 8f, shrubs = 8f, grass = 1400f, kinds = new[] { TreeType.Eucalyptus, TreeType.Sycamore, TreeType.DatePalm }, weights = new[] { 0.55f, 0.3f, 0.15f } };
-            case Biome.Wadi: return new Mix { trees = 6f, shrubs = 14f, grass = 500f, kinds = new[] { TreeType.Acacia, TreeType.Tamarisk, TreeType.Sidr }, weights = new[] { 0.5f, 0.3f, 0.2f } };
+            case Biome.Delta: return new Mix { trees = 8f, shrubs = 8f, grass = 1400f, kinds = new[] { TreeType.Eucalyptus, TreeType.Mulberry, TreeType.DatePalm }, weights = new[] { 0.55f, 0.3f, 0.15f } };
+            case Biome.Wadi: return new Mix { trees = 6f, shrubs = 14f, grass = 500f, kinds = new[] { TreeType.Acacia, TreeType.Tamarisk, TreeType.Sidr }, weights = new[] { 0.78f, 0.1f, 0.12f } };
             case Biome.Coastal: return new Mix { trees = 7f, shrubs = 6f, grass = 220f, kinds = new[] { TreeType.DatePalm, TreeType.Tamarisk }, weights = new[] { 0.7f, 0.3f } };
-            default: return new Mix { trees = 2.2f, shrubs = 9f, grass = 260f, kinds = new[] { TreeType.Acacia, TreeType.Tamarisk, TreeType.Sidr }, weights = new[] { 0.5f, 0.25f, 0.25f } };
+            default: return new Mix { trees = 2.2f, shrubs = 9f, grass = 260f, kinds = new[] { TreeType.Acacia, TreeType.Tamarisk, TreeType.Sidr }, weights = new[] { 0.72f, 0.18f, 0.1f } };
         }
     }
 

@@ -559,8 +559,8 @@ public class DesertDressing : MonoBehaviour
             Vector3 p = new Vector3(mapMin.x + 12f + (float)rnd.NextDouble() * (size.x - 24f), 0f, mapMin.z + 12f + (float)rnd.NextDouble() * (size.z - 24f));
             if (DistanceToFarm(p) < 16f) continue;
             if (!Free(p, 3.2f)) continue;
-            if (delta) { if (rnd.NextDouble() < 0.65) { DesertProps.Eucalyptus(root, OnGround(p), rnd); Eucalyptus++; } else DesertProps.Sidr(root, OnGround(p), rnd); }
-            else { double k = rnd.NextDouble(); if (k < 0.42) DesertProps.Acacia(root, OnGround(p), rnd); else if (k < 0.62) DesertProps.Tamarisk(root, OnGround(p), rnd); else DesertProps.Sidr(root, OnGround(p), rnd); }
+            if (delta) { if (rnd.NextDouble() < 0.65) { DesertProps.Eucalyptus(root, OnGround(p), rnd); Eucalyptus++; } else Vegetation.PlaceTree(OnGround(p), TreeType.Mulberry, rnd.Next(1, 99999), root, false); }
+            else { double k = rnd.NextDouble(); if (k < 0.7) DesertProps.Acacia(root, OnGround(p), rnd); else if (k < 0.9) DesertProps.Tamarisk(root, OnGround(p), rnd); else DesertProps.Sidr(root, OnGround(p), rnd); }
             Mark(p); Trees++;
         }
     }

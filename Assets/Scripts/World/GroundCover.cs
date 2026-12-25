@@ -109,7 +109,7 @@ public class GroundCover : MonoBehaviour
                     switch (crop)
                     {
                         case WorldShape.Berseem: put(rnd.Next(3), p, Yaw(R()), new Vector3(1.35f, 0.75f + R() * 0.2f, 1.35f)); break;
-                        case WorldShape.Wheat: put(4 + rnd.Next(4), p, q, new Vector3(1.25f, 1.5f + R() * 0.25f, 1.25f)); break;
+                        case WorldShape.Wheat: put((world.WheatGreen || !WorldShape.Early(p.x, p.z) ? 0 : 4) + rnd.Next(4), p, q, new Vector3(1.25f, 1.5f + R() * 0.25f, 1.25f)); break;
                         case WorldShape.Rice: put(rnd.Next(4), p, q, new Vector3(1.3f, 1.25f + R() * 0.2f, 1.3f)); break;
                         case WorldShape.Maize: put(R() < 0.85f ? 1 + rnd.Next(2) : 6, p, Yaw(R()), new Vector3(1.35f, 3.4f + R() * 0.7f, 1.35f)); break;
                         case WorldShape.Cane: put(R() < 0.8f ? rnd.Next(4) : 5, p, Yaw(R()), new Vector3(1.6f, 4.6f + R() * 1f, 1.6f)); break;

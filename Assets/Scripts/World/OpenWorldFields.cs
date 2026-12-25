@@ -19,7 +19,7 @@ public partial class OpenWorld
     private void BuildFields()
     {
         DitchMetres = 0f; Hamlets = 0; Fillers = 0;
-        if (Shape.Delta) { BuildQuilt(); BuildDitches(); BuildHamlets(); }
+        if (Shape.Delta) { BuildQuilt(); BuildDitches(); BuildHamlets(); BuildFieldLife(); }
         else BuildWilds();
     }
 
@@ -33,6 +33,21 @@ public partial class OpenWorld
             case WorldShape.Berseem: return 0.45f; case WorldShape.Wheat: return 0.9f; case WorldShape.Leafy: return 0.4f; case WorldShape.Cotton: return 1f;
             case WorldShape.Rice: return 0.75f; case WorldShape.Maize: return 2f; case WorldShape.Cane: return 2.7f; default: return 0f;
         }
+    }
+
+    private bool greenWheat;
+    public bool WheatGreen => greenWheat;
+    private Season quiltSeason;
+    private static Season SeasonNow => WorldClock.Instance != null ? WorldClock.Instance.Season : Season.Spring;
+    private void SetSeason() { quiltSeason = SeasonNow; Shape.Summer = quiltSeason == Season.Summer || quiltSeason == Season.Autumn; greenWheat = quiltSeason == Season.Winter; }
+
+    // The fields change with the season: the strips are laid again as the player comes near them.
+    private void TickSeason()
+    {
+        if (Shape == null || !Shape.Delta || SeasonNow == quiltSeason) return;
+        SetSeason();
+        foreach (var c in chunks) if (c.name == "Quilt" && c != building) { if (c.go != null) Destroy(c.go); c.go = null; c.run = null; c.ready = false; }
+        GroundCover.Attach(this);
     }
 
     private void BuildQuilt()
@@ -78,7 +93,8 @@ public partial class OpenWorld
                     p[i, k] = q;
                 }
             if (!any) { yield return null; continue; }
-            float u0 = crop / 8f + 0.004f, uw = 0.117f, wave = mid.x * 0.13f + mid.z * 0.07f;
+            int column = crop == WorldShape.Wheat && (greenWheat || !WorldShape.Early(mid.x, mid.z)) ? WorldShape.Rice : crop;   // wheat turns gold strip by strip in spring
+            float u0 = column / 8f + 0.004f, uw = 0.117f, wave = mid.x * 0.13f + mid.z * 0.07f;
             for (int i = 0; i < A; i++) for (int k = 0; k < B; k++) cell[i, k] = ok[i, k] && ok[i + 1, k] && ok[i, k + 1] && ok[i + 1, k + 1];
             System.Func<int, int, bool, int> put = (i, k, top) =>
             {
@@ -192,6 +208,32 @@ public partial class OpenWorld
         DitchMetres += run.Count * 5f; culled.Add((go, c, 520f));
     }
 
+    // ------------------------------------------------------------------ greenhouse walls
+
+    /// <summary>Solid long walls for the farm's greenhouses: the glass leans in above its foot, and a player walking along it
+    /// had his eyes in the panes. A box stands a hand's width outside each long side, as high as a head; the door ends stay open.</summary>
+    private static void GreenhouseWalls()
+    {
+        foreach (var g in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None))
+        {
+            var f = g.GetComponentInChildren<MeshFilter>(); foreach (var x in g.GetComponentsInChildren<MeshFilter>()) if (x.name == "GreenHouse") f = x;
+            if (f == null || f.name != "GreenHouse" || f.sharedMesh == null || f.transform.Find("Glass wall") != null) continue;
+            var t = f.transform; Bounds b = f.sharedMesh.bounds; Vector3 k = t.lossyScale, up = t.InverseTransformDirection(Vector3.up);
+            int u = Mathf.Abs(up.x) > 0.7f ? 0 : Mathf.Abs(up.y) > 0.7f ? 1 : 2, a = (u + 1) % 3, c = (u + 2) % 3;
+            float la = b.size[a] * Mathf.Abs(k[a]), lc = b.size[c] * Mathf.Abs(k[c]), h = b.size[u] * Mathf.Abs(k[u]);
+            if (la < 3f || lc < 3f || h < 1.8f) continue;
+            int along = la >= lc ? a : c, across = along == a ? c : a;
+            foreach (float s in new[] { -1f, 1f })
+            {
+                var w = new GameObject("Glass wall") { layer = DesertProps.PropLayer }; w.transform.SetParent(t, false);
+                Vector3 at = b.center, size = b.size; const float thick = 0.4f, tall = 2.3f;
+                at[across] += s * (b.extents[across] + 0.12f / Mathf.Abs(k[across])); size[across] = thick / Mathf.Abs(k[across]);
+                size[u] = tall / Mathf.Abs(k[u]); at[u] = up[u] > 0f ? b.min[u] + size[u] * 0.5f : b.max[u] - size[u] * 0.5f;
+                w.AddComponent<BoxCollider>().size = size; w.transform.localPosition = at;
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ hamlets, camps, herds
 
     /// <summary>Something of its own between the places: shapes and finished models at a spot of the map.</summary>
@@ -232,6 +274,20 @@ public partial class OpenWorld
         AddChunk(new Chunk { name = "Life filler", c = at, near = r + 110f, build = t => Spawn(t, place, list, poi) });
     }
 
+    // Delta: a family's buffalo and cow tethered on the clover beside the road, a donkey, egrets round them.
+    private void BuildFieldLife()
+    {
+        var rnd = new System.Random(977); int made = 0;
+        for (int i = 0; i < 900 && made < 26; i++)
+        {
+            Vector3 p = Anywhere(rnd); bool asphalt; float half, road = Shape.RoadDistance(p, out asphalt, out half), water = Shape.CanalDistance(p.x, p.z);
+            if (road < 13f || road > 60f && water > 60f || !FreeSpot(p, 8f) || !ClearOfPlaces(p, 30f)) continue;
+            made++; Fillers++;
+            if (made % 3 == 0) Herd(p, 40f, new Who("filler", 'E', 0f, 0f, 0f, 6f, 18f, 9f), new Who("filler", 'E', 3f, 2f, 0f, 6f, 18f, 9f), new Who("filler", 'E', -3f, 4f, 0f, 6f, 18f, 9f), new Who("filler", 'E', 5f, -4f, 0f, 6f, 18f, 9f), new Who("filler", 'E', -5f, -2f, 0f, 6f, 18f, 9f), new Who("filler", 'm', 8f, 3f, 90f, 6f, 17f, 7f));
+            else Herd(p, 40f, new Who("filler", 'B', 0f, 0f, 30f, 6f, 19f, 3f), new Who("filler", made % 2 == 0 ? 'B' : 'c', 5f, 3f, 80f, 6f, 19f, 3f), new Who("filler", 'D', -5f, 4f, 200f, 6f, 19f, 2f), new Who("filler", 'E', 2f, 5f, 0f, 6f, 18f, 7f), new Who("filler", 'E', -2f, -3f, 0f, 6f, 18f, 7f), new Who("filler", 'm', 4f, -4f, 330f, 6f, 18f, 4f));
+        }
+    }
+
     private void BuildWilds()
     {
         var holder = new GameObject("Wilds").transform; holder.SetParent(root, false); var rnd = new System.Random(4711); int camps = 0, herds = 0, rocks = 0;
@@ -248,6 +304,11 @@ public partial class OpenWorld
             if (herds < 12 && slope < 0.12f && road > 18f && road < 110f)
             {
                 herds++; Fillers++;
+                if (herds % 2 == 0)
+                {   // Najdi sheep and Ardi goats with their herder and his dog
+                    Herd(p, 45f, new Who("filler", 'm', 8f, -7f, 300f, 6f, 19f, 6f), new Who("filler", 'd', 9f, -4f, 0f, 6f, 19f, 9f), new Who("filler", 's', 0f, 0f, 20f, 6f, 19f, 9f), new Who("filler", 's', 3f, 2f, 70f, 6f, 19f, 9f), new Who("filler", 's', -3f, 3f, 10f, 6f, 19f, 9f), new Who("filler", 's', 1f, 6f, 340f, 6f, 19f, 9f), new Who("filler", 's', 5f, 6f, 200f, 6f, 19f, 9f), new Who("filler", 's', -5f, -2f, 120f, 6f, 19f, 9f), new Who("filler", 'g', -2f, 7f, 90f, 6f, 19f, 9f), new Who("filler", 'g', 6f, 1f, 30f, 6f, 19f, 9f));
+                    continue;
+                }
                 Herd(p, 50f, new Who("filler", 'C', 0f, 0f, 20f, 0f, 24f, 16f), new Who("filler", 'C', 6f, 4f, 60f, 0f, 24f, 16f), new Who("filler", 'C', -5f, 7f, 300f, 0f, 24f, 16f), new Who("filler", 'C', 9f, -6f, 200f, 0f, 24f, 16f));
             }
             else if (rocks < 64 && Shape.RedSands(p.x, p.z) < 0.35f && road > 9f)

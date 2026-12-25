@@ -76,11 +76,12 @@ public partial class OpenWorld
     {
         IndexRoads(); roadPieces.Clear();
         bool delta = Shape.Delta;
-        var asphalt = LookLibrary.Tinted(LookMat.Asphalt, delta ? new Color(0.86f, 0.85f, 0.84f) : new Color(0.95f, 0.92f, 0.88f), 0.2f);
+        var asphalt = LookLibrary.Tinted(LookMat.Asphalt, delta ? new Color(0.72f, 0.7f, 0.68f) : new Color(0.52f, 0.5f, 0.49f), 0.2f);
         var gravel = LookLibrary.Tinted(LookMat.Gravel, delta ? new Color(0.82f, 0.74f, 0.62f) : new Color(1.05f, 0.88f, 0.72f));
         var rut = delta ? LookLibrary.Tinted(LookMat.Soil, new Color(1.9f, 1.75f, 1.5f)) : LookLibrary.Tinted(LookMat.Sand, new Color(0.86f, 0.8f, 0.74f));
         var crown = delta ? LookLibrary.Tinted(LookMat.Grass, new Color(1.05f, 1.2f, 0.75f)) : LookLibrary.Tinted(LookMat.Gravel, new Color(1.12f, 0.84f, 0.64f));
         var paint = WorldMesh.Mat(new Color(0.82f, 0.8f, 0.74f), 0.25f);
+        var edgePaint = delta ? paint : WorldMesh.Mat(new Color(0.8f, 0.6f, 0.14f), 0.25f);   // Saudi roads: yellow edge line
         var holder = new GameObject("Roads").transform; holder.SetParent(root, false);
         var cells = new Dictionary<long, (WorldMesh m, Vector3 c)>();
         System.Func<Vector3, (WorldMesh m, Vector3 c)> at = p =>
@@ -134,7 +135,7 @@ public partial class OpenWorld
                     {
                         if (run % 12f < 5f && row.bigger > 4f && OtherEdge(c, ri, false, true) > 1.5f) Line(g, last, row, 0f, 0.07f, n, w, paint);
                         if (r.highway || r.width >= WorldLayout.HighwayWidth)
-                            foreach (float s in new[] { -1f, 1f }) if (OtherEdge(row.c + row.side * s * w, ri, false, true) > 4.5f && row.bigger > 0.5f) Line(g, last, row, s * (w - 0.28f), 0.06f, n, w, paint);
+                            foreach (float s in new[] { -1f, 1f }) if (OtherEdge(row.c + row.side * s * w, ri, false, true) > 4.5f && row.bigger > 0.5f) Line(g, last, row, s * (w - 0.28f), 0.06f, n, w, edgePaint);
                     }
                 }
                 last = row;
