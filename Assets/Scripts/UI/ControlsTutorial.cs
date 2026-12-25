@@ -197,7 +197,8 @@ public class ControlsTutorial : MonoBehaviour
             return;
         }
         if (canvas == null) return;
-        bool blocked = Time.timeScale == 0f || GameMenu.IsOpen || (UIManager.Instance != null && UIManager.Instance.IsUIOpened && !(Step == StepId.Map && Minimap.Instance != null && Minimap.Instance.FullOpen));
+        bool map = Minimap.Instance != null && Minimap.Instance.FullOpen;   // the card lies on the places list: over the map only while the map is the lesson
+        bool blocked = Time.timeScale == 0f || GameMenu.IsOpen || (map ? Step != StepId.Map : UIManager.Instance != null && UIManager.Instance.IsUIOpened);
         canvas.enabled = !blocked;
         if (blocked) return;
 
