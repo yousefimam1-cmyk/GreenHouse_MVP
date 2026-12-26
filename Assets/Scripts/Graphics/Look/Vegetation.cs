@@ -133,7 +133,7 @@ public static class Vegetation
         {
             var c = root.AddComponent<BoxCollider>();
             c.center = new Vector3(0f, 1.5f, 0f);
-            c.size = type == TreeType.Eucalyptus || type == TreeType.DatePalm ? new Vector3(0.6f, 3f, 0.6f) : new Vector3(0.55f, 2.4f, 0.55f);
+            c.size = type == TreeType.Eucalyptus || type == TreeType.DatePalm ? new Vector3(0.6f, 3f, 0.6f) : type == TreeType.Athel ? new Vector3(1.9f, 2.4f, 1.3f) : type == TreeType.Sidr ? new Vector3(1.1f, 2.4f, 1.3f) : type == TreeType.Mulberry ? new Vector3(1f, 2.4f, 0.9f) : type == TreeType.Willow ? new Vector3(1.3f, 2.4f, 0.7f) : new Vector3(0.6f, 2.4f, 0.6f);   // athel and sidr stand on several stems
             root.layer = DesertProps.PropLayer;
         }
         TreesPlaced++;
