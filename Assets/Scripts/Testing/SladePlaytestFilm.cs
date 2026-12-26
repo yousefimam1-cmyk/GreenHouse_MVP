@@ -164,6 +164,7 @@ public partial class SladePlaytest
             case "r_caravan":
             {
                 keepOff = Spot("red_dunes").position; yield return Hour(0.460f); Vector3 mid = Spot("red_dunes").TransformPoint(new Vector3(60f, 0f, 130f)); yield return Wait(mid, 6f); Vector3 a, d; Run(mid, 140f, 40f, 92f, 24f, out a, out d); Vector3 r = Right(d), at = a + d * 14f; float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; Put(at + r * 30f);
+                foreach (var q in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)) if (Flat(q.bounds.center, at) < 200f && Array.IndexOf(q.sharedMaterials, WorldPlaces.SteelGreen) >= 0) { q.enabled = false; Note("out of the picture: " + q.name + " " + V(q.bounds.center) + " " + V(q.bounds.size)); }   // a herders' water tank stood behind them
                 var line = new List<Transform>(); for (int i = 0; i < 6; i++) { var b = Beast("camel", at - d * i * 4.4f + r * (i % 2 * 0.5f), yaw, i + 2); line.Add(b.transform); if (i % 3 == 0) { var p = Actor.Spawn("Characters/character-male-a", 1.75f, true, ActorMode.Stand, b.transform.position); p.enabled = false; p.Person.Wear(PersonLook.Regional(false, false, 4 + i, "sheikh")); p.transform.SetParent(b.transform, true); var rig = RideRig.On(b); if (rig != null) rig.Seat(p.Person, true); } }
                 everyFrame = () => { foreach (var t in line) if (t != null) t.position = RideGround(t.position + d * 1.5f * Time.deltaTime, 0f); }; float t0 = Time.time; while (Time.time - t0 < 1.5f) { everyFrame(); yield return null; }
                 yield return Shoot(id, 3.4f, u => G(line[1].position + r * (15f - u * 1.5f) + d * (6f - u * 7f), 0.55f), u => line[1].position - d * (1f + u * 2f) + U(2.4f), 32f, 0.4f); break;
@@ -214,9 +215,19 @@ public partial class SladePlaytest
             }
             case "f_glass":
             {
-                yield return Hour(0.40f); foreach (var b in FindObjectsByType<Cropbed>(FindObjectsSortMode.None)) { b.data.state = CropState.Active; b.Skip(1e6f); } yield return Wait(Core(54f, 25f, 0f), 4f); float y = Build.GroundY(Core(54f, 45f, 0f)); var w = Actor.Spawn("Characters/character-male-a", 1.75f, true, ActorMode.Stand, new Vector3(39.6f, y, 45.2f)); w.enabled = false; w.Person.Wear(PersonLook.Regional(false, false, 9, "worker")); w.transform.SetPositionAndRotation(new Vector3(40.2f, y + 0.05f, 45.15f), Quaternion.Euler(0f, 20f, 0f)); w.Person.Play("work-pick", 0f); props.Add(w.gameObject);
-                foreach (var b in FindObjectsByType<Cropbed>(FindObjectsSortMode.None)) Note("bed " + V(b.transform.position) + " " + (b.Crop != null ? b.Crop.id : "?") + " " + b.data.state + " " + b.Growth.ToString("F2"));
-                yield return Shoot(id, 3.2f, u => new Vector3(47.6f - u * 4.6f, y + 0.95f + u * 0.25f, 44.6f + u * 0.1f), u => new Vector3(40.4f - u * 1.5f, y + 0.85f, 46.1f), 50f, 1f); break;
+                yield return Hour(0.40f); foreach (var b in FindObjectsByType<Cropbed>(FindObjectsSortMode.None)) { b.data.state = CropState.Active; b.Skip(1e6f); } yield return Wait(Core(54f, 25f, 0f), 4f);
+                var g = FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None).OrderByDescending(q => q.transform.position.z).First(); var t = g.transform.Find("Shell"); Need(t != null, "no own greenhouse"); foreach (var b in g.GetComponentsInChildren<Cropbed>()) Note("bed at " + V(t.InverseTransformPoint(b.transform.position)) + " " + (b.Crop != null ? b.Crop.id : "?") + " " + b.data.state + " " + b.Growth.ToString("F2"));
+                var w = Actor.Spawn("Characters/character-male-a", 1.75f, true, ActorMode.Stand, t.position); w.enabled = false; w.Person.Wear(PersonLook.Regional(false, false, 9, "worker")); w.transform.SetPositionAndRotation(t.TransformPoint(new Vector3(0.62f, 0.05f, 0.6f)), t.rotation * Quaternion.Euler(0f, 78f, 0f)); w.Person.Play("work-pick", 0f); props.Add(w.gameObject);
+                yield return Shoot(id, 3.2f, u => t.TransformPoint(new Vector3(-0.45f + u * 0.1f, 1.15f + u * 0.3f, -7.9f + u * 5.0f)), u => t.TransformPoint(new Vector3(0.7f, 1.05f, 1.6f + u * 1.2f)), 54f, 1f); break;
+            }
+            // buffalo come home under the pigeon towers
+            case "d_towers":
+            {
+                var t = Spot("ezba"); Vector3 cam = new Vector3(-19f, 0f, -18.5f), look = new Vector3(-39f, 0f, -34f); Vector3 view = t.TransformDirection((look - cam).normalized); yield return Hour(0.07f); float dawn = Vector3.Dot(view, ToSun()); yield return Hour(0.443f); float dusk = Vector3.Dot(view, ToSun()); if (dawn < dusk) yield return Hour(0.075f); Note("sun against the view: dawn " + dawn.ToString("F2") + ", dusk " + dusk.ToString("F2"));
+                yield return Wait(t.TransformPoint(cam) - view * 9f, 12f); Vector3 d = Right(view), a = t.TransformPoint(cam) + view * 8.5f; float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; var herd = new List<Transform>();
+                for (int i = 0; i < 4; i++) herd.Add(Beast("buffalo", a - d * (0.5f + i * 3.1f) + view * (i % 2 * 0.9f), yaw, i + 3).transform); var don = Beast("donkey", a + d * 2.6f - view * 0.4f, yaw, 7).transform; herd.Add(don);
+                everyFrame += () => { foreach (var q in herd) if (q != null) q.position = RideGround(q.position + d * 1.05f * Time.deltaTime, 0f); }; Folk(a - d * 1.6f - view * 1.5f, yaw, "walk", 23, "elder"); Folk(a + d * 4.6f + view * 0.6f, yaw, "walk", 9, "worker");
+                yield return Shoot(id, 3.2f, u => G(t.TransformPoint(cam) + d * (-1.6f + u * 3.2f) - view * (0.5f - u * 1.2f), 0.75f + u * 0.35f), u => a + view * 9f + d * (-0.6f + u * 1.6f) + U(3.4f - u * 0.3f), 52f, 0.5f); break;
             }
             case "f_flock": case "d_flock":
             {
