@@ -88,7 +88,7 @@ static class HomeTests
             if (j.place != "" && j.place != "well" && j.place != "market" && w.Layout.Pois.All(p => p.id != j.place)) bad += n + " place " + j.place + "; ";
             if (j.prop != "") { var o = new GameObject("probe"); if (!FarmProps.Make(j.prop, o.transform)) bad += n + " prop " + j.prop + "; "; UnityEngine.Object.Destroy(o); }
             if (j.with != null) foreach (var x in j.with) if (H.Def(x) == null) bad += n + " house " + x + "; ";
-            if (j.askEn.Length > 150 || j.doneEn.Length > 110) bad += n + " too long; "; int pay = HomeMissions.Pay(j); if (pay < 20 || pay > 3000) bad += n + " pays " + pay + "; ";
+            if (j.askEn.Length > 150 || j.doneEn.Length > 110) bad += n + " too long; "; int pay = HomeMissions.Pay(j); if (pay < Prices.Reward(20) || pay > Prices.Reward(1500)) bad += n + " pays " + pay + "; ";
         }
         T.Check(region + ": texts, goods, places, props and houses exist", bad == "", bad);
     }
@@ -116,11 +116,18 @@ static class HomeTests
             foreach (var h in g)
             {
                 if (!got(h.Step())) lost.Add(h.id + " door"); var j = H.Def(h.id).job; int n = j.kind == "plant" || j.kind == "teach" ? j.count : 1; var ps = new List<Vector3>();
-                for (int i = 0; i < n; i++) { var p = HomeMissions.SpotNear(h, j.kind == "guard" ? 6f : j.kind == "fix" ? 4f : 3.5f, i); ps.Add(p); spots++; if (!got(p)) lost.Add(h.id + " spot " + i); if (Flat(p - h.door).magnitude > 24f) lost.Add(h.id + " spot far"); }
-                if (n > 1 && ps.Where((p, i) => ps.Take(i).Any(o2 => (o2 - p).magnitude < 1.2f)).Any()) lost.Add(h.id + " spots on one another");
+                for (int i = 0; i < n; i++) { var p = HomeMissions.SpotNear(h, j.kind == "guard" ? 6f : j.kind == "fix" ? 4f : 3.5f, i); ps.Add(p); spots++; if (!got(p)) lost.Add(h.id + " spot " + i); if ((p - h.Step(2f)).magnitude < 0.05f) lost.Add(h.id + " no room beside the door" + Why(h)); if (Flat(p - h.door).magnitude > 24f) lost.Add(h.id + " spot far"); }
+                if (n > 1 && ps.Where((p, i) => ps.Take(i).Any(o2 => (o2 - p).magnitude < 1.2f)).Any()) lost.Add(h.id + " spots on one another " + string.Join(" ", ps) + " step " + h.Step(2f) + Why(h));
             }
         }
         T.Check(region + ": every door and every spot beside a house can be walked to from the road", lost.Count == 0, spots + " spots; " + string.Join(", ", lost));
+    }
+
+    static string Why(OpenWorld.Home h)
+    {
+        var w = OpenWorld.Instance; string r = ""; Vector3 f = h.Step(1.6f);
+        foreach (float a in new[] { 90f, 45f, 0f, -45f, -90f }) { Vector3 p = w.OnGround(f + Quaternion.Euler(0f, h.yaw + a, 0f) * Vector3.forward * 5f); r += " [" + a + (w.HasGroundAt(p) ? "" : " noground") + (Mathf.Abs(p.y - f.y) > 1.2f ? " high " + (p.y - f.y) : "") + (w.RoadNear(p, 0.6f) ? " road" : "") + (Physics.CheckCapsule(p + Vector3.up * 0.8f, p + Vector3.up * 1.5f, 0.55f, ~0, QueryTriggerInteraction.Ignore) ? " box" : "") + (Physics.Linecast(f + Vector3.up, p + Vector3.up, ~0, QueryTriggerInteraction.Ignore) ? " line" : "") + "]"; }
+        return r;
     }
 
     static void PlayAll(string region)
@@ -156,7 +163,7 @@ static class HomeTests
         SaveData.Flush(true); SaveData.Reload(); typeof(HomeMissions).GetMethod("Load", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(H, null);
         T.Check("Saved in the middle: the same promises and the same step after loading", H.Open.Count == 4 && H.EntryOf(e.id).step == step && step == 1 && S.HomeMission.id == "home:" + e.id, why + " " + step);
         // a race that is lost starts again at the house
-        foreach (var o in H.Open.ToList()) H.Drop(o.id); T.SetProp(Clock, "Day", 1); T.Set(H, "look", null); H.OfferOf("x"); string racer = H.offers.Keys.First(k => H.Def(k).job.kind == "race"); H.Take(racer); H.Track(racer); e = H.EntryOf(racer); why = Step(e); FakeEngine.Run(0.9f, 0.3f);
+        foreach (var o in H.Open.ToList()) H.Drop(o.id); T.SetProp(Clock, "Day", 1); T.Set(H, "look", null); H.OfferOf("x"); string racer = H.offers.Keys.First(k => H.Def(k).job.kind == "race"); Ride(false); H.Take(racer); H.Track(racer); e = H.EntryOf(racer); why = Step(e); Ride(false); FakeEngine.Run(0.9f, 0.3f);
         float left = S.TimeLeft; int was = e.step; FakeEngine.Run(left + 2f, 0.5f); T.Check("A lost race: back to the start, nothing else lost", was == 1 && left > 60f && left < 400f && e.step == 0 && H.EntryOf(racer) == e, why + " " + was + " " + left + " " + e.step); Ride(false); H.Drop(racer);
         T.Check("A promise can be given back", H.Open.Count == 0 && S.HomeMission == null);
         GameMenu.Instance.StartCareer("nile_delta", Career.Start.NewFarmer, Career.Economy.Normal); FakeEngine.Run(2f, 0.5f); T.Check("A new farm: other people, nobody helped yet", H.File.region == "nile_delta" && H.TotalRep == 0 && H.Open.Count == 0);

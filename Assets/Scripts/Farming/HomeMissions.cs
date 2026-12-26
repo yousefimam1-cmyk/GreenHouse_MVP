@@ -134,7 +134,7 @@ public class HomeMissions : MonoBehaviour
         {
             var h = File.homes[(start + k * 7 % n) % n]; if (!Helped(h.id) || offers.ContainsKey(h.id)) continue;
             left--; if (Asked(h.id) == day || EntryOf(h.id) != null) continue;
-            for (int t = 0; t < File.requests.Length; t++) { int r = (day * 5 + k + t) % File.requests.Length; if (Fits(File.requests[r])) { offers[h.id] = r; break; } }
+            for (int t = 0; t < File.requests.Length; t++) { int r = (day * 3 + k + t) % File.requests.Length; if (Fits(File.requests[r])) { offers[h.id] = r; break; } }
         }
     }
     private static bool Fits(HomeJob j) { var eco = EconomyManager.Instance; return j.good == "" || eco == null || eco.GoodAvailable(j.good); }
@@ -413,18 +413,18 @@ public class HomeMissions : MonoBehaviour
     /// <summary>The i-th free spot beside a house that one can walk to from its door: no wall, no street, no other door.</summary>
     public static Vector3 SpotNear(OpenWorld.Home h, float min, int i)
     {
-        Vector3 from = h.Step(1.6f);
+        Vector3 from = h.Step(1.6f); if (OpenWorld.Instance == null || !OpenWorld.Instance.IsBuilt) return from;
         for (int pass = 0; pass < 2; pass++)   // tight places: closer together
         {
             int found = 0; float apart = pass == 0 ? 2.2f : 1.4f;
             for (float d = min; d < min + 20f; d += pass == 0 ? 1.5f : 0.8f)
                 for (int k = 0; k < 26; k++)
                 {
-                    float a = (k % 2 == 0 ? 1f : -1f) * (90f - k * 3.5f) + h.yaw; Vector3 p = Build.OnGround(from + Quaternion.Euler(0f, a, 0f) * Vector3.forward * d);
+                    float a = (k % 2 == 0 ? 1f : -1f) * (90f - k * 3.5f) + h.yaw; Vector3 p = OpenWorld.Instance.OnGround(from + Quaternion.Euler(0f, a, 0f) * Vector3.forward * d);
                     bool taken = false; for (int q = 0; q < found && !taken; q++) taken = (used[q] - p).sqrMagnitude < apart * apart;
                     if (taken || !SpotFree(h, from, p)) continue;
                     if (found < used.Count) used[found] = p; else used.Add(p);
-                    if (found++ == i) return p;
+                    if (found++ == i) { Vector3 top = Build.OnGround(p); return Mathf.Abs(top.y - p.y) < 0.6f ? top : p; }   // on the pavement, not on a roof over it
                 }
         }
         return Build.OnGround(h.Step(2f));
