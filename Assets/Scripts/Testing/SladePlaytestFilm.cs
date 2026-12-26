@@ -217,8 +217,8 @@ public partial class SladePlaytest
             {
                 yield return Hour(0.40f); foreach (var b in FindObjectsByType<Cropbed>(FindObjectsSortMode.None)) { b.data.state = CropState.Active; b.Skip(1e6f); } yield return Wait(Core(54f, 25f, 0f), 4f);
                 var g = FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None).OrderByDescending(q => q.transform.position.z).First(); var t = (g.transform.Find("House") ?? g.transform.Find("Shell")); Need(t != null, "no own greenhouse"); foreach (var b in g.GetComponentsInChildren<Cropbed>()) Note("bed at " + V(t.InverseTransformPoint(b.transform.position)) + " " + (b.Crop != null ? b.Crop.id : "?") + " " + b.data.state + " " + b.Growth.ToString("F2"));
-                var w = Actor.Spawn("Characters/character-male-a", 1.75f, true, ActorMode.Stand, t.position); w.enabled = false; w.Person.Wear(PersonLook.Regional(false, false, 9, "worker")); w.transform.SetPositionAndRotation(t.TransformPoint(new Vector3(1.98f, 0.05f, 1.1f)), t.rotation * Quaternion.Euler(0f, 78f, 0f)); w.Person.Play("work-pick", 0f); props.Add(w.gameObject);
-                yield return Shoot(id, 3.2f, u => t.TransformPoint(new Vector3(0.1f + u * 0.35f, 1.1f + u * 0.25f, -5.0f + u * 3.9f)), u => t.TransformPoint(new Vector3(1.55f + u * 0.25f, 0.95f, 1.8f + u * 0.4f)), 54f, 1f); break;
+                var w = Actor.Spawn("Characters/character-male-a", 1.75f, true, ActorMode.Stand, t.position); w.enabled = false; w.Person.Wear(PersonLook.Regional(false, false, 9, "worker")); w.transform.SetPositionAndRotation(t.TransformPoint(new Vector3(-0.42f, 0.05f, 0.3f)), t.rotation * Quaternion.Euler(0f, -78f, 0f)); w.Person.Play("work-pick", 0f); props.Add(w.gameObject);
+                yield return Shoot(id, 3.2f, u => t.TransformPoint(new Vector3(0.35f - u * 0.1f, 1.0f + u * 0.25f, -4.6f + u * 2.6f)), u => t.TransformPoint(new Vector3(-0.85f, 0.85f, 0.5f + u * 0.3f)), 54f, 1f); break;
             }
             // buffalo come home under the pigeon towers
             case "d_towers":
