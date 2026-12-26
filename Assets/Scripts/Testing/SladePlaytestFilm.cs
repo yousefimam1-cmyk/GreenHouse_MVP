@@ -223,11 +223,11 @@ public partial class SladePlaytest
             // buffalo come home under the pigeon towers
             case "d_towers":
             {
-                var t = Spot("ezba"); Vector3 cam = new Vector3(-19f, 0f, -18.5f), look = new Vector3(-39f, 0f, -34f); Vector3 view = t.TransformDirection((look - cam).normalized); yield return Hour(0.07f); float dawn = Vector3.Dot(view, ToSun()); yield return Hour(0.443f); float dusk = Vector3.Dot(view, ToSun()); if (dawn < dusk) yield return Hour(0.075f); Note("sun against the view: dawn " + dawn.ToString("F2") + ", dusk " + dusk.ToString("F2"));
+                var t = Spot("ezba"); Vector3 cam = new Vector3(-19f, 0f, -18.5f), look = new Vector3(-39f, 0f, -34f); Vector3 view = t.TransformDirection((look - cam).normalized); yield return Hour(0.07f); float dawn = Vector3.Dot(view, ToSun()); yield return Hour(0.443f); float dusk = Vector3.Dot(view, ToSun()); if (dawn < dusk) yield return Hour(0.052f); Note("sun against the view: dawn " + dawn.ToString("F2") + ", dusk " + dusk.ToString("F2"));
                 yield return Wait(t.TransformPoint(cam) - view * 9f, 12f); Vector3 d = Right(view), a = t.TransformPoint(cam) + view * 8.5f; float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; var herd = new List<Transform>();
                 for (int i = 0; i < 4; i++) herd.Add(Beast("buffalo", a - d * (0.5f + i * 3.1f) + view * (i % 2 * 0.9f), yaw, i + 3).transform); var don = Beast("donkey", a + d * 2.6f - view * 0.4f, yaw, 7).transform; herd.Add(don);
                 everyFrame += () => { foreach (var q in herd) if (q != null) q.position = RideGround(q.position + d * 1.05f * Time.deltaTime, 0f); }; Folk(a - d * 1.6f - view * 1.5f, yaw, "walk", 23, "elder"); Folk(a + d * 4.6f + view * 0.6f, yaw, "walk", 9, "worker");
-                yield return Shoot(id, 3.2f, u => G(t.TransformPoint(cam) + d * (-1.6f + u * 3.2f) - view * (0.5f - u * 1.2f), 0.75f + u * 0.35f), u => a + view * 9f + d * (-0.6f + u * 1.6f) + U(3.4f - u * 0.3f), 52f, 0.5f); break;
+                yield return Shoot(id, 3.2f, u => G(t.TransformPoint(cam) + d * (-1.6f + u * 3.2f) + view * (0.6f + u * 2.4f), 0.7f + u * 0.3f), u => a + view * 9f + d * (-0.6f + u * 1.6f) + U(3.4f - u * 0.3f), 52f, 0.5f); break;
             }
             case "f_flock": case "d_flock":
             {
