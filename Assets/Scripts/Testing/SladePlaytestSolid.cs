@@ -40,7 +40,7 @@ public partial class SladePlaytest
         meshPoints[id] = v; meshTris[id] = t; return v != null;
     }
 
-    private static readonly string[] Soft = { "leaves", "leaf", "grass", "frond", "foliage", "crop", "water", "smoke", "decal", "glow", "particle", "shadow", "fx" };
+    private static readonly string[] Soft = { "leaves", "leaf", "grass", "frond", "foliage", "crop", "water", "smoke", "decal", "glow", "particle", "shadow", "fx", "reed", "tuft", "sleepers", "horizon" };
     private static bool IsSoft(Renderer r) { string n = (r.name + " " + (r.sharedMaterial != null ? r.sharedMaterial.name : "") + " " + (r.sharedMaterial != null && r.sharedMaterial.shader != null ? r.sharedMaterial.shader.name : "")).ToLowerInvariant(); foreach (var s in Soft) if (n.Contains(s)) return true; return false; }
 
     private bool SolidAt(Vector3 p, float room)
@@ -67,7 +67,8 @@ public partial class SladePlaytest
             if (r.transform.root.name.StartsWith("Far") || r.transform.parent != null && r.transform.parent.name == "Far trees") continue;
             var mf = r.GetComponent<MeshFilter>(); if (mf == null || mf.sharedMesh == null) continue; Vector3[] v; int[] t; if (!Shape(mf.sharedMesh, out v, out t)) continue;
             var w = new Vector3[v.Length]; bool batched = r.isPartOfStaticBatch; var mx = r.transform.localToWorldMatrix; for (int i = 0; i < v.Length; i++) w[i] = batched ? v[i] : mx.MultiplyPoint3x4(v[i]);
-            int from = 0, count = t.Length; if (batched) { from = (int)mf.sharedMesh.GetIndexStart(r.subMeshStartIndex); count = (int)mf.sharedMesh.GetIndexCount(r.subMeshStartIndex); }
+            int from = 0, count = t.Length; var ms = r.sharedMaterials; if (!batched && ms.Length > 1 && mf.sharedMesh.subMeshCount > 1 && ms[0] != null && (ms[0].name.StartsWith("Bark") || ms[0].name.StartsWith("Palm"))) { from = 0; count = (int)mf.sharedMesh.GetIndexCount(0); }   // the trunk; leaves are soft
+            if (batched) { from = (int)mf.sharedMesh.GetIndexStart(r.subMeshStartIndex); count = (int)mf.sharedMesh.GetIndexCount(r.subMeshStartIndex); }
             scan.Add(KindOf(r.transform) + " [" + (r.sharedMaterial != null ? r.sharedMaterial.name : "-") + "]", w, t, from, count, c, radius);
         }
     }
@@ -91,6 +92,33 @@ public partial class SladePlaytest
         Note(spots.Count + " spots, " + scan.seen + " meshes at body height, " + scan.misses.Count + " places to walk through" + (closed.Count > 0 ? "; unreadable: " + string.Join(", ", closed.Take(10).ToArray()) : ""));
         foreach (var g in scan.misses.GroupBy(m => m.kind.Split('[')[0]).OrderByDescending(g => g.Count()).Take(40)) Note(g.Count() + " x " + g.Key);
         Expect(scan.misses.Count == 0, scan.misses.Count + " things that look solid are not"); Put(start); yield return Game(1f);
+    }
+
+    /// <summary>Scenario "solid_dump": the boxes that fit the finished models at body height, as C# (WorldSolids.Models).</summary>
+    private IEnumerator SolidDumpBody()
+    {
+        var sb = new StringBuilder(); const float C = 0.2f;
+        foreach (string group in new[] { "NajdHouse", "NajdKit", "Delta", "Props", "Well", "Greenhouse" }) foreach (var pre in Resources.LoadAll<GameObject>("Models/Mazraa/" + group))
+        {
+            var go = new GameObject("dump"); go.transform.position = new Vector3(0f, 500f, 0f); var m = MazraaModels.Spawn(group + "/" + pre.name, go.transform); if (m == null) { Destroy(go); continue; } yield return null; var cells = new HashSet<long>(); int tris = 0; Bounds b = PlaceModel.LocalBounds(go.transform);
+            var lower = new HashSet<Renderer>(); foreach (var g in go.GetComponentsInChildren<LODGroup>()) { var l = g.GetLODs(); for (int i = 1; i < l.Length; i++) foreach (var r in l[i].renderers) if (r != null) lower.Add(r); }
+            foreach (var r in go.GetComponentsInChildren<MeshRenderer>())
+            {
+                Vector3[] v; int[] t; var mf = r.GetComponent<MeshFilter>(); if (lower.Contains(r) || mf == null || mf.sharedMesh == null || !Shape(mf.sharedMesh, out v, out t)) continue; var mx = go.transform.worldToLocalMatrix * r.transform.localToWorldMatrix;
+                for (int i = 0; i + 2 < t.Length; i += 3)
+                {
+                    Vector3 p = mx.MultiplyPoint3x4(v[t[i]]), q = mx.MultiplyPoint3x4(v[t[i + 1]]), s = mx.MultiplyPoint3x4(v[t[i + 2]]); if (Mathf.Max(p.y, Mathf.Max(q.y, s.y)) < 0.5f || Mathf.Min(p.y, Mathf.Min(q.y, s.y)) > 1.7f) continue; tris++; int n = Mathf.Clamp(Mathf.CeilToInt(Mathf.Max((q - p).magnitude, (s - p).magnitude) / 0.1f), 1, 200);
+                    for (int a = 0; a <= n; a++) for (int c = 0; c <= n - a; c++) { Vector3 k = p + (q - p) * (a / (float)n) + (s - p) * (c / (float)n); if (k.y > 0.5f && k.y < 1.7f) cells.Add(((long)Mathf.FloorToInt(k.x / C) << 32) ^ (uint)Mathf.FloorToInt(k.z / C)); }
+                }
+            }
+            sb.Append(group + "/" + pre.name + " bounds " + b.center.ToString("F2") + " " + b.size.ToString("F2") + " tris " + tris + "\n"); if (cells.Count > 0)
+            {
+                int x0 = cells.Min(k => (int)(k >> 32)), x1 = cells.Max(k => (int)(k >> 32)), z0 = cells.Min(k => (int)(uint)k), z1 = cells.Max(k => (int)(uint)k); sb.Append("  from " + (x0 * C).ToString("F1") + " " + (z0 * C).ToString("F1") + "\n");
+                for (int z = z1; z >= z0; z--) { sb.Append("  "); for (int x = x0; x <= x1; x++) sb.Append(cells.Contains(((long)x << 32) ^ (uint)z) ? '#' : '.'); sb.Append('\n'); }
+            }
+            Destroy(go);
+        }
+        System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "solid_models.txt"), sb.ToString()); Note(sb.Length + " letters of models");
     }
 
     // ---------------------------------------------------------------- walking, riding and driving into things
