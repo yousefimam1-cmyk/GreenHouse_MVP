@@ -66,7 +66,7 @@ public class Cropbed : Interactable
     private void LoadProfile()
     {
         baseline = data.Clone();
-        var config = GreenHouseHelper.configurationData;
+        var config = GreenHouseHelper.Config;
         bool useFile = config == null || config.useCropProfilesFile;
         CropbedProfile bed = useFile ? CropDatabase.GetBed(ProfileKey) : null;
         if (bed != null)

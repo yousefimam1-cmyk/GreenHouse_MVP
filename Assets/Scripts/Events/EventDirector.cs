@@ -425,7 +425,13 @@ public class EventDirector : MonoBehaviour
             if (gh == null) continue;
             var st = gh.GetComponentInChildren<ControllStation>();
             Transform at = st != null ? st.transform : gh.transform;
-            vents.Add(VentSwitch.Create(gh, at.position + at.right * 1.8f, at.rotation));
+            var house = GreenhouseHouse.Of(gh); Vector3 spot = at.position + at.right * 1.8f; Quaternion face = at.rotation;
+            if (house != null && st != null)
+            {   // against the long wall, between the cabinet and the first bed: in the middle it stood in the way of everyone who came in
+                Vector3 q = Quaternion.Inverse(house.rotation) * (at.position - house.position); float side = q.x < 0f ? -1f : 1f;
+                spot = house.position + house.rotation * new Vector3(side * (GreenhouseHouse.HalfWidth - 0.32f), 0f, q.z - Mathf.Sign(q.z) * 1.25f); face = house.rotation * Quaternion.Euler(0f, side * 90f, 0f);
+            }
+            vents.Add(VentSwitch.Create(gh, spot, face));
         }
     }
 

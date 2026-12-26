@@ -32,10 +32,14 @@ public struct TouchScreenInfo
 
     public TouchScreenInfo(float width, float height, float dpi, TouchRect safe) { this.width = width; this.height = height; this.dpi = dpi; this.safe = safe; }
 
+    /// <summary>"-mazraa-dpi 420" on the command line: a PC window with the sizes of a phone (robot pictures). 0 = what the screen says.</summary>
+    private static readonly float Dpi = DpiArg();
+    private static float DpiArg() { try { var a = System.Environment.GetCommandLineArgs(); int i = System.Array.IndexOf(a, "-mazraa-dpi"), d; return i >= 0 && i + 1 < a.Length && int.TryParse(a[i + 1], out d) ? d : 0f; } catch (System.Exception) { return 0f; } }
+
     public static TouchScreenInfo Now()
     {
         var s = Screen.safeArea;
-        return new TouchScreenInfo(Screen.width, Screen.height, Screen.dpi, new TouchRect(s.x, s.y, s.width, s.height));
+        return new TouchScreenInfo(Screen.width, Screen.height, Dpi > 1f ? Dpi : Screen.dpi, new TouchRect(s.x, s.y, s.width, s.height));
     }
 
     /// <summary>Pixels per dp. A missing or silly dpi is corrected so the short side is never outside 320..1000 dp.</summary>
@@ -184,8 +188,10 @@ public class TouchLayout
         foreach (var b in new[] { TouchButton.Pause, TouchButton.View, TouchButton.Chat })
         {
             if (b == TouchButton.Chat && !Prefs.chat || b == TouchButton.View && Prefs.noView) continue;
-            var r = new TouchRect(x, y, s, s);
-            Put(b, Prefs.rtl ? Mirror(r) : r);
+            bool upright = Info.height > Info.width;   // no room beside the map for buttons and the clock: under the map
+            if (upright) y = b == TouchButton.Pause ? mini.y - G - s : y - G - s;
+            var r = new TouchRect(upright ? (Prefs.rtl ? Safe.x + Safe.w - G - s : Safe.x + G) : x, y, s, s);
+            Put(b, Prefs.rtl && !upright ? Mirror(r) : r);
             x += s + G;
         }
     }

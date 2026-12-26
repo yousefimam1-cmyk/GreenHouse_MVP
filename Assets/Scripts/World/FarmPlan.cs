@@ -76,7 +76,7 @@ public static class FarmPlan
         S("well", 29.6f, 21.2f, 90, 2.6f, 2.6f);
         // ---- south: fields east of the track (more land is sold southward), animals and trees west of it
         S("fields", 16, -10, 180, 21.2f, 14, 'F');
-        S("land_sign", 3.4f, -19.5f, 270, 2.2f, 0.6f, 'S');
+        S("land_sign", 3.4f, -10f, 270, 2.2f, 0.6f, 'S');   // beside the field: at its corner it stood where tractors turn, and the outer row could not be reached
         S("pen", -14, 0, 0, 18.2f, 12.8f);
         S("orchard", -14, -19.5f, 0, 12.2f, 7.2f, 'F');
         S("apiary", -35, -22, 0, 7, 2.4f);

@@ -164,6 +164,7 @@ public class AnimalBody : MonoBehaviour
     /// <summary>Called by AnimalDirector: camera distance decides how much work this animal gets.</summary>
     public void Run(float dt, Vector3 eye, int frame)
     {
+        if (Level >= 3 && hasLast && (frame & 7) != 0) return;   // not drawn (far away): look again every 8th frame
         Vector3 p = transform.position; float yaw = transform.eulerAngles.y;
         owed += dt;
         float d = (p - eye).magnitude; int level = hidden ? 3 : LevelFor(d, Bands, Level);

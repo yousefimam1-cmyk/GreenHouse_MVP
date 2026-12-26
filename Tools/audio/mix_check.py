@@ -24,7 +24,7 @@ def drive(c, load, top, kmh, tyre, work=None, cab=False):
     if work: x += L(work, .7 * o, 1, k) + (L('grain_flow', .3 * o, 1, k) if work == 'work_thresh' else 0)
     return x * .8 + L('wind', .1)
 storm = L('wind', .55) + L('storm_wind', .7) + L('sand_hiss', .5) + L('palms', .67)
-rain = L('wind', .3) + L('rain', .6) + L('palms', .3) + once('thunder0', .9, 2) + once('thunder2', .7, 12)
+rain = L('wind', .3) + L('rain_loop', .6) + L('palms', .3) + once('thunder0', .9, 2) + once('thunder2', .7, 12)
 walk = L('wind', .12) + L('palms', .2) + sum(once(f'step_sand{i % 4}', .35, 1 + i * .5) for i in range(40)) + once('bird_dove', .4, 3) + once('camel', .7, 9) + once('sheep', .7, 15)
 scenes = {   # name: (signal, quietest, loudest LUFS)
  'walk on sand': (walk, -40, -22), 'rain and thunder': (rain, -28, -14), 'sand storm on foot': (storm, -26, -13), 'music by day': (L('m:najd_day', .68) + walk, -32, -19),

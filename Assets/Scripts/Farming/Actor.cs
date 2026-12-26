@@ -356,7 +356,22 @@ public class Actor : MonoBehaviour
         Quaternion look = Quaternion.LookRotation(to.normalized);
         transform.rotation = Quaternion.RotateTowards(transform.rotation, look, 240f * dt);
         Vector3 next = transform.position + transform.forward * s * dt;
-        // Pets look for the ground just around their feet (a ray from 60 m up put them on roofs and greenhouses).
-        transform.position = IsPet || mode == ActorMode.FollowPlayer ? Build.GroundNear(next) : Build.OnGround(next);
+        transform.position = Footing(next, s);
+    }
+
+    private Vector3 footAt = new Vector3(float.MaxValue, 0f, 0f); private float footY;
+    /// <summary>The ground under the feet. A ray for every step of 2 cm was the biggest script cost on the farm: now one for every
+    /// quarter metre, and the height in between follows smoothly.</summary>
+    private Vector3 Footing(Vector3 next, float s)
+    {
+        float x = next.x - footAt.x, z = next.z - footAt.z, moved = x * x + z * z;
+        if (moved > 0.0625f)
+        {
+            // Pets look for the ground just around their feet (a ray from 60 m up put them on roofs and greenhouses).
+            footY = (IsPet || mode == ActorMode.FollowPlayer ? Build.GroundNear(next) : Build.OnGround(next)).y; footAt = next;
+            if (moved > 4f || Mathf.Abs(footY - transform.position.y) > 0.6f) { next.y = footY; return next; }   // set down somewhere else
+        }
+        next.y = Mathf.MoveTowards(transform.position.y, footY, Mathf.Max(0.5f, s) * 1.2f * dt);
+        return next;
     }
 }

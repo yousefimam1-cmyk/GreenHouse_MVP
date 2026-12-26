@@ -150,8 +150,8 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
         frame.Layout(tab, name, list.FooterText, subNames, lit, subClicks, mode == Mode.Pause);
         var d = CardPage ? null : Beside(); float w = frame.Width, h = frame.Height; bool beside = d != null && w >= 1150f;
         var style = CardPage ? MenuStyle.Cards : mode == Mode.Pause && page == PageId.Root ? MenuStyle.Entries : MenuStyle.Rows;
-        int cols = 1; if (style == MenuStyle.Cards) { foreach (var r in list.Rows) if (!r.back) cols++; cols = Mathf.Clamp(cols - 1, 1, page != PageId.Root && (TouchInput.Available || w < 1150f) ? 3 : 4); }
-        float lw = style == MenuStyle.Cards ? Mathf.Min(w, cols * 560f + (cols - 1) * UiTheme.S5) : beside ? Mathf.Round(w * (page == PageId.Root ? 0.38f : 0.52f)) : Mathf.Min(w, 1240f);
+        int cols = 1; if (style == MenuStyle.Cards) { foreach (var r in list.Rows) if (!r.back) cols++; int n = cols - 1; cols = Mathf.Clamp(n, 1, page != PageId.Root && (TouchInput.Available || w < 1150f) ? 3 : 4); if (h > w) cols = Mathf.Min(cols, n > 4 ? 2 : 1); }   // an upright phone: cards under each other
+        float lw = style == MenuStyle.Cards ? h > w ? w : Mathf.Min(w, cols * 560f + (cols - 1) * UiTheme.S5) : beside ? Mathf.Round(w * (page == PageId.Root ? 0.38f : 0.52f)) : Mathf.Min(w, 1240f);
         if (beside) side.Show(d, lw + UiTheme.S8, w - lw - UiTheme.S8, h, w, 0f, Loc.IsArabic); else side.Hide();
         if (list.SetFrame(true, lw, h, style, cols)) list.Refresh();   // cards or lines, for this screen
         layingOut = false;
@@ -448,7 +448,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
             {
                 label = () => UiText.T(Career.StartName(start)) + Line2(UiText.T(Career.StartDesc(start))),
                 item = start == Career.Start.NewFarmer ? "farm_tractor" : start == Career.Start.FarmManager ? "combine" : "sacks",
-                value = () => Career.StartMoney(start, pending.region).ToString("N0") + " " + Loc.Display(Currency(Regions.Find(pending.region), Loc.IsArabic)),   // in the money of the chosen map
+                value = () => Loc.Display(Career.StartMoney(start, pending.region).ToString("N0") + " " + Currency(Regions.Find(pending.region), Loc.IsArabic)),   // in the money of the chosen map
                 confirm = () => { pending.start = start; Go(PageId.Economy); },
             });
         }
@@ -509,7 +509,6 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
     {
         "<b>MAZRAA</b>  -  Almadarek Games",
         "Game design, programming and art direction: Almadarek Games",
-        "Original greenhouse prototype: Omar Latif",
         "Music and sounds: made for Mazraa with AI help",
         "Made with AI help: code, art, music. Character voices are computer generated (VoxCPM2, Chatterbox, NAMAA, Wittify Fasee7)",
         "Vehicles, crops and characters: Kenney (kenney.nl) - CC0",

@@ -699,7 +699,7 @@ namespace UnityEngine
     public class Collider : Component { public bool enabled = true, isTrigger; public PhysicsMaterial material; public Bounds bounds => this is BoxCollider b ? FakePhysics.WorldBounds(b) : new Bounds(transform.position, transform.lossyScale); }
     public class BoxCollider : Collider { public Vector3 center, size; }
     // Unity defaults (CharacterController component): height 2, radius 0.5, step offset 0.3, slope limit 45, skin width 0.08.
-    public class CharacterController : Collider { public float height = 2f, radius = 0.5f, stepOffset = 0.3f, slopeLimit = 45f, skinWidth = 0.08f; public Vector3 center; }
+    public class CharacterController : Collider { public float height = 2f, radius = 0.5f, stepOffset = 0.3f, slopeLimit = 45f, skinWidth = 0.08f; public Vector3 center; public void Move(Vector3 by) { transform.position += by; } }
     public class PhysicsMaterial : Object { public PhysicsMaterial(string n) { name = n; } public float dynamicFriction, staticFriction; public PhysicsMaterialCombine frictionCombine; }
     public enum PhysicsMaterialCombine { Average, Minimum }
     public enum RigidbodyInterpolation { None, Interpolate }

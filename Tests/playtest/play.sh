@@ -12,7 +12,8 @@ managed=Mazraa/Mazraa_Data/Managed
 # 1. today's test steps -> Managed/MazraaPlaytestHot.dll (falls back to the steps built into the player)
 refs=(); for d in "$managed"/*.dll; do
   case "$(basename "$d")" in MazraaPlaytestHot.dll|System.Private*) ;; *) refs+=("-r:$d");; esac; done
-mcs -noconfig -nostdlib -langversion:Latest -target:library -nowarn:0436,0414,0649,0169,1685,1701,1702 -d:UNITY_5_3_OR_NEWER \
+urp=(); ls "$managed" | grep -q RenderPipelines.Universal.Runtime && ! ls "$managed" | grep -q HighDefinition.Runtime && urp=(-d:MAZRAA_URP)   # the phone picture
+mcs -noconfig -nostdlib -langversion:Latest -target:library -nowarn:0436,0414,0649,0169,1685,1701,1702 -d:UNITY_5_3_OR_NEWER ${urp[@]+"${urp[@]}"} \
   -out:/tmp/hot.dll "${refs[@]}" Assets/Scripts/Testing/SladePlaytest*.cs > "$out/compile.log" 2>&1 \
   && cp /tmp/hot.dll "$managed/MazraaPlaytestHot.dll" && rm "$out/compile.log" \
   || { echo "::warning::test steps did not compile, using the built-in ones"; grep -m5 error "$out/compile.log"; }

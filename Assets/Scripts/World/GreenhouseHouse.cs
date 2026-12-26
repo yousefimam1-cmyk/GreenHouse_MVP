@@ -27,10 +27,21 @@ public static class GreenhouseHouse
         if (house != null)
             foreach (var r in house.GetComponentsInChildren<MeshRenderer>(true))
                 if (r.name.Contains("Sheet")) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;   // the sun comes in
-        Walls(root);
+        Walls(root); Boards(root);
         var station = g.GetComponentInChildren<ControllStation>();
         if (station != null) Cabinet(station.transform, root);
         return root;
+    }
+
+    // the green boards over both doors say what the house is (they are blank in the model)
+    private static void Boards(Transform root)
+    {
+        foreach (float e in new[] { -1f, 1f })
+        {
+            var face = new GameObject("Board text").transform; face.SetParent(root, false); face.localPosition = new Vector3(0f, Eave + 0.55f, e * (HalfLength + 0.045f)); face.localRotation = Quaternion.Euler(0f, e < 0f ? 0f : 180f, 0f);
+            var l = Build.Label(face, Vector3.zero, "Greenhouse", 1.5f, Color.white); if (l == null) continue;
+            var b = l.GetComponent<Billboard>(); if (b != null) Object.Destroy(b); l.transform.localRotation = Quaternion.identity;
+        }
     }
 
     private static void Walls(Transform root)

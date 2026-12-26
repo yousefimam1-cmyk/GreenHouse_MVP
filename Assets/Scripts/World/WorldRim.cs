@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Opens the scene terrain onto the open world: the scene terrain (Blak_Pulse_Main "New Terrain", 200 x 200 m) has a ring
-/// of ~8 m berms 4-30 m inside its edges that closed the farm in. At runtime its heightmap rim is eased down to the farm's
+/// Opens the scene terrain onto the open world. FarmGround.asset (200 x 200 m) is flat, so today there is nothing to ease; a terrain with
+/// hills along its edge would close the farm in (the first one had them). At runtime its heightmap rim is eased down to the farm's
 /// own ground level: flat (exactly that level) in the outer FlatBand, blending back into the untouched terrain by
 /// BlendBand. The world tiles take their edge heights from the scene terrain's edge (WorldShape.Raw), so the seam is a
 /// flat line with no step. Works on GroundLook.RuntimeData (a clone in the editor), never on the TerrainData asset.
