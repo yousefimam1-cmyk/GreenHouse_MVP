@@ -217,8 +217,8 @@ public partial class SladePlaytest
             {
                 yield return Hour(0.40f); foreach (var b in FindObjectsByType<Cropbed>(FindObjectsSortMode.None)) { b.data.state = CropState.Active; b.Skip(1e6f); } yield return Wait(Core(54f, 25f, 0f), 4f);
                 var g = FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None).OrderByDescending(q => q.transform.position.z).First(); var t = g.transform.Find("Shell"); Need(t != null, "no own greenhouse"); foreach (var b in g.GetComponentsInChildren<Cropbed>()) Note("bed at " + V(t.InverseTransformPoint(b.transform.position)) + " " + (b.Crop != null ? b.Crop.id : "?") + " " + b.data.state + " " + b.Growth.ToString("F2"));
-                var w = Actor.Spawn("Characters/character-male-a", 1.75f, true, ActorMode.Stand, t.position); w.enabled = false; w.Person.Wear(PersonLook.Regional(false, false, 9, "worker")); w.transform.SetPositionAndRotation(t.TransformPoint(new Vector3(0.62f, 0.05f, 0.6f)), t.rotation * Quaternion.Euler(0f, 78f, 0f)); w.Person.Play("work-pick", 0f); props.Add(w.gameObject);
-                yield return Shoot(id, 3.2f, u => t.TransformPoint(new Vector3(-0.45f + u * 0.1f, 1.15f + u * 0.3f, -7.9f + u * 5.0f)), u => t.TransformPoint(new Vector3(0.7f, 1.05f, 1.6f + u * 1.2f)), 54f, 1f); break;
+                var w = Actor.Spawn("Characters/character-male-a", 1.75f, true, ActorMode.Stand, t.position); w.enabled = false; w.Person.Wear(PersonLook.Regional(false, false, 9, "worker")); w.transform.SetPositionAndRotation(t.TransformPoint(new Vector3(1.98f, 0.05f, 1.1f)), t.rotation * Quaternion.Euler(0f, 78f, 0f)); w.Person.Play("work-pick", 0f); props.Add(w.gameObject);
+                yield return Shoot(id, 3.2f, u => t.TransformPoint(new Vector3(0.1f + u * 0.35f, 1.1f + u * 0.25f, -5.0f + u * 3.9f)), u => t.TransformPoint(new Vector3(1.55f + u * 0.25f, 0.95f, 1.8f + u * 0.4f)), 54f, 1f); break;
             }
             // buffalo come home under the pigeon towers
             case "d_towers":
