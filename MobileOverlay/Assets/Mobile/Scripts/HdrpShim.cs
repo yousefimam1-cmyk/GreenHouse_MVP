@@ -48,7 +48,14 @@ namespace UnityEngine.Rendering.HighDefinition
         public CloudPresets cloudPreset;
         public HdParam<bool> enable = new HdParam<bool>(false);
         public HdParam<float> densityMultiplier = new HdParam<float>(0.4f), shapeFactor = new HdParam<float>(0.9f), erosionFactor = new HdParam<float>(0.8f),
-            shapeScale = new HdParam<float>(5f), erosionScale = new HdParam<float>(107f);
+            shapeScale = new HdParam<float>(5f), erosionScale = new HdParam<float>(107f), sunLightDimmer = new HdParam<float>(1f), ambientLightProbeDimmer = new HdParam<float>(1f),
+            bottomAltitude = new HdParam<float>(1200f), altitudeRange = new HdParam<float>(2000f), cumulusMapMultiplier = new HdParam<float>(1f);
+        public enum CloudControl { Simple, Advanced, Manual }
+        public HdParam<CloudControl> cloudControl = new HdParam<CloudControl>(CloudControl.Simple);
+        public HdParam<AnimationCurve> densityCurve = new HdParam<AnimationCurve>(new AnimationCurve()), erosionCurve = new HdParam<AnimationCurve>(new AnimationCurve()), ambientOcclusionCurve = new HdParam<AnimationCurve>(new AnimationCurve());
+        public HdParam<Texture> cumulusMap = new HdParam<Texture>(null);
+        public HdParam<Vector2> cloudTiling = new HdParam<Vector2>(Vector2.one), cloudOffset = new HdParam<Vector2>(Vector2.zero);
+        public HdParam<Vector3> shapeOffset = new HdParam<Vector3>(Vector3.zero);
     }
     [SupportedOnRenderPipeline(typeof(MazraaHdrpOnly))]
     public class Fog : VolumeComponent
@@ -156,7 +163,7 @@ namespace UnityEngine.Rendering.HighDefinition
         public enum ClearColorMode { Sky, Color, None }
         [NonSerialized] public AntialiasingMode antialiasing;
         [NonSerialized] public SMAAQualityLevel SMAAQuality;
-        [NonSerialized] public bool allowDynamicResolution, customRenderingSettings, hasPersistentHistory;
+        [NonSerialized] public bool allowDynamicResolution, customRenderingSettings, hasPersistentHistory, stopNaNs;
         [NonSerialized] public ClearColorMode clearColorMode;
         [NonSerialized] public Color backgroundColorHDR;
         [NonSerialized] public LayerMask volumeLayerMask;

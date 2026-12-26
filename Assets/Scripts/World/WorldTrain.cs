@@ -25,25 +25,10 @@ public class WorldTrain : MonoBehaviour
         var go = new GameObject("Train"); go.transform.SetParent(parent, false); go.transform.position = at; var t = go.AddComponent<WorldTrain>(); t.half = half; Instance = t;
         for (int i = 0; i < 6; i++)
         {
-            var c = new GameObject(i == 0 ? "Engine" : "Coach " + i); c.transform.SetParent(go.transform, false); var m = new WorldMesh(); Carriage(m, i == 0); m.Emit(c.transform, "Train", true);
+            var c = new GameObject(i == 0 ? "Engine" : "Coach " + i); c.transform.SetParent(go.transform, false); var m = new WorldMesh(); if (i == 0) WorldTrainModel.Engine(m); else WorldTrainModel.Coach(m, i, i == 5); m.Emit(c.transform, "Train", true);
             c.layer = DesertProps.PropLayer; var b = c.AddComponent<BoxCollider>(); b.center = new Vector3(0f, 2f, 0f); b.size = new Vector3(2.9f, 3.8f, 14.8f); var rb = c.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.useGravity = false; t.cars.Add(c.transform); c.SetActive(false);
         }
         return t;
-    }
-
-    private static void Carriage(WorldMesh m, bool engine)
-    {
-        var q = Quaternion.identity; var body = engine ? WorldPlaces.Paint(0.12f, 0.27f, 0.42f, 0.4f) : WorldPlaces.Paint(0.72f, 0.68f, 0.56f, 0.4f); var band = WorldPlaces.Paint(0.55f, 0.16f, 0.1f, 0.4f);
-        m.Box(new Vector3(0f, 0.75f, 0f), new Vector3(2.5f, 0.3f, 14.6f), q, WorldPlaces.SteelDark);
-        foreach (float b in new[] { -5f, 5f }) foreach (float w in new[] { -1.1f, 1.1f }) foreach (float s in new[] { -0.82f, 0.68f }) m.Cylinder(new Vector3(s, 0.46f, b + w), 0.46f, 0.14f, 14, Quaternion.Euler(0f, 0f, -90f), WorldPlaces.SteelDark);
-        if (engine)
-        {
-            m.Box(new Vector3(0f, 1.05f, -1f), new Vector3(2.2f, 2.3f, 11.4f), q, body); m.Box(new Vector3(0f, 1.05f, 5.6f), new Vector3(2.75f, 2.9f, 2.4f), q, body); m.Box(new Vector3(0f, 2.75f, 6.82f), new Vector3(2.3f, 0.9f, 0.08f), q, WorldPlaces.Glass); m.Box(new Vector3(0f, 1.5f, 6.84f), new Vector3(2.5f, 0.35f, 0.06f), q, band);
-            foreach (float s in new[] { -0.8f, 0.8f }) m.Box(new Vector3(s, 2f, 6.86f), new Vector3(0.3f, 0.3f, 0.08f), q, WorldPlaces.Glow(1f, 0.92f, 0.7f)); for (int i = 0; i < 7; i++) foreach (float s in new[] { -1.12f, 1.12f }) m.Box(new Vector3(s, 1.7f, -5.4f + i * 1.4f), new Vector3(0.05f, 1.1f, 1f), q, WorldPlaces.SteelDark); m.Cylinder(new Vector3(0f, 3.3f, -2f), 0.3f, 0.5f, 10, q, WorldPlaces.SteelDark);
-            return;
-        }
-        m.Box(new Vector3(0f, 1.05f, 0f), new Vector3(2.8f, 2.7f, 14.4f), q, body); m.Box(new Vector3(0f, 1.4f, 0f), new Vector3(2.84f, 0.4f, 14.42f), q, band); m.Box(new Vector3(0f, 3.75f, 0f), new Vector3(2.5f, 0.22f, 14.2f), q, WorldPlaces.Steel);
-        for (int i = 0; i < 9; i++) foreach (float s in new[] { -1.41f, 1.41f }) m.Box(new Vector3(s, 2.25f, -5.8f + i * 1.45f), new Vector3(0.05f, 0.85f, 1.05f), q, WorldPlaces.Glass); foreach (float z in new[] { -6.7f, 6.7f }) foreach (float s in new[] { -1.42f, 1.42f }) m.Box(new Vector3(s, 1.2f, z), new Vector3(0.05f, 2.1f, 0.8f), q, WorldPlaces.SteelDark);
     }
 
     private void Awake() => Instance = this;
