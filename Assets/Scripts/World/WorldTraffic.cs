@@ -21,6 +21,7 @@ public class WorldTraffic : MonoBehaviour
     public float AverageMs { get; private set; }
     private readonly Dictionary<int, Look> shown = new Dictionary<int, Look>();
     private readonly List<int> gone = new List<int>();
+    private readonly List<Vector3> people = new List<Vector3>(); private float peopleIn;
     private float tick; private readonly System.Diagnostics.Stopwatch watch = new System.Diagnostics.Stopwatch();
     private static readonly int[] maxCars = { 6, 9, 12, 14 };   // by graphics preset
 
@@ -33,7 +34,7 @@ public class WorldTraffic : MonoBehaviour
     private void OnWorld()
     {
         foreach (var l in shown.Values) if (l.root != null) Destroy(l.root.gameObject);
-        shown.Clear(); Sim = null;
+        shown.Clear(); Sim = null; people.Clear(); peopleIn = 0f;
         var w = OpenWorld.Instance;
         if (w != null && w.IsBuilt) Sim = new TrafficSim(w.Layout, w.BuiltRegion.Length * 131);
     }
@@ -60,7 +61,12 @@ public class WorldTraffic : MonoBehaviour
             Sim.Movers.Add(new TrafficSim.Mover { p = at, dir = pd.normalized, speed = Mathf.Abs(pv.Speed), length = 5.4f + pv.TrailerLength, r = r });
         }
         if (Vehicle.Current != null) foreach (float d in new[] { -1.8f, 1.8f }) Sim.Obstacles.Add((at + Vehicle.Current.transform.forward * d, r));
-        foreach (var p in TownWalker.All) if (p != null && p.Visible) { Vector3 q = p.transform.position; if ((q - anchor.position).sqrMagnitude < 90000f) { q.y -= w.BaseY; Sim.Obstacles.Add((q, 0.4f)); } }
+        if ((peopleIn -= Time.deltaTime) <= 0f)
+        {   // where the townspeople are: ten times a second is enough for somebody who walks, it was the biggest cost of the traffic
+            peopleIn = 0.1f; people.Clear(); Vector3 me = anchor.position;
+            foreach (var p in TownWalker.All) if (p != null && p.Visible) { Vector3 q = p.transform.position; if ((q - me).sqrMagnitude < 90000f) { q.y -= w.BaseY; people.Add(q); } }
+        }
+        foreach (var q in people) Sim.Obstacles.Add((q, 0.4f));
         var train = WorldTrain.Instance;   // a closed level crossing: something standing on the road at the rails
         if (train != null && train.Running) foreach (var c in Crossings(w)) if (train.Closed(c.z)) Sim.Obstacles.Add((c, 2.6f));
         float dt = Mathf.Min(Time.deltaTime, 0.1f);

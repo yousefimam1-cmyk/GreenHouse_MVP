@@ -78,13 +78,14 @@ static class HarvestTests
         }
         T.Check("Growth: plants change their stage one after another (at most 15 % of a field for 1 % of growth), never back", worst < 0.15f && jump == 0, worst + " " + jump);
         T.Check("Growth: a field at 100 % shows only ripe plants, one at 80 % none", was.All(s => s == 3) && Enumerable.Range(0, 100).All(k => FarmFieldRenderer.Shown(0.8f, k / 100f, out part) < 3));
+        int preset = GraphicsEnhancer.Preset; GraphicsEnhancer.SetPreset(GraphicsEnhancer.PresetHigh);
         var f = ff.CreateField(962, "Hectare", home.center + new Vector3(0f, 0f, 260f), Quaternion.identity, 100f, 100f, "farm"); Ready(ff, f);
         var r = FarmFieldRenderer.Instance; int before = r.InstanceCount; FakeEngine.Run(1.5f, 0.05f); int plants = r.InstanceCount - before; if (plants < f.Cells) plants = r.InstanceCount;
         var cam = FoliageGrass.ViewCamera(); Vector3 p0 = cam.transform.position; var q0 = cam.transform.rotation;
         Func<float, int> Look = away => { cam.transform.position = f.center + new Vector3(0f, 30f, -50f - away); cam.transform.rotation = Quaternion.LookRotation(f.center - cam.transform.position); typeof(FarmFieldRenderer).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(r, null); return r.DrawnLastFrame; };
         int close = Look(5f), far = Look(200f); cam.transform.position = p0; cam.transform.rotation = q0;
         T.Check("Hectare: seen from 200 m it is still drawn, with a quarter of the plants", far > plants / 6 && far < plants / 3 && close > far, plants + " plants, near " + close + ", far " + far);
-        ff.RemoveField(f, true);
+        ff.RemoveField(f, true); GraphicsEnhancer.SetPreset(preset);
     }
 
     static float Wide(GameObject g) { float w = 0f; if (g != null) foreach (var m in g.GetComponentsInChildren<MeshFilter>(true)) if (m.sharedMesh != null) foreach (var v in m.sharedMesh.vertices) w = Mathf.Max(w, Mathf.Abs(g.transform.InverseTransformPoint(m.transform.TransformPoint(v)).x) * 2f); return w; }
