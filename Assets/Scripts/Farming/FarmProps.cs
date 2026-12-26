@@ -231,6 +231,10 @@ public static class FarmProps
                 for (int i = 0; i < 16; i++) { float a = i * 0.3927f; if (i == 0) continue; Pole(t, Mathf.Sin(a) * 4.8f, Mathf.Cos(a) * 4.8f, 1.3f, 0.09f, M(LookMat.Metal)); var b = Build.Part(PrimitiveType.Cube, t, new Vector3(Mathf.Sin(a + 0.196f) * 4.75f, 1.1f, Mathf.Cos(a + 0.196f) * 4.75f), new Vector3(1.9f, 0.06f, 0.06f), M(LookMat.Metal), "Rail", new Vector3(0f, (a + 0.196f) * Mathf.Rad2Deg, 0f)); }
                 Drum(t, 0f, 0.03f, 0f, 9f, 0.05f, M(LookMat.Sand)); Box(t, 0f, 0.5f, -3.6f, 1.6f, 1f, 1f, Wood); Lights(t, new Vector3(-5f, 3f, 0f), new Vector3(5f, 3f, 0f), 14); return true;
             case "sack": Ball(t, 0f, 0.35f, 0f, 0.75f, M(LookMat.Hessian)); Ball(t, 0f, 0.75f, 0f, 0.25f, M(LookMat.Hessian)); return true;
+            case "fence": for (int i = -1; i <= 1; i++) Pole(t, i * 1.3f, 0f, 1.2f, 0.12f, Wood); Tilted(t, 0f, 0.95f, 0f, 2.7f, 0.1f, 0.06f, Wood, 0f, 5f); Tilted(t, -0.5f, 0.5f, 0f, 1.7f, 0.1f, 0.06f, Wood, 0f, -16f); return true;
+            case "hole": Drum(t, 0f, 0.03f, 0f, 1.1f, 0.06f, M(LookMat.Soil, 0.5f, 0.38f, 0.28f)); Drum(t, 0f, 0.05f, 0f, 0.55f, 0.06f, M(LookMat.Soil, 0.3f, 0.22f, 0.16f)); Pole(t, 0.62f, 0f, 0.9f, 0.05f, Wood); return true;
+            case "jars": for (int i = 0; i < 3; i++) { float a = i * 2.1f; Ball(t, Mathf.Sin(a) * 0.45f, 0.36f, Mathf.Cos(a) * 0.45f, 0.62f, M(LookMat.Plaster, 0.72f, 0.45f, 0.32f)); Drum(t, Mathf.Sin(a) * 0.45f, 0.72f, Mathf.Cos(a) * 0.45f, 0.26f, 0.2f, M(LookMat.Plaster, 0.72f, 0.45f, 0.32f)); } return true;
+            case "sapling": { var h = new GameObject("Sapling").transform; h.SetParent(t, false); DesertProps.DatePalm(h, t.position, new System.Random(7)); h.localScale = Vector3.one * 0.3f; Drum(t, 0f, 0.03f, 0f, 1.1f, 0.06f, M(LookMat.Soil, 0.4f, 0.3f, 0.2f)); return true; }
             case "palm": DesertProps.DatePalm(t, t.position, new System.Random(7)); return true;
             case "site":   // a project being built
                 for (int i = -1; i <= 1; i += 2) for (int k = -1; k <= 1; k += 2) Pole(t, i * 2.6f, k * 2f, 3f, 0.1f, Wood);

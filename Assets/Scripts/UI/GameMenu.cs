@@ -407,6 +407,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
         {
             MenuRow.Button(() => UiText.T("Build"), () => { Close(); if (BuildMode.Instance != null) BuildMode.Instance.Open(); }).WithItem("house"),
             MenuRow.Button(() => UiText.T("Sleep"), () => { Close(); if (SleepSystem.Instance != null) SleepSystem.Instance.TrySleep(); }).WithItem("cushions"),
+            MenuRow.Button(() => UiText.T("Neighbours"), () => { Close(); if (HomeMissions.Instance != null) HomeMissions.Instance.OpenList(); }).WithPicture("friends"),
             MenuRow.Button(() => UiText.T("Farmer look"), () => { Close(); if (AppearancePanel.Instance != null) AppearancePanel.Instance.Open(); }).WithPicture("worker"),
             MenuRow.Button(() => UiText.T("Photo mode"), () => { Close(); if (PhotoMode.Instance != null) PhotoMode.Instance.Enter(); }).WithPicture("photo"),
             MenuRow.Button(() => UiText.T("Learn the keys"), StartControls).WithPicture("controls"),

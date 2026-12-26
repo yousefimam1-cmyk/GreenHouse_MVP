@@ -22,6 +22,10 @@ public class StoryStep
     public string sayEn, sayAr;                // pages split by |
     public string failEn, failAr;
     public string aEn, aAr, bEn, bAr, afterAEn, afterAAr, afterBEn, afterBAr;   // a choice at the end of a talk
+    // steps of the neighbours' missions (HomeMissions makes them from Data/Homes): place "home:ID"; kinds photo | guard | plant | job as well
+    [NonSerialized] public string mount = "";  // go: "any" = by vehicle or on an animal, "animal" = riding, "horse"
+    [NonSerialized] public string to = "";     // lead: bring it here instead of the farm's pen
+    [NonSerialized] public Func<string> line, verb;
 }
 [Serializable]
 public class StoryMission
@@ -52,7 +56,8 @@ public class StoryManager : MonoBehaviour
     /// The first one that can be played now is shown; a commission that rests until tomorrow steps aside.</summary>
     private class Track { public string key; public StoryMission m; public int step, day; }
     private readonly Track quick = new Track { key = "side" }, season = new Track { key = "long" }, main = new Track { key = "main" };
-    private Track On => quick.m != null ? quick : season.m != null && !Rests(season) ? season : main;
+    private readonly Track home = new Track { key = "home" };   // the neighbour's mission that is followed (HomeMissions owns it, guests of a shared farm play it too)
+    private Track On => !Enabled && home.m != null ? home : quick.m != null && Enabled ? quick : home.m != null ? home : season.m != null && !Rests(season) ? season : main;
     private static bool Rests(Track t) { int r = t.step < t.m.steps.Length ? t.m.steps[t.step].rest : 0; return r > 0 && CozyFx.Today < t.day + r; }
     public int StepIndex { get { return On.step; } private set { On.step = value; } }
     public StoryMission Side => quick.m;
@@ -63,7 +68,7 @@ public class StoryManager : MonoBehaviour
     public float TimeLeft { get; private set; } = -1f;
     public StoryMission Mission => File != null && Done < File.missions.Length && Enabled ? File.missions[Done] : null;
     /// <summary>The mission that can be played now (its day has come).</summary>
-    public StoryMission Current { get { if (Enabled && On != main) return On.m; var m = Mission; return m != null && CozyFx.Today >= m.day ? m : null; } }
+    public StoryMission Current { get { if (On == home || (Enabled && On != main)) return On.m; var m = Mission; return m != null && CozyFx.Today >= m.day ? m : null; } }
     public StoryStep Step { get { var m = Current; return m != null && StepIndex < m.steps.Length ? m.steps[StepIndex] : null; } }
     public bool AllDone => File != null && Done >= File.missions.Length;
     public Vector3 Target { get; private set; }
@@ -128,7 +133,8 @@ public class StoryManager : MonoBehaviour
     }
 
     private void OnRegion(string id) => Select();
-    private void OnCustom(string type, float amount) { if (type == null || Instance != this) return; if (type.StartsWith("secret_")) OnSecret(type.Substring(7)); else if (type == "use_marqab_climb_tower" || type == "reach_barrage") Glint(); }   // World/WorldEvents
+    private void Photo() { var s = Step; if (ready && s != null && s.kind == "photo" && Flat(Here, Target) < s.ring) Next(); }
+    private void OnCustom(string type, float amount) { if (type == null || Instance != this) return; if (type == "photoTaken") Photo(); if (type.StartsWith("secret_")) OnSecret(type.Substring(7)); else if (type == "use_marqab_climb_tower" || type == "reach_barrage") Glint(); }   // World/WorldEvents
     private void OnNewGame()
     {
         foreach (var f in files)
@@ -156,6 +162,7 @@ public class StoryManager : MonoBehaviour
     public static Vector3 PlaceOf(string id)
     {
         Vector3 farm = CozyFx.FarmStart;
+        if (id != null && id.StartsWith("home:")) { OpenWorld.Home h; return HomeMissions.Find(id.Substring(5), out h) ? h.Step() : farm; }
         switch (id)
         {
             case "farm": return farm;
@@ -196,19 +203,26 @@ public class StoryManager : MonoBehaviour
         ready = true; setFor = s;
         holder = new GameObject("Story step"); holder.transform.SetParent(transform, false);
         Vector3 c = PlaceOf(s.place); int seed = Done * 7 + StepIndex;
-        Target = s.kind == "go" || s.kind == "drive" ? Build.OnGround(c) : FarmProps.Spot(c, Mathf.Max(4f, s.ring), Mathf.Max(60f, s.ring + 50f), 1.4f, seed * 67.5f);
+        OpenWorld.Home house = default; bool atHome = s.place.StartsWith("home:") && HomeMissions.Find(s.place.Substring(5), out house);
+        if (atHome) Target = s.kind == "talk" || s.kind == "give" || s.kind == "go" ? c : HomeMissions.SpotNear(house, Mathf.Max(3f, s.ring), 0);
+        else Target = s.kind == "go" || s.kind == "drive" || s.kind == "photo" || s.kind == "job" ? Build.OnGround(c) : FarmProps.Spot(c, Mathf.Max(4f, s.ring), Mathf.Max(60f, s.ring + 50f), 1.4f, seed * 67.5f);
         switch (s.kind)
         {
             case "talk": case "give": Person(s, seed); break;
             case "find":
-                for (int i = 0; i < Mathf.Max(1, s.count); i++) Thing(s, i == 0 ? Target : FarmProps.Spot(c, Mathf.Max(6f, s.ring) + i * 7f, 120f, 1.4f, seed * 67.5f + i * 135f));
+                for (int i = 0; i < Mathf.Max(1, s.count); i++) Thing(s, i == 0 ? Target : atHome ? HomeMissions.SpotNear(house, Mathf.Max(3f, s.ring), i) : FarmProps.Spot(c, Mathf.Max(6f, s.ring) + i * 7f, 120f, 1.4f, seed * 67.5f + i * 135f));
                 break;
             case "work": Thing(s, Target); break;
+            case "plant":
+                for (int i = 0; i < Mathf.Max(1, s.count); i++) Thing(s, i == 0 ? Target : HomeMissions.SpotNear(house, Mathf.Max(3f, s.ring), i));
+                if (s.who == "kid") Kid(Target);
+                break;
+            case "guard": Coop(); break;
             case "lead":
                 var a = Actor.Spawn(s.animal, s.animal == "chicken" ? 0.45f : s.animal == "cat" || s.animal == "dog" ? 0.7f : 1.5f, true, ActorMode.Stand, Target, holder.transform);
                 animal = a != null ? a.gameObject : new GameObject("Lost animal");
                 if (a == null) { animal.transform.SetParent(holder.transform, false); animal.transform.position = Target; Build.Part(PrimitiveType.Capsule, animal.transform, new Vector3(0f, 0.6f, 0f), new Vector3(0.6f, 0.6f, 1f), Build.Mat(new Color(0.8f, 0.7f, 0.55f), 0.2f)); }
-                CozyFx.MakeInteractable(animal, new Vector3(0f, 0.7f, 0f), new Vector3(1.8f, 1.6f, 1.8f), () => Loc.Display("[E] " + T(s.verbEn, s.verbAr)), CallAnimal).available = () => !called;
+                CozyFx.MakeInteractable(animal, new Vector3(0f, 0.7f, 0f), new Vector3(1.8f, 1.6f, 1.8f), () => Loc.Display("[E] " + Verb(s)), CallAnimal).available = () => !called;
                 Things.Add(animal);
                 break;
         }
@@ -224,6 +238,7 @@ public class StoryManager : MonoBehaviour
         if (a == null) { go.transform.SetParent(holder.transform, false); go.transform.position = Target; CozyFx.PrimitivePerson(go.transform, Appearance.ThobeColors[0]); }
         AppearancePanel.DressNpc(go, female, seed);
         Vector3 look = PlaceOf(s.place) - Target; look.y = 0f;
+        OpenWorld.Home h; if (s.place.StartsWith("home:") && HomeMissions.Find(s.place.Substring(5), out h)) { go.transform.position = h.Step(0.8f); look = h.Step(3f) - h.Step(0.8f); }
         if (look.sqrMagnitude > 0.1f) go.transform.rotation = Quaternion.LookRotation(look);
         CozyFx.DataLabel(go.transform, new Vector3(0f, 2.2f, 0f), () => Loc.Display(T(s.nameEn, s.nameAr)), 2f, new Color(1f, 0.82f, 0.45f));
         CozyFx.MakeInteractable(go, new Vector3(0f, 0.9f, 0f), new Vector3(1f, 1.9f, 1f), () => PersonPrompt(s), () => { if (s.kind == "give") Give(s); else Talk(s); });
@@ -247,7 +262,7 @@ public class StoryManager : MonoBehaviour
     {
         var go = FarmProps.Create(s.prop == "" ? "sack" : s.prop, pos, (pos.x * 37f) % 360f, holder.transform);
         if (go == null) return;
-        CozyFx.MakeInteractable(go, new Vector3(0f, 0.8f, 0f), new Vector3(2.4f, 1.8f, 2.4f), () => Loc.Display("[E] " + T(s.verbEn, s.verbAr) + (s.kind == "work" && s.count > 1 ? "  " + pressed + "/" + s.count : "")), () => Use(s, go));
+        CozyFx.MakeInteractable(go, new Vector3(0f, 0.8f, 0f), new Vector3(2.4f, 1.8f, 2.4f), () => Loc.Display("[E] " + Verb(s) + (s.kind == "work" && s.count > 1 ? "  " + pressed + "/" + s.count : "")), () => Use(s, go));
         go.GetComponent<BoxCollider>().isTrigger = true;
         Things.Add(go);
     }
@@ -257,7 +272,8 @@ public class StoryManager : MonoBehaviour
         if (Step != s || !Things.Contains(go)) return;
         pressed++;
         if (AudioManager.Instance != null) AudioManager.Instance.PlayHarvest();
-        if (s.kind == "find") { Things.Remove(go); go.SetActive(false); if (Things.Count > 0) { Target = Things[0].transform.position; Beacon(); } }
+        if (s.kind == "plant") HomeMissions.Planted(go.transform.position);
+        if (s.kind == "find" || s.kind == "plant") { Things.Remove(go); go.SetActive(false); if (Things.Count > 0) { Target = Things[0].transform.position; Beacon(); } }
         if (pressed >= Mathf.Max(1, s.count)) Next();
     }
 
@@ -265,6 +281,7 @@ public class StoryManager : MonoBehaviour
     {
         var eco = EconomyManager.Instance;
         if (Step != s || eco == null) return;
+        if (On == home) { if (eco.Stored(s.good) < s.amount - 0.01f) CozyFx.Alert(Loc.Display(Loc.Raw("You still need") + " " + GiveText(s))); else Next(); return; }   // the host takes the goods
         bool ok = s.good != "" ? eco.TakeGood(s.good, s.amount) : eco.Money >= s.money;
         if (!ok) { CozyFx.Alert(Loc.Display(Loc.Raw("You still need") + " " + GiveText(s))); return; }
         if (s.good == "" && s.money > 0) eco.Spend(s.money);
@@ -279,7 +296,8 @@ public class StoryManager : MonoBehaviour
         if (a != null) { a.speed = 5.5f; a.mode = ActorMode.FollowPlayer; }
         CozyFx.Hearts(animal.transform.position + Vector3.up * 1.6f);
         Things.Clear();
-        Target = Build.OnGround(AnimalPen.Instance != null ? PlaceOf("pen") : CozyFx.FarmStart);
+        string to = Step != null ? Step.to : "";
+        Target = !string.IsNullOrEmpty(to) ? PlaceOf(to) : Build.OnGround(AnimalPen.Instance != null ? PlaceOf("pen") : CozyFx.FarmStart);
         Beacon();
     }
     public bool AnimalFollows => called;
@@ -287,6 +305,7 @@ public class StoryManager : MonoBehaviour
     private void Next()
     {
         var m = Current; var t = On; if (m == null) return;
+        if (t == home) { int at = t.step; ClearStep(); timer = 0.6f; HomeMissions.Instance.Advance(m.id, at); return; }   // the host decides, SetHome brings the next step
         ClearStep();
         t.step++;
         SaveStep(t);
@@ -299,6 +318,7 @@ public class StoryManager : MonoBehaviour
         string msg = T(s.failEn, s.failAr);
         CozyFx.Alert(Loc.Display(msg != "" ? msg : Loc.Raw("Too late - try once more")));
         ClearStep();
+        if (On == home) { timer = 1f; HomeMissions.Instance.Back(home.m.id, home.step); return; }
         StepIndex = Mathf.Max(0, StepIndex - Mathf.Max(1, s.back));
         SaveStep(On);
         timer = 1f;
@@ -329,6 +349,68 @@ public class StoryManager : MonoBehaviour
         SaveData.SetString(K + t.key, id); SaveStep(t); SaveData.Save();
         return true;
     }
+
+    /// <summary>The neighbour's mission that is followed now (null = none) and its step. Nothing changes when it is the same.</summary>
+    public void SetHome(StoryMission m, int step)
+    {
+        if (home.m == m && home.step == step) return;
+        bool same = home.m == m, shown = On == home; if (shown || m != null) ClearStep();
+        home.m = m; home.step = step; timer = 0f;
+        // still at the door after the last step: he goes on talking
+        var s = Step; if (same && On == home && s != null && s.kind == "talk" && Flat(Here, PlaceOf(s.place)) < 6f && Vehicle.Current == null) { SetUp(s); Talk(s); }
+    }
+    public StoryMission HomeMission => home.m;
+
+    /// <summary>[E] on the door of the house where the open step waits: the same as talking to the one who stands there.</summary>
+    public bool UseDoor(string id)
+    {
+        var s = Step; if (On != home || s == null || s.place != "home:" + id || (s.kind != "talk" && s.kind != "give")) return false;
+        if (!ready || setFor != s) { ClearStep(); SetUp(s); }
+        if (s.kind == "give") Give(s); else Talk(s);
+        return true;
+    }
+
+    // ---- a night at the hen house: foxes come one by one and run when somebody stands in their way
+
+    private GameObject fox; private bool foxOff; private float foxWait;
+    private void Coop()
+    {
+        FarmProps.Create("coop", Target, 0f, holder.transform);
+        for (int i = 0; i < 3; i++) { var a = Actor.Spawn("chicken", 0.4f, false, ActorMode.Wander, Build.OnGround(Target + new Vector3(i - 1f, 0f, 1.4f)), holder.transform); if (a != null) { a.home = Target; a.radius = 2f; a.speed = 0.4f; } }
+        fox = null; foxWait = 4f;
+    }
+    public GameObject Fox => fox;
+    private void Guard(StoryStep s)
+    {
+        if (fox == null)
+        {
+            if (Flat(Here, Target) > 25f || (foxWait -= Time.deltaTime) > 0f) return;
+            Vector3 from = Target; for (int i = 0; i < 12; i++) { float a = (pressed * 137f + i * 30f) * Mathf.Deg2Rad; from = Target + new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * 22f; if (!Physics.Linecast(from + Vector3.up, Target + Vector3.up, ~0, QueryTriggerInteraction.Ignore)) break; }
+            var f = Actor.Spawn("fox", 0.8f, false, ActorMode.Remote, Build.OnGround(from), holder.transform);
+            fox = f != null ? f.gameObject : new GameObject("Fox"); if (f == null) { fox.transform.SetParent(holder.transform, false); fox.transform.position = Build.OnGround(from); Build.Part(PrimitiveType.Capsule, fox.transform, new Vector3(0f, 0.3f, 0f), new Vector3(0.3f, 0.3f, 0.6f), Build.Mat(new Color(0.8f, 0.45f, 0.2f), 0.2f)); }
+            foxOff = false; return;
+        }
+        Vector3 at = fox.transform.position, way = foxOff ? at - Target : Target - at; way.y = 0f; float left = way.magnitude;
+        if (!foxOff && Vehicle.Current == null && Flat(Here, at) < 4.5f)
+        {
+            foxOff = true; pressed++; CozyFx.Alert(Loc.Display(string.Format(Loc.Raw("The fox runs: {0} of {1}"), pressed, s.count)));
+            if (pressed >= s.count) { Next(); return; }
+        }
+        else if (!foxOff && left < 1.6f) { foxOff = true; CozyFx.Alert(Loc.T("The fox got an egg - stay closer to the hens")); }
+        if (foxOff && left > 26f) { Destroy(fox); fox = null; foxWait = 3f; return; }
+        way /= Mathf.Max(0.01f, left); fox.transform.position = Build.OnGround(at + way * ((foxOff ? 7f : 2.4f) * Time.deltaTime)); fox.transform.rotation = Quaternion.LookRotation(way);
+    }
+
+    private void Kid(Vector3 at)
+    {
+        var a = Actor.Spawn("Characters/character-male-a", 1.15f, true, ActorMode.Stand, Build.OnGround(at + new Vector3(0.9f, 0f, 0.4f)), holder.transform); if (a == null) return;
+        if (a.Person != null) a.Person.Wear(PersonLook.Regional(NpcWardrobe.EgyptianRegion, false, 3, "child")); else NpcWardrobe.DressRegional(a.gameObject, false, 3);
+        a.transform.rotation = Quaternion.LookRotation(new Vector3(-0.9f, 0f, -0.4f));
+    }
+
+    private static bool Mounted(StoryStep s) => string.IsNullOrEmpty(s.mount) || (s.mount == "any" && (Vehicle.Current != null || AnimalRide.Riding)) || (s.mount == "animal" && AnimalRide.Riding) || (s.mount == "horse" && AnimalRide.Riding && AnimalRide.Code == "h");
+    private static string Verb(StoryStep s) => s.verb != null ? s.verb() : T(s.verbEn, s.verbAr);
+    private static string LineOf(StoryStep s) => s.line != null ? s.line() : T(s.textEn, s.textAr);
 
     /// <summary>The time of a quick job is over: nothing is lost, the story goes on where it was.</summary>
     public void DropSide() { if (quick.m != null) End(quick, false); }
@@ -405,7 +487,7 @@ public class StoryManager : MonoBehaviour
     }
     public bool Talking => talking;
     /// <summary>One line about the open story step ("Abu Saleh is waiting by the house"), or null.</summary>
-    public string WhoWaits() { var s = Step; return s != null ? T(s.textEn, s.textAr) : null; }
+    public string WhoWaits() { var s = Step; return s != null ? LineOf(s) : null; }
     public static int Choice(string mission) => SaveData.GetInt(K + "pick." + mission, 0);
 
     private void TalkInput()
@@ -521,23 +603,24 @@ public class StoryManager : MonoBehaviour
     {
         if (Glints.Count > 0 && Time.time >= glintEnd) { foreach (var g in Glints) if (g != null) Destroy(g); Glints.Clear(); }
         if (talking) { TalkInput(); return; }
+        if (ready && setFor != null && setFor.kind == "guard" && Step == setFor && Dark) Guard(setFor);
         if (TimeLeft > 0f && ready) { TimeLeft -= Time.deltaTime; if (TimeLeft <= 0f) { Fail(Step); return; } }
         timer -= Time.deltaTime;
         if (timer > 0f) return;
         timer = 0.25f;
-        if (File == null || !Enabled || (OpenWorld.Instance != null && !OpenWorld.Instance.IsBuilt)) { hud = null; return; }
-        ShowGifts();
+        if (File == null || (!Enabled && home.m == null) || (OpenWorld.Instance != null && !OpenWorld.Instance.IsBuilt)) { hud = null; return; }
+        if (Enabled) ShowGifts();
         var s = Step;
         if (s == null) { hud = null; if (ready) ClearStep(); return; }
         ChapterCard();
         if (s.when == "night" && !Dark && ready && !called) ClearStep();   // the sun came up: it waits for the next evening
-        if (s.when == "night" && !Dark && !ready) { shownVoice = Loc.Voice; hud = Loc.Display(T(s.textEn, s.textAr) + "  (" + Loc.Raw("after 18:00") + ")"); return; }
+        if (s.when == "night" && !Dark && !ready) { shownVoice = Loc.Voice; hud = Loc.Display(LineOf(s) + "  (" + Loc.Raw("after 18:00") + ")"); return; }
         if (ready && setFor != s) ClearStep();   // another job came first
         if (!ready) SetUp(s);
         float d = Flat(Here, Target);
         if (s.kind == "go" || s.kind == "drive")
         {
-            if (d < 14f && (s.kind == "go" || Vehicle.Current != null)) { Next(); return; }
+            if (d < 14f && (s.kind == "go" ? Mounted(s) : Vehicle.Current != null)) { Next(); return; }
         }
         else if (s.kind == "lead" && called)
         {
@@ -553,7 +636,7 @@ public class StoryManager : MonoBehaviour
         int m = Mathf.RoundToInt(d / 5f) * 5, t = TimeLeft > 0f ? Mathf.CeilToInt(TimeLeft) : -1;
         if (hud != null && m == shownM && t == shownT && s == shownStep && called == shownCalled && shownVoice == Loc.Voice) return;
         shownM = m; shownT = t; shownStep = s; shownCalled = called; shownVoice = Loc.Voice;
-        string text = called ? Loc.Raw("Lead it home to the pen") : T(s.textEn, s.textAr);
+        string text = !called ? LineOf(s) : string.IsNullOrEmpty(s.to) ? Loc.Raw("Lead it home to the pen") : string.Format(Loc.Raw("Lead it back to {0}"), HomeMissions.NameOf(s.to.Substring(5)));
         hud = Loc.Display(text + "  " + m + " " + Loc.Raw("m") + (t >= 0 ? "  " + t / 60 + ":" + (t % 60).ToString("00") : ""));
     }
 

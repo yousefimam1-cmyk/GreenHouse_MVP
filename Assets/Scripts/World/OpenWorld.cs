@@ -114,7 +114,7 @@ public partial class OpenWorld : MonoBehaviour
         if (root != null) Destroy(root.gameObject);
         root = null;
         foreach (var o in owned) if (o != null) Destroy(o);
-        owned.Clear(); Tiles.Clear(); tileRects.Clear(); culled.Clear(); Places.Clear(); EdgeWalls.Clear(); TreeBases.Clear(); Town = null; Actions.Clear(); LampSpots.Clear(); PlaceTriangles.Clear(); Models = 0;
+        owned.Clear(); Tiles.Clear(); tileRects.Clear(); culled.Clear(); Places.Clear(); Homes.Clear(); EdgeWalls.Clear(); TreeBases.Clear(); Town = null; Actions.Clear(); LampSpots.Clear(); PlaceTriangles.Clear(); Models = 0;
         Horizon = null; HorizonReach = 0f;
         GroundSnap.Invalidate();
         Layout = null;
@@ -414,7 +414,7 @@ public partial class OpenWorld : MonoBehaviour
             var local = new WorldPoi { kind = p.kind, pos = Vector3.zero, yaw = 0f, radius = p.radius, sellPoint = p.sellPoint, color = p.color };
             if (p.parcel != null) local.parcel = new LandParcel { rows = p.parcel.rows, cols = p.parcel.cols, plotSize = p.parcel.plotSize, gap = p.parcel.gap, center = Vector3.zero, rot = Quaternion.identity };
             local.mapPos = p.pos; local.mapYaw = p.yaw; local.mapCentre = Layout.Center;
-            local.doors = new List<Vector3>(); Transform gt = go.transform;
+            local.doors = new List<Vector3>(); local.homes = new List<Vector3>(); Transform gt = go.transform;
             local.mapGround = q => GroundY(gt.TransformPoint(q)) - gt.position.y;
             List<Vector3> lamps = null; var models = new List<PlaceModel>();
             SponsorWorld.Begin();
@@ -447,6 +447,8 @@ public partial class OpenWorld : MonoBehaviour
             BuildActions(go.transform, p);
             if (icon != null) icon.showOnMinimap = true;
             Life(go.transform, p, local.doors, cols);
+            if (p.kind == PoiKind.Town && Town != null && Town.plan != null) foreach (var l in Town.plan.lots) if (l.use == WorldTown.Use.House) { Vector3 dp = l.P(l.doorX, 0f, l.d * 0.5f); local.homes.Add(new Vector3(dp.x, l.yaw, dp.z)); }
+            AddHomes(go.transform, p.id, local.homes);
         }
         // land parcels: signs and plots
         if (WorldLand.Instance != null) WorldLand.Instance.Apply(this);

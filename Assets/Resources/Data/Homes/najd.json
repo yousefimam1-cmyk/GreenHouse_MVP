@@ -1,0 +1,954 @@
+{
+ "region": "najd",
+ "gifts": [
+  "seeds:wheat:3",
+  "good:eggs:12",
+  "feed:20",
+  "good:dates:5",
+  "seeds:potato:3",
+  "good:milk:6"
+ ],
+ "homes": [
+  {
+   "id": "n_abufahd.0",
+   "who": "a",
+   "nameEn": "Abu Fahd",
+   "nameAr": "أبو فهد",
+   "job": {
+    "kind": "race",
+    "place": "silo",
+    "titleEn": "The old bet",
+    "titleAr": "الرهان القديم",
+    "askEn": "They say your horse is slow. I said it is asleep. Prove me right: to the silo and back",
+    "askAr": "يقولون حصانك بطيء، قلت لهم لا، نايم بس، بيّض وجهي: للصوامع وترجع",
+    "doneEn": "Ha! He woke up! Now they owe me coffee for a month",
+    "doneAr": "ها! صحى الحصان! الحين عليهم قهوتي شهر كامل"
+   }
+  },
+  {
+   "id": "town.0",
+   "who": "b",
+   "nameEn": "Umm Abdulaziz",
+   "nameAr": "أم عبدالعزيز",
+   "job": {
+    "kind": "bring",
+    "good": "crops",
+    "amount": 15.0,
+    "titleEn": "Salad for thirty",
+    "titleAr": "سلطة لثلاثين",
+    "askEn": "My sister said a small lunch. Small means thirty. Fifteen kilos of vegetables",
+    "askAr": "أختي قالت غدا خفيف، والخفيف عندها ثلاثين نفر، أبي 15 كيلو خضار",
+    "doneEn": "Enough for thirty, and for the ones who only came to taste",
+    "doneAr": "يكفي ثلاثين واللي جا يذوق بس"
+   }
+  },
+  {
+   "id": "town.1",
+   "who": "a",
+   "nameEn": "Abu Yousef the teacher",
+   "nameAr": "أبو يوسف المعلم",
+   "job": {
+    "kind": "teach",
+    "count": 4,
+    "titleEn": "The school garden",
+    "titleAr": "حديقة المدرسة",
+    "askEn": "My pupil drew a tree with a plug. We need a real lesson",
+    "askAr": "طالبي رسم شجرة لها فيش كهرباء، نبي درس حقيقي",
+    "doneEn": "He got full marks and dirt up to his ears",
+    "doneAr": "أخذ الدرجة كاملة والطين لأذنه"
+   }
+  },
+  {
+   "id": "old_village.0",
+   "who": "b",
+   "nameEn": "Umm Saud",
+   "nameAr": "أم سعود",
+   "job": {
+    "kind": "bring",
+    "good": "eggs",
+    "amount": 12.0,
+    "titleEn": "Eggs for the kleija",
+    "titleAr": "بيض الكليجا",
+    "askEn": "I bake kleija for the whole lane and the eggs are finished. Twelve, please",
+    "askAr": "أخبز كليجا للحارة كلها والبيض خلص، أبي 12 بيضة",
+    "doneEn": "Take one while it is hot. Take two. Fine, take the tray",
+    "doneAr": "ذق وحدة وهي حارة، ذق ثنتين، خلاص خذ الصينية"
+   }
+  },
+  {
+   "id": "n_alharbi.0",
+   "who": "a",
+   "nameEn": "Abu Rakan Al-Harbi",
+   "nameAr": "أبو راكان الحربي",
+   "job": {
+    "kind": "animal",
+    "animal": "camel",
+    "place": "oasis",
+    "ring": 60.0,
+    "titleEn": "Wadha walked off",
+    "titleAr": "وضحى راحت تتمشى",
+    "askEn": "My camel Wadha is offended and left. She likes the spring, look there",
+    "askAr": "ناقتي وضحى زعلت ومشت، تحب العين، دوّرها هناك",
+    "doneEn": "Wadha! I said your sister is pretty, not prettier!",
+    "doneAr": "وضحى! قلت أختك حلوة، ما قلت أحلى منك!"
+   }
+  },
+  {
+   "id": "oasis.0",
+   "who": "c",
+   "nameEn": "Abu Khalaf",
+   "nameAr": "أبو خلف",
+   "job": {
+    "kind": "plant",
+    "count": 4,
+    "titleEn": "New palms",
+    "titleAr": "فسايل جديدة",
+    "askEn": "My grandchildren will want shade. Plant four with me",
+    "askAr": "أحفادي بيبون ظل، اغرس معي 4 فسايل",
+    "doneEn": "In ten years we drink coffee under them. Do not be late",
+    "doneAr": "بعد عشر سنين نتقهوى تحتها، لا تتأخر"
+   }
+  },
+  {
+   "id": "n_alotaibi.0",
+   "who": "c",
+   "nameEn": "Abu Mutlaq Al-Otaibi",
+   "nameAr": "أبو مطلق العتيبي",
+   "job": {
+    "kind": "job",
+    "tool": "Plough",
+    "titleEn": "Plough before the rain",
+    "titleAr": "الحرث قبل المطر",
+    "askEn": "The clouds are coming and my tractor is on strike. Plough the field for me",
+    "askAr": "السحاب جاي وحراثتي مضربة عن الشغل، احرث لي الحقل",
+    "doneEn": "Straight lines! My cousin drives like he is writing a letter",
+    "doneAr": "خطوط مستقيمة! ولد عمي يحرث كأنه يكتب رسالة"
+   }
+  },
+  {
+   "id": "wadi_dam.0",
+   "who": "c",
+   "nameEn": "Abu Salem the guard",
+   "nameAr": "أبو سالم الحارس",
+   "job": {
+    "kind": "bring",
+    "good": "laban",
+    "amount": 6.0,
+    "titleEn": "Laban for the guard",
+    "titleAr": "لبن للحارس",
+    "askEn": "Nobody visits a dam. Six litres of laban and I tell you all my stories",
+    "askAr": "محد يزور السد، جب 6 لتر لبن وأعلمك بكل سوالفي",
+    "doneEn": "Good laban! So, it was the year of the big flood, sit down",
+    "doneAr": "لبن زين! المهم، كانت سنة السيل الكبير، اجلس"
+   }
+  },
+  {
+   "id": "town.2",
+   "who": "c",
+   "nameEn": "Abu Meshal",
+   "nameAr": "أبو مشعل",
+   "job": {
+    "kind": "fetch",
+    "place": "date_factory",
+    "prop": "crates",
+    "count": 3,
+    "by": "any",
+    "titleEn": "Dates for the airport",
+    "titleAr": "تمر المطار",
+    "askEn": "My brother flies tomorrow and wants three crates of dates. For one week",
+    "askAr": "أخوي مسافر بكرة ويبي 3 كراتين تمر، لأسبوع واحد",
+    "doneEn": "He left his clothes and took the dates. Wise man",
+    "doneAr": "ترك ملابسه وأخذ التمر، رجال فاهم"
+   }
+  },
+  {
+   "id": "town.3",
+   "who": "d",
+   "nameEn": "Umm Lama",
+   "nameAr": "أم لمى",
+   "job": {
+    "kind": "find",
+    "place": "old_village",
+    "prop": "cloth",
+    "count": 3,
+    "ring": 15.0,
+    "titleEn": "The travelling laundry",
+    "titleAr": "الغسيل المسافر",
+    "askEn": "The wind took my washing to the old village. The embroidered ones too",
+    "askAr": "الهوا أخذ غسيلي للقرية القديمة، حتى المطرزات",
+    "doneEn": "All here! And one shirt that is not ours. Keep it",
+    "doneAr": "كلها موجودة! وثوب ما هو لنا، خله لك"
+   }
+  },
+  {
+   "id": "old_village.1",
+   "who": "c",
+   "nameEn": "Abu Nayef",
+   "nameAr": "أبو نايف",
+   "job": {
+    "kind": "fix",
+    "prop": "fence",
+    "count": 4,
+    "titleEn": "The goat door",
+    "titleAr": "باب الماعز",
+    "askEn": "My fence has a hole shaped exactly like my goat. Close it",
+    "askAr": "في شبكي فتحة على مقاس عنزي بالضبط، سكّرها",
+    "doneEn": "Now she stares at the fence. She is planning something",
+    "doneAr": "الحين تناظر الشبك، أكيد تخطط لشي"
+   }
+  },
+  {
+   "id": "oasis.1",
+   "who": "b",
+   "nameEn": "Umm Rayan",
+   "nameAr": "أم ريان",
+   "job": {
+    "kind": "animal",
+    "animal": "goat",
+    "place": "red_dunes",
+    "ring": 50.0,
+    "titleEn": "Goat with a plan",
+    "titleAr": "عنز لها خطة",
+    "askEn": "My goat went to see the red sand. Alone. With my scarf",
+    "askAr": "عنزي راحت تشوف الرمل الأحمر، لحالها، وبشيلتي",
+    "doneEn": "She is back! The scarf, she says, was delicious",
+    "doneAr": "رجعت! والشيلة تقول كانت لذيذة"
+   }
+  },
+  {
+   "id": "town.4",
+   "who": "a",
+   "nameEn": "Abu Rayed",
+   "nameAr": "أبو رائد",
+   "job": {
+    "kind": "fix",
+    "prop": "oven",
+    "count": 4,
+    "titleEn": "Friday oven",
+    "titleAr": "تنور الجمعة",
+    "askEn": "The clay oven cracked and lunch is for twenty. Save me",
+    "askAr": "التنور انشق والغدا لعشرين نفر، فكني",
+    "doneEn": "Hot bread! You may now ask me for anything except the oven",
+    "doneAr": "خبز حار! اطلب اللي تبي إلا التنور"
+   }
+  },
+  {
+   "id": "town.5",
+   "who": "c",
+   "nameEn": "Abu Talal",
+   "nameAr": "أبو طلال",
+   "job": {
+    "kind": "animal",
+    "animal": "dog",
+    "place": "fuel",
+    "ring": 25.0,
+    "titleEn": "Barq is lost",
+    "titleAr": "برق ضايع",
+    "askEn": "My dog Barq guards the fuel station now. Nobody asked him",
+    "askAr": "كلبي برق صار يحرس المحطة، محد طلب منه",
+    "doneEn": "Barq, you have a job at home! With food!",
+    "doneAr": "برق، عندك وظيفة بالبيت! ومعها أكل!"
+   }
+  },
+  {
+   "id": "old_village.2",
+   "who": "a",
+   "nameEn": "Abu Hazza",
+   "nameAr": "أبو هزاع",
+   "job": {
+    "kind": "fetch",
+    "place": "quarry",
+    "prop": "rocks",
+    "count": 3,
+    "by": "any",
+    "titleEn": "A step for the door",
+    "titleAr": "درجة للباب",
+    "askEn": "I want one good stone step. Bring me three from the quarry, I am picky",
+    "askAr": "أبي درجة حجر زينة للباب، جب 3 من المحجر، أنا ما يعجبني شي",
+    "doneEn": "The first one is perfect. The other two are for my chair and my tea",
+    "doneAr": "الأولى ممتازة، والباقي واحد كرسي وواحد للشاهي"
+   }
+  },
+  {
+   "id": "oasis.2",
+   "who": "a",
+   "nameEn": "Abu Fares",
+   "nameAr": "أبو فارس",
+   "job": {
+    "kind": "fix",
+    "prop": "pipe",
+    "count": 4,
+    "place": "town",
+    "ring": 12.0,
+    "titleEn": "The tired pump",
+    "titleAr": "المضخة التعبانة",
+    "askEn": "The pump sings instead of pumping. Fetch the parts in town and fix it",
+    "askAr": "المضخة تغني بدل ما تضخ، جب القطع من البلدة وصلّحها",
+    "doneEn": "It pumps! I almost miss the song",
+    "doneAr": "ضخت! والله اشتقت للأغنية"
+   }
+  },
+  {
+   "id": "town.6",
+   "who": "b",
+   "nameEn": "Umm Waleed",
+   "nameAr": "أم وليد",
+   "job": {
+    "kind": "bring",
+    "good": "tomato",
+    "amount": 12.0,
+    "titleEn": "Sauce season",
+    "titleAr": "موسم الصلصة",
+    "askEn": "I make sauce once a year and then the house smells for two. Twelve kilos of tomatoes",
+    "askAr": "أسوي الصلصة مرة بالسنة والبيت يشم ريحتها سنتين، أبي 12 كيلو طماط",
+    "doneEn": "A jar for you. Label it before your wife finds it",
+    "doneAr": "هذي علبة لك، اكتب اسمك عليها قبل يلقونها"
+   }
+  },
+  {
+   "id": "town.7",
+   "who": "a",
+   "nameEn": "Abu Hatem",
+   "nameAr": "أبو حاتم",
+   "job": {
+    "kind": "photo",
+    "place": "oasis",
+    "ring": 90.0,
+    "titleEn": "A picture for the clinic",
+    "titleAr": "صورة للعيادة",
+    "askEn": "My waiting room is grey. A photo of the spring will calm the patients",
+    "askAr": "غرفة الانتظار عندي تجيب الكآبة، صورة للعين تريّح المرضى",
+    "doneEn": "They calm down so well that they do not leave",
+    "doneAr": "ارتاحوا لدرجة محد يبي يطلع"
+   }
+  },
+  {
+   "id": "old_village.3",
+   "who": "d",
+   "nameEn": "Umm Dhari",
+   "nameAr": "أم ضاري",
+   "job": {
+    "kind": "round",
+    "with": [
+     "old_village.0",
+     "old_village.5"
+    ],
+    "titleEn": "You are all invited",
+    "titleAr": "الكل معزوم",
+    "askEn": "My son marries on Thursday! Knock at two doors and invite them, my knees say no",
+    "askAr": "ولدي عرسه الخميس! دق بابين واعزمهم، ركبي تقول ما نقدر",
+    "doneEn": "They come? With their children? All of them? More rice then",
+    "doneAr": "بيجون؟ مع عيالهم؟ كلهم؟ أجل نزيد الرز"
+   }
+  },
+  {
+   "id": "town.8",
+   "who": "c",
+   "nameEn": "Abu Saif",
+   "nameAr": "أبو سيف",
+   "job": {
+    "kind": "fetch",
+    "place": "fodder",
+    "prop": "sack",
+    "count": 4,
+    "by": "any",
+    "titleEn": "The hungry balcony",
+    "titleAr": "البلكونة الجوعانة",
+    "askEn": "I keep six sheep in town, do not tell the neighbours. Four sacks of feed",
+    "askAr": "عندي 6 خرفان بالبلدة، لا تعلم الجيران، جب 4 أكياس علف",
+    "doneEn": "They heard you coming and started singing. Now everyone knows",
+    "doneAr": "سمعوك جاي وقاموا يغنون، الحين الكل درى"
+   }
+  },
+  {
+   "id": "town.9",
+   "who": "d",
+   "nameEn": "Umm Joud",
+   "nameAr": "أم جود",
+   "job": {
+    "kind": "round",
+    "with": [
+     "town.6",
+     "town.12",
+     "town.17"
+    ],
+    "titleEn": "The lost pots",
+    "titleAr": "القدور الضايعة",
+    "askEn": "I lent pots to three neighbours in Ramadan. Ask at their doors, sweetly",
+    "askAr": "سلفت القدور 3 جارات من رمضان، دق أبوابهم واسأل بلطف",
+    "doneEn": "All my pots! One came back with rice in it, bless her",
+    "doneAr": "كل قدوري رجعت! وواحد رجع وفيه رز، كثر خيرها"
+   }
+  },
+  {
+   "id": "old_village.4",
+   "who": "a",
+   "nameEn": "Abu Bandar",
+   "nameAr": "أبو بندر",
+   "job": {
+    "kind": "photo",
+    "place": "marqab",
+    "ring": 70.0,
+    "titleEn": "Proof of the view",
+    "titleAr": "إثبات المنظر",
+    "askEn": "My friend in Jeddah says we have no view. Take a photo from the watchtower",
+    "askAr": "صاحبي بجدة يقول ما عندكم مناظر، صوّر لي من المرقب",
+    "doneEn": "I sent it. He answered with the sea. Now it is war",
+    "doneAr": "رسلتها له، رد علي بصورة البحر، الحين صارت حرب"
+   }
+  },
+  {
+   "id": "town.10",
+   "who": "a",
+   "nameEn": "Abu Nawaf",
+   "nameAr": "أبو نواف",
+   "job": {
+    "kind": "job",
+    "tool": "Harvester",
+    "titleEn": "My uncle's wheat",
+    "titleAr": "قمح عمي",
+    "askEn": "My uncle's wheat is ready and he has gone to a wedding. In Dubai. Harvest it",
+    "askAr": "قمح عمي استوى وهو راح عرس، بدبي، احصده عنه",
+    "doneEn": "He says thank you, and the groom says hello",
+    "doneAr": "يقول لك مشكور، والعريس يسلم عليك"
+   }
+  },
+  {
+   "id": "town.11",
+   "who": "b",
+   "nameEn": "Umm Badr",
+   "nameAr": "أم بدر",
+   "job": {
+    "kind": "guard",
+    "count": 2,
+    "titleEn": "Two hens and a fox",
+    "titleAr": "دجاجتين وثعلب",
+    "askEn": "I have two hens in town and the fox has a map. One night, please",
+    "askAr": "عندي دجاجتين بالبلدة والثعلب معه خريطة، ليلة وحدة بس",
+    "doneEn": "Both are here! They laid one egg together from joy",
+    "doneAr": "ثنتينهم موجودين! وباضوا بيضة وحدة من الفرحة"
+   }
+  },
+  {
+   "id": "old_village.5",
+   "who": "b",
+   "nameEn": "Umm Majed",
+   "nameAr": "أم ماجد",
+   "job": {
+    "kind": "guard",
+    "count": 3,
+    "titleEn": "Fox at the hens",
+    "titleAr": "الثعلب والدجاج",
+    "askEn": "A fox visits my hens every night like a relative. Keep watch tonight",
+    "askAr": "ثعلب يزور دجاجي كل ليلة كأنه من الجماعة، احرسهم الليلة",
+    "doneEn": "They slept well. Now they even complain about my singing",
+    "doneAr": "ناموا زين، والحين صاروا يتشكون من غناي"
+   }
+  },
+  {
+   "id": "town.12",
+   "who": "d",
+   "nameEn": "Umm Sultan",
+   "nameAr": "أم سلطان",
+   "job": {
+    "kind": "bring",
+    "good": "milk",
+    "amount": 10.0,
+    "titleEn": "Rice pudding day",
+    "titleAr": "يوم المهلبية",
+    "askEn": "I promised pudding to the whole building. Ten litres of milk",
+    "askAr": "وعدت العمارة كلها مهلبية، أبي 10 لتر حليب",
+    "doneEn": "Take a bowl. Then return the bowl. I count them",
+    "doneAr": "خذ صحن، ورجّع الصحن، تراني أعدّهم"
+   }
+  },
+  {
+   "id": "town.13",
+   "who": "a",
+   "nameEn": "Abu Faisal",
+   "nameAr": "أبو فيصل",
+   "job": {
+    "kind": "find",
+    "place": "red_dunes",
+    "prop": "crates",
+    "count": 2,
+    "ring": 25.0,
+    "titleEn": "Camping regrets",
+    "titleAr": "ندم المخيم",
+    "askEn": "We left the camp in a hurry, a lizard looked at us. Two boxes are still there",
+    "askAr": "شلنا المخيم بسرعة، ضب ناظرنا، وباقي صندوقين هناك",
+    "doneEn": "And the lizard? He waved? I knew it",
+    "doneAr": "والضب؟ سلّم عليك؟ كنت داري"
+   }
+  },
+  {
+   "id": "old_village.6",
+   "who": "c",
+   "nameEn": "Abu Turki",
+   "nameAr": "أبو تركي",
+   "job": {
+    "kind": "teach",
+    "count": 3,
+    "titleEn": "A palm for Turki",
+    "titleAr": "نخلة لتركي",
+    "askEn": "Turki thinks dates grow in boxes. Show him how to plant",
+    "askAr": "تركي يحسب التمر يطلع من الكرتون، علّمه الغرس",
+    "doneEn": "He waters it every hour and calls it Khaled",
+    "doneAr": "يسقيها كل ساعة وسماها خالد"
+   }
+  },
+  {
+   "id": "town.14",
+   "who": "c",
+   "nameEn": "Abu Osama",
+   "nameAr": "أبو أسامة",
+   "job": {
+    "kind": "fix",
+    "prop": "swing",
+    "count": 3,
+    "titleEn": "The broken swing",
+    "titleAr": "المرجيحة المكسورة",
+    "askEn": "I tried my daughter's swing. We do not talk about it. Repair it",
+    "askAr": "جربت مرجيحة بنتي، ما نبي نفتح الموضوع، صلّحها",
+    "doneEn": "She made a sign: grown-ups not allowed. Fair",
+    "doneAr": "علقت لوحة: ممنوع الكبار، معها حق"
+   }
+  },
+  {
+   "id": "old_village.7",
+   "who": "a",
+   "nameEn": "Abu Jarrah",
+   "nameAr": "أبو جراح",
+   "job": {
+    "kind": "find",
+    "place": "oasis",
+    "prop": "cloth",
+    "count": 3,
+    "ring": 20.0,
+    "titleEn": "The picnic we forgot",
+    "titleAr": "كشتة ناقصة",
+    "askEn": "We packed for the picnic and left half of it at the spring. Bring it back",
+    "askAr": "كشتنا عند العين ونسينا نص العزبة، رجّعها لنا",
+    "doneEn": "You found the good carpet! My wife may talk to me again",
+    "doneAr": "لقيت الزولية الزينة! يمكن أم جراح تكلمني اليوم"
+   }
+  },
+  {
+   "id": "town.15",
+   "who": "b",
+   "nameEn": "Umm Rakan",
+   "nameAr": "أم راكان",
+   "job": {
+    "kind": "fetch",
+    "place": "silo",
+    "prop": "sack",
+    "count": 3,
+    "by": "any",
+    "titleEn": "Flour for the wedding",
+    "titleAr": "طحين العرس",
+    "askEn": "Three sacks of flour from the silo for the wedding bread, before my sisters arrive",
+    "askAr": "3 أكياس طحين من الصوامع لخبز العرس، قبل توصل خواتي",
+    "doneEn": "My sisters will find nothing to criticise. They will try",
+    "doneAr": "خواتي ما بيلقون عيب، بس بيحاولون"
+   }
+  },
+  {
+   "id": "old_village.8",
+   "who": "d",
+   "nameEn": "Umm Nasser",
+   "nameAr": "أم ناصر",
+   "job": {
+    "kind": "bring",
+    "good": "dates",
+    "amount": 10.0,
+    "titleEn": "Dates for the guests",
+    "titleAr": "تمر للضيوف",
+    "askEn": "Guests from Hail tonight and my date bowl is empty. Ten kilos, quickly",
+    "askAr": "ضيوف من حايل الليلة وصحن التمر فاضي، أبي 10 كيلو بسرعة",
+    "doneEn": "They ate and praised. Then they asked for more, that is Hail",
+    "doneAr": "أكلوا ومدحوا وطلبوا زيادة، هذولا أهل حايل"
+   }
+  },
+  {
+   "id": "town.16",
+   "who": "a",
+   "nameEn": "Abu Ziyad",
+   "nameAr": "أبو زياد",
+   "job": {
+    "kind": "animal",
+    "animal": "sheep",
+    "place": "n_alharbi",
+    "ring": 60.0,
+    "titleEn": "The wedding sheep escaped",
+    "titleAr": "خروف العرس شرد",
+    "askEn": "Somebody told the sheep about the dinner. He is near Al-Harbi's farm",
+    "askAr": "أحد علّم الخروف بالعشا، تلقاه يم مزرعة الحربي",
+    "doneEn": "He looks at me. I look at him. Fine, he stays as a pet",
+    "doneAr": "يناظرني وأناظره، خلاص صار من أهل البيت"
+   }
+  },
+  {
+   "id": "old_village.9",
+   "who": "a",
+   "nameEn": "Abu Obaid",
+   "nameAr": "أبو عبيد",
+   "job": {
+    "kind": "fetch",
+    "place": "well",
+    "prop": "jars",
+    "count": 4,
+    "by": "any",
+    "titleEn": "Water in the drought",
+    "titleAr": "ماء وقت الجفاف",
+    "askEn": "Our well coughs dust. Four jars from yours, and I owe you",
+    "askAr": "بيرنا يكح غبار، عبّ لنا 4 جرار من بيرك وجميلك على راسي",
+    "doneEn": "Sweet water! The goats drank first, they have no manners",
+    "doneAr": "ماء حالي! الماعز شربت قبلنا، ما عندها ذوق"
+   }
+  },
+  {
+   "id": "town.17",
+   "who": "d",
+   "nameEn": "Umm Danah",
+   "nameAr": "أم دانة",
+   "job": {
+    "kind": "plant",
+    "count": 3,
+    "titleEn": "Shade for the cat",
+    "titleAr": "ظل للقطوة",
+    "askEn": "Our cat sits in the sun and blames me. Plant three palms",
+    "askAr": "قطوتنا تجلس بالشمس وتلومني، اغرس لنا 3 نخلات",
+    "doneEn": "She moved to the shade and still blames me",
+    "doneAr": "انتقلت للظل وللحين تلومني"
+   }
+  },
+  {
+   "id": "old_village.10",
+   "who": "c",
+   "nameEn": "Abu Sattam",
+   "nameAr": "أبو سطام",
+   "job": {
+    "kind": "fix",
+    "prop": "lantern",
+    "count": 3,
+    "titleEn": "Light in the lane",
+    "titleAr": "نور الحارة",
+    "askEn": "The lamp in our lane is dead. Yesterday I greeted a donkey, politely",
+    "askAr": "فانوس الحارة طافي، أمس سلمت على حمار وبكل ذوق",
+    "doneEn": "Light! Now I see who really greets me",
+    "doneAr": "نور! الحين أشوف من اللي يرد السلام"
+   }
+  },
+  {
+   "id": "town.18",
+   "who": "c",
+   "nameEn": "Abu Anas",
+   "nameAr": "أبو أنس",
+   "job": {
+    "kind": "bring",
+    "good": "wheat",
+    "amount": 40.0,
+    "titleEn": "Jareesh for the street",
+    "titleAr": "جريش للشارع",
+    "askEn": "My jareesh is famous on this street and only on this street. Forty kilos of wheat",
+    "askAr": "جريشي مشهور بهالشارع وبس، أبي 40 كيلو قمح",
+    "doneEn": "One more street knows it now. My plan is working",
+    "doneAr": "الحين صار شارعين يعرفونه، الخطة ماشية"
+   }
+  },
+  {
+   "id": "old_village.11",
+   "who": "a",
+   "nameEn": "Abu Mishari",
+   "nameAr": "أبو مشاري",
+   "job": {
+    "kind": "fetch",
+    "place": "oasis",
+    "prop": "jars",
+    "count": 3,
+    "by": "animal",
+    "titleEn": "The majlis coffee",
+    "titleAr": "قهوة المجلس",
+    "askEn": "Coffee in the majlis must be made with spring water. By animal, a car spoils the taste",
+    "askAr": "قهوة المجلس ما تضبط إلا بماء العين، وعلى الدابة، السيارة تخرب الطعم",
+    "doneEn": "Smell that! Sit, the first cup is yours and the second too",
+    "doneAr": "شم الريحة! اجلس، الفنجال الأول لك والثاني بعد"
+   }
+  },
+  {
+   "id": "town.19",
+   "who": "a",
+   "nameEn": "Abu Hamad",
+   "nameAr": "أبو حمد",
+   "job": {
+    "kind": "photo",
+    "place": "wadi_dam",
+    "ring": 80.0,
+    "titleEn": "Grandfather's dam",
+    "titleAr": "سد الجد",
+    "askEn": "My grandfather carried stones for that dam. Photograph it for our wall",
+    "askAr": "جدي شال حجر لهذاك السد، صوّره لنا نعلّقه بالمجلس",
+    "doneEn": "Look, that stone there is his. We decided that",
+    "doneAr": "شف، الحجر اللي هناك حقه، اتفقنا على كذا"
+   }
+  },
+  {
+   "id": "town.20",
+   "who": "b",
+   "nameEn": "Umm Shahad",
+   "nameAr": "أم شهد",
+   "job": {
+    "kind": "bring",
+    "good": "eggs",
+    "amount": 24.0,
+    "titleEn": "Cake for the graduate",
+    "titleAr": "كيكة التخرج",
+    "askEn": "Shahad graduated! The cake has floors. Twenty four eggs",
+    "askAr": "شهد تخرجت! والكيكة أدوار، أبي 24 بيضة",
+    "doneEn": "It leaned a little. We said it is the design",
+    "doneAr": "مالت شوي، قلنا للناس هذا التصميم"
+   }
+  },
+  {
+   "id": "town.21",
+   "who": "c",
+   "nameEn": "Abu Mazen",
+   "nameAr": "أبو مازن",
+   "job": {
+    "kind": "fix",
+    "prop": "coop",
+    "count": 4,
+    "titleEn": "A palace for pigeons",
+    "titleAr": "قصر الحمام",
+    "askEn": "My pigeons complain about the roof. Repair it, they look down on me",
+    "askAr": "حمامي يتشكى من السقف، صلّحه، صار يناظرني من فوق",
+    "doneEn": "They approved. One of them nodded",
+    "doneAr": "وافقوا عليه، وواحد هز راسه"
+   }
+  },
+  {
+   "id": "town.22",
+   "who": "a",
+   "nameEn": "Abu Tamim",
+   "nameAr": "أبو تميم",
+   "job": {
+    "kind": "round",
+    "with": [
+     "town.1",
+     "town.24"
+    ],
+    "titleEn": "Football night",
+    "titleAr": "ليلة المباراة",
+    "askEn": "The big match is tonight and my screen is new. Invite two neighbours, not Abu Osama",
+    "askAr": "المباراة الليلة وشاشتي جديدة، اعزم جارين، إلا أبو أسامة",
+    "doneEn": "They come! And Abu Osama heard. Fine, one more cushion",
+    "doneAr": "بيجون! وأبو أسامة سمع، خلاص نزيد مسند"
+   }
+  },
+  {
+   "id": "town.23",
+   "who": "d",
+   "nameEn": "Umm Hala",
+   "nameAr": "أم هلا",
+   "job": {
+    "kind": "find",
+    "place": "camel_market",
+    "prop": "sack",
+    "count": 2,
+    "ring": 20.0,
+    "titleEn": "Shopping without the shopping",
+    "titleAr": "تسوق بدون أغراض",
+    "askEn": "I bought wool at the camel market and came home with a story only. Two bags are there",
+    "askAr": "اشتريت صوف من سوق الإبل ورجعت بالسالفة بس، والكيسين هناك",
+    "doneEn": "My wool! Now I finish the scarf, and the story",
+    "doneAr": "صوفي! الحين أكمل الشال وأكمل السالفة"
+   }
+  },
+  {
+   "id": "town.24",
+   "who": "a",
+   "nameEn": "Abu Laith",
+   "nameAr": "أبو ليث",
+   "job": {
+    "kind": "fetch",
+    "place": "quarry",
+    "prop": "rocks",
+    "count": 4,
+    "by": "any",
+    "titleEn": "A wall for the roses",
+    "titleAr": "جدار للورد",
+    "askEn": "The children play goal with my roses. Four stones from the quarry",
+    "askAr": "البزران حاطين وردي مرمى، جب 4 حجار من المحجر",
+    "doneEn": "Safe roses. Now they use my car as the goal",
+    "doneAr": "الورد بأمان، والحين صارت سيارتي المرمى"
+   }
+  },
+  {
+   "id": "town.25",
+   "who": "b",
+   "nameEn": "Umm Azzam",
+   "nameAr": "أم عزام",
+   "job": {
+    "kind": "bring",
+    "good": "onion",
+    "amount": 15.0,
+    "titleEn": "Tears of joy",
+    "titleAr": "دموع الفرح",
+    "askEn": "I cook for the wedding and need a reason to cry. Fifteen kilos of onions",
+    "askAr": "أطبخ للعرس وأبي عذر أبكي، جب 15 كيلو بصل",
+    "doneEn": "I cried, the cook cried, the driver cried. A beautiful wedding",
+    "doneAr": "بكيت وبكى الطباخ وبكى السواق، عرس يجنن"
+   }
+  }
+ ],
+ "requests": [
+  {
+   "kind": "bring",
+   "good": "eggs",
+   "amount": 6.0,
+   "titleEn": "A few eggs",
+   "titleAr": "كم بيضة",
+   "askEn": "Breakfast is ready, only the eggs are missing",
+   "askAr": "الفطور جاهز وناقصه البيض",
+   "doneEn": "Now it is breakfast! Sit with us",
+   "doneAr": "الحين صار فطور! افطر معنا"
+  },
+  {
+   "kind": "bring",
+   "good": "crops",
+   "amount": 10.0,
+   "titleEn": "Vegetables for the pot",
+   "titleAr": "خضار للقدر",
+   "askEn": "The pot is boiling and has nothing to say",
+   "askAr": "القدر يغلي وما عنده سالفة",
+   "doneEn": "Smell it! Come by at noon",
+   "doneAr": "شم الريحة! مرنا الظهر"
+  },
+  {
+   "kind": "fetch",
+   "place": "market",
+   "prop": "sack",
+   "count": 2,
+   "by": "any",
+   "titleEn": "A small errand",
+   "titleAr": "مشوار صغير",
+   "askEn": "The market is near, my back says it is far",
+   "askAr": "السوق قريب، بس ظهري يقول بعيد",
+   "doneEn": "Two bags, two thanks",
+   "doneAr": "كيسين وألف شكر"
+  },
+  {
+   "kind": "fix",
+   "prop": "fence",
+   "count": 3,
+   "titleEn": "The fence again",
+   "titleAr": "الشبك مرة ثانية",
+   "askEn": "The goats won the first round",
+   "askAr": "الماعز كسبت الجولة الأولى",
+   "doneEn": "The second round is ours",
+   "doneAr": "الجولة الجاية لنا"
+  },
+  {
+   "kind": "animal",
+   "animal": "goat",
+   "place": "silo",
+   "ring": 45.0,
+   "titleEn": "The goat is out",
+   "titleAr": "العنز طلعت",
+   "askEn": "She said she is only going to look",
+   "askAr": "تقول بس بتشوف وترجع",
+   "doneEn": "Welcome home, tourist",
+   "doneAr": "أهلاً بالسايحة"
+  },
+  {
+   "kind": "fetch",
+   "place": "well",
+   "prop": "jars",
+   "count": 3,
+   "by": "any",
+   "titleEn": "Water, please",
+   "titleAr": "ماء لو سمحت",
+   "askEn": "The tank is dry and the tea is waiting",
+   "askAr": "الخزان ناشف والشاهي ينتظر",
+   "doneEn": "Cold and sweet, bless your hands",
+   "doneAr": "بارد وحالي، تسلم يدك"
+  },
+  {
+   "kind": "guard",
+   "count": 2,
+   "titleEn": "Fox news",
+   "titleAr": "أخبار الثعلب",
+   "askEn": "The fox was seen again, he looked hungry",
+   "askAr": "شافوا الثعلب مرة ثانية، شكله جوعان",
+   "doneEn": "He left hungry. Well done",
+   "doneAr": "راح وهو جوعان، بيّض الله وجهك"
+  },
+  {
+   "kind": "find",
+   "place": "market",
+   "prop": "cloth",
+   "count": 2,
+   "ring": 16.0,
+   "titleEn": "Lost on the way",
+   "titleAr": "طاحت بالطريق",
+   "askEn": "I dropped two bundles near the market",
+   "askAr": "طاحت مني لفتين عند السوق",
+   "doneEn": "Both! My luck is walking on your feet",
+   "doneAr": "الثنتين! حظي يمشي على رجولك"
+  },
+  {
+   "kind": "photo",
+   "place": "oasis",
+   "ring": 90.0,
+   "titleEn": "A picture for my sister",
+   "titleAr": "صورة لأختي",
+   "askEn": "She asks how the spring looks today",
+   "askAr": "تسأل كيف شكل العين اليوم",
+   "doneEn": "She booked a ticket already",
+   "doneAr": "حجزت التذكرة خلاص"
+  },
+  {
+   "kind": "fix",
+   "prop": "pipe",
+   "count": 3,
+   "titleEn": "Drip, drip",
+   "titleAr": "قطرة قطرة",
+   "askEn": "The tap talks all night, make it quiet",
+   "askAr": "الحنفية تسولف طول الليل، سكّتها",
+   "doneEn": "Silence! I hear my thoughts, both of them",
+   "doneAr": "هدوء! صرت أسمع أفكاري"
+  }
+ ],
+ "hello": [
+  {
+   "en": "Welcome! The coffee is on. Nothing broken today, by some miracle",
+   "ar": "يا هلا! القهوة على النار، وما عندنا شي مكسور اليوم، غريبة"
+  },
+  {
+   "en": "We are fine, thank you. The goat is thinking about something, come tomorrow",
+   "ar": "حنا بخير، بس العنز تفكر بشي، مرنا بكرة"
+  },
+  {
+   "en": "Come in, come in! No? Then take a date for the road",
+   "ar": "تفضل، تفضل! لا؟ أجل خذ تمرة للطريق"
+  },
+  {
+   "en": "If you want work, my neighbour always has some",
+   "ar": "إذا تبي شغل، جاري دايم عنده شغل"
+  }
+ ],
+ "replies": [
+  {
+   "en": "We are coming! What do we bring? Nothing? We bring rice",
+   "ar": "جايين! وش نجيب معنا؟ ولا شي؟ نجيب رز"
+  },
+  {
+   "en": "Tell them yes, and tell them we heard it first",
+   "ar": "قل لهم نعم، وقل لهم حنا أول من درى"
+  },
+  {
+   "en": "Of course! I was only waiting for somebody to ask",
+   "ar": "أكيد! كنت أنتظر أحد يسأل بس"
+  }
+ ]
+}
