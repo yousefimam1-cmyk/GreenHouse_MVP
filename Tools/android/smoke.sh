@@ -10,19 +10,19 @@ adb shell pm path $pkg | grep -q package: || { echo "::error::not installed"; ex
 act=$(adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $pkg | tail -1 | tr -d '\r')
 echo "start $act" | tee -a "$out/smoke.txt"
 sleep 90   # a fresh emulator is busy with itself; a "not responding" here says nothing about the game
-timeout 120 adb shell am start -W -n "$act" 2>&1 | tee -a "$out/smoke.txt"
+timeout 120 adb shell am start -W -n "$act" -e unity "-mazraa-groundtest" 2>&1 | tee -a "$out/smoke.txt"
 alive=1
 for i in $(seq 1 34); do
   sleep 20
   pid=$(adb shell pidof $pkg | tr -d '\r')
   echo "$((i*20)) s: pid ${pid:-GONE}" | tee -a "$out/smoke.txt"
   [ -n "$pid" ] || { alive=0; break; }
-  case $i in 2|6|7|8|9|10|11|12|13|15|18|21|24|26|29|32|34) timeout 60 adb exec-out screencap -p > "$out/s$(printf %03d $((i*20))).png";; esac
+  echo "shot $i $(adb shell date +%H:%M:%S)" >> "$out/smoke.txt"
+  case $i in 2|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34) timeout 60 adb exec-out screencap -p > "$out/s$(printf %03d $((i*20))).png";; esac
   # title: tap; then Career, first slot, Campaign, first map and what follows: always the first row (screen 2400 x 1080, long presses: few
   # frames a second). Extra presses in the farm only touch the look area.
-  case $i in 5) adb shell input swipe 700 700 701 701 900;; 6) adb shell input swipe 2200 200 2201 201 900;; 7) adb shell input swipe 2000 300 2001 301 900;; 8|9|10) adb shell input swipe 2000 700 2001 701 900;; 11) adb shell input swipe 2000 300 2001 301 900;; 12) adb shell input swipe 2000 420 2001 421 900;; esac
+  case $i in 5) adb shell input swipe 700 1500 701 1501 900;; 6) adb shell input swipe 950 937 951 938 900;; 7|8|9|10|11|12) adb shell input swipe 900 430 901 431 900;; esac
   # in the farm: walk forward with the left stick, then look right with the other thumb
-  case $i in 22|23|25) adb shell input swipe 500 890 500 740 8000;; 27|30) adb shell input swipe 1400 500 1900 500 1500;; esac
 done
 adb shell 'cat /data/anr/* 2>/dev/null' | head -200 > "$out/anr.txt"
 adb shell dumpsys meminfo $pkg > "$out/meminfo.txt" 2>&1

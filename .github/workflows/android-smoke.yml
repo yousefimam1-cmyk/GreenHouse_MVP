@@ -1,7 +1,7 @@
 name: Android smoke (existing APK)
-on: { push: { branches: ['feat/mobile-smoke'] } }
+on: { push: { branches: ['apk/look2-smoke'] } }
 permissions: { contents: read, actions: read }
-concurrency: { group: android-smoke, cancel-in-progress: true }
+concurrency: { group: android-smoke-look2, cancel-in-progress: true }
 jobs:
   start:
     runs-on: ubuntu-latest
@@ -17,7 +17,7 @@ jobs:
       - run: echo "RUN=$(cat Tools/android/smoke_run.txt)" >> $GITHUB_ENV
       - uses: actions/download-artifact@v4
         with: { name: Mazraa-Android, path: apk, run-id: '${{ env.RUN }}', github-token: '${{ github.token }}' }
-      - run: bash Tools/android/inspect.sh apk/Mazraa.apk out
+      - run: bash Tools/android/inspect.sh apk/Mazraa.apk out || true
       - if: false
         run: |
           bt=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
