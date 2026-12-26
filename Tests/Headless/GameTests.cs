@@ -1217,6 +1217,7 @@ static class Program
         BuildingTests.Run();   // free building: snap, support, undo, save, blueprints, 2,000 parts (Tests/Headless/BuildingTests.cs)
         CraftTests.Run();        // gathering, crafting, food and needs (Tests/Headless/CraftTests.cs)
         PlaythroughTests.Run();   // whole careers as three kinds of player + the fixes they led to (Tests/Headless/PlaythroughTests.cs)
+        TutorialTests.Run();
         HarvestTests.Run();   // a full pass leaves nothing standing; growth without jumps
         AudioTests.Run();      // score state machine, silences, ducking, places, no doubled music after loading (Tests/Headless/AudioTests.cs)
         VoiceTests.Run();      // spoken lines (Tests/Headless/VoiceTests.cs)

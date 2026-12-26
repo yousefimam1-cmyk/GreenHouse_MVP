@@ -72,11 +72,6 @@ static class UxTests
         aca.Stop();
         FakeEngine.Run(4f, 0.1f);
         T.Check("Tutorial: closing it is final", !aca.Running && SaveData.GetInt(ControlsTutorial.SeenKey, 0) == 1);
-        // a career slot saved before the tutorial began is loaded: no seen mark in the save, a new instance in the new scene
-        SaveData.DeleteKey(ControlsTutorial.SeenKey); var fresh = new GameObject("Tutorial after a load").AddComponent<ControlsTutorial>();
-        bool tutOn = GameSettings.Tutorials; GameSettings.Tutorials = true; FakeEngine.Run(5f, 0.1f); GameSettings.Tutorials = tutOn;
-        T.Check("Tutorial: closed with Backspace, it stays closed after loading an older save", !fresh.Running && !aca.Running);
-        UnityEngine.Object.Destroy(fresh.gameObject); T.SetProp(typeof(ControlsTutorial), "Instance", aca, true); SaveData.SetInt(ControlsTutorial.SeenKey, 1);
         var gh = GameManager.Instance.Greenhouses[0];
         gh.ResetModules(true);
         ui.ShowControlStationUI(gh);
