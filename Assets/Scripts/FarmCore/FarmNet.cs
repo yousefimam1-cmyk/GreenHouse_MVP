@@ -80,6 +80,7 @@ public static class FarmNet
             float mm = NetProtocol.PF(NetProtocol.Field(p, 10));
             if (mm > 0f) ctx.waterMm = Mathf.Min(mm, 40f);
             ctx.prevDir = PV(NetProtocol.Field(p, 11));
+            ctx.tidy = !byHand && (tool == FieldTool.Harvester || tool == FieldTool.Mower);   // a guest's harvest leaves no thin rows either
             if (byHand)
             {
                 var f = ff.FieldAt(a, 0.5f);

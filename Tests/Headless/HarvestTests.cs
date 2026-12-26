@@ -78,6 +78,17 @@ static class HarvestTests
         }
         T.Check("Growth: plants change their stage one after another (at most 15 % of a field for 1 % of growth), never back", worst < 0.15f && jump == 0, worst + " " + jump);
         T.Check("Growth: a field at 100 % shows only ripe plants, one at 80 % none", was.All(s => s == 3) && Enumerable.Range(0, 100).All(k => FarmFieldRenderer.Shown(0.8f, k / 100f, out part) < 3));
+        // grain: colour goes over the whole field, never two kinds of plants side by side
+        float spread = 0f, back = 0f, mean0 = -1f, slowest = 1f;
+        for (int step = 85; step <= 100; step++)
+        {
+            float g = step / 100f, lo = 1f, hi = 0f, mean = 0f; int n = 0;
+            for (float w = -0.8f; w <= 0.81f; w += 0.2f) for (float o = 0f; o <= 1f; o += 0.25f) { float q = FarmFieldRenderer.Ripeness(g, w, o); lo = Math.Min(lo, q); hi = Math.Max(hi, q); mean += q; n++; }
+            mean /= n; spread = Math.Max(spread, hi - lo); if (mean0 >= 0f) { back = Math.Max(back, mean0 - mean); slowest = Math.Min(slowest, mean - mean0); } mean0 = mean;
+        }
+        T.Check("Grain: from 85 to 100 % the field turns a little with every percent, plants differ by less than a third of the way", spread < 0.34f && back <= 0f && slowest > 0.02f && mean0 == 1f, spread + " " + back + " " + slowest);
+        Color a3 = FarmFieldRenderer.TurnTint(false, false, false, 0.5f), a4 = FarmFieldRenderer.TurnTint(false, false, true, 0.5f);
+        T.Check("Grain: where the model changes both models have the same colour", Math.Abs(a3.r * 0.149f - a4.r * 0.368f) < 0.002f && Math.Abs(a3.g * 0.242f - a4.g * 0.25f) < 0.002f && FarmFieldRenderer.TurnTint(true, true, false, 0f).r == 1f && FarmFieldRenderer.TurnTint(true, true, true, 1f).g == 1f, a3 + " " + a4);
         int preset = GraphicsEnhancer.Preset; GraphicsEnhancer.SetPreset(GraphicsEnhancer.PresetHigh);
         var f = ff.CreateField(962, "Hectare", home.center + new Vector3(0f, 0f, 260f), Quaternion.identity, 100f, 100f, "farm"); Ready(ff, f);
         var r = FarmFieldRenderer.Instance; int before = r.InstanceCount; FakeEngine.Run(1.5f, 0.05f); int plants = r.InstanceCount - before; if (plants < f.Cells) plants = r.InstanceCount;

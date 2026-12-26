@@ -696,7 +696,7 @@ public partial class MultiplayerManager : MonoBehaviour
     public NetPose LocalPose()
     {
         var v = Vehicle.Current;
-        if (v != null) return new NetPose { position = v.transform.position, yaw = v.transform.eulerAngles.y, vehicle = NetIds.Of(v), speed = v.Speed };
+        if (v != null) return new NetPose { position = v.transform.position, yaw = v.transform.eulerAngles.y, vehicle = NetIds.Of(v), speed = v.Speed, tool = v is Tractor t ? NetProtocol.I(t.ToolCode) : "" };
         var p = PlayerTransform();
         if (p == null) return new NetPose { vehicle = "" };
         return new NetPose { position = p.position, yaw = AnimalRide.Riding ? AnimalRide.Heading : p.eulerAngles.y, vehicle = "", ride = AnimalRide.Code };
@@ -1184,6 +1184,7 @@ public partial class MultiplayerManager : MonoBehaviour
             Track t;
             if (prev != now || !tracks.TryGetValue(id, out t)) { tracks[id] = t = new Track { vehicle = now }; now.ApplyRemotePose(pose.position, pose.yaw, pose.speed); }
             t.Add(pose, Time.unscaledTime);
+            if (now is Tractor tr && !string.IsNullOrEmpty(pose.tool)) tr.FollowTool(NetProtocol.PI(pose.tool));
             drivenBy[id] = now;
         }
         else { drivenBy.Remove(id); tracks.Remove(id); }

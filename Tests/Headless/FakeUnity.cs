@@ -659,7 +659,8 @@ namespace UnityEngine
             {   // stand-in for an imported .ogg: name and real length (last page's sample position), no samples
                 var f = Path.Combine(FakeEngine.ResourcesRoot, path + ".ogg");
                 if (!File.Exists(f)) return null;
-                var b = File.ReadAllBytes(f); int at = b.Length - 27;
+                byte[] b; using (var fs = File.OpenRead(f)) { b = new byte[Math.Min(fs.Length, 70000)]; fs.Seek(-b.Length, SeekOrigin.End); int got = 0; while (got < b.Length) got += fs.Read(b, got, b.Length - got); }   // the end only: the game streams music, it never reads a whole piece (2 MB in one frame looked like a spike of MusicDirector)
+                int at = b.Length - 27;
                 while (at > 0 && !(b[at] == 'O' && b[at + 1] == 'g' && b[at + 2] == 'g' && b[at + 3] == 'S')) at--;
                 return new AudioClip { name = Path.GetFileName(path), frequency = 44100, channels = 2, samples = (int)BitConverter.ToInt64(b, at + 6) } as T;
             }

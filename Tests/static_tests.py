@@ -668,6 +668,41 @@ def _():
             if re.search(r'IsArabic[^;]*\? *[\w.]+(Ar|\.ar)\b(?!Name)', l) and 'Loc.Of' not in l: bad.append(f'{rel}:{i}: {l.strip()[:110]}')
     return not bad, bad
 
+# Unity finds these by name: with other parameters it only logs "Script error (X): Start() can not take parameters" when the game runs.
+MESSAGES = {k: ('',) for k in 'Awake Start Update LateUpdate FixedUpdate OnEnable OnDisable OnDestroy OnGUI OnValidate Reset OnApplicationQuit OnBecameVisible OnBecameInvisible OnPreRender OnPostRender OnPreCull OnRenderObject OnWillRenderObject OnDrawGizmos OnDrawGizmosSelected OnMouseDown OnMouseUp OnMouseEnter OnMouseExit OnMouseOver OnMouseDrag OnMouseUpAsButton OnTransformParentChanged OnTransformChildrenChanged OnParticleSystemStopped OnParticleTrigger OnAnimatorMove'.split()}
+MESSAGES.update({'OnApplicationFocus': ('bool',), 'OnApplicationPause': ('bool',), 'OnAnimatorIK': ('int',), 'OnControllerColliderHit': ('ControllerColliderHit',), 'OnRenderImage': ('RenderTexture,RenderTexture',), 'OnAudioFilterRead': ('float[],int',), 'OnParticleCollision': ('GameObject',), 'OnJointBreak': ('float',)})
+for _k in ('Enter', 'Exit', 'Stay'): MESSAGES['OnTrigger' + _k] = ('Collider', ''); MESSAGES['OnCollision' + _k] = ('Collision', '')
+
+def message_faults(files):
+    """files: name -> source. Methods of MonoBehaviours (also through a base class of ours) with a Unity message name and other parameters."""
+    base, found = {}, []
+    for rel, s in files.items():
+        s = re.sub(r'//[^\n]*|/\*.*?\*/', lambda m: re.sub(r'[^\n]', ' ', m.group(0)), s, flags=re.S)
+        s = re.sub(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', lambda m: ' ' * len(m.group(0)), s)
+        classes, depth, pend, stack = [], 0, None, []
+        marks = {m.start(): m for m in re.finditer(r'\b(?:class|struct|interface)\s+(\w+)(?:<[^>{]*>)?\s*(?::\s*([\w.]+))?', s)}
+        meth = {m.start(): m for m in re.finditer(r'\b(?:void|IEnumerator|float|int|bool|string|[A-Z]\w*)\s+(\w+)\s*\(([^()]*)\)\s*(?:\{|=>|where)', s)}
+        for i, c in enumerate(s):
+            if i in marks: pend = marks[i].group(1); base[pend] = base.get(pend) or (marks[i].group(2) or '').split('.')[-1]
+            if i in meth and stack and stack[-1][1] == depth and meth[i].group(1) in MESSAGES:
+                args = ','.join(re.sub(r'\s*=.*', '', a).strip().rsplit(' ', 1)[0].split('.')[-1] for a in meth[i].group(2).split(',')) if meth[i].group(2).strip() else ''
+                if args not in MESSAGES[meth[i].group(1)]: found.append((stack[-1][0], f'{rel}:{s.count(chr(10), 0, i) + 1}: {stack[-1][0]}.{meth[i].group(1)}({meth[i].group(2).strip()})'))
+            if c == '{':
+                depth += 1
+                if pend: stack.append((pend, depth)); pend = None
+            elif c == '}':
+                if stack and stack[-1][1] == depth: stack.pop()
+                depth -= 1
+    def unity(n, k=0): return n in ('MonoBehaviour', 'NetworkBehaviour', 'UIBehaviour', 'Graphic', 'MaskableGraphic') or k < 20 and bool(base.get(n)) and unity(base[n], k + 1)
+    return [t for n, t in found if unity(n)]
+
+@test('Scripts: Unity message names (Start, Update, OnTriggerEnter...) are never used with other parameters')
+def _():
+    demo = message_faults({'demo': 'class B : MonoBehaviour { class D { void Start(int a) { } } float Start(int key) { return 1f; } void OnTriggerEnter(Collider c) { } } class C : B { void Update(float dt) { } } class P { void Start(int x) { } }'})
+    if len(demo) != 2: return False, ['the check itself is broken: ' + str(demo)]
+    bad = message_faults({os.path.relpath(p, root): t for p, t in src.items()})
+    return not bad, bad
+
 # ---------------------------------------------------------------- report
 ok = sum(1 for r in results if r[1])
 for name, passed, details in results:

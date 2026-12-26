@@ -111,8 +111,14 @@ public class FarmFieldRenderer : MonoBehaviour
                         Vector3 lp = lc + new Vector3((a + 0.5f) * step - f.cellSize * 0.5f + jx, 0.05f, (b + 0.5f) * step - f.cellSize * 0.5f + jz);
                         float yaw = f.Hash01(i * 4 + a * 2 + b, 17) * 360f;
                         float s = (pair ? 1f : 0.85f) + 0.3f * f.Hash01(i, 23 + a + b), part;
-                        int stage = Shown(g, f.Hash01(i * 4 + a * 2 + b, 71), out part), key = f.crop[i] * 8 + stage;
-                        s *= StageScale(key) * Mathf.Lerp(Start(key), 1f, part);
+                        float own = f.Hash01(i * 4 + a * 2 + b, 71); int stage, band = 0;
+                        if (g > TurnFrom && Turns(f.crop[i]))
+                        {   // grain: one field that turns from green over yellow-green to gold, the model changes half way, when both have the same colour
+                            band = Mathf.RoundToInt(Ripeness(g, Wave(f, lp), own) * Bands); stage = band * 2 >= Bands ? 3 : 2; part = 1f; if (band == Bands) band = 0;
+                        }
+                        else stage = Shown(g, own, out part);
+                        int key = f.crop[i] * 8 + stage;
+                        s *= StageScale(key) * Mathf.Lerp(StartSize(key), 1f, part); key += band << BandShift;
                         Vector3 at = f.center + rot * lp; var turn = rot * Quaternion.Euler(0f, yaw, 0f);
                         ListOf(ch.lists, key).Add(Matrix4x4.TRS(at, turn, Vector3.one * s));
                         if (pair ? a == 0 && ((cx + cz) & 1) == 0 : na > 1 ? a == 0 && b == 0 : (cx & 1) + (cz & 1) == 0) ListOf(thinLists, key).Add(Matrix4x4.TRS(at, turn, new Vector3(s * ThinWide, s, s * ThinWide)));
@@ -145,6 +151,49 @@ public class FarmFieldRenderer : MonoBehaviour
         }
     }
 
+    // ---- grain turns ripe
+    /// <summary>Growth at which grain begins to turn, and the steps of colour from green to gold.</summary>
+    public const float TurnFrom = 0.84f; public const int Bands = 14; private const int BandShift = 16;
+    /// <summary>How far one plant has turned (0 green .. 1 gold). wave = slow noise over the field (-1..1), own = the plant's number (0..1):
+    /// together a few percent of growth to either side, nothing at the beginning and at the end, so a field at 100 % is all gold.</summary>
+    public static float Ripeness(float growth, float wave, float own)
+    {
+        float r = Mathf.Clamp01((growth - TurnFrom) / (1f - TurnFrom)); if (growth >= 0.999f) return 1f;
+        return Mathf.Clamp01(r + (wave * 0.13f + (own - 0.5f) * 0.1f) * 4f * r * (1f - r));
+    }
+    private static float Wave(FarmField f, Vector3 l) => (Mathf.PerlinNoise(l.x / 19f + 40.3f + f.id * 7.7f, l.z / 19f + 81.9f) - 0.5f) * 2f;
+    private readonly Dictionary<byte, bool> turns = new Dictionary<byte, bool>();
+    private bool Turns(byte crop) { bool t; if (!turns.TryGetValue(crop, out t)) { string m = TreeModels.Crop(FcData.CropId(crop), 3); turns[crop] = t = m == "Crops/Wheat_4" || m == "Crops/Rice_4"; } return t; }
+
+    // mean colours of our models (linear, measured on their textures): green and ripe, whole plant and far card
+    private static readonly Color[] wheatMean = { new Color(0.149f, 0.242f, 0.050f), new Color(0.368f, 0.250f, 0.074f), new Color(0.133f, 0.230f, 0.042f), new Color(0.353f, 0.220f, 0.059f) },
+        riceMean = { new Color(0.165f, 0.251f, 0.049f), new Color(0.345f, 0.253f, 0.055f), new Color(0.153f, 0.243f, 0.042f), new Color(0.335f, 0.231f, 0.044f) };
+    /// <summary>What to multiply a model's colour with (linear) so that the plant looks turned by r.</summary>
+    public static Color TurnTint(bool rice, bool card, bool ripeModel, float r)
+    {
+        var m = rice ? riceMean : wheatMean; int o = card ? 2 : 0; Color to = Color.Lerp(m[o], m[o + 1], r), from = m[o + (ripeModel ? 1 : 0)];
+        return new Color(to.r / from.r, to.g / from.g, to.b / from.b, 1f);
+    }
+    private static void Tint(Material m, Color linear) { Color c = Rp.GetColor(m); Rp.SetColor(m, new Color(c.r * Mathf.Pow(linear.r, 1f / 2.2f), c.g * Mathf.Pow(linear.g, 1f / 2.2f), c.b * Mathf.Pow(linear.b, 1f / 2.2f), c.a)); }
+
+    /// <summary>The look of a stage of grain on its way from green to gold.</summary>
+    private Look Turning(int key)
+    {
+        int plain = key & 0xffff; float r = (key >> BandShift) / (float)Bands; bool gold = plain % 8 == 3; var from = GetLook(plain);
+        bool rice = TreeModels.Crop(FcData.CropId((byte)(plain / 8)), 3) == "Crops/Rice_4"; var l = new Look { mesh = from.mesh, far = from.far, high = from.high, tris = from.tris, farTris = from.farTris };
+        l.mats = Turned(from.mats, TurnTint(rice, false, gold, r), 1f, r, gold);
+        // the green card is drawn darker than its texture (see GetLook): that goes away little by little
+        if (from.farMats != null) l.farMats = Turned(from.farMats, TurnTint(rice, true, gold, r), Mathf.Lerp(FarGreen, 1f, r) / (gold ? 1f : FarGreen), r, gold);
+        return l;
+    }
+    private const float FarGreen = 0.72f;
+    private static Material[] Turned(Material[] src, Color tint, float dim, float r, bool warm)
+    {
+        var to = new Material[src.Length]; float d = Mathf.Pow(dim, 2.2f);
+        for (int i = 0; i < src.Length; i++) if (src[i] != null) { to[i] = new Material(src[i]) { name = src[i].name + " turning" }; to[i].enableInstancing = true; if (warm && src[i].HasProperty("_SmoothnessRemapMax")) to[i].SetFloat("_SmoothnessRemapMax", 0.35f); Tint(to[i], tint * d); TreeModels.Ripe(to[i], r, warm); }
+        return to;
+    }
+
     // ---- growth without a jump
     /// <summary>The stage one plant shows (0..3) and how far it is through it (0..1). own = the plant's number 0..1: some are a little
     /// early, some late; from 88 % on more and more turn ripe, at 100 % all are.</summary>
@@ -158,7 +207,7 @@ public class FarmFieldRenderer : MonoBehaviour
     }
 
     /// <summary>Size a plant starts a stage with: as high as the stage before it was at its end.</summary>
-    private float Start(int key)
+    private float StartSize(int key)
     {
         int stage = key % 8; if (stage == 0) return 0.4f; if (stage == 3) return 1f;
         var now = GetLook(key); var was = GetLook(key - 1); if (now == null || was == null || now.high <= 0.01f) return 0.7f;
@@ -173,7 +222,7 @@ public class FarmFieldRenderer : MonoBehaviour
     }
 
     private int lookAt; private float lookIn;
-    /// <summary>One chunk after another, ten a second: has it grown by 2 % since it was laid out?</summary>
+    /// <summary>One chunk after another, ten a second: has it grown by 1 % since it was laid out?</summary>
     private void Grow(FarmFields ff)
     {
         if ((lookIn -= Time.deltaTime) > 0f || ff.Fields.Count == 0) return;
@@ -183,7 +232,7 @@ public class FarmFieldRenderer : MonoBehaviour
         foreach (var f in ff.Fields)
         {
             var arr = Chunks(f); if (k >= arr.Length) { k -= arr.Length; continue; }
-            if (arr[k].count > 0 && !arr[k].dirty && Mathf.Abs(Grown(f, k) - arr[k].grown) > 0.02f * 36f) arr[k].dirty = true;
+            if (arr[k].count > 0 && !arr[k].dirty && Mathf.Abs(Grown(f, k) - arr[k].grown) > 0.01f * 36f) arr[k].dirty = true;
             return;
         }
     }
@@ -239,6 +288,7 @@ public class FarmFieldRenderer : MonoBehaviour
     {
         Look l;
         if (looks.TryGetValue(key, out l)) return l;
+        if (key >> BandShift != 0) return looks[key] = Turning(key);
         string crop = FcData.CropId((byte)(key / 8));
         float g = (key % 8) / 3f;
         l = new Look();
@@ -251,7 +301,7 @@ public class FarmFieldRenderer : MonoBehaviour
         if (CropVisuals.TryGetMesh(crop, g, out mesh, out mats) && mesh != null && mats != null && mats.Length > 0)
         {
             l.mesh = mesh; Material fm; string own = TreeModels.Crop(crop, key % 8);
-            if (own != null && TreeModels.Part(own, 1, out l.far, out fm)) { l.farMats = new[] { new Material(fm) { name = fm.name + " (field)" } }; l.farMats[0].enableInstancing = true; if (key % 8 == 3 && (own == "Crops/Wheat_4" || own == "Crops/Rice_4")) TreeModels.Ripe(l.farMats[0]); if (key % 8 < 3) Rp.SetColor(l.farMats[0], Rp.GetColor(fm) * new Color(0.72f, 0.72f, 0.7f, 1f)); if (key % 8 == 0) { l.far = null; l.farMats = null; } }   // young plants: the far card was brighter and fuller than the plant itself
+            if (own != null && TreeModels.Part(own, 1, out l.far, out fm)) { l.farMats = new[] { new Material(fm) { name = fm.name + " (field)" } }; l.farMats[0].enableInstancing = true; if (key % 8 == 3 && (own == "Crops/Wheat_4" || own == "Crops/Rice_4")) TreeModels.Ripe(l.farMats[0]); if (key % 8 < 3) Rp.SetColor(l.farMats[0], Rp.GetColor(fm) * new Color(FarGreen, FarGreen, 0.7f, 1f)); if (key % 8 == 0) { l.far = null; l.farMats = null; } }   // young plants: the far card was brighter and fuller than the plant itself
             l.mats = new Material[mats.Length];
             for (int i = 0; i < mats.Length; i++) { if (mats[i] == null) continue; l.mats[i] = new Material(mats[i]) { name = mats[i].name + " (instanced)" }; l.mats[i].enableInstancing = true; if (own == "Crops/Wheat_4" || own == "Crops/Rice_4") TreeModels.Ripe(l.mats[i]); if (own == null) Lift(l.mats[i], crop, key % 8 == 3); }
         }

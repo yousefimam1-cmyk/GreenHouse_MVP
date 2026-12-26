@@ -120,7 +120,7 @@ class MiniGuest
     public float JoinedIn = -1f, Clock;
     public int Parts, Money = -1;
     public Vector3 Pos, HostSpot;
-    public string VehicleId = "";
+    public string Tool = ""; public string VehicleId = "";
     public float Speed;
     private float poseTimer;
     private readonly NetFarm.Collector collector = new NetFarm.Collector();
@@ -160,7 +160,7 @@ class MiniGuest
         if (Moving) { Pos += new Vector3(Mathf.Cos(Clock + Id) * 4f * dt, 0f, Mathf.Sin(Clock + Id) * 4f * dt); Speed = 4f; } else Speed = 0f;
         if (poseTimer > 0f) return;
         poseTimer = Moving || VehicleId.Length > 0 ? 0.1f : 1f;
-        Send(false, NetProtocol.Pose, new NetPose { position = Pos, yaw = Clock * 20f, vehicle = VehicleId, speed = Speed }.Fields());
+        Send(false, NetProtocol.Pose, new NetPose { position = Pos, yaw = Clock * 20f, vehicle = VehicleId, speed = Speed, tool = Tool }.Fields());
     }
 }
 
@@ -398,6 +398,19 @@ static class CoopTests
         T.Check("Vehicle: the first driver keeps it, the second is asked to get out", truck.RemoteDriven && sara.Log.Any(m => m.StartsWith(NetProtocol.Eject + NetProtocol.Sep)) && !omar.Log.Any(m => m.StartsWith(NetProtocol.Eject + NetProtocol.Sep)) && ali.Poses[5].vehicle == "");
         sara.VehicleId = ""; omar.VehicleId = ""; omar.Pos = fld.center; net.Run(4f);
         T.Check("Vehicle: where it was left is told to everyone", !truck.RemoteDriven && ali.Sections["parked"].Contains(tid) && Vector3.Distance(truck.transform.position, road) < 8f);
+
+        // a guest hitches the plough and lets it down: the same hangs on the tractor here and at the others
+        var trac = Tractor.Instance; if (trac.ActiveImplement != Implement.None) { T.SetProp(trac, "Speed", 0f); trac.Detach(); }
+        omar.VehicleId = NetIds.Of(trac); omar.Pos = trac.transform.position; omar.Tool = ((int)Implement.Plow * 4 + 1).ToString(); net.Run(1.5f);
+        T.Check("Tractor: what the guest hitched hangs on it here too, and is down", trac.RemoteDriven && trac.ActiveImplement == Implement.Plow && trac.ImplementLowered && ali.Poses[5].tool == "" && ali.Poses[6].tool == omar.Tool, trac.ActiveImplement + " " + trac.ImplementLowered);
+        omar.Tool = "1"; net.Run(1.5f); T.Check("Tractor: unhitched there, unhitched here", trac.ActiveImplement == Implement.None);
+        omar.Tool = ""; omar.VehicleId = ""; omar.Pos = fld.center; net.Run(2f);
+        // his harvest leaves no hair of a row beside cut ground either
+        var hf = ff.CreateField(973, "Coop cut", fld.center + new Vector3(0f, 0f, 200f), Quaternion.identity, 10f, 14f, "farm"); byte grain = FcData.CropIndex("wheat");
+        for (int i = 0; i < hf.Cells; i++) { bool row = i % hf.cols == 7; hf.ground[i] = (byte)(row ? Ground.Sown : Ground.Stubble); hf.crop[i] = row ? grain : (byte)0; hf.Set(FieldLayer.Growth, i, row ? 1f : 0f); }
+        omar.Pos = hf.center; net.Run(2.5f); Vector3 cut = hf.center + new Vector3(-2.9f, 0f, 0f);   // the strip ends just beside the row
+        for (float z = -7f; z < 7f; z += 0.5f) omar.Send(true, NetProtocol.FieldWork, NetProtocol.I((int)FieldTool.Harvester), FarmNet.V(cut + Vector3.forward * z), FarmNet.V(cut + Vector3.forward * (z + 0.5f)), "3", "0", "1", "", "", "1", "8", "0,0,0");
+        net.Run(2f); T.Check("Harvest by a guest: the thin row beside his strip goes too", FC.Ripe(hf) == 0, FC.Ripe(hf) + " left, " + string.Join(" | ", omar.Log.Skip(Math.Max(0, omar.Log.Count - 6)).Select(m => m.Length > 90 ? m.Substring(0, 90) : m)) + " tank " + ff.Tank.kg + "/" + ff.Tank.capacity + " " + ff.Tank.crop + " near " + hf.Contains(cut)); ff.RemoveField(hf, true); omar.Pos = fld.center; net.Run(0.5f);
 
         // ---- ping, role, shared goal
         // 0.4 s is two trips of 0.12 to 0.18 s; one lost packet costs 0.15 s more and which one is lost was chance: timed on a line without loss, with loss below

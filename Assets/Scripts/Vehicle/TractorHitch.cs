@@ -161,6 +161,22 @@ public partial class Tractor
         return true;
     }
 
+    /// <summary>Implement, down and folded in one number, for the other players in co-op.</summary>
+    public int ToolCode { get { LoadHitchState(); return (int)ActiveImplement * 4 + (ImplementLowered ? 1 : 0) + (ImplementFolded ? 2 : 0); } }
+
+    /// <summary>Another player drives this tractor: the same implement hangs here, down when it is down there (it was a bare tractor that ploughed).</summary>
+    public void FollowTool(int code)
+    {
+        if (code < 0 || code == ToolCode || code / 4 >= FarmTools.ImplementCount) return;
+        var kind = (Implement)(code / 4);
+        if (kind != ActiveImplement)
+        {
+            if (kind != Implement.None) { Attach(kind); if (ActiveImplement != kind) return; }   // not owned here: leave it as it is
+            else { ParkAt(ActiveImplement, HitchPoint, yaw); ActiveImplement = Implement.None; poseAt = -100f; }
+        }
+        ImplementLowered = (code & 1) != 0; ImplementFolded = (code & 2) != 0; Changed();
+    }
+
     private void BackToYard(Implement kind)
     {
         ImplementYard.ClearPose(kind);

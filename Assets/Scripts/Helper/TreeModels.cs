@@ -126,14 +126,16 @@ public static class TreeModels
     private static readonly List<Material> ripe = new List<Material>(); private static Color through; private static readonly int EmissiveId = Shader.PropertyToID("_EmissiveColor");
     private static readonly Color Straw = new Color(0.52f, 0.31f, 0.09f);     // linear
     // After sunset only the violet evening sky lights a field, and pale straw took its colour: the straw answers with its own warm share of that light and gives less blue back.
-    private static readonly List<Color> ripeOwn = new List<Color>(); private static Color warmth = Color.white; private static readonly Color Evening = new Color(1f, 0.93f, 0.62f, 1f);
-    /// <summary>A material of ripe grain (its copies too): it takes part in the light through the leaves.</summary>
-    public static Material Ripe(Material m)
+    private static readonly List<Color> ripeOwn = new List<Color>(); private static readonly List<float> ripeShare = new List<float>(); private static Color warmth = Color.white; private static readonly Color Evening = new Color(1f, 0.93f, 0.62f, 1f);
+    /// <summary>A material of ripe grain (its copies too): it takes part in the light through the leaves.
+    /// share = how ripe it is (a field on its way from green to gold), warm = copied from a material that already takes part.</summary>
+    public static Material Ripe(Material m, float share = 1f, bool warm = true)
     {
         if (m == null || ripe.Contains(m)) return m;
-        Color c = Rp.GetColor(m); ripe.Add(m); ripeOwn.Add(new Color(c.r / warmth.r, c.g / warmth.g, c.b / warmth.b, c.a));   // a copy of a material that is already warm
-        if (m.HasProperty("_EmissiveColor")) m.SetColor(EmissiveId, through);
-        if (m.HasProperty("_SmoothnessRemapMax")) m.SetFloat("_SmoothnessRemapMax", 0.35f);   // dry straw is dull: it does not mirror the blue sky
+        Color c = Rp.GetColor(m); ripe.Add(m); ripeOwn.Add(warm ? new Color(c.r / warmth.r, c.g / warmth.g, c.b / warmth.b, c.a) : c); ripeShare.Add(share);   // a copy of a material that is already warm
+        if (share < 1f || !warm) Rp.SetColor(m, ripeOwn[ripeOwn.Count - 1] * Color.Lerp(Color.white, warmth, share));
+        if (m.HasProperty("_EmissiveColor")) m.SetColor(EmissiveId, through * share);
+        if (m.HasProperty("_SmoothnessRemapMax")) m.SetFloat("_SmoothnessRemapMax", Mathf.Lerp(m.GetFloat("_SmoothnessRemapMax"), 0.35f, share));   // dry straw is dull: it does not mirror the blue sky
         return m;
     }
     /// <summary>How much of the light is evening and night sky: 0 while the sun is well up, 1 once it is down.</summary>
@@ -147,8 +149,8 @@ public static class TreeModels
         through = c; warmth = w;
         for (int i = ripe.Count - 1; i >= 0; i--)
         {
-            var m = ripe[i]; if (m == null) { ripe.RemoveAt(i); ripeOwn.RemoveAt(i); continue; }
-            Rp.SetColor(m, ripeOwn[i] * w); if (m.HasProperty("_EmissiveColor")) m.SetColor(EmissiveId, c);
+            var m = ripe[i]; if (m == null) { ripe.RemoveAt(i); ripeOwn.RemoveAt(i); ripeShare.RemoveAt(i); continue; }
+            Rp.SetColor(m, ripeOwn[i] * Color.Lerp(Color.white, w, ripeShare[i])); if (m.HasProperty("_EmissiveColor")) m.SetColor(EmissiveId, c * ripeShare[i]);
         }
     }
 

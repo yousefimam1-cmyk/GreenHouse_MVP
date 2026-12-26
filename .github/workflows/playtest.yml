@@ -112,7 +112,7 @@ jobs:
           SCENARIO: ${{ matrix.scenario }}
           EXTRA: ${{ inputs.args }}
         run: |
-          if [ "$SCENARIO" = coop ]; then bash Tests/playtest/coop.sh "$LANGUAGE"; else bash Tests/playtest/play.sh "$SCENARIO" "$LANGUAGE" "$RESOLUTION"; fi
+          if [ "$SCENARIO" = coop_lag ]; then COOP_LAG=1 bash Tests/playtest/coop.sh "$LANGUAGE"; elif [ "$SCENARIO" = coop ]; then bash Tests/playtest/coop.sh "$LANGUAGE"; else bash Tests/playtest/play.sh "$SCENARIO" "$LANGUAGE" "$RESOLUTION"; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
