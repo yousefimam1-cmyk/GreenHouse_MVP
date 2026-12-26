@@ -973,7 +973,7 @@ public static class WorldTown
         }
         t.m.Box(new Vector3(0f, h - 1.3f, z), new Vector3(x * 2f, 1.3f, 0.8f), Quaternion.identity, wall);
         t.m.Box(new Vector3(0f, h, z), new Vector3(x * 2f + 0.4f, 0.25f, 1f), Quaternion.identity, M.trim);
-        t.pl.signs.Add(new Sign { p = new Vector3(0f, h - 0.65f, z), yaw = 0f, en = "Welcome", ar = "أهلاً وسهلاً", w = 7f, h = 1.2f, thick = 0.8f, both = true, dark = !t.delta });
+        t.pl.signs.Add(new Sign { p = new Vector3(0f, h - 0.65f, z), yaw = 0f, en = "Welcome", ar = "أهلاً وسهلاً", w = 7f, h = 1.2f, thick = 0.8f, both = true });
     }
 
     // ------------------------------------------------------------------ life (GameObjects)

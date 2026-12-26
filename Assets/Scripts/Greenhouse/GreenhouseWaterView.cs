@@ -84,7 +84,7 @@ public class GreenhouseWaterView : MonoBehaviour
         float wet = Mathf.Clamp01(b.moist * 1.15f);
         foreach (var r in v.soil)
         {
-            if (r == null || r.sharedMaterial == null) continue; Color c = Rp.GetColor(r.sharedMaterial); Color k = Color.Lerp(new Color(2.6f, 2.2f, 1.8f), new Color(0.75f, 0.7f, 0.66f), Mathf.Sqrt(wet));   // the soil picture is of wet dark earth: dry is made pale
+            if (r == null || r.sharedMaterial == null) continue; Color c = Rp.GetColor(r.sharedMaterial); Color k = Color.Lerp(new Color(1.9f, 2.25f, 2.1f), new Color(0.75f, 0.7f, 0.66f), Mathf.Sqrt(wet));   // the soil picture is of wet dark earth: dry is made pale
             r.GetPropertyBlock(block); block.SetColor(BaseColor, new Color(c.r * k.r, c.g * k.g, c.b * k.b, c.a)); block.SetFloat(Smooth, Mathf.Lerp(0.03f, 0.48f, wet * wet)); r.SetPropertyBlock(block);
         }
     }
@@ -142,8 +142,8 @@ public class GreenhouseWaterView : MonoBehaviour
         MazraaModels.Spawn("Greenhouse/WaterPanel", face);
         var words = new GameObject("Screen", typeof(RectTransform)); words.transform.SetParent(face, false); words.transform.localPosition = new Vector3(0f, 0.06f, 0.175f); words.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
         screen = words.AddComponent<TMPro.TextMeshPro>(); ((RectTransform)words.transform).sizeDelta = new Vector2(0.37f, 0.24f); screen.alignment = TMPro.TextAlignmentOptions.Center; screen.textWrappingMode = TMPro.TextWrappingModes.NoWrap; screen.fontSize = 0.42f; screen.color = Color.white; Loc.ExcludeFromScene(screen); Loc.ApplyFont(screen);
-        SignBoard.Paint(kit, new Vector3(WallX - 0.03f, PanelY + 0.42f, PanelZ), Quaternion.Euler(0f, 90f, 0f), 0.62f, 0.16f, 0.02f, "Water", Color.white, false);
-        Build.Part(PrimitiveType.Cube, kit, new Vector3(WallX - 0.03f, PanelY + 0.42f, PanelZ), new Vector3(0.02f, 0.16f, 0.62f), Build.Mat(new Color(0.1f, 0.3f, 0.5f), 0.3f), "Name plate");
+        SignBoard.Paint(kit, new Vector3(WallX - 0.03f, PanelY + 0.42f, PanelZ), Quaternion.Euler(0f, 90f, 0f), 0.35f, 0.14f, 0.02f, "Water", Color.white, false);
+        Build.Part(PrimitiveType.Cube, kit, new Vector3(WallX - 0.03f, PanelY + 0.42f, PanelZ), new Vector3(0.02f, 0.14f, 0.35f), Build.Mat(new Color(0.1f, 0.3f, 0.5f), 0.3f), "Name plate");
         // ---- beds
         var pipes = new TubeMesh(); var drips = new TubeMesh(); var mist = new TubeMesh(); float manifold = float.MaxValue; var heads = new List<Vector3>();
         for (int i = 0; i < house.Cropbeds.Count; i++)

@@ -62,7 +62,7 @@ static class WorldTests
         T.Check("Roads: asphalt on the highway, sand off-road (Najd)", DriveSurfaces.At(rp) == DriveSurface.Asphalt
             && DriveSurfaces.At(new Vector3(L.Center.x - L.Half * 0.85f, 0f, L.Center.z + L.Half * 0.85f)) == DriveSurface.Sand);
         T.Check("Roads: the farm road is asphalt on the scene terrain too", DriveSurfaces.At(farmRoad.path[farmRoad.path.Count / 2]) == DriveSurface.Asphalt);
-        T.Check("Roads: signposts at junctions (EN + AR)", w.Signs >= 6 && UnityEngine.Object.FindObjectsByType<TMPro.TextMeshPro>(FindObjectsInactive.Include, FindObjectsSortMode.None).Any(t => t.gameObject.name == "AR"), w.Signs + "");
+        T.Check("Roads: signposts at junctions (EN + AR)", w.Signs >= 6 && SignBoard.All.Count(b => b != null && b.transform.parent != null && b.transform.parent.parent != null && b.transform.parent.parent.name == "Signposts" && b.texts.Count == 2 && b.texts[0].text.Contains(" km")) == w.Signs, w.Signs + "");
         int gateNode = L.Nodes.FindIndex(n => n.roads.Any(ri => L.Roads[ri].inCore) && n.poi < 0);
         var gateLines = w.SignLines(gateNode);
         T.Check("Roads: the farm gate sign lists the town and the nearest places by road", gateLines.Any(g => g.poi.id == "town") || gateLines.Count == 5, string.Join(",", gateLines.Select(g => g.poi.id)));
@@ -85,7 +85,7 @@ static class WorldTests
         var player = GameObject.Find("PlayerCapsule").transform;
         FakeEngine.Run(0.5f);
         var portVisual = w.Places["port"].Find("Visual").gameObject;
-        var fuelLabel = w.Places["fuel"].Find("Label").gameObject;
+        var fuelLabel = w.Places["fuel"].Find("Name").gameObject;
         T.Check("Culling: far places switched off (labels too)", !fuelLabel.activeSelf && w.ActiveCulled < w.CulledCount, w.ActiveCulled + "/" + w.CulledCount);
         Vector3 home = player.position;
         player.position = w.OnGround(L.Poi("fuel").arrival, 1f);

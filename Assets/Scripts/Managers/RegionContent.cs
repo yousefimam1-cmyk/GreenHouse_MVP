@@ -53,5 +53,10 @@ public class RegionContent : MonoBehaviour
             if (key == MarketKey) l.SetKey(MarketName);
             else if (key == ShopKey) l.SetKey(ShopName);
         }
+        foreach (var b in SignBoard.All.ToArray())
+        {
+            if (b == null || b.Key == null) continue; string key = b.FirstKey;
+            if (key == MarketKey) b.SetKey(MarketName); else if (key == ShopKey) b.SetKey(ShopName);
+        }
     }
 }

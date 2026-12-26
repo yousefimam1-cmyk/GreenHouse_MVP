@@ -47,7 +47,14 @@ public class SignBoard : MonoBehaviour
         return s;
     }
     public static SignBoard Paint(Transform parent, Vector3 at, Quaternion rot, float width, float height, float thickness, string key, Color ink, bool twoSided = true)
-        => Paint(parent, at, rot, width, height, thickness, () => Loc.T(key), null, ink, twoSided);
+        {
+        var s = Paint(parent, at, rot, width, height, thickness, () => "", null, ink, twoSided); s.SetKey(key); return s;
+    }
+    /// <summary>English key of a sign in one language (null = its words come from data).</summary>
+    public string Key { get; private set; }
+    public string FirstKey { get; private set; }
+    /// <summary>Other words on the same board (the market is the "Village souq" on the Nile Delta).</summary>
+    public void SetKey(string key) { if (FirstKey == null) FirstKey = key; Key = key; en = () => Loc.T(Key); Write(); }
 
     /// <summary>A small sign on its own post: foot at the parent's point "at" (parent space), the board turned by yaw; text is ready for display.</summary>
     public static SignBoard Stand(Transform parent, Vector3 at, float yaw, Func<string> text, float width = 1.3f, float height = 0.4f, float middle = 1.35f, Color? board = null)
@@ -62,7 +69,9 @@ public class SignBoard : MonoBehaviour
         return Paint(root, new Vector3(0f, middle, 0f), Quaternion.identity, width, height, 0.04f, text, null, Color.white, true);
     }
     public static SignBoard Stand(Transform parent, Vector3 at, float yaw, string key, float width = 1.3f, float height = 0.4f, float middle = 1.35f, Color? board = null)
-        => Stand(parent, at, yaw, () => Loc.T(key), width, height, middle, board);
+        {
+        var s = Stand(parent, at, yaw, () => "", width, height, middle, board); s.SetKey(key); return s;
+    }
 
     private TextMeshPro Line(int side, Color ink)
     {

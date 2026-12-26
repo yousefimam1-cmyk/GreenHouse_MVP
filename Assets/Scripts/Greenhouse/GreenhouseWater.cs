@@ -199,8 +199,8 @@ public class GreenhouseWater : MonoBehaviour
     }
 
     /// <summary>Training and robot: everything watered at once / everything broken.</summary>
-    public void MakeReady() { Sim.Ready(); Store(); alive = Sim.AllAlive; Changed?.Invoke(); }
-    public void Fail() { Sim.Fail(); Store(); alive = false; Changed?.Invoke(); }
+    public void MakeReady() { Sim.Ready(); Store(); alive = Sim.AllAlive; Changed?.Invoke(); House.WaterChanged(false); }
+    public void Fail() { Sim.Fail(); Store(); alive = false; Changed?.Invoke(); House.WaterChanged(false); }
 
     public string Capture() => Sim.Write();
     public void Apply(string text) { if (text == Sim.Write() || !Sim.Read(text)) return; Changed?.Invoke(); CheckBeds(); }

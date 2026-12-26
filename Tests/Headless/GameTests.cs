@@ -2638,7 +2638,7 @@ static class EgyptTests
         return ((System.Collections.IEnumerable)items).Cast<object>().Select(o => (string)o.GetType().GetField("Item2").GetValue(o)).ToList();
     }
 
-    static List<string> LabelKeys() => UnityEngine.Object.FindObjectsByType<LocalizedLabel>(FindObjectsSortMode.None).Select(l => l.key).ToList();
+    static List<string> LabelKeys() => UnityEngine.Object.FindObjectsByType<LocalizedLabel>(FindObjectsSortMode.None).Select(l => l.key).Concat(SignBoard.All.Where(b => b != null && b.Key != null).Select(b => b.Key)).ToList();
     static bool EgyptClient(string en) => MarketManager.Config.contracts.clients.Concat(MarketManager.Config.contracts.fieldClients).Any(c => c.region == "nile_delta" && c.en == en);
 
     static readonly string[] EgyptCrops = { "rice", "cotton", "berseem", "maize" };
