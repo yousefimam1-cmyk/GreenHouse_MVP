@@ -3092,6 +3092,7 @@ static class DrivingTests
 
         // ---- GPS straight line
         tractor.transform.position = new Vector3(900f, 0.75f, 900f);   // open ground: beside the farm a stall can stand in the way
+        FakeEngine.Run(0.5f); foreach (var g in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(t => t != null && t.name.StartsWith("Gather_") && t.parent == null || t != null && t.name.StartsWith("Gather_") && !t.parent.name.StartsWith("Gather_")).ToList()) if (g != null) g.gameObject.SetActive(false);   // stones to pick up lie about by the hour of the day: one stood in the lane of some runs
         T.Set(tractor, "yaw", 0f); tractor.transform.rotation = Quaternion.identity;
         FakeEngine.Tick(Dt);
         PressKey(kb.slashKey);
