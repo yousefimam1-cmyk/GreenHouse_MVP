@@ -31,7 +31,7 @@ public partial class SladePlaytest
                 yield return ToMainMenu(false); yield return NewFarm("najd", false); if (UiOpen) yield return CloseAll();
                 yield return Step("first_day_card", 120f, CardBody()); yield return Step("perf", 900f, PerfBody()); break;
             case "smoke":      // menus, arrival film, first day, save + load
-                yield return ToMainMenu(true); yield return NewFarm("najd", true); yield return FirstDay(); yield return SaveLoad(); break;
+                yield return ToMainMenu(true); yield return NewFarm("najd", true); yield return FirstDay(); yield return SaveLoad(); yield return Step("greenhouse_look", 600f, GreenhouseLookBody()); break;
             case "farm":       // well, greenhouse, hand and tractor field work, harvest, sell
                 yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return FirstDay(); yield return FieldWorkSteps(); yield return DriveAndSell(); break;
             case "ui":         // shop, panels, every farm tab, every settings page, the other language

@@ -98,6 +98,21 @@ public partial class SladePlaytest
             var s = g.GetComponentInChildren<ControllStation>(); Vector3 at = s.transform.position;
             yield return Tour(n + "station", at + t.right * 1.9f + t.forward * 0.5f + Vector3.up * 1f, at + Vector3.up * 0.2f);
         }
+        // every bed ripe, close up: the plants must be the crop of its prompt
+        foreach (var g in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None)) foreach (ModuleType m in System.Enum.GetValues(typeof(ModuleType))) g.OptimizeModule(m);
+        yield return Game(1f); foreach (var b in FindObjectsByType<Cropbed>(FindObjectsSortMode.None)) b.SetRemoteGrowth(1f); yield return Game(1.5f);
+        var looks = FindAnyObjectByType<CropbedVisuals>();
+        foreach (var g in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None))
+        {
+            var t = GreenhouseHouse.Of(g);
+            foreach (var b in g.Cropbeds)
+            {
+                string on = looks.CropOn(b, out int n), its = b.Crop != null ? b.Crop.id : null; Note(g.name + "/" + b.name + ": " + n + " x " + on + ", stage " + looks.StageOf(b)); Expect(on == its, b.name + " shows " + on + " but grows " + its);
+                Vector3 c = b.transform.position; float side = Vector3.Dot(c - t.position, t.right) > 0f ? -1f : 1f;
+                yield return Tour("bed_" + g.name + "_" + its, c + t.right * side * 1.3f - t.forward * 1.4f + Vector3.up * 1.75f, c + t.forward * 0.6f + Vector3.up * 0.35f);
+            }
+            yield return Tour("gh_" + g.name + "_ripe", t.TransformPoint(new Vector3(-0.1f, 1.9f, -4f)), t.TransformPoint(new Vector3(0f, 0.7f, 4f)));
+        }
         clock.ApplyRemote(clock.Day, 0.5f, Weather.Sunny); yield return Game(2f);
         foreach (var g in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None)) { var t = GreenhouseHouse.Of(g); yield return Tour("gh_" + g.name + "_dusk", t.TransformPoint(new Vector3(11f, 3f, -15f)), t.TransformPoint(new Vector3(0f, 2f, 0f))); }
     }

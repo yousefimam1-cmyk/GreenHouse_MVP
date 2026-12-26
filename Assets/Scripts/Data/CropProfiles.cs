@@ -80,6 +80,9 @@ public static class CropDatabase
         }
     }
 
+    /// <summary>Every greenhouse crop of the file.</summary>
+    public static IEnumerable<CropProfile> Crops { get { EnsureLoaded(); return crops.Values; } }
+
     public static CropProfile GetCrop(string id)
     {
         EnsureLoaded();
