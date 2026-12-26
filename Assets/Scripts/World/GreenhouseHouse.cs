@@ -56,7 +56,8 @@ public static class GreenhouseHouse
 
     private static void Box(Transform root, string name, Vector3 at, Vector3 size, float roll)
     {
-        var go = new GameObject(name); go.transform.SetParent(root, false);
+        // Ignore Raycast layer: solid for people and machines, but paths and props look for the ground and must not land on the roof
+        var go = new GameObject(name) { layer = DesertProps.PropLayer }; go.transform.SetParent(root, false);
         go.transform.localPosition = at; go.transform.localRotation = Quaternion.Euler(0f, 0f, roll);
         go.AddComponent<BoxCollider>().size = size;
     }
