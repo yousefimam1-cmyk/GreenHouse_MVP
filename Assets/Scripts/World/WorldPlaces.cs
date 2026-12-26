@@ -14,6 +14,8 @@ public static partial class WorldPlaces
         public readonly List<Vector3> lamps = new List<Vector3>();
         /// <summary>House doors: x, z, direction out of the house (degrees in y).</summary>
         public List<Vector3> doors = new List<Vector3>();
+        /// <summary>Doors of homes only (no mosque, shop or shed): same form as doors.</summary>
+        public List<Vector3> homes = new List<Vector3>();
         public float R => (float)rnd.NextDouble();
         public System.Func<Vector3, float> ground = p => 0f;
         /// <summary>Finished models to stand here; null = only generated shapes (tests of the shapes, base sites).</summary>
@@ -140,7 +142,7 @@ public static partial class WorldPlaces
         if (door && c.Model(h > 5f ? "m:NajdHouse/NajdHouse_3" : w < 7.6f ? "m:NajdHouse/NajdHouse_1" : "m:NajdHouse/NajdHouse_2", x, z, yaw, w))
         {   // the collider takes the model's own footprint (sizes in MODELS.md)
             float mw = h > 5f || w >= 7.6f ? 11.6f : 5.85f, md = h > 5f ? 10.61f : w >= 7.6f ? 9.3f : 4.78f, k = Mathf.Clamp(w / mw, 0.82f, 1.6f);
-            Solid(c, x, z, mw * k, h, md * k, yaw); Vector3 dp = V(x, 0, z) + Y(yaw) * V(0, 0, md * k * 0.5f); c.doors.Add(new Vector3(dp.x, yaw, dp.z)); return;
+            Solid(c, x, z, mw * k, h, md * k, yaw); Vector3 dp = V(x, 0, z) + Y(yaw) * V(0, 0, md * k * 0.5f); c.doors.Add(new Vector3(dp.x, yaw, dp.z)); c.homes.Add(new Vector3(dp.x, yaw, dp.z)); return;
         }
         var q = Y(yaw); Vector3 o = V(x, 0, z); var wall = style % 3 == 2 ? MudOld : Mud;
         c.m.Box(o, V(w + 0.3f, 0.45f, d + 0.3f), q, Stone);
@@ -160,7 +162,7 @@ public static partial class WorldPlaces
             c.m.AddTri(Dark, t + q * V(0.2f, 0, 0), t + q * V(0, 0.36f, -0.01f), t + q * V(-0.2f, 0, 0));
         }
         c.m.Box(o + q * V(0, h - 0.98f, D * 0.5f + 0.02f), V(W * 0.96f, 0.08f, 0.08f), q, Gypsum);
-        if (door) DoorAt(c, o, q, style % 2 == 0 ? 0f : -w * 0.22f, d * 0.5f - 0.02f, 1.2f, 2.1f, Door(style), Gypsum);
+        if (door) { DoorAt(c, o, q, style % 2 == 0 ? 0f : -w * 0.22f, d * 0.5f - 0.02f, 1.2f, 2.1f, Door(style), Gypsum); c.homes.Add(c.doors[c.doors.Count - 1]); }
         foreach (float u in new[] { w * 0.3f, style % 2 == 0 ? -w * 0.3f : w * 0.08f }) Window(c, o, q, u, h > 5f ? 1.3f : h * 0.45f, d * 0.5f - 0.08f, 0.6f, 0.75f, Gypsum, Dark);
         if (h > 5f) foreach (float u in new[] { -w * 0.28f, 0f, w * 0.28f }) Window(c, o, q, u, h - 2.6f, d * 0.5f - 0.17f, 0.65f, 0.9f, Gypsum, Dark);
         for (float u = -w * 0.35f; u <= w * 0.36f; u += w * 0.35f) { c.m.Box(o + q * V(u, h - 0.3f, -d * 0.5f - 0.2f), V(0.14f, 0.12f, 0.9f), q, WoodPale); c.m.Box(o + q * V(w * 0.5f, h - 0.35f, u * d / w), V(0.8f, 0.12f, 0.12f), q, WoodPale); }
@@ -186,14 +188,14 @@ public static partial class WorldPlaces
     /// <summary>Delta house: concrete frame with brick infill, painted front, shutters, balcony, rebar waiting for the next floor, laundry.</summary>
     public static void DeltaHouse(Ctx c, float x, float z, float w, float d, int floors, float yaw, int style, bool painted)
     {
-        if (style % 3 != 2 && c.Model(floors > 1 ? "m:Delta/DeltaHouse_Brick" : "m:Delta/DeltaHouse_Wash", x, z, yaw, w)) { Solid(c, x, z, w, floors * 3.2f, d, yaw); Vector3 dp = V(x, 0, z) + Y(yaw) * V(-w * 0.24f, 0, d * 0.5f); c.doors.Add(new Vector3(dp.x, yaw, dp.z)); return; }   // every third keeps the concrete frame: villages are mixed
+        if (style % 3 != 2 && c.Model(floors > 1 ? "m:Delta/DeltaHouse_Brick" : "m:Delta/DeltaHouse_Wash", x, z, yaw, w)) { Solid(c, x, z, w, floors * 3.2f, d, yaw); Vector3 dp = V(x, 0, z) + Y(yaw) * V(-w * 0.24f, 0, d * 0.5f); c.doors.Add(new Vector3(dp.x, yaw, dp.z)); c.homes.Add(new Vector3(dp.x, yaw, dp.z)); return; }   // every third keeps the concrete frame: villages are mixed
         var q = Y(yaw); Vector3 o = V(x, 0, z); const float F = 3.2f; float h = floors * F;
         c.m.Box(o, V(w + 0.2f, 0.4f, d + 0.2f), q, Concrete);
         c.m.Box(o, V(w - 0.16f, h - 0.05f, d - 0.16f), q, Brick);   // under the roof slab, not in its plane
         if (painted) c.m.Box(o + q * V(0, 0.4f, d * 0.5f - 0.09f), V(w - 0.3f, h - 0.4f, 0.1f), q, Pastel(style));
         foreach (float sx in new[] { -1f, 0f, 1f }) foreach (float sz in new[] { -1f, 1f }) c.m.Box(o + q * V(sx * (w * 0.5f - 0.14f), 0, sz * (d * 0.5f - 0.14f)), V(0.3f, h, 0.3f), q, Concrete);
         for (int f = 1; f <= floors; f++) c.m.Box(o + q * V(0, f * F - 0.28f, 0), V(w + 0.14f, 0.28f, d + 0.14f), q, Concrete);
-        DoorAt(c, o, q, -w * 0.24f, d * 0.5f + 0.02f, 1.1f, 2.15f, Door(style + 1), Concrete);
+        DoorAt(c, o, q, -w * 0.24f, d * 0.5f + 0.02f, 1.1f, 2.15f, Door(style + 1), Concrete); c.homes.Add(c.doors[c.doors.Count - 1]);
         for (int f = 0; f < floors; f++)
             foreach (float u in f == 0 ? new[] { w * 0.24f } : new[] { -w * 0.26f, w * 0.26f })
             {
@@ -499,6 +501,7 @@ public static partial class WorldPlaces
         var c = new Ctx { m = m, cols = cols, rnd = new System.Random(seed), delta = delta, r = p.radius, models = models };
         if (p.mapGround != null) c.ground = p.mapGround;
         if (p.doors != null) c.doors = p.doors;
+        if (p.homes != null) c.homes = p.homes;
         switch (p.kind)
         {
             case PoiKind.OldVillage: OldVillage(c); break;
@@ -879,7 +882,7 @@ public static partial class WorldPlaces
     private static void Island(Ctx c)
     {
         Ground(c, 30f, Yard(true));
-        foreach (float s in new[] { -1f, 1f }) { var q = Y(s * 25f); Vector3 o = V(s * 11f, 0, -10f); c.m.Box(o, V(5f, 2.6f, 4f), q, Mat); Roof(c.m, o + Vector3.up * 2.6f, 5f, 6f, 1.5f, q * Y(90f), Hay, Mat); DoorAt(c, o, q, 0, 2.02f, 0.9f, 1.9f, WoodPale, Wood); Solid(c, o.x, o.z, 5f, 3.4f, 4f, s * 25f); }
+        foreach (float s in new[] { -1f, 1f }) { var q = Y(s * 25f); Vector3 o = V(s * 11f, 0, -10f); c.m.Box(o, V(5f, 2.6f, 4f), q, Mat); Roof(c.m, o + Vector3.up * 2.6f, 5f, 6f, 1.5f, q * Y(90f), Hay, Mat); DoorAt(c, o, q, 0, 2.02f, 0.9f, 1.9f, WoodPale, Wood); c.homes.Add(c.doors[c.doors.Count - 1]); Solid(c, o.x, o.z, 5f, 3.4f, 4f, s * 25f); }
         // the sakia: a wooden wheel with clay pots over a brick well
         Vector3 w = V(-20f, 0, 8f); c.m.Cylinder(w, 2f, 0.7f, 16, Quaternion.identity, BrickOld, false); c.m.Disc(w + Vector3.up * 0.3f, 1.9f, 16, WaterFlat); Solid(c, w.x, w.z, 3.8f, 0.8f, 3.8f);
         for (int i = 0; i < 16; i++) { float t = i * Mathf.PI / 8f, t1 = (i + 1) * Mathf.PI / 8f; foreach (float s in new[] { -0.25f, 0.25f }) { Beam(c.m, w + V(Mathf.Cos(t) * 2f, 2.1f + Mathf.Sin(t) * 2f, s), w + V(Mathf.Cos(t1) * 2f, 2.1f + Mathf.Sin(t1) * 2f, s), 0.12f, Wood); if (i % 2 == 0) Beam(c.m, w + V(0, 2.1f, s), w + V(Mathf.Cos(t) * 2f, 2.1f + Mathf.Sin(t) * 2f, s), 0.1f, Wood); } c.m.Dome(w + V(Mathf.Cos(t) * 2.1f, 2.1f + Mathf.Sin(t) * 2.1f, 0), 0.2f, Dye(LookMat.Plaster, 0.6f, 0.38f, 0.26f), false); }
@@ -984,7 +987,7 @@ public static partial class WorldPlaces
     {
         var q = Y(yaw); Vector3 o = V(x, 0, z); var wall = k % 2 == 0 ? BrickRaw : Dye(LookMat.Plaster, 0.55f, 0.43f, 0.32f); Taper(c.m, o, w, d, h, 0.1f, q, wall); c.m.Box(o + Vector3.up * h, V(w + 0.3f, 0.18f, d + 0.3f), q, Mat); for (float u = -w * 0.5f + 0.4f; u < w * 0.5f; u += 0.8f) c.m.Box(o + q * V(u, h - 0.15f, 0), V(0.14f, 0.14f, d + 0.9f), q, Trunk);
         for (int i = 0; i < 6; i++) c.m.Box(o + q * V((c.R - 0.5f) * w * 0.7f, h + 0.18f, (c.R - 0.5f) * d * 0.7f), V(1.4f, 0.4f + c.R * 0.6f, 1.2f), q * Y(c.R * 60f), Hay);
-        DoorAt(c, o, q, -w * 0.15f, d * 0.5f, 1f, 2f, Door(k), Wood); Window(c, o, q, w * 0.28f, 1.3f, d * 0.5f - 0.05f, 0.6f, 0.7f, Wood, Dark); c.m.Box(o + q * V(w * 0.25f, 0, d * 0.5f + 0.5f), V(2.2f, 0.45f, 0.7f), q, wall); Solid(c, x, z, w, h + 0.3f, d, yaw);
+        DoorAt(c, o, q, -w * 0.15f, d * 0.5f, 1f, 2f, Door(k), Wood); c.homes.Add(c.doors[c.doors.Count - 1]); Window(c, o, q, w * 0.28f, 1.3f, d * 0.5f - 0.05f, 0.6f, 0.7f, Wood, Dark); c.m.Box(o + q * V(w * 0.25f, 0, d * 0.5f + 0.5f), V(2.2f, 0.45f, 0.7f), q, wall); Solid(c, x, z, w, h + 0.3f, d, yaw);
     }
 
     private static void Moulid(Ctx c)

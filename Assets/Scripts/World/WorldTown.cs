@@ -41,6 +41,7 @@ public static class WorldTown
         public bool openLeft, openRight;
         public string nameEn = "", nameAr = "";
         public string slot;          // sponsor slot of its sign (SponsorSlots), null = plain board
+        public float doorX;          // the front door, along the frontage (set when built)
         public float Height;         // walls + parapet (set when built)
         public Quaternion Rot => Quaternion.Euler(0f, yaw, 0f);
         public Vector3 Facing => Rot * Vector3.forward;
@@ -493,7 +494,7 @@ public static class WorldTown
         else
         {
             doorU = w * (0.3f + 0.4f * (float)r.NextDouble());
-            front.Add(Win(doorU, 0f, 1.2f, 2.3f, M.door, 1));
+            front.Add(Win(doorU, 0f, 1.2f, 2.3f, M.door, 1)); l.doorX = w * 0.5f - doorU;
             for (float u = 1.4f; u < w - 1f; u += 2.6f) if (Mathf.Abs(u - doorU) > 1.6f) front.Add(Win(u, 1.0f, delta ? 1.1f : 0.85f, delta ? 1.3f : 1.05f, M.glass));
         }
         var bayU = new List<float>();

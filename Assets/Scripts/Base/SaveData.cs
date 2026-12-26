@@ -136,6 +136,14 @@ public static class SaveData
 
     // ---- co-op: the farm as text (host -> joining player), see NetFarm / SaveKeysSection
 
+    /// <summary>Forget every key that starts with this.</summary>
+    public static void DeletePrefix(string prefix)
+    {
+        Load(); var keys = new List<string>();
+        foreach (var k in map.Keys) if (k.StartsWith(prefix, StringComparison.Ordinal)) keys.Add(k);
+        foreach (var k in keys) DeleteKey(k);
+    }
+
     /// <summary>Every entry whose key passes, sorted: "key TAB type TAB value" lines, control characters escaped.</summary>
     public static string Export(Func<string, bool> include)
     {
