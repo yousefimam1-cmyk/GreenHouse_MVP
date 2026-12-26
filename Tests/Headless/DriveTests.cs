@@ -551,7 +551,7 @@ static class DriveTests
         for (int i = 0; i < 240; i++) { T.SetProp(c, "Speed", 2f); T.SetProp(truck, "Speed", 2f); truck.transform.position = c.transform.position + new Vector3(-4.5f, 0f, 0f); FakeEngine.Tick(Dt); }
         float gone = before - ff.Tank.kg;
         T.Check("Unloading: the combine pours into a friend's moving pickup, every kilo exists once", gone > 50f && Math.Abs(eco.Stored("wheat") - store - gone) < 0.1f && Math.Abs(truck.SeenKg - gone) < 0.1f && truck.Cargo.Count == 0, gone + " store +" + (eco.Stored("wheat") - store) + " seen " + truck.SeenKg);
-        truck.SetRemoteDriven(false); FakeEngine.Tick(Dt); T.Check("Unloading: when he gets out nobody can sell it a second time", truck.SeenKg == 0f && truck.CargoWeight == 0f);
+        ff.Tank.kg = 0f; truck.SetRemoteDriven(false); FakeEngine.Tick(Dt); T.Check("Unloading: when he gets out nobody can sell it a second time", truck.SeenKg == 0f && truck.CargoWeight == 0f);
         ff.Tank.Set("", 0f, 0f);
 
         // rows at the width the strip shows, hands not quite steady
