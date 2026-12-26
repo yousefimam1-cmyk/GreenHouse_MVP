@@ -188,8 +188,10 @@ public class TouchLayout
         foreach (var b in new[] { TouchButton.Pause, TouchButton.View, TouchButton.Chat })
         {
             if (b == TouchButton.Chat && !Prefs.chat || b == TouchButton.View && Prefs.noView) continue;
-            var r = new TouchRect(x, y, s, s);
-            Put(b, Prefs.rtl ? Mirror(r) : r);
+            bool upright = Info.height > Info.width;   // no room beside the map for buttons and the clock: under the map
+            if (upright) y = b == TouchButton.Pause ? mini.y - G - s : y - G - s;
+            var r = new TouchRect(upright ? (Prefs.rtl ? Safe.x + Safe.w - G - s : Safe.x + G) : x, y, s, s);
+            Put(b, Prefs.rtl && !upright ? Mirror(r) : r);
             x += s + G;
         }
     }
