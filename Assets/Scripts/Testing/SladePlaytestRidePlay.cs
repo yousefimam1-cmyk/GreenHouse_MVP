@@ -115,6 +115,20 @@ public partial class SladePlaytest
         }
     }
 
+    /// <summary>The animal vanishes under the rider; then up on the horse again for saving.</summary>
+    private IEnumerator RideLostBody()
+    {
+        var fpc = Body.GetComponent<StarterAssets.FirstPersonController>(); var h = FindObjectsByType<Actor>(FindObjectsSortMode.None).FirstOrDefault(x => x.Body != null && x.Body.Species.id == "horse"); Need(h != null, "no horse"); yield return PutRider(h.transform.position + Vector3.right * 6f, Vector3.right, "the horses"); float eye = Camera.main.transform.position.y - Body.position.y;
+        var d = Actor.Spawn("donkey", 2.3f, false, ActorMode.Wander, Build.OnGround(Body.position + Vector3.forward * 3f)); Need(AnimalRide.Mount(d), "cannot mount the donkey"); yield return Game(1.5f); Destroy(d.gameObject); yield return Game(2f);
+        float now = Camera.main.transform.position.y - Body.position.y; Note("donkey gone under the rider: eye " + eye.ToString("F2") + " -> " + now.ToString("F2") + " m"); Expect(!AnimalRide.Riding && Mathf.Abs(now - eye) < 0.1f && !PlayerLife.Crouching, "still up in the air without the donkey");
+        yield return GetOn(h, new Vector3(-1.7f, 0f, 0f), "horse before saving"); yield return RideKeys(h.transform, 2f, "riding before saving", Key.W);
+    }
+    private IEnumerator RideLoadedBody()
+    {
+        yield return CloseAll(); yield return Game(2f); var b = Body; float up = b.position.y - Build.GroundNear(b.position, 1f, 3f).y; Vector3 a = b.position; Note("after loading: riding " + AnimalRide.Riding + ", " + up.ToString("F2") + " m over the ground"); Expect(!AnimalRide.Riding && Mathf.Abs(up) < 0.4f, "loading a save made in the saddle goes wrong");
+        Hold(Key.W, true); yield return Game(1.5f); Hold(Key.W, false); Note("walks " + Flat(a, b.position).ToString("F1") + " m"); yield return DayShot("after_load");
+    }
+
     // ---------------------------------------------------------------- "unstuck" and the names of trees, with keys and mouse
     private IEnumerator UnstuckTry(string what, Transform t, Vector3 from)
     {

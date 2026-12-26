@@ -91,7 +91,7 @@ public class AnimalRide : MonoBehaviour
     }
 
     // ---------------------------------------------------------------- steering
-    private readonly List<Collider> solid = new List<Collider>(); private bool had, halt; private float pace, turning, getOff, drivenAt = -9f, groundY; private bool grounded;
+    private readonly List<Collider> solid = new List<Collider>(); private bool had, halt; private float pace, turning, getOff, stall, drivenAt = -9f, groundY; private bool grounded;
     /// <summary>Metres per second forward (minus: stepping back).</summary>
     public static float Pace => Riding ? Instance.pace : 0f;
     /// <summary>Time.time when head or rump last met something.</summary>
@@ -115,7 +115,8 @@ public class AnimalRide : MonoBehaviour
     {
         drivenAt = Time.time; Vector3 f = Forward(heading);
         if (mount == null || glide > 0f || halt) { halt = false; pace = 0f; return Vector3.zero; }
-        now.y = 0f; float real = Vector3.Dot(now, f); pace = pace > 0f ? Mathf.Clamp(real, 0f, pace) : Mathf.Clamp(real, pace, 0f);   // a wall took the speed
+        now.y = 0f; float real = Vector3.Dot(now, f); // something took the speed; the first slow steps up a slope hardly move the capsule, so only a real stop counts
+        stall = Mathf.Abs(real) < Mathf.Abs(pace) * 0.5f ? stall + dt : 0f; if (stall > 0.2f && Mathf.Abs(pace) > 2f) pace = Mathf.Sign(pace) * Mathf.Max(2f, Mathf.Abs(pace) - 25f * dt);
         if (getOff > 0f) move = new Vector2(0f, pace > 1f ? -1f : 0f);
         float rate = TurnRate(body.Species, pace), steer = Mathf.Abs(move.x) > 0.15f ? move.x : 0f, go = move.y;
         turning = Mathf.MoveTowards(turning, steer * rate, rate * 5f * dt); float by = turning * dt;
@@ -125,6 +126,11 @@ public class AnimalRide : MonoBehaviour
         pace = Gather(pace, Want(go, target, bend), go, dt, camel ? 1.4f : 1f);
         float free = pace > 0f ? Ahead(p.position, heading, pace * dt + 0.05f) : pace < 0f ? Ahead(p.position, heading + 180f, -pace * dt + 0.05f) : 1f, step = Mathf.Abs(pace) * dt;
         if (pace < 0f && free < step && Ahead(p.position, heading, 0f) < 0f) free = step;   // wedged at both ends: let it back out (the capsule still holds)
+        if (free < step && pace > 0f && steer == 0f)
+        {   // a tree or a rock in the way: round it on the side with more room; a wall across the way just stops it
+            float l = Ahead(p.position, heading - 40f, 1.2f), r = Ahead(p.position, heading + 40f, 1.2f);
+            if (Mathf.Max(l, r) > 1f) { float round = Turn(p, (l > r ? -rate : rate) * 0.8f * dt, dt); p.Rotate(Vector3.up * round); f = Forward(heading); }
+        }
         if (free < step) { BlockedAt = Time.time; pace = Mathf.Sign(pace) * Mathf.Max(0f, free) / dt; }
         return f * pace;
     }
