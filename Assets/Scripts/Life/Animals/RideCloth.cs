@@ -34,7 +34,7 @@ public class RideCloth
         var joints = PeopleData.Bodies[body].joints; float hem = joints[20].y - 0.02f, waist = joints[0].y + 0.03f;
         var pos = new List<Vector3>(v); var nor = new List<Vector3>(n); var tex = new List<Vector2>(uv); var bones = new List<BoneWeight>(bw); var subs = new List<List<int>>(); for (int i = 0; i < src.subMeshCount; i++) subs.Add(new List<int>(src.GetTriangles(i)));
         // the parts lie one after the other, as PeopleData.Build put them
-        int at = 0, main = -1, mainVertex = 0; bool bisht = look.parts.Contains("bisht");
+        int at = 0, main = -1, mainVertex = 0, plain = 0; bool bisht = look.parts.Contains("bisht");
         foreach (int pi in set.parts)   // not look.parts: whoever wore this outfit first decided the order
         {
             string name = PeopleData.Parts[pi].name; var sh = PeopleData.ShapeOf(body, pi); if (sh == null || lod >= PeopleData.Parts[pi].lods.Length) continue; int count = sh[lod].pos.Length;
@@ -76,6 +76,10 @@ public class RideCloth
                     }
                     if (to < tr.Count) tr.RemoveRange(to, tr.Count - to);
                 }
+                if (name != "bisht")
+                {   // the pictures of the skirt have their folds painted in: the new skirt takes the smooth cloth on the outside of the upper arm
+                    Vector3 arm = (joints[7] + joints[8]) * 0.5f + Vector3.left * 0.05f; float near = 9f; for (int i = 0; i < count; i++) { float d = (v[at + i] - arm).sqrMagnitude; if (d < near) { near = d; plain = at + i; } }
+                }
                 if (name != "bisht") { mainVertex = at; for (int i = 0; i < count; i++) if (v[at + i].y < waist - 0.2f && v[at + i].z < -0.05f && Mathf.Abs(v[at + i].x) < 0.06f) mainVertex = at + i; int from = at, end = at + count; for (int m = 0; m < subs.Count; m++) if (subs[m].Exists(x => x >= from && x < end)) main = m; }
             }
             if (name == "head") for (int i = 0; i < count; i++) if (v[at + i].y < joints[4].y - 0.03f) pos[at + i] -= n[at + i] * 0.022f;   // the bare chest stays under the cloth when the arms reach forward
@@ -92,7 +96,7 @@ public class RideCloth
                 if (robe >= 0) foreach (var t in subs) ClothLayers.Hide(sheet, hang, t, robe, nr);
             }
         }
-        if (main >= 0 && !bisht) Skirts(rig, lod, k, uv[mainVertex], pos, nor, tex, bones, subs[main]);
+        if (main >= 0 && !bisht) Skirts(rig, lod, k, uv[plain], pos, nor, tex, bones, subs[main]);
         if (main >= 0) for (int side = -1; side < 2; side += 2) Sirwal(joints, side, lod, uv[mainVertex], pos, nor, tex, bones, subs[main]);
         var r = new Mesh { name = src.name + " riding" }; r.SetVertices(pos); r.SetNormals(nor); r.SetUVs(0, tex); r.boneWeights = bones.ToArray(); r.subMeshCount = subs.Count; for (int i = 0; i < subs.Count; i++) r.SetTriangles(subs[i], i); r.bindposes = src.bindposes;
         if (lod == 0) CopyFace(src, r, pos.Count); if (lod < 2) r.RecalculateTangents(); r.bounds = src.bounds; return r;
@@ -146,7 +150,7 @@ public class RideCloth
             {
                 bool ring = (g[i, 0] - g[i, b - 1]).sqrMagnitude < 1e-8f; int l = j > 0 ? j - 1 : ring ? b - 2 : 0, m = j + 1 < b ? j + 1 : ring ? 1 : b - 1;
                 Vector3 d = Vector3.Cross(g[Mathf.Min(a - 1, i + 1), j] - g[Mathf.Max(0, i - 1), j], g[i, m] - g[i, l]); if (flip) d = -d; var w = tie(i, j);
-                pos.Add(Unskin(rig, w, g[i, j], k)); nor.Add(UnskinDirection(rig, w, d.sqrMagnitude > 1e-14f ? d.normalized : up, k)); tex.Add(uv + new Vector2(0.012f * j / (b - 1), 0.03f * i / (a - 1))); bones.Add(w);
+                pos.Add(Unskin(rig, w, g[i, j], k)); nor.Add(UnskinDirection(rig, w, d.sqrMagnitude > 1e-14f ? d.normalized : up, k)); tex.Add(uv + new Vector2(0.03f * j / (b - 1), 0.035f * i / (a - 1))); bones.Add(w);
             }
             for (int i = 0; i + 1 < a; i++) for (int j = 0; j + 1 < b; j++) { int q = o + i * b + j, e = q + b; if (flip) { tris.Add(q); tris.Add(q + 1); tris.Add(e); tris.Add(q + 1); tris.Add(e + 1); tris.Add(e); } else { tris.Add(q); tris.Add(e); tris.Add(q + 1); tris.Add(q + 1); tris.Add(e); tris.Add(e + 1); } }
         };
