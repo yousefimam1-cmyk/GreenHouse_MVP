@@ -1,0 +1,192 @@
+# category | voices (e elder, m man, w woman, y youth, k kid) | when | Cairo and the Delta | Najd | English
+# {y} = how this voice addresses you, <..> = only when a woman speaks, [a/b/c] = one line each (the same place in all three languages)
+hello|emwyk||أهلاً وسهلاً {y}، نورتنا|يا هلا ومرحبا {y}، نورتنا|Welcome, {y}, good to see you
+hello|emwyk|am|صباح الفل {y}، إيه النشاط ده|صباح الخير {y}، وش هالنشاط|Good morning, {y}, look at that energy
+hello|emwy|pm|مساء الفل {y}، يومك كان عامل إيه؟|مساء النور {y}، كيف كان يومك؟|Good evening, {y}, how was your day?
+hello|mwy||والله زمان {y}، فينك؟|من زمان عنك {y}، وينك؟|It's been a while, {y}, where were you?
+hello|emwyk||إزي الصحة {y}؟ كله تمام؟|كيف الحال {y}؟ عساك طيب؟|How are you, {y}? All well?
+hello|emy||تعالى {y}، كنا لسه في سيرتك|تعال {y}، توّنا نسولف عنك|Come, {y}, we were just talking about you
+hello|mwk||شفتك من بعيد {y}، وقلت أكيد إنت|شفتك من بعيد {y}، وقلت أكيد هذا أنت|I saw you from far away, {y}, and I knew it was you
+hello|emw||خطوة عزيزة {y}، اتفضل|حياك الله {y}، تفضل|An honour, {y}, come in
+chat|emwy||سمعت إن السوق زحمة النهارده، روح بدري|يقولون السوق زحمة اليوم، رح بدري|I hear the market is busy today, go early
+chat|emw||الجيران هنا أهل، لو احتجت حاجة خبط على أي باب|الجيران هنا أهل، لو احتجت شي دق أي باب|Neighbours here are family, if you need anything knock on any door
+chat|my||عربيتي عطلانة من الصبح، شكلي هكملها مشي|سيارتي خربانة من الصبح، شكلي بكملها مشي|My car has been broken since morning, looks like I'm walking
+chat|mw||نسيت أنا كنت جاي<ة> أعمل إيه، إنت فاكر؟|نسيت أنا جاي<ة> ليش، أنت تذكر؟|I forgot what I came here to do, do you remember?
+chat|em||الديك بتاعي بيصحى متأخر، بقيت أنا اللي بصحيه|ديكي يقوم متأخر، صرت أنا اللي أصحيه|My rooster wakes up late, now I wake him
+chat|wy||الفرخة باضت في الصندوق بتاع العدة، ومحدش قادر يقرب|الدجاجة باضت بصندوق العدة، ومحد يقدر يقرب|The hen laid in the toolbox and nobody dares go near
+chat|emwy||المعزة أكلت الجزمة بتاعتي، والتانية مستنية دورها|العنز أكلت نعالي، والثانية تنتظر دورها|The goat ate my shoe, and the other one is waiting its turn
+chat|mw||ابني عايز يشتري جمل، وإحنا ساكنين في الدور التاني|ولدي يبي يشتري جمل، وبيتنا دور ثاني|My son wants to buy a camel, and we live on the second floor
+chat|ew||زمان كنا نعرف الوقت من الضل، دلوقتي نعرفه من الجوع|أول كنا نعرف الوقت من الظل، والحين نعرفه من الجوع|We used to tell the time by the shadow, now we tell it by hunger
+chat|e||زرعت النخلة دي وأنا قدك، ودلوقتي هي أطول مني بكتير|زرعت هالنخلة وأنا بعمرك، والحين هي أطول مني بواجد|I planted this palm at your age, now she is much taller than me
+chat|e||الأرض زي الناس، اللي يديها تديه|الأرض مثل الناس، اللي يعطيها تعطيه|The land is like people, give to it and it gives to you
+chat|e||اللي يصحى قبل الشمس، يلاقي الرزق مستنيه|اللي يصحى قبل الشمس، يلقى رزقه ينتظره|Whoever wakes before the sun finds his living waiting
+chat|e||ركبتي بتوجعني، يبقى الجو هيتغير|ركبتي تعورني، أجل الجو بيتغير|My knee hurts, so the weather will change
+chat|e||اسأل المجرب يا ابني، أنا جربت كل الغلطات|اسأل المجرب يا ولدي، أنا جربت كل الأغلاط|Ask someone with experience, my child, I tried every mistake
+chat|w||عملت أكل يكفي البلد كلها، ومحدش جه غير القطة|سويت أكل يكفي الحارة كلها، وما جا إلا القطوة|I cooked for the whole village, and only the cat came
+chat|w||جارتي قالت لي سر، وأنا قلته لتلاتة بس|جارتي قالت لي سر، وما قلته إلا لثلاث بس|My neighbour told me a secret, I only told three people
+chat|w||الغسيل لسه منشور، والهوا بدأ يلعب بيه|الغسيل للحين منشور، والهوا بدا يلعب فيه|The washing is still out, and the wind has started to play with it
+chat|w||كل كويس يا حبيبي، الشغل من غير أكل ما ينفعش|كل زين يا وليدي، الشغل بدون أكل ما ينفع|Eat well, dear, work without food is no good
+chat|m||بدور على المفتاح من ساعة، وطلع في إيدي|أدور المفتاح من ساعة، وطلع بيدي|I looked for the key for an hour, it was in my hand
+chat|m||وعدت مراتي أرجع بدري، بس الشاي لسه ما خلصش|وعدت أم العيال أرجع بدري، بس القهوة ما خلصت|I promised my wife I'd be home early, but the drink isn't finished
+chat|m||أنا مش كسلان، أنا بوفر طاقتي للموسم الجاي|ماني كسلان، أنا أوفر طاقتي للموسم الجاي|I'm not lazy, I'm saving my energy for next season
+chat|y||بتعلم أسوق الجرار، لحد دلوقتي خبطت في شجرة واحدة|أتعلم أسوق الحراثة، وللحين ما صدمت إلا شجرة وحدة|I'm learning to drive the tractor, so far I hit only one tree
+chat|y||لما أكبر هيبقى عندي مزرعة قد مزرعتك|إذا كبرت بيصير عندي مزرعة كبر مزرعتك|When I'm older I'll have a farm as big as yours
+chat|y||النت هنا ضعيف قوي، لازم أطلع فوق السطح|النت هنا ضعيف مرة، لازم أطلع السطح|The internet is so weak here, I have to climb on the roof
+chat|my||الماتش النهارده بالليل، أوعى تفوته|المباراة الليلة، لا تفوتك|The match is tonight, don't miss it
+chat|k||عندي كتكوت سميته أسد|عندي صوص سميته أسد|I have a chick, I named him Lion
+chat|k||أنا بعرف أعد لحد مية، تحب تسمع؟|أنا أعرف أعد لين مية، تبي تسمع؟|I can count to a hundred, want to hear?
+chat|k||ماما قالت خمس دقايق، من ساعة|أمي قالت خمس دقايق، من ساعة|Mum said five minutes, an hour ago
+chat|k||شفت ضفدعة قد كده، والله قد كده|شفت ضب كبر كذا، والله كبر كذا|I saw a creature this big, really, this big
+chat|k||هو الجرار بيتعب زينا؟|هي الحراثة تتعب مثلنا؟|Does the tractor get tired like us?
+chat|k||أنا اللي بأكل الفراخ كل يوم، وهم بيحبوني|أنا اللي أوكل الدجاج كل يوم، وهم يحبوني|I feed the chickens every day, and they love me
+chat|k||لما أكبر هسوق أكبر جرار في الدنيا|إذا كبرت بسوق أكبر حراثة بالدنيا|When I grow up I'll drive the biggest tractor in the world
+farmer|emy||اسقي بدري {y}، المية في الضهر بتروح في الهوا|اسق بدري {y}، الموية بالظهر تروح بالهوا|Water early, {y}, at noon the water goes into the air
+farmer|em||بدل المحصول كل موسم {y}، الأرض بتزهق زينا|بدل المحصول كل موسم {y}، الأرض تمل مثلنا|Rotate your crop every season, {y}, the soil gets bored like us
+farmer|em||الحشايش دي بتكبر أسرع من الزرع، مش عارف إزاي|هالحشايش تكبر أسرع من الزرع، ما أدري كيف|These weeds grow faster than the crop, I don't know how
+farmer|my||السماد زاد سعره، والبهايم مش مقصرة الحمد لله|السماد غلا سعره، بس الحلال ما قصر الحمد لله|Fertiliser got dearer, but the animals are doing their part, thank God
+farmer|em||سيب الأرض ترتاح شوية {y}، هتديك أكتر|خل الأرض ترتاح شوي {y}، تعطيك أكثر|Let the land rest a little, {y}, it will give you more
+farmer|emy||الطماطم عايزة صبر، والبصل عايز مناديل|الطماطم تبي صبر، والبصل يبي مناديل|Tomatoes need patience, onions need tissues
+farmer|mw||شوف الورق من تحت، الحشرات بتستخبى هناك|شف الورق من تحت، الحشرات تتخبى هناك|Look under the leaves, the insects hide there
+farmer|em||البذرة الكويسة نص المحصول|البذرة الزينة نص المحصول|Good seed is half the harvest
+driver|my||الطريق النهارده زحمة، حتى الحمار سبقني|الطريق اليوم زحمة، حتى الحمار سبقني|The road is busy today, even the donkey passed me
+driver|my||البنزين غالي، بقيت أطفي الموتور في النزلة|البنزين غالي، صرت أطفي المكينة بالنزلة|Petrol is dear, I switch the engine off downhill
+driver|m||بقالي عشرين سنة سواق، وعمري ما وصلت في ميعادي|لي عشرين سنة سواق، وعمري ما وصلت بوقتي|Twenty years a driver, and never once on time
+driver|my||خد بالك من المطب اللي قدام، ده بيبلع عربيات|انتبه للمطب اللي قدام، هذا يبلع سيارات|Mind the bump ahead, it swallows cars
+driver|m||شوف الكاوتش قبل ما تسافر، الطريق طويل|شيّك على الكفرات قبل تسافر، الطريق طويل|Check your tyres before you travel, the road is long
+guard|em||واقف هنا من الصبح، وأخطر حاجة عدت كانت قطة|واقف هنا من الصبح، وأخطر شي مر كان قطو|Standing here since morning, the most dangerous thing that passed was a cat
+guard|em||ممنوع الدخول، إلا إنت {y}، إنت مننا|ممنوع الدخول، إلا أنت {y}، أنت منا|No entry, except you, {y}, you are one of us
+guard|m||بالليل بسمع صوت خطوات، وبيطلع صوت بطني|بالليل أسمع صوت خطوات، ويطلع صوت بطني|At night I hear footsteps, and it turns out to be my stomach
+guard|em||عيني على كل حاجة، ما تقلقش|عيني على كل شي، لا تشيل هم|My eye is on everything, don't worry
+bedouin|em||الصحرا كتاب {y}، بس لازم تعرف تقرا|الصحرا كتاب {y}، بس لازم تعرف تقرا|The desert is a book, {y}, but you must know how to read
+bedouin|em||الجمل ما ينساش، لو زعلته صالحه بسرعة|الجمل ما ينسى، لو زعلته راضه بسرعة|A camel never forgets, if you upset him make peace quickly
+bedouin|em||النجوم أحسن من الخريطة، عمرها ما فصلت شحن|النجوم أحسن من الخريطة، عمرها ما خلص شحنها|The stars beat the map, they never run out of battery
+bedouin|em||بيت الشعر مفتوح {y}، والضيف قبل صاحب البيت|بيت الشعر مفتوح {y}، والضيف قبل راعي البيت|The tent is open, {y}, the guest comes before the host
+bedouin|emy||الناقة دي غالية عليا، وهي عارفة وبتتدلع|هالناقة غالية علي، وهي تدري وتتدلع|This camel is dear to me, she knows it and shows off
+bedouin|em||الريح دي جاية من الشمال، بكرة برد|هالريح جاية من الشمال، بكرة برد|This wind comes from the north, tomorrow will be cold
+labour|my||الشغل كتير، بس الصحبة حلوة|الشغل واجد، بس الربعة زينة|A lot of work, but good company
+labour|my||فاضل ساعة على الغدا، وأنا بعدها بالثانية|باقي ساعة على الغدا، وأنا أعدها بالثانية|One hour until lunch, and I count it by the second
+labour|m||الشوال ده أتقل مني، بس ما تقولش لحد|هالكيس أثقل مني، بس لا تعلم أحد|This sack is heavier than me, but don't tell anyone
+labour|my||اديني إيدك {y}، ولا أقولك، خليها بكرة|عطني يدك {y}، ولا أقول لك، خلها بكرة|Give me a hand, {y}, or you know what, make it tomorrow
+labour|w||إيدي ما بتقفش من الفجر، والحمد لله على كل حال|يدي ما وقفت من الفجر، والحمد لله على كل حال|My hands haven't stopped since dawn, thank God for everything
+keeper|emw||النهارده عندي بضاعة تفتح النفس|اليوم عندي بضاعة تفتح النفس|Today I have goods that lift the spirit
+keeper|mw||لف السوق كله، وهترجع لي في الآخر|لف السوق كله، وبترجع لي بالأخير|Go round the whole market, you'll come back to me in the end
+keeper|em||الميزان عندي مظبوط، حتى حماتي بتشتري مني|الميزان عندي مضبوط، حتى عمتي تشتري مني|My scale is honest, even my mother-in-law buys from me
+keeper|mw||جبت لك أحسن حاجة على جنب، قبل ما تخلص|حطيت لك أحسن شي على جنب، قبل يخلص|I put the best aside for you before it runs out
+keeper|m||اللي يشتري النهارده، يدعي لي بكرة|اللي يشتري اليوم، يدعي لي بكرة|Whoever buys today will thank me tomorrow
+spring|emwy||الربيع جه، والأرض لبست أخضر|الربيع جا، والأرض لبست أخضر|Spring is here, and the land put on green
+spring|mwk||ريحة الورد في كل حتة، وأنا بعطس في كل حتة|ريحة الزهر بكل مكان، وأنا أعطس بكل مكان|The smell of flowers is everywhere, and I sneeze everywhere
+summer|emwy||الصيف السنة دي مش بيهزر، خد معاك مية|الصيف هالسنة ما يمزح، خذ معك موية|Summer isn't joking this year, take water with you
+summer|mwk||نفسي في بطيخة ساقعة قوي|مشتهي<ة> حبحب بارد مرة|I'm dying for a cold watermelon
+autumn|emwy||الجو بدأ يطرى، أحسن وقت للزراعة|الجو بدا يبرد، أحسن وقت للزراعة|The air is getting cooler, the best time to plant
+autumn|emw||الخريف موسم التجهيز، حضر أرضك من دلوقتي|الخريف موسم التجهيز، جهز أرضك من الحين|Autumn is for getting ready, prepare your land now
+winter|emwy||البرد دخل في العضم، فين الشاي؟|البرد دخل بالعظم، وين الشاي؟|The cold got into my bones, where is the tea?
+winter|emwk||البس تقيل {y}، الهوا بيقرص|البس ثقيل {y}، الهوا يقرص|Dress warmly, {y}, the wind bites
+rain|emwy||المطرة دي جت في وقتها {y}، وفرت علينا سقية|هالمطر جا بوقته {y}، وفر علينا سقية|This rain came on time, {y}, it saved us a watering
+rain|mwk||الجزمة غرقت، بس القلب مبسوط|النعال غرقت، بس القلب مبسوط|My shoes are soaked, but my heart is happy
+rain|k||أنا بحب أنط في المية، بس ماما شايفاني|أنا أحب أنط بالموية، بس أمي تشوفني|I love jumping in puddles, but Mum can see me
+heat|emwy||الشمس النهارده بتسلق البيض {y}|الشمس اليوم تسلق البيض {y}|The sun could boil an egg today, {y}
+heat|emw||خد لك بق مية، وارتاح في الضل|خذ لك شربة موية، وارتح بالظل|Have a sip of water and rest in the shade
+storm|emwy||السما لونها اتغير {y}، شكلها عاصفة|السما تغير لونها {y}، شكلها عاصفة|The sky changed colour, {y}, looks like a storm
+storm|mwk||اربط كل حاجة، الهوا هياخد اللي ما يتربطش|اربط كل شي، الهوا بياخذ اللي ما ينربط|Tie everything down, the wind takes whatever isn't tied
+storm|em||ادخل البهايم جوه {y}، قبل ما الهوا يزيد|دخل الحلال داخل {y}، قبل يزيد الهوا|Bring the animals in, {y}, before the wind gets worse
+clear|emwy||بعد المطرة الجو يبقى تحفة|بعد المطر الجو يصير خيال|After the rain the air is wonderful
+clear|mwk||الهوا نضيف النهارده، خد نفس طويل|الهوا نظيف اليوم، خذ نفس طويل|The air is clean today, take a deep breath
+night|emw||الوقت اتأخر {y}، ارجع قبل ما الطريق يضلم|الوقت تأخر {y}، ارجع قبل يظلم الطريق|It's late, {y}, go back before the road is dark
+night|emy||بالليل الكلاب هي اللي بتحكم، خد بالك|بالليل الكلاب هي اللي تحكم، انتبه|At night the dogs are in charge, be careful
+night|mwy||القمر الليلة دي منور البلد كلها|القمر الليلة منور الديرة كلها|The moon lights the whole village tonight
+night|emw||نام بدري {y}، الزرع ما بيستناش|نم بدري {y}، الزرع ما ينتظر|Sleep early, {y}, crops don't wait
+horse|emwyk||الحصان ده جميل قوي {y}، ما شاء الله|هالحصان مرة جميل {y}، ما شاء الله|That horse is so beautiful, {y}, God bless
+horse|emy||الحصان شكله هو اللي مركبك، مش إنت|شكل الحصان هو اللي راكبك، مو أنت|Looks like the horse is riding you, not the other way round
+horse|emw||ادي له مية بعد المشوار {y}، ده تعب|عطه موية بعد المشوار {y}، تراه تعب|Give him water after the ride, {y}, he's tired
+donkey|emwy||الحمار ده أشطر واحد في البلد، عارف السكة لوحده|هالحمار أشطر واحد بالديرة، يعرف الطريق لحاله|That donkey is the smartest one here, he knows the way alone
+donkey|myk||سابقنا كلنا على الحمار {y}؟|سابقنا كلنا على الحمار {y}؟|Beating us all on a donkey, {y}?
+camel|emwyk||إيه الجمل العالي ده {y}، الجو عندك فوق عامل إيه؟|وش هالجمل العالي {y}، كيف الجو عندك فوق؟|What a tall camel, {y}, how is the weather up there?
+camel|em||الجمل ده بيبص لي بصة مش مريحة|هالجمل يناظرني نظرة ما تريح|That camel is giving me an uneasy look
+car|emwy||إيه السواقة دي {y}، على مهلك شوية|وش هالسواقة {y}، على هونك شوي|What driving, {y}, slow down a little
+car|emyk||العربية زي الفل {y}، بس عايزة غسيل|السيارة تمام {y}، بس تبي غسيل|The car is great, {y}, but it needs a wash
+car|myk||ادي لنا كلاكس {y}|عطنا بوري {y}|Give us a honk, {y}
+tractor|emyk||الجرار ده صوته أحلى من الأغاني {y}|هالحراثة صوتها أحلى من الأغاني {y}|That tractor sounds better than songs, {y}
+tractor|emw||وسع السكة، الجرار جاي، والتراب جاي معاه|وسعوا الطريق، الحراثة جاية، والغبار معها|Clear the way, the tractor is coming, and the dust with it
+bike|emwy||البس الخوذة {y}، راسك غالية علينا|البس الخوذة {y}، راسك غالي علينا|Wear the helmet, {y}, your head is dear to us
+carry|emwy||إيه اللي شايله ده {y}؟ أشيل معاك؟|وش اللي شايله {y}؟ أشيل معك؟|What's that you're carrying, {y}? Shall I help?
+carry|emw||ما تشيلش تقيل كده {y}، ضهرك مش لعبة|لا تشيل ثقيل كذا {y}، ظهرك مو لعبة|Don't carry so much, {y}, your back is not a toy
+newcomer|emwyk||إنت الجديد اللي أخد المزرعة {y}؟ أهلاً بيك|أنت الجديد اللي أخذ المزرعة {y}؟ حياك|You're the new one who took the farm, {y}? Welcome
+newcomer|emw||أول سنة دايماً صعبة {y}، بعدها هتضحك عليها|أول سنة دايم صعبة {y}، بعدها بتضحك عليها|The first year is always hard, {y}, later you'll laugh about it
+known|emwy||الناس كلها بتتكلم عنك بالخير {y}|الناس كلهم يمدحونك {y}|Everybody speaks well of you, {y}
+known|emwk||إنت بقيت واحد مننا خلاص {y}|أنت صرت واحد منا خلاص {y}|You are one of us now, {y}
+star|emwyk||ده صاحب أحسن مزرعة في البلد بنفسه|هذا راعي أحسن مزرعة بالديرة بنفسه|It's the owner of the best farm around, in person
+star|emy||بقيت مشهور {y}، ما تنساناش|صرت مشهور {y}، لا تنسانا|You're famous now, {y}, don't forget us
+harvest|emwyk||شفت المحصول {y}، ما شاء الله، تعبك ما راحش|شفت المحصول {y}، ما شاء الله، تعبك ما راح|I saw the harvest, {y}, God bless, your work paid off
+harvest|emw||أيام الحصاد دي أحلى أيام السنة|أيام الحصاد أحلى أيام السنة|Harvest days are the best days of the year
+sold|emwy||سمعت إنك بعت بسعر حلو {y}، مبروك|سمعت إنك بعت بسعر زين {y}، مبروك|I heard you sold at a good price, {y}, congratulations
+sold|my||بما إنك بعت {y}، العصير عليك|بما إنك بعت {y}، العصير عليك|Since you sold, {y}, the juice is on you
+bumped|emwyk||إنت اللي خبطت الراجل من شوية {y}؟ بالراحة|أنت اللي صدمت الرجال قبل شوي {y}؟ على هونك|Was it you who bumped that man just now, {y}? Easy
+bumped|mwy||أنا هقف بعيد شوية، سمعت عن سواقتك|بوقف بعيد شوي، سمعت عن سواقتك|I'll stand back a little, I heard about your driving
+helped|emwy||سمعنا إنك ساعدت الجيران {y}، تسلم إيدك|سمعنا إنك فزعت للجيران {y}، بيض الله وجهك|We heard you helped the neighbours, {y}, bless your hands
+helped|emw||اللي يعمل خير يلاقيه {y}|اللي يسوي خير يلقاه {y}|Whoever does good finds it, {y}
+asks|emwyk||في ناس في البيوت محتاجة مساعدة {y}، خبط عليهم|فيه أهل بيوت يبون فزعة {y}، دق عليهم|Some families need help, {y}, knock on their doors
+asks|emw||شفت العلامة اللي فوق الباب؟ دول محتاجينك|شفت العلامة اللي فوق الباب؟ هذولا محتاجينك|Did you see the mark over the door? They need you
+bye|emwyk||مع السلامة {y}، ما تغيبش علينا|مع السلامة {y}، لا تطول علينا|Goodbye, {y}, don't be a stranger
+bye|emwy||يلا {y}، أسيبك لشغلك|يالله {y}، أخليك لشغلك|Right, {y}, I'll leave you to your work
+bye|ew||ربنا يفتحها في وشك {y}|الله يفتحها بوجهك {y}|May God open doors for you, {y}
+bye|emwyk||سلم لي على البهايم {y}|سلم لي على الحلال {y}|Say hello to your animals, {y}
+again|emwyk||تاني {y}؟ شكلك وحشتك|مرة ثانية {y}؟ شكلك اشتقت لي|Again, {y}? You must have missed me
+again|emwy||قلت لك كل اللي عندي {y}، استنى لبكرة|قلت لك كل اللي عندي {y}، انتظر لبكرة|I told you everything I have, {y}, wait until tomorrow
+pair_a|em||سمعت آخر خبر؟ بيقولوا السوق هيفتح بدري|سمعت آخر خبر؟ يقولون السوق بيفتح بدري|Did you hear the latest? They say the market opens early
+pair_a|mw||شفت المزرعة الجديدة؟ كل يوم فيها حاجة|شفت المزرعة الجديدة؟ كل يوم فيها شي|Did you see the new farm? Something new every day
+pair_a|emy||إنت لسه عليك العشا من الأسبوع اللي فات|أنت للحين عليك العشا من الأسبوع اللي راح|You still owe me dinner from last week
+pair_a|wy||مين اللي سايب المعزة على السطح؟|من اللي مخلي العنز على السطح؟|Who left the goat on the roof?
+pair_a|em||بكرة هتمطر، ركبتي قالت لي|بكرة بتمطر، ركبتي قالت لي|It will rain tomorrow, my knee told me
+pair_a|mk||أراهنك إن الحمار أسرع من العربية دي|أتحداك إن الحمار أسرع من هالسيارة|I bet the donkey is faster than this car
+pair_b|emwy||لا يا راجل، إنت بتتكلم جد؟|لا يا رجال، من جدك أنت؟|No way, are you serious?
+pair_b|emwyk||والله عندك حق|والله إنك صادق|You're right, honestly
+pair_b|mwy||أنا ما ليش دعوة، أنا كنت نايم<ة>|أنا ما لي دخل، أنا كنت نايم<ة>|Nothing to do with me, I was asleep
+pair_b|emw||قلتها السنة اللي فاتت برضه، وطلعت غلط|قلتها السنة اللي راحت بعد، وطلعت غلط|You said that last year too, and it was wrong
+pair_b|emwyk||طب اسكت، في حد جاي علينا|طيب اسكت، فيه أحد جاي علينا|Hush, someone is coming
+call|emwyk||إنت هناك {y}! تعالى دقيقة|أنت هناك {y}! تعال دقيقة|You there, {y}! Come here a minute
+call|emwy||استنى {y}، عايز<ة> أقولك حاجة|انتظر {y}، أبي أقول لك شي|Wait, {y}, I want to tell you something
+tea|emw||الشاي لسه نازل {y}، تشرب معانا كوباية؟|القهوة توها جاهزة {y}، تشرب معنا فنجال؟|It's freshly made, {y}, will you drink a cup with us?
+tea_yes|emw||بالهنا والشفا، كده المشوار يحلى|بالعافية، الحين المشوار يحلى|Enjoy it, now the road gets sweeter
+tea_no|emw||زي ما تحب، الكوباية مستنياك|على راحتك، فنجالك ينتظرك|As you like, your cup will be waiting
+dates|emwk||دوق البلح ده {y}، من نخلتنا|ذق هالتمر {y}، من نخلتنا|Taste these dates, {y}, from our own palm
+dates_yes|emwk||شفت؟ سكر، صح؟|شفت؟ سكر، صح؟|See? Pure sugar, right?
+dates_no|emwk||ماشي، يبقى أكلهم أنا|طيب، أجل آكله أنا|Fine, then I'll eat them
+favour|emw||ممكن خدمة صغيرة {y}؟ محتاج<ة> فلوس لعلف الفراخ لحد بكرة|ممكن خدمة صغيرة {y}؟ محتاج<ة> فلوس لعلف الدجاج لين بكرة|A small favour, {y}? I need money for chicken feed until tomorrow
+favour_yes|emw||جميلك ده على راسي {y}|جميلك هذا على راسي {y}|I won't forget this favour, {y}
+favour_no|emw||ولا يهمك، ربنا يسهل|ما عليه، الله يسهل|No worries, it will work out
+bargain|mw||آخر كلام {y}، والسعر ده ليك إنت بس|آخر كلام {y}، وهالسعر لك أنت بس|Last word, {y}, and this price is only for you
+bargain|em||معايا بذور زيادة {y}، تاخدهم بنص السعر؟|معي بذور زايدة {y}، تاخذها بنص السعر؟|I have spare seeds, {y}, take them at half price?
+bargain_yes|emw||مبروك عليك، والله أنا خسران<ة>|مبروك عليك، والله إني خسران<ة>|Congratulations, honestly I'm losing money
+bargain_no|emw||طب خليها، بكرة هتيجي تدور عليها|طيب خلها، بكرة بتجي تدورها|Leave it then, tomorrow you'll come looking
+joke|emy||إيه رأيك {y}، أعلمك السواقة ببلاش؟|وش رايك {y}، أعلمك السواقة ببلاش؟|What do you say, {y}, free driving lessons?
+joke_yes|emy||أول درس، الفرامل هي اللي في النص|أول درس، البريك هو اللي بالنص|Lesson one, the brake is the one in the middle
+joke_no|emy||خلاص، بس أنا همشي على الرصيف|خلاص، بس أنا بمشي على الرصيف|Fine, but I'm staying on the pavement
+warn|emwy||في عاصفة جاية {y}، تحب أساعدك تقفل كل حاجة؟|فيه عاصفة جاية {y}، تبي أساعدك تسكر كل شي؟|A storm is coming, {y}, shall I help you shut everything?
+warn_yes|emwy||يلا بينا، إيد لوحدها ما تسقفش|يالله بنا، يد وحدة ما تصفق|Let's go, one hand alone can't clap
+warn_no|emwy||على راحتك، بس ما تقولش ما قلتليش|على راحتك، بس لا تقول ما علمتك|Suit yourself, but don't say I didn't warn you
+race|yk||تسابقني لحد الشجرة {y}؟|تسابقني لين الشجرة {y}؟|Race me to that tree, {y}?
+race_yes|yk||واحد، اتنين، تلاتة، يلا!|واحد، اثنين، ثلاثة، يالله!|One, two, three, go!
+race_no|yk||خايف تخسر، صح؟|خايف تخسر، صح؟|Afraid to lose, right?
+race_win|yk||كسبتني! بس أنا كنت بجري براحة|فزت علي! بس أنا كنت أركض شوي شوي|You won! But I was running slowly
+race_lose|yk||كسبت! كسبت! شفتوني؟|فزت! فزت! شفتوني؟|I won! I won! Did you see me?
+lift|emwy||رايح ناحية البلد {y}؟ خدني معاك|رايح صوب الديرة {y}؟ خذني معك|Going towards the village, {y}? Take me with you
+lift_yes|emwy||ربنا يكرمك، رجلي كانت خلاص|الله يكرمك، رجولي كانت خلاص|God bless you, my legs were finished
+lift_no|emwy||مش مشكلة، المشي صحة|ما عليه، المشي صحة|No problem, walking is healthy
+gift|emwk||خد دول {y}، من خير الأرض|خذ هذي {y}، من خير الأرض|Take these, {y}, from the good of the land
+gift_yes|emwk||تستاهل كل خير|تستاهل كل خير|You deserve all good things
+gift_no|emwk||كده تزعلني منك، خلاص المرة الجاية|كذا تزعلني، خلاص المرة الجاية|You'll upset me, well, next time then
+animal|emwk||ما شفتش المعزة بتاعتي {y}؟ عدت من هنا|ما شفت عنزنا {y}؟ مرت من هنا|Have you seen my goat, {y}? She passed this way
+animal_yes|emwk||لقيناها! كانت بتاكل الجرنال|لقيناها! كانت تاكل الجريدة|We found her! She was eating the newspaper
+animal_no|emwk||هترجع لوحدها لما تجوع|بترجع لحالها إذا جاعت|She'll come back alone when she's hungry
+deal|emw||عندي عرض ليك {y}، تاخد البذور وعليها هدية؟|عندي لك عرض {y}، تاخذ البذور وعليها هدية؟|I have an offer for you, {y}, take the seeds with a gift?
+deal_yes|emw||صفقة ممتازة، إنت زبون شاطر|صفقة ممتازة، أنت زبون شاطر|An excellent deal, you're a clever customer
+deal_no|emw||العرض لحد المغرب، فكر براحتك|العرض لين المغرب، فكر على راحتك|The offer lasts until sunset, think it over
+park|emwy||العربية دي واقفة في مكاني {y}، ينفع كده؟|هالسيارة واقفة بمكاني {y}، يصير كذا؟|That car is standing in my spot, {y}, is that right?
+park_yes|emwy||حبيبي، والله ما كنت زعلان<ة>|الله يسعدك، والله ما كنت زعلان<ة>|Thank you, honestly I wasn't upset
+park_no|emwy||طيب، أنا هقعد هنا جنبها لحد بكرة|طيب، أنا بجلس هنا جنبها لين بكرة|Fine, I'll sit here beside it until tomorrow
+wheat|emwy||القمح بتاعك بقى لونه دهب {y}|قمحك صار لونه ذهب {y}|Your wheat has turned to gold, {y}
+tomato|emwy||الطماطم بتاعتك حمرا وتفتح النفس {y}|طماطمك حمرا وتفتح النفس {y}|Your tomatoes are red and tempting, {y}
+potato|emwy||سمعت إن البطاطس عندك حجمها عجيب {y}|سمعت إن البطاطس عندك حجمها عجيب {y}|I hear your potatoes are a strange size, {y}
+onion|emwy||عديت جنب البصل بتاعك {y}، وعيطت من الفرحة|مريت جنب بصلك {y}، وبكيت من الفرحة|I passed your onions, {y}, and cried with joy
+watermelon|emwyk||البطيخ عندك استوى {y}؟ بسأل بس|حبحبك استوى {y}؟ أسأل بس|Is your watermelon ripe, {y}? Just asking
+fodder|emwy||البهايم بتبص على البرسيم بتاعك {y}، وأنا فاهمها|الحلال يناظر برسيمك {y}، وأنا أفهمه|The animals keep looking at your clover, {y}, and I understand them

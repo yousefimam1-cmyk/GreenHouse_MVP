@@ -1,7 +1,7 @@
 """Every spoken line, one row: category | voice | when | text. Two maps, two dialects; written for speech, not translated.
 when: "" always, am 05-12, pm 17-04. `python3 lines.py` writes Assets/Resources/Data/Voices/lines.json (what the game reads)
 and jobs_eg.json / jobs_sa.json (what gen.py speaks). STEER respells a word for the engine only; the subtitle keeps the normal spelling."""
-import json, os, sys
+import json, os, re, sys
 EG = """
 greet|elder|am|صباح الخير يا ابني، نورت البلد.
 greet|elder||أهلاً يا ابني، تعالى استريح، الشاي على النار.
@@ -177,11 +177,26 @@ STEER = {
  'sa': {'قصير': 'گِصير'}}
 HERE = os.path.dirname(os.path.abspath(__file__)); GAME = os.path.join(HERE, '../../Assets/Resources')
 
-def rows(region):
+YOU = {'eg': dict(e='يا ابني', m='يا باشا', w='يا حبيبي', y='يا صاحبي', k='يا عمو'), 'sa': dict(e='يا ولدي', m='يا أخوي', w='يا وليدي', y='يالغالي', k='يا عم'),
+       'en': dict(e='my child', m='brother', w='dear', y='my friend', k='uncle')}
+WHO = dict(e='elder', m='man', w='woman', y='youth', k='kid')
+def talk(region):
+    """The rows of talk.txt, spoken by each voice they name: one line per voice and variant."""
+    n = {}
+    for l in open(os.path.join(HERE, 'talk.txt'), encoding='utf-8'):
+        if l.startswith('#') or not l.strip(): continue
+        cat, voices, when, eg, sa, en = l.rstrip('\n').split('|'); n[cat] = n.get(cat, 0) + 1
+        for v in voices:
+            def fill(t, d): return re.sub('<(.*?)>', r'\1' if v == 'w' else '', t.replace('{y}', YOU[d][v]))
+            text = fill(eg if region == 'eg' else sa, region)
+            yield dict(id=f'{region}_{cat}{n[cat]}_{WHO[v]}', region=region, cat=cat, voice=WHO[v], when=when, text=text if text[-1] in '؟!' else text + '.', en=fill(en, 'en'))
+def first(region):
     n = {}
     for l, en in zip((EG if region == 'eg' else SA).strip().splitlines(), EN.splitlines()):
         cat, voice, when, text = l.split('|'); k = f'{region}_{cat}_{voice}'; n[k] = n.get(k, 0) + 1
         yield dict(id=f'{k}{n[k]}', region=region, cat=cat, voice=voice, when=when, text=text, en=EN2[region].get(en, en))
+def rows(region):
+    yield from first(region); yield from talk(region)
 def steer(region, text):
     out = []
     for w in text.split(' '):
@@ -189,5 +204,5 @@ def steer(region, text):
     return ' '.join(out)
 if __name__ == '__main__':
     game = [dict(id=x['id'], region=r, cat=x['cat'], voice=x['voice'], when=x['when'], ar=x['text'].rstrip('.'), en=x['en']) for r in ('eg', 'sa') for x in rows(r)]
-    json.dump(dict(lines=game), open(os.path.join(GAME, 'Data/Voices/lines.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    json.dump(dict(lines=game), open(os.path.join(GAME, 'Data/Voices/lines.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print(len(game), 'lines')

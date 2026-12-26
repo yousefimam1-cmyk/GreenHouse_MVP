@@ -1,8 +1,9 @@
 """The voices (invented from a description, "design") and the job lists for gen.py.
 bake.py refs VOICE..      -> jobs.json: invent these voices, 3 tries each
 bake.py test              -> test_eg.json, test_sa.json: 12 lines a map, plain and steered
-bake.py all SEEDS         -> all_eg.json, all_sa.json: every line of lines.py"""
-import json, sys
+bake.py all SEEDS         -> all_eg.json, all_sa.json: every line of lines.py
+bake.py new SEEDS         -> new_eg.json, new_sa.json: only the lines without a clip yet"""
+import json, os, sys
 import lines
 V = {
  'eg_elder': ('An old Egyptian farmer in his seventies, deep warm gravelly voice, slow, kind, natural Cairo Egyptian Arabic accent', 'أهلاً يا ابني، تعالى اقعد جنبي هنا على الترعة، الشاي لسه سخن، وأنا عندي حكاية من زمان عايز أقولهالك.'),
@@ -15,10 +16,11 @@ V = {
  'sa_youth': ('A cheerful young Saudi man of eighteen, bright light energetic voice, natural Najdi Saudi Arabic accent', 'شف شف وش سويت! والله أنا اللي سويته لحالي، ومحد ساعدني أبد!'),
 }
 # The young men are the two men a little higher (ffmpeg asetrate x1.16): grown up, and still nobody's real voice
-for r in ('eg', 'sa'): V[r + '_youth'] = V[r + '_man']
+for r in ('eg', 'sa'): V[r + '_youth'] = V[r + '_man']; V[r + '_kid'] = V[r + '_woman']   # a child: the invented woman higher (x1.22) and not faster
 def dump(name, jobs): json.dump(jobs, open(name, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print(name, len(jobs))
-def jobs(region, seeds, only=None, both=False):
+def jobs(region, seeds, only=None, both=False, new=False):
     for x in lines.rows(region):
+        if new and os.path.exists(os.path.join(lines.GAME, 'Voices', x['id'] + '.ogg')): continue
         if only and x['id'][3:] not in only: continue
         v = f"{region}_{x['voice']}"; st = lines.steer(region, x['text'])
         for s in seeds:
@@ -29,4 +31,4 @@ if __name__ == '__main__':
     m = sys.argv[1]
     if m == 'refs': dump('jobs.json', [dict(id=f'{k}_s{s}', voice=k, design=V[k][0], text=V[k][1], seed=s) for k in sys.argv[2:] for s in (7, 21, 33)])
     else:
-        for r in ('eg', 'sa'): dump(f'{m}_{r}.json', list(jobs(r, (7,), TEST, True) if m == 'test' else jobs(r, [int(x) for x in sys.argv[2].split(',')])))
+        for r in ('eg', 'sa'): dump(f'{m}_{r}.json', list(jobs(r, (7,), TEST, True) if m == 'test' else jobs(r, [int(x) for x in sys.argv[2].split(',')], new=m == 'new')))
