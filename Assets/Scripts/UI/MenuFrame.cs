@@ -178,11 +178,11 @@ public class MenuFrame
         float need = 0f; for (int i = 0; i < n; i++) { while (i >= subText.Count) AddSub(subText.Count); Say(subText[i], subs[i], TextAlignmentOptions.Center); subText[i].fontSize = UiTheme.Body; need += Mathf.Ceil(subText[i].GetPreferredValues(subText[i].text).x) + (phone ? 24f : 40f); }
         float free = size.x - sx - side - (plain ? pads : 0f) - ((plain || phone) && money ? ww + 50f : 0f), squeeze = need > free && need > 1f ? Mathf.Max(0.5f, free / need) : 1f;
         if (phone && squeeze < 1f && money) { wallet.gameObject.SetActive(false); coin.gameObject.SetActive(false); free += ww + 50f; squeeze = Mathf.Min(1f, free / need); }
-        // words that still do not fit on a phone: first the page name goes (the lit word says the same), then the words get a line of their own
+        // words that still do not fit on a phone: first the page name goes (the lit word says the same), then the words get a line of their own (the new farm: always, so nothing jumps from step to step)
         bool named = true; float subLineH = 0f;
         if (phone && squeeze < 1f)
         {
-            if (sub >= 0 && sub < n && subs[sub] == pageName && need <= free + sx - side) { named = false; free += sx - side; sx = side; }
+            if (!plain && sub >= 0 && sub < n && subs[sub] == pageName && need <= free + sx - side) { named = false; free += sx - side; sx = side; }
             else { subLineH = 52f; sx = side; free = size.x - 2f * side; }
             squeeze = need > free ? Mathf.Max(0.5f, free / need) : 1f;
         }
