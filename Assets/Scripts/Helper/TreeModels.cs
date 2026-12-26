@@ -96,7 +96,7 @@ public static class TreeModels
     private static readonly Dictionary<string, P> found = new Dictionary<string, P>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { found.Clear(); ripe.Clear(); through = new Color(0f, 0f, 0f, 0f); farTones.Clear(); System.Array.Clear(coverParts, 0, coverParts.Length); }
+    private static void ResetStatics() { found.Clear(); ripe.Clear(); ripeOwn.Clear(); warmth = Color.white; through = new Color(0f, 0f, 0f, 0f); farTones.Clear(); System.Array.Clear(coverParts, 0, coverParts.Length); }
 
     public static bool Part(string name, int lod, out Mesh mesh, out Material mat) { Matrix4x4 own; return Part(name, lod, out mesh, out mat, out own); }
 
@@ -125,15 +125,31 @@ public static class TreeModels
     // only its shaded sides, lit by the blue sky, and looks grey.
     private static readonly List<Material> ripe = new List<Material>(); private static Color through; private static readonly int EmissiveId = Shader.PropertyToID("_EmissiveColor");
     private static readonly Color Straw = new Color(0.52f, 0.31f, 0.09f);     // linear
+    // After sunset only the violet evening sky lights a field, and pale straw took its colour: the straw answers with its own warm share of that light and gives less blue back.
+    private static readonly List<Color> ripeOwn = new List<Color>(); private static Color warmth = Color.white; private static readonly Color Evening = new Color(1f, 0.93f, 0.62f, 1f);
     /// <summary>A material of ripe grain (its copies too): it takes part in the light through the leaves.</summary>
-    public static Material Ripe(Material m) { if (m != null && m.HasProperty("_EmissiveColor") && !ripe.Contains(m)) { ripe.Add(m); m.SetColor(EmissiveId, through); if (m.HasProperty("_SmoothnessRemapMax")) m.SetFloat("_SmoothnessRemapMax", 0.35f); }   // dry straw is dull: it does not mirror the blue sky
-    return m; }
-    /// <summary>Told by WeatherFX: the sun's light (colour x lux, linear) and how high it stands (0 horizon, 1 overhead).</summary>
-    public static void SunThrough(Color sun, float high)
+    public static Material Ripe(Material m)
     {
-        float k = 0.17f * Mathf.Lerp(1f, 0.3f, Mathf.Clamp01(high * 1.4f)) * Mathf.Clamp01(high * 12f + 0.4f) / Mathf.PI; var c = new Color(sun.r * Straw.r * k, sun.g * Straw.g * k, sun.b * Straw.b * k, 1f);
-        if (Mathf.Abs(c.r - through.r) + Mathf.Abs(c.g - through.g) + Mathf.Abs(c.b - through.b) < 0.01f * (through.r + through.g + 1e-4f)) return;
-        through = c; for (int i = ripe.Count - 1; i >= 0; i--) if (ripe[i] == null) ripe.RemoveAt(i); else ripe[i].SetColor(EmissiveId, c);
+        if (m == null || ripe.Contains(m)) return m;
+        Color c = Rp.GetColor(m); ripe.Add(m); ripeOwn.Add(new Color(c.r / warmth.r, c.g / warmth.g, c.b / warmth.b, c.a));   // a copy of a material that is already warm
+        if (m.HasProperty("_EmissiveColor")) m.SetColor(EmissiveId, through);
+        if (m.HasProperty("_SmoothnessRemapMax")) m.SetFloat("_SmoothnessRemapMax", 0.35f);   // dry straw is dull: it does not mirror the blue sky
+        return m;
+    }
+    /// <summary>How much of the light is evening and night sky: 0 while the sun is well up, 1 once it is down.</summary>
+    public static float Dusk(float high) => 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((high + 0.02f) / 0.2f));
+    /// <summary>Told by WeatherFX: the sun's light (colour x lux, linear), how high it stands (0 horizon, 1 overhead) and the light of the sky.</summary>
+    public static void SunThrough(Color sun, float high, Color sky)
+    {
+        float k = 0.17f * Mathf.Lerp(1f, 0.3f, Mathf.Clamp01(high * 1.4f)) * Mathf.Clamp01(high * 12f + 0.4f) / Mathf.PI, dusk = Dusk(high), s = 0.45f * dusk * (sky.r * 0.3f + sky.g * 0.55f + sky.b * 0.15f);
+        var c = new Color(Straw.r * (sun.r * k + s), Straw.g * (sun.g * k + s), Straw.b * (sun.b * k + s), 1f); var w = Color.Lerp(Color.white, Evening, dusk);
+        if (Mathf.Abs(w.b - warmth.b) < 0.004f && Mathf.Abs(c.r - through.r) + Mathf.Abs(c.g - through.g) + Mathf.Abs(c.b - through.b) < 0.01f * (through.r + through.g + 1e-4f)) return;
+        through = c; warmth = w;
+        for (int i = ripe.Count - 1; i >= 0; i--)
+        {
+            var m = ripe[i]; if (m == null) { ripe.RemoveAt(i); ripeOwn.RemoveAt(i); continue; }
+            Rp.SetColor(m, ripeOwn[i] * w); if (m.HasProperty("_EmissiveColor")) m.SetColor(EmissiveId, c);
+        }
     }
 
     private class CoverPart { public Mesh mesh; public Material[] mats; }
