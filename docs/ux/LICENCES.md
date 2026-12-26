@@ -1,7 +1,7 @@
 # Licence review: third-party and unrecorded files
 
 Made from the repo only (22 Dec 2026; section C settled 26 Dec 2026, see C3). Every file is listed one per line in
-`docs/ux/LICENCES_FILES.csv` (1,541 files: path, pack, source, licence, size, whether a build scene references it
+`docs/ux/LICENCES_FILES.csv` (1,545 files: path, pack, source, licence, size, whether a build scene references it
 directly). This page is the summary and what to do. I am not a lawyer; "rule" below is the plain reading of each licence.
 Publisher names marked "confirm" come from my memory of the Asset Store, not from a file in the repo: check them on
 your Asset Store "My Assets" page.
@@ -38,7 +38,7 @@ Fix that needs no replacement: make the repo private (history keeps the files, s
 |---|---|
 | `Assets/Models`: GreenHouse.fbx, ControlStation.fbx | **replaced** by our own models `Resources/Models/Mazraa/Greenhouse` (`Tools/blender/build_greenhouse.py`); `World/GreenhouseHouse.cs` puts them round the beds, with box colliders |
 | `Assets/Models/Crops.fbx`, 5 loose materials; `Assets/Materials` (16); `Assets/Textures` (4) | **removed**: only on the scene's old soil strips and the old house, which the game switched off or no longer has |
-| The mixed plants on the scene's beds | **replaced**: each bed grows its own crop, own models `Resources/Models/Mazraa/BedCrops` (`Tools/blender/build_bedcrops.py`); tomato is ours too, cucumber is Farm Crops |
+| The mixed plants on the scene's beds | **replaced**: each bed grows its own crop, own models `Resources/Models/Mazraa/BedCrops` (`Tools/blender/build_bedcrops.py`); tomato is ours too |
 | `Assets/FenceLayout` (tool, example, fence pieces) and the scene's 4 fence runs | **removed**: the game switched them off at the start and builds its own fences |
 | `Assets/Sounds` (3 mp3) | **removed**: not used since 24 Dec (own sounds in `Resources/Sounds`) |
 | `Assets/Prefabs`, `Assets/_Recovery`, `Scenes/Playground.unity`, the scene's old baked light files, `WebGLOutline.cs` | **removed**: nothing used them |
