@@ -9,7 +9,7 @@ using UnityEngine.InputSystem;
 /// each opened with [E] and answered with a number key. The meeting is started by the robot (noted); everything after it is played.</summary>
 public partial class SladePlaytest
 {
-    private static List<TalkPerson> Folk(HashSet<GameObject> not) => FindObjectsByType<TalkPerson>(FindObjectsSortMode.None).Where(p => p.CanInteract && !not.Contains(p.gameObject)).OrderBy(p => Flat(p.transform.position, Body.position)).ToList();
+    private List<TalkPerson> Folk(HashSet<GameObject> not) => FindObjectsByType<TalkPerson>(FindObjectsSortMode.None).Where(p => p.CanInteract && !not.Contains(p.gameObject)).OrderBy(p => Flat(p.transform.position, Body.position)).ToList();
 
     private IEnumerator TalkGo(string id)
     {
