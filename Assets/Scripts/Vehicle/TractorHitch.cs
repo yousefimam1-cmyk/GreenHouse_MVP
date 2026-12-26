@@ -50,6 +50,15 @@ public partial class Tractor
     /// <summary>World position of the hitch (where an implement's hitch point snaps to).</summary>
     public Vector3 HitchPoint => hitch != null ? hitch.position : transform.position - transform.forward * 2.5f;
 
+    private ParkedImplement behind; private Implement behindKind = Implement.None;
+    protected override bool ImplementHits(Vector3 dir, float way, float groundY, out RaycastHit hit)
+    {
+        hit = default(RaycastHit); if (ActiveImplement == Implement.None || hitch == null) return false;
+        if (behind == null || behindKind != ActiveImplement) { behindKind = ActiveImplement; behind = hitch.GetComponentInChildren<ParkedImplement>(); }
+        if (behind == null || behind.Size.size.z < 0.5f) return false; var b = behind.Size; float w = Mathf.Min(b.size.x, 3f) * (ImplementFolded ? FoldedWidth : 1f);
+        return Behind(behind.transform.TransformPoint(new Vector3(b.center.x, Mathf.Max(b.center.y, 0.7f), b.center.z)), new Vector3(w * 0.5f, 0.25f, b.size.z * 0.5f), dir, way, groundY, out hit);
+    }
+
     private float padHold = -1f, keyHold = -1f;
     private bool padHoldFired, keyHoldFired, hitchLoaded;
 

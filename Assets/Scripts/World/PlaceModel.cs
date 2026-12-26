@@ -44,7 +44,7 @@ public struct PlaceModel
         Bounds b = LocalBounds(go.transform);
         float k = size > 0f && b.size.x > 0.1f ? Mathf.Clamp(size / b.size.x, 0.82f, 1.6f) : 1f;
         m.transform.localPosition -= new Vector3(b.center.x, 0f, b.center.z);
-        go.transform.localScale = Vector3.one * k;
+        WorldSolids.Dress(go, n, b); go.transform.localScale = Vector3.one * k;
         go.transform.localPosition = new Vector3(x, y, z); go.transform.localRotation = rot;
         return go;
     }

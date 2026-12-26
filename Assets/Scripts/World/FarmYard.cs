@@ -41,6 +41,7 @@ public class FarmYard : MonoBehaviour
         if (delta) Delta(c); else Najd(c);
         Shared(c);
         var visual = new GameObject("Visual"); visual.transform.SetParent(transform, false);
+        WorldSolids.Fill(c.m, c.cols, c.ground, c.doors);
         c.m.Emit(visual.transform, "Yard", true);
         foreach (var q in c.cols)
         {
@@ -137,7 +138,7 @@ public class FarmYard : MonoBehaviour
         foreach (float s in new[] { 0f, 4.4f }) c.m.Box(new Vector3(-13.6f, 0f, -3.6f - s), new Vector3(0.09f, 2f, 0.09f), Quaternion.identity, WorldPlaces.Wood);
         c.m.Box(new Vector3(-13.6f, 1.92f, -5.8f), new Vector3(0.02f, 0.02f, 4.4f), Quaternion.identity, WorldPlaces.SteelDark); for (int i = 0; i < 5; i++) c.m.Box(new Vector3(-13.6f, 1.05f - (i % 2) * 0.2f, -4.2f - i * 0.8f), new Vector3(0.03f, 0.85f + (i % 2) * 0.2f, 0.6f), Quaternion.identity, WorldPlaces.Cloth(i + 3));
         // chicken run
-        WorldPlaces.Rail(c, 9.4f, 5f, 13.6f, 5f, 1f, WorldPlaces.WoodPale, 4, false, 1.2f); WorldPlaces.Rail(c, 9.4f, 9f, 13.6f, 9f, 1f, WorldPlaces.WoodPale, 4, false, 1.2f); WorldPlaces.Rail(c, 13.6f, 5f, 13.6f, 9f, 1f, WorldPlaces.WoodPale, 4, false, 1.2f); WorldPlaces.Rail(c, 9.4f, 5f, 9.4f, 9f, 1f, WorldPlaces.WoodPale, 4, false, 1.2f);
+        WorldPlaces.Rail(c, 9.4f, 5f, 13.6f, 5f, 1f, WorldPlaces.WoodPale, 4, true, 1.2f); WorldPlaces.Rail(c, 9.4f, 9f, 13.6f, 9f, 1f, WorldPlaces.WoodPale, 4, true, 1.2f); WorldPlaces.Rail(c, 13.6f, 5f, 13.6f, 9f, 1f, WorldPlaces.WoodPale, 4, true, 1.2f); WorldPlaces.Rail(c, 9.4f, 5f, 9.4f, 9f, 1f, WorldPlaces.WoodPale, 4, true, 1.2f);
         c.m.Box(new Vector3(12.8f, 0.35f, 8.2f), new Vector3(1.3f, 0.8f, 1.1f), Quaternion.identity, WorldPlaces.WoodPale); c.m.Box(new Vector3(12.8f, 1.15f, 8.2f), new Vector3(1.6f, 0.08f, 1.4f), Quaternion.Euler(8f, 0f, 0f), WorldPlaces.SheetRust);
         // three pools of light: door, yard tree, gate
         c.lamps.Add(new Vector3(-5.5f, 2.6f, -2.2f)); c.lamps.Add(new Vector3(4.6f, 2.7f, 4.4f)); c.lamps.Add(new Vector3(3.1f, 3.5f, HalfDepth + 0.6f));

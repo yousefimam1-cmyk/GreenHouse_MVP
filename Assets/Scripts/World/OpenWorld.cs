@@ -424,6 +424,7 @@ public partial class OpenWorld : MonoBehaviour
             PlaceTriangles[p.id] = m.Triangles;
             var visual = new GameObject("Visual");
             visual.transform.SetParent(go.transform, false);
+            WorldSolids.Fill(m, cols, local.mapGround, local.doors, q => OnRoad(gt.TransformPoint(q)));
             m.Emit(visual.transform, p.id, true);
             Colliders(visual, cols);
             if (p.kind == PoiKind.RedDunes) FxSource.Add(visual.transform, FxSourceKind.CampFire, WorldPlaces.CampFireSpot, 1.3f);
@@ -513,6 +514,11 @@ public partial class OpenWorld : MonoBehaviour
             // stand beside the road, away from the ring
             Vector3 side = Vector3.Cross(Vector3.up, targets[0].dir);
             Vector3 at = node.pos + side * 7.5f - targets[0].dir * 3f;
+            for (int k = 0; k < 24; k++)
+            {   // where roads meet at a sharp angle that spot is the middle of the other road
+                bool asphalt; float half; if (Shape.RoadDistance(at, out asphalt, out half) > half + 0.7f) break;
+                at = node.pos + side * (k % 2 == 0 ? 1f : -1f) * (7.5f + k / 6 * 2.5f) + targets[0].dir * (k / 2 % 3 - 1) * (3f + k / 6 * 4f);
+            }
             at = OnGround(at);
             float hgt = 2.6f + 0.55f * targets.Count;
             var rot = Quaternion.LookRotation(-side);
@@ -537,8 +543,9 @@ public partial class OpenWorld : MonoBehaviour
         }
         var go = new GameObject("Signpost meshes");
         go.transform.SetParent(signs, false);
+        var cols = new List<WorldCollider>(); WorldSolids.Fill(m, cols, TerrainY, null, OnRoad);
         m.Emit(go.transform, "Signpost", true);
-        StaticBatchingUtility.Combine(go);
+        StaticBatchingUtility.Combine(go); Colliders(go, cols);
     }
 
     private static string RoadLines(string[] names, string[] kms)

@@ -98,6 +98,7 @@ public static partial class WorldPlaces
         Vector3[] lo = { V(-x, 0, -z), V(x, 0, -z), V(x, 0, z), V(-x, 0, z) }, hi = { V(-X, h, -Z), V(X, h, -Z), V(X, h, Z), V(-X, h, Z) };
         for (int i = 0; i < 4; i++) { int j = (i + 1) % 4; m.AddQuad(mat, b + q * lo[i], b + q * hi[i], b + q * hi[j], b + q * lo[j]); }
         m.AddQuad(mat, b + q * hi[0], b + q * hi[3], b + q * hi[2], b + q * hi[1]);
+        m.Note(b, q, x, z, X, Z, h, mat);
     }
 
     /// <summary>Gable roof of a material with an overhang, ridge along local z.</summary>
@@ -420,6 +421,8 @@ public static partial class WorldPlaces
         c.m.Box(o + Vector3.up * 0.06f, V(w * 0.86f, 0.03f, d * 0.8f), q, Carpet);
         for (int i = 0; i < Mathf.RoundToInt(w / 1.6f); i++) c.m.Box(o + q * V(-w * 0.4f + i * 1.6f, 0.09f, -d * 0.32f), V(1.2f, 0.28f, 0.5f), q, Cloth(i % 2 == 0 ? 0 : 2));
         c.cols.Add(new WorldCollider(o + q * V(0, h * 0.4f, -d / 2), V(w, h * 0.8f, 0.4f), yaw));
+        // the cloth: the low back slope and both sides; the front stays open
+        c.m.Note(o + q * V(0, 0, -d * 0.4f), q, w * 0.5f, 0.45f, w * 0.5f, 0.45f, h * 0.7f, null); foreach (float s in new[] { -1f, 1f }) c.m.Note(o + q * V(s * w * 0.5f, 0, -d * 0.1f), q, 0.1f, d * 0.55f, 0.1f, d * 0.55f, h * 0.7f, null);
     }
     private static float Sag(float u, float h) => h * (0.86f + 0.14f * Mathf.Abs(Mathf.Cos(u * Mathf.PI * 4f)));
 
@@ -429,6 +432,7 @@ public static partial class WorldPlaces
         for (int i = 0; i < 7; i++) { float t = i / 6f * 2f - 1f, k = Mathf.Sqrt(Mathf.Max(0f, 1f - Mathf.Pow(Mathf.Abs(t), 2.6f))), up = 0.45f + 0.45f * t * t; L[i] = o + q * V(-w * k, up, t * len / 2); R[i] = o + q * V(w * k, up, t * len / 2); K[i] = o + q * V(0, -0.25f + 0.55f * Mathf.Pow(Mathf.Abs(t), 4f), t * len / 2 * 0.94f); }
         for (int i = 0; i < 6; i++) { c.m.AddQuad(hull, L[i], L[i + 1], K[i + 1], K[i]); c.m.AddQuad(hull, K[i], K[i + 1], R[i + 1], R[i]); c.m.AddQuad(inside, K[i], K[i + 1], L[i + 1], L[i]); c.m.AddQuad(inside, R[i], R[i + 1], K[i + 1], K[i]); }
         for (int i = 1; i < 6; i += 2) c.m.Box((L[i] + R[i]) * 0.5f + Vector3.down * 0.15f, V((R[i] - L[i]).magnitude, 0.05f, 0.25f), q, Wood);
+        c.m.Note(o + V(0, -0.2f, 0), q, w * 0.8f, len * 0.42f, w * 0.95f, len * 0.48f, 0.8f, null);
         if (!sail) return;
         Vector3 mast = o + q * V(0, 0.2f, len * 0.12f); c.m.Cylinder(mast, 0.06f, len * 0.9f, 6, Quaternion.identity, Wood);
         Vector3 a = o + q * V(0, 0.9f, len * 0.45f), b = o + q * V(0.15f, len * 1.15f, -len * 0.12f), e = o + q * V(0.45f, 0.95f, -len * 0.4f); c.m.AddTri(Cream, a, b, e); c.m.AddTri(Cream, e, b, a);
@@ -810,6 +814,7 @@ public static partial class WorldPlaces
                     if (s > 0) c.m.AddQuad(BrickOld, p0, u0, u1, p1); else c.m.AddQuad(BrickOld, p1, u1, u0, p0);
                     Vector3 e0 = m + d * (-Mathf.Cos(t0) * (r + 0.4f)) + Vector3.up * (spring + Mathf.Sin(t0) * (r + 0.4f)) + side * s * 0.06f, e1 = m + d * (-Mathf.Cos(t1) * (r + 0.4f)) + Vector3.up * (spring + Mathf.Sin(t1) * (r + 0.4f)) + side * s * 0.06f, i0 = p0 + side * s * 0.06f, i1 = p1 + side * s * 0.06f;
                     if (s > 0) c.m.AddQuad(Limestone, i0, e0, e1, i1); else c.m.AddQuad(Limestone, i1, e1, e0, i0);
+                    c.m.Note((V(p0.x, 0, p0.z) + V(p1.x, 0, p1.z)) * 0.5f + Vector3.up * Mathf.Min(p0.y, p1.y), q, 0.2f, (p1 - p0).magnitude * 0.5f, 0.2f, (p1 - p0).magnitude * 0.5f, deckY - Mathf.Min(p0.y, p1.y), BrickOld);
                     if (s > 0) c.m.AddQuad(BrickOld, p1, p1 - f * 2f, p0 - f * 2f, p0);   // the vault
                 }
             }
@@ -945,7 +950,7 @@ public static partial class WorldPlaces
         for (int i = 0; i < 28; i++)
         {
             float t = i / 28f * Mathf.PI * 2f, t1 = (i + 1) / 28f * Mathf.PI * 2f; Vector3 a = V(Mathf.Cos(t) * 19f, 0, -22f + Mathf.Sin(t) * 9f), b = V(Mathf.Cos(t1) * 19f, 0, -22f + Mathf.Sin(t1) * 9f), m = (a + b) * 0.5f, d = (b - a); float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; Vector3 ctr = V(0, 0, -22f), up = Vector3.up * 4f, inA = Vector3.Lerp(a, ctr, 0.12f) + up, inB = Vector3.Lerp(b, ctr, 0.12f) + up;
-            c.m.AddQuad(BrickOld, a, inA, inB, b); c.m.AddQuad(BrickOld, b, inB, inA, a); c.m.AddTri(Yard(true), inA, ctr + up, inB); c.m.AddTri(Yard(true), inB, ctr + up, inA);
+            c.m.AddQuad(BrickOld, a, inA, inB, b); c.m.AddQuad(BrickOld, b, inB, inA, a); c.m.AddTri(Yard(true), inA, ctr + up, inB); c.m.AddTri(Yard(true), inB, ctr + up, inA); c.m.Note(Vector3.Lerp(m, ctr, 0.08f), Quaternion.LookRotation(d), 0.9f, d.magnitude * 0.5f, 0.9f, d.magnitude * 0.5f, 3.6f, BrickOld);
             if (i % 2 == 0) { Vector3 o = (m - ctr).normalized; var q = Quaternion.LookRotation(o); c.m.Box(m + o * 0.02f, V(1.5f, 1.9f, 0.3f), q, i % 6 == 0 ? Glow(0.9f, 0.32f, 0.08f) : Dark); c.m.Box(m + o * 0.05f + Vector3.up * 1.9f, V(2f, 0.3f, 0.4f), q, Brick); if (i % 6 == 0) c.lamps.Add(m + o * 1.2f + Vector3.up * 1.2f); }
         }
         Solid(c, 0, -22f, 30f, 4f, 15f); c.m.Cone(V(0, 3.5f, -22f), 1.9f, 33f, 16, Brick, 1f); for (int i = 0; i < 6; i++) c.m.Cylinder(V(0, 7f + i * 5f, -22f), 1.86f - i * 0.13f, 0.3f, 16, Quaternion.identity, SteelDark); c.m.Cylinder(V(0, 36.3f, -22f), 1.25f, 0.6f, 16, Quaternion.identity, BrickOld);
@@ -1026,7 +1031,7 @@ public static partial class WorldPlaces
         for (int i = -1; i <= 1; i++)
         {
             float x = i * 9f; Cyl(c, x, 0, -18f, 4.3f, 0.5f, Concrete, 24); Cyl(c, x, 0.5f, -18f, 4f, 15f, Sheet, 24); c.m.Cone(V(x, 15.5f, -18f), 4.25f, 2.6f, 24, Sheet, 0.5f); Cyl(c, x, 18f, -18f, 0.55f, 0.7f, SteelDark, 10); for (int k = 1; k < 6; k++) Cyl(c, x, k * 2.7f, -18f, 4.06f, 0.12f, Steel, 24);
-            for (float y = 0.5f; y < 15f; y += 0.45f) Box(c, x + 1.2f, y, -13.9f, 0.45f, 0.04f, 0.05f, SteelDark); foreach (float s in new[] { 0.95f, 1.45f }) Box(c, x + s, 0.5f, -13.9f, 0.05f, 15f, 0.05f, SteelDark); Solid(c, x, -18f, 7.4f, 18f, 7.4f); if (i < 1) { Box(c, x + 4.5f, 18.6f, -18f, 9f, 0.9f, 1f, Steel); Box(c, x + 4.5f, 19.5f, -18f, 9f, 0.05f, 1.6f, SteelDark); }
+            for (float y = 0.5f; y < 15f; y += 0.45f) Box(c, x + 1.2f, y, -13.9f, 0.45f, 0.04f, 0.05f, SteelDark); foreach (float s in new[] { 0.95f, 1.45f }) Box(c, x + s, 0.5f, -13.9f, 0.05f, 15f, 0.05f, SteelDark); Solid(c, x, -18f, 7.4f, 18f, 7.4f); Solid(c, x, -18f, 5.7f, 18f, 5.7f, 45f); Solid(c, x + 1.2f, -13.95f, 0.7f, 4f, 0.3f); if (i < 1) { Box(c, x + 4.5f, 18.6f, -18f, 9f, 0.9f, 1f, Steel); Box(c, x + 4.5f, 19.5f, -18f, 9f, 0.05f, 1.6f, SteelDark); }
         }
         Box(c, 14.6f, 0, -18f, 1.4f, 21f, 1.4f, Steel); Box(c, 14.6f, 21f, -18f, 2f, 1.2f, 2f, SheetBlue); Solid(c, 14.6f, -18f, 1.6f, 21f, 1.6f); Beam(c.m, V(14.6f, 20f, -18f), V(9f, 18.4f, -18f), 0.5f, Steel);
         Shed(c, 17f, 1f, 9f, 13f, 5f, -90f, Sheet, SheetBlue, 1); Sacks(c, -14f, -8f, 15, 0f, "seeds.sack"); Sacks(c, -17f, -8f, 11, 0f, "fertiliser.sack"); c.m.Cone(V(-17f, 0, 4f), 3f, 1.6f, 14, Dye(LookMat.Sand, 0.8f, 0.62f, 0.3f), 0.3f); Box(c, -10f, 0.02f, 10f, 3.2f, 0.08f, 8f, Steel); Barrel(c, 10f, -9f, SheetBlue); Tyres(c, 11.4f, -8.4f, 2); Lamp(c, V(-9f, 6f, -6f), Quaternion.identity, true); Lamp(c, V(9f, 6f, 13f), Quaternion.identity, true);

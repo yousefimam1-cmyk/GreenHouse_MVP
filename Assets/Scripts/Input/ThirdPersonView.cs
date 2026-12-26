@@ -258,9 +258,7 @@ public class ThirdPersonView : MonoBehaviour
         // Pull in when something is between the player and the camera (a sphere, so the near plane never clips a wall).
         Vector3 dir = desired - pivot;
         float len = dir.magnitude, target = len;
-        RaycastHit hit;
-        if (len > 0.01f && Physics.SphereCast(pivot, CameraRadius, dir / len, out hit, len, Build.GroundMask, QueryTriggerInteraction.Ignore))
-            target = Mathf.Max(MinBoom, hit.distance);
+        if (len > 0.01f) target = Mathf.Max(MinBoom, VehicleCamera.Clearance(pivot, dir / len, len, CameraRadius, true));   // also the walls of the places (they lie on the layer that ground rays skip)
         boom = SmoothBoom(boom, target, dt);
         cam.transform.position = len > 0.01f ? pivot + dir / len * Mathf.Min(boom, len) : desired;
         cam.transform.rotation = Quaternion.Euler(pitch, yaw, 0f);

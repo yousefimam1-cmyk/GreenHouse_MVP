@@ -261,7 +261,7 @@ public partial class OpenWorld
         var gt = go.transform; var c = new WorldPlaces.Ctx { m = new WorldMesh(), cols = new List<WorldCollider>(), rnd = new System.Random(Mathf.RoundToInt(at.x * 7f + at.z)), delta = Shape.Delta, r = 30f, models = new List<PlaceModel>() };
         c.ground = q => TerrainY(gt.TransformPoint(q)) - gt.position.y;
         make(c);
-        c.m.Emit(gt, name, true); Colliders(go, c.cols); Models += PlaceModel.SpawnAll(gt, c.models);
+        WorldSolids.Fill(c.m, c.cols, c.ground, c.doors, q => OnRoad(gt.TransformPoint(q))); c.m.Emit(gt, name, true); Colliders(go, c.cols); Models += PlaceModel.SpawnAll(gt, c.models);
         foreach (var l in c.lamps) LampSpots.Add(gt.TransformPoint(l));
         culled.Add((go, go.transform.position, view)); Fillers++;
         return gt;

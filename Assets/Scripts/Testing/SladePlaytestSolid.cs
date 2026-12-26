@@ -42,9 +42,10 @@ public partial class SladePlaytest
     private static readonly string[] Soft = { "leaves", "leaf", "grass", "frond", "foliage", "crop", "water", "smoke", "decal", "glow", "particle", "shadow", "fx" };
     private static bool IsSoft(Renderer r) { string n = (r.name + " " + (r.sharedMaterial != null ? r.sharedMaterial.name : "") + " " + (r.sharedMaterial != null && r.sharedMaterial.shader != null ? r.sharedMaterial.shader.name : "")).ToLowerInvariant(); foreach (var s in Soft) if (n.Contains(s)) return true; return false; }
 
-    private bool SolidAt(Vector3 p)
+    private bool SolidAt(Vector3 p, float room)
     {
-        int n = Physics.OverlapCapsuleNonAlloc(p + Vector3.up * 0.8f, p + Vector3.up * 1.4f, 0.26f, solids, ~0, QueryTriggerInteraction.Ignore);
+        if (OpenWorld.Instance.WaterDepth(p) > 0.9f) return true;   // nobody walks there
+        int n = Physics.OverlapCapsuleNonAlloc(p + Vector3.up * 0.95f, p + Vector3.up * 1.3f, room, solids, ~0, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < n; i++) if (!(solids[i] is TerrainCollider) && !Own(solids[i].transform)) return true;
         return false;
     }
@@ -72,7 +73,7 @@ public partial class SladePlaytest
 
     private IEnumerator SolidBody()
     {
-        Fast(); var w = OpenWorld.Instance; var scan = new SolidScan { ground = p => w.TerrainY(p), solid = SolidAt }; var spots = new List<KeyValuePair<string, Vector4>>();
+        Fast(); var w = OpenWorld.Instance; var scan = new SolidScan { ground = p => w.TerrainY(p), solid = p => SolidAt(p, 0.36f), beside = p => SolidAt(p, 0.62f) }; var spots = new List<KeyValuePair<string, Vector4>>();
         Vector3 start = Body.position; for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) spots.Add(new KeyValuePair<string, Vector4>("farm", new Vector4(w.Layout.Pois[w.Layout.FarmPoi].pos.x + x * 60f, 0f, w.Layout.Pois[w.Layout.FarmPoi].pos.z + z * 60f, 45f)));
         foreach (var p in w.Layout.Pois) if (p.kind != PoiKind.Farm) spots.Add(new KeyValuePair<string, Vector4>(p.id, new Vector4(p.pos.x, 0f, p.pos.z, Mathf.Clamp(p.radius + 12f, 30f, 110f))));
         foreach (var s in WorldPlan.Bases(w.Layout.Delta)) { var q = w.SpotPos(s); spots.Add(new KeyValuePair<string, Vector4>("base " + s.id, new Vector4(q.x, 0f, q.z, 30f))); }

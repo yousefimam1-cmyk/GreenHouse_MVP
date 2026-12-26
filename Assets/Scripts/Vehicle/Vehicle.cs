@@ -481,9 +481,11 @@ public abstract partial class Vehicle : Interactable
         if (v < 0.05f || dt <= 0f || rb == null || rb.isKinematic) return vel;
         Vector3 dir = flat / v;
         RaycastHit hit;
-        if (!rb.SweepTest(dir, out hit, v * dt + Skin * 2f, QueryTriggerInteraction.Ignore)) return vel;
-        if (Trailer != null && hit.collider != null && hit.collider.transform.IsChildOf(Trailer.transform)) return vel;   // its own trailer looks out for itself
-        if (!VehicleObstacles.Blocks(hit, groundY)) return vel;
+        float way = v * dt + Skin * 2f; bool met = rb.SweepTest(dir, out hit, way, QueryTriggerInteraction.Ignore);
+        // the nearest thing may be a kerb, a crate or its own trailer (that looks out for itself) with a wall right behind it: look past it
+        if (met && (OwnTrailer(hit.collider) || !VehicleObstacles.Blocks(hit, groundY))) met = Behind(transform.TransformPoint(BodyCenter), BodyHalfExtents * 0.98f, dir, way, groundY, out hit);
+        if (!met && Speed < -0.05f) met = ImplementHits(dir, way, groundY, out hit);
+        if (!met) return vel;
         Vector3 n = hit.normal; n.y = 0f;
         n = n.sqrMagnitude > 1e-4f ? n.normalized : -dir;
         float into = -Vector3.Dot(dir, n);          // 1 = head-on, 0 = grazing
@@ -500,6 +502,22 @@ public abstract partial class Vehicle : Interactable
         vel.x = result.x; vel.z = result.z;
         return vel;
     }
+
+    private static readonly RaycastHit[] ahead = new RaycastHit[16];
+    private bool OwnTrailer(Collider c) => Trailer != null && c != null && c.transform.IsChildOf(Trailer.transform);
+    /// <summary>The nearest solid thing a box meets on its way, past everything that does not stop a vehicle.</summary>
+    protected bool Behind(Vector3 centre, Vector3 half, Vector3 dir, float way, float groundY, out RaycastHit hit)
+    {
+        hit = default(RaycastHit); float best = float.MaxValue; int n = Physics.BoxCastNonAlloc(centre, half, dir, ahead, transform.rotation, way, ~0, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < n; i++)
+        {
+            var h = ahead[i]; if (h.collider == null || h.distance <= 0f || h.distance >= best || h.collider.transform.IsChildOf(transform) || OwnTrailer(h.collider) || !VehicleObstacles.Blocks(h, groundY)) continue;
+            best = h.distance; hit = h;
+        }
+        return best < float.MaxValue;
+    }
+    /// <summary>Reversing: what hangs on the hitch meets the wall before the wheels do.</summary>
+    protected virtual bool ImplementHits(Vector3 dir, float way, float groundY, out RaycastHit hit) { hit = default(RaycastHit); return false; }
 
     /// <summary>Thump and a little engine / tyre wear (the speed loss is done by the caller) and a "Bump!" note. Rate-limited.</summary>
     private void OnImpact(Collider c, float impactSpeed, Vector3 point)

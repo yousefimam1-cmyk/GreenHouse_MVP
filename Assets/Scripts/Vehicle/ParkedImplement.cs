@@ -28,6 +28,18 @@ public class ParkedImplement : MonoBehaviour
         var icon = GetComponent<MinimapIcon>();
         if (icon == null && on) icon = MinimapIcon.Add(gameObject, MinimapIconKind.Custom, new Color(0.95f, 0.75f, 0.1f), "", 12f);
         if (icon != null) icon.enabled = on;
+        Stand(on);
+    }
+
+    /// <summary>Size of the implement in its own frame (hitch point at the root, the tool behind it).</summary>
+    public Bounds Size { get; private set; }
+    private BoxCollider body;
+    /// <summary>On the ground it is as solid as it looks (the tractor couples from up to 3.2 m). On the tractor the tractor looks out for it (Tractor.ImplementHits).</summary>
+    private void Stand(bool on)
+    {
+        var b = PlaceModel.LocalBounds(transform); Size = b; float front = Mathf.Min(b.max.z, 0.2f), back = b.min.z; bool big = b.size.y > 0.4f && front - back > 0.3f;
+        if (body == null) { if (!on || !big) return; var g = new GameObject("Implement body") { layer = DesertProps.PropLayer }; g.transform.SetParent(transform, false); body = g.AddComponent<BoxCollider>(); }
+        body.enabled = on && big; if (!body.enabled) return; body.center = new Vector3(b.center.x, b.center.y, (front + back) * 0.5f); body.size = new Vector3(b.size.x * 0.94f, b.size.y, front - back);
     }
 
     private void OnDisable() { All.Remove(this); }

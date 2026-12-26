@@ -10,7 +10,7 @@ public class SolidScan
     public class Miss { public string kind; public Vector3 at; public float w, d, h; public int cells; public override string ToString() { return kind + " at " + at.x.ToString("F1") + " " + at.y.ToString("F1") + " " + at.z.ToString("F1") + " size " + w.ToString("F1") + " x " + d.ToString("F1") + " h " + h.ToString("F1"); } }
     public readonly List<Miss> misses = new List<Miss>();
     public int seen;             // spots that are solid or not
-    public Func<Vector3, float> ground; public Func<Vector3, bool> solid;
+    public Func<Vector3, float> ground; public Func<Vector3, bool> solid, beside;   // beside: something solid within half a metre (trim on a wall)
     private readonly HashSet<long> done = new HashSet<long>();
     private struct Mark { public float lo, hi; }
 
@@ -53,7 +53,8 @@ public class SolidScan
                 long k = stack[stack.Count - 1]; stack.RemoveAt(stack.Count - 1); int x = (int)(k >> 32), z = (int)(uint)k; n++; x0 = Mathf.Min(x0, x); x1 = Mathf.Max(x1, x); z0 = Mathf.Min(z0, z); z1 = Mathf.Max(z1, z);
                 for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { long o = ((long)(x + i) << 32) ^ (uint)(z + j); if (!open.TryGetValue(o, out mk)) continue; open.Remove(o); stack.Add(o); lo = Mathf.Min(lo, mk.lo); hi = Mathf.Max(hi, mk.hi); }
             }
-            float w = (x1 - x0 + 1) * Cell, d = (z1 - z0 + 1) * Cell; if (Mathf.Max(w, d) < 0.5f && hi - lo < 0.5f) continue;   // two cells, or one that stands upright: 0.3 m wide or a post
+            if (n < 3 && beside != null && beside(new Vector3((x0 + x1 + 1) * 0.5f * Cell, ground(new Vector3((x0 + 0.5f) * Cell, 0f, (z0 + 0.5f) * Cell)), (z0 + z1 + 1) * 0.5f * Cell))) continue;
+            float w = (x1 - x0 + 1) * Cell, d = (z1 - z0 + 1) * Cell; if (Mathf.Max(w, d) < 0.5f && hi - lo < 0.5f) continue; if (hi - lo < 0.13f && lo < ground(new Vector3((x0 + 0.5f) * Cell, 0f, (z0 + 0.5f) * Cell)) + Low + 0.05f) continue;   // two cells, or one that stands upright: 0.3 m wide or a post
             var at = new Vector3((x0 + x1 + 1) * 0.5f * Cell, lo, (z0 + z1 + 1) * 0.5f * Cell); long id = ((long)Mathf.RoundToInt(at.x) << 32) ^ (uint)Mathf.RoundToInt(at.z); if (!done.Add(id)) continue;
             misses.Add(new Miss { kind = kind, at = at, w = w, d = d, h = hi - lo, cells = n });
         }
