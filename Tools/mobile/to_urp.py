@@ -185,7 +185,7 @@ def phone_materials(out, root):
         out.write(os.path.join(d, name + '.mat.meta'), 'fileFormatVersion: 2\nguid: %s\nNativeFormatImporter:\n  externalObjects: {}\n  mainObjectFileID: 2100000\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n' % guid_of(name + '.mat'))
     put('MobileSky', material('MobileSky', guid_of('MobileSky.shader'), tag='Background', version=False))
     put('MobileBlob', material('MobileBlob', guid_of('MobileBlob.shader'), tag='Transparent', version=False))
-    put('TerrainLow', material('TerrainLow', URP_TERRAIN, version=False))
+    put('Ground', material('Ground', guid_of('MobileGround.shader'), version=False))
     combos = [(), ('_NORMALMAP',), ('_EMISSION',), ('_EMISSION', '_NORMALMAP'), ('_NORMALMAP', '_OCCLUSIONMAP'), ('_NORMALMAP', '_OCCLUSIONMAP', '_METALLICSPECGLOSSMAP'), ('_ALPHATEST_ON',), ('_ALPHATEST_ON', '_NORMALMAP'),
               ('_SURFACE_TYPE_TRANSPARENT',), ('_SURFACE_TYPE_TRANSPARENT', '_NORMALMAP'), ('_SURFACE_TYPE_TRANSPARENT', '_EMISSION')]
     for i, k in enumerate(combos):
@@ -360,7 +360,7 @@ def main():
                 kind = 'ShaderImporter' if f.endswith('.shader') else 'MonoImporter' if f.endswith('.cs') else 'DefaultImporter'
                 out.write(p + '.meta', 'fileFormatVersion: 2\nguid: %s\n%s:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n' % (guid_of(f), kind))
 
-    names = {URP_LIT: 'URP/Lit', URP_PARTICLE: 'URP/Particles/Unlit', URP_TERRAIN: 'URP/Terrain/Lit', guid_of('MobileFoliage.shader'): 'Mazraa/MobileFoliage', guid_of('MobileWater.shader'): 'Mazraa/MobileWater', guid_of('MobileParticle.shader'): 'Mazraa/MobileParticle'}
+    names = {URP_LIT: 'URP/Lit', URP_PARTICLE: 'URP/Particles/Unlit', URP_TERRAIN: 'URP/Terrain/Lit', guid_of('MobileFoliage.shader'): 'Mazraa/MobileFoliage', guid_of('MobileGround.shader'): 'Mazraa/MobileGround', guid_of('MobileWater.shader'): 'Mazraa/MobileWater', guid_of('MobileParticle.shader'): 'Mazraa/MobileParticle'}
     print('to_urp%s: %d files changed' % (' (check only)' if a.check else '', out.n))
     print('  materials: ' + ', '.join('%d %s' % (v, names.get(k, k)) for k, v in count.most_common()) + ', %d phone-only; baked light removed from %d scenes' % (n_phone, n_scenes))
     print('  textures: ' + ', '.join('%d at %d px ASTC %s' % (v, k[0], {b: a for a, b in ASTC.items()}[k[1]]) for k, v in sorted(kinds.items())))

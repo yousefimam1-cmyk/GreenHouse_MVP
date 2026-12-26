@@ -44,7 +44,7 @@ public class MobileLook : MonoBehaviour
     private float slowTimer, governorTimer, frameSum;
     private int frameCount;
     private float governor = 1f;   // 0 = minLines .. 1 = lines
-    private Material terrainLow, terrainDetail;
+    private Material ground, groundDetail;
     private bool fogHeld, heldFog; private Color heldColor; private float heldDensity;
 
     /// <summary>Picture height the 3D scene is drawn at now (tests, overlay).</summary>
@@ -237,6 +237,7 @@ public class MobileLook : MonoBehaviour
         Shader.SetGlobalFloat("_MzInvExposure", Mathf.Pow(2f, f.ev - Rp.ExposureEV));
         RenderSettings.ambientMode = AmbientMode.Custom;
         RenderSettings.ambientProbe = GradientProbe(top * f.ambient, mid * f.ambient, low * f.ambient);
+        GroundLook.PackProbe(RenderSettings.ambientProbe, skyLight); for (int i = 0; i < 7; i++) Shader.SetGlobalVector(SkyNames[i], skyLight[i]);
         RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
         RenderSettings.reflectionIntensity = Mathf.Clamp01(f.reflect);
         if (reflection == null || Far(top, cubeTop) || Far(mid, cubeMid) || Far(low, cubeLow)) PaintReflection(top, mid, low);
@@ -359,72 +360,28 @@ public class MobileLook : MonoBehaviour
         }
     }
 
+    /// <summary>The ground is drawn by our own matt shader (MobileGround): near and far alike, so there is no baked far picture to keep fresh.</summary>
     private void ApplyTerrains()
     {
         var lim = MobileTier.Limits;
-        if (terrainLow == null) terrainLow = Resources.Load<Material>("Mobile/TerrainLow");
+        if (ground == null)
+        {
+            var src = Resources.Load<Material>("Mobile/Ground");
+            if (src == null || src.shader == null || !src.shader.isSupported) { if (!groundTold) Debug.LogWarning("[Mazraa mobile] ground shader missing"); groundTold = true; return; }
+            ground = new Material(src) { name = "Ground (phone)" }; groundDetail = new Material(src) { name = "Ground with relief (phone)" }; groundDetail.EnableKeyword("_MZ_DETAIL");
+        }
         foreach (var t in Terrain.activeTerrains)
         {
             if (t == null) continue;
             if (t.heightmapPixelError < lim.pixelError) t.heightmapPixelError = lim.pixelError;
-            if (t.basemapDistance > lim.basemap) t.basemapDistance = lim.basemap;
-            RefreshBasemap(t);
-            // Low: albedo only. The others get their own copy of the game's material, set after RefreshBasemap has taken the mask maps
-            // off: a new material is what makes Unity bake the far ground again (SetBaseMapDirty alone left the scene terrain black).
-            var want = lim.terrainDetail ? DetailMaterial(t.materialTemplate) : terrainLow;
-            if (want != null && t.materialTemplate != want) t.materialTemplate = want;
-            if (groundTest) GroundTest(t);
+            if (t.basemapDistance < 20000f) t.basemapDistance = 20000f;
+            var want = lim.terrainDetail ? groundDetail : ground;
+            if (t.materialTemplate != want) t.materialTemplate = want;
         }
     }
-
-    // "-mazraa-groundtest": the ground drawn in six ways, 20 s each, to see on a device which one takes the sky's light (log: [ground])
-    private static readonly bool groundTest = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-mazraa-groundtest") >= 0;
-    private int groundWay = -1; private MaterialPropertyBlock groundLight;
-    private void GroundTest(Terrain t)
-    {
-        int way = (int)(Time.unscaledTime / 20f) % 6; bool split = way == 1 || way == 3;
-        if (t.drawInstanced == split) t.drawInstanced = !split;
-        if (way == 2 || way == 3)
-        {
-            var v = new Vector4[7]; GroundLook.PackProbe(RenderSettings.ambientProbe, v); if (groundLight == null) groundLight = new MaterialPropertyBlock();
-            string[] n = { "unity_SHAr", "unity_SHAg", "unity_SHAb", "unity_SHBr", "unity_SHBg", "unity_SHBb", "unity_SHC" }; for (int i = 0; i < 7; i++) groundLight.SetVector(n[i], v[i]); t.SetSplatMaterialPropertyBlock(groundLight);
-        }
-        else t.SetSplatMaterialPropertyBlock(null);
-        if (way == 4) { var d = DetailMaterial(t.materialTemplate); if (d != null) t.materialTemplate = d; }
-        t.reflectionProbeUsage = way == 5 ? ReflectionProbeUsage.Off : ReflectionProbeUsage.BlendProbes;
-        if (way == groundWay) return; groundWay = way; var p = RenderSettings.ambientProbe;
-        Debug.Log("[ground] way " + way + " (0 as is, 1 not instanced, 2 fed, 3 fed and not instanced, 4 detail material, 5 no reflections) at " + Time.unscaledTime.ToString("F0") + " s, ambient " + p[0, 0].ToString("F3") + " " + p[1, 0].ToString("F3") + " " + p[2, 0].ToString("F3") + ", sun " + (RenderSettings.sun != null ? RenderSettings.sun.color * RenderSettings.sun.intensity : Color.black) + ", instanced " + t.drawInstanced + ", material " + t.materialTemplate.name + ", layers " + string.Join(" ", System.Array.ConvertAll(t.terrainData.terrainLayers, l => l == null ? "none" : l.name + ":" + (l.diffuseTexture != null ? l.diffuseTexture.name + "/" + l.diffuseTexture.format + "/srgb " + l.diffuseTexture.isDataSRGB : "no picture") + ":" + l.diffuseRemapMax)));
-    }
-
-    private Material DetailMaterial(Material now)
-    {
-        if (terrainDetail == null)
-        {
-            var src = Resources.Load<Material>(GroundLook.TerrainMaterial);
-            if (src == null || src.shader == null || !src.shader.isSupported) return now;
-            terrainDetail = new Material(src) { name = "Terrain (phone)" };
-        }
-        return terrainDetail;
-    }
-
-    private struct Dressed { public TerrainLayer layer; public Material material; public int again; }
-    private readonly Dictionary<Terrain, Dressed> dressed = new Dictionary<Terrain, Dressed>();
-
-    /// <summary>The far ground is one baked picture per terrain, baked again when the layers change. Phones use the layers without their
-    /// mask maps: URP bakes "has a mask, but the mask keyword is off" as fully metallic and smooth (dark, mirror-like far ground),
-    /// and four texture reads per pixel are saved.</summary>
-    private void RefreshBasemap(Terrain t)
-    {
-        var data = t.terrainData;
-        if (data == null) return;
-        dressed.TryGetValue(t, out var d);
-        var ls = data.terrainLayers;
-        var first = ls != null && ls.Length > 0 ? ls[0] : null;
-        if (first != d.layer || t.materialTemplate != d.material) d = new Dressed { layer = first, material = t.materialTemplate, again = 3 };   // textures may still be loading: twice more
-        if (ls != null) foreach (var l in ls) if (l != null && l.maskMapTexture != null) { l.maskMapTexture = null; d.again = 3; }
-        if (d.again > 0) { data.SetBaseMapDirty(); d.again--; }
-        dressed[t] = d;
-    }
+    private bool groundTold;
+    private static readonly string[] SkyNames = { "_MzSHAr", "_MzSHAg", "_MzSHAb", "_MzSHBr", "_MzSHBg", "_MzSHBb", "_MzSHC" };
+    private readonly Vector4[] skyLight = new Vector4[7];
 
     /// <summary>Resolution governor: average frame over a second, one small step at a time (a new size reallocates the targets, so at
     /// most every 2 s). The interface is always drawn at full resolution.</summary>

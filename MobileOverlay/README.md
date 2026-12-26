@@ -13,7 +13,7 @@ The repository is an HDRP project (PC). `Tools/mobile/to_urp.py` turns a throwaw
 | Smoothness remap max | `_Smoothness` (a remap minimum is lost, and reported) |
 | Emissive colour | `_EmissionColor` = colour x pi (`Rp.EmissiveScale`) |
 | HDRP/Unlit | URP/Particles/Unlit |
-| HDRP/TerrainLit | URP/Terrain/Lit, same layers without mask maps and height blend. Low tier: `TerrainLow`, albedo only |
+| HDRP/TerrainLit | Mazraa/MobileGround: the same four layers as matt colour, normal maps on Mid and High, sky light as global numbers |
 | Look foliage | Mazraa/MobileFoliage: wind, one light, light through leaves |
 | Look water | Mazraa/MobileWater: three waves, sky reflection, no depth or colour copy |
 | Mazraa/Particle (weather, dust, sparks) | Mazraa/MobileParticle: same shapes, no soft contact |
