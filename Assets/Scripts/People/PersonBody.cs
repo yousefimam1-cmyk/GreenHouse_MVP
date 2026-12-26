@@ -1,0 +1,137 @@
+using UnityEngine;
+
+/// <summary>One person: the skeleton, three skinned levels of detail and the clips. Wear() changes clothes at any time.</summary>
+public class PersonBody : MonoBehaviour
+{
+    public PersonLook Look { get; private set; }
+    public PeopleData.Body Data { get; private set; }
+    public Transform[] Bones { get; private set; }
+    public int BuiltVertices { get; private set; }
+    private readonly SkinnedMeshRenderer[] skins = new SkinnedMeshRenderer[3];
+    private Animation anim;
+    private PersonTools tools;
+    private LODGroup group;
+
+    public Transform Bone(string name) { int i = System.Array.IndexOf(PeopleData.BoneNames, name); return i < 0 || Bones == null ? null : Bones[i]; }
+    public SkinnedMeshRenderer Skin(int lod) => skins[lod];
+
+    public void Wear(PersonLook look)
+    {
+        int bi = Mathf.Max(0, PeopleData.BodyIndex(look.body)); var data = PeopleData.Bodies[bi];
+        Look = look;
+        if (Data != data) Skeleton(data);
+        var set = People.Meshes(look);
+        for (int l = 0; l < 3; l++)
+        {
+            var r = skins[l]; r.sharedMesh = set.lods[l];
+            var ms = new Material[set.keys[l].Length];
+            for (int i = 0; i < ms.Length; i++)
+            {
+                int ch = set.keys[l][i] % 8;
+                Color c = ch == PeopleData.Skin ? look.skin : ch == PeopleData.Main ? look.main : ch == PeopleData.Head ? look.head : ch == PeopleData.Hair ? look.hair : Color.white;
+                int atlas = set.keys[l][i] / 8;
+                if (atlas == 1 && (ch == PeopleData.Main && look.printMain || ch == PeopleData.Head && look.printHead)) atlas = People.Printed;
+                ms[i] = People.MaterialFor(atlas, c);
+            }
+            r.sharedMaterials = ms;
+            r.localBounds = new Bounds(new Vector3(0f, data.height * 0.5f, 0f), new Vector3(1.8f, data.height + 0.6f, 1.8f));
+        }
+        BuiltVertices = set.lods[0].vertexCount;
+        if (group != null) group.RecalculateBounds();   // once the meshes are in: the size decides the level of detail
+    }
+
+    private void Skeleton(PeopleData.Body data)
+    {
+        Data = data; int n = PeopleData.BoneNames.Length; bool fresh = Bones == null;
+        Transform rig;
+        if (fresh)
+        {
+            rig = new GameObject("Rig").transform; rig.SetParent(transform, false); Bones = new Transform[n];
+            for (int i = 0; i < n; i++) { Bones[i] = new GameObject(PeopleData.BoneNames[i]).transform; Bones[i].SetParent(PeopleData.Parents[i] < 0 ? rig : Bones[PeopleData.Parents[i]], false); }
+        }
+        else rig = Bones[0].parent;
+        rig.localPosition = data.joints[0];
+        for (int i = 0; i < n; i++) { int p = PeopleData.Parents[i]; Bones[i].localPosition = p < 0 ? Vector3.zero : data.joints[i] - data.joints[p]; }
+        if (fresh)
+        {
+            for (int l = 0; l < 3; l++)
+            {
+                var go = new GameObject(l == 0 ? "Person" : "Person LOD" + l); go.transform.SetParent(transform, false); go.layer = gameObject.layer;
+                var r = go.AddComponent<SkinnedMeshRenderer>();
+                r.bones = Bones; r.updateWhenOffscreen = false; r.receiveShadows = true; r.quality = l == 0 ? SkinQuality.Bone4 : SkinQuality.Bone2;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; skins[l] = r;
+            }
+            var lod = gameObject.AddComponent<LODGroup>();
+            lod.SetLODs(new[] { new LOD(People.Lod1At, new Renderer[] { skins[0] }), new LOD(People.Lod2At, new Renderer[] { skins[1] }), new LOD(People.CullAt, new Renderer[] { skins[2] }) });
+            group = lod;
+            anim = gameObject.AddComponent<Animation>();
+            anim.playAutomatically = false; anim.cullingType = AnimationCullingType.BasedOnRenderers;
+        }
+        if (fresh) gameObject.AddComponent<PersonFace>().Setup(this);
+        paced = null;
+        // legs of another length: the clip set of that length replaces the old one
+        string playing = played;
+        foreach (var c in PeopleData.ClipsFor(data.LegLength)) anim.AddClip(c, c.name);
+        paced = null;   // the clips were replaced: look the state up again
+        anim.Play(string.IsNullOrEmpty(playing) ? "idle" : playing);
+        if (fresh) Shift("idle");
+    }
+
+    /// <summary>Not everybody breathes and steps in time.</summary>
+    private void Shift(string clip) { var st = anim[clip]; if (st != null) st.time = (Mathf.Abs(GetInstanceID()) % 97) / 97f * st.length; }
+
+    /// <summary>The clip this person uses for a general one: women and the old have their own walk, some elders stand and stroll with their hands behind the back.</summary>
+    public string Own(string clip)
+    {
+        bool woman = Data != null && (Data.sex == 1 || Data.sex == 3), old = Look.body != null && Look.body.Contains("old");
+        if (clip == "walk") return woman && !old ? "walk-woman" : old ? "walk-old" : Look.parts != null && Look.parts.Contains("bisht") ? "walk-formal" : clip;
+        if (clip == "idle" && !woman && (old || Look.parts != null && Look.parts.Contains("bisht"))) return "idle-back";
+        return clip;
+    }
+
+    /// <summary>Metres a second at which the feet of a clip stand still on the ground (0: a clip on the spot).</summary>
+    public float GroundSpeed(string clip) => PeopleData.GroundSpeed(Own(clip)) * (Data != null ? Data.LegLength : 0.86f) * Mathf.Max(0.3f, transform.lossyScale.y);
+
+    /// <summary>The walk keeps up with the ground: play the current clip at the rate that belongs to this speed.</summary>
+    public void Pace(float metresPerSecond)
+    {
+        if (anim == null || string.IsNullOrEmpty(played)) return;
+        if (!ReferenceEquals(paced, played)) { paced = played; paceSpeed = PeopleData.GroundSpeed(played); paceState = paceSpeed > 0f ? anim[played] : null; }   // looked up once per clip: the search makes garbage
+        float v = paceSpeed; if (v <= 0f) return;
+        var st = paceState; if (st != null) st.speed = Mathf.Clamp(metresPerSecond / (v * Data.LegLength * Mathf.Max(0.3f, transform.lossyScale.y)), 0.35f, 2.2f);
+    }
+
+    private string current, played, paced; private float paceSpeed; private AnimationState paceState;
+    /// <summary>The general clip that plays (walk, idle, talk...).</summary>
+    public string Current => current;
+    /// <summary>The clip really on the body.</summary>
+    public string Played => played;
+    /// <summary>Where the hips are in a clip's first frame, from the feet's origin (to put someone on a seat).</summary>
+    public Vector3 HipsIn(string clip)
+    {
+        foreach (var c in PeopleData.Clips) if (c.name == clip) return Vector3.Scale(Data.joints[0] + c.hips[0] * Data.LegLength, transform.localScale);
+        return Data.joints[0];
+    }
+
+    /// <summary>Someone who is only seen from outside a car: gone sooner than people on foot.</summary>
+    public void Small() { if (group == null) return; var l = group.GetLODs(); l[2].screenRelativeTransitionHeight = 0.03f; group.SetLODs(l); }
+
+    /// <summary>A legacy Animation stops when its object is switched off (parked drivers, first person): go on where it was.</summary>
+    private void OnEnable() { if (anim != null) anim.Play(string.IsNullOrEmpty(played) ? "idle" : played); }
+
+    /// <summary>Blend to a clip by its exact name (idle, walk, run, talk, sit, drive, work-hoe, work-sow, work-pick, work-water, kneel-work, carry-walk, emote-greet, emote-wave...).</summary>
+    public bool Play(string clip, float blend = 0.3f)
+    {
+        if (anim == null) return false;
+        if (current == clip) return true;
+        if (anim[clip] == null) return false;
+        string own = Own(clip); if (anim[own] == null) own = clip;
+        anim.CrossFade(own, blend); current = clip; played = own;
+        if (tools == null && PersonTools.For(clip) != PersonTools.Kind.None) tools = new PersonTools(this);
+        if (tools != null) tools.Show(PersonTools.For(clip));
+        return true;
+    }
+
+    /// <summary>What the hands hold now.</summary>
+    public PersonTools.Kind Holding => tools != null ? tools.Shown : PersonTools.Kind.None;
+}

@@ -1,0 +1,9 @@
+{
+ "entries": [
+  { "en": "Music plays", "ar": "ظهور الموسيقى" },
+  { "en": "Subtitles", "ar": "ترجمة الكلام على الشاشة" },
+  { "en": "Rare", "ar": "نادر" },
+  { "en": "Often", "ar": "كثير" },
+  { "en": "Mute in the background", "ar": "كتم الصوت خارج نافذة اللعبة" }
+ ]
+}

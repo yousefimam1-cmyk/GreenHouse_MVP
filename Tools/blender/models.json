@@ -1,0 +1,2199 @@
+{
+ "Acacia_1": {
+  "kb": 250,
+  "path": "Models/Mazraa/Trees/Acacia_1",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   10.12,
+   9.74,
+   6.33
+  ],
+  "tex": 1024,
+  "tris": [
+   3508,
+   1374,
+   286,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Acacia_2": {
+  "kb": 214,
+  "path": "Models/Mazraa/Trees/Acacia_2",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   8.09,
+   8.58,
+   5.68
+  ],
+  "tex": 1024,
+  "tris": [
+   2818,
+   1176,
+   216,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Arfaj_1": {
+  "kb": 126,
+  "path": "Models/Mazraa/Trees/Arfaj_1",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   1.79,
+   1.72,
+   1.14
+  ],
+  "tex": 1024,
+  "tris": [
+   1282,
+   526,
+   254,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Arfaj_2": {
+  "kb": 107,
+  "path": "Models/Mazraa/Trees/Arfaj_2",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   1.35,
+   1.43,
+   0.92
+  ],
+  "tex": 1024,
+  "tris": [
+   970,
+   462,
+   218,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Athel_1": {
+  "kb": 348,
+  "path": "Models/Mazraa/Trees/Athel_1",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   9.11,
+   8.1,
+   7.76
+  ],
+  "tex": 1024,
+  "tris": [
+   5216,
+   1828,
+   452,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Athel_2": {
+  "kb": 232,
+  "path": "Models/Mazraa/Trees/Athel_2",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   6.19,
+   6.51,
+   5.17
+  ],
+  "tex": 1024,
+  "tris": [
+   3012,
+   1168,
+   268,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Banana_1": {
+  "kb": 86,
+  "path": "Models/Mazraa/Trees/Banana_1",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   4.34,
+   4.45,
+   4.04
+  ],
+  "tex": 1024,
+  "tris": [
+   1184,
+   320,
+   144,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Banana_2": {
+  "kb": 55,
+  "path": "Models/Mazraa/Trees/Banana_2",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   3.07,
+   3.11,
+   3.09
+  ],
+  "tex": 1024,
+  "tris": [
+   592,
+   160,
+   72,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Bed_Beans_1": {
+  "kb": 27,
+  "path": "Models/Mazraa/BedCrops/Beans_1",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.28,
+   0.33,
+   0.12
+  ],
+  "tex": 1024,
+  "tris": [
+   156,
+   70
+  ],
+  "use": "One plant, growth stage 1 of 4"
+ },
+ "Bed_Beans_2": {
+  "kb": 36,
+  "path": "Models/Mazraa/BedCrops/Beans_2",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.51,
+   0.47,
+   1.9
+  ],
+  "tex": 1024,
+  "tris": [
+   304,
+   136
+  ],
+  "use": "One plant, growth stage 2 of 4"
+ },
+ "Bed_Beans_3": {
+  "kb": 63,
+  "path": "Models/Mazraa/BedCrops/Beans_3",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.62,
+   0.62,
+   1.9
+  ],
+  "tex": 1024,
+  "tris": [
+   802,
+   360
+  ],
+  "use": "One plant, growth stage 3 of 4"
+ },
+ "Bed_Beans_4": {
+  "kb": 91,
+  "path": "Models/Mazraa/BedCrops/Beans_4",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.58,
+   0.59,
+   1.9
+  ],
+  "tex": 1024,
+  "tris": [
+   1398,
+   629
+  ],
+  "use": "One plant, growth stage 4 of 4"
+ },
+ "Bed_Cantaloupe_1": {
+  "kb": 25,
+  "path": "Models/Mazraa/BedCrops/Cantaloupe_1",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.14,
+   0.18,
+   0.1
+  ],
+  "tex": 1024,
+  "tris": [
+   64,
+   64
+  ],
+  "use": "One plant, growth stage 1 of 4"
+ },
+ "Bed_Cantaloupe_2": {
+  "kb": 46,
+  "path": "Models/Mazraa/BedCrops/Cantaloupe_2",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.51,
+   0.64,
+   0.14
+  ],
+  "tex": 1024,
+  "tris": [
+   468,
+   210
+  ],
+  "use": "One plant, growth stage 2 of 4"
+ },
+ "Bed_Cantaloupe_3": {
+  "kb": 96,
+  "path": "Models/Mazraa/BedCrops/Cantaloupe_3",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   1.03,
+   1.1,
+   0.19
+  ],
+  "tex": 1024,
+  "tris": [
+   1408,
+   632
+  ],
+  "use": "One plant, growth stage 3 of 4"
+ },
+ "Bed_Cantaloupe_4": {
+  "kb": 101,
+  "path": "Models/Mazraa/BedCrops/Cantaloupe_4",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   1.14,
+   1.26,
+   0.18
+  ],
+  "tex": 1024,
+  "tris": [
+   1560,
+   702
+  ],
+  "use": "One plant, growth stage 4 of 4"
+ },
+ "Bed_Cucumber_1": {
+  "kb": 25,
+  "path": "Models/Mazraa/BedCrops/Cucumber_1",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.16,
+   0.16,
+   0.13
+  ],
+  "tex": 1024,
+  "tris": [
+   64,
+   64
+  ],
+  "use": "One plant, growth stage 1 of 4"
+ },
+ "Bed_Cucumber_2": {
+  "kb": 37,
+  "path": "Models/Mazraa/BedCrops/Cucumber_2",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.56,
+   0.52,
+   1.8
+  ],
+  "tex": 1024,
+  "tris": [
+   320,
+   144
+  ],
+  "use": "One plant, growth stage 2 of 4"
+ },
+ "Bed_Cucumber_3": {
+  "kb": 62,
+  "path": "Models/Mazraa/BedCrops/Cucumber_3",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.71,
+   0.69,
+   1.8
+  ],
+  "tex": 1024,
+  "tris": [
+   804,
+   360
+  ],
+  "use": "One plant, growth stage 3 of 4"
+ },
+ "Bed_Cucumber_4": {
+  "kb": 88,
+  "path": "Models/Mazraa/BedCrops/Cucumber_4",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.74,
+   0.71,
+   1.8
+  ],
+  "tex": 1024,
+  "tris": [
+   1368,
+   615
+  ],
+  "use": "One plant, growth stage 4 of 4"
+ },
+ "Bed_Eggplant_1": {
+  "kb": 26,
+  "path": "Models/Mazraa/BedCrops/Eggplant_1",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.18,
+   0.19,
+   0.15
+  ],
+  "tex": 1024,
+  "tris": [
+   76,
+   76
+  ],
+  "use": "One plant, growth stage 1 of 4"
+ },
+ "Bed_Eggplant_2": {
+  "kb": 32,
+  "path": "Models/Mazraa/BedCrops/Eggplant_2",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.41,
+   0.41,
+   0.39
+  ],
+  "tex": 1024,
+  "tris": [
+   196,
+   88
+  ],
+  "use": "One plant, growth stage 2 of 4"
+ },
+ "Bed_Eggplant_3": {
+  "kb": 56,
+  "path": "Models/Mazraa/BedCrops/Eggplant_3",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.61,
+   0.71,
+   0.7
+  ],
+  "tex": 1024,
+  "tris": [
+   674,
+   303
+  ],
+  "use": "One plant, growth stage 3 of 4"
+ },
+ "Bed_Eggplant_4": {
+  "kb": 79,
+  "path": "Models/Mazraa/BedCrops/Eggplant_4",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.82,
+   0.75,
+   0.94
+  ],
+  "tex": 1024,
+  "tris": [
+   1252,
+   563
+  ],
+  "use": "One plant, growth stage 4 of 4"
+ },
+ "Bed_Lettuce_1": {
+  "kb": 26,
+  "path": "Models/Mazraa/BedCrops/Lettuce_1",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.12,
+   0.1,
+   0.06
+  ],
+  "tex": 1024,
+  "tris": [
+   80,
+   80
+  ],
+  "use": "One plant, growth stage 1 of 4"
+ },
+ "Bed_Lettuce_2": {
+  "kb": 30,
+  "path": "Models/Mazraa/BedCrops/Lettuce_2",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.21,
+   0.2,
+   0.09
+  ],
+  "tex": 1024,
+  "tris": [
+   176,
+   78
+  ],
+  "use": "One plant, growth stage 2 of 4"
+ },
+ "Bed_Lettuce_3": {
+  "kb": 38,
+  "path": "Models/Mazraa/BedCrops/Lettuce_3",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.32,
+   0.33,
+   0.13
+  ],
+  "tex": 1024,
+  "tris": [
+   320,
+   144
+  ],
+  "use": "One plant, growth stage 3 of 4"
+ },
+ "Bed_Lettuce_4": {
+  "kb": 48,
+  "path": "Models/Mazraa/BedCrops/Lettuce_4",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.39,
+   0.4,
+   0.16
+  ],
+  "tex": 1024,
+  "tris": [
+   480,
+   216
+  ],
+  "use": "One plant, growth stage 4 of 4"
+ },
+ "Bed_Pepper_1": {
+  "kb": 26,
+  "path": "Models/Mazraa/BedCrops/Pepper_1",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.13,
+   0.16,
+   0.14
+  ],
+  "tex": 1024,
+  "tris": [
+   76,
+   76
+  ],
+  "use": "One plant, growth stage 1 of 4"
+ },
+ "Bed_Pepper_2": {
+  "kb": 34,
+  "path": "Models/Mazraa/BedCrops/Pepper_2",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.35,
+   0.32,
+   0.36
+  ],
+  "tex": 1024,
+  "tris": [
+   226,
+   101
+  ],
+  "use": "One plant, growth stage 2 of 4"
+ },
+ "Bed_Pepper_3": {
+  "kb": 59,
+  "path": "Models/Mazraa/BedCrops/Pepper_3",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.52,
+   0.51,
+   0.61
+  ],
+  "tex": 1024,
+  "tris": [
+   740,
+   333
+  ],
+  "use": "One plant, growth stage 3 of 4"
+ },
+ "Bed_Pepper_4": {
+  "kb": 84,
+  "path": "Models/Mazraa/BedCrops/Pepper_4",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.66,
+   0.62,
+   0.81
+  ],
+  "tex": 1024,
+  "tris": [
+   1304,
+   586
+  ],
+  "use": "One plant, growth stage 4 of 4"
+ },
+ "Bed_Strawberry_1": {
+  "kb": 27,
+  "path": "Models/Mazraa/BedCrops/Strawberry_1",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.18,
+   0.18,
+   0.06
+  ],
+  "tex": 1024,
+  "tris": [
+   96,
+   96
+  ],
+  "use": "One plant, growth stage 1 of 4"
+ },
+ "Bed_Strawberry_2": {
+  "kb": 32,
+  "path": "Models/Mazraa/BedCrops/Strawberry_2",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.37,
+   0.35,
+   0.12
+  ],
+  "tex": 1024,
+  "tris": [
+   216,
+   100
+  ],
+  "use": "One plant, growth stage 2 of 4"
+ },
+ "Bed_Strawberry_3": {
+  "kb": 67,
+  "path": "Models/Mazraa/BedCrops/Strawberry_3",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.54,
+   0.53,
+   0.22
+  ],
+  "tex": 1024,
+  "tris": [
+   924,
+   415
+  ],
+  "use": "One plant, growth stage 3 of 4"
+ },
+ "Bed_Strawberry_4": {
+  "kb": 101,
+  "path": "Models/Mazraa/BedCrops/Strawberry_4",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.6,
+   0.57,
+   0.24
+  ],
+  "tex": 1024,
+  "tris": [
+   1588,
+   714
+  ],
+  "use": "One plant, growth stage 4 of 4"
+ },
+ "Campfire": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Campfire",
+  "place": "Camps, farm yard evenings, tea spots",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   1.62,
+   1.57,
+   0.47
+  ],
+  "tex": 2048,
+  "tris": [
+   276,
+   276,
+   266
+  ],
+  "use": "Fire place: stone ring, charred logs, ash (flame and smoke come from the vfx)"
+ },
+ "Casuarina_1": {
+  "kb": 347,
+  "path": "Models/Mazraa/Trees/Casuarina_1",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   7.15,
+   7.23,
+   12.62
+  ],
+  "tex": 1024,
+  "tris": [
+   4708,
+   1674,
+   320,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Casuarina_2": {
+  "kb": 276,
+  "path": "Models/Mazraa/Trees/Casuarina_2",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   6.12,
+   5.84,
+   10.09
+  ],
+  "tex": 1024,
+  "tris": [
+   3490,
+   1334,
+   202,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Citrus_1": {
+  "kb": 211,
+  "path": "Models/Mazraa/Trees/Citrus_1",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   4.27,
+   4.66,
+   3.91
+  ],
+  "tex": 1024,
+  "tris": [
+   2570,
+   1092,
+   156,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Citrus_2": {
+  "kb": 174,
+  "path": "Models/Mazraa/Trees/Citrus_2",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   3.91,
+   3.81,
+   3.27
+  ],
+  "tex": 1024,
+  "tris": [
+   2032,
+   832,
+   128,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Crates": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Crates",
+  "place": "Markets, packing shed, farm store (WorldPlaces.Crates)",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   2.06,
+   0.66,
+   0.66
+  ],
+  "tex": 2048,
+  "tris": [
+   960,
+   240,
+   240
+  ],
+  "use": "Stack of produce crates"
+ },
+ "Crop_Berseem_1": {
+  "kb": 19,
+  "path": "Models/Mazraa/Crops/Berseem_1",
+  "place": "CropVisuals (fields, beds), GroundCover (Delta strips)",
+  "sheet": "docs/art/sheets/Crops.jpg",
+  "size": [
+   1.0,
+   1.03,
+   0.12
+  ],
+  "tex": 1024,
+  "tris": [
+   18,
+   6
+  ],
+  "use": "Crop, growth stage 1 of 4, one per square metre, one material, instanced"
+ },
+ "Crop_Berseem_2": {
+  "kb": 21,
+  "path": "Models/Mazraa/Crops/Berseem_2",
+  "place": "CropVisuals (fields, beds), GroundCover (Delta strips)",
+  "sheet": "docs/art/sheets/Crops.jpg",
+  "size": [
+   1.04,
+   1.06,
+   0.28
+  ],
+  "tex": 1024,
+  "tris": [
+   56,
+   6
+  ],
+  "use": "Crop, growth stage 2 of 4, one per square metre, one material, instanced"
+ },
+ "Crop_Berseem_3": {
+  "kb": 21,
+  "path": "Models/Mazraa/Crops/Berseem_3",
+  "place": "CropVisuals (fields, beds), GroundCover (Delta strips)",
+  "sheet": "docs/art/sheets/Crops.jpg",
+  "size": [
+   1.23,
+   0.99,
+   0.47
+  ],
+  "tex": 1024,
+  "tris": [
+   68,
+   6
+  ],
+  "use": "Crop, growth stage 3 of 4, one per square metre, one material, instanced"
+ },
+ "Crop_Berseem_4": {
+  "kb": 22,
+  "path": "Models/Mazraa/Crops/Berseem_4",
+  "place": "CropVisuals (fields, beds), GroundCover (Delta strips)",
+  "sheet": "docs/art/sheets/Crops.jpg",
+  "size": [
+   1.2,
+   1.14,
+   0.58
+  ],
+  "tex": 1024,
+  "tris": [
+   72,
+   6
+  ],
+  "use": "Crop, growth stage 4 of 4, one per square metre, one material, instanced"
+ },
+ "Crop_Cotton_1": {
+  "kb": 22,
+  "path": "Models/Mazraa/Crops/Cotton_1",
+  "place": "CropVisuals (fields, beds), GroundCover (Delta strips)",
+  "sheet": "docs/art/sheets/Crops.jpg",
+  "size": [
+   0.74,
+   0.88,
+   0.14
+  ],
+  "tex": 1024,
+  "tris": [
+   80,
+   6
+  ],
+  "use": "Crop, growth stage 1 of 4, one per square metre, one material, instanced"
+ },
+ "Crop_Cotton_2": {
+  "kb": 26,
+  "path": "Models/Mazraa/Crops/Cotton_2",
+  "place": "CropVisuals (fields, beds), GroundCover (Delta strips)",
+  "sheet": "docs/art/sheets/Crops.jpg",
+  "size": [
+   1.13,
+   1.23,
+   0.52
+  ],
+  "tex": 1024,
+  "tris": [
+   160,
+   6
+  ],
+  "use": "Crop, growth stage 2 of 4, one per square metre, one material, instanced"
+ },
+ "Crop_Cotton_3": {
+  "kb": 30,
+  "path": "Models/Mazraa/Crops/Cotton_3",
+  "place": "CropVisuals (fields, beds), GroundCover (Delta strips)",
+  "sheet": "docs/art/sheets/Crops.jpg",
+  "size": [
+   1.43,
+   1.61,
+   0.94
+  ],
+  "tex": 1024,
+  "tris": [
+   240,
+   6
+  ],
+  "use": "Crop, growth stage 3 of 4, one per square metre, one material, instanced"
+ },
+ "Crop_Cotton_4": {
+  "kb": 31,
+  "path": "Models/Mazraa/Crops/Cotton_4",
+  "place": "CropVisuals (fields, beds), GroundCover (Delta strips)",
+  "sheet": "docs/art/sheets/Crops.jpg",
+  "size": [
+   1.45,
+   1.51,
+   1.08
+  ],
+  "tex": 1024,
+  "tris": [
+   260,
+   6
+  ],
+  "use": "Crop, growth stage 4 of 4, one per square metre, one material, instanced"
+ },
+ "Crop_Maize_1": {
+  "kb": 21,
+  "path": "Models/Mazraa/Crops/Maize_1",
+  "place": "CropVisuals (fields, beds), GroundCover (Delta strips)",
+  "sheet": "docs/art/sheets/Crops.jpg",
+  "size": [
+   0.93,
+   0.89,
+   0.1
+  ],
+  "tex": 1024,
+  "tris": [
+   64,
+   6
+  ],
+  "use": "Crop, growth stage 1 of 4, one per square metre, one material, instanced"
+ },
+ "Crop_Maize_2": {
+  "kb": 28,
+  "path": "Models/Mazraa/Crops/Maize_2",
+  "place": "CropVisuals (fields, beds), GroundCover (Delta strips)",
+  "sheet": "docs/art/sheets/Crops.jpg",
+  "size": [
+   1.58,
+   1.47,
+   0.83
+  ],
+  "tex": 1024,
+  "tris": [
+   232,
+   6
+  ],
+  "use": "Crop, growth stage 2 of 4, one per square metre, one material, instanced"
+ },
+ "Crop_Maize_3": {
+  "kb": 41,
+  "path": "Models/Mazraa/Crops/Maize_3",
+  "place": "CropVisuals (fields, beds), GroundCover (Delta strips)",
+  "sheet": "docs/art/sheets/Crops.jpg",
+  "size": [
+   1.65,
+   1.99,
+   2.12
+  ],
+  "tex": 1024,
+  "tris": [
+   508,
+   6
+  ],
+  "use": "Crop, growth stage 3 of 4, one per square metre, one material, instanced"
+ },
+ "Crop_Maize_4": {
+  "kb": 43,
+  "path": "Models/Mazraa/Crops/Maize_4",
+  "place": "CropVisuals (fields, beds), GroundCover (Delta strips)",
+  "sheet": "docs/art/sheets/Crops.jpg",
+  "size": [
+   1.76,
+   1.96,
+   2.57
+  ],
+  "tex": 1024,
+  "tris": [
+   548,
+   6
+  ],
+  "use": "Crop, growth stage 4 of 4, one per square metre, one material, instanced"
+ },
+ "Crop_Rice_1": {
+  "kb": 19,
+  "path": "Models/Mazraa/Crops/Rice_1",
+  "place": "CropVisuals (fields, beds), GroundCover (Delta strips)",
+  "sheet": "docs/art/sheets/Crops.jpg",
+  "size": [
+   0.85,
+   0.82,
+   0.2
+  ],
+  "tex": 1024,
+  "tris": [
+   18,
+   6
+  ],
+  "use": "Crop, growth stage 1 of 4, one per square metre, one material, instanced"
+ },
+ "Crop_Rice_2": {
+  "kb": 21,
+  "path": "Models/Mazraa/Crops/Rice_2",
+  "place": "CropVisuals (fields, beds), GroundCover (Delta strips)",
+  "sheet": "docs/art/sheets/Crops.jpg",
+  "size": [
+   1.04,
+   1.06,
+   0.52
+  ],
+  "tex": 1024,
+  "tris": [
+   56,
+   6
+  ],
+  "use": "Crop, growth stage 2 of 4, one per square metre, one material, instanced"
+ },
+ "Crop_Rice_3": {
+  "kb": 21,
+  "path": "Models/Mazraa/Crops/Rice_3",
+  "place": "CropVisuals (fields, beds), GroundCover (Delta strips)",
+  "sheet": "docs/art/sheets/Crops.jpg",
+  "size": [
+   1.08,
+   1.21,
+   0.92
+  ],
+  "tex": 1024,
+  "tris": [
+   64,
+   6
+  ],
+  "use": "Crop, growth stage 3 of 4, one per square metre, one material, instanced"
+ },
+ "Crop_Rice_4": {
+  "kb": 21,
+  "path": "Models/Mazraa/Crops/Rice_4",
+  "place": "CropVisuals (fields, beds), GroundCover (Delta strips)",
+  "sheet": "docs/art/sheets/Crops.jpg",
+  "size": [
+   1.31,
+   1.1,
+   0.86
+  ],
+  "tex": 1024,
+  "tris": [
+   68,
+   6
+  ],
+  "use": "Crop, growth stage 4 of 4, one per square metre, one material, instanced"
+ },
+ "Crop_Tomato_1": {
+  "kb": 19,
+  "path": "Models/Mazraa/Crops/Tomato_1",
+  "place": "CropVisuals (fields, beds), GroundCover (Delta strips)",
+  "sheet": "docs/art/sheets/Crops.jpg",
+  "size": [
+   0.28,
+   0.26,
+   0.15
+  ],
+  "tex": 1024,
+  "tris": [
+   24,
+   6
+  ],
+  "use": "Crop, growth stage 1 of 4, one per square metre, one material, instanced"
+ },
+ "Crop_Tomato_2": {
+  "kb": 21,
+  "path": "Models/Mazraa/Crops/Tomato_2",
+  "place": "CropVisuals (fields, beds), GroundCover (Delta strips)",
+  "sheet": "docs/art/sheets/Crops.jpg",
+  "size": [
+   0.62,
+   0.62,
+   0.93
+  ],
+  "tex": 1024,
+  "tris": [
+   58,
+   6
+  ],
+  "use": "Crop, growth stage 2 of 4, one per square metre, one material, instanced"
+ },
+ "Crop_Tomato_3": {
+  "kb": 24,
+  "path": "Models/Mazraa/Crops/Tomato_3",
+  "place": "CropVisuals (fields, beds), GroundCover (Delta strips)",
+  "sheet": "docs/art/sheets/Crops.jpg",
+  "size": [
+   0.88,
+   0.88,
+   1.33
+  ],
+  "tex": 1024,
+  "tris": [
+   110,
+   6
+  ],
+  "use": "Crop, growth stage 3 of 4, one per square metre, one material, instanced"
+ },
+ "Crop_Tomato_4": {
+  "kb": 25,
+  "path": "Models/Mazraa/Crops/Tomato_4",
+  "place": "CropVisuals (fields, beds), GroundCover (Delta strips)",
+  "sheet": "docs/art/sheets/Crops.jpg",
+  "size": [
+   0.91,
+   0.89,
+   1.38
+  ],
+  "tex": 1024,
+  "tris": [
+   126,
+   6
+  ],
+  "use": "Crop, growth stage 4 of 4, one per square metre, one material, instanced"
+ },
+ "Crop_Wheat_1": {
+  "kb": 19,
+  "path": "Models/Mazraa/Crops/Wheat_1",
+  "place": "CropVisuals (fields, beds), GroundCover (Delta strips)",
+  "sheet": "docs/art/sheets/Crops.jpg",
+  "size": [
+   0.96,
+   0.73,
+   0.16
+  ],
+  "tex": 1024,
+  "tris": [
+   20,
+   6
+  ],
+  "use": "Crop, growth stage 1 of 4, one per square metre, one material, instanced"
+ },
+ "Crop_Wheat_2": {
+  "kb": 21,
+  "path": "Models/Mazraa/Crops/Wheat_2",
+  "place": "CropVisuals (fields, beds), GroundCover (Delta strips)",
+  "sheet": "docs/art/sheets/Crops.jpg",
+  "size": [
+   1.0,
+   1.02,
+   0.43
+  ],
+  "tex": 1024,
+  "tris": [
+   52,
+   6
+  ],
+  "use": "Crop, growth stage 2 of 4, one per square metre, one material, instanced"
+ },
+ "Crop_Wheat_3": {
+  "kb": 21,
+  "path": "Models/Mazraa/Crops/Wheat_3",
+  "place": "CropVisuals (fields, beds), GroundCover (Delta strips)",
+  "sheet": "docs/art/sheets/Crops.jpg",
+  "size": [
+   1.02,
+   1.16,
+   1.0
+  ],
+  "tex": 1024,
+  "tris": [
+   64,
+   6
+  ],
+  "use": "Crop, growth stage 3 of 4, one per square metre, one material, instanced"
+ },
+ "Crop_Wheat_4": {
+  "kb": 21,
+  "path": "Models/Mazraa/Crops/Wheat_4",
+  "place": "CropVisuals (fields, beds), GroundCover (Delta strips)",
+  "sheet": "docs/art/sheets/Crops.jpg",
+  "size": [
+   1.22,
+   1.07,
+   1.0
+  ],
+  "tex": 1024,
+  "tris": [
+   68,
+   6
+  ],
+  "use": "Crop, growth stage 4 of 4, one per square metre, one material, instanced"
+ },
+ "Cushions": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Cushions",
+  "place": "Majlis, tents, cafe corners, house decor (FarmDecor / Decorations)",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   3.64,
+   2.45,
+   0.67
+  ],
+  "tex": 2048,
+  "tris": [
+   450,
+   364,
+   144
+  ],
+  "use": "Floor seating: rug, three long cushions, back rests, coffee tray"
+ },
+ "DatePalm_Adult": {
+  "kb": 375,
+  "path": "Models/Mazraa/DatePalm/DatePalm_Adult",
+  "place": "Groves, farm rows (orchard growth stages), canal banks",
+  "sheet": "docs/art/sheets/DatePalm.jpg",
+  "size": [
+   7.59,
+   7.64,
+   10.14
+  ],
+  "tex": 1024,
+  "tris": [
+   6752,
+   1471,
+   172,
+   6
+  ],
+  "use": "Date palm, adult: real leaf bases on the trunk, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "DatePalm_Mid": {
+  "kb": 206,
+  "path": "Models/Mazraa/DatePalm/DatePalm_Mid",
+  "place": "Groves, farm rows (orchard growth stages), canal banks",
+  "sheet": "docs/art/sheets/DatePalm.jpg",
+  "size": [
+   6.66,
+   6.59,
+   5.35
+  ],
+  "tex": 1024,
+  "tris": [
+   3010,
+   1173,
+   120,
+   6
+  ],
+  "use": "Date palm, mid: real leaf bases on the trunk, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "DatePalm_Young": {
+  "kb": 109,
+  "path": "Models/Mazraa/DatePalm/DatePalm_Young",
+  "place": "Groves, farm rows (orchard growth stages), canal banks",
+  "sheet": "docs/art/sheets/DatePalm.jpg",
+  "size": [
+   4.56,
+   4.45,
+   2.62
+  ],
+  "tex": 1024,
+  "tris": [
+   1146,
+   750,
+   76,
+   6
+  ],
+  "use": "Date palm, young: real leaf bases on the trunk, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "DeltaHouse_Brick": {
+  "kb": 2371,
+  "path": "Models/Mazraa/Delta/DeltaHouse_Brick",
+  "place": "Villages, neighbours' farms and the player's farm on the Delta map. Door faces +Z in Unity.",
+  "sheet": "docs\\art\\sheets\\DeltaHouse_Brick.jpg",
+  "size": [
+   7.64,
+   9.06,
+   8.38
+  ],
+  "tex": 2048,
+  "tris": [
+   1909,
+   1172,
+   588
+  ],
+  "use": "Delta village / farm house: whitewashed ground floor, raw red-brick upper floor, balcony, rooftop life"
+ },
+ "DeltaHouse_Wash": {
+  "kb": 2360,
+  "path": "Models/Mazraa/Delta/DeltaHouse_Wash",
+  "place": "Player's first house on the Delta map and neighbours (Am Hassan). Door faces +Z in Unity.",
+  "sheet": "docs/art/sheets/DeltaHouse_Wash.jpg",
+  "size": [
+   8.85,
+   7.55,
+   5.15
+  ],
+  "tex": 2048,
+  "tris": [
+   1501,
+   876,
+   548
+  ],
+  "use": "Older Delta farmhouse: whitewashed mud brick with a blue dado, reed porch, bread oven, rooftop straw"
+ },
+ "Eucalyptus_1": {
+  "kb": 313,
+  "path": "Models/Mazraa/Trees/Eucalyptus_1",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   7.87,
+   7.59,
+   13.69
+  ],
+  "tex": 1024,
+  "tris": [
+   4436,
+   1518,
+   388,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Eucalyptus_2": {
+  "kb": 258,
+  "path": "Models/Mazraa/Trees/Eucalyptus_2",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   6.66,
+   6.77,
+   12.02
+  ],
+  "tex": 1024,
+  "tris": [
+   3424,
+   1182,
+   288,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Fence_3m": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Fence_3m",
+  "place": "Pens, yard edges, gardens (replaces Resources/Models/Fence)",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   3.12,
+   0.14,
+   1.35
+  ],
+  "tex": 2048,
+  "tris": [
+   220,
+   220,
+   64
+  ],
+  "use": "Fence segment 3 m: posts, two rails, palm ribs"
+ },
+ "Fence_Gate": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Fence_Gate",
+  "place": "Pens and yards",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   2.3,
+   0.18,
+   1.95
+  ],
+  "tex": 2048,
+  "tris": [
+   184,
+   184,
+   100
+  ],
+  "use": "Wooden gate 2 m between posts with a top bar"
+ },
+ "Ghada_1": {
+  "kb": 169,
+  "path": "Models/Mazraa/Trees/Ghada_1",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   3.95,
+   4.58,
+   3.35
+  ],
+  "tex": 1024,
+  "tris": [
+   2078,
+   906,
+   190,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Ghada_2": {
+  "kb": 149,
+  "path": "Models/Mazraa/Trees/Ghada_2",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   3.23,
+   3.49,
+   2.41
+  ],
+  "tex": 1024,
+  "tris": [
+   1668,
+   732,
+   350,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Greenhouse/ControlCabinet": {
+  "kb": 59,
+  "path": "Models/Mazraa/Greenhouse/ControlCabinet",
+  "place": "Control station of each greenhouse (GreenhouseHouse)",
+  "sheet": "docs/art/sheets/ControlCabinet.jpg",
+  "size": [
+   0.93,
+   0.42,
+   2.95
+  ],
+  "tex": 512,
+  "tris": [
+   1058,
+   622,
+   166
+  ],
+  "use": "Climate computer: screen, lamps, switches, conduits to the roof tie. Front +Z"
+ },
+ "Greenhouse/Greenhouse": {
+  "kb": 258,
+  "path": "Models/Mazraa/Greenhouse/Greenhouse",
+  "place": "The farm's two greenhouses (GreenhouseHouse)",
+  "sheet": "docs/art/sheets/Greenhouse.jpg",
+  "size": [
+   7.52,
+   17.71,
+   5.24
+  ],
+  "tex": 512,
+  "tris": [
+   6084,
+   4420,
+   2508
+  ],
+  "use": "Arched polycarbonate greenhouse, flat shared materials; open doorway at both ends"
+ },
+ "Jars": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Jars",
+  "place": "Doorways, wells, markets (WorldPlaces.Jar)",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   1.82,
+   0.76,
+   1.07
+  ],
+  "tex": 2048,
+  "tris": [
+   473,
+   429,
+   429
+  ],
+  "use": "Three clay water jars"
+ },
+ "Mango_1": {
+  "kb": 295,
+  "path": "Models/Mazraa/Trees/Mango_1",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   7.67,
+   7.16,
+   6.16
+  ],
+  "tex": 1024,
+  "tris": [
+   3906,
+   1688,
+   238,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Mango_2": {
+  "kb": 244,
+  "path": "Models/Mazraa/Trees/Mango_2",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   6.49,
+   6.28,
+   5.48
+  ],
+  "tex": 1024,
+  "tris": [
+   3036,
+   1336,
+   188,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Mulberry_1": {
+  "kb": 352,
+  "path": "Models/Mazraa/Trees/Mulberry_1",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   8.88,
+   8.83,
+   6.72
+  ],
+  "tex": 1024,
+  "tris": [
+   5048,
+   2124,
+   284,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Mulberry_2": {
+  "kb": 269,
+  "path": "Models/Mazraa/Trees/Mulberry_2",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   7.28,
+   7.65,
+   5.87
+  ],
+  "tex": 1024,
+  "tris": [
+   3502,
+   1532,
+   226,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "NajdBench": {
+  "kb": 0,
+  "path": "Models/Mazraa/NajdKit/NajdBench",
+  "place": "Beside doors, village square, market",
+  "sheet": "docs/art/sheets/NajdKit.jpg",
+  "size": [
+   2.0,
+   0.6,
+   1.29
+  ],
+  "tex": 2048,
+  "tris": [
+   322,
+   322,
+   322
+  ],
+  "use": "Mud bench (dakka) with two water jars and a mat"
+ },
+ "NajdGate": {
+  "kb": 0,
+  "path": "Models/Mazraa/NajdKit/NajdGate",
+  "place": "Najd map: villages, farm yard edges, qasr ruins. Snap walls end to end (4 m), put a Corner on each joint.",
+  "sheet": "docs/art/sheets/NajdKit.jpg",
+  "size": [
+   4.0,
+   0.7,
+   4.25
+  ],
+  "tex": 2048,
+  "tris": [
+   202,
+   202,
+   202
+  ],
+  "use": "Gate with two piers and a painted two-leaf door, 4 m wide overall, opening faces +Z"
+ },
+ "NajdHouse_1": {
+  "kb": 1853,
+  "path": "Models/Mazraa/NajdHouse/NajdHouse_1",
+  "place": "Farm home plot; door faces +Z in Unity. All stages keep the first room at the same spot, so swap in place.",
+  "sheet": "docs/art/sheets/NajdHouse_1.jpg",
+  "size": [
+   5.85,
+   4.78,
+   4.52
+  ],
+  "tex": 1024,
+  "tris": [
+   1074,
+   794,
+   370
+  ],
+  "use": "Player farmhouse, growth stage 1 of 4 (Najd map)"
+ },
+ "NajdHouse_2": {
+  "kb": 2810,
+  "path": "Models/Mazraa/NajdHouse/NajdHouse_2",
+  "place": "Farm home plot; door faces +Z in Unity. All stages keep the first room at the same spot, so swap in place.",
+  "sheet": "docs\\art\\sheets\\NajdHouse_2.jpg",
+  "size": [
+   11.6,
+   9.3,
+   4.52
+  ],
+  "tex": 2048,
+  "tris": [
+   2438,
+   2006,
+   1326
+  ],
+  "use": "Player farmhouse, growth stage 2 of 4 (Najd map)"
+ },
+ "NajdHouse_3": {
+  "kb": 3041,
+  "path": "Models/Mazraa/NajdHouse/NajdHouse_3",
+  "place": "Farm home plot; door faces +Z in Unity. All stages keep the first room at the same spot, so swap in place.",
+  "sheet": "docs\\art\\sheets\\NajdHouse_3.jpg",
+  "size": [
+   11.6,
+   10.61,
+   7.52
+  ],
+  "tex": 2048,
+  "tris": [
+   3784,
+   2972,
+   1920
+  ],
+  "use": "Player farmhouse, growth stage 3 of 4 (Najd map)"
+ },
+ "NajdHouse_4": {
+  "kb": 3645,
+  "path": "Models/Mazraa/NajdHouse/NajdHouse_4",
+  "place": "Farm home plot; door faces +Z in Unity. All stages keep the first room at the same spot, so swap in place.",
+  "sheet": "docs\\art\\sheets\\NajdHouse_4.jpg",
+  "size": [
+   17.0,
+   13.22,
+   9.33
+  ],
+  "tex": 2048,
+  "tris": [
+   5728,
+   4536,
+   2752
+  ],
+  "use": "Player farmhouse, growth stage 4 of 4 (Najd map)"
+ },
+ "NajdRoom": {
+  "kb": 0,
+  "path": "Models/Mazraa/NajdKit/NajdRoom",
+  "place": "Najd villages, neighbours, farm store",
+  "sheet": "docs/art/sheets/NajdKit.jpg",
+  "size": [
+   4.47,
+   3.75,
+   3.97
+  ],
+  "tex": 2048,
+  "tris": [
+   824,
+   608,
+   292
+  ],
+  "use": "Small mud store room / village house, door faces +Z"
+ },
+ "NajdTower": {
+  "kb": 0,
+  "path": "Models/Mazraa/NajdKit/NajdTower",
+  "place": "Najd map: hill tops, village corner, late farm upgrade",
+  "sheet": "docs/art/sheets/NajdKit.jpg",
+  "size": [
+   3.74,
+   3.74,
+   9.33
+  ],
+  "tex": 2048,
+  "tris": [
+   406,
+   406,
+   310
+  ],
+  "use": "Round watch tower (marqab), landmark"
+ },
+ "NajdWall_4m": {
+  "kb": 2741,
+  "path": "Models/Mazraa/NajdKit/NajdWall_4m",
+  "place": "Najd map: villages, farm yard edges, qasr ruins. Snap walls end to end (4 m), put a Corner on each joint.",
+  "sheet": "docs/art/sheets/NajdKit.jpg",
+  "size": [
+   4.36,
+   0.36,
+   2.52
+  ],
+  "tex": 2048,
+  "tris": [
+   96,
+   96,
+   56
+  ],
+  "use": "Yard wall segment 4 m long, 2.1 m high, runs along X"
+ },
+ "NajdWall_Corner": {
+  "kb": 0,
+  "path": "Models/Mazraa/NajdKit/NajdWall_Corner",
+  "place": "Najd map: villages, farm yard edges, qasr ruins. Snap walls end to end (4 m), put a Corner on each joint.",
+  "sheet": "docs/art/sheets/NajdKit.jpg",
+  "size": [
+   0.62,
+   0.62,
+   3.0
+  ],
+  "tex": 2048,
+  "tris": [
+   48,
+   48,
+   12
+  ],
+  "use": "Corner / end pier with stepped finial"
+ },
+ "Node_clay_bank": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Node_clay_bank",
+  "place": "Gathering spot (crafting); about 1.6 m footprint",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   2.22,
+   1.54,
+   0.69
+  ],
+  "tex": 2048,
+  "tris": [
+   120,
+   120,
+   110
+  ],
+  "use": "Clay bank: red-brown lumps"
+ },
+ "Node_deadwood": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Node_deadwood",
+  "place": "Gathering spot (crafting); about 1.6 m footprint",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   1.26,
+   0.71,
+   1.95
+  ],
+  "tex": 2048,
+  "tris": [
+   72,
+   72,
+   72
+  ],
+  "use": "Dead tree stump with broken branches"
+ },
+ "Node_gypsum_seam": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Node_gypsum_seam",
+  "place": "Gathering spot (crafting); about 1.6 m footprint",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   1.67,
+   1.26,
+   0.61
+  ],
+  "tex": 2048,
+  "tris": [
+   140,
+   140,
+   132
+  ],
+  "use": "Gypsum seam: pale crystals in tan rock"
+ },
+ "Node_loose_stone": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Node_loose_stone",
+  "place": "Gathering spot (crafting); about 1.6 m footprint",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   1.09,
+   1.11,
+   0.24
+  ],
+  "tex": 2048,
+  "tris": [
+   120,
+   120,
+   112
+  ],
+  "use": "Loose stones"
+ },
+ "Node_rock": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Node_rock",
+  "place": "Gathering spot (crafting); about 1.6 m footprint",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   2.2,
+   1.55,
+   0.81
+  ],
+  "tex": 2048,
+  "tris": [
+   240,
+   240,
+   222
+  ],
+  "use": "Boulders: stone"
+ },
+ "Node_salt_crust": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Node_salt_crust",
+  "place": "Gathering spot (crafting); about 1.6 m footprint",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   1.67,
+   1.65,
+   0.28
+  ],
+  "tex": 2048,
+  "tris": [
+   156,
+   156,
+   152
+  ],
+  "use": "Salt crust: white plates and small mounds"
+ },
+ "Node_twigs": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Node_twigs",
+  "place": "Gathering spot (crafting); about 1.6 m footprint",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   1.46,
+   1.44,
+   0.12
+  ],
+  "tex": 2048,
+  "tris": [
+   108,
+   108,
+   108
+  ],
+  "use": "Fallen twigs: a scatter of dry sticks"
+ },
+ "PigeonTower": {
+  "kb": 1620,
+  "path": "Models/Mazraa/Delta/PigeonTower",
+  "place": "One per Delta village and one buyable for the farm. Door faces +Z in Unity.",
+  "sheet": "docs/art/sheets/PigeonTower.jpg",
+  "size": [
+   3.66,
+   4.05,
+   10.85
+  ],
+  "tex": 1024,
+  "tris": [
+   1266,
+   574,
+   342
+  ],
+  "use": "Delta pigeon tower (burj hamam): landmark seen from far, pigeons circle it"
+ },
+ "Reed_1": {
+  "kb": 31,
+  "path": "Models/Mazraa/Trees/Reed_1",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   3.73,
+   3.49,
+   3.18
+  ],
+  "tex": 1024,
+  "tris": [
+   104,
+   26,
+   12,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Reed_2": {
+  "kb": 28,
+  "path": "Models/Mazraa/Trees/Reed_2",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   2.49,
+   2.47,
+   2.39
+  ],
+  "tex": 1024,
+  "tris": [
+   72,
+   18,
+   8,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Rimth_1": {
+  "kb": 134,
+  "path": "Models/Mazraa/Trees/Rimth_1",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   2.1,
+   1.92,
+   1.29
+  ],
+  "tex": 1024,
+  "tris": [
+   1394,
+   642,
+   300,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Rimth_2": {
+  "kb": 104,
+  "path": "Models/Mazraa/Trees/Rimth_2",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   1.49,
+   1.42,
+   0.93
+  ],
+  "tex": 1024,
+  "tris": [
+   972,
+   460,
+   216,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Sacks": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Sacks",
+  "place": "Mills, markets, farm store (WorldPlaces.Sacks)",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   2.1,
+   1.5,
+   1.18
+  ],
+  "tex": 2048,
+  "tris": [
+   656,
+   656,
+   656
+  ],
+  "use": "Grain sacks on a pallet"
+ },
+ "Sidr_1": {
+  "kb": 302,
+  "path": "Models/Mazraa/Trees/Sidr_1",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   8.23,
+   7.5,
+   6.23
+  ],
+  "tex": 1024,
+  "tris": [
+   4176,
+   1740,
+   240,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Sidr_2": {
+  "kb": 255,
+  "path": "Models/Mazraa/Trees/Sidr_2",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   6.4,
+   6.99,
+   5.18
+  ],
+  "tex": 1024,
+  "tris": [
+   3432,
+   1382,
+   264,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Stall": {
+  "kb": 1992,
+  "path": "Models/Mazraa/Props/Stall",
+  "place": "Souqs, roadside stand, farm shop (catalog id ShopStall)",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   3.82,
+   2.35,
+   2.73
+  ],
+  "tex": 2048,
+  "tris": [
+   962,
+   962,
+   416
+  ],
+  "use": "Market stall with striped awning, baskets of produce; counter faces +Z"
+ },
+ "StrawHeap": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/StrawHeap",
+  "place": "Farm yards, threshing floors, Delta roofs and fields",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   2.64,
+   2.54,
+   1.91
+  ],
+  "tex": 2048,
+  "tris": [
+   120,
+   108,
+   108
+  ],
+  "use": "Straw heap 2.6 m wide with a pitchfork"
+ },
+ "Sycamore_1": {
+  "kb": 540,
+  "path": "Models/Mazraa/Trees/Sycamore_1",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   12.81,
+   13.7,
+   10.19
+  ],
+  "tex": 1024,
+  "tris": [
+   8136,
+   3294,
+   828,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Sycamore_2": {
+  "kb": 439,
+  "path": "Models/Mazraa/Trees/Sycamore_2",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   12.02,
+   11.74,
+   9.15
+  ],
+  "tex": 1024,
+  "tris": [
+   6332,
+   2592,
+   624,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Tarfa_1": {
+  "kb": 218,
+  "path": "Models/Mazraa/Trees/Tarfa_1",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   4.55,
+   4.66,
+   3.03
+  ],
+  "tex": 1024,
+  "tris": [
+   2516,
+   1168,
+   622,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Tarfa_2": {
+  "kb": 160,
+  "path": "Models/Mazraa/Trees/Tarfa_2",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   3.35,
+   3.37,
+   2.33
+  ],
+  "tex": 1024,
+  "tris": [
+   1712,
+   758,
+   408,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Tent": {
+  "kb": 0,
+  "path": "Models/Mazraa/Props/Tent",
+  "place": "Bedouin camp, desert rest stops, herders (WorldPlaces.Tent)",
+  "sheet": "docs/art/sheets/Props.jpg",
+  "size": [
+   5.85,
+   6.02,
+   2.51
+  ],
+  "tex": 2048,
+  "tris": [
+   440,
+   392,
+   304
+  ],
+  "use": "Goat-hair camp tent, open to +Z, rug, cushions, Sadu-style divider"
+ },
+ "Typha_1": {
+  "kb": 30,
+  "path": "Models/Mazraa/Trees/Typha_1",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   2.59,
+   2.88,
+   2.39
+  ],
+  "tex": 1024,
+  "tris": [
+   88,
+   22,
+   10,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Typha_2": {
+  "kb": 27,
+  "path": "Models/Mazraa/Trees/Typha_2",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   2.4,
+   1.67,
+   1.84
+  ],
+  "tex": 1024,
+  "tris": [
+   56,
+   14,
+   6,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Well/Handle": {
+  "kb": 0,
+  "path": "Models/Mazraa/Well/Well",
+  "place": "-",
+  "sheet": "docs/art/sheets/Well.jpg",
+  "size": [
+   3.37,
+   0.37,
+   0.69
+  ],
+  "tex": 1024,
+  "tris": [
+   240
+  ],
+  "use": "Windlass + crank, child of Well; turn about local X while the well runs"
+ },
+ "Well/Well": {
+  "kb": 1783,
+  "path": "Models/Mazraa/Well/Well",
+  "place": "Farm core, the first goal (scene object Well); also villages",
+  "sheet": "docs/art/sheets/Well.jpg",
+  "size": [
+   5.0,
+   2.3,
+   2.9
+  ],
+  "tex": 1024,
+  "tris": [
+   510,
+   474,
+   396
+  ],
+  "use": "Farm well: stone ring, palm posts, shade roof, bucket, trough"
+ },
+ "Willow_1": {
+  "kb": 352,
+  "path": "Models/Mazraa/Trees/Willow_1",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   8.83,
+   9.59,
+   7.96
+  ],
+  "tex": 1024,
+  "tris": [
+   4912,
+   2008,
+   310,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Willow_2": {
+  "kb": 303,
+  "path": "Models/Mazraa/Trees/Willow_2",
+  "place": "TreeModels puts it in by map and species",
+  "sheet": "docs/art/sheets/Trees.jpg",
+  "size": [
+   7.81,
+   8.28,
+   6.78
+  ],
+  "tex": 1024,
+  "tris": [
+   4220,
+   1656,
+   378,
+   6
+  ],
+  "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ }
+}
