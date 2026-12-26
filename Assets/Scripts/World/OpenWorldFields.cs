@@ -252,32 +252,6 @@ public partial class OpenWorld
         DitchMetres += run.Count * 5f; culled.Add((go, c, 520f));
     }
 
-    // ------------------------------------------------------------------ greenhouse walls
-
-    /// <summary>Solid long walls for the farm's greenhouses: the glass leans in above its foot, and a player walking along it
-    /// had his eyes in the panes. A box stands a hand's width outside each long side, as high as a head; the door ends stay open.</summary>
-    private static void GreenhouseWalls()
-    {
-        foreach (var g in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None))
-        {
-            var f = g.GetComponentInChildren<MeshFilter>(); foreach (var x in g.GetComponentsInChildren<MeshFilter>()) if (x.name == "GreenHouse") f = x;
-            if (f == null || f.name != "GreenHouse" || f.sharedMesh == null || f.transform.Find("Glass wall") != null) continue;
-            var t = f.transform; Bounds b = f.sharedMesh.bounds; Vector3 k = t.lossyScale, up = t.InverseTransformDirection(Vector3.up);
-            int u = Mathf.Abs(up.x) > 0.7f ? 0 : Mathf.Abs(up.y) > 0.7f ? 1 : 2, a = (u + 1) % 3, c = (u + 2) % 3;
-            float la = b.size[a] * Mathf.Abs(k[a]), lc = b.size[c] * Mathf.Abs(k[c]), h = b.size[u] * Mathf.Abs(k[u]);
-            if (la < 3f || lc < 3f || h < 1.8f) continue;
-            int along = la >= lc ? a : c, across = along == a ? c : a;
-            foreach (float s in new[] { -1f, 1f })
-            {
-                var w = new GameObject("Glass wall") { layer = DesertProps.PropLayer }; w.transform.SetParent(t, false);
-                Vector3 at = b.center, size = b.size; const float thick = 0.4f, tall = 2.3f;
-                at[across] += s * (b.extents[across] + 0.12f / Mathf.Abs(k[across])); size[across] = thick / Mathf.Abs(k[across]);
-                size[u] = tall / Mathf.Abs(k[u]); at[u] = up[u] > 0f ? b.min[u] + size[u] * 0.5f : b.max[u] - size[u] * 0.5f;
-                w.AddComponent<BoxCollider>().size = size; w.transform.localPosition = at;
-            }
-        }
-    }
-
     // ------------------------------------------------------------------ hamlets, camps, herds
 
     /// <summary>Something of its own between the places: shapes and finished models at a spot of the map.</summary>

@@ -41,6 +41,7 @@ public class GreenhouseManager : MonoBehaviour
         if (configurationData == null) configurationData = GreenHouseHelper.Config;
         PrepareModules();
         GatherCropbeds();
+        GreenhouseShell.Raise(this);
     }
 
     private void Start()
