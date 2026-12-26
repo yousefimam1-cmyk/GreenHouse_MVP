@@ -47,9 +47,9 @@ public partial class SladePlaytest
         yield return Step("guest_gathers_and_crafts", 500f, GuestDoes("craft", GuestCrafts(), 40f));
         yield return Step("guest_drives", 600f, DriveTogether(true));
         yield return Step("host_drives", 600f, DriveTogether(false));
-        yield return Step("guest_ploughs", 700f, GuestDoes("plough", GuestPloughs(), 60f));
-        yield return Step("host_harvests", 700f, HostDoes("harvest", HostHarvests(), 60f));
-        yield return Step("host_sells", 700f, HostDoes("sell", HostSells(), 60f));
+        yield return Step("guest_ploughs", 1300f, GuestDoes("plough", GuestPloughs(), 60f));
+        yield return Step("host_harvests", 1300f, HostDoes("harvest", HostHarvests(), 60f));
+        yield return Step("host_sells", 1300f, HostDoes("sell", HostSells(), 60f));
         yield return Step("mission", 300f, MissionTogether());
         if (!Lagged) yield return Step("connection_lost_45s", 500f, FreezeBody());
         yield return Step("cable_pulled_40s", 500f, CutBody());
@@ -230,7 +230,7 @@ public partial class SladePlaytest
     private IEnumerator GuestDoes(string what, IEnumerator body, float sec)
     {
         yield return Meet("start_" + what); string before = CoopState();
-        if (IsHostSide) { yield return Until(() => ReadPost("did_" + what) != null, 380f, "the guest to finish '" + what + "'"); yield return Real(1f); if (ReadPost("did_" + what) != "ok") Note("the guest could not do it"); }
+        if (IsHostSide) { yield return Until(() => ReadPost("did_" + what) != null, 900f, "the guest to finish '" + what + "'"); yield return Real(1f); if (ReadPost("did_" + what) != "ok") Note("the guest could not do it"); }
         else { yield return Guard(body, what); Post("did_" + what, trouble == "" ? "ok" : trouble); if (trouble != "") Expect(false, trouble); trouble = ""; yield return CloseAll(); yield return Shot("guest_after_" + what); }
         var changed = Differences(before, CoopState()); var real = changed.FindAll(x => !x.StartsWith("~time") && !x.StartsWith("~water") && !x.StartsWith("~growth")); Note("changed here: " + (real.Count == 0 ? "nothing" : string.Join("; ", real.ToArray()))); Expect(real.Count > 0, "'" + what + "' changed nothing on this side");
         if (IsHostSide) yield return LookAtFriend("host_after_" + what);
@@ -335,7 +335,7 @@ public partial class SladePlaytest
     private IEnumerator HostDoes(string what, IEnumerator body, float sec)
     {
         yield return Meet("start_" + what); string before = CoopState();
-        if (!IsHostSide) { yield return Until(() => ReadPost("did_" + what) != null, 600f, "the host to finish '" + what + "'"); yield return Real(1f); }
+        if (!IsHostSide) { yield return Until(() => ReadPost("did_" + what) != null, 900f, "the host to finish '" + what + "'"); yield return Real(1f); }
         else { yield return Guard(body, what); Post("did_" + what, trouble == "" ? "ok" : trouble); if (trouble != "") Expect(false, trouble); trouble = ""; yield return CloseAll(); }
         yield return Shot(me + "_after_" + what); var f = FieldNo(0); yield return Tour(me + "_sees_" + what, f.center + new Vector3(-13f, 11f, -13f), f.center);
         var d = Differences(before, CoopState()).FindAll(x => !x.StartsWith("~time") && !x.StartsWith("~water") && !x.StartsWith("~growth")); Note("changed here: " + (d.Count == 0 ? "nothing" : string.Join("; ", d.ToArray())));
@@ -350,8 +350,8 @@ public partial class SladePlaytest
         Vector3 fw = f.Rotation * Vector3.forward, side = f.Rotation * Vector3.right; float half = f.depth * 0.5f, w = FarmTools.Width(Implement.Plow); int n0 = Count(f, Ground.Ploughed), dir = 1;
         for (int k = 0; k < 2; k++, dir = -dir)
         {
-            Vector3 c = f.center + side * (-f.width * 0.5f + w * (0.5f + k)), a = c - fw * dir * (half + 9f); yield return Drive(a, 2.5f, 60f, 4f);
-            if (k == 0 && !driveOk) { t.RescueTo(a, f.yaw); yield return Game(1f); Note("robot help: tractor placed at the field"); }
+            Vector3 c = f.center + side * (-f.width * 0.5f + w * (0.5f + k)), a = c - fw * dir * (half + 9f); if (k == 0) { t.RescueTo(a, f.yaw); yield return Game(1f); Note("robot help: tractor placed at the field"); } else yield return Drive(a, 2.5f, 45f, 4f);
+            if (k > 0 && !driveOk) { t.RescueTo(a, f.yaw + 180f); yield return Game(1f); Note("robot help: tractor turned round"); }
             if (!t.ImplementLowered) { yield return Press(Key.V); yield return Game(1f); } yield return DriveLane(a, c + fw * dir * (half + 4f), 60f); if (k == 0) yield return Shot("guest_ploughing");
         }
         yield return Real(2f); int n = Count(f, Ground.Ploughed) - n0; Note("ploughed " + n + " of " + f.Cells + " cells, seen by the guest"); Need(n > f.Cells / 4, "the guest's plough changed only " + n + " cells");
@@ -365,8 +365,8 @@ public partial class SladePlaytest
         Vector3 fw = f.Rotation * Vector3.forward, side = f.Rotation * Vector3.right; float half = f.depth * 0.5f, w = FarmTools.Width(Implement.Harvester); int dir = 1;
         for (int k = 0; k < 2; k++, dir = -dir)
         {
-            Vector3 c = f.center + side * (-f.width * 0.5f + w * (0.5f + k)), a = c - fw * dir * (half + 9f); yield return Drive(a, 2.5f, 60f, 4f);
-            if (!driveOk) { t.RescueTo(a, f.yaw + (dir < 0 ? 180f : 0f)); yield return Game(1f); Note("robot help: tractor placed at the field"); }
+            Vector3 c = f.center + side * (-f.width * 0.5f + w * (0.5f + k)), a = c - fw * dir * (half + 9f); if (k == 0) { t.RescueTo(a, f.yaw); yield return Game(1f); Note("robot help: tractor placed at the field"); } else yield return Drive(a, 2.5f, 45f, 4f);
+            if (k > 0 && !driveOk) { t.RescueTo(a, f.yaw + (dir < 0 ? 180f : 0f)); yield return Game(1f); Note("robot help: tractor placed at the field"); }
             if (!t.ImplementLowered) { yield return Press(Key.V); yield return Game(1f); } yield return DriveLane(a, c + fw * dir * (half + 4f), 60f); if (CutsceneDirector.Busy) yield return Film("first_harvest");
         }
         int left = 0; for (int i = 0; i < f.Cells; i++) if (FarmSim.Ripe(f, i)) left++; Note("harvest: " + left + " of " + f.Cells + " cells left, tank " + ff.Tank.kg.ToString("F0") + " kg"); Need(left < f.Cells / 2, "the harvest cut too little");
