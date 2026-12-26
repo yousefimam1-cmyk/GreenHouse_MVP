@@ -75,11 +75,8 @@ public static class FarmTools
         var ff = FarmFields.Instance;
         if (t == null || ff == null) return 0;
         int key = t.GetInstanceID();
-        if (!down || Mathf.Abs(speed) < 0.4f)
-        {
-            lastHitch.Remove(key); lastDir.Remove(key);
-            return 0;
-        }
+        if (!down) { lastHitch.Remove(key); lastDir.Remove(key); return 0; }
+        if (Mathf.Abs(speed) < 0.4f) return 0;           // standing: the pass goes on from the same point (forgetting it left a row across the field at every stop)
         Vector3 last;
         if (!lastHitch.TryGetValue(key, out last)) { lastHitch[key] = hitch; return 0; }
         Vector3 step = hitch - last; step.y = 0f;
@@ -92,8 +89,16 @@ public static class FarmTools
         if (width <= 0f) return 0;
         if (ff.FieldAt(hitch, width) == null && ff.FieldAt(last, width) == null) return 0;
         ff.Prepare(pass, tool, false);
-        pass.prevDir = before;
-        var ctx = ff.Work(tool, last, hitch, width + EdgeAssist * 2f, false, true, pass);
+        pass.prevDir = before; pass.tidy = tool == FieldTool.Harvester || tool == FieldTool.Mower;
+        Vector3 from = last, to = hitch;                  // let down just inside the edge, or lifted just before it: the strip still runs to the edge
+        var on = ff.FieldAt(hitch, width);
+        if (on != null)
+        {
+            Vector3 run = step.normalized * Mathf.Max(0.9f, on.cellSize * 0.75f);
+            if (before == Vector3.zero && on.Contains(last) && !on.Contains(last - run)) from = last - run;
+            if (on.Contains(hitch) && !on.Contains(hitch + run)) to = hitch + run;
+        }
+        var ctx = ff.Work(tool, from, to, width + EdgeAssist * 2f, false, true, pass);
         FieldPass.Worked(t, ctx); if (ctx.cells > 0) { FarmFx.Working(t, tool, hitch, width); if (TyreMarks.Instance != null && Tills(tool)) TyreMarks.Instance.Wipe(last, hitch, width); }
         CellsWorked += ctx.cells;
         LastBlocked = ctx.blocked;

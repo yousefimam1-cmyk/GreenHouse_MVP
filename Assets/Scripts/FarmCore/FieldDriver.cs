@@ -14,9 +14,10 @@ public class FieldCourse
     public float half;                                          // half length of a line
     public FarmField field;
 
-    public static FieldCourse Build(FarmField f, float width, System.Func<int, bool> needs)
+    /// <summary>cross = along the short side: round something that stands in the field the long rows cannot reach everything.</summary>
+    public static FieldCourse Build(FarmField f, float width, System.Func<int, bool> needs, bool cross = false)
     {
-        var c = new FieldCourse { field = f, turned = f.width > f.depth * 1.05f };
+        var c = new FieldCourse { field = f, turned = f.width > f.depth * 1.05f != cross };
         float across = c.turned ? f.depth : f.width;
         c.half = (c.turned ? f.width : f.depth) * 0.5f;
         float eff = Mathf.Max(0.8f, width - 0.3f);
@@ -164,6 +165,10 @@ public class FieldDriver : MonoBehaviour
         var tool = FarmTools.ToolOf(t.ActiveImplement);
         int left = 0;
         if (tool != FieldTool.None) FieldWork.Done(f, tool, FcData.Amendment(f.IsJob ? FieldJobs.ProductOf(f) : tool == FieldTool.Sprayer ? ff.SprayProduct : tool == FieldTool.Spreader ? ff.SpreadProduct : ""), out left);
+        if (left > 0 && (tool == FieldTool.Plough || tool == FieldTool.Cultivator || tool == FieldTool.Seeder))
+        {   // a ripe crop still stands here: that comes first, whatever hangs on the tractor (he ploughed the strip that was cut and left the rest standing)
+            var first = BestTool(f); if (first == FieldTool.Harvester || first == FieldTool.Mower) return first;
+        }
         return left > 0 ? tool : BestTool(f);
     }
 
@@ -206,7 +211,7 @@ public class FieldDriver : MonoBehaviour
     private bool Plan()
     {
         var product = Product;
-        course = FieldCourse.Build(Field, FarmTools.Width(FarmTools.ImplementOf(Tool)), i => FieldWork.Needs(Field, i, Tool, product));
+        course = FieldCourse.Build(Field, FarmTools.Width(FarmTools.ImplementOf(Tool)), i => FieldWork.Needs(Field, i, Tool, product), sweeps == 2 && skipped > 0);
         line = 0; tries = 0; detours = 0; sweepStart = 0;
         if (course.offsets.Count == 0) return false;
         if (tractor != null)
@@ -369,6 +374,7 @@ public class FieldDriver : MonoBehaviour
         // held by a fence, a car, a steep edge: put it at the start of the line (what a driver does by getting out and looking)
         if (stuck < 90f) stuck = Mathf.Abs(v.Speed) < 0.25f ? stuck + dt : 0f;
         if (stuckSoon > 0f) stuckSoon -= dt;
+        if (stuck > 0.4f && stuck < 90f && StepAside(v, dt)) { stuck = 0.41f; stepTime -= dt; }
         if (Now == Step.Line && stuck > 1.5f && stuckSoon <= 0f) { tractor.SetLowered(false); FarmTools.ResetPass(tractor); Go(Step.Free); return o; }
         if (stuck > 4f || (Now != Step.Line && stepTime > (routed ? 150f : 25f)) || stepTime > 40f + course.half * 2f)
         {
@@ -383,6 +389,17 @@ public class FieldDriver : MonoBehaviour
             Go(Step.Line);
         }
         return o;
+    }
+
+    /// <summary>You stand in his way (he takes over where you got out): you step aside, out of the width of the tool, instead of him giving up the row.</summary>
+    private static bool StepAside(Vehicle v, float dt)
+    {
+        var you = CozyFx.Player; var hit = v.LastObstacle;
+        if (you == null || hit == null || Vehicle.Current != null || Time.time - v.LastObstacleTime > 0.5f || !hit.transform.IsChildOf(you)) return false;
+        var body = you.GetComponent<CharacterController>(); if (body == null || !body.enabled) return false;
+        float side = Vector3.Dot(you.position - v.transform.position, v.transform.right);
+        if (Mathf.Abs(side) > 3f) return false;
+        body.Move(v.transform.right * ((side < 0f ? -1f : 1f) * 2.4f * dt)); return true;
     }
 
     private static readonly List<int> strip = new List<int>();

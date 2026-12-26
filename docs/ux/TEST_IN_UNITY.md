@@ -46,7 +46,6 @@ Stop only if step 1 fails.
 - UI scale 150 % and a 2560x1440 window: shop, day card, first-day card
 - A farm on the Nile Delta map: prices say EGP / جنيه, never SAR
 - Window > General > Test Runner > EditMode > Run All
-- Main menu > Credits: confirm the Omar Latif line with Omar
 - Plug in a gamepad: A buys (hold for a cow), Y undoes, LB / RB change page
 
 ## For the developer

@@ -1217,6 +1217,8 @@ static class Program
         BuildingTests.Run();   // free building: snap, support, undo, save, blueprints, 2,000 parts (Tests/Headless/BuildingTests.cs)
         CraftTests.Run();        // gathering, crafting, food and needs (Tests/Headless/CraftTests.cs)
         PlaythroughTests.Run();   // whole careers as three kinds of player + the fixes they led to (Tests/Headless/PlaythroughTests.cs)
+        TutorialTests.Run();
+        HarvestTests.Run();   // a full pass leaves nothing standing; growth without jumps
         AudioTests.Run();      // score state machine, silences, ducking, places, no doubled music after loading (Tests/Headless/AudioTests.cs)
         VoiceTests.Run();      // spoken lines (Tests/Headless/VoiceTests.cs)
         ReloadTests.Run();     // last: it leaves its own world behind. Saving, a real scene reload and loading: every system the same as before (Tests/Headless/ReloadTests.cs)
@@ -3747,7 +3749,7 @@ static class MarketTests
         T.Check("Production: running cost charged for a day the mill worked", led.Expense(clock.Day, Ledger.Production) - prodOut0 >= mill.def.dailyCost);
         FakeEngine.Run(52f, 0.5f);
         int sale = yard.SellOutputs(mill);
-        T.Check("Production: outputs sell straight from the building (higher value than the wheat)", sale > 0 && mill.OutTotal == 0f && m.Price("flour") > m.Price("wheat"));
+        T.Check("Production: outputs sell straight from the building (higher value than the wheat)", sale > 0 && mill.OutTotal == 0f && eco.Good("flour").price > eco.Good("wheat").price, sale + " SAR, base prices " + eco.Good("flour").price + " / " + eco.Good("wheat").price);   // base prices: the market's daily trend and events are random and could put wheat above flour
         eco.AddGood("wheat", 40f);
         EconomyPages.Confirm(FarmInfoScreen.Page.Production, EconomyPages.Plants().IndexOf(mill), 3);
         T.Check("Production: Auto mode supplies inputs by itself", mill.auto && mill.InTotal + (mill.busy ? 20f : 0f) >= 39f);

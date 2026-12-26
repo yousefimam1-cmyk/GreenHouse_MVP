@@ -18,6 +18,7 @@ public class TrafficSim
         public int id, road, from, model; public bool forward;      // forward = from the road's node a to b
         public float s, speed, cruise, length = 4.6f;
         public Vector3 pos; public float yaw; public bool braking, honk; public int indicator;
+        public float saved, moved;                                  // seconds since its last step / of that step
         public float stuck, cutTime;                                // seconds standing still for no reason / reaction time to being cut up
         internal int holds = -1, tail = -1, nextRoad = -1; internal bool turning, honked; internal float t, turnLen, shiftWas; internal Vector3 p0, p1, p2, p3; internal bool nextForward;
         public bool Turning => turning;
@@ -137,7 +138,22 @@ public class TrafficSim
 
     public void Step(float dt)
     {
-        for (int i = 0; i < Cars.Count; i++) Drive(Cars[i], dt);
+        for (int i = 0; i < Cars.Count; i++) { Cars[i].moved = dt; Drive(Cars[i], dt); }
+    }
+
+    private int turn;
+    /// <summary>The same for a player who stands at eye: cars more than 120 m away drive in every 3rd step, beyond 260 m in every
+    /// 6th (for the time that has passed), one after another. Car.moved = seconds it drove just now, 0 = its turn is still to come.</summary>
+    public void Step(float dt, Vector3 eye)
+    {
+        turn++;
+        for (int i = 0; i < Cars.Count; i++)
+        {
+            var c = Cars[i]; float x = c.pos.x - eye.x, z = c.pos.z - eye.z, d = x * x + z * z; int every = d < 120f * 120f ? 1 : d < 260f * 260f ? 3 : 6;
+            c.saved += dt;
+            if (every > 1 && (turn + c.id) % every != 0) { c.moved = 0f; continue; }
+            c.moved = Mathf.Min(c.saved, 0.25f); c.saved = 0f; Drive(c, c.moved);
+        }
     }
 
     private void Drive(Car c, float dt)

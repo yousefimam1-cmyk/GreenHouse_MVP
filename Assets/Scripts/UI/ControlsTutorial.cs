@@ -65,9 +65,11 @@ public class ControlsTutorial : MonoBehaviour
     private void Awake() { Instance = this; GameEvents.NewGameStarted += OnNewGame; }
     private void OnDestroy() { GameEvents.NewGameStarted -= OnNewGame; if (Instance == this) Instance = null; }
 
-    private bool closed;   // closed or finished on this farm: never comes back by itself
-    private void OnNewGame() { if (Running) Stop(); closed = false; SaveData.DeleteKey(SeenKey); }
-
+    /// <summary>Closed or finished: it never comes back by itself until a new farm is started. Kept on this computer and not only in
+    /// the save: a career slot is written before the tutorial begins, so loading that slot brought the tutorial back.</summary>
+    public const string ClosedKey = "mazraa.academy.closed";
+    private static bool Closed { get => PlayerPrefs.GetInt(ClosedKey, 0) != 0; set => PlayerPrefs.SetInt(ClosedKey, value ? 1 : 0); }
+    private void OnNewGame() { if (Running) Stop(); Closed = false; SaveData.DeleteKey(SeenKey); }
 
     private void Start() => Build();
 
@@ -126,7 +128,7 @@ public class ControlsTutorial : MonoBehaviour
     public void Stop()
     {
         Running = false;
-        closed = true;
+        Closed = true;
         SaveData.SetInt(SeenKey, 1);
         finished = Resting = false;
         doneAt = -1f;
@@ -255,7 +257,7 @@ public class ControlsTutorial : MonoBehaviour
         autoCheck -= Time.unscaledDeltaTime;
         if (autoCheck > 0f) return;
         autoCheck = 1f;
-        if (closed || SaveData.GetInt(SeenKey, 0) != 0 || SaveData.InSession || !GameSettings.Tutorials) return;   // Settings > Game > Tutorials
+        if (Closed || SaveData.GetInt(SeenKey, 0) != 0 || SaveData.InSession || !GameSettings.Tutorials) return;   // Settings > Game > Tutorials
         if (Time.timeScale == 0f || GameMenu.IsOpen || (UIManager.Instance != null && UIManager.Instance.IsUIOpened)) return;
         if (Player() == null) return;
         Begin();

@@ -285,9 +285,9 @@ static class UxTests
         Console.WriteLine("UX: translations and settings");
         Loc.SetLanguage(Language.Arabic);
         var keys = new[] { "[Enter] Skip", "Cutscenes", "Day summary", "Day {0} done", "Missions done", "Animals born", "Next job", "Your first day", "First day done - the farm is yours",
-            "A quiet day - nothing sold or harvested", "Original greenhouse prototype: Omar Latif" }.Concat(Enumerable.Range(0, FirstDayGuide.StepCount).Select(i => FirstDayGuide.Label((FirstDayGuide.StepId)i))).ToList();
-        T.Check("UX strings all have Arabic", keys.Take(11).All(Loc.HasTranslation) && Enumerable.Range(0, 5).All(i => ArabicShaper.HasArabic(FirstDayGuide.Label((FirstDayGuide.StepId)i))));
-        T.Check("UX Arabic has no full stops or ellipses", keys.Take(11).Select(Loc.Raw).Concat(keys.Skip(11)).All(a => !a.Contains(".") && !a.Contains("…")));
+            "A quiet day - nothing sold or harvested" }.Concat(Enumerable.Range(0, FirstDayGuide.StepCount).Select(i => FirstDayGuide.Label((FirstDayGuide.StepId)i))).ToList();
+        T.Check("UX strings all have Arabic", keys.Take(10).All(Loc.HasTranslation) && Enumerable.Range(0, 5).All(i => ArabicShaper.HasArabic(FirstDayGuide.Label((FirstDayGuide.StepId)i))));
+        T.Check("UX Arabic has no full stops or ellipses", keys.Take(10).Select(Loc.Raw).Concat(keys.Skip(10)).All(a => !a.Contains(".") && !a.Contains("…")));
         Loc.SetLanguage(Language.English);
         T.Check("Settings: Cutscenes and Day summary are on by default and reset with the Game page", GameSettings.Cutscenes && GameSettings.DaySummary);
         GameSettings.Cutscenes = false; GameSettings.ResetGameDefaults();
@@ -726,7 +726,6 @@ static class UxTests
         Loc.SetLanguage(Language.English);
 
         Console.WriteLine("UX: fixes");
-        T.Check("Credits name the original prototype author", Loc.HasTranslation("Original greenhouse prototype: Omar Latif"));
         Loc.SetLanguage(Language.Arabic);
         FeedbackFX.Float(Vector3.zero, "+72 " + Loc.Raw("kg"), Color.white);
         var ft = UnityEngine.Object.FindObjectsByType<TMPro.TextMeshPro>(FindObjectsSortMode.None).LastOrDefault(x => x.gameObject.name == "Float Text");

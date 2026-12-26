@@ -453,7 +453,7 @@ public class VehicleSpawner : MonoBehaviour
         Build.Part(PrimitiveType.Cube, seeder.transform, new Vector3(0, -0.35f, 0), new Vector3(2.8f, 0.12f, 0.5f), dark);
         for (int i = 0; i < 6; i++) Build.Part(PrimitiveType.Cylinder, seeder.transform, new Vector3(-1.25f + i * 0.5f, -0.55f, 0), new Vector3(0.08f, 0.2f, 0.08f), steel);
         var harvester = new GameObject("Harvester"); harvester.transform.SetParent(hitch, false);
-        FarmImplements.Harvester(harvester.transform, 3f);
+        FarmImplements.Harvester(harvester.transform, Mathf.Clamp(FarmTools.Width(Implement.Harvester), 3f, 5f));   // what you see is what it cuts
         foreach (var r in hitch.GetComponentsInChildren<Renderer>(true)) r.gameObject.layer = 7;
         tractor.RegisterVisual(Implement.Plow, plow);
         tractor.RegisterVisual(Implement.Seeder, seeder);

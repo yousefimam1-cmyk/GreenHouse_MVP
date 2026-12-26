@@ -16,6 +16,8 @@ public class MinimapIcon : MonoBehaviour
     public Color color = Color.white;
     public string letter = "";          // optional short label drawn on the icon
     public float size = 18f;            // pixels on the minimap
+    /// <summary>Where the round map saw it last, and when: what is far away is looked up a few times a second only.</summary>
+    [System.NonSerialized] public Vector3 seenAt; [System.NonSerialized] public int seenFrame = -1000;
     public bool showOnMinimap = true;   // false = only on the full map
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
