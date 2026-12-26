@@ -422,7 +422,7 @@ public static partial class WorldPlaces
         for (int i = 0; i < Mathf.RoundToInt(w / 1.6f); i++) c.m.Box(o + q * V(-w * 0.4f + i * 1.6f, 0.09f, -d * 0.32f), V(1.2f, 0.28f, 0.5f), q, Cloth(i % 2 == 0 ? 0 : 2));
         c.cols.Add(new WorldCollider(o + q * V(0, h * 0.4f, -d / 2), V(w, h * 0.8f, 0.4f), yaw));
         // the cloth: the low back slope and both sides; the front stays open
-        c.m.Note(o + q * V(0, 0, -d * 0.4f), q, w * 0.5f, 0.45f, w * 0.5f, 0.45f, h * 0.7f, null); foreach (float s in new[] { -1f, 1f }) c.m.Note(o + q * V(s * w * 0.5f, 0, -d * 0.1f), q, 0.1f, d * 0.55f, 0.1f, d * 0.55f, h * 0.7f, null);
+        c.m.Note(o + q * V(0, 0, -d * 0.36f - 0.2f), q, w * 0.5f, d * 0.14f + 0.2f, w * 0.5f, d * 0.14f + 0.2f, h * 0.7f, null); foreach (float s in new[] { -1f, 1f }) c.m.Note(o + q * V(s * w * 0.5f, 0, -d * 0.1f), q, 0.1f, d * 0.55f, 0.1f, d * 0.55f, h * 0.7f, null);
     }
     private static float Sag(float u, float h) => h * (0.86f + 0.14f * Mathf.Abs(Mathf.Cos(u * Mathf.PI * 4f)));
 

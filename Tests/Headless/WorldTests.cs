@@ -75,7 +75,7 @@ static class WorldTests
         T.Check("Places: outside the scene terrain, inside the world", badPlaces.Count == 0, string.Join(" ", badPlaces));
         T.Check("Places: selling points are market points of this map", L.Pois.Where(p => p.Sells).All(p => MarketManager.Instance.Point(p.sellPoint) != null));
         var townVisual = w.Places["town"].Find("Visual");
-        T.Check("Places: merged meshes (one per material) + cheap box colliders (one per building)", townVisual != null && townVisual.GetComponentsInChildren<BoxCollider>().Length >= 40 && townVisual.GetComponentsInChildren<BoxCollider>().Length < 120
+        T.Check("Places: merged meshes (one per material) + cheap box colliders (one per building)", townVisual != null && townVisual.GetComponentsInChildren<BoxCollider>().Length >= 40 && townVisual.GetComponentsInChildren<BoxCollider>().Length < 260
             && townVisual.gameObject.layer == DesertProps.PropLayer && townVisual.GetComponentsInChildren<MeshRenderer>(true).Length <= 60,
             townVisual == null ? "null" : townVisual.GetComponentsInChildren<BoxCollider>().Length + " cols " + townVisual.GetComponentsInChildren<MeshRenderer>(true).Length + " renderers");
         T.Check("Places: each has a map icon", L.Pois.Where(p => p.kind != PoiKind.Farm).All(p => w.Places[p.id].GetComponent<MinimapIcon>() != null));

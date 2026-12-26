@@ -91,5 +91,99 @@ public partial class SladePlaytest
         foreach (var g in scan.misses.GroupBy(m => m.kind.Split('[')[0]).OrderByDescending(g => g.Count()).Take(40)) Note(g.Count() + " x " + g.Key);
         Expect(scan.misses.Count == 0, scan.misses.Count + " things that look solid are not"); Put(start); yield return Game(1f);
     }
+
+    // ---------------------------------------------------------------- walking, riding and driving into things
+    private class Target { public BoxCollider c; public string kind; public Vector3 centre, size; public float yaw; public Vector3 from, dir; }
+    private static float Depth(Target t, Vector3 p) { Vector3 l = Quaternion.Euler(0f, -t.yaw, 0f) * new Vector3(p.x - t.centre.x, 0f, p.z - t.centre.z); return Mathf.Min(t.size.x * 0.5f - Mathf.Abs(l.x), t.size.z * 0.5f - Mathf.Abs(l.z)); }
+
+    /// <summary>Boxes round c that can be walked up to from open ground, some of every kind, every side that is free.</summary>
+    private List<Target> Targets(Vector3 c, float radius, float room, float run, int perKind)
+    {
+        var list = new List<Target>(); var w = OpenWorld.Instance; var had = new Dictionary<string, int>(); RaycastHit h;
+        foreach (var b in FindObjectsByType<BoxCollider>(FindObjectsSortMode.None).Where(b => b.enabled && !b.isTrigger && Flat(b.bounds.center, c) < radius).OrderBy(b => Flat(b.bounds.center, c)))
+        {
+            Vector3 k = b.transform.lossyScale, s = new Vector3(Mathf.Abs(b.size.x * k.x), Mathf.Abs(b.size.y * k.y), Mathf.Abs(b.size.z * k.z)), m = b.transform.TransformPoint(b.center); float g = w.TerrainY(m); if (m.y + s.y * 0.5f < g + 1f || m.y - s.y * 0.5f > g + 0.8f || Vector3.Angle(b.transform.up, Vector3.up) > 5f || Own(b.transform)) continue;
+            string kind = KindOf(b.transform) + (Mathf.Max(s.x, s.z) < 0.6f ? " post" : Mathf.Min(s.x, s.z) < 0.5f ? " wall" : Mathf.Max(s.x, s.z) < 3f ? " thing" : " big"); int n; had.TryGetValue(kind, out n); if (n >= perKind) continue; int sides = 0;
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 d = Quaternion.Euler(0f, b.transform.eulerAngles.y + i * 90f, 0f) * Vector3.forward; float half = (i % 2 == 0 ? s.z : s.x) * 0.5f; Vector3 q = m - d * (half + run); q.y = w.TerrainY(q);
+                if (!StuckRescue.Clear(q, Mathf.Min(room, 1.2f)) || Mathf.Abs(q.y - g) > 1f || !Physics.SphereCast(q + Vector3.up * 0.9f, 0.25f, d, out h, run + 1f, ~((1 << 8) | (1 << 6)), QueryTriggerInteraction.Ignore) || h.collider != b) continue;
+                list.Add(new Target { c = b, kind = kind, centre = m, size = s, yaw = b.transform.eulerAngles.y, from = q, dir = d }); sides++;
+            }
+            if (sides > 0) had[kind] = n + 1;
+        }
+        return list;
+    }
+
+    private IEnumerator SolidPushBody()
+    {
+        yield return CloseAll(); Fast(); EventDirector.RandomEventsEnabled = false; var w = OpenWorld.Instance; var cc = Body.GetComponent<CharacterController>(); int walks = 0, through = 0; var bad = new List<string>(); var kinds = new HashSet<string>();
+        var spots = new List<Vector3> { w.Layout.Pois[w.Layout.FarmPoi].pos }; foreach (var p in w.Layout.Pois) if (p.kind != PoiKind.Farm && p.kind != PoiKind.Land) spots.Add(p.pos);
+        foreach (var at in spots)
+        {
+            Put(at); w.StreamNow(at); yield return Frames(3); yield return Game(0.5f); Physics.SyncTransforms();
+            foreach (var t in Targets(at, 70f, 0.5f, 2.5f, 2))
+                foreach (float step in new[] { 0.14f, 1.4f })   // a sprint at 60 pictures a second; a gallop at ten
+                {
+                    if (t.c == null) continue; cc.enabled = false; Body.position = t.from + Vector3.up * 0.05f; cc.enabled = true; Physics.SyncTransforms(); float deep = -9f; for (float m = 0f; m < 5f; m += step) { cc.Move(t.dir * step + Vector3.down * 0.05f); deep = Mathf.Max(deep, Depth(t, Body.position)); }
+                    walks++; kinds.Add(t.kind); if (deep > -0.2f) { through++; if (bad.Count < 12) bad.Add(t.kind + " " + V(t.centre) + " " + deep.ToString("F2")); }
+                }
+            yield return null;
+        }
+        Note("on foot: " + walks + " runs into " + kinds.Count + " kinds of things, " + through + " got in: " + string.Join("; ", bad.ToArray())); Expect(through == 0 && walks > 200, "one can walk into things: " + through + " of " + walks);
+        // the tractor and the pickup at full throttle
+        Vector3 home = w.Layout.Pois[w.Layout.FarmPoi].pos; var village = w.Layout.Pois.First(p => p.kind == PoiKind.Neighbour).pos; int drives = 0, broke = 0; bad.Clear(); var stood = new[] { Tractor.Instance != null ? Tractor.Instance.transform.position : home, FarmTruck.Instance != null ? FarmTruck.Instance.transform.position : home };
+        foreach (var at in new[] { home, village }) foreach (var v in new Vehicle[] { Tractor.Instance, FarmTruck.Instance })
+        {
+            if (v == null) continue; Put(at); w.StreamNow(at); yield return Game(0.6f); int n = 0; var seen = new HashSet<string>();
+            foreach (var t in Targets(at, 75f, v.BodyHalfExtents.x + 0.4f, v.BodyHalfExtents.z + 7f, 2))
+            {
+                if (n >= 8) break; if (t.c == null || t.c.transform.IsChildOf(v.transform) || t.c.GetComponentInParent<Vehicle>() == v || !seen.Add(t.kind + t.dir)) continue; n++; float yaw = Mathf.Atan2(t.dir.x, t.dir.z) * Mathf.Rad2Deg; v.RescueTo(t.from, yaw); yield return Game(0.4f);
+                v.AutoPilot = (a, dt) => new Vehicle.PilotInput { throttle = 1f }; float deep = -9f, t0 = Time.time, top = 0f; while (Time.time - t0 < 3.5f) { yield return null; top = Mathf.Max(top, Mathf.Abs(v.Speed)); for (int k = -1; k <= 1; k++) deep = Mathf.Max(deep, Depth(t, v.transform.TransformPoint(v.BodyCenter + new Vector3(k * v.BodyHalfExtents.x * 0.8f, 0f, v.BodyHalfExtents.z * 0.95f)))); }
+                v.AutoPilot = null; drives++; if (deep > 0.3f) { broke++; if (bad.Count < 12) bad.Add(v.name + " into " + t.kind + " " + V(t.centre) + " " + deep.ToString("F2") + " at " + top.ToString("F1") + " m/s"); if (broke == 1) yield return Shot("vehicle_inside"); }
+            }
+            if (n > 0) yield return Shot("drive_" + v.name + "_" + (at == home ? "farm" : "village"));
+        }
+        Note(drives + " runs with tractor and pickup, " + broke + " drove in: " + string.Join("; ", bad.ToArray())); Expect(broke == 0 && drives > 8, "vehicles drive into things: " + broke + " of " + drives);
+        for (int i = 0; i < 2; i++) { var v = i == 0 ? (Vehicle)Tractor.Instance : FarmTruck.Instance; if (v != null) v.RescueTo(stood[i], 0f); }
+        // on the horse, with real keys
+        var horse = FindObjectsByType<Actor>(FindObjectsSortMode.None).FirstOrDefault(x => x.Body != null && x.Body.Species.id == "horse");
+        if (horse != null)
+        {
+            yield return GetOn(horse, new Vector3(-1.7f, 0f, 0f), "horse"); int rides = 0, inside = 0; bad.Clear();
+            if (rideOn) foreach (var at in new[] { home, village })
+            {
+                yield return PutRider(at, Vector3.forward, "riding ground"); w.StreamNow(at); yield return Game(0.8f); int n = 0; var seen = new HashSet<string>();
+                foreach (var t in Targets(at, 75f, 0.8f, 7f, 2))
+                {
+                    if (n >= 8 || !AnimalRide.Riding) break; if (t.c == null || t.c.transform.IsChildOf(horse.transform) || !seen.Add(t.kind)) continue; n++; rides++; yield return PutRider(t.from, t.dir, "before " + t.kind); Hold(Key.W, true); Hold(Key.LeftShift, true); float t0 = Time.time, deep = -9f; float nose = horse.Body.Species.halfLength * 0.9f;
+                    while (Time.time - t0 < 2.6f) { yield return null; deep = Mathf.Max(deep, Depth(t, horse.transform.position + horse.transform.forward * nose), Depth(t, Body.position)); } Hold(Key.W, false); Hold(Key.LeftShift, false);
+                    if (deep > 0.2f) { inside++; bad.Add(t.kind + " " + V(t.centre) + " " + deep.ToString("F2")); } if (n == 2) yield return Shot("ride_" + (at == home ? "farm" : "village"));
+                }
+            }
+            Note(rides + " gallops, " + inside + " went in: " + string.Join("; ", bad.ToArray())); Expect(inside == 0 && rides > 5, "the horse goes into things: " + inside + " of " + rides); if (AnimalRide.Riding) yield return GetOff("after the gallops");
+        }
+        // the camera behind the player with his back to a wall
+        ThirdPersonView.SetMode(true); int looks = 0, blind = 0; Put(home); yield return Game(1f);
+        foreach (var t in Targets(home, 75f, 0.5f, 1f, 1)) { if (!t.kind.EndsWith("big") || t.size.y < 2.2f || looks >= 5) continue; looks++; yield return PutRider(t.from, -t.dir, "back to " + t.kind); yield return Game(0.8f); if (Camera.main != null && Depth(t, Camera.main.transform.position) > 0f && Camera.main.transform.position.y < t.centre.y + t.size.y * 0.5f) blind++; if (looks == 1) yield return Shot("back_to_wall"); }
+        ThirdPersonView.SetMode(false); Note(looks + " times back to a wall, camera inside " + blind); Expect(blind == 0, "camera inside a wall " + blind + " of " + looks);
+    }
+
+    /// <summary>Everything one uses can still be walked up to: doors, shops, action spots, what stands on the farm.</summary>
+    private IEnumerator SolidReachBody()
+    {
+        Fast(); var w = OpenWorld.Instance; var lost = new List<string>(); int asked = 0; bool fine; float t0 = Time.realtimeSinceStartup;
+        foreach (var p in w.Layout.Pois)
+        {
+            if (Time.realtimeSinceStartup - t0 > 1500f) { Note("out of time at " + p.id); break; }
+            var goals = new List<KeyValuePair<string, Vector3>>(); Transform place; Vector3 start = p.arrival; bool farm = p.kind == PoiKind.Farm; if (farm) start = FarmYard.Instance != null ? FarmYard.Instance.View : p.pos;
+            Put(start); w.StreamNow(start); yield return Frames(3); yield return Game(0.6f); start = Body.position;
+            foreach (var h in w.Homes) if (h.place == p.id) goals.Add(new KeyValuePair<string, Vector3>("door " + h.id, h.Step(1f)));
+            if (w.Places.TryGetValue(p.id, out place) && place != null) { foreach (var a in place.GetComponentsInChildren<PlaceActionSpot>()) goals.Add(new KeyValuePair<string, Vector3>(a.Def.action, a.transform.position)); foreach (var a in place.GetComponentsInChildren<TownShop>()) goals.Add(new KeyValuePair<string, Vector3>(a.name, a.transform.position)); }
+            if (farm) foreach (var i in FindObjectsByType<Interactable>(FindObjectsSortMode.None)) if (i.CanInteract && Flat(i.transform.position, start) < 110f && i.GetComponentInParent<Animator>() == null) goals.Add(new KeyValuePair<string, Vector3>(i.name, i.transform.position));
+            foreach (var g in goals) { asked++; FindPath(start, g.Value, farm ? 3.2f : 2.4f, out fine, 60000); if (!fine) { lost.Add(p.id + " " + g.Key + " " + V(g.Value)); } if (asked % 6 == 0) yield return null; }
+        }
+        Note(asked + " doors, shops, spots and things of the farm; no way on foot: " + lost.Count + ": " + string.Join("; ", lost.Take(25).ToArray())); Expect(lost.Count <= 2, lost.Count + " cannot be reached on foot");
+    }
 }
 #endif
