@@ -6337,7 +6337,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 850f22c477406b443a5243adaf9d3301, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GreenhouseManager
-  configurationData: {fileID: 11400000, guid: fe684c2a3fbb97b4c9ddf49d1dbf559c, type: 2}
+  configurationData: {fileID: 0}
   currentState:
     water: 0
     nutrients: 0
@@ -6345,11 +6345,7 @@ MonoBehaviour:
     climate: 0
     health: 0
     yieldProjection: 0
-  modules:
-  - {fileID: 11400000, guid: e0e4f09f1b077104eb6c12e22f11e792, type: 2}
-  - {fileID: 11400000, guid: f984a9d4800b46942a6cd9c1e66a35d7, type: 2}
-  - {fileID: 11400000, guid: 519d1f6d63a4d4546b94179e4854e4ec, type: 2}
-  - {fileID: 11400000, guid: 7c4cc2041df747c43a17118a1789b04e, type: 2}
+  modules: []
   randomizeModules: 0
 --- !u!1 &945092935
 GameObject:
@@ -8583,7 +8579,7 @@ MonoBehaviour:
     valueTxt: {fileID: 693663389}
     satisfiedText: {fileID: 405494398}
   alertMsg: {fileID: 1815953816}
-  configurationData: {fileID: 11400000, guid: fe684c2a3fbb97b4c9ddf49d1dbf559c, type: 2}
+  configurationData: {fileID: 0}
 --- !u!4 &1219007216
 Transform:
   m_ObjectHideFlags: 0
@@ -9832,7 +9828,7 @@ TerrainCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_TerrainData: {fileID: 15600000, guid: fbbdbe964bdc08a4f8d25ae0a3d93c82, type: 2}
+  m_TerrainData: {fileID: 15600000, guid: 858212d9915575678a6f74026b1a3bdc, type: 2}
   m_EnableTreeColliders: 1
 --- !u!218 &1360887373
 Terrain:
@@ -9843,7 +9839,7 @@ Terrain:
   m_GameObject: {fileID: 1360887371}
   m_Enabled: 1
   serializedVersion: 6
-  m_TerrainData: {fileID: 15600000, guid: fbbdbe964bdc08a4f8d25ae0a3d93c82, type: 2}
+  m_TerrainData: {fileID: 15600000, guid: 858212d9915575678a6f74026b1a3bdc, type: 2}
   m_TreeDistance: 5000
   m_TreeBillboardDistance: 50
   m_TreeCrossFadeLength: 5
@@ -14210,7 +14206,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 850f22c477406b443a5243adaf9d3301, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GreenhouseManager
-  configurationData: {fileID: 11400000, guid: fe684c2a3fbb97b4c9ddf49d1dbf559c, type: 2}
+  configurationData: {fileID: 0}
   currentState:
     water: 0
     nutrients: 0
@@ -14218,11 +14214,7 @@ MonoBehaviour:
     climate: 0
     health: 0
     yieldProjection: 0
-  modules:
-  - {fileID: 11400000, guid: 0bbcb24502135d8478954dcae9d6510a, type: 2}
-  - {fileID: 11400000, guid: 70775e1a163a1f648b01c1b614f9ab03, type: 2}
-  - {fileID: 11400000, guid: 3fc607bd0e885734ab853f6e0c727d5b, type: 2}
-  - {fileID: 11400000, guid: 1c1e2fac036103f46ade68017a969fdf, type: 2}
+  modules: []
   randomizeModules: 1
 --- !u!1 &2094575572
 GameObject:

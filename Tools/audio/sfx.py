@@ -60,7 +60,7 @@ def water():
         if q > s - .15: break
         d = r.uniform(.02, .09); t = T(d); f = r.uniform(380, 1500); put(y, np.sin(2 * np.pi * (f * t + f * 1.6 * t * t)) * np.sin(np.pi * t / d) ** 2, q, r.uniform(.05, .4) * (600 / f) ** .5)
     return norm(loop(lp(y, 5200), 1.2), .07)
-def rain():
+def rain_loop():
     s = 15; n = int(s * SR); y = bp(N(s), 700, 9000) * (.2 + .05 * slow(n, .4)) + bp(N(s), 200, 700) * .10
     for q in r.uniform(0, s - .1, 1500):
         t = T(r.uniform(.004, .02)); put(y, np.sin(2 * np.pi * r.uniform(900, 4200) * t) * np.exp(-t * 260), q, r.uniform(.1, .7))
@@ -166,7 +166,7 @@ def ui_error(): t = T(.22); return edge(norm(np.sin(2 * np.pi * 147 * t) * np.ex
 def interact(): return edge(norm(wood(440, 45) , peak=.4), .001, .04)
 def harvest(): return strum([293.66, 440, 587.33], .06, .42)
 
-LOOPS = [wind, palms, crickets, frogs, water, rain, murmur]
+LOOPS = [wind, palms, crickets, frogs, water, rain_loop, murmur]
 SHOTS = [cow, sheep, goat, camel, donkey, chicken, rooster, dog, dig, pour, brush, cut, thump, coins, ui_move, ui_click, ui_back, ui_open, ui_error, interact, harvest]
 GROUNDS = ['sand', 'soil', 'straw', 'gravel', 'stone', 'grass']
 NAMES = {f: n for f, n in zip((cow, sheep, goat, camel), ('cow', 'sheep', 'goat', 'camel'))}

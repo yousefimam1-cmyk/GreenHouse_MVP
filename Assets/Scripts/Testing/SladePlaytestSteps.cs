@@ -33,7 +33,7 @@ public partial class SladePlaytest
             case "smoke":      // menus, arrival film, first day, save + load
                 yield return ToMainMenu(true); yield return NewFarm("najd", true); yield return FirstDay(); yield return SaveLoad(); yield return Step("greenhouse_look", 600f, GreenhouseLookBody()); break;
             case "farm":       // well, greenhouse, hand and tractor field work, harvest, sell
-                yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return FirstDay(); yield return FieldWorkSteps(); yield return DriveAndSell(); break;
+                yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return FirstDay(); yield return FieldWorkSteps(); yield return DriveAndSell(); yield return Step("combine_full_field", 1500f, CombineFullBody()); break;
             case "ui":         // shop, panels, every farm tab, every settings page, the other language
                 yield return ToMainMenu(true); yield return NewFarm("najd", false); yield return Shop(); yield return Panels(); yield return MenuPagesAll();
                 yield return Step("other_language", 600f, LanguageBody()); break;
@@ -72,6 +72,7 @@ public partial class SladePlaytest
             case "craft": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("gather_and_craft", 1200f, CraftBody()); break;
             case "trailer_najd_a": case "trailer_najd_b": case "trailer_najd_c": case "trailer_najd_d": case "trailer_najd_e": case "trailer_delta_a": case "trailer_delta_b": case "trailer_najd_f": case "trailer_najd_g": case "trailer_najd_h": case "trailer_najd_i": case "trailer_najd_j": case "trailer_delta_d": case "trailer_delta_e": case "trailer_delta_f": case "trailer_delta_c": yield return TrailerBody(s); break;   // planned camera moves for the trailer
             case "film_ride": case "film_dunes": case "film_soil": case "film_harvest": case "film_harvest2": case "film_farm": case "film_storm": case "film_najd": case "film_delta": case "film_delta2": case "film_ui": yield return FilmBody(s); break;   // trailer 2 (SladePlaytestFilm.cs)
+            case "press_najd": case "press_delta": yield return PressBody(s == "press_delta"); break;   // release pictures and things to look at (SladePlaytestPress.cs)
             case "coop_host": case "coop_guest": yield return Coop(s.Substring(5)); break;   // started in pairs by Tests/playtest/coop.sh
             default: if (s.StartsWith("shot_")) { yield return FilmBody(s); break; } AddIssue("rig", "unknown scenario " + s); break;
         }
@@ -542,9 +543,44 @@ public partial class SladePlaytest
         {
             var v = Vehicle.Current; Vector3 p = v.transform.position - a; p.y = 0f; float s = Vector3.Dot(p, dir); if (s >= len) break;
             Vector3 to = a + dir * (s + 6f) - v.transform.position; to.y = 0f; float err = Vector3.SignedAngle(Vector3.ProjectOnPlane(v.transform.forward, Vector3.up), to, Vector3.up);
-            Hold(Key.D, err > 1.5f); Hold(Key.A, err < -1.5f); Hold(Key.W, v.Speed < 3f); Hold(Key.Space, v.Speed > 5f); yield return null;
+            Hold(Key.D, err > 1.5f); Hold(Key.A, err < -1.5f); Hold(Key.W, v.Speed < 3f); Hold(Key.Space, v.Speed > 5f);
+            if (s > 7f && s < len - 4f) laneOff = Mathf.Max(laneOff, Mathf.Abs(Vector3.Dot(p, right))); laneEnd = s; yield return null;
         }
-        ReleaseAll(); yield return Game(0.3f);
+        laneEnd = len - laneEnd; ReleaseAll(); yield return Game(0.3f);
+    }
+    private float laneOff, laneEnd;   // furthest beside the row while on the field; metres not driven at its end
+    private static bool CellDone(FarmField f, int i, Implement kind) { var g = (Ground)f.ground[i]; return kind == Implement.Seeder ? g == Ground.Sown : kind == Implement.Harvester ? !FarmSim.Ripe(f, i) : g != Ground.Untilled && g != Ground.Stubble; }
+    /// <summary>The field from above, far end first: # = not done.</summary>
+    private static string CellMap(FarmField f, Implement kind)
+    {
+        var b = new System.Text.StringBuilder(); for (int z = f.rows - 1; z >= 0; z--) { for (int x = 0; x < f.cols; x++) b.Append(CellDone(f, z * f.cols + x, kind) ? '.' : '#'); b.Append('/'); } return b.ToString();
+    }
+    /// <summary>The self-propelled combine over a whole field, row beside row at the width of its header, with the keys.</summary>
+    private IEnumerator CombineFullBody()
+    {
+        yield return CloseAll(); var ow = OpenWorld.Instance; var ff = FarmFields.Instance; var land = ow.Layout.Parcels.Find(q => q.id == "land_north"); Need(land != null, "no open land");
+        var f = ff.CreateField(970, "Field 97", ow.OnGround(land.center), land.rot, 18f, 24f, "farm"); Sow(f, "wheat", 1f); ff.Tank.kg = 0f; Note("robot help: a ripe field of 18 x 24 m on open land");
+        Vector3 fw = f.Rotation * Vector3.forward, side = f.Rotation * Vector3.right; float half = f.depth * 0.5f, w = CombineVehicle.Width; int lanes = Mathf.CeilToInt(f.width / w), dir = 1;
+        Vector3 first = f.center - side * (f.width * 0.5f - w * 0.5f) - fw * (half + 12f); yield return Teleport(ow.OnGround(first - side * 4f), 0.5f, "the combine");
+        var c = (CombineVehicle)CatalogueVehicle.Create(VehicleCatalogue.Find("combine"), "park_combine_full", ow.OnGround(first), f.yaw); yield return Game(1.5f);
+        yield return Use(c, "combine"); yield return Until(() => Vehicle.Current == c, 10f, "sitting in the combine"); if (CutsceneDirector.Busy) yield return Film("combine");
+        yield return Press(Key.V); yield return Game(2f); Expect(c.HeaderDown, "V does not lower the header"); int ripe = 0; for (int i = 0; i < f.Cells; i++) if (FarmSim.Ripe(f, i)) ripe++;
+        for (int n = 0; n < lanes; n++, dir = -dir)
+        {
+            Vector3 mid = f.center + side * (-f.width * 0.5f + w * (n + 0.5f)), along = fw * dir, a = mid - along * (half + 12f); int cut = c.CellsCut;
+            if (n > 0)
+            {   // a wide loop on the open land behind the field, so the header comes in straight like with a person who takes the room
+                Vector3 back = side * (n * 2 < lanes ? 1f : -1f); a = mid - along * (half + 20f);
+                yield return Drive(mid - along * (half + 14f) + back * 12f, 3f, 40f, 4f); yield return Drive(mid - along * (half + 27f) + back * 10f, 3f, 40f, 4f); yield return Drive(mid - along * (half + 30f) + back * 1f, 3f, 40f, 3f);
+            }
+            laneOff = 0f; yield return DriveLane(a, mid + along * (half + 2f), 60f);
+            if (CutsceneDirector.Busy) yield return Film("first_harvest");
+            Note("combine row " + n + ": " + (c.CellsCut - cut) + " cells, reached " + driveOk + ", beside the row " + laneOff.ToString("F2") + " m, header " + c.HeaderDown + ", tank " + ff.Tank.kg.ToString("F0") + "/" + ff.Tank.capacity.ToString("F0"));
+            if (n == 1) yield return Tour("combine_full_half", f.center - fw * 20f - side * 14f + Vector3.up * 16f, f.center);
+        }
+        int left = 0; for (int i = 0; i < f.Cells; i++) if (FarmSim.Ripe(f, i)) left++;
+        Note("combine full field: " + left + " of " + ripe + " cells left " + CellMap(f, Implement.Harvester)); yield return Tour("combine_full_done", f.center - fw * 20f - side * 14f + Vector3.up * 16f, f.center);
+        Expect(ripe == f.Cells && left == 0, "the combine left " + left + " of " + ripe + " cells"); if (Vehicle.Current == c) { yield return Press(Key.V); yield return Press(Key.E); yield return Game(1f); } Destroy(c.gameObject); ff.RemoveField(f, true);
     }
     private IEnumerator ImplementBody(Implement kind)
     {
@@ -579,13 +615,14 @@ public partial class SladePlaytest
         {
             float x = lanes == 1 ? 0f : -f.width * 0.5f + width * 0.5f + n * (f.width - width) / (lanes - 1);   // side by side at the width the strip shows
             Vector3 c = f.center + side * x, along = fw * dir;
-            yield return Drive(c - along * (half + 9f), 2.5f, 60f, 4f); yield return DriveLane(c - along * (half + 9f), c + along * (half + 4f), 50f);
+            yield return Drive(c - along * (half + 9f), 2.5f, 60f, 4f); bool there = driveOk; int before = FarmTools.CellsWorked; laneOff = 0f; yield return DriveLane(c - along * (half + 9f), c + along * (half + 4f), 50f);
+            Note(kind + " row " + n + " at " + x.ToString("F1") + ": " + (FarmTools.CellsWorked - before) + " cells, start reached " + there + ", beside the row " + laneOff.ToString("F2") + " m, not driven " + laneEnd.ToString("F1") + " m, lowered " + t.ImplementLowered + "/" + t.ToolDown + ", tank " + ff.Tank.kg.ToString("F0") + "/" + ff.Tank.capacity.ToString("F0") + ", blocked " + FarmTools.LastBlocked + ", hit " + (t.LastObstacle != null && Time.time - t.LastObstacleTime < 30f ? PathOf(t.LastObstacle.transform) : "-"));
         }
         int done = FarmTools.CellsWorked - cells;
         Note(kind + ": " + done + " cells worked" + (FarmTools.LastBlocked != null ? ", blocked: " + FarmTools.LastBlocked : ""));
         int need = f.Cells * 2 / 3, have = 0;
         for (int i = 0; i < f.Cells; i++) { var g = (Ground)f.ground[i]; if (kind == Implement.Seeder ? g == Ground.Sown : kind == Implement.Harvester ? g == Ground.Stubble : g != Ground.Untilled && g != Ground.Stubble) have++; }
-        Note(kind + ": " + have + " of " + f.Cells + " cells are done");
+        Note(kind + ": " + have + " of " + f.Cells + " cells are done"); Note(kind + " map " + CellMap(f, kind));
         Expect(have >= need, kind + " left " + (f.Cells - have) + " of " + f.Cells + " cells");
         if (kind == Implement.Harvester) { float now = EconomyManager.Instance.StorageWeight + ff.Tank.kg; Note("harvested " + (now - stored).ToString("F0") + " kg"); Expect(now > stored, "no crop came in"); }
         if (t.ImplementLowered) yield return Press(Key.V);

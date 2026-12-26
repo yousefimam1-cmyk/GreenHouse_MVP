@@ -979,7 +979,7 @@
 "seam": 0.19,
 "seconds": 4.0
 },
-"rain": {
+"rain_loop": {
 "clip": 0,
 "dc": 1e-05,
 "level_jump_db": 2.8,

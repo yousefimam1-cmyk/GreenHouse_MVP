@@ -76,10 +76,8 @@ public class GreenhouseManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Work on runtime copies of the module assets. The original code wrote random values straight into
-    /// the .asset files, so every Play session in the editor permanently changed the project data,
-    /// and two greenhouses sharing an asset would overwrite each other. Missing modules are created
-    /// so the greenhouse still works if an asset reference is broken.
+    /// Every greenhouse has its own four modules, made here; Start gives them their numbers (rolled from ConfigurationData, or
+    /// tuned). Modules given in the scene or by a test are copied, never written to.
     /// </summary>
     private void PrepareModules()
     {
@@ -93,9 +91,8 @@ public class GreenhouseManager : MonoBehaviour
             if (list.Exists(m => m.moduleType == type)) continue;
             var created = ScriptableObject.CreateInstance<Module>();
             created.moduleType = type;
-            created.name = type + " (auto)";
+            created.name = type.ToString();
             list.Add(created);
-            Debug.LogWarning($"[{name}] No {type} module assigned - created a default one.");
         }
         modules = list.ToArray();
     }

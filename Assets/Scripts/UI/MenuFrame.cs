@@ -177,7 +177,17 @@ public class MenuFrame
         int n = subs != null ? subs.Count : 0; float sx = side + tw + (phone ? 24f : UiTheme.S7);
         float need = 0f; for (int i = 0; i < n; i++) { while (i >= subText.Count) AddSub(subText.Count); Say(subText[i], subs[i], TextAlignmentOptions.Center); subText[i].fontSize = UiTheme.Body; need += Mathf.Ceil(subText[i].GetPreferredValues(subText[i].text).x) + (phone ? 24f : 40f); }
         float free = size.x - sx - side - (plain ? pads : 0f) - ((plain || phone) && money ? ww + 50f : 0f), squeeze = need > free && need > 1f ? Mathf.Max(0.5f, free / need) : 1f;
-        if (phone && squeeze < 1f && money) { wallet.gameObject.SetActive(false); coin.gameObject.SetActive(false); squeeze = Mathf.Min(1f, (free + ww + 50f) / need); }
+        if (phone && squeeze < 1f && money) { wallet.gameObject.SetActive(false); coin.gameObject.SetActive(false); free += ww + 50f; squeeze = Mathf.Min(1f, free / need); }
+        // words that still do not fit on a phone: first the page name goes (the lit word says the same), then the words get a line of their own (the new farm: always, so nothing jumps from step to step)
+        bool named = true; float subLineH = 0f;
+        if (phone && squeeze < 1f)
+        {
+            if (!plain && sub >= 0 && sub < n && subs[sub] == pageName && need <= free + sx - side) { named = false; free += sx - side; sx = side; }
+            else { subLineH = 52f; sx = side; free = size.x - 2f * side; }
+            squeeze = need > free ? Mathf.Max(0.5f, free / need) : 1f;
+        }
+        if (title.gameObject.activeSelf != named) title.gameObject.SetActive(named);
+        float subHead = subLineH > 0f ? head - headH : head, subH = subLineH > 0f ? subLineH : headH;
         subLine.gameObject.SetActive(sub >= 0 && sub < n);
         for (int i = 0; i < subText.Count; i++)
         {
@@ -188,15 +198,15 @@ public class MenuFrame
             bool lit = i == sub;
             subText[i].color = lit ? UiTheme.Text : UiTheme.TextMuted; subText[i].fontStyle = FontStyles.Bold;
             UiKit.Plate(subBg[i], UiTheme.None);
-            float word = Mathf.Ceil(subText[i].GetPreferredValues(subText[i].text).x), w = (word + (phone ? 24f : 40f)) * squeeze, h = phone ? Mathf.Max(40f, headH - 8f) : 56f;
-            Box(subBg[i].rectTransform, top, top, top, new Vector2(dir * sx, head - (headH - h) * 0.5f), new Vector2(w, h));
+            float word = Mathf.Ceil(subText[i].GetPreferredValues(subText[i].text).x), w = (word + (phone ? 24f : 40f)) * squeeze, h = phone ? Mathf.Max(40f, subH - 8f) : 56f;
+            Box(subBg[i].rectTransform, top, top, top, new Vector2(dir * sx, subHead - (subH - h) * 0.5f), new Vector2(w, h)); subText[i].rectTransform.sizeDelta = new Vector2(-14f, 0f);   // air between the words, also when they are squeezed
             float room = squeeze < 1f ? w - 26f : w - 14f; if (word > room) subText[i].fontSize = UiTheme.Body * Mathf.Max(0.66f, room / word);   // little room: smaller words with air between them, never one long word
             word = Mathf.Min(word, w - 8f);
-            if (lit) Box(subLine, top, top, top, new Vector2(dir * (sx + (w - word) * 0.5f), head - (headH - h) * 0.5f - h + 3f), new Vector2(word, 3f));
+            if (lit) Box(subLine, top, top, top, new Vector2(dir * (sx + (w - word) * 0.5f), subHead - (subH - h) * 0.5f - h + 3f), new Vector2(word, 3f));
             sx += w;
         }
         // content and the bar of buttons
-        Width = size.x - 2f * side; Height = size.y - stripH - headH - footH - (phone ? 10f : 28f);
+        Width = size.x - 2f * side; Height = size.y - stripH - headH - subLineH - footH - (phone ? 10f : 28f);
         Box(content, top, top, top, new Vector2(dir * side, -(size.y - footH - Height)), new Vector2(Width, Height));
         Bar(phone ? "" : keys, side, near, dir, rtl);
     }

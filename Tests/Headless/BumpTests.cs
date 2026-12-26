@@ -193,19 +193,21 @@ static class BumpTests
             Place(truck, new Vector3(380f, 0f, 300f), 0f);
             T.SetProp(truck, "Speed", 7f);
             bumps0 = bump.Bumps;
-            for (int i = 0; i < 150 && bump.Bumps == bumps0; i++) FakeEngine.Tick(Dt);
+            // kept rolling: how far it coasts depends on the ground, the weather and the load the tests before left
+            for (int i = 0; i < 150 && bump.Bumps == bumps0; i++) { T.SetProp(truck, "Speed", Math.Max(truck.Speed, 5f)); FakeEngine.Tick(Dt); }
+            string how = "truck " + truck.transform.position + " horse " + horse.transform.position + " " + horse.name + " obstacle " + (truck.LastObstacle != null ? truck.LastObstacle.name : "-") + " last " + (bump.LastBumped != null ? bump.LastBumped.name : "-") + " fine " + bump.LastFine;
             T.SetProp(truck, "Speed", 0f);
             var hr = horse.GetComponent<BumpReaction>(); var or = other.GetComponent<BumpReaction>();
-            T.Check("Animals: the bumped animal reacts, no fine for animals", bump.LastBumped == horse.gameObject && hr != null && hr.Busy && bump.LastFine == 0 && eco.Money == m2 && bump.LastLine == "!");
+            T.Check("Animals: the bumped animal reacts, no fine for animals", bump.LastBumped == horse.gameObject && hr != null && hr.Busy && bump.LastFine == 0 && eco.Money == m2 && bump.LastLine == "!", how);
             T.Check("Animals: an animal nearby is startled and runs away", or != null && or.Fleeing);
             Vector3 o0 = other.transform.position;
             FakeEngine.Run(0.6f, Dt);
             T.Check("Animals: ...away from the commotion", Vector3.Distance(other.transform.position, hp) > Vector3.Distance(o0, hp) + 1f, Vector3.Distance(o0, hp) + " -> " + Vector3.Distance(other.transform.position, hp));
             bool fled = false; Vector3 h0 = horse.transform.position;
-            for (int i = 0; i < 100; i++) { FakeEngine.Tick(Dt); fled |= hr.Fleeing; }
+            for (int i = 0; i < 100; i++) { FakeEngine.Tick(Dt); fled |= hr != null && hr.Fleeing; }
             T.Check("Animals: the bumped animal runs off after hopping aside", fled && Vector3.Distance(horse.transform.position, h0) > 1.5f);
             FakeEngine.Run(4f, Dt);
-            T.Check("Animals: back to wandering afterwards", !hr.Busy && horse.enabled && !or.Busy && other.enabled);
+            T.Check("Animals: back to wandering afterwards", hr != null && or != null && !hr.Busy && horse.enabled && !or.Busy && other.enabled);
         }
 
         // ---- the player sprinting into a villager: a stagger and a word, a tiny friendship drop, no fine

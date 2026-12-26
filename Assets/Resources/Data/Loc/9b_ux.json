@@ -52,7 +52,6 @@
   { "en": "Sow", "ar": "بذار" },
   { "en": "Harvest", "ar": "حصاد" },
   { "en": "Nothing here yet", "ar": "ما فيه شي هنا إلى الآن" },
-  { "en": "Worth today: {0}", "ar": "قيمته اليوم: {0}" },
-  { "en": "Original greenhouse prototype: Omar Latif", "ar": "النسخة الأولى من البيت المحمي: Omar Latif" }
+  { "en": "Worth today: {0}", "ar": "قيمته اليوم: {0}" }
  ]
 }

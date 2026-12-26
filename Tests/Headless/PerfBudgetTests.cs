@@ -23,6 +23,7 @@ static class PerfBudgetTests
     {
         Console.WriteLine("  " + title + ": " + (p.Values.Sum(v => v[1]) / frames).ToString("F0") + " bytes, " + (p.Values.Sum(v => v[0]) / frames).ToString("F3") + " ms per frame");
         foreach (var k in p.OrderByDescending(k => k.Value[1]).Take(22)) Console.WriteLine("    " + k.Key.PadRight(38) + (k.Value[1] / frames).ToString("F0").PadLeft(8) + " B/frame, worst " + k.Value[4].ToString("F0").PadLeft(8) + ", " + (k.Value[0] / frames * 1000).ToString("F0").PadLeft(6) + " us, worst " + (k.Value[3]).ToString("F1") + " ms, x" + (k.Value[2] / frames).ToString("F1"));
+        Console.WriteLine("    most time: " + string.Join(", ", p.OrderByDescending(k => k.Value[0]).Take(16).Select(k => k.Key + " " + (k.Value[0] / frames * 1000).ToString("F0") + " us")));
     }
 
     static double Bytes(Dictionary<string, double[]> p, int frames) => p.Values.Sum(v => v[1]) / frames;

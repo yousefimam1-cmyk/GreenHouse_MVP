@@ -195,7 +195,7 @@ public class FarmFieldObject : Interactable
         {
             case Ground.Cultivated: c = cultivated; break;
             case Ground.Ploughed: c = ploughed; break;
-            case Ground.Sown: c = f.Has(i, CellFlags.Withered) ? dead : sown; break;
+            case Ground.Sown: c = f.Has(i, CellFlags.Withered) ? dead : Cover(f, i); break;
             case Ground.Stubble: c = stubble; break;
             default: c = untilled; break;
         }
@@ -204,6 +204,13 @@ public class FarmFieldObject : Interactable
         if (f.ground[i] != (byte)Ground.Untilled || wet > 0.6f) c = Lerp(c, new Color32((byte)(c.r * 0.55f), (byte)(c.g * 0.5f), (byte)(c.b * 0.45f), 255), wet * 0.8f);
         if (f.Get(FieldLayer.Moisture, i) > 1.03f) c = Lerp(c, new Color32(70, 80, 84, 255), 0.5f);   // standing water
         return c;
+    }
+
+    /// <summary>Soil under a crop: the thicker it stands, the more of its own colour (seen from high up the field has no edge where the plants stop being drawn).</summary>
+    private static Color32 Cover(FarmField f, int i)
+    {
+        float g = Mathf.Min(1f, f.Get(FieldLayer.Growth, i)); if (g < 0.2f) return sown;
+        return Lerp(sown, Lerp(new Color32(86, 104, 48, 255), new Color32(176, 140, 74, 255), Mathf.Clamp01((g - 0.88f) / 0.12f)), Mathf.Clamp01((g - 0.2f) * 0.9f));
     }
 
     private void PaintCell(int i)

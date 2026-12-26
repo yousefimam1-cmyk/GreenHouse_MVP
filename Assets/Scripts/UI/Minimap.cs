@@ -465,12 +465,17 @@ public class Minimap : MonoBehaviour
 
     private void PlaceIcons(List<RectTransform> pool, RectTransform parent, Vector3 center, float yaw, float k, float half, bool round)
     {
-        int used = 0, colours = GameSettings.ColorBlindMode;
+        int used = 0, colours = GameSettings.ColorBlindMode, now = Time.frameCount; float away = miniRange * 1.7f;
         foreach (var icon in MinimapIcon.All)
         {
+            if (round && icon != null && now - icon.seenFrame < 12 && now >= icon.seenFrame)
+            {   // well outside the circle a moment ago: nothing drives 30 m in a fifth of a second
+                float ax = icon.seenAt.x - center.x, az = icon.seenAt.z - center.z; if (ax * ax + az * az > away * away) continue;
+            }
             if (icon == null || !icon.isActiveAndEnabled) continue;
             if (round && !icon.showOnMinimap) continue;
-            Vector2 p = ToMap(icon.transform.position, center, yaw, k);
+            Vector3 there = icon.transform.position; if (round) { icon.seenAt = there; icon.seenFrame = now; }
+            Vector2 p = ToMap(there, center, yaw, k);
             float edge = half - icon.size * 0.35f;
             bool inside = round ? p.x * p.x + p.y * p.y <= edge * edge : Mathf.Abs(p.x) <= edge && Mathf.Abs(p.y) <= edge;
             if (!inside) continue;

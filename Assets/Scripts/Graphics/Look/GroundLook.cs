@@ -291,6 +291,9 @@ public static class GroundLook
     /// <summary>Give the sky's ambient probe to every terrain (called each frame; writes only when it changed by half a percent or a terrain is new).</summary>
     public static void SyncAmbient(bool force = false)
     {
+#if MAZRAA_URP
+        return;   // URP lights its terrain with the sky by itself; fed by hand, OpenGL phones lost the sky light and the sand went dark orange-brown
+#else
         var ts = Terrain.activeTerrains;
         if (ts == null || ts.Length == 0) return;
         var p = packed; PackProbe(RenderSettings.ambientProbe, p);
@@ -301,6 +304,7 @@ public static class GroundLook
         for (int i = 0; i < 7; i++) { shNow[i] = p[i]; ambientBlock.SetVector(shIds[i], p[i]); }
         foreach (var t in ts) if (t != null) t.SetSplatMaterialPropertyBlock(FeedAmbient ? ambientBlock : null);
         fedTerrains = ts.Length;
+#endif
     }
     private static readonly Vector4[] packed = new Vector4[7];
 

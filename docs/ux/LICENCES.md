@@ -42,13 +42,13 @@ Fix that needs no replacement: make the repo private (history keeps the files, s
 | `Assets/FenceLayout` (tool, example, fence pieces) and the scene's 4 fence runs | **removed**: the game switched them off at the start and builds its own fences |
 | `Assets/Sounds` (3 mp3) | **removed**: not used since 24 Dec (own sounds in `Resources/Sounds`) |
 | `Assets/Prefabs`, `Assets/_Recovery`, `Scenes/Playground.unity`, the scene's old baked light files, `WebGLOutline.cs` | **removed**: nothing used them |
+| `Assets/New Terrain.asset` (the farm's ground) and its 4 Terrain demo layers | **replaced** 26 Dec by `Assets/Settings/Ground/FarmGround.asset`: flat like the farm core always was, with layers of our own ground pictures. The old hills at its edge were already flattened by the game |
+| `Scripts/Data/Configuration.asset`, `Scripts/Data/Modules` (8 files) | **removed** 26 Dec: the same numbers are the defaults in `ConfigurationData.cs`, the modules are made in code; saves unchanged |
 | Newscrash font, 4 pictures in `Assets/Artwork` | replaced 25 Dec: Tajawal / own drawings |
 
 ## C3. From the original prototype, still in the game (needed)
-- `Scripts/Data/Modules/GreenHouse/` and `GreenHouse-1/`: ClimateControl, Irrigation, Nutrient, Energy (.asset), and `Scripts/Data/Configuration.asset`. Saves and missions run on them; numbers unchanged
 - The greenhouse game code: `GreenhouseManager`, `Cropbed`, `ControllStation`, `Interactable`, `GreenHouseHelper`, `UIManager`, `GameManager`, `WellController`, `InteractionController` (since extended by us)
 - The scene `Blak_Pulse_Main.unity` itself (places of the beds, stations, well)
-- **Open:** `Assets/New Terrain.asset`, the farm's ground. Everything stands on its heights, so it stays until it is rebuilt as our own
 
 Purchase or download should be on record: Farm Crops, Old Water Well, `CircleReticle.png` (Modular First Person Controller), 2 small UI
 files of the Terrain demo. `Assets/TextMesh Pro/Sprites/EmojiOne.png` is TMP's sample sprite sheet: drop it from TMP Settings when convenient.

@@ -76,8 +76,6 @@ Blocking or risky:
   unused assets (3.6 GB). The Store package will be far larger than the "about 600 MB" the Store notes promise
 - `Assets/Sounds/FarmMusic.mp3`, `InteractSound.mp3`, `WaterSound.mp3`: credits say "original Mazraa theme (made for the
   game)". No source or licence file sits next to them. Get that in writing before a Store upload
-- The credits did not name **Omar Latif** (the repo is his). **Fixed**: "Original greenhouse prototype: Omar Latif" in
-  `UI/GameMenu.cs`, with Arabic. Check the wording with him
 - Branding: the in-game story names Al-Qassim (`Loc.cs:204-209`), map names carry countries (`regions.json`). That is
   in-game content, fine. Store text and trailers should say "farming simulator" with no country. The new cutscene
   captions name no country (a test enforces it)

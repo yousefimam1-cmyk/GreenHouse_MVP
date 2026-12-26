@@ -59,7 +59,7 @@ public class AmbientAudio : MonoBehaviour
         steps = Source("Footsteps", null, false, 0f);
         animal = Source("Animal", null, false, 0.9f);
         animal.minDistance = 4f; animal.maxDistance = 45f;
-        rain = Source("Rain", ProceduralAudio.Get("rain"), true, 0f);
+        rain = Source("Rain", ProceduralAudio.Get("rain_loop"), true, 0f);
         leaves = Placed("Leaves", "palms", 3f, 26f);
         water = Placed("Water", "water", 2f, 20f);
         frogs = Placed("Frogs", "frogs", 4f, 45f);

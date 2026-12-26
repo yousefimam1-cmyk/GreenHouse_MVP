@@ -373,7 +373,27 @@ public class MobileLook : MonoBehaviour
             // off: a new material is what makes Unity bake the far ground again (SetBaseMapDirty alone left the scene terrain black).
             var want = lim.terrainDetail ? DetailMaterial(t.materialTemplate) : terrainLow;
             if (want != null && t.materialTemplate != want) t.materialTemplate = want;
+            if (groundTest) GroundTest(t);
         }
+    }
+
+    // "-mazraa-groundtest": the ground drawn in six ways, 20 s each, to see on a device which one takes the sky's light (log: [ground])
+    private static readonly bool groundTest = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-mazraa-groundtest") >= 0;
+    private int groundWay = -1; private MaterialPropertyBlock groundLight;
+    private void GroundTest(Terrain t)
+    {
+        int way = (int)(Time.unscaledTime / 20f) % 6; bool split = way == 1 || way == 3;
+        if (t.drawInstanced == split) t.drawInstanced = !split;
+        if (way == 2 || way == 3)
+        {
+            var v = new Vector4[7]; GroundLook.PackProbe(RenderSettings.ambientProbe, v); if (groundLight == null) groundLight = new MaterialPropertyBlock();
+            string[] n = { "unity_SHAr", "unity_SHAg", "unity_SHAb", "unity_SHBr", "unity_SHBg", "unity_SHBb", "unity_SHC" }; for (int i = 0; i < 7; i++) groundLight.SetVector(n[i], v[i]); t.SetSplatMaterialPropertyBlock(groundLight);
+        }
+        else t.SetSplatMaterialPropertyBlock(null);
+        if (way == 4) { var d = DetailMaterial(t.materialTemplate); if (d != null) t.materialTemplate = d; }
+        t.reflectionProbeUsage = way == 5 ? ReflectionProbeUsage.Off : ReflectionProbeUsage.BlendProbes;
+        if (way == groundWay) return; groundWay = way; var p = RenderSettings.ambientProbe;
+        Debug.Log("[ground] way " + way + " (0 as is, 1 not instanced, 2 fed, 3 fed and not instanced, 4 detail material, 5 no reflections) at " + Time.unscaledTime.ToString("F0") + " s, ambient " + p[0, 0].ToString("F3") + " " + p[1, 0].ToString("F3") + " " + p[2, 0].ToString("F3") + ", sun " + (RenderSettings.sun != null ? RenderSettings.sun.color * RenderSettings.sun.intensity : Color.black) + ", instanced " + t.drawInstanced + ", material " + t.materialTemplate.name + ", layers " + string.Join(" ", System.Array.ConvertAll(t.terrainData.terrainLayers, l => l == null ? "none" : l.name + ":" + (l.diffuseTexture != null ? l.diffuseTexture.name + "/" + l.diffuseTexture.format + "/srgb " + l.diffuseTexture.isDataSRGB : "no picture") + ":" + l.diffuseRemapMax)));
     }
 
     private Material DetailMaterial(Material now)
