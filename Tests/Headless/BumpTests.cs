@@ -147,7 +147,7 @@ static class BumpTests
         kb.wKey.isPressed = true;
         for (int i = 0; i < 150 && bump.Bumps == bumps0; i++) { before = truck.Speed; FakeEngine.Tick(Dt); after = truck.Speed; }
         kb.wKey.isPressed = false;
-        T.Check("NPC: driving into a villager bumps them", bump.Bumps == bumps0 + 1 && bump.LastBumped == npc, bump.Bumps + " " + (bump.LastBumped != null ? bump.LastBumped.name : "-"));
+        T.Check("NPC: driving into a villager bumps them", bump.Bumps == bumps0 + 1 && bump.LastBumped == npc, bump.Bumps + " (" + bumps0 + ") " + (bump.LastBumped != null ? bump.LastBumped.name : "-") + ", truck " + truck.transform.position + " npc " + npc.transform.position + " in list " + bump.Targets.Contains(npc.transform) + " obstacle " + (truck.LastObstacle != null ? truck.LastObstacle.name + " " + truck.LastObstacle.transform.position : "-") + " seconds ago " + (Time.time - truck.LastObstacleTime).ToString("F1") + " fuel " + truck.Fuel + " engine " + truck.Drive.EngineOn + " driving " + truck.IsDriving + " near " + string.Join(", ", bump.Targets.Where(x => x != null && Vector3.Distance(x.position, truck.transform.position) < 8f).Select(x => x.name + " " + x.position + (x.GetComponent<BumpReaction>() != null && x.GetComponent<BumpReaction>().Busy ? " busy" : ""))));
         T.Check("NPC: the truck slows down on impact", after < before * 0.75f, before + " -> " + after);
         var react = npc.GetComponent<BumpReaction>();
         T.Check("NPC: their walking pauses while they react", react != null && react.Busy && (actor == null || !actor.enabled));

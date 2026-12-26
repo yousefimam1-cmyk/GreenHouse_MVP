@@ -589,7 +589,7 @@ public partial class SladePlaytest
         Pace(0.05f, 15);
         if (t.ActiveImplement != kind)
         {
-            if (t.ActiveImplement != Implement.None) { yield return Press(Key.Q); yield return Game(0.5f); Expect(t.ActiveImplement == Implement.None, "Q does not detach the " + t.ActiveImplement); }
+            if (t.ActiveImplement != Implement.None) { Hold(Key.Space, true); yield return Until(() => Mathf.Abs(t.Speed) < 0.2f, 6f, "standing still", false); Hold(Key.Space, false); yield return Frames(3); yield return Press(Key.Q); yield return Game(0.5f); Expect(t.ActiveImplement == Implement.None, "Q does not detach the " + t.ActiveImplement); }
             Need(!ImplementYard.IsSold(kind), kind + " is not owned");
             t.Attach(kind); Note("robot help: " + kind + " attached without reversing up to it"); yield return Game(0.5f);
         }
