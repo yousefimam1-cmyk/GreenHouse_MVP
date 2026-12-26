@@ -151,7 +151,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
         var d = CardPage ? null : Beside(); float w = frame.Width, h = frame.Height; bool beside = d != null && w >= 1150f;
         var style = CardPage ? MenuStyle.Cards : mode == Mode.Pause && page == PageId.Root ? MenuStyle.Entries : MenuStyle.Rows;
         int cols = 1; if (style == MenuStyle.Cards) { foreach (var r in list.Rows) if (!r.back) cols++; int n = cols - 1; cols = Mathf.Clamp(n, 1, page != PageId.Root && (TouchInput.Available || w < 1150f) ? 3 : 4); if (h > w) cols = Mathf.Min(cols, n > 4 ? 2 : 1); }   // an upright phone: cards under each other
-        float lw = style == MenuStyle.Cards ? Mathf.Min(w, cols * 560f + (cols - 1) * UiTheme.S5) : beside ? Mathf.Round(w * (page == PageId.Root ? 0.38f : 0.52f)) : Mathf.Min(w, 1240f);
+        float lw = style == MenuStyle.Cards ? h > w ? w : Mathf.Min(w, cols * 560f + (cols - 1) * UiTheme.S5) : beside ? Mathf.Round(w * (page == PageId.Root ? 0.38f : 0.52f)) : Mathf.Min(w, 1240f);
         if (beside) side.Show(d, lw + UiTheme.S8, w - lw - UiTheme.S8, h, w, 0f, Loc.IsArabic); else side.Hide();
         if (list.SetFrame(true, lw, h, style, cols)) list.Refresh();   // cards or lines, for this screen
         layingOut = false;
