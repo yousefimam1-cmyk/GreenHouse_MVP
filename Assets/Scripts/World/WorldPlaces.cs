@@ -755,6 +755,7 @@ public static partial class WorldPlaces
             Vector3 f0 = o + down * 2.2f; float side = 3.02f; c.m.AddQuad(spill ? Concrete : Stone, f0 + d * side + Vector3.up * top, f0 - d * side + Vector3.up * top, f0 - d * side + down * 9f + Vector3.up * g, f0 + d * side + down * 9f + Vector3.up * g); c.m.AddQuad(spill ? Concrete : Stone, f0 - d * side + Vector3.up * top, f0 + d * side + Vector3.up * top, f0 + d * side + down * 9f + Vector3.up * g, f0 - d * side + down * 9f + Vector3.up * g);
             if (!spill) foreach (float w in new[] { -2f, 2f }) c.m.Box(o + down * w + Vector3.up * top, V(0.3f, 1f, 6.02f), q, Stone);
             c.cols.Add(new WorldCollider(o + Vector3.up * (g + top) * 0.5f, V(4.6f, top - g, 6.1f), q.eulerAngles.y));
+            for (int k = 0; k < 4; k++) { float x0 = 2.2f + k * 1.6f, y = top - (x0 + 0.8f - 2.2f) / 9f * (top - g); c.cols.Add(new WorldCollider(o + down * (x0 + 0.8f) + Vector3.up * (g + y) * 0.5f, V(1.6f, y - g, 6.1f), q.eulerAngles.y)); }   // the battered face
         }
         Vector3 h = a + d * (len * 0.5f + 12f); h.y = 9.5f; c.m.Box(h, V(4f, 3.4f, 4f), q, Gypsum); c.m.Box(h + Vector3.up * 3.4f, V(4.8f, 0.3f, 4.8f), q, Concrete); c.m.Box(h + down * 2.02f + Vector3.up * 0.9f, V(0.08f, 1.2f, 1.6f), q, Glass); Lamp(c, h + down * 2.8f + Vector3.up * 2.6f, q, false);
         for (int i = 0; i < 5; i++) c.m.Box(Local(p, -1734f, -600f + i, p.mapCentre) + Vector3.up * (1f + i * 0f), V(0.1f, 0.1f, 0.1f), q, Lime);

@@ -40,7 +40,7 @@ public partial class SladePlaytest
         meshPoints[id] = v; meshTris[id] = t; return v != null;
     }
 
-    private static readonly string[] Soft = { "leaves", "leaf", "grass", "frond", "foliage", "crop", "water", "smoke", "decal", "glow", "particle", "shadow", "fx", "reed", "tuft", "sleepers", "horizon" };
+    private static readonly string[] Soft = { "leaves", "leaf", "grass", "frond", "foliage", "crop", "water", "smoke", "decal", "glow", "particle", "shadow", "fx", "reed", "tuft", "sleepers", "horizon", "farstand", "lamp_", "badge", "sponsor", "glass_", "tool", "wheel tracks", "road edge", "far trees" };
     private static bool IsSoft(Renderer r) { string n = (r.name + " " + (r.sharedMaterial != null ? r.sharedMaterial.name : "") + " " + (r.sharedMaterial != null && r.sharedMaterial.shader != null ? r.sharedMaterial.shader.name : "")).ToLowerInvariant(); foreach (var s in Soft) if (n.Contains(s)) return true; return false; }
 
     private bool SolidAt(Vector3 p, float room)
@@ -98,14 +98,15 @@ public partial class SladePlaytest
     private IEnumerator SolidDumpBody()
     {
         var sb = new StringBuilder(); const float C = 0.2f;
-        foreach (string group in new[] { "NajdHouse", "NajdKit", "Delta", "Props", "Well", "Greenhouse" }) foreach (var pre in Resources.LoadAll<GameObject>("Models/Mazraa/" + group))
+        foreach (string group in new[] { "NajdHouse", "NajdKit", "Delta", "Props", "Well", "Greenhouse", "Trees" }) foreach (var pre in Resources.LoadAll<GameObject>("Models/Mazraa/" + group))
         {
-            var go = new GameObject("dump"); go.transform.position = new Vector3(0f, 500f, 0f); var m = MazraaModels.Spawn(group + "/" + pre.name, go.transform); if (m == null) { Destroy(go); continue; } yield return null; var cells = new HashSet<long>(); int tris = 0; Bounds b = PlaceModel.LocalBounds(go.transform);
+            var go = new GameObject("dump"); go.transform.position = new Vector3(0f, 500f, 0f); var m = MazraaModels.Spawn(group + "/" + pre.name, go.transform); if (m == null) { Destroy(go); continue; } yield return null; var cells = new HashSet<long>(); bool tree = group == "Trees"; int tris = 0; Bounds b = PlaceModel.LocalBounds(go.transform);
             var lower = new HashSet<Renderer>(); foreach (var g in go.GetComponentsInChildren<LODGroup>()) { var l = g.GetLODs(); for (int i = 1; i < l.Length; i++) foreach (var r in l[i].renderers) if (r != null) lower.Add(r); }
             foreach (var r in go.GetComponentsInChildren<MeshRenderer>())
             {
                 Vector3[] v; int[] t; var mf = r.GetComponent<MeshFilter>(); if (lower.Contains(r) || mf == null || mf.sharedMesh == null || !Shape(mf.sharedMesh, out v, out t)) continue; var mx = go.transform.worldToLocalMatrix * r.transform.localToWorldMatrix;
-                for (int i = 0; i + 2 < t.Length; i += 3)
+                int end = tree && mf.sharedMesh.subMeshCount > 1 ? (int)mf.sharedMesh.GetIndexCount(0) : t.Length; if (tree && r.sharedMaterials.Length < 2 && r.sharedMaterial != null && !r.sharedMaterial.name.StartsWith("Bark")) continue;
+                for (int i = 0; i + 2 < end; i += 3)
                 {
                     Vector3 p = mx.MultiplyPoint3x4(v[t[i]]), q = mx.MultiplyPoint3x4(v[t[i + 1]]), s = mx.MultiplyPoint3x4(v[t[i + 2]]); if (Mathf.Max(p.y, Mathf.Max(q.y, s.y)) < 0.5f || Mathf.Min(p.y, Mathf.Min(q.y, s.y)) > 1.7f) continue; tris++; int n = Mathf.Clamp(Mathf.CeilToInt(Mathf.Max((q - p).magnitude, (s - p).magnitude) / 0.1f), 1, 200);
                     for (int a = 0; a <= n; a++) for (int c = 0; c <= n - a; c++) { Vector3 k = p + (q - p) * (a / (float)n) + (s - p) * (c / (float)n); if (k.y > 0.5f && k.y < 1.7f) cells.Add(((long)Mathf.FloorToInt(k.x / C) << 32) ^ (uint)Mathf.FloorToInt(k.z / C)); }
@@ -131,7 +132,7 @@ public partial class SladePlaytest
         var list = new List<Target>(); var w = OpenWorld.Instance; var had = new Dictionary<string, int>(); RaycastHit h;
         foreach (var b in FindObjectsByType<BoxCollider>(FindObjectsSortMode.None).Where(b => b.enabled && !b.isTrigger && Flat(b.bounds.center, c) < radius).OrderBy(b => Flat(b.bounds.center, c)))
         {
-            Vector3 k = b.transform.lossyScale, s = new Vector3(Mathf.Abs(b.size.x * k.x), Mathf.Abs(b.size.y * k.y), Mathf.Abs(b.size.z * k.z)), m = b.transform.TransformPoint(b.center); float g = w.TerrainY(m); if (m.y + s.y * 0.5f < g + 1f || m.y - s.y * 0.5f > g + 0.8f || Vector3.Angle(b.transform.up, Vector3.up) > 5f || Own(b.transform)) continue;
+            Vector3 k = b.transform.lossyScale, s = new Vector3(Mathf.Abs(b.size.x * k.x), Mathf.Abs(b.size.y * k.y), Mathf.Abs(b.size.z * k.z)), m = b.transform.TransformPoint(b.center); float g = w.TerrainY(m); if (m.y + s.y * 0.5f < g + 1f || m.y - s.y * 0.5f > g + 0.8f || Vector3.Angle(b.transform.up, Vector3.up) > 5f || Own(b.transform) || NpcBump.IsBumpable(b.transform)) continue;
             string kind = KindOf(b.transform) + (Mathf.Max(s.x, s.z) < 0.6f ? " post" : Mathf.Min(s.x, s.z) < 0.5f ? " wall" : Mathf.Max(s.x, s.z) < 3f ? " thing" : " big"); int n; had.TryGetValue(kind, out n); if (n >= perKind) continue; int sides = 0;
             for (int i = 0; i < 4; i++)
             {
