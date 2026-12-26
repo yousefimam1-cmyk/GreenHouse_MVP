@@ -184,9 +184,34 @@ static class AnimalTests
         for (int i = 0; i < 40; i++) { player.position = player.position + new Vector3(0.25f, 0f, 0f); FakeEngine.Run(0.05f, 0.05f); }
         T.Check("The horse carries you and turns the way you go", HerdSim.Flat(horse.transform.position - player.position).magnitude < 0.3f && Mathf.Abs(Mathf.DeltaAngle(horse.transform.eulerAngles.y, 90f)) < 20f, horse.transform.eulerAngles.y + "");
         T.Check("Your own horse is not bumped", NpcBump.Instance == null || !NpcBump.Instance.Hit(horse.gameObject, Vector3.forward, 6f, null));
+        Steer(player, horse);
         AnimalRide.Instance.Dismount(); FakeEngine.Run(1f, 0.05f);
         T.Check("Get off: everything as before, beside the horse", !AnimalRide.Riding && Mathf.Abs(fpc.CrouchDrop - drop) < 0.001f && !PlayerLife.Crouching && PlayerLife.JumpAllowed && horse.enabled && HerdSim.Flat(horse.transform.position - player.position).magnitude > 0.7f, fpc.CrouchDrop + " vs " + drop);
         player.position = back; FakeEngine.Run(0.1f, 0.05f);
+    }
+
+    /// <summary>What the FirstPersonController does in the saddle, with keys held for a while: ask Drive, move, let the animal follow.</summary>
+    static void Hold(Transform p, float seconds, Vector2 keys, float target, Action<Vector3> each = null)
+    {
+        var r = AnimalRide.Instance; Vector3 v = p.forward * AnimalRide.Pace; float dt = 1f / 30f;
+        for (float t = 0f; t < seconds; t += dt) { v = r.Drive(p, dt, keys, target, v); p.position += v * dt; r.Carry(dt); if (each != null) each(v); }
+    }
+    static void Steer(Transform p, Actor horse)
+    {
+        var box = horse.GetComponent<BoxCollider>(); T.Check("Riding: the animal's own collider does not push its rider out", box == null || !box.enabled);
+        Vector3 open = p.position; p.position = open; p.rotation = horse.transform.rotation; AnimalRide.Moved(); Hold(p, 0.2f, Vector2.zero, 6f);
+        Vector3 a = p.position; Hold(p, 3f, Vector2.zero, 6f); T.Check("Riding: nobody presses a key: it stands still", (p.position - a).magnitude < 0.001f);
+        float side = 0f, spin = 0f, top = 0f, last = horse.transform.eulerAngles.y; Action<Vector3> watch = v => { side = Mathf.Max(side, Mathf.Abs(Vector3.Dot(v, horse.transform.right))); float y = horse.transform.eulerAngles.y; spin = Mathf.Max(spin, Mathf.Abs(Mathf.DeltaAngle(last, y)) * 30f); last = y; top = Mathf.Max(top, v.magnitude); };
+        Hold(p, 1f, new Vector2(0f, 1f), 10f, watch); float after1 = top; Hold(p, 2f, new Vector2(0f, 1f), 10f, watch); T.Check("Riding: walk, trot, gallop: it gathers speed over a few strides", after1 > 3f && after1 < 7f && top > 9.5f, after1 + " then " + top);
+        Hold(p, 2f, new Vector2(-0.7f, 0.7f), 10f, watch); Hold(p, 1f, new Vector2(1f, 0f), 10f, watch); T.Check("Riding: it goes where its nose points, never sideways, and turns like a horse", side < 0.02f && spin > 40f && spin < 130f, side + " m/s sideways, " + spin + " deg/s");
+        T.Check("Riding: the view turns with the animal", Mathf.Abs(Mathf.DeltaAngle(p.eulerAngles.y, horse.transform.eulerAngles.y)) < 3f);
+        Hold(p, 1.5f, Vector2.zero, 10f); float h0 = horse.transform.eulerAngles.y; a = p.position; Hold(p, 2f, new Vector2(0f, -1f), 10f); T.Check("Riding: back means stepping back, not turning round", Vector3.Dot(p.position - a, horse.transform.forward) < -1f && Mathf.Abs(Mathf.DeltaAngle(h0, horse.transform.eulerAngles.y)) < 1f, Vector3.Dot(p.position - a, horse.transform.forward).ToString());
+        p.Rotate(Vector3.up * 90f); Hold(p, 0.3f, new Vector2(0f, 1f), 10f, watch); Hold(p, 2f, new Vector2(0f, 1f), 10f, watch); T.Check("Riding: forward follows the view", Mathf.Abs(Mathf.DeltaAngle(p.eulerAngles.y, horse.transform.eulerAngles.y)) < 4f && spin < 130f);
+        // a wall across the way
+        Hold(p, 1.5f, Vector2.zero, 10f); Vector3 f = horse.transform.forward; var wall = new GameObject("Test wall"); wall.transform.position = p.position + f * 8f + Vector3.up * 1.5f; wall.transform.rotation = horse.transform.rotation; var wc = wall.AddComponent<BoxCollider>(); wc.size = new Vector3(20f, 3f, 0.3f);
+        Hold(p, 4f, new Vector2(0f, 1f), 10f); float gap = Vector3.Dot(wall.transform.position - p.position, f) - 0.15f; T.Check("Riding: the head stops before a wall, not the rider in it", gap > 1.2f && gap < 2.2f && AnimalRide.Pace < 0.2f, gap.ToString("F2") + " m");
+        a = p.position; Hold(p, 1.5f, new Vector2(0f, -1f), 10f); T.Check("Riding: and it backs off again", Vector3.Dot(p.position - a, f) < -0.8f); UnityEngine.Object.Destroy(wall); FakeEngine.Tick(0.05f);
+        p.position = open; AnimalRide.Moved(); Hold(p, 0.2f, Vector2.zero, 6f); FakeEngine.Run(0.2f, 0.05f);
     }
 
     static void Wild()

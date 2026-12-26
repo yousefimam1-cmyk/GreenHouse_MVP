@@ -66,7 +66,7 @@ public class PlayerSpot : MonoBehaviour
     }
 
     // At the farm gate, or on the way to it when the gate is far: the farm lies in front of you, not under your feet.
-    private static Vector3 Gate(Vector3 home)
+    public static Vector3 Gate(Vector3 home)
     {
         var w = OpenWorld.Instance;
         if (w == null || !w.IsBuilt || w.Layout.FarmPoi < 0) return home;
