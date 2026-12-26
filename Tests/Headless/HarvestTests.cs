@@ -39,7 +39,14 @@ static class HarvestTests
             var f = k == 0 ? home : ff.CreateField(961, "Hired", home.center + new Vector3(0f, 0f, 260f), Quaternion.Euler(0f, 25f, 0f), 24f, 18f, "farm");
             Ready(ff, f); T.Set(t, "<Fuel>k__BackingField", 100f);
             if (k > 0) t.RescueTo(f.center + f.Rotation * new Vector3(-19f, 0f, -12f), 0f); else t.RescueTo(f.center - f.Rotation * Vector3.forward * (f.depth * 0.5f + 6f), f.yaw);
-            GameObject block = null;
+            if (k == 0)
+            {   // a plough hangs on the tractor, half of the crop is cut: the driver you call goes for the rest of the crop, not for the stubble
+                t.Attach(Implement.Plow); for (int i = 0; i < f.Cells / 2; i++) { f.ground[i] = (byte)Ground.Stubble; f.crop[i] = 0; } FarmField on;
+                T.Check("Hired driver: ripe crop comes before ploughing the part that is cut", FieldDriver.Offer(t, out on) == FieldTool.Harvester && on == f, FieldDriver.Offer(t, out on) + "");
+                Ready(ff, f);
+            }
+            GameObject block = null; var you = CozyFx.Player; Vector3 stood = you.position;
+            if (k == 0) { you.position = f.center; var skin = new GameObject("Capsule"); skin.transform.SetParent(you, false); var bc = skin.AddComponent<BoxCollider>(); bc.center = Vector3.up; bc.size = new Vector3(0.6f, 1.8f, 0.6f); block = skin; }
             if (k == 2) { block = GameObject.CreatePrimitive(PrimitiveType.Cube); block.name = "Block"; block.transform.position = f.center + f.Rotation * new Vector3(4f, 1f, 3f); block.transform.localScale = new Vector3(2f, 2f, 2f); }
             FakeEngine.Tick(Dt); string why = d.Hire(f, FieldTool.Harvester); bool ended = false;
             if (Environment.GetEnvironmentVariable("MAZRAA_PROF") != null) { var pr = FakeEngine.Profile = new System.Collections.Generic.Dictionary<string, double[]>(); for (int i = 0; i < 1000; i++) FakeEngine.Tick(Dt); FakeEngine.Profile = null; Console.WriteLine(string.Join("\n", pr.OrderByDescending(x => x.Value[0]).Take(12).Select(x => x.Key + " " + (x.Value[0] / 1000).ToString("F2") + " ms worst " + x.Value[3].ToString("F1")))); }
@@ -47,7 +54,9 @@ static class HarvestTests
             int left = FC.Ripe(f);
             string info = why + " ended " + ended + ", left " + left + " of " + f.Cells + ", rescues " + d.Rescues + " " + d.LastRescue + " waits " + d.Waiting + Map(f);
             if (k == 2) T.Check("Hired driver: something stands in the field: he cuts all round it and comes to an end", why == null && ended && left * f.CellArea < 45f, info);
-            else T.Check("Hired driver: " + (k == 0 ? "the farm field" : "open land") + " is cut to the last plant", why == null && ended && left == 0, info);
+            else T.Check("Hired driver: you stood in the row and stepped aside, he did not have to be put back", d.Rescues == 0 && Vector3.Distance(you.position, f.center) > 1f, d.Rescues + " " + d.LastRescue + " you " + (you.position - f.center));
+            you.position = stood;
+            if (k != 2) T.Check("Hired driver: " + (k == 0 ? "the farm field" : "open land") + " is cut to the last plant", why == null && ended && left == 0, info);
             FieldDriver.Dismiss(null);
             if (block != null) UnityEngine.Object.Destroy(block);
             if (k > 0) ff.RemoveField(f, true);
