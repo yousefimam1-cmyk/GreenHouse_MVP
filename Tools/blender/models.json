@@ -151,6 +151,414 @@
   ],
   "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
  },
+ "Bed_Beans_1": {
+  "kb": 27,
+  "path": "Models/Mazraa/BedCrops/Beans_1",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.34,
+   0.34,
+   0.14
+  ],
+  "tex": 1024,
+  "tris": [
+   156,
+   70
+  ],
+  "use": "One plant, growth stage 1 of 4"
+ },
+ "Bed_Beans_2": {
+  "kb": 36,
+  "path": "Models/Mazraa/BedCrops/Beans_2",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.48,
+   0.49,
+   1.9
+  ],
+  "tex": 1024,
+  "tris": [
+   304,
+   136
+  ],
+  "use": "One plant, growth stage 2 of 4"
+ },
+ "Bed_Beans_3": {
+  "kb": 63,
+  "path": "Models/Mazraa/BedCrops/Beans_3",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.57,
+   0.61,
+   1.9
+  ],
+  "tex": 1024,
+  "tris": [
+   802,
+   360
+  ],
+  "use": "One plant, growth stage 3 of 4"
+ },
+ "Bed_Beans_4": {
+  "kb": 91,
+  "path": "Models/Mazraa/BedCrops/Beans_4",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.62,
+   0.61,
+   1.9
+  ],
+  "tex": 1024,
+  "tris": [
+   1398,
+   629
+  ],
+  "use": "One plant, growth stage 4 of 4"
+ },
+ "Bed_Cantaloupe_1": {
+  "kb": 25,
+  "path": "Models/Mazraa/BedCrops/Cantaloupe_1",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.15,
+   0.16,
+   0.11
+  ],
+  "tex": 1024,
+  "tris": [
+   64,
+   64
+  ],
+  "use": "One plant, growth stage 1 of 4"
+ },
+ "Bed_Cantaloupe_2": {
+  "kb": 46,
+  "path": "Models/Mazraa/BedCrops/Cantaloupe_2",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.5,
+   0.72,
+   0.13
+  ],
+  "tex": 1024,
+  "tris": [
+   468,
+   210
+  ],
+  "use": "One plant, growth stage 2 of 4"
+ },
+ "Bed_Cantaloupe_3": {
+  "kb": 95,
+  "path": "Models/Mazraa/BedCrops/Cantaloupe_3",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   1.0,
+   1.14,
+   0.19
+  ],
+  "tex": 1024,
+  "tris": [
+   1408,
+   632
+  ],
+  "use": "One plant, growth stage 3 of 4"
+ },
+ "Bed_Cantaloupe_4": {
+  "kb": 101,
+  "path": "Models/Mazraa/BedCrops/Cantaloupe_4",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   1.1,
+   1.26,
+   0.18
+  ],
+  "tex": 1024,
+  "tris": [
+   1560,
+   702
+  ],
+  "use": "One plant, growth stage 4 of 4"
+ },
+ "Bed_Eggplant_1": {
+  "kb": 26,
+  "path": "Models/Mazraa/BedCrops/Eggplant_1",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.15,
+   0.18,
+   0.15
+  ],
+  "tex": 1024,
+  "tris": [
+   76,
+   76
+  ],
+  "use": "One plant, growth stage 1 of 4"
+ },
+ "Bed_Eggplant_2": {
+  "kb": 32,
+  "path": "Models/Mazraa/BedCrops/Eggplant_2",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.43,
+   0.4,
+   0.39
+  ],
+  "tex": 1024,
+  "tris": [
+   196,
+   88
+  ],
+  "use": "One plant, growth stage 2 of 4"
+ },
+ "Bed_Eggplant_3": {
+  "kb": 56,
+  "path": "Models/Mazraa/BedCrops/Eggplant_3",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.68,
+   0.67,
+   0.71
+  ],
+  "tex": 1024,
+  "tris": [
+   674,
+   303
+  ],
+  "use": "One plant, growth stage 3 of 4"
+ },
+ "Bed_Eggplant_4": {
+  "kb": 79,
+  "path": "Models/Mazraa/BedCrops/Eggplant_4",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.86,
+   0.81,
+   0.95
+  ],
+  "tex": 1024,
+  "tris": [
+   1252,
+   563
+  ],
+  "use": "One plant, growth stage 4 of 4"
+ },
+ "Bed_Lettuce_1": {
+  "kb": 26,
+  "path": "Models/Mazraa/BedCrops/Lettuce_1",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.11,
+   0.1,
+   0.05
+  ],
+  "tex": 1024,
+  "tris": [
+   80,
+   80
+  ],
+  "use": "One plant, growth stage 1 of 4"
+ },
+ "Bed_Lettuce_2": {
+  "kb": 30,
+  "path": "Models/Mazraa/BedCrops/Lettuce_2",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.22,
+   0.21,
+   0.09
+  ],
+  "tex": 1024,
+  "tris": [
+   176,
+   79
+  ],
+  "use": "One plant, growth stage 2 of 4"
+ },
+ "Bed_Lettuce_3": {
+  "kb": 38,
+  "path": "Models/Mazraa/BedCrops/Lettuce_3",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.32,
+   0.31,
+   0.13
+  ],
+  "tex": 1024,
+  "tris": [
+   320,
+   144
+  ],
+  "use": "One plant, growth stage 3 of 4"
+ },
+ "Bed_Lettuce_4": {
+  "kb": 47,
+  "path": "Models/Mazraa/BedCrops/Lettuce_4",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.42,
+   0.39,
+   0.15
+  ],
+  "tex": 1024,
+  "tris": [
+   480,
+   216
+  ],
+  "use": "One plant, growth stage 4 of 4"
+ },
+ "Bed_Pepper_1": {
+  "kb": 26,
+  "path": "Models/Mazraa/BedCrops/Pepper_1",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.15,
+   0.13,
+   0.15
+  ],
+  "tex": 1024,
+  "tris": [
+   76,
+   76
+  ],
+  "use": "One plant, growth stage 1 of 4"
+ },
+ "Bed_Pepper_2": {
+  "kb": 34,
+  "path": "Models/Mazraa/BedCrops/Pepper_2",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.34,
+   0.29,
+   0.35
+  ],
+  "tex": 1024,
+  "tris": [
+   226,
+   101
+  ],
+  "use": "One plant, growth stage 2 of 4"
+ },
+ "Bed_Pepper_3": {
+  "kb": 59,
+  "path": "Models/Mazraa/BedCrops/Pepper_3",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.54,
+   0.52,
+   0.6
+  ],
+  "tex": 1024,
+  "tris": [
+   740,
+   332
+  ],
+  "use": "One plant, growth stage 3 of 4"
+ },
+ "Bed_Pepper_4": {
+  "kb": 84,
+  "path": "Models/Mazraa/BedCrops/Pepper_4",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.69,
+   0.61,
+   0.79
+  ],
+  "tex": 1024,
+  "tris": [
+   1304,
+   586
+  ],
+  "use": "One plant, growth stage 4 of 4"
+ },
+ "Bed_Strawberry_1": {
+  "kb": 27,
+  "path": "Models/Mazraa/BedCrops/Strawberry_1",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.19,
+   0.17,
+   0.07
+  ],
+  "tex": 1024,
+  "tris": [
+   96,
+   96
+  ],
+  "use": "One plant, growth stage 1 of 4"
+ },
+ "Bed_Strawberry_2": {
+  "kb": 32,
+  "path": "Models/Mazraa/BedCrops/Strawberry_2",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.36,
+   0.32,
+   0.12
+  ],
+  "tex": 1024,
+  "tris": [
+   216,
+   97
+  ],
+  "use": "One plant, growth stage 2 of 4"
+ },
+ "Bed_Strawberry_3": {
+  "kb": 67,
+  "path": "Models/Mazraa/BedCrops/Strawberry_3",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.55,
+   0.54,
+   0.22
+  ],
+  "tex": 1024,
+  "tris": [
+   924,
+   415
+  ],
+  "use": "One plant, growth stage 3 of 4"
+ },
+ "Bed_Strawberry_4": {
+  "kb": 101,
+  "path": "Models/Mazraa/BedCrops/Strawberry_4",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.64,
+   0.61,
+   0.24
+  ],
+  "tex": 1024,
+  "tris": [
+   1588,
+   714
+  ],
+  "use": "One plant, growth stage 4 of 4"
+ },
  "Campfire": {
   "kb": 0,
   "path": "Models/Mazraa/Props/Campfire",
@@ -893,6 +1301,42 @@
    6
   ],
   "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Greenhouse/ControlCabinet": {
+  "kb": 59,
+  "path": "Models/Mazraa/Greenhouse/ControlCabinet",
+  "place": "Control station of each greenhouse (GreenhouseHouse)",
+  "sheet": "docs/art/sheets/ControlCabinet.jpg",
+  "size": [
+   0.93,
+   0.42,
+   2.95
+  ],
+  "tex": 512,
+  "tris": [
+   1058,
+   622,
+   166
+  ],
+  "use": "Climate computer: screen, lamps, switches, conduits to the roof tie. Front +Z"
+ },
+ "Greenhouse/Greenhouse": {
+  "kb": 258,
+  "path": "Models/Mazraa/Greenhouse/Greenhouse",
+  "place": "The farm's two greenhouses (GreenhouseHouse)",
+  "sheet": "docs/art/sheets/Greenhouse.jpg",
+  "size": [
+   7.52,
+   17.71,
+   5.24
+  ],
+  "tex": 512,
+  "tris": [
+   6084,
+   4420,
+   2508
+  ],
+  "use": "Arched polycarbonate greenhouse, flat shared materials; open doorway at both ends"
  },
  "Jars": {
   "kb": 0,
