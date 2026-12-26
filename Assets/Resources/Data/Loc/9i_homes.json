@@ -26,22 +26,22 @@
    "eg": "حمّل"
   },
   {
-   "en": "Ride there with the load: {0}",
+   "en": "Ride with the load to {0}",
    "ar": "اركب الدابة ووصّل الحمل: {0}",
    "eg": "اركب ووصّل الحمولة: {0}"
   },
   {
-   "en": "Take the load to {0} by car or on an animal",
-   "ar": "وصّل الحمل بالسيارة أو على دابة: {0}",
-   "eg": "وصّل الحمولة بالعربية أو على ركوبة: {0}"
+   "en": "Drive or ride the load to {0}",
+   "ar": "وصّل الحمل بمركبة أو دابة: {0}",
+   "eg": "وصّل الحمولة بعربية أو ركوبة: {0}"
   },
   {
-   "en": "Call at the house of {0}",
+   "en": "Call at the door: {0}",
    "ar": "مر على بيت {0}",
    "eg": "عدّي على بيت {0}"
   },
   {
-   "en": "Look for the lost animal near {0}",
+   "en": "Find the lost animal: {0}",
    "ar": "دوّر الضايع عند {0}",
    "eg": "دوّر على التايه عند {0}"
   },
@@ -66,7 +66,7 @@
    "eg": "خد القطع"
   },
   {
-   "en": "Repair it beside the house of {0}",
+   "en": "Repair it: {0}",
    "ar": "صلّحه عند بيت {0}",
    "eg": "صلّحه جنب بيت {0}"
   },
@@ -86,17 +86,17 @@
    "eg": "خده"
   },
   {
-   "en": "Guard the hens of {0} against foxes",
-   "ar": "احرس دجاج {0} من الثعالب",
-   "eg": "احرس فراخ {0} من التعالب"
+   "en": "Guard the hens: {0}",
+   "ar": "احرس الدجاج: {0}",
+   "eg": "احرس الفراخ: {0}"
   },
   {
-   "en": "Show the child how to plant, beside the house of {0}",
+   "en": "Teach the child planting: {0}",
    "ar": "علّم الولد الغرس عند بيت {0}",
    "eg": "علّم الولد الزرع جنب بيت {0}"
   },
   {
-   "en": "Plant the saplings beside the house of {0}",
+   "en": "Plant the saplings: {0}",
    "ar": "اغرس الفسايل عند بيت {0}",
    "eg": "ازرع الفسايل جنب بيت {0}"
   },
@@ -106,17 +106,17 @@
    "eg": "ازرع"
   },
   {
-   "en": "Take a photo at {0} (photo mode)",
-   "ar": "صوّر عند {0} (وضع التصوير)",
-   "eg": "صوّر عند {0} (وضع التصوير)"
+   "en": "Take a photo: {0}",
+   "ar": "التقط صورة: {0}",
+   "eg": "صوّر صورة: {0}"
   },
   {
-   "en": "Ride a horse to the house of {0}",
+   "en": "Ride a horse to {0}",
    "ar": "اركب الحصان لبيت {0}",
    "eg": "اركب الحصان لبيت {0}"
   },
   {
-   "en": "Race on the horse to {0}",
+   "en": "Race to {0}",
    "ar": "سابق بالحصان إلى {0}",
    "eg": "سابق بالحصان لحد {0}"
   },
@@ -219,6 +219,11 @@
    "en": "The fox got an egg - stay closer to the hens",
    "ar": "الثعلب أخذ بيضة - خلك قريب من الدجاج",
    "eg": "التعلب خد بيضة - خليك قريب من الفراخ"
+  },
+  {
+   "en": "Friendship",
+   "ar": "الصداقة",
+   "eg": "الصداقة"
   },
   {
    "en": "your farm",

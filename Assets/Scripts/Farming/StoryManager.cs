@@ -223,6 +223,7 @@ public class StoryManager : MonoBehaviour
                 animal = a != null ? a.gameObject : new GameObject("Lost animal");
                 if (a == null) { animal.transform.SetParent(holder.transform, false); animal.transform.position = Target; Build.Part(PrimitiveType.Capsule, animal.transform, new Vector3(0f, 0.6f, 0f), new Vector3(0.6f, 0.6f, 1f), Build.Mat(new Color(0.8f, 0.7f, 0.55f), 0.2f)); }
                 CozyFx.MakeInteractable(animal, new Vector3(0f, 0.7f, 0f), new Vector3(1.8f, 1.6f, 1.8f), () => Loc.Display("[E] " + Verb(s)), CallAnimal).available = () => !called;
+                animal.name = NpcBump.LostAnimal; animal.GetComponent<BoxCollider>().isTrigger = true;
                 Things.Add(animal);
                 break;
         }
@@ -236,6 +237,7 @@ public class StoryManager : MonoBehaviour
         var a = Actor.Spawn("Characters/character-" + (female ? "female-" : "male-") + (s.who == "" ? "c" : s.who), 1.6f, true, ActorMode.Stand, Target, holder.transform);
         GameObject go = a != null ? a.gameObject : new GameObject("Story person");
         if (a == null) { go.transform.SetParent(holder.transform, false); go.transform.position = Target; CozyFx.PrimitivePerson(go.transform, Appearance.ThobeColors[0]); }
+        if (s.place.StartsWith("home:")) { seed = HomeMissions.LookOf(s.place.Substring(5)); HomeMissions.HideResident(); }
         AppearancePanel.DressNpc(go, female, seed);
         Vector3 look = PlaceOf(s.place) - Target; look.y = 0f;
         OpenWorld.Home h; if (s.place.StartsWith("home:") && HomeMissions.Find(s.place.Substring(5), out h)) { go.transform.position = h.Step(0.8f); look = h.Step(3f) - h.Step(0.8f); }

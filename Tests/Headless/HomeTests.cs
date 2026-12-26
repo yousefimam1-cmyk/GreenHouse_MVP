@@ -25,7 +25,7 @@ static class HomeTests
     static bool Ride(bool on)
     {
         if (on == AnimalRide.Riding) return true; var ride = AnimalRide.Instance;
-        if (!on) { T.Set(ride, "mount", null); return true; }
+        if (!on) { T.Set(ride, "mount", null); T.Set(ride, "body", null); var was = GameObject.Find("test horse"); if (was != null) { AnimalBody.All.Remove(was.GetComponent<AnimalBody>()); UnityEngine.Object.Destroy(was); } ride.enabled = true; return true; }
         var h = new GameObject("test horse"); var m = typeof(AnimalRide).GetField("mount", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic); m.SetValue(ride, h.transform); var b = h.AddComponent<AnimalBody>(); b.enabled = false; ride.enabled = false;
         typeof(AnimalBody).GetProperty("Species").SetValue(b, AnimalSpecies.Get("horse")); T.Set(ride, "body", b); return AnimalRide.Riding;
     }
