@@ -2,7 +2,7 @@
 
 Greenhouse: arched galvanised steel tunnel house, 7.5 x 17.5 x 5 m, twin-wall polycarbonate, framed ends with a wide
 doorway and parked sliding doors, ridge vent, gutters, circulation fans, drip lines on the four beds, concrete walk.
-The pad wall and the exhaust fans stand outside (DesertProps.CoolingPads). No colliders: GreenhouseShell.cs adds boxes.
+The pad wall and the exhaust fans stand outside (DesertProps.CoolingPads). No colliders: GreenhouseHouse.cs adds boxes.
 ControlCabinet: 0.37 x 0.91 x 1.24 m steel cabinet with touch screen, pilot lamps, switches and conduits, front to +Z.
 Flat materials with small own textures (no bake).  Run: python3 Tools/blender/build_greenhouse.py"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -284,7 +284,7 @@ def inside(ob, path, cam_at, look, lens=22):
 
 if __name__ == "__main__":
     reset(); M = materials(); peek = os.environ.get("MZ_PEEK")
-    g = put(greenhouse(M), "Greenhouse", "Arched polycarbonate greenhouse, flat shared materials; open doorway at both ends", "The farm's two greenhouses (GreenhouseShell)", ((40, 14, 0.8), (0, 6, 0.9)), (0.12, 0.05, 0.004))
+    g = put(greenhouse(M), "Greenhouse", "Arched polycarbonate greenhouse, flat shared materials; open doorway at both ends", "The farm's two greenhouses (GreenhouseHouse)", ((40, 14, 0.8), (0, 6, 0.9)), (0.12, 0.05, 0.004))
     if peek: inside(g, os.path.join(peek, "in1.jpg"), (-0.1, -8.2, 1.65), (0, 6, 1.5)); inside(g, os.path.join(peek, "in2.jpg"), (0, 1, 1.65), (3.5, 5, 1.4))
     for o in [o for o in bpy.data.objects if "_LOD" in o.name]: bpy.data.objects.remove(o, do_unlink=True)
-    put(cabinet(M), "ControlCabinet", "Climate computer: screen, lamps, switches, conduits to the roof tie. Front +Z", "Control station of each greenhouse (GreenhouseShell)", ((-25, 12, 0.8), (0, 5, 0.8)), (0.2, 0.06, 0.006))
+    put(cabinet(M), "ControlCabinet", "Climate computer: screen, lamps, switches, conduits to the roof tie. Front +Z", "Control station of each greenhouse (GreenhouseHouse)", ((-25, 12, 0.8), (0, 5, 0.8)), (0.2, 0.06, 0.006))

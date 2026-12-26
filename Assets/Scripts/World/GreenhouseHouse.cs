@@ -5,9 +5,9 @@ using UnityEngine;
 /// walls, framed ends and roof, and the control cabinet on the station. The scene keeps only the working parts (manager,
 /// beds, station with its trigger boxes), so names, saves, co-op ids and distances are those of before.
 /// </summary>
-public static class GreenhouseShell
+public static class GreenhouseHouse
 {
-    public const string Name = "Shell";
+    public const string Name = "House";
     /// <summary>The beds' ground in the greenhouse object's own space (the scene object hangs above the ground).</summary>
     public const float GroundY = -0.605f;
     /// <summary>Half width, half length, eave height and rise of the arch, in metres (as in the Blender script).</summary>
@@ -20,7 +20,7 @@ public static class GreenhouseShell
     {
         if (g == null) return null;
         var was = Of(g); if (was != null) return was;
-        if (!MazraaModels.Has("Greenhouse/Greenhouse")) { Debug.LogWarning("[GreenhouseShell] model missing"); return null; }
+        if (!MazraaModels.Has("Greenhouse/Greenhouse")) { Debug.LogWarning("[GreenhouseHouse] model missing"); return null; }
         var root = new GameObject(Name).transform; root.SetParent(g.transform, false);
         root.localPosition = new Vector3(0f, GroundY, 0f); root.localScale = Inverse(g.transform.lossyScale);   // real metres
         var house = MazraaModels.Spawn("Greenhouse/Greenhouse", root);

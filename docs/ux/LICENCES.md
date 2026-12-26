@@ -36,7 +36,7 @@ Fix that needs no replacement: make the repo private (history keeps the files, s
 ## C. Files that had no licence or source: settled 26 Dec 2026
 | What it was | Now |
 |---|---|
-| `Assets/Models`: GreenHouse.fbx, ControlStation.fbx | **replaced** by our own models `Resources/Models/Mazraa/Greenhouse` (`Tools/blender/build_greenhouse.py`); `World/GreenhouseShell.cs` puts them round the beds, with box colliders |
+| `Assets/Models`: GreenHouse.fbx, ControlStation.fbx | **replaced** by our own models `Resources/Models/Mazraa/Greenhouse` (`Tools/blender/build_greenhouse.py`); `World/GreenhouseHouse.cs` puts them round the beds, with box colliders |
 | `Assets/Models/Crops.fbx`, 5 loose materials; `Assets/Materials` (16); `Assets/Textures` (4) | **removed**: only on the scene's old soil strips and the old house, which the game switched off or no longer has |
 | `Assets/FenceLayout` (tool, example, fence pieces) and the scene's 4 fence runs | **removed**: the game switched them off at the start and builds its own fences |
 | `Assets/Sounds` (3 mp3) | **removed**: not used since 24 Dec (own sounds in `Resources/Sounds`) |

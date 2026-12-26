@@ -897,7 +897,7 @@
  "Greenhouse/ControlCabinet": {
   "kb": 59,
   "path": "Models/Mazraa/Greenhouse/ControlCabinet",
-  "place": "Control station of each greenhouse (GreenhouseShell)",
+  "place": "Control station of each greenhouse (GreenhouseHouse)",
   "sheet": "docs/art/sheets/ControlCabinet.jpg",
   "size": [
    0.93,
@@ -915,7 +915,7 @@
  "Greenhouse/Greenhouse": {
   "kb": 258,
   "path": "Models/Mazraa/Greenhouse/Greenhouse",
-  "place": "The farm's two greenhouses (GreenhouseShell)",
+  "place": "The farm's two greenhouses (GreenhouseHouse)",
   "sheet": "docs/art/sheets/Greenhouse.jpg",
   "size": [
    7.52,

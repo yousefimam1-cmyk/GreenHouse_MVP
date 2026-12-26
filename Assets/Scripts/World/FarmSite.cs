@@ -41,7 +41,7 @@ public class FarmSite : MonoBehaviour
     {
         foreach (var g in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None))
         {
-            Bounds glass = new Bounds(g.transform.position, Vector3.zero); var shell = GreenhouseShell.Of(g); if (shell != null) foreach (var r in shell.GetComponentsInChildren<MeshRenderer>()) glass.Encapsulate(r.bounds);
+            Bounds glass = new Bounds(g.transform.position, Vector3.zero); var house = GreenhouseHouse.Of(g); if (house != null) foreach (var r in house.GetComponentsInChildren<MeshRenderer>()) glass.Encapsulate(r.bounds);
             var bed = g.GetComponentInChildren<Cropbed>(); var st = g.GetComponentInChildren<ControllStation>(); float ty = FarmPlan.TerrainY(g.transform.position);
             Debug.Log($"[FarmSite] {g.name}: root {g.transform.position}, terrain y {ty:0.00}, glass {glass.min} .. {glass.max}, bed {(bed != null ? bed.transform.position.ToString() : "none")} inside {(bed != null && glass.Contains(bed.transform.position + Vector3.up * 0.3f))} above ground {(bed != null ? bed.transform.position.y - ty : 0f):0.00}, station {(st != null ? st.transform.position.ToString() : "none")}");
         }

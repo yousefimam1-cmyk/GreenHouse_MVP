@@ -89,7 +89,7 @@ public partial class SladePlaytest
         var clock = WorldClock.Instance; clock.ApplyRemote(clock.Day, 0.25f, Weather.Sunny); yield return Game(2f);
         foreach (var g in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None))
         {
-            var t = GreenhouseShell.Of(g); Need(t != null, g.name + " has no shell"); string n = "gh_" + g.name + "_";
+            var t = GreenhouseHouse.Of(g); Need(t != null, g.name + " has no house"); string n = "gh_" + g.name + "_";
             yield return Tour(n + "outside", t.TransformPoint(new Vector3(-12f, 5f, -17f)), t.TransformPoint(new Vector3(0f, 2f, 0f)));
             yield return Tour(n + "door", t.TransformPoint(new Vector3(0.6f, 1.75f, -14f)), t.TransformPoint(new Vector3(0f, 2f, 0f)));
             yield return Tour(n + "inside", t.TransformPoint(new Vector3(-0.1f, 1.75f, -8f)), t.TransformPoint(new Vector3(0f, 1.3f, 6f)));
@@ -99,7 +99,7 @@ public partial class SladePlaytest
             yield return Tour(n + "station", at + t.right * 1.9f + t.forward * 0.5f + Vector3.up * 1f, at + Vector3.up * 0.2f);
         }
         clock.ApplyRemote(clock.Day, 0.5f, Weather.Sunny); yield return Game(2f);
-        foreach (var g in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None)) { var t = GreenhouseShell.Of(g); yield return Tour("gh_" + g.name + "_dusk", t.TransformPoint(new Vector3(11f, 3f, -15f)), t.TransformPoint(new Vector3(0f, 2f, 0f))); }
+        foreach (var g in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None)) { var t = GreenhouseHouse.Of(g); yield return Tour("gh_" + g.name + "_dusk", t.TransformPoint(new Vector3(11f, 3f, -15f)), t.TransformPoint(new Vector3(0f, 2f, 0f))); }
     }
     private IEnumerator LookLevel() { Vector3 q = Camera.main.transform.position + Vector3.ProjectOnPlane(Camera.main.transform.forward, Vector3.up).normalized * 30f; yield return Aim(() => q, 2f, 40); }
     /// <summary>What a player sees who arrives by the road, and what is there to do.</summary>
