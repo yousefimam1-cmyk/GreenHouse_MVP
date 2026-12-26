@@ -283,7 +283,7 @@ public class RandomMeets : MonoBehaviour
         if (State == Phase.None) return;
         if (Who != null) { if (riding && Who.transform != null) Show(true); if (State == Phase.Task || State == Phase.Leave) { var w = Who.GetComponent<TownWalker>(); var a = Who.GetComponent<Actor>(); if (w != null ? !w.enabled : a != null && !a.enabled) Lead(false); } PeopleTalk.Face(Who, 2.5f); var tw = Who.GetComponent<TownWalker>(); if (tw != null) tw.Hold(0.1f, null); }
         if (mark != null) Destroy(mark); Flag(null);
-        if (Goat != null) { Destroy(Goat, how == "done" ? 12f : 0.1f); if (how == "done") { var g = Goat.GetComponent<Actor>(); g.mode = ActorMode.Stand; } }
+        if (Goat != null) { var g = Goat.GetComponent<Actor>(); var call = Goat.GetComponent<CozyProp>(); if (g != null) g.mode = ActorMode.Stand; if (call != null) call.available = () => false; Destroy(Goat, how == "done" ? 12f : 0.1f); }
         Goat = null; Ended = how; EndedKind = Now.id; passedBy = how == "ignored" ? passedBy + 1 : 0; next = Gap * Random.Range(0.8f, 1.7f) * (1f + Mathf.Min(3, passedBy) * 0.7f);
         State = Phase.None; Who = null; second = null; car = null; riding = false;
     }

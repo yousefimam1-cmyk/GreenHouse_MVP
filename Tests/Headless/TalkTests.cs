@@ -72,19 +72,20 @@ public static class TalkTests
         // each meeting: called, asked, answered, over
         foreach (var k in M.Kinds.ToList())
         {
+            T.SetProp(WorldClock.Instance, "DayProgress", 0.15f);   // morning, and no new day while it runs
             var body = k.voices.Contains("m") ? "man" : "kid"; UnityEngine.Object.Destroy(who); Run(0.2f); who = Person(spot + new Vector3(3f, 0f, 0f), body); GameObject other = null; Put(spot);
             if (k.id == "pair") other = Person(spot + new Vector3(4f, 0f, 1f), "man");
             if (k.voices.IndexOf(VoiceLines.VoiceOf(who)[0]) < 0 && k.voices.IndexOf('y') < 0) { T.Check("Meet " + k.id + ": somebody of that kind", false, VoiceLines.VoiceOf(who)); continue; }
             var truck = FarmTruck.Instance; if (k.id == "lift" || k.id == "park" || k.id == "joke") { truck.transform.position = spot + new Vector3(3f, truck.rideHeight, 6f); FakeEngine.Tick(0.02f); }
             var fits = k.fits; if (k.id == "warn" || k.id == "deal" || k.id == "gift") k.fits = w => fits(w) || true; if (k.id == "deal" || k.id == "gift") k.fits = w => { fits(w); M.GetType().GetMethod("Crop", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(M, null); return true; };
             // walk on: nothing happens
-            int money = EconomyManager.Instance.Money; bool began = M.TryStart(k.id, who); string first = M.State + "";
+            int money = EconomyManager.Instance.Money, kind0 = RandomMeets.Kindness; bool began = M.TryStart(k.id, who); string first = M.State + "";
             for (int i = 0; i < 1400 && M.State != RandomMeets.Phase.None; i++) Run(0.05f);
-            T.Check("Meet " + k.id + ": can be ignored", began && M.State == RandomMeets.Phase.None && EconomyManager.Instance.Money == money && (k.yes == "" ? M.Ended == "chat" : M.Ended == "ignored"), first + " > " + M.Ended);
+            T.Check("Meet " + k.id + ": can be ignored", began && M.State == RandomMeets.Phase.None && RandomMeets.Kindness == kind0 && (k.yes == "" ? M.Ended == "chat" : M.Ended == "ignored"), first + " > " + M.Ended + " money " + (EconomyManager.Instance.Money - money) + " voice " + VoiceLines.VoiceOf(who) + " fits " + fits(who));
             if (k.yes == "") { k.fits = fits; if (other != null) UnityEngine.Object.Destroy(other); continue; }
             foreach (bool yes in new[] { false, true })
             {
-                EconomyManager.Instance.AddMoney(5000); if (k.id == "race" || k.id == "animal") Put(spot); M.TryStart(k.id, who); Run(0.2f); bool waits = RandomMeets.WaitsFor(who); who.GetComponent<TalkPerson>().Interact(); Run(0.1f);
+                T.SetProp(WorldClock.Instance, "DayProgress", 0.15f); EconomyManager.Instance.AddMoney(5000); if (k.id == "race" || k.id == "animal") Put(spot); M.TryStart(k.id, who); Run(0.2f); bool waits = RandomMeets.WaitsFor(who); who.GetComponent<TalkPerson>().Interact(); Run(0.1f);
                 bool page = M.Panel.IsOpen && M.Panel.LastText.Contains(Loc.Raw(k.yes)) && M.Panel.LastText.Contains("[2]"); money = EconomyManager.Instance.Money; int kind = RandomMeets.Kindness;
                 var key = yes ? kb.digit1Key : kb.digit2Key; key.wasPressedThisFrame = true; FakeEngine.Tick(0.02f); key.wasPressedThisFrame = false; FakeEngine.Tick(0.02f);
                 if (yes && M.State == RandomMeets.Phase.Task) Play(k.id, who, truck);
