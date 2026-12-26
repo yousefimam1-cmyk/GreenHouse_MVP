@@ -7,6 +7,9 @@ using UnityEngine.Rendering;
 /// instance list per crop and growth stage (seedling, young, grown, ripe), rebuilt only when cells of that chunk change.
 /// Meshes are the FarmCrops stage models (CropVisuals), else a tinted tuft. Chunks are frustum-culled and drawn up to a
 /// distance that follows the graphics preset; plants per cell thin out with the preset too.
+/// Three steps by distance: whole plants near the eye, a flat card for each plant, and far away a quarter of the cards, wider, so
+/// a hectare stays full to the horizon for a tenth of the triangles. A field does not change its look in one moment: every plant
+/// has its own time for the next stage and grows up to its height in between (Shown).
 /// </summary>
 public class FarmFieldRenderer : MonoBehaviour
 {
@@ -19,10 +22,11 @@ public class FarmFieldRenderer : MonoBehaviour
         public bool dirty = true;
         public readonly Dictionary<int, List<Matrix4x4>> lists = new Dictionary<int, List<Matrix4x4>>();
         public readonly Dictionary<int, Matrix4x4[]> arrays = new Dictionary<int, Matrix4x4[]>();
-        public int count;
+        public readonly Dictionary<int, Matrix4x4[]> thin = new Dictionary<int, Matrix4x4[]>();   // every 4th plant, wider: far away
+        public int count; public float grown;
     }
 
-    private class Look { public Mesh mesh, far; public Material[] mats, farMats; }
+    private class Look { public Mesh mesh, far; public Material[] mats, farMats; public float high; public int tris, farTris; }
 
     private readonly Dictionary<FarmField, Chunk[]> fields = new Dictionary<FarmField, Chunk[]>();
     private readonly Dictionary<int, Look> looks = new Dictionary<int, Look>();
@@ -32,7 +36,15 @@ public class FarmFieldRenderer : MonoBehaviour
     public int DrawnLastFrame { get; private set; }
     public int BatchesLastFrame { get; private set; }
 
-    public static float DrawDistance { get { int p = GraphicsEnhancer.Preset; return p <= 0 ? 70f : p == 1 ? 110f : p == 2 ? 160f : 240f; } }
+    /// <summary>Triangles handed to the graphics card in the last frame (without shadows).</summary>
+    public int TrianglesLastFrame { get; private set; }
+
+    public static float DrawDistance { get { int p = GraphicsEnhancer.Preset; return p <= 0 ? 160f : p == 1 ? 260f : p == 2 ? 450f : 650f; } }
+    /// <summary>Whole plants (with shadows) up to here, cards behind it.</summary>
+    public static float PlantReach { get { int p = GraphicsEnhancer.Preset; return p <= 0 ? 14f : p == 1 ? 20f : p == 2 ? 28f : 38f; } }
+    /// <summary>One card for every plant up to here, a quarter of them behind it.</summary>
+    public static float CardReach { get { int p = GraphicsEnhancer.Preset; return p <= 0 ? 45f : p == 1 ? 60f : p == 2 ? 85f : 130f; } }
+    private const float ThinWide = 1.8f;
     /// <summary>Plants per cell edge (2 = four plants per 2 m cell).</summary>
     public static int PlantsPerEdge => GraphicsEnhancer.Preset <= 0 ? 1 : 2;
 
@@ -68,6 +80,8 @@ public class FarmFieldRenderer : MonoBehaviour
     private void Rebuild(FarmField f, int c, Chunk ch)
     {
         foreach (var l in ch.lists.Values) l.Clear();
+        foreach (var l in thinLists.Values) l.Clear();
+        ch.grown = Grown(f, c);
         int before = ch.count; ch.count = 0;
         int cx0 = (c % f.chunksX) * FarmField.ChunkCells, cz0 = (c / f.chunksX) * FarmField.ChunkCells;
         int n = f.cellSize > 1.5f ? PlantsPerEdge : 1;   // small cells: one plant, on some of them
@@ -86,10 +100,6 @@ public class FarmFieldRenderer : MonoBehaviour
                 if (small && (thin ? (cx & 1) + (cz & 1) != 0 : ((cx + cz) & 1) != 0)) continue;
                 if (f.ground[i] != (byte)Ground.Sown || f.crop[i] == 0 || f.Has(i, CellFlags.Withered)) continue;
                 float g = Mathf.Min(1f, f.Get(FieldLayer.Growth, i));
-                int stage = CropVisuals.StageIndex(g);
-                int key = f.crop[i] * 8 + stage;
-                List<Matrix4x4> list;
-                if (!ch.lists.TryGetValue(key, out list)) ch.lists[key] = list = new List<Matrix4x4>();
                 Vector3 lc = f.LocalCellCenter(i);
                 bool pair = !small && f.cellSize < 1.5f && !thin;   // 1 m cells: two plants on a diagonal, as dense as the small fields
                 int na = pair ? 2 : n; if (pair) step = f.cellSize * 0.5f;
@@ -100,20 +110,16 @@ public class FarmFieldRenderer : MonoBehaviour
                         float jx = (f.Hash01(i * 4 + a * 2 + b, 3) - 0.5f) * step * (pair ? 0.22f : 0.4f), jz = (f.Hash01(i * 4 + a * 2 + b, 9) - 0.5f) * step * (pair ? 0.22f : 0.4f);
                         Vector3 lp = lc + new Vector3((a + 0.5f) * step - f.cellSize * 0.5f + jx, 0.05f, (b + 0.5f) * step - f.cellSize * 0.5f + jz);
                         float yaw = f.Hash01(i * 4 + a * 2 + b, 17) * 360f;
-                        float s = (pair ? 1f : 0.85f) + 0.3f * f.Hash01(i, 23 + a + b);
-                        list.Add(Matrix4x4.TRS(f.center + rot * lp, rot * Quaternion.Euler(0f, yaw, 0f), Vector3.one * s * StageScale(key)));
+                        float s = (pair ? 1f : 0.85f) + 0.3f * f.Hash01(i, 23 + a + b), part;
+                        int stage = Shown(g, f.Hash01(i * 4 + a * 2 + b, 71), out part), key = f.crop[i] * 8 + stage;
+                        s *= StageScale(key) * Mathf.Lerp(Start(key), 1f, part);
+                        Vector3 at = f.center + rot * lp; var turn = rot * Quaternion.Euler(0f, yaw, 0f);
+                        ListOf(ch.lists, key).Add(Matrix4x4.TRS(at, turn, Vector3.one * s));
+                        if (pair ? a == 0 && ((cx + cz) & 1) == 0 : na > 1 ? a == 0 && b == 0 : (cx & 1) + (cz & 1) == 0) ListOf(thinLists, key).Add(Matrix4x4.TRS(at, turn, new Vector3(s * ThinWide, s, s * ThinWide)));
                         ch.count++;
                     }
             }
-        // reuse each key's instance array when its size did not change (growth ticks rebuild chunks all day: no garbage)
-        foreach (var kv in ch.lists)
-        {
-            int cnt = kv.Value.Count;
-            Matrix4x4[] arr;
-            if (cnt == 0) { if (ch.arrays.ContainsKey(kv.Key)) ch.arrays.Remove(kv.Key); continue; }
-            if (ch.arrays.TryGetValue(kv.Key, out arr) && arr != null && arr.Length == cnt) kv.Value.CopyTo(arr);
-            else ch.arrays[kv.Key] = kv.Value.ToArray();
-        }
+        Pack(ch.lists, ch.arrays); Pack(thinLists, ch.thin);
         if (minX <= maxX)
         {
             var min = new Vector3(minX, minY, minZ); var max = new Vector3(maxX, maxY, maxZ);
@@ -121,6 +127,65 @@ public class FarmFieldRenderer : MonoBehaviour
         }
         InstanceCount += ch.count - before;
         ch.dirty = false;
+    }
+
+    private static readonly Dictionary<int, List<Matrix4x4>> thinLists = new Dictionary<int, List<Matrix4x4>>();
+    private static List<Matrix4x4> ListOf(Dictionary<int, List<Matrix4x4>> d, int key) { List<Matrix4x4> l; if (!d.TryGetValue(key, out l)) d[key] = l = new List<Matrix4x4>(); return l; }
+
+    // reuse each key's instance array when its size did not change (growth ticks rebuild chunks all day: no garbage)
+    private static void Pack(Dictionary<int, List<Matrix4x4>> lists, Dictionary<int, Matrix4x4[]> arrays)
+    {
+        foreach (var kv in lists)
+        {
+            int cnt = kv.Value.Count;
+            Matrix4x4[] arr;
+            if (cnt == 0) { if (arrays.ContainsKey(kv.Key)) arrays.Remove(kv.Key); continue; }
+            if (arrays.TryGetValue(kv.Key, out arr) && arr != null && arr.Length == cnt) kv.Value.CopyTo(arr);
+            else arrays[kv.Key] = kv.Value.ToArray();
+        }
+    }
+
+    // ---- growth without a jump
+    /// <summary>The stage one plant shows (0..3) and how far it is through it (0..1). own = the plant's number 0..1: some are a little
+    /// early, some late; from 88 % on more and more turn ripe, at 100 % all are.</summary>
+    public static int Shown(float growth, float own, out float part)
+    {
+        part = 1f;
+        if (growth >= 0.999f || own < (growth - 0.88f) / 0.12f) return 3;
+        float g = Mathf.Clamp(growth + (own - 0.5f) * 0.16f * Mathf.Clamp01(growth * 6f), 0f, 0.998f); int stage = CropVisuals.StageIndex(g);
+        part = Mathf.Clamp01(g * 3f - stage);
+        return stage;
+    }
+
+    /// <summary>Size a plant starts a stage with: as high as the stage before it was at its end.</summary>
+    private float Start(int key)
+    {
+        int stage = key % 8; if (stage == 0) return 0.4f; if (stage == 3) return 1f;
+        var now = GetLook(key); var was = GetLook(key - 1); if (now == null || was == null || now.high <= 0.01f) return 0.7f;
+        return Mathf.Clamp(was.high / now.high, 0.45f, 1f);
+    }
+
+    private static float Grown(FarmField f, int c)
+    {
+        float sum = 0f; int cx0 = (c % f.chunksX) * FarmField.ChunkCells, cz0 = (c / f.chunksX) * FarmField.ChunkCells, x1 = Mathf.Min(f.cols, cx0 + FarmField.ChunkCells), z1 = Mathf.Min(f.rows, cz0 + FarmField.ChunkCells);
+        for (int cz = cz0; cz < z1; cz += 3) for (int cx = cx0; cx < x1; cx += 3) { int i = cz * f.cols + cx; if (f.ground[i] == (byte)Ground.Sown && f.crop[i] != 0) sum += Mathf.Min(1f, f.Get(FieldLayer.Growth, i)); }
+        return sum;
+    }
+
+    private int lookAt; private float lookIn;
+    /// <summary>One chunk after another, ten a second: has it grown by 2 % since it was laid out?</summary>
+    private void Grow(FarmFields ff)
+    {
+        if ((lookIn -= Time.deltaTime) > 0f || ff.Fields.Count == 0) return;
+        lookIn = 0.1f; int all = 0; foreach (var f in ff.Fields) all += Chunks(f).Length;
+        if (all == 0) return;
+        int k = lookAt = (lookAt + 1) % all;
+        foreach (var f in ff.Fields)
+        {
+            var arr = Chunks(f); if (k >= arr.Length) { k -= arr.Length; continue; }
+            if (arr[k].count > 0 && !arr[k].dirty && Mathf.Abs(Grown(f, k) - arr[k].grown) > 0.02f * 36f) arr[k].dirty = true;
+            return;
+        }
     }
 
     // ---- stubble: short cut stems in the rows, near the eye only
@@ -200,15 +265,20 @@ public class FarmFieldRenderer : MonoBehaviour
             m.enableInstancing = true;
             l.mats = new[] { m };
         }
+        l.high = l.mesh != null ? l.mesh.bounds.max.y : 0f; l.tris = Triangles(l.mesh); l.farTris = Triangles(l.far);
         looks[key] = l;
         return l;
     }
+    private static int Triangles(Mesh m) { int n = 0; if (m != null) for (int s = 0; s < Mathf.Max(1, m.subMeshCount); s++) n += (int)m.GetIndexCount(s) / 3; return n; }
+
+    private const int RebuildsPerFrame = 12;   // a stage change on a hectare used to lay out all its chunks in one frame
 
     private void Update()
     {
-        DrawnLastFrame = 0; BatchesLastFrame = 0;
+        DrawnLastFrame = 0; BatchesLastFrame = 0; TrianglesLastFrame = 0;
         var ff = FarmFields.Instance;
         if (ff == null) return;
+        Grow(ff); int rebuilds = RebuildsPerFrame;
         var cam = FoliageGrass.ViewCamera();
         bool cull = cam != null;
         if (cull) GeometryUtility.CalculateFrustumPlanes(cam, planes);
@@ -220,17 +290,17 @@ public class FarmFieldRenderer : MonoBehaviour
             for (int c = 0; c < arr.Length; c++)
             {
                 var ch = arr[c];
-                if (ch.dirty) Rebuild(f, c, ch);
+                if (ch.dirty && rebuilds > 0) { rebuilds--; Rebuild(f, c, ch); }
                 if (ch.count == 0) continue;
                 if (cull && (Mathf.Sqrt(ch.bounds.SqrDistance(eye)) > far || !GeometryUtility.TestPlanesAABB(planes, ch.bounds))) continue;
-                float dist = cull ? Mathf.Sqrt(ch.bounds.SqrDistance(eye)) : 0f; Draw(ch, dist > 38f, dist <= StubbleReach);
+                float dist = cull ? Mathf.Sqrt(ch.bounds.SqrDistance(eye)) : 0f; Draw(ch, dist > PlantReach, dist > CardReach, dist <= StubbleReach);
             }
         }
     }
 
-    private void Draw(Chunk ch, bool far, bool stubble)
+    private void Draw(Chunk ch, bool far, bool thin, bool stubble)
     {
-        foreach (var kv in ch.arrays)
+        foreach (var kv in thin ? ch.thin : ch.arrays)
         {
             if (kv.Key == StubbleKey && !stubble) continue;
             var look = GetLook(kv.Key);
@@ -247,7 +317,7 @@ public class FarmFieldRenderer : MonoBehaviour
                     BatchesLastFrame++;
                 }
             }
-            DrawnLastFrame += arr.Length;
+            DrawnLastFrame += arr.Length; TrianglesLastFrame += arr.Length * (cards ? look.farTris : look.tris);
         }
     }
 }

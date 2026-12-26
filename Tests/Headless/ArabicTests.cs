@@ -16,7 +16,7 @@ static class ArabicTests
         "Esc", "Enter", "Space", "Tab", "Shift", "Ctrl", "Alt", "Delete", "Backspace", "Page", "Up", "Down", "PgUp", "PgDn", "PageUp", "PageDown", "Plus", "Minus", "Slash", "Comma", "Period", "Home", "End",
         "LB", "RB", "LT", "RT", "L3", "R3", "D-pad", "Dpad", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12",
         "EC", "pH", "NPK", "mm", "GPS", "CVT", "FPS", "IP", "LAN", "UDP", "VSync", "Netcode", "Documentation", "txt", "x", "dS", "ha", "kg", "km", "m",
-        "Kenney", "nl", "CC0", "Quaternius", "CDmir", "opengameart", "org", "SIL", "Unity", "English", "HDRP", "Omar", "Latif", "v0", "v1",
+        "Kenney", "nl", "CC0", "Quaternius", "CDmir", "opengameart", "org", "SIL", "Unity", "English", "HDRP", "v0", "v1",
         "AA", "SMAA", "TAA", "FXAA", "MSAA", "LOD", "HDR", "DLSS", "FSR",
     };
 

@@ -14,9 +14,10 @@ public class FieldCourse
     public float half;                                          // half length of a line
     public FarmField field;
 
-    public static FieldCourse Build(FarmField f, float width, System.Func<int, bool> needs)
+    /// <summary>cross = along the short side: round something that stands in the field the long rows cannot reach everything.</summary>
+    public static FieldCourse Build(FarmField f, float width, System.Func<int, bool> needs, bool cross = false)
     {
-        var c = new FieldCourse { field = f, turned = f.width > f.depth * 1.05f };
+        var c = new FieldCourse { field = f, turned = f.width > f.depth * 1.05f != cross };
         float across = c.turned ? f.depth : f.width;
         c.half = (c.turned ? f.width : f.depth) * 0.5f;
         float eff = Mathf.Max(0.8f, width - 0.3f);
@@ -206,7 +207,7 @@ public class FieldDriver : MonoBehaviour
     private bool Plan()
     {
         var product = Product;
-        course = FieldCourse.Build(Field, FarmTools.Width(FarmTools.ImplementOf(Tool)), i => FieldWork.Needs(Field, i, Tool, product));
+        course = FieldCourse.Build(Field, FarmTools.Width(FarmTools.ImplementOf(Tool)), i => FieldWork.Needs(Field, i, Tool, product), sweeps == 2 && skipped > 0);
         line = 0; tries = 0; detours = 0; sweepStart = 0;
         if (course.offsets.Count == 0) return false;
         if (tractor != null)

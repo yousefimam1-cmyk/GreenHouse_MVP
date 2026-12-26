@@ -38,6 +38,8 @@ public class WorkContext
     public bool pestCured;
     /// <summary>Direction of the stroke before this one (world, zero = none): in a bend the outer wedge between both strips is worked too.</summary>
     public Vector3 prevDir;
+    /// <summary>Harvest by machine: a thin strip left standing beside the pass (next to cut ground or the field's edge) goes with it.</summary>
+    public bool tidy;
     /// <summary>Swath / straw cells left on scanField (counted once per stroke, not once per cell).</summary>
     internal int swathCells = -1, sownCells = -1; internal FarmField scanField;
     internal int strawCells = -1; internal FarmField strawField;
@@ -46,7 +48,7 @@ public class WorkContext
     public void Clear()
     {
         cells = 0; empty = false; blocked = null; harvested.Clear(); sown.Clear(); baledKg = feed = 0f; firstCropPlanted = null; pestCured = false;
-        prevDir = Vector3.zero; swathCells = sownCells = strawCells = -1; scanField = strawField = null; capacityKg = float.MaxValue; maxCells = int.MaxValue; waterMm = 8f;
+        prevDir = Vector3.zero; tidy = false; swathCells = sownCells = strawCells = -1; scanField = strawField = null; capacityKg = float.MaxValue; maxCells = int.MaxValue; waterMm = 8f;
     }
 
     public float HarvestedKg { get { float t = 0f; foreach (var v in harvested.Values) t += v; return t; } }
@@ -178,6 +180,7 @@ public static class FieldWork
         scratch.Clear();
         CellsInStrip(f, a, b, width, scratch);
         if (ctx.prevDir.sqrMagnitude > 1e-4f) CellsInWedge(f, a, ctx.prevDir, b - a, width, scratch);
+        if (ctx.tidy) Slivers(f, a, b, width, scratch);
         int changed = 0;
         for (int n = 0; n < scratch.Count; n++)
         {
@@ -186,7 +189,60 @@ public static class FieldWork
             if (ApplyCell(f, i, ctx)) { changed++; ctx.cells++; f.Touch(i); }
             else if (ctx.empty) break;   // no seed, no product, tank full: the rest of the stroke would fail too. One odd cell (not ploughed, wet) never stops it
         }
+        if (ctx.tidy && changed > 0 && !ctx.empty) changed += Loners(f, ctx);
         return changed;
+    }
+
+    /// <summary>Ripe cells just beside the strip with no crop behind them: the hair of a row between two passes, or along the edge.
+    /// In a standing crop there is always more behind them, so a pass never takes more than its width there.</summary>
+    private static void Slivers(FarmField f, Vector3 a, Vector3 b, float width, List<int> into)
+    {
+        float reach = Mathf.Max(0.65f, f.cellSize * 0.6f), half = width * 0.5f;
+        Vector3 la = f.ToLocal(a), dir = f.ToLocal(b) - la; la.y = dir.y = 0f;
+        if (dir.sqrMagnitude < 1e-6f) return;
+        dir.Normalize(); var side = new Vector3(dir.z, 0f, -dir.x);
+        beside.Clear(); CellsInStrip(f, a, b, width + reach * 2f, beside);
+        for (int n = 0; n < beside.Count; n++)
+        {
+            int i = beside[n]; Vector3 p = f.LocalCellCenter(i); float across = Vector3.Dot(p - la, side);
+            if (Mathf.Abs(across) <= half || !FarmSim.Ripe(f, i)) continue;
+            float s = across < 0f ? -1f : 1f; bool more = true;
+            for (float d = f.cellSize; more && Mathf.Abs(across) + d <= half + reach + f.cellSize; d += f.cellSize) more = RipeAt(f, p + side * (s * d));
+            if (!more) into.Add(i);
+        }
+    }
+    private static readonly List<int> beside = new List<int>();
+
+    /// <summary>One or two plants left all by themselves beside what was just cut (the outside of a bend, a corner) go too.</summary>
+    private static int Loners(FarmField f, WorkContext ctx)
+    {
+        int more = 0;
+        for (int n = 0, count = scratch.Count; n < count && ctx.cells < ctx.maxCells && !ctx.empty; n++)
+        {
+            int cx = scratch[n] % f.cols, cz = scratch[n] / f.cols;
+            for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++)
+            {
+                int only, other; if (dx == 0 && dz == 0 || !Ripe(f, cx + dx, cz + dz)) continue;
+                int near = RipeAround(f, cx + dx, cz + dz, out only); if (near > 1 || near == 1 && RipeAround(f, only % f.cols, only / f.cols, out other) > 1) continue;
+                int i = (cz + dz) * f.cols + cx + dx; if (ApplyCell(f, i, ctx)) { more++; ctx.cells++; f.Touch(i); }
+                if (near == 1 && !ctx.empty && ApplyCell(f, only, ctx)) { more++; ctx.cells++; f.Touch(only); }
+            }
+        }
+        return more;
+    }
+    private static bool Ripe(FarmField f, int cx, int cz) => cx >= 0 && cz >= 0 && cx < f.cols && cz < f.rows && FarmSim.Ripe(f, cz * f.cols + cx);
+    private static int RipeAround(FarmField f, int cx, int cz, out int one)
+    {
+        int n = 0; one = -1;
+        if (Ripe(f, cx + 1, cz)) { n++; one = cz * f.cols + cx + 1; } if (Ripe(f, cx - 1, cz)) { n++; one = cz * f.cols + cx - 1; }
+        if (Ripe(f, cx, cz + 1)) { n++; one = (cz + 1) * f.cols + cx; } if (Ripe(f, cx, cz - 1)) { n++; one = (cz - 1) * f.cols + cx; }
+        return n;
+    }
+
+    private static bool RipeAt(FarmField f, Vector3 l)
+    {
+        int cx = Mathf.FloorToInt((l.x + f.width * 0.5f) / f.cellSize), cz = Mathf.FloorToInt((l.z + f.depth * 0.5f) / f.cellSize);
+        return Ripe(f, cx, cz);
     }
 
     private static bool Sowable(FarmField f, int i, WorkContext ctx)

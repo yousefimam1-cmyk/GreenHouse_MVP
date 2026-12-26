@@ -64,8 +64,8 @@ public class WorldTraffic : MonoBehaviour
         var train = WorldTrain.Instance;   // a closed level crossing: something standing on the road at the rails
         if (train != null && train.Running) foreach (var c in Crossings(w)) if (train.Closed(c.z)) Sim.Obstacles.Add((c, 2.6f));
         float dt = Mathf.Min(Time.deltaTime, 0.1f);
-        Sim.Step(dt);
-        Show(w, dt);
+        Sim.Step(dt, at);
+        Show(w);
         watch.Stop();
         float ms = (float)watch.Elapsed.TotalMilliseconds; WorstMs = Mathf.Max(WorstMs, ms); AverageMs = Mathf.Lerp(AverageMs, ms, 0.02f);
     }
@@ -82,10 +82,11 @@ public class WorldTraffic : MonoBehaviour
         return crossings;
     }
 
-    private void Show(OpenWorld w, float dt)
+    private void Show(OpenWorld w)
     {
         foreach (var c in Sim.Cars)
         {
+            float dt = c.moved; if (dt <= 0f && shown.ContainsKey(c.id)) continue;   // far away: not its turn
             if (!shown.TryGetValue(c.id, out var l))
             {
                 l = Make(w.BuiltRegion, c.model);
@@ -101,6 +102,7 @@ public class WorldTraffic : MonoBehaviour
             l.drive?.Invoke(c.speed, steer, c.braking, c.indicator, dt);
             if (c.honk) l.honk?.Invoke();
         }
+        if (shown.Count == Sim.Cars.Count && tick < 0.249f) return;   // cars come and go only when the traffic is counted
         gone.Clear();
         foreach (var kv in shown) { bool alive = false; foreach (var c in Sim.Cars) if (c.id == kv.Key) { alive = true; break; } if (!alive) gone.Add(kv.Key); }
         foreach (int id in gone) { if (shown[id].root != null) Destroy(shown[id].root.gameObject); shown.Remove(id); }

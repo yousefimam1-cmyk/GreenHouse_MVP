@@ -32,6 +32,14 @@ public partial class SladePlaytest
     {
         yield return CloseAll(); var ow = OpenWorld.Instance; var ff = FarmFields.Instance; var p = ow.Layout.Parcels.Find(q => q.id == "land_north"); EconomyManager.Instance.AddMoney(50000000); Expect(WorldLand.Instance.Buy(p), "the hectare cannot be bought"); var f = WorldLand.Instance.FieldOf(p); Need(f != null, "no field on the bought land");
         yield return Teleport(ow.OnGround(f.center - f.Rotation * Vector3.forward * (f.depth * 0.5f + 8f)), 0.5f, "the hectare"); byte wheat = FcData.CropIndex("wheat");
+        // the whole hectare under wheat: just before and after a stage, turning ripe, ripe from the ground and from the air
+        Vector3 near0 = f.center - f.Rotation * Vector3.forward * (f.depth * 0.5f), fw0 = f.Rotation * Vector3.forward;
+        foreach (float g in new[] { 0.3f, 0.36f, 0.62f, 0.7f, 0.94f, 1f })
+        {
+            for (int i = 0; i < f.Cells; i++) { f.crop[i] = wheat; f.ground[i] = (byte)Ground.Sown; f.Set(FieldLayer.Growth, i, g); f.Set(FieldLayer.Moisture, i, 0.25f); f.Set(FieldLayer.Weeds, i, 0.03f); f.stones[i] = 0; f.Touch(i); }
+            yield return Game(2f); yield return Tour("grow_" + Mathf.RoundToInt(g * 100f), near0 - fw0 * 4f + Vector3.up * 2.2f, near0 + fw0 * 16f);
+        }
+        foreach (float up in new[] { 25f, 70f, 160f }) { yield return Tour("hectare_ripe_air_" + up, near0 - fw0 * up * 1.2f + Vector3.up * up, f.center); Note("ripe hectare from " + up + " m up: " + FarmFieldRenderer.Instance.DrawnLastFrame + " plants, " + FarmFieldRenderer.Instance.TrianglesLastFrame + " triangles of " + FarmFieldRenderer.Instance.InstanceCount + " plants"); }
         for (int i = 0; i < f.Cells; i++)
         {   // six strips across: stubble, ploughed, cultivated, sown, young, ripe (the ripe one is the widest)
             float u = (i % f.cols) / (float)f.cols; int s = u < 0.13f ? 0 : u < 0.26f ? 1 : u < 0.39f ? 2 : u < 0.52f ? 3 : u < 0.62f ? 4 : 5; f.crop[i] = (byte)(s >= 3 ? wheat : 0); f.Set(FieldLayer.Growth, i, s == 5 ? 1f : s == 4 ? 0.45f : 0f); f.Set(FieldLayer.Moisture, i, 0.25f); f.Set(FieldLayer.Weeds, i, 0.03f); f.stones[i] = 0;

@@ -92,7 +92,7 @@ public static class AudioTests
         var missing = MusicBrain.Pieces.Concat(new[] { "sting_goal", "sting_harvest", "sting_day" }).Where(n => Resources.Load<AudioClip>("Music/" + n) == null).ToList();
         var lens = MusicBrain.Pieces.Select(n => Resources.Load<AudioClip>("Music/" + n)).Where(c => c != null).Select(c => c.length).ToList();
         T.Check("Score: all 12 pieces and 3 stingers ship, 90-180 s each", missing.Count == 0 && lens.All(l => l >= 90f && l <= 180f), string.Join(",", missing) + " " + string.Join(",", lens));
-        var names = new List<string> { "wind", "palms", "crickets", "frogs", "water", "rain", "murmur", "bird_bulbul", "bird_sparrow", "bird_lark", "bird_dove", "dig", "pour", "brush", "cut", "thump", "coins", "harvest", "interact", "ui_move", "ui_click", "ui_back", "ui_open", "ui_error" };
+        var names = new List<string> { "wind", "palms", "crickets", "frogs", "water", "rain_loop", "murmur", "bird_bulbul", "bird_sparrow", "bird_lark", "bird_dove", "dig", "pour", "brush", "cut", "thump", "coins", "harvest", "interact", "ui_move", "ui_click", "ui_back", "ui_open", "ui_error" };
         foreach (var a in new[] { "cow", "sheep", "goat", "camel", "chicken", "donkey", "dog", "rooster" }) names.Add(AmbientAudio.CallFor(a));
         foreach (var g in new[] { "sand", "soil", "straw", "gravel", "stone", "grass" }) for (int i = 0; i < 4; i++) names.Add("step_" + g + i);
         var gone = names.Where(n => Resources.Load<AudioClip>("Sounds/" + n) == null).ToList();
@@ -108,6 +108,9 @@ public static class AudioTests
         if (GameMenu.Instance != null) GameMenu.Instance.Close();
         var md = MusicDirector.Instance; var clock = WorldClock.Instance;
         T.Check("Music director runs, one of it", md != null && UnityEngine.Object.FindObjectsByType<MusicDirector>(FindObjectsSortMode.None).Length == 1);
+        // the rain you hear is not the piece "rain": when it had just rained, its loop was counted as a second piece of music
+        T.SetProp(clock, "Weather", Weather.Rain); FakeEngine.Run(2f, 0.1f);
+        T.Check("The sound of rain and the piece for rain are two clips with two names", AmbientAudio.Instance != null && UnityEngine.Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None).Where(s => s.isPlaying && s.clip != null && s.transform.name != "Score").All(s => !MusicBrain.Pieces.Contains(s.clip.name)));
         T.SetProp(clock, "Weather", Weather.Sunny); T.SetProp(clock, "DayProgress", 0.2f);
         for (int i = 0; i < 1200 && md.Brain.Piece != "najd_day"; i++) md.Tick(0.1f);
         T.Check("In game: the day piece starts by itself and sounds", md.Brain.Piece == "najd_day" && md.Sounding, md.Brain.Piece + " " + md.Brain.Now + " gap " + md.Brain.Gap);
