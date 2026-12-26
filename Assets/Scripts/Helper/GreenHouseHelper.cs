@@ -14,11 +14,7 @@ public static class GreenHouseHelper
     {
         get
         {
-            if (configurationData == null)
-            {
-                Debug.LogWarning("[GreenHouseHelper] No ConfigurationData assigned - using defaults.");
-                configurationData = ScriptableObject.CreateInstance<ConfigurationData>();
-            }
+            if (configurationData == null) configurationData = ScriptableObject.CreateInstance<ConfigurationData>();   // the numbers live in ConfigurationData.cs
             return configurationData;
         }
     }
