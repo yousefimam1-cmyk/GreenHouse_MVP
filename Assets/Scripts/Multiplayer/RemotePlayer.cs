@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
@@ -103,16 +104,21 @@ public class RemotePlayer : MonoBehaviour
     }
 
     // ---- in the saddle: this player brings the animal along; the same one standing on our farm is put away meanwhile
-    private string ride = ""; private AnimalBody mount, hiddenMount; private RideRig rig; private string mounted = "";
+    private string ride = ""; private AnimalBody mount, hiddenMount; private readonly List<Collider> hiddenColliders = new List<Collider>(); private RideRig rig; private string mounted = "";
     private void Mounted(string code)
     {
         if (code == mounted) return; mounted = code;
-        if (mount != null) { if (rig != null) rig.Let(); Destroy(mount.gameObject); mount = null; rig = null; } if (hiddenMount != null) { hiddenMount.Hidden = false; hiddenMount = null; }
+        Vector3 left = mount != null ? mount.transform.position : transform.position; float leftYaw = mount != null ? mount.transform.eulerAngles.y : 0f; bool got = mount != null; if (mount != null) { if (rig != null) rig.Let(); Destroy(mount.gameObject); mount = null; rig = null; }
+        if (hiddenMount != null)
+        {   // it stands where the friend left it, not where he found it
+            hiddenMount.Hidden = false; foreach (var c in hiddenColliders) if (c != null) c.enabled = true; hiddenColliders.Clear(); var own = hiddenMount.GetComponent<Actor>();
+            if (own != null && got) { hiddenMount.transform.SetPositionAndRotation(left, Quaternion.Euler(0f, leftYaw, 0f)); own.home = left; } hiddenMount = null;
+        }
         string id = AnimalRide.Species(code); if (id == null || actor == null || actor.Person == null) return;
         var go = new GameObject("Remote Mount " + id); go.transform.SetParent(transform.parent, false); go.transform.SetPositionAndRotation(transform.position, transform.rotation); AnimalBody near = null; float best = 6f;
         foreach (var b in AnimalBody.All) { if (b == null || b.Species.id != id || AnimalRide.IsMount(b.transform)) continue; float d = (b.transform.position - target).magnitude; if (d < best) { best = d; near = b; } }
         mount = AnimalBody.TryAttach(go, id, (int)(Id % 997), near != null ? near.Coat : null); if (mount == null) { Destroy(go); return; }
-        if (near != null) { hiddenMount = near; near.Hidden = true; } rig = RideRig.On(mount); if (rig != null) rig.Seat(actor.Person, false);
+        if (near != null) { hiddenMount = near; near.Hidden = true; foreach (var c in near.GetComponentsInChildren<Collider>()) if (c.enabled) { c.enabled = false; hiddenColliders.Add(c); } } rig = RideRig.On(mount); if (rig != null) rig.Seat(actor.Person, false);
     }
     private void OnDestroy() => Mounted("");
 
