@@ -113,7 +113,7 @@ public class HomeMissions : MonoBehaviour
     public int Window => Mathf.Min(MaxOffers, 2 + (CozyFx.Today + 1) / 2 + TotalRep / 6);
 
     /// <summary>The mission a family offers now: -1 its own, 0.. a request; -2 nothing.</summary>
-    public int OfferOf(string id) { Refresh(); int r; return offers.TryGetValue(id, out r) ? r : -2; }
+    public int OfferOf(string id) { Refresh(); int r; return id != null && offers.TryGetValue(id, out r) ? r : -2; }
     public readonly Dictionary<string, int> offers = new Dictionary<string, int>();
     private int offersDay = -1; private string look;
 

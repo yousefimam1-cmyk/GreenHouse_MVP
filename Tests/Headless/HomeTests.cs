@@ -157,7 +157,7 @@ static class HomeTests
     static void SaveAndList()
     {
         Farm("najd"); T.SetProp(Clock, "Day", 9); T.Set(H, "look", null); H.OfferOf("x"); var ids = H.offers.Keys.Take(4).ToList(); foreach (var id in ids) H.Take(id); Ride(false);
-        T.Check("Four promises at once, all on the list", H.Open.Count == 4); H.OpenList(); string list = H.Panel.LastText; T.Check("List page: names, places and what to do", ids.All(id => list.Contains(HomeMissions.NameOf(id))) && list.Contains("km") && !list.Contains("{"), list); H.Press(2); T.Check("List page: another one is followed", S.HomeMission == H.Open[1].mission); H.Panel.Close(); FakeEngine.Run(0.6f, 0.3f);
+        T.Check("Four promises at once, all on the list", H.Open.Count == 4); T.Set(H, "at", null); H.OpenList(); string list = H.Panel.LastText; T.Check("List page: names, places and what to do", ids.All(id => list.Contains(HomeMissions.NameOf(id))) && list.Contains("km") && !list.Contains("{"), list); H.Press(2); T.Check("List page: another one is followed", S.HomeMission == H.Open[1].mission); H.Panel.Close(); FakeEngine.Run(0.6f, 0.3f);
         // one step further, then save and load
         var e = H.Open.First(x => x.mission.steps.Length > 1 && x.mission.steps[0].kind != "job"); H.Track(e.id); string why = Step(e); while (S.Talking) S.NextPage(); int step = e.step;
         SaveData.Flush(true); SaveData.Reload(); typeof(HomeMissions).GetMethod("Load", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(H, null);
