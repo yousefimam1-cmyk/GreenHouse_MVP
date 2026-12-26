@@ -2,8 +2,15 @@
 # robot play it on software Vulkan. Proves the conversion compiles and shows the picture; it says nothing about phone speed.
 # The APK itself is built by android.yml.
 name: URP check
+# By hand: gh workflow run urp-check.yml --ref <branch> -f scenario=grounddiag,smoke -f tier=1 -f language=ar -f resolution=2400x1080 -f args="-mazraa-touch -mazraa-dpi 420"
 on:
   workflow_dispatch:
+    inputs:
+      scenario: { description: 'Scenarios, comma separated (empty = smoke on every tier)', default: '' }
+      tier: { description: '0 Low, 1 Mid, 2 High', default: '1' }
+      language: { description: 'en or ar', default: 'en' }
+      resolution: { description: 'Picture size', default: '1280x720' }
+      args: { description: 'Extra player arguments', default: '' }
   push:
     branches: ['feat/mobile-graphics']
 permissions:
@@ -15,8 +22,17 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 170
+    outputs: { matrix: '${{ steps.plan.outputs.matrix }}' }
     steps:
       - uses: actions/checkout@v4
+      - id: plan
+        env: { SCENARIO: '${{ inputs.scenario }}', TIER: '${{ inputs.tier }}' }
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'EOF'
+          import json, os, re
+          names = [n for n in os.environ['SCENARIO'].replace(' ', '').split(',') if re.fullmatch('[a-z0-9_-]{1,30}', n)]; tier = int(os.environ['TIER'] or 1)
+          print('matrix=' + json.dumps({'include': [{'scenario': n, 'tier': tier} for n in names] or [{'scenario': 'smoke', 'tier': t} for t in (1, 0, 2)]}))
+          EOF
       - name: C# check without Unity (seconds; lists HDRP members the phone shim lacks)
         run: |
           sudo apt-get update -q; sudo apt-get install -y -q mono-mcs > /dev/null
@@ -57,11 +73,7 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      matrix:
-        include:   # tier 0 Low, 1 Mid, 2 High
-          - { scenario: smoke, tier: 1 }
-          - { scenario: smoke, tier: 0 }
-          - { scenario: smoke, tier: 2 }
+      matrix: ${{ fromJSON(needs.build.outputs.matrix) }}   # tier 0 Low, 1 Mid, 2 High
     steps:
       - uses: actions/checkout@v4
         with:
@@ -83,7 +95,10 @@ jobs:
           MZ_TIER: ${{ matrix.tier }}
           SCENARIO: ${{ matrix.scenario }}
           PLAY_TIMEOUT: 60m
-        run: bash Tests/playtest/play.sh "$SCENARIO" en 1280x720
+          EXTRA: ${{ inputs.args }}
+          PLAY_LANG: ${{ inputs.language || 'en' }}
+          PLAY_SIZE: ${{ inputs.resolution || '1280x720' }}
+        run: bash Tests/playtest/play.sh "$SCENARIO" "$PLAY_LANG" "$PLAY_SIZE"
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'urp-${{ matrix.scenario }}-tier${{ matrix.tier }}', path: out, retention-days: 14 }

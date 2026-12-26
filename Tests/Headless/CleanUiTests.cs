@@ -174,10 +174,35 @@ static class CleanUiTests
             foreach (var l in new[] { "phone-eg", "phone-en" })
             {
                 lang = l; Loc.SetLanguage(l == "phone-en" ? Language.English : Language.Arabic); FakeEngine.Run(1.5f, 0.05f);
-                Hud(); Pages(); Shop(); Menus();
+                Hud(); Pages(); Shop(); Menus(); Wizard(l);
             }
+            // upright
+            Screen.width = 1080; Screen.height = 2400; Screen.FakeSafe = new Rect(0f, 48f, 1080f, 2256f);
+            foreach (var l in new[] { "upright-eg", "upright-en" }) { lang = l; Loc.SetLanguage(l == "upright-en" ? Language.English : Language.Arabic); FakeEngine.Run(1.5f, 0.05f); Menus(); Wizard(l); }
         }
         finally { UnityEngine.Object.Destroy(tc.gameObject); TouchControls.ForceShow = false; TouchInput.Available = false; Screen.width = w; Screen.height = h; Screen.dpi = dpi; Screen.FakeSafe = safe; }
+    }
+
+    /// <summary>The step names of the new farm stand apart, inside the screen, and no card is too narrow for its words.</summary>
+    static void Wizard(string l)
+    {
+        var m = GameMenu.Instance; m.OpenTitle(); m.ChooseSlot(3); var id = typeof(GameMenu).GetNestedType("PageId", BindingFlags.NonPublic); string bad = "";
+        foreach (var page in new[] { "GameModePick", "Map", "Start", "Economy", "FarmName", "Farmer" })
+        {
+            typeof(GameMenu).GetMethod("ShowPage", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(m, new object[] { Enum.Parse(id, page), true, 0 }); FakeEngine.Run(0.3f);
+            if (Shots != null) Dump("wizard " + page, 85);
+            float wide = MenuFrame.ScreenUnits().x, end = -1f; var tabs = Texts(85).Where(t => t.transform.parent.name.StartsWith("Sub ")).Select(t => new { t, r = (RectTransform)t.transform.parent }).OrderBy(x => Math.Abs(x.r.anchoredPosition.x)).ToList();
+            if (tabs.Count < 4) bad += page + " has " + tabs.Count + " steps; ";
+            foreach (var x in tabs)
+            {
+                float at = Math.Abs(x.r.anchoredPosition.x), word = x.t.GetPreferredValues(x.t.text).x * (UiTheme.Caption / Mathf.Max(1f, x.t.fontSize));
+                if (at < end - 0.5f || at + x.r.sizeDelta.x > wide || word > x.r.sizeDelta.x - 13f) bad += page + ": " + x.t.text + "; "; end = at + x.r.sizeDelta.x;
+            }
+            foreach (var t in Texts(85).Where(t => t.name == "Label" && t.transform.parent.name.StartsWith("Row ")))
+                if (((RectTransform)t.transform.parent).sizeDelta.x > 1f && ((RectTransform)t.transform.parent).sizeDelta.x < 280f) bad += page + ": narrow card " + ((RectTransform)t.transform.parent).sizeDelta.x + "; ";
+        }
+        T.Check("New farm on a phone (" + l + "): step names apart, cards wide enough", bad == "", bad);
+        m.Close(); FakeEngine.Run(0.3f);
     }
 
     public static void Run()
