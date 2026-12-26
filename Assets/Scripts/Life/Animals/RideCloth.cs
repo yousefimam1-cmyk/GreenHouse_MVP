@@ -164,7 +164,7 @@ public class RideCloth
                 for (int j = 0; j <= N; j++)
                 {
                     float n = j * Mathf.PI * 2f / N, co = Mathf.Cos(n), si = Mathf.Sin(n), low = Mathf.Clamp01(-co), rad = wide + folds * Mathf.Sin(n * 5f + t * 4f + side) * (0.4f + 0.6f * low);   // it lies on the leg and hangs from under it
-                    Vector3 q = c + (top * (co * rad - low * sag) + o * (si * rad)) * k; tube[i, j] = s.PushOut(q, 0.016f);
+                    Vector3 q = c + (top * (co * rad - low * sag) + o * (si * rad)) * k; tube[i, j] = s.PushOut(q, 0.027f);
                 }
                 tube[i, N] = tube[i, 0]; ridge[side][i] = tube[i, 0];
             }
