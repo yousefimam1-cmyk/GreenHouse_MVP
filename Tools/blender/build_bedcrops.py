@@ -1,4 +1,4 @@
-"""Plants of the greenhouse beds (own work): pepper, strawberry, eggplant, green beans, cantaloupe, lettuce, four stages each.
+"""Plants of the greenhouse beds (own work): cucumber, pepper, strawberry, eggplant, green beans, cantaloupe, lettuce, four stages each.
 One plant per file, one painted leaf atlas (drawn here, no photos), one alpha-cut material. Metres, foot of the stem at 0.
 CropbedVisuals.cs plants them in rows.   Run: python3 Tools/blender/build_bedcrops.py"""
 import sys, os, random; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -52,13 +52,14 @@ def atlas_picture():
     def swatches():
         im = Image.new('RGBA', (C, C)); d = ImageDraw.Draw(im)
         for i, h in enumerate(('5f7f35', '7c9a4a', 'b89a62', '4f8a34', '5a2a48', '86a85a', '3e6a2c', 'a8bc6e')): d.rectangle((i % 4 * 64, i // 4 * 64, i % 4 * 64 + 63, i // 4 * 64 + 63), fill=rgb(h))
-        d.rectangle((0, 128, C, C), fill=rgb('5f7f35')); return im
+        [d.line((x, 128, x, C), fill=mul(rgb('2f6a2a'), 1.0 + .35 * (x % 32 < 5))) for x in range(C)]; return im
     lettuce = lambda t: .95 * math.sin(math.pi * min(1, t * .62 + .06)) ** .8 * (1 - .06 * math.sin(t * 60)) * (1 if t < .62 else math.sqrt(max(0, 1 - ((t - .62) / .38) ** 2)))
     cells = dict(pepper=leaf(ovate, rgb('3f7d2c'), rgb('7da552')), eggplant=leaf(lambda t: heart(t) * (1 + .1 * math.sin(t * 17)), rgb('5d7f4a'), rgb('8d7f86'), 5), bean=leaf(heart, rgb('4d8b34'), rgb('83b05a'), 5, lobes=3),
                  strawberry=leaf(saw(lambda t: .8 * math.sin(math.pi * min(1, t) ** 1.15) ** .7, 9, .2), rgb('35702c'), rgb('77a254'), 7, lobes=3), melon=leaf(lambda t: 1.0 * math.sin(math.pi * min(1, t) ** .6) ** .6 * (1 + .09 * math.sin(t * 20)), rgb('558a3c'), rgb('90b368'), 5),
                  lettuce=leaf(lettuce, rgb('8fbf4a'), rgb('cfe09a'), 8), white=flower((248, 246, 238), (232, 196, 60)), purple=flower((156, 110, 190), (240, 206, 70)), yellow=flower((246, 206, 50), (214, 150, 30)), solid=swatches(),
                  berry=skin((206, 26, 28), seeds), net=skin((168, 164, 100), net), aubergine=skin((58, 22, 62), grad((74, 34, 80), (34, 10, 40))), red=skin((200, 30, 22), grad((214, 44, 28), (166, 18, 16))), gold=skin((236, 170, 30), grad((244, 190, 50), (214, 140, 20))), unripe=skin((96, 146, 60), grad((120, 166, 76), (80, 128, 50))))
     for i, (k, im) in enumerate(cells.items()): x, y = i % 4 * C, i // 4 * C; A.paste(im, (x, y)); e = 3; CELL[k] = ((x + e) / N, 1 - (y + C - e) / N, (x + C - e) / N, 1 - (y + e) / N)
+    u0, v0, u1, v1 = CELL['solid']; CELL['cuke'] = (u0, v0, u1, v0 + (v1 - v0) * .46)
     return A
 
 
@@ -171,7 +172,20 @@ def lettuce(p, s):
     for i in range(n): t = i / n; a = i * GA; d = S * .16 * (1 - t); p.leaf((math.cos(a) * d, math.sin(a) * d, .004 + .02 * t), a, .25 + 1.1 * t + r.uniform(-.08, .08), S * (1.05 - .35 * t) * r.uniform(.9, 1.1), 'lettuce', 1.15 - .2 * t, .15 + .3 * t, .5, 4)
 
 
-CROPS = dict(Pepper=pepper, Eggplant=eggplant, Beans=beans, Strawberry=strawberry, Cantaloupe=melon, Lettuce=lettuce)
+def cucumber(p, s):
+    """Trained up a string: big lobed leaves, yellow flowers, long fruit hanging below them."""
+    h = (.10, .55, 1.2, 1.55)[s]; r = p.r
+    if s == 0: bush(p, .08, 4, .08, 'melon', 1.0); return
+    p.stalk([(.02, 0, -.05), (.02, 0, 1.75)], .004, 2, 4); p.stalk([(.02 + .02 * math.cos(i * 1.2), .02 * math.sin(i * 1.2), h * i / 14) for i in range(15)], .008, 0, 4); n = (0, 10, 20, 26)[s]
+    for i in range(n):
+        t = .12 + .88 * (i + .5) / n; a = i * GA + r.uniform(-.3, .3); d = .09 + .05 * r.random(); z = h * t; q = (math.cos(a) * d, math.sin(a) * d, z + .05); p.stalk([(.02, 0, z), q], .004, 1, 3); p.leaf(q, a, r.uniform(-.1, .35), (0, .15, .19, .2)[s] * r.uniform(.85, 1.1), 'melon', 1.05, 1.0)
+    for i in range((0, 0, 4, 10)[s]):
+        a = i * GA + .8; z = h * (.3 + .062 * i * (1 if s == 3 else 2)); x, y = .1 * math.cos(a), .1 * math.sin(a); k = 1 if s == 3 else .45; p.stalk([(.02, 0, z + .03), (x, y, z)], .004, 1, 3)
+        p.fruit((x, y, z), [(0, .006 * k), (.012 * k, .016 * k), (.05 * k, .02 * k), (.13 * k, .02 * k), (.165 * k, .014 * k), (.175 * k, .003)], 'cuke', (math.cos(a) * .1, math.sin(a) * .1, -1), n=7)
+    for i in range(5): a = i * GA + 2; p.flower((.13 * math.cos(a), .13 * math.sin(a), h * (.45 + .1 * i)), .045, 'yellow')
+
+
+CROPS = dict(Cucumber=cucumber, Pepper=pepper, Eggplant=eggplant, Beans=beans, Strawberry=strawberry, Cantaloupe=melon, Lettuce=lettuce)
 
 if __name__ == "__main__":
     reset(); d = os.path.join(OUT, G); g3, ps = card_textures(os.path.join(d, "Textures"), "BedCrops", atlas_picture(), smooth=80)
@@ -184,8 +198,8 @@ if __name__ == "__main__":
             bpy.data.objects.remove(far, do_unlink=True); show.append(o)
     shots = []
     for c, name in enumerate(CROPS):
-        row = show[c * 4:c * 4 + 4]; w = (.6, .7, .6, .45, 1.0, .4)[c]
+        row = show[c * 4:c * 4 + 4]; w = (.7, .6, .7, .6, .45, 1.0, .4)[c]
         for i, o in enumerate(row): o.location.x = (i - 1.5) * w
         bpy.context.view_layer.update(); bpy.context.view_layer.objects.active = row[0]; [apply(o) for o in row]
         shots += render_views(row, os.path.join(SHEETS, "_" + name), ((12, 24, 1.15),), res=(760, 420), samples=24, person_at=False, ground_col=(.12, .07, .045))
-    sheet(shots, os.path.join(SHEETS, "BedCrops.jpg"), cols=2, label="Greenhouse bed plants: pepper, eggplant / beans, strawberry / cantaloupe, lettuce")
+    sheet(shots, os.path.join(SHEETS, "BedCrops.jpg"), cols=2, label="Greenhouse bed plants: cucumber, pepper / eggplant, beans / strawberry, cantaloupe / lettuce")
