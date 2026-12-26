@@ -105,7 +105,7 @@ public static class TouchUi
     private static bool Bleeds(RectTransform r) => r != null && r.anchorMin.x == 0f && r.anchorMin.y == 0f && r.anchorMax.x == 1f && r.anchorMax.y == 1f
         && r.offsetMin.x == 0f && r.offsetMin.y == 0f && r.offsetMax.x == 0f && r.offsetMax.y == 0f;
     private static readonly List<Transform> moving = new List<Transform>();
-    private static bool Shade(string n) => n.StartsWith("Backdrop") || n.EndsWith("Shade") || n == "Bottom Bar" || n == "Full Map" || n == "Fade";
+    private static bool Shade(string n) => n.StartsWith("Backdrop") || n.EndsWith("Shade") || n == "Bottom Bar" || n == "Full Map" || n == "Fade" || n.StartsWith("Letterbox");
 
     // ---------------------------------------------------------------- HUD out from under the thumbs
 
