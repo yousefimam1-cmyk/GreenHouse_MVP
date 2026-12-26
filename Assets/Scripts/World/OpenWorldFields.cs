@@ -82,7 +82,7 @@ public partial class OpenWorld
     }
 
     /// <summary>May a field crop of the quilt stand here?</summary>
-    public bool CropGround(Vector3 q) => Layout.InWorld(q, -30f) && !Layout.InCore(q, 12f) && Shape.CanalDistance(q.x, q.z) > 28.5f && Shape.Built(q.x, q.z) < 0.12f && !InOrchard(q);
+    public bool CropGround(Vector3 q) => Layout.InWorld(q, -30f) && !Layout.InCore(q, 12f) && Shape.CanalDistance(q.x, q.z) > 28.5f && Shape.LineEdge(q.x, q.z, WorldPlan.LineKind.Rail) > 4.5f && Shape.Built(q.x, q.z) < 0.12f && !InOrchard(q);
 
     // One block: 16 strips, each a carpet of 5 x 5 m cells, cut cleanly where a road, a yard or water is.
     private IEnumerator QuiltBlock(Transform parent, int bu, int bv, Vector3 c)

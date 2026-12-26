@@ -70,8 +70,10 @@ public partial class SladePlaytest
             case "night": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("night", 700f, NightWalkBody()); break;
             case "build": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("build_a_house", 1200f, BuildBody()); yield return Step("sample_houses", 500f, HousesBody()); break;
             case "craft": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("gather_and_craft", 1200f, CraftBody()); break;
+            case "trailer_najd_a": case "trailer_najd_b": case "trailer_najd_c": case "trailer_najd_d": case "trailer_najd_e": case "trailer_delta_a": case "trailer_delta_b": case "trailer_najd_f": case "trailer_najd_g": case "trailer_najd_h": case "trailer_najd_i": case "trailer_najd_j": case "trailer_delta_d": case "trailer_delta_e": case "trailer_delta_f": case "trailer_delta_c": yield return TrailerBody(s); break;   // planned camera moves for the trailer
+            case "film_ride": case "film_dunes": case "film_soil": case "film_harvest": case "film_harvest2": case "film_farm": case "film_storm": case "film_najd": case "film_delta": case "film_delta2": case "film_ui": yield return FilmBody(s); break;   // trailer 2 (SladePlaytestFilm.cs)
             case "coop_host": case "coop_guest": yield return Coop(s.Substring(5)); break;   // started in pairs by Tests/playtest/coop.sh
-            default: AddIssue("rig", "unknown scenario " + s); break;
+            default: if (s.StartsWith("shot_")) { yield return FilmBody(s); break; } AddIssue("rig", "unknown scenario " + s); break;
         }
     }
 
