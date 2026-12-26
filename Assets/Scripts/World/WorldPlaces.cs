@@ -246,7 +246,7 @@ public static partial class WorldPlaces
         if (sign != null) { c.m.Box(o + q * V(0, h - 1.15f, d * 0.5f + 0.2f), V(Mathf.Min(9f, w * 0.5f), 1f, 0.12f), q, sign); c.m.Box(o + q * V(0, h - 1.22f, d * 0.5f + 0.16f), V(Mathf.Min(9.3f, w * 0.52f), 1.14f, 0.1f), q, SteelDark); }
         c.m.Box(o + q * V(0, 0.8f, doors < 1 ? 0f : -room * 0.5f), V(w + 0.03f, 0.5f, d + 0.03f - (doors < 1 ? 0f : room)), q, Grime(wall)); WallKit(c, o, q, w, d, h); Foot(c, x, z, w, d, yaw);
         Solid(c, x, z, w + 0.3f, h + pitch, d + 0.3f, yaw);
-        Lamp(c, o + q * V(0, h - 0.4f, d * 0.5f + 1f), q, false);
+        Lamp(c, o + q * V(sign != null ? Mathf.Min(9f, w * 0.5f) * 0.5f + 0.7f : 0f, h - 0.4f, d * 0.5f + 1f), q, false);   // beside the name board, not before it
     }
 
     /// <summary>Lamp: a post (or only a bracket) with a warm head; WorldLamps gives the nearest ones a real light at night.</summary>

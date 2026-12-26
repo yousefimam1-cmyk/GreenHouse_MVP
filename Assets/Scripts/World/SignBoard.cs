@@ -55,11 +55,11 @@ public class SignBoard : MonoBehaviour
         var root = new GameObject("Name sign").transform; root.SetParent(parent, false); root.localPosition = at; root.localRotation = Quaternion.Euler(0f, yaw, 0f);
         root.gameObject.layer = parent != null ? parent.gameObject.layer : 0;
         var wood = Build.Mat(new Color(0.42f, 0.29f, 0.17f), 0.1f); Color paint = board ?? new Color(0.16f, 0.36f, 0.22f);
-        // the post ends behind the board: nothing stands in front of the words
-        Build.Part(PrimitiveType.Cube, root, new Vector3(0f, (middle + height * 0.3f - 0.3f) * 0.5f, 0.06f), new Vector3(0.08f, middle + height * 0.3f + 0.3f, 0.08f), wood, "Post");
+        // the post ends under the board: nothing stands before the words on either face
+        Build.Part(PrimitiveType.Cube, root, new Vector3(0f, (middle - height * 0.5f - 0.3f) * 0.5f, 0f), new Vector3(0.08f, middle - height * 0.5f + 0.3f, 0.08f), wood, "Post");
         Build.Part(PrimitiveType.Cube, root, new Vector3(0f, middle, 0f), new Vector3(width, height, 0.04f), Build.Mat(paint, 0.3f), "Board");
         foreach (var r in root.GetComponentsInChildren<Renderer>(true)) r.gameObject.layer = root.gameObject.layer;
-        return Paint(root, new Vector3(0f, middle, 0f), Quaternion.identity, width, height, 0.04f, text, null, Color.white, false);
+        return Paint(root, new Vector3(0f, middle, 0f), Quaternion.identity, width, height, 0.04f, text, null, Color.white, true);
     }
     public static SignBoard Stand(Transform parent, Vector3 at, float yaw, string key, float width = 1.3f, float height = 0.4f, float middle = 1.35f, Color? board = null)
         => Stand(parent, at, yaw, () => Loc.T(key), width, height, middle, board);
@@ -97,7 +97,7 @@ public class SignBoard : MonoBehaviour
             Place(t, both ? h * 0.25f : 0f, both ? h * 0.48f : h);
             if (second.Count == 0) continue;
             var a = second[i]; a.gameObject.SetActive(both); if (!both) continue;
-            ArabicAutoWrap.Ensure(a); var f = Loc.ArabicFont; if (f != null) a.font = f;
+            Loc.ApplyFont(a);
             a.text = ArabicShaper.Shape(ar()); Place(a, -h * 0.25f, h * 0.48f);
         }
     }

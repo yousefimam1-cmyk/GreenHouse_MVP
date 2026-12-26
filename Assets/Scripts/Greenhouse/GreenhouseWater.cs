@@ -187,6 +187,17 @@ public class GreenhouseWater : MonoBehaviour
     }
     private string OpenButDry(int n) { Sim.beds[n].open = false; return "The greenhouse tank is empty"; }
 
+    /// <summary>One step of a hired greenhouse worker: closes full beds, washes the filter, fills the tank from the well, opens dry beds. True when something was done.</summary>
+    public bool Tend()
+    {
+        var s = Sim; if (s.mode != WaterMode.Manual || NetSession.IsClient) { if (s.clog > 0.6f && !NetSession.IsClient) return Do("clean") == null; return false; }
+        for (int i = 0; i < s.beds.Length; i++) if (s.beds[i].open && s.beds[i].moist >= WaterSim.Target) return Do("valve", i) == null;
+        if (s.clog > 0.5f) return Do("clean") == null;
+        if (s.tank < 1.5f && !s.filling && s.source != WaterSource.Truck && Do("fill") == null) return true;
+        for (int i = 0; i < s.beds.Length; i++) if (!s.beds[i].open && s.beds[i].moist < 0.45f && s.tank > 0.3f) return Do("valve", i) == null;
+        return false;
+    }
+
     /// <summary>Training and robot: everything watered at once / everything broken.</summary>
     public void MakeReady() { Sim.Ready(); Store(); alive = Sim.AllAlive; Changed?.Invoke(); }
     public void Fail() { Sim.Fail(); Store(); alive = false; Changed?.Invoke(); }

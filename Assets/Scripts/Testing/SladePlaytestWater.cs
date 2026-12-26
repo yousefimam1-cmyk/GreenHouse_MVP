@@ -25,7 +25,7 @@ public partial class SladePlaytest
     {
         var page = UIManager.Instance.WaterPage; Need(page != null && page.IsOpen, "the water page is not open"); var w = page.Water; var s = w.Sim; float t0 = Time.time; bool filmed = false; Fast();
         if (s.clog > 0.5f) { int r = 1 + s.beds.Length + (s.mode == WaterMode.Timer ? 3 : 1); yield return WaterRow(r); yield return Tap(Key.Enter, 0.2f); Expect(s.clog < 0.1f, "the filter is not clean after Enter"); }
-        if (s.tank < 4f) { yield return WaterRow(0); yield return Tap(Key.Enter, 0.2f); Expect(s.filling, "Enter on the tank row does not fill it"); if (shots != null) yield return Shot(shots + "_fill"); }
+        if (s.tank < 4f && !s.filling) { yield return WaterRow(0); yield return Tap(Key.Enter, 0.2f); Expect(s.filling, "Enter on the tank row does not fill it"); if (shots != null) yield return Shot(shots + "_fill"); }
         while (s.tank < 4f && Time.time - t0 < 120f) yield return Game(2f);
         for (int i = 0; i < s.beds.Length; i++) if (s.beds[i].moist < 0.5f) { yield return WaterRow(1 + i); yield return Tap(Key.Enter, 0.1f); Expect(s.beds[i].open, "Enter does not open the valve of bed " + (i + 1)); }
         t0 = Time.time; Pace(0.05f, 60);
@@ -96,8 +96,8 @@ public partial class SladePlaytest
             // the real letters: inside the board and in its middle
             foreach (var t in s.Shown())
             {
-                t.ForceMeshUpdate(); var b = t.textBounds; Vector3 c = t.transform.localPosition + t.transform.localRotation * b.center;
-                float w = b.size.x, h = b.size.y; string at = name + " \"" + Snip(t.text) + "\": ";
+                t.ForceMeshUpdate(true, true); var inf = t.textInfo; Vector2 lo = Vector2.one * 99f, hi = Vector2.one * -99f; for (int q = 0; q < inf.characterCount; q++) if (inf.characterInfo[q].isVisible) { lo = Vector2.Min(lo, inf.characterInfo[q].bottomLeft); hi = Vector2.Max(hi, inf.characterInfo[q].topRight); }   // the letters' own edges
+                Vector3 c = t.transform.localPosition + t.transform.localRotation * (Vector3)((lo + hi) * 0.5f); float w = hi.x - lo.x, h = hi.y - lo.y; string at = name + " \"" + Snip(t.text) + "\": ";
                 Expect(w > 0.02f && h > 0.02f, at + "no letters"); Expect(Mathf.Abs(c.x) + w * 0.5f <= s.width * 0.5f + 0.005f && Mathf.Abs(c.y) + h * 0.5f <= s.height * 0.5f + 0.005f, at + "leaves the board: " + w.ToString("0.00") + " x " + h.ToString("0.00") + " at " + c.x.ToString("0.00") + "," + c.y.ToString("0.00") + " on " + s.width + " x " + s.height);
                 Expect(Mathf.Abs(c.x) < s.width * 0.04f && Mathf.Abs(c.y - t.transform.localPosition.y) < s.height * 0.08f, at + "not in the middle: " + c.x.ToString("0.000") + "," + (c.y - t.transform.localPosition.y).ToString("0.000"));
             }

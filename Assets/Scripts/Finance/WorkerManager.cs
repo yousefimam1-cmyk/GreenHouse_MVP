@@ -182,6 +182,7 @@ public class WorkerManager : MonoBehaviour
         foreach (var gh in gm.Greenhouses)
         {
             if (gh == null) continue;
+            if (gh.Water != null && gh.Water.Tend()) { GoTo(WorkerRole.GreenhouseWorker, gh.transform.position); return true; }
             foreach (var bed in gh.Cropbeds)
                 if (bed != null && bed.IsReadyToHarvest)
                 {

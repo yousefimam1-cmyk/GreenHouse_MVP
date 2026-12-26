@@ -1538,6 +1538,7 @@ static class UtilityTests
         T.Check("Buy a water tank, then a desalinated water tanker", eco.TryBuy("util_tank") && eco.TryBuy("util_tanker") && g.Model.Stored >= 39.9f, "" + g.Model.Stored);
 
         // Greenhouse hook: no power/water -> beds stop growing
+        foreach (var gh in GameManager.Instance.Greenhouses) gh.OptimizeModule(ModuleType.Irrigation, false);   // days went by without anybody watering
         var bed = GameManager.Instance.Greenhouses.SelectMany(x => x.Cropbeds).First(b => b.IsActive);
         bed.ResetGrowth();
         UtilityHooks.GreenhouseGrowth = 0f;
@@ -1799,7 +1800,7 @@ static class EventsFinTests
         ed.SetClosed(g1, true); ed.SetClosed(g2, false);
         ed.Schedule("haboob", WorldClock.Instance.Day + 1);
         T.Check("Haboob forecast on the HUD", Hud().Contains("Forecast for tomorrow: Haboob"), Hud());
-        Day(); SetProgress(0.2f); FakeEngine.Run(0.5f);
+        Day(); SetProgress(0.2f); FakeEngine.Run(0.5f); g1.OptimizeModule(ModuleType.Irrigation, false); g2.OptimizeModule(ModuleType.Irrigation, false);
         T.Check("Haboob waits for 14:00", ed.Active != null && !ed.Running && (!RenderSettings.fog || RenderSettings.fogDensity < 0.01f), RenderSettings.fogDensity + ""); // the desert keeps a light sandy haze
         FakeEngine.Run(20f, 0.5f);   // let beds grow a bit
         SetProgress(0.36f); FakeEngine.Run(2f, 0.5f);

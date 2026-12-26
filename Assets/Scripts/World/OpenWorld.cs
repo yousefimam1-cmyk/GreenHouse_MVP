@@ -554,7 +554,7 @@ public partial class OpenWorld : MonoBehaviour
             holder.transform.SetParent(signs, false);
             holder.transform.SetPositionAndRotation(at + Vector3.up * (foot + tall * 0.5f), rot);
             var ens = new string[targets.Count]; var names = new string[targets.Count]; var kms = new string[targets.Count];
-            for (int k = 0; k < names.Length; k++) { ens[k] = targets[k].Item1.nameEn; names[k] = targets[k].Item1.nameAr; kms[k] = (targets[k].Item3 / 1000f).ToString("0.0"); }
+            for (int k = 0; k < names.Length; k++) { ens[k] = targets[k].Item1.nameEn; names[k] = targets[k].Item1.nameAr; kms[k] = Mathf.Max(0.1f, targets[k].Item3 / 1000f).ToString("0.0"); }
             SignBoard.Paint(holder.transform, Vector3.zero, Quaternion.identity, wide, tall, 0.1f, () => Loc.IsArabic ? ArabicShaper.Shape(RoadLines(names, kms)) : EnglishLines(ens, kms), null, Color.white, true);
             culled.Add((holder.gameObject, at, 140f));
             Signs++;

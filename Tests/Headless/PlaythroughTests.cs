@@ -39,7 +39,7 @@ sealed class PlayBot
     public static void OnlyLogic(params string[] also)
     {
         var keep = new HashSet<string> { "EconomyManager", "MissionManager", "MarketManager", "WorldClock", "FarmFields", "EventDirector", "AnimalPen", "HerdManager", "UtilityGrid",
-            "IrrigationSystem", "WorkerManager", "Cropbed", "GreenhouseManager", "ProcessingYard", "DailyQuests", "OrchardManager", "TreeSlot", "CropCareManager", "AquaFarm", "HiveFarm", "Dovecote", "UIManager",
+            "IrrigationSystem", "GreenhouseWater", "WorkerManager", "Cropbed", "GreenhouseManager", "ProcessingYard", "DailyQuests", "OrchardManager", "TreeSlot", "CropCareManager", "AquaFarm", "HiveFarm", "Dovecote", "UIManager",
             "CampaignManager", "GameModeDirector", "FarmLevel", "BankManager", "LandOffice", "RoadsideStand", "SeasonalEvents", "Festivals", "GameManager", "FinanceLedger", "Villagers", "Friendship", "CropMastery", "FarmProjects", "StoryManager", "SleepSystem", "FazaManager", "VillageCalendar" };
         foreach (var a in also) keep.Add(a);
         foreach (var mb in FakeEngine.AllBehaviours().ToList()) if (!keep.Contains(mb.GetType().Name) && mb.enabled) mb.enabled = false;
@@ -81,14 +81,26 @@ sealed class PlayBot
     public int Optimize(int max = 99)
     {
         int n = 0;
+        foreach (var gh in GameManager.Instance.Greenhouses) if (n < max && !gh.IsModuleOptimized(ModuleType.Irrigation) && Water(gh)) n++;
         foreach (var gh in GameManager.Instance.Greenhouses)
             foreach (var t in AllModules)
-                if (n < max && !gh.IsModuleOptimized(t)) { gh.OptimizeModule(t); n++; Do("optimize " + gh.name + " " + t, 5f); }
+                if (n < max && t != ModuleType.Irrigation && !gh.IsModuleOptimized(t)) { gh.OptimizeModule(t); n++; Do("optimize " + gh.name + " " + t, 5f); }
         return n;
+    }
+
+    /// <summary>What a player does about water: clean, fill, open the dry beds, wait, close them.</summary>
+    public bool Water(GreenhouseManager gh)
+    {
+        var w = gh.Water; var s = w.Sim; if (s.beds.All(b => b.moist > 0.45f)) return false;
+        if (s.clog > 0.4f) w.Do("clean"); if (s.tank < 3f) { if (w.Do("fill") != null) return false; Pass(40f, false); }
+        for (int i = 0; i < s.beds.Length; i++) if (s.beds[i].moist < 0.5f && !s.beds[i].open) w.Do("valve", i);
+        for (int k = 0; k < 8 && s.AnyOpen; k++) { Pass(5f, false); for (int i = 0; i < s.beds.Length; i++) if (s.beds[i].open && s.beds[i].moist >= WaterSim.Target) w.Do("valve", i); }
+        if (s.AnyOpen) w.Do("all"); Do("water " + gh.name, CWalk); return s.AllAlive;
     }
 
     public float HarvestBeds()
     {
+        foreach (var gh in GameManager.Instance.Greenhouses) if (gh.Water.Sim.AllAlive) Water(gh);
         float before = Eco.Stored("crops"); int n = 0;
         foreach (var gh in GameManager.Instance.Greenhouses) foreach (var b in gh.Cropbeds) if (b.IsReadyToHarvest) { b.Interact(); n++; Pass(CHarvestBed, false); }
         if (n > 0) { if (FirstHarvest < 0f) FirstHarvest = Minutes; Do("harvest " + n + " beds +" + (Eco.Stored("crops") - before).ToString("F0") + " kg", CWalk); }
@@ -524,6 +536,7 @@ static class PlaythroughTests
         T.Check("No sleeping by day", !SleepSystem.Instance.TrySleep() && clock.Day == day);
         T.SetProp(clock, "DayProgress", 0.6f);
         ff.HandTool(FieldTool.Hoe, ff.Fields[0].center); ff.HandTool(FieldTool.HandSow, ff.Fields[0].center);
+        foreach (var g in gm.Greenhouses) g.OptimizeModule(ModuleType.Irrigation, false);
         foreach (var b in gm.Greenhouses.SelectMany(g => g.Cropbeds)) b.ResetGrowth();
         float g0 = FarmSim.Summarize(ff.Fields[0]).growth, h0 = ff.SimHours;
         T.Check("Sleeping goes to 06:00 of the next day", SleepSystem.Instance.TrySleep() && clock.Day == day + 1 && clock.DayProgress < 0.01f, clock.Day + " " + clock.DayProgress);

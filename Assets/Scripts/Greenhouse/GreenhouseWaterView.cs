@@ -9,13 +9,13 @@ using UnityEngine;
 /// </summary>
 public class GreenhouseWaterView : MonoBehaviour
 {
-    public const float WallX = GreenhouseHouse.HalfWidth - 0.1f, UnitZ = -5.9f, PanelZ = -3.75f, PanelY = 1.42f, LineH = 0.16f, DripStep = 0.3f;
+    public const float WallX = GreenhouseHouse.HalfWidth - 0.1f, UnitZ = -5.9f, PanelZ = -4.95f, PanelY = 1.42f, LineH = 0.16f, DripStep = 0.3f;
     private const float FxRange = 26f;
 
-    private class BedView { public Transform handle, pointer; public MeshRenderer[] soil; public List<Vector3> drips = new List<Vector3>(); public List<Vector3> mist = new List<Vector3>(); public MeshRenderer lamp; public float shownWet = -1f, angle; public Vector3 head; }
+    private class BedView { public Transform handle, pointer; public MeshRenderer[] soil; public List<Vector3> drips = new List<Vector3>(); public List<Vector3> mist = new List<Vector3>(); public MeshRenderer lamp; public float shownWet = -1f, angle; public Vector3 head; public Transform dropsA, dropsB; }
     private readonly List<BedView> beds = new List<BedView>();
     private GreenhouseManager house; private GreenhouseWater water; private Transform root, level, mistRoot; private bool built; private float wait = 0.6f;
-    private Vector3 inlet, neck;
+    private Vector3 inlet, neck; private GameObject stream; private TMPro.TextMeshPro screen; private float nextText; private MeshRenderer clogLamp; private Transform feedBar;
     private static readonly Color Drop = new Color(0.72f, 0.88f, 1f, 0.75f);
     public static readonly List<GreenhouseWaterView> All = new List<GreenhouseWaterView>();
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -46,8 +46,30 @@ public class GreenhouseWaterView : MonoBehaviour
         var cam = FoliageGrass.ViewCamera(); Vector3 eye = cam != null ? cam.transform.position : root.position; float near = (eye - root.position).sqrMagnitude; if (near > 60f * 60f) return;
         float fill = Mathf.Clamp01(s.tank / WaterSim.TankM3); level.localScale = new Vector3(0.05f, Mathf.Max(0.001f, fill * 0.62f), 0.05f); level.localPosition = new Vector3(level.localPosition.x, 0.2f + fill * 0.62f, level.localPosition.z);
         if (mistRoot != null && mistRoot.gameObject.activeSelf != s.hasMist) mistRoot.gameObject.SetActive(s.hasMist);
-        for (int i = 0; i < beds.Count && i < s.beds.Length; i++) Show(beds[i], s.beds[i], dt);
+        for (int i = 0; i < beds.Count && i < s.beds.Length; i++) { Show(beds[i], s.beds[i], dt); Drops(beds[i], s.beds[i].open && s.Pumping && near < FxRange * FxRange, s.Rate, i); }
+        bool pours = Running; if (stream.activeSelf != pours) stream.SetActive(pours);
+        if (pours) { float low = Mathf.Lerp(0.15f, 1.5f, fill), high = inlet.y; stream.transform.localPosition = new Vector3(neck.x, (low + high) * 0.5f, neck.z); float w = 0.034f + 0.005f * Mathf.Sin(Time.time * 31f); stream.transform.localScale = new Vector3(w, (high - low) * 0.5f, w); }
+        if (Time.time >= nextText || Time.time < nextText - 2f) { nextText = Time.time + 0.5f; Readout(s, fill); }
         if (near < FxRange * FxRange) Fx(s, dt);
+    }
+
+    // drops that hang, let go and fall from every other dripper in turn (one mesh for each half of a bed)
+    private static void Drops(BedView v, bool on, float rate, int i)
+    {
+        for (int k = 0; k < 2; k++)
+        {
+            var d = k == 0 ? v.dropsA : v.dropsB; if (d == null) continue; if (d.gameObject.activeSelf != on) d.gameObject.SetActive(on); if (!on) continue;
+            float t = Mathf.Repeat(Time.time * (0.5f + 0.9f * rate) + k * 0.5f + i * 0.23f, 1f), fall = t < 0.35f ? 0f : (t - 0.35f) / 0.65f; d.localPosition = Vector3.down * (fall * fall * (LineH - 0.05f));
+        }
+    }
+
+    // the panel's screen: percent and state of every bed, the tank and the pump
+    private void Readout(WaterSim s, float fill)
+    {
+        if (screen == null) return; var sb = new System.Text.StringBuilder(); System.Func<string, Color, string> C = (x, c) => "<color=#" + ColorUtility.ToHtmlStringRGB(Color.Lerp(c, Color.white, 0.25f)) + ">" + x + "</color>";
+        for (int i = 0; i < s.beds.Length; i++) sb.Append(i + 1).Append("  ").Append(C(Mathf.RoundToInt(s.beds[i].moist * 100f) + "%", BandColor(WaterSim.Band(s.beds[i].moist)))).Append(s.beds[i].open ? C("  >>", BandColor(3)) : "    ").Append(i % 2 == 0 ? "     " : "\n");
+        sb.Append(C(new string('|', Mathf.RoundToInt(fill * 20f)), BandColor(3))).Append("<alpha=#40>").Append(new string('|', 20 - Mathf.RoundToInt(fill * 20f))).Append("<alpha=#FF>  ").Append(s.tank.ToString("0.0")).Append(" m\u00B3"); string text = sb.ToString(); if (screen.text != text) screen.text = text;
+        clogLamp.sharedMaterial = Lamp(s.clog > 0.6f ? 0 : s.clog > 0.35f ? 1 : 2); feedBar.localScale = new Vector3(0.03f, Mathf.Max(0.002f, 0.4f * Mathf.Clamp01(s.feed)), 0.01f); feedBar.localPosition = new Vector3(feedBar.localPosition.x, -0.28f + 0.2f * Mathf.Clamp01(s.feed), feedBar.localPosition.z);
     }
 
     private static readonly int BaseColor = Shader.PropertyToID("_BaseColor"), Smooth = Shader.PropertyToID("_Smoothness");
@@ -62,8 +84,8 @@ public class GreenhouseWaterView : MonoBehaviour
         float wet = Mathf.Clamp01(b.moist * 1.15f);
         foreach (var r in v.soil)
         {
-            if (r == null || r.sharedMaterial == null) continue; Color c = Rp.GetColor(r.sharedMaterial); float k = Mathf.Lerp(1.12f, 0.42f, wet);
-            r.GetPropertyBlock(block); block.SetColor(BaseColor, new Color(c.r * k, c.g * k, c.b * k, c.a)); block.SetFloat(Smooth, Mathf.Lerp(0.05f, 0.62f, wet * wet)); r.SetPropertyBlock(block);
+            if (r == null || r.sharedMaterial == null) continue; Color c = Rp.GetColor(r.sharedMaterial); Color k = Color.Lerp(new Color(2.6f, 2.2f, 1.8f), new Color(0.75f, 0.7f, 0.66f), Mathf.Sqrt(wet));   // the soil picture is of wet dark earth: dry is made pale
+            r.GetPropertyBlock(block); block.SetColor(BaseColor, new Color(c.r * k.r, c.g * k.g, c.b * k.b, c.a)); block.SetFloat(Smooth, Mathf.Lerp(0.03f, 0.48f, wet * wet)); r.SetPropertyBlock(block);
         }
     }
 
@@ -102,17 +124,24 @@ public class GreenhouseWaterView : MonoBehaviour
         // ---- tank, pump, filter, drum
         var tank = WaterSpot.Make(water, WaterPart.Tank, kit, "Water tank", new Vector3(WallX - 0.82f, 0.9f, UnitZ - 1.86f), new Vector3(1.46f, 1.8f, 1.46f));
         var unit = MazraaModels.Spawn("Greenhouse/WaterUnit", tank.transform); if (unit != null) unit.transform.localPosition = new Vector3(0.82f, -0.9f, 1.86f);
-        WaterSpot.Make(water, WaterPart.Filter, kit, "Pump and filter", new Vector3(WallX - 0.42f, 0.5f, UnitZ - 0.15f), new Vector3(0.75f, 1f, 1.75f));
-        WaterSpot.Make(water, WaterPart.Feed, kit, "Fertiliser drum", new Vector3(WallX - 0.36f, 0.42f, UnitZ + 1.12f), new Vector3(0.55f, 0.84f, 0.6f));
+        var filter = WaterSpot.Make(water, WaterPart.Filter, kit, "Pump and filter", new Vector3(WallX - 0.42f, 0.5f, UnitZ - 0.15f), new Vector3(0.75f, 1f, 1.75f));
+        var drum = WaterSpot.Make(water, WaterPart.Feed, kit, "Fertiliser drum", new Vector3(WallX - 0.36f, 0.42f, UnitZ + 1.12f), new Vector3(0.55f, 0.84f, 0.6f));
+        // a lamp on the filter (green, yellow, red = clogged), a strip on the drum (how much is left)
+        clogLamp = Build.Part(PrimitiveType.Sphere, filter.transform, new Vector3(-0.17f, 0.32f, 0.47f), new Vector3(0.05f, 0.05f, 0.05f), Lamp(2), "Clog lamp").GetComponent<MeshRenderer>();
+        Build.Part(PrimitiveType.Cube, drum.transform, new Vector3(-0.208f, -0.08f, 0f), new Vector3(0.012f, 0.42f, 0.05f), black, "Level back").transform.localRotation = Quaternion.identity; feedBar = new GameObject("Level turn").transform; feedBar.SetParent(drum.transform, false); feedBar.localRotation = Quaternion.Euler(0f, 90f, 0f); feedBar.localPosition = new Vector3(-0.216f, -0.28f, 0f);
+        Build.Part(PrimitiveType.Cube, feedBar, Vector3.zero, Vector3.one, Lamp(2), "Level");
         neck = new Vector3(WallX - 0.82f, 1.7f, UnitZ - 1.86f); inlet = neck + Vector3.up * 0.26f;
         float tx = WallX - 0.82f - 0.775f, tz = UnitZ - 1.86f;
         var glass = Build.Part(PrimitiveType.Cylinder, kit, new Vector3(tx, 0.83f, tz), new Vector3(0.02f, 0.7f, 0.02f), steel, "Level rod"); glass.transform.localPosition += new Vector3(0f, 0f, 0.05f);
         level = Build.Part(PrimitiveType.Cylinder, kit, new Vector3(tx, 0.5f, tz), new Vector3(0.05f, 0.3f, 0.05f), Build.Mat(new Color(0.12f, 0.5f, 0.9f), 0.9f, 0f, new Color(0.02f, 0.12f, 0.3f)), "Level").transform;
+        var shine = Build.Mat(new Color(0.55f, 0.8f, 0.95f), 0.9f, 0f, new Color(0.08f, 0.2f, 0.28f)); stream = Build.Part(PrimitiveType.Cylinder, kit, inlet, new Vector3(0.034f, 0.1f, 0.034f), shine, "Stream"); stream.SetActive(false);
         foreach (float y in new[] { 0.17f, 0.83f, 1.48f }) Build.Part(PrimitiveType.Cube, kit, new Vector3(tx, y, tz + 0.03f), new Vector3(0.09f, 0.025f, 0.1f), black, "Mark");
         // ---- panel
         var spot = WaterSpot.Make(water, WaterPart.Panel, kit, "Water panel", new Vector3(WallX - 0.09f, PanelY, PanelZ), new Vector3(0.24f, 0.6f, 0.7f));
         var face = new GameObject("Face").transform; face.SetParent(spot.transform, false); face.localPosition = new Vector3(0.09f, 0f, 0f); face.localRotation = Quaternion.Euler(0f, -90f, 0f);
         MazraaModels.Spawn("Greenhouse/WaterPanel", face);
+        var words = new GameObject("Screen", typeof(RectTransform)); words.transform.SetParent(face, false); words.transform.localPosition = new Vector3(0f, 0.06f, 0.175f); words.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+        screen = words.AddComponent<TMPro.TextMeshPro>(); ((RectTransform)words.transform).sizeDelta = new Vector2(0.37f, 0.24f); screen.alignment = TMPro.TextAlignmentOptions.Center; screen.textWrappingMode = TMPro.TextWrappingModes.NoWrap; screen.fontSize = 0.42f; screen.color = Color.white; Loc.ExcludeFromScene(screen); Loc.ApplyFont(screen);
         SignBoard.Paint(kit, new Vector3(WallX - 0.03f, PanelY + 0.42f, PanelZ), Quaternion.Euler(0f, 90f, 0f), 0.62f, 0.16f, 0.02f, "Water", Color.white, false);
         Build.Part(PrimitiveType.Cube, kit, new Vector3(WallX - 0.03f, PanelY + 0.42f, PanelZ), new Vector3(0.02f, 0.16f, 0.62f), Build.Mat(new Color(0.1f, 0.3f, 0.5f), 0.3f), "Name plate");
         // ---- beds
@@ -128,12 +157,14 @@ public class GreenhouseWaterView : MonoBehaviour
             // two lines a hand above the soil on wire stakes, a dripper every 30 cm
             float half = Mathf.Min(0.32f, b.size.x * 0.36f), z0 = v.head.z + 0.16f, z1 = b.max.z - 0.12f, y = top + LineH; Vector3 outlet = v.head + new Vector3(0f, 0.2f, 0.16f);
             pipes.Add(0.014f, outlet, outlet + new Vector3(0f, y - 0.2f > 0f ? (y - 0.2f) * 0.5f : 0f, 0.04f), new Vector3(b.center.x, y, z0 + 0.08f)); pipes.Add(0.013f, new Vector3(b.center.x - half, y, z0 + 0.08f), new Vector3(b.center.x + half, y, z0 + 0.08f));
+            var dropA = new TubeMesh(); var dropB = new TubeMesh(); int nth = 0;
             foreach (float s in new[] { -1f, 1f })
             {
                 float x = b.center.x + s * half; pipes.Add(0.0105f, new Vector3(x, y, z0 + 0.08f), new Vector3(x, y, z1));
-                for (float z = z0 + 0.3f; z < z1 - 0.05f; z += DripStep) { Vector3 p = new Vector3(x, y, z); drips.Add(0.017f, p + Vector3.up * 0.012f, p + Vector3.down * 0.022f); drips.Add(0.006f, p + Vector3.down * 0.02f, p + Vector3.down * 0.045f); v.drips.Add(p + Vector3.down * 0.045f); }
+                for (float z = z0 + 0.3f; z < z1 - 0.05f; z += DripStep) { Vector3 p = new Vector3(x, y, z); drips.Add(0.017f, p + Vector3.up * 0.012f, p + Vector3.down * 0.022f); drips.Add(0.006f, p + Vector3.down * 0.02f, p + Vector3.down * 0.045f); v.drips.Add(p + Vector3.down * 0.045f); Vector3 q = p + Vector3.down * 0.05f; (nth++ % 2 == 0 ? dropA : dropB).Add(0.0085f, q, q + Vector3.down * 0.02f); }
                 for (float z = z0 + 0.6f; z < z1; z += 1.5f) mist.stakes.Add(new Vector3(x, 0f, z));
             }
+            v.dropsA = dropA.Emit(kit, "Drops", shine); v.dropsB = dropB.Emit(kit, "Drops", shine);
             foreach (var st in mist.stakes) pipes.Add(0.005f, new Vector3(st.x, top - 0.08f, st.z), new Vector3(st.x, y + 0.02f, st.z)); mist.stakes.Clear();
             for (float z = z0 + 1f; z < z1; z += 1.6f) { Vector3 p = new Vector3(b.center.x, 2.36f, z); v.mist.Add(p); mist.Add(0.018f, p + Vector3.up * 0.09f, p); }
             mist.Add(0.012f, new Vector3(b.center.x, 2.45f, z0), new Vector3(b.center.x, 2.45f, z1)); mist.Add(0.012f, new Vector3(b.center.x, 2.45f, z0), new Vector3(b.center.x, GreenhouseHouse.Eave, z0)); mist.Add(0.012f, new Vector3(b.center.x, 2.45f, z1), new Vector3(b.center.x, GreenhouseHouse.Eave, z1));
@@ -151,6 +182,7 @@ public class GreenhouseWaterView : MonoBehaviour
         }
         pipes.Emit(kit, "Pipes", black); drips.Emit(kit, "Drippers", Build.Mat(new Color(0.1f, 0.42f, 0.62f), 0.45f));
         mistRoot = new GameObject("Mist line").transform; mistRoot.SetParent(kit, false); mist.Emit(mistRoot, "Mist pipes", steel); mistRoot.gameObject.SetActive(water.Sim.hasMist);
+        foreach (var b in beds) { b.dropsA?.gameObject.SetActive(false); b.dropsB?.gameObject.SetActive(false); }
         for (int i = 0; i < beds.Count; i++) { beds[i].angle = water.Sim.beds[i].open ? 0f : 90f; Show(beds[i], water.Sim.beds[i], 0f); }
     }
 
@@ -203,10 +235,10 @@ public class GreenhouseWaterView : MonoBehaviour
             }
             int e = v.Count - N; for (int i = 1; i + 1 < N; i++) { t.Add(start); t.Add(start + i + 1); t.Add(start + i); t.Add(e); t.Add(e + i); t.Add(e + i + 1); }
         }
-        public void Emit(Transform parent, string name, Material m)
+        public Transform Emit(Transform parent, string name, Material m)
         {
-            if (v.Count == 0) return; var go = new GameObject(name); go.transform.SetParent(parent, false);
-            go.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Finish(name, v, t); var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            if (v.Count == 0) return null; var go = new GameObject(name); go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = ProcMesh.Finish(name, v, t); var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; return go.transform;
         }
     }
 }

@@ -48,7 +48,7 @@ public static class WorldTown
     }
 
     public struct Spot { public Vector3 p; public float yaw; public Spot(Vector3 p, float yaw) { this.p = p; this.yaw = yaw; } }
-    public struct Sign { public Vector3 p; public float yaw; public string en, ar; public float w, h, thick; public bool both; }   // p = the middle of the board, w x h x thick
+    public struct Sign { public Vector3 p; public float yaw; public string en, ar; public float w, h, thick; public bool both, dark; }   // p = the middle of the board, w x h x thick
     public struct ShopSpot { public Spot s; public string category, en, ar; public Use use; }
     public struct Prop { public Spot s; public string model; public float length; public bool solid; }
     public struct Area { public float x0, z0, x1, z1; public Area(float x0, float z0, float x1, float z1) { this.x0 = x0; this.z0 = z0; this.x1 = x1; this.z1 = z1; } public bool Contains(Vector3 p, float pad = 0f) => p.x > x0 - pad && p.x < x1 + pad && p.z > z0 - pad && p.z < z1 + pad; }
@@ -763,7 +763,7 @@ public static class WorldTown
         CourtWall(t, l, wall, -11.5f, 5.5f, -6f, 5.5f, cy);
         t.pl.trees.Add((l.P(-19f, 0f, -2f), TreeType.DatePalm));
         t.pl.trees.Add((l.P(-9f, 0f, -2.5f), TreeType.DatePalm));
-        t.pl.signs.Add(new Sign { p = l.P(-14.25f, cy + 0.35f, 5.5f), yaw = l.yaw, en = l.nameEn, ar = l.nameAr, w = 5.4f, h = 0.7f, thick = 0.45f });
+        t.pl.signs.Add(new Sign { p = l.P(-14.25f, cy + 0.35f, 5.5f), yaw = l.yaw, en = l.nameEn, ar = l.nameAr, w = 5.4f, h = 0.7f, thick = 0.45f, dark = true });
         t.cols.Add(new WorldCollider(Mid(hall.c, H * 0.5f + 0.4f), Size(l, 24f, H + 0.8f, 9f)));
         t.cols.Add(new WorldCollider(Mid(mb, 13f), new Vector3(3.2f, 26f, 3.2f)));
         l.Height = 27f;
@@ -973,7 +973,7 @@ public static class WorldTown
         }
         t.m.Box(new Vector3(0f, h - 1.3f, z), new Vector3(x * 2f, 1.3f, 0.8f), Quaternion.identity, wall);
         t.m.Box(new Vector3(0f, h, z), new Vector3(x * 2f + 0.4f, 0.25f, 1f), Quaternion.identity, M.trim);
-        t.pl.signs.Add(new Sign { p = new Vector3(0f, h - 0.65f, z), yaw = 0f, en = "Welcome", ar = "أهلاً وسهلاً", w = 7f, h = 1.2f, thick = 0.8f, both = true });
+        t.pl.signs.Add(new Sign { p = new Vector3(0f, h - 0.65f, z), yaw = 0f, en = "Welcome", ar = "أهلاً وسهلاً", w = 7f, h = 1.2f, thick = 0.8f, both = true, dark = !t.delta });
     }
 
     // ------------------------------------------------------------------ life (GameObjects)
@@ -996,7 +996,7 @@ public static class WorldTown
         {
             var one = s; var holder = new GameObject("Sign " + s.en).transform; holder.SetParent(signs.transform, false);
             holder.SetPositionAndRotation(W(s.p), Quaternion.Euler(0f, yaw0 + s.yaw + 180f, 0f));   // the words face -z
-            SignBoard.Paint(holder, Vector3.zero, Quaternion.identity, s.w, s.h, s.thick, () => one.en, () => Loc.Of(one.ar), Color.white, s.both);
+            SignBoard.Paint(holder, Vector3.zero, Quaternion.identity, s.w, s.h, s.thick, () => one.en, () => Loc.Of(one.ar), s.dark ? new Color(0.1f, 0.24f, 0.17f) : Color.white, s.both);
         }
         culled.Add((signs, place.position, 380f));
         // ---- shops
