@@ -16,7 +16,7 @@ public partial class SladePlaytest
         public override string ToString() => "saddle gap " + gap.ToString("F2") + " m, feet under/over ground " + sink.ToString("F2") + "/" + rise.ToString("F2") + " m, turn " + yawRate.ToString("F0") + " deg/s, sideways " + (side * 100f).ToString("F0") + "%, nose or rump in a wall " + (inside * 100f).ToString("F0") + "%, camera jump " + camJump.ToString("F2") + " m, top " + top.ToString("F1") + " m/s, went " + drift.ToString("F2") + " m in " + seconds.ToString("F1") + " s";
     }
     private RideLog ride;
-    private const int RideWalls = ~((1 << 8) | (1 << 7) | (1 << 6) | (1 << 2) | (1 << 4));
+    private const int RideWalls = ~((1 << 8) | (1 << 7) | (1 << 6) | (1 << 4));
     private static bool InWall(Vector3 p) { foreach (var c in Physics.OverlapSphere(p, 0.12f, RideWalls, QueryTriggerInteraction.Ignore)) if (!(c is TerrainCollider) && c.bounds.max.y > p.y + 0.1f && !(c is CharacterController)) return true; return false; }
 
     /// <summary>Ride for some game seconds with whatever keys are down and measure.</summary>
@@ -45,7 +45,7 @@ public partial class SladePlaytest
         for (float ring = 0f; ring < reach; ring += 9f) for (int i = 0; i < 24; i++) for (int j = 0; j < (ring == 0f ? 1 : 8); j++)
         {
             Vector3 o = from + Quaternion.Euler(0f, j * 45f, 0f) * Vector3.forward * ring; o = Build.OnGround(o) + Vector3.up * (name == null ? 1.4f : 0.7f); Vector3 d = Quaternion.Euler(0f, i * 15f, 0f) * Vector3.forward;
-            if (!Physics.Raycast(o, d, out h, 9f, RideWalls, QueryTriggerInteraction.Ignore) || h.collider is TerrainCollider || Mathf.Abs(h.normal.y) > 0.2f || h.distance < 3f) continue;
+            if (!Physics.Raycast(o, d, out h, 9f, RideWalls, QueryTriggerInteraction.Ignore) || h.collider is TerrainCollider || (name == null && h.collider.bounds.size.x < 2f && h.collider.bounds.size.z < 2f) || Mathf.Abs(h.normal.y) > 0.2f || h.distance < 3f) continue;
             if (name != null && h.collider.name.IndexOf(name, StringComparison.OrdinalIgnoreCase) < 0 && (h.collider.transform.parent == null || h.collider.transform.parent.name.IndexOf(name, StringComparison.OrdinalIgnoreCase) < 0)) continue;
             Vector3 n = h.normal; n.y = 0f; n.Normalize(); Vector3 q = Build.OnGround(h.point + n * 4.5f); if (!StuckRescue.Clear(q, 0.6f) || Mathf.Abs(q.y - (h.point.y - (name == null ? 1.4f : 0.7f))) > 0.8f) continue;
             float s = Flat(from, h.point); if (s < best) { best = s; at = q; toWall = -n; }
@@ -132,7 +132,7 @@ public partial class SladePlaytest
         cc.enabled = false; b.position = Build.OnGround(home) + Vector3.down * 8f; cc.enabled = true; yield return Game(2.5f); Note("fell under the farm: now " + (b.position.y - Build.GroundY(b.position)).ToString("F2") + " m over the ground"); Expect(b.position.y > Build.GroundY(b.position) - 0.5f, "nobody brings you back from under the ground");
         yield return Game(5.5f); yield return Tap(Key.P, 0.5f); yield return Pick("Unstuck", false); yield return Shot("pause_unstuck"); int n = sr.Unstucks; yield return Pick("Unstuck"); yield return Game(1f); Expect(sr.Unstucks == n + 1 && !GameMenu.IsOpen, "the pause menu button does nothing");
         var horse = FindObjectsByType<Actor>(FindObjectsSortMode.None).FirstOrDefault(x => x.Body != null && x.Body.Species.id == "horse"); if (horse != null) { yield return GetOn(horse, new Vector3(-1.7f, 0f, 0f), "horse"); if (rideOn) { if (wall) { yield return PutRider(at + to * 3.2f, to, "close to a wall"); } yield return UnstuckTry("horse", b, at); Expect(AnimalRide.Riding && Flat(horse.transform.position, b.position) < 0.3f, "the horse did not come along"); yield return GetOff("after unstuck"); } }
-        var truck = FarmTruck.Instance; yield return Use(truck, "truck"); yield return Until(() => Vehicle.Current == truck, 10f, "sitting in the pickup"); if (wall) truck.RescueTo(at + to * 3.5f, truck.Yaw); yield return Game(1f); yield return UnstuckTry("truck", truck.transform, at); Hold(Key.W, true); yield return Game(2f); Hold(Key.W, false); yield return Press(Key.E); yield return Game(1f);
+        var truck = FarmTruck.Instance; yield return Use(truck, "truck"); yield return Until(() => Vehicle.Current == truck, 10f, "sitting in the pickup"); yield return Game(0.5f); if (CutsceneDirector.Busy) yield return Film("first_drive"); if (UiOpen) yield return CloseAll(); if (wall) truck.RescueTo(at + to * 3.5f, truck.Yaw); yield return Game(1f); yield return UnstuckTry("truck", truck.transform, at); Hold(Key.W, true); yield return Game(2f); Hold(Key.W, false); yield return Press(Key.E); yield return Game(1f);
     }
     private IEnumerator TreeBody(bool delta)
     {
