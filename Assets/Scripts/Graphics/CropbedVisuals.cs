@@ -13,10 +13,11 @@ public class CropbedVisuals : MonoBehaviour
     // our own plants (Tools/blender/build_bedcrops.py), distance in the row and half the distance between the two rows, metres
     private static readonly Dictionary<string, Look> own = new Dictionary<string, Look>
     {
+        { "cucumber", new Look("Cucumber", 0.65f, 0.24f) },
         { "pepper", new Look("Pepper", 0.62f, 0.24f) }, { "eggplant", new Look("Eggplant", 0.75f, 0.24f) }, { "beans", new Look("Beans", 0.5f, 0.24f) },
         { "strawberry", new Look("Strawberry", 0.52f, 0.25f) }, { "melon", new Look("Cantaloupe", 0.95f, 0f) }, { "lettuce", new Look("Lettuce", 0.42f, 0.24f) },
     };
-    private static readonly Look other = new Look(null, 0.7f, 0.22f);     // tomato, cucumber: the models of the fields
+    private static readonly Look other = new Look(null, 0.7f, 0.22f);     // tomato: our model of the fields
     private const int Withered = 4;
 
     private class Bed { public Cropbed bed; public Transform root; public int shown = -1; public string crop; public int plants; }
