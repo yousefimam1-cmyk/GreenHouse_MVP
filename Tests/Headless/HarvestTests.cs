@@ -72,7 +72,7 @@ static class HarvestTests
         var f = ff.CreateField(962, "Hectare", home.center + new Vector3(0f, 0f, 260f), Quaternion.identity, 100f, 100f, "farm"); Ready(ff, f);
         var r = FarmFieldRenderer.Instance; int before = r.InstanceCount; FakeEngine.Run(1.5f, 0.05f); int plants = r.InstanceCount - before; if (plants < f.Cells) plants = r.InstanceCount;
         var cam = FoliageGrass.ViewCamera(); Vector3 p0 = cam.transform.position; var q0 = cam.transform.rotation;
-        int Look(float away) { cam.transform.position = f.center + new Vector3(0f, 30f, -50f - away); cam.transform.rotation = Quaternion.LookRotation(f.center - cam.transform.position); typeof(FarmFieldRenderer).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(r, null); return r.DrawnLastFrame; }
+        Func<float, int> Look = away => { cam.transform.position = f.center + new Vector3(0f, 30f, -50f - away); cam.transform.rotation = Quaternion.LookRotation(f.center - cam.transform.position); typeof(FarmFieldRenderer).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(r, null); return r.DrawnLastFrame; };
         int close = Look(5f), far = Look(200f); cam.transform.position = p0; cam.transform.rotation = q0;
         T.Check("Hectare: seen from 200 m it is still drawn, with a quarter of the plants", far > plants / 6 && far < plants / 3 && close > far, plants + " plants, near " + close + ", far " + far);
         ff.RemoveField(f, true);
