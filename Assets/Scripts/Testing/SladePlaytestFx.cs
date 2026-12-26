@@ -110,10 +110,6 @@ public partial class SladePlaytest
         }
     }
 }
-#if MAZRAA_URP
-/// <summary>The phone picture has no custom passes: the pixel hunt reads nothing there.</summary>
-public class NanSpy { public string label = "", report = "nothing read"; public static string At(int frame, bool post) { return "not read"; } public static NanSpy Install(SladePlaytest o) { return new NanSpy(); } public static void Remove() { } public static string Opaque() { return "?"; } }
-#else
 /// <summary>Reads the picture back before the post-processing (and before the transparent things) and looks for broken pixels
 /// (NaN, infinite): how many, where on the screen and which object is there. One such pixel is enough to blacken a whole frame.</summary>
 public class NanSpy : CustomPass
@@ -180,5 +176,4 @@ public class NanSpy : CustomPass
     public static string Opaque() { return b != null ? b.report : "?"; }
 }
 public partial class SladePlaytest { public void Tell(string s) { Note(s); } }
-#endif
 #endif
