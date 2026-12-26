@@ -189,7 +189,6 @@ public partial class OpenWorld : MonoBehaviour
             BuildHorizon();
             BuildSpots();
             BuildRailway();
-            GreenhouseWalls();
         }
         catch (System.Exception e) { Debug.LogWarning("[OpenWorld] " + e); }
         Minimap.MaxFullRange = Layout != null ? Layout.Half + 60f : 400f;

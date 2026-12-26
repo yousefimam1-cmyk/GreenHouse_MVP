@@ -15,7 +15,7 @@ public class FarmFx : MonoBehaviour
 {
     public static FarmFx Instance { get; private set; }
     public const float WheelRange = 90f, HoofRange = 45f, SprayRange = 110f, SourceRange = 80f;
-    public static readonly Color Soil = new Color(0.4f, 0.29f, 0.19f, 0.42f), SandDust = new Color(0.82f, 0.68f, 0.48f, 0.38f), RoadDust = new Color(0.72f, 0.62f, 0.48f, 0.3f), Water = new Color(0.86f, 0.93f, 1f, 0.3f);
+    public static readonly Color Soil = new Color(0.4f, 0.29f, 0.19f, 0.42f), SandDust = new Color(0.82f, 0.68f, 0.48f, 0.38f), RoadDust = new Color(0.72f, 0.62f, 0.48f, 0.3f), RunDust = new Color(0.6f, 0.52f, 0.44f, 0.17f), Water = new Color(0.86f, 0.93f, 1f, 0.3f);
 
     private static readonly List<Transform> extra = new List<Transform>();
     private Vehicle[] vehicles = new Vehicle[0];
@@ -268,6 +268,13 @@ public class FarmFx : MonoBehaviour
                 w.step = 0f;
                 float speed = m / dt;
                 if (!wet && speed > 0.5f && Near(p, eye, HoofRange)) MazraaFx.Kick(p, d / m, Mathf.Clamp01(speed / 7f) * 0.7f, SandDust, 0.6f);
+                if (!wet && speed > 4f && Near(p, eye, HoofRange))
+                {   // at a run the ground flies: a cloud that stays behind and clods from the hooves
+                    float run = Mathf.Clamp01((speed - 4f) / 5f); Vector3 f = d / m, side = new Vector3(f.z, 0f, -f.x);
+                    for (int k = FxRandom.Count((4f + 4f * run) * Mathf.Clamp(MazraaFx.Scale(FxKind.Dust), 0.3f, 1f)); k > 0; k--)
+                        MazraaFx.Emit(FxKind.Dust, p - f * FxRandom.Range(-0.2f, 1.3f) + side * FxRandom.Range(-0.45f, 0.45f) + Vector3.up * FxRandom.Range(0.02f, 0.3f), f * FxRandom.Range(0.2f, 1.6f) + side * FxRandom.Range(-0.7f, 0.7f) + Vector3.up * FxRandom.Range(0.15f, 0.8f), RunDust, FxRandom.Range(0.45f, 1.5f), FxRandom.Range(0.6f, 1.2f));
+                    for (int k = FxRandom.Count(3f * run * MazraaFx.Scale(FxKind.Chip)); k > 0; k--) MazraaFx.Emit(FxKind.Chip, p - f * FxRandom.Range(0.2f, 1f) + side * FxRandom.Range(-0.25f, 0.25f) + Vector3.up * 0.06f, -f * FxRandom.Range(0.3f, 1.6f) + side * FxRandom.Range(-0.8f, 0.8f) + Vector3.up * FxRandom.Range(1f, 2.6f), new Color(0.74f, 0.55f, 0.37f, 1f), FxRandom.Range(0.6f, 1.6f), 0.8f);
+                }
             }
             walkers[i] = w;
         }

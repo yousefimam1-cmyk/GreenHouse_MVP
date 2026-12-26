@@ -6,6 +6,30 @@ Original designs; plants use CC0 leaf and bark scans (CREDITS.md). Sheets: docs/
 
 | Name | Resources path | Size w x d x h (m) | Tris per LOD | Tex | Use | Place |
 |---|---|---|---|---|---|---|
+| Bed_Beans_1 | Models/Mazraa/BedCrops/Beans_1 | 0.34 x 0.34 x 0.14 | 156/70 | 1024 | One plant, growth stage 1 of 4 | Greenhouse beds (CropbedVisuals) |
+| Bed_Beans_2 | Models/Mazraa/BedCrops/Beans_2 | 0.48 x 0.49 x 1.9 | 304/136 | 1024 | One plant, growth stage 2 of 4 | Greenhouse beds (CropbedVisuals) |
+| Bed_Beans_3 | Models/Mazraa/BedCrops/Beans_3 | 0.57 x 0.61 x 1.9 | 802/360 | 1024 | One plant, growth stage 3 of 4 | Greenhouse beds (CropbedVisuals) |
+| Bed_Beans_4 | Models/Mazraa/BedCrops/Beans_4 | 0.62 x 0.61 x 1.9 | 1398/629 | 1024 | One plant, growth stage 4 of 4 | Greenhouse beds (CropbedVisuals) |
+| Bed_Cantaloupe_1 | Models/Mazraa/BedCrops/Cantaloupe_1 | 0.15 x 0.16 x 0.11 | 64/64 | 1024 | One plant, growth stage 1 of 4 | Greenhouse beds (CropbedVisuals) |
+| Bed_Cantaloupe_2 | Models/Mazraa/BedCrops/Cantaloupe_2 | 0.5 x 0.72 x 0.13 | 468/210 | 1024 | One plant, growth stage 2 of 4 | Greenhouse beds (CropbedVisuals) |
+| Bed_Cantaloupe_3 | Models/Mazraa/BedCrops/Cantaloupe_3 | 1 x 1.14 x 0.19 | 1408/632 | 1024 | One plant, growth stage 3 of 4 | Greenhouse beds (CropbedVisuals) |
+| Bed_Cantaloupe_4 | Models/Mazraa/BedCrops/Cantaloupe_4 | 1.1 x 1.26 x 0.18 | 1560/702 | 1024 | One plant, growth stage 4 of 4 | Greenhouse beds (CropbedVisuals) |
+| Bed_Eggplant_1 | Models/Mazraa/BedCrops/Eggplant_1 | 0.15 x 0.18 x 0.15 | 76/76 | 1024 | One plant, growth stage 1 of 4 | Greenhouse beds (CropbedVisuals) |
+| Bed_Eggplant_2 | Models/Mazraa/BedCrops/Eggplant_2 | 0.43 x 0.4 x 0.39 | 196/88 | 1024 | One plant, growth stage 2 of 4 | Greenhouse beds (CropbedVisuals) |
+| Bed_Eggplant_3 | Models/Mazraa/BedCrops/Eggplant_3 | 0.68 x 0.67 x 0.71 | 674/303 | 1024 | One plant, growth stage 3 of 4 | Greenhouse beds (CropbedVisuals) |
+| Bed_Eggplant_4 | Models/Mazraa/BedCrops/Eggplant_4 | 0.86 x 0.81 x 0.95 | 1252/563 | 1024 | One plant, growth stage 4 of 4 | Greenhouse beds (CropbedVisuals) |
+| Bed_Lettuce_1 | Models/Mazraa/BedCrops/Lettuce_1 | 0.11 x 0.1 x 0.05 | 80/80 | 1024 | One plant, growth stage 1 of 4 | Greenhouse beds (CropbedVisuals) |
+| Bed_Lettuce_2 | Models/Mazraa/BedCrops/Lettuce_2 | 0.22 x 0.21 x 0.09 | 176/79 | 1024 | One plant, growth stage 2 of 4 | Greenhouse beds (CropbedVisuals) |
+| Bed_Lettuce_3 | Models/Mazraa/BedCrops/Lettuce_3 | 0.32 x 0.31 x 0.13 | 320/144 | 1024 | One plant, growth stage 3 of 4 | Greenhouse beds (CropbedVisuals) |
+| Bed_Lettuce_4 | Models/Mazraa/BedCrops/Lettuce_4 | 0.42 x 0.39 x 0.15 | 480/216 | 1024 | One plant, growth stage 4 of 4 | Greenhouse beds (CropbedVisuals) |
+| Bed_Pepper_1 | Models/Mazraa/BedCrops/Pepper_1 | 0.15 x 0.13 x 0.15 | 76/76 | 1024 | One plant, growth stage 1 of 4 | Greenhouse beds (CropbedVisuals) |
+| Bed_Pepper_2 | Models/Mazraa/BedCrops/Pepper_2 | 0.34 x 0.29 x 0.35 | 226/101 | 1024 | One plant, growth stage 2 of 4 | Greenhouse beds (CropbedVisuals) |
+| Bed_Pepper_3 | Models/Mazraa/BedCrops/Pepper_3 | 0.54 x 0.52 x 0.6 | 740/332 | 1024 | One plant, growth stage 3 of 4 | Greenhouse beds (CropbedVisuals) |
+| Bed_Pepper_4 | Models/Mazraa/BedCrops/Pepper_4 | 0.69 x 0.61 x 0.79 | 1304/586 | 1024 | One plant, growth stage 4 of 4 | Greenhouse beds (CropbedVisuals) |
+| Bed_Strawberry_1 | Models/Mazraa/BedCrops/Strawberry_1 | 0.19 x 0.17 x 0.07 | 96/96 | 1024 | One plant, growth stage 1 of 4 | Greenhouse beds (CropbedVisuals) |
+| Bed_Strawberry_2 | Models/Mazraa/BedCrops/Strawberry_2 | 0.36 x 0.32 x 0.12 | 216/97 | 1024 | One plant, growth stage 2 of 4 | Greenhouse beds (CropbedVisuals) |
+| Bed_Strawberry_3 | Models/Mazraa/BedCrops/Strawberry_3 | 0.55 x 0.54 x 0.22 | 924/415 | 1024 | One plant, growth stage 3 of 4 | Greenhouse beds (CropbedVisuals) |
+| Bed_Strawberry_4 | Models/Mazraa/BedCrops/Strawberry_4 | 0.64 x 0.61 x 0.24 | 1588/714 | 1024 | One plant, growth stage 4 of 4 | Greenhouse beds (CropbedVisuals) |
 | Berseem_1 | Models/Mazraa/Crops/Berseem_1 | 1 x 1.03 x 0.12 | 18/6 | 1024 | Crop, growth stage 1 of 4, one per square metre, one material, instanced | CropVisuals (fields, beds), GroundCover (Delta strips) |
 | Berseem_2 | Models/Mazraa/Crops/Berseem_2 | 1.04 x 1.06 x 0.28 | 56/6 | 1024 | Crop, growth stage 2 of 4, one per square metre, one material, instanced | CropVisuals (fields, beds), GroundCover (Delta strips) |
 | Berseem_3 | Models/Mazraa/Crops/Berseem_3 | 1.23 x 0.99 x 0.47 | 68/6 | 1024 | Crop, growth stage 3 of 4, one per square metre, one material, instanced | CropVisuals (fields, beds), GroundCover (Delta strips) |
@@ -36,6 +60,8 @@ Original designs; plants use CC0 leaf and bark scans (CREDITS.md). Sheets: docs/
 | DeltaHouse_Brick | Models/Mazraa/Delta/DeltaHouse_Brick | 7.64 x 9.06 x 8.38 | 1909/1172/588 | 2048 | Delta village / farm house: whitewashed ground floor, raw red-brick upper floor, balcony, rooftop life | Villages, neighbours' farms and the player's farm on the Delta map. Door faces +Z in Unity. |
 | DeltaHouse_Wash | Models/Mazraa/Delta/DeltaHouse_Wash | 8.85 x 7.55 x 5.15 | 1501/876/548 | 2048 | Older Delta farmhouse: whitewashed mud brick with a blue dado, reed porch, bread oven, rooftop straw | Player's first house on the Delta map and neighbours (Am Hassan). Door faces +Z in Unity. |
 | PigeonTower | Models/Mazraa/Delta/PigeonTower | 3.66 x 4.05 x 10.85 | 1266/574/342 | 1024 | Delta pigeon tower (burj hamam): landmark seen from far, pigeons circle it | One per Delta village and one buyable for the farm. Door faces +Z in Unity. |
+| Greenhouse/ControlCabinet | Models/Mazraa/Greenhouse/ControlCabinet | 0.93 x 0.42 x 2.95 | 1058/622/166 | 512 | Climate computer: screen, lamps, switches, conduits to the roof tie. Front +Z | Control station of each greenhouse (GreenhouseHouse) |
+| Greenhouse/Greenhouse | Models/Mazraa/Greenhouse/Greenhouse | 7.52 x 17.71 x 5.24 | 6084/4420/2508 | 512 | Arched polycarbonate greenhouse, flat shared materials; open doorway at both ends | The farm's two greenhouses (GreenhouseHouse) |
 | NajdHouse_1 | Models/Mazraa/NajdHouse/NajdHouse_1 | 5.85 x 4.78 x 4.52 | 1074/794/370 | 1024 | Player farmhouse, growth stage 1 of 4 (Najd map) | Farm home plot; door faces +Z in Unity. All stages keep the first room at the same spot, so swap in place. |
 | NajdHouse_2 | Models/Mazraa/NajdHouse/NajdHouse_2 | 11.6 x 9.3 x 4.52 | 2438/2006/1326 | 2048 | Player farmhouse, growth stage 2 of 4 (Najd map) | Farm home plot; door faces +Z in Unity. All stages keep the first room at the same spot, so swap in place. |
 | NajdHouse_3 | Models/Mazraa/NajdHouse/NajdHouse_3 | 11.6 x 10.61 x 7.52 | 3784/2972/1920 | 2048 | Player farmhouse, growth stage 3 of 4 (Najd map) | Farm home plot; door faces +Z in Unity. All stages keep the first room at the same spot, so swap in place. |

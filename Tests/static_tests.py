@@ -71,11 +71,21 @@ def _():
         if 'Assembly-CSharp' in ident and cls in ours: broken.append(f'{cls} -> {g}')
     # Assets referenced from project scripts by GUID that we created ourselves
     critical = {'fe684c2a3fbb97b4c9ddf49d1dbf559c': 'Configuration.asset', '8f586378b4e144a9851e7b34d9b748ee': 'LiberationSans SDF',
-                'd0634fdda9e46c34a82d9ca13caae2e9': 'InteractSound', '2b77fa8a25ea029498a452b66376d9f9': 'FieldDead.mat',
+                '2b77fa8a25ea029498a452b66376d9f9': 'FieldDead.mat',
                 'e0e4f09f1b077104eb6c12e22f11e792': 'Irrigation module'}
     for g, n in critical.items():
         if g not in guid_of: broken.append(f'{n} ({g}) missing')
     return not broken, broken
+
+@test('Build scene: every mesh, material and collider mesh it points to is in the project')
+def _():
+    # 31321ba1... = the render pipeline package's default material on Farm Crops' hidden collision meshes
+    s = open(os.path.join(A, 'Scenes', 'Blak_Pulse_Main.unity'), errors='ignore').read(); bad = set()
+    for block in re.split(r'\n--- !u!', s)[1:]:
+        if block.split(' ', 1)[0] not in ('23', '33', '64'): continue
+        for g in re.findall(r'guid: (\w{32})', block):
+            if g not in guid_of and not g.startswith('0000000000000000') and g != '31321ba15b8f8eb4c954353edc038b1d': bad.add(g)
+    return not bad, sorted(bad)
 
 @test('MonoBehaviour / ScriptableObject class names match their file names')
 def _():

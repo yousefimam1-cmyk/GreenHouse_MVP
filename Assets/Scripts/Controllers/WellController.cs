@@ -15,7 +15,6 @@ public class WellController : Interactable
         if (started) return;   // previously each press stacked another endless rotation tween
         base.Interact();
         StartWell();
-        if (outline != null) outline.EnableOutline(false);
     }
 
     private const string SaveKey = "mazraa.well.on";

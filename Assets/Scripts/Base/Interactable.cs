@@ -17,7 +17,6 @@ public class Interactable : MonoBehaviour, IInteractable
     public Vector3 PromptOffset => promptOffset;
     public virtual bool CanInteract => true;
 
-    [SerializeField] protected WebGLOutline outline;
     private readonly List<MeshRenderer> meshRenderers = new List<MeshRenderer>();
     private bool highlighted;
     protected bool IsInitialized { get; private set; }

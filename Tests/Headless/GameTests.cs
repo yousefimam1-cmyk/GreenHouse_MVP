@@ -2517,14 +2517,20 @@ static class ArtTests
         // greenhouse bed swaps track growth
         var gm = GameManager.Instance;
         var bed = gm.Greenhouses.First(g => g.name == "GreenHouse").Cropbeds.First(b => b.name == "CropA");
-        var plant = new GameObject("Tomato_03"); plant.transform.SetParent(bed.foliage[0].transform.GetChild(0), false);
-        plant.AddComponent<MeshFilter>(); plant.AddComponent<MeshRenderer>();
         var cv = UnityEngine.Object.FindAnyObjectByType<CropbedVisuals>();
         T.Check("CropbedVisuals system running", cv != null);
         typeof(CropbedVisuals).GetMethod("Collect", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(cv, null);
-        T.Check("Greenhouse plants found for stage swaps", cv.SwappedPlants >= 1, "" + cv.SwappedPlants);
+        var wrong = new List<string>(); foreach (var h in gm.Greenhouses) foreach (var x in h.Cropbeds) { string on = cv.CropOn(x, out int k); if (x.Crop == null || on != x.Crop.id || k < 4) wrong.Add(h.name + "/" + x.name + ": " + (on ?? "nothing") + " x" + k + " for " + (x.Crop != null ? x.Crop.id : "no crop")); }
+        T.Check("Every greenhouse bed carries plants of its own crop", wrong.Count == 0, string.Join(", ", wrong));
+        var bare = new List<string>(); foreach (var c in CropDatabase.Crops) for (int st = 0; st < 4; st++) { string m = CropbedVisuals.ModelOf(c.id, st); if (m == null || Resources.Load<GameObject>("Models/" + m) == null) bare.Add(c.id + " " + st); }
+        T.Check("Every bed crop has a plant for each of its four stages", bare.Count == 0, string.Join(", ", bare));
+        var kinds = CropDatabase.Crops.Select(c => CropbedVisuals.ModelOf(c.id, 3)).ToList();
+        T.Check("No two bed crops look the same", kinds.Distinct().Count() == kinds.Count, string.Join(", ", kinds));
+        var kept = bed.Crop; T.SetProp(bed, "Crop", null); FakeEngine.Run(1f);
+        T.Check("A bed without a crop is bare soil", cv.CropOn(bed, out int none) == null && none == 0, "" + none);
+        T.SetProp(bed, "Crop", kept); FakeEngine.Run(1f);
         T.SetProp(bed, "Growth", 0.7f); FakeEngine.Run(1f);
-        T.Check("Bed shows the stage for its growth", cv.StageOf(bed) == CropVisuals.StageIndex(bed.Growth), cv.StageOf(bed) + " vs " + CropVisuals.StageIndex(bed.Growth));
+        T.Check("Bed shows the stage for its growth", cv.StageOf(bed) == (bed.IsActive ? CropVisuals.StageIndex(bed.Growth) : 4), cv.StageOf(bed) + " vs " + CropVisuals.StageIndex(bed.Growth));
 
         Console.WriteLine("Desert dressing");
         var dd = DesertDressing.Instance;
