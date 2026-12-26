@@ -28,16 +28,16 @@ public class PerfReport : MonoBehaviour
     private readonly List<Result> results = new List<Result>();
     private readonly StringBuilder hitchLog = new StringBuilder();
     private int oldVsync, oldFps, oldPreset;
-    private bool quit, restored;
+    private bool quit, restored, oldBackground;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { current = null; Status = ""; }
+    private static void ResetStatics() { current = null; Status = ""; SaveData.ReadOnly = false; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void CommandLine()
     {
         try { if (Array.IndexOf(Environment.GetCommandLineArgs(), "-mazraa-perf-report") < 0) return; } catch (Exception) { return; }
-        Run(); if (current != null) current.quit = true;
+        Run(); if (current != null) { current.quit = true; SaveData.ReadOnly = true; }
     }
 
     public static void Run()
@@ -53,6 +53,7 @@ public class PerfReport : MonoBehaviour
     private IEnumerator Start()
     {
         oldVsync = QualitySettings.vSyncCount; oldFps = Application.targetFrameRate; oldPreset = GraphicsEnhancer.Preset;
+        oldBackground = Application.runInBackground; Application.runInBackground = true;   // clicking another window must not count as one very long frame
         if (quit) for (float t = 0f; t < 10f; t += Time.unscaledDeltaTime) yield return null;   // unattended: let the loading screen finish first
         for (int p = 0; p < GraphicsEnhancer.PresetCount; p++)
         {
@@ -84,7 +85,7 @@ public class PerfReport : MonoBehaviour
         if (restored) return;
         restored = true;
         GraphicsEnhancer.Preview(oldPreset);
-        QualitySettings.vSyncCount = oldVsync; Application.targetFrameRate = oldFps;
+        QualitySettings.vSyncCount = oldVsync; Application.targetFrameRate = oldFps; Application.runInBackground = oldBackground;
     }
 
     private void OnDestroy() { Restore(); if (current == this) current = null; }
