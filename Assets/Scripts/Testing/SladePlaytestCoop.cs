@@ -375,11 +375,11 @@ public partial class SladePlaytest
     private IEnumerator HostSells()
     {
         var truck = FarmTruck.Instance; yield return Use(truck, "truck"); yield return Until(() => Vehicle.Current == truck, 15f, "sitting in the truck"); if (CutsceneDirector.Busy) yield return Film("truck");
-        yield return SellBody(); Hold(Key.Space, true); yield return Until(() => Mathf.Abs(truck.Speed) < 0.2f, 8f, "standing still", false); ReleaseAll(); yield return Press(Key.E); yield return Until(() => Vehicle.Current == null, 10f, "getting out");
+        yield return SellBody(); float grain = FarmFields.Instance.UnloadTank(); Note("robot help: harvester tank emptied into the store, " + grain.ToString("F0") + " kg"); Hold(Key.Space, true); yield return Until(() => Mathf.Abs(truck.Speed) < 0.2f, 8f, "standing still", false); ReleaseAll(); yield return Press(Key.E); yield return Until(() => Vehicle.Current == null, 10f, "getting out");
     }
     private IEnumerator MissionTogether()
     {
-        yield return Meet("mission"); var m = MissionManager.Instance; int i0 = m.Index; if (IsHostSide) { Note("robot help: the goal is completed by script"); m.ApplyRemote(i0 + 1, 0f, true); SaveData.SetInt("mazraa.mission", m.Index); }
+        yield return Meet("mission"); var m = MissionManager.Instance; int i0 = m.Index; if (IsHostSide) { Note("robot help: the goal is completed by script"); m.ApplyRemote(i0 + 1, 0f, true); SaveData.SetInt("mazraa.mission", m.Index); SaveData.SetFloat("mazraa.missionProgress", 0f); }
         yield return Until(() => m.Index > i0, 20f, "the next goal", false); Expect(m.Index > i0, "the goal did not go on"); yield return Shot(me + "_mission"); yield return Same("mission", 30f);
     }
 
