@@ -14,6 +14,13 @@ public static class WaterTests
     {
         Console.WriteLine("Greenhouse water");
         if (OpenWorld.Instance == null) { Program.BuildWorld(); FakeEngine.Run(3f); }
+        for (int i = 0; i < 400 && LoadingScreen.Visible; i++) FakeEngine.Tick(0.1f);
+        var intro = UnityEngine.Object.FindAnyObjectByType<StoryIntro>(); if (intro != null) typeof(StoryIntro).GetMethod("Close", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(intro, null);
+        if (UnityEngine.InputSystem.Keyboard.current == null)
+        {
+            var kb = new UnityEngine.InputSystem.Keyboard(); foreach (var f0 in typeof(UnityEngine.InputSystem.Keyboard).GetFields()) if (f0.FieldType == typeof(UnityEngine.InputSystem.KeyControl)) f0.SetValue(kb, new UnityEngine.InputSystem.KeyControl());
+            UnityEngine.InputSystem.Keyboard.current = kb;
+        }
         // ---- the numbers alone
         var s = new WaterSim(4); s.filling = true; s.Step(0.8f, W());
         T.Check("Water: the well fills the tank in under a game hour", s.tank > 4.99f && !s.filling && s.WellM3 > 4.99f, s.tank + "");

@@ -224,7 +224,7 @@ public static class WorldTown
         foreach (var c in new[] { new Vector3(13.6f, 0f, 10.6f), new Vector3(-13.6f, 0f, 10.6f), new Vector3(13.6f, 0f, -10.6f), new Vector3(-13.6f, 0f, -10.6f) })
             pl.trees.Add((c, TreeType.DatePalm));
         // no tree right in front of a shop sign (the street stays readable)
-        pl.trees.RemoveAll(tr => pl.lots.Exists(l => l.slot != null && l.slot != "cars.dealer" && l.slot != "fuel.canopy" && Mathf.Abs(tr.p.z - l.c.z) < 4.5f && Mathf.Abs(tr.p.x - l.c.x) < l.d * 0.5f + 5f && Vector3.Dot(tr.p - l.c, l.Facing) > 0f));
+        pl.trees.RemoveAll(tr => pl.lots.Exists(l => (l.slot != null || !string.IsNullOrEmpty(l.nameEn)) && l.slot != "cars.dealer" && l.slot != "fuel.canopy" && Mathf.Abs(tr.p.z - l.c.z) < 4.5f && Mathf.Abs(tr.p.x - l.c.x) < l.d * 0.5f + 5f && Vector3.Dot(tr.p - l.c, l.Facing) > 0f));
         // sidewalk walks (pedestrians go back and forth along them)
         float wk = StreetHalf + Walk * 0.45f;
         pl.walks.Add(Line(new Vector3(wk, 0f, -Extent + 1f), new Vector3(wk, 0f, GateDistance - 3f)));
@@ -549,10 +549,10 @@ public static class WorldTown
             float sw = Mathf.Min(w - 1.2f, Mathf.Max(3.6f, w * 0.78f));
             if (l.use != Use.Bank) Awning(t, l, sw, 3.25f, d, r);
             bool branded = SponsorSlots.On(l.slot);
-            float bh = branded ? 0.72f : 0.6f, front2 = d * 0.5f + (branded ? 0.2f : 0.11f);   // a branded board stands 20 cm off the wall: over the cornice
-            t.m.Box(l.P(0f, 3.3f, front2 - (branded ? 0.1f : 0.05f)), new Vector3(sw, bh, branded ? 0.2f : 0.1f), fr, branded ? SignMat(l.slot) : l.use == Use.Bank ? M.green : M.board);
+            float bh = branded ? 0.72f : 0.6f, front2 = d * 0.5f + 0.2f;   // the board stands 20 cm off the wall: over the cornice (it cut through the words of the plain boards)
+            t.m.Box(l.P(0f, 3.3f, front2 - 0.1f), new Vector3(sw, bh, 0.2f), fr, branded ? SignMat(l.slot) : l.use == Use.Bank ? M.green : M.board);
             if (branded) SponsorWorld.Face(l.slot, l.P(0f, 3.3f + bh * 0.5f, front2 + 0.006f), l.yaw);
-            else if (!string.IsNullOrEmpty(l.nameEn)) t.pl.signs.Add(new Sign { p = l.P(0f, 3.3f + bh * 0.5f, front2 - 0.05f), yaw = l.yaw, en = l.nameEn, ar = l.nameAr, w = Mathf.Min(sw, 5.5f), h = bh, thick = 0.1f });
+            else if (!string.IsNullOrEmpty(l.nameEn)) t.pl.signs.Add(new Sign { p = l.P(0f, 3.3f + bh * 0.5f, front2 - 0.1f), yaw = l.yaw, en = l.nameEn, ar = l.nameAr, w = Mathf.Min(sw, 5.5f), h = bh, thick = 0.2f });
             if (l.use == Use.SeedShop)
                 for (int i = 0; i < 10; i++)   // two piles of sacks beside the door, heads to the wall, prints up
                     SponsorWorld.Sack(i < 5 ? "seeds.sack" : "fertiliser.sack", l.P((i < 5 ? -1f : 1f) * (w * 0.5f - 0.75f), (i % 5) * 0.23f, d * 0.5f + 0.75f), fr * Quaternion.Euler(0f, 180f + (i * 17) % 11 - 5f, 0f), 0.26f);

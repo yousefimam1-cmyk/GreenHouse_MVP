@@ -32,7 +32,7 @@ public class WaterSim
     public const float Low = 0.35f, High = 0.75f, Target = 0.62f;
     public const float GainPerHour = 1.4f;                   // moisture an open valve gives in a game hour (a dry bed is good in half a minute)
     public const float DryPerDay = 0.75f;                    // share of its moisture a bed loses in a spring day
-    public const float RunHours = 0.16f, Morning = 6f, Evening = 18f;
+    public const float RunHours = 0.2f, Morning = 6f, Evening = 18f;
     public const float ParchedAt = 0.05f, ParchedHours = 12f, FeedM3 = 8f, PumpKw = 1.5f, DieselPerHour = 0.45f, MistM3h = 0.05f;
     public static float FillPerHour(WaterSource s) => s == WaterSource.Truck ? 30f : s == WaterSource.Canal ? 10f : 7f;
     public static float DirtPerM3(WaterSource s) => s == WaterSource.Truck ? 0.01f : s == WaterSource.Canal ? 0.06f : 0.03f;
@@ -50,6 +50,7 @@ public class WaterSim
     // ---- used since somebody asked (the grid's bill, the farm's water, the diesel tank)
     public float WellM3, DieselL, KwNow;
     public readonly List<KeyValuePair<WaterNews, int>> News = new List<KeyValuePair<WaterNews, int>>();
+    private float seen = -1f;
     private bool toldEmpty, toldDirty, toldPower;
 
     public WaterSim(int n) { beds = new Bed[n]; for (int i = 0; i < n; i++) beds[i] = new Bed(); }
@@ -90,11 +91,12 @@ public class WaterSim
 
     private void Slice(float dt, float a, float b, WaterWorld w)
     {
-        // ---- the clock and the probes turn the valves
-        if (mode == WaterMode.Timer && kit >= WaterKit.Timer && (runAm && Crossed(a, b, Morning) || runPm && Crossed(a, b, Evening))) foreach (var x in beds) { x.timer = RunHours; x.open = true; }
+        // ---- the clock and the probes turn the valves (from where the last slice ended: a run at exactly 6 is never stepped over)
+        float since = seen >= 0f && Mathf.Abs(Mathf.DeltaAngle(seen * 15f, a * 15f)) < 3f ? a - Mathf.DeltaAngle(seen * 15f, a * 15f) / 15f : a; seen = Mathf.Repeat(b, 24f);
+        if (mode == WaterMode.Timer && kit >= WaterKit.Timer && (runAm && Crossed(since, b, Morning) || runPm && Crossed(since, b, Evening))) foreach (var x in beds) { x.timer = RunHours; x.open = true; }
         foreach (var x in beds)
         {
-            if (mode == WaterMode.Timer && x.timer > 0f) { x.timer -= dt; if (x.timer <= 0f) { x.timer = 0f; x.open = false; } }
+            if (mode == WaterMode.Timer && x.timer > 0f) { x.timer -= dt; if (x.timer <= 0f || x.moist >= 0.72f) { x.timer = 0f; x.open = false; } }
             if (mode == WaterMode.Auto && kit == WaterKit.Sensor) { if (x.moist < 0.48f) x.open = true; else if (x.moist >= Target) x.open = false; }
         }
         // ---- tank

@@ -542,8 +542,7 @@ public partial class OpenWorld : MonoBehaviour
             if (targets.Count == 0) continue;
             // beside the road, turned to the junction: read by everyone who comes to it, on both faces
             Vector3 side = Vector3.Cross(Vector3.up, targets[0].dir);
-            Vector3 at = OnGround(node.pos + side * 7.5f - targets[0].dir * 3f), look = Flat(at - node.pos).normalized;
-            const float wide = 3.6f; float tall = 0.4f + 0.55f * targets.Count, foot = 1.9f;
+            const float wide = 3.6f; Vector3 at = OnGround(SignSpot(node.pos, side * 7.5f - targets[0].dir * 3f, wide * 0.5f + 0.2f)), look = Flat(at - node.pos).normalized; float tall = 0.4f + 0.55f * targets.Count, foot = 1.9f;
             var rot = Quaternion.LookRotation(look); Vector3 right = rot * Vector3.right;
             foreach (float s in new[] { -1f, 1f })
             {   // a post at each end, so none stands before the words; each on its own ground
@@ -564,6 +563,19 @@ public partial class OpenWorld : MonoBehaviour
         go.transform.SetParent(signs, false);
         m.Emit(go.transform, "Signpost", true);
         StaticBatchingUtility.Combine(go);
+    }
+
+    /// <summary>The nearest place round a junction where a board that faces it stands clear of every road (7.5 m beside one road was often in the middle of the next).</summary>
+    private Vector3 SignSpot(Vector3 node, Vector3 wish, float reach)
+    {
+        for (float r = wish.magnitude; r < 26f; r += 1.5f)
+            for (int k = 0; k < 24; k++)
+            {
+                float turn = (k % 2 == 0 ? 1f : -1f) * ((k + 1) / 2) * 15f; Vector3 dir = Quaternion.Euler(0f, turn, 0f) * wish.normalized, p = node + dir * r, right = Vector3.Cross(Vector3.up, dir); bool free = true;
+                for (int i = -1; i <= 1 && free; i++) { Vector3 q = p + right * (i * reach); free = Shape.RoadDistance(q, out _, out float half) > half + 0.9f && Shape.CanalDistance(q.x, q.z) > 2.5f; }
+                if (free) return p;
+            }
+        return node + wish;
     }
 
     private static string EnglishLines(string[] names, string[] kms)
