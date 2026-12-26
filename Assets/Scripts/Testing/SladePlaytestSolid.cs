@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 
 /// <summary>Scenarios "solid" and "solid_delta": everything drawn between knee and head height on the farm, in every place and along the roads must have a solid collider.</summary>
