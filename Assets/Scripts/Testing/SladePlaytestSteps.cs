@@ -33,7 +33,7 @@ public partial class SladePlaytest
             case "smoke":      // menus, arrival film, first day, save + load
                 yield return ToMainMenu(true); yield return NewFarm("najd", true); yield return FirstDay(); yield return SaveLoad(); yield return Step("greenhouse_look", 600f, GreenhouseLookBody()); break;
             case "farm":       // well, greenhouse, hand and tractor field work, harvest, sell
-                yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return FirstDay(); yield return FieldWorkSteps(); yield return DriveAndSell(); yield return Step("combine_full_field", 900f, CombineFullBody()); break;
+                yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return FirstDay(); yield return FieldWorkSteps(); yield return DriveAndSell(); yield return Step("combine_full_field", 1500f, CombineFullBody()); break;
             case "ui":         // shop, panels, every farm tab, every settings page, the other language
                 yield return ToMainMenu(true); yield return NewFarm("najd", false); yield return Shop(); yield return Panels(); yield return MenuPagesAll();
                 yield return Step("other_language", 600f, LanguageBody()); break;
@@ -567,7 +567,12 @@ public partial class SladePlaytest
         for (int n = 0; n < lanes; n++, dir = -dir)
         {
             Vector3 mid = f.center + side * (-f.width * 0.5f + w * (n + 0.5f)), along = fw * dir, a = mid - along * (half + 12f); int cut = c.CellsCut;
-            if (n > 0) yield return Drive(a, 2.5f, 60f, 4f); laneOff = 0f; yield return DriveLane(a, mid + along * (half + 2f), 60f);
+            if (n > 0)
+            {   // a wide loop on the open land behind the field, so the header comes in straight like with a person who takes the room
+                Vector3 back = side * (n * 2 < lanes ? 1f : -1f); a = mid - along * (half + 20f);
+                yield return Drive(mid - along * (half + 14f) + back * 12f, 3f, 40f, 4f); yield return Drive(mid - along * (half + 27f) + back * 10f, 3f, 40f, 4f); yield return Drive(mid - along * (half + 30f) + back * 1f, 3f, 40f, 3f);
+            }
+            laneOff = 0f; yield return DriveLane(a, mid + along * (half + 2f), 60f);
             if (CutsceneDirector.Busy) yield return Film("first_harvest");
             Note("combine row " + n + ": " + (c.CellsCut - cut) + " cells, reached " + driveOk + ", beside the row " + laneOff.ToString("F2") + " m, header " + c.HeaderDown + ", tank " + ff.Tank.kg.ToString("F0") + "/" + ff.Tank.capacity.ToString("F0"));
             if (n == 1) yield return Tour("combine_full_half", f.center - fw * 20f - side * 14f + Vector3.up * 16f, f.center);
