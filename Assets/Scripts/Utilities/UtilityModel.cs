@@ -9,7 +9,8 @@ public class UtilityEnv
     public int day = 1;
     public int hour = 12;                  // 0..23 clock hour
     public int greenhouses;
-    public int beds;
+    /// <summary>m3/day the greenhouse tanks take from the well (GreenhouseWater).</summary>
+    public float greenhouseWater;
     /// <summary>kW of the FarmCore irrigation pumps on grid power (UtilityHooks.IrrigationKw).</summary>
     public float irrigationKw;
     public float animalWater;              // m3/day
@@ -107,8 +108,7 @@ public class UtilityModel
         float sun = Mathf.Clamp01(e.sun);
 
         // ---- water demand (m3/day) ----
-        float ws = WaterSeason(e.season) * (e.weather == Weather.Heatwave ? 1.3f : 1f);
-        GhWater = 0.6f * e.beds * ws;
+        GhWater = Mathf.Max(0f, e.greenhouseWater);
         FieldWater = 0f;   // the fields have their own irrigation network (FarmCore IrrigationSystem: wells, canal, tanks)
         AnimalWater = Mathf.Max(0f, e.animalWater);
         WaterDemand = GhWater + FieldWater + AnimalWater;
@@ -154,7 +154,7 @@ public class UtilityModel
         WaterRatio = total > 1e-4f ? Mathf.Clamp01((total - shortfall) / total) : 1f;
 
         // ---- effects on crops ----
-        float gh = Mathf.Min(PowerRatio, WaterRatio);
+        float gh = PowerRatio;   // the beds' water is in their own tank
         GreenhouseFactor = gh < 0.2f ? 0f : gh;
 
         float manureUsed = BiogasOut * h / KwhPerKgManure;

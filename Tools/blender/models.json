@@ -1370,6 +1370,24 @@
   ],
   "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
  },
+ "Greenhouse/BedValve": {
+  "kb": 35,
+  "path": "Models/Mazraa/Greenhouse/BedValve",
+  "place": "Both greenhouses (GreenhouseWaterView)",
+  "sheet": "docs/art/sheets/BedValve.jpg",
+  "size": [
+   0.1,
+   0.23,
+   0.96
+  ],
+  "tex": 512,
+  "tris": [
+   336,
+   280,
+   188
+  ],
+  "use": "Riser and ball valve at the head of a bed"
+ },
  "Greenhouse/ControlCabinet": {
   "kb": 59,
   "path": "Models/Mazraa/Greenhouse/ControlCabinet",
@@ -1389,7 +1407,7 @@
   "use": "Climate computer: screen, lamps, switches, conduits to the roof tie. Front +Z"
  },
  "Greenhouse/Greenhouse": {
-  "kb": 258,
+  "kb": 244,
   "path": "Models/Mazraa/Greenhouse/Greenhouse",
   "place": "The farm's two greenhouses (GreenhouseHouse)",
   "sheet": "docs/art/sheets/Greenhouse.jpg",
@@ -1400,11 +1418,65 @@
   ],
   "tex": 512,
   "tris": [
-   6084,
-   4420,
+   5672,
+   4056,
    2508
   ],
   "use": "Arched polycarbonate greenhouse, flat shared materials; open doorway at both ends"
+ },
+ "Greenhouse/ValveHandle": {
+  "kb": 22,
+  "path": "Models/Mazraa/Greenhouse/ValveHandle",
+  "place": "Both greenhouses (GreenhouseWaterView)",
+  "sheet": "docs/art/sheets/ValveHandle.jpg",
+  "size": [
+   0.03,
+   0.01,
+   0.17
+  ],
+  "tex": 512,
+  "tris": [
+   72,
+   72,
+   44
+  ],
+  "use": "Lever of the bed valve, turns about Z"
+ },
+ "Greenhouse/WaterPanel": {
+  "kb": 42,
+  "path": "Models/Mazraa/Greenhouse/WaterPanel",
+  "place": "Both greenhouses (GreenhouseWaterView)",
+  "sheet": "docs/art/sheets/WaterPanel.jpg",
+  "size": [
+   0.66,
+   0.21,
+   2.25
+  ],
+  "tex": 512,
+  "tris": [
+   462,
+   462,
+   110
+  ],
+  "use": "Wall panel of the water, front +Z"
+ },
+ "Greenhouse/WaterUnit": {
+  "kb": 295,
+  "path": "Models/Mazraa/Greenhouse/WaterUnit",
+  "place": "Both greenhouses (GreenhouseWaterView)",
+  "sheet": "docs/art/sheets/WaterUnit.jpg",
+  "size": [
+   1.62,
+   4.31,
+   2.26
+  ],
+  "tex": 512,
+  "tris": [
+   5584,
+   4924,
+   3708
+  ],
+  "use": "Water of the house: tank, pump, filter, fertiliser drum. Wall at x 0, outlet at x -0.45 z 1.6 h 0.1"
  },
  "Jars": {
   "kb": 0,

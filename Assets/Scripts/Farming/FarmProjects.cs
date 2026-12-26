@@ -284,7 +284,7 @@ public class FarmProjects : MonoBehaviour
                     () => Flowers > 0f ? Loc.T("[E] Pick the flowers ({0} kg)", Flowers.ToString("0.#")) : Loc.T("The next flowers open at dawn"), () => PickFlowers());
                 root.GetComponent<BoxCollider>().isTrigger = true;   // you walk in between the beds
             }
-            CozyFx.DataLabel(root.transform, new Vector3(0f, 4f, d.radius * 0.35f), () => Loc.Display(Text(d.nameEn, d.nameAr)), 2f, new Color(1f, 0.9f, 0.7f));
+            SignBoard.Stand(root.transform, new Vector3(-d.radius * 0.55f, 0f, d.radius + 0.4f), 180f, () => Loc.Display(Text(d.nameEn, d.nameAr)), 1.7f, 0.45f);
             built[d.id] = root;
         }
     }

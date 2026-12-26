@@ -121,7 +121,7 @@ public class FarmSection : INetSection
     }
 }
 
-/// <summary>Greenhouses: what every module gives and how far each bed is.</summary>
+/// <summary>Greenhouses: what every module gives, how far each bed is, tank, valves and soil water.</summary>
 public class GreenhouseSection : INetSection
 {
     public string Id => "greenhouse";
@@ -142,6 +142,7 @@ public class GreenhouseSection : INetSection
             if (sb.Length > 0) sb.Append(NetProtocol.Item);
             sb.Append(g.name).Append(NetProtocol.Pair).Append(g.CaptureModules()).Append(NetProtocol.Pair);
             for (int i = 0; i < g.Cropbeds.Count; i++) { if (i > 0) sb.Append(','); if (g.Cropbeds[i] != null) sb.Append(g.Cropbeds[i].Growth.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)); }
+            sb.Append(NetProtocol.Pair).Append(g.Water != null ? g.Water.Capture() : "");
         }
         return sb.ToString();
     }
@@ -152,9 +153,9 @@ public class GreenhouseSection : INetSection
         foreach (var item in (data ?? "").Split(NetProtocol.Item))
         {
             var p = item.Split(NetProtocol.Pair);
-            var g = p.Length == 3 ? all.Find(x => x.name == p[0]) : null;
+            var g = p.Length == 4 ? all.Find(x => x.name == p[0]) : null;
             if (g == null) continue;
-            g.ApplyModules(p[1]);
+            g.ApplyModules(p[1]); if (g.Water != null) g.Water.Apply(p[3]);
             var beds = p[2].Split(',');
             for (int i = 0; i < beds.Length && i < g.Cropbeds.Count; i++) if (g.Cropbeds[i] != null && beds[i].Length > 0) g.Cropbeds[i].SetRemoteGrowth(NetText.PF(beds[i]));
         }

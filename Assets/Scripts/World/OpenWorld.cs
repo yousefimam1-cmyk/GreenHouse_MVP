@@ -437,9 +437,9 @@ public partial class OpenWorld : MonoBehaviour
             if (NameBoard(go.transform, p)) { }
             else if (p.kind != PoiKind.Land && p.kind != PoiKind.Town)
             {
-                var label = new GameObject("Label");
-                label.transform.SetParent(go.transform, false);
-                Build.Label(label.transform, new Vector3(0f, p.kind == PoiKind.Neighbour ? 9f : 16f, 0f), p.nameEn, p.kind == PoiKind.Neighbour ? 5f : 8f, Color.white);
+                // a road board where the lane reaches the place (the name hung 16 m up in the air over it)
+                var label = new GameObject("Name"); label.transform.SetParent(go.transform, false);
+                PlaceSign(label.transform, p);
                 culled.Add((label, go.transform.position, 320f));
             }
             // map icon (on the place's root: never switched off)
@@ -452,33 +452,31 @@ public partial class OpenWorld : MonoBehaviour
         if (WorldLand.Instance != null) WorldLand.Instance.Apply(this);
     }
 
-    // Local place of the name on a building's front, facing the road (+z): x, height, z, letter size, width of the board (0 = one is there already).
-    private static Vector4 Board(PoiKind k, out float wide)
+    // The name on a building's front, facing the road (+z): x, middle height, z of the board's face, width. own = the board is made here, else the shed has one (9 x 1 m).
+    private static Vector4 Board(PoiKind k, out bool own)
     {
-        wide = 0f;
+        own = false;
         switch (k)
         {
-            case PoiKind.Silo: wide = 7.5f; return new Vector4(0f, 9.4f, -13.7f, 5.5f);
-            case PoiKind.Gin: return new Vector4(-2f, 6.75f, -11.2f, 5f);
-            case PoiKind.Port: return new Vector4(-17f, 8.35f, -18.22f, 5f);
-            case PoiKind.RiceMill: wide = 9f; return new Vector4(-5f, 7.05f, -11.1f, 5.5f);
+            case PoiKind.Silo: own = true; return new Vector4(0f, 9.4f, -13.6f, 5f);
+            case PoiKind.Gin: return new Vector4(-2f, 6.75f, -11.24f, 9f);
+            case PoiKind.Port: return new Vector4(-17f, 8.35f, -18.24f, 9f);
+            case PoiKind.RiceMill: own = true; return new Vector4(-5f, 7.05f, -11.1f, 9f);
             default: return Vector4.zero;
         }
     }
     private bool NameBoard(Transform place, WorldPoi p)
     {
-        var b = Board(p.kind, out float wide); if (b.w <= 0f) return false;
+        var b = Board(p.kind, out bool own); if (b.w <= 0f) return false;
         var holder = new GameObject("Name board").transform; holder.SetParent(place, false); holder.localPosition = new Vector3(b.x, b.y, b.z); holder.localRotation = Quaternion.Euler(0f, 180f, 0f);
-        if (wide > 0f)
+        float wide = b.w, tall = own ? 1.7f : 1f;
+        if (own)
         {
             var paint = Build.Mat(new Color(0.15f, 0.3f, 0.36f), 0.3f); foreach (var s in new[] { new Vector3(wide, 1.7f, 0.1f), new Vector3(wide + 0.2f, 1.9f, 0.06f) })
             { var g = Build.Part(PrimitiveType.Cube, holder, new Vector3(0f, 0f, s.x > wide ? 0.09f : 0.05f), s, s.x > wide ? Build.Mat(new Color(0.8f, 0.76f, 0.66f), 0.3f) : paint, "Board"); var col = g.GetComponent<Collider>(); if (col != null) Destroy(col); }
         }
-        foreach (bool ar in new[] { true, false })
-        {
-            var t = SignText(holder, new Vector3(0f, ar ? 0.3f : -0.42f, -0.03f), ar ? ArabicShaper.Shape(p.nameAr) : p.nameEn, ar); if (t == null) continue;
-            var bb = t.GetComponent<Billboard>(); if (bb != null) Destroy(bb); t.transform.localRotation = Quaternion.identity; if (ar) t.text = ArabicShaper.Shape(p.nameAr); t.fontSize = (ar ? 1.55f : 1f) * b.w;
-        }
+        if (p.kind == PoiKind.Silo) foreach (float s in new[] { -1.6f, 1.6f }) Build.Part(PrimitiveType.Cube, holder, new Vector3(s, 0f, 0.45f), new Vector3(0.12f, 0.12f, 0.7f), Build.Mat(new Color(0.42f, 0.43f, 0.45f), 0.3f), "Arm");   // to the round wall behind
+        SignBoard.Paint(holder, Vector3.zero, Quaternion.identity, wide, tall, 0f, () => p.nameEn, () => Loc.Of(p.nameAr), Color.white, false);
         culled.Add((holder.gameObject, place.position, 260f));
         return true;
     }
@@ -491,6 +489,40 @@ public partial class OpenWorld : MonoBehaviour
     public readonly List<Vector3> LampSpots = new List<Vector3>();
     /// <summary>Places whose silhouette is seen from far away.</summary>
     private static bool Landmark(PoiKind k) => k == PoiKind.Marqab || k == PoiKind.Barrage || k == PoiKind.BrickKiln || k == PoiKind.SugarFactory;
+
+    /// <summary>Green board on two posts beside the lane into a place, read by who drives in; both languages.</summary>
+    private void PlaceSign(Transform holder, WorldPoi p)
+    {
+        const float wide = 3.2f, tall = 1.1f, foot = 1.4f;
+        Vector3 inn = Flat(p.pos - p.gate); inn = inn.sqrMagnitude > 0.01f ? inn.normalized : Vector3.forward;
+        Vector3 at = p.gate + Vector3.Cross(Vector3.up, inn) * 5.5f; bool found = false;
+        var road = Layout.Roads.Find(r => r.name == "poi:" + p.id);
+        if (road != null)
+        {   // walk out along the lane to the first spot past the place's own ground with room at the verge
+            bool fromStart = Flat(road.path[0] - p.pos).sqrMagnitude < Flat(road.path[road.path.Count - 1] - p.pos).sqrMagnitude; int n = road.path.Count;
+            for (int i = 1; i + 1 < n && !found; i++)
+            {
+                int k = fromStart ? i : n - 1 - i; Vector3 c = road.path[k], d = Flat(road.path[fromStart ? k - 1 : k + 1] - road.path[fromStart ? k + 1 : k - 1]);
+                if (d.sqrMagnitude < 0.01f || Flat(c - p.pos).magnitude < p.radius * 0.7f) continue;
+                d = d.normalized; Vector3 right = Vector3.Cross(Vector3.up, d);
+                foreach (float s in new[] { 1f, -1f })
+                {
+                    Vector3 q = c + right * (s * (road.width * 0.5f + WorldLayout.Shoulder + 2.4f));
+                    if (Shape.RoadDistance(q, out _, out float half) < half + 2f || Shape.CanalDistance(q.x, q.z) < 4f || SponsorWorld.NearBoard(q, SponsorWorld.BoardClear)) continue;
+                    at = q; inn = d; found = true; break;
+                }
+            }
+        }
+        at = OnGround(at); holder.SetPositionAndRotation(at, Quaternion.LookRotation(inn));
+        var steel = Build.Mat(new Color(0.55f, 0.56f, 0.58f), 0.3f, 0.4f);
+        foreach (float s in new[] { -1f, 1f })
+        {
+            float x = s * (wide * 0.5f + 0.06f), g = Mathf.Min(0f, GroundY(at + holder.right * x) - at.y) - 0.3f;
+            Build.Part(PrimitiveType.Cube, holder, new Vector3(x, (g + foot + tall + 0.1f) * 0.5f, 0f), new Vector3(0.12f, foot + tall + 0.1f - g, 0.12f), steel, "Post");
+        }
+        Build.Part(PrimitiveType.Cube, holder, new Vector3(0f, foot + tall * 0.5f, 0f), new Vector3(wide, tall, 0.08f), Build.Mat(new Color(0.12f, 0.42f, 0.25f), 0.3f), "Board");
+        SignBoard.Paint(holder, new Vector3(0f, foot + tall * 0.5f, 0f), Quaternion.identity, wide, tall, 0.08f, () => p.nameEn, () => Loc.Of(p.nameAr), Color.white, true);
+    }
 
     // ------------------------------------------------------------------ signposts (EN + AR)
 
@@ -508,28 +540,23 @@ public partial class OpenWorld : MonoBehaviour
             if (!node.sign) continue;
             var targets = SignLines(ni);
             if (targets.Count == 0) continue;
-            // stand beside the road, away from the ring
+            // beside the road, turned to the junction: read by everyone who comes to it, on both faces
             Vector3 side = Vector3.Cross(Vector3.up, targets[0].dir);
-            Vector3 at = node.pos + side * 7.5f - targets[0].dir * 3f;
-            at = OnGround(at);
-            float hgt = 2.6f + 0.55f * targets.Count;
-            var rot = Quaternion.LookRotation(-side);
-            m.Box(at, new Vector3(0.18f, hgt, 0.18f), rot, post);
-            m.Box(at + Vector3.up * (hgt - 0.5f * (0.4f + 0.55f * targets.Count)), new Vector3(3.6f, 0.4f + 0.55f * targets.Count, 0.1f), rot, board);
-            var en = new System.Text.StringBuilder();
-            foreach (var t in targets)
-            {
-                string km = (t.metres / 1000f).ToString("0.0");
-                en.Append(t.poi.nameEn).Append("  ").Append(km).Append(" km\n");
+            Vector3 at = OnGround(node.pos + side * 7.5f - targets[0].dir * 3f), look = Flat(at - node.pos).normalized;
+            const float wide = 3.6f; float tall = 0.4f + 0.55f * targets.Count, foot = 1.9f;
+            var rot = Quaternion.LookRotation(look); Vector3 right = rot * Vector3.right;
+            foreach (float s in new[] { -1f, 1f })
+            {   // a post at each end, so none stands before the words; each on its own ground
+                Vector3 q = at + right * (s * (wide * 0.5f + 0.07f)); float g = Mathf.Min(GroundY(q), at.y) - 0.3f;
+                m.Box(new Vector3(q.x, g, q.z), new Vector3(0.14f, at.y + foot + tall + 0.1f - g, 0.14f), rot, post);
             }
+            m.Box(at + Vector3.up * foot, new Vector3(wide, tall, 0.1f), rot, board);
             var holder = new GameObject("Sign " + ni);
             holder.transform.SetParent(signs, false);
-            holder.transform.position = at;
-            var tEn = SignText(holder.transform, new Vector3(0f, hgt + 0.9f + 0.32f * targets.Count, 0f), en.ToString().TrimEnd(), false);
-            var tAr = SignText(holder.transform, new Vector3(0f, hgt + 0.35f, 0f), "", true);
-            var names = new string[targets.Count]; var kms = new string[targets.Count];
-            for (int k = 0; k < names.Length; k++) { names[k] = targets[k].Item1.nameAr; kms[k] = (targets[k].Item3 / 1000f).ToString("0.0"); }
-            TwoLanguageSign.On(holder, tEn, tAr, () => RoadLines(names, kms), new Vector3(0f, hgt + 0.5f, 0f));
+            holder.transform.SetPositionAndRotation(at + Vector3.up * (foot + tall * 0.5f), rot);
+            var ens = new string[targets.Count]; var names = new string[targets.Count]; var kms = new string[targets.Count];
+            for (int k = 0; k < names.Length; k++) { ens[k] = targets[k].Item1.nameEn; names[k] = targets[k].Item1.nameAr; kms[k] = (targets[k].Item3 / 1000f).ToString("0.0"); }
+            SignBoard.Paint(holder.transform, Vector3.zero, Quaternion.identity, wide, tall, 0.1f, () => Loc.IsArabic ? ArabicShaper.Shape(RoadLines(names, kms)) : EnglishLines(ens, kms), null, Color.white, true);
             culled.Add((holder.gameObject, at, 140f));
             Signs++;
         }
@@ -537,6 +564,13 @@ public partial class OpenWorld : MonoBehaviour
         go.transform.SetParent(signs, false);
         m.Emit(go.transform, "Signpost", true);
         StaticBatchingUtility.Combine(go);
+    }
+
+    private static string EnglishLines(string[] names, string[] kms)
+    {
+        var sb = new System.Text.StringBuilder();
+        for (int i = 0; i < names.Length; i++) { if (i > 0) sb.Append('\n'); sb.Append(names[i]).Append("  ").Append(kms[i]).Append(" km"); }
+        return sb.ToString();
     }
 
     private static string RoadLines(string[] names, string[] kms)
@@ -568,27 +602,6 @@ public partial class OpenWorld : MonoBehaviour
             if (list.Count > 5) list.RemoveRange(5, list.Count - 5);
         }
         return list;
-    }
-
-    private static TMPro.TextMeshPro SignText(Transform parent, Vector3 local, string text, bool arabic)
-    {
-        var go = new GameObject(arabic ? "AR" : "EN");
-        go.transform.SetParent(parent, false);
-        go.transform.localPosition = local;
-        var t = go.AddComponent<TMPro.TextMeshPro>();
-        t.alignment = TMPro.TextAlignmentOptions.Center;
-        t.fontSize = 3.2f;
-        t.color = Color.white;
-        t.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
-        if (arabic)
-        {
-            var f = Loc.ArabicFont;
-            if (f != null) t.font = f;
-        }
-        else t.text = text;
-        Loc.ExcludeFromScene(t);
-        go.AddComponent<Billboard>();
-        return t;
     }
 
     // ------------------------------------------------------------------ trees, oasis, canals

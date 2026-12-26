@@ -48,7 +48,7 @@ public static class WorldTown
     }
 
     public struct Spot { public Vector3 p; public float yaw; public Spot(Vector3 p, float yaw) { this.p = p; this.yaw = yaw; } }
-    public struct Sign { public Vector3 p; public float yaw; public string en, ar; public float size; }
+    public struct Sign { public Vector3 p; public float yaw; public string en, ar; public float w, h, thick; public bool both; }   // p = the middle of the board, w x h x thick
     public struct ShopSpot { public Spot s; public string category, en, ar; public Use use; }
     public struct Prop { public Spot s; public string model; public float length; public bool solid; }
     public struct Area { public float x0, z0, x1, z1; public Area(float x0, float z0, float x1, float z1) { this.x0 = x0; this.z0 = z0; this.x1 = x1; this.z1 = z1; } public bool Contains(Vector3 p, float pad = 0f) => p.x > x0 - pad && p.x < x1 + pad && p.z > z0 - pad && p.z < z1 + pad; }
@@ -552,7 +552,7 @@ public static class WorldTown
             float bh = branded ? 0.72f : 0.6f, front2 = d * 0.5f + (branded ? 0.2f : 0.11f);   // a branded board stands 20 cm off the wall: over the cornice
             t.m.Box(l.P(0f, 3.3f, front2 - (branded ? 0.1f : 0.05f)), new Vector3(sw, bh, branded ? 0.2f : 0.1f), fr, branded ? SignMat(l.slot) : l.use == Use.Bank ? M.green : M.board);
             if (branded) SponsorWorld.Face(l.slot, l.P(0f, 3.3f + bh * 0.5f, front2 + 0.006f), l.yaw);
-            else if (!string.IsNullOrEmpty(l.nameEn)) t.pl.signs.Add(new Sign { p = l.P(0f, 3.3f + bh * 0.5f, d * 0.5f + 0.13f), yaw = l.yaw, en = l.nameEn, ar = l.nameAr, size = 3.8f });
+            else if (!string.IsNullOrEmpty(l.nameEn)) t.pl.signs.Add(new Sign { p = l.P(0f, 3.3f + bh * 0.5f, front2 - 0.05f), yaw = l.yaw, en = l.nameEn, ar = l.nameAr, w = Mathf.Min(sw, 5.5f), h = bh, thick = 0.1f });
             if (l.use == Use.SeedShop)
                 for (int i = 0; i < 10; i++)   // two piles of sacks beside the door, heads to the wall, prints up
                     SponsorWorld.Sack(i < 5 ? "seeds.sack" : "fertiliser.sack", l.P((i < 5 ? -1f : 1f) * (w * 0.5f - 0.75f), (i % 5) * 0.23f, d * 0.5f + 0.75f), fr * Quaternion.Euler(0f, 180f + (i * 17) % 11 - 5f, 0f), 0.26f);
@@ -763,7 +763,7 @@ public static class WorldTown
         CourtWall(t, l, wall, -11.5f, 5.5f, -6f, 5.5f, cy);
         t.pl.trees.Add((l.P(-19f, 0f, -2f), TreeType.DatePalm));
         t.pl.trees.Add((l.P(-9f, 0f, -2.5f), TreeType.DatePalm));
-        t.pl.signs.Add(new Sign { p = l.P(-14.25f, 2.55f, 5.75f), yaw = l.yaw, en = l.nameEn, ar = l.nameAr, size = 4.2f });
+        t.pl.signs.Add(new Sign { p = l.P(-14.25f, cy + 0.35f, 5.5f), yaw = l.yaw, en = l.nameEn, ar = l.nameAr, w = 5.4f, h = 0.7f, thick = 0.45f });
         t.cols.Add(new WorldCollider(Mid(hall.c, H * 0.5f + 0.4f), Size(l, 24f, H + 0.8f, 9f)));
         t.cols.Add(new WorldCollider(Mid(mb, 13f), new Vector3(3.2f, 26f, 3.2f)));
         l.Height = 27f;
@@ -806,7 +806,7 @@ public static class WorldTown
         t.m.Box(l.P(0f, ch, cz), new Vector3(14f, 0.25f, 8f), fr, M.metal);
         Q(t.m, M.metal, l.P(-7f, ch, cz - 4f), l.P(7f, ch, cz - 4f), l.P(7f, ch, cz + 4f), l.P(-7f, ch, cz + 4f), Vector3.down);
         t.m.Box(l.P(0f, ch + 0.25f, cz), new Vector3(14.2f, 0.6f, 8.2f), fr, red);
-        if (!SponsorWorld.Face("fuel.canopy", l.P(0f, ch + 0.55f, cz + 4.11f), l.yaw, 2.24f, 0.56f)) t.pl.signs.Add(new Sign { p = l.P(0f, ch + 0.55f, cz + 4.15f), yaw = l.yaw, en = l.nameEn, ar = l.nameAr, size = 4.5f });
+        if (!SponsorWorld.Face("fuel.canopy", l.P(0f, ch + 0.55f, cz + 4.11f), l.yaw, 2.24f, 0.56f)) t.pl.signs.Add(new Sign { p = l.P(0f, ch + 0.55f, cz), yaw = l.yaw, en = l.nameEn, ar = l.nameAr, w = 6f, h = 0.6f, thick = 8.2f });
         // pump islands (kerb only 15 cm: driven over at the ends, not a wall), pumps
         foreach (float x in new[] { -3.2f, 3.2f })
         {
@@ -854,7 +854,7 @@ public static class WorldTown
         t.m.Box(l.P(0f, H, 0f), new Vector3(w + 0.4f, 0.35f, d + 0.4f), fr, M.metal);
         Q(t.m, M.metal, l.P(-w * 0.5f - 0.2f, H, -d * 0.5f - 0.2f), l.P(w * 0.5f + 0.2f, H, -d * 0.5f - 0.2f), l.P(w * 0.5f + 0.2f, H, d * 0.5f + 0.2f), l.P(-w * 0.5f - 0.2f, H, d * 0.5f + 0.2f), Vector3.down);
         t.m.Box(l.P(0f, H + 0.35f, d * 0.5f + 0.1f), new Vector3(w + 0.4f, 0.9f, 0.2f), fr, blue);
-        if (!SponsorWorld.Face("cars.dealer", l.P(0f, H + 0.8f, d * 0.5f + 0.206f), l.yaw, 3.44f, 0.86f)) t.pl.signs.Add(new Sign { p = l.P(0f, H + 0.8f, d * 0.5f + 0.22f), yaw = l.yaw, en = l.nameEn, ar = l.nameAr, size = 5f });
+        if (!SponsorWorld.Face("cars.dealer", l.P(0f, H + 0.8f, d * 0.5f + 0.206f), l.yaw, 3.44f, 0.86f)) t.pl.signs.Add(new Sign { p = l.P(0f, H + 0.8f, d * 0.5f + 0.1f), yaw = l.yaw, en = l.nameEn, ar = l.nameAr, w = 7f, h = 0.9f, thick = 0.2f });
         // sales desk
         t.m.Box(l.P(-w * 0.3f, 0f, -d * 0.3f), new Vector3(2.2f, 1.05f, 0.7f), fr, M.wood);
         t.cols.Add(new WorldCollider(Mid(l.P(0f, 0f, -d * 0.5f + 0.2f), H * 0.5f), Size(l, w, H, 0.4f)));
@@ -890,7 +890,8 @@ public static class WorldTown
         t.m.Box(booth + fr * new Vector3(0f, 2.5f, 0f), new Vector3(3f, 0.08f, 1.6f), fr, t.mat.canvasA);
         foreach (float sx in new[] { -1.4f, 1.4f }) t.m.Box(booth + fr * new Vector3(sx, 0f, -0.6f), new Vector3(0.08f, 2.5f, 0.08f), fr, M.wood);
         t.cols.Add(new WorldCollider(Mid(booth, 0.53f), Size(l, 2.6f, 1.05f, 0.9f)));
-        t.pl.signs.Add(new Sign { p = booth + Vector3.up * 3.2f, yaw = l.yaw, en = l.nameEn, ar = l.nameAr, size = 3.6f });
+        t.m.Box(booth + fr * new Vector3(0f, 2.3f, 0.83f), new Vector3(2.8f, 0.62f, 0.06f), fr, M.board);   // the name hangs on the front edge of the cloth (it floated above it)
+        t.pl.signs.Add(new Sign { p = booth + fr * new Vector3(0f, 2.61f, 0.83f), yaw = l.yaw, en = l.nameEn, ar = l.nameAr, w = 2.8f, h = 0.62f, thick = 0.06f });
         t.pl.shops.Add(new ShopSpot { s = new Spot(booth + fr * new Vector3(0f, 0f, 0.46f), l.yaw), category = "Animals", en = l.nameEn, ar = l.nameAr, use = Use.AnimalMarket });
         t.pl.pen = l.P(0f, 0f, -1f); t.pl.penRadius = Mathf.Min(px, pz) - 1.5f;
         l.Height = 3.4f;
@@ -972,7 +973,7 @@ public static class WorldTown
         }
         t.m.Box(new Vector3(0f, h - 1.3f, z), new Vector3(x * 2f, 1.3f, 0.8f), Quaternion.identity, wall);
         t.m.Box(new Vector3(0f, h, z), new Vector3(x * 2f + 0.4f, 0.25f, 1f), Quaternion.identity, M.trim);
-        t.pl.signs.Add(new Sign { p = new Vector3(0f, h - 0.65f, z + 0.42f), yaw = 0f, en = "Welcome", ar = "أهلاً وسهلاً", size = 5f });
+        t.pl.signs.Add(new Sign { p = new Vector3(0f, h - 0.65f, z), yaw = 0f, en = "Welcome", ar = "أهلاً وسهلاً", w = 7f, h = 1.2f, thick = 0.8f, both = true });
     }
 
     // ------------------------------------------------------------------ life (GameObjects)
@@ -991,7 +992,12 @@ public static class WorldTown
         // ---- signs (flat on the facades, EN above AR)
         var signs = new GameObject("Town Signs");
         signs.transform.SetParent(place, false);
-        foreach (var s in pl.signs) FacadeSign(signs.transform, W(s.p), Quaternion.Euler(0f, yaw0 + s.yaw, 0f), s.en, s.ar, s.size);
+        foreach (var s in pl.signs)
+        {
+            var one = s; var holder = new GameObject("Sign " + s.en).transform; holder.SetParent(signs.transform, false);
+            holder.SetPositionAndRotation(W(s.p), Quaternion.Euler(0f, yaw0 + s.yaw + 180f, 0f));   // the words face -z
+            SignBoard.Paint(holder, Vector3.zero, Quaternion.identity, s.w, s.h, s.thick, () => one.en, () => Loc.Of(one.ar), Color.white, s.both);
+        }
         culled.Add((signs, place.position, 380f));
         // ---- shops
         var shops = new GameObject("Town Shops");
@@ -1110,34 +1116,5 @@ public static class WorldTown
         if (a == null) return null;
         NpcWardrobe.DressRegional(a.gameObject, female, i * 7 + 3);   // thobe / abaya in Najd, galabeya / tarha on the Delta
         return a;
-    }
-
-    // Shop sign text on a facade board: EN on top, AR below (shaped), facing the street (not a billboard).
-    private static void FacadeSign(Transform parent, Vector3 pos, Quaternion rot, string en, string ar, float size)
-    {
-        var go = new GameObject("Sign " + en);
-        go.transform.SetParent(parent, false);
-        go.transform.SetPositionAndRotation(pos, rot * Quaternion.Euler(0f, 180f, 0f));   // TMP faces -z
-        TMPro.TextMeshPro tEn = null, tAr = null;
-        foreach (bool arabic in new[] { false, true })
-        {
-            var tgo = new GameObject(arabic ? "AR" : "EN");
-            tgo.transform.SetParent(go.transform, false);
-            tgo.transform.localPosition = new Vector3(0f, arabic ? -0.19f : 0.17f, 0f);
-            var t = tgo.AddComponent<TMPro.TextMeshPro>();
-            t.alignment = TMPro.TextAlignmentOptions.Center;
-            t.fontSize = size * (arabic ? 0.8f : 0.7f);
-            t.color = Color.white;
-            t.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
-            if (arabic)
-            {
-                var f = Loc.ArabicFont;
-                if (f != null) t.font = f;
-                tAr = t;
-            }
-            else { t.text = en; tEn = t; }
-            Loc.ExcludeFromScene(t);
-        }
-        TwoLanguageSign.On(go, tEn, tAr, () => Loc.Of(ar), new Vector3(0f, -0.02f, 0f));
     }
 }

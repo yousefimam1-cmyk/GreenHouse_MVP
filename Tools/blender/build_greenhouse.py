@@ -1,9 +1,12 @@
 """The farm's greenhouse and its control cabinet (own work, replaces the prototype's GreenHouse.fbx / ControlStation.fbx).
 
 Greenhouse: arched galvanised steel tunnel house, 7.5 x 17.5 x 5 m, twin-wall polycarbonate, framed ends with a wide
-doorway and parked sliding doors, ridge vent, gutters, circulation fans, drip lines on the four beds, concrete walk.
+doorway and parked sliding doors, ridge vent, gutters, circulation fans, concrete walk (the water is its own set of models, see below).
 The pad wall and the exhaust fans stand outside (DesertProps.CoolingPads). No colliders: GreenhouseHouse.cs adds boxes.
 ControlCabinet: 0.37 x 0.91 x 1.24 m steel cabinet with touch screen, pilot lamps, switches and conduits, front to +Z.
+WaterUnit: 1.7 m tank with a goose-neck inlet, pump on a skid, twin disc filter, fertiliser drum; its wall is x = 0, it stands to -X.
+WaterPanel: wall box, screen and four bed lamps, front +Z. BedValve + ValveHandle: ball valve on a riser at the head of a bed.
+Main pipe, drip lines and drippers are laid at run time along the real beds (GreenhouseWaterView.cs).
 Flat materials with small own textures (no bake).  Run: python3 Tools/blender/build_greenhouse.py"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mzlib import *
@@ -115,6 +118,7 @@ def materials():
     mk("GhBlack", (0.07, 0.075, 0.08), 0.0, 0.42)                 # drip hose, seals, fan blades
     mk("GhConcrete", (0.58, 0.56, 0.52), 0.0, 0.16)
     mk("GhCabinet", (0.80, 0.82, 0.81), 0.1, 0.5)                 # RAL 7035 enamel
+    mk("GhTank", (0.16, 0.36, 0.50), 0.0, 0.42)                   # blue polyethylene
     mk("GhGreen", (0.10, 0.48, 0.30), 0.0, 0.5)
     mk("GhRed", (0.75, 0.08, 0.06), 0.0, 0.6)
     mk("GhYellow", (0.93, 0.72, 0.10), 0.0, 0.5)
@@ -210,13 +214,6 @@ def greenhouse(M):
             q, r = arch(k, n), arch(k + 1, n); p.append(sheet_quad((q[0], zo, EAVE), (r[0], zo, EAVE), (r[0], zo, max(r[1], EAVE + 0.001)), (q[0], zo, max(q[1], EAVE + 0.001)), G)) if 0 < k < n - 1 else None
         for x in (-1.75, 0, 1.75): p.append(bar((x, z, EAVE), (x, z, EAVE + RISE * math.sqrt(1 - (x / W) ** 2)), 0.05, 0.05, S, 1))
         p.append(bar((-0.55, e * (z0 + 0.08), EAVE + 0.55), (0.55, e * (z0 + 0.08), EAVE + 0.55), 0.03, 0.34, M["GhGreen"], 1))   # name board, blank
-    # drip lines: main under the tie at the station end, droppers, two hoses per bed on the soil
-    zm = -3.0
-    p.append(pipe([(-W + 0.15, zm, 2.62), (W - 0.15, zm, 2.62)], 0.032, B, 8, 1))
-    for x, w in BEDS:
-        p.append(pipe([(x, zm, 2.62), (x, zm, 0.2)], 0.014, B, 5, 1)); p.append(tag(box("valve", (0.07, 0.07, 0.12), P(x, zm, 1.1), M["GhRed"]), 2))
-        p.append(pipe([(x - w * 0.3, zm, 0.2), (x + w * 0.3, zm, 0.2)], 0.014, B, 5, 1))
-        for s in (-1, 1): p.append(pipe([(x + s * w * 0.27, zm, 0.2), (x + s * w * 0.27, -2.2, 0.185), (x + s * w * 0.27, 7.0, 0.185)], 0.011, B, 5, 1))
     # circulation fans on the ties
     for z in (-z0 + 2 * z0 * 2 / BAYS, -z0 + 2 * z0 * 5 / BAYS):
         for x in (-1.75, 1.75):
@@ -254,6 +251,72 @@ def cabinet(M):
     return p
 
 
+def water_unit(M):
+    """Origin on the ground at the wall, tank at -Z, outlet at +Z end (x -0.45, z 1.6, h 0.1)."""
+    S, K, B, C, U, R, H = M["GhSteel"], M["GhCabinet"], M["GhBlack"], M["GhConcrete"], M["GhTank"], M["GhRed"], M["GhWhite"]; p = []
+    p.append(box("pad", (1.62, 4.05, 0.08), P(-0.8, -0.65, -0.03), C, bevel=0.015))
+    # tank: roto-moulded, ribs, sloping shoulder, open neck with a hinged lid leaning on it
+    tx, tz, r = -0.82, -1.86, 0.7; prof = [(0.02, 0.05), (r - 0.03, 0.05), (r, 0.09)]
+    for i in range(6): y = 0.16 + i * 0.21; prof += [(r, y), (r + 0.022, y + 0.03), (r + 0.022, y + 0.08), (r, y + 0.11)]
+    prof += [(r, 1.44), (r - 0.05, 1.52), (0.36, 1.66), (0.25, 1.68), (0.25, 1.78), (0.22, 1.78), (0.22, 1.6)]
+    p.append(lathe("tank", prof, P(tx, tz, 0), U, segs=36, cap_top=False)); p.append(tag(lathe("rim", [(0.22, 1.77), (0.275, 1.77), (0.275, 1.8), (0.22, 1.8), (0.22, 1.77)], P(tx, tz, 0), B, segs=24, cap_top=False, cap_bottom=False), 1))
+    p.append(tag(cyl("dark", 0.225, 0.01, P(tx, tz, 1.62), B, segs=20), 1))
+    c = P(tx + 0.42, tz - 0.02, 1.73); p.append(tag(cyl("lid", 0.27, 0.035, c, U, segs=24, rot=(0, -0.95, 0)), 1))
+    # inlet: up the wall, a valve, over the neck; the water falls the last hand's width in the open
+    p.append(pipe([(-0.08, tz - 0.05, 0.3), (-0.08, tz - 0.05, 2.12), (-0.16, tz, 2.2), (tx + 0.08, tz, 2.2), (tx, tz, 2.13), (tx, tz, 1.98)], 0.03, S, 10)); p.append(tag(box("inlet valve", (0.09, 0.09, 0.1), P(-0.08, tz - 0.05, 1.2), B), 1)); p.append(tag(box("lever", (0.03, 0.17, 0.02), P(-0.13, tz + 0.02, 1.27), R), 1))
+    for h in (0.5, 1.7): p.append(tag(box("clip", (0.1, 0.09, 0.03), P(-0.05, tz - 0.05, h), S), 2))
+    # level tube fittings (glass and water come from the game)
+    for h in (0.16, 1.5): p.append(tag(pipe([(tx - r + 0.02, tz, h), (tx - r - 0.075, tz, h)], 0.016, B, 8), 1))
+    # tank outlet, stop valve, pump
+    ax = -0.45; ph = 0.36; p.append(pipe([(ax - 0.1, tz + 0.62, 0.16), (ax, tz + 0.78, 0.2), (ax, -0.98, ph)], 0.04, B, 10)); p.append(tag(box("stop", (0.1, 0.12, 0.1), P(ax, -1.06, 0.31), B), 1)); p.append(tag(box("lever", (0.03, 0.16, 0.015), P(ax, -1.03, 0.4), R), 1))
+    for s in (-1, 1): p.append(bar((ax + s * 0.15, -0.95, 0.1), (ax + s * 0.15, -0.12, 0.1), 0.05, 0.07, S))
+    lay = (math.pi / 2, 0, 0); q = P(ax, -0.86, ph)
+    p.append(cyl("volute", 0.135, 0.12, q, U, segs=22, rot=lay)); p.append(tag(cyl("flange", 0.15, 0.025, P(ax, -0.80, ph), S, segs=22, rot=lay), 1)); p.append(cyl("motor", 0.115, 0.4, P(ax, -0.76, ph), M["GhGreen"], segs=20, rot=(-math.pi / 2, 0, 0)))
+    for i in range(7): p.append(tag(cyl("fin", 0.125, 0.012, P(ax, -0.70 + i * 0.045, ph), M["GhGreen"], segs=20, rot=(-math.pi / 2, 0, 0)), 2))
+    p.append(tag(cyl("cowl", 0.122, 0.07, P(ax, -0.37, ph), B, segs=20, rot=(-math.pi / 2, 0, 0)), 1)); p.append(tag(box("terminal", (0.13, 0.15, 0.08), P(ax, -0.58, ph + 0.1), K, bevel=0.008), 1))
+    for z in (-0.68, -0.44): p.append(tag(box("foot", (0.26, 0.05, 0.15), P(ax, z, 0.12), S), 1))
+    # rising pipe over the motor to the filter
+    fy = 0.62; p.append(pipe([(ax, -0.86, ph + 0.1), (ax, -0.86, fy + 0.14), (ax, -0.80, fy + 0.2), (ax, 0.0, fy + 0.2), (ax, 0.05, fy + 0.2)], 0.032, B, 10))
+    p.append(tag(pipe([(-0.06, -0.55, fy + 0.2), (ax, -0.55, fy + 0.2)], 0.012, S, 6), 2))
+    # twin disc filter on a frame: black bodies, red caps, gauge
+    for z in (0.18, 0.46):
+        c = P(ax, z, fy + 0.2); p.append(cyl("head", 0.075, 0.1, (c[0], c[1], c[2] - 0.05), B, segs=18)); p.append(cyl("body", 0.095, 0.36, (c[0], c[1], c[2] - 0.42), M["GhRed"], segs=20)); p.append(tag(cyl("band", 0.106, 0.03, (c[0], c[1], c[2] - 0.075), S, segs=20), 1)); p.append(tag(cyl("drain", 0.022, 0.06, (c[0], c[1], c[2] - 0.48), B, segs=8), 2))
+    p.append(pipe([(ax, 0.05, fy + 0.2), (ax, 0.85, fy + 0.2)], 0.032, B, 10)); p.append(tag(cyl("stem", 0.012, 0.09, P(ax, 0.32, fy + 0.23), S, segs=8), 2)); g = P(ax - 0.02, 0.32, fy + 0.36)
+    p.append(tag(cyl("gauge", 0.05, 0.03, g, S, segs=18, rot=(0, math.pi / 2, 0)), 1)); p.append(tag(cyl("dial", 0.043, 0.006, (g[0] + 0.03, g[1], g[2]), H, segs=18, rot=(0, math.pi / 2, 0)), 1))
+    for z in (-0.02, 0.66): p.append(bar((-0.03, z, 0.05), (-0.03, z, 1.05), 0.04, 0.04, S)); p.append(tag(bar((-0.03, z, fy + 0.2), (ax, z, fy + 0.2), 0.03, 0.04, S), 1))
+    # fertiliser drum with a screw cap, its thin hose sucked into the line at the venturi
+    dz = 1.12; p.append(lathe("drum", [(0.02, 0.06), (0.2, 0.06), (0.21, 0.1), (0.21, 0.5), (0.17, 0.57), (0.08, 0.6), (0.08, 0.64)], P(-0.36, dz, 0), H, segs=24)); p.append(cyl("cap", 0.095, 0.05, P(-0.36, dz, 0.63), M["GhGreen"], segs=18)); p.append(tag(cyl("label", 0.2125, 0.2, P(-0.36, dz, 0.2), M["GhGreen"], segs=24), 1))
+    p.append(tag(pipe([(-0.36, dz, 0.66), (-0.36, dz, 0.78), (-0.4, dz - 0.16, 0.86), (ax, 0.86, fy + 0.22)], 0.009, B, 6), 1)); p.append(tag(cyl("venturi", 0.05, 0.13, P(ax, 0.8, fy + 0.2), H, segs=14, rot=(-math.pi / 2, 0, 0)), 1))
+    p.append(pipe([(ax, 0.85, fy + 0.2), (ax, 1.5, fy + 0.2), (ax, 1.6, fy + 0.1), (ax, 1.6, 0.1)], 0.032, B, 10)); p.append(tag(bar((-0.03, 1.55, 0.05), (-0.03, 1.55, 1.05), 0.04, 0.04, S), 1)); p.append(tag(bar((-0.03, 1.5, fy + 0.2), (ax, 1.5, fy + 0.2), 0.03, 0.04, S), 1))
+    return p
+
+
+def water_panel(M):
+    """Wall box 0.62 x 0.5 m, front to +Z, origin at the middle of its back; four lamps under the screen (the game lights them)."""
+    K, S, B = M["GhCabinet"], M["GhSteel"], M["GhBlack"]; w, h, d = 0.62, 0.5, 0.15; p = []
+    p.append(box("body", (w, d, h), P(0, d / 2, -h / 2), K, bevel=0.014, seg=2)); p.append(tag(box("hood", (w + 0.04, d + 0.06, 0.02), P(0, d / 2 + 0.02, h / 2), K, bevel=0.006), 1)); p.append(tag(box("frame", (0.44, 0.02, 0.3), P(0, d + 0.005, -0.09), B, bevel=0.006), 1))
+    a, b, y0, y1, zf = -0.2, 0.2, -0.07, 0.19, d + 0.0165; o = raw("screen", [P(b, zf, y0), P(a, zf, y0), P(a, zf, y1), P(b, zf, y1)], [(0, 1, 2, 3)], M["GhScreen"], smooth=False); uv = o.data.uv_layers.new(name="UVMap")
+    for lp in o.data.loops:
+        v = o.data.vertices[lp.vertex_index].co; uv.data[lp.index].uv = ((v.x + b) / (b - a), (v.z - y0) / (y1 - y0))
+    p.append(o); front = (math.pi / 2, 0, 0)
+    for i in range(4): p.append(tag(cyl("ring", 0.026, 0.012, P(-0.18 + i * 0.12, d + 0.001, -0.16), S, segs=14, rot=front), 1))
+    p.append(tag(pipe([(0.2, 0.05, -h / 2), (0.2, 0.05, -0.95)], 0.016, S, 8), 1)); p.append(tag(pipe([(-0.2, 0.05, h / 2), (-0.2, 0.05, 1.3)], 0.016, S, 8), 1))
+    return p
+
+
+def bed_valve(M):
+    """Riser with a ball valve at the head of a bed: foot on the ground, water in at the bottom, out at the back (+Z) at h 0.2."""
+    B, S, U = M["GhBlack"], M["GhSteel"], M["GhTank"]; p = [pipe([(0, 0, -0.05), (0, 0, 0.74), (0, 0.04, 0.79), (0, 0.12, 0.79), (0, 0.16, 0.75), (0, 0.16, 0.2)], 0.022, B, 10)]
+    p.append(cyl("ball", 0.045, 0.1, P(0, 0, 0.55), U, segs=16)); p += [tag(cyl("nut", 0.034, 0.03, P(0, 0, h), B, segs=8), 1) for h in (0.52, 0.65)]; p.append(tag(cyl("stem", 0.014, 0.06, P(0, -0.04, 0.6), S, segs=10, rot=(math.pi / 2, 0, 0)), 1))
+    p.append(box("stake", (0.035, 0.035, 0.9), P(0, 0.08, -0.15), S)); p.append(tag(box("tie", (0.03, 0.1, 0.02), P(0, 0.05, 0.42), S), 2)); p.append(tag(cyl("collar", 0.05, 0.03, P(0, 0, 0.0), S, segs=12), 2))
+    return p
+
+
+def valve_handle(M):
+    """Lever that turns about its own Z; along the pipe (up) = open."""
+    R, S = M["GhRed"], M["GhSteel"]; return [box("lever", (0.034, 0.012, 0.17), P(0, 0.006, -0.02), R, bevel=0.004), tag(cyl("bolt", 0.014, 0.014, P(0, 0.0, 0), S, segs=8, rot=(math.pi / 2, 0, 0)), 1)]
+
+
 def put(parts, name, use, place, views, lod_pct):
     for o in parts:
         if not o.data.uv_layers: o.data.uv_layers.new(name="UVMap")
@@ -288,3 +351,8 @@ if __name__ == "__main__":
     if peek: inside(g, os.path.join(peek, "in1.jpg"), (-0.1, -8.2, 1.65), (0, 6, 1.5)); inside(g, os.path.join(peek, "in2.jpg"), (0, 1, 1.65), (3.5, 5, 1.4))
     for o in [o for o in bpy.data.objects if "_LOD" in o.name]: bpy.data.objects.remove(o, do_unlink=True)
     put(cabinet(M), "ControlCabinet", "Climate computer: screen, lamps, switches, conduits to the roof tie. Front +Z", "Control station of each greenhouse (GreenhouseHouse)", ((-25, 12, 0.8), (0, 5, 0.8)), (0.2, 0.06, 0.006))
+    near = (0.12, 0.04, 0.006)
+    for make, name, use, views in ((water_unit, "WaterUnit", "Water of the house: tank, pump, filter, fertiliser drum. Wall at x 0, outlet at x -0.45 z 1.6 h 0.1", ((-60, 16, 0.8), (-120, 12, 0.8))), (water_panel, "WaterPanel", "Wall panel of the water, front +Z", ((-25, 10, 0.8), (30, 5, 0.8))),
+                                   (bed_valve, "BedValve", "Riser and ball valve at the head of a bed", ((-35, 10, 0.8), (40, 10, 0.8))), (valve_handle, "ValveHandle", "Lever of the bed valve, turns about Z", ((-35, 10, 0.8), (40, 10, 0.8)))):
+        for o in [o for o in bpy.data.objects if "_LOD" in o.name]: bpy.data.objects.remove(o, do_unlink=True)
+        put(make(M), name, use, "Both greenhouses (GreenhouseWaterView)", views, near)

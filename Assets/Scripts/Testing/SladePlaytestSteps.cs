@@ -72,6 +72,8 @@ public partial class SladePlaytest
             case "craft": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("gather_and_craft", 1200f, CraftBody()); break;
             case "trailer_najd_a": case "trailer_najd_b": case "trailer_najd_c": case "trailer_najd_d": case "trailer_najd_e": case "trailer_delta_a": case "trailer_delta_b": case "trailer_najd_f": case "trailer_najd_g": case "trailer_najd_h": case "trailer_najd_i": case "trailer_najd_j": case "trailer_delta_d": case "trailer_delta_e": case "trailer_delta_f": case "trailer_delta_c": yield return TrailerBody(s); break;   // planned camera moves for the trailer
             case "film_ride": case "film_dunes": case "film_soil": case "film_harvest": case "film_harvest2": case "film_farm": case "film_storm": case "film_najd": case "film_delta": case "film_delta2": case "film_ui": yield return FilmBody(s); break;   // trailer 2 (SladePlaytestFilm.cs)
+            case "water": case "water_delta": case "signs": case "signs_delta": Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm(s.EndsWith("_delta") ? "nile_delta" : "najd", false); yield return Step("first_day_card", 120f, CardBody());
+                if (s.StartsWith("water")) yield return Step("greenhouse_water", 2400f, WaterBody(s.EndsWith("_delta"))); else yield return Step("signs", 2400f, SignsBody()); break;
             case "press_najd": case "press_delta": yield return PressBody(s == "press_delta"); break;   // release pictures and things to look at (SladePlaytestPress.cs)
             case "coop_host": case "coop_guest": yield return Coop(s.Substring(5)); break;   // started in pairs by Tests/playtest/coop.sh
             default: if (s.StartsWith("shot_")) { yield return FilmBody(s); break; } AddIssue("rig", "unknown scenario " + s); break;
@@ -410,7 +412,7 @@ public partial class SladePlaytest
         yield return Use(Nearest<ControllStation>(Body.position), "control station", "station_before");
         Need(UiOpen, "the station panel did not open");
         yield return Real(0.5f); yield return Shot("station_panel");
-        for (int i = 0; i < 6; i++) yield return Tap(Key.Enter, 0.2f);   // each press tunes a module and moves to the next one
+        yield return TuneRows();   // each press tunes a module and moves to the next one
         yield return Shot("station_tuned"); yield return CloseAll();
         Expect(FirstDayGuide.Instance == null || FirstDayGuide.Instance.IsDone(FirstDayGuide.StepId.Tune), "the tune line of the card is not ticked");
     }

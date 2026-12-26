@@ -903,7 +903,7 @@ static class Program
         FakeEngine.Run(0.5f);
         T.Check("Optimizing all modules makes Greenhouse 2 healthy", g2.HealthyCount == 4, "" + g2.HealthyCount);
         float water = g2.Cropbeds[0].data.water;
-        g2.OptimizeModule(ModuleType.Irrigation); g2.OptimizeModule(ModuleType.Irrigation);
+        g2.OptimizeModule(ModuleType.Nutrient); g2.OptimizeModule(ModuleType.Irrigation);
         T.Check("Re-optimizing doesn't inflate bed values (old bug)", Math.Abs(g2.Cropbeds[0].data.water - water) < 0.001f, water + " -> " + g2.Cropbeds[0].data.water);
         FakeEngine.Run(1f);
         T.Check("Optimize + healthy-greenhouse missions completed", MissionManager.Instance.Index >= 3, "index " + MissionManager.Instance.Index);
@@ -1446,8 +1446,8 @@ static class Program
 // ---------------------------------------------------------------- Utilities (power + water)
 static class UtilityTests
 {
-    static UtilityEnv Env(Season s, Weather w, float sun, int greenhouses = 2, int beds = 8, int growing = 0)
-        => new UtilityEnv { season = s, weather = w, sun = sun, greenhouses = greenhouses, beds = beds, irrigationKw = growing, day = 3, hour = 12, wellRunning = true };
+    static UtilityEnv Env(Season s, Weather w, float sun, int greenhouses = 2, float ghWater = 4.8f, int growing = 0)
+        => new UtilityEnv { season = s, weather = w, sun = sun, greenhouses = greenhouses, greenhouseWater = ghWater, irrigationKw = growing, day = 3, hour = 12, wellRunning = true };
 
     public static void Run()
     {

@@ -48,7 +48,7 @@ public class UIManager : MonoBehaviour
     private CropbedData currentCropData;
     private StarterAssetsInputs inputs;
     private TMP_Text cropTitleText;
-    private bool controlStationOpen, cropbedOpen;
+    private bool controlStationOpen, cropbedOpen, waterOpen;
     private int openedFrame = -1;
 
     /// <summary>Raised when the crop bed panel opens (bed) or closes (null). Used by the HUD info panel.</summary>
@@ -94,11 +94,13 @@ public class UIManager : MonoBehaviour
     {
         TickAlerts();
         if (controlStationOpen && station != null) station.Tick();
+        if (waterOpen && waterPanel != null) waterPanel.Tick();
         if (!IsUIOpened || Time.frameCount == openedFrame || GameMenu.IsOpen) return;
         if (MenuNav.BackOrTab())   // Esc / Tab / B (Circle)
         {
             if (cropbedOpen) HideCropbedUI();
             if (controlStationOpen) HideControlStationUI();
+            if (waterOpen) HideWaterUI();
         }
     }
 
@@ -113,7 +115,7 @@ public class UIManager : MonoBehaviour
     {
         externalCount = Mathf.Max(0, externalCount + (open ? 1 : -1));
         if (!open) PanelClosedFrame = Time.frameCount;
-        if (!controlStationOpen && !cropbedOpen) SetGameplayInput(!externalOpen);
+        if (!controlStationOpen && !cropbedOpen && !waterOpen) SetGameplayInput(!externalOpen);
     }
 
     private void SetGameplayInput(bool enabled)
@@ -136,12 +138,33 @@ public class UIManager : MonoBehaviour
     /// <summary>The greenhouse control panel (tests, robot).</summary>
     public GreenhousePanel Station => station;
 
+    // ---------------- Greenhouse water ----------------
+
+    private WaterPanel waterPanel;
+    /// <summary>The greenhouse water page (tests, robot).</summary>
+    public WaterPanel WaterPage => waterPanel;
+
+    public void ShowWaterUI(GreenhouseWater water)
+    {
+        if (water == null) return;
+        if (cropbedOpen) HideCropbedUI(); if (controlStationOpen) HideControlStationUI();
+        waterOpen = true; openedFrame = Time.frameCount;
+        if (waterPanel == null) waterPanel = new WaterPanel(transform);
+        waterPanel.Open(water); SetGameplayInput(false);
+    }
+
+    public void HideWaterUI()
+    {
+        PanelClosedFrame = Time.frameCount; waterOpen = false; if (waterPanel != null) waterPanel.Close();
+        if (!cropbedOpen && !controlStationOpen && !externalOpen) SetGameplayInput(true);
+    }
+
     // ---------------- Control station ----------------
 
     public void ShowControlStationUI(GreenhouseManager greenhouseManager)
     {
         if (greenhouseManager == null) return;
-        if (cropbedOpen) HideCropbedUI();
+        if (cropbedOpen) HideCropbedUI(); if (waterOpen) HideWaterUI();
         currentGreenHouse = greenhouseManager;
         controlStationOpen = true;
         openedFrame = Time.frameCount;
@@ -201,7 +224,7 @@ public class UIManager : MonoBehaviour
     public void ShowCropbedUI(CropbedData data)
     {
         if (data == null) return;
-        if (controlStationOpen) HideControlStationUI();
+        if (controlStationOpen) HideControlStationUI(); if (waterOpen) HideWaterUI();
         currentCropData = data;
         cropbedOpen = true;
         openedFrame = Time.frameCount;
@@ -246,6 +269,7 @@ public class UIManager : MonoBehaviour
     private void RefreshOpenPanels()
     {
         if (controlStationOpen) UpdateControlStationUI();
+        if (waterOpen && waterPanel != null) waterPanel.Refresh();
         if (cropbedOpen) { UpdateCropbedUI(); OnCropbedPanelChanged?.Invoke(currentCropbed); }
     }
 

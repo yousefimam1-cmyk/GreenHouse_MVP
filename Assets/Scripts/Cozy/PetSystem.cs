@@ -251,7 +251,7 @@ public class PetSystem : MonoBehaviour
         Build.Part(PrimitiveType.Cylinder, root.transform, new Vector3(0, 1.4f, 0), new Vector3(0.08f, 0.35f, 0.08f), wood, "Bar", new Vector3(0, 0, 90));
         Build.Part(PrimitiveType.Cylinder, root.transform, new Vector3(0, 0.03f, 0), new Vector3(0.7f, 0.03f, 0.7f), Build.Mat(new Color(0.75f, 0.62f, 0.42f), 0.1f), "Base");
         perchedBird = NewFalcon(root.transform, new Vector3(0, 1.48f, 0));
-        CozyFx.Label(root.transform, new Vector3(0, 2.4f, 0), "Falcon", 2.2f, new Color(1f, 0.85f, 0.55f));
+        SignBoard.Stand(root.transform, new Vector3(0.75f, 0f, 0f), 0f, "Falcon", 0.7f, 0.28f, 1f);
         CozyFx.MakeInteractable(root, new Vector3(0, 0.9f, 0), new Vector3(0.9f, 1.8f, 0.9f), FalconPrompt, () => FlyFalcon());
         Perch = root;
     }

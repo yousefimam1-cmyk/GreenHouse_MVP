@@ -138,7 +138,7 @@ public class HiveFarm : MonoBehaviour
         // Sidr tree beside the hives
         DesertProps.Species(root.transform, Build.OnGround(root.transform.TransformPoint(new Vector3(5f, 0f, 1.5f))), new System.Random(7), Prices.IsDelta ? TreeType.Mulberry : TreeType.Sidr);
         string label = "Apiary";
-        Build.Label(root.transform, new Vector3(0, 2.4f, 0), label, 2.5f, Color.white);
+        SignBoard.Stand(root.transform, new Vector3(-3.9f, 0f, -0.9f), 0f, label);
         SyncHives();
     }
 

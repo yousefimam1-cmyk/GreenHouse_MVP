@@ -33,7 +33,10 @@ public class GreenhouseManager : MonoBehaviour
     }
 
     private static readonly ModuleType[] RequiredModules =
-        { ModuleType.Irrigation, ModuleType.Nutrient, ModuleType.Energy, ModuleType.ClimateControl };
+        { ModuleType.Nutrient, ModuleType.Energy, ModuleType.ClimateControl };
+
+    /// <summary>Tank, pump, valves and soil of this house (ModuleType.Irrigation is its state: watered or not).</summary>
+    public GreenhouseWater Water { get; private set; }
 
     private void Awake()
     {
@@ -41,7 +44,9 @@ public class GreenhouseManager : MonoBehaviour
         if (configurationData == null) configurationData = GreenHouseHelper.Config;
         PrepareModules();
         GatherCropbeds();
-        GreenhouseHouse.Raise(this);
+        Water = GetComponent<GreenhouseWater>(); if (Water == null) Water = gameObject.AddComponent<GreenhouseWater>();
+        Water.Setup(this, cropbeds.Length);
+        if (GreenhouseHouse.Raise(this) != null) gameObject.AddComponent<GreenhouseWaterView>();
     }
 
     private void Start()
@@ -53,8 +58,9 @@ public class GreenhouseManager : MonoBehaviour
         // an untuned greenhouse keeps the values it started with (every load rolled new ones: a broken bed was fine after loading, or the other way round)
         string was = SaveData.GetString(ValuesKey, "");
         if (randomizeModules) { if (was.Length > 0) SetModules(was); else StoreModules(); }
+        Water.Restore(!randomizeModules, SaveData.GetInt(TunedKey(ModuleType.Irrigation), 0) == 1);
         // modules the player tuned stay tuned after a restart
-        foreach (ModuleType t in System.Enum.GetValues(typeof(ModuleType))) if (SaveData.GetInt(TunedKey(t), 0) == 1) SetOptimized(t);
+        foreach (ModuleType t in System.Enum.GetValues(typeof(ModuleType))) if (t != ModuleType.Irrigation && SaveData.GetInt(TunedKey(t), 0) == 1) SetOptimized(t);
         RefreshCurrentState();
         CalculateCropbeds();
     }
@@ -73,10 +79,12 @@ public class GreenhouseManager : MonoBehaviour
         foreach (ModuleType t in System.Enum.GetValues(typeof(ModuleType))) SaveData.DeleteKey(TunedKey(t));
         ResetModules(randomizeModules);
         if (randomizeModules) StoreModules();
+        Water.NewFarm(!randomizeModules);
+        RefreshCurrentState(); CalculateCropbeds();
     }
 
     /// <summary>
-    /// Every greenhouse has its own four modules, made here; Start gives them their numbers (rolled from ConfigurationData, or
+    /// Every greenhouse has its own three modules, made here; Start gives them their numbers (rolled from ConfigurationData, or
     /// tuned). Modules given in the scene or by a test are copied, never written to.
     /// </summary>
     private void PrepareModules()
@@ -84,7 +92,7 @@ public class GreenhouseManager : MonoBehaviour
         var list = new List<Module>();
         if (modules != null)
             foreach (var m in modules)
-                if (m != null) list.Add(Instantiate(m));
+                if (m != null && m.moduleType != ModuleType.Irrigation) list.Add(Instantiate(m));   // water is no module any more: GreenhouseWater
 
         foreach (var type in RequiredModules)
         {
@@ -104,7 +112,6 @@ public class GreenhouseManager : MonoBehaviour
         {
             switch (module.moduleType)
             {
-                case ModuleType.Irrigation: module.water = Rand(c.initWaterRandomization); break;
                 case ModuleType.Nutrient: module.nutrient = Rand(c.initNutrientRandomization); break;
                 case ModuleType.Energy: module.energy = Rand(c.initEnergyRandomization); break;
                 case ModuleType.ClimateControl: module.climate = Rand(c.initClimateRandomization); break;
@@ -123,19 +130,28 @@ public class GreenhouseManager : MonoBehaviour
         SetOptimized(ModuleType.YieldProjection);
     }
 
+    /// <summary>GreenhouseWater: a bed came to life or dried up; first = every bed has water now.</summary>
+    public void WaterChanged(bool all)
+    {
+        RefreshCurrentState(); CalculateCropbeds();
+        if (!all || NetSession.IsClient || SaveData.GetInt(TunedKey(ModuleType.Irrigation), 0) == 1) return;
+        SaveData.SetInt(TunedKey(ModuleType.Irrigation), 1); SaveData.Save();
+        OnModuleOptimized?.Invoke(this, ModuleType.Irrigation); GameEvents.RaiseModuleOptimized(this, ModuleType.Irrigation);
+    }
+
     public GreenhouseState ComputeTotals()
     {
         var s = new GreenhouseState();
         foreach (var module in modules)
         {
             if (module == null) continue;
-            s.water += module.water;
             s.nutrients += module.nutrient;
             s.energy += module.energy;
             s.climate += module.climate;
             s.health += module.health;
             s.yieldProjection += module.yieldProjection;
         }
+        if (Water != null && Water.Sim != null) s.water = GreenHouseHelper.Threshold(CropAttributeType.Water) * (Water.Sim.AllAlive ? 1f : 0.9f * Water.Sim.Average);
         return s;
     }
 
@@ -154,7 +170,7 @@ public class GreenhouseManager : MonoBehaviour
     /// <summary>Re-roll (or fully optimize) all modules and recalculate the beds. Used by training scenarios.</summary>
     public void ResetModules(bool randomize)
     {
-        if (randomize) RandomizeModules(); else OptimizeAllModules();
+        if (randomize) { RandomizeModules(); Water.Fail(); } else { OptimizeAllModules(); Water.MakeReady(); }
         RefreshCurrentState();
         foreach (var bed in cropbeds) if (bed != null) bed.ResetGrowth();
         CalculateCropbeds();
@@ -167,7 +183,7 @@ public class GreenhouseManager : MonoBehaviour
         foreach (var type in RequiredModules)
         {
             var m = GetModule(type);
-            if (m != null) list.Add(string.Join(",", new[] { m.water.ToString("0.##", c), m.nutrient.ToString("0.##", c), m.energy.ToString("0.##", c), m.climate.ToString("0.##", c), m.health.ToString("0.##", c), m.yieldProjection.ToString("0.##", c) }));
+            if (m != null) list.Add(string.Join(",", new[] { "0", m.nutrient.ToString("0.##", c), m.energy.ToString("0.##", c), m.climate.ToString("0.##", c), m.health.ToString("0.##", c), m.yieldProjection.ToString("0.##", c) }));
             else list.Add("");
         }
         return string.Join("/", list.ToArray());
@@ -183,12 +199,14 @@ public class GreenhouseManager : MonoBehaviour
 
     private void SetModules(string text)
     {
-        var p = text.Split('/'); int i = 0;
+        var p = text.Split('/'); int i = p.Length > RequiredModules.Length ? 1 : 0;   // a save from when water was the first module: its share of health and yield goes to the next one
+        var old = i == 1 ? p[0].Split(',') : new string[0];
         foreach (var type in RequiredModules)
         {
             var m = GetModule(type); var v = i < p.Length ? p[i].Split(',') : new string[0]; i++;
             if (m == null || v.Length != 6) continue;
-            m.water = NetText.PF(v[0]); m.nutrient = NetText.PF(v[1]); m.energy = NetText.PF(v[2]); m.climate = NetText.PF(v[3]); m.health = NetText.PF(v[4]); m.yieldProjection = NetText.PF(v[5]);
+            m.nutrient = NetText.PF(v[1]); m.energy = NetText.PF(v[2]); m.climate = NetText.PF(v[3]); m.health = NetText.PF(v[4]); m.yieldProjection = NetText.PF(v[5]);
+            if (old.Length == 6) { m.health += NetText.PF(old[4]); m.yieldProjection += NetText.PF(old[5]); old = new string[0]; }
         }
     }
 
@@ -196,10 +214,9 @@ public class GreenhouseManager : MonoBehaviour
     public void BreakModule(ModuleType moduleType)
     {
         Module m = GetModule(moduleType);
-        if (m == null) return;
+        if (moduleType == ModuleType.Irrigation) Water.Fail(); else if (m == null) return;
         switch (moduleType)
         {
-            case ModuleType.Irrigation: m.water = 0f; break;
             case ModuleType.Nutrient: m.nutrient = 0f; break;
             case ModuleType.Energy: m.energy = 0f; break;
             case ModuleType.ClimateControl: m.climate = 0f; break;
@@ -230,7 +247,7 @@ public class GreenhouseManager : MonoBehaviour
         Module m;
         switch (moduleType)
         {
-            case ModuleType.Irrigation: if ((m = GetModule(moduleType)) != null) m.water = c.activeWaterRange; break;
+            case ModuleType.Irrigation: Water.MakeReady(); break;   // training and tests; the player waters (GreenhouseWater.Do)
             case ModuleType.Nutrient: if ((m = GetModule(moduleType)) != null) m.nutrient = c.activeNutrientsRange; break;
             case ModuleType.Energy: if ((m = GetModule(moduleType)) != null) m.energy = c.activeEnergyRange; break;
             case ModuleType.ClimateControl: if ((m = GetModule(moduleType)) != null) m.climate = c.activeClimateRange; break;

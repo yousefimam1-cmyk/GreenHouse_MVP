@@ -162,7 +162,7 @@ public class Dovecote : MonoBehaviour
         // Marker stake where the tower will stand.
         Build.Part(PrimitiveType.Cylinder, root.transform, new Vector3(0, 0.02f, 0), new Vector3(3.2f, 0.02f, 3.2f), Build.Mat(new Color(0.6f, 0.5f, 0.38f), 0.05f), "Base");
         string label = "Dovecote";
-        Build.Label(root.transform, new Vector3(0, 6.6f, 0), label, 2.5f, Color.white);
+        SignBoard.Stand(root.transform, new Vector3(1.9f, 0f, -1.9f), 0f, label, 1.1f);
         Show();
     }
 

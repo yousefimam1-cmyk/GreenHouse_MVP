@@ -338,5 +338,5 @@ namespace UnityEngine.Rendering.HighDefinition
 namespace UnityEngine.Rendering { public struct SphericalHarmonicsL2 { private float[] v; public float this[int rgb, int c] { get { return v == null ? 0f : v[rgb * 9 + c]; } set { if (v == null) v = new float[27]; v[rgb * 9 + c] = value; } } } public enum LightProbeUsage { Off = 0, BlendProbes = 1, CustomProvided = 4 } public enum LightUnit { Lumen, Candela, Lux, Nits, Ev100 } }
 namespace UnityEngine
 {
-    public class MaterialPropertyBlock { public void SetVector(int id, Vector4 v) { } public void CopySHCoefficientArraysFrom(UnityEngine.Rendering.SphericalHarmonicsL2[] sh) { } }
+    public class MaterialPropertyBlock { public Dictionary<int, Color> colors = new Dictionary<int, Color>(); public void SetColor(int id, Color c) { colors[id] = c; } public void SetFloat(int id, float f) { } public void SetVector(int id, Vector4 v) { } public void CopySHCoefficientArraysFrom(UnityEngine.Rendering.SphericalHarmonicsL2[] sh) { } }
 }

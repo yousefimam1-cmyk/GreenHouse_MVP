@@ -270,7 +270,7 @@ public class SeasonalEvents : MonoBehaviour
             if (flag != null) flag.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
         }
         Build.Part(PrimitiveType.Cube, go.transform, new Vector3(0, 4.2f, 0), new Vector3(2.5f, 0.42f, 0.03f), cloth, "Cloth");
-        CozyFx.Label(go.transform, new Vector3(0, 4.75f, 0), key, 2.2f, Color.white);
+        SignBoard.Paint(go.transform, new Vector3(0, 4.2f, 0), Quaternion.identity, 2.5f, 0.42f, 0.03f, key, color.r * 0.3f + color.g * 0.59f + color.b * 0.11f > 0.55f ? new Color(0.16f, 0.1f, 0.05f) : Color.white);   // on the cloth
     }
 
     // ---------------- date palms ----------------
@@ -297,7 +297,7 @@ public class SeasonalEvents : MonoBehaviour
                 Build.Part(PrimitiveType.Cube, t, new Vector3(Mathf.Cos(f * 0.9f) * 0.9f, 5.0f, Mathf.Sin(f * 0.9f) * 0.9f), new Vector3(0.35f, 0.05f, 2.2f), frond, "Frond", new Vector3(20f, f * 51.4f, 0));
             Build.Part(PrimitiveType.Sphere, t, new Vector3(0.3f, 4.6f, 0.1f), new Vector3(0.35f, 0.5f, 0.35f), fruit, "Dates");
         }
-        CozyFx.Label(root.transform, new Vector3(0, 6.2f, 0), "Date palms", 2.4f, new Color(1f, 0.9f, 0.6f));
+        SignBoard.Stand(root.transform, new Vector3(-1.3f, 0f, -1f), 0f, "Date palms");
         CozyFx.MakeInteractable(root, new Vector3(0, 1.5f, 0.75f), new Vector3(7.5f, 3f, 2.5f), PalmPrompt, () => HarvestDates());
         Palms = root;
     }
