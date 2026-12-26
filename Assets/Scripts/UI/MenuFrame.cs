@@ -190,7 +190,7 @@ public class MenuFrame
             UiKit.Plate(subBg[i], UiTheme.None);
             float word = Mathf.Ceil(subText[i].GetPreferredValues(subText[i].text).x), w = (word + (phone ? 24f : 40f)) * squeeze, h = phone ? Mathf.Max(40f, headH - 8f) : 56f;
             Box(subBg[i].rectTransform, top, top, top, new Vector2(dir * sx, head - (headH - h) * 0.5f), new Vector2(w, h));
-            if (word > w - 14f) subText[i].fontSize = UiTheme.Body * Mathf.Max(0.7f, (w - 14f) / word);   // little room: smaller words with air between them, never one long word
+            float room = squeeze < 1f ? w - 26f : w - 14f; if (word > room) subText[i].fontSize = UiTheme.Body * Mathf.Max(0.66f, room / word);   // little room: smaller words with air between them, never one long word
             word = Mathf.Min(word, w - 8f);
             if (lit) Box(subLine, top, top, top, new Vector2(dir * (sx + (w - word) * 0.5f), head - (headH - h) * 0.5f - h + 3f), new Vector2(word, 3f));
             sx += w;

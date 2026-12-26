@@ -137,14 +137,13 @@ public static class FarmPlan
     private static bool InRow(Vector3 p, float r) { foreach (var w in PalmRows) if (Mathf.Abs(p.x - w.x) < 1.2f + r && p.z > w.y - r && p.z < w.z + r) return true; return false; }
     public static bool Reserved(Vector3 p, float r) => On && (InRow(p, r) || OnWay(p, r + 0.6f) || OnApron(p, r + 0.5f) || InSlot(p, r + 1f) || (p.z < -8f && p.z > -62f && p.x > 2f && p.x < 30f) || (Mathf.Abs(p.x - 1f) < 28.5f + r && p.z > 49f - r && p.z < 60f + r));   // sold land south of the fields; the gate wall and sheds
 
-    /// <summary>The scene's own objects (greenhouses, well, player) go to their slots; the prototype's loose fences and
-    /// soil strips are switched off. Runs once, before any system asks where the farm starts.</summary>
+    /// <summary>The scene's own objects (greenhouses, well, player) go to their slots.
+    /// Runs once, before any system asks where the farm starts.</summary>
     public static void ApplyScene()
     {
         if (!On) return;
         foreach (var g in Object.FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None)) { var r = Top(g.transform); Move(r, r.name.EndsWith("-1") ? "gh1" : "gh2"); }
         var well = Object.FindAnyObjectByType<WellController>(); if (well != null) Move(Top(well.transform), "well");
-        foreach (var n in new[] { "Fences", "Soils" }) { var g = GameObject.Find(n); if (g != null && g.transform.parent == null) g.SetActive(false); }
         var inputs = Object.FindAnyObjectByType<StarterAssets.StarterAssetsInputs>(); var player = inputs != null ? inputs.gameObject : GameObject.Find("PlayerCapsule");
         if (player != null)
         {

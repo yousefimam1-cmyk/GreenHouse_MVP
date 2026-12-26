@@ -186,9 +186,9 @@ public class FarmFieldRenderer : MonoBehaviour
         if (CropVisuals.TryGetMesh(crop, g, out mesh, out mats) && mesh != null && mats != null && mats.Length > 0)
         {
             l.mesh = mesh; Material fm; string own = TreeModels.Crop(crop, key % 8);
-            if (own != null && TreeModels.Part(own, 1, out l.far, out fm)) { l.farMats = new[] { new Material(fm) { name = fm.name + " (field)" } }; l.farMats[0].enableInstancing = true; if (key % 8 < 3) Rp.SetColor(l.farMats[0], Rp.GetColor(fm) * new Color(0.72f, 0.72f, 0.7f, 1f)); if (key % 8 == 0) { l.far = null; l.farMats = null; } }   // young plants: the far card was brighter and fuller than the plant itself
+            if (own != null && TreeModels.Part(own, 1, out l.far, out fm)) { l.farMats = new[] { new Material(fm) { name = fm.name + " (field)" } }; l.farMats[0].enableInstancing = true; if (key % 8 == 3 && (own == "Crops/Wheat_4" || own == "Crops/Rice_4")) TreeModels.Ripe(l.farMats[0]); if (key % 8 < 3) Rp.SetColor(l.farMats[0], Rp.GetColor(fm) * new Color(0.72f, 0.72f, 0.7f, 1f)); if (key % 8 == 0) { l.far = null; l.farMats = null; } }   // young plants: the far card was brighter and fuller than the plant itself
             l.mats = new Material[mats.Length];
-            for (int i = 0; i < mats.Length; i++) { if (mats[i] == null) continue; l.mats[i] = new Material(mats[i]) { name = mats[i].name + " (instanced)" }; l.mats[i].enableInstancing = true; if (own == null) Lift(l.mats[i], crop, key % 8 == 3); }
+            for (int i = 0; i < mats.Length; i++) { if (mats[i] == null) continue; l.mats[i] = new Material(mats[i]) { name = mats[i].name + " (instanced)" }; l.mats[i].enableInstancing = true; if (own == "Crops/Wheat_4" || own == "Crops/Rice_4") TreeModels.Ripe(l.mats[i]); if (own == null) Lift(l.mats[i], crop, key % 8 == 3); }
         }
         else
         {

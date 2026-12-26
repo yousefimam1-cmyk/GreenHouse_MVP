@@ -69,8 +69,8 @@ public static class TouchUi
         if (!On) return;
         var c = CanvasSize(Info, GameSettings.UiScale);
         float left = Mathf.Min(48f, c.x * 0.03f);
-        p.anchoredPosition = new Vector2(left, 0f);
-        // the close and page buttons (3 x 48 dp) keep the right edge
+        p.anchoredPosition = new Vector2(p.pivot.x > 0.5f ? -left : left, 0f);
+        // the close and page buttons (3 x 48 dp) keep the other edge
         p.sizeDelta = new Vector2(Mathf.Min(700f, c.x - left - Units(Info, 3f * TouchLayout.MinTarget + 4f * TouchLayout.Gap, GameSettings.UiScale)), p.sizeDelta.y);
     }
     /// <summary>No room for the cards beside the menu column.</summary>
@@ -105,7 +105,7 @@ public static class TouchUi
     private static bool Bleeds(RectTransform r) => r != null && r.anchorMin.x == 0f && r.anchorMin.y == 0f && r.anchorMax.x == 1f && r.anchorMax.y == 1f
         && r.offsetMin.x == 0f && r.offsetMin.y == 0f && r.offsetMax.x == 0f && r.offsetMax.y == 0f;
     private static readonly List<Transform> moving = new List<Transform>();
-    private static bool Shade(string n) => n.StartsWith("Backdrop") || n.EndsWith("Shade") || n == "Bottom Bar" || n == "Full Map" || n == "Fade";
+    private static bool Shade(string n) => n.StartsWith("Backdrop") || n.EndsWith("Shade") || n == "Bottom Bar" || n == "Full Map" || n == "Fade" || n.StartsWith("Letterbox");
 
     // ---------------------------------------------------------------- HUD out from under the thumbs
 

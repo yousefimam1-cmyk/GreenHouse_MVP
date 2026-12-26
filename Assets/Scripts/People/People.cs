@@ -53,7 +53,7 @@ public static class People
         int body = Mathf.Max(0, PeopleData.BodyIndex(look.body)); var parts = new List<int>();
         foreach (var n in look.parts) { int i = PeopleData.PartIndex(n); if (i >= 0 && PeopleData.ShapeOf(body, i) != null) parts.Add(i); }
         set = new MeshSet { lods = new Mesh[3], keys = new int[3][], parts = parts.ToArray() }; var keys = new List<int>();
-        for (int l = 0; l < 3; l++) { set.lods[l] = PeopleData.Build(body, parts, l, keys); set.keys[l] = keys.ToArray(); }
+        for (int l = 0; l < 3; l++) { set.lods[l] = PeopleData.Build(body, parts, l, keys); set.keys[l] = keys.ToArray(); if (look.parts.Contains("bisht")) ClothLayers.Settle(set.lods[l], body, set.parts, l); }
         meshes[key] = set;
         return set;
     }

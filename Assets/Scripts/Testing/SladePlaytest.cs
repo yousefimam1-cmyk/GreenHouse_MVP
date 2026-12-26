@@ -217,7 +217,7 @@ public partial class SladePlaytest : MonoBehaviour
         try
         {
             tex = ScreenCapture.CaptureScreenshotAsTexture();
-            File.WriteAllBytes(Path.Combine(dir, file), tex.EncodeToJPG(85));
+            File.WriteAllBytes(Path.Combine(dir, file), tex.EncodeToJPG(step.name == "menus" ? 98 : 85));
             lastShot = file;
             step.shots.Add(file);
             CheckPicture(tex);

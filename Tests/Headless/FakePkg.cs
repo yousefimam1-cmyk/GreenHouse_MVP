@@ -260,7 +260,7 @@ namespace UnityEngine
     {
         public Color[] pixels;
         public Texture2D(int w, int h, TextureFormat f, bool mips) { width = w; height = h; }
-        public void SetPixels(Color[] c) => pixels = c; public void Apply() { } public void SetPixel(int x, int y, Color c) { }
+        public void SetPixels(Color[] c, int mip) { } public void SetPixels(Color[] c) => pixels = c; public void Apply() { } public void SetPixel(int x, int y, Color c) { }
     }
     public enum RenderTextureFormat { ARGB32 }
     public enum RenderTextureReadWrite { Default, Linear, sRGB }

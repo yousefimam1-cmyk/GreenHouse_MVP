@@ -60,14 +60,43 @@ public class RideCloth
                     Vector3 f = Vector3.Cross(seat[y] - seat[x], seat[z] - seat[x]); foreach (int c in new[] { x, y, z }) { var g = cell(c); Vector3 o; sum.TryGetValue(g, out o); sum[g] = o + f; }
                 }
                 for (int i = 0; i < count; i++) if (moved[i]) { Vector3 o; if (sum.TryGetValue(cell(i), out o) && o.sqrMagnitude > 1e-14f) nor[at + i] = UnskinDirection(rig, bones[at + i], o.normalized, k); }
-                if (name != "bisht") { mainVertex = at; for (int i = 0; i < count; i++) if (v[at + i].y < waist - 0.2f && v[at + i].z < -0.05f && Mathf.Abs(v[at + i].x) < 0.06f) mainVertex = at + i; for (int m = 0; m < subs.Count; m++) if (subs[m].Contains(mainVertex)) main = m; }
+                // where the narrow cloth round a leg folds over itself three layers lie in one place: the turned one in the middle goes, or it shows as dark spots
+                foreach (var tr in subs)
+                {
+                    int to = 0; for (int i = 0; i + 2 < tr.Count; i += 3)
+                    {
+                        int x = tr[i] - at, y = tr[i + 1] - at, z = tr[i + 2] - at; if (x >= 0 && y >= 0 && z >= 0 && x < count && y < count && z < count && moved[x] && moved[y] && moved[z] && Turned(rig, seat[x], seat[y], seat[z], k)) continue;
+                        tr[to] = tr[i]; tr[to + 1] = tr[i + 1]; tr[to + 2] = tr[i + 2]; to += 3;
+                    }
+                    if (to < tr.Count) tr.RemoveRange(to, tr.Count - to);
+                }
+                if (name != "bisht") { mainVertex = at; for (int i = 0; i < count; i++) if (v[at + i].y < waist - 0.2f && v[at + i].z < -0.05f && Mathf.Abs(v[at + i].x) < 0.06f) mainVertex = at + i; int from = at, end = at + count; for (int m = 0; m < subs.Count; m++) if (subs[m].Exists(x => x >= from && x < end)) main = m; }
             }
             if (name == "head") for (int i = 0; i < count; i++) if (v[at + i].y < joints[4].y - 0.03f) pos[at + i] -= n[at + i] * 0.022f;   // the bare chest stays under the cloth when the arms reach forward
             at += count;
         }
+        if (bisht)
+        {   // the sheets as they hang in the saddle: head cloth over the bisht, no robe under it
+            int nc, ns, nr, coat = ClothLayers.Range(body, set.parts, lod, ClothLayers.Coat, out nc), scarf = ClothLayers.Range(body, set.parts, lod, ClothLayers.Scarf, out ns), robe = ClothLayers.Range(body, set.parts, lod, ClothLayers.Robe, out nr);
+            if (coat >= 0)
+            {
+                var hang = new Vector3[v.Length]; var face = new Vector3[v.Length]; for (int i = 0; i < hang.Length; i++) { hang[i] = Skinned(rig, bones[i], pos[i], k); if (i >= coat && i < coat + nc) face[i] = (Skinned(rig, bones[i], pos[i] + nor[i] * 0.01f, k) - hang[i]).normalized; }
+                var sheet = new ClothLayers.Sheet(hang, face, subs, coat, nc);
+                if (scarf >= 0) for (int i = scarf; i < scarf + ns; i++) { Vector3 o = sheet.Outside(hang[i], 0.014f); if ((o - hang[i]).sqrMagnitude > 1e-8f) pos[i] = Unskin(rig, bones[i], o, k); }
+                if (robe >= 0) foreach (var t in subs) ClothLayers.Hide(sheet, hang, t, robe, nr);
+            }
+        }
         if (main >= 0) for (int side = -1; side < 2; side += 2) Sirwal(joints, side, lod, uv[mainVertex], pos, nor, tex, bones, subs[main]);
         var r = new Mesh { name = src.name + " riding" }; r.SetVertices(pos); r.SetNormals(nor); r.SetUVs(0, tex); r.boneWeights = bones.ToArray(); r.subMeshCount = subs.Count; for (int i = 0; i < subs.Count; i++) r.SetTriangles(subs[i], i); r.bindposes = src.bindposes;
         if (lod == 0) CopyFace(src, r, pos.Count); if (lod < 2) r.RecalculateTangents(); r.bounds = src.bounds; return r;
+    }
+
+    /// <summary>Does this piece of cloth lie round a leg with its inside out?</summary>
+    private static bool Turned(RideRig rig, Vector3 a, Vector3 b, Vector3 c, float k)
+    {
+        Vector3 q = (a + b + c) / 3f, n = Vector3.Cross(b - a, c - a), o = Vector3.zero; float near = 0.17f * k; if (n.sqrMagnitude < 1e-14f) return true;
+        for (int u = 18; u <= 22; u += 4) for (int i = 0; i < 2; i++) { Vector3 p = rig.At(u + i), d = rig.At(u + i + 1) - p, r; float t = Mathf.Clamp01(Vector3.Dot(q - p, d) / d.sqrMagnitude); r = q - (p + d * t); if (r.magnitude < near) { near = r.magnitude; o = i == 0 && t < 0.6f ? Vector3.zero : r; } }   // the thigh keeps its cloth
+        return o != Vector3.zero && Vector3.Dot(n.normalized, o.normalized) < -0.15f;
     }
 
     private static void CopyFace(Mesh from, Mesh to, int count)
@@ -79,7 +108,7 @@ public class RideCloth
     /// <summary>Trouser legs from the thigh to the ankle, tied like the leg.</summary>
     private static void Sirwal(Vector3[] j, int side, int lod, Vector2 uv, List<Vector3> pos, List<Vector3> nor, List<Vector2> tex, List<BoneWeight> bones, List<int> tris)
     {
-        int u = side < 0 ? 18 : 22, N = lod == 0 ? 12 : lod == 1 ? 8 : 5, s = pos.Count; float[] at = { 0.12f, 0.45f, 0.8f, 0.93f, 1f, 1.07f, 1.2f, 1.5f, 1.75f, 1.9f, 1.94f };
+        int u = side < 0 ? 18 : 22, N = lod == 0 ? 12 : lod == 1 ? 8 : 5, s = pos.Count; float[] at = { 0.6f, 0.8f, 0.93f, 1f, 1.07f, 1.2f, 1.5f, 1.75f, 1.9f, 1.94f };
         for (int r = 0; r < at.Length; r++)
         {
             float t = at[r]; Vector3 c = t < 1f ? Vector3.Lerp(j[u], j[u + 1], t) : Vector3.Lerp(j[u + 1], j[u + 2], t - 1f); float rad = t < 1f ? Mathf.Lerp(0.088f, 0.066f, t) : Mathf.Lerp(0.066f, 0.053f, t - 1f); if (r == at.Length - 1) rad *= 0.8f; float low = Mathf.Clamp01((t - 0.86f) / 0.28f);
@@ -89,7 +118,7 @@ public class RideCloth
                 bones.Add(new BoneWeight { boneIndex0 = u, weight0 = 1f - low, boneIndex1 = u + 1, weight1 = low });
             }
         }
-        for (int r = 0; r + 1 < at.Length; r++) for (int i = 0; i < N; i++) { int a = s + r * (N + 1) + i, b = a + 1, c = a + N + 1, d = c + 1; tris.Add(a); tris.Add(b); tris.Add(c); tris.Add(b); tris.Add(d); tris.Add(c); }
+        for (int r = 0; r + 1 < at.Length; r++) for (int i = 0; i < N; i++) { int a = s + r * (N + 1) + i, b = a + 1, c = a + N + 1, d = c + 1; tris.Add(a); tris.Add(c); tris.Add(b); tris.Add(b); tris.Add(c); tris.Add(d); }
     }
 
     private static float Skirt(BoneWeight w) => (w.boneIndex0 >= 26 ? w.weight0 : 0f) + (w.boneIndex1 >= 26 ? w.weight1 : 0f) + (w.boneIndex2 >= 26 ? w.weight2 : 0f) + (w.boneIndex3 >= 26 ? w.weight3 : 0f);

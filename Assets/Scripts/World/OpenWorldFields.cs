@@ -82,7 +82,7 @@ public partial class OpenWorld
     }
 
     /// <summary>May a field crop of the quilt stand here?</summary>
-    public bool CropGround(Vector3 q) => Layout.InWorld(q, -30f) && !Layout.InCore(q, 12f) && Shape.CanalDistance(q.x, q.z) > 28.5f && Shape.Built(q.x, q.z) < 0.12f && !InOrchard(q);
+    public bool CropGround(Vector3 q) => Layout.InWorld(q, -30f) && !Layout.InCore(q, 12f) && Shape.CanalDistance(q.x, q.z) > 28.5f && Shape.LineEdge(q.x, q.z, WorldPlan.LineKind.Rail) > 4.5f && Shape.Built(q.x, q.z) < 0.12f && !InOrchard(q);
 
     // One block: 16 strips, each a carpet of 5 x 5 m cells, cut cleanly where a road, a yard or water is.
     private IEnumerator QuiltBlock(Transform parent, int bu, int bv, Vector3 c)
@@ -103,9 +103,15 @@ public partial class OpenWorld
             if (!any) { yield return null; continue; }
             int column = crop == WorldShape.Wheat && (greenWheat || !WorldShape.Early(mid.x, mid.z)) ? WorldShape.Rice : crop;   // wheat turns gold strip by strip in spring
             float u0 = column / 8f + 0.004f, uw = 0.117f, wave = mid.x * 0.13f + mid.z * 0.07f;
+            // the carpet runs down to its border, so a field has no step where the plants begin
+            System.Func<Vector2, float> bank = q =>
+            {
+                float i = q.x * A, k = q.y * B; int gi = Mathf.RoundToInt(i), gk = Mathf.RoundToInt(k); if (q.x < 0.001f || q.x > 0.999f || q.y < 0.001f || q.y > 0.999f) return 0.3f;
+                return Mathf.Abs(i - gi) < 0.001f && Mathf.Abs(k - gk) < 0.001f && ok[gi, gk] ? 1f : 0.3f;   // points between the cells' corners lie on a cut
+            };
             System.Func<Vector2, bool, int> put = (q, top) =>
             {
-                Vector3 w = at(q); w.y = TerrainY(w) + (top ? h * (0.88f + 0.24f * Mathf.PerlinNoise(w.x * 0.21f, w.z * 0.21f)) : -0.1f);
+                Vector3 w = at(q); w.y = TerrainY(w) + (top ? h * bank(q) * (0.88f + 0.24f * Mathf.PerlinNoise(w.x * 0.21f, w.z * 0.21f)) : -0.1f);
                 v.Add(new Vector3(w.x - c.x, w.y - y0, w.z - c.z)); uv.Add(new Vector2(u0 + uw * q.x, q.y * B * 0.41f + wave + (top ? 0f : 0.12f))); return v.Count - 1;
             };
             for (int i = 0; i < A; i++)
@@ -180,6 +186,16 @@ public partial class OpenWorld
             }
         }
         tex.SetPixels(px); tex.Apply(true, false);
+        // From afar the plants of GroundCover are gone: the smaller mips take on the light of their leaves, so the colour does not jump where they end.
+        var small = px; int w = W, hh = H;
+        for (int m = 1; m < tex.mipmapCount && w > 1 && hh > 1; m++)
+        {
+            var next = new Color[w / 2 * (hh / 2)]; for (int y = 0; y < hh / 2; y++) for (int x = 0; x < w / 2; x++) next[y * (w / 2) + x] = (small[y * 2 * w + x * 2] + small[y * 2 * w + x * 2 + 1] + small[(y * 2 + 1) * w + x * 2] + small[(y * 2 + 1) * w + x * 2 + 1]) * 0.25f;
+            small = next; w /= 2; hh /= 2; float far = Mathf.Clamp01(m * 0.3f); if (w < 8) far = 1f; var lit = new Color[small.Length];
+            for (int i = 0; i < lit.Length; i++) { int c = Mathf.Min(7, i % w * 8 / w); Color k = small[i]; Color to = c == WorldShape.Wheat ? new Color(k.r * 1.04f, k.g * 1.02f, k.b * 0.96f) : c == WorldShape.Fallow ? k : new Color(k.r * 1.22f + 0.01f, k.g * 1.3f + 0.015f, k.b * 1.2f); to.a = 1f; lit[i] = Color.Lerp(k, to, far); }
+            tex.SetPixels(lit, m);
+        }
+        tex.Apply(false, false);
         return tex;
     }
 
@@ -234,32 +250,6 @@ public partial class OpenWorld
         var pts = run.GetRange(1, run.Count - 2); var ys = new List<float>(); for (int i = 1; i + 1 < hs.Count; i++) ys.Add(hs[i] + 0.3f);
         var strip = WaterLook.Strip(go.transform, pts, ys, 1.85f, 0.3f, water, "Water ditch");
         DitchMetres += run.Count * 5f; culled.Add((go, c, 520f));
-    }
-
-    // ------------------------------------------------------------------ greenhouse walls
-
-    /// <summary>Solid long walls for the farm's greenhouses: the glass leans in above its foot, and a player walking along it
-    /// had his eyes in the panes. A box stands a hand's width outside each long side, as high as a head; the door ends stay open.</summary>
-    private static void GreenhouseWalls()
-    {
-        foreach (var g in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None))
-        {
-            var f = g.GetComponentInChildren<MeshFilter>(); foreach (var x in g.GetComponentsInChildren<MeshFilter>()) if (x.name == "GreenHouse") f = x;
-            if (f == null || f.name != "GreenHouse" || f.sharedMesh == null || f.transform.Find("Glass wall") != null) continue;
-            var t = f.transform; Bounds b = f.sharedMesh.bounds; Vector3 k = t.lossyScale, up = t.InverseTransformDirection(Vector3.up);
-            int u = Mathf.Abs(up.x) > 0.7f ? 0 : Mathf.Abs(up.y) > 0.7f ? 1 : 2, a = (u + 1) % 3, c = (u + 2) % 3;
-            float la = b.size[a] * Mathf.Abs(k[a]), lc = b.size[c] * Mathf.Abs(k[c]), h = b.size[u] * Mathf.Abs(k[u]);
-            if (la < 3f || lc < 3f || h < 1.8f) continue;
-            int along = la >= lc ? a : c, across = along == a ? c : a;
-            foreach (float s in new[] { -1f, 1f })
-            {
-                var w = new GameObject("Glass wall") { layer = DesertProps.PropLayer }; w.transform.SetParent(t, false);
-                Vector3 at = b.center, size = b.size; const float thick = 0.4f, tall = 2.3f;
-                at[across] += s * (b.extents[across] + 0.12f / Mathf.Abs(k[across])); size[across] = thick / Mathf.Abs(k[across]);
-                size[u] = tall / Mathf.Abs(k[u]); at[u] = up[u] > 0f ? b.min[u] + size[u] * 0.5f : b.max[u] - size[u] * 0.5f;
-                w.AddComponent<BoxCollider>().size = size; w.transform.localPosition = at;
-            }
-        }
     }
 
     // ------------------------------------------------------------------ hamlets, camps, herds

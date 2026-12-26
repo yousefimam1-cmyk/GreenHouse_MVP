@@ -2,6 +2,7 @@ using UnityEngine;
 
 /// <summary>One Update for every animal body, with the camera looked up once.</summary>
 [MazraaSystem(67)]
+[DefaultExecutionOrder(100)]   // after whoever moves the animals (AnimalRide), before the rider and the reins (RideRig)
 public class AnimalDirector : MonoBehaviour
 {
     /// <summary>Distance multiplier (graphics settings and mobile can lower it).</summary>

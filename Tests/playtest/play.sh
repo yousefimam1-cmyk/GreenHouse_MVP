@@ -27,6 +27,7 @@ vulkaninfo --summary 2>/dev/null | grep -E 'deviceName|apiVersion|driverInfo' | 
 ffmpeg -loglevel error -y -f x11grab -framerate 1 -video_size "$res" -i :99 -c:v libx264 -preset ultrafast -crf 30 -g 60 /tmp/screen.mkv & rec=$!
 
 chmod +x Mazraa/Mazraa.x86_64
+[[ "$scenario" == shot_* ]] && PLAY_TIMEOUT=130m
 timeout -k 20 "${PLAY_TIMEOUT:-80m}" ./Mazraa/Mazraa.x86_64 -force-vulkan -screen-fullscreen 0 -screen-width "$W" -screen-height "$H" \
   -logFile "$out/Player.log" -mazraa-playtest -mazraa-scenario "$scenario" -mazraa-lang "$lang" -mazraa-out "$out" ${extra[@]+"${extra[@]}"}
 code=$?
