@@ -35,6 +35,7 @@ public struct PlaceModel
             var d = VehicleCatalogue.Find(n); var t = d != null ? TrafficVehicle.Create(parent, d) : null;
             if (t == null) return null;
             t.transform.localPosition = new Vector3(x, y, z); t.transform.localRotation = rot;
+            if (t.GetComponentInChildren<Collider>() == null) { t.gameObject.layer = DesertProps.PropLayer; var box = t.gameObject.AddComponent<BoxCollider>(); box.center = new Vector3(0f, d.height * 0.5f + 0.05f, 0f); box.size = new Vector3(d.width, d.height - 0.1f, d.length); }
             return t.gameObject;
         }
         go = new GameObject(n); go.transform.SetParent(parent, false);

@@ -36,6 +36,7 @@ public static class MazraaModels
         go.transform.localPosition = Vector3.zero;
         go.transform.localRotation = Quaternion.identity;
         go.transform.localScale = new Vector3(Inv(s.x), Inv(s.y), Inv(s.z));   // real metres whatever the scene object's scale
+        WorldSolids.Fit(go.transform, "Well/Well", Vector3.zero);
         foreach (var t in go.GetComponentsInChildren<Transform>(true)) if (t != null && t.name == "Handle") return t;
         return go.transform;
     }

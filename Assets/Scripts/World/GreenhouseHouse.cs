@@ -23,7 +23,7 @@ public static class GreenhouseHouse
         if (!MazraaModels.Has("Greenhouse/Greenhouse")) { Debug.LogWarning("[GreenhouseHouse] model missing"); return null; }
         var root = new GameObject(Name).transform; root.SetParent(g.transform, false);
         root.localPosition = new Vector3(0f, GroundY, 0f); root.localScale = Inverse(g.transform.lossyScale);   // real metres
-        var house = MazraaModels.Spawn("Greenhouse/Greenhouse", root);
+        var house = MazraaModels.Spawn("Greenhouse/Greenhouse", root); if (house != null) WorldSolids.Fit(house.transform, "Greenhouse/Greenhouse", Vector3.zero);
         if (house != null)
             foreach (var r in house.GetComponentsInChildren<MeshRenderer>(true))
                 if (r.name.Contains("Sheet")) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;   // the sun comes in
