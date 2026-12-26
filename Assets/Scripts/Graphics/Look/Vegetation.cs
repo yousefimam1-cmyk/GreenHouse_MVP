@@ -164,6 +164,7 @@ public static class Vegetation
         group.fadeMode = LODFadeMode.None;     // LOD cross-fade variants are stripped from the build (MazraaShaderStripper)
         group.SetLODs(lods);
         group.RecalculateBounds();
+        if (TreeSpecies.Of(type).kit == type) TreeMark.Put(root, type.ToString());   // a borrowed shape gets no name
     }
 
     public static string DisplayName(TreeType t)

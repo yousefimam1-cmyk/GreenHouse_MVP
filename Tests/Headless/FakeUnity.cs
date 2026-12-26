@@ -799,6 +799,16 @@ namespace UnityEngine
         public static bool Raycast(Ray r, out RaycastHit h, float dist, int mask) { h = default; return false; }
         public static int RaycastNonAlloc(Vector3 o, Vector3 d, RaycastHit[] into, float dist, int mask, QueryTriggerInteraction q) => 0;
         public static Collider[] OverlapSphere(Vector3 p, float r) => new Collider[0];   // no scenery colliders here: placement is checked in the 3D game
+        public static int OverlapCapsuleNonAlloc(Vector3 start, Vector3 end, float radius, Collider[] into, int layerMask, QueryTriggerInteraction q)
+        {
+            Vector3 c = (start + end) * 0.5f; int n = 0; var cap = new FakePhysics.Box { c = c, ax = new[] { Vector3.right, Vector3.up, Vector3.forward }, e = new[] { radius, (end - start).magnitude * 0.5f + radius, radius } };
+            foreach (var g in FakeEngine.Objects)
+            {
+                if (g.destroyed || !g.activeInHierarchy || (layerMask & (1 << g.layer)) == 0) continue;
+                foreach (var col in g.components.OfType<BoxCollider>()) if (n < into.Length && !col.destroyed && col.enabled && !col.isTrigger && FakePhysics.Overlap(cap, FakePhysics.Of(col, Vector3.zero))) into[n++] = col;
+            }
+            return n;
+        }
         /// <summary>Like Unity: true if any enabled, non-trigger collider of the mask overlaps the capsule (box colliders only here).</summary>
         public static bool CheckCapsule(Vector3 start, Vector3 end, float radius, int layerMask, QueryTriggerInteraction q)
         {

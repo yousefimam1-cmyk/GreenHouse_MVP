@@ -390,6 +390,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
         rows.Add(MenuRow.Button(() => UiText.T("Resume"), Close).WithIcon("play"));
         rows.Add(MenuRow.Button(() => UiText.T("Save game"), () => Go(PageId.Save)).WithIcon("save"));
         rows.Add(MenuRow.Button(() => UiText.T("Load game"), () => Go(PageId.Load)).WithIcon("load"));
+        rows.Add(MenuRow.Button(() => TouchInput.Active || GameInput.UsingGamepad ? UiText.T("Unstuck") : Loc.Display(UiText.Raw("Unstuck") + " (" + Glyphs.For(GameAction.Unstuck) + ")"), () => { Close(); StuckRescue.Unstuck(); }).WithIcon("compass"));
         rows.Add(MenuRow.Button(() => UiText.T("Settings"), () => Go(PageId.Settings)).WithIcon("settings"));
         if (MultiplayerAvailable) rows.Add(MenuRow.Button(() => UiText.T("Multiplayer"), () => Go(PageId.Multiplayer)).WithIcon("friends"));
         rows.Add(MenuRow.Button(() => UiText.T("New game"), () => { pending = new NewFarm(); Go(PageId.ConfirmNew); }).WithIcon("plus"));

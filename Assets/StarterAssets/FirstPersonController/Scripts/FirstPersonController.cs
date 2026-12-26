@@ -83,6 +83,7 @@ namespace StarterAssets
 		private float _standHeight, _standCenterY, _standCameraY, _standCameraX, _crouchBlend;
 		private bool _crouchInit;
 		public float CrouchDrop = 0.7f;
+		private float _dropNow = 0.7f;
 		private float _bobPhase;
 		private Vector2 _bob;
 
@@ -223,7 +224,9 @@ namespace StarterAssets
 			}
 			bool grounded = Grounded && !jumped;
 			Vector3 old = _velocity;
-			_velocity = MoveFeel.StepVelocity(_velocity, wish, dt, PlayerLife.AccelerationFactor, grounded);
+			_velocity = AnimalRide.Riding ? AnimalRide.Instance.Drive(transform, dt, move, targetSpeed, _velocity)   // in the saddle: the animal goes where its nose points
+				: MoveFeel.StepVelocity(_velocity, wish, dt, PlayerLife.AccelerationFactor, grounded);
+			if (AnimalRide.Riding) old = _velocity;
 
 			Vector3 before = transform.position;
 			Vector3 step = MoveFeel.StepMove(old, _velocity, dt);   // average speed over the frame: same distance at any fps
@@ -267,8 +270,9 @@ namespace StarterAssets
 				_standCameraX = CinemachineCameraTarget != null ? CinemachineCameraTarget.transform.localPosition.x : 0f;
 			}
 			float target = PlayerLife.Crouching ? 1f : 0f;
-			if (!Mathf.Approximately(target, _crouchBlend))
+			if (!Mathf.Approximately(target, _crouchBlend) || _crouchBlend > 0f && !Mathf.Approximately(_dropNow, CrouchDrop))   // also crouched -> in the saddle
 			{
+				_dropNow = CrouchDrop;
 				_crouchBlend = Mathf.MoveTowards(_crouchBlend, target, dt / MoveFeel.CrouchTime);
 				float d = CrouchDrop * Mathf.SmoothStep(0f, 1f, _crouchBlend);
 				_controller.height = _standHeight - d;

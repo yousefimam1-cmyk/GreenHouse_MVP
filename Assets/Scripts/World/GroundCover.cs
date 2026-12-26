@@ -222,6 +222,27 @@ public class GroundCover : MonoBehaviour
         foreach (var k in old) { Instances -= chunks[k].count; chunks.Remove(k); }
     }
 
+    /// <summary>The bush (Rimth, Arfaj) a ray meets before max, else null: these have no object of their own.</summary>
+    public string Bush(Ray ray, float max, out float at)
+    {
+        at = max; string best = null;
+        foreach (var c in chunks.Values)
+        {
+            if (c.count == 0 || c.bounds.SqrDistance(ray.origin) > TreeNames.Reach * TreeNames.Reach) continue;
+            for (int k = 0; k < 2; k++)
+            {
+                var arr = c.m[11 + TreeModels.BushA + k]; if (arr == null) continue;
+                for (int i = 0; i < arr.Length; i++)
+                {
+                    float x = arr[i].m03 - ray.origin.x, z = arr[i].m23 - ray.origin.z; if (x * x + z * z > TreeNames.Reach * TreeNames.Reach) continue;
+                    float s = new Vector3(arr[i].m01, arr[i].m11, arr[i].m21).magnitude, d = TreeNames.Hit(ray, new Vector3(arr[i].m03, arr[i].m13, arr[i].m23), 0.7f * s, 0.6f * s);
+                    if (d >= 0f && d < at) { at = d; best = k == 0 ? "Rimth" : "Arfaj"; }
+                }
+            }
+        }
+        return best;
+    }
+
     private float dropTimer;
     private void Update()
     {

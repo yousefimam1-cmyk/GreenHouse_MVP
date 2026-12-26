@@ -16,6 +16,7 @@ public static class MazraaModels
     public static GameObject Spawn(string name, Transform parent, string fallbackId = null, float fallbackFit = 0f)
     {
         GameObject go = Has(name) ? Build.TryModel(Root + name, parent) : null;
+        if (go != null) TreeMark.Put(go, TreeMark.Species(name));   // look at it and read its name (TreeNames)
         if (go == null && !string.IsNullOrEmpty(fallbackId)) go = Build.TryModel(fallbackId, parent, fallbackFit, 0f);
         return go;
     }

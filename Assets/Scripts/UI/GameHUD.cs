@@ -460,7 +460,7 @@ public class GameHUD : MonoBehaviour
     {
         if (promptKeys == null) return;
         // one short prompt, only while something can be used (looked at, or the vehicle's next action)
-        string p = !hintsEnabled || GameMenu.IsOpen || PanelOpen ? null : (InteractionController.CurrentPrompt ?? ContextHelp.Prompt());
+        string p = !hintsEnabled || GameMenu.IsOpen || PanelOpen ? null : (StuckRescue.Prompt ?? InteractionController.CurrentPrompt ?? ContextHelp.Prompt());
         if (p != null && !DetailsHeld && !TouchInput.Active) { int nl = p.IndexOf('\n'); if (nl > 0) p = p.Substring(0, nl); }   // the growth, price and need lines: on request
         bool show = !string.IsNullOrEmpty(p);
         if (show) SetContext(Glyphs.Apply(p)); else contextRaw = "";
