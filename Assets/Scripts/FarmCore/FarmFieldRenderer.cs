@@ -162,7 +162,7 @@ public class FarmFieldRenderer : MonoBehaviour
     {
         int stage = key % 8; if (stage == 0) return 0.4f; if (stage == 3) return 1f;
         var now = GetLook(key); var was = GetLook(key - 1); if (now == null || was == null || now.high <= 0.01f) return 0.7f;
-        return Mathf.Clamp(was.high / now.high, 0.45f, 1f);
+        return Mathf.Clamp(was.high / now.high, 0.15f, 1f);
     }
 
     private static float Grown(FarmField f, int c)
