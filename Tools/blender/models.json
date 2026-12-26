@@ -157,9 +157,9 @@
   "place": "Greenhouse beds (CropbedVisuals)",
   "sheet": "docs/art/sheets/BedCrops.jpg",
   "size": [
-   0.34,
-   0.34,
-   0.14
+   0.28,
+   0.33,
+   0.12
   ],
   "tex": 1024,
   "tris": [
@@ -174,8 +174,8 @@
   "place": "Greenhouse beds (CropbedVisuals)",
   "sheet": "docs/art/sheets/BedCrops.jpg",
   "size": [
-   0.48,
-   0.49,
+   0.51,
+   0.47,
    1.9
   ],
   "tex": 1024,
@@ -191,8 +191,8 @@
   "place": "Greenhouse beds (CropbedVisuals)",
   "sheet": "docs/art/sheets/BedCrops.jpg",
   "size": [
-   0.57,
-   0.61,
+   0.62,
+   0.62,
    1.9
   ],
   "tex": 1024,
@@ -208,8 +208,8 @@
   "place": "Greenhouse beds (CropbedVisuals)",
   "sheet": "docs/art/sheets/BedCrops.jpg",
   "size": [
-   0.62,
-   0.61,
+   0.58,
+   0.59,
    1.9
   ],
   "tex": 1024,
@@ -225,9 +225,9 @@
   "place": "Greenhouse beds (CropbedVisuals)",
   "sheet": "docs/art/sheets/BedCrops.jpg",
   "size": [
-   0.15,
-   0.16,
-   0.11
+   0.14,
+   0.18,
+   0.1
   ],
   "tex": 1024,
   "tris": [
@@ -242,9 +242,9 @@
   "place": "Greenhouse beds (CropbedVisuals)",
   "sheet": "docs/art/sheets/BedCrops.jpg",
   "size": [
-   0.5,
-   0.72,
-   0.13
+   0.51,
+   0.64,
+   0.14
   ],
   "tex": 1024,
   "tris": [
@@ -254,13 +254,13 @@
   "use": "One plant, growth stage 2 of 4"
  },
  "Bed_Cantaloupe_3": {
-  "kb": 95,
+  "kb": 96,
   "path": "Models/Mazraa/BedCrops/Cantaloupe_3",
   "place": "Greenhouse beds (CropbedVisuals)",
   "sheet": "docs/art/sheets/BedCrops.jpg",
   "size": [
-   1.0,
-   1.14,
+   1.03,
+   1.1,
    0.19
   ],
   "tex": 1024,
@@ -276,7 +276,7 @@
   "place": "Greenhouse beds (CropbedVisuals)",
   "sheet": "docs/art/sheets/BedCrops.jpg",
   "size": [
-   1.1,
+   1.14,
    1.26,
    0.18
   ],
@@ -287,14 +287,82 @@
   ],
   "use": "One plant, growth stage 4 of 4"
  },
+ "Bed_Cucumber_1": {
+  "kb": 25,
+  "path": "Models/Mazraa/BedCrops/Cucumber_1",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.16,
+   0.16,
+   0.13
+  ],
+  "tex": 1024,
+  "tris": [
+   64,
+   64
+  ],
+  "use": "One plant, growth stage 1 of 4"
+ },
+ "Bed_Cucumber_2": {
+  "kb": 37,
+  "path": "Models/Mazraa/BedCrops/Cucumber_2",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.56,
+   0.52,
+   1.8
+  ],
+  "tex": 1024,
+  "tris": [
+   320,
+   144
+  ],
+  "use": "One plant, growth stage 2 of 4"
+ },
+ "Bed_Cucumber_3": {
+  "kb": 62,
+  "path": "Models/Mazraa/BedCrops/Cucumber_3",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.71,
+   0.69,
+   1.8
+  ],
+  "tex": 1024,
+  "tris": [
+   804,
+   360
+  ],
+  "use": "One plant, growth stage 3 of 4"
+ },
+ "Bed_Cucumber_4": {
+  "kb": 88,
+  "path": "Models/Mazraa/BedCrops/Cucumber_4",
+  "place": "Greenhouse beds (CropbedVisuals)",
+  "sheet": "docs/art/sheets/BedCrops.jpg",
+  "size": [
+   0.74,
+   0.71,
+   1.8
+  ],
+  "tex": 1024,
+  "tris": [
+   1368,
+   615
+  ],
+  "use": "One plant, growth stage 4 of 4"
+ },
  "Bed_Eggplant_1": {
   "kb": 26,
   "path": "Models/Mazraa/BedCrops/Eggplant_1",
   "place": "Greenhouse beds (CropbedVisuals)",
   "sheet": "docs/art/sheets/BedCrops.jpg",
   "size": [
-   0.15,
    0.18,
+   0.19,
    0.15
   ],
   "tex": 1024,
@@ -310,8 +378,8 @@
   "place": "Greenhouse beds (CropbedVisuals)",
   "sheet": "docs/art/sheets/BedCrops.jpg",
   "size": [
-   0.43,
-   0.4,
+   0.41,
+   0.41,
    0.39
   ],
   "tex": 1024,
@@ -327,9 +395,9 @@
   "place": "Greenhouse beds (CropbedVisuals)",
   "sheet": "docs/art/sheets/BedCrops.jpg",
   "size": [
-   0.68,
-   0.67,
-   0.71
+   0.61,
+   0.71,
+   0.7
   ],
   "tex": 1024,
   "tris": [
@@ -344,9 +412,9 @@
   "place": "Greenhouse beds (CropbedVisuals)",
   "sheet": "docs/art/sheets/BedCrops.jpg",
   "size": [
-   0.86,
-   0.81,
-   0.95
+   0.82,
+   0.75,
+   0.94
   ],
   "tex": 1024,
   "tris": [
@@ -361,9 +429,9 @@
   "place": "Greenhouse beds (CropbedVisuals)",
   "sheet": "docs/art/sheets/BedCrops.jpg",
   "size": [
-   0.11,
+   0.12,
    0.1,
-   0.05
+   0.06
   ],
   "tex": 1024,
   "tris": [
@@ -378,14 +446,14 @@
   "place": "Greenhouse beds (CropbedVisuals)",
   "sheet": "docs/art/sheets/BedCrops.jpg",
   "size": [
-   0.22,
    0.21,
+   0.2,
    0.09
   ],
   "tex": 1024,
   "tris": [
    176,
-   79
+   78
   ],
   "use": "One plant, growth stage 2 of 4"
  },
@@ -396,7 +464,7 @@
   "sheet": "docs/art/sheets/BedCrops.jpg",
   "size": [
    0.32,
-   0.31,
+   0.33,
    0.13
   ],
   "tex": 1024,
@@ -407,14 +475,14 @@
   "use": "One plant, growth stage 3 of 4"
  },
  "Bed_Lettuce_4": {
-  "kb": 47,
+  "kb": 48,
   "path": "Models/Mazraa/BedCrops/Lettuce_4",
   "place": "Greenhouse beds (CropbedVisuals)",
   "sheet": "docs/art/sheets/BedCrops.jpg",
   "size": [
-   0.42,
    0.39,
-   0.15
+   0.4,
+   0.16
   ],
   "tex": 1024,
   "tris": [
@@ -429,9 +497,9 @@
   "place": "Greenhouse beds (CropbedVisuals)",
   "sheet": "docs/art/sheets/BedCrops.jpg",
   "size": [
-   0.15,
    0.13,
-   0.15
+   0.16,
+   0.14
   ],
   "tex": 1024,
   "tris": [
@@ -446,9 +514,9 @@
   "place": "Greenhouse beds (CropbedVisuals)",
   "sheet": "docs/art/sheets/BedCrops.jpg",
   "size": [
-   0.34,
-   0.29,
-   0.35
+   0.35,
+   0.32,
+   0.36
   ],
   "tex": 1024,
   "tris": [
@@ -463,14 +531,14 @@
   "place": "Greenhouse beds (CropbedVisuals)",
   "sheet": "docs/art/sheets/BedCrops.jpg",
   "size": [
-   0.54,
    0.52,
-   0.6
+   0.51,
+   0.61
   ],
   "tex": 1024,
   "tris": [
    740,
-   332
+   333
   ],
   "use": "One plant, growth stage 3 of 4"
  },
@@ -480,9 +548,9 @@
   "place": "Greenhouse beds (CropbedVisuals)",
   "sheet": "docs/art/sheets/BedCrops.jpg",
   "size": [
-   0.69,
-   0.61,
-   0.79
+   0.66,
+   0.62,
+   0.81
   ],
   "tex": 1024,
   "tris": [
@@ -497,9 +565,9 @@
   "place": "Greenhouse beds (CropbedVisuals)",
   "sheet": "docs/art/sheets/BedCrops.jpg",
   "size": [
-   0.19,
-   0.17,
-   0.07
+   0.18,
+   0.18,
+   0.06
   ],
   "tex": 1024,
   "tris": [
@@ -514,14 +582,14 @@
   "place": "Greenhouse beds (CropbedVisuals)",
   "sheet": "docs/art/sheets/BedCrops.jpg",
   "size": [
-   0.36,
-   0.32,
+   0.37,
+   0.35,
    0.12
   ],
   "tex": 1024,
   "tris": [
    216,
-   97
+   100
   ],
   "use": "One plant, growth stage 2 of 4"
  },
@@ -531,8 +599,8 @@
   "place": "Greenhouse beds (CropbedVisuals)",
   "sheet": "docs/art/sheets/BedCrops.jpg",
   "size": [
-   0.55,
    0.54,
+   0.53,
    0.22
   ],
   "tex": 1024,
@@ -548,8 +616,8 @@
   "place": "Greenhouse beds (CropbedVisuals)",
   "sheet": "docs/art/sheets/BedCrops.jpg",
   "size": [
-   0.64,
-   0.61,
+   0.6,
+   0.57,
    0.24
   ],
   "tex": 1024,
