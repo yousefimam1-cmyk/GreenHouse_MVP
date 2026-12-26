@@ -24,12 +24,24 @@ public partial class SladePlaytest
         Note(name + ": " + WorldClock.Instance.TimeText() + " from " + V(from) + " to " + V(at));
     }
 
+    private Vector3 trainNose;
+    /// <summary>The train stands with its nose north of the middle of the map.</summary>
+    private IEnumerator TrainAt(float hour)
+    {
+        var f = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic; var tr = WorldTrain.Instance; Need(tr != null, "no train"); yield return Hour(hour); Vector3 at = Build.OnGround(new Vector3(tr.transform.position.x, 0f, OpenWorld.Instance.Layout.Center.z + 60f)); yield return Wait(at + new Vector3(-24f, 0f, 0f), 10f);
+        tr.Depart(1); typeof(WorldTrain).GetField("z", f).SetValue(tr, at.z - tr.transform.position.z); tr.enabled = false; yield return null; typeof(WorldTrain).GetMethod("Place", f).Invoke(tr, null); trainNose = at;
+    }
+
     private IEnumerator Press(string id)
     {
         var ow = OpenWorld.Instance; Vector3 o = ow.Layout.Center;
         switch (id)
         {
-            case "1_najd_farm_gate": yield return Hour(0.09f); yield return Wait(Core(0f, 62f, 0f), 5f); yield return Snap(id, Core(-4.6f, 62.5f, 1.55f), Core(0.4f, 44f, 2.5f), 50f); break;
+            case "1_najd_farm_gate":
+            {   // the gate of the house, west of the yard
+                yield return Hour(0.09f); yield return Wait(Core(-14f, 36f, 0f), 5f); yield return Snap(id, Core(-23f, 36.2f, 1.6f), Core(-50f, 31.6f, 2.6f), 52f); yield return Snap("1b_gate", Core(-26.5f, 32.8f, 1.6f), Core(-50f, 32.6f, 2.6f), 50f);
+                yield return Hour(0.42f); yield return Snap("1c_gate_evening", Core(-23f, 36.2f, 1.6f), Core(-50f, 31.6f, 2.6f), 52f); break;
+            }
             case "2_wheat_harvest":
             {
                 yield return Hour(0.36f); yield return Hectare(); Land((x, z) => x > -14f && x < 1.5f && z > -40f && z < 24f ? Cell(Ground.Sown, 1f) : Cell(Ground.Stubble), "wheat"); yield return Game(2f);
@@ -39,11 +51,11 @@ public partial class SladePlaytest
             case "3_tractor_and_palms":
             {
                 yield return Hour(0.41f); Tractor.Instance.RescueTo(Core(6f, 30f, 0f), 60f); yield return Game(2f); var t = Tractor.Instance.transform; Vector3 v = t.position + t.forward * 6.6f + t.right * (Lit(t) > 0f ? 4.6f : -4.6f);
-                yield return Wait(v, 4f); yield return Snap(id, G(v, 1.35f), t.position + U(1.75f), 48f); yield return Snap("3b_tractor_side", G(t.position + t.right * (Lit(t) > 0f ? 8.5f : -8.5f) + t.forward * 2f, 1.5f), t.position + U(1.9f), 52f); break;
+                yield return Wait(v, 4f); yield return Snap(id, G(t.position + t.right * (Lit(t) > 0f ? 8.5f : -8.5f) + t.forward * 2f, 1.5f), t.position + U(2.1f), 50f); yield return Snap("3b_tractor", G(t.position + t.right * (Lit(t) > 0f ? 7f : -7f) - t.forward * 5f, 1.4f), t.position + U(2.1f), 52f); break;
             }
             case "4_night_loading_bay":
             {
-                var bay = DeliveryZone.LoadingBay.transform; yield return Hour(0.56f); FarmTruck.Instance.RescueTo(bay.position, bay.eulerAngles.y); yield return Game(3f); var t = FarmTruck.Instance.transform; yield return Wait(t.position - t.forward * 9f + t.right * 4f, 4f);
+                var bay = DeliveryZone.LoadingBay.transform; yield return Hour(0.56f); FarmTruck.Instance.RescueTo(bay.position, bay.eulerAngles.y); yield return Game(3f); var t = FarmTruck.Instance.transform; Put(t.position + t.right * 3f); FarmTruck.Instance.Interact(); yield return Game(2f); if (CutsceneDirector.Busy) yield return Film("first_vehicle"); yield return Hour(0.56f);
                 yield return Snap(id, G(t.position - t.forward * 7.4f + t.right * 4.4f, 1.9f), t.position + t.forward * 2f + U(1.3f), 54f); yield return Snap("4b_night_front", G(t.position + t.forward * 7f - t.right * 4.6f, 1.6f), t.position + U(1.2f), 52f); break;
             }
             case "wheat_dusk":
@@ -54,7 +66,7 @@ public partial class SladePlaytest
             }
             case "rider":
             {
-                yield return Hour(0.4f); Vector3 at = Core(0f, 80f, 0f); yield return Wait(at, 4f); var gal = PersonLook.Base("man_stout"); gal.Wear(Outfit.Galabeya, NpcWardrobe.GalabeyaColors[0], NpcWardrobe.EmmaColors[0]); gal.Beard(1); var thobe = PersonLook.Base("man_young"); thobe.Wear(Outfit.Thobe, Appearance.ThobeColors[0], Appearance.ShemaghColors[0]); thobe.Beard(2);
+                yield return Hour(0.4f); Vector3 at = Core(0f, 80f, 0f); yield return Wait(at + new Vector3(9f, 0f, 14f), 4f); var gal = PersonLook.Base("man_stout"); gal.Wear(Outfit.Galabeya, NpcWardrobe.GalabeyaColors[0], NpcWardrobe.EmmaColors[0]); gal.Beard(1); var thobe = PersonLook.Base("man_young"); thobe.Wear(Outfit.Thobe, Appearance.ThobeColors[0], Appearance.ShemaghColors[0]); thobe.Beard(2);
                 float yaw = Mathf.Atan2(ToSun().x, ToSun().z) * Mathf.Rad2Deg + 60f;
                 foreach (string animal in new[] { "donkey", "horse", "camel" })
                 {
@@ -67,19 +79,19 @@ public partial class SladePlaytest
             }
             // ---- Delta
             case "5_delta_wheat":
-            {
-                var p = ow.OnGround(ow.Layout.Pois.First(q => q.id == "n_saad").pos); yield return Hour(0.4f); yield return Wait(p + Sun(180f) * 20f, 6f); Vector3 v = p + Sun(70f) * 9f; Folk(p + Sun(-100f) * 1.5f, Mathf.Atan2(Sun(70f).x, Sun(70f).z) * Mathf.Rad2Deg, "idle", 23, "elder", false);
-                yield return Snap(id, G(v, 1.6f), p + Sun(-100f) * 20f + U(1.2f), 50f); yield return Snap("5b_delta_wheat", G(p + Sun(180f) * 8f, 1.4f), p + Sun(0f) * 60f + U(4f), 50f); break;
+            {   // ripe wheat beside the railway, the sun behind the camera, the train passing
+                yield return TrainAt(0.4f); float s = ToSun().x > 0f ? 1f : -1f; Vector3 n = trainNose; Folk(n + new Vector3(s * 11.5f, 0f, -9f), s * 90f, "idle", 23, "elder", false);
+                yield return Snap(id, G(n + new Vector3(s * 19f, 0f, -1f), 1.75f), n + new Vector3(0f, 1.6f, -13f), 50f); yield return Snap("5b_delta_wheat", G(n + new Vector3(s * 17f, 0f, 8f), 2.1f), n + new Vector3(0f, 1.5f, -8f), 46f); yield return Snap("5c_delta_wheat", G(n + new Vector3(s * 24f, 0f, -14f), 2.6f), n + new Vector3(0f, 1.4f, -8f), 50f); WorldTrain.Instance.enabled = true; break;
             }
             case "6_delta_town":
             {
-                var p = ow.Layout.Pois.First(q => q.kind == PoiKind.Town); Vector3 gate = ow.OnGround(p.gate), mid = ow.OnGround(p.pos), d = mid - gate; d.y = 0f; d.Normalize(); yield return Hour(0.4f); yield return Wait(gate - d * 14f, 14f);
+                var p = ow.Layout.Pois.First(q => q.kind == PoiKind.Town); Vector3 gate = ow.OnGround(p.gate), mid = ow.OnGround(p.pos), d = mid - gate; d.y = 0f; d.Normalize(); yield return Hour(0.12f); yield return Wait(gate - d * 14f, 14f);   // in the morning the sun stands behind the one who arrives
+               
                 yield return Snap(id, G(gate - d * 15f + Right(d) * 1.5f, 1.8f), gate + d * 20f + U(4f), 52f); yield return Wait(gate + d * 22f, 8f); yield return Snap("6b_delta_town", G(gate + d * 20f + Right(d) * 2f, 1.75f), mid + U(3.5f), 54f); yield return Snap("6c_delta_town", G(mid - d * 26f - Right(d) * 14f, 2.2f), mid + Right(d) * 6f + U(3f), 58f); break;
             }
             case "train":
             {
-                var tr = WorldTrain.Instance; Need(tr != null, "no train"); yield return Hour(0.4f); Vector3 at = Build.OnGround(new Vector3(tr.transform.position.x, 0f, o.z + 60f)); yield return Wait(at + new Vector3(-24f, 0f, 0f), 10f); tr.Depart(1); var z = typeof(WorldTrain).GetField("z", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic); z.SetValue(tr, at.z - tr.transform.position.z); tr.enabled = false; yield return null; typeof(WorldTrain).GetMethod("Place", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(tr, null);
-                float s = ToSun().x > 0f ? 1f : -1f; Vector3 nose = new Vector3(at.x, at.y, at.z);
+                yield return TrainAt(0.4f); var tr = WorldTrain.Instance; float s = ToSun().x > 0f ? 1f : -1f; Vector3 nose = trainNose;
                 yield return Snap("train_front", G(nose + new Vector3(s * 7f, 0f, 9f), 1.7f), nose + new Vector3(0f, 1.9f, -5f), 50f); yield return Snap("train_engine", G(nose + new Vector3(s * 11f, 0f, -6f), 1.8f), nose + new Vector3(0f, 1.8f, -8f), 52f); yield return Snap("train_coach", G(nose + new Vector3(s * 8f, 0f, -21f), 1.7f), nose + new Vector3(0f, 2f, -25f), 56f); yield return Snap("train_long", G(nose + new Vector3(s * 16f, 0f, 26f), 3f), nose + new Vector3(0f, 2f, -30f), 42f); yield return Snap("train_back", G(nose + new Vector3(-s * 8f, 0f, -104f), 1.8f), nose + new Vector3(0f, 2f, -86f), 50f);
                 tr.enabled = true; break;
             }

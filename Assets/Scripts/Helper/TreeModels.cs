@@ -141,7 +141,7 @@ public static class TreeModels
     /// <summary>Told by WeatherFX: the sun's light (colour x lux, linear), how high it stands (0 horizon, 1 overhead) and the light of the sky.</summary>
     public static void SunThrough(Color sun, float high, Color sky)
     {
-        float k = 0.17f * Mathf.Lerp(1f, 0.3f, Mathf.Clamp01(high * 1.4f)) * Mathf.Clamp01(high * 12f + 0.4f) / Mathf.PI, dusk = Dusk(high), s = 0.45f * dusk * (sky.r * 0.3f + sky.g * 0.55f + sky.b * 0.15f);
+        float k = 0.17f * Mathf.Lerp(1f, 0.3f, Mathf.Clamp01(high * 1.4f)) * Mathf.Clamp01(high * 12f + 0.4f) / Mathf.PI, dusk = Dusk(high), s = 0.045f * dusk * (sky.r * 0.3f + sky.g * 0.55f + sky.b * 0.15f);
         var c = new Color(Straw.r * (sun.r * k + s), Straw.g * (sun.g * k + s), Straw.b * (sun.b * k + s), 1f); var w = Color.Lerp(Color.white, Evening, dusk);
         if (Mathf.Abs(w.b - warmth.b) < 0.004f && Mathf.Abs(c.r - through.r) + Mathf.Abs(c.g - through.g) + Mathf.Abs(c.b - through.b) < 0.01f * (through.r + through.g + 1e-4f)) return;
         through = c; warmth = w;
