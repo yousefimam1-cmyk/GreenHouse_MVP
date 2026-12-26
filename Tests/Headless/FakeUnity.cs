@@ -924,7 +924,7 @@ namespace UnityEngine
         public float fieldOfView, nearClipPlane, farClipPlane = 1000;
         public Ray ViewportPointToRay(Vector3 v) => new Ray { origin = transform.position, direction = transform.forward };
         public bool orthographic; public float orthographicSize = 5, depth; public RenderTexture targetTexture; public int cullingMask = -1; public CameraClearFlags clearFlags; public Color backgroundColor;
-        public Vector3 WorldToViewportPoint(Vector3 p) => new Vector3(0.5f, 0.5f, 5f);
+        public Vector3 ViewportToWorldPoint(Vector3 v) => v; public Vector3 WorldToViewportPoint(Vector3 p) => new Vector3(0.5f, 0.5f, 5f);
         public Vector3 WorldToScreenPoint(Vector3 p) => new Vector3(0, 0, 1);
         public void CopyFrom(Camera o) { if (o == null) return; fieldOfView = o.fieldOfView; nearClipPlane = o.nearClipPlane; farClipPlane = o.farClipPlane; cullingMask = o.cullingMask; clearFlags = o.clearFlags; depth = o.depth; }
     }

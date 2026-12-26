@@ -123,13 +123,34 @@ public class VoiceLines : MonoBehaviour
         LastText = Loc.IsArabic ? ar : en;
         if (GameSettings.Subtitles || clip == null)
         {
-            bubble = CozyFx.DataLabel(null, who.transform.position + new Vector3(0f, 2.55f, 0f), () => Loc.IsArabic ? ar : en, 2.2f, Color.white).gameObject;
+            var label = CozyFx.DataLabel(null, who.transform.position + new Vector3(0f, 2.55f, 0f), () => Broken(Loc.IsArabic ? ar : en), 2.2f, Color.white); bubble = label.gameObject;
+            PlaceBubble();
             Destroy(bubble, busy + 0.8f);
         }
     }
 
     /// <summary>Did this person speak a moment ago (then nobody else puts words over their head)?</summary>
     public static bool Heard(GameObject who) => Instance != null && who != null && (Instance.LastSpeaker == who && Instance.Talking || Instance.greeted.TryGetValue(who, out float t) && Time.unscaledTime - t < SamePerson);
+
+    /// <summary>In lines of about 30 letters.</summary>
+    public static string Broken(string t)
+    {
+        var b = new System.Text.StringBuilder(); int n = 0;
+        foreach (var w in t.Split(' ')) { if (n > 0 && n + w.Length > 32) { b.Append('\n'); n = 0; } else if (n > 0) { b.Append(' '); n++; } b.Append(w); n += w.Length; }
+        return b.ToString();
+    }
+
+    /// <summary>Over their head; close up it comes down into the picture and gets smaller, so that what they say can always be read.</summary>
+    private void PlaceBubble()
+    {
+        Vector3 p = speaker.position + new Vector3(0f, 2.55f, 0f); float size = 1f; var cam = Camera.main;
+        if (cam != null)
+        {
+            Vector3 v = cam.WorldToViewportPoint(p);
+            if (v.z > 0.3f && v.z < 9f) { size = Mathf.Clamp(v.z / 6f, 0.22f, 1f); if (v.y > 0.8f) p = cam.ViewportToWorldPoint(new Vector3(Mathf.Clamp(v.x, 0.25f, 0.75f), 0.8f, v.z)); }
+        }
+        bubble.transform.position = p; bubble.transform.localScale = Vector3.one * size;
+    }
 
     private Vector3 Mouth => speaker.position + new Vector3(0f, 1.5f, 0f);
 
@@ -181,7 +202,7 @@ public class VoiceLines : MonoBehaviour
             if (speaker != null)
             {
                 if (Source.isPlaying) { Source.transform.position = Mouth; Source.volume = GameSettings.VoiceVolume; }
-                if (bubble != null) bubble.transform.position = speaker.position + new Vector3(0f, 2.55f, 0f);
+                if (bubble != null) PlaceBubble();
             }
             if (busy <= 0f && then.Count > 0) { var n = then.Dequeue(); if (n.who != null && n.who.activeInHierarchy) Play(n.line, n.who); }
             return;

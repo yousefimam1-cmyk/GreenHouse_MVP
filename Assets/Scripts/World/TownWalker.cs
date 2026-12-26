@@ -82,6 +82,12 @@ public class TownWalker : MonoBehaviour
             if (look > 0f && m > 0.01f && !citizen.moving && !citizen.Sitting) yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
         }
         look = Mathf.Max(0f, look - dt * 0.5f);
+        if (player != null && !citizen.moving && !citizen.Sitting && (player.position - transform.position).sqrMagnitude < 400f)
+            foreach (var o in All)   // two at one stall stand side by side, not inside each other
+            {
+                if (o == this || o.citizen == null || !o.Visible) continue; Vector3 d = transform.position - o.transform.position; d.y = 0f; float m = d.sqrMagnitude; if (m > 0.64f) continue;
+                want = aside + (m > 0.001f ? d.normalized : Quaternion.Euler(0f, citizen.id * 77f, 0f) * Vector3.forward) * 0.5f; if (want.sqrMagnitude > 2.2f) want = aside; break;
+            }
         aside = Vector3.MoveTowards(aside, want, dt * 1.6f);
         Place();
         transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.Euler(0f, yaw, 0f), 300f * dt);

@@ -138,6 +138,8 @@ public class RandomMeets : MonoBehaviour
     }
     private static void Wave(GameObject who) { var a = who.GetComponent<Actor>(); if (a != null) a.React("emote-yes", 2f); }
     private void Say(params string[] cat) { if (VoiceLines.Instance != null && Who != null) VoiceLines.Instance.Ask(Who, TalkTopics.Just(cat)); }
+    private string question = "";
+    private void AskIt() { asked = true; Say(Now.id); question = VoiceLines.Instance != null ? VoiceLines.Instance.LastText : ""; }
 
     // ------------------------------------------------------------------ the two choices
 
@@ -145,10 +147,9 @@ public class RandomMeets : MonoBehaviour
     public void Open()
     {
         if (State != Phase.Call || Who == null) return;
-        if (!asked) { asked = true; Say(Now.id); }
+        if (!asked) AskIt();
         State = Phase.Choice; PeopleTalk.Face(Who, 60f); Panel.Open();
-        string said = VoiceLines.Instance != null ? VoiceLines.Instance.LastText : "";
-        Panel.Show(Title(Now.id), new List<string> { "\"" + said + "\"", "", "1)  " + Loc.Raw(Now.yes) + Price(), "2)  " + Loc.Raw(Now.no) }, "[1] " + Loc.Raw(Now.yes) + "   [2] " + Loc.Raw(Now.no));
+        Panel.Show(Title(Now.id), new List<string> { "\"" + question + "\"", "", "1)  " + Loc.Raw(Now.yes) + Price(), "2)  " + Loc.Raw(Now.no) }, "[1] " + Loc.Raw(Now.yes) + "   [2] " + Loc.Raw(Now.no));
     }
     private static string Title(string id)
     {
@@ -213,7 +214,7 @@ public class RandomMeets : MonoBehaviour
     private void Flag(Vector3? at)
     {
         if (flag != null) Destroy(flag); if (at == null) return;
-        flag = new GameObject("Meet flag"); flag.transform.position = at.Value; string sign = Now.id == "race" ? "|>" : "?";
+        flag = new GameObject("Meet flag"); flag.transform.position = at.Value; string sign = Now.id == "race" ? "!" : "?";
         CozyFx.DataLabel(flag.transform, new Vector3(0f, 2.4f, 0f), () => sign, 9f, new Color(1f, 0.8f, 0.2f)); MinimapIcon.Add(flag, MinimapIconKind.Custom, new Color(1f, 0.8f, 0.2f), sign, 15f);
     }
 
@@ -307,7 +308,7 @@ public class RandomMeets : MonoBehaviour
             case Phase.Call:
                 if (Now.id == "pair") { Chat(d); return; }
                 if (left <= 0f || d > Lost) { End(Now.id == "wave" ? "chat" : "ignored"); return; }
-                if (Now.id != "wave" && !asked && d < Near && VoiceLines.Instance != null && !VoiceLines.Instance.Talking) { asked = true; Say(Now.id); left = Mathf.Max(left, 18f); }
+                if (Now.id != "wave" && !asked && d < Near && VoiceLines.Instance != null && !VoiceLines.Instance.Talking) { AskIt(); left = Mathf.Max(left, 18f); }
                 break;
             case Phase.Choice:
                 if (!Panel.IsOpen) { State = Phase.Choice; Say(Now.id + "_no"); End("no"); return; }
