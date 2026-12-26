@@ -49,15 +49,15 @@ public class VoiceLines : MonoBehaviour
     private void OnDestroy() { if (Instance == this) Instance = null; }
 
     // ------------------------------------------------------------------ who sounds like what
-    /// <summary>elder, man, woman or youth, from the body they wear. Little girls have no recorded voice: null.</summary>
+    /// <summary>elder, man, woman, youth or kid (boys and girls), from the body they wear.</summary>
     public static string VoiceOf(GameObject who)
     {
         var body = who != null ? who.GetComponentInChildren<PersonBody>() : null;
         string b = body != null ? body.Look.body : null;
         if (string.IsNullOrEmpty(b)) return who != null && who.name.Contains("female") ? "woman" : "man";
-        if (b == "girl") return null;
+        if (b == "girl" || b == "boy") return "kid";
         if (b.StartsWith("woman")) return "woman";
-        if (b == "boy" || b.StartsWith("man_young")) return "youth";
+        if (b.StartsWith("man_young")) return "youth";
         return b.StartsWith("man_old") ? "elder" : "man";
     }
 
@@ -65,20 +65,49 @@ public class VoiceLines : MonoBehaviour
     /// <summary>Let someone say a line of this kind. Returns what was said, or null (someone else speaks, or nothing new to say).</summary>
     public static VoiceLine Say(string cat, GameObject who, string voice = null) => Instance != null && who != null ? Instance.Speak(cat, who, voice) : null;
 
+    /// <summary>The kinds that belong together: a greeting may be any way to say hello.</summary>
+    private static string[] Kin(string cat) => cat == "greet" ? new[] { "hello", "greet" } : cat == "shop" ? new[] { "shop", "keeper" } : new[] { cat };
+    public static float Hour { get { var c = WorldClock.Instance; return c != null ? (6f + c.DayProgress * 24f) % 24f : 12f; } }
+
     private VoiceLine Speak(string cat, GameObject who, string voice)
     {
         if (Talking && cat != "bump") return null;
         voice = voice ?? VoiceOf(who);
-        var clock = WorldClock.Instance;
-        float hour = clock != null ? (6f + clock.DayProgress * 24f) % 24f : 12f;
-        var line = voice == null ? null : Picker.Pick(Regions.IsEgypt, cat, voice, hour, Time.unscaledTime);
+        var kin = Kin(cat); int first = Random.Range(0, kin.Length); VoiceLine line = null;
+        for (int i = 0; i < kin.Length && line == null; i++) line = Picker.Pick(Regions.IsEgypt, kin[(first + i) % kin.Length], voice, Hour, Time.unscaledTime);
         if (line == null) return null;
-        var clip = Resources.Load<AudioClip>("Voices/" + line.id);
+        then.Clear(); Play(line, who);
+        return line;
+    }
+
+    private struct Next { public VoiceLine line; public GameObject who; }
+    private readonly Queue<Next> then = new Queue<Next>();
+    /// <summary>What was said last, with the names filled in, in the language of the game.</summary>
+    public string LastText { get; private set; } = "";
+    public bool Waiting => then.Count > 0;
+
+    /// <summary>One line of these kinds for this person, who always answers. later: after what is being said now; else it interrupts.</summary>
+    public VoiceLine Ask(GameObject who, List<KeyValuePair<string, float>> kinds, bool later = false)
+    {
+        if (who == null) return null;
+        var line = Picker.PickFor(who.GetInstanceID().ToString(), Regions.IsEgypt, kinds, VoiceOf(who), Hour, Time.unscaledTime); if (line == null) return null;
+        if (later && (Talking || then.Count > 0)) then.Enqueue(new Next { line = line, who = who }); else { then.Clear(); Play(line, who); }
+        return line;
+    }
+
+    /// <summary>Set by PeopleTalk: puts a family, a place or a crop of this map into {home}, {place}, {good}.</summary>
+    public static System.Func<string, string> Fill;
+
+    private void Play(VoiceLine line, GameObject who)
+    {
+        var clip = line.rec ? Resources.Load<AudioClip>("Voices/" + line.id) : null;
+        var old = Source.clip;
         Last = line; LastSpeaker = who; LastHadSound = clip != null; speaker = who.transform;
-        busy = (clip != null ? clip.length : 1.2f + line.ar.Length * 0.05f) + 0.5f;
+        busy = (clip != null ? clip.length : 1.2f + line.ar.Length * 0.05f) + 0.35f;
         quiet = QuietBetween;
         Source.Stop();
         Source.clip = clip;
+        if (old != null && old != clip) Resources.UnloadAsset(old);   // hundreds of clips: only the one that is heard stays in memory
         if (clip != null)
         {
             Source.transform.position = Mouth;
@@ -87,15 +116,20 @@ public class VoiceLines : MonoBehaviour
             Source.Play();
             MazraaAudio.Dialogue(busy);
         }
+        PersonFace.Speak(who, busy);
         if (bubble != null) Destroy(bubble);
+        string ar = line.ar, en = line.en;
+        if (ar.IndexOf('{') >= 0) { string both = Fill != null ? Fill(ar + "\n" + en) : ar + "\n" + en; int cut = both.IndexOf('\n'); ar = both.Substring(0, cut); en = both.Substring(cut + 1); }
+        LastText = Loc.IsArabic ? ar : en;
         if (GameSettings.Subtitles || clip == null)
         {
-            string ar = line.ar, en = line.en;
             bubble = CozyFx.DataLabel(null, who.transform.position + new Vector3(0f, 2.55f, 0f), () => Loc.IsArabic ? ar : en, 2.2f, Color.white).gameObject;
             Destroy(bubble, busy + 0.8f);
         }
-        return line;
     }
+
+    /// <summary>Did this person speak a moment ago (then nobody else puts words over their head)?</summary>
+    public static bool Heard(GameObject who) => Instance != null && who != null && (Instance.LastSpeaker == who && Instance.Talking || Instance.greeted.TryGetValue(who, out float t) && Time.unscaledTime - t < SamePerson);
 
     private Vector3 Mouth => speaker.position + new Vector3(0f, 1.5f, 0f);
 
@@ -106,6 +140,7 @@ public class VoiceLines : MonoBehaviour
         lastWeather = w;
         if (about != null) Remark(about, 5f);
     }
+    public void MarkGreeted(GameObject who) { if (who != null) greeted[who] = Time.unscaledTime; }
     private void OnCustom(string type, float amount) { if (type == "hireWorker") Remark("worker", 2f); }
     private void Remark(string cat, float after) { remark = cat; remarkIn = after; }
 
@@ -148,6 +183,7 @@ public class VoiceLines : MonoBehaviour
                 if (Source.isPlaying) { Source.transform.position = Mouth; Source.volume = GameSettings.VoiceVolume; }
                 if (bubble != null) bubble.transform.position = speaker.position + new Vector3(0f, 2.55f, 0f);
             }
+            if (busy <= 0f && then.Count > 0) { var n = then.Dequeue(); if (n.who != null && n.who.activeInHierarchy) Play(n.line, n.who); }
             return;
         }
         quiet -= dt;
@@ -167,10 +203,11 @@ public class VoiceLines : MonoBehaviour
             string cat = remark; remark = null;
             if (who != null && Speak(cat, who, null) != null) return;
         }
-        if (quiet > 0f || Vehicle.Current != null) return;
-        var near = Closest(Near, false, true);
+        if (quiet > 0f || (Vehicle.Current != null && Mathf.Abs(Vehicle.Current.Speed) > 5f)) return;   // driving slowly past people: they have an opinion
+        var near = Closest(Vehicle.Current != null ? Near * 2f : Near, false, true);
         if (near == null) return;
         greeted[near] = Time.unscaledTime;
-        Speak(Subject(near), near, null);
+        string about = Subject(near);
+        if (about == "greet" && PeopleTalk.Instance != null) PeopleTalk.Instance.Hail(near); else Speak(about, near, null);
     }
 }

@@ -190,6 +190,7 @@ def talk(region):
             def fill(t, d): return re.sub('<(.*?)>', r'\1' if v == 'w' else '', t.replace('{y}', YOU[d][v]))
             text = fill(eg if region == 'eg' else sa, region)
             yield dict(id=f'{region}_{cat}{n[cat]}_{WHO[v]}', region=region, cat=cat, voice=WHO[v], when=when, text=text if text[-1] in '؟!' else text + '.', en=fill(en, 'en'))
+CLIP = lambda id: os.path.exists(os.path.join(GAME, 'Voices', id + '.ogg'))
 def first(region):
     n = {}
     for l, en in zip((EG if region == 'eg' else SA).strip().splitlines(), EN.splitlines()):
@@ -203,6 +204,6 @@ def steer(region, text):
         core = w.strip('،.؟!'); out.append(w.replace(core, STEER[region].get(core, core)) if core else w)
     return ' '.join(out)
 if __name__ == '__main__':
-    game = [dict(id=x['id'], region=r, cat=x['cat'], voice=x['voice'], when=x['when'], ar=x['text'].rstrip('.'), en=x['en']) for r in ('eg', 'sa') for x in rows(r)]
+    game = [dict(id=x['id'], region=r, cat=x['cat'], voice=x['voice'], when=x['when'], ar=x['text'].rstrip('.'), en=x['en'], rec=CLIP(x['id'])) for r in ('eg', 'sa') for x in rows(r)]
     json.dump(dict(lines=game), open(os.path.join(GAME, 'Data/Voices/lines.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-    print(len(game), 'lines')
+    print(len(game), 'lines,', sum(x['rec'] for x in game), 'recorded')

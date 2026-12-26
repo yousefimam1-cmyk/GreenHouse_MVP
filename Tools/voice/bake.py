@@ -20,6 +20,7 @@ for r in ('eg', 'sa'): V[r + '_youth'] = V[r + '_man']; V[r + '_kid'] = V[r + '_
 def dump(name, jobs): json.dump(jobs, open(name, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print(name, len(jobs))
 def jobs(region, seeds, only=None, both=False, new=False):
     for x in lines.rows(region):
+        if '{' in x['text']: continue   # filled in by the game: text only
         if new and os.path.exists(os.path.join(lines.GAME, 'Voices', x['id'] + '.ogg')): continue
         if only and x['id'][3:] not in only: continue
         v = f"{region}_{x['voice']}"; st = lines.steer(region, x['text'])

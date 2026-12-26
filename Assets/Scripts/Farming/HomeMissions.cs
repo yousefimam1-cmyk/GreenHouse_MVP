@@ -298,7 +298,7 @@ public class HomeMissions : MonoBehaviour
         if (a == null) return;
         resident = a.gameObject; residentLeft = 25f; AppearancePanel.DressNpc(resident, woman, seed); resident.transform.rotation = Quaternion.Euler(0f, h.yaw, 0f);
         CozyFx.DataLabel(resident.transform, new Vector3(0f, 2.2f, 0f), () => Loc.Display(NameOf(d.id)), 2f, new Color(1f, 0.82f, 0.45f));
-        VoiceLines.Say("greet", resident); PersonFace.Speak(resident, 4f);
+        if (PeopleTalk.Instance != null) PeopleTalk.Instance.Welcome(resident, Helped(d.id), EntryOf(d.id) != null || OfferOf(d.id) >= -1); else VoiceLines.Say("greet", resident); PersonFace.Speak(resident, 4f);
     }
 
     /// <summary>The page with everything you promised and who else asks (pause menu > On the farm).</summary>

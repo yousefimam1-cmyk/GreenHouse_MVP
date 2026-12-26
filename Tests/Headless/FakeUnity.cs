@@ -631,7 +631,7 @@ namespace UnityEngine
         public static string ToJson(object o, bool pretty = false) => Newtonsoft.Json.JsonConvert.SerializeObject(o, pretty ? Newtonsoft.Json.Formatting.Indented : Newtonsoft.Json.Formatting.None);
     }
     public static partial class Resources
-    {
+    { public static void UnloadAsset(Object o) { }
         public static T[] FindObjectsOfTypeAll<T>() where T : Object => new T[0];
         public static T[] LoadAll<T>(string path) where T : Object
         {

@@ -190,3 +190,23 @@ potato|emwy||سمعت إن البطاطس عندك حجمها عجيب {y}|سم�
 onion|emwy||عديت جنب البصل بتاعك {y}، وعيطت من الفرحة|مريت جنب بصلك {y}، وبكيت من الفرحة|I passed your onions, {y}, and cried with joy
 watermelon|emwyk||البطيخ عندك استوى {y}؟ بسأل بس|حبحبك استوى {y}؟ أسأل بس|Is your watermelon ripe, {y}? Just asking
 fodder|emwy||البهايم بتبص على البرسيم بتاعك {y}، وأنا فاهمها|الحلال يناظر برسيمك {y}، وأنا أفهمه|The animals keep looking at your clover, {y}, and I understand them
+bump|emw||إيه يا جماعة، السكة واسعة|وش فيكم، الطريق وسيع|Come on, the road is wide enough
+bump|my||الشاي وقع! عليك كوباية تانية|القهوة انكبت! عليك فنجال ثاني|My drink spilled! You owe me another one
+bump|emy||أنا كنت واقف في حالي {y}|أنا كنت واقف بحالي {y}|I was only standing here, {y}
+bump|wk||آي! خد بالك شوية|آي! انتبه شوي|Ouch! Be a little careful
+bump|em||إنت بتسوق ولا بتلعب {y}؟|أنت تسوق ولا تلعب {y}؟|Are you driving or playing, {y}?
+bump|yk||يا سلام! تاني تاني!|يا سلام! مرة ثانية!|Wow! Again, again!
+worker|my||الأرض اتقلبت، وضهري اتقلب معاها|الأرض انقلبت، وظهري انقلب معها|The soil is turned, and so is my back
+worker|m||ما تقلقش يا ريس، المية وصلت لآخر الخط|لا تشيل هم، الموية وصلت آخر الخط|Don't worry, chief, the water reached the end of the line
+worker|my||شفت الغراب ده؟ بيراقب الشغل أكتر منك|شفت هالغراب؟ يراقب الشغل أكثر منك|See that crow? He watches the work more than you do
+# spoken text only: {home} a family, {place} a place, {good} a crop of this map are filled in by the game
+fact|emwyk||سمعت إن {home} بيدوروا على حد يساعدهم، عدّي عليهم|يقولون {home} يدورون أحد يفزع لهم، مر عليهم|I hear {home} needs a hand, pass by
+fact|emwyk||{home} بيسلم عليك|{home} يسلم عليك|{home} sends you greetings
+fact|emwy||كنت في {place} امبارح، مكان يفتح النفس|كنت في {place} أمس، مكان يفتح النفس|I was at {place} yesterday, a lovely spot
+fact|emwy||بيقولوا أحسن {good} بيجي من ناحية {place}|يقولون أحسن {good} يجي من صوب {place}|They say the best {good} comes from around {place}
+fact|emwy||{home} شافوك عند {place}، وقالوا سواقتك بقت أحسن|{home} شافوك عند {place}، وقالوا سواقتك صارت أحسن|{home} saw you near {place}, they say your driving got better
+fact|emw||ال{good} عليه طلب كبير الأيام دي {y}|ال{good} عليه طلب كبير هالأيام {y}|{good} is in demand these days, {y}
+fact|mwk||{home} زرعوا {good} في صفيحة على السطح، وطلع أحسن من بتاعنا|{home} زرعوا {good} بتنكة على السطح، وطلع أحسن من حقنا|{home} planted {good} in a tin on the roof, and it beat ours
+fact|emwy||لو رايح {place}، هات لي أي حاجة في سكتك|لو رايح {place}، جب لي أي شي بطريقك|If you're going to {place}, bring me anything on your way
+fact|yk||أنا رحت {place} لوحدي، وما خفتش خالص|أنا رحت {place} لحالي، وما خفت أبد|I went to {place} alone, and I wasn't scared at all
+fact|emwyk||{home} عندهم عزومة قريب، البس كويس|{home} عندهم عزيمة قريب، البس زين|{home} is having people over soon, dress well

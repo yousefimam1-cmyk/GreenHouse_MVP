@@ -238,7 +238,7 @@ public class Friendship : MonoBehaviour
         if (v == null) return "";
         if (v.old) return Villagers.Instance != null ? Villagers.Instance.Talk(id) : "";
         var e = Entry(id);
-        if (Npcs.TryGetValue(id, out var go) && go != null) { var a = go.GetComponent<Actor>(); if (a != null) a.React("emote-yes", 1.2f); VoiceLines.Say("greet", go); }
+        if (Npcs.TryGetValue(id, out var go) && go != null) { var a = go.GetComponent<Actor>(); if (a != null) a.React("emote-yes", 1.2f); if (PeopleTalk.Instance != null) PeopleTalk.Instance.Answer(go); else VoiceLines.Say("greet", go); }
         string line;
         if (e.talkDay == CozyFx.Today)
         {

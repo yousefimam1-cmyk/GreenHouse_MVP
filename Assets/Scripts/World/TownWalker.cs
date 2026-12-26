@@ -43,9 +43,26 @@ public class TownWalker : MonoBehaviour
         transform.position = p;
     }
 
+    private float held; private Transform heldBy;
+    /// <summary>Somebody talks with them: they stop, turn and stay for so long; then they walk back into their day.</summary>
+    public void Hold(float seconds, Transform with) { held = Mathf.Max(held, seconds); heldBy = with; }
+    public bool Held => held > 0f;
+    /// <summary>Where their day has them now (without the lift of the pavement).</summary>
+    public Vector3 DayPosition => root != null && citizen != null ? root.TransformPoint(citizen.pos) : transform.position;
+    /// <summary>They were led away by hand (a race, a lift): from here they walk back.</summary>
+    public void Resume() { held = 0f; aside = transform.position - DayPosition; aside.y = 0f; if (aside.sqrMagnitude > 40f * 40f) aside = Vector3.zero; }
+
     private void Update()
     {
         if (actor == null || citizen == null || root == null) return;
+        if (held > 0f && Visible)
+        {
+            held -= Time.deltaTime;
+            if (heldBy != null && !citizen.Sitting) { Vector3 to = heldBy.position - transform.position; to.y = 0f; if (to.sqrMagnitude > 0.01f) transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(to), 260f * Time.deltaTime); }
+            if (citizen.Sitting) actor.Play("sit", "idle"); else if (VoiceLines.Instance != null && VoiceLines.Instance.Talking && VoiceLines.Instance.LastSpeaker == gameObject) actor.Play("talk", "interact-right", "idle"); else actor.Play("idle");
+            if (held <= 0f) Resume();
+            return;
+        }
         var react = actor.GetComponent<BumpReaction>();
         if (react != null && react.Busy) return;                         // tumbling: it gets up by itself
         bool show = !citizen.Hidden;
@@ -59,7 +76,7 @@ public class TownWalker : MonoBehaviour
             if (m < GreetDistance)
             {
                 look = 1f;
-                if (Time.time - greetAt > GreetAgain) { greetAt = Time.time; Greetings++; WorldBark.Say(transform, WorldBark.Greeting(citizen.id, citizen.female)); PersonFace.Speak(gameObject, 2.2f); }
+                if (Time.time - greetAt > GreetAgain) { greetAt = Time.time; Greetings++; if (!VoiceLines.Heard(gameObject)) WorldBark.Say(transform, WorldBark.Greeting(citizen.id, citizen.female)); PersonFace.Speak(gameObject, 2.2f); }
                 if (m < 0.9f && m > 0.01f) want = -d / m * (0.9f - m);     // makes room instead of being walked through
             }
             if (look > 0f && m > 0.01f && !citizen.moving && !citizen.Sitting) yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
@@ -68,7 +85,7 @@ public class TownWalker : MonoBehaviour
         aside = Vector3.MoveTowards(aside, want, dt * 1.6f);
         Place();
         transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.Euler(0f, yaw, 0f), 300f * dt);
-        if (citizen.moving) { actor.Play("walking", "walk", "run"); if (actor.Person != null) actor.Person.Pace(citizen.speed); }
+        if (citizen.moving || aside.sqrMagnitude > 4f) { actor.Play("walking", "walk", "run"); if (actor.Person != null) actor.Person.Pace(citizen.speed); }
         else if (citizen.Sitting) actor.Play("sit", "idle");
         else if (look > 0.6f && Time.time - greetAt < 1.6f) actor.Play("emote-yes", "interact-right", "idle");
         else if (citizen.act == NpcSim.Act.Work && (Time.time + citizen.id * 1.7f) % 9f < 2f) actor.Play("interact-right", "idle");   // hands busy at the stall
