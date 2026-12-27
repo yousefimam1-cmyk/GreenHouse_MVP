@@ -184,7 +184,7 @@ public class ParkedSection : INetSection
             Vector3 p = v.transform.position;
             // 20 cm steps: settling on the springs is not news
             p = new Vector3(Mathf.Round(p.x * 5f) / 5f, Mathf.Round(p.y * 10f) / 10f, Mathf.Round(p.z * 5f) / 5f);
-            list.Add(id + NetProtocol.Pair + NetText.V(p) + NetProtocol.Pair + NetText.A(Mathf.Round(v.transform.eulerAngles.y / 5f) * 5f));
+            list.Add(id + NetProtocol.Pair + NetText.V(p) + NetProtocol.Pair + NetText.A(Mathf.Round(v.transform.eulerAngles.y / 5f) * 5f) + (v is Tractor t ? NetProtocol.Pair + NetProtocol.I(t.ToolCode) : ""));   // with what hangs on it: a tool raised or changed just before getting out stayed wrong for the others
         }
         list.Sort(string.CompareOrdinal);
         return string.Join(NetProtocol.Item.ToString(), list.ToArray());
@@ -195,9 +195,10 @@ public class ParkedSection : INetSection
         foreach (var item in (data ?? "").Split(NetProtocol.Item))
         {
             var p = item.Split(NetProtocol.Pair);
-            if (p.Length != 3) continue;
+            if (p.Length != 3 && p.Length != 4) continue;
             var v = NetIds.Find<Vehicle>(p[0]);
             if (!Free(v)) continue;
+            if (p.Length == 4 && v is Tractor tr) tr.FollowTool(NetProtocol.PI(p[3]));
             Vector3 at = NetText.PV(p[1]); float yaw = NetText.PF(p[2]);
             Vector3 d = at - v.transform.position; d.y = 0f;
             if (d.sqrMagnitude < 0.36f && Mathf.Abs(Mathf.DeltaAngle(yaw, v.transform.eulerAngles.y)) < 8f) continue;

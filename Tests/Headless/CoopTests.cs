@@ -403,8 +403,11 @@ static class CoopTests
         var trac = Tractor.Instance; if (trac.ActiveImplement != Implement.None) { T.SetProp(trac, "Speed", 0f); trac.Detach(); }
         omar.VehicleId = NetIds.Of(trac); omar.Pos = trac.transform.position; omar.Tool = ((int)Implement.Plow * 4 + 1).ToString(); net.Run(1.5f);
         T.Check("Tractor: what the guest hitched hangs on it here too, and is down", trac.RemoteDriven && trac.ActiveImplement == Implement.Plow && trac.ImplementLowered && ali.Poses[5].tool == "" && ali.Poses[6].tool == omar.Tool, trac.ActiveImplement + " " + trac.ImplementLowered);
+        T.Check("Tractor: while somebody drives it, it is not in the list of parked vehicles", new ParkedSection().Capture().Split(NetProtocol.Item).All(x => !x.StartsWith(NetIds.Of(trac) + NetProtocol.Pair)));
         omar.Tool = "1"; net.Run(1.5f); T.Check("Tractor: unhitched there, unhitched here", trac.ActiveImplement == Implement.None);
         omar.Tool = ""; omar.VehicleId = ""; omar.Pos = fld.center; net.Run(2f);
+        string parked = new ParkedSection().Capture(); trac.Attach(Implement.Harvester); trac.SetLowered(true); string withTool = new ParkedSection().Capture(); trac.SetLowered(false); trac.Detach(); new ParkedSection().Apply(withTool);
+        T.Check("Tractor: a tool changed before getting out reaches the others with the parked tractor", trac.ActiveImplement == Implement.Harvester && trac.ImplementLowered && parked != withTool, trac.ActiveImplement + ""); new ParkedSection().Apply(parked);
         // his harvest leaves no hair of a row beside cut ground either
         var hf = ff.CreateField(973, "Coop cut", fld.center + new Vector3(0f, 0f, 200f), Quaternion.identity, 10f, 14f, "farm"); byte grain = FcData.CropIndex("wheat");
         for (int i = 0; i < hf.Cells; i++) { bool row = i % hf.cols == 7; hf.ground[i] = (byte)(row ? Ground.Sown : Ground.Stubble); hf.crop[i] = row ? grain : (byte)0; hf.Set(FieldLayer.Growth, i, row ? 1f : 0f); }
