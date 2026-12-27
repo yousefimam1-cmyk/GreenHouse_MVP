@@ -33,6 +33,7 @@ static class SolidTests
     static void Map(string region)
     {
         var w = OpenWorld.Instance; Regions.Select(region); w.BuildWorld(); FakeEngine.Run(1f, 0.25f); T.Check("Solid: the map " + region + " is there", w.IsBuilt && w.BuiltRegion == region, w.BuiltRegion);
+        foreach (var pi in ParkedImplement.All.ToList()) { foreach (var f in pi.GetComponentsInChildren<MeshFilter>(true)) if (f.sharedMesh != null) f.sharedMesh.MeasureBounds(); pi.SetParked(true); }   // the fake engine leaves bounds empty
         var boxes = new Boxes(); var scan = new SolidScan { ground = p => w.TerrainY(p), solid = p => boxes.At(p, 0.55f, 1.65f, 0.36f) || w.WaterDepth(p) > 0.9f, beside = p => boxes.At(p, 0.55f, 1.65f, 0.62f) };
         foreach (var mf in FakeEngine.Objects.Where(g => !g.destroyed && !Off(g)).SelectMany(g => g.components).OfType<MeshFilter>())
         {
@@ -69,9 +70,9 @@ static class SolidTests
 
     public static void Run()
     {
-        Console.WriteLine("Solid: what looks solid is solid"); Program.BuildWorld(); FakeEngine.Run(3f); for (int i = 0; i < 400 && LoadingScreen.Visible; i++) FakeEngine.Tick(0.1f); int e0 = FakeEngine.Errors.Count;
+        Console.WriteLine("Solid: what looks solid is solid"); if (OpenWorld.Instance == null) { Program.BuildWorld(); FakeEngine.Run(3f); } string was = Regions.CurrentId; for (int i = 0; i < 400 && LoadingScreen.Visible; i++) FakeEngine.Tick(0.1f); int e0 = FakeEngine.Errors.Count;
         foreach (var r in new[] { "najd", "nile_delta" }) Map(r);
         T.Check("Solid: no errors", FakeEngine.Errors.Count == e0, FakeEngine.Errors.LastOrDefault());
-        Regions.Select("najd"); OpenWorld.Instance.BuildWorld();
+        Regions.Select(was); OpenWorld.Instance.BuildWorld();
     }
 }
