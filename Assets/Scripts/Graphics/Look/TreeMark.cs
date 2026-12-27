@@ -6,7 +6,33 @@ public class TreeMark : MonoBehaviour
 {
     public static readonly List<TreeMark> All = new List<TreeMark>();
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() => All.Clear();
+    private static void ResetStatics() { All.Clear(); pending.Clear(); grid.Clear(); }
+
+    // trees do not move: each is filed once by where it stands, so a look only asks the squares around the eye
+    private const float Cell = 16f;
+    private static readonly List<TreeMark> pending = new List<TreeMark>();
+    private static readonly Dictionary<long, List<TreeMark>> grid = new Dictionary<long, List<TreeMark>>();
+    private bool filed; private long cell;
+    private static long Key(int x, int z) => ((long)x << 32) ^ (uint)z;
+    /// <summary>Files up to "budget" new trees; false while some still wait.</summary>
+    public static bool Index(int budget)
+    {
+        while (pending.Count > 0 && budget-- > 0)
+        {
+            var t = pending[pending.Count - 1]; pending.RemoveAt(pending.Count - 1); if (t == null) continue;
+            Vector3 p = t.transform.position; t.cell = Key(Mathf.FloorToInt(p.x / Cell), Mathf.FloorToInt(p.z / Cell)); t.filed = true;
+            List<TreeMark> l; if (!grid.TryGetValue(t.cell, out l)) grid[t.cell] = l = new List<TreeMark>(); l.Add(t);
+        }
+        return pending.Count == 0;
+    }
+    /// <summary>The filed trees of every square that reaches within r of a point.</summary>
+    public static void Near(Vector3 p, float r, List<TreeMark> into)
+    {
+        into.Clear();
+        for (int x = Mathf.FloorToInt((p.x - r) / Cell); x <= Mathf.FloorToInt((p.x + r) / Cell); x++)
+            for (int z = Mathf.FloorToInt((p.z - r) / Cell); z <= Mathf.FloorToInt((p.z + r) / Cell); z++)
+            { List<TreeMark> l; if (grid.TryGetValue(Key(x, z), out l)) into.AddRange(l); }
+    }
 
     public string species;
     private Vector2 size;   // height above the foot, crown radius (m), measured when somebody first comes near
@@ -22,8 +48,12 @@ public class TreeMark : MonoBehaviour
         if (string.IsNullOrEmpty(model)) return null; if (model.StartsWith("DatePalm/")) return "DatePalm";
         if (!model.StartsWith("Trees/")) return null; int e = model.LastIndexOf('_'); return e > 6 ? model.Substring(6, e - 6) : model.Substring(6);
     }
-    private void OnEnable() => All.Add(this);
-    private void OnDisable() => All.Remove(this);
+    private void OnEnable() { All.Add(this); pending.Add(this); }
+    private void OnDisable()
+    {
+        All.Remove(this); if (!filed) { pending.Remove(this); return; }
+        filed = false; List<TreeMark> l; if (grid.TryGetValue(cell, out l)) l.Remove(this);
+    }
 
     public Vector2 Size
     {

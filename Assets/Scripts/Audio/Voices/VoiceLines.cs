@@ -86,11 +86,12 @@ public class VoiceLines : MonoBehaviour
     public string LastText { get; private set; } = "";
     public bool Waiting => then.Count > 0;
 
-    /// <summary>One line of these kinds for this person, who always answers. later: after what is being said now; else it interrupts.</summary>
-    public VoiceLine Ask(GameObject who, List<KeyValuePair<string, float>> kinds, bool later = false)
+    private static readonly List<KeyValuePair<string, float>> Spare = TalkTopics.Just("chat", "hello", "greet", "known", "bye");
+    /// <summary>One line of these kinds for this person, who always answers, with a recording if there is any that fits (exact: the words matter, then rather silent). later: after what is being said now; else it interrupts.</summary>
+    public VoiceLine Ask(GameObject who, List<KeyValuePair<string, float>> kinds, bool later = false, bool exact = false)
     {
         if (who == null) return null;
-        var line = Picker.PickFor(who.GetInstanceID().ToString(), Regions.IsEgypt, kinds, VoiceOf(who), Hour, Time.unscaledTime); if (line == null) return null;
+        var line = Picker.PickHeard(who.GetInstanceID().ToString(), Regions.IsEgypt, kinds, exact ? null : Spare, VoiceOf(who), Hour, Time.unscaledTime); if (line == null) return null;
         if (later && (Talking || then.Count > 0)) then.Enqueue(new Next { line = line, who = who }); else { then.Clear(); Play(line, who); }
         return line;
     }
@@ -111,7 +112,7 @@ public class VoiceLines : MonoBehaviour
         if (clip != null)
         {
             Source.transform.position = Mouth;
-            Source.pitch = 0.97f + 0.06f * ((who.name.GetHashCode() & 255) / 255f);   // two men with one voice are not the same man
+            Source.pitch = (line.voice == "youth" && VoiceOf(who) == "kid" ? 1.18f : 1f) * (0.97f + 0.06f * ((who.name.GetHashCode() & 255) / 255f));   // two men with one voice are not the same man
             Source.volume = GameSettings.VoiceVolume;
             Source.Play();
             MazraaAudio.Dialogue(busy);
@@ -147,7 +148,7 @@ public class VoiceLines : MonoBehaviour
         if (cam != null)
         {
             Vector3 v = cam.WorldToViewportPoint(p);
-            if (v.z > 0.3f && v.z < 9f) { size = Mathf.Clamp(v.z / 6f, 0.22f, 1f); if (v.y > 0.8f) p = cam.ViewportToWorldPoint(new Vector3(Mathf.Clamp(v.x, 0.25f, 0.75f), 0.8f, v.z)); }
+            if (v.z > 0.3f && v.z < 9f) { size = Mathf.Clamp(v.z * 0.5f, 0.3f, 1.6f); if (v.y > 0.8f) p = cam.ViewportToWorldPoint(new Vector3(Mathf.Clamp(v.x, 0.25f, 0.75f), 0.8f, v.z)); }
         }
         bubble.transform.position = p; bubble.transform.localScale = Vector3.one * size;
     }

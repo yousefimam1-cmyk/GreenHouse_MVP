@@ -18,6 +18,9 @@ public partial class SladePlaytest
         yield return Teleport(ow.OnGround(p.pos), 3f, id); yield return Game(8f); Note(FindObjectsByType<TalkPerson>(FindObjectsSortMode.None).Length + " people with an [E] in " + id);
     }
 
+    /// <summary>The person under the crosshair, or null (a door, a stall).</summary>
+    private static TalkPerson InFront() { RaycastHit hit; var eye = Camera.main.transform; return Physics.Raycast(eye.position, eye.forward, out hit, 3f, 1 << 7 | 1 << 6) ? hit.collider.GetComponentInParent<TalkPerson>() : null; }
+
     private IEnumerator TalkSix()
     {
         var met = new HashSet<GameObject>(); var heard = new HashSet<string>(); int voiced = 0;
@@ -26,12 +29,14 @@ public partial class SladePlaytest
             List<TalkPerson> near = Folk(met);
             if (near.Count == 0) { var w = TownWalker.All.Where(x => x.Visible && !met.Contains(x.gameObject)).OrderBy(x => Flat(x.transform.position, Body.position)).FirstOrDefault(); Need(w != null, "nobody left to talk to after " + i); yield return Teleport(w.transform.position, 2.5f, "the next person"); yield return Game(1.5f); near = Folk(met); Need(near.Count > 0, "no [E] on people nearby"); }
             var who = near[0]; met.Add(who.gameObject); var tw = who.GetComponent<TownWalker>(); if (tw != null) tw.Hold(40f, Body);
-            yield return GoTo(who, "person " + i); if (!canUse) { Note("cannot get in front of person " + i + ", the next one"); i--; if (met.Count > 12) Fail("no way to people"); continue; } yield return Press(Key.E); yield return Frames(4); yield return Game(0.7f); var v = VoiceLines.Instance;
+            yield return GoTo(who, "person " + i); if (canUse && InFront() == null) canUse = false;   // a house door has an [E] too
+            if (!canUse) { yield return CloseAll(); Note("cannot get in front of person " + i + ", the next one"); i--; if (met.Count > 12) Fail("no way to people"); continue; } { var front = InFront(); if (front != null && front != who) { Note("somebody else stands in front: that one answers"); who = front; met.Add(front.gameObject); } }
+            yield return Press(Key.E); yield return Frames(4); var v = VoiceLines.Instance; yield return Until(() => v.LastSpeaker == who.gameObject, 3f, "an answer", false);
             Expect(v.LastSpeaker == who.gameObject && v.LastText.Length > 3, "person " + i + " says nothing"); if (v.LastHadSound) voiced++; Expect(heard.Add(v.LastText), "the same line again: " + Snip(v.LastText));
             Note("person " + i + " (" + VoiceLines.VoiceOf(who.gameObject) + ", " + PeopleTalk.TradeOf(who.gameObject) + (v.LastHadSound ? ", voice " : ", text ") + v.Last.id + "): " + Snip(v.Last.en)); var head = who.transform; yield return Aim(() => head.position + Vector3.up * 1.55f, 2f, 30); yield return Shot("talk_" + i);
             yield return Until(() => !v.Talking && !v.Waiting, 25f, "the end of what they say", false);
         }
-        Note(voiced + " of 6 answers with a recording"); Expect(voiced >= 4, "only " + voiced + " of 6 answers can be heard");
+        Note(voiced + " of 6 answers with a recording"); Expect(voiced == 6, "only " + voiced + " of 6 answers can be heard");
     }
 
     private IEnumerator TalkMeet(string kind, bool yes)
@@ -40,7 +45,7 @@ public partial class SladePlaytest
         for (int go = 0; go < 12 && !began; go++)
         {
             foreach (var p in Folk(none).Take(8)) { if (Flat(p.transform.position, Body.position) < 13f && m.TryStart(kind, p.gameObject)) { began = true; break; } }
-            if (!began) { var all = TownWalker.All.Where(x => x.Visible).ToList(); if (all.Count > 0) yield return Teleport(all[(go * 5 + 2) % all.Count].transform.position, 3f, "people for " + kind); yield return Game(1.5f); }
+            if (!began) { var all = TownWalker.All.Where(x => x.Visible && (kind != "race" || VoiceLines.VoiceOf(x.gameObject) == "kid" || VoiceLines.VoiceOf(x.gameObject) == "youth")).ToList(); if (all.Count > 0) yield return Teleport(all[(go * 5 + 2) % all.Count].transform.position, 3f, "people for " + kind); yield return Game(1.5f); }
         }
         Need(began, "nobody for " + kind); Note("robot help: " + kind + " started"); var who = m.Who; yield return Game(1f); yield return Shot("meet_" + kind + "_call");
         yield return Use(who.GetComponent<TalkPerson>(), "the one who calls (" + kind + ")"); yield return Real(0.6f); Need(m.Panel.IsOpen, "no page for " + kind); yield return Shot("meet_" + kind + "_choice"); int money = Money;

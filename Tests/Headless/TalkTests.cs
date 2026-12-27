@@ -40,6 +40,8 @@ public static class TalkTests
             }
             T.Check("Talk " + r + ": somebody asked always answers (" + asked + " times)", silent == 0, silent + " silent");
             T.Check("Talk " + r + ": never the same line twice in a row, nor within the last six", twice == 0 && again == 0, twice + " twice, " + again + " within six");
+            int dumb = 0, n = 0; foreach (string v in Voices) foreach (string trade in TalkTopics.Trades) for (int i = 0; i < 60; i++) { var s = new TalkScene { trade = trade, hour = i % 24, season = (Season)(i / 5 % 4), rain = i % 7 == 0, ride = i % 9 == 0 ? "horse" : "" }; n++; var l = p.PickHeard("h" + v + trade, eg, i % 4 == 0 ? TalkTopics.Just("hello", "greet") : TalkTopics.For(s), TalkTopics.Just("chat", "hello", "greet", "known", "bye"), v, s.hour, now += 5f); if (l == null || !l.rec) dumb++; }
+            T.Check("Talk " + r + ": " + n + " answers, every one of them with a recording", dumb == 0, dumb + " silent");
             T.Check("Talk " + r + ": they talk about what is going on", new[] { "horse", "tractor", "storm", "rain", "heat", "known", "winter", "keeper", "guard" }.All(kinds.Contains), string.Join(" ", kinds));
             T.Check("Talk " + r + ": greeting x topic x goodbye combinations", true, Voices.Sum(v => (long)mine.Count(l => l.voice == v && (l.cat == "hello" || l.cat == "greet")) * mine.Count(l => l.voice == v && !l.cat.Contains("_") && l.cat != "hello" && l.cat != "greet" && l.cat != "bye" && l.cat != "bump") * Math.Max(1, mine.Count(l => l.voice == v && l.cat == "bye"))) + "");
         }
