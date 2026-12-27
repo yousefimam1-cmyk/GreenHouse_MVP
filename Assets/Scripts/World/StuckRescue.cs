@@ -227,8 +227,9 @@ public class StuckRescue : MonoBehaviour
         if (w == null || !w.IsBuilt || t == null || !t.gameObject.activeInHierarchy || !Under(w, t.position)) { under = 0f; return; }
         if ((under += 0.2f) >= 0.6f) GetFree(true);
     }
-    private static bool Under(OpenWorld w, Vector3 p) => p.y < w.TerrainY(p) - 1.5f && !Physics.Raycast(p + Vector3.up * 0.5f, Vector3.down, out _, 2.5f, Build.GroundMask, QueryTriggerInteraction.Ignore);
+    private static bool Under(OpenWorld w, Vector3 p) => p.y < w.TerrainY(p) - 1.5f && !Physics.Raycast(p + Vector3.up * 0.5f, Vector3.down, out _, 2.5f, Built, QueryTriggerInteraction.Ignore);
 
+    private const int Built = ~((1 << 8) | (1 << 7) | (1 << 6));   // ground and everything built: house walls and roofs stand on the props layer (2)
     private static readonly Collider[] near = new Collider[24];
     private const int Solids = ~((1 << 8) | (1 << 6));   // also the vehicles, animals and stalls on the interaction layer
 
@@ -260,7 +261,7 @@ public class StuckRescue : MonoBehaviour
     {
         q = Ground(q); var w = OpenWorld.Instance; bool built = w != null && w.IsBuilt; RaycastHit h;
         if (built && (!w.HasGroundAt(q) || w.WaterDepth(q) > 0.15f)) return false;
-        if (Physics.Raycast(q + Vector3.up * 40f, Vector3.down, out h, 45f, Build.GroundMask, QueryTriggerInteraction.Ignore)) { if (h.point.y > q.y + 0.5f) return false; q.y = Mathf.Max(q.y, h.point.y); }
+        if (Physics.Raycast(q + Vector3.up * 40f, Vector3.down, out h, 45f, Built, QueryTriggerInteraction.Ignore)) { if (h.point.y > q.y + 0.5f) return false; q.y = Mathf.Max(q.y, h.point.y); }
         return true;
     }
 

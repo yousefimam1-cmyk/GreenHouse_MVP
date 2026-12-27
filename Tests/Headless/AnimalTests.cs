@@ -211,6 +211,7 @@ static class AnimalTests
         Hold(p, 1.5f, Vector2.zero, 10f); Vector3 f = horse.transform.forward; var wall = new GameObject("Test wall"); wall.transform.position = p.position + f * 8f + Vector3.up * 1.5f; wall.transform.rotation = horse.transform.rotation; var wc = wall.AddComponent<BoxCollider>(); wc.size = new Vector3(20f, 3f, 0.3f);
         Hold(p, 4f, new Vector2(0f, 1f), 10f); float gap = Vector3.Dot(wall.transform.position - p.position, f) - 0.15f; T.Check("Riding: the head stops before a wall, not the rider in it", gap > 1.2f && gap < 2.2f && AnimalRide.Pace < 0.2f, gap.ToString("F2") + " m");
         a = p.position; Hold(p, 1.5f, new Vector2(0f, -1f), 10f); T.Check("Riding: and it backs off again", Vector3.Dot(p.position - a, f) < -0.8f); UnityEngine.Object.Destroy(wall); FakeEngine.Tick(0.05f);
+        var rock = new GameObject("Test rock"); rock.transform.position = p.position + f * 7f + Vector3.up * 1.5f; var rc = rock.AddComponent<BoxCollider>(); rc.size = new Vector3(0.6f, 3f, 0.6f); a = p.position; Hold(p, 5f, new Vector2(0f, 1f), 6f); T.Check("Riding: it goes round a tree or a rock by itself", (p.position - a).magnitude > 10f, (p.position - a).magnitude.ToString("F1") + " m"); UnityEngine.Object.Destroy(rock); FakeEngine.Tick(0.05f);
         p.position = open; AnimalRide.Moved(); Hold(p, 0.2f, Vector2.zero, 6f); FakeEngine.Run(0.2f, 0.05f);
     }
 

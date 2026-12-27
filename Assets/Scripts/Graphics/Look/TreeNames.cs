@@ -50,7 +50,7 @@ public class TreeNames : MonoBehaviour
         }
         if (GroundCover.Instance != null) { float d; string s = GroundCover.Instance.Bush(ray, at, out d); if (s != null) { best = s; at = d; } }   // the small bushes that are only drawn (instanced)
         if (best == null) return null;
-        RaycastHit h; return Physics.Raycast(ray.origin, ray.direction, out h, at, Build.GroundMask, QueryTriggerInteraction.Ignore) && h.distance < at - 0.6f ? null : best;
+        RaycastHit h; return Physics.Raycast(ray.origin, ray.direction, out h, at, ~((1 << 8) | (1 << 7) | (1 << 6)), QueryTriggerInteraction.Ignore) && h.distance < at - 0.6f ? null : best;
     }
 
     /// <summary>Where a ray meets a tree (m), -1: it does not. Below a third of its height only the trunk counts, above that the crown; low shrubs are all crown.</summary>
