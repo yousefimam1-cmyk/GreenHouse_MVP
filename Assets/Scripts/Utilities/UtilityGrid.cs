@@ -84,11 +84,11 @@ public class UtilityGrid : MonoBehaviour
         e.season = c != null ? c.Season : Season.Spring;
         e.day = c != null ? c.Day : 1;
         e.hour = c != null ? Mathf.FloorToInt((6f + c.DayProgress * 24f) % 24f) : 12;
-        e.greenhouses = 0; e.beds = 0;
+        e.greenhouses = 0;
         if (GameManager.Instance != null)
             foreach (var g in GameManager.Instance.Greenhouses)
-                if (g != null) { e.greenhouses++; e.beds += g.Cropbeds.Count; }
-        e.irrigationKw = UtilityHooks.IrrigationKw;   // FarmCore irrigation pumps on grid power
+                if (g != null) e.greenhouses++;
+        e.irrigationKw = UtilityHooks.IrrigationKw + UtilityHooks.GreenhousePumpKw;   // field pumps on grid power, greenhouse pumps
         e.animalWater = 0f;
         var eco = EconomyManager.Instance;
         if (eco != null) foreach (var a in eco.Data.animals) e.animalWater += eco.Owned(a.id) * AnimalWater(a.id);
@@ -108,6 +108,7 @@ public class UtilityGrid : MonoBehaviour
     public void Tick(float hours)
     {
         var e = GatherEnv();
+        e.greenhouseWater = UtilityHooks.GreenhouseWellM3 * 24f / Mathf.Max(0.01f, hours); UtilityHooks.GreenhouseWellM3 = 0f;
         var eco = EconomyManager.Instance;
         // Manure from the animals accumulates in farm storage (sellable, or fed to the biogas digester).
         if (eco != null)
@@ -137,7 +138,7 @@ public class UtilityGrid : MonoBehaviour
     private void ApplyHooks()
     {
         UtilityHooks.GreenhouseGrowth = Model.GreenhouseFactor;
-        UtilityHooks.PowerRatio = Model.PowerRatio;
+        UtilityHooks.PowerRatio = Model.PowerRatio; UtilityHooks.WaterRatio = Model.WaterRatio;
     }
 
     private void CheckWaterLimit()

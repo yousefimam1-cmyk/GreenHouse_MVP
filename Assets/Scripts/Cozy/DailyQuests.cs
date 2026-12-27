@@ -226,7 +226,8 @@ public class DailyQuests : MonoBehaviour
         var paper = Build.Mat(new Color(0.96f, 0.92f, 0.8f), 0.1f);
         for (int i = 0; i < 3; i++) Build.Part(PrimitiveType.Cube, root.transform, new Vector3(-0.7f + i * 0.7f, 1.55f, -0.07f), new Vector3(0.5f, 0.7f, 0.02f), paper, "Note");
         Build.Part(PrimitiveType.Cube, root.transform, new Vector3(0, 2.25f, 0), new Vector3(2.7f, 0.12f, 0.4f), Build.Mat(new Color(0.93f, 0.42f, 0.08f), 0.2f), "Roof");
-        CozyFx.Label(root.transform, new Vector3(0, 2.8f, 0), "Daily Quests", 2.6f, Color.white);
+        Build.Part(PrimitiveType.Cube, root.transform, new Vector3(0, 2.47f, 0), new Vector3(2f, 0.36f, 0.08f), Build.Mat(new Color(0.16f, 0.36f, 0.22f), 0.3f), "Name board");
+        SignBoard.Paint(root.transform, new Vector3(0, 2.47f, 0), Quaternion.identity, 2f, 0.36f, 0.08f, "Daily Quests", Color.white);
         CozyFx.MakeInteractable(root, new Vector3(0, 1.2f, 0), new Vector3(2.6f, 2.4f, 0.6f), () => Loc.T("[E] Daily quests board"), Open);
         Board = root;
     }

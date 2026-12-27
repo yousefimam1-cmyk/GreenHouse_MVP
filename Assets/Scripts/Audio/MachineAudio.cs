@@ -57,7 +57,7 @@ public class MachineAudio : MonoBehaviour
         muffle = outside.gameObject.AddComponent<AudioLowPassFilter>();   // one filter for everything on this object
         muffle.cutoffFrequency = OpenCut;
         for (int i = 0; i < Others; i++) other[i] = Far("Other Machine " + i, 3f, 60f, 128);
-        pump = Far("Pump", 3f, 45f, 140);
+        pump = Far("Pump", 3f, 45f, 140); trickle = Far("Greenhouse water", 1.5f, 18f, 150);
         TrafficVehicle.Honked += OnHonk;
         Tractor.ImplementChanged += OnImplement;
     }
@@ -302,7 +302,7 @@ public class MachineAudio : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ pumps
-    private AudioSource pump;
+    private AudioSource pump, trickle;
     private Vector3 pumpAt;
     private bool hasPump;
     private float pumpScan;
@@ -316,6 +316,19 @@ public class MachineAudio : MonoBehaviour
             if (irr != null) foreach (var n in irr.Net.Nodes)
                 if (n.IsSource && n.kind != IrrKind.Canal && n.kind != IrrKind.Tank && n.running) { float d = (n.pos - at).sqrMagnitude; if (d < best) { best = d; pumpAt = n.pos; hasPump = true; } }
         }
+        // the greenhouse: its pump when it is the nearest one, and water running from the drippers or into the tank
+        Vector3 wet = Vector3.zero; bool runs = false; float nearest = 22f * 22f;
+        foreach (var g in GreenhouseWaterView.All)
+        {
+            if (g == null) continue; Vector3 p = g.PumpAt; float d = (p - at).sqrMagnitude; if (d > 45f * 45f) continue;
+            if (g.PumpOn && (!hasPump || d < (pumpAt - at).sqrMagnitude)) { hasPump = true; pumpAt = p; pumpScan = Mathf.Min(pumpScan, 0.3f); }
+            if (g.WaterNear(at, out var q) && (q - at).sqrMagnitude < nearest) { nearest = (q - at).sqrMagnitude; wet = q; runs = true; }
+        }
+        if (runs)
+        {
+            if (trickle.clip == null) trickle.clip = ProceduralAudio.Get("water"); trickle.transform.position = wet; trickle.volume = Mathf.MoveTowards(trickle.volume, 0.35f * level, dt * 0.8f); if (!trickle.isPlaying && trickle.clip != null) trickle.Play();
+        }
+        else Down(trickle, dt);
         if (!hasPump) { Down(pump, dt); return; }
         if (pump.clip == null) pump.clip = ProceduralAudio.Get("pump");
         pump.transform.position = pumpAt;

@@ -692,7 +692,8 @@ namespace UnityEngine
     public partial class Renderer : Component
     {
         public bool enabled = true; public Material material, sharedMaterial; public Material[] materials, sharedMaterials;
-        public Rendering.ShadowCastingMode shadowCastingMode; public bool receiveShadows;
+        public Rendering.ShadowCastingMode shadowCastingMode; public bool receiveShadows; public MaterialPropertyBlock block;
+        public void GetPropertyBlock(MaterialPropertyBlock b) { } public void SetPropertyBlock(MaterialPropertyBlock b) { block = b; }
         public Bounds bounds => new Bounds(transform.position, transform.lossyScale);
     }
     public class MeshRenderer : Renderer { }

@@ -121,7 +121,7 @@ public class OrchardManager : MonoBehaviour
         int rows = Mathf.CeilToInt(slots / (float)Mathf.Max(1, columns));
         // Sandy ground patch and a sign.
         Build.Part(PrimitiveType.Cube, root, new Vector3(0, 0.02f, 0), new Vector3(columns * spacing + 1f, 0.04f, rows * spacing + 1f), Build.Mat(new Color(0.78f, 0.66f, 0.45f), 0.05f), "OrchardGround");
-        Build.Label(root, new Vector3(0, 3.2f, -(rows * spacing) * 0.5f - 0.8f), LabelKey, 6f, new Color(0.95f, 0.85f, 0.5f));
+        SignBoard.Stand(root, new Vector3(0f, 0f, -(rows * spacing) * 0.5f - 0.8f), 0f, LabelKey, 1.5f, 0.45f);
         for (int i = 0; i < slots; i++)
         {
             int r = i / columns, c = i % columns;

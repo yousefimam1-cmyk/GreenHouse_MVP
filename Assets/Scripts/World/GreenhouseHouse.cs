@@ -11,6 +11,7 @@ public static class GreenhouseHouse
     /// <summary>The beds' ground in the greenhouse object's own space (the scene object hangs above the ground).</summary>
     public const float GroundY = -0.605f;
     /// <summary>Half width, half length, eave height and rise of the arch, in metres (as in the Blender script).</summary>
+    public const float BoardY = 3.55f;
     public const float HalfWidth = 3.66f, HalfLength = 8.75f, Eave = 3f, Rise = 1.95f, HalfDoor = 1.95f;
 
     public static Transform Of(GreenhouseManager g) => g == null ? null : g.transform.Find(Name);
@@ -38,9 +39,8 @@ public static class GreenhouseHouse
     {
         foreach (float e in new[] { -1f, 1f })
         {
-            var face = new GameObject("Board text").transform; face.SetParent(root, false); face.localPosition = new Vector3(0f, Eave + 0.55f, e * (HalfLength + 0.045f)); face.localRotation = Quaternion.Euler(0f, e < 0f ? 0f : 180f, 0f);
-            var l = Build.Label(face, Vector3.zero, "Greenhouse", 1.5f, Color.white); if (l == null) continue;
-            var b = l.GetComponent<Billboard>(); if (b != null) Object.Destroy(b); l.transform.localRotation = Quaternion.identity;
+            // the blank board of the model: 1.1 x 0.34 m, its bottom at the eave + 0.38, its face 8.785 m from the middle
+            SignBoard.Paint(root, new Vector3(0f, BoardY, e * (HalfLength + 0.02f)), Quaternion.Euler(0f, e < 0f ? 0f : 180f, 0f), 1.1f, 0.34f, 0.03f, "Greenhouse", Color.white, false);
         }
     }
 

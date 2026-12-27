@@ -180,13 +180,11 @@ public class FarmSite : MonoBehaviour
         Solid(x, z, 0.95f, h, 0.95f);
     }
     /// <summary>A small sign post people would put up: one post, one board (no glow, no beam).</summary>
-    private void SignPost(float x, float z, float yaw, string text, Material board)
+    private void SignPost(float x, float z, float yaw, string text, Color board)
     {
-        Box(x, 0f, z, 0.09f, 2.1f, 0.09f, WorldPlaces.SteelDark); Box(x, 1.45f, z, 1.15f, 0.55f, 0.05f, board, yaw);
         Solid(x, z, 0.2f, 2.1f, 0.2f);
-        var holder = new GameObject("Sign " + text).transform; holder.SetParent(root, false); holder.position = P(x, z, 1.72f); holder.rotation = Quaternion.Euler(0f, yaw, 0f);
-        var l = global::Build.Label(holder, new Vector3(0f, 0f, -0.04f), text, 1.5f, Color.white);
-        if (l != null) { var bb = l.GetComponent<Billboard>(); if (bb != null) Destroy(bb); l.transform.localRotation = Quaternion.identity; }
+        var foot = new GameObject("Sign " + text).transform; foot.SetParent(root, false); foot.position = P(x, z, 0f);
+        SignBoard.Stand(foot, Vector3.zero, yaw, text, 1.15f, 0.5f, 1.72f, board);
     }
 
     private void Gate()
@@ -202,11 +200,11 @@ public class FarmSite : MonoBehaviour
         WallRun(FarmPlan.YardX0 - 0.4f, z, FarmPlan.YardX0 - 0.4f, FarmPlan.YardZ1 + 0.5f);   // the sheds' end walls turn the corner and end at a pier
         WallRun(26.4f, z, 26.4f, FarmPlan.YardZ1 + 0.5f); Pier(FarmPlan.YardX0 - 0.4f, FarmPlan.YardZ1 + 0.2f, 2.4f); Pier(26.4f, FarmPlan.YardZ1 + 0.2f, 2.4f);
         var sgn = FarmPlan.Get("farm_sign");
-        Box(sgn.x - 1f, 0f, sgn.z, 0.14f, 2.6f, 0.14f, WorldPlaces.Trunk); Box(sgn.x + 1f, 0f, sgn.z, 0.14f, 2.6f, 0.14f, WorldPlaces.Trunk); Box(sgn.x, 1.6f, sgn.z, 2.3f, 0.9f, 0.08f, WorldPlaces.Paint(0.16f, 0.36f, 0.22f));
+        Box(sgn.x - 1f, 0f, sgn.z, 0.14f, 2.6f, 0.14f, WorldPlaces.Trunk); Box(sgn.x + 1f, 0f, sgn.z, 0.14f, 2.6f, 0.14f, WorldPlaces.Trunk); Box(sgn.x, 1.6f, sgn.z, 2.3f, 0.9f, 0.16f, WorldPlaces.Paint(0.16f, 0.36f, 0.22f));
         Solid(sgn.x, sgn.z, 2.3f, 2.6f, 0.2f);
-        var holder = new GameObject("Farm name").transform; holder.SetParent(root, false); holder.position = P(sgn.x, sgn.z, 2.05f); holder.rotation = Quaternion.Euler(0f, 180f, 0f);
-        var l = global::Build.Label(holder, new Vector3(0f, 0f, -0.07f), "Your farm", 2.2f, Color.white);
-        if (l != null) { var bb = l.GetComponent<Billboard>(); if (bb != null) Destroy(bb); l.transform.localRotation = Quaternion.identity; }
+        // both ways: who comes and who leaves; the board stands proud of its posts
+        var holder = new GameObject("Farm name").transform; holder.SetParent(root, false); holder.position = P(sgn.x, sgn.z, 2.05f);
+        SignBoard.Paint(holder, Vector3.zero, Quaternion.Euler(0f, 180f, 0f), 2.3f, 0.9f, 0.16f, "Your farm", Color.white);
     }
 
     // Open-fronted machine sheds against the gate wall: posts between the bays, a tin roof falling to the back.
@@ -234,11 +232,11 @@ public class FarmSite : MonoBehaviour
     private void Bays()
     {
         var bay = FarmPlan.Get("bay"); Outline(bay, Yellow, true); Outline(FarmPlan.Get("tractor"), Line, false);
-        SignPost(25.4f, 30f, 270f, "Loading bay", WorldPlaces.Paint(0.2f, 0.5f, 0.24f));
+        SignPost(25.4f, 30f, 270f, "Loading bay", new Color(0.2f, 0.5f, 0.24f));
         // a low loading ramp at the head of the bay (crates are handed up from it)
         Box(24.6f, 0f, 27.4f, 1.6f, 0.5f, 2.2f, WorldPlaces.Concrete); Solid(24.6f, 27.4f, 1.6f, 0.5f, 2.2f);
         var m = FarmPlan.Get("market"); Outline(m, Yellow, true);
-        SignPost(9.3f, 85.6f, 270f, "Market", WorldPlaces.Paint(0.75f, 0.5f, 0.1f));
+        SignPost(9.3f, 85.6f, 270f, "Market", new Color(0.75f, 0.5f, 0.1f));
     }
 
     private void WellApron()
@@ -259,7 +257,7 @@ public class FarmSite : MonoBehaviour
         Box(f.x, 0f, f.z, 4.6f, 0.3f, 2.4f, WorldPlaces.Concrete); foreach (float s in new[] { -1.2f, 1.2f }) Box(f.x + s, 0.3f, f.z, 0.3f, 0.5f, 1.4f, WorldPlaces.SteelDark);
         c.m.Cylinder(P(f.x - 1.9f, f.z, 1.45f), 0.75f, 3.8f, 14, Quaternion.Euler(0f, 0f, -90f), delta ? WorldPlaces.Paint(0.2f, 0.4f, 0.6f) : WorldPlaces.Paint(0.8f, 0.3f, 0.12f));
         Box(f.x + 2.6f, 0f, f.z, 0.4f, 1.3f, 0.4f, WorldPlaces.Paint(0.75f, 0.12f, 0.1f)); Solid(f.x + 0.2f, f.z, 5.4f, 2.2f, 2.4f);
-        SignPost(f.x + 3.4f, f.z - 1.6f, 0f, "Fuel", WorldPlaces.Paint(0.7f, 0.14f, 0.1f));
+        SignPost(f.x + 3.4f, f.z - 1.6f, 0f, "Fuel", new Color(0.7f, 0.14f, 0.1f));
         // silo: ribbed bin on legs with a cone roof and a ladder
         var s2 = FarmPlan.Get("silo"); var tin = WorldPlaces.Paint(0.7f, 0.72f, 0.74f, 0.55f);
         for (int i = 0; i < 6; i++) { float a = i * Mathf.PI / 3f; Box(s2.x + Mathf.Cos(a) * 1.8f, 0f, s2.z + Mathf.Sin(a) * 1.8f, 0.14f, 2.2f, 0.14f, WorldPlaces.SteelDark); }

@@ -284,9 +284,8 @@ public class FishingManager : MonoBehaviour
         // Small jetty on the farm side.
         for (int i = 0; i < 5; i++)
             Build.Part(PrimitiveType.Cube, root.transform, new Vector3(0, 0.3f, -PondRadius - 0.6f + i * 0.55f), new Vector3(1.4f, 0.08f, 0.45f), wood, "Jetty plank");
-        Build.Part(PrimitiveType.Cube, root.transform, new Vector3(0.9f, 0.7f, -PondRadius - 1.4f), new Vector3(0.12f, 1.4f, 0.12f), wood, "Sign post");
         string label = "Farm reservoir";
-        Build.Label(root.transform, new Vector3(0, 3f, 0), label, 3f, Color.white);
+        SignBoard.Stand(root.transform, new Vector3(1.5f, 0f, -PondRadius - 1.5f), 0f, label);
 
         bobber = new GameObject("Bobber").transform;
         bobber.SetParent(root.transform, false);

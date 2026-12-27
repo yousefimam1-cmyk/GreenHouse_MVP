@@ -121,8 +121,8 @@ public partial class SladePlaytest
                 foreach (var s in FindObjectsByType<ControllStation>(FindObjectsSortMode.None))
                 {
                     yield return Guard(Use(s, "control station"), "station"); if (!UiOpen) continue;
-                    yield return Real(0.3f); for (int i = 0; i < 7; i++) yield return Tap(Key.Enter, 0.15f);
-                    yield return CloseAll(); yield return Game(1f);
+                    yield return Real(0.3f); yield return TuneRows(); yield return CloseAll(); yield return Game(1f);
+                    var house = s.GetComponentInParent<GreenhouseManager>(); if (house != null && !house.Water.Sim.AllAlive) { yield return Guard(Use(SpotOf(house, WaterPart.Panel, -1), "water panel"), "water"); if (UiOpen) yield return Guard(WaterByHand(null), "water"); yield return CloseAll(); }
                 }
                 break;
             case "harvestKg":

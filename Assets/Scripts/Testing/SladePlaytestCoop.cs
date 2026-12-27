@@ -40,7 +40,7 @@ public partial class SladePlaytest
         yield return Step("chat_ping_role", 300f, TalkBody());
         yield return Step("guest_well", 400f, GuestDoes("well", GuestWell(), 40f));
         yield return Step("guest_field", 400f, GuestDoes("field", GuestField(), 40f));
-        yield return Step("guest_greenhouse", 400f, GuestDoes("greenhouse", GuestStation(), 40f));
+        yield return Step("guest_greenhouse", 900f, GuestDoes("greenhouse", GuestStation(), 40f));
         yield return Step("guest_buys", 400f, GuestDoes("buy", GuestBuys(), 40f));
         yield return Step("animals", 300f, AnimalsBody());
         yield return Step("guest_builds", 500f, GuestDoes("build", GuestBuilds(), 40f));
@@ -254,7 +254,8 @@ public partial class SladePlaytest
     private IEnumerator GuestStation()
     {
         GreenhouseManager sick = null; foreach (var gh in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None)) if (gh.randomizeModules) sick = gh; Need(sick != null, "no untuned greenhouse");
-        yield return Use(Nearest<ControllStation>(sick.transform.position), "control station"); Need(UiOpen, "the station panel did not open"); yield return Real(0.5f); yield return Shot("guest_station"); for (int i = 0; i < 6; i++) yield return Tap(Key.Enter, 0.3f); yield return CloseAll();
+        yield return Use(Nearest<ControllStation>(sick.transform.position), "control station"); Need(UiOpen, "the station panel did not open"); yield return Real(0.5f); yield return Shot("guest_station"); yield return TuneRows(); yield return CloseAll();
+        yield return Use(SpotOf(sick, WaterPart.Panel, -1), "water panel"); Need(UIManager.Instance.WaterPage != null && UIManager.Instance.WaterPage.IsOpen, "the water page did not open"); yield return WaterByHand("guest_water"); yield return CloseAll();
     }
     private IEnumerator GuestBuys()
     {
