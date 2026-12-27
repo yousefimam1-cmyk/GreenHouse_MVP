@@ -16,7 +16,7 @@ public partial class SladePlaytest
     /// <summary>These families ask now: the ones before them count as helped (robot help).</summary>
     private void OpenHomes(params string[] ids)
     {
-        string k = "mazraa.homes." + Regions.CurrentId + "."; foreach (var h in Hm.File.homes) SaveData.SetInt(k + "done." + h.id, ids.Contains(h.id) ? 0 : 1);
+        string k = "mazraa.homes." + Regions.CurrentId + "."; foreach (var h in Hm.File.homes) { SaveData.SetInt(k + "done." + h.id, ids.Contains(h.id) ? 0 : 1); SaveData.SetInt(k + "rep." + h.id, ids.Contains(h.id) ? 0 : 2); }
         Hm.SendMessage("Load"); Note("robot help: the families before " + string.Join(", ", ids) + " count as helped");
     }
 
@@ -24,7 +24,7 @@ public partial class SladePlaytest
     {
         OpenWorld.Home h; Need(HomeMissions.Find(id, out h), "no house " + id); int n = Hm.Open.Count;
         yield return Teleport(h.Step(5f), 1f, "the house of " + HomeMissions.NameOf(id)); yield return Until(() => Hm.DoorsNear.ContainsKey(id) && Hm.Marks.ContainsKey(id), 20f, "door and mark of " + id);
-        yield return Use(Hm.DoorsNear[id].GetComponent<CozyProp>(), "door " + id); yield return Real(0.6f);
+        var door = Hm.DoorsNear[id].GetComponent<CozyProp>(); yield return GoTo(door, "door " + id); if (!canUse) Fail("no [E] prompt at the door " + id); yield return Shot(shot + "_door"); Note("prompt: " + Snip(InteractionController.CurrentPrompt)); yield return Press(Key.E); yield return Real(0.8f);
         Need(Hm.Panel.IsOpen && Hm.Panel.LastText.Contains("[1]"), "knocking at " + id + " offers nothing: " + Hm.Panel.LastText); yield return Shot(shot + "_asks");
         yield return Tap(Key.Digit1); yield return Game(1f); Need(Hm.EntryOf(id) != null && Hm.Open.Count == n + 1, id + " not taken"); Hm.Track(id); yield return Game(1f); Note("HUD: " + St.WhoWaits());
     }
@@ -62,7 +62,7 @@ public partial class SladePlaytest
 
     private IEnumerator HomeListBody()
     {
-        yield return Tap(Key.Escape, 0.8f); Need(GameMenu.IsOpen, "no pause menu"); GameMenu.Instance.OpenFarmActions(); yield return Real(0.8f); yield return Pick("Neighbours"); yield return Real(0.8f);
+        yield return Tap(Key.P, 0.8f); Need(GameMenu.IsOpen, "no pause menu"); GameMenu.Instance.OpenFarmActions(); yield return Real(0.8f); yield return Pick("Neighbours"); yield return Real(0.8f);
         Need(Hm.Panel.IsOpen, "the list page did not open"); yield return Shot("neighbours_list"); yield return Tap(Key.Escape); yield return CloseAll();
         yield return Tap(Key.N, 1.5f); yield return Shot("map_with_marks", 4, false); yield return Tap(Key.N, 0.6f); yield return CloseAll();
     }
@@ -80,8 +80,22 @@ public partial class SladePlaytest
     {
         int m = Money; yield return TakeHome(id, "race"); var horse = FindObjectsByType<Actor>(FindObjectsSortMode.None).FirstOrDefault(x => x.Body != null && x.Body.Species.id == "horse"); Need(horse != null, "no horse"); yield return Use(horse.GetComponent<CozyProp>(), "horse"); yield return Game(1f); Need(AnimalRide.Riding, "not riding"); yield return Shot("race_mounted");
         OpenWorld.Home h; HomeMissions.Find(id, out h); yield return Teleport(h.Step(9f), 2f, "the start at " + id); yield return Until(() => St.TimeLeft > 0f, 15f, "the race clock"); float all = St.TimeLeft; Note("race: " + Flat(Body.position, St.Target).ToString("F0") + " m in " + all.ToString("F0") + " s"); yield return Shot("race_start");
-        for (int leg = 0; leg < 2; leg++) { var s = St.Step; float t0 = Time.time; yield return Walk(St.Target, 12f, 260f); yield return Until(() => St.Step != s, 5f, "the end of leg " + leg); Expect(St.Step == null || St.Step.kind != "go" || leg == 0, "the race was lost"); Note("leg " + leg + ": " + (Time.time - t0).ToString("F0") + " s"); yield return Shot("race_leg" + leg); }
+        for (int leg = 0; leg < 2; leg++) { var s = St.Step; float t0 = Time.time; yield return Gallop(St.Target, 12f, 150f); yield return Until(() => St.Step != s, 5f, "the end of leg " + leg); Expect(St.Step != null && (leg == 0 ? St.Step.back == 2 : St.Step.kind == "talk"), "the race was lost on leg " + leg); Note("leg " + leg + ": " + (Time.time - t0).ToString("F0") + " s"); yield return Shot("race_leg" + leg); }
         AnimalRide.Instance.Dismount(); yield return Game(1.2f); yield return Thanked(id, "race", m);
+    }
+    /// <summary>Straight on with W and Shift, the mouse on the light; round a tree when it does not go on.</summary>
+    private IEnumerator Gallop(Vector3 to, float reach, float seconds)
+    {
+        Pace(0.04f, 15); float t0 = Time.time, moved = t0, said = t0; Vector3 last = Body.position; int side = 1;
+        while (Time.time - t0 < seconds && Flat(Body.position, to) > reach)
+        {
+            var cam = Camera.main; Vector2 e = AimError(cam, new Vector3(to.x, cam.transform.position.y - 0.4f, to.z)); MouseMove(new Vector2(Mathf.Clamp(e.x * 0.3f / gainYaw, -150f, 150f), Mathf.Clamp(e.y * 0.2f / gainPitch, -60f, 60f)));
+            Hold(Key.W, Mathf.Abs(e.x) < 60f); Hold(Key.LeftShift, Mathf.Abs(e.x) < 40f);
+            if (Flat(Body.position, last) > 0.8f) { last = Body.position; moved = Time.time; } else if (Time.time - moved > 1.2f) { Key k = side > 0 ? Key.D : Key.A; side = -side; Hold(k, true); yield return Game(1.3f); Hold(k, false); moved = Time.time; }
+            if (Time.time - said > 15f) { said = Time.time; Note("on the way: " + Flat(Body.position, to).ToString("F0") + " m left at " + V(Body.position)); }
+            yield return null;
+        }
+        ReleaseAll(); yield return Frames(3);
     }
     private IEnumerator HomePhoto(string id)
     {

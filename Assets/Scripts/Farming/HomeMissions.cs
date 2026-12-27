@@ -113,7 +113,7 @@ public class HomeMissions : MonoBehaviour
     public int Window => Mathf.Min(MaxOffers, 2 + (CozyFx.Today + 1) / 2 + TotalRep / 6);
 
     /// <summary>The mission a family offers now: -1 its own, 0.. a request; -2 nothing.</summary>
-    public int OfferOf(string id) { Refresh(); int r; return offers.TryGetValue(id, out r) ? r : -2; }
+    public int OfferOf(string id) { Refresh(); int r; return id != null && offers.TryGetValue(id, out r) ? r : -2; }
     public readonly Dictionary<string, int> offers = new Dictionary<string, int>();
     private int offersDay = -1; private string look;
 
@@ -153,26 +153,26 @@ public class HomeMissions : MonoBehaviour
             case "bring": add(new StoryStep { kind = "give", place = at, who = d.who, nameEn = d.nameEn, nameAr = d.nameAr, good = j.good, amount = j.amount, line = () => string.Format(Loc.Raw("Bring {0} to {1}"), GoodText(j), name()) }); break;
             case "fetch":
                 add(new StoryStep { kind = "work", place = j.place, prop = j.prop, count = j.count, ring = j.ring, line = L("Load up at {0}", place), verb = L("Load it") });
-                add(new StoryStep { kind = "go", place = at, mount = j.by, line = j.by == "animal" ? L("Ride there with the load: {0}", name) : L("Take the load to {0} by car or on an animal", name) }); break;
+                add(new StoryStep { kind = "go", place = at, mount = j.by, line = j.by == "animal" ? L("Ride with the load to {0}", name) : L("Drive or ride the load to {0}", name) }); break;
             case "round":
                 for (int i = 0; i < j.with.Length; i++)
                 {
                     var o = Def(j.with[i]); if (o == null) continue; var say = File.replies[(i + d.id.Length) % File.replies.Length];
-                    add(new StoryStep { kind = "talk", place = "home:" + o.id, who = o.who, nameEn = o.nameEn, nameAr = o.nameAr, sayEn = say.en, sayAr = say.ar, line = () => string.Format(Loc.Raw("Call at the house of {0}"), NameOf(o.id)) });
+                    add(new StoryStep { kind = "talk", place = "home:" + o.id, who = o.who, nameEn = o.nameEn, nameAr = o.nameAr, sayEn = say.en, sayAr = say.ar, line = () => string.Format(Loc.Raw("Call at the door: {0}"), NameOf(o.id)) });
                 }
                 break;
             case "job": add(new StoryStep { kind = "job", place = "farm", good = j.tool, line = () => JobLine(j) }); break;
-            case "animal": add(new StoryStep { kind = "lead", place = j.place, ring = j.ring, animal = j.animal, to = at, line = L("Look for the lost animal near {0}", place), verb = L("Call it") }); break;
+            case "animal": add(new StoryStep { kind = "lead", place = j.place, ring = j.ring, animal = j.animal, to = at, line = L("Find the lost animal: {0}", place), verb = L("Call it") }); break;
             case "fix":
                 if (j.place != "") add(new StoryStep { kind = "find", place = j.place, prop = "crates", count = 1, ring = j.ring, line = L("Get the parts at {0}", place), verb = L("Take the parts") });
-                add(new StoryStep { kind = "work", place = at, prop = j.prop, count = j.count, ring = 4f, line = L("Repair it beside the house of {0}", name), verb = L("Repair it") }); break;
+                add(new StoryStep { kind = "work", place = at, prop = j.prop, count = j.count, ring = 4f, line = L("Repair it: {0}", name), verb = L("Repair it") }); break;
             case "find": add(new StoryStep { kind = "find", place = j.place, prop = j.prop, count = j.count, ring = j.ring, line = L("Search near {0}", place), verb = L("Pick it up") }); break;
-            case "guard": add(new StoryStep { kind = "guard", place = at, when = "night", count = j.count, ring = 6f, line = L("Guard the hens of {0} against foxes", name) }); break;
-            case "plant": case "teach": add(new StoryStep { kind = "plant", place = at, prop = "hole", who = j.kind == "teach" ? "kid" : "", count = j.count, ring = 3.5f, line = j.kind == "teach" ? L("Show the child how to plant, beside the house of {0}", name) : L("Plant the saplings beside the house of {0}", name), verb = L("Plant it") }); break;
-            case "photo": add(new StoryStep { kind = "photo", place = j.place, ring = Mathf.Max(60f, j.ring), line = L("Take a photo at {0} (photo mode)", place) }); break;
+            case "guard": add(new StoryStep { kind = "guard", place = at, when = "night", count = j.count, ring = 6f, line = L("Guard the hens: {0}", name) }); break;
+            case "plant": case "teach": add(new StoryStep { kind = "plant", place = at, prop = "hole", who = j.kind == "teach" ? "kid" : "", count = j.count, ring = 3.5f, line = j.kind == "teach" ? L("Teach the child planting: {0}", name) : L("Plant the saplings: {0}", name), verb = L("Plant it") }); break;
+            case "photo": add(new StoryStep { kind = "photo", place = j.place, ring = Mathf.Max(60f, j.ring), line = L("Take a photo: {0}", place) }); break;
             case "race":
-                add(new StoryStep { kind = "go", place = at, mount = "horse", line = L("Ride a horse to the house of {0}", name) });
-                add(new StoryStep { kind = "go", place = j.place, mount = "horse", pace = 4.2f, extra = 40f, back = 1, line = L("Race on the horse to {0}", place) });
+                add(new StoryStep { kind = "go", place = at, mount = "horse", line = L("Ride a horse to {0}", name) });
+                add(new StoryStep { kind = "go", place = j.place, mount = "horse", pace = 4.2f, extra = 40f, back = 1, line = L("Race to {0}", place) });
                 add(new StoryStep { kind = "go", place = at, mount = "horse", pace = 4.2f, extra = 40f, back = 2, line = L("Race back to {0}", name) }); break;
         }
         add(new StoryStep { kind = "talk", place = at, who = d.who, nameEn = d.nameEn, nameAr = d.nameAr, sayEn = j.doneEn, sayAr = j.doneAr, line = L("Talk to {0}", name) });
@@ -236,7 +236,7 @@ public class HomeMissions : MonoBehaviour
         // small unlocks: a present from every family that knows you well; every tenth family helped, buyers pay 1% more
         if (rep < 3 && now >= 3 && story != null) { string gift = d.gift != "" ? d.gift : File.gifts[Array.IndexOf(File.homes, d) % File.gifts.Length]; story.GiveGift(gift); msg += "\n" + Loc.Raw("They put a present into your store"); }
         if (e.request < 0 && HelpedCount % 10 == 0 && story != null) { story.GiveGift("price:1"); msg += "\n" + Loc.Raw("The whole village talks about you: buyers pay 1% more"); }
-        CozyFx.Alert(Loc.Display(msg)); Store();
+        CozyFx.Alert(Loc.Display(msg)); Store(); Resident(d);   // he waves goodbye
         GameEvents.RaiseCustom("homeMission", 1f); GameEvents.RaiseCustom("home_" + j.kind, 1f);
     }
 
@@ -290,10 +290,15 @@ public class HomeMissions : MonoBehaviour
         page = e != null ? Page.Open : OfferOf(id) >= -1 ? Page.Offer : Page.Say; Panel.Open(); Show();
     }
 
+    /// <summary>The same clothes every time this door opens.</summary>
+    public static int LookOf(string id) { int n = 7; foreach (char c in id) n = (n * 31 + c) % 9973; return n % 97; }
+    /// <summary>StoryManager puts somebody at the door: nobody stands there twice.</summary>
+    public static void HideResident() { if (Instance != null && Instance.resident != null) { Destroy(Instance.resident); Instance.resident = null; } }
+
     private void Resident(HomeDef d)
     {
         if (resident != null) Destroy(resident); OpenWorld.Home h; if (!Find(d.id, out h)) return;
-        bool woman = d.who == "b" || d.who == "d"; int seed = Mathf.Abs(d.id.GetHashCode() % 97);
+        bool woman = d.who == "b" || d.who == "d"; int seed = LookOf(d.id);
         var a = Actor.Spawn("Characters/character-" + (woman ? "female-" : "male-") + d.who, 1.65f, true, ActorMode.Stand, Build.OnGround(h.Step(0.7f)), transform);
         if (a == null) return;
         resident = a.gameObject; residentLeft = 25f; AppearancePanel.DressNpc(resident, woman, seed); resident.transform.rotation = Quaternion.Euler(0f, h.yaw, 0f);
@@ -318,7 +323,7 @@ public class HomeMissions : MonoBehaviour
             case Page.Offer:
                 var j = JobOf(Def(at), r); var m = Make(Def(at), r);
                 lines.Add(Loc.Pick(j.askEn, j.askAr)); lines.Add(""); lines.Add(Loc.Pick(j.titleEn, j.titleAr) + ": " + LineOf(m.steps[0]));
-                lines.Add(Loc.Raw("Reward") + ": " + Pay(j).ToString("N0") + " " + Loc.Raw("SAR") + "  +" + (r < 0 ? 2 : 1) + " *");
+                lines.Add(Loc.Raw("Reward") + ": " + Pay(j).ToString("N0") + " " + Loc.Raw("SAR") + "   " + Loc.Raw("Friendship") + ": +" + (r < 0 ? 2 : 1));
                 foot = Loc.Raw("[1] I will help   [Esc] Not now"); break;
             case Page.Open:
                 if (e == null) { page = Page.Say; Show(); return; }
@@ -442,12 +447,19 @@ public class HomeMissions : MonoBehaviour
 
     // the saplings one planted stay beside the house
     private readonly List<GameObject> grown = new List<GameObject>(); private string grownFor = "";
-    public static void Planted(Vector3 p) { if (Instance == null) return; var g = FarmProps.Create("sapling", p, 0f, Instance.transform); if (g != null) Instance.grown.Add(g); }
+    public static void Planted(Vector3 p)
+    {
+        var story = StoryManager.Instance; if (Instance == null) return; string id = story != null && story.HomeMission != null ? story.HomeMission.id.Substring(5) : "";
+        if (Instance.grownFor != id) { foreach (var o in Instance.grown) if (o != null) Destroy(o); Instance.grown.Clear(); Instance.grownFor = id; }
+        Instance.Grow(p);
+    }
+    private void Grow(Vector3 p) { var g = FarmProps.Create("sapling", p, 0f, Instance.transform); if (g != null) grown.Add(g); }
     private void Saplings()
     {
+        if (grownFor != "" && DoorsNear.ContainsKey(grownFor)) return;   // they stand there already
         string near = ""; foreach (var d in DoorsNear) { var h = Def(d.Key); if (h != null && Helped(d.Key) && (h.job.kind == "plant" || h.job.kind == "teach")) { near = d.Key; break; } }
         if (near == grownFor || (near == "" && DoorsNear.Count > 0)) return;
         foreach (var g in grown) if (g != null) Destroy(g); grown.Clear(); grownFor = near; OpenWorld.Home home; if (near == "" || !Find(near, out home)) return;
-        for (int i = 0; i < Def(near).job.count; i++) Planted(SpotNear(home, 3.5f, i));
+        for (int i = 0; i < Def(near).job.count; i++) Grow(SpotNear(home, 3.5f, i));
     }
 }
