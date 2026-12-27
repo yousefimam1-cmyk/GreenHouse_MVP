@@ -236,7 +236,7 @@ public class TouchControls : MonoBehaviour
                 string p = own ? null : InteractionController.CurrentPrompt;
                 Merge(p, rtl);
                 if (!own) { Merge(AnimalRide.Prompt, rtl); Merge(StuckRescue.Prompt, rtl); }
-                detail = p != null && p.IndexOf('\n') > 0;
+                detail = p != null ? p.IndexOf('\n') > 0 : !own && AnimalRide.Prompt == null && StuckRescue.Prompt == null && TreeNames.Line != null;   // the tree you look at has no button: its name needs the panel
                 if (!own) Merge(HudLines.Top(), rtl);
                 if (CardShown()) Merge(Loc.T("[Enter] Continue"), rtl);   // a card waits: never in front of what the hands are doing
                 if (!own) Lead();

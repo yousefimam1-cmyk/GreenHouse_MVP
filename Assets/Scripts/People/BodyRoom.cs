@@ -3,16 +3,16 @@ using UnityEngine;
 
 /// <summary>
 /// People and animals take up room: whoever walks (or rides) into one without a collider of its own is held off and slides round it, no jolt.
-/// Nobody is ever shut in: when a wall leaves no way out the two let each other through for a moment. Hens and cats run between the feet.
+/// Nobody is ever shut in: who gets no further for a second and a half is let through for a moment. Hens and cats run between the feet.
 /// The list of who is about comes from NpcBump (once a second).
 /// </summary>
 [MazraaSystem(83)]
 public class BodyRoom : MonoBehaviour
 {
     public static BodyRoom Instance { get; private set; }
-    public const float Feet = 0.35f, Small = 0.3f, LetGo = 0.8f, Through = 2f;
+    public const float Feet = 0.35f, Small = 0.3f, LetGo = 1.5f, Through = 2f;
     public int Held { get; private set; }
-    private CharacterController cc; private Transform who; private float pinned; private Transform ghost; private float ghostUntil;
+    private CharacterController cc; private Transform who; private float pinned; private Vector3 pinnedAt; private Transform ghost; private float ghostUntil;
     private readonly Dictionary<Transform, bool> own = new Dictionary<Transform, bool>(); private float forget;
     private void Awake() => Instance = this;
     private void OnDestroy() { if (Instance == this) Instance = null; }
@@ -35,9 +35,10 @@ public class BodyRoom : MonoBehaviour
             var t = list[i]; if (t == null) continue; Vector3 q = t.position; float dx = q.x - at.x, dz = q.z - at.z; if (dx * dx + dz * dz > 4f || Mathf.Abs(q.y - at.y) > 1.7f || !t.gameObject.activeInHierarchy || AnimalRide.IsMount(t)) continue;
             float r = NpcBump.Radius(t.gameObject); if (r < Small || (ghost == t && Time.time < ghostUntil) || Solid(t)) continue;
             var react = t.GetComponent<BumpReaction>(); if (react != null && react.Busy) continue; var w = t.GetComponent<TownWalker>(); if (w != null && !w.Visible) continue;
-            r = Mathf.Min(r, 0.55f) * (NpcBump.IsAnimal(t.gameObject) ? 1f : 0.7f); Vector3 off = Apart(p.position, q, mine + r, -p.forward); if (off.sqrMagnitude < 1e-6f) continue;
-            cc.Move(off); Held++;
-            if (Apart(p.position, q, mine + r, -p.forward).magnitude > 0.1f) { stuck = true; pinned += Time.deltaTime; if (pinned > LetGo) { ghost = t; ghostUntil = Time.time + Through; pinned = 0f; } }
+            bool animal = NpcBump.IsAnimal(t.gameObject); if (animal && r < 0.5f && AnimalRide.Riding) continue; var act = t.GetComponent<Actor>(); if (act != null && act.mode == ActorMode.FollowPlayer) continue;   // the own dog runs along and dodges; small ones get out of a horse's way
+            r = Mathf.Min(r, 0.55f) * (animal ? 1f : 0.7f); Vector3 off = Apart(p.position, q, mine + r, -p.forward); if (off.sqrMagnitude < 1e-6f) continue;
+            cc.Move(off); Held++; stuck = true; Vector3 m = p.position - pinnedAt; m.y = 0f; if (m.sqrMagnitude > 0.16f) { pinnedAt = p.position; pinned = 0f; }
+            pinned += Time.deltaTime; if (pinned > LetGo) { ghost = t; ghostUntil = Time.time + Through; pinned = 0f; }
         }
         if (!stuck) pinned = 0f;
     }
