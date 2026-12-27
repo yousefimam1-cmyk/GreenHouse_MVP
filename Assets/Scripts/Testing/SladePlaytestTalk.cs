@@ -26,12 +26,13 @@ public partial class SladePlaytest
             List<TalkPerson> near = Folk(met);
             if (near.Count == 0) { var w = TownWalker.All.Where(x => x.Visible && !met.Contains(x.gameObject)).OrderBy(x => Flat(x.transform.position, Body.position)).FirstOrDefault(); Need(w != null, "nobody left to talk to after " + i); yield return Teleport(w.transform.position, 2.5f, "the next person"); yield return Game(1.5f); near = Folk(met); Need(near.Count > 0, "no [E] on people nearby"); }
             var who = near[0]; met.Add(who.gameObject); var tw = who.GetComponent<TownWalker>(); if (tw != null) tw.Hold(40f, Body);
-            yield return GoTo(who, "person " + i); if (!canUse) { Note("cannot get in front of person " + i + ", the next one"); i--; if (met.Count > 12) Fail("no way to people"); continue; } yield return Press(Key.E); yield return Frames(4); yield return Game(0.7f); var v = VoiceLines.Instance;
+            yield return GoTo(who, "person " + i); if (!canUse) { Note("cannot get in front of person " + i + ", the next one"); i--; if (met.Count > 12) Fail("no way to people"); continue; } RaycastHit hit; var eye = Camera.main.transform; if (Physics.Raycast(eye.position, eye.forward, out hit, 3f, 1 << 7 | 1 << 6)) { var front = hit.collider.GetComponentInParent<TalkPerson>(); if (front != null && front != who) { Note("somebody else stands in front: that one answers"); who = front; met.Add(front.gameObject); } }
+            yield return Press(Key.E); yield return Frames(4); var v = VoiceLines.Instance; yield return Until(() => v.LastSpeaker == who.gameObject, 3f, "an answer", false);
             Expect(v.LastSpeaker == who.gameObject && v.LastText.Length > 3, "person " + i + " says nothing"); if (v.LastHadSound) voiced++; Expect(heard.Add(v.LastText), "the same line again: " + Snip(v.LastText));
             Note("person " + i + " (" + VoiceLines.VoiceOf(who.gameObject) + ", " + PeopleTalk.TradeOf(who.gameObject) + (v.LastHadSound ? ", voice " : ", text ") + v.Last.id + "): " + Snip(v.Last.en)); var head = who.transform; yield return Aim(() => head.position + Vector3.up * 1.55f, 2f, 30); yield return Shot("talk_" + i);
             yield return Until(() => !v.Talking && !v.Waiting, 25f, "the end of what they say", false);
         }
-        Note(voiced + " of 6 answers with a recording"); Expect(voiced >= 4, "only " + voiced + " of 6 answers can be heard");
+        Note(voiced + " of 6 answers with a recording"); Expect(voiced == 6, "only " + voiced + " of 6 answers can be heard");
     }
 
     private IEnumerator TalkMeet(string kind, bool yes)

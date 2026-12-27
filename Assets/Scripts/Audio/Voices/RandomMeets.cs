@@ -117,12 +117,15 @@ public class RandomMeets : MonoBehaviour
         {
             if (t == null || (person != null && t.gameObject != person) || Flat(t.position, me.position) > 14f || !Free(t.gameObject)) continue;
             char v = Letter(t.gameObject);
-            foreach (var k in Kinds) if (k.voices.IndexOf(v) >= 0 && (kind == null ? Time.unscaledTime - k.last > k.rest : k.id == kind) && k.fits(t.gameObject)) { can.Add(new KeyValuePair<Kind, GameObject>(k, t.gameObject)); all += k.weight; }
+            foreach (var k in Kinds) if (k.voices.IndexOf(v) >= 0 && (kind == null ? Time.unscaledTime - k.last > k.rest : k.id == kind) && (kind != null || CanBeHeard(k, t.gameObject)) && k.fits(t.gameObject)) { can.Add(new KeyValuePair<Kind, GameObject>(k, t.gameObject)); all += k.weight; }
         }
         if (can.Count == 0) return false;
         float r = Random.value * all; var pick = can[can.Count - 1]; foreach (var c in can) if ((r -= c.Key.weight) <= 0f) { pick = c; break; }
         Begin(pick.Key, pick.Value); return true;
     }
+
+    /// <summary>People start only what they can say aloud (a kind with a recorded question for their voice).</summary>
+    private static bool CanBeHeard(Kind k, GameObject who) { var v = VoiceLines.Instance; return k.yes == "" || v == null || v.Picker.Heard(Regions.IsEgypt, k.id, VoiceLines.VoiceOf(who)); }
 
     private void Begin(Kind k, GameObject who)
     {
@@ -137,7 +140,7 @@ public class RandomMeets : MonoBehaviour
         PeopleTalk.Face(who, Patience);
     }
     private static void Wave(GameObject who) { var a = who.GetComponent<Actor>(); if (a != null) a.React("emote-yes", 2f); }
-    private void Say(params string[] cat) { if (VoiceLines.Instance != null && Who != null) VoiceLines.Instance.Ask(Who, TalkTopics.Just(cat)); }
+    private void Say(params string[] cat) { if (VoiceLines.Instance != null && Who != null) VoiceLines.Instance.Ask(Who, TalkTopics.Just(cat), false, true); }
     private string question = "";
     private void AskIt() { asked = true; Say(Now.id); question = VoiceLines.Instance != null ? VoiceLines.Instance.LastText : ""; }
 

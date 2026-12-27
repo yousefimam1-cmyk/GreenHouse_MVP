@@ -54,6 +54,23 @@ public class VoicePicker
         return l;
     }
 
+    /// <summary>A silent line only when nothing of these kinds, nor anything in "spare", was recorded for this voice (or a child's older brother).</summary>
+    public VoiceLine PickHeard(string person, bool egypt, List<KeyValuePair<string, float>> kinds, List<KeyValuePair<string, float>> spare, string voice, float hour, float now)
+    {
+        onlyHeard = true;
+        try
+        {
+            var l = PickFor(person, egypt, kinds, voice, hour, now); if (l == null && voice == "kid") l = PickFor(person, egypt, kinds, "youth", hour, now);
+            if (l == null && spare != null) { l = PickFor(person, egypt, spare, voice, hour, now); if (l == null && voice == "kid") l = PickFor(person, egypt, spare, "youth", hour, now); }
+            if (l != null) return l;
+        }
+        finally { onlyHeard = false; }
+        return PickFor(person, egypt, kinds, voice, hour, now);
+    }
+    private bool onlyHeard;
+    /// <summary>Is there a recording of this kind for this voice?</summary>
+    public bool Heard(bool egypt, string cat, string voice) { foreach (var l in Of(egypt, cat, voice)) if (l.rec) return true; return voice == "kid" && Heard(egypt, cat, "youth"); }
+
     /// <summary>One line of the wanted kinds (kind, weight) for this person. First what nobody said lately, then what this person did
     /// not say lately, at worst the one they said longest ago; null only when this voice has no line of these kinds, or just the last one again.</summary>
     public VoiceLine PickFor(string person, bool egypt, List<KeyValuePair<string, float>> kinds, string voice, float hour, float now)
@@ -67,7 +84,7 @@ public class VoicePicker
                 float all = 0f; foreach (var k in left) all += k.Value;
                 float r = (float)rnd.NextDouble() * all; int at = left.Count - 1; for (int i = 0; i < left.Count; i++) if ((r -= left[i].Value) <= 0f) { at = i; break; }
                 pool.Clear();
-                foreach (var l in Of(egypt, left[at].Key, voice)) if (Fits(l.when, hour) && (pass == 0 ? !Fresh(l, now) && !mem.Contains(l.id) : pass == 1 ? !mem.Contains(l.id) : mem.Count == 0 || mem[mem.Count - 1] != l.id)) pool.Add(l);
+                foreach (var l in Of(egypt, left[at].Key, voice)) if ((l.rec || !onlyHeard) && Fits(l.when, hour) && (pass == 0 ? !Fresh(l, now) && !mem.Contains(l.id) : pass == 1 ? !mem.Contains(l.id) : mem.Count == 0 || mem[mem.Count - 1] != l.id)) pool.Add(l);
                 if (pool.Count > 0 && pass == 2) { pool.Sort((x, y) => mem.IndexOf(x.id).CompareTo(mem.IndexOf(y.id))); return Take(pool[0], mem, now); }
                 if (pool.Count > 0) return Take(Weighted(), mem, now);
                 left.RemoveAt(at);

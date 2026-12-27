@@ -76,7 +76,7 @@ public class TownWalker : MonoBehaviour
             if (m < GreetDistance)
             {
                 look = 1f;
-                if (Time.time - greetAt > GreetAgain) { greetAt = Time.time; Greetings++; if (!VoiceLines.Heard(gameObject)) WorldBark.Say(transform, WorldBark.Greeting(citizen.id, citizen.female)); PersonFace.Speak(gameObject, 2.2f); }
+                if (Time.time - greetAt > GreetAgain) { greetAt = Time.time; Greetings++; if (PeopleTalk.Instance == null || VoiceLines.Instance == null) WorldBark.Say(transform, WorldBark.Greeting(citizen.id, citizen.female)); PersonFace.Speak(gameObject, 2.2f); }
                 if (m < 0.9f && m > 0.01f) want = -d / m * (0.9f - m);     // makes room instead of being walked through
             }
             if (look > 0f && m > 0.01f && !citizen.moving && !citizen.Sitting) yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
