@@ -24,4 +24,5 @@ Chatterbox puts an inaudible watermark (Perth) in its output; it stays.
 
 ## What ships (Assets/Resources/Voices)
 Egypt lines: NAMAA-Egyptian-TTS on Chatterbox. Najd lines: Fasee7-Najdi-Small on VoxCPM2. All eight reference voices (Tools/voice/refs): made up by VoxCPM2; the two young men are the two men raised by ffmpeg.
+Talk (Dec 27): talk.txt, the same engines; children: the two invented women raised by ffmpeg (x1.22).
 Open point: none of the makers names the recordings the models learned from. The licences allow sale; that gap stays, and is Slade's decision.

@@ -1221,6 +1221,7 @@ static class Program
         HarvestTests.Run();   // a full pass leaves nothing standing; growth without jumps
         AudioTests.Run();      // score state machine, silences, ducking, places, no doubled music after loading (Tests/Headless/AudioTests.cs)
         VoiceTests.Run();      // spoken lines (Tests/Headless/VoiceTests.cs)
+        TalkTests.Run();       // everybody answers, small meetings
         ReloadTests.Run();     // last: it leaves its own world behind. Saving, a real scene reload and loading: every system the same as before (Tests/Headless/ReloadTests.cs)
         LayoutTests.Run();     // after everything: both maps rebuilt, the placed objects judged like a site plan (Tests/Headless/LayoutTests.cs)
 

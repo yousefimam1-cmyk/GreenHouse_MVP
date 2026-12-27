@@ -2,7 +2,7 @@
 name: Voices check
 on:
   push:
-    branches: ['feat/voices']
+    branches: ['feat/voices', 'fix/talk4']
     paths: ['Tools/voice/SCORE']
 permissions: { contents: read, actions: read }
 jobs:

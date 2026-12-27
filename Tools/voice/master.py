@@ -5,6 +5,7 @@ A line with no passing take gets no clip: the game shows its text."""
 import argparse, glob, json, os, re, subprocess
 import lines
 ap = argparse.ArgumentParser(); ap.add_argument('scores'); ap.add_argument('wavs'); ap.add_argument('--max', type=float, default=0.12); ap.add_argument('--accent', type=float, default=0.3)
+ap.add_argument('--keep', action='store_true', help='add to the clips that are there')
 ap.add_argument('--report', default='report.json'); ap.add_argument('--out', default=os.path.join(lines.GAME, 'Voices')); a = ap.parse_args()
 best, rep = {}, []
 for r in sum((json.load(open(f, encoding='utf-8')) for f in glob.glob(a.scores)), []):
@@ -16,7 +17,7 @@ for r in sum((json.load(open(f, encoding='utf-8')) for f in glob.glob(a.scores))
     if line not in best or k > best[line][0]: best[line] = (k, r, acc)
 os.makedirs(a.out, exist_ok=True)
 for f in os.listdir(a.out):
-    if f.endswith('.ogg'): os.remove(os.path.join(a.out, f))
+    if f.endswith('.ogg') and not a.keep: os.remove(os.path.join(a.out, f))
 for line, (k, r, acc) in sorted(best.items()):
     rep.append(dict(line=line, ok=k[0], take=r['id'], dir=r['dir'], cer=r['cer'], accent=acc, sec=r['sec'], want=r['want'], heard=r['heard']))
     if not k[0]: print('no clip:', line, r['cer'], acc, '|', r['want'], '|', r['heard']); continue
