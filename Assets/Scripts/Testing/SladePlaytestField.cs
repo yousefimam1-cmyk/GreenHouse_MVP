@@ -34,10 +34,10 @@ public partial class SladePlaytest
         yield return Teleport(ow.OnGround(f.center - f.Rotation * Vector3.forward * (f.depth * 0.5f + 8f)), 0.5f, "the hectare"); byte wheat = FcData.CropIndex("wheat");
         // the whole hectare under wheat: just before and after a stage, turning ripe, ripe from the ground and from the air
         Vector3 near0 = f.center - f.Rotation * Vector3.forward * (f.depth * 0.5f), fw0 = f.Rotation * Vector3.forward;
-        foreach (float g in new[] { 0.3f, 0.36f, 0.62f, 0.7f, 0.94f, 1f })
+        foreach (float g in new[] { 0.7f, 0.85f, 0.9f, 0.94f, 0.97f, 1f })
         {
             for (int i = 0; i < f.Cells; i++) { f.crop[i] = wheat; f.ground[i] = (byte)Ground.Sown; f.Set(FieldLayer.Growth, i, g); f.Set(FieldLayer.Moisture, i, 0.25f); f.Set(FieldLayer.Weeds, i, 0.03f); f.stones[i] = 0; f.Touch(i); }
-            yield return Game(2f); yield return Tour("grow_" + Mathf.RoundToInt(g * 100f), near0 - fw0 * 4f + Vector3.up * 2.2f, near0 + fw0 * 16f);
+            yield return Game(2f); yield return Tour("grow_" + Mathf.RoundToInt(g * 100f), near0 - fw0 * 4f + Vector3.up * 1.7f, near0 + fw0 * 16f + Vector3.up * 0.6f); yield return Tour("grow_air_" + Mathf.RoundToInt(g * 100f), near0 - fw0 * 34f + Vector3.up * 32f, f.center);
         }
         foreach (float up in new[] { 25f, 70f, 160f }) { yield return Tour("hectare_ripe_air_" + up, near0 - fw0 * up * 1.2f + Vector3.up * up, f.center); Note("ripe hectare from " + up + " m up: " + FarmFieldRenderer.Instance.DrawnLastFrame + " plants, " + FarmFieldRenderer.Instance.TrianglesLastFrame + " triangles of " + FarmFieldRenderer.Instance.InstanceCount + " plants"); }
         for (int i = 0; i < f.Cells; i++)

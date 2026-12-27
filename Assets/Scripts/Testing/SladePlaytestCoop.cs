@@ -15,6 +15,8 @@ public partial class SladePlaytest
 {
     private string coopDir, me, other;
     private bool liveClock;
+    /// <summary>Second run (coop.sh with COOP_LAG): 120 ms and 2 % loss on every packet, and the guest reports a phone's patch version.</summary>
+    private bool Lagged { get { return Arg("-mazraa-coop-lag", "") != ""; } }
     private bool IsHostSide { get { return me == "host"; } }
     private static MultiplayerManager Mpm { get { return MultiplayerManager.Instance; } }
     private static readonly CultureInfo Iv = CultureInfo.InvariantCulture;
@@ -26,6 +28,7 @@ public partial class SladePlaytest
     private IEnumerator Coop(string who)
     {
         me = who; other = who == "host" ? "guest" : "host"; coopDir = Arg("-mazraa-coop", Path.Combine(Path.GetTempPath(), "mazraa-coop")); Directory.CreateDirectory(coopDir);
+        if (Lagged && !IsHostSide) { string[] v = Application.version.Split('.'); NetHandshake.GameVersion = v[0] + "." + (v.Length > 1 ? v[1] : "0") + ".77"; }   // a phone build with another patch number of the same release
         yield return ToMainMenu(false);
         yield return Step("new_career_wizard", 400f, WizardBody("najd")); yield return Step("arrival", 500f, ArrivalBody(false));
         yield return Step("own_farm", 200f, OwnFarm());
@@ -37,17 +40,20 @@ public partial class SladePlaytest
         yield return Step("chat_ping_role", 300f, TalkBody());
         yield return Step("guest_well", 400f, GuestDoes("well", GuestWell(), 40f));
         yield return Step("guest_field", 400f, GuestDoes("field", GuestField(), 40f));
-        yield return Step("guest_greenhouse", 400f, GuestDoes("greenhouse", GuestStation(), 40f));
+        yield return Step("guest_greenhouse", 900f, GuestDoes("greenhouse", GuestStation(), 40f));
         yield return Step("guest_buys", 400f, GuestDoes("buy", GuestBuys(), 40f));
         yield return Step("animals", 300f, AnimalsBody());
         yield return Step("guest_builds", 500f, GuestDoes("build", GuestBuilds(), 40f));
         yield return Step("guest_gathers_and_crafts", 500f, GuestDoes("craft", GuestCrafts(), 40f));
         yield return Step("guest_drives", 600f, DriveTogether(true));
         yield return Step("host_drives", 600f, DriveTogether(false));
+        yield return Step("guest_ploughs", 1300f, GuestDoes("plough", GuestPloughs(), 60f));
+        yield return Step("host_harvests", 1300f, HostDoes("harvest", HostHarvests(), 60f));
+        yield return Step("host_sells", 1300f, HostDoes("sell", HostSells(), 60f));
         yield return Step("mission", 300f, MissionTogether());
-        yield return Step("connection_lost_45s", 500f, FreezeBody());
+        if (!Lagged) yield return Step("connection_lost_45s", 500f, FreezeBody());
         yield return Step("cable_pulled_40s", 500f, CutBody());
-        yield return Step("ten_minutes", 1200f, SoakBody());
+        yield return Step(Lagged ? "four_minutes" : "ten_minutes", 1200f, SoakBody());
         yield return Step("host_saves_and_loads", 900f, IsHostSide ? HostReloads() : GuestGoesHome("host_gone"));
         yield return Step("join_again", 900f, IsHostSide ? HostBody() : JoinBody("code2"));
         yield return Step("state_after_reload", 400f, SameBody("again", 90f));
@@ -124,6 +130,7 @@ public partial class SladePlaytest
             float g = 0f, w = 0f; for (int i = 0; i < f.Cells; i++) { g += f.Get(FieldLayer.Growth, i); w += f.Get(FieldLayer.Moisture, i); }
             b.Append("\nfield ").Append(f.id).Append('=').Append(H(f.ground)).Append('/').Append(H(f.crop)).Append("\n~growth ").Append(f.id).Append('=').Append(R(g / f.Cells, "0.####")).Append("=0.03\n~water ").Append(f.id).Append('=').Append(R(w / f.Cells, "0.####")).Append("=0.05");
         }
+        var tr = Tractor.Instance; if (tr != null) b.Append("\ntool=").Append(tr.ActiveImplement).Append(tr.ActiveImplement != Implement.None && tr.ImplementLowered ? " down" : ""); b.Append("\n~tank=").Append(R(FarmFields.Instance.Tank.kg)).Append("=1");
         b.Append("\nbuildings=").Append(Buildings.Instance != null ? Buildings.Instance.Site.Pieces.Count + "/" + BuildNet.Checksum(Buildings.Instance.Site) : "-");
         b.Append("\ncraft=").Append(Crafting.Instance != null ? Crafting.Instance.Capture() : "-").Append("\ngather=").Append(GatherNodes.Instance != null ? GatherNodes.Instance.Capture() : "-");
         b.Append("\npen=").Append(AnimalPen.Instance != null ? AnimalPen.Instance.AnimalCount : 0).Append("\nplayers=").Append(string.Join(",", new List<string>(Mpm.Players.Values).ToArray())).Append("\ngoal=").Append(CoopGoals.Instance != null ? CoopGoals.Instance.Capture().Replace('\u001f', '/') : "-");
@@ -223,7 +230,7 @@ public partial class SladePlaytest
     private IEnumerator GuestDoes(string what, IEnumerator body, float sec)
     {
         yield return Meet("start_" + what); string before = CoopState();
-        if (IsHostSide) { yield return Until(() => ReadPost("did_" + what) != null, 380f, "the guest to finish '" + what + "'"); yield return Real(1f); if (ReadPost("did_" + what) != "ok") Note("the guest could not do it"); }
+        if (IsHostSide) { yield return Until(() => ReadPost("did_" + what) != null, 900f, "the guest to finish '" + what + "'"); yield return Real(1f); if (ReadPost("did_" + what) != "ok") Note("the guest could not do it"); }
         else { yield return Guard(body, what); Post("did_" + what, trouble == "" ? "ok" : trouble); if (trouble != "") Expect(false, trouble); trouble = ""; yield return CloseAll(); yield return Shot("guest_after_" + what); }
         var changed = Differences(before, CoopState()); var real = changed.FindAll(x => !x.StartsWith("~time") && !x.StartsWith("~water") && !x.StartsWith("~growth")); Note("changed here: " + (real.Count == 0 ? "nothing" : string.Join("; ", real.ToArray()))); Expect(real.Count > 0, "'" + what + "' changed nothing on this side");
         if (IsHostSide) yield return LookAtFriend("host_after_" + what);
@@ -247,7 +254,8 @@ public partial class SladePlaytest
     private IEnumerator GuestStation()
     {
         GreenhouseManager sick = null; foreach (var gh in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None)) if (gh.randomizeModules) sick = gh; Need(sick != null, "no untuned greenhouse");
-        yield return Use(Nearest<ControllStation>(sick.transform.position), "control station"); Need(UiOpen, "the station panel did not open"); yield return Real(0.5f); yield return Shot("guest_station"); for (int i = 0; i < 6; i++) yield return Tap(Key.Enter, 0.3f); yield return CloseAll();
+        yield return Use(Nearest<ControllStation>(sick.transform.position), "control station"); Need(UiOpen, "the station panel did not open"); yield return Real(0.5f); yield return Shot("guest_station"); yield return TuneRows(); yield return CloseAll();
+        yield return Use(SpotOf(sick, WaterPart.Panel, -1), "water panel"); Need(UIManager.Instance.WaterPage != null && UIManager.Instance.WaterPage.IsOpen, "the water page did not open"); yield return WaterByHand("guest_water"); yield return CloseAll();
     }
     private IEnumerator GuestBuys()
     {
@@ -325,9 +333,54 @@ public partial class SladePlaytest
         }
         yield return Same(p, 40f);
     }
+    private IEnumerator HostDoes(string what, IEnumerator body, float sec)
+    {
+        yield return Meet("start_" + what); string before = CoopState();
+        if (!IsHostSide) { yield return Until(() => ReadPost("did_" + what) != null, 900f, "the host to finish '" + what + "'"); yield return Real(1f); }
+        else { yield return Guard(body, what); Post("did_" + what, trouble == "" ? "ok" : trouble); if (trouble != "") Expect(false, trouble); trouble = ""; yield return CloseAll(); }
+        yield return Shot(me + "_after_" + what); var f = FieldNo(0); yield return Tour(me + "_sees_" + what, f.center + new Vector3(-13f, 11f, -13f), f.center);
+        var d = Differences(before, CoopState()).FindAll(x => !x.StartsWith("~time") && !x.StartsWith("~water") && !x.StartsWith("~growth")); Note("changed here: " + (d.Count == 0 ? "nothing" : string.Join("; ", d.ToArray())));
+        yield return Same(what, sec);
+    }
+    private static int Count(FarmField f, Ground g) { int n = 0; for (int i = 0; i < f.Cells; i++) if (f.G(i) == g) n++; return n; }
+    /// <summary>The guest hitches the plough, lets it down and drives over the second field; the host sees the furrows and the tool.</summary>
+    private IEnumerator GuestPloughs()
+    {
+        var t = Tractor.Instance; var f = FieldNo(1) ?? FieldNo(0); yield return Use(t, "tractor"); yield return Until(() => Vehicle.Current == t, 15f, "sitting in the tractor"); if (CutsceneDirector.Busy) yield return Film("tractor");
+        if (t.ActiveImplement != Implement.Plow) { t.Attach(Implement.Plow); Note("robot help: plough hitched without reversing up to it"); }
+        Vector3 fw = f.Rotation * Vector3.forward, side = f.Rotation * Vector3.right; float half = f.depth * 0.5f, w = FarmTools.Width(Implement.Plow); int n0 = Count(f, Ground.Ploughed), dir = 1;
+        for (int k = 0; k < 2; k++, dir = -dir)
+        {
+            Vector3 c = f.center + side * (-f.width * 0.5f + w * (0.5f + k)), a = c - fw * dir * (half + 9f); if (k == 0) { t.RescueTo(a, f.yaw); yield return Game(1f); Note("robot help: tractor placed at the field"); } else yield return Drive(a, 2.5f, 45f, 4f);
+            if (k > 0 && !driveOk) { t.RescueTo(a, f.yaw + 180f); yield return Game(1f); Note("robot help: tractor turned round"); }
+            if (!t.ImplementLowered) { yield return Press(Key.V); yield return Game(1f); } yield return DriveLane(a, c + fw * dir * (half + 4f), 60f); if (k == 0) yield return Shot("guest_ploughing");
+        }
+        yield return Real(2f); int n = Count(f, Ground.Ploughed) - n0; Note("ploughed " + n + " of " + f.Cells + " cells, seen by the guest"); Need(n > f.Cells / 4, "the guest's plough changed only " + n + " cells");
+        Hold(Key.Space, true); yield return Until(() => Mathf.Abs(t.Speed) < 0.2f, 8f, "standing still", false); ReleaseAll(); yield return Press(Key.E); yield return Until(() => Vehicle.Current == null, 10f, "getting out");
+    }
+    /// <summary>The host cuts a ripe field with the tractor's harvester.</summary>
+    private IEnumerator HostHarvests()
+    {
+        var t = Tractor.Instance; var f = FieldNo(0); var ff = FarmFields.Instance; Sow(f, "wheat", 1f); ff.Tank.kg = 0f; Note("robot help: field 1 set ripe by script"); yield return Real(4f);
+        yield return Use(t, "tractor"); yield return Until(() => Vehicle.Current == t, 15f, "sitting in the tractor"); if (CutsceneDirector.Busy) yield return Film("tractor"); t.Attach(Implement.Harvester); yield return Game(1f);
+        Vector3 fw = f.Rotation * Vector3.forward, side = f.Rotation * Vector3.right; float half = f.depth * 0.5f, w = FarmTools.Width(Implement.Harvester); int dir = 1;
+        for (int k = 0; k < 2; k++, dir = -dir)
+        {
+            Vector3 c = f.center + side * (-f.width * 0.5f + w * (0.5f + k)), a = c - fw * dir * (half + 9f); if (k == 0) { t.RescueTo(a, f.yaw); yield return Game(1f); Note("robot help: tractor placed at the field"); } else yield return Drive(a, 2.5f, 45f, 4f);
+            if (k > 0 && !driveOk) { t.RescueTo(a, f.yaw + (dir < 0 ? 180f : 0f)); yield return Game(1f); Note("robot help: tractor placed at the field"); }
+            if (!t.ImplementLowered) { yield return Press(Key.V); yield return Game(1f); } yield return DriveLane(a, c + fw * dir * (half + 4f), 60f); if (CutsceneDirector.Busy) yield return Film("first_harvest");
+        }
+        int left = 0; for (int i = 0; i < f.Cells; i++) if (FarmSim.Ripe(f, i)) left++; Note("harvest: " + left + " of " + f.Cells + " cells left, tank " + ff.Tank.kg.ToString("F0") + " kg"); Need(left < f.Cells / 2, "the harvest cut too little");
+        Hold(Key.Space, true); yield return Until(() => Mathf.Abs(t.Speed) < 0.2f, 8f, "standing still", false); ReleaseAll(); if (t.ImplementLowered) yield return Press(Key.V); yield return Press(Key.E); yield return Until(() => Vehicle.Current == null, 10f, "getting out");
+    }
+    private IEnumerator HostSells()
+    {
+        var truck = FarmTruck.Instance; yield return Use(truck, "truck"); yield return Until(() => Vehicle.Current == truck, 15f, "sitting in the truck"); if (CutsceneDirector.Busy) yield return Film("truck");
+        yield return SellBody(); float grain = FarmFields.Instance.UnloadTank(); Note("robot help: harvester tank emptied into the store, " + grain.ToString("F0") + " kg"); Hold(Key.Space, true); yield return Until(() => Mathf.Abs(truck.Speed) < 0.2f, 8f, "standing still", false); ReleaseAll(); yield return Press(Key.E); yield return Until(() => Vehicle.Current == null, 10f, "getting out");
+    }
     private IEnumerator MissionTogether()
     {
-        yield return Meet("mission"); var m = MissionManager.Instance; int i0 = m.Index; if (IsHostSide) { Note("robot help: the goal is completed by script"); m.ApplyRemote(i0 + 1, 0f, true); SaveData.SetInt("mazraa.mission", m.Index); }
+        yield return Meet("mission"); var m = MissionManager.Instance; int i0 = m.Index; if (IsHostSide) { Note("robot help: the goal is completed by script"); m.ApplyRemote(i0 + 1, 0f, true); SaveData.SetInt("mazraa.mission", m.Index); SaveData.SetFloat("mazraa.missionProgress", 0f); }
         yield return Until(() => m.Index > i0, 20f, "the next goal", false); Expect(m.Index > i0, "the goal did not go on"); yield return Shot(me + "_mission"); yield return Same("mission", 30f);
     }
 
@@ -366,8 +419,8 @@ public partial class SladePlaytest
     }
     private IEnumerator SoakBody()
     {
-        yield return Meet("soak"); float t0 = Time.realtimeSinceStartup; int bad0 = unequal; Vector3 home = Body.position; var rnd = new System.Random(IsHostSide ? 1 : 2);
-        for (int i = 0; i < 10; i++)
+        yield return Meet("soak"); float t0 = Time.realtimeSinceStartup; int bad0 = unequal, rounds = Lagged ? 4 : 10; Vector3 home = Body.position; var rnd = new System.Random(IsHostSide ? 1 : 2);
+        for (int i = 0; i < rounds; i++)
         {
             yield return Walk(home + new Vector3(rnd.Next(-10, 11), 0f, rnd.Next(-10, 11)), 2f, 20f);
             if (i % 3 == (IsHostSide ? 0 : 1)) { var f = FieldNo(i % 2); Vector3 p = f.center + f.Rotation * new Vector3(rnd.Next(-6, 7), 0f, rnd.Next(-6, 7)); yield return Walk(p, 2f, 40f); FarmFields.Instance.HandTool(FieldTool.Hoe, p, 0f); }
@@ -375,7 +428,7 @@ public partial class SladePlaytest
             while (Time.realtimeSinceStartup - t0 < (i + 1) * 60f) yield return null;
             yield return Same("soak" + i, 30f, false); if (NetSession.Mode == NetMode.Offline || Mpm.Reconnecting) { Expect(false, "the connection broke in minute " + (i + 1)); break; }
         }
-        yield return Shot(me + "_after_ten_minutes"); Note("ten minutes: " + (unequal - bad0) + " of 10 comparisons differ"); Expect(unequal == bad0, (unequal - bad0) + " of 10 comparisons differ");
+        yield return Shot(me + "_after_ten_minutes"); Note(rounds + " minutes: " + (unequal - bad0) + " of " + rounds + " comparisons differ"); Expect(unequal == bad0, (unequal - bad0) + " of " + rounds + " comparisons differ");
     }
     private string stateSaved;
     private IEnumerator HostReloads()

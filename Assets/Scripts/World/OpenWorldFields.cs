@@ -261,7 +261,7 @@ public partial class OpenWorld
         var gt = go.transform; var c = new WorldPlaces.Ctx { m = new WorldMesh(), cols = new List<WorldCollider>(), rnd = new System.Random(Mathf.RoundToInt(at.x * 7f + at.z)), delta = Shape.Delta, r = 30f, models = new List<PlaceModel>() };
         c.ground = q => TerrainY(gt.TransformPoint(q)) - gt.position.y;
         make(c);
-        c.m.Emit(gt, name, true); Colliders(go, c.cols); Models += PlaceModel.SpawnAll(gt, c.models);
+        WorldSolids.Fill(c.m, c.cols, c.ground, c.doors, q => OnRoad(gt.TransformPoint(q))); c.m.Emit(gt, name, true); Colliders(go, c.cols); Models += PlaceModel.SpawnAll(gt, c.models);
         foreach (var l in c.lamps) LampSpots.Add(gt.TransformPoint(l));
         culled.Add((go, go.transform.position, view)); Fillers++;
         return gt;
@@ -273,7 +273,7 @@ public partial class OpenWorld
         foreach (var h in WorldPlan.DeltaHamlets)
         {
             Vector3 at = Layout.Center + new Vector3(h.x, 0f, h.y); at.y = 0f; Vector3 to = NearestRoad(at) - at; int n = k++;
-            Filler(holder, "Hamlet", at, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, 1000f, c => WorldPlaces.Hamlet(c, n)); Hamlets++;
+            List<Vector3> found = null; var gt = Filler(holder, "Hamlet", at, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, 1000f, c => { WorldPlaces.Hamlet(c, n); found = c.homes; }); Hamlets++; AddHomes(gt, "hamlet" + n, found);
             Herd(at, 40f, new Who("filler", 'm', 1f, 4f, 0f, 6f, 20f, 7f), new Who("filler", 'w', -3f, -9f, 0f, 6f, 19f, 6f), new Who("filler", 'B', 16f, 28f, 0f, 6f, 19f, 5f), new Who("filler", 'n', -2f, -3f, 0f, 5f, 19f, 6f), new Who("filler", 'n', 0f, -1f, 0f, 5f, 19f, 6f), new Who("filler", 'D', 5f, 8f, 90f, 6f, 20f, 1f));
         }
     }

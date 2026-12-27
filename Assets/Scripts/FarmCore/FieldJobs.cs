@@ -63,6 +63,21 @@ public static class FieldJobs
 
     public static Vector2 Size(LandParcel p) => new Vector2(p.cols * (p.plotSize + p.gap) - p.gap, p.rows * (p.plotSize + p.gap) - p.gap);
 
+    /// <summary>Is there a neighbour's field left to work on?</summary>
+    public static bool HasLand => Land().Count > 0;
+
+    /// <summary>A family asks for one kind of work (HomeMissions): the job starts at once, with their machine when you have none.</summary>
+    public static void StartFor(FieldTool tool)
+    {
+        var land = Land(); var eco = EconomyManager.Instance;
+        if (Active != null || NetSession.IsClient || land.Count == 0 || eco == null) return;
+        string crop = ""; foreach (var c in eco.AvailableFieldCrops()) { var d = FcData.Crop(c.id); if (d != null && !d.forage && (crop == "" || c.id == "wheat")) crop = c.id; }
+        int day = WorldClock.Instance != null ? WorldClock.Instance.Day : 1; var p = land[day % land.Count]; Vector2 s = Size(p);
+        var j = new Job { parcel = p.id, tool = tool, crop = crop, m2 = s.x * s.y, due = day + 2 };
+        j.pay = Mathf.Min(Prices.Reward(3900) / 5, Mathf.RoundToInt(Prices.Reward(1) * (TravelPay + Rate(tool) * j.m2) / 5f)) * 5;
+        Offers.Insert(0, j); if (Accept(0, ImplementYard.IsSold(FarmTools.ImplementOf(tool))) != null) Offers.Remove(j);
+    }
+
     public static void MakeOffers(int day)
     {
         Offers.Clear();

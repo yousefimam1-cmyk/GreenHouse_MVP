@@ -136,6 +136,14 @@ public static class SaveData
 
     // ---- co-op: the farm as text (host -> joining player), see NetFarm / SaveKeysSection
 
+    /// <summary>Forget every key that starts with this.</summary>
+    public static void DeletePrefix(string prefix)
+    {
+        Load(); var keys = new List<string>();
+        foreach (var k in map.Keys) if (k.StartsWith(prefix, StringComparison.Ordinal)) keys.Add(k);
+        foreach (var k in keys) DeleteKey(k);
+    }
+
     /// <summary>Every entry whose key passes, sorted: "key TAB type TAB value" lines, control characters escaped.</summary>
     public static string Export(Func<string, bool> include)
     {
@@ -207,9 +215,12 @@ public static class SaveData
     /// <summary>Autosave: write everything on a worker thread, then copy the finished file to copyTo (a save slot) as well.</summary>
     public static void FlushInBackground(string copyTo = null) { Load(); Flush(true, true, copyTo); }
 
+    /// <summary>An unattended speed test runs on the player's own farm: nothing of it is written.</summary>
+    public static bool ReadOnly;
+
     private static void Flush(bool force, bool background, string copyTo = null)
     {
-        if (map == null || (!dirty && !force) || SingleInstance.IsSecondCopy) return;   // another running copy owns the save
+        if (map == null || (!dirty && !force) || SingleInstance.IsSecondCopy || ReadOnly) return;   // another running copy owns the save
         WaitForWrite();
         try
         {

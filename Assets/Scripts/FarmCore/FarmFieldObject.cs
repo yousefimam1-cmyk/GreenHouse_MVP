@@ -210,7 +210,7 @@ public class FarmFieldObject : Interactable
     private static Color32 Cover(FarmField f, int i)
     {
         float g = Mathf.Min(1f, f.Get(FieldLayer.Growth, i)); if (g < 0.2f) return sown;
-        return Lerp(sown, Lerp(new Color32(86, 104, 48, 255), new Color32(176, 140, 74, 255), Mathf.Clamp01((g - 0.88f) / 0.12f)), Mathf.Clamp01((g - 0.2f) * 0.9f));
+        return Lerp(sown, Lerp(new Color32(86, 104, 48, 255), new Color32(176, 140, 74, 255), Mathf.Clamp01((g - 0.84f) / 0.16f)), Mathf.Clamp01((g - 0.2f) * 0.9f));
     }
 
     private void PaintCell(int i)

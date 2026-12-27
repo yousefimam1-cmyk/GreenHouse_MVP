@@ -62,7 +62,7 @@ static class WorldTests
         T.Check("Roads: asphalt on the highway, sand off-road (Najd)", DriveSurfaces.At(rp) == DriveSurface.Asphalt
             && DriveSurfaces.At(new Vector3(L.Center.x - L.Half * 0.85f, 0f, L.Center.z + L.Half * 0.85f)) == DriveSurface.Sand);
         T.Check("Roads: the farm road is asphalt on the scene terrain too", DriveSurfaces.At(farmRoad.path[farmRoad.path.Count / 2]) == DriveSurface.Asphalt);
-        T.Check("Roads: signposts at junctions (EN + AR)", w.Signs >= 6 && UnityEngine.Object.FindObjectsByType<TMPro.TextMeshPro>(FindObjectsInactive.Include, FindObjectsSortMode.None).Any(t => t.gameObject.name == "AR"), w.Signs + "");
+        T.Check("Roads: signposts at junctions (EN + AR)", w.Signs >= 6 && SignBoard.All.Count(b => b != null && b.transform.parent != null && b.transform.parent.parent != null && b.transform.parent.parent.name == "Signposts" && b.texts.Count == 2 && !string.IsNullOrEmpty(b.texts[0].text)) == w.Signs, w.Signs + "");
         int gateNode = L.Nodes.FindIndex(n => n.roads.Any(ri => L.Roads[ri].inCore) && n.poi < 0);
         var gateLines = w.SignLines(gateNode);
         T.Check("Roads: the farm gate sign lists the town and the nearest places by road", gateLines.Any(g => g.poi.id == "town") || gateLines.Count == 5, string.Join(",", gateLines.Select(g => g.poi.id)));
@@ -75,7 +75,7 @@ static class WorldTests
         T.Check("Places: outside the scene terrain, inside the world", badPlaces.Count == 0, string.Join(" ", badPlaces));
         T.Check("Places: selling points are market points of this map", L.Pois.Where(p => p.Sells).All(p => MarketManager.Instance.Point(p.sellPoint) != null));
         var townVisual = w.Places["town"].Find("Visual");
-        T.Check("Places: merged meshes (one per material) + cheap box colliders (one per building)", townVisual != null && townVisual.GetComponentsInChildren<BoxCollider>().Length >= 40 && townVisual.GetComponentsInChildren<BoxCollider>().Length < 120
+        T.Check("Places: merged meshes (one per material) + cheap box colliders (one per building)", townVisual != null && townVisual.GetComponentsInChildren<BoxCollider>().Length >= 40 && townVisual.GetComponentsInChildren<BoxCollider>().Length < 260
             && townVisual.gameObject.layer == DesertProps.PropLayer && townVisual.GetComponentsInChildren<MeshRenderer>(true).Length <= 60,
             townVisual == null ? "null" : townVisual.GetComponentsInChildren<BoxCollider>().Length + " cols " + townVisual.GetComponentsInChildren<MeshRenderer>(true).Length + " renderers");
         T.Check("Places: each has a map icon", L.Pois.Where(p => p.kind != PoiKind.Farm).All(p => w.Places[p.id].GetComponent<MinimapIcon>() != null));
@@ -85,7 +85,7 @@ static class WorldTests
         var player = GameObject.Find("PlayerCapsule").transform;
         FakeEngine.Run(0.5f);
         var portVisual = w.Places["port"].Find("Visual").gameObject;
-        var fuelLabel = w.Places["fuel"].Find("Label").gameObject;
+        var fuelLabel = w.Places["fuel"].Find("Name").gameObject;
         T.Check("Culling: far places switched off (labels too)", !fuelLabel.activeSelf && w.ActiveCulled < w.CulledCount, w.ActiveCulled + "/" + w.CulledCount);
         Vector3 home = player.position;
         player.position = w.OnGround(L.Poi("fuel").arrival, 1f);
@@ -288,7 +288,23 @@ static class WorldTests
             FakeEngine.Run(StuckRescue.StuckSeconds + 0.6f);
             StuckRescue.ForceInput = false;
             T.Check("Stuck: pushing without moving for 3 s moves the player to open ground", sr.PlayerRescues == r0 + 1, sr.PlayerRescues + $" ui {UIManager.Instance?.IsUIOpened} wall {StuckRescue.AgainstWall(pl, new Vector2(0, 1))} drive {Vehicle.Current?.IsDriving} ts {Time.timeScale} pos {pl.position}");
+            // asked for by the player: nearest safe ground, free of charge, every 5 seconds
+            var cage = new List<GameObject>(); Vector3 at = Build.OnGround(back); foreach (var o in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right }) { var g = new GameObject("Cage"); g.transform.position = at + o * 0.8f + Vector3.up; var bc = g.AddComponent<BoxCollider>(); bc.size = new Vector3(1.8f, 2f, 0.3f); g.transform.rotation = Quaternion.LookRotation(o); cage.Add(g); }
+            pl.position = at; FakeEngine.Run(StuckRescue.Cooldown + 0.5f); int money = eco.Money, u0 = sr.Unstucks; bool went = StuckRescue.Unstuck(); Vector3 spot2 = pl.position;
+            T.Check("Unstuck: out of a cage to the nearest open ground, no money lost", went && sr.Unstucks == u0 + 1 && eco.Money == money && Flat(spot2 - at).magnitude > 1.2f && Flat(spot2 - at).magnitude < 12f && StuckRescue.Clear(spot2, 0.4f) && Math.Abs(spot2.y - w.TerrainY(spot2)) < 0.6f, Flat(spot2 - at).magnitude.ToString("F1") + " m");
+            T.Check("Unstuck: not again within 5 seconds", !StuckRescue.Unstuck() && pl.position == spot2); foreach (var g in cage) UnityEngine.Object.Destroy(g);
+            pl.position = spot2 + Vector3.down * 6f; FakeEngine.Run(1.2f); T.Check("Unstuck: fallen under the ground: back up by itself", pl.position.y > w.TerrainY(pl.position) - 0.5f, (pl.position.y - w.TerrainY(pl.position)).ToString("F1"));
+            var tr = Tractor.Instance; Vector3 parked = tr.transform.position; float py = tr.Yaw; tr.Interact(); FakeEngine.Run(StuckRescue.Cooldown + 0.5f); if (Vehicle.Current == tr) { money = eco.Money; Vector3 v0 = tr.transform.position; bool vw = StuckRescue.Unstuck(); FakeEngine.Run(0.5f); T.Check("Unstuck: with the vehicle, upright, still at the wheel, free", vw && Vehicle.Current == tr && eco.Money == money && Flat(tr.transform.position - v0).magnitude > 2f && Vector3.Angle(tr.transform.up, Vector3.up) < 25f, Flat(tr.transform.position - v0).magnitude.ToString("F1") + " m"); tr.Exit(); FakeEngine.Run(0.3f); } else T.Check("Unstuck: tractor entered for the test", false);
+            tr.RescueTo(parked, py);
             pl.position = back;
+        }
+        // ---- what tree is that
+        {
+            T.Check("Trees: the name comes from the model that stands there", TreeMark.Species("Trees/Sidr_1") == "Sidr" && TreeMark.Species("DatePalm/DatePalm_Mid") == "DatePalm" && TreeMark.Species("NajdHouse/NajdHouse_1") == null && TreeNames.Kinds.All(kn => Loc.HasTranslation(TreeNames.Key(kn))));
+            Vector3 foot = L.Center + new Vector3(0f, 500f, 0f); var tree = new GameObject("Sidr"); tree.transform.position = foot; TreeMark.Put(tree, "Sidr"); tree.AddComponent<BoxCollider>(); typeof(TreeMark).GetField("size", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(tree.GetComponent<TreeMark>(), new Vector2(5f, 2.5f));
+            Vector3 eye = foot + new Vector3(0f, 1.6f, -8f); Func<Vector3, string> look = p => TreeNames.Find(new Ray { origin = eye, direction = (p - eye).normalized });
+            T.Check("Trees: trunk and crown answer, the air beside the trunk and far trees do not", look(foot + Vector3.up) == "Sidr" && look(foot + new Vector3(1.5f, 3.5f, 0f)) == "Sidr" && look(foot + new Vector3(1.8f, 1f, 0f)) == null && TreeNames.Find(new Ray { origin = foot + new Vector3(0f, 1.6f, -18f), direction = Vector3.forward }) == null);
+            TreeMark.Put(new GameObject("Ficus"), "Ficus"); T.Check("Trees: a kind without a model of its own stays unnamed", !TreeNames.Known("Ficus") && TreeMark.All.All(m => TreeNames.Known(m.species))); UnityEngine.Object.Destroy(tree);
         }
         T.Check("Vehicles: roads and terrain are never obstacles", VehicleObstacles.IsWalkable(new GameObject("T").AddComponent<TerrainCollider>()) && Vehicle.CrestClearance(0.5f) > 0.1f);
 

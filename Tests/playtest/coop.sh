@@ -18,9 +18,13 @@ for who in host guest; do
   n=$((n+1)); mkdir -p "$out/$who" "/tmp/home-$who"; Xvfb :$n -screen 0 ${W}x${H}x24 -nolisten tcp > /dev/null 2>&1 & sleep 1
   ffmpeg -loglevel error -y -f x11grab -framerate 1 -video_size ${W}x${H} -i :$n -c:v libx264 -preset ultrafast -crf 30 -g 60 /tmp/$who.mkv < /dev/null & rec[$who]=$!
   HOME=/tmp/home-$who XDG_CONFIG_HOME=/tmp/home-$who/.config XDG_DATA_HOME=/tmp/home-$who/.local/share DISPLAY=:$n ./Mazraa/Mazraa.x86_64 -force-vulkan -screen-fullscreen 0 -screen-width $W -screen-height $H \
-    -logFile "$out/$who/Player.log" -mazraa-playtest -mazraa-scenario coop_$who -mazraa-lang "$lang" -mazraa-out "$out/$who" -mazraa-coop "$coop" & pid[$who]=$!
+    -logFile "$out/$who/Player.log" -mazraa-playtest -mazraa-scenario coop_$who -mazraa-lang "$lang" -mazraa-out "$out/$who" -mazraa-coop "$coop" ${COOP_LAG:+-mazraa-coop-lag 1} & pid[$who]=$!
 done
 t0=$SECONDS; frozen=; cut=
+if [ -n "${COOP_LAG:-}" ]; then   # a slow line: every packet of the game is 120 ms late (240 ms there and back) and 2 of 100 are lost
+  sudo modprobe sch_netem 2>/dev/null || { sudo apt-get install -y -q "linux-modules-extra-$(uname -r)" > /dev/null 2>&1; sudo modprobe sch_netem; }
+  if sudo tc qdisc add dev lo root netem delay 120ms 15ms loss 2%; then { tc qdisc show dev lo; ping -c 20 -i 0.2 127.0.0.1 | tail -2; } | tee "$out/lag.txt"; else echo "::warning::no netem on this machine, the line is NOT slow" | tee "$out/lag.txt"; fi
+fi
 while kill -0 ${pid[host]} 2>/dev/null || kill -0 ${pid[guest]} 2>/dev/null; do
   if [ -z "$frozen" ] && [ -f "$coop/freeze_guest" ]; then frozen=1; echo "freezing the guest at $((SECONDS-t0)) s"; kill -STOP ${pid[guest]}; sleep 45; kill -CONT ${pid[guest]}; echo "guest runs again"; fi
   if [ -z "$cut" ] && [ -f "$coop/cut_net" ]; then
@@ -36,5 +40,6 @@ for who in host guest; do
   gzip -k9 "$out/$who/Player.log" 2>/dev/null; [ "$(stat -c %s "$out/$who/Player.log" 2>/dev/null || echo 0)" -gt 3000000 ] && { tail -c 1500000 "$out/$who/Player.log" > "$out/$who/Player.tail.log"; rm "$out/$who/Player.log"; }
   [ -f "$out/$who/results.json" ] && python3 Tests/playtest/summary.py "$out/$who/results.json" 6 | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 done
+[ -n "${COOP_LAG:-}" ] && { tc -s qdisc show dev lo | tee -a "$out/lag.txt"; sudo tc qdisc del dev lo root 2>/dev/null; }
 mkdir -p "$out/exchange" && cp "$coop"/* "$out/exchange/" 2>/dev/null
 exit 0

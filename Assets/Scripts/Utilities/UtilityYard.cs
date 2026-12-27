@@ -93,7 +93,7 @@ public class UtilityYard : MonoBehaviour
             Build.Part(PrimitiveType.Cube, grid, new Vector3(0, 0.9f, 0), new Vector3(1.4f, 1.8f, 1.2f) * (1f + 0.2f * m.GridLevel), green, "Transformer");
             Build.Part(PrimitiveType.Cube, grid, new Vector3(0, 0.05f, 0), new Vector3(2.2f, 0.1f, 2f), concrete, "Base");
         }
-        Build.Label(grid, new Vector3(0, 3.2f, 0), "SEC grid connection", 2f, Color.white);
+        SignBoard.Stand(grid, new Vector3(0f, 0f, -1.35f), 0f, "SEC grid connection");
 
         if (m.Generator)
         {
@@ -104,7 +104,7 @@ public class UtilityYard : MonoBehaviour
                 Build.Part(PrimitiveType.Cylinder, gen, new Vector3(0.9f, 1.9f, 0), new Vector3(0.15f, 0.4f, 0.15f), dark, "Exhaust");
                 Build.Part(PrimitiveType.Cube, gen, new Vector3(-1.31f, 0.9f, 0), new Vector3(0.02f, 0.9f, 1f), dark, "Grille");
             }
-            Build.Label(gen, new Vector3(0, 2.8f, 0), "Diesel generator", 2f, Color.white);
+            SignBoard.Stand(gen, new Vector3(0f, 0f, -1.2f), 0f, "Diesel generator");
         }
 
         if (m.Biogas)
@@ -116,7 +116,7 @@ public class UtilityYard : MonoBehaviour
                 Build.Part(PrimitiveType.Sphere, bio, new Vector3(0, 1f, 0), new Vector3(3.4f, 2.4f, 3.4f), Build.Mat(new Color(0.25f, 0.45f, 0.3f), 0.5f), "Dome");
                 Build.Part(PrimitiveType.Cylinder, bio, new Vector3(1.6f, 1.6f, 0), new Vector3(0.12f, 0.8f, 0.12f), steel, "Gas pipe");
             }
-            Build.Label(bio, new Vector3(0, 3.4f, 0), "Biogas digester", 2f, Color.white);
+            SignBoard.Stand(bio, new Vector3(0f, 0f, -2.4f), 0f, "Biogas digester");
         }
 
         for (int i = 0; i < m.Solar; i++)
@@ -135,7 +135,7 @@ public class UtilityYard : MonoBehaviour
                     panels.Add(p.GetComponent<MeshRenderer>());
                 }
             }
-            if (i == 0) Build.Label(sol, new Vector3(0, 2.4f, 0), "Solar panels", 2f, Color.white);
+            if (i == 0) SignBoard.Stand(sol, new Vector3(0f, 0f, -1.7f), 0f, "Solar panels");
         }
 
         for (int i = 0; i < m.Wind; i++)
@@ -150,7 +150,7 @@ public class UtilityYard : MonoBehaviour
                 Build.Part(PrimitiveType.Cube, arm, new Vector3(0, 1.7f, 0), new Vector3(0.28f, 3.4f, 0.06f), white, "Blade");
             }
             blades.Add(hub);
-            if (i == 0) Build.Label(wt, new Vector3(0, 2.6f, 0), "Small wind turbine", 2f, Color.white);
+            if (i == 0) SignBoard.Stand(wt, new Vector3(0f, 0f, -0.9f), 0f, "Small wind turbine");
         }
 
         if (m.DeepWell)
@@ -162,7 +162,7 @@ public class UtilityYard : MonoBehaviour
                 Build.Part(PrimitiveType.Cylinder, dw, new Vector3(0, 0.8f, 0), new Vector3(0.5f, 0.6f, 0.5f), Build.Mat(new Color(0.15f, 0.35f, 0.65f), 0.5f, 0.3f), "Pump");
                 Build.Part(PrimitiveType.Cylinder, dw, new Vector3(0, 1.6f, 0.6f), new Vector3(0.18f, 0.6f, 0.18f), steel, "Riser", new Vector3(90, 0, 0));
             }
-            Build.Label(dw, new Vector3(0, 2.8f, 0), "Deep aquifer well", 2f, Color.white);
+            SignBoard.Stand(dw, new Vector3(0f, 0f, -1.5f), 0f, "Deep aquifer well");
         }
 
         // Ground reservoir (always) + bought tanks
@@ -190,7 +190,7 @@ public class UtilityYard : MonoBehaviour
                 Build.Part(PrimitiveType.Cylinder, tk, new Vector3(0, 2.65f, 0), new Vector3(3.1f, 0.05f, 3.1f), Build.Mat(new Color(0.2f, 0.45f, 0.75f), 0.4f), "Lid");
             }
         }
-        Build.Label(res, new Vector3(0, 2.6f, 0), "Water tank", 2f, Color.white);
+        SignBoard.Stand(res, new Vector3(0f, 0f, -2.2f), 0f, "Water tank");
 
         if (m.Tse)
         {
@@ -198,7 +198,7 @@ public class UtilityYard : MonoBehaviour
             var purple = Build.Mat(new Color(0.5f, 0.25f, 0.6f), 0.4f, 0.3f); // reclaimed water pipes are purple
             Build.Part(PrimitiveType.Cylinder, tse, new Vector3(0, 0.6f, 0), new Vector3(0.3f, 0.6f, 0.3f), purple, "Pipe");
             Build.Part(PrimitiveType.Cylinder, tse, new Vector3(0, 1.25f, 0), new Vector3(0.7f, 0.05f, 0.7f), Build.Mat(new Color(0.8f, 0.1f, 0.1f), 0.4f), "Valve");
-            Build.Label(tse, new Vector3(0, 2.2f, 0), "Treated wastewater line", 2f, Color.white);
+            SignBoard.Stand(tse, new Vector3(0f, 0f, -0.8f), 0f, "Treated wastewater line");
         }
 
         foreach (var r in yard.GetComponentsInChildren<Renderer>(true)) r.gameObject.layer = 7;

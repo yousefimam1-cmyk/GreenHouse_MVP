@@ -232,7 +232,10 @@ public class VehicleSpawner : MonoBehaviour
                 Build.Part(PrimitiveType.Cube, t, new Vector3(-1.1f + i * 0.55f, 1.2f, 0.1f), new Vector3(0.4f, 0.2f, 0.4f), Build.Mat(new Color(0.62f, 0.45f, 0.26f), 0.1f), "Crate");
         }
         foreach (var r in root.GetComponentsInChildren<Renderer>(true)) r.gameObject.layer = 7;
-        Build.Label(t, new Vector3(0, 3.6f, 0), "Farm Shop", 3f, Color.white);
+        // the name on a board along the front of the roof (it floated over the stall)
+        foreach (var r in new[] { new Vector3(-0.9f, 2.95f, 0.72f), new Vector3(0.9f, 2.95f, 0.72f) }) Build.Part(PrimitiveType.Cube, t, r, new Vector3(0.06f, 0.5f, 0.06f), wood, "Arm");
+        Build.Part(PrimitiveType.Cube, t, new Vector3(0f, 3.2f, 0.78f), new Vector3(2.4f, 0.5f, 0.06f), Build.Mat(new Color(0.16f, 0.36f, 0.22f), 0.3f), "Name board");
+        SignBoard.Paint(t, new Vector3(0f, 3.2f, 0.78f), Quaternion.Euler(0f, 180f, 0f), 2.4f, 0.5f, 0.06f, "Farm Shop", Color.white);
         root.AddComponent<ShopStall>();
     }
 
@@ -307,7 +310,7 @@ public class VehicleSpawner : MonoBehaviour
         Build.Part(PrimitiveType.Cube, crate.transform, new Vector3(0, 0.45f, 0), new Vector3(1.1f, 0.9f, 1.1f), Build.Mat(new Color(0.62f, 0.45f, 0.26f), 0.1f), "Crate");
         foreach (var r in crate.GetComponentsInChildren<Renderer>(true)) r.gameObject.layer = 7;
         crate.AddComponent<PenCrate>();
-        Build.Label(crate.transform, new Vector3(0, 1.6f, 0), "Animal products", 2f, Color.white);
+        SignBoard.Stand(crate.transform, new Vector3(0.95f, 0f, 0f), 180f, "Animal products", 1f, 0.32f);
 
         // Water trough (interactable)
         var water = new GameObject("Water Trough");
@@ -346,7 +349,7 @@ public class VehicleSpawner : MonoBehaviour
         {
             var h = new GameObject(yardIds[i].Substring(6)); h.transform.SetParent(barn.transform, false);
             h.transform.localPosition = yardPos[i]; h.transform.localRotation = Quaternion.Euler(0f, yardYaw[i], 0f);
-            if (Build.TryModel(yardIds[i], h.transform, 0f, 0f) == null) Object.Destroy(h);
+            if (Build.TryModel(yardIds[i], h.transform, 0f, 0f) == null) Object.Destroy(h); else WorldSolids.Dress(h, yardIds[i], PlaceModel.LocalBounds(h.transform));
         }
         var walls = barn.AddComponent<BoxCollider>(); walls.center = new Vector3(0, 1.6f, 0); walls.size = new Vector3(5f, 3.2f, 4.5f);
         barn.layer = 2; // Ignore Raycast: still solid, but never treated as ground

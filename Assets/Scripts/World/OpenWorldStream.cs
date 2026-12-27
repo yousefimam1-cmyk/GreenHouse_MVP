@@ -329,7 +329,8 @@ public partial class OpenWorld
         foreach (var v in cells.Values)
         {
             var go = new GameObject("Roadside"); go.transform.SetParent(parent, false); go.transform.position = v.c;
-            v.m.Emit(go.transform, "Roadside", true); StaticBatchingUtility.Combine(go);
+            var cols = new List<WorldCollider>(); Vector3 at0 = v.c; WorldSolids.Fill(v.m, cols, q => TerrainY(q + at0), null, q => OnRoad(q + at0));
+            v.m.Emit(go.transform, "Roadside", true); StaticBatchingUtility.Combine(go); Colliders(go, cols);
             culled.Add((go, v.c, 750f));
         }
     }
@@ -364,9 +365,13 @@ public partial class OpenWorld
         var m = new WorldMesh(); var cols = new List<WorldCollider>();
         WorldPlaces.BuildSpot(m, cols, s.id, p => GroundY(go.transform.position + p) - go.transform.position.y);
         if (s.id == "najd_grandfather_palm" && MazraaModels.Has(WorldPlaces.OldPalm)) { var old = MazraaModels.Spawn(WorldPlaces.OldPalm, go.transform); if (old != null) old.transform.localScale *= 1.3f; }
+        WorldSolids.Fill(m, cols, p => TerrainY(go.transform.position + p) - go.transform.position.y, null, q => OnRoad(go.transform.position + q));
         m.Emit(go.transform, s.id, true); Colliders(go, cols);
         culled.Add((go, go.transform.position, view));
     }
+
+    /// <summary>On a carriageway (with the wheels' width): nothing solid may be added here.</summary>
+    private bool OnRoad(Vector3 p) { bool asphalt; float half; float d = Shape.RoadDistance(p, out asphalt, out half); return d < half - 0.2f; }
 
     /// <summary>The box colliders of a merged piece of the world (solid, ground raycasts ignore them).</summary>
     private static void Colliders(GameObject visual, List<WorldCollider> cols)

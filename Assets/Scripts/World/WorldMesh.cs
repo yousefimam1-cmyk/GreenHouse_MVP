@@ -15,6 +15,13 @@ public class WorldMesh
     private readonly Dictionary<Color, GroundEdge.Strip> edges = new Dictionary<Color, GroundEdge.Strip>();
     public GroundEdge.Strip Edge(Color c) { if (!edges.TryGetValue(c, out var s)) edges[c] = s = new GroundEdge.Strip(); return s; }
 
+    /// <summary>The solid shapes in this mesh (WorldSolids turns those at body height into colliders): foot, turn, half widths at foot and top, height.</summary>
+    public struct Shape { public Vector3 at; public Quaternion rot; public float x, z, X, Z, h; public Material m; }
+    public readonly List<Shape> Shapes = new List<Shape>();
+    /// <summary>While above zero nothing is noted: bushes, crops, crowns.</summary>
+    public int Soft;
+    public void Note(Vector3 at, Quaternion rot, float x, float z, float topX, float topZ, float h, Material m) { if (Soft <= 0) Shapes.Add(new Shape { at = at, rot = rot, x = x, z = z, X = topX, Z = topZ, h = h, m = m }); }
+
     public static Material Mat(Color c, float smooth = 0.12f) => Build.Mat(c, smooth);
 
     private Part P(Material m)
@@ -49,7 +56,8 @@ public class WorldMesh
             foreach (int i in kv.Value.t) p.t.Add(n + i);
         }
         foreach (var kv in o.edges) { var e = Edge(kv.Key); int n = e.v.Count; foreach (var v in kv.Value.v) e.v.Add(at + rot * v); e.uv.AddRange(kv.Value.uv); foreach (int i in kv.Value.t) e.t.Add(n + i); }
-        o.edges.Clear();
+        foreach (var q in o.Shapes) { var k = q; k.at = at + rot * q.at; k.rot = rot * q.rot; Shapes.Add(k); }
+        o.edges.Clear(); o.Shapes.Clear();
         Triangles += o.Triangles; o.parts.Clear(); o.Triangles = 0;
     }
 
@@ -69,7 +77,7 @@ public class WorldMesh
     public void Box(Vector3 basePos, Vector3 size, Quaternion rot, Material m)
     {
         var p = P(m);
-        float x = size.x * 0.5f, z = size.z * 0.5f, y = size.y;
+        float x = size.x * 0.5f, z = size.z * 0.5f, y = size.y; Note(basePos, rot, x, z, x, z, y, m);
         Vector3 p000 = C(basePos, rot, -x, 0, -z), p100 = C(basePos, rot, x, 0, -z), p010 = C(basePos, rot, -x, y, -z), p110 = C(basePos, rot, x, y, -z);
         Vector3 p001 = C(basePos, rot, -x, 0, z), p101 = C(basePos, rot, x, 0, z), p011 = C(basePos, rot, -x, y, z), p111 = C(basePos, rot, x, y, z);
         Quad(p, p000, p010, p110, p100);   // -z
@@ -96,7 +104,7 @@ public class WorldMesh
 
     public void Cylinder(Vector3 basePos, float r, float h, int n, Quaternion rot, Material mat, bool cap = true)
     {
-        var p = P(mat);
+        var p = P(mat); Note(basePos, rot, r * 0.92f, r * 0.92f, r * 0.92f, r * 0.92f, h, mat);
         for (int i = 0; i < n; i++)
         {
             float a0 = i * Mathf.PI * 2f / n, a1 = (i + 1) * Mathf.PI * 2f / n;
@@ -112,7 +120,7 @@ public class WorldMesh
 
     public void Cone(Vector3 basePos, float r, float h, int n, Material mat, float rTop = 0f)
     {
-        var p = P(mat);
+        var p = P(mat); Note(basePos, Quaternion.identity, r * 0.88f, r * 0.88f, rTop * 0.88f, rTop * 0.88f, h, mat);
         Vector3 top = basePos + Vector3.up * h;
         for (int i = 0; i < n; i++)
         {
@@ -133,7 +141,7 @@ public class WorldMesh
 
     public void Dome(Vector3 center, float r, Material mat, bool half = true)
     {
-        var p = P(mat);
+        var p = P(mat); Note(half ? center : center + Vector3.down * r * 0.75f, Quaternion.identity, r * (half ? 0.88f : 0.66f), r * (half ? 0.88f : 0.66f), r * (half ? 0.5f : 0.66f), r * (half ? 0.5f : 0.66f), r * (half ? 0.85f : 1.5f), mat);
         int rings = 4, segs = 10;
         float start = half ? 0f : -Mathf.PI * 0.5f;
         for (int i = 0; i < rings; i++)
@@ -246,7 +254,7 @@ public class WorldMesh
         }
         foreach (var kv in edges) { var r = kv.Value.Emit(parent, name + " edge", GroundEdge.Mat(kv.Key)); if (r != null) list.Add(r); }
         edges.Clear();
-        parts.Clear();
+        parts.Clear(); Shapes.Clear();
         return list;
     }
 
@@ -259,27 +267,28 @@ public class WorldMesh
         var leaf = new Color(0.27f + (float)rnd.NextDouble() * 0.06f, 0.42f, 0.16f);
         Cylinder(pos, 0.22f, h, 5, Quaternion.Euler(((float)rnd.NextDouble() - 0.5f) * 8f, 0f, 0f), trunk, false);
         Vector3 top = pos + Vector3.up * h;
-        int fronds = 7;
+        int fronds = 7; Soft++;
         float yaw0 = (float)rnd.NextDouble() * 360f;
         for (int i = 0; i < fronds; i++)
         {
             var fr = Quaternion.Euler(0f, yaw0 + i * 360f / fronds, 0f) * Quaternion.Euler(24f, 0f, 0f);
             Box(top + fr * new Vector3(0f, 0f, 1.5f), new Vector3(0.55f, 0.06f, 3.1f), fr, leaf);
         }
+        Soft--;
     }
 
     public void Acacia(Vector3 pos, System.Random rnd)
     {
         float h = 2.6f + (float)rnd.NextDouble() * 1.4f, r = 2.4f + (float)rnd.NextDouble() * 1.4f;
         Cylinder(pos, 0.16f, h, 5, Quaternion.identity, new Color(0.38f, 0.29f, 0.2f), false);
-        Cylinder(pos + Vector3.up * h, r, 0.7f, 7, Quaternion.identity, new Color(0.38f, 0.45f, 0.22f));
+        Soft++; Cylinder(pos + Vector3.up * h, r, 0.7f, 7, Quaternion.identity, new Color(0.38f, 0.45f, 0.22f)); Soft--;
     }
 
     public void Eucalyptus(Vector3 pos, System.Random rnd)
     {
         float h = 7f + (float)rnd.NextDouble() * 4f;
         Cylinder(pos, 0.2f, h * 0.55f, 5, Quaternion.identity, new Color(0.62f, 0.58f, 0.5f), false);
-        Cone(pos + Vector3.up * h * 0.35f, 1.9f, h * 0.75f, 6, new Color(0.3f, 0.42f, 0.28f), 0.6f);
+        Soft++; Cone(pos + Vector3.up * h * 0.35f, 1.9f, h * 0.75f, 6, new Color(0.3f, 0.42f, 0.28f), 0.6f); Soft--;
     }
 
     /// <summary>A round-crowned tree seen from afar (sidr, tamarisk, sycamore).</summary>
@@ -287,12 +296,12 @@ public class WorldMesh
     {
         float k = 0.85f + (float)rnd.NextDouble() * 0.35f;
         Cylinder(pos, 0.18f * k, h * 0.5f * k, 5, Quaternion.identity, new Color(0.38f, 0.3f, 0.22f), false);
-        Cone(pos + Vector3.up * h * 0.32f * k, r * 0.7f * k, h * 0.25f * k, 7, leaf, r * k);
-        Cone(pos + Vector3.up * h * 0.57f * k, r * k, h * 0.43f * k, 7, leaf * 1.08f, r * 0.35f * k);
+        Soft++; Cone(pos + Vector3.up * h * 0.32f * k, r * 0.7f * k, h * 0.25f * k, 7, leaf, r * k);
+        Cone(pos + Vector3.up * h * 0.57f * k, r * k, h * 0.43f * k, 7, leaf * 1.08f, r * 0.35f * k); Soft--;
     }
 
     public void Shrub(Vector3 pos, System.Random rnd, Color c)
     {
-        Cone(pos, 0.7f + (float)rnd.NextDouble() * 0.6f, 0.6f + (float)rnd.NextDouble() * 0.5f, 5, c, 0.3f);
+        Soft++; Cone(pos, 0.7f + (float)rnd.NextDouble() * 0.6f, 0.6f + (float)rnd.NextDouble() * 0.5f, 5, c, 0.3f); Soft--;
     }
 }

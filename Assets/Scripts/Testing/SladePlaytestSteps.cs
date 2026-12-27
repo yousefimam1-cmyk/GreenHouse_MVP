@@ -59,7 +59,14 @@ public partial class SladePlaytest
             case "tour": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return TourAll(); break;
             case "tour_delta": Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm("nile_delta", false); yield return Step("first_day_card", 120f, CardBody()); yield return TourAll(); break;
             case "delta_views": Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm("nile_delta", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("delta_views", 900f, DeltaViewsBody()); break;   // the barrage from the water, fields from the air, wheat in the low sun
+            case "ride_play": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("ride_play", 6000f, RidePlayBody()); yield return Step("ride_lost", 300f, RideLostBody()); yield return SaveLoad(); yield return Step("ride_loaded", 300f, RideLoadedBody()); break;
+            case "unstuck": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("unstuck", 2400f, UnstuckBody()); yield return Step("trees", 2400f, TreeBody(false)); break;
+            case "trees_delta": Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm("nile_delta", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("trees", 2400f, TreeBody(true)); break;
             case "riding": case "riding_clips": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step(s, 6000f, RidingBody(s == "riding_clips")); break;
+            case "talk": case "talk_delta": if (s == "talk_delta") Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm(s == "talk" ? "najd" : "nile_delta", false); yield return Step("first_day_card", 120f, CardBody()); yield return Talk(s == "talk_delta"); break;   // people and small meetings (SladePlaytestTalk.cs)
+            case "homes": case "homes_delta": if (s == "homes_delta") Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm(s == "homes" ? "najd" : "nile_delta", false); yield return Step("first_day_card", 120f, CardBody()); yield return Homes(s == "homes_delta"); break;   // a family in every house (SladePlaytestHomes.cs)
+            case "solid_dump": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("solid_dump", 900f, SolidDumpBody()); break;
+            case "solid": case "solid_delta": if (s == "solid_delta") Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm(s == "solid" ? "najd" : "nile_delta", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("solid", 3600f, SolidBody()); yield return Step("solid_push", 2400f, SolidPushBody()); yield return Step("solid_reach", 2000f, SolidReachBody()); break;
             case "animals": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("animals", 1500f, AnimalsBody(false)); break;
             case "animals_delta": Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm("nile_delta", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("animals_delta", 1500f, AnimalsBody(true)); break;
             case "sponsors": case "sponsors_delta": if (s == "sponsors_delta") Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm(s == "sponsors" ? "najd" : "nile_delta", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("sponsor_places", 1500f, SponsorBody()); break;
@@ -72,6 +79,8 @@ public partial class SladePlaytest
             case "craft": yield return ToMainMenu(false); yield return NewFarm("najd", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("gather_and_craft", 1200f, CraftBody()); break;
             case "trailer_najd_a": case "trailer_najd_b": case "trailer_najd_c": case "trailer_najd_d": case "trailer_najd_e": case "trailer_delta_a": case "trailer_delta_b": case "trailer_najd_f": case "trailer_najd_g": case "trailer_najd_h": case "trailer_najd_i": case "trailer_najd_j": case "trailer_delta_d": case "trailer_delta_e": case "trailer_delta_f": case "trailer_delta_c": yield return TrailerBody(s); break;   // planned camera moves for the trailer
             case "film_ride": case "film_dunes": case "film_soil": case "film_harvest": case "film_harvest2": case "film_farm": case "film_storm": case "film_najd": case "film_delta": case "film_delta2": case "film_ui": yield return FilmBody(s); break;   // trailer 2 (SladePlaytestFilm.cs)
+            case "water": case "water_delta": case "signs": case "signs_delta": Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm(s.EndsWith("_delta") ? "nile_delta" : "najd", false); yield return Step("first_day_card", 120f, CardBody());
+                if (s.StartsWith("water")) yield return Step("greenhouse_water", 2400f, WaterBody(s.EndsWith("_delta"))); else yield return Step("signs", 2400f, SignsBody()); break;
             case "press_najd": case "press_delta": yield return PressBody(s == "press_delta"); break;   // release pictures and things to look at (SladePlaytestPress.cs)
             case "coop_host": case "coop_guest": yield return Coop(s.Substring(5)); break;   // started in pairs by Tests/playtest/coop.sh
             default: if (s.StartsWith("shot_")) { yield return FilmBody(s); break; } AddIssue("rig", "unknown scenario " + s); break;
@@ -410,7 +419,7 @@ public partial class SladePlaytest
         yield return Use(Nearest<ControllStation>(Body.position), "control station", "station_before");
         Need(UiOpen, "the station panel did not open");
         yield return Real(0.5f); yield return Shot("station_panel");
-        for (int i = 0; i < 6; i++) yield return Tap(Key.Enter, 0.2f);   // each press tunes a module and moves to the next one
+        yield return TuneRows();   // each press tunes a module and moves to the next one
         yield return Shot("station_tuned"); yield return CloseAll();
         Expect(FirstDayGuide.Instance == null || FirstDayGuide.Instance.IsDone(FirstDayGuide.StepId.Tune), "the tune line of the card is not ticked");
     }
@@ -589,7 +598,7 @@ public partial class SladePlaytest
         Pace(0.05f, 15);
         if (t.ActiveImplement != kind)
         {
-            if (t.ActiveImplement != Implement.None) { yield return Press(Key.Q); yield return Game(0.5f); Expect(t.ActiveImplement == Implement.None, "Q does not detach the " + t.ActiveImplement); }
+            if (t.ActiveImplement != Implement.None) { Hold(Key.Space, true); yield return Until(() => Mathf.Abs(t.Speed) < 0.2f, 6f, "standing still", false); Hold(Key.Space, false); yield return Frames(3); yield return Press(Key.Q); yield return Game(0.5f); Expect(t.ActiveImplement == Implement.None, "Q does not detach the " + t.ActiveImplement); }
             Need(!ImplementYard.IsSold(kind), kind + " is not owned");
             t.Attach(kind); Note("robot help: " + kind + " attached without reversing up to it"); yield return Game(0.5f);
         }

@@ -428,13 +428,19 @@ public class Buildings : MonoBehaviour
             go.transform.SetParent(transform, false);
             go.transform.position = kv.Value + (mine ? new Vector3(0f, 0f, -c.radius + 1f) : Vector3.zero);
             go.transform.position = new Vector3(go.transform.position.x, GroundSnap.GroundY(go.transform.position), go.transform.position.z);
+            if (OpenWorld.Instance != null && OpenWorld.Instance.Shape != null)
+            {   // the board looks to the nearest road
+                float best = float.MaxValue, yaw = 0f; Vector3 c0 = go.transform.position;
+                for (int k = 0; k < 16; k++) { Vector3 q = c0 + Quaternion.Euler(0f, k * 22.5f, 0f) * Vector3.forward * 12f; float dist = OpenWorld.Instance.Shape.RoadDistance(q, out _, out _); if (dist < best) { best = dist; yaw = k * 22.5f; } }
+                go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            }
             var m = new PartMesh();
             m.Rod(BMat.PalmTrunk, new Vector3(0, -0.4f, 0), new Vector3(0, 2.3f, 0), 0.08f, 8);
             m.Bevel(BMat.WoodDark, new Vector3(0, 1.25f, 0.1f), new Vector3(1.3f, 0.62f, 0.05f), 0.015f);
             m.Quad(mine ? BMat.Leaf : BMat.ClothRed, new Vector3(0, 2.28f, 0), new Vector3(0.7f, 2.12f, 0.03f), new Vector3(0.7f, 1.98f, 0.03f), new Vector3(0, 1.9f, 0), Vector3.forward);
             m.Quad(mine ? BMat.Leaf : BMat.ClothRed, new Vector3(0, 2.28f, -0.01f), new Vector3(0.7f, 2.12f, 0.02f), new Vector3(0.7f, 1.98f, 0.02f), new Vector3(0, 1.9f, -0.01f), Vector3.back);
             BuildView.Object3D(m, go.transform, "Sign");
-            CozyFx.DataLabel(go.transform, new Vector3(0f, 2.75f, 0f), () => Loc.Pick(c.nameEn, c.nameAr), 2.4f, new Color(1f, 0.92f, 0.75f));
+            SignBoard.Paint(go.transform, new Vector3(0f, 1.56f, 0.1f), Quaternion.Euler(0f, 180f, 0f), 1.3f, 0.62f, 0.05f, () => Loc.Display(Loc.Pick(c.nameEn, c.nameAr)), null, new Color(1f, 0.92f, 0.75f), false);
             MinimapIcon.Add(go, MinimapIconKind.Custom, mine ? new Color(0.35f, 0.85f, 0.35f) : new Color(0.85f, 0.6f, 0.25f), "C", 14f);
             if (!mine)
                 CozyFx.MakeInteractable(go, new Vector3(0f, 1.2f, 0f), new Vector3(1.4f, 2.4f, 0.5f), () => Loc.Display(Loc.Raw("[E] Claim this camp") + ": " + c.price.ToString("N0") + " " + Loc.Raw("SAR")), () => { string why = BuildNet.Do("camp", id); if (why != null) BuildText.Say(Loc.Raw(why)); });

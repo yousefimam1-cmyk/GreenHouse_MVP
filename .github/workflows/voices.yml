@@ -5,7 +5,7 @@ name: Voices
 on:
   workflow_dispatch:
   push:
-    branches: ['feat/voices']
+    branches: ['feat/voices', 'fix/talk4']
     paths: ['Tools/voice/REQUEST']
 permissions: { contents: read }
 concurrency: { group: 'voices-${{ github.ref }}', cancel-in-progress: true }
@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs: { matrix: '${{ steps.m.outputs.matrix }}', bake: '${{ steps.m.outputs.bake }}' }
     steps:
-      - &checkout { uses: actions/checkout@v4, with: { sparse-checkout: Tools/voice, sparse-checkout-cone-mode: false } }
+      - &checkout { uses: actions/checkout@v4, with: { sparse-checkout: "Tools/voice\nAssets/Resources/Voices", sparse-checkout-cone-mode: false } }
       - id: m
         run: |
           python3 - <<'P' >> "$GITHUB_OUTPUT"
@@ -27,7 +27,7 @@ jobs:
   speak:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 125
     strategy: { fail-fast: false, matrix: '${{ fromJSON(needs.plan.outputs.matrix) }}' }
     steps:
       - *checkout
@@ -36,7 +36,7 @@ jobs:
         run: pip install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q voxcpm==2.0.3 torchcodec==0.7.0
       - if: startsWith(matrix.engine, 'namaa')
         run: pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q chatterbox-tts==0.1.7 'setuptools<81'
-      - run: cd Tools/voice && python bake.py ${{ needs.plan.outputs.bake }} && timeout 50m python gen.py ${{ matrix.engine }} ${{ matrix.jobs }}.json out/${{ matrix.engine }} --refs refs --shard ${{ matrix.shard }}
+      - run: cd Tools/voice && python bake.py ${{ needs.plan.outputs.bake }} && timeout 110m python gen.py ${{ matrix.engine }} ${{ matrix.jobs }}.json out/${{ matrix.engine }} --refs refs --shard ${{ matrix.shard }}
       - { if: always(), uses: actions/upload-artifact@v4, with: { name: 'wav-${{ matrix.engine }}-${{ matrix.jobs }}-${{ matrix.n }}', path: Tools/voice/out } }
   score:
     needs: [plan, speak]

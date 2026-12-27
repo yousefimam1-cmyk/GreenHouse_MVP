@@ -76,6 +76,8 @@ static class UxTests
         gh.ResetModules(true);
         ui.ShowControlStationUI(gh);
         FakeEngine.Run(0.4f);
+        T.Check("Station: water comes first, Enter opens its own page", GreenhousePanel.Modules[ui.Station.List.Selected] == ModuleType.Irrigation && WaterOpens(ui), ui.Station.List.Selected + "");
+        gh.OptimizeModule(ModuleType.Irrigation, false); ui.ShowControlStationUI(gh); FakeEngine.Run(0.4f);
         int before = GreenhousePanel.Modules.Count(m => gh.IsModuleOptimized(m));
         T.Check("Station: opens on a module that needs tuning, the HUD steps aside", ui.Station.IsOpen && !gh.IsModuleOptimized(GreenhousePanel.Modules[ui.Station.List.Selected]) && !hud.ClockPanel.gameObject.activeSelf);
         var enter = UnityEngine.InputSystem.Keyboard.current.enterKey;
@@ -88,6 +90,12 @@ static class UxTests
         FakeEngine.Run(0.4f);
         T.Check("Station: closed, the HUD is back", !ui.Station.IsOpen && !ui.IsUIOpened && hud.ClockPanel.gameObject.activeSelf);
         foreach (var m in GreenhousePanel.Modules) gh.OptimizeModule(m, false);
+    }
+
+    static bool WaterOpens(UIManager ui)
+    {
+        var enter = UnityEngine.InputSystem.Keyboard.current.enterKey; enter.wasPressedThisFrame = true; FakeEngine.Tick(0.02f); enter.wasPressedThisFrame = false; FakeEngine.Tick(0.02f);
+        bool ok = ui.WaterPage != null && ui.WaterPage.IsOpen && !ui.Station.IsOpen && ui.IsUIOpened; ui.HideWaterUI(); return ok && !ui.IsUIOpened;
     }
 
     public static void Run()

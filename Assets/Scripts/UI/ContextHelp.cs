@@ -130,12 +130,12 @@ public static class ContextHelp
 
     /// <summary>
     /// The one short prompt for the vehicle you are in, or null: engine off, repair at the workshop, an implement in reach.
-    /// On foot the prompt is the interactable under the crosshair (InteractionController.CurrentPrompt).
+    /// On foot the prompt is the interactable under the crosshair (InteractionController.CurrentPrompt); without one: getting off, or the tree you look at.
     /// </summary>
     public static string Prompt()
     {
         var v = Vehicle.Current;
-        if (v == null) return null;
+        if (v == null) return AnimalRide.Prompt ?? TreeNames.Line;
         if (!v.Drive.EngineOn) return G("[F] Start engine");
         if (v.AtWorkshop && v.NeedsRepair) return G("[R] Repair");
         if (v.Trailer == null && v.CanTow && UnityEngine.Mathf.Abs(v.Speed) < 1.5f && VehicleTrailer.Nearest(v.TowPoint, Vehicle.HitchRange) != null) return G("[B] Hitch trailer");
