@@ -1,61 +1,61 @@
-# Graph Report - mz-menus  (2026-12-25)
+# Graph Report - mz-fin5  (2026-12-27)
 
 ## Corpus Check
-- 832 files · ~1,313,877 words
+- 890 files · ~1,462,811 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 5611 file(s) not represented in the graph (top: .meta 3936, .fbx 487, .prefab 342)
-- WARNING: 5611 of 7983 files seen (70%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- Unclassified: 6231 file(s) not represented in the graph (top: .meta 4564, .fbx 518, .prefab 333)
+- WARNING: 6231 of 9287 files seen (67%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 17105 nodes · 63522 edges · 462 communities (370 shown, 92 thin omitted)
-- Extraction: 83% EXTRACTED · 17% INFERRED · 0% AMBIGUOUS · INFERRED: 10657 edges (avg confidence: 0.85)
+- 18416 nodes · 67396 edges · 447 communities (368 shown, 79 thin omitted)
+- Extraction: 85% EXTRACTED · 15% INFERRED · 0% AMBIGUOUS · INFERRED: 10290 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `2c4f06b9`
+- Built from commit: `2e6764e8`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- Vector3
+- Vector3.Vector3
 - T.Check
 - GameObject
-- Loc.Display
-- List
-- Loc.Raw
+- SaveData.GetInt
+- GameMenu
+- Friendship
 - MarketManager
-- Actor
+- PersonBody
 - Color
-- Mathf.RoundToInt
+- Loc.Raw
 - UnityEngine
 - FarmField
-- Transform
+- Mathf.Max
 - GameObject.SetActive
 - OpenWorld
 - os
 - FarmInfoScreen
-- UxTests.Run
-- FarmFields
-- Func
+- ArabicShaper
+- Transform
+- EventDirector
 - people/build.py
-- VehicleVisuals
+- Build.Mat
 - IrrigationSystem
 - Tractor
 - vkit.py
-- Vector2
-- LookTests.Run
-- ParityTests.Run
-- Mathf.Max
+- Minimap
+- FarmFieldRenderer
+- ShopUI
+- TouchTests.Gestures
 - numpy
 - system
-- VillageCalendar
+- LandParcel
 - make_ui_kit.py
 - Material
-- WorldClock
-- FarmAnimal
+- Debug.LogWarning
+- AnimalRide
 - FakeUnity.cs
 - anim.py
-- UxTests.SceneChecks
+- EconomyManager
 - HerdManager
 - PartMesh
 - MultiplayerManager
@@ -64,9 +64,9 @@
 - FakePkg.cs
 - Action
 - FarmSite
-- NetcodeBackend
+- 1.2 Folders and responsibilities
 - species.py
-- math
+- pil
 - Quaternion.Euler
 - INetSection
 - SladePlaytest
@@ -75,95 +75,97 @@
 - Key
 - box
 - HerdSim
-- NetProtocol.Make
-- FieldJobs
+- MpTests.MultiplayerTests
+- Tractor
 - Texture2D
 - GameHUD
 - FishingManager
-- Mathf.Lerp
+- GameAction
 - mzlib.py
 - Appearance
 - Drivetrain
-- NpcBump
+- Actor
 - WorldTown
 - Ctx
 - BuildSite
 - Loc.Pick
 - system_text
-- Vector4
+- GroundLook
 - FieldDriver
-- Resources.Load
+- Mathf.RoundToInt
 - RuntimeInitializeOnLoadMethod
-- PlantingPlanner
+- WorldClock
 - BuildMode
 - MonoBehaviour
-- Transform.TransformPoint
+- FxSource
 - UtilityGrid
-- LookMat
-- GameSettings
+- Mathf.Lerp
+- GameSettings.GetI
 - TouchCore
 - build_crops.py
-- PageTables
+- BankManager
+- SladePlaytest.Game
 - MobileLook
-- Mathf.FloorToInt
-- WorldMesh.Box
+- WorldPlaces.Paint
+- FarmFields
+- Material
 - UIVirtualTouchZone
-- InputAction
+- LookMat
 - MultiplayerPanel
-- FarmFieldObject
+- FieldRidges
 - TrafficSim
-- Object
-- FarmFieldRenderer
+- TickScheduler
+- WorkerManager
 - UnityEngine.InputSystem
 - AnimalPoser
-- AudioSource
-- MpTests.MultiplayerTests
-- WorldLayout
+- VoiceLines
+- ShopCatalog.Register
+- HomeMissions
 - HdrpShim.cs
 - FarmProjects
 - Buildings
-- CropCareManager
+- TreeSlot
 - MainMenuScene
-- FirstDayGuide
+- UxTests.Run
 - with
 - GatherNodes
 - MultiplayerManager.ClientReceive
 - Dictionary
-- EventDirector
+- FinanceLedger
 - GraphicsEnhancer
 - CoopTests.Host
-- UIManager
-- UiKit
+- sstep
+- Color
 - with
-- GreenhouseManager
+- GreenhouseWater
 - HdrpLook
 - TreeType
 - TouchButton
-- carsb_out.py
-- FakeLook.cs
+- GameSettings.GetB
+- WorldMesh.Box
 - AtmosphereLook
 - WorldPlaces
 - NpcSim
 - animals/bake.py
-- PerfTests.Run
+- FarmLifeScreen
 - TouchLayout
 - with
-- Interactable.Interact
+- GreenhouseManager
 - PlayBot.Follow
-- TouchTests
-- TreeSlot
+- TouchPrompt
+- make_logo_v2.py
 - CutsceneDirector
-- RealismTests.Run
+- sculpt.py
 - ControlsTutorial
 - steps
 - gpu_type_layer.c
-- WeatherTests.Logic
-- Camera
-- carsb_parts.py
+- bird
+- MeshRenderer
+- carsb_out.py
 - Tween
 - SaveMigrations
-- TMP_Text
-- SladePlaytest.Shot
+- Loc.ApplyFont
+- SladePlaytest.Flat
 - PerfOverlay
 - PoiKind
 - AchievementManager
@@ -174,87 +176,89 @@
 - Crafting
 - SladePlaytest.ProbeBody
 - MissionManager
-- playtest.yml
+- IEnumerator
+- play.sh
 - com.unity.modules.jsonserialize@1.0.0
-- Signal
+- UtilityYard.Rebuild
 - CraftStore
-- GameAction
+- GameInput
+- IEnumerator
 - PageId
 - VehicleGarage
 - FrameSettingsField
-- WellController
+- WaterSim
 - Resources
 - ChatSafety
 - VehicleAtlas
-- Interactable
-- Attribute
+- TestBackend
+- CustomPassInjectionPoint
 - CropVisuals
 - CoopGoals
 - with
 - with
-- build_item_pictures.py
+- DailyGift
 - dependencies
 - com.unity.modules.audio
-- BuildView
-- GameInput
-- plantlib.py
+- MaxLook
+- Program.Main
+- edit.py
 - steps
 - PlayerPrefs.SetInt
-- SettingsApplier
-- FakeTouch.cs
-- pil
+- UIManager.ShowAlertMessage
+- FarmTruck
 - with
-- Car
-- Mathf.Exp
+- playtest.yml
+- BuildNet
 - Cropbed
-- InteractionController
+- PlantingPlanner.cs
 - PartClass
 - BuildingTests
-- TownCar
-- AnimalPen
+- PerfTests.Run
+- GameObject.GetComponent
 - FarmLevel
-- GameSettings.GetI
+- PlayerLife
 - TouchUi
 - FrameSettingsField
-- body
-- FenceLayoutEditor.CreateFences
+- Habitat
+- FakeLook.cs
+- RandomMeets
 - DaySummary
-- CombineVehicle
+- GameModeDirector
 - CraftPage
 - ContentPacks
 - CraftData
-- WeatherFX
+- FarmYard
 - Wall
-- SladePlaytest.LoadSaveBody
-- carsb_kit.py
-- Band
+- ImplementModel
+- HandTool
+- WaterPart
 - DG.Tweening
 - PlayerNeeds
-- 1.2 Folders and responsibilities
+- ScenarioManager
 - TouchControls.OnButton
-- NetPermission
+- MultiplayerManager
 - MazraaMobileSetup.Ensure
 - TutorialOverlay
 - ParticleSystem
 - mats
-- MazraaRelease
-- MusicDirector
+- Debug.Log
+- LifeHud
 - CraftTests.Loop
-- Mazraa vs Farming Simulator 25 - parity audit
-- SponsorManager
+- FieldSummary
+- HudLines.Now
 - com.unity.modules.uielements@1.0.0
 - MusicBrain
-- CraftTests.Land
-- ScenarioManager
-- GpsRoute
-- VehicleCamera
-- sedanclassic.py
+- WaterNews
+- Object.FindObjectsByType
+- Vector3
+- ArabicVisualWrap
+- EventDirector.IsClosed
 - inputs
-- MenuItem
-- TickScheduler.Invoke
+- GameSettings
+- RegionContent
 - SeasonalEvents
 - FakePerf.cs
-- TouchInput
+- MobileLifecycle
 - TouchTyping
 - ContextHelp
 - DriveAssist
@@ -262,21 +266,21 @@
 - com.unity.modules.imgui@1.0.0
 - com.unity.editorcoroutines
 - com.unity.test-framework@1.4.6
-- CraftNet.Handle
+- WeatherFX
 - DesertWeatherFX
 - Do
 - com.unity.modules.ui
-- MobileLifecycle
+- Phase
 - MazraaShaderStripper
 - MsixPacker
-- MazraaAudio
+- Festivals
 - BuildCodec.Encode
-- GrainFlow
+- GuestLoad
 - MinimapIcon
 - BedLoad
-- CropsData
-- DailyGift
-- FarmBeauty
+- build_greenhouse.py
+- SaveData.SetInt
+- GreenhouseWater.Do
 - PerfReport
 - CoopRole
 - SponsorSlots
@@ -284,109 +288,97 @@
 - patterns.py
 - Debug.LogWarning
 - DOTweenModuleAudio
-- 2. Problems (ranked by cost)
-- StartPlots
-- TouchControls.Relayout
-- FarmTruck
-- StuckRescue
-- SceneAnnotation
+- Act
+- 10. Cutscenes
+- Phase
+- List
+- ReadmeEditor
 - Mazraa (المزرعة) — Game Design Document
 - manifest.json
 - dependencies
-- body
-- BuildComfort
-- BuildNet
-- FieldBales
+- GearboxMode
+- Decorations
+- WaterPanel
+- DepthTests.World
 - Tool
-- IEnumerable
+- Carriable
 - Pad
 - CozyAnalytics
 - AnimalDoing
 - CoopPing
-- PeopleData
-- InputSystem
+- TonemappingMode
+- OnlineStep
 - TyreMarks
 - Wave 3 (after wave 2 lands)
 - com.unity.ext.nunit
 - com.unity.settings-manager
 - Application
 - MainModule
-- MissionDef
+- NetcodeBackend
 - WorldTrain
 - Third-party assets
-- on
-- SingleInstance
+- build_bedcrops.py
+- AudioTests.Machines
 - Joint
 - FieldLayer
-- ParkedImplement
-- VehicleWear
+- RoadsideStand
+- VehicleConfig
 - Design: PlantingPlanner (Assets/Scripts/FarmCore/PlantingPlanner.cs, data planting.json)
 - com.unity.modules.ai@1.0.0
 - com.unity.ugui@2.0.0
-- TextAlignmentOptions
+- MenuFrame
 - BlendMode
-- body
-- HandAction
-- SunDisc.Set
-- AnimationClip
-- Debug.Log
-- WorldPlan
-- ReloadTests
-- tests.yml
+- TownLife
+- UiText.Raw
+- PumpPower
+- CropMastery
+- MazraaFx
+- WaterKit
+- WaterMode
+- MoveRules
 - com.unity.modules.subsystems@1.0.0
 - com.unity.modules.physics2d
 - com.unity.modules.terrain
-- NoiseModule
+- UgsOnlineServices
 - CellFlags
 - FxHit
-- Glyphs
+- CollectionBook
 - Test in Unity: branch `feat/ux-audit-2026-12`
 - unused_assets.py
-- GrainSilo
+- Visual + smoothness pass (Dec 2026, board cards 45-50)
 - PlayerSpot
-- UtilityPartKind
+- FilterMode
 - test.js
-- MazraaFx.Make
+- Color
 - ArabicCount
 - Loc.cs
 - FrontScreen
 - 6. Farming systems
 - 9. Animals, chains, workers, land, inventory
 - MobileTier
-- MinMaxGradient
-- MusicCue
-- BuildMaterials
+- TextureWrapMode
+- FitMode
 - AutoQuality
-- FxSourceKind
-- AudioManager
 - Lamp
-- Mazraa art direction
-- 10. Cutscenes
-- ShapeModule
+- Loc.Pick
+- BoxCollider
+- LoadingOverlay
 - GreenHouse_MVP.slnx
-- DayPhase
-- CozyKeys
-- Act
-- UnityEngine.EventSystems
-- LightMode
-- Ctx
-- LineKind
+- DailyQuests
+- BumpReaction
+- FarmLifeData.cs
+- WorldPoi
 - 11. Progression
 - 12. Fun with friends (pillar 3)
 - 14. UX
 - 16. Art direction
-- ExposureMode
-- TonemappingMode
+- PhotoMode
 - CloudPresets
 - com.unity.collab-proxy
-- CloudPresets
 - FillMethod
-- UiSounds
-- FishingManager.cs
+- StarterAssetsInputs
 - GameSettings.CycleResolution
 - AnimalKind
-- OnlineStep
-- PlayerNames
 - Mazraa: crop data sources and scale factors
 - 10. Town, NPCs and life
 - 13. AI: workers, traffic, pedestrians, animals
@@ -396,32 +388,20 @@
 - Mazraa: "GTA feel in a farming sim" plan
 - Releasing Mazraa on Windows stores
 - SkyType
-- SkyType
-- CameraClearFlags
+- FazaManager
 - Origin360
 - Type
-- ShadowCastingMode
+- Mathf.FloorToInt
 - Unused asset candidates
-- State
-- FazaManager.cs
-- StoryManager.cs
-- WildFinds.cs
-- Font
+- EngineMix.Step
+- WildFinds
 - 1. Vision and pillars
-- HDRenderPipeline
-- CloudControl
-- FilterMode
-- RuntimeInitializeLoadType
-- WrapMode
+- RigidbodyConstraints
 - Vegetation.cs
 - Arabic dialect: Slade's choice
 - OriginHorizontal
-- FindObjectsInactive
-- TextureWrapMode
 - ell
 - Voices: what may be used in a sold game
-- FinSigns.cs
-- UtilityHooks.cs
 - SLADE_REVIEW_visual-pass.md
 - store_art/README.md
 - com.unity.cinemachine@3.1.6
@@ -472,582 +452,595 @@
 - people/fetch.sh
 - people/README.md
 - WebPreview/README.md
+- TreeNames
+- TrafficVehicle
+- Mazraa brand (مزرعة)
+- Tool
+- PeopleTests.Run
+- CameraHandover
+- DesertDressing.CollectKeepOuts
+- DataPacks.cs
+- grow.sh
 
 ## God Nodes (most connected - your core abstractions)
-1. `Vector3` - 1579 edges
-2. `UnityEngine` - 525 edges
-3. `GameObject` - 493 edges
-4. `Transform` - 410 edges
-5. `Vector2` - 385 edges
-6. `Material` - 315 edges
-7. `SladePlaytest` - 313 edges
-8. `Vehicle` - 290 edges
-9. `FarmField` - 253 edges
-10. `MonoBehaviour` - 229 edges
+1. `Vector3` - 1726 edges
+2. `UnityEngine` - 550 edges
+3. `GameObject` - 531 edges
+4. `Transform` - 454 edges
+5. `SladePlaytest` - 454 edges
+6. `Vector2` - 404 edges
+7. `Vehicle` - 305 edges
+8. `MonoBehaviour` - 233 edges
+9. `OpenWorld` - 218 edges
+10. `GameMenu` - 188 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `D. What to do, in order` --references--> `FenceLayout`  [INFERRED]
-  docs/ux/LICENCES.md → Assets/FenceLayout/FenceLayout.cs
+- `UI art kit (`Assets/Resources/UI`, `UiKit` in code)` --references--> `UiKit`  [INFERRED]
+  Branding/BRAND.md → Assets/Scripts/UI/UiKit.cs
 - `10.5 Sandstorm (`sandstorm`, when a haboob event starts, 2 shots, ~9 s)` --references--> `EventDirector`  [INFERRED]
   docs/ux/DESIGN.md → Assets/Scripts/Events/EventDirector.cs
-- `20. Localisation` --references--> `Loc`  [INFERRED]
-  docs/GDD.md → Assets/Scripts/Localization/Loc.cs
 - `9. Day-end summary (shot `s6.png`)` --references--> `DaySummary`  [INFERRED]
   docs/ux/DESIGN.md → Assets/Scripts/UI/DaySummary.cs
-- `B. Unity's own packages (allowed in a Unity project, keep the licence text)` --references--> `UiTween`  [INFERRED]
-  docs/ux/LICENCES.md → Assets/Scripts/UI/UiTween.cs
+- `20. Localisation` --references--> `Loc`  [INFERRED]
+  docs/GDD.md → Assets/Scripts/Localization/Loc.cs
+- `1.5 Events` --references--> `GameEvents`  [INFERRED]
+  docs/ARCHITECTURE.md → Assets/Scripts/Base/GameEvents.cs
 
 ## Import Cycles
 - None detected.
 
-## Communities (462 total, 92 thin omitted)
+## Communities (447 total, 79 thin omitted)
 
-### Community 0 - "Vector3"
-Cohesion: 0.02
-Nodes (53): FirstPersonController, StationLooks, Patch, FoliageMeshes, MeshKit, Triangles, Strip, NpcWardrobe (+45 more)
+### Community 0 - "Vector3.Vector3"
+Cohesion: 0.03
+Nodes (31): FirstPersonController, ProceduralAudio, Mouth, FoliageMeshes, MeshKit, Triangles, GroundEdge, Strip (+23 more)
 
 ### Community 1 - "T.Check"
-Cohesion: 0.02
-Nodes (60): Player, CozyProp, CanInteract, InteractionPrompt, Body, StoryIntro, ArabicTests, AudioTests (+52 more)
+Cohesion: 0.03
+Nodes (34): GreenhouseSection, Every, Id, StoryIntro, ArabicTests, BumpTests, CoopTests, DriveTests (+26 more)
 
 ### Community 2 - "GameObject"
 Cohesion: 0.03
-Nodes (30): CozyFx, FarmStart, Today, FarmDecor, Build, GroundMask, MazraaModels, ControlStationUI (+22 more)
+Nodes (20): DesertProps, TubeMesh, ControlStationUI, Marker, Billboard, Runner, SignBoard, FirstKey (+12 more)
 
-### Community 3 - "Loc.Display"
-Cohesion: 0.02
-Nodes (81): CollectionBook, FishCaught, Panel, Seed, FazaManager, Ate, Clock, Cups (+73 more)
+### Community 3 - "SaveData.GetInt"
+Cohesion: 0.05
+Nodes (31): StoryChapter, StoryFile, StoryManager, AllDone, AnimalFollows, Commission, Current, Dark (+23 more)
 
-### Community 4 - "List"
-Cohesion: 0.02
-Nodes (73): ArabicVisualWrap, Career, CurrentEconomy, CurrentStart, Economy, Easy, Hard, Normal (+65 more)
-
-### Community 5 - "Loc.Raw"
+### Community 4 - "GameMenu"
 Cohesion: 0.03
-Nodes (66): BuildText, Villagers, CropMastery, Instance, TotalStars, MasteryEntry, MasterySave, FarmLife (+58 more)
+Nodes (37): GameMenu, CanDelete, CardPage, CurrentMode, HasStoryPage, Instance, IsOpen, List (+29 more)
+
+### Community 5 - "Friendship"
+Cohesion: 0.11
+Nodes (13): FriendEntry, FriendSave, Friendship, Instance, List, PanelId, PanelOpen, PerHeart (+5 more)
 
 ### Community 6 - "MarketManager"
-Cohesion: 0.03
-Nodes (33): InteractionPrompt, FinanceLedger, DayBook, Line, Season, SeasonExpenseTotal, SeasonIncomeTotal, SeasonNo (+25 more)
+Cohesion: 0.05
+Nodes (28): FarmModifiers, AiSupplyCfg, ClientDef, Contract, ContractCfg, DemandEventCfg, GoodMul, MarketEvent (+20 more)
 
-### Community 7 - "Actor"
-Cohesion: 0.02
-Nodes (84): FarTick, Actor, Body, HeelSide, Model, Person, ActorMode, Driver (+76 more)
+### Community 7 - "PersonBody"
+Cohesion: 0.06
+Nodes (19): Vegetation, Current, Mix, TreesPlaced, PersonBody, Bones, BuiltVertices, Current (+11 more)
 
 ### Community 8 - "Color"
-Cohesion: 0.03
-Nodes (34): DOTweenModuleEPOOutline, DOTweenModulePhysics2D, DOTweenModulePhysics, DOTweenModuleSprite, DOTweenModuleUI, Utils, DOTweenModuleUIToolkit, DOTweenModuleUtils (+26 more)
-
-### Community 9 - "Mathf.RoundToInt"
 Cohesion: 0.02
-Nodes (36): InteractionPrompt, PlayerLife, BaleCount, CanWater, Carried, CarryKg, Front, Hud (+28 more)
+Nodes (37): DOTweenModuleEPOOutline, DOTweenModulePhysics2D, DOTweenModulePhysics, DOTweenModuleSprite, DOTweenModuleUI, Utils, DOTweenModuleUIToolkit, DOTweenModuleUtils (+29 more)
+
+### Community 9 - "Loc.Raw"
+Cohesion: 0.03
+Nodes (18): InteractionPrompt, InteractionPrompt, InteractionPrompt, Find, InteractionPrompt, ChoiceName, GoodDef, EconomyPages (+10 more)
+
+### Community 10 - "UnityEngine"
+Cohesion: 0.02
+Nodes (3): VehicleChangedSignal, FinSigns, UnityEngine
 
 ### Community 11 - "FarmField"
-Cohesion: 0.03
-Nodes (38): EventFields, Fields, FarmAgronomy, FarmCoreFile, FcAmendDef, FcCropDef, FcData, CurrentRegion (+30 more)
+Cohesion: 0.04
+Nodes (28): EventFields, Fields, CellFactors, Limiting, Product, FarmAgronomy, FcCropDef, FarmField (+20 more)
 
-### Community 12 - "Transform"
+### Community 12 - "Mathf.Max"
 Cohesion: 0.02
-Nodes (56): FieldGate, FarmProps, Delta, Glow, Paint, Trim, Wall, White (+48 more)
+Nodes (50): MenuMusic, Beat, Length, StormProgress, WaterWorld, MoveFeel, BobEnabled, TouchSteer (+42 more)
 
 ### Community 13 - "GameObject.SetActive"
-Cohesion: 0.05
-Nodes (37): DetailCard, PhotoRect, ItemCard, MenuFrame, Height, Width, MenuKit, MenuTable (+29 more)
+Cohesion: 0.04
+Nodes (49): CraftPanel, IsOpen, List, Tab, BrandLook, Margin, RegionKey, DetailCard (+41 more)
 
 ### Community 14 - "OpenWorld"
-Cohesion: 0.02
-Nodes (48): GroundCover, BatchesLastFrame, Chunk, ChunkCount, DrawnLastFrame, Instance, Instances, Reach (+40 more)
+Cohesion: 0.03
+Nodes (47): OpenWorld, ActiveCulled, BaseY, BuiltRegion, CoreTerrain, CulledCount, FuelPrice, HeightmapResolution (+39 more)
 
 ### Community 15 - "os"
 Cohesion: 0.02
-Nodes (60): c(), main(), r(), sack(), t(), tree(), english_only(), walk() (+52 more)
+Nodes (94): c(), main(), r(), sack(), t(), tree(), concurrency, cancel-in-progress (+86 more)
 
 ### Community 16 - "FarmInfoScreen"
-Cohesion: 0.03
-Nodes (58): CraftPanel, IsOpen, List, Tab, FarmLifeScreen, Current, Instance, IsOpen (+50 more)
+Cohesion: 0.05
+Nodes (30): FarmInfoScreen, CardsShown, EconAction, HasMore, Instance, MoneyEarned, MoreOpen, Open (+22 more)
 
-### Community 17 - "UxTests.Run"
-Cohesion: 0.03
-Nodes (60): CutPose, CutsceneDef, CutsceneFile, CutsceneLibrary, All, CutsceneMath, CutShot, CutVec (+52 more)
+### Community 17 - "ArabicShaper"
+Cohesion: 0.06
+Nodes (24): ArabicAutoWrap, Rewraps, ArabicLayout, ArabicShaper, Forms, Dual, ArabicWrapText, Logical (+16 more)
 
-### Community 18 - "FarmFields"
+### Community 18 - "Transform"
 Cohesion: 0.04
-Nodes (27): FcText, FieldOverlay, FarmFields, Cut, Density, FarmBlockWidth, GridCenter, GridRotation (+19 more)
+Nodes (29): StationLooks, FieldGate, FarmProps, Delta, Glow, Paint, Trim, Wall (+21 more)
 
-### Community 19 - "Func"
-Cohesion: 0.03
-Nodes (43): HudLines, Urgent, ShopCatalog, ShopEntry, Decorations, Placed, Placing, DecorSave (+35 more)
+### Community 19 - "EventDirector"
+Cohesion: 0.09
+Nodes (13): EventDirector, Active, AllEvents, Data, Pending, PendingDay, Pesticide, Running (+5 more)
 
 ### Community 20 - "people/build.py"
 Cohesion: 0.03
-Nodes (68): bake(), beard_uv(), bump(), density(), hair(), hair_uv(), line(), marks() (+60 more)
+Nodes (69): bake(), beard_uv(), bump(), density(), hair(), hair_uv(), line(), marks() (+61 more)
 
-### Community 21 - "VehicleVisuals"
-Cohesion: 0.03
-Nodes (47): VehicleDef, IsBike, IsTrailer, Open, VehicleDriver, VehicleModel, Manifest, ManifestSize (+39 more)
+### Community 21 - "Build.Mat"
+Cohesion: 0.02
+Nodes (78): FarmAnimal, Agent, Body, FarmDecor, SaudiAnimals, Build, GroundMask, MatKey (+70 more)
 
 ### Community 22 - "IrrigationSystem"
-Cohesion: 0.04
-Nodes (50): FarmEnv, Daytime, IrrigationNetwork, Version, IrrKind, Canal, DeepWell, Drip (+42 more)
+Cohesion: 0.03
+Nodes (65): FarmEnv, Daytime, FarmCoreFile, FcAmendDef, FcData, CurrentRegion, File, FcEmitterDef (+57 more)
 
 ### Community 23 - "Tractor"
-Cohesion: 0.03
-Nodes (60): HarvestTank, Full, Large, FarmTools, CellsWorked, ImplementCount, LastBlocked, FieldTool (+52 more)
+Cohesion: 0.08
+Nodes (26): Implement, Baler, Cultivator, Harvester, Mower, Mulcher, None, Plow (+18 more)
 
 ### Community 24 - "vkit.py"
-Cohesion: 0.05
-Nodes (52): build(), front(), mirror(), rear(), tailgate(), build(), front(), mirror() (+44 more)
-
-### Community 25 - "Vector2"
 Cohesion: 0.03
-Nodes (38): PanelReader, Bigger, Fit, Offset, Zoom, Center, Minimap, Center (+30 more)
+Nodes (77): build(), front(), mirror(), rear(), tailgate(), build(), front(), mirror() (+69 more)
 
-### Community 26 - "LookTests.Run"
-Cohesion: 0.04
-Nodes (32): WorldBounds, Chunk, Chunk, Vegetation, Current, Mix, TreesPlaced, TreeModels (+24 more)
+### Community 25 - "Minimap"
+Cohesion: 0.08
+Nodes (19): Minimap, Center, FullContent, FullHeight, FullListWidth, FullMapRect, FullOpen, FullRange (+11 more)
 
-### Community 27 - "ParityTests.Run"
-Cohesion: 0.04
-Nodes (21): CropCalendarRow, MenuPages, VehicleConfig, WheelType, Road, Standard, Wide, VehicleSwitcher (+13 more)
-
-### Community 28 - "Mathf.Max"
+### Community 26 - "FarmFieldRenderer"
 Cohesion: 0.03
-Nodes (19): StormProgress, Free, DayNightCycle, IsNight, SunAltitude, TouchSteer, Value, Density (+11 more)
+Nodes (37): FarmFieldRenderer, BatchesLastFrame, CardReach, Chunk, DrawDistance, DrawnLastFrame, Instance, InstanceCount (+29 more)
+
+### Community 27 - "ShopUI"
+Cohesion: 0.04
+Nodes (28): MenuNav, RowCard, ShopUI, CanUndo, Choosing, CurrentCategory, Detailed, Group (+20 more)
+
+### Community 28 - "TouchTests.Gestures"
+Cohesion: 0.14
+Nodes (13): Finger, FingerPhase, Down, Move, Up, HoldPress, Held, Result (+5 more)
 
 ### Community 29 - "numpy"
-Cohesion: 0.07
-Nodes (87): air(), beat(), cat(), craft_done(), door(), eagle(), egret(), engine() (+79 more)
+Cohesion: 0.06
+Nodes (97): build.sh script, air(), beat(), cat(), craft_done(), door(), eagle(), egret() (+89 more)
 
 ### Community 30 - "system"
-Cohesion: 0.04
-Nodes (10): PlaytestBoot, Active, T, LoopTests, GUIUtility, Debug, StartPlotsTests, RipenTests (+2 more)
-
-### Community 31 - "VillageCalendar"
 Cohesion: 0.03
-Nodes (39): InteractionPrompt, Percent, CozyPanel, CloseRequested, IsOpen, LastText, OpenedFrame, ActiveQuest (+31 more)
+Nodes (14): PlaytestBoot, Active, UnityEngine.SceneManagement, AnimalsOnly, T, LoopTests, FirstPersonController, Mathf (+6 more)
+
+### Community 31 - "LandParcel"
+Cohesion: 0.10
+Nodes (8): FieldLeases, WorldLand, Instance, OwnedCount, WorldLandSign, Parcel, LandParcel, Plots
 
 ### Community 32 - "make_ui_kit.py"
 Cohesion: 0.03
 Nodes (54): ensure_dir(), font(), guid_for(), lerp(), pattern_tile(), rgba(), rounded(), shadow() (+46 more)
 
 ### Community 33 - "Material"
+Cohesion: 0.07
+Nodes (13): BuildMaterials, LookLibrary, FallbackCount, HighRes, LoadedCount, Wetness, WaterLook, Quality (+5 more)
+
+### Community 34 - "Debug.LogWarning"
+Cohesion: 0.03
+Nodes (29): MazraaAudio, Ambience, Ducked, Effects, Focused, Master, Speaking, SaveData (+21 more)
+
+### Community 35 - "AnimalRide"
 Cohesion: 0.06
-Nodes (18): Look, GroundEdge, ModelLook, Upgraded, WaterLook, Quality, ShorePoints, Rp (+10 more)
-
-### Community 34 - "WorldClock"
-Cohesion: 0.03
-Nodes (38): GameEvents, SaveData, BackupPath, CorruptPath, Entry, FileData, InSession, LoadedFromBackup (+30 more)
-
-### Community 35 - "FarmAnimal"
-Cohesion: 0.03
-Nodes (45): PetSystem, Cat, FalconFlights, FalconFlying, FlownToday, Perch, PettedToday, Ready (+37 more)
+Nodes (22): AnimalBody, Bands, Coat, Delta, Hidden, Level, Model, Pose (+14 more)
 
 ### Community 36 - "FakeUnity.cs"
-Cohesion: 0.03
-Nodes (53): GroundScatter, Used, RainGrid, Half, VehicleExits, Physics, AudioLowPassFilter, AudioRolloffMode (+45 more)
+Cohesion: 0.02
+Nodes (95): MazraaSystemAttribute, CustomPassContext, HdCameraShim, TerrainCollider, TerrainData, alphamapLayers, DefaultExecutionOrder, AudioListener (+87 more)
 
 ### Community 37 - "anim.py"
 Cohesion: 0.04
-Nodes (54): align(), arm(), authored(), cid(), greet(), hoe(), hold(), pick() (+46 more)
+Nodes (53): align(), arm(), authored(), cid(), greet(), hoe(), hold(), pick() (+45 more)
 
-### Community 38 - "UxTests.SceneChecks"
-Cohesion: 0.05
-Nodes (25): EconomyManager, CapacityLevel, Data, Feed, GrowthLevel, GrowthSpeed, LastBuyFinal, LastRebate (+17 more)
+### Community 38 - "EconomyManager"
+Cohesion: 0.03
+Nodes (48): GameEvents, AnimalPen, AnimalCount, Animals, Cleanliness, HasFeed, Health, Herd (+40 more)
 
 ### Community 39 - "HerdManager"
-Cohesion: 0.05
-Nodes (35): wage, PairPrice, TowerPrice, AnimalCare, Today, AnimalNames, Count, HerdManager (+27 more)
+Cohesion: 0.04
+Nodes (49): wage, Dovecote, Built, FedRecently, Manure, PairPrice, Pigeons, Squab (+41 more)
 
 ### Community 40 - "PartMesh"
 Cohesion: 0.07
 Nodes (39): BuildFurniture, BMat, Bark, Brass, Clay, ClothBlack, ClothCream, ClothRed (+31 more)
 
 ### Community 41 - "MultiplayerManager"
-Cohesion: 0.04
-Nodes (36): PlayerPresenceSignal, MultiplayerManager, Away, AwayNames, LoadingWorld, MyLevel, Reconnecting, Spent (+28 more)
+Cohesion: 0.05
+Nodes (22): PlayerPresenceSignal, MultiplayerManager, BrowsedOnce, Busy, ChatLog, HostId, inClientSession, IsOnlineSession (+14 more)
 
 ### Community 42 - "mkit.py"
-Cohesion: 0.05
-Nodes (45): build(), build(), tine(), arrow_share(), bolts(), box(), clods(), cyl() (+37 more)
+Cohesion: 0.03
+Nodes (68): build(), build(), tine(), add(), aim(), atlas(), finish(), level() (+60 more)
 
 ### Community 43 - "AmbientAudio"
-Cohesion: 0.04
+Cohesion: 0.03
 Nodes (41): AmbientAudio, CrowdVolume, EnginePitch, EnginePlaying, Footsteps, FrogVolume, Instance, LastCall (+33 more)
 
 ### Community 44 - "FakePkg.cs"
-Cohesion: 0.03
-Nodes (85): UnityEngine.InputSystem.UI, UnityEngine.SceneManagement, UnityEngine.InputSystem.OnScreen, ContactShadows, Exposure, ExposureMode, Automatic, AutomaticHistogram (+77 more)
+Cohesion: 0.02
+Nodes (111): SunDisc, Strength, UnityEngine.Events, UnityEngine.InputSystem.UI, UnityEngine.EventSystems, UnityEngine.InputSystem.OnScreen, BitArray128, this[] (+103 more)
 
 ### Community 45 - "Action"
-Cohesion: 0.05
-Nodes (33): IOnlineServices, Available, PlayerId, LobbyInfo, OfflineServices, Available, PlayerId, OnlineError (+25 more)
+Cohesion: 0.06
+Nodes (33): Signal, Count, HasValue, Last, Raised, Sub, OwnerAlive, Token (+25 more)
 
 ### Community 46 - "FarmSite"
 Cohesion: 0.05
-Nodes (16): FishSite, ImplementYard, HasOrigin, YardYaw, FarmPlan, Apron, Slot, Way (+8 more)
+Nodes (18): SponsorMesh, Part, Triangles, SponsorWorld, Board, Spot, FarmPlan, Apron (+10 more)
 
-### Community 47 - "NetcodeBackend"
+### Community 47 - "1.2 Folders and responsibilities"
 Cohesion: 0.03
-Nodes (35): NetcodeBackend, ApprovalCheck, Available, ClientIds, Connecting, ConnectPayload, DisconnectReason, Instance (+27 more)
+Nodes (43): IInteractable, CanInteract, InteractionPrompt, PromptOffset, InteractionController, CurrentPrompt, HasTarget, INetBackend (+35 more)
 
 ### Community 48 - "species.py"
-Cohesion: 0.06
-Nodes (60): catmull(), Cone, fbm(), _hash(), leaf(), lerp(), Loft, mirror() (+52 more)
+Cohesion: 0.17
+Nodes (19): catmull(), lerp(), mirror(), bovine(), camel(), camel_foot(), canid(), cat() (+11 more)
 
-### Community 49 - "math"
-Cohesion: 0.05
-Nodes (49): leaf(), add(), aim(), atlas(), finish(), level(), main(), meta() (+41 more)
+### Community 49 - "pil"
+Cohesion: 0.08
+Nodes (25): leaf(), draw(), font(), lh(), pic(), pref(), runs(), text() (+17 more)
 
 ### Community 50 - "Quaternion.Euler"
-Cohesion: 0.07
-Nodes (23): DesertDressing, BuiltRegion, Canals, CoolingWalls, Dunes, Eucalyptus, FarmCenter, FarmRadius (+15 more)
+Cohesion: 0.08
+Nodes (22): DesertDressing, BuiltRegion, Canals, CoolingWalls, Dunes, Eucalyptus, FarmCenter, FarmRadius (+14 more)
 
 ### Community 51 - "INetSection"
-Cohesion: 0.04
-Nodes (31): CoopMaking, TextSection, Every, Id, INetSection, Every, Id, NetWorld (+23 more)
+Cohesion: 0.05
+Nodes (16): BuildSection, Every, Id, CoopMaking, TextSection, Every, Id, INetSection (+8 more)
 
 ### Community 52 - "SladePlaytest"
-Cohesion: 0.06
-Nodes (19): SladePlaytest, Issue, StepFail, Seen, Friend, IsHostSide, Mpm, Clock (+11 more)
+Cohesion: 0.04
+Nodes (19): SladePlaytest, Issue, StepFail, StepResult, Seen, Friend, IsHostSide, Lagged (+11 more)
 
 ### Community 53 - "Vehicle"
-Cohesion: 0.03
-Nodes (67): Vehicle, Assist, AtWorkshop, BallastMass, BodyCenter, BodyHalfExtents, BrakeInput, BrakeLights (+59 more)
+Cohesion: 0.02
+Nodes (90): GrainSilo, Instance, Tipping, GrainFlow, Running, CombineVehicle, CellsCut, CutPoint (+82 more)
 
 ### Community 54 - "TouchControls"
-Cohesion: 0.04
-Nodes (27): TouchAction, HandTool, Brush, Hands, Hoe, Shovel, WateringCan, HandTools (+19 more)
+Cohesion: 0.05
+Nodes (22): TouchMode, Cinematic, Drive, Map, Menu, None, Panel, Ring (+14 more)
 
 ### Community 55 - "Key"
 Cohesion: 0.02
-Nodes (83): Key, A, B, Backquote, Backslash, Backspace, C, Comma (+75 more)
+Nodes (82): Key, A, B, Backquote, Backslash, Backspace, C, Comma (+74 more)
 
 ### Community 56 - "box"
-Cohesion: 0.06
-Nodes (45): brick(), pigeon(), wash(), build(), add(), add(), cloth(), crate() (+37 more)
+Cohesion: 0.11
+Nodes (25): brick(), pigeon(), wash(), build(), crate(), awning(), balcony(), put() (+17 more)
 
 ### Community 57 - "HerdSim"
-Cohesion: 0.08
+Cohesion: 0.06
 Nodes (21): AnimalSpecies, All, HerdAgent, Down, Moving, HerdSim, HerdSpot, HerdThreat (+13 more)
 
-### Community 58 - "NetProtocol.Make"
+### Community 58 - "MpTests.MultiplayerTests"
 Cohesion: 0.07
-Nodes (12): FarmNet, NetSyncState, NetSession, Backend, IsClient, IsHost, IsOnline, Mode (+4 more)
+Nodes (10): FarmNet, Track, NetFarm, Collector, Progress, NetPose, NetSyncState, NetRate (+2 more)
 
-### Community 59 - "FieldJobs"
-Cohesion: 0.07
-Nodes (13): FieldJobs, Active, DoneCount, Field, Job, FieldLeases, WorldLand, Instance (+5 more)
+### Community 59 - "Tractor"
+Cohesion: 0.05
+Nodes (19): FarmTools, CellsWorked, ImplementCount, LastBlocked, ImplementYard, HasOrigin, YardYaw, Working (+11 more)
 
 ### Community 60 - "Texture2D"
-Cohesion: 0.06
-Nodes (28): FrameGraph, Texture, FxKind, Chip, Dust, Ember, Fire, Firefly (+20 more)
+Cohesion: 0.09
+Nodes (14): FarmFieldObject, Field, GroundTexture, InteractionPrompt, PixelsPerCell, Ridges, TextureUploads, FrameGraph (+6 more)
 
 ### Community 61 - "GameHUD"
-Cohesion: 0.04
-Nodes (38): CelebrationCard, Current, Instance, Item, Queued, Showing, Words, GameHUD (+30 more)
+Cohesion: 0.05
+Nodes (25): CelebrationCard, Current, Instance, Item, Queued, Showing, Words, GameHUD (+17 more)
 
 ### Community 62 - "FishingManager"
-Cohesion: 0.05
-Nodes (30): Dovecote, Built, FedRecently, Manure, Pigeons, Squab, FishBait, FishFile (+22 more)
+Cohesion: 0.03
+Nodes (41): AquaFarm, FedToday, Fish, Growth, HarvestKg, Ready, Survival, FishBait (+33 more)
 
-### Community 63 - "Mathf.Lerp"
+### Community 63 - "GameAction"
 Cohesion: 0.05
-Nodes (16): MoveFeel, BobEnabled, ThirdPersonView, Camera, GroundSpeed, Instance, IsThirdPerson, Model (+8 more)
+Nodes (34): GameAction, Brake, Carry, Crouch, Cruise, CruiseFaster, CruiseSlower, EngineToggle (+26 more)
 
 ### Community 64 - "mzlib.py"
 Cohesion: 0.07
-Nodes (47): main(), main(), main(), apply(), bake_all(), _bake_clean(), _bake_target(), _blur() (+39 more)
+Nodes (49): main(), picture(), put(), main(), main(), apply(), bake_all(), _bake_clean() (+41 more)
 
 ### Community 65 - "Appearance"
-Cohesion: 0.05
-Nodes (36): Appearance, BeardStyle, Clothes, Classic, Delta, Work, CurrentStyle, Face (+28 more)
+Cohesion: 0.07
+Nodes (29): Appearance, BeardStyle, Clothes, Classic, Delta, Work, CurrentStyle, Face (+21 more)
 
 ### Community 66 - "Drivetrain"
-Cohesion: 0.05
-Nodes (38): DriveSurface, Asphalt, DirtRoad, Field, Sand, WetField, Drivetrain, EngineOn (+30 more)
+Cohesion: 0.06
+Nodes (34): DriveSurface, Asphalt, DirtRoad, Field, Sand, WetField, Drivetrain, EngineOn (+26 more)
 
-### Community 67 - "NpcBump"
-Cohesion: 0.04
-Nodes (24): DriveRoute, Node, NpcBump, BaseFine, Bumps, FinesTotal, Instance, LastBumped (+16 more)
+### Community 67 - "Actor"
+Cohesion: 0.03
+Nodes (38): TurnTo, Actor, Body, HeelSide, Model, Person, NpcBump, BaseFine (+30 more)
 
 ### Community 68 - "WorldTown"
 Cohesion: 0.12
-Nodes (28): WorldCollider, WorldTown, Area, Hole, Info, LastPlan, Lot, Facing (+20 more)
+Nodes (25): WorldTown, Area, Hole, LastPlan, Lot, Facing, Mats, Plan (+17 more)
 
 ### Community 69 - "Ctx"
-Cohesion: 0.16
-Nodes (9): PlaceModel, WorldPoi, mapX, mapZ, Planned, Sells, Ctx, R (+1 more)
+Cohesion: 0.23
+Nodes (3): PlaceModel, Ctx, R
 
 ### Community 70 - "BuildSite"
 Cohesion: 0.10
-Nodes (9): PartDef, Name, Tiered, BuildPiece, Rot, BuildSite, LastDetail, Snap (+1 more)
+Nodes (10): PartDef, Name, Tiered, BuildPiece, Rot, BuildSite, LastDetail, Point (+2 more)
 
 ### Community 71 - "Loc.Pick"
 Cohesion: 0.05
-Nodes (22): LearnCard, LearnFile, LearnMode, InQuiz, Panel, RowCount, UnlockedCount, LearnQuestion (+14 more)
+Nodes (23): LearnCard, LearnFile, LearnMode, InQuiz, Panel, RowCount, UnlockedCount, LearnQuestion (+15 more)
 
 ### Community 72 - "system_text"
 Cohesion: 0.05
-Nodes (9): SponsorFile, SponsorSlot, MenuStyle, Cards, Entries, Rows, UnityEngine.InputSystem.Controls, UnityEngine.UI (+1 more)
+Nodes (5): SponsorFile, SponsorSlot, UnityEngine.InputSystem.Controls, UnityEngine.UI, TMPro
 
-### Community 73 - "Vector4"
-Cohesion: 0.07
-Nodes (18): GroundLook, LastBiome, TerrainsDressed, Biome, Coastal, Delta, Desert, Oasis (+10 more)
+### Community 73 - "GroundLook"
+Cohesion: 0.15
+Nodes (10): GroundLook, LastBiome, TerrainsDressed, Biome, Coastal, Delta, Desert, Oasis (+2 more)
 
 ### Community 74 - "FieldDriver"
-Cohesion: 0.05
-Nodes (32): FieldActions, Act, Banks, Drain, DriverAll, DriverHome, DriverNext, Fill (+24 more)
+Cohesion: 0.04
+Nodes (45): FieldDriver, Active, Field, Instance, LastCoverage, LastRescue, LinesLeft, Next (+37 more)
 
-### Community 75 - "Resources.Load"
-Cohesion: 0.08
-Nodes (24): DataPacks, CropbedProfile, CropDatabase, CropDatabaseFile, CropProfile, Data, Data, ModelCatalog (+16 more)
+### Community 75 - "Mathf.RoundToInt"
+Cohesion: 0.07
+Nodes (25): DataPacks, CropbedProfile, CropDatabase, Crops, CropDatabaseFile, CropProfile, Data, Data (+17 more)
 
 ### Community 76 - "RuntimeInitializeOnLoadMethod"
 Cohesion: 0.03
-Nodes (8): FarmModifiers, People, Available, MaterialCount, MeshSets, WorldRim, Changed, RimHeight
+Nodes (9): UiSounds, Count, Last, Dlc, KeyFilePath, VehicleRadio, WorldRim, Changed (+1 more)
 
-### Community 77 - "PlantingPlanner"
-Cohesion: 0.07
-Nodes (26): DayStartedSignal, CropPlan, PlanContext, PlanReason, PlantingFile, PlantingPlanner, ActionCount, Level (+18 more)
+### Community 77 - "WorldClock"
+Cohesion: 0.05
+Nodes (31): DayStartedSignal, CropPlan, PlanContext, PlanReason, PlantingPlanner, ActionCount, Level, Season (+23 more)
 
 ### Community 78 - "BuildMode"
-Cohesion: 0.06
-Nodes (27): BuildMode, Aimed, Busy, Current, Ghost, Hint, Instance, IsOpen (+19 more)
+Cohesion: 0.07
+Nodes (19): BuildMode, Aimed, Busy, Current, Ghost, Hint, Instance, IsOpen (+11 more)
 
 ### Community 79 - "MonoBehaviour"
-Cohesion: 0.04
-Nodes (15): SaudiAnimals, AnimalDirector, PropSpinner, BarkTimer, MeshOwner, PlaceHours, Walkable, WorldLamps (+7 more)
+Cohesion: 0.03
+Nodes (34): FoldingBooms, FarmBeauty, AnimalPart, DecorPart, FestivalPart, FieldPart, Instance, OrdersBonus (+26 more)
 
-### Community 80 - "Transform.TransformPoint"
-Cohesion: 0.06
-Nodes (22): FxSource, Burning, Fire, Point, SponsorBadges, SponsorMesh, Part, Triangles (+14 more)
+### Community 80 - "FxSource"
+Cohesion: 0.10
+Nodes (10): FxSource, Burning, Fire, Point, FxSourceKind, CampFire, Chimney, Lantern (+2 more)
 
 ### Community 81 - "UtilityGrid"
-Cohesion: 0.07
-Nodes (19): Weather, Cloudy, Heatwave, Rain, Sunny, Heat, HeatLoadToday, UtilityGrid (+11 more)
-
-### Community 82 - "LookMat"
 Cohesion: 0.05
-Nodes (36): FarmLook, Dressed, LookLibrary, FallbackCount, HighRes, LoadedCount, Wetness, LookMat (+28 more)
+Nodes (30): FarmValue, Parcel, price, UtilityGrid, Env, M, Model, Yard (+22 more)
 
-### Community 83 - "GameSettings"
-Cohesion: 0.08
-Nodes (44): GameSettings, MasterVolume, MouseSensitivity, MusicVolume, SfxVolume, StickSensitivity, AmbientOcclusion, AmbientVolume (+36 more)
+### Community 82 - "Mathf.Lerp"
+Cohesion: 0.04
+Nodes (20): RideCloth, RideRig, Animal, Leaving, Rider, Room, scale0, Seated (+12 more)
+
+### Community 83 - "GameSettings.GetI"
+Cohesion: 0.17
+Nodes (24): AmbientDensity, AntiAliasing, AutosaveMinutes, CameraFov, ColorBlindMode, DynamicResTarget, FoliageDensity, FpsLimit (+16 more)
 
 ### Community 84 - "TouchCore"
 Cohesion: 0.06
-Nodes (37): FloatingStick, Held, Knob, Origin, Run, Value, HoldPress, Held (+29 more)
+Nodes (31): FloatingStick, Held, Knob, Origin, Run, Value, PinchZoom, Active (+23 more)
 
 ### Community 85 - "build_crops.py"
-Cohesion: 0.09
-Nodes (32): berseem(), blades(), bushes(), clover(), cotton(), cotton_twig(), grid4(), maize_sheet() (+24 more)
+Cohesion: 0.05
+Nodes (43): berseem(), blades(), bushes(), clover(), cotton(), cotton_twig(), grid4(), maize() (+35 more)
 
-### Community 86 - "PageTables"
-Cohesion: 0.12
-Nodes (11): TableCell, TableDetail, Shown, TablePage, TableRow, PageTables, FieldCount, UtilitiesUI (+3 more)
+### Community 86 - "BankManager"
+Cohesion: 0.10
+Nodes (14): FinText, BankManager, AutoRepay, CreditLeft, CreditLimit, DailyInterest, Debt, InterestPaid (+6 more)
 
 ### Community 88 - "MobileLook"
-Cohesion: 0.05
-Nodes (16): UiMotion, MobileCuller, Culled, Item, MobileLook, Instance, MobileShadowDistance, PostEV (+8 more)
+Cohesion: 0.04
+Nodes (20): Batch, MobileLook, Frame, Instance, MobileShadowDistance, PostEV, SceneLines, ShadowsOn (+12 more)
 
-### Community 90 - "Mathf.FloorToInt"
+### Community 89 - "WorldPlaces.Paint"
 Cohesion: 0.11
-Nodes (7): WorldShape, Delta, Feature, GroundLine, LineSeg, Pond, PondRadius
+Nodes (10): Line, Yellow, WorldPlaces, Black, Bone, Clay, Dust, Green (+2 more)
 
-### Community 91 - "WorldMesh.Box"
-Cohesion: 0.12
-Nodes (12): FarmImplements, Dark, Steel, WorldMesh, Empty, Part, Triangles, Vertices (+4 more)
+### Community 90 - "FarmFields"
+Cohesion: 0.02
+Nodes (55): FcText, FarmCoreFields, Count, FieldOverlay, FarmFields, Cut, Density, FarmBlockWidth (+47 more)
+
+### Community 91 - "Material"
+Cohesion: 0.11
+Nodes (13): WorldMesh, Empty, Part, Shape, Triangles, Vertices, WorldTrainModel, Material (+5 more)
 
 ### Community 92 - "UIVirtualTouchZone"
 Cohesion: 0.07
-Nodes (13): MenuClick, UIVirtualButton, BoolEvent, Event, UIVirtualJoystick, Event, UIVirtualTouchZone, Event (+5 more)
+Nodes (18): MenuClick, UIVirtualButton, BoolEvent, Event, UIVirtualJoystick, Event, UIVirtualTouchZone, Event (+10 more)
 
-### Community 93 - "InputAction"
-Cohesion: 0.05
-Nodes (20): GamepadBridge, MobileDisableAutoSwitchControls, BindingSyntax, InputAction, bindings, enabled, InputActionAsset, Ov (+12 more)
+### Community 93 - "LookMat"
+Cohesion: 0.06
+Nodes (29): FarmLook, Dressed, LookMat, Asphalt, Bark, Concrete, Corrugated, EucBark (+21 more)
 
 ### Community 94 - "MultiplayerPanel"
-Cohesion: 0.06
-Nodes (16): FirstPersonControllerEditor, MultiplayerPanel, ChatOpen, IsOpen, ReadmeEditor, BodyStyle, ButtonStyle, HeadingStyle (+8 more)
+Cohesion: 0.13
+Nodes (7): MultiplayerPanel, ChatOpen, IsOpen, GUI, GUISkin, GUIStyle, GUIStyleState
 
-### Community 95 - "FarmFieldObject"
-Cohesion: 0.05
-Nodes (32): CellFactors, Limiting, Product, FarmCoreFields, Count, Ground, Cultivated, Ploughed (+24 more)
+### Community 95 - "FieldRidges"
+Cohesion: 0.13
+Nodes (10): Ground, Cultivated, Ploughed, Sown, Stubble, Untilled, FieldRidges, Reach (+2 more)
 
 ### Community 96 - "TrafficSim"
-Cohesion: 0.10
+Cohesion: 0.09
 Nodes (17): TrafficSim, Car, Overtaking, Turning, DespawnedNear, Honks, Lane, Mover (+9 more)
 
-### Community 97 - "Object"
-Cohesion: 0.08
-Nodes (21): TickHandle, Active, Calls, OwnerAlive, TickRate, Daily, Frame, Quarter (+13 more)
+### Community 97 - "TickScheduler"
+Cohesion: 0.04
+Nodes (39): FieldWorkedSignal, StorageChangedSignal, TickDriver, Instance, OverBudgetFrames, TickHandle, Active, Calls (+31 more)
 
-### Community 98 - "FarmFieldRenderer"
-Cohesion: 0.06
-Nodes (30): FarmFieldRenderer, BatchesLastFrame, DrawDistance, DrawnLastFrame, Instance, InstanceCount, PlantsPerEdge, StubbleReach (+22 more)
+### Community 98 - "WorkerManager"
+Cohesion: 0.13
+Nodes (12): WorkerManager, DailyWages, HiredCount, JobsDone, LastTripEarned, TripLeft, WorkerDef, WorkerRole (+4 more)
 
 ### Community 99 - "UnityEngine.InputSystem"
-Cohesion: 0.05
-Nodes (7): VehicleRadio, Unity.Profiling, UnityEngine.InputSystem, UnityEngine.InputSystem.LowLevel, UnityEngine.InputSystem.EnhancedTouch, StarterAssets, TouchSceneTests
+Cohesion: 0.04
+Nodes (13): FieldMapLayer, Crop, Ground, Moisture, Yield, LightMode, Auto, High (+5 more)
 
 ### Community 100 - "AnimalPoser"
-Cohesion: 0.11
-Nodes (14): AnimalPoser, Bones, Bound, FlyNow, GallopNow, GrazeNow, Leg, LegCount (+6 more)
-
-### Community 101 - "AudioSource"
-Cohesion: 0.07
-Nodes (17): Layer, VoiceLines, Instance, Last, LastHadSound, LastSpeaker, Mouth, Picker (+9 more)
-
-### Community 102 - "MpTests.MultiplayerTests"
-Cohesion: 0.07
-Nodes (15): JoinCodes, LanCodes, OnlineErrors, SessionBans, Count, MpTests, TestBackend, ApprovalCheck (+7 more)
-
-### Community 103 - "WorldLayout"
 Cohesion: 0.09
-Nodes (10): PoiDef, WorldLayout, Delta, LandNameAr, LandNameEn, Obstacle, Trunk, WorldNode (+2 more)
+Nodes (15): AnimalPoser, Bone, Bones, Bound, FlyNow, GallopNow, GrazeNow, Leg (+7 more)
+
+### Community 101 - "VoiceLines"
+Cohesion: 0.05
+Nodes (21): PeopleTalk, Fame, Instance, TalkScene, TalkTopics, VoiceLines, Hour, Instance (+13 more)
+
+### Community 102 - "ShopCatalog.Register"
+Cohesion: 0.09
+Nodes (11): ShopCatalog, ShopEntry, LandOffice, ExtraPlots, Next, Owned, LandOfficeSign, CatalogueVehicle (+3 more)
+
+### Community 103 - "HomeMissions"
+Cohesion: 0.07
+Nodes (19): HomeDef, HomeFile, HomeJob, HomeLine, HomeMissions, Entry, File, HelpedCount (+11 more)
 
 ### Community 104 - "HdrpShim.cs"
-Cohesion: 0.10
-Nodes (36): Bloom, ChromaticAberration, ColorAdjustments, ContactShadows, DepthOfField, DepthOfFieldMode, Manual, Off (+28 more)
+Cohesion: 0.08
+Nodes (49): ConfigurationData, UnityEngine.Serialization, Bloom, ChromaticAberration, ColorAdjustments, ContactShadows, DepthOfField, DepthOfFieldMode (+41 more)
 
 ### Community 105 - "FarmProjects"
 Cohesion: 0.09
 Nodes (12): FarmProjects, AnySite, Data, FlowerGood, Flowers, Instance, ReputationBonus, Today (+4 more)
 
 ### Community 106 - "Buildings"
-Cohesion: 0.08
-Nodes (8): Buildings, CampSpots, Instance, Site, View, BuildSection, Every, Id
+Cohesion: 0.05
+Nodes (21): BuildComfort, ExtraVisitors, Home, Report, Level, Rested, RestedLeft, RestedSpeed (+13 more)
 
-### Community 107 - "CropCareManager"
-Cohesion: 0.11
-Nodes (4): CropCareManager, BedCare, FieldPests, Fields
+### Community 107 - "TreeSlot"
+Cohesion: 0.05
+Nodes (28): CropCareManager, BedCare, CropMetaDef, CropsData, Data, CropsPackFile, CropsText, CureDef (+20 more)
 
 ### Community 108 - "MainMenuScene"
-Cohesion: 0.05
-Nodes (29): PhotoMode, Active, Filter, HelpVisible, Instance, LastPhoto, PhotoCamera, MainMenuScene (+21 more)
+Cohesion: 0.09
+Nodes (14): MainMenuScene, DlcText, InfoText, Instance, KeyArtShown, Layout, LogoCentered, MenuOnRight (+6 more)
 
-### Community 109 - "FirstDayGuide"
-Cohesion: 0.07
-Nodes (20): FirstDayGuide, DoneCount, Finished, Instance, Mask, Shown, StepId, Harvest (+12 more)
+### Community 109 - "UxTests.Run"
+Cohesion: 0.04
+Nodes (45): CutPose, CutsceneDef, CutsceneFile, CutsceneLibrary, All, CutsceneMath, CutShot, CutVec (+37 more)
 
 ### Community 110 - "with"
 Cohesion: 0.05
 Nodes (48): concurrency, cancel-in-progress, group, env, HF_HUB_DISABLE_TELEMETRY, PIP_NO_CACHE_DIR, jobs, plan (+40 more)
 
 ### Community 111 - "GatherNodes"
-Cohesion: 0.11
-Nodes (9): GatherNodes, Instance, LiveCount, Spot, Swinging, SwingPhase, SwingTool, Today (+1 more)
+Cohesion: 0.10
+Nodes (10): GatherNodes, Instance, LiveCount, Seed, Spot, Swinging, SwingPhase, SwingTool (+2 more)
 
 ### Community 112 - "MultiplayerManager.ClientReceive"
-Cohesion: 0.10
-Nodes (7): NetFarm, Collector, Progress, NetProtocol, NetHandshake, GameVersion, Request
+Cohesion: 0.08
+Nodes (6): NetIds, NetProtocol, NetText, NetHandshake, GameVersion, Request
 
 ### Community 113 - "Dictionary"
-Cohesion: 0.11
-Nodes (9): BuildWallet, Free, UsesItems, Op, Morph, GoalCard, All, Goal (+1 more)
+Cohesion: 0.12
+Nodes (6): BuildWallet, Free, UsesItems, Op, SpeciesTraits, VehicleHorn
 
-### Community 114 - "EventDirector"
-Cohesion: 0.09
-Nodes (16): EventDirector, Active, AllEvents, Data, Pending, PendingDay, Pesticide, Running (+8 more)
+### Community 114 - "FinanceLedger"
+Cohesion: 0.14
+Nodes (9): FinanceLedger, DayBook, Line, Season, SeasonExpenseTotal, SeasonIncomeTotal, SeasonNo, State (+1 more)
 
 ### Community 115 - "GraphicsEnhancer"
 Cohesion: 0.05
-Nodes (26): GraphicsEnhancer, AppliedBloom, AppliedContrast, AppliedExposure, BloomOn, DepthOfFieldOn, DressingDensity, EffectiveAntialiasing (+18 more)
+Nodes (27): GraphicsEnhancer, AppliedBloom, AppliedContrast, AppliedExposure, BloomOn, DepthOfFieldOn, DressingDensity, EffectiveAntialiasing (+19 more)
 
 ### Community 116 - "CoopTests.Host"
 Cohesion: 0.08
-Nodes (13): NetIds, NetWire, MiniGuest, NetPair, ApprovalCheck, Available, ClientIds, Connecting (+5 more)
+Nodes (12): NetWire, MiniGuest, NetPair, ApprovalCheck, Available, ClientIds, Connecting, ConnectPayload (+4 more)
 
-### Community 117 - "UIManager"
+### Community 117 - "sstep"
+Cohesion: 0.18
+Nodes (28): flowdir(), lic(), paint(), fbm(), noise(), sstep(), coat(), coat() (+20 more)
+
+### Community 118 - "Color"
 Cohesion: 0.06
-Nodes (26): ConfigurationData, CropAttributeType, Climate, Energy, Health, Nutrients, Water, Yield (+18 more)
-
-### Community 118 - "UiKit"
-Cohesion: 0.08
-Nodes (23): UiKit, Enabled, GlyphNames, IconNames, Manifest, Colours, Key art (original illustration, drawn in code), Logo (+15 more)
+Nodes (24): UiKit, Enabled, GlyphNames, IconNames, Manifest, Color, grayscale, grey (+16 more)
 
 ### Community 119 - "with"
 Cohesion: 0.05
 Nodes (45): outputs, runs-on, steps, timeout-minutes, EXTRA, LANGUAGE, RESOLUTION, SCENARIO (+37 more)
 
-### Community 120 - "GreenhouseManager"
+### Community 120 - "GreenhouseWater"
 Cohesion: 0.11
-Nodes (16): Module, ModuleType, ClimateControl, Energy, Health, Irrigation, Nutrient, YieldProjection (+8 more)
+Nodes (12): Food, GreenhouseWater, FeedPrice, HasCanal, House, Key, MistPrice, SensorPrice (+4 more)
 
 ### Community 121 - "HdrpLook"
-Cohesion: 0.07
-Nodes (24): HdrpLook, AmbientDead, AmbientHeals, AppliedAmbient, AppliedExposureEV, CloudsOn, ContactShadowsOn, Environment (+16 more)
+Cohesion: 0.06
+Nodes (29): HdrpLook, AmbientDead, AmbientHeals, AppliedAmbient, AppliedExposureEV, CloudsOn, ContactShadowsOn, Environment (+21 more)
 
 ### Community 122 - "TreeType"
-Cohesion: 0.06
-Nodes (34): TreeType, Acacia, Athel, Casuarina, DatePalm, DryShrub, Eucalyptus, Ficus (+26 more)
+Cohesion: 0.11
+Nodes (21): TreeType, Acacia, Athel, Casuarina, DatePalm, DryShrub, Eucalyptus, Ficus (+13 more)
 
 ### Community 123 - "TouchButton"
 Cohesion: 0.05
 Nodes (40): TouchButton, Chat, Chip0, Chip1, Chip2, Chip3, Close, Context (+32 more)
 
-### Community 124 - "carsb_out.py"
-Cohesion: 0.09
-Nodes (26): B(), bake_ao(), build(), empty(), labels(), lin(), material(), mesh_obj() (+18 more)
-
-### Community 125 - "FakeLook.cs"
-Cohesion: 0.06
-Nodes (28): UnityEngine.Rendering, UnityEngine.Rendering.HighDefinition, DynamicGI, LODFadeMode, CrossFade, None, SpeedTree, GraphicsDeviceType (+20 more)
+### Community 124 - "GameSettings.GetB"
+Cohesion: 0.15
+Nodes (24): AmbientOcclusion, Bloom, BodyNeeds, CalmEffects, CameraShake, Cutscenes, DaySummary, DepthOfField (+16 more)
 
 ### Community 126 - "AtmosphereLook"
-Cohesion: 0.06
-Nodes (21): HdrpSettings, AtmosphereLook, Cascades, EnvironmentUpdates, GradeVolume, HdriActive, Instance, ProbeActive (+13 more)
+Cohesion: 0.10
+Nodes (12): AtmosphereLook, Cascades, EnvironmentUpdates, GradeVolume, HdriActive, Instance, ProbeActive, SkyInstalled (+4 more)
 
 ### Community 127 - "WorldPlaces"
-Cohesion: 0.09
-Nodes (30): WorldPlaces, Asphalt, Brick, BrickOld, BrickRaw, Carpet, Concrete, Cream (+22 more)
+Cohesion: 0.08
+Nodes (35): Steel, WorldPlaces, Asphalt, Brick, BrickOld, BrickRaw, Carpet, Concrete (+27 more)
 
 ### Community 128 - "NpcSim"
-Cohesion: 0.10
-Nodes (18): NpcSim, Act, Cafe, Errand, Home, Pray, Stroll, Work (+10 more)
+Cohesion: 0.14
+Nodes (9): NpcSim, Citizen, Hidden, Sitting, Nodes, Outside, Place, Stop (+1 more)
 
 ### Community 129 - "animals/bake.py"
-Cohesion: 0.09
-Nodes (25): bmesh_obj(), decimate(), export(), lod(), flowdir(), groups(), lic(), mesh() (+17 more)
+Cohesion: 0.13
+Nodes (18): bmesh_obj(), decimate(), export(), lod(), groups(), mesh(), meta(), quat() (+10 more)
 
-### Community 130 - "PerfTests.Run"
-Cohesion: 0.08
-Nodes (15): MazraaBenchmarkMenu, MazraaBenchmark, LastReport, LastResult, LogPath, Running, DynamicResolution, FrameStats (+7 more)
+### Community 130 - "FarmLifeScreen"
+Cohesion: 0.13
+Nodes (12): FarmLifeScreen, Current, Instance, IsOpen, List, Tab, Calendar, Friends (+4 more)
 
 ### Community 131 - "TouchLayout"
-Cohesion: 0.17
-Nodes (9): TouchLayout, G, M, MiniRect, Safe, TopLeft, TouchRect, Right (+1 more)
+Cohesion: 0.15
+Nodes (10): TouchLayout, G, M, MiniRect, Safe, TopLeft, TouchPrefs, TouchRect (+2 more)
 
 ### Community 132 - "with"
-Cohesion: 0.06
-Nodes (39): runs-on, steps, timeout-minutes, MZ_TIER, PLAY_TIMEOUT, SCENARIO, UNITY_EMAIL, UNITY_LICENSE (+31 more)
+Cohesion: 0.05
+Nodes (43): outputs, runs-on, steps, timeout-minutes, EXTRA, MZ_TIER, PLAY_LANG, PLAY_SIZE (+35 more)
 
-### Community 133 - "Interactable.Interact"
-Cohesion: 0.07
-Nodes (9): PenBoard, InteractionPrompt, GreenhousePanel, IsOpen, List, TownShop, InteractionPrompt, TeaPrice (+1 more)
+### Community 133 - "GreenhouseManager"
+Cohesion: 0.03
+Nodes (49): ControllStation, IsLocked, CropAttributeType, Climate, Energy, Health, Nutrients, Water (+41 more)
 
 ### Community 134 - "PlayBot.Follow"
-Cohesion: 0.17
-Nodes (6): PlayBot, Clock, Eco, FF, GoalMinutes, MM
-
-### Community 135 - "TouchTests"
-Cohesion: 0.09
-Nodes (11): Finger, FingerPhase, Down, Move, Up, TouchPrompt, Legend, LegendVersion (+3 more)
-
-### Community 136 - "TreeSlot"
 Cohesion: 0.07
-Nodes (19): TreeDef, OrchardManager, TreeSlot, Age, Bagged, Damage, Def, FruitKg (+11 more)
+Nodes (12): StartPlots, Active, Instance, PlayBot, Clock, Eco, FF, GoalMinutes (+4 more)
+
+### Community 135 - "TouchPrompt"
+Cohesion: 0.09
+Nodes (14): TouchAction, TouchPrompt, Legend, LegendVersion, Span, Touch, activeTouches, TouchPhase (+6 more)
+
+### Community 136 - "make_logo_v2.py"
+Cohesion: 0.05
+Nodes (51): arc(), diamond(), dot(), fit(), font_text(), mask(), paint(), polys() (+43 more)
 
 ### Community 137 - "CutsceneDirector"
-Cohesion: 0.07
-Nodes (16): CutsceneDirector, Busy, Cam, Caption, Current, Instance, IsPlaying, Phase (+8 more)
+Cohesion: 0.05
+Nodes (27): CutsceneDirector, Busy, Cam, Caption, Current, Instance, IsPlaying, Phase (+19 more)
 
-### Community 138 - "RealismTests.Run"
-Cohesion: 0.09
-Nodes (21): Food, Prices, File, FileData, IsDelta, LandScale, Money, MoneyDef (+13 more)
+### Community 138 - "sculpt.py"
+Cohesion: 0.10
+Nodes (9): build(), ball(), fix_winding(), _hash(), Loft, polygonise(), smin(), top4() (+1 more)
 
 ### Community 139 - "ControlsTutorial"
-Cohesion: 0.08
+Cohesion: 0.07
 Nodes (22): ControlsTutorial, Elapsed, Instance, Progress, Resting, Reward, Running, Showing (+14 more)
 
 ### Community 140 - "steps"
@@ -1058,40 +1051,44 @@ Nodes (36): runs-on, steps, timeout-minutes, concurrency, cancel-in-progress, gr
 Cohesion: 0.09
 Nodes (16): CreateDevice(), CreateInstance(), fix(), Gdpa(), Gipa(), Props(), Props2(), vkNegotiateLoaderLayerInterfaceVersion() (+8 more)
 
-### Community 142 - "WeatherTests.Logic"
-Cohesion: 0.10
-Nodes (16): DistantThunder, Bearing, Km, Rumble, Strikes, DustLungs, CanRun, Dust (+8 more)
+### Community 142 - "bird"
+Cohesion: 0.14
+Nodes (11): Cone, leaf(), Model, bird(), chicken(), eagle(), egret(), fish() (+3 more)
 
-### Community 143 - "Camera"
-Cohesion: 0.08
-Nodes (17): CabView, LivePictures, Mirror, Mirrors, RpmNeedle, SpeedNeedle, CameraHandover, Running (+9 more)
+### Community 143 - "MeshRenderer"
+Cohesion: 0.04
+Nodes (30): Chunk, WorldBounds, Patch, Chunk, Body, Shore, GreenhouseWaterView, BedView (+22 more)
 
-### Community 144 - "carsb_parts.py"
-Cohesion: 0.10
-Nodes (23): circ(), ell(), fpoly(), Plane, rrect(), badge(), bowl(), decal() (+15 more)
+### Community 144 - "carsb_out.py"
+Cohesion: 0.02
+Nodes (107): A, auto(), shell(), cabin(), under(), wipers(), Band, f() (+99 more)
 
 ### Community 145 - "Tween"
 Cohesion: 0.13
 Nodes (15): DOTweenCYInstruction, WaitForCompletion, keepWaiting, WaitForElapsedLoops, keepWaiting, WaitForKill, keepWaiting, WaitForPosition (+7 more)
 
 ### Community 146 - "SaveMigrations"
-Cohesion: 0.12
-Nodes (10): Store, Keys, ISaveStore, Keys, SaveMigrations, StepCount, MemStore, Keys (+2 more)
+Cohesion: 0.11
+Nodes (14): ISaveStore, Keys, SaveMigrations, StepCount, 3.1 Services locator (stage 2), 3. Target architecture, 4. Staged refactor plan (runs next to feature work), 5. How to use the Core pieces (for helpers) (+6 more)
 
-### Community 147 - "TMP_Text"
-Cohesion: 0.12
-Nodes (8): CozyLabel, CleanUiTests, TMP_Text, fontFeatures, CanvasScaler, ScaleMode, ConstantPixelSize, ScaleWithScreenSize
+### Community 147 - "Loc.ApplyFont"
+Cohesion: 0.06
+Nodes (19): CozyLabel, LocalizedLabel, Loc, ArabicFont, Current, DialectChoice, Egyptian, IsArabic (+11 more)
+
+### Community 148 - "SladePlaytest.Flat"
+Cohesion: 0.07
+Nodes (6): Jobs, Pieces, ShedCount, ShedText, PathNode, Target
 
 ### Community 149 - "PerfOverlay"
-Cohesion: 0.07
-Nodes (17): PerfOverlay, CpuMs, DrawCalls, GpuMsNow, Instance, Text, Visible, GuiHost (+9 more)
+Cohesion: 0.05
+Nodes (29): PerfOverlay, CpuMs, DrawCalls, GpuMsNow, Instance, Text, Visible, GuiHost (+21 more)
 
 ### Community 150 - "PoiKind"
 Cohesion: 0.06
 Nodes (34): PoiKind, Barrage, BrickKiln, BridgeCafe, CamelMarket, Dairy, DateFactory, Dealer (+26 more)
 
 ### Community 151 - "AchievementManager"
-Cohesion: 0.11
+Cohesion: 0.12
 Nodes (4): AchievementManager, Def, Instance, UnlockedCount
 
 ### Community 152 - "make_sponsors.py"
@@ -1111,36 +1108,36 @@ Cohesion: 0.17
 Nodes (16): delta_dawn(), delta_day(), delta_night(), delta_sunset(), fields(), najd_dawn(), najd_day(), najd_night() (+8 more)
 
 ### Community 156 - "Crafting"
-Cohesion: 0.12
-Nodes (5): Crafting, Instance, Now, Panel, YardPosition
+Cohesion: 0.10
+Nodes (7): Crafting, Instance, Job, Now, Panel, YardPosition, WaterNear
 
 ### Community 157 - "SladePlaytest.ProbeBody"
-Cohesion: 0.08
-Nodes (15): FrameSettingsOverrideMask, HDAdditionalCameraData, AntialiasingMode, FastApproximateAntialiasing, None, SubpixelMorphologicalAntiAliasing, TemporalAntialiasing, ClearColorMode (+7 more)
+Cohesion: 0.07
+Nodes (16): NanSpy, FrameSettingsOverrideMask, HDAdditionalCameraData, AntialiasingMode, FastApproximateAntialiasing, None, SubpixelMorphologicalAntiAliasing, TemporalAntialiasing (+8 more)
 
 ### Community 158 - "MissionManager"
-Cohesion: 0.09
-Nodes (10): MissionManager, AllDone, AllMissions, Current, DoneCount, Index, Missions, Open (+2 more)
+Cohesion: 0.05
+Nodes (15): MissionDef, MissionFile, MissionManager, AllDone, AllMissions, Current, DoneCount, Index (+7 more)
 
-### Community 160 - "playtest.yml"
-Cohesion: 0.06
-Nodes (29): env, GH_TOKEN, name, permissions, actions, contents, concurrency, cancel-in-progress (+21 more)
+### Community 160 - "play.sh"
+Cohesion: 0.29
+Nodes (6): DISPLAY, LP_NUM_THREADS, VK_DRIVER_FILES, VK_ICD_FILENAMES, VK_INSTANCE_LAYERS, VK_LAYER_PATH
 
 ### Community 161 - "com.unity.modules.jsonserialize@1.0.0"
 Cohesion: 0.06
 Nodes (33): dependencies, depth, source, version, dependencies, depth, source, version (+25 more)
 
-### Community 162 - "Signal"
-Cohesion: 0.11
-Nodes (12): Signal, Count, HasValue, Last, Raised, Sub, OwnerAlive, Token (+4 more)
+### Community 162 - "UtilityYard.Rebuild"
+Cohesion: 0.15
+Nodes (3): FishSite, UtilityYard, M
 
 ### Community 163 - "CraftStore"
-Cohesion: 0.14
-Nodes (4): Job, CraftStore, All, Version
+Cohesion: 0.11
+Nodes (7): CraftCost, CraftItem, IsFood, IsTool, CraftStore, All, Version
 
-### Community 164 - "GameAction"
-Cohesion: 0.06
-Nodes (32): GameAction, Brake, Carry, Crouch, Cruise, CruiseFaster, CruiseSlower, EngineToggle (+24 more)
+### Community 164 - "GameInput"
+Cohesion: 0.04
+Nodes (25): GameInput, Asset, Count, Def, IsPlayStation, Rebinding, UsingGamepad, Version (+17 more)
 
 ### Community 166 - "PageId"
 Cohesion: 0.06
@@ -1152,38 +1149,38 @@ Nodes (6): VehicleGarage, Instance, Loaded, Owned, Body, OwnedList
 
 ### Community 168 - "FrameSettingsField"
 Cohesion: 0.07
-Nodes (30): BitArray128, this[], FrameSettings, FrameSettingsField, ContactShadows, Distortion, MotionVectors, Postprocess (+22 more)
+Nodes (26): FrameSettings, FrameSettingsField, ContactShadows, Distortion, MotionVectors, Postprocess, Refraction, ShadowMaps (+18 more)
 
-### Community 169 - "WellController"
-Cohesion: 0.08
-Nodes (14): ControllStation, IsLocked, WellController, CanInteract, IsRunning, PenCrate, InteractionPrompt, PenTask (+6 more)
+### Community 169 - "WaterSim"
+Cohesion: 0.12
+Nodes (14): WaterSim, AllAlive, AnyOpen, Average, Bed, Flow, Misting, Power (+6 more)
 
 ### Community 170 - "Resources"
-Cohesion: 0.08
-Nodes (20): MemoryReport, A. Asset Store packs in a public repository (the real problem), B. Unity's own packages (allowed in a Unity project, keep the licence text), C2. Check before the free release (25 Dec 2026, version 0.9.0), C. No licence or source recorded (must be settled before a Store upload), D. What to do, in order, Licence review: third-party and unrecorded files, Resources (+12 more)
+Cohesion: 0.11
+Nodes (14): MemoryReport, Resources, AssetsRoot, TextureFormat, Alpha8, ARGB32, ASTC_6x6, BC5 (+6 more)
 
 ### Community 171 - "ChatSafety"
-Cohesion: 0.11
-Nodes (11): ChatSafety, Blocked, ChatMode, Everyone, FriendsOnly, Off, Friends, JoinMode (+3 more)
+Cohesion: 0.10
+Nodes (12): ChatSafety, Blocked, ChatMode, Everyone, FriendsOnly, Off, Friends, JoinMode (+4 more)
 
 ### Community 172 - "VehicleAtlas"
-Cohesion: 0.10
-Nodes (9): VehicleAtlas, Bakes, Dust, Machines, Material, Mud, Paint, Rust (+1 more)
-
-### Community 173 - "Interactable"
-Cohesion: 0.08
-Nodes (12): Interactable, CanInteract, InteractionPrompt, IsInitialized, PromptKey, PromptOffset, FieldBale, JobBoard (+4 more)
-
-### Community 174 - "Attribute"
 Cohesion: 0.07
-Nodes (17): LocEntry, LocPack, MazraaSystemAttribute, DefaultExecutionOrder, ContextMenu, CreateAssetMenuAttribute, HeaderAttribute, HideInInspector (+9 more)
+Nodes (15): WorldBlur, VehicleAtlas, Bakes, Dust, Machines, Material, Mud, Paint (+7 more)
+
+### Community 173 - "TestBackend"
+Cohesion: 0.10
+Nodes (9): TestBackend, ApprovalCheck, Available, ClientIds, Connecting, ConnectPayload, DisconnectReason, LocalId (+1 more)
+
+### Community 174 - "CustomPassInjectionPoint"
+Cohesion: 0.32
+Nodes (5): CustomPass, CustomPassInjectionPoint, BeforePostProcess, BeforePreRefraction, CustomPassVolume
 
 ### Community 175 - "CropVisuals"
-Cohesion: 0.12
-Nodes (7): CropbedVisuals, Bed, Swap, SwappedPlants, CropVisuals, Crops, MazraaEditorTests
+Cohesion: 0.14
+Nodes (4): CropVisuals, Crops, MazraaEditorTests, Font
 
 ### Community 176 - "CoopGoals"
-Cohesion: 0.09
+Cohesion: 0.08
 Nodes (14): CoopGoals, Day, Done, Every, Id, Instance, Kind, Deliver (+6 more)
 
 ### Community 177 - "with"
@@ -1194,9 +1191,9 @@ Nodes (30): if, runs-on, steps, timeout-minutes, MAZRAA_DIFF, MAZRAA_ONLY, MAZRA
 Cohesion: 0.07
 Nodes (29): runs-on, steps, timeout-minutes, concurrency, cancel-in-progress, group, UNITY_EMAIL, UNITY_LICENSE (+21 more)
 
-### Community 179 - "build_item_pictures.py"
-Cohesion: 0.11
-Nodes (19): mat(), meta(), pick(), render(), small(), straighten(), fix(), textures() (+11 more)
+### Community 179 - "DailyGift"
+Cohesion: 0.16
+Nodes (7): DailyGift, Instance, Ready, Step, Streak, Today, Yesterday
 
 ### Community 180 - "dependencies"
 Cohesion: 0.07
@@ -1206,221 +1203,225 @@ Nodes (30): dependencies, depth, source, version, dependencies, depth, source, v
 Cohesion: 0.07
 Nodes (30): dependencies, depth, source, version, dependencies, depth, source, version (+22 more)
 
-### Community 182 - "BuildView"
-Cohesion: 0.12
-Nodes (8): BuildHero, BuildView, Batch, Chunk, Chunks, Dirty, Renderers, Triangles
+### Community 182 - "MaxLook"
+Cohesion: 0.13
+Nodes (9): MaxLook, Applied, CharactersOn, CharacterSwaps, HiResOn, ParallaxOn, PlainWater, WaterOn (+1 more)
 
-### Community 183 - "GameInput"
-Cohesion: 0.12
-Nodes (8): GameInput, Asset, Count, Def, IsPlayStation, Rebinding, UsingGamepad, Version
+### Community 183 - "Program.Main"
+Cohesion: 0.05
+Nodes (12): FieldsPageHandle, FC, FF, CozyTests, Money, DrivingTests, EgyptTests, EventsFinTests (+4 more)
 
-### Community 184 - "plantlib.py"
-Cohesion: 0.09
-Nodes (12): maize(), palm(), trunk_picture(), banana(), tufts(), bleed(), grow(), Kit (+4 more)
+### Community 184 - "edit.py"
+Cohesion: 0.27
+Nodes (9): card(), font(), load(), lufs(), shadow(), studio(), text(), title() (+1 more)
 
 ### Community 185 - "steps"
 Cohesion: 0.07
 Nodes (28): GH_TOKEN, jobs, score, n, name, on, push, permissions (+20 more)
 
 ### Community 186 - "PlayerPrefs.SetInt"
-Cohesion: 0.17
-Nodes (17): Done, AutoEngineStart, DayMinutes, Gearbox, GraphicsPreset, InvertY, LowTyrePressure, ThirdPerson (+9 more)
+Cohesion: 0.18
+Nodes (18): Done, AutoEngineStart, DayMinutes, Gearbox, GraphicsPreset, InvertY, LowTyrePressure, ThirdPerson (+10 more)
 
-### Community 187 - "SettingsApplier"
-Cohesion: 0.09
-Nodes (15): SettingsApplier, Autosaves, HelperSeedsBought, HiddenAmbient, Instance, UiReference, Withered, FullScreenMode (+7 more)
+### Community 187 - "UIManager.ShowAlertMessage"
+Cohesion: 0.06
+Nodes (17): CozyProp, CanInteract, InteractionPrompt, PenCrate, InteractionPrompt, FishSpot, InteractionPrompt, SettingsApplier (+9 more)
 
-### Community 188 - "FakeTouch.cs"
-Cohesion: 0.08
-Nodes (18): VehicleCatalogue, All, FileData, Handheld, AccelerationControl, Accelerometer, EnhancedTouchSupport, Touch (+10 more)
-
-### Community 189 - "pil"
-Cohesion: 0.13
-Nodes (16): draw(), font(), lh(), pic(), pref(), runs(), text(), width() (+8 more)
+### Community 189 - "FarmTruck"
+Cohesion: 0.14
+Nodes (9): FarmTruck, CanTow, CargoKey, DisplayName, InteractionPrompt, LoadMass, OwnCapacity, PayloadMass (+1 more)
 
 ### Community 190 - "with"
 Cohesion: 0.07
 Nodes (27): runs-on, steps, timeout-minutes, concurrency, cancel-in-progress, group, UNITY_EMAIL, UNITY_LICENSE (+19 more)
 
-### Community 191 - "Car"
-Cohesion: 0.07
-Nodes (5): Car, Chunk, wheel_obj(), textured(), view()
-
-### Community 192 - "Mathf.Exp"
-Cohesion: 0.17
-Nodes (4): MenuMusic, Beat, Length, ProceduralAudio
+### Community 191 - "playtest.yml"
+Cohesion: 0.14
+Nodes (12): env, GH_TOKEN, name, permissions, actions, contents, LP_NUM_THREADS, coop.sh script (+4 more)
 
 ### Community 193 - "Cropbed"
-Cohesion: 0.12
-Nodes (8): Cropbed, Crop, GrowSeconds, Growth, GrowthKey, IsActive, IsReadyToHarvest, ProfileKey
+Cohesion: 0.08
+Nodes (13): Cropbed, Crop, GrowSeconds, Growth, GrowthKey, IsActive, IsReadyToHarvest, ProfileKey (+5 more)
 
-### Community 194 - "InteractionController"
-Cohesion: 0.11
-Nodes (10): IInteractable, CanInteract, InteractionPrompt, PromptOffset, InteractionController, CurrentPrompt, HasTarget, BasicRigidBodyPush (+2 more)
+### Community 194 - "PlantingPlanner.cs"
+Cohesion: 0.19
+Nodes (12): PlantingFile, PlantPattern, Grid, Intercrop, Rows, PlantSurprise, Giant, None (+4 more)
 
 ### Community 195 - "PartClass"
 Cohesion: 0.10
 Nodes (20): BuildData, File, Parts, BuildFile, BuildItemDef, CampDef, PartClass, Column (+12 more)
 
-### Community 197 - "TownCar"
-Cohesion: 0.08
-Nodes (23): FieldWorkedSignal, MoneyChangedSignal, StorageChangedSignal, TownCar, Speed, Travelled, Yielding, 3.1 Services locator (stage 2) (+15 more)
-
-### Community 198 - "AnimalPen"
+### Community 197 - "PerfTests.Run"
 Cohesion: 0.09
-Nodes (11): AnimalPen, AnimalCount, Animals, Cleanliness, HasFeed, Health, Herd, PlayerHasFeed (+3 more)
+Nodes (14): MazraaBenchmark, LastReport, LastResult, LogPath, Running, DynamicResolution, FrameStats, AvgFps (+6 more)
+
+### Community 198 - "GameObject.GetComponent"
+Cohesion: 0.05
+Nodes (22): CozyFx, FarmStart, Today, PetSystem, Cat, FalconFlights, FalconFlying, FlownToday (+14 more)
 
 ### Community 199 - "FarmLevel"
-Cohesion: 0.12
-Nodes (8): FarmLevel, Instance, Level, NextLevelXp, Pending, Progress, Xp, FarmLevelSave
+Cohesion: 0.09
+Nodes (9): FarmLevel, Instance, Level, NextLevelXp, Pending, Progress, Xp, FarmLevelSave (+1 more)
 
-### Community 200 - "GameSettings.GetI"
-Cohesion: 0.17
-Nodes (24): AmbientDensity, AntiAliasing, AutosaveMinutes, CameraFov, ColorBlindMode, DynamicResTarget, FoliageDensity, FpsLimit (+16 more)
+### Community 200 - "PlayerLife"
+Cohesion: 0.11
+Nodes (14): StaminaModel, PlayerLife, BaleCount, CanWater, Carried, CarryKg, Front, Hud (+6 more)
 
 ### Community 201 - "TouchUi"
-Cohesion: 0.18
-Nodes (8): TouchScreenInfo, ShortDp, Tablet, RowH, TouchUi, Info, Narrow, On
+Cohesion: 0.12
+Nodes (14): TouchScreenInfo, ShortDp, Tablet, RowH, TouchUi, Info, Narrow, On (+6 more)
 
 ### Community 202 - "FrameSettingsField"
 Cohesion: 0.08
 Nodes (25): FrameSettings, FrameSettingsField, AtmosphericScattering, ContactShadows, DepthPrepassWithDeferredRendering, Distortion, ExposureControl, LitShaderMode (+17 more)
 
-### Community 203 - "body"
-Cohesion: 0.10
-Nodes (17): A, auto(), cabin(), under(), wipers(), inset(), rotx(), sstep() (+9 more)
+### Community 203 - "Habitat"
+Cohesion: 0.15
+Nodes (13): Habitat, DeltaCanal, DeltaDrain, DeltaField, DeltaOrchard, DeltaRiver, DeltaRoad, DeltaStreet (+5 more)
 
-### Community 205 - "FenceLayoutEditor.CreateFences"
-Cohesion: 0.13
-Nodes (7): FenceLayoutEditor, FenceLayout, EditMode, Add, Delete, None, MatKey
+### Community 204 - "FakeLook.cs"
+Cohesion: 0.04
+Nodes (32): UnityEngine.Rendering, UnityEngine.Rendering.HighDefinition, LODFadeMode, CrossFade, None, SpeedTree, GraphicsDeviceType, Direct3D11 (+24 more)
+
+### Community 205 - "RandomMeets"
+Cohesion: 0.10
+Nodes (17): RandomMeets, Count, Eco, Ended, EndedKind, Goal, Goat, Instance (+9 more)
 
 ### Community 206 - "DaySummary"
-Cohesion: 0.12
+Cohesion: 0.10
 Nodes (8): DayStats, Empty, Net, DaySummary, Instance, IsOpen, Last, Today
 
-### Community 207 - "CombineVehicle"
-Cohesion: 0.09
-Nodes (13): CatalogueVehicle, LoadMass, SaveId, Uid, CombineVehicle, CellsCut, DraftForce, HeaderDown (+5 more)
+### Community 207 - "GameModeDirector"
+Cohesion: 0.19
+Nodes (3): GameModeDirector, Instance, LastResultCard
 
 ### Community 208 - "CraftPage"
-Cohesion: 0.14
+Cohesion: 0.11
 Nodes (10): BuildHint, CraftPage, At, Entry, Input, IsOpen, ItemView, JobView (+2 more)
 
 ### Community 209 - "ContentPacks"
-Cohesion: 0.20
-Nodes (7): ContentPackDef, ContentPackFile, ContentPacks, Active, All, ContentChangedSignal, W2-12 · P1 · DLC pipeline
+Cohesion: 0.10
+Nodes (15): ContentPackDef, ContentPackFile, ContentPacks, Active, All, ContentChangedSignal, MoneyChangedSignal, Signals (+7 more)
 
 ### Community 210 - "CraftData"
-Cohesion: 0.15
-Nodes (20): CraftBuff, CraftCost, CraftData, Buffs, File, Items, Nodes, Recipes (+12 more)
+Cohesion: 0.16
+Nodes (19): CraftBuff, CraftData, Buffs, File, Items, Nodes, Recipes, Stations (+11 more)
 
-### Community 211 - "WeatherFX"
+### Community 211 - "FarmYard"
+Cohesion: 0.24
+Nodes (5): FarmYard, HousePosition, Instance, Models, Stage
+
+### Community 212 - "Wall"
 Cohesion: 0.10
-Nodes (13): WeatherFX, Bolt, CanRun, DriftCount, Instance, Lungs, Model, PuddleCount (+5 more)
+Nodes (13): add(), add(), cloth(), rock(), sackm(), cut(), move(), piece() (+5 more)
 
-### Community 213 - "SladePlaytest.LoadSaveBody"
-Cohesion: 0.11
-Nodes (4): NanSpy, Shot3, Coroutine, WaitForEndOfFrame
+### Community 213 - "ImplementModel"
+Cohesion: 0.17
+Nodes (8): ImplementModel, Folded, Gliding, Kind, Lift, Lowered, Spin, Turn
 
-### Community 214 - "carsb_kit.py"
-Cohesion: 0.10
-Nodes (8): f(), Cap, dens(), pch(), polys(), Surf, at(), rec()
+### Community 214 - "HandTool"
+Cohesion: 0.24
+Nodes (7): HandTool, Brush, Hands, Hoe, Shovel, WateringCan, HandTools
+
+### Community 215 - "WaterPart"
+Cohesion: 0.24
+Nodes (8): WaterPart, Feed, Filter, Panel, Tank, Valve, WaterSpot, InteractionPrompt
 
 ### Community 217 - "PlayerNeeds"
-Cohesion: 0.12
-Nodes (12): NeedRules, PlayerNeeds, BuffId, BuffLeft, Energy, Heat, Hydration, Instance (+4 more)
+Cohesion: 0.09
+Nodes (17): NeedRules, PlayerNeeds, BuffId, BuffLeft, Energy, Heat, Hydration, Instance (+9 more)
 
-### Community 218 - "1.2 Folders and responsibilities"
-Cohesion: 0.11
-Nodes (7): FeedbackFX, LocalizedLabel, RegionContent, Instance, MarketName, ShopName, 1.2 Folders and responsibilities
+### Community 218 - "ScenarioManager"
+Cohesion: 0.10
+Nodes (11): FeedbackFX, ScenarioDef, ScenarioFile, ScenarioManager, Elapsed, HarvestedKg, HasScenarios, Optimizations (+3 more)
 
 ### Community 219 - "TouchControls.OnButton"
-Cohesion: 0.18
-Nodes (3): TouchKeys, Device, K
+Cohesion: 0.08
+Nodes (14): PanelReader, Bigger, Fit, Offset, Zoom, TouchKeys, Device, K (+6 more)
 
-### Community 220 - "NetPermission"
-Cohesion: 0.15
-Nodes (9): CoopRules, NetActions, Def, NetActor, NetPermission, Helper, Host, Partner (+1 more)
+### Community 220 - "MultiplayerManager"
+Cohesion: 0.06
+Nodes (18): CoopRules, MultiplayerManager, Away, AwayNames, LoadingWorld, MyLevel, Reconnecting, Spent (+10 more)
 
 ### Community 221 - "MazraaMobileSetup.Ensure"
 Cohesion: 0.13
 Nodes (11): MazraaMobileSetup, QualitySettings, ShadowQuality, All, Disable, HardOnly, ShadowResolution, High (+3 more)
 
 ### Community 222 - "TutorialOverlay"
-Cohesion: 0.15
+Cohesion: 0.14
 Nodes (5): TutorialOverlay, Instance, Running, Step, StepDone
 
 ### Community 223 - "ParticleSystem"
-Cohesion: 0.12
-Nodes (16): ParticleSystem, emission, EmissionModule, rateOverTime, EmitParams, limitVelocityOverLifetime, LimitVelocityOverLifetimeModule, dampen (+8 more)
+Cohesion: 0.03
+Nodes (67): Available, PeopleData, Body, LegLength, BoneNames, Clip, Frames, Length (+59 more)
 
 ### Community 224 - "mats"
-Cohesion: 0.27
-Nodes (16): mats(), _coords(), _finish(), m_brick(), m_dots(), m_flat(), m_image(), m_plaster() (+8 more)
-
-### Community 225 - "MazraaRelease"
 Cohesion: 0.18
-Nodes (5): MazraaBuild, MazraaPlaytestBuild, MazraaRelease, Batch, MsixIdentity
+Nodes (19): well(), mats(), _coords(), _finish(), hexc(), m_brick(), m_dots(), m_flat() (+11 more)
 
-### Community 226 - "MusicDirector"
-Cohesion: 0.13
-Nodes (7): MusicDirector, Brain, Cue, Instance, LastStinger, Sounding, TitlePlaying
+### Community 225 - "Debug.Log"
+Cohesion: 0.10
+Nodes (8): MazraaBenchmarkMenu, MazraaBuild, MazraaNetcodeToggle, MazraaPlaytestBuild, MazraaRelease, Batch, MsixIdentity, MazraaUxMenu
+
+### Community 226 - "LifeHud"
+Cohesion: 0.29
+Nodes (4): LifeHud, LastText, Panel, Shown
 
 ### Community 227 - "CraftTests.Loop"
-Cohesion: 0.20
-Nodes (5): CraftTests, C, Eco, G, Here
-
-### Community 228 - "Mazraa vs Farming Simulator 25 - parity audit"
 Cohesion: 0.11
-Nodes (17): FarmCoreCalendar, EconomyCropCalendar, FarmMenuData, ICropCalendarSource, IFieldInfoSource, Count, 1. HUD, 2. In-game menu (one tabbed screen) (+9 more)
+Nodes (6): CraftNet, CraftTests, C, Eco, G, Here
 
-### Community 229 - "SponsorManager"
-Cohesion: 0.18
-Nodes (5): SponsorBrand, SponsorBrandFile, SponsorManager, FertilizerCharges, SponsorProduct
+### Community 228 - "FieldSummary"
+Cohesion: 0.12
+Nodes (18): FarmCoreCalendar, CropCalendarRow, EconomyCropCalendar, FarmMenuData, ICropCalendarSource, IFieldInfoSource, Count, 1. HUD (+10 more)
 
 ### Community 230 - "com.unity.modules.uielements@1.0.0"
 Cohesion: 0.10
 Nodes (21): dependencies, depth, source, url, version, depth, source, version (+13 more)
 
 ### Community 231 - "MusicBrain"
-Cohesion: 0.15
-Nodes (12): MusicBrain, Gap, Level, Now, Often, Normal, Off, Often (+4 more)
+Cohesion: 0.06
+Nodes (29): MusicDirector, Brain, Cue, Instance, LastStinger, Sounding, TitlePlaying, DayPhase (+21 more)
 
-### Community 232 - "CraftTests.Land"
-Cohesion: 0.17
-Nodes (4): CraftItem, IsFood, IsTool, WaterNear
+### Community 232 - "WaterNews"
+Cohesion: 0.22
+Nodes (8): WaterNews, BedReady, Drying, FilterDirty, NoPower, TankEmpty, TankFull, TooWet
 
-### Community 233 - "ScenarioManager"
-Cohesion: 0.14
-Nodes (9): ScenarioDef, ScenarioFile, ScenarioManager, Elapsed, HarvestedKg, HasScenarios, Optimizations, Running (+1 more)
+### Community 233 - "Object.FindObjectsByType"
+Cohesion: 0.04
+Nodes (24): Interactable, CanInteract, InteractionPrompt, IsInitialized, PromptKey, PromptOffset, WellController, CanInteract (+16 more)
 
-### Community 234 - "GpsRoute"
-Cohesion: 0.17
-Nodes (9): GpsRoute, HasRoute, Instance, Line, Points, Recomputes, RoadPos, RoadsUsed (+1 more)
+### Community 234 - "Vector3"
+Cohesion: 0.02
+Nodes (50): DriveRoute, Node, Shot3, GpsRoute, HasRoute, Instance, Line, Points (+42 more)
 
-### Community 235 - "VehicleCamera"
-Cohesion: 0.12
-Nodes (13): DriveView, Cab, Chase, Far, Orbit, VehicleCamera, Boom, CabNow (+5 more)
-
-### Community 236 - "sedanclassic.py"
-Cohesion: 0.17
-Nodes (12): art_delta(), art_najd(), art_plain(), body(), _checks(), lin_(), main(), body() (+4 more)
+### Community 236 - "EventDirector.IsClosed"
+Cohesion: 0.29
+Nodes (3): VentSwitch, Closed, InteractionPrompt
 
 ### Community 237 - "inputs"
+Cohesion: 0.05
+Nodes (40): default, description, default, description, args, branch, language, resolution (+32 more)
+
+### Community 238 - "GameSettings"
 Cohesion: 0.10
-Nodes (20): default, description, default, description, args, branch, language, resolution (+12 more)
+Nodes (20): GameSettings, MasterVolume, MouseSensitivity, MusicVolume, SfxVolume, StickSensitivity, AmbientVolume, AnimalVolume (+12 more)
+
+### Community 239 - "RegionContent"
+Cohesion: 0.18
+Nodes (4): RegionContent, Instance, MarketName, ShopName
 
 ### Community 240 - "SeasonalEvents"
-Cohesion: 0.15
+Cohesion: 0.14
 Nodes (8): SeasonalEvents, Active, DateSeason, Decor, EventDef, IsNight, PalmReadyDay, Palms
 
 ### Community 241 - "FakePerf.cs"
-Cohesion: 0.12
-Nodes (12): ShaderPrewarm, Done, HasCollection, ShaderVariantCollection, isWarmedUp, SystemInfo, BatteryStatus, Charging (+4 more)
+Cohesion: 0.24
+Nodes (5): ShaderPrewarm, Done, HasCollection, ShaderVariantCollection, isWarmedUp
 
-### Community 242 - "TouchInput"
-Cohesion: 0.12
-Nodes (14): InputDeviceKind, Gamepad, KeyboardMouse, Touch, TouchInput, Active, Available, Move (+6 more)
+### Community 242 - "MobileLifecycle"
+Cohesion: 0.04
+Nodes (31): InputDeviceKind, Gamepad, KeyboardMouse, Touch, TouchInput, Active, Available, Move (+23 more)
 
 ### Community 243 - "TouchTyping"
 Cohesion: 0.12
@@ -1431,8 +1432,8 @@ Cohesion: 0.20
 Nodes (7): ContextHelp, Context, OnFoot, Tractor, Truck, Current, Line
 
 ### Community 245 - "DriveAssist"
-Cohesion: 0.13
-Nodes (10): CruiseMode, Cruise, Limiter, Off, DriveAssist, Cruise, LaneAssist, LaneYaw (+2 more)
+Cohesion: 0.18
+Nodes (8): CruiseMode, Cruise, Limiter, Off, DriveAssist, Cruise, LaneAssist, LaneYaw
 
 ### Community 246 - "packages-lock.json"
 Cohesion: 0.12
@@ -1450,60 +1451,60 @@ Nodes (19): dependencies, depth, source, url, version, dependencies, depth, sour
 Cohesion: 0.11
 Nodes (19): dependencies, depth, source, url, version, depth, dependencies, depth (+11 more)
 
-### Community 250 - "CraftNet.Handle"
-Cohesion: 0.14
-Nodes (6): CraftNet, For the HUD, Gathering, crafting, food and needs (Scripts/Crafting, Data/Crafting), Hooking up co-op (feat/coop, NET.md), Models and sounds, Saves
+### Community 250 - "WeatherFX"
+Cohesion: 0.03
+Nodes (43): FarmFx, Instance, Job, LitSources, SprayingNow, Throwing, Walker, Walkers (+35 more)
 
 ### Community 251 - "DesertWeatherFX"
-Cohesion: 0.14
-Nodes (7): DesertWeatherFX, DustRate, Heat01, Humidity01, Instance, Wind01, RegionLook
+Cohesion: 0.20
+Nodes (6): DesertWeatherFX, DustRate, Heat01, Humidity01, Instance, Wind01
 
 ### Community 252 - "Do"
-Cohesion: 0.12
-Nodes (15): PlaceAction, Do, Animal, Beacon, Buy, Feed, Gate, Material (+7 more)
+Cohesion: 0.07
+Nodes (25): PlaceActionSpot, BeaconLit, CanInteract, DayKey, Def, DoneToday, Hour, Money (+17 more)
 
 ### Community 253 - "com.unity.modules.ui"
 Cohesion: 0.11
 Nodes (18): dependencies, depth, source, version, dependencies, depth, source, version (+10 more)
 
-### Community 254 - "MobileLifecycle"
-Cohesion: 0.15
-Nodes (6): MobileLifecycle, Instance, Saves, Saving, TouchHaptics, Count
+### Community 254 - "Phase"
+Cohesion: 0.29
+Nodes (7): Phase, Down, Flee, GetUp, None, Return, Shove
 
 ### Community 255 - "MazraaShaderStripper"
 Cohesion: 0.15
 Nodes (6): MazraaComputeStripper, callbackOrder, MazraaShaderStripper, callbackOrder, MazraaMobileStripper, callbackOrder
 
-### Community 257 - "MazraaAudio"
-Cohesion: 0.15
-Nodes (7): MazraaAudio, Ambience, Ducked, Effects, Focused, Master, Speaking
+### Community 257 - "Festivals"
+Cohesion: 0.09
+Nodes (14): FarmLife, DaysPerSeason, LastGrantMoney, Now, T, Festivals, Decor, Instance (+6 more)
 
 ### Community 258 - "BuildCodec.Encode"
 Cohesion: 0.31
 Nodes (3): BuildCodec, R, W
 
+### Community 259 - "GuestLoad"
+Cohesion: 0.06
+Nodes (15): FarmSection, Every, Id, GuestLoad, Every, Id, ParkedSection, Every (+7 more)
+
 ### Community 260 - "MinimapIcon"
-Cohesion: 0.14
+Cohesion: 0.15
 Nodes (10): MinimapIcon, MinimapIconKind, Custom, Field, Greenhouse, LoadingBay, Market, Pen (+2 more)
 
 ### Community 261 - "BedLoad"
-Cohesion: 0.18
+Cohesion: 0.19
 Nodes (9): BedLoad, BedFile, BedSize, HeapTop, Kind, Bales, Crates, Loose (+1 more)
 
-### Community 262 - "CropsData"
-Cohesion: 0.22
-Nodes (7): CropMetaDef, CropsData, Data, CropsPackFile, CropsText, CureDef, PestDef
+### Community 262 - "build_greenhouse.py"
+Cohesion: 0.09
+Nodes (25): arch(), bar(), bed_valve(), cabinet(), greenhouse(), inside(), materials(), mk() (+17 more)
 
-### Community 263 - "DailyGift"
-Cohesion: 0.17
-Nodes (7): DailyGift, Instance, Ready, Step, Streak, Today, Yesterday
-
-### Community 264 - "FarmBeauty"
-Cohesion: 0.12
-Nodes (11): FarmBeauty, AnimalPart, DecorPart, FestivalPart, FieldPart, Instance, OrdersBonus, Score (+3 more)
+### Community 263 - "SaveData.SetInt"
+Cohesion: 0.05
+Nodes (17): TalkPerson, Scope, HomeTests, Clock, Eco, H, S, FazaTests (+9 more)
 
 ### Community 265 - "PerfReport"
-Cohesion: 0.22
+Cohesion: 0.19
 Nodes (6): PerfReport, LogPath, Result, LoadMs, Running, Status
 
 ### Community 266 - "CoopRole"
@@ -1523,28 +1524,28 @@ Cohesion: 0.23
 Nodes (9): delta_door(), delta_shutter(), najdi_door(), najdi_shutter(), _rosette(), stripe_cloth(), _tri_band(), _wear() (+1 more)
 
 ### Community 270 - "Debug.LogWarning"
-Cohesion: 0.25
-Nodes (4): MazraaHdrpSetup, MazraaHdrpOnly, GraphicsSettings, RenderPipelineAsset
+Cohesion: 0.10
+Nodes (9): MazraaHdrpSetup, SingleInstance, IsSecondCopy, LockPath, MazraaHdrpOnly, HDRenderPipeline, GraphicsSettings, RenderPipeline (+1 more)
 
-### Community 272 - "2. Problems (ranked by cost)"
-Cohesion: 0.14
-Nodes (8): TickDriver, Instance, OverBudgetFrames, 2. Problems (ranked by cost), 4. Staged refactor plan (runs next to feature work), 5. How to use the Core pieces (for helpers), Mazraa — Code Architecture, JsonUtility
+### Community 272 - "Act"
+Cohesion: 0.29
+Nodes (7): Act, Cafe, Errand, Home, Pray, Stroll, Work
 
-### Community 273 - "StartPlots"
-Cohesion: 0.19
-Nodes (3): StartPlots, Active, Instance
+### Community 273 - "10. Cutscenes"
+Cohesion: 0.29
+Nodes (7): 10.1 Arrival at the farm (`arrival`, new story farm, 4 shots, ~20 s, shot `s8.png`), 10.2 First harvest (`first_harvest`, 2 shots, ~9 s), 10.3 Day end (`day_end`, first night only, 1 shot, ~6 s), 10.4 First vehicle (`first_vehicle`, world paused, 2 shots, ~9 s), 10.5 Sandstorm (`sandstorm`, when a haboob event starts, 2 shots, ~9 s), 10.6 Next-map teaser (`egypt_teaser`, after the last base mission, base map only, 2 shots, ~12 s, shot `s9.png`), 10. Cutscenes
 
-### Community 274 - "TouchControls.Relayout"
-Cohesion: 0.14
-Nodes (10): TouchMode, Cinematic, Drive, Map, Menu, None, Panel, Ring (+2 more)
+### Community 274 - "Phase"
+Cohesion: 0.33
+Nodes (6): Phase, Call, Choice, Leave, None, Task
 
-### Community 275 - "FarmTruck"
-Cohesion: 0.13
-Nodes (9): FarmTruck, CanTow, CargoKey, DisplayName, InteractionPrompt, LoadMass, OwnCapacity, PayloadMass (+1 more)
+### Community 276 - "List"
+Cohesion: 0.11
+Nodes (5): MenuRow, IsEnabled, UiText, Prompt, VolumeManager
 
-### Community 276 - "StuckRescue"
-Cohesion: 0.21
-Nodes (5): StuckRescue, Instance, LastRescue, PlayerRescues, VehicleRescues
+### Community 277 - "ReadmeEditor"
+Cohesion: 0.07
+Nodes (11): FirstPersonControllerEditor, SceneAnnotation, SceneAnnotationEditor, ReadmeEditor, BodyStyle, ButtonStyle, HeadingStyle, LinkStyle (+3 more)
 
 ### Community 278 - "Mazraa (المزرعة) — Game Design Document"
 Cohesion: 0.13
@@ -1558,28 +1559,36 @@ Nodes (14): com.unity.ide.rider@3.0.39, com.unity.modules.androidjni@1.0.0, com.
 Cohesion: 0.13
 Nodes (15): dependencies, com.unity.2d.sprite@1.0.0, com.unity.ai.navigation@2.0.11, com.unity.modules.imageconversion@1.0.0, com.unity.modules.physics@1.0.0, com.unity.modules.umbra@1.0.0, com.unity.modules.unitywebrequest@1.0.0, com.unity.modules.unitywebrequesttexture@1.0.0 (+7 more)
 
-### Community 281 - "body"
-Cohesion: 0.18
-Nodes (8): shell(), liner(), well(), art(), body(), disp(), main(), w()
+### Community 281 - "GearboxMode"
+Cohesion: 0.33
+Nodes (4): GearboxMode, Automatic, CVT, Manual
 
-### Community 282 - "BuildComfort"
-Cohesion: 0.19
-Nodes (10): BuildComfort, ExtraVisitors, Home, Report, Level, Rested, RestedLeft, RestedSpeed (+2 more)
+### Community 282 - "Decorations"
+Cohesion: 0.18
+Nodes (5): Decorations, Placed, Placing, DecorSave, PlacedDecor
+
+### Community 283 - "WaterPanel"
+Cohesion: 0.16
+Nodes (4): WaterPanel, IsOpen, List, Water
+
+### Community 284 - "DepthTests.World"
+Cohesion: 0.12
+Nodes (7): HarvestTank, Free, Full, Large, FieldBales, Bale, DepthTests
 
 ### Community 285 - "Tool"
 Cohesion: 0.14
 Nodes (14): Tool, Canal, DeepWell, Drip, Edit, Flood, Junction, Linear (+6 more)
 
-### Community 286 - "IEnumerable"
-Cohesion: 0.14
-Nodes (6): WorldBark, All, Done, Last, Said, LookTests
+### Community 286 - "Carriable"
+Cohesion: 0.33
+Nodes (3): Carriable, Carried, NameKey
 
 ### Community 287 - "Pad"
-Cohesion: 0.14
-Nodes (14): Pad, DPad, East, LB, LStick, LT, North, RB (+6 more)
+Cohesion: 0.12
+Nodes (15): Glyphs, Pad, DPad, East, LB, LStick, LT, North (+7 more)
 
 ### Community 288 - "CozyAnalytics"
-Cohesion: 0.22
+Cohesion: 0.20
 Nodes (7): AnalyticsFile, AnalyticsSession, CozyAnalytics, Current, FilePath, OptIn, SessionSeconds
 
 ### Community 289 - "AnimalDoing"
@@ -1590,21 +1599,21 @@ Nodes (14): AnimalDoing, Come, Drink, Eat, Flee, Follow, Graze, Held (+6 more)
 Cohesion: 0.23
 Nodes (6): CoopPing, Instance, Kind, Come, Help, Look
 
-### Community 291 - "PeopleData"
-Cohesion: 0.20
-Nodes (11): PeopleData, Body, LegLength, BoneNames, Clip, Frames, Length, Ok (+3 more)
+### Community 291 - "TonemappingMode"
+Cohesion: 0.33
+Nodes (6): TonemappingMode, ACES, Custom, External, Neutral, None
 
-### Community 292 - "InputSystem"
-Cohesion: 0.19
-Nodes (7): InputDevice, InputDeviceChange, Added, Disconnected, Reconnected, Removed, InputSystem
+### Community 292 - "OnlineStep"
+Cohesion: 0.40
+Nodes (5): OnlineStep, Browsing, Hosting, Idle, Joining
 
 ### Community 293 - "TyreMarks"
-Cohesion: 0.22
-Nodes (4): TyreMarks, Instance, Pieces, Trail
+Cohesion: 0.09
+Nodes (9): FarTick, TreeSway, Known, Moving, Tree, TyreMarks, Instance, Pieces (+1 more)
 
 ### Community 294 - "Wave 3 (after wave 2 lands)"
-Cohesion: 0.14
-Nodes (13): Mazraa — Roadmap and helper backlog, Top 10 (if only ten things get done before beta), W3-01 · P1 · Haboob survival and climate events, W3-02 · P1 · Camel racing, camel beauty show, buffalo show, canal jump, bale stacking, market duel, W3-03 · P1 · Farm visits, ratings, gifting, emotes 2, quick chat 2, streamer mode, W3-04 · P1 · Production chains and buildings placement, W3-05 · P1 · Water and irrigation UX, W3-06 · P2 · Contracts 2.0 and reputation (+5 more)
+Cohesion: 0.17
+Nodes (12): W3-01 · P1 · Haboob survival and climate events, W3-02 · P1 · Camel racing, camel beauty show, buffalo show, canal jump, bale stacking, market duel, W3-03 · P1 · Farm visits, ratings, gifting, emotes 2, quick chat 2, streamer mode, W3-04 · P1 · Production chains and buildings placement, W3-05 · P1 · Water and irrigation UX, W3-06 · P2 · Contracts 2.0 and reputation, W3-07 · P2 · Campaign content: Najd "The inheritance" (12 chapters), Delta "نوبة المية" (12 chapters, Egyptian Arabic), W3-08 · P2 · Architecture stage 3–4 extractions (+4 more)
 
 ### Community 295 - "com.unity.ext.nunit"
 Cohesion: 0.14
@@ -1622,37 +1631,37 @@ Nodes (14): Application, isEditor, isMobilePlatform, isPlaying, persistentDataPa
 Cohesion: 0.14
 Nodes (14): main, MainModule, gravityModifier, maxParticles, simulationSpace, startColor, startLifetime, startSize (+6 more)
 
+### Community 299 - "NetcodeBackend"
+Cohesion: 0.09
+Nodes (10): NetcodeBackend, ApprovalCheck, Available, ClientIds, Connecting, ConnectPayload, DisconnectReason, Instance (+2 more)
+
 ### Community 300 - "WorldTrain"
-Cohesion: 0.21
+Cohesion: 0.18
 Nodes (6): WorldTrain, Instance, NoseZ, Passes, Running, Speed
 
 ### Community 301 - "Third-party assets"
 Cohesion: 0.15
 Nodes (12): Animals (Resources/Models/Animals): the project's own, Graphics makeover (Resources/Look) - Poly Haven, CC0 1.0, Interface: logo, icons, glyphs, UI kit, loading pictures and sponsor signs are drawn by the scripts in Branding; Assets/Artwork (4 rounded button shapes) is drawn for this project, Look textures, round 2 (24 Dec 2026): chosen in /plan/mazraa-aaa/TEXTURES.md, graded there, resized to 1K (masks 512, R metal G AO B height A smoothness) and 2K where the high preset uses it. All CC0 1.0. They replace the earlier files of the same name., Music and sound (made for Mazraa), Placeholder pass (model catalog: Resources/Models/catalog.json, see PLACEHOLDERS.md), Realistic pass (art-realistic branch) - converted with Blender (bpy), see PLACEHOLDERS.md, Third-party assets (+4 more)
 
-### Community 302 - "on"
-Cohesion: 0.15
-Nodes (13): default, description, diff, only, on, pull_request, push, workflow_dispatch (+5 more)
-
-### Community 303 - "SingleInstance"
-Cohesion: 0.20
-Nodes (3): SingleInstance, IsSecondCopy, LockPath
+### Community 302 - "build_bedcrops.py"
+Cohesion: 0.06
+Nodes (30): default, description, diff, only, on, pull_request, push, workflow_dispatch (+22 more)
 
 ### Community 304 - "Joint"
-Cohesion: 0.21
-Nodes (9): Joint, Corner, Edge, Middle, None, Post, RoofEdge, Tower (+1 more)
+Cohesion: 0.25
+Nodes (8): Joint, Corner, Edge, Middle, None, Post, RoofEdge, Tower
 
 ### Community 305 - "FieldLayer"
 Cohesion: 0.17
 Nodes (12): FieldLayer, Compaction, Count, Growth, K, Moisture, N, P (+4 more)
 
-### Community 306 - "ParkedImplement"
-Cohesion: 0.21
-Nodes (4): FoldingBooms, ParkedImplement, HitchPoint, Parked
+### Community 306 - "RoadsideStand"
+Cohesion: 0.14
+Nodes (10): RoadsideStand, ActiveCount, Filled, Instance, RefreshDays, Slots, Stand, StandLine (+2 more)
 
-### Community 307 - "VehicleWear"
-Cohesion: 0.23
-Nodes (3): VehicleWear, Dust, Mud
+### Community 307 - "VehicleConfig"
+Cohesion: 0.09
+Nodes (8): VehicleConfig, WheelType, Road, Standard, Wide, VehicleWear, Dust, Mud
 
 ### Community 308 - "Design: PlantingPlanner (Assets/Scripts/FarmCore/PlantingPlanner.cs, data planting.json)"
 Cohesion: 0.17
@@ -1666,37 +1675,41 @@ Nodes (12): dependencies, depth, source, url, version, dependencies, depth, sour
 Cohesion: 0.17
 Nodes (12): dependencies, depth, source, version, dependencies, depth, source, url (+4 more)
 
-### Community 311 - "TextAlignmentOptions"
-Cohesion: 0.17
-Nodes (12): TextAlignmentOptions, Bottom, BottomLeft, BottomRight, Center, Left, MidlineLeft, MidlineRight (+4 more)
+### Community 311 - "MenuFrame"
+Cohesion: 0.04
+Nodes (36): AlertText, LabelView, MenuFrame, Height, Tab, Animals, Book, Calendar (+28 more)
 
 ### Community 312 - "BlendMode"
 Cohesion: 0.17
 Nodes (12): BlendMode, DstAlpha, DstColor, One, OneMinusDstAlpha, OneMinusDstColor, OneMinusSrcAlpha, OneMinusSrcColor (+4 more)
 
-### Community 313 - "body"
-Cohesion: 0.21
-Nodes (7): roty(), rotz(), side_text(), art(), body(), main(), _pl()
+### Community 313 - "TownLife"
+Cohesion: 0.40
+Nodes (3): TownLife, Day, Hour
 
-### Community 314 - "HandAction"
-Cohesion: 0.18
-Nodes (11): HandAction, Harvest, Hoe, Leach, None, Sample, Sow, Spread (+3 more)
+### Community 314 - "UiText.Raw"
+Cohesion: 0.04
+Nodes (41): Career, CurrentEconomy, CurrentStart, Economy, Easy, Hard, Normal, SellMultiplier (+33 more)
 
-### Community 315 - "SunDisc.Set"
-Cohesion: 0.25
-Nodes (9): SunDisc, Strength, LensFlareComponentSRP, LensFlareDataElementSRP, LensFlareDataSRP, SRPLensFlareType, Circle, Image (+1 more)
+### Community 315 - "PumpPower"
+Cohesion: 0.50
+Nodes (4): PumpPower, Diesel, Grid, None
 
-### Community 316 - "AnimationClip"
-Cohesion: 0.35
-Nodes (3): AnimationClip, AnimationCurve, Keyframe
+### Community 316 - "CropMastery"
+Cohesion: 0.14
+Nodes (5): CropMastery, Instance, TotalStars, MasteryEntry, MasterySave
 
-### Community 318 - "WorldPlan"
-Cohesion: 0.33
-Nodes (4): PlaceDef, SpotDef, TrunkDef, WorldPlan
+### Community 317 - "MazraaFx"
+Cohesion: 0.08
+Nodes (20): FxKind, Chip, Dust, Ember, Fire, Firefly, Glow, Leaf (+12 more)
 
-### Community 320 - "tests.yml"
-Cohesion: 0.18
-Nodes (9): concurrency, cancel-in-progress, group, name, permissions, actions, checks, contents (+1 more)
+### Community 318 - "WaterKit"
+Cohesion: 0.50
+Nodes (4): WaterKit, Drip, Sensor, Timer
+
+### Community 319 - "WaterMode"
+Cohesion: 0.50
+Nodes (4): WaterMode, Auto, Manual, Timer
 
 ### Community 321 - "com.unity.modules.subsystems@1.0.0"
 Cohesion: 0.18
@@ -1710,17 +1723,21 @@ Nodes (11): dependencies, depth, source, version, dependencies, depth, source, v
 Cohesion: 0.18
 Nodes (11): dependencies, depth, source, version, dependencies, depth, source, version (+3 more)
 
-### Community 324 - "NoiseModule"
-Cohesion: 0.18
-Nodes (11): noise, NoiseModule, enabled, frequency, quality, scrollSpeed, strength, ParticleSystemNoiseQuality (+3 more)
+### Community 324 - "UgsOnlineServices"
+Cohesion: 0.14
+Nodes (5): UgsOnlineServices, Available, NoInternetException, NotSetUpException, PlayerId
 
 ### Community 325 - "CellFlags"
-Cohesion: 0.20
-Nodes (10): CellFlags, Fertilised, Mulched, None, PoorSeedbed, Residue, Rolled, Swath (+2 more)
+Cohesion: 0.08
+Nodes (13): CropState, Active, Dead, CellFlags, Fertilised, Mulched, None, PoorSeedbed (+5 more)
 
 ### Community 326 - "FxHit"
-Cohesion: 0.20
+Cohesion: 0.22
 Nodes (9): FxHit, Metal, Plant, Sand, Soil, Stone, Straw, Water (+1 more)
+
+### Community 327 - "CollectionBook"
+Cohesion: 0.14
+Nodes (4): CollectionBook, FishCaught, Panel, Percent
 
 ### Community 328 - "Test in Unity: branch `feat/ux-audit-2026-12`"
 Cohesion: 0.20
@@ -1730,21 +1747,21 @@ Nodes (9): A. Open it (5 min), B. Your old farm still loads (3 min), C. New farm
 Cohesion: 0.31
 Nodes (6): binguid(), by_folder(), mb(), refs(), size(), table()
 
-### Community 330 - "GrainSilo"
-Cohesion: 0.31
-Nodes (3): GrainSilo, Instance, Tipping
+### Community 330 - "Visual + smoothness pass (Dec 2026, board cards 45-50)"
+Cohesion: 0.50
+Nodes (3): Check in the Unity editor / Windows build (cannot be done headless), Token rule, Visual + smoothness pass (Dec 2026, board cards 45-50)
 
-### Community 332 - "UtilityPartKind"
-Cohesion: 0.25
-Nodes (8): UtilityPart, UtilityPartKind, Biogas, Generator, Info, Solar, Tank, Well
+### Community 332 - "FilterMode"
+Cohesion: 0.50
+Nodes (4): FilterMode, Bilinear, Point, Trilinear
 
 ### Community 333 - "test.js"
 Cohesion: 0.22
 Nodes (4): { chromium }, { chromium }, { chromium }, path
 
-### Community 334 - "MazraaFx.Make"
-Cohesion: 0.57
-Nodes (3): Gradient, GradientAlphaKey, GradientColorKey
+### Community 334 - "Color"
+Cohesion: 0.06
+Nodes (18): DayNightCycle, IsNight, SunAltitude, ModelLook, Upgraded, IsHdrp, Color, linear (+10 more)
 
 ### Community 336 - "Loc.cs"
 Cohesion: 0.25
@@ -1766,49 +1783,49 @@ Nodes (8): 9.1 Animals, 9.2 Production chains, 9.3 Economy and market, 9.4 Contr
 Cohesion: 0.36
 Nodes (4): MobileLimits, MobileTier, Current, Limits
 
-### Community 342 - "MinMaxGradient"
-Cohesion: 0.25
-Nodes (5): colorOverLifetime, ColorOverLifetimeModule, color, enabled, MinMaxGradient
+### Community 342 - "TextureWrapMode"
+Cohesion: 0.67
+Nodes (3): TextureWrapMode, Clamp, Repeat
 
-### Community 346 - "FxSourceKind"
-Cohesion: 0.29
-Nodes (6): FxSourceKind, CampFire, Chimney, Lantern, OvenSmoke, Torch
+### Community 344 - "FitMode"
+Cohesion: 0.67
+Nodes (3): FitMode, PreferredSize, Unconstrained
 
 ### Community 348 - "Lamp"
 Cohesion: 0.29
 Nodes (7): Lamp, Amber, Brake, Head, Off, Reverse, Tail
 
-### Community 349 - "Mazraa art direction"
-Cohesion: 0.29
-Nodes (6): Assets and licences, Budget, Mazraa art direction, Rules, What "realistic" means here, Where it lives
+### Community 349 - "Loc.Pick"
+Cohesion: 0.07
+Nodes (15): CampaignChapter, CampaignFile, CampaignManager, CardOpen, Chapters, File, Instance, IsRegionCampaign (+7 more)
 
-### Community 350 - "10. Cutscenes"
-Cohesion: 0.29
-Nodes (7): 10.1 Arrival at the farm (`arrival`, new story farm, 4 shots, ~20 s, shot `s8.png`), 10.2 First harvest (`first_harvest`, 2 shots, ~9 s), 10.3 Day end (`day_end`, first night only, 1 shot, ~6 s), 10.4 First vehicle (`first_vehicle`, world paused, 2 shots, ~9 s), 10.5 Sandstorm (`sandstorm`, when a haboob event starts, 2 shots, ~9 s), 10.6 Next-map teaser (`egypt_teaser`, after the last base mission, base map only, 2 shots, ~12 s, shot `s9.png`), 10. Cutscenes
+### Community 350 - "BoxCollider"
+Cohesion: 0.05
+Nodes (24): VehicleCatalogue, All, FileData, VehicleDef, Info, IsBike, IsTrailer, Name (+16 more)
 
-### Community 351 - "ShapeModule"
-Cohesion: 0.29
-Nodes (7): shape, ShapeModule, scale, shapeType, ParticleSystemShapeType, Box, enabled
+### Community 351 - "LoadingOverlay"
+Cohesion: 0.16
+Nodes (7): LoadingOverlay, ArtRegion, LoadingScreen, MusicPlaying, Progress, TipText, Visible
 
 ### Community 352 - "GreenHouse_MVP.slnx"
 Cohesion: 0.33
 Nodes (5): Assembly-CSharp, Assembly-CSharp-Editor, Assembly-CSharp-firstpass, LineworkLite, LineworkLite.Editor
 
-### Community 353 - "DayPhase"
-Cohesion: 0.33
-Nodes (5): DayPhase, Dawn, Day, Night, Sunset
+### Community 354 - "DailyQuests"
+Cohesion: 0.06
+Nodes (20): CozyKeys, Free, CozyPanel, CloseRequested, IsOpen, LastText, OpenedFrame, ActiveQuest (+12 more)
 
-### Community 356 - "Act"
-Cohesion: 0.33
-Nodes (6): Act, Feed, None, Pet, Ride, Stroke
+### Community 355 - "BumpReaction"
+Cohesion: 0.18
+Nodes (7): BumpReaction, Busy, Cooldown, Fleeing, Origin, State, Tilt
 
-### Community 358 - "LightMode"
-Cohesion: 0.33
-Nodes (5): LightMode, Auto, High, Low, Off
+### Community 358 - "FarmLifeData.cs"
+Cohesion: 0.23
+Nodes (18): FarmLifeFile, FLBeauty, FLBeautyDecor, FLCompetition, FLDecor, FLFeature, FLFestival, HasCompetition (+10 more)
 
-### Community 360 - "LineKind"
-Cohesion: 0.33
-Nodes (5): LineDef, LineKind, Rail, Wadi, Water
+### Community 359 - "WorldPoi"
+Cohesion: 0.27
+Nodes (7): WorldBuildings, Ctx, WorldPoi, mapX, mapZ, Planned, Sells
 
 ### Community 361 - "11. Progression"
 Cohesion: 0.33
@@ -1826,13 +1843,9 @@ Nodes (6): 14.1 First 30 minutes (Najd; Delta mirrors it), 14.2 Tutorial beats, 
 Cohesion: 0.33
 Nodes (6): 16.1 Palette and light, 16.2 Materials, 16.3 Characters and wardrobe (NpcWardrobe exists; extend), 16.4 Architecture, 16.5 UI style, 16. Art direction
 
-### Community 365 - "ExposureMode"
-Cohesion: 0.33
-Nodes (6): ExposureMode, Automatic, AutomaticHistogram, CurveMapping, Fixed, UsePhysicalCamera
-
-### Community 366 - "TonemappingMode"
-Cohesion: 0.33
-Nodes (6): TonemappingMode, ACES, Custom, External, Neutral, None
+### Community 366 - "PhotoMode"
+Cohesion: 0.18
+Nodes (8): PhotoMode, Active, Filter, HelpVisible, HintText, Instance, LastPhoto, PhotoCamera
 
 ### Community 367 - "CloudPresets"
 Cohesion: 0.33
@@ -1842,33 +1855,17 @@ Nodes (6): CloudPresets, Cloudy, Custom, Overcast, Sparse, Stormy
 Cohesion: 0.33
 Nodes (6): dependencies, depth, source, url, version, com.unity.collab-proxy
 
-### Community 369 - "CloudPresets"
-Cohesion: 0.33
-Nodes (6): CloudPresets, Cloudy, Custom, Overcast, Sparse, Stormy
-
 ### Community 370 - "FillMethod"
 Cohesion: 0.33
 Nodes (6): FillMethod, Horizontal, Radial180, Radial360, Radial90, Vertical
 
-### Community 371 - "UiSounds"
-Cohesion: 0.40
-Nodes (3): UiSounds, Count, Last
-
-### Community 372 - "FishingManager.cs"
-Cohesion: 0.40
-Nodes (4): FishState, Bite, Idle, Waiting
+### Community 371 - "StarterAssetsInputs"
+Cohesion: 0.14
+Nodes (6): Player, GamepadBridge, StarterAssetsInputs, UICanvasControllerInput, InputValue, PlayerInput
 
 ### Community 374 - "AnimalKind"
 Cohesion: 0.40
 Nodes (5): AnimalKind, Bird, Fish, Lizard, Quadruped
-
-### Community 375 - "OnlineStep"
-Cohesion: 0.40
-Nodes (5): OnlineStep, Browsing, Hosting, Idle, Joining
-
-### Community 376 - "PlayerNames"
-Cohesion: 0.50
-Nodes (3): PlayerNames, Count, Current
 
 ### Community 377 - "Mazraa: crop data sources and scale factors"
 Cohesion: 0.40
@@ -1906,13 +1903,9 @@ Nodes (4): Before you submit (checklist), Microsoft Store submission (Partner Ce
 Cohesion: 0.40
 Nodes (5): SkyType, Gradient, HDRI, PhysicallyBased, Procedural
 
-### Community 386 - "SkyType"
-Cohesion: 0.40
-Nodes (5): SkyType, Gradient, HDRI, PhysicallyBased, Procedural
-
-### Community 387 - "CameraClearFlags"
-Cohesion: 0.40
-Nodes (5): CameraClearFlags, Depth, Nothing, Skybox, SolidColor
+### Community 386 - "FazaManager"
+Cohesion: 0.06
+Nodes (20): Villagers, FazaFile, FazaGuest, FazaManager, Ate, Clock, Cups, Data (+12 more)
 
 ### Community 388 - "Origin360"
 Cohesion: 0.40
@@ -1922,85 +1915,73 @@ Nodes (5): Origin360, Bottom, Left, Right, Top
 Cohesion: 0.40
 Nodes (5): Type, Filled, Simple, Sliced, Tiled
 
-### Community 390 - "ShadowCastingMode"
-Cohesion: 0.40
-Nodes (5): ShadowCastingMode, Off, On, ShadowsOnly, TwoSided
+### Community 390 - "Mathf.FloorToInt"
+Cohesion: 0.05
+Nodes (22): SolidScan, Mark, Miss, GroundCover, BatchesLastFrame, Chunk, ChunkCount, DrawnLastFrame (+14 more)
 
 ### Community 391 - "Unused asset candidates"
 Cohesion: 0.40
 Nodes (4): 1. Not referenced by any scene, prefab, material or other asset, 2. Referenced only by assets that are themselves unused (demo scenes, unused prefabs/materials), By folder (both lists), Unused asset candidates
 
-### Community 392 - "State"
-Cohesion: 0.50
-Nodes (4): State, Fading, Playing, Silent
+### Community 393 - "EngineMix.Step"
+Cohesion: 0.28
+Nodes (4): EngineClass, EngineMix, Load, Rpm
 
-### Community 393 - "FazaManager.cs"
-Cohesion: 0.83
-Nodes (3): FazaFile, FazaGuest, FazaMap
-
-### Community 394 - "StoryManager.cs"
-Cohesion: 0.83
-Nodes (3): StoryChapter, StoryFile, StorySecret
-
-### Community 395 - "WildFinds.cs"
-Cohesion: 0.83
-Nodes (3): KeepsakeDef, WildFindDef, WildFindFile
-
-### Community 396 - "Font"
-Cohesion: 0.67
-Nodes (3): ArabicFont, TMP_FontAsset, Font
+### Community 395 - "WildFinds"
+Cohesion: 0.18
+Nodes (8): KeepsakeDef, WildFindDef, WildFindFile, WildFinds, Data, Instance, Today, Total
 
 ### Community 397 - "1. Vision and pillars"
 Cohesion: 0.50
 Nodes (4): 1.1 Vision, 1.2 Pillars (rank order — when two conflict, the lower number wins), 1.3 Anti-goals, 1. Vision and pillars
 
-### Community 399 - "CloudControl"
-Cohesion: 0.50
-Nodes (4): CloudControl, Advanced, Manual, Simple
-
-### Community 400 - "FilterMode"
-Cohesion: 0.50
-Nodes (4): FilterMode, Bilinear, Point, Trilinear
-
-### Community 401 - "RuntimeInitializeLoadType"
-Cohesion: 0.50
-Nodes (4): RuntimeInitializeLoadType, AfterSceneLoad, BeforeSceneLoad, SubsystemRegistration
-
-### Community 402 - "WrapMode"
-Cohesion: 0.50
-Nodes (4): WrapMode, ClampForever, Loop, Once
+### Community 402 - "RigidbodyConstraints"
+Cohesion: 0.18
+Nodes (11): RigidbodyConstraints, FreezeAll, FreezePosition, FreezePositionX, FreezePositionY, FreezePositionZ, FreezeRotation, FreezeRotationX (+3 more)
 
 ### Community 405 - "OriginHorizontal"
 Cohesion: 0.67
 Nodes (3): OriginHorizontal, Left, Right
 
-### Community 406 - "FindObjectsInactive"
-Cohesion: 0.67
-Nodes (3): FindObjectsInactive, Exclude, Include
+### Community 463 - "TreeNames"
+Cohesion: 0.13
+Nodes (6): TreeMark, TreeNames, Instance, Kinds, Line, Seen
 
-### Community 407 - "TextureWrapMode"
-Cohesion: 0.67
-Nodes (3): TextureWrapMode, Clamp, Repeat
+### Community 464 - "TrafficVehicle"
+Cohesion: 0.12
+Nodes (14): BuildHero, ModelCatalog, Count, Entry, FileData, TrafficVehicle, Def, Detailed (+6 more)
+
+### Community 466 - "Mazraa brand (مزرعة)"
+Cohesion: 0.22
+Nodes (8): Colours, Key art (original illustration, drawn in code), Logo, Mazraa brand v2 (المزرعة / MAZRAA), 25 Dec 2026, Mazraa brand (مزرعة), Type, UI art kit (`Assets/Resources/UI`, `UiKit` in code), Where it is used
+
+### Community 467 - "Tool"
+Cohesion: 0.25
+Nodes (8): Tool, Blueprint, Build, Copy, Move, Remove, Repair, Upgrade
+
+### Community 470 - "PeopleTests.Run"
+Cohesion: 0.06
+Nodes (17): Outfit, Abaya, Galabeya, Tarha, Thobe, ThirdPersonView, Camera, GroundSpeed (+9 more)
 
 ## Knowledge Gaps
-- **2861 isolated node(s):** `Batch`, `callbackOrder`, `callbackOrder`, `None`, `Add` (+2856 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 4662 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **92 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **2983 isolated node(s):** `Instance`, `None`, `Call`, `Choice`, `Task` (+2978 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 5024 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **79 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Vector3` connect `Vector3` to `T.Check`, `GameObject`, `Loc.Display`, `Loc.Raw`, `MarketManager`, `Actor`, `Color`, `Mathf.RoundToInt`, `FarmField`, `Transform`, `OpenWorld`, `UxTests.Run`, `FarmFields`, `Func`, `VehicleVisuals`, `IrrigationSystem`, `Tractor`, `Vector2`, `LookTests.Run`, `ParityTests.Run`, `Mathf.Max`, `system`, `WorldClock`, `FarmAnimal`, `FakeUnity.cs`, `PartMesh`, `MultiplayerManager`, `AmbientAudio`, `FakePkg.cs`, `FarmSite`, `Quaternion.Euler`, `SladePlaytest`, `Vehicle`, `HerdSim`, `NetProtocol.Make`, `FieldJobs`, `FishingManager`, `Mathf.Lerp`, `Drivetrain`, `NpcBump`, `WorldTown`, `Ctx`, `BuildSite`, `Vector4`, `FieldDriver`, `BuildMode`, `MonoBehaviour`, `Transform.TransformPoint`, `UtilityGrid`, `PageTables`, `SladePlaytest.Note`, `MobileLook`, `WorldPlaces.V`, `Mathf.FloorToInt`, `WorldMesh.Box`, `MultiplayerPanel`, `FarmFieldObject`, `TrafficSim`, `FarmFieldRenderer`, `AnimalPoser`, `AudioSource`, `MpTests.MultiplayerTests`, `WorldLayout`, `FarmProjects`, `Buildings`, `MainMenuScene`, `GatherNodes`, `MultiplayerManager.ClientReceive`, `Dictionary`, `CoopTests.Host`, `HdrpLook`, `TreeType`, `AtmosphereLook`, `WorldPlaces`, `NpcSim`, `PerfTests.Run`, `PlayBot.Follow`, `CutsceneDirector`, `ControlsTutorial`, `WeatherTests.Logic`, `Camera`, `SladePlaytest.Shot`, `Crafting`, `IEnumerator`, `CraftStore`, `SladePlaytest.Expect`, `VehicleGarage`, `WellController`, `Interactable`, `BuildView`, `FakeTouch.cs`, `Cropbed`, `InteractionController`, `BuildingTests`, `TownCar`, `AnimalPen`, `FenceLayoutEditor.CreateFences`, `CombineVehicle`, `CraftPage`, `WeatherFX`, `SladePlaytest.LoadSaveBody`, `NetPermission`, `ParticleSystem`, `CraftTests.Loop`, `CraftTests.Land`, `GpsRoute`, `VehicleCamera`, `ContextHelp`, `DriveAssist`, `CraftNet.Handle`, `DesertWeatherFX`, `BuildCodec.Encode`, `BedLoad`, `StuckRescue`, `BuildComfort`, `BuildNet`, `FieldBales`, `CoopPing`, `PeopleData`, `TyreMarks`, `WorldTrain`, `Joint`, `ParkedImplement`, `WorldPlan`, `GrainSilo`, `PlayerSpot`, `ShapeModule`, `Ctx`?**
-  _High betweenness centrality (0.142) - this node is a cross-community bridge._
-- **Are the 738 inferred relationships involving `Vector3` (e.g. with `FenceLayoutEditor.CreateFences()` and `FenceLayoutEditor.InputUpdate()`) actually correct?**
-  _`Vector3` has 738 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `Batch`, `callbackOrder`, `callbackOrder` to the rest of the system?**
-  _2861 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `Vector3` be split into smaller, more focused modules?**
-  _Cohesion score 0.019424302351131618 - nodes in this community are weakly interconnected._
-- **Why does `MonoBehaviour` connect `MonoBehaviour` to `Vector3`, `T.Check`, `GameObject`, `Loc.Display`, `List`, `Loc.Raw`, `MarketManager`, `Actor`, `Color`, `Mathf.RoundToInt`, `Transform`, `GameObject.SetActive`, `OpenWorld`, `FarmInfoScreen`, `UxTests.Run`, `FarmFields`, `Func`, `VehicleVisuals`, `IrrigationSystem`, `Vector2`, `LookTests.Run`, `ParityTests.Run`, `Mathf.Max`, `VillageCalendar`, `WorldClock`, `FarmAnimal`, `FakeUnity.cs`, `UxTests.SceneChecks`, `HerdManager`, `MultiplayerManager`, `AmbientAudio`, `FakePkg.cs`, `FarmSite`, `Quaternion.Euler`, `SladePlaytest`, `TouchControls`, `HerdSim`, `FieldJobs`, `GameHUD`, `FishingManager`, `Mathf.Lerp`, `Appearance`, `NpcBump`, `Loc.Pick`, `FieldDriver`, `BuildMode`, `Transform.TransformPoint`, `UtilityGrid`, `PageTables`, `MobileLook`, `UIVirtualTouchZone`, `InputAction`, `MultiplayerPanel`, `TrafficSim`, `FarmFieldRenderer`, `AudioSource`, `HdrpShim.cs`, `FarmProjects`, `Buildings`, `CropCareManager`, `MainMenuScene`, `FirstDayGuide`, `GatherNodes`, `EventDirector`, `GraphicsEnhancer`, `UIManager`, `GreenhouseManager`, `HdrpLook`, `AtmosphereLook`, `NpcSim`, `PerfTests.Run`, `PlayBot.Follow`, `TreeSlot`, `CutsceneDirector`, `ControlsTutorial`, `Camera`, `TMP_Text`, `PerfOverlay`, `AchievementManager`, `Crafting`, `SladePlaytest.ProbeBody`, `MissionManager`, `VehicleGarage`, `FrameSettingsField`, `WellController`, `Interactable`, `CropVisuals`, `CoopGoals`, `SettingsApplier`, `InteractionController`, `TownCar`, `AnimalPen`, `FarmLevel`, `FenceLayoutEditor.CreateFences`, `DaySummary`, `WeatherFX`, `SladePlaytest.LoadSaveBody`, `PlayerNeeds`, `1.2 Folders and responsibilities`, `TutorialOverlay`, `MusicDirector`, `SponsorManager`, `ScenarioManager`, `GpsRoute`, `VehicleCamera`, `TickScheduler.Invoke`, `SeasonalEvents`, `DesertWeatherFX`, `MobileLifecycle`, `MinimapIcon`, `DailyGift`, `FarmBeauty`, `PerfReport`, `2. Problems (ranked by cost)`, `StartPlots`, `StuckRescue`, `SceneAnnotation`, `CozyAnalytics`, `CoopPing`, `TyreMarks`, `WorldTrain`, `ParkedImplement`, `VehicleWear`, `SunDisc.Set`, `GrainSilo`, `PlayerSpot`, `AutoQuality`, `AudioManager`, `MonoBehaviour.InvokeRepeating`?**
-  _High betweenness centrality (0.073) - this node is a cross-community bridge._
-- **Are the 298 inferred relationships involving `GameObject` (e.g. with `FenceLayoutEditor.CreateFences()` and `AmbientAudio.Source()`) actually correct?**
-  _`GameObject` has 298 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `Vector3` connect `Vector3` to `Vector3.Vector3`, `T.Check`, `GameObject`, `SaveData.GetInt`, `PersonBody`, `Color`, `Loc.Raw`, `FarmField`, `Mathf.Max`, `GameObject.SetActive`, `OpenWorld`, `Transform`, `Build.Mat`, `IrrigationSystem`, `Minimap`, `FarmFieldRenderer`, `ShopUI`, `LandParcel`, `Material`, `Debug.LogWarning`, `AnimalRide`, `FakeUnity.cs`, `EconomyManager`, `PartMesh`, `MultiplayerManager`, `AmbientAudio`, `FakePkg.cs`, `FarmSite`, `1.2 Folders and responsibilities`, `SladePlaytest`, `Vehicle`, `HerdSim`, `MpTests.MultiplayerTests`, `Tractor`, `FishingManager`, `Actor`, `WorldTown`, `Ctx`, `BuildSite`, `Loc.Pick`, `GroundLook`, `FieldDriver`, `BuildMode`, `MonoBehaviour`, `FxSource`, `Mathf.Lerp`, `SladePlaytest.Game`, `MobileLook`, `WorldPlaces.Paint`, `FarmFields`, `Material`, `FieldRidges`, `TrafficSim`, `TickScheduler`, `WorkerManager`, `AnimalPoser`, `VoiceLines`, `HomeMissions`, `HdrpShim.cs`, `FarmProjects`, `Buildings`, `MainMenuScene`, `UxTests.Run`, `GatherNodes`, `MultiplayerManager.ClientReceive`, `CoopTests.Host`, `Color`, `TreeType`, `WorldMesh.Box`, `AtmosphereLook`, `WorldPlaces`, `NpcSim`, `PlayBot.Follow`, `CutsceneDirector`, `ControlsTutorial`, `MeshRenderer`, `Loc.ApplyFont`, `SladePlaytest.Flat`, `PerfOverlay`, `Crafting`, `SladePlaytest.ProbeBody`, `IEnumerator`, `UtilityYard.Rebuild`, `CraftStore`, `IEnumerator`, `VehicleGarage`, `Program.Main`, `Random`, `BuildNet`, `Cropbed`, `BuildingTests`, `PerfTests.Run`, `GameObject.GetComponent`, `PlayerLife`, `CraftPage`, `FarmYard`, `ImplementModel`, `MultiplayerManager`, `ParticleSystem`, `CraftTests.Loop`, `Object.FindObjectsByType`, `ContextHelp`, `DriveAssist`, `WeatherFX`, `DesertWeatherFX`, `BuildCodec.Encode`, `GuestLoad`, `MinimapIcon`, `BedLoad`, `SaveData.SetInt`, `ReadmeEditor`, `Decorations`, `DepthTests.World`, `CoopPing`, `TyreMarks`, `AudioTests.Machines`, `VehicleConfig`, `PlayerSpot`, `BoxCollider`, `BumpReaction`, `WorldPoi`, `PhotoMode`, `Mathf.FloorToInt`, `TrafficVehicle`, `PeopleTests.Run`, `CameraHandover`?**
+  _High betweenness centrality (0.172) - this node is a cross-community bridge._
+- **Are the 799 inferred relationships involving `Vector3` (e.g. with `FirstPersonController.CheckGround()` and `FirstPersonController.Crouch()`) actually correct?**
+  _`Vector3` has 799 INFERRED edges - model-reasoned connections that need verification._
+- **What connects `Instance`, `None`, `Call` to the rest of the system?**
+  _2983 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `Vector3.Vector3` be split into smaller, more focused modules?**
+  _Cohesion score 0.03034001743679163 - nodes in this community are weakly interconnected._
+- **Why does `MonoBehaviour` connect `MonoBehaviour` to `Vector3.Vector3`, `T.Check`, `GameObject`, `SaveData.GetInt`, `GameMenu`, `Friendship`, `MarketManager`, `PersonBody`, `Color`, `Loc.Raw`, `Mathf.Max`, `OpenWorld`, `FarmInfoScreen`, `ArabicShaper`, `Transform`, `EventDirector`, `Build.Mat`, `IrrigationSystem`, `Minimap`, `FarmFieldRenderer`, `ShopUI`, `system`, `LandParcel`, `Debug.LogWarning`, `AnimalRide`, `FakeUnity.cs`, `EconomyManager`, `HerdManager`, `MultiplayerManager`, `AmbientAudio`, `FakePkg.cs`, `FarmSite`, `1.2 Folders and responsibilities`, `SladePlaytest`, `Vehicle`, `TouchControls`, `HerdSim`, `GameHUD`, `FishingManager`, `Appearance`, `Actor`, `Loc.Pick`, `FieldDriver`, `WorldClock`, `BuildMode`, `FxSource`, `UtilityGrid`, `Mathf.Lerp`, `BankManager`, `MobileLook`, `FarmFields`, `UIVirtualTouchZone`, `MultiplayerPanel`, `TrafficSim`, `TickScheduler`, `WorkerManager`, `VoiceLines`, `ShopCatalog.Register`, `HomeMissions`, `HdrpShim.cs`, `FarmProjects`, `Buildings`, `TreeSlot`, `MainMenuScene`, `UxTests.Run`, `GatherNodes`, `FinanceLedger`, `GraphicsEnhancer`, `GreenhouseWater`, `HdrpLook`, `AtmosphereLook`, `FarmLifeScreen`, `GreenhouseManager`, `PlayBot.Follow`, `CutsceneDirector`, `ControlsTutorial`, `MeshRenderer`, `Loc.ApplyFont`, `PerfOverlay`, `AchievementManager`, `Crafting`, `SladePlaytest.ProbeBody`, `MissionManager`, `UtilityYard.Rebuild`, `VehicleGarage`, `FrameSettingsField`, `VehicleAtlas`, `CoopGoals`, `DailyGift`, `UIManager.ShowAlertMessage`, `Cropbed`, `PerfTests.Run`, `GameObject.GetComponent`, `FarmLevel`, `PlayerLife`, `DaySummary`, `GameModeDirector`, `FarmYard`, `ImplementModel`, `PlayerNeeds`, `ScenarioManager`, `TutorialOverlay`, `MusicBrain`, `Object.FindObjectsByType`, `Vector3`, `RegionContent`, `SeasonalEvents`, `MobileLifecycle`, `WeatherFX`, `DesertWeatherFX`, `Festivals`, `MinimapIcon`, `PerfReport`, `ReadmeEditor`, `Decorations`, `Carriable`, `CozyAnalytics`, `CoopPing`, `TyreMarks`, `WorldTrain`, `RoadsideStand`, `VehicleConfig`, `TownLife`, `CropMastery`, `CollectionBook`, `PlayerSpot`, `Color`, `AutoQuality`, `Loc.Pick`, `BoxCollider`, `LoadingOverlay`, `DailyQuests`, `BumpReaction`, `PhotoMode`, `StarterAssetsInputs`, `FazaManager`, `Mathf.FloorToInt`, `WildFinds`, `TrafficVehicle`, `PeopleTests.Run`, `CameraHandover`?**
+  _High betweenness centrality (0.054) - this node is a cross-community bridge._
+- **Are the 318 inferred relationships involving `GameObject` (e.g. with `AmbientAudio.Source()` and `MachineAudio.Awake()`) actually correct?**
+  _`GameObject` has 318 INFERRED edges - model-reasoned connections that need verification._
 - **Should `T.Check` be split into smaller, more focused modules?**
-  _Cohesion score 0.02079249392644718 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.02643171806167401 - nodes in this community are weakly interconnected._

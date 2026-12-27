@@ -304,7 +304,7 @@ public class Festivals : MonoBehaviour
         for (int i = 0; i < 2; i++) Build.Part(PrimitiveType.Cylinder, go.transform, new Vector3(i == 0 ? -1.1f : 1.1f, 1.5f, -0.3f), new Vector3(0.07f, 1.5f, 0.07f), wood, "Post");
         Build.Part(PrimitiveType.Cube, go.transform, new Vector3(0, 2.8f, -0.3f), new Vector3(2.4f, 0.6f, 0.05f), Build.Mat(new Color(0.85f, 0.6f, 0.15f), 0.3f), "Sign");
         var def = f;
-        CozyFx.DataLabel(go.transform, new Vector3(0, 3.5f, -0.3f), () => ContestName(def), 2.4f, Color.white);
+        SignBoard.Paint(go.transform, new Vector3(0, 2.8f, -0.3f), Quaternion.identity, 2.4f, 0.6f, 0.05f, () => Loc.Display(ContestName(def)), null, new Color(0.16f, 0.1f, 0.05f), true);
         CozyFx.MakeInteractable(go, new Vector3(0, 1f, 0), new Vector3(2.6f, 2f, 1f), () => Loc.Display(Loc.Raw("[E] Festival contest") + ": " + ContestName(def)),
             () => { if (FarmLifeScreen.Instance != null) FarmLifeScreen.Instance.Show(FarmLifeScreen.Tab.Calendar); });
     }

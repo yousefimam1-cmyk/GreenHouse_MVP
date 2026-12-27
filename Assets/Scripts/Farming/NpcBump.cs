@@ -53,7 +53,10 @@ public class NpcBump : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ who can be bumped
-    public static bool Bumpable(Actor a) => a != null && (a.mode == ActorMode.Wander || a.mode == ActorMode.Worker || a.mode == ActorMode.Stand || a.mode == ActorMode.FollowPlayer);
+    public static bool Bumpable(Actor a) => a != null && a.name != LostAnimal && (a.mode == ActorMode.Wander || a.mode == ActorMode.Worker || a.mode == ActorMode.Stand || a.mode == ActorMode.FollowPlayer);
+
+    /// <summary>The animal of a mission waits for you: it does not run off when you walk up to it.</summary>
+    public const string LostAnimal = "Lost animal";
 
     private static bool IsVillagerObject(GameObject go) => go.name.StartsWith("Villager ") || go.name == "Visitor";
 

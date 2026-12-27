@@ -66,8 +66,8 @@ public class GreenhousePanel
             {
                 label = () => Label(k),
                 value = () => greenhouse != null && greenhouse.IsModuleOptimized(Modules[k])
-                    ? "<color=" + UiTheme.GoodHex + ">" + Loc.T("Good") + "</color>" : Loc.T("Tune"),
-                enabled = () => greenhouse != null && !greenhouse.IsModuleOptimized(Modules[k]),
+                    ? "<color=" + UiTheme.GoodHex + ">" + Loc.T("Good") + "</color>" : Loc.T(Modules[k] == ModuleType.Irrigation ? "Open" : "Tune"),
+                enabled = () => greenhouse != null && (Modules[k] == ModuleType.Irrigation || !greenhouse.IsModuleOptimized(Modules[k])),
                 confirm = () => Tune(k),
             });
         }
@@ -87,6 +87,7 @@ public class GreenhousePanel
     private void Tune(int i)
     {
         if (greenhouse == null || UIManager.Instance == null) return;
+        if (Modules[i] == ModuleType.Irrigation) { UIManager.Instance.ShowWaterUI(greenhouse.Water); return; }   // water has a page of its own
         UIManager.Instance.OptimizeButtonCallback(Modules[i].ToString());
         int next = NextToTune(greenhouse, i);
         if (next >= 0) list.Select(next); else list.Refresh();

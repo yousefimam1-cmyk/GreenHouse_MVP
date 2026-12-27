@@ -16,6 +16,7 @@ public static class MazraaModels
     public static GameObject Spawn(string name, Transform parent, string fallbackId = null, float fallbackFit = 0f)
     {
         GameObject go = Has(name) ? Build.TryModel(Root + name, parent) : null;
+        if (go != null) TreeMark.Put(go, TreeMark.Species(name));   // look at it and read its name (TreeNames)
         if (go == null && !string.IsNullOrEmpty(fallbackId)) go = Build.TryModel(fallbackId, parent, fallbackFit, 0f);
         return go;
     }
@@ -35,6 +36,7 @@ public static class MazraaModels
         go.transform.localPosition = Vector3.zero;
         go.transform.localRotation = Quaternion.identity;
         go.transform.localScale = new Vector3(Inv(s.x), Inv(s.y), Inv(s.z));   // real metres whatever the scene object's scale
+        WorldSolids.Fit(go.transform, "Well/Well", Vector3.zero);
         foreach (var t in go.GetComponentsInChildren<Transform>(true)) if (t != null && t.name == "Handle") return t;
         return go.transform;
     }

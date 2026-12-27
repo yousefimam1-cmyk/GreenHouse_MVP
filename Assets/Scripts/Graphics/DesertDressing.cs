@@ -727,15 +727,14 @@ public class DesertDressing : MonoBehaviour
         {
             if (sp == null) continue;
             if (FarmPlan.On) toFarm = Vector3.left;   // a row behind the market ground, doors to it
-            foreach (var p in FarmPlan.On ? new[] { new Vector3(27f, 0f, 71f), new Vector3(27f, 0f, 81f), new Vector3(27f, 0f, 91f) } : new[] { m - toFarm * 17f, m - toFarm * 17f + side * 13f, m - toFarm * 17f - side * 13f, m - toFarm * 28f, m + side * 20f, m - side * 20f, m - toFarm * 28f + side * 13f, m - toFarm * 28f - side * 13f })
+            foreach (var p in FarmPlan.On ? new[] { new Vector3(27f, 0f, 71f), new Vector3(27f, 0f, 81f), new Vector3(27f, 0f, 91f), new Vector3(27f, 0f, 101f), new Vector3(27f, 0f, 61f), new Vector3(38f, 0f, 71f), new Vector3(38f, 0f, 81f), new Vector3(38f, 0f, 91f) } : new[] { m - toFarm * 17f, m - toFarm * 17f + side * 13f, m - toFarm * 17f - side * 13f, m - toFarm * 28f, m + side * 20f, m - side * 20f, m - toFarm * 28f + side * 13f, m - toFarm * 28f - side * 13f })
             {
                 if (!Free(p, 4f)) continue;
                 var go = DesertProps.SellPoint(root, OnGround(p), Quaternion.LookRotation(toFarm), new Color(sp.r, sp.g, sp.b));
                 go.name = "Sell Point " + sp.id;
-                var sign = new GameObject("Sign");
-                sign.transform.SetParent(root, false);
-                sign.transform.position = OnGround(p);
-                Build.Label(sign.transform, new Vector3(0f, 5.6f, 0f), sp.nameEn, 2.6f, Color.white);
+                // a parapet board on the roof's front edge
+                Build.Part(PrimitiveType.Cube, go.transform, new Vector3(0f, 3.98f, 2.55f), new Vector3(4.8f, 0.76f, 0.1f), Build.Mat(new Color(0.16f, 0.36f, 0.22f), 0.3f), "Name board");
+                SignBoard.Paint(go.transform, new Vector3(0f, 3.98f, 2.55f), Quaternion.Euler(0f, 180f, 0f), 4.8f, 0.76f, 0.1f, sp.nameEn, Color.white, false);
                 Keep(p, 4f); Mark(p); SellPoints++;
                 break;
             }

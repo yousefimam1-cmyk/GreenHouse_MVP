@@ -141,6 +141,7 @@ static class BumpTests
         Vector3 npcPos = new Vector3(340f, 0f, 309f);
         npc.transform.position = npcPos; if (actor != null) { actor.home = npcPos; T.Set(actor, "target", npcPos); }
         bump.Rescan();
+        foreach (var c in UnityEngine.Object.FindObjectsByType<BoxCollider>(FindObjectsSortMode.None)) if (c.gameObject.name.StartsWith("Gather_") && (c.transform.position - npcPos).magnitude < 25f) c.enabled = false;   // dead wood grows anywhere, also in this lane
         Place(truck, new Vector3(340f, 0f, 300f), 0f);
         T.SetProp(truck, "Speed", 9f);
         int bumps0 = bump.Bumps; float before = 0f, after = 0f;

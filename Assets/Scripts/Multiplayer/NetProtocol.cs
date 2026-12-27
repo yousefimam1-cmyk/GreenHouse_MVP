@@ -112,14 +112,15 @@ public struct NetPose
     public float yaw, speed;
     public string vehicle;     // object id of the vehicle being driven, "" on foot
     public string ride;        // the animal under the player: "h" horse, "c" camel, "d" donkey, "" none
+    public string tool;        // what hangs on the tractor being driven (Tractor.ToolCode), "" in other vehicles and on foot
 
     private static string Q(float v, string format) => v.ToString(format, CultureInfo.InvariantCulture);
 
     /// <summary>Centimetres, whole degrees and a short vehicle code: about 30 bytes, 10 times a second.</summary>
-    public string[] Fields() => new[] { Q(position.x, "0.##"), Q(position.y, "0.##"), Q(position.z, "0.##"), NetText.A(yaw), NetIds.Short(vehicle), Q(speed, "0.#"), ride ?? "" };
+    public string[] Fields() => new[] { Q(position.x, "0.##"), Q(position.y, "0.##"), Q(position.z, "0.##"), NetText.A(yaw), NetIds.Short(vehicle), Q(speed, "0.#"), ride ?? "", tool ?? "" };
 
     /// <summary>Different enough to be worth sending.</summary>
-    public bool Moved(NetPose old) => (position - old.position).sqrMagnitude > 0.0004f || Mathf.Abs(Mathf.DeltaAngle(yaw, old.yaw)) > 1f || Mathf.Abs(speed - old.speed) > 0.1f || (vehicle ?? "") != (old.vehicle ?? "") || (ride ?? "") != (old.ride ?? "");
+    public bool Moved(NetPose old) => (position - old.position).sqrMagnitude > 0.0004f || Mathf.Abs(Mathf.DeltaAngle(yaw, old.yaw)) > 1f || Mathf.Abs(speed - old.speed) > 0.1f || (vehicle ?? "") != (old.vehicle ?? "") || (ride ?? "") != (old.ride ?? "") || (tool ?? "") != (old.tool ?? "");
 
     /// <summary>Parse from parts starting at index first.</summary>
     public static NetPose Parse(string[] p, int first)
@@ -130,7 +131,7 @@ public struct NetPose
             yaw = NetProtocol.PF(NetProtocol.Field(p, first + 3)),
             vehicle = NetIds.Long(NetProtocol.Field(p, first + 4)),
             speed = NetProtocol.PF(NetProtocol.Field(p, first + 5)),
-            ride = NetProtocol.Field(p, first + 6),
+            ride = NetProtocol.Field(p, first + 6), tool = NetProtocol.Field(p, first + 7),
         };
     }
 }

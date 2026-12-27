@@ -93,7 +93,7 @@ public class ProcessingYard : MonoBehaviour
         if (!FarmPlan.On)   // the planned yard has its own gravel; the grey slab cut it in two
             Build.Part(PrimitiveType.Cube, sign.transform, new Vector3(0, 0.03f, -(rows - 1) * 3.75f), new Vector3(30f, 0.04f, 7f + (rows - 1) * 7.5f), Build.Mat(new Color(0.55f, 0.53f, 0.5f), 0.1f), "Yard floor");
         string label = "Processing yard";
-        Build.Label(sign.transform, new Vector3(0, 5.2f, 3.6f), label, 3f, Color.white);
+        SignBoard.Stand(sign.transform, new Vector3(-3.4f, 0f, 3.6f), 180f, label, 1.6f);
         foreach (var p in Plants) if (p.owned) BuildVisual(p);
         GameEvents.NewGameStarted += ResetAll;
         WorldClock.DayStarted += OnNewDay;
@@ -421,7 +421,8 @@ public class ProcessingYard : MonoBehaviour
         }
         Build.Part(PrimitiveType.Cylinder, root.transform, new Vector3(1.8f, 3.8f, 1.2f), new Vector3(0.3f, 0.7f, 0.3f), steel, "Chimney");
         FishSite.SetLayer(spot.gameObject, 7);
-        Build.Label(root.transform, new Vector3(0, 4.3f, 0), p.def.nameEn, 2.2f, Color.white);
+        Build.Part(PrimitiveType.Cube, root.transform, new Vector3(0f, 2.62f, 2.3f), new Vector3(2.2f, 0.42f, 0.06f), Build.Mat(new Color(0.16f, 0.36f, 0.22f), 0.3f), "Name board");   // over the door
+        SignBoard.Paint(root.transform, new Vector3(0f, 2.62f, 2.3f), Quaternion.Euler(0f, 180f, 0f), 2.2f, 0.42f, 0.06f, p.def.nameEn, Color.white, false);
     }
 
     private static void SavePlant(Plant p)

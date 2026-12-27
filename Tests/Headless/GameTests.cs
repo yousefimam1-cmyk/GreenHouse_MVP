@@ -903,7 +903,7 @@ static class Program
         FakeEngine.Run(0.5f);
         T.Check("Optimizing all modules makes Greenhouse 2 healthy", g2.HealthyCount == 4, "" + g2.HealthyCount);
         float water = g2.Cropbeds[0].data.water;
-        g2.OptimizeModule(ModuleType.Irrigation); g2.OptimizeModule(ModuleType.Irrigation);
+        g2.OptimizeModule(ModuleType.Nutrient); g2.OptimizeModule(ModuleType.Irrigation);
         T.Check("Re-optimizing doesn't inflate bed values (old bug)", Math.Abs(g2.Cropbeds[0].data.water - water) < 0.001f, water + " -> " + g2.Cropbeds[0].data.water);
         FakeEngine.Run(1f);
         T.Check("Optimize + healthy-greenhouse missions completed", MissionManager.Instance.Index >= 3, "index " + MissionManager.Instance.Index);
@@ -1211,7 +1211,7 @@ static class Program
         PerfTests.Run();       // F3 overlay maths (avg / 1% low), dynamic resolution, benchmark log, minimap throttle, background save (Tests/Headless/PerfTests.cs)
         ArabicTests.Rules();
         UxTests.Run();         // UX pass: Arabic line wrapping, tweens, cutscenes, day summary, first-day guide (Tests/Headless/UxTests.cs)
-        StoryTests.Run(); SpotTests.Run(); FazaTests.Run(); LoopTests.Run();
+        StoryTests.Run(); HomeTests.Run(); SolidTests.Run(); SpotTests.Run(); FazaTests.Run(); LoopTests.Run();
         CoopTests.Run();       // co-op over a bad connection: late join, permissions, reconnect, budget (Tests/Headless/CoopTests.cs)
         TouchTests.Scene();    // phone and tablet layer in the running farm
         BuildingTests.Run();   // free building: snap, support, undo, save, blueprints, 2,000 parts (Tests/Headless/BuildingTests.cs)
@@ -1221,6 +1221,7 @@ static class Program
         HarvestTests.Run();   // a full pass leaves nothing standing; growth without jumps
         AudioTests.Run();      // score state machine, silences, ducking, places, no doubled music after loading (Tests/Headless/AudioTests.cs)
         VoiceTests.Run();      // spoken lines (Tests/Headless/VoiceTests.cs)
+        TalkTests.Run();       // everybody answers, small meetings
         ReloadTests.Run();     // last: it leaves its own world behind. Saving, a real scene reload and loading: every system the same as before (Tests/Headless/ReloadTests.cs)
         LayoutTests.Run();     // after everything: both maps rebuilt, the placed objects judged like a site plan (Tests/Headless/LayoutTests.cs)
 
@@ -1446,8 +1447,8 @@ static class Program
 // ---------------------------------------------------------------- Utilities (power + water)
 static class UtilityTests
 {
-    static UtilityEnv Env(Season s, Weather w, float sun, int greenhouses = 2, int beds = 8, int growing = 0)
-        => new UtilityEnv { season = s, weather = w, sun = sun, greenhouses = greenhouses, beds = beds, irrigationKw = growing, day = 3, hour = 12, wellRunning = true };
+    static UtilityEnv Env(Season s, Weather w, float sun, int greenhouses = 2, float ghWater = 4.8f, int growing = 0)
+        => new UtilityEnv { season = s, weather = w, sun = sun, greenhouses = greenhouses, greenhouseWater = ghWater, irrigationKw = growing, day = 3, hour = 12, wellRunning = true };
 
     public static void Run()
     {
@@ -1538,6 +1539,7 @@ static class UtilityTests
         T.Check("Buy a water tank, then a desalinated water tanker", eco.TryBuy("util_tank") && eco.TryBuy("util_tanker") && g.Model.Stored >= 39.9f, "" + g.Model.Stored);
 
         // Greenhouse hook: no power/water -> beds stop growing
+        foreach (var gh in GameManager.Instance.Greenhouses) gh.OptimizeModule(ModuleType.Irrigation, false);   // days went by without anybody watering
         var bed = GameManager.Instance.Greenhouses.SelectMany(x => x.Cropbeds).First(b => b.IsActive);
         bed.ResetGrowth();
         UtilityHooks.GreenhouseGrowth = 0f;
@@ -1799,7 +1801,7 @@ static class EventsFinTests
         ed.SetClosed(g1, true); ed.SetClosed(g2, false);
         ed.Schedule("haboob", WorldClock.Instance.Day + 1);
         T.Check("Haboob forecast on the HUD", Hud().Contains("Forecast for tomorrow: Haboob"), Hud());
-        Day(); SetProgress(0.2f); FakeEngine.Run(0.5f);
+        Day(); SetProgress(0.2f); FakeEngine.Run(0.5f); g1.OptimizeModule(ModuleType.Irrigation, false); g2.OptimizeModule(ModuleType.Irrigation, false);
         T.Check("Haboob waits for 14:00", ed.Active != null && !ed.Running && (!RenderSettings.fog || RenderSettings.fogDensity < 0.01f), RenderSettings.fogDensity + ""); // the desert keeps a light sandy haze
         FakeEngine.Run(20f, 0.5f);   // let beds grow a bit
         SetProgress(0.36f); FakeEngine.Run(2f, 0.5f);
@@ -2637,7 +2639,7 @@ static class EgyptTests
         return ((System.Collections.IEnumerable)items).Cast<object>().Select(o => (string)o.GetType().GetField("Item2").GetValue(o)).ToList();
     }
 
-    static List<string> LabelKeys() => UnityEngine.Object.FindObjectsByType<LocalizedLabel>(FindObjectsSortMode.None).Select(l => l.key).ToList();
+    static List<string> LabelKeys() => UnityEngine.Object.FindObjectsByType<LocalizedLabel>(FindObjectsSortMode.None).Select(l => l.key).Concat(SignBoard.All.Where(b => b != null && b.Key != null).Select(b => b.Key)).ToList();
     static bool EgyptClient(string en) => MarketManager.Config.contracts.clients.Concat(MarketManager.Config.contracts.fieldClients).Any(c => c.region == "nile_delta" && c.en == en);
 
     static readonly string[] EgyptCrops = { "rice", "cotton", "berseem", "maize" };

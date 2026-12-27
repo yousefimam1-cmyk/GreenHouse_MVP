@@ -88,7 +88,7 @@ public static class FarmPlan
         // ---- outside the gate: lay-by, selling bay, stalls and boards behind it; sponsor boards at the verge
         S("market", 6.3f, 80, 0, 3.6f, 9, 'Z');
         S("market_stall", 14, 86, 270, 3.2f, 1.6f); S("stand", 14, 76, 270, 2.8f, 1.2f);
-        S("quest_board", 13, 69.5f, 270, 2.6f, 0.6f, 'S'); S("bank_sign", 13, 91.5f, 270, 2.2f, 0.6f, 'S');
+        S("quest_board", 13, 69.5f, 90, 2.6f, 0.6f, 'S'); S("bank_sign", 13, 91.5f, 270, 2.2f, 0.6f, 'S');
         S("bb0", -6.6f, 68, 90, 3.4f, 0.4f, 'S'); S("bb1", -6.6f, 88, 90, 3.4f, 0.4f, 'S'); S("bb2", -4.6f, -30, 90, 3.4f, 0.4f, 'S'); S("bb3", -4.6f, -54, 90, 3.4f, 0.4f, 'S');
 
         foreach (var kv in new[] { ("Apiary", "apiary"), ("Aquaculture Tanks", "tanks"), ("Fish Reservoir", "pond"), ("Dovecote", "dovecote"), ("Date Palms", "date_palms"),

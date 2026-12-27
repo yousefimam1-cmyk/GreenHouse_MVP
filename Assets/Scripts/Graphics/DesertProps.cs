@@ -308,7 +308,7 @@ public static class DesertProps
         Build.Part(PrimitiveType.Cube, root.transform, new Vector3(0f, 2.6f, 3.1f), new Vector3(5.5f, 0.08f, 1.4f), awning, "Awning", new Vector3(-12f, 0f, 0f));
         for (int i = 0; i < 3; i++)
             Build.Part(PrimitiveType.Cube, root.transform, new Vector3(-2.2f + i * 2.2f, 0.4f, 3.3f), new Vector3(0.8f, 0.8f, 0.8f), L(LookMat.Hessian, 1.1f, 1.05f, 1f), "Sack");
-        Blocker(root, new Vector3(0f, 1.7f, 0f), new Vector3(7f, 3.4f, 5f));
+        Blocker(root, new Vector3(0f, 1.7f, 0f), new Vector3(7f, 3.4f, 5f)); for (int i = 0; i < 3; i++) Blocker(root, new Vector3(-2.2f + i * 2.2f, 0.4f, 3.3f), new Vector3(0.8f, 0.8f, 0.8f));
         return root;
     }
 }

@@ -216,7 +216,7 @@ public class VehicleCamera : MonoBehaviour
     private const int Mask = ~((1 << 8) | (1 << 7) | (1 << 6));
 
     /// <summary>How far the camera can go back from the pivot. Posts, trunks and low fences do not count (they would make it pump).</summary>
-    private static float Clearance(Vector3 pivot, Vector3 dir, float len, float radius, bool terrain)
+    public static float Clearance(Vector3 pivot, Vector3 dir, float len, float radius, bool terrain)
     {
         int n = Physics.SphereCastNonAlloc(pivot, radius, dir, hits, len, Mask, QueryTriggerInteraction.Ignore);
         float best = len;

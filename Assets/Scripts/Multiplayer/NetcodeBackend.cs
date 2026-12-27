@@ -49,13 +49,13 @@ public class NetcodeBackend : INetBackend
     {
         get
         {
-            if (nm == null || !nm.IsListening) return NetMode.Offline;
+            if (nm == null || !nm.IsListening || closing) return NetMode.Offline;
             if (nm.IsServer) return NetMode.Host;
             return nm.IsConnectedClient ? NetMode.Client : NetMode.Offline;
         }
     }
 
-    public bool Connecting => nm != null && nm.IsListening && !nm.IsServer && nm.IsClient && !nm.IsConnectedClient;
+    public bool Connecting => nm != null && !closing && nm.IsListening && !nm.IsServer && nm.IsClient && !nm.IsConnectedClient;
     public ulong LocalId => nm != null ? nm.LocalClientId : 0UL;
     public string DisconnectReason => disconnectReason ?? "";
     public string ConnectPayload { get; set; }
@@ -136,7 +136,7 @@ public class NetcodeBackend : INetBackend
 
     private bool BeginHost()
     {
-        leaving = false;
+        leaving = closing = false;
         disconnectReason = "";
         nm.NetworkConfig.ConnectionData = new byte[0];
         if (!nm.StartHost()) return false;
@@ -146,7 +146,7 @@ public class NetcodeBackend : INetBackend
 
     private bool BeginClient()
     {
-        leaving = false;
+        leaving = closing = false;
         disconnectReason = "";
         nm.NetworkConfig.ConnectionData = Encoding.UTF8.GetBytes(ConnectPayload ?? "");
         if (!nm.StartClient()) return false;
@@ -159,6 +159,29 @@ public class NetcodeBackend : INetBackend
         if (nm == null) return;
         leaving = true;
         relayReady = false;
+        if (closing) return;
+        if (nm.IsListening && !nm.IsServer && nm.IsConnectedClient && !nm.ShutdownInProgress)
+        {   // the goodbye goes first: on a slow line the end of the connection overtook it, and the host kept a place for a friend who had left
+            closing = true; nm.StartCoroutine(Close()); return;
+        }
+        ShutDown();
+    }
+
+    /// <summary>How long the line stays open after the goodbye (seconds). To the game it is closed at once.</summary>
+    private const float Goodbye = 0.45f;
+    private bool closing;
+
+    private System.Collections.IEnumerator Close()
+    {
+        float till = Time.realtimeSinceStartup + Goodbye; yield return null;
+        while (closing && Time.realtimeSinceStartup < till) yield return null;
+        if (closing) ShutDown();
+        while (closing && nm != null && nm.IsListening) yield return null;   // it ends in its own next step
+        closing = false;
+    }
+
+    private void ShutDown()
+    {
         if (nm.CustomMessagingManager != null && handlerRegistered) nm.CustomMessagingManager.UnregisterNamedMessageHandler(Channel);
         handlerRegistered = false;
         if (nm.IsListening && !nm.ShutdownInProgress) nm.Shutdown();
@@ -197,7 +220,7 @@ public class NetcodeBackend : INetBackend
         var data = new byte[left];
         reader.ReadBytesSafe(ref data, left);
         string msg = NetWire.Unpack(data);
-        if (msg != null && Received != null) Received(senderClientId, msg);
+        if (msg != null && !closing && Received != null) Received(senderClientId, msg);
     }
 
     private void OnClientConnected(ulong clientId)
@@ -228,7 +251,7 @@ public class NetcodeBackend : INetBackend
 
     public void SendToHost(string msg, bool reliable)
     {
-        if (nm == null || !nm.IsListening) return;
+        if (nm == null || !nm.IsListening || closing) return;
         if (nm.IsServer) { if (Received != null) Received(nm.LocalClientId, msg); return; }
         if (!nm.IsConnectedClient) return;   // still connecting (coming back after a drop)
         Send(NetworkManager.ServerClientId, msg, reliable);

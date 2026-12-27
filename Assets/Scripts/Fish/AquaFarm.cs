@@ -177,7 +177,7 @@ public class AquaFarm : MonoBehaviour
             swimmers.Add(f);
         }
         string label = "Aquaculture tanks";
-        Build.Label(root.transform, new Vector3(0, 2.6f, 0), label, 2.5f, Color.white);
+        SignBoard.Stand(root.transform, new Vector3(0f, 0f, -2.3f), 0f, label, 1.6f);
     }
 
     private void Save()

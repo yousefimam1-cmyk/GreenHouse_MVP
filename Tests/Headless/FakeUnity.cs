@@ -631,7 +631,7 @@ namespace UnityEngine
         public static string ToJson(object o, bool pretty = false) => Newtonsoft.Json.JsonConvert.SerializeObject(o, pretty ? Newtonsoft.Json.Formatting.Indented : Newtonsoft.Json.Formatting.None);
     }
     public static partial class Resources
-    {
+    { public static void UnloadAsset(Object o) { }
         public static T[] FindObjectsOfTypeAll<T>() where T : Object => new T[0];
         public static T[] LoadAll<T>(string path) where T : Object
         {
@@ -659,7 +659,8 @@ namespace UnityEngine
             {   // stand-in for an imported .ogg: name and real length (last page's sample position), no samples
                 var f = Path.Combine(FakeEngine.ResourcesRoot, path + ".ogg");
                 if (!File.Exists(f)) return null;
-                var b = File.ReadAllBytes(f); int at = b.Length - 27;
+                byte[] b; using (var fs = File.OpenRead(f)) { b = new byte[Math.Min(fs.Length, 70000)]; fs.Seek(-b.Length, SeekOrigin.End); int got = 0; while (got < b.Length) got += fs.Read(b, got, b.Length - got); }   // the end only: the game streams music, it never reads a whole piece (2 MB in one frame looked like a spike of MusicDirector)
+                int at = b.Length - 27;
                 while (at > 0 && !(b[at] == 'O' && b[at + 1] == 'g' && b[at + 2] == 'g' && b[at + 3] == 'S')) at--;
                 return new AudioClip { name = Path.GetFileName(path), frequency = 44100, channels = 2, samples = (int)BitConverter.ToInt64(b, at + 6) } as T;
             }
@@ -681,7 +682,7 @@ namespace UnityEngine
         public Color color; public MaterialGlobalIlluminationFlags globalIlluminationFlags; public int renderQueue; public Texture mainTexture; public void SetTexture(string n, Texture t) { if (n != "_BumpMap" && n != "_NormalMap" && n != "_MaskMap" && n != "_HeightMap" && n != "_OcclusionMap" && n != "_MetallicGlossMap" && n != "_ParallaxMap" && !n.StartsWith("_Detail")) mainTexture = t; texs[n] = t; }
         public void SetColor(string n, Color c) { } public void SetFloat(string n, float v) { floats[n] = v; } public float GetFloat(string n) => floats.TryGetValue(n, out var v) ? v : 1; public bool HasProperty(string n) => true; public void EnableKeyword(string k) { keywords.Add(k); }
     }
-    public partial class Mesh : Object { public bool isReadable = true; public int subMeshCount = 1; public Bounds bounds; public int vertexCount => vertices.Length; public void CombineMeshes(CombineInstance[] c, bool merge, bool useMatrices) { } public Vector3[] vertices = new Vector3[0]; public int[] triangles = new int[0]; public Rendering.IndexFormat indexFormat; public void RecalculateNormals() { } public void RecalculateBounds() { } }
+    public partial class Mesh : Object { public bool isReadable = true; public int subMeshCount = 1; public Bounds bounds; public int vertexCount => vertices.Length; public void CombineMeshes(CombineInstance[] c, bool merge, bool useMatrices) { } public Vector3[] vertices = new Vector3[0]; public int[] triangles = new int[0]; public Rendering.IndexFormat indexFormat; public void RecalculateNormals() { } public void RecalculateBounds() { } public void MeasureBounds() { if (vertices.Length == 0) return; Vector3 a = vertices[0], b = a; foreach (var v in vertices) { a = new Vector3(Math.Min(a.x, v.x), Math.Min(a.y, v.y), Math.Min(a.z, v.z)); b = new Vector3(Math.Max(b.x, v.x), Math.Max(b.y, v.y), Math.Max(b.z, v.z)); } bounds = new Bounds((a + b) * 0.5f, b - a); } }
     public class MeshCollider : Collider { public Mesh sharedMesh; }
     public struct CombineInstance { public Mesh mesh; public Matrix4x4 transform; public int subMeshIndex; }
     public partial struct Matrix4x4 { public static Matrix4x4 identity => new Matrix4x4(); public static Matrix4x4 operator *(Matrix4x4 a, Matrix4x4 b) => a; }
@@ -691,7 +692,8 @@ namespace UnityEngine
     public partial class Renderer : Component
     {
         public bool enabled = true; public Material material, sharedMaterial; public Material[] materials, sharedMaterials;
-        public Rendering.ShadowCastingMode shadowCastingMode; public bool receiveShadows;
+        public Rendering.ShadowCastingMode shadowCastingMode; public bool receiveShadows; public MaterialPropertyBlock block;
+        public void GetPropertyBlock(MaterialPropertyBlock b) { } public void SetPropertyBlock(MaterialPropertyBlock b) { block = b; }
         public Bounds bounds => new Bounds(transform.position, transform.lossyScale);
     }
     public class MeshRenderer : Renderer { }
@@ -798,6 +800,16 @@ namespace UnityEngine
         public static bool Raycast(Ray r, out RaycastHit h, float dist, int mask) { h = default; return false; }
         public static int RaycastNonAlloc(Vector3 o, Vector3 d, RaycastHit[] into, float dist, int mask, QueryTriggerInteraction q) => 0;
         public static Collider[] OverlapSphere(Vector3 p, float r) => new Collider[0];   // no scenery colliders here: placement is checked in the 3D game
+        public static int OverlapCapsuleNonAlloc(Vector3 start, Vector3 end, float radius, Collider[] into, int layerMask, QueryTriggerInteraction q)
+        {
+            Vector3 c = (start + end) * 0.5f; int n = 0; var cap = new FakePhysics.Box { c = c, ax = new[] { Vector3.right, Vector3.up, Vector3.forward }, e = new[] { radius, (end - start).magnitude * 0.5f + radius, radius } };
+            foreach (var g in FakeEngine.Objects)
+            {
+                if (g.destroyed || !g.activeInHierarchy || (layerMask & (1 << g.layer)) == 0) continue;
+                foreach (var col in g.components.OfType<BoxCollider>()) if (n < into.Length && !col.destroyed && col.enabled && !col.isTrigger && FakePhysics.Overlap(cap, FakePhysics.Of(col, Vector3.zero))) into[n++] = col;
+            }
+            return n;
+        }
         /// <summary>Like Unity: true if any enabled, non-trigger collider of the mask overlaps the capsule (box colliders only here).</summary>
         public static bool CheckCapsule(Vector3 start, Vector3 end, float radius, int layerMask, QueryTriggerInteraction q)
         {
@@ -841,6 +853,20 @@ namespace UnityEngine
                         results[n++] = new RaycastHit { collider = col, distance = Math.Max(0f, t - 0.05f), point = o + d * t, normal = d * -1f };
                         break;
                     }
+                }
+            }
+            return n;
+        }
+        public static int BoxCastNonAlloc(Vector3 c, Vector3 half, Vector3 d, RaycastHit[] results, Quaternion rot, float dist, int mask, QueryTriggerInteraction q)
+        {
+            int n = 0; d = d.normalized; var ax = new[] { rot * Vector3.right, rot * Vector3.up, rot * Vector3.forward }; var e = new[] { half.x, half.y, half.z };
+            foreach (var g in FakeEngine.Objects)
+            {
+                if (g.destroyed || !g.activeInHierarchy || (mask & (1 << g.layer)) == 0) continue;
+                foreach (var col in g.components.OfType<BoxCollider>())
+                {
+                    if (n >= results.Length || col.destroyed || !col.enabled || col.isTrigger) continue; var box = FakePhysics.Of(col, Vector3.zero);
+                    for (float t = 0f; t <= dist + 0.02f; t += 0.02f) if (FakePhysics.Overlap(new FakePhysics.Box { c = c + d * Math.Min(t, dist), ax = ax, e = e }, box)) { results[n++] = new RaycastHit { collider = col, distance = Math.Max(0f, t - 0.02f), point = c + d * t, normal = d * -1f }; break; }
                 }
             }
             return n;
@@ -913,7 +939,7 @@ namespace UnityEngine
         public float fieldOfView, nearClipPlane, farClipPlane = 1000;
         public Ray ViewportPointToRay(Vector3 v) => new Ray { origin = transform.position, direction = transform.forward };
         public bool orthographic; public float orthographicSize = 5, depth; public RenderTexture targetTexture; public int cullingMask = -1; public CameraClearFlags clearFlags; public Color backgroundColor;
-        public Vector3 WorldToViewportPoint(Vector3 p) => new Vector3(0.5f, 0.5f, 5f);
+        public Vector3 ViewportToWorldPoint(Vector3 v) => v; public Vector3 WorldToViewportPoint(Vector3 p) => new Vector3(0.5f, 0.5f, 5f);
         public Vector3 WorldToScreenPoint(Vector3 p) => new Vector3(0, 0, 1);
         public void CopyFrom(Camera o) { if (o == null) return; fieldOfView = o.fieldOfView; nearClipPlane = o.nearClipPlane; farClipPlane = o.farClipPlane; cullingMask = o.cullingMask; clearFlags = o.clearFlags; depth = o.depth; }
     }

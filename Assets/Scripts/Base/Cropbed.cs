@@ -44,6 +44,10 @@ public class Cropbed : Interactable
     public string ProfileKey => (greenHouseManager != null ? greenHouseManager.name : "") + "/" + name;
     /// <summary>0..1 growth of the current planting. Only healthy beds grow.</summary>
     public float Growth { get; private set; }
+    /// <summary>The soil has had water (GreenhouseWater); a bed without it is dead.</summary>
+    public bool Watered { get; private set; } = true;
+    private int waterIndex = -1;
+    private float WaterGrowth => greenHouseManager != null && greenHouseManager.Water != null && waterIndex >= 0 ? greenHouseManager.Water.Sim.Growth(waterIndex) : 1f;
     public bool IsActive => data.state == CropState.Active;
     public bool IsReadyToHarvest => IsInitialized && IsActive && Growth >= 1f;
 
@@ -114,6 +118,7 @@ public class Cropbed : Interactable
     /// <summary>Human-readable status line (localized + shaped).</summary>
     public string StatusText()
     {
+        if (!Watered) return Loc.T("Dry - open its valve");
         if (!IsActive) return Loc.T("Dead - optimize modules");
         if (Growth >= 1f) return Loc.T("Ready to harvest");
         return Loc.T("Growing {0}%", Mathf.FloorToInt(Growth * 100f));
@@ -184,7 +189,7 @@ public class Cropbed : Interactable
     private void Grow(float dt)
     {
         if (!IsInitialized || !IsActive || Growth >= 1f) return;
-        Growth = Mathf.Min(1f, Growth + dt / GrowSeconds * UtilityHooks.GreenhouseGrowth); // power/water supply (Utilities)
+        Growth = Mathf.Min(1f, Growth + dt / GrowSeconds * UtilityHooks.GreenhouseGrowth * WaterGrowth);   // power (Utilities), the bed's own water
         ApplyGrowthVisual();
     }
 
@@ -209,7 +214,10 @@ public class Cropbed : Interactable
         if (greenHouseManager == null) return;
         GreenhouseState totals = greenHouseManager.ComputeTotals();
 
-        data.water = Combine(baseline.water, totals.water, CropAttributeType.Water);
+        // water is this bed's own soil: alive = it has had enough (GreenhouseWater)
+        var water = greenHouseManager.Water; int me = water != null && water.Sim != null ? water.IndexOf(this) : -1; float enough = GreenHouseHelper.Threshold(CropAttributeType.Water);
+        Watered = me < 0 || me >= water.Sim.beds.Length || water.Sim.beds[me].alive; waterIndex = me;
+        data.water = Watered ? Mathf.Max(enough, baseline.water) : enough * 0.9f * water.Sim.beds[me].moist;
         data.nutrients = Combine(baseline.nutrients, totals.nutrients, CropAttributeType.Nutrients);
         data.energy = Combine(baseline.energy, totals.energy, CropAttributeType.Energy);
         data.climate = Combine(baseline.climate, totals.climate, CropAttributeType.Climate);
