@@ -58,12 +58,24 @@ public partial class SladePlaytest
     }
     private IEnumerator DayShot(string name) { var c = WorldClock.Instance; c.ApplyRemote(c.Day, 0.42f, Weather.Sunny); yield return Shot(name); }
     private bool rideOn;
-    private IEnumerator GetOn(Component a, Vector3 side, string what)
+    /// <summary>Gets on from any side a person can really stand on: the flanks, the tail, the head (not inside or behind a wall).</summary>
+    private IEnumerator GetOnFree(Component a, string what)
+    {
+        rideOn = false; Transform m = a.transform;
+        foreach (var s in new[] { new Vector3(-1.7f, 0f, 0f), new Vector3(1.7f, 0f, 0f), new Vector3(0f, 0f, -2.3f), new Vector3(0f, 0f, 2.5f) })
+        {
+            Vector3 q = Build.OnGround(m.position + m.rotation * s);
+            if (Physics.CheckCapsule(q + Vector3.up * 0.6f, q + Vector3.up * 1.5f, 0.3f, RideWalls, QueryTriggerInteraction.Ignore) || Physics.Linecast(m.position + Vector3.up * 1.2f, q + Vector3.up * 1.2f, RideWalls, QueryTriggerInteraction.Ignore)) continue;
+            yield return GetOn(a, s, what, false); if (rideOn) break;
+        }
+        Expect(rideOn, "[E] does not get on " + what);
+    }
+    private IEnumerator GetOn(Component a, Vector3 side, string what, bool must = true)
     {
         rideOn = false; Transform m = a.transform; if (a is Actor act) act.enabled = false; Vector3 c = m.position + Vector3.up * 0.9f; yield return PutRider(m.position + m.rotation * side, -(m.rotation * side), "beside the " + what);
         for (int i = 0; i < 6 && !rideOn; i++) { Vector3 q = c + m.forward * (i - 2) * 0.25f; yield return Aim(() => q, 1.5f, 40); yield return Frames(3); if (InteractionController.HasTarget && InteractionController.CurrentPrompt != null) { if (i == 0) Note("prompt: " + Snip(InteractionController.CurrentPrompt)); yield return Press(Key.E); yield return Frames(3); } rideOn = AnimalRide.Riding; }
         if (!rideOn) Note("not on: prompt " + (InteractionController.CurrentPrompt ?? "none") + ", " + Flat(Body.position, m.position).ToString("F1") + " m away, vehicle " + (Vehicle.Current != null));
-        Expect(rideOn, "[E] does not get on " + what); yield return Game(1.2f);
+        if (must) Expect(rideOn, "[E] does not get on " + what); yield return Game(1.2f);
     }
     private IEnumerator GetOff(string what)
     {
@@ -103,7 +115,7 @@ public partial class SladePlaytest
             {
                 Vector3 at, to; string w = wall ?? "wall"; Vector3 home = FarmYard.Instance != null ? FarmYard.Instance.View : horse.home; if (!FindWall(home, 130f, wall, out at, out to) && !FindWall(OpenWorld.Instance.Places["old_village"].position, 60f, wall, out at, out to)) { Note("no " + w + " found"); continue; }
                 yield return PutRider(at, to, "a " + w); yield return RideKeys(m, 3f, kind + " into the " + w, Key.W); Expect(ride.inside < 0.05f, kind + " goes into the " + w + " with its head"); yield return DayShot(kind + "_" + w); yield return RideKeys(m, 2f, kind + " along the " + w, Key.W, Key.D); yield return RideKeys(m, 2f, kind + " turning at the " + w, Key.A); Expect(ride.inside < 0.1f, kind + " turns into the " + w); yield return RideKeys(m, 2f, kind + " back from the " + w, Key.S); Expect(ride.drift > 0.5f, kind + " cannot back off from the " + w);
-                yield return PutRider(at + to * 2.6f, Vector3.Cross(Vector3.up, to), "beside the " + w); yield return RideKeys(m, 1f, kind + " beside the " + w, Key.W); yield return GetOff(kind + " beside the " + w); yield return DayShot(kind + "_off_at_" + w); yield return GetOn(a, new Vector3(-1.7f, 0f, 0f), kind + " at the " + w); if (!rideOn) { yield return GetOn(a, new Vector3(1.7f, 0f, 0f), kind + " at the " + w + ", other side"); if (!rideOn) break; }
+                yield return PutRider(at + to * 2.6f, Vector3.Cross(Vector3.up, to), "beside the " + w); yield return RideKeys(m, 1f, kind + " beside the " + w, Key.W); yield return GetOff(kind + " beside the " + w); yield return DayShot(kind + "_off_at_" + w); yield return GetOnFree(a, kind + " at the " + w); if (!rideOn) break;
             }
             if (rideOn && kind == "horse")
             {

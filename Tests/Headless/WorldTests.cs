@@ -62,7 +62,9 @@ static class WorldTests
         T.Check("Roads: asphalt on the highway, sand off-road (Najd)", DriveSurfaces.At(rp) == DriveSurface.Asphalt
             && DriveSurfaces.At(new Vector3(L.Center.x - L.Half * 0.85f, 0f, L.Center.z + L.Half * 0.85f)) == DriveSurface.Sand);
         T.Check("Roads: the farm road is asphalt on the scene terrain too", DriveSurfaces.At(farmRoad.path[farmRoad.path.Count / 2]) == DriveSurface.Asphalt);
-        T.Check("Roads: signposts at junctions (EN + AR)", w.Signs >= 6 && SignBoard.All.Count(b => b != null && b.transform.parent != null && b.transform.parent.parent != null && b.transform.parent.parent.name == "Signposts" && b.texts.Count == 2 && !string.IsNullOrEmpty(b.texts[0].text)) == w.Signs, w.Signs + "");
+        var mine = (Transform)typeof(OpenWorld).GetField("root", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(w);   // only this world's boards: a world an earlier section built can still stand
+        int boards = SignBoard.All.Count(b => b != null && b.transform.IsChildOf(mine) && b.transform.parent.parent.name == "Signposts" && b.texts.Count == 2 && !string.IsNullOrEmpty(b.texts[0].text));
+        T.Check("Roads: signposts at junctions (EN + AR)", w.Signs >= 6 && boards == w.Signs, w.Signs + " signs, " + boards + " boards");
         int gateNode = L.Nodes.FindIndex(n => n.roads.Any(ri => L.Roads[ri].inCore) && n.poi < 0);
         var gateLines = w.SignLines(gateNode);
         T.Check("Roads: the farm gate sign lists the town and the nearest places by road", gateLines.Any(g => g.poi.id == "town") || gateLines.Count == 5, string.Join(",", gateLines.Select(g => g.poi.id)));

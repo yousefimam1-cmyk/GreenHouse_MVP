@@ -34,18 +34,22 @@ public class TreeNames : MonoBehaviour
 
     private void Update()
     {
+        if (!TreeMark.Index(250)) return;   // a new world's trees are filed over a few frames
         if ((timer -= Time.unscaledDeltaTime) > 0f) return; timer = Every;
         var cam = Vehicle.Current == null && InteractionController.CurrentPrompt == null && Time.timeScale > 0f && !BuildMode.IsOpen && (UIManager.Instance == null || !UIManager.Instance.IsUIOpened) ? Camera.main : null;
         Seen = cam != null ? Find(cam.ViewportPointToRay(new Vector3(0.5f, 0.5f))) : null;
     }
 
+    private static readonly List<TreeMark> near = new List<TreeMark>();
+
     /// <summary>The nearest named tree on a ray, with nothing solid before it.</summary>
     public static string Find(Ray ray)
     {
         string best = null; float at = Reach + 1f;
-        for (int i = 0; i < TreeMark.All.Count; i++)
+        TreeMark.Index(int.MaxValue); TreeMark.Near(ray.origin, 22f, near);
+        for (int i = 0; i < near.Count; i++)
         {
-            var t = TreeMark.All[i]; Vector3 p = t.transform.position; float dx = p.x - ray.origin.x, dz = p.z - ray.origin.z; if (dx * dx + dz * dz > 22f * 22f) continue;
+            var t = near[i]; Vector3 p = t.transform.position; float dx = p.x - ray.origin.x, dz = p.z - ray.origin.z; if (dx * dx + dz * dz > 22f * 22f) continue;
             float d = Hit(ray, p, t.Size.x, t.Size.y); if (d >= 0f && d < at) { at = d; best = t.species; }
         }
         if (GroundCover.Instance != null) { float d; string s = GroundCover.Instance.Bush(ray, at, out d); if (s != null) { best = s; at = d; } }   // the small bushes that are only drawn (instanced)
@@ -57,6 +61,10 @@ public class TreeNames : MonoBehaviour
     public static float Hit(Ray ray, Vector3 foot, float height, float radius)
     {
         bool shrub = height < 2.6f;
+        // most trees are nowhere near the line of sight: seen from above, the ray passes them by
+        float ox = foot.x - ray.origin.x, oz = foot.z - ray.origin.z, vx = ray.direction.x, vz = ray.direction.z, len = vx * vx + vz * vz, wide = Mathf.Max(0.45f, radius * 0.8f);
+        float along = len > 1e-6f ? Mathf.Clamp((ox * vx + oz * vz) / len, 0f, Reach) : 0f, mx = ox - vx * along, mz = oz - vz * along;
+        if (mx * mx + mz * mz >= wide * wide) return -1f;
         for (float d = 0.4f; d <= Reach; d += 0.3f)
         {
             Vector3 q = ray.origin + ray.direction * d; float y = q.y - foot.y; if (y < 0f || y > height) continue;

@@ -45,7 +45,7 @@ public partial class SladePlaytest
         for (int go = 0; go < 12 && !began; go++)
         {
             foreach (var p in Folk(none).Take(8)) { if (Flat(p.transform.position, Body.position) < 13f && m.TryStart(kind, p.gameObject)) { began = true; break; } }
-            if (!began) { var all = TownWalker.All.Where(x => x.Visible).ToList(); if (all.Count > 0) yield return Teleport(all[(go * 5 + 2) % all.Count].transform.position, 3f, "people for " + kind); yield return Game(1.5f); }
+            if (!began) { var all = TownWalker.All.Where(x => x.Visible && (kind != "race" || VoiceLines.VoiceOf(x.gameObject) == "kid" || VoiceLines.VoiceOf(x.gameObject) == "youth")).ToList(); if (all.Count > 0) yield return Teleport(all[(go * 5 + 2) % all.Count].transform.position, 3f, "people for " + kind); yield return Game(1.5f); }
         }
         Need(began, "nobody for " + kind); Note("robot help: " + kind + " started"); var who = m.Who; yield return Game(1f); yield return Shot("meet_" + kind + "_call");
         yield return Use(who.GetComponent<TalkPerson>(), "the one who calls (" + kind + ")"); yield return Real(0.6f); Need(m.Panel.IsOpen, "no page for " + kind); yield return Shot("meet_" + kind + "_choice"); int money = Money;

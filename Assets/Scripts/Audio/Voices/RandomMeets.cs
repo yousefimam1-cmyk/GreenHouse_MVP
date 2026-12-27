@@ -84,10 +84,11 @@ public class RandomMeets : MonoBehaviour
     private bool FindGoal(GameObject who)
     {
         Vector3 a = who.transform.position + Vector3.up; float turn = Random.Range(0f, 360f);
-        for (int i = 0; i < 12; i++)
+        foreach (float far in new[] { 26f, 20f, 14f })   // a village street is seldom clear for the long run
+        for (int i = 0; i < 24; i++)
         {
-            Vector3 dir = Quaternion.Euler(0f, turn + i * 30f, 0f) * Vector3.forward, g = Build.OnGround(who.transform.position + dir * 26f);
-            if (Mathf.Abs(g.y - who.transform.position.y) > 2f || !StuckRescue.Clear(g, 0.8f) || !StuckRescue.Clear(Build.OnGround(who.transform.position + dir * 13f), 0.8f) || Physics.Linecast(a, g + Vector3.up, ~0, QueryTriggerInteraction.Ignore)) continue;
+            Vector3 dir = Quaternion.Euler(0f, turn + i * 15f, 0f) * Vector3.forward, g = Build.OnGround(who.transform.position + dir * far);
+            if (Mathf.Abs(g.y - who.transform.position.y) > 2f || !StuckRescue.Clear(g, 0.8f) || !StuckRescue.Clear(Build.OnGround(who.transform.position + dir * (far * 0.5f)), 0.8f) || Physics.Linecast(a, g + Vector3.up, ~((1 << 8) | (1 << 7) | (1 << 6)), QueryTriggerInteraction.Ignore)) continue;
             Goal = g; return true;
         }
         return false;
