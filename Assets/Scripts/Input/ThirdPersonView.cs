@@ -259,13 +259,7 @@ public class ThirdPersonView : MonoBehaviour
         // Pull in when something is between the player and the camera (a sphere, so the near plane never clips a wall).
         Vector3 dir = desired - pivot;
         float len = dir.magnitude, target = len;
-        int hits = len > 0.01f ? Physics.SphereCastNonAlloc(pivot, CameraRadius, dir / len, between, len, Build.GroundMask | (1 << DesertProps.PropLayer), QueryTriggerInteraction.Ignore) : 0;
-        for (int i = 0; i < hits; i++)
-        {   // the walls of houses stand on the props layer; tree trunks and posts there may pass before the camera
-            var c = between[i].collider; if (c == null || c is CharacterController || between[i].distance <= 0f) continue;   // 0: already touching at the start
-            if (c.gameObject.layer == DesertProps.PropLayer) { var s = c.bounds.size; if (s.x < 1.2f && s.z < 1.2f) continue; }
-            target = Mathf.Min(target, Mathf.Max(MinBoom, between[i].distance));
-        }
+        if (len > 0.01f) target = Mathf.Max(MinBoom, VehicleCamera.Clearance(pivot, dir / len, len, CameraRadius, true));   // also the walls of the places (they lie on the layer that ground rays skip)
         boom = SmoothBoom(boom, target, dt);
         cam.transform.position = len > 0.01f ? pivot + dir / len * Mathf.Min(boom, len) : desired;
         cam.transform.rotation = Quaternion.Euler(pitch, yaw, 0f);

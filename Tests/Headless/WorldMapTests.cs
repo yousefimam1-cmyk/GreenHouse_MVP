@@ -84,7 +84,7 @@ static class WorldMapTests
         T.Check($"{N}: goods of the activities exist", goods.Count == 0, string.Join(",", goods));
         // activity spots stand on free ground, not inside a wall
         var inWall = new List<string>();
-        foreach (var a in w.Actions) { var visual = w.Places[a.Def.place].Find("Visual"); Vector3 l = visual.InverseTransformPoint(a.transform.position + Vector3.up); foreach (var b in visual.GetComponentsInChildren<BoxCollider>(true)) { Vector3 q = b.transform == visual ? l : b.transform.InverseTransformPoint(a.transform.position + Vector3.up); Vector3 e = q - b.center; if (Math.Abs(e.x) < b.size.x * 0.5f + 0.35f && Math.Abs(e.y) < b.size.y * 0.5f && Math.Abs(e.z) < b.size.z * 0.5f + 0.35f) inWall.Add(a.Def.place + "/" + a.Def.action); } }
+        foreach (var a in w.Actions) { var visual = w.Places[a.Def.place].Find("Visual"); Vector3 l = visual.InverseTransformPoint(a.transform.position + Vector3.up); foreach (var b in visual.GetComponentsInChildren<BoxCollider>(true)) { if (b.size.x * b.size.z < 5f) continue; /* a counter, a wheel, a block: used from beside it (SolidTests walks there) */ Vector3 q = b.transform == visual ? l : b.transform.InverseTransformPoint(a.transform.position + Vector3.up); Vector3 e = q - b.center; if (Math.Abs(e.x) < b.size.x * 0.5f + 0.35f && Math.Abs(e.y) < b.size.y * 0.5f && Math.Abs(e.z) < b.size.z * 0.5f + 0.35f) inWall.Add(a.Def.place + "/" + a.Def.action); } }
         T.Check($"{N}: activity spots are not inside walls", inWall.Count == 0, string.Join(", ", inWall.Distinct()));
         // the arrival spot and the way in are free
         var blocked = new List<string>();

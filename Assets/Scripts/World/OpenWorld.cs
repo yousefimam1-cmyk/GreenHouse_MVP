@@ -424,6 +424,7 @@ public partial class OpenWorld : MonoBehaviour
             PlaceTriangles[p.id] = m.Triangles;
             var visual = new GameObject("Visual");
             visual.transform.SetParent(go.transform, false);
+            WorldSolids.Fill(m, cols, local.mapGround, local.doors, q => OnRoad(gt.TransformPoint(q)));
             m.Emit(visual.transform, p.id, true);
             Colliders(visual, cols);
             if (p.kind == PoiKind.RedDunes) FxSource.Add(visual.transform, FxSourceKind.CampFire, WorldPlaces.CampFireSpot, 1.3f);
@@ -563,8 +564,9 @@ public partial class OpenWorld : MonoBehaviour
         }
         var go = new GameObject("Signpost meshes");
         go.transform.SetParent(signs, false);
+        var cols = new List<WorldCollider>(); WorldSolids.Fill(m, cols, TerrainY, null, OnRoad);
         m.Emit(go.transform, "Signpost", true);
-        StaticBatchingUtility.Combine(go);
+        StaticBatchingUtility.Combine(go); Colliders(go, cols);
     }
 
     /// <summary>The nearest place round a junction where a board that faces it stands clear of every road (7.5 m beside one road was often in the middle of the next).</summary>

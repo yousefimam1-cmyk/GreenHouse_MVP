@@ -127,7 +127,8 @@ public class WorldTraffic : MonoBehaviour
             l = new Look { root = go.transform, length = len };
         }
         l.root.gameObject.layer = DesertProps.PropLayer;
-        var box = l.root.gameObject.AddComponent<BoxCollider>(); box.center = new Vector3(0f, 0.8f, 0f); box.size = new Vector3(1.75f, 1.4f, l.length * 0.96f);
+        var box = l.root.gameObject.AddComponent<BoxCollider>(); var car = l.root.GetComponent<TrafficVehicle>(); float wide = car != null && car.Def != null ? Mathf.Max(1f, car.Def.width) : 1.75f, tall = car != null && car.Def != null ? Mathf.Max(1.5f, car.Def.height) : 1.5f;
+        box.center = new Vector3(0f, tall * 0.5f + 0.05f, 0f); box.size = new Vector3(wide, tall - 0.1f, l.length * 0.98f);
         var body = l.root.gameObject.AddComponent<Rigidbody>(); body.isKinematic = true; body.useGravity = false;
         return l;
     }

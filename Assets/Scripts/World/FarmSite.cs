@@ -125,6 +125,7 @@ public class FarmSite : MonoBehaviour
         foreach (var w in FarmPlan.Ways) { if (w.id == "farm_road") continue; for (int i = 0; i + 1 < w.pts.Length; i++) Strip(w.pts[i], w.pts[i + 1], w.width, Surface(w.surface), w.drive ? 0.035f : 0.055f); }
         Soften(); Gate(); Sheds(); Bays(); WellApron(); FuelAndSilo(); Market(); Lanes(); Used(); WorldPlaces.YardClutter(c);
         var visual = new GameObject("Visual"); visual.transform.SetParent(root, false);
+        WorldSolids.Fill(c.m, c.cols, c.ground, c.doors);
         c.m.Emit(visual.transform, "Site", true);
         foreach (var q in c.cols)
         {

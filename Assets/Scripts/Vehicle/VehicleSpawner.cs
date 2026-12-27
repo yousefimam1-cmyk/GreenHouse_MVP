@@ -349,7 +349,7 @@ public class VehicleSpawner : MonoBehaviour
         {
             var h = new GameObject(yardIds[i].Substring(6)); h.transform.SetParent(barn.transform, false);
             h.transform.localPosition = yardPos[i]; h.transform.localRotation = Quaternion.Euler(0f, yardYaw[i], 0f);
-            if (Build.TryModel(yardIds[i], h.transform, 0f, 0f) == null) Object.Destroy(h);
+            if (Build.TryModel(yardIds[i], h.transform, 0f, 0f) == null) Object.Destroy(h); else WorldSolids.Dress(h, yardIds[i], PlaceModel.LocalBounds(h.transform));
         }
         var walls = barn.AddComponent<BoxCollider>(); walls.center = new Vector3(0, 1.6f, 0); walls.size = new Vector3(5f, 3.2f, 4.5f);
         barn.layer = 2; // Ignore Raycast: still solid, but never treated as ground
