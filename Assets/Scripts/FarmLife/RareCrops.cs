@@ -97,7 +97,7 @@ public class RareCrops : MonoBehaviour, INetSection
                     if (b.IsActive && b.Growth >= 0.5f) { if (!kinds.ContainsKey(key)) { int k = RollNow(Care(b)); Set(key, k); if (k >= 0) Sparkle(k); } }
                     else if (b.Growth > 0f || !b.IsActive) Forget(key);   // a new planting
                 }
-                Show(key, b.transform, b.meshRenderer != null ? new Vector3(b.meshRenderer.bounds.center.x, b.meshRenderer.bounds.max.y + 1.6f, b.meshRenderer.bounds.center.z) : b.transform.position + Vector3.up * 1.5f);
+                Show(key, b.transform, b.meshRenderer != null ? new Vector3(b.meshRenderer.bounds.center.x, b.meshRenderer.bounds.max.y + 1.2f, b.meshRenderer.bounds.center.z) : b.transform.position + Vector3.up * 1.5f);
             }
         var orch = OrchardManager.Instance;
         if (orch != null)
