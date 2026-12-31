@@ -11,13 +11,15 @@ static class ComeBackTests
     {
         Console.WriteLine("Come back (away growth, rare crops, trader, next up)");
         double n;
-        T.Check("Away: an old save (no time stamp) gives nothing", ComeBackRules.Away(0, 1000, out n) == 0 && n == 1000);
-        T.Check("Away: 3 hours count", ComeBackRules.Away(1000, 1000 + 3 * 3600, out n) == 3 * 3600);
-        T.Check("Away: capped at 8 hours", ComeBackRules.Away(1000, 1000 + 90 * 3600, out n) == ComeBackRules.AwayCap);
-        T.Check("Away: a clock set back gives nothing and keeps the latest time", ComeBackRules.Away(100000, 50000, out n) == 0 && n == 100000);
-        T.Check("Away: forward then back gives nothing until real time catches up", ComeBackRules.Away(n, 99000, out n) == 0);
-        T.Check("Away: a time far in the future is forgotten", ComeBackRules.Away(1e9, 5000, out n) == 0 && n == 5000);
+        T.Check("Away: an old save (no time stamp) gives nothing", ComeBackRules.Away(0, 1000, false, out n) == 0 && n == 1000);
+        T.Check("Away: 3 hours count", ComeBackRules.Away(1000, 1000 + 3 * 3600, false, out n) == 3 * 3600);
+        T.Check("Away: capped at 8 hours", ComeBackRules.Away(1000, 1000 + 90 * 3600, false, out n) == ComeBackRules.AwayCap);
+        T.Check("Away: a clock set back gives nothing and keeps the latest time", ComeBackRules.Away(100000, 50000, false, out n) == 0 && n == 100000);
+        T.Check("Away: forward then back gives nothing until real time catches up", ComeBackRules.Away(n, 99000, false, out n) == 0);
+        T.Check("Away: online time forgets a time in the future", ComeBackRules.Away(1e9, 5000, true, out n) == 0 && n == 5000);
 
+        T.Check("Away: offline the highest time seen is kept", ComeBackRules.Away(1e9, 5000, false, out n) == 0 && n == 1e9);
+        T.Check("Fruit: only fruit cells of the atlas change", FruitLook.BedFruit(0.3f, 0.1f) && !FruitLook.BedFruit(0.1f, 0.9f) && FruitLook.BedFruit(0.3f, 0.28f) && !FruitLook.BedFruit(0.3f, 0.45f));
         var rnd = new System.Random(7);
         double worst = 0;
         for (int farm = 0; farm < 20; farm++)
@@ -57,7 +59,14 @@ static class ComeBackTests
         ChoiceCard.Instance.Pick(0);
         T.Check("Away: the button closes the card", !ChoiceCard.Instance.IsOpen);
 
+        int beforeAway = bed.Growth >= 1f ? 1 : 0; bed.ResetGrowth(); SaveData.SetString(AwayGrowth.SeenKey, (now - 3600).ToString("0")); AwayGrowth.Instance.Arrive();
+        T.Check("Away: offline it counts only once per run", bed.Growth < 0.01f && !ChoiceCard.Instance.IsOpen, beforeAway + " " + bed.Growth);
+        bed.Skip(1e6f);
         var rare = RareCrops.Instance; var eco = EconomyManager.Instance;
+        var field = FarmFields.Instance.Fields.First(f => !f.IsJob);
+        for (int i = 0; i < field.ground.Length; i++) { field.ground[i] = (byte)Ground.Sown; field.crop[i] = FcData.CropIndex("tomato"); field.Set(FieldLayer.Growth, i, 0.8f); }
+        field.plantedCrop = "tomato"; rare.Force(field, 3); rare.ShowField(field);
+        T.Check("Fields: a rare planting shows before harvest", rare.Kind(field) == 3 && GameObject.Find("Rare moonlit") != null);
         rare.Force(bed, 0); FakeEngine.Run(1.5f);
         T.Check("Rare: kept in the save", SaveData.GetString(RareCrops.SaveKey, "").Contains(bed.ProfileKey));
         rare.Reload();
