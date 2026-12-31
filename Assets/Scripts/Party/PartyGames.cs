@@ -39,6 +39,7 @@ public partial class Party
     private readonly Dictionary<ulong, Vector3> was = new Dictionary<ulong, Vector3>();
 
     private Vector3 At(float x, float z) => Build.OnGround(Arena + new Vector3(x, 0f, z));
+    private float seatAt;
     private Vector3 Target => At(9.5f, -3f);
     public Vector3 FlagAt(int i) { float a = i * Mathf.PI * 2f / Flags; return At(Mathf.Sin(a) * 15f, -Mathf.Cos(a) * 9f); }
 
@@ -100,6 +101,7 @@ public partial class Party
         if (i < 0 || i >= GameNames.Length || Running || board == null) return;
         Now = (Game)i; State = Phase.Count; Time_ = 3f; Score = 0; Lost = 0; LastPrize = 0;
         Record = SaveData.GetInt("mazraa.party.best" + i, 0);
+        Remember(Vehicle.Current != null ? Vehicle.Current : Now == Game.Delivery ? (Vehicle)FarmTruck.Instance : null);
         Points.Clear(); Per.Clear(); was.Clear(); yawWas.Clear(); spillWait.Clear(); ballV = Vector3.zero;
         Players();
         if (Now == Game.Chickens) for (int k = 0; k < Chickens; k++) Points.Add(At(Mathf.Sin(k * 1.26f) * 5f, Mathf.Cos(k * 1.26f) * 5f));
@@ -118,6 +120,27 @@ public partial class Party
         if (v == null || v.RemoteDriven) return;
         v.RescueTo(At(-13f, 0f), 90f);
         if (Vehicle.Current == null && OnFoot) v.Interact();
+    }
+
+    private Vehicle parked; private Vector3 parkedAt; private float parkedYaw; private Phase roundPhase;
+
+    /// <summary>Where the vehicle of this round stood before it (the first word counts: not the start line).</summary>
+    private void Remember(Vehicle v) { if (parked == null && v != null && !v.RemoteDriven) { parked = v; parkedAt = v.transform.position; parkedYaw = v.transform.eulerAngles.y; } }
+
+    /// <summary>The round is over (every player's own machine): the vehicle goes back where it was, you stand by the board.</summary>
+    private void AfterRound()
+    {
+        bool here = Vehicle.Current != null ? Flat(Vehicle.Current.transform.position, Arena) < 60f : FindPlayer() && Flat(player.position, Arena) < 60f;
+        if (parked != null && !parked.RemoteDriven)
+        {
+            if (Vehicle.Current == parked) parked.Exit();
+            parked.RescueTo(parkedAt, parkedYaw);
+        }
+        parked = null;
+        if (!here || board == null || Vehicle.Current != null || !FindPlayer()) return;
+        var cc = player.GetComponent<CharacterController>(); if (cc != null) cc.enabled = false;
+        player.position = Build.OnGround(board.position + new Vector3(0f, 0f, -1.8f), 0.05f); player.rotation = Quaternion.identity;
+        if (cc != null) cc.enabled = true;
     }
 
     public void StopGame()
@@ -297,6 +320,19 @@ public partial class Party
             MakeBoard();
         }
         if (NetSession.IsHost || !NetSession.IsOnline) Rules(dt);
+        if (State != roundPhase)
+        {
+            if (State == Phase.Count || State == Phase.Play) Remember(Vehicle.Current);
+            else if (roundPhase == Phase.Count || roundPhase == Phase.Play) AfterRound();
+            roundPhase = State;
+        }
+        // the board is put up while the world is still being made: it stays on whatever ground is there now
+        if ((seatAt -= dt) <= 0f)
+        {
+            seatAt = 2f;
+            var own = board.GetComponent<Collider>(); own.enabled = false;
+            board.position = Build.OnGround(new Vector3(-10f, 0f, 64f)); own.enabled = true;
+        }
         if (lookOf != Now) MakeLook();
         // the result card waits for a menu or a film to end (a neighbour talking must not swallow it)
         if (State != shown && (State != Phase.Result || !(GameMenu.IsOpen || CutsceneDirector.Busy || UIManager.Instance != null && UIManager.Instance.IsUIOpened)))

@@ -24,6 +24,7 @@ static class PartyTests
         for (int g = 0; g < Party.GameNames.Length; g++)
         {
             put(party.Arena + new Vector3(-13f, 0f, 0f));
+            var truckWas = FarmTruck.Instance.transform.position;
             party.StartGame(g);
             FakeEngine.Run(0.1f, 0.05f);
             T.Check(Party.GameNames[g] + ": counts down", party.State == Party.Phase.Count && (int)party.Now == g);
@@ -35,7 +36,7 @@ static class PartyTests
             {
                 T.Check("Delivery: you are in the truck at the start line", Vehicle.Current == FarmTruck.Instance && FarmTruck.Instance.transform.position.x < party.Arena.x - 10f);
                 FakeEngine.Run(0.2f, 0.05f); FarmTruck.Instance.RescueTo(party.Arena + new Vector3(Party.Finish_, 0f, 0f), 90f); FakeEngine.Run(0.3f, 0.05f);
-                FarmTruck.Instance.Exit(); FakeEngine.Run(1f, 0.1f);
+                if (Vehicle.Current != null) Vehicle.Current.Exit(); FakeEngine.Run(1f, 0.1f);
                 T.Check("Delivery: the load arrives", party.Score > 0, "" + party.Score);
             }
             if (party.Now == Party.Game.Toss)
@@ -53,6 +54,9 @@ static class PartyTests
             T.Check(Party.GameNames[g] + ": ends with a result", party.State == Party.Phase.Result, party.State + " " + party.Score);
             T.Check(Party.GameNames[g] + ": the sync text reads back", RoundTrip(party));
             FakeEngine.Run(0.2f, 0.05f); party.CloseMenu();
+            var by = GameObject.Find("Farm games board").transform.position;
+            T.Check(Party.GameNames[g] + ": you stand by the board afterwards", Vehicle.Current == null && Vector3.Distance(player.position, by) < 4f, "" + Vector3.Distance(player.position, by));
+            if (g == 1) T.Check("Delivery: the pickup is back where it was parked", Vector3.Distance(FarmTruck.Instance.transform.position, truckWas) < 2f, "" + (FarmTruck.Instance.transform.position - truckWas));
             FakeEngine.Run(16f, 0.25f);
             T.Check(Party.GameNames[g] + ": gone afterwards", party.State == Party.Phase.None && !party.Running);
         }

@@ -23,7 +23,9 @@ static class LayoutTests
         {
             Program.BuildWorld(); FakeEngine.Run(3f);
             GameMenu.Instance.StartCareer(region, Career.Start.NewFarmer, Career.Economy.Normal); FakeEngine.Run(6f, 0.05f);
+            int e0 = FakeEngine.Errors.Count;
             DesertDressing.Instance.BuildAll(); FakeEngine.Run(1.5f, 0.05f);
+            T.Check(region + ": the dressing is built without errors", FakeEngine.Errors.Count == e0, string.Join(" | ", FakeEngine.Errors.Skip(e0).Take(2)));
             if (FarmSite.Instance != null) FarmSite.Instance.SettleNow();
             var things = Collect(); var roads = Roads(); string tag = region == "najd" ? "Najd" : "Delta";
             if (!string.IsNullOrEmpty(outDir)) Dump(Path.Combine(outDir, "things_" + region + (FarmPlan.On ? "" : "_old") + ".json"), things, roads);
