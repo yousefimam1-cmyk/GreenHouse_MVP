@@ -94,10 +94,10 @@ public class RareCrops : MonoBehaviour, INetSection
                 string key = BedKey(b);
                 if (!NetSession.IsClient)
                 {
-                    if (b.IsActive && b.Growth >= 0.5f) { if (!kinds.ContainsKey(key)) { int k = RollNow(Care(b)); Set(key, k); if (k >= 0) Sparkle(k); } }
+                    if (b.IsActive && b.Growth >= 0.5f) { if (!kinds.ContainsKey(key)) { int k = RollNow(Care(b)); Set(key, k); if (k >= 0) Sparkle(k, b.Crop != null ? Loc.CropName(b.Crop) : ""); } }
                     else if (b.Growth > 0f || !b.IsActive) Forget(key);   // a new planting
                 }
-                Show(key, b.transform, b.meshRenderer != null ? new Vector3(b.meshRenderer.bounds.center.x, b.meshRenderer.bounds.max.y + 1.2f, b.meshRenderer.bounds.center.z) : b.transform.position + Vector3.up * 1.5f);
+                Show(key, b.transform, b);
             }
         var orch = OrchardManager.Instance;
         if (orch != null)
@@ -106,72 +106,148 @@ public class RareCrops : MonoBehaviour, INetSection
                 if (t == null) continue;
                 string key = TreeKey(t);
                 if (t.Def != null && CollectionBook.Instance != null && !CollectionBook.Instance.Has("trees", t.Kind)) CollectionBook.Record("trees", t.Kind);
-                if (!NetSession.IsClient) { if (t.FruitKg > 0f) { if (!kinds.ContainsKey(key)) { int k = RollNow(t.Pest == "" ? 1f : 0.3f); Set(key, k); if (k >= 0) Sparkle(k); } } else if (t.Def != null) Forget(key); }
-                Show(key, t.transform, t.transform.position + Vector3.up * 3.6f);
+                if (!NetSession.IsClient) { if (t.FruitKg > 0f) { if (!kinds.ContainsKey(key)) { int k = RollNow(t.Pest == "" ? 1f : 0.3f); Set(key, k); if (k >= 0) Sparkle(k, t.Def != null ? CropsData.Name(t.Def) : ""); } } else if (t.Def != null) Forget(key); }
+                Show(key, t.transform, null);
             }
+        ScanField();
         SetPrizes();
         if (!NetSession.IsClient && play >= nextSurprise) { play = 0f; nextSurprise = 600f + (float)Rng.NextDouble() * 300f; Surprise(); }
     }
 
-    private static void Sparkle(int kind) => CozyFx.Alert(Loc.Display(Loc.Raw("Something special is growing") + ": " + Name(kind)));
+    /// <summary>Two short lines: the news, then what is growing.</summary>
+    private static void Sparkle(int kind, string what) => CozyFx.Alert(Loc.Display(Loc.Raw("Something special is growing")) + "\n" + Loc.Display(what));
 
     // ---------------- what it looks like ----------------
 
-    /// <summary>A crown of little gems over the plant, the plants tinted (striped: every second one), a giant one bigger.</summary>
-    private void Show(string key, Transform plant, Vector3 over)
+    private readonly HashSet<Transform> painted = new HashSet<Transform>();
+    private readonly List<Transform> glints = new List<Transform>();
+    private static readonly Color[] Warm = { new Color(1f, 0.8f, 0.25f), new Color(1f, 0.6f, 0.2f), new Color(1f, 0.45f, 0.4f), new Color(0.75f, 0.85f, 1f), new Color(0.7f, 0.55f, 1f) };
+
+    private static Transform Plants(Transform bed)
+    {
+        for (int i = bed.childCount - 1; i >= 0; i--) if (bed.GetChild(i).name.StartsWith("Plants ")) return bed.GetChild(i);
+        return null;
+    }
+
+    /// <summary>The fruit of the bed's plants changes (a giant bed: bigger plants and prize fruit on the soil), a few small glints above.</summary>
+    private void Show(string key, Transform plant, Cropbed bed)
     {
         int k = Kind(key);
         marks.TryGetValue(key, out var mark);
         if (k < 0) { if (mark != null) { Destroy(mark); marks.Remove(key); } return; }
-        if (mark == null)
+        var plants = bed != null ? Plants(plant) : null;
+        if (bed != null && plants == null) return;
+        if (plants != null && painted.Add(plants))
         {
-            mark = new GameObject("Rare " + ComeBackRules.Rare[k]);
-            mark.transform.position = over;
-            var mat = Build.Mat(Colors[k], 0.8f, 0.3f, Colors[k] * 0.4f);
-            for (int i = 0; i < 5; i++)
+            if (mark != null) { Destroy(mark); mark = null; }   // new models (next stage): the glints and prize fruit move with them
+            for (int i = 0; i < plants.childCount; i++)
             {
-                float a = i * Mathf.PI * 0.4f, s = i == 0 ? 0.1f : 0.055f;
-                var p = Build.Part(PrimitiveType.Cube, mark.transform, i == 0 ? Vector3.up * 0.2f : new Vector3(Mathf.Cos(a) * 0.3f, 0f, Mathf.Sin(a) * 0.3f), Vector3.one * s, mat, "Gem", new Vector3(45f, i * 40f, 45f));
-                var col = p.GetComponent<Collider>(); if (col != null) Destroy(col);
+                var p = plants.GetChild(i);
+                if (k == FruitLook.Giant) p.localScale *= 1.25f; else FruitLook.Apply(p.gameObject, k);
             }
-            marks[key] = mark;
         }
-        mark.transform.Rotate(new Vector3(0f, 25f, 0f));
-        Tint(plant, k);
-    }
-
-    // multipliers of the plant's own colours (giant only grows)
-    private static readonly Color[] Tints = { new Color(2.2f, 1.6f, 0.2f), Color.white, new Color(2f, 0.5f, 1.1f), new Color(0.6f, 1f, 2.6f), new Color(1.3f, 0.55f, 2.2f) };
-    private readonly Dictionary<Material, Material>[] tinted = new Dictionary<Material, Material>[5];
-    private readonly HashSet<Transform> painted = new HashSet<Transform>();
-
-    /// <summary>Once per planting of the models (CropbedVisuals builds new ones at every stage).</summary>
-    private void Tint(Transform bed, int kind)
-    {
-        Transform plants = null;
-        for (int i = 0; i < bed.childCount; i++) if (bed.GetChild(i).name.StartsWith("Plants ")) plants = bed.GetChild(i);
-        if (plants == null || !painted.Add(plants)) return;
-        var cache = tinted[kind] ?? (tinted[kind] = new Dictionary<Material, Material>());
+        if (mark != null) return;
+        mark = new GameObject("Rare " + ComeBackRules.Rare[k]);
+        marks[key] = mark;
+        if (plants == null) { for (int i = 0; i < 10; i++) Glint(mark.transform, plant.position + new Vector3(Off(i, 1) * 3f, 2.2f + Off(i, 2) * 1.6f, Off(i, 3) * 3f), k); return; }
         for (int i = 0; i < plants.childCount; i++)
         {
             var p = plants.GetChild(i);
-            if (kind == 1) p.localScale *= 1.35f;
-            if (kind == 1 || (kind == 2 && i % 2 != 0)) continue;
-            foreach (var r in p.GetComponentsInChildren<MeshRenderer>(true))
-            {
-                var ms = r.sharedMaterials; if (ms == null) continue;
-                for (int m = 0; m < ms.Length; m++)
-                {
-                    if (ms[m] == null) continue;
-                    if (!cache.TryGetValue(ms[m], out var d) || d == null)
-                    {
-                        d = new Material(ms[m]); Color c = Rp.GetColor(d), t = Tints[kind];
-                        Rp.SetColor(d, new Color(c.r * t.r, c.g * t.g, c.b * t.b, c.a)); cache[ms[m]] = d;
-                    }
-                    ms[m] = d;
-                }
-                r.sharedMaterials = ms;
-            }
+            var rs = p.GetComponentInChildren<Renderer>();
+            float high = rs != null ? Mathf.Clamp(rs.bounds.max.y - p.position.y, 0.25f, 1.8f) : 0.6f;
+            if (i % 2 == 0) Glint(mark.transform, p.position + new Vector3(Off(i, 1) * 0.35f, high * (0.6f + 0.5f * Mathf.Abs(Off(i, 2))), Off(i, 3) * 0.35f), k);
+            if (k == FruitLook.Giant && i % 3 == 1 && bed.Crop != null) Prize(mark.transform, p.position, bed.Crop.id);
+        }
+    }
+
+    private static float Off(int i, int salt) => ((i * 73 + salt * 151) % 101) / 101f - 0.5f;
+
+    private void Glint(Transform parent, Vector3 at, int kind)
+    {
+        var mat = Build.Mat(Warm[kind], 0.2f, 0f, Warm[kind]);
+        mat.SetFloat("_EmissiveExposureWeight", 0f); mat.SetColor("_EmissiveColor", Warm[kind]);
+        var g = Build.Part(PrimitiveType.Sphere, parent, Vector3.zero, Vector3.one * 0.035f, mat, "Glint");
+        g.transform.position = at;
+        var col = g.GetComponent<Collider>(); if (col != null) Destroy(col);
+        glints.Add(g.transform);
+    }
+
+    /// <summary>One huge fruit of the crop lying at the foot of a plant.</summary>
+    private static void Prize(Transform parent, Vector3 foot, string crop)
+    {
+        Color c; Vector3 size;
+        switch (crop)
+        {
+            case "cucumber": c = new Color(0.45f, 0.72f, 0.16f); size = new Vector3(0.28f, 0.28f, 0.85f); break;
+            case "eggplant": c = new Color(0.22f, 0.07f, 0.24f); size = new Vector3(0.38f, 0.38f, 0.66f); break;
+            case "melon": c = new Color(0.72f, 0.66f, 0.36f); size = new Vector3(0.6f, 0.54f, 0.6f); break;
+            case "beans": c = new Color(0.4f, 0.6f, 0.22f); size = new Vector3(0.15f, 0.15f, 0.8f); break;
+            case "lettuce": c = new Color(0.56f, 0.75f, 0.28f); size = new Vector3(0.55f, 0.4f, 0.55f); break;
+            default: c = new Color(0.8f, 0.1f, 0.07f); size = new Vector3(0.46f, 0.42f, 0.46f); break;   // tomato, pepper, strawberry
+        }
+        var f = Build.Part(PrimitiveType.Sphere, parent, Vector3.zero, size, Build.Mat(c, 0.6f), "Giant fruit");
+        f.transform.position = foot + new Vector3(0.36f, size.y * 0.5f, 0f);
+        var stem = Build.Part(PrimitiveType.Cylinder, parent, Vector3.zero, new Vector3(0.035f, 0.05f, 0.035f), Build.Mat(new Color(0.25f, 0.4f, 0.12f), 0.2f), "Stem");
+        stem.transform.position = f.transform.position + Vector3.up * (size.y * 0.5f + 0.03f);
+    }
+
+    private void LateUpdate()
+    {
+        if (glints.Count == 0) return;
+        float t = Time.time;
+        for (int i = glints.Count - 1; i >= 0; i--)
+        {
+            if (glints[i] == null) { glints.RemoveAt(i); continue; }
+            float s = Mathf.Max(0f, Mathf.Sin(t * 2.6f + i * 1.9f));
+            glints[i].localScale = Vector3.one * (0.012f + 0.04f * s * s);
+        }
+        FruitLook.Shimmer(t, WorldClock.Instance != null && WorldClock.Instance.IsNight);
+    }
+
+    // ---------------- fields ----------------
+
+    private int nextField;
+    private static string FieldKey(FarmField f) => "field:" + f.id;
+    public int Kind(FarmField f) => Kind(FieldKey(f));
+    public void Force(FarmField f, int kind) { Set(FieldKey(f), kind); }
+
+    /// <summary>One field a second: a planting that is half grown rolls once; a rare one has a few special plants among the rest.</summary>
+    private void ScanField()
+    {
+        var ff = FarmFields.Instance;
+        if (ff == null || ff.Fields.Count == 0) return;
+        ShowField(ff.Fields[nextField++ % ff.Fields.Count]);
+    }
+
+    public void ShowField(FarmField f)
+    {
+        if (f == null || f.IsJob) return;
+        var sown = new List<int>(); float most = 0f;
+        for (int i = 0; i < f.ground.Length; i++)
+        {
+            if (f.ground[i] != (byte)Ground.Sown || f.crop[i] == 0 || f.Has(i, CellFlags.Withered)) continue;
+            sown.Add(i); most = Mathf.Max(most, f.Get(FieldLayer.Growth, i));
+        }
+        string key = FieldKey(f);
+        if (!NetSession.IsClient && sown.Count > 0)
+        {
+            if (most < 0.5f) Forget(key);   // a new planting
+            else if (!kinds.ContainsKey(key)) { int k = RollNow(f.pest == "" ? 1f : 0.3f); Set(key, k); celebrated.Remove(key); if (k >= 0) Sparkle(k, FcText.CropName(f.plantedCrop)); }
+        }
+        int kind = Kind(key);
+        marks.TryGetValue(key, out var mark);
+        if (mark != null && (kind < 0 || sown.Count == 0 || mark.name != "Rare " + ComeBackRules.Rare[Mathf.Max(0, kind)])) { Destroy(mark); marks.Remove(key); mark = null; }
+        if (kind < 0 || sown.Count == 0 || mark != null) return;
+        mark = new GameObject("Rare " + ComeBackRules.Rare[kind]);
+        marks[key] = mark;
+        for (int n = 0; n < Mathf.Min(8, sown.Count); n++)
+        {
+            Vector3 at = f.CellCenter(sown[(n * sown.Count / 8 + n * 7) % sown.Count]);
+            var holder = new GameObject("Rare plant").transform; holder.SetParent(mark.transform, false); holder.position = at;
+            var go = CropVisuals.Spawn(f.plantedCrop, 1f, holder, 0.7f, 0.9f);
+            holder.localScale = Vector3.one * (kind == FruitLook.Giant ? 1.9f : 1.5f);
+            if (go != null) FruitLook.Apply(go, kind);
+            for (int i = 0; i < 3; i++) Glint(mark.transform, at + new Vector3(Off(n * 3 + i, 1) * 0.6f, 1.7f + i * 0.2f, Off(n * 3 + i, 3) * 0.5f), kind);
         }
     }
 
@@ -194,23 +270,24 @@ public class RareCrops : MonoBehaviour, INetSection
             if (t != null && t.Def != null && t.FruitKg <= 0f && kinds.ContainsKey(TreeKey(t))) { int k = Kind(t); string good = t.Def.good; Forget(TreeKey(t)); if (k >= 0) Pay(k, kg, good); }
     }
 
+    private readonly HashSet<string> celebrated = new HashSet<string>();
+
     private void OnField(FarmField f, string crop, float kg)
     {
         if (NetSession.IsClient || f == null) return;
-        int k = RollNow(f.pest == "" ? 1f : 0.3f);
-        if (k >= 0) Pay(k, kg, crop);
+        int k = Kind(f);
+        if (k >= 0) Pay(k, kg, crop, celebrated.Add(FieldKey(f)));   // every pass of the harvest pays, one card
     }
 
     /// <summary>The bonus on top of the ordinary harvest: (price factor - 1) of what it is worth.</summary>
-    public int Pay(int kind, float kg, string good)
+    public int Pay(int kind, float kg, string good, bool card = true)
     {
         var eco = EconomyManager.Instance;
         var g = eco != null ? eco.Good(good) : null;
         if (g == null) return 0;
         int sar = Mathf.Max(1, Mathf.RoundToInt(kg * g.price * (ComeBackRules.RareMult[kind] - 1f)));
         using (Ledger.As(Ledger.Sales)) eco.AddMoney(sar);
-        Celebrate(kind, sar);
-        NetWorld.Event("rare", kind + " " + sar);
+        if (card) { Celebrate(kind, sar); NetWorld.Event("rare", kind + " " + sar); }
         return sar;
     }
 

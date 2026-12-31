@@ -16,7 +16,12 @@ public class AwayGrowth : MonoBehaviour
     public static Func<double> Clock = Utc;
     private static double Utc() => DateTime.UtcNow.Subtract(new DateTime(2020, 1, 1)).TotalSeconds;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() => Clock = Utc;
+    private static void ResetStatics() { Clock = Utc; Online = null; granted = false; }
+
+    /// <summary>Online time minus the device clock, in seconds; null while there is none (offline).</summary>
+    public static double? Online;
+    private static bool granted;   // offline, away time counts once per run of the game: moving the clock forward again gives nothing
+    public static void NewSession() => granted = false;   // tests and the robot
 
     public int Beds { get; private set; }
     public int Fields { get; private set; }
@@ -25,7 +30,7 @@ public class AwayGrowth : MonoBehaviour
     private float timer;
     private bool started;
 
-    private void Awake() => Instance = this;
+    private void Awake() { Instance = this; AskTime(); }
     private void OnEnable() => GameEvents.NewGameStarted += OnNewGame;
     private void OnDisable() => GameEvents.NewGameStarted -= OnNewGame;
     private void OnDestroy() { if (Instance == this) Instance = null; }
@@ -42,17 +47,40 @@ public class AwayGrowth : MonoBehaviour
         timer = 0f; Stamp();
     }
 
-    private void OnApplicationPause(bool paused) { if (!started) return; if (paused) { Stamp(); SaveData.Flush(); } else Arrive(); }
+    private void OnApplicationPause(bool paused) { if (!started) return; if (paused) { Stamp(); SaveData.Flush(); } else { Online = null; AskTime(); Invoke(nameof(Arrive), 4f); } }
     private void OnApplicationQuit() { if (started) Stamp(); }
+
+    /// <summary>The time of a web server (the Date header of an empty request; nothing about the player is sent).</summary>
+    private void AskTime()
+    {
+#if UNITY_5_3_OR_NEWER
+        if (!Application.isBatchMode) StartCoroutine(Ask());
+#endif
+    }
+#if UNITY_5_3_OR_NEWER
+    private System.Collections.IEnumerator Ask()
+    {
+        using (var req = UnityEngine.Networking.UnityWebRequest.Head("https://www.cloudflare.com"))
+        {
+            req.timeout = 4;
+            yield return req.SendWebRequest();
+            DateTimeOffset at;
+            if (DateTimeOffset.TryParse(req.GetResponseHeader("Date"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out at))
+                Online = at.UtcDateTime.Subtract(new DateTime(2020, 1, 1)).TotalSeconds - Utc();
+        }
+    }
+#endif
 
     /// <summary>Count the time since the farm was last played and show what it did.</summary>
     public void Arrive()
     {
         if (NetSession.IsClient) return;
         started = true;
-        double next, away = ComeBackRules.Away(Seen, Clock(), out next);
+        bool trusted = Online.HasValue;
+        double next, away = ComeBackRules.Away(Seen, Clock() + (Online ?? 0), trusted, out next);
         Store(next);
-        if (away <= 0) return;
+        if (away <= 0 || (granted && !trusted)) return;
+        granted = true;
         Grow((float)away);
         Sold = Sell((float)away / 3600f);
         Count();

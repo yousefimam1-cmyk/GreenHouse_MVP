@@ -7,9 +7,11 @@ using UnityEngine;
 [MazraaSystem(84)]
 public class NextUp : MonoBehaviour
 {
+    /// <summary>The robot: show the line now.</summary>
+    public static bool Always;
     private static readonly System.Func<string> Peek = () =>
     {
-        if (Time.unscaledTime % 120f < 105f) return null;   // 15 seconds every two minutes
+        if (!Always && Time.unscaledTime % 120f < 105f) return null;   // 15 seconds every two minutes
         string icon; float p;
         var mm = MissionManager.Instance;
         if (mm == null || mm.AllDone || mm.Current == null) return null;   // the goal line already says it

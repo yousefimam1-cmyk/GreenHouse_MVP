@@ -4,16 +4,17 @@ using UnityEngine;
 /// <summary>The numbers behind "while you were away", rare crops and the travelling trader (pure: tested headless).</summary>
 public static class ComeBackRules
 {
-    public const double AwayCap = 8 * 3600, AwayMin = 5 * 60, ClockSlack = 48 * 3600;
+    public const double AwayCap = 8 * 3600, AwayMin = 5 * 60;
 
     /// <summary>Real seconds away that count (0..8 h). seen = the latest time this farm was played (UTC seconds).
-    /// A clock set back gives nothing and keeps the latest time; a time more than two days ahead was a wrong clock and is forgotten.</summary>
-    public static double Away(double seen, double now, out double newSeen)
+    /// The highest time seen is kept, so a clock set back gives nothing. trusted = now is online time: a later "seen" was a
+    /// wrong clock and is forgotten.</summary>
+    public static double Away(double seen, double now, bool trusted, out double newSeen)
     {
         newSeen = now;
         if (seen <= 0) return 0;
         double d = now - seen;
-        if (d < 0) { if (-d <= ClockSlack) newSeen = seen; return 0; }
+        if (d < 0) { if (!trusted) newSeen = seen; return 0; }
         return d < AwayMin ? 0 : Math.Min(d, AwayCap);
     }
 
