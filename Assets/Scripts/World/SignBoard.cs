@@ -18,6 +18,14 @@ public class SignBoard : MonoBehaviour
 
     /// <summary>Size of the board and how thick it is, in this object's own metres; this object is the middle of the board, front to -z.</summary>
     public float width, height, thickness;
+    /// <summary>One letter size per kind of sign (TMP font size, 10 = 1 m of em); 0 = as large as the board takes.</summary>
+    public float size;
+    /// <summary>Kinds: road signposts, a post with a name, a bilingual name board.</summary>
+    public const float RoadSize = 2.6f, PostSize = 2.4f, NameSize = 3.4f;
+    /// <summary>A board this much wider than tall carries its two languages side by side.</summary>
+    public const float SideBySide = 4f;
+    /// <summary>English on the left and Arabic on the right (in two languages, on a long board).</summary>
+    public bool Sided => second.Count > 0 && !Loc.IsArabic && width >= height * SideBySide;
     public bool twoSided;
     public readonly List<TextMeshPro> texts = new List<TextMeshPro>();
     private readonly List<TextMeshPro> second = new List<TextMeshPro>();   // the Arabic line of a sign in two languages
@@ -43,6 +51,7 @@ public class SignBoard : MonoBehaviour
             s.texts.Add(s.Line(side, ink));
             if (arabic != null) s.second.Add(s.Line(side, ink));
         }
+        if (arabic != null) s.size = NameSize;
         s.Begin(); All.Add(s);
         return s;
     }
@@ -50,6 +59,8 @@ public class SignBoard : MonoBehaviour
         {
         var s = Paint(parent, at, rot, width, height, thickness, () => "", null, ink, twoSided); s.SetKey(key); return s;
     }
+    /// <summary>Set the letter size of this kind of sign.</summary>
+    public SignBoard Sized(float s) { size = s; Write(); return this; }
     /// <summary>English key of a sign in one language (null = its words come from data).</summary>
     public string Key { get; private set; }
     public string FirstKey { get; private set; }
@@ -70,7 +81,8 @@ public class SignBoard : MonoBehaviour
     }
     public static SignBoard Stand(Transform parent, Vector3 at, float yaw, string key, float width = 1.3f, float height = 0.4f, float middle = 1.35f, Color? board = null)
         {
-        var s = Stand(parent, at, yaw, () => "", width, height, middle, board); s.SetKey(key); return s;
+        width = Mathf.Max(width, Mathf.Min(2.2f, key.Length * 0.115f + 0.2f));   // the board grows with its words, so every post has the same letters
+        var s = Stand(parent, at, yaw, () => "", width, height, middle, board); s.size = PostSize; s.SetKey(key); return s;
     }
 
     private TextMeshPro Line(int side, Color ink)
@@ -85,11 +97,11 @@ public class SignBoard : MonoBehaviour
         return t;
     }
 
-    private void Place(TextMeshPro t, float y, float h)
+    private void Place(TextMeshPro t, float x, float y, float w, float h)
     {
-        ((RectTransform)t.transform).sizeDelta = new Vector2(width * FillX, h);
-        var p = t.transform.localPosition; t.transform.localPosition = new Vector3(0f, y, p.z);
-        t.fontSizeMax = Mathf.Max(0.3f, h * 10f);
+        ((RectTransform)t.transform).sizeDelta = new Vector2(w, h);
+        var p = t.transform.localPosition; t.transform.localPosition = new Vector3(x, y, p.z);
+        t.fontSizeMax = Mathf.Max(0.3f, size > 0f ? Mathf.Min(size, h * 10f) : h * 10f); t.lineSpacing = -20f;
     }
 
     private void Begin() { Loc.OnLanguageChanged += Write; Write(); }
@@ -98,16 +110,24 @@ public class SignBoard : MonoBehaviour
     public void Write()
     {
         if (this == null || texts.Count == 0) return;
-        float h = height * FillY; bool both = second.Count > 0 && !Loc.IsArabic;
+        float h = height * FillY, w = width * FillX; bool both = second.Count > 0 && !Loc.IsArabic, sided = Sided;
+        float gap = width * 0.06f, half = (w - gap) * 0.5f;
         for (int i = 0; i < texts.Count; i++)
         {
             var t = texts[i]; if (t == null) continue;
             Loc.ApplyFont(t); t.text = second.Count > 0 && Loc.IsArabic ? ArabicShaper.Shape(ar()) : en();
-            Place(t, both ? h * 0.25f : 0f, both ? h * 0.48f : h);
+            float mirror = i == 0 ? 1f : -1f;   // "left" is the reader's left, on either face
+            // Arabic on the right from the right, English on the left from the left; on a tall board the Arabic on top
+            t.alignment = sided ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.Midline;
+            if (sided) Place(t, -mirror * (half + gap) * 0.5f, 0f, half, h); else Place(t, 0f, both ? -h * 0.25f : 0f, w, both ? h * 0.48f : h);
             if (second.Count == 0) continue;
             var a = second[i]; a.gameObject.SetActive(both); if (!both) continue;
-            Loc.ApplyFont(a);
-            a.text = ArabicShaper.Shape(ar()); Place(a, -h * 0.25f, h * 0.48f);
+            Loc.ApplyFont(a); a.text = ArabicShaper.Shape(ar());
+            a.alignment = sided ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.Midline;
+            if (sided) Place(a, mirror * (half + gap) * 0.5f, 0f, half, h); else Place(a, 0f, h * 0.25f, w, h * 0.5f);
+            // the Arabic is never the smaller of the two
+            t.ForceMeshUpdate(true, true); a.ForceMeshUpdate(true, true);
+            if (t.fontSize > 0f && a.fontSize > 0f && a.fontSize < t.fontSize) { t.fontSizeMax = a.fontSize; t.ForceMeshUpdate(true, true); }
         }
     }
 

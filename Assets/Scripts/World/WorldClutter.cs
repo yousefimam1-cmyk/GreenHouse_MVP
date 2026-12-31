@@ -47,7 +47,7 @@ public static partial class WorldPlaces
         // the quiet corner: a stone ring with the shade tree (planted by FarmSite), a bench, jars and a cart
         for (int i = 0; i < 14; i++) { float a = i * 360f / 14f; c.m.Box(V(TreeX, -0.05f, TreeZ) + Y(a) * V(0f, 0f, 1.75f), V(0.8f, 0.42f + (i % 3) * 0.04f, 0.38f), Y(a), i % 2 == 0 ? Stone : Limestone); }
         c.m.Disc(V(TreeX, 0.2f, TreeZ), 1.7f, 18, Dye(LookMat.Soil, 0.4f, 0.31f, 0.23f)); Solid(c, TreeX, TreeZ, 2.7f, 0.42f, 2.7f);
-        Bench(c, TreeX, TreeZ + 2.9f, 0f, Wood); Jar(c, TreeX - 2.4f, TreeZ + 1.7f, 1.2f); Jar(c, TreeX - 2.9f, TreeZ + 1.1f, 1f); Cart(c, TreeX + 4.2f, TreeZ - 3.6f, 74f, Hay);
+        Bench(c, TreeX, TreeZ + 2.9f, 0f, Wood); Jar(c, TreeX - 2.4f, TreeZ + 1.7f, 1.2f); Jar(c, TreeX - 2.9f, TreeZ + 1.1f, 1f); Cart(c, TreeX + 3.6f, TreeZ - 3.9f, 74f, Hay);
     }
     public const float TreeX = -10.5f, TreeZ = 23f;
 

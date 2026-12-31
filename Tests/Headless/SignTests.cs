@@ -79,7 +79,7 @@ public static class SignTests
             if (Vector3.Dot(words.forward, outward) > -0.999f) bad.Add("mirrored or turned words");
             Vector3 mid = words.position; string at;
             if (string.IsNullOrEmpty(s.texts[side].text)) bad.Add("no words");
-            if (s.texts[side].alignment != TextAlignmentOptions.Midline) bad.Add("words not centred");
+            if (s.texts[side].alignment != (s.Sided ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.Midline)) bad.Add("words not centred");
             var box = ((RectTransform)words).sizeDelta; if (box.x > s.width + 0.001f || box.y > s.height + 0.001f || !s.texts[side].enableAutoSizing) bad.Add("words may leave the board");
             foreach (float x in new[] { -0.44f, 0f, 0.44f }) foreach (float y in new[] { -0.38f, 0f, 0.38f })
             {
@@ -101,7 +101,7 @@ public static class SignTests
         {
             GameMenu.Instance.StartCareer(region, Career.Start.NewFarmer, Career.Economy.Normal); FakeEngine.Run(1f); var w = OpenWorld.Instance; w.BuildWorld(); FakeEngine.Run(1.5f);
             SignBoard.All.RemoveAll(s => s == null); var all = SignBoard.All.ToList(); var bad = new List<string>();
-            foreach (var on in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsSortMode.None)) if (on.GetComponent<TextMeshPro>() != null && on.GetComponent<Billboard>() == null && on.GetComponentInParent<SignBoard>() == null && on.name != "Bark") bad.Add("a text of its own way: " + on.parent?.name + "/" + on.name);
+            foreach (var on in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsSortMode.None)) if (on.GetComponent<TextMeshPro>() != null && on.GetComponent<Billboard>() == null && on.GetComponentInParent<SignBoard>() == null && on.name != "Bark" && on.name != "Screen")   /* the live screen of the water panel is no sign */ bad.Add("a text of its own way: " + on.parent?.name + "/" + on.name);
             baked.Clear(); Vector3 last = Vector3.one * 1e6f; all = all.OrderBy(s => Mathf.Round(s.transform.position.x / 80f)).ThenBy(s => s.transform.position.z).ToList();
             foreach (var s in all)
             {

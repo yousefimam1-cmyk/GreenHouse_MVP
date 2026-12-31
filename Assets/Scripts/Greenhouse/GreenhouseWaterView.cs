@@ -141,9 +141,9 @@ public class GreenhouseWaterView : MonoBehaviour
         var face = new GameObject("Face").transform; face.SetParent(spot.transform, false); face.localPosition = new Vector3(0.09f, 0f, 0f); face.localRotation = Quaternion.Euler(0f, -90f, 0f);
         MazraaModels.Spawn("Greenhouse/WaterPanel", face);
         var words = new GameObject("Screen", typeof(RectTransform)); words.transform.SetParent(face, false); words.transform.localPosition = new Vector3(0f, 0.06f, 0.175f); words.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-        screen = words.AddComponent<TMPro.TextMeshPro>(); ((RectTransform)words.transform).sizeDelta = new Vector2(0.37f, 0.24f); screen.alignment = TMPro.TextAlignmentOptions.Center; screen.textWrappingMode = TMPro.TextWrappingModes.NoWrap; screen.fontSize = 0.42f; screen.color = Color.white; Loc.ExcludeFromScene(screen); Loc.ApplyFont(screen);
-        SignBoard.Paint(kit, new Vector3(WallX - 0.03f, PanelY + 0.42f, PanelZ), Quaternion.Euler(0f, 90f, 0f), 0.35f, 0.14f, 0.02f, "Water", Color.white, false);
-        Build.Part(PrimitiveType.Cube, kit, new Vector3(WallX - 0.03f, PanelY + 0.42f, PanelZ), new Vector3(0.02f, 0.14f, 0.35f), Build.Mat(new Color(0.1f, 0.3f, 0.5f), 0.3f), "Name plate");
+        screen = words.AddComponent<TMPro.TextMeshPro>(); ((RectTransform)words.transform).sizeDelta = new Vector2(0.37f, 0.24f); screen.alignment = TMPro.TextAlignmentOptions.Center; screen.textWrappingMode = TMPro.TextWrappingModes.NoWrap; screen.fontSize = 0.42f; screen.enableAutoSizing = true; screen.fontSizeMax = 0.42f; screen.fontSizeMin = 0.2f;   // never off the screen screen.color = Color.white; Loc.ExcludeFromScene(screen); Loc.ApplyFont(screen);
+        SignBoard.Paint(kit, new Vector3(WallX - 0.03f, PanelY + 0.45f, PanelZ), Quaternion.Euler(0f, 90f, 0f), 0.55f, 0.2f, 0.02f, "Water", Color.white, false);
+        Build.Part(PrimitiveType.Cube, kit, new Vector3(WallX - 0.03f, PanelY + 0.45f, PanelZ), new Vector3(0.02f, 0.2f, 0.55f), Build.Mat(new Color(0.1f, 0.3f, 0.5f), 0.3f), "Name plate");
         // ---- beds
         var pipes = new TubeMesh(); var drips = new TubeMesh(); var mist = new TubeMesh(); float manifold = float.MaxValue; var heads = new List<Vector3>();
         for (int i = 0; i < house.Cropbeds.Count; i++)
