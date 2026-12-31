@@ -98,7 +98,7 @@ public class NpcBump : MonoBehaviour
     {
         scanTimer = 1f;
         targets.Clear(); radii.Clear(); seen.Clear();
-        foreach (var a in FindObjectsByType<Actor>(FindObjectsSortMode.None)) if (Bumpable(a)) Add(a.transform);
+        foreach (var a in FindObjectsByType<Actor>(FindObjectsSortMode.None)) if (Bumpable(a) && !a.IsPet) Add(a.transform);   // pets are never pushed
         foreach (var f in FindObjectsByType<FarmAnimal>(FindObjectsSortMode.None)) Add(f.transform);
         if (Friendship.Instance != null) foreach (var kv in Friendship.Instance.Npcs) if (kv.Value != null) Add(kv.Value.transform);
         if (Villagers.Instance != null) foreach (var kv in Villagers.Instance.Npcs) if (kv.Value != null) Add(kv.Value.transform);
@@ -167,6 +167,7 @@ public class NpcBump : MonoBehaviour
     public bool Hit(GameObject go, Vector3 dir, float speed, Vehicle by)
     {
         if (go == null || AnimalRide.IsMount(go.transform)) return false;   // not your own horse under you
+        var pet = go.GetComponent<Actor>(); if (pet != null && pet.IsPet) return false;
         var react = go.GetComponent<BumpReaction>();
         if (react == null) react = go.AddComponent<BumpReaction>();
         if (react.Cooldown > 0f || (react.Busy && !react.Fleeing)) return false;

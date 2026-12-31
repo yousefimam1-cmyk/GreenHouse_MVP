@@ -224,6 +224,20 @@ static class FeelTests
         FakeEngine.Run(2.5f, 0.1f);
         T.Check("Pets: renderers switched back on, skinned meshes updated off-screen", skin.enabled && skin.updateWhenOffscreen);
 
+        // never pushed: not on the bump list, no solid collider
+        T.Check("Pets: never bumped, nothing solid", !NpcBump.Instance.Hit(pets.Saluki, Vector3.forward, 6f, null) && pets.Saluki.GetComponentsInChildren<Collider>().All(c => c.isTrigger));
+        FakeEngine.Run(6f, 0.05f);
+        var back = player.InverseTransformPoint(pets.Saluki.transform.position);
+        T.Check("Pets: the saluki waits 2 to 5 m off, not in front", back.z < 0.5f && back.magnitude > 2f && back.magnitude < 5.5f, back.ToString());
+        var truck = FarmTruck.Instance; truck.transform.position = player.position + new Vector3(4f, 0.5f, 0f); truck.Interact(); FakeEngine.Run(1.5f, 0.05f);
+        T.Check("Pets: in the truck they ride in the bed", Vehicle.Current == truck && pets.RideOf(0) == PetSystem.Ride.Bed && pets.RideOf(1) == PetSystem.Ride.Bed && Flat(pets.Saluki.transform.position, truck.cargoRoot.position) < 1f, pets.RideOf(0) + " " + Flat(pets.Saluki.transform.position, truck.cargoRoot.position));
+        truck.Exit(); FakeEngine.Run(6f, 0.05f);
+        T.Check("Pets: get out and they are with you again", pets.RideOf(0) == PetSystem.Ride.Foot && Flat(pets.Saluki.transform.position, player.position) < 8f, pets.RideOf(0) + " " + Flat(pets.Saluki.transform.position, player.position));
+        pets.SetStayHome(true); FakeEngine.Run(30f, 0.1f);
+        T.Check("Pets: told to stay home they wait at the farm gate", pets.RideOf(0) == PetSystem.Ride.Home && Flat(pets.Saluki.transform.position, pets.GateSpot(0)) < 0.5f, Flat(pets.Saluki.transform.position, pets.GateSpot(0)) + "");
+        pets.SetStayHome(false); player.position = pets.GateSpot(0) + new Vector3(2f, 0f, 0f); FakeEngine.Run(3f, 0.1f);
+        T.Check("Pets: called along again", pets.RideOf(0) == PetSystem.Ride.Foot);
+
         // something switched a pet off or destroyed it: the next check brings it back
         pets.Cat.SetActive(false);
         UnityEngine.Object.Destroy(pets.Saluki);
