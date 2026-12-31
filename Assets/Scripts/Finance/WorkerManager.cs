@@ -179,10 +179,10 @@ public class WorkerManager : MonoBehaviour
         if (ed != null && ed.StormSoon)
             foreach (var gh in gm.Greenhouses)
                 if (gh != null && !ed.IsClosed(gh)) { GoTo(WorkerRole.GreenhouseWorker, gh.transform.position); ed.SetClosed(gh, true); return true; }
+        // ripe beds first, in every house: the water chores never run out, the crop would wait for ever behind them
         foreach (var gh in gm.Greenhouses)
         {
             if (gh == null) continue;
-            if (gh.Water != null && gh.Water.Tend()) { GoTo(WorkerRole.GreenhouseWorker, gh.transform.position); return true; }
             foreach (var bed in gh.Cropbeds)
                 if (bed != null && bed.IsReadyToHarvest)
                 {
@@ -191,6 +191,8 @@ public class WorkerManager : MonoBehaviour
                     return true;
                 }
         }
+        foreach (var gh in gm.Greenhouses)
+            if (gh != null && gh.Water != null && gh.Water.Tend()) { GoTo(WorkerRole.GreenhouseWorker, gh.transform.position); return true; }
         return false;
     }
 

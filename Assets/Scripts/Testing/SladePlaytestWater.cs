@@ -98,8 +98,10 @@ public partial class SladePlaytest
             {
                 t.ForceMeshUpdate(true, true); var inf = t.textInfo; Vector2 lo = Vector2.one * 99f, hi = Vector2.one * -99f; for (int q = 0; q < inf.characterCount; q++) if (inf.characterInfo[q].isVisible) { lo = Vector2.Min(lo, inf.characterInfo[q].bottomLeft); hi = Vector2.Max(hi, inf.characterInfo[q].topRight); }   // the letters' own edges
                 Vector3 c = t.transform.localPosition + t.transform.localRotation * (Vector3)((lo + hi) * 0.5f); float w = hi.x - lo.x, h = hi.y - lo.y; string at = name + " \"" + Snip(t.text) + "\": ";
+                Expect(t.fontSize * 0.1f * t.transform.lossyScale.y >= 0.115f, at + "letters too small for 12 m: " + (t.fontSize * 0.1f).ToString("0.00") + " m");
                 Expect(w > 0.02f && h > 0.02f, at + "no letters"); Expect(Mathf.Abs(c.x) + w * 0.5f <= s.width * 0.5f + 0.005f && Mathf.Abs(c.y) + h * 0.5f <= s.height * 0.5f + 0.005f, at + "leaves the board: " + w.ToString("0.00") + " x " + h.ToString("0.00") + " at " + c.x.ToString("0.00") + "," + c.y.ToString("0.00") + " on " + s.width + " x " + s.height);
-                Expect(Mathf.Abs(c.x) < s.width * 0.04f && Mathf.Abs(c.y - t.transform.localPosition.y) < s.height * 0.08f, at + "not in the middle: " + c.x.ToString("0.000") + "," + (c.y - t.transform.localPosition.y).ToString("0.000"));
+                bool sided = t.alignment != TMPro.TextAlignmentOptions.Midline;   // two languages side by side: each starts at its own margin
+                Expect((sided ? Mathf.Abs(Mathf.Abs(c.x) + w * 0.5f - s.width * SignBoard.FillX * 0.5f) < s.width * 0.04f : Mathf.Abs(c.x) < s.width * 0.04f) && Mathf.Abs(c.y - t.transform.localPosition.y) < s.height * 0.08f, at + "not in the middle: " + c.x.ToString("0.000") + "," + (c.y - t.transform.localPosition.y).ToString("0.000"));
             }
             Expect(Vector3.Dot(s.transform.up, Vector3.up) > 0.9995f, name + ": not level");
             float d = Mathf.Max(1.5f, Mathf.Max(s.width * s.transform.lossyScale.x * 1.05f, s.height * 2.2f)); Vector3 mid = s.transform.position, face = s.Out(0) * s.thickness * 0.5f;

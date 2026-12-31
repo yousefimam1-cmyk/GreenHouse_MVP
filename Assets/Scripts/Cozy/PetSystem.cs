@@ -73,7 +73,7 @@ public class PetSystem : MonoBehaviour
         {
             if (pet == null) continue;
             var b = pet.GetComponent<AnimalBody>(); if (b != null) b.Hidden = film;
-            var a = pet.GetComponent<Actor>(); if (!film && a != null && CozyFx.Player != null && Vehicle.Current == null) a.CatchUp(CozyFx.Player);
+            var a = pet.GetComponent<Actor>(); if (!film && a != null && !a.Held && CozyFx.Player != null && Vehicle.Current == null) a.CatchUp(CozyFx.Player);
         }
     }
 
@@ -92,7 +92,7 @@ public class PetSystem : MonoBehaviour
             if (pet == null) continue;
             if (!pet.activeSelf) { pet.SetActive(true); Rescues++; }
             MakeVisible(pet);
-            if (leader == null) continue;
+            var held = pet.GetComponent<Actor>(); if (leader == null || held != null && held.Held) continue;
             Vector3 p = pet.transform.position, l = leader.position;
             float flat = Mathf.Sqrt((p.x - l.x) * (p.x - l.x) + (p.z - l.z) * (p.z - l.z));
             float groundY = Build.GroundY(p);
@@ -179,7 +179,8 @@ public class PetSystem : MonoBehaviour
             a.speed = 2.2f; a.IsPet = true;
         }
         if (go.GetComponent<CozyProp>() == null)
-            CozyFx.MakeInteractable(go, new Vector3(0, 0.45f, 0), new Vector3(0.6f, 0.9f, 1.2f), SalukiPrompt, () => Pet());
+            CozyFx.MakeInteractable(go, new Vector3(0, 0.45f, 0), new Vector3(0.6f, 0.9f, 1.2f), SalukiPrompt, () => { if (PettedToday) SetStayHome(!StayHome); else Pet(); });
+        foreach (var c in go.GetComponentsInChildren<Collider>(true)) c.isTrigger = true;   // looked at and petted, never in the way
         MakeVisible(go);
         Saluki = go;
     }
@@ -203,7 +204,7 @@ public class PetSystem : MonoBehaviour
                 Build.Part(PrimitiveType.Sphere, body.transform, new Vector3(0, 0.3f, 0.22f), Vector3.one * 0.13f, fur, "Head");
                 cat = Actor.Attach(go, body, ActorMode.FollowPlayer, true);
             }
-            cat.speed = 1.4f; cat.followNear = 5.5f;
+            cat.speed = 1.4f; cat.followNear = 5f;
         }
         cat.IsPet = true;
         cat.gameObject.name = "Cat";
@@ -213,7 +214,74 @@ public class PetSystem : MonoBehaviour
 
     public bool PettedToday => SaveData.GetInt("mazraa.cozy.petDay", 0) == CozyFx.Today;
 
-    private string SalukiPrompt() => PettedToday ? Loc.T("Saluki (happy - petted today)") : Loc.T("[E] Pet the saluki");
+    private string SalukiPrompt() => !PettedToday ? Loc.T("[E] Pet the saluki") : StayHome ? Loc.T("[E] Call the pets along") : Loc.T("[E] Tell the pets to stay home");
+
+    // ---------------- on foot, riding along, or waiting at the farm gate
+
+    public enum Ride { Foot, Home, Bed, Cab }
+    public bool StayHome => SaveData.GetInt("mazraa.cozy.petsStay", 0) == 1;
+    public void SetStayHome(bool stay)
+    {
+        SaveData.SetInt("mazraa.cozy.petsStay", stay ? 1 : 0); SaveData.Save();
+        CozyFx.Alert(Loc.T(stay ? "The pets will wait at the farm gate" : "The pets come along"));
+    }
+    private readonly Ride[] rides = new Ride[2]; private readonly float[] hop = new float[2]; private readonly Vector3[] hopFrom = new Vector3[2];
+    private Vector3 gate; private bool gateKnown; private const float HopSeconds = 0.45f;
+    /// <summary>What the dog (0) or the cat (1) is doing (tests).</summary>
+    public Ride RideOf(int pet) => rides[pet];
+    public Vector3 GateSpot(int pet)
+    {
+        if (!gateKnown) { gate = PlayerSpot.Gate(CozyFx.FarmStart); gateKnown = true; }
+        return Build.GroundNear(gate + new Vector3(pet == 0 ? 1.2f : -1.2f, 0f, 0f));
+    }
+
+    private void LateUpdate()
+    {
+        if (!Ready) return;
+        Carry(0, Saluki); Carry(1, Cat);
+    }
+
+    private static float Flat2(Vector3 a, Vector3 b) { float x = a.x - b.x, z = a.z - b.z; return x * x + z * z; }
+
+    private void Carry(int i, GameObject pet)
+    {
+        var a = pet != null ? pet.GetComponent<Actor>() : null; var p = CozyFx.Player; if (a == null || p == null) return;
+        var v = Vehicle.Current; var was = rides[i]; var now = Ride.Foot;
+        if (StayHome) now = Ride.Home;
+        else if (v != null)
+        {
+            string kind = v.Def != null ? v.Def.kind : "";
+            now = v.cargoRoot != null ? Ride.Bed : kind == "car" || kind == "van" || kind == "bus" || kind == "tuktuk" ? Ride.Cab : Ride.Home;
+            if (now != Ride.Home && was != now && Flat2(pet.transform.position, v.transform.position) > 900f) now = Ride.Home;   // too far to jump in
+        }
+        else if (AnimalRide.Riding || was == Ride.Home && Flat2(pet.transform.position, p.position) > 225f) now = Ride.Home;   // waits at the gate until you come by
+        if (now != was)
+        {
+            rides[i] = now; hopFrom[i] = pet.transform.position;
+            hop[i] = now == Ride.Bed || was == Ride.Bed ? HopSeconds : 0f;
+            if (now == Ride.Foot && was == Ride.Cab) a.CatchUp(p);
+        }
+        a.Held = now != Ride.Foot || hop[i] > 0f;
+        var body = a.Body;
+        if (body != null) { body.Carried = now == Ride.Bed || now == Ride.Cab; body.OnGround = !body.Carried && hop[i] <= 0f; body.Hidden = now == Ride.Cab || filming; }
+        if (now == Ride.Home)
+        {
+            Vector3 spot = GateSpot(i);
+            if (Flat2(pet.transform.position, spot) > 0.09f && (v != null ? Flat2(pet.transform.position, v.transform.position) : Flat2(pet.transform.position, p.position)) > 1600f) pet.transform.position = spot;   // out of sight: already there
+            a.RunTo(spot, 6f);
+            return;
+        }
+        if (!a.Held) return;
+        if (now == Ride.Cab) { pet.transform.position = v.transform.position; return; }
+        Vector3 to = now == Ride.Bed ? v.cargoRoot.TransformPoint(new Vector3(i == 0 ? -0.4f : 0.4f, 0.05f, i == 0 ? -0.2f : 0.25f)) : Build.GroundNear(a.HeelSpot(p));
+        if (hop[i] > 0f)
+        {
+            hop[i] -= Time.deltaTime; float t = 1f - Mathf.Clamp01(hop[i] / HopSeconds);
+            to = Vector3.Lerp(hopFrom[i], to, t) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * 0.8f);
+        }
+        pet.transform.position = to;
+        if (now == Ride.Bed) pet.transform.rotation = Quaternion.Euler(0f, v.transform.eulerAngles.y, 0f);
+    }
 
     /// <summary>Pet the saluki: once per in-game day, hearts and a small gift. Returns false if already petted today.</summary>
     public bool Pet()
