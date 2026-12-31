@@ -234,6 +234,7 @@ public class DaySummary : MonoBehaviour
                 var r = Rows(s)[i];   // earned, spent
                 sb.Append('\n').Append("<color=").Append(UiTheme.DimHex).Append('>').Append(UiText.T(r.Key)).Append("</color>   ").Append(Loc.Display(r.Value));
             }
+        if (Party.Instance != null) foreach (var t in Party.Instance.Titles) sb.Append('\n').Append(Loc.Display(t));
         var plan = Plan();
         if (plan.Count > 0) sb.Append("\n<color=").Append(UiTheme.AccentHex).Append('>').Append(HudText.Short(Loc.Display(plan[0]), HudText.GoalWords)).Append("</color>");
         return sb.ToString();

@@ -11,7 +11,7 @@ public class CollectionBook : MonoBehaviour
     public static CollectionBook Instance;
     public PagePanel Panel { get; private set; }
 
-    public static readonly string[] Categories = { "crops", "animals", "fish", "sponsors", "feats" };
+    public static readonly string[] Categories = { "crops", "animals", "fish", "sponsors", "feats", "rare", "trees" };
     private readonly Dictionary<string, HashSet<string>> found = new Dictionary<string, HashSet<string>>();
     private readonly List<CropProfile> greenhouseCrops = new List<CropProfile>();
     public int FishCaught { get; private set; }
@@ -127,6 +127,8 @@ public class CollectionBook : MonoBehaviour
                 return Mathf.Max(Count("fish"), fishGoods);     // 0 when no fishing in this build: not counted
             case "sponsors": return SponsorManager.Instance != null ? SponsorManager.Instance.Brands.Count : 0;
             case "feats": return 2;   // falconer, Mazraa Academy
+            case "rare": return ComeBackRules.Rare.Length;
+            case "trees": int trees = 0; foreach (var t in CropsData.Data.trees) if (Regions.Allows(t.regions)) trees++; return trees;
         }
         return 0;
     }
@@ -159,6 +161,8 @@ public class CollectionBook : MonoBehaviour
                 return g != null ? EconomyManager.GoodName(g) : (id == "fish" ? Loc.Raw("Fish") : id);
             case "sponsors": return SponsorManager.Instance != null ? SponsorManager.Instance.BrandName(id) : id;
             case "feats": return Loc.Raw(id == "falconer" ? "Falconer" : id);
+            case "rare": return RareCrops.Name(System.Array.IndexOf(ComeBackRules.Rare, id));
+            case "trees": return CropsData.Tree(id) != null ? CropsData.Name(CropsData.Tree(id)) : id;
         }
         return id;
     }
@@ -174,7 +178,7 @@ public class CollectionBook : MonoBehaviour
 
     public void Open() => Panel.Open();
 
-    private static readonly string[] Names = { "Crops harvested", "Animals raised", "Fish caught", "Sponsors met", "Feats" }, Icons = { "crop_wheat", "animal_cow", "animal_fish", "friends", "medal_gold" };
+    private static readonly string[] Names = { "Crops harvested", "Animals raised", "Fish caught", "Sponsors met", "Feats", "Rare harvests", "Trees planted" }, Icons = { "crop_wheat", "animal_cow", "animal_fish", "friends", "medal_gold", "medal_gold", "crop_dates" };
 
     /// <summary>The page of the menu: a line per kind with how much of it is found, beside it the things themselves.</summary>
     public void Table(TablePage t, int sel)
@@ -196,6 +200,9 @@ public class CollectionBook : MonoBehaviour
             if (eco != null && eco.Good("dates") != null) d.gallery.Add(new TableDetail.Shown { item = "dates", icon = "crop_dates", have = Has(c, "dates") });
         }
         else if (c == "animals" && eco != null) foreach (var a in eco.Data.animals) d.gallery.Add(new TableDetail.Shown { item = a.id, icon = ItemCard.IconFor(a.id), have = Has(c, a.id) });
+        else if (c == "rare") foreach (var r in ComeBackRules.Rare) d.gallery.Add(new TableDetail.Shown { item = r, icon = "medal_gold", have = Has(c, r) });
+        else if (c == "trees") foreach (var tr in CropsData.Data.trees) { if (Regions.Allows(tr.regions)) d.gallery.Add(new TableDetail.Shown { item = tr.id, icon = "crop_dates", have = Has(c, tr.id) }); }
+        else if (c == "fish" && eco != null) foreach (var g in eco.Data.goods) { if (g.id.Contains("fish")) d.gallery.Add(new TableDetail.Shown { item = g.id, icon = "animal_fish", have = Has(c, g.id) }); }
         else foreach (var id in found[c]) d.Add(Icons[sel], Loc.Display(EntryName(c, id)));
     }
 

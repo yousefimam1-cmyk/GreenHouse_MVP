@@ -121,6 +121,7 @@ public partial class GameMenu
             Toggle(() => UiText.T("Tutorials"), () => GameSettings.Tutorials, v => GameSettings.Tutorials = v),
             Toggle(() => UiText.T("Cutscenes"), () => GameSettings.Cutscenes, v => GameSettings.Cutscenes = v),
             Toggle(() => UiText.T("Day summary"), () => GameSettings.DaySummary, v => GameSettings.DaySummary = v),
+            Toggle(() => UiText.T("Tumbles"), () => GameSettings.Tumble, v => GameSettings.Tumble = v),
             // Vehicles (Drivetrain): gearbox, tyre pressure, engine start
             MenuRow.Setting(() => UiText.T("Gearbox"), () => UiText.T(GameSettings.GearboxName(GameSettings.Gearbox)), d => GameSettings.Gearbox = (GearboxMode)(((int)GameSettings.Gearbox + d + 3) % 3)),
             MenuRow.Setting(() => UiText.T("Tyre pressure"), () => UiText.T(GameSettings.LowTyrePressure ? "Low (field)" : "High (road)"), d => GameSettings.LowTyrePressure = !GameSettings.LowTyrePressure),

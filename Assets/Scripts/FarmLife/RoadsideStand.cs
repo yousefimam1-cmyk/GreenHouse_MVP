@@ -273,7 +273,7 @@ public class RoadsideStand : MonoBehaviour
             Build.Part(PrimitiveType.Cube, root.transform, new Vector3(-0.8f + i * 0.8f, 1.12f, 0.05f), new Vector3(0.6f, 0.24f, 0.45f), crate, "Crate");
             Build.Part(PrimitiveType.Cube, root.transform, new Vector3(-0.8f + i * 0.8f, 1.26f, 0.05f), new Vector3(0.52f, 0.06f, 0.38f), Build.Mat(produce[i], 0.4f), "Produce");
         }
-        SignBoard.Stand(root.transform, new Vector3(1.95f, 0f, 0.3f), 180f, "Roadside stand", 1.2f, 0.4f, 1.6f);
+        SignBoard.Stand(root.transform, new Vector3(2.7f, 0f, 0.3f), 180f, "Roadside stand", 1.2f, 0.4f, 1.6f);
         CozyFx.MakeInteractable(root, new Vector3(0, 1.2f, 0), new Vector3(2.8f, 2.6f, 1.2f), () => Loc.T("[E] Roadside stand orders"), OpenPanel);
         Stand = root;
         SyncVisitors();

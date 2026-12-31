@@ -828,7 +828,7 @@ public class GameHUD : MonoBehaviour
         var sm = ScenarioManager.Instance;
         if (sm != null && sm.Running) { icon = "vehicle_tractor"; return HudText.Short(sm.ProgressText(), HudText.GoalWords); }
         var mm = MissionManager.Instance;
-        if (mm == null || mm.Missions.Length == 0 || mm.AllDone || mm.Current == null) return "";   // free play: nothing to say
+        if (mm == null || mm.Missions.Length == 0 || mm.AllDone || mm.Current == null) { var next = NextUp.Line(out icon, out progress); return next != "" ? HudText.Short(Loc.Display(next), HudText.GoalWords) : ""; }   // free play: the closest reward
         var m = mm.Current;
         if (m.target > 1f) progress = Mathf.Clamp01(mm.Progress / m.target);
         return HudText.Short(Loc.Display(GoalCard.Text(m, out icon)), HudText.GoalWords);

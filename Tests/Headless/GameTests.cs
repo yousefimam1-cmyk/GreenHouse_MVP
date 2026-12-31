@@ -839,6 +839,7 @@ static class Program
         if (Directory.Exists(FakeEngine.PersistentPath)) Directory.Delete(FakeEngine.PersistentPath, true);
         Directory.CreateDirectory(FakeEngine.PersistentPath);
         GameSettings.DefaultDayMinutes = 6;   // tests were written for the old 6-minute day
+        RareCrops.Chance = false;   // rare rolls pay extra money at random: ComeBackTests forces them instead
         // MAZRAA_ONLY=Bump,World runs just those sections (quick checks while developing)
         var only = Environment.GetEnvironmentVariable("MAZRAA_ONLY");
         if (!string.IsNullOrEmpty(only))
@@ -1080,10 +1081,12 @@ static class Program
 
         // Farm life runs after the restart checks above (it advances the calendar and places decor), then restarts again.
         FarmLifeTests.Run();
+        PartyTests.Run();      // tumbles, throwing, the farm games at the gate
         SaveData.Flush(true);
         BuildWorld();
         FakeEngine.Run(2f);
         FarmLifeTests.AfterRestart();
+        ComeBackTests.Run();
 
         Console.WriteLine("New game");
         var hud = UnityEngine.Object.FindAnyObjectByType<GameHUD>();

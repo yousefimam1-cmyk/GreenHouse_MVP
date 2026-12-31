@@ -437,7 +437,7 @@ public class FarmFields : MonoBehaviour
         }
     }
 
-    private static int RipeCells(FarmField f, string crop)
+    public static int RipeCells(FarmField f, string crop)
     {
         byte ci = FcData.CropIndex(crop); int n = 0;
         for (int i = 0; i < f.Cells; i++) if (f.crop[i] == ci && FarmSim.Ripe(f, i)) n++;
