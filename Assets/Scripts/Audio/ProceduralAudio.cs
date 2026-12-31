@@ -53,8 +53,23 @@ public static class ProceduralAudio
             case "chicken": return Chicken();
             case "theme": return MenuMusic.Theme();
             case "thump": return Thump();
+            case "boing": return Boing();
             default: return null;
         }
+    }
+
+    /// <summary>A springy "boing" for tumbles, throws and points.</summary>
+    private static float[] Boing()
+    {
+        var d = new float[(int)(Rate * 0.35f)];
+        float phase = 0f;
+        for (int i = 0; i < d.Length; i++)
+        {
+            float t = i / (float)Rate;
+            phase += 2f * Mathf.PI * (180f + 420f * t + 60f * Mathf.Sin(t * 55f)) / Rate;
+            d[i] = Mathf.Sin(phase) * 0.45f * Mathf.Exp(-6f * t) * Mathf.Min(1f, t * 80f);
+        }
+        return d;
     }
 
     // ------------------------------------------------------------------ helpers

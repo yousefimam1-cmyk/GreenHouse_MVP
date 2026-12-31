@@ -134,4 +134,6 @@ public class WorldTraffic : MonoBehaviour
     }
 
     public int Shown => shown.Count;
+    /// <summary>The drawn cars (for tumbling over when one runs into you).</summary>
+    public IEnumerable<Transform> Roots { get { foreach (var l in shown.Values) yield return l.root; } }
 }

@@ -26,7 +26,7 @@ public partial class MultiplayerManager : MonoBehaviour
     public const float GiftRange = 8f;
     public const int GiftAmount = 5;
 
-    private static readonly string[] Emotes = { "Hello!", "Dance time!", "Yalla, well done!", "Thank you!" };
+    private static readonly string[] Emotes = { "Hello!", "Dance time!", "Yalla, well done!", "Thank you!", "Ha ha ha!", "Come here!", "Sit with me" };
     public static string EmoteText(int i) => Emotes[Mathf.Clamp(i, 0, Emotes.Length - 1)];
 
     public class ChatLine { public string text, from, message; public float time; }

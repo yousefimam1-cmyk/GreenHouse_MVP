@@ -58,6 +58,7 @@ public static partial class GameSettings
     /// <summary>Automatic cutscenes (arrival, first harvest, first vehicle...). Off: none plays by itself.</summary>
     public static bool Cutscenes { get => GetB("cutscenes", true); set => SetB("cutscenes", value); }
     /// <summary>The end-of-day card at the top of the screen each morning.</summary>
+    public static bool Tumble { get => GetB("tumble", true); set => SetB("tumble", value); }
     public static bool DaySummary { get => GetB("daySummary", true); set => SetB("daySummary", value); }
 
     public static void ResetGameDefaults()

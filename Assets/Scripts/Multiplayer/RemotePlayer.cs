@@ -100,7 +100,7 @@ public class RemotePlayer : MonoBehaviour
     {
         Say(Mp.Tr(MultiplayerManager.EmoteText(index)), 4f);
         if (index == 1) danceTimer = 2.5f;
-        else if (actor != null) actor.React("emote-yes", 1.6f);
+        else if (actor != null) actor.React(index == 6 ? "sit" : "emote-yes", index == 6 ? 8f : 1.6f);
     }
 
     // ---- in the saddle: this player brings the animal along; the same one standing on our farm is put away meanwhile
