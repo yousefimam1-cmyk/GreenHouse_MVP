@@ -11,7 +11,7 @@ public partial class Party
     public enum Phase { None, Count, Play, Result }
     public enum Tally { Falls, Throw, Lost, Clean }
     public static readonly string[] GameNames = { "Catch the chickens", "Wobbly delivery", "Watermelon toss", "Tractor football", "Race round the posts" };
-    private static readonly string[] Hints = { "Run after them", "Walk over the bumps to the green pad", "Pick up a melon and throw it at the rings", "Push the giant ball into a goal", "Pass the flags in order, on foot or in the saddle" };
+    private static readonly string[] Hints = { "Run after them", "Drive gently to the finish", "Pick up a melon and throw it at the rings", "Push the giant ball into a goal", "Pass the flags in order, on foot or in the saddle" };
     private static readonly float[] Length = { 90f, 90f, 60f, 90f, 90f };
     private static readonly int[] Neighbour = { 4, 8, 10, 2, 35 };   // the race is a time in seconds: less is better
     public const int Chickens = 5, Flags = 6, Load = 6;
@@ -34,7 +34,7 @@ public partial class Party
     private Transform look, board, flag;
     private Game lookOf = Game.None;
     private Phase shown;
-    private struct Who { public ulong id; public string name; public Vector3 pos; public float speed; public bool vehicle; public float size; }
+    private struct Who { public ulong id; public string name; public Vector3 pos; public float speed; public bool vehicle; public float size, yaw; }
     private readonly List<Who> who = new List<Who>();
     private readonly Dictionary<ulong, Vector3> was = new Dictionary<ulong, Vector3>();
 
@@ -44,16 +44,11 @@ public partial class Party
 
     private void MakeBoard()
     {
-        Arena = Build.OnGround(new Vector3(-21f, 0f, 80f));
+        Arena = Build.OnGround(new Vector3(-23.5f, 0f, 80f));
         board = new GameObject("Farm games board").transform; board.SetParent(transform, false);
-        // by the gate, where no palm stands in front of it (read from the south)
-        foreach (var at in new[] { new Vector3(-9f, 0f, 68f), new Vector3(-12f, 0f, 66f), new Vector3(-8f, 0f, 72f), new Vector3(-14f, 0f, 69f), new Vector3(-11f, 0f, 74f) })
-        {
-            board.position = Build.OnGround(at);
-            if (StuckRescue.Clear(board.position, 1.6f) && StuckRescue.Clear(Build.OnGround(at + new Vector3(0f, 0f, -2.5f)), 1.6f)) break;
-        }
+        board.position = Build.OnGround(new Vector3(-10f, 0f, 64f));   // on the edge of the pitch, clear of the palms by the road
         SignBoard.Stand(board, Vector3.zero, 180f, "Farm games", 1.8f, 0.8f, 1.5f, new Color(0.55f, 0.2f, 0.12f));
-        var col = board.gameObject.AddComponent<BoxCollider>(); col.center = new Vector3(0f, 1.1f, 0f); col.size = new Vector3(2f, 1.8f, 0.5f);
+        var col = board.gameObject.AddComponent<BoxCollider>(); col.center = new Vector3(0f, 0.95f, 0f); col.size = new Vector3(2f, 1.9f, 0.5f);
         board.gameObject.layer = 7;
         var p = board.gameObject.AddComponent<CozyProp>();
         p.prompt = () => Loc.T("[E] Farm games");
@@ -79,13 +74,13 @@ public partial class Party
         who.Clear();
         var v = Vehicle.Current;
         var mp = MultiplayerManager.Instance;
-        if (v != null) who.Add(new Who { id = Me, name = mp != null ? NameOf(Me) : "", pos = v.transform.position, vehicle = true, size = 2.2f });
+        if (v != null) who.Add(new Who { id = Me, name = mp != null ? NameOf(Me) : "", pos = v.transform.position, yaw = v.transform.eulerAngles.y, vehicle = true, size = 2.2f });
         else if (FindPlayer()) who.Add(new Who { id = Me, name = NameOf(Me), pos = player.position, size = 0.5f });
         if (mp != null && NetSession.IsOnline) foreach (var r in mp.Remotes)
         {
             if (r == null) continue;
             var car = r.VehicleId.Length > 0 ? NetIds.Find<Vehicle>(r.VehicleId) : null;
-            who.Add(new Who { id = r.Id, name = r.PlayerName, pos = car != null ? car.transform.position : r.transform.position, vehicle = car != null, size = car != null ? 2.2f : 0.5f });
+            who.Add(new Who { id = r.Id, name = r.PlayerName, pos = car != null ? car.transform.position : r.transform.position, yaw = car != null ? car.transform.eulerAngles.y : 0f, vehicle = car != null, size = car != null ? 2.2f : 0.5f });
         }
     }
 
@@ -105,14 +100,24 @@ public partial class Party
         if (i < 0 || i >= GameNames.Length || Running || board == null) return;
         Now = (Game)i; State = Phase.Count; Time_ = 3f; Score = 0; Lost = 0; LastPrize = 0;
         Record = SaveData.GetInt("mazraa.party.best" + i, 0);
-        Points.Clear(); Per.Clear(); was.Clear(); ballV = Vector3.zero;
+        Points.Clear(); Per.Clear(); was.Clear(); yawWas.Clear(); spillWait.Clear(); ballV = Vector3.zero;
         Players();
         if (Now == Game.Chickens) for (int k = 0; k < Chickens; k++) Points.Add(At(Mathf.Sin(k * 1.26f) * 5f, Mathf.Cos(k * 1.26f) * 5f));
         if (Now == Game.Football) Points.Add(At(0f, 0f));
-        if (Now == Game.Delivery) foreach (var w in who) Per[w.id] = who.Count == 1 ? Load + 4 : Load;
+        if (Now == Game.Delivery) foreach (var w in who) Per[w.id] = who.Count == 1 ? Load + 3 : Load;
         if (Now == Game.Race) foreach (var w in who) Per[w.id] = 0;
+        if (Now == Game.Delivery) Line();
         UiSounds.Play("boing");
         NetWorld.MarkDirty("party");
+    }
+
+    /// <summary>Your own vehicle (or the farm truck) to the start line, you in the seat. No vehicle: the melons go on your head.</summary>
+    private void Line()
+    {
+        var v = Vehicle.Current != null ? Vehicle.Current : (Vehicle)FarmTruck.Instance;
+        if (v == null || v.RemoteDriven) return;
+        v.RescueTo(At(-13f, 0f), 90f);
+        if (Vehicle.Current == null && OnFoot) v.Interact();
     }
 
     public void StopGame()
@@ -127,7 +132,7 @@ public partial class Party
         if (State == Phase.None) return;
         Time_ -= dt;
         if (State == Phase.Result) { if (Time_ <= 0f) StopGame(); return; }
-        Players(); Speeds(dt);
+        Players(); Speeds(dt); step_ = dt;
         bool near = false; foreach (var w in who) near |= Flat(w.pos, Arena) < 90f;
         if (!near) { StopGame(); return; }   // everybody went home
         if (State == Phase.Count)
@@ -169,7 +174,10 @@ public partial class Party
         if (Points.Count == 0) Finish();
     }
 
-    public static readonly float[] Bumps = { -6f, 0f, 6f };
+    public static readonly float[] Bumps = { -6f, -0.5f, 5f };
+    private readonly Dictionary<ulong, float> spillWait = new Dictionary<ulong, float>(), yawWas = new Dictionary<ulong, float>();
+    public const float Finish_ = 11f;
+    private float step_ = 0.02f;
     private void DeliveryRules()
     {
         foreach (var w in who)
@@ -178,8 +186,13 @@ public partial class Party
             if (!Per.TryGetValue(w.id, out n) || n <= 0 || !was.TryGetValue(w.id, out before)) continue;
             float limit = w.vehicle ? 3f : MoveFeel.WalkSpeed + 0.8f;
             foreach (var b in Bumps)
-                if ((before.x - Arena.x - b) * (w.pos.x - Arena.x - b) < 0f && Mathf.Abs(w.pos.z - Arena.z) < 4f && w.speed > limit) { Spill(w.id, w.name, 2); break; }
-            if (Flat(w.pos, At(12f, 0f)) < 3.5f)
+                if ((before.x - Arena.x - b) * (w.pos.x - Arena.x - b) < 0f && Mathf.Abs(w.pos.z - Arena.z) < 5f && w.speed > limit) { Spill(w.id, w.name, 2); break; }
+            // a hard turn throws one out
+            float yaw, wait, turn = 0f; spillWait.TryGetValue(w.id, out wait);
+            if (yawWas.TryGetValue(w.id, out yaw)) turn = Mathf.Abs(Mathf.DeltaAngle(yaw, w.yaw)) * Mathf.Deg2Rad / Mathf.Max(0.001f, step_);
+            yawWas[w.id] = w.yaw; spillWait[w.id] = wait - step_;
+            if (w.vehicle && wait <= 0f && turn * w.speed > 3.5f) { Spill(w.id, w.name, 1); spillWait[w.id] = 1.2f; }
+            if (Flat(w.pos, At(Finish_, 0f)) < 3.5f)
             {
                 n = Per[w.id]; Score += n; Per[w.id] = 0; UiSounds.Play("boing");
                 if (n >= Load) Count(w.name, Tally.Clean, 1f);
@@ -209,12 +222,12 @@ public partial class Party
             Vector3 d = b - w.pos; d.y = 0f;
             if (d.magnitude > 1.1f + w.size) continue;
             float push = Mathf.Max(2.5f, w.speed * 1.25f + 1f);
-            if (Vector3.Dot(ballV, d.normalized) < push) ballV = d.normalized * push;
+            if (Vector3.Dot(ballV, d.normalized) < push) { if (ballV.sqrMagnitude < 1f) Puff(b, Dust); ballV = d.normalized * push; }
         }
         b += ballV * dt;
         ballV *= Mathf.Exp(-0.7f * dt);
         Vector3 off = b - Arena;
-        if (Mathf.Abs(off.x) > 14f && Mathf.Abs(off.z) < 3f) { Score++; UiSounds.Play("boing"); off = Vector3.zero; ballV = Vector3.zero; }
+        if (Mathf.Abs(off.x) > 14f && Mathf.Abs(off.z) < 3f) { Score++; Puff(b + Vector3.up, Gold); UiSounds.Play("boing"); off = Vector3.zero; ballV = Vector3.zero; }
         if (Mathf.Abs(off.x) > 14f) { ballV.x = -ballV.x * 0.7f; off.x = Mathf.Sign(off.x) * 14f; }
         if (Mathf.Abs(off.z) > 9f) { ballV.z = -ballV.z * 0.7f; off.z = Mathf.Sign(off.z) * 9f; }
         Points[0] = At(off.x, off.z);
@@ -243,10 +256,13 @@ public partial class Party
 
     private bool Better(int score) => score > 0 && (Record == 0 || (Now == Game.Race ? score < Record : score > Record));
 
+    /// <summary>The last seconds of a round (robot pictures of the result).</summary>
+    public void Hurry() { if (State == Phase.Play && Time_ > 1f) Time_ = 1f; }
+
     private void Finish()
     {
         int i = (int)Now;
-        State = Phase.Result; Time_ = 8f;
+        State = Phase.Result; Time_ = 15f;
         if (Better(Score)) { Record = Score; SaveData.SetInt("mazraa.party.best" + i, Score); }
         bool won = Score > 0 && (Now == Game.Race ? Score <= Neighbour[i] : Score >= Neighbour[i]);
         LastPrize = Pay(Score <= 0 ? 0 : Prices.Reward(won ? 120 : 40));
@@ -271,24 +287,7 @@ public partial class Party
 
     // ------------------------------------------------------------ what everybody sees
 
-    public string ResultLine()
-    {
-        if (Now == Game.None) return "";
-        int i = (int)Now;
-        var s = string.Format(Loc.Raw("You: {0}  Neighbour: {1}  Record: {2}"), Now == Game.Race && Score == 0 ? "-" : NetText.I(Score), Neighbour[i], Record);
-        if (LastPrize > 0) s += "  +" + LastPrize + " " + Loc.Raw("SAR");
-        return s;
-    }
-
-    private string GameLine()
-    {
-        if (held != 0) return Loc.T("A friend picked you up! Jump to get free");
-        if (!Running) return null;
-        string name = Loc.Raw(GameNames[(int)Now]);
-        if (State == Phase.Count) return Loc.Display(name + "  " + Mathf.CeilToInt(Time_));
-        string score = Now == Game.Race ? "" : "  " + Score + (Now == Game.Delivery && Lost > 0 ? " (-" + Lost + ")" : "");
-        return Loc.Display(name + score + "  " + Mathf.CeilToInt(Time_) + "s  " + Loc.Raw(Hints[(int)Now]));
-    }
+    private string GameLine() => held != 0 ? Loc.T("A friend picked you up! Jump to get free") : null;
 
     private void TickGames(float dt)
     {
@@ -302,15 +301,17 @@ public partial class Party
         if (State != shown)
         {
             shown = State;
-            if (State == Phase.Result && !Busy) { var g = (int)Now; OpenMenu(ResultLine(), new List<string> { Loc.Raw("Play again") }, _ => NetActions.Do("party", "start", NetText.I(g))); }
+            if (State == Phase.Result && !Busy) ResultCard();
         }
+        TickHud(dt);
         if (look == null) return;
+        Cheer(dt);
         for (int i = 0; i < things.Count; i++)
         {
             var t = things[i];
             if (t == null) continue;
             bool on = i < Points.Count;
-            if (t.gameObject.activeSelf != on) t.gameObject.SetActive(on);
+            if (t.gameObject.activeSelf != on) { if (!on) Puff(t.position + Vector3.up * 0.3f, Gold); t.gameObject.SetActive(on); }
             if (!on) continue;
             Vector3 d = Points[i] - t.position;
             if (Now == Game.Football) t.Rotate(Vector3.Cross(Vector3.up, d), d.magnitude * 52f, Space.World);
@@ -322,7 +323,7 @@ public partial class Party
         if (flag != null) { int n; flag.gameObject.SetActive(Running && Per.TryGetValue(me, out n)); if (Per.TryGetValue(me, out n)) flag.position = FlagAt((n + 1) % Flags) + Vector3.up * (3f + Mathf.Sin(Time.time * 4f) * 0.25f); }
     }
 
-    /// <summary>The melons wobbling on every carrier's head (or cab roof).</summary>
+    /// <summary>The melons in the truck bed (or wobbling on the head of somebody without a vehicle).</summary>
     private void Stacks()
     {
         foreach (var kv in Per)
@@ -331,66 +332,33 @@ public partial class Party
             if (!stacks.TryGetValue(kv.Key, out s) || s == null)
             {
                 s = new GameObject("Load").transform; s.SetParent(look, false);
-                for (int k = 0; k < Load + 4; k++) Melon(s, 0.3f).localPosition = new Vector3((k % 2) * 0.16f - 0.08f, k / 2 * 0.27f, 0f);
+                for (int k = 0; k < Load + 3; k++) Melon(s, 0.42f);
                 stacks[kv.Key] = s;
             }
-            for (int k = 0; k < s.childCount; k++) s.GetChild(k).gameObject.SetActive(Running && k < kv.Value);
-            Vector3 at; bool car = false;
-            if (kv.Key == Me) { car = Vehicle.Current != null; if (car) at = Vehicle.Current.transform.position; else if (player != null) at = player.position; else continue; }
-            else { var r = Remote(kv.Key); if (r == null) continue; at = r.transform.position; }
-            s.position = at + Vector3.up * (car ? 3f : 2f);
-            s.rotation = Quaternion.Euler(Mathf.Sin(Time.time * 5f) * 5f, 0f, Mathf.Sin(Time.time * 7f) * 8f);
+            Vehicle car = null; Transform body = null;
+            if (kv.Key == Me) { car = Vehicle.Current; body = car != null ? car.transform : player; }
+            else { var r = Remote(kv.Key); if (r != null) { car = r.VehicleId.Length > 0 ? NetIds.Find<Vehicle>(r.VehicleId) : null; body = car != null ? car.transform : r.transform; } }
+            if (body == null) continue;
+            for (int k = 0; k < s.childCount; k++)
+            {
+                var m = s.GetChild(k);
+                m.gameObject.SetActive(Running && k < kv.Value);
+                float jig = Mathf.Sin(Time.time * 9f + k * 2.1f);
+                m.localPosition = car != null ? new Vector3((k % 3 - 1) * 0.46f + jig * 0.02f, k / 6 * 0.3f + Mathf.Abs(jig) * 0.03f, (k % 6 / 3) * 0.55f)
+                    : new Vector3((k % 2) * 0.2f - 0.1f + jig * 0.01f * k, k / 2 * 0.3f, 0f);
+                m.localRotation = Quaternion.Euler(0f, k * 47f, car != null ? jig * 8f : 0f);
+            }
+            if (car == null) { s.position = body.position + Vector3.up * 2f; s.rotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 7f) * 8f); }
+            else
+            {
+                float y = car is FarmTruck ? 1.15f : car.BodyCenter.y + car.BodyHalfExtents.y + 0.1f;
+                s.position = body.TransformPoint(new Vector3(0f, y, car is FarmTruck ? -car.BodyHalfExtents.z * 0.72f : -0.5f));
+                s.rotation = body.rotation;
+            }
         }
     }
 
-    private void MakeLook()
-    {
-        lookOf = Now;
-        if (look != null) Destroy(look.gameObject);
-        look = null; flag = null; things.Clear(); stacks.Clear();
-        if (Now == Game.None) return;
-        look = new GameObject("Game " + Now).transform; look.SetParent(transform, false);
-        var white = Build.Mat(new Color(0.92f, 0.9f, 0.85f)); var red = Build.Mat(new Color(0.8f, 0.22f, 0.16f)); var green = Build.Mat(new Color(0.25f, 0.65f, 0.3f));
-        switch (Now)
-        {
-            case Game.Chickens:
-                for (int i = 0; i < Chickens; i++)
-                {
-                    var hen = Actor.Spawn("chicken", 0.45f, false, ActorMode.Remote, At(0f, 0f), look);
-                    var t = hen != null ? hen.transform : Melon(look, 0.35f);
-                    if (i < Points.Count) t.position = Points[i];
-                    things.Add(t);
-                }
-                break;
-            case Game.Delivery:
-                foreach (var b in Bumps) Build.Part(PrimitiveType.Cylinder, look, At(b, 0f), new Vector3(0.45f, 4f, 0.45f), Build.Mat(new Color(0.95f, 0.75f, 0.1f)), "Bump", new Vector3(90f, 0f, 0f));
-                Build.Part(PrimitiveType.Cylinder, look, At(12f, 0f) + Vector3.up * 0.03f, new Vector3(6f, 0.02f, 6f), green, "Finish");
-                Post(At(12f, 3f), green);
-                break;
-            case Game.Toss:
-                float[] r = { 6.4f, 4f, 2f };
-                for (int i = 0; i < 3; i++) Build.Part(PrimitiveType.Cylinder, look, Target + Vector3.up * (0.03f + i * 0.02f), new Vector3(r[i], 0.02f, r[i]), i == 1 ? white : red, "Ring");
-                Post(Target + new Vector3(0f, 0f, 3.4f), red);
-                break;
-            case Game.Football:
-                foreach (float x in new[] { -14.6f, 14.6f }) { Post(At(x, -3f), white); Post(At(x, 3f), white); Build.Part(PrimitiveType.Cube, look, At(x, 0f) + Vector3.up * 2.4f, new Vector3(0.15f, 0.15f, 6f), white, "Bar"); }
-                var ball = new GameObject("Giant ball").transform; ball.SetParent(look, false); ball.position = At(0f, 0f);
-                Build.Part(PrimitiveType.Sphere, ball, Vector3.up * 1.1f, Vector3.one * 2.2f, white, "Skin");
-                Build.Part(PrimitiveType.Sphere, ball, Vector3.up * 1.1f, new Vector3(2.23f, 0.6f, 2.23f), red, "Band");
-                things.Add(ball);
-                break;
-            case Game.Race:
-                for (int i = 0; i < Flags; i++) Post(FlagAt(i), i == 0 ? green : red);
-                flag = Build.Part(PrimitiveType.Sphere, look, Vector3.zero, Vector3.one * 0.6f, Build.Mat(new Color(1f, 0.85f, 0.2f), 0.2f, 0f, new Color(1.6f, 1.2f, 0.2f)), "Next").transform;
-                break;
-        }
-    }
-
-    private void Post(Vector3 at, Material flagMat)
-    {
-        Build.Part(PrimitiveType.Cylinder, look, at + Vector3.up * 1.2f, new Vector3(0.1f, 1.2f, 0.1f), Build.Mat(new Color(0.5f, 0.35f, 0.2f)), "Post");
-        Build.Part(PrimitiveType.Cube, look, at + new Vector3(0.3f, 2.15f, 0f), new Vector3(0.6f, 0.35f, 0.04f), flagMat, "Flag");
-    }
+    private Transform Load_(ulong id) { Transform s; return stacks.TryGetValue(id, out s) ? s : null; }
 
     // ------------------------------------------------------------ the day's funny titles
 

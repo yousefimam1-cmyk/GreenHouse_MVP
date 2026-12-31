@@ -54,9 +54,11 @@ public static class FarmPlan
         W("headland", 4f, true, "dirt", 0, 3f, 30, 3f);
         W("headland_e", 4f, true, "dirt", 30, 3f, 30, -22);
         W("west_walk", 1.6f, false, "earth", -2, -12, -26, -12, -26, -47);
+        W("games_walk", 1.6f, false, "earth", 0, 70, -9, 70);
         W("market_walk", 1.4f, false, "gravel", 10.3f, 68, 10.3f, 92);
         // ---- made ground
         A("yard", YardX0, YardZ0, YardX1, YardZ1, "gravel");
+        A("games", -39, 66, -8, 94, "earth");   // the farm games pitch: flat, nothing grows or stands on it (Party)
         A("layby", 3.2f, 66, 9.4f, 94, "gravel");
         A("market", 9.4f, 66, 21, 94, "earth");
         A("well", 27, 18, 33.4f, 24.4f, "stone");
@@ -120,6 +122,8 @@ public static class FarmPlan
     }
     /// <summary>p (with radius r) touches a road, lane, track or path.</summary>
     public static bool OnWay(Vector3 p, float r, bool driveOnly = false) { float d = WayDistance(p, driveOnly, out var w); return w != null && d < w.width * 0.5f + r; }
+    /// <summary>On the farm games pitch.</summary>
+    public static bool InGames(Vector3 p, float r) => On && p.x > -39f - r && p.x < -8f + r && p.z > 66f - r && p.z < 94f + r;
     public static bool OnApron(Vector3 p, float r) { foreach (var a in Aprons) if (p.x > a.x0 - r && p.x < a.x1 + r && p.z > a.z0 - r && p.z < a.z1 + r) return true; return false; }
     public static bool InSlot(Vector3 p, float r)
     {

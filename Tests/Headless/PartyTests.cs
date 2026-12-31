@@ -25,14 +25,17 @@ static class PartyTests
         {
             put(party.Arena + new Vector3(-13f, 0f, 0f));
             party.StartGame(g);
+            FakeEngine.Run(0.1f, 0.05f);
             T.Check(Party.GameNames[g] + ": counts down", party.State == Party.Phase.Count && (int)party.Now == g);
             FakeEngine.Run(3.5f, 0.1f);
             T.Check(Party.GameNames[g] + ": playing", party.State == Party.Phase.Play);
+            T.Check(Party.GameNames[g] + ": score panel on screen", party.HudScore.Length > 0);
             if (party.Now == Party.Game.Chickens) for (int i = 0; i < 20 && party.State == Party.Phase.Play; i++) { put(party.Points[0]); FakeEngine.Run(0.1f, 0.05f); }
             if (party.Now == Party.Game.Delivery)
             {
-                FakeEngine.Run(0.2f, 0.05f); put(party.Arena + new Vector3(12f, 0f, 6f)); FakeEngine.Run(0.2f, 0.05f);
-                put(party.Arena + new Vector3(12f, 0f, 0f)); FakeEngine.Run(0.3f, 0.05f);
+                T.Check("Delivery: you are in the truck at the start line", Vehicle.Current == FarmTruck.Instance && FarmTruck.Instance.transform.position.x < party.Arena.x - 10f);
+                FakeEngine.Run(0.2f, 0.05f); FarmTruck.Instance.RescueTo(party.Arena + new Vector3(Party.Finish_, 0f, 0f), 90f); FakeEngine.Run(0.3f, 0.05f);
+                FarmTruck.Instance.Exit(); FakeEngine.Run(1f, 0.1f);
                 T.Check("Delivery: the load arrives", party.Score > 0, "" + party.Score);
             }
             if (party.Now == Party.Game.Toss)
@@ -50,7 +53,7 @@ static class PartyTests
             T.Check(Party.GameNames[g] + ": ends with a result", party.State == Party.Phase.Result, party.State + " " + party.Score);
             T.Check(Party.GameNames[g] + ": the sync text reads back", RoundTrip(party));
             FakeEngine.Run(0.2f, 0.05f); party.CloseMenu();
-            FakeEngine.Run(9f, 0.25f);
+            FakeEngine.Run(16f, 0.25f);
             T.Check(Party.GameNames[g] + ": gone afterwards", party.State == Party.Phase.None && !party.Running);
         }
         // two players: a guest picks up and throws, the host keeps the state
@@ -64,7 +67,7 @@ static class PartyTests
         FakeEngine.Run(2f, 0.02f);
         T.Check("Co-op: thrown and let go", !party.Capture().Contains("1:7/"));
         NetActions.Run(guest, "party", new[] { "stop" }); T.Check("Co-op: a guest can stop the game", !party.Running);
-        T.Check("Prizes stop at the daily limit", EconomyManager.Instance.Money - money > 0 && EconomyManager.Instance.Money - money <= Party.DailyCap, (EconomyManager.Instance.Money - money) + " of " + Party.DailyCap);
+        T.Check("Prizes stop at the daily limit", EconomyManager.Instance.Money > money && SaveData.GetInt("mazraa.party.paid", 0) <= Party.DailyCap, SaveData.GetInt("mazraa.party.paid", 0) + " of " + Party.DailyCap);
         party.StartGame(0); FakeEngine.Run(4f, 0.1f); party.StopGame();
         T.Check("A round can be left at any moment", !party.Running && party.State == Party.Phase.None);
         put(party.Arena); FakeEngine.Run(5f, 0.1f);

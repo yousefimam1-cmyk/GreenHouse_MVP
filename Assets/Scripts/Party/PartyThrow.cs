@@ -231,6 +231,7 @@ public partial class Party
         }
         else if (f == myFlight) myFlight = null;
         if (AmbientAudio.Instance != null) AmbientAudio.Instance.PlayThump(f.t.position, 0.3f);
+        if (f.v.sqrMagnitude > 1f) Puff(f.t.position + Vector3.up * 0.15f, Dust);
     }
 
     /// <summary>Held things follow their holder; a thrown melon is back on the pile after a moment.</summary>

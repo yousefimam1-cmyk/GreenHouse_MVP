@@ -64,6 +64,7 @@ public partial class Party : MonoBehaviour, INetSection
         TickGames(dt);
         TickMenu();
         TickKeys();
+        TickJuice(dt);
     }
 
     // ------------------------------------------------------------ tumble
