@@ -298,10 +298,11 @@ public partial class Party
         }
         if (NetSession.IsHost || !NetSession.IsOnline) Rules(dt);
         if (lookOf != Now) MakeLook();
-        if (State != shown)
+        // the result card waits for a menu or a film to end (a neighbour talking must not swallow it)
+        if (State != shown && (State != Phase.Result || !(GameMenu.IsOpen || CutsceneDirector.Busy || UIManager.Instance != null && UIManager.Instance.IsUIOpened)))
         {
             shown = State;
-            if (State == Phase.Result && !Busy) ResultCard();
+            if (State == Phase.Result) ResultCard();
         }
         TickHud(dt);
         if (look == null) return;
@@ -339,20 +340,23 @@ public partial class Party
             if (kv.Key == Me) { car = Vehicle.Current; body = car != null ? car.transform : player; }
             else { var r = Remote(kv.Key); if (r != null) { car = r.VehicleId.Length > 0 ? NetIds.Find<Vehicle>(r.VehicleId) : null; body = car != null ? car.transform : r.transform; } }
             if (body == null) continue;
+            // in the bed: its own floor and size, so the melons stay between the boards of any vehicle
+            Transform bed = car != null ? car.cargoRoot : null;
+            Vector3 room = car != null ? BedLoad.SizeOf(car.Def) : Vector3.zero;
+            float dx = Mathf.Clamp((room.x - 0.44f) * 0.5f, 0f, 0.46f), dz = Mathf.Clamp(room.z - 0.44f, 0f, 0.52f);
             for (int k = 0; k < s.childCount; k++)
             {
                 var m = s.GetChild(k);
                 m.gameObject.SetActive(Running && k < kv.Value);
                 float jig = Mathf.Sin(Time.time * 9f + k * 2.1f);
-                m.localPosition = car != null ? new Vector3((k % 3 - 1) * 0.46f + jig * 0.02f, k / 6 * 0.3f + Mathf.Abs(jig) * 0.03f, (k % 6 / 3) * 0.55f)
+                m.localPosition = car != null ? new Vector3((k % 3 - 1) * dx + jig * 0.01f, 0.22f + k / 6 * 0.3f + Mathf.Abs(jig) * 0.03f, (k % 6 / 3 - 0.5f) * dz)
                     : new Vector3((k % 2) * 0.2f - 0.1f + jig * 0.01f * k, k / 2 * 0.3f, 0f);
                 m.localRotation = Quaternion.Euler(0f, k * 47f, car != null ? jig * 8f : 0f);
             }
             if (car == null) { s.position = body.position + Vector3.up * 2f; s.rotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 7f) * 8f); }
             else
             {
-                float y = car is FarmTruck ? 1.15f : car.BodyCenter.y + car.BodyHalfExtents.y + 0.1f;
-                s.position = body.TransformPoint(new Vector3(0f, y, car is FarmTruck ? -car.BodyHalfExtents.z * 0.72f : -0.5f));
+                s.position = bed != null ? bed.position : body.TransformPoint(new Vector3(0f, 0.6f, -1.2f));
                 s.rotation = body.rotation;
             }
         }

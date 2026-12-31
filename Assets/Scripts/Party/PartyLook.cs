@@ -75,7 +75,7 @@ public partial class Party
         look = new GameObject("Game " + Now).transform; look.SetParent(transform, false);
         Material white = Paint(0.94f, 0.93f, 0.9f), red = Paint(0.82f, 0.14f, 0.1f), black = Paint(0.08f, 0.08f, 0.08f), yellow = Paint(0.98f, 0.78f, 0.08f), earth = Paint(0.55f, 0.38f, 0.22f);
         // every field: bunting along the far side, bales in the corners, two neighbours cheering, its own coloured board
-        for (int i = -1; i <= 0; i++) Bunting(At(i * 14f + 0.5f, 12f), At(i * 14f + 13.5f, 12f));
+        for (int i = -1; i <= 0; i++) Bunting(At(i * 14f + 0.5f, 14f), At(i * 14f + 13.5f, 14f));   // behind the board, never across its name
         foreach (float x in new[] { -15f, 15f }) foreach (float z in new[] { -11.5f, 11.5f }) { Bale(x, z, 0f, false); Bale(x, z - Mathf.Sign(z) * 0.8f, 90f, false); }
         Fan(-4f, 11f, 180f, false, 7); Fan(4f, 11f, 180f, true, 12);
         Board(0f, 13f, 180f, GameNames[(int)Now], GameColour[(int)Now]);
