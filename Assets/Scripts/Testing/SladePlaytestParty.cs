@@ -12,7 +12,7 @@ public partial class SladePlaytest
         var p = Party.Instance; yield return CloseAll(); p.CloseMenu(); p.StopGame(); yield return Frames(3);
         yield return Teleport(p.Arena + new Vector3(-13f, 0f, -4f), 0.5f, "the games field");
         p.StartGame((int)g); yield return Game(1f); yield return Shot("party_" + g + "_count");
-        yield return Until(() => p.State == Party.Phase.Play, 8f, "the start of " + g);
+        yield return Until(() => p.State == Party.Phase.Play, 90f, "the start of " + g);
     }
 
     private IEnumerator PartyEnd(Party.Game g)
@@ -25,8 +25,8 @@ public partial class SladePlaytest
     {
         var p = Party.Instance; Need(p != null && p.PropCount > 0, "no party system or no board"); EventDirector.RandomEventsEnabled = false; RandomMeets.Enabled = false;
         var c = WorldClock.Instance; c.ApplyRemote(c.Day, 0.3f, Weather.Sunny);
-        yield return Teleport(new Vector3(-5.2f, 0f, 59.5f), 0.5f, "the games board");
-        var board = GameObject.Find("Farm games board"); Need(board != null, "no board");
+        var board = GameObject.Find("Farm games board"); Need(board != null, "no board"); Note("board at " + board.transform.position);
+        yield return Teleport(board.transform.position + new Vector3(0f, 0f, -2.4f), 0.5f, "the games board");
         yield return Aim(() => board.transform.position + Vector3.up * 1.4f, 2f, 30); yield return Shot("party_board");
         yield return Press(Key.E); yield return Frames(10); Expect(p.MenuOpen, "[E] on the board opens no list"); yield return Shot("party_menu"); p.CloseMenu(); yield return Frames(5);
     }

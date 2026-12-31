@@ -46,7 +46,12 @@ public partial class Party
     {
         Arena = Build.OnGround(new Vector3(-21f, 0f, 80f));
         board = new GameObject("Farm games board").transform; board.SetParent(transform, false);
-        board.position = Build.OnGround(new Vector3(-5.2f, 0f, 63f));
+        // by the gate, where no palm stands in front of it (read from the south)
+        foreach (var at in new[] { new Vector3(-9f, 0f, 68f), new Vector3(-12f, 0f, 66f), new Vector3(-8f, 0f, 72f), new Vector3(-14f, 0f, 69f), new Vector3(-11f, 0f, 74f) })
+        {
+            board.position = Build.OnGround(at);
+            if (StuckRescue.Clear(board.position, 1.6f) && StuckRescue.Clear(Build.OnGround(at + new Vector3(0f, 0f, -2.5f)), 1.6f)) break;
+        }
         SignBoard.Stand(board, Vector3.zero, 180f, "Farm games", 1.8f, 0.8f, 1.5f, new Color(0.55f, 0.2f, 0.12f));
         var col = board.gameObject.AddComponent<BoxCollider>(); col.center = new Vector3(0f, 1.1f, 0f); col.size = new Vector3(2f, 1.8f, 0.5f);
         board.gameObject.layer = 7;
