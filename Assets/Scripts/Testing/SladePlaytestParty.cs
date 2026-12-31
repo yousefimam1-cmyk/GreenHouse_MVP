@@ -10,15 +10,18 @@ public partial class SladePlaytest
     private IEnumerator PartyStart(Party.Game g)
     {
         var p = Party.Instance; yield return CloseAll(); p.CloseMenu(); p.StopGame(); yield return Frames(3);
-        yield return Teleport(p.Arena + new Vector3(-13f, 0f, -4f), 0.5f, "the games field");
-        p.StartGame((int)g); yield return Game(1f); yield return Shot("party_" + g + "_count");
-        yield return Until(() => p.State == Party.Phase.Play, 90f, "the start of " + g);
+        yield return Teleport(p.Arena + new Vector3(0f, 0f, -11f), 0.5f, "the games field");
+        yield return Aim(() => p.Arena + new Vector3(0f, 1.5f, 8f), 3f, 30);
+        p.StartGame((int)g); yield return Game(0.6f); yield return Shot("party_" + g + "_count");
+        yield return Until(() => p.State == Party.Phase.Play, 90f, "the start of " + g); yield return Frames(3);
+        Expect(p.HudScore.Length > 0, "no score panel");
     }
 
     private IEnumerator PartyEnd(Party.Game g)
     {
-        var p = Party.Instance; yield return Game(1f); yield return Shot("party_" + g + "_result", 4, false);
-        Note(g + ": score " + p.Score + ", " + p.State); p.CloseMenu(); p.StopGame(); yield return Frames(3);
+        var p = Party.Instance; p.Hurry(); yield return Until(() => p.State == Party.Phase.Result, 90f, "the end of " + g); yield return Game(0.5f);
+        Expect(p.MenuOpen, "no result card"); yield return Shot("party_" + g + "_result", 4, false);
+        Note(g + ": score " + p.Score); p.CloseMenu(); p.StopGame(); yield return Frames(3);
     }
 
     private IEnumerator PartyBoard()
@@ -38,8 +41,11 @@ public partial class SladePlaytest
         for (int i = 0; i < 3 && p.Points.Count > 0; i++) { yield return Teleport(p.Points[0], 0f, "a chicken"); yield return Game(0.5f); }
         Expect(p.Score > 0, "no chicken caught"); yield return PartyEnd(Party.Game.Chickens);
 
-        yield return PartyStart(Party.Game.Delivery); yield return Aim(() => p.Arena, 2f, 30); yield return Shot("party_delivery");
-        yield return Walk(p.Arena + new Vector3(12f, 0f, -1f), 2f, 40f); yield return Game(1f); Expect(p.Score > 0, "nothing delivered"); yield return PartyEnd(Party.Game.Delivery);
+        yield return PartyStart(Party.Game.Delivery); var truck = FarmTruck.Instance; Expect(Vehicle.Current == truck, "not in the truck at the start line"); yield return Game(0.5f); yield return Shot("party_delivery_start");
+        yield return Press(Key.W, 30); yield return Shot("party_delivery_driving", 1, false); yield return Press(Key.W, 30); yield return Shot("party_delivery_bumps", 1, false);
+        Note("driven to x " + (truck.transform.position.x - p.Arena.x).ToString("F1") + ", fallen " + p.Lost);
+        if (p.State == Party.Phase.Play) { truck.RescueTo(p.Arena + new Vector3(Party.Finish_, 0f, 0f), 90f); Note("moved the truck onto the finish mat"); yield return Game(1f); }
+        Expect(p.Score > 0, "nothing delivered"); yield return PartyEnd(Party.Game.Delivery); if (Vehicle.Current != null) Vehicle.Current.Exit(); yield return Game(1f);
 
         yield return PartyStart(Party.Game.Toss); yield return Teleport(p.PropPosition(1) + new Vector3(0f, 0f, -1f), 0f, "the melons");
         yield return Press(Key.F); yield return Game(0.5f); Expect(p.HandsFull, "[F] does not pick up a melon");
@@ -49,7 +55,7 @@ public partial class SladePlaytest
 
         yield return PartyStart(Party.Game.Football); yield return Teleport(p.Arena + new Vector3(-4f, 0f, 0f), 0f, "the ball");
         yield return Aim(() => p.Arena + Vector3.up, 2f, 30); yield return Shot("party_football");
-        yield return Walk(p.Arena + new Vector3(3f, 0f, 0f), 1f, 15f); yield return Game(0.5f); yield return Shot("party_football_kicked"); yield return PartyEnd(Party.Game.Football);
+        yield return Teleport(p.Points[0] + new Vector3(-3f, 0f, 0f), 0f, "behind the ball"); yield return Walk(p.Points[0] + new Vector3(1f, 0f, 0f), 1f, 15f); yield return Game(0.5f); yield return Shot("party_football_kicked"); yield return PartyEnd(Party.Game.Football);
 
         yield return PartyStart(Party.Game.Race); yield return Aim(() => p.FlagAt(1) + Vector3.up, 2f, 30); yield return Shot("party_race");
         for (int i = 1; i <= Party.Flags; i++) { yield return Teleport(p.FlagAt(i % Party.Flags), 0f, "flag " + i); yield return Game(0.4f); }
