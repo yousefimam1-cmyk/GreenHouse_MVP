@@ -78,6 +78,9 @@ public class AnimalBody : MonoBehaviour
 
     public static bool Delta => Regions.CurrentId == "nile_delta";
 
+    /// <summary>Rides along in a vehicle: it moves, its legs don't.</summary>
+    public bool Carried;
+
     public void SetCoat(string coat)
     {
         Coat = coat ?? "";
@@ -178,7 +181,7 @@ public class AnimalBody : MonoBehaviour
         if (hasLast)
         {
             Vector3 v = (p - last) / owed; if (Species.kind != AnimalKind.Fish && !flying) v.y = 0f;
-            float speed = v.magnitude; if (speed > 25f) speed = 0f;      // moved elsewhere, not walked
+            float speed = v.magnitude; if (speed > 25f || Carried) speed = 0f;      // moved elsewhere or carried, not walked
             Pose.Speed = speed; Pose.Turn = Mathf.DeltaAngle(lastYaw, yaw) / owed;
         }
         last = p; lastYaw = yaw; hasLast = true; owed = 0f;

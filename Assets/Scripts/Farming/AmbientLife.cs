@@ -21,7 +21,7 @@ public class AmbientLife : MonoBehaviour
         var dog = Actor.Spawn("dog", 0.9f, false, ActorMode.FollowPlayer, Build.GroundNear(start + new Vector3(2f, 0, 1f)));
         if (dog != null) { dog.speed = 2.2f; dog.IsPet = true; }
         var cat = Actor.Spawn("cat", 0.55f, false, ActorMode.FollowPlayer, Build.GroundNear(start + new Vector3(-2f, 0, 1.5f)));
-        if (cat != null) { cat.speed = 1.4f; cat.followNear = 5.5f; cat.IsPet = true; }
+        if (cat != null) { cat.speed = 1.4f; cat.followNear = 5f; cat.IsPet = true; }
 
         // Horses around the animal pen
         var pen = AnimalPen.Instance;
