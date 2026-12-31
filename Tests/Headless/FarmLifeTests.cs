@@ -22,6 +22,8 @@ static class FarmLifeTests
     public static void Run()
     {
         Console.WriteLine("Farm life (level, mastery, stand, friends, festivals, daily gift, beauty, photo mode)");
+        bool alone = GameManager.Instance == null;   // MAZRAA_ONLY=FarmLife: its own world, and the restart checks at the end
+        if (alone) { Program.BuildWorld(); FakeEngine.Run(3f); }
         FarmLife.PassiveBonuses = true;
         Loc.SetLanguage(Language.English);
         var eco = EconomyManager.Instance;
@@ -68,7 +70,7 @@ static class FarmLifeTests
         var lvl = FarmLevel.Instance;
         T.Check("Level XP table: L2 = 100, L15 = 9,200, grows after the table", FarmLevel.LevelXp(1) == 0f && FarmLevel.LevelXp(2) == 100f && FarmLevel.LevelXp(15) == 9200f
             && FarmLevel.LevelXp(16) > 9200f && FarmLevel.LevelXp(17) - FarmLevel.LevelXp(16) > FarmLevel.LevelXp(16) - FarmLevel.LevelXp(15), FarmLevel.LevelXp(16) + " " + FarmLevel.LevelXp(17));
-        T.Check("XP earned by the earlier play (harvests, sales, missions...)", lvl.Xp > 100f && lvl.Level >= 2, lvl.Xp + " xp, level " + lvl.Level);
+        T.Check("XP earned by the earlier play (harvests, sales, missions...)", alone || (lvl.Xp > 100f && lvl.Level >= 2), lvl.Xp + " xp, level " + lvl.Level);
         lvl.ClaimPending();
         float x0 = lvl.Xp;
         GameEvents.RaiseCustom("dailyQuestDone", 1f);
@@ -387,6 +389,7 @@ static class FarmLifeTests
         levelBefore = lvl.Level; xpBefore = lvl.Xp; heartsVet = fr.Hearts("vet"); filledBefore = st.Filled; ribbonsBefore = fe.Ribbons;
         DailyGift.Clock = () => DateTime.Now;
         FarmLife.PassiveBonuses = false;
+        if (alone) { SaveData.Flush(true); Program.BuildWorld(); FakeEngine.Run(2f); AfterRestart(); }
     }
 
     // rich text tags, key glyph tokens and number formats are not words
