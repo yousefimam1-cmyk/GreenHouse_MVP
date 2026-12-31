@@ -1081,6 +1081,7 @@ static class Program
 
         // Farm life runs after the restart checks above (it advances the calendar and places decor), then restarts again.
         FarmLifeTests.Run();
+        PartyTests.Run();      // tumbles, throwing, the farm games at the gate
         SaveData.Flush(true);
         BuildWorld();
         FakeEngine.Run(2f);

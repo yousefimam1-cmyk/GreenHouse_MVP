@@ -271,7 +271,8 @@ public class ThirdPersonView : MonoBehaviour
         if (riding) return;
         if (speed > 3.2f) Play("sprint", "run", "walk");
         else if (speed > 0.3f) Play("walk", "run");
-        else Play("idle");
+        else if (Hold == null) Play("idle");
+        else Play(Hold, "idle");
         if (person != null && speed > 0.3f) person.Pace(speed);
     }
 
@@ -284,6 +285,8 @@ public class ThirdPersonView : MonoBehaviour
         return rig.Rider == person;
     }
     private float shownAt = -9f;
+    /// <summary>A pose held while standing (emotes), or null.</summary>
+    public string Hold;
 
     public float GroundSpeed => speed;
 }

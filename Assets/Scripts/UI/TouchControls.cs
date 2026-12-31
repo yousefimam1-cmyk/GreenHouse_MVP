@@ -356,7 +356,7 @@ public class TouchControls : MonoBehaviour
             case TouchButton.Run: if (e == TouchCore.Event.Down) runLatch = !runLatch; return;
             case TouchButton.Tool:
                 var life = PlayerLife.Instance;
-                if (e == TouchCore.Event.Hold || (e == TouchCore.Event.Tap && (BuildMode.IsOpen || life == null || life.Tool == HandTool.Hands))) OpenRing();
+                if (e == TouchCore.Event.Hold || (e == TouchCore.Event.Tap && (BuildMode.IsOpen || life == null || life.Tool == HandTool.Hands && life.Carried == null && !(Party.Instance != null && Party.Instance.HandsFull)))) OpenRing();
                 else if (e == TouchCore.Event.Tap) TouchKeys.Tap(TouchKeys.Of(GameAction.UseTool));
                 return;
             case TouchButton.Wheel: if (e == TouchCore.Event.Tap) OpenRing(); return;
@@ -415,7 +415,7 @@ public class TouchControls : MonoBehaviour
             A("Pick up / put down", GameAction.Carry, "warehouse"), A("Crouch / rest", GameAction.Crouch, "arrow_down"), More),
         Ring(If("BuildMode", R("Build", Key.B, "poi_home")), If("Crafting", A("Craft", GameAction.VehicleAction, "poi_workshop")), A("Inventory", GameAction.Inventory, "warehouse"), R("Prices", Key.M, "coins"),
             R("Utilities", Key.U, "electricity"), R("Decorate", Key.X, "home_menu"), R("Co-op Farm", Key.F8, "gamepad"), More),
-        Ring(R("Collection book", Key.J, "journal"), R("Learn", Key.K, "help"), R("Look", Key.C, "friends")),
+        Ring(R("Collection book", Key.J, "journal"), R("Learn", Key.K, "help"), R("Look", Key.C, "friends"), R("Emotes", Key.Digit5, "friends")),
     };
     private static readonly RingItem[][] DriveRings =
     {
