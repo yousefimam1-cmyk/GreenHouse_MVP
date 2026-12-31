@@ -48,7 +48,7 @@ public partial class SladePlaytest
     {
         yield return CloseAll(); var c = WorldClock.Instance; if (!ComeBackRules.TraderDay(c.Day)) c.NextDay(); c.ApplyRemote(c.Day, 0.14f, Weather.Sunny); Note("robot help: day " + c.Day);
         var t = TravellingTrader.Instance; yield return Until(() => t.Person != null, 10f, "the trader");
-        yield return Teleport(t.Person.transform.position, 3.5f, "the trader"); yield return Game(1f); var head = t.Person.transform; yield return Aim(() => head.position + Vector3.up * 1.2f, 3f, 40); yield return Shot("trader_at_gate");
+        yield return Teleport(t.Person.transform.position, 3.5f, "the trader"); yield return Game(1f); for (int i = 0; i < 3 && UiOpen; i++) yield return Tap(Key.Enter, 0.6f); var head = t.Person.transform; yield return Aim(() => head.position + Vector3.up * 1.2f, 3f, 40); yield return Shot("trader_at_gate");
         t.Open(); yield return Real(0.6f); Expect(ChoiceCard.Instance.IsOpen && ChoiceCard.Instance.Choices == 5, "no goods page"); yield return Shot("trader_goods"); ChoiceCard.Instance.Pick(4); yield return Game(0.5f);
     }
 

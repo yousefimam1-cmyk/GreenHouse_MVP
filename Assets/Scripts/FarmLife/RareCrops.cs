@@ -178,15 +178,15 @@ public class RareCrops : MonoBehaviour, INetSection
         Color c; Vector3 size;
         switch (crop)
         {
-            case "cucumber": c = new Color(0.2f, 0.45f, 0.14f); size = new Vector3(0.16f, 0.16f, 0.5f); break;
-            case "eggplant": c = new Color(0.22f, 0.07f, 0.24f); size = new Vector3(0.24f, 0.24f, 0.42f); break;
-            case "melon": c = new Color(0.72f, 0.66f, 0.36f); size = new Vector3(0.42f, 0.38f, 0.42f); break;
-            case "beans": c = new Color(0.4f, 0.6f, 0.22f); size = new Vector3(0.09f, 0.09f, 0.5f); break;
-            case "lettuce": c = new Color(0.56f, 0.75f, 0.28f); size = new Vector3(0.38f, 0.28f, 0.38f); break;
-            default: c = new Color(0.8f, 0.1f, 0.07f); size = new Vector3(0.3f, 0.28f, 0.3f); break;   // tomato, pepper, strawberry
+            case "cucumber": c = new Color(0.45f, 0.72f, 0.16f); size = new Vector3(0.28f, 0.28f, 0.85f); break;
+            case "eggplant": c = new Color(0.22f, 0.07f, 0.24f); size = new Vector3(0.38f, 0.38f, 0.66f); break;
+            case "melon": c = new Color(0.72f, 0.66f, 0.36f); size = new Vector3(0.6f, 0.54f, 0.6f); break;
+            case "beans": c = new Color(0.4f, 0.6f, 0.22f); size = new Vector3(0.15f, 0.15f, 0.8f); break;
+            case "lettuce": c = new Color(0.56f, 0.75f, 0.28f); size = new Vector3(0.55f, 0.4f, 0.55f); break;
+            default: c = new Color(0.8f, 0.1f, 0.07f); size = new Vector3(0.46f, 0.42f, 0.46f); break;   // tomato, pepper, strawberry
         }
         var f = Build.Part(PrimitiveType.Sphere, parent, Vector3.zero, size, Build.Mat(c, 0.6f), "Giant fruit");
-        f.transform.position = foot + new Vector3(0.16f, size.y * 0.5f, 0f);
+        f.transform.position = foot + new Vector3(0.36f, size.y * 0.5f, 0f);
         var stem = Build.Part(PrimitiveType.Cylinder, parent, Vector3.zero, new Vector3(0.035f, 0.05f, 0.035f), Build.Mat(new Color(0.25f, 0.4f, 0.12f), 0.2f), "Stem");
         stem.transform.position = f.transform.position + Vector3.up * (size.y * 0.5f + 0.03f);
     }
@@ -245,9 +245,9 @@ public class RareCrops : MonoBehaviour, INetSection
             Vector3 at = f.CellCenter(sown[(n * sown.Count / 8 + n * 7) % sown.Count]);
             var holder = new GameObject("Rare plant").transform; holder.SetParent(mark.transform, false); holder.position = at;
             var go = CropVisuals.Spawn(f.plantedCrop, 1f, holder, 0.7f, 0.9f);
-            holder.localScale = Vector3.one * (kind == FruitLook.Giant ? 1.7f : 1.15f);
+            holder.localScale = Vector3.one * (kind == FruitLook.Giant ? 1.9f : 1.5f);
             if (go != null) FruitLook.Apply(go, kind);
-            for (int i = 0; i < 3; i++) Glint(mark.transform, at + new Vector3(Off(n * 3 + i, 1) * 0.5f, 0.5f + i * 0.25f, Off(n * 3 + i, 3) * 0.5f), kind);
+            for (int i = 0; i < 3; i++) Glint(mark.transform, at + new Vector3(Off(n * 3 + i, 1) * 0.6f, 1.7f + i * 0.2f, Off(n * 3 + i, 3) * 0.5f), kind);
         }
     }
 
