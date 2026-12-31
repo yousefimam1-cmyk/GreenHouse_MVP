@@ -1088,7 +1088,7 @@ static class Program
         PartyTests.Run();      // tumbles, throwing, the farm games at the gate (builds its own world)
         SaveTests.Run();       // saves with everything in use and reads it all back (builds its own worlds)
         SaveData.Flush(true); BuildWorld(); FakeEngine.Run(2f);   // a fresh world for what follows
-        ComeBackTests.Run(); Console.WriteLine($"STOP {T.Pass} passed, {T.Fail} failed"); Environment.Exit(0);
+        ComeBackTests.Run();
 
         Console.WriteLine("New game");
         var hud = UnityEngine.Object.FindAnyObjectByType<GameHUD>();
