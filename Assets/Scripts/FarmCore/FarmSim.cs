@@ -29,6 +29,22 @@ public static class FarmSim
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => cropCache.Clear();
 
+    /// <summary>Real time away: sown cells only grow (at most to ripe). No water, weed or spoil step, so nothing is lost by being gone.</summary>
+    public static void Away(FarmField f, float days, FarmEnv env)
+    {
+        for (int i = 0; i < f.ground.Length; i++)
+        {
+            if (f.ground[i] != (byte)Ground.Sown || (f.flags[i] & (byte)CellFlags.Withered) != 0) continue;
+            var c = CropOf(f.crop[i]);
+            float growth = c != null ? f.Get(FieldLayer.Growth, i) : 0f;
+            if (c == null || growth >= 1f) continue;
+            if (growth <= 0.0001f) f.Set(FieldLayer.Yield, i, FarmAgronomy.Factors(f, i, c, env.plowingRequired).Product);
+            float g1 = Mathf.Min(1f, growth + days / Mathf.Max(0.2f, c.growDays) * env.growthSpeed);
+            f.Set(FieldLayer.Growth, i, g1);
+            f.Touch(i);
+        }
+    }
+
     public static FcCropDef CropOf(byte index)
     {
         if (index == 0) return null;
