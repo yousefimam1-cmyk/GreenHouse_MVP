@@ -19,14 +19,14 @@ public partial class SladePlaytest
 
     private IEnumerator LoopRare()
     {
-        var beds = FindObjectsByType<Cropbed>(FindObjectsSortMode.None).OrderBy(b => b.ProfileKey).ToList(); Need(beds.Count > 0, "no beds");
+        var beds = FindObjectsByType<Cropbed>(FindObjectsSortMode.None).Where(b => b.IsActive && b.Watered).OrderBy(b => b.ProfileKey).ToList(); Need(beds.Count > 0, "no watered beds");
         for (int k = 0; k < ComeBackRules.Rare.Length; k++)
         {
-            var bed = beds[(k * 2) % beds.Count]; bed.data.state = CropState.Active; bed.Skip(1e6f); yield return Game(1.2f); RareCrops.Instance.Force(bed, k); Note("robot help: " + ComeBackRules.Rare[k] + " on " + bed.ProfileKey);
+            var bed = beds[k % beds.Count]; bed.ResetGrowth(); yield return Game(1.2f); bed.Skip(1e6f); yield return Game(1.2f); RareCrops.Instance.Force(bed, k); Note("robot help: " + ComeBackRules.Rare[k] + " on " + bed.ProfileKey);
             Vector3 mid = bed.meshRenderer != null ? bed.meshRenderer.bounds.center : bed.transform.position;
-            yield return Teleport(mid, 2.6f, "the " + ComeBackRules.Rare[k] + " bed"); yield return Game(1.5f); yield return Aim(() => mid + Vector3.up * 0.7f, 3f, 40); yield return Shot("rare_" + ComeBackRules.Rare[k]);
+            yield return Teleport(mid, 2.2f, "the " + ComeBackRules.Rare[k] + " bed"); yield return Game(1.5f); yield return Aim(() => mid + Vector3.up * 0.7f, 3f, 40); yield return Shot("rare_" + ComeBackRules.Rare[k]);
         }
-        var first = beds[0]; int money = Money; RareCrops.Instance.Force(first, 0); first.data.state = CropState.Active; first.Skip(1e6f); first.Interact(); yield return Game(1f); yield return Shot("rare_harvest_card", 4, false);
+        var first = beds[0]; int money = Money; RareCrops.Instance.Force(first, 0); first.data.state = CropState.Active; first.Skip(1e6f); first.Interact(); yield return Game(1f); yield return Shot("rare_harvest_card", 4, false); yield return Tap(Key.Enter, 1f); yield return Game(1f); yield return Shot("rare_after_card", 4, false);
         Expect(Money > money, "no bonus for the golden harvest");
     }
 

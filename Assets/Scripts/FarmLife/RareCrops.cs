@@ -43,7 +43,7 @@ public class RareCrops : MonoBehaviour, INetSection
     private void OnDisable() { GameEvents.Harvested -= OnHarvested; GameEvents.Custom -= OnCustom; GameEvents.NewGameStarted -= OnNewGame; FieldEvents.Harvested -= OnField; }
     private void OnDestroy() { if (Instance == this) Instance = null; }
     private void OnNewGame() { state = new State(); kinds.Clear(); ClearMarks(); }
-    private void ClearMarks() { foreach (var m in marks.Values) if (m != null) Destroy(m); marks.Clear(); }
+    private void ClearMarks() { foreach (var m in marks.Values) if (m != null) Destroy(m); marks.Clear(); painted.Clear(); }
 
     private static string BedKey(Cropbed b) => "bed:" + b.ProfileKey;
     private static string TreeKey(TreeSlot t) => "tree:" + t.index;
@@ -97,7 +97,7 @@ public class RareCrops : MonoBehaviour, INetSection
                     if (b.IsActive && b.Growth >= 0.5f) { if (!kinds.ContainsKey(key)) { int k = RollNow(Care(b)); Set(key, k); if (k >= 0) Sparkle(k); } }
                     else if (b.Growth > 0f || !b.IsActive) Forget(key);   // a new planting
                 }
-                Show(key, b.transform, b.meshRenderer != null ? new Vector3(b.meshRenderer.bounds.center.x, b.meshRenderer.bounds.max.y + 1.3f, b.meshRenderer.bounds.center.z) : b.transform.position + Vector3.up * 1.5f);
+                Show(key, b.transform, b.meshRenderer != null ? new Vector3(b.meshRenderer.bounds.center.x, b.meshRenderer.bounds.max.y + 1.6f, b.meshRenderer.bounds.center.z) : b.transform.position + Vector3.up * 1.5f);
             }
         var orch = OrchardManager.Instance;
         if (orch != null)
@@ -117,23 +117,21 @@ public class RareCrops : MonoBehaviour, INetSection
 
     // ---------------- what it looks like ----------------
 
-    private readonly MaterialPropertyBlock[] blocks = new MaterialPropertyBlock[5];
-
     /// <summary>A crown of little gems over the plant, the plants tinted (striped: every second one), a giant one bigger.</summary>
     private void Show(string key, Transform plant, Vector3 over)
     {
         int k = Kind(key);
         marks.TryGetValue(key, out var mark);
-        if (k < 0) { if (mark != null) { Destroy(mark); marks.Remove(key); Tint(plant, -1); } return; }
+        if (k < 0) { if (mark != null) { Destroy(mark); marks.Remove(key); } return; }
         if (mark == null)
         {
             mark = new GameObject("Rare " + ComeBackRules.Rare[k]);
             mark.transform.position = over;
-            var mat = Build.Mat(Colors[k], 0.8f, 0.3f, Colors[k] * 2f);
+            var mat = Build.Mat(Colors[k], 0.8f, 0.3f, Colors[k] * 0.4f);
             for (int i = 0; i < 5; i++)
             {
-                float a = i * Mathf.PI * 0.4f, s = i == 0 ? 0.22f : 0.12f;
-                var p = Build.Part(PrimitiveType.Cube, mark.transform, i == 0 ? Vector3.up * 0.2f : new Vector3(Mathf.Cos(a) * 0.45f, 0f, Mathf.Sin(a) * 0.45f), Vector3.one * s, mat, "Gem", new Vector3(45f, i * 40f, 45f));
+                float a = i * Mathf.PI * 0.4f, s = i == 0 ? 0.1f : 0.055f;
+                var p = Build.Part(PrimitiveType.Cube, mark.transform, i == 0 ? Vector3.up * 0.2f : new Vector3(Mathf.Cos(a) * 0.3f, 0f, Mathf.Sin(a) * 0.3f), Vector3.one * s, mat, "Gem", new Vector3(45f, i * 40f, 45f));
                 var col = p.GetComponent<Collider>(); if (col != null) Destroy(col);
             }
             marks[key] = mark;
@@ -142,19 +140,38 @@ public class RareCrops : MonoBehaviour, INetSection
         Tint(plant, k);
     }
 
+    // multipliers of the plant's own colours (giant only grows)
+    private static readonly Color[] Tints = { new Color(2.2f, 1.6f, 0.2f), Color.white, new Color(2f, 0.5f, 1.1f), new Color(0.6f, 1f, 2.6f), new Color(1.3f, 0.55f, 2.2f) };
+    private readonly Dictionary<Material, Material>[] tinted = new Dictionary<Material, Material>[5];
+    private readonly HashSet<Transform> painted = new HashSet<Transform>();
+
+    /// <summary>Once per planting of the models (CropbedVisuals builds new ones at every stage).</summary>
     private void Tint(Transform bed, int kind)
     {
         Transform plants = null;
         for (int i = 0; i < bed.childCount; i++) if (bed.GetChild(i).name.StartsWith("Plants ")) plants = bed.GetChild(i);
-        if (plants == null) return;
+        if (plants == null || !painted.Add(plants)) return;
+        var cache = tinted[kind] ?? (tinted[kind] = new Dictionary<Material, Material>());
         for (int i = 0; i < plants.childCount; i++)
         {
             var p = plants.GetChild(i);
-            bool on = kind >= 0 && (kind != 2 || i % 2 == 0);
-            MaterialPropertyBlock block = null;
-            if (on) { block = blocks[kind] ?? (blocks[kind] = new MaterialPropertyBlock()); block.SetColor(Shader.PropertyToID("_BaseColor"), Color.Lerp(Color.white, Colors[kind], 0.75f)); }
-            foreach (var r in p.GetComponentsInChildren<Renderer>()) r.SetPropertyBlock(block);
-            if (kind == 1 && p.localScale.x < 1.2f) p.localScale *= 1.4f;
+            if (kind == 1) p.localScale *= 1.35f;
+            if (kind == 1 || (kind == 2 && i % 2 != 0)) continue;
+            foreach (var r in p.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var ms = r.sharedMaterials; if (ms == null) continue;
+                for (int m = 0; m < ms.Length; m++)
+                {
+                    if (ms[m] == null) continue;
+                    if (!cache.TryGetValue(ms[m], out var d) || d == null)
+                    {
+                        d = new Material(ms[m]); Color c = Rp.GetColor(d), t = Tints[kind];
+                        Rp.SetColor(d, new Color(c.r * t.r, c.g * t.g, c.b * t.b, c.a)); cache[ms[m]] = d;
+                    }
+                    ms[m] = d;
+                }
+                r.sharedMaterials = ms;
+            }
         }
     }
 
