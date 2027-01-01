@@ -34,6 +34,7 @@ static class RoadsideTests
             CozyFx.Player.position = s.pos; FakeEngine.Run(3f, 0.25f);
             if (s.go == null) { bad += kind + " not built; "; continue; }
             var prop = s.go.GetComponent<CozyProp>();
+            if (!s.go.GetComponentsInChildren<BoxCollider>().Any(c => !c.isTrigger) && kind != "cat") bad += kind + " can be walked through; ";
             if (s.person == null) bad += kind + " nobody there; ";
             if (string.IsNullOrEmpty(prop.InteractionPrompt)) bad += kind + " no prompt; ";
             int money = Eco.Money;

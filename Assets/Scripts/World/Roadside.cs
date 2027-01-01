@@ -192,9 +192,16 @@ public class Roadside : MonoBehaviour
             case "tea": s.thing = Prop("fire", t, 0f, 0.6f); Prop("mat", t, 1.4f, 0f); break;
             case "car": s.thing = Prop("car", t, 0f, -0.4f); break;
             case "well": s.thing = Prop("v_well", t, 0f, -0.6f); break;
-            case "bell":
-                Build.Part(PrimitiveType.Cylinder, t, new Vector3(0f, 1.1f, 0f), new Vector3(0.14f, 1.1f, 0.14f), Build.Mat(new Color(0.35f, 0.25f, 0.18f), 0.2f));
-                s.thing = Build.Part(PrimitiveType.Sphere, t, new Vector3(0f, 2.05f, 0.2f), new Vector3(0.45f, 0.5f, 0.45f), Build.Mat(new Color(0.75f, 0.58f, 0.22f), 0.7f, 0.9f)); break;
+            case "bell":   // a frame with the bell hanging in it
+                var wood = Build.Mat(new Color(0.35f, 0.25f, 0.18f), 0.2f); var brass = Build.Mat(new Color(0.75f, 0.58f, 0.22f), 0.7f, 0.9f);
+                foreach (float x in new[] { -0.55f, 0.55f })
+                {
+                    Build.Part(PrimitiveType.Cube, t, new Vector3(x, 1.1f, 0f), new Vector3(0.12f, 2.2f, 0.12f), wood);
+                    var post = new GameObject("Bell post"); post.transform.SetParent(t, false); Solid(post, x, 1.1f, 0f, 0.2f, 2.2f, 0.2f);
+                }
+                Build.Part(PrimitiveType.Cube, t, new Vector3(0f, 2.2f, 0f), new Vector3(1.35f, 0.14f, 0.16f), wood);
+                s.thing = Build.Part(PrimitiveType.Cylinder, t, new Vector3(0f, 1.88f, 0f), new Vector3(0.34f, 0.18f, 0.34f), brass);
+                Build.Part(PrimitiveType.Cylinder, t, new Vector3(0f, 1.69f, 0f), new Vector3(0.48f, 0.04f, 0.48f), brass); break;
             case "fruit": Prop("palm", t, 0f, -1.2f); s.thing = Prop("sack", t, 0.6f, 0.2f); break;
             case "fence": s.thing = Prop("fence", t, 0f, -0.3f); if (s.thing != null && !UsedToday(s.index)) s.thing.transform.localRotation = Quaternion.Euler(-55f, 0f, 0f); break;
             case "cat":
@@ -203,6 +210,7 @@ public class Roadside : MonoBehaviour
             case "radio": Prop("crates", t, 0f, -0.4f); s.thing = Build.Part(PrimitiveType.Cube, t, new Vector3(0f, 1.05f, -0.4f), new Vector3(0.5f, 0.3f, 0.2f), Build.Mat(new Color(0.45f, 0.16f, 0.12f), 0.4f)); break;
             case "peddler": s.thing = Prop("crates", t, 0.9f, 0.3f); break;
             case "stranger": s.thing = Prop("sack", t, 0.6f, 0.4f); break;
+            case "lift": Prop("sack", t, -1.9f, 0.5f); break;   // the traveller's bag
         }
         s.person = Person(s, new Vector3(-1.1f, 0f, 0.2f), s.kind == "well" || s.kind == "peddler");
         CozyFx.MakeInteractable(s.go, new Vector3(0f, 0.9f, 0f), new Vector3(3f, 1.8f, 2.4f),
@@ -229,7 +237,23 @@ public class Roadside : MonoBehaviour
         Vector3 at = parent.TransformPoint(new Vector3(x, 0f, z));
         go.transform.position = Build.OnGround(at);
         FarmProps.Make(id, go.transform);
+        // nobody walks or drives through it (flat things like the mat stay open)
+        switch (id)
+        {
+            case "car": Solid(go, 0f, 0.8f, 0f, 1.9f, 1.6f, 4.2f); break;
+            case "v_well": Solid(go, 0f, 0.5f, 0f, 2.2f, 1f, 2.2f); break;
+            case "fire": Solid(go, 0f, 0.25f, 0f, 1.1f, 0.5f, 1.1f); break;
+            case "palm": Solid(go, 0f, 1.5f, 0f, 0.5f, 3f, 0.5f); break;
+            case "crates": Solid(go, 0.5f, 0.6f, 0.05f, 1.9f, 1.2f, 0.7f); break;
+            case "sack": Solid(go, 0f, 0.4f, 0f, 0.7f, 0.8f, 0.7f); break;
+            case "fence": Solid(go, 0f, 0.6f, 0f, 2.7f, 1.2f, 0.2f); break;
+        }
         return go;
+    }
+
+    private static void Solid(GameObject go, float x, float y, float z, float w, float h, float d)
+    {
+        var c = go.AddComponent<BoxCollider>(); c.center = new Vector3(x, y, z); c.size = new Vector3(w, h, d);
     }
 
     private GameObject Person(Spot s, Vector3 local, bool woman)
