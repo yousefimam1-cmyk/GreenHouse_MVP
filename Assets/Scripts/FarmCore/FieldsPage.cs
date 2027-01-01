@@ -90,7 +90,7 @@ public static class FieldsPage
         sb.Append('\n').Append(Loc.Display(Sel(1, FcText.R("Spreader") + ": " + FcData.AmendName(spread) + " (" + ff.Bags(ff.SpreadProduct) + ")")));
         sb.Append('\n').Append(Loc.Display(Sel(2, FcText.R("Sprayer") + ": " + FcData.AmendName(spray) + " (" + ff.Bags(ff.SprayProduct) + ")")));
         sb.Append('\n').Append(Loc.Display(Sel(3, FcText.R("Sowing density") + ": " + FarmFields.DensityText(ff.Density))));
-        sb.Append('\n').Append(Loc.Display(Sel(4, FcText.R("Map layer") + ": " + FcText.R(ff.MapLayer.ToString()))));
+        sb.Append('\n').Append(Loc.Display(Sel(4, FcText.R("Map layer") + ": " + FcText.R(FarmFields.LayerName(ff.MapLayer)))));
         var irr = IrrigationSystem.Instance;
         if (irr != null)
             sb.Append('\n').Append(Loc.Display("  " + FcText.R("Groundwater") + ": " + irr.Net.GroundwaterM.ToString("F1") + " m · " + FcText.R("Irrigation today") + ": " + irr.WaterM3Today.ToString("F0") + " m3, " + irr.CostToday.ToString("F0") + " " + FcText.R("SAR")

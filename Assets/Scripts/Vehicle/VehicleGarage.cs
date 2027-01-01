@@ -18,7 +18,7 @@ public class VehicleGarage : MonoBehaviour
     public class Owned
     {
         public string uid; public VehicleDef def; public CatalogueVehicle vehicle; public VehicleTrailer trailer;
-        public Vector3 pos; public float yaw;
+        public Vector3 pos; public float yaw; public bool leased;
         public Transform Body => vehicle != null ? vehicle.transform : trailer != null ? trailer.transform : null;
     }
 
@@ -47,6 +47,22 @@ public class VehicleGarage : MonoBehaviour
                 price = () => def.price,
                 blockReason = () => Instance != null ? Instance.Block(def) : "Not available",
                 onBought = () => { if (Instance != null) Instance.Deliver(def); },
+            });
+            ShopCatalog.Register(new ShopEntry
+            {
+                id = "lease_vehicle_" + def.id, category = "Leasing",
+                name = () => FcText.R(LeasedOf(def.id) != null ? "Give back" : "Lease") + ": " + def.Name,
+                detail = () => "(+" + DayFee(def) + " " + FcText.R("SAR") + "/" + FcText.R("day") + ")",
+                info = () => def.Info,
+                price = () => LeasedOf(def.id) != null ? 0 : StartFee(def),
+                blockReason = () => Instance == null ? "Not available" : LeasedOf(def.id) != null ? Instance.ReturnBlock(LeasedOf(def.id)) : Instance.Block(def),
+                onBought = () =>
+                {
+                    if (EconomyManager.Instance != null) EconomyManager.Instance.KeepBuy();
+                    if (Instance == null) return;
+                    var mine = LeasedOf(def.id);
+                    if (mine != null) Instance.GiveBack(mine); else { var o = Instance.Deliver(def); o.leased = true; Instance.Save(); GameEvents.RaiseCustom("leaseMachine", 1f); }
+                },
             });
         }
     }
@@ -137,6 +153,51 @@ public class VehicleGarage : MonoBehaviour
         return o;
     }
 
+    // ---------------- leasing: a start fee, then a fee every morning; give it back in the shop at any time ----------------
+
+    public static int StartFee(VehicleDef d) => Mathf.Max(50, Mathf.RoundToInt(d.price * FieldLeases.MachineStart));
+    public static int DayFee(VehicleDef d) => Mathf.Max(20, Mathf.RoundToInt(d.price * FieldLeases.MachineDay));
+    public static Owned LeasedOf(string defId) => Instance != null ? Instance.owned.Find(o => o.leased && o.def.id == defId) : null;
+
+    /// <summary>English Loc key of why a leased one can't go back right now (null = it can).</summary>
+    public string ReturnBlock(Owned o)
+    {
+        var v = o != null ? o.vehicle : null;
+        if (v != null && (v.IsDriving || v.RemoteDriven)) return "Get out first";
+        if (v != null && v.CargoWeight > 0.5f) return "Unload first";
+        return null;
+    }
+
+    /// <summary>Back to the dealer (host). What is still loaded goes to the farm store, so nothing is lost.</summary>
+    public void GiveBack(Owned o)
+    {
+        if (o == null || !o.leased || !owned.Contains(o) || NetSession.IsClient) return;
+        var v = o.vehicle != null ? (Vehicle)o.vehicle : o.trailer != null ? o.trailer.Tow : null;
+        if (v != null && v.Cargo.Count > 0 && EconomyManager.Instance != null)
+        {
+            foreach (var kv in v.Cargo) EconomyManager.Instance.AddGood(kv.Key, kv.Value);
+            v.ClearCargo();
+        }
+        Remove(o); Forget(o.uid); Save();
+    }
+
+    /// <summary>A new day: pay each lease, or it goes back (the farm's own truck and tractor always stay).</summary>
+    public void PayLeases()
+    {
+        var eco = EconomyManager.Instance;
+        if (eco == null || NetSession.IsClient) return;
+        Load();
+        foreach (var o in owned.ToArray())
+        {
+            if (!o.leased) continue;
+            bool ok; using (Ledger.As(Ledger.Purchases)) ok = eco.Spend(DayFee(o.def));
+            if (ok) continue;
+            string name = o.def.Name;
+            GiveBack(o);
+            FcText.Say(name + ": " + FcText.R("the lease was not paid, the machine went back"));
+        }
+    }
+
     /// <summary>What the dealer pays: 60 % of the price, less for wear.</summary>
     public int SellValue(Owned o)
     {
@@ -150,6 +211,7 @@ public class VehicleGarage : MonoBehaviour
     {
         var o = Of(v);
         if (o == null) return "The farm needs this one";
+        if (o.leased) return "It is leased - give it back in the shop";
         if (NetSession.IsClient) return "Only the farm's owner can sell vehicles";
         if (v.IsDriving || v.RemoteDriven) return "Get out first";
         if (v.CargoWeight > 0.5f) return "Unload first";
@@ -160,7 +222,7 @@ public class VehicleGarage : MonoBehaviour
 
     public int Sell(Owned o)
     {
-        if (o == null || !owned.Contains(o) || NetSession.IsClient) return 0;
+        if (o == null || o.leased || !owned.Contains(o) || NetSession.IsClient) return 0;
         int value = SellValue(o);
         Remove(o); Forget(o.uid); Save();
         if (EconomyManager.Instance != null) using (Ledger.As(Ledger.Sales)) EconomyManager.Instance.AddMoney(value);
@@ -207,7 +269,7 @@ public class VehicleGarage : MonoBehaviour
             var f = part.Split('|');
             var d = f.Length >= 6 ? VehicleCatalogue.Find(f[1]) : null;
             if (d == null) { unknown.Add(part); continue; }
-            if (Find(f[0]) == null) Spawn(f[0], d, new Vector3(F(f[2]), F(f[3]), F(f[4])), F(f[5]));
+            if (Find(f[0]) == null) Spawn(f[0], d, new Vector3(F(f[2]), F(f[3]), F(f[4])), F(f[5])).leased = f.Length > 6 && f[6] == "L";
         }
     }
 
@@ -232,7 +294,7 @@ public class VehicleGarage : MonoBehaviour
         {
             var b = o.Body;
             if (b != null) { o.pos = b.position; o.yaw = o.vehicle != null ? o.vehicle.Yaw : o.trailer.Yaw; }
-            parts.Add(o.uid + "|" + o.def.id + "|" + S(o.pos.x) + "|" + S(o.pos.y) + "|" + S(o.pos.z) + "|" + S(Mathf.Repeat(o.yaw, 360f)));
+            parts.Add(o.uid + "|" + o.def.id + "|" + S(o.pos.x) + "|" + S(o.pos.y) + "|" + S(o.pos.z) + "|" + S(Mathf.Repeat(o.yaw, 360f)) + (o.leased ? "|L" : ""));
         }
         return string.Join(";", parts);
     }
@@ -251,7 +313,8 @@ public class VehicleGarage : MonoBehaviour
             keep.Add(f[0]);
             var o = Find(f[0]);
             if (o != null && o.def.id != d.id) { Remove(o); o = null; }
-            if (o == null) Spawn(f[0], d, new Vector3(F(f[2]), F(f[3]), F(f[4])), F(f[5]));
+            if (o == null) o = Spawn(f[0], d, new Vector3(F(f[2]), F(f[3]), F(f[4])), F(f[5]));
+            o.leased = f.Length > 6 && f[6] == "L";
         }
         for (int i = owned.Count - 1; i >= 0; i--) if (!keep.Contains(owned[i].uid)) Remove(owned[i]);
     }

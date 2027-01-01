@@ -68,6 +68,7 @@ public static class FarmPlan
         S("start", 4, 45, 180, 1, 1, 'P');
         // ---- yard: machine sheds along the gate wall (ten bays), vehicles and loading on the east edge
         for (int i = 0; i < 10; i++) S("impl" + i, i < 5 ? -22 + i * 4 : 6 + (i - 5) * 4, 54, 180, 3.4f, 6, 'V');
+        S("impl10", 21, 42, 180, 2, 2.4f, 'V');   // the pallet forks, beside the tractor's bay
         S("shed_w", -14, 54.5f, 180, 20, 7); S("shed_e", 14, 54.5f, 180, 20, 7);
         S("bay", 21, 30, 270, 3.6f, 7.5f, 'Z');
         S("tractor", 21, 35.5f, 270, 3.6f, 7.5f, 'V');

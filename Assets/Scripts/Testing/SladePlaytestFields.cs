@@ -64,6 +64,64 @@ public partial class SladePlaytest
         Hold(UnityEngine.InputSystem.Key.W, false); yield return Game(2f); yield return Tap(UnityEngine.InputSystem.Key.J, 2f); yield return Shot("driver_takes_over"); Expect(FieldDriver.Instance.Active && !t.IsDriving, "J did not hand over to the driver"); FieldDriver.Dismiss(null);
     }
 
+    private IEnumerator MapPalletBody()
+    {
+        yield return CloseAll(); Pace(0.05f, 4);
+        var ff = FarmFields.Instance; var eco = EconomyManager.Instance; var t = Tractor.Instance; var map = Minimap.Instance; var yard = PalletYard.Instance;
+        Need(yard != null, "no pallet yard");
+        eco.AddMoney(60000); Sow(ff.Fields[0], "wheat", 1f); yield return Game(2.5f);
+
+        // the full map with its bar, the field colours up to "next job", and the round map's sizes
+        yield return Tap(UnityEngine.InputSystem.Key.N, 1f); Expect(map.FullOpen, "N did not open the full map"); yield return Shot("map_full");
+        for (int i = 0; i < 4; i++) { map.MapKey("'"); yield return Real(0.3f); } yield return Game(2.5f); yield return Shot("map_next_job");
+        yield return Tap(UnityEngine.InputSystem.Key.Escape, 0.6f); Expect(!map.FullOpen, "Esc did not close the map");
+        yield return Tap(UnityEngine.InputSystem.Key.Semicolon, 1.5f); yield return Shot("minimap_far");
+        yield return Tap(UnityEngine.InputSystem.Key.Semicolon, 1.5f); yield return Shot("minimap_hidden");
+        yield return Tap(UnityEngine.InputSystem.Key.Semicolon, 1.5f);
+
+        // a pallet: stacked at the stand, lifted on the forks, put in the truck
+        eco.AddGood("wheat", 400f); var stand = Object.FindAnyObjectByType<PalletStand>(); Need(stand != null, "no pallet stand");
+        stand.Interact(); yield return Game(1f); Need(yard.All.Count == 1, "no pallet stacked"); var p = yard.All[0];
+        Vector3 at = p.pos, r = stand.transform.right, fwd = stand.transform.forward;
+        yield return Tour("pallet_stand", at + r * 4f + fwd * 3f + Vector3.up * 2.2f, at + Vector3.up * 0.5f);
+        t.Refuel(500f); t.Attach(Implement.Forks); t.SetLowered(true);
+        // the tractor in front of the pallet, forks under it
+        float yaw = Quaternion.LookRotation(fwd).eulerAngles.y; t.RescueTo(at + fwd * 3.2f, yaw); yield return Game(0.5f);
+        for (int i = 0; i < 3; i++) { Vector3 d = at - PalletYard.ForkPoint(t); d.y = 0f; t.transform.position += d; yield return Game(0.2f); }
+        yield return Tour("forks_under", at + r * 5f + Vector3.up * 2f, at + Vector3.up * 0.6f);
+        t.SetLowered(false); yield return Game(1.5f); Expect(yard.Carried == p, "the forks did not lift the pallet");
+        yield return Tour("pallet_lifted", PalletYard.ForkPoint(t) + r * 5f + Vector3.up * 2f, PalletYard.ForkPoint(t) + Vector3.up * 0.8f);
+        var truck = FarmTruck.Instance; truck.ClearCargo();
+        Vector3 bed = truck.cargoRoot.position, side = truck.transform.right;
+        t.RescueTo(bed + side * 4f, Quaternion.LookRotation(side).eulerAngles.y); yield return Game(0.5f);
+        for (int i = 0; i < 3; i++) { Vector3 d = bed + side * 2.2f - PalletYard.ForkPoint(t); d.y = 0f; t.transform.position += d; yield return Game(0.2f); }
+        yield return Tour("pallet_beside_truck", bed + truck.transform.forward * -5f + side * 3f + Vector3.up * 2.5f, bed);
+        t.SetLowered(true); yield return Game(1.5f); Expect(yard.All.Count == 0 && truck.CargoWeight > 200f, "the pallet did not go into the truck: " + truck.CargoWeight);
+        yield return Tour("pallet_in_truck", bed + truck.transform.forward * -4f + side * 2.5f + Vector3.up * 2.5f, bed);
+
+        // leasing in the shop
+        ShopUI.Instance.OpenCategory("Leasing"); yield return Real(1f); yield return Shot("shop_leasing"); yield return CloseAll();
+
+        // go to the nearest town: the pause menu row, the full map's button on foot, then again with the truck
+        yield return Tap(UnityEngine.InputSystem.Key.P, 1f); yield return Shot("pause_nearest_town"); yield return CloseAll();
+        var wm = WorldMap.Instance; var ow = OpenWorld.Instance;
+        yield return Tap(UnityEngine.InputSystem.Key.N, 1f); yield return Shot("map_town_button");
+        var first = wm.NearestTown(Minimap.Anchor().position); Need(first != null, "no town");
+        yield return Tap(UnityEngine.InputSystem.Key.Digit9, 0.1f); yield return Shot("town_fade"); yield return Game(4f);
+        var me = Minimap.Anchor();
+        Expect(!map.FullOpen && Vector3.Distance(me.position, first.arrival) < 45f, "did not arrive on foot: " + Vector3.Distance(me.position, first.arrival));
+        Expect(Mathf.Abs(me.position.y - ow.GroundY(me.position)) < 0.8f, "on foot not on the ground: " + (me.position.y - ow.GroundY(me.position)));
+        yield return Shot("town_arrived_foot");
+        truck.Interact(); yield return Game(1.5f);
+        var next = wm.NearestTown(truck.transform.position); Need(next != null, "no second town");
+        Expect(wm.GoToTown(), "the truck could not travel"); yield return Game(5f);
+        float above = truck.transform.position.y - ow.GroundY(truck.transform.position);
+        Expect(Vector3.Distance(truck.transform.position, next.arrival) < 50f && above > -0.2f && above < 2f && truck.transform.up.y > 0.9f, "the truck did not arrive standing: " + above);
+        yield return Shot("town_arrived_truck");
+        yield return Tour("town_arrived_truck_side", truck.transform.position + truck.transform.right * 8f + Vector3.up * 4f, truck.transform.position);
+        truck.Exit();
+    }
+
     private static void Sow(FarmField f, string crop, float growth)
     {
         byte ci = FcData.CropIndex(crop);

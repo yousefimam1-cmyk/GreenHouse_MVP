@@ -68,7 +68,7 @@ public class ParkedImplement : MonoBehaviour
 public static class ImplementYard
 {
     public const string PoseKey = "mazraa.parity.impl.", SoldKey = "mazraa.parity.impl.sold.";
-    public static readonly int[] OldPrices = { 0, 3000, 4500, 9000, 3500, 2500, 4000, 2000, 3000, 2500, 7000 };   // None, Plow, Seeder, Harvester + FarmCore Cultivator, Spreader, Sprayer, Roller, Mulcher, Mower, Baler (Farm Shop buy-back price)
+    public static readonly int[] OldPrices = { 0, 3000, 4500, 9000, 3500, 2500, 4000, 2000, 3000, 2500, 7000, 2000 };   // None, Plow, Seeder, Harvester + FarmCore Cultivator, Spreader, Sprayer, Roller, Mulcher, Mower, Baler (Farm Shop buy-back price)
 
     private static Vector3 origin; private static Quaternion originRot = Quaternion.identity; private static float lift = 0.75f;
     public static bool HasOrigin { get; private set; }

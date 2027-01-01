@@ -176,6 +176,7 @@ public class MachineAudio : MonoBehaviour
             case Implement.Seeder: case Implement.Spreader: return "work_seed";
             case Implement.Sprayer: return "work_spray";
             case Implement.Harvester: return "work_thresh";
+            case Implement.Forks: return null;
             case Implement.Baler: return "work_bale";
             default: return "work_mow";
         }

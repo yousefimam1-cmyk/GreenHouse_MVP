@@ -51,16 +51,17 @@ public static class FarmTools
 
     public static Implement ImplementOf(FieldTool t)
     {
+        if (t == FieldTool.None) return Implement.None;
         foreach (Implement i in Enum.GetValues(typeof(Implement))) if (i != Implement.None && ToolOf(i) == t) return i;
         return Implement.None;
     }
 
     public static float Width(Implement i) => i == Implement.None ? 0f : FcData.Tool(ToolOf(i)).width;
-    public static float Mass(Implement i) => i == Implement.None ? 0f : FcData.Tool(ToolOf(i)).mass;
+    public static float Mass(Implement i) => i == Implement.None ? 0f : i == Implement.Forks ? 250f : FcData.Tool(ToolOf(i)).mass;
     /// <summary>Pull needed while the implement works the soil (N).</summary>
     public static float Draft(Implement i) => i == Implement.None ? 0f : FcData.Tool(ToolOf(i)).draft;
     /// <summary>Highest working speed (m/s).</summary>
-    public static float MaxSpeed(Implement i) => i == Implement.None ? 99f : FcData.Tool(ToolOf(i)).speedKmh / 3.6f;
+    public static float MaxSpeed(Implement i) => i == Implement.None || i == Implement.Forks ? 99f : FcData.Tool(ToolOf(i)).speedKmh / 3.6f;
 
     /// <summary>One frame of a tractor pass: paint the strip the hitch moved over since the last frame. Returns cells changed.</summary>
     public static int TractorWork(Tractor t, Implement imp, Vector3 hitch, float speed)
@@ -139,6 +140,7 @@ public static class FarmTools
         var mulch = Root(t, "Mulcher"); FarmImplements.Mulcher(mulch, Mathf.Clamp(Width(Implement.Mulcher), 1.6f, 3.2f));
         var mow = Root(t, "Mower"); FarmImplements.Mower(mow, Mathf.Clamp(mw, 1.4f, 3.4f));
         var baler = Root(t, "Baler"); FarmImplements.Baler(baler);
+        var forks = Root(t, "Forks"); FarmImplements.Forks(forks);
         foreach (var r in t.hitch.GetComponentsInChildren<Renderer>(true)) r.gameObject.layer = 7;
         t.RegisterVisual(Implement.Cultivator, cult.gameObject);
         t.RegisterVisual(Implement.Spreader, spread.gameObject);
@@ -147,6 +149,7 @@ public static class FarmTools
         t.RegisterVisual(Implement.Mulcher, mulch.gameObject);
         t.RegisterVisual(Implement.Mower, mow.gameObject);
         t.RegisterVisual(Implement.Baler, baler.gameObject);
+        t.RegisterVisual(Implement.Forks, forks.gameObject);
     }
 
     private static Transform Root(Tractor t, string name)

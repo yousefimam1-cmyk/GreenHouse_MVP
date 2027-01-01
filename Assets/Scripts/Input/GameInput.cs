@@ -7,7 +7,8 @@ public enum GameAction { Interact, VehicleAction, Implement, Brake, Pause, Map, 
     EngineToggle, GearUp, GearDown, Cruise, CruiseFaster, CruiseSlower, Traction, LaneAssist,
     SwitchVehicle, ImplementLower,   // FS parity: Tab next vehicle (also from on foot), V lower / raise the implement (driving only)
     VehicleCamera, Horn, VehicleLights, Radio, HitchTrailer, HireDriver, LookBack,   // driving only (Vehicle.ExtraControls); pad: RB camera, LB horn with an automatic gearbox
-    Unstuck }                                                               // on foot, in the saddle and driving (StuckRescue)
+    Unstuck,                                                                // on foot, in the saddle and driving (StuckRescue)
+    MinimapSize }                                                           // ; near / far / hidden (also on the full map)
 
 /// <summary>
 /// One Input System action map built in code for the farm actions (E, R, Q, Space, P, N, I, O, V), the on-foot actions
@@ -66,6 +67,7 @@ public static class GameInput
         new Def("Hired driver takes over", "<Keyboard>/j", null),
         new Def("Look back at the tool (hold)", "<Keyboard>/x", null),
         new Def("Stuck? Get free", "<Keyboard>/f7", null),
+        new Def("Minimap size", "<Keyboard>/semicolon", null),
     };
 
     private static InputActionAsset asset;

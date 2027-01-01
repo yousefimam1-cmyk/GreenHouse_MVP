@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 // FarmCore: Cultivator..Baler added after the original three (saved ints stay the same). What each one does to the ground
 // is FarmCore (FarmTools / FieldWork); widths, mass, draft and work speeds come from Data/FarmCore tools.
-public enum Implement { None, Plow, Seeder, Harvester, Cultivator, Spreader, Sprayer, Roller, Mulcher, Mower, Baler }
+public enum Implement { None, Plow, Seeder, Harvester, Cultivator, Spreader, Sprayer, Roller, Mulcher, Mower, Baler, Forks }
 
 /// <summary>
 /// Tractor with a three-point hitch (TractorHitch.cs): implements (plow, seeder, harvester and the FarmCore cultivator,
@@ -84,7 +84,7 @@ public partial class Tractor : Vehicle
             if (ActiveImplement == Implement.None || !ToolDown || Mathf.Abs(Speed) < 0.5f) return false;
             if (Time.time - workCheckTime < 0.2f && workCheckTime >= 0f) return working;
             workCheckTime = Time.time;
-            working = FarmTools.Lowered(this) && FarmTools.OverField(HitchPoint);
+            working = ActiveImplement != Implement.Forks && FarmTools.Lowered(this) && FarmTools.OverField(HitchPoint);
             return working;
         }
     }
@@ -121,5 +121,5 @@ public partial class Tractor : Vehicle
     // FarmCore: the attached, lowered, unfolded implement paints the field cells under its working width along the hitch's path.
     private void Work() => FarmTools.TractorWork(this, ActiveImplement, HitchPoint, Speed);
 
-    public static string ImplementName(Implement i) => Loc.Raw(i == Implement.None ? "No implement" : i.ToString());
+    public static string ImplementName(Implement i) => Loc.Raw(i == Implement.None ? "No implement" : i == Implement.Forks ? "Pallet forks" : i.ToString());
 }

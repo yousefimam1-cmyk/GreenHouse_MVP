@@ -23,7 +23,7 @@ public class GrainSilo : MonoBehaviour
         if (!Free(bay, out Vector3 at, out Quaternion turn)) return;
         var go = new GameObject("Grain silo");
         go.transform.SetPositionAndRotation(at, turn);
-        Instance = go.AddComponent<GrainSilo>();
+        Instance = go.AddComponent<GrainSilo>(); go.AddComponent<PalletYard>();
         Instance.Make();
     }
 

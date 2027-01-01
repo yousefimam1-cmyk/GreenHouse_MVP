@@ -376,7 +376,7 @@ sealed class PlayBot
 
 static class PlaythroughTests
 {
-    static void NewFarm(string region, Career.Start start, int seed)
+    public static void NewFarm(string region, Career.Start start, int seed)
     {
         UnityEngine.Random.R = new System.Random(seed); FieldPests.Rng = new System.Random(seed); if (HerdManager.Instance != null) HerdManager.Instance.Seed(seed); if (CropCareManager.Instance != null) CropCareManager.Instance.Rng = new System.Random(seed);
         GameMenu.Instance.StartCareer(region, start, Career.Economy.Normal);

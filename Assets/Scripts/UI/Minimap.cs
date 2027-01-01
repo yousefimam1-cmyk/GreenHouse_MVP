@@ -190,7 +190,7 @@ public class Minimap : MonoBehaviour
 
         // Full map
         fullRoot = (RectTransform)MenuKit.Canvas("Map Page UI", transform, 62).transform;   // its own canvas: scaled like every page, also on a phone
-        this.frame = new MenuFrame(fullRoot, "Map Page") { onKey = k => { if (k == "Esc") SetFull(false); else if (WorldMap.Instance != null) WorldMap.Instance.Key(k); } };
+        this.frame = new MenuFrame(fullRoot, "Map Page") { onKey = MapKey };
         fullFrame = MenuKit.Rect("Frame", this.frame.content);
         var fmap = MenuKit.Rect("Map", fullFrame, typeof(RawImage));
         fmap.anchorMin = fmap.anchorMax = fmap.pivot = new Vector2(0.5f, 0.5f);
@@ -250,12 +250,24 @@ public class Minimap : MonoBehaviour
     private void LayoutFull()
     {
         if (frame == null) return;
-        frame.Layout(MenuFrame.Tab.Map, UiText.T("Map"), GameMenu.KeyLine("[Enter] Waypoint", "[F] Fast travel", "[Esc] Close"), new[] { UiText.T("Map"), UiText.T("Fields") }, 0,
+        frame.Layout(MenuFrame.Tab.Map, UiText.T("Map"), WithTown(GameMenu.KeyLine("[Enter] Waypoint", "[F] Fast travel", "[;] " + SizeName(SizeMode), "['] " + ColoursName(), "[Esc] Close")), new[] { UiText.T("Map"), UiText.T("Fields") }, 0,
             new System.Action[] { null, () => { SetFull(false); if (FarmInfoScreen.Instance != null) FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Fields); } });
         fullSize = Mathf.Min(frame.Height, frame.Width - 380f);
         ((RectTransform)fullIcons.parent).sizeDelta = new Vector2(fullSize, fullSize);
         MenuTable.Place(fullFrame, frame.Width - fullSize, 0f, fullSize, fullSize, frame.Width, Loc.IsArabic);
     }
+
+    // one press to the nearest town, named with its distance and fee
+    private static string WithTown(string keys)
+    {
+        var wm = WorldMap.Instance;
+        string line = wm != null ? wm.TownLine() : "";
+        if (line == "") return keys;
+        string town = Loc.Display("[9] " + Loc.Raw("Nearest town") + ": " + line);
+        return Loc.IsArabic ? town + "   " + keys : keys + "   " + town;
+    }
+
+    private static string ColoursName() => "Field colours: " + (FarmFields.Instance != null ? FarmFields.LayerName(FarmFields.Instance.MapLayer) : "Crop");
 
     public static string LegendText()
     {
@@ -358,10 +370,43 @@ public class Minimap : MonoBehaviour
             if (turn > 0) { SetFull(false); if (FarmInfoScreen.Instance != null) FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Fields); return; }
             if (turn < 0) { SetFull(false); if (FarmInfoScreen.Instance != null) FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Help); return; }
             if (Time.frameCount != openedFrame && (GameInput.Pressed(GameAction.Map) || MenuNav.Back())) SetFull(false);
+            var pad = UnityEngine.InputSystem.Gamepad.current; var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (GameInput.Pressed(GameAction.MinimapSize) || (pad != null && pad.dpad.right.wasPressedThisFrame)) MapKey(";");
+            else if ((kb != null && kb.digit9Key.wasPressedThisFrame) || (pad != null && pad.dpad.left.wasPressedThisFrame)) MapKey("9");
+            else if ((kb != null && kb.quoteKey.wasPressedThisFrame) || (pad != null && pad.buttonWest.wasPressedThisFrame)) MapKey("'");
             return;
         }
         bool blocked = Time.timeScale == 0f || (UIManager.Instance != null && UIManager.Instance.IsUIOpened) || UIManager.PanelClosedFrame == Time.frameCount;
         if (!blocked && GameInput.Pressed(GameAction.Map)) SetFull(true);
+        if (!blocked && GameInput.Pressed(GameAction.MinimapSize)) CycleSize();
+    }
+
+    // ---------------- size of the round map and the colours of the fields ----------------
+
+    public const float NearRange = 45f, FarRange = 100f;
+    private const string SizeKey = "mazraa.minimap";
+    private int size = -1;
+    /// <summary>0 = near, 1 = far (a wider area), 2 = hidden (not on a phone: the round map is its map button).</summary>
+    public int SizeMode { get { if (size < 0) { size = Mathf.Clamp(PlayerPrefs.GetInt(SizeKey, 0), 0, 2); miniRange = size == 1 ? FarRange : NearRange; } return size; } }
+    public bool MiniHidden => SizeMode == 2 && !TouchInput.Active;
+    public static string SizeName(int mode) => mode == 1 ? "Minimap: far" : mode == 2 ? "Minimap: hidden" : "Minimap: near";
+
+    public void CycleSize()
+    {
+        size = (SizeMode + 1) % (TouchInput.Active ? 2 : 3);
+        miniRange = size == 1 ? FarRange : NearRange; haveShot = false;
+        PlayerPrefs.SetInt(SizeKey, size);
+        if (FullOpen) LayoutFull();
+        else if (UIManager.Instance != null) UIManager.Instance.ShowAlertMessage(Loc.T(SizeName(size)));
+    }
+
+    /// <summary>A key of the full map's bottom bar (pressed, clicked or tapped).</summary>
+    public void MapKey(string k)
+    {
+        if (k == "Esc") { SetFull(false); return; }
+        if (k == ";") CycleSize();
+        else if (k == "'") { if (FarmFields.Instance != null) { FarmFields.Instance.CycleMapLayer(1); LayoutFull(); } }
+        else if (WorldMap.Instance != null) WorldMap.Instance.Key(k);
     }
 
     public void SetFull(bool open)
@@ -370,7 +415,7 @@ public class Minimap : MonoBehaviour
         FullOpen = open;
         openedFrame = Time.frameCount;
         fullRoot.gameObject.SetActive(open);
-        miniRoot.gameObject.SetActive(!open);
+        miniRoot.gameObject.SetActive(!open && !MiniHidden);
         if (UIManager.Instance != null) UIManager.Instance.SetExternalPanel(open);
         if (open) { RefreshTexts(); FitFullMap(); namesDirty = true; }
     }
@@ -397,6 +442,7 @@ public class Minimap : MonoBehaviour
         if (mapCam == null || miniRoot == null) return;
         var anchor = Anchor();
         bool show = anchor != null && (FullOpen || UIManager.Instance == null || !UIManager.Instance.IsUIOpened);   // steps aside for panels, like the rest of the HUD
+        if (!FullOpen && MiniHidden) show = false;   // hidden: no second camera to draw either
         if (miniRoot.gameObject.activeSelf != (show && !FullOpen)) miniRoot.gameObject.SetActive(show && !FullOpen);
         // Every skipped frame saves a whole extra HDRP camera render. The disabled camera keeps its last image in the
         // RenderTexture; icons, arrow and the picture itself still move every frame.

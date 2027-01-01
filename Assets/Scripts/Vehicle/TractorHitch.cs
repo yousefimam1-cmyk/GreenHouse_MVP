@@ -119,7 +119,7 @@ public partial class Tractor
     /// <summary>Raised implement + road speed: fold it (assist).</summary>
     private void AutoFold()
     {
-        if (ActiveImplement == Implement.None || ImplementLowered || ImplementFolded || Mathf.Abs(Speed) < AutoFoldSpeed) return;
+        if (ActiveImplement == Implement.None || ActiveImplement == Implement.Forks || ImplementLowered || ImplementFolded || Mathf.Abs(Speed) < AutoFoldSpeed) return;
         ImplementFolded = true;
         Changed();
     }
@@ -226,7 +226,7 @@ public partial class Tractor
     public void ToggleFold()
     {
         LoadHitchState();
-        if (ActiveImplement == Implement.None) return;
+        if (ActiveImplement == Implement.None || ActiveImplement == Implement.Forks) return;
         Moving();
         if (ImplementLowered && !ImplementFolded) ImplementLowered = false;   // raise before folding
         ImplementFolded = !ImplementFolded;

@@ -5,7 +5,7 @@ public enum TouchButton
 {
     None, Context, Chip0, Chip1, Chip2, Chip3, Jump, Run, Tool, Pause, View, Chat, Map,
     Gas, Reverse, HandBrake, SteerLeft, SteerRight, Exit, Wheel,
-    Close, Up, Down, Left, Right, Ok, PagePrev, PageNext, ZoomIn, ZoomOut, Travel,
+    Close, Up, Down, Left, Right, Ok, PagePrev, PageNext, ZoomIn, ZoomOut, Travel, Town,
     Ring0, Ring1, Ring2, Ring3, Ring4, Ring5, Ring6, Ring7,
 }
 
@@ -90,7 +90,7 @@ public class TouchLayout
     private readonly Dictionary<TouchButton, TouchRect> rects = new Dictionary<TouchButton, TouchRect>();
     private readonly float d, scale;
 
-    public static bool Round(TouchButton b) => !(b >= TouchButton.Chip0 && b <= TouchButton.Chip3) && b != TouchButton.Gas && b != TouchButton.Reverse && b != TouchButton.Travel;
+    public static bool Round(TouchButton b) => !(b >= TouchButton.Chip0 && b <= TouchButton.Chip3) && b != TouchButton.Gas && b != TouchButton.Reverse && b != TouchButton.Travel && b != TouchButton.Town;
 
     /// <summary>dp to pixels.</summary>
     public float Dp(float dp) => dp * d;
@@ -290,6 +290,7 @@ public class TouchLayout
         Put(TouchButton.Ok, new TouchRect(TopLeft ? side : side - s, Safe.y + G, s, s));
         float tw = Dp(110f);
         Put(TouchButton.Travel, new TouchRect(TopLeft ? side + s + G : side - s - G - tw, Safe.y + G, tw, s));
+        Put(TouchButton.Town, new TouchRect(TopLeft ? side + s + G + tw + G : side - s - G - tw - G - tw, Safe.y + G, tw, s));   // one press to the nearest town
     }
 
     private void Ring()

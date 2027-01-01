@@ -383,6 +383,14 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
 
     // ------------------------------------------------------------------ pages
 
+    // the town on the first line, its distance and fee on the second, so neither wraps
+    private static string TownRow()
+    {
+        string line = WorldMap.Instance.TownLine(); int cut = line.IndexOf(" - ", System.StringComparison.Ordinal);
+        string name = cut < 0 ? line : line.Substring(0, cut), rest = cut < 0 ? "" : line.Substring(cut + 3);
+        return Loc.Display(Loc.Raw("Go to nearest town") + ": " + name) + "\n" + Loc.Display(rest);
+    }
+
     private List<MenuRow> RootRows()
     {
         if (mode == Mode.Main) return MainRows();   // front end: Continue, Career, Multiplayer, Achievements, Settings, Credits, Quit
@@ -391,6 +399,8 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
         rows.Add(MenuRow.Button(() => UiText.T("Save game"), () => Go(PageId.Save)).WithIcon("save"));
         rows.Add(MenuRow.Button(() => UiText.T("Load game"), () => Go(PageId.Load)).WithIcon("load"));
         rows.Add(MenuRow.Button(() => TouchInput.Active || GameInput.UsingGamepad ? UiText.T("Unstuck") : Loc.Display(UiText.Raw("Unstuck") + " (" + Glyphs.For(GameAction.Unstuck) + ")"), () => { Close(); StuckRescue.Unstuck(); }).WithIcon("compass"));
+        var town = WorldMap.Instance != null ? WorldMap.Instance.TownLine() : "";
+        if (town != "") rows.Add(MenuRow.Button(() => TownRow(), () => { Close(); WorldMap.Instance.GoToTown(); }).WithIcon("poi_town"));
         rows.Add(MenuRow.Button(() => UiText.T("Settings"), () => Go(PageId.Settings)).WithIcon("settings"));
         if (MultiplayerAvailable) rows.Add(MenuRow.Button(() => UiText.T("Multiplayer"), () => Go(PageId.Multiplayer)).WithIcon("friends"));
         rows.Add(MenuRow.Button(() => UiText.T("New game"), () => { pending = new NewFarm(); Go(PageId.ConfirmNew); }).WithIcon("plus"));

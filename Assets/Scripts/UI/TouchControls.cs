@@ -365,6 +365,7 @@ public class TouchControls : MonoBehaviour
             case TouchButton.Chat:
                 if (e == TouchCore.Event.Tap) TouchTyping.Ask("", Loc.T("Chat"), 80, TouchScreenKeyboardType.Default, s => { if (s.Trim().Length > 0 && MultiplayerManager.Instance != null) MultiplayerManager.Instance.SendChat(s); });
                 return;
+            case TouchButton.Town: if (e == TouchCore.Event.Tap && WorldMap.Instance != null) WorldMap.Instance.GoToTown(); return;
             case TouchButton.ZoomIn: if (e == TouchCore.Event.Down) MapZoom(1.25f); return;
             case TouchButton.ZoomOut: if (e == TouchCore.Event.Down) MapZoom(0.8f); return;
         }
@@ -696,6 +697,7 @@ public class TouchControls : MonoBehaviour
         if (b >= TouchButton.Chip0 && b <= TouchButton.Chip3) { int i = b - TouchButton.Chip0 + (Mode == TouchMode.Walk ? 1 : 0); return i < Actions.Count ? Actions[i].label : ""; }
         if (b >= TouchButton.Ring0) return Loc.T(RingItems[Mathf.Min(b - TouchButton.Ring0, RingCount - 1)].label);
         if (b == TouchButton.Travel) return Loc.T("Fast travel");
+        if (b == TouchButton.Town) return Loc.T("Nearest town");
         return "";
     }
 
