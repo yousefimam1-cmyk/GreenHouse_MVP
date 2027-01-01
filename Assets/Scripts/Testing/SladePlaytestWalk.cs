@@ -28,7 +28,7 @@ public partial class SladePlaytest
         {
             if (Time.realtimeSinceStartup - t0 > 2700f) { Note("out of time at " + s.Key); break; }
             Vector3 c = new Vector3(s.Value.x, 0f, s.Value.z); c.y = w.TerrainY(c); Put(c); w.StreamNow(c); yield return Frames(3); yield return Game(0.6f);
-            int before = scan.misses.Count; ScanAround(scan, c, s.Value.w); Physics.SyncTransforms();
+            SolidCover.Instance.Now(c, s.Value.w + 6f); int before = scan.misses.Count; ScanAround(scan, c, s.Value.w); Physics.SyncTransforms();
             int bad = 0;
             for (int m = before; m < scan.misses.Count; m++)
             {
@@ -54,6 +54,7 @@ public partial class SladePlaytest
         System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "walk_into.txt"), text.ToString());
         Note(spots.Count + " spots, " + things + " drawn things, " + walks + " walks, " + through + " things walked into");
         foreach (var k in kinds.OrderByDescending(k => k.Value).Take(45)) Note(k.Value + " x " + k.Key);
+        Note("covers: " + SolidCover.Instance.Boxes + " boxes on " + SolidCover.Instance.Done + " meshes; unreadable: " + string.Join(", ", SolidCover.Instance.Unreadable.Take(20).ToArray()));
         Expect(through == 0 && walks > 500, through + " things can be walked through"); Put(start); yield return Game(1f);
     }
 

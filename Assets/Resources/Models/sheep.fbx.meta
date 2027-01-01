@@ -22,7 +22,7 @@ ModelImporter:
     animationScaleError: 0.5
     animationWrapMode: 2
     clipAnimations: []
-    isReadable: 0
+    isReadable: 1
   importAnimation: 1
   animationType: 1
   userData: 
