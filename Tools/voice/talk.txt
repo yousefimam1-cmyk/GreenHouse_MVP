@@ -38,7 +38,7 @@ chat|k||أنا بعرف أعد لحد مية، تحب تسمع؟|أنا أعرف
 chat|k||ماما قالت خمس دقايق، من ساعة|أمي قالت خمس دقايق، من ساعة|Mum said five minutes, an hour ago
 chat|k||شفت ضفدعة قد كده، والله قد كده|شفت ضب كبر كذا، والله كبر كذا|I saw a creature this big, really, this big
 chat|k||هو الجرار بيتعب زينا؟|هي الحراثة تتعب مثلنا؟|Does the tractor get tired like us?
-chat|k||أنا اللي بأكل الفراخ كل يوم، وهم بيحبوني|أنا اللي أوكل الدجاج كل يوم، وهم يحبوني|I feed the chickens every day, and they love me
+chat|k||أنا اللي بأكّل الفراخ كل يوم، وهم بيحبوني|أنا اللي أوكل الدجاج كل يوم، وهم يحبوني|I feed the chickens every day, and they love me
 chat|k||لما أكبر هسوق أكبر جرار في الدنيا|إذا كبرت بسوق أكبر حراثة بالدنيا|When I grow up I'll drive the biggest tractor in the world
 farmer|emy||اسقي بدري {y}، المية في الضهر بتروح في الهوا|اسق بدري {y}، الموية بالظهر تروح بالهوا|Water early, {y}, at noon the water goes into the air
 farmer|em||بدل المحصول كل موسم {y}، الأرض بتزهق زينا|بدل المحصول كل موسم {y}، الأرض تمل مثلنا|Rotate your crop every season, {y}, the soil gets bored like us
@@ -150,7 +150,7 @@ tea_yes|emw||بالهنا والشفا، كده المشوار يحلى|بالع
 tea_no|emw||زي ما تحب، الكوباية مستنياك|على راحتك، فنجالك ينتظرك|As you like, your cup will be waiting
 dates|emwk||دوق البلح ده {y}، من نخلتنا|ذق هالتمر {y}، من نخلتنا|Taste these dates, {y}, from our own palm
 dates_yes|emwk||شفت؟ سكر، صح؟|شفت؟ سكر، صح؟|See? Pure sugar, right?
-dates_no|emwk||ماشي، يبقى أكلهم أنا|طيب، أجل آكله أنا|Fine, then I'll eat them
+dates_no|emwk||ماشي، يبقى هاكلهم أنا|طيب، أجل آكله أنا|Fine, then I'll eat them
 favour|emw||ممكن خدمة صغيرة {y}؟ محتاج<ة> فلوس لعلف الفراخ لحد بكرة|ممكن خدمة صغيرة {y}؟ محتاج<ة> فلوس لعلف الدجاج لين بكرة|A small favour, {y}? I need money for chicken feed until tomorrow
 favour_yes|emw||جميلك ده على راسي {y}|جميلك هذا على راسي {y}|I won't forget this favour, {y}
 favour_no|emw||ولا يهمك، ربنا يسهل|ما عليه، الله يسهل|No worries, it will work out

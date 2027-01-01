@@ -1,5 +1,5 @@
 # Voices: what may be used in a sold game
-Read from the model pages and their Hugging Face licence fields on 25 Dec 2026. Only rows marked "allowed" are used in Tools/voice.
+Read from the model pages and their Hugging Face licence fields on 25 Dec 2026, checked again 1 Jan 2027 (unchanged). Only rows marked "allowed" are used in Tools/voice.
 "Training speech" is what the makers state; where they state nothing, that is written, because it cannot be checked from outside.
 
 | Engine / weights | Licence | Training speech, as stated | Use here |

@@ -3,3 +3,4 @@ Done: VoiceLines + VoicePicker, Subtitles setting, 108 lines (Tools/voice/lines.
 Bake-off 51700085891: Egypt NAMAA-Egyptian (jim = g, qaf = hamza) beat VoxCPM2; Najd Fasee7 (97 % of letters back, qaf = g) beat NAMAA-Saudi (90 %).
 Rebuild: REQUEST -> Voices workflow; SCORE -> Voices check; then `python3 Tools/voice/master.py 'DIR/*/scores_*.json' WAVDIR` and metas.py.
 NEXT: native ear on the two samples; run 51729436333 still had 5 Najd shards going (more takes: rerun SCORE with it, then master.py); hear it in the real build (volume, distance, bubble).
+Done (feat/voice7, 2 Jan): 522 more clips, 1229 of 1366 lines recorded (roadside lines: Najd 22/22, Egypt 14/22), 24 MB. Left as text: 78 templated ({home}, {place}, {good}), 56 Egypt + 3 Najd that failed the check. Roadside rows: Tools/voice/new_lines_world7.json; second wordings: retry.json. No human has listened.

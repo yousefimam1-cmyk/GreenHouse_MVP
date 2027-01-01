@@ -2,3 +2,5 @@
 out*/
 all/
 __pycache__/
+!retry.json
+!new_lines_world7.json
