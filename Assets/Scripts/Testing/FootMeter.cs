@@ -1,0 +1,49 @@
+using System;
+using UnityEngine;
+
+/// <summary>
+/// Measures how a person moves, the same way in the headless tests and in the robot's run. A foot is planted while its sole (the lower of
+/// heel and ball) is within 2.5 cm of the lowest sole and near the ground; slip is what BOTH heel and ball moved over the ground, so rolling
+/// over the toes is no slip. Call Sample once a frame after all animation.
+/// </summary>
+public class FootMeter
+{
+    public const float Ball = 0.03f, Heel = 0.072f;   // bone heights of a flat foot
+    public int Steps { get; private set; }
+    public float Slip, WorstStep, Turn, High, Low, Pop, Travelled, Sum; public int Frames;
+    private readonly PersonBody p; private readonly Transform[] foot, ball, watch; private readonly Func<Vector3, float> ground;
+    private readonly Vector3[] wasF = new Vector3[2], wasB = new Vector3[2], p1, p2; private readonly bool[] down = new bool[2]; private readonly float[] stance = new float[2];
+    private Vector3 at; private float yaw; private int n;
+
+    public FootMeter(PersonBody body, Func<Vector3, float> groundY)
+    {
+        p = body; ground = groundY; foot = new[] { p.Bone("LeftFoot"), p.Bone("RightFoot") }; ball = new[] { p.Bone("LeftToes"), p.Bone("RightToes") };
+        watch = new[] { p.Bone("LeftLowerLeg"), p.Bone("RightLowerLeg"), p.Bone("LeftHand"), p.Bone("RightHand"), p.Bone("Hips"), p.Bone("Head") }; p1 = new Vector3[watch.Length]; p2 = new Vector3[watch.Length];
+    }
+
+    public void Sample(float dt)
+    {
+        float s = p.transform.lossyScale.y; var h = new float[2]; for (int i = 0; i < 2; i++) h[i] = Mathf.Min(ball[i].position.y - Ball * s, foot[i].position.y - Heel * s) - ground(foot[i].position);
+        float low = Mathf.Min(h[0], h[1]); Vector3 now = p.transform.position; float y = p.transform.eulerAngles.y;
+        if (n > 0)
+        {
+            Travelled += Flat(now - at); Turn = Mathf.Max(Turn, Mathf.Abs(Mathf.DeltaAngle(yaw, y)) / dt); if (low > -0.3f && low < 0.06f) { Sum += Mathf.Abs(low); Frames++; } High = n == 1 ? low : Mathf.Max(High, low); Low = n == 1 ? low : Mathf.Min(Low, low);
+            for (int i = 0; i < 2; i++)
+            {
+                bool planted = h[i] < 0.06f && h[i] < low + 0.025f;
+                if (planted && down[i]) { stance[i] += Mathf.Min(Flat(foot[i].position - wasF[i]), Flat(ball[i].position - wasB[i])); }
+                else if (planted) stance[i] = 0f; else if (down[i]) End(i);
+                down[i] = planted;
+            }
+        }
+        for (int i = 0; i < watch.Length; i++) { Vector3 q = p.transform.InverseTransformPoint(watch[i].position); if (n > 1) Pop = Mathf.Max(Pop, (q - 2f * p1[i] + p2[i]).magnitude); p2[i] = p1[i]; p1[i] = q; }
+        for (int i = 0; i < 2; i++) { wasF[i] = foot[i].position; wasB[i] = ball[i].position; }
+        at = now; yaw = y; n++;
+    }
+    private void End(int i) { Steps++; Slip += stance[i]; WorstStep = Mathf.Max(WorstStep, stance[i]); }
+    private static float Flat(Vector3 v) => Mathf.Sqrt(v.x * v.x + v.z * v.z);
+
+    /// <summary>Centimetres a planted foot slides in one step.</summary>
+    public float PerStep { get { for (int i = 0; i < 2; i++) if (down[i]) { End(i); down[i] = false; } return Steps > 0 ? Slip * 100f / Steps : 0f; } }
+    public override string ToString() => "slip " + PerStep.ToString("F1") + " cm a step (worst " + (WorstStep * 100f).ToString("F1") + ", " + Steps + " steps, " + Travelled.ToString("F1") + " m), sole off the ground " + (Frames > 0 ? Sum * 100f / Frames : 0f).ToString("F1") + " cm (" + (Low * 100f).ToString("F0") + " to " + (High * 100f).ToString("F0") + "), turn " + Turn.ToString("F0") + " deg/s, jolt " + (Pop * 100f).ToString("F1") + " cm";
+}
