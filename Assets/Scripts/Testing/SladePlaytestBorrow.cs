@@ -7,6 +7,14 @@ using UnityEngine.InputSystem;
 /// vehicle left in its lane, and the tractor's tool lifting for the road.</summary>
 public partial class SladePlaytest
 {
+    // new cars appear 170 m or more away, so the nearest moving one is taken wherever it is and we go to it
+    private static TrafficSim.Car NearestCar(WorldTraffic traffic, Vector3 from)
+    {
+        TrafficSim.Car best = null; float d = float.MaxValue;
+        foreach (var c in traffic.Sim.Cars) { float m = (c.pos - from).sqrMagnitude; if (c.speed > 3f && !c.Turning && m < d) { d = m; best = c; } }
+        return best;
+    }
+
     private IEnumerator BorrowBody()
     {
         yield return CloseAll(); var ow = OpenWorld.Instance; var b = BorrowedCar.Instance; var traffic = WorldTraffic.Instance;
@@ -18,10 +26,10 @@ public partial class SladePlaytest
         yield return Teleport(ow.OnGround(line[30]), 2f, "the roadside"); yield return Game(6f);
         while (car == null && Time.time - t0 < 60f)
         {
-            foreach (var c in traffic.Sim.Cars) if (c.speed > 3f && !c.Turning && Vector3.Distance(c.pos, Minimap.Anchor().position) < 180f) { car = c; break; }
+            car = NearestCar(traffic, Minimap.Anchor().position);
             if (car == null) yield return Game(1f);
         }
-        Need(car != null, "no car came by");
+        Need(car != null, "no car came by, cars in the traffic " + traffic.Sim.Cars.Count + ", spawned " + traffic.Sim.Spawned);
         Vector3 fwd = Quaternion.Euler(0f, car.yaw, 0f) * Vector3.forward, side = Vector3.Cross(Vector3.up, fwd);
         Vector3 wait = car.pos + fwd * 24f + side * 3.2f;
         yield return Teleport(ow.OnGround(wait), 0.6f, "ahead of a car"); t0 = Time.time;
@@ -53,7 +61,7 @@ public partial class SladePlaytest
         var truck = FarmTruck.Instance; car = null; t0 = Time.time;
         while (car == null && Time.time - t0 < 60f)
         {
-            foreach (var c in traffic.Sim.Cars) if (c.speed > 3f && !c.Turning && Vector3.Distance(c.pos, truck.transform.position) < 400f) { car = c; break; }
+            car = NearestCar(traffic, truck.transform.position);
             if (car == null) yield return Game(1f);
         }
         if (car != null)
