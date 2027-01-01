@@ -214,6 +214,13 @@
     {"en": "Al Nawras station", "ar": "محطة النورس", "eg": "بنزينة النورس"},
     {"en": "Al Tout station", "ar": "محطة التوتة", "eg": "بنزينة التوتة"},
     {"en": "Al Fanar station", "ar": "محطة الفنار", "eg": "بنزينة الفنار"},
-    {"en": "Al Qandil station", "ar": "محطة القنديل", "eg": "بنزينة القنديل"}
-  ]
+    {"en": "Al Qandil station", "ar": "محطة القنديل", "eg": "بنزينة القنديل"},
+{"en": "[E] Borrow the car", "ar": "[E] تسمح لي آخذ السيارة؟", "eg": "[E] ممكن أستلف العربية؟"},
+{"en": "Of course, take it and drive safely", "ar": "أبشر، خذها وسق على مهلك", "eg": "تحت أمرك، خدها وسوق على مهلك"},
+{"en": "Sorry, I am in a hurry today", "ar": "السموحة، أنا مستعجل اليوم", "eg": "معلش، أنا مستعجل النهارده"},
+{"en": "A borrowed car is already out", "ar": "عندك سيارة مستعارة من قبل", "eg": "معاك عربية مستلفة أصلا"},
+{"en": "Thank you for bringing it back, here is a little something", "ar": "مشكور إنك رجعتها، وهذي حاجة بسيطة لك", "eg": "شكرا إنك رجعتها، ودي حاجة بسيطة ليك"},
+{"en": "The owner picked up the car", "ar": "صاحب السيارة أخذها", "eg": "صاحب العربية خدها"},
+{"en": "Repairs paid to the owner: {0}", "ar": "تصليحات دفعتها لصاحبها: {0}", "eg": "تصليحات دفعتها لصاحبها: {0}"}
+ ]
 }

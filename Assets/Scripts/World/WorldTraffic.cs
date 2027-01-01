@@ -28,7 +28,7 @@ public class WorldTraffic : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() { Factory = null; }
 
-    private void Awake() { Instance = this; OpenWorld.Built += OnWorld; }
+    private void Awake() { Instance = this; OpenWorld.Built += OnWorld; if (GetComponent<BorrowedCar>() == null) gameObject.AddComponent<BorrowedCar>(); }
     private void OnDestroy() { OpenWorld.Built -= OnWorld; if (Instance == this) Instance = null; }
 
     private void OnWorld()
@@ -131,6 +131,22 @@ public class WorldTraffic : MonoBehaviour
         box.center = new Vector3(0f, tall * 0.5f + 0.05f, 0f); box.size = new Vector3(wide, tall - 0.1f, l.length * 0.98f);
         var body = l.root.gameObject.AddComponent<Rigidbody>(); body.isKinematic = true; body.useGravity = false;
         return l;
+    }
+
+    /// <summary>The simulated car behind a drawn one (null: not one of the traffic's).</summary>
+    public TrafficSim.Car CarOf(Transform root)
+    {
+        if (Sim == null) return null;
+        foreach (var kv in shown) if (kv.Value.root == root) foreach (var c in Sim.Cars) if (c.id == kv.Key) return c;
+        return null;
+    }
+
+    /// <summary>Take a car out of the traffic (it was lent); the count fills up again by itself.</summary>
+    public void Take(TrafficSim.Car c)
+    {
+        if (c == null || Sim == null) return;
+        if (shown.TryGetValue(c.id, out var l)) { if (l.root != null) { l.root.gameObject.SetActive(false); Destroy(l.root.gameObject); } shown.Remove(c.id); }
+        Sim.Remove(c);
     }
 
     public int Shown => shown.Count;

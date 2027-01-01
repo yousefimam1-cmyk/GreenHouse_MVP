@@ -23,6 +23,8 @@ public class TrafficSim
         internal int holds = -1, tail = -1, nextRoad = -1; internal bool turning, honked; internal float t, turnLen, shiftWas; internal Vector3 p0, p1, p2, p3; internal bool nextForward;
         public bool Turning => turning;
         /// <summary>Seconds held up by somebody or something that is not traffic; metres steered out of the lane to get round it (+ = left).</summary>
+        /// <summary>Seconds left standing for somebody who walked up; waited: it has done that once.</summary>
+        public float hold; public bool waited;
         public float blocked, dodge; internal bool byThing; internal float dodgeTo, dodgeUntil, side; internal Vector3 shown;
         /// <summary>0 = in its lane, 1 = fully in the other one (overtaking).</summary>
         public float shift;
@@ -117,6 +119,8 @@ public class TrafficSim
         for (int tries = 0; Cars.Count < want && tries < 40; tries++) TrySpawn(p);
     }
 
+    /// <summary>One car leaves the traffic (somebody borrowed it).</summary>
+    public void Remove(Car c) { int i = Cars.IndexOf(c); if (i >= 0) Remove(i, float.MaxValue); }
     private void Remove(int i, float d) { var c = Cars[i]; if (d < NeverWithin) DespawnedNear++; Free(c, c.holds); Free(c, c.tail); Cars.RemoveAt(i); }
     private void Free(Car c, int node) { if (node >= 0 && holder.TryGetValue(node, out int who) && who == c.id) holder.Remove(node); }
     public void Clear() { Cars.Clear(); holder.Clear(); }
@@ -187,10 +191,11 @@ public class TrafficSim
         if (c.dodge != 0f || c.dodgeTo != 0f) want = Mathf.Min(want, 3f);
         float rate = want < c.speed ? (cut || c.speed * c.speed / (2f * Mathf.Max(0.3f, room)) > 3.6f ? 11f : 4.2f) : 2.4f;
         float before = c.speed;
+        if (c.hold > 0f) { c.hold -= dt; want = 0f; rate = Mathf.Max(rate, 5f); }
         c.speed = Mathf.MoveTowards(c.speed, want, rate * dt);
         c.braking = c.speed < before - 1e-4f || (want <= 0f && c.speed < 0.1f);
         if (cut) { c.cutTime += dt; if (!c.honked) { c.honked = true; c.honk = true; Honks++; } } else { c.cutTime = 0f; if (gap > 14f) c.honked = false; }
-        c.stuck = c.speed < 0.05f && gap > 6f ? c.stuck + dt : 0f;
+        c.stuck = c.speed < 0.05f && gap > 6f && c.hold <= 0f ? c.stuck + dt : 0f;
         float move = c.speed * dt;
         // never into what is in front, whatever the frame time
         if (gap < 900f) move = Mathf.Min(move, Mathf.Max(0f, gap - 0.3f));

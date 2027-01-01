@@ -27,9 +27,9 @@ public class CatalogueVehicle : Vehicle
         LoadCargo();
     }
 
-    protected override void OnParked() { if (VehicleGarage.Instance != null) VehicleGarage.Instance.Save(); }
+    protected override void OnParked() { if (Uid == BorrowedCar.Uid) BorrowedCar.Parked(); else if (VehicleGarage.Instance != null) VehicleGarage.Instance.Save(); }
 
-    public static CatalogueVehicle Create(VehicleDef d, string uid, Vector3 pos, float yaw)
+    public static CatalogueVehicle Create(VehicleDef d, string uid, Vector3 pos, float yaw, Color? paint = null)
     {
         VehicleModel.ApplyManifest(d);
         var root = new GameObject("Vehicle_" + uid);
@@ -42,7 +42,7 @@ public class CatalogueVehicle : Vehicle
         col.center = new Vector3(0f, clear + tall * 0.5f - d.ride, 0f); col.size = new Vector3(d.width, tall, d.length);
         col.material = new PhysicsMaterial("Vehicle") { dynamicFriction = 0f, staticFriction = 0f, frictionCombine = PhysicsMaterialCombine.Minimum };
         Transform body = new GameObject("Body").transform; body.SetParent(t, false);
-        var look = VehicleModel.Build(d, body, -d.ride);
+        var look = VehicleModel.Build(d, body, -d.ride, true, paint);
         pendingDef = d; pendingUid = uid;
         var v = d.kind == "combine" ? root.AddComponent<CombineVehicle>() : root.AddComponent<CatalogueVehicle>();
         pendingDef = null;

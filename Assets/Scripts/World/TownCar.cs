@@ -57,6 +57,10 @@ public class TownCar : MonoBehaviour
         return car;
     }
 
+    private float held, waitAgain;
+    /// <summary>Somebody walked up to ask for it: it stands a while (once, then not again for a minute).</summary>
+    public void Hold() { if (held <= 0f && Time.time >= waitAgain) { held = 12f; waitAgain = Time.time + 60f; } }
+
     /// <summary>Is something the car must stop for within reach ahead (player, the vehicle being driven, a pedestrian)?</summary>
     public bool Blocked()
     {
@@ -85,7 +89,7 @@ public class TownCar : MonoBehaviour
         Vector3 goal = loop[next];
         Vector3 to = goal - transform.position; to.y = 0f;
         float dist = to.magnitude;
-        Yielding = Blocked();
+        held -= dt; Yielding = held > 0f || Blocked();
         float want = Yielding ? 0f : dist < 8f ? Mathf.Min(cruise, 3.5f) : cruise;   // slow for the corner
         Speed = Mathf.MoveTowards(Speed, want, (Yielding ? 9f : 3f) * dt);
         if (dist < 0.6f) { next = (next + 1) % loop.Count; return; }

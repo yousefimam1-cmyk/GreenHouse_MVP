@@ -135,7 +135,7 @@ public static class ContextHelp
     public static string Prompt()
     {
         var v = Vehicle.Current;
-        if (v == null) return AnimalRide.Prompt ?? TreeNames.Line;
+        if (v == null) return AnimalRide.Prompt ?? BorrowedCar.Prompt ?? TreeNames.Line;
         if (v.Fuel <= 0.01f) return G("[R] Tow to the loading bay");
         if (!v.Drive.EngineOn) return G("[F] Start engine");
         if (v.AtWorkshop && v.NeedsRepair) return G("[R] Repair");
