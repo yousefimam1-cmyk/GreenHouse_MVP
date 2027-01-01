@@ -649,6 +649,16 @@ public partial class OpenWorld : MonoBehaviour
     }
 
     /// <summary>Open ground for a prop: in the world, off the scene terrain, roads, places and canals.</summary>
+    public bool DryOpenGround(Vector3 p, float r)
+    {
+        var L = Layout; var S = Shape;
+        if (L == null || !L.InWorld(p, 20f) || S.CoreDistance(p.x, p.z) < 10f) return false;
+        if (S.CanalDistance(p.x, p.z) < 4f + r || SponsorWorld.NearBoard(p, SponsorWorld.BoardClear + r)) return false;
+        if (S.PondRadius > 0f && Flat(p - S.Pond).magnitude < S.PondRadius + 2f) return false;
+        foreach (var q in S.Pools) if (Flat(p - q.c).magnitude < q.r + 3f) return false;
+        return true;
+    }
+
     public bool FreeSpot(Vector3 p, float r)
     {
         var L = Layout; var S = Shape;

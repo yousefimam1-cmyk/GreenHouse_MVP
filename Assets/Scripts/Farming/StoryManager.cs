@@ -144,7 +144,7 @@ public class StoryManager : MonoBehaviour
         }
         for (int i = 0; i < 80; i++) FarmProps.Forget("story." + i);
         foreach (var sk in Skills) SaveData.DeleteKey(K + "skill." + sk);
-        foreach (var k in new[] { "at", "step", "props", "price", "chapter", "side", "side.step", "side.day", "long", "long.step", "long.day" }) SaveData.DeleteKey(K + k);
+        foreach (var k in new[] { "at", "step", "part", "props", "price", "chapter", "side", "side.step", "side.day", "long", "long.step", "long.day" }) SaveData.DeleteKey(K + k);
         Select();
     }
 
@@ -196,6 +196,17 @@ public class StoryManager : MonoBehaviour
         ready = called = talking = false; pressed = 0; TimeLeft = -1f; hud = null;
     }
 
+    // a step that takes several presses (pick up three, mend four posts) goes on where it was left
+    private void Resume(StoryStep s)
+    {
+        var p = SaveData.GetString(K + "part", "").Split('|'); int at, n;
+        if (p.Length < 3 || Current == null || p[0] != Current.id || !int.TryParse(p[1], out at) || at != StepIndex || !int.TryParse(p[2], out n) || n >= s.count) return;
+        pressed = n;
+        if (s.kind != "find" && s.kind != "plant") return;
+        for (int i = 0; i < n && Things.Count > 1; i++) { Things[0].SetActive(false); Things.RemoveAt(0); }
+        if (Things.Count > 0) Target = Things[0].transform.position;
+    }
+
     private static bool Dark => WorldClock.Instance != null && WorldClock.Instance.IsNight;
 
     private void SetUp(StoryStep s)
@@ -227,6 +238,7 @@ public class StoryManager : MonoBehaviour
                 Things.Add(animal);
                 break;
         }
+        Resume(s);
         if (s.pace > 0f) TimeLeft = Flat(Here, Target) / s.pace + s.extra;
         Beacon();
     }
@@ -273,6 +285,7 @@ public class StoryManager : MonoBehaviour
     {
         if (Step != s || !Things.Contains(go)) return;
         pressed++;
+        if (pressed < s.count && On != home) SaveData.SetString(K + "part", Current.id + "|" + StepIndex + "|" + pressed);   // half done survives a load
         if (AudioManager.Instance != null) AudioManager.Instance.PlayHarvest();
         if (s.kind == "plant") HomeMissions.Planted(go.transform.position);
         if (s.kind == "find" || s.kind == "plant") { Things.Remove(go); go.SetActive(false); if (Things.Count > 0) { Target = Things[0].transform.position; Beacon(); } }
@@ -308,7 +321,7 @@ public class StoryManager : MonoBehaviour
     {
         var m = Current; var t = On; if (m == null) return;
         if (t == home) { int at = t.step; ClearStep(); timer = 0.6f; HomeMissions.Instance.Advance(m.id, at); return; }   // the host decides, SetHome brings the next step
-        ClearStep();
+        ClearStep(); SaveData.DeleteKey(K + "part");
         t.step++;
         SaveStep(t);
         if (t.step >= m.steps.Length) { if (t == main) Finish(m); else End(t, true); } else SaveData.Save();

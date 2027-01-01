@@ -1,0 +1,120 @@
+{
+ "notes": "Roadside interactions (World/Roadside.cs).",
+ "entries": [
+  {
+   "en": "[E] Sit and drink tea",
+   "ar": "[E] اقعد واشرب شاهي",
+   "eg": "[E] اقعد اشرب شاي"
+  },
+  {
+   "en": "[E] Push the car",
+   "ar": "[E] ادف السيارة",
+   "eg": "[E] زق العربية"
+  },
+  {
+   "en": "[E] Drink from the well",
+   "ar": "[E] اشرب من البير",
+   "eg": "[E] اشرب من البير"
+  },
+  {
+   "en": "[E] Ring the school bell",
+   "ar": "[E] دق جرس المدرسة",
+   "eg": "[E] اضرب جرس المدرسة"
+  },
+  {
+   "en": "[E] Pick fruit",
+   "ar": "[E] اقطف الثمر",
+   "eg": "[E] اقطف الفاكهة"
+  },
+  {
+   "en": "[E] Fix the fence",
+   "ar": "[E] صلّح السياج",
+   "eg": "[E] صلّح السور"
+  },
+  {
+   "en": "[E] Feed the cat",
+   "ar": "[E] أطعم القطوة",
+   "eg": "[E] أكّل القطة"
+  },
+  {
+   "en": "[E] Listen to the radio",
+   "ar": "[E] اسمع الراديو",
+   "eg": "[E] اسمع الراديو"
+  },
+  {
+   "en": "[E] Offer a lift",
+   "ar": "[E] وصّله معك",
+   "eg": "[E] وصّله معاك"
+  },
+  {
+   "en": "[E] Help the seller",
+   "ar": "[E] ساعد البياعة",
+   "eg": "[E] ساعد البياعة"
+  },
+  {
+   "en": "[E] Ask what happened",
+   "ar": "[E] اسأل وش صار",
+   "eg": "[E] اسأل إيه اللي حصل"
+  },
+  {
+   "en": "Done for today",
+   "ar": "خلاص لليوم",
+   "eg": "خلاص النهارده"
+  },
+  {
+   "en": "Drop them at {0}",
+   "ar": "وصّله إلى {0}",
+   "eg": "وصّله عند {0}"
+  },
+  {
+   "en": "Drive there - they sit in the back",
+   "ar": "سق لين هناك، راكب معك",
+   "eg": "سوق لحد هناك، راكب معاك"
+  },
+  {
+   "en": "Take a vehicle to give the lift",
+   "ar": "خذ سيارة عشان توصله",
+   "eg": "هات عربية علشان توصله"
+  },
+  {
+   "en": "Gather the crates with them",
+   "ar": "اجمع الصناديق معها",
+   "eg": "لم الأقفاص معاها"
+  },
+  {
+   "en": "Buy a crate from them",
+   "ar": "اشتر منها صندوق",
+   "eg": "اشتري منها قفص"
+  },
+  {
+   "en": "Take it to the owner",
+   "ar": "وده لصاحبه",
+   "eg": "ودّيها لصاحبها"
+  },
+  {
+   "en": "Leave it at the shop nearby",
+   "ar": "خله عند الدكان القريب",
+   "eg": "سيبها عند المحل القريب"
+  },
+  {
+   "en": "[1] [2] Choose   [Esc] Not now",
+   "ar": "[1] [2] اختر   [Esc] مو الحين",
+   "eg": "[1] [2] اختار   [Esc] مش دلوقتي"
+  },
+  {
+   "en": "On the road",
+   "ar": "على الدرب",
+   "eg": "ع السكة"
+  },
+  {
+   "en": "Push once more",
+   "ar": "ادف مرة ثانية",
+   "eg": "زق كمان مرة"
+  },
+  {
+   "en": "One more post",
+   "ar": "بقي عمود",
+   "eg": "فاضل عمود"
+  }
+ ]
+}

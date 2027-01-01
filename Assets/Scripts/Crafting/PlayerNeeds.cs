@@ -101,6 +101,10 @@ public class PlayerNeeds : MonoBehaviour
     public void SpendHit() { if (On) Energy = Mathf.Clamp01(Energy - NeedRules.EnergyPerHit * (Buffed("calm") ? 0.5f : 1f)); }
 
     /// <summary>Eat or drink one from the shed. Returns false when there is none (or the host said no).</summary>
+    /// <summary>A rest by the road: tea, cold water from a well.</summary>
+    public void Refresh(float energy, float cool) { Energy = Mathf.Clamp01(Energy + energy); Heat = Mathf.Clamp01(Heat - cool); Save(); }
+
+    /// <summary>Eat or drink one of what is carried.</summary>
     public bool Consume(string id)
     {
         var f = CraftData.Item(id);
