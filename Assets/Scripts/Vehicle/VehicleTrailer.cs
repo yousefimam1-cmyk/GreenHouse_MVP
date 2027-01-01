@@ -90,6 +90,14 @@ public class VehicleTrailer : MonoBehaviour
         Settle(tow, towYaw);
     }
 
+    /// <summary>Put a free trailer where another player's farm has it.</summary>
+    public void PlaceAt(Vector3 at, float yaw)
+    {
+        Yaw = yaw; Vector3 p = Build.OnGround(at); height.Set(p.y); roll.Set(0f); pitch.Set(0f);
+        transform.SetPositionAndRotation(p, Quaternion.Euler(0f, yaw, 0f));
+        rb.position = p; rb.rotation = transform.rotation;
+    }
+
     public void PlaceBehind(Vector3 tow, float towYaw) { Yaw = towYaw; Settle(tow, towYaw); }
 
     private void Settle(Vector3 tow, float towYaw)

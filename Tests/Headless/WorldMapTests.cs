@@ -158,6 +158,25 @@ static class WorldMapTests
         var car = sim.Cars.Where(c => !c.Turning && c.speed > 5f).OrderByDescending(c => c.speed).FirstOrDefault();
         if (car != null) { Vector3 f = Quaternion.Euler(0f, car.yaw, 0f) * Vector3.forward; sim.Obstacles.Add((car.pos + f * (car.length * 0.5f + 2.5f + car.speed * 0.7f), 0.5f)); int h0 = sim.Honks; int frames = 0; while (sim.Honks == h0 && frames < 40) { sim.Step(1f / 60f); frames++; } for (int i = 0; i < 240; i++) sim.Step(1f / 60f); T.Check($"{N}: a car that is cut up sounds the horn within 0.3 s and stops short", frames <= 18 && car.speed < 0.1f && Vector3.Dot(sim.Obstacles[0].p - car.pos, f) > car.length * 0.5f, frames + " frames, speed " + car.speed); }
         else T.Check($"{N}: a car to cut up", false);
+        // the player stands parked in the lane: they brake, honk, go round it; nobody waits for ever
+        {
+            var road = L.Roads.Where(r => !r.inCore && !r.ferry && r.asphalt && r.name != "farmroad" && r.path.Count > 10).OrderByDescending(r => r.path.Count).First(); var q = road.path; var jam = new TrafficSim(L, 7); int m = q.Count / 2;
+            Vector3 d = (q[m + 1] - q[m]).normalized, p = q[m] + Vector3.Cross(Vector3.up, d) * Mathf.Max(1.15f, road.width * 0.25f);
+            foreach (float o in new[] { -1.8f, 0f, 1.8f }) jam.Obstacles.Add((p + d * o, 1.3f));
+            var held = new Dictionary<int, float>(); float longest = 0f; int touched = 0, went = 0; var gone = new HashSet<int>();
+            for (int k = 0; k < 20 * 600; k++)
+            {
+                if (k % 5 == 0) jam.Populate(p, 14); jam.Step(dt);
+                foreach (var c in jam.Cars)
+                {
+                    Vector3 e = Flat(c.pos - p); float along = Math.Abs(Vector3.Dot(e, d)), across = Math.Abs(Vector3.Dot(e, Vector3.Cross(Vector3.up, d)));
+                    if (along < c.length * 0.5f + 2.4f && across < 1.6f) touched++;
+                    if (c.dodge != 0f && along < 2f && gone.Add(c.id)) went++;
+                    held.TryGetValue(c.id, out float h); h = c.speed < 0.05f && e.magnitude < 60f ? h + dt : 0f; held[c.id] = h; longest = Math.Max(longest, h);
+                }
+            }
+            T.Check($"{N}: a parked player in the lane is honked at and driven round, never a permanent jam", jam.Honks > 0 && went > 0 && touched == 0 && longest < 45f, jam.Honks + " honks, " + went + " went round, " + touched + " touched, longest " + longest + " s");
+        }
         // a tractor at 14 km/h on the road: they come up behind it, sound the horn and pass, without touching it or each other
         {
             var road = L.Roads.Where(r => !r.inCore && !r.ferry && r.asphalt && r.name != "farmroad" && r.path.Count > 10).OrderByDescending(r => r.path.Count).First(); var q = road.path; var slow = new TrafficSim(L, 3); float at = 60f, len = 0f; for (int i = 1; i < q.Count; i++) len += Flat(q[i] - q[i - 1]).magnitude;

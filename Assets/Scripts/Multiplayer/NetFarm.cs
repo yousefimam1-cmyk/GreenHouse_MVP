@@ -254,3 +254,43 @@ public class GuestLoad : INetSection
     }
     public void RestoreLocal() { }
 }
+
+/// <summary>Which trailer hangs on what, and where the free ones stand. The host decides (guests ask with "vehicle.hitch").</summary>
+public class HitchSection : INetSection
+{
+    public string Id => "hitch";
+    public float Every => 0.5f;
+
+    public string Capture()
+    {
+        var list = new List<string>();
+        foreach (var t in VehicleTrailer.All)
+        {
+            Vector3 p = t.Tow != null ? Vector3.zero : t.transform.position;
+            p = new Vector3(Mathf.Round(p.x * 2f) / 2f, Mathf.Round(p.y), Mathf.Round(p.z * 2f) / 2f);
+            list.Add(t.Uid + NetProtocol.Pair + (t.Tow != null ? NetIds.Of(t.Tow) : "") + NetProtocol.Pair + NetText.V(p) + NetProtocol.Pair + NetText.A(t.Tow != null ? 0f : Mathf.Round(t.Yaw)));
+        }
+        list.Sort(string.CompareOrdinal);
+        return string.Join(NetProtocol.Item.ToString(), list.ToArray());
+    }
+
+    public void Apply(string data)
+    {
+        foreach (var item in (data ?? "").Split(NetProtocol.Item))
+        {
+            var p = item.Split(NetProtocol.Pair);
+            if (p.Length != 4) continue;
+            VehicleTrailer t = null;
+            foreach (var x in VehicleTrailer.All) if (x.Uid == p[0]) t = x;
+            if (t == null) continue;
+            var tow = p[1].Length > 0 ? NetIds.Find<Vehicle>(p[1]) : null;
+            if (t.Tow != null && t.Tow != tow) t.Tow.Unhitch(true);
+            if (tow != null) { if (t.Tow == null) { tow.Unhitch(true); tow.Hitch(t); } continue; }
+            Vector3 at = NetText.PV(p[2]);
+            if ((at - t.transform.position).sqrMagnitude > 1f) t.PlaceAt(at, NetText.PF(p[3]));
+        }
+    }
+
+    public void OnEvent(string data) { }
+    public void RestoreLocal() { }
+}

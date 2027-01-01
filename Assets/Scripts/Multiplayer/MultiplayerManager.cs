@@ -111,6 +111,8 @@ public partial class MultiplayerManager : MonoBehaviour
         CoopMaking.Register();   // guests gather, craft and build
         NetWorld.Register(new FarmSection());
         NetWorld.Register(new ParkedSection());
+        NetWorld.Register(new HitchSection());
+        NetActions.Register("vehicle.hitch", NetPermission.Helper, (who, a) => a.Length == 2 ? Vehicle.HitchFor(NetIds.Find<Vehicle>(a[0]), a[1]) : "This can't be done here");
         NetWorld.Register(new GuestLoad());
         NetWorld.Register(new GreenhouseSection());
         NetWorld.Register(new SaveKeysSection("land", 2f, () => { if (WorldLand.Instance != null) WorldLand.Instance.Refresh(); }, "mazraa.world.land."));

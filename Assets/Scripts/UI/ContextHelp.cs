@@ -136,6 +136,7 @@ public static class ContextHelp
     {
         var v = Vehicle.Current;
         if (v == null) return AnimalRide.Prompt ?? TreeNames.Line;
+        if (v.Fuel <= 0.01f) return G("[R] Tow to the loading bay");
         if (!v.Drive.EngineOn) return G("[F] Start engine");
         if (v.AtWorkshop && v.NeedsRepair) return G("[R] Repair");
         if (v.Trailer == null && v.CanTow && UnityEngine.Mathf.Abs(v.Speed) < 1.5f && VehicleTrailer.Nearest(v.TowPoint, Vehicle.HitchRange) != null) return G("[B] Hitch trailer");

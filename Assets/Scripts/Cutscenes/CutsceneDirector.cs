@@ -254,20 +254,34 @@ public class CutsceneDirector : MonoBehaviour
     /// around the subject in steps of 30 degrees; when every side is blocked it comes closer (inside a greenhouse).</summary>
     public static float ClearSide(CutShot s, Vector3 origin, float yaw, out float near)
     {
-        foreach (float k in new[] { 1f, 0.8f, 0.6f, 0.45f })
-            for (int i = 0; i < 12; i++)
-            {
-                float turn = (i % 2 == 0 ? 1f : -1f) * ((i + 1) / 2) * 30f;
-                var r = Quaternion.Euler(0f, yaw + turn, 0f); Vector3 look = origin + r * At(s.look);
-                near = k;
-                if (Sees(look + (origin + r * At(s.from) - look) * k, look) && Sees(look + (origin + r * At(s.to) - look) * k, look)) return yaw + turn;
-            }
+        // first a side where the whole move is clear with nothing beside the lens (a gate post halfway filled the picture), else one where both ends see
+        for (int pass = 0; pass < 2; pass++)
+            foreach (float k in new[] { 1f, 0.8f, 0.6f, 0.45f })
+                for (int i = 0; i < 12; i++)
+                {
+                    float turn = (i % 2 == 0 ? 1f : -1f) * ((i + 1) / 2) * 30f;
+                    var r = Quaternion.Euler(0f, yaw + turn, 0f); Vector3 look = origin + r * At(s.look);
+                    near = k;
+                    bool ok = true;
+                    for (int j = 0; j <= (pass == 0 ? 8 : 1) && ok; j++)
+                    {
+                        Vector3 eye = look + (origin + r * Vector3.Lerp(At(s.from), At(s.to), j / (pass == 0 ? 8f : 1f)) - look) * k;
+                        ok = Sees(eye, look) && (pass > 0 || Roomy(eye));
+                    }
+                    if (ok) return yaw + turn;
+                }
         near = 1f;
         return yaw;
     }
     private float near = 1f;
 
     private static Vector3 At(CutVec v) => new Vector3(v.x, v.y, v.z);
+    private static bool Roomy(Vector3 eye)
+    {
+        eye.y = Mathf.Max(eye.y, Build.GroundY(eye) + 0.5f);
+        foreach (var c in Physics.OverlapSphere(eye, 2.2f)) if (c != null && !c.isTrigger && !(c is TerrainCollider) && c.bounds.max.y > eye.y - 0.5f) return false;
+        return true;
+    }
     private static bool Sees(Vector3 eye, Vector3 look)
     {
         eye.y = Mathf.Max(eye.y, Build.GroundY(eye) + 0.5f);

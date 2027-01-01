@@ -117,6 +117,7 @@ public abstract partial class Vehicle
     /// <summary>B: hitch the trailer behind the tow ball, or leave it here.</summary>
     public bool ToggleTrailer()
     {
+        if (NetSession.IsClient) return AskHitch();   // the host decides; it comes back with the "hitch" section
         if (Trailer != null) return Unhitch(false);
         if (!CanTow) { Alert(Loc.T("This vehicle cannot pull a trailer")); return false; }
         if (Mathf.Abs(Speed) > 1.5f) { Alert(Loc.T("Stop to hitch or leave the trailer")); return false; }
@@ -125,6 +126,39 @@ public abstract partial class Vehicle
         Hitch(t);
         Alert(Loc.T("Trailer hitched"));
         return true;
+    }
+
+    private bool AskHitch()
+    {
+        string uid = "";
+        if (Trailer == null)
+        {
+            var near = CanTow ? VehicleTrailer.Nearest(TowPoint, HitchRange) : null;
+            if (near == null) { Alert(Loc.T(CanTow ? "No trailer in reach - reverse up to its drawbar" : "This vehicle cannot pull a trailer")); return false; }
+            uid = near.Uid;
+        }
+        return NetActions.Do("vehicle.hitch", NetIds.Of(this), uid);
+    }
+
+    /// <summary>Host: hitch trailer uid to v, or ("") leave the one it pulls. Null when done, else why not.</summary>
+    public static string HitchFor(Vehicle v, string uid)
+    {
+        if (v == null) return "This can't be done here";
+        if (Mathf.Abs(v.Speed) > 1.5f) return "Stop to hitch or leave the trailer";
+        if (string.IsNullOrEmpty(uid))
+        {
+            if (v.CargoWeight > v.OwnCapacity + 0.5f) return "Unload first: the load does not fit without the trailer";
+            v.Unhitch(true);
+        }
+        else
+        {
+            VehicleTrailer t = null;
+            foreach (var x in VehicleTrailer.All) if (x.Uid == uid) t = x;
+            if (!v.CanTow || v.Trailer != null || t == null || t.Tow != null || Vector3.Distance(t.Eye, v.TowPoint) > HitchRange + 3f) return "No trailer in reach - reverse up to its drawbar";
+            v.Hitch(t);
+        }
+        NetWorld.MarkDirty("hitch");
+        return null;
     }
 
     public void Hitch(VehicleTrailer t)

@@ -710,7 +710,7 @@ namespace UnityEngine
     public class Rigidbody : Component
     {
         public float mass; public RigidbodyInterpolation interpolation; public CollisionDetectionMode collisionDetectionMode; public bool freezeRotation, useGravity = true, isKinematic; public RigidbodyConstraints constraints;
-        public Vector3 linearVelocity;
+        public Vector3 linearVelocity; public float maxDepenetrationVelocity;
         public Vector3 position { get => transform.position; set => transform.position = value; }
         public Quaternion rotation { get => transform.rotation; set => transform.rotation = value; }
         public void MoveRotation(Quaternion q) => transform.rotation = q;

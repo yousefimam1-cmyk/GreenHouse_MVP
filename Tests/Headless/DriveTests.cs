@@ -215,7 +215,46 @@ static class DriveTests
         T.Check("Drive metric: holds on a 12 % hill and starts up it without rolling back", drift < 0.05f && -rolled < 0.1f && climbed > 3f, drift + " " + rolled + " " + climbed);
         T.Check("Drive metric: a kerb does not launch it", !nan && high < 0.5f && jump < 0.1f, high + " " + jump);
         T.Check("Drive metric: a wall at a shallow angle deflects, it does not stick", side[0] < 3.2f && side[1] < 3.2f && kept[0] > 7f && gone[0] > 30f && kept[1] > 5f && gone[1] > 20f, kept[0] + " " + gone[0] + " " + side[0] + " / " + kept[1] + " " + gone[1] + " " + side[1]);
+        Inputs(v);
+        FuelAndRoad(v);
         v.Exit(); FakeEngine.Tick(Dt);
+    }
+
+    // ---------------------------------------------------------------- pad and screen feed the same pedal and wheel as the keys
+    static void Inputs(Vehicle v)
+    {
+        foreach (var source in new[] { "pad", "touch" })
+        {
+            Settle(v, new Vector3(2400f, 0f, 2400f), 0f);
+            var pad = new UnityEngine.InputSystem.Gamepad();
+            if (source == "pad") UnityEngine.InputSystem.Gamepad.current = pad;
+            Action<float, float> push = (go, turn) => { if (source == "pad") { pad.rightTrigger.value = go; pad.leftStick.value = new Vector2(turn, 0f); } else { T.SetProp(typeof(TouchInput), "Throttle", go, true); T.SetProp(typeof(TouchInput), "Steer", turn, true); } };
+            push(1f, 0f); FakeEngine.Tick(Dt); float first = v.ThrottleInput; Run_(30); float full = v.ThrottleInput, fast = v.Speed;
+            push(1f, 1f); FakeEngine.Tick(Dt); float wheel = v.SteerInput; Run_(30); float turned = v.SteerInput;
+            push(0f, 0f); Run_(20);
+            T.Check("Inputs (" + source + "): the pedal goes down over a quarter second and the wheel turns over time, both let go", first > 0f && first < 0.2f && full > 0.99f && fast > 1f && wheel < 0.3f && turned > 0.9f && Math.Abs(v.ThrottleInput) < 0.01f && Math.Abs(v.SteerInput) < 0.01f, first + " " + full + " " + fast + " " + wheel + " " + turned);
+            UnityEngine.InputSystem.Gamepad.current = null;
+        }
+    }
+
+    static void FuelAndRoad(Vehicle v)
+    {
+        T.SetProp(v, "Fuel", v.fuelCapacity); v.FuelWatch();
+        var map = WorldMap.Instance; if (map != null) map.ClearWaypoint();
+        T.SetProp(v, "Fuel", v.fuelCapacity * 0.14f); v.FuelWatch();
+        var at = Vehicle.NearestFuel(v.transform.position);
+        T.Check("Fuel: at 15 % the nearest fuel is marked", at.HasValue && (map == null || map.Waypoint.HasValue && Flat(map.Waypoint.Value - at.Value).magnitude < 1f), at + "");
+        if (map != null) { map.SetWaypoint(new Vector3(5f, 0f, 5f)); T.SetProp(v, "Fuel", v.fuelCapacity * 0.04f); v.FuelWatch(); T.Check("Fuel: the player's own marker is left alone", Flat(map.Waypoint.Value - new Vector3(5f, 0f, 5f)).magnitude < 0.1f); map.ClearWaypoint(); }
+        T.SetProp(v, "Fuel", 0f); FakeEngine.Tick(Dt); float x = v.transform.position.x;
+        T.Check("Fuel: empty is not stranded, the tow is offered", (ContextHelp.Prompt() ?? "").Contains("Tow"), ContextHelp.Prompt());
+        Tap(kb.rKey); Run_(30);
+        T.Check("Fuel: the tow brings it to the loading bay with fuel", v.Fuel > 1f && Flat(v.transform.position - DeliveryZone.LoadingBay.transform.position).magnitude < 12f, v.Fuel + " " + v.transform.position);
+        var tr = Tractor.Instance; tr.SetLowered(true);
+        T.SetProp(tr, "Speed", 2f); tr.RescueTo(new Vector3(2600f, 0f, 2600f), 0f); T.SetProp(tr, "Speed", 2f); tr.RoadRaise();
+        T.Check("Road: at working speed the tool stays down", tr.ImplementLowered);
+        T.SetProp(tr, "Speed", 9f); tr.RoadRaise();
+        T.Check("Road: faster than it works, off the field, the tool is lifted", !tr.ImplementLowered);
+        T.SetProp(tr, "Speed", 0f); tr.RoadRaise(); T.Check("Road: it stays up until the player lowers it", !tr.ImplementLowered); tr.SetLowered(true);
     }
 
     // ---------------------------------------------------------------- cameras

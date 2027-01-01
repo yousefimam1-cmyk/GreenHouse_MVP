@@ -102,8 +102,17 @@ public partial class Tractor : Vehicle
     {
         if (GameInput.Pressed(GameAction.HireDriver)) { if (HireHere()) return; }
         HitchInput();   // Q / hold Y attach-detach, V / tap Y lower-raise, hold V fold (TractorHitch.cs)
+        RoadRaise();
         Work();
         if (Working) RaiseWorking();
+    }
+
+    /// <summary>Faster than its working speed and off every field with the tool down: it is lifted for the road. Only the player puts it down again.</summary>
+    public void RoadRaise()
+    {
+        if (ActiveImplement == Implement.None || !ImplementLowered || Mathf.Abs(Speed) < ImplementMaxSpeed(ActiveImplement) + 0.5f || FarmTools.OverField(HitchPoint) || FarmTools.OverField(transform.position)) return;
+        SetLowered(false);
+        Alert(Glyphs.Apply(Loc.T("Tool raised for the road - [V] lowers it")));
     }
 
     /// <summary>J: hand the tractor to a hired driver: he goes on with the tool that is on, else with the most useful job here.</summary>

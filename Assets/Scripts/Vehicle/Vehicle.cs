@@ -118,6 +118,7 @@ public abstract partial class Vehicle : Interactable
         rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         rb.freezeRotation = true;
         rb.useGravity = false;                 // VehicleChassis carries the weight
+        rb.maxDepenetrationVelocity = 2f;      // something moved into it (a traffic car): eased apart, never thrown
         yaw = transform.eulerAngles.y;
         var box = GetComponent<BoxCollider>();
         if (box != null) { BodyHalfExtents = box.size * 0.5f; BodyCenter = box.center; }
@@ -326,6 +327,7 @@ public abstract partial class Vehicle : Interactable
         // A menu closing this frame (e.g. Resume with A / Esc) must not also exit or reset the vehicle.
         if ((UIManager.Instance != null && UIManager.Instance.IsUIOpened) || UIManager.PanelClosedFrame == Time.frameCount) return;
         if ((GameInput.Pressed(GameAction.Interact) || (MenuNav.Back() && !TouchInput.Active)) && Mathf.Abs(Speed) < 4f) { Exit(); return; }
+        FuelWatch();
         if (GameInput.Pressed(GameAction.VehicleAction)) { if (AtWorkshop && NeedsRepair) TryRepair(); else Recover(); }
         DriveControls();
         ExtraControls();
@@ -374,6 +376,33 @@ public abstract partial class Vehicle : Interactable
 
     public static string Kmh(float ms) => Mathf.RoundToInt(Mathf.Abs(ms) * 3.6f).ToString();
 
+    private int fuelWarned;
+    public const float FuelLow = 0.15f, FuelVeryLow = 0.05f;
+    /// <summary>One warning at 15 % and one at 5 %; the nearest fuel becomes the map marker unless the player has one of their own.</summary>
+    public void FuelWatch()
+    {
+        float part = Fuel / Mathf.Max(1f, fuelCapacity);
+        int level = part <= FuelVeryLow ? 2 : part <= FuelLow ? 1 : 0;
+        if (level <= fuelWarned) { fuelWarned = level; return; }
+        fuelWarned = level;
+        var map = WorldMap.Instance; Vector3? at = NearestFuel(transform.position);
+        bool marked = map != null && at.HasValue && !map.Waypoint.HasValue;
+        if (marked) map.SetWaypoint(at.Value);
+        string msg = level == 2 ? Loc.T("Fuel almost empty - refill now") : Loc.T("Fuel low - time to refill");
+        Alert(marked ? msg + "\n" + Loc.T("The nearest fuel is marked on the map") : msg);
+    }
+
+    /// <summary>The closest place that sells fuel: the loading bay or a station's pumps.</summary>
+    public static Vector3? NearestFuel(Vector3 p)
+    {
+        Vector3? best = null; float d = float.MaxValue;
+        System.Action<Vector3> take = q => { float x = (q.x - p.x) * (q.x - p.x) + (q.z - p.z) * (q.z - p.z); if (x < d) { d = x; best = q; } };
+        if (DeliveryZone.LoadingBay != null) take(DeliveryZone.LoadingBay.transform.position);
+        var w = OpenWorld.Instance;
+        if (w != null && w.Layout != null) { var f = w.Layout.Poi("fuel"); if (f != null) take(f.pos); if (w.Town != null && w.Town.fuel != null) take(w.Town.fuel.position); }
+        return best;
+    }
+
     /// <summary>Add fuel (returns litres added).</summary>
     public float Refuel(float maxLitres)
     {
@@ -399,13 +428,10 @@ public abstract partial class Vehicle : Interactable
         }
         var pad = Gamepad.current;
         if (IsDriving && !menu) { throttle += TouchInput.Throttle; steer += TouchInput.Steer; }   // pedals and steering on the screen
-        pedal = Pedal(pedal, Mathf.Clamp(throttle, -1f, 1f), Time.fixedDeltaTime);   // keys and screen buttons are on / off: a foot goes down in a quarter second
+        if (IsDriving && !menu && pad != null) throttle += pad.rightTrigger.ReadValue() - pad.leftTrigger.ReadValue();   // LT brakes, then reverses
+        pedal = Pedal(pedal, Mathf.Clamp(throttle, -1f, 1f), Time.fixedDeltaTime);   // one pedal for keys, screen and triggers: down in a quarter second
         throttle = pedal;
-        if (IsDriving && !menu && pad != null)
-        {
-            throttle += pad.rightTrigger.ReadValue() - pad.leftTrigger.ReadValue();   // LT brakes, then reverses
-            steer += pad.leftStick.ReadValue().x;
-        }
+        if (IsDriving && !menu && pad != null) steer += pad.leftStick.ReadValue().x;
         if (IsDriving) brake = GameInput.Held(GameAction.Brake);
         throttle = Mathf.Clamp(throttle, -1f, 1f);
         steer = GameSettings.ShapeSteer(Mathf.Clamp(steer, -1f, 1f));   // Settings > Controls: dead zone, steering sensitivity

@@ -22,6 +22,8 @@ public class TrafficSim
         public float stuck, cutTime;                                // seconds standing still for no reason / reaction time to being cut up
         internal int holds = -1, tail = -1, nextRoad = -1; internal bool turning, honked; internal float t, turnLen, shiftWas; internal Vector3 p0, p1, p2, p3; internal bool nextForward;
         public bool Turning => turning;
+        /// <summary>Seconds held up by somebody or something that is not traffic; metres steered out of the lane to get round it (+ = left).</summary>
+        public float blocked, dodge; internal bool byThing; internal float dodgeTo, dodgeUntil, side; internal Vector3 shown;
         /// <summary>0 = in its lane, 1 = fully in the other one (overtaking).</summary>
         public float shift;
         public bool Overtaking => pass != null; internal Pass pass; internal float wait;
@@ -160,6 +162,7 @@ public class TrafficSim
     {
         var l = LaneOf(c);
         c.honk = false;
+        c.byThing = false;
         Overtake(c, l, dt);
         float limit = Mathf.Min(c.cruise, l.limit), gap = Ahead(c, l, out bool cut), stop = float.MaxValue;
         if (c.pass != null) limit = l.limit * 1.1f;
@@ -181,6 +184,7 @@ public class TrafficSim
         float room = Mathf.Min(gap, stop);
         float want = room > 900f ? limit : Mathf.Min(limit, Mathf.Sqrt(2f * 3.4f * Mathf.Max(0f, room - 0.4f)));
         if (room < 0.8f) want = 0f;
+        if (c.dodge != 0f || c.dodgeTo != 0f) want = Mathf.Min(want, 3f);
         float rate = want < c.speed ? (cut || c.speed * c.speed / (2f * Mathf.Max(0.3f, room)) > 3.6f ? 11f : 4.2f) : 2.4f;
         float before = c.speed;
         c.speed = Mathf.MoveTowards(c.speed, want, rate * dt);
@@ -190,11 +194,13 @@ public class TrafficSim
         float move = c.speed * dt;
         // never into what is in front, whatever the frame time
         if (gap < 900f) move = Mathf.Min(move, Mathf.Max(0f, gap - 0.3f));
+        Blocked(c, l, move, dt);
         if (c.turning)
         {
             c.t += move / Mathf.Max(0.5f, c.turnLen);
             if (c.t >= 1f) { c.turning = false; c.road = c.nextRoad; c.forward = c.nextForward; c.nextRoad = -1; c.indicator = 0; c.tail = c.holds; c.holds = -1; var n = LaneOf(c); c.s = n.trimA + (c.t - 1f) * c.turnLen; c.pos = At(n, c.s, out var d); Face(c, d, dt); return; }
             c.pos = Bezier(c.p0, c.p1, c.p2, c.p3, c.t); Vector3 e = Bezier(c.p0, c.p1, c.p2, c.p3, Mathf.Min(1f, c.t + 0.03f)) - c.pos; if (e.sqrMagnitude > 1e-6f) Face(c, e, dt);
+            if (c.dodge != 0f) c.pos += Vector3.Cross(e.normalized, Vector3.up) * c.dodge;
             return;
         }
         if (stop < 900f) move = Mathf.Min(move, Mathf.Max(0f, stop));
@@ -207,7 +213,22 @@ public class TrafficSim
             Vector3 left = Vector3.Cross(dir, Vector3.up); float k = Smooth(c.shift), was = Smooth(c.shiftWas); c.pos += left * (l.off * 2f * k);
             if (move > 1e-4f) dir += left * Mathf.Clamp(l.off * 2f * (k - was) / move, -0.35f, 0.35f);
         }
+        if (c.dodge != 0f) c.pos += Vector3.Cross(new Vector3(dir.x, 0f, dir.z).normalized, Vector3.up) * c.dodge;
         Face(c, dir, dt);
+    }
+
+    public const float HonkAfter = 1.5f, HonkAgain = 6f, GoRoundAfter = 8f, Round = 3.4f;
+    // Held up by a person or a parked vehicle: horn, then round it at walking pace. Nothing holds a road for ever.
+    private void Blocked(Car c, Lane l, float move, float dt)
+    {
+        bool held = c.byThing && c.speed < 0.3f;
+        float was = c.blocked;
+        if (held) c.blocked += dt; else if (c.speed > 1f && c.dodgeTo == 0f) c.blocked = 0f;
+        if (held && (was < HonkAfter && c.blocked >= HonkAfter || Mathf.FloorToInt((was - HonkAfter) / HonkAgain) < Mathf.FloorToInt((c.blocked - HonkAfter) / HonkAgain) && c.blocked > HonkAfter + 1f)) { c.honk = true; Honks++; }
+        if (held && c.blocked > GoRoundAfter && c.dodgeTo == 0f && c.shift <= 0f && (c.turning || HeadOn(c, l) > 25f))
+        { c.dodgeTo = c.side >= 0f ? Round : -Round; c.dodgeUntil = 14f + c.length; }
+        if (c.dodgeTo != 0f) { c.dodgeUntil -= move; if (c.dodgeUntil <= 0f) { c.dodgeTo = 0f; c.blocked = 0f; } else if (held && c.blocked > GoRoundAfter + 10f) { c.dodgeTo = -c.dodgeTo; c.blocked = GoRoundAfter; } }   // that side is no good: try the other
+        c.dodge = Mathf.MoveTowards(c.dodge, c.dodgeTo, (c.dodgeTo == 0f ? 0.5f * c.speed : 1.4f) * dt);
     }
     private static float Smooth(float x) => x * x * (3f - 2f * x);
 
@@ -363,10 +384,10 @@ public class TrafficSim
             // someone still standing inside the junction's square
             if (!o.turning && Dist(o.pos, centre) < 6f && o.road != c.nextRoad && !(o.road == c.road && o.forward == c.forward)) return false;
         }
-        foreach (var o in Obstacles)
+        if (c.blocked < GoRoundAfter) foreach (var o in Obstacles)
         {   // somebody stands on the road we want, just behind the junction: we would block it
             Vector3 q = At(n, n.trimA, out var nd), d = o.p - q; if (Mathf.Abs(d.y) > 4f) continue; d.y = 0f; float along = Vector3.Dot(d, nd);
-            if (along > -n.trimA * 0.5f && along < c.length + 7f && (d - nd * along).magnitude < 1.15f + o.r) return false;
+            if (along > -n.trimA * 0.5f && along < c.length + 7f && (d - nd * along).magnitude < 1.15f + o.r) { c.byThing = true; return false; }
         }
         // a short road leads straight into the next junction: that one must be free too, or we would stand across this one
         if (n.length < n.trimA + n.trimB + c.length + 4f && holder.ContainsKey(EndNode(c.nextRoad, c.nextForward))) return false;
@@ -412,8 +433,8 @@ public class TrafficSim
         {
             Vector3 d = o.p - c.pos; if (Mathf.Abs(d.y) > 4f) continue; d.y = 0f; float along = Vector3.Dot(d, f);
             if (along < 0.2f || along > reach) continue;
-            float side = (d - f * along).magnitude; if (side > 1.15f + o.r) continue;
-            float g = along - nose - o.r - 1.2f - (l.off >= 1.3f && !c.turning && c.shift <= 0f && OfMover(o.p) ? 3.5f : 0f); /* far enough back to pull out */ if (g < best) { best = g; if (g < c.speed * 0.9f + 1f && c.speed > 2f) cut = true; }
+            float side = (d - f * along).magnitude; if (side > (c.dodge != 0f ? 0.9f + Mathf.Min(o.r, 0.7f) : 1.15f + o.r)) continue;
+            float g = along - nose - o.r - 1.2f - (l.off >= 1.3f && !c.turning && c.shift <= 0f && OfMover(o.p) ? 3.5f : 0f); /* far enough back to pull out */ if (g < best) { best = g; c.byThing = true; c.side = Vector3.Dot(d, Vector3.Cross(Vector3.up, f)); if (g < c.speed * 0.9f + 1f && c.speed > 2f) cut = true; }
         }
         return best;
     }
