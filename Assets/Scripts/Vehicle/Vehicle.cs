@@ -326,8 +326,9 @@ public abstract partial class Vehicle : Interactable
         if (Time.frameCount == enteredFrame || NetSession.Typing) return;
         // A menu closing this frame (e.g. Resume with A / Esc) must not also exit or reset the vehicle.
         if ((UIManager.Instance != null && UIManager.Instance.IsUIOpened) || UIManager.PanelClosedFrame == Time.frameCount) return;
+        if (FuelGuide.TryDismiss()) return;   // before the exit: B is also "get out"
         if ((GameInput.Pressed(GameAction.Interact) || (MenuNav.Back() && !TouchInput.Active)) && Mathf.Abs(Speed) < 4f) { Exit(); return; }
-        FuelWatch();
+        FuelGuide.Tick(this);
         if (GameInput.Pressed(GameAction.VehicleAction)) { if (AtWorkshop && NeedsRepair) TryRepair(); else Recover(); }
         DriveControls();
         ExtraControls();
@@ -375,33 +376,6 @@ public abstract partial class Vehicle : Interactable
     protected virtual float WorkWidth => 6f;
 
     public static string Kmh(float ms) => Mathf.RoundToInt(Mathf.Abs(ms) * 3.6f).ToString();
-
-    private int fuelWarned;
-    public const float FuelLow = 0.15f, FuelVeryLow = 0.05f;
-    /// <summary>One warning at 15 % and one at 5 %; the nearest fuel becomes the map marker unless the player has one of their own.</summary>
-    public void FuelWatch()
-    {
-        float part = Fuel / Mathf.Max(1f, fuelCapacity);
-        int level = part <= FuelVeryLow ? 2 : part <= FuelLow ? 1 : 0;
-        if (level <= fuelWarned) { fuelWarned = level; return; }
-        fuelWarned = level;
-        var map = WorldMap.Instance; Vector3? at = NearestFuel(transform.position);
-        bool marked = map != null && at.HasValue && !map.Waypoint.HasValue;
-        if (marked) map.SetWaypoint(at.Value);
-        string msg = level == 2 ? Loc.T("Fuel almost empty - refill now") : Loc.T("Fuel low - time to refill");
-        Alert(marked ? msg + "\n" + Loc.T("The nearest fuel is marked on the map") : msg);
-    }
-
-    /// <summary>The closest place that sells fuel: the loading bay or a station's pumps.</summary>
-    public static Vector3? NearestFuel(Vector3 p)
-    {
-        Vector3? best = null; float d = float.MaxValue;
-        System.Action<Vector3> take = q => { float x = (q.x - p.x) * (q.x - p.x) + (q.z - p.z) * (q.z - p.z); if (x < d) { d = x; best = q; } };
-        if (DeliveryZone.LoadingBay != null) take(DeliveryZone.LoadingBay.transform.position);
-        var w = OpenWorld.Instance;
-        if (w != null && w.Layout != null) { var f = w.Layout.Poi("fuel"); if (f != null) take(f.pos); if (w.Town != null && w.Town.fuel != null) take(w.Town.fuel.position); }
-        return best;
-    }
 
     /// <summary>Add fuel (returns litres added).</summary>
     public float Refuel(float maxLitres)

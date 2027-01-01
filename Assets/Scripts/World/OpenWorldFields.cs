@@ -226,6 +226,7 @@ public partial class OpenWorld
     private bool ClearOfPlaces(Vector3 q, float gap)
     {
         foreach (var p in Layout.Pois) if (p.kind != PoiKind.Farm && Flat(q - p.pos).magnitude < p.radius + gap) return false;
+        foreach (var f in Layout.Fuels) if (Flat(q - f.pos).magnitude < FuelStations.PadRadius + gap) return false;
         foreach (var h in WorldPlan.Pads(Shape.Delta)) if (h.z > 0f && Flat(q - Layout.Center - new Vector3(h.x, 0f, h.y)).magnitude < h.z + gap) return false;
         return true;
     }

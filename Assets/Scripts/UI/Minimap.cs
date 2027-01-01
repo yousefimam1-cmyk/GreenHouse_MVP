@@ -492,6 +492,7 @@ public class Minimap : MonoBehaviour
             rt.sizeDelta = new Vector2(s, s);
             IconUi ui;
             if (!iconUi.TryGetValue(rt, out ui)) iconUi[rt] = ui = new IconUi { image = rt.GetComponent<Image>(), letter = rt.GetComponentInChildren<TextMeshProUGUI>() };
+            if (ui.image != null) ui.image.sprite = string.IsNullOrEmpty(icon.picture) ? null : UiKit.Icon(icon.picture);
             if (ui.image != null) ui.image.color = GameSettings.Palette(icon.color, colours);   // Settings > Accessibility > Colour-blind mode
             if (ui.letter != null && ui.letter.text != icon.letter) ui.letter.text = icon.letter;
         }

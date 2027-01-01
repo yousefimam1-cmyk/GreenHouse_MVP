@@ -304,6 +304,11 @@ public class WorldShape
             if (p.kind == PoiKind.Farm) continue;
             Add(new Feature { a = p.pos, b = p.pos, ha = p.pos.y, hb = p.pos.y, flat = p.radius, shoulder = 26f, disc = true, tilled = Delta && p.kind == PoiKind.Neighbour, land = p.kind == PoiKind.Land, yaw = p.yaw * Mathf.Deg2Rad });
         }
+        foreach (var s in w.Fuels)
+        {
+            var road = w.Roads[s.road]; s.pos.y = road.profile != null && !road.inCore ? road.profile[s.idx] : road.path[s.idx].y;
+            Add(new Feature { a = s.pos, b = s.pos, ha = s.pos.y, hb = s.pos.y, flat = FuelStations.PadRadius, shoulder = 14f, disc = true });
+        }
         foreach (var q in WorldPlan.Pads(Delta))
         {
             if (q.z <= 0f) continue;

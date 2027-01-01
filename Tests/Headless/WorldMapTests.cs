@@ -21,6 +21,57 @@ static class WorldMapTests
         T.Check("4 km: no errors", FakeEngine.Errors.Count == e0, string.Join(" | ", FakeEngine.Errors.Skip(e0).Take(4)));
     }
 
+    // fuel: no road point far from a pump, every station level, clear and able to fill a truck with a trailer
+    static void Fuel(OpenWorld w, string N)
+    {
+        var L = w.Layout; var S = w.Shape; var spots = FuelGuide.Spots();
+        var map = new FuelStations.Map(L, spots.Select(s => s.pos).ToList());
+        var old = new FuelStations.Map(L, new[] { spots[0].pos, spots[spots.Count - 1].pos }.ToList());
+        float worst = 0f, before = 0f; string at = "";
+        foreach (int r in Enumerable.Range(0, L.Roads.Count).Where(r => !L.Roads[r].ferry))
+            for (int i = 0; i < L.Roads[r].path.Count; i++)
+            {
+                map.On(r, i, out float d); if (d > worst) { worst = d; at = L.Roads[r].name + " " + (L.Roads[r].path[i] - L.Center); }
+                old.On(r, i, out float o); before = Math.Max(before, o);
+            }
+        T.Check($"{N}: no road point more than 1.2 km by road from fuel", worst <= 1200f, $"worst {worst:F0} m (before {before:F0} m) {at}, {L.Fuels.Count} new stations");
+        foreach (var p in L.Pois.Where(p => p.kind == PoiKind.Town || p.kind == PoiKind.OldVillage || p.kind == PoiKind.Ezba || p.id == "village"))
+        { map.Nearest(p.pos, out float d); T.Check($"{N}: fuel in or near {p.id}", d <= 800f, d + " m"); }
+        var bad = new List<string>();
+        foreach (var f in L.Fuels)
+        {
+            var road = L.Roads[f.road]; Vector3 fwd = Quaternion.Euler(0f, f.yaw, 0f) * Vector3.forward, side = Vector3.Cross(Vector3.up, fwd);
+            float level = 0f; for (int a = -12; a <= 12; a += 6) for (int b = 0; b <= 12; b += 6) level = Math.Max(level, Math.Abs(w.TerrainY(f.pos + side * a + fwd * b) - w.BaseY - f.pos.y));
+            if (level > 0.6f) bad.Add($"{f.id} not level {level:F1}");
+            if (Flat(road.path[f.idx] - f.pos).magnitude - road.width * 0.5f > FuelStations.FromKerb + 1f) bad.Add(f.id + " far from its road");
+            foreach (var o in L.Roads) for (int k = 0; k + 1 < o.path.Count; k++) if (WorldShape.Seg(Flat(f.pos), Flat(o.path[k]), Flat(o.path[k + 1]), out _) < o.width * 0.5f + 12f) { bad.Add(f.id + " road through it " + o.name); k = o.path.Count; }
+            if (L.InCore(f.pos, 25f) || !L.InWorld(f.pos, 25f)) bad.Add(f.id + " in the farm or off the map");
+            foreach (var p in L.Pois) if (Flat(p.pos - f.pos).magnitude < p.radius + FuelStations.PadRadius) bad.Add(f.id + " on " + p.id);
+        }
+        T.Check($"{N}: stations are level, beside a road, clear of roads, places and the farm", bad.Count == 0, string.Join(" | ", bad.Distinct().Take(8)));
+        // the way along the front is free of anything solid, and a stopped truck there is filled and charged
+        var solids = UnityEngine.Object.FindObjectsByType<BoxCollider>(FindObjectsSortMode.None).Where(c => !c.isTrigger && c.GetComponentInParent<Vehicle>() == null).ToList();
+        var blocked = new List<string>(); var dry = new List<string>();
+        var truck = FarmTruck.Instance; truck.Interact();
+        foreach (var f in L.Fuels)
+        {
+            Quaternion q = Quaternion.Euler(0f, f.yaw, 0f); Vector3 world = new Vector3(f.pos.x, w.BaseY + f.pos.y, f.pos.z);
+            for (float x = -17f; x <= 17f; x += 1f) foreach (float z in new[] { 7f, 9f, 11f })
+            {
+                var pt = world + q * new Vector3(x, 1.2f, z);
+                var hit = solids.Find(c => c.bounds.Contains(pt));
+                if (hit != null) { blocked.Add($"{f.id} {hit.transform.parent?.name}/{hit.name} at {x},{z}"); x = 99f; break; }
+            }
+            truck.RescueTo(world + q * new Vector3(0f, 0.2f, 8f), f.yaw + 90f); T.SetProp(truck, "Speed", 0f);
+            EconomyManager.Instance.AddMoney(2000); int money = EconomyManager.Instance.Money;
+            T.SetProp(truck, "Fuel", truck.fuelCapacity * 0.1f); FakeEngine.Run(2.5f);
+            if (truck.Fuel < truck.fuelCapacity * 0.9f || EconomyManager.Instance.Money >= money) dry.Add($"{f.id} {truck.Fuel} at {Flat(truck.transform.position - f.pos).magnitude:F0} m");
+        }
+        truck.Exit();
+        T.Check($"{N}: the way through each forecourt is free", blocked.Count == 0, string.Join(" | ", blocked.Take(6)));
+        T.Check($"{N}: every new station fills a truck and takes the money", dry.Count == 0, string.Join(" | ", dry.Take(6)));
+    }
+
     static void Region(string region)
     {
         GameMenu.Instance.StartCareer(region, Career.Start.NewFarmer, Career.Economy.Normal);
@@ -30,6 +81,7 @@ static class WorldMapTests
         var L = w.Layout; var S = w.Shape;
         T.Check($"{N}: 4 x 4 km", L.Half >= 2000f && w.Tiles.Count == 24, L.Half + " built in " + buildMs + " ms");
         if (Out != null) Dump(w, region);
+        Fuel(w, N);
 
         // old places where they were on the 2.4 km map
         var moved = WorldLayout.PoiDefs(region).Where(d => d.kind != PoiKind.Town && Math.Abs(d.fx) < 0.7f && Math.Abs(d.fz) < 0.7f && Flat(L.Poi(d.id).pos - L.Center - new Vector3(d.fx * L.Legacy, 0f, d.fz * L.Legacy)).magnitude > 1f).Select(d => d.id).ToList();

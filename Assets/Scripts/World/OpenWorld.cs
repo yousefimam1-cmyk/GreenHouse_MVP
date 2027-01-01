@@ -451,6 +451,7 @@ public partial class OpenWorld : MonoBehaviour
             if (p.kind == PoiKind.Town && Town != null && Town.plan != null) foreach (var l in Town.plan.lots) if (l.use == WorldTown.Use.House) { Vector3 dp = l.P(l.doorX, 0f, l.d * 0.5f); local.homes.Add(new Vector3(dp.x, l.yaw, dp.z)); }
             AddHomes(go.transform, p.id, local.homes);
         }
+        BuildStations(places);
         // land parcels: signs and plots
         if (WorldLand.Instance != null) WorldLand.Instance.Apply(this);
     }
@@ -655,6 +656,7 @@ public partial class OpenWorld : MonoBehaviour
         if (L == null || !L.InWorld(p, 20f) || S.CoreDistance(p.x, p.z) < 25f + r) return false;
         if (S.RoadDistance(p, out _, out float half) < half + 5f + r) return false;
         foreach (var poi in L.Pois) if (Flat(p - poi.pos).magnitude < poi.radius + 10f + r) return false;
+        foreach (var f in L.Fuels) if (Flat(p - f.pos).magnitude < FuelStations.PadRadius + 4f + r) return false;
         if (S.CanalDistance(p.x, p.z) < 6f + r || SponsorWorld.NearBoard(p, SponsorWorld.BoardClear + r)) return false;
         if (S.PondRadius > 0f && Flat(p - S.Pond).magnitude < S.PondRadius + 2f) return false;
         foreach (var q in S.Pools) if (Flat(p - q.c).magnitude < q.r + 3f) return false;
@@ -964,7 +966,41 @@ public partial class OpenWorld : MonoBehaviour
     {
         var fuel = Layout?.Poi("fuel");
         if (fuel != null && Flat(p - fuel.pos).magnitude < FuelRadius) return true;
+        if (Layout != null) foreach (var s in Layout.Fuels) if (Flat(p - s.pos).magnitude < FuelStations.PumpRadius) return true;
         return Town != null && Town.fuel != null && Flat(p - Town.fuel.position).magnitude < WorldTown.FuelPumpRadius;
+    }
+
+    private void BuildStations(Transform places)
+    {
+        int seed = 400;
+        foreach (var s in Layout.Fuels)
+        {
+            var go = new GameObject("Place " + s.id);
+            go.transform.SetParent(places, false);
+            go.transform.SetPositionAndRotation(W(s.pos), Quaternion.Euler(0f, s.yaw, 0f));
+            Places[s.id] = go.transform;
+            var m = new WorldMesh(); var cols = new List<WorldCollider>(); var models = new List<PlaceModel>(); Transform gt = go.transform;
+            var local = new WorldPoi { kind = PoiKind.Fuel, radius = FuelStations.PadRadius, roadside = true, mapPos = s.pos, mapYaw = s.yaw, mapCentre = Layout.Center };
+            local.mapGround = q => GroundY(gt.TransformPoint(q)) - gt.position.y;
+            SponsorWorld.Begin();
+            foreach (var l in WorldPlaces.Build(m, cols, local, Layout.Delta, seed++ * 7919, models)) LampSpots.Add(gt.TransformPoint(l));
+            var visual = new GameObject("Visual"); visual.transform.SetParent(go.transform, false);
+            WorldSolids.Fill(m, cols, local.mapGround, null, q => OnRoad(gt.TransformPoint(q)));
+            m.Emit(visual.transform, s.id, true); Colliders(visual, cols);
+            Models += PlaceModel.SpawnAll(visual.transform, models);
+            culled.Add((visual, go.transform.position, 900f));
+            var brands = new GameObject("Sponsors"); brands.transform.SetParent(go.transform, false);
+            if (SponsorWorld.Emit(brands.transform) > 0) culled.Add((brands, go.transform.position, 340f)); else Destroy(brands);
+            // the name, big and in both languages: one board towards the road, one towards each way it is approached from
+            var names = new GameObject("Name board"); names.transform.SetParent(go.transform, false);
+            var site = s;
+            var boards = new[] { new Vector4(0f, 6.75f, 5.1f, 180f), new Vector4(7.65f, 6.75f, 0f, -90f), new Vector4(-7.65f, 6.75f, 0f, 90f) };
+            foreach (var b in boards)
+                SignBoard.Paint(names.transform, new Vector3(b.x, b.y, b.z), Quaternion.Euler(0f, b.w, 0f), 8.6f, 1.8f, 0.2f, () => site.nameEn, () => Loc.Of(site.nameAr), Color.white, false);
+            culled.Add((names, go.transform.position, 420f));
+            var icon = MinimapIcon.Add(go, MinimapIconKind.Custom, new Color(1f, 0.62f, 0.16f), "", 18f);
+            if (icon != null) { icon.picture = "poi_fuel"; icon.showOnMinimap = true; }
+        }
     }
 
     /// <summary>Parked in the dealership's workshop yard (Vehicle.AtWorkshop: R repairs there too).</summary>

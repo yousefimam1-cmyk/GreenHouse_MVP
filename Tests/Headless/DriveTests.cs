@@ -239,12 +239,31 @@ static class DriveTests
 
     static void FuelAndRoad(Vehicle v)
     {
-        T.SetProp(v, "Fuel", v.fuelCapacity); v.FuelWatch();
-        var map = WorldMap.Instance; if (map != null) map.ClearWaypoint();
-        T.SetProp(v, "Fuel", v.fuelCapacity * 0.14f); v.FuelWatch();
-        var at = Vehicle.NearestFuel(v.transform.position);
-        T.Check("Fuel: at 15 % the nearest fuel is marked", at.HasValue && (map == null || map.Waypoint.HasValue && Flat(map.Waypoint.Value - at.Value).magnitude < 1f), at + "");
-        if (map != null) { map.SetWaypoint(new Vector3(5f, 0f, 5f)); T.SetProp(v, "Fuel", v.fuelCapacity * 0.04f); v.FuelWatch(); T.Check("Fuel: the player's own marker is left alone", Flat(map.Waypoint.Value - new Vector3(5f, 0f, 5f)).magnitude < 0.1f); map.ClearWaypoint(); }
+        if (OpenWorld.Instance == null || OpenWorld.Instance.Layout == null) { Program.BuildWorld(); FakeEngine.Run(3f); OpenWorld.Instance.BuildWorld(); }
+        var map = WorldMap.Instance; var own = new Vector3(5f, 0f, 5f);
+        T.SetProp(v, "Fuel", v.fuelCapacity); FakeEngine.Tick(Dt); map.SetWaypoint(own);
+        T.Check("Fuel: no guidance with a full tank", !FuelGuide.Active);
+        T.SetProp(v, "Fuel", v.fuelCapacity * 0.14f); FakeEngine.Tick(Dt);
+        int near = FuelGuide.Nearest(v.transform.position, out float metres);
+        T.Check("Fuel: at 15 % the marker goes to the nearest station by road, with its distance", FuelGuide.Active && near >= 0 && Flat(map.Waypoint.Value - FuelGuide.Spots()[near].pos).magnitude < 1f && FuelGuide.Metres > 1f, FuelGuide.Target.nameEn + " " + FuelGuide.Metres);
+        GpsRoute.Instance.Compute(v.transform.position, map.Waypoint.Value);
+        T.Check("Fuel: the GPS routes there", GpsRoute.Instance.HasRoute && GpsRoute.Instance.RouteLength > 1f, GpsRoute.Instance.RouteLength + "");
+        T.Check("Fuel: the gauge blinks", GameHUD.FuelBlinkOn(0.1f) != GameHUD.FuelBlinkOn(0.35f));
+        T.Check("Fuel: the dismiss button is offered", FuelGuide.Hint.Length > 0 && !FuelGuide.Hint.Contains("Loc."), FuelGuide.Hint);
+        Tap(kb.backspaceKey); FakeEngine.Tick(Dt);
+        T.Check("Fuel: dismissed, the player's own marker is back", !FuelGuide.Active && map.Waypoint.HasValue && Flat(map.Waypoint.Value - own).magnitude < 0.1f, map.Waypoint + "");
+        FakeEngine.Run(1f); T.Check("Fuel: it stays dismissed", !FuelGuide.Active);
+        T.SetProp(v, "Fuel", v.fuelCapacity * 0.04f); FakeEngine.Tick(Dt);
+        T.Check("Fuel: at 5 % it warns again", FuelGuide.Active);
+        T.SetProp(v, "Fuel", v.fuelCapacity); FakeEngine.Tick(Dt);
+        T.Check("Fuel: filling up ends it and restores the marker", !FuelGuide.Active && map.Waypoint.HasValue && Flat(map.Waypoint.Value - own).magnitude < 0.1f, map.Waypoint + "");
+        map.ClearWaypoint(); T.SetProp(v, "Fuel", v.fuelCapacity * 0.14f); FakeEngine.Tick(Dt); bool on = FuelGuide.Active;
+        T.SetProp(v, "Fuel", v.fuelCapacity); FakeEngine.Tick(Dt);
+        T.Check("Fuel: with no marker before, none is left behind", on && !map.Waypoint.HasValue);
+        T.SetProp(v, "Fuel", v.fuelCapacity * 0.14f); FakeEngine.Tick(Dt); map.SetWaypoint(own); FakeEngine.Tick(Dt);
+        T.SetProp(v, "Fuel", v.fuelCapacity); FakeEngine.Tick(Dt);
+        T.Check("Fuel: a marker placed meanwhile is the player's", !FuelGuide.Active && map.Waypoint.HasValue && Flat(map.Waypoint.Value - own).magnitude < 0.1f);
+        map.ClearWaypoint();
         T.SetProp(v, "Fuel", 0f); FakeEngine.Tick(Dt); float x = v.transform.position.x;
         T.Check("Fuel: empty is not stranded, the tow is offered", (ContextHelp.Prompt() ?? "").Contains("Tow"), ContextHelp.Prompt());
         Tap(kb.rKey); Run_(30);

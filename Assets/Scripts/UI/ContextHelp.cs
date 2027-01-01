@@ -146,7 +146,7 @@ public static class ContextHelp
             if (near != null) return G(GameInput.UsingGamepad ? "Hold [Q] Attach" : "[Q] Attach") + ": " + Loc.Display(Tractor.ImplementName(near.kind));
         }
         if (v is Tractor t2 && UnityEngine.Mathf.Abs(v.Speed) < 0.5f && DriverHint(t2)) return G("[J] Hired driver goes on here");
-        return null;
+        return FuelGuide.Active ? FuelGuide.Hint : null;
     }
 
     private static float hintAt = -10f; private static bool hint;

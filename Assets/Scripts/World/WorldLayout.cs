@@ -17,6 +17,7 @@ public class WorldPoi
     /// <summary>The same for the doors of homes only (HomeMissions).</summary>
     public List<Vector3> homes;
     public PoiKind kind;
+    public bool roadside;           // a station whose forecourt opens along the road (FuelStations)
     public string sellPoint;        // MarketManager point id sold to on this POI's pad ("" = none)
     public Vector3 pos;             // centre (y = flattened pad height, relative to the core terrain's base)
     public float radius;            // flattened pad radius
@@ -113,6 +114,8 @@ public class WorldLayout
     public const float Shoulder = 0.8f;
 
     public string Region;
+    /// <summary>Stations beside the main roads (FuelStations), besides the "fuel" place and the town's pump.</summary>
+    public readonly List<FuelSite> Fuels = new List<FuelSite>();
     public Vector3 CoreMin, CoreMax, Center;
     public float Half;
     public Vector3 Min => new Vector3(Center.x - Half, 0f, Center.z - Half);
@@ -211,6 +214,7 @@ public class WorldLayout
             w.AddPoi(new WorldPoi { id = d.id, kind = d.kind, nameEn = d.nameEn, nameAr = d.nameAr, sellPoint = "", letter = d.letter, radius = d.radius, reach = d.reach, padHeight = d.height,
                 trunk = d.trunk, asphalt = d.asphalt, color = KindColor(d.kind), pos = w.Center + new Vector3(d.x, 0f, d.z) });
         w.Connect(obstacles);
+        FuelStations.Place(w);
         w.Profiles(coreHeight, rawHeight);
         return w;
     }

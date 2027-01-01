@@ -192,6 +192,28 @@
   "en": "The nearest fuel is marked on the map",
   "ar": "أقرب محطة وقود معلّمة على الخريطة",
   "eg": "أقرب بنزينة متعلّمة على الخريطة"
-}
- ]
+},
+    {"en": "[Backspace] Hide fuel guide", "ar": "[Backspace] إخفاء دليل الوقود", "eg": "[Backspace] اخفي دليل البنزين"},
+    {"en": "[Esc] Hide fuel guide", "ar": "[Esc] إخفاء دليل الوقود", "eg": "[Esc] اخفي دليل البنزين"},
+    {"en": "Town fuel station", "ar": "محطة البلدة", "eg": "بنزينة البلد"},
+    {"en": "Al Ghada station", "ar": "محطة الغضا", "eg": "بنزينة الغضا"},
+    {"en": "Al Reem station", "ar": "محطة الريم", "eg": "بنزينة الريم"},
+    {"en": "Al Sidra station", "ar": "محطة السدرة", "eg": "بنزينة السدرة"},
+    {"en": "Al Talh station", "ar": "محطة الطلح", "eg": "بنزينة الطلح"},
+    {"en": "Al Ghadeer station", "ar": "محطة الغدير", "eg": "بنزينة الغدير"},
+    {"en": "Al Hudhud station", "ar": "محطة الهدهد", "eg": "بنزينة الهدهد"},
+    {"en": "Al Arfaj station", "ar": "محطة العرفج", "eg": "بنزينة العرفج"},
+    {"en": "Al Samar station", "ar": "محطة السمر", "eg": "بنزينة السمر"},
+    {"en": "Al Nafl station", "ar": "محطة النفل", "eg": "بنزينة النفل"},
+    {"en": "Al Gemeza station", "ar": "محطة الجميزة", "eg": "بنزينة الجميزة"},
+    {"en": "Al Safsafa station", "ar": "محطة الصفصافة", "eg": "بنزينة الصفصافة"},
+    {"en": "Al Karawan station", "ar": "محطة الكروان", "eg": "بنزينة الكروان"},
+    {"en": "Al Sanabel station", "ar": "محطة السنابل", "eg": "بنزينة السنابل"},
+    {"en": "Al Yasmin station", "ar": "محطة الياسمين", "eg": "بنزينة الياسمين"},
+    {"en": "Al Bardi station", "ar": "محطة البردي", "eg": "بنزينة البردي"},
+    {"en": "Al Nawras station", "ar": "محطة النورس", "eg": "بنزينة النورس"},
+    {"en": "Al Tout station", "ar": "محطة التوتة", "eg": "بنزينة التوتة"},
+    {"en": "Al Fanar station", "ar": "محطة الفنار", "eg": "بنزينة الفنار"},
+    {"en": "Al Qandil station", "ar": "محطة القنديل", "eg": "بنزينة القنديل"}
+  ]
 }

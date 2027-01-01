@@ -254,7 +254,8 @@ public class GameHUD : MonoBehaviour
         var v = Vehicle.Current;
         if (arrow == null || v == null) return;
         Vector3 targetPos;
-        if (v is Vehicle truck && !(v is Tractor) && v.CanCarry) { var z = TruckTarget(truck); if (z == null) return; targetPos = z.transform.position; }
+        if (FuelGuide.Active) targetPos = FuelGuide.Target.pos;
+        else if (v is Vehicle truck && !(v is Tractor) && v.CanCarry) { var z = TruckTarget(truck); if (z == null) return; targetPos = z.transform.position; }
         else if (v.Fuel < v.fuelCapacity * 0.2f && DeliveryZone.LoadingBay != null) targetPos = DeliveryZone.LoadingBay.transform.position;
         else if (FarmFields.Instance != null && FarmFields.Instance.Fields.Count > 0) targetPos = FarmFields.Instance.Fields[0].center;
         else return;
@@ -354,6 +355,8 @@ public class GameHUD : MonoBehaviour
 
     /// <summary>Gauge values 0..1 shown by the bars (tests read them too).</summary>
     public static float FuelFraction(Vehicle v) => v == null ? 0f : Mathf.Clamp01(v.Fuel / Mathf.Max(1f, v.fuelCapacity));
+    /// <summary>The low-fuel bar blinks: lit this half of the beat.</summary>
+    public static bool FuelBlinkOn(float time) => (time * 2f) % 1f < 0.5f;
     public static float DamageFraction(Vehicle v) => v == null ? 0f : Mathf.Clamp01(1f - Mathf.Min(v.EngineCondition, v.TyreCondition));
     public static float RpmFraction(Vehicle v) => v == null || !v.Drive.EngineOn ? 0f : Mathf.Clamp01(v.Drive.Rpm / 2400f);
 
@@ -361,7 +364,7 @@ public class GameHUD : MonoBehaviour
     {
         if (fuelFill == null) return;
         float fuel = FuelFraction(v), dmg = DamageFraction(v), rpm = RpmFraction(v);
-        SetBar(fuelFill, fuel, fuel < 0.15f ? UiTheme.Bad : fuel < 0.35f ? UiTheme.Warn : UiTheme.Good);
+        SetBar(fuelFill, fuel, fuel <= FuelGuide.Low ? (FuelBlinkOn(Time.unscaledTime) ? UiTheme.Bad : UiTheme.TextMuted) : fuel < 0.35f ? UiTheme.Warn : UiTheme.Good);
         SetBar(damageFill, dmg, dmg > 0.5f ? UiTheme.Bad : dmg > 0.2f ? UiTheme.Warn : UiTheme.TextMuted);
         // speed dial: 270 degree arc (top speed of this vehicle = full), rpm on the thin inner ring, gear underneath
         float kmh = Mathf.Abs(v.Speed) * 3.6f, top = Mathf.Max(10f, v.maxSpeed * 3.6f);

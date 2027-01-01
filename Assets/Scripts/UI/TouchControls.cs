@@ -284,6 +284,7 @@ public class TouchControls : MonoBehaviour
         {
             string s = ContextHelp.Prompt() ?? "";
             var v = Vehicle.Current;
+            if (FuelGuide.Active && !s.Contains("[Backspace]")) s += "\n" + Loc.T("[Backspace] Hide fuel guide");
             if (v is Tractor t && t.ActiveImplement != Implement.None)
                 s += "\n" + Loc.T(t.ImplementLowered ? "[V] Raise" : "[V] Lower") + "\n" + Loc.T("[Q] Detach");
             if (v != null && v.Drive.Mode == GearboxMode.Manual) s += "\n" + Loc.T("[Shift] Gear up") + "\n" + Loc.T("[Ctrl] Gear down");

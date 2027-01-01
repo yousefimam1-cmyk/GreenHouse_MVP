@@ -250,8 +250,9 @@ def _():
         for m in re.finditer(r'kb\.(\w+Key)\.wasPressedThisFrame|Keyboard\.current\.(\w+Key)', s):
             uses[m.group(1) or m.group(2)].add(os.path.basename(p)[:-3])
     table = [f'{k}: {", ".join(sorted(v))}' for k, v in sorted(uses.items())]
-    # Known safe overlaps: E (interaction vs vehicle exit vs shop close are frame/state guarded), Escape/Tab panels
-    risky = [t for t in table if len(t.split(':')[1].split(',')) > 1 and not t.startswith(('eKey', 'escapeKey', 'tabKey', 'spaceKey', 'rKey'))]
+    # Known safe overlaps: E (interaction vs vehicle exit vs shop close are frame/state guarded), Escape/Tab panels,
+    # Backspace (the shop only while its panel is open, the fuel guide only at the wheel with nothing open)
+    risky = [t for t in table if len(t.split(':')[1].split(',')) > 1 and not t.startswith(('eKey', 'escapeKey', 'tabKey', 'spaceKey', 'rKey', 'backspaceKey'))]
     return not risky, table
 
 
