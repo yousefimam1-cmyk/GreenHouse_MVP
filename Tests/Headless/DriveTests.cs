@@ -38,6 +38,7 @@ static class DriveTests
         try
         {
             Truck();
+            Metrics();
             Camera_();
             Exits();
             Extras();
@@ -157,6 +158,64 @@ static class DriveTests
         for (int i = 0; i < 30; i++) FakeEngine.Tick(Dt);
         T.Check("A parked vehicle does not fall when the ground under it is not loaded", Vector3.Distance(before, truck.transform.position) < 0.01f);
         Physics.GroundFn = null;
+    }
+
+    // ---------------------------------------------------------------- measured feel
+    static void Settle(Vehicle v, Vector3 at, float yaw) { kb.wKey.isPressed = kb.sKey.isPressed = kb.aKey.isPressed = kb.dKey.isPressed = false; Place(v, at, yaw); T.SetProp(v, "Fuel", v.fuelCapacity); v.SurfaceOverride = DriveSurface.Asphalt; v.RefreshSurface(); for (int i = 0; i < 20; i++) FakeEngine.Tick(Dt); }
+    static void Run_(int n) { for (int i = 0; i < n; i++) FakeEngine.Tick(Dt); }
+    static float Radius(Vehicle v, float speed)
+    {
+        Settle(v, new Vector3(1200f, 0f, 1200f), 0f);
+        kb.dKey.isPressed = true; kb.wKey.isPressed = true; float y = 0f, d = 0f;
+        for (int i = 0; i < 400; i++) { T.SetProp(v, "Speed", speed); FakeEngine.Tick(Dt); if (i > 150) { y = v.Chassis.YawRate; d = v.Speed; } }
+        kb.dKey.isPressed = kb.wKey.isPressed = false;
+        return Math.Abs(d / Math.Max(0.01f, y * Mathf.Deg2Rad));
+    }
+    static void Metrics()
+    {
+        var v = FarmTruck.Instance; v.Interact(); FakeEngine.Tick(Dt);
+        Settle(v, new Vector3(1000f, 0f, 1000f), 0f);
+        float to50 = -1f; kb.wKey.isPressed = true;
+        for (int i = 0; i < 1000 && to50 < 0f; i++) { FakeEngine.Tick(Dt); if (v.Speed >= 50f / 3.6f) to50 = (i + 1) * Dt; }
+        kb.wKey.isPressed = false;
+        Vector3 p = v.transform.position; kb.sKey.isPressed = true; int n = 0; while (v.Speed > 0.05f && n++ < 500) FakeEngine.Tick(Dt); float brake = Vector3.Distance(p, v.transform.position);
+        Run_(50); float back = v.Speed; kb.sKey.isPressed = false;
+        float slow = Radius(v, 10f / 3.6f), fast = Radius(v, 60f / 3.6f);
+        // let go of the wheel at 50 km/h
+        Settle(v, new Vector3(1400f, 0f, 1400f), 0f); kb.wKey.isPressed = true; Run_(20); T.SetProp(v, "Speed", 50f / 3.6f); kb.dKey.isPressed = true; Run_(100);
+        kb.dKey.isPressed = false; float y0 = v.Yaw, over = 0f, settle = -1f;
+        for (int i = 0; i < 100; i++) { FakeEngine.Tick(Dt); float r = v.Chassis.YawRate; over = Math.Min(over, r); if (settle < 0f && Math.Abs(r) < 1f) settle = (i + 1) * Dt; }
+        float after = Mathf.DeltaAngle(y0, v.Yaw); kb.wKey.isPressed = false;
+        // hill: stand on a 12 % slope without touching anything
+        Physics.GroundFn = (x, z) => (z - 1600f) * 0.12f;
+        Settle(v, new Vector3(1600f, 0f, 1600f), 0f); Run_(40); p = v.transform.position; Run_(250); float drift = Flat(v.transform.position - p).magnitude;
+        kb.wKey.isPressed = true; float rolled = 0f; for (int i = 0; i < 150; i++) { FakeEngine.Tick(Dt); rolled = Math.Min(rolled, v.transform.position.z - p.z); } kb.wKey.isPressed = false;
+        float climbed = v.transform.position.z - p.z;
+        for (int i = 0; i < 400 && Math.Abs(v.Speed) > 0.01f; i++) FakeEngine.Tick(Dt); Vector3 q = v.transform.position; Run_(150); float coast = Flat(v.transform.position - q).magnitude;
+        // a 25 cm kerb at 60 km/h
+        Physics.GroundFn = (x, z) => z > 1820f ? 0.25f : 0f;
+        Settle(v, new Vector3(1800f, 0f, 1800f), 0f); T.SetProp(v, "Speed", 60f / 3.6f); kb.wKey.isPressed = true;
+        float high = 0f, jump = 0f, ly = v.transform.position.y; bool nan = false;
+        for (int i = 0; i < 150; i++) { FakeEngine.Tick(Dt); var t = v.transform.position; nan |= float.IsNaN(t.x + t.y + t.z + v.Speed); high = Math.Max(high, t.y - v.rideHeight - (t.z > 1820f ? 0.25f : 0f)); jump = Math.Max(jump, Math.Abs(t.y - ly)); ly = t.y; }
+        kb.wKey.isPressed = false; Physics.GroundFn = null;
+        // scraping along a wall at 10 and 30 degrees, throttle held
+        float[] kept = new float[2], gone = new float[2], side = new float[2]; int k = 0;
+        foreach (float angle in new[] { 10f, 30f })
+        {
+            var at = new Vector3(2000f + 100f * k, 0f, 2000f); var wall = Wall(at + new Vector3(4f, 1.5f, 30f), new Vector3(0.5f, 3f, 120f));
+            Settle(v, at, angle); T.SetProp(v, "Speed", 8f); kb.wKey.isPressed = true; Run_(200);
+            kept[k] = v.Speed; gone[k] = v.transform.position.z - at.z; side[k] = v.transform.position.x - at.x; kb.wKey.isPressed = false; wall.SetActive(false); k++;
+        }
+        Console.WriteLine($"  METRIC 0-50 {to50:F2} s, 50-0 {brake:F1} m, reverse after stop {back:F1} m/s, radius 10 km/h {slow:F1} m, 60 km/h {fast:F1} m");
+        Console.WriteLine($"  METRIC release at 50: yaw overshoot {over:F2} deg/s, straight in {settle:F2} s, turned {after:F1} deg more; hill drift {drift:F3} m, roll back on start {-rolled:F2} m, climbed {climbed:F1} m, drift after coasting {coast:F2} m");
+        Console.WriteLine($"  METRIC kerb: above ride {high:F2} m, biggest step {jump * 100f:F1} cm, nan {nan}; wall 10 deg: {kept[0] * 3.6f:F0} km/h after 4 s, {gone[0]:F0} m; 30 deg: {kept[1] * 3.6f:F0} km/h, {gone[1]:F0} m; across at the end {side[0]:F1} / {side[1]:F1} (wall face at 3.75)");
+        T.Check("Drive metric: 0-50 in 1.5..8 s, 50-0 in 6..25 m", to50 > 1.5f && to50 < 8f && brake > 6f && brake < 25f, to50 + " " + brake);
+        T.Check("Drive metric: tight when slow, wide when fast", slow < 9f && fast > slow * 2.5f, slow + " " + fast);
+        T.Check("Drive metric: let go of the wheel, straight within 0.6 s, no swing back", over > -1f && settle > 0f && settle < 0.6f, over + " " + settle);
+        T.Check("Drive metric: holds on a 12 % hill and starts up it without rolling back", drift < 0.05f && -rolled < 0.1f && climbed > 3f, drift + " " + rolled + " " + climbed);
+        T.Check("Drive metric: a kerb does not launch it", !nan && high < 0.5f && jump < 0.1f, high + " " + jump);
+        T.Check("Drive metric: a wall at a shallow angle deflects, it does not stick", side[0] < 3.2f && side[1] < 3.2f && kept[0] > 7f && gone[0] > 30f && kept[1] > 5f && gone[1] > 20f, kept[0] + " " + gone[0] + " " + side[0] + " / " + kept[1] + " " + gone[1] + " " + side[1]);
+        v.Exit(); FakeEngine.Tick(Dt);
     }
 
     // ---------------------------------------------------------------- cameras

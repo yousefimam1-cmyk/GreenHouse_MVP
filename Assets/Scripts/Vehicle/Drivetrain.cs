@@ -248,6 +248,7 @@ public class Drivetrain
         float power = 1f - 0.35f * EngineWear;
         float aDrive = 0f;
         if (drive > 0f) aDrive = drive * acceleration * Torque(Rpm) * GearMul(top) * massF * power * (Mode == GearboxMode.CVT ? 0.97f : 1f) * (Shifting ? 0.5f : 1f);   // powershift: half torque while changing
+        if (Gear < 0) aDrive *= 0.65f;                                          // backing up is unhurried
         float limit = TractionLimit();
         Slip = SlipFor(aDrive, limit);
         float aEff = aDrive * (1f - Slip);

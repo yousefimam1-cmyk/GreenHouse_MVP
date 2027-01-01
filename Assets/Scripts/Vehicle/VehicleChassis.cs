@@ -120,7 +120,7 @@ public sealed class VehicleChassis
         if (v < 0.01f) return 0f;
         float lockRad = maxSteerDeg * Mathf.Deg2Rad;
         float circle = v * (Mathf.Sin(lockRad) / Mathf.Cos(lockRad)) / Mathf.Max(0.8f, wheelbase) * Mathf.Rad2Deg;
-        float grip = SideGrip(s, wet) / v * Mathf.Rad2Deg;
+        float grip = SideGrip(s, wet) / v * Mathf.Rad2Deg * (1f - 0.22f * Mathf.Clamp01((v - 8f) / 14f));   // fast: a key held down is not a swerve
         return Mathf.Min(maxYawRate, Mathf.Min(circle, grip));
     }
 

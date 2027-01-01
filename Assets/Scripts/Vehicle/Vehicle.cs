@@ -252,6 +252,7 @@ public abstract partial class Vehicle : Interactable
         EnsureCamera();
         chaseCam.gameObject.SetActive(true);
         IsDriving = true;
+        pedal = 0f;
         Current = this;
         enteredFrame = Time.frameCount;
         GraphicsEnhancer.ConfigureCamera(chaseCam);
@@ -388,7 +389,8 @@ public abstract partial class Vehicle : Interactable
         if (RemoteDriven) return;
         float throttle = 0f, steer = 0f; bool brake = false;
         var kb = Keyboard.current;
-        if (IsDriving && kb != null && !NetSession.Typing)
+        bool menu = UIManager.Instance != null && UIManager.Instance.IsUIOpened;   // the stick and the keys belong to the open page, not to the wheels
+        if (IsDriving && !menu && kb != null && !NetSession.Typing)
         {
             if (kb.wKey.isPressed || kb.upArrowKey.isPressed) throttle += 1f;
             if (kb.sKey.isPressed || kb.downArrowKey.isPressed) throttle -= 1f;
@@ -396,12 +398,14 @@ public abstract partial class Vehicle : Interactable
             if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) steer -= 1f;
         }
         var pad = Gamepad.current;
-        if (IsDriving && pad != null)
+        if (IsDriving && !menu) { throttle += TouchInput.Throttle; steer += TouchInput.Steer; }   // pedals and steering on the screen
+        pedal = Pedal(pedal, Mathf.Clamp(throttle, -1f, 1f), Time.fixedDeltaTime);   // keys and screen buttons are on / off: a foot goes down in a quarter second
+        throttle = pedal;
+        if (IsDriving && !menu && pad != null)
         {
             throttle += pad.rightTrigger.ReadValue() - pad.leftTrigger.ReadValue();   // LT brakes, then reverses
             steer += pad.leftStick.ReadValue().x;
         }
-        if (IsDriving) { throttle += TouchInput.Throttle; steer += TouchInput.Steer; }   // pedals and steering on the screen
         if (IsDriving) brake = GameInput.Held(GameAction.Brake);
         throttle = Mathf.Clamp(throttle, -1f, 1f);
         steer = GameSettings.ShapeSteer(Mathf.Clamp(steer, -1f, 1f));   // Settings > Controls: dead zone, steering sensitivity
@@ -431,6 +435,14 @@ public abstract partial class Vehicle : Interactable
         vel.y = rise;
         rb.linearVelocity = vel;
         StepTrailer(dt);
+    }
+
+    private float pedal;
+    /// <summary>One step of an on / off pedal: down in a quarter second, up almost at once, never through the other direction.</summary>
+    public static float Pedal(float now, float want, float dt)
+    {
+        if (now * want < 0f) now = 0f;
+        return Mathf.MoveTowards(now, want, (Mathf.Abs(want) > Mathf.Abs(now) ? 4f : 12f) * dt);
     }
 
     /// <summary>Ground height under a point near the body (NaN = none within reach).</summary>
@@ -490,19 +502,31 @@ public abstract partial class Vehicle : Interactable
         n = n.sqrMagnitude > 1e-4f ? n.normalized : -dir;
         float into = -Vector3.Dot(dir, n);          // 1 = head-on, 0 = grazing
         if (into <= 0.02f) return vel;
-        float allowed = Mathf.Max(0f, hit.distance - Skin) / dt;   // speed that just reaches the obstacle this step
+        // speed into the obstacle that still leaves the skin: the gap is measured along the motion, so only its part across the face counts
+        float allowed = Mathf.Max(0f, hit.distance * into - Skin) / dt;
         Vector3 tangent = flat - n * Vector3.Dot(flat, n);
         Vector3 result = tangent * (1f - 0.35f * into) - n * Mathf.Min(allowed, v * into);
         float impact = Mathf.Abs(Speed) * into;
+        // Rubbing along a wall or a fence: the nose is turned along it and only a little speed goes; it does not stick there.
+        bool rubbing = into <= 0.75f && Time.time - touchTime < 0.1f;
+        touchTime = Time.time;
+        if (into <= 0.75f && tangent.sqrMagnitude > 0.01f)
+        {
+            float turn = Mathf.DeltaAngle(Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, Mathf.Atan2(tangent.x, tangent.z) * Mathf.Rad2Deg);
+            turn = Mathf.Clamp(turn, -70f * dt, 70f * dt);
+            yaw += turn;
+            result += n * (Mathf.Abs(turn) * Mathf.Deg2Rad * BodyHalfExtents.z / dt);   // the tail swings in as the nose turns out
+        }
         // Speed along the heading after the hit: what is left of the slide, or a small bounce back from a hard head-on hit.
-        float slide = Vector3.Dot(result, dir) / v;
+        float slide = rubbing ? 1f - 0.8f * into * dt : Vector3.Dot(result, dir) / v;
         Speed = into > 0.75f && impact > 4f ? -Mathf.Sign(Speed) * Mathf.Min(1.5f, impact * 0.15f) : Speed * Mathf.Clamp01(slide);
         chassis.Bump(slide);
-        OnImpact(hit.collider, impact, hit.point);
+        OnImpact(hit.collider, rubbing ? 0f : impact, hit.point);
         vel.x = result.x; vel.z = result.z;
         return vel;
     }
 
+    private float touchTime = -100f;
     private static readonly RaycastHit[] ahead = new RaycastHit[16];
     private bool OwnTrailer(Collider c) => Trailer != null && c != null && c.transform.IsChildOf(Trailer.transform);
     /// <summary>The nearest solid thing a box meets on its way, past everything that does not stop a vehicle.</summary>
@@ -717,6 +741,7 @@ public abstract partial class Vehicle : Interactable
         Quaternion r = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0f, newYaw, 0f), 0.5f);
         transform.SetPositionAndRotation(p, r);
         rb.position = p; rb.rotation = r;
+        if (Trailer != null) Trailer.Follow(TowPoint, newYaw, speed, 0f, Time.deltaTime);   // no physics step here: the trailer would stay behind
     }
 
     private static bool quitting;
