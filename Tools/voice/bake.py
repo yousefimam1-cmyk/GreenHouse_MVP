@@ -23,7 +23,7 @@ def jobs(region, seeds, only=None, both=False, new=False):
         if '{' in x['text']: continue   # filled in by the game: text only
         if new and os.path.exists(os.path.join(lines.GAME, 'Voices', x['id'] + '.ogg')): continue
         if only and x['id'][3:] not in only: continue
-        v = f"{region}_{x['voice']}"; st = lines.steer(region, x['text'])
+        v = f"{region}_{x['voice']}"; st = x.get('say') or lines.steer(region, x['text'])
         for s in seeds:
             for tag, t in ((('p', x['text']), ('t', st)) if both else (('t', st),)):
                 yield dict(id=f"{x['id']}{'.' + tag if both else ''}_s{s}", voice=v, ref_text=V[v][1], text=t, plain=x['text'], seed=s)

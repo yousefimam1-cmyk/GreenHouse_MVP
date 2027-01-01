@@ -197,7 +197,11 @@ def first(region):
         cat, voice, when, text = l.split('|'); k = f'{region}_{cat}_{voice}'; n[k] = n.get(k, 0) + 1
         yield dict(id=f'{k}{n[k]}', region=region, cat=cat, voice=voice, when=when, text=text, en=EN2[region].get(en, en))
 def rows(region):
-    yield from first(region); yield from talk(region)
+    # retry.json: {id: a second wording, with the vowels the engine needs}; the subtitle keeps only the shadda
+    f = os.path.join(HERE, 'retry.json'); again = json.load(open(f, encoding='utf-8')) if os.path.exists(f) else {}
+    for x in [*first(region), *talk(region)]:
+        if x['id'] in again: x = dict(x, say=again[x['id']], text=re.sub('[\u064b-\u0650\u0652]', '', again[x['id']]))
+        yield x
 def steer(region, text):
     out = []
     for w in text.split(' '):
