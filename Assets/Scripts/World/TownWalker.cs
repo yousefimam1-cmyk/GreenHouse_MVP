@@ -38,12 +38,15 @@ public class TownWalker : MonoBehaviour
     private void Place()
     {
         Vector3 p = root.TransformPoint(citizen.pos); p.y += citizen.Sitting ? 0f : lift;
-        p += aside;
+        p += aside + shoved;
         if (onGround) { if ((p.x - groundAt.x) * (p.x - groundAt.x) + (p.z - groundAt.z) * (p.z - groundAt.z) > 0.04f) { groundAt = p; groundY = Build.GroundNear(p + Vector3.up).y; } p.y = Mathf.MoveTowards(transform.position.y, groundY, Mathf.Max(0.02f, Time.deltaTime)); if (Mathf.Abs(p.y - groundY) > 1f) p.y = groundY; }
         transform.position = p;
     }
 
     private float held; private Transform heldBy;
+    private Vector3 shoved, wasAt; private float pace, shovedAt = -9f;
+    /// <summary>Somebody has been pressing to get past: a step to the side (BodyRoom), taken back a moment later.</summary>
+    public void Shove(Vector3 step) { shoved += step; if (shoved.magnitude > 1f) shoved = shoved.normalized; shovedAt = Time.time; }
     /// <summary>Somebody talks with them: they stop, turn and stay for so long; then they walk back into their day.</summary>
     public void Hold(float seconds, Transform with) { held = Mathf.Max(held, seconds); heldBy = with; }
     public bool Held => held > 0f;
@@ -88,10 +91,16 @@ public class TownWalker : MonoBehaviour
                 if (o == this || o.citizen == null || !o.Visible) continue; Vector3 d = transform.position - o.transform.position; d.y = 0f; float m = d.sqrMagnitude; if (m > 0.64f) continue;
                 want = aside + (m > 0.001f ? d.normalized : Quaternion.Euler(0f, citizen.id * 77f, 0f) * Vector3.forward) * 0.5f; if (want.sqrMagnitude > 2.2f) want = aside; break;
             }
-        aside = Vector3.MoveTowards(aside, want, dt * 1.6f);
-        Place();
-        transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.Euler(0f, yaw, 0f), 300f * dt);
-        if (citizen.moving || aside.sqrMagnitude > 4f) { actor.Play("walking", "walk", "run"); if (actor.Person != null) actor.Person.Pace(citizen.speed); }
+        aside = Vector3.MoveTowards(aside, want, dt * 1.1f);
+        if (Time.time - shovedAt > 2.5f) shoved = Vector3.MoveTowards(shoved, Vector3.zero, dt * 0.6f);
+        wasAt = transform.position; Place();
+        // the legs follow what the body really did: no gliding while making room, no walking on the spot
+        Vector3 went = transform.position - wasAt; went.y = 0f; float v = went.magnitude / Mathf.Max(dt, 1e-4f); if (v > 5f) v = pace;   // set down somewhere else
+        pace = Mathf.Lerp(pace, v, 1f - Mathf.Exp(-10f * dt));
+        bool walks = pace > (actor.Person != null && actor.Person.Current == "walk" ? 0.12f : 0.25f);
+        if (walks && !citizen.moving) yaw = Mathf.Atan2(went.x, went.z) * Mathf.Rad2Deg;
+        transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.Euler(0f, yaw, 0f), (walks ? 300f : 180f) * dt);
+        if (walks) { actor.Play("walking", "walk", "run"); if (actor.Person != null) actor.Person.Pace(pace); }
         else if (citizen.Sitting) actor.Play("sit", "idle");
         else if (look > 0.6f && Time.time - greetAt < 1.6f) actor.Play("emote-yes", "interact-right", "idle");
         else if (citizen.act == NpcSim.Act.Work && (Time.time + citizen.id * 1.7f) % 9f < 2f) actor.Play("interact-right", "idle");   // hands busy at the stall

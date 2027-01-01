@@ -65,7 +65,7 @@ public static class WorldSolids
             for (int b = 1; b < 8; b <<= 1) { int j = i ^ b; if (j < i) continue; foreach (float y in new[] { bottom, roof }) if ((p[i].y - y) * (p[j].y - y) < 0f) take(Vector3.Lerp(p[i], p[j], (y - p[i].y) / (p[j].y - p[i].y))); }
         }
         if (x1 < x0 || y1 < lo || y0 > hi) return false;
-        float w = x1 - x0, d = z1 - z0, h = y1 - y0; if (Mathf.Max(w, d) < Wide && (Mathf.Max(w, d) < 0.07f || y0 > ground + 0.7f || y1 < ground + 1f)) return false;   // a post counts, a handle does not
+        float w = x1 - x0, d = z1 - z0, h = y1 - y0; if (Mathf.Max(w, d) < Wide && (Mathf.Max(w, d) < 0.03f || y0 > ground + 0.7f || y1 < ground + 1f)) return false;   // a post counts, a handle does not
         bool rail = h < 0.1f && Mathf.Min(w, d) < 0.16f; if (rail && (Mathf.Max(w, d) < 0.9f || h < 0.035f || y0 > ground + 1.4f)) return false;   // a handle, a rope; a rail of a fence stops you
         if (!straight || rail) { h += Mathf.Max(0f, y0 - ground); y0 = Mathf.Min(y0, ground); }            // down to the ground: no gap to slip under
         c = new WorldCollider(r * ((x0 + x1) * 0.5f) + f * ((z0 + z1) * 0.5f) + Vector3.up * (y0 + h * 0.5f), new Vector3(Mathf.Max(0.12f, w), h, Mathf.Max(0.12f, d)), Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg);
@@ -106,6 +106,73 @@ public static class WorldSolids
         return false;
     }
 
+    // ------------------------------------------------------------------ boxes that follow the model itself (leaning and many-stemmed trunks, tents)
+    public static readonly System.Func<Material, bool> Wood = m => m != null && (m.name.StartsWith("Bark") || m.name.StartsWith("Palm"));
+    private static readonly Dictionary<int, List<Rect>> shapes = new Dictionary<int, List<Rect>>();
+
+    /// <summary>Boxes on root round everything of its nearest meshes (of the wanted materials, null: all) between knee and head. False when no mesh can be read.</summary>
+    public static bool Shape(GameObject root, System.Func<Material, bool> wanted = null)
+    {
+        const float cell = 0.2f; float low = wanted != null ? 0.25f : 0.5f, high = wanted != null ? 2.1f : 1.6f;   // limbs lean over ground that slopes
+        Vector3 k = root.transform.lossyScale; float sy = Mathf.Max(0.1f, k.y), c = cell / Mathf.Max(0.1f, k.x);
+        var filters = root.GetComponentsInChildren<MeshFilter>(true); int key = 0;
+        foreach (var f in filters) if (f.sharedMesh != null && Nearest(f.name)) { key = f.sharedMesh.GetInstanceID(); break; }
+        if (key == 0) return false;
+        List<Rect> rects;
+        if (!shapes.TryGetValue(key, out rects))
+        {
+            var cells = new HashSet<long>();
+            foreach (var f in filters)
+            {
+                var m = f.sharedMesh; var r = f.GetComponent<MeshRenderer>(); if (m == null || r == null || !m.isReadable || !Nearest(f.name)) continue;
+                var v = m.vertices; var mx = root.transform.worldToLocalMatrix * f.transform.localToWorldMatrix; for (int i = 0; i < v.Length; i++) v[i] = mx.MultiplyPoint3x4(v[i]);
+                var mats = r.sharedMaterials;
+                for (int s = 0; s < m.subMeshCount; s++)
+                {
+                    if (wanted != null && (s >= mats.Length || !wanted(mats[s]))) continue;
+                    var t = m.GetTriangles(s);
+                    for (int i = 0; i + 2 < t.Length; i += 3)
+                    {
+                        Vector3 a = v[t[i]], b = v[t[i + 1]], d = v[t[i + 2]];
+                        if (Mathf.Max(a.y, Mathf.Max(b.y, d.y)) * sy < low || Mathf.Min(a.y, Mathf.Min(b.y, d.y)) * sy > high) continue;
+                        int n = Mathf.Clamp(Mathf.CeilToInt(Mathf.Max((b - a).magnitude, Mathf.Max((d - a).magnitude, (d - b).magnitude)) / (c * 0.6f)), 1, 120);
+                        for (int p = 0; p <= n; p++) for (int q = 0; q <= n - p; q++)
+                        {
+                            Vector3 at = a + (b - a) * (p / (float)n) + (d - a) * (q / (float)n); if (at.y * sy < low || at.y * sy > high) continue;
+                            cells.Add(((long)Mathf.FloorToInt(at.x / c) << 32) ^ (uint)Mathf.FloorToInt(at.z / c));
+                        }
+                    }
+                }
+            }
+            rects = shapes[key] = Join(cells, c);
+        }
+        if (rects.Count == 0) return false;
+        float h = 1.8f / sy;
+        foreach (var q in rects) { var box = root.AddComponent<BoxCollider>(); box.center = new Vector3(q.x + q.width * 0.5f, h * 0.5f, q.y + q.height * 0.5f); box.size = new Vector3(q.width, h, q.height); }
+        root.layer = DesertProps.PropLayer; Added += rects.Count; return true;
+    }
+    private static bool Nearest(string name) { int i = name.LastIndexOf("_LOD", System.StringComparison.Ordinal); return i < 0 || name.EndsWith("_LOD0"); }
+
+    /// <summary>Filled cells as few rectangles: a row as far as it goes, then as many equal rows as follow.</summary>
+    public static List<Rect> Join(HashSet<long> cells, float size)
+    {
+        var list = new List<Rect>(); var left = new HashSet<long>(cells); var order = new List<long>(cells);
+        order.Sort((a, b) => { int z = ((int)(uint)a).CompareTo((int)(uint)b); return z != 0 ? z : ((int)(a >> 32)).CompareTo((int)(b >> 32)); });
+        foreach (var first in order)
+        {
+            if (!left.Contains(first)) continue; int x = (int)(first >> 32), z = (int)(uint)first, w = 0, d = 1;
+            while (left.Contains(((long)(x + w) << 32) ^ (uint)z)) w++;
+            for (bool full = true; full; )
+            {
+                for (int i = 0; i < w && full; i++) full = left.Contains(((long)(x + i) << 32) ^ (uint)(z + d));
+                if (full) d++;
+            }
+            for (int i = 0; i < w; i++) for (int j = 0; j < d; j++) left.Remove(((long)(x + i) << 32) ^ (uint)(z + j));
+            list.Add(new Rect(x * size, z * size, w * size, d * size));
+        }
+        return list;
+    }
+
     // x0, z0, x1, z1, height in the model's own metres, read off its shape between knee and head (robot scenario solid_dump)
     private static readonly Dictionary<string, float[]> models = new Dictionary<string, float[]>
     {
@@ -124,6 +191,7 @@ public static class WorldSolids
     public static bool Fit(Transform root, string name, Vector3 shift)
     {
         float[] f; if (!models.TryGetValue(name, out f)) return false;
+        if ((name == "Props/Tent" || name == "Props/Stall") && Shape(root.gameObject)) return true;   // poles, ropes and flaps as drawn
         for (int i = 0; i + 4 < f.Length; i += 5) Put(root, shift + new Vector3((f[i] + f[i + 2]) * 0.5f, f[i + 4] * 0.5f, (f[i + 1] + f[i + 3]) * 0.5f), new Vector3(f[i + 2] - f[i], f[i + 4], f[i + 3] - f[i + 1]));
         return true;
     }

@@ -220,7 +220,7 @@ public class Actor : MonoBehaviour
         Vector3 to = target - transform.position; to.y = 0f;
         if (wait > 0f)
         {
-            wait -= dt;
+            going = 0f; wait -= dt;
             if (mode == ActorMode.Worker && person != null) { string job = WorkClip() == "carry-walk" ? carrying ? "work-pick" : "idle" : WorkClip(); if (wait < 0.35f && job != "idle") { } else if (playing != job) { person.Play(job, BlendTime); playing = job; playKey = null; } }
             else if (person != null && playing != null && playing != "walk" && playing != "idle" && playing != "carry-walk" && !playing.StartsWith("work-", System.StringComparison.Ordinal) && wait > 0.4f) { }   // a greeting or a talk plays to its end
             else if (mode == ActorMode.Worker && wait > 1f) Play("pick-up", "interact-right", "idle"); else Play("idle");
@@ -246,13 +246,17 @@ public class Actor : MonoBehaviour
             Vector3 gap = you.position - transform.position; gap.y = 0f;
             if (gap.sqrMagnitude < Personal * Personal && Vector3.Dot(gap, to) > 0f) { target = transform.position - gap.normalized * 2.5f; wait = 1.5f; return; }
         }
-        MoveTowards(to, speed);
+        // set off and slow down gently, turn on the spot first when the way lies far to the side
+        float off = Vector3.Angle(transform.forward, to);
+        going = Mathf.MoveTowards(going, off > 60f ? 0f : Mathf.Min(speed, 0.3f + to.magnitude * 1.5f), (speed + 0.5f) * 2f * dt);
+        MoveTowards(to, going);
+        if (going < 0.08f) { Play("idle"); return; }
         if (carrying && person != null) { person.Play("carry-walk", BlendTime); playing = "carry-walk"; playKey = null; }
         else Play("walking", "walk", "run");
-        SyncSpeed(speed);
+        SyncSpeed(going);
     }
 
-    private bool carrying;
+    private float going; private bool carrying;
     /// <summary>Field workers go along the rows: a few strokes at a plant, a step to the next one, back along the next row. Pickers and carriers take the full crate to the edge.</summary>
     private void NextSpot()
     {
@@ -269,7 +273,9 @@ public class Actor : MonoBehaviour
     }
 
     /// <summary>Nothing solid between here and there at chest height.</summary>
-    private bool Clear(Vector3 to) { Vector3 up = Vector3.up * 1.1f, a = transform.position + up; to.y = transform.position.y; return !Physics.Linecast(a, to + up, Build.GroundMask, QueryTriggerInteraction.Ignore); }
+    private bool Clear(Vector3 to) { Vector3 up = Vector3.up * 0.9f, a = transform.position + up; to.y = transform.position.y; return !Physics.Linecast(a, to + up, Solid, QueryTriggerInteraction.Ignore); }
+    /// <summary>Walls and props stop them too (those lie on the layer ground rays skip).</summary>
+    private const int Solid = ~((1 << 6) | (1 << 7) | (1 << 8));
 
     private Vector3 leaderLast; private float leaderSpeed, inTheWay; private bool heeling;
 

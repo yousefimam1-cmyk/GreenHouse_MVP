@@ -16,7 +16,7 @@ public class NpcBump : MonoBehaviour
     public static NpcBump Instance { get; private set; }
 
     public const float MinVehicleSpeed = 1.2f;    // m/s: slower than this the vehicle just stops at them (no bump)
-    public const float RunSpeed = 4.2f;           // m/s: the player sprinting faster than this bumps people
+    public const float RunSpeed = 6f;             // m/s: the player sprinting faster than this bumps people
     public const float FineSpeed = 6f;            // m/s (~22 km/h)
     public static int BaseFine => Prices.Reward(50);
     public static int MaxFine => Prices.Reward(150);

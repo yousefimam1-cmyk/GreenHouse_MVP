@@ -79,7 +79,7 @@ public class ThirdPersonView : MonoBehaviour
         if (v == null || v.inFilm == on) return;
         v.inFilm = on;
         if (!v.FindPlayer()) return;
-        if (on) { v.EnsureModel(); v.HideCapsule(); if (v.model != null) v.model.SetActive(true); v.speed = 0f; v.lastPos = v.player.position; v.playing = null; v.Play("idle"); }
+        if (on) { v.EnsureModel(); v.HideCapsule(); if (v.model != null) { v.model.SetActive(true); v.model.transform.localRotation = Quaternion.identity; v.faced = false; } v.speed = 0f; v.lastPos = v.player.position; v.playing = null; v.Play("idle"); }
         else if (!v.IsThirdPerson && v.model != null) v.model.SetActive(false);
     }
 
@@ -268,13 +268,41 @@ public class ThirdPersonView : MonoBehaviour
         Vector3 d = player.position - lastPos; d.y = 0f;
         lastPos = player.position;
         speed = Mathf.Lerp(speed, d.magnitude / dt, MoveFeel.Ease(12f, dt));
+        Stance(d, dt, riding);
         if (riding) return;
-        if (speed > 3.2f) Play("sprint", "run", "walk");
-        else if (speed > 0.3f) Play("walk", "run");
+        bool moving = speed > (playing == "walk" ? 0.15f : 0.3f);
+        if (moving && person != null) Play(person.Gait(speed), "walk");
+        else if (speed > 3.2f) Play("sprint", "run", "walk");
+        else if (moving) Play("walk", "run");
         else if (Hold == null) Play("idle");
         else Play(Hold, "idle");
-        if (person != null && speed > 0.3f) person.Pace(speed);
+        if (person != null && moving) { person.Pace(speed); person.Backwards(backwards); }
     }
+
+    private float facing; private bool faced; private CharacterController body;
+    /// <summary>The farmer faces the way he goes (backing off: he faces ahead), turns round when you look far behind
+    /// him while standing, and stands on the ground: the capsule floats a skin above it and reaches below its own origin.</summary>
+    private void Stance(Vector3 step, float dt, bool riding)
+    {
+        if (model == null) return;
+        var t = model.transform; float look = player.eulerAngles.y;
+        if (riding) { t.localPosition = Vector3.zero; t.localRotation = Quaternion.identity; faced = false; return; }
+        if (body == null) body = player.GetComponent<CharacterController>();
+        t.localPosition = new Vector3(0f, body != null ? body.center.y - body.height * 0.5f - body.skinWidth : 0f, 0f);
+        if (!faced) { facing = look; faced = true; }
+        float want = facing, rate = 360f;
+        if (step.sqrMagnitude > 0.25f * 0.25f * dt * dt && speed > 0.3f)
+        {
+            want = Mathf.Atan2(step.x, step.z) * Mathf.Rad2Deg; rate = 600f;
+            if (Mathf.Abs(Mathf.DeltaAngle(look, want)) > 135f) want += 180f;
+        }
+        else if (Mathf.Abs(Mathf.DeltaAngle(facing, look)) > 70f || Hold != null) want = look;
+        facing = Mathf.MoveTowardsAngle(facing, want, rate * dt);
+        t.rotation = Quaternion.Euler(0f, facing, 0f);
+        // backing off: the same legs, played backwards
+        backwards = speed > 0.3f && step.sqrMagnitude > 0f && Mathf.Abs(Mathf.DeltaAngle(facing, Mathf.Atan2(step.x, step.z) * Mathf.Rad2Deg)) > 120f;
+    }
+    private bool backwards;
 
     /// <summary>On a horse, camel or donkey (or climbing on or off): RideRig moves the body, the walking clips rest. Also in films.</summary>
     private bool Saddle()

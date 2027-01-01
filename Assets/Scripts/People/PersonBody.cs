@@ -92,6 +92,15 @@ public class PersonBody : MonoBehaviour
     /// <summary>Metres a second at which the feet of a clip stand still on the ground (0: a clip on the spot).</summary>
     public float GroundSpeed(string clip) => PeopleData.GroundSpeed(Own(clip)) * (Data != null ? Data.LegLength : 0.86f) * Mathf.Max(0.3f, transform.lossyScale.y);
 
+    /// <summary>The gait whose own speed is nearest to this one.</summary>
+    public string Gait(float metresPerSecond)
+    {
+        float walk = GroundSpeed("walk"), run = GroundSpeed("run"), sprint = GroundSpeed("sprint");
+        bool jogging = current == "run" || current == "sprint", flat = current == "sprint";
+        if (metresPerSecond < Mathf.Sqrt(walk * run) * (jogging ? 0.9f : 1.1f)) return "walk";
+        return metresPerSecond < Mathf.Sqrt(run * sprint) * (flat ? 0.95f : 1.05f) ? "run" : "sprint";
+    }
+
     /// <summary>The walk keeps up with the ground: play the current clip at the rate that belongs to this speed.</summary>
     public void Pace(float metresPerSecond)
     {
@@ -100,6 +109,9 @@ public class PersonBody : MonoBehaviour
         float v = paceSpeed; if (v <= 0f) return;
         var st = paceState; if (st != null) st.speed = Mathf.Clamp(metresPerSecond / (v * Data.LegLength * Mathf.Max(0.3f, transform.lossyScale.y)), 0.35f, 2.2f);
     }
+
+    /// <summary>After Pace: run the step the other way round.</summary>
+    public void Backwards(bool on) { if (on && paceState != null && paceState.speed > 0f) paceState.speed = -paceState.speed; }
 
     private string current, played, paced; private float paceSpeed; private AnimationState paceState;
     /// <summary>The general clip that plays (walk, idle, talk...).</summary>

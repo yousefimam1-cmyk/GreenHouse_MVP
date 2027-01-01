@@ -222,7 +222,7 @@ static class BumpTests
         bump.Rescan();
         FakeEngine.Tick(0.1f);
         bumps0 = bump.Bumps;
-        for (int i = 0; i < 20 && bump.Bumps == bumps0; i++) { player.position += new Vector3(0f, 0f, 0.55f); FakeEngine.Tick(0.1f); }
+        for (int i = 0; i < 20 && bump.Bumps == bumps0; i++) { player.position += new Vector3(0f, 0f, 0.7f); FakeEngine.Tick(0.1f); }
         T.Check("Running: sprinting into a villager bumps them (stagger, a word)", bump.Bumps == bumps0 + 1 && bump.LastBumped == buyer && NpcBump.RunLines.Contains(bump.LastLine) && Loc.HasTranslation(bump.LastLine), bump.LastLine);
         T.Check("Running: friendship drops only a little, no fine", Math.Abs(bp0 - fr.Points("buyer") - NpcBump.RunFriendLoss) < 0.01f && eco.Money == m3, bp0 + " -> " + fr.Points("buyer"));
         var brr = buyer.GetComponent<BumpReaction>();

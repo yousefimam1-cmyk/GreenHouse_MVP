@@ -221,7 +221,9 @@ public class VehicleSpawner : MonoBehaviour
         var wood = Build.Mat(new Color(0.55f, 0.36f, 0.2f), 0.15f);
         var cloth = Build.Mat(Orange, 0.2f);
         var cloth2 = Build.Mat(new Color(0.96f, 0.93f, 0.86f), 0.2f);
-        if (Build.TryModel("ShopStall", t) == null)
+        var stall = Build.TryModel("ShopStall", t);
+        if (stall != null) WorldSolids.Shape(stall);   // its poles stand beyond the counter
+        else
         {
             Build.Part(PrimitiveType.Cube, t, new Vector3(0, 0.55f, 0), new Vector3(3f, 1.1f, 1.2f), wood, "Counter");
             for (int i = 0; i < 4; i++)

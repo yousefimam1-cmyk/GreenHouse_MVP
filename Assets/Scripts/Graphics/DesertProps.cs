@@ -50,7 +50,7 @@ public static class DesertProps
         float s = 0.8f + (float)rnd.NextDouble() * 0.6f;
         root.transform.localScale = Vector3.one * s;
         if (Build.TryModel("Acacia", root.transform, 0f, 0f) == null) Tree(root, TreeType.Acacia, rnd);
-        Blocker(root, new Vector3(0f, 1f, 0f), new Vector3(0.5f, 2f, 0.5f));
+        if (!WorldSolids.Shape(root, WorldSolids.Wood)) Blocker(root, new Vector3(0f, 1f, 0f), new Vector3(0.5f, 2f, 0.5f));
         return root;
     }
 
@@ -63,7 +63,7 @@ public static class DesertProps
         float s = 0.8f + (float)rnd.NextDouble() * 0.5f;
         root.transform.localScale = Vector3.one * s;
         if (Build.TryModel("Sidr", root.transform, 0f, 0f) == null) Tree(root, TreeType.Sidr, rnd);
-        Blocker(root, new Vector3(0f, 1f, 0f), new Vector3(0.6f, 2f, 0.6f));
+        if (!WorldSolids.Shape(root, WorldSolids.Wood)) Blocker(root, new Vector3(0f, 1f, 0f), new Vector3(0.6f, 2f, 0.6f));
         return root;
     }
 
@@ -76,7 +76,7 @@ public static class DesertProps
         root.transform.rotation = Quaternion.Euler(0f, (float)rnd.NextDouble() * 360f, 0f);
         root.transform.localScale = Vector3.one * (0.85f + (float)rnd.NextDouble() * 0.4f);
         if (Build.TryModel("Ghaf", root.transform, 0f, 0f) == null) Tree(root, TreeType.Ghaf, rnd);
-        Blocker(root, new Vector3(0f, 1.2f, 0f), new Vector3(0.55f, 2.4f, 0.55f));
+        if (!WorldSolids.Shape(root, WorldSolids.Wood)) Blocker(root, new Vector3(0f, 1.2f, 0f), new Vector3(0.55f, 2.4f, 0.55f));
         return root;
     }
 
@@ -94,7 +94,7 @@ public static class DesertProps
         root.transform.rotation = Quaternion.Euler(0f, (float)rnd.NextDouble() * 360f, 0f);
         root.transform.localScale = d.scale * (0.85f + (float)rnd.NextDouble() * 0.35f);
         if (Build.TryModel(type.ToString(), root.transform, 0f, 0f) == null) Tree(root, type, rnd);
-        if (!d.shrub) Blocker(root, new Vector3(0f, 1.2f, 0f), new Vector3(0.55f, 2.4f, 0.55f));
+        if (!d.shrub && !WorldSolids.Shape(root, WorldSolids.Wood)) Blocker(root, new Vector3(0f, 1.2f, 0f), new Vector3(0.55f, 2.4f, 0.55f));
         return root;
     }
 
@@ -264,7 +264,7 @@ public static class DesertProps
         float s = 0.85f + (float)rnd.NextDouble() * 0.4f;
         root.transform.localScale = Vector3.one * s;
         if (Build.TryModel("Eucalyptus", root.transform, 0f, 0f) == null) Tree(root, TreeType.Eucalyptus, rnd);
-        Blocker(root, new Vector3(0f, 1.5f, 0f), new Vector3(0.5f, 3f, 0.5f));
+        if (!WorldSolids.Shape(root, WorldSolids.Wood)) Blocker(root, new Vector3(0f, 1.5f, 0f), new Vector3(0.5f, 3f, 0.5f));
         return root;
     }
 
