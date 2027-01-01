@@ -121,6 +121,13 @@ public class WorldMap : MonoBehaviour
 
     // ---------------- one press: the nearest town ----------------
 
+    /// <summary>The fee of the nearest-town button: nothing when it cannot be paid (nobody is left stranded), nothing for a co-op guest (the farm's money changes on the host only).</summary>
+    public int TownFee(WorldPoi p, Vector3 from)
+    {
+        int fee = Fee(p, from); var eco = EconomyManager.Instance;
+        return NetSession.IsClient || eco == null || eco.Money < fee ? 0 : fee;
+    }
+
     public static bool IsTown(WorldPoi p) => p != null && (p.kind == PoiKind.Town || p.kind == PoiKind.OldVillage || p.kind == PoiKind.Ezba);
 
     /// <summary>The nearest town from here that you are not already in, or null.</summary>
@@ -142,7 +149,7 @@ public class WorldMap : MonoBehaviour
     {
         var a = Minimap.Anchor();
         var p = a != null ? NearestTown(a.position) : null;
-        return p == null ? "" : Loc.Raw(p.nameEn) + " - " + Metres(Flat(p.arrival - a.position).magnitude) + " - " + Fee(p, a.position).ToString("N0") + " " + Loc.Raw("SAR");
+        return p == null ? "" : Loc.Raw(p.nameEn) + " - " + Metres(Flat(p.arrival - a.position).magnitude) + " - " + TownFee(p, a.position).ToString("N0") + " " + Loc.Raw("SAR");
     }
 
     public bool GoToTown()
@@ -190,7 +197,7 @@ public class WorldMap : MonoBehaviour
         var a = Minimap.Anchor();
         var eco = EconomyManager.Instance;
         if (a != null && Flat(a.position - p.arrival).magnitude < 25f) return "You are already here";
-        if (eco == null || eco.Money < Fee(p, a != null ? a.position : p.arrival)) return "Not enough money";
+        if (mustHaveSeen && (eco == null || eco.Money < Fee(p, a != null ? a.position : p.arrival))) return "Not enough money";
         return null;
     }
 
@@ -200,7 +207,8 @@ public class WorldMap : MonoBehaviour
         string why = FastTravelBlock(p, mustHaveSeen);
         if (why != null) { Alert(Loc.T(why)); return false; }
         var a = Minimap.Anchor();
-        int fee = Fee(p, a != null ? a.position : p.arrival);
+        Vector3 from = a != null ? a.position : p.arrival;
+        int fee = mustHaveSeen ? Fee(p, from) : TownFee(p, from);
         var w = World;
         Vector3 dest;
         Vector3 look = p.pos - p.arrival; look.y = 0f;
