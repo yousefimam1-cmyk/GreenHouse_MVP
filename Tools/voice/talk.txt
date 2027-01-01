@@ -150,7 +150,7 @@ tea_yes|emw||بالهنا والشفا، كده المشوار يحلى|بالع
 tea_no|emw||زي ما تحب، الكوباية مستنياك|على راحتك، فنجالك ينتظرك|As you like, your cup will be waiting
 dates|emwk||دوق البلح ده {y}، من نخلتنا|ذق هالتمر {y}، من نخلتنا|Taste these dates, {y}, from our own palm
 dates_yes|emwk||شفت؟ سكر، صح؟|شفت؟ سكر، صح؟|See? Pure sugar, right?
-dates_no|emwk||ماشي، يبقى هاكلهم أنا|طيب، أجل باكله أنا|Fine, then I'll eat them
+dates_no|emwk||ماشي، يبقى هاكلهم أنا|طيب، أجل آكله أنا|Fine, then I'll eat them
 favour|emw||ممكن خدمة صغيرة {y}؟ محتاج<ة> فلوس لعلف الفراخ لحد بكرة|ممكن خدمة صغيرة {y}؟ محتاج<ة> فلوس لعلف الدجاج لين بكرة|A small favour, {y}? I need money for chicken feed until tomorrow
 favour_yes|emw||جميلك ده على راسي {y}|جميلك هذا على راسي {y}|I won't forget this favour, {y}
 favour_no|emw||ولا يهمك، ربنا يسهل|ما عليه، الله يسهل|No worries, it will work out
