@@ -11,7 +11,7 @@ public class FootMeter
     public const float Ball = 0.03f, Heel = 0.072f;   // bone heights of a flat foot
     public int Steps { get; private set; }
     public float Slip, WorstStep, Turn, High, Low, Pop, Travelled, Sum; public int Frames;
-    private readonly PersonBody p; private readonly Transform[] foot, ball, watch; private readonly Func<Vector3, float> ground;
+    private readonly PersonBody p; private readonly Transform[] foot, ball, watch; private Vector3 HeelAt(int i) => foot[i].TransformPoint(new Vector3(0f, -Heel, -0.055f)); private readonly Func<Vector3, float> ground;
     private readonly Vector3[] wasF = new Vector3[2], wasB = new Vector3[2], p1, p2; private readonly bool[] down = new bool[2]; private readonly float[] stance = new float[2];
     private Vector3 at; private float yaw; private int n;
 
@@ -23,7 +23,7 @@ public class FootMeter
 
     public void Sample(float dt)
     {
-        float s = p.transform.lossyScale.y; var h = new float[2]; for (int i = 0; i < 2; i++) h[i] = Mathf.Min(ball[i].position.y - Ball * s, foot[i].position.y - Heel * s) - ground(foot[i].position);
+        float s = p.transform.lossyScale.y; var h = new float[2]; for (int i = 0; i < 2; i++) h[i] = Mathf.Min(ball[i].position.y - Ball * s, HeelAt(i).y) - ground(foot[i].position);
         float low = Mathf.Min(h[0], h[1]); Vector3 now = p.transform.position; float y = p.transform.eulerAngles.y;
         if (n > 0)
         {
@@ -31,13 +31,13 @@ public class FootMeter
             for (int i = 0; i < 2; i++)
             {
                 bool planted = h[i] < 0.06f && h[i] < low + 0.025f;
-                if (planted && down[i]) { stance[i] += Mathf.Min(Flat(foot[i].position - wasF[i]), Flat(ball[i].position - wasB[i])); }
+                if (planted && down[i]) { stance[i] += Mathf.Min(Flat(HeelAt(i) - wasF[i]), Flat(ball[i].position - wasB[i])); }
                 else if (planted) stance[i] = 0f; else if (down[i]) End(i);
                 down[i] = planted;
             }
         }
         for (int i = 0; i < watch.Length; i++) { Vector3 q = p.transform.InverseTransformPoint(watch[i].position); if (n > 1) Pop = Mathf.Max(Pop, (q - 2f * p1[i] + p2[i]).magnitude); p2[i] = p1[i]; p1[i] = q; }
-        for (int i = 0; i < 2; i++) { wasF[i] = foot[i].position; wasB[i] = ball[i].position; }
+        for (int i = 0; i < 2; i++) { wasF[i] = HeelAt(i); wasB[i] = ball[i].position; }
         at = now; yaw = y; n++;
     }
     private void End(int i) { Steps++; Slip += stance[i]; WorstStep = Mathf.Max(WorstStep, stance[i]); }
