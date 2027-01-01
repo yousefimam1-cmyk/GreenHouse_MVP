@@ -119,12 +119,74 @@ public class WorldMap : MonoBehaviour
         return FeeBase + Mathf.RoundToInt(d.magnitude * FeePerMetre / 5f) * 5;
     }
 
+    // ---------------- one press: the nearest town ----------------
+
+    public static bool IsTown(WorldPoi p) => p != null && (p.kind == PoiKind.Town || p.kind == PoiKind.OldVillage || p.kind == PoiKind.Ezba);
+
+    /// <summary>The nearest town from here that you are not already in, or null.</summary>
+    public WorldPoi NearestTown(Vector3 from)
+    {
+        WorldPoi best = null; float near = float.MaxValue;
+        foreach (var p in Entries)
+        {
+            if (!IsTown(p)) continue;
+            float d = Flat(p.pos - from).magnitude;
+            if (d < p.radius + 25f || Flat(p.arrival - from).magnitude < 25f) continue;   // you are there
+            if (d < near) { near = d; best = p; }
+        }
+        return best;
+    }
+
+    /// <summary>"Town market, 1.2 km, 45 SAR" (translated, not shaped), or "" with nowhere to go.</summary>
+    public string TownLine()
+    {
+        var a = Minimap.Anchor();
+        var p = a != null ? NearestTown(a.position) : null;
+        return p == null ? "" : Loc.Raw(p.nameEn) + " - " + Metres(Flat(p.arrival - a.position).magnitude) + " - " + Fee(p, a.position).ToString("N0") + " " + Loc.Raw("SAR");
+    }
+
+    public bool GoToTown()
+    {
+        var a = Minimap.Anchor();
+        var p = a != null ? NearestTown(a.position) : null;
+        if (p == null) { Alert(Loc.T("Not available")); return false; }
+        return FastTravel(p, false);
+    }
+
+    /// <summary>Something is being timed or played: nobody leaves in the middle of it (English key, or null).</summary>
+    public static string BusyBlock()
+    {
+        if (ScenarioManager.Instance != null && ScenarioManager.Instance.Running) return "Finish the timed task first";
+        if (StoryManager.Instance != null && StoryManager.Instance.TimeLeft >= 0f) return "Finish the timed task first";
+        if (Party.Instance != null && Party.Instance.Running) return "Finish the game first";
+        return null;
+    }
+
+    /// <summary>Free, level ground at the place's arrival, by the road: room for the vehicle and what it pulls.</summary>
+    public Vector3 ArrivalSpot(WorldPoi p, Vehicle v, Quaternion rot)
+    {
+        var w = World;
+        float need = v == null ? 0.5f : Mathf.Max(1.8f, v.BodyHalfExtents.z), back = v != null && v.Trailer != null ? v.TrailerLength + 1f : v is Tractor ? 2.5f : 0f;
+        Vector3 fwd = rot * Vector3.forward;
+        for (float r = 0f; r <= 36f; r += 3f)
+            for (int k = 0; k < (r == 0f ? 1 : 16); k++)
+            {
+                Vector3 q = w.OnGround(p.arrival + Quaternion.Euler(0f, k * 22.5f, 0f) * Vector3.forward * r, 0f);
+                if (!StuckRescue.Clear(q, need) || (back > 0f && !StuckRescue.Clear(w.OnGround(q - fwd * back, 0f), need))) continue;
+                bool taken = false;
+                foreach (var o in FindObjectsByType<Vehicle>(FindObjectsSortMode.None)) if (o != v && Flat(o.transform.position - q).magnitude < need + o.BodyHalfExtents.z) taken = true;
+                if (!taken) return q;
+            }
+        return w.OnGround(p.arrival, 0f);
+    }
+
     /// <summary>English Loc key of why fast travel there is not possible now (null = possible).</summary>
-    public string FastTravelBlock(WorldPoi p)
+    public string FastTravelBlock(WorldPoi p, bool mustHaveSeen = true)
     {
         var w = World;
         if (w == null || p == null || w.Layout == null) return "Not available";
-        if (!w.Seen(p)) return "Visit it first to unlock fast travel";
+        if (mustHaveSeen && !w.Seen(p)) return "Visit it first to unlock fast travel";
+        string busy = BusyBlock(); if (busy != null) return busy;
         var a = Minimap.Anchor();
         var eco = EconomyManager.Instance;
         if (a != null && Flat(a.position - p.arrival).magnitude < 25f) return "You are already here";
@@ -133,24 +195,25 @@ public class WorldMap : MonoBehaviour
     }
 
     /// <summary>Move the player (or the vehicle being driven, with its load) to a place's arrival spot for a fee.</summary>
-    public bool FastTravel(WorldPoi p)
+    public bool FastTravel(WorldPoi p, bool mustHaveSeen = true)
     {
-        string why = FastTravelBlock(p);
+        string why = FastTravelBlock(p, mustHaveSeen);
         if (why != null) { Alert(Loc.T(why)); return false; }
         var a = Minimap.Anchor();
         int fee = Fee(p, a != null ? a.position : p.arrival);
         var w = World;
-        Vector3 dest = w.OnGround(p.arrival, 0.2f);
+        Vector3 dest;
         Vector3 look = p.pos - p.arrival; look.y = 0f;
         Quaternion rot = look.sqrMagnitude > 0.01f ? Quaternion.LookRotation(look.normalized) : Quaternion.identity;
-        w.StreamNow(dest);   // the place is there when the picture comes back
+        w.StreamNow(p.arrival);   // the place is there when the picture comes back
         var v = Vehicle.Current;
+        dest = ArrivalSpot(p, v, rot);
         if (v != null)
         {
-            var rb = v.GetComponent<Rigidbody>();
-            if (rb != null) { rb.linearVelocity = Vector3.zero; rb.position = dest + Vector3.up * 0.6f; rb.rotation = rot; }
-            v.transform.SetPositionAndRotation(dest + Vector3.up * 0.6f, rot);
-            v.RefreshSurface();
+            v.RescueTo(dest, rot.eulerAngles.y);   // stands on its wheels
+            var body = v.GetComponent<Rigidbody>();
+            if (body != null) v.transform.SetPositionAndRotation(body.position, body.rotation);   // now, not at the next physics step: the tow ball is read from it
+            if (v.Trailer != null) v.Trailer.PlaceBehind(v.TowPoint, v.Yaw);
         }
         else
         {
@@ -160,16 +223,40 @@ public class WorldMap : MonoBehaviour
             if (cc != null) cc.enabled = false;   // the controller would snap the player back
             inputs.transform.SetPositionAndRotation(dest + Vector3.up * 0.1f, rot);
             if (cc != null) cc.enabled = true;
+            AnimalRide.Moved();   // on a horse, the horse comes too
+            foreach (var pet in FindObjectsByType<Actor>(FindObjectsSortMode.None)) if (pet.mode == ActorMode.FollowPlayer) pet.CatchUp(inputs.transform);
         }
         using (Ledger.As(Ledger.Other)) EconomyManager.Instance.AddMoney(-fee);
         if (Minimap.Instance != null && Minimap.Instance.FullOpen) Minimap.Instance.SetFull(false);
         if (WaypointPoi == p) ClearWaypoint();
+        FadeIn();
         GameEvents.RaiseCustom("fastTravel", 1f);
         Alert(Loc.T("Fast travel to {0} for {1} SAR", Loc.Raw(p.nameEn), fee.ToString("N0")));
         return true;
     }
 
     // ------------------------------------------------------------------ UI
+
+    private CanvasGroup veil;
+    /// <summary>The new place comes up out of black.</summary>
+    private void FadeIn()
+    {
+        if (veil == null)
+        {
+            var c = MenuKit.Canvas("Travel fade", transform, 70);
+            var img = MenuKit.Rect("Black", c.transform, typeof(UnityEngine.UI.Image)); MenuKit.Stretch(img);
+            var i = img.GetComponent<UnityEngine.UI.Image>(); i.color = Color.black; i.raycastTarget = false;
+            veil = img.gameObject.AddComponent<CanvasGroup>(); veil.blocksRaycasts = false;
+        }
+        veil.alpha = 1f; veil.gameObject.SetActive(true);
+    }
+
+    private void TickFade()
+    {
+        if (veil == null || !veil.gameObject.activeSelf) return;
+        veil.alpha = Mathf.Max(0f, veil.alpha - Mathf.Min(Time.unscaledDeltaTime, 0.05f) / 0.6f);
+        if (veil.alpha <= 0f) veil.gameObject.SetActive(false);
+    }
 
     private void BuildUI()
     {
@@ -185,7 +272,7 @@ public class WorldMap : MonoBehaviour
     public void Key(string key)
     {
         var list = Entries; if (Selected < 0 || Selected >= list.Count) return;
-        if (key == "Enter") ToggleWaypoint(list[Selected]); else if (key == "F") FastTravel(list[Selected]);
+        if (key == "Enter") ToggleWaypoint(list[Selected]); else if (key == "F") FastTravel(list[Selected]); else if (key == "9") GoToTown();
         listTimer = 0f;
     }
 
@@ -222,6 +309,7 @@ public class WorldMap : MonoBehaviour
             if (marker != null) marker.transform.localScale = Vector3.one * Mathf.Clamp(d / 120f, 1f, 8f);
             if (d < ReachedRadius) { Alert(Loc.T("Waypoint reached")); ClearWaypoint(); }
         }
+        TickFade();
         var map = Minimap.Instance;
         bool open = map != null && map.FullOpen && World != null && World.IsBuilt;
         if (panel != null && panel.gameObject.activeSelf != open) { panel.gameObject.SetActive(open); listTimer = 0f; }

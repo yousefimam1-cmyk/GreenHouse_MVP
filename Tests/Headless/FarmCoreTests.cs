@@ -545,7 +545,7 @@ static class FarmCoreTests
 
         // tractor: implements paint the field; mission adapter
         var tractor = Tractor.Instance;
-        T.Check("Tractor: 11 implement choices with visuals for the new ones", FarmTools.ImplementCount == 11 && FarmTools.Width(Implement.Sprayer) == 12f);
+        T.Check("Tractor: 12 implement choices with visuals for the new ones", FarmTools.ImplementCount == 12 && FarmTools.Width(Implement.Sprayer) == 12f);
         int idx = Array.FindIndex(mm.Missions, m => m.type == "tractorPlow");
         T.Set(mm, "<Index>k__BackingField", idx); T.Set(mm, "<Progress>k__BackingField", 0f);
         ((HashSet<string>)T.Get(mm, "doneEarly")).Remove(mm.Missions[idx].id);   // an earlier section may have finished it early (random daily order)
@@ -593,7 +593,7 @@ static class FarmCoreTests
         T.Check("Tractor hitch: nothing attached paints nothing", tractor.ActiveImplement == Implement.None && detached == 0 && FC.AllUntilled(fresh));
         tractor.Attach(saved); tractor.ToggleLower(); FakeEngine.Run(1.2f);
         T.Check("Tractor hitch: re-attached and lowered plough works again", tractor.InWorkPose && FarmTools.Lowered(tractor));
-        T.Check("Tractor hitch: the FarmCore implements stand in the yard as parked implements", ParkedImplement.All.Count(p => p.kind >= Implement.Cultivator) == 7 && ImplementYard.Price(Implement.Baler) > 0, ParkedImplement.All.Count + "");
+        T.Check("Tractor hitch: the FarmCore implements stand in the yard as parked implements", ParkedImplement.All.Count(p => p.kind >= Implement.Cultivator) == 8 && ImplementYard.Price(Implement.Baler) > 0, ParkedImplement.All.Count + "");
         T.Check("Menu data: the farm menu's Map / Calendar tabs read FarmCore", FarmMenuData.Fields is FarmCoreFields && FarmMenuData.Calendar is FarmCoreCalendar
             && FarmMenuData.Fields.Count == ff.Fields.Count && FarmMenuData.Fields.Row(0).number == FarmCoreFields.Number(ff.Fields[0], 1) && FarmMenuData.Fields.Row(0).areaM2 == ff.Fields[0].Area
             && FarmMenuData.Calendar.Rows().Count > 0 && FarmMenuData.Calendar.Rows().All(r => r.sow.Any(x => x) && r.harvest.Any(x => x)));

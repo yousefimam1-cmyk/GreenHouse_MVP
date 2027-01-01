@@ -409,6 +409,19 @@
   {"en": "['] Field colours: Ground", "ar": "['] ألوان الحقول: الأرض"},
   {"en": "['] Field colours: Yield", "ar": "['] ألوان الحقول: الإنتاج"},
   {"en": "['] Field colours: Next job", "ar": "['] ألوان الحقول: الشغل الجاي"},
-  {"en": "Next job", "ar": "الشغل الجاي"}
+  {"en": "Next job", "ar": "الشغل الجاي"},
+  {"en": "Pallet forks", "ar": "شوكة الطبليات", "eg": "شوكة البالتات"},
+  {"en": "Forks", "ar": "الشوكة", "eg": "الشوكة"},
+  {"en": "Pallet lifted", "ar": "انرفعت الطبلية", "eg": "البالتة اترفعت"},
+  {"en": "There are too many pallets already", "ar": "فيه طبليات كثيرة", "eg": "فيه بالتات كتير"},
+  {"en": "Move the pallet on the stand first", "ar": "شيل الطبلية اللي عند المنصة أول", "eg": "شيل البالتة اللي عند المنصة الأول"},
+  {"en": "Nothing in the store to put on a pallet", "ar": "ما فيه شي في المخزن ينحط على طبلية", "eg": "مفيش حاجة في المخزن تتحط على بالتة"},
+  {"en": "[E] Stack a pallet", "ar": "[E] جهّز طبلية", "eg": "[E] جهّز بالتة"},
+  {"en": "[E] Put back in the store", "ar": "[E] رجّعها للمخزن", "eg": "[E] رجعها المخزن"},
+  {"en": "It is leased - give it back in the shop", "ar": "مستأجرة - رجّعها من المتجر", "eg": "متأجرة - رجعها من المحل"},
+  {"en": "Nearest town", "ar": "أقرب بلدة", "eg": "أقرب بلد"},
+  {"en": "Go to nearest town", "ar": "روح لأقرب بلدة", "eg": "روح لأقرب بلد"},
+  {"en": "Finish the timed task first", "ar": "خلّص المهمة اللي عليها وقت أول", "eg": "خلص المهمة اللي ليها وقت الأول"},
+  {"en": "Finish the game first", "ar": "خلّص اللعبة أول", "eg": "خلص اللعبة الأول"}
  ]
 }

@@ -23,7 +23,7 @@ Status key: **done** = playable, saved, tested headless; **partial** = exists in
 | | done | partial | missing | total |
 |---|---|---|---|---|
 | October audit | 44 | 18 | 11 | 73 |
-| Now | 62 | 6 | 5 | 73 |
+| Now | 65 | 5 | 3 | 73 |
 
 Sections 4 and 5 rows that named FarmCore as pending are built. "Done" means reachable by the player and covered by a headless test.
 The every-crop loop (plough to sale, both maps) is `Tests/Headless/CropLoopTests.cs`.
@@ -51,7 +51,7 @@ runs across the top. Open it with I or O, or from the pause menu's "Farm menu (a
 | Calendar per crop | Sow (S) / harvest (H) per season and crop, with the current season marked. Read from `ICropCalendarSource`, so FarmCore can plug in | done (new) | `UI/MenuPages.cs` |
 | Weather forecast | Today + 5 days with day / night temperatures. The forecast is pre-rolled, so it comes true (saved) | done (new) | `Farming/WorldClock.cs`, `UI/MenuPages.cs` |
 | Prices per selling point | Prices tab per good and per selling point, with where to sell | done | `UI/EconomyPages.cs`, `Managers/MarketManager.cs` |
-| Vehicles: list / locate / sell / lease | Fuel, condition, hours, locate, repaint, wheels, sell; vehicles bought in the shop; implements can be leased. Vehicles cannot be leased | partial | `UI/MenuPages.cs`, `UI/ShopUI.cs` |
+| Vehicles: list / locate / sell / lease | Fuel, condition, hours, locate, repaint, wheels, sell; vehicles and implements can be leased by the day | done | `UI/MenuPages.cs`, `UI/ShopUI.cs` |
 | Finances | Accounts by category, the last 7 days and the season | done | `UI/EconomyPages.cs`, `Finance/FinanceLedger.cs` |
 | Statistics | Money earned, harvest, days, missions, animals, distance driven | done | `UI/FarmInfoScreen.cs` |
 | Animals | Herds (owned / max), product and interval, ready products, feed, water, cleanliness, health, productivity | done (new) | `UI/MenuPages.cs` |
@@ -78,7 +78,7 @@ runs across the top. Open it with I or O, or from the pause menu's "Farm menu (a
 | Lights, beacons, horn | Lights auto / low / high / off, beacons, horn | done | `Vehicle/VehicleExtras.cs` |
 | Radio | Own stations, U key | done | `Vehicle/VehicleExtras.cs` |
 | Dealership configurations (colour, wheels, extras) | Vehicle catalogue bought in the shop, paint and wheels, front weights. No preview turntable | done | `UI/ShopUI.cs`, `Vehicle/VehicleCatalogue.cs` |
-| Leasing | Implements lease by the day; vehicles do not | partial | `FarmCore/FieldJobs.cs` (FieldLeases) |
+| Leasing | Implements and vehicles lease by the day and go back any time; if the fee cannot be paid they go back with no debt | done | `FarmCore/FieldJobs.cs`, `Vehicle/VehicleGarage.cs` |
 
 ## 4. Field work chain and crops
 
@@ -98,8 +98,8 @@ runs across the top. Open it with I or O, or from the pause menu's "Farm menu (a
 | Irrigation | Methods per field (drip lines etc.), well, utilities grid | done | `Farming/SoilManager.cs`, `Utilities/` |
 | Trailers / tipping | Towed trailers; cargo is tipped at the silo pad | done | `Vehicle/VehicleTrailer.cs`, `FarmCore/GrainSilo.cs` |
 | Silos / bunkers | Farm store and silo; silage comes as wrapped bales. No bunker silo | partial | `Managers/EconomyManager.cs` |
-| Pallets | - | missing | - |
-| Forklift / front loader / telehandler | Carrying by hand only | missing | `Life/PlayerLife.cs` |
+| Pallets | Goods from the store stacked at a stand, lifted, loaded into a truck or trailer, sold | done | `Vehicle/PalletYard.cs` |
+| Forklift / front loader / telehandler | Rear pallet fork on the tractor; no front loader, bucket or telehandler | partial | `Vehicle/PalletYard.cs` |
 | Greenhouses (Mazraa extra) | Module-driven greenhouses with crop beds | done | `Managers/GreenhouseManager.cs` |
 | Orchards / trees (date palms) | Orchard trees and saplings | done | `Crops/OrchardManager.cs` |
 
@@ -124,7 +124,7 @@ runs across the top. Open it with I or O, or from the pause menu's "Farm menu (a
 | System (FS25) | Mazraa | Status | Where |
 |---|---|---|---|
 | Large map with roads, towns, selling places | 2.4 km open world, ring highway, places, signposts | done | `World/` |
-| Fast travel to visited places | For a fee by distance | done | `World/WorldMap.cs` |
+| Fast travel to visited places | For a fee by distance; one button goes to the nearest town (visited or not) with the vehicle | done | `World/WorldMap.cs` |
 | Day / night, seasons, weather (rain, heat, fog, storms) | Day / night, 4 seasons, sunny / cloudy / rain / heatwave, dust storms (events) | done | `Graphics/DayNightCycle.cs`, `Farming/WorldClock.cs`, `Events/EventDirector.cs` |
 | Multiplayer farms with roles / permissions | Co-op with visitor / helper / partner / host permissions. One shared farm | partial | `Multiplayer/NetActions.cs` |
 | Achievements | 24 achievements with progress | done | `Managers/AchievementManager.cs` |
@@ -150,11 +150,10 @@ runs across the top. Open it with I or O, or from the pause menu's "Farm menu (a
 
 ## 8. Biggest gaps left
 
-1. Vehicles cannot be leased, only bought (implements can be leased).
-2. No pallets, front loader or forklift: loads are carried by hand or poured.
-3. No forestry.
-4. Animals eat one feed: no feed mixing, no slurry.
-5. No separate farms in co-op, and no stacked message history.
+1. No front loader, bucket or telehandler (pallets move on a rear fork only).
+2. No forestry.
+3. Animals eat one feed: no feed mixing, no slurry.
+4. No separate farms in co-op, and no stacked message history.
 
 Also open: no implement on / off separate from raising, no bunker silo. The modelled tipper, sprayer, mower, baler and rake on
 `feat/farm-machines` are not wired in: their part names and fold angles do not match `ImplementModel`.

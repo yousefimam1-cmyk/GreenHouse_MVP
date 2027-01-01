@@ -85,7 +85,7 @@ public static class MenuPages
 {
     public static readonly string[] VehicleActions = { "Enter vehicle", "Locate", "Repaint", "Change wheels", "Sell" };
     public static readonly string[] ImplementActions = { "Locate", "Sell", "Buy back" };
-    public static readonly Implement[] Implements = { Implement.Plow, Implement.Seeder, Implement.Harvester };
+    public static readonly Implement[] Implements = { Implement.Plow, Implement.Seeder, Implement.Harvester, Implement.Forks };
 
     /// <summary>Help topics: English Loc keys of the title and the text.</summary>
     public static readonly string[,] HelpTopics =

@@ -40,6 +40,17 @@ public static class FarmImplements
         m.Emit(root, "Spreader", true);
     }
 
+    /// <summary>A three-point pallet fork: a mast with a load guard and two tines that slide under a pallet behind the tractor.</summary>
+    public static void Forks(Transform root)
+    {
+        var m = new WorldMesh(); var paint = Worn(0.85f, 0.55f, 0.08f); Stock(m, paint, 0.45f);
+        foreach (float s in new[] { -0.55f, 0.55f }) m.Box(V(s, G + 0.08f, -0.45f), V(0.09f, 1.3f, 0.09f), Quaternion.identity, paint);
+        foreach (float y in new[] { 0.16f, 0.7f, 1.32f }) m.Box(V(0f, G + y, -0.45f), V(1.2f, 0.09f, 0.07f), Quaternion.identity, paint);
+        foreach (float x in new[] { -0.3f, 0f, 0.3f }) m.Box(V(x, G + 0.7f, -0.45f), V(0.04f, 0.65f, 0.03f), Quaternion.identity, Dark);
+        foreach (float s in new[] { -0.32f, 0.32f }) m.Box(V(s, G + 0.03f, -1.05f), V(0.12f, 0.06f, 1.15f), Quaternion.identity, Steel);
+        m.Emit(root, "Forks", true);
+    }
+
     public static void Sprayer(Transform root, float width)
     {
         var m = new WorldMesh(); var frame = Worn(0.2f, 0.36f, 0.24f); var tank = WorldPlaces.Paint(0.82f, 0.8f, 0.7f, 0.3f); Stock(m, frame, 1f); Legs(m, 0.42f, -0.2f, -1f);

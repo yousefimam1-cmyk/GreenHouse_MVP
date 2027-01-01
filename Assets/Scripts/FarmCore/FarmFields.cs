@@ -254,7 +254,7 @@ public class FarmFields : MonoBehaviour
         var env = FarmEnv.Now();
         foreach (var f in Fields) if (!f.IsJob) FarmSim.Daily(f, env);
         FieldPests.OnDay(this);
-        FieldJobs.OnDay(day); FieldLeases.OnDay(this, day);
+        FieldJobs.OnDay(day); FieldLeases.OnDay(this, day); if (VehicleGarage.Instance != null) VehicleGarage.Instance.PayLeases();
         if (IrrigationSystem.Instance != null) IrrigationSystem.Instance.OnDay(day);
         SaveDirty();
     }

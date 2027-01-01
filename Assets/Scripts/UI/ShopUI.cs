@@ -415,7 +415,7 @@ public class ShopUI : MonoBehaviour
         {
             var g = VehicleGarage.Instance; string def = id.Substring(8);
             var own = g != null ? g.LastOf(def) : null;
-            if (own == null || own.vehicle == null) return null;
+            if (own == null || own.vehicle == null || own.leased) return null;
             return new Offer { key = "Sell yours", price = g.SellValue(own), act = () =>
             {
                 string why = g.SellBlock(own.vehicle);
@@ -548,7 +548,7 @@ public class ShopUI : MonoBehaviour
         var d = new TableDetail(); var eco = EconomyManager.Instance;
         if (eco == null || string.IsNullOrEmpty(id)) return d.facts;
         int price = eco.PriceOf(id); var a = eco.Animal(id); var extra = a == null ? ShopCatalog.Find(id) : null;
-        var car = id.StartsWith("vehicle_") ? VehicleCatalogue.Find(id.Substring(8)) : null;
+        var car = id.StartsWith("vehicle_") ? VehicleCatalogue.Find(id.Substring(8)) : id.StartsWith("lease_vehicle_") ? VehicleCatalogue.Find(id.Substring(14)) : null;
         if (car != null)
         {
             if (FarmLevel.Instance != null && FarmLevel.Instance.Level < car.level) d.Add("lock", Loc.Display(string.Format(Loc.Raw("Needs farm level {0}"), car.level)), UiTheme.Bad);

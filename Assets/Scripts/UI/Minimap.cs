@@ -250,11 +250,21 @@ public class Minimap : MonoBehaviour
     private void LayoutFull()
     {
         if (frame == null) return;
-        frame.Layout(MenuFrame.Tab.Map, UiText.T("Map"), GameMenu.KeyLine("[Enter] Waypoint", "[F] Fast travel", "[;] " + SizeName(SizeMode), "['] " + ColoursName(), "[Esc] Close"), new[] { UiText.T("Map"), UiText.T("Fields") }, 0,
+        frame.Layout(MenuFrame.Tab.Map, UiText.T("Map"), WithTown(GameMenu.KeyLine("[Enter] Waypoint", "[F] Fast travel", "[;] " + SizeName(SizeMode), "['] " + ColoursName(), "[Esc] Close")), new[] { UiText.T("Map"), UiText.T("Fields") }, 0,
             new System.Action[] { null, () => { SetFull(false); if (FarmInfoScreen.Instance != null) FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Fields); } });
         fullSize = Mathf.Min(frame.Height, frame.Width - 380f);
         ((RectTransform)fullIcons.parent).sizeDelta = new Vector2(fullSize, fullSize);
         MenuTable.Place(fullFrame, frame.Width - fullSize, 0f, fullSize, fullSize, frame.Width, Loc.IsArabic);
+    }
+
+    // one press to the nearest town, named with its distance and fee
+    private static string WithTown(string keys)
+    {
+        var wm = WorldMap.Instance;
+        string line = wm != null ? wm.TownLine() : "";
+        if (line == "") return keys;
+        string town = Loc.Display("[9] " + Loc.Raw("Nearest town") + ": " + line);
+        return Loc.IsArabic ? town + "   " + keys : keys + "   " + town;
     }
 
     private static string ColoursName() => "Field colours: " + (FarmFields.Instance != null ? FarmFields.LayerName(FarmFields.Instance.MapLayer) : "Crop");
@@ -362,6 +372,7 @@ public class Minimap : MonoBehaviour
             if (Time.frameCount != openedFrame && (GameInput.Pressed(GameAction.Map) || MenuNav.Back())) SetFull(false);
             var pad = UnityEngine.InputSystem.Gamepad.current; var kb = UnityEngine.InputSystem.Keyboard.current;
             if (GameInput.Pressed(GameAction.MinimapSize) || (pad != null && pad.dpad.right.wasPressedThisFrame)) MapKey(";");
+            else if ((kb != null && kb.digit9Key.wasPressedThisFrame) || (pad != null && pad.dpad.left.wasPressedThisFrame)) MapKey("9");
             else if ((kb != null && kb.quoteKey.wasPressedThisFrame) || (pad != null && pad.buttonWest.wasPressedThisFrame)) MapKey("'");
             return;
         }

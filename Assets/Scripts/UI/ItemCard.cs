@@ -189,6 +189,7 @@ public class ItemCard
         if (id == "growth") return "season";
         if (id == "eggs") return "egg";
         if (id == "crops") return "crop_tomato";
+        if (id.StartsWith("lease_vehicle_")) id = id.Substring(6);
         if (id == "vehicle_combine") return "vehicle_harvester";
         if (id.StartsWith("vehicle_") && !UiKit.HasIcon(id)) return "vehicle_pickup";
         if (id.StartsWith("bank_loan")) return "loan";
