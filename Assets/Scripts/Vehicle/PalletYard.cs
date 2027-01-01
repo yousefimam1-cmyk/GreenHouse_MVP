@@ -39,6 +39,20 @@ public class PalletYard : MonoBehaviour, INetSection
     /// <summary>Where the forks' load sits on the ground.</summary>
     public static Vector3 ForkPoint(Tractor t) => t.HitchPoint - t.transform.forward * ForkBack;
 
+    // beside the pad, where the stand, the pallet and the tractor backing up to it are clear of the bin's legs and the tank
+    private static PalletStand MakeStand(Transform silo)
+    {
+        Vector3[] sides = { new Vector3(-3.8f, 0f, 0f), new Vector3(0f, 0f, 4.8f), new Vector3(4.6f, 0f, 0f), new Vector3(0f, 0f, -5f), new Vector3(-5.5f, 0f, 3f), new Vector3(-5.5f, 0f, -3f) };
+        foreach (float turn in new[] { 0f, 90f, 180f, -90f })
+            foreach (var side in sides)
+            {
+                Vector3 at = Build.OnGround(silo.position + silo.rotation * side); var rot = Quaternion.Euler(0f, silo.eulerAngles.y + turn, 0f);
+                if (StuckRescue.Clear(at, 0.5f) && StuckRescue.Clear(Build.OnGround(at + rot * new Vector3(0f, 0f, 1.6f)), 1.2f) && StuckRescue.Clear(Build.OnGround(at + rot * new Vector3(0f, 0f, 4.2f)), 1.2f))
+                    return PalletStand.Create(at, rot.eulerAngles.y);
+            }
+        return PalletStand.Create(Build.OnGround(silo.position + silo.rotation * sides[0]), silo.eulerAngles.y);
+    }
+
     private void Update()
     {
         if (!loaded)
@@ -46,7 +60,7 @@ public class PalletYard : MonoBehaviour, INetSection
             if (GrainSilo.Instance == null || EconomyManager.Instance == null) return;
             loaded = true;
             var silo = GrainSilo.Instance.transform;
-            stand = PalletStand.Create(Build.OnGround(silo.position + silo.rotation * new Vector3(4.6f, 0f, 0f)), silo.eulerAngles.y);
+            stand = MakeStand(silo);
             if (!NetSession.IsClient) Read(SaveData.GetString(Key, ""));
         }
         Tick();
