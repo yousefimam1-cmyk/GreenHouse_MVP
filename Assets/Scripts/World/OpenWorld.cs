@@ -996,7 +996,7 @@ public partial class OpenWorld : MonoBehaviour
             var site = s;
             var boards = new[] { new Vector4(0f, 6.75f, 5.1f, 180f), new Vector4(7.65f, 6.75f, 0f, -90f), new Vector4(-7.65f, 6.75f, 0f, 90f) };
             foreach (var b in boards)
-                SignBoard.Paint(names.transform, new Vector3(b.x, b.y, b.z), Quaternion.Euler(0f, b.w, 0f), 8.6f, 1.8f, 0.2f, () => site.nameEn, () => Loc.Of(site.nameAr), Color.white, false);
+                SignBoard.Paint(names.transform, new Vector3(b.x, b.y, b.z), Quaternion.Euler(0f, b.w, 0f), 8.6f, 1.8f, 0.2f, () => site.nameEn, () => Loc.Of(site.nameAr), Color.white, false).Sized(9f);   // big: read from the road
             culled.Add((names, go.transform.position, 420f));
             var icon = MinimapIcon.Add(go, MinimapIconKind.Custom, new Color(1f, 0.62f, 0.16f), "", 18f);
             if (icon != null) { icon.picture = "poi_fuel"; icon.showOnMinimap = true; }

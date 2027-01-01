@@ -406,6 +406,7 @@ public class Buildings : MonoBehaviour
                 float a = i * Mathf.PI * 0.2f + ring * 0.3f; Vector3 p = wish + new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * ring * 18f;
                 if (L.InCore(p, c.radius + 10f) || !L.InWorld(p, c.radius + 30f) || OnRoad(p, c.radius + 4f)) continue;
                 bool free = true;
+                foreach (var f in L.Fuels) { float dx = f.pos.x - p.x, dz = f.pos.z - p.z, r = FuelStations.PadRadius + c.radius + 8f; if (dx * dx + dz * dz < r * r) { free = false; break; } }
                 foreach (var poi in L.Pois) { float dx = poi.pos.x - p.x, dz = poi.pos.z - p.z, r = poi.radius + c.radius + 8f; if (dx * dx + dz * dz < r * r) { free = false; break; } }
                 if (!free) continue;
                 float lo = float.MaxValue, hi = float.MinValue;

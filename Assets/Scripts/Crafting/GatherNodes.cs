@@ -133,6 +133,7 @@ public class GatherNodes : MonoBehaviour
         if (!L.InWorld(p, 25f) || !world.HasGroundAt(p)) return 0f;
         if (S.RoadDistance(p, out _, out float half) < half + 3f) return 0f;
         foreach (var poi in L.Pois) if (Flat(p - poi.pos) < poi.radius + 8f) return 0f;
+        foreach (var f in L.Fuels) if (Flat(p - f.pos) < FuelStations.PadRadius + 8f) return 0f;
         float canal = S.CanalDistance(p.x, p.z), wadi = S.WadiMask(p.x, p.z), pond = S.PondRadius > 0f ? Flat(p - S.Pond) - S.PondRadius : 9999f;
         if (canal < 2.5f || pond < 1f) return 0f;
         float rock = S.PlateauMask(p.x, p.z);

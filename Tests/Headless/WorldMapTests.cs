@@ -48,6 +48,8 @@ static class WorldMapTests
             if (L.InCore(f.pos, 25f) || !L.InWorld(f.pos, 25f)) bad.Add(f.id + " in the farm or off the map");
             foreach (var p in L.Pois) if (Flat(p.pos - f.pos).magnitude < p.radius + FuelStations.PadRadius) bad.Add(f.id + " on " + p.id);
         }
+        var cut = L.Fuels.Where(f => { var one = new FuelStations.Map(L, new[] { f.pos }.ToList()); one.Nearest(L.Pois[L.FarmPoi].pos, out float d); return !(d < 12000f); }).Select(f => f.id).ToList();
+        T.Check($"{N}: every station is reached by road from the farm", L.Fuels.Count >= 8 && cut.Count == 0, string.Join(",", cut));
         T.Check($"{N}: stations are level, beside a road, clear of roads, places and the farm", bad.Count == 0, string.Join(" | ", bad.Distinct().Take(8)));
         // the way along the front is free of anything solid, and a stopped truck there is filled and charged
         var solids = UnityEngine.Object.FindObjectsByType<BoxCollider>(FindObjectsSortMode.None).Where(c => !c.isTrigger && c.GetComponentInParent<Vehicle>() == null).ToList();
