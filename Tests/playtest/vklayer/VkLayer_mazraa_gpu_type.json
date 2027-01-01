@@ -1,0 +1,4 @@
+{ "file_format_version": "1.2.0",
+  "layer": { "name": "VK_LAYER_MAZRAA_gpu_type", "type": "GLOBAL", "library_path": "./libgpu_type_layer.so", "api_version": "1.4.300",
+    "implementation_version": "1", "description": "Playtest: report the software device as a GPU",
+    "functions": { "vkNegotiateLoaderLayerInterfaceVersion": "vkNegotiateLoaderLayerInterfaceVersion" } } }

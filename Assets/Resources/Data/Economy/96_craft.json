@@ -1,0 +1,77 @@
+{
+ "notes": "Handmade goods (Data/Crafting/items.json 'good'). They only get here when the player sends crafted things to the market store; raw materials never do.",
+ "goods": [
+  {
+   "id": "craft_mat",
+   "nameEn": "Woven mat",
+   "nameAr": "حصير",
+   "unitEn": "pcs",
+   "unitAr": "قطعة",
+   "price": 12,
+   "weight": 1.0,
+   "handmade": true
+  },
+  {
+   "id": "craft_basket",
+   "nameEn": "Palm basket",
+   "nameAr": "زبيل",
+   "unitEn": "pcs",
+   "unitAr": "قطعة",
+   "price": 22,
+   "weight": 1.0,
+   "handmade": true
+  },
+  {
+   "id": "craft_clay_jar",
+   "nameEn": "Clay jar",
+   "nameAr": "جرة فخار",
+   "unitEn": "pcs",
+   "unitAr": "قطعة",
+   "price": 22,
+   "weight": 1.0,
+   "handmade": true
+  },
+  {
+   "id": "craft_cloth",
+   "nameEn": "Woven cloth",
+   "nameAr": "قماش سدو",
+   "unitEn": "pcs",
+   "unitAr": "قطعة",
+   "price": 75,
+   "weight": 1.0,
+   "handmade": true
+  },
+  {
+   "id": "craft_lantern",
+   "nameEn": "Copper lantern",
+   "nameAr": "فانوس نحاس",
+   "unitEn": "pcs",
+   "unitAr": "قطعة",
+   "price": 90,
+   "weight": 1.0,
+   "handmade": true
+  },
+  {
+   "id": "craft_coffee_pot",
+   "nameEn": "Coffee pot",
+   "nameAr": "دلّة نحاس",
+   "unitEn": "pcs",
+   "unitAr": "قطعة",
+   "price": 110,
+   "weight": 1.0,
+   "handmade": true
+  },
+  {
+   "id": "craft_date_syrup",
+   "nameEn": "Date syrup",
+   "nameAr": "دبس تمر",
+   "unitEn": "pcs",
+   "unitAr": "قطعة",
+   "price": 30,
+   "weight": 1.0,
+   "handmade": true
+  }
+ ],
+ "animals": [],
+ "fieldCrops": []
+}

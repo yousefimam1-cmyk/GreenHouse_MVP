@@ -1,0 +1,78 @@
+{
+ "id": "SuvLarge",
+ "maker": "Madarik Cars",
+ "makerAr": "مدارك للسيارات",
+ "model": "D-Safar",
+ "modelAr": "سفر",
+ "seats": 7,
+ "massEmptyKg": 2250,
+ "massFullKg": 3000,
+ "size": {
+  "length": 4.896,
+  "width": 2.23,
+  "height": 2.07
+ },
+ "wheelbase": 2.82,
+ "track": 1.6,
+ "wheelRadius": 0.398,
+ "wheelWidth": 0.255,
+ "wheels": {
+  "Front_R": [
+   0.8,
+   0.4,
+   1.41
+  ],
+  "Front_L": [
+   -0.8,
+   0.4,
+   1.41
+  ],
+  "Back_R": [
+   0.8,
+   0.4,
+   -1.41
+  ],
+  "Back_L": [
+   -0.8,
+   0.4,
+   -1.41
+  ]
+ },
+ "anchors": {
+  "Driver": [
+   -0.4,
+   0.84,
+   -0.05
+  ],
+  "CabCam": [
+   -0.4,
+   1.46,
+   -0.1
+  ],
+  "Exit": [
+   -1.6,
+   0,
+   0.3
+  ],
+  "Exhaust": [
+   0.55,
+   0.39,
+   -2.45
+  ],
+  "Hitch": [
+   0,
+   0.46,
+   -2.47
+  ]
+ },
+ "triangles": [
+  35688,
+  12394,
+  1446
+ ],
+ "liveries": {
+  "": "SuvLarge",
+  "Night": "SuvLarge_Night"
+ },
+ "note": "Vectors are Unity root space (x right, y up, z forward). The wheel nodes are empties; their meshes are Tyre_*_LOD0..2 children."
+}

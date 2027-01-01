@@ -1,0 +1,8 @@
+{
+  "notes": "Wild food gathered around the map (Farming/WildFinds, Data/wildfinds.json). Najd: desert truffles (fag'a) after winter and spring rain, wild lavender (khuzama) in spring. Delta: mallow (khobeza) on the canal banks. Prices in SAR (game balance): a morning round pays about as well as the same time in the greenhouses.",
+  "goods": [
+    { "id": "truffles", "nameEn": "Desert truffles", "nameAr": "فقع", "unitEn": "kg", "unitAr": "كجم", "price": 90, "weight": 1 },
+    { "id": "khuzama", "nameEn": "Wild lavender", "nameAr": "خزامى", "unitEn": "kg", "unitAr": "كجم", "price": 40, "weight": 1 },
+    { "id": "khobeza", "nameEn": "Wild mallow", "nameAr": "خبيزة", "unitEn": "kg", "unitAr": "كيلو", "price": 25, "weight": 1 }
+  ]
+}

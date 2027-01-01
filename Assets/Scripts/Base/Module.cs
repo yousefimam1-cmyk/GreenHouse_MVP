@@ -4,7 +4,7 @@ using UnityEngine;
 
 public enum ModuleType
 {
-    Irrigation,
+    Irrigation,        // the house's water (GreenhouseWater), not a Module asset
     Nutrient,
     Energy,
     ClimateControl,
@@ -15,7 +15,6 @@ public enum ModuleType
 public class Module : ScriptableObject
 {
     public ModuleType moduleType;
-    public float water;
     public float nutrient;
     public float energy;
     public float climate;

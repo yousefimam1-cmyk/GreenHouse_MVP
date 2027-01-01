@@ -1,0 +1,174 @@
+{
+ "id": "PloughReversible",
+ "maker_en": "Madarik Machines",
+ "maker_ar": "مدارك للمعدات",
+ "model_en": "Turn 5",
+ "model_ar": "قلّاب ٥",
+ "cls": "reversible plough, 5 furrows",
+ "tool": "Plough",
+ "working_width": 2.4,
+ "size": [
+  2.95,
+  2.06,
+  5.19
+ ],
+ "ground_y": -0.75,
+ "triangles": {
+  "lod0": 8812,
+  "lod1": 6880,
+  "lod2": 2440
+ },
+ "parts": {
+  "Body": {
+   "parent": "PloughReversible",
+   "pivot": [
+    -0.0,
+    -0.75,
+    -0.0
+   ],
+   "move": "fixed"
+  },
+  "Beam": {
+   "parent": "Body",
+   "pivot": [
+    -0.0,
+    0.07,
+    -0.66
+   ],
+   "move": "turn over: Z 0..180 (raise the plough first)"
+  },
+  "Ram_Width_Barrel": {
+   "parent": "Beam",
+   "pivot": [
+    -0.05,
+    0.21,
+    -0.92
+   ],
+   "move": "aim at Ram_Width_Rod"
+  },
+  "Ram_Width_Rod": {
+   "parent": "Beam",
+   "pivot": [
+    -0.62,
+    0.19,
+    -1.9
+   ],
+   "move": "aim at Ram_Width_Barrel"
+  },
+  "Coulter_Down": {
+   "parent": "Beam",
+   "pivot": [
+    0.67,
+    -0.69,
+    -3.88
+   ],
+   "move": "spin X"
+  },
+  "Coulter_Up": {
+   "parent": "Beam",
+   "pivot": [
+    0.67,
+    0.83,
+    -3.88
+   ],
+   "move": "spin X"
+  },
+  "DepthWheel": {
+   "parent": "Beam",
+   "pivot": [
+    1.34,
+    -0.46,
+    -4.85
+   ],
+   "move": "spin X; swings over with the beam"
+  }
+ },
+ "anchors": {
+  "Anchor_Hitch": [
+   0,
+   0.0,
+   0
+  ],
+  "Anchor_TopLink": [
+   0,
+   0.63,
+   -0.05
+  ],
+  "Work_L": [
+   -1.2,
+   -0.75,
+   -2.8
+  ],
+  "Work_R": [
+   1.2,
+   -0.75,
+   -2.8
+  ]
+ },
+ "poses": {
+  "raised": {
+   "Body": {
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": 0.0,
+    "offset": [
+     0.0,
+     0.45,
+     0.0
+    ]
+   }
+  },
+  "turning": {
+   "Body": {
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": 0.0,
+    "offset": [
+     0.0,
+     0.75,
+     0.0
+    ]
+   },
+   "Beam": {
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "degrees": 90.0,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "colliders": [
+  {
+   "name": "Col_Body",
+   "center": [
+    0,
+    0.1,
+    -2.6
+   ],
+   "size": [
+    2.6,
+    1.3,
+    4.6
+   ]
+  }
+ ],
+ "materials": {
+  "MAtlas": "Shared/Machines_{Albedo,Mask,Normal,Tint}",
+  "others": "VGlass VLampHead VLampTail VLampAmber as in VEHICLES.md"
+ },
+ "lod": "nodes ending _L1 / _L2; Col_* not rendered",
+ "axes": "x right, y up, z forward (Unity), metres; rest pose of the FBX = working; pose = localRotation about axis, localPosition += offset"
+}

@@ -1,0 +1,138 @@
+{
+ "notes": "Brand line of each Control Station module. slot = row in sponsor_slots.json (its names win).",
+ "slots": [
+  {
+   "module": "Irrigation",
+   "nameEn": "Madarik Water",
+   "nameAr": "مدارك للمياه",
+   "taglineEn": "Drip lines & pumps",
+   "taglineAr": "خطوط تنقيط ومضخات",
+   "slot": "water.item"
+  },
+  {
+   "module": "Nutrient",
+   "nameEn": "Madarik Fertiliser",
+   "nameAr": "مدارك للأسمدة",
+   "taglineEn": "Fertigation solutions",
+   "taglineAr": "حلول التسميد مع الري",
+   "slot": "fertiliser.item"
+  },
+  {
+   "module": "Energy",
+   "nameEn": "Madarik Machines",
+   "nameAr": "مدارك للمعدات",
+   "taglineEn": "Solar power for farms",
+   "taglineAr": "طاقة شمسية للمزارع",
+   "slot": "machines.item"
+  },
+  {
+   "module": "ClimateControl",
+   "nameEn": "Madarik Machines",
+   "nameAr": "مدارك للمعدات",
+   "taglineEn": "Cooling pads, fans, sensors",
+   "taglineAr": "خلايا تبريد ومراوح وحساسات",
+   "slot": "machines.item"
+  }
+ ],
+ "brandsNotes": "Placeholder brands of the developer (Madarik) behind the branded products in the shop and the collection book. slot = row in sponsor_slots.json (its names win). page = shop page. kind: seeds (gives 'amount' seeds of 'crop'), fertilizer ('amount' field harvests get +bonus), equipment (permanent +bonus on harvests of 'crop': greenhouse or field).",
+ "brands": [
+  {
+   "id": "qassim_seeds",
+   "module": "Nutrient",
+   "nameEn": "Madarik Seeds",
+   "nameAr": "مدارك للبذور",
+   "taglineEn": "Seeds for Najd soil",
+   "taglineAr": "بذور تناسب أرض نجد",
+   "slot": "seeds.item"
+  },
+  {
+   "id": "najd_fert",
+   "module": "Nutrient",
+   "nameEn": "Madarik Fertiliser",
+   "nameAr": "مدارك للأسمدة",
+   "taglineEn": "Feed the soil, not just the plant",
+   "taglineAr": "غذِّ التربة مو بس النبتة",
+   "slot": "fertiliser.item"
+  },
+  {
+   "id": "rawdah_drip",
+   "module": "Irrigation",
+   "nameEn": "Madarik Water",
+   "nameAr": "مدارك للمياه",
+   "taglineEn": "Every drop counts",
+   "taglineAr": "كل نقطة لها قيمة",
+   "slot": "water.item"
+  },
+  {
+   "id": "sahra_solar",
+   "module": "Energy",
+   "nameEn": "Madarik Machines",
+   "nameAr": "مدارك للمعدات",
+   "taglineEn": "Sun-powered farms",
+   "taglineAr": "مزارع تشتغل بالشمس",
+   "slot": "machines.item"
+  }
+ ],
+ "products": [
+  {
+   "id": "sp_wheat_pack",
+   "brand": "qassim_seeds",
+   "kind": "seeds",
+   "crop": "wheat",
+   "amount": 6,
+   "bonus": 0,
+   "price": 550,
+   "nameEn": "Wheat seed pack x6",
+   "nameAr": "كيس بذور قمح ×6",
+   "page": "Seeds"
+  },
+  {
+   "id": "sp_melon_pack",
+   "brand": "qassim_seeds",
+   "kind": "seeds",
+   "crop": "watermelon",
+   "amount": 4,
+   "bonus": 0,
+   "price": 650,
+   "nameEn": "Watermelon seed pack x4",
+   "nameAr": "كيس بذور حبحب ×4",
+   "page": "Seeds"
+  },
+  {
+   "id": "sp_fert",
+   "brand": "najd_fert",
+   "kind": "fertilizer",
+   "crop": "",
+   "amount": 3,
+   "bonus": 0.25,
+   "price": 400,
+   "nameEn": "Organic fertilizer (3 field harvests +25%)",
+   "nameAr": "سماد عضوي (3 حصادات +25%)",
+   "page": "Supplies"
+  },
+  {
+   "id": "sp_drip",
+   "brand": "rawdah_drip",
+   "kind": "equipment",
+   "crop": "field",
+   "amount": 1,
+   "bonus": 0.1,
+   "price": 2200,
+   "nameEn": "Drip irrigation kit (fields +10%)",
+   "nameAr": "شبكة ري بالتنقيط (الحقول +10%)",
+   "page": "Upgrades"
+  },
+  {
+   "id": "sp_solar",
+   "brand": "sahra_solar",
+   "kind": "equipment",
+   "crop": "greenhouse",
+   "amount": 1,
+   "bonus": 0.1,
+   "price": 3000,
+   "nameEn": "Solar fans for the greenhouse (+10%)",
+   "nameAr": "مراوح شمسية للبيت المحمي (+10%)",
+   "page": "Upgrades"
+  }
+ ]
+}

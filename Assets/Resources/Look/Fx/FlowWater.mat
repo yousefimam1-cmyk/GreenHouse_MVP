@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: FlowWater
+  m_Shader: {fileID: 4800000, guid: dd2f53ad1f49e38dcc786b2c776e96a3, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 2970
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Mode: 1
+    - _Foam: 0.7
+    - _Ripple: 0.5
+    - _Clarity: 0.9
+    - _Smoothness: 0.9
+    m_Colors:
+    - _BaseColor: {r: 0.14, g: 0.42, b: 0.44, a: 0.8}
+    - _Deep: {r: 0.03, g: 0.12, b: 0.12, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

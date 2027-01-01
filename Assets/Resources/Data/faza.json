@@ -1,0 +1,214 @@
+{
+ "notes": "Faz'a / shared work (FazaManager.cs). The Egyptian title still needs a native check.",
+ "foodPerGuest": 40,
+ "everyDays": 4,
+ "favourDays": 5,
+ "maps": [
+  {
+   "region": "najd",
+   "titleEn": "Faz'a",
+   "titleAr": "الفزعة",
+   "guests": [
+    {
+     "id": "nasser",
+     "nameEn": "Abu Nasser",
+     "nameAr": "أبو ناصر",
+     "model": "character-male-c",
+     "linesEn": [
+      "My back is older than this field.",
+      "Your grandfather was slower. But he sang.",
+      "Who planted this row? A snake?"
+     ],
+     "linesAr": [
+      "ظهري أكبر من هالحقل",
+      "جدك كان أبطأ، بس كان يغني",
+      "مين خط هالسطر؟ حية؟"
+     ]
+    },
+    {
+     "id": "otaibi",
+     "nameEn": "Al-Otaibi",
+     "nameAr": "العتيبي",
+     "model": "character-male-a",
+     "linesEn": [
+      "I left three kids at home. This is my holiday.",
+      "Race you to the end of the row!",
+      "If I sit down, do not let me sleep."
+     ],
+     "linesAr": [
+      "خليت ثلاث عيال بالبيت، هذي إجازتي",
+      "سباق لآخر السطر!",
+      "إذا قعدت لا تخليني أنام"
+     ]
+    },
+    {
+     "id": "umfahd",
+     "nameEn": "Umm Fahd",
+     "nameAr": "أم فهد",
+     "model": "character-female-d",
+     "linesEn": [
+      "You call this a basket?",
+      "I raised four boys. Weeds are easy.",
+      "Drink water. That was not a question."
+     ],
+     "linesAr": [
+      "تسمي هذي سلة؟",
+      "ربيت أربع عيال، الحشيش سهل",
+      "اشرب مويه، مو سؤال"
+     ]
+    },
+    {
+     "id": "faisal",
+     "nameEn": "Faisal",
+     "nameAr": "فيصل",
+     "model": "character-male-a",
+     "linesEn": [
+      "In theory this is clay. In practice it is in my shoe.",
+      "I am taking a break from my break.",
+      "Did you see that? I lifted TWO."
+     ],
+     "linesAr": [
+      "نظرياً هذا طين، عملياً هو بنعالي",
+      "آخذ راحة من الراحة",
+      "شفت؟ شلت ثنتين!"
+     ]
+    },
+    {
+     "id": "hissah",
+     "nameEn": "Hissah",
+     "nameAr": "حصة",
+     "model": "character-female-b",
+     "linesEn": [
+      "I normally treat cows. You are doing fine.",
+      "Fresh air, free of charge.",
+      "Somebody tell Faisal that is a shovel."
+     ],
+     "linesAr": [
+      "أنا أعالج بقر، وأنت وضعك ممتاز",
+      "هوا نقي وببلاش",
+      "أحد يقول لفيصل هذي مسحاة"
+     ]
+    },
+    {
+     "id": "harbi",
+     "nameEn": "Al-Harbi",
+     "nameAr": "الحربي",
+     "model": "character-male-c",
+     "linesEn": [
+      "Shall I sing? ...I will sing.",
+      "This is how we did it before phones.",
+      "My best work is lunch."
+     ],
+     "linesAr": [
+      "أغني لكم؟ ، بغني",
+      "كذا كنا نسوي قبل الجوالات",
+      "أحسن شغلي الغدا"
+     ]
+    }
+   ]
+  },
+  {
+   "region": "nile_delta",
+   "titleEn": "Shared work",
+   "titleAr": "المزاملة",
+   "guests": [
+    {
+     "id": "mahmoud",
+     "nameEn": "Hajj Mahmoud",
+     "nameAr": "الحاج محمود",
+     "model": "character-male-c",
+     "linesEn": [
+      "Seventy years, and still faster than Karim.",
+      "Straight rows, straight life.",
+      "Who brought the feteer? Nobody? I am going home."
+     ],
+     "linesAr": [
+      "سبعين سنة ولسه أسرع من كريم",
+      "خط عدل، حياة عدلة",
+      "مين جاب الفطير؟ محدش؟ أنا مروّح"
+     ]
+    },
+    {
+     "id": "saad",
+     "nameEn": "Saad",
+     "nameAr": "سعد",
+     "model": "character-male-a",
+     "linesEn": [
+      "Zaghloula says hello.",
+      "Easy on the green ones, they are shy.",
+      "My rice is jealous of your field."
+     ],
+     "linesAr": [
+      "زغلولة بتسلم عليكم",
+      "بالراحة على الخضرا، دي بتتكسف",
+      "رزي غيران من غيطك"
+     ]
+    },
+    {
+     "id": "fathy",
+     "nameEn": "Fathy",
+     "nameAr": "فتحي",
+     "model": "character-male-c",
+     "linesEn": [
+      "...",
+      "Good soil.",
+      "I counted. One hundred and four."
+     ],
+     "linesAr": [
+      "...",
+      "أرض كويسة",
+      "عدّيت، مية وأربعة"
+     ]
+    },
+    {
+     "id": "umkarim",
+     "nameEn": "Umm Karim",
+     "nameAr": "أم كريم",
+     "model": "character-female-d",
+     "linesEn": [
+      "Karim! That is not how I taught you!",
+      "Eat first, then argue.",
+      "Whoever finishes last washes the plates."
+     ],
+     "linesAr": [
+      "يا كريم! ما علمتكش كده!",
+      "كل الأول وبعدين اتخانق",
+      "اللي يخلص آخر واحد يغسل المواعين"
+     ]
+    },
+    {
+     "id": "karim",
+     "nameEn": "Karim",
+     "nameAr": "كريم",
+     "model": "character-male-a",
+     "linesEn": [
+      "I can drive the harvest. In second gear.",
+      "Smile! ...The phone died.",
+      "I did not break it. It was like that."
+     ],
+     "linesAr": [
+      "أنا أنقل المحصول، على التاني",
+      "ابتسموا! ، التليفون فصل",
+      "مش أنا اللي كسرتها، كانت كده"
+     ]
+    },
+    {
+     "id": "nagat",
+     "nameEn": "Miss Nagat",
+     "nameAr": "ميس نجاة",
+     "model": "character-female-b",
+     "linesEn": [
+      "Today's lesson: bending your knees.",
+      "Three rows. Who can divide them fairly?",
+      "Karim, spit out the gum."
+     ],
+     "linesAr": [
+      "درس النهارده: اتني ركبتك",
+      "تلات خطوط، مين يقسمهم بالعدل؟",
+      "كريم، ارمي اللبانة"
+     ]
+    }
+   ]
+  }
+ ]
+}

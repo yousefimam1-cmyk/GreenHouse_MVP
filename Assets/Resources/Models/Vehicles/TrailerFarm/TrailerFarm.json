@@ -1,0 +1,74 @@
+{
+ "maker_en": "Dhalool",
+ "maker_ar": "ذلول",
+ "model_en": "D-Trail",
+ "model_ar": "د-مقطورة",
+ "cls": "single axle farm trailer",
+ "seats": 0,
+ "mass_empty": 700,
+ "mass_full": 3200,
+ "length": 4.34,
+ "width": 1.92,
+ "height": 1.8,
+ "wheelbase": 1.0,
+ "track": 1.52,
+ "wheel_radius": 0.36,
+ "wheel_width": 0.22,
+ "bed": {
+  "length": 3.22,
+  "width": 1.8,
+  "height": 0.46
+ },
+ "paint_default": [
+  0.86,
+  0.85,
+  0.8
+ ],
+ "id": "TrailerFarm",
+ "triangles": {
+  "lod0": 11686,
+  "lod1": 6000,
+  "lod2": 1499
+ },
+ "anchors": {
+  "Anchor_Bed": [
+   0,
+   0.905,
+   -0.05
+  ],
+  "Anchor_Hitch": [
+   0,
+   0.5,
+   2.62
+  ]
+ },
+ "colliders": [
+  {
+   "name": "Col_Bed",
+   "center": [
+    0,
+    1.05,
+    -0.05
+   ],
+   "size": [
+    1.92,
+    0.6,
+    3.34
+   ]
+  }
+ ],
+ "lod": {
+  "rule": "nodes ending _L1 / _L2 are LOD1 / LOD2, all other renderers are LOD0; Col_* are not rendered",
+  "screen": [
+   0.25,
+   0.08,
+   0.015
+  ]
+ },
+ "textures": {
+  "albedo": "TrailerFarm_Albedo",
+  "mask": "TrailerFarm_Mask",
+  "tint": "TrailerFarm_Tint"
+ },
+ "axes": "x right, y up, z forward (Unity), metres"
+}

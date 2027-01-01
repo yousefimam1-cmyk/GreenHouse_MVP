@@ -1,0 +1,581 @@
+{
+ "entries": [
+  {
+   "en": "Old Village",
+   "ar": "القرية القديمة"
+  },
+  {
+   "en": "Watchtower Hill",
+   "ar": "المرقب"
+  },
+  {
+   "en": "Palm Spring",
+   "ar": "عين النخيل"
+  },
+  {
+   "en": "Pivot Fields",
+   "ar": "حقول الرشاشات"
+  },
+  {
+   "en": "Camel Market",
+   "ar": "سوق الإبل"
+  },
+  {
+   "en": "Date Packing House",
+   "ar": "مصنع تعبئة التمور"
+  },
+  {
+   "en": "Highway Rest Stop",
+   "ar": "استراحة الطريق"
+  },
+  {
+   "en": "Wadi Dam",
+   "ar": "سد الوادي"
+  },
+  {
+   "en": "Red Sands Camp",
+   "ar": "مخيم الرمال الحمراء"
+  },
+  {
+   "en": "Stone Quarry",
+   "ar": "المحجر"
+  },
+  {
+   "en": "The Barrage",
+   "ar": "القناطر"
+  },
+  {
+   "en": "Bridge Café",
+   "ar": "قهوة الكوبري"
+  },
+  {
+   "en": "River Ferry",
+   "ar": "المعدّية"
+  },
+  {
+   "en": "Banana Island",
+   "ar": "جزيرة الموز"
+  },
+  {
+   "en": "Fishermen's Lake",
+   "ar": "بحيرة الصيادين"
+  },
+  {
+   "en": "Railway Halt",
+   "ar": "محطة القطر"
+  },
+  {
+   "en": "Sugar Factory",
+   "ar": "مصنع السكر"
+  },
+  {
+   "en": "Brick Kiln",
+   "ar": "قمينة الطوب"
+  },
+  {
+   "en": "Pigeon Hamlet",
+   "ar": "عزبة الحمام"
+  },
+  {
+   "en": "Fair Ground",
+   "ar": "ساحة المولد"
+  },
+  {
+   "en": "Cliff Ledge",
+   "ar": "رفّ الجال"
+  },
+  {
+   "en": "Wadi Bend",
+   "ar": "لفّة الوادي"
+  },
+  {
+   "en": "Oasis Edge",
+   "ar": "طرف العين"
+  },
+  {
+   "en": "Dune Hollow",
+   "ar": "خبّة الرمل"
+  },
+  {
+   "en": "Jebel Saddle",
+   "ar": "ريع الجبل"
+  },
+  {
+   "en": "Ruined Fort",
+   "ar": "القصر الخراب"
+  },
+  {
+   "en": "River Bend",
+   "ar": "لفّة البحر"
+  },
+  {
+   "en": "Island Tip",
+   "ar": "راس الجزيرة"
+  },
+  {
+   "en": "Lagoon Spit",
+   "ar": "لسان البحيرة"
+  },
+  {
+   "en": "Canal Fork",
+   "ar": "مفرق الترعة"
+  },
+  {
+   "en": "Drain Grove",
+   "ar": "غابة المصرف"
+  },
+  {
+   "en": "Old Farmhouse",
+   "ar": "الدوّار القديم"
+  },
+  {
+   "en": "The Hidden Well",
+   "ar": "البير المخفي"
+  },
+  {
+   "en": "Cave of the Camels",
+   "ar": "غار الإبل"
+  },
+  {
+   "en": "The Star Stone",
+   "ar": "حجر النجم"
+  },
+  {
+   "en": "Grandfather's Palm",
+   "ar": "نخلة الجد"
+  },
+  {
+   "en": "The Old Pickup",
+   "ar": "الوانيت القديم"
+  },
+  {
+   "en": "The Wheel That Still Turns",
+   "ar": "الساقية اللي لسه بتلف"
+  },
+  {
+   "en": "The Sunken Boat",
+   "ar": "المركب الغرقان"
+  },
+  {
+   "en": "Grandma's Sycamore",
+   "ar": "جميزة ستّي"
+  },
+  {
+   "en": "The Kiln Cats",
+   "ar": "قطط القمينة"
+  },
+  {
+   "en": "The Lock-keeper's Key",
+   "ar": "مفتاح الهويس"
+  },
+  {
+   "en": "Sell dates at the heritage souq",
+   "ar": "بع التمر في سوق القرية"
+  },
+  {
+   "en": "Greet the elder",
+   "ar": "سلّم على الشايب"
+  },
+  {
+   "en": "Buy a jar of sidr honey",
+   "ar": "اشترِ برطمان عسل سدر"
+  },
+  {
+   "en": "Coffee in the majlis",
+   "ar": "تقهوَ في المجلس"
+  },
+  {
+   "en": "Look through the telescope",
+   "ar": "طالع من الدربيل"
+  },
+  {
+   "en": "Light the beacon",
+   "ar": "شب نار المرقب"
+  },
+  {
+   "en": "Load green fodder and water",
+   "ar": "حمّل علف أخضر وموية"
+  },
+  {
+   "en": "Buy dates of the spring",
+   "ar": "اشترِ تمر العين"
+  },
+  {
+   "en": "Help with the date harvest",
+   "ar": "ساعد في صرام النخل"
+  },
+  {
+   "en": "Rest by the spring",
+   "ar": "ارتح عند العين"
+  },
+  {
+   "en": "Harvest shift for the manager",
+   "ar": "وردية حصاد عند المدير"
+  },
+  {
+   "en": "Stack bales",
+   "ar": "رصّ البالات"
+  },
+  {
+   "en": "Sell fodder in bulk",
+   "ar": "بع العلف بالجملة"
+  },
+  {
+   "en": "Buy a camel",
+   "ar": "اشترِ بعير"
+  },
+  {
+   "en": "Sell milk and wool",
+   "ar": "بع الحليب والصوف"
+  },
+  {
+   "en": "Watch the auction",
+   "ar": "احضر الحراج"
+  },
+  {
+   "en": "Look at the race track",
+   "ar": "طالع ميدان السباق"
+  },
+  {
+   "en": "Deliver dates to the dock",
+   "ar": "سلّم التمر للرصيف"
+  },
+  {
+   "en": "Buy packed dates",
+   "ar": "اشترِ تمر معبّى"
+  },
+  {
+   "en": "Ask about workers",
+   "ar": "اسأل عن عمّال"
+  },
+  {
+   "en": "Eat a plate of mandi",
+   "ar": "كُل صحن مندي"
+  },
+  {
+   "en": "Sell from the roadside stall",
+   "ar": "بع من بسطة الطريق"
+  },
+  {
+   "en": "Check the tyres",
+   "ar": "افحص الكفرات"
+  },
+  {
+   "en": "Open the dam gate",
+   "ar": "افتح بوابة السد"
+  },
+  {
+   "en": "Read the water gauge",
+   "ar": "اقرأ مقياس الموية"
+  },
+  {
+   "en": "Spend the night at the camp",
+   "ar": "بت ليلتك في المخيم"
+  },
+  {
+   "en": "Meet the falcon",
+   "ar": "سلّم على الصقر"
+  },
+  {
+   "en": "Buy a load of stone",
+   "ar": "اشترِ حمولة حجر"
+  },
+  {
+   "en": "Buy gravel",
+   "ar": "اشترِ بطحاء"
+  },
+  {
+   "en": "Work a shift at the crusher",
+   "ar": "اشتغل وردية على الكسارة"
+  },
+  {
+   "en": "Ask what is new in town",
+   "ar": "اسأل عن علوم البلدة"
+  },
+  {
+   "en": "Drink karak at the square",
+   "ar": "اشرب كرك في الميدان"
+  },
+  {
+   "en": "Buy a cold drink at the kiosk",
+   "ar": "اشترِ عصير بارد من البقالة"
+  },
+  {
+   "en": "Ask the mechanic about your tractor",
+   "ar": "اسأل الميكانيكي عن حراثتك"
+  },
+  {
+   "en": "Sweep the grain floor",
+   "ar": "اكنس أرضية الصوامع"
+  },
+  {
+   "en": "Ask about the grain price",
+   "ar": "اسأل عن سعر الحب"
+  },
+  {
+   "en": "Buy fresh milk from the co-op",
+   "ar": "اشترِ حليب طازج من الجمعية"
+  },
+  {
+   "en": "Wash the milk cans",
+   "ar": "غسّل قدور الحليب"
+  },
+  {
+   "en": "Buy a load of bales",
+   "ar": "اشترِ حمولة بالات"
+  },
+  {
+   "en": "Load a truck with bales",
+   "ar": "حمّل شاحنة بالات"
+  },
+  {
+   "en": "Check the container list",
+   "ar": "راجع قائمة الحاويات"
+  },
+  {
+   "en": "Greet Abu Fahd",
+   "ar": "سلّم على أبو فهد"
+  },
+  {
+   "en": "Help Abu Fahd with the pivot",
+   "ar": "ساعد أبو فهد في المحور"
+  },
+  {
+   "en": "Greet Al-Otaibi",
+   "ar": "سلّم على العتيبي"
+  },
+  {
+   "en": "Repair Al-Otaibi's fence",
+   "ar": "صلّح شبك العتيبي"
+  },
+  {
+   "en": "Greet Al-Harbi",
+   "ar": "سلّم على الحربي"
+  },
+  {
+   "en": "Pick alfalfa with Al-Harbi",
+   "ar": "احصد البرسيم مع الحربي"
+  },
+  {
+   "en": "Ask for the news of the town",
+   "ar": "اسأل عن أخبار البندر"
+  },
+  {
+   "en": "Eat a plate of koshari",
+   "ar": "كُل طبق كشري"
+  },
+  {
+   "en": "Buy eggs from the souq lady",
+   "ar": "اشتري بيض من الست في السوق"
+  },
+  {
+   "en": "Sit with the village elders",
+   "ar": "اقعد مع كبار القرية"
+  },
+  {
+   "en": "Press cotton bales",
+   "ar": "اكبس بالات القطن"
+  },
+  {
+   "en": "Feel the new cotton",
+   "ar": "جس القطن الجديد"
+  },
+  {
+   "en": "Buy a sack of rice",
+   "ar": "اشتري شوال رز"
+  },
+  {
+   "en": "Carry rice sacks",
+   "ar": "شيل شكاير الرز"
+  },
+  {
+   "en": "Buy buffalo milk at the co-op",
+   "ar": "اشتري لبن جاموسي من الجمعية"
+  },
+  {
+   "en": "Drink something cold at the station",
+   "ar": "اشرب حاجة ساقعة في البنزينة"
+  },
+  {
+   "en": "Ask the osta about your engine",
+   "ar": "اسأل الأسطى عن المكنة"
+  },
+  {
+   "en": "Tally crates on the quay",
+   "ar": "عدّ الصناديق على الرصيف"
+  },
+  {
+   "en": "Greet Hajj Mahmoud",
+   "ar": "سلّم على الحاج محمود"
+  },
+  {
+   "en": "Hoe a row for Hajj Mahmoud",
+   "ar": "اعزق خط للحاج محمود"
+  },
+  {
+   "en": "Greet Saad",
+   "ar": "سلّم على سعد"
+  },
+  {
+   "en": "Clear Saad's ditch",
+   "ar": "طهّر مسقى سعد"
+  },
+  {
+   "en": "Greet Fathy",
+   "ar": "سلّم على فتحي"
+  },
+  {
+   "en": "Tie Fathy's wheat",
+   "ar": "اربط القمح مع فتحي"
+  },
+  {
+   "en": "Turn the sluice gate",
+   "ar": "لف بوابة الترعة"
+  },
+  {
+   "en": "Sit in the garden",
+   "ar": "اقعد في الجنينة"
+  },
+  {
+   "en": "Glass of tea",
+   "ar": "كباية شاي"
+  },
+  {
+   "en": "Listen to the price talk",
+   "ar": "اسمع كلام الأسعار"
+  },
+  {
+   "en": "Ask for a day worker",
+   "ar": "اسأل على شغّيل"
+  },
+  {
+   "en": "Ring the ferry bell",
+   "ar": "اضرب جرس المعدّية"
+  },
+  {
+   "en": "Cross to the island",
+   "ar": "عدّي للجزيرة"
+  },
+  {
+   "en": "Cross back to the bank",
+   "ar": "ارجع للبر"
+  },
+  {
+   "en": "Eat a ripe mango",
+   "ar": "كُل مانجة مستوية"
+  },
+  {
+   "en": "Turn the water wheel",
+   "ar": "لف الساقية"
+  },
+  {
+   "en": "Sell your fish",
+   "ar": "بيع السمك بتاعك"
+  },
+  {
+   "en": "Buy fresh tilapia",
+   "ar": "اشتري بلطي طازة"
+  },
+  {
+   "en": "Ship goods by rail",
+   "ar": "اشحن بالقطر"
+  },
+  {
+   "en": "Ask about the train",
+   "ar": "اسأل على القطر"
+  },
+  {
+   "en": "Sell to the feed mill",
+   "ar": "بيع لمصنع العلف",
+   "eg": "بيع لمصنع العلف"
+  },
+  {
+   "en": "Buy molasses feed",
+   "ar": "اشتري علف بالمولاس"
+  },
+  {
+   "en": "Buy fired bricks",
+   "ar": "اشتري طوب أحمر"
+  },
+  {
+   "en": "Sell straw and stalks",
+   "ar": "بيع القش والحطب"
+  },
+  {
+   "en": "Carry bricks",
+   "ar": "شيل طوب"
+  },
+  {
+   "en": "Fresh bread from the oven",
+   "ar": "عيش سخن من الفرن"
+  },
+  {
+   "en": "Buy squab",
+   "ar": "اشتري حمام"
+  },
+  {
+   "en": "Buy a cow",
+   "ar": "اشتري بقرة"
+  },
+  {
+   "en": "Sell at the fair ground",
+   "ar": "بيع في الساحة"
+  },
+  {
+   "en": "Ride the carousel",
+   "ar": "اركب المرجيحة"
+  },
+  {
+   "en": "Buy a sugar horse",
+   "ar": "اشتري حصان حلاوة"
+  },
+  {
+   "en": "Secret found: {0}",
+   "ar": "لقيت سر: {0}"
+  },
+  {
+   "en": "closed now",
+   "ar": "مقفول حالياً"
+  },
+  {
+   "en": "again tomorrow",
+   "ar": "ارجع بكرة"
+  },
+  {
+   "en": "Closed now - open {0}:00 to {1}:00",
+   "ar": "مقفول حالياً - يفتح من {0}:00 إلى {1}:00"
+  },
+  {
+   "en": "That was enough for today - come back tomorrow",
+   "ar": "يكفي اليوم - ارجع بكرة"
+  },
+  {
+   "en": "You have nothing for them in your store",
+   "ar": "مخزنك ما فيه حاجة تناسبهم"
+  },
+  {
+   "en": "No room for that",
+   "ar": "مفيش مكان له"
+  },
+  {
+   "en": "Your pen is full",
+   "ar": "الحظيرة مليانة"
+  },
+  {
+   "en": "Come back in the evening",
+   "ar": "ارجع المسا"
+  },
+  {
+   "en": "{0} places marked on your map",
+   "ar": "{0} أماكن اتحطت على خريطتك"
+  },
+  {
+   "en": "Sold {0} for {1} SAR",
+   "ar": "بعت {0} بـ {1} ريال"
+  },
+  {
+   "en": "Unknown place",
+   "ar": "مكان مجهول"
+  }
+ ]
+}
