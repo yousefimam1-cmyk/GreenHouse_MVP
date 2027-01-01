@@ -196,10 +196,15 @@ def first(region):
     for l, en in zip((EG if region == 'eg' else SA).strip().splitlines(), EN.splitlines()):
         cat, voice, when, text = l.split('|'); k = f'{region}_{cat}_{voice}'; n[k] = n.get(k, 0) + 1
         yield dict(id=f'{k}{n[k]}', region=region, cat=cat, voice=voice, when=when, text=text, en=EN2[region].get(en, en))
+def world(region):
+    """The roadside lines the world code asks for by id (new_lines_world7.json: id, region, cat, voice, when, ar, en)."""
+    for x in json.load(open(os.path.join(HERE, 'new_lines_world7.json'), encoding='utf-8'))['lines']:
+        if x['region'] == region:
+            t = x['ar']; yield dict(id=x['id'], region=region, cat=x['cat'], voice=x['voice'], when=x['when'], text=t if t[-1] in '؟!' else t + '.', en=x['en'])
 def rows(region):
     # retry.json: {id: a second wording, with the vowels the engine needs}; the subtitle keeps only the shadda
     f = os.path.join(HERE, 'retry.json'); again = json.load(open(f, encoding='utf-8')) if os.path.exists(f) else {}
-    for x in [*first(region), *talk(region)]:
+    for x in [*first(region), *talk(region), *world(region)]:
         if x['id'] in again: x = dict(x, say=again[x['id']], text=re.sub('[\u064b-\u0650\u0652]', '', again[x['id']]))
         yield x
 def steer(region, text):

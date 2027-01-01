@@ -2,6 +2,7 @@
 bake.py refs VOICE..      -> jobs.json: invent these voices, 3 tries each
 bake.py test              -> test_eg.json, test_sa.json: 12 lines a map, plain and steered
 bake.py all SEEDS         -> all_eg.json, all_sa.json: every line of lines.py
+bake.py road SEEDS        -> road_eg.json, road_sa.json: the roadside lines without a clip
 bake.py new SEEDS         -> new_eg.json, new_sa.json: only the lines without a clip yet"""
 import json, os, sys
 import lines
@@ -31,5 +32,7 @@ TEST = ['greet_elder2', 'greet_man1', 'greet_woman1', 'greet_youth1', 'shop_man1
 if __name__ == '__main__':
     m = sys.argv[1]
     if m == 'refs': dump('jobs.json', [dict(id=f'{k}_s{s}', voice=k, design=V[k][0], text=V[k][1], seed=s) for k in sys.argv[2:] for s in (7, 21, 33)])
+    elif m == 'road':   # only the roadside lines that have no clip yet
+        for r in ('eg', 'sa'): dump(f'road_{r}.json', [j for j in jobs(r, [int(x) for x in sys.argv[2].split(',')], new=True) if '_road_' in j['id']])
     else:
         for r in ('eg', 'sa'): dump(f'{m}_{r}.json', list(jobs(r, (7,), TEST, True) if m == 'test' else jobs(r, [int(x) for x in sys.argv[2].split(',')], new=m == 'new')))
