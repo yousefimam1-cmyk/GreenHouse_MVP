@@ -113,7 +113,8 @@ public static class WorldSolids
     /// <summary>Boxes on root round everything of its nearest meshes (of the wanted materials, null: all) between knee and head. False when no mesh can be read.</summary>
     public static bool Shape(GameObject root, System.Func<Material, bool> wanted = null)
     {
-        const float cell = 0.2f, low = 0.5f, high = 1.6f; Vector3 k = root.transform.lossyScale; float sy = Mathf.Max(0.1f, k.y), c = cell / Mathf.Max(0.1f, k.x);
+        const float cell = 0.2f; float low = wanted != null ? 0.25f : 0.5f, high = wanted != null ? 2.1f : 1.6f;   // limbs lean over ground that slopes
+        Vector3 k = root.transform.lossyScale; float sy = Mathf.Max(0.1f, k.y), c = cell / Mathf.Max(0.1f, k.x);
         var filters = root.GetComponentsInChildren<MeshFilter>(true); int key = 0;
         foreach (var f in filters) if (f.sharedMesh != null && Nearest(f.name)) { key = f.sharedMesh.GetInstanceID(); break; }
         if (key == 0) return false;

@@ -28,19 +28,32 @@ public class BodyRoom : MonoBehaviour
     {
         var bump = NpcBump.Instance; var p = CozyFx.Player; if (bump == null || p == null || !p.gameObject.activeInHierarchy || Vehicle.Current != null || CutsceneDirector.Busy || Time.deltaTime <= 0f) return;
         if (who != p) { who = p; cc = p.GetComponent<CharacterController>(); } if (cc == null || !cc.enabled) return;
-        if ((forget -= Time.deltaTime) <= 0f) { forget = 3f; own.Clear(); }
+        if ((forget -= Time.deltaTime) <= 0f) { forget = 3f; own.Clear(); Standing(bump.Targets); }
         float mine = AnimalRide.Riding ? 0.6f : Feet; bool stuck = false; var list = bump.Targets; Vector3 at = p.position;
-        for (int i = 0; i < list.Count; i++)
+        for (int i = 0; i < list.Count + others.Count; i++)
         {
-            var t = list[i]; if (t == null) continue; Vector3 q = t.position; float dx = q.x - at.x, dz = q.z - at.z; if (dx * dx + dz * dz > 4f || Mathf.Abs(q.y - at.y) > 1.7f || !t.gameObject.activeInHierarchy || AnimalRide.IsMount(t)) continue;
-            float r = NpcBump.Radius(t.gameObject); var body = t.GetComponent<Actor>(); if (body != null && body.Body != null && body.Body.Species.radius < 0.25f) r = 0f; if (r < Small || (ghost == t && Time.time < ghostUntil) || Solid(t)) continue;
-            var react = t.GetComponent<BumpReaction>(); if (react != null && react.Busy) continue; var w = t.GetComponent<TownWalker>(); if (w != null && !w.Visible) continue;
+            var t = i < list.Count ? list[i] : others[i - list.Count]; if (t == null) continue; Vector3 q = t.position; float dx = q.x - at.x, dz = q.z - at.z; if (dx * dx + dz * dz > 4f || Mathf.Abs(q.y - at.y) > 1.7f || !t.gameObject.activeInHierarchy || AnimalRide.IsMount(t)) continue;
+            float r = i < list.Count ? NpcBump.Radius(t.gameObject) : 0.5f; var body = t.GetComponent<Actor>(); if (body != null && body.Body != null && body.Body.Species.radius < 0.25f) r = 0f; if (r < Small || (ghost == t && Time.time < ghostUntil) || Solid(t)) continue;
+            var react = t.GetComponent<BumpReaction>(); if (react != null && react.Fleeing) continue;   // an animal hopping away; a person who staggers still takes room var w = t.GetComponent<TownWalker>(); if (w != null && !w.Visible) continue;
             bool animal = NpcBump.IsAnimal(t.gameObject); if (animal && r < 0.5f && AnimalRide.Riding) continue; var act = t.GetComponent<Actor>(); if (act != null && act.mode == ActorMode.FollowPlayer) continue;   // the own dog runs along and dodges; small ones get out of a horse's way
             r = Mathf.Min(r, 0.55f) * (animal ? 1f : 0.7f); Vector3 off = Apart(p.position, q, mine + r, -p.forward); if (off.sqrMagnitude < 1e-6f) continue;
             cc.Move(off); Held++; stuck = true; Vector3 m = p.position - pinnedAt; m.y = 0f; if (m.sqrMagnitude > 0.16f) { pinnedAt = p.position; pinned = 0f; }
-            pinned += Time.deltaTime; if (pinned > Yield) StepAside(t, q - p.position, p.forward); if (pinned > LetGo) { ghost = t; ghostUntil = Time.time + Through; pinned = 0f; }
+            pinned += Time.deltaTime; if (pinned > Yield && i < list.Count) StepAside(t, q - p.position, p.forward); if (pinned > LetGo) { ghost = t; ghostUntil = Time.time + Through; pinned = 0f; }
         }
         if (!stuck) pinned = 0f;
+    }
+
+    // people who only stand somewhere (keepers, sellers) are not on the bump list: they take room all the same
+    private readonly List<Transform> others = new List<Transform>();
+    private void Standing(IReadOnlyList<Transform> listed)
+    {
+        others.Clear();
+        foreach (var b in FindObjectsByType<PersonBody>(FindObjectsSortMode.None))
+        {
+            var t = b.transform; if (t.IsChildOf(who) || t.GetComponentInParent<Vehicle>() != null || t.GetComponentInParent<TrafficVehicle>() != null || t.GetComponentInParent<TownCar>() != null) continue;
+            bool known = false; for (int i = 0; i < listed.Count && !known; i++) known = listed[i] != null && t.IsChildOf(listed[i]);
+            if (!known) others.Add(t);
+        }
     }
 
     /// <summary>After a moment they step out of the way, to the side they are already on.</summary>

@@ -521,7 +521,8 @@ public partial class OpenWorld : MonoBehaviour
         foreach (float s in new[] { -1f, 1f })
         {
             float x = s * (wide * 0.5f + 0.06f), g = Mathf.Min(0f, GroundY(at + holder.right * x) - at.y) - 0.3f;
-            Build.Part(PrimitiveType.Cube, holder, new Vector3(x, (g + foot + tall + 0.1f) * 0.5f, 0f), new Vector3(0.12f, foot + tall + 0.1f - g, 0.12f), steel, "Post");
+            var post = Build.Part(PrimitiveType.Cube, holder, new Vector3(x, (g + foot + tall + 0.1f) * 0.5f, 0f), new Vector3(0.12f, foot + tall + 0.1f - g, 0.12f), steel, "Post");
+            post.AddComponent<BoxCollider>(); post.layer = DesertProps.PropLayer;
         }
         Build.Part(PrimitiveType.Cube, holder, new Vector3(0f, foot + tall * 0.5f, 0f), new Vector3(wide, tall, 0.08f), Build.Mat(new Color(0.12f, 0.42f, 0.25f), 0.3f), "Board");
         SignBoard.Paint(holder, new Vector3(0f, foot + tall * 0.5f, 0f), Quaternion.identity, wide, tall, 0.08f, () => p.nameEn, () => Loc.Of(p.nameAr), Color.white, true);
