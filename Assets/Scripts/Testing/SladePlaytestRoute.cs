@@ -16,7 +16,7 @@ public partial class SladePlaytest
         v.RescueTo(ow.OnGround(line[0]), Mathf.Atan2(first.x, first.z) * Mathf.Rad2Deg); yield return Game(1f);
         yield return Use(v, n); yield return Until(() => Vehicle.Current == v, 10f, "sitting in the " + n); if (CutsceneDirector.Busy) yield return Film("vehicle_" + n);
         yield return Game(1f); Pace(1f / 60f, 20);
-        int at = 0, frames = 0, stuckN = 0, shot = 0, jerks = 0, hits = v.ImpactCount; float t0 = Time.time, slowSince = -1f, off = 0f, offMax = 0f, jit = 0f, jitMax = 0f, top = 0f, driven = 0f;
+        int at = 0, frames = 0, stuckN = 0, shot = 0, jerks = 0, fresh = 60, counted = 0, worstAt = 0, hits = v.ImpactCount; float t0 = Time.time, slowSince = -1f, off = 0f, offMax = 0f, jit = 0f, jitMax = 0f, top = 0f, driven = 0f;
         var cam = v.CameraRig.transform; Vector3 p1 = cam.position, p2 = p1, was = v.transform.position;
         while (Time.time - t0 < 90f && Vehicle.Current == v)
         {
@@ -32,18 +32,18 @@ public partial class SladePlaytest
             frames++; top = Mathf.Max(top, v.Speed); driven += Flat(was, v.transform.position); was = v.transform.position;
             float d = float.MaxValue, part; for (int i = Mathf.Max(0, at - 2); i < Mathf.Min(line.Count - 1, at + 3); i++) d = Mathf.Min(d, WorldShape.Seg(Level(v.transform.position), line[i], line[i + 1], out part));
             off += d; offMax = Mathf.Max(offMax, d);
-            Vector3 q = cam.position; float j = (q - p1 * 2f + p2).magnitude; p2 = p1; p1 = q; if (frames > 60) { jit += j; jitMax = Mathf.Max(jitMax, j); if (j > 0.05f) jerks++; }
+            Vector3 q = cam.position; float j = (q - p1 * 2f + p2).magnitude; p2 = p1; p1 = q; if (fresh > 0) fresh--; else { jit += j; counted++; if (j > jitMax) { jitMax = j; worstAt = frames; } if (j > 0.05f) jerks++; }
             if (Mathf.Abs(v.Speed) > 1f) slowSince = -1f; else if (slowSince < 0f) slowSince = Time.time;
             else if (Time.time - slowSince > 3f)
             {
                 stuckN++; StuckAt(v.transform.position, "route, last obstacle " + (v.LastObstacle != null ? PathOf(v.LastObstacle.transform) : "none")); if (stuckN > 3) break;
-                ReleaseAll(); Hold(Key.S, true); yield return Game(2f); ReleaseAll(); slowSince = -1f;
+                ReleaseAll(); Hold(Key.S, true); yield return Game(2f); ReleaseAll(); slowSince = -1f; fresh = 3;
             }
-            if (driven > 70f * (shot + 1)) { yield return Shot("route_" + n + "_" + shot++, 3); Pace(1f / 60f, 20); p1 = p2 = cam.position; }
+            if (driven > 70f * (shot + 1)) { yield return Shot("route_" + n + "_" + shot++, 3); Pace(1f / 60f, 20); p1 = p2 = cam.position; fresh = 3; }
         }
         ReleaseAll(); Hold(Key.Space, true); yield return Game(2f); ReleaseAll(); yield return Shot("route_" + n + "_end", 3);
         Smooth s; smooth.TryGetValue(step, out s);
-        Note("route " + n + ": " + driven.ToString("F0") + " m in " + (Time.time - t0).ToString("F0") + " s, top " + (top * 3.6f).ToString("F0") + " km/h, off the line " + (off / Mathf.Max(1, frames)).ToString("F2") + " m mean " + offMax.ToString("F2") + " m most, camera jitter " + (jit * 1000f / Mathf.Max(1, frames - 60)).ToString("F1") + " mm mean " + (jitMax * 1000f).ToString("F0") + " mm most (" + jerks + " frames over 5 cm), stuck " + stuckN + ", impacts " + (v.ImpactCount - hits) + ", worst frame " + (s != null ? s.worstMs.ToString("F0") : "-") + " ms");
+        Note("route " + n + ": " + driven.ToString("F0") + " m in " + (Time.time - t0).ToString("F0") + " s, top " + (top * 3.6f).ToString("F0") + " km/h, off the line " + (off / Mathf.Max(1, frames)).ToString("F2") + " m mean " + offMax.ToString("F2") + " m most, camera jitter " + (jit * 1000f / Mathf.Max(1, counted)).ToString("F1") + " mm mean " + (jitMax * 1000f).ToString("F0") + " mm most (" + jerks + " frames over 5 cm, most at frame " + worstAt + " of " + frames + "), stuck " + stuckN + ", impacts " + (v.ImpactCount - hits) + ", worst frame " + (s != null ? s.worstMs.ToString("F0") : "-") + " ms");
         Expect(driven > 150f, n + " got only " + driven.ToString("F0") + " m along the road"); Expect(offMax < 5f, n + " left the line by " + offMax.ToString("F1") + " m"); Expect(stuckN == 0, n + " stood stuck " + stuckN + " times");
         yield return Press(Key.E); yield return Game(1f);
     }
