@@ -85,20 +85,25 @@ static class RoadsideTests
         return s;
     }
 
-    static Camera eye;
-    // the fake player has no eyes of its own: the game's InteractionController on a camera of the test's
+    // The fake engine casts no rays at colliders, so the thing looked at is handed to the game's own InteractionController;
+    // reading the button and pressing the thing is its own code.
+    class Hand : MonoBehaviour
+    {
+        public InteractionController look;
+        void Update() => typeof(InteractionController).GetMethod("DetectInteractInput", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(look, null);
+    }
+    static Hand hand;
     static void Eyes()
     {
-        var go = new GameObject("Test eyes"); eye = go.AddComponent<Camera>();
-        var look = go.AddComponent<InteractionController>();
-        T.Set(look, "playerCamera", eye); T.Set(look, "interactableMask", new LayerMask { value = 1 << 7 });
+        var go = new GameObject("Test hand"); var look = go.AddComponent<InteractionController>(); look.enabled = false;
+        hand = go.AddComponent<Hand>(); hand.look = look;
     }
 
     static void Aim(Roadside.Spot s)
     {
-        var cam = eye.transform;
-        cam.position = s.go.transform.TransformPoint(new Vector3(0f, 1.5f, 2.4f));
-        cam.rotation = Quaternion.LookRotation(s.go.transform.TransformPoint(new Vector3(0f, 0.9f, 0f)) - cam.position);
+        var prop = s.go.GetComponent<CozyProp>();
+        T.Set(hand.look, "currentInteractable", prop);
+        typeof(InteractionController).GetProperty("CurrentPrompt").SetValue(null, prop.InteractionPrompt);
     }
 
     static void Push(ButtonControl b)
@@ -122,7 +127,6 @@ static class RoadsideTests
         foreach (var kind in Roadside.Kinds)
         {
             var s = Stand(region, kind); Aim(s); FakeEngine.Tick(0.02f);
-            if (string.IsNullOrEmpty(InteractionController.CurrentPrompt)) { bad += kind + " not looked at; "; continue; }
             for (int i = 0; i < 3 && !Roadside.UsedToday(s.index) && !R.Asking && Roadside.Lift == ""; i++) { Aim(s); Push(pad.buttonSouth); }
             if (R.Asking) Push(pad.dpad.up);
             if (kind == "lift" ? Roadside.Lift == "" : !Roadside.UsedToday(s.index)) bad += kind + (R.Asking ? " choice not taken; " : " not done; ");
@@ -158,7 +162,7 @@ static class RoadsideTests
         }
         finally
         {
-            R.Panel.Close(); TouchUi.RestoreHud();
+            R.Panel.Close(); TouchUi.RestoreHud(); UnityEngine.Object.Destroy(hand.gameObject); typeof(InteractionController).GetProperty("CurrentPrompt").SetValue(null, null);
             TouchControls.ForceShow = false; UnityEngine.Object.Destroy(tc.gameObject); TouchInput.Begin(false);
             Screen.width = w; Screen.height = h; Screen.dpi = dpi; Screen.FakeSafe = null; UnityEngine.InputSystem.Keyboard.current = kb;
             typeof(TouchControls).GetProperty("Instance").SetValue(null, old);

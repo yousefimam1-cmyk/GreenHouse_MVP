@@ -284,6 +284,11 @@ static class WorldTests
             T.Check("Stuck: an open spot on a nearby road is found", StuckRescue.FindSpot(ring.path[5] + Vector3.right * 6f, 0.6f, false, out var spot, ref yaw) && Flat(spot - ring.path[5]).magnitude < 12f);
             var intro = UnityEngine.Object.FindAnyObjectByType<StoryIntro>();   // no panel open (pushing in a menu is not walking)
             if (intro != null) typeof(StoryIntro).GetMethod("Close", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(intro, null);
+            // nor a film or a card left over from a section run before this one: rescue rightly waits for those
+            bool auto = CutsceneDirector.AutoPlay; CutsceneDirector.AutoPlay = false;
+            for (int i = 0; i < 600 && CutsceneDirector.Busy; i++) { CutsceneDirector.Instance.Skip(); FakeEngine.Tick(0.1f); }
+            for (int i = 0; i < 8 && UIManager.Instance.IsUIOpened; i++) { UIManager.Instance.SetExternalPanel(false); FakeEngine.Tick(0.1f); }
+            CutsceneDirector.AutoPlay = auto;
             FakeEngine.Tick(0.1f);
             int r0 = sr.PlayerRescues;
             StuckRescue.ForceInput = true;

@@ -333,6 +333,7 @@ static class UxTests
         Action<string, bool> onEnd = (id, sk) => { ended = id; endedSkipped = sk; };
         CutsceneDirector.Ended += onEnd;
 
+        for (int i = 0; i < 300 && LoadingScreen.Visible; i++) FakeEngine.Tick(0.1f);   // a section before this one may have reloaded the world
         CutsceneDirector.AutoPlay = false;
         T.Check("AutoPlay off: triggers queue nothing", !dir.Request("firstHarvest") && dir.Queued == 0);
         CutsceneDirector.AutoPlay = true;

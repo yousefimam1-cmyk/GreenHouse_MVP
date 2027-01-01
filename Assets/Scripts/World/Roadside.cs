@@ -359,7 +359,7 @@ public class Roadside : MonoBehaviour
         var lines = new List<string> { "[1] " + Loc.Raw(a), "[2] " + Loc.Raw(b) };
         var line = Array.Find(text.lines, x => x.cat == "road_" + s.kind && x.region == (Regions.IsEgypt ? "eg" : "sa"));
         if (line != null) { lines.Insert(0, ""); lines.Insert(0, Loc.Pick(line.en, line.ar)); }
-        Panel.Show(Loc.Raw("On the road"), lines, Loc.Raw("[1] [2] Choose   [Esc] Not now"));
+        Panel.Show(Loc.Raw("On the road"), lines, "[1] " + Loc.Raw(a) + "   [2] " + Loc.Raw(b) + "   " + Loc.Raw("[Esc] Not now"));   // each key with its words: the phone makes a button of each
     }
     public bool Asking => asking != null;
 
