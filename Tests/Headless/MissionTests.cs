@@ -192,12 +192,84 @@ static class MissionTests
         T.Check($"Side jobs {region}: no errors", FakeEngine.Errors.Count == 0, FakeEngine.Errors.FirstOrDefault());
     }
 
+    // ------------------------------------------------------------------ friendship: every villager to five hearts
+
+    static void Friends(string region)
+    {
+        PlaythroughTests.Boot(); StoryTests.Farm(region);
+        var fr = Friendship.Instance; var bad = new List<string>(); int day = 10;
+        FakeEngine.Run(2f, 0.25f);
+        foreach (var v in FarmLife.Data.villagers)
+        {
+            GameObject go;
+            if (!fr.Npcs.TryGetValue(v.id, out go) || go == null) { bad.Add(v.id + " not in the world"); continue; }
+            var prop = go.GetComponent<CozyProp>();
+            if (prop == null || string.IsNullOrEmpty(prop.InteractionPrompt)) bad.Add(v.id + " no prompt");
+            string loved = v.loves != null ? v.loves.FirstOrDefault(x => Eco.Good(x) != null) : null;
+            if (!v.old && loved == null) bad.Add(v.id + " loves nothing that exists");
+            int money = Eco.Money;
+            for (int n = 0; n < 60 && fr.Hearts(v.id) < Villagers.MaxHearts; n++)
+            {
+                T.SetProp(Clock, "Day", ++day);
+                if (prop != null) prop.Interact();
+                if (!fr.PanelOpen) { bad.Add(v.id + " E opens nothing"); break; }
+                string line = fr.Talk(v.id);
+                if (string.IsNullOrEmpty(line)) { bad.Add(v.id + " says nothing"); break; }
+                if (loved != null) { Eco.AddGood(loved, 1f); fr.Gift(v.id, loved); }
+                fr.Close();
+            }
+            if (fr.Hearts(v.id) < Villagers.MaxHearts) bad.Add(v.id + " stops at " + fr.Hearts(v.id) + " hearts");
+            if (v.events != null) foreach (var e in v.events) if (!fr.EventSeen(v.id, e.hearts)) bad.Add(v.id + " heart event " + e.hearts + " never comes");
+        }
+        var were = FarmLife.Data.villagers.Select(v => fr.Hearts(v.id)).ToList();
+        SaveData.Flush(true); SaveData.Reload(); FakeEngine.Run(1f, 0.25f);
+        if (!were.SequenceEqual(FarmLife.Data.villagers.Select(v => fr.Hearts(v.id)))) bad.Add("hearts lost on load");
+        T.Check($"Missions {region}: every friendship can be filled, its events come and it survives a load", bad.Count == 0, string.Join(" | ", bad));
+        if (region == "nile_delta")
+        {
+            var said = string.Join(" ", Enumerable.Range(1, 5).Select(h => Villagers.Line("buyer", h)));
+            T.Check("Missions: the Delta buyer does not talk about Qassim", !said.Contains("Qassim") && !said.Contains("Buraidah"), said);
+        }
+        T.Check($"Missions {region}: friendship, no errors", FakeEngine.Errors.Count == 0, FakeEngine.Errors.FirstOrDefault());
+    }
+
+    // ------------------------------------------------------------------ the co-op farm goal: all three kinds
+
+    static void Goals(string region)
+    {
+        var g = CoopGoals.Instance; g.enabled = true; var net = new NetPair { mode = NetMode.Host }; NetSession.Register(net);
+        var seen = new HashSet<CoopGoals.Kind>(); var bad = new List<string>(); int day = Clock.Day;
+        try
+        {
+            for (int n = 0; n < 60 && seen.Count < 3; n++)
+            {
+                T.SetProp(Clock, "Day", ++day); FakeEngine.Run(0.3f, 0.1f);
+                if (g.Day != day) { bad.Add("no goal on day " + day); break; }
+                if (!seen.Add(g.Type)) continue;
+                if (string.IsNullOrEmpty(g.Text()) || g.Reward <= 0 || g.Target <= 0) bad.Add(g.Type + " has no text, target or reward");
+                Action<float> work = x => { if (g.Type == CoopGoals.Kind.Deliver) GameEvents.RaiseDelivered(x, 0); else if (g.Type == CoopGoals.Kind.Harvest) FieldEvents.RaiseHarvested(null, "", x); else FieldEvents.RaiseWorked(null, default(FieldTool), (int)x); };
+                int money = Eco.Money; work(g.Target / 2);
+                float half = g.Progress; SaveData.Flush(true); SaveData.Reload(); g.RestoreLocal(); FakeEngine.Run(0.3f, 0.1f);
+                if (g.Progress != half || half <= 0f) bad.Add(g.Type + " half done lost on load: " + half + " -> " + g.Progress);
+                money = Eco.Money; work(g.Target);
+                if (!g.Done) bad.Add(g.Type + " does not finish: " + g.Progress + "/" + g.Target);
+                if (Eco.Money - money != g.Reward) bad.Add(g.Type + " paid " + (Eco.Money - money) + " of " + g.Reward);
+                money = Eco.Money; work(g.Target); SaveData.Flush(true); SaveData.Reload(); g.RestoreLocal(); FakeEngine.Run(0.3f, 0.1f); work(g.Target);
+                if (Eco.Money != money || !g.Done) bad.Add(g.Type + " pays twice");
+            }
+            if (seen.Count < 3) bad.Add("only " + string.Join(",", seen));
+        }
+        finally { NetSession.Register(null); }
+        T.Check($"Missions {region}: the co-op farm goal of every kind is reached, paid once and kept", bad.Count == 0, string.Join(" | ", bad));
+    }
+
     public static void Run()
     {
         Console.WriteLine("Missions (every source, both maps)");
         bool ev = EventDirector.RandomEventsEnabled; int dm = GameSettings.DayMinutes; bool bonus = FarmLife.PassiveBonuses;
         foreach (var r in Maps) { FakeEngine.Errors.Clear(); EventDirector.RandomEventsEnabled = false; Sides(r); }
         foreach (var r in Maps) { FakeEngine.Errors.Clear(); Chain(r); }
+        foreach (var r in Maps) { FakeEngine.Errors.Clear(); Friends(r); Goals(r); }
         EventDirector.RandomEventsEnabled = ev; GameSettings.DayMinutes = dm; FarmLife.PassiveBonuses = bonus;
     }
 }

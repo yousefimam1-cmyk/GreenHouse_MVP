@@ -15,7 +15,7 @@ public class Roadside : MonoBehaviour
 {
     public static Roadside Instance { get; private set; }
     public const float Gap = 75f;
-    private const string Root = "mazraa.road.", LiftKey = "mazraa.road.lift";
+    private const string Root = "mazraa.road.", LiftKey = "mazraa.lift.road";   // each player's own passenger: outside what the host syncs
     public static readonly string[] Kinds = { "tea", "car", "well", "bell", "fruit", "fence", "cat", "radio", "lift", "peddler", "stranger" };
     private static readonly string[] RoadKinds = { "car", "lift", "fruit", "fence", "tea", "peddler", "well", "stranger" };
     private static readonly string[] TownKinds = { "cat", "radio", "tea", "peddler", "well", "stranger", "fence" };
@@ -190,7 +190,7 @@ public class Roadside : MonoBehaviour
         switch (s.kind)
         {
             case "tea": s.thing = Prop("fire", t, 0f, 0.6f); Prop("mat", t, 1.4f, 0f); break;
-            case "car": s.thing = Prop("car", t, 0f, -0.4f); break;
+            case "car": s.thing = StuckCar(t, s.index); break;
             case "well": s.thing = Prop("v_well", t, 0f, -0.6f); break;
             case "bell":   // a frame with the bell hanging in it
                 var wood = Build.Mat(new Color(0.35f, 0.25f, 0.18f), 0.2f); var brass = Build.Mat(new Color(0.75f, 0.58f, 0.22f), 0.7f, 0.9f);
@@ -240,7 +240,6 @@ public class Roadside : MonoBehaviour
         // nobody walks or drives through it (flat things like the mat stay open)
         switch (id)
         {
-            case "car": Solid(go, 0f, 0.8f, 0f, 1.9f, 1.6f, 4.2f); break;
             case "v_well": Solid(go, 0f, 0.5f, 0f, 2.2f, 1f, 2.2f); break;
             case "fire": Solid(go, 0f, 0.25f, 0f, 1.1f, 0.5f, 1.1f); break;
             case "palm": Solid(go, 0f, 1.5f, 0f, 0.5f, 3f, 0.5f); break;
@@ -248,6 +247,21 @@ public class Roadside : MonoBehaviour
             case "sack": Solid(go, 0f, 0.4f, 0f, 0.7f, 0.8f, 0.7f); break;
             case "fence": Solid(go, 0f, 0.6f, 0f, 2.7f, 1.2f, 0.2f); break;
         }
+        return go;
+    }
+
+    // a real car off the road, the same one for the same spot on every machine
+    private static GameObject StuckCar(Transform parent, int seed)
+    {
+        VehicleDef d = null;
+        for (int i = 0; i < 32 && (d == null || (d.kind != "car" && d.kind != "pickup")); i++) d = VehicleCatalogue.TrafficPick(Regions.CurrentId, seed + i * 31);
+        var go = new GameObject("Stuck car");
+        go.transform.SetParent(parent, false);
+        go.transform.position = Build.OnGround(parent.TransformPoint(new Vector3(0f, 0f, -0.4f)));
+        if (d == null) return go;
+        VehicleModel.ApplyManifest(d);
+        VehicleModel.Build(d, go.transform, 0f, false);
+        Solid(go, 0f, d.height * 0.5f, 0f, d.width, d.height, d.length);
         return go;
     }
 

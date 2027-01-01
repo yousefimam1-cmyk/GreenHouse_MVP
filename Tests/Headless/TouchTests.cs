@@ -286,15 +286,15 @@ static class TouchTests
 
     // ------------------------------------------------------------------ in the running world
 
-    static TouchControls tc; static int id = 50;
-    static void Frame(params Finger[] f)
+    internal static TouchControls tc; static int id = 50;
+    internal static void Frame(params Finger[] f)
     {
         tc.TestFingers.AddRange(f);
         InputSystem.FakeUpdate(TouchKeys.Device);
         FakeEngine.Tick(0.02f);
     }
-    static void Settle(float s = 0.3f) { for (float t = 0; t < s; t += 0.02f) Frame(); }
-    static void TapOn(TouchButton b) { var c = tc.Layout.Get(b).Center; int i = ++id; Frame(new Finger(i, c, FingerPhase.Down)); Frame(); Frame(new Finger(i, c, FingerPhase.Up)); Settle(0.12f); }
+    internal static void Settle(float s = 0.3f) { for (float t = 0; t < s; t += 0.02f) Frame(); }
+    internal static void TapOn(TouchButton b) { var c = tc.Layout.Get(b).Center; int i = ++id; Frame(new Finger(i, c, FingerPhase.Down)); Frame(); Frame(new Finger(i, c, FingerPhase.Up)); Settle(0.12f); }
 
     // names of the screens over the game, for the failure line
     static string OpenNow() => string.Join(", ", UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None).Where(c => c.gameObject.activeInHierarchy && c.sortingOrder > 45 && c.name != "Touch Controls").Select(c => c.name + " " + c.sortingOrder));

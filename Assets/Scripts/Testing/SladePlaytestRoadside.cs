@@ -17,7 +17,7 @@ public partial class SladePlaytest
             yield return Teleport(OpenWorld.Instance.OnGround(s.pos + fwd * 3f), 1f, kind);
             yield return Until(() => s.go != null, 20f, kind + " built");
             yield return Tour("road_" + kind, s.pos + fwd * 6f + Vector3.Cross(Vector3.up, fwd) * 2f + Vector3.up * 2.4f, s.pos + Vector3.up * 0.9f);
-            SaveData.DeleteKey("mazraa.road.lift");   // a lift still under way would stop the presses
+            SaveData.DeleteKey("mazraa.lift.road");   // a lift still under way would stop the presses
             var prop = s.go.GetComponent<CozyProp>(); Expect(s.person != null, "nobody at " + kind);
             for (int i = 0; i < 3 && !Roadside.UsedToday(s.index) && !r.Asking && Roadside.Lift == ""; i++) { prop.Interact(); yield return Game(0.6f); }
             yield return Shot("road_" + kind + "_used", 4, false);

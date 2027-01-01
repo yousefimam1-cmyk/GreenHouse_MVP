@@ -4,6 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 
 static class RoadsideTests
 {
@@ -67,5 +69,126 @@ static class RoadsideTests
     {
         Console.WriteLine("Roadside (something to do everywhere)");
         FakeEngine.Errors.Clear(); PlaythroughTests.Boot(); Map("najd"); Map("nile_delta");
+        Devices("nile_delta"); Guest("nile_delta");
+    }
+
+    // ------------------------------------------------------------------ controller, phone, co-op guest
+
+    static Roadside.Spot Stand(string region, string kind)
+    {
+        var s = R.Spots.First(x => x.kind == kind);
+        SaveData.DeleteKey("mazraa.road." + region + ".d" + s.index); SaveData.DeleteKey("mazraa.lift.road");
+        if (s.go != null) { UnityEngine.Object.Destroy(s.go); s.go = null; }
+        if (Vehicle.Current != null) Cur.SetValue(null, null);
+        CozyFx.Player.position = s.pos + Quaternion.Euler(0f, s.yaw, 0f) * Vector3.forward * 1.8f;
+        FakeEngine.Run(2f, 0.25f);
+        return s;
+    }
+
+    static Camera eye;
+    // the fake player has no eyes of its own: the game's InteractionController on a camera of the test's
+    static void Eyes()
+    {
+        var go = new GameObject("Test eyes"); eye = go.AddComponent<Camera>();
+        var look = go.AddComponent<InteractionController>();
+        T.Set(look, "playerCamera", eye); T.Set(look, "interactableMask", new LayerMask { value = 1 << 7 });
+    }
+
+    static void Aim(Roadside.Spot s)
+    {
+        var cam = eye.transform;
+        cam.position = s.go.transform.TransformPoint(new Vector3(0f, 1.5f, 2.4f));
+        cam.rotation = Quaternion.LookRotation(s.go.transform.TransformPoint(new Vector3(0f, 0.9f, 0f)) - cam.position);
+    }
+
+    static void Push(ButtonControl b)
+    {
+        b.wasPressedThisFrame = true; b.isPressed = true; FakeEngine.Tick(0.02f);
+        b.wasPressedThisFrame = false; b.isPressed = false; FakeEngine.Tick(0.02f);
+    }
+
+    static string Open() => "ext " + T.Get(UIManager.Instance, "externalCount") + " " + string.Join(",", UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None).Where(c => c.gameObject.activeInHierarchy && c.sortingOrder > 45).Select(c => c.name));
+
+    static void Devices(string region)
+    {
+        var was = UnityEngine.InputSystem.Gamepad.current;
+        var pad = UnityEngine.InputSystem.Gamepad.current = new UnityEngine.InputSystem.Gamepad();
+        Time.timeScale = 1f; Eyes();
+        var intro = UnityEngine.Object.FindAnyObjectByType<StoryIntro>();   // a new farm opens with its story
+        if (intro != null) typeof(StoryIntro).GetMethod("Close", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(intro, null);
+        FakeEngine.Run(1f, 0.1f);
+        T.Check("Roadside: no screen is in the way", !UIManager.Instance.IsUIOpened, Open());
+        string bad = "";
+        foreach (var kind in Roadside.Kinds)
+        {
+            var s = Stand(region, kind); Aim(s); FakeEngine.Tick(0.02f);
+            if (string.IsNullOrEmpty(InteractionController.CurrentPrompt)) { bad += kind + " not looked at; "; continue; }
+            for (int i = 0; i < 3 && !Roadside.UsedToday(s.index) && !R.Asking && Roadside.Lift == ""; i++) { Aim(s); Push(pad.buttonSouth); }
+            if (R.Asking) Push(pad.dpad.up);
+            if (kind == "lift" ? Roadside.Lift == "" : !Roadside.UsedToday(s.index)) bad += kind + (R.Asking ? " choice not taken; " : " not done; ");
+        }
+        UnityEngine.InputSystem.Gamepad.current = was;
+        T.Check("Roadside: all 11 with the controller's A button (D-pad for a choice)", bad == "", bad);
+
+        var old = TouchControls.Instance; var kb = UnityEngine.InputSystem.Keyboard.current; int w = Screen.width, h = Screen.height; float dpi = Screen.dpi;
+        Screen.width = 2400; Screen.height = 1080; Screen.dpi = 420; Screen.FakeSafe = new Rect(96f, 48f, 2304f, 1032f);
+        TouchControls.ForceShow = true;
+        var tc = TouchTests.tc = new GameObject("TouchRoadside").AddComponent<TouchControls>();
+        tc.TestFingers = new List<Finger>();
+        bad = "";
+        try
+        {
+            TouchTests.Settle(1f);
+            foreach (var kind in Roadside.Kinds)
+            {
+                var s = Stand(region, kind);
+                for (int i = 0; i < 12 && tc.Mode != TouchMode.Walk; i++) { TouchTests.TapOn(TouchButton.Close); TouchTests.Settle(0.3f); }
+                Aim(s); TouchTests.Settle(0.4f);
+                if (tc.Actions.Count == 0 || tc.Actions[0].token != "E") { bad += kind + " no action button (" + tc.Mode + " " + string.Join(",", tc.Actions.Select(a => a.token)) + "); "; continue; }
+                for (int i = 0; i < 3 && !Roadside.UsedToday(s.index) && !R.Asking && Roadside.Lift == ""; i++) { Aim(s); TouchTests.Settle(0.15f); TouchTests.TapOn(TouchButton.Context); }
+                if (R.Asking)
+                {
+                    TouchTests.Settle(0.5f);
+                    int one = tc.Actions.FindIndex(a => a.token == "1"), two = tc.Actions.FindIndex(a => a.token == "2");
+                    if (one < 0 || two < 0) bad += kind + " buttons for the choice: " + string.Join(",", tc.Actions.Select(a => a.token)) + "; ";
+                    else { TouchTests.TapOn(TouchButton.Chip0 + one); TouchTests.Settle(0.2f); }
+                }
+                if (kind == "lift" ? Roadside.Lift == "" : !Roadside.UsedToday(s.index)) bad += kind + " not done; ";
+            }
+        }
+        finally
+        {
+            R.Panel.Close(); TouchUi.RestoreHud();
+            TouchControls.ForceShow = false; UnityEngine.Object.Destroy(tc.gameObject); TouchInput.Begin(false);
+            Screen.width = w; Screen.height = h; Screen.dpi = dpi; Screen.FakeSafe = null; UnityEngine.InputSystem.Keyboard.current = kb;
+            typeof(TouchControls).GetProperty("Instance").SetValue(null, old);
+            FakeEngine.Tick(0.02f);
+        }
+        T.Check("Roadside: all 11 with the phone's action button (a button for each choice)", bad == "", bad);
+    }
+
+    static void Guest(string region)
+    {
+        var s = Stand(region, "fruit");
+        var net = new NetPair { mode = NetMode.Client };
+        NetSession.Register(net);
+        int money = Eco.Money;
+        s.go.GetComponent<CozyProp>().Interact();
+        bool asked = net.ToHost.Count == 1 && net.ToHost[0].Contains("road.use") && Eco.Money == money && !Roadside.UsedToday(s.index);
+        NetSession.Register(null);
+        T.Check("Roadside co-op: a guest only asks the host, nothing is paid or marked on the guest", asked, net.ToHost.Count + " " + (Eco.Money - money));
+        var args = new[] { s.index.ToString(), "1" };
+        var visitor = new NetActor { Id = 8, Name = "Ali", Level = NetPermission.Visitor };
+        NetActor sara = new NetActor { Id = 7, Name = "Sara", Level = NetPermission.Helper }, omar = new NetActor { Id = 9, Name = "Omar", Level = NetPermission.Helper };
+        string no = NetActions.Run(visitor, "road.use", args);
+        bool refused = no != null && Eco.Money == money;
+        NetActions.Run(sara, "road.use", args);
+        int first = Eco.Money - money;
+        NetActions.Run(omar, "road.use", args); NetActions.Do("road.use", args);
+        T.Check("Roadside co-op: the host pays once whoever asks again, visitors are refused", refused && first == Roadside.Pay("fruit", 1) && Eco.Money - money == first && Roadside.UsedToday(s.index), refused + " " + first + " " + (Eco.Money - money));
+        SaveData.SetString("mazraa.lift.road", region + "|0|x");
+        var sync = new SaveKeysSection("t", 1f, null, "mazraa.road.").Capture();
+        T.Check("Roadside co-op: the day's marks are shared, each player's passenger is their own", sync.Contains(".d" + s.index) && !sync.Contains("lift"), sync);
+        SaveData.DeleteKey("mazraa.lift.road");
     }
 }
