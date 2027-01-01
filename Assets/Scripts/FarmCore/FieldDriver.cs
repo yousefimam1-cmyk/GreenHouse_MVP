@@ -374,7 +374,8 @@ public class FieldDriver : MonoBehaviour
         // held by a fence, a car, a steep edge: put it at the start of the line (what a driver does by getting out and looking)
         if (stuck < 90f) stuck = Mathf.Abs(v.Speed) < 0.25f ? stuck + dt : 0f;
         if (stuckSoon > 0f) stuckSoon -= dt;
-        if (stuck > 0.4f && stuck < 90f && StepAside(v, dt)) { stuck = 0.41f; stepTime -= dt; }
+        if (stuck > 0.4f && stuck < 90f && StepAside(v, dt)) { stuck = 0.41f; stepTime -= dt; aside = 1.5f; }
+        if (aside > 0f) { aside -= dt; if (!MoveAside(v, dt)) aside = 0f; }
         if (Now == Step.Line && stuck > 1.5f && stuckSoon <= 0f) { tractor.SetLowered(false); FarmTools.ResetPass(tractor); Go(Step.Free); return o; }
         if (stuck > 4f || (Now != Step.Line && stepTime > (routed ? 150f : 25f)) || stepTime > 40f + course.half * 2f)
         {
@@ -392,13 +393,21 @@ public class FieldDriver : MonoBehaviour
     }
 
     /// <summary>You stand in his way (he takes over where you got out): you step aside, out of the width of the tool, instead of him giving up the row.</summary>
-    private static bool StepAside(Vehicle v, float dt)
+    private bool StepAside(Vehicle v, float dt)
     {
         var you = CozyFx.Player; var hit = v.LastObstacle;
         if (you == null || hit == null || Vehicle.Current != null || Time.time - v.LastObstacleTime > 0.5f || !hit.transform.IsChildOf(you)) return false;
+        return MoveAside(v, dt);
+    }
+
+    private float aside;
+    /// <summary>One step sideways; false once you are clear of the whole tool (not only of the tractor's body: the header is wider).</summary>
+    private bool MoveAside(Vehicle v, float dt)
+    {
+        var you = CozyFx.Player; if (you == null || Vehicle.Current != null) return false;
         var body = you.GetComponent<CharacterController>(); if (body == null || !body.enabled) return false;
         float side = Vector3.Dot(you.position - v.transform.position, v.transform.right);
-        if (Mathf.Abs(side) > 3f) return false;
+        if (Mathf.Abs(side) > FarmTools.Width(tractor.ActiveImplement) * 0.5f + 0.6f) return false;
         body.Move(v.transform.right * ((side < 0f ? -1f : 1f) * 2.4f * dt)); return true;
     }
 

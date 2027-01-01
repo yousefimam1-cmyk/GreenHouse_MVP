@@ -190,7 +190,7 @@ public class UtilityYard : MonoBehaviour
                 Build.Part(PrimitiveType.Cylinder, tk, new Vector3(0, 2.65f, 0), new Vector3(3.1f, 0.05f, 3.1f), Build.Mat(new Color(0.2f, 0.45f, 0.75f), 0.4f), "Lid");
             }
         }
-        SignBoard.Stand(res, new Vector3(0f, 0f, -2.2f), 0f, "Water tank");
+        SignBoard.Stand(res, new Vector3(0f, 0f, -3.2f), 0f, "Water tank");
 
         if (m.Tse)
         {

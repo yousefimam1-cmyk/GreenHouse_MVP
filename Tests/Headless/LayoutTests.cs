@@ -12,7 +12,7 @@ static class LayoutTests
     class Thing { public string name, kind; public Transform t; public List<Bounds> boxes = new List<Bounds>(); public float yaw; public Bounds all; public bool flatOnly; }
     class Road { public string id; public Vector3 a, b; public float width; public bool drive; }
     static readonly string[] Containers = { "GameManager (auto)", "Desert Dressing", "Open World", "Places", "Streamed", "Buildings", "Mazraa Effects", "Gather FX" };
-    static readonly string[] Wild = { "Date Palm", "Acacia", "Ghaf", "Sidr", "Shrub", "Dry Shrub", "Eucalyptus", "Gather_", "Wild ", "Rock", "Wilds", "Athel", "Ghada", "Rimth", "Casuarina", "Willow", "Mulberry", "Sycamore", "Ficus", "Mango", "Palm", "Grass", "Tuft", "Merged", "Dune", "Puddle", "Sand drift" };
+    static readonly string[] Wild = { "Date Palm", "Acacia", "Ghaf", "Sidr", "Shrub", "Dry Shrub", "Eucalyptus", "Gather_", "Wild ", "Rock", "Wilds", "Athel", "Ghada", "Rimth", "Casuarina", "Willow", "Mulberry", "Sycamore", "Ficus", "Mango", "Palm", "Grass", "Tuft", "Merged", "Dune", "Puddle", "Sand drift", "Scenery" };
     const float Core = 104f;
 
     public static void Run()
@@ -23,7 +23,9 @@ static class LayoutTests
         {
             Program.BuildWorld(); FakeEngine.Run(3f);
             GameMenu.Instance.StartCareer(region, Career.Start.NewFarmer, Career.Economy.Normal); FakeEngine.Run(6f, 0.05f);
+            int e0 = FakeEngine.Errors.Count;
             DesertDressing.Instance.BuildAll(); FakeEngine.Run(1.5f, 0.05f);
+            T.Check(region + ": the dressing is built without errors", FakeEngine.Errors.Count == e0, string.Join(" | ", FakeEngine.Errors.Skip(e0).Take(2)));
             if (FarmSite.Instance != null) FarmSite.Instance.SettleNow();
             var things = Collect(); var roads = Roads(); string tag = region == "najd" ? "Najd" : "Delta";
             if (!string.IsNullOrEmpty(outDir)) Dump(Path.Combine(outDir, "things_" + region + (FarmPlan.On ? "" : "_old") + ".json"), things, roads);

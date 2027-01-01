@@ -229,6 +229,7 @@ public class DesertDressing : MonoBehaviour
         if (p.x < mapMin.x + 3f || p.z < mapMin.z + 3f || p.x > mapMax.x - 3f || p.z > mapMax.z - 3f) return false;
         Vector3 f = Flat(p);
         if (FarmPlan.Reserved(f, r)) return false;
+        if (FarmPlan.On && r < 3.9f && f.x > 20f && f.x < 34f && f.z > 63f && f.z < 99f) return false;   // the selling points' row behind the market is theirs
         foreach (var k in keep) if ((f - k.p).sqrMagnitude < (k.r + r) * (k.r + r)) return false;
         foreach (var q in placed) if ((f - q).sqrMagnitude < (r + 2f) * (r + 2f)) return false;
         if (OpenWorld.Instance != null && OpenWorld.Instance.RoadNear(f, r + 4f)) return false;   // open world: keep off the farm road
@@ -596,7 +597,7 @@ public class DesertDressing : MonoBehaviour
     public bool ClearForVegetation(Vector3 p)
     {
         if (p.x < mapMin.x + 2f || p.z < mapMin.z + 2f || p.x > mapMax.x - 2f || p.z > mapMax.z - 2f) return false;
-        if (InKeepOut(p, 0.8f)) return false;
+        if (InKeepOut(p, 0.8f) || FarmPlan.InGames(p, 0.6f)) return false;
         return DistanceToTrack(Flat(p)) > 3.4f;
     }
 
@@ -723,19 +724,20 @@ public class DesertDressing : MonoBehaviour
         Vector3 toFarm = DeliveryZone.LoadingBay != null ? Flat(DeliveryZone.LoadingBay.transform.position) - m : fwd;
         toFarm = toFarm.sqrMagnitude < 0.01f ? fwd : toFarm.normalized;
         Vector3 side = Vector3.Cross(Vector3.up, toFarm);
+        int taken = 0;
         foreach (var sp in points)
         {
             if (sp == null) continue;
             if (FarmPlan.On) toFarm = Vector3.left;   // a row behind the market ground, doors to it
             foreach (var p in FarmPlan.On ? new[] { new Vector3(27f, 0f, 71f), new Vector3(27f, 0f, 81f), new Vector3(27f, 0f, 91f), new Vector3(27f, 0f, 101f), new Vector3(27f, 0f, 61f), new Vector3(38f, 0f, 71f), new Vector3(38f, 0f, 81f), new Vector3(38f, 0f, 91f) } : new[] { m - toFarm * 17f, m - toFarm * 17f + side * 13f, m - toFarm * 17f - side * 13f, m - toFarm * 28f, m + side * 20f, m - side * 20f, m - toFarm * 28f + side * 13f, m - toFarm * 28f - side * 13f })
             {
-                if (!Free(p, 4f)) continue;
+                if (FarmPlan.On ? (p - new Vector3(27f, 0f, 71f + taken * 10f)).sqrMagnitude > 1f : !Free(p, 4f)) continue;   // on the plan each has its own lot, in order
                 var go = DesertProps.SellPoint(root, OnGround(p), Quaternion.LookRotation(toFarm), new Color(sp.r, sp.g, sp.b));
                 go.name = "Sell Point " + sp.id;
                 // a parapet board on the roof's front edge
                 Build.Part(PrimitiveType.Cube, go.transform, new Vector3(0f, 3.98f, 2.55f), new Vector3(4.8f, 0.76f, 0.1f), Build.Mat(new Color(0.16f, 0.36f, 0.22f), 0.3f), "Name board");
                 SignBoard.Paint(go.transform, new Vector3(0f, 3.98f, 2.55f), Quaternion.Euler(0f, 180f, 0f), 4.8f, 0.76f, 0.1f, sp.nameEn, Color.white, false);
-                Keep(p, 4f); Mark(p); SellPoints++;
+                Keep(p, 4f); Mark(p); SellPoints++; taken++;
                 break;
             }
         }

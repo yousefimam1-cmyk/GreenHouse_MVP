@@ -118,7 +118,7 @@ public class FarmYard : MonoBehaviour
 
     private static void Leaf(WorldPlaces.Ctx c, float s, float f, Material mat)
     {
-        var q = Quaternion.Euler(0f, s * 68f, 0f); Vector3 o = new Vector3(s * 2.6f, 0.12f, f + 0.1f), d = q * Vector3.right * -s * 1.25f;
+        var q = Quaternion.Euler(0f, s * 90f, 0f); Vector3 o = new Vector3(s * 2.6f, 0.12f, f + 0.1f), d = q * Vector3.right * -s * 1.25f;
         c.m.Box(o + d, new Vector3(2.5f, 0.1f, 0.07f), q, mat); c.m.Box(o + d + Vector3.up * 1.9f, new Vector3(2.5f, 0.1f, 0.07f), q, mat); c.m.Box(o + d + Vector3.up * 0.1f, new Vector3(2.4f, 0.85f, 0.03f), q, mat);
         for (int i = 0; i <= 8; i++) c.m.Box(o + q * Vector3.right * -s * (i * 0.312f), new Vector3(0.05f, 2f, 0.05f), q, mat);
     }

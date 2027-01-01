@@ -104,7 +104,7 @@ public class PlayerLife : MonoBehaviour
             if (GameInput.Pressed(GameAction.Carry)) Say(ToggleCarry());
             if (GameInput.Pressed(GameAction.ToolNext)) CycleTool(1);
             if (GameInput.Pressed(GameAction.ToolPrev)) CycleTool(-1);
-            if (GameInput.Pressed(GameAction.UseTool)) Say(UseTool());
+            if (GameInput.Pressed(GameAction.UseTool) && !(Party.Instance != null && Party.Instance.ThrowNow())) Say(UseTool());
         }
         Step(dt);
         hudTimer -= Time.unscaledDeltaTime;
@@ -146,6 +146,7 @@ public class PlayerLife : MonoBehaviour
         AccelerationFactor = MoveRules.Acceleration(CarryKg);
         Crouching = IsCrouching;
         JumpAllowed = !IsCrouching && CarryKg < MoveRules.NoSprintKg;
+        if (Party.Down) { SpeedFactor = 0f; JumpAllowed = false; }
         if (AnimalRide.Riding) { SpeedFactor = AnimalRide.SpeedFactor; SprintAllowed = true; AccelerationFactor = 0.45f; Crouching = true; JumpAllowed = false; }   // "crouching" with a negative drop = up in the saddle
     }
 
@@ -303,6 +304,7 @@ public class PlayerLife : MonoBehaviour
     {
         if (AnimalRide.Riding) return "";
         if (player == null && !FindPlayer()) return "";
+        if (Party.Instance != null && Party.Instance.TryGrabOrDrop()) return "";
         if (Carried != null) return PutDown();
         Carriable best = null; float bd = ReachMeters;
         foreach (var c in Carriable.All)
@@ -326,8 +328,17 @@ public class PlayerLife : MonoBehaviour
         Carried = null;
         Vector3 fwd = Vector3.ProjectOnPlane(player.forward, Vector3.up);
         if (fwd.sqrMagnitude < 0.01f) fwd = Vector3.forward;
-        c.PutDown(player.position + fwd.normalized * 1.1f, Quaternion.LookRotation(fwd.normalized));
         Step(0f);
+        return Settle(c, player.position + fwd.normalized * 1.1f, Quaternion.LookRotation(fwd.normalized));
+    }
+
+    /// <summary>Let go without putting it anywhere (it is about to fly).</summary>
+    public void LetGo() { Carried = null; Step(0f); }
+
+    /// <summary>It comes to rest here (put down or thrown): a bale in the pen feeds the animals.</summary>
+    public string Settle(Carriable c, Vector3 at, Quaternion rot)
+    {
+        c.PutDown(at, rot);
         var pen = AnimalPen.Instance;
         if (c.kind == "hay_bale" && pen != null && pen.Contains(c.transform.position) && HerdManager.Instance != null && HerdManager.Instance.Animals.Count > 0)
         {

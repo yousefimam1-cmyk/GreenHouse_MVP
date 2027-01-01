@@ -839,6 +839,7 @@ static class Program
         if (Directory.Exists(FakeEngine.PersistentPath)) Directory.Delete(FakeEngine.PersistentPath, true);
         Directory.CreateDirectory(FakeEngine.PersistentPath);
         GameSettings.DefaultDayMinutes = 6;   // tests were written for the old 6-minute day
+        RareCrops.Chance = false;   // rare rolls pay extra money at random: ComeBackTests forces them instead
         // MAZRAA_ONLY=Bump,World runs just those sections (quick checks while developing)
         var only = Environment.GetEnvironmentVariable("MAZRAA_ONLY");
         if (!string.IsNullOrEmpty(only))
@@ -1080,10 +1081,14 @@ static class Program
 
         // Farm life runs after the restart checks above (it advances the calendar and places decor), then restarts again.
         FarmLifeTests.Run();
-        SaveData.Flush(true);
+        SaveData.Flush(true);   // a new world reads the file: without this, everything not yet written is thrown away
         BuildWorld();
         FakeEngine.Run(2f);
         FarmLifeTests.AfterRestart();
+        PartyTests.Run();      // tumbles, throwing, the farm games at the gate (builds its own world)
+        SaveTests.Run();       // saves with everything in use and reads it all back (builds its own worlds)
+        SaveData.Flush(true); BuildWorld(); FakeEngine.Run(2f);   // a fresh world for what follows
+        ComeBackTests.Run();
 
         Console.WriteLine("New game");
         var hud = UnityEngine.Object.FindAnyObjectByType<GameHUD>();
@@ -1735,6 +1740,7 @@ static class EventsFinTests
         T.Check("Hire greenhouse worker", eco.TryBuy("worker_ghworker"));
         float kg0 = gm.TotalHarvestKg;
         FakeEngine.Run(60f, 0.5f);
+        for (int i = 0; i < 60 && gm.Greenhouses.SelectMany(g => g.Cropbeds).Any(b => b.IsReadyToHarvest); i++) FakeEngine.Run(0.5f, 0.5f);   // a bed may ripen in the very last second
         T.Check("Greenhouse worker harvests ripe beds", gm.TotalHarvestKg > kg0 && gm.Greenhouses.SelectMany(g => g.Cropbeds).All(b => !b.IsReadyToHarvest));
 
         // herder

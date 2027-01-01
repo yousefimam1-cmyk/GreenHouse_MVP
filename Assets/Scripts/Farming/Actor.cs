@@ -19,7 +19,10 @@ public class Actor : MonoBehaviour
     /// <summary>The player's pets (saluki, cat): never hidden by Settings > Ambient life, kept near the player by PetSystem.</summary>
     public bool IsPet;
     /// <summary>FollowPlayer: distance (m) it settles at next to the leader.</summary>
-    public float followNear = 3.5f;
+    public float followNear = 4.2f;
+    /// <summary>A pet PetSystem moves itself (riding along, or on its way to the farm gate).</summary>
+    public bool Held;
+    private int act; private float actTime, actWait = 5f;
 
     private Animation anim;
     private readonly Dictionary<string, string> clips = new Dictionary<string, string>();
@@ -188,7 +191,7 @@ public class Actor : MonoBehaviour
         switch (mode)
         {
             case ActorMode.Wander: case ActorMode.Worker: Wander(); break;
-            case ActorMode.FollowPlayer: Follow(); break;
+            case ActorMode.FollowPlayer: if (!Held) Follow(); break;
             case ActorMode.Fly: Fly(); break;
             case ActorMode.Stand: if ((wait -= dt) <= 0f) { Play("idle"); IdleVariety(); } break;
             case ActorMode.Driver:
@@ -207,7 +210,7 @@ public class Actor : MonoBehaviour
         var q = Body.Pose; if (mode == ActorMode.Fly) { q.Fly = 1f; q.Flap = Mathf.Sin(Time.time * 0.35f + home.x) > 0.55f ? 1f : 0.05f; q.Bank = -18f; return; }
         bool still = q.Speed < 0.05f; calm = still ? calm + Time.deltaTime : 0f;
         var p = PlayerTransform(); Vector3 to = p != null ? transform.InverseTransformPoint(p.position) : Vector3.zero; float d = p != null ? to.magnitude : 99f;
-        if (IsPet) { q.Sit = calm > 3f ? 1f : 0f; q.Lie = calm > 45f ? 1f : 0f; q.Alert = d < 4f && calm < 30f ? 1f : 0f; }
+        if (IsPet) { q.Graze = act == 2 ? 1f : 0f; q.FeedHeight = 0.02f; q.Sit = calm > 3f && act != 2 || act == 1 ? 1f : 0f; q.Lie = calm > 45f ? 1f : 0f; q.Alert = d < 4f && calm < 30f ? 1f : 0f; }
         else { q.Graze = Body.Species.grazer && calm > 1f && d > 3f ? 1f : 0f; q.FeedHeight = 0.02f; q.Alert = d < 4f ? 0.5f : 0f; }
         Body.Look(still && d < (IsPet ? 7f : 5f), to);
     }
@@ -271,32 +274,34 @@ public class Actor : MonoBehaviour
     private Vector3 leaderLast; private float leaderSpeed, inTheWay; private bool heeling;
 
     /// <summary>
-    /// Pets walk at heel: behind and to one side (beside you in third person, whose camera is behind you), the dog right, the
-    /// cat left and further back. One that ends up in the middle of the picture steps aside, unless you aim at it (to pet it).
+    /// Pets trail 3 to 5 m behind you, the dog to the right, the cat to the left and further back. One that ends up in front
+    /// goes round the side, unless you aim at it (to pet it). Standing still, they sit, sniff or play. Vehicles and mounts: PetSystem.
     /// </summary>
     private void Follow()
     {
-        Transform leader = Vehicle.Current != null ? Vehicle.Current.transform : PlayerTransform();
-        if (leader == null) return;
+        Transform leader = PlayerTransform();
+        if (leader == null || Vehicle.Current != null) return;
         float dt = Mathf.Max(Time.deltaTime, 1e-4f);
         Vector3 moved = leader.position - leaderLast; moved.y = 0f; leaderLast = leader.position;
         leaderSpeed = Mathf.Lerp(leaderSpeed, Mathf.Min(moved.magnitude / dt, 20f), 1f - Mathf.Exp(-dt * 5f));
         Vector3 to = leader.position - transform.position; to.y = 0f;
         float d = to.magnitude;
-        if (d > 45f) { CatchUp(leader); return; } // catch up after driving away / fast travel
+        if (d > 45f) { CatchUp(leader); return; } // catch up after fast travel
         Vector3 heel = HeelSpot(leader); Vector3 go = heel - transform.position; go.y = 0f; float off = go.magnitude;
-        bool aimed; bool front = InPicture(leader, out aimed);
-        inTheWay = front && !aimed ? inTheWay + dt : 0f;
-        // sets off when you walk away or it stands in the picture; settles when it is at heel
-        if (!heeling) heeling = d > followNear + 1.2f || (leaderSpeed > 0.5f && off > 1.6f) || inTheWay > 0.9f;
+        Vector3 local = Quaternion.Inverse(Quaternion.Euler(0f, leader.eulerAngles.y, 0f)) * (-to);
+        bool aimed; bool front = InPicture(leader, out aimed) && local.z > -1f;
+        inTheWay = front && !aimed && (leaderSpeed > 0.3f || d > 2.5f) ? inTheWay + dt : 0f;
+        // sets off when you walk away, walk into it or it stands in the picture; settles when it is back behind you
+        if (!heeling) heeling = d > followNear + 0.8f || (leaderSpeed > 0.5f && off > 1.2f) || inTheWay > 0.9f || (d < 1.4f && leaderSpeed > 0.2f && !aimed);
         else if (off < 0.45f || (aimed && leaderSpeed < 0.3f)) heeling = false;
-        if (!heeling) { Play("idle", "sit"); return; }
+        if (!heeling) { Pastime(leaderSpeed < 0.2f); return; }
+        act = 0; actTime = 0f;
         // round you, not through you or across your view: first out to the side, then back
-        Vector3 local = Quaternion.Inverse(Quaternion.Euler(0f, leader.eulerAngles.y, 0f)) * (-to); float side = HeelSide;
-        if (local.z > -0.6f && Mathf.Abs(local.x) < 1.5f && local.z < 5f && off > 1f)
+        float side = HeelSide;
+        if (local.z > -1.5f && Mathf.Abs(local.x) < 1.3f && local.z < 5f && off > 1f)
         {
             float s = Mathf.Abs(local.x) > 0.25f ? Mathf.Sign(local.x) : side;
-            go = Quaternion.Euler(0f, leader.eulerAngles.y, 0f) * new Vector3(s * 2.1f - local.x, 0f, Mathf.Min(0f, -local.z * 0.35f)); go.y = 0f;
+            go = Quaternion.Euler(0f, leader.eulerAngles.y, 0f) * new Vector3(s * 2f - local.x, 0f, Mathf.Min(0f, -local.z * 0.35f)); go.y = 0f;
         }
         float want = Mathf.Clamp(Mathf.Max(speed * 1.1f, leaderSpeed * 1.08f + (off - 0.8f) * 0.7f), speed * 0.7f, 8.5f);
         MoveTowards(go.sqrMagnitude > 1e-4f ? go : to, Mathf.Min(want, off / dt));
@@ -304,22 +309,45 @@ public class Actor : MonoBehaviour
         SyncSpeed(want);
     }
 
+    /// <summary>A pet with nothing to do: sits, sniffs the ground or chases its tail for a moment.</summary>
+    private void Pastime(bool still)
+    {
+        if (!still) { act = 0; actTime = 0f; Play("idle", "sit"); return; }
+        if (actTime > 0f)
+        {
+            actTime -= dt; if (act == 3) transform.rotation = Quaternion.Euler(0f, 260f * dt, 0f) * transform.rotation;
+            if (actTime <= 0f) { act = 0; actWait = Random.Range(3f, 8f); }
+        }
+        else if ((actWait -= dt) <= 0f) { act = Random.Range(1, 4); actTime = act == 3 ? 1.4f : Random.Range(2.5f, 5f); }
+        Play(act == 3 ? "walk" : act == 1 ? "sit" : "idle", "idle", "sit");
+    }
+
+    /// <summary>A held pet runs to a spot; true when it is there.</summary>
+    public bool RunTo(Vector3 to, float s)
+    {
+        Vector3 go = to - transform.position; go.y = 0f; float off = go.magnitude; act = 0;
+        if (off < 0.3f) { Play("idle", "sit"); return true; }
+        float step = Mathf.Max(Time.deltaTime, 1e-4f); dt = step;
+        transform.rotation = Quaternion.LookRotation(go / off);
+        transform.position = Footing(transform.position + go / off * Mathf.Min(off, s * step), s);
+        Play("run", "walking", "walk"); SyncSpeed(s);
+        return false;
+    }
+
     private float HeelSide => name.ToLowerInvariant().Contains("cat") ? -1f : 1f;
 
-    /// <summary>Where a pet belongs: behind and beside the leader; next to him in third person; well behind a vehicle.</summary>
+    /// <summary>Where a pet belongs: a few steps behind the leader, a little to one side.</summary>
     public Vector3 HeelSpot(Transform leader)
     {
-        bool cat = HeelSide < 0f, third = ThirdPersonView.Instance != null && ThirdPersonView.Instance.IsThirdPerson; bool car = Vehicle.Current != null;
-        Vector3 l = car ? new Vector3(HeelSide * 3.2f, 0f, -5f) : third ? new Vector3(HeelSide * (cat ? 2.6f : 2.1f), 0f, cat ? 0.2f : 0.5f) : new Vector3(HeelSide * (cat ? 1.7f : 1.4f), 0f, cat ? -2.4f : -1.5f);
-        return leader.position + Quaternion.Euler(0f, leader.eulerAngles.y, 0f) * l;
+        bool cat = HeelSide < 0f;
+        return leader.position + Quaternion.Euler(0f, leader.eulerAngles.y, 0f) * new Vector3(cat ? -1.1f : 0.9f, 0f, cat ? -4.3f : -3.5f);
     }
 
     /// <summary>Close in front of the eyes? aimed: the player looks right at it, so it stays to be petted.</summary>
     private bool InPicture(Transform leader, out bool aimed)
     {
-        aimed = false; if (Vehicle.Current != null) return false;
         var c = Camera.main; Transform eye = c != null ? c.transform : leader;
-        Vector3 v = transform.position + Vector3.up * 0.45f - eye.position; float d = v.magnitude; if (d > 7f || d < 0.05f) return false;
+        aimed = false; Vector3 v = transform.position + Vector3.up * 0.45f - eye.position; float d = v.magnitude; if (d > 8f || d < 0.05f) return false;
         aimed = Vector3.Angle(eye.forward, v) < 9f && d < 5f;
         Vector3 f = eye.forward; f.y = 0f; v.y = 0f; return Vector3.Angle(f, v) < 34f;
     }

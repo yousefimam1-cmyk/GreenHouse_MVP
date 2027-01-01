@@ -98,7 +98,7 @@ public class CutsceneDirector : MonoBehaviour
 
     private void OnNewGame() { toldStory = false; if (GameModes.HasStory) Request("newGame"); }
     private void OnHarvested(Cropbed bed, float kg) => Request("firstHarvest");
-    private void OnVehicle(bool entered) { if (entered) Request("firstVehicle"); }
+    private void OnVehicle(bool entered) { if (entered && !(Party.Instance != null && Party.Instance.Running)) Request("firstVehicle"); }   // no film (black) at a game's start line
     private void OnMission(MissionDef m) { if (MissionManager.Instance != null && MissionManager.Instance.AllDone) Request("missionsDone"); }
     private void OnDay(int day) { if (day > 1) Request("dayEnd"); }
     private void OnCustom(string type, float amount)
