@@ -20,6 +20,6 @@ jobs:
           pip install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
           pip install -q faster-whisper==1.2.1 'transformers<5' librosa
           python bake.py $BAKE
-          python -c "import json,glob;json.dump(sum((json.load(open(f)) for f in glob.glob('*.json')),[]),open('jobs_seen.json','w'))"
+          python -c "import json,glob;json.dump(sum((json.load(open(f)) for f in glob.glob('*_eg.json')+glob.glob('*_sa.json')),[]),open('jobs_seen.json','w'))"
           python score.py jobs_seen.json all scores_${{ matrix.n }}.json ${{ matrix.n }}/12
       - { if: always(), uses: actions/upload-artifact@v4, with: { name: 'scored-${{ matrix.n }}', path: 'Tools/voice/scores_*.json' } }
