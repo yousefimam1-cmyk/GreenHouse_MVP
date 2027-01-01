@@ -33,7 +33,7 @@ public class BodyRoom : MonoBehaviour
         for (int i = 0; i < list.Count; i++)
         {
             var t = list[i]; if (t == null) continue; Vector3 q = t.position; float dx = q.x - at.x, dz = q.z - at.z; if (dx * dx + dz * dz > 4f || Mathf.Abs(q.y - at.y) > 1.7f || !t.gameObject.activeInHierarchy || AnimalRide.IsMount(t)) continue;
-            float r = NpcBump.Radius(t.gameObject); if (r < Small || (ghost == t && Time.time < ghostUntil) || Solid(t)) continue;
+            float r = NpcBump.Radius(t.gameObject); var body = t.GetComponent<Actor>(); if (body != null && body.Body != null && body.Body.Species.radius < 0.25f) r = 0f; if (r < Small || (ghost == t && Time.time < ghostUntil) || Solid(t)) continue;
             var react = t.GetComponent<BumpReaction>(); if (react != null && react.Busy) continue; var w = t.GetComponent<TownWalker>(); if (w != null && !w.Visible) continue;
             bool animal = NpcBump.IsAnimal(t.gameObject); if (animal && r < 0.5f && AnimalRide.Riding) continue; var act = t.GetComponent<Actor>(); if (act != null && act.mode == ActorMode.FollowPlayer) continue;   // the own dog runs along and dodges; small ones get out of a horse's way
             r = Mathf.Min(r, 0.55f) * (animal ? 1f : 0.7f); Vector3 off = Apart(p.position, q, mine + r, -p.forward); if (off.sqrMagnitude < 1e-6f) continue;

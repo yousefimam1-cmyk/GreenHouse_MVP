@@ -40,7 +40,7 @@ public partial class SladePlaytest
         meshPoints[id] = v; meshTris[id] = t; return v != null;
     }
 
-    private static readonly string[] Soft = { "leaves", "leaf", "grass", "frond", "foliage", "crop", "water", "smoke", "decal", "glow", "particle", "shadow", "fx", "reed", "tuft", "sleepers", "horizon", "farstand", "lamp_", "badge", "sponsor", "glass_", "tool", "wheel tracks", "road edge", "far trees" };
+    private static readonly string[] Soft = { "leaves", "leaf", "grass", "frond", "foliage", "crop", "water", "smoke", "decal", "glow", "particle", "shadow", "fx", "reed", "tuft", "sleepers", "horizon", "farstand", "lamp_", "badge", "sponsor", "glass_", "tool", "wheel tracks", "road edge", "far trees", "linen", "rimth", "arfaj", "tarfa", "typha" };   // hanging cloth and bushes stay passable
     private static bool IsSoft(Renderer r) { string n = (r.name + " " + (r.sharedMaterial != null ? r.sharedMaterial.name : "") + " " + (r.sharedMaterial != null && r.sharedMaterial.shader != null ? r.sharedMaterial.shader.name : "")).ToLowerInvariant(); foreach (var s in Soft) if (n.Contains(s)) return true; return false; }
 
     private bool SolidAt(Vector3 p, float room)

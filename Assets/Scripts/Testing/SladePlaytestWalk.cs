@@ -38,7 +38,7 @@ public partial class SladePlaytest
                     Vector3 dir = Quaternion.Euler(0f, side * 45f, 0f) * Vector3.forward, from = at - dir * 2.2f; from.y = w.TerrainY(from) + 0.08f;
                     if (Mathf.Abs(from.y - at.y) > 1.2f || Drawn(drawn, from) || Physics.CheckCapsule(from + Vector3.up * 0.6f, from + Vector3.up * 1.5f, cc.radius, ~0, QueryTriggerInteraction.Ignore) && !Free(cc, from)) continue;
                     float step = side % 2 == 0 ? 0.15f : 0.4f;   // walking at 30 pictures a second, sprinting at 20
-                    cc.enabled = false; Body.position = from; cc.enabled = true; Physics.SyncTransforms(); walks++; Vector3 last = from;
+                    cc.enabled = false; Body.position = from; cc.enabled = true; Physics.SyncTransforms(); cc.Move(Vector3.down * 0.1f); if (Flat(Body.position, from) > 0.15f || Drawn(drawn, Body.position)) continue; walks++; Vector3 last = Body.position;   // started inside something: not a fair try
                     for (float gone = 0f; gone < 3.4f; gone += step)
                     {
                         cc.Move(dir * step + Vector3.down * 0.12f); var p = Body.position;
@@ -76,12 +76,12 @@ public partial class SladePlaytest
             var bodies = FindObjectsByType<PersonBody>(FindObjectsSortMode.None).Where(b => Flat(b.transform.position, Body.position) < 70f && !Own(b.transform) && b.Skin(0).enabled).Select(b => b.transform)
                 .Concat(FindObjectsByType<Actor>(FindObjectsSortMode.None).Where(a => a.Body != null && a.mode != ActorMode.Fly && Flat(a.transform.position, Body.position) < 70f).Select(a => a.transform)).ToList();
             var listed = NpcBump.Instance.Targets;
-            foreach (var t in bodies) { bool ok = false; foreach (var l in listed) if (l != null && t.IsChildOf(l)) { ok = true; break; } if (!ok) { unlisted++; if (bad.Count < 14) bad.Add("no room: " + KindOf(t)); } }
+            foreach (var t in bodies) { bool ok = false; foreach (var l in listed) if (l != null && t.IsChildOf(l)) { ok = true; break; } if (!ok && !Underfoot(t)) { unlisted++; if (bad.Count < 14) bad.Add("no room: " + KindOf(t)); } }
             int n = 0;
             foreach (var t in bodies.OrderBy(x => Flat(x.position, Body.position)))
             {
                 if (n >= 7 || t == null) break; var root = t; foreach (var l in listed) if (l != null && t.IsChildOf(l)) root = l;
-                if (NpcBump.Radius(root.gameObject) < BodyRoom.Small) continue;
+                if (NpcBump.Radius(root.gameObject) < BodyRoom.Small || Underfoot(root)) continue;
                 Vector3 d = Quaternion.Euler(0f, n * 97f, 0f) * Vector3.forward; Vector3 from = root.position - d * 1.8f; if (!StuckRescue.Clear(from, 0.5f)) continue;
                 Put(from); Vector3 look = root.position - Body.position; look.y = 0f; Body.rotation = Quaternion.LookRotation(look); n++; runs++; Hold(Key.W, true); float near = 9f, began = Time.time;
                 while (Time.time - began < 0.8f && root != null) { Vector3 to = root.position - Body.position; to.y = 0f; if (to.sqrMagnitude > 0.04f) Body.rotation = Quaternion.LookRotation(to); near = Mathf.Min(near, to.magnitude); yield return null; }
@@ -93,9 +93,12 @@ public partial class SladePlaytest
         Expect(ghosts == 0 && unlisted == 0 && runs > 8, ghosts + " of " + runs + " walked inside, " + unlisted + " take no room");
     }
 
+    /// <summary>Pets and hens run between the feet: meant to be passable.</summary>
+    private static bool Underfoot(Transform t) { var a = t.GetComponentInParent<Actor>(); return a != null && (a.IsPet || a.Body != null && a.Body.Species.radius < 0.25f); }
+
     // ---- how they move: how far a standing foot slides, how fast a body turns, how far the lowest foot is off the ground
     private class Mover { public Transform root, body, l, r; public Vector3 lp, rp, at; public float yaw, ly, ry; public float slide, travelled, turn, high, low; public int samples; }
-    private static Mover Track(Transform root, PersonBody p) => new Mover { root = root, body = p.transform, l = p.Bone("LeftFoot"), r = p.Bone("RightFoot") };
+    private static Mover Track(Transform root, PersonBody p) { var a = p.GetComponent<Animation>(); if (a != null) a.cullingType = AnimationCullingType.AlwaysAnimate; return new Mover { root = root, body = p.transform, l = p.Bone("LeftFoot"), r = p.Bone("RightFoot") }; }   // off screen the legs would not move at all
     private void Sample(Mover m, float dt, bool first)
     {
         if (m.l == null || m.r == null || m.root == null) return; Vector3 l = m.l.position, r = m.r.position; float yaw = m.body.eulerAngles.y, g = Build.GroundNear(m.root.position + Vector3.up).y;

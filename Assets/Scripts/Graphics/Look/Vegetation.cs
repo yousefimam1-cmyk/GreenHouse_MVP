@@ -129,7 +129,7 @@ public static class Vegetation
         var sp = TreeSpecies.Of(type);
         root.transform.localScale = sp.scale * s;
         Assemble(root, type, rnd.Next(FoliageMeshes.Variants));
-        if (!sp.shrub || type == TreeType.Ghada)
+        if ((!sp.shrub || type == TreeType.Ghada) && !WorldSolids.Shape(root, WorldSolids.Wood))
         {
             var c = root.AddComponent<BoxCollider>();
             c.center = new Vector3(0f, 1.5f, 0f);

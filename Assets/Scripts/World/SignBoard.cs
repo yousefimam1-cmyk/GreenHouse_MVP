@@ -77,6 +77,7 @@ public class SignBoard : MonoBehaviour
         Build.Part(PrimitiveType.Cube, root, new Vector3(0f, (middle - height * 0.5f - 0.3f) * 0.5f, 0f), new Vector3(0.08f, middle - height * 0.5f + 0.3f, 0.08f), wood, "Post");
         Build.Part(PrimitiveType.Cube, root, new Vector3(0f, middle, 0f), new Vector3(width, height, 0.04f), Build.Mat(paint, 0.3f), "Board");
         foreach (var r in root.GetComponentsInChildren<Renderer>(true)) r.gameObject.layer = root.gameObject.layer;
+        var solid = root.gameObject.AddComponent<BoxCollider>(); float top = middle + height * 0.5f; solid.center = new Vector3(0f, top * 0.5f, 0f); solid.size = new Vector3(width, top, 0.12f);   // nobody walks through a sign
         return Paint(root, new Vector3(0f, middle, 0f), Quaternion.identity, width, height, 0.04f, text, null, Color.white, true);
     }
     public static SignBoard Stand(Transform parent, Vector3 at, float yaw, string key, float width = 1.3f, float height = 0.4f, float middle = 1.35f, Color? board = null)
