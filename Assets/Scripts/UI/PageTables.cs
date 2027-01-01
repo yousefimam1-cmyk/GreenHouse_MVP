@@ -67,7 +67,7 @@ public static class PageTables
             case 1: return FcData.AmendName(FcData.Amendment(ff.SpreadProduct));
             case 2: return FcData.AmendName(FcData.Amendment(ff.SprayProduct));
             case 3: return FcText.R(FarmAgronomy.DensityNames[Mathf.Clamp(ff.Density, 0, FarmAgronomy.DensityNames.Length - 1)]);
-            default: return FcText.R(ff.MapLayer.ToString());
+            default: return FcText.R(FarmFields.LayerName(ff.MapLayer));
         }
     }
     private static int Bags(FarmFields ff, int i)

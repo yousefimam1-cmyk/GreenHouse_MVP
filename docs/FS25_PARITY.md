@@ -18,15 +18,15 @@ Status key: **done** = playable, saved, tested headless; **partial** = exists in
 - Beginner guides: <https://www.bisecthosting.com/pt-pt/blog/farming-simulator-25-beginners-guide-controls-vehicles-harvest-crops-walkthrough>
 - Feature roundups: <https://www.thrustmaster.com/news/farming-simulator-25-great-new-features-that-you-wont-want-to-miss-out-on/>
 
-## Summary
+## Summary (re-checked against the code, January 2027)
 
 | | done | partial | missing | total |
 |---|---|---|---|---|
-| Systems in sections 1-6 | 44 | 18 | 11 | 73 |
+| October audit | 44 | 18 | 11 | 73 |
+| Now | 62 | 6 | 5 | 73 |
 
-This session added or finished: the FS-style HUD layout, Tab vehicle switching, implement attach / detach /
-lower / raise / fold, the tabbed farm menu (Map, Calendar, Weather forecast, Vehicles, Animals, Help, Statistics
-distance), the GPS route by road and dealer paint and wheel configurations. All of these are marked (new) below.
+Sections 4 and 5 rows that named FarmCore as pending are built. "Done" means reachable by the player and covered by a headless test.
+The every-crop loop (plough to sale, both maps) is `Tests/Headless/CropLoopTests.cs`.
 
 ## 1. HUD
 
@@ -35,9 +35,9 @@ distance), the GPS route by road and dealer paint and wheel configurations. All 
 | Top-right block: clock, date / season, weather + temperature, money | Clock block. Status / mission and training panels stack under it; mirrored in Arabic | done (new) | `UI/GameHUD.cs` (ClockText, StackRightColumn) |
 | Bottom-right vehicle gauges: speed, fuel, damage, cruise, gear / RPM | Gauge cluster: big speed + cruise / limiter, RPM / gear, fuel, damage and load bars, implement state, drivetrain details | done (new) | `UI/GameHUD.cs` (RefreshGauges, SpeedLine) |
 | Top-left context help (F1-style key hints for what you are doing) | Context help box: on foot / truck / tractor. Names the implement in reach and follows the device (gamepad says "hold Y") | done (new) | `UI/ContextHelp.cs` |
-| Notifications top-centre | Alerts use the scene's alert text (one line at a time). There is no stacked feed | partial | `Managers/UIManager.cs` |
+| Notifications top-centre | One message at a time with a queue, on purpose (clean screen). No stacked feed or history | partial | `UI/ToastQueue.cs` |
 | Minimap bottom-left with field numbers | Round minimap bottom-left (bottom-right in Arabic); field plots show their number; GPS route dots | done (new) | `UI/Minimap.cs` |
-| Minimap modes (size / zoom cycling, hide) | One size; the full map opens with N | missing | - |
+| Minimap modes (size / zoom cycling, hide) | `;` cycles near / far / hidden (saved); also a button on the full map. A phone has near / far (the round map is its map button) | done | `UI/Minimap.cs` |
 | Direction / objective hints | Objective marker + HUD arrow to the next stop | done | `UI/ObjectiveMarker.cs`, `UI/GameHUD.cs` |
 
 ## 2. In-game menu (one tabbed screen)
@@ -47,11 +47,11 @@ runs across the top. Open it with I or O, or from the pause menu's "Farm menu (a
 
 | Tab (FS25) | Mazraa | Status | Where |
 |---|---|---|---|
-| Map with filters and field info | Map tab: every field with number, state, crop, growth and area. Enter sets a waypoint and opens the full map, which has a legend, place list, fast travel and click-to-waypoint. There are no overlay filters (growth / soil colouring) on the map image | partial | `UI/MenuPages.cs`, `UI/Minimap.cs`, `World/WorldMap.cs` |
+| Map with filters and field info | Full map with legend, places, waypoints and fast travel; field icons coloured by crop, moisture, ground, yield or next job (`'` or its button) | done | `UI/Minimap.cs`, `FarmCore/FarmFieldObject.cs` |
 | Calendar per crop | Sow (S) / harvest (H) per season and crop, with the current season marked. Read from `ICropCalendarSource`, so FarmCore can plug in | done (new) | `UI/MenuPages.cs` |
 | Weather forecast | Today + 5 days with day / night temperatures. The forecast is pre-rolled, so it comes true (saved) | done (new) | `Farming/WorldClock.cs`, `UI/MenuPages.cs` |
 | Prices per selling point | Prices tab per good and per selling point, with where to sell | done | `UI/EconomyPages.cs`, `Managers/MarketManager.cs` |
-| Vehicles: list / locate / sell / lease | Vehicles tab: fuel, condition, km, operating hours, distance away. Actions: enter, locate (waypoint), repaint, change wheels. Implements can be sold for half price and bought back. The truck and tractor themselves cannot be sold, and there is no leasing | partial (new) | `UI/MenuPages.cs`, `Vehicle/VehicleSwitcher.cs` |
+| Vehicles: list / locate / sell / lease | Fuel, condition, hours, locate, repaint, wheels, sell; vehicles bought in the shop; implements can be leased. Vehicles cannot be leased | partial | `UI/MenuPages.cs`, `UI/ShopUI.cs` |
 | Finances | Accounts by category, the last 7 days and the season | done | `UI/EconomyPages.cs`, `Finance/FinanceLedger.cs` |
 | Statistics | Money earned, harvest, days, missions, animals, distance driven | done | `UI/FarmInfoScreen.cs` |
 | Animals | Herds (owned / max), product and interval, ready products, feed, water, cleanliness, health, productivity | done (new) | `UI/MenuPages.cs` |
@@ -65,44 +65,39 @@ runs across the top. Open it with I or O, or from the pause menu's "Farm menu (a
 | System (FS25) | Mazraa | Status | Where |
 |---|---|---|---|
 | Tab cycles vehicles (also from on foot) | Tab: on foot it enters the nearest vehicle, in a vehicle the next one, and the old vehicle stays parked. Gamepad switches from the Vehicles tab | done (new) | `Vehicle/VehicleSwitcher.cs` |
-| Attach / detach implements (Q) with a physics hitch | Implements stand in the yard. Reverse to within 3.2 m and press Q (hold Y) to attach; Q detaches where you are. Poses are saved. The implement snaps rigidly to the hitch: no joint physics, no collision while parked | partial (new) | `Vehicle/TractorHitch.cs`, `Vehicle/ParkedImplement.cs` |
+| Attach / detach implements (Q) with a physics hitch | Q / hold Y; the implement glides onto the hitch and hits obstacles. Rigid, no joint physics | done | `Vehicle/TractorHitch.cs` |
 | Lower / raise (V) | V (tap Y). Only a lowered, unfolded implement works the ground | done (new) | `Vehicle/TractorHitch.cs` |
 | Fold / unfold | Hold V. Lowering unfolds first, and a raised implement auto-folds at road speed | done (new) | `Vehicle/TractorHitch.cs` |
-| Turn implement on / off (B) | Implements work whenever they are lowered | missing | - |
-| Workers / AI helpers on fields and courses (H) | Hired field hand, greenhouse worker, herder and driver do jobs on a timer. They do not drive vehicles along courses | partial | `Finance/WorkerManager.cs` |
+| Turn implement on / off (B) | A lowered implement works; raising it is the only off switch | missing | - |
+| Workers / AI helpers on fields and courses (H) | J in the tractor (or from the field): a hired driver drives the tractor along the field with the right implement | done | `FarmCore/FieldDriver.cs` |
 | GPS / steering assist | GPS straight-line lane assist (Slash / R3) + GPS route by road to the waypoint | done | `Vehicle/DriveAssists.cs`, `UI/GpsRoute.cs` |
 | Cruise control / speed limiter | Y / D-pad up, +/- set speed | done | `Vehicle/DriveAssists.cs` |
 | Engine start, gearbox (auto / manual / CVT), RPM, slip, 4WD, diff lock, tyre pressure | Full drivetrain model | done | `Vehicle/Drivetrain.cs`, `Vehicle/Vehicle.cs` |
 | Fuel, wear, damage, repair, towing | Fuel by load, engine / tyre wear, repair at workshops, tow when out of fuel | done | `Vehicle/Vehicle.cs` |
-| Camera: inside cab / outside orbit | Chase camera in vehicles; first / third person on foot. No cab view or free orbit | partial | `Vehicle/Vehicle.cs`, `Input/ThirdPersonView.cs` |
-| Lights, beacons, horn | Automatic lamps / beacons / brake lights. No light modes or horn key | partial | `Vehicle/VehicleVisuals.cs` |
-| Radio | - | missing | - |
-| Dealership configurations (colour, wheels, extras) | Paint (7 Mazraa colours) and wheels (standard / wide flotation / road; wide = always low pressure) for the farm's vehicles at a workshop. Front weights in the shop. No catalogue of new vehicles to buy | partial (new) | `Vehicle/VehicleConfig.cs`, `Vehicle/Tractor.cs` |
-| Leasing | - | missing | - |
+| Camera: inside cab / outside orbit | Cab view, chase camera, look back | done | `Vehicle/CabView.cs`, `Vehicle/VehicleCamera.cs` |
+| Lights, beacons, horn | Lights auto / low / high / off, beacons, horn | done | `Vehicle/VehicleExtras.cs` |
+| Radio | Own stations, U key | done | `Vehicle/VehicleExtras.cs` |
+| Dealership configurations (colour, wheels, extras) | Vehicle catalogue bought in the shop, paint and wheels, front weights. No preview turntable | done | `UI/ShopUI.cs`, `Vehicle/VehicleCatalogue.cs` |
+| Leasing | Implements lease by the day; vehicles do not | partial | `FarmCore/FieldJobs.cs` (FieldLeases) |
 
 ## 4. Field work chain and crops
 
-FarmCore (another helper) is rebuilding field farming from scratch: a cell-grid painted by implements, growth and
-irrigation. The hitch exposes hooks for it: `Tractor.ImplementLowered`, `ImplementFolded`, `WorkingWidth`,
-`HitchPoint`, and the `ImplementChanged` / `ImplementWorking` events. The menu tabs read `FarmMenuData.Fields` /
-`FarmMenuData.Calendar`, which FarmCore can replace.
-
 | System (FS25) | Mazraa | Status | Where |
 |---|---|---|---|
-| Cultivate | - (FarmCore) | missing | - |
+| Cultivate | Cultivator implement, or hoe by hand | done | `FarmCore/FieldWork.cs` |
 | Plough | Plow implement / E on a plot | done | `Vehicle/Tractor.cs`, `Farming/FieldPlot.cs` |
 | Sow | Seeder (best seed in stock), sowing density | done | `Vehicle/Tractor.cs`, `Farming/SoilManager.cs` |
-| Fertilise | Soil fertility and care items. No spreader implement | partial | `Crops/CropCareManager.cs` |
-| Spray (weeds / pests) | Pest cures by hand. No sprayer implement | partial | `Crops/CropCareManager.cs` |
-| Roll / mulch | - | missing | - |
-| Harvest | Harvester header on the tractor. No combine with a grain tank, pipe or unloading | partial | `Vehicle/Tractor.cs` |
-| Swath, bale, wrap | Hay bales exist as carriable items. No baler or wrapper | partial | `Life/Carriable.cs` |
-| Collect / store | Farm storage (abstract), silo selling place in the world | partial | `Managers/EconomyManager.cs`, `World/OpenWorld.cs` |
-| Stones / weeds / lime / rolling | Precision soil: pH, nutrients, limiting factor, yield history. No stones or rolling | partial | `Farming/SoilManager.cs` |
+| Fertilise | Fertiliser spreader, products with N-P-K | done | `FarmCore/FarmImplements.cs` |
+| Spray (weeds / pests) | Sprayer with folding booms; hand cures | done | `FarmCore/FarmImplements.cs` |
+| Roll / mulch | Roller (stones) and mulcher | done | `FarmCore/FieldWork.cs` |
+| Harvest | Combine with grain tank and unloading pipe, or header on the tractor | done | `Vehicle/CombineVehicle.cs`, `FarmCore/HarvestFlow.cs` |
+| Swath, bale, wrap | Mower, baler, bales lie on the field; green bales are wrapped as silage | done | `FarmCore/HarvestFlow.cs` |
+| Collect / store | Farm store; tipping pad and silo beside the loading bay | done | `FarmCore/GrainSilo.cs` |
+| Stones / weeds / lime / rolling | pH, lime, nutrients, weeds, stones and rolling | done | `FarmCore/FarmAgronomy.cs` |
 | Crop growth stages and seasons | Stage models, sow seasons, weather effects | done | `Graphics/CropVisuals.cs`, `Farming/FieldPlot.cs` |
 | Irrigation | Methods per field (drip lines etc.), well, utilities grid | done | `Farming/SoilManager.cs`, `Utilities/` |
-| Trailers / tipping | Truck cargo is loaded and unloaded automatically on pads. No trailers or tipping | missing | `Vehicle/FarmTruck.cs` |
-| Silos / bunkers | Storage only. No bunker silo or silage | partial | `Managers/EconomyManager.cs` |
+| Trailers / tipping | Towed trailers; cargo is tipped at the silo pad | done | `Vehicle/VehicleTrailer.cs`, `FarmCore/GrainSilo.cs` |
+| Silos / bunkers | Farm store and silo; silage comes as wrapped bales. No bunker silo | partial | `Managers/EconomyManager.cs` |
 | Pallets | - | missing | - |
 | Forklift / front loader / telehandler | Carrying by hand only | missing | `Life/PlayerLife.cs` |
 | Greenhouses (Mazraa extra) | Module-driven greenhouses with crop beds | done | `Managers/GreenhouseManager.cs` |
@@ -114,13 +109,13 @@ irrigation. The hitch exposes hooks for it: `Tractor.ImplementLowered`, `Impleme
 |---|---|---|---|
 | Animal husbandry (buy, feed, water, clean, products, young) | Pen with feed, water, cleaning, products; herd health and the vet | done | `Farming/AnimalPen.cs`, `Life/HerdManager.cs` |
 | Feed mixing (TMR) | One feed type | missing | - |
-| Manure / slurry | Cleaning the pen. No manure as a product or for spreading | partial | `Farming/PenTask.cs` |
+| Manure / slurry | Pen cleaning gives manure, spread as fertiliser. No slurry | partial | `Farming/PenTask.cs`, `FarmCore/FarmFields.cs` |
 | Production chains | Processing yard (mill etc.) with inputs / outputs, auto mode | done | `Fish/ProcessingYard.cs` |
 | Selling points with dynamic prices | Several selling points per map, daily prices, a destination for loads | done | `Managers/MarketManager.cs` |
 | Contracts / missions | Buyer contracts + field contracts; campaign missions | done | `Managers/MarketManager.cs`, `Managers/MissionManager.cs` |
 | Buying land | Farmland parcels for sale in the open world, land office | done | `World/WorldLand.cs`, `Finance/LandOffice.cs` |
 | Loans / bank | Bank with loans and interest | done | `Finance/BankManager.cs` |
-| Construction / placeable buildings | Decorations, farm decor, utility yard placement. No free construction of sheds or silos | partial | `Cozy/Decorations.cs`, `FarmLife/FarmDecor.cs`, `Utilities/UtilityYard.cs` |
+| Construction / placeable buildings | Build mode: walls, roofs, furniture; decorations and utilities | done | `Building/BuildMode.cs` |
 | Forestry | - | missing | - |
 | Fishing / aquaculture (FS25 expansion) | Fishing spots, fish farm, hives, dovecote | done | `Fish/` |
 
@@ -131,7 +126,7 @@ irrigation. The hitch exposes hooks for it: `Tractor.ImplementLowered`, `Impleme
 | Large map with roads, towns, selling places | 2.4 km open world, ring highway, places, signposts | done | `World/` |
 | Fast travel to visited places | For a fee by distance | done | `World/WorldMap.cs` |
 | Day / night, seasons, weather (rain, heat, fog, storms) | Day / night, 4 seasons, sunny / cloudy / rain / heatwave, dust storms (events) | done | `Graphics/DayNightCycle.cs`, `Farming/WorldClock.cs`, `Events/EventDirector.cs` |
-| Multiplayer farms with roles / permissions | Co-op sessions with remote players, vehicles and chat. No separate farms, roles or permissions | partial | `Multiplayer/` |
+| Multiplayer farms with roles / permissions | Co-op with visitor / helper / partner / host permissions. One shared farm | partial | `Multiplayer/NetActions.cs` |
 | Achievements | 24 achievements with progress | done | `Managers/AchievementManager.cs` |
 | Career start options / economy difficulty | New farmer / manager / start-from-scratch, economy levels, free play, challenges | done | `Managers/Career.cs`, `Managers/GameModes.cs` |
 | Save slots, autosave | Career slots, autosave | done | `UI/SaveSlots.cs` |
@@ -147,19 +142,19 @@ irrigation. The hitch exposes hooks for it: `Tractor.ImplementLowered`, `Impleme
 | Order board (Hay Day) | Roadside stand orders | done (`FarmLife/RoadsideStand.cs`) |
 | GPS route line and road atlas (Euro Truck Simulator 2) | Orange route by road over the road graph: in the world, on the minimap and on the full map, with a HUD "GPS: x km by road" line | done (new, `UI/GpsRoute.cs`) |
 | Photo mode polish (Forza Horizon) | Photo mode exists. Next: depth of field / filters / hide-HUD presets and a "pose the vehicle" option | partial |
-| Building / construction placement (Ranch Simulator) | Decorations placement exists. Next: grid placement of sheds, silos and fences with a cost preview and a terrain-flatten footprint | partial |
+| Building / construction placement (Ranch Simulator) | Build mode places walls, roofs and furniture (`Building/BuildMode.cs`) | done |
 | No-fail relaxed mode (Farm Together) | Free play with unlimited money exists (GameModes). Next: a "relaxed" toggle (no fuel use, no wear, crops never wither) | partial |
-| Auto-pilot courses (Courseplay-style FS mods) | Next: let hired drivers follow a recorded GPS course on a field using the new `WorkingWidth` / `ImplementWorking` hooks | missing |
+| Auto-pilot courses | The hired driver works its own course over a field; no recording of your own course | partial |
 | Dealer configurator with live preview (Forza / FS shop) | Paint and wheels apply live on the vehicle. Next: a 3D preview turntable in the dealership | partial (new) |
 | Learn while farming (agronomy) | Learn mode quizzes and crop reference cards | done (`Learn/`) |
 
-## 8. What is next (highest impact first)
+## 8. Biggest gaps left
 
-1. Combine harvester with a grain tank, unloading pipe and a tipping trailer. This is FS's core loop and needs FarmCore cells.
-2. Turn implements on / off (B), plus cultivator / spreader / sprayer / roller implements on the same hitch hooks.
-3. AI helpers that drive a field on a course (H), using `WorkingWidth` and the GPS line.
-4. Vehicle shop catalogue: buy / sell / lease new tractors and trailers with the configurator (colour, wheels, extras).
-5. Cab camera + free orbit camera; light modes and horn; a radio with Mazraa's own stations.
-6. Map tab overlays (growth, soil, field owner) and minimap size modes.
-7. Pallets + a front loader / telehandler; bales from a baler and wrapper.
-8. Stacked notification feed top-centre (FS style) replacing the single alert line.
+1. Vehicles cannot be leased, only bought (implements can be leased).
+2. No pallets, front loader or forklift: loads are carried by hand or poured.
+3. No forestry.
+4. Animals eat one feed: no feed mixing, no slurry.
+5. No separate farms in co-op, and no stacked message history.
+
+Also open: no implement on / off separate from raising, no bunker silo. The modelled tipper, sprayer, mower, baler and rake on
+`feat/farm-machines` are not wired in: their part names and fold angles do not match `ImplementModel`.

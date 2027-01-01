@@ -5,7 +5,7 @@ using StarterAssets;
 using UnityEngine;
 
 /// <summary>What the fields show on the map and minimap.</summary>
-public enum FieldMapLayer { Crop, Moisture, Ground, Yield }
+public enum FieldMapLayer { Crop, Moisture, Ground, Yield, Job }
 
 /// <summary>The combine's grain tank (tractor + harvester): fills while harvesting, empties into farm storage at the loading bay.</summary>
 public class HarvestTank
@@ -865,9 +865,11 @@ public class FarmFields : MonoBehaviour
     /// <summary>Co-op client: the host's density (not saved).</summary>
     public void SetDensityLocal(int d) => Density = Mathf.Clamp(d, 0, 2);
 
+    public static string LayerName(FieldMapLayer l) => l == FieldMapLayer.Job ? "Next job" : l.ToString();
+
     public void CycleMapLayer(int dir)
     {
-        MapLayer = (FieldMapLayer)(((int)MapLayer + dir + 4) % 4);
+        MapLayer = (FieldMapLayer)(((int)MapLayer + dir + 5) % 5);
         foreach (var f in Fields) if (f.View != null) f.View.RefreshIcon();
         SaveGlobals();
     }
@@ -943,7 +945,7 @@ public class FarmFields : MonoBehaviour
         SpreadProduct = SaveData.GetString(P + "spread", "urea");
         SprayProduct = SaveData.GetString(P + "spray", "herbicide");
         Density = Mathf.Clamp(SaveData.GetInt(P + "density", 1), 0, 2);
-        MapLayer = (FieldMapLayer)Mathf.Clamp(SaveData.GetInt(P + "layer", 0), 0, 3);
+        MapLayer = (FieldMapLayer)Mathf.Clamp(SaveData.GetInt(P + "layer", 0), 0, 4);
         Unpack(SaveData.GetString(P + "seedM2", ""), seedM2);
         Unpack(SaveData.GetString(P + "productM2", ""), productM2);
         var tank = new Dictionary<string, float>();

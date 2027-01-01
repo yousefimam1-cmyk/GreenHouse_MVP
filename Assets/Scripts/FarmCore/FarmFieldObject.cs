@@ -265,6 +265,10 @@ int run = Mathf.Max(1, Mathf.RoundToInt(n * FieldRidges.Spacing / f.cellSize)); 
         {
             case FieldMapLayer.Moisture: return Color.Lerp(new Color(0.85f, 0.6f, 0.3f), new Color(0.2f, 0.45f, 0.95f), Mathf.Clamp01(s.moisture));
             case FieldMapLayer.Ground: return s.sown > 0 ? new Color(0.3f, 0.6f, 0.25f) : s.ploughed + s.cultivated > s.cells / 2 ? new Color(0.45f, 0.32f, 0.2f) : new Color(0.75f, 0.65f, 0.45f);
+            case FieldMapLayer.Job:   // what the field asks for: gold cut it, blue water it, green leave it to grow, brown sow it, red plough it
+                if (s.ripe > 0) return new Color(1f, 0.8f, 0.1f);
+                if (s.Planted) return s.dry * 3 > s.sown ? new Color(0.2f, 0.5f, 1f) : new Color(0.3f, 0.7f, 0.25f);
+                return (s.ploughed + s.cultivated) * 2 > s.cells ? new Color(0.5f, 0.33f, 0.18f) : new Color(0.9f, 0.3f, 0.2f);
             case FieldMapLayer.Yield: return s.Planted ? Color.Lerp(new Color(0.9f, 0.25f, 0.2f), new Color(0.25f, 0.85f, 0.3f), Mathf.Clamp01(s.yieldFactor)) : new Color(0.5f, 0.5f, 0.5f);
             default:
                 if (!s.Planted) return MinimapIcon.DefaultColor(MinimapIconKind.Field);

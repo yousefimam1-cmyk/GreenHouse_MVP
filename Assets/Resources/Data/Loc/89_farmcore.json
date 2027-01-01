@@ -396,6 +396,19 @@
   {
    "en": "well limit",
    "ar": "حد البئر"
-  }
+  },
+  {"en": "Minimap size", "ar": "حجم الخريطة الصغيرة"},
+  {"en": "Minimap: near", "ar": "الخريطة الصغيرة: قريبة"},
+  {"en": "Minimap: far", "ar": "الخريطة الصغيرة: بعيدة"},
+  {"en": "Minimap: hidden", "ar": "الخريطة الصغيرة: مخفية"},
+  {"en": "[;] Minimap: near", "ar": "[;] الخريطة الصغيرة: قريبة"},
+  {"en": "[;] Minimap: far", "ar": "[;] الخريطة الصغيرة: بعيدة"},
+  {"en": "[;] Minimap: hidden", "ar": "[;] الخريطة الصغيرة: مخفية"},
+  {"en": "['] Field colours: Crop", "ar": "['] ألوان الحقول: المحصول"},
+  {"en": "['] Field colours: Moisture", "ar": "['] ألوان الحقول: الرطوبة"},
+  {"en": "['] Field colours: Ground", "ar": "['] ألوان الحقول: الأرض"},
+  {"en": "['] Field colours: Yield", "ar": "['] ألوان الحقول: الإنتاج"},
+  {"en": "['] Field colours: Next job", "ar": "['] ألوان الحقول: الشغل الجاي"},
+  {"en": "Next job", "ar": "الشغل الجاي"}
  ]
 }
