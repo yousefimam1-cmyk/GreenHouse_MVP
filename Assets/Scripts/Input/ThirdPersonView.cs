@@ -215,7 +215,7 @@ public class ThirdPersonView : MonoBehaviour
             if (!clips.TryGetValue(k, out c)) continue;
             if (c != playing) { if (person != null) person.Play(c, Actor.BlendTime); else anim.CrossFade(c, Actor.BlendTime); playing = c; }
             // graphics makeover: feet match the ground speed (no sliding)
-            var st = anim[c];
+            var st = person != null && k != "idle" ? null : anim[c];   // people: PersonBody.Pace
             if (st != null) st.speed = k == "idle" ? 1f : Mathf.Clamp(speed / (k == "walk" ? MoveFeel.WalkSpeed : MoveFeel.RunSpeed * 0.85f), 0.6f, 1.7f);
             return;
         }
@@ -267,11 +267,12 @@ public class ThirdPersonView : MonoBehaviour
         // Animation from the capsule's ground speed.
         Vector3 d = player.position - lastPos; d.y = 0f;
         lastPos = player.position;
-        speed = Mathf.Lerp(speed, d.magnitude / dt, MoveFeel.Ease(12f, dt));
+        float now = d.magnitude / dt, gain = Mathf.Clamp((now - wasNow) / dt, 0f, 40f); wasNow = now; if (now > 20f) now = gain = 0f;   // set down somewhere else
+        speed = Mathf.Lerp(speed, now, MoveFeel.Ease(now > speed ? 24f : 14f, dt));
         Stance(d, dt, riding);
         if (riding) return;
         bool moving = speed > (playing == "walk" ? 0.15f : 0.3f);
-        if (moving && person != null) Play(person.Gait(speed), "walk");
+        if (moving && person != null) Play(person.Gait(Mathf.Min(speed + gain * 0.12f, Mathf.Max(speed, 5f))), "walk");   // where the start leads: no walking step on the way from standing to running
         else if (speed > 3.2f) Play("sprint", "run", "walk");
         else if (moving) Play("walk", "run");
         else if (Hold == null) Play("idle");
@@ -289,20 +290,20 @@ public class ThirdPersonView : MonoBehaviour
         if (riding) { t.localPosition = Vector3.zero; t.localRotation = Quaternion.identity; faced = false; return; }
         if (body == null) body = player.GetComponent<CharacterController>();
         t.localPosition = new Vector3(0f, body != null ? body.center.y - body.height * 0.5f - body.skinWidth : 0f, 0f);
-        if (!faced) { facing = look; faced = true; }
-        float want = facing, rate = 360f;
+        if (!faced) { facing = look; facingRate = 0f; faced = true; }
+        float want = facing, most = 420f, time = 0.16f;
         if (step.sqrMagnitude > 0.25f * 0.25f * dt * dt && speed > 0.3f)
         {
-            want = Mathf.Atan2(step.x, step.z) * Mathf.Rad2Deg; rate = 600f;
+            want = Mathf.Atan2(step.x, step.z) * Mathf.Rad2Deg; most = 800f; time = 0.09f;
             if (Mathf.Abs(Mathf.DeltaAngle(look, want)) > 135f) want += 180f;
         }
         else if (Mathf.Abs(Mathf.DeltaAngle(facing, look)) > 70f || Hold != null) want = look;
-        facing = Mathf.MoveTowardsAngle(facing, want, rate * dt);
+        facing = PersonFeet.Turn(facing, want, ref facingRate, time, most, dt);
         t.rotation = Quaternion.Euler(0f, facing, 0f);
         // backing off: the same legs, played backwards
         backwards = speed > 0.3f && step.sqrMagnitude > 0f && Mathf.Abs(Mathf.DeltaAngle(facing, Mathf.Atan2(step.x, step.z) * Mathf.Rad2Deg)) > 120f;
     }
-    private bool backwards;
+    private bool backwards; private float wasNow; private float facingRate;
 
     /// <summary>On a horse, camel or donkey (or climbing on or off): RideRig moves the body, the walking clips rest. Also in films.</summary>
     private bool Saddle()

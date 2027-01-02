@@ -7,3 +7,5 @@ Needs python with numpy, scipy, scikit-image, pillow, bpy, and gcc. `bash fetch.
 mh.py bodies and fitting, rig.py shared rest pose and skinning, anim.py clips, cloth.py garments (cloth simulation in fast.c), build.py LODs, atlases, bodies, file,
 sheet.py reads people.bytes like the game and view.py draws preview sheets.
 New face: a line in build.py BODIES. New clothing: a garment in make.py, a line in LOD and PARTS, a rectangle in make.py R; then use its part name in PersonLook.cs.
+
+jog.py writes the clips run and sprint (upright jog for robes) into people.bytes; run it after make.py write.

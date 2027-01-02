@@ -61,7 +61,7 @@ public class RideRig : MonoBehaviour
     {
         if (who == null || who.Bones == null || who == Rider && !Leaving) return;
         if (Rider != null) Let();
-        Rider = who; Leaving = false; var t = who.transform; homePos = t.localPosition; homeRot = t.localRotation; groundPos = t.position; groundRot = t.rotation; clock = atOnce ? 1f : 0f; Seated = clock;
+        Rider = who; who.Seated = true; Leaving = false; var t = who.transform; homePos = t.localPosition; homeRot = t.localRotation; groundPos = t.position; groundRot = t.rotation; clock = atOnce ? 1f : 0f; Seated = clock;
         Fit(); if (atOnce) Dress(true); Tick(0f);
     }
     /// <summary>Climb down to a place on the ground; the body belongs to its owner again when that is done.</summary>
@@ -70,7 +70,7 @@ public class RideRig : MonoBehaviour
     public void Let()
     {
         if (Rider != null) { Dress(false); Rider.transform.localPosition = homePos; Rider.transform.localRotation = homeRot; if (Rider.Bones != null) for (int i = 26; i < Rider.Bones.Length; i++) Rider.Bones[i].localRotation = Quaternion.identity; }
-        Rider = null; Leaving = false; Seated = 0f; clock = 0f; fitted = false; if (stirrups != null) stirrups.SetActive(false);
+        if (Rider != null) Rider.Seated = false; Rider = null; Leaving = false; Seated = 0f; clock = 0f; fitted = false; if (stirrups != null) stirrups.SetActive(false);
     }
     private void OnDestroy() { if (Rider != null) Let(); if (tack != null) tack.Remove(); }
 
