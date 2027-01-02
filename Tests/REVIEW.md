@@ -44,5 +44,10 @@ Checked in the 6000.3 docs, UnityCsReference 6000.3 and Graphics 6000.3/staging.
 **STAFF**
 - T1 LOW: hand-over point is till z 5.85, staff stands at z 7.05: 1.2 m, arm is about .6 m, so the hands never meet. Use a point over the counter that both can reach, or stop the hand at the counter edge.
 
+- T2 LOW: Staff.Create uses Body.Kind.Woman; Body has its own Body.Kind.Staff (staff clothes), which nothing uses.
+
+**BODY**
+- B1 HIGH until committed: Assets/People/Resources/People is empty in git. Without man/woman/staff/casual.bytes people are grey blocks, and PeopleMaterials.CreateAsset fails in a clean checkout because the folder does not exist (make the folder in code too).
+
 **FRAMES**
 - F1 LOW: comment "aviator" in Glasses.cs: generic shape word, no brand. No change needed.
