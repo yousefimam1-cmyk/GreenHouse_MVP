@@ -77,7 +77,7 @@ public partial class SladePlaytest
             var bodies = FindObjectsByType<PersonBody>(FindObjectsSortMode.None).Where(b => Flat(b.transform.position, Body.position) < 70f && !Own(b.transform) && b.Skin(0).enabled).Select(b => b.transform)
                 .Concat(FindObjectsByType<Actor>(FindObjectsSortMode.None).Where(a => a.Body != null && a.mode != ActorMode.Fly && Flat(a.transform.position, Body.position) < 70f).Select(a => a.transform)).ToList();
             var listed = NpcBump.Instance.Targets; if (BodyRoom.Instance != null) BodyRoom.Instance.Look();
-            foreach (var t in bodies) { bool ok = false; foreach (var l in listed) if (l != null && t.IsChildOf(l)) { ok = true; break; } if (!ok && !(BodyRoom.Instance != null && BodyRoom.Instance.Knows(t)) && !Underfoot(t)) { unlisted++; if (bad.Count < 14) bad.Add("no room: " + KindOf(t)); } }
+            foreach (var t in bodies) { bool ok = false; foreach (var l in listed) if (l != null && t.IsChildOf(l)) { ok = true; break; } if (!ok && !(BodyRoom.Instance != null && BodyRoom.Instance.Knows(t)) && !Underfoot(t)) { unlisted++; if (bad.Count < 14) bad.Add("no room (" + (BodyRoom.Instance == null ? "no BodyRoom" : "not in its list") + (t.GetComponent<PersonBody>() != null ? ", person" : ", actor") + "): " + KindOf(t)); } }
             int n = 0;
             foreach (var t in bodies.OrderBy(x => Flat(x.position, Body.position)))
             {

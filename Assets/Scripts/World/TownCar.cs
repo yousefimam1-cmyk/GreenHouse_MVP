@@ -37,7 +37,7 @@ public class TownCar : MonoBehaviour
         if (go.GetComponentInChildren<Collider>() == null)
         {   // solid like any parked one; it stops before people, so it never shoves them
             go.layer = DesertProps.PropLayer; var box = go.AddComponent<BoxCollider>(); float w = def != null && own != null ? def.width : 1.8f, h = def != null && own != null ? Mathf.Max(1.4f, def.height) : 1.6f, l = def != null && own != null ? def.length : 4.4f;
-            box.center = new Vector3(0f, h * 0.5f, 0f); box.size = new Vector3(w, h, l);
+            box.center = new Vector3(0f, h * 0.5f, 0f); box.size = new Vector3(w + 0.25f, h, l);
         }
         car.look = own;
         car.loop.AddRange(pts);

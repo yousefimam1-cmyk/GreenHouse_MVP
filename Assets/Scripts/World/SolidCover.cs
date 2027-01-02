@@ -78,7 +78,7 @@ public class SolidCover : MonoBehaviour
 
     private bool Solid(Vector3 p)
     {
-        int n = Physics.OverlapCapsuleNonAlloc(p + Vector3.up * 0.8f, p + Vector3.up * 1.35f, Room, hits, ~0, QueryTriggerInteraction.Ignore);
+        int n = Physics.OverlapCapsuleNonAlloc(p + Vector3.up * 0.95f, p + Vector3.up * 1.35f, Room, hits, ~0, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < n; i++)
         {
             var c = hits[i]; if (c is TerrainCollider || c is CharacterController || c.GetComponentInParent<Vehicle>() != null || c.GetComponentInParent<TownCar>() != null) continue;
@@ -149,7 +149,7 @@ public class SolidCover : MonoBehaviour
         if (open.Count == 0) return;
         var holder = new GameObject("Cover") { layer = DesertProps.PropLayer }; var h = holder.transform;
         h.SetPositionAndRotation(Vector3.zero, turn); h.SetParent(t, true);   // world size, and it goes where the thing goes
-        float height = Mathf.Max(0.5f, top - bottom + 0.1f);
+        float height = Mathf.Max(0.95f, top - bottom + 0.1f);   // too tall to walk up onto
         foreach (var q in WorldSolids.Join(open, Cell))
         {
             var box = holder.AddComponent<BoxCollider>(); Vector3 want = turn * new Vector3(q.x + q.width * 0.5f, 0f, q.y + q.height * 0.5f); want.y = bottom + height * 0.5f;
