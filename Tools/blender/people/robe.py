@@ -40,7 +40,7 @@ def drape(W, H, rest, leg, loop, ys, R):
         p = fk(rest, W[t], H[t] * leg); c = p[0]; q = []
         for s in ('Left', 'Right'):
             u, l, a = (p[B[s + x]] for x in ('UpperLeg', 'LowerLeg', 'Foot')); F = W[t][B[s + 'Foot']]
-            q += [(u * .5 + l * .5, .085, 0), (l, .070, 0), (l * .7 + a * .3, .092, 1), (l * .35 + a * .65, .085, 1), (a, .066, 1), (a + F @ np.array([0, -.02, -.05]), .018, 1), (a + F @ np.array([0, -.03, .05]), .03, 1)]
+            q += [(u * .4 + l * .6, .050, 0), (l, .060, 0), (l * .7 + a * .3, .092, 1), (l * .35 + a * .65, .085, 1), (a, .066, 1), (a + F @ np.array([0, -.02, -.05]), .018, 1), (a + F @ np.array([0, -.03, .05]), .03, 1)]
         for lv in (0, 1):
             for k in range(K):
                 d = Y[t] @ D0[k]; A = axis_angle(np.cross([0, -1, 0], d), th[0, t, k]) if lv else np.eye(3); piv = p[0] + Y[t] @ (rest[26 + 2 * k] - rest[0]); off = rest[27 + 2 * k] - rest[26 + 2 * k]
@@ -81,7 +81,7 @@ def fall(v, n, t, j, arm):
     an = np.arctan2(P[:, 0], z); hem = P[:, 1].min(); ys, R = surface(np.stack([P[:, 0], P[:, 1], P[:, 2]], 1)[a_ < .2], c, hem, hip - .02)   # a fall at least as wide as the line from hip to hem
     b = (an / (2 * np.pi) * 12) % 12; b0 = np.floor(b).astype(int) % 12; f = b - np.floor(b); top = R[b0, -1] * (1 - f) + R[(b0 + 1) % 12, -1] * f; bot = R[b0, 1] * (1 - f) + R[(b0 + 1) % 12, 1] * f; now = np.array([np.interp(y, ys, R[i]) * (1 - q) + np.interp(y, ys, R[(i + 1) % 12]) * q for y, i, q in zip(P[:, 1], b0, f)])
     line = bot + (top - bot) * np.clip((P[:, 1] - hem) / (hip - hem), 0, 1); r2 = r2 + k * np.maximum(0, line - now) * .9
-    dn = np.clip((hip - .02 - P[:, 1]) / .35, 0, 1); el = 1 / np.sqrt((np.sin(an) / (.175 + .03 * dn)) ** 2 + (np.cos(an) / (.115 + .035 * dn)) ** 2) * (hip / .96); r2 = r2 + k * dn * np.maximum(0, el - now) * .9   # room for the calves behind
+    dn = np.clip((hip - .02 - P[:, 1]) / .75, 0, 1); el = 1 / np.sqrt((np.sin(an) / (.165 + .05 * dn)) ** 2 + (np.cos(an) / (.105 + .06 * dn)) ** 2) * (hip / .96); r2 = r2 + k * dn * np.maximum(0, el - now) * .9   # room for the calves behind
     g = r2 / np.maximum(r, 1e-4); Q = P.copy(); Q[:, 0] *= g; Q[:, 2] = c[2] + z * g
     T_ = ix[t]; fn = np.cross(Q[T_[:, 1]] - Q[T_[:, 0]], Q[T_[:, 2]] - Q[T_[:, 0]]); nn = np.zeros((N_, 3))
     for a in range(3): np.add.at(nn, T_[:, a], fn)
