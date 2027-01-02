@@ -44,6 +44,7 @@ public static class MoveTests
     public static void Run()
     {
         Console.WriteLine("Moves"); if (!PeopleData.Load()) return;
+        T.Static(typeof(PersonFeet), "ResetStatics");   // the fake engine destroys without OnDisable: earlier sections' people would keep all the held-feet places
         // ---- the player: capsule velocity from MoveFeel, legs from ThirdPersonView
         var cap = new GameObject("Capsule"); var cc = cap.AddComponent<CharacterController>(); cc.height = 1.8f; cc.skinWidth = 0f; cc.center = new Vector3(0f, 0.9f, 0f);
         var camGo = new GameObject("Cam"); var cam = camGo.AddComponent<Camera>(); camGo.tag = "MainCamera"; var tp = new GameObject("View").AddComponent<ThirdPersonView>();
