@@ -34,6 +34,7 @@ public static class MoveTests
         for (float t = 0f; t < seconds; t += Dt)
         {
             Time.deltaTime = Dt; Time.time += Dt; Time.frameCount++; act(t); if (Camera.main != null) Camera.main.transform.position = p.transform.position + new Vector3(3f, 1.5f, 0f); Animate(p, Dt); Call(face, "LateUpdate"); if (late != null) Call(late, "LateUpdate"); Call(feet, "LateUpdate"); m.Sample(Dt);
+            if (Environment.GetEnvironmentVariable("MOVE_DUMP") == name) { Vector3 o = p.transform.position; Func<string, string> v = b => { var q = p.transform.InverseTransformPoint(p.Bone(b).position); return q.y.ToString("F3") + "/" + q.z.ToString("F3"); }; Console.WriteLine("      " + t.ToString("F2") + " hips " + v("Hips") + " kneeL " + v("LeftLowerLeg") + " footL " + v("LeftFoot") + " kneeR " + v("RightLowerLeg") + " footR " + v("RightFoot") + " " + string.Join(" ", p.GetComponent<Animation>().Playing.Select(s => s.name + " " + s.weight.ToString("F2") + "@" + s.normalizedTime.ToString("F2")).ToArray())); }
         }
         Console.WriteLine("    " + name + ": " + m); lines.Add(name); return m;
     }

@@ -20,7 +20,7 @@ public class PersonFeet : MonoBehaviour
     private class Leg
     {
         public Transform up, low, foot; public Vector3 off, from, heel, ball, a, ta, normal = Vector3.up; public float yaw, fromYaw, step = -1f, ground, groundGoal, high; public Vector3 probed = new Vector3(1e9f, 0f, 0f);
-        public Quaternion rot, tr; public bool down, loose; public Vector3 speed; public float turning;
+        public Quaternion rot, tr; public bool down, loose; public Vector3 speed, rel; public float turning;
     }
     private PersonBody body; private readonly Leg[] legs = { new Leg(), new Leg() }; private Transform hips, spine;
     private bool on, had; private float heelY, sink, bump, reach1, weight, pitch, bank, lastYaw; private Vector3 last, slow, reachRate;
@@ -68,9 +68,11 @@ public class PersonFeet : MonoBehaviour
         weight = Mathf.MoveTowards(weight, floor ? 1f : 0f, dt * 7f);
         float rise = root.y - last.y; if (had && floor && Mathf.Abs(rise) > 0.05f && Mathf.Abs(rise) < 0.5f) bump = Mathf.Clamp(bump - rise, -0.4f, 0.4f); bump *= Mathf.Exp(-11f * dt);   // up a step at once: the body follows softly
 
+        Vector3 way = Flat(root - last); float gone = way.magnitude; if (gone > 1e-5f) way /= gone;
         for (int i = 0; i < 2; i++)
         {
-            var l = legs[i]; var other = legs[1 - i]; bool low2 = l.high < 0.05f * size && l.high < low + 0.014f * size; if (!low2 || !going) l.loose = false; bool down = floor && low2 && !l.loose;
+            var l = legs[i]; var other = legs[1 - i]; bool low2 = l.high < 0.05f * size && l.high < low + 0.014f * size; Vector3 rel = l.a - root; if (going && had && low2) low2 = Vector3.Dot(rel - l.rel, way) < -0.4f * gone; l.rel = rel;   // on its way forward already: low over the ground is not on the ground
+            if (!low2 || !going) l.loose = false; bool down = floor && low2 && !l.loose;
             if (l.step >= 0f)
             {
                 l.step += dt / StepTime; if (l.step >= 1f || going) { l.step = -1f; if (!going) { l.off = Vector3.zero; l.yaw = 0f; } }
@@ -93,14 +95,12 @@ public class PersonFeet : MonoBehaviour
 
         // the hips go down until both feet reach the ground
         float want = 0f; for (int i = 0; i < 2; i++) { var l = legs[i]; if (l.down || !going) want = Mathf.Min(want, l.ground); }
-        sink += (Mathf.Max(want, -0.35f) - sink) * (1f - Mathf.Exp(-12f * dt)); float drop = (sink + bump) * weight, more = 0f;
+        sink += (Mathf.Max(want, -0.35f) - sink) * (1f - Mathf.Exp(-12f * dt)); float drop = (sink + bump) * weight;
         for (int i = 0; i < 2; i++)
         {
             var l = legs[i]; float lift = l.step >= 0f ? Mathf.Sin(l.step * Mathf.PI) * StepLift * size : l.loose ? Mathf.Min(0.06f, l.off.magnitude * 0.3f) * size : 0f; l.ta.y += (l.ground * weight) + lift + (floor ? Mathf.Max(0f, -l.high) : 0f);
-            if (!l.down || !floor) continue;   // a standing leg that would not reach pulls the hips down
-            float reach = (l.low.position - l.up.position).magnitude + (l.foot.position - l.low.position).magnitude; Vector3 d = l.ta - l.up.position; float flat = d.x * d.x + d.z * d.z, tall = Mathf.Sqrt(Mathf.Max(0.01f, reach * reach * 0.996f - flat)), need = -d.y - tall; more = Mathf.Min(more, -need - drop);
         }
-        reach1 = Glide(new Vector3(0f, reach1, 0f), new Vector3(0f, Mathf.Max(more, -0.06f), 0f), ref reachRate, 0.13f, dt).y; drop += reach1 * weight;   // softly: a straight knee jumps far for a centimetre of hip
+        reach1 = Glide(new Vector3(0f, reach1, 0f), new Vector3(0f, going ? -0.22f * Mathf.Max(0f, stride - 1f) : 0f, 0f), ref reachRate, 0.13f, dt).y; drop += reach1 * weight;   // longer steps: a little lower, steadily (a straight knee jumps far for a centimetre of hip)
         if (Mathf.Abs(drop) > 0.001f) hips.position += Vector3.up * drop;
         Lean(root, yaw, fwd, side, dt, going);
         for (int i = 0; i < 2; i++)
