@@ -7,8 +7,8 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Drum
-    second: {fileID: 2100000, guid: 6b923588d2056d4b75370e7ea453431d, type: 2}
+      name: PH_barrel_03
+    second: {fileID: 2100000, guid: 2849ce49c0335774533fcd03610197d1, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -26,7 +26,8 @@ ModelImporter:
     isReadable: 0
   meshes:
     lODScreenPercentages:
-    - 0.09
+    - 0.12
+    - 0.04
     - 0.008
     globalScale: 1
     meshCompression: 0
