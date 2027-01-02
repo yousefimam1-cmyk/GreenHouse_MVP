@@ -31,7 +31,7 @@ Count = places in the code that put it down (each shows on whichever map has tha
 | Pen gates, mangers | yards | 1 m | none / boxes | braced wooden gate, own hay rack | done |
 | Beehives, poultry feeder, hen coop | farm | 1 m | boxes | own models | done |
 | Pigeon cots | farm | 2 m | plain cylinders | textured mud, perches (code) | done |
-| Deadwood, twigs, clay, salt, gypsum | gathering | 1 m | | already textured bark/clay/salt meshes (GatherLooks) | kept |
+| Deadwood, twigs, clay, salt, gypsum | gathering | 1 m | | own smooth models (salt and gypsum: salt new, gypsum unchanged) | done except gypsum |
 | Street lamps, power poles | many | 2 m | square sticks | round tapered posts, braced crossarms (code) | done |
 | Courtyard pots baked into buildings (Najd, Delta) | 5 | 1 m | baked pots | the zir model | done |
 

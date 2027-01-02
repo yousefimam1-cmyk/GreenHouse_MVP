@@ -882,3 +882,59 @@ if want("WashLine"):
         for t in (0.08, 0.92):
             parts.append(textured(box("peg", (0.035, 0.02, 0.07), (0.012, y0 + w * t, line(y0 + w * t) - 0.04), wood), 3))
     done(parts, "WashLine", "Washing line with clothes on two posts; runs along Unity z", "Farm yard", lods=(0.4, 0.15))
+
+def lumpy(name, r, flat, seed, mat, amp=0.18, sub=3, sharp=180):
+    """A smooth, knobbly earth clod."""
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=r)
+    for v in bm.verts:
+        d = v.co.normalized(); v.co *= 1 + amp * noise.noise(d * 2.2 + Vector((seed, 0, 0))) * 2 + 0.06 * noise.noise(d * 7 + Vector((0, seed, 0)))
+        v.co.z = max(v.co.z * flat, -0.03)
+    V_ = [tuple(v.co) for v in bm.verts]; F_ = [[v.index for v in f.verts] for f in bm.faces]; bm.free()
+    return raw(name, V_, F_, mat, sharp=sharp)
+
+
+def limb(wood, rnd, a, b, r0, r1, k=7, segs=9):
+    a, b = Vector(a), Vector(b)
+    path = [a.lerp(b, i / k) + Vector([rnd.uniform(-1, 1) * r0 * 0.5 if 0 < i < k else 0 for _ in range(3)]) for i in range(k + 1)]
+    return textured(tube("limb", path, [r0 + (r1 - r0) * i / k for i in range(k + 1)], wood, segs=segs), 2.5), path
+
+
+if want("Node_deadwood"):
+    wood = planks(); rnd = random.Random(8); parts = []
+    trunk, tp = limb(wood, rnd, (0, 0, -0.05), (0.1, 0.05, 1.45), 0.17, 0.08, 9, 12); parts.append(trunk)
+    for i in range(5):
+        q = i * 1.256; parts.append(limb(wood, rnd, (0, 0, 0.14), (math.cos(q) * 0.45, math.sin(q) * 0.45, 0.0), 0.085, 0.015, 5)[0])
+    for i in range(5):
+        q = i * 1.9; s = tp[3 + i % 5]; e = s + Vector((math.cos(q) * 0.55, math.sin(q) * 0.55, 0.3 + 0.1 * (i % 3)))
+        o, path = limb(wood, rnd, s, e, 0.06, 0.018, 6, 7); parts.append(o)
+        for k in (2, 4):
+            parts.append(limb(wood, rnd, path[k], path[k] + Vector((rnd.uniform(-.25, .25), rnd.uniform(-.25, .25), rnd.uniform(.08, .28))), 0.018, 0.004, 3, 5)[0])
+    done(parts, "Node_deadwood", "Dead tree with forked limbs", "Gathering spot")
+
+if want("Node_twigs"):
+    wood = planks(); rnd = random.Random(3); parts = []
+    for i in range(22):
+        a = rnd.uniform(0, math.pi * 2); l = rnd.uniform(0.35, 0.7); c = Vector((rnd.uniform(-.2, .2), rnd.uniform(-.2, .2), 0.025 + i * 0.005)); d = Vector((math.cos(a), math.sin(a), rnd.uniform(-.06, .08))) * l / 2
+        o, path = limb(wood, rnd, c - d, c + d, 0.018, 0.006, 5, 5); parts.append(o)
+        parts.append(limb(wood, rnd, path[2], path[2] + Vector((rnd.uniform(-.16, .16), rnd.uniform(-.16, .16), 0.05)), 0.009, 0.003, 2, 4)[0])
+    done(parts, "Node_twigs", "Pile of dry branching twigs", "Gathering spot")
+
+if want("Node_clay_bank"):
+    col = atlas(); rnd = random.Random(5); parts = []
+    for x, y, r, f, s in ((0, 0, 0.75, 0.55, 1), (0.72, 0.32, 0.42, 0.6, 2), (-0.62, 0.42, 0.3, 0.6, 3)):
+        parts.append(place(paint(lumpy("mound", r, f, s, col), "date"), (x, y, 0)))
+    for i in range(22):
+        a = rnd.uniform(0, 6.28); d = rnd.uniform(0.6, 1.2); r = rnd.uniform(0.04, 0.12)
+        parts.append(place(paint(lumpy("clod", r, 0.75, i + 9, col, 0.25, 2), "date" if i % 3 else "onion"), (math.cos(a) * d, math.sin(a) * d * 0.8, r * 0.35)))
+    done(parts, "Node_clay_bank", "Damp clay mounds with loose clods", "Gathering spot")
+
+if want("Node_salt_crust"):
+    col = atlas(); rnd = random.Random(9); parts = []
+    for i in range(34):
+        a = i * 2.4; d = 0.17 * math.sqrt(i)
+        p = place(paint(lumpy("plate", rnd.uniform(0.13, 0.24), 0.2, i, col, 0.3, 2, 40), "white" if i % 4 else "cream"), (math.cos(a) * d, math.sin(a) * d * 0.85, 0.01), rnd.uniform(0, 6), rnd.uniform(-.2, .2))
+        parts.append(p)
+    for i in range(30):
+        a = rnd.uniform(0, 6.28); d = rnd.uniform(0, 1.0); s = rnd.uniform(0.02, 0.065)
+        parts.append(place(paint(box("crystal", (s, s, s * rnd.uniform(0.8, 1.8)), (0, 0, 0), col, bevel=s * 0.15), "white"), (math.cos(a) * d, math.sin(a) * d * 0.85, 0.02), rnd.uniform(0, 3), rnd.uniform(-.5, .5), rnd.uniform(-.5, .5)))
+    done(parts, "Node_salt_crust", "Broken salt plates and crystals", "Gathering spot")

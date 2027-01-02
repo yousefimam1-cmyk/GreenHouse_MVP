@@ -102,13 +102,13 @@ Original designs; plants use CC0 leaf and bark scans (CREDITS.md). Sheets: docs/
 | Jars | Models/Mazraa/Props/Jars | 1.82 x 0.76 x 1.07 | 473/429/429 | 2048 | Three clay water jars | Doorways, wells, markets (WorldPlaces.Jar) |
 | Lantern | Models/Mazraa/Props/Lantern | 0.28 x 0.29 x 0.66 | 3000/1200/450 | 2048 | Wood and iron lantern; the lit panes are drawn in code | Every lamp post and gate lamp |
 | Manger | Models/Mazraa/Props/Manger | 2.11 x 0.78 x 0.98 | 1116/446/167 | 2048 | Wooden hay rack full of straw | Stock pens |
-| Node_clay_bank | Models/Mazraa/Props/Node_clay_bank | 2.22 x 1.54 x 0.69 | 120/120/110 | 2048 | Clay bank: red-brown lumps | Gathering spot (crafting); about 1.6 m footprint |
-| Node_deadwood | Models/Mazraa/Props/Node_deadwood | 1.26 x 0.71 x 1.95 | 72/72/72 | 2048 | Dead tree stump with broken branches | Gathering spot (crafting); about 1.6 m footprint |
+| Node_clay_bank | Models/Mazraa/Props/Node_clay_bank | 2.15 x 1.94 x 0.49 | 2720/1088/408 | 2048 | Damp clay mounds with loose clods | Gathering spot |
+| Node_deadwood | Models/Mazraa/Props/Node_deadwood | 1.12 x 1.09 x 1.78 | 1586/634/236 | 2048 | Dead tree with forked limbs | Gathering spot |
 | Node_gypsum_seam | Models/Mazraa/Props/Node_gypsum_seam | 1.67 x 1.26 x 0.61 | 140/140/132 | 2048 | Gypsum seam: pale crystals in tan rock | Gathering spot (crafting); about 1.6 m footprint |
 | Node_loose_stone | Models/Mazraa/Props/Node_loose_stone | 1.15 x 1.13 x 0.34 | 2500/999/300 | 2048 | Loose stones | Gathering spot |
 | Node_rock | Models/Mazraa/Props/Node_rock | 2.25 x 1.1 x 0.78 | 2500/1000/375 | 2048 | Boulders: stone | Gathering spot |
-| Node_salt_crust | Models/Mazraa/Props/Node_salt_crust | 1.67 x 1.65 x 0.28 | 156/156/152 | 2048 | Salt crust: white plates and small mounds | Gathering spot (crafting); about 1.6 m footprint |
-| Node_twigs | Models/Mazraa/Props/Node_twigs | 1.46 x 1.44 x 0.12 | 108/108/108 | 2048 | Fallen twigs: a scatter of dry sticks | Gathering spot (crafting); about 1.6 m footprint |
+| Node_salt_crust | Models/Mazraa/Props/Node_salt_crust | 2.17 x 1.91 x 0.18 | 4040/1616/606 | 2048 | Broken salt plates and crystals | Gathering spot |
+| Node_twigs | Models/Mazraa/Props/Node_twigs | 0.77 x 0.91 x 0.19 | 1672/668/250 | 2048 | Pile of dry branching twigs | Gathering spot |
 | Pallet | Models/Mazraa/Props/Pallet | 1.2 x 1 x 0.12 | 792/396/158 | 2048 | Wooden pallet | Farm yard, markets |
 | PipeFilter | Models/Mazraa/Props/PipeFilter | 0.72 x 0.46 x 0.57 | 760/304/114 | 2048 | Twin drip filters with a gauge | Drip fields |
 | PivotWheel | Models/Mazraa/Props/PivotWheel | 0.18 x 0.9 x 0.9 | 964/384/144 | 2048 | Drive wheel of a pivot tower | Pivot irrigation |
