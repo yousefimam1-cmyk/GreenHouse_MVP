@@ -491,7 +491,7 @@ public static class WorldTown
         {   // every storey of the street side is a finished piece; the other walls take its colour
             Color tone = Houses.Shade(l.c.x, l.c.z); if (tone.a == 0f) tone = Color.white; par = delta ? 0.6f : 0.95f;
             wall = delta ? WorldPlaces.Dye(LookMat.BuildPlaster, 0.74f * tone.r, 0.66f * tone.g, 0.5f * tone.b) : WorldPlaces.Dye(LookMat.BuildMud, 0.7f * tone.r, 0.53f * tone.g, 0.36f * tone.b);
-            for (int f = 0; f < floors; f++) { Vector3 at = l.P(0f, f * fh, d * 0.5f); t.pl.models.Add(new PlaceModel { id = Houses.Front(delta, shop, f, l.style), x = at.x, y = at.y, z = at.z, yaw = l.yaw, tint = tone, wide = (w - 0.03f) / 9f });
+            for (int f = 0; f < floors; f++) { Vector3 at = l.P(0f, f * fh, d * 0.5f); t.pl.models.Add(new PlaceModel { id = shop && delta && f == 1 ? "m:House/FDU" : Houses.Front(delta, shop, f, l.style), x = at.x, y = at.y, z = at.z, yaw = l.yaw, tint = tone, wide = (w - 0.03f) / 9f });
                 // the yard side and the open corners have windows too
                 Vector3 bk = l.P(0f, f * fh, -d * 0.5f); t.pl.models.Add(new PlaceModel { id = Houses.Front(delta, shop, Mathf.Max(1, f), l.style + 8), x = bk.x, y = bk.y, z = bk.z, yaw = l.yaw + 180f, tint = tone, wide = (w - 0.03f) / 9f });
                 foreach (float e in new[] { -1f, 1f }) if (d > 7f && (e < 0f ? l.openLeft : l.openRight)) { Vector3 sd = l.P(e * w * 0.5f, f * fh, 0f); t.pl.models.Add(new PlaceModel { id = Houses.Front(delta, shop, Mathf.Max(1, f), l.style), x = sd.x, y = sd.y, z = sd.z, yaw = l.yaw + e * 90f, tint = tone, wide = (d - 0.03f) / 9f }); }
@@ -569,7 +569,8 @@ public static class WorldTown
             float sw = Mathf.Min(w - 1.2f, Mathf.Max(3.6f, w * 0.78f));
             if (l.use != Use.Bank) Awning(t, l, sw, 3.25f, d, r);
             bool branded = SponsorSlots.On(l.slot);
-            float bh = branded ? 0.72f : 0.6f, front2 = d * 0.5f + 0.2f;   // the board stands 20 cm off the wall: over the cornice (it cut through the words of the plain boards)
+            float bh = branded ? 0.72f : 0.6f, front2 = d * 0.5f + (fronts && floors > 1 ? 0.78f : 0.2f);   // the board stands 20 cm off the wall: over the cornice (it cut through the words of the plain boards)
+            if (fronts && floors > 1) foreach (float e in new[] { -0.45f, 0.45f }) t.m.Box(l.P(e * sw, 3.36f, d * 0.5f + 0.3f), new Vector3(0.07f, 0.07f, 0.66f), fr, M.trim);   // arms: the board hangs clear of the bay above it
             t.m.Box(l.P(0f, 3.3f, front2 - 0.1f), new Vector3(sw, bh, 0.2f), fr, branded ? SignMat(l.slot) : l.use == Use.Bank ? M.green : M.board);
             if (branded) SponsorWorld.Face(l.slot, l.P(0f, 3.3f + bh * 0.5f, front2 + 0.006f), l.yaw);
             else if (!string.IsNullOrEmpty(l.nameEn)) t.pl.signs.Add(new Sign { p = l.P(0f, 3.3f + bh * 0.5f, front2 - 0.1f), yaw = l.yaw, en = l.nameEn, ar = l.nameAr, w = Mathf.Min(sw, 5.5f), h = bh, thick = 0.2f });
