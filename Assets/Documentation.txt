@@ -175,7 +175,7 @@ WORKERS, LAND, BANK, RANDOM EVENTS (feat/eventsfin)
     No loans while the "have X SAR" mission is active. Debt is shown on the HUD.
 --- Events/EventDirector.cs + Resources/Data/events.json  Each morning a 30% chance to forecast an event for tomorrow's
     season (alert + orange HUD line), then it runs at its hour: extreme heat, haboob (fog, beds in greenhouses with open
-    vents lose growth; switch beside each control station = Events/VentSwitch.cs), flash flood (2 plots lost, next
+    vents lose growth; Air in the smart house screen closes and opens them), flash flood (2 plots lost, next
     harvest there +40%), frost night (watermelon/potato x0.3 growth), locusts (buy pesticide under Supplies), water
     restriction day (no irrigation), Ramadan demand (dates/laban/milk x1.5 for 3 days), big buyer (one-day x1.9 contract).
 --- Events/FarmModifiers.cs  Static hooks set by the EventDirector and read by existing code:

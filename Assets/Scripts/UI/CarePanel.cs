@@ -108,6 +108,7 @@ public class CarePanel
     {
         if (greenhouse == null) return -1;
         if (greenhouse.HealthyCount < greenhouse.Cropbeds.Count) return 0;
+        if (VentsWrong) return (int)Care.Air;
         for (int i = 1; i <= 5; i++) if (!greenhouse.Good((Care)(i % 5))) return i % 5;
         return -1;
     }
@@ -117,16 +118,20 @@ public class CarePanel
         if (greenhouse == null || Busy || UIManager.Instance == null) return;
         var c = (Care)i;
         if (c == Care.Water) { UIManager.Instance.ShowWaterUI(greenhouse.Water); return; }   // water has a page of its own
-        bool had = greenhouse.Good(c);
+        bool had = greenhouse.Good(c), shut = Shut;
         string why = greenhouse.Press(c);
         if (why != null) { UiSounds.Play("ui_error"); UIManager.Instance.ShowAlertMessage(Loc.T(why)); return; }
         UiSounds.Play("ui_click");
         busy = i; busyFrom = Time.unscaledTime;
         var view = greenhouse.GetComponent<CareView>(); if (view != null) view.Play(c);
-        UIManager.Instance.ShowAlertMessage(Loc.T(c == Care.Air ? "The windows swing open" : c == Care.Light ? "Grow lights and shade are set" : c == Care.Bees ? "The bumblebees fly to the flowers"
+        UIManager.Instance.ShowAlertMessage(Shut != shut ? FinText.T(Shut ? "Vents closed - the greenhouse is sealed" : "Vents open") : Loc.T(c == Care.Air ? "The windows swing open" : c == Care.Light ? "Grow lights and shade are set" : c == Care.Bees ? "The bumblebees fly to the flowers"
             : view != null && view.Ladybirds ? "Ladybirds set loose on the pests" : "Soap spray on the sick leaves"));
         Refresh();
     }
+
+    private bool Shut => EventDirector.Instance != null && EventDirector.Instance.IsClosed(greenhouse);
+    /// <summary>The windows are the wrong way round for the weather: open before a storm, or still shut after it.</summary>
+    private bool VentsWrong => EventDirector.Instance != null && EventDirector.Instance.StormSoon != Shut;
 
     public void Auto(int i)
     {
@@ -144,7 +149,7 @@ public class CarePanel
         titleEn.text = "Smart house"; titleAr.text = Loc.Arabic("Smart house");
         for (int i = 0; i < 5; i++) stars[i].color = i < have ? new Color(1f, 0.8f, 0.2f) : new Color(1f, 1f, 1f, 0.16f);
         face.sprite = CareArt.Face(have >= 3 && gh.HealthyCount == gh.Cropbeds.Count);
-        nextLine.text = Loc.T(need < 0 ? "All five stars, the plants are happy" : Next[need]);
+        nextLine.text = Loc.T(need < 0 ? "All five stars, the plants are happy" : need == (int)Care.Air && VentsWrong ? (Shut ? "The storm has passed: press Air to open the windows" : "A dust storm is coming: press Air to close the windows") : Next[need]);
         footer.text = Application.isMobilePlatform ? "" : Loc.T("[Enter] Do   Left / Right: choose   Down: Auto   [Esc] Close");
         for (int i = 0; i < 5; i++)
         {

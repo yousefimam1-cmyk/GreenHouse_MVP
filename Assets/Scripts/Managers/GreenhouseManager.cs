@@ -117,6 +117,8 @@ public class GreenhouseManager : MonoBehaviour
     {
         if (NetSession.IsClient) { NetActions.Do(Action, name, buyAuto ? "auto" : "do", ((int)c).ToString()); return null; }
         if (c == Care.Water) return null;
+        var ed = EventDirector.Instance;   // dust storm coming (or windows still shut): Air opens and closes them
+        if (c == Care.Air && !buyAuto && ed != null && (ed.StormSoon || ed.IsClosed(this))) { ed.SetClosed(this, !ed.IsClosed(this)); return null; }
         if (buyAuto)
         {
             if (Sim.Auto(c)) return null;

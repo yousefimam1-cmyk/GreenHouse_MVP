@@ -498,6 +498,7 @@ public static class WorldTown
                 foreach (float e in new[] { -1f, 1f }) if (d > 7f && (e < 0f ? l.openLeft : l.openRight)) { Vector3 sd = l.P(e * w * 0.5f, f * fh, 0f); t.pl.models.Add(new PlaceModel { id = far, high = hi, x = sd.x, y = sd.y, z = sd.z, yaw = l.yaw + e * 90f, tint = tone, wide = (d - 0.03f) / 9f }); }
             }
         }
+        if (fronts && shop) Window(t, l, delta, w, d);
         // ---- front wall
         var front = new List<Hole>();
         float doorU;
@@ -601,6 +602,40 @@ public static class WorldTown
         l.Height = H + par;
         t.cols.Add(new WorldCollider(new Vector3(l.c.x, (H + par) * 0.5f, l.c.z), Size(l, w, H + par, d)));
     }
+
+    /// <summary>The barber, the phone shop and the building shop: the two bays of the front show their own goods, not the jars.</summary>
+    private static void Window(T t, Lot l, bool delta, float w, float d)
+    {
+        int kind = l.nameEn == "Barber" ? 0 : l.nameEn == "Mobile phones" ? 1 : l.nameEn == "Hardware" ? 2 : -1; if (kind < 0) return;
+        float wide = (w - 0.03f) / 9f, bay = ((delta ? 6.6f : 6.2f) / 3f - 0.16f) * wide, z = d * 0.5f - 0.31f; var q = l.Rot; var m = t.m;
+        Material back = global::Build.Mat(new Color(0.62f, 0.55f, 0.42f), 0.1f, 0f, new Color(0.2f, 0.17f, 0.12f)), dark = WorldPlaces.SteelDark, steel = WorldPlaces.Dye(LookMat.Metal, 0.75f, 0.77f, 0.8f), wood = WorldPlaces.Dye(LookMat.Metal, 0.45f, 0.28f, 0.16f);
+        foreach (float s in new[] { -1f, 1f })
+        {
+            float u = s * (delta ? 2.2f : 2.07f) * wide;
+            System.Action<float, float, float, float, float, Material> B = (x, y, wx, h, depth, mat) => m.Box(l.P(u + x * bay, y, z + depth * 0.5f), new Vector3(wx, h, depth), q, mat);
+            B(0f, 0.7f, bay, 1.8f, 0.02f, back);
+            if (kind == 0)
+            {   // mirror over a shelf of bottles, the barber's chair beside it
+                if (s < 0f) { B(0f, 1.4f, bay * 0.6f, 0.95f, 0.05f, dark); B(0f, 1.45f, bay * 0.52f, 0.85f, 0.07f, steel); }
+                else { t.pl.models.Add(WindowProp(l, "m:Props/TeaChair", u, 0.72f, z + 0.16f, 0.75f)); B(0f, 1.75f, bay * 0.5f, 0.5f, 0.05f, steel); }
+                B(0f, 1.25f, bay * 0.9f, 0.04f, 0.2f, wood);
+                for (int i = 0; i < 6; i++) m.Cylinder(l.P(u + (i - 2.5f) * bay * 0.13f, 1.29f, z + 0.13f), 0.035f, 0.14f + (i % 3) * 0.05f, 8, q, global::Build.Mat(i % 3 == 0 ? new Color(0.2f, 0.45f, 0.6f) : i % 3 == 1 ? new Color(0.65f, 0.2f, 0.2f) : new Color(0.85f, 0.8f, 0.6f), 0.5f));
+            }
+            else if (kind == 1)
+            {   // rows of phones on lit shelves, their boxes underneath
+                for (int r = 0; r < 2; r++) { B(0f, 1.45f + r * 0.45f, bay * 0.9f, 0.03f, 0.18f, steel); for (int i = 0; i < 5; i++) { B((i - 2) * 0.17f, 1.5f + r * 0.45f, 0.13f, 0.27f, 0.05f, dark); B((i - 2) * 0.17f, 1.52f + r * 0.45f, 0.11f, 0.22f, 0.06f, global::Build.Mat(new Color(0.2f, 0.4f, 0.7f), 0.6f, 0f, new Color(0.1f, 0.25f, 0.5f))); } }
+                for (int i = 0; i < 7; i++) B((i % 4 - 1.5f) * 0.2f + (i / 4) * 0.1f, 0.74f + (i / 4) * 0.2f, 0.28f, 0.19f, 0.2f, global::Build.Mat(i % 2 == 0 ? new Color(0.9f, 0.9f, 0.92f) : new Color(0.15f, 0.2f, 0.3f), 0.4f));
+            }
+            else
+            {   // cement bags, pipes and tools
+                if (s < 0f) for (int i = 0; i < 5; i++) { B((i % 3 - 1) * 0.3f + (i / 3) * 0.15f, 0.73f + (i / 3) * 0.3f, bay * 0.27f, 0.28f, 0.26f, global::Build.Mat(new Color(0.55f, 0.55f, 0.52f), 0.05f)); B((i % 3 - 1) * 0.3f + (i / 3) * 0.15f, 0.82f + (i / 3) * 0.3f, bay * 0.18f, 0.08f, 0.27f, global::Build.Mat(new Color(0.65f, 0.18f, 0.12f), 0.1f)); }
+                else for (int i = 0; i < 6; i++) m.Cylinder(l.P(u + (i - 2.5f) * bay * 0.14f, 0.73f, z + 0.12f), i % 2 == 0 ? 0.055f : 0.035f, 0.85f + (i % 3) * 0.12f, 10, q, i % 3 == 0 ? global::Build.Mat(new Color(0.8f, 0.45f, 0.15f), 0.3f) : steel);
+                B(0f, 1.95f, bay * 0.9f, 0.05f, 0.08f, wood);
+                for (int i = 0; i < 5; i++) { float x = (i - 2) * 0.18f; B(x, 1.55f, 0.035f, 0.42f, 0.05f, wood); B(x, i % 2 == 0 ? 1.55f : 1.9f, i % 2 == 0 ? 0.18f : 0.13f, i % 2 == 0 ? 0.16f : 0.08f, 0.06f, dark); }
+            }
+        }
+    }
+    private static PlaceModel WindowProp(Lot l, string id, float u, float y, float z, float size) { Vector3 p = l.P(u, y, z); return new PlaceModel { id = id, x = p.x, y = p.y, z = p.z, yaw = l.yaw, size = size }; }
 
     // A finished house on a lot, its front on the building line; a low wall closes what is left open beside it.
     private static bool Finished(T t, Lot l, int floors)

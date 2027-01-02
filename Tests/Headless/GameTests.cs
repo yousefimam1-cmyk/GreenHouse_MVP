@@ -1821,8 +1821,6 @@ static class EventsFinTests
         JumpToMission("fin_storm");
 
         // --- events ---
-        var vents = UnityEngine.Object.FindObjectsByType<VentSwitch>(FindObjectsSortMode.None);
-        T.Check("A vent switch per greenhouse", vents.Length == gm.Greenhouses.Count);
         T.Check("Roll respects seasons (no frost in summer)", Enumerable.Range(0, 200).All(i => { var e = ed.Roll(6); return e == null || e.id != "frost"; }));
         Season sNow = EventDirector.SeasonOf(WorldClock.Instance.Day);
 
@@ -1832,6 +1830,7 @@ static class EventsFinTests
         ed.SetClosed(g1, true); ed.SetClosed(g2, false);
         ed.Schedule("haboob", WorldClock.Instance.Day + 1);
         T.Check("Haboob forecast on the HUD", Hud().Contains("Forecast for tomorrow: Haboob"), Hud());
+        g1.Press(Care.Air); T.Check("Air opens the windows again", !ed.IsClosed(g1)); g1.Press(Care.Air); T.Check("Air closes the windows when a storm is coming", ed.IsClosed(g1));
         Day(); SetProgress(0.2f); FakeEngine.Run(0.5f); g1.Do(Care.Water, false); g2.Do(Care.Water, false);
         T.Check("Haboob waits for 14:00", ed.Active != null && !ed.Running && (!RenderSettings.fog || RenderSettings.fogDensity < 0.01f), RenderSettings.fogDensity + ""); // the desert keeps a light sandy haze
         FakeEngine.Run(20f, 0.5f);   // let beds grow a bit
@@ -1842,8 +1841,8 @@ static class EventsFinTests
         T.Check("Haboob ends: fog restored", ed.Active == null && (!RenderSettings.fog || RenderSettings.fogDensity < 0.02f) /* windy days keep up to 0.0185 sandy haze; the storm is 0.045 */ && !DesertWeatherFX.FogOverridden, RenderSettings.fogDensity + "");
         T.Check("Open greenhouse beds damaged, closed one safe", g2growth > 0f && g2.Cropbeds.Where(b => b.IsActive).All(b => b.Growth < 0.05f) && g1.Cropbeds.Any(b => b.Growth > 0.05f), g2growth + "");
         T.Check("Storm mission not done with a greenhouse open", mm.Current != null && mm.Current.id == "fin_storm");
-        vents.First(v => v.greenhouse == g2).Interact();
-        T.Check("Vent switch E closes the vents", ed.IsClosed(g2));
+        g2.Press(Care.Air);
+        T.Check("Air closes the vents", ed.IsClosed(g2));
         ed.StartNow("haboob"); FakeEngine.Run(1f); ed.EndActive();
         T.Check("Survive a dust storm mission done", ed.StormsSurvived == survived0 + 1 && (mm.Current == null || mm.Current.id != "fin_storm"), ed.StormsSurvived + " " + mm.Current?.id + " " + string.Join(",", gm.Greenhouses.Select(g => ed.IsClosed(g))));
 

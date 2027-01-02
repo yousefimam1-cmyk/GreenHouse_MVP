@@ -33,7 +33,7 @@ public class FarmEventDef
 /// (alert + HUD line): extreme heat, haboob dust storm, flash flood in the wadi, frost night, desert locusts,
 /// water restriction day, Ramadan demand boom, big buyer visit. Effects go through FarmModifiers (read by
 /// FarmCore fields / AnimalPen / MarketManager) or existing public methods (FarmCore EventFields helpers,
-/// Cropbed.ResetGrowth, MarketManager.Contracts). Greenhouse vents (E at the switch by each control station)
+/// Cropbed.ResetGrowth, MarketManager.Contracts). Greenhouse vents (Air in the smart house screen)
 /// protect the beds from dust storms. Saved under mazraa.events.*.
 /// </summary>
 [MazraaSystem(40)]
@@ -62,7 +62,6 @@ public class EventDirector : MonoBehaviour
     private readonly HashSet<string> closedVents = new HashSet<string>();
     private readonly HashSet<string> exposed = new HashSet<string>();
     private readonly Dictionary<int, float> fertile = new Dictionary<int, float>();
-    private readonly List<VentSwitch> vents = new List<VentSwitch>();
     private Contract buyerContract;
     private bool fogSaved, prevFog; private float prevDensity; private Color prevFogColor; private FogMode prevFogMode;
 
@@ -225,7 +224,6 @@ public class EventDirector : MonoBehaviour
     private void Update()
     {
         var clock = WorldClock.Instance;
-        if (vents.Count == 0) BuildVents();
         if (Active == null || clock == null) { Neutral(); return; }
         int day = clock.Day; float p = clock.DayProgress;
         bool afterStart = day > firstDay || (day == firstDay && p >= startP);
@@ -401,7 +399,7 @@ public class EventDirector : MonoBehaviour
 
     public bool IsFertile(int plotIndex) => fertile.ContainsKey(plotIndex);
 
-    // ---------------- greenhouse vents ----------------
+    // ---------------- greenhouse vents (worked by the Air care) ----------------
 
     /// <summary>True when a dust storm is forecast for tomorrow or is on today.</summary>
     public bool StormSoon => (Active != null && Active.type == "haboob") || (Pending != null && Pending.type == "haboob");
@@ -413,26 +411,6 @@ public class EventDirector : MonoBehaviour
         if (gh == null) return;
         if (closed) closedVents.Add(gh.name); else closedVents.Remove(gh.name);
         Save();
-        foreach (var v in vents) if (v != null && v.greenhouse == gh) v.Refresh();
-    }
-
-    private void BuildVents()
-    {
-        var gm = GameManager.Instance;
-        if (gm == null || gm.Greenhouses.Count == 0) return;
-        foreach (var gh in gm.Greenhouses)
-        {
-            if (gh == null) continue;
-            var st = gh.GetComponentInChildren<ControllStation>();
-            Transform at = st != null ? st.transform : gh.transform;
-            var house = GreenhouseHouse.Of(gh); Vector3 spot = at.position + at.right * 1.8f; Quaternion face = at.rotation;
-            if (house != null && st != null)
-            {   // against the long wall, between the cabinet and the first bed: in the middle it stood in the way of everyone who came in
-                Vector3 q = Quaternion.Inverse(house.rotation) * (at.position - house.position); float side = q.x < 0f ? -1f : 1f;
-                spot = house.position + house.rotation * new Vector3(side * (GreenhouseHouse.HalfWidth - 0.32f), 0f, q.z - Mathf.Sign(q.z) * 1.25f); face = house.rotation * Quaternion.Euler(0f, side * 90f, 0f);
-            }
-            vents.Add(VentSwitch.Create(gh, spot, face));
-        }
     }
 
     // ---------------- HUD / save ----------------
@@ -464,7 +442,6 @@ public class EventDirector : MonoBehaviour
         closedVents.Clear(); exposed.Clear(); fertile.Clear(); StormsSurvived = 0; Pesticide = 0;
         Neutral();
         Save();
-        foreach (var v in vents) if (v != null) v.Refresh();
     }
 
     private void Save()

@@ -59,11 +59,11 @@ public class CareView : MonoBehaviour
         var cloth = Build.Mat(new Color(0.16f, 0.25f, 0.18f), 0.05f);
         for (int i = 0; i < 12; i++) Cube(shade, "Strip", new Vector3((i + 0.5f) * (w * 2f - 0.2f) / 12f, 0f, 0f), new Vector3((w * 2f - 0.2f) / 12f * 0.86f, 0.02f, l * 2f - 0.3f), cloth);
 
-        var box = Empty(root, "Bee box", new Vector3(w - 0.35f, 1.15f, -l + 1.4f));
+        var box = Empty(root, "Bee box", new Vector3(-w + 0.35f, 1.15f, -l + 1.4f));
         Cube(box, "Box", Vector3.zero, new Vector3(0.4f, 0.3f, 0.55f), Build.Mat(new Color(0.9f, 0.7f, 0.25f), 0.2f));
         Cube(box, "Stand", new Vector3(0f, -0.65f, 0f), new Vector3(0.08f, 1f, 0.08f), frame);
-        lid = Empty(box, "Lid hinge", new Vector3(0.2f, 0.16f, 0f));
-        Cube(lid, "Lid", new Vector3(-0.21f, 0f, 0f), new Vector3(0.44f, 0.04f, 0.6f), Build.Mat(new Color(0.35f, 0.25f, 0.15f), 0.2f));
+        lid = Empty(box, "Lid hinge", new Vector3(-0.2f, 0.16f, 0f));
+        Cube(lid, "Lid", new Vector3(0.21f, 0f, 0f), new Vector3(0.44f, 0.04f, 0.6f), Build.Mat(new Color(0.35f, 0.25f, 0.15f), 0.2f));
         var black = Build.Mat(new Color(0.08f, 0.06f, 0.04f), 0.3f); var yellow = Build.Mat(new Color(1f, 0.75f, 0.1f), 0.3f);
         for (int i = 0; i < bees.Length; i++)
         {
@@ -149,7 +149,7 @@ public class CareView : MonoBehaviour
         cover = Mathf.MoveTowards(cover, hot && good[(int)Care.Light] ? 1f : 0f, dt / 2.5f);
         shade.localScale = new Vector3(Mathf.Lerp(0.05f, 1f, cover), 1f, 1f);
         bool out_ = good[(int)Care.Bees] && !night;
-        lid.localRotation = Quaternion.Euler(0f, 0f, good[(int)Care.Bees] ? -75f : 0f);
+        lid.localRotation = Quaternion.Euler(0f, 0f, good[(int)Care.Bees] ? 75f : 0f);
         for (int i = 0; i < bees.Length; i++)
         {
             if (bees[i].gameObject.activeSelf != out_) bees[i].gameObject.SetActive(out_);
