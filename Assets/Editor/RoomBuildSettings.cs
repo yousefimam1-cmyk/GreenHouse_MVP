@@ -16,6 +16,11 @@ namespace UnityRoom
         static SerializedObject Manager(string name)
         {
             var o = Unsupported.GetSerializedAssetInterfaceSingleton(name);
+            if (!o)
+            {
+                string file = name == "NavMeshProjectSettings" ? "NavMeshAreas" : name == "PlayerSettings" ? "ProjectSettings" : name;
+                foreach (var a in AssetDatabase.LoadAllAssetsAtPath($"ProjectSettings/{file}.asset")) if (a) { o = a; break; }
+            }
             Need(o, "no " + name);
             return new SerializedObject(o);
         }

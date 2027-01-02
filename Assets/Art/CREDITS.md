@@ -1,1 +1,3 @@
+- Textures: our own, made from numpy noise by Assets/Art/tools/textures.py (no photos, no downloads).
+- Room, street and furniture meshes: our own code in Assets/Editor.
 - skin_c: after the script, contrast around the mean colour was cut to 22%.
