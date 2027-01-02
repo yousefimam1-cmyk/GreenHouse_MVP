@@ -371,11 +371,14 @@ public class FarmFx : MonoBehaviour
         var go = new GameObject("Camp fire");
         go.transform.SetParent(parent, true); go.transform.position = pos;
         var stone = Build.Mat(new Color(0.42f, 0.38f, 0.33f), 0.08f); var log = Build.Mat(new Color(0.2f, 0.13f, 0.08f), 0.05f); var ash = Build.Mat(new Color(0.16f, 0.14f, 0.13f), 0.02f);
-        Build.Part(PrimitiveType.Cylinder, go.transform, new Vector3(0f, 0.02f, 0f), new Vector3(0.9f, 0.02f, 0.9f), ash, "Ash");
-        for (int i = 0; i < 9; i++)
+        if (MazraaModels.Spawn("Props/FirePit", go.transform) == null)
         {
-            float a = i * 0.698f, s = 0.16f + 0.08f * FxRandom.Hash(i, 3, 9);
-            Build.Part(PrimitiveType.Sphere, go.transform, new Vector3(Mathf.Cos(a) * 0.48f, s * 0.35f, Mathf.Sin(a) * 0.48f), new Vector3(s * 1.4f, s, s * 1.1f), stone, "Stone", new Vector3(0f, i * 47f, 0f));
+            Build.Part(PrimitiveType.Cylinder, go.transform, new Vector3(0f, 0.02f, 0f), new Vector3(0.9f, 0.02f, 0.9f), ash, "Ash");
+            for (int i = 0; i < 9; i++)
+            {
+                float a = i * 0.698f, s = 0.16f + 0.08f * FxRandom.Hash(i, 3, 9);
+                Build.Part(PrimitiveType.Sphere, go.transform, new Vector3(Mathf.Cos(a) * 0.48f, s * 0.35f, Mathf.Sin(a) * 0.48f), new Vector3(s * 1.4f, s, s * 1.1f), stone, "Stone", new Vector3(0f, i * 47f, 0f));
+            }
         }
         for (int i = 0; i < 4; i++) Build.Part(PrimitiveType.Cylinder, go.transform, new Vector3(0f, 0.14f, 0f), new Vector3(0.08f, 0.32f, 0.08f), log, "Log", new Vector3(68f, i * 45f + 10f, 0f));
         foreach (var c in go.GetComponentsInChildren<Collider>()) Destroy(c);

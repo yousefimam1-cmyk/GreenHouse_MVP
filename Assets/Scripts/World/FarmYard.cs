@@ -132,6 +132,7 @@ public class FarmYard : MonoBehaviour
         // tool lean-to along the back wall: posts, sheet roof, tools on the wall, crates and sacks
         for (int i = 0; i < 3; i++) c.m.Box(new Vector3(2.6f + i * 2.4f, 0f, -8.4f), new Vector3(0.14f, 2.5f, 0.14f), Quaternion.identity, WorldPlaces.Trunk);
         c.m.Box(new Vector3(5f, 2.55f, -9.9f), new Vector3(5.6f, 0.08f, 3.6f), Quaternion.Euler(-6f, 0f, 0f), WorldPlaces.SheetRust);
+        if (!c.Model("m:Props/ToolRack", 4.9f, -11.35f, 0f))
         for (int i = 0; i < 5; i++) { c.m.Box(new Vector3(3.2f + i * 0.8f, 0.5f, -11.55f), new Vector3(0.05f, 1.5f, 0.05f), Quaternion.Euler(0f, 0f, i % 2 * 4f - 2f), WorldPlaces.WoodPale); c.m.Box(new Vector3(3.2f + i * 0.8f, 1.9f, -11.5f), new Vector3(i % 2 == 0 ? 0.32f : 0.2f, 0.1f, 0.12f), Quaternion.identity, WorldPlaces.SteelDark); }
         WorldPlaces.Crates(c, 3.2f, -9.6f, 6); WorldPlaces.Sacks(c, 6.6f, -10f, 7); WorldPlaces.Barrel(c, 7.9f, -8.8f, WorldPlaces.SheetBlue); WorldPlaces.Tyres(c, 12.8f, -4.4f, 3);
         // washing line

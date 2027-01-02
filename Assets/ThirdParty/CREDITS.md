@@ -14,6 +14,21 @@
 | Tajawal Bold font | Boutros Fonts | SIL OFL 1.1 | Resources/Fonts (Arabic UI) |
 | Farm Crops (crop growth stages) | asset already in the project (Assets/FarmCrops) | its original licence | Resources/Models/FarmCrops: copies of 40 stage meshes (materials stay in Assets/FarmCrops) |
 | Sounds (engine, wind, crickets, birds, footsteps, animal calls) | generated in code (Audio/ProceduralAudio.cs) | project's own | no audio files |
+| wooden_lantern_01 (polyhaven.com/a/wooden_lantern_01) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/Lantern |
+| barrel_03 (polyhaven.com/a/barrel_03) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/Drum |
+| Barrel_01 (polyhaven.com/a/Barrel_01) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/DrumRed |
+| old_tyre (polyhaven.com/a/old_tyre) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/TyreStack |
+| stone_fire_pit (polyhaven.com/a/stone_fire_pit) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/FirePit |
+| planter_pot_clay (polyhaven.com/a/planter_pot_clay) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/FlowerPot |
+| rusted_spade_01 (polyhaven.com/a/rusted_spade_01) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/ToolRack |
+| wooden_axe_03 (polyhaven.com/a/wooden_axe_03) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/ToolRack |
+| wooden_broom (polyhaven.com/a/wooden_broom) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/ToolRack |
+| sledgehammer_01 (polyhaven.com/a/sledgehammer_01) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/ToolRack |
+| wooden_bucket_01 (polyhaven.com/a/wooden_bucket_01) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/ToolRack |
+| namaqualand_boulder_02 (polyhaven.com/a/namaqualand_boulder_02) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/Node_rock |
+| namaqualand_stones_01 (polyhaven.com/a/namaqualand_stones_01) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/Node_loose_stone |
+| hessian_230 (polyhaven.com/a/hessian_230) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/Sacks (texture) |
+| weathered_brown_planks (polyhaven.com/a/weathered_brown_planks) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/Sacks (pallet texture) |
 
 Recommended next imports (all free):
 - Quaternius "Farm Buildings" (CC0) - barn, silo, shop stall: Resources/Models/Barn, ShopStall.

@@ -83,7 +83,7 @@ for z, half, t in ((0.405, 0.255, 0.05), (0.135, 0.285, 0.036)):
 parts.append(lathe("dish", [(0.07, 0.0), (0.125, 0.05), (0.11, 0.052), (0.06, 0.02), (0.001, 0.018)], mat=m_clay("dishclay", False), segs=14, loc=(0, 0, 0.0)))
 
 ob = join(parts, "WaterJar")
-finish(ob, "WaterJar", "Props", size=512, lods=(0.28,), ao_dist=0.35, paint_ao=0.5, paint_edge=0.16, far=6.0,
+finish(ob, "WaterJar", "Props", size=2048, lods=(0.28,), ao_dist=0.35, paint_ao=0.5, paint_edge=0.16, far=6.0,
        use="Zir: clay water jar in a wooden stand, lid and tin cup (MazraaModels.ZirTint for colour variants)", place="Yards, doorways, markets, wells, shop decor (fl_zir)")
 objs = [o for o in bpy.context.scene.objects if o.type == 'MESH' and o.name.startswith("WaterJar")]
 l0 = next(o for o in objs if o.name.endswith("LOD0"))

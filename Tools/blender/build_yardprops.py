@@ -1,4 +1,4 @@
-"""Close-up yard and village props: cafe table, rush chair, bench, drum, water trough, lantern head. One 512 set each, LOD0 + LOD1.
+"""Close-up yard and village props: cafe table, rush chair, bench, drum, water trough, lantern head. One 2K set each (phone 512), LOD0 + LOD1.
 Rebuild: python3 Tools/blender/build_yardprops.py [name ...]. Fronts face -Y here (+Z in Unity)."""
 import sys, os, math, random; sys.path.insert(0, os.path.dirname(__file__))
 from mzlib import *
@@ -9,7 +9,7 @@ ONLY = sys.argv[1:]
 
 def done(parts, name, use, place, ao=0.4, lo=0.3):
     ob = join(parts, name)
-    finish(ob, name, "Props", size=512, lods=(lo,), ao_dist=ao, far=6.0, use=use, place=place)
+    finish(ob, name, "Props", size=2048, lods=(lo,), ao_dist=ao, far=6.0, use=use, place=place)
     d = os.path.join(mzlib.OUT, "Props")
     fbx_meta(os.path.join(d, name + ".fbx"), {name: mzlib.guid(os.path.relpath(os.path.join(d, "Materials", name + ".mat"), mzlib.ROOT).replace(os.sep, "/"))}, lod_pct=(0.09, 0.008))
     if os.environ.get("LOOK"):

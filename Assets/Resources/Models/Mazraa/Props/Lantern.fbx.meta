@@ -7,8 +7,8 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Lantern
-    second: {fileID: 2100000, guid: 668ea7d3ac36b08d9f5313be81eaa4f5, type: 2}
+      name: PH_wooden_lantern_01
+    second: {fileID: 2100000, guid: 635c31e11d4a725c3bb591b6553d7aeb, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -26,7 +26,8 @@ ModelImporter:
     isReadable: 0
   meshes:
     lODScreenPercentages:
-    - 0.09
+    - 0.12
+    - 0.04
     - 0.008
     globalScale: 1
     meshCompression: 0

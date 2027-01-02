@@ -628,7 +628,7 @@
   "use": "One plant, growth stage 4 of 4"
  },
  "Bench": {
-  "kb": 572,
+  "kb": 2441,
   "path": "Models/Mazraa/Props/Bench",
   "place": "Yards, squares, roadside shade (WorldPlaces.Bench)",
   "sheet": "docs/art/sheets/Bench.jpg",
@@ -637,7 +637,7 @@
    0.55,
    0.93
   ],
-  "tex": 512,
+  "tex": 2048,
   "tris": [
    680,
    204
@@ -1276,21 +1276,40 @@
   "use": "Older Delta farmhouse: whitewashed mud brick with a blue dado, reed porch, bread oven, rooftop straw"
  },
  "Drum": {
-  "kb": 448,
+  "kb": 112,
   "path": "Models/Mazraa/Props/Drum",
-  "place": "Yards, workshops, depots (WorldPlaces.Barrel)",
-  "sheet": "docs/art/sheets/Drum.jpg",
+  "place": "Yards, depots (WorldPlaces.Barrel)",
+  "sheet": "docs/art/sheets/PH_props.jpg",
   "size": [
-   0.61,
-   0.6,
+   0.63,
+   0.64,
+   0.93
+  ],
+  "tex": 2048,
+  "tris": [
+   1473,
+   589,
+   220
+  ],
+  "use": "Blue steel drum"
+ },
+ "DrumRed": {
+  "kb": 156,
+  "path": "Models/Mazraa/Props/DrumRed",
+  "place": "Yards, depots",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   0.58,
+   0.58,
    0.9
   ],
-  "tex": 512,
+  "tex": 2048,
   "tris": [
-   940,
-   376
+   2000,
+   799,
+   299
   ],
-  "use": "Steel drum with rolled hoops; pale paint, tinted in game"
+  "use": "Red steel drum"
  },
  "Eucalyptus_1": {
   "kb": 313,
@@ -1365,6 +1384,42 @@
    100
   ],
   "use": "Wooden gate 2 m between posts with a top bar"
+ },
+ "FirePit": {
+  "kb": 244,
+  "path": "Models/Mazraa/Props/FirePit",
+  "place": "Camps, tea spots",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   1.3,
+   1.29,
+   0.35
+  ],
+  "tex": 2048,
+  "tris": [
+   3499,
+   1399,
+   524
+  ],
+  "use": "Ring of stones with ash"
+ },
+ "FlowerPot": {
+  "kb": 102,
+  "path": "Models/Mazraa/Props/FlowerPot",
+  "place": "Decor, doorways",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   0.6,
+   0.59,
+   0.5
+  ],
+  "tex": 2048,
+  "tris": [
+   1200,
+   480,
+   179
+  ],
+  "use": "Clay planter"
  },
  "Ghada_1": {
   "kb": 169,
@@ -1531,21 +1586,22 @@
   "use": "Three clay water jars"
  },
  "Lantern": {
-  "kb": 409,
+  "kb": 300,
   "path": "Models/Mazraa/Props/Lantern",
-  "place": "Every lamp post and gate lamp (WorldPlaces.Lamp)",
-  "sheet": "docs/art/sheets/Lantern.jpg",
+  "place": "Every lamp post and gate lamp",
+  "sheet": "docs/art/sheets/PH_props.jpg",
   "size": [
-   0.74,
-   0.74,
-   0.63
+   0.28,
+   0.29,
+   0.66
   ],
-  "tex": 512,
+  "tex": 2048,
   "tris": [
-   250,
-   99
+   3000,
+   1200,
+   450
   ],
-  "use": "Iron and brass lantern cage; the lit glass is drawn in code"
+  "use": "Wood and iron lantern; the lit panes are drawn in code"
  },
  "Mango_1": {
   "kb": 295,
@@ -1858,38 +1914,38 @@
   "use": "Gypsum seam: pale crystals in tan rock"
  },
  "Node_loose_stone": {
-  "kb": 0,
+  "kb": 193,
   "path": "Models/Mazraa/Props/Node_loose_stone",
-  "place": "Gathering spot (crafting); about 1.6 m footprint",
-  "sheet": "docs/art/sheets/Props.jpg",
+  "place": "Gathering spot",
+  "sheet": "docs/art/sheets/PH_props.jpg",
   "size": [
-   1.09,
-   1.11,
-   0.24
+   1.15,
+   1.13,
+   0.34
   ],
   "tex": 2048,
   "tris": [
-   120,
-   120,
-   112
+   2500,
+   999,
+   300
   ],
   "use": "Loose stones"
  },
  "Node_rock": {
-  "kb": 0,
+  "kb": 229,
   "path": "Models/Mazraa/Props/Node_rock",
-  "place": "Gathering spot (crafting); about 1.6 m footprint",
-  "sheet": "docs/art/sheets/Props.jpg",
+  "place": "Gathering spot",
+  "sheet": "docs/art/sheets/PH_props.jpg",
   "size": [
-   2.2,
-   1.55,
-   0.81
+   2.25,
+   1.1,
+   0.78
   ],
   "tex": 2048,
   "tris": [
-   240,
-   240,
-   222
+   2500,
+   1000,
+   375
   ],
   "use": "Boulders: stone"
  },
@@ -2024,22 +2080,22 @@
   "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
  },
  "Sacks": {
-  "kb": 0,
+  "kb": 223,
   "path": "Models/Mazraa/Props/Sacks",
-  "place": "Mills, markets, farm store (WorldPlaces.Sacks)",
-  "sheet": "docs/art/sheets/Props.jpg",
+  "place": "Mills, markets, farm store",
+  "sheet": "docs/art/sheets/PH_props.jpg",
   "size": [
-   2.1,
-   1.5,
-   1.18
+   2.05,
+   1.35,
+   0.79
   ],
   "tex": 2048,
   "tris": [
-   656,
-   656,
-   656
+   4048,
+   1618,
+   606
   ],
-  "use": "Grain sacks on a pallet"
+  "use": "Burlap grain sacks on a pallet"
  },
  "Sidr_1": {
   "kb": 302,
@@ -2192,7 +2248,7 @@
   "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
  },
  "TeaChair": {
-  "kb": 521,
+  "kb": 2259,
   "path": "Models/Mazraa/Props/TeaChair",
   "place": "Round the tea tables (WorldPlaces.TeaTable)",
   "sheet": "docs/art/sheets/TeaChair.jpg",
@@ -2201,7 +2257,7 @@
    0.52,
    0.95
   ],
-  "tex": 512,
+  "tex": 2048,
   "tris": [
    448,
    156
@@ -2209,7 +2265,7 @@
   "use": "Cafe chair with a rush seat"
  },
  "TeaTable": {
-  "kb": 625,
+  "kb": 2747,
   "path": "Models/Mazraa/Props/TeaTable",
   "place": "Tea spots, yards, village squares (WorldPlaces.TeaTable)",
   "sheet": "docs/art/sheets/TeaTable.jpg",
@@ -2218,7 +2274,7 @@
    0.86,
    0.96
   ],
-  "tex": 512,
+  "tex": 2048,
   "tris": [
    1010,
    281
@@ -2242,6 +2298,24 @@
    304
   ],
   "use": "Goat-hair camp tent, open to +Z, rug, cushions, Sadu-style divider"
+ },
+ "ToolRack": {
+  "kb": 796,
+  "path": "Models/Mazraa/Props/ToolRack",
+  "place": "Farm yard lean-to",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   3.67,
+   0.53,
+   1.45
+  ],
+  "tex": 2048,
+  "tris": [
+   9196,
+   3218,
+   1103
+  ],
+  "use": "Spades, axe, broom, sledge and a bucket leaning on a wall"
  },
  "Typha_1": {
   "kb": 30,
@@ -2281,8 +2355,26 @@
   ],
   "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
  },
+ "TyreStack": {
+  "kb": 298,
+  "path": "Models/Mazraa/Props/TyreStack",
+  "place": "Workshops, yards, fuel stations",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   0.99,
+   0.99,
+   0.75
+  ],
+  "tex": 2048,
+  "tris": [
+   4200,
+   1680,
+   630
+  ],
+  "use": "Three old tyres"
+ },
  "WaterJar": {
-  "kb": 668,
+  "kb": 2764,
   "path": "Models/Mazraa/Props/WaterJar",
   "place": "Yards, doorways, markets, wells, shop decor (fl_zir)",
   "sheet": "docs/art/sheets/WaterJar.jpg",
@@ -2291,7 +2383,7 @@
    0.68,
    1.06
   ],
-  "tex": 512,
+  "tex": 2048,
   "tris": [
    1482,
    414
@@ -2299,7 +2391,7 @@
   "use": "Zir: clay water jar in a wooden stand, lid and tin cup (MazraaModels.ZirTint for colour variants)"
  },
  "WaterTrough": {
-  "kb": 507,
+  "kb": 2115,
   "path": "Models/Mazraa/Props/WaterTrough",
   "place": "Wells, pens, markets (WorldPlaces.Trough)",
   "sheet": "docs/art/sheets/WaterTrough.jpg",
@@ -2308,7 +2400,7 @@
    0.96,
    0.59
   ],
-  "tex": 512,
+  "tex": 2048,
   "tris": [
    496,
    198
