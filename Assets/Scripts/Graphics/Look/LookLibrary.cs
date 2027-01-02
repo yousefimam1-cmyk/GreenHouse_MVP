@@ -34,14 +34,14 @@ public static class LookLibrary
     public const string MaterialFolder = "Look/Materials/";
     public const string TextureFolder = "Look/Textures/";
     /// <summary>Upper bound for the look's textures in GPU memory (bytes, compressed estimate).</summary>
-    public const long TextureBudgetBytes = 96L * 1024 * 1024;
+    public const long TextureBudgetBytes = 400L * 1024 * 1024;
     /// <summary>Budget on Ultra, where the main ground / wall / palm sets use their 2K albedo + normal (Textures2K).</summary>
-    public const long TextureBudgetBytesUltra = 192L * 1024 * 1024;
-    public const int MaxTextureSize = 2048;
+    public const long TextureBudgetBytesUltra = 400L * 1024 * 1024;
+    public const int MaxTextureSize = 4096;
     public const string HiResFolder = "Look/Textures2K/";
     public const string ParallaxMaterial = "Look/Materials/GroundParallax";
     /// <summary>Sets with a 2K albedo + normal in Resources/Look/Textures2K (the surfaces seen up close most).</summary>
-    public static readonly LookMat[] HiResSets = { LookMat.Sand, LookMat.Gravel, LookMat.Rock, LookMat.Soil, LookMat.Grass, LookMat.Tilled, LookMat.MudBrick, LookMat.Plaster, LookMat.PalmBark };
+    public static readonly LookMat[] HiResSets = { LookMat.Sand, LookMat.Gravel, LookMat.Rock, LookMat.Soil, LookMat.Grass, LookMat.Tilled, LookMat.MudBrick, LookMat.Plaster, LookMat.PalmBark, LookMat.Bark, LookMat.Asphalt };
     /// <summary>True while the 2K textures are applied (Ultra, MaxLook).</summary>
     public static bool HighRes { get; private set; }
     private static readonly Dictionary<LookMat, Texture[]> lowTex = new Dictionary<LookMat, Texture[]>();
@@ -144,7 +144,7 @@ public static class LookLibrary
             if (System.Array.IndexOf(HiResSets, m) >= 0)
             {
                 if (Application.isEditor) { var src = mat; mat = new Material(src); mat.name = src.name; }   // Play mode never edits the .mat asset
-                lowTex[m] = new[] { Rp.GetBaseMap(mat), Rp.GetNormalMap(mat) };
+                lowTex[m] = new[] { Rp.GetBaseMap(mat), Rp.GetNormalMap(mat), mat.HasProperty("_MaskMap") ? mat.GetTexture("_MaskMap") : null };
             }
             cache[m] = mat;
             ApplyRes(m, mat);
@@ -279,6 +279,8 @@ public static class LookLibrary
         if (d == null || n == null) { d = low[0]; n = low[1]; }   // 1K (or 2K files missing: stay 1K)
         if (d != null) Rp.SetBaseMap(mat, d);
         if (n != null) Rp.SetNormalMap(mat, n);
+        Texture k = (HighRes ? HiResTexture(f + "_m") : null) ?? low[2];
+        if (k != null && low[2] != null) mat.SetTexture("_MaskMap", k);
     }
 
     /// <summary>

@@ -43,7 +43,7 @@ public class HdrpLook : MonoBehaviour
     /// <summary>Hard range of the exposure (EV100) whatever the sun: covers the legacy 1-lux scale and a physical 100 000 lux sun.</summary>
     public const float MinExposureEV = -8f, MaxExposureEV = 16f;
     /// <summary>Indirect diffuse (sky ambient) multiplier at clear noon and at night.</summary>
-    public const float AmbientDay = 1.15f, AmbientNight = 1.2f;   // 1.25 turned the whole frame white at full sun on the software renderer: keep 1
+    public const float AmbientDay = 1f, AmbientNight = 1.2f;   // 1.25 turned the whole frame white at full sun on the software renderer: keep 1
 
     /// <summary>The scene sun's intensity at clear noon (DayNightCycle / WorldClock record it): 1 on the legacy scale, ~100000 lux physical.</summary>
     public static float SunReference { get; private set; } = 1f;
@@ -75,7 +75,7 @@ public class HdrpLook : MonoBehaviour
     public static Color SkyGround { get; private set; } = new Color(0.16f, 0.12f, 0.08f);
     public static void SetSky(Color zenith, Color horizon, Color ground) { SkyZenith = zenith; SkyHorizon = horizon; SkyGround = ground; }
     /// <summary>Clear air sees further than the old fog numbers (they were tuned on a washed-out image).</summary>
-    public const float FogReach = 1.5f;
+    public const float FogReach = 2.4f;
 
     /// <summary>The exposure the game wants now (the sun as it is lit this frame).</summary>
     public static float TargetExposureEV => ExposureForSun(CurrentSun(), SunReference);
@@ -188,10 +188,11 @@ public class HdrpLook : MonoBehaviour
         tone.mode.Override(TonemappingMode.Neutral);   // keeps hues (ACES burnt the whites and browned the sand)
 
         ssao = profile.Add<ScreenSpaceAmbientOcclusion>(true);
-        ssao.intensity.Override(0.6f);
+        ssao.intensity.Override(1.1f);
+        ssao.directLightingStrength.Override(0.2f);
         contact = profile.Add<ContactShadows>(true);
         contact.enable.Override(true);
-        contact.length.Override(0.25f);
+        contact.length.Override(0.4f);
         ssr = profile.Add<ScreenSpaceReflection>(true);
         ssr.enabled.Override(true);
         shadows = profile.Add<HDShadowSettings>(true);
