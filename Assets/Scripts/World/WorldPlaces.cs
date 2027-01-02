@@ -1028,6 +1028,7 @@ public static partial class WorldPlaces
     }
     private static void MudHouse(Ctx c, float x, float z, float w, float d, float h, float yaw, int k)
     {
+        if (Houses.Place(c, true, x, z, w, d, 0, yaw, k)) return;
         var q = Y(yaw); Vector3 o = V(x, 0, z); var wall = k % 2 == 0 ? BrickRaw : Dye(LookMat.Plaster, 0.55f, 0.43f, 0.32f); Taper(c.m, o, w, d, h, 0.1f, q, wall); c.m.Box(o + Vector3.up * h, V(w + 0.3f, 0.18f, d + 0.3f), q, Mat); for (float u = -w * 0.5f + 0.4f; u < w * 0.5f; u += 0.8f) c.m.Box(o + q * V(u, h - 0.15f, 0), V(0.14f, 0.14f, d + 0.9f), q, Trunk);
         for (int i = 0; i < 6; i++) c.m.Box(o + q * V((c.R - 0.5f) * w * 0.7f, h + 0.18f, (c.R - 0.5f) * d * 0.7f), V(1.4f, 0.4f + c.R * 0.6f, 1.2f), q * Y(c.R * 60f), Hay);
         DoorAt(c, o, q, -w * 0.15f, d * 0.5f, 1f, 2f, Door(k), Wood); c.homes.Add(c.doors[c.doors.Count - 1]); Window(c, o, q, w * 0.28f, 1.3f, d * 0.5f - 0.05f, 0.6f, 0.7f, Wood, Dark); c.m.Box(o + q * V(w * 0.25f, 0, d * 0.5f + 0.5f), V(2.2f, 0.45f, 0.7f), q, wall); Solid(c, x, z, w, h + 0.3f, d, yaw);

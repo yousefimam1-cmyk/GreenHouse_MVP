@@ -104,7 +104,7 @@ def beams(b, F, v, us):
     for u in us:
         k = b.r.uniform(.85, 1.15); o = cyl('bm', .07 * k, .75, (0, .4, 0), b.M['beam'], 8, r_top=.062 * k, rot=(R(90 + b.r.uniform(-5, 5)), 0, R(b.r.uniform(-5, 5)))); b.add(F.put(o, u, v + b.r.uniform(-.02, .02)), 1)
         # fresh-cut look of the end
-        b.add(F.put(cyl('be', .05 * k, .012, (0, 0, 0), b.M['end'], 8, rot=(R(90), 0, 0)), u, v, .343), 2)
+        b.add(F.put(cyl('be', .05 * k, .012, (0, 0, 0), b.M['end'], 6, rot=(R(90), 0, 0)), u, v, .343), 2)
 
 
 def spout(b, F, u, v):
@@ -198,6 +198,88 @@ def dress_NM1(b, F, cuts):
     for x, y in ((4.33, -3.63), (-4.33, -3.63), (4.33, 3.63)): finial(b, x, y, 4.46)
     bench(b, S, -2.75, 2.3); zir(b, 1.35, -4.62); zir(b, 1.98, -4.56, .86); lantern(b, S, .98, 2.25)
     roof_things(b, 1.8, 0, 3.97, 5.5, 6.5); wire(b, (.2, 1.3, 6.2), (-3.0, 2.0, 7.9), .1)
+
+
+def awning(b, F, u, v, w=2.4, d=1.15):
+    """Mat and palm sticks over the door, on two braces."""
+    M, r = b.M, b.r
+    for s in (-1, 1): b.add(F.put(tube('aw', [(s * w * .42, .1, 0), (s * w * .42, -d, -.12)], .045, M['beam'], 7), u, v), 0); b.add(F.put(tube('aw', [(s * w * .42, .05, -.75), (s * w * .42, -d * .8, -.12)], .03, M['beam'], 6), u, v), 1)
+    for k in range(6): b.add(F.put(tube('aw', [(-w / 2 - r.random() * .1, -.05 - k * d / 5, .06 - k * .022), (w / 2 + r.random() * .1, -.05 - k * d / 5, .06 - k * .022)], .022, M['old'], 5), u, v), 1)
+    o = soft_box('mat', (w * .97, d + .1, .05), (0, -d / 2, .03), M['straw'], .01, rot=(R(6), 0, 0), cuts=4); rough(o, .06, b.seed + 2); b.add(F.put(o, u, v), 0)
+
+
+def vents(cuts, F, u, v, n, step=.5, w=.25): [cuts.append(F.vent(u + (k - (n - 1) / 2) * step, v, w, w + .02)) for k in range(n)]
+def row(a, z, step): n = max(1, round((z - a) / step)); return [a + (z - a) * i / n for i in range(n + 1)]
+def corners(b, x, y, z, k=1.0, cx=0, cy=0, skip=()): [finial(b, cx + sx * x, cy + sy * y, z, k) for sx in (-1, 1) for sy in (-1, 1) if (sx, sy) not in skip]
+
+
+def dress_NS1(b, F, cuts):
+    S, E, W, N = (F[0, k] for k in 'SEWN'); najd_door(b, S, 0, 1.05, 2.0, cuts=cuts); vents(cuts, S, 0, 2.72, 3, .4); vents(cuts, S, 2.1, 2.55, 3, .42, .22); vents(cuts, S, -2.1, 2.55, 3, .42, .22)
+    najd_window(b, S, 2.0, 1.2, cuts=cuts, kind=0); najd_window(b, W, 0, 1.25, cuts=cuts, kind=2); najd_window(b, E, .5, 1.25, cuts=cuts, kind=1); vents(cuts, E, -1.2, 2.5, 3); vents(cuts, N, 0, 2.5, 6)
+    beams(b, S, 3.1, row(-2.5, 2.5, .6)); beams(b, N, 3.1, row(-2.5, 2.5, .6)); spout(b, S, 1.3, 3.36); spout(b, E, -.8, 3.36)
+    for f, L in ((S, 4.9), (N, 4.9), (E, 3.9), (W, 3.9)): crown(b, f, 3.82, L, .85)
+    corners(b, 2.62, 2.12, 3.78, .8); bench(b, S, -2.05, 1.6); zir(b, 1.15, -2.98, .9); lantern(b, S, -.95, 2.2); roof_things(b, 0, 0, 3.32, 4.4, 3.4, tank=False)
+
+
+def dress_NM2(b, F, cuts):
+    """Reddish house, two-leaf blue door under a mat awning, tower room at the right front."""
+    S, E, W, N = (F[0, k] for k in 'SEWN'); najd_door(b, S, 0.0, 1.35, 2.15, cuts=cuts); awning(b, S, 0, 2.98, 2.7); najd_window(b, S, -3.5, 1.3, cuts=cuts, kind=2); najd_window(b, S, -2.1, 1.3, cuts=cuts, kind=1)
+    vents(cuts, S, -2.8, 2.55, 5, .48); T = F[1, 'S']; najd_window(b, T, 0, 1.3, cuts=cuts, kind=0); vents(cuts, T, 0, 2.75, 5); vents(cuts, T, 0, 3.15, 4)
+    for f in (T, F[1, 'E'], F[1, 'W'], F[1, 'N']):
+        v = 4.4; najd_window(b, f, 0, v, .6, .8, cuts=cuts, kind=2 if f is not T else 1); vents(cuts, f, 0, 5.72, 5); beams(b, f, 6.18, row(-1.35, 1.35, .55)); crown(b, f, 6.72, 2.6, .82)
+    corners(b, 1.33, 1.33, 6.68, .8, *F[1, 'S'].c[:2])
+    for f in (E, W): najd_window(b, f, 2.2, 1.35, cuts=cuts, kind=1)
+    najd_window(b, W, -1.6, 1.35, cuts=cuts, kind=0); vents(cuts, W, 0, 2.6, 9, .7); vents(cuts, N, 0, 2.6, 10, .7)
+    for u in (-2.6, .2, 2.9): najd_window(b, N, u, 1.4, .5, .6, cuts=cuts, kind=0)
+    beams(b, S, 3.16, row(-4.3, 1.0, .6)); beams(b, N, 3.16, row(-4.3, 4.3, .62)); beams(b, W, 3.16, row(-3.5, 3.5, .7)); spout(b, S, -1.35, 3.42); spout(b, W, 1.0, 3.42)
+    crown(b, S, 3.92, 8.4, .9, [(1.1, 5)]); crown(b, E, 3.92, 6.8, .9, [(-5, -.4)]); crown(b, W, 3.92, 6.8, .9); crown(b, N, 3.92, 8.4, .9); corners(b, 4.25, 3.55, 3.88, .9, skip=((1, -1),))
+    zir(b, -1.18, -4.42); bench(b, S, -2.95, 1.9); lantern(b, S, .98, 2.35); roof_things(b, -1.4, .6, 3.37, 5.5, 5)
+
+
+def dress_NL1(b, F, cuts):
+    """Tall two-floor town house."""
+    S, E, W, N = (F[0, k] for k in 'SEWN'); najd_door(b, S, 0, 1.2, 2.15, cuts=cuts); vents(cuts, S, 0, 2.98, 4, .46)
+    for u, k in ((-3.0, 0), (3.0, 1)): najd_window(b, S, u, 1.3, cuts=cuts, kind=k); vents(cuts, S, u, 2.55, 4, .46)
+    for u in (-3.2, -1.1, 1.1, 3.2): najd_window(b, S, u, 4.35, .62, .95, cuts=cuts, kind=2 if abs(u) < 2 else 1)
+    vents(cuts, S, 0, 5.75, 15, .55); vents(cuts, S, 0, 6.15, 14, .55)
+    for f in (E, W):
+        for u in (-2.1, 2.1): najd_window(b, f, u, 4.4, .56, .8, cuts=cuts, kind=2)
+        najd_window(b, f, .6, 1.4, cuts=cuts, kind=0); vents(cuts, f, 0, 5.8, 11, .6); vents(cuts, f, 0, 2.7, 9, .7)
+    for u in (-2.8, 0, 2.8): najd_window(b, N, u, 4.4, .5, .7, cuts=cuts, kind=0); najd_window(b, N, u * .7, 1.5, .5, .6, cuts=cuts, kind=0)
+    for f, L in ((S, 8.4), (N, 8.4)): beams(b, f, 3.52, row(-L / 2, L / 2, .62)); beams(b, f, 6.62, row(-L / 2, L / 2, .62))
+    for f, L in ((S, 8.3), (N, 8.3), (E, 6.7), (W, 6.7)): crown(b, f, 7.5, L, .9)
+    for o in [soft_box('gb', (9.0, .06, .13), (0, 0, 0), b.M['gyp'], .015, cuts=5)]: rough(o, .02, 1); b.add(S.put(o, 0, 3.92))
+    corners(b, 4.12, 3.42, 7.44, 1.0); spout(b, S, -2.1, 6.95); spout(b, S, 2.1, 6.95); spout(b, E, 1, 6.95); bench(b, S, -2.9, 2.2); bench(b, S, 2.95, 1.8); zir(b, 1.42, -4.5, .95); lantern(b, S, -1.0, 2.3); lantern(b, S, 1.0, 2.3); roof_things(b, 0, 0, 6.97, 7, 5.5)
+
+
+def dress_NL2(b, F, cuts):
+    """Two floors on the left, one on the right with its own little terrace; older, more of the skin gone."""
+    A, S = F[0, 'S'], F[1, 'S']; cx = F[0, 'S'].c.x; najd_door(b, A, -cx, 1.15, 2.1, cuts=cuts); najd_window(b, A, -1.55, 1.3, cuts=cuts, kind=1); vents(cuts, A, -.2, 2.95, 9, .5)
+    for u in (-1.5, 0, 1.5): najd_window(b, A, u, 4.3, .58, .85, cuts=cuts, kind=(1, 2, 0)[int(u / 1.5) + 1])
+    vents(cuts, A, 0, 5.65, 9, .5); vents(cuts, A, 0, 6.02, 8, .5)
+    for f in (F[0, 'W'], F[0, 'E']): najd_window(b, f, -1.6, 4.35, cuts=cuts, kind=2); najd_window(b, f, 1.6, 4.35, cuts=cuts, kind=1); vents(cuts, f, 0, 5.7, 10, .6)
+    najd_window(b, F[0, 'W'], 0, 1.4, cuts=cuts, kind=0); vents(cuts, F[0, 'W'], 0, 2.7, 9, .7); najd_window(b, F[0, 'N'], 0, 4.3, cuts=cuts, kind=0); najd_window(b, F[0, 'N'], .5, 1.5, .5, .6, cuts=cuts, kind=0)
+    najd_window(b, S, .75, 1.3, cuts=cuts, kind=0); vents(cuts, S, .7, 2.5, 5); najd_window(b, F[1, 'E'], -1.2, 1.35, cuts=cuts, kind=1); najd_window(b, F[1, 'E'], 1.4, 1.35, cuts=cuts, kind=2); vents(cuts, F[1, 'E'], 0, 2.5, 8, .7); najd_window(b, F[1, 'N'], .4, 1.4, cuts=cuts, kind=0)
+    w = F[0, 'S'].len
+    beams(b, A, 3.45, row(-w / 2 + .5, w / 2 - .5, .62)); beams(b, A, 6.42, row(-w / 2 + .5, w / 2 - .5, .62)); beams(b, F[0, 'N'], 6.42, row(-w / 2 + .5, w / 2 - .5, .62)); beams(b, S, 3.02, row(-1.1, 1.7, .6)); beams(b, F[1, 'E'], 3.02, row(-3, 3, .65))
+    for f, L in ((A, w - 1.2), (F[0, 'N'], w - 1.2), (F[0, 'W'], 6.9), (F[0, 'E'], 6.9)): crown(b, f, 7.25, L, .9)
+    for f, L, k in ((S, 3.6, [(-9, -1.2)]), (F[1, 'E'], 6.2, ()), (F[1, 'N'], 3.6, [(1.2, 9)])): crown(b, f, 3.82, L, .9, k)
+    corners(b, w / 2 - .7, 3.52, 7.2, .95, F[0, 'S'].c.x); x1 = F[1, 'S'].c.x + F[1, 'S'].len / 2 - .58; finial(b, x1, F[1, 'S'].c.y - 3.3, 3.78, .85); finial(b, x1, F[1, 'S'].c.y + 3.3, 3.78, .85)
+    spout(b, A, 1.9, 6.7); spout(b, S, 1.35, 3.28); bench(b, S, .9, 1.9); zir(b, 1.35, -4.5); lantern(b, A, -cx + .95, 2.25); roof_things(b, cx, 0, 6.72, 4.2, 5, tank=True)
+
+
+def dress_DM1(b, F, cuts):
+    """Delta mud house: whitewash round the door, blue wood, straw and sticks on the roof."""
+    S, E, W, N = (F[0, k] for k in 'SEWN'); M = b.M; M['pdoor'] = wood('pdoor', '74604b', .9, paint='3b6f9a', worn=.6); M['pwood'] = wood('pwood', '74604b', .9, paint='3b6f9a', worn=.65); M['pdoor']['uv_scale'] = 1.3; M['trim'] = gypsum('trim8', 'd9dbd2', 'a5855f')
+    M['conc'] = M['trim']; M['lace'] = cloth('lace', ['d8cdb4', 'b9683e', 'd8cdb4'], .05); M['tin'] = stuff('tin', 'rough_concrete', 1.3, '8c8a84', .55, .004, .3, dirt=.8, dark='7a4a2c'); M['leaf'] = flat('leaf', '46662c', .6, .5, scale=3.0); M['flower'] = flat('flower', 'c2452a', .6, .35)
+    delta_door(b, S, .15 * 7, 1.0, 1.78, cuts); delta_window(b, S, -1.95, 1.2, .75, .85, cuts, shut=(14, 50), sill=False); delta_window(b, E, .8, 1.25, .6, .65, cuts, shut=(9, 12), sill=False); delta_window(b, W, -.8, 1.25, .6, .65, cuts, shut=None, sill=False, grille=True); delta_window(b, N, 1, 1.4, .5, .5, cuts, shut=None, sill=False)
+    vents(cuts, S, -1.95, 2.45, 3, .36, .18); vents(cuts, N, -1, 2.3, 4, .36, .18)
+    for f in (S, N): beams(b, f, 2.92, row(-3.1, 3.1, .62))
+    for k in range(13): o = soft_box('hay', (1.2, .8, .42), (b.r.uniform(-2.6, 2.6), b.r.uniform(-2.3, 2.3), 3.1), M['straw'], .12, rot=(0, 0, b.r.random() * 3), cuts=2); rough(o, .2, b.r.random() * 9); b.add(o, 0 if k % 2 else 1)
+    for k in range(22): x = -3.3 + k * .31; b.add(tube('stk', [(x, -3.45 - b.r.random() * .3, 3.3), (x + b.r.uniform(-.2, .2), 3.4, 3.42)], .02, M['old'], 4), 2)
+    loft(b, -1.6, 1.2, 3.25, 12); bench(b, S, -1.95, 1.9); pot(b, 2.1, -3.5, .9); pot(b, 2.55, -3.45, .7); zir(b, .15 * 7 - 1.05, -3.52, .85)
+    b.add(tube('lad', [(2.9, -3.5, 0), (2.75, -3.1, 3.6)], .035, M['old'], 6), 1); b.add(tube('lad', [(3.3, -3.5, 0), (3.15, -3.1, 3.6)], .035, M['old'], 6), 1)
+    for k in range(9): t = (k + 1) / 10; b.add(tube('rung', [(2.88 - .15 * t, -3.5 + .4 * t, 3.6 * t), (3.32 - .15 * t, -3.5 + .4 * t, 3.6 * t)], .02, M['old'], 5), 2)
 
 
 # =============================================================================================================== DELTA
@@ -328,7 +410,7 @@ def delta_roof(b, w, d, h, c):
 
 
 def delta(c):
-    b = B(c['seed']); delta_mats(b, c); M = b.M; M['trim'] = plaster('trim', c.get('trim', 'dcd5c4'), c.get('trim', 'dcd5c4'), c.get('trim', 'dcd5c4'), 9, 0.0, 3.3, .3)
+    b = B(c['seed']); b.c = c; delta_mats(b, c); M = b.M; M['trim'] = plaster('trim', c.get('trim', 'dcd5c4'), c.get('trim', 'dcd5c4'), c.get('trim', 'dcd5c4'), 9, 0.0, 3.3, .3)
     w, d, fl = c['size']; h = fl * 3.2; M['wall'] = flat('w1', 'aaaaaa'); M['side'] = flat('w2', 'aa5544')
     sh = shell('sh', M['wall'], 0, 0, w, d, h, batter=0.004, r=.03, parapet=.75, thick=.2, cell=.5, foot=.015, topmat=M['roof'], soft=.02); sh.data.materials.append(M['side'])
     F = {s: Face(0, 0, w, d, s, .004) for s in 'SENW'}; cuts = []; c['dress'](b, F, cuts, w, d, h)
@@ -371,6 +453,136 @@ def dress_DT1(b, F, cuts, w, d, h):
     o = soft_box('mas', (1.9, .5, .44), (0, -.2, -.02), b.M['trim'], .03, cuts=3); rough(o, .03, b.seed); b.add(S.put(o, -w * .24, 0))
 
 
+def dress_DT2(b, F, cuts, w, d, h):
+    """Never painted: red brick in a concrete frame, green wood, a grape arbour over the door."""
+    S = F['S']; delta_door(b, S, w * .24, cuts=cuts); delta_window(b, S, -w * .24, 1.1, 1.3, 1.2, cuts, grille=True, shut=(6, 40)); balcony(b, S, w * .23, 3.24, 2.9, 1.15, cuts); delta_window(b, S, -w * .25, 4.3, 1.1, 1.3, cuts, shut=(10, 10))
+    for s in 'EW':
+        for u in (-1.8, 1.8): delta_window(b, F[s], u, 4.35, .9, 1.15, cuts, shut=(8, 12))
+        delta_window(b, F[s], 0.9, 1.4, .8, .8, cuts, shut=None, grille=True)
+    for u in (-2.0, 2.0): delta_window(b, F['N'], u, 4.35, .9, 1.1, cuts, shut=(7, 30)); delta_window(b, F['N'], u, 1.5, .8, .7, cuts, shut=None, grille=True)
+    meter(b, S, -.3, 1.5, 3.0); vine(b, S, -.15, 2.85, 3.4, False, 70); pot(b, 3.5, -d / 2 - .4, 1.1); pot(b, .7, -d / 2 - .4, .8, False)
+    o = soft_box('mas', (2.0, .5, .44), (0, -.2, -.02), b.M['conc'], .03, cuts=3); rough(o, .03, b.seed); b.add(S.put(o, -w * .25, 0))
+    b.add(F['E'].put(soft_box('ac', (.85, .32, .6), (0, -.22, 0), b.M['plastic'], .02), 0, 3.6)); b.add(F['E'].put(cyl('fan', .22, .02, (-.14, -.385, .3), b.M['iron'], 14, rot=(R(90), 0, 0)), 0, 3.6), 1)
+
+
+def dress_DT3(b, F, cuts, w, d, h):
+    """Rose house with a long balcony and laundry."""
+    S = F['S']; delta_door(b, S, w * .24, cuts=cuts); delta_window(b, S, -w * .12, 1.1, .9, 1.25, cuts, grille=True); delta_window(b, S, -w * .36, 1.1, .9, 1.25, cuts, shut=(8, 8), grille=True)
+    balcony(b, S, -w * .24, 3.24, 3.6, 1.1, cuts); delta_window(b, S, w * .25, 4.3, 1.1, 1.3, cuts, shut=(30, 8))
+    for s in 'EW':
+        for f in (0, 1): delta_window(b, F[s], 1.9, 1.15 + f * 3.2, .9, 1.15, cuts, shut=(10, 8), grille=not f); delta_window(b, F[s], -1.9, 1.15 + f * 3.2, .9, 1.15, cuts, shut=(7, 22) if f else None, grille=not f)
+    for u in (-2.0, 2.0): delta_window(b, F['N'], u, 4.35, .9, 1.1, cuts, shut=(7, 7)); delta_window(b, F['N'], u, 1.5, .8, .7, cuts, shut=None, grille=True)
+    meter(b, S, .62, 1.5, 3.0); pot(b, 1.0, -d / 2 - .36, 1.0); pot(b, 3.3, -d / 2 - .4, 1.2); pot(b, 3.75, -d / 2 - .3, .8); pot(b, -.3, -d / 2 - .33, .9); pot(b, -3.7, -d / 2 - .33, 1.1)
+    for k in range(3): pot(b, -3.2 + k * .7, -d / 2 - .85, .55, True, 3.3)
+
+
+def dress_DS(b, F, cuts, w, d, h):
+    S = F['S']; c = b.c; delta_door(b, S, w * .24, cuts=cuts); delta_window(b, S, -w * .1, 1.1, .95, 1.25, cuts, grille=True, shut=c.get('sh', (7, 9))); delta_window(b, S, -w * .34, 1.1, .95, 1.25, cuts, grille=c['seed'] > 5, shut=(9, 48))
+    for s in 'EW': delta_window(b, F[s], -1.7, 1.15, .9, 1.15, cuts, shut=(10, 8)); delta_window(b, F[s], 1.9, 1.6, .55, .5, cuts, shut=None, curt=False)
+    for u in (-2.0, 2.0): delta_window(b, F['N'], u, 1.3, .85, .95, cuts, shut=(8, 14))
+    meter(b, S, .75, 1.45, 2.9); pot(b, .7, -d / 2 - .36, .9); pot(b, 3.35, -d / 2 - .36, 1.1)
+    if c.get('vine'): vine(b, S, w * .24 - .95, 2.85, 2.8, True, 60)
+    else: b.add(lathe('zir', [(.05, 0), (.17, .1), (.28, .3), (.3, .48), (.2, .74), (.15, .8), (.18, .86), (.14, .87)], (.05, -d / 2 - .42, 0), b.M['clay'], 18))
+    o = soft_box('mas', (2.1, .5, .44), (0, -.2, -.02), b.M['trim'], .03, cuts=3); rough(o, .03, b.seed); b.add(S.put(o, -w * .28, 0))
+
+
+# =============================================================================================================== TOWN FRONTS
+# One storey of a street front, 9 m wide: y = 0 is the face, the back reaches 0.9 m into the building. Stacked per floor by WorldTown.
+def goods(b, F, u, v, w, n, mix):
+    """A shelf full of things: tins, boxes, sacks, jars, bolts of cloth."""
+    M, r = b.M, b.r; x = -w / 2 + .08; b.add(F.put(soft_box('shelf', (w, .3, .03), (0, .5, 0), M['old'], .006), u, v), 1)
+    while x < w / 2 - .1:
+        k = r.choice(mix); m = M['g%d' % r.randrange(6)]; q = r.uniform(.07, .11)
+        if k == 'tin': o = cyl('gd', q * .5, q * 1.3, (x + q / 2, .46, .03), m, 8)
+        elif k == 'box': q *= 1.5; o = box('gd', (q, .18, q * r.uniform(.8, 1.7)), (x + q / 2, .48, .03), m)
+        elif k == 'jar': o = lathe('gd', [(q * .45, 0), (q * .5, q * 1.2), (q * .32, q * 1.5), (q * .36, q * 1.7), (.01, q * 1.72)], (x + q / 2, .46, .03), M['room2'], 8)
+        elif k == 'roll': o = cyl('gd', q * .6, .34, (x + q * .6, .62, .03 + q * .6), M['cl%d' % r.randrange(6)], 8, rot=(R(90), 0, 0)); q *= 1.2
+        else: q = .34; o = lathe('gd', [(.13, 0), (.17, .1), (.16, .26), (.06, .34), (.09, .4)], (x + q / 2, .45, .03), M['sack'], 10)
+        b.add(F.put(o, u, v), 1); x += q + r.uniform(.01, .05)
+
+
+def front(c):
+    b = B(c['seed']); b.c = c; delta_mats(b, c); M = b.M; h = c['h']; W = 9.0; najd_ = c.get('najd'); M['trim'] = gypsum('trim8', 'e0d6c0', 'b08358') if najd_ else plaster('trim', 'dcd5c4', 'dcd5c4', 'dcd5c4', 9, 0.0, 3.3, .3)
+    if najd_:
+        M['gyp'] = M['trim']; M['beam'] = stuff('beam', 'bark_brown_02', 0.7, '77583d', bump=.02, rot=(0, R(90), 0)); M['end'] = stuff('end', 'weathered_planks', 0.5, 'a5835a', rot=(R(90), 0, 0)); M['gwood'] = M['pwood']; M['cur'] = M['lace']
+        M['shut'] = painted('shut', patterns.najdi_shutter('h8s' + c['name'], w=512, h=512, seed=int(c['seed']), accent=c.get('sacc', patterns.BLU)))
+    for k, v in enumerate(('8f4034', 'b8923f', '506b7a', '5f7350', 'cfc6b0', '6e5547')): M['g%d' % k] = flat('g%d' % k, v, .45, .35, scale=9)
+    M['room2'] = flat('jar', '7a4a22', .15, .4); M['sack'] = stuff('sack', 'reed_roof_03', .6, 'bda27a', bump=.006, keep=.4); M['wall'] = flat('w1', 'aaaaaa'); M['in'] = flat('inn', c.get('inside', '8a7f68'), .9, .3, scale=1.2); M['lampm'] = flat('lampm', 'f2e4bd', .3, .05)
+    sh = soft_box('sh', (W, .9, h), (0, .45, 0), M['wall'], 0, cuts=12); F = Face(0, 0, W, 0, 'S', 0.0); cuts = []; c['dress'](b, F, cuts, h); boolean(sh, cuts); shade(sh, True, 40)
+    for v in sh.data.vertices:                                   # edges stay where the next storey and the neighbours meet them
+        k = min(1, max(0, 4.5 - abs(v.co.x)) * 4) * min(1, max(0, min(v.co.z, h - v.co.z)) * 4); v.co += lump(v.co, .05 if najd_ else .02, b.seed) * k
+    b.add(sh); return b, {M['wall']: mud('wall8', c['mud'], top=c.get('top', 8), seed=b.seed, crumble=.3, spots=b.spots, base=.45 if c.get('foot') else .02) if najd_ else plaster('wall8', c['col'], c['dado'], c['line'], c.get('top', 8), 1.1 if c.get('foot') else -.5, b.seed, c.get('worn', .45), b.spots)}
+
+
+def shopfront(b, F, cuts, h, w=6.6):
+    """Open shop: counter of glass, shelves behind, rolled-up shutter, goods in front, price boards (no words)."""
+    M, r = b.M, b.r; H = 2.62; cuts.append(F.pocket(0, .16, w, H - .16, .84, .012))
+    V = [(-w / 2, .1, .17), (w / 2, .1, .17), (w / 2, .1, H), (-w / 2, .1, H), (-w / 2, .82, .17), (w / 2, .82, .17), (w / 2, .82, H), (-w / 2, .82, H)]
+    b.add(raw('in', V, [(4, 5, 6, 7)], M['in'], smooth=False))
+    for x in (-w / 2, -w / 6, w / 6, w / 2): b.add(F.put(soft_box('post', (.1, .12, H - .16), (0, .05, .16), M['pdoor'], .012), x, 0), 0)
+    b.add(F.put(soft_box('post', (w + .1, .12, .12), (0, .05, H - .12), M['pdoor'], .012), 0, 0), 0)
+    b.add(F.put(cyl('roll', .15, w + .1, (-(w + .1) / 2, .17, H - .05), M['tin'], 12, rot=(0, R(90), 0)), 0, 0), 0)
+    for k in range(3): b.add(F.put(box('slat', (w, .02, .1), (0, .06 + .01 * (k % 2), H - .33 + k * .1), M['tin']), 0, 0), 1)
+    mix = b.c.get('goods', ['tin', 'box', 'jar'])
+    for sx in (-1, 1):       # window bays left and right of the way in
+        u = sx * w / 3; b.add(F.put(soft_box('base', (w / 3 - .1, .12, .55), (0, .05, .16), M['pdoor'], .012), u, 0), 0)
+        for k, z in enumerate((.72, 1.13, 1.54, 1.95)): goods(b, F, u, z, w / 3 - .16, 9, mix)
+        b.add(F.put(box('gl', (w / 3 - .1, .012, .05), (0, .03, 1.5), M['pdoor']), u, 0), 1)
+        sheet = [(-.14, .1), (.14, .1)]
+        for k in range(3): b.add(F.put(soft_box('card', (.3, .015, .22), (-.6 + k * .55 + r.uniform(-.08, .08), -.005, 2.2), M['g%d' % ((k * 2 + 1) % 6)], .003, rot=(0, R(r.uniform(-5, 5)), 0)), u, 0), 2)
+    for z in (1.13, 1.54, 1.95): goods(b, F, 0, z, w / 3 - .16, 9, mix)
+    b.add(F.put(soft_box('cnt', (w / 3 - .5, .35, .95), (.1, .45, .16), M['old'], .02), 0, 0), 0); b.add(F.put(soft_box('mat', (1.7, .5, .03), (0, -.28, .02), M['cl3'], .006), 0, 0), 1)
+    for x in (-1.9, 0, 1.9): b.add(F.put(cyl('lmp', .05, .5, (-.25, .32, H - .28), M['lampm'], 8, rot=(0, R(90), 0)), x, 0), 1)
+    o = soft_box('step', (w + .2, .5, .16), (0, -.02, 0), M['stone'], .02, cuts=4); rough(o, .012, b.seed); b.add(F.put(o, 0, 0))
+    # baskets and sacks out on the step, under the windows
+    for sx in (-1, 1):
+        for k in range(3):
+            x = sx * (1.55 + k * .68); kind = (k + (sx > 0)) % 3
+            if kind == 0: b.add(F.put(lathe('sk', [(.2, 0), (.25, .12), (.24, .36), (.2, .44), (.23, .5), (.19, .46), (.01, .47)], (0, -.3, 0), M['sack'], 12), x, .02), 0)
+            else: b.add(F.put(lathe('bk', [(.2, 0), (.27, .28), (.28, .3), (.25, .29), (.01, .25)], (0, -.3, 0), M['straw'], 12), x, .02), 0); b.add(leaves('fr_', M['g%d' % (1 if kind == 1 else 3)], [(tuple(F.at(x, .34, .3)), .09)], .11, k + 3, 26), 1)
+
+
+def dress_FDS(b, F, cuts, h):
+    shopfront(b, F, cuts, h); meter(b, F, 3.9, 1.5, h)
+    b.add(F.put(soft_box('cor', (9, .1, .12), (0, 0, h - .14), b.M['trim'], .02, cuts=3), 0, 0), 0)
+
+
+def dress_FNS(b, F, cuts, h):
+    shopfront(b, F, cuts, h, 6.2); beams(b, F, h - .28, row(-4.2, 4.2, .6))
+    for s in (-1, 1):
+        o = soft_box('fr', (.17, .05, 2.75), (0, -.01, 0), b.M['trim'], .018, cuts=3); rough(o, .018, b.seed); b.add(F.put(o, s * 3.25, 0)); vents(cuts, F, s * 3.9, 2.3, 2, .4, .22)
+
+
+def dress_FDG(b, F, cuts, h):
+    delta_door(b, F, .25, cuts=cuts)
+    for u in (-3.2, -1.55, 2.0, 3.5): delta_window(b, F, u, 1.15, .9, 1.25, cuts, grille=True, shut=(8, 9) if u in (-3.2, 3.5) else None)
+    meter(b, F, 1.25, 1.5, h); pot(b, -1.0, -.34, 1.0); pot(b, 2.7, -.34, .8); b.add(F.put(soft_box('cor', (9, .1, .12), (0, 0, h - .14), b.M['trim'], .02, cuts=3), 0, 0), 0)
+
+
+def dress_FDU(b, F, cuts, h):
+    v2 = b.c['seed'] > 23
+    if v2: balcony(b, F, -2.9, .12, 2.4, .95, cuts); balcony(b, F, 2.9, .12, 2.4, .95, cuts); delta_window(b, F, 0, .95, 1.3, 1.4, cuts, shut=(8, 30))
+    else:
+        for u, a in ((-3.3, (8, 8)), (0, (20, 8)), (3.3, (8, 60))): delta_window(b, F, u, .95, 1.1, 1.4, cuts, shut=a)
+        b.add(F.put(soft_box('ac', (.85, .32, .6), (0, -.22, 0), b.M['plastic'], .02), 1.65, .35)); b.add(F.put(cyl('fan', .22, .02, (-.14, -.385, .3), b.M['iron'], 14, rot=(R(90), 0, 0)), 1.65, .35), 1)
+        b.add(F.put(tube('ln', [(-2.2, -.5, .75), (-1.1, -.5, .7)], .006, b.M['iron'], 4), 0, 0), 2); sheet8(b, F, -1.65, .72, .9, .62, 'cl2', .5)
+        for u in (-2.2, -1.1): b.add(F.put(box('arm', (.03, .5, .03), (0, -.25, 0), b.M['iron']), u, .72), 2)
+    b.add(F.put(soft_box('cor', (9, .1, .12), (0, 0, h - .14), b.M['trim'], .02, cuts=3), 0, 0), 0)
+
+
+def dress_FNU(b, F, cuts, h):
+    for u, k in ((-3.5, 1), (-1.75, 2), (1.75, 2), (3.5, 0)): najd_window(b, F, u, .95, .66, 1.05, cuts=cuts, kind=k)
+    vents(cuts, F, 0, 2.35, 14, .58); beams(b, F, h - .3, row(-4.2, 4.2, .6))
+    # a hanging lattice bay in the middle
+    M = b.M; P = [soft_box('bay', (1.7, .62, .14), (0, -.3, .3), M['old'], .015), soft_box('bay', (1.8, .7, .12), (0, -.3, 2.2), M['old'], .015), soft_box('bay', (1.6, .55, .62), (0, -.28, .42), M['pwood'], .01), box('bay', (1.5, .44, 1.2), (0, -.24, 1.02), M['room'])]
+    for x in (-.8, -.27, .27, .8): P.append(soft_box('bp', (.06, .06, 1.2), (x, -.54, 1.03), M['old'], .006))
+    for o in P: b.add(F.put(o, 0, 0), 0)
+    for x in range(13):
+        if x % 4: b.add(F.put(tube('lat', [(-.8 + x * 1.6 / 12, -.53, 1.03 + i * 1.17 / 10) for i in range(11)], [.01 if i % 2 else .022 for i in range(11)], M['pwood'], 4, caps=False), 0, 0), 2)
+    for z in range(1, 7): b.add(F.put(tube('lat', [(-.8, -.53, 1.03 + z * .17), (.8, -.53, 1.03 + z * .17)], .011, M['pwood'], 4, caps=False), 0, 0), 2)
+    for s in (-1, 1): b.add(F.put(prism('br', [(0, 0), (.5, .4), (0, .4)], .1, (0, 0, 0), M['old'], rot=(0, 0, R(-90)), bevel=.01), s * .6, -.08), 1)
+
+
 # ---------------------------------------------------------------------------------------------------------------- scene
 def studio(img, cam, look, sun=(52, 138), ground='c9a77a', res=(960, 540), spp=40, lens=24):
     sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = spp; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 4
@@ -383,13 +595,28 @@ def studio(img, cam, look, sun=(52, 138), ground='c9a77a', res=(960, 540), spp=4
     l = bpy.data.lights.new('sun', 'SUN'); l.energy = 4.2 if sun[0] > 20 else 3.0; l.angle = .01; l.color = (1, .93, .82) if sun[0] > 20 else (1, .62, .35); lo = bpy.data.objects.new('sun', l); sc.collection.objects.link(lo); lo.rotation_euler = (R(90 - sun[0]), 0, R(sun[1] - 180 + 90 + 90))
     cd = bpy.data.cameras.new('c'); cd.lens = lens; co = bpy.data.objects.new('c', cd); sc.collection.objects.link(co); co.location = cam; co.rotation_euler = (Vector(look) - Vector(cam)).to_track_quat('-Z', 'Y').to_euler(); sc.camera = co
     sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.render.resolution_x, sc.render.resolution_y = res; sc.render.filepath = img; sc.render.image_settings.file_format = 'JPEG'
-    for o in sc.objects: o.hide_render = False
+    for o in sc.objects: o.hide_render = o.location.z < -40 or (sys.argv[-1] == 'draft' and '_LOD' in o.name)
     bpy.ops.render.render(write_still=True)
 
 
 SPEC = {
     'NM1': dict(kind='najd', mud='bd8e61', mass=[(0, 0, 9.8, 8.4, 3.95, .55), (-3.05, 2.35, 3.7, 3.3, 6.5, .5)], seed=1.0, dress=dress_NM1, doors=[(1, patterns.RED)]),
     'DT1': dict(kind='delta', size=(8.4, 7.8, 2), seed=2.0, col='c9a869', dado='5b8f8c', line='8a4a33', shut='2f6f7c', door='2f6f7c', dress=dress_DT1),
+    'FDS': dict(kind='front', h=3.05, seed=21.0, col='c9b48a', dado='7a5a45', line='e3d8c2', shut='3d6a5c', door='3d6a5c', foot=True, dress=dress_FDS),
+    'FDG': dict(kind='front', h=3.05, seed=22.0, col='c9b48a', dado='6c7f86', line='e3d8c2', shut='4b6f86', door='5b3a27', foot=True, dress=dress_FDG),
+    'FDU': dict(kind='front', h=3.05, seed=23.0, col='c9b48a', dado='c9b48a', line='c9b48a', shut='3d6a5c', door='3d6a5c', dress=dress_FDU, worn=.55),
+    'FDV': dict(kind='front', h=3.05, seed=24.0, col='c9b48a', dado='c9b48a', line='c9b48a', shut='6b4a30', door='6b4a30', dress=dress_FDU, worn=.55),
+    'FNS': dict(kind='front', najd=True, h=3.3, seed=25.0, mud='b98a5e', shut='2f6f68', door='5f4531', foot=True, dress=dress_FNS, goods=['jar', 'roll', 'box', 'sack']),
+    'FNU': dict(kind='front', najd=True, h=3.3, seed=26.0, mud='b98a5e', shut='5f4531', door='5f4531', dress=dress_FNU),
+    'NS1': dict(kind='najd', mud='b88b60', mass=[(0, 0, 6.2, 5.2, 3.3, .55)], seed=3.0, dress=dress_NS1, doors=[(5, patterns.BLU)], dseed=3),
+    'NM2': dict(kind='najd', mud='b07a50', light='c69a6c', dark='744b33', trim='dccfb4', mass=[(0, 0, 9.6, 8.2, 3.35, .6), (2.95, -2.25, 3.7, 3.7, 6.3, .48)], seed=4.0, dress=dress_NM2, doors=[(7, patterns.BLU)], leaves=2, dseed=6, crumble=.8, curtain=['27423f', 'c9b78a', '27423f', '8c2f26']),
+    'NL1': dict(kind='najd', mud='c29a6c', light='d6b488', mass=[(0, 0, 9.6, 8.2, 6.95, .6)], seed=5.0, dress=dress_NL1, doors=[(9, patterns.GRN)], dseed=9, crumble=.35, sacc=patterns.GRN, leaves=2),
+    'NL2': dict(kind='najd', mud='b3875c', dark='6f4f37', mass=[(-2.0, 0, 5.8, 8.2, 6.7, .58), (2.55, .25, 4.5, 7.7, 3.25, .6)], seed=6.0, dress=dress_NL2, doors=[(11, patterns.RED)], dseed=12, crumble=1.0),
+    'DM1': dict(kind='najd', mud='937353', dark='5f4733', light='ad8d68', mass=[(0, 0, 7.0, 6.6, 3.05, .16)], seed=7.0, dress=dress_DM1, doors=[(1, patterns.BLU)], crumble=.9, amp=.09),
+    'DT2': dict(kind='delta', size=(8.6, 7.8, 2), seed=8.0, col='c9c0aa', dado='8f8a7c', line='8f8a7c', shut='3f6b45', door='5b3a27', bare='SENW', dress=dress_DT2, mortar=-.03, roof='loft tank dish hay', tank='d8d4c6'),
+    'DT3': dict(kind='delta', size=(8.4, 7.6, 2), seed=9.0, col='c98b78', dado='8a4f46', line='e3d8c2', shut='e0dccb', door='6a8f6a', dress=dress_DT3, bare='N', rebar=False, worn=.35, roof='tank line dish'),
+    'DS1': dict(kind='delta', size=(8.0, 7.6, 1), seed=10.0, col='d8d6c6', dado='4f86a8', line='2f5f86', shut='2f6a96', door='2f6a96', dress=dress_DS, bare='N', vine=True, worn=.6, roof='loft line hay', rebar=False),
+    'DS2': dict(kind='delta', size=(8.0, 7.6, 1), seed=3.5, col='93b59a', dado='5d7f68', line='c9a05a', shut='7a4b2c', door='7a4b2c', dress=dress_DS, bare='ENW', worn=.75, roof='tank hay dish line', sh=(60, 8)),
 }
 
 
@@ -397,7 +624,7 @@ LOW = [None, None]
 
 
 def make(name):
-    reset(); c = dict(SPEC[name]); c['name'] = name; b, main = najd(c) if c['kind'] == 'najd' else delta(c)
+    reset(); c = dict(SPEC[name]); c['name'] = name; b, main = {'najd': najd, 'delta': delta, 'front': front}[c['kind']](c)
     if c['kind'] == 'najd': main = {b.M['mud']: main}
     LOW[:] = [None, None]
     if getattr(b, 'low', None):
@@ -472,4 +699,5 @@ if __name__ == '__main__':
         ob = make(n)
         if mode == 'draft':
             for tagn, cam, look in (('3m', (1.6, -8.2, 1.7), (-.6, -4, 1.9)), ('15m', (9, -17, 1.7), (0, 0, 2.6))):
+                if n[0] == 'F': cam, look = ((1.2, -4.6, 1.7), (-.4, 0, 1.6)) if tagn == '3m' else ((4, -8, 1.7), (0, 0, 1.6))
                 if os.environ.get('V', tagn) == tagn: studio('/tmp/h8/%s_%s.jpg' % (n, tagn), cam, look, res=(int(1120 * q), int(630 * q)), spp=int(24))

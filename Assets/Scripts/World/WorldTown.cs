@@ -57,6 +57,7 @@ public static class WorldTown
     /// <summary>Everything the town is made of (pure data; tests read it).</summary>
     public class Plan
     {
+        public List<PlaceModel> models = new List<PlaceModel>();   // finished houses and street fronts
         public bool delta;
         public readonly List<Lot> lots = new List<Lot>();
         public readonly List<Sign> signs = new List<Sign>();
@@ -482,7 +483,15 @@ public static class WorldTown
         bool unfinished = delta && l.use == Use.House && r.Next(3) == 0;
         if (unfinished) par = 0.25f;
         float w = l.w, d = l.d;
+        if (l.use == Use.House && (!delta || floors <= 2 || l.style % 5 < 2) && Finished(t, l, floors)) return;
+        bool fronts = l.use != Use.Bank && l.use != Use.Cafe && (shop || delta) && Houses.Fronts(delta); if (fronts) unfinished = false;
         Material wall = l.use == Use.Bank ? M.stone : M.walls[r.Next(M.walls.Length)];
+        if (fronts)
+        {   // every storey of the street side is a finished piece; the other walls take its colour
+            Color tone = Houses.Shade(l.c.x, l.c.z); if (tone.a == 0f) tone = Color.white; par = delta ? 0.6f : 0.95f;
+            wall = delta ? WorldPlaces.Dye(LookMat.BuildPlaster, 0.74f * tone.r, 0.66f * tone.g, 0.5f * tone.b) : WorldPlaces.Dye(LookMat.BuildMud, 0.7f * tone.r, 0.53f * tone.g, 0.36f * tone.b);
+            for (int f = 0; f < floors; f++) { Vector3 at = l.P(0f, f * fh, d * 0.5f); t.pl.models.Add(new PlaceModel { id = Houses.Front(delta, shop, f, l.style), x = at.x, y = at.y, z = at.z, yaw = l.yaw, tint = tone, wide = (w - 0.03f) / 9f }); }
+        }
         // ---- front wall
         var front = new List<Hole>();
         float doorU;
@@ -495,7 +504,7 @@ public static class WorldTown
         else
         {
             doorU = w * (0.3f + 0.4f * (float)r.NextDouble());
-            if (BuildingKit.Get("najd_door") == null) front.Add(Win(doorU, 0f, 1.2f, 2.3f, M.door, 1)); l.doorX = w * 0.5f - doorU;
+            if (fronts) doorU = w * 0.5f + 0.25f * w / 9f; if (BuildingKit.Get("najd_door") == null) front.Add(Win(doorU, 0f, 1.2f, 2.3f, M.door, 1)); l.doorX = w * 0.5f - doorU;
             for (float u = 1.4f; u < w - 1f; u += 2.6f) if (Mathf.Abs(u - doorU) > 1.6f) front.Add(Win(u, 1.0f, delta ? 1.1f : 0.85f, delta ? 1.3f : 1.05f, M.glass));
         }
         var bayU = new List<float>();
@@ -505,7 +514,8 @@ public static class WorldTown
                 front.Add(Win(u, f * fh + 0.9f, delta ? 1.1f : 0.9f, delta ? 1.5f : 1.2f, M.glass, l.use == Use.Bank ? 3 : 0));
                 if (f == 1) bayU.Add(u);
             }
-        Wall(t, l, wall, new Vector3(w * 0.5f, 0f, d * 0.5f), Vector3.left, Vector3.forward, w, H + par, front);
+        if (fronts) Wall(t, l, wall, new Vector3(w * 0.5f, H, d * 0.5f), Vector3.left, Vector3.forward, w, par, new List<Hole>());
+        else Wall(t, l, wall, new Vector3(w * 0.5f, 0f, d * 0.5f), Vector3.left, Vector3.forward, w, H + par, front);
         // ---- back wall: windows on the upper floors, a back door
         var back = new List<Hole> { Win(w * 0.7f, 0f, 1f, 2.2f, M.door, 1) };
         for (int f = 0; f < floors; f++) for (float u = 1.6f; u < w - 1.2f; u += 3.2f) if (f > 0 || Mathf.Abs(u - w * 0.7f) > 1.5f) back.Add(Win(u, f * fh + 1f, 0.8f, 1f, M.glass));
@@ -527,7 +537,7 @@ public static class WorldTown
         ParapetRing(t, l, wall, w, d, H, par, pt);
         // ---- cornices between floors (front) and the roof line
         var fr = l.Rot;
-        for (int f = 1; f <= floors; f++) t.m.Box(l.P(0f, f * fh - 0.08f, d * 0.5f + 0.06f), new Vector3(w + 0.04f, 0.16f, 0.12f), fr, M.trim);
+        if (!fronts) for (int f = 1; f <= floors; f++) t.m.Box(l.P(0f, f * fh - 0.08f, d * 0.5f + 0.06f), new Vector3(w + 0.04f, 0.16f, 0.12f), fr, M.trim);
         if (!delta && !unfinished) Crenellations(t, l, w, d, H + par);
         if (unfinished) Rebar(t, l, w, d, H);
         // ---- bank: pilasters and steps-free entrance canopy
@@ -535,15 +545,15 @@ public static class WorldTown
             for (int i = 0; i < 4; i++) t.m.Box(l.P(-w * 0.42f + i * w * 0.28f, 0f, d * 0.5f + 0.15f), new Vector3(0.5f, H, 0.3f), fr, M.trim);
         // ---- mashrabiya bays (Najd) / balconies (Delta) on the first upper floor
         var used = new HashSet<int>();
-        KitFacade(t, l, delta, w, d, H, shop, doorU);
-        if (floors > 1 && bayU.Count > 0 && l.use != Use.Bank)
+        if (!fronts) KitFacade(t, l, delta, w, d, H, shop, doorU);
+        if (!fronts && floors > 1 && bayU.Count > 0 && l.use != Use.Bank)
         {
             int k = r.Next(bayU.Count);
             if (!delta && r.Next(10) < 6) { Mashrabiya(t, l, bayU[k], fh + 0.75f, d); used.Add(k); }
             if (delta && !SponsorSlots.On(l.slot)) for (int i = 0; i < bayU.Count; i++) if ((i + l.style) % 2 == 0) { Balcony(t, l, bayU[i], fh, d); used.Add(i); }
         }
         // ---- facade AC units under some windows
-        for (int f = 1; f < floors; f++)
+        for (int f = 1; f < floors && !fronts; f++)
             for (int i = 0; i < bayU.Count; i++)
                 if (!(f == 1 && (used.Contains(i) || SponsorSlots.On(l.slot))) && r.Next(4) == 0) AcUnit(t, l, bayU[i], f * fh + 0.25f, d);
         // ---- shop: awning, sign board, goods
@@ -581,6 +591,21 @@ public static class WorldTown
         }
         l.Height = H + par;
         t.cols.Add(new WorldCollider(new Vector3(l.c.x, (H + par) * 0.5f, l.c.z), Size(l, w, H + par, d)));
+    }
+
+    // A finished house on a lot, its front on the building line; a low wall closes what is left open beside it.
+    private static bool Finished(T t, Lot l, int floors)
+    {
+        var k = Houses.Pick(t.delta, l.w, l.d, floors, l.style >> 2); if (k == null) return false;
+        float s = Mathf.Min(Mathf.Clamp(l.w / k.w, 0.86f, 1.12f), l.d / k.d); Vector3 at = l.P(0f, 0f, (l.d - k.d * s) * 0.5f);
+        t.pl.models.Add(new PlaceModel { id = "m:" + k.id, x = at.x, z = at.z, yaw = l.yaw, size = s, tint = Houses.Shade(at.x, at.z) });
+        float gap = (l.w - k.w * s) * 0.5f;
+        if (gap > 0.04f) foreach (float e in new[] { -1f, 1f })
+        {
+            Vector3 g = l.P(e * (k.w * s + gap) * 0.5f, 0f, l.d * 0.5f - 0.6f); t.m.Box(g, new Vector3(gap + 0.3f, 2.3f, 0.3f), l.Rot, t.delta ? WorldPlaces.Lime : WorldPlaces.Mud); t.m.Box(g + Vector3.up * 2.3f, new Vector3(gap + 0.3f, 0.1f, 0.4f), l.Rot, WorldPlaces.Gypsum);
+        }
+        l.doorX = k.door * k.w * s; l.Height = k.h * s;
+        t.cols.Add(new WorldCollider(new Vector3(l.c.x, l.Height * 0.5f, l.c.z), Size(l, l.w, l.Height, l.d))); return true;
     }
 
     // Each house picks its own shutters.
@@ -1014,6 +1039,7 @@ public static class WorldTown
         if (pl == null) return info;
         System.Func<Vector3, Vector3> W = place.TransformPoint;
         float yaw0 = place.eulerAngles.y;
+        var houses = new GameObject("Town Houses"); houses.transform.SetParent(place, false); PlaceModel.SpawnAll(houses.transform, pl.models); culled.Add((houses, place.position, 1400f));
         // ---- signs (flat on the facades, EN above AR)
         var signs = new GameObject("Town Signs");
         signs.transform.SetParent(place, false);

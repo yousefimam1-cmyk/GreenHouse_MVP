@@ -18,7 +18,16 @@ public static class Houses
     public static readonly Kind[] All =
     {
         new Kind { id = "House/NM1", floors = 1, w = 9.8f, d = 8.4f, h = 4.5f, more = new[] { 1.6f, 4.1f, 3.9f, 4.7f, 0.45f, -2.3f, 4.2f, -1.05f, 4.95f, 1.2f } },
+        new Kind { id = "House/NM2", floors = 1, w = 9.6f, d = 8.2f, h = 3.9f, more = new[] { 2f, 4.1f, 3.9f, 4.7f, 0.45f, 0.9f, 4.1f, 1.5f, 4.75f, 1.2f } },
+        new Kind { id = "House/NS1", floors = 1, w = 6.2f, d = 5.2f, h = 3.85f, more = new[] { 1.25f, 2.6f, 2.85f, 3.2f, 0.45f, -1.45f, 2.6f, -0.85f, 3.3f, 1.1f } },
+        new Kind { id = "House/NL1", floors = 2, w = 9.6f, d = 8.2f, h = 7.5f, more = new[] { 1.8f, 4.1f, 4f, 4.7f, 0.45f, -3.85f, 4.1f, -2.05f, 4.7f, 0.45f, -1.72f, 4.1f, -1.12f, 4.85f, 1.2f } },
+        new Kind { id = "House/NL2", floors = 2, w = 9.8f, d = 8.2f, h = 7.2f, more = new[] { -1.65f, 4.1f, -1.05f, 4.85f, 1.2f } },
         new Kind { id = "House/DT1", delta = true, floors = 2, w = 8.4f, d = 7.8f, h = 7.1f, door = -0.24f, more = new[] { 1.05f, 3.9f, 3f, 4.3f, 0.45f, 0.2f, 3.9f, 0.9f, 4.65f, 0.9f } },
+        new Kind { id = "House/DT2", delta = true, floors = 2, w = 8.6f, d = 7.8f, h = 7.1f, door = -0.24f, more = new[] { 1.15f, 3.9f, 3.15f, 4.3f, 0.45f } },
+        new Kind { id = "House/DT3", delta = true, floors = 2, w = 8.4f, d = 7.6f, h = 7.1f, door = -0.24f },
+        new Kind { id = "House/DS1", delta = true, floors = 1, w = 8f, d = 7.6f, h = 3.9f, door = -0.24f, more = new[] { 1.2f, 3.8f, 3.3f, 4.2f, 0.45f } },
+        new Kind { id = "House/DS2", delta = true, floors = 1, w = 8f, d = 7.6f, h = 3.9f, door = -0.24f, more = new[] { 1.2f, 3.8f, 3.3f, 4.2f, 0.45f, -0.35f, 3.8f, 0.25f, 4.5f, 0.9f } },
+        new Kind { id = "House/DM1", delta = true, floors = 0, w = 7f, d = 6.6f, h = 3.2f, door = -0.15f, more = new[] { 1f, 3.3f, 2.9f, 3.9f, 0.45f, -0.3f, 3.3f, 0.3f, 3.85f, 1f, -3.35f, 3.1f, -2.75f, 3.55f, 2f } },   // mud
     };
 
     public static Kind Find(string id) { foreach (var k in All) if (k.id == id) return k; return null; }
@@ -52,7 +61,14 @@ public static class Houses
 
     // Sun, rain and another batch of plaster: four quiet shades, so two of a kind are never the same colour.
     private static readonly Color[] shades = { new Color(0f, 0f, 0f, 0f), new Color(0.9f, 0.88f, 0.86f, 1f), new Color(1f, 0.94f, 0.86f, 1f), new Color(0.86f, 0.9f, 0.92f, 1f) };
-    private static Color Shade(float x, float z) => shades[(int)Mathf.Repeat(Mathf.Floor(x * 0.37f + z * 0.53f), 4f)];
+    public static Color Shade(float x, float z) => shades[(int)Mathf.Repeat(Mathf.Floor(x * 0.37f + z * 0.53f), 4f)];
+
+    // ---- town: rows of houses, and street fronts of one storey (9 m wide, 0.9 m deep) stacked floor by floor
+
+    /// <summary>Is there a street front of the region in this build?</summary>
+    public static bool Fronts(bool delta) => PlaceModel.Has(delta ? "m:House/FDS" : "m:House/FNS") && PlaceModel.Has(delta ? "m:House/FDU" : "m:House/FNU");
+
+    public static string Front(bool delta, bool shop, int floor, int style) => "m:House/" + (!delta ? (floor == 0 ? "FNS" : "FNU") : floor == 0 ? (shop || !PlaceModel.Has("m:House/FDG") ? "FDS" : "FDG") : ((style >> 3) + floor) % 2 == 0 && PlaceModel.Has("m:House/FDV") ? "FDV" : "FDU");
 
     /// <summary>The bench, the jars...: boxes on the model itself (the walls are the caller's).</summary>
     public static void Extras(Transform root, Kind k)

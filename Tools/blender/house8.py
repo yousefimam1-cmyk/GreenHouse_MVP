@@ -409,7 +409,7 @@ def bake8(ob, size):
         s.material.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = 1.0 if s.material.get('det') else 0.0
     det = _do_bake(ob, 'METAL', size // 2, 1, m)[..., 0]
     for s in ob.material_slots: s.material.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = 0.0
-    nrm = _do_bake(ob, 'NORMAL', size, 2, m)[..., :3]; print('normal', time.time() - t0, flush=True)
+    nrm = _do_bake(ob, 'NORMAL', size, 1, m)[..., :3]; print('normal', time.time() - t0, flush=True)
     g = box('__gp', (60, 60, .2), (0, 0, -.2)); keep = [s.material for s in ob.material_slots]; plain = _nodes('__plain')[0]      # the shader would run for every ray
     for s in ob.material_slots: s.material = plain
     ao = _do_bake(ob, 'AO', size // 4, 110, m, others=[g])[..., 0]; ao = np.repeat(np.repeat(ao, 2, 0), 2, 1)
