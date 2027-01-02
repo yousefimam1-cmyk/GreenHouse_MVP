@@ -137,7 +137,7 @@ namespace UnityRoom
             // each part on its own: one that breaks leaves its checks failed and the rest still runs
             foreach (var part in new (string, float, Func<IEnumerator>)[]
             {
-                ("slots", 60, Slots), ("walk", 300, Walk), ("play", 120, Play), ("people", 330, People), ("pictures", 330, Pictures)
+                ("slots", 60, Slots), ("walk", 300, Walk), ("play", 120, Play), ("people", 330, People), ("pictures", 700, Pictures)
             })
                 yield return Guard(part.Item1, Mathf.Min(Real + part.Item2, RealLimit - 20), part.Item3());
             Keys();
@@ -366,7 +366,7 @@ namespace UnityRoom
 
         IEnumerator People()
         {
-            var seen = new Dictionary<Locomotion, Seen>();
+            var seen = new Dictionary<Locomotion, Seen>(); var met = new HashSet<Locomotion>(); var gone = new List<Locomotion>();
             int bodies = 0, close = 0, slid = 0, turned = 0, stuck = 0, steps = 0, most = 0;
             float metres = 0, deepest = 0, nearest = 99, worstSlide = 0, worstTurn = 0, worstStuck = 0, time = 0;
             string wb = "", wc = "", wf = "", wh = "", ws = "";
@@ -385,6 +385,10 @@ namespace UnityRoom
                 time += Time.deltaTime;
                 var all = Locomotion.All;
                 int others = 0;
+                // somebody who went home starts afresh on the next visit
+                gone.Clear();
+                foreach (var l in seen.Keys) if (!all.Contains(l)) gone.Add(l);
+                foreach (var l in gone) seen.Remove(l);
                 for (int i = 0; i < all.Count; i++)
                 {
                     var l = all[i];
@@ -399,7 +403,7 @@ namespace UnityRoom
                     }
                     if (l.External) continue;
                     others++; staff |= l.GetComponent("Staff");
-                    if (!seen.TryGetValue(l, out var s)) seen[l] = s = new Seen { anchor = p, last = p };
+                    if (!seen.TryGetValue(l, out var s)) { seen[l] = s = new Seen { anchor = p, last = p }; met.Add(l); }
                     float deep = Inside(p, Radius, Tall, out var who);
                     deepest = Mathf.Max(deepest, deep);
                     if (deep > Poke) { bodies++; Once("people bodies: " + l.name + " in " + Name(who)); if (wb == "") wb = l.name + " in " + Name(who) + " " + At(p); }
@@ -434,8 +438,8 @@ namespace UnityRoom
             };
             while (time < 180 && Real < partEnd - 3) yield return null;
             late = null;
-            bool real = time >= 179 && seen.Count >= 2 && most >= 2 && staff && steps > 100 && metres > 30;
-            string seenText = $"; {seen.Count} people, {Num(metres)} m, {steps} steps, {Num(time)} s{(staff ? "" : ", no staff")}" + (real ? "" : ", too little to judge");
+            bool real = time >= 179 && met.Count >= 2 && most >= 2 && staff && steps > 100 && metres > 30;
+            string seenText = $"; {met.Count} people, {Num(metres)} m, {steps} steps, {Num(time)} s{(staff ? "" : ", no staff")}" + (real ? "" : ", too little to judge");
             Set("people bodies", real && bodies == 0, $"deepest {Num(deepest)} m, {bodies} frames" + seenText, wb);
             Set("people distance", real && close == 0, $"nearest {Num(nearest)} m, {close} frames" + seenText, wc);
             Set("feet", real && slid == 0, $"worst slide {Num(worstSlide)} m, {slid} times" + seenText, wf);
@@ -543,7 +547,7 @@ namespace UnityRoom
         }
 
         // ---------- (e) pictures, (f) cost ----------
-        Camera cam; int shots; string shotBad = "";
+        Camera cam; int viewMask; int shots; string shotBad = "";
 
         void Aim(Vector3 from, Vector3 to, float fov = 60)
         {
@@ -555,8 +559,12 @@ namespace UnityRoom
                 b.renderPostProcessing = a.renderPostProcessing; b.antialiasing = a.antialiasing; b.volumeLayerMask = a.volumeLayerMask; b.renderShadows = a.renderShadows;
             }
             cam.enabled = true; cam.fieldOfView = fov;
+            if (Me.View.cullingMask != 0) { viewMask = Me.View.cullingMask; Me.View.cullingMask = 0; }   // draw only one view
+
             cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(to - from));
         }
+
+        void OwnView() { if (cam) cam.enabled = false; if (viewMask != 0) Me.View.cullingMask = viewMask; }
 
         IEnumerator Shot(string name, bool hud = false)
         {
@@ -564,7 +572,7 @@ namespace UnityRoom
             if (!hud) foreach (var c in FindObjectsByType<Canvas>(FindObjectsSortMode.None)) if (c.enabled) { c.enabled = false; off.Add(c); }
             Blind(false);
             float step = Time.captureDeltaTime; Time.captureDeltaTime = .002f;   // the picture shows one moment
-            yield return null; yield return null;
+            yield return null;
             yield return new WaitForEndOfFrame();
             var t = ScreenCapture.CaptureScreenshotAsTexture();
             Time.captureDeltaTime = step;
@@ -602,59 +610,12 @@ namespace UnityRoom
             Me.Teleport(hide, 0);
             yield return null;
 
-            Aim(new Vector3(2.4f, 1.7f, -3.7f), new Vector3(-.4f, 1.4f, 0), 66); yield return Shot("01_shop_front");
-            Aim(new Vector3(4.4f, 2.1f, .7f), new Vector3(-1.8f, .9f, 6)); yield return Shot("02_inside_a");
-            Aim(new Vector3(-4.4f, 2.1f, 7.3f), new Vector3(1.8f, .9f, 1.5f)); yield return Shot("03_inside_b");
-            var slot = Shop.Slots.Find(s => s.item && s.transform.position.y > 1.1f && s.transform.position.y < 1.6f) ?? Shop.Slots.Find(s => s.item);
-            if (slot)
-            {
-                var t = slot.transform;
-                Aim(t.position + t.forward * .75f + t.right * .3f + Vector3.up * .12f, t.position, 45); yield return Shot("04_shelf");
-                if (slot.item) { Aim(t.position + t.forward * .2f + t.right * .09f + Vector3.up * .05f, t.position - t.forward * .02f, 42); yield return Shot("05_glasses"); }
-            }
-            Count();
-
-            // the player's view with the HUD, and what it costs
-            cam.enabled = false;
-            var open = Shop.Slots.Find(s => s.item && Handy(s));
-            if (open) Face(open, .9f);
-            yield return Until(() => false, .5f);
-            yield return Shot("06_hud", true);
-            var start = Shop.Spot(Spot.Kind.PlayerStart);
-            using (var calls = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count"))
-            using (var tris = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count"))
-            {
-                double a = 0, b = 0; int n = 0;
-                Blind(false);
-                for (int k = 0; k < 4; k++)
-                {
-                    Me.Teleport(start.position, k * 90);
-                    for (int i = 0; i < 4; i++) { yield return null; if (i > 1) { a += calls.LastValue; b += tris.LastValue; n++; } }
-                }
-                Blind(true);
-                // left out of the results when this build has no such counters
-                if (calls.Valid && tris.Valid && a > 0) Set("draw cost", true, $"{a / n:0} draw calls, {b / n:0} triangles on average");
-                else Debug.Log("ROBOT draw cost: no counters in this build, not measured");
-            }
-            Me.Teleport(hide, 0);
-
-            // a customer walking, then one putting glasses on
-            for (int got = 0; got < 1 && Real < partEnd - 5;)
-            {
-                yield return null;
-                foreach (var c in Shop.Customers)
-                {
-                    if (!c.isActiveAndEnabled || c.Walk.Speed < .7f || c.transform.position.z < .8f) continue;
-                    if (!Spy(c.transform, new[] { 50f, -50, 80, -80, 30, -30 }, 2.3f, 1.35f, out var from)) continue;
-                    for (int i = 0; i < 3; i++) { Aim(from, c.transform.position + Vector3.up * .95f, 52); yield return Shot("07_walk_" + (i + 1)); yield return Until(() => false, .22f); }
-                    got++; break;
-                }
-            }
-            Count();
+            // slow on software Vulkan, so the ones that matter most come first
+            // a customer putting glasses on
             for (bool got = false; !got && Real < partEnd - 5;)
             {
                 yield return null;
-                var c = Shop.Customers.Find(x => x.isActiveAndEnabled && x.Now == Customer.Step.PutOn && x.Held);
+                var c = Shop.Customers.Find(x => x.isActiveAndEnabled && x.Now == Customer.Step.PutOn && x.Held && x.Worn < .02f);
                 if (!c) { if (Shop.Slots.TrueForAll(s => !s.item)) Shop.FillAll(); continue; }
                 var marks = new[] { .02f, .3f, .55f, .8f, 1f }; int i = 0;
                 while (i < 5 && c.Held && (c.Now == Customer.Step.PutOn || c.Now == Customer.Step.Check) && Real < partEnd - 3)
@@ -671,8 +632,9 @@ namespace UnityRoom
             Count();
 
             // the player's own face in the mirror
-            cam.enabled = false;
-            yield return Until(() => !Shop.MirrorUser, 60);
+            OwnView();
+            yield return Until(() => Shop.TakeMirror(Me), 60);   // keep it, or the next customer takes it
+            yield return Until(() => false, 3);                 // the last one walks away
             Shop.enabled = false;
             var m = Shop.Spot(Spot.Kind.Mirror);
             Me.Teleport(m.position, m.eulerAngles.y);
@@ -684,6 +646,63 @@ namespace UnityRoom
             if (Me.Trying && Me.Worn >= 1) yield return Shot("09_mirror");
             else shotBad += "player could not try a pair on; ";
             Count();
+            Me.TakeOff();
+            yield return Until(() => !Me.Trying && !Me.Busy, 8);
+            Me.Teleport(hide, 0);
+            Shop.enabled = true;
+
+            Aim(new Vector3(2.4f, 1.7f, -3.7f), new Vector3(-.4f, 1.4f, 0), 66); yield return Shot("01_shop_front");
+            Aim(new Vector3(4.4f, 2.1f, .7f), new Vector3(-1.8f, .9f, 6)); yield return Shot("02_inside_a");
+            Aim(new Vector3(-4.4f, 2.1f, 7.3f), new Vector3(1.8f, .9f, 1.5f)); yield return Shot("03_inside_b");
+            var slot = Shop.Slots.Find(s => s.item && s.transform.position.y > 1.1f && s.transform.position.y < 1.6f) ?? Shop.Slots.Find(s => s.item);
+            if (slot)
+            {
+                var t = slot.transform;
+                Aim(t.position + t.forward * .75f + t.right * .3f + Vector3.up * .12f, t.position, 45); yield return Shot("04_shelf");
+                if (slot.item) { Aim(t.position + t.forward * .2f + t.right * .09f + Vector3.up * .05f, t.position - t.forward * .02f, 42); yield return Shot("05_glasses"); }
+            }
+            Count();
+
+            // a customer walking
+            for (int got = 0; got < 1 && Real < partEnd - 5;)
+            {
+                yield return null;
+                foreach (var c in Shop.Customers)
+                {
+                    if (!c.isActiveAndEnabled || c.Walk.Speed < .7f || c.transform.position.z < .8f) continue;
+                    if (!Spy(c.transform, new[] { 50f, -50, 80, -80, 30, -30 }, 2.3f, 1.35f, out var from)) continue;
+                    for (int i = 0; i < 3; i++) { Aim(from, c.transform.position + Vector3.up * .95f, 52); yield return Shot("07_walk_" + (i + 1)); yield return Until(() => false, .22f); }
+                    got++; break;
+                }
+            }
+            Count();
+
+            // the player's view with the HUD
+            OwnView();
+            var open = Shop.Slots.Find(s => s.item && Handy(s));
+            if (open) Face(open, .9f);
+            yield return Until(() => false, .5f);
+            yield return Shot("06_hud", true);
+            Count();
+
+            // what the player's view costs
+            var start = Shop.Spot(Spot.Kind.PlayerStart);
+            using (var calls = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count"))
+            using (var tris = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count"))
+            {
+                double a = 0, b = 0; int n = 0;
+                Blind(false);
+                for (int k = 0; k < 4; k++)
+                {
+                    Me.Teleport(start.position, k * 90);
+                    for (int i = 0; i < 3; i++) { yield return null; if (i > 1) { a += calls.LastValue; b += tris.LastValue; n++; } }
+                }
+                Blind(true);
+                // left out of the results when this build has no such counters
+                if (calls.Valid && tris.Valid && a > 0) Set("draw cost", true, $"{a / n:0} draw calls, {b / n:0} triangles on average");
+                else Debug.Log("ROBOT draw cost: no counters in this build, not measured");
+            }
+            Me.Teleport(hide, 0);
         }
     }
 }
