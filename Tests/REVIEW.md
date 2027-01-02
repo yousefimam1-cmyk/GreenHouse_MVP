@@ -43,8 +43,8 @@ Checked in the 6000.3 docs, UnityCsReference 6000.3 and Graphics 6000.3/staging.
 
 **ROBOT**
 - R1 FIXED in 3c9fbf1.
-- R2 HIGH, false alarm that keeps CI red: "feet" and "heads" fail only because a customer leaves at (-3.9, -3.1) and comes back at (-4, -3). That is under the .5 m that counts as a jump, so the robot compares the old visit with the new one. Forget `seen[l]` when l is not in Locomotion.All.
-- R3 HIGH: "pictures" was cut off at 9 of 15 (part limit 330 s on software Vulkan): no put-on and no mirror picture exists yet. The whole run took 7 of its 20 minutes, so give this part about 700 s.
+- R2 FIXED in 44455ad.
+- R3 FIXED in 44455ad (700 s, put-on and mirror first); wait for build 3.
 
 **PLAY**
 - P1, P2, P3, P5/B5 FIXED in 7a793c2. P4 LOW stays: no player shadow in the own view.
