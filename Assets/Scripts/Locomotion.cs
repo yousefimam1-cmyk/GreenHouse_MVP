@@ -43,7 +43,7 @@ namespace UnityRoom
         {
             public Bone up, low, hand, fing, tip, thumb; public float a, b, s;
             public Vector3 dir, palm, hinge;                            // at rest, root space
-            public Vector3 grip, fingers, palmTo; public float want, weight, speed, curl, curlWant;
+            public Vector3 grip, now, fingers, palmTo; public float want, weight, speed, curl, curlWant;
         }
         class Foot
         {
@@ -152,6 +152,7 @@ namespace UnityRoom
             if (!ready || dt <= 0) return;
             if (!External) Move(dt);
             var p = transform.position; float y = transform.eulerAngles.y;
+            if (External && Dist(p, before) > .8f) Warp(p, y);          // put somewhere else
             if (External) Velocity = Vector3.Lerp(Velocity, Vector3.ClampMagnitude((p - before) / dt, 6), 1 - Mathf.Exp(-14 * dt));
             yawRate = Mathf.Lerp(yawRate, Mathf.DeltaAngle(yawBefore, y) / dt, 1 - Mathf.Exp(-14 * dt));
             before = p; yawBefore = y;
@@ -313,7 +314,7 @@ namespace UnityRoom
         /// </summary>
         public void Reach(Side side, Vector3 grip, Vector3 fingers, Vector3 palm, float curl = .5f, float ease = .45f)
         {
-            var a = arms[(int)side]; a.grip = grip; a.fingers = fingers.normalized; a.palmTo = Ortho(palm, a.fingers); a.want = 1; a.curlWant = curl; a.speed = 1 / Mathf.Max(.05f, ease);
+            var a = arms[(int)side]; if (a.weight <= 0) a.now = Quaternion.Inverse(transform.rotation) * (grip - transform.position); a.grip = grip; a.fingers = fingers.normalized; a.palmTo = Ortho(palm, a.fingers); a.want = 1; a.curlWant = curl; a.speed = 1 / Mathf.Max(.05f, ease);
         }
         public void Release(Side side, float ease = .5f) { var a = arms[(int)side]; a.want = 0; a.curlWant = .25f; a.speed = 1 / Mathf.Max(.05f, ease); }
         /// <summary>0..1, how far the hand has gone over to the Reach target.</summary>
@@ -351,8 +352,8 @@ namespace UnityRoom
             {
                 a.weight = Mathf.MoveTowards(a.weight, a.want, a.speed * dt); a.curl = Mathf.MoveTowards(a.curl, a.curlWant, 3 * dt);
                 if (a.weight <= 0) continue;
-                var r = Quaternion.Inverse(root) * (a.grip - p); float far = new Vector2(r.x - a.up.pos.x, r.z).magnitude; float w = Ease(a.weight);
-                bend.x += w * Mathf.Clamp((far - .42f) * 75, 0, 20) + w * Mathf.Clamp((1.02f - r.y) * 42, 0, 24); bend.y += w * a.s * -Mathf.Clamp((far - .35f) * 50, 0, 14);
+                a.now = Vector3.MoveTowards(a.now, Quaternion.Inverse(root) * (a.grip - p), 3 * dt); var r = a.now; float far = new Vector2(r.x - a.up.pos.x, r.z).magnitude; float w = Ease(a.weight);
+                bend.x += w * Mathf.Clamp((far - .42f) * 75, 0, 16) + w * Smooth(.3f, .5f, far) * Mathf.Clamp((1.2f - r.y) * 85, 0, 38); bend.y += w * a.s * -Mathf.Clamp((far - .35f) * 50, 0, 14);
             }
 
             float hipYaw = stride * -7 * Mathf.Clamp01(gait + .3f), hipRoll = sway * 2.2f * gait + drift * .7f * slow;
@@ -420,7 +421,7 @@ namespace UnityRoom
         void PoseArm(Arm a, Quaternion root, Quaternion qChest, float stride, float air)
         {
             // hanging, with a swing against the leg on the same side
-            float swing = -a.s * stride * 20 * gait + 3 - lean * .5f, flex = 14 + 16 * gait * Mathf.Clamp01(.5f - a.s * stride * .6f) + air * .5f;
+            float swing = -a.s * stride * 20 * gait + 3 - lean * .5f, flex = 12 + 10 * gait * Mathf.Clamp01(.5f - a.s * stride * .6f) + air * .5f;
             var body = root * Quaternion.Slerp(Quaternion.identity, qChest, .6f);
             var uq = Quaternion.Euler(-swing, 0, a.s * 7.5f); var lq = Quaternion.Euler(-swing - flex, -a.s * 10, a.s * 5);
             Vector3 u = body * (uq * Vector3.down), l = body * (lq * Vector3.down), hinge = body * Vector3.right;
@@ -428,10 +429,10 @@ namespace UnityRoom
             if (a.weight > 0)
             {
                 float w = Ease(a.weight); var at = a.up.t.position;
-                var wristHang = at + u * a.a + l * a.b; var wristTo = a.grip - a.fingers * GripOut - a.palmTo * GripIn;
+                var wristHang = at + u * a.a + l * a.b; var wristTo = transform.position + root * a.now - a.fingers * GripOut - a.palmTo * GripIn;
                 // the hand swings out round the body, not through it
                 var wrist = Vector3.Lerp(wristHang, wristTo, w) + root * new Vector3(a.s * .06f, 0, .07f) * (4 * w * (1 - w));
-                var pole = root * new Vector3(a.s * .55f, -1, -.35f);
+                var pole = root * new Vector3(a.s * .55f, -1, Mathf.Lerp(-.35f, 1.1f, Smooth(-.25f, .12f, wrist.y - at.y)));   // elbows come forward when the hand is high
                 Solve(at, wrist, a.a, a.b, pole, out var iu, out var il);
                 var ih = Vector3.Cross((wrist - at).normalized, pole).normalized;
                 u = iu; l = il; hinge = Vector3.Slerp(hinge, ih, Mathf.Clamp01(w * 1.5f)).normalized;
