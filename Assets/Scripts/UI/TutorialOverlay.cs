@@ -6,7 +6,7 @@ using UnityEngine.UI;
 /// <summary>
 /// Replayable tutorial (Tutorial button in the main / pause menu): walks through the hints of the first 6 missions
 /// in a small overlay, without touching mission progress or the save. A step ticks off when the player does it
-/// (well started, 2 modules optimized, a healthy greenhouse, a harvest, a field planted, a field harvested)
+/// (well started, 2 care actions, a healthy greenhouse, a harvest, a field planted, a field harvested)
 /// or with Enter / D-pad right; Backspace / D-pad down closes it.
 /// </summary>
 [MazraaSystem(65)]
@@ -20,12 +20,12 @@ public class TutorialOverlay : MonoBehaviour
     public bool StepDone { get; private set; }
 
     // Hints per mission type (English Loc keys in 50_ui.json); [E] etc. follow the device in use.
-    private static readonly string[] Types = { "startWell", "optimize", "healthyGreenhouse", "harvestKg", "plantField", "harvestField" };
+    private static readonly string[] Types = { "startWell", "care", "healthyGreenhouse", "harvestKg", "plantField", "harvestField" };
     private static readonly string[] Hints =
     {
         "Walk to the well next to Greenhouse 1 and press [E] to start the pump.",
-        "Open a Control Station with [E] and press Optimize on 2 modules.",
-        "Keep optimizing until every bed in one greenhouse turns green.",
+        "Use the greenhouse touch screen with [E] and do 2 care actions.",
+        "Water every bed and reach 3 stars in one greenhouse.",
         "When a bed is fully grown, look at it and press [E] to harvest.",
         "At a field plot press [E] to plow, then [E] again to plant seeds.",
         "Water the plot with [E] while the well runs, then harvest it when ripe.",
@@ -34,7 +34,7 @@ public class TutorialOverlay : MonoBehaviour
     private Canvas canvas;
     private RectTransform panel;
     private TextMeshProUGUI text;
-    private int optimizedThisStep;
+    private int caredThisStep;
     private float advanceAt = -1f, pollTimer;
 
     private void Awake() => Instance = this;
@@ -42,7 +42,7 @@ public class TutorialOverlay : MonoBehaviour
     private void OnEnable()
     {
         GameEvents.WellStarted += OnWell;
-        GameEvents.ModuleOptimized += OnOptimized;
+        GameEvents.CareDone += OnCare;
         GameEvents.Harvested += OnHarvested;
         FieldEvents.Planted += OnPlanted;
         FieldEvents.Harvested += OnFieldHarvested;
@@ -52,7 +52,7 @@ public class TutorialOverlay : MonoBehaviour
     private void OnDisable()
     {
         GameEvents.WellStarted -= OnWell;
-        GameEvents.ModuleOptimized -= OnOptimized;
+        GameEvents.CareDone -= OnCare;
         GameEvents.Harvested -= OnHarvested;
         FieldEvents.Planted -= OnPlanted;
         FieldEvents.Harvested -= OnFieldHarvested;
@@ -98,7 +98,7 @@ public class TutorialOverlay : MonoBehaviour
     {
         Step = step;
         StepDone = false;
-        optimizedThisStep = 0;
+        caredThisStep = 0;
         advanceAt = -1f;
         Refresh();
     }
@@ -113,7 +113,7 @@ public class TutorialOverlay : MonoBehaviour
     }
 
     private void OnWell(WellController w) => Complete(0);
-    private void OnOptimized(GreenhouseManager g, ModuleType t) { if (Running && Step == 1 && ++optimizedThisStep >= 2) Complete(1); }
+    private void OnCare(GreenhouseManager g, Care t) { if (Running && Step == 1 && ++caredThisStep >= 2) Complete(1); }
     private void OnHarvested(Cropbed b, float kg) { if (b != null) Complete(3); }
     private void OnPlanted(FarmField p, string crop) => Complete(4);
     private void OnFieldHarvested(FarmField p, string crop, float kg) => Complete(5);

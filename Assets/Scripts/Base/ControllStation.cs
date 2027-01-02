@@ -25,7 +25,7 @@ public class ControllStation : Interactable
         if (UIManager.Instance == null) return;
         if (IsLocked)
         {
-            UIManager.Instance.ShowAlertMessage(Loc.T(string.IsNullOrEmpty(ActionText) ? "Start the well first to optimize modules!" : ActionText));
+            UIManager.Instance.ShowAlertMessage(Loc.T(string.IsNullOrEmpty(ActionText) ? "Start the well first!" : ActionText));
             return;
         }
         base.Interact();

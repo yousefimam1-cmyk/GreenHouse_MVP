@@ -1,8 +1,8 @@
 {
- "notes": "Brand line of each Control Station module. slot = row in sponsor_slots.json (its names win).",
+ "notes": "Brand line of each greenhouse touch screen icon. slot = row in sponsor_slots.json (its names win).",
  "slots": [
   {
-   "module": "Irrigation",
+   "module": "Water",
    "nameEn": "Madarik Water",
    "nameAr": "مدارك للمياه",
    "taglineEn": "Drip lines & pumps",
@@ -10,7 +10,7 @@
    "slot": "water.item"
   },
   {
-   "module": "Nutrient",
+   "module": "Plant",
    "nameEn": "Madarik Fertiliser",
    "nameAr": "مدارك للأسمدة",
    "taglineEn": "Fertigation solutions",
@@ -18,7 +18,7 @@
    "slot": "fertiliser.item"
   },
   {
-   "module": "Energy",
+   "module": "Light",
    "nameEn": "Madarik Machines",
    "nameAr": "مدارك للمعدات",
    "taglineEn": "Solar power for farms",
@@ -26,7 +26,7 @@
    "slot": "machines.item"
   },
   {
-   "module": "ClimateControl",
+   "module": "Air",
    "nameEn": "Madarik Machines",
    "nameAr": "مدارك للمعدات",
    "taglineEn": "Cooling pads, fans, sensors",
@@ -38,7 +38,7 @@
  "brands": [
   {
    "id": "qassim_seeds",
-   "module": "Nutrient",
+   "module": "Plant",
    "nameEn": "Madarik Seeds",
    "nameAr": "مدارك للبذور",
    "taglineEn": "Seeds for Najd soil",
@@ -47,7 +47,7 @@
   },
   {
    "id": "najd_fert",
-   "module": "Nutrient",
+   "module": "Plant",
    "nameEn": "Madarik Fertiliser",
    "nameAr": "مدارك للأسمدة",
    "taglineEn": "Feed the soil, not just the plant",
@@ -56,7 +56,7 @@
   },
   {
    "id": "rawdah_drip",
-   "module": "Irrigation",
+   "module": "Water",
    "nameEn": "Madarik Water",
    "nameAr": "مدارك للمياه",
    "taglineEn": "Every drop counts",
@@ -65,7 +65,7 @@
   },
   {
    "id": "sahra_solar",
-   "module": "Energy",
+   "module": "Light",
    "nameEn": "Madarik Machines",
    "nameAr": "مدارك للمعدات",
    "taglineEn": "Sun-powered farms",

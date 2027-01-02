@@ -67,7 +67,6 @@ static class Program
         typeof(DeliveryZone).GetField("Market").SetValue(null, null);
     }
 
-    static Module NewModule(ModuleType t) { var m = ScriptableObject.CreateInstance<Module>(); m.moduleType = t; m.name = t.ToString(); return m; }
 
     static GreenhouseManager BuildGreenhouse(string name, Vector3 pos, bool randomize, bool stationNeedsWell, out ControllStation station)
     {
@@ -93,11 +92,10 @@ static class Program
             });
         }
         var st = new GameObject("ControlStation"); st.transform.SetParent(go.transform, false);
-        station = st.AddConfigured<ControllStation>(s => { s.ActionRequired = stationNeedsWell; s.ActionText = "Start the well first to optimize modules!"; T.Set(s, "interactionPrompt", "[E] Control Station"); });
+        station = st.AddConfigured<ControllStation>(s => { s.ActionRequired = stationNeedsWell; s.ActionText = "Start the well first!"; T.Set(s, "interactionPrompt", "[E] Greenhouse screen"); });
         return go.AddConfigured<GreenhouseManager>(g =>
         {
             g.configurationData = config;
-            g.modules = new[] { NewModule(ModuleType.Irrigation), NewModule(ModuleType.Nutrient), NewModule(ModuleType.Energy), NewModule(ModuleType.ClimateControl) };
             g.randomizeModules = randomize;
         });
     }
@@ -129,7 +127,6 @@ static class Program
         {
             u.configurationData = config;
             T.Set(u, "controlStationUI", csGroup); T.Set(u, "cropbedUI", cbGroup); T.Set(u, "alertMsg", alert);
-            u.moduleStatsUI = Enum.GetValues(typeof(ModuleType)).Cast<ModuleType>().Select(m => new ControlStationUI { moduleType = m, valueTxt = new GameObject("v").AddComponent<TMPro.TextMeshProUGUI>(), optimizeButton = new GameObject("b") }).ToArray();
             u.cropbedStatsUI = Enum.GetValues(typeof(CropAttributeType)).Cast<CropAttributeType>().Select(a => new CropbedUI { attributeType = a, valueTxt = new GameObject("v").AddComponent<TMPro.TextMeshProUGUI>(), satisfiedText = new GameObject("s").AddComponent<TMPro.TextMeshProUGUI>() }).ToArray();
         });
         var gh1 = BuildGreenhouse("GreenHouse", new Vector3(30, 0, -15), false, true, out var station1);
@@ -777,8 +774,8 @@ static class Program
         PressKey(kb.enterKey);
         T.Check("Enter skips to the next hint", tut.Step == 1);
         T.Check("Tutorial leaves mission progress alone", MissionManager.Instance.Index == missionBefore && MissionManager.Instance.Index == 0);
-        GameEvents.RaiseModuleOptimized(null, ModuleType.Energy);
-        GameEvents.RaiseModuleOptimized(null, ModuleType.Nutrient);
+        GameEvents.RaiseCare(null, Care.Light);
+        GameEvents.RaiseCare(null, Care.Air);
         T.Check("Doing the step ticks it off", tut.StepDone);
         FakeEngine.Run(2f, 0.1f);
         T.Check("...then moves to the next hint", tut.Step == 2, "" + tut.Step);
@@ -900,7 +897,8 @@ static class Program
         var ghs = gm.Greenhouses;
         var g1 = ghs.First(g => g.name == "GreenHouse"); var g2 = ghs.First(g => g.name == "GreenHouse-1");
         T.Check("Greenhouse 1 (optimized at start) has 4/4 healthy beds", g1.HealthyCount == 4, "" + g1.HealthyCount);
-        T.Check("Greenhouse 2 (random modules) starts with dead beds", g2.HealthyCount < 4, "" + g2.HealthyCount);
+        T.Check("Greenhouse 2 (never watered) starts with dead beds and one star at most", g2.Stars <= 1);
+        T.Check("...dry", g2.HealthyCount < 4, "" + g2.HealthyCount);
         T.Check("Bed values come from crop_profiles.json", g1.Cropbeds.First(b => b.name == "CropA").Crop?.id == "tomato");
         var station = UnityEngine.Object.FindObjectsByType<ControllStation>(FindObjectsSortMode.None).First(s => s.ActionRequired);
         T.Check("Station 1 locked until the well runs", station.IsLocked);
@@ -908,15 +906,15 @@ static class Program
         FakeEngine.Run(0.5f);
         T.Check("Well unlocks station", !station.IsLocked);
         T.Check("Mission 1 done -> paid", EconomyManager.Instance.Money == Prices.Money.startNew + Prices.Reward(150) && MissionManager.Instance.Current?.id == "optimize", EconomyManager.Instance.Money + " " + MissionManager.Instance.Current?.id);
-        foreach (var t in new[] { ModuleType.Irrigation, ModuleType.Nutrient, ModuleType.Energy, ModuleType.ClimateControl, ModuleType.Health, ModuleType.YieldProjection })
-            g2.OptimizeModule(t);
+        g2.Do(Care.Water);
         FakeEngine.Run(0.5f);
-        T.Check("Optimizing all modules makes Greenhouse 2 healthy", g2.HealthyCount == 4, "" + g2.HealthyCount);
-        float water = g2.Cropbeds[0].data.water;
-        g2.OptimizeModule(ModuleType.Nutrient); g2.OptimizeModule(ModuleType.Irrigation);
-        T.Check("Re-optimizing doesn't inflate bed values (old bug)", Math.Abs(g2.Cropbeds[0].data.water - water) < 0.001f, water + " -> " + g2.Cropbeds[0].data.water);
+        T.Check("Watering makes Greenhouse 2 healthy", g2.HealthyCount == 4, "" + g2.HealthyCount);
+        float y = g2.Cropbeds[0].data.yieldProjection;
+        for (int c = 0; c < CareSim.Count; c++) g2.Do((Care)c);
+        g2.Do(Care.Light);
+        T.Check("Care again doesn't inflate bed values (old bug)", Math.Abs(g2.Cropbeds[0].data.yieldProjection - y) < 0.001f && g2.Stars == 5, y + " -> " + g2.Cropbeds[0].data.yieldProjection + " " + g2.Stars);
         FakeEngine.Run(1f);
-        T.Check("Optimize + healthy-greenhouse missions completed", MissionManager.Instance.Index >= 3, "index " + MissionManager.Instance.Index);
+        T.Check("Care + three-star missions completed", MissionManager.Instance.Index >= 3, "index " + MissionManager.Instance.Index);
 
         Console.WriteLine("Growth and harvest");
         FakeEngine.Run(50f, 0.25f);
@@ -1041,7 +1039,7 @@ static class Program
         T.Set(sm, "selected", 1); // pump failure
         sm.Begin();
         T.Check("Pump failure kills beds", gm.Greenhouses.Sum(g => g.HealthyCount) < 8);
-        foreach (var g in gm.Greenhouses) g.OptimizeModule(ModuleType.Irrigation);
+        foreach (var g in gm.Greenhouses) g.Do(Care.Water);
         FakeEngine.Run(1f);
         T.Check("Fixing irrigation completes the scenario", !sm.Running && sm.BestTime(sm.Selected) >= 0);
 
@@ -1571,7 +1569,7 @@ static class UtilityTests
         T.Check("Buy a water tank, then a desalinated water tanker", eco.TryBuy("util_tank") && eco.TryBuy("util_tanker") && g.Model.Stored >= 39.9f, "" + g.Model.Stored);
 
         // Greenhouse hook: no power/water -> beds stop growing
-        foreach (var gh in GameManager.Instance.Greenhouses) gh.OptimizeModule(ModuleType.Irrigation, false);   // days went by without anybody watering
+        foreach (var gh in GameManager.Instance.Greenhouses) gh.Do(Care.Water, false);   // days went by without anybody watering
         var bed = GameManager.Instance.Greenhouses.SelectMany(x => x.Cropbeds).First(b => b.IsActive);
         bed.ResetGrowth();
         UtilityHooks.GreenhouseGrowth = 0f;
@@ -1834,7 +1832,7 @@ static class EventsFinTests
         ed.SetClosed(g1, true); ed.SetClosed(g2, false);
         ed.Schedule("haboob", WorldClock.Instance.Day + 1);
         T.Check("Haboob forecast on the HUD", Hud().Contains("Forecast for tomorrow: Haboob"), Hud());
-        Day(); SetProgress(0.2f); FakeEngine.Run(0.5f); g1.OptimizeModule(ModuleType.Irrigation, false); g2.OptimizeModule(ModuleType.Irrigation, false);
+        Day(); SetProgress(0.2f); FakeEngine.Run(0.5f); g1.Do(Care.Water, false); g2.Do(Care.Water, false);
         T.Check("Haboob waits for 14:00", ed.Active != null && !ed.Running && (!RenderSettings.fog || RenderSettings.fogDensity < 0.01f), RenderSettings.fogDensity + ""); // the desert keeps a light sandy haze
         FakeEngine.Run(20f, 0.5f);   // let beds grow a bit
         SetProgress(0.36f); FakeEngine.Run(2f, 0.5f);

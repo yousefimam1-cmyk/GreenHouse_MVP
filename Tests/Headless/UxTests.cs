@@ -73,23 +73,25 @@ static class UxTests
         FakeEngine.Run(4f, 0.1f);
         T.Check("Tutorial: closing it is final", !aca.Running && SaveData.GetInt(ControlsTutorial.SeenKey, 0) == 1);
         var gh = GameManager.Instance.Greenhouses[0];
-        gh.ResetModules(true);
+        gh.ResetCare(true);
         ui.ShowControlStationUI(gh);
         FakeEngine.Run(0.4f);
-        T.Check("Station: water comes first, Enter opens its own page", GreenhousePanel.Modules[ui.Station.List.Selected] == ModuleType.Irrigation && WaterOpens(ui), ui.Station.List.Selected + "");
-        gh.OptimizeModule(ModuleType.Irrigation, false); ui.ShowControlStationUI(gh); FakeEngine.Run(0.4f);
-        int before = GreenhousePanel.Modules.Count(m => gh.IsModuleOptimized(m));
-        T.Check("Station: opens on a module that needs tuning, the HUD steps aside", ui.Station.IsOpen && !gh.IsModuleOptimized(GreenhousePanel.Modules[ui.Station.List.Selected]) && !hud.ClockPanel.gameObject.activeSelf);
+        T.Check("Screen: a dry house opens on water, Enter opens its own page", ui.Station.Selected == 0 && WaterOpens(ui), ui.Station.Selected + "");
+        gh.Do(Care.Water, false); ui.ShowControlStationUI(gh); FakeEngine.Run(0.4f);
+        int before = gh.Stars;
+        T.Check("Screen: opens on a missing care, the HUD steps aside", ui.Station.IsOpen && ui.Station.Selected == (int)Care.Air && !hud.ClockPanel.gameObject.activeSelf);
         var enter = UnityEngine.InputSystem.Keyboard.current.enterKey;
         enter.wasPressedThisFrame = true; FakeEngine.Tick(0.02f); enter.wasPressedThisFrame = false; FakeEngine.Tick(0.02f);
-        T.Check("Station: Enter tunes one module and moves to the next", GreenhousePanel.Modules.Count(m => gh.IsModuleOptimized(m)) == before + 1 && (before >= 5 || !gh.IsModuleOptimized(GreenhousePanel.Modules[ui.Station.List.Selected])), before + "");
+        T.Check("Screen: Enter does the care and shows its action", gh.Good(Care.Air) && gh.Stars == before + (before == 1 && !gh.Good(Care.Water) ? 0 : 1) && ui.Station.Busy, before + " " + gh.Stars);
+        FakeEngine.Run(3.5f, 0.1f);
+        T.Check("Screen: the action ends", !ui.Station.Busy);
         ui.HideControlStationUI();
         FakeEngine.Run(0.4f);
         hud.ToggleHelp(); bool helpOpen = FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.Help; FakeEngine.Tick(0.05f); hud.ToggleHelp();
         T.Check("Help: H opens the tablet page and closes it", helpOpen && FarmInfoScreen.Instance.Open == FarmInfoScreen.Page.None);
         FakeEngine.Run(0.4f);
         T.Check("Station: closed, the HUD is back", !ui.Station.IsOpen && !ui.IsUIOpened && hud.ClockPanel.gameObject.activeSelf);
-        foreach (var m in GreenhousePanel.Modules) gh.OptimizeModule(m, false);
+        for (int c = 0; c < CareSim.Count; c++) gh.Do((Care)c, false);
     }
 
     static bool WaterOpens(UIManager ui)

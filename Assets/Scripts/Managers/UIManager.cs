@@ -5,14 +5,6 @@ using UnityEngine.InputSystem;
 using StarterAssets;
 
 [Serializable]
-public class ControlStationUI
-{
-    public ModuleType moduleType;
-    public TextMeshProUGUI valueTxt;
-    public GameObject optimizeButton;
-}
-
-[Serializable]
 public class CropbedUI
 {
     public CropAttributeType attributeType;
@@ -27,10 +19,6 @@ public class UIManager : MonoBehaviour
     [Header("References")]
     [SerializeField] private CanvasGroup controlStationUI;
     [SerializeField] private CanvasGroup cropbedUI;
-
-    [Space]
-    [Header("Control Station UI")]
-    public ControlStationUI[] moduleStatsUI;
 
     [Space]
     [Header("Crop Bed UI")]
@@ -67,7 +55,6 @@ public class UIManager : MonoBehaviour
         // Texts this script rewrites itself must not be reset by the scene-wide translation pass.
         Loc.ExcludeFromScene(alertMsg);
         Loc.ExcludeFromScene(cropTitleText);
-        if (moduleStatsUI != null) foreach (var m in moduleStatsUI) Loc.ExcludeFromScene(m.valueTxt);
         if (cropbedStatsUI != null) foreach (var c in cropbedStatsUI) { Loc.ExcludeFromScene(c.valueTxt); Loc.ExcludeFromScene(c.satisfiedText); }
     }
 
@@ -76,7 +63,7 @@ public class UIManager : MonoBehaviour
         inputs = FindAnyObjectByType<StarterAssetsInputs>();
         Loc.OnLanguageChanged += RefreshOpenPanels;
         Loc.LocalizeScene();
-        // the scene's old sheets stay off: GreenhousePanel, the HUD's crop card and ToastView took their place
+        // the scene's old sheets stay off: CarePanel, the HUD's crop card and ToastView took their place
         if (controlStationUI != null) controlStationUI.gameObject.SetActive(false);
         if (cropbedUI != null) cropbedUI.gameObject.SetActive(false);
         if (alertMsg != null) alertMsg.gameObject.SetActive(false);
@@ -134,9 +121,9 @@ public class UIManager : MonoBehaviour
         }
     }
 
-    private GreenhousePanel station;
+    private CarePanel station;
     /// <summary>The greenhouse control panel (tests, robot).</summary>
-    public GreenhousePanel Station => station;
+    public CarePanel Station => station;
 
     // ---------------- Greenhouse water ----------------
 
@@ -168,25 +155,10 @@ public class UIManager : MonoBehaviour
         currentGreenHouse = greenhouseManager;
         controlStationOpen = true;
         openedFrame = Time.frameCount;
-        if (station == null) station = new GreenhousePanel(transform);
+        if (station == null) station = new CarePanel(transform);
         station.Open(greenhouseManager);
-        UpdateControlStationUI();
         SetGameplayInput(false);
         OnControlStationPanelChanged?.Invoke(greenhouseManager);
-    }
-
-    private void UpdateControlStationUI()
-    {
-        if (currentGreenHouse == null) return;
-        if (station != null) station.Refresh();
-        if (moduleStatsUI == null) return;
-        foreach (var moduleUI in moduleStatsUI)
-        {
-            if (moduleUI.valueTxt != null)
-                moduleUI.valueTxt.text = currentGreenHouse.GetModuleValue(moduleUI.moduleType).ToString("F1");
-            if (moduleUI.optimizeButton != null)
-                moduleUI.optimizeButton.SetActive(!currentGreenHouse.IsModuleOptimized(moduleUI.moduleType));
-        }
     }
 
     public void HideControlStationUI()
@@ -197,20 +169,6 @@ public class UIManager : MonoBehaviour
         if (!cropbedOpen && !externalOpen) SetGameplayInput(true);
         if (station != null) station.Close();
         OnControlStationPanelChanged?.Invoke(null);
-    }
-
-    public void OptimizeButtonCallback(string module)
-    {
-        if (currentGreenHouse == null) return;
-        if (!Enum.TryParse(module, out ModuleType moduleType))
-        {
-            Debug.LogWarning("[UIManager] Unknown module name on Optimize button: " + module);
-            return;
-        }
-        if (AudioManager.Instance != null) AudioManager.Instance.PlaySFX();
-        currentGreenHouse.OptimizeModule(moduleType);
-        NetSession.OnOptimized(currentGreenHouse, moduleType);   // co-op: same module on the other players' farms
-        UpdateControlStationUI();
     }
 
     // ---------------- Crop bed ----------------
@@ -268,8 +226,7 @@ public class UIManager : MonoBehaviour
 
     private void RefreshOpenPanels()
     {
-        if (controlStationOpen) UpdateControlStationUI();
-        if (waterOpen && waterPanel != null) waterPanel.Refresh();
+        if (controlStationOpen) if (waterOpen && waterPanel != null) waterPanel.Refresh();
         if (cropbedOpen) { UpdateCropbedUI(); OnCropbedPanelChanged?.Invoke(currentCropbed); }
     }
 

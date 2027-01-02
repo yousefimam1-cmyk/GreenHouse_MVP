@@ -42,7 +42,7 @@ public static class Loc
         { "Start the well first to optimize modules!", "شغّل البئر أولاً لتحسين الوحدات!" },
 
         // Prompts
-        { "[E] Control Station", "[E] محطة التحكم" },
+        { "[E] Greenhouse screen", "[E] شاشة البيت المحمي" },
         { "[E] Inspect", "[E] فحص" },
         { "[E] Start Well", "[E] تشغيل البئر" },
         { "[E] Use", "[E] استخدام" },
@@ -189,9 +189,9 @@ public static class Loc
             "Make Mazraa the finest farm in Al-Qassim." },
         { "HELP_BODY",
             "WASD - move    Mouse - look    E - interact\n" +
-            "Start the well, then use the Control Station to optimize\n" +
-            "Irrigation, Nutrients, Energy and Climate.\n" +
-            "Healthy (green) beds grow - press E on a grown bed to harvest.\n" +
+            "Start the well and water the beds, then care for the greenhouse on its screen:\n" +
+            "air, light, bees and sick plants. More stars, a better harvest.\n" +
+            "Watered beds grow - press E on a grown bed to harvest.\n" +
             "Esc - close panels    H - help    L - Arabic/English\n" +
             "T - start/stop a timed training scenario    N - next scenario\n" +
             "Truck: E get in/out, WASD drive, Space brake, R reset. Green pad loads, gold pad sells.\n" +
@@ -376,6 +376,14 @@ public static class Loc
         if (text.IndexOf("SAR", StringComparison.Ordinal) >= 0) text = text.Replace("SAR", cur);
         if (IsArabic && text.IndexOf("ريال", StringComparison.Ordinal) >= 0) text = text.Replace("ريال", Regions.CurrencyRaw(true));
         return text;
+    }
+
+    /// <summary>The Arabic of an English key, shaped, whatever the language: for signs that show both.</summary>
+    public static string Arabic(string english)
+    {
+        if (!packsLoaded) LoadPacks();
+        string g; if (Egyptian && egyptian.TryGetValue(english, out g)) return ArabicShaper.Shape(g);
+        return arabic.TryGetValue(english, out g) ? ArabicShaper.Shape(Of(g)) : english;
     }
 
     /// <summary>Translate (and shape for display).</summary>

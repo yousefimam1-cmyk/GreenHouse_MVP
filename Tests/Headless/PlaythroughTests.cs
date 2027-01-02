@@ -13,7 +13,6 @@ using UnityEngine;
 
 sealed class PlayBot
 {
-    public static readonly ModuleType[] AllModules = { ModuleType.Irrigation, ModuleType.Nutrient, ModuleType.Energy, ModuleType.ClimateControl, ModuleType.Health, ModuleType.YieldProjection };
     const float CWalk = 12f, CHarvestBed = 4f, CTrip = 75f, CHand = 5f, CTractorPass = 25f, CShop = 15f, CVisit = 90f;
     public readonly string who; readonly System.Random rnd;
     public float Minutes, IdleMin, WorkMin, FirstHarvest = -1f, FirstSale = -1f, FirstFieldHarvest = -1f;
@@ -81,10 +80,10 @@ sealed class PlayBot
     public int Optimize(int max = 99)
     {
         int n = 0;
-        foreach (var gh in GameManager.Instance.Greenhouses) if (n < max && !gh.IsModuleOptimized(ModuleType.Irrigation) && Water(gh)) n++;
+        foreach (var gh in GameManager.Instance.Greenhouses) if (n < max && !gh.Good(Care.Water) && Water(gh)) n++;
         foreach (var gh in GameManager.Instance.Greenhouses)
-            foreach (var t in AllModules)
-                if (n < max && t != ModuleType.Irrigation && !gh.IsModuleOptimized(t)) { gh.OptimizeModule(t); n++; Do("optimize " + gh.name + " " + t, 5f); }
+            for (int c = 1; c < CareSim.Count; c++)
+                if (n < max && !gh.Good((Care)c)) { gh.Do((Care)c); n++; Do("care " + gh.name + " " + (Care)c, 5f); }
         return n;
     }
 
@@ -205,7 +204,7 @@ sealed class PlayBot
         switch (t)
         {
             case "startWell": Well(); Pass(5f, false); return true;
-            case "optimize": return Optimize(2) > 0;
+            case "care": return Optimize(2) > 0;
             case "healthyGreenhouse": case "allHealthy": if (Optimize() == 0) Pass(3f, false); return true;
             case "harvestKg": if (HarvestBeds() > 0f) return true; return false;
             case "plantField": { if (FarmSim.Summarize(f).sown > 0) f = FF.Fields[1]; bool a = Hand(f); return Hand(f) || a; }
@@ -455,21 +454,21 @@ static class PlaythroughTests
 
         // a second farm in the same session starts like the first one
         foreach (var w in UnityEngine.Object.FindObjectsByType<WellController>(FindObjectsSortMode.None)) w.Interact();
-        foreach (var gh in gm.Greenhouses) foreach (var t in PlayBot.AllModules) if (!gh.IsModuleOptimized(t)) gh.OptimizeModule(t);
+        foreach (var gh in gm.Greenhouses) for (int c = 0; c < CareSim.Count; c++) gh.Do((Care)c);
         FakeEngine.Run(3f);
-        T.Check("Tuning both greenhouses finishes well, tune and healthy goals", MM.Index >= 3, MM.Current?.id);
-        // restart: tuned modules, the running well and the growing beds are part of the save
+        T.Check("Caring for both greenhouses finishes well, care and three-star goals", MM.Index >= 3, MM.Current?.id);
+        // restart: cares, the running well and the growing beds are part of the save
         FakeEngine.Run(12f);
         float grown = gm.Greenhouses.SelectMany(g => g.Cropbeds).Max(b => b.Growth); float xp = FarmLevel.Instance.Xp; int idx = MM.Index;
         SaveData.Flush(true); SaveData.Reload();
         typeof(Program).GetMethod("BuildWorld", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).Invoke(null, null);
         FakeEngine.Run(2.5f, 0.25f);
         gm = GameManager.Instance; clock = Clock();
-        T.Check("Restart: every module the player tuned is still tuned", gm.Greenhouses.All(g => g.HealthyCount == g.Cropbeds.Count), string.Join(",", gm.Greenhouses.Select(g => g.HealthyCount)));
+        T.Check("Restart: watered houses stay healthy and keep their stars", gm.Greenhouses.All(g => g.HealthyCount == g.Cropbeds.Count && g.Stars >= 3), string.Join(",", gm.Greenhouses.Select(g => g.HealthyCount)));
         T.Check("Restart: the well still runs, without paying for it again", UnityEngine.Object.FindObjectsByType<WellController>(FindObjectsSortMode.None).All(w => w.IsRunning) && FarmLevel.Instance.Xp <= xp + 0.01f && MM.Index == idx, FarmLevel.Instance.Xp + " / " + xp);
         T.Check("Restart: growing beds keep their growth", grown > 0.1f && gm.Greenhouses.SelectMany(g => g.Cropbeds).Max(b => b.Growth) >= grown * 0.5f, grown + " -> " + gm.Greenhouses.SelectMany(g => g.Cropbeds).Max(b => b.Growth));
         NewFarm("najd", Career.Start.NewFarmer, 4);
-        T.Check("New farm in the same session: well dry, greenhouse to tune, first goal open", MM.Current?.id == "well" && gm.Greenhouses.Any(g => !g.IsModuleOptimized(ModuleType.Irrigation)) && UnityEngine.Object.FindObjectsByType<WellController>(FindObjectsSortMode.None).All(w => !w.IsRunning), MM.Current?.id);
+        T.Check("New farm in the same session: well dry, greenhouse to look after, first goal open", MM.Current?.id == "well" && gm.Greenhouses.Any(g => !g.Good(Care.Water)) && UnityEngine.Object.FindObjectsByType<WellController>(FindObjectsSortMode.None).All(w => !w.IsRunning), MM.Current?.id);
 
         // goals: early work counts, any order, paid once, saved
         var ff = FarmFields.Instance; var f = ff.Fields[0];
@@ -536,7 +535,7 @@ static class PlaythroughTests
         T.Check("No sleeping by day", !SleepSystem.Instance.TrySleep() && clock.Day == day);
         T.SetProp(clock, "DayProgress", 0.6f);
         ff.HandTool(FieldTool.Hoe, ff.Fields[0].center); ff.HandTool(FieldTool.HandSow, ff.Fields[0].center);
-        foreach (var g in gm.Greenhouses) g.OptimizeModule(ModuleType.Irrigation, false);
+        foreach (var g in gm.Greenhouses) g.Do(Care.Water, false);
         foreach (var b in gm.Greenhouses.SelectMany(g => g.Cropbeds)) b.ResetGrowth();
         float g0 = FarmSim.Summarize(ff.Fields[0]).growth, h0 = ff.SimHours;
         T.Check("Sleeping goes to 06:00 of the next day", SleepSystem.Instance.TrySleep() && clock.Day == day + 1 && clock.DayProgress < 0.01f, clock.Day + " " + clock.DayProgress);

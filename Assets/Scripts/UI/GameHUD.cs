@@ -722,7 +722,7 @@ public class GameHUD : MonoBehaviour
     }
 
     /// <summary>Partner brand shown beside a greenhouse module (unshaped), or "".</summary>
-    public static string PartnerName(ModuleType module)
+    public static string PartnerName(Care module)
     {
         if (sponsors?.slots == null) return "";
         string id = module.ToString();

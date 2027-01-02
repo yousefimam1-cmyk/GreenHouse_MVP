@@ -140,7 +140,7 @@ public class GreenhouseSection : INetSection
         foreach (var g in All())
         {
             if (sb.Length > 0) sb.Append(NetProtocol.Item);
-            sb.Append(g.name).Append(NetProtocol.Pair).Append(g.CaptureModules()).Append(NetProtocol.Pair);
+            sb.Append(g.name).Append(NetProtocol.Pair).Append(g.CaptureCare()).Append(NetProtocol.Pair);
             for (int i = 0; i < g.Cropbeds.Count; i++) { if (i > 0) sb.Append(','); if (g.Cropbeds[i] != null) sb.Append(g.Cropbeds[i].Growth.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)); }
             sb.Append(NetProtocol.Pair).Append(g.Water != null ? g.Water.Capture() : "");
         }
@@ -155,7 +155,7 @@ public class GreenhouseSection : INetSection
             var p = item.Split(NetProtocol.Pair);
             var g = p.Length == 4 ? all.Find(x => x.name == p[0]) : null;
             if (g == null) continue;
-            g.ApplyModules(p[1]); if (g.Water != null) g.Water.Apply(p[3]);
+            g.ApplyCare(p[1]); if (g.Water != null) g.Water.Apply(p[3]);
             var beds = p[2].Split(',');
             for (int i = 0; i < beds.Length && i < g.Cropbeds.Count; i++) if (g.Cropbeds[i] != null && beds[i].Length > 0) g.Cropbeds[i].SetRemoteGrowth(NetText.PF(beds[i]));
         }

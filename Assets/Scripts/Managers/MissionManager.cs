@@ -198,7 +198,7 @@ public class MissionManager : MonoBehaviour
     private void OnEnable()
     {
         GameEvents.WellStarted += OnWell;
-        GameEvents.ModuleOptimized += OnOptimized;
+        GameEvents.CareDone += OnCare;
         GameEvents.Harvested += OnHarvest;
         GameEvents.VehicleChanged += OnVehicle;
         GameEvents.CargoLoaded += OnLoaded;
@@ -220,7 +220,7 @@ public class MissionManager : MonoBehaviour
     private void OnDisable()
     {
         GameEvents.WellStarted -= OnWell;
-        GameEvents.ModuleOptimized -= OnOptimized;
+        GameEvents.CareDone -= OnCare;
         GameEvents.Harvested -= OnHarvest;
         GameEvents.VehicleChanged -= OnVehicle;
         GameEvents.CargoLoaded -= OnLoaded;
@@ -257,7 +257,7 @@ public class MissionManager : MonoBehaviour
     }
 
     private void OnWell(WellController w) => Add("startWell", 1f);
-    private void OnOptimized(GreenhouseManager g, ModuleType t) => Add("optimize", 1f);
+    private void OnCare(GreenhouseManager g, Care c) => Add("care", 1f);
     private void OnHarvest(Cropbed b, float kg) => Add("harvestKg", kg);
     private void OnVehicle(bool entered) { if (entered) Add("enterVehicle", 1f); }
     private void OnLoaded(float kg) => Add("loadKg", kg);
@@ -354,7 +354,7 @@ public class MissionManager : MonoBehaviour
                 foreach (var a in eco.Data.animals) if (eco.Owned(a.id) > 0) value++;
                 return true;
             case "healthyGreenhouse":
-                if (gm != null) foreach (var gh in gm.Greenhouses) if (gh != null && gh.Cropbeds.Count > 0 && gh.HealthyCount == gh.Cropbeds.Count && gh.TunedByPlayer) { value = m.target; return true; }
+                if (gm != null) foreach (var gh in gm.Greenhouses) if (gh != null && gh.Cropbeds.Count > 0 && gh.HealthyCount == gh.Cropbeds.Count && gh.CaredByPlayer && gh.Stars >= 3) { value = m.target; return true; }
                 return false;
             case "allHealthy":
                 if (gm == null) return false;
