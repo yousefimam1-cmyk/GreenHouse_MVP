@@ -1218,6 +1218,24 @@
   ],
   "use": "Crop, growth stage 4 of 4, one per square metre, one material, instanced"
  },
+ "Cushion": {
+  "kb": 58,
+  "path": "Models/Mazraa/Props/Cushion",
+  "place": "Majlis corners",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   1.2,
+   0.55,
+   0.28
+  ],
+  "tex": 2048,
+  "tris": [
+   800,
+   320,
+   119
+  ],
+  "use": "Floor cushion"
+ },
  "Cushions": {
   "kb": 0,
   "path": "Models/Mazraa/Props/Cushions",
@@ -2262,22 +2280,22 @@
   "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
  },
  "Stall": {
-  "kb": 1992,
+  "kb": 641,
   "path": "Models/Mazraa/Props/Stall",
-  "place": "Souqs, roadside stand, farm shop (catalog id ShopStall)",
-  "sheet": "docs/art/sheets/Props.jpg",
+  "place": "Souqs, roadside stand, farm shop",
+  "sheet": "docs/art/sheets/PH_props.jpg",
   "size": [
-   3.82,
-   2.35,
-   2.73
+   3.97,
+   2.1,
+   2.76
   ],
   "tex": 2048,
   "tris": [
-   962,
-   962,
-   416
+   13468,
+   4712,
+   1346
   ],
-  "use": "Market stall with striped awning, baskets of produce; counter faces +Z"
+  "use": "Market stall: sagging striped awning with scalloped edge, crates, sacks and jars; counter faces +Z"
  },
  "StrawHeap": {
   "kb": 0,
@@ -2426,22 +2444,22 @@
   "use": "Round cafe table with a tray, brass teapot and two glasses of tea"
  },
  "Tent": {
-  "kb": 0,
+  "kb": 764,
   "path": "Models/Mazraa/Props/Tent",
-  "place": "Bedouin camp, desert rest stops, herders (WorldPlaces.Tent)",
-  "sheet": "docs/art/sheets/Props.jpg",
+  "place": "Bedouin camp, desert rest stops, herders",
+  "sheet": "docs/art/sheets/PH_props.jpg",
   "size": [
-   5.85,
-   6.02,
-   2.51
+   5.89,
+   6.06,
+   2.49
   ],
   "tex": 2048,
   "tris": [
-   440,
-   392,
-   304
+   15818,
+   6326,
+   1897
   ],
-  "use": "Goat-hair camp tent, open to +Z, rug, cushions, Sadu-style divider"
+  "use": "Goat-hair camp tent, open to +Z: sagging cloth, rug with fringe, cushions, divider"
  },
  "ToolRack": {
   "kb": 796,

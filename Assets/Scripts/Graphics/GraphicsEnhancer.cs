@@ -54,7 +54,7 @@ public class GraphicsEnhancer : MonoBehaviour
     public const float MinExposure = -0.5f, MaxExposure = 0.45f;
     /// <summary>Per-preset exposure compensation (EV): High / Ultra grade in HDR and add the reflection probe, so a touch less.</summary>
     private static readonly float[] presetExposure = { 0f, 0f, -0.05f, -0.05f };
-    public const float LookContrast = 9f, BloomIntensity = 0.4f, BloomThreshold = 1.1f;
+    public const float LookContrast = 14f, BloomIntensity = 0.4f, BloomThreshold = 1.1f;
 
     /// <summary>Post-exposure (EV) for a preset and a Brightness setting (0.5..1.5): linear, +-0.45 EV at the ends, clamped.</summary>
     public static float ExposureFor(int preset, float brightness)
@@ -205,6 +205,9 @@ public class GraphicsEnhancer : MonoBehaviour
         wb.temperature.Override(4f);   // the sun and sky carry the warmth now
         grade = color; balance = wb;
         ApplyRegionGrade();
+        // shade is lit by a blue sky alone: give the dark end back the warmth that sand and walls would bounce into it
+        var smh = profile.Add<ShadowsMidtonesHighlights>(true);
+        smh.shadows.Override(new Vector4(1.07f, 1f, 0.89f, 0.01f));
         var vig = profile.Add<Vignette>(true);
         vig.intensity.Override(0.18f);
         vig.smoothness.Override(0.45f);
@@ -336,8 +339,6 @@ public class GraphicsEnhancer : MonoBehaviour
     {
         if (volume != null && volume.sharedProfile != null)
         {
-            motionBlur = volume.sharedProfile.Add<MotionBlur>(true);
-            motionBlur.intensity.Override(0.25f);
             depthOfField = volume.sharedProfile.Add<DepthOfField>(true);
             depthOfField.focusMode.Override(DepthOfFieldMode.Manual);
             depthOfField.farFocusStart.Override(80f);
@@ -353,6 +354,7 @@ public class GraphicsEnhancer : MonoBehaviour
         var profile = ScriptableObject.CreateInstance<VolumeProfile>();
         profile.name = "Mazraa Brightness (runtime)";
         brightness = profile.Add<ColorAdjustments>(true);
+        motionBlur = profile.Add<MotionBlur>(true); motionBlur.maximumVelocity.Override(60f); motionBlur.minimumVelocity.Override(4f);   // here, not in the look volume: that one weighs 0 on Low
         brightnessVolume.sharedProfile = profile;
     }
 
@@ -360,7 +362,7 @@ public class GraphicsEnhancer : MonoBehaviour
     {
         ApplyQuality();
         if (bloom != null) bloom.active = BloomOn;
-        if (motionBlur != null) motionBlur.active = MotionBlurOn;
+        if (motionBlur != null) motionBlur.intensity.Override(MotionBlurOn ? 0.2f : 0f);   // switched off as a component, HDRP's own default of 0.5 came through: blur with the setting off
         if (depthOfField != null) depthOfField.active = DepthOfFieldOn;
         if (brightness != null) brightness.postExposure.Override(ExposureFor(Preset, GameSettings.Brightness));
         if (HdrpLook.Instance != null) HdrpLook.Instance.MarkDirty();   // SSAO follows Settings > Ambient occlusion there

@@ -123,3 +123,13 @@ Grown and built by Tools/blender/build_trees.py, build_crops.py, build_palm.py. 
 | LeafSet002, 003, 007, 010, 013, 014, 018, 022, 023, 024 | https://ambientcg.com (e.g. https://ambientcg.com/a/LeafSet024) | CC0 1.0 | leaves of trees, shrubs, cotton, tomato, berseem, maize husks, banana |
 | Foliage001, 002, 005 | https://ambientcg.com (e.g. https://ambientcg.com/a/Foliage001) | CC0 1.0 | palm leaflets, reed, cattail, wheat, rice and maize blades, reed plumes |
 | bark_willow_02, bark_bluegum, bark_platanus | https://polyhaven.com (e.g. https://polyhaven.com/a/bark_willow_02) | CC0 1.0 | BarkRough, BarkEuc, BarkSycamore |
+
+## Look 8: hi-res ground and bark (High / Ultra on PC)
+| Asset | Link | Licence | Used as |
+|---|---|---|---|
+| coast_sand_01 | https://polyhaven.com/a/coast_sand_01 | CC0 1.0 | Resources/Look/Textures2K/sand_* (4K, colour graded to the 1K set) |
+| rocky_gravel | https://polyhaven.com/a/rocky_gravel | CC0 1.0 | Textures2K/gravel_* (4K, graded) |
+| brown_mud_dry | https://polyhaven.com/a/brown_mud_dry | CC0 1.0 | Textures2K/soil_* (4K, graded) |
+| Grass007 | https://ambientcg.com/a/Grass007 | CC0 1.0 | Textures2K/grass_* (4K, graded) |
+| bark_brown_02 | https://polyhaven.com/a/bark_brown_02 | CC0 1.0 | Textures2K/bark_* (2K, graded) |
+| Asphalt026A | https://ambientcg.com/a/Asphalt026A | CC0 1.0 | Textures2K/asphalt_* (2K) |

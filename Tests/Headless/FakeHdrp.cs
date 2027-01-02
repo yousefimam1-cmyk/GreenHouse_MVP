@@ -37,7 +37,7 @@ namespace UnityEngine.Rendering.HighDefinition
         public VolumeParameter<FogColorMode> colorMode; public VolumeParameter<Color> color, tint;
     }
     public class Exposure : VolumeComponent { public VolumeParameter<ExposureMode> mode; public VolumeParameter<float> fixedExposure, compensation; }
-    public class ScreenSpaceAmbientOcclusion : VolumeComponent { public VolumeParameter<float> intensity; }
+    public class ScreenSpaceAmbientOcclusion : VolumeComponent { public VolumeParameter<float> intensity, directLightingStrength; }
     public class ContactShadows : VolumeComponent { public VolumeParameter<bool> enable; public VolumeParameter<float> length; }
     public class ScreenSpaceReflection : VolumeComponent { public VolumeParameter<bool> enabled; }
     public class IndirectLightingController : VolumeComponent { public VolumeParameter<float> indirectDiffuseLightingMultiplier, reflectionLightingMultiplier; }

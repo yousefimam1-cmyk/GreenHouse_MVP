@@ -252,6 +252,7 @@ public partial class Party : MonoBehaviour, INetSection
         ulong me = NetSession.Backend != null ? NetSession.Backend.LocalId : 0;
         if (p[0] == "tumble" && id != me) FriendTumbles(id);
         else if (p[0] == "smash" && p.Length >= 4) { if (NetSession.IsOnline && !NetSession.IsHost && (int)id < props.Count) { flights.RemoveAll(f => f.prop == props[(int)id]); Shatter((int)id, V(p[2]), V(p[3])); } }
+        else if (p[0] == "wsmash" && p.Length >= 4) { if (NetSession.IsOnline && !NetSession.IsHost) RemoteWorld(p[2], V(p[3])); }
         else if (p[0] == "fly" && p.Length >= 5) Launch(NetText.PI(p[2]), V(p[3]), V(p[4]), id);
     }
 

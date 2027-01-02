@@ -75,6 +75,8 @@ static class PartyTests
         party.StartGame(0); FakeEngine.Run(4f, 0.1f); party.StopGame();
         T.Check("A round can be left at any moment", !party.Running && party.State == Party.Phase.None);
         put(party.Arena); FakeEngine.Run(5f, 0.1f);
+        int waited = 0; for (; waited < 600 && Party.Busy; waited++) FakeEngine.Run(0.1f, 0.05f);   // a neighbour finishes the line about the melon
+        T.Check("The neighbour stops talking", waited < 100, (waited * 0.1f) + " s");
         bool fell = party.Tumble();
         T.Check("Tumble: over", fell && Party.Down);
         FakeEngine.Run(Party.TumbleSeconds + 0.3f, 0.05f);

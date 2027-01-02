@@ -95,12 +95,12 @@ public class DayNightCycle : MonoBehaviour
     public float SunAltitude { get; private set; }
 
     // sky colours as seen on screen (linear): zenith, horizon, ground bounce
-    private static readonly Color[] SkyNoon = { new Color(0.07f, 0.27f, 0.82f), new Color(0.5f, 0.68f, 0.92f), new Color(0.46f, 0.38f, 0.27f) };
+    private static readonly Color[] SkyNoon = { new Color(0.16f, 0.33f, 0.70f), new Color(0.64f, 0.70f, 0.80f), new Color(0.70f, 0.52f, 0.33f) };
     private static readonly Color[] SkyDawn = { new Color(0.14f, 0.26f, 0.6f), new Color(1f, 0.62f, 0.42f), new Color(0.24f, 0.16f, 0.11f) };
     private static readonly Color[] SkyDusk = { new Color(0.1f, 0.13f, 0.42f), new Color(1f, 0.42f, 0.15f), new Color(0.26f, 0.14f, 0.08f) };
     private static readonly Color[] SkyNight = { new Color(0.012f, 0.026f, 0.075f), new Color(0.03f, 0.055f, 0.13f), new Color(0.012f, 0.016f, 0.03f) };
     private static readonly Color StormSun = new Color(1f, 0.72f, 0.42f);
-    private static readonly Color SunDay = new Color(1f, 0.96f, 0.9f), SunDawn = new Color(1f, 0.76f, 0.58f), SunDusk = new Color(1f, 0.5f, 0.26f);
+    private static readonly Color SunDay = new Color(1f, 0.93f, 0.82f), SunDawn = new Color(1f, 0.72f, 0.5f), SunDusk = new Color(1f, 0.52f, 0.24f);
 
     private static float Smooth(float a, float b, float x) { float t = Mathf.Clamp01((x - a) / (b - a)); return t * t * (3f - 2f * t); }
 

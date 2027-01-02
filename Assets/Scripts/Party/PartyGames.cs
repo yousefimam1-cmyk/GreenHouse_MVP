@@ -445,6 +445,7 @@ public partial class Party
         sb.Append('|'); for (int i = 0; i < props.Count; i++) if (props[i].heldNow) sb.Append(i).Append(':').Append(props[i].holder).Append('/');
         sb.Append('|'); foreach (var kv in carrying) sb.Append(kv.Key).Append(':').Append(kv.Value).Append('/');
         sb.Append('|'); for (int i = 0; i < props.Count; i++) if (props[i].broken) sb.Append(i).Append('/');
+        sb.Append('|').Append(worldText);
         return sb.ToString();
     }
 
@@ -459,6 +460,7 @@ public partial class Party
         ulong me = Me; inHand = -1; held = 0; holding = 0;
         foreach (var x in props) x.heldNow = false;
         if (p.Length > 5) { var gone = new HashSet<string>(p[5].Split('/')); for (int i = 0; i < props.Count; i++) SetBroken(i, gone.Contains(i.ToString())); }
+        if (p.Length > 6) SetWorld(p[6]);
         foreach (var kv in Pairs(p[3])) { int i = (int)kv.Key; if (i < props.Count) { flights.RemoveAll(f => f.prop == props[i]); props[i].heldNow = true; props[i].holder = kv.Value; props[i].back = 0f; if (kv.Value == me) inHand = i; } }
         foreach (var kv in Pairs(p[4])) { if (kv.Key == me) holding = kv.Value + 1; if (kv.Value == me) held = kv.Key + 1; }
     }

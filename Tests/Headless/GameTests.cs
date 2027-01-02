@@ -457,9 +457,9 @@ static class Program
         GameSettings.MotionBlur = true; GameSettings.DepthOfField = true; GameSettings.Bloom = false;
         var ge = GraphicsEnhancer.Instance;
         var mb = (UnityEngine.Rendering.HighDefinition.MotionBlur)T.Get(ge, "motionBlur"); var bl = (UnityEngine.Rendering.HighDefinition.Bloom)T.Get(ge, "bloom");
-        bool mbOn = mb.active && !bl.active;
+        bool mbOn = mb.intensity.value > 0f && !bl.active;
         GameSettings.ReduceMotion = true;
-        T.Check("Post effects: bloom off, motion blur on, Reduce motion turns it off again", mbOn && !mb.active && !GraphicsEnhancer.DepthOfFieldOn);
+        T.Check("Post effects: bloom off, motion blur on, Reduce motion turns it off again", mbOn && mb.active && mb.intensity.value == 0f && !GraphicsEnhancer.DepthOfFieldOn);
         GameSettings.ReduceMotion = false;
         GameSettings.FogHaze = false;
         FakeEngine.Run(0.5f, 0.1f);

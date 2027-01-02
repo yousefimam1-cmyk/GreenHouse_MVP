@@ -79,6 +79,13 @@ public static class MoveTests
         T.Check("Moves: a planted foot stays put (people under 6 cm a step, the player under 16)", new[] { "man", "woman", "boy", "old", "work-hoe", "work-pick", "man of the town", "woman of the town" }.All(k => slip(k) < 6f) && new[] { "walk", "run", "start", "stop" }.All(k => slip(k) < 16f), all);
         T.Check("Moves: standing people step round instead of turning like a plate", slip("look") < 4f && slip("man of the town talk") < 8f, all);
         T.Check("Moves: soles on the ground, nobody turns faster than 260 degrees a second while walking", new[] { "man", "woman", "boy", "old" }.All(k => Got[k].Turn < 260f && Got[k].Low > -0.03f));
+        {   // what it costs, and never more people than the cap
+            T.Static(typeof(PersonFeet), "ResetStatics"); var crowd = new List<PersonBody>(); for (int i = 0; i < 20; i++) { var g = new GameObject("Crowd " + i); g.transform.position = new Vector3(200f + i % 5, 0f, i / 5); crowd.Add(People.BodyOf(Build.TryModelHeight("Characters/character-male-b", g.transform, 1.75f).transform.parent.gameObject)); } foreach (var b in crowd) b.Play("walk");
+            Camera.main.transform.position = new Vector3(202f, 1.5f, 1f); var tick = (Action<PersonBody>)(b => Call(b.GetComponent<PersonFeet>(), "LateUpdate")); var clock = new System.Diagnostics.Stopwatch(); int frames = 300;
+            for (int f = 0; f < frames; f++) { Time.frameCount++; Time.time += Dt; foreach (var b in crowd) { b.transform.parent.position += new Vector3(0f, 0f, 1.1f * Dt); Animate(b, Dt); } clock.Start(); foreach (var b in crowd) tick(b); clock.Stop(); }
+            int held = crowd.Count(b => b.GetComponent<PersonFeet>().Holding); double each = clock.Elapsed.TotalMilliseconds * 1000.0 / frames / Math.Max(1, held); Console.WriteLine("    cost: " + each.ToString("F1") + " microseconds a person and frame here (interpreted test engine), " + held + " of 20 held");
+            T.Check("Moves: feet are held for a dozen people at most (4 on a phone)", held == PersonFeet.Most && PersonFeet.MostPhone == 4, held + ""); foreach (var b in crowd) UnityEngine.Object.Destroy(b.transform.parent.gameObject);
+        }
         PersonFeet.Probe = null; foreach (var g in new[] { cap, camGo }) UnityEngine.Object.Destroy(g); foreach (var a in UnityEngine.Object.FindObjectsByType<Actor>(FindObjectsSortMode.None)) UnityEngine.Object.Destroy(a.gameObject); UnityEngine.Object.Destroy(tp.gameObject);
     }
 }
