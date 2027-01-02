@@ -56,7 +56,7 @@ def texset(asset, mat, diff, nrm, arm):
         a = Image.open(arm).convert("RGB").resize((1024, 1024), Image.LANCZOS)
         ao, ro, me = a.split()
         Image.merge("RGBA", (me, ao, Image.new("L", a.size, 128), ro.point(lambda v: 255 - v))).save(pm, optimize=True)
-    g = (mzlib.tex_meta(pa, True, False, 2048), mzlib.tex_meta(pn, False, True, 2048), mzlib.tex_meta(pm, False, False, 1024))
+    g = (mzlib.tex_meta(pa, True, False, 2048, wrap=0), mzlib.tex_meta(pn, False, True, 2048, wrap=0), mzlib.tex_meta(pm, False, False, 1024, wrap=0))   # tiled: repeat, not clamp
     mp = os.path.join(PROPS, "Materials", name + ".mat")
     used[name] = mzlib.mat_file(mp, name, g[0], g[1], g[2], smooth_max=0.75)
     mzlib.folder_meta(os.path.dirname(mp))

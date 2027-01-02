@@ -16,7 +16,7 @@ public partial class SladePlaytest
         foreach (var s in spots)
         {
             if (left.Count == 0) break;
-            Vector3 at = new Vector3(s.x, 0f, s.z); at.y = w.TerrainY(at); Put(at); w.StreamNow(at); yield return Game(0.8f);
+            Vector3 at = new Vector3(s.x, 0f, s.z); at.y = w.TerrainY(at); Put(at); w.StreamNow(at); yield return Game(spots.IndexOf(s) <= 2 ? 6f : 0.8f);   // gathering spots stream in one cell a step
             var all = FindObjectsByType<Transform>(FindObjectsSortMode.None);
             foreach (var name in left.ToArray())
             {
