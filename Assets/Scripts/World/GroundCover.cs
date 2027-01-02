@@ -195,7 +195,7 @@ public class GroundCover : MonoBehaviour
     private static Quaternion Yaw(float t) => Quaternion.Euler(0f, t * 360f, 0f);
 
     /// <summary>A rough stone about 1 m across (a dented octahedron ball).</summary>
-    private static Mesh Stone(int k)
+    internal static Mesh Stone(int k)
     {
         if (stones[k] != null) return stones[k];
         var rnd = new System.Random(k * 91 + 5); var v = new List<Vector3>(); var t = new List<int>();
