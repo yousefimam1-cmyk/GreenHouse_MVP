@@ -32,5 +32,17 @@ Checked in the 6000.3 docs, UnityCsReference 6000.3 and Graphics 6000.3/staging.
 **MIRROR**
 - M1 CHECK: SubmitRenderRequest is called inside beginCameraRendering; the manual only describes it outside the render loop. Look for "recursive" errors in the robot's Player.log and a real picture in the mirror shot.
 
+**ROBOT**
+- R1 HIGH: check "slots" calls a pair bad when its box touches any solid collider, but FurnitureKit.Shelf has one BoxCollider over the whole shelf (front at d/2+.006) and its slots sit at d/2-.025, so all 140 wall-shelf slots fail and CI goes red. Skip the slot's own furniture: `hits[k].transform == s.transform.parent`.
+
+**PLAY**
+- P1 MEDIUM: Customer.Pay sets Now = Pay, then holds out the pair for .9 s, then sets `game.Served = false`: an E press in that first .9 s is lost although the hint is already shown. Clear Served before `Now = Step.Pay`.
+- P2 MEDIUM: Customer.Pay has no time limit while walking to the till: a player standing on the Till spot (the hint works there, 1.5 m) keeps the customer .6 m off, so Arrived never comes and the whole line stops. Accept "close enough" (< .9 m and StuckTime > 1), or a limit.
+- P3 LOW: table slots are at y .787 but Game.Handy starts at .85, so customers never browse the tables. Use > .7 like Staff and Robot.
+- P4 LOW: the body is culled from the main camera, so the player casts no shadow in the own view.
+
+**STAFF**
+- T1 LOW: hand-over point is till z 5.85, staff stands at z 7.05: 1.2 m, arm is about .6 m, so the hands never meet. Use a point over the counter that both can reach, or stop the hand at the counter edge.
+
 **FRAMES**
 - F1 LOW: comment "aviator" in Glasses.cs: generic shape word, no brand. No change needed.
