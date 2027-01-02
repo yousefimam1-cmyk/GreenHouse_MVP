@@ -99,7 +99,7 @@ static class SmashTests
                 most = Mathf.Max(most, Smash.Alive);
             }
             T.Check("200 breaks: never more than " + cap + " pieces", most <= cap && most > cap / 2, "" + most);
-            T.Check("200 breaks: the pool does not grow", Smash.Pooled <= 60 && Smash.Bits <= 40, Smash.Pooled + " " + Smash.Bits);
+            T.Check("200 breaks: the pool does not grow", Smash.Pooled <= 60 && Smash.Bits <= 48, Smash.Pooled + " " + Smash.Bits);
             if (cap == 60)
             {
                 var tick = typeof(Smash).GetMethod("LateUpdate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);

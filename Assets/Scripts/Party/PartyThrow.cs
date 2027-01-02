@@ -144,7 +144,30 @@ public partial class Party
         Smash.Burst(KindOf(p.kind), at, p.t.rotation, vel);
         SetBroken(i, true);
         if (p.kind == Thing.Melon) p.back = 6f;
-        if (FindPlayer() && Flat(at, player.position) < 12f) { Smash.Laugh(at); if (emote <= 0f && down <= 0f && OnFoot && inputs != null && inputs.move.sqrMagnitude < 0.01f) Emote(4); }
+        React(at);
+    }
+
+    private static readonly (string en, string ar)[] Laughs = { ("Ha ha! What a splash!", "هههه يا سلام على الطرطشة"), ("That one is juice now!", "هذا صار عصير") };
+    private int laughs;
+
+    /// <summary>Whoever is near finds it funny: a camera nudge, a laugh, heads turn.</summary>
+    private void React(Vector3 at)
+    {
+        if (!FindPlayer() || Flat(at, player.position) >= 14f) return;
+        Nudge(2f);
+        Smash.Laugh(at);
+        if (emote <= 0f && down <= 0f && OnFoot && inputs != null && inputs.move.sqrMagnitude < 0.01f) Emote(4);
+        bool said = false;
+        foreach (var a in FindObjectsByType<Actor>(FindObjectsSortMode.None))
+        {
+            if (a == null || a.Person == null || Flat(a.transform.position, at) > 10f) continue;
+            a.React("emote-yes", 2f);
+            var walker = a.GetComponent<TownWalker>(); if (walker != null) walker.Hold(2.5f, player);
+            if (said) continue;
+            said = true;
+            VoiceLines.Say("bump", a.gameObject);
+            WorldBark.Say(a.transform, Laughs[laughs++ % Laughs.Length]);
+        }
     }
 
     /// <summary>Vehicles of anybody, moving, over the yard: pots and fences break, sacks and tyres only squash.</summary>

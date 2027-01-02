@@ -15,6 +15,9 @@ public class Smash : MonoBehaviour
 
     /// <summary>Impact speed (m/s) that breaks. Every real throw is faster, putting something down is slower.</summary>
     public static bool Breaks(Kind k, float impact) => impact >= (k == Kind.Tomato ? 4f : k == Kind.Crate || k == Kind.Bale ? 7.5f : 6.5f);
+    /// <summary>The pieces are drawn bigger than life, so the smash reads from the normal camera.</summary>
+    public static float Bigger(Kind k) => k == Kind.Melon || k == Kind.Tomato || k == Kind.Pumpkin ? 2.4f : k == Kind.Fence ? 1.4f : 2f;
+    private static int MaxBits => Application.isMobilePlatform ? 20 : 48;
 
     private class Part { public Mesh mesh; public Material[] mats; public Vector3 pos; public Quaternion rot; public Vector3 scale; }
     private class Model { public Part whole; public readonly List<Part> pieces = new List<Part>(); }
@@ -121,16 +124,31 @@ public class Smash : MonoBehaviour
             var part = m.pieces[i]; var p = s.Free(max);
             p.f.sharedMesh = part.mesh; p.r.sharedMaterials = part.mats;
             Vector3 off = rot * part.pos;
-            p.t.position = at + off; p.t.rotation = rot * part.rot; p.t.localScale = p.size = part.scale;
+            p.t.position = at + off * 1.3f; p.t.rotation = rot * part.rot; p.t.localScale = p.size = part.scale * Bigger(k);
             Vector3 out_ = off - Vector3.up * 0.15f; out_.y = Mathf.Abs(out_.y);
             p.v = vel * 0.55f + out_.normalized * (1.2f + i % 3 * 0.5f) + Vector3.up * 1.2f;
             p.spin = new Vector3(i * 97f % 360f - 180f, i * 53f % 360f - 180f, i * 31f % 360f - 180f);
-            p.age = 0f; p.floor = floor; p.half = k == Kind.Fence ? 0.04f : k == Kind.Tomato ? 0.02f : 0.05f; p.live = true;
+            p.age = 0f; p.floor = floor; p.half = k == Kind.Fence ? 0.05f : k == Kind.Tomato ? 0.05f : 0.09f; p.live = true;
             p.t.gameObject.SetActive(true);
         }
-        s.Spray(Juice(k), at + Vector3.up * 0.2f, floor, vel, k == Kind.Bale ? 14 : 9);
-        if (k == Kind.Melon || k == Kind.Pumpkin || k == Kind.Tomato) s.AddBit(Juice(k), new Vector3(at.x, floor + 0.015f, at.z), Vector3.zero, Life, floor, k == Kind.Tomato ? 0.6f : 0.9f, true);
-        s.Play(k == Kind.Jar || k == Kind.Crate || k == Kind.Fence ? "crack" : k == Kind.Bale ? "rustle" : "splat", at, 0.8f);
+        bool fruit = k == Kind.Melon || k == Kind.Pumpkin || k == Kind.Tomato;
+        Color juice = k == Kind.Melon ? new Color(0.8f, 0.05f, 0.08f) : Juice(k);
+        if (fruit)
+        {   // the wet splat goes down first, so the flying drops are the ones dropped when the pool is full
+            float wide = k == Kind.Tomato ? 1.1f : 1.9f;
+            for (int i = 0; i < 6; i++)
+            {
+                float a = i * 1.9f, r = i == 0 ? 0f : wide * (0.35f + i % 3 * 0.12f);
+                s.AddBit(juice * 0.85f, new Vector3(at.x + Mathf.Cos(a) * r, floor + 0.012f + i * 0.001f, at.z + Mathf.Sin(a) * r), Vector3.zero, Life, floor, i == 0 ? wide : wide * (0.2f + i % 2 * 0.14f), true);
+            }
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * 0.8f + 0.3f;
+                s.AddBit(Colour("seed"), at + Vector3.up * 0.25f, new Vector3(Mathf.Cos(a) * (1.4f + i % 3), 2.5f + i % 3 * 0.6f, Mathf.Sin(a) * (1.4f + i % 3)), 3f, floor, 0.06f, false);
+            }
+        }
+        s.Spray(juice, at + Vector3.up * 0.3f, floor, vel, fruit ? 22 : 14);
+        s.Play(k == Kind.Jar || k == Kind.Crate || k == Kind.Fence ? "crack" : k == Kind.Bale ? "rustle" : "splat", at, 1f);
     }
 
     public static void Laugh(Vector3 at) => Get().Play("haha", at, 0.6f);
@@ -157,14 +175,14 @@ public class Smash : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             float a = i * 2.4f;
-            AddBit(c, at, vel * 0.4f + new Vector3(Mathf.Cos(a) * (1f + i % 3 * 0.6f), 1.5f + i % 4 * 0.5f, Mathf.Sin(a) * (1f + i % 3 * 0.6f)), 0.9f, floor, 0.07f, false);
+            AddBit(c, at, vel * 0.4f + new Vector3(Mathf.Cos(a) * (1.3f + i % 3 * 0.8f), 2f + i % 4 * 0.8f, Mathf.Sin(a) * (1.3f + i % 3 * 0.8f)), 1.1f, floor, 0.09f + i % 3 * 0.035f, false);
         }
     }
 
     private void AddBit(Color c, Vector3 at, Vector3 v, float life, float floor, float size, bool flat)
     {
-        if (bits.Count >= (Application.isMobilePlatform ? 16 : 40)) { Destroy(bits[0].t.gameObject); bits.RemoveAt(0); }
-        var t = Build.Part(flat ? PrimitiveType.Cylinder : PrimitiveType.Cube, transform, Vector3.zero, Vector3.one * size, Build.Mat(c, 0.6f), flat ? "Splat" : "Drop").transform;
+        if (bits.Count >= MaxBits) { Destroy(bits[0].t.gameObject); bits.RemoveAt(0); }
+        var t = Build.Part(flat ? PrimitiveType.Cylinder : PrimitiveType.Cube, transform, Vector3.zero, Vector3.one * size, Build.Mat(c, flat ? 0.92f : 0.7f), flat ? "Splat" : "Drop").transform;
         var col = t.GetComponent<Collider>(); if (col != null) Destroy(col);
         t.position = at; if (flat) t.localScale = new Vector3(size, 0.005f, size * 0.8f);
         bits.Add(new Bit { t = t, v = v, life = life, floor = floor, size = size, flat = flat });
@@ -201,7 +219,7 @@ public class Smash : MonoBehaviour
             {
                 at.y = p.floor + p.half;
                 if (p.v.y > -1.2f) p.v = Vector3.zero;
-                else { p.v.y *= -0.3f; p.v.x *= 0.5f; p.v.z *= 0.5f; p.spin *= 0.5f; }
+                else { p.v.y *= -0.45f; p.v.x *= 0.6f; p.v.z *= 0.6f; p.spin *= 0.5f; }
             }
             p.t.position = at;
             p.t.rotation = Quaternion.Euler(p.spin * dt) * p.t.rotation;
@@ -210,7 +228,8 @@ public class Smash : MonoBehaviour
         {
             var b = bits[i];
             if (b.t == null || (b.age += real) >= b.life) { if (b.t != null) Destroy(b.t.gameObject); bits.RemoveAt(i); continue; }
-            float left = Mathf.Clamp01((b.life - b.age) * (b.flat ? 1f : 2f));
+            float left = Mathf.Clamp01((b.life - b.age) * (b.flat ? 0.35f : 2f));   // the splat dries away over its last seconds
+            if (b.flat) left *= Mathf.Clamp01(0.3f + b.age * 8f);
             b.t.localScale = b.flat ? new Vector3(b.size * left, 0.005f, b.size * 0.8f * left) : Vector3.one * b.size * left;
             if (b.flat) continue;
             b.v.y -= 9.8f * dt;
@@ -240,7 +259,7 @@ public class Smash : MonoBehaviour
         AudioClip c;
         if (clips.TryGetValue(name, out c) && c != null) return c;
         const int rate = 22050;
-        var d = new float[(int)(rate * (name == "haha" ? 0.7f : 0.35f))];
+        var d = new float[(int)(rate * (name == "haha" ? 0.7f : name == "splat" ? 0.5f : 0.35f))];
         var rnd = new System.Random(name.Length); float low = 0f, phase = 0f;
         for (int i = 0; i < d.Length; i++)
         {
@@ -254,7 +273,12 @@ public class Smash : MonoBehaviour
             }
             else if (name == "crack") d[i] = low * (Mathf.Exp(-t * 30f) + (t > 0.07f ? 0.6f * Mathf.Exp(-(t - 0.07f) * 45f) : 0f)) * 1.4f;
             else if (name == "rustle") d[i] = (white - low) * Mathf.Exp(-t * 11f) * 0.5f;
-            else d[i] = (low * 2f + Mathf.Sin(t * 500f * (1f - t * 2f)) * 0.3f) * Mathf.Exp(-t * 14f);
+            else
+            {   // squelch: a wet thud, then a sucking wobble that slides down
+                float late = Mathf.Max(0f, t - 0.07f);
+                phase += (t < 0.07f ? 110f : 420f - late * 800f + Mathf.Sin(t * 190f) * 130f) / rate;
+                d[i] = Mathf.Clamp((low * 3f * Mathf.Exp(-t * 22f) + (t > 0.07f ? (low * 2.2f + Mathf.Sin(phase * 6.283f) * 0.45f) * Mathf.Exp(-late * 9f) * (0.6f + 0.4f * Mathf.Sin(t * 120f)) : 0f)), -1f, 1f);
+            }
         }
         c = AudioClip.Create("smash " + name, d.Length, 1, rate, false); c.SetData(d, 0);
         clips[name] = c;
