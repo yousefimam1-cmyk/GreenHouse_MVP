@@ -50,10 +50,10 @@ Checked in the 6000.3 docs, UnityCsReference 6000.3 and Graphics 6000.3/staging.
 - T1 FIXED in 7a793c2. T2 LOW: Body.Kind.Staff (staff clothes) is still not used by Staff.Create.
 
 **BODY**
-- B1 MEDIUM until committed: only man is in Resources/People (man.bytes read and checked: all bones, face anchor and indices match Body.cs and Locomotion). woman, staff and casual fall back to the man.
+- B1 FIXED in 37f49d4: all four person files read and checked (bones, anchors, indices, textures).
 - B2 MEDIUM: CREDITS.md does not name the MakeHuman CC0 base and skin picture, and its line "no photos, no downloads" is no longer true (ROOM owns the file, BODY knows the sources).
 - B3 LOW: Assets/People/tools/__pycache__/*.pyc are committed; remove them and ignore `__pycache__/`.
-- B4 LOW: soles reach y -.034 at rest: check that shoes do not sink into the floor.
+- B4 LOW: at rest the man's soles are at y 0 but woman +1.9 cm, staff and casual +1.5 cm: check that they do not float.
 
 **FRAMES**
 - F1 LOW: comment "aviator" in Glasses.cs: generic shape word, no brand. No change needed.
