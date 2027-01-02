@@ -12,8 +12,8 @@ using UnityEngine;
 public class SolidCover : MonoBehaviour
 {
     public static SolidCover Instance { get; private set; }
-    public const float Near = 35f, Low = 0.6f, High = 1.55f, Cell = 0.2f, Room = 0.33f, Budget = 0.6f;
-    private static readonly string[] Open = { "leaves", "leaf", "grass", "frond", "foliage", "crop", "water", "smoke", "decal", "glow", "particle", "shadow", "fx ", "reed", "tuft", "sleepers", "horizon", "farstand", "lamp_", "badge", "sponsor", "glass_", "tool ", "wheel tracks", "road edge", "far trees", "linen", "rimth", "arfaj", "tarfa", "typha" };
+    public const float Near = 35f, Low = 0.6f, High = 1.55f, Cell = 0.2f, Room = 0.18f, Budget = 0.6f;
+    private static readonly string[] Open = { "leaves", "leaf", "grass", "frond", "foliage", "crop", "water", "smoke", "decal", "glow", "particle", "shadow", "fx ", "reed", "tuft", "sleepers", "horizon", "farstand", "lamp_", "badge", "sponsor", "glass_", "tool ", "wheel tracks", "road edge", "far trees", "linen", "rimth", "arfaj", "tarfa", "typha", "glint", "saluki", "ground edge" };
 
     public int Boxes { get; private set; }
     public int Done { get; private set; }
@@ -78,7 +78,7 @@ public class SolidCover : MonoBehaviour
 
     private bool Solid(Vector3 p)
     {
-        int n = Physics.OverlapCapsuleNonAlloc(p + Vector3.up * 0.95f, p + Vector3.up * 1.3f, Room, hits, ~0, QueryTriggerInteraction.Ignore);
+        int n = Physics.OverlapCapsuleNonAlloc(p + Vector3.up * 0.8f, p + Vector3.up * 1.35f, Room, hits, ~0, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < n; i++)
         {
             var c = hits[i]; if (c is TerrainCollider || c is CharacterController || c.GetComponentInParent<Vehicle>() != null || c.GetComponentInParent<TownCar>() != null) continue;
@@ -88,6 +88,7 @@ public class SolidCover : MonoBehaviour
         return false;
     }
 
+    private static readonly int[] Sides = { 0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3 };
     private struct Mark { public float ground, top; }
 
     private void Cover(MeshRenderer r)
@@ -97,21 +98,30 @@ public class SolidCover : MonoBehaviour
         if (b.size.y < 0.08f || b.max.y < g0 + Low - 2f || b.min.y > g0 + High + 4f) return;
         string name = r.name; int lod = name.LastIndexOf("_LOD", System.StringComparison.Ordinal); if (lod >= 0 && !name.EndsWith("_LOD0")) return;
         if (r.GetComponent<TMPro.TMP_Text>() != null || Own(r.transform) || (r.transform.parent != null && Passable(r.transform.parent.name))) return;
-        if (!mesh.isReadable) { Unreadable.Add(mesh.name); return; }
-        var t = r.transform; bool batched = r.isPartOfStaticBatch; var mx = t.localToWorldMatrix; var turn = Quaternion.Euler(0f, t.eulerAngles.y, 0f); var back = Quaternion.Inverse(turn);
-        var v = mesh.vertices; var mats = r.sharedMaterials; Dictionary<long, Mark> cells = null;
-        int first = batched ? r.subMeshStartIndex : 0, count = batched ? mats.Length : mesh.subMeshCount;
-        for (int s = 0; s < count && first + s < mesh.subMeshCount; s++)
+                var t = r.transform; bool batched = r.isPartOfStaticBatch; var mx = t.localToWorldMatrix; var turn = Quaternion.Euler(0f, t.eulerAngles.y, 0f); var back = Quaternion.Inverse(turn);
+        var mats = r.sharedMaterials; if (mats == null) return; Dictionary<long, Mark> cells = null;
+        // a mesh the build keeps to itself: the four sides of its own bounds stand for it (small things only: a house would lose its doorway)
+        bool boxed = !mesh.isReadable; Vector3[] v;
+        if (boxed)
+        {
+            Unreadable.Add(mesh.name);
+            var lb = batched ? b : mesh.bounds; if (Mathf.Max(b.size.x, b.size.z) > 6f) return;
+            v = new Vector3[8]; for (int i = 0; i < 8; i++) v[i] = new Vector3((i & 1) == 0 ? lb.min.x : lb.max.x, (i & 2) == 0 ? lb.min.y : lb.max.y, (i & 4) == 0 ? lb.min.z : lb.max.z);
+        }
+        else v = mesh.vertices;
+        int first = batched ? r.subMeshStartIndex : 0, count = boxed ? 1 : batched ? mats.Length : mesh.subMeshCount;
+        bool heap = b.min.y < g0 + 0.3f && r.GetComponentInParent<Collider>() == null;   // a pile resting on the ground: its flat top is in the way too
+        for (int s = 0; s < count && (boxed || first + s < mesh.subMeshCount); s++)
         {
             var m = s < mats.Length ? mats[s] : null; if (m == null || m.renderQueue >= 2900) continue;   // see-through: a marker, water, light
             if (Passable(name + " " + m.name + " " + (m.shader != null ? m.shader.name : ""))) continue;
-            var tr = mesh.GetTriangles(first + s);
+            var tr = boxed ? Sides : mesh.GetTriangles(first + s);
             for (int i = 0; i + 2 < tr.Length; i += 3)
             {
                 Vector3 a = v[tr[i]], c = v[tr[i + 1]], d = v[tr[i + 2]];
                 if (!batched) { a = mx.MultiplyPoint3x4(a); c = mx.MultiplyPoint3x4(c); d = mx.MultiplyPoint3x4(d); }
                 float ground = Ground(a), lo = Mathf.Min(a.y, Mathf.Min(c.y, d.y)), hi = Mathf.Max(a.y, Mathf.Max(c.y, d.y)); if (hi < ground + Low || lo > ground + High) continue;
-                var up = Vector3.Cross(c - a, d - a); if (Mathf.Abs(up.y) > 0.75f * up.magnitude) continue;   // lies flat: ground, ramp, step, roof slope
+                var up = Vector3.Cross(c - a, d - a); if (!heap && Mathf.Abs(up.y) > 0.75f * up.magnitude) continue;   // lies flat: ground, ramp, step, roof slope
                 float ab = (c - a).magnitude, ac = (d - a).magnitude, cd = (d - c).magnitude; if (Mathf.Max(ab, Mathf.Max(ac, cd)) > 300f) continue;
                 int n = Mathf.Clamp(Mathf.CeilToInt(Mathf.Max(ab, ac) / 0.15f), 1, 600), k2 = Mathf.Clamp(Mathf.CeilToInt(cd / 0.15f), 1, 600);
                 for (int p = 0; p <= n; p++)

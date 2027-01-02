@@ -43,7 +43,7 @@ public class Carriable : MonoBehaviour
             foreach (var z in new[] { -0.19f, 0.19f }) Build.Part(PrimitiveType.Cube, go.transform, new Vector3(0, 0.2f, z), new Vector3(0.6f, 0.3f, 0.04f), wood, "Slat");
         }
         var col = go.AddComponent<BoxCollider>();
-        col.center = new Vector3(0, 0.25f, 0); col.size = kind == "hay_bale" ? new Vector3(0.9f, 0.5f, 0.5f) : new Vector3(0.6f, 0.4f, 0.42f);
+        col.center = new Vector3(0, kind == "hay_bale" ? 0.4f : 0.25f, 0); col.size = kind == "hay_bale" ? new Vector3(0.9f, 0.8f, 0.5f) : new Vector3(0.6f, 0.4f, 0.42f);
         return c;
     }
 
