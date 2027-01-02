@@ -10,9 +10,9 @@ public partial class SladePlaytest
     private IEnumerator PropsBody(string map)
     {
         yield return CloseAll(); Fast(); var w = OpenWorld.Instance; var c = WorldClock.Instance; c.ApplyRemote(c.Day, 0.2f, Weather.Sunny);
-        var left = new List<string> { "WaterJar", "TeaTable", "TeaChair", "Bench", "Drum", "WaterTrough", "Lantern", "ToolRack", "TyreStack", "Sacks", "DrumRed", "Bale", "Sheaf", "Stall", "Tent", "Crates", "Cart", "FuelPump", "Node_rock", "Node_loose_stone", "ShopShelf", "Manger", "Pump" };
+        var left = new List<string> { "WaterJar", "TeaTable", "TeaChair", "Bench", "Drum", "WaterTrough", "Lantern", "ToolRack", "TyreStack", "Sacks", "DrumRed", "Bale", "Sheaf", "Stall", "Tent", "Crates", "Cart", "FuelPump", "Node_rock", "Node_loose_stone", "ShopShelf", "Manger", "Pallet", "Coop", "WashLine", "Beehive", "Node_deadwood", "Node_twigs", "Node_clay_bank", "Node_salt_crust" };
         var spots = new List<Vector3> { Body.position }; var g = GatherNodes.Instance; spots.AddRange(w.Layout.Pois.OrderBy(p => Flat(p.pos, Body.position)).Select(p => p.pos));
-        if (g != null) foreach (var id in new[] { "rock", "loose_stone" }) { var n = g.Near(Body.position, 600f, id).FirstOrDefault(); if (n != null) spots.Insert(1, n.pos); }
+        if (g != null) foreach (var id in new[] { "rock", "loose_stone", "deadwood", "twigs", "clay_bank", "salt_crust" }) { var n = g.Near(Body.position, 600f, id).FirstOrDefault(); if (n != null) spots.Insert(1, n.pos); }
         foreach (var s in spots)
         {
             if (left.Count == 0) break;
@@ -30,7 +30,7 @@ public partial class SladePlaytest
                 if (t == null) continue;
                 left.Remove(name);
                 Vector3 p = t.position, f = t.forward; bool tall = name == "Lantern";
-                Vector3 look = p + Vector3.up * (tall ? -0.4f : 0.7f), from = look; float far = tall ? 4.5f : name == "WaterJar" ? 2.2f : name == "Tent" ? 8f : name == "Stall" ? 5f : name == "Cart" || name == "Bale" || name == "Sheaf" ? 4.2f : 2.9f;
+                Vector3 look = p + Vector3.up * (tall ? -0.4f : 0.7f), from = look; float far = tall ? 4.5f : name == "WaterJar" ? 2.2f : name == "Tent" || name == "WashLine" ? 8f : name == "Stall" ? 5f : name == "Cart" || name == "Bale" || name == "Sheaf" ? 4.2f : 2.9f;
                 foreach (float turn in new[] { 20f, -35f, 75f, -90f, 135f, -150f, 180f })   // the first side with a clear view
                 {
                     from = look + Quaternion.Euler(0f, turn, 0f) * f * far + Vector3.up * (tall ? 0.2f : 1f);

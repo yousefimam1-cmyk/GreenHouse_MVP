@@ -177,6 +177,12 @@ public class Dovecote : MonoBehaviour
         Build.Part(PrimitiveType.Cylinder, body, new Vector3(0, 2f, 0), new Vector3(2.6f, 2f, 2.6f), mud, "Walls");
         Build.Part(PrimitiveType.Cylinder, body, new Vector3(0, 4.4f, 0), new Vector3(1.8f, 0.4f, 1.8f), mud, "Top");
         Build.Part(PrimitiveType.Sphere, body, new Vector3(0, 5f, 0), new Vector3(1.4f, 1f, 1.4f), mud, "Dome");
+        var stick = Build.Mat(new Color(0.42f, 0.29f, 0.17f), 0.1f);
+        for (int i = 0; i < 18; i++)   // perches poking out in rings
+        {
+            float q = i * 1.047f + (i / 6) * 0.5f;
+            Build.Part(PrimitiveType.Cylinder, body, new Vector3(Mathf.Cos(q) * 1.45f, 1.5f + (i / 6) * 0.9f, Mathf.Sin(q) * 1.45f), new Vector3(0.06f, 0.22f, 0.06f), stick, "Perch", Quaternion.LookRotation(new Vector3(Mathf.Cos(q), 0f, Mathf.Sin(q))).eulerAngles + new Vector3(90f, 0f, 0f));
+        }
         for (int i = 0; i < 12; i++)
         {
             float a = i * Mathf.PI * 2f / 6f;

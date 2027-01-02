@@ -184,7 +184,7 @@ public static class WorldSolids
         // the back, both sides and the flaps beside the way in
         { "Props/Tent", new[] { -2.8f, -1.9f, 2.8f, -1f, 1.6f, -2.8f, -1f, -2.5f, 1.6f, 1.7f, 2.5f, -1f, 2.8f, 1.6f, 1.7f, -2.8f, 1.1f, -1f, 1.8f, 1.7f, 1f, 1.1f, 2.8f, 1.8f, 1.7f } },
         { "Props/WaterJar", new[] { -0.32f, -0.32f, 0.32f, 0.32f, 1f } },
-        { "Props/Lantern", new float[0] }, { "Props/ShopShelf", new float[0] }, { "Props/Bale", new float[0] }, { "Props/Cart", new float[0] }, { "Props/FuelPump", new float[0] }, { "Props/WaterTrough", new float[0] },   // out of reach; the place has the box
+        { "Props/Lantern", new float[0] }, { "Props/ShopShelf", new float[0] }, { "Props/Pallet", new float[0] }, { "Props/Coop", new float[0] }, { "Props/WashLine", new float[0] }, { "Props/Feeder", new float[0] }, { "Props/Bale", new float[0] }, { "Props/Cart", new float[0] }, { "Props/FuelPump", new float[0] }, { "Props/WaterTrough", new float[0] },   // out of reach; the place has the box
         { "Well/Well", new[] { -1.15f, -0.85f, 1.15f, 0.85f, 1f, -0.75f, -1.2f, 0.75f, 1.2f, 1f, -1.6f, -0.2f, 1.6f, 0.2f, 2.4f } },
         { "Greenhouse/Greenhouse", new[] { -3.2f, -3.2f, -2.8f, -2.8f, 1.6f, -1.4f, -3.2f, -1.2f, -2.8f, 1.6f, 1f, -3.2f, 1.2f, -2.8f, 1.6f, 2.6f, -3.2f, 3f, -2.8f, 1.6f } },
     };

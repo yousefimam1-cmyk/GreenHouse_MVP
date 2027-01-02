@@ -645,6 +645,24 @@
   ],
   "use": "One plant, growth stage 4 of 4"
  },
+ "Beehive": {
+  "kb": 49,
+  "path": "Models/Mazraa/Props/Beehive",
+  "place": "Apiary",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   0.76,
+   0.68,
+   0.69
+  ],
+  "tex": 2048,
+  "tris": [
+   628,
+   250,
+   94
+  ],
+  "use": "Box beehive on feet; entrance faces +Z"
+ },
  "Bell": {
   "kb": 55,
   "path": "Models/Mazraa/Props/Bell",
@@ -792,23 +810,41 @@
   ],
   "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
  },
+ "Coop": {
+  "kb": 114,
+  "path": "Models/Mazraa/Props/Coop",
+  "place": "Chicken run, story",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   1.62,
+   1.84,
+   1.33
+  ],
+  "tex": 2048,
+  "tris": [
+   2448,
+   978,
+   292
+  ],
+  "use": "Plank hen house on legs with a ramp; door faces +Z"
+ },
  "Crates": {
-  "kb": 432,
+  "kb": 461,
   "path": "Models/Mazraa/Props/Crates",
   "place": "Markets, farm yard, shops",
   "sheet": "docs/art/sheets/PH_props.jpg",
   "size": [
    2.03,
    0.52,
-   0.63
+   0.65
   ],
   "tex": 2048,
   "tris": [
-   8720,
-   3488,
-   1045
+   8864,
+   3545,
+   1062
   ],
-  "use": "Slatted crates of tomatoes, lemons, cucumbers, onions and aubergines"
+  "use": "Slatted crates of tomatoes, oranges, cucumbers, pomegranates and aubergines"
  },
  "Crop_Berseem_1": {
   "kb": 19,
@@ -1420,6 +1456,24 @@
    6
   ],
   "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "Feeder": {
+  "kb": 44,
+  "path": "Models/Mazraa/Props/Feeder",
+  "place": "Chicken run",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   0.54,
+   0.53,
+   0.5
+  ],
+  "tex": 2048,
+  "tris": [
+   496,
+   198,
+   74
+  ],
+  "use": "Round poultry feeder"
  },
  "Fence_3m": {
   "kb": 0,
@@ -2111,6 +2165,24 @@
   ],
   "use": "Fallen twigs: a scatter of dry sticks"
  },
+ "Pallet": {
+  "kb": 55,
+  "path": "Models/Mazraa/Props/Pallet",
+  "place": "Farm yard, markets",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   1.2,
+   1.0,
+   0.12
+  ],
+  "tex": 2048,
+  "tris": [
+   792,
+   396,
+   158
+  ],
+  "use": "Wooden pallet"
+ },
  "PigeonTower": {
   "kb": 1620,
   "path": "Models/Mazraa/Delta/PigeonTower",
@@ -2406,7 +2478,7 @@
   "use": "Impact sprinkler on a riser"
  },
  "Stall": {
-  "kb": 488,
+  "kb": 503,
   "path": "Models/Mazraa/Props/Stall",
   "place": "Souqs, roadside stand, farm shop",
   "sheet": "docs/art/sheets/PH_props.jpg",
@@ -2417,9 +2489,9 @@
   ],
   "tex": 2048,
   "tris": [
-   10036,
-   3512,
-   1003
+   10151,
+   3552,
+   1014
   ],
   "use": "Market stall: sagging striped awning with scalloped edge, crates, sacks and jars; counter faces +Z"
  },
@@ -2678,6 +2750,24 @@
    108
   ],
   "use": "Gate valve with red hand wheel on a tee"
+ },
+ "WashLine": {
+  "kb": 117,
+  "path": "Models/Mazraa/Props/WashLine",
+  "place": "Farm yard",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   0.34,
+   4.5,
+   2.0
+  ],
+  "tex": 2048,
+  "tris": [
+   1564,
+   625,
+   233
+  ],
+  "use": "Washing line with clothes on two posts; runs along Unity z"
  },
  "WaterJar": {
   "kb": 2764,

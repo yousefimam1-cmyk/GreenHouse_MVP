@@ -85,6 +85,7 @@ public class Smash : MonoBehaviour
                 var part = new Part { mesh = f.sharedMesh, mats = mats, pos = f.transform.localPosition, rot = f.transform.localRotation, scale = f.transform.localScale };
                 if (f.name.EndsWith("_whole")) m.whole = part; else m.pieces.Add(part);
             }
+        if (k == Kind.Fence && LookLibrary.IsTextured(LookMat.Wood)) { if (m.whole != null) Grain(m.whole); foreach (var p in m.pieces) Grain(p); }
         if (m.whole == null || m.pieces.Count == 0)
         {   // no model (test world): plain blocks of the right size
             float s = k == Kind.Tomato ? 0.26f : k == Kind.Fence ? 0.9f : 0.5f;
@@ -96,6 +97,17 @@ public class Smash : MonoBehaviour
         }
         models[k] = m;
         return m;
+    }
+
+    /// <summary>The weak fences show their wood: the look library's planks over each board, tinted to the old colour.</summary>
+    private static void Grain(Part part)
+    {
+        if (!part.mesh.isReadable) return;
+        var mesh = UnityEngine.Object.Instantiate(part.mesh);
+        LookLibrary.BoxUV(mesh, Matrix4x4.TRS(part.pos, part.rot, part.scale), LookLibrary.TileSize(LookMat.Wood));
+        var mats = new Material[part.mats.Length];
+        for (int i = 0; i < mats.Length; i++) mats[i] = LookLibrary.Tinted(LookMat.Wood, FarmLook.Tint(Rp.GetColor(part.mats[i]), LookLibrary.AverageColor(LookMat.Wood)), 0.1f);
+        part.mesh = mesh; part.mats = mats;
     }
 
     public static int PieceCount(Kind k) => Of(k).pieces.Count;
