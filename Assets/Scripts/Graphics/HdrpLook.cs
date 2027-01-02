@@ -106,9 +106,9 @@ public class HdrpLook : MonoBehaviour
 #if !MAZRAA_URP
     /// <summary>HDRP's physically based sky (PhysicalSky drives it).</summary>
     public PhysicallyBasedSky RealSky { get; private set; }
+#endif
     /// <summary>(Screen-space bounced light was tried and left out: 40 % more frame time, hardly visible. The sky's own ground throws the light up instead.)</summary>
     public static bool CloudShadows = true;
-#endif
     private bool realWas;
     private int lastPreset = -1;
 
