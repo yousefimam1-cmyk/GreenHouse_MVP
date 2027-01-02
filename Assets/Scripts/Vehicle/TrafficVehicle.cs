@@ -10,9 +10,14 @@ public class TrafficVehicle : MonoBehaviour
     public const float DetailDistance = 90f;
     public static event Action<TrafficVehicle> Honked;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { Honked = null; made = 0; }
+    private static void ResetStatics() { Honked = null; made = 0; All.Clear(); }
 
     public VehicleDef Def { get; private set; }
+    public Color? Paint { get; private set; }
+    /// <summary>Every car on the road or standing in a place (BorrowedCar asks the one beside the player).</summary>
+    public static readonly System.Collections.Generic.List<TrafficVehicle> All = new System.Collections.Generic.List<TrafficVehicle>();
+    private void OnEnable() { if (!All.Contains(this)) All.Add(this); }
+    private void OnDisable() => All.Remove(this);
     public VehicleModel Look { get; private set; }
     public float Length => Def.length;
     public float WheelSpin { get; private set; }
@@ -59,7 +64,8 @@ public class TrafficVehicle : MonoBehaviour
         var go = new GameObject("Traffic " + d.id);
         go.transform.SetParent(parent, false);
         var t = go.AddComponent<TrafficVehicle>();
-        t.Def = d;
+        t.Def = d; t.Paint = paint;
+        if (!All.Contains(t)) All.Add(t);
         t.body = new GameObject("Body").transform; t.body.SetParent(go.transform, false);
         t.Look = VehicleModel.Build(d, t.body, 0f, false, paint);
         int n = t.Look.wheels.Count;
@@ -76,6 +82,9 @@ public class TrafficVehicle : MonoBehaviour
         t.Seated = VehicleDriver.SeatTraffic(t.Look, d, t.body, Mathf.Abs(Mathf.RoundToInt(parent != null ? parent.position.x * 3f + parent.position.z * 7f : 0f)) + made++);
         return t;
     }
+
+    /// <summary>Parked with nobody in it.</summary>
+    public void Empty() { for (int i = body.childCount - 1; i >= 0; i--) { var c = body.GetChild(i); if (c.name == "Traffic driver" || c.name == "Passenger") { c.gameObject.SetActive(false); Destroy(c.gameObject); } } Seated = 0; }
 
     /// <summary>Show one frame: speed m/s (+ forward), front wheel angle in degrees, brake lamps, indicator -1 / 0 / +1.</summary>
     public void Drive(float speed, float steerDeg, bool braking, int indicator, float dt)

@@ -1223,7 +1223,7 @@ static class Program
         CraftTests.Run();        // gathering, crafting, food and needs (Tests/Headless/CraftTests.cs)
         PlaythroughTests.Run();   // whole careers as three kinds of player + the fixes they led to (Tests/Headless/PlaythroughTests.cs)
         TutorialTests.Run();
-        HarvestTests.Run(); CropLoopTests.Run(); LoaderTests.Run(); TownTravelTests.Run();   // a full pass leaves nothing standing; growth without jumps
+        HarvestTests.Run(); CropLoopTests.Run(); LoaderTests.Run(); TownTravelTests.Run(); BorrowTests.Run();   // a full pass leaves nothing standing; growth without jumps
         AudioTests.Run();      // score state machine, silences, ducking, places, no doubled music after loading (Tests/Headless/AudioTests.cs)
         VoiceTests.Run();      // spoken lines (Tests/Headless/VoiceTests.cs)
         TalkTests.Run();       // everybody answers, small meetings

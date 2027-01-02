@@ -256,6 +256,16 @@ public class GuestLoad : INetSection
 }
 
 /// <summary>Which trailer hangs on what, and where the free ones stand. The host decides (guests ask with "vehicle.hitch").</summary>
+public class BorrowSection : INetSection
+{
+    public string Id => "borrow";
+    public float Every => 0.5f;
+    public string Capture() => BorrowedCar.Instance != null ? BorrowedCar.Instance.Record : "";
+    public void Apply(string data) { var b = BorrowedCar.Instance; if (b == null) return; b.Remote = data ?? ""; b.Sync(); }
+    public void OnEvent(string data) { }
+    public void RestoreLocal() { var b = BorrowedCar.Instance; if (b == null) return; b.Remote = ""; b.Sync(); }
+}
+
 public class HitchSection : INetSection
 {
     public string Id => "hitch";

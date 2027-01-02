@@ -112,6 +112,7 @@ public partial class MultiplayerManager : MonoBehaviour
         NetWorld.Register(new FarmSection());
         NetWorld.Register(new ParkedSection());
         NetWorld.Register(new HitchSection());
+        NetWorld.Register(new BorrowSection());
         NetActions.Register("vehicle.hitch", NetPermission.Helper, (who, a) => a.Length == 2 ? Vehicle.HitchFor(NetIds.Find<Vehicle>(a[0]), a[1]) : "This can't be done here");
         NetWorld.Register(new GuestLoad());
         NetWorld.Register(new GreenhouseSection());
