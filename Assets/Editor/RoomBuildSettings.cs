@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -10,7 +11,7 @@ namespace UnityRoom
 {
     public static partial class RoomBuild
     {
-        const string Textures = "Assets/Art/Textures/";
+        const string Textures = "Assets/Art/Textures/", Props = "Assets/Art/Props/";
         static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
 
         static SerializedObject Manager(string name)
@@ -124,11 +125,13 @@ namespace UnityRoom
             ssao.name = "ScreenSpaceAmbientOcclusion";
             AssetDatabase.AddObjectToAsset(ssao, data);
             var so = new SerializedObject(ssao);
-            Prop(so, "m_Settings.Radius").floatValue = .2f;
-            Prop(so, "m_Settings.Intensity").floatValue = 1.2f;
-            Prop(so, "m_Settings.DirectLightingStrength").floatValue = .15f;
+            Prop(so, "m_Settings.Radius").floatValue = .07f;
+            Prop(so, "m_Settings.Intensity").floatValue = .5f;
+            Prop(so, "m_Settings.DirectLightingStrength").floatValue = .1f;
             Prop(so, "m_Settings.Falloff").floatValue = 30;
-            Prop(so, "m_Settings.Downsample").boolValue = light;
+            Prop(so, "m_Settings.Downsample").boolValue = false;
+            Prop(so, "m_Settings.Source").intValue = 0; // depth, after opaque: no second pass over every object
+            Prop(so, "m_Settings.AfterOpaque").boolValue = true;
             so.ApplyModifiedPropertiesWithoutUndo();
             data.rendererFeatures.Add(ssao);
             Need(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(ssao, out _, out long id), "no id for SSAO");
@@ -164,38 +167,43 @@ namespace UnityRoom
 
         static void Materials()
         {
-            foreach (var path in Directory.GetFiles(Textures, "*.png"))
+            foreach (var path in Directory.GetFiles(Textures).Concat(Directory.GetFiles(Props)).Where(f => f.EndsWith(".png") || f.EndsWith(".jpg")))
             {
                 var t = AssetImporter.GetAtPath(path.Replace('\\', '/')) as TextureImporter;
                 Need(t, "not a texture: " + path);
                 var file = Path.GetFileNameWithoutExtension(path);
                 t.textureType = file.EndsWith("_n") ? TextureImporterType.NormalMap : TextureImporterType.Default;
                 t.sRGBTexture = file.EndsWith("_c");
-                t.alphaSource = file.EndsWith("_m") ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
+                t.alphaSource = file.EndsWith("_m") || file.EndsWith("_c") && path.EndsWith(".png") ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
                 t.wrapMode = TextureWrapMode.Repeat;
                 t.anisoLevel = 8;
                 t.maxTextureSize = 2048;
                 t.mipmapEnabled = true;
+                t.mipMapsPreserveCoverage = path.Contains("Props") && file.EndsWith("_c") && path.EndsWith(".png");
                 t.textureCompression = TextureImporterCompression.CompressedHQ;
                 t.SaveAndReimport();
             }
             mats.Clear();
-            Lit("oak", new Color(.95f, .9f, .84f), .9f, "oak", 1.2f);
-            Lit("offwhite", new Color(.93f, .92f, .89f), .42f);
-            Lit("green", new Color(.035f, .12f, .085f), .5f);
+            Lit("oak", new Color(.9f, .86f, .8f), .8f, "veneer", 1.83f);
+            Lit("offwhite", new Color(.86f, .855f, .84f), .4f);
+            Lit("green", new Color(.045f, .14f, .1f), .5f);
             Lit("brass", new Color(.95f, .9f, .82f), .9f, "brass", .5f);
-            Lit("fabric", new Color(.95f, .93f, .9f), 1, "fabric", .5f);
+            Lit("fabric", new Color(.95f, .94f, .92f), 1, "fabric", .5f);
             Lit("dark", new Color(.05f, .052f, .055f), .5f, null, 1, .2f);
-            Lit("tile", new Color(.97f, .97f, .96f), 1, "tile", 2.4f);
-            Lit("wall", new Color(.98f, .97f, .95f), 1, "plaster", 1.5f);
-            Lit("ceiling", new Color(.92f, .92f, .91f), .15f);
+            Lit("tile", new Color(.84f, .85f, .86f), 1, "tile", 2.4f).SetFloat("_OcclusionStrength", .6f);
+            mats["tile"].DisableKeyword("_METALLICSPECGLOSSMAP"); // polished: even, clear reflections
+            mats["tile"].SetTexture("_MetallicGlossMap", null);
+            mats["tile"].SetFloat("_Smoothness", .9f);
+            Lit("wall", new Color(.88f, .88f, .88f), 1, "plaster", 1.5f);
+            Lit("ceiling", new Color(.84f, .84f, .84f), .15f);
+            foreach (var art in new[] { "art1", "art2" }) Lit(art, Color.white, .25f).SetTexture("_BaseMap", Tex(art + "_c"));
 
             var emit = Lit("emit", new Color(.9f, .88f, .84f), .3f);
             emit.EnableKeyword("_EMISSION");
-            emit.SetColor("_EmissionColor", new Color(1f, .9f, .76f) * 2.6f);
+            emit.SetColor("_EmissionColor", new Color(1f, .95f, .87f) * 2.4f);
             emit.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack; // light comes from baked lamps, without noise
 
-            var glass = Lit("glass", new Color(.86f, .93f, .91f, .1f), .97f);
+            var glass = Lit("glass", new Color(.86f, .93f, .91f, .035f), .97f);
             glass.SetFloat("_Surface", 1);
             glass.SetFloat("_Blend", 0);
             glass.SetFloat("_SrcBlend", (float)BlendMode.One);
@@ -245,7 +253,10 @@ namespace UnityRoom
 
         static Texture2D Tex(string name)
         {
-            var t = AssetDatabase.LoadAssetAtPath<Texture2D>(Textures + name + ".png");
+            Texture2D t = null;
+            foreach (var at in new[] { Textures, Props })
+                foreach (var end in new[] { ".png", ".jpg" })
+                    if (!t && File.Exists(at + name + end)) t = AssetDatabase.LoadAssetAtPath<Texture2D>(at + name + end);
             Need(t, "texture missing: " + name);
             return t;
         }

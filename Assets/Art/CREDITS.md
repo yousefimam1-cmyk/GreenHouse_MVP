@@ -1,3 +1,6 @@
 - Textures: our own, made from numpy noise by Assets/Art/tools/textures.py (no photos, no downloads).
 - Room, street and furniture meshes: our own code in Assets/Editor.
 - skin_c: after the script, contrast around the mean colour was cut to 22%.
+- veneer_*: "Oak Veneer 02" by Poly Haven, CC0 1.0 (polyhaven.com/a/oak_veneer_02).
+- Props (Assets/Art/Props): Poly Haven models, CC0 1.0: modern_arm_chair_01 (armchair), potted_plant_01 (planttall), potted_plant_02 (plantlow), potted_plant_04 (plantsmall), coffee_table_round_01 (coffee); simplified and converted by Assets/Art/tools/props.mjs and props.py.
+- art1, art2: our own, Assets/Art/tools/art.py.

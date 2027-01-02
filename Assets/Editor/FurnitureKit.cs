@@ -29,13 +29,12 @@ namespace UnityRoom
             k.Box("oak", 0, h - t / 2, 0, inner, t, d, .004f);
             k.Box("dark", 0, plinth / 2, -.015f, inner, plinth, d - .03f, .003f);
             k.Box("oak", 0, plinth + t / 2, 0, inner, t, d, .004f);
-            k.Box("green", 0, (h + plinth) / 2, -d / 2 + back / 2, inner, h - plinth - 2 * t, back, .003f);
+            k.Box("offwhite", 0, (h + plinth) / 2, -d / 2 + back / 2, inner, h - plinth - 2 * t, back, .003f);
             k.Box("emit", 0, h - t - .004f, d / 2 - .05f, inner - .04f, .008f, .018f, .003f);
 
-            float low = Mathf.Min(.45f, h * .3f), high = Mathf.Max(low, h - .32f);
             for (int b = 0; b < boards; b++)
             {
-                float top = boards == 1 ? (low + high) / 2 : Mathf.Lerp(low, high, b / (boards - 1f));
+                float top = BoardTop(h, boards, b);
                 k.Box("oak", 0, top - t / 2, back / 2, inner, t, d - back, .004f);
                 k.Box("brass", 0, top - t / 2, d / 2 + .003f, inner, .012f, .006f, .002f);
                 k.Box("emit", 0, top - t - .004f, d / 2 - .05f, inner - .04f, .008f, .018f, .003f);
@@ -52,11 +51,49 @@ namespace UnityRoom
             return k.Done();
         }
 
+        /// <summary>Height of the upper face of board b.</summary>
+        public static float BoardTop(float h, int boards, int b)
+        {
+            float low = Mathf.Min(.45f, h * .3f), high = Mathf.Max(low, h - .32f);
+            return boards == 1 ? (low + high) / 2 : Mathf.Lerp(low, high, b / (boards - 1f));
+        }
+
+        public const float CaseTop = .9f;
+
+        /// <summary>Display case, open on top: cabinet, light deck, low glass rim. Slots look to +z.</summary>
+        public static GameObject Case(float w, float d)
+        {
+            var k = new Kit("Case", $"case_{w}_{d}");
+            const float rim = .1f;
+            k.Box("dark", 0, .04f, 0, w - .06f, .08f, d - .06f, .003f);
+            k.Box("oak", 0, .46f, 0, w, .76f, d, .006f);
+            k.Box("brass", 0, .845f, 0, w + .004f, .01f, d + .004f, .002f);
+            k.Box("offwhite", 0, .875f, 0, w, .05f, d, .005f);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                k.Box("glass", 0, CaseTop + rim / 2, s * (d / 2 - .008f), w - .03f, rim, .006f, .0015f);
+                k.Box("glass", s * (w / 2 - .008f), CaseTop + rim / 2, 0, .006f, rim, d - .03f, .0015f);
+                k.Box("emit", 0, .83f, s * (d / 2 + .001f), w - .1f, .008f, .006f, .002f);
+                for (int z = -1; z <= 1; z += 2) k.Box("brass", s * (w / 2 - .008f), CaseTop + rim / 2, z * (d / 2 - .008f), .012f, rim + .006f, .012f, .002f);
+            }
+            int n = Mathf.FloorToInt((w - .1f) / .21f);
+            for (int row = 0; row < 2; row++)
+                for (int i = 0; i < n; i++)
+                {
+                    var slot = new GameObject($"slot_{row}_{i}");
+                    slot.transform.SetParent(k.Root.transform, false);
+                    slot.transform.localPosition = new Vector3((i - (n - 1) / 2f) * .21f, CaseTop + SlotLift, row == 0 ? d / 2 - .06f : d / 2 - .27f);
+                    slot.AddComponent<ShelfSlot>();
+                }
+            k.Collide(0, CaseTop / 2, 0, w, CaseTop, d);
+            return k.Done();
+        }
+
         public static GameObject Table()
         {
             var k = new Kit("Table", "table");
             k.Box("oak", 0, .735f, 0, 1.2f, .03f, .7f, .008f);
-            k.Box("green", 0, .7525f, 0, .9f, .005f, .45f, .002f);
+            k.Box("offwhite", 0, .7525f, 0, 1f, .005f, .52f, .002f);
             for (int x = -1; x <= 1; x += 2)
                 for (int z = -1; z <= 1; z += 2)
                 {
@@ -114,12 +151,12 @@ namespace UnityRoom
             for (int x = -1; x <= 1; x += 2)
             {
                 for (int z = -1; z <= 1; z += 2) k.Lathe("brass", new Vector3(x * .78f, 0, z * .32f), .018f, .026f, .14f, .004f, 16);
-                k.Box("green", x * .785f, .39f, 0, .13f, .5f, .8f, .008f);
-                k.Box("fabric", x * .36f, .4f, .06f, .715f, .12f, .64f, .008f);
-                k.Box("fabric", x * .36f, .64f, -.2f, .715f, .34f, .14f, .008f);
+                k.Box("green", x * .785f, .39f, 0, .13f, .5f, .8f, .035f);
+                k.Box("fabric", x * .36f, .4f, .06f, .715f, .13f, .64f, .035f);
+                k.Box("fabric", x * .36f, .64f, -.2f, .715f, .34f, .15f, .045f);
             }
             k.Box("green", 0, .24f, 0, 1.44f, .2f, .8f, .008f);
-            k.Box("green", 0, .57f, -.335f, 1.44f, .46f, .13f, .008f);
+            k.Box("green", 0, .57f, -.335f, 1.44f, .46f, .13f, .03f);
             k.Collide(0, .4f, 0, 1.7f, .8f, .8f);
             return k.Done();
         }
@@ -259,6 +296,23 @@ namespace UnityRoom
 
             /// <summary>Box with a chamfer of r whose normals blend from face to face.</summary>
             public void Box(string slot, float x, float y, float z, float w, float h, float d, float r)
+            {
+                int first = P(slot).v.Count;
+                Chamfer(slot, x, y, z, w, h, d, r);
+                if (slot != "oak") return;
+                var q = P(slot);
+                for (int i = first; i < q.v.Count; i++) q.uv[i] = Grain(q.uv[i], q.n[i], new Vector3(w, h, d));
+            }
+
+            /// <summary>The veneer grain runs along u; turn it to the longest side of the board.</summary>
+            static Vector2 Grain(Vector2 uv, Vector3 n, Vector3 size)
+            {
+                FaceAxes(n, out var u, out var v);
+                float a = Mathf.Abs(Vector3.Dot(size, u)), b = Mathf.Abs(Vector3.Dot(size, v));
+                return b > a ? new Vector2(uv.y, -uv.x) : uv;
+            }
+
+            void Chamfer(string slot, float x, float y, float z, float w, float h, float d, float r)
             {
                 var part = P(slot);
                 var c = new Vector3(x, y, z);
