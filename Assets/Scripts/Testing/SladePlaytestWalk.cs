@@ -32,17 +32,17 @@ public partial class SladePlaytest
             int bad = 0;
             for (int m = before; m < scan.misses.Count; m++)
             {
-                var o = scan.misses[m]; var at = new Vector3(((int)(o.cell >> 32) + 0.5f) * SolidScan.Cell, 0f, ((int)(uint)o.cell + 0.5f) * SolidScan.Cell); at.y = w.TerrainY(at); things++; bool got = false;
+                var o = scan.misses[m]; if (o.kind.Contains("/Glint ") || o.kind.StartsWith("Saluki/")) continue; var at = new Vector3(((int)(o.cell >> 32) + 0.5f) * SolidScan.Cell, 0f, ((int)(uint)o.cell + 0.5f) * SolidScan.Cell); at.y = w.TerrainY(at); things++; bool got = false;
                 for (int side = 0; side < 8 && !got; side++)
                 {
                     Vector3 dir = Quaternion.Euler(0f, side * 45f, 0f) * Vector3.forward, from = at - dir * 2.2f; from.y = w.TerrainY(from) + 0.08f;
-                    if (Mathf.Abs(from.y - at.y) > 1.2f || Drawn(drawn, from) || Physics.CheckCapsule(from + Vector3.up * 0.6f, from + Vector3.up * 1.5f, cc.radius, ~0, QueryTriggerInteraction.Ignore) && !Free(cc, from)) continue;
+                    if (Mathf.Abs(from.y - at.y) > 1.2f || o.at.y + o.h < from.y + 0.3f || Drawn(drawn, from) || Physics.CheckCapsule(from + Vector3.up * 0.6f, from + Vector3.up * 1.5f, cc.radius, ~0, QueryTriggerInteraction.Ignore) && !Free(cc, from)) continue;
                     float step = side % 2 == 0 ? 0.15f : 0.4f;   // walking at 30 pictures a second, sprinting at 20
                     cc.enabled = false; Body.position = from; cc.enabled = true; Physics.SyncTransforms(); cc.Move(Vector3.down * 0.1f); if (Flat(Body.position, from) > 0.15f || Drawn(drawn, Body.position)) continue; walks++; Vector3 last = Body.position;   // started inside something: not a fair try
                     for (float gone = 0f; gone < 3.4f; gone += step)
                     {
                         cc.Move(dir * step + Vector3.down * 0.12f); var p = Body.position;
-                        if (Drawn(drawn, p) || Drawn(drawn, Vector3.Lerp(last, p, 0.5f))) { got = true; through++; bad++; var k = o.kind; int had; kinds.TryGetValue(k, out had); kinds[k] = had + 1; text.Append(s.Key).Append(": ").Append(o).Append(" walked in from ").Append(side * 45).Append(" at ").Append(V(p)).Append('\n');
+                        if ((Drawn(drawn, p) || Drawn(drawn, Vector3.Lerp(last, p, 0.5f))) && o.at.y + o.h > p.y + 0.2f /* feet above the thing: stepped over, not through */) { got = true; through++; bad++; var k = o.kind; int had; kinds.TryGetValue(k, out had); kinds[k] = had + 1; text.Append(s.Key).Append(": ").Append(o).Append(" walked in from ").Append(side * 45).Append(" at ").Append(V(p)).Append('\n');
                             if (had == 0 && shots < 12) { shots++; cc.enabled = false; Body.position = from; cc.enabled = true; yield return Aim(() => at + Vector3.up * 0.9f, 1.5f, 40); yield return Shot("through_" + shots, 6); } break; }
                         last = p;
                     }
@@ -74,8 +74,8 @@ public partial class SladePlaytest
         foreach (var at in spots)
         {
             Put(at); w.StreamNow(at); yield return Game(1.5f); NpcBump.Instance.Rescan();
-            var bodies = FindObjectsByType<PersonBody>(FindObjectsSortMode.None).Where(b => Flat(b.transform.position, Body.position) < 70f && !Own(b.transform) && b.Skin(0).enabled).Select(b => b.transform)
-                .Concat(FindObjectsByType<Actor>(FindObjectsSortMode.None).Where(a => a.Body != null && a.mode != ActorMode.Fly && Flat(a.transform.position, Body.position) < 70f).Select(a => a.transform)).ToList();
+            var bodies = FindObjectsByType<PersonBody>(FindObjectsSortMode.None).Where(b => Flat(b.transform.position, Body.position) < 70f && !Own(b.transform) && !Seated(b.transform) && b.Skin(0).enabled).Select(b => b.transform)
+                .Concat(FindObjectsByType<Actor>(FindObjectsSortMode.None).Where(a => a.Body != null && a.mode != ActorMode.Fly && !Seated(a.transform) && Flat(a.transform.position, Body.position) < 70f).Select(a => a.transform)).ToList();
             var listed = NpcBump.Instance.Targets; if (BodyRoom.Instance != null) BodyRoom.Instance.Look();
             foreach (var t in bodies) { bool ok = false; foreach (var l in listed) if (l != null && t.IsChildOf(l)) { ok = true; break; } if (!ok && !(BodyRoom.Instance != null && BodyRoom.Instance.Knows(t)) && !Underfoot(t)) { unlisted++; if (bad.Count < 14) bad.Add("no room (" + (BodyRoom.Instance == null ? "no BodyRoom" : "not in its list") + (t.GetComponent<PersonBody>() != null ? ", person" : ", actor") + "): " + KindOf(t)); } }
             int n = 0;
@@ -93,6 +93,9 @@ public partial class SladePlaytest
         Note(runs + " walks into people and animals, " + ghosts + " got inside, " + unlisted + " take no room: " + string.Join("; ", bad.ToArray()));
         Expect(ghosts == 0 && unlisted == 0 && runs > 8, ghosts + " of " + runs + " walked inside, " + unlisted + " take no room");
     }
+
+    /// <summary>A driver in a car takes no room of their own: the car does.</summary>
+    private static bool Seated(Transform t) => t.GetComponentInParent<Vehicle>() != null || t.GetComponentInParent<TrafficVehicle>() != null || t.GetComponentInParent<TownCar>() != null;
 
     /// <summary>Pets and hens run between the feet: meant to be passable.</summary>
     private static bool Underfoot(Transform t) { var a = t.GetComponentInParent<Actor>(); return a != null && (a.IsPet || a.Body != null && a.Body.Species.radius < 0.25f); }

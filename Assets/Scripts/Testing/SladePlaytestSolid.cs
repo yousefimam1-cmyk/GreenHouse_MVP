@@ -62,7 +62,7 @@ public partial class SladePlaytest
         foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
         {
             if (!r.enabled || lower.Contains(r) || IsSoft(r)) continue; var b = r.bounds; if (Flat(b.ClosestPoint(c), c) > radius || r.GetComponentInParent<Canvas>() != null || r.GetComponent<TMPro.TMP_Text>() != null) continue;
-            if (Own(r.transform) || r.GetComponentInParent<Animator>() != null) continue;
+            if (Own(r.transform) || r.GetComponentInParent<Animator>() != null || r.GetComponentInParent<TrafficVehicle>() != null || r.GetComponentInParent<TownCar>() != null) continue;   // moving traffic is gone before anyone gets there
             if (r.transform.root.name.StartsWith("Far") || r.transform.parent != null && r.transform.parent.name == "Far trees") continue;
             var mf = r.GetComponent<MeshFilter>(); if (mf == null || mf.sharedMesh == null) continue; Vector3[] v; int[] t; if (!Shape(mf.sharedMesh, out v, out t)) continue;
             var w = new Vector3[v.Length]; bool batched = r.isPartOfStaticBatch; var mx = r.transform.localToWorldMatrix; for (int i = 0; i < v.Length; i++) w[i] = batched ? v[i] : mx.MultiplyPoint3x4(v[i]);
@@ -213,9 +213,28 @@ public partial class SladePlaytest
             foreach (var s in farm ? WorldPlan.Bases(w.Layout.Delta).Concat(WorldPlan.Secrets(w.Layout.Delta)) : Enumerable.Empty<SpotDef>()) { var q = w.SpotPos(s); Put(q + new Vector3(0f, 0f, -12f)); w.StreamNow(q); if (SolidCover.Instance != null) SolidCover.Instance.Now(q, 25f); yield return Frames(3); FindPath(Body.position, q, Mathf.Max(2.4f, s.r), out fine, 60000); asked++; if (!fine) lost.Add("mission " + s.id + " " + V(q)); }
             if (farm) { Put(start); w.StreamNow(start); yield return Frames(3); }
             if (SolidCover.Instance != null) SolidCover.Instance.Now(start, farm ? 110f : Mathf.Clamp(p.radius + 20f, 40f, 110f));
-            foreach (var g in goals) { asked++; FindPath(start, g.Value, g.Key == "Reservoir Water" ? 12f : farm ? 3.2f : 2.4f, out fine, 60000); if (!fine) { lost.Add(p.id + " " + g.Key + " " + V(g.Value)); } if (asked % 6 == 0) yield return null; }
+            foreach (var g in goals) { asked++; bool pond = g.Key == "Reservoir Water" && FishingManager.Instance != null && FishingManager.Instance.Pond != null;   // the water is used from the jetty
+                FindPath(start, pond ? FishingManager.Instance.Pond.TransformPoint(new Vector3(0f, 0f, -FishingManager.PondRadius - 0.8f)) : g.Value, farm ? 3.2f : 2.4f, out fine, 60000); if (!fine) { lost.Add(p.id + " " + g.Key + " " + V(g.Value)); } if (asked % 6 == 0) yield return null; }
         }
+        yield return GateBody(lost);
         Note(asked + " doors, shops, spots and things of the farm; no way on foot: " + lost.Count + ": " + string.Join("; ", lost.Take(25).ToArray())); Expect(lost.Count <= 2, lost.Count + " cannot be reached on foot");
+    }
+
+    /// <summary>A built gate: shut it stops the player, open it lets them through.</summary>
+    private IEnumerator GateBody(List<string> bad)
+    {
+        var site = Buildings.Instance != null ? Buildings.Instance.Site : null; var def = BuildData.Find("gate"); var cc = Body.GetComponent<CharacterController>(); var w = OpenWorld.Instance; if (site == null || def == null) { bad.Add("no gate to test"); yield break; }
+        Vector3 at = w.Layout.Pois[w.Layout.FarmPoi].pos; Put(at); w.StreamNow(at); yield return Game(0.6f); if (!StuckRescue.Clear(at, 2.5f)) at = Body.position; at.y = w.TerrainY(at);
+        var piece = new BuildPiece { uid = 999999, def = def, pos = at, grounded = true }; site.Put(piece); yield return Frames(3);
+        for (int open = 0; open < 2; open++)
+        {
+            if (open == 1) { site.Toggle(piece.uid); yield return Frames(3); }
+            if (SolidCover.Instance != null) SolidCover.Instance.Now(at, 6f);
+            cc.enabled = false; Body.position = at + new Vector3(0f, 0.08f, -1.8f); cc.enabled = true; Physics.SyncTransforms();
+            for (int i = 0; i < 24; i++) cc.Move(Vector3.forward * 0.15f + Vector3.down * 0.12f);
+            bool passed = Body.position.z > at.z + 0.8f; Note("gate " + (open == 1 ? "open" : "shut") + ": " + (passed ? "passed" : "stopped")); if (passed != (open == 1)) bad.Add("gate " + (open == 1 ? "open but shut" : "shut but passed"));
+        }
+        site.Drop(piece.uid);
     }
 }
 #endif

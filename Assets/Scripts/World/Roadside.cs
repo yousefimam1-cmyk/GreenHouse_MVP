@@ -205,7 +205,7 @@ public class Roadside : MonoBehaviour
                 s.thing = Build.Part(PrimitiveType.Cylinder, t, new Vector3(0f, 1.88f, 0f), new Vector3(0.34f, 0.18f, 0.34f), brass);
                 Build.Part(PrimitiveType.Cylinder, t, new Vector3(0f, 1.69f, 0f), new Vector3(0.48f, 0.04f, 0.48f), brass); break;
             case "fruit": Prop("palm", t, 0f, -1.2f); s.thing = Prop("sack", t, 0.6f, 0.2f); break;
-            case "fence": s.thing = Prop("fence", t, 0f, -0.3f); if (s.thing != null && !UsedToday(s.index)) s.thing.transform.localRotation = Quaternion.Euler(-55f, 0f, 0f); break;
+            case "fence": s.thing = Prop("fence", t, 0f, -0.3f); if (s.thing != null && !UsedToday(s.index)) { s.thing.transform.localRotation = Quaternion.Euler(-55f, 0f, 0f); FenceDown(s, true); } break;
             case "cat":
                 var cat = Actor.Spawn("cat", 0.5f, true, ActorMode.Stand, s.pos, t);
                 s.thing = cat != null ? cat.gameObject : null; break;
@@ -252,12 +252,12 @@ public class Roadside : MonoBehaviour
         // nobody walks or drives through it (flat things like the mat stay open)
         switch (id)
         {
-            case "v_well": Solid(go, 0f, 0.5f, 0f, 2.2f, 1f, 2.2f); break;
+            case "v_well": Solid(go, 0f, 0.9f, 0f, 2.2f, 1.8f, 2.2f); break;   // up over the posts
             case "fire": Solid(go, 0f, 0.25f, 0f, 1.1f, 0.5f, 1.1f); break;
             case "palm": Solid(go, 0f, 1.5f, 0f, 0.5f, 3f, 0.5f); break;
             case "crates": Solid(go, 0.5f, 0.6f, 0.05f, 1.9f, 1.2f, 0.7f); break;
             case "sack": Solid(go, 0f, 0.4f, 0f, 0.7f, 0.8f, 0.7f); break;
-            case "fence": Solid(go, 0f, 0.6f, 0f, 2.7f, 1.2f, 0.2f); break;
+            case "fence": Solid(go, 0f, 0.75f, 0f, 2.75f, 2f, 0.24f); break;   // taller than the posts: the ground rises and falls along it
         }
         return go;
     }
@@ -275,6 +275,16 @@ public class Roadside : MonoBehaviour
         VehicleModel.Build(d, go.transform, 0f, false);
         Solid(go, 0f, d.height * 0.5f, 0f, d.width, d.height, d.length);
         return go;
+    }
+
+    /// <summary>A leaning fence is a ramp one walks up: while it is down an upright box stands over the whole of it.</summary>
+    private static void FenceDown(Spot s, bool down)
+    {
+        var own = s.thing.GetComponent<BoxCollider>(); if (own != null) own.enabled = !down;
+        var had = s.go.transform.Find("Down fence"); if (had != null) Destroy(had.gameObject);
+        if (!down) return;
+        var g = new GameObject("Down fence"); g.transform.SetParent(s.go.transform, false); g.transform.localPosition = s.thing.transform.localPosition;
+        Solid(g, 0f, 0.75f, -0.45f, 2.75f, 2f, 1.25f);
     }
 
     private static void Solid(GameObject go, float x, float y, float z, float w, float h, float d)
@@ -310,7 +320,7 @@ public class Roadside : MonoBehaviour
                 break;
             case "fence":
                 if (++s.presses < 3) { if (s.thing != null) s.thing.transform.localRotation = Quaternion.Euler(-55f + s.presses * 25f, 0f, 0f); if (s.presses == 1) Speak(s, false); else CozyFx.Alert(Loc.T("One more post")); return; }
-                if (s.thing != null) s.thing.transform.localRotation = Quaternion.identity;
+                if (s.thing != null) { s.thing.transform.localRotation = Quaternion.identity; FenceDown(s, false); }
                 break;
             case "lift": Offer(s); return;
             case "peddler": Ask(s, "Gather the crates with them", "Buy a crate from them"); return;
