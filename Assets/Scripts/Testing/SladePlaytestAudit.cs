@@ -82,7 +82,7 @@ public partial class SladePlaytest
 
         if (w.Layout.Delta) yield break;
         // cliffs, the wadi dam and the marqab road
-        foreach (var p in w.Layout.Pois.Where(p => p.kind == PoiKind.Marqab || p.kind == PoiKind.WadiDam))
+        foreach (var p in w.Layout.Pois.Where(k => k.kind == PoiKind.Marqab || k.kind == PoiKind.WadiDam))
         {
             Put(p.arrival); w.StreamNow(p.arrival); yield return Game(5f); yield return Tour(p.id, w.OnGround(p.arrival, 1.7f), w.OnGround(p.pos, 1f));
         }
