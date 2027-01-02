@@ -47,15 +47,15 @@ public static class WaterTests
         var gm = GameManager.Instance; var g1 = gm.Greenhouses.First(g => g.name == "GreenHouse"); var g2 = gm.Greenhouses.First(g => g.name == "GreenHouse-1"); var eco = EconomyManager.Instance; eco.AddMoney(20000);
         T.Check("Water: a new farm has one green house and one dry one, both with bare drip lines", g1.Water.Sim.AllAlive && !g2.Water.Sim.AllAlive && g1.Water.Sim.kit == WaterKit.Drip && g2.Water.Sim.kit == WaterKit.Drip, g1.Water.Sim.Write() + " | " + g2.Water.Sim.Write());
         foreach (var w in UnityEngine.Object.FindObjectsByType<WellController>(FindObjectsSortMode.None)) if (!w.IsRunning) w.StartWell();
-        g2.OptimizeModule(ModuleType.Nutrient); g2.OptimizeModule(ModuleType.Energy); g2.OptimizeModule(ModuleType.ClimateControl); g2.OptimizeModule(ModuleType.Health); g2.OptimizeModule(ModuleType.YieldProjection);
-        T.Check("Water: everything tuned but no water: the beds are dead and say why", g2.HealthyCount == 0 && g2.Cropbeds[0].StatusText() == Loc.T("Dry - open its valve"), g2.Cropbeds[0].StatusText());
-        var ui = UIManager.Instance; GreenhouseWater.GuideDone = false; int told = 0; Action<GreenhouseManager, ModuleType> on = (g, m) => { if (m == ModuleType.Irrigation) told++; }; GameEvents.ModuleOptimized += on;
+        for (int c = 1; c < CareSim.Count; c++) g2.Do((Care)c);
+        T.Check("Water: every care done but no water: the beds are dead and say why", g2.HealthyCount == 0 && g2.Cropbeds[0].StatusText() == Loc.T("Dry - open its valve"), g2.Cropbeds[0].StatusText());
+        var ui = UIManager.Instance; GreenhouseWater.GuideDone = false; int told = 0; Action<GreenhouseManager, Care> on = (g, m) => { if (m == Care.Water) told++; }; GameEvents.CareDone += on;
         var water = g2.Water; water.Sim.tank = 0f; int row; ui.ShowWaterUI(water); var page = ui.WaterPage;
         T.Check("Guide: step 1 is the tank, and that row is chosen", page.Hint(out row) == Loc.Raw("Step 1 of 3: fill the tank") && row == 0 && page.List.Selected == 0, page.Hint(out row));
         Press(ui); T.Check("Guide: Enter fills it from the well", water.Sim.filling && page.Hint(out row) == Loc.Raw("Step 1 of 3: the tank is filling")); water.Advance(0.8f, W());
         T.Check("Guide: step 2 points at a dry bed", page.Hint(out row) == Loc.Raw("Step 2 of 3: open the valve of a dry bed") && row >= 1 && row <= 4, page.Hint(out row));
         for (int i = 0; i < 4; i++) { page.Hint(out row); page.List.Select(row); Press(ui); if (i == 0) T.Check("Guide: Enter opens the valve, step 3 waits for the green", water.Sim.beds[row - 1].open && page.Hint(out _) == Loc.Raw("Step 3 of 3: wait for the green, then close the valve"), page.Hint(out _)); water.Advance(0.45f, W()); if (i == 0) T.Check("Guide: green: close it", page.Hint(out _) == Loc.Raw("Step 3 of 3: the bar is green, close the valve")); page.Hint(out row); page.List.Select(row); Press(ui); }
-        T.Check("Guide: over after the beds are green, the house is healthy and the goal counts it once", page.Hint(out _) == null && GreenhouseWater.GuideDone && g2.HealthyCount == 4 && told == 1, g2.HealthyCount + " " + told); GameEvents.ModuleOptimized -= on;
+        T.Check("Guide: over after the beds are green, the house is healthy and the goal counts it once", page.Hint(out _) == null && GreenhouseWater.GuideDone && g2.HealthyCount == 4 && told == 1, g2.HealthyCount + " " + told); GameEvents.CareDone -= on;
         string label = string.Join(" / ", page.List.Rows.Select(r => r.label())); T.Check("Water page: every bed has its bar, percent and word", page.List.Rows.Skip(1).Take(4).All(r => r.label().Contains("|||") && r.label().Contains("%")), label); ui.HideWaterUI(); T.Check("Water page: closed again", !ui.IsUIOpened);
         // money, upgrades
         int cash = eco.Money; T.Check("Upgrades: timer, then sensors, each for its price", water.Do("mode", 1) != null && water.Do("kit") == null && water.Sim.kit == WaterKit.Timer && water.Sim.mode == WaterMode.Timer && cash - eco.Money == GreenhouseWater.TimerPrice && water.Do("kit") == null && water.Sim.mode == WaterMode.Auto && cash - eco.Money == GreenhouseWater.TimerPrice + GreenhouseWater.SensorPrice && water.Do("kit") != null, (cash - eco.Money) + "");
@@ -68,9 +68,46 @@ public static class WaterTests
         // old saves: a tuned house from before gets the timer and keeps going, an untuned one is dry
         string key = "mazraa.gh.GreenHouse-1.water"; SaveData.DeleteKey(key); SaveData.SetInt("mazraa.gh.GreenHouse-1.Irrigation", 1); water.Restore(false, true);
         T.Check("Old save: a tuned greenhouse has a full tank, wet beds and a running timer", water.Sim.kit == WaterKit.Timer && water.Sim.mode == WaterMode.Timer && water.Sim.AllAlive && water.Sim.tank > 4.9f && SaveData.HasKey(key)); SaveData.DeleteKey(key); water.Restore(false, false); T.Check("Old save: an untuned one starts dry", water.Sim.kit == WaterKit.Drip && !water.Sim.AllAlive);
-        string modules = g1.CaptureModules(); g1.ApplyModules("4,0,0,0,1,1/0,15,0,0,2,1/0,0,12,0,2,1/0,0,0,9,2,1"); T.Check("Old save: the four modules of before are read as three, nothing lost", g1.GetModuleValue(ModuleType.Nutrient) == 15f && Math.Abs(g1.GetModuleValue(ModuleType.Health) - 7f) < 0.01f && g1.GetModuleValue(ModuleType.ClimateControl) == 9f, g1.CaptureModules()); g1.ApplyModules(modules);
-        foreach (var g in gm.Greenhouses) g.OptimizeModule(ModuleType.Irrigation, false);
+        CareChecks(g1, g2, section);
+        foreach (var g in gm.Greenhouses) g.Do(Care.Water, false);
     }
+
+    static void CareChecks(GreenhouseManager g1, GreenhouseManager g2, GreenhouseSection section)
+    {
+        var eco = EconomyManager.Instance; g2.ResetCare(true); g2.Do(Care.Water, false);
+        T.Check("Stars: water alone is one", g2.Stars == 1);
+        for (int c = 1; c < CareSim.Count; c++)
+        {
+            g2.Do((Care)c, false);
+            T.Check("Stars: " + (Care)c + " adds its star", g2.Good((Care)c) && g2.Stars == c + 1, g2.Stars + "");
+            g2.BreakCare((Care)c); bool off = !g2.Good((Care)c) && g2.Stars == Math.Max(1, c); g2.Do((Care)c, false);
+            T.Check("Stars: " + (Care)c + " off takes it away", off);
+        }
+        g2.BreakCare(Care.Water); T.Check("Stars: dry beds lose the water star", g2.Stars == 4, g2.Stars + ""); g2.Do(Care.Water, false);
+        T.Check("Neglect: fewer stars, no dead crop", Forget(g2) && g2.Stars == 1 && g2.HealthyCount == 4, g2.Stars + " " + g2.HealthyCount);
+        T.Check("Economy: 1 star is the old picking, 3 stars within 15 %, 5 stars +40 %", CareSim.Multiplier(1) == 1f && CareSim.Multiplier(3) <= 1.15f && Math.Abs(CareSim.Multiplier(5) - 1.4f) < 0.001f);
+        var sim = new CareSim(); float days = 0f; for (int c = 1; c < CareSim.Count; c++) days += 1f / CareSim.Days((Care)c);
+        T.Check("Care: two to three actions a game day", days >= 2f && days <= 3f, days + "");
+        sim.Do(Care.Air, 3f); var copy = new CareSim(); T.Check("Care: written and read back", copy.Read(sim.Write()) && copy.Good(Care.Air, 4f) && !copy.Good(Care.Air, 4.3f));
+        int cash = eco.Money; T.Check("Auto: bought once, then always good", g2.Press(Care.Bees, true) == null && g2.Press(Care.Bees, true) == null && cash - eco.Money == CareSim.AutoPrice && g2.Sim.Good(Care.Bees, 99999f), (cash - eco.Money) + "");
+        string sent = section.Capture(); g2.Sim.auto = 0; section.Apply(sent); T.Check("Co-op: the host's stars come over", g2.Sim.Auto(Care.Bees));
+        var guest = new NetActor { Level = NetPermission.Helper, Name = "guest" };
+        T.Check("Co-op: a partner's two icons are both done by the host", NetActions.Run(guest, GreenhouseManager.Action, new[] { g2.name, "do", "1" }) == null && NetActions.Run(guest, GreenhouseManager.Action, new[] { g2.name, "do", "2" }) == null && g2.Good(Care.Air) && g2.Good(Care.Light));
+        // a save from the module days: tuned modules are fresh cares now
+        g2.Sim.Clear(); g2.Sim.auto = 0; SaveData.DeleteKey("mazraa.gh." + g2.name + ".care");
+        foreach (var m in new[] { "ClimateControl", "Energy", "Nutrient" }) SaveData.SetInt("mazraa.gh." + g2.name + "." + m, 1);
+        typeof(GreenhouseManager).GetMethod("Migrate", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(g2, null);
+        T.Check("Old save: tuned modules keep their stars", g2.Good(Care.Air) && g2.Good(Care.Light) && g2.Good(Care.Plant) && g2.CaredByPlayer, g2.Sim.Write());
+        var workers = WorkerManager.Instance;
+        if (workers != null)
+        {
+            Forget(g1); Forget(g2); workers.Hire(WorkerRole.GreenhouseWorker); for (int i = 0; i < 40 && (g1.Stars < 5 || g2.Stars < 5); i++) FakeEngine.Run(workers.workInterval + 0.5f, 0.25f);
+            T.Check("Worker: does the cares by himself", g1.Stars == 5 && g2.Stars == 5, g1.Stars + " " + g2.Stars); workers.Dismiss(WorkerRole.GreenhouseWorker, false);
+        }
+        else T.Check("Worker manager is there", false);
+    }
+
+    static bool Forget(GreenhouseManager g) { for (int c = 1; c < CareSim.Count; c++) g.Sim.Drop((Care)c); return true; }
 
     static float Drain(GreenhouseWater w) { for (int i = 0; i < 10; i++) w.Advance(0.05f, W()); return w.Sim.tank; }
     static void Press(UIManager ui) { var k = UnityEngine.InputSystem.Keyboard.current.enterKey; FakeEngine.Tick(0.001f); k.wasPressedThisFrame = true; FakeEngine.Tick(0.001f); k.wasPressedThisFrame = false; FakeEngine.Tick(0.001f); }

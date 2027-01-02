@@ -485,16 +485,17 @@ public static class WorldTown
         if (unfinished) par = 0.25f;
         float w = l.w, d = l.d;
         if (l.use == Use.House && (!delta || floors <= 2 || l.style % 5 < 2) && Finished(t, l, floors)) return;
-        bool fronts = l.use != Use.Bank && l.use != Use.Cafe && (shop || delta) && Houses.Fronts(delta); if (fronts) unfinished = false;
+        bool bank = l.use == Use.Bank, cafe = l.use == Use.Cafe, fronts = (shop || delta) && Houses.Fronts(delta) && (!bank || PlaceModel.Has("m:House/FBG")) && (!cafe || PlaceModel.Has("m:House/FCG")); if (fronts) unfinished = false;
         Material wall = l.use == Use.Bank ? M.stone : M.walls[r.Next(M.walls.Length)];
         if (fronts)
         {   // every storey of the street side is a finished piece; the other walls take its colour
-            Color tone = Houses.Shade(l.c.x, l.c.z); if (tone.a == 0f) tone = Color.white; par = delta ? 0.6f : 0.95f;
-            wall = delta ? WorldPlaces.Dye(LookMat.BuildPlaster, 0.74f * tone.r, 0.66f * tone.g, 0.5f * tone.b) : WorldPlaces.Dye(LookMat.BuildMud, 0.7f * tone.r, 0.53f * tone.g, 0.36f * tone.b);
-            for (int f = 0; f < floors; f++) { Vector3 at = l.P(0f, f * fh, d * 0.5f); t.pl.models.Add(new PlaceModel { id = shop && delta && f == 1 ? "m:House/FDU" : Houses.Front(delta, shop, f, l.style), x = at.x, y = at.y, z = at.z, yaw = l.yaw, tint = tone, wide = (w - 0.03f) / 9f });
+            Color tone = bank ? Color.white : Houses.Shade(l.c.x, l.c.z); if (tone.a == 0f) tone = Color.white; float tall = (bank || cafe) ? fh / 3.05f : 1f; par = delta ? 0.6f : 0.95f;
+            wall = bank ? WorldPlaces.Dye(LookMat.BuildPlaster, 0.76f, 0.71f, 0.59f) : delta ? WorldPlaces.Dye(LookMat.BuildPlaster, 0.74f * tone.r, 0.66f * tone.g, 0.5f * tone.b) : WorldPlaces.Dye(LookMat.BuildMud, 0.7f * tone.r, 0.53f * tone.g, 0.36f * tone.b);
+            for (int f = 0; f < floors; f++) { Vector3 at = l.P(0f, f * fh, d * 0.5f); t.pl.models.Add(new PlaceModel { id = bank ? (f == 0 ? "m:House/FBG" : "m:House/FBU") : cafe && f == 0 ? "m:House/FCG" : shop && delta && f == 1 ? "m:House/FDU" : Houses.Front(delta, shop, f, l.style), x = at.x, y = at.y, z = at.z, yaw = l.yaw, tint = tone, wide = (w - 0.03f) / 9f, high = bank || cafe && f == 0 ? tall : 1f });
+                string far = bank ? "m:House/FBU" : Houses.Front(delta, shop, Mathf.Max(1, f), l.style + 8); float hi = bank ? tall : 1f;
                 // the yard side and the open corners have windows too
-                Vector3 bk = l.P(0f, f * fh, -d * 0.5f); t.pl.models.Add(new PlaceModel { id = Houses.Front(delta, shop, Mathf.Max(1, f), l.style + 8), x = bk.x, y = bk.y, z = bk.z, yaw = l.yaw + 180f, tint = tone, wide = (w - 0.03f) / 9f });
-                foreach (float e in new[] { -1f, 1f }) if (d > 7f && (e < 0f ? l.openLeft : l.openRight)) { Vector3 sd = l.P(e * w * 0.5f, f * fh, 0f); t.pl.models.Add(new PlaceModel { id = Houses.Front(delta, shop, Mathf.Max(1, f), l.style), x = sd.x, y = sd.y, z = sd.z, yaw = l.yaw + e * 90f, tint = tone, wide = (d - 0.03f) / 9f }); }
+                Vector3 bk = l.P(0f, f * fh, -d * 0.5f); t.pl.models.Add(new PlaceModel { id = far, high = hi, x = bk.x, y = bk.y, z = bk.z, yaw = l.yaw + 180f, tint = tone, wide = (w - 0.03f) / 9f });
+                foreach (float e in new[] { -1f, 1f }) if (d > 7f && (e < 0f ? l.openLeft : l.openRight)) { Vector3 sd = l.P(e * w * 0.5f, f * fh, 0f); t.pl.models.Add(new PlaceModel { id = far, high = hi, x = sd.x, y = sd.y, z = sd.z, yaw = l.yaw + e * 90f, tint = tone, wide = (d - 0.03f) / 9f }); }
             }
         }
         // ---- front wall
@@ -548,7 +549,7 @@ public static class WorldTown
         if (!delta && !unfinished) Crenellations(t, l, w, d, H + par);
         if (unfinished) Rebar(t, l, w, d, H);
         // ---- bank: pilasters and steps-free entrance canopy
-        if (l.use == Use.Bank)
+        if (l.use == Use.Bank && !fronts)
             for (int i = 0; i < 4; i++) t.m.Box(l.P(-w * 0.42f + i * w * 0.28f, 0f, d * 0.5f + 0.15f), new Vector3(0.5f, H, 0.3f), fr, M.trim);
         // ---- mashrabiya bays (Najd) / balconies (Delta) on the first upper floor
         var used = new HashSet<int>();
@@ -569,8 +570,8 @@ public static class WorldTown
             float sw = Mathf.Min(w - 1.2f, Mathf.Max(3.6f, w * 0.78f));
             if (l.use != Use.Bank) Awning(t, l, sw, 3.25f, d, r);
             bool branded = SponsorSlots.On(l.slot);
-            float bh = branded ? 0.72f : 0.6f, front2 = d * 0.5f + (fronts && floors > 1 ? 0.78f : 0.2f);   // the board stands 20 cm off the wall: over the cornice (it cut through the words of the plain boards)
-            if (fronts && floors > 1) foreach (float e in new[] { -0.45f, 0.45f }) t.m.Box(l.P(e * sw, 3.36f, d * 0.5f + 0.3f), new Vector3(0.07f, 0.07f, 0.66f), fr, M.trim);   // arms: the board hangs clear of the bay above it
+            float bh = branded ? 0.72f : 0.6f, front2 = d * 0.5f + (fronts && floors > 1 ? (bank ? 0.42f : 0.78f) : 0.2f);   // the board stands 20 cm off the wall: over the cornice (it cut through the words of the plain boards)
+            if (fronts && floors > 1 && !bank) foreach (float e in new[] { -0.45f, 0.45f }) t.m.Box(l.P(e * sw, 3.36f, d * 0.5f + 0.3f), new Vector3(0.07f, 0.07f, 0.66f), fr, M.trim);   // arms: the board hangs clear of the bay above it
             t.m.Box(l.P(0f, 3.3f, front2 - 0.1f), new Vector3(sw, bh, 0.2f), fr, branded ? SignMat(l.slot) : l.use == Use.Bank ? M.green : M.board);
             if (branded) SponsorWorld.Face(l.slot, l.P(0f, 3.3f + bh * 0.5f, front2 + 0.006f), l.yaw);
             else if (!string.IsNullOrEmpty(l.nameEn)) t.pl.signs.Add(new Sign { p = l.P(0f, 3.3f + bh * 0.5f, front2 - 0.1f), yaw = l.yaw, en = l.nameEn, ar = l.nameAr, w = Mathf.Min(sw, 5.5f), h = bh, thick = 0.2f });
@@ -785,6 +786,14 @@ public static class WorldTown
         // prayer hall (local x -6..18, z -5.5..3.5), tall arched windows, the door facing the courtyard
         var hall = new Lot { c = l.P(6f, 0f, -1f), w = 24f, d = 9f, yaw = l.yaw, style = l.style };
         float H = 7.5f;
+        Vector3 mb = l.P(-13f, 0f, 2.5f);
+        if (PlaceModel.Has("m:House/QT1") && PlaceModel.Has("m:House/MT1"))
+        {
+            t.pl.models.Add(new PlaceModel { id = "m:House/QT1", x = hall.c.x, z = hall.c.z, yaw = l.yaw, tint = t.delta ? default : new Color(1f, 0.93f, 0.82f, 1f) }); t.pl.models.Add(new PlaceModel { id = "m:House/MT1", x = mb.x, z = mb.z, yaw = l.yaw, tint = t.delta ? default : new Color(1f, 0.93f, 0.82f, 1f) });
+            Vector3 po = hall.P(0f, 4.5f, 4.6f); t.cols.Add(new WorldCollider(po, Size(l, 4.6f, 9f, 0.7f)));
+        }
+        else
+        {
         var front = new List<Hole> { Win(12f, 0f, 2f, 3.4f, M.door, 1) };
         for (float u = 3f; u < 22f; u += 3.2f) if (Mathf.Abs(u - 12f) > 2f) front.Add(Win(u, 2.4f, 1.2f, 3f, M.glass, 3));
         Wall(t, hall, wall, new Vector3(12f, 0f, 4.5f), Vector3.left, Vector3.forward, 24f, H + 0.8f, front);
@@ -802,7 +811,6 @@ public static class WorldTown
         t.m.Cylinder(dc + Vector3.up * 5.1f, 0.06f, 1.1f, 6, Quaternion.identity, M.green, false);
         t.m.Dome(dc + Vector3.up * 6.25f, 0.18f, M.green, false);
         // minaret at the courtyard corner
-        Vector3 mb = l.P(-13f, 0f, 2.5f);
         t.m.Box(mb, new Vector3(3.2f, 7f, 3.2f), fr, wall);
         t.m.Box(mb + Vector3.up * 7f, new Vector3(3.5f, 0.3f, 3.5f), fr, M.trim);
         t.m.Cylinder(mb + Vector3.up * 7.3f, 1.25f, 12.5f, 8, Quaternion.identity, wall);
@@ -811,6 +819,7 @@ public static class WorldTown
         t.m.Cylinder(mb + Vector3.up * 20.25f, 1.0f, 3.2f, 8, Quaternion.identity, wall);
         t.m.Cone(mb + Vector3.up * 23.45f, 1.15f, 2.8f, 8, M.dome);
         t.m.Cylinder(mb + Vector3.up * 26.2f, 0.05f, 1f, 6, Quaternion.identity, M.green, false);
+        }
         // courtyard: low wall with the gate toward the street, paving, palms
         float cy = 2.2f;
         LotFlat(t, l, M.plaza, -22.4f, -5.4f, -6.2f, 5.4f, 0.05f);
@@ -844,8 +853,12 @@ public static class WorldTown
         Vector3 mid = (a + b) * 0.5f, dir = b - a; float len = dir.magnitude;
         if (len < 0.2f) return;
         var rot = Quaternion.LookRotation(dir / len);
-        t.m.Box(mid, new Vector3(0.35f, h, len), rot, mat);
-        t.m.Box(mid + Vector3.up * h, new Vector3(0.45f, 0.12f, len + 0.1f), rot, t.mat.trim);
+        string piece = t.delta ? "m:House/WD1" : "m:House/WN1"; if (PlaceModel.Has(piece)) Houses.Run(t.pl.models, piece, a, b, h);
+        else
+        {
+            t.m.Box(mid, new Vector3(0.35f, h, len), rot, mat);
+            t.m.Box(mid + Vector3.up * h, new Vector3(0.45f, 0.12f, len + 0.1f), rot, t.mat.trim);
+        }
         bool alongX = Mathf.Abs(dir.x) > Mathf.Abs(dir.z);
         t.cols.Add(new WorldCollider(new Vector3(mid.x, h * 0.5f, mid.z), alongX ? new Vector3(len, h, 0.35f) : new Vector3(0.35f, h, len)));
     }

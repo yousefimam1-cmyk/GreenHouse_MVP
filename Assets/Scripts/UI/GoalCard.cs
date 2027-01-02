@@ -11,7 +11,7 @@ public static class GoalCard
     // mission type -> picture and English Loc key ({0} = how much)
     private static readonly Dictionary<string, Goal> goals = new Dictionary<string, Goal>
     {
-        { "startWell", new Goal("poi_well", "Start the well") }, { "optimize", new Goal("poi_greenhouse", "Tune {0} greenhouse modules") }, { "healthyGreenhouse", new Goal("poi_greenhouse", "Make one greenhouse healthy") },
+        { "startWell", new Goal("poi_well", "Start the well") }, { "care", new Goal("poi_greenhouse", "Do {0} greenhouse care actions") }, { "healthyGreenhouse", new Goal("poi_greenhouse", "Reach 3 stars in a greenhouse") },
         { "harvestKg", new Goal("crop_tomato", "Harvest {0} kg of vegetables") }, { "plantField", new Goal("seed_bag", "Plow and sow a field") }, { "harvestField", new Goal("crop_wheat", "Harvest {0} kg from the fields") },
         { "tractorPlow", new Goal("implement_plow", "Plow {0} fields") }, { "tractorWork", new Goal("vehicle_tractor", "Do {0} jobs by tractor") }, { "enterVehicle", new Goal("vehicle_pickup", "Get in the pickup") },
         { "loadKg", new Goal("warehouse", "Load {0} kg") }, { "deliverKg", new Goal("poi_market", "Sell {0} kg") }, { "completeContract", new Goal("contract", "Deliver one contract") },

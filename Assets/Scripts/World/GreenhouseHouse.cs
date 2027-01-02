@@ -30,7 +30,7 @@ public static class GreenhouseHouse
                 if (r.name.Contains("Sheet")) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;   // the sun comes in
         Walls(root); Boards(root);
         var station = g.GetComponentInChildren<ControllStation>();
-        if (station != null) Cabinet(station.transform, root);
+        if (station != null) Screen(station.transform, root);
         return root;
     }
 
@@ -74,12 +74,31 @@ public static class GreenhouseHouse
     }
 
     // the cabinet is a child of the station, so the station's highlight reaches it; its front looks across the house
-    private static void Cabinet(Transform station, Transform root)
+    // the old monitor is gone: a slim touch screen on a post stands where it was, and E there opens it
+    private static void Screen(Transform station, Transform root)
     {
-        var go = MazraaModels.Spawn("Greenhouse/ControlCabinet", station); if (go == null) return;
-        Vector3 p = station.position + root.up * Vector3.Dot(root.position - station.position, root.up);
-        go.transform.localScale = Inverse(station.lossyScale);
-        go.transform.SetPositionAndRotation(p, station.rotation * Quaternion.Euler(0f, 90f, 0f));
+        foreach (var r in station.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
+        var at = new GameObject("Touch screen").transform; at.SetParent(station, false);
+        at.localScale = Inverse(station.lossyScale);
+        at.SetPositionAndRotation(station.position + root.up * Vector3.Dot(root.position - station.position, root.up), station.rotation * Quaternion.Euler(0f, 90f, 0f));
+        var dark = Build.Mat(new Color(0.07f, 0.08f, 0.09f), 0.8f, 0.4f);
+        Piece(at, "Foot", new Vector3(0f, 0.02f, 0f), new Vector3(0.4f, 0.04f, 0.3f), dark);
+        Piece(at, "Post", new Vector3(0f, 0.6f, 0f), new Vector3(0.07f, 1.16f, 0.05f), dark);
+        Piece(at, "Frame", new Vector3(0f, 1.35f, 0f), new Vector3(0.72f, 0.46f, 0.04f), dark);
+        var glow = Build.Mat(new Color(0.1f, 0.45f, 0.35f), 0.7f, 0f, new Color(0.08f, 0.5f, 0.36f));
+        var dot = Build.Mat(new Color(1f, 0.8f, 0.2f), 0.5f, 0f, new Color(1.4f, 1f, 0.2f));
+        foreach (float f in new[] { -1f, 1f })   // readable from both sides
+        {
+            Piece(at, "Glass", new Vector3(0f, 1.35f, f * 0.022f), new Vector3(0.68f, 0.42f, 0.004f), glow);
+            for (int i = 0; i < 5; i++) Piece(at, "Icon", new Vector3((i - 2) * 0.12f, 1.28f, f * 0.026f), new Vector3(0.085f, 0.085f, 0.003f), dot);
+        }
+        Build.Label(at, new Vector3(0f, 1.72f, 0f), "Smart house", 1.1f, Color.white);
+    }
+
+    private static void Piece(Transform parent, string name, Vector3 at, Vector3 size, Material m)
+    {
+        var g = Build.Part(PrimitiveType.Cube, parent, at, size, m, name);
+        var c = g.GetComponent<Collider>(); if (c != null) Object.Destroy(c);
     }
 
     private static Vector3 Inverse(Vector3 s) => new Vector3(1f / Safe(s.x), 1f / Safe(s.y), 1f / Safe(s.z));

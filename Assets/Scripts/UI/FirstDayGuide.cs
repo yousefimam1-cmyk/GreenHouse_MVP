@@ -43,7 +43,7 @@ public class FirstDayGuide : MonoBehaviour
     private void OnEnable()
     {
         GameEvents.WellStarted += OnWell;
-        GameEvents.ModuleOptimized += OnTuned;
+        GameEvents.CareDone += OnTuned;
         GameEvents.Harvested += OnHarvested;
         GameEvents.Delivered += OnDelivered;
         GameEvents.NewGameStarted += OnNewGame;
@@ -54,7 +54,7 @@ public class FirstDayGuide : MonoBehaviour
     private void OnDisable()
     {
         GameEvents.WellStarted -= OnWell;
-        GameEvents.ModuleOptimized -= OnTuned;
+        GameEvents.CareDone -= OnTuned;
         GameEvents.Harvested -= OnHarvested;
         GameEvents.Delivered -= OnDelivered;
         GameEvents.NewGameStarted -= OnNewGame;
@@ -73,7 +73,7 @@ public class FirstDayGuide : MonoBehaviour
     public bool IsDone(StepId s) => (Mask & (1 << (int)s)) != 0;
 
     private void OnWell(WellController w) => Complete(StepId.Well);
-    private void OnTuned(GreenhouseManager g, ModuleType t) { if (++tuned >= 2) Complete(StepId.Tune); }
+    private void OnTuned(GreenhouseManager g, Care t) { if (++tuned >= 2) Complete(StepId.Tune); }
     private void OnHarvested(Cropbed b, float kg) => Complete(StepId.Harvest);
     private void OnDelivered(float kg, int money) => Complete(StepId.Sell);
     private void OnDay(int day)

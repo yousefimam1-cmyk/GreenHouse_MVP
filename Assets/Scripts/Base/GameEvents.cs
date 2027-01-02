@@ -8,7 +8,7 @@ using UnityEngine;
 public static class GameEvents
 {
     public static event Action<WellController> WellStarted;
-    public static event Action<GreenhouseManager, ModuleType> ModuleOptimized;
+    public static event Action<GreenhouseManager, Care> CareDone;
     public static event Action<Cropbed> BedStateChanged;
     public static event Action<Cropbed, float> Harvested;          // bed, kg
     public static event Action<float> CargoLoaded;                 // kg
@@ -35,13 +35,13 @@ public static class GameEvents
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Reset()
     {
-        WellStarted = null; ModuleOptimized = null; BedStateChanged = null; Harvested = null;
+        WellStarted = null; CareDone = null; BedStateChanged = null; Harvested = null;
         CargoLoaded = null; Delivered = null; VehicleChanged = null; UpgradeBought = null; PurchaseUndone = null;
         MoneyChanged = null; MissionStarted = null; MissionCompleted = null; ProductsCollected = null; AnimalBorn = null; PenCleaned = null; TractorWorked = null; ContractCompleted = null; Custom = null; NewGameStarted = null; RegionChanged = null;
     }
 
     public static void RaiseWellStarted(WellController w) => WellStarted?.Invoke(w);
-    public static void RaiseModuleOptimized(GreenhouseManager g, ModuleType t) => ModuleOptimized?.Invoke(g, t);
+    public static void RaiseCare(GreenhouseManager g, Care c) => CareDone?.Invoke(g, c);
     public static void RaiseBedStateChanged(Cropbed b) => BedStateChanged?.Invoke(b);
     public static void RaiseHarvested(Cropbed b, float kg) => Harvested?.Invoke(b, kg);
     public static void RaiseCargoLoaded(float kg) => CargoLoaded?.Invoke(kg);

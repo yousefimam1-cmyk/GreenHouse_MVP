@@ -247,7 +247,8 @@ public static partial class WorldPlaces
                 c.m.Box(o + q * V((a + b) * 0.5f, 0, front), V(b - a, dh, room), q, wall); c.m.Box(o + q * V((a + b) * 0.5f, 0, front + 0.08f), V(b - a + 0.02f, 0.8f, room + 0.16f), q, Concrete); c.m.Box(o + q * V((a + b) * 0.5f, 0.8f, front + 0.01f), V(b - a + 0.015f, 0.5f, room + 0.01f), q, Grime(wall));
             }
         }
-        for (float u = -w * 0.5f; u <= w * 0.5f + 0.01f; u += Mathf.Max(3f, w / Mathf.Round(w / 5f))) foreach (float s in new[] { -1f, 1f }) c.m.Box(o + q * V(u, 0, s * (d * 0.5f + 0.06f)), V(0.24f, h, 0.2f), q, SteelDark);
+        bool bays = Houses.Bays(c, o, yaw, w, d, h, wall, doors, slot, dw);
+        for (float u = -w * 0.5f; u <= w * 0.5f + 0.01f; u += Mathf.Max(3f, w / Mathf.Round(w / 5f))) foreach (float s in new[] { -1f, 1f }) if (!bays || s > 0f) c.m.Box(o + q * V(u, 0, s * (d * 0.5f + 0.06f)), V(0.24f, h, 0.2f), q, SteelDark);
         float pitch = Mathf.Min(3f, d * 0.2f);
         Roof(c.m, o + Vector3.up * h, d + 1f, w + 1.2f, pitch, q * Y(90f), roof, wall);
         foreach (float s in new[] { -1f, 1f }) { c.m.Box(o + q * V(0, h - 0.12f, s * (d * 0.5f + 0.52f)), V(w + 1.2f, 0.16f, 0.16f), q, Steel); c.m.Box(o + q * V(w * 0.5f - 0.2f, 0, s * (d * 0.5f + 0.25f)), V(0.12f, h, 0.12f), q, Steel); }
@@ -261,7 +262,7 @@ public static partial class WorldPlaces
             c.m.Box(o + q * V(u - dw * 0.25f, dh, d * 0.5f + 0.16f), V(dw * 1.7f, 0.18f, 0.16f), q, SteelDark);
             c.m.Box(o + q * V(u, 0, d * 0.5f + 1.3f), V(dw + 1f, 0.06f, 2.6f), q, Concrete);
         }
-        for (float v = -d * 0.5f + 2f; v < d * 0.5f - 1f; v += 3.4f) foreach (float s in new[] { -1f, 1f }) Window(c, o, q * Y(s * 90f), v * -s, h * 0.6f, w * 0.5f, 1.6f, 0.9f, SteelDark, Glass);
+        if (!bays) for (float v = -d * 0.5f + 2f; v < d * 0.5f - 1f; v += 3.4f) foreach (float s in new[] { -1f, 1f }) Window(c, o, q * Y(s * 90f), v * -s, h * 0.6f, w * 0.5f, 1.6f, 0.9f, SteelDark, Glass);
         if (sign != null) { c.m.Box(o + q * V(0, h - 1.15f, d * 0.5f + 0.2f), V(Mathf.Min(9f, w * 0.5f), 1f, 0.12f), q, sign); c.m.Box(o + q * V(0, h - 1.22f, d * 0.5f + 0.16f), V(Mathf.Min(9.3f, w * 0.52f), 1.14f, 0.1f), q, SteelDark); }
         c.m.Box(o + q * V(0, 0.8f, doors < 1 ? 0f : -room * 0.5f), V(w + 0.03f, 0.5f, d + 0.03f - (doors < 1 ? 0f : room)), q, Grime(wall)); WallKit(c, o, q, w, d, h); Foot(c, x, z, w, d, yaw);
         Solid(c, x, z, w + 0.3f, h + pitch, d + 0.3f, yaw);
@@ -287,6 +288,7 @@ public static partial class WorldPlaces
 
     public static void Minaret(Ctx c, float x, float z, float s, float h, bool round, Material mat, Material trim)
     {
+        if (Houses.Put(c, round ? "MD1" : "MN1", x, z, 0f)) { Solid(c, x, z, s, h + 2f, s); c.lamps.Add(V(x, h + 1.2f, z)); return; }
         if (round) { c.m.Cone(V(x, 0, z), s * 0.5f, h, 12, mat, s * 0.36f); }
         else Taper(c.m, V(x, 0, z), s, s, h, s * 0.14f, Quaternion.identity, mat);
         for (int i = 1; i < 4; i++) if (round) c.m.Cylinder(V(x, h * i / 4f, z), s * 0.5f, 0.2f, 12, Quaternion.identity, trim); else Box(c, x, h * i / 4f, z, s * 1.0f, 0.18f, s * 1.0f, trim);
@@ -303,6 +305,13 @@ public static partial class WorldPlaces
     public static void MosqueSmall(Ctx c, float x, float z, float w, float d, float h, float yaw, Material wall, Material trim, bool dome)
     {
         var q = Y(yaw); Vector3 o = V(x, 0, z);
+        if (Houses.Put(c, dome ? "QD1" : "QN1", x, z, yaw))
+        {   // the hall is solid, the gallery before it is open between its columns
+            float g = dome ? 1.9f : 2.2f; int bays = dome ? 5 : 6; Vector3 hall = o + q * V(0, 0, -g * 0.5f); Solid(c, hall.x, hall.z, w, h + 0.7f, d - g, yaw);
+            Vector3 floor = o + q * V(0, 0, d * 0.5f - 0.85f); Solid(c, floor.x, floor.z, w + 0.5f, 0.3f, 2.6f, yaw); Vector3 step = o + q * V(0, 0, d * 0.5f + 0.65f); Solid(c, step.x, step.z, 3.6f, 0.15f, 0.5f, yaw);
+            for (int i = 0; i <= bays; i++) { Vector3 k = o + q * V(Mathf.Lerp(-w * 0.5f + 0.28f, w * 0.5f - 0.28f, i / (float)bays), 0, d * 0.5f - 0.28f); Solid(c, k.x, k.z, 0.6f, h * 0.8f, 0.5f, yaw); }
+            Vector3 dr = o + q * V(0, 0, d * 0.5f - g); Vector3 to = q * Vector3.forward; c.doors.Add(new Vector3(dr.x, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, dr.z)); Lamp(c, o + q * V(0, h * 0.7f, d * 0.5f + 1.5f), q, false); return;
+        }
         c.m.Box(o, V(w + 0.6f, 0.4f, d + 2.4f), q, Stone); c.m.Box(o, V(w, h, d), q, wall);
         foreach (float s in new[] { -1f, 1f }) { c.m.Box(o + q * V(0, h, s * (d * 0.5f - 0.15f)), V(w, 0.7f, 0.3f), q, wall); c.m.Box(o + q * V(s * (w * 0.5f - 0.15f), h, 0), V(0.3f, 0.7f, d), q, wall); c.m.Box(o + q * V(0, h + 0.65f, s * (d * 0.5f - 0.15f)), V(w + 0.1f, 0.12f, 0.4f), q, trim); }
         int n = Mathf.Max(3, Mathf.RoundToInt(w / 3f));
@@ -1028,8 +1037,12 @@ public static partial class WorldPlaces
         // platform along the track, canopy, station house with a clock gable
         Vector3 pl = n * (d - 2.6f); c.m.Box(pl, V(62f, 1.1f, 4.4f), q, Concrete); c.m.Box(pl + n * 2.1f + Vector3.up * 1.1f, V(62f, 0.05f, 0.4f), q, Paint(0.9f, 0.75f, 0.2f)); c.cols.Add(new WorldCollider(pl + Vector3.up * 0.55f, V(62f, 1.1f, 4.4f), q.eulerAngles.y)); for (int i = 0; i < 4; i++) c.m.Box(pl - n * (2.4f + i * 0.35f), V(4f, 1.1f - i * 0.28f, 0.4f), q, Concrete);
         for (int i = 0; i < 6; i++) { Vector3 e = pl + side * (-10f + i * 4f) + Vector3.up * 1.1f; c.m.Cylinder(e, 0.1f, 3.4f, 8, Quaternion.identity, SteelGreen); Beam(c.m, e + Vector3.up * 2.4f, e + Vector3.up * 3.4f + n * 1.2f, 0.08f, SteelGreen); } c.m.Box(pl + Vector3.up * 4.5f, V(22f, 0.16f, 4.6f), q, SheetRed);
-        Vector3 h = n * (d - 12f); var f = q * Y(180f); c.m.Box(h, V(12.4f, 5f, 6f), q, Pastel(0)); c.m.Box(h, V(12.6f, 1.3f, 6.2f), q, Dye(LookMat.Plaster, 0.45f, 0.28f, 0.2f)); Roof(c.m, h + Vector3.up * 5f, 7f, 13.4f, 1.8f, q * Y(90f), SheetRed, Pastel(0)); c.cols.Add(new WorldCollider(h + Vector3.up * 3f, V(12.4f, 6f, 6f), q.eulerAngles.y));
+        Vector3 h = n * (d - 12f); var f = q * Y(180f); c.cols.Add(new WorldCollider(h + Vector3.up * 3f, V(12.4f, 6f, 6f), q.eulerAngles.y)); bool built = Houses.Put(c, "ST1", h.x, h.z, f.eulerAngles.y); if (built) { Vector3 sd = h + f * V(0, 0, 3.02f), to = f * Vector3.forward; c.doors.Add(new Vector3(sd.x, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, sd.z)); }
+        else
+        {
+        c.m.Box(h, V(12.4f, 5f, 6f), q, Pastel(0)); c.m.Box(h, V(12.6f, 1.3f, 6.2f), q, Dye(LookMat.Plaster, 0.45f, 0.28f, 0.2f)); Roof(c.m, h + Vector3.up * 5f, 7f, 13.4f, 1.8f, q * Y(90f), SheetRed, Pastel(0)); 
         c.m.Box(h + f * V(0, 5f, 2.6f), V(3f, 2.2f, 1f), f, Pastel(0)); c.m.Cylinder(h + f * V(0, 6.2f, 3.1f), 0.7f, 0.1f, 20, f * Quaternion.Euler(90f, 0, 0), Lime); c.m.Box(h + f * V(0, 6.2f, 3.24f), V(0.06f, 0.5f, 0.02f), f, Dark); DoorAt(c, h, f, 0, 3.02f, 1.5f, 2.4f, Door(0), Gypsum); foreach (float u in new[] { -4f, -2.2f, 2.2f, 4f }) Window(c, h, f, u, 1.4f, 2.98f, 1f, 1.7f, Gypsum, Glass, true);
+        }
         foreach (float s in new[] { -26f, 26f }) { Vector3 b = pl + side * s + Vector3.up * 1.1f; foreach (float e in new[] { -1.1f, 1.1f }) c.m.Box(b + side * e, V(0.1f, 2.2f, 0.1f), q, SteelGreen); c.m.Box(b + Vector3.up * 1.4f, V(2.6f, 0.8f, 0.08f), q, Paint(0.08f, 0.28f, 0.5f)); Lamp(c, b + Vector3.up * 3.6f - n * 1.4f, q, false); c.m.Box(b - n * 1.4f, V(0.1f, 3.5f, 0.1f), q, SteelGreen); }
         // water tower, semaphore, wagons on the siding
         Vector3 w = n * (d - 14f) + side * 22f; c.m.Cylinder(w, 1.6f, 6f, 14, Quaternion.identity, BrickOld); c.m.Cylinder(w + Vector3.up * 6f, 2f, 2.8f, 16, Quaternion.identity, SteelGreen); c.m.Cone(w + Vector3.up * 8.8f, 2.2f, 0.8f, 16, SheetRed); c.cols.Add(new WorldCollider(w + Vector3.up * 4f, V(3f, 8f, 3f), 0f)); Vector3 sg = pl + side * 36f; c.m.Cylinder(sg, 0.12f, 8f, 8, Quaternion.identity, Steel); c.m.Box(sg + side * 0.8f + Vector3.up * 7f, V(1.6f, 0.3f, 0.06f), q * Quaternion.Euler(0, 0, 35f), Paint(0.8f, 0.12f, 0.08f)); c.m.Box(sg + Vector3.up * 6.4f, V(0.25f, 0.25f, 0.2f), q, Glow(0.1f, 0.9f, 0.3f));

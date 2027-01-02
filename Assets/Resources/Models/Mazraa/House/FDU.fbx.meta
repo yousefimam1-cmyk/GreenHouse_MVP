@@ -7,8 +7,18 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: FDU
+      name: FDU.001
     second: {fileID: 2100000, guid: 2af302f400ee7b5f99f17a854337f200, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FDU_mid
+    second: {fileID: 2100000, guid: 1eefe41da49ee7b1d5773ba361e4ed31, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FDU_far
+    second: {fileID: 2100000, guid: 9c2b058bd51291ec3d71e3680a385077, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

@@ -71,25 +71,62 @@ public static class Houses
 
     public static string Front(bool delta, bool shop, int floor, int style) => "m:House/" + (!delta ? (floor == 0 ? "FNS" : "FNU") : floor == 0 ? (shop || !PlaceModel.Has("m:House/FDG") ? "FDS" : "FDG") : ((style >> 3) + floor) % 2 == 0 && PlaceModel.Has("m:House/FDV") ? "FDV" : "FDU");
 
+    /// <summary>A place's own building (mosque, minaret, station...) at a spot, by its own origin. False when it is not in this build.</summary>
+    public static bool Put(WorldPlaces.Ctx c, string name, float x, float z, float yaw) => c.Model("m:House/" + name, x, z, yaw);
+
+    /// <summary>A shed's walls dressed with 5 m bays (steel sheets or old brick): back, both ends and the piers between the doors.</summary>
+    public static bool Bays(WorldPlaces.Ctx c, Vector3 o, float yaw, float w, float d, float h, Material wall, int doors, float slot, float dw)
+    {
+        bool brick = wall == WorldPlaces.Brick || wall == WorldPlaces.BrickOld, sheet = wall == WorldPlaces.Sheet || wall == WorldPlaces.SheetRust || wall == WorldPlaces.SheetCream || wall == WorldPlaces.SheetBlue;
+        string id = brick ? "m:House/BB1" : "m:House/BS1"; if (c.models == null || (!brick && !sheet) || !PlaceModel.Has(id)) return false;
+        Color tint = wall == WorldPlaces.SheetRust ? new Color(0.8f, 0.58f, 0.45f, 1f) : wall == WorldPlaces.SheetCream ? new Color(1f, 0.94f, 0.78f, 1f) : wall == WorldPlaces.SheetBlue ? new Color(0.5f, 0.68f, 0.85f, 1f) : default;
+        int rows = h > 9.5f ? 2 : 1; var q = Quaternion.Euler(0f, yaw, 0f);
+        System.Action<float, float, float, float> run = (x, z, len, turn) =>
+        {
+            int n = Mathf.Max(1, Mathf.RoundToInt(len / 5f)); var t = q * Quaternion.Euler(0f, turn, 0f);
+            for (int i = 0; i < n; i++) for (int k = 0; k < rows; k++) { Vector3 p = o + q * new Vector3(x, 0f, z) + t * new Vector3((i + 0.5f) / n * len - len * 0.5f, k * h / rows, 0f); c.models.Add(new PlaceModel { id = id, x = p.x, y = p.y, z = p.z, yaw = yaw + turn, tint = tint, wide = len / n / 5f, high = h / rows / 5f }); }
+        };
+        const float e = 0.2f; run(0f, -d * 0.5f - e, w + 0.3f, 180f); run(w * 0.5f + e, 0f, d + 0.3f, 90f); run(-w * 0.5f - e, 0f, d + 0.3f, -90f);
+        if (doors < 1) run(0f, d * 0.5f + e, w + 0.3f, 0f);
+        return true;
+    }
+
     /// <summary>A yard wall from a to b made of 4 m pieces, every other one turned round. False: not in this build, or a wall of another kind.</summary>
     public static bool Wall(WorldPlaces.Ctx c, Vector3 a, Vector3 b, float h, Material mat)
     {
         if (c.models == null || h < 1f || h > 3f) return false;
         string id = mat == WorldPlaces.Mud || mat == WorldPlaces.MudOld ? "m:House/WN1" : mat == WorldPlaces.Brick || mat == WorldPlaces.BrickOld ? "m:House/WD1" : ""; if (id == "" || !PlaceModel.Has(id)) return false;
+        Run(c.models, id, a, b, h); return true;
+    }
+
+    /// <summary>The pieces of a wall from a to b.</summary>
+    public static void Run(List<PlaceModel> models, string id, Vector3 a, Vector3 b, float h)
+    {
         Vector3 d = b - a; float y = a.y, len = new Vector2(d.x, d.z).magnitude, yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg + 90f; int n = Mathf.Max(1, Mathf.RoundToInt(len / 4f));
-        for (int i = 0; i < n; i++) { Vector3 p = a + d * ((i + 0.5f) / n); c.models.Add(new PlaceModel { id = id, x = p.x, y = y, z = p.z, yaw = yaw + (i % 2) * 180f, wide = len / n / 4f, high = h / 2f, tint = Shade(p.x, p.z) }); }
-        return true;
+        for (int i = 0; i < n; i++) { Vector3 p = a + d * ((i + 0.5f) / n); models.Add(new PlaceModel { id = id, x = p.x, y = y, z = p.z, yaw = yaw + (i % 2) * 180f, wide = len / n / 4f, high = h / 2f, tint = Shade(p.x, p.z) }); }
     }
 
     /// <summary>One detail level at a time, whatever the import made of the _LOD0-2 meshes.</summary>
-    public static void Levels(GameObject go, float near = 0.2f, float mid = 0.06f, float far = 0.006f)
+    public static void Levels(GameObject go, float near = 0.55f, float mid = 0.16f, float far = 0.008f)
     {
-        if (Application.isMobilePlatform) { near = 0.8f; mid = 0.14f; far = 0.012f; }   // phones: the full model only right at the wall
+        if (Application.isMobilePlatform) { near = 0.8f; mid = 0.24f; far = 0.012f; }   // phones: the full model only right at the wall
         var l = new List<Renderer>[] { new List<Renderer>(), new List<Renderer>(), new List<Renderer>() };
         foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true)) for (int i = 0; i < 3; i++) if (r.name.EndsWith("_LOD" + i)) l[i].Add(r);
         if (l[0].Count == 0 || l[1].Count == 0 || l[2].Count == 0) return;
+        // the shadow of every level is drawn by the next simpler one, a little smaller so that it never falls on its own wall
+        for (int i = 0; i < 2; i++) { int n = l[i].Count; for (int k = 0; k < n; k++) l[i][k].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; Shadow(l[i], l[i + 1]); }
         var g = go.GetComponentInChildren<LODGroup>(); if (g == null) g = go.AddComponent<LODGroup>();
         g.SetLODs(new[] { new LOD(near, l[0].ToArray()), new LOD(mid, l[1].ToArray()), new LOD(far, l[2].ToArray()) }); g.RecalculateBounds();
+    }
+
+    private static void Shadow(List<Renderer> into, List<Renderer> from)
+    {
+        foreach (var r in from)
+        {
+            if (r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly) continue; var f = r.GetComponent<MeshFilter>(); if (f == null) continue;
+            var t = new GameObject("Shadow").transform; t.SetParent(r.transform, false); bool front = r.name[0] == 'F' || r.name[0] == 'B', wall = r.name[0] == 'W'; t.localScale = front ? Vector3.one : wall ? new Vector3(1f, 0.99f, 0.85f) : new Vector3(0.985f, 0.995f, 0.985f); if (front) t.localPosition = new Vector3(0f, 0f, -0.06f);
+            t.gameObject.AddComponent<MeshFilter>().sharedMesh = f.sharedMesh; var s = t.gameObject.AddComponent<MeshRenderer>(); s.sharedMaterial = r.sharedMaterial; s.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly; into.Add(s);
+        }
     }
 
     /// <summary>The bench, the jars...: boxes on the model itself (the walls are the caller's).</summary>

@@ -74,8 +74,9 @@ public static class PhysicalSky
             // the disc: as large and as bright as the picture can show, not the real 15000 times the sky
             if (hd != null) { float s = Mathf.Clamp01(weather) * (1f - storm); hd.diameterMultiplier = moon > 0f ? 2.6f : 1.7f; Color t = Color.white * (moon > 0f ? 0.015f : 0.025f * s * s); t.a = 1f; hd.surfaceTint = t.gamma; hd.flareMultiplier = moon > 0f ? 0.00003f : 0.00005f * s; }
         }
+        Dusk = Mathf.Clamp01(1f - Mathf.Abs(alt - 1f) / 16f);
         var h = HdrpLook.Instance; var sky = h != null ? h.RealSky : null; if (sky == null) return;
-        sky.skyIntensityMode.Override(SkyIntensityMode.Multiplier); sky.multiplier.Override(SkyGain);   // painters make the sky brighter than it is
+        sky.skyIntensityMode.Override(SkyIntensityMode.Multiplier); sky.multiplier.Override(SkyGain * (1f + 0.45f * Mathf.Round(Dusk * 50f) / 50f));   // painters make the sky brighter than it is
         sky.aerosolDensity.Override(dust);
         sky.aerosolTint.Override(delta ? new Color(0.94f, 0.94f, 0.93f) : new Color(0.96f, 0.93f, 0.88f));
         sky.groundTint.Override(delta ? new Color(0.3f, 0.29f, 0.2f) : new Color(0.52f, 0.41f, 0.29f));   // the land below the horizon throws its colour up into the shade
@@ -85,10 +86,9 @@ public static class PhysicalSky
         // after a jump of the clock (sleep, load) the sky's light on the land follows at once, else in small steps
         if (Mathf.Abs(alt - lastAlt) > 1f) hurry = 40; lastAlt = alt; if (hurry > 0) hurry--;
         sky.updatePeriod.Override(hurry > 0 ? 0f : 0.4f);
-        Dusk = Mathf.Clamp01(1f - Mathf.Abs(alt - 1f) / 16f);
         if (GraphicsEnhancer.Instance != null) GraphicsEnhancer.Instance.DayContrast(alt < -6f ? 0f : 1f - Dusk);
         float dusk = Mathf.Round(Mathf.Clamp01(1f - Mathf.Abs(alt - 1f) / 16f) * 50f) / 50f * (1f - grey) * (1f - storm);
-        sky.horizonTint.Override(tint * Color.Lerp(Color.white, new Color(1f, 0.82f, 0.7f), dusk)); sky.zenithTint.Override(tint * Color.Lerp(new Color(0.88f, 0.95f, 1f), new Color(0.9f, 0.74f, 1f), dusk));
+        sky.horizonTint.Override(tint * Color.Lerp(Color.white, new Color(1f, 0.8f, 0.74f), dusk)); sky.zenithTint.Override(tint * Color.Lerp(new Color(0.88f, 0.95f, 1f), new Color(0.6f, 0.66f, 1f), dusk));
         float night = Mathf.Round(Mathf.Clamp01((-alt - 5f) / 8f) * 20f) / 20f * (1f - Mathf.Max(grey, storm));
         if (night > 0f && stars == null) { stars = Stars(); sky.spaceEmissionTexture.Override(stars); }
         sky.spaceEmissionMultiplier.Override(night * 0.07f);

@@ -219,15 +219,6 @@ public static class NetSession
     {
         if (IsClient && !string.IsNullOrEmpty(contractId)) Backend.SendToHost(NetProtocol.Make(NetProtocol.ContractAccept, contractId), true);
     }
-
-    /// <summary>UIManager after a module was optimized from the control station: copy it on the other machines.</summary>
-    public static void OnOptimized(GreenhouseManager gh, ModuleType module)
-    {
-        if (!IsOnline || gh == null) return;
-        string msg = NetProtocol.Make(NetProtocol.Optimize, gh.name, module.ToString());
-        if (IsClient) Backend.SendToHost(msg, true);
-        else Backend.SendToClients(msg, true);
-    }
 }
 
 /// <summary>Translation helper for the multiplayer texts (Arabic in Resources/Data/Loc/70_mp.json).</summary>

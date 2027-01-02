@@ -13,4 +13,8 @@ the solid boxes and the detail levels. Nothing in the build = the old box shapes
 | NR1 | ruin | old village |
 
 Build one: `H8SRC=<Poly Haven 2K files> python3 Tools/blender/build_houses8.py NM1 draft` (pictures) or `final` (bake + Unity files, 6 min).
-Source photos: see CREDITS.md. Still old: mosques, sheds, silos, bank front, side and back walls of town shops, Najd farm tower and room.
+Source photos: see CREDITS.md. | QN1, QD1, QT1, MN1, MD1, MT1 | village and town mosques, minarets | both maps |
+| ST1, FBG, FBU, FCG, BS1, BB1 | station, bank, cafe, 5 m shed bays (sheets, brick) | towns, station, factories |
+
+Far levels: `remid_houses8.py` (rebuilt from plain boxes, near model painted on). `fix_houses8.py` cleaned the first bakes once. Shadows come from the next simpler level.
+There is no school building in the game. Still old: silos, mill machinery, tents, Najd farm tower and room.

@@ -124,6 +124,15 @@ Grown and built by Tools/blender/build_trees.py, build_crops.py, build_palm.py. 
 | Foliage001, 002, 005 | https://ambientcg.com (e.g. https://ambientcg.com/a/Foliage001) | CC0 1.0 | palm leaflets, reed, cattail, wheat, rice and maize blades, reed plumes |
 | bark_willow_02, bark_bluegum, bark_platanus | https://polyhaven.com (e.g. https://polyhaven.com/a/bark_willow_02) | CC0 1.0 | BarkRough, BarkEuc, BarkSycamore |
 
+## Buildings (LOOK 8)
+| Asset | Source | Licence | Used as |
+|---|---|---|---|
+| clay_plaster | https://polyhaven.com/a/clay_plaster | CC0 1.0 | Resources/Look/Textures/buildmud_* (graded) |
+| painted_plaster_wall | https://polyhaven.com/a/painted_plaster_wall | CC0 1.0 | buildplaster_* (graded) |
+| brick_wall_006 | https://polyhaven.com/a/brick_wall_006 | CC0 1.0 | buildbrick_* |
+| worn_planks | https://polyhaven.com/a/worn_planks | CC0 1.0 | wood of the kit atlas buildkit_* |
+
+LOOK 8 houses (Models/Mazraa/House, baked from Poly Haven, CC0): clay_plaster, coral_mud_01, clay_block_wall, white_plaster_02, rough_plaster_broken, large_red_bricks, blue_painted_planks, weathered_planks, reed_roof_03, rough_concrete, bark_brown_02
 ## Look 8: hi-res ground and bark (High / Ultra on PC)
 | Asset | Link | Licence | Used as |
 |---|---|---|---|

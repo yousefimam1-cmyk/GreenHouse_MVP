@@ -7,8 +7,18 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: FNS
+      name: FNS.001
     second: {fileID: 2100000, guid: af43fb15c024220c0fbefa6d83d279f6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FNS_mid
+    second: {fileID: 2100000, guid: 7fcee49febd404823131076413dd5fba, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FNS_far
+    second: {fileID: 2100000, guid: 84937bd03b077e458dec20c1dd797c34, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

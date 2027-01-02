@@ -366,12 +366,12 @@ public class HdrpLook : MonoBehaviour
                 {
                     float u = x / (float)n, v = y / (float)n, f = 0f; foreach (var o in new[] { new Vector2(3f, 0.6f), new Vector2(7f, 0.3f), new Vector2(17f, 0.2f) })
                     { System.Func<float, float, float> P = (a, b) => Mathf.PerlinNoise(a * o.x + 31.7f, b * o.x + 11.3f); f += o.y * (P(u, v) * (1f - u) * (1f - v) + P(u - 1f, v) * u * (1f - v) + P(u, v - 1f) * (1f - u) * v + P(u - 1f, v - 1f) * u * v); }
-                    byte c = (byte)(255f * Mathf.Clamp01((f - 0.5f) * 3.4f)); px[y * n + x] = new Color32(c, c, c, 255);
+                    byte c = (byte)(255f * Mathf.Clamp01((f - 0.455f) * 3.4f)); px[y * n + x] = new Color32(c, c, c, 255);
                 }
                 coverage.SetPixels32(px); coverage.Apply(false, false);
             }
             clouds.cumulusMap.Override(coverage); clouds.cumulusMapMultiplier.Override(0.85f); clouds.cloudTiling.Override(new Vector2(2f, 2f)); clouds.cloudOffset.Override(new Vector2(FxRandom.Hash(day, 5, 91), FxRandom.Hash(day, 9, 93)));
-            clouds.shapeScale.Override(6.5f); clouds.shapeFactor.Override(0.82f); clouds.erosionFactor.Override(0.75f); return;
+            clouds.shapeScale.Override(6.5f); clouds.shapeFactor.Override(0.8f); clouds.erosionFactor.Override(0.75f); return;
         }
         clouds.shapeScale.Override(CloudLook == 1 ? 14f : CloudLook == 3 ? 10f : 8.4f); clouds.erosionFactor.Override(CloudLook == 1 ? 0.66f : 0.76f);
         if (CloudLook == 1) clouds.shapeFactor.Override(0.95f); if (CloudLook == 3) { clouds.shapeFactor.Override(0.975f); clouds.altitudeRange.Override(2300f); }

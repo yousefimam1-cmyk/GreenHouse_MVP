@@ -184,7 +184,7 @@ def _():
     d = load('scenarios'); bad = []
     for s in d['scenarios']:
         if s['objective'] not in ('allHealthy', 'harvestKg'): bad.append(f'{s["id"]} objective {s["objective"]}')
-        if s['breakModule'] not in ('', 'Irrigation', 'Nutrient', 'Energy', 'ClimateControl'): bad.append(f'{s["id"]} breakModule')
+        if s['breakModule'] not in ('', 'Water', 'Air', 'Light', 'Bees', 'Plant'): bad.append(f'{s["id"]} breakModule')
         if not (s['goldTime'] <= s['silverTime'] <= s['timeLimit']): bad.append(f'{s["id"]} times not ordered')
         if s['objective'] == 'allHealthy' and not s['setup'] and not s['breakModule']: bad.append(f'{s["id"]} would complete instantly')
     return not bad, bad
@@ -192,7 +192,7 @@ def _():
 @test('sponsors: one slot per module')
 def _():
     d = load('sponsors'); mods = sorted(s['module'] for s in d['slots'])
-    return mods == sorted(['ClimateControl', 'Energy', 'Irrigation', 'Nutrient']), mods
+    return mods == sorted(['Air', 'Light', 'Plant', 'Water']), mods
 
 @test('Placed models can be read, so they get solid covers (crops and house kits apart)')
 def _():

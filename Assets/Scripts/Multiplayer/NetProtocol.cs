@@ -30,7 +30,6 @@ public static class NetProtocol
     public const string Emote = "E";       // [id] emote index
     public const string Chat = "C";        // [id] text
     public const string Ping = "!";        // [id] kind, position
-    public const string Optimize = "O";    // greenhouse name, module
     // host -> client
     public const string Welcome = "W";     // your id, world stamp, host position, host yaw
     public const string Roster = "R";      // players: id, name, role, permission

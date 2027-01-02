@@ -112,7 +112,7 @@ public static class GroundLook
         if (s == null) return Layer(LayersOf(b)[3]);
         l = new TerrainLayer { name = s.name + " variation", diffuseTexture = s.diffuseTexture, normalMapTexture = s.normalMapTexture, maskMapTexture = s.maskMapTexture, normalScale = s.normalScale,
             tileSize = s.tileSize * 2.7f, tileOffset = new Vector2(1.7f, 3.1f), metallic = s.metallic, smoothness = s.smoothness, diffuseRemapMin = s.diffuseRemapMin,
-            diffuseRemapMax = b == Biome.Delta ? new Vector4(1f, 0.92f, 0.6f, 1f) : new Vector4(1f, 0.88f, 0.69f, 1f), maskMapRemapMin = s.maskMapRemapMin, maskMapRemapMax = s.maskMapRemapMax };
+            diffuseRemapMax = b == Biome.Delta ? new Vector4(1f, 0.8f, 0.56f, 1f) : new Vector4(1f, 0.88f, 0.69f, 1f), maskMapRemapMin = s.maskMapRemapMin, maskMapRemapMax = s.maskMapRemapMax };
         return variations[b] = l;
     }
 
@@ -184,7 +184,7 @@ public static class GroundLook
                 float wx = origin.x + nx * size.x, wz = origin.z + nz * size.z;
                 float rock = Smooth(24f, 40f, steep);
                 float patch = PatchAt(wx, wz, patchLo) * (1f - rock);
-                float main = Mathf.Max(0f, 1f - rock - patch), shade = layersN > 3 ? main * ShadeAt(wx, wz) * (biome == Biome.Delta ? 0.5f : 1f) : 0f;
+                float main = Mathf.Max(0f, 1f - rock - patch), shade = layersN > 3 ? main * ShadeAt(wx, wz) : 0f;
                 a[y, x, 0] = main - shade;
                 a[y, x, 1] = patch;
                 a[y, x, 2] = rock;

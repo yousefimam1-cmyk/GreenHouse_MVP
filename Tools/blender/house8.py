@@ -189,6 +189,29 @@ def plaster(name, col, dado, line, top=3.4, dz=1.15, seed=0.0, worn=0.5, spots=(
     return m
 
 
+def ablaq(name, a='ddd2bb', b='a5765a', course=.36, top=7.0, seed=0.0, dirt=.5):
+    """Courses of dressed stone in two colours, soft with age."""
+    m, nt, p = _nodes(name); P, s = xyz(nt); off = (seed, seed * .4, seed * .8)
+    k = _math(nt, 'FRACT', _math(nt, 'DIVIDE', _math(nt, 'ADD', s[2], 10.0), course * 2)); f = _ramp(nt, k, [(0, 0), (.492, 0), (.5, 1), (.992, 1)])
+    c = _mixc(nt, f, graded(nt, 'white_plaster_02', 2.1, a, .35, off), graded(nt, 'white_plaster_02', 1.7, b, .35, off)); n = _noise(nt, P, 1.6, 5.0, .62)
+    c = _mixc(nt, _math(nt, 'MULTIPLY', gt(nt, n, .45, .75), .35), c, [v * .6 for v in _rgb(hexc(a))[:3]])
+    run = _math(nt, 'MULTIPLY', gt(nt, _noise(nt, stretch(nt, 4, 4, .25), 1.6, 3.0, .6), .5, .7), dirt); c = _mixc(nt, run, c, hexc('7d6a55'))
+    br = nt.nodes.new('ShaderNodeTexBrick'); br.inputs['Scale'].default_value = 1.0; br.inputs['Brick Width'].default_value = .8; br.inputs['Row Height'].default_value = course; br.inputs['Mortar Size'].default_value = .007
+    v = nt.nodes.new('ShaderNodeCombineXYZ'); nt.links.new(_math(nt, 'ADD', s[0], s[1]), v.inputs[0]); nt.links.new(_math(nt, 'ADD', s[2], 10.08), v.inputs[1]); nt.links.new(v.outputs[0], br.inputs['Vector'])
+    j = br.outputs['Fac']; c = _mixc(nt, _math(nt, 'MULTIPLY', j, .55), c, hexc('6d5c48'))
+    c = _mixc(nt, _ramp(nt, s[2], [(0, .6), (.7, 0)]), c, hexc('8a7256')); c = _mixc(nt, _math(nt, 'MULTIPLY', up_mask(nt), .4), c, hexc('b8a482'))
+    h = _math(nt, 'SUBTRACT', _math(nt, 'MULTIPLY', tex(nt, 'white_plaster_02', 'h', 2.1, off), .4), _math(nt, 'MULTIPLY', j, .5)); finish(nt, p, c, .85, h, .02, .02); m['det'] = 1; return m
+
+
+def sheet_metal(name, col='9aa0a0', rust=.5, pitch=.09, seed=0.0):
+    """Corrugated sheets, lapped, rust running down from the laps and the screws."""
+    m, nt, p = _nodes(name); P, s = xyz(nt); w = _math(nt, 'SINE', _math(nt, 'MULTIPLY', _math(nt, 'ADD', s[0], s[1]), 6.2832 / pitch)); c = graded(nt, 'rough_concrete', 2.3, col, .25, (seed, 0, seed))
+    lap = _ramp(nt, _math(nt, 'FRACT', _math(nt, 'DIVIDE', _math(nt, 'ADD', s[2], 9.4), 2.2)), [(0, 1), (.012, .3), (.3, 0), (.99, 0), (1, 1)])
+    e = _math(nt, 'ADD', _noise(nt, stretch(nt, 2.5, 2.5, .5), 2.0, 6.0, .68), _math(nt, 'MULTIPLY', lap, .16)); e = _math(nt, 'ADD', e, _ramp(nt, s[2], [(0, .14), (1, 0)])); f = gt(nt, e, .68 - .12 * rust, .76 - .12 * rust)
+    c = _mixc(nt, f, c, _mixc(nt, _noise(nt, P, 9, 5), hexc('5f3320'), hexc('99562f'))); c = _mixc(nt, _math(nt, 'MULTIPLY', _math(nt, 'SUBTRACT', .5, _math(nt, 'MULTIPLY', w, .5)), .3), c, hexc('2e2a26'))
+    c = _mixc(nt, _ramp(nt, s[2], [(0, .6), (.6, 0)]), c, hexc('8a7256')); finish(nt, p, c, _mixc(nt, f, (.42,) * 3, (.9,) * 3), _math(nt, 'ADD', w, _math(nt, 'MULTIPLY', lap, .5)), .016); return m
+
+
 def brick(name, col='8f4630', size=1.5, seed=0.0, mortar=0.0, src='large_red_bricks', spots=()):
     m, nt, p = _nodes(name); P, s = xyz(nt); off = (seed, seed, seed * .5)
     c = graded(nt, src, size, col, 0.85, off); n = _noise(nt, P, 0.7, 4.0, 0.6)
@@ -317,6 +340,17 @@ class Face:
             for i in range(4): j = (i + 1) % 4; F.append((r * 4 + i, r * 4 + 4 + i, r * 4 + 4 + j, r * 4 + j))
         F += [(0, 1, 2, 3), (19, 18, 17, 16)]
         return s.put(fix(raw('cut', V, F, None, smooth=False)), u, v)
+    def arch(s, u, v, w, h, depth=.4, kind='round', flare=.03):
+        """Arched opening: h = height of its top. round, point (keel-less pointed), tri (Najdi: two slabs leaning together)."""
+        t = {'round': w / 2, 'point': w * .72, 'tri': w * .95}[kind]; a = [(-w / 2, 0), (w / 2, 0), (w / 2, h - t)]; n = 9
+        if kind == 'round': a += [(w / 2 * math.cos(math.pi * i / n), h - t + w / 2 * math.sin(math.pi * i / n)) for i in range(1, n)]
+        elif kind == 'point':
+            q = [(w / 2 * math.cos(math.pi / 2 * i / 5) ** .9, h - t + t * (i / 5) ** .78 if i else h - t) for i in range(1, 5)]; a += q + [(0, h)] + [(-x, z) for x, z in q[::-1]]
+        else: a += [(0, h)]
+        a += [(-w / 2, h - t)]; m = len(a); c = h * .5; V = []
+        for k, y in ((flare + .02, -.35), (flare, -.01), (flare * .3, .03), (0, .07), (0, depth)): V += [(x * (1 + 2 * k / w), y, c + (z - c) * (1 + 2 * k / h)) for x, z in a]
+        F = [(r * m + i, r * m + m + i, r * m + m + (i + 1) % m, r * m + (i + 1) % m) for r in range(4) for i in range(m)] + [tuple(range(m)), tuple(range(5 * m - 1, 4 * m - 1, -1))]
+        return s.put(fix(raw('cut', V, F, None, smooth=False)), u, v)
     def vent(s, u, v, w=0.3, h=0.34, depth=0.22):
         V = []
         for k, y in ((0.05, -0.3), (0.03, -0.01), (0, 0.04), (-0.02, depth)): V += [(-w / 2 - k, y, -k * .6), (w / 2 + k, y, -k * .6), (0, y, h + k * 1.5)]
@@ -424,7 +458,7 @@ def bake8(ob, size):
     ao = _do_bake(ob, 'AO', size // 4, 110, m, others=[g])[..., 0]; ao = np.repeat(np.repeat(ao, 2, 0), 2, 1)
     for s, k in zip(ob.material_slots, keep): s.material = k
     bpy.data.objects.remove(g, do_unlink=True); print('ao', time.time() - t0, flush=True)
-    ao = _blur(ao, size / 1100); ao = np.clip((ao - .06) / .88, 0, 1); big = np.repeat(np.repeat(ao, 2, 0), 2, 1)[..., None]
+    cv = alb.max(-1) > .006; cv = (cv[::2, ::2] | cv[1::2, 1::2]).astype(np.float32); ao = _blur(ao, size / 1100) / np.maximum(_blur(cv, size / 1100), .25); ao = np.clip((ao - .06) / .88, 0, 1); big = np.repeat(np.repeat(ao, 2, 0), 2, 1)[..., None]
     col = alb * (1 - (1 - big) * .42 * np.array([.85, 1, 1.1], np.float32))      # a little dirt in every corner
     f8 = lambda a: (np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)
     return f8(_srgb(np.clip(col, .004, .9))), f8(nrm), f8(np.stack([np.zeros_like(ao), ao * .85 + .15, det, 1 - ro], -1))
@@ -446,8 +480,9 @@ def low_bake(low, high, size, cage=.35):
         if saved: _emit_restore(saved)
         out.append(_np(im).copy()[..., :3])
     from mzlib import _srgb, _blur
-    ok = (out[0].sum(-1) > .012).astype(np.float32); w = _blur(ok, size / 40) + 1e-3          # rays that started inside a part: the colour round about
-    out[0] = np.where(ok[..., None] > 0, out[0], np.stack([_blur(out[0][..., i] * ok, size / 40) / w for i in range(3)], -1))
+    ok = (out[0].sum(-1) > .012).astype(np.float32)                                            # rays that started inside a part: the colour round about
+    for r in (size / 40, size / 9):
+        w = _blur(ok, r); fill = np.stack([_blur(out[0][..., i] * ok, r) for i in range(3)], -1) / (w[..., None] + 1e-4); k = (ok < .5) & (w > .02); out[0] = np.where(k[..., None], fill, out[0]); ok = np.where(k, 1, ok).astype(np.float32)
     f8 = lambda a: (np.clip(a, 0, 1) * 255 + .5).astype(np.uint8); mk = np.zeros((size, size, 4), np.uint8); mk[..., 1] = 235; mk[..., 3] = 25
     return f8(_srgb(out[0])), f8(out[1]), mk
 

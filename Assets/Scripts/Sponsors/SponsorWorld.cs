@@ -79,7 +79,7 @@ public static class SponsorWorld
         foreach (float s in new[] { -1f, 1f })
         {
             mesh.Box(body, L(s * (w * 0.5f - 0.025f), 0.08f, 0f), new Vector3(0.05f, h - 0.08f, d), q);
-            if (SponsorSlots.On("water.cooler")) Face("water.cooler", L(s * (w * 0.5f + 0.004f), 1.1f, 0f), yaw + s * 90f, d - 0.02f, (d - 0.02f) * 2f);
+            if (SponsorSlots.On("water.cooler")) Face("water.cooler", L(s * (w * 0.5f + 0.007f), 1.1f, 0f), yaw + s * 90f, d - 0.02f, (d - 0.02f) * 2f);
         }
         mesh.Box(body, L(0f, 0f, 0f), new Vector3(w, 0.34f, d), q); mesh.Box(body, L(0f, h - 0.3f, 0f), new Vector3(w, 0.3f, d), q);
         mesh.Box(dark, L(0f, 0.34f, -d * 0.5f + 0.03f), new Vector3(w - 0.1f, h - 0.64f, 0.05f), q);

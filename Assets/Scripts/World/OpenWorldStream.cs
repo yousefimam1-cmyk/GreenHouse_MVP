@@ -114,7 +114,7 @@ public partial class OpenWorld
         Material nile = null;
         if (Shape.Delta && mat != null && WaterLook.Channel() != null)
         {   // the Nile carries silt: green-brown and deep, not pool blue
-            nile = new Material(mat) { name = "Water river" }; Rp.SetColor(nile, new Color(0.2f, 0.3f, 0.2f, 0.92f)); nile.SetColor("_Deep", new Color(0.075f, 0.13f, 0.095f, 1f)); owned.Add(nile);
+            nile = new Material(mat) { name = "Water river" }; Rp.SetColor(nile, new Color(0.24f, 0.33f, 0.22f, 0.92f)); nile.SetColor("_Deep", new Color(0.11f, 0.17f, 0.125f, 1f)); owned.Add(nile);
         }
         foreach (var l in Shape.Lines)
         {

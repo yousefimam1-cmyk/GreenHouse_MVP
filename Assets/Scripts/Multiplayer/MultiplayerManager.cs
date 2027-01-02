@@ -933,10 +933,6 @@ public partial class MultiplayerManager : MonoBehaviour
             text = ChatSafety.Filter(text);
             SendToOthers(sender, NetProtocol.Make(NetProtocol.Chat, NetProtocol.I((long)sender), text), true);
         }
-        else if (type == NetProtocol.Optimize)
-        {
-            if (Allowed(sender, NetPermission.Helper) && ApplyOptimize(NetProtocol.Field(p, 1), NetProtocol.Field(p, 2))) SendToOthers(sender, msg, true);
-        }
     }
 
     private void ClientReceive(string[] p, string msg)
@@ -1000,7 +996,6 @@ public partial class MultiplayerManager : MonoBehaviour
             if (shown != null) GetRemote(id).Say(shown);
         }
         else if (type == NetProtocol.Echo) ApplyEcho(NetProtocol.Field(p, 1));
-        else if (type == NetProtocol.Optimize) ApplyOptimize(NetProtocol.Field(p, 1), NetProtocol.Field(p, 2));
         else if (type == NetProtocol.Alert)
         {
             var args = new List<object>();
@@ -1135,14 +1130,6 @@ public partial class MultiplayerManager : MonoBehaviour
 
     // ------------------------------------------------------------ shared helpers
 
-    private static bool ApplyOptimize(string greenhouse, string module)
-    {
-        ModuleType m;
-        if (!Enum.TryParse(module, out m)) return false;
-        foreach (var gh in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None))
-            if (gh.name == greenhouse) { gh.OptimizeModule(m); return true; }
-        return false;
-    }
 
     private static void ApplyEcho(string objectId)
     {

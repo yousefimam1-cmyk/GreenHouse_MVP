@@ -621,6 +621,261 @@ def dress_FNU(b, F, cuts, h):
     for s in (-1, 1): b.add(F.put(prism('br', [(0, 0), (.5, .4), (0, .4)], .1, (0, 0, 0), M['old'], rot=(0, 0, R(-90)), bevel=.01), s * .6, -.08), 1)
 
 
+# =============================================================================================================== PLACES: mosques, station, bank, cafe, sheds
+def base(c):
+    b = B(c['seed']); b.c = c; delta_mats(b, c); M = b.M; M['trim'] = gypsum('trim8', c.get('trim', 'dfd6c2'), c.get('under', 'b9a382')); M['gyp'] = M['trim']
+    M['beam'] = stuff('beam', 'bark_brown_02', 0.7, '77583d', bump=.02, rot=(0, R(90), 0)); M['end'] = stuff('end', 'weathered_planks', 0.5, 'a5835a', rot=(R(90), 0, 0)); M['gwood'] = M['pwood']; M['cur'] = M['lace']; M['mud'] = M['wall'] = flat('w1', 'aaaaaa'); M['gold'] = M['brass'] = flat('gold', 'b08d3c', .35, .25); M['green'] = flat('green', '2f5f4c', .5, .25)
+    M['dome'] = gypsum('dome8', c.get('dome', 'd9d2bf'), c.get('under', 'b9a382')); M['rug2'] = cloth('rug2', ['6d1f1d', '6d1f1d', 'c7a96b', '23433c', '6d1f1d'], .08); return b
+
+
+def crescent(b, x, y, z, k=1.0):
+    """Plain brass finial: two balls and a crescent opening upwards."""
+    M = b.M; b.add(cyl('fin', .03 * k, 1.1 * k, (x, y, z), M['gold'], 6), 1); b.add(lathe('fin', [(.01, -.14 * k), (.13 * k, 0), (.01, .14 * k)], (x, y, z + .25 * k), M['gold'], 10), 1); b.add(lathe('fin', [(.01, -.09 * k), (.085 * k, 0), (.01, .09 * k)], (x, y, z + .55 * k), M['gold'], 10), 1)
+    V = []
+    for i in range(13):
+        a = R(-235 + 290 * i / 12); w = .055 * k * math.sin(math.pi * i / 12) + .004
+        for q in (-w, w): V += [(x + (.2 * k + q) * math.cos(a), y - .015, z + 1.28 * k + (.2 * k + q) * math.sin(a)), (x + (.2 * k + q) * math.cos(a), y + .015, z + 1.28 * k + (.2 * k + q) * math.sin(a))]
+    F = []
+    for i in range(12): o = i * 4; F += [(o, o + 2, o + 6, o + 4), (o + 1, o + 5, o + 7, o + 3), (o, o + 4, o + 5, o + 1), (o + 2, o + 3, o + 7, o + 6)]
+    b.add(raw('fin', V, F, M['gold']), 1)
+
+
+def dome(b, x, y, z, r, ribs=0, drum=1.0, lit=8):
+    M = b.M; b.add(lathe('drum', [(r * 1.06, -.05), (r * 1.06, .12), (r, .16), (r, drum - .14), (r * 1.07, drum - .1), (r * 1.07, drum), (r * .9, drum)], (x, y, z), M['dome'], 32))
+    for k in range(lit):
+        a = 360 / lit * k + 11; F = Face(x, y, 2 * r, 2 * r, 'S', 0); o = prism('dw', [(-.16, 0), (.16, 0), (.16, drum * .36), (.09, drum * .5), (0, drum * .56), (-.09, drum * .5), (-.16, drum * .36)], .06, (0, -r - .005, z + drum * .22), M['room']); o.data.transform(Matrix.Translation((x, y, 0)) @ Matrix.Rotation(R(a), 4, 'Z')); b.add(o, 1)
+    pr = [(r * v, r * h) for v, h in ((1.0, 0), (1.015, .18), (.985, .4), (.9, .62), (.75, .82), (.54, .98), (.3, 1.1), (.1, 1.18), (.0, 1.21))]; o = lathe('dome', pr, (x, y, z + drum), M['dome'], 48 if ribs else 32, cap_bottom=False)
+    if ribs:
+        for v in o.data.vertices:
+            a = math.atan2(v.co.y - y, v.co.x - x); d = math.hypot(v.co.x - x, v.co.y - y); k = 1 + .022 * math.cos(a * ribs) * min(1, d / r * 1.4); v.co.x = x + (v.co.x - x) * k; v.co.y = y + (v.co.y - y) * k
+    rough(o, .03, b.seed); b.add(o); crescent(b, x, y, z + drum + r * 1.19, max(.7, r * .32))
+
+
+def mosque_door(b, F, u, w=1.7, h=2.5, cuts=None, z=.3, kind='round'):
+    M = b.M; cuts.append(F.arch(u, z, w, h + .7, .42, kind))
+    for s in (-1, 1):
+        o = soft_box('dl', (w / 2 - .02, .07, h - .05), (s * w / 4, .28, 0), M['pdoor'], .008); b.add(F.put(o, u, z))
+        for k in range(4):
+            for j in range(2): b.add(F.put(soft_box('dp', (w / 4 - .1, .03, h / 4 - .14), (s * (w / 8 + j * w / 4) + 0, .235, .08 + k * h / 4), M['pdoor'], .014), u, z), 1); b.add(F.put(prism('star', [(.11 * math.cos(R(45 * i + 22 * (i % 2))) * (1 if i % 2 == 0 else .6), .11 * math.sin(R(45 * i + 22 * (i % 2))) * (1 if i % 2 == 0 else .6)) for i in range(8)], .02, (s * (w / 8 + j * w / 4), .215, .08 + k * h / 4 + h / 8 - .07), M['gold']), u, z), 2)
+    b.add(F.put(soft_box('dh', (w, .1, .1), (0, .28, h - .02), M['pdoor'], .01), u, z), 1); b.add(F.put(box('dt', (w, .02, .75), (0, .36, h), M['room']), u, z))
+    for k in range(5): b.add(F.put(tube('dg', [(-w / 2 + w * (k + 1) / 6, .3, h + .05), (-w / 2 + w * (k + 1) / 6, .3, h + .6 - abs(k - 2) * .13)], .014, M['pdoor'], 4), u, z), 2)
+    b.add(F.put(tube('ring', [(.05 * math.cos(a * .7854), 0, .05 * math.sin(a * .7854)) for a in range(9)], .009, M['gold'], 5), u + .12, z + 1.1, -.2), 2)
+
+
+def mosque_window(b, F, u, v, w=.8, h=1.7, cuts=None, kind='round', frame=True):
+    """Arched window with a turned or cut-plaster screen; warm light behind."""
+    M = b.M; cuts.append(F.arch(u, v, w, h, .3, kind)); b.add(F.put(box('pane', (w, .01, h), (0, .26, 0), M['glowpane']), u, v))
+    n = max(4, round(w / .15)); m = round(h / .15)
+    for i in range(1, n): b.add(F.put(box('scr', (.028, .04, h), (-w / 2 + w * i / n, .16, 0), M['trim']), u, v), 1 if i % 2 else 2)
+    for j in range(1, m): b.add(F.put(box('scr', (w, .036, .028), (0, .16, h * j / m), M['trim']), u, v), 1 if j % 2 else 2)
+    if frame:
+        for s in (-1, 1): b.add(F.put(soft_box('fr', (.1, .05, h - w * .5), (s * (w / 2 + .1), 0, 0), M['trim'], .012), u, v), 1)
+        b.add(F.put(soft_box('sill', (w + .36, .16, .09), (0, -.02, -.1), M['trim'], .015), u, v), 1)
+        if kind == 'round':
+            r0 = w / 2 + .05; P = [(r0 * math.cos(math.pi * i / 12), r0 * math.sin(math.pi * i / 12)) for i in range(13)]; r1 = r0 + .1; P += [(r1 * math.cos(math.pi * i / 12), r1 * math.sin(math.pi * i / 12)) for i in range(12, -1, -1)]; b.add(F.put(ringface('fr', P, .05, M['trim'], h - w / 2), u, v), 1)
+
+
+def ringface(name, P, d, mat, z):
+    n = len(P) // 2; V = [(x, -d / 2, q + z) for x, q in P] + [(x, d / 2, q + z) for x, q in P]; m = 2 * n; F = []
+    for i in range(n - 1): j = m - 1 - i; F += [(i, i + 1, j - 1, j), (m + i, m + j, m + j - 1, m + i + 1), (i, m + i, m + i + 1, i + 1), (j, j - 1, m + j - 1, m + j)]
+    return raw(name, V, F, mat, smooth=False)
+
+
+def arcade(b, x0, x1, y, d, h, n, kind='round', z=.3, mat='wall', thick=.45, cuts_of=None):
+    """Front gallery: a wall on columns with arches right through, roof behind."""
+    M = b.M; w = x1 - x0; o = soft_box('gal', (w, thick, h - z), ((x0 + x1) / 2, y, z), M[mat], .03, cuts=4); F = Face((x0 + x1) / 2, y, w, thick, 'S', 0); s = w / n; C = []
+    for i in range(n): C.append(F.arch(-w / 2 + s * (i + .5), z - .2, s - .55, (h - z) * .8 + .2, thick + .3, kind, .05))
+    boolean(o, C); shade(o, True, 40); rough(o, .05 if kind == 'tri' else .02, b.seed); b.add(o)
+    r = soft_box('gr', (w, d, .24), ((x0 + x1) / 2, y + d / 2, h - .3), M[mat], .02, cuts=3); b.add(r)
+    for i in range(n + 1): b.add(lathe('col', [(.34, 0), (.34, .1), (.27, .14), (.24, .2), (.22, (h - z) * .42), (.27, (h - z) * .44), (.34, (h - z) * .47)], (x0 + .02 + (w - .04) * i / n if 0 < i < n else x0 + (.28 if i == 0 else w - .28), y, z), M['trim'], 14))
+    return F
+
+
+def place_najd_mosque(c):
+    """Najdi village mosque: low hall of plastered mud, a gallery of leaning-slab arches on round columns, roof skylights. No dome."""
+    b = base(c); M = b.M; M['glowpane'] = room('gp', 'a87c42'); w, d, h = 15.0, 11.0, 5.0; cuts = []; M['straw'] = M['straw']
+    sh = shell('sh', M['wall'], 0, 1.1, w, d - 2.2, h, .03, parapet=.6, topmat=M['roof'], foot=.12); F = {s: Face(0, 1.1, w, d - 2.2, s, .03) for s in 'SENW'}
+    mosque_door(b, F['S'], 0, 1.6, 2.35, cuts, .3, 'tri')
+    for u in (-5.6, -2.9, 2.9, 5.6): mosque_window(b, F['S'], u, 1.2, .62, 1.5, cuts, 'tri', False)
+    for s in 'EW':
+        for u in (-2.6, 0, 2.6): mosque_window(b, F[s], u, 1.5, .6, 1.5, cuts, 'tri', False)
+        vents(cuts, F[s], 0, 4.05, 9, .8)
+    for u in (-5, -2.5, 2.5, 5): mosque_window(b, F['N'], u, 1.5, .6, 1.5, cuts, 'tri', False)
+    vents(cuts, F['N'], 0, 4.05, 15, .85); beams(b, F['N'], 4.7, row(-6.9, 6.9, .7)); vents(cuts, F['S'], 0, 4.55, 15, .9, .22)
+    o = soft_box('mih', (2.2, 1.0, 3.6), (0, d / 2 - .1, 0), M['wall'], .25, cuts=3); rough(o, .05, b.seed); b.add(o)      # the prayer niche shows outside
+    arcade(b, -w / 2 + .1, w / 2 - .1, -d / 2 + .3, 2.0, 3.9, 6, 'tri', .3); A = Face(0, -d / 2 + .3, w, .45, 'S', 0); crown(b, A, 4.02, 14.4, .95); beams(b, A, 3.55, row(-6.9, 6.9, .7))
+    for s, L in (('S', 14.0), ('N', 14.0), ('E', 7.6), ('W', 7.6)): crown(b, F[s], h + .58, L, 1.0)
+    corners(b, 7.05, 3.95, h + .54, .95, 0, 1.1)
+    o = soft_box('ter', (w + .5, 2.6, .3), (0, -d / 2 + .9, 0), M['stone'], .04, cuts=4); rough(o, .02, b.seed); b.add(o); b.add(soft_box('ter', (4, .5, .15), (0, -d / 2 - .6, 0), M['stone'], .03), 0)
+    for x in (-4.4, 4.4): b.add(soft_box('mat', (3.6, 1.1, .03), (x, -d / 2 + 1.35, .3), M['rug2'], .006), 1)
+    b.add(soft_box('rack', (1.6, .3, .9), (-1.9, -d / 2 + 2.05, .3), M['old'], .012), 1)
+    for k in (.25, .55): b.add(soft_box('rk', (1.5, .32, .03), (-1.9, -d / 2 + 2.0, .3 + k), M['old'], .004), 2)
+    spout(b, F['E'], 1, 5.1); spout(b, F['W'], -1, 5.1); lantern(b, A, 0, 3.1); sh = boolean(sh, cuts); shade(sh, True, 50); rough(sh, .09, b.seed); b.add(sh)
+    zir(b, 6.2, -d / 2 - .75); return b, {M['wall']: mud('wall8', c['mud'], top=5.5, seed=b.seed, crumble=.15, spots=b.spots)}
+
+
+def place_najd_minaret(c):
+    """Square tapering mud tower with an open lantern, 13 m, rows of triangle openings."""
+    b = base(c); M = b.M; M['glowpane'] = room('gp', 'a87c42'); s, h = 3.2, 13.0; cuts = []; bt = .036; sh = shell('sh', M['wall'], 0, 0, s, s, h, bt, .22, .35, .3, .5, .14, M['roof']); F = {k: Face(0, 0, s, s, k, bt) for k in 'SENW'}
+    for k in 'SENW':
+        for v in (3.6, 6.4, 9.2): vents(cuts, F[k], 0, v, 3, .5, .28); vents(cuts, F[k], 0, v + .42, 2, .5, .26)
+        crown(b, F[k], h + .33, 1.9, .9)
+        for v in (3.1, 5.9, 8.7, 11.6): o = soft_box('bd', (s - 2 * bt * v + .05, .07, .14), (0, 0, 0), M['gyp'], .015, cuts=2); rough(o, .03, b.seed); b.add(F[k].put(o, 0, v), 0)
+    najd_door(b, F['S'], 0, .9, 1.9, 'pdoor', cuts)
+    for x in (-.62, .62):
+        for y in (-.62, .62): o = soft_box('pil', (.34, .34, 1.9), (x, y, h), M['wall'], .05, cuts=2); rough(o, .03, b.seed); b.add(o)
+    o = soft_box('cap', (1.9, 1.9, .28), (0, 0, h + 1.85), M['wall'], .08, cuts=2); rough(o, .04, b.seed); b.add(o); o = lathe('con', [(.85, 0), (.8, .35), (.5, .95), (.16, 1.4), (.02, 1.5)], (0, 0, h + 2.1), M['gyp'], 16); rough(o, .04, b.seed); b.add(o); crescent(b, 0, 0, h + 3.5, .8)
+    for a in range(4): o = lathe('spk', [(.1, 0), (.15, .1), (.24, .28), (.235, .28), (.0, .12)], (0, 0, 0), M['plastic'], 10, rot=(R(90), 0, 0)); o.data.transform(Matrix.Rotation(R(90 * a), 4, 'Z') @ Matrix.Translation((0, -.75, h + .9))); b.add(o, 1)
+    sh = boolean(sh, cuts); shade(sh, True, 50); rough(sh, .1, b.seed); b.add(sh); return b, {M['wall']: mud('wall8', c['mud'], top=14, seed=b.seed, crumble=.15, spots=b.spots)}
+
+
+def place_delta_mosque(c):
+    """Whitewashed village mosque of the Delta: round arches, green wood, ribbed dome."""
+    b = base(c); M = b.M; M['glowpane'] = room('gp', 'a87c42'); w, d, h = 11.0, 9.0, 5.0; cuts = []; y0 = .95; D = d - 1.9
+    sh = shell('sh', M['wall'], 0, y0, w, D, h, 0.004, .04, .7, .25, .5, .02, M['roof'], .02); F = {s: Face(0, y0, w, D, s, .004) for s in 'SENW'}; mosque_door(b, F['S'], 0, 1.7, 2.3, cuts)
+    for u in (-3.9, -2.2, 2.2, 3.9): mosque_window(b, F['S'], u, 1.25, .72, 1.8, cuts)
+    for s, us in (('E', (-2.2, 0, 2.2)), ('W', (-2.2, 0, 2.2)), ('N', (-3.8, -2.0, 2.0, 3.8))):
+        for u in us: mosque_window(b, F[s], u, 1.5, .9, 2.2, cuts)
+    for s in 'SENW':
+        L = F[s].len; b.add(F[s].put(soft_box('cor', (L + .12, .14, .16), (0, 0, 0), M['trim'], .03, cuts=3), 0, h - .1)); n = round(L / .62)
+        for i in range(n):        # trefoil-like cresting
+            b.add(F[s].put(prism('mer', [(-.24, 0), (.24, 0), (.24, .2), (.13, .3), (.17, .42), (0, .66), (-.17, .42), (-.13, .3), (-.24, .2)], .16, (0, .12, 0), M['trim'], bevel=.015), -L / 2 + L * (i + .5) / n, h + .68))
+    o = lathe('mih', [(.95, 0), (.95, 3.3), (.6, 3.75), (.05, 3.9)], (0, d / 2 - .1, 0), M['wall'], 20); b.add(o)
+    arcade(b, -w / 2, w / 2, -d / 2 + .25, 1.75, 4.1, 5, 'round', .3); dome(b, 0, y0, h + .1, 2.3, 16, .9); b.add(soft_box('ter', (w + .6, 2.6, .3), (0, -d / 2 + .8, 0), M['stone'], .03, cuts=3)); b.add(soft_box('ter', (3.4, .5, .15), (0, -d / 2 - .7, 0), M['stone'], .02))
+    for x in (-3.2, 3.2): b.add(soft_box('mat', (3.0, .95, .03), (x, -d / 2 + 1.2, .3), M['rug2'], .006), 1)
+    A = Face(0, -d / 2 + .25, w, .45, 'S', 0); lantern(b, A, 0, 3.5); b.add(soft_box('rack', (1.3, .3, .9), (-1.65, -d / 2 + 1.7, .3), M['pdoor'], .012), 1); pot(b, 5.0, -d / 2 - .8, 1.1, False); pot(b, -5.0, -d / 2 - .8, 1.1, False)
+    sh = boolean(sh, cuts); shade(sh, True, 40); rough(sh, .02, b.seed); b.add(sh); return b, {M['wall']: plaster('wall8', c['col'], c['dado'], c['line'], 5.5, 1.1, b.seed, .2, b.spots, brick='a58a68')}
+
+
+def place_delta_minaret(c):
+    """Mamluk outline in village plaster: square foot, octagon with a gallery, round top, bulb. 14 m to the gallery and on to 21."""
+    b = base(c); M = b.M; M['glowpane'] = room('gp', 'a87c42'); k = c['k']; hs = c['hs']; cuts = []; s = 2.6 * k
+    sh = shell('sh', M['wall'], 0, 0, s, s, hs[0], .004, .04, .12, .3, .5, .02, M['roof'], .02); F = {q: Face(0, 0, s, s, q, .004) for q in 'SENW'}
+    for q in 'SENW':
+        b.add(F[q].put(soft_box('cor', (s + .14, .12, .2), (0, 0, 0), M['trim'], .03, cuts=2), 0, hs[0] - .1)); b.add(F[q].put(soft_box('cor', (s + .05, .07, .12), (0, 0, 0), M['trim'], .02), 0, hs[0] * .45))
+        if q != 'S' or hs[0] > 5: mosque_window(b, F[q], 0, hs[0] * .58, .5 * k, hs[0] * .28, cuts)
+    delta_like = mosque_door(b, F['S'], 0, .95, 1.75, cuts, .1)
+    r = s * .43; z = hs[0]; P = [(r * 1.12, -.02), (r * 1.12, .25), (r, .4), (r, hs[1] - .7), (r * 1.12, hs[1] - .5), (r * 1.3, hs[1] - .22), (r * 1.62, hs[1] - .05), (r * 1.62, hs[1] + .12), (r * .6, hs[1] + .12)]
+    o = lathe('oct', P, (0, 0, z), M['wall'], 8, sharp=20); o.data.transform(Matrix.Rotation(R(22.5), 4, 'Z')); ap = r * math.cos(R(22.5)); sh = boolean(sh, cuts); shade(sh, True, 40); rough(sh, .02, b.seed); b.add(sh); oc = []
+    for a in range(8):
+        T = Matrix.Rotation(R(45 * a), 4, 'Z'); G = Face(0, 0, 2 * ap, 2 * ap, 'S', 0); q = []
+        cu = G.arch(0, z + hs[1] * .3, r * .36, hs[1] * .36, .2, 'point'); cu.data.transform(T); oc.append(cu); q.append(G.put(box('pane', (r * .36, .01, hs[1] * .36), (0, .17, 0), M['glowpane']), 0, z + hs[1] * .3))
+        q.append(G.put(soft_box('sc', (.03, .03, hs[1] * .36), (0, .1, 0), M['trim'], 0), 0, z + hs[1] * .3))
+        for o2 in q: o2.data.transform(T); b.add(o2, 1)
+        for lv, (zz, n) in enumerate(((hs[1] - .48, 3), (hs[1] - .26, 4))):        # hanging stalactites under the gallery
+            for i in range(n): u = (i - (n - 1) / 2) * r * .8 / n * (1 + lv * .25); o2 = prism('mu', [(-.09 * k, .2), (.09 * k, .2), (.06 * k, .05), (0, -.06), (-.06 * k, .05)], .16, (u, -ap * (1.08 + lv * .2), z + zz), M['trim']); o2.data.transform(T); b.add(o2, 1)
+        g = r * 1.52 * math.cos(R(22.5)); L = 2 * r * 1.52 * math.sin(R(22.5)); zg = z + hs[1] + .12
+        for o2, l in ((soft_box('bal', (L, .07, .1), (0, -g, zg + .8), M['trim'], .015), 0), (soft_box('bal', (L * .9, .04, .62), (0, -g, zg + .12), M['trim'], .01), 0), (soft_box('bp', (.12, .12, 1.05), (L / 2, -g, zg), M['trim'], .015), 1)): o2.data.transform(T); b.add(o2, l)
+    boolean(o, oc); shade(o, True, 20); b.add(o); z2 = z + hs[1] + .12; r2 = r * .68
+    b.add(lathe('cy', [(r2 * 1.1, 0), (r2 * 1.1, .15), (r2, .22), (r2, hs[2] - .3), (r2 * 1.25, hs[2] - .1), (r2 * 1.25, hs[2])], (0, 0, z2), M['wall'], 20))
+    for a in range(4): o2 = prism('pane', [(-.24, 0), (.24, 0), (.24, 1.2), (0, 1.65), (-.24, 1.2)], .05, (0, -r2 * 1.0, z2 + .5), M['room']); o2.data.transform(Matrix.Rotation(R(90 * a), 4, 'Z')); b.add(o2, 1); o3 = lathe('spk', [(.1, 0), (.15, .1), (.24, .28), (.235, .28), (.0, .12)], (0, 0, 0), M['plastic'], 10, rot=(R(90), 0, 0)); o3.data.transform(Matrix.Rotation(R(90 * a + 45), 4, 'Z') @ Matrix.Translation((0, -r2 * 1.15, z2 + hs[2] + .2))); b.add(o3, 1)
+    z3 = z2 + hs[2]; b.add(lathe('blb', [(r2 * .95, 0), (r2 * .7, .25), (r2 * .62, .5), (r2 * .95, 1.0), (r2 * 1.05, 1.5), (r2 * .88, 2.1), (r2 * .45, 2.7), (r2 * .14, 3.05), (.02, 3.2)], (0, 0, z3), M['dome'], 24)); crescent(b, 0, 0, z3 + 3.15, .9 * k)
+    return b, {M['wall']: ablaq('wall8', *c['stone'], seed=b.seed) if c.get('stone') else plaster('wall8', c['col'], c['dado'], c['line'], 15, 1.1, b.seed, .2, b.spots, brick='a58a68')}
+
+
+def place_town_mosque(c):
+    """Town mosque hall, 24 x 9 m: dressed stone in two colours, tall arched windows in recessed panels, big dome on a lit drum."""
+    b = base(c); M = b.M; M['glowpane'] = room('gp', 'a87c42'); w, d, h = 24.0, 9.0, 7.5; cuts = []; sh = shell('sh', M['wall'], 0, 0, w, d, h, .002, .03, .8, .3, .6, .01, M['roof'], .02); F = {s: Face(0, 0, w, d, s, .002) for s in 'SENW'}
+    o = soft_box('por', (4.6, .7, h + 1.5), (0, -d / 2 - .1, 0), M['wall'], .03, cuts=5); P = Face(0, -d / 2 - .1, 4.6, .7, 'S', 0); pc = []; pc.append(P.arch(0, .15, 2.9, 6.4, .45, 'point', .04)); boolean(o, pc); shade(o, True, 30); b.add(o); Q = Face(0, -d / 2 - .36, w, .0, 'S', 0); Q.half = 0.0
+    M['pdoor']['uv_scale'] = 1.6; q = []; mosque_door(b, Q, 0, 2.0, 3.1, q, .15); [bpy.data.objects.remove(x, do_unlink=True) for x in q]; mosque_window(b, Q, 0, 4.5, 1.3, 1.5, q, 'round', False); [bpy.data.objects.remove(x, do_unlink=True) for x in q[1:]]
+    for s, us in (('S', (-10, -7, -4, 4, 7, 10)), ('N', (-10, -7, -4, 4, 7, 10)), ('E', (-2.4, 2.4)), ('W', (-2.4, 2.4))):
+        for u in us:
+            mosque_window(b, F[s], u, 1.9, 1.15, 3.3, cuts, 'round'); mosque_window(b, F[s], u, 5.75, .7, .9, cuts, 'round', False)
+            for e in (-1, 1): b.add(F[s].put(soft_box('pan', (.16, .12, 5.6), (e * 1.18, -.01, 1.35), M['trim'], .02), u, 0), 0)
+            b.add(F[s].put(soft_box('pan', (2.5, .12, .16), (0, -.01, 6.9), M['trim'], .02), u, 0), 0)
+        L = F[s].len; b.add(F[s].put(soft_box('cor', (L + .2, .2, .22), (0, 0, 0), M['trim'], .03, cuts=4), 0, h - .05)); b.add(F[s].put(soft_box('pl', (L + .1, .1, .7), (0, 0, 0), M['stone'], .03, cuts=4), 0, 0)); n = round(L / .85)
+        for i in range(n): b.add(F[s].put(prism('mer', [(-.32, 0), (.32, 0), (.32, .16), (.2, .16), (.2, .36), (.1, .36), (.1, .56), (0, .78), (-.1, .56), (-.1, .36), (-.2, .36), (-.2, .16), (-.32, .16)], .2, (0, .14, 0), M['trim'], bevel=0), -L / 2 + L * (i + .5) / n, h + .78))
+    o = lathe('mih', [(1.25, 0), (1.25, 4.6), (.8, 5.3), (.05, 5.6)], (0, d / 2 - .05, 0), M['wall'], 24); b.add(o); dome(b, 0, 0, h + .1, 3.5, 24, 1.5, 12); dome(b, -8.4, 0, h + .1, 1.7, 16, 1.5, 6); dome(b, 8.4, 0, h + .1, 1.7, 16, 1.5, 6)
+    b.add(soft_box('ter', (6.4, 1.5, .15), (0, -d / 2 - .9, 0), M['stone'], .02)); 
+    for s in (-1, 1): lantern(b, P, s * 1.85, 3.2)
+    sh = boolean(sh, cuts); shade(sh, True, 30); b.add(sh); return b, {M['wall']: ablaq('wall8', *c['stone'], seed=b.seed)}
+
+
+def place_station(c):
+    """Country railway house of the 1900s, 12.4 x 6 m: brick quoins, ochre plaster, deep tiled roof on brackets, clock in the gable. Platform side = back."""
+    b = base(c); M = b.M; w, d, h = 12.4, 6.0, 5.0; cuts = []; M['tile'] = stuff('tile', 'large_red_bricks', 1.1, '8a4a35', .85, .03, .7, dirt=.6, rot=(R(90), 0, 0)); M['quo'] = brick('quo', '8f5238', 1.5, 3.0); M['white'] = flat('white', 'e9e4d6', .5, .08); M['black'] = flat('black', '17171a', .5, .1)
+    sh = shell('sh', M['wall'], 0, 0, w, d, h - .02, .002, .03, .05, .2, .5, .01, M['roof'], .02); F = {s: Face(0, 0, w, d, s, .002) for s in 'SENW'}
+    for s in 'SN': delta_door(b, F[s], 0, 1.4, 2.3, cuts, False); [delta_window(b, F[s], u, 1.15, 1.0, 1.75, cuts, shut=(10, 9), grille=(s == 'S' and abs(u) > 3)) for u in (-4.5, -2.5, 2.5, 4.5)]
+    for s in 'EW': delta_window(b, F[s], 0, 1.3, 1.0, 1.6, cuts, shut=(8, 30))
+    for s in 'SENW':
+        L = F[s].len
+        for e in (-1, 1):
+            for k in range(12): b.add(F[s].put(soft_box('qu', (.5 if k % 2 else .32, .06, .36), (0, 0, 0), M['quo'], .012), e * (L / 2 - (.25 if k % 2 else .16) + .02), .32 + k * .385), 0 if k % 2 else 1)
+        b.add(F[s].put(soft_box('pl', (L + .1, .08, .7), (0, 0, 0), M['quo'], .02, cuts=3), 0, -.3 + .0)); b.add(F[s].put(soft_box('bd', (L + .06, .06, .2), (0, 0, 0), M['quo'], .015, cuts=3), 0, 3.6))
+    hp = 1.9; X, Y = w / 2 + .75, d / 2 + .75; V = [(-X, -Y, h), (X, -Y, h), (X, Y, h), (-X, Y, h), (-X + 2.4, 0, h + hp), (X - 2.4, 0, h + hp)]; rf = fix(raw('roof', V + [(x, y, z - .14) for x, y, z in V[:4]], [(0, 1, 5, 4), (2, 3, 4, 5), (1, 2, 5), (3, 0, 4), (0, 6, 7, 1), (1, 7, 8, 2), (2, 8, 9, 3), (3, 9, 6, 0), (9, 8, 7, 6)], M['tile'], smooth=False)); b.add(rf)
+    for s in (-1, 1):                                    # clock gables to the square and to the platform
+        b.add(prism('gab', [(-1.5, 0), (1.5, 0), (1.5, 1.35), (.0, 2.5), (-1.5, 1.35)], .5, (0, s * (d / 2 + .0), h - .3), M['wall'])); b.add(prism('gc', [(-1.68, 1.25), (-1.5, 1.2), (0, 2.38), (1.5, 1.2), (1.68, 1.25), (0, 2.66)], .66, (0, s * (d / 2), h - .3), M['trim'])); G = Face(0, 0, w, d + .5, 'S' if s < 0 else 'N', 0)
+        b.add(G.put(cyl('clk', .58, .09, (0, 0, 0), M['quo'], 24, rot=(R(90), 0, 0)), 0, h + .85)); b.add(G.put(cyl('clk', .47, .03, (0, -.09, 0), M['white'], 24, rot=(R(90), 0, 0)), 0, h + .85))
+        for k in range(12): o = box('tk', (.022, .01, .08 if k % 3 else .12), (0, -.125, .3), M['black']); o.data.transform(Matrix.Rotation(R(30 * k), 4, 'Y')); b.add(G.put(o, 0, h + .85), 1)
+        for a, L in ((48, .24), (-62, .36)): o = box('hd', (.035, .01, L), (0, -.13, 0), M['black']); o.data.transform(Matrix.Rotation(R(a), 4, 'Y')); b.add(G.put(o, 0, h + .85), 0)
+        r2 = raw('gr', [(-1.7, s * (d / 2 + .3), h + 1.0), (0, s * (d / 2 + .3), h + 2.28), (1.7, s * (d / 2 + .3), h + 1.0), (-1.7, 0, h + 1.0), (0, 0, h + 2.28), (1.7, 0, h + 1.0)], [(0, 1, 4, 3), (1, 2, 5, 4)], M['tile'], smooth=False); b.add(two('gr', [v.co.copy() for v in r2.data.vertices], [tuple(p.vertices) for p in r2.data.polygons], M['tile'], gap=.05, smooth=False)); bpy.data.objects.remove(r2, do_unlink=True)
+    for s, L in (('S', w), ('N', w), ('E', d), ('W', d)):
+        for u in row(-L / 2 + .4, L / 2 - .4, 1.45): b.add(F[s].put(prism('brk', [(0, 0), (.6, .62), (0, .62)], .09, (0, 0, 0), M['pdoor'], rot=(0, 0, R(-90))), u, h - .78), 1)
+    for x in (-4.2, 4.2): b.add(soft_box('chm', (.7, .6, 1.5), (x, .6, h + 1.0), M['quo'], .02)); b.add(soft_box('chm', (.86, .76, .16), (x, .6, h + 2.45), M['conc'], .02)); b.add(cyl('pt', .12, .4, (x, .6, h + 2.6), M['clay'], 9), 1)
+    for s in 'SN': b.add(F[s].put(soft_box('bn', (1.8, .45, .07), (0, -.3, .45), M['old'], .01), -3.5, 0), 1); b.add(F[s].put(soft_box('bn', (1.8, .06, .4), (0, -.08, .55), M['old'], .01), -3.5, 0), 1); [b.add(F[s].put(soft_box('bn', (.07, .4, .45), (e * .75, -.3, 0), M['iron'], .005), -3.5, 0), 1) for e in (-1, 1)]; b.add(F[s].put(soft_box('brd', (1.2, .05, .8), (0, 0, 1.4), M['old'], .01), 1.3, 0), 1)
+    pot(b, 5.6, -d / 2 - .4, 1.2); pot(b, -5.6, -d / 2 - .4, 1.2); b.add(F['S'].put(cyl('bell', .14, .2, (0, -.35, 0), M['gold'], 12, r_top=.07), 1.1, 3.1), 1); b.add(F['S'].put(tube('bell', [(0, .03, .25), (0, -.35, .25), (0, -.35, .2)], .02, M['iron'], 5), 1.1, 3.1), 1)
+    sh = boolean(sh, cuts); shade(sh, True, 40); rough(sh, .015, b.seed); b.add(sh); return b, {M['wall']: plaster('wall8', c['col'], c['dado'], c['line'], 5, .95, b.seed, .45, b.spots)}
+
+
+def dress_FBG(b, F, cuts, h):
+    """Bank ground floor: four half columns, bronze door, barred windows, cash machine."""
+    M = b.M; M['bronze'] = flat('bronze', '5b4630', .35, .3); M['pdoor'] = M['bronze']; M['gp'] = room('gp', '8a7f68'); cuts.append(F.pocket(0, .1, 2.2, 2.6, .5, .012))
+    for s in (-1, 1): b.add(F.put(soft_box('dl', (1.06, .07, 2.5), (s * .54, .3, 0), M['bronze'], .01), 0, .1)); [b.add(F.put(soft_box('dp', (.8, .03, .66), (s * .54, .25, .12 + k * .8), M['bronze'], .02), 0, .1), 1) for k in range(3)]; b.add(F.put(tube('hdl', [(s * .09, .2, .8), (s * .09, .15, .85), (s * .09, .15, 1.5), (s * .09, .2, 1.55)], .022, M['gold'] if 'gold' in M else M['iron'], 6), 0, .1), 1)
+    for u in (-3.1, 3.1) if False else (-3.0,): cuts.append(F.pocket(u, .95, 1.5, 1.7, .3, .012)); b.add(F.put(box('pane', (1.5, .01, 1.7), (0, .24, 0), M['gp']), u, .95)); [b.add(F.put(cyl('g', .014, 1.7, (-.75 + 1.5 * k / 9, .1, 0), M['iron'], 5), u, .95), 1 if k % 2 else 2) for k in range(1, 9)]; [b.add(F.put(soft_box('fr', (.16, .1, 1.95), (e * .84, 0, -.1), M['trim'], .015), u, .95), 1) for e in (-1, 1)]; b.add(F.put(soft_box('fr', (1.9, .16, .16), (0, 0, 1.78), M['trim'], .02), u, .95), 1); b.add(F.put(soft_box('fr', (1.9, .2, .1), (0, 0, -.16), M['trim'], .02), u, .95), 1)
+    cuts.append(F.pocket(3.0, .9, 1.0, 1.35, .35, .01)); b.add(F.put(soft_box('atm', (.96, .1, 1.3), (0, .24, .02), M['plastic'], .01), 3.0, .9)); b.add(F.put(box('scr', (.42, .02, .3), (0, .18, .82), M['gp']), 3.0, .9), 1); b.add(F.put(soft_box('key', (.44, .14, .08), (0, .15, .62), M['iron'], .01), 3.0, .9), 1); b.add(F.put(soft_box('slot', (.3, .03, .05), (0, .18, .42), M['iron'], .005), 3.0, .9), 2); b.add(F.put(soft_box('hood', (1.3, .45, .08), (0, -.1, 1.45), M['bronze'], .01), 3.0, .9), 0)
+    for u in (-4.15, -1.65, 1.65, 4.15): b.add(F.put(soft_box('ped', (.66, .3, .55), (0, -.02, 0), M['stone'], .02), u, 0)); b.add(F.put(lathe('hc', [(.3, 0), (.3, .07), (.25, .12), (.235, .2), (.21, h - 1.15), (.25, h - 1.1), (.3, h - .98)], (0, -.02, .55), M['trim'], 16), u, 0)); b.add(F.put(soft_box('cp', (.7, .34, .16), (0, -.02, h - .44), M['trim'], .02), u, 0))
+    b.add(F.put(soft_box('ent', (9, .34, .28), (0, 0, h - .28), M['trim'], .03, cuts=3), 0, 0)); b.add(F.put(soft_box('st', (2.9, .55, .1), (0, -.2, 0), M['stone'], .02), 0, 0))
+
+
+def dress_FBU(b, F, cuts, h):
+    M = b.M; M['gp'] = room('gp', '8a7f68')
+    for u in (-2.9, 0, 2.9):
+        cuts.append(F.pocket(u, .7, 1.2, 1.75, .28, .012)); b.add(F.put(box('pane', (1.2, .01, 1.75), (0, .22, 0), M['gp']), u, .7)); k = two('cur', *curtain(.5, 1.65, b.r), M['lace'], (-.32, .19, .04)); b.add(F.put(k, u, .7), 1)
+        for x in (-.57, 0, .57): b.add(F.put(box('fr', (.06, .05, 1.75), (x, .13, 0), M['pwood']), u, .7), 1)
+        for z in (0, 1.2, 1.69): b.add(F.put(box('fr', (1.2, .05, .06), (0, .13, z), M['pwood']), u, .7), 1)
+        for e in (-1, 1): b.add(F.put(soft_box('fr', (.18, .1, 1.95), (e * .7, 0, -.1), M['trim'], .015), u, .7), 0)
+        b.add(F.put(soft_box('fr', (1.8, .22, .14), (0, 0, -.16), M['trim'], .02), u, .7), 0); b.add(F.put(prism('ped', [(-.95, 0), (.95, 0), (.95, .1), (0, .45), (-.95, .1)], .24, (0, 0, 1.85), M['trim'], bevel=.01), u, .7), 0)
+    for u in (-4.15, -1.45, 1.45, 4.15): b.add(F.put(soft_box('pil', (.44, .16, h - .2), (0, 0, 0), M['trim'], .02), u, 0), 0)
+    b.add(F.put(soft_box('ent', (9, .3, .24), (0, 0, h - .24), M['trim'], .03, cuts=3), 0, 0), 0)
+
+
+def dress_FCG(b, F, cuts, h):
+    """Old coffee house: three wide arches with folding wooden doors, patterned tiles below, mirrors and brass inside."""
+    M = b.M; M['tl'] = cloth('tl', ['2f6f78', 'dcd5c0', '2f6f78', 'dcd5c0', 'a8553c', 'dcd5c0'], .048, 2); M['back'] = flat('inn', '7d6244', .9, .3, scale=1.2); M['lampm'] = flat('lampm', 'f6dca0', .3, .05); M['mir'] = room('mir', 'c9c0a8')
+    for u in (-3.0, 0, 3.0):
+        cuts.append(F.arch(u, .1, 2.3, 2.75, .84, 'round')); b.add(raw('in', [(u - 1.25, .82, .1), (u + 1.25, .82, .1), (u + 1.25, .82, 2.95), (u - 1.25, .82, 2.95)], [(0, 1, 2, 3)], M['back'], smooth=False))
+        for s in (-1, 1):
+            for k, a in ((0, 78), (1, 60)): o = soft_box('fd', (.5, .045, 1.9), (-s * .25, 0, 0), M['pdoor'], .006); o.data.transform(Matrix.Translation((s * (1.12 - k * .1), .1 + k * .42, 0)) @ Matrix.Rotation(R(s * a), 4, 'Z')); b.add(F.put(o, u, .12), 0 if k == 0 else 1)
+        b.add(F.put(soft_box('mir', (1.3, .05, .95), (0, .78, 1.25), M['old'], .015), u, .1), 1); b.add(F.put(box('mir', (1.14, .02, .8), (0, .74, 1.32), M['mir']), u, .1), 1); b.add(F.put(soft_box('bn', (1.9, .36, .46), (0, .6, 0), M['old'], .015), u, .1), 0); b.add(F.put(soft_box('cu', (1.85, .34, .07), (0, .6, .46), M['cl0'], .02), u, .1), 1)
+        b.add(F.put(tube('lc', [(0, .45, 2.7), (0, .45, 2.25)], .008, M['iron'], 4), u, 0), 2); b.add(F.put(lathe('lm', [(.02, .2), (.12, .12), (.15, 0), (.1, -.1), (.02, -.14)], (0, .45, 2.12), M['lampm'], 10), u, 0), 1)
+    for u in (-4.32, -1.5, 1.5, 4.32): b.add(F.put(soft_box('tl', (.36 if abs(u) > 4 else .66, .04, 1.15), (0, 0, .1), M['tl'], .006), u, 0), 0)
+    b.add(F.put(soft_box('cor', (9, .12, .14), (0, 0, h - .16), M['trim'], .02, cuts=3), 0, 0), 0)
+    for u in (-1.5, 1.5): lantern(b, F, u, 2.55)
+
+
+def bay(c):
+    """One 5 x 5 m bay of a shed wall, standing 5 cm proud: sheets with a girt, or industrial brick with a tall arched window."""
+    b = base(c); M = b.M; W = 5.0; h = 5.0; M['steel'] = iron('steel', '4a5250', '7c4526'); cuts = []; F = Face(0, 0, W, 0, 'S', 0.0); o = soft_box('sh', (W, .3, h), (0, .15, 0), M['wall'], 0, cuts=6)
+    if c['metal']:
+        b.add(soft_box('pl', (W, .36, .85), (0, .14, 0), M['conc'], .02, cuts=3)); cuts.append(F.pocket(0, 2.9, 2.2, 1.0, .2, .004)); b.add(F.put(box('pane', (2.2, .01, 1.0), (0, .14, 0), M['room']), 0, 2.9))
+        for k in range(5): b.add(F.put(box('fr', (.05, .05, 1.0), (-1.08 + k * .54, .08, 0), M['steel']), 0, 2.9), 1)
+        for z in (-.02, .48, .96): b.add(F.put(box('fr', (2.24, .05, .05), (0, .08, z), M['steel']), 0, 2.9), 1)
+        b.add(F.put(soft_box('sill', (2.5, .14, .05), (0, -.03, -.06), M['tin'], .004), 0, 2.9), 1)
+        for s in (-1, 1): b.add(soft_box('post', (.2, .12, h), (s * W / 2, -.02, 0), M['steel'], .008)); b.add(soft_box('bp', (.34, .2, .1), (s * W / 2, -.04, .85), M['steel'], .005), 1)
+        for z in (2.1, 4.3): b.add(soft_box('grt', (W, .05, .1), (0, -.01, z), M['steel'], .004), 1)
+        for k in range(18): b.add(cyl('scw', .016, .02, (-2.35 + k * .277, -.02, 1.0), M['steel'], 5, rot=(R(90), 0, 0)), 2)
+        main = sheet_metal('wall8', c['col'], c.get('rust', .5), seed=b.seed)
+    else:
+        cuts.append(F.arch(0, 1.5, 1.7, 2.6, .22, 'round', .01)); b.add(F.put(box('pane', (1.7, .01, 2.6), (0, .17, 0), M['room']), 0, 1.5))
+        for k in range(5): b.add(F.put(box('fr', (.04, .05, 2.6), (-.85 + k * .425, .1, 0), M['steel']), 0, 1.5), 1)
+        for z in range(6): b.add(F.put(box('fr', (1.7, .05, .04), (0, .1, z * .45), M['steel']), 0, 1.5), 1)
+        b.add(F.put(soft_box('sill', (2.0, .2, .12), (0, -.03, -.13), M['conc'], .015), 0, 1.5), 1); r0, r1 = .87, 1.14; P = [(r0 * math.cos(math.pi * i / 12), r0 * math.sin(math.pi * i / 12)) for i in range(13)] + [(r1 * math.cos(math.pi * i / 12), r1 * math.sin(math.pi * i / 12)) for i in range(12, -1, -1)]; b.add(F.put(ringface('ar', P, .07, M['conc'], 1.75), 0, 1.5), 1)
+        for s in (-1, 1): b.add(soft_box('pier', (.55, .16, h - .5), (s * (W / 2 - .27), -.02, 0), M['wall'], .012, cuts=3))
+        b.add(soft_box('cor', (W, .2, .16), (0, -.02, h - .5), M['wall'], .012, cuts=3)); b.add(soft_box('cor', (W, .3, .14), (0, -.03, h - .3), M['wall'], .012, cuts=3)); [b.add(soft_box('dn', (.14, .2, .14), (-2.3 + k * .33, -.02, h - .62), M['wall'], 0), 1) for k in range(15)]; b.add(soft_box('pl', (W, .2, .6), (0, 0, 0), M['conc'], .02, cuts=3))
+        main = brick('wall8', c['col'], 1.5, b.seed, .02)
+    boolean(o, cuts); shade(o, True, 40); b.add(o); return b, {M['wall']: main}
+
+
 # ---------------------------------------------------------------------------------------------------------------- scene
 def studio(img, cam, look, sun=(52, 138), ground='c9a77a', res=(960, 540), spp=40, lens=24):
     sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = spp; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 4
@@ -637,7 +892,20 @@ def studio(img, cam, look, sun=(52, 138), ground='c9a77a', res=(960, 540), spp=4
     bpy.ops.render.render(write_still=True)
 
 
+G = dict(shut='2f5f4c', door='2f5f4c')
 SPEC = {
+    'QN1': dict(kind='qn', seed=51.0, mud='b98d61', trim='e6dcc6', shut='5f4531', door='5f4531'),
+    'MN1': dict(kind='mn', seed=52.0, mud='b98d61', trim='e6dcc6', shut='5f4531', door='5f4531'),
+    'QD1': dict(kind='qd', seed=53.0, col='dfdccd', dado='8fa898', line='5f7d6a', **G),
+    'MD1': dict(kind='md', seed=54.0, k=1.0, hs=(5.2, 6.4, 2.6), col='dfdccd', dado='8fa898', line='5f7d6a', **G),
+    'QT1': dict(kind='qt', seed=55.0, stone=('d6cab0', 'bf9f7e'), **{**G, 'door': '5b3a27'}),
+    'MT1': dict(kind='md', seed=56.0, k=1.23, hs=(7.3, 12.6, 3.0), stone=('d6cab0', 'bf9f7e'), **{**G, 'door': '5b3a27'}),
+    'ST1': dict(kind='st', seed=57.0, col='cfae72', dado='7d4a38', line='e3d8c2', shut='3f6b5a', door='3f6b5a'),
+    'FBG': dict(kind='front', h=3.05, seed=58.0, col='cdbf9f', dado='a3977f', line='cdbf9f', shut='4a3a2a', door='4a3a2a', foot=True, dress=dress_FBG, worn=-.6, trim='d8ccb0'),
+    'FBU': dict(kind='front', h=3.05, seed=59.0, col='cdbf9f', dado='cdbf9f', line='cdbf9f', shut='4a3a2a', door='4a3a2a', dress=dress_FBU, worn=-.6),
+    'FCG': dict(kind='front', h=3.05, seed=60.0, col='b9a070', dado='6f4f37', line='e3d8c2', shut='4a5f3a', door='5b3a27', foot=True, dress=dress_FCG, worn=.3),
+    'BS1': dict(kind='bay', metal=True, seed=61.0, col='a3a8a5', shut='4a5250', door='4a5250'),
+    'BB1': dict(kind='bay', metal=False, seed=62.0, col='714637', shut='4a5250', door='4a5250'),
     'NM1': dict(kind='najd', mud='bd8e61', mass=[(0, 0, 9.8, 8.4, 3.95, .55), (-3.05, 2.35, 3.7, 3.3, 6.5, .5)], seed=1.0, dress=dress_NM1, doors=[(1, patterns.RED)]),
     'DT1': dict(kind='delta', size=(8.4, 7.8, 2), seed=2.0, col='c9a869', dado='5b8f8c', line='8a4a33', shut='2f6f7c', door='2f6f7c', dress=dress_DT1),
     'FDS': dict(kind='front', h=3.05, seed=21.0, col='c9b48a', dado='7a5a45', line='e3d8c2', shut='3d6a5c', door='3d6a5c', foot=True, dress=dress_FDS),
@@ -661,11 +929,12 @@ SPEC = {
 }
 
 
+KINDS = {'najd': najd, 'delta': delta, 'front': front, 'ruin': ruin, 'qn': place_najd_mosque, 'mn': place_najd_minaret, 'qd': place_delta_mosque, 'md': place_delta_minaret, 'qt': place_town_mosque, 'st': place_station, 'bay': bay, 'wallpiece': wallpiece}
 LOW = [None, None]
 
 
 def make(name):
-    reset(); c = dict(SPEC[name]); c['name'] = name; b, main = {'najd': najd, 'delta': delta, 'front': front, 'ruin': ruin, 'wallpiece': wallpiece}[c['kind']](c)
+    reset(); c = dict(SPEC[name]); c['name'] = name; b, main = KINDS[c['kind']](c)
     if c['kind'] == 'najd': main = {b.M['mud']: main}
     LOW[:] = [None, None]
     if getattr(b, 'low', None):
@@ -740,5 +1009,6 @@ if __name__ == '__main__':
         ob = make(n)
         if mode == 'draft':
             for tagn, cam, look in (('3m', (1.6, -8.2, 1.7), (-.6, -4, 1.9)), ('15m', (9, -17, 1.7), (0, 0, 2.6))):
-                if n[0] == 'F': cam, look = ((1.2, -4.6, 1.7), (-.4, 0, 1.6)) if tagn == '3m' else ((4, -8, 1.7), (0, 0, 1.6))
+                if n[0] == 'Q' or n[0] == 'M': cam, look = ((3, -14, 1.7), (0, 0, 3.4)) if tagn == '3m' else ((16, -24, 1.7), (0, 0, 6 if n[0] == 'Q' else 9))
+                if n[0] in 'FB': cam, look = ((1.2, -4.6, 1.7), (-.4, 0, 1.6)) if tagn == '3m' else ((4, -8, 1.7), (0, 0, 1.6))
                 if os.environ.get('V', tagn) == tagn: studio('/tmp/h8/%s_%s.jpg' % (n, tagn), cam, look, res=(int(1120 * q), int(630 * q)), spp=int(24))

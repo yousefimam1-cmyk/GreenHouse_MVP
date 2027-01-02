@@ -7,8 +7,18 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: DS1
+      name: DS1.001
     second: {fileID: 2100000, guid: 5ca2ca141734ed53f5013fa182b79462, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: DS1_mid
+    second: {fileID: 2100000, guid: 4c1805905f962dd00701b91233a97192, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: DS1_far
+    second: {fileID: 2100000, guid: 8a46e3dcd5630c4a628034200659a70d, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
