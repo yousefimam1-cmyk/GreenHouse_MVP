@@ -119,7 +119,9 @@ public class PersonBody : MonoBehaviour
 
     private PersonFeet feet; private AnimationState fading; private float fadeEnd, since; private bool otherFoot;
     /// <summary>The player's own body stands still in the picture: no motion blur on it.</summary>
-    public void Sharp() { for (int i = 0; i < 3; i++) if (skins[i] != null) { skins[i].skinnedMotionVectors = false; skins[i].motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion; } }
+    public void Sharp() { Player = true; for (int i = 0; i < 3; i++) if (skins[i] != null) { skins[i].skinnedMotionVectors = false; skins[i].motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion; } }
+    /// <summary>The player's own body (third person).</summary>
+    public bool Player { get; private set; }
     /// <summary>In a saddle or on a seat: somebody else places the legs.</summary>
     public bool Seated;
     /// <summary>A walking clip plays.</summary>

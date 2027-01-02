@@ -44,31 +44,31 @@ public partial class SladePlaytest
         set(0f, 0f); yield return Game(0.5f); yield return MoveSeq("p_look", 1.4f, me, right, t => { if (t > 0.1f) b.rotation = Quaternion.Euler(0f, Mathf.Min(150f, (t - 0.1f) * 300f), 0f); });
         set(3f, 0f); yield return Game(0.5f); yield return MoveSeq("p_back", 1.2f, me, right, t => Hold(Key.S, t >= 0.2f));
         // a ramp of 15 degrees and three steps of 17 cm
-        var ramp = Build.Part(PrimitiveType.Cube, root, Vector3.zero, new Vector3(3f, 0.2f, 9f), Build.Mat(new Color(0.6f, 0.52f, 0.4f)), "Ramp"); if (ramp.GetComponent<Collider>() == null) ramp.AddComponent<BoxCollider>(); ramp.transform.rotation = Quaternion.Euler(-15f, 0f, 0f); ramp.transform.position = mid + new Vector3(0f, 1.0f, 1f);
+        var ramp = Build.Part(PrimitiveType.Cube, root, Vector3.zero, new Vector3(1.1f, 0.2f, 9f), Build.Mat(new Color(0.6f, 0.52f, 0.4f)), "Ramp"); if (ramp.GetComponent<Collider>() == null) ramp.AddComponent<BoxCollider>(); ramp.transform.rotation = Quaternion.Euler(-15f, 0f, 0f); ramp.transform.position = mid + new Vector3(0f, 1.0f, 1f);
         set(-5.5f, 0f); yield return Game(0.5f); Hold(Key.W, true); yield return Game(0.35f); yield return MoveSeq("p_slope", 1.3f, me, right, t => Hold(Key.W, t >= 0f)); 
         b.GetComponent<CharacterController>().enabled = false; b.position = mid + new Vector3(0f, 1.3f, 1f); b.GetComponent<CharacterController>().enabled = true; yield return Game(0.6f); yield return MoveSeq("p_slope_stand", 0.5f, me, right);
-        ramp.SetActive(false); var steps = new List<GameObject>(); for (int i = 0; i < 5; i++) { var s = Build.Part(PrimitiveType.Cube, root, Vector3.zero, new Vector3(3f, 0.17f * (i + 1), 4f), Build.Mat(new Color(0.62f, 0.6f, 0.55f)), "Step"); if (s.GetComponent<Collider>() == null) s.AddComponent<BoxCollider>(); s.transform.position = mid + new Vector3(0f, 0.085f * (i + 1), i * 0.4f + 2f); steps.Add(s); }
+        ramp.SetActive(false); var steps = new List<GameObject>(); for (int i = 0; i < 5; i++) { var s = Build.Part(PrimitiveType.Cube, root, Vector3.zero, new Vector3(1.1f, 0.17f * (i + 1), 4f), Build.Mat(new Color(0.62f, 0.6f, 0.55f)), "Step"); if (s.GetComponent<Collider>() == null) s.AddComponent<BoxCollider>(); s.transform.position = mid + new Vector3(0f, 0.085f * (i + 1), i * 0.4f + 2f); steps.Add(s); }
         set(-3f, 0f); yield return Game(0.5f); yield return MoveSeq("p_steps", 1.3f, me, right, t => Hold(Key.W, t >= 0f)); foreach (var s in steps) s.SetActive(false);
         sideCam.enabled = false; ThirdPersonView.SetMode(false); Destroy(go); Destroy(root.gameObject); Fast(); yield break;
         }
         // a man, a woman and a child who wander, and workers
-        set(-3f, 0f); Put(mid + new Vector3(-6f, 0f, -9f)); var kinds = new[] { "man", "woman", "boy", "old" };
+        set(-3f, 0f); Put(mid + new Vector3(-6f, 0f, -9f)); var kinds = new[] { "man", "woman" };
         for (int k = 0; k < kinds.Length; k++)
         {
             var g = new GameObject("Mover " + kinds[k]); g.transform.position = mid + new Vector3(0f, 0f, -2f); g.transform.position = Build.GroundNear(g.transform.position); bool fem = k == 1; var m = Build.TryModelHeight(fem ? "Characters/character-female-b" : "Characters/character-male-b", g.transform, 1.75f); var a = Actor.Attach(g, m, ActorMode.Wander, false); var body = People.BodyOf(g); body.Wear(PersonLook.Regional(false, fem, 4 + k, k == 2 ? "child" : k == 3 ? "elder" : null)); a.radius = 5f; a.speed = k == 1 ? 1.1f : k == 2 ? 1.2f : k == 3 ? 0.7f : 1.2f;
-            Pace(MoveDt, 30); float t0 = Time.time; while (Time.time - t0 < 20f && body.Current != "walk") yield return null; yield return MoveSeq("w_" + kinds[k], k == 0 ? 2.6f : 1.6f, body, Side(g.transform)); yield return MoveSeq("w_" + kinds[k] + "_long", 10f, body, right, null, 3.3f, false); Destroy(g); yield return null;
+            Pace(MoveDt, 30); float t0 = Time.time; while (Time.time - t0 < 20f && body.Current != "walk") yield return null; yield return MoveSeq("w_" + kinds[k], 1.3f, body, Side(g.transform)); yield return MoveSeq("w_" + kinds[k] + "_long", 6f, body, right, null, 3.3f, false); Destroy(g); yield return null;
         }
-        foreach (var job in new[] { "work-hoe", "work-pick" })
+        foreach (var job in new[] { "work-hoe", "work-pick", "work-sow" })
         {
             var g = new GameObject("Mover " + job); g.transform.position = Build.GroundNear(mid + new Vector3(0f, 0f, -2f)); var m = Build.TryModelHeight("Characters/character-male-b", g.transform, 1.75f); var a = Actor.Attach(g, m, ActorMode.Worker, false); var body = People.BodyOf(g); body.Wear(PersonLook.Regional(false, false, 9, "worker")); a.job = job; a.radius = 2f; a.speed = 0.7f;
-            Pace(MoveDt, 30); float t0 = Time.time; while (Time.time - t0 < 20f && body.Current != job) yield return null; yield return Game(job == "work-hoe" ? 4.2f : 1f); yield return MoveSeq(job, 2.4f, body, Side(g.transform)); Destroy(g); yield return null;
+            Pace(MoveDt, 30); float t0 = Time.time; while (Time.time - t0 < 20f && body.Current != job) yield return null; yield return Game(0.6f); yield return MoveSeq(job, 1.5f, body, Side(g.transform)); Destroy(g); yield return null;
         }
         // real people of the town
         var town = w.Layout.Pois.First(p => p.kind == PoiKind.Town).pos; Put(town); w.StreamNow(town); yield return Game(3f); var all = TownWalker.All.Where(x => x.Visible && x.citizen != null && x.actor != null && x.actor.Person != null).OrderBy(x => Flat(x.transform.position, town)).ToList(); Note(all.Count + " people of the town");
         int shown = 0;
-        foreach (var x in all.Where(q => q.citizen.moving).Take(4)) { var t = x.transform; Put(t.position - t.forward * 5f + t.right * 4f); yield return Game(0.3f); yield return MoveSeq("town_walk" + shown, shown == 0 ? 2f : 6f, x.actor.Person, Side(t), null, 3.3f, shown == 0); shown++; }
-        var talker = all.FirstOrDefault(q => q.citizen.moving && q.Visible); if (talker != null) { Put(talker.transform.position + talker.transform.right * 2f); yield return MoveSeq("town_talk", 2.6f, talker.actor.Person, talker.transform.forward, t => { if (t > 0.3f && t < 0.4f) { talker.Hold(6f, b); PersonFace.Speak(talker.gameObject, 3f); } }); }
-        var still = all.FirstOrDefault(q => !q.citizen.moving && !q.citizen.Sitting && q.Visible); if (still != null) { Put(still.transform.position + still.transform.forward * 2f); yield return MoveSeq("town_idle", 2f, still.actor.Person, (still.transform.right + still.transform.forward).normalized); }
+        foreach (var x in all.Where(q => q.citizen.moving).Take(2)) { var t = x.transform; Put(t.position - t.forward * 5f + t.right * 4f); yield return Game(0.3f); yield return MoveSeq("town_walk" + shown, shown == 0 ? 1.3f : 4f, x.actor.Person, Side(t), null, 3.3f, shown == 0); shown++; }
+        var talker = all.FirstOrDefault(q => q.citizen.moving && q.Visible); if (talker != null) { Put(talker.transform.position + talker.transform.right * 2f); yield return MoveSeq("town_talk", 2.2f, talker.actor.Person, talker.transform.forward, t => { if (t > 0.3f && t < 0.4f) { talker.Hold(6f, b); PersonFace.Speak(talker.gameObject, 3f); } }); }
+        var still = all.FirstOrDefault(q => !q.citizen.moving && !q.citizen.Sitting && q.Visible); if (still != null) { Put(still.transform.position + still.transform.forward * 2f); yield return MoveSeq("town_idle", 1.2f, still.actor.Person, (still.transform.right + still.transform.forward).normalized); }
         sideCam.enabled = false; ThirdPersonView.SetMode(false); Destroy(go); Destroy(root.gameObject); Fast();
     }
     /// <summary>The side from which a person can be seen.</summary>
