@@ -13,23 +13,23 @@
     },
     {
       "id": "optimize",
-      "type": "optimize",
+      "type": "care",
       "target": 2,
       "reward": 200,
-      "titleEn": "Tune the greenhouse",
-      "titleAr": "اضبط البيت المحمي",
-      "descEn": "Optimize 2 modules at a Control Station.",
-      "descAr": "حسّن وحدتين من محطة التحكم"
+      "titleEn": "Look after the greenhouse",
+      "titleAr": "اهتم بالبيت المحمي",
+      "descEn": "Do 2 care actions on the greenhouse touch screen.",
+      "descAr": "سو حركتين من شاشة البيت المحمي"
     },
     {
       "id": "healthy1",
       "type": "healthyGreenhouse",
       "target": 1,
       "reward": 300,
-      "titleEn": "A healthy greenhouse",
-      "titleAr": "بيت محمي سليم",
-      "descEn": "Make every bed in one greenhouse healthy.",
-      "descAr": "خلّ كل أحواض بيت محمي واحد سليمة"
+      "titleEn": "A three star greenhouse",
+      "titleAr": "بيت محمي 3 نجوم",
+      "descEn": "Water every bed and reach 3 stars in one greenhouse.",
+      "descAr": "اسق كل الأحواض ووصل بيت محمي واحد 3 نجوم"
     },
     {
       "id": "harvest1",

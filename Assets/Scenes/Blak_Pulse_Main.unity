@@ -4561,7 +4561,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d2ef15f63ea3344393ee15e23769831, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControllStation
-  interactionPrompt: '[E] Control Station'
+  interactionPrompt: '[E] Greenhouse screen'
   promptOffset: {x: 0, y: 0, z: 0}
   ActionRequired: 1
   ActionText: Start the well first to optimize modules!
@@ -8988,7 +8988,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d2ef15f63ea3344393ee15e23769831, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControllStation
-  interactionPrompt: '[E] Control Station'
+  interactionPrompt: '[E] Greenhouse screen'
   promptOffset: {x: 0, y: 0, z: 0}
   ActionRequired: 0
   ActionText: 

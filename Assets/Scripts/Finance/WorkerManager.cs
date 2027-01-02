@@ -193,6 +193,9 @@ public class WorkerManager : MonoBehaviour
         }
         foreach (var gh in gm.Greenhouses)
             if (gh != null && gh.Water != null && gh.Water.Tend()) { GoTo(WorkerRole.GreenhouseWorker, gh.transform.position); return true; }
+        foreach (var gh in gm.Greenhouses)
+            for (int c = 1; gh != null && !NetSession.IsClient && c < CareSim.Count; c++)
+                if (!gh.Good((Care)c)) { GoTo(WorkerRole.GreenhouseWorker, gh.transform.position); gh.Do((Care)c, false); return true; }
         return false;
     }
 

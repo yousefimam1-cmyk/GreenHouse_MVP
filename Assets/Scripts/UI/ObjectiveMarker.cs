@@ -82,7 +82,7 @@ public class ObjectiveMarker : MonoBehaviour
         switch (m.type)
         {
             case "startWell": h = 4f; return First<WellController>();
-            case "optimize": h = 3f; return First<ControllStation>();
+            case "care": h = 3f; return First<ControllStation>();
             case "healthyGreenhouse": case "allHealthy": case "harvestKg":
                 h = 3f;
                 foreach (var gh in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None))

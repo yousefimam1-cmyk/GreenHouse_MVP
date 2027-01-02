@@ -107,7 +107,7 @@ static class ReloadTests
         for (int n = 0; n < 2; n++) foreach (var id in ids.ToList()) { try { eco.TryBuy(id); } catch (Exception e) { T.Check("Reload setup: buying " + id, false, e.Message); } }
         WorldClock.Instance.NextDay(); FakeEngine.Run(3f, 0.1f);
         WorldClock.Instance.NextDay(); FakeEngine.Run(3f, 0.1f);
-        foreach (var g in GameManager.Instance.Greenhouses) g.OptimizeModule(ModuleType.Energy);
+        foreach (var g in GameManager.Instance.Greenhouses) g.Do(Care.Light);
         int e0 = FakeEngine.Errors.Count;
         Costs("walking about", () => FakeEngine.Run(6f, 1f / 60f), 360);
         Tractor.Instance.Interact(); FakeEngine.Tick(0.02f);

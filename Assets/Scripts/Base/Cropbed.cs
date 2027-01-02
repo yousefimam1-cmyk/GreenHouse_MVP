@@ -119,7 +119,7 @@ public class Cropbed : Interactable
     public string StatusText()
     {
         if (!Watered) return Loc.T("Dry - open its valve");
-        if (!IsActive) return Loc.T("Dead - optimize modules");
+        if (!IsActive) return Loc.T("Dry - open its valve");
         if (Growth >= 1f) return Loc.T("Ready to harvest");
         return Loc.T("Growing {0}%", Mathf.FloorToInt(Growth * 100f));
     }
@@ -140,7 +140,7 @@ public class Cropbed : Interactable
     {
         var config = GreenHouseHelper.Config;
         float factor = Crop != null && Crop.yieldFactor > 0f ? Crop.yieldFactor : 1f;
-        float kg = Mathf.Max(0f, data.yieldProjection) * config.harvestKgPerYieldPoint * factor;
+        float kg = Mathf.Max(0f, data.yieldProjection) * config.harvestKgPerYieldPoint * factor * (greenHouseManager != null ? greenHouseManager.YieldFactor : 1f);
         foreach (var f in YieldModifiers) kg *= Mathf.Max(0f, f(this));
         Growth = 0f;
         ApplyGrowthVisual();
@@ -212,17 +212,16 @@ public class Cropbed : Interactable
     public void CalculateData()
     {
         if (greenHouseManager == null) return;
-        GreenhouseState totals = greenHouseManager.ComputeTotals();
-
         // water is this bed's own soil: alive = it has had enough (GreenhouseWater)
         var water = greenHouseManager.Water; int me = water != null && water.Sim != null ? water.IndexOf(this) : -1; float enough = GreenHouseHelper.Threshold(CropAttributeType.Water);
         Watered = me < 0 || me >= water.Sim.beds.Length || water.Sim.beds[me].alive; waterIndex = me;
         data.water = Watered ? Mathf.Max(enough, baseline.water) : enough * 0.9f * water.Sim.beds[me].moist;
-        data.nutrients = Combine(baseline.nutrients, totals.nutrients, CropAttributeType.Nutrients);
-        data.energy = Combine(baseline.energy, totals.energy, CropAttributeType.Energy);
-        data.climate = Combine(baseline.climate, totals.climate, CropAttributeType.Climate);
-        data.health = Combine(baseline.health, totals.health, CropAttributeType.Health);
-        data.yieldProjection = Combine(baseline.yieldProjection, totals.yieldProjection, CropAttributeType.Yield);
+        // the smart house gives the rest: a crop never dies of a missed care, it only earns fewer stars
+        data.nutrients = Full(baseline.nutrients, CropAttributeType.Nutrients);
+        data.energy = Full(baseline.energy, CropAttributeType.Energy);
+        data.climate = Full(baseline.climate, CropAttributeType.Climate);
+        data.health = Full(baseline.health, CropAttributeType.Health);
+        data.yieldProjection = Full(baseline.yieldProjection, CropAttributeType.Yield);
 
         CropState previous = data.state;
         data.state = GreenHouseHelper.IsCropbedActive(data) ? CropState.Active : CropState.Dead;
@@ -235,9 +234,9 @@ public class Cropbed : Interactable
         }
     }
 
-    // Already-satisfied attributes keep their own value (same rule as the original code).
-    private static float Combine(float own, float fromModules, CropAttributeType type)
-        => GreenHouseHelper.IsValueSatisfied(own, type) ? own : own + fromModules;
+    // Already-satisfied attributes keep their own value.
+    private static float Full(float own, CropAttributeType type)
+        => GreenHouseHelper.IsValueSatisfied(own, type) ? own : own + GreenHouseHelper.Threshold(type);
 
     private void RefreshState()
     {

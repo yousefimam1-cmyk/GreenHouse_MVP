@@ -12,7 +12,7 @@ public class ScenarioDef
     public float timeLimit = 180f;
     public float goldTime = 60f, silverTime = 120f;
     public string setup;          // "randomize" or ""
-    public string breakModule;    // ModuleType name or ""
+    public string breakModule;    // Care name or ""
 }
 
 [Serializable]
@@ -36,7 +36,7 @@ public class ScenarioManager : MonoBehaviour
     public ScenarioDef Selected => HasScenarios ? defs[selected] : null;
     public float Elapsed { get; private set; }
     public float HarvestedKg { get; private set; }
-    public int Optimizations { get; private set; }
+    public int Actions { get; private set; }
 
     private void Awake() => Instance = this;
 
@@ -53,18 +53,18 @@ public class ScenarioManager : MonoBehaviour
             catch (Exception e) { Debug.LogError("[Scenario] Invalid scenarios.json: " + e.Message); }
         }
         greenhouses = FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None);
-        foreach (var gh in greenhouses) gh.OnModuleOptimized += HandleOptimized;
+        foreach (var gh in greenhouses) gh.OnCare += HandleCare;
         if (GameManager.Instance != null) GameManager.Instance.OnHarvest += HandleHarvest;
     }
 
     private void OnDestroy()
     {
-        foreach (var gh in greenhouses) if (gh != null) gh.OnModuleOptimized -= HandleOptimized;
+        foreach (var gh in greenhouses) if (gh != null) gh.OnCare -= HandleCare;
         if (GameManager.Instance != null) GameManager.Instance.OnHarvest -= HandleHarvest;
         if (Instance == this) Instance = null;
     }
 
-    private void HandleOptimized(GreenhouseManager gh, ModuleType t) { if (Running) Optimizations++; }
+    private void HandleCare(GreenhouseManager gh, Care t) { if (Running) Actions++; }
     private void HandleHarvest(float kg) { if (Running) HarvestedKg += kg; }
 
     public static string Title(ScenarioDef d) => d == null ? "" : Loc.Pick(d.titleEn, d.titleAr);
@@ -91,16 +91,16 @@ public class ScenarioManager : MonoBehaviour
         var d = Selected;
         if (d == null) return;
         bool randomize = string.Equals(d.setup, "randomize", StringComparison.OrdinalIgnoreCase);
-        bool hasBreak = Enum.TryParse(d.breakModule, true, out ModuleType broken) && !string.IsNullOrEmpty(d.breakModule);
+        bool hasBreak = Enum.TryParse(d.breakModule, true, out Care broken) && !string.IsNullOrEmpty(d.breakModule);
         foreach (var gh in greenhouses)
         {
             if (gh == null) continue;
-            if (randomize) gh.ResetModules(true);
-            if (hasBreak) gh.BreakModule(broken);
+            if (randomize) gh.ResetCare(true);
+            if (hasBreak) gh.BreakCare(broken);
         }
         Elapsed = 0f;
         HarvestedKg = 0f;
-        Optimizations = 0;
+        Actions = 0;
         Running = true;
         if (UIManager.Instance != null) UIManager.Instance.ShowAlertMessage(Loc.Display(Title(d) + ": " + Brief(d)));
     }
@@ -165,7 +165,7 @@ public class ScenarioManager : MonoBehaviour
         }
         string msg = Loc.Raw("Training complete: {0}");
         msg = string.Format(msg, Loc.Raw(grade)) + " - " + Elapsed.ToString("F0") + "s, " +
-              string.Format(Loc.Raw("Optimizations: {0}"), Optimizations);
+              string.Format(Loc.Raw("Care actions: {0}"), Actions);
         if (AudioManager.Instance != null) AudioManager.Instance.PlayHarvest();
         if (UIManager.Instance != null) UIManager.Instance.ShowAlertMessage(Loc.Display(msg));
     }
