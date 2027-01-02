@@ -22,7 +22,7 @@ namespace UnityRoom
 
         public static Staff Create(Spot tillStaff)
         {
-            var body = Body.Create(Body.Kind.Woman, 11);
+            var body = Body.Create(Body.Kind.Staff, 11);
             var go = body.gameObject; go.name = "Staff";
             var s = go.AddComponent<Staff>();
             s.post = tillStaff.transform;
