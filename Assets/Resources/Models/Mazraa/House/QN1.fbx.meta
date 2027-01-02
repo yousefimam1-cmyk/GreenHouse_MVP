@@ -9,6 +9,16 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: QN1
     second: {fileID: 2100000, guid: a8b213362b84d623c7ee8bcc07906e84, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: QN1_mid
+    second: {fileID: 2100000, guid: c0b969ab3d967e244a18388021b804e2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: QN1_far
+    second: {fileID: 2100000, guid: 2bdb4c142963f2d71d8e81ee5d7f78ad, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

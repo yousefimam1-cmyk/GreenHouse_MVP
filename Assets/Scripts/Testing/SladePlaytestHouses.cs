@@ -67,7 +67,7 @@ public partial class SladePlaytest
         Note("frame " + (Time.unscaledDeltaTime * 1000f).ToString("F1") + " ms at " + map);
     }
 
-    /// <summary>Frame time at fixed spots of the yard, the village and the town (same spots on every version): middle of 15 frames, with and without the sun's shadows.</summary>
+    /// <summary>Frame time at fixed spots of the yard, the village and the town (same spots on every version): middle of 9 drawn frames, with and without the sun's shadows.</summary>
     private IEnumerator HousePerf(string map)
     {
         var ow = OpenWorld.Instance; Need(ow != null && ow.IsBuilt, "the open world is not built"); var c = WorldClock.Instance; c.ApplyRemote(c.Day, 0.34f, Weather.Sunny); var yard = FarmYard.Instance;
@@ -78,16 +78,16 @@ public partial class SladePlaytest
         foreach (var s in spots)
         {
             ow.StreamNow(s.Item2); yield return Game(2f); yield return Tour("hp_" + map + "_" + s.Item1, ow.OnGround(s.Item2) + Vector3.up * 1.7f, s.Item3);
-            Camera cam = Camera.main; cam.transform.position = ow.OnGround(s.Item2) + Vector3.up * 1.7f; cam.transform.LookAt(s.Item3); var was = sun != null ? sun.shadows : LightShadows.None; var ms = new float[2];
+            Camera cam = tourCam, main = Camera.main; cam.enabled = true; if (main != null && main != cam) main.enabled = false; Pace(0.05f, 1); var was = sun != null ? sun.shadows : LightShadows.None; var ms = new float[2];
             for (int k = 0; k < 2; k++)
             {
-                if (sun != null) sun.shadows = k == 0 ? was : LightShadows.None; for (int i = 0; i < 5; i++) yield return null;
-                var l = new System.Collections.Generic.List<float>(); for (int i = 0; i < 15; i++) { float r0 = Time.realtimeSinceStartup; yield return null; l.Add((Time.realtimeSinceStartup - r0) * 1000f); } l.Sort(); ms[k] = l[7];
+                if (sun != null) sun.shadows = k == 0 ? was : LightShadows.None; for (int i = 0; i < 4; i++) yield return null;
+                var l = new System.Collections.Generic.List<float>(); for (int i = 0; i < 9; i++) { float r0 = Time.realtimeSinceStartup; yield return null; l.Add((Time.realtimeSinceStartup - r0) * 1000f); } l.Sort(); ms[k] = l[4];
             }
-            if (sun != null) sun.shadows = was; all += ms[0]; bare += ms[1];
+            long counted = tri.LastValue, calls = draws.LastValue; if (sun != null) sun.shadows = was; all += ms[0]; bare += ms[1];
             int big = 0; long seen = 0; var planes = GeometryUtility.CalculateFrustumPlanes(cam);
             foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)) if (r.isVisible && r.enabled) { var f = r.GetComponent<MeshFilter>(); if (f == null || f.sharedMesh == null || !GeometryUtility.TestPlanesAABB(planes, r.bounds)) continue; long n = 0; for (int q = 0; q < f.sharedMesh.subMeshCount; q++) n += f.sharedMesh.GetIndexCount(q) / 3; seen += n; big++; }
-            Note(s.Item1 + ": " + ms[0].ToString("F0") + " ms, without sun shadows " + ms[1].ToString("F0") + " ms; " + big + " renderers, " + seen / 1000 + "k triangles; counters " + tri.LastValue / 1000 + "k, " + draws.LastValue + " draws");
+            Note(s.Item1 + ": " + ms[0].ToString("F0") + " ms, without sun shadows " + ms[1].ToString("F0") + " ms; " + big + " renderers, " + seen / 1000 + "k triangles; counters " + counted / 1000 + "k, " + calls + " draws"); cam.enabled = false; if (main != null) main.enabled = true; Fast();
         }
         tri.Dispose(); draws.Dispose(); Note("PERF " + map + " mean " + (all / spots.Length).ToString("F0") + " ms, without sun shadows " + (bare / spots.Length).ToString("F0") + " ms");
         if (map != "najd") yield break;

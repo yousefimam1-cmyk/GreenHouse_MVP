@@ -4,7 +4,12 @@ import build_houses8 as H
 from build_houses8 import *
 H.soft_box = lambda name, size, loc=(0, 0, 0), mat=None, bevel=0, rot=(0, 0, 0), cuts=0: box(name, size, loc, mat, rot=rot)
 _shell, _cyl, _lathe, _tube = H.shell, H.cyl, H.lathe, H.tube
-H.shell = lambda *a, **k: _shell(*a, **{**k, 'cell': 3.0})
+def _coarse(*a, **k):
+    a = list(a)
+    if len(a) > 11: a[11] = 3.0
+    else: k['cell'] = 3.0
+    return _shell(*a, **k)
+H.shell = _coarse
 H.cyl = lambda n, r, h, loc=(0, 0, 0), mat=None, segs=12, **k: _cyl(n, r, h, loc, mat, min(segs, 8 if r > .2 else 5), **k)
 H.lathe = lambda n, p, loc=(0, 0, 0), mat=None, segs=12, **k: _lathe(n, p, loc, mat, min(segs, 12 if n in ('zir', 'tk') else 6), **k)
 H.tube = lambda n, p, r, mat=None, segs=6, **k: _tube(n, p, r, mat, 3, **k)
