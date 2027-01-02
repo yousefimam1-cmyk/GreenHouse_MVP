@@ -18,7 +18,7 @@ namespace UnityRoom
         Vector3 glance;
         ShelfSlot slot; GameObject item; Vector3 goal, goalFace;
         readonly System.Collections.Generic.HashSet<Customer> greeted = new System.Collections.Generic.HashSet<Customer>();
-        bool yielding;
+        bool yielding; float stepped;
 
         public static Staff Create(Spot tillStaff)
         {
@@ -45,7 +45,7 @@ namespace UnityRoom
             if (paying && job != Job.Serve)
             {
                 Leave();
-                if (Flat(transform.position - post.position) < .25f) { job = Job.Serve; served = paying; clock = 0; Walk.Stop(); }
+                if (Flat(transform.position - post.position) < .25f) { job = Job.Serve; served = paying; clock = 0; stepped = 0; Walk.Goto(game.StaffEdge, post.forward); }
                 else if (job != Job.Back) Send(Job.Back, post.position, post.forward);
             }
 
@@ -106,12 +106,13 @@ namespace UnityRoom
         void Serve(Game game)
         {
             var c = game.Paying;
-            if (!c || c != served) { Walk.Release(Locomotion.Side.Right, .6f); served = null; job = Job.Stand; return; }
+            if (!c || c != served) { Walk.Release(Locomotion.Side.Right, .6f); served = null; Send(Job.Back, post.position, post.forward); return; }
+            // first the step up to the counter
+            if (!Walk.Arrived && (stepped += Time.deltaTime) < 2) { clock = 0; if (nod < 0) Walk.LookAt(c.Walk.Head.position); return; }
             var to = c.transform.position - transform.position; to.y = 0;
-            if (Vector3.Angle(transform.forward, to) > 25) Walk.Face(to);
+            if (Vector3.Angle(transform.forward, to) > 25 && Walk.Arrived) Walk.Face(to);
             var head = c.Walk.Head.position;
-            var till = game.Spot(Spot.Kind.Till);
-            var pair = till.TransformPoint(new Vector3(.08f, 1.12f, .5f));          // where the customer holds the pair out
+            var pair = c.Held ? c.Held.transform.position : game.HandOver;          // where the customer holds the pair out
             var desk = transform.TransformPoint(new Vector3(.16f, 1.05f, .32f));
             // reach for it, bring it in to wrap, hand it back
             if (clock > .6f)

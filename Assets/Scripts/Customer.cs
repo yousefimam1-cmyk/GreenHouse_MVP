@@ -138,7 +138,7 @@ namespace UnityRoom
 
         static IEnumerator Wait(float seconds) { for (float t = 0; t < seconds; t += Time.deltaTime) yield return null; }
 
-        static Vector3 Stand(ShelfSlot s) { var p = s.transform.position + s.transform.forward * .56f; p.y = 0; return p; }
+        static Vector3 Stand(ShelfSlot s) { var p = s.transform.position + s.transform.forward * (s.transform.position.y < .85f ? .46f : .56f); p.y = 0; return p; }   // closer to a low table
 
         void Claim(ShelfSlot s) { if (slot) Game.Claimed.Remove(slot); slot = s; if (s) Game.Claimed.Add(s); }
 
@@ -199,7 +199,7 @@ namespace UnityRoom
             // pair looking at the person: its left arm is at their right hand
             float s = Vector3.Dot(pairTurn * Vector3.right, transform.right) >= 0 ? 1 : -1;
             offHand = Wear.Grip(s);
-            Walk.Reach(Locomotion.Side.Right, pairAt + pairTurn * offHand, transform.rotation * new Vector3(-.25f, .1f, 1), transform.rotation * new Vector3(-1, -.1f, -.2f), curl, ease);
+            Walk.Reach(Locomotion.Side.Right, pairAt + pairTurn * offHand, transform.rotation * new Vector3(-.25f, Mathf.Lerp(-.75f, .1f, (pairAt.y - transform.position.y - .78f) / .25f), 1), transform.rotation * new Vector3(-1, -.1f, -.2f), curl, ease);
         }
 
         IEnumerator Reaching(ShelfSlot s, bool empty)
@@ -290,18 +290,20 @@ namespace UnityRoom
             game.Line.Add(this);
             try
             {
-                int place = -1;
-                while (game.Line.IndexOf(this) != 0 || place != 0 || !Walk.Arrived)
+                int place = -1; float first = 0;
+                // near enough counts too: somebody may stand on the spot
+                bool Here() { var d = game.LinePlace(0) - transform.position; d.y = 0; return Walk.Arrived || Walk.StuckTime > 1 && d.magnitude < .9f || first > 20; }
+                while (game.Line.IndexOf(this) != 0 || place != 0 || !Here())
                 {
-                    int n = game.Line.IndexOf(this);
+                    int n = game.Line.IndexOf(this); if (n == 0) first += Time.deltaTime;
                     if (n != place || Walk.NoPath) { place = n; Walk.Goto(game.LinePlace(n), game.Spot(Spot.Kind.Till).forward); }
                     yield return null;
                 }
-                Now = Step.Pay;
+                if (!Walk.Arrived) Walk.Face(game.Spot(Spot.Kind.Till).forward);
+                game.Served = false; Now = Step.Pay;
                 Walk.LookAt(game.Spot(Spot.Kind.TillStaff).position + Vector3.up * 1.55f);
-                var at = game.Spot(Spot.Kind.Till);
-                for (float t = 0; t < .9f; t += Time.deltaTime) { heldWant = transform.rotation * Quaternion.Euler(0, 180, 0); RightHand(at.TransformPoint(new Vector3(.08f, 1.13f, .46f)), heldWant, .62f, .6f); yield return null; }
-                game.Served = false; float wait = game.Shop.HasTillStaff ? 2.5f : 10;
+                for (float t = 0; t < .9f; t += Time.deltaTime) { heldWant = transform.rotation * Quaternion.Euler(0, 180, 0); var to = transform.InverseTransformPoint(game.HandOver); if (new Vector2(to.x, to.z).magnitude > .75f) to = new Vector3(.08f, 1.12f, .5f); RightHand(transform.TransformPoint(to), heldWant, .62f, .6f); yield return null; }
+                float wait = game.Shop.HasTillStaff ? 7 : 10;
                 for (float t = 0; t < wait && !game.Served; t += Time.deltaTime) yield return null;
                 game.Sold(Held);
                 yield return Wait(.4f); yield return Chest(.8f);

@@ -353,7 +353,7 @@ namespace UnityRoom
                 a.weight = Mathf.MoveTowards(a.weight, a.want, a.speed * dt); a.curl = Mathf.MoveTowards(a.curl, a.curlWant, 3 * dt);
                 if (a.weight <= 0) continue;
                 a.now = Vector3.MoveTowards(a.now, Quaternion.Inverse(root) * (a.grip - p), 3 * dt); var r = a.now; float far = new Vector2(r.x - a.up.pos.x, r.z).magnitude; float w = Ease(a.weight);
-                bend.x += w * Mathf.Clamp((far - .42f) * 75, 0, 16) + w * Smooth(.3f, .5f, far) * Mathf.Clamp((1.2f - r.y) * 85, 0, 38); bend.y += w * a.s * -Mathf.Clamp((far - .35f) * 50, 0, 14);
+                bend.x += w * Mathf.Clamp((far - .42f) * 75, 0, 16) + w * Smooth(.3f, .5f, far) * Mathf.Clamp((1.2f - r.y) * 105, 0, 46); bend.y += w * a.s * -Mathf.Clamp((far - .35f) * 50, 0, 14);
             }
 
             float hipYaw = stride * -7 * Mathf.Clamp01(gait + .3f), hipRoll = sway * 2.2f * gait + drift * .7f * slow;

@@ -13,7 +13,10 @@ namespace UnityRoom
     {
         public static Player Me { get; private set; }
 
-        public const float Eye = 1.60f, Radius = .25f;
+        public const float Radius = .25f;
+        /// <summary>Height and distance in front of the root of the eyes, taken from the face of the body.</summary>
+        public static float Eye { get; private set; } = 1.6f;
+        float ahead = .09f;
         public Camera View { get; private set; }
         public Locomotion Walk { get; private set; }
         public Transform Face { get; private set; }
@@ -72,6 +75,7 @@ namespace UnityRoom
             Walk = Locomotion.Attach(gameObject, body.Bone, true);
             Walk.Stepped += p => Sound.Play(Sound.Id.Step, p);
             Face = Wear.Face(body);
+            var eyes = transform.InverseTransformPoint(Face.position); Eye = eyes.y - .016f; ahead = eyes.z - .012f;      // standing bones sit a little lower than at rest
             int layer = Mirror.BodyLayer;
             Arms(body);
             foreach (var t in body.GetComponentsInChildren<Transform>(true)) if (t.name != "arms" && layer >= 0) t.gameObject.layer = layer;
@@ -176,7 +180,7 @@ namespace UnityRoom
 
         Pose HandPose()
         {
-            var q = Quaternion.Euler(pitch * .75f, yaw, 0); var eye = transform.position + Vector3.up * Eye + transform.forward * .09f;
+            var q = Quaternion.Euler(pitch * .75f, yaw, 0); var eye = transform.position + Vector3.up * Eye + transform.forward * ahead;
             return new Pose(eye + q * (new Vector3(.15f, -.20f, .46f) + lag), q * Quaternion.Euler(-12, 196, 0));
         }
 
@@ -184,7 +188,7 @@ namespace UnityRoom
         {
             float dt = Time.deltaTime;
             bob = Mathf.Lerp(bob, Mathf.Min(1, speed.magnitude / 2), dt * 6);
-            var eye = transform.position + Vector3.up * (Eye + Mathf.Sin(Time.time * 11) * .006f * bob) + transform.forward * .09f;
+            var eye = transform.position + Vector3.up * (Eye + Mathf.Sin(Time.time * 11) * .006f * bob) + transform.forward * ahead;
             if (Trying) eye = Vector3.Lerp(eye, Face.position - Face.forward * .012f, .999f);      // look out of the own eyes
             View.transform.SetPositionAndRotation(eye, Quaternion.Euler(pitch, yaw, 0)); View.fieldOfView = fov;
             for (int i = 0; i < Carried.Count; i++)
@@ -202,7 +206,7 @@ namespace UnityRoom
         /// <summary>The slot in the middle of the view, filled or empty.</summary>
         public ShelfSlot Looked(bool filled)
         {
-            ShelfSlot best = null; float low = 7; var cam = transform.position + Vector3.up * Eye + transform.forward * .09f; var dir = Quaternion.Euler(pitch, yaw, 0) * Vector3.forward;
+            ShelfSlot best = null; float low = 7; var cam = transform.position + Vector3.up * Eye + transform.forward * ahead; var dir = Quaternion.Euler(pitch, yaw, 0) * Vector3.forward;
             foreach (var s in Game.Me.Slots)
             {
                 var d = s.transform.position - cam; float m = d.magnitude;

@@ -125,7 +125,7 @@ namespace UnityRoom
 
         public ShelfSlot EmptySlot(bool reachable = false) => Slots.Where(s => !s.item && !Claimed.Contains(s) && (!reachable || Handy(s))).OrderBy(_ => UnityEngine.Random.value).FirstOrDefault();
 
-        static bool Handy(ShelfSlot s) { float y = s.transform.position.y; return y > .85f && y < 1.62f; }
+        static bool Handy(ShelfSlot s) { float y = s.transform.position.y; return y > .7f && y < 1.62f; }
 
         /// <summary>A filled slot for a customer: at hand height, free, and no other customer right there.</summary>
         public ShelfSlot Interesting(ShelfSlot not, Vector3 from)
@@ -151,7 +151,13 @@ namespace UnityRoom
         public Vector3 MirrorStand() { var s = Spot(UnityRoom.Spot.Kind.Mirror); return s.position + s.forward * .28f; }
         public bool TakeMirror(Component who) { if (MirrorUser && MirrorUser != who) return false; MirrorUser = who; return true; }
         public void FreeMirror(Component who) { if (MirrorUser == who) MirrorUser = null; }
-        public Vector3 LinePlace(int n) { var t = Spot(UnityRoom.Spot.Kind.Till); return n <= 0 ? t.position : t.position - t.right * (.85f * n) - t.forward * .1f; }
+        public Vector3 LinePlace(int n) { var t = Spot(UnityRoom.Spot.Kind.Till); return n <= 0 ? TillEdge : t.position - t.right * (.85f * n) - t.forward * .1f; }
+
+        /// <summary>Over the middle of the counter, where customer and assistant can both reach.</summary>
+        public Vector3 HandOver => Vector3.Lerp(TillEdge, StaffEdge, .5f) + Vector3.up * 1.1f;
+        /// <summary>Customer side and staff side, close to the counter.</summary>
+        public Vector3 TillEdge { get { var t = Spot(UnityRoom.Spot.Kind.Till); return t.position + t.forward * .22f; } }
+        public Vector3 StaffEdge { get { var t = Spot(UnityRoom.Spot.Kind.TillStaff); return t.position + t.forward * .26f; } }
 
         void Update()
         {
