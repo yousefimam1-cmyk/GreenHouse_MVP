@@ -240,7 +240,7 @@ public class Roadside : MonoBehaviour
         // nobody walks or drives through it (flat things like the mat stay open)
         switch (id)
         {
-            case "v_well": Solid(go, 0f, 0.5f, 0f, 2.2f, 1f, 2.2f); break;
+            case "v_well": Solid(go, 0f, 0.9f, 0f, 2.2f, 1.8f, 2.2f); break;   // up over the posts
             case "fire": Solid(go, 0f, 0.25f, 0f, 1.1f, 0.5f, 1.1f); break;
             case "palm": Solid(go, 0f, 1.5f, 0f, 0.5f, 3f, 0.5f); break;
             case "crates": Solid(go, 0.5f, 0.6f, 0.05f, 1.9f, 1.2f, 0.7f); break;
