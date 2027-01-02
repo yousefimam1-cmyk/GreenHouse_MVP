@@ -7,7 +7,7 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: QT1
+      name: QT1.001
     second: {fileID: 2100000, guid: 45e25381adbdef5e6fd2ba0806ba01ed, type: 2}
   - first:
       type: UnityEngine:Material

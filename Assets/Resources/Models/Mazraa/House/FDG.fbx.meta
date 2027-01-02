@@ -7,7 +7,7 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: FDG
+      name: FDG.001
     second: {fileID: 2100000, guid: 148dff1248fdc7cd464d453ef18f969b, type: 2}
   - first:
       type: UnityEngine:Material

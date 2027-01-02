@@ -7,7 +7,7 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: FBU
+      name: FBU.001
     second: {fileID: 2100000, guid: 1c9d4387b490624a0bfb3da4a29cab57, type: 2}
   - first:
       type: UnityEngine:Material

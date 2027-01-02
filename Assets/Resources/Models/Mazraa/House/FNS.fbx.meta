@@ -7,7 +7,7 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: FNS
+      name: FNS.001
     second: {fileID: 2100000, guid: af43fb15c024220c0fbefa6d83d279f6, type: 2}
   - first:
       type: UnityEngine:Material

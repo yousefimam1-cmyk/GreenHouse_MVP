@@ -7,7 +7,7 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: DT3
+      name: DT3.001
     second: {fileID: 2100000, guid: f92fb9ffd8e722c4b0265312b8eacbc3, type: 2}
   - first:
       type: UnityEngine:Material

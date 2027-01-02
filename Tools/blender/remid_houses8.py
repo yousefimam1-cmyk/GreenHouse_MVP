@@ -39,6 +39,8 @@ for n in names:
         g, p = save_textures(T, fn, *low_bake(o, hi, z, cage))
         for q in p: android(q + '.meta', z // 4)
         mats[fn] = mat_file(os.path.join(d, 'Materials', fn + '.mat'), fn, *g); o.data.materials.clear(); o.data.materials.append(final_material(fn, p)); L.append(o)
+    for x in bpy.data.materials: x.name = 'old'
+    for o, k in zip(L, ('', '_mid', '_far')): o.data.materials[0].name = n + k          # the names the .meta maps
     export_fbx(L, fx); fbx_meta(fx, mats, (.2, .06, .006)); print('REMID', n, [tris(o) for o in L], [tuple(round(v, 2) for v in (Vector(o.bound_box[6]) - Vector(o.bound_box[0]))) for o in L], flush=True)
     if os.environ.get('PIC'):
         for i, o in enumerate(L): o.location.x = i * 10.5

@@ -7,7 +7,7 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: QN1
+      name: QN1.001
     second: {fileID: 2100000, guid: a8b213362b84d623c7ee8bcc07906e84, type: 2}
   - first:
       type: UnityEngine:Material

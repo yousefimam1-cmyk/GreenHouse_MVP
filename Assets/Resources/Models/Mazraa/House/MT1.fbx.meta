@@ -7,7 +7,7 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: MT1
+      name: MT1.001
     second: {fileID: 2100000, guid: 1864098ad6c8a7f894bdda43e8f4ac37, type: 2}
   - first:
       type: UnityEngine:Material

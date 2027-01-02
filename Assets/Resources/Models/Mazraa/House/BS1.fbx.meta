@@ -7,7 +7,7 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: BS1
+      name: BS1.001
     second: {fileID: 2100000, guid: 92f0279bab175942e06bf4b5ab693af0, type: 2}
   - first:
       type: UnityEngine:Material
