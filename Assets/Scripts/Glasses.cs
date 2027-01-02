@@ -570,7 +570,7 @@ namespace UnityRoom
         }
 
         // ---- tortoise colour, repeats at 0..1 ----
-        static float Hash(int x, int y, int s) { unchecked { uint h = (uint)(x * 374761393 + y * 668265263 + s * 1274126177); h = (h ^ (h >> 13)) * 1274126177u; return ((h ^ (h >> 16)) & 0xffff) / 65535f; } }
+        static float Hash(int x, int y, int s) { unchecked { uint h = (uint)(x * 374_761_393 + y * 668_265_263 + s * 1_274_126_177); h = (h ^ (h >> 13)) * 1_274_126_177u; return ((h ^ (h >> 16)) & 0xffff) / 65535f; } }
         static float Noise(float x, float y, int per, int s)
         {
             x *= per; y *= per; int i = (int)Mathf.Floor(x), j = (int)Mathf.Floor(y); float u = x - i, v = y - j;

@@ -34,7 +34,7 @@ namespace UnityRoom
         static Dictionary<char, (int, int)> Table()
         {
             var d = new Dictionary<char, (int, int)>();
-            const string counts = "12222424244444222244444444"; // U+0621..U+063A
+            const string counts = "12222424" + "24444422" + "22444444" + "44"; // U+0621..U+063A
             int form = 0xFE80;
             for (int i = 0; i < 26; i++) // U+0621..U+063A
             {
@@ -43,7 +43,7 @@ namespace UnityRoom
                 form += n;
             }
             form = 0xFED1;
-            const string rest = "4444444224"; // U+0641..U+064A
+            const string rest = "44444" + "44224"; // U+0641..U+064A
             for (int i = 0; i < rest.Length; i++)
             {
                 int n = rest[i] - '0';
