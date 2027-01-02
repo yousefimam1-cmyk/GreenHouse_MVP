@@ -41,6 +41,7 @@ public static class SunDisc
         }
         var tint = Color.Lerp(Color.white, sun.color, 0.7f);   // near white at noon, the light's own orange at dawn and dusk, pale blue for the moon
         if (data != null && data.elements != null) for (int i = 0; i < data.elements.Length; i++) data.elements[i].tint = tint;
+        if (data != null && data.elements != null) data.elements[0].localIntensity = PhysicalSky.On ? 0f : 3f;   // the real sky draws its own disc: only the glow stays
         flare.intensity = Mathf.Max(0f, strength);
         flare.enabled = strength > 0.01f;
     }

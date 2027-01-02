@@ -3,7 +3,9 @@
 // (real HDRP uses BoolParameter, MinFloatParameter... which all have .value and .Override). Rendering is inert.
 namespace UnityEngine
 {
-    public partial struct Color { public float maxColorComponent => Mathf.Max(r, Mathf.Max(g, b)); public Color linear => this; }
+    public enum CubemapFace { PositiveX, NegativeX, PositiveY, NegativeY, PositiveZ, NegativeZ }
+    public class Cubemap : Texture { public Cubemap(int n, TextureFormat f, bool mips) { } public void SetPixelData<T>(T[] d, int mip, CubemapFace face, int start = 0) { } public void Apply(bool mips = true, bool end = false) { } }
+    public partial struct Color { public float maxColorComponent => Mathf.Max(r, Mathf.Max(g, b)); public Color linear => this; public Color gamma => this; }
     public partial class Material
     {
         public readonly System.Collections.Generic.Dictionary<string, string> tags = new System.Collections.Generic.Dictionary<string, string>();
@@ -29,11 +31,17 @@ namespace UnityEngine.Rendering.HighDefinition
     public enum SkyAmbientMode { Static, Dynamic }
     public class VisualEnvironment : VolumeComponent { public VolumeParameter<int> skyType, cloudType; public VolumeParameter<SkyAmbientMode> skyAmbientMode; }
     public class GradientSky : VolumeComponent { public VolumeParameter<Color> top, middle, bottom; public VolumeParameter<float> gradientDiffusion, multiplier, exposure; }
-    public class PhysicallyBasedSky : VolumeComponent { }
-    public class VolumetricClouds : VolumeComponent { public enum CloudControl { Simple, Advanced, Manual } public VolumeParameter<CloudControl> cloudControl = new VolumeParameter<CloudControl>(); public VolumeParameter<Texture> cumulusMap = new VolumeParameter<Texture>(); public VolumeParameter<float> cumulusMapMultiplier = new VolumeParameter<float>(); public VolumeParameter<Vector2> cloudTiling = new VolumeParameter<Vector2>(), cloudOffset = new VolumeParameter<Vector2>(); public VolumeParameter<Vector3> shapeOffset = new VolumeParameter<Vector3>(); public enum CloudPresets { Sparse, Cloudy, Overcast, Stormy, Custom } public CloudPresets cloudPreset; public VolumeParameter<float> ambientLightProbeDimmer = new VolumeParameter<float>(); public VolumeParameter<float> sunLightDimmer = new VolumeParameter<float>(); public VolumeParameter<float> densityMultiplier, shapeFactor, erosionFactor, shapeScale, erosionScale; public VolumeParameter<bool> enable; public VolumeParameter<float> bottomAltitude = new VolumeParameter<float>(), altitudeRange = new VolumeParameter<float>(); public VolumeParameter<AnimationCurve> densityCurve = new VolumeParameter<AnimationCurve>(), erosionCurve = new VolumeParameter<AnimationCurve>(), ambientOcclusionCurve = new VolumeParameter<AnimationCurve>(); }
+    public enum PhysicallyBasedSkyModel { EarthSimple, EarthAdvanced, Custom }
+    public enum EnvironmentUpdateMode { OnChanged, OnDemand, Realtime }
+    public enum RayCastingMode { None, RayMarching, RayTracing, Mixed }
+    public class PhysicallyBasedSky : VolumeComponent { public VolumeParameter<PhysicallyBasedSkyModel> type = new VolumeParameter<PhysicallyBasedSkyModel>(); public VolumeParameter<bool> atmosphericScattering = new VolumeParameter<bool>(); public VolumeParameter<float> aerosolAnisotropy = new VolumeParameter<float>(), aerosolDensity = new VolumeParameter<float>(), colorSaturation = new VolumeParameter<float>(), spaceEmissionMultiplier = new VolumeParameter<float>(), updatePeriod = new VolumeParameter<float>(); public VolumeParameter<Color> aerosolTint = new VolumeParameter<Color>(), groundTint = new VolumeParameter<Color>(), horizonTint = new VolumeParameter<Color>(), zenithTint = new VolumeParameter<Color>(); public VolumeParameter<Texture> spaceEmissionTexture = new VolumeParameter<Texture>(); public VolumeParameter<EnvironmentUpdateMode> updateMode = new VolumeParameter<EnvironmentUpdateMode>(); }
+    public class GlobalIllumination : VolumeComponent { public VolumeParameter<bool> enable = new VolumeParameter<bool>(), fullResolutionSS = new VolumeParameter<bool>(); public VolumeParameter<RayCastingMode> tracing = new VolumeParameter<RayCastingMode>(); }
+    public class DiffusionProfileSettings : ScriptableObject { }
+    public class DiffusionProfileList : VolumeComponent { public VolumeParameter<DiffusionProfileSettings[]> diffusionProfiles = new VolumeParameter<DiffusionProfileSettings[]>(); }
+    public class VolumetricClouds : VolumeComponent { public VolumeParameter<bool> shadows = new VolumeParameter<bool>(); public enum CloudControl { Simple, Advanced, Manual } public VolumeParameter<CloudControl> cloudControl = new VolumeParameter<CloudControl>(); public VolumeParameter<Texture> cumulusMap = new VolumeParameter<Texture>(); public VolumeParameter<float> cumulusMapMultiplier = new VolumeParameter<float>(); public VolumeParameter<Vector2> cloudTiling = new VolumeParameter<Vector2>(), cloudOffset = new VolumeParameter<Vector2>(); public VolumeParameter<Vector3> shapeOffset = new VolumeParameter<Vector3>(); public enum CloudPresets { Sparse, Cloudy, Overcast, Stormy, Custom } public CloudPresets cloudPreset; public VolumeParameter<float> ambientLightProbeDimmer = new VolumeParameter<float>(); public VolumeParameter<float> sunLightDimmer = new VolumeParameter<float>(); public VolumeParameter<float> densityMultiplier, shapeFactor, erosionFactor, shapeScale, erosionScale; public VolumeParameter<bool> enable; public VolumeParameter<float> bottomAltitude = new VolumeParameter<float>(), altitudeRange = new VolumeParameter<float>(); public VolumeParameter<AnimationCurve> densityCurve = new VolumeParameter<AnimationCurve>(), erosionCurve = new VolumeParameter<AnimationCurve>(), ambientOcclusionCurve = new VolumeParameter<AnimationCurve>(); }
     public class Fog : VolumeComponent
     {
-        public VolumeParameter<bool> enabled, enableVolumetricFog; public VolumeParameter<float> meanFreePath, baseHeight, maximumHeight;
+        public VolumeParameter<bool> enabled, enableVolumetricFog; public VolumeParameter<float> anisotropy = new VolumeParameter<float>(); public VolumeParameter<float> meanFreePath, baseHeight, maximumHeight;
         public VolumeParameter<FogColorMode> colorMode; public VolumeParameter<Color> color, tint;
     }
     public class Exposure : VolumeComponent { public VolumeParameter<ExposureMode> mode; public VolumeParameter<float> fixedExposure, compensation; }
@@ -61,5 +69,5 @@ namespace UnityEngine.Rendering.HighDefinition
         public FrameSettingsOverrideMask renderingPathCustomFrameSettingsOverrideMask;
         public FrameSettings renderingPathCustomFrameSettings = new FrameSettings();
     }
-    public class HDAdditionalLightData : MonoBehaviour { public bool affectsVolumetric = true; public float volumetricDimmer = 1f; public int shadowResolution; public void SetShadowResolution(int r) => shadowResolution = r; public void SetShadowResolutionOverride(bool o) { } }
+    public class HDAdditionalLightData : MonoBehaviour { public bool interactsWithSky = true, diameterMultiplerMode; public float diameterMultiplier = 1f, flareSize = 2f, flareFalloff = 4f, flareMultiplier = 1f; public Color surfaceTint, flareTint; public bool affectsVolumetric = true; public float volumetricDimmer = 1f; public int shadowResolution; public void SetShadowResolution(int r) => shadowResolution = r; public void SetShadowResolutionOverride(bool o) { } }
 }
