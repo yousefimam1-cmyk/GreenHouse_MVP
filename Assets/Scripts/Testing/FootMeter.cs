@@ -37,7 +37,7 @@ public class FootMeter
                 down[i] = planted;
             }
         }
-        for (int i = 0; i < watch.Length; i++) { Vector3 q = p.transform.InverseTransformPoint(watch[i].position); float j = (q - 2f * p1[i] + p2[i]).magnitude; if (n > 1 && j > Pop) { Pop = j; PopAt = watch[i].name + " at " + (n * dt).ToString("F2") + " s"; } p2[i] = p1[i]; p1[i] = q; }
+        for (int i = 0; i < watch.Length; i++) { Vector3 q = watch[i].position; float j = (q - 2f * p1[i] + p2[i]).magnitude; if (n > 1 && j > Pop) { Pop = j; PopAt = watch[i].name + " at " + (n * dt).ToString("F2") + " s"; } p2[i] = p1[i]; p1[i] = q; }
         for (int i = 0; i < 2; i++) { wasF[i] = HeelAt(i); wasB[i] = BallAt(i); }
         at = now; yaw = y; n++;
     }

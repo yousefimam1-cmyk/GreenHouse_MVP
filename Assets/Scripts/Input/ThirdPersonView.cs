@@ -195,7 +195,7 @@ public class ThirdPersonView : MonoBehaviour
         anim = holder.GetComponentInChildren<Animation>();
         clips.Clear();
         person = People.BodyOf(holder);
-        if (person != null) { anim = person.GetComponent<Animation>(); clips["idle"] = "idle"; clips["walk"] = "walk"; clips["run"] = "run"; clips["sprint"] = "sprint"; clips["sit"] = "sit"; clips["drive"] = "drive"; }
+        if (person != null) { person.Sharp(); anim = person.GetComponent<Animation>(); clips["idle"] = "idle"; clips["walk"] = "walk"; clips["run"] = "run"; clips["sprint"] = "sprint"; clips["sit"] = "sit"; clips["drive"] = "drive"; }
         else if (anim != null)
             foreach (AnimationState s in anim)
             {

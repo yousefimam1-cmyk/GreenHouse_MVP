@@ -290,7 +290,7 @@ namespace UnityEngine.Rendering.HighDefinition
     public class LensDistortion : VolumeComponent { public VolumeParameter<float> intensity, scale; }
     public class ChromaticAberration : VolumeComponent { public VolumeParameter<float> intensity; }
     // Settings > Graphics
-    public class MotionBlur : VolumeComponent { public VolumeParameter<float> intensity; }
+    public class MotionBlur : VolumeComponent { public VolumeParameter<float> intensity, minimumVelocity, maximumVelocity; }
     public enum DepthOfFieldMode { Off, UsePhysicalCamera, Manual }
     public class DepthOfField : VolumeComponent { public VolumeParameter<DepthOfFieldMode> focusMode; public VolumeParameter<float> nearFocusStart, nearFocusEnd, farFocusStart, farFocusEnd; }
 }
