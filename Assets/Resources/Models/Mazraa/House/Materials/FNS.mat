@@ -59,7 +59,7 @@ Material:
     - _DetailSmoothnessScale: 0.5
     - _LinkDetailsWithBase: 0
     - _AORemapMax: 1
-    - _AORemapMin: 0
+    - _AORemapMin: 1
     - _AlphaCutoff: 0.45
     - _AlphaCutoffEnable: 0
     - _AlphaCutoffShadow: 0.45
