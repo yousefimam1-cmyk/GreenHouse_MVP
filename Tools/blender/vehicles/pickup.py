@@ -132,7 +132,7 @@ class Pickup:
         # cowl with vents, wipers
         cf = p['cowl_f'] + p['cowl_len'] / 2
         box(B, (0, cf, p['hood_z1'] - 0.002), (2 * (self.w(cf) - 0.14), p['cowl_len'] + 0.02, 0.03), 'plastic', 0.006)
-        for sx in (1, -0.15):
+        for sx in (() if p.get('hd') else (1, -0.15)):
             sweep(B, [(sx * 0.62, cf, p['hood_z1'] + 0.02), (sx * 0.62 - 0.40, cf - 0.04, p['hood_z1'] + 0.035)], 0.014, 0.01, 'plastic')
         # sill backing and floor
         box(B, (0, (p['cowl_f'] + p['cab_back']) / 2, p['sill'] + 0.045), (2 * p['hw'] - 0.20, p['cowl_f'] - p['cab_back'] + 0.1, 0.05), 'under')
@@ -309,10 +309,10 @@ class Pickup:
         hip = []
         for (sf, bench, tag) in p['seats']:
             sz = fl + p['seat_h']
-            if bench:
+            if bench and not p.get('hd'):
                 box(B, (0, sf, sz - 0.07), (2 * w - 0.06, 0.50, 0.16), 'seat', 0.05, seg=2)
                 box(B, (0, sf - 0.27, sz + 0.25), (2 * w - 0.06, 0.13, 0.56), 'seat', 0.05, rot=(-14, 0, 0), seg=2)
-            else:
+            elif not bench:
                 for sx in (1, -1):
                     box(B, (sx * dx, sf, sz - 0.07), (0.50, 0.50, 0.16), 'seat', 0.05, seg=2)
                     box(B, (sx * dx, sf - 0.27, sz + 0.25), (0.48, 0.12, 0.56), 'seat', 0.05, rot=(-14, 0, 0), seg=2)
@@ -320,7 +320,7 @@ class Pickup:
                 box(B, (0, sf + 0.05, sz - 0.12), (0.22, 0.6, 0.22), 'dash', 0.03)
             if not hip: hip = (dx, sf - 0.05, sz + 0.06)
         box(B, (0, p['cab_back'] + 0.045, (fl + belt) / 2 + 0.1), (2 * w + 0.04, 0.03, belt - fl + 0.2), 'liner')
-        steering_wheel(self.kit, (dx, hip[1] + p.get('sw_df', 0.42), hip[2] + p.get('sw_dz', 0.36)), p.get('sw_r', 0.20), p.get('sw_tilt', 28))
+        steering_wheel(self.kit, (dx, hip[1] + p.get('sw_df', 0.42), hip[2] + p.get('sw_dz', 0.36)), p.get('sw_r', 0.20), p.get('sw_tilt', 28), **(dict(N=32, Mn=8) if p.get('hd') else {}))
         k = self.kit
         k.anchor('Anchor_Driver', hip); k.anchor('Anchor_CabCam', (hip[0], hip[1] - 0.05, hip[2] + 0.62))
         k.anchor('Anchor_Exit', (p['hw'] + 0.75, hip[1], 0.0))

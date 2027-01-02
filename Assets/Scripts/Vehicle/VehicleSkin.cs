@@ -65,7 +65,9 @@ public static class VehicleSkin
         var g = root.GetComponent<LODGroup>();
         if (g == null) g = root.AddComponent<LODGroup>();
         var l = new List<LOD>();
-        for (int i = 0; i < 3; i++) if (lods[i].Count > 0) l.Add(new LOD(Screen[i], lods[i].ToArray()));
+        // phones use the middle model of a remade car until you are right beside it: it is lighter than the old full one
+        float near = id == "PickupClassic" && Application.isMobilePlatform ? 0.8f : Screen[0];
+        for (int i = 0; i < 3; i++) if (lods[i].Count > 0) l.Add(new LOD(i == 0 ? near : Screen[i], lods[i].ToArray()));
         g.SetLODs(l.ToArray());
         g.RecalculateBounds();
     }
