@@ -46,7 +46,9 @@ static class HarvestTests
                 Ready(ff, f);
             }
             GameObject block = null; var you = CozyFx.Player; Vector3 stood = you.position;
-            if (k == 0) { you.position = f.center; var skin = new GameObject("Capsule"); skin.transform.SetParent(you, false); var bc = skin.AddComponent<BoxCollider>(); bc.center = Vector3.up; bc.size = new Vector3(0.6f, 1.8f, 0.6f); block = skin; }
+            // his lane, not the centre line between two lanes: the tractor really has to come at you, and no farm hand stands there
+            var row = f.center + f.Rotation * new Vector3(-f.width * 0.25f, 0f, 0f);
+            if (k == 0) { you.position = row; var skin = new GameObject("Capsule"); skin.transform.SetParent(you, false); var bc = skin.AddComponent<BoxCollider>(); bc.center = Vector3.up; bc.size = new Vector3(0.6f, 1.8f, 0.6f); block = skin; }
             if (k == 2) { block = GameObject.CreatePrimitive(PrimitiveType.Cube); block.name = "Block"; block.transform.position = f.center + f.Rotation * new Vector3(4f, 1f, 3f); block.transform.localScale = new Vector3(2f, 2f, 2f); }
             FakeEngine.Tick(Dt); string why = d.Hire(f, FieldTool.Harvester); bool ended = false;
             if (Environment.GetEnvironmentVariable("MAZRAA_PROF") != null) { var pr = FakeEngine.Profile = new System.Collections.Generic.Dictionary<string, double[]>(); for (int i = 0; i < 1000; i++) FakeEngine.Tick(Dt); FakeEngine.Profile = null; Console.WriteLine(string.Join("\n", pr.OrderByDescending(x => x.Value[0]).Take(12).Select(x => x.Key + " " + (x.Value[0] / 1000).ToString("F2") + " ms worst " + x.Value[3].ToString("F1")))); }
@@ -54,7 +56,7 @@ static class HarvestTests
             int left = FC.Ripe(f);
             string info = why + " ended " + ended + ", left " + left + " of " + f.Cells + ", rescues " + d.Rescues + " " + d.LastRescue + " waits " + d.Waiting + Map(f);
             if (k == 2) T.Check("Hired driver: something stands in the field: he cuts all round it and comes to an end", why == null && ended && left * f.CellArea < 45f, info);
-            else T.Check("Hired driver: you stood in the row and stepped aside, he did not have to be put back", d.Rescues == 0 && Vector3.Distance(you.position, f.center) > 1f, d.Rescues + " " + d.LastRescue + " you " + (you.position - f.center));
+            else T.Check("Hired driver: you stood in the row and stepped aside, he did not have to be put back", d.Rescues == 0 && Vector3.Distance(you.position, row) > 1f, d.Rescues + " " + d.LastRescue + " you " + (you.position - row));
             you.position = stood;
             if (k != 2) T.Check("Hired driver: " + (k == 0 ? "the farm field" : "open land") + " is cut to the last plant", why == null && ended && left == 0, info);
             FieldDriver.Dismiss(null);
