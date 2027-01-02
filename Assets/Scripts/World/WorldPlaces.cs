@@ -340,6 +340,19 @@ public static partial class WorldPlaces
             }
     }
 
+    /// <summary>A pen gate: a braced wooden leaf hung on its post, standing ajar across the gap from a to b.</summary>
+    public static void Gate(Ctx c, float ax, float az, float bx, float bz, float h)
+    {
+        Vector3 a = V(ax, 0, az), b = V(bx, 0, bz); float len = (b - a).magnitude; Vector3 dir = Y(32f) * ((b - a) / len), end = a + dir * len;
+        foreach (var p in new[] { a, b }) { c.m.Cylinder(p, 0.09f, h + 0.25f, 9, Quaternion.identity, Wood); c.m.Cone(p + Vector3.up * (h + 0.25f), 0.1f, 0.08f, 9, Wood); }
+        var q = Quaternion.LookRotation(dir); Vector3 s = a + dir * 0.14f, e = end - dir * 0.08f, mid = (s + e) * 0.5f; float w = (e - s).magnitude;
+        for (int i = 0; i < 4; i++) c.m.Box(mid + Vector3.up * (0.18f + i * (h - 0.3f) / 3f), V(0.035f, 0.1f, w), q, WoodPale);
+        foreach (var p in new[] { s, mid, e }) c.m.Box(p + Vector3.up * 0.14f, V(0.06f, h - 0.1f, 0.09f), q, WoodPale);
+        Beam(c.m, s + Vector3.up * 0.2f, e + Vector3.up * (h - 0.12f), 0.055f, WoodPale);
+        foreach (float y in new[] { 0.28f, h - 0.24f }) c.m.Box(a + dir * 0.14f + Vector3.up * y, V(0.05f, 0.05f, 0.3f), q, SteelDark);   // hinge straps
+        Solid(c, mid.x, mid.z, 0.1f, h, w, Quaternion.LookRotation(dir).eulerAngles.y);
+    }
+
     /// <summary>Yard fence round a place (a wall or rails), open toward the road (+z) for the gate.</summary>
     public static void YardWall(Ctx c, float hw, float zf, float zb, float gate, float h, Material mat, Material cap, bool rail = false)
     {
@@ -1126,7 +1139,7 @@ public static partial class WorldPlaces
         SponsorWorld.Face("dairy.sign", V(0, 3.95f, -13.23f), 0f); SponsorWorld.MilkCrates(V(2.8f, 0.06f, -12.3f), 0f, 5, 5);
         c.m.Cylinder(V(12f, 2f, -4f), 1.5f, 6.4f, 18, Quaternion.Euler(0, 0, -90f), Steel); foreach (float x in new[] { 13.4f, 17f }) Box(c, x, 0, -4f, 0.4f, 1.1f, 2.4f, Concrete); Cyl(c, 15f, 3.4f, -4f, 0.3f, 0.4f, SteelDark, 10); Beam(c.m, V(12f, 3.3f, -4f), V(6f, 3.3f, -13f), 0.12f, Steel); Beam(c.m, V(12f, 1.2f, -4f), V(12f, 3.3f, -4f), 0.12f, Steel); Solid(c, 15.2f, -4f, 6.6f, 3.6f, 3.2f);
         for (int i = 0; i < 8; i++) { float x = -18f + (i % 4) * 0.62f, z = -10f + (i / 4) * 0.62f; Cyl(c, x, 0, z, 0.22f, 0.6f, Steel, 12); c.m.Cone(V(x, 0.6f, z), 0.22f, 0.16f, 12, Steel, 0.12f); Cyl(c, x, 0.76f, z, 0.14f, 0.07f, Steel, 12); }
-        Rail(c, -23f, -6f, -11f, -6f, 1.3f, WoodPale); Rail(c, -11f, -6f, -11f, 8f, 1.3f, WoodPale); Rail(c, -23f, 8f, -11f, 8f, 1.3f, WoodPale); Trough(c, -17f, 5f, 4f, 90f, Concrete); Bales(c, 20f, 8f, 2, 3, 3); Lamp(c, V(8f, 5f, 12f), Quaternion.identity, true);
+        Rail(c, -23f, -6f, -11f, -6f, 1.3f, WoodPale); Rail(c, -11f, -6f, -11f, 8f, 1.3f, WoodPale); Rail(c, -23f, 8f, -11f, 8f, 1.3f, WoodPale); Rail(c, -23f, -6f, -23f, -0.5f, 1.3f, WoodPale); Rail(c, -23f, 2.5f, -23f, 8f, 1.3f, WoodPale); Gate(c, -23f, -0.5f, -23f, 2.5f, 1.3f); c.Model("m:Props/Manger", -17f, -4.6f, 0f); c.Model("m:Props/Manger", -14f, 6.6f, 0f); Trough(c, -17f, 5f, 4f, 90f, Concrete); Bales(c, 20f, 8f, 2, 3, 3); Lamp(c, V(8f, 5f, 12f), Quaternion.identity, true);
     }
 
     private static void Fodder(Ctx c)
@@ -1179,6 +1192,7 @@ public static partial class WorldPlaces
     /// <summary>What a shop window shows by day and night: a lit back wall and three shelves of goods, just before the pane.</summary>
     private static void Shelves(Ctx c, float x, float y, float z, float w, float h, int seed)
     {
+        if (c.Model("m:Props/ShopShelf", x, z + 0.075f, 0f, w, y)) { Box(c, x, y + h - 0.02f, z + 0.1f, w * 0.8f, 0.05f, 0.04f, Glow(1f, 0.93f, 0.78f)); return; }
         Box(c, x, y, z, w, h, 0.02f, LitWall(0.62f, 0.53f, 0.38f, 0.35f)); Box(c, x, y + h - 0.12f, z + 0.015f, w * 0.8f, 0.05f, 0.02f, Glow(1f, 0.93f, 0.78f)); var rnd = new System.Random(seed);
         for (int l = 0; l < 3; l++)
         {

@@ -68,11 +68,28 @@ public static partial class WorldPlaces
             for (int b = 0; b < n; b++)
             {
                 int m = (k * 5 + l * 3 + b * 7) % 6; if (m == 5) continue; float bh = step * (0.45f + 0.09f * (m % 4)), bx = -rack * 0.5f + rack * (b + 0.5f) / n;
-                B(bx, y + 0.06f, 0.44f, rack / n * 0.8f, bh, 0.55f, m == 0 ? LitWall(0.5f, 0.34f, 0.2f, 0.08f) : m == 1 ? Sack : m == 2 ? LitWall(0.2f, 0.33f, 0.45f, 0.08f) : m == 3 ? LitWall(0.56f, 0.45f, 0.3f, 0.08f) : LitWall(0.52f, 0.2f, 0.13f, 0.08f));
+                Goods(c, o + q * V(u + bx, y + 0.06f, z + 0.44f), q, m, rack / n * 0.8f, bh, m == 0 ? LitWall(0.5f, 0.34f, 0.2f, 0.08f) : m == 1 ? Sack : m == 2 ? LitWall(0.2f, 0.33f, 0.45f, 0.08f) : m == 3 ? LitWall(0.56f, 0.45f, 0.3f, 0.08f) : LitWall(0.52f, 0.2f, 0.13f, 0.08f));
             }
         }
         float px = (k % 2 == 0 ? 0.25f : -0.2f) * dw; B(px, 0.05f, room * 0.62f, 1.15f, 0.13f, 0.95f, WoodPale); for (int i = 0; i < 6; i++) B(px + (i % 2 - 0.5f) * 0.52f, 0.18f + i / 2 * 0.24f, room * 0.62f, 0.5f, 0.23f, 0.85f, i % 3 == 0 ? Sack : Dye(LookMat.Hessian, 0.72f, 0.62f, 0.44f));
         foreach (float s in new[] { -1f, 1f }) B(s * (dw * 0.5f + 0.07f), 0f, room + 0.06f, 0.14f, dh + 0.06f, 0.2f, SteelDark); B(0f, dh, room + 0.06f, dw + 0.28f, 0.14f, 0.2f, SteelDark);   // frame
+    }
+
+    /// <summary>One shelf place in a lit store: a tied sack, a row of jars or a banded carton.</summary>
+    private static void Goods(Ctx c, Vector3 at, Quaternion q, int m, float w, float h, Material mat)
+    {
+        if (m == 1) { float r = Mathf.Min(w, 0.5f) * 0.5f; c.m.Cone(at, r * 0.9f, h * 0.55f, 10, mat, r); c.m.Cone(at + Vector3.up * h * 0.55f, r, h * 0.3f, 10, mat, r * 0.25f); c.m.Cone(at + Vector3.up * h * 0.85f, r * 0.18f, h * 0.15f, 8, mat, r * 0.4f); return; }
+        if (m == 2 || m == 3)
+        {
+            float r = Mathf.Min(0.12f, w * 0.15f);
+            for (int i = -1; i <= 1; i++)
+            {
+                Vector3 p = at + q * V(i * r * 2.15f, 0, -0.1f); c.m.Cylinder(p, r, h * 0.72f, 10, Quaternion.identity, mat); c.m.Cone(p + Vector3.up * h * 0.72f, r, h * 0.12f, 10, mat, r * 0.55f);
+                c.m.Cylinder(p + Vector3.up * h * 0.84f, r * 0.6f, h * 0.09f, 10, Quaternion.identity, SteelDark);
+            }
+            return;
+        }
+        c.m.Box(at, V(w, h, 0.5f), q, mat); c.m.Box(at + q * V(0, h * 0.35f, -0.255f), V(w * 0.7f, h * 0.3f, 0.01f), q, Cream);
     }
 
     /// <summary>What hangs on and leans against a shed that is used: meter box and conduit, a tap with its wet spot, pallets and drums at the ends.</summary>

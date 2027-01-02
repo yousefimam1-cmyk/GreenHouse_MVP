@@ -78,6 +78,12 @@ public class WorldMesh
     {
         var p = P(m);
         float x = size.x * 0.5f, z = size.z * 0.5f, y = size.y; Note(basePos, rot, x, z, x, z, y, m);
+        if (SoftBox.Worth(size.x, y, size.z))
+        {
+            float e = Mathf.Min(0.022f, Mathf.Min(size.x, Mathf.Min(y, size.z)) * 0.2f); Vector3 mid = C(basePos, rot, 0, y * 0.5f, 0);
+            SoftBox.Facets(new Vector3(x, y * 0.5f, z), Vector3.one * e, (a, b, c, d) => Quad(p, mid + rot * a, mid + rot * b, mid + rot * c, mid + rot * d), (a, b, c) => Tri(p, mid + rot * a, mid + rot * b, mid + rot * c), false);
+            return;
+        }
         Vector3 p000 = C(basePos, rot, -x, 0, -z), p100 = C(basePos, rot, x, 0, -z), p010 = C(basePos, rot, -x, y, -z), p110 = C(basePos, rot, x, y, -z);
         Vector3 p001 = C(basePos, rot, -x, 0, z), p101 = C(basePos, rot, x, 0, z), p011 = C(basePos, rot, -x, y, z), p111 = C(basePos, rot, x, y, z);
         Quad(p, p000, p010, p110, p100);   // -z

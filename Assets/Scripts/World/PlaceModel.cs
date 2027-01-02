@@ -56,16 +56,28 @@ public struct PlaceModel
         m.transform.localPosition -= new Vector3(b.center.x, 0f, b.center.z);
         if (n == MazraaModels.Zir) MazraaModels.TintZir(go, x, z); else if (tint.a > 0f) MazraaModels.Tint(go, tint);
         WorldSolids.Dress(go, n, b);
-        if (n == "NajdKit/NajdBench" && MazraaModels.Has(MazraaModels.Zir))   // the courtyard bench's two water jars are the real zir
-            foreach (var at in new[] { new Vector3(0.55f, 0.45f, -0.05f), new Vector3(-0.3f, 0.45f, 0f) })
+        if (MazraaModels.Has(MazraaModels.Zir))   // the courtyard and roof water jars are the real zir, not a lathe baked into the building
+            foreach (var at in Jars(n))
             {
-                var jar = MazraaModels.Spawn(MazraaModels.Zir, go.transform); jar.transform.localPosition = at - new Vector3(b.center.x, 0f, b.center.z);
-                jar.transform.localScale = Vector3.one * 0.72f; MazraaModels.TintZir(jar, at.x * 9f + x, z);
+                var jar = MazraaModels.Spawn(MazraaModels.Zir, go.transform); jar.transform.localPosition = new Vector3(at.x - b.center.x, at.y, at.z - b.center.z);
+                jar.transform.localScale = Vector3.one * at.w; MazraaModels.TintZir(jar, at.x * 9f + x, z);
             }
         go.transform.localScale = Vector3.one * k;
         go.transform.localPosition = new Vector3(x, y, z); go.transform.localRotation = rot;
         if (mayBreak && (n == MazraaModels.Zir || n == "Props/Crates")) WorldBreak.Add(go, n == MazraaModels.Zir ? Smash.Kind.Jar : Smash.Kind.Crate);
         return go;
+    }
+
+    /// <summary>Where a building model carries a water jar (model space) and how big.</summary>
+    private static Vector4[] Jars(string model)
+    {
+        switch (model)
+        {
+            case "NajdKit/NajdBench": return new[] { new Vector4(0.55f, 0.45f, -0.05f, 0.72f), new Vector4(-0.3f, 0.45f, 0f, 0.72f) };
+            case "Delta/DeltaHouse_Wash": return new[] { new Vector4(2.6f, 0f, 2.9f, 0.9f) };
+            case "Delta/DeltaHouse_Brick": return new[] { new Vector4(-2.6f, 6.46f, 2.6f, 0.9f) };
+            default: return new Vector4[0];
+        }
     }
 
     /// <summary>Bounds of everything under t in t's own frame (t must not be turned or scaled yet).</summary>

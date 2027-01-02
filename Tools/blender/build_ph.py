@@ -251,9 +251,9 @@ def shell(name, rings, n, mat, sharp=60):
 
 
 
-def standing(sack, col, x, y, z, seed, h=0.7):
+def standing(sack, col, x, y, z, seed, h=0.7, n=36):
     """A filled sack on its base: sagging belly, creases running into a tied neck, ruffled ears above the tie."""
-    n = 36; rnd = random.Random(seed); lean = (rnd.uniform(-0.05, 0.05), rnd.uniform(-0.05, 0.05))
+    rnd = random.Random(seed); lean = (rnd.uniform(-0.05, 0.05), rnd.uniform(-0.05, 0.05))
     prof = ((0, .19, 0), (.015, .25, .2), (.07, .30, .3), (.2, .305, .35), (.38, .265, .45), (.54, .235, .7), (.66, .185, 1.0),
             (.74, .12, 1.3), (.79, .062, 1.0), (.83, .055, .6), (.87, .085, 1.6), (.94, .115, 2.6))
     rings = []
@@ -569,18 +569,18 @@ if want("Stall"):
             parts.append(textured(box("leg", (0.09, 0.09, 0.9), (sx, sy, 0), wood, bevel=0.012), 1.6))
         parts.append(textured(box("brace", (0.05, 1.0, 0.07), (sx, 0, 0.22), wood, bevel=0.008), 1.6))
     parts.append(textured(box("back", (2.9, 0.04, 0.5), (0, 0.52, 0.3), wood, bevel=0.006), 1.1))
-    parts.append(sheet("skirt", [[(-1.55 + 3.1 * i / 40, -0.6 - 0.035 * math.sin(i * 1.6) * (1 - j / 6), 0.14 + 0.78 * j / 6) for i in range(41)] for j in range(7)], skirt, 0.8))
+    parts.append(sheet("skirt", [[(-1.55 + 3.1 * i / 28, -0.6 - 0.035 * math.sin(i * 2.3) * (1 - j / 4), 0.14 + 0.78 * j / 4) for i in range(29)] for j in range(5)], skirt, 0.8))
     for sx in (-1.5, 1.5):
         for sy, hh in ((-0.85, 2.27), (0.75, 2.7)):
             parts.append(textured(cyl("post", 0.05, hh, (sx, sy, 0), wood, segs=9, r_top=0.04), 1.6))
     roof = []
-    for j in range(13):
-        v = j / 12; y = -1.12 + 2.07 * v; z = 2.25 + 0.5 * v - 0.11 * math.sin(math.pi * v)
-        roof.append([(-1.68 + 3.36 * i / 36, y, z - 0.09 * math.sin(math.pi * i / 36) * math.sin(math.pi * v) + 0.014 * math.sin(i * 1.7 + j)) for i in range(37)])
+    for j in range(9):
+        v = j / 8; y = -1.12 + 2.07 * v; z = 2.25 + 0.5 * v - 0.11 * math.sin(math.pi * v)
+        roof.append([(-1.68 + 3.36 * i / 24, y, z - 0.09 * math.sin(math.pi * i / 24) * math.sin(math.pi * v) + 0.014 * math.sin(i * 2.5 + j)) for i in range(25)])
     parts.append(sheet("awn", roof, awn, 0.75, turn=True))
     val = []
     for j, drop in enumerate((1.0, 0.5, 0.0)):
-        val.append([(-1.68 + 3.36 * i / 60, -1.13 - 0.02 * drop * math.sin(i * 0.9), 2.25 - drop * (0.17 + 0.11 * abs(math.sin(i / 60 * math.pi * 9)))) for i in range(61)])
+        val.append([(-1.68 + 3.36 * i / 40, -1.13 - 0.02 * drop * math.sin(i * 1.35), 2.25 - drop * (0.17 + 0.11 * abs(math.sin(i / 40 * math.pi * 9)))) for i in range(41)])
     parts.append(sheet("val", val, awn, 0.75, turn=True))
     for x in (-1.6, 1.6):
         parts.append(textured(tube("rail", [(x, -1.12, 2.25), (x, 0.95, 2.73)], 0.028, wood, segs=6), 2))
@@ -588,10 +588,10 @@ if want("Stall"):
         for o in crate(wood, col, rnd, 0, 0, 0, g):
             o.data.transform(Matrix.Translation((x, -0.16, 0.99)) @ Matrix.Rotation(0.2, 4, 'X') @ Matrix.Scale(0.92, 4)); parts.append(o)
     for x, seed in ((-1.15, 3), (0.9, 9)):
-        parts += standing(burlap, col, x, 0.33, 0.945, seed, 0.46)
+        parts += standing(burlap, col, x, 0.33, 0.945, seed, 0.46, 20)
     for x, h in ((-0.35, 0.3), (0.05, 0.24), (0.42, 0.33)):
         parts.append(paint(lathe("jar", [(0.06, 0), (0.11, 0.07), (0.12, h * 0.5), (0.06, h * 0.82), (0.07, h), (0.004, h * 0.96)], (x, 0.36, 0.945), col, segs=14), "orange"))
-    parts += standing(burlap, col, -1.95, 0.15, 0, 5, 0.7)
+    parts += standing(burlap, col, -1.95, 0.15, 0, 5, 0.7, 24)
     done(parts, "Stall", "Market stall: sagging striped awning with scalloped edge, crates, sacks and jars; counter faces +Z", "Souqs, roadside stand, farm shop", lods=(0.35, 0.1))
 
 if want("Tent"):
@@ -629,3 +629,154 @@ if want("Tent"):
 if want("Cushion"):
     sadu = texset("rug", "rug", None, None, None)
     done(pillow(sadu, 1.2, 0.55, 0.28, (0, 0, 0), 0, 2), "Cushion", "Floor cushion", "Majlis corners", lods=(0.4, 0.15))
+
+
+# ---------------------------------------------------------------- irrigation, feeders, shop shelves
+def cylx(col, cell, r, a, b, segs=14):
+    return paint(tube("p", [a, b], r, col, segs=segs), cell)
+
+
+def flange(col, at, axis, r):
+    d = Vector(axis) * 0.025
+    return [cylx(col, "iron", r, Vector(at) - d, Vector(at) + d)]
+
+
+if want("Pump"):
+    col = atlas(); P_ = [paint(box("pad", (0.9, 0.62, 0.12), (0, 0, 0), col, bevel=0.025), "cream")]
+    P_ += [cylx(col, "teal", 0.16, (-0.38, 0, 0.34), (0.06, 0, 0.34), 18), cylx(col, "iron", 0.175, (-0.42, 0, 0.34), (-0.37, 0, 0.34), 18)]
+    for i in range(7):
+        P_.append(cylx(col, "teal", 0.178, (-0.32 + i * 0.05, 0, 0.34), (-0.305 + i * 0.05, 0, 0.34), 18))
+    P_ += [cylx(col, "iron", 0.06, (0.04, 0, 0.34), (0.16, 0, 0.34)), cylx(col, "teal", 0.2, (0.15, 0, 0.34), (0.28, 0, 0.34), 20),
+           cylx(col, "iron", 0.07, (0.26, 0, 0.34), (0.48, 0, 0.34)), cylx(col, "iron", 0.065, (0.215, 0, 0.5), (0.215, 0, 0.84)),
+           cylx(col, "iron", 0.065, (0.215, 0, 0.84), (0.215, -0.34, 0.84)), cylx(col, "red", 0.015, (0.215, -0.18, 0.86), (0.215, -0.18, 0.98))]
+    P_.append(paint(tube("wheel", [(0.215 + 0.09 * math.cos(a), -0.18 + 0.09 * math.sin(a), 0.98) for a in [i * math.pi / 8 for i in range(17)]], 0.012, col), "red"))
+    for at, ax, r in (((0.46, 0, 0.34), (1, 0, 0), 0.105), ((0.215, 0, 0.55), (0, 0, 1), 0.1), ((0.215, -0.33, 0.84), (0, 1, 0), 0.1)):
+        P_ += flange(col, at, ax, r)
+    for x in (-0.25, 0.2):
+        P_.append(paint(box("foot", (0.09, 0.3, 0.1), (x, 0, 0.12), col, bevel=0.012), "iron"))
+    P_.append(paint(box("terminal", (0.14, 0.12, 0.08), (-0.15, 0, 0.5), col, bevel=0.015), "iron"))
+    done(P_, "Pump", "Electric pump with motor fins, flanged outlet and hand valve", "Wells (IrrigationSystem)")
+
+if want("Valve"):
+    col = atlas()
+    P_ = [cylx(col, "rubber", 0.06, (-0.3, 0, 0.12), (0.3, 0, 0.12)), cylx(col, "rubber", 0.06, (0, -0.3, 0.12), (0, 0, 0.12)),
+          paint(lathe("body", [(0.08, 0.04), (0.115, 0.09), (0.115, 0.17), (0.06, 0.21), (0.04, 0.25)], (0, 0, 0), col, segs=14, cap_top=True), "teal"),
+          cylx(col, "iron", 0.016, (0, 0, 0.24), (0, 0, 0.38)), paint(box("block", (0.22, 0.22, 0.05), (0, 0, 0), col, bevel=0.012), "cream")]
+    P_.append(paint(tube("wheel", [(0.1 * math.cos(a), 0.1 * math.sin(a), 0.38) for a in [i * math.pi / 8 for i in range(17)]], 0.013, col), "red"))
+    for a in (0, math.pi / 2):
+        P_.append(cylx(col, "red", 0.008, (-0.1 * math.cos(a), -0.1 * math.sin(a), 0.38), (0.1 * math.cos(a), 0.1 * math.sin(a), 0.38), 6))
+    for at, ax in (((-0.27, 0, 0.12), (1, 0, 0)), ((0.27, 0, 0.12), (1, 0, 0)), ((0, -0.27, 0.12), (0, 1, 0))):
+        P_ += flange(col, at, ax, 0.085)
+    done(P_, "Valve", "Gate valve with red hand wheel on a tee", "Pipe junctions")
+
+if want("Sprinkler"):
+    col = atlas()
+    P_ = [paint(cyl("foot", 0.09, 0.05, (0, 0, 0), col, segs=10, bevel=0.01), "iron"), cylx(col, "iron", 0.022, (0, 0, 0.04), (0, 0, 1.12), 10),
+          paint(lathe("head", [(0.04, 1.1), (0.045, 1.14), (0.025, 1.17), (0.035, 1.2), (0.012, 1.25)], (0, 0, 0), col, segs=12, cap_top=True), "brass"),
+          cylx(col, "brass", 0.012, (0, 0, 1.19), (0.17, 0, 1.24), 8), cylx(col, "iron", 0.009, (0, 0, 1.19), (-0.09, 0, 1.22), 8),
+          paint(box("arm", (0.05, 0.02, 0.05), (0.08, 0, 1.23), col, bevel=0.006), "brass")]
+    for a in (0.5, 2.6, 4.7):
+        P_.append(cylx(col, "iron", 0.01, (0, 0, 0.35), (0.25 * math.cos(a), 0.25 * math.sin(a), 0.01), 6))
+    done(P_, "Sprinkler", "Impact sprinkler on a riser", "Fields (IrrigationSystem)")
+
+if want("PipeFilter"):
+    col = atlas()
+    P_ = [paint(box("pad", (0.72, 0.46, 0.06), (0, 0, 0), col, bevel=0.015), "cream"), cylx(col, "iron", 0.05, (-0.36, 0, 0.22), (0.36, 0, 0.22))]
+    for x in (-0.16, 0.16):
+        P_ += [paint(lathe("can", [(0.07, 0.07), (0.11, 0.11), (0.11, 0.4), (0.13, 0.41), (0.13, 0.45), (0.04, 0.5)], (x, 0, 0), col, segs=16, cap_top=True), "teal"),
+               cylx(col, "red", 0.012, (x, 0, 0.49), (x, 0, 0.56), 8), cylx(col, "red", 0.012, (x - 0.06, 0, 0.56), (x + 0.06, 0, 0.56), 8)]
+    P_ += [paint(cyl("gauge", 0.05, 0.025, (0, -0.06, 0.32), col, segs=14, rot=(math.pi / 2, 0, 0)), "white"), cylx(col, "brass", 0.01, (0, -0.05, 0.22), (0, -0.07, 0.29), 6)]
+    for x in (-0.33, 0.33):
+        P_ += flange(col, (x, 0, 0.22), (1, 0, 0), 0.075)
+    done(P_, "PipeFilter", "Twin drip filters with a gauge", "Drip fields")
+
+if want("Intake"):
+    col, wood = atlas(), planks(); d = fetch_texture("weathered_brown_planks")
+    P_ = []
+    for x, y, w, dp, h in ((-0.72, 0, 0.16, 1.2, 0.6), (0.72, 0, 0.16, 1.2, 0.6), (0, -0.54, 1.28, 0.12, 0.42), (0, 0.54, 1.28, 0.12, 0.6), (0, 0, 1.28, 1.0, 0.18)):
+        P_.append(paint(box("wall", (w, dp, h), (x, y, 0), col, bevel=0.035), "cream"))
+    P_.append(paint(box("water", (1.28, 0.96, 0.02), (0, 0, 0.36), col), "glass"))
+    for x in (-0.56, 0.56):
+        P_.append(paint(box("guide", (0.08, 0.1, 0.9), (x, 0.44, 0.4), col, bevel=0.012), "iron"))
+    for i in range(4):
+        P_.append(textured(box("board", (1.04, 0.05, 0.16), (0, 0.44, 0.42 + i * 0.17), wood, bevel=0.008), 1.6))
+    P_ += [paint(box("beam", (1.26, 0.12, 0.08), (0, 0.44, 1.28), col, bevel=0.015), "iron"), cylx(col, "iron", 0.02, (0, 0.44, 1.05), (0, 0.44, 1.55), 8)]
+    P_.append(paint(tube("wheel", [(0.16 * math.cos(a), 0.44 + 0.16 * math.sin(a), 1.55) for a in [i * math.pi / 10 for i in range(21)]], 0.016, col), "red"))
+    P_.append(cylx(col, "red", 0.01, (-0.16, 0.44, 1.55), (0.16, 0.44, 1.55), 6))
+    done(P_, "Intake", "Canal intake: rendered basin, plank sluice and screw wheel", "Canal nodes")
+
+if want("WaterTank"):
+    col = atlas()
+    P_ = [paint(lathe("shell", [(1.48, 0.12), (1.5, 2.55), (1.54, 2.57), (1.54, 2.63), (0.9, 2.82), (0.25, 2.92), (0.25, 3.0), (0.004, 3.02)], (0, 0, 0), col, segs=32), "white"),
+          paint(cyl("base", 1.62, 0.14, (0, 0, 0), col, segs=32, bevel=0.02), "cream")]
+    for z in (0.55, 1.2, 1.85, 2.45):
+        P_.append(ring("iron", 1.505, 0.028, z, col, n=32))
+    for s_ in (-0.2, 0.2):
+        P_.append(cylx(col, "iron", 0.022, (s_, -1.58, 0.1), (s_, -1.58, 2.75), 6))
+    for i in range(9):
+        P_.append(cylx(col, "iron", 0.014, (-0.2, -1.58, 0.35 + i * 0.27), (0.2, -1.58, 0.35 + i * 0.27), 5))
+    P_ += [cylx(col, "teal", 0.07, (1.4, 0, 0.35), (1.85, 0, 0.35))] + flange(col, (1.78, 0, 0.35), (1, 0, 0), 0.11)
+    done(P_, "WaterTank", "Banded water tank with ladder and outlet", "Tank nodes")
+
+if want("PivotWheel"):
+    col = atlas()
+    def hoop(r, th, cell):
+        return paint(tube("h", [(0, r * math.cos(a), 0.45 + r * math.sin(a)) for a in [i * math.pi / 12 for i in range(25)]], th, col, segs=8), cell)
+    P_ = [hoop(0.36, 0.09, "rubber"), hoop(0.26, 0.03, "iron"), cylx(col, "iron", 0.08, (-0.09, 0, 0.45), (0.09, 0, 0.45))]
+    for i in range(6):
+        a = i * math.pi / 3
+        P_.append(cylx(col, "iron", 0.022, (0, 0, 0.45), (0, 0.26 * math.cos(a), 0.45 + 0.26 * math.sin(a)), 6))
+    done(P_, "PivotWheel", "Drive wheel of a pivot tower", "Pivot irrigation")
+
+if want("Manger"):
+    wood, col = planks(), atlas(); straw = texset("thatch_roof_angled", "straw", None, None, None); rnd = random.Random(12); P_ = []
+    for x in (-0.95, 0.95):
+        for s_ in (-1, 1):
+            P_.append(textured(tube("leg", [(x, s_ * 0.34, 0), (x, -s_ * 0.3, 0.82)], 0.04, wood, segs=6), 2))
+    for s_ in (-1, 1):
+        P_.append(textured(box("rail", (2.05, 0.06, 0.07), (0, s_ * 0.32, 0.78), wood, bevel=0.012), 1.4))
+        for i in range(12):
+            x = -0.9 + i * 0.164
+            P_.append(textured(tube("slat", [(x, s_ * 0.31, 0.8), (x, s_ * 0.08, 0.34)], 0.016, wood, segs=5), 3))
+    P_.append(textured(box("bottom", (1.95, 0.22, 0.05), (0, 0, 0.3), wood, bevel=0.01), 1.4))
+    V_, F_ = [], []
+    for i in range(520):
+        p = Vector((rnd.uniform(-0.88, 0.88), rnd.uniform(-0.2, 0.2), rnd.uniform(0.42, 0.76)))
+        dv = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-0.3, 0.7))).normalized() * rnd.uniform(0.1, 0.24)
+        sd = dv.orthogonal().normalized() * 0.006; k = len(V_)
+        V_ += [tuple(p - sd), tuple(p + sd), tuple(p + dv)]; F_ += [(k, k + 1, k + 2), (k + 2, k + 1, k)]
+    P_.append(textured(raw("hay", V_, F_, straw, sharp=10), 1.5))
+    done(P_, "Manger", "Wooden hay rack full of straw", "Stock pens", lods=(0.4, 0.15))
+
+if want("ShopShelf"):
+    wood, col, burlap = planks(), atlas(), hessian(); rnd = random.Random(21)
+    P_ = [textured(box("back", (2.5, 0.015, 1.95), (0, 0.055, 0), wood), 0.8)]
+    for x in (-1.24, -0.62, 0.62, 1.24):
+        P_.append(textured(box("upright", (0.04, 0.13, 1.95), (x, 0, 0), wood, bevel=0.006), 1.4))
+    for l in range(4):
+        z = 0.08 + l * 0.48
+        P_.append(textured(box("board", (2.5, 0.13, 0.035), (0, 0, z), wood, bevel=0.005), 1.2))
+        if l == 3: break
+        x = -1.16
+        while x < 1.14:
+            kind = rnd.randrange(4); z0 = z + 0.035
+            if kind == 0:                                     # a row of tins
+                c_ = rnd.choice(("red", "teal", "brass", "orange"))
+                for k in range(3):
+                    P_ += [paint(cyl("tin", 0.045, 0.14, (x + k * 0.095, -0.01, z0), col, segs=8, bevel=0.006), c_), paint(cyl("label", 0.047, 0.05, (x + k * 0.095, -0.01, z0 + 0.045), col, segs=8, caps=False), "white")]
+                x += 0.31
+            elif kind == 1:                                   # glass jars with lids
+                for k in range(2):
+                    P_ += [paint(lathe("jar", [(0.05, 0), (0.068, 0.02), (0.068, 0.17), (0.04, 0.2), (0.04, 0.22)], (x + 0.02 + k * 0.145, -0.01, z0), col, segs=9), rnd.choice(("date", "lemon", "tomato", "green"))),
+                           paint(cyl("lid", 0.046, 0.025, (x + 0.02 + k * 0.145, -0.01, z0 + 0.215), col, segs=9), "iron")]
+                x += 0.3
+            elif kind == 2:                                   # cartons
+                w_ = rnd.uniform(0.17, 0.26); h_ = rnd.uniform(0.2, 0.33); c_ = rnd.choice(("cream", "teal", "orange", "red"))
+                P_ += [paint(box("carton", (w_, 0.09, h_), (x + w_ / 2 - 0.04, -0.01, z0), col, bevel=0.008), c_), paint(box("band", (w_ * 0.7, 0.004, h_ * 0.28), (x + w_ / 2 - 0.04, -0.058, z0 + h_ * 0.4), col), "white")]
+                x += w_ + 0.04
+            else:                                             # small sacks
+                o_ = standing(burlap, col, x + 0.08, 0.0, z0, rnd.randrange(30), 0.26, 14)
+                o_[0].data.transform(Matrix.Translation((x + 0.08, 0, z0)) @ Matrix.Scale(0.55, 4, (1, 0, 0)) @ Matrix.Scale(0.4, 4, (0, 1, 0)) @ Matrix.Translation((-(x + 0.08), 0, -z0)))
+                bpy.data.objects.remove(o_[1]); bpy.data.objects.remove(o_[2]); bpy.data.objects.remove(o_[3]); P_.append(o_[0])
+                x += 0.22
+    done(P_, "ShopShelf", "Shop shelves with tins, jars, cartons and sacks (faces +Z)", "Shop windows", lods=(0.3, 0.08))

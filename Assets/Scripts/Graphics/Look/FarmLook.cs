@@ -12,7 +12,7 @@ public static class FarmLook
     private static readonly string[] Roots =
     {
         "Animal Pen", "Roadside Stand", "Shop Stall", "Fish Reservoir", "Aquaculture Tanks", "LoadingBay", "Market",
-        "Daily Quest Board", "Collection Crate", "Produce Crate", "Hay Bale", "Orchard", "Utility Yard", "Farm Storage",
+        "Daily Quest Board", "Collection Crate", "Produce Crate", "Hay Bale", "Orchard", "Utility Yard", "Farm Storage", "Irrigation Network",
     };
     private static readonly HashSet<int> done = new HashSet<int>();
     /// <summary>Renderers dressed so far (tests / diagnostics).</summary>
