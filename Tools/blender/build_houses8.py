@@ -707,7 +707,7 @@ def final(name):
     d = os.path.join(OUT, GROUP)
     if again: paths = [os.path.join(d, 'Textures', name + e) for e in ('_d.jpg', '_n.jpg', '_m.png')]; guids = [guid(os.path.relpath(p, ROOT)) for p in paths]     # same sheet, new LODs
     else: guids, paths = save_textures(os.path.join(d, 'Textures'), name, col, nrm, mask)
-    for p, z in zip(paths, (2048, 1024, 512)): android(p + '.meta', z)
+    for p, z in zip(paths, (1024, 512, 256)): android(p + '.meta', z)
     dp = os.path.join(d, 'Textures', 'House_detail.png')
     if not os.path.exists(dp): detail_map(os.path.dirname(dp))
     dg = tex_meta(dp, False, False, 1024, wrap=0); android(dp + '.meta', 256)
@@ -721,7 +721,7 @@ def final(name):
         l1, l2 = LOW
         for l, z, cage, fn in ((l1, SIZE // 2, .06, name + '_mid'), (l2, SIZE // 4, .35, name + '_far')):
             g2, p2 = save_textures(os.path.join(d, 'Textures'), fn, *low_bake(l, ob, z, cage))
-            for p in p2: android(p + '.meta', z // 2 if p == p2[0] else z // 4)
+            for p in p2: android(p + '.meta', z // 4)
             m2 = os.path.join(d, 'Materials', fn + '.mat'); mats[fn] = mat_file(m2, fn, *g2); l.data.materials.clear(); l.data.materials.append(final_material(fn, p2))
     else: l1, l2 = fewer(ob, name + '_LOD1', 2, 6500), fewer(ob, name + '_LOD2', 1, 1300)
     export_fbx([ob, l1, l2], fx); fbx_meta(fx, mats, (.2, .06, .006)); print(name, 'LODs', tris(ob), tris(l1), tris(l2), 'KB', os.path.getsize(fx) // 1024, [os.path.getsize(p) // 1024 for p in paths], flush=True)
