@@ -10,8 +10,9 @@ public partial class SladePlaytest
     private IEnumerator PropsBody(string map)
     {
         yield return CloseAll(); Fast(); var w = OpenWorld.Instance; var c = WorldClock.Instance; c.ApplyRemote(c.Day, 0.2f, Weather.Sunny);
-        var left = new List<string> { "WaterJar", "TeaTable", "TeaChair", "Bench", "Drum", "WaterTrough", "Lantern", "ToolRack", "TyreStack", "Sacks", "DrumRed", "Node_rock", "Node_loose_stone" };
-        var spots = new List<Vector3> { Body.position }; spots.AddRange(w.Layout.Pois.OrderBy(p => Flat(p.pos, Body.position)).Select(p => p.pos));
+        var left = new List<string> { "WaterJar", "TeaTable", "TeaChair", "Bench", "Drum", "WaterTrough", "Lantern", "ToolRack", "TyreStack", "Sacks", "DrumRed", "Bale", "Sheaf", "Crates", "Cart", "FuelPump", "Node_rock", "Node_loose_stone" };
+        var spots = new List<Vector3> { Body.position }; var g = GatherNodes.Instance; spots.AddRange(w.Layout.Pois.OrderBy(p => Flat(p.pos, Body.position)).Select(p => p.pos));
+        if (g != null) foreach (var id in new[] { "rock", "loose_stone" }) { var n = g.Near(Body.position, 600f, id).FirstOrDefault(); if (n != null) spots.Insert(1, n.pos); }
         foreach (var s in spots)
         {
             if (left.Count == 0) break;
@@ -23,7 +24,7 @@ public partial class SladePlaytest
                 if (t == null) continue;
                 left.Remove(name);
                 Vector3 p = t.position, f = t.forward; bool tall = name == "Lantern";
-                Vector3 look = p + Vector3.up * (tall ? -0.4f : 0.7f), from = look; float far = tall ? 4.5f : name == "WaterJar" ? 2.2f : 2.9f;
+                Vector3 look = p + Vector3.up * (tall ? -0.4f : 0.7f), from = look; float far = tall ? 4.5f : name == "WaterJar" ? 2.2f : name == "Cart" || name == "Bale" || name == "Sheaf" ? 4.2f : 2.9f;
                 foreach (float turn in new[] { 20f, -35f, 75f, -90f, 135f, -150f, 180f })   // the first side with a clear view
                 {
                     from = look + Quaternion.Euler(0f, turn, 0f) * f * far + Vector3.up * (tall ? 0.2f : 1f);
@@ -32,7 +33,7 @@ public partial class SladePlaytest
                 Vector3 side = Vector3.Cross(Vector3.up, (from - look).normalized).normalized; Put(p + side * (name == "WaterTrough" ? 2.4f : 1.2f)); Body.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(from - p, Vector3.up)); yield return Game(0.6f);
                 if (t == null) continue;
                 yield return Tour(map + "_" + name, from, look);
-                if (name == "WaterJar" || name == "Lantern" || name == "ToolRack") { c.ApplyRemote(c.Day, 0.47f, Weather.Sunny); yield return Game(1f); yield return Tour(map + "_" + name + "_sunset", from, look); c.ApplyRemote(c.Day, 0.2f, Weather.Sunny); }
+                if (name == "Sacks" || name == "Crates" || name == "Bale") { c.ApplyRemote(c.Day, 0.47f, Weather.Sunny); yield return Game(1f); yield return Tour(map + "_" + name + "_sunset", from, look); c.ApplyRemote(c.Day, 0.2f, Weather.Sunny); }
                 Note(map + " " + name + " at " + V(p));
             }
         }

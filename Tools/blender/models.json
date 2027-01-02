@@ -113,6 +113,24 @@
   ],
   "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
  },
+ "Bale": {
+  "kb": 218,
+  "path": "Models/Mazraa/Props/Bale",
+  "place": "Barns, farm yards, depots (WorldPlaces.Bales)",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   1.42,
+   2.53,
+   0.95
+  ],
+  "tex": 2048,
+  "tris": [
+   2944,
+   883,
+   234
+  ],
+  "use": "Straw bale tied with two twines"
+ },
  "Banana_1": {
   "kb": 86,
   "path": "Models/Mazraa/Trees/Banana_1",
@@ -627,6 +645,24 @@
   ],
   "use": "One plant, growth stage 4 of 4"
  },
+ "Bell": {
+  "kb": 55,
+  "path": "Models/Mazraa/Props/Bell",
+  "place": "Roadside school bell",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   0.41,
+   0.41,
+   0.45
+  ],
+  "tex": 2048,
+  "tris": [
+   772,
+   308,
+   115
+  ],
+  "use": "Brass bell with its clapper"
+ },
  "Bench": {
   "kb": 2441,
   "path": "Models/Mazraa/Props/Bench",
@@ -661,6 +697,24 @@
    266
   ],
   "use": "Fire place: stone ring, charred logs, ash (flame and smoke come from the vfx)"
+ },
+ "Cart": {
+  "kb": 147,
+  "path": "Models/Mazraa/Props/Cart",
+  "place": "Yards, depots, markets",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   1.9,
+   4.52,
+   1.26
+  ],
+  "tex": 2048,
+  "tris": [
+   2892,
+   1156,
+   346
+  ],
+  "use": "Wooden farm cart with spoked, iron-tyred wheels"
  },
  "Casuarina_1": {
   "kb": 347,
@@ -739,22 +793,22 @@
   "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
  },
  "Crates": {
-  "kb": 0,
+  "kb": 432,
   "path": "Models/Mazraa/Props/Crates",
-  "place": "Markets, packing shed, farm store (WorldPlaces.Crates)",
-  "sheet": "docs/art/sheets/Props.jpg",
+  "place": "Markets, farm yard, shops",
+  "sheet": "docs/art/sheets/PH_props.jpg",
   "size": [
-   2.06,
-   0.66,
-   0.66
+   2.03,
+   0.52,
+   0.63
   ],
   "tex": 2048,
   "tris": [
-   960,
-   240,
-   240
+   8720,
+   3488,
+   1045
   ],
-  "use": "Stack of produce crates"
+  "use": "Slatted crates of tomatoes, lemons, cucumbers, onions and aubergines"
  },
  "Crop_Berseem_1": {
   "kb": 19,
@@ -1421,6 +1475,24 @@
   ],
   "use": "Clay planter"
  },
+ "FuelPump": {
+  "kb": 71,
+  "path": "Models/Mazraa/Props/FuelPump",
+  "place": "Fuel stations",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   0.68,
+   1.18,
+   1.77
+  ],
+  "tex": 2048,
+  "tris": [
+   1108,
+   442,
+   166
+  ],
+  "use": "Fuel pump with counter, hoses and nozzles (brand head drawn in code)"
+ },
  "Ghada_1": {
   "kb": 169,
   "path": "Models/Mazraa/Trees/Ghada_1",
@@ -2003,6 +2075,24 @@
   ],
   "use": "Delta pigeon tower (burj hamam): landmark seen from far, pigeons circle it"
  },
+ "Radio": {
+  "kb": 45,
+  "path": "Models/Mazraa/Props/Radio",
+  "place": "Roadside radio spot",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   0.66,
+   0.22,
+   0.72
+  ],
+  "tex": 2048,
+  "tris": [
+   464,
+   184,
+   68
+  ],
+  "use": "Old wooden radio"
+ },
  "Reed_1": {
   "kb": 31,
   "path": "Models/Mazraa/Trees/Reed_1",
@@ -2079,23 +2169,59 @@
   ],
   "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
  },
+ "Sack": {
+  "kb": 80,
+  "path": "Models/Mazraa/Props/Sack",
+  "place": "Roadside and story spots",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   0.68,
+   0.54,
+   0.82
+  ],
+  "tex": 2048,
+  "tris": [
+   1084,
+   432,
+   162
+  ],
+  "use": "One tied grain sack"
+ },
  "Sacks": {
-  "kb": 223,
+  "kb": 434,
   "path": "Models/Mazraa/Props/Sacks",
   "place": "Mills, markets, farm store",
   "sheet": "docs/art/sheets/PH_props.jpg",
   "size": [
    2.05,
    1.35,
-   0.79
+   0.88
   ],
   "tex": 2048,
   "tris": [
-   4048,
-   1618,
-   606
+   7884,
+   3152,
+   1182
   ],
-  "use": "Burlap grain sacks on a pallet"
+  "use": "Woven grain sacks, tied and stitched, on a pallet"
+ },
+ "Sheaf": {
+  "kb": 493,
+  "path": "Models/Mazraa/Props/Sheaf",
+  "place": "Against the farm yard wall",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   1.87,
+   0.93,
+   1.93
+  ],
+  "tex": 2048,
+  "tris": [
+   3756,
+   3016,
+   3016
+  ],
+  "use": "Three standing sheaves of dry stalks, tied"
  },
  "Sidr_1": {
   "kb": 302,
@@ -2263,6 +2389,24 @@
    156
   ],
   "use": "Cafe chair with a rush seat"
+ },
+ "TeaSet": {
+  "kb": 94,
+  "path": "Models/Mazraa/Props/TeaSet",
+  "place": "Tea spots",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   0.55,
+   0.55,
+   0.26
+  ],
+  "tex": 2048,
+  "tris": [
+   1558,
+   623,
+   233
+  ],
+  "use": "Enamel tea pot and glasses on a brass tray"
  },
  "TeaTable": {
   "kb": 2747,
