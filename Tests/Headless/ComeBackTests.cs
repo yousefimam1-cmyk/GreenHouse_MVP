@@ -75,6 +75,7 @@ static class ComeBackTests
         GameEvents.RaiseHarvested(bed, 20f);
         T.Check("Rare: harvest pays a bonus, enters the book and is used up", eco.Money > money && CollectionBook.Instance.Has("rare", "golden") && rare.Kind(bed) < 0, (eco.Money - money).ToString());
 
+        T.Set(WorldClock.Instance, "<DayProgress>k__BackingField", 0.25f);   // morning: earlier sections may leave it evening, when the trader has gone
         var trader = TravellingTrader.Instance;
         int guard = 0; while (!trader.Here && guard++ < 4) WorldClock.Instance.NextDay();
         FakeEngine.Run(1.5f);

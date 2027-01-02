@@ -249,8 +249,9 @@ public class Actor : MonoBehaviour
         // set off and slow down gently, turn on the spot first when the way lies far to the side
         float off = Vector3.Angle(transform.forward, to);
         going = Mathf.MoveTowards(going, off > 60f ? 0f : Mathf.Min(speed, 0.15f + (to.magnitude - 0.35f) * 1.5f), (speed + 0.5f) * 2f * dt);
-        if (you != null) { Vector3 ahead = you.position - transform.position; ahead.y = 0f; if (ahead.sqrMagnitude < Personal * Personal && Vector3.Dot(ahead, transform.forward) > 0f) going = 0f; }   // still turning: no step towards the player
-        MoveTowards(to, going);
+        Vector3 was = transform.position; MoveTowards(to, going);
+        // judged after the turn: a step that ends closer than this is taken back, so turning on the way never cuts in
+        if (you != null) { Vector3 now = you.position - transform.position, before = you.position - was; now.y = before.y = 0f; if (now.sqrMagnitude < Personal * Personal && now.sqrMagnitude < before.sqrMagnitude) { transform.position = was; going = 0f; } }
         if (going < 0.08f) { Play("idle"); return; }
         if (carrying && person != null) { person.Play("carry-walk", BlendTime); playing = "carry-walk"; playKey = null; }
         else Play("walking", "walk", "run");
