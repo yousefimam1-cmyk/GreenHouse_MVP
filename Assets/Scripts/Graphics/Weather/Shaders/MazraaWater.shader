@@ -127,7 +127,7 @@ Shader "Mazraa/Water"
                     // wind lies on the water in patches (dark ruffled, light smooth) over a slow long swell
                     float gust = smoothstep(0.32, 0.68, Noise(p * 0.017 + _MazraaWind.xz * t * calm * 0.006).r);
                     r = r * (0.45 + 1.1 * gust) + Ripples(p, _MazraaWind.xz * 0.35, t * calm * 0.6 + 3.1, 0.075) * 0.55;
-                    r *= _Ripple * (0.07 + 0.13 * close) * (0.7 + 0.8 * saturate(_MazraaWind.w));
+                    r *= _Ripple * (0.11 + 0.13 * close) * (0.7 + 0.8 * saturate(_MazraaWind.w));
                     if (_MazraaWet.x > 0.02) r += RainRings(p, t * calm) * 0.22 * _MazraaWet.x * close;
                 }
                 float3 N = normalize(float3(-r.x, 1.0, -r.y));
@@ -151,14 +151,17 @@ Shader "Mazraa/Water"
                 // ---- body colour, sky, sun
                 float3 sun = MzSun(), amb = _MazraaAmbient.rgb;
                 float3 body = lerp(_BaseColor.rgb, _Deep.rgb, saturate(murk * murk)) * (sun * saturate(_MazraaSunDir.y) + amb);
-                float3 R = reflect(-V, N); R.y = abs(R.y) + 0.02; R = normalize(R);
-                float3 sky = q > 0.5 ? SampleSkyTexture(R, 1.0, 0).rgb * GetCurrentExposureMultiplier() : amb;
+                // far away many small waves share one pixel: together they mirror a higher, darker part of the sky, and less of it
+                float rough = _Ripple * (0.05 + 0.13 * saturate(dist / 90.0)) * (0.6 + 0.8 * saturate(_MazraaWind.w)) * up;
+                float3 R = reflect(-V, N); R.y = abs(R.y) + 0.02 + rough * 1.6; R = normalize(R);
+                float3 sky = q > 0.5 ? SampleSkyTexture(R, 1.0 + rough * 8.0, 0).rgb * GetCurrentExposureMultiplier() : amb;
                 sky = Reflection(i.rws, R, q, i.cs.xy, sky);
                 float NdotV = saturate(dot(N, V));
-                float fres = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0);
+                float fres = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0 * exp(-2.69 * rough)) / (1.0 + 22.7 * pow(rough, 1.5));
                 fres = lerp(0.04, fres, up) * _Smoothness;
                 float3 H = normalize(V + _MazraaSunDir.xyz);
-                float spec = q > 0.5 ? pow(saturate(dot(N, H)), 420.0) * 26.0 * step(0.0, _MazraaSunDir.y) : 0.0;
+                float tight = lerp(420.0, 90.0, saturate(rough * 5.0));   // a glittering path under a low sun
+                float spec = q > 0.5 ? pow(saturate(dot(N, H)), tight) * 0.062 * tight * step(0.0, _MazraaSunDir.y) : 0.0;
                 float3 shine = sky * fres + min(sun * spec, 6.0) * fres * 4.0;
 
                 // ---- foam: a broken line at the bank, thin streaks carried by the flow
@@ -168,7 +171,7 @@ Shader "Mazraa/Water"
                     float2 carried = float2(i.uv.x, i.uv.y - length(flow) * t * calm);
                     float n = Noise(carried * float2(0.5, 0.22)).a, n2 = Noise(carried * float2(0.21, 0.05) + 0.3).r;
                     float bank = 1.0 - saturate(i.uv.x / (0.12 + 0.38 * n2));
-                    foam = saturate(bank * 1.6 - (1.0 - n) * 0.9) + smoothstep(0.80, 0.95, n * n2 * 1.9) * 0.35;
+                    foam = saturate(bank * 1.6 - (1.0 - n) * 0.9);   // only at the bank: nets of foam in the open looked like a swimming pool
                     foam = saturate(foam) * _Foam * saturate(1.0 - dist / 90.0);
                 }
 

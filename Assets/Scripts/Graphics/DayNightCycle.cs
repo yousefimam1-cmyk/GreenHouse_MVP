@@ -119,7 +119,9 @@ public class DayNightCycle : MonoBehaviour
         weatherLight = weatherLight < 0f ? wTarget : Mathf.MoveTowards(weatherLight, wTarget, Time.deltaTime * 0.12f);
         float weather = weatherLight;
         float storm = WeatherFX.Instance != null && !GameMenu.OnTitle ? WeatherFX.Instance.Model.StormDust : 0f;
-        float sunAmt = Smooth(-2f, 8f, alt), moonAmt = Smooth(-5f, -12f, alt);
+        // the real sky glows on its own while the sun is just below the horizon: there the light stays on until -7 degrees and only then becomes the moon
+        bool real = PhysicalSky.On; float change = real ? -8.75f : -3.5f, discAmt = Smooth(-2f, 8f, alt);
+        float sunAmt = real ? Smooth(-8.5f, -7f, alt) : discAmt, moonAmt = real ? Smooth(-9f, -13f, alt) : Smooth(-5f, -12f, alt);
         float day = Smooth(-12f, 6f, alt);           // sky: night .. day (the dusk glow outlasts the sun)
         float level = Smooth(-2f, 12f, alt);         // exposure: opens up as the sun goes, so 18:00 glows instead of going black
         float low = 1f - Smooth(3f, 24f, alt);       // how much of the dawn / dusk colours
@@ -128,14 +130,15 @@ public class DayNightCycle : MonoBehaviour
         {
             // Sun and moon share the one light. It is at zero between -5 and -2 degrees, which is when it changes sides: no pop.
             float yaw = sunBaseRot.eulerAngles.y;
-            if (alt > -3.5f) sun.transform.rotation = Quaternion.Euler(0f, yaw, 0f) * Quaternion.AngleAxis(SunTilt, Vector3.forward) * Quaternion.Euler(a, 0f, 0f);
+            if (alt > change) sun.transform.rotation = Quaternion.Euler(0f, yaw, 0f) * Quaternion.AngleAxis(SunTilt, Vector3.forward) * Quaternion.Euler(a, 0f, 0f);
             else sun.transform.rotation = Quaternion.Euler(42f, yaw + 160f, 0f);
-            sun.intensity = Mathf.Max(1e-4f, sunIntensity * weather * (1f - 0.7f * storm) * (sunAmt * Mathf.Lerp(0.75f, 1f, Smooth(8f, 35f, alt)) + moonAmt * MoonLevel));
-            sun.color = alt > -3.5f ? Color.Lerp(SunDay, morning ? SunDawn : SunDusk, low) : Moon;
+            sun.intensity = Mathf.Max(1e-4f, sunIntensity * weather * (1f - 0.7f * storm) * (sunAmt * (real ? PhysicalSky.SunGain : Mathf.Lerp(0.75f, 1f, Smooth(8f, 35f, alt))) + moonAmt * MoonLevel));
+            sun.color = alt > change ? real ? PhysicalSky.SunColor(alt, morning) : Color.Lerp(SunDay, morning ? SunDawn : SunDusk, low) : Moon;
             if (storm > 0f) sun.color = Color.Lerp(sun.color, StormSun, storm);
-            SunDisc.Set(sun, Mathf.Clamp01(weather) * (1f - storm) * (sunAmt + 0.35f * moonAmt));
+            SunDisc.Set(sun, Mathf.Clamp01(weather) * (1f - storm) * (real ? discAmt : sunAmt + 0.35f * moonAmt));
             HdrpLook.SetLightLevel(sunIntensity * weather * Mathf.Lerp(NightLevel, 1f, level));
         }
+        PhysicalSky.Drive(sun, alt, alt > change ? 0f : Mathf.Max(0.001f, moonAmt), Mathf.Clamp01((1f - weather) * 1.4f), storm, weather);
         // sky: night -> twilight -> day; dawn is pink and cool, dusk is deep orange; bad weather greys it
         var twi = morning ? SkyDawn : SkyDusk;
         float grey = Mathf.Clamp01((1f - weather) * 1.4f);

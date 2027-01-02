@@ -19,6 +19,7 @@ public partial class SladePlaytest
             case "fieldlook": case "fieldlook_delta":   // a hectare in strips of every state, the combine and the plough at work, dry and wet wheel marks
                 Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm(s == "fieldlook" ? "najd" : "nile_delta", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step("field_look", 1500f, FieldLookBody()); break;
             case "look8": case "look8_delta": if (s == "look8_delta") Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm(s == "look8" ? "najd" : "nile_delta", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step(s, 1500f, Look8Body()); break;
+            case "light": case "light_delta": if (s == "light_delta") Dlc.Provider = id => true; yield return ToMainMenu(false); yield return NewFarm(s == "light" ? "najd" : "nile_delta", false); yield return Step("first_day_card", 120f, CardBody()); yield return Step(s, 3600f, LightBody()); break;
             case "look": yield return Step("look", 300f, LookBody()); break;
             case "lookdiag":   // what materials, lights and volumes really are (look_*.txt) + lighting A/B pictures
                 yield return Step("lookdiag_title", 420f, LookDiagTitle()); yield return Step("main_menu", 120f, MainMenuBody()); yield return NewFarm("najd", false); yield return Step("lookdiag", 900f, LookDiagBody()); break;

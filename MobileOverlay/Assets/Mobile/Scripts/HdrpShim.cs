@@ -93,13 +93,13 @@ namespace UnityEngine.Rendering.HighDefinition
 
     // ---- screen-space effects phones do not run
     [SupportedOnRenderPipeline(typeof(MazraaHdrpOnly))]
-    public class ScreenSpaceAmbientOcclusion : VolumeComponent { public HdParam<float> intensity = new HdParam<float>(0f), radius = new HdParam<float>(2f); }
+    public class ScreenSpaceAmbientOcclusion : VolumeComponent { public HdParam<float> intensity = new HdParam<float>(0f), radius = new HdParam<float>(2f), directLightingStrength = new HdParam<float>(0f); }
     [SupportedOnRenderPipeline(typeof(MazraaHdrpOnly))]
     public class ContactShadows : VolumeComponent { public HdParam<bool> enable = new HdParam<bool>(false); public HdParam<float> length = new HdParam<float>(0.15f); }
     [SupportedOnRenderPipeline(typeof(MazraaHdrpOnly))]
     public class ScreenSpaceReflection : VolumeComponent { public HdParam<bool> enabled = new HdParam<bool>(true); }
     [SupportedOnRenderPipeline(typeof(MazraaHdrpOnly))]
-    public class MotionBlur : VolumeComponent { public HdParam<float> intensity = new HdParam<float>(0f); }
+    public class MotionBlur : VolumeComponent { public HdParam<float> intensity = new HdParam<float>(0f), minimumVelocity = new HdParam<float>(2f), maximumVelocity = new HdParam<float>(200f); }
     [SupportedOnRenderPipeline(typeof(MazraaHdrpOnly))]
     public class DepthOfField : VolumeComponent
     {

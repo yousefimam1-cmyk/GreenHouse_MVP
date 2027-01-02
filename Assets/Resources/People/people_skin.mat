@@ -12,6 +12,7 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
+  - _MATERIAL_FEATURE_SUBSURFACE_SCATTERING
   - _NORMALMAP
   - _NORMALMAP_TANGENT_SPACE
   m_InvalidKeywords: []
@@ -66,7 +67,11 @@ Material:
     - _EmissiveExposureWeight: 1
     - _EmissiveIntensity: 1
     - _EnableFogOnTransparent: 1
-    - _MaterialID: 1
+    - _DiffusionProfileHash: 2.41382837
+    - _MaterialID: 0
+    - _SubsurfaceMask: 0.8
+    - _TransmissionEnable: 0
+    - _TransmissionMask: 0
     - _Metallic: 0
     - _MetallicRemapMax: 1
     - _MetallicRemapMin: 0
