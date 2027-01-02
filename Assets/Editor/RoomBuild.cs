@@ -143,7 +143,7 @@ namespace UnityRoom
                 }
             float light = sum / n;
             Need(light > .005f, "the room is dark: baked light " + light);
-            float ev = Mathf.Clamp(Mathf.Log(.75f / light, 2), -2, 2);
+            float ev = Mathf.Clamp(Mathf.Log(.75f / light, 2), -5, 3);
             exposure.postExposure.Override(ev);
             EditorUtility.SetDirty(exposure);
             Debug.Log($"ROOM baked light {light:0.000}, exposure {ev:+0.00;-0.00} EV");
