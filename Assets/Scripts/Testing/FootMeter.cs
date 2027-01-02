@@ -10,7 +10,7 @@ public class FootMeter
 {
     private float Heel => p.Data.joints[20].y;   // height of the foot bone over a flat sole
     public int Steps { get; private set; }
-    public float Slip, WorstStep, Turn, High, Low, Pop, Travelled, Sum; public int Frames;
+    public float Slip, WorstStep, Turn, High, Low, Pop, Travelled, Sum; public int Frames; public string PopAt = "";
     private readonly PersonBody p; private readonly Transform[] foot, watch; private Vector3 HeelAt(int i) => foot[i].TransformPoint(new Vector3(0f, -Heel, -0.055f)); private Vector3 BallAt(int i) => foot[i].TransformPoint(new Vector3(0f, -Heel, 0.125f)); private readonly Func<Vector3, float> ground;
     private readonly Vector3[] wasF = new Vector3[2], wasB = new Vector3[2], p1, p2; private readonly bool[] down = new bool[2]; private readonly float[] stance = new float[2];
     private Vector3 at; private float yaw; private int n;
@@ -36,7 +36,7 @@ public class FootMeter
                 down[i] = planted;
             }
         }
-        for (int i = 0; i < watch.Length; i++) { Vector3 q = p.transform.InverseTransformPoint(watch[i].position); if (n > 1) Pop = Mathf.Max(Pop, (q - 2f * p1[i] + p2[i]).magnitude); p2[i] = p1[i]; p1[i] = q; }
+        for (int i = 0; i < watch.Length; i++) { Vector3 q = p.transform.InverseTransformPoint(watch[i].position); float j = (q - 2f * p1[i] + p2[i]).magnitude; if (n > 1 && j > Pop) { Pop = j; PopAt = watch[i].name + " at " + (n * dt).ToString("F2") + " s"; } p2[i] = p1[i]; p1[i] = q; }
         for (int i = 0; i < 2; i++) { wasF[i] = HeelAt(i); wasB[i] = BallAt(i); }
         at = now; yaw = y; n++;
     }
@@ -45,5 +45,5 @@ public class FootMeter
 
     /// <summary>Centimetres a planted foot slides in one step.</summary>
     public float PerStep { get { for (int i = 0; i < 2; i++) if (down[i]) { End(i); down[i] = false; } return Steps > 0 ? Slip * 100f / Steps : 0f; } }
-    public override string ToString() => "slip " + PerStep.ToString("F1") + " cm a step (worst " + (WorstStep * 100f).ToString("F1") + ", " + Steps + " steps, " + Travelled.ToString("F1") + " m), sole off the ground " + (Frames > 0 ? Sum * 100f / Frames : 0f).ToString("F1") + " cm (" + (Low * 100f).ToString("F0") + " to " + (High * 100f).ToString("F0") + "), turn " + Turn.ToString("F0") + " deg/s, jolt " + (Pop * 100f).ToString("F1") + " cm";
+    public override string ToString() => "slip " + PerStep.ToString("F1") + " cm a step (worst " + (WorstStep * 100f).ToString("F1") + ", " + Steps + " steps, " + Travelled.ToString("F1") + " m), sole off the ground " + (Frames > 0 ? Sum * 100f / Frames : 0f).ToString("F1") + " cm (" + (Low * 100f).ToString("F0") + " to " + (High * 100f).ToString("F0") + "), turn " + Turn.ToString("F0") + " deg/s, jolt " + (Pop * 100f).ToString("F1") + " cm " + PopAt;
 }
