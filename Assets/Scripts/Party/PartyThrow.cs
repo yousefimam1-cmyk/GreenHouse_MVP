@@ -7,11 +7,11 @@ using UnityEngine;
 /// </summary>
 public partial class Party
 {
-    public enum Thing { Melon, Hen, Bale, Friend }
+    public enum Thing { Melon, Hen, Bale, Friend, Pumpkin, Tomato, Jar, Crate, Fence, Sack, Tyre }
     public const int Melons = 6, Hens = 2;
-    private class Prop { public Thing kind; public Transform t; public Vector3 home; public ulong holder; public bool heldNow; public float back; }
+    private class Prop { public Thing kind; public Transform t; public Vector3 home; public ulong holder; public bool heldNow; public float back; public bool broken; }
     private readonly List<Prop> props = new List<Prop>();
-    private class Flight { public Prop prop; public Carriable bale; public Vector3 v; public Transform t; public ulong by; public Vector3 from; public float age; }
+    private class Flight { public Prop prop; public Carriable bale; public Vector3 v; public Transform t; public ulong by; public Vector3 from; public float age, hit; }
     private readonly List<Flight> flights = new List<Flight>();
     private int inHand = -1;                 // prop index in my hands
     private ulong held, holding;             // who carries me / whom I carry (player id + 1; 0 = nobody)
@@ -40,15 +40,173 @@ public partial class Party
             t.position = home;
             props.Add(new Prop { kind = melon ? Thing.Melon : Thing.Hen, t = t, home = home });
         }
+        MakeYard();
+        LoadBroken();
+    }
+
+    /// <summary>The yard of things to throw and run over, south of the games field. All of it belongs to the game: no goods,
+    /// mission things or anything the player bought is ever here.</summary>
+    private static readonly (Thing kind, float x, float z)[] Yard =
+    {
+        (Thing.Jar, -7f, -12.5f), (Thing.Jar, -6.2f, -12.5f), (Thing.Jar, -5.4f, -12.5f), (Thing.Crate, -3.8f, -12.5f), (Thing.Crate, -2.9f, -12.5f),
+        (Thing.Bale, -1.2f, -12.8f), (Thing.Bale, 0.2f, -12.8f), (Thing.Pumpkin, 1.8f, -12.4f), (Thing.Pumpkin, 2.5f, -12.6f),
+        (Thing.Tomato, 3.6f, -12.3f), (Thing.Tomato, 3.9f, -12.6f), (Thing.Tomato, 4.2f, -12.3f), (Thing.Sack, 5.4f, -12.6f), (Thing.Tyre, 6.6f, -12.6f),
+        (Thing.Fence, -7f, -15f), (Thing.Fence, -5.1f, -15f), (Thing.Fence, -3.2f, -15f),
+    };
+
+    private void MakeYard()
+    {
+        foreach (var y in Yard)
+        {
+            var home = Build.OnGround(Arena + new Vector3(y.x, 0f, y.z));
+            Transform t;
+            if (y.kind == Thing.Sack)
+            {
+                t = new GameObject("Sack").transform; t.SetParent(transform, false);
+                var cloth = Build.Mat(new Color(0.76f, 0.64f, 0.44f), 0.05f);
+                Bare(Build.Part(PrimitiveType.Sphere, t, new Vector3(0f, 0.26f, 0f), new Vector3(0.52f, 0.52f, 0.46f), cloth, "Body"));
+                Bare(Build.Part(PrimitiveType.Sphere, t, new Vector3(0f, 0.54f, 0f), new Vector3(0.16f, 0.16f, 0.14f), cloth, "Neck"));
+            }
+            else if (y.kind == Thing.Tyre)
+            {
+                t = new GameObject("Old tyre").transform; t.SetParent(transform, false);
+                var rubber = Build.Mat(new Color(0.09f, 0.09f, 0.09f), 0.2f);
+                for (int k = 0; k < 10; k++) { float a = k * 36f; Bare(Build.Part(PrimitiveType.Cube, t, new Vector3(Mathf.Sin(a * Mathf.Deg2Rad) * 0.27f, 0.09f, Mathf.Cos(a * Mathf.Deg2Rad) * 0.27f), new Vector3(0.2f, 0.18f, 0.13f), rubber, "Tread", new Vector3(0f, a, 0f))); }
+            }
+            else t = Smash.Whole(KindOf(y.kind), transform);
+            t.position = home;
+            props.Add(new Prop { kind = y.kind, t = t, home = home });
+        }
+    }
+
+    private static void Bare(GameObject g) { var c = g.GetComponent<Collider>(); if (c != null) Destroy(c); }
+
+    private static Smash.Kind KindOf(Thing t) => t == Thing.Pumpkin ? Smash.Kind.Pumpkin : t == Thing.Tomato ? Smash.Kind.Tomato : t == Thing.Jar ? Smash.Kind.Jar
+        : t == Thing.Crate ? Smash.Kind.Crate : t == Thing.Bale ? Smash.Kind.Bale : t == Thing.Fence ? Smash.Kind.Fence : Smash.Kind.Melon;
+
+    /// <summary>Only these break. Hens, people, sacks and tyres never do.</summary>
+    public static bool Breakable(Thing t) => t == Thing.Melon || t == Thing.Pumpkin || t == Thing.Tomato || t == Thing.Jar || t == Thing.Crate || t == Thing.Bale || t == Thing.Fence;
+
+    public Thing PropKind(int i) => props[i].kind;
+    public Transform PropBody(int i) => props[i].t;
+    public bool PropBroken(int i) => i >= 0 && i < props.Count && props[i].broken;
+
+    private void SetBroken(int i, bool on)
+    {
+        var p = props[i]; if (p.broken == on) return;
+        p.broken = on;
+        if (p.t != null) { p.t.gameObject.SetActive(!on); if (!on) { p.t.position = p.home; p.t.rotation = Quaternion.identity; Smash.Squash(p.t, 0.3f); } }
+    }
+
+    private static int Today => WorldClock.Instance != null ? WorldClock.Instance.Day : 1;
+
+    /// <summary>What is broken today stays broken through a save; melons come back by themselves.</summary>
+    private void SaveBroken()
+    {
+        var sb = new System.Text.StringBuilder().Append(Today).Append(';');
+        for (int i = 0; i < props.Count; i++) if (props[i].broken && props[i].kind != Thing.Melon) sb.Append(i).Append(',');
+        SaveData.SetString("mazraa.smash", sb.ToString());
+    }
+
+    private void LoadBroken()
+    {
+        var p = SaveData.GetString("mazraa.smash", "").Split(';');
+        bool today = p.Length == 2 && NetText.PI(p[0]) == Today;
+        var list = today ? new HashSet<string>(p[1].Split(',')) : new HashSet<string>();
+        for (int i = 0; i < props.Count; i++) SetBroken(i, list.Contains(i.ToString()));
+    }
+
+    /// <summary>A new day: the pots and fences are back.</summary>
+    private void Mend()
+    {
+        if (NetSession.IsOnline && !NetSession.IsHost) return;
+        for (int i = 0; i < props.Count; i++) SetBroken(i, false);
+        SaveBroken(); NetWorld.MarkDirty("party");
+    }
+
+    /// <summary>The host (or a lone player) breaks a thing; everybody else is told.</summary>
+    public bool Break(int i, Vector3 at, Vector3 vel)
+    {
+        if (NetSession.IsOnline && !NetSession.IsHost) return false;
+        if (i < 0 || i >= props.Count || props[i].broken || props[i].heldNow || !Breakable(props[i].kind)) return false;
+        flights.RemoveAll(f => f.prop == props[i]);
+        Shatter(i, at, vel);
+        if (props[i].kind == Thing.Melon) props[i].back = 6f;
+        else SaveBroken();
+        NetWorld.Event("party", "smash;" + i + ";" + S(at) + ";" + S(vel));
+        NetWorld.MarkDirty("party");
+        return true;
+    }
+
+    private void Shatter(int i, Vector3 at, Vector3 vel)
+    {
+        var p = props[i];
+        Smash.Burst(KindOf(p.kind), at, p.t.rotation, vel);
+        SetBroken(i, true);
+        if (p.kind == Thing.Melon) p.back = 6f;
+        if (FindPlayer() && Flat(at, player.position) < 12f) { Smash.Laugh(at); if (emote <= 0f && down <= 0f && OnFoot && inputs != null && inputs.move.sqrMagnitude < 0.01f) Emote(4); }
+    }
+
+    /// <summary>Vehicles of anybody, moving, over the yard: pots and fences break, sacks and tyres only squash.</summary>
+    private void RunOver(float dt)
+    {
+        if (NetSession.IsOnline && !NetSession.IsHost) return;
+        Drives(Vehicle.Current, dt);
+        var mp = MultiplayerManager.Instance;
+        if (mp != null && NetSession.IsOnline) foreach (var r in mp.Remotes) if (r != null && r.VehicleId.Length > 0) Drives(NetIds.Find<Vehicle>(r.VehicleId), dt);
+    }
+
+    private readonly Dictionary<Vehicle, Vector3> drove = new Dictionary<Vehicle, Vector3>();
+    private void Drives(Vehicle v, float dt)
+    {
+        if (v == null) return;
+        Vector3 now = v.transform.position, was;
+        bool had = drove.TryGetValue(v, out was);
+        drove[v] = now;
+        if (!had || Flat(now, Arena) > 40f) return;
+        Vector3 step = now - was; step.y = 0f;
+        float speed = step.magnitude / dt;
+        if (speed < 3f || speed > 40f) return;   // a teleport is not a hit
+        var back = Quaternion.Inverse(v.transform.rotation);
+        for (int i = 0; i < props.Count; i++)
+        {
+            var p = props[i];
+            if (p.broken || p.heldNow || p.kind == Thing.Hen) continue;
+            Vector3 d = back * (p.t.position - now);
+            if (Mathf.Abs(d.x) > v.BodyHalfExtents.x + 0.4f || Mathf.Abs(d.z) > v.BodyHalfExtents.z + 0.4f || Mathf.Abs(d.y) > 2.5f) continue;
+            if (Breakable(p.kind)) Break(i, p.t.position, step / dt);
+            else if (Smash.Squashing == 0) Smash.Squash(p.t, 0.4f);
+        }
+    }
+
+    /// <summary>Catch a thing in the air: points when it was somebody else's throw.</summary>
+    private void Catch(NetActor who, int i)
+    {
+        var f = flights.Find(x => x.prop == props[i]);
+        if (f == null || Holds(who.Id) >= 0 || carrying.ContainsKey(who.Id) || (who.Position - f.t.position).sqrMagnitude > 12f) return;
+        flights.Remove(f);
+        ulong by = f.by;
+        Take(who, i);
+        if (by == who.Id) return;
+        Count(who.Name, Tally.Clean, 1f);
+        if (props[i].kind == Thing.Melon && Now == Game.Toss && State == Phase.Play) Score += 2;
+        UiSounds.Play("ui_open");
+        CozyFx.Alert(Loc.Display(Loc.Raw("Clean catch!")));
+    }
+
+    private void Take(NetActor who, int i)
+    {
+        props[i].heldNow = true; props[i].holder = who.Id; props[i].back = 0f;
+        if (who.IsLocal) inHand = i;
+        Smash.Squash(props[i].t, 0.3f);
+        NetWorld.MarkDirty("party");
     }
 
     private static Transform Melon(Transform parent, float size)
     {
-        var go = new GameObject("Watermelon").transform; go.SetParent(parent, false);
-        var dark = Build.Mat(new Color(0.12f, 0.36f, 0.14f), 0.4f); var light = Build.Mat(new Color(0.36f, 0.62f, 0.24f), 0.4f);
-        Build.Part(PrimitiveType.Sphere, go, new Vector3(0f, size * 0.5f, 0f), new Vector3(size, size, size * 1.25f), dark, "Skin");
-        for (int i = -1; i <= 1; i++) Build.Part(PrimitiveType.Sphere, go, new Vector3(i * size * 0.26f, size * 0.5f, 0f), new Vector3(size * 0.16f, size * (i == 0 ? 1.02f : 0.9f), size * 1.27f), light, "Stripe");
-        return go;
+        var t = Smash.Whole(Smash.Kind.Melon, parent);
+        t.name = "Watermelon"; t.localScale = Vector3.one * (size / 0.42f);
+        return t;
     }
 
     /// <summary>F (pick up / put down) near something of ours; false = leave the key to the hay bales and crates.</summary>
@@ -58,6 +216,9 @@ public partial class Party
         if (HandsFull) { NetActions.Do("party", "throw", S(Hand()), S(Vector3.zero)); inHand = -1; holding = 0; return true; }
         var life = PlayerLife.Instance;
         if (life != null && life.Carried != null) return false;
+        for (int i = flights.Count - 1; i >= 0; i--)
+            if (flights[i].prop != null && flights[i].age > 0.25f && (flights[i].t.position - player.position - Vector3.up).sqrMagnitude < 5f)
+            { NetActions.Do("party", "catch", NetText.I(props.IndexOf(flights[i].prop))); return true; }
         string what = Near();
         if (what == null) return false;
         NetActions.Do("party", "grab", what);
@@ -69,7 +230,7 @@ public partial class Party
     {
         Vector3 p = player.position; float best = 2f; string got = null;
         for (int i = 0; i < props.Count; i++)
-            if (!props[i].heldNow && props[i].back <= 0f) { float d = Flat(props[i].t.position, p); if (d < best) { best = d; got = "p" + i; } }
+            if (!props[i].heldNow && !props[i].broken && props[i].kind != Thing.Fence && (props[i].back <= 0f || props[i].kind != Thing.Melon)) { float d = Flat(props[i].t.position, p); if (d < best) { best = d; got = "p" + i; } }
         var mp = MultiplayerManager.Instance;
         if (mp != null && NetSession.IsOnline) foreach (var r in mp.Remotes) if (r != null && r.VehicleId.Length == 0) { float d = Flat(r.transform.position, p); if (d < best) { best = d; got = "f" + r.Id; } }
         return got;
@@ -84,10 +245,8 @@ public partial class Party
         if (what[0] == 'p')
         {
             int i = NetText.PI(what.Substring(1));
-            if (i < 0 || i >= props.Count || props[i].heldNow || (who.Position - props[i].t.position).sqrMagnitude > 25f) return;
-            props[i].heldNow = true; props[i].holder = who.Id;
-            if (who.IsLocal) inHand = i;
-            NetWorld.MarkDirty("party");
+            if (i < 0 || i >= props.Count || props[i].heldNow || props[i].broken || props[i].kind == Thing.Fence || (who.Position - props[i].t.position).sqrMagnitude > 25f) return;
+            Take(who, i);
         }
         else
         {
@@ -168,6 +327,7 @@ public partial class Party
         f.t.position = from;
         flights.Add(f);
         if (v.sqrMagnitude > 1f) UiSounds.Play("boing");
+        if (f.prop != null && f.prop.kind == Thing.Hen) Smash.Squash(f.t, -0.25f);
     }
 
     private void TickThrow(float dt)
@@ -181,6 +341,7 @@ public partial class Party
             f.age += dt;
             f.v.y -= (hen && f.v.y < 0f ? 2.5f : 9.8f) * dt;
             if (hen && f.v.y < -1.6f) f.v.y = -1.6f;   // flutters down
+            f.hit = Mathf.Max(f.hit, f.v.magnitude);
             Vector3 p = f.t.position, q = p + f.v * dt;
             RaycastHit hit;
             Vector3 step = q - p; step.y = 0f;
@@ -222,14 +383,23 @@ public partial class Party
             if (NetSession.IsHost && far > 1.5f) Count(NameOf(f.by), Tally.Throw, far);
             TossLanded(f.prop, f.t.position);
         }
+        int at = f.prop != null ? props.IndexOf(f.prop) : -1;
+        if (at >= 0 && Breakable(f.prop.kind) && Smash.Breaks(KindOf(f.prop.kind), f.hit) && Break(at, f.t.position, f.v)) return;
         if (f.bale != null) { if (PlayerLife.Instance != null) PlayerLife.Instance.Settle(f.bale, f.t.position, f.t.rotation); }
         else if (f.prop != null)
         {
             f.t.rotation = Quaternion.identity;
             if (f.prop.kind == Thing.Melon) f.prop.back = 6f;
-            else { f.prop.back = 4f; UiSounds.Play("boing"); }
+            else if (f.prop.kind == Thing.Hen) { f.prop.back = 4f; UiSounds.Play("boing"); }
+            else f.prop.back = 30f;
+            Smash.Squash(f.t, f.prop.kind == Thing.Hen ? 0.45f : 0.35f);
         }
-        else if (f == myFlight) myFlight = null;
+        else
+        {
+            if (f == myFlight) myFlight = null;
+            HayLanding();
+        }
+        if (f.bale != null) Smash.Squash(f.t, 0.3f);
         if (AmbientAudio.Instance != null) AmbientAudio.Instance.PlayThump(f.t.position, 0.3f);
         if (f.v.sqrMagnitude > 1f) Puff(f.t.position + Vector3.up * 0.15f, Dust);
     }
@@ -247,8 +417,9 @@ public partial class Party
                 else { var r = Remote(p.holder); if (r == null) { if (NetSession.IsHost) { p.heldNow = false; p.back = 0.1f; if (p.holder == Me) inHand = -1; } continue; } at = r.transform.position + r.transform.forward * 0.6f + Vector3.up * 1.1f; }
                 p.t.position = at - Vector3.up * 0.2f;
             }
-            else if (p.back > 0f && (p.back -= dt) <= 0f) p.t.position = p.home;
+            else if (p.back > 0f && (p.back -= dt) <= 0f) { if (p.kind == Thing.Melon) SetBroken(i, false); p.t.position = p.home; }
         }
+        if (dt > 0f) RunOver(dt);
         if (NetSession.IsHost)
             foreach (var kv in new List<KeyValuePair<ulong, float>>(carriedSince))
                 if (carrying.ContainsKey(kv.Key) && (Time.time - kv.Value > 10f || (kv.Key != Me && Remote(kv.Key) == null))) { carrying.Remove(kv.Key); if (kv.Key == Me) holding = 0; NetWorld.MarkDirty("party"); }

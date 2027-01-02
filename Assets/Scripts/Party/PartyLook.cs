@@ -233,7 +233,10 @@ public partial class Party
         foreach (var kv in Per)
         {
             var s = Load_(kv.Key); if (s == null) continue;
-            for (int i = 0; i < Mathf.Min(count, 3); i++)
+            // over the side they go: the first smashes, the rest bounce away
+            Smash.Burst(Smash.Kind.Melon, s.position + s.right * 1.2f, s.rotation, s.right * 3f - s.forward);
+            if (FindPlayer() && Flat(s.position, player.position) < 12f) Smash.Laugh(s.position);
+            for (int i = 1; i < Mathf.Min(count, 3); i++)
             {
                 var t = Melon(transform, 0.42f); t.position = s.position + Vector3.up * 0.2f;
                 bits.Add(new Bit { t = t, v = s.right * (i % 2 == 0 ? 2.2f : -2.2f) - s.forward * 1.5f + Vector3.up * 3f, life = 3.5f, max = 3.5f, size = 1f, melon = true });

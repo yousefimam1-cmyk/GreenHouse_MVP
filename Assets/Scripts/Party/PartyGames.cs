@@ -388,6 +388,8 @@ public partial class Party
                 m.localPosition = car != null ? new Vector3((k % 3 - 1) * dx + jig * 0.01f, 0.22f + k / 6 * 0.3f + Mathf.Abs(jig) * 0.03f, (k % 6 / 3 - 0.5f) * dz)
                     : new Vector3((k % 2) * 0.2f - 0.1f + jig * 0.01f * k, k / 2 * 0.3f, 0f);
                 m.localRotation = Quaternion.Euler(0f, k * 47f, car != null ? jig * 8f : 0f);
+                float soft = jig * 0.07f;
+                m.localScale = new Vector3(1f - soft, 1f + soft, 1f - soft);
             }
             if (car == null) { s.position = body.position + Vector3.up * 2f; s.rotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 7f) * 8f); }
             else
@@ -418,6 +420,7 @@ public partial class Party
 
     private void OnDay(int day)
     {
+        Mend();
         titles.Clear();
         foreach (int t in new[] { (int)Tally.Throw, (int)Tally.Falls, (int)Tally.Clean, (int)Tally.Lost })
         {
@@ -441,6 +444,7 @@ public partial class Party
         sb.Append('|'); foreach (var kv in Per) sb.Append(kv.Key).Append(':').Append(kv.Value).Append('/');
         sb.Append('|'); for (int i = 0; i < props.Count; i++) if (props[i].heldNow) sb.Append(i).Append(':').Append(props[i].holder).Append('/');
         sb.Append('|'); foreach (var kv in carrying) sb.Append(kv.Key).Append(':').Append(kv.Value).Append('/');
+        sb.Append('|'); for (int i = 0; i < props.Count; i++) if (props[i].broken) sb.Append(i).Append('/');
         return sb.ToString();
     }
 
@@ -454,7 +458,8 @@ public partial class Party
         Per.Clear(); foreach (var kv in Pairs(p[2])) Per[kv.Key] = (int)kv.Value;
         ulong me = Me; inHand = -1; held = 0; holding = 0;
         foreach (var x in props) x.heldNow = false;
-        foreach (var kv in Pairs(p[3])) { int i = (int)kv.Key; if (i < props.Count) { props[i].heldNow = true; props[i].holder = kv.Value; props[i].back = 0f; if (kv.Value == me) inHand = i; } }
+        if (p.Length > 5) { var gone = new HashSet<string>(p[5].Split('/')); for (int i = 0; i < props.Count; i++) SetBroken(i, gone.Contains(i.ToString())); }
+        foreach (var kv in Pairs(p[3])) { int i = (int)kv.Key; if (i < props.Count) { flights.RemoveAll(f => f.prop == props[i]); props[i].heldNow = true; props[i].holder = kv.Value; props[i].back = 0f; if (kv.Value == me) inHand = i; } }
         foreach (var kv in Pairs(p[4])) { if (kv.Key == me) holding = kv.Value + 1; if (kv.Value == me) held = kv.Key + 1; }
     }
 
@@ -467,5 +472,5 @@ public partial class Party
         }
     }
 
-    public void RestoreLocal() { Now = Game.None; State = Phase.None; Points.Clear(); Per.Clear(); inHand = -1; held = holding = 0; carrying.Clear(); foreach (var x in props) x.heldNow = false; }
+    public void RestoreLocal() { Now = Game.None; State = Phase.None; Points.Clear(); Per.Clear(); inHand = -1; held = holding = 0; carrying.Clear(); foreach (var x in props) x.heldNow = false; LoadBroken(); }
 }
