@@ -7,13 +7,13 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: PH_weathered_brown_planks
-    second: {fileID: 2100000, guid: 445e740598b99ea6a7f035f958c9de28, type: 2}
+      name: PH_atlas
+    second: {fileID: 2100000, guid: 6e8ea5b1a324ae2effaaa923fac48059, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: PH_atlas
-    second: {fileID: 2100000, guid: 6e8ea5b1a324ae2effaaa923fac48059, type: 2}
+      name: PH_weathered_brown_planks
+    second: {fileID: 2100000, guid: 445e740598b99ea6a7f035f958c9de28, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

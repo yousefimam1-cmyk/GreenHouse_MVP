@@ -13,7 +13,7 @@ public static class FarmLook
     {
         "Animal Pen", "Roadside Stand", "Shop Stall", "Fish Reservoir", "Aquaculture Tanks", "LoadingBay", "Market",
         "Daily Quest Board", "Collection Crate", "Produce Crate", "Hay Bale", "Orchard", "Utility Yard", "Utilities Yard", "Farm Storage", "Irrigation Network",
-        "Animal Records Board", "Pen Shade", "Flower Stall", "Festival Stand",
+        "Dovecote", "Animal Records Board", "Pen Shade", "Flower Stall", "Festival Stand",
     };
     private static readonly HashSet<int> done = new HashSet<int>();
     /// <summary>Renderers dressed so far (tests / diagnostics).</summary>

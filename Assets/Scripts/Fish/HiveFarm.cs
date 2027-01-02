@@ -153,8 +153,11 @@ public class HiveFarm : MonoBehaviour
             var h = new GameObject("Hive " + (i + 1));
             h.transform.SetParent(apiary, false);
             h.transform.localPosition = new Vector3(-2.75f + i * 1.1f, 0.3f, 0);
+            if (MazraaModels.Spawn("Props/Beehive", h.transform) == null)
+            {
             Build.Part(PrimitiveType.Cube, h.transform, new Vector3(0, 0.3f, 0), new Vector3(0.7f, 0.55f, 0.55f), white, "Box");
             Build.Part(PrimitiveType.Cube, h.transform, new Vector3(0, 0.62f, 0), new Vector3(0.8f, 0.08f, 0.65f), lid, "Lid");
+            }
             FishSite.SetLayer(h, 7);
             hiveObjects.Add(h);
         }

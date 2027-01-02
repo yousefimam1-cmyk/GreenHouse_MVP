@@ -29,7 +29,8 @@ public static partial class WorldPlaces
     {
         for (int i = 0; i < n; i++)
         {
-            var q = Y(yaw + c.R * 6f - 3f); Vector3 o = V(x, i * 0.145f, z);
+            float turn = yaw + c.R * 6f - 3f; var q = Y(turn); Vector3 o = V(x, i * 0.145f, z);
+            if (c.Model("m:Props/Pallet", x, z, turn, 0f, o.y)) continue;
             for (int k = 0; k < 3; k++) c.m.Box(o + q * V((k - 1) * 0.5f, 0f, 0f), V(0.1f, 0.1f, 1f), q, Wood);
             for (int k = 0; k < 6; k++) c.m.Box(o + q * V(0f, 0.1f, (k - 2.5f) * 0.18f), V(1.2f, 0.025f, 0.12f), q, WoodPale);
         }

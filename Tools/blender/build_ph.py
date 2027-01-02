@@ -365,6 +365,30 @@ if want("Sheaf"):
         parts.append(ring("twine", 0.105, 0.016, 0.85, col, sy=0.9, n=14, cx=cx))
     done(parts, "Sheaf", "Three standing sheaves of dry stalks, tied", "Against the farm yard wall", lods=(0.35, 0.12))
 
+def fruit(col, cell, r, top):
+    """One smooth fruit or vegetable at the origin (long ones along Z); the top layer has its calyx and stem."""
+    shapes = {"tomato": [(0, -.75), (.62, -.72), (.96, -.3), (1, .15), (.76, .62), (.28, .74), (0, .62)],
+              "aubergine": [(0, -1.8), (.75, -1.5), (1.0, -.7), (.85, .3), (.55, 1.25), (.38, 1.65), (0, 1.75)],
+              "green": [(0, -2.5), (.75, -2.15), (.95, -1.0), (.9, 1.0), (.7, 2.15), (0, 2.5)],
+              "lemon": [(0, -1.25), (.25, -1.05), (.8, -.65), (.93, 0), (.8, .65), (.25, 1.05), (0, 1.2)]}
+    prof = shapes.get(cell, [(0, -.92), (.64, -.72), (.98, -.15), (.9, .48), (.52, .84), (0, .9)])
+    if not top:
+        prof = [prof[0], prof[2], prof[-3], prof[-1]]
+    o = [paint(lathe("veg", [(max(0.002, a * r), b * r) for a, b in prof], (0, 0, 0), col, segs=8 if top else 5, sharp=180, cap_bottom=False), cell)]
+    if top:
+        zt = prof[-1][1] * r
+        if cell == "red":      # pomegranate crown
+            o.append(paint(lathe("crown", [(r * .2, zt - .002), (r * .18, zt + r * .18), (r * .32, zt + r * .4)], (0, 0, 0), col, segs=6, cap_bottom=False), "red"))
+        elif cell == "lemon":
+            pass
+        else:
+            k, n = (.28 if cell == "orange" else .62), 5
+            pts = [(0, 0, zt + r * .1)] + [(math.cos(math.pi * i / n) * r * (k if i % 2 == 0 else k * .35), math.sin(math.pi * i / n) * r * (k if i % 2 == 0 else k * .35), zt - (r * .12 if i % 2 == 0 else -r * .02)) for i in range(2 * n)]
+            o.append(paint(raw("calyx", pts, [(0, 1 + i, 1 + (i + 1) % (2 * n)) for i in range(2 * n)], col, sharp=80), "green"))
+            o.append(paint(tube("stem", [(0, 0, zt), (r * .08, 0, zt + r * .42)], r * .085, col, segs=4), "green"))
+    return o
+
+
 def crate(wood, col, rnd, x, z, rz, goods):
     o = [textured(box("bot", (0.6, 0.42, 0.025), (0, 0, 0), wood, bevel=0.004), 1.4)]
     for s in (-1, 1):
@@ -379,19 +403,22 @@ def crate(wood, col, rnd, x, z, rz, goods):
         for i in range(nx - layer):
             for j in range(ny - layer):
                 p = (-0.27 + 0.54 * (i + 0.5 + layer * 0.5) / nx + rnd.uniform(-.012, .012), -0.18 + 0.36 * (j + 0.5 + layer * 0.5) / ny + rnd.uniform(-.012, .012), 0.22 + layer * r * 1.1)
-                f = lathe("veg", [(0.004, -r), (r * 0.85, -r * 0.55), (r * 0.9, r * 0.5), (0.004, r * 0.85)], (0, 0, 0), col, segs=6, sharp=80)
-                paint(f, cell); f.data.transform(Matrix.Translation(p) @ Matrix.Rotation(rnd.uniform(0, 3.1), 4, 'Z') @ Matrix.Rotation(rnd.uniform(-.3, .3), 4, 'Y') @ Matrix.Diagonal(Vector((sx, 1, 1, 1))))
-                o.append(f)
+                long_ = cell in ("aubergine", "green")
+                M_ = Matrix.Translation(p) @ Matrix.Rotation(rnd.uniform(-.25, .25) + (0 if long_ else rnd.uniform(0, 3.1)), 4, 'Z') @ Matrix.Rotation(rnd.uniform(-.25, .25), 4, 'X')
+                if long_:
+                    M_ = M_ @ Matrix.Rotation(math.pi / 2, 4, 'Y')
+                for f in fruit(col, cell, r, layer == 1):
+                    f.data.transform(M_); o.append(f)
     return [place(q, (x, 0, z), rz) for q in o]
 
 
 if want("Crates"):
     wood, col = planks(), atlas(); rnd = random.Random(2); parts = []
 
-    for x, z, rz, g in ((-0.69, 0, 0.05, ("tomato", 0.048, 1.0, 5, 4)), (0.0, 0, -0.03, ("lemon", 0.04, 1.3, 5, 4)), (0.69, 0, 0.08, ("green", 0.032, 3.2, 3, 5)),
-                        (-0.36, 0.305, -0.1, ("onion", 0.052, 1.0, 4, 3)), (0.35, 0.305, 0.14, ("aubergine", 0.045, 2.1, 3, 4))):
+    for x, z, rz, g in ((-0.69, 0, 0.05, ("tomato", 0.058, 1.0, 4, 3)), (0.0, 0, -0.03, ("orange", 0.057, 1.0, 4, 3)), (0.69, 0, 0.08, ("green", 0.034, 3.2, 3, 4)),
+                        (-0.36, 0.305, -0.1, ("red", 0.052, 1.0, 4, 3)), (0.35, 0.305, 0.14, ("aubergine", 0.045, 2.1, 3, 4))):
         parts += crate(wood, col, rnd, x, z, rz, g)
-    done(parts, "Crates", "Slatted crates of tomatoes, lemons, cucumbers, onions and aubergines", "Markets, farm yard, shops", lods=(0.4, 0.12))
+    done(parts, "Crates", "Slatted crates of tomatoes, oranges, cucumbers, pomegranates and aubergines", "Markets, farm yard, shops", lods=(0.4, 0.12))
 
 if want("Cart"):
     wood, col = planks(), atlas(); parts = []
@@ -569,10 +596,10 @@ if want("Stall"):
             parts.append(textured(box("leg", (0.09, 0.09, 0.9), (sx, sy, 0), wood, bevel=0.012), 1.6))
         parts.append(textured(box("brace", (0.05, 1.0, 0.07), (sx, 0, 0.22), wood, bevel=0.008), 1.6))
     parts.append(textured(box("back", (2.9, 0.04, 0.5), (0, 0.52, 0.3), wood, bevel=0.006), 1.1))
-    parts.append(sheet("skirt", [[(-1.55 + 3.1 * i / 28, -0.6 - 0.035 * math.sin(i * 2.3) * (1 - j / 4), 0.14 + 0.78 * j / 4) for i in range(29)] for j in range(5)], skirt, 0.8))
+    parts.append(sheet("skirt", [[(-1.55 + 3.1 * i / 18, -0.6 - 0.035 * math.sin(i * 2.3) * (1 - j / 4), 0.14 + 0.78 * j / 4) for i in range(19)] for j in range(5)], skirt, 0.8))
     for sx in (-1.5, 1.5):
         for sy, hh in ((-0.85, 2.27), (0.75, 2.7)):
-            parts.append(textured(cyl("post", 0.05, hh, (sx, sy, 0), wood, segs=9, r_top=0.04), 1.6))
+            parts.append(textured(cyl("post", 0.05, hh, (sx, sy, 0), wood, segs=7, r_top=0.04), 1.6))
     roof = []
     for j in range(9):
         v = j / 8; y = -1.12 + 2.07 * v; z = 2.25 + 0.5 * v - 0.11 * math.sin(math.pi * v)
@@ -580,18 +607,18 @@ if want("Stall"):
     parts.append(sheet("awn", roof, awn, 0.75, turn=True))
     val = []
     for j, drop in enumerate((1.0, 0.5, 0.0)):
-        val.append([(-1.68 + 3.36 * i / 40, -1.13 - 0.02 * drop * math.sin(i * 1.35), 2.25 - drop * (0.17 + 0.11 * abs(math.sin(i / 40 * math.pi * 9)))) for i in range(41)])
+        val.append([(-1.68 + 3.36 * i / 36, -1.13 - 0.02 * drop * math.sin(i * 1.35), 2.25 - drop * (0.17 + 0.11 * abs(math.sin(i / 36 * math.pi * 9)))) for i in range(37)])
     parts.append(sheet("val", val, awn, 0.75, turn=True))
     for x in (-1.6, 1.6):
         parts.append(textured(tube("rail", [(x, -1.12, 2.25), (x, 0.95, 2.73)], 0.028, wood, segs=6), 2))
-    for x, g in ((-1.05, ("tomato", 0.06, 1.0, 3, 3)), (-0.35, ("lemon", 0.052, 1.3, 3, 3)), (0.35, ("onion", 0.06, 1.0, 3, 3)), (1.05, ("aubergine", 0.05, 2.0, 3, 3))):
+    for x, g in ((-1.05, ("tomato", 0.06, 1.0, 3, 3)), (-0.35, ("lemon", 0.052, 1.3, 3, 3)), (0.35, ("red", 0.06, 1.0, 3, 3)), (1.05, ("aubergine", 0.05, 2.0, 3, 3))):
         for o in crate(wood, col, rnd, 0, 0, 0, g):
             o.data.transform(Matrix.Translation((x, -0.16, 0.99)) @ Matrix.Rotation(0.2, 4, 'X') @ Matrix.Scale(0.92, 4)); parts.append(o)
     for x, seed in ((-1.15, 3), (0.9, 9)):
-        parts += standing(burlap, col, x, 0.33, 0.945, seed, 0.46, 18)
+        parts += standing(burlap, col, x, 0.33, 0.945, seed, 0.46, 15)
     for x, h in ((-0.35, 0.3), (0.05, 0.24), (0.42, 0.33)):
-        parts.append(paint(lathe("jar", [(0.06, 0), (0.11, 0.07), (0.12, h * 0.5), (0.06, h * 0.82), (0.07, h), (0.004, h * 0.96)], (x, 0.36, 0.945), col, segs=14), "orange"))
-    parts += standing(burlap, col, -1.95, 0.15, 0, 5, 0.7, 22)
+        parts.append(paint(lathe("jar", [(0.06, 0), (0.11, 0.07), (0.12, h * 0.5), (0.06, h * 0.82), (0.07, h), (0.004, h * 0.96)], (x, 0.36, 0.945), col, segs=9), "orange"))
+    parts += standing(burlap, col, -1.95, 0.15, 0, 5, 0.7, 18)
     done(parts, "Stall", "Market stall: sagging striped awning with scalloped edge, crates, sacks and jars; counter faces +Z", "Souqs, roadside stand, farm shop", lods=(0.35, 0.1))
 
 if want("Tent"):
@@ -780,3 +807,134 @@ if want("ShopShelf"):
                 bpy.data.objects.remove(o_[1]); bpy.data.objects.remove(o_[2]); bpy.data.objects.remove(o_[3]); P_.append(o_[0])
                 x += 0.22
     done(P_, "ShopShelf", "Shop shelves with tins, jars, cartons and sacks (faces +Z)", "Shop windows", lods=(0.3, 0.08))
+
+if want("Pallet"):
+    wood = planks(); parts = []
+    for i in range(3):
+        for j in range(3):
+            parts.append(textured(box("block", (0.1, 0.14, 0.08), (-0.55 + i * 0.55, -0.43 + j * 0.43, 0.022), wood, bevel=0.008), 1.6))
+        parts.append(textured(box("skid", (0.1, 1.0, 0.022), (-0.55 + i * 0.55, 0, 0), wood, bevel=0.004), 1.4))
+    for i in range(6):
+        parts.append(textured(box("slat", (1.2, 0.135, 0.022), (0, -0.43 + i * 0.172, 0.102), wood, bevel=0.005), 1.2))
+    done(parts, "Pallet", "Wooden pallet", "Farm yard, markets", lods=(0.5, 0.2))
+
+if want("Beehive"):
+    wood, col = planks(), atlas(); parts = []
+    for sx in (-0.28, 0.28):
+        for sy in (-0.2, 0.2):
+            parts.append(textured(box("leg", (0.07, 0.07, 0.14), (sx, sy, 0), wood, bevel=0.008), 1.6))
+    parts.append(textured(box("floor", (0.72, 0.6, 0.035), (0, 0, 0.14), wood, bevel=0.006), 1.4))
+    for z0, h in ((0.175, 0.26), (0.44, 0.17)):
+        parts.append(paint(box("body", (0.68, 0.52, h), (0, 0, z0), col, bevel=0.015), "cream"))
+        for sx in (-0.345, 0.345):
+            parts.append(textured(box("grip", (0.02, 0.18, 0.035), (sx, 0, z0 + h * 0.55), wood, bevel=0.005), 2))
+    parts.append(textured(box("ledge", (0.4, 0.1, 0.018), (0, -0.33, 0.17), wood, bevel=0.004), 2))
+    parts.append(paint(box("slot", (0.3, 0.012, 0.025), (0, -0.262, 0.19), col), "iron"))
+    parts.append(paint(box("lid", (0.76, 0.6, 0.06), (0, 0, 0.61), col, bevel=0.018), "teal"))
+    parts.append(paint(box("cap", (0.6, 0.46, 0.02), (0, 0, 0.67), col, bevel=0.008), "iron"))
+    done(parts, "Beehive", "Box beehive on feet; entrance faces +Z", "Apiary", lods=(0.4, 0.15))
+
+if want("Feeder"):
+    col = atlas()
+    parts = [paint(lathe("tray", [(0.24, 0), (0.27, 0.07), (0.25, 0.07), (0.23, 0.02), (0.004, 0.02)], (0, 0, 0), col, segs=18), "iron"),
+             paint(lathe("grain", [(0.23, 0.022), (0.17, 0.05), (0.13, 0.06)], (0, 0, 0), col, segs=14, cap_bottom=False), "lemon"),
+             paint(lathe("hopper", [(0.13, 0.06), (0.14, 0.09), (0.14, 0.36), (0.15, 0.37), (0.02, 0.47), (0.004, 0.47)], (0, 0, 0), col, segs=16), "teal"),
+             paint(ring("iron", 0.045, 0.008, 0.49, col, n=10), "iron")]
+    done(parts, "Feeder", "Round poultry feeder", "Chicken run", lods=(0.4, 0.15))
+
+if want("Coop"):
+    wood, col = planks(), atlas(); parts = []
+    for sx in (-0.6, 0.6):
+        for sy in (-0.5, 0.5):
+            parts.append(textured(box("leg", (0.09, 0.09, 0.4), (sx, sy, 0), wood, bevel=0.01), 1.6))
+    parts.append(textured(box("floor", (1.34, 1.14, 0.06), (0, 0, 0.36), wood, bevel=0.008), 1.2))
+    for i in range(9):
+        x = -0.6 + i * 0.15
+        for sy in (-0.53, 0.53):
+            parts.append(textured(box("board", (0.143, 0.035, 0.74 + 0.1 * (sy > 0)), (x, sy, 0.42), wood, bevel=0.006), 1.3))
+    for i in range(7):
+        for sx in (-0.65, 0.65):
+            parts.append(textured(box("board", (0.035, 0.143, 0.76 + i * 0.015), (sx, -0.45 + i * 0.15, 0.42), wood, bevel=0.006), 1.3))
+    parts.append(paint(box("door", (0.3, 0.02, 0.36), (-0.25, -0.556, 0.43), col), "iron"))
+    for x in (-0.42, -0.08):
+        parts.append(textured(box("jamb", (0.05, 0.03, 0.42), (x, -0.565, 0.42), wood, bevel=0.006), 2))
+    parts.append(textured(box("head", (0.39, 0.03, 0.05), (-0.25, -0.565, 0.82), wood, bevel=0.006), 2))
+    ramp = [textured(box("ramp", (0.28, 0.66, 0.025), (0, 0, 0), wood, bevel=0.005), 1.5)] + [textured(box("cleat", (0.27, 0.025, 0.018), (0, -0.25 + i * 0.125, 0.025), wood), 2) for i in range(5)]
+    for o in ramp:
+        parts.append(place(o, (-0.25, -0.85, 0.2), rx=0.62))
+    tilt = math.atan2(0.1, 1.06)
+    for i in range(13):
+        parts.append(place(paint(box("rib", (0.125, 1.42, 0.022), (0, 0, 0), col, bevel=0.008), "iron"), (-0.75 + i * 0.125, 0, 1.235 + 0.012 * (i % 2)), rx=tilt))
+    done(parts, "Coop", "Plank hen house on legs with a ramp; door faces +Z", "Chicken run, story", lods=(0.4, 0.12))
+
+if want("WashLine"):
+    wood, col = planks(), atlas(); parts = []
+    for sy in (-2.2, 2.2):
+        parts.append(textured(cyl("post", 0.05, 2.0, (0, sy, 0), wood, segs=9, r_top=0.04), 1.6))
+        parts.append(textured(box("arm", (0.34, 0.05, 0.05), (0, sy, 1.9), wood, bevel=0.006), 2))
+    line = lambda y: 1.93 - 0.14 * (1 - (y / 2.2) ** 2)
+    parts.append(paint(tube("rope", [(0, -2.2 + i * 0.4, line(-2.2 + i * 0.4)) for i in range(12)], 0.009, col, segs=4), "twine"))
+    cloths = [cloth_set("wash%d" % i, palette=pal, rows=[("plain", 0, 60), ("line", 1, 3)] * 4) for i, pal in enumerate((
+        [(236, 232, 222)] * 2 + [(190, 186, 176)] * 3, [(52, 82, 132), (210, 210, 200)] + [(52, 82, 132)] * 3, [(150, 52, 40), (226, 200, 150)] + [(150, 52, 40)] * 3))]
+    for k, (y0, w, drop, c) in enumerate(((-1.75, 0.62, 0.95, 0), (-0.95, 0.5, 0.6, 1), (-0.25, 0.8, 1.15, 2), (0.75, 0.45, 0.7, 0), (1.35, 0.6, 0.85, 1))):
+        grid = [[(0.012 + 0.05 * (j / 6) * math.sin(i * 1.9 + k), y0 + w * i / 10 * (1 - 0.06 * j / 6), line(y0 + w * i / 10) - drop * j / 6 - 0.02 * math.sin(i * 1.3) * (j / 6)) for i in range(11)] for j in range(7)]
+        parts.append(sheet("cloth%d" % k, grid, cloths[c], 0.9))
+        for t in (0.08, 0.92):
+            parts.append(textured(box("peg", (0.035, 0.02, 0.07), (0.012, y0 + w * t, line(y0 + w * t) - 0.04), wood), 3))
+    done(parts, "WashLine", "Washing line with clothes on two posts; runs along Unity z", "Farm yard", lods=(0.4, 0.15))
+
+def lumpy(name, r, flat, seed, mat, amp=0.18, sub=3, sharp=180):
+    """A smooth, knobbly earth clod."""
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=r)
+    for v in bm.verts:
+        d = v.co.normalized(); v.co *= 1 + amp * noise.noise(d * 2.2 + Vector((seed, 0, 0))) * 2 + 0.06 * noise.noise(d * 7 + Vector((0, seed, 0)))
+        v.co.z = max(v.co.z * flat, -0.03)
+    V_ = [tuple(v.co) for v in bm.verts]; F_ = [[v.index for v in f.verts] for f in bm.faces]; bm.free()
+    return raw(name, V_, F_, mat, sharp=sharp)
+
+
+def limb(wood, rnd, a, b, r0, r1, k=7, segs=9):
+    a, b = Vector(a), Vector(b)
+    path = [a.lerp(b, i / k) + Vector([rnd.uniform(-1, 1) * r0 * 0.5 if 0 < i < k else 0 for _ in range(3)]) for i in range(k + 1)]
+    return textured(tube("limb", path, [r0 + (r1 - r0) * i / k for i in range(k + 1)], wood, segs=segs), 2.5), path
+
+
+if want("Node_deadwood"):
+    wood = planks(); rnd = random.Random(8); parts = []
+    trunk, tp = limb(wood, rnd, (0, 0, -0.05), (0.1, 0.05, 1.45), 0.17, 0.08, 9, 12); parts.append(trunk)
+    for i in range(5):
+        q = i * 1.256; parts.append(limb(wood, rnd, (0, 0, 0.14), (math.cos(q) * 0.45, math.sin(q) * 0.45, 0.0), 0.085, 0.015, 5)[0])
+    for i in range(5):
+        q = i * 1.9; s = tp[3 + i % 5]; e = s + Vector((math.cos(q) * 0.55, math.sin(q) * 0.55, 0.3 + 0.1 * (i % 3)))
+        o, path = limb(wood, rnd, s, e, 0.06, 0.018, 6, 7); parts.append(o)
+        for k in (2, 4):
+            parts.append(limb(wood, rnd, path[k], path[k] + Vector((rnd.uniform(-.25, .25), rnd.uniform(-.25, .25), rnd.uniform(.08, .28))), 0.018, 0.004, 3, 5)[0])
+    done(parts, "Node_deadwood", "Dead tree with forked limbs", "Gathering spot")
+
+if want("Node_twigs"):
+    wood = planks(); rnd = random.Random(3); parts = []
+    for i in range(22):
+        a = rnd.uniform(0, math.pi * 2); l = rnd.uniform(0.35, 0.7); c = Vector((rnd.uniform(-.2, .2), rnd.uniform(-.2, .2), 0.025 + i * 0.005)); d = Vector((math.cos(a), math.sin(a), rnd.uniform(-.06, .08))) * l / 2
+        o, path = limb(wood, rnd, c - d, c + d, 0.018, 0.006, 5, 5); parts.append(o)
+        parts.append(limb(wood, rnd, path[2], path[2] + Vector((rnd.uniform(-.16, .16), rnd.uniform(-.16, .16), 0.05)), 0.009, 0.003, 2, 4)[0])
+    done(parts, "Node_twigs", "Pile of dry branching twigs", "Gathering spot")
+
+if want("Node_clay_bank"):
+    col = atlas(); rnd = random.Random(5); parts = []
+    for x, y, r, f, s in ((0, 0, 0.75, 0.55, 1), (0.72, 0.32, 0.42, 0.6, 2), (-0.62, 0.42, 0.3, 0.6, 3)):
+        parts.append(place(paint(lumpy("mound", r, f, s, col), "date"), (x, y, 0)))
+    for i in range(22):
+        a = rnd.uniform(0, 6.28); d = rnd.uniform(0.6, 1.2); r = rnd.uniform(0.04, 0.12)
+        parts.append(place(paint(lumpy("clod", r, 0.75, i + 9, col, 0.25, 2), "date" if i % 3 else "onion"), (math.cos(a) * d, math.sin(a) * d * 0.8, r * 0.35)))
+    done(parts, "Node_clay_bank", "Damp clay mounds with loose clods", "Gathering spot")
+
+if want("Node_salt_crust"):
+    col = atlas(); rnd = random.Random(9); parts = []
+    for i in range(34):
+        a = i * 2.4; d = 0.17 * math.sqrt(i)
+        p = place(paint(lumpy("plate", rnd.uniform(0.13, 0.24), 0.2, i, col, 0.3, 2, 40), "white" if i % 4 else "cream"), (math.cos(a) * d, math.sin(a) * d * 0.85, 0.01), rnd.uniform(0, 6), rnd.uniform(-.2, .2))
+        parts.append(p)
+    for i in range(30):
+        a = rnd.uniform(0, 6.28); d = rnd.uniform(0, 1.0); s = rnd.uniform(0.02, 0.065)
+        parts.append(place(paint(box("crystal", (s, s, s * rnd.uniform(0.8, 1.8)), (0, 0, 0), col, bevel=s * 0.15), "white"), (math.cos(a) * d, math.sin(a) * d * 0.85, 0.02), rnd.uniform(0, 3), rnd.uniform(-.5, .5), rnd.uniform(-.5, .5)))
+    done(parts, "Node_salt_crust", "Broken salt plates and crystals", "Gathering spot")
