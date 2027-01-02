@@ -79,6 +79,6 @@ public static class MoveTests
         T.Check("Moves: a planted foot stays put (people under 6 cm a step, the player under 16)", new[] { "man", "woman", "boy", "old", "work-hoe", "work-pick", "man of the town", "woman of the town" }.All(k => slip(k) < 6f) && new[] { "walk", "run", "start", "stop" }.All(k => slip(k) < 16f), all);
         T.Check("Moves: standing people step round instead of turning like a plate", slip("look") < 4f && slip("man of the town talk") < 8f, all);
         T.Check("Moves: soles on the ground, nobody turns faster than 260 degrees a second while walking", new[] { "man", "woman", "boy", "old" }.All(k => Got[k].Turn < 260f && Got[k].Low > -0.03f));
-        PersonFeet.Probe = null; foreach (var g in new[] { cap, camGo }) UnityEngine.Object.DestroyImmediate(g); foreach (var a in UnityEngine.Object.FindObjectsByType<Actor>(FindObjectsSortMode.None)) UnityEngine.Object.DestroyImmediate(a.gameObject); UnityEngine.Object.DestroyImmediate(tp.gameObject);
+        PersonFeet.Probe = null; foreach (var g in new[] { cap, camGo }) UnityEngine.Object.Destroy(g); foreach (var a in UnityEngine.Object.FindObjectsByType<Actor>(FindObjectsSortMode.None)) UnityEngine.Object.Destroy(a.gameObject); UnityEngine.Object.Destroy(tp.gameObject);
     }
 }
