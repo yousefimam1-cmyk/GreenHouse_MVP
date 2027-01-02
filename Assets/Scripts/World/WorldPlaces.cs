@@ -120,8 +120,9 @@ public static partial class WorldPlaces
     {
         Vector3 p = o + q * V(u, v, d);
         // house windows come from the building kit; sheds and shops keep their steel frames
-        if (bars && BuildingKit.Put(c.m, ((int)Mathf.Abs(p.x * 3f + p.z) % 5) == 0 ? "delta_window_shut" : ((int)Mathf.Abs(o.x + o.z) % 2) == 0 ? "delta_window" : "delta_window2", p, q, w / 1f, h / 1.25f)) return;
-        if (!bars && frame == Gypsum && BuildingKit.Put(c.m, "najd_window", p, q, w / 0.6f, h / 0.75f)) return;
+        Vector3 k = p + q * V(0, 0, 0.035f);   // proud of the wall face, never in its plane
+        if (bars && BuildingKit.Put(c.m, ((int)Mathf.Abs(p.x * 3f + p.z) % 5) == 0 ? "delta_window_shut" : ((int)Mathf.Abs(o.x + o.z) % 2) == 0 ? "delta_window" : "delta_window2", k, q, w / 1f, h / 1.25f)) return;
+        if (!bars && frame == Gypsum && BuildingKit.Put(c.m, "najd_window", k, q, w / 0.6f, h / 0.75f)) return;
         c.m.Box(p + q * V(0, 0, 0.0f), V(w, h, 0.06f), q, pane);
         c.m.Box(p + q * V(0, -0.1f, 0.05f), V(w + 0.24f, 0.1f, 0.2f), q, frame); c.m.Box(p + q * V(0, h, 0.04f), V(w + 0.24f, 0.12f, 0.12f), q, frame);
         foreach (float s in new[] { -1f, 1f }) c.m.Box(p + q * V(s * (w * 0.5f + 0.06f), 0, 0.03f), V(0.12f, h, 0.1f), q, frame);
