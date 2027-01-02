@@ -80,7 +80,7 @@ Original designs; plants use CC0 leaf and bark scans (CREDITS.md). Sheets: docs/
 | NajdTower | Models/Mazraa/NajdKit/NajdTower | 3.74 x 3.74 x 9.33 | 406/406/310 | 2048 | Round watch tower (marqab), landmark | Najd map: hill tops, village corner, late farm upgrade |
 | NajdWall_4m | Models/Mazraa/NajdKit/NajdWall_4m | 4.36 x 0.36 x 2.52 | 96/96/56 | 2048 | Yard wall segment 4 m long, 2.1 m high, runs along X | Najd map: villages, farm yard edges, qasr ruins. Snap walls end to end (4 m), put a Corner on each joint. |
 | NajdWall_Corner | Models/Mazraa/NajdKit/NajdWall_Corner | 0.62 x 0.62 x 3 | 48/48/12 | 2048 | Corner / end pier with stepped finial | Najd map: villages, farm yard edges, qasr ruins. Snap walls end to end (4 m), put a Corner on each joint. |
-| Bench | Models/Mazraa/Props/Bench | 1.8 x 0.55 x 0.93 | 680/204 | 512 | Plank bench with back and arms | Yards, squares, roadside shade (WorldPlaces.Bench) |
+| Bench | Models/Mazraa/Props/Bench | 1.8 x 0.55 x 0.93 | 680/204 | 2048 | Plank bench with back and arms | Yards, squares, roadside shade (WorldPlaces.Bench) |
 | Campfire | Models/Mazraa/Props/Campfire | 1.62 x 1.57 x 0.47 | 276/276/266 | 2048 | Fire place: stone ring, charred logs, ash (flame and smoke come from the vfx) | Camps, farm yard evenings, tea spots |
 | Crates | Models/Mazraa/Props/Crates | 2.06 x 0.66 x 0.66 | 960/240/240 | 2048 | Stack of produce crates | Markets, packing shed, farm store (WorldPlaces.Crates) |
 | Cushions | Models/Mazraa/Props/Cushions | 3.64 x 2.45 x 0.67 | 450/364/144 | 2048 | Floor seating: rug, three long cushions, back rests, coffee tray | Majlis, tents, cafe corners, house decor (FarmDecor / Decorations) |
@@ -102,13 +102,13 @@ Original designs; plants use CC0 leaf and bark scans (CREDITS.md). Sheets: docs/
 | Sacks | Models/Mazraa/Props/Sacks | 2.05 x 1.35 x 0.79 | 4048/1618/606 | 2048 | Burlap grain sacks on a pallet | Mills, markets, farm store |
 | Stall | Models/Mazraa/Props/Stall | 3.82 x 2.35 x 2.73 | 962/962/416 | 2048 | Market stall with striped awning, baskets of produce; counter faces +Z | Souqs, roadside stand, farm shop (catalog id ShopStall) |
 | StrawHeap | Models/Mazraa/Props/StrawHeap | 2.64 x 2.54 x 1.91 | 120/108/108 | 2048 | Straw heap 2.6 m wide with a pitchfork | Farm yards, threshing floors, Delta roofs and fields |
-| TeaChair | Models/Mazraa/Props/TeaChair | 0.48 x 0.52 x 0.95 | 448/156 | 512 | Cafe chair with a rush seat | Round the tea tables (WorldPlaces.TeaTable) |
-| TeaTable | Models/Mazraa/Props/TeaTable | 0.86 x 0.86 x 0.96 | 1010/281 | 512 | Round cafe table with a tray, brass teapot and two glasses of tea | Tea spots, yards, village squares (WorldPlaces.TeaTable) |
+| TeaChair | Models/Mazraa/Props/TeaChair | 0.48 x 0.52 x 0.95 | 448/156 | 2048 | Cafe chair with a rush seat | Round the tea tables (WorldPlaces.TeaTable) |
+| TeaTable | Models/Mazraa/Props/TeaTable | 0.86 x 0.86 x 0.96 | 1010/281 | 2048 | Round cafe table with a tray, brass teapot and two glasses of tea | Tea spots, yards, village squares (WorldPlaces.TeaTable) |
 | Tent | Models/Mazraa/Props/Tent | 5.85 x 6.02 x 2.51 | 440/392/304 | 2048 | Goat-hair camp tent, open to +Z, rug, cushions, Sadu-style divider | Bedouin camp, desert rest stops, herders (WorldPlaces.Tent) |
 | ToolRack | Models/Mazraa/Props/ToolRack | 3.67 x 0.53 x 1.45 | 9196/3218/1103 | 2048 | Spades, axe, broom, sledge and a bucket leaning on a wall | Farm yard lean-to |
 | TyreStack | Models/Mazraa/Props/TyreStack | 0.99 x 0.99 x 0.75 | 4200/1680/630 | 2048 | Three old tyres | Workshops, yards, fuel stations |
-| WaterJar | Models/Mazraa/Props/WaterJar | 0.69 x 0.68 x 1.06 | 1482/414 | 512 | Zir: clay water jar in a wooden stand, lid and tin cup (MazraaModels.ZirTint for colour variants) | Yards, doorways, markets, wells, shop decor (fl_zir) |
-| WaterTrough | Models/Mazraa/Props/WaterTrough | 3.62 x 0.96 x 0.59 | 496/198 | 512 | Stone water trough, 3.5 m | Wells, pens, markets (WorldPlaces.Trough) |
+| WaterJar | Models/Mazraa/Props/WaterJar | 0.69 x 0.68 x 1.06 | 1482/414 | 2048 | Zir: clay water jar in a wooden stand, lid and tin cup (MazraaModels.ZirTint for colour variants) | Yards, doorways, markets, wells, shop decor (fl_zir) |
+| WaterTrough | Models/Mazraa/Props/WaterTrough | 3.62 x 0.96 x 0.59 | 496/198 | 2048 | Stone water trough, 3.5 m | Wells, pens, markets (WorldPlaces.Trough) |
 | Acacia_1 | Models/Mazraa/Trees/Acacia_1 | 10.12 x 9.74 x 6.33 | 3508/1374/286/6 | 1024 | Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion | TreeModels puts it in by map and species |
 | Acacia_2 | Models/Mazraa/Trees/Acacia_2 | 8.09 x 8.58 x 5.68 | 2818/1176/216/6 | 1024 | Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion | TreeModels puts it in by map and species |
 | Arfaj_1 | Models/Mazraa/Trees/Arfaj_1 | 1.79 x 1.72 x 1.14 | 1282/526/254/6 | 1024 | Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion | TreeModels puts it in by map and species |

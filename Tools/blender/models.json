@@ -628,7 +628,7 @@
   "use": "One plant, growth stage 4 of 4"
  },
  "Bench": {
-  "kb": 572,
+  "kb": 2441,
   "path": "Models/Mazraa/Props/Bench",
   "place": "Yards, squares, roadside shade (WorldPlaces.Bench)",
   "sheet": "docs/art/sheets/Bench.jpg",
@@ -637,7 +637,7 @@
    0.55,
    0.93
   ],
-  "tex": 512,
+  "tex": 2048,
   "tris": [
    680,
    204
@@ -2248,7 +2248,7 @@
   "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
  },
  "TeaChair": {
-  "kb": 521,
+  "kb": 2259,
   "path": "Models/Mazraa/Props/TeaChair",
   "place": "Round the tea tables (WorldPlaces.TeaTable)",
   "sheet": "docs/art/sheets/TeaChair.jpg",
@@ -2257,7 +2257,7 @@
    0.52,
    0.95
   ],
-  "tex": 512,
+  "tex": 2048,
   "tris": [
    448,
    156
@@ -2265,7 +2265,7 @@
   "use": "Cafe chair with a rush seat"
  },
  "TeaTable": {
-  "kb": 625,
+  "kb": 2747,
   "path": "Models/Mazraa/Props/TeaTable",
   "place": "Tea spots, yards, village squares (WorldPlaces.TeaTable)",
   "sheet": "docs/art/sheets/TeaTable.jpg",
@@ -2274,7 +2274,7 @@
    0.86,
    0.96
   ],
-  "tex": 512,
+  "tex": 2048,
   "tris": [
    1010,
    281
@@ -2374,7 +2374,7 @@
   "use": "Three old tyres"
  },
  "WaterJar": {
-  "kb": 668,
+  "kb": 2764,
   "path": "Models/Mazraa/Props/WaterJar",
   "place": "Yards, doorways, markets, wells, shop decor (fl_zir)",
   "sheet": "docs/art/sheets/WaterJar.jpg",
@@ -2383,7 +2383,7 @@
    0.68,
    1.06
   ],
-  "tex": 512,
+  "tex": 2048,
   "tris": [
    1482,
    414
@@ -2391,7 +2391,7 @@
   "use": "Zir: clay water jar in a wooden stand, lid and tin cup (MazraaModels.ZirTint for colour variants)"
  },
  "WaterTrough": {
-  "kb": 507,
+  "kb": 2115,
   "path": "Models/Mazraa/Props/WaterTrough",
   "place": "Wells, pens, markets (WorldPlaces.Trough)",
   "sheet": "docs/art/sheets/WaterTrough.jpg",
@@ -2400,7 +2400,7 @@
    0.96,
    0.59
   ],
-  "tex": 512,
+  "tex": 2048,
   "tris": [
    496,
    198
