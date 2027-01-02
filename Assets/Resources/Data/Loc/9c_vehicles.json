@@ -216,6 +216,7 @@
     {"en": "Al Fanar station", "ar": "محطة الفنار", "eg": "بنزينة الفنار"},
     {"en": "Al Qandil station", "ar": "محطة القنديل", "eg": "بنزينة القنديل"},
 {"en": "[E] Borrow the car", "ar": "[E] تسمح لي آخذ السيارة؟", "eg": "[E] ممكن أستلف العربية؟"},
+{"en": "[E] Wave the car down", "ar": "[E] أشر للسيارة توقف", "eg": "[E] شاور للعربية تقف"},
 {"en": "Of course, take it and drive safely", "ar": "أبشر، خذها وسق على مهلك", "eg": "تحت أمرك، خدها وسوق على مهلك"},
 {"en": "Sorry, I am in a hurry today", "ar": "السموحة، أنا مستعجل اليوم", "eg": "معلش، أنا مستعجل النهارده"},
 {"en": "A borrowed car is already out", "ar": "عندك سيارة مستعارة من قبل", "eg": "معاك عربية مستلفة أصلا"},

@@ -318,7 +318,7 @@ public partial class SladePlaytest
             }
             case "oasis_sun": case "oasis_fly":
             {
-                var t = Spot("oasis"); Vector3 pool = ow.Shape.Pools.OrderBy(q => Flat(q.c, t.position)).First().c; pool = G(pool, 0f); float r = ow.Shape.Pools.OrderBy(q => Flat(q.c, t.position)).First().r; bool sun = id == "oasis_sun"; yield return Hour(sun ? 0.462f : 0.08f); yield return Wait(pool + Sun(180f) * (r + 9f), 8f); float y = Build.GroundY(pool + Sun(180f) * (r + 6f)); Note("pool r " + r + " water side " + y);
+                var t = Spot("oasis"); Vector3 pool = ow.Shape.Pools.OrderBy(q => Flat(q.Item1, t.position)).First().Item1; pool = G(pool, 0f); float r = ow.Shape.Pools.OrderBy(q => Flat(q.Item1, t.position)).First().Item2; bool sun = id == "oasis_sun"; yield return Hour(sun ? 0.462f : 0.08f); yield return Wait(pool + Sun(180f) * (r + 9f), 8f); float y = Build.GroundY(pool + Sun(180f) * (r + 6f)); Note("pool r " + r + " water side " + y);
                 if (sun) yield return Shoot(id, 4f, u => { Vector3 p = pool + Sun(180f) * (r + 1f - u * 5f); p.y = y + 1.7f + u * 0.6f; return p; }, u => { Vector3 p = pool + Sun(0f) * 40f; p.y = y + 5f; return p; }, 50f);
                 else yield return Shoot(id, 4f, u => { Vector3 p = pool + Sun(35f) * (78f - u * 16f); p.y = y + 15f - u * 3f; return p; }, u => { Vector3 p = pool; p.y = y + 3f; return p; }, 48f);
                 break;

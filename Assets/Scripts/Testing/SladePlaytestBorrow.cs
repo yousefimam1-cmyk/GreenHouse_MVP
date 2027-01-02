@@ -20,29 +20,18 @@ public partial class SladePlaytest
         yield return CloseAll(); var ow = OpenWorld.Instance; var b = BorrowedCar.Instance; var traffic = WorldTraffic.Instance;
         Need(ow != null && ow.IsBuilt && b != null && traffic != null && traffic.Sim != null, "no world or no traffic");
         var player = Minimap.Anchor();
-        // wait at the roadside a little ahead of a car that is on its way
-        TrafficSim.Car car = null; float t0 = Time.time;
+        // the neighbour's car standing outside the farm gate
         var line = Route(ow, DeliveryZone.LoadingBay.transform.position, 320f); Need(line.Count > 40, "no road");
-        yield return Teleport(ow.OnGround(line[30]), 2f, "the roadside"); yield return Game(6f);
-        while (car == null && Time.time - t0 < 60f)
-        {
-            car = NearestCar(traffic, Minimap.Anchor().position);
-            if (car == null) yield return Game(1f);
-        }
-        Need(car != null, "no car came by, cars in the traffic " + traffic.Sim.Cars.Count + ", spawned " + traffic.Sim.Spawned);
-        Vector3 fwd = Quaternion.Euler(0f, car.yaw, 0f) * Vector3.forward, side = Vector3.Cross(Vector3.up, fwd);
-        Vector3 wait = car.pos + fwd * 24f + side * 3.2f;
-        yield return Teleport(ow.OnGround(wait), 0.6f, "ahead of a car"); t0 = Time.time;
-        while (BorrowedCar.Prompt == null && Time.time - t0 < 25f)
-        {
-            if (car.speed < 0.3f && Vector3.Distance(Minimap.Anchor().position, ow.OnGround(car.pos)) > 3.5f) yield return Teleport(ow.OnGround(car.pos + Quaternion.Euler(0f, car.yaw, 0f) * Vector3.right * 2f), 0.5f, "beside the stopped car");
-            yield return Game(0.5f);
-        }
-        Expect(BorrowedCar.Prompt != null, "no button beside a car that should have stopped (speed " + car.speed.ToString("F1") + ")");
-        Vector3 carAt = ow.OnGround(car.pos);
-        yield return Aim(() => carAt + Vector3.up * 1f); yield return Shot("borrow_ask", 12);
+        var nb = NeighbourCars.Instance; nb.Plan(ow); var spot = nb.Spots.Find(s => s.at == "farm"); Need(spot != null, "no spot at the farm");
+        Note("neighbour's car " + Vector3.Distance(ow.OnGround(spot.tries[0].p), DeliveryZone.LoadingBay.transform.position).ToString("F0") + " m from the loading bay, " + nb.Spots.Count + " spots");
+        yield return Teleport(ow.OnGround(spot.tries[0].p), 14f, "near the parked car"); float t0 = Time.time;
+        yield return Until(() => spot.car != null, 10f, "the parked car appearing");
+        var parked = spot.car.GetComponent<TrafficVehicle>(); Vector3 carAt = spot.p, fwd = parked.transform.forward;
+        yield return Teleport(ow.OnGround(carAt + parked.transform.right * (parked.Def.width * 0.5f + 1.4f)), 0.4f, "beside the parked car");
+        yield return Aim(() => carAt + Vector3.up * 1f); yield return Game(1f);
+        Expect(BorrowedCar.Prompt != null, "no button beside the parked car"); yield return Shot("borrow_ask", 12);
         yield return Press(Key.E); yield return Game(1.5f);
-        if (b.Car == null) { Note("robot: asked once more (in a hurry)"); b.Look(Minimap.Anchor()); b.Ask(); yield return Game(1.5f); }
+        if (b.Car == null) { Note("robot: asked once more"); b.Look(Minimap.Anchor()); b.Ask(); yield return Game(1.5f); }
         Need(b.Car != null, "the car was not lent");
         var v = b.Car; Vector3 origin = v.transform.position;
         if (b.Owner != null) { Vector3 o = b.Owner.position; yield return Aim(() => (o + v.transform.position) * 0.5f + Vector3.up); }
@@ -55,10 +44,23 @@ public partial class SladePlaytest
         v.RescueTo(ow.OnGround(origin + fwd * 70f), yaw); yield return Game(1.5f);
         v.RescueTo(origin, yaw); yield return Game(1f);
         yield return Press(Key.E); yield return Game(2f);
-        Expect(!b.Lent, "bringing it back did not return it"); yield return Shot("borrow_returned", 10);
+        Expect(!b.Lent, "bringing it back did not return it");
+        yield return Teleport(ow.OnGround(origin), 11f, "a few steps from it"); yield return Game(1.5f); yield return Aim(() => origin + Vector3.up); yield return Shot("borrow_returned", 10);
+
+        // wave a car of the traffic down
+        var car = NearestCar(traffic, Minimap.Anchor().position); t0 = Time.time;
+        while (car == null && Time.time - t0 < 30f) { yield return Game(1f); car = NearestCar(traffic, Minimap.Anchor().position); }
+        if (car != null)
+        {
+            Vector3 way = Quaternion.Euler(0f, car.yaw, 0f) * Vector3.forward;
+            yield return Teleport(ow.OnGround(car.pos + way * 38f + Vector3.Cross(Vector3.up, way) * 5f), 0.5f, "ahead of a car"); yield return Game(0.3f);
+            if (BorrowedCar.Prompt != null) yield return Press(Key.E); else Note("robot: no wave button, speed " + car.speed.ToString("F0"));
+            yield return Aim(() => ow.OnGround(car.pos) + Vector3.up); yield return Until(() => car.speed < 0.3f, 12f, "the waved car stopping"); yield return Shot("borrow_wave", 10);
+        }
+        else Note("no car came to wave at, cars " + traffic.Sim.Cars.Count);
 
         // our pickup left standing in a lane: the traffic honks and goes round it
-        var truck = FarmTruck.Instance; car = null; t0 = Time.time;
+        var truck = FarmTruck.Instance; yield return Teleport(ow.OnGround(line[30]), 2f, "the roadside"); car = null; t0 = Time.time;
         while (car == null && Time.time - t0 < 60f)
         {
             car = NearestCar(traffic, truck.transform.position);

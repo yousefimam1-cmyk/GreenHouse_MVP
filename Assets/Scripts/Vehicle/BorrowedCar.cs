@@ -25,17 +25,44 @@ public class BorrowedCar : MonoBehaviour
 
     private TrafficVehicle near; private TownCar nearTown; private TrafficSim.Car nearCar;
     private readonly List<GameObject> hidden = new List<GameObject>();
-    private bool refusedLast; private float away, tick, ownerLook;
+    private TrafficSim.Car coming; private bool refusedLast; private float away, tick, ownerLook;
     private int impacts;
 
     private void Awake()
     {
         Instance = this;
+        gameObject.AddComponent<NeighbourCars>();
+        Vehicle.HornChanged += OnHorn;
         NetActions.Register("car.borrow", NetPermission.Helper, (who, a) => a.Length == 1 ? Lend(a[0]) : "This can't be done here");
         WorldClock.DayStarted += OnDay; GameEvents.NewGameStarted += OnNewGame;
     }
 
-    private void OnDestroy() { WorldClock.DayStarted -= OnDay; GameEvents.NewGameStarted -= OnNewGame; if (Instance == this) Instance = null; }
+    private void OnDestroy() { Vehicle.HornChanged -= OnHorn; WorldClock.DayStarted -= OnDay; GameEvents.NewGameStarted -= OnNewGame; if (Instance == this) Instance = null; }
+
+    private void OnHorn(Vehicle v, bool on) { if (on && v != null && v.IsDriving && !Lent) { var c = Coming(v.transform.position, 35f, false); if (c != null) Stop(c); } }
+
+    /// <summary>The nearest moving car of the traffic around p (towards: only one that is on its way to p).</summary>
+    private static TrafficSim.Car Coming(Vector3 p, float reach, bool towards)
+    {
+        var traffic = WorldTraffic.Instance;
+        if (traffic == null || traffic.Sim == null) return null;
+        TrafficSim.Car best = null;
+        foreach (var c in traffic.Sim.Cars)
+        {
+            if (c.waited || c.speed < 1f) continue;
+            float d = Flat(c.pos, p);
+            if (d >= reach) continue;
+            if (towards) { float ahead = Vector3.Dot(new Vector3(p.x - c.pos.x, 0f, p.z - c.pos.z), Quaternion.Euler(0f, c.yaw, 0f) * Vector3.forward); if (ahead < 4f || d * d - ahead * ahead > 144f) continue; }
+            reach = d; best = c;
+        }
+        return best;
+    }
+
+    private void Stop(TrafficSim.Car c) { c.hold = 15f; c.waited = true; coming = null; }
+    /// <summary>A hand up at a car on its way: it pulls up.</summary>
+    public void Wave() { if (coming != null) Stop(coming); }
+    /// <summary>Is the car that is out the one that stood here?</summary>
+    public bool LentFrom(Vector3 p) { var f = Parts(Record); return f != null && Flat(p, new Vector3(F(f[6]), 0f, F(f[7]))) < 3f; }
 
     private void OnNewGame() { SaveData.DeleteKey(Key); SaveData.DeleteKey(ThanksKey); SaveData.DeleteKey(AskKey); Despawn(); }
     private void OnDay(int d) { if (!Guest && Lent && Car != null && Idle) End(false); }
@@ -113,7 +140,7 @@ public class BorrowedCar : MonoBehaviour
     public static bool Borrowable(VehicleDef d) => d != null && d.kind != "bus" && d.id != "microbus" && d.id != "school_bus";
 
     /// <summary>The button beside a standing car, on foot and with nothing else to use.</summary>
-    public static string Prompt => Instance != null && Instance.near != null ? Glyphs.Apply(Loc.T("[E] Borrow the car")) : null;
+    public static string Prompt => Instance == null ? null : Instance.near != null ? Glyphs.Apply(Loc.T("[E] Borrow the car")) : Instance.coming != null ? Glyphs.Apply(Loc.T("[E] Wave the car down")) : null;
 
     private static bool OnFoot(out Transform player)
     {
@@ -129,7 +156,7 @@ public class BorrowedCar : MonoBehaviour
     /// <summary>Who is beside the player: a moving car of the traffic stops for them (once), a standing one can be asked.</summary>
     public void Look(Transform player)
     {
-        near = null; nearTown = null; nearCar = null;
+        near = null; nearTown = null; nearCar = null; coming = null;
         if (player == null || Lent) return;
         Vector3 at = player.position; var traffic = WorldTraffic.Instance; float best = Reach;
         foreach (var t in TrafficVehicle.All)
@@ -147,6 +174,7 @@ public class BorrowedCar : MonoBehaviour
             if (gap >= best || car != null && car.speed > 0.3f || town != null && town.Speed > 0.3f) continue;
             best = gap; near = t; nearCar = car; nearTown = town;
         }
+        if (near == null) coming = Coming(at, 45f, true);
     }
 
     // the dealer's own machines (behind glass, for sale) are nobody's to lend
@@ -216,23 +244,29 @@ public class BorrowedCar : MonoBehaviour
     private void Step(Vector3 car, float yaw, VehicleDef d)
     {
         if (Owner != null) return;
-        var o = new GameObject("Car owner").transform; o.SetParent(transform, false);
-        Vector3 p = Aside(car, yaw, d); Vector3 to = car - p; to.y = 0f;
+        Owner = Person(transform, "Car owner", Aside(car, yaw, d), car, SaveData.GetInt(AskKey, 0));
+    }
+
+    /// <summary>Somebody standing at p, looking at their car.</summary>
+    public static Transform Person(Transform parent, string name, Vector3 p, Vector3 car, int seed)
+    {
+        var o = new GameObject(name).transform; o.SetParent(parent, false);
+        Vector3 to = car - p; to.y = 0f;
         o.SetPositionAndRotation(p, Quaternion.LookRotation(to.sqrMagnitude > 0.01f ? to : Vector3.forward));
         if (People.Available)
         {
             var body = People.BodyOf(People.Create("Characters/character-male-a", o, 1.75f));
-            if (body != null) { body.Wear(PersonLook.Regional(NpcWardrobe.EgyptianRegion, false, SaveData.GetInt(AskKey, 0))); body.Play("idle", 0f); }
+            if (body != null) { body.Wear(PersonLook.Regional(NpcWardrobe.EgyptianRegion, false, seed)); body.Play("idle", 0f); }
         }
-        Owner = o;
+        return o;
     }
 
     // ------------------------------------------------------------------ while it is out
 
     private void Update()
     {
-        if (OnFoot(out var player)) { if ((ownerLook -= Time.deltaTime) <= 0f) { ownerLook = 0.2f; Look(player); } if (near != null && GameInput.Pressed(GameAction.Interact)) Ask(); }
-        else near = null;
+        if (OnFoot(out var player)) { if ((ownerLook -= Time.deltaTime) <= 0f) { ownerLook = 0.2f; Look(player); } if (GameInput.Pressed(GameAction.Interact)) { if (near != null) Ask(); else Wave(); } }
+        else { near = null; coming = null; }
         if ((tick -= Time.deltaTime) > 0f) return;
         tick = 0.5f;
         Keep(0.5f);

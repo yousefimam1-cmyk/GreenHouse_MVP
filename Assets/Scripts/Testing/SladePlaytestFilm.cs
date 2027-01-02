@@ -264,7 +264,7 @@ public partial class SladePlaytest
             // ---- Najd
             case "n_oasis":
             {
-                var t = Spot("oasis"); var p0 = ow.Shape.Pools.OrderBy(q => Flat(q.c, t.position)).First(); Vector3 pool = G(p0.c, 0f); float r = p0.r; yield return Hour(0.07f); yield return Wait(pool + Sun(180f) * (r + 9f), 8f); float y = Build.GroundY(pool + Sun(180f) * (r + 6f)); Vector3 s = Sun(24f);
+                var t = Spot("oasis"); var p0 = ow.Shape.Pools.OrderBy(q => Flat(q.Item1, t.position)).First(); Vector3 pool = G(p0.Item1, 0f); float r = p0.Item2; yield return Hour(0.07f); yield return Wait(pool + Sun(180f) * (r + 9f), 8f); float y = Build.GroundY(pool + Sun(180f) * (r + 6f)); Vector3 s = Sun(24f);
                 yield return Shoot(id, 3.4f, u => { Vector3 p = pool - s * (r * 0.85f - u * r * 1.0f); p.y = y + 0.9f + Ease(u) * 6.5f; return p; }, u => { Vector3 p = pool + s * 60f; p.y = y + 3.2f + u * 2f; return p; }, 52f); break;
             }
             case "n_town":

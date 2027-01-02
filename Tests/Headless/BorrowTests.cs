@@ -19,6 +19,37 @@ static class BorrowTests
         return t;
     }
 
+    // the neighbours' cars: one near the start, the places and every station; borrowed once, never doubled
+    static void Neighbours(BorrowedCar b, OpenWorld w, Transform player, string name)
+    {
+        if (name == "Delta") { PlaythroughTests.NewFarm("nile_delta", Career.Start.NewFarmer, 3); Step(2f); if (!w.IsBuilt || !w.Layout.Delta) { w.BuildWorld(); Step(1f); } player = Player; }
+        var nb = NeighbourCars.Instance; nb.Plan(w); var L = w.Layout;
+        var missing = L.Fuels.Select(f => f.id).Concat(L.Pois.Where(p => p.kind != PoiKind.Farm && p.kind != PoiKind.Dealer).Select(p => p.id)).Where(id => !nb.Spots.Any(s => s.at == id)).ToList();
+        var farm = nb.Spots.FirstOrDefault(s => s.at == "farm");
+        Vector3 gate = L.Pois[L.FarmPoi].pos;
+        T.Check($"Borrow {name}: a car near the start, the places and every station", farm != null && Flat(farm.tries[0].p, gate) < 300f && missing.Count <= 2, (farm == null ? "none" : Flat(farm.tries[0].p, gate) + " m") + " missing " + string.Join(",", missing));
+        if (farm == null) return;
+        player.position = w.OnGround(farm.tries[0].p + new Vector3(15f, 0f, 0f)); nb.Keep();
+        var t = farm.car == null ? null : farm.car.GetComponent<TrafficVehicle>();
+        T.Check($"Borrow {name}: it stands there with its owner", t != null && farm.car.transform.Find("Neighbour") != null);
+        if (t == null) return;
+        player.position = farm.p + t.transform.right * (t.Def.width * 0.5f + 1.2f); b.Look(player); b.Ask(); if (!b.Lent) { b.Look(player); b.Ask(); } Step();
+        nb.Keep();
+        T.Check($"Borrow {name}: borrowed from the neighbour, not doubled", b.Lent && Cars == 1 && farm.car == null, b.Lent + " " + Cars);
+        b.End(false); player.position = w.OnGround(farm.p + new Vector3(15f, 0f, 0f)); Step(0.1f); nb.Keep();
+        T.Check($"Borrow {name}: and it is the neighbour's again afterwards", Cars == 0 && farm.car != null);
+        // how often the traffic itself passes at midday (information)
+        Pass(L, name, "gate", gate); Pass(L, name, "town", L.Poi("town").arrival); Pass(L, name, "station", L.Fuels[0].pos); Pass(L, name, "station2", L.Fuels[3].pos);
+        Console.WriteLine($"  METRIC {name}: {nb.Spots.Count} parked spots");
+    }
+
+    static void Pass(WorldLayout L, string name, string at, Vector3 p)
+    {
+        var sim = new TrafficSim(L, 5); int want = Mathf.RoundToInt(12 * TrafficSim.Density(13.5f)), gap = 0, worst = 0, seconds = 0;
+        for (int i = 0; i < 900; i++) { sim.Populate(p, want); for (int k = 0; k < 20; k++) sim.Step(0.05f, p); bool near = sim.Cars.Any(c => Flat(c.pos, p) < 60f); if (near) { seconds++; gap = 0; } else worst = Math.Max(worst, ++gap); }
+        Console.WriteLine($"  METRIC {name} {at}: a car within 60 m {seconds} of 900 s, longest gap {worst} s ({want} cars)");
+    }
+
     public static void Run()
     {
         Console.WriteLine("Borrowed car");
@@ -128,6 +159,30 @@ static class BorrowTests
         int owners = UnityEngine.Object.FindObjectsByType<BorrowedCar>(FindObjectsSortMode.None).Length;
         for (int i = 0; i < 100; i++) { b.Lend(line); FakeEngine.Tick(0.05f); b.End(false); FakeEngine.Tick(0.05f); }
         T.Check("Borrow: 100 borrow and return cycles leave nothing behind", Cars == 0 && b.Owner == null && b.Car == null && owners == 1 && UnityEngine.Object.FindObjectsByType<Vehicle>(FindObjectsSortMode.None).Length == vehicles && b.transform.Find("Car owner") == null, vehicles + "");
+
+        // waving and the horn stop a car on its way
+        var coming = sim.Cars.FirstOrDefault(c => c.speed > 3f && !c.waited);
+        if (coming != null)
+        {
+            player.position = w.OnGround(coming.pos + Quaternion.Euler(0f, coming.yaw, 0f) * new Vector3(2f, 0f, 25f));
+            b.Look(player);
+            bool shown = BorrowedCar.Prompt != null && BorrowedCar.Prompt.Contains("Wave");
+            b.Wave();
+            T.Check("Borrow: a wave stops a car on its way", shown && coming.hold > 10f, BorrowedCar.Prompt + " " + coming.hold);
+        }
+        else T.Check("Borrow: a car to wave at", false, sim.Cars.Count + "");
+        var honked = sim.Cars.FirstOrDefault(c => c.speed > 3f && !c.waited);
+        if (honked != null)
+        {
+            var truck = FarmTruck.Instance; truck.RescueTo(w.OnGround(honked.pos + Quaternion.Euler(0f, honked.yaw, 0f) * new Vector3(4f, 0f, 20f)), honked.yaw);
+            truck.Interact(); Step(0.1f); truck.SetHorn(true); truck.SetHorn(false);
+            T.Check("Borrow: so does the horn", sim.Cars.Any(c => c.waited && c.hold > 10f && Flat(c.pos, truck.transform.position) < 40f));
+            truck.Exit(); Step(0.1f);
+        }
+
+        Neighbours(b, w, player, "Najd");
+        Neighbours(b, w, player, "Delta");
+        PlaythroughTests.NewFarm("najd", Career.Start.NewFarmer, 3); Step(1f); player = Player;
 
         b.Lend(line); Step(); GameEvents.RaiseNewGameStarted(); Step();
         T.Check("Borrow: a new game starts without it", !b.Lent && Cars == 0);
