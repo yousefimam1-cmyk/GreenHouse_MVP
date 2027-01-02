@@ -223,7 +223,7 @@ static class ParityTests
         T.Check("Menu: Q goes back a tab", fis.Open == FarmInfoScreen.Page.Calendar);
         fis.Show(FarmInfoScreen.Page.Vehicles);
         FakeEngine.Tick(0.02f);
-        T.Check("Menu: Vehicles tab lists the vehicles and the implements", MenuPages.RowCount(FarmInfoScreen.Page.Vehicles) == 5 && MenuPages.VehiclesText(0, 0).Contains("Tractor") && MenuPages.VehiclesText(0, 0).Contains("Farm truck")
+        T.Check("Menu: Vehicles tab lists the vehicles and the implements", MenuPages.RowCount(FarmInfoScreen.Page.Vehicles) == VehicleSwitcher.All().Count + MenuPages.Implements.Length && VehicleSwitcher.All().Count == 2 && MenuPages.VehiclesText(0, 0).Contains("Pallet forks") && MenuPages.VehiclesText(0, 0).Contains("Tractor") && MenuPages.VehiclesText(0, 0).Contains("Farm truck")
             && MenuPages.VehiclesText(0, 0).Contains("Palm green") && MenuPages.VehiclesText(0, 0).Contains("Harvester"), MenuPages.VehiclesText(0, 0));
         // sell the parked harvester, buy it back
         int harvesterRow = 2 + Array.IndexOf(MenuPages.Implements, Implement.Harvester);
@@ -324,7 +324,8 @@ static class ParityTests
         }
         T.Check("Parity: no errors", FakeEngine.Errors.Count == e0, string.Join(" | ", FakeEngine.Errors.Skip(e0).Take(3)));
 
-        // ---- save, restart
+        // ---- save, restart (the drive above may have lifted the tool for the road: put it down, so the save holds "lowered")
+        tractor.SetLowered(true);
         SaveData.Flush(true);
         Boot();
         tractor = Tractor.Instance;
@@ -332,7 +333,7 @@ static class ParityTests
         GiveTestLivery(tractor);
         plowGo = tractor.Visual(Implement.Plow);
         T.Check("Restart: attached implement, its lowered state and parked poses restored", tractor.ActiveImplement == Implement.Seeder && tractor.ImplementLowered && plowGo.transform.parent == null
-            && Flat(plowGo.transform.position - plowPos).magnitude < 0.5f, tractor.ActiveImplement + " " + plowGo.transform.position + " vs " + plowPos);
+            && Flat(plowGo.transform.position - plowPos).magnitude < 0.5f, tractor.ActiveImplement + " lowered " + tractor.ImplementLowered + " parent " + (plowGo.transform.parent != null ? plowGo.transform.parent.name : "-") + " " + plowGo.transform.position + " vs " + plowPos);
         T.Check("Restart: dealer paint and wheels restored", VehicleConfig.Paint("tractor") == 2 && VehicleConfig.Wheels("tractor") == VehicleConfig.WheelType.Wide
             && Math.Abs(VehicleConfig.BodyColor(tractor).g - VehicleConfig.PaintColors[2].g) < 0.05f && Math.Abs(VehicleConfig.WheelWidthFactor(tractor) - 1.3f) < 0.01f);
         T.Check("Restart: distance driven restored", VehicleSwitcher.Instance.Distance("tractor") > 1f);
