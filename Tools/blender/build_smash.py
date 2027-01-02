@@ -47,6 +47,31 @@ def ball(r, sq, z0, lobes=0, stripes=0, sub=3):
     return bm
 
 
+def melon_shell(r, sq, z0):
+    """A smooth oval, poles along the long axis (Y), with wavy light stripes from stem to tip."""
+    bm = bmesh.new(); seg = 45
+    bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=18, radius=1.0)
+    bmesh.ops.transform(bm, matrix=Matrix.Rotation(math.pi / 2, 4, 'X'), verts=bm.verts)
+    for f in bm.faces:
+        c = f.calc_center_median(); k = int((math.atan2(c.z, c.x) % math.tau) / math.tau * seg)
+        f.material_index = 1 if k % 5 in (0, 1) else 0; f.smooth = True
+    for v in bm.verts:
+        a = math.atan2(v.co.z, v.co.x); q = math.hypot(v.co.x, v.co.z)
+        a += noise.noise(Vector((math.cos(a) * 2.5, math.sin(a) * 2.5, v.co.y * 7))) * .11
+        v.co = Vector((math.cos(a) * q * r, v.co.y * r * sq[1], math.sin(a) * q * r * sq[2] + z0))
+    return bm
+
+
+def stem(bm, at, mi):
+    """The dry stub at the end of the melon."""
+    rings = [[bm.verts.new(at + Vector((math.cos(i * math.tau / 6) * rad + dx, y, math.sin(i * math.tau / 6) * rad + dz))) for i in range(6)]
+             for y, rad, dx, dz in ((-.012, .028, 0, 0), (.012, .012, 0, .004), (.04, .01, .008, .022))]
+    for a, b in zip(rings, rings[1:]):
+        for i in range(6):
+            bm.faces.new((a[i], a[(i + 1) % 6], b[(i + 1) % 6], b[i])).material_index = mi
+    bm.faces.new(rings[-1]).material_index = mi
+
+
 def cells(shell, seeds, inner, ring=None, ringw=0.02):
     """Voronoi cut of a closed shell: one closed piece per seed, cut faces get material index `inner`."""
     for i, s in enumerate(seeds):
@@ -73,9 +98,13 @@ def add_blob(bm, at, normal, size, mi):
         bm.faces.new((v[i], v[(i + 1) % 4], v[4])).material_index = mi
 
 
-def round_thing(name, r, sq, mats, inner, n, lobes=0, stripes=0, seeds=0, ringw=0.0, sub=3):
+def round_thing(name, r, sq, mats, inner, n, lobes=0, stripes=0, seeds=0, ringw=0.0, sub=3, melon=False):
     z0 = r * sq[2]; rnd = random.Random(name)
-    whole = ball(r, sq, z0, lobes, stripes, sub); obj(name + "_whole", whole.copy(), mats, centre=False)
+    whole = melon_shell(r, sq, z0) if melon else ball(r, sq, z0, lobes, stripes, sub)
+    tip = Vector((0, r * sq[1], z0))
+    full = whole.copy()
+    if melon: stem(full, tip, mats.index("stem"))
+    obj(name + "_whole", full, mats, centre=False)
     golden = math.pi * (3 - 5 ** .5); pts = []
     for i in range(n):
         y = 1 - 2 * (i + .5) / n; q = (1 - y * y) ** .5; a = golden * i
@@ -92,7 +121,8 @@ def round_thing(name, r, sq, mats, inner, n, lobes=0, stripes=0, seeds=0, ringw=
                 for _ in range(seeds):
                     vs = [v.co for v in f.verts]; w = [rnd.random() + .15 for _ in vs]
                     at = sum((p * x for p, x in zip(vs, w)), Vector()) / sum(w)
-                    f.normal_update(); add_blob(bm, at.copy(), f.normal.copy(), (.014, .008), mats.index("seed"))
+                    f.normal_update(); add_blob(bm, at.copy(), f.normal.copy(), (.017, .01), mats.index("seed"))
+        if melon and k == min(range(n), key=lambda i: (pts[i] - tip).length): stem(bm, tip, mats.index("stem"))
         obj("%s_p%02d" % (name, k), bm, mats)
 
 
@@ -209,7 +239,7 @@ def bale():
 
 
 KINDS = {
-    "Melon": lambda: round_thing("Melon", .21, (1, 1.25, 1), ["melon", "stripe", "rind", "flesh", "seed"], 3, 10, stripes=9, seeds=3, ringw=.022),
+    "Melon": lambda: round_thing("Melon", .21, (1, 1.25, 1), ["melon", "stripe", "rind", "flesh", "seed", "stem"], 3, 10, seeds=3, ringw=.022, melon=True),
     "Pumpkin": lambda: round_thing("Pumpkin", .25, (1, 1, .78), ["pumpkin", "stem", "pumpkin", "pith", "seed"], 3, 9, lobes=10, seeds=2, ringw=.025),
     "Tomato": lambda: round_thing("Tomato", .13, (1, 1, .85), ["tomato", "tomato", "tomato", "pulp", "seed"], 3, 7, seeds=2, sub=2),
     "Jar": jar, "Crate": crate, "Fence": fence, "Bale": bale}

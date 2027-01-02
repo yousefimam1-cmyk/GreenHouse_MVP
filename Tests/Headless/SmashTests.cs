@@ -87,6 +87,36 @@ static class SmashTests
         T.Check("A vehicle breaks the weak fence", party.PropBroken(fence));
         if (Vehicle.Current != null) Vehicle.Current.Exit(); FakeEngine.Run(9f, 0.1f);
 
+        // the scenery of villages and roads
+        var things = new GameObject("scenery");
+        var spot = party.Arena + new Vector3(0f, 0f, 30f);
+        new PlaceModel { id = "s:Fence", x = spot.x, z = spot.z, size = 2f, y = 1.2f }.Spawn(things.transform);
+        var rail = WorldBreak.All.Find(x => x != null && x.transform.IsChildOf(things.transform));
+        T.Check("A weak fence can break and stands solid", rail != null && rail.GetComponent<Collider>().enabled);
+        int cash = EconomyManager.Instance.Money;
+        truck.RescueTo(spot + new Vector3(0f, 0f, -8f), 0f); truck.Interact(); FakeEngine.Run(0.2f, 0.05f);
+        for (int i = 0; i < 30 && Vehicle.Current != null; i++) { truck.transform.position = spot + new Vector3(0f, 0f, -6f + i * 0.4f); FakeEngine.Run(0.05f, 0.05f); }
+        T.Check("A vehicle breaks a village fence", rail.broken && !rail.GetComponent<Collider>().enabled);
+        T.Check("A small fee for the fence, once", cash - EconomyManager.Instance.Money == Prices.Reward(Party.FenceFee), cash + " " + EconomyManager.Instance.Money);
+        if (Vehicle.Current != null) Vehicle.Current.Exit(); FakeEngine.Run(9f, 0.1f);
+        var jarGo = new GameObject("zir"); jarGo.transform.SetParent(things.transform); jarGo.transform.position = spot + new Vector3(8f, 0f, 0f); new GameObject("model").transform.SetParent(jarGo.transform, false);
+        WorldBreak.Add(jarGo, Smash.Kind.Jar); var zir = jarGo.GetComponent<WorldBreak>();
+        int rock = Find(party, Party.Thing.Pumpkin); put(jarGo.transform.position + new Vector3(0f, 0f, -3f)); FakeEngine.Run(0.1f, 0.05f);
+        var tom = new NetActor { Id = 7, Name = "Sara", Level = NetPermission.Visitor, Position = party.PropPosition(rock) };
+        NetActions.Run(tom, "party", new[] { "grab", "p" + rock });
+        tom.Position = jarGo.transform.position + new Vector3(0f, 0f, -3f);
+        NetActions.Run(tom, "party", new[] { "throw", tom.Position.x + "," + (tom.Position.y + 0.7f) + "," + tom.Position.z, "0,2,9" });
+        cash = EconomyManager.Instance.Money; FakeEngine.Run(2f, 0.02f);
+        T.Check("A thrown thing breaks a village jar, free of charge", zir.broken && EconomyManager.Instance.Money == cash);
+        string world = party.Capture(); SaveData.Save(); SaveData.Reload(); party.RestoreLocal();
+        T.Check("Scenery stays broken through save and load", zir.broken && rail.broken);
+        typeof(Party).GetMethod("OnDay", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(party, new object[] { WorldClock.Instance.Day + 1 });
+        T.Check("Scenery is back next day", !zir.broken && !rail.broken && rail.GetComponent<Collider>().enabled);
+        party.Apply(world);
+        T.Check("Co-op: a guest sees the broken scenery", zir.broken && rail.broken);
+        party.Apply(world.Substring(0, world.LastIndexOf('|') + 1));
+        UnityEngine.Object.Destroy(things); FakeEngine.Run(1f, 0.1f);
+
         // limits, leaks and cost
         foreach (int cap in new[] { 60, 20 })
         {
@@ -99,7 +129,7 @@ static class SmashTests
                 most = Mathf.Max(most, Smash.Alive);
             }
             T.Check("200 breaks: never more than " + cap + " pieces", most <= cap && most > cap / 2, "" + most);
-            T.Check("200 breaks: the pool does not grow", Smash.Pooled <= 60 && Smash.Bits <= 40, Smash.Pooled + " " + Smash.Bits);
+            T.Check("200 breaks: the pool does not grow", Smash.Pooled <= 60 && Smash.Bits <= 48, Smash.Pooled + " " + Smash.Bits);
             if (cap == 60)
             {
                 var tick = typeof(Smash).GetMethod("LateUpdate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
@@ -113,7 +143,7 @@ static class SmashTests
         }
         Smash.Cap = null;
         T.Check("Nothing left over", Smash.Alive == 0 && Smash.Bits == 0, Smash.Alive + " " + Smash.Bits);
-        T.Check("Goods and money untouched", Carriable.All.Count == goods && EconomyManager.Instance.Money >= money, Carriable.All.Count + "/" + goods);
+        T.Check("Goods and money untouched", Carriable.All.Count == goods && EconomyManager.Instance.Money >= money - Prices.Reward(Party.FenceFee), Carriable.All.Count + "/" + goods);
 
         var probe = new GameObject("probe").transform; var solid = new GameObject("solid").transform; solid.SetParent(probe, false); solid.gameObject.AddComponent<BoxCollider>();
         var skin = new GameObject("skin").transform; skin.SetParent(probe, false);

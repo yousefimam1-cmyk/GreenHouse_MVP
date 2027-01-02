@@ -73,10 +73,23 @@ public partial class Party
                 var rubber = Build.Mat(new Color(0.09f, 0.09f, 0.09f), 0.2f);
                 for (int k = 0; k < 10; k++) { float a = k * 36f; Bare(Build.Part(PrimitiveType.Cube, t, new Vector3(Mathf.Sin(a * Mathf.Deg2Rad) * 0.27f, 0.09f, Mathf.Cos(a * Mathf.Deg2Rad) * 0.27f), new Vector3(0.2f, 0.18f, 0.13f), rubber, "Tread", new Vector3(0f, a, 0f))); }
             }
+            else if (y.kind == Thing.Jar && MazraaModels.Has(MazraaModels.Zir)) t = Look8(MazraaModels.Zir, 0.65f);
+            else if (y.kind == Thing.Crate && MazraaModels.Has("Props/Crates")) t = Look8("Props/Crates", 0.8f);
             else t = Smash.Whole(KindOf(y.kind), transform);
             t.position = home;
             props.Add(new Prop { kind = y.kind, t = t, home = home });
         }
+    }
+
+    /// <summary>The finished jar or crate model, scaled to the yard, without colliders.</summary>
+    private Transform Look8(string model, float wide)
+    {
+        var t = new GameObject(model).transform; t.SetParent(transform, false);
+        var m = MazraaModels.Spawn(model, t);
+        foreach (var c in t.GetComponentsInChildren<Collider>()) Destroy(c);
+        Bounds b = PlaceModel.LocalBounds(t);
+        if (m != null && b.size.x > 0.05f) { float k = wide / Mathf.Max(b.size.x, b.size.z); m.transform.localScale *= k; m.transform.localPosition = -new Vector3(b.center.x, b.min.y, b.center.z) * k; }
+        return t;
     }
 
     private static void Bare(GameObject g) { var c = g.GetComponent<Collider>(); if (c != null) Destroy(c); }
@@ -110,6 +123,7 @@ public partial class Party
 
     private void LoadBroken()
     {
+        LoadWorld();
         var p = SaveData.GetString("mazraa.smash", "").Split(';');
         bool today = p.Length == 2 && NetText.PI(p[0]) == Today;
         var list = today ? new HashSet<string>(p[1].Split(',')) : new HashSet<string>();
@@ -121,6 +135,7 @@ public partial class Party
     {
         if (NetSession.IsOnline && !NetSession.IsHost) return;
         for (int i = 0; i < props.Count; i++) SetBroken(i, false);
+        worldGone.Clear(); SyncWorld(); SaveWorld();
         SaveBroken(); NetWorld.MarkDirty("party");
     }
 
@@ -144,7 +159,30 @@ public partial class Party
         Smash.Burst(KindOf(p.kind), at, p.t.rotation, vel);
         SetBroken(i, true);
         if (p.kind == Thing.Melon) p.back = 6f;
-        if (FindPlayer() && Flat(at, player.position) < 12f) { Smash.Laugh(at); if (emote <= 0f && down <= 0f && OnFoot && inputs != null && inputs.move.sqrMagnitude < 0.01f) Emote(4); }
+        React(at);
+    }
+
+    private static readonly (string en, string ar)[] Laughs = { ("Ha ha! What a splash!", "هههه يا سلام على الطرطشة"), ("That one is juice now!", "هذا صار عصير") };
+    private int laughs;
+
+    /// <summary>Whoever is near finds it funny: a camera nudge, a laugh, heads turn.</summary>
+    private void React(Vector3 at)
+    {
+        if (!FindPlayer() || Flat(at, player.position) >= 14f) return;
+        Nudge(2f);
+        Smash.Laugh(at);
+        if (emote <= 0f && down <= 0f && OnFoot && inputs != null && inputs.move.sqrMagnitude < 0.01f) Emote(4);
+        bool said = false;
+        foreach (var a in FindObjectsByType<Actor>(FindObjectsSortMode.None))
+        {
+            if (a == null || a.Person == null || Flat(a.transform.position, at) > 10f) continue;
+            a.React("emote-yes", 2f);
+            var walker = a.GetComponent<TownWalker>(); if (walker != null) walker.Hold(2.5f, player);
+            if (said) continue;
+            said = true;
+            VoiceLines.Say("bump", a.gameObject);
+            WorldBark.Say(a.transform, Laughs[laughs++ % Laughs.Length]);
+        }
     }
 
     /// <summary>Vehicles of anybody, moving, over the yard: pots and fences break, sacks and tyres only squash.</summary>
@@ -163,10 +201,12 @@ public partial class Party
         Vector3 now = v.transform.position, was;
         bool had = drove.TryGetValue(v, out was);
         drove[v] = now;
-        if (!had || Flat(now, Arena) > 40f) return;
+        if (!had) return;
         Vector3 step = now - was; step.y = 0f;
         float speed = step.magnitude / dt;
         if (speed < 3f || speed > 40f) return;   // a teleport is not a hit
+        DrivesWorld(v, now, step, speed, dt);
+        if (Flat(now, Arena) > 40f) return;
         var back = Quaternion.Inverse(v.transform.rotation);
         for (int i = 0; i < props.Count; i++)
         {
@@ -350,6 +390,7 @@ public partial class Party
             float ground = Build.GroundNear(new Vector3(q.x, Mathf.Max(p.y, q.y), q.z), 0.3f, 30f).y;
             bool landed = f.v.y <= 0f && q.y <= ground + 0.02f || f.age > 8f;
             if (landed) q.y = ground;
+            if (f.prop != null && !hen && f.v.sqrMagnitude > 36f && HitsWorld(q, f.v)) { f.v.x = f.v.z = 0f; q.x = p.x; q.z = p.z; }
             Move(f.t, q);
             if (hen) f.t.rotation = Quaternion.Euler(0f, Mathf.Atan2(f.v.x, f.v.z) * Mathf.Rad2Deg, Mathf.Sin(f.age * 30f) * 25f);
             // a flying watermelon bowls people over

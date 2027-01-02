@@ -48,7 +48,7 @@ public class FarmYard : MonoBehaviour
             var h = new GameObject("Collider") { layer = DesertProps.PropLayer }; h.transform.SetParent(visual.transform, false); h.transform.localPosition = q.center; h.transform.localRotation = Quaternion.Euler(0f, q.yaw, 0f);
             h.AddComponent<BoxCollider>().size = q.size;
         }
-        Models = PlaceModel.SpawnAll(visual.transform, c.models);
+        Models = PlaceModel.SpawnAll(visual.transform, c.models, false);   // the player's own yard: nothing here breaks
         foreach (var l in c.lamps) WorldLamps.Home.Add(transform.TransformPoint(l));
         // life of the yard: oven smoke at meal times, the evening fire, hens
         FarmFx.BuildOven(transform, G(10.5f, 1.5f), transform.rotation * Quaternion.Euler(0f, -110f, 0f));

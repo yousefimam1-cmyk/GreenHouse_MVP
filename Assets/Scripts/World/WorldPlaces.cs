@@ -307,6 +307,12 @@ public static partial class WorldPlaces
     public static void Rail(Ctx c, float ax, float az, float bx, float bz, float h, Material mat, int rails = 3, bool solid = true, float gap = 2.5f)
     {
         Vector3 a = V(ax, 0, az), d = V(bx - ax, 0, bz - az); float len = d.magnitude, yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; int n = Mathf.Max(1, Mathf.RoundToInt(len / gap));
+        if (c.models != null && (mat == WoodPale || mat == Wood) && h <= 1.5f && len >= 1.5f)
+        {   // a weak wooden fence: separate pieces that a vehicle or a thrown thing can break (WorldBreak)
+            int m = Mathf.Max(1, Mathf.RoundToInt(len / 1.9f));
+            for (int i = 0; i < m; i++) { Vector3 mid = a + d * ((i + 0.5f) / m); c.Model("s:Fence", mid.x, mid.z, yaw + 90f, len / m, h); }
+            return;
+        }
         if (mat == Wood || mat == WoodPale) Poles(c.m, a, d, n, h, mat, rails);
         else
         {
