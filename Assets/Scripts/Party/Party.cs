@@ -82,8 +82,17 @@ public partial class Party : MonoBehaviour, INetSection
         stars.gameObject.SetActive(true);
         UiSounds.Play("boing");
         if (AmbientAudio.Instance != null) AmbientAudio.Instance.PlayThump(player.position, 0.5f);
+        HayLanding();
         NetActions.Do("party", "tumble");
         return true;
+    }
+
+    /// <summary>Down next to a hay bale: the bale and you give a soft bounce and the straw flies.</summary>
+    private void HayLanding()
+    {
+        foreach (var x in props)
+            if (x.kind == Thing.Bale && !x.broken && !x.heldNow && Flat(x.t.position, player.position) < 2f)
+            { Smash.Squash(x.t, 0.4f); Smash.Squash(Model, 0.3f); Puff(x.t.position + Vector3.up * 0.4f, new Color(0.86f, 0.74f, 0.38f)); return; }
     }
 
     private Transform Model => ThirdPersonView.Instance != null && ThirdPersonView.Instance.Model != null ? ThirdPersonView.Instance.Model.transform : null;
@@ -231,6 +240,7 @@ public partial class Party : MonoBehaviour, INetSection
             case "grab": Grab(who, a.Length > 1 ? a[1] : ""); break;
             case "throw": if (a.Length > 2) Throw(who, V(a[1]), V(a[2])); break;
             case "free": Free(who.Id); break;
+            case "catch": { int i = a.Length > 1 ? NetText.PI(a[1]) : -1; if (i >= 0 && i < props.Count) Catch(who, i); } break;
         }
         return null;
     }
@@ -241,6 +251,8 @@ public partial class Party : MonoBehaviour, INetSection
         ulong id; if (p.Length < 2 || !ulong.TryParse(p[1], out id)) return;
         ulong me = NetSession.Backend != null ? NetSession.Backend.LocalId : 0;
         if (p[0] == "tumble" && id != me) FriendTumbles(id);
+        else if (p[0] == "smash" && p.Length >= 4) { if (NetSession.IsOnline && !NetSession.IsHost && (int)id < props.Count) { flights.RemoveAll(f => f.prop == props[(int)id]); Shatter((int)id, V(p[2]), V(p[3])); } }
+        else if (p[0] == "wsmash" && p.Length >= 4) { if (NetSession.IsOnline && !NetSession.IsHost) RemoteWorld(p[2], V(p[3])); }
         else if (p[0] == "fly" && p.Length >= 5) Launch(NetText.PI(p[2]), V(p[3]), V(p[4]), id);
     }
 

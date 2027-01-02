@@ -211,8 +211,8 @@ public class RandomMeets : MonoBehaviour
     {
         var a = Who.GetComponent<Actor>(); Vector3 p = Who.transform.position, d = to - p; d.y = 0f; float m = d.magnitude; if (m < 0.4f) { if (a != null) a.Play("idle"); return true; }
         p += d / m * Mathf.Min(m, speed * Time.deltaTime); p.y = Mathf.MoveTowards(p.y, Build.GroundNear(p + Vector3.up).y, 4f * Time.deltaTime);
-        Who.transform.SetPositionAndRotation(p, Quaternion.RotateTowards(Who.transform.rotation, Quaternion.LookRotation(d), 540f * Time.deltaTime));
-        if (a != null) { a.Play("run", "walking", "walk"); if (a.Person != null) a.Person.Pace(speed); }
+        Who.transform.SetPositionAndRotation(p, Quaternion.RotateTowards(Who.transform.rotation, Quaternion.LookRotation(d), 300f * Time.deltaTime));
+        if (a != null) { a.Play(a.Person != null && a.Person.Gait(speed) == "walk" ? "walking" : "run", "walking", "walk"); if (a.Person != null) a.Person.Pace(speed); }
         return false;
     }
     private void Flag(Vector3? at)

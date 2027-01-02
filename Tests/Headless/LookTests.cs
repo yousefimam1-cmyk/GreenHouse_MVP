@@ -252,15 +252,15 @@ static class LookTests
         Func<Texture, int> W = t => t != null ? t.width : 0;
         var sandU = LookLibrary.Get(LookMat.Sand);
         long bytesUltra = LookLibrary.TextureBytes();
-        T.Check("Look: Ultra swaps the 9 main sets to 2K albedo + normal (materials and terrain layers)", LookLibrary.HighRes && W(sandU.GetTexture("_BaseColorMap")) == 2048 && W(sandU.GetTexture("_NormalMap")) == 2048
-            && LookLibrary.HiResSets.All(m => W(LookLibrary.Get(m).GetTexture("_BaseColorMap")) == 2048 && W(LookLibrary.Get(m).GetTexture("_NormalMap")) == 2048)
-            && W(GroundLook.Layer(LookMat.Rock).diffuseTexture) == 2048 && W(GroundLook.Layer(LookMat.Rock).normalMapTexture) == 2048 && W(LookLibrary.Get(LookMat.Wood).GetTexture("_BaseColorMap")) <= 1024,
+        T.Check("Look: Ultra swaps the main sets to 2K / 4K (materials and terrain layers)", LookLibrary.HighRes && W(sandU.GetTexture("_BaseColorMap")) == 4096 && W(sandU.GetTexture("_NormalMap")) == 4096
+            && LookLibrary.HiResSets.All(m => W(LookLibrary.Get(m).GetTexture("_BaseColorMap")) >= 2048 && W(LookLibrary.Get(m).GetTexture("_NormalMap")) >= 2048)
+            && W(GroundLook.Layer(LookMat.Rock).diffuseTexture) == 4096 && W(GroundLook.Layer(LookMat.Rock).normalMapTexture) == 4096 && W(LookLibrary.Get(LookMat.Wood).GetTexture("_BaseColorMap")) <= 1024,
             W(sandU.GetTexture("_BaseColorMap")) + "");
-        T.Check("Look: Ultra texture budget (" + (bytesUltra / (1024 * 1024)) + " MB, more than High's " + (bytes / (1024 * 1024)) + " MB)", bytesUltra > bytes && bytesUltra < LookLibrary.TextureBudgetBytesUltra);
+        T.Check("Look: Ultra texture budget (" + (bytesUltra / (1024 * 1024)) + " MB, more than High's " + (bytes / (1024 * 1024)) + " MB)", bytesUltra >= bytes && bytesUltra < LookLibrary.TextureBudgetBytesUltra);
         var sandMeshU = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).FirstOrDefault(r => r.name == "Sand" && r.transform.IsChildOf(dd.transform));
         var px = LookLibrary.GroundParallax();
         T.Check("Look: Ultra sand ground uses the GroundParallax sand material (HDRP/Lit, 2K sand)", px != null && (sandMeshU == null ? (OpenWorld.Instance != null && OpenWorld.Instance.IsBuilt) : sandMeshU.sharedMaterial == px) && px.shader.name == "HDRP/Lit"
-            && W(px.GetTexture("_BaseColorMap")) == 2048);
+            && W(px.GetTexture("_BaseColorMap")) == 4096);
         var shaderWater = MaxLook.ShaderWater();
         Func<Material, int> usingMat = mat => UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Count(r => r.sharedMaterial == mat || (r.sharedMaterials != null && r.sharedMaterials.Contains(mat)));
         Func<int> characterRenderers = () => UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Count(r => r.sharedMaterials != null && r.sharedMaterials.Any(m => m != null && m.name != null && m.name.EndsWith("(character)")));
@@ -283,7 +283,7 @@ static class LookTests
         T.Check("Look: Low = no probe, 1 cascade, LDR grading, no extra grade, hard shadows", !atmo.ProbeActive && urp.shadowCascadeCount == 1 && !urp.hdrGrading && atmo.GradeVolume.weight == 0f
             && (RenderSettings.sun == null || RenderSettings.sun.shadows == LightShadows.Hard));
         GraphicsEnhancer.SetPreset(GraphicsEnhancer.PresetHigh); FakeEngine.Run(0.2f);
-        T.Check("Look: High = water + character materials back, 1K textures (2K is Ultra only)", !LookLibrary.HighRes && cowR.sharedMaterials[0].name.EndsWith("(character)") && (dd.Canals == 0 || usingMat(shaderWater) > 0) && usingMat(MaxLook.PlainWater) == 0);
+        T.Check("Look: High = water + character materials back, hi-res textures kept on PC", LookLibrary.HighRes && cowR.sharedMaterials[0].name.EndsWith("(character)") && (dd.Canals == 0 || usingMat(shaderWater) > 0) && usingMat(MaxLook.PlainWater) == 0);
         T.Check("Look: High = Ultra's exposure (never darker), volumetrics + SSR on, grade on, soft shadows", hd != null && Math.Abs(hd.AppliedExposureEV - evUltra) < 0.001f && hd.VolumetricFogOn && hd.SsrOn && hd.CloudsOn && atmo.GradeVolume.weight > 0.9f && urp.shadowCascadeCount == 4 && (RenderSettings.sun == null || RenderSettings.sun.shadows == LightShadows.Soft));
         UnityEngine.Object.Destroy(cowGo);
         T.Check("Look: Ultra / High / Medium / Low names have Arabic", GraphicsEnhancer.PresetNames.All(n => Loc.HasTranslation(n)) && Loc.HasTranslation(GameSettings.PresetName(3)));

@@ -48,7 +48,7 @@ public class FarmYard : MonoBehaviour
             var h = new GameObject("Collider") { layer = DesertProps.PropLayer }; h.transform.SetParent(visual.transform, false); h.transform.localPosition = q.center; h.transform.localRotation = Quaternion.Euler(0f, q.yaw, 0f);
             h.AddComponent<BoxCollider>().size = q.size;
         }
-        Models = PlaceModel.SpawnAll(visual.transform, c.models);
+        Models = PlaceModel.SpawnAll(visual.transform, c.models, false);   // the player's own yard: nothing here breaks
         foreach (var l in c.lamps) WorldLamps.Home.Add(transform.TransformPoint(l));
         // life of the yard: oven smoke at meal times, the evening fire, hens
         FarmFx.BuildOven(transform, G(10.5f, 1.5f), transform.rotation * Quaternion.Euler(0f, -110f, 0f));
@@ -113,7 +113,8 @@ public class FarmYard : MonoBehaviour
         foreach (float s in new[] { -1f, 1f }) { c.m.Box(new Vector3(s * 3.1f, 0f, f), new Vector3(0.75f, 2.6f, 0.75f), Quaternion.identity, WorldPlaces.Brick); c.m.Box(new Vector3(s * 3.1f, 2.6f, f), new Vector3(0.95f, 0.16f, 0.95f), Quaternion.identity, WorldPlaces.Lime); WorldPlaces.Solid(c, s * 3.1f, f, 0.75f, 2.7f, 0.75f); Leaf(c, s, f, WorldPlaces.Paint(0.16f, 0.52f, 0.52f, 0.4f)); }
         if (c.Model("m:Delta/PigeonTower", 11.2f, -8.4f, -30f, 3.9f)) WorldPlaces.Solid(c, 11.2f, -8.4f, 3f, 10f, 3f);
         c.m.Box(new Vector3(-12.6f, 0f, 1.5f), new Vector3(0.8f, 0.48f, 6f), Quaternion.identity, mud); WorldPlaces.Solid(c, -12.6f, 1.5f, 0.8f, 0.5f, 6f);   // the mastaba
-        for (int i = 0; i < 6; i++) c.m.Box(new Vector3(7.6f + i * 0.55f, 0f, -11.2f), new Vector3(0.5f, 1.6f + 0.3f * (i % 3), 0.7f), Quaternion.Euler(-6f, 0f, (i % 2) * 5f), WorldPlaces.Hay);   // maize stalks
+        bool sheaves = c.Model("m:Props/Sheaf", 8.3f, -11.2f, 0f) | c.Model("m:Props/Sheaf", 10.1f, -11.15f, 180f);
+        if (!sheaves) for (int i = 0; i < 6; i++) c.m.Box(new Vector3(7.6f + i * 0.55f, 0f, -11.2f), new Vector3(0.5f, 1.6f + 0.3f * (i % 3), 0.7f), Quaternion.Euler(-6f, 0f, (i % 2) * 5f), WorldPlaces.Hay);   // maize stalks
     }
 
     private static void Leaf(WorldPlaces.Ctx c, float s, float f, Material mat)
@@ -132,14 +133,21 @@ public class FarmYard : MonoBehaviour
         // tool lean-to along the back wall: posts, sheet roof, tools on the wall, crates and sacks
         for (int i = 0; i < 3; i++) c.m.Box(new Vector3(2.6f + i * 2.4f, 0f, -8.4f), new Vector3(0.14f, 2.5f, 0.14f), Quaternion.identity, WorldPlaces.Trunk);
         c.m.Box(new Vector3(5f, 2.55f, -9.9f), new Vector3(5.6f, 0.08f, 3.6f), Quaternion.Euler(-6f, 0f, 0f), WorldPlaces.SheetRust);
+        if (!c.Model("m:Props/ToolRack", 4.9f, -11.35f, 0f))
         for (int i = 0; i < 5; i++) { c.m.Box(new Vector3(3.2f + i * 0.8f, 0.5f, -11.55f), new Vector3(0.05f, 1.5f, 0.05f), Quaternion.Euler(0f, 0f, i % 2 * 4f - 2f), WorldPlaces.WoodPale); c.m.Box(new Vector3(3.2f + i * 0.8f, 1.9f, -11.5f), new Vector3(i % 2 == 0 ? 0.32f : 0.2f, 0.1f, 0.12f), Quaternion.identity, WorldPlaces.SteelDark); }
         WorldPlaces.Crates(c, 3.2f, -9.6f, 6); WorldPlaces.Sacks(c, 6.6f, -10f, 7); WorldPlaces.Barrel(c, 7.9f, -8.8f, WorldPlaces.SheetBlue); WorldPlaces.Tyres(c, 12.8f, -4.4f, 3);
         // washing line
-        foreach (float s in new[] { 0f, 4.4f }) c.m.Box(new Vector3(-13.6f, 0f, -3.6f - s), new Vector3(0.09f, 2f, 0.09f), Quaternion.identity, WorldPlaces.Wood);
-        c.m.Box(new Vector3(-13.6f, 1.92f, -5.8f), new Vector3(0.02f, 0.02f, 4.4f), Quaternion.identity, WorldPlaces.SteelDark); for (int i = 0; i < 5; i++) c.m.Box(new Vector3(-13.6f, 1.05f - (i % 2) * 0.2f, -4.2f - i * 0.8f), new Vector3(0.03f, 0.85f + (i % 2) * 0.2f, 0.6f), Quaternion.identity, WorldPlaces.Cloth(i + 3));
+        if (!c.Model("m:Props/WashLine", -13.6f, -5.8f, 0f))
+        {
+            foreach (float s in new[] { 0f, 4.4f }) c.m.Box(new Vector3(-13.6f, 0f, -3.6f - s), new Vector3(0.09f, 2f, 0.09f), Quaternion.identity, WorldPlaces.Wood);
+            c.m.Box(new Vector3(-13.6f, 1.92f, -5.8f), new Vector3(0.02f, 0.02f, 4.4f), Quaternion.identity, WorldPlaces.SteelDark); for (int i = 0; i < 5; i++) c.m.Box(new Vector3(-13.6f, 1.05f - (i % 2) * 0.2f, -4.2f - i * 0.8f), new Vector3(0.03f, 0.85f + (i % 2) * 0.2f, 0.6f), Quaternion.identity, WorldPlaces.Cloth(i + 3));
+        }
         // chicken run
         WorldPlaces.Rail(c, 9.4f, 5f, 13.6f, 5f, 1f, WorldPlaces.WoodPale, 4, true, 1.2f); WorldPlaces.Rail(c, 9.4f, 9f, 13.6f, 9f, 1f, WorldPlaces.WoodPale, 4, true, 1.2f); WorldPlaces.Rail(c, 13.6f, 5f, 13.6f, 9f, 1f, WorldPlaces.WoodPale, 4, true, 1.2f); WorldPlaces.Rail(c, 9.4f, 5f, 9.4f, 9f, 1f, WorldPlaces.WoodPale, 4, true, 1.2f);
-        c.m.Box(new Vector3(12.8f, 0.35f, 8.2f), new Vector3(1.3f, 0.8f, 1.1f), Quaternion.identity, WorldPlaces.WoodPale); c.m.Box(new Vector3(12.8f, 1.15f, 8.2f), new Vector3(1.6f, 0.08f, 1.4f), Quaternion.Euler(8f, 0f, 0f), WorldPlaces.SheetRust);
+        if (!c.Model("m:Props/Coop", 12.8f, 8.2f, 180f))
+        { c.m.Box(new Vector3(12.8f, 0.35f, 8.2f), new Vector3(1.3f, 0.8f, 1.1f), Quaternion.identity, WorldPlaces.WoodPale); c.m.Box(new Vector3(12.8f, 1.15f, 8.2f), new Vector3(1.6f, 0.08f, 1.4f), Quaternion.Euler(8f, 0f, 0f), WorldPlaces.SheetRust); }
+        else WorldPlaces.Solid(c, 12.8f, 8.2f, 1.4f, 1.3f, 1.2f);
+        c.Model("m:Props/Feeder", 10.6f, 6.3f, 0f);
         // three pools of light: door, yard tree, gate
         c.lamps.Add(new Vector3(-5.5f, 2.6f, -0.6f)); c.lamps.Add(new Vector3(4.6f, 2.7f, 4.4f)); c.lamps.Add(new Vector3(3.1f, 3.5f, HalfDepth + 0.6f));
         foreach (var l in new[] { new Vector3(4.6f, 2.7f, 4.4f), new Vector3(3.1f, 3.5f, HalfDepth + 0.6f), new Vector3(-3.1f, 3.5f, HalfDepth + 0.6f) }) c.m.Box(l, new Vector3(0.24f, 0.32f, 0.24f), Quaternion.identity, WorldPlaces.Glow(1f, 0.74f, 0.4f));

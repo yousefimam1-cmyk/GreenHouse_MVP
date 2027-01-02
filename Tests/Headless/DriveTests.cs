@@ -204,7 +204,7 @@ static class DriveTests
         {
             var at = new Vector3(2000f + 100f * k, 0f, 2000f); var wall = Wall(at + new Vector3(4f, 1.5f, 30f), new Vector3(0.5f, 3f, 120f));
             // only the wall is tested: what the world happens to grow there (a fallen palm, after another section's new farm) is put away
-            foreach (var c in UnityEngine.Object.FindObjectsByType<Collider>(FindObjectsSortMode.None)) if (c.name.StartsWith("Gather_") && Flat(c.transform.position - at).magnitude < 60f) c.enabled = false;
+            foreach (var c in UnityEngine.Object.FindObjectsByType<Collider>(FindObjectsSortMode.None)) if (c.gameObject != wall && c.GetComponentInParent<Vehicle>() == null && c.transform.position.x > at.x - 20f && c.transform.position.x < at.x + 20f && c.transform.position.z > at.z - 8f && c.transform.position.z < at.z + 70f) c.enabled = false;
             Settle(v, at, angle); T.SetProp(v, "Speed", 8f); kb.wKey.isPressed = true; Run_(200);
             kept[k] = v.Speed; gone[k] = v.transform.position.z - at.z; side[k] = v.transform.position.x - at.x; kb.wKey.isPressed = false; wall.SetActive(false); k++;
         }

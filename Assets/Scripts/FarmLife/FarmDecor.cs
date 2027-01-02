@@ -95,7 +95,7 @@ public class FarmDecor : MonoBehaviour
             }
             case "dovecote":
             {
-                var mud = M(0.78f, 0.62f, 0.45f, 0.1f);
+                var mud = LookLibrary.IsTextured(LookMat.MudBrick) ? LookLibrary.Tinted(LookMat.MudBrick, Color.white, 0.1f) : M(0.78f, 0.62f, 0.45f, 0.1f);
                 Build.Part(PrimitiveType.Cylinder, t, new Vector3(0, 1.5f, 0), new Vector3(1.2f, 1.5f, 1.2f), mud, "Tower");
                 Build.Part(PrimitiveType.Sphere, t, new Vector3(0, 3.1f, 0), new Vector3(1.25f, 0.9f, 1.25f), mud, "Dome");
                 for (int i = 0; i < 12; i++) Build.Part(PrimitiveType.Cylinder, t, new Vector3(Mathf.Cos(i * 0.52f) * 0.6f, 1.2f + (i % 3) * 0.6f, Mathf.Sin(i * 0.52f) * 0.6f), new Vector3(0.12f, 0.03f, 0.12f), M(0.2f, 0.15f, 0.1f), "Hole", new Vector3(90f, -i * 30f, 0));

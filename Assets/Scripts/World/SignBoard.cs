@@ -72,10 +72,15 @@ public class SignBoard : MonoBehaviour
     {
         var root = new GameObject("Name sign").transform; root.SetParent(parent, false); root.localPosition = at; root.localRotation = Quaternion.Euler(0f, yaw, 0f);
         root.gameObject.layer = parent != null ? parent.gameObject.layer : 0;
-        var wood = Build.Mat(new Color(0.42f, 0.29f, 0.17f), 0.1f); Color paint = board ?? new Color(0.16f, 0.36f, 0.22f);
+        var wood = Resources.Load<Material>("Models/Mazraa/Props/Materials/PH_weathered_brown_planks") ?? Build.Mat(new Color(0.42f, 0.29f, 0.17f), 0.1f); Color paint = board ?? new Color(0.16f, 0.36f, 0.22f);
         // the post ends under the board: nothing stands before the words on either face
         Build.Part(PrimitiveType.Cube, root, new Vector3(0f, (middle - height * 0.5f - 0.3f) * 0.5f, 0f), new Vector3(0.08f, middle - height * 0.5f + 0.3f, 0.08f), wood, "Post");
         Build.Part(PrimitiveType.Cube, root, new Vector3(0f, middle, 0f), new Vector3(width, height, 0.04f), Build.Mat(paint, 0.3f), "Board");
+        foreach (float e in new[] { -1f, 1f })   // a wooden frame round the painted board
+        {
+            Build.Part(PrimitiveType.Cube, root, new Vector3(0f, middle + e * (height * 0.5f + 0.02f), 0f), new Vector3(width + 0.08f, 0.05f, 0.07f), wood, "Frame");
+            Build.Part(PrimitiveType.Cube, root, new Vector3(e * (width * 0.5f + 0.02f), middle, 0f), new Vector3(0.05f, height, 0.07f), wood, "Frame");
+        }
         foreach (var r in root.GetComponentsInChildren<Renderer>(true)) r.gameObject.layer = root.gameObject.layer;
         var solid = root.gameObject.AddComponent<BoxCollider>(); float top = middle + height * 0.5f; solid.center = new Vector3(0f, top * 0.5f, 0f); solid.size = new Vector3(width, top, 0.12f);   // nobody walks through a sign
         return Paint(root, new Vector3(0f, middle, 0f), Quaternion.identity, width, height, 0.04f, text, null, Color.white, true);

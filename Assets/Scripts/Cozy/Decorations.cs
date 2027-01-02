@@ -224,6 +224,8 @@ public class Decorations : MonoBehaviour
         {
             case "decor_majlis":
             {
+                var made = MazraaModels.Spawn("Props/Tent", t);
+                if (made != null) { made.transform.localScale = Vector3.one * 0.74f; break; }   // the camp tent, sized to the yard
                 var tent = Build.Mat(new Color(0.12f, 0.1f, 0.09f), 0.1f);          // black goat-hair tent (bait al-sha'ar)
                 var stripe = Build.Mat(new Color(0.75f, 0.15f, 0.12f), 0.2f);
                 var cushion = Build.Mat(new Color(0.7f, 0.12f, 0.12f), 0.2f);
@@ -243,6 +245,17 @@ public class Decorations : MonoBehaviour
             }
             case "decor_lantern":
             {
+                var lamp = MazraaModels.Spawn("Props/Lantern", t);
+                if (lamp != null)
+                {
+                    lamp.transform.localScale = Vector3.one * 1.3f;
+                    var shine = new GameObject("Light").AddComponent<Light>();
+                    shine.transform.SetParent(t, false); shine.transform.localPosition = new Vector3(0, 0.45f, 0);
+                    shine.type = LightType.Point; shine.range = 5f; Rp.LegacyLight(shine, 1f); shine.color = new Color(1f, 0.72f, 0.3f);
+                    Build.Part(PrimitiveType.Cube, t, new Vector3(0, 0.44f, 0), new Vector3(0.22f, 0.4f, 0.22f), Build.Mat(new Color(1f, 0.72f, 0.3f), 0.8f, 0f, new Color(1f, 0.72f, 0.3f) * 2.2f), "Fanous");
+                    FxSource.Add(t, FxSourceKind.Lantern, new Vector3(0, 0.45f, 0));
+                    break;
+                }
                 var metal = Build.Mat(new Color(0.3f, 0.24f, 0.14f), 0.6f, 0.6f);
                 var glow = new Color(1f, 0.72f, 0.3f);
                 Build.Part(PrimitiveType.Cylinder, t, new Vector3(0, 0.05f, 0), new Vector3(0.4f, 0.05f, 0.4f), metal, "Base");
@@ -268,7 +281,7 @@ public class Decorations : MonoBehaviour
             default:
             {
                 var clay = Build.Mat(new Color(0.72f, 0.42f, 0.25f), 0.15f);
-                Build.Part(PrimitiveType.Cylinder, t, new Vector3(0, 0.25f, 0), new Vector3(0.5f, 0.25f, 0.5f), clay, "Pot");
+                if (MazraaModels.Spawn("Props/FlowerPot", t) == null) Build.Part(PrimitiveType.Cylinder, t, new Vector3(0, 0.25f, 0), new Vector3(0.5f, 0.25f, 0.5f), clay, "Pot");
                 Build.Part(PrimitiveType.Sphere, t, new Vector3(0, 0.65f, 0), new Vector3(0.6f, 0.45f, 0.6f), Build.Mat(new Color(0.22f, 0.5f, 0.2f), 0.2f), "Leaves");
                 var colors = new[] { new Color(0.95f, 0.3f, 0.5f), new Color(1f, 0.85f, 0.25f), new Color(0.95f, 0.95f, 0.95f) };
                 for (int i = 0; i < 5; i++)

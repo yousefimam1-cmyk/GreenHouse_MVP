@@ -17,12 +17,13 @@ public struct PlaceModel
     /// <summary>Is it in this build? (headless tests and stripped builds fall back to the generated shapes)</summary>
     public static bool Has(string id)
     {
+        if (id.StartsWith("s:")) return true;   // a weak fence piece (Smash)
         if (id.StartsWith("m:")) return MazraaModels.Has(id.Substring(2));
         if (id.StartsWith("v:")) { var d = VehicleCatalogue.Find(id.Substring(2)); return d != null && VehicleModel.Exists(d.model); }
         return id.StartsWith("t:") && LookLibrary.IsTextured(LookMat.LeavesSidr);
     }
 
-    public GameObject Spawn(Transform parent)
+    public GameObject Spawn(Transform parent, bool mayBreak = true)
     {
         GameObject go = null; string n = id.Substring(2); Quaternion rot = Quaternion.Euler(0f, yaw, 0f);
         if (id.StartsWith("t:"))
@@ -43,6 +44,14 @@ public struct PlaceModel
             return t.gameObject;
         }
         go = new GameObject(n); go.transform.SetParent(parent, false);
+        if (id.StartsWith("s:"))
+        {   // size = its length, y = its height
+            var rail = Smash.Whole(Smash.Kind.Fence, go.transform); rail.localScale = new Vector3(size / 1.8f, y / 0.85f, 1f);
+            go.transform.localPosition = new Vector3(x, 0f, z); go.transform.localRotation = rot;
+            go.layer = DesertProps.PropLayer; var body = go.AddComponent<BoxCollider>(); body.center = new Vector3(0f, y * 0.5f, 0f); body.size = new Vector3(size, y, 0.14f);
+            if (mayBreak) WorldBreak.Add(go, Smash.Kind.Fence);
+            return go;
+        }
         var m = MazraaModels.Spawn(n, go.transform);
         if (m == null) { Object.Destroy(go); return null; }
         var house = Houses.Find(n);
@@ -56,9 +65,29 @@ public struct PlaceModel
         float k = size > 0f && b.size.x > 0.1f ? Mathf.Clamp(size / b.size.x, 0.82f, 1.6f) : 1f;
         m.transform.localPosition -= new Vector3(b.center.x, 0f, b.center.z);
         if (n == MazraaModels.Zir) MazraaModels.TintZir(go, x, z); else if (tint.a > 0f) MazraaModels.Tint(go, tint);
-        WorldSolids.Dress(go, n, b); go.transform.localScale = Vector3.one * k;
+        WorldSolids.Dress(go, n, b);
+        if (MazraaModels.Has(MazraaModels.Zir))   // the courtyard and roof water jars are the real zir, not a lathe baked into the building
+            foreach (var at in Jars(n))
+            {
+                var jar = MazraaModels.Spawn(MazraaModels.Zir, go.transform); jar.transform.localPosition = new Vector3(at.x - b.center.x, at.y, at.z - b.center.z);
+                jar.transform.localScale = Vector3.one * at.w; MazraaModels.TintZir(jar, at.x * 9f + x, z);
+            }
+        go.transform.localScale = Vector3.one * k;
         go.transform.localPosition = new Vector3(x, y, z); go.transform.localRotation = rot;
+        if (mayBreak && (n == MazraaModels.Zir || n == "Props/Crates")) WorldBreak.Add(go, n == MazraaModels.Zir ? Smash.Kind.Jar : Smash.Kind.Crate);
         return go;
+    }
+
+    /// <summary>Where a building model carries a water jar (model space) and how big.</summary>
+    private static Vector4[] Jars(string model)
+    {
+        switch (model)
+        {
+            case "NajdKit/NajdBench": return new[] { new Vector4(0.55f, 0.45f, -0.05f, 0.72f), new Vector4(-0.3f, 0.45f, 0f, 0.72f) };
+            case "Delta/DeltaHouse_Wash": return new[] { new Vector4(2.6f, 0f, 2.9f, 0.9f) };
+            case "Delta/DeltaHouse_Brick": return new[] { new Vector4(-2.6f, 6.46f, 2.6f, 0.9f) };
+            default: return new Vector4[0];
+        }
     }
 
     /// <summary>Bounds of everything under t in t's own frame (t must not be turned or scaled yet).</summary>
@@ -79,5 +108,5 @@ public struct PlaceModel
     }
 
     /// <summary>Put a list of models into a place.</summary>
-    public static int SpawnAll(Transform parent, List<PlaceModel> list) { int n = 0; foreach (var m in list) if (m.Spawn(parent) != null) n++; return n; }
+    public static int SpawnAll(Transform parent, List<PlaceModel> list, bool mayBreak = true) { int n = 0; foreach (var m in list) if (m.Spawn(parent, mayBreak) != null) n++; return n; }
 }

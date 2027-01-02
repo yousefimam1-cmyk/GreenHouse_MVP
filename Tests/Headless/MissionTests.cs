@@ -105,7 +105,13 @@ static class MissionTests
     // goals that only wait: do what the world does by itself after a while
     static void Wait(MissionDef m)
     {
-        if (m.type == "reachDay") T.SetProp(Clock, "Day", Mathf.Max(Clock.Day, (int)m.target));
+        if (m.type == "dailyQuestDone")
+        {   // today's quests depend on the day rolled: one of them is finished through the quest's own counting
+            var dq = DailyQuests.Instance; var q = ((QuestState)T.Get(dq, "state")).quests.FirstOrDefault(x => !x.done);
+            if (q == null) { T.SetProp(Clock, "Day", Clock.Day + 1); FakeEngine.Run(2f, 0.5f); }
+            else typeof(DailyQuests).GetMethod("Add", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(dq, new object[] { q.type, q.target, q.good });
+        }
+        else if (m.type == "reachDay") T.SetProp(Clock, "Day", Mathf.Max(Clock.Day, (int)m.target));
         else if (m.type == "surviveDustStorm" || m.type.StartsWith("event_"))
         {
             var ed = EventDirector.Instance; if (ed.Active != null) ed.EndActive();

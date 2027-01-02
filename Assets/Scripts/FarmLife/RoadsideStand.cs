@@ -262,21 +262,27 @@ public class RoadsideStand : MonoBehaviour
         var root = new GameObject("Roadside Stand");
         root.transform.position = StandPos();
         var wood = Build.Mat(new Color(0.55f, 0.38f, 0.22f), 0.15f);
-        Build.Part(PrimitiveType.Cube, root.transform, new Vector3(0, 0.5f, 0), new Vector3(2.6f, 1f, 0.9f), wood, "Counter");
-        for (int i = 0; i < 4; i++) Build.Part(PrimitiveType.Cylinder, root.transform, new Vector3(i % 2 == 0 ? -1.25f : 1.25f, 1.3f, i < 2 ? -0.4f : 0.4f), new Vector3(0.07f, 1.3f, 0.07f), wood, "Post");
-        var cloth = Build.Mat(new Color(0.85f, 0.35f, 0.12f), 0.2f);
-        for (int i = 0; i < 5; i++) Build.Part(PrimitiveType.Cube, root.transform, new Vector3(-1.2f + i * 0.6f, 2.62f, 0), new Vector3(0.6f, 0.06f, 1.2f), i % 2 == 0 ? cloth : Build.Mat(new Color(0.95f, 0.9f, 0.8f), 0.2f), "Awning");
-        var crate = Build.Mat(new Color(0.6f, 0.45f, 0.28f), 0.1f);
-        var produce = new[] { new Color(0.85f, 0.2f, 0.15f), new Color(0.3f, 0.6f, 0.2f), new Color(0.95f, 0.75f, 0.25f) };
-        for (int i = 0; i < 3; i++)
-        {
-            Build.Part(PrimitiveType.Cube, root.transform, new Vector3(-0.8f + i * 0.8f, 1.12f, 0.05f), new Vector3(0.6f, 0.24f, 0.45f), crate, "Crate");
-            Build.Part(PrimitiveType.Cube, root.transform, new Vector3(-0.8f + i * 0.8f, 1.26f, 0.05f), new Vector3(0.52f, 0.06f, 0.38f), Build.Mat(produce[i], 0.4f), "Produce");
-        }
+        var model = MazraaModels.Spawn("Props/Stall", root.transform);
+        if (model == null) PlainStand(root.transform, wood);
         SignBoard.Stand(root.transform, new Vector3(2.7f, 0f, 0.3f), 180f, "Roadside stand", 1.2f, 0.4f, 1.6f);
         CozyFx.MakeInteractable(root, new Vector3(0, 1.2f, 0), new Vector3(2.8f, 2.6f, 1.2f), () => Loc.T("[E] Roadside stand orders"), OpenPanel);
         Stand = root;
         SyncVisitors();
+    }
+
+    private static void PlainStand(Transform at, Material wood)
+    {
+        Build.Part(PrimitiveType.Cube, at, new Vector3(0, 0.5f, 0), new Vector3(2.6f, 1f, 0.9f), wood, "Counter");
+        for (int i = 0; i < 4; i++) Build.Part(PrimitiveType.Cylinder, at, new Vector3(i % 2 == 0 ? -1.25f : 1.25f, 1.3f, i < 2 ? -0.4f : 0.4f), new Vector3(0.07f, 1.3f, 0.07f), wood, "Post");
+        var cloth = Build.Mat(new Color(0.85f, 0.35f, 0.12f), 0.2f);
+        for (int i = 0; i < 5; i++) Build.Part(PrimitiveType.Cube, at, new Vector3(-1.2f + i * 0.6f, 2.62f, 0), new Vector3(0.6f, 0.06f, 1.2f), i % 2 == 0 ? cloth : Build.Mat(new Color(0.95f, 0.9f, 0.8f), 0.2f), "Awning");
+        var crate = Build.Mat(new Color(0.6f, 0.45f, 0.28f), 0.1f);
+        var produce = new[] { new Color(0.85f, 0.2f, 0.15f), new Color(0.3f, 0.6f, 0.2f), new Color(0.95f, 0.75f, 0.25f) };
+        for (int i = 0; i < 3; i++)
+        {
+            Build.Part(PrimitiveType.Cube, at, new Vector3(-0.8f + i * 0.8f, 1.12f, 0.05f), new Vector3(0.6f, 0.24f, 0.45f), crate, "Crate");
+            Build.Part(PrimitiveType.Cube, at, new Vector3(-0.8f + i * 0.8f, 1.26f, 0.05f), new Vector3(0.52f, 0.06f, 0.38f), Build.Mat(produce[i], 0.4f), "Produce");
+        }
     }
 
     private static void OpenPanel() { if (FarmLifeScreen.Instance != null) FarmLifeScreen.Instance.Show(FarmLifeScreen.Tab.Orders); }

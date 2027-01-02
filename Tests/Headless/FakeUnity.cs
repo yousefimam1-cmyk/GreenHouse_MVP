@@ -66,12 +66,12 @@ namespace UnityEngine
             if (meter < 0) { meter = Meter(); Console.WriteLine("  (the meter itself: " + meter + " bytes per call, taken off)"); }
             string key = o.GetType().Name + "." + name;
             if (!Profile.TryGetValue(key, out var p)) Profile[key] = p = new double[5];
-            long b0 = GC.GetAllocatedBytesForCurrentThread(); long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            long c0 = UnityEngine.Physics.CastBytes; long b0 = GC.GetAllocatedBytesForCurrentThread(); long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             try { return m.Invoke(o, noArgs); }
             catch (TargetInvocationException e) { Errors.Add(key + ": " + e.InnerException); return null; }
             finally
             {
-                double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency, by = Math.Max(0, GC.GetAllocatedBytesForCurrentThread() - b0 - meter);
+                double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency, by = Math.Max(0, GC.GetAllocatedBytesForCurrentThread() - b0 - (UnityEngine.Physics.CastBytes - c0) - meter);
                 p[0] += ms; p[1] += by; p[2]++; p[3] = Math.Max(p[3], ms); p[4] = Math.Max(p[4], by);
             }
         }
@@ -878,10 +878,13 @@ namespace UnityEngine
             return n;
         }
         static readonly RaycastHit[] oneHit = new RaycastHit[1];
+        public static long CastBytes;
         public static bool Linecast(Vector3 a, Vector3 b, int mask, QueryTriggerInteraction q)
         {
             var one = oneHit; Vector3 d = b - a;
-            return d.magnitude > 1e-4f && SphereCastNonAlloc(a, 0.01f, d, one, d.magnitude, mask, q) > 0;
+            long was = GC.GetAllocatedBytesForCurrentThread();
+            try { return d.magnitude > 1e-4f && SphereCastNonAlloc(a, 0.01f, d, one, d.magnitude, mask, q) > 0; }
+            finally { CastBytes += GC.GetAllocatedBytesForCurrentThread() - was; }   // Unity's Linecast makes no garbage: what the fake's box maths makes is not the caller's
         }
         public static void IgnoreCollision(Collider a, Collider b, bool i) { }
     }
@@ -963,7 +966,7 @@ namespace UnityEngine
     public enum AudioRolloffMode { Logarithmic, Linear, Custom }
     public enum WrapMode { Once, Loop, ClampForever }
     public partial class AnimationState { public string name; public WrapMode wrapMode; }
-    public partial class Animation : Behaviour, IEnumerable { public IEnumerator GetEnumerator() { yield break; } public void CrossFade(string n, float t) { } }
+    public partial class Animation : Behaviour, IEnumerable { public IEnumerator GetEnumerator() { yield break; } public void CrossFade(string n, float t) { Fade(n, t); } }
     public enum CursorLockMode { None, Locked }
     public static class Cursor { public static CursorLockMode lockState; public static bool visible; }
     public enum RenderMode { ScreenSpaceOverlay, ScreenSpaceCamera, WorldSpace }

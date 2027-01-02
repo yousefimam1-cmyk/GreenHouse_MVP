@@ -206,7 +206,7 @@ public partial class OpenWorld
     private void BuildDitches()
     {
         var holder = new GameObject("Ditches").transform; holder.SetParent(root, false);
-        var mat = MaxLook.WaterMaterial(); var earth = LookLibrary.Tinted(LookMat.Soil, new Color(1.5f, 1.35f, 1.1f)); var grass = LookLibrary.Tinted(LookMat.Grass, new Color(0.78f, 0.82f, 0.62f));
+        var mat = MaxLook.WaterMaterial(); var earth = LookLibrary.Tinted(LookMat.Soil, new Color(1.5f, 1.35f, 1.1f)); var grass = LookLibrary.Tinted(LookMat.Grass, new Color(0.54f, 0.56f, 0.40f));
         foreach (var r in Layout.Roads)
         {
             if (r.inCore || r.ferry || r.Length < 60f) continue;
@@ -239,15 +239,57 @@ public partial class OpenWorld
         Vector3 c = run[run.Count / 2]; c.y = 0f; var m = new WorldMesh();
         float[] o = { -2.1f, -1.35f, -1.05f, -0.7f, 0.7f, 1.05f, 1.35f, 2.1f }, y = { -0.12f, 0.42f, 0.45f, 0.05f, 0.05f, 0.45f, 0.42f, -0.12f };
         var last = new Vector3[8]; var row = new Vector3[8];
-        for (int i = 0; i < run.Count; i++)
+        var mud = LookLibrary.Tinted(LookMat.Soil, new Color(0.55f, 0.46f, 0.38f)) ?? earth;
+        var stone = LookLibrary.Tinted(LookMat.Rock, new Color(0.8f, 0.76f, 0.68f)) ?? earth;
+        var rnd = new System.Random(Mathf.RoundToInt(c.x * 13f + c.z));
+        const int sub = 4;   // an earth bank dug by hand: a step every 1.25 m, no two the same
+        int steps = (run.Count - 1) * sub;
+        for (int j = 0; j <= steps; j++)
         {
-            Vector3 d = Flat(run[Mathf.Min(i + 1, run.Count - 1)] - run[Mathf.Max(i - 1, 0)]).normalized, side = Vector3.Cross(Vector3.up, d); float end = i == 0 || i == run.Count - 1 ? 0.1f : 1f;
-            for (int k = 0; k < 8; k++) { row[k] = run[i] + side * (o[k] * (0.94f + 0.12f * Mathf.PerlinNoise(run[i].x * 0.3f + k, run[i].z * 0.3f))) - c; row[k].y = k == 0 || k == 7 ? TerrainY(run[i] + side * o[k]) + y[k] : hs[i] + y[k] * end; }
-            if (i > 0) for (int k = 0; k < 7; k++) m.AddQuad(k == 0 || k == 6 ? grass : earth, last[k], row[k], row[k + 1], last[k + 1]);
-            var t = last; last = row; row = t;
+            int i = Mathf.Min(j / sub, run.Count - 2); float t = j / (float)sub - i;
+            Vector3 at = Vector3.Lerp(run[i], run[i + 1], t), d = Flat(run[i + 1] - run[i]).normalized, side = Vector3.Cross(Vector3.up, d);
+            float level = Mathf.Lerp(hs[i], hs[i + 1], t), end = j == 0 || j == steps ? 0.1f : 1f;
+            for (int k = 0; k < 8; k++)
+            {
+                float a = Mathf.PerlinNoise(at.x * 0.23f + k * 3.1f, at.z * 0.23f), b = Mathf.PerlinNoise(at.x * 0.61f, at.z * 0.61f + k * 1.7f);
+                bool outer = k < 2 || k > 5, mouth = k == 3 || k == 4;
+                float off = o[k] * (mouth ? 1f : outer ? 0.7f + a * 0.75f : 0.88f + a * 0.3f);
+                row[k] = at + side * off - c;
+                row[k].y = k == 0 || k == 7 ? TerrainY(at + side * off) + y[k] : level + (y[k] + (mouth ? 0f : (b - 0.5f) * 0.4f)) * end;
+            }
+            if (j > 0) for (int k = 0; k < 7; k++)
+            {
+                m.AddQuad(k >= 2 && k <= 4 ? mud : earth, last[k], row[k], row[k + 1], last[k + 1]);
+            }
+            if (rnd.Next(4) == 0)
+            {   // a stone on the bank
+                int k = rnd.Next(2) == 0 ? 1 : 5; float s = 0.07f + (float)rnd.NextDouble() * 0.16f;
+                Vector3 q = Vector3.Lerp(row[k], row[k + 1], (float)rnd.NextDouble()), top = q + new Vector3((float)rnd.NextDouble() * s, s * 0.8f, 0f);
+                Vector3 e = q + d * s * 1.3f, f = q + side * s, g = q - d * s, h = q - side * s * 0.8f;
+                m.AddTri(stone, e, top, f); m.AddTri(stone, f, top, g); m.AddTri(stone, g, top, h); m.AddTri(stone, h, top, e);
+            }
+            var swap = last; last = row; row = swap;
         }
         var go = new GameObject("Ditch"); go.transform.SetParent(holder, false); go.transform.position = c;
         m.Emit(go.transform, "Ditch bank", false);
+        // reeds and rough grass in clumps, bare earth between them
+        var tufts = FoliageGrass.Ensure();
+        for (int i = 1; i < run.Count; i++)
+        {
+            Vector3 side = Vector3.Cross(Vector3.up, Flat(run[i] - run[i - 1]).normalized);
+            for (int clump = 0; clump < 3; clump++)
+            {
+                float t = (float)rnd.NextDouble(), s = rnd.Next(2) == 0 ? 1f : -1f, off = 0.95f + (float)rnd.NextDouble() * 1.1f;
+                bool reeds = off < 1.35f;
+                for (int k = 0; k < 7 && tufts.InstanceCount < 70000; k++)
+                {
+                    float o1 = off + (float)rnd.NextDouble() * 0.4f - 0.2f;
+                    Vector3 p = Vector3.Lerp(run[i - 1], run[i], t) + side * (s * o1) + Flat(run[i] - run[i - 1]).normalized * ((float)rnd.NextDouble() * 0.8f - 0.4f);
+                    p.y = Mathf.Lerp(Mathf.Lerp(hs[i - 1], hs[i], t) + 0.4f, TerrainY(p), Mathf.Clamp01((o1 - 1.35f) / 0.75f));
+                    tufts.Add(p, rnd.Next(9) == 0, reeds ? 1.1f + (float)rnd.NextDouble() * 0.8f : 0.45f + (float)rnd.NextDouble() * 0.6f, rnd.Next());
+                }
+            }
+        }
         var pts = run.GetRange(1, run.Count - 2); var ys = new List<float>(); for (int i = 1; i + 1 < hs.Count; i++) ys.Add(hs[i] + 0.3f);
         var strip = WaterLook.Strip(go.transform, pts, ys, 1.85f, 0.3f, water, "Water ditch");
         DitchMetres += run.Count * 5f; culled.Add((go, c, 520f));

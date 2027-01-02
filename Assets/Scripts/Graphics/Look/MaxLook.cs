@@ -4,7 +4,7 @@ using UnityEngine;
 /// The top end of the graphics presets (called by AtmosphereLook.ApplyPreset; cheap when nothing changed):
 /// - High / Ultra: canals, ditches and the Delta river draw with the Water material (HDRP/Lit transparent, glossy, SSR /
 ///   sky reflections) instead of the flat colour; people and animals get their character copy (ModelLook).
-/// - Ultra: the nine main ground / wall / palm sets switch to their 2K albedo + normal (Resources/Look/Textures2K, CC0
+/// - High / Ultra on PC: the main ground (4K) and wall / palm / bark (2K) sets switch to Resources/Look/Textures2K (CC0
 ///   Poly Haven, same sources as the 1K set), on materials and terrain layers; open sand and dunes get parallax.
 /// Lower presets swap everything back. Missing shaders or textures leave the plain look in place (never pink).
 /// Exposure is not touched here (GraphicsEnhancer owns it).
@@ -18,7 +18,7 @@ public static class MaxLook
 
     public static bool WaterOn => GraphicsEnhancer.Preset >= (WaterLook.Channel() != null ? GraphicsEnhancer.PresetMedium : GraphicsEnhancer.PresetHigh);
     public static bool CharactersOn => GraphicsEnhancer.Preset >= GraphicsEnhancer.PresetHigh;
-    public static bool HiResOn => GraphicsEnhancer.Preset >= GraphicsEnhancer.PresetUltra;
+    public static bool HiResOn => GraphicsEnhancer.Preset >= GraphicsEnhancer.PresetHigh && !Application.isMobilePlatform;
     public static bool ParallaxOn => GraphicsEnhancer.Preset >= GraphicsEnhancer.PresetUltra;
 
     /// <summary>Times a preset change was applied, and renderers swapped by the last one (tests / diagnostics).</summary>

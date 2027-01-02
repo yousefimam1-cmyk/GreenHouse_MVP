@@ -15,7 +15,7 @@ static class PartyTests
         if (intro != null) typeof(StoryIntro).GetMethod("Close", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(intro, null);
         FakeEngine.Run(6f, 0.1f);
         var party = Party.Instance;
-        T.Check("Party system running with its board and props", party != null && GameObject.Find("Farm games board") != null && party.PropCount == Party.Melons + Party.Hens);
+        T.Check("Party system running with its board and props", party != null && GameObject.Find("Farm games board") != null && party.PropCount > Party.Melons + Party.Hens);
         var player = GameObject.Find("PlayerCapsule").transform;
         Vector3 home = player.position;
         Action<Vector3> put = p => { var cc = player.GetComponent<CharacterController>(); if (cc != null) cc.enabled = false; player.position = p; if (cc != null) cc.enabled = true; };
@@ -75,6 +75,8 @@ static class PartyTests
         party.StartGame(0); FakeEngine.Run(4f, 0.1f); party.StopGame();
         T.Check("A round can be left at any moment", !party.Running && party.State == Party.Phase.None);
         put(party.Arena); FakeEngine.Run(5f, 0.1f);
+        int waited = 0; for (; waited < 600 && Party.Busy; waited++) FakeEngine.Run(0.1f, 0.05f);   // a neighbour finishes the line about the melon
+        T.Check("The neighbour stops talking", waited < 100, (waited * 0.1f) + " s");
         bool fell = party.Tumble();
         T.Check("Tumble: over", fell && Party.Down);
         FakeEngine.Run(Party.TumbleSeconds + 0.3f, 0.05f);
@@ -87,6 +89,7 @@ static class PartyTests
         WorldClock.Instance.ApplyRemote(WorldClock.Instance.Day, 0.5f, Weather.Sunny);
         typeof(Party).GetMethod("OnDay", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(party, new object[] { 2 });
         T.Check("The day has funny titles", party.Titles.Count > 0 && party.Titles.Count <= 3, string.Join(" | ", party.Titles));
+        SmashTests.Run(party, put);
         put(home);
     }
 

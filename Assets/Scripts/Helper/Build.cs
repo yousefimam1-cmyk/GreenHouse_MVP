@@ -51,6 +51,11 @@ public static class Build
         if (euler.HasValue) go.transform.localEulerAngles = euler.Value;
         var r = go.GetComponent<MeshRenderer>();
         r.sharedMaterial = mat;
+        if (type == PrimitiveType.Cube)
+        {
+            var soft = SoftBox.Cube(parent != null ? Vector3.Scale(scale, parent.lossyScale) : scale);
+            var mf = go.GetComponent<MeshFilter>(); if (soft != null && mf != null) mf.sharedMesh = soft;
+        }
         return go;
     }
 

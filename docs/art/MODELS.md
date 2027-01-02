@@ -80,30 +80,58 @@ Original designs; plants use CC0 leaf and bark scans (CREDITS.md). Sheets: docs/
 | NajdTower | Models/Mazraa/NajdKit/NajdTower | 3.74 x 3.74 x 9.33 | 406/406/310 | 2048 | Round watch tower (marqab), landmark | Najd map: hill tops, village corner, late farm upgrade |
 | NajdWall_4m | Models/Mazraa/NajdKit/NajdWall_4m | 4.36 x 0.36 x 2.52 | 96/96/56 | 2048 | Yard wall segment 4 m long, 2.1 m high, runs along X | Najd map: villages, farm yard edges, qasr ruins. Snap walls end to end (4 m), put a Corner on each joint. |
 | NajdWall_Corner | Models/Mazraa/NajdKit/NajdWall_Corner | 0.62 x 0.62 x 3 | 48/48/12 | 2048 | Corner / end pier with stepped finial | Najd map: villages, farm yard edges, qasr ruins. Snap walls end to end (4 m), put a Corner on each joint. |
-| Bench | Models/Mazraa/Props/Bench | 1.8 x 0.55 x 0.93 | 680/204 | 512 | Plank bench with back and arms | Yards, squares, roadside shade (WorldPlaces.Bench) |
+| Bale | Models/Mazraa/Props/Bale | 1.42 x 2.53 x 0.95 | 2944/883/234 | 2048 | Straw bale tied with two twines | Barns, farm yards, depots (WorldPlaces.Bales) |
+| Beehive | Models/Mazraa/Props/Beehive | 0.76 x 0.68 x 0.69 | 628/250/94 | 2048 | Box beehive on feet; entrance faces +Z | Apiary |
+| Bell | Models/Mazraa/Props/Bell | 0.41 x 0.41 x 0.45 | 772/308/115 | 2048 | Brass bell with its clapper | Roadside school bell |
+| Bench | Models/Mazraa/Props/Bench | 1.8 x 0.55 x 0.93 | 680/204 | 2048 | Plank bench with back and arms | Yards, squares, roadside shade (WorldPlaces.Bench) |
 | Campfire | Models/Mazraa/Props/Campfire | 1.62 x 1.57 x 0.47 | 276/276/266 | 2048 | Fire place: stone ring, charred logs, ash (flame and smoke come from the vfx) | Camps, farm yard evenings, tea spots |
-| Crates | Models/Mazraa/Props/Crates | 2.06 x 0.66 x 0.66 | 960/240/240 | 2048 | Stack of produce crates | Markets, packing shed, farm store (WorldPlaces.Crates) |
+| Cart | Models/Mazraa/Props/Cart | 1.9 x 4.52 x 1.26 | 2892/1156/346 | 2048 | Wooden farm cart with spoked, iron-tyred wheels | Yards, depots, markets |
+| Coop | Models/Mazraa/Props/Coop | 1.62 x 1.84 x 1.33 | 2448/978/292 | 2048 | Plank hen house on legs with a ramp; door faces +Z | Chicken run, story |
+| Crates | Models/Mazraa/Props/Crates | 2.03 x 0.52 x 0.65 | 8864/3545/1062 | 2048 | Slatted crates of tomatoes, oranges, cucumbers, pomegranates and aubergines | Markets, farm yard, shops |
+| Cushion | Models/Mazraa/Props/Cushion | 1.2 x 0.55 x 0.28 | 800/320/119 | 2048 | Floor cushion | Majlis corners |
 | Cushions | Models/Mazraa/Props/Cushions | 3.64 x 2.45 x 0.67 | 450/364/144 | 2048 | Floor seating: rug, three long cushions, back rests, coffee tray | Majlis, tents, cafe corners, house decor (FarmDecor / Decorations) |
-| Drum | Models/Mazraa/Props/Drum | 0.61 x 0.6 x 0.9 | 940/376 | 512 | Steel drum with rolled hoops; pale paint, tinted in game | Yards, workshops, depots (WorldPlaces.Barrel) |
+| Drum | Models/Mazraa/Props/Drum | 0.63 x 0.64 x 0.93 | 1473/589/220 | 2048 | Blue steel drum | Yards, depots (WorldPlaces.Barrel) |
+| DrumRed | Models/Mazraa/Props/DrumRed | 0.58 x 0.58 x 0.9 | 2000/799/299 | 2048 | Red steel drum | Yards, depots |
+| Feeder | Models/Mazraa/Props/Feeder | 0.54 x 0.53 x 0.5 | 496/198/74 | 2048 | Round poultry feeder | Chicken run |
 | Fence_3m | Models/Mazraa/Props/Fence_3m | 3.12 x 0.14 x 1.35 | 220/220/64 | 2048 | Fence segment 3 m: posts, two rails, palm ribs | Pens, yard edges, gardens (replaces Resources/Models/Fence) |
 | Fence_Gate | Models/Mazraa/Props/Fence_Gate | 2.3 x 0.18 x 1.95 | 184/184/100 | 2048 | Wooden gate 2 m between posts with a top bar | Pens and yards |
+| FirePit | Models/Mazraa/Props/FirePit | 1.3 x 1.29 x 0.35 | 3499/1399/524 | 2048 | Ring of stones with ash | Camps, tea spots |
+| FlowerPot | Models/Mazraa/Props/FlowerPot | 0.6 x 0.59 x 0.5 | 1200/480/179 | 2048 | Clay planter | Decor, doorways |
+| FuelPump | Models/Mazraa/Props/FuelPump | 0.68 x 1.18 x 1.77 | 1108/442/166 | 2048 | Fuel pump with counter, hoses and nozzles (brand head drawn in code) | Fuel stations |
+| Intake | Models/Mazraa/Props/Intake | 1.6 x 1.22 x 1.56 | 836/334/124 | 2048 | Canal intake: rendered basin, plank sluice and screw wheel | Canal nodes |
 | Jars | Models/Mazraa/Props/Jars | 1.82 x 0.76 x 1.07 | 473/429/429 | 2048 | Three clay water jars | Doorways, wells, markets (WorldPlaces.Jar) |
-| Lantern | Models/Mazraa/Props/Lantern | 0.74 x 0.74 x 0.63 | 250/99 | 512 | Iron and brass lantern cage; the lit glass is drawn in code | Every lamp post and gate lamp (WorldPlaces.Lamp) |
-| Node_clay_bank | Models/Mazraa/Props/Node_clay_bank | 2.22 x 1.54 x 0.69 | 120/120/110 | 2048 | Clay bank: red-brown lumps | Gathering spot (crafting); about 1.6 m footprint |
-| Node_deadwood | Models/Mazraa/Props/Node_deadwood | 1.26 x 0.71 x 1.95 | 72/72/72 | 2048 | Dead tree stump with broken branches | Gathering spot (crafting); about 1.6 m footprint |
+| Lantern | Models/Mazraa/Props/Lantern | 0.28 x 0.29 x 0.66 | 3000/1200/450 | 2048 | Wood and iron lantern; the lit panes are drawn in code | Every lamp post and gate lamp |
+| Manger | Models/Mazraa/Props/Manger | 2.11 x 0.78 x 0.98 | 1116/446/167 | 2048 | Wooden hay rack full of straw | Stock pens |
+| Node_clay_bank | Models/Mazraa/Props/Node_clay_bank | 2.15 x 1.94 x 0.49 | 2720/1088/408 | 2048 | Damp clay mounds with loose clods | Gathering spot |
+| Node_deadwood | Models/Mazraa/Props/Node_deadwood | 1.12 x 1.09 x 1.78 | 1586/634/236 | 2048 | Dead tree with forked limbs | Gathering spot |
 | Node_gypsum_seam | Models/Mazraa/Props/Node_gypsum_seam | 1.67 x 1.26 x 0.61 | 140/140/132 | 2048 | Gypsum seam: pale crystals in tan rock | Gathering spot (crafting); about 1.6 m footprint |
-| Node_loose_stone | Models/Mazraa/Props/Node_loose_stone | 1.09 x 1.11 x 0.24 | 120/120/112 | 2048 | Loose stones | Gathering spot (crafting); about 1.6 m footprint |
-| Node_rock | Models/Mazraa/Props/Node_rock | 2.2 x 1.55 x 0.81 | 240/240/222 | 2048 | Boulders: stone | Gathering spot (crafting); about 1.6 m footprint |
-| Node_salt_crust | Models/Mazraa/Props/Node_salt_crust | 1.67 x 1.65 x 0.28 | 156/156/152 | 2048 | Salt crust: white plates and small mounds | Gathering spot (crafting); about 1.6 m footprint |
-| Node_twigs | Models/Mazraa/Props/Node_twigs | 1.46 x 1.44 x 0.12 | 108/108/108 | 2048 | Fallen twigs: a scatter of dry sticks | Gathering spot (crafting); about 1.6 m footprint |
-| Sacks | Models/Mazraa/Props/Sacks | 2.1 x 1.5 x 1.18 | 656/656/656 | 2048 | Grain sacks on a pallet | Mills, markets, farm store (WorldPlaces.Sacks) |
-| Stall | Models/Mazraa/Props/Stall | 3.82 x 2.35 x 2.73 | 962/962/416 | 2048 | Market stall with striped awning, baskets of produce; counter faces +Z | Souqs, roadside stand, farm shop (catalog id ShopStall) |
+| Node_loose_stone | Models/Mazraa/Props/Node_loose_stone | 1.15 x 1.13 x 0.34 | 2500/999/300 | 2048 | Loose stones | Gathering spot |
+| Node_rock | Models/Mazraa/Props/Node_rock | 2.25 x 1.1 x 0.78 | 2500/1000/375 | 2048 | Boulders: stone | Gathering spot |
+| Node_salt_crust | Models/Mazraa/Props/Node_salt_crust | 2.17 x 1.91 x 0.18 | 4040/1616/606 | 2048 | Broken salt plates and crystals | Gathering spot |
+| Node_twigs | Models/Mazraa/Props/Node_twigs | 0.77 x 0.91 x 0.19 | 1672/668/250 | 2048 | Pile of dry branching twigs | Gathering spot |
+| Pallet | Models/Mazraa/Props/Pallet | 1.2 x 1 x 0.12 | 792/396/158 | 2048 | Wooden pallet | Farm yard, markets |
+| PipeFilter | Models/Mazraa/Props/PipeFilter | 0.72 x 0.46 x 0.57 | 760/304/114 | 2048 | Twin drip filters with a gauge | Drip fields |
+| PivotWheel | Models/Mazraa/Props/PivotWheel | 0.18 x 0.9 x 0.9 | 964/384/144 | 2048 | Drive wheel of a pivot tower | Pivot irrigation |
+| Pump | Models/Mazraa/Props/Pump | 0.94 x 0.67 x 0.99 | 1480/592/222 | 2048 | Electric pump with motor fins, flanged outlet and hand valve | Wells (IrrigationSystem) |
+| Radio | Models/Mazraa/Props/Radio | 0.66 x 0.22 x 0.72 | 464/184/68 | 2048 | Old wooden radio | Roadside radio spot |
+| Sack | Models/Mazraa/Props/Sack | 0.68 x 0.54 x 0.82 | 1084/432/162 | 2048 | One tied grain sack | Roadside and story spots |
+| Sacks | Models/Mazraa/Props/Sacks | 2.05 x 1.35 x 0.88 | 7884/3152/1182 | 2048 | Woven grain sacks, tied and stitched, on a pallet | Mills, markets, farm store |
+| Sheaf | Models/Mazraa/Props/Sheaf | 1.87 x 0.93 x 1.93 | 3756/3016/3016 | 2048 | Three standing sheaves of dry stalks, tied | Against the farm yard wall |
+| ShopShelf | Models/Mazraa/Props/ShopShelf | 2.58 x 0.21 x 1.95 | 6222/1865/496 | 2048 | Shop shelves with tins, jars, cartons and sacks (faces +Z) | Shop windows |
+| Sprinkler | Models/Mazraa/Props/Sprinkler | 0.45 x 0.39 x 1.28 | 388/154/58 | 2048 | Impact sprinkler on a riser | Fields (IrrigationSystem) |
+| Stall | Models/Mazraa/Props/Stall | 3.97 x 2.11 x 2.76 | 10151/3552/1014 | 2048 | Market stall: sagging striped awning with scalloped edge, crates, sacks and jars; counter faces +Z | Souqs, roadside stand, farm shop |
 | StrawHeap | Models/Mazraa/Props/StrawHeap | 2.64 x 2.54 x 1.91 | 120/108/108 | 2048 | Straw heap 2.6 m wide with a pitchfork | Farm yards, threshing floors, Delta roofs and fields |
-| TeaChair | Models/Mazraa/Props/TeaChair | 0.48 x 0.52 x 0.95 | 448/156 | 512 | Cafe chair with a rush seat | Round the tea tables (WorldPlaces.TeaTable) |
-| TeaTable | Models/Mazraa/Props/TeaTable | 0.86 x 0.86 x 0.96 | 1010/281 | 512 | Round cafe table with a tray, brass teapot and two glasses of tea | Tea spots, yards, village squares (WorldPlaces.TeaTable) |
-| Tent | Models/Mazraa/Props/Tent | 5.85 x 6.02 x 2.51 | 440/392/304 | 2048 | Goat-hair camp tent, open to +Z, rug, cushions, Sadu-style divider | Bedouin camp, desert rest stops, herders (WorldPlaces.Tent) |
-| WaterJar | Models/Mazraa/Props/WaterJar | 0.69 x 0.68 x 1.06 | 1482/414 | 512 | Zir: clay water jar in a wooden stand, lid and tin cup (MazraaModels.ZirTint for colour variants) | Yards, doorways, markets, wells, shop decor (fl_zir) |
-| WaterTrough | Models/Mazraa/Props/WaterTrough | 3.62 x 0.96 x 0.59 | 496/198 | 512 | Stone water trough, 3.5 m | Wells, pens, markets (WorldPlaces.Trough) |
+| TeaChair | Models/Mazraa/Props/TeaChair | 0.48 x 0.52 x 0.95 | 448/156 | 2048 | Cafe chair with a rush seat | Round the tea tables (WorldPlaces.TeaTable) |
+| TeaSet | Models/Mazraa/Props/TeaSet | 0.55 x 0.55 x 0.26 | 1558/623/233 | 2048 | Enamel tea pot and glasses on a brass tray | Tea spots |
+| TeaTable | Models/Mazraa/Props/TeaTable | 0.86 x 0.86 x 0.96 | 1010/281 | 2048 | Round cafe table with a tray, brass teapot and two glasses of tea | Tea spots, yards, village squares (WorldPlaces.TeaTable) |
+| Tent | Models/Mazraa/Props/Tent | 5.89 x 6.06 x 2.49 | 15818/6326/1897 | 2048 | Goat-hair camp tent, open to +Z: sagging cloth, rug with fringe, cushions, divider | Bedouin camp, desert rest stops, herders |
+| ToolRack | Models/Mazraa/Props/ToolRack | 3.67 x 0.53 x 1.45 | 9196/3218/1103 | 2048 | Spades, axe, broom, sledge and a bucket leaning on a wall | Farm yard lean-to |
+| TyreStack | Models/Mazraa/Props/TyreStack | 0.99 x 0.99 x 0.75 | 4200/1680/630 | 2048 | Three old tyres | Workshops, yards, fuel stations |
+| Valve | Models/Mazraa/Props/Valve | 0.6 x 0.41 x 0.39 | 732/292/108 | 2048 | Gate valve with red hand wheel on a tee | Pipe junctions |
+| WashLine | Models/Mazraa/Props/WashLine | 0.34 x 4.5 x 2 | 1564/625/233 | 2048 | Washing line with clothes on two posts; runs along Unity z | Farm yard |
+| WaterJar | Models/Mazraa/Props/WaterJar | 0.69 x 0.68 x 1.06 | 1482/414 | 2048 | Zir: clay water jar in a wooden stand, lid and tin cup (MazraaModels.ZirTint for colour variants) | Yards, doorways, markets, wells, shop decor (fl_zir) |
+| WaterTank | Models/Mazraa/Props/WaterTank | 3.47 x 3.24 x 3.02 | 2322/928/347 | 2048 | Banded water tank with ladder and outlet | Tank nodes |
+| WaterTrough | Models/Mazraa/Props/WaterTrough | 3.62 x 0.96 x 0.59 | 496/198 | 2048 | Stone water trough, 3.5 m | Wells, pens, markets (WorldPlaces.Trough) |
 | Acacia_1 | Models/Mazraa/Trees/Acacia_1 | 10.12 x 9.74 x 6.33 | 3508/1374/286/6 | 1024 | Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion | TreeModels puts it in by map and species |
 | Acacia_2 | Models/Mazraa/Trees/Acacia_2 | 8.09 x 8.58 x 5.68 | 2818/1176/216/6 | 1024 | Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion | TreeModels puts it in by map and species |
 | Arfaj_1 | Models/Mazraa/Trees/Arfaj_1 | 1.79 x 1.72 x 1.14 | 1282/526/254/6 | 1024 | Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion | TreeModels puts it in by map and species |

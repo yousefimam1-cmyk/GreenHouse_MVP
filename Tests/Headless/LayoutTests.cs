@@ -71,6 +71,7 @@ static class LayoutTests
         if (t.GetComponent<WellController>() != null) { th.boxes.Clear(); th.boxes.Add(new Bounds(p + Vector3.up, new Vector3(2.6f, 2f, 2.6f))); }
         if (t.GetComponent<FarmFieldObject>() != null) { th.kind = "field"; }
         foreach (var b in th.boxes) th.all.Encapsulate(b);
+        var ground = t.Find("OrchardGround"); if (ground != null) { var k = ground.lossyScale; th.all.Encapsulate(Oriented(ground.position, Mathf.Abs(k.x), Mathf.Abs(k.z), ground.eulerAngles.y)); }   // the orchard is its ground, not only the sign in front of it (the one thing of it with a collider)
         list.Add(th);
     }
     static bool InEmitted(Transform r, Transform root) { for (var x = r; x != null && x != root; x = x.parent) if (x.name == "Visual") return true; return false; }

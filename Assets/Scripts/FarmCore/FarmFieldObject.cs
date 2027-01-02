@@ -41,8 +41,9 @@ public class FarmFieldObject : Interactable
         go.transform.localPosition = new Vector3(0f, 0.04f, 0f);
         go.layer = 7;
         var mf = go.AddComponent<MeshFilter>();
-        mf.sharedMesh = Quad(f.width, f.depth);
+        mf.sharedMesh = Application.isMobilePlatform ? Quad(f.width, f.depth) : Furrows(f.width, f.depth, f.basin ? 0.04f : 0.12f);
         ground = go.AddComponent<MeshRenderer>();
+        if (!Application.isMobilePlatform && !f.basin) Troughs(transform, f.width, f.depth);
         ground.sharedMaterial = GroundMaterial(f, GroundTexture);
         ridges = FieldRidges.Create(f, transform, ground.sharedMaterial);
         var edge = new GroundEdge.Strip(); edge.Rect(new Vector3(0f, 0.055f, 0f), Quaternion.identity, f.width, f.depth, 0.45f, 1.1f);   // the soil thins out into the ground, no cut-out carpet
@@ -90,6 +91,56 @@ public class FarmFieldObject : Interactable
         Rp.SetBaseMap(mat, cells);
         mat.mainTexture = cells;
         return mat;
+    }
+
+    /// <summary>The field's ground with real relief: furrows along its depth, broken by clods, flat again at the border.
+    /// Same texture coordinates as the flat quad, so the cell colours (wet, dry, ploughed) lie on it unchanged.</summary>
+    private const float Period = 0.8f;
+
+    // A soft shadow lying in every trough, so the furrows read from standing height; see-through, the soil's state colour stays.
+    private static void Troughs(Transform parent, float w, float d)
+    {
+        var m = new WorldMesh(); var dark = m.Edge(new Color(0.13f, 0.085f, 0.05f, 0.55f));
+        float x0 = w * 0.5f - 0.7f, z0 = d * 0.5f - 0.7f;
+        for (float line = Period * 0.5f - Mathf.Ceil(x0 / Period) * Period; line < x0; line += Period)
+        {
+            if (line < -x0) continue;
+            Vector3 last = Vector3.zero; bool has = false;
+            for (float z = -z0; z <= z0; z += 0.6f)
+            {
+                var p = new Vector3(line - (Mathf.PerlinNoise(line * 0.9f + 3f, z * 0.7f) - 0.5f) * 0.14f, 0.062f, z);
+                if (has) foreach (float s in new[] { -0.27f, 0.27f }) dark.Quad(last, last + Vector3.right * s, p, p + Vector3.right * s, z, z + 0.6f, 1f);
+                last = p; has = true;
+            }
+        }
+        m.Emit(parent, "Furrow shade", false);
+    }
+
+    private static Mesh Furrows(float w, float d, float high)
+    {
+        const float period = Period;
+        int nx = Mathf.Clamp(Mathf.CeilToInt(w / period * 6f), 8, 220), nz = Mathf.Clamp(Mathf.CeilToInt(d / 0.18f), 8, 260);
+        var v = new Vector3[(nx + 1) * (nz + 1)]; var uv = new Vector2[v.Length]; var t = new int[nx * nz * 6];
+        for (int j = 0, i = 0; j <= nz; j++)
+            for (int k = 0; k <= nx; k++, i++)
+            {
+                float x = (k / (float)nx - 0.5f) * w, z = (j / (float)nz - 0.5f) * d;
+                float edge = Mathf.Clamp01(Mathf.Min(w * 0.5f - Mathf.Abs(x), d * 0.5f - Mathf.Abs(z)) / 1.3f);
+                float wander = (Mathf.PerlinNoise(x * 0.9f + 3f, z * 0.7f) - 0.5f) * 0.14f;
+                float ridge = 0.5f + 0.5f * Mathf.Cos((x + wander) * 2f * Mathf.PI / period);
+                float clod = Mathf.Max(0f, Mathf.PerlinNoise(x * 7f + 11f, z * 7f) - 0.42f);
+                v[i] = new Vector3(x, edge * (high * ridge * (0.75f + Mathf.PerlinNoise(x * 1.7f, z * 1.7f) * 0.5f) + clod * high * 1.3f), z);
+                uv[i] = new Vector2(k / (float)nx, j / (float)nz);
+            }
+        for (int j = 0, i = 0; j < nz; j++)
+            for (int k = 0; k < nx; k++)
+            {
+                int a = j * (nx + 1) + k, b = a + nx + 1;
+                t[i++] = a; t[i++] = b; t[i++] = a + 1; t[i++] = a + 1; t[i++] = b; t[i++] = b + 1;
+            }
+        var m = new Mesh { name = "Field furrows" };
+        m.vertices = v; m.uv = uv; m.triangles = t; m.RecalculateNormals(); m.RecalculateTangents(); m.RecalculateBounds();
+        return m;
     }
 
     private static Mesh Quad(float w, float d)

@@ -304,23 +304,28 @@ public class IrrigationSystem : MonoBehaviour
             switch (n.kind)
             {
                 case IrrKind.Well:
+                    if (Made("Pump", root, Vector3.zero)) break;
                     Build.Part(PrimitiveType.Cylinder, root, new Vector3(0, 0.4f, 0), new Vector3(0.9f, 0.4f, 0.9f), concrete, "Well head");
                     Build.Part(PrimitiveType.Cube, root, new Vector3(0, 1f, 0), new Vector3(0.6f, 0.5f, 0.5f), blue, "Pump");
                     break;
                 case IrrKind.DeepWell:
+                    if (Made("Pump", root, Vector3.zero, 1.5f)) break;
                     Build.Part(PrimitiveType.Cylinder, root, new Vector3(0, 0.5f, 0), new Vector3(1.1f, 0.5f, 1.1f), concrete, "Well head");
                     Build.Part(PrimitiveType.Cube, root, new Vector3(0, 1.3f, 0), new Vector3(0.9f, 0.8f, 0.7f), blue, "Pump");
                     Build.Part(PrimitiveType.Cylinder, root, new Vector3(0, 2.2f, 0), new Vector3(0.12f, 0.6f, 0.12f), steel, "Riser");
                     break;
                 case IrrKind.Canal:
+                    if (Made("Intake", root, Vector3.zero)) break;
                     Build.Part(PrimitiveType.Cube, root, new Vector3(0, 0.3f, 0), new Vector3(1.6f, 0.6f, 1.2f), concrete, "Intake");
                     Build.Part(PrimitiveType.Cube, root, new Vector3(0, 0.62f, 0), new Vector3(1.3f, 0.04f, 0.9f), water, "Water");
                     Build.Part(PrimitiveType.Cube, root, new Vector3(0, 1f, 0.5f), new Vector3(1.2f, 0.7f, 0.08f), steel, "Gate");
                     break;
                 case IrrKind.Tank:
+                    if (Made("WaterTank", root, Vector3.zero)) break;
                     Build.Part(PrimitiveType.Cylinder, root, new Vector3(0, 1.4f, 0), new Vector3(3f, 1.4f, 3f), steel, "Tank");
                     break;
                 case IrrKind.Junction:
+                    if (Made("Valve", root, Vector3.zero)) break;
                     Build.Part(PrimitiveType.Sphere, root, new Vector3(0, 0.15f, 0), Vector3.one * 0.35f, pipeMat, "Junction");
                     break;
                 case IrrKind.Sensor:
@@ -337,7 +342,7 @@ public class IrrigationSystem : MonoBehaviour
                     {
                         float z = n.size * t / towers;
                         Build.Part(PrimitiveType.Cube, arm, new Vector3(0, 1.6f, z), new Vector3(0.12f, 3.2f, 0.12f), steel, "Tower leg");
-                        Build.Part(PrimitiveType.Cylinder, arm, new Vector3(0, 0.45f, z), new Vector3(0.9f, 0.12f, 0.9f), pipeMat, "Wheel", new Vector3(0, 0, 90));
+                        if (!Made("PivotWheel", arm, new Vector3(0, 0, z))) Build.Part(PrimitiveType.Cylinder, arm, new Vector3(0, 0.45f, z), new Vector3(0.9f, 0.12f, 0.9f), pipeMat, "Wheel", new Vector3(0, 0, 90));
                     }
                     arms[n.id] = arm;
                     if (ShowCoverage) Ring(root, n.size, ring);
@@ -354,12 +359,13 @@ public class IrrigationSystem : MonoBehaviour
                     break;
                 }
                 case IrrKind.Sprinkler:
+                    if (Made("Sprinkler", root, Vector3.zero)) { if (ShowCoverage) Ring(root, n.size, ring); break; }
                     Build.Part(PrimitiveType.Cylinder, root, new Vector3(0, 0.6f, 0), new Vector3(0.05f, 0.6f, 0.05f), steel, "Riser");
                     Build.Part(PrimitiveType.Cube, root, new Vector3(0.1f, 1.22f, 0), new Vector3(0.25f, 0.06f, 0.06f), steel, "Head");
                     if (ShowCoverage) Ring(root, n.size, ring);
                     break;
                 case IrrKind.Drip:
-                    Build.Part(PrimitiveType.Cube, root, new Vector3(0, 0.25f, 0), new Vector3(0.6f, 0.5f, 0.4f), blue, "Filter");
+                    if (!Made("PipeFilter", root, Vector3.zero)) Build.Part(PrimitiveType.Cube, root, new Vector3(0, 0.25f, 0), new Vector3(0.6f, 0.5f, 0.4f), blue, "Filter");
                     if (f != null)
                     {
                         int lines = Mathf.Clamp(Mathf.RoundToInt(f.width / 1.5f), 2, 40);
@@ -390,7 +396,21 @@ public class IrrigationSystem : MonoBehaviour
             var pipe = Build.Part(PrimitiveType.Cylinder, visualsRoot, Vector3.zero, new Vector3(d, len * 0.5f, d), pipeMat, "Pipe " + p.diameterMm + " mm");
             pipe.transform.position = (pa + pb) * 0.5f;
             pipe.transform.rotation = Quaternion.LookRotation((pb - pa).normalized) * Quaternion.Euler(90f, 0f, 0f);   // cylinder axis (up) along the pipe
+            for (int i = 0, k = Mathf.Min(20, Mathf.Max(1, Mathf.RoundToInt(len / 6f))); i <= k; i++)   // couplings every pipe length
+            {
+                var join = Build.Part(PrimitiveType.Cylinder, visualsRoot, Vector3.zero, new Vector3(d * 1.35f, 0.05f, d * 1.35f), pipeMat, "Coupling");
+                join.transform.position = Vector3.Lerp(pa, pb, i / (float)k); join.transform.rotation = pipe.transform.rotation;
+            }
         }
+    }
+
+    /// <summary>One of our irrigation models at a node (false when the build has none: the plain shapes then).</summary>
+    private static bool Made(string name, Transform parent, Vector3 at, float scale = 1f)
+    {
+        var go = MazraaModels.Spawn("Props/" + name, parent);
+        if (go == null) return false;
+        go.transform.localPosition = at; go.transform.localScale = Vector3.one * scale;
+        return true;
     }
 
     private static void Ring(Transform parent, float radius, Material mat)

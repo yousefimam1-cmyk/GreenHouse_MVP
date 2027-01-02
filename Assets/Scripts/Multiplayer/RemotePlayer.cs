@@ -139,7 +139,8 @@ public class RemotePlayer : MonoBehaviour
         else if (actor != null && danceTimer <= 0f)
         {
             float moving = Mathf.Max(speed, (transform.position - before).magnitude / Mathf.Max(1e-4f, Time.deltaTime));
-            if (moving > 3.5f) actor.Play("run", "sprint", "walking", "walk");
+            if (moving > 0.3f && actor.Person != null) { string g = actor.Person.Gait(moving); actor.Play(g == "walk" ? "walking" : g, "walking"); actor.Person.Pace(moving); }
+            else if (moving > 3.5f) actor.Play("run", "sprint", "walking", "walk");
             else if (moving > 0.3f) actor.Play("walking", "walk", "run");
             else actor.Play("idle");
         }

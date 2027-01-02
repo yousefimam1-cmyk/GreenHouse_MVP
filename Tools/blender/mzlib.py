@@ -717,6 +717,8 @@ def tex_meta(path, srgb, normal, maxsize, alpha=False, wrap=1):
     t = t.replace("wrapU: 0", "wrapU: %d" % wrap).replace("wrapV: 0", "wrapV: %d" % wrap)
     if alpha:
         t = t.replace("mipMapsPreserveCoverage: 0", "mipMapsPreserveCoverage: 1").replace("alphaIsTransparency: 0", "alphaIsTransparency: 1")
+    i = t.index("    buildTarget: Standalone"); i = t.index("  spriteSheet:", i)       # phone: 4K -> 1024, 2K and 1K -> 512
+    t = t[:i] + "  - serializedVersion: 4\n    buildTarget: Android\n    maxTextureSize: %d\n    resizeAlgorithm: 0\n    textureFormat: -1\n    textureCompression: 1\n    compressionQuality: 50\n    crunchedCompression: 0\n    allowsAlphaSplitting: 0\n    overridden: 1\n    ignorePlatformSupport: 0\n    androidETC2FallbackOverride: 0\n    forceMaximumCompressionQuality_BC6H_BC7: 0\n" % (1024 if maxsize > 2048 else min(maxsize, 512)) + t[i:]
     _w(path + ".meta", t)
     return g
 

@@ -14,6 +14,22 @@
 | Tajawal Bold font | Boutros Fonts | SIL OFL 1.1 | Resources/Fonts (Arabic UI) |
 | Farm Crops (crop growth stages) | asset already in the project (Assets/FarmCrops) | its original licence | Resources/Models/FarmCrops: copies of 40 stage meshes (materials stay in Assets/FarmCrops) |
 | Sounds (engine, wind, crickets, birds, footsteps, animal calls) | generated in code (Audio/ProceduralAudio.cs) | project's own | no audio files |
+| wooden_lantern_01 (polyhaven.com/a/wooden_lantern_01) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/Lantern |
+| barrel_03 (polyhaven.com/a/barrel_03) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/Drum |
+| Barrel_01 (polyhaven.com/a/Barrel_01) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/DrumRed |
+| old_tyre (polyhaven.com/a/old_tyre) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/TyreStack |
+| stone_fire_pit (polyhaven.com/a/stone_fire_pit) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/FirePit |
+| planter_pot_clay (polyhaven.com/a/planter_pot_clay) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/FlowerPot |
+| rusted_spade_01 (polyhaven.com/a/rusted_spade_01) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/ToolRack |
+| wooden_axe_03 (polyhaven.com/a/wooden_axe_03) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/ToolRack |
+| wooden_broom (polyhaven.com/a/wooden_broom) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/ToolRack |
+| sledgehammer_01 (polyhaven.com/a/sledgehammer_01) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/ToolRack |
+| wooden_bucket_01 (polyhaven.com/a/wooden_bucket_01) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/ToolRack |
+| namaqualand_boulder_02 (polyhaven.com/a/namaqualand_boulder_02) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/Node_rock |
+| namaqualand_stones_01 (polyhaven.com/a/namaqualand_stones_01) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/Node_loose_stone |
+| hessian_230 (polyhaven.com/a/hessian_230) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/Sacks (texture) |
+| weathered_brown_planks (polyhaven.com/a/weathered_brown_planks) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/Sacks (pallet texture) |
+| thatch_roof_angled (polyhaven.com/a/thatch_roof_angled) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/Bale, Sheaf (straw texture, recoloured) |
 
 Recommended next imports (all free):
 - Quaternius "Farm Buildings" (CC0) - barn, silo, shop stall: Resources/Models/Barn, ShopStall.
@@ -117,3 +133,14 @@ Grown and built by Tools/blender/build_trees.py, build_crops.py, build_palm.py. 
 | worn_planks | https://polyhaven.com/a/worn_planks | CC0 1.0 | wood of the kit atlas buildkit_* |
 
 LOOK 8 houses (Models/Mazraa/House, baked from Poly Haven, CC0): clay_plaster, coral_mud_01, clay_block_wall, white_plaster_02, rough_plaster_broken, large_red_bricks, blue_painted_planks, weathered_planks, reed_roof_03, rough_concrete, bark_brown_02
+## Look 8: hi-res ground and bark (High / Ultra on PC)
+| Asset | Link | Licence | Used as |
+|---|---|---|---|
+| coast_sand_01 | https://polyhaven.com/a/coast_sand_01 | CC0 1.0 | Resources/Look/Textures2K/sand_* (4K, colour graded to the 1K set) |
+| rocky_gravel | https://polyhaven.com/a/rocky_gravel | CC0 1.0 | Textures2K/gravel_* (4K, graded) |
+| brown_mud_dry | https://polyhaven.com/a/brown_mud_dry | CC0 1.0 | Textures2K/soil_* (4K, graded) |
+| Grass007 | https://ambientcg.com/a/Grass007 | CC0 1.0 | Textures2K/grass_* (4K, graded) |
+| bark_brown_02 | https://polyhaven.com/a/bark_brown_02 | CC0 1.0 | Textures2K/bark_* (2K, graded) |
+| Asphalt026A | https://ambientcg.com/a/Asphalt026A | CC0 1.0 | Textures2K/asphalt_* (2K) |
+| cliff_side | https://polyhaven.com/a/cliff_side | CC0 1.0 | Textures2K/rock_* (4K, colour graded; replaces marble_rock_02 on PC) |
+| asphalt_02 | https://polyhaven.com/a/asphalt_02 | CC0 1.0 | Textures2K/asphalt_* (2K, cracked; replaces Asphalt026A on PC) |

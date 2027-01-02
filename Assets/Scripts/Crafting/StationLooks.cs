@@ -62,12 +62,30 @@ public static class StationLooks
 
     // ------------------------------------------------------------ gathering spots
 
+    private static bool Stones(Transform r, string model, System.Random rnd, params Vector4[] at)
+    {
+        if (!MazraaModels.Has(model)) return false;
+        foreach (var a in at)
+        {
+            var g = MazraaModels.Spawn(model, r); g.name = model;
+            g.transform.localPosition = new Vector3(a.x, 0f, a.z); g.transform.localScale = Vector3.one * a.w; g.transform.localRotation = Quaternion.Euler(0f, rnd.Next(360), 0f);
+        }
+        return true;
+    }
+
     /// <summary>Look of a spot in separate chunks (they disappear one by one as you work). Returns the collider size.</summary>
     public static Vector3 Node(GatherNodeDef d, Transform r, System.Random rnd)
     {
         Func<float, float, float> R = (a, b) => a + (float)rnd.NextDouble() * (b - a);
         GatherLooks.Clear();
         if (Build.TryModel("Nodes/" + d.id, r, 0f, 0f) != null) return new Vector3(1.6f, 1.2f, 1.6f);
+        // scanned stone, each piece its own chunk so they go one by one as you work
+        if (d.id == "deadwood" && Stones(r, "Props/Node_deadwood", rnd, new Vector4(0f, 0f, 0f, 1.25f)) && Stones(r, "Props/Node_twigs", rnd, new Vector4(0.6f, 0f, 0.3f, 0.7f))) return new Vector3(1.5f, 2.3f, 1.5f);
+        if (d.id == "twigs" && Stones(r, "Props/Node_twigs", rnd, new Vector4(-0.15f, 0f, 0f, 0.95f), new Vector4(0.3f, 0f, 0.2f, 0.75f))) return new Vector3(1.1f, 0.6f, 1.1f);
+        if (d.id == "clay_bank" && Stones(r, "Props/Node_clay_bank", rnd, new Vector4(-0.15f, 0f, 0f, 0.8f), new Vector4(0.75f, 0f, 0.5f, 0.4f))) return new Vector3(2f, 0.7f, 1.8f);
+        if (d.id == "salt_crust" && Stones(r, "Props/Node_salt_crust", rnd, new Vector4(-0.2f, 0f, 0f, 0.8f), new Vector4(0.75f, 0f, 0.4f, 0.5f))) return new Vector3(2.2f, 0.5f, 2f);
+        if (d.id == "rock" && Stones(r, "Props/Node_rock", rnd, new Vector4(0f, 0f, 0f, 0.62f), new Vector4(0.9f, 0f, 0.4f, 0.36f), new Vector4(-0.75f, 0f, 0.55f, 0.28f))) return new Vector3(2f, 1.4f, 1.8f);
+        if (d.id == "loose_stone" && Stones(r, "Props/Node_loose_stone", rnd, new Vector4(-0.18f, 0f, 0f, 0.75f), new Vector4(0.28f, 0f, 0.2f, 0.6f))) return new Vector3(1f, 0.6f, 1f);
         if (GatherLooks.Make(d, r, rnd.Next(4), out var made)) return made;
         Color c = d.Color, dark = c * 0.72f; dark.a = 1f;
         switch (d.id)

@@ -65,6 +65,8 @@ public static class GroundLook
         if (d == null || n == null) { d = LookLibrary.Texture(f + "_d"); n = LookLibrary.Texture(f + "_n"); }
         if (d != null) l.diffuseTexture = d;
         if (n != null) l.normalMapTexture = n;
+        Texture2D k = (on ? LookLibrary.HiResTexture(f + "_m") : null) ?? LookLibrary.Texture(f + "_m");
+        if (k != null) l.maskMapTexture = k;
     }
 
     public static LookMat MeshLook(Biome b, string role) =>
