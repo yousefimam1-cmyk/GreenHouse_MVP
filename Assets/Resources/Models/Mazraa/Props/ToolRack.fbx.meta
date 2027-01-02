@@ -48,7 +48,7 @@ ModelImporter:
     importConstraints: 0
     animationCompression: 1
     clipAnimations: []
-    isReadable: 0
+    isReadable: 1
   meshes:
     lODScreenPercentages:
     - 0.12

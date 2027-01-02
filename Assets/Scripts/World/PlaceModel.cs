@@ -48,7 +48,7 @@ public struct PlaceModel
         {   // size = its length, y = its height
             var rail = Smash.Whole(Smash.Kind.Fence, go.transform); rail.localScale = new Vector3(size / 1.8f, y / 0.85f, 1f);
             go.transform.localPosition = new Vector3(x, 0f, z); go.transform.localRotation = rot;
-            go.layer = DesertProps.PropLayer; var body = go.AddComponent<BoxCollider>(); body.center = new Vector3(0f, y * 0.5f, 0f); body.size = new Vector3(size, y, 0.14f);
+            go.layer = DesertProps.PropLayer; var body = go.AddComponent<BoxCollider>(); body.center = new Vector3(0f, y * 0.5f, 0f); body.size = new Vector3(size, y, 0.42f);   // the posts and the sagging rail stand this far out
             if (mayBreak) WorldBreak.Add(go, Smash.Kind.Fence);
             return go;
         }
@@ -65,7 +65,6 @@ public struct PlaceModel
         float k = size > 0f && b.size.x > 0.1f ? Mathf.Clamp(size / b.size.x, 0.82f, 1.6f) : 1f;
         m.transform.localPosition -= new Vector3(b.center.x, 0f, b.center.z);
         if (n == MazraaModels.Zir) MazraaModels.TintZir(go, x, z); else if (tint.a > 0f) MazraaModels.Tint(go, tint);
-        WorldSolids.Dress(go, n, b);
         if (MazraaModels.Has(MazraaModels.Zir))   // the courtyard and roof water jars are the real zir, not a lathe baked into the building
             foreach (var at in Jars(n))
             {
@@ -73,6 +72,7 @@ public struct PlaceModel
                 jar.transform.localScale = Vector3.one * at.w; MazraaModels.TintZir(jar, at.x * 9f + x, z);
             }
         go.transform.localScale = Vector3.one * k;
+        WorldSolids.Dress(go, n, b);   // after the scale: what is between knee and head depends on it
         go.transform.localPosition = new Vector3(x, y, z); go.transform.localRotation = rot;
         if (mayBreak && (n == MazraaModels.Zir || n == "Props/Crates")) WorldBreak.Add(go, n == MazraaModels.Zir ? Smash.Kind.Jar : Smash.Kind.Crate);
         return go;

@@ -118,6 +118,7 @@ public static class WorldSolids
         var filters = root.GetComponentsInChildren<MeshFilter>(true); int key = 0;
         foreach (var f in filters) if (f.sharedMesh != null && Nearest(f.name)) { key = f.sharedMesh.GetInstanceID(); break; }
         if (key == 0) return false;
+        key = key * 397 ^ Mathf.RoundToInt(sy * 8f);   // a bigger copy has other parts at body height
         List<Rect> rects;
         if (!shapes.TryGetValue(key, out rects))
         {

@@ -69,6 +69,10 @@ public static class StationLooks
         {
             var g = MazraaModels.Spawn(model, r); g.name = model;
             g.transform.localPosition = new Vector3(a.x, 0f, a.z); g.transform.localScale = Vector3.one * a.w; g.transform.localRotation = Quaternion.Euler(0f, rnd.Next(360), 0f);
+            if (model == "Props/Node_clay_bank")
+            {   // a low mound one steps onto, not through; it goes when its chunk is dug
+                var lb = PlaceModel.LocalBounds(g.transform); var box = g.AddComponent<BoxCollider>(); box.center = new Vector3(lb.center.x, 0.16f / a.w, lb.center.z); box.size = new Vector3(lb.size.x * 0.75f, 0.32f / a.w, lb.size.z * 0.75f);
+            }
         }
         return true;
     }

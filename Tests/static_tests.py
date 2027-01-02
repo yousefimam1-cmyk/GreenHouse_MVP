@@ -194,6 +194,17 @@ def _():
     d = load('sponsors'); mods = sorted(s['module'] for s in d['slots'])
     return mods == sorted(['ClimateControl', 'Energy', 'Irrigation', 'Nutrient']), mods
 
+@test('Placed models can be read, so they get solid covers (crops and house kits apart)')
+def _():
+    root = os.path.join(A, 'Resources', 'Models', 'Mazraa'); bad = []
+    for d, _dirs, files in os.walk(root):
+        if os.path.basename(d) in ('Crops', 'BedCrops', 'House'): continue
+        bad += [f for f in files if f.endswith('.fbx.meta') and 'isReadable: 1' not in open(os.path.join(d, f), encoding='utf-8').read()]
+    # whatever PlaceModel puts into the world is dressed with colliders after its scale is set
+    s = open(os.path.join(A, 'Scripts', 'World', 'PlaceModel.cs'), encoding='utf-8').read()
+    if not 0 <= s.find('go.transform.localScale = Vector3.one * k;') < s.find('WorldSolids.Dress(go, n, b);'): bad.append('PlaceModel: Dress missing or before the scale')
+    return not bad, bad
+
 # ---------------------------------------------------------------- localization
 loc = src[os.path.join(A, 'Scripts', 'Localization', 'Loc.cs')]
 def dict_keys(name):

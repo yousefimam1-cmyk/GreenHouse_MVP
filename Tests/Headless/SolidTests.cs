@@ -18,7 +18,7 @@ static class SolidTests
         {
             foreach (var b in FakeEngine.Objects.Where(g => !g.destroyed && !Off(g)).SelectMany(g => g.components).OfType<BoxCollider>())
             {
-                if (b.destroyed || b.isTrigger || !b.enabled || b.gameObject.name == "PlayerCapsule" || b.GetComponentInParent<Vehicle>() != null) continue;   /* where an earlier section left the farm truck is no wall of the map */ Vector3 c = b.transform.TransformPoint(b.center), k = b.transform.lossyScale, s = new Vector3(Math.Abs(b.size.x * k.x), Math.Abs(b.size.y * k.y), Math.Abs(b.size.z * k.z));
+                if (b.destroyed || b.isTrigger || !b.enabled || b.gameObject.name == "PlayerCapsule" || b.GetComponentInParent<Vehicle>() != null || b.gameObject.name == "Traffic car") continue;   /* moving traffic is gone before anyone gets there */   /* where an earlier section left the farm truck is no wall of the map */ Vector3 c = b.transform.TransformPoint(b.center), k = b.transform.lossyScale, s = new Vector3(Math.Abs(b.size.x * k.x), Math.Abs(b.size.y * k.y), Math.Abs(b.size.z * k.z));
                 if (s.x > 600f || s.z > 600f) continue; var w = new WorldCollider(c, s, b.transform.eulerAngles.y); float r = new Vector2(s.x, s.z).magnitude * 0.5f + 1f; Count++;
                 for (int x = Mathf.FloorToInt((c.x - r) / 6f); x <= Mathf.FloorToInt((c.x + r) / 6f); x++) for (int z = Mathf.FloorToInt((c.z - r) / 6f); z <= Mathf.FloorToInt((c.z + r) / 6f); z++) { if (!grid.TryGetValue(K(x, z), out var l)) grid[K(x, z)] = l = new List<WorldCollider>(); l.Add(w); }
             }
@@ -68,10 +68,37 @@ static class SolidTests
         T.Check("Solid: " + region + ": every shop and action spot can be walked up to from the arrival", lost.Count == 0 && asked > 5, asked + " spots; lost: " + string.Join(", ", lost));
     }
 
+    /// <summary>The farm on foot: from where the player starts, round every work spot from eight sides and away again.</summary>
+    static void Farm()
+    {
+        var w = OpenWorld.Instance; var boxes = new Boxes(); var start = CozyFx.FarmStart; const float G = 0.35f, R = 100f; int N = (int)(R * 2f / G); Vector3 farm = Flat(w.Layout.Pois[w.Layout.FarmPoi].pos), o = farm - new Vector3(R, 0f, R); var seen = new bool[N * N]; var q = new Queue<int>();
+        Func<Vector3, bool> free = p => { p.y = w.GroundY(p); return !boxes.At(p, 0.4f, 1.7f, 0.36f); };
+        Func<Vector3, int> cell = p => { int x = Mathf.RoundToInt((p.x - o.x) / G), z = Mathf.RoundToInt((p.z - o.z) / G); return x < 0 || z < 0 || x >= N || z >= N ? -1 : x * N + z; };
+        int s0 = cell(start); seen[s0] = true; q.Enqueue(s0);
+        while (q.Count > 0) { int c = q.Dequeue(), x = c / N, z = c % N; for (int k = 0; k < 4; k++) { int a = x + (k == 0 ? 1 : k == 1 ? -1 : 0), b = z + (k == 2 ? 1 : k == 3 ? -1 : 0); if (a < 0 || b < 0 || a >= N || b >= N || seen[a * N + b] || !free(o + new Vector3(a * G, 0f, b * G))) continue; seen[a * N + b] = true; q.Enqueue(a * N + b); } }
+        var bad = new List<string>(); int asked = 0;
+        foreach (var t in FakeEngine.Objects.Where(g => !g.destroyed && !Off(g)).SelectMany(g => g.components).OfType<MonoBehaviour>().Where(m => m is IInteractable && !(m is Cropbed) && Flat(m.transform.position - farm).magnitude < 75f && m.GetComponentInParent<Vehicle>() == null && m.GetComponentInParent<Carriable>() == null && m.GetComponentInParent<FarmAnimal>() == null && m.GetComponentInParent<Actor>() == null))
+        {
+            Vector3 at = Flat(t.transform.position); int sides = 0; asked++; var shut = new List<string>();
+            for (int k = 0; k < 8; k++)
+            {
+                Vector3 d = Quaternion.Euler(0f, k * 45f, 0f) * Vector3.forward; bool ok = false, pocket = false;
+                for (float r = 0.8f; r <= 4f && !ok; r += 0.35f) { Vector3 p = at + d * r; int i = cell(p); if (i < 0 || !free(p)) continue; if (seen[i]) ok = true; else pocket = true; }
+                if (ok) sides++; else if (pocket) shut.Add((k * 45).ToString());
+            }
+            if (sides == 0 || Environment.GetEnvironmentVariable("MAZRAA_SOLID_LIST") != null && shut.Count > 0) bad.Add(t.GetType().Name + " " + t.name + " " + at + " sides " + sides + " shut " + string.Join("/", shut));
+        }
+        if (Environment.GetEnvironmentVariable("MAZRAA_SOLID_LIST") != null) Console.WriteLine("FARM start " + start + " spots " + asked + "\n  " + string.Join("\n  ", bad));
+        T.Check("Solid: farm: every work spot is walked up to from where the player starts, and away again", bad.Count == 0 && asked > 3, asked + " spots; " + string.Join("; ", bad.Take(8)));
+        // a ledge higher than a step and lower than a jump is where one gets hung up: none a player can stand against on the farm
+        var ledge = FakeEngine.Objects.Where(g => !g.destroyed && !Off(g)).SelectMany(g => g.components).OfType<BoxCollider>().Where(b => !b.isTrigger && b.enabled && Flat(b.transform.TransformPoint(b.center) - farm).magnitude < 75f && Mathf.Min(b.size.x, b.size.z) > 2f).Where(b => { var c = b.transform.TransformPoint(b.center); float top = c.y + b.size.y * 0.5f - w.GroundY(c); return top > StuckRescue.StepOffset + 0.02f && top < 0.7f; }).Select(b => b.transform.TransformPoint(b.center) + " " + b.size).ToList();
+        T.Check("Solid: farm: no wide ledge too high to step on", ledge.Count == 0, string.Join("; ", ledge.Take(6)));
+    }
+
     public static void Run()
     {
         Console.WriteLine("Solid: what looks solid is solid"); if (OpenWorld.Instance == null) { Program.BuildWorld(); FakeEngine.Run(3f); } string was = Regions.CurrentId; for (int i = 0; i < 400 && LoadingScreen.Visible; i++) FakeEngine.Tick(0.1f); int e0 = FakeEngine.Errors.Count;
-        foreach (var r in new[] { "najd", "nile_delta" }) Map(r);
+        foreach (var r in new[] { "najd", "nile_delta" }) { Map(r); Farm(); }
         T.Check("Solid: no errors", FakeEngine.Errors.Count == e0, FakeEngine.Errors.LastOrDefault());
         Regions.Select(was); OpenWorld.Instance.BuildWorld();
     }
