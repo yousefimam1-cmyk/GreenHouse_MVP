@@ -299,11 +299,10 @@ def rect_lamp(kit, node, c, w, h, k, nf=1, depth=0.035, bezel='plastic', bev=0.0
         box(lp, (x + sx * 0.004, f, z), (0.02, w, h), k, min(bev, 0.008))
 
 # ---------------------------------------------------------------- common small parts
-def steering_wheel(kit, c, r=0.19, tilt=25, k='plastic'):
+def steering_wheel(kit, c, r=0.19, tilt=25, k='plastic', N=22, Mn=6):
     """pivot at the hub, column leaning back by tilt degrees from the vertical-facing-driver position"""
     p = kit.part('SteeringWheel', c)
     bm = tmp()
-    N, Mn = 22, 6
     vs = [[bm.verts.new(Vector(((r + 0.016 * math.cos(2 * math.pi * j / Mn)) * math.cos(2 * math.pi * i / N), (r + 0.016 * math.cos(2 * math.pi * j / Mn)) * math.sin(2 * math.pi * i / N), 0.016 * math.sin(2 * math.pi * j / Mn)))) for j in range(Mn)] for i in range(N)]
     for i in range(N):
         for j in range(Mn): bm.faces.new([vs[i][j], vs[(i + 1) % N][j], vs[(i + 1) % N][(j + 1) % Mn], vs[i][(j + 1) % Mn]])

@@ -48,7 +48,7 @@ public sealed class VehicleAtlas
             foreach (var p in new[] { "_MetallicRemap", "_SmoothnessRemap", "_AORemap" }) { Material.SetFloat(p + "Min", 0f); Material.SetFloat(p + "Max", 1f); }
             Material.SetFloat("_AORemapMin", AoFloor);
         }
-        Texture2D normal = machine ? Load(dir + "_Normal") : null;
+        Texture2D normal = Load(dir + (machine || big ? "_Normal" : "_Normal_1K"));   // remade road vehicles have one too
         Rp.SetNormalMap(Material, normal != null ? normal : Texture2D.normalTexture);   // always one: the player only ships the mask + normal variant of the shader
         Rp.Validate(Material);
         Repaint();

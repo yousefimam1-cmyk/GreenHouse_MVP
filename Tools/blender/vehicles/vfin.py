@@ -289,6 +289,9 @@ def atlas_material(paths):
     k = nt.nodes.new('ShaderNodeTexImage'); k.image = bpy.data.images.load(paths['Mask'], check_existing=False); k.image.colorspace_settings.name = 'Non-Color'
     k.image.alpha_mode = 'CHANNEL_PACKED'
     sp = nt.nodes.new('ShaderNodeSeparateColor'); inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1
+    if 'Normal' in paths:
+        t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(paths['Normal'], check_existing=False); t.image.colorspace_settings.name = 'Non-Color'
+        nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(t.outputs[0], nm.inputs['Color']); nt.links.new(nm.outputs[0], b.inputs['Normal'])
     nt.links.new(a.outputs[0], b.inputs['Base Color']); nt.links.new(k.outputs[0], sp.inputs[0]); nt.links.new(sp.outputs[0], b.inputs['Metallic'])
     nt.links.new(k.outputs['Alpha'], inv.inputs[1]); nt.links.new(inv.outputs[0], b.inputs['Roughness'])
     out = nt.nodes.get('Material Output'); geo = nt.nodes.new('ShaderNodeNewGeometry'); tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader')
@@ -392,6 +395,7 @@ def decimated(nbs, target, drop_kinds=(), name='L'):
 
 def meta_file(path, extra=''):
     g = uuid.uuid5(uuid.NAMESPACE_URL, 'mazraa-vehicles/' + os.path.basename(os.path.dirname(path)) + '/' + os.path.basename(path)).hex
+    if os.path.exists(path + '.meta'): return
     with open(path + '.meta', 'w') as fh: fh.write(f'fileFormatVersion: 2\nguid: {g}\n{extra}')
 
 def export_fbx(root, path):
@@ -406,7 +410,7 @@ def export_fbx(root, path):
 
 LOD0_ONLY_DROP = ('seat', 'dash', 'liner', 'dial')
 
-def finish(kit, repo, style, decor=None, L=5.0, H=1.8, lod1=6000, lod2=1500, S=2048, renders=True, tag='final', variants=()):
+def finish(kit, repo, style, decor=None, L=5.0, H=1.8, lod1=6000, lod2=1500, S=2048, renders=True, tag='final', variants=(), wt1=260, l1_drop=None, normal=None):
     """full pipeline. Call after the kit is built and reset() was called before building."""
     import time; T0 = time.time()
     vid = kit.id
@@ -418,6 +422,9 @@ def finish(kit, repo, style, decor=None, L=5.0, H=1.8, lod1=6000, lod2=1500, S=2
     maps = bake_maps(atlas, S)
     alb, mask, tint = compose(maps, style, decor)
     paths = save_tex(outdir, vid, alb, mask, tint)
+    if normal is not None:
+        im = Image.fromarray(normal(maps), 'RGB'); p = os.path.join(outdir, f'{vid}_Normal.png'); im.save(p); paths['Normal'] = p
+        im.resize((S // 2, S // 2), Image.BOX).save(os.path.join(outdir, f'{vid}_Normal_1K.png'))
     parts = split_parts(atlas, names, objs, kit)
     for o in list(objs.values()) + [atlas]: bpy.data.objects.remove(o)
     root = bpy.data.objects.new(vid, None); bpy.context.scene.collection.objects.link(root)
@@ -432,8 +439,7 @@ def finish(kit, repo, style, decor=None, L=5.0, H=1.8, lod1=6000, lod2=1500, S=2
     # LOD1: body shell without interior, wheels apart; LOD2: one mesh
     wheel_names = [n for n in parts if n.startswith('Wheel_')]
     rest = [parts[n] for n in parts if n not in wheel_names and n != 'SteeringWheel' and n not in variants]
-    wt1 = 260
-    b1 = decimated(rest, lod1 - wt1 * len(wheel_names), LOD0_ONLY_DROP, 'Body_L1'); b1.parent = root
+    b1 = decimated(rest, lod1 - wt1 * len(wheel_names), LOD0_ONLY_DROP if l1_drop is None else l1_drop, 'Body_L1'); b1.parent = root
     l1 = [b1]
     for wn in wheel_names:
         nb, piv = parts[wn]

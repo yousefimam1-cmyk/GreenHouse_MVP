@@ -1118,13 +1118,15 @@ public static class WorldTown
             var holder = new GameObject("Parked " + pr.model);
             holder.transform.SetParent(cars.transform, false);
             holder.transform.SetPositionAndRotation(W(pr.s.p), Quaternion.Euler(0f, yaw0 + pr.s.yaw, 0f));
-            var model = Build.TryModel(pr.model, holder.transform, pr.length, 0f);
-            if (model == null) { Object.Destroy(holder); continue; }
+            // a parked pickup is our own farm pickup (drawn as traffic: the middle model); the old block only stands in without it
+            var own = pr.model == "Truck" ? VehicleCatalogue.Find("farm_pickup") : null;
+            if (own != null && VehicleModel.Exists(own) && TrafficVehicle.Create(holder.transform, own, TrafficVehicle.ColourOf(own, Regions.CurrentId, info.parked * 31 + 7)) != null) { }
+            else if (Build.TryModel(pr.model, holder.transform, pr.length, 0f) == null) { Object.Destroy(holder); continue; }
             if (pr.solid)
             {
                 holder.layer = DesertProps.PropLayer;
                 var bc = holder.AddComponent<BoxCollider>();
-                bc.center = new Vector3(0f, 0.85f, 0f); bc.size = new Vector3(pr.length * 0.42f, 1.7f, pr.length * 0.95f);
+                bc.center = new Vector3(0f, 0.85f, 0f); bc.size = own != null ? new Vector3(own.width, 1.7f, own.length) : new Vector3(pr.length * 0.42f, 1.7f, pr.length * 0.95f);
             }
             info.parked++;
         }
