@@ -145,7 +145,7 @@ public class CareView : MonoBehaviour
         float t = Time.time, w = GreenhouseHouse.HalfWidth, l = GreenhouseHouse.HalfLength;
         bool air = good[(int)Care.Air] && (EventDirector.Instance == null || !EventDirector.Instance.IsClosed(house));
         open = Mathf.MoveTowards(open, air ? 1f : 0f, dt / 3f);
-        for (int i = 0; i < 4; i++) windows[i].localRotation = Quaternion.Euler(0f, 0f, (i % 2 == 0 ? 1f : -1f) * Mathf.Lerp(-34f, 8f, open));
+        for (int i = 0; i < 4; i++) windows[i].localRotation = Quaternion.Euler(0f, 0f, (i % 2 == 0 ? -1f : 1f) * Mathf.Lerp(-4f, 32f, open));   // flat on the roof when shut, raised when open
         cover = Mathf.MoveTowards(cover, hot && good[(int)Care.Light] ? 1f : 0f, dt / 2.5f);
         shade.localScale = new Vector3(Mathf.Lerp(0.05f, 1f, cover), 1f, 1f);
         bool out_ = good[(int)Care.Bees] && !night;
