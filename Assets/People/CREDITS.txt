@@ -1,0 +1,4 @@
+People: base mesh, shape targets, rig, eyes, brows, lashes, hair, shirt, trousers, shoes and skin pictures from MakeHuman and its
+community asset packs (system assets, skins 02), all released as CC0 - makehumancommunity.org. Invented faces, no real person.
+Robes, head cloths, cord, sandals, beards: made by tools/body.py (cloth drop by our own code).
+Rebuild: unpack the packs as $MH/x_makehuman_system_assets and $MH/x_skins02, clone makehumancommunity/makehuman to $MH/makehuman, then python3 tools/body.py man casual woman staff
