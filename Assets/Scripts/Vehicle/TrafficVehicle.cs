@@ -83,6 +83,9 @@ public class TrafficVehicle : MonoBehaviour
         return t;
     }
 
+    /// <summary>Parked with nobody in it.</summary>
+    public void Empty() { for (int i = body.childCount - 1; i >= 0; i--) { var c = body.GetChild(i); if (c.name == "Traffic driver" || c.name == "Passenger") { c.gameObject.SetActive(false); Destroy(c.gameObject); } } Seated = 0; }
+
     /// <summary>Show one frame: speed m/s (+ forward), front wheel angle in degrees, brake lamps, indicator -1 / 0 / +1.</summary>
     public void Drive(float speed, float steerDeg, bool braking, int indicator, float dt)
     {

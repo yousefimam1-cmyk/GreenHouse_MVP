@@ -265,11 +265,17 @@ public class BorrowedCar : MonoBehaviour
 
     private void Update()
     {
-        if (OnFoot(out var player)) { if ((ownerLook -= Time.deltaTime) <= 0f) { ownerLook = 0.2f; Look(player); } if (GameInput.Pressed(GameAction.Interact)) { if (near != null) Ask(); else Wave(); } }
-        else { near = null; coming = null; }
         if ((tick -= Time.deltaTime) > 0f) return;
         tick = 0.5f;
         Keep(0.5f);
+    }
+
+    // after everything else has had the button: asked in Update, the same press also got into the car just lent
+    private void LateUpdate()
+    {
+        if (!OnFoot(out var player)) { near = null; coming = null; return; }
+        if ((ownerLook -= Time.deltaTime) <= 0f) { ownerLook = 0.2f; Look(player); }
+        if (GameInput.Pressed(GameAction.Interact)) { if (near != null) Ask(); else Wave(); }
     }
 
     /// <summary>Twice a second: draw what the record says, and (host) follow the car, take it back and settle up.</summary>

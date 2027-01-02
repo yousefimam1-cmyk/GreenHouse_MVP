@@ -33,11 +33,15 @@ public partial class SladePlaytest
         yield return Press(Key.E); yield return Game(1.5f);
         if (b.Car == null) { Note("robot: asked once more"); b.Look(Minimap.Anchor()); b.Ask(); yield return Game(1.5f); }
         Need(b.Car != null, "the car was not lent");
+        Expect(Vehicle.Current == null, "the press that asked also got into the car");
+        if (CutsceneDirector.Busy) yield return Film("borrow_asked");
         var v = b.Car; Vector3 origin = v.transform.position;
         if (b.Owner != null) { Vector3 o = b.Owner.position; yield return Aim(() => (o + v.transform.position) * 0.5f + Vector3.up); }
         yield return Shot("borrow_lent", 12);
-        yield return Use(v, "borrowed car"); yield return Until(() => Vehicle.Current == v, 10f, "sitting in the borrowed car"); if (CutsceneDirector.Busy) yield return Film("borrow");
-        yield return Game(1f); yield return Shot("borrow_in", 10);
+        yield return Game(2f); Note("lent car: body " + (v.transform.position.y - v.rideHeight - ow.GroundY(v.transform.position)).ToString("F2") + " m above the ground");
+        yield return Tour("borrow_side", v.transform.position + v.transform.right * 7f + Vector3.up * 0.6f, v.transform.position);
+        if (Vehicle.Current != v) yield return Use(v, "borrowed car"); yield return Until(() => Vehicle.Current == v, 10f, "sitting in the borrowed car"); if (CutsceneDirector.Busy) yield return Film("borrow");
+        yield return Game(2f); yield return Shot("borrow_in", 10); Note("sitting in it: body " + (v.transform.position.y - v.rideHeight - ow.GroundY(v.transform.position)).ToString("F2") + " m above the ground");
         float yaw = v.transform.eulerAngles.y;
         Hold(Key.W, true); yield return Game(4f); yield return Shot("borrow_drive", 3); ReleaseAll(); Hold(Key.Space, true); yield return Game(2f); ReleaseAll();
         Expect(Vector3.Distance(v.transform.position, origin) > 10f, "it did not drive");

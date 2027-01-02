@@ -55,6 +55,7 @@ public class NeighbourCars : MonoBehaviour
             if (def == null) return;
             var t = TrafficVehicle.Create(transform, def, TrafficVehicle.ColourOf(def, w.BuiltRegion, s.seed));
             if (t == null) return;
+            t.Empty();
             Vector3 p = at; p.y = w.GroundY(p);
             t.transform.SetPositionAndRotation(p, Quaternion.Euler(0f, yaw, 0f));
             t.gameObject.layer = DesertProps.PropLayer;
