@@ -2196,6 +2196,23 @@
   ],
   "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
  },
+ "WaterJar": {
+  "kb": 668,
+  "path": "Models/Mazraa/Props/WaterJar",
+  "place": "Yards, doorways, markets, wells, shop decor (fl_zir)",
+  "sheet": "docs/art/sheets/WaterJar.jpg",
+  "size": [
+   0.69,
+   0.68,
+   1.06
+  ],
+  "tex": 512,
+  "tris": [
+   1482,
+   414
+  ],
+  "use": "Zir: clay water jar in a wooden stand, lid and tin cup (MazraaModels.ZirTint for colour variants)"
+ },
  "Well/Handle": {
   "kb": 0,
   "path": "Models/Mazraa/Well/Well",
