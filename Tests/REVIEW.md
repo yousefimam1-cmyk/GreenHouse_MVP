@@ -47,7 +47,11 @@ Checked in the 6000.3 docs, UnityCsReference 6000.3 and Graphics 6000.3/staging.
 - T2 LOW: Staff.Create uses Body.Kind.Woman; Body has its own Body.Kind.Staff (staff clothes), which nothing uses.
 
 **BODY**
-- B1 HIGH until committed: Assets/People/Resources/People is empty in git. Without man/woman/staff/casual.bytes people are grey blocks, and PeopleMaterials.CreateAsset fails in a clean checkout because the folder does not exist (make the folder in code too).
+- B1 MEDIUM until committed: only man is in Resources/People (man.bytes read and checked: all bones, face anchor and indices match Body.cs and Locomotion). woman, staff and casual fall back to the man.
+- B2 MEDIUM: CREDITS.md does not name the MakeHuman CC0 base and skin picture, and its line "no photos, no downloads" is no longer true (ROOM owns the file, BODY knows the sources).
+- B3 LOW: Assets/People/tools/__pycache__/*.pyc are committed; remove them and ignore `__pycache__/`.
+- B4 LOW: soles reach y -.034 at rest: check that shoes do not sink into the floor.
+- B5 LOW, with PLAY: the man's face anchor is at y 1.67, Player.Eye is 1.60: the view jumps 7 cm when trying on, and the arms hang from higher shoulders than the view. Take Eye from the face anchor.
 
 **FRAMES**
 - F1 LOW: comment "aviator" in Glasses.cs: generic shape word, no brand. No change needed.
