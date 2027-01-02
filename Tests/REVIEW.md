@@ -27,13 +27,13 @@ Checked in the 6000.3 docs, UnityCsReference 6000.3 and Graphics 6000.3/staging.
 ## Findings (open unless marked)
 
 **CONTRACT (Contract.cs)**
-- C1 FIXED in d403a2c: three scene components shared Contract.cs, so the player lost their fields and stopped with "level0 is corrupted" (run 53304953681). A check in RoomBuild on the re-opened scene would catch it next time.
+- C1 FIXED in d403a2c: three scene components shared Contract.cs, so the player lost their fields and stopped with "level0 is corrupted" (run 533_04953681). A check in RoomBuild on the re-opened scene would catch it next time.
 
 **CI**
 - I1 FIXED in d403a2c: the relative -logFile path was resolved from the player's own folder.
 
 **ROOM**
-- R0: range widened in ba68cfa; check in the next pictures that white walls and white cloth keep detail (burnt in run 53308646597).
+- R0: range widened in ba68cfa; check in the next pictures that white walls and white cloth keep detail (burnt in run 533_08646597).
 - R01 LOW: SSAO shows as dark grain on wood and cloth seen from near (pictures 04, 05, 06): less intensity or more samples.
 - R02 LOW: 1967 draw calls on average; 100 fps on the target PC is not measured anywhere.
 - R00 LOW: the player step takes 20 min, mostly shader variants.
@@ -54,7 +54,7 @@ Checked in the 6000.3 docs, UnityCsReference 6000.3 and Graphics 6000.3/staging.
 - T1 FIXED in 7a793c2. T2 LOW: Body.Kind.Staff (staff clothes) is still not used by Staff.Create.
 
 **BODY**
-- B6 MEDIUM: the beard looks like loose dark flakes on the cheek (06_hud, run 53308646597, older person files): check it in the next pictures.
+- B6 MEDIUM: the beard looks like loose dark flakes on the cheek (06_hud, run 533_08646597, older person files): check it in the next pictures.
 - B1 FIXED in 37f49d4: all four person files read and checked (bones, anchors, indices, textures).
 - B2 MEDIUM: CREDITS.md does not name the MakeHuman CC0 base and skin picture, and its line "no photos, no downloads" is no longer true (ROOM owns the file, BODY knows the sources).
 - B3 LOW: 4 .pyc files are still tracked: `git rm --cached` them (the ignore file is there).
