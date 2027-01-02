@@ -82,14 +82,26 @@ public static class Houses
     }
 
     /// <summary>One detail level at a time, whatever the import made of the _LOD0-2 meshes.</summary>
-    public static void Levels(GameObject go, float near = 0.2f, float mid = 0.06f, float far = 0.006f)
+    public static void Levels(GameObject go, float near = 0.55f, float mid = 0.16f, float far = 0.008f)
     {
-        if (Application.isMobilePlatform) { near = 0.8f; mid = 0.14f; far = 0.012f; }   // phones: the full model only right at the wall
+        if (Application.isMobilePlatform) { near = 0.8f; mid = 0.24f; far = 0.012f; }   // phones: the full model only right at the wall
         var l = new List<Renderer>[] { new List<Renderer>(), new List<Renderer>(), new List<Renderer>() };
         foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true)) for (int i = 0; i < 3; i++) if (r.name.EndsWith("_LOD" + i)) l[i].Add(r);
         if (l[0].Count == 0 || l[1].Count == 0 || l[2].Count == 0) return;
+        // the shadow of every level is drawn by the next simpler one, a little smaller so that it never falls on its own wall
+        for (int i = 0; i < 2; i++) { int n = l[i].Count; for (int k = 0; k < n; k++) l[i][k].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; Shadow(l[i], l[i + 1]); }
         var g = go.GetComponentInChildren<LODGroup>(); if (g == null) g = go.AddComponent<LODGroup>();
         g.SetLODs(new[] { new LOD(near, l[0].ToArray()), new LOD(mid, l[1].ToArray()), new LOD(far, l[2].ToArray()) }); g.RecalculateBounds();
+    }
+
+    private static void Shadow(List<Renderer> into, List<Renderer> from)
+    {
+        foreach (var r in from)
+        {
+            if (r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly) continue; var f = r.GetComponent<MeshFilter>(); if (f == null) continue;
+            var t = new GameObject("Shadow").transform; t.SetParent(r.transform, false); bool front = r.name[0] == 'F', wall = r.name[0] == 'W'; t.localScale = front ? Vector3.one : wall ? new Vector3(1f, 0.99f, 0.85f) : new Vector3(0.985f, 0.995f, 0.985f); if (front) t.localPosition = new Vector3(0f, 0f, -0.06f);
+            t.gameObject.AddComponent<MeshFilter>().sharedMesh = f.sharedMesh; var s = t.gameObject.AddComponent<MeshRenderer>(); s.sharedMaterial = r.sharedMaterial; s.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly; into.Add(s);
+        }
     }
 
     /// <summary>The bench, the jars...: boxes on the model itself (the walls are the caller's).</summary>

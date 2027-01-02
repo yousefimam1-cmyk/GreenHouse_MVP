@@ -446,8 +446,9 @@ def low_bake(low, high, size, cage=.35):
         if saved: _emit_restore(saved)
         out.append(_np(im).copy()[..., :3])
     from mzlib import _srgb, _blur
-    ok = (out[0].sum(-1) > .012).astype(np.float32); w = _blur(ok, size / 40) + 1e-3          # rays that started inside a part: the colour round about
-    out[0] = np.where(ok[..., None] > 0, out[0], np.stack([_blur(out[0][..., i] * ok, size / 40) / w for i in range(3)], -1))
+    ok = (out[0].sum(-1) > .012).astype(np.float32)                                            # rays that started inside a part: the colour round about
+    for r in (size / 40, size / 9):
+        w = _blur(ok, r); fill = np.stack([_blur(out[0][..., i] * ok, r) for i in range(3)], -1) / (w[..., None] + 1e-4); k = (ok < .5) & (w > .02); out[0] = np.where(k[..., None], fill, out[0]); ok = np.where(k, 1, ok).astype(np.float32)
     f8 = lambda a: (np.clip(a, 0, 1) * 255 + .5).astype(np.uint8); mk = np.zeros((size, size, 4), np.uint8); mk[..., 1] = 235; mk[..., 3] = 25
     return f8(_srgb(out[0])), f8(out[1]), mk
 

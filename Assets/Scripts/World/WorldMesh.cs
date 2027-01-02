@@ -274,13 +274,9 @@ public class WorldMesh
             var mesh = ProcMesh.Finish(name, kv.Value.v, kv.Value.t);
             // textured look materials (plaster, mud brick, concrete...): world-space box UVs, same texel density everywhere
             var look = LookLibrary.Classify(kv.Key);
-<<<<<<< HEAD
             if (kv.Value.uv != null) mesh.uv = kv.Value.uv.ToArray();
             else if (look.HasValue) LookLibrary.BoxUV(mesh, Matrix4x4.TRS(parent.position, parent.rotation, parent.lossyScale), LookLibrary.TileSize(look.Value));
-=======
-            if (look.HasValue) LookLibrary.BoxUV(mesh, Matrix4x4.TRS(parent.position, parent.rotation, parent.lossyScale), LookLibrary.TileSize(look.Value));
             else if (kv.Key.name == "PH_rug") LookLibrary.BoxUV(mesh, Matrix4x4.TRS(parent.position, parent.rotation, parent.lossyScale), 2.2f);
->>>>>>> test/combined
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;

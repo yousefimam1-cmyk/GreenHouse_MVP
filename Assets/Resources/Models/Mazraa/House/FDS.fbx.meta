@@ -9,6 +9,16 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: FDS
     second: {fileID: 2100000, guid: 3c27b78496e0b127105c75f97ef1ca71, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FDS_mid
+    second: {fileID: 2100000, guid: b11a63ec1b72399cc1f98c3958e2d763, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FDS_far
+    second: {fileID: 2100000, guid: 150c6fa9127a2fd00563880973aa6138, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
