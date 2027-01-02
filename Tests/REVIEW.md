@@ -27,7 +27,14 @@ Checked in the 6000.3 docs, UnityCsReference 6000.3 and Graphics 6000.3/staging.
 ## Findings (open unless marked)
 
 **CONTRACT (Contract.cs)**
-- C1 HIGH: ShelfSlot, Spot and MirrorPlane are saved in Room.unity but share Contract.cs, which matches none of their names; they can load as missing scripts in the player, while RoomBuild's own checks still pass in memory. Split into ShelfSlot.cs, Spot.cs, MirrorPlane.cs (same code). Then ROOM should count them after re-opening the saved scene.
+- C1 FIXED in d403a2c: three scene components shared Contract.cs, so the player lost their fields and stopped with "level0 is corrupted" (run 53304953681). A check in RoomBuild on the re-opened scene would catch it next time.
+
+**CI**
+- I1 FIXED in d403a2c: the relative -logFile path was resolved from the player's own folder.
+
+**ROOM**
+- R0 MEDIUM: Expose() clamps at -2 EV, but the cloud bake measured light 6.18, which needs -3.0 EV: the room is one stop too bright. Lower the baked lamps or widen the clamp.
+- R00 LOW: the player step takes 20 min, mostly shader variants.
 
 **MIRROR**
 - M1 CHECK: SubmitRenderRequest is called inside beginCameraRendering; the manual only describes it outside the render loop. Look for "recursive" errors in the robot's Player.log and a real picture in the mirror shot.
