@@ -58,7 +58,7 @@ Last state: all runtime files compile together (stubs for URP, Input System, UI)
 **BODY**
 - B6 MEDIUM: the beard looks like loose dark flakes on the cheek (06_hud, run 533_08646597, older person files): check it in the next pictures.
 - B1 FIXED in 37f49d4: all four person files read and checked (bones, anchors, indices, textures).
-- B2 MEDIUM: CREDITS.md does not name the MakeHuman CC0 base and skin picture, and its line "no photos, no downloads" is no longer true (ROOM owns the file, BODY knows the sources).
+- B2 FIXED: sources are in Assets/People/CREDITS.txt.
 - B3 LOW: 4 .pyc files are still tracked: `git rm --cached` them (the ignore file is there).
 - B4 LOW: at rest the man's soles are at y 0 but woman +1.9 cm, staff and casual +1.5 cm: check that they do not float.
 
