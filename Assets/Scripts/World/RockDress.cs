@@ -9,13 +9,14 @@ using UnityEngine;
 public class RockDress : MonoBehaviour
 {
     public const float Chunk = 56f, Step = 7f, Reach = 430f;
-    private const int Faces = 4, Slots = Faces + 3;   // rock faces, stones
+    private const int Faces = 6, Tones = 3, Stone = Faces * Tones, Big = Stone + 3, Ledge = Big + 3, Slots = Ledge + 1;   // rock faces per tone, small stones, big rocks, sand on ledges
     private class Cell { public Bounds bounds; public Matrix4x4[][] m = new Matrix4x4[Slots][]; public int count; }
     private readonly Dictionary<long, Cell> cells = new Dictionary<long, Cell>();
     private readonly List<long> gone = new List<long>();
     private readonly Plane[] planes = new Plane[6];
     private static readonly Mesh[] faces = new Mesh[Faces];
-    private Material rock;
+    private Material rock, sand;
+    private readonly Material[] tone = new Material[Tones];
     private string region;
     private static RockDress instance;
 
@@ -40,6 +41,10 @@ public class RockDress : MonoBehaviour
         {
             region = Regions.CurrentId; cells.Clear();
             rock = LookLibrary.Tinted(LookMat.Rock, new Color(1f, 0.93f, 0.84f));
+            // beds of stone: a dark rusty one, a tan one, a pale one
+            tone[0] = LookLibrary.Tinted(LookMat.Rock, new Color(0.86f, 0.72f, 0.62f)); tone[1] = rock; tone[2] = LookLibrary.Tinted(LookMat.Rock, new Color(1.14f, 1.08f, 0.96f));
+            sand = LookLibrary.Tinted(LookMat.Sand, new Color(1f, 0.93f, 0.82f));
+            foreach (var mt in tone) if (mt != null) mt.enableInstancing = true; if (sand != null) sand.enableInstancing = true;
             if (rock != null) rock.enableInstancing = true;
         }
         Vector3 eye = cam.transform.position;
@@ -65,8 +70,8 @@ public class RockDress : MonoBehaviour
             for (int s = 0; s < Slots; s++)
             {
                 var arr = c.m[s]; if (arr == null) continue;
-                if (s >= Faces && d2 > 150f * 150f) continue;                                  // small stones: near only
-                FoliageGrass.DrawInstanced(rock, s < Faces ? Face(s) : GroundCover.Stone(s - Faces), arr, arr.Length, c.bounds);
+                if (s >= Stone && s < Big && d2 > 150f * 150f) continue;                                  // small stones: near only
+                FoliageGrass.DrawInstanced(s < Stone ? tone[s / Faces] : s == Ledge ? sand : rock, s < Stone ? Face(s % Faces) : GroundCover.Stone(s == Ledge ? 0 : (s - Stone) % 3), arr, arr.Length, c.bounds);
                 Drawn += arr.Length;
             }
         }
@@ -103,15 +108,30 @@ public class RockDress : MonoBehaviour
                 {   // a face: lies against the slope, its layers level
                     var normal = new Vector3(-g.x, 1f, -g.y).normalized;
                     var up = Vector3.ProjectOnPlane(Vector3.up, normal).normalized;
-                    float along = Mathf.Clamp(Step * Mathf.Sqrt(1f + grade * grade) * 1.2f, 9f, 22f);
-                    // a slab must not stick out over the crest or past a corner: shrink it until its ends meet the land
                     var right = Vector3.Cross(up, normal).normalized;
-                    float wide = Step * (1.35f + size * 0.5f), fit = 1f;
+                    if (pick % 100 < 12) continue;   // gaps: the bare slope shows between the beds
+                    bool ledge = pick % 7 == 0;
+                    float along = Mathf.Clamp(Step * Mathf.Sqrt(1f + grade * grade) * 1.2f, 9f, 22f) * (ledge ? 0.35f : 0.5f + R() * 0.95f);
+                    float wide = Step * (ledge ? 2.6f + size : 0.75f + size * 1.25f), depth = ledge ? 2.4f + R() * 1.4f : 0.8f + R() * R() * 2.8f;
+                    p += right * ((R() - 0.5f) * 4f) + up * ((R() - 0.5f) * 3.5f);
+                    p.y = Mathf.Min(p.y, world.GroundY(p) + 0.5f);
+                    // a slab must not stick out over the crest or past a corner: shrink it until its ends meet the land
+                    float fit = 1f;
                     while (fit > 0.35f && (Floats(world, p + up * (along * 0.5f * fit)) || Floats(world, p - up * (along * 0.5f * fit))
                            || Floats(world, p + right * (wide * 0.5f * fit)) || Floats(world, p - right * (wide * 0.5f * fit)))) fit *= 0.7f;
                     if (fit <= 0.35f) continue;
-                    along *= fit;
-                    put(pick % Faces, Matrix4x4.TRS(p, Quaternion.LookRotation(normal, up), new Vector3(wide * fit, along, (1.4f + size * 1.4f) * fit)), p.y);
+                    along *= fit; wide *= fit; depth *= fit;
+                    int bed = Mathf.Clamp((int)Mathf.Repeat((p.y + Mathf.PerlinNoise(p.x * 0.05f, p.z * 0.05f) * 6f) / 4.5f, Tones), 0, Tones - 1);
+                    var tilt = Quaternion.Euler(R() * 10f - 5f, R() * 26f - 13f, R() * 14f - 7f);
+                    put(bed * Faces + pick % Faces, Matrix4x4.TRS(p, Quaternion.LookRotation(normal, up) * (ledge ? Quaternion.identity : tilt), new Vector3(wide, along, depth)), p.y);
+                    var flat = Quaternion.LookRotation(outward, Vector3.up);
+                    if (ledge || R() < 0.25f)   // sand lying on the shelf
+                        put(Ledge, Matrix4x4.TRS(p + up * (along * 0.46f) + normal * (depth * 0.3f), flat, new Vector3(wide * 0.7f, 0.3f, depth * 0.8f)), p.y);
+                    if (pick % 23 == 1)
+                    {   // now and then a great buttress of rock, its own shape
+                        float s = 4f + R() * 5f;
+                        put(Big + pick % 3, Matrix4x4.TRS(p, Quaternion.Euler(R() * 24f - 12f, R() * 360f, R() * 24f - 12f), new Vector3(s, s * (0.9f + R()), s * 0.8f)), p.y);
+                    }
                 }
                 else
                 {   // scree: only under a face
@@ -121,7 +141,7 @@ public class RockDress : MonoBehaviour
                     {
                         var q = p + new Vector3((R() - 0.5f) * Step, 0f, (R() - 0.5f) * Step); q.y = world.GroundY(q);
                         float s = 0.25f + R() * R() * R() * 2.2f;
-                        put(Faces + (pick + i) % 3, Matrix4x4.TRS(q, Quaternion.Euler(R() * 30f - 15f, R() * 360f, R() * 30f - 15f), new Vector3(s, s * (0.6f + R() * 0.5f), s * (0.7f + R() * 0.5f))), q.y);
+                        put(Stone + (pick + i) % 3, Matrix4x4.TRS(q, Quaternion.Euler(R() * 30f - 15f, R() * 360f, R() * 30f - 15f), new Vector3(s, s * (0.6f + R() * 0.5f), s * (0.7f + R() * 0.5f))), q.y);
                     }
                 }
             }
@@ -149,7 +169,7 @@ public class RockDress : MonoBehaviour
                 y[r, c] = edge[layer + r % 2] + ((float)rnd.NextDouble() - 0.5f) * 0.035f;
             }
         }
-        System.Action<Vector3> add = p => { t.Add(v.Count); v.Add(p); uv.Add(new Vector2(p.x * 3f, p.y * 3.4f + p.z * 0.4f)); };
+        System.Action<Vector3> add = p => { t.Add(v.Count); v.Add(p); uv.Add(new Vector2(p.x * 3f + k * 0.37f, p.y * 3.4f + p.z * 0.4f + k * 0.23f)); };
         for (int r = 0; r + 1 < rows; r++)
             for (int c = 0; c < cols; c++)
             {
