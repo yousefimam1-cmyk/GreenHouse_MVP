@@ -84,6 +84,7 @@ public static class Houses
     /// <summary>One detail level at a time, whatever the import made of the _LOD0-2 meshes.</summary>
     public static void Levels(GameObject go, float near = 0.2f, float mid = 0.06f, float far = 0.006f)
     {
+        if (Application.isMobilePlatform) { near = 0.8f; mid = 0.14f; far = 0.012f; }   // phones: the full model only right at the wall
         var l = new List<Renderer>[] { new List<Renderer>(), new List<Renderer>(), new List<Renderer>() };
         foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true)) for (int i = 0; i < 3; i++) if (r.name.EndsWith("_LOD" + i)) l[i].Add(r);
         if (l[0].Count == 0 || l[1].Count == 0 || l[2].Count == 0) return;

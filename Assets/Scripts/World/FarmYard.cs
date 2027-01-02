@@ -109,7 +109,7 @@ public class FarmYard : MonoBehaviour
             WorldPlaces.Solid(c, m.x, m.z, x ? len : 0.25f, 2f, x ? 0.25f : len);
         };
         reed(-w, -f, w, -f); reed(-w, -f, -w, f); reed(w, -f, w, -2f);
-        WorldPlaces.Wall(c, -w, f, -3f, f, 1.15f, 0.4f, mud, WorldPlaces.Lime); WorldPlaces.Wall(c, 3f, f, 9f, f, 1.15f, 0.4f, mud, WorldPlaces.Lime);
+        WorldPlaces.Wall(c, -w, f, -3f, f, 1.5f, 0.4f, WorldPlaces.Brick, WorldPlaces.Lime); WorldPlaces.Wall(c, 3f, f, 9f, f, 1.5f, 0.4f, WorldPlaces.Brick, WorldPlaces.Lime);
         foreach (float s in new[] { -1f, 1f }) { c.m.Box(new Vector3(s * 3.1f, 0f, f), new Vector3(0.75f, 2.6f, 0.75f), Quaternion.identity, WorldPlaces.Brick); c.m.Box(new Vector3(s * 3.1f, 2.6f, f), new Vector3(0.95f, 0.16f, 0.95f), Quaternion.identity, WorldPlaces.Lime); WorldPlaces.Solid(c, s * 3.1f, f, 0.75f, 2.7f, 0.75f); Leaf(c, s, f, WorldPlaces.Paint(0.16f, 0.52f, 0.52f, 0.4f)); }
         if (c.Model("m:Delta/PigeonTower", 11.2f, -8.4f, -30f, 3.9f)) WorldPlaces.Solid(c, 11.2f, -8.4f, 3f, 10f, 3f);
         c.m.Box(new Vector3(-12.6f, 0f, 1.5f), new Vector3(0.8f, 0.48f, 6f), Quaternion.identity, mud); WorldPlaces.Solid(c, -12.6f, 1.5f, 0.8f, 0.5f, 6f);   // the mastaba

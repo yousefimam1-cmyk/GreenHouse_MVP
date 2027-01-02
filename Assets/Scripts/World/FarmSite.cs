@@ -127,6 +127,7 @@ public class FarmSite : MonoBehaviour
         var visual = new GameObject("Visual"); visual.transform.SetParent(root, false);
         WorldSolids.Fill(c.m, c.cols, c.ground, c.doors);
         c.m.Emit(visual.transform, "Site", true);
+        PlaceModel.SpawnAll(visual.transform, c.models);
         foreach (var q in c.cols)
         {
             var h = new GameObject("Collider") { layer = DesertProps.PropLayer }; h.transform.SetParent(visual.transform, false); h.transform.localPosition = q.center; h.transform.localRotation = Quaternion.Euler(0f, q.yaw, 0f);

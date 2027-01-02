@@ -33,6 +33,12 @@ public partial class SladePlaytest
                 if (h.place != vid || seen >= 6) continue; Vector3 f = Quaternion.Euler(0f, h.yaw, 0f) * Vector3.forward, r = new Vector3(f.z, 0f, -f.x); if (seen == 0) { ow.StreamNow(h.door); yield return Game(2f); }
                 yield return Tour(m + "front_" + seen, ow.OnGround(h.door + f * 4.2f + r * 2f) + Vector3.up * 1.7f, h.door - r * 0.8f + Vector3.up * 1.9f);
                 if (seen < 2) yield return Tour(m + "front_" + seen + "_far", ow.OnGround(h.door + f * 7f + r * 9f) + Vector3.up * 1.7f, h.door - f * 3f + Vector3.up * 2.4f);
+                if (seen == 0 && t < 0.5f)
+                {   // the same picture without screen-space shading: is a pale rim round things ours or the renderer's?
+                    var go = new GameObject("No AO"); var vol = go.AddComponent<UnityEngine.Rendering.Volume>(); vol.isGlobal = true; vol.priority = 3000f; var prof = ScriptableObject.CreateInstance<UnityEngine.Rendering.VolumeProfile>(); vol.sharedProfile = prof;
+                    var ao = prof.Add<UnityEngine.Rendering.HighDefinition.ScreenSpaceAmbientOcclusion>(true); ao.intensity.Override(0f);
+                    yield return Tour(m + "front_0_noao", ow.OnGround(h.door + f * 4.2f + r * 2f) + Vector3.up * 1.7f, h.door - r * 0.8f + Vector3.up * 1.9f); Destroy(go);
+                }
                 seen++;
             }
             if (town != null)

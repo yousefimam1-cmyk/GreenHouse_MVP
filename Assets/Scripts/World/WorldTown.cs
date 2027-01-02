@@ -491,7 +491,11 @@ public static class WorldTown
         {   // every storey of the street side is a finished piece; the other walls take its colour
             Color tone = Houses.Shade(l.c.x, l.c.z); if (tone.a == 0f) tone = Color.white; par = delta ? 0.6f : 0.95f;
             wall = delta ? WorldPlaces.Dye(LookMat.BuildPlaster, 0.74f * tone.r, 0.66f * tone.g, 0.5f * tone.b) : WorldPlaces.Dye(LookMat.BuildMud, 0.7f * tone.r, 0.53f * tone.g, 0.36f * tone.b);
-            for (int f = 0; f < floors; f++) { Vector3 at = l.P(0f, f * fh, d * 0.5f); t.pl.models.Add(new PlaceModel { id = Houses.Front(delta, shop, f, l.style), x = at.x, y = at.y, z = at.z, yaw = l.yaw, tint = tone, wide = (w - 0.03f) / 9f }); }
+            for (int f = 0; f < floors; f++) { Vector3 at = l.P(0f, f * fh, d * 0.5f); t.pl.models.Add(new PlaceModel { id = Houses.Front(delta, shop, f, l.style), x = at.x, y = at.y, z = at.z, yaw = l.yaw, tint = tone, wide = (w - 0.03f) / 9f });
+                // the yard side and the open corners have windows too
+                Vector3 bk = l.P(0f, f * fh, -d * 0.5f); t.pl.models.Add(new PlaceModel { id = Houses.Front(delta, shop, Mathf.Max(1, f), l.style + 8), x = bk.x, y = bk.y, z = bk.z, yaw = l.yaw + 180f, tint = tone, wide = (w - 0.03f) / 9f });
+                foreach (float e in new[] { -1f, 1f }) if (d > 7f && (e < 0f ? l.openLeft : l.openRight)) { Vector3 sd = l.P(e * w * 0.5f, f * fh, 0f); t.pl.models.Add(new PlaceModel { id = Houses.Front(delta, shop, Mathf.Max(1, f), l.style), x = sd.x, y = sd.y, z = sd.z, yaw = l.yaw + e * 90f, tint = tone, wide = (d - 0.03f) / 9f }); }
+            }
         }
         // ---- front wall
         var front = new List<Hole>();
@@ -520,7 +524,8 @@ public static class WorldTown
         // ---- back wall: windows on the upper floors, a back door
         var back = new List<Hole> { Win(w * 0.7f, 0f, 1f, 2.2f, M.door, 1) };
         for (int f = 0; f < floors; f++) for (float u = 1.6f; u < w - 1.2f; u += 3.2f) if (f > 0 || Mathf.Abs(u - w * 0.7f) > 1.5f) back.Add(Win(u, f * fh + 1f, 0.8f, 1f, M.glass));
-        t.plain = true; Wall(t, l, wall, new Vector3(-w * 0.5f, 0f, -d * 0.5f), Vector3.right, Vector3.back, w, H + par, back); t.plain = false;
+        if (fronts) Wall(t, l, wall, new Vector3(-w * 0.5f, H, -d * 0.5f), Vector3.right, Vector3.back, w, par, new List<Hole>());
+        else { t.plain = true; Wall(t, l, wall, new Vector3(-w * 0.5f, 0f, -d * 0.5f), Vector3.right, Vector3.back, w, H + par, back); t.plain = false; }
         // ---- sides (windows only where the side is a street corner)
         var left = new List<Hole>(); var right = new List<Hole>();
         for (int f = 0; f < floors; f++)
@@ -529,8 +534,9 @@ public static class WorldTown
                 if (l.openLeft) left.Add(Win(u, f * fh + 1f, 0.8f, 1.1f, M.glass));
                 if (l.openRight) right.Add(Win(u, f * fh + 1f, 0.8f, 1.1f, M.glass));
             }
-        Wall(t, l, wall, new Vector3(-w * 0.5f, 0f, d * 0.5f), Vector3.back, Vector3.left, d, H + par, left);
-        Wall(t, l, wall, new Vector3(w * 0.5f, 0f, -d * 0.5f), Vector3.forward, Vector3.right, d, H + par, right);
+        bool sideL = fronts && d > 7f && l.openLeft, sideR = fronts && d > 7f && l.openRight; if (sideL) left.Clear(); if (sideR) right.Clear();
+        Wall(t, l, wall, new Vector3(-w * 0.5f, sideL ? H : 0f, d * 0.5f), Vector3.back, Vector3.left, d, sideL ? par : H + par, left);
+        Wall(t, l, wall, new Vector3(w * 0.5f, sideR ? H : 0f, -d * 0.5f), Vector3.forward, Vector3.right, d, sideR ? par : H + par, right);
         // ---- roof, parapet inner faces and cap
         const float pt = 0.22f;
         float iw = w * 0.5f - pt, id = d * 0.5f - pt;
