@@ -148,10 +148,11 @@ public class Smash : MonoBehaviour
         if (fruit)
         {   // the wet splat goes down first, so the flying drops are the ones dropped when the pool is full
             float wide = k == Kind.Tomato ? 1.1f : 1.9f;
-            for (int i = 0; i < 6; i++)
-            {
-                float a = i * 1.9f, r = i == 0 ? 0f : wide * (0.35f + i % 3 * 0.12f);
-                s.AddBit(juice * 0.85f, new Vector3(at.x + Mathf.Cos(a) * r, floor + 0.06f + i * 0.002f, at.z + Mathf.Sin(a) * r), Vector3.zero, Life, floor, i == 0 ? wide : wide * (0.2f + i % 2 * 0.14f), true);
+            Color soaked = Color.Lerp(juice, new Color(0.22f, 0.13f, 0.08f), 0.45f);   // juice in the dust, not red paper
+            for (int i = 0; i < 12; i++)
+            {   // a few overlapping pools and a ring of drops round them
+                float a = i * 2.4f, r = i == 0 ? 0f : wide * (i < 5 ? 0.22f : 0.45f + i % 3 * 0.1f);
+                s.AddBit(i < 2 ? juice * 0.7f : soaked, new Vector3(at.x + Mathf.Cos(a) * r, floor + 0.05f + i * 0.001f, at.z + Mathf.Sin(a) * r), Vector3.zero, Life, floor, wide * (i == 0 ? 0.6f : i < 5 ? 0.38f : 0.06f + i % 3 * 0.03f), true);
             }
             for (int i = 0; i < 8; i++)
             {
@@ -196,7 +197,7 @@ public class Smash : MonoBehaviour
         if (bits.Count >= MaxBits) { Destroy(bits[0].t.gameObject); bits.RemoveAt(0); }
         var t = Build.Part(flat ? PrimitiveType.Cylinder : PrimitiveType.Cube, transform, Vector3.zero, Vector3.one * size, Build.Mat(c, flat ? 0.92f : 0.7f), flat ? "Splat" : "Drop").transform;
         var col = t.GetComponent<Collider>(); if (col != null) Destroy(col);
-        t.position = at; if (flat) t.localScale = new Vector3(size, 0.005f, size * 0.8f);
+        t.position = at; if (flat) { t.localScale = new Vector3(size, 0.005f, size * 0.8f); t.rotation = Quaternion.Euler(0f, (at.x + at.z) * 977f, 0f); }
         bits.Add(new Bit { t = t, v = v, life = life, floor = floor, size = size, flat = flat });
     }
 

@@ -49,7 +49,7 @@ public partial class SladePlaytest
         {
             var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
             typeof(HiveFarm).GetProperty("Hives").SetValue(hive, 4); typeof(HiveFarm).GetMethod("SyncHives", flags).Invoke(hive, null); yield return Game(1.5f);
-            var h = FindObjectsByType<Transform>(FindObjectsSortMode.None).FirstOrDefault(x => x.name == "Props/Beehive");
+            var h = FindObjectsByType<Transform>(FindObjectsSortMode.None).FirstOrDefault(x => x.name == "Hive 1");
             if (h != null) yield return Tour("beehives", h.position + new Vector3(3f, 1.7f, -3f), h.position + Vector3.up * 0.5f); else Note("no beehive model");
         }
         var pallet = FindObjectsByType<Transform>(FindObjectsSortMode.None).Where(x => x.name == "Props/Pallet" || x.name == "Pallet stand").OrderBy(x => Flat(x.position, farm)).FirstOrDefault();
@@ -74,9 +74,10 @@ public partial class SladePlaytest
                 Vector3 f = fence.transform.position, across = fence.transform.forward; across.y = 0f; across.Normalize(); Put(f + across * 14f); w.StreamNow(f); yield return Game(1f);
                 truck.RescueTo(Build.OnGround(f - across * 7f), Quaternion.LookRotation(across).eulerAngles.y); yield return Game(1f);
                 yield return Tour("fence_before", f - across * 5f + Vector3.Cross(Vector3.up, across) * 5f + Vector3.up * 2.2f, f);
-                var speed = typeof(Vehicle).GetProperty("Speed"); for (int i = 0; i < 25 && !fence.broken; i++) { speed.SetValue(truck, 8f); yield return Game(0.1f); }
+                var speed = typeof(Vehicle).GetProperty("Speed"); Put(truck.transform.position + Vector3.Cross(Vector3.up, across) * 2.5f); truck.Interact(); yield return Game(0.5f); Expect(Vehicle.Current == truck, "not in the truck");
+                for (int i = 0; i < 25 && !fence.broken; i++) { speed.SetValue(truck, 8f); yield return Game(0.1f); }
                 yield return Tour("fence_hit", f - across * 5f + Vector3.Cross(Vector3.up, across) * 5f + Vector3.up * 2.2f, f); Note("fence broken by the truck: " + fence.broken + ", truck at " + V(truck.transform.position));
-                speed.SetValue(truck, 0f);
+                speed.SetValue(truck, 0f); if (Vehicle.Current == truck) truck.Exit(); yield return Game(0.5f);
             }
         }
 

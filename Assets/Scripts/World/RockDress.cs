@@ -41,8 +41,8 @@ public class RockDress : MonoBehaviour
         {
             region = Regions.CurrentId; cells.Clear();
             rock = LookLibrary.Tinted(LookMat.Rock, new Color(1f, 0.93f, 0.84f));
-            // beds of stone: a dark rusty one, a tan one, a pale one
-            tone[0] = LookLibrary.Tinted(LookMat.Rock, new Color(0.86f, 0.72f, 0.62f)); tone[1] = rock; tone[2] = LookLibrary.Tinted(LookMat.Rock, new Color(1.14f, 1.08f, 0.96f));
+            // beds of stone: a warmer one, a tan one, a pale one, all of one family
+            tone[0] = LookLibrary.Tinted(LookMat.Rock, new Color(0.97f, 0.88f, 0.76f)); tone[1] = rock; tone[2] = LookLibrary.Tinted(LookMat.Rock, new Color(1.1f, 1.04f, 0.93f));
             sand = LookLibrary.Tinted(LookMat.Sand, new Color(1f, 0.93f, 0.82f));
             foreach (var mt in tone) if (mt != null) mt.enableInstancing = true; if (sand != null) sand.enableInstancing = true;
             if (rock != null) rock.enableInstancing = true;
@@ -84,7 +84,7 @@ public class RockDress : MonoBehaviour
         return new Vector2(w.GroundY(p + Vector3.right * e) - w.GroundY(p - Vector3.right * e), w.GroundY(p + Vector3.forward * e) - w.GroundY(p - Vector3.forward * e)) * (1f / (2f * e));
     }
 
-    private static bool Floats(OpenWorld w, Vector3 p) => p.y - w.GroundY(p) > 2f;
+    private static bool Floats(OpenWorld w, Vector3 p) => p.y - w.GroundY(p) > 1.2f;
 
     private Cell Make(int ix, int iz, OpenWorld world)
     {
@@ -121,6 +121,7 @@ public class RockDress : MonoBehaviour
                            || Floats(world, p + right * (wide * 0.5f * fit)) || Floats(world, p - right * (wide * 0.5f * fit)))) fit *= 0.7f;
                     if (fit <= 0.35f) continue;
                     along *= fit; wide *= fit; depth *= fit;
+                    p -= normal * (depth * 0.35f);   // bedded in the slope, not laid on it
                     int bed = Mathf.Clamp((int)Mathf.Repeat((p.y + Mathf.PerlinNoise(p.x * 0.05f, p.z * 0.05f) * 6f) / 4.5f, Tones), 0, Tones - 1);
                     var tilt = Quaternion.Euler(R() * 10f - 5f, R() * 26f - 13f, R() * 14f - 7f);
                     put(bed * Faces + pick % Faces, Matrix4x4.TRS(p, Quaternion.LookRotation(normal, up) * (ledge ? Quaternion.identity : tilt), new Vector3(wide, along, depth)), p.y);
@@ -130,7 +131,7 @@ public class RockDress : MonoBehaviour
                     if (pick % 23 == 1 && !Floats(world, p + up * 6f))
                     {   // now and then a great buttress of rock, its own shape
                         float s = 4f + R() * 5f;
-                        put(Big + pick % 3, Matrix4x4.TRS(p, Quaternion.Euler(R() * 24f - 12f, R() * 360f, R() * 24f - 12f), new Vector3(s, s * (0.9f + R()), s * 0.8f)), p.y);
+                        put(Big + pick % 3, Matrix4x4.TRS(p - normal * (s * 0.2f), Quaternion.Euler(R() * 24f - 12f, R() * 360f, R() * 24f - 12f), new Vector3(s, s * (0.9f + R()), s * 0.8f)), p.y);
                     }
                 }
                 else
@@ -141,7 +142,7 @@ public class RockDress : MonoBehaviour
                     {
                         var q = p + new Vector3((R() - 0.5f) * Step, 0f, (R() - 0.5f) * Step); q.y = world.GroundY(q);
                         float s = 0.25f + R() * R() * R() * 2.2f;
-                        put(Stone + (pick + i) % 3, Matrix4x4.TRS(q, Quaternion.Euler(R() * 30f - 15f, R() * 360f, R() * 30f - 15f), new Vector3(s, s * (0.6f + R() * 0.5f), s * (0.7f + R() * 0.5f))), q.y);
+                        put(Stone + (pick + i) % 3, Matrix4x4.TRS(q + Vector3.down * (s * 0.15f), Quaternion.Euler(R() * 30f - 15f, R() * 360f, R() * 30f - 15f), new Vector3(s, s * (0.6f + R() * 0.5f), s * (0.7f + R() * 0.5f))), q.y);
                     }
                 }
             }

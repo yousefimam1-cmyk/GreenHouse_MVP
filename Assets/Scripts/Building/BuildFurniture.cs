@@ -46,8 +46,8 @@ public static class BuildFurniture
                 m.Bevel(BMat.Brass, V(0, 0.36f, 0.275f), V(0.14f, 0.17f, 0.02f), 0.006f);
                 break;
             case "hearth":
-                m.Bevel(BMat.White, V(0, 0, -0.06f), V(1.18f, 0.2f, 0.74f), 0.03f);
-                m.Bevel(BMat.White, V(0, 0.2f, -0.37f), V(1.18f, 0.38f, 0.12f), 0.03f);
+                m.Bevel(BMat.Limestone, V(0, 0, -0.06f), V(1.18f, 0.2f, 0.74f), 0.03f);
+                m.Bevel(BMat.Limestone, V(0, 0.2f, -0.37f), V(1.18f, 0.38f, 0.12f), 0.03f);
                 m.Box(BMat.Soil, -0.42f, 0.19f, -0.26f, 0.42f, 0.212f, 0.2f, "d");
                 m.Detail = true;
                 for (int i = 0; i < 7; i++) m.Bevel(i % 3 == 0 ? BMat.WoodDark : BMat.Ember, V(Mathf.Sin(i * 2.4f) * 0.22f, 0.205f, -0.03f + Mathf.Cos(i * 2.4f) * 0.12f), V(0.13f, 0.06f, 0.08f), 0.02f);
