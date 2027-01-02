@@ -42,7 +42,7 @@ public partial class SladePlaytest
                     for (float gone = 0f; gone < 3.4f; gone += step)
                     {
                         cc.Move(dir * step + Vector3.down * 0.12f); var p = Body.position;
-                        if (Drawn(drawn, p) || Drawn(drawn, Vector3.Lerp(last, p, 0.5f))) { got = true; through++; bad++; var k = o.kind; int had; kinds.TryGetValue(k, out had); kinds[k] = had + 1; text.Append(s.Key).Append(": ").Append(o).Append(" walked in from ").Append(side * 45).Append(" at ").Append(V(p)).Append('\n');
+                        if ((Drawn(drawn, p) || Drawn(drawn, Vector3.Lerp(last, p, 0.5f))) && o.at.y + o.h > p.y + 0.2f)   // feet above the thing: stepped over, not through { got = true; through++; bad++; var k = o.kind; int had; kinds.TryGetValue(k, out had); kinds[k] = had + 1; text.Append(s.Key).Append(": ").Append(o).Append(" walked in from ").Append(side * 45).Append(" at ").Append(V(p)).Append('\n');
                             if (had == 0 && shots < 12) { shots++; cc.enabled = false; Body.position = from; cc.enabled = true; yield return Aim(() => at + Vector3.up * 0.9f, 1.5f, 40); yield return Shot("through_" + shots, 6); } break; }
                         last = p;
                     }
