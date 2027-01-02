@@ -77,7 +77,7 @@ public class FarmYard : MonoBehaviour
     {
         float len = Mathf.Sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az)); int n = Mathf.Max(1, Mathf.RoundToInt(len / 4f)); bool alongX = Mathf.Abs(bx - ax) > Mathf.Abs(bz - az);
         if (!PlaceModel.Has("m:NajdKit/NajdWall_4m")) { WorldPlaces.Wall(c, ax, az, bx, bz, 1.9f, 0.4f, WorldPlaces.Mud, WorldPlaces.Gypsum); return; }
-        for (int i = 0; i < n; i++) { float t = (i + 0.5f) / n; c.Model("m:NajdKit/NajdWall_4m", Mathf.Lerp(ax, bx, t), Mathf.Lerp(az, bz, t), alongX ? 0f : 90f, len / n * 1.09f); }
+        if (!Houses.Wall(c, new Vector3(ax, 0f, az), new Vector3(bx, 0f, bz), 1.9f, WorldPlaces.Mud)) for (int i = 0; i < n; i++) { float t = (i + 0.5f) / n; c.Model("m:NajdKit/NajdWall_4m", Mathf.Lerp(ax, bx, t), Mathf.Lerp(az, bz, t), alongX ? 0f : 90f, len / n * 1.09f); }
         WorldPlaces.Solid(c, (ax + bx) * 0.5f, (az + bz) * 0.5f, alongX ? len : 0.45f, 2.3f, alongX ? 0.45f : len);
     }
 

@@ -311,6 +311,7 @@ public static partial class WorldPlaces
     public static void Wall(Ctx c, float ax, float az, float bx, float bz, float h, float t, Material mat, Material cap)
     {
         Vector3 a = V(ax, 0, az), d = V(bx - ax, 0, bz - az); float len = d.magnitude, yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; Vector3 m = a + d * 0.5f;
+        if (Houses.Wall(c, a, a + d, h, mat)) { Solid(c, m.x, m.z, t, h, len, yaw); return; }
         c.m.Box(m, V(t, h, len), Y(yaw), mat); if (h > 1f && t > 0.2f) c.m.Grime(m, Y(yaw), t, len, c.delta, 0.6f); if (cap != null) c.m.Box(m + Vector3.up * h, V(t + 0.14f, 0.12f, len + 0.1f), Y(yaw), cap);
         Solid(c, m.x, m.z, t, h, len, yaw);
     }

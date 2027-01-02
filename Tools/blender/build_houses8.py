@@ -150,6 +150,23 @@ def wire(b, a, c, sag=.25):
     a, c = Vector(a), Vector(c); b.add(tube('wire', [a.lerp(c, t / 7) - Vector((0, 0, sag * 4 * (t / 7) * (1 - t / 7))) for t in range(8)], .008, b.M['iron'], 4), 2)
 
 
+def wallpiece(c):
+    """4 m of yard wall, both faces different; the ends meet the next piece."""
+    b = B(c['seed']); M = b.M; M['mud'] = flat('mudtmp', 'b98a5e'); najd_ = c['najd']; H = 2.0; o = soft_box('wl', (4.0, .44 if najd_ else .3, H + .3), (0, 0, -.3), M['mud'], 0, cuts=10 if najd_ else 6)
+    M['gyp'] = gypsum('gyp', 'e6dcc6', 'b98a5e'); M['conc'] = stuff('conc', 'rough_concrete', 1.8, '9c958a', .92, .012, .4, dirt=.5)
+    def hand(q, amp):
+        for v in q.data.vertices:
+            e = min(1, max(0, 2 - abs(v.co.x)) * 2.5); v.co += lump(v.co, amp, b.seed) * e
+            if najd_ and v.co.z > -.1 and q is o: v.co.y *= 1.22 - .2 * v.co.z + .25 * math.exp(-v.co.z * 4)
+    hand(o, .1 if najd_ else .03); b.add(o)
+    if najd_:
+        cap = soft_box('cp', (4.0, .5, .13), (0, 0, H - .05), M['mud'], .0, cuts=5); hand(cap, .07); b.add(cap)
+        for k in range(4): merlon(b, -1.5 + k, 0, H + .1, 0, .72)
+    else:
+        cap = soft_box('cp', (4.0, .42, .09), (0, 0, H - .02), M['conc'], .0, cuts=5); hand(cap, .03); b.add(cap); b.add(soft_box('pl', (.42, .42, H + .1), (0, 0, -.1), M['conc'] if c['seed'] > 42 else M['mud'], .015, cuts=2)); b.add(soft_box('pc', (.52, .52, .1), (0, 0, H), M['conc'], .015))
+    return b, {M['mud']: mud('mud8', 'b98a5e', top=2.2, seed=b.seed, crumble=1.0, base=.4) if najd_ else plaster('wall8', 'cfc6b0', 'cfc6b0', 'cfc6b0', 2.2, -.5, b.seed, 1.0) }
+
+
 def ruin(c):
     """A house the rain is taking back: broken walls, rubble, two fallen trunks."""
     b = B(c['seed']); M = b.M; w, d = c['size']; M['mud'] = flat('mudtmp', 'b98a5e'); M['beam'] = stuff('beam', 'bark_brown_02', 0.7, '77583d', bump=.02, rot=(0, R(90), 0)); parts = []
@@ -629,6 +646,8 @@ SPEC = {
     'FDV': dict(kind='front', h=3.05, seed=24.0, col='c9b48a', dado='c9b48a', line='c9b48a', shut='6b4a30', door='6b4a30', dress=dress_FDU, worn=.55),
     'FNS': dict(kind='front', najd=True, h=3.3, seed=25.0, mud='b98a5e', shut='2f6f68', door='5f4531', foot=True, dress=dress_FNS, goods=['jar', 'roll', 'box', 'sack']),
     'FNU': dict(kind='front', najd=True, h=3.3, seed=26.0, mud='b98a5e', shut='5f4531', door='5f4531', dress=dress_FNU),
+    'WN1': dict(kind='wallpiece', najd=True, seed=41.0),
+    'WD1': dict(kind='wallpiece', najd=False, seed=42.5),
     'NR1': dict(kind='ruin', size=(9.0, 7.6), seed=31.0),
     'NS1': dict(kind='najd', mud='b88b60', mass=[(0, 0, 6.2, 5.2, 3.3, .55)], seed=3.0, dress=dress_NS1, doors=[(5, patterns.BLU)], dseed=3),
     'NM2': dict(kind='najd', mud='b07a50', light='c69a6c', dark='744b33', trim='dccfb4', mass=[(0, 0, 9.6, 8.2, 3.35, .6), (2.95, -2.25, 3.7, 3.7, 6.3, .48)], seed=4.0, dress=dress_NM2, doors=[(7, patterns.BLU)], leaves=2, dseed=6, crumble=.8, curtain=['27423f', 'c9b78a', '27423f', '8c2f26']),
@@ -646,7 +665,7 @@ LOW = [None, None]
 
 
 def make(name):
-    reset(); c = dict(SPEC[name]); c['name'] = name; b, main = {'najd': najd, 'delta': delta, 'front': front, 'ruin': ruin}[c['kind']](c)
+    reset(); c = dict(SPEC[name]); c['name'] = name; b, main = {'najd': najd, 'delta': delta, 'front': front, 'ruin': ruin, 'wallpiece': wallpiece}[c['kind']](c)
     if c['kind'] == 'najd': main = {b.M['mud']: main}
     LOW[:] = [None, None]
     if getattr(b, 'low', None):

@@ -71,13 +71,23 @@ public static class Houses
 
     public static string Front(bool delta, bool shop, int floor, int style) => "m:House/" + (!delta ? (floor == 0 ? "FNS" : "FNU") : floor == 0 ? (shop || !PlaceModel.Has("m:House/FDG") ? "FDS" : "FDG") : ((style >> 3) + floor) % 2 == 0 && PlaceModel.Has("m:House/FDV") ? "FDV" : "FDU");
 
+    /// <summary>A yard wall from a to b made of 4 m pieces, every other one turned round. False: not in this build, or a wall of another kind.</summary>
+    public static bool Wall(WorldPlaces.Ctx c, Vector3 a, Vector3 b, float h, Material mat)
+    {
+        if (c.models == null || h < 1f || h > 3f) return false;
+        string id = mat == WorldPlaces.Mud || mat == WorldPlaces.MudOld ? "m:House/WN1" : mat == WorldPlaces.Brick || mat == WorldPlaces.BrickOld ? "m:House/WD1" : ""; if (id == "" || !PlaceModel.Has(id)) return false;
+        Vector3 d = b - a; float y = a.y, len = new Vector2(d.x, d.z).magnitude, yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg + 90f; int n = Mathf.Max(1, Mathf.RoundToInt(len / 4f));
+        for (int i = 0; i < n; i++) { Vector3 p = a + d * ((i + 0.5f) / n); c.models.Add(new PlaceModel { id = id, x = p.x, y = y, z = p.z, yaw = yaw + (i % 2) * 180f, wide = len / n / 4f, high = h / 2f, tint = Shade(p.x, p.z) }); }
+        return true;
+    }
+
     /// <summary>One detail level at a time, whatever the import made of the _LOD0-2 meshes.</summary>
     public static void Levels(GameObject go, float near = 0.2f, float mid = 0.06f, float far = 0.006f)
     {
         var l = new List<Renderer>[] { new List<Renderer>(), new List<Renderer>(), new List<Renderer>() };
         foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true)) for (int i = 0; i < 3; i++) if (r.name.EndsWith("_LOD" + i)) l[i].Add(r);
         if (l[0].Count == 0 || l[1].Count == 0 || l[2].Count == 0) return;
-        var g = go.GetComponentInChildren<LODGroup>(true); if (g == null) g = go.AddComponent<LODGroup>();
+        var g = go.GetComponentInChildren<LODGroup>(); if (g == null) g = go.AddComponent<LODGroup>();
         g.SetLODs(new[] { new LOD(near, l[0].ToArray()), new LOD(mid, l[1].ToArray()), new LOD(far, l[2].ToArray()) }); g.RecalculateBounds();
     }
 

@@ -335,11 +335,11 @@ def soft_box(name, size, loc=(0, 0, 0), mat=None, bevel=0.02, rot=(0, 0, 0), cut
     return o
 
 
-def two(name, V, F, mat, gap=.004, smooth=True):
+def two(name, V, F, mat, loc=(0, 0, 0), gap=.004, smooth=True):
     """Thin cloth or leaves seen from both sides (the game draws only fronts)."""
     me = bpy.data.meshes.new(name); n = len(V); me.from_pydata([tuple(v) for v in V] + [tuple(v) for v in V], [], [tuple(f) for f in F] + [tuple(n + i for i in reversed(f)) for f in F]); me.update(); me.materials.append(mat)
     nn = [v.normal.copy() for v in me.vertices]
-    for v, q in zip(me.vertices, nn): v.co += q * gap / 2
+    for v, q in zip(me.vertices, nn): v.co += q * (gap / 2) + Vector(loc)
     for q in me.polygons: q.use_smooth = smooth
     ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob); return ob
 
@@ -352,7 +352,7 @@ def leaves(name, mat, pts, size, seed=1, n=3, tri=False):
             p = Vector(c) + Vector((r.gauss(0, rad), r.gauss(0, rad), r.gauss(0, rad))); q = Euler((r.uniform(-1.1, 1.1), r.uniform(-1.1, 1.1), r.uniform(0, 6.3))).to_matrix(); k = size * r.uniform(.6, 1.25); i = len(V)
             V += [p + q @ Vector(x) * k for x in ((0, -.55, 0), (.34, 0, .1), (0, .6, -.05), (-.34, 0, .1))]
             F += [(i, i + 1, i + 2), (i, i + 2, i + 3)]
-    return two(name, V, F, mat, .002, False)
+    return two(name, V, F, mat, gap=.002, smooth=False)
 
 
 def painted(name, path, wood_col='6b4d34', worn=0.5, uv="src"):
