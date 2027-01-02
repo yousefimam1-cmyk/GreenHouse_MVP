@@ -107,6 +107,8 @@ public class HdrpLook : MonoBehaviour
     /// <summary>HDRP's physically based sky (PhysicalSky drives it), and light bounced between the surfaces on screen (High, Ultra).</summary>
     public PhysicallyBasedSky RealSky { get; private set; }
     public GlobalIllumination Bounce { get; private set; }
+    /// <summary>First quality level with bounced light: it costs about as much as everything else this look added, so only Ultra.</summary>
+    public static int BounceFrom = 3;
     public static bool BounceAllowed = true, CloudShadows = true;
 #endif
     private bool realWas;
@@ -167,8 +169,6 @@ public class HdrpLook : MonoBehaviour
         RealSky.updateMode.Override(EnvironmentUpdateMode.Realtime); RealSky.updatePeriod.Override(0.4f);   // the sky's light on the land follows in small steps, not every frame
         Bounce = profile.Add<GlobalIllumination>(false);
         Bounce.enable.Override(false); Bounce.tracing.Override(RayCastingMode.RayMarching); Bounce.fullResolutionSS.Override(false);
-        var profiles = Resources.Load<DiffusionProfileSettings>("Look/SkinDiffusion");
-        if (profiles != null) { var list = profile.Add<DiffusionProfileList>(false); list.diffusionProfiles.Override(new[] { profiles }); }
 #endif
 
         clouds = profile.Add<VolumetricClouds>(true);
@@ -255,7 +255,7 @@ public class HdrpLook : MonoBehaviour
         if (contact != null) contact.enable.Override(p >= GraphicsEnhancer.PresetHigh);
         if (ssr != null) ssr.enabled.Override(p >= GraphicsEnhancer.PresetHigh);
 #if !MAZRAA_URP
-        if (Bounce != null) { Bounce.enable.Override(BounceAllowed && p >= GraphicsEnhancer.PresetHigh); Bounce.fullResolutionSS.Override(p >= GraphicsEnhancer.PresetUltra); }
+        if (Bounce != null) { Bounce.enable.Override(BounceAllowed && p >= BounceFrom); Bounce.fullResolutionSS.Override(p >= GraphicsEnhancer.PresetUltra); }
         if (clouds != null) clouds.shadows.Override(CloudShadows && PhysicalSky.On && p >= GraphicsEnhancer.PresetHigh);   // cloud shadows drift over the land
 #endif
         SyncExposure();   // same on every preset
@@ -287,6 +287,7 @@ public class HdrpLook : MonoBehaviour
     private void SwitchSky()
     {
         realWas = PhysicalSky.On; settingsDirty = true; defaultsAt = -1f;
+        if (GraphicsEnhancer.Instance != null) GraphicsEnhancer.Instance.ApplyRegionGrade();
         if (env != null) env.skyType.Override((int)(realWas ? SkyType.PhysicallyBased : SkyType.Gradient));
         if (fog == null) return;
 #if !MAZRAA_URP
@@ -351,7 +352,7 @@ public class HdrpLook : MonoBehaviour
     {
         if (exposure != null) { exposure.mode.Override(ExposureMode.Fixed); exposure.fixedExposure.Override(TargetExposureEV); }
         if (indirect != null) indirect.indirectDiffuseLightingMultiplier.Override(TargetAmbient);
-        if (clouds != null) clouds.sunLightDimmer.Override(PhysicalSky.On ? 1.4f : Mathf.Lerp(0.6f, 2.2f, Mathf.Clamp01(CurrentSun() / Mathf.Max(1e-4f, SunReference) * 1.4f - 0.15f)));   // white by day, dim grey under the moon
+        if (clouds != null) clouds.sunLightDimmer.Override(PhysicalSky.On ? 1.9f : Mathf.Lerp(0.6f, 2.2f, Mathf.Clamp01(CurrentSun() / Mathf.Max(1e-4f, SunReference) * 1.4f - 0.15f)));   // white by day, dim grey under the moon
         SyncClouds(); SyncSky();
     }
 

@@ -67,7 +67,7 @@ Material:
     - _EmissiveExposureWeight: 1
     - _EmissiveIntensity: 1
     - _EnableFogOnTransparent: 1
-    - _DiffusionProfileHash: 2.28444433
+    - _DiffusionProfileHash: 2.41382837
     - _MaterialID: 0
     - _SubsurfaceMask: 0.8
     - _TransmissionEnable: 0

@@ -89,6 +89,7 @@ public class GraphicsEnhancer : MonoBehaviour
     private ColorAdjustments brightness;
     private ColorAdjustments grade;      // region colour grade (RegionLook)
     private WhiteBalance balance;
+    private ShadowsMidtonesHighlights shade;
     // Pipeline values (HdrpSettings.Current) and the quality level at start, restored on exit.
     private HdrpSettings urpAsset;
     private int origShadowRes = -1, origQuality = -1;
@@ -115,7 +116,9 @@ public class GraphicsEnhancer : MonoBehaviour
     {
         var look = Regions.Look;
         if (grade != null) grade.saturation.Override(look.saturation);
-        if (balance != null) balance.temperature.Override(look.temperature);
+        bool real = PhysicalSky.On;   // the real sky and the land below it already carry the warmth: a strong warm grade turned the blue sky grey
+        if (balance != null) balance.temperature.Override(look.temperature * (real ? 0.3f : 1f));
+        if (shade != null) shade.shadows.Override(real ? new Vector4(1.02f, 1f, 0.98f, 0f) : new Vector4(1.07f, 1f, 0.89f, 0.01f));
     }
 
     /// <summary>Saturation of the post-processing grade now (tests).</summary>
@@ -206,8 +209,8 @@ public class GraphicsEnhancer : MonoBehaviour
         grade = color; balance = wb;
         ApplyRegionGrade();
         // shade is lit by a blue sky alone: give the dark end back the warmth that sand and walls would bounce into it
-        var smh = profile.Add<ShadowsMidtonesHighlights>(true);
-        smh.shadows.Override(new Vector4(1.07f, 1f, 0.89f, 0.01f));
+        shade = profile.Add<ShadowsMidtonesHighlights>(true);
+        ApplyRegionGrade();
         var vig = profile.Add<Vignette>(true);
         vig.intensity.Override(0.18f);
         vig.smoothness.Override(0.45f);

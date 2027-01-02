@@ -18,9 +18,9 @@ public static class PhysicalSky
     public static bool On => Allowed && Rp.IsHdrp && GraphicsEnhancer.Preset >= GraphicsEnhancer.PresetMedium;
 #endif
     /// <summary>Sun scale (the air takes about a fifth of it at noon), sky light in the shade by day and by night, haze reach.</summary>
-    public static float SunGain = 1.3f, ShadeDay = 1.35f, ShadeNight = 1.8f, HazeReach = 1.7f, TwilightLift = 1f;
+    public static float SunGain = 1.3f, SkyGain = 2f, ShadeDay = 0.95f, ShadeNight = 1.2f, HazeReach = 1.7f, TwilightLift = 1f;
     /// <summary>Dust in the air (share of light it takes from straight above): dry Najd, humid Delta.</summary>
-    public static float DustNajd = 0.05f, DustDelta = 0.07f;
+    public static float DustNajd = 0.02f, DustDelta = 0.03f;
 
     /// <summary>Extra exposure (EV) while the sun is low: the eye opens up for the glow.</summary>
     public static float TwilightEV { get; private set; }
@@ -31,7 +31,7 @@ public static class PhysicalSky
     private static void ResetStatics() { Allowed = true; TwilightEV = 0f; Transmittance = Color.white; stars = null; lit = null; }
 
     // sun altitude (degrees) -> extra EV
-    private static readonly Vector2[] lift = { new Vector2(-14f, 0f), new Vector2(-8f, 0.5f), new Vector2(-4f, 1.1f), new Vector2(0f, 1.15f), new Vector2(5f, 1f), new Vector2(12f, 0.5f), new Vector2(25f, 0.2f), new Vector2(42f, 0f) };
+    private static readonly Vector2[] lift = { new Vector2(-14f, 0f), new Vector2(-8f, 0.5f), new Vector2(-4f, 1f), new Vector2(0f, 1f), new Vector2(5f, 0.9f), new Vector2(12f, 0.7f), new Vector2(25f, 0.35f), new Vector2(45f, 0.18f) };
     public static float LiftFor(float alt)
     {
         if (alt <= lift[0].x) return lift[0].y;
@@ -45,6 +45,12 @@ public static class PhysicalSky
         if (alt <= -0.8f) return Color.black;
         float a = Mathf.Max(0f, alt), mass = 1f / (Mathf.Sin(a * Mathf.Deg2Rad) + 0.50572f * Mathf.Pow(a + 6.07995f, -1.6364f)), d = -(float)System.Math.Log(1f - Mathf.Clamp(dust, 0f, 0.9f)) * Mathf.Min(mass, 30f), edge = Mathf.Clamp01((alt + 0.8f) / 0.8f), o3 = Mathf.Min(mass, 12f);
         return new Color(Mathf.Exp(-0.0464f * mass - 0.013f * o3 - d) * edge, Mathf.Exp(-0.108f * mass - 0.0376f * o3 - d) * edge, Mathf.Exp(-0.2648f * mass - 0.0016f * o3 - d) * edge);
+    }
+
+    /// <summary>The sun above the air: near white at noon, warmer when it is low (so evenings are orange, not lemon).</summary>
+    public static Color SunColor(float alt, bool morning)
+    {
+        float low = 1f - Mathf.Clamp01((alt - 2f) / 20f); return Color.Lerp(new Color(1f, 0.97f, 0.93f), morning ? new Color(1f, 0.86f, 0.72f) : new Color(1f, 0.78f, 0.56f), low * low);
     }
 
     private static Light lit;
@@ -63,19 +69,21 @@ public static class PhysicalSky
         {
             var hd = sun.GetComponent<HDAdditionalLightData>();
             // the disc: as large and as bright as the picture can show, not the real 15000 times the sky
-            if (hd != null) { float s = Mathf.Clamp01(weather) * (1f - storm); hd.diameterMultiplier = moon > 0f ? 2.6f : 1.7f; Color t = Color.white * (moon > 0f ? 0.03f : 0.05f * s * s); t.a = 1f; hd.surfaceTint = t.gamma; hd.flareMultiplier = moon > 0f ? 0.00008f : 0.0001f * s; }
+            if (hd != null) { float s = Mathf.Clamp01(weather) * (1f - storm); hd.diameterMultiplier = moon > 0f ? 2.6f : 1.7f; Color t = Color.white * (moon > 0f ? 0.015f : 0.025f * s * s); t.a = 1f; hd.surfaceTint = t.gamma; hd.flareMultiplier = moon > 0f ? 0.00003f : 0.00005f * s; }
         }
         var h = HdrpLook.Instance; var sky = h != null ? h.RealSky : null; if (sky == null) return;
+        sky.skyIntensityMode.Override(SkyIntensityMode.Multiplier); sky.multiplier.Override(SkyGain);   // painters make the sky brighter than it is
         sky.aerosolDensity.Override(dust);
-        sky.aerosolTint.Override(delta ? new Color(0.93f, 0.93f, 0.9f) : new Color(0.96f, 0.9f, 0.8f));
+        sky.aerosolTint.Override(delta ? new Color(0.94f, 0.94f, 0.93f) : new Color(0.96f, 0.93f, 0.88f));
         sky.groundTint.Override(delta ? new Color(0.3f, 0.29f, 0.2f) : new Color(0.52f, 0.41f, 0.29f));   // the land below the horizon throws its colour up into the shade
         // bad weather takes the blue out; a dust wall turns everything brown
         sky.colorSaturation.Override(Mathf.Round(Mathf.Lerp(Mathf.Lerp(1f, 0.25f, grey), 0.15f, storm) * 100f) / 100f);
         Color tint = Color.Lerp(Color.white, new Color(1f, 0.72f, 0.44f), storm);
-        sky.horizonTint.Override(tint); sky.zenithTint.Override(tint);
+        float dusk = Mathf.Round(Mathf.Clamp01(1f - Mathf.Abs(alt - 1f) / 16f) * 50f) / 50f * (1f - grey) * (1f - storm);
+        sky.horizonTint.Override(tint * Color.Lerp(Color.white, new Color(1f, 0.84f, 0.7f), dusk)); sky.zenithTint.Override(tint * Color.Lerp(new Color(0.88f, 0.95f, 1f), new Color(0.95f, 0.78f, 1f), dusk));
         float night = Mathf.Round(Mathf.Clamp01((-alt - 5f) / 8f) * 20f) / 20f * (1f - Mathf.Max(grey, storm));
         if (night > 0f && stars == null) { stars = Stars(); sky.spaceEmissionTexture.Override(stars); }
-        sky.spaceEmissionMultiplier.Override(night * 0.11f);
+        sky.spaceEmissionMultiplier.Override(night * 0.07f);
 #endif
     }
 
@@ -98,10 +106,9 @@ public static class PhysicalSky
             System.Array.Clear(px, 0, px.Length);
             for (int i = 0; i < 430; i++)
             {
-                float u = FxRandom.Hash(i, f, 11), v = FxRandom.Hash(i, f, 23), b = FxRandom.Hash(i, f, 37), c = FxRandom.Hash(i, f, 51); b = 0.1f + 0.9f * b * b * b * b * b;
+                float u = FxRandom.Hash(i, f, 11), v = FxRandom.Hash(i, f, 23), b = FxRandom.Hash(i, f, 37), c = FxRandom.Hash(i, f, 51); b = 0.12f + 0.88f * b * b * b * b * b * b;
                 int x = Mathf.Clamp((int)(u * n), 1, n - 2), y = Mathf.Clamp((int)(v * n), 1, n - 2); var col = c < 0.15f ? new Color(1f, 0.78f, 0.6f) : c > 0.8f ? new Color(0.7f, 0.82f, 1f) : Color.white;
-                px[y * n + x] = Dim(col, b); if (b < 0.5f) continue;
-                var side = Dim(col, b * 0.35f); px[y * n + x + 1] = side; px[y * n + x - 1] = side; px[(y + 1) * n + x] = side; px[(y - 1) * n + x] = side;
+                px[y * n + x] = Dim(col, b);
             }
             cube.SetPixelData(px, 0, (CubemapFace)f);
         }
