@@ -139,7 +139,7 @@ public class Smash : MonoBehaviour
             for (int i = 0; i < 6; i++)
             {
                 float a = i * 1.9f, r = i == 0 ? 0f : wide * (0.35f + i % 3 * 0.12f);
-                s.AddBit(juice * 0.85f, new Vector3(at.x + Mathf.Cos(a) * r, floor + 0.012f + i * 0.001f, at.z + Mathf.Sin(a) * r), Vector3.zero, Life, floor, i == 0 ? wide : wide * (0.2f + i % 2 * 0.14f), true);
+                s.AddBit(juice * 0.85f, new Vector3(at.x + Mathf.Cos(a) * r, floor + 0.06f + i * 0.002f, at.z + Mathf.Sin(a) * r), Vector3.zero, Life, floor, i == 0 ? wide : wide * (0.2f + i % 2 * 0.14f), true);
             }
             for (int i = 0; i < 8; i++)
             {
