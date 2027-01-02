@@ -17,6 +17,8 @@ public sealed class VehicleAtlas
 
     public Material Material { get; private set; }
     public Color? Paint { get; private set; }
+    /// <summary>The film of dust a road vehicle never loses (drawn only; Dust stays 0 after a wash).</summary>
+    public const float RoadDust = 0.2f;
     public float Dust { get; private set; }
     public float Mud { get; private set; }
     public float Rust { get; private set; }
@@ -49,7 +51,7 @@ public sealed class VehicleAtlas
         Texture2D normal = machine ? Load(dir + "_Normal") : null;
         Rp.SetNormalMap(Material, normal != null ? normal : Texture2D.normalTexture);   // always one: the player only ships the mask + normal variant of the shader
         Rp.Validate(Material);
-        if (paint.HasValue) Repaint();
+        Repaint();
     }
 
     private static Texture2D Load(string path) { var t = Resources.Load<Texture2D>(path); return t != null ? t : null; }
@@ -92,7 +94,7 @@ public sealed class VehicleAtlas
     private void Repaint()
     {
         if (Material == null || tint == null) return;
-        if (!Paint.HasValue && Dust + Mud + Rust <= 0f && colour == null) return;   // as made
+        // no early way out for a clean one: every car out here wears a little road dust
         if (!bakeTried)
         {
             bakeTried = true;
@@ -104,7 +106,7 @@ public sealed class VehicleAtlas
         bake.SetTexture("_TintMask", tint);
         Color p = Paint ?? Color.white;
         bake.SetVector("_Paint", new Vector4(Lin(p.r), Lin(p.g), Lin(p.b), Paint.HasValue ? 1f : 0f));
-        bake.SetVector("_Wear", new Vector4(Dust, Mud, Rust, mudInAlpha ? 1f : 0f));
+        bake.SetVector("_Wear", new Vector4(mudInAlpha ? Dust : Mathf.Max(Dust, RoadDust), Mud, Rust, mudInAlpha ? 1f : 0f));
         bool delta = Regions.IsEgypt;
         bake.SetVector("_DustColour", delta ? new Vector4(0.33f, 0.26f, 0.18f, 1f) : new Vector4(0.50f, 0.37f, 0.23f, 1f));
         bake.SetVector("_MudColour", delta ? new Vector4(0.085f, 0.055f, 0.034f, 1f) : new Vector4(0.20f, 0.125f, 0.07f, 1f));

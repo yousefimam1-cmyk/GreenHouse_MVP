@@ -226,9 +226,21 @@ public class FarmSite : MonoBehaviour
     {
         var q = Quaternion.Euler(0f, s.yaw, 0f); System.Func<float, float, Vector3> at = (lx, lz) => { Vector3 w = q * new Vector3(lx, 0f, lz); return P(s.x + w.x, s.z + w.z, 0.055f); };
         float hw = s.w * 0.5f, hd = s.d * 0.5f;
-        c.m.Box(at(-hw, 0f), new Vector3(0.12f, 0.02f, s.d), q, mat); c.m.Box(at(hw, 0f), new Vector3(0.12f, 0.02f, s.d), q, mat);
-        c.m.Box(at(0f, -hd), new Vector3(s.w, 0.02f, 0.12f), q, mat); if (hatch) c.m.Box(at(0f, hd), new Vector3(s.w, 0.02f, 0.12f), q, mat);
-        if (hatch) for (float z = -hd + 1.5f; z < hd; z += 1.5f) c.m.Box(at(0f, z), new Vector3(s.w * 1.05f, 0.02f, 0.1f), q * Quaternion.Euler(0f, 35f, 0f), mat);
+        Worn(at(-hw, 0f), q * Vector3.forward, s.d, mat); Worn(at(hw, 0f), q * Vector3.forward, s.d, mat);
+        Worn(at(0f, -hd), q * Vector3.right, s.w, mat); if (hatch) Worn(at(0f, hd), q * Vector3.right, s.w, mat);
+        if (hatch) for (float z = -hd + 1.5f; z < hd; z += 1.5f) Worn(at(0f, z), q * Quaternion.Euler(0f, 35f, 0f) * Vector3.right, s.w * 1.05f, mat);
+    }
+
+    /// <summary>Old road paint: short lengths of uneven width, flaked off here and there (the same flakes every time).</summary>
+    private void Worn(Vector3 mid, Vector3 dir, float length, Material mat)
+    {
+        var q = Quaternion.LookRotation(dir);
+        for (float a = -length * 0.5f; a < length * 0.5f; )
+        {
+            float n = Mathf.PerlinNoise((mid.x + dir.x * a) * 2.3f + 11f, (mid.z + dir.z * a) * 2.3f + 5f), len = Mathf.Min(0.12f + n * 0.45f, length * 0.5f - a);
+            if (n > 0.34f) c.m.Box(mid + dir * (a + len * 0.5f), new Vector3(0.06f + n * 0.09f, 0.02f, len), q, mat);
+            a += len + (n < 0.5f ? 0.04f : 0f);
+        }
     }
     private void Bays()
     {

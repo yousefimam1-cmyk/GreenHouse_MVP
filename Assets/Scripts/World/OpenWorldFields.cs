@@ -206,7 +206,7 @@ public partial class OpenWorld
     private void BuildDitches()
     {
         var holder = new GameObject("Ditches").transform; holder.SetParent(root, false);
-        var mat = MaxLook.WaterMaterial(); var earth = LookLibrary.Tinted(LookMat.Soil, new Color(1.5f, 1.35f, 1.1f)); var grass = LookLibrary.Tinted(LookMat.Grass, new Color(0.78f, 0.82f, 0.62f));
+        var mat = MaxLook.WaterMaterial(); var earth = LookLibrary.Tinted(LookMat.Soil, new Color(1.5f, 1.35f, 1.1f)); var grass = LookLibrary.Tinted(LookMat.Grass, new Color(0.54f, 0.56f, 0.40f));
         foreach (var r in Layout.Roads)
         {
             if (r.inCore || r.ferry || r.Length < 60f) continue;
@@ -248,6 +248,19 @@ public partial class OpenWorld
         }
         var go = new GameObject("Ditch"); go.transform.SetParent(holder, false); go.transform.position = c;
         m.Emit(go.transform, "Ditch bank", false);
+        // rough grass and young reeds on both outer slopes, so the bank is not a painted strip
+        var tufts = FoliageGrass.Ensure(); var rnd = new System.Random(Mathf.RoundToInt(c.x * 13f + c.z));
+        for (int i = 1; i < run.Count; i++)
+        {
+            Vector3 side = Vector3.Cross(Vector3.up, Flat(run[i] - run[i - 1]).normalized);
+            for (int k = 0; k < 16 && tufts.InstanceCount < 70000; k++)
+            {
+                float t = (float)rnd.NextDouble(), s = k % 2 == 0 ? 1f : -1f, off = 1.25f + (float)rnd.NextDouble() * 0.9f;
+                Vector3 p = Vector3.Lerp(run[i - 1], run[i], t) + side * (s * off);
+                p.y = Mathf.Lerp(Mathf.Lerp(hs[i - 1], hs[i], t) + 0.42f, TerrainY(p), Mathf.Clamp01((off - 1.35f) / 0.75f));
+                tufts.Add(p, rnd.Next(9) == 0, 0.45f + (float)rnd.NextDouble() * (k == 0 ? 1.1f : 0.5f), rnd.Next());
+            }
+        }
         var pts = run.GetRange(1, run.Count - 2); var ys = new List<float>(); for (int i = 1; i + 1 < hs.Count; i++) ys.Add(hs[i] + 0.3f);
         var strip = WaterLook.Strip(go.transform, pts, ys, 1.85f, 0.3f, water, "Water ditch");
         DitchMetres += run.Count * 5f; culled.Add((go, c, 520f));

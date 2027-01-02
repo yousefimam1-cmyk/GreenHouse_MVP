@@ -131,7 +131,7 @@ public static class VehicleSkin
         {
             case "VGlass":
                 m = new Material(Rp.Lit());
-                Rp.SetColor(m, new Color(0.06f, 0.09f, 0.1f, 0.42f)); Rp.SetSmoothness(m, 0.94f); Rp.SetMetallic(m, 0f); Rp.MakeTransparent(m);
+                Rp.SetColor(m, new Color(0.035f, 0.075f, 0.07f, 0.55f)); Rp.SetSmoothness(m, 0.98f); Rp.SetMetallic(m, 0f); Rp.MakeTransparent(m);
                 break;
             case "VLampHead": m = Lens(new Color(0.72f, 0.74f, 0.76f)); Rp.SetMetallic(m, 0.8f); break;   // a reflector behind glass, not white plastic
             case "VLampTail": m = Lens(new Color(0.45f, 0.03f, 0.03f)); break;

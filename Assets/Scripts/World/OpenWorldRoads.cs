@@ -94,6 +94,10 @@ public partial class OpenWorld
         bool softRuts = GroundEdge.Mat(loose) != null;
         Color wornLine = delta ? new Color(0.36f, 0.29f, 0.21f, 0.92f) : new Color(0.56f, 0.45f, 0.325f, 0.8f), trodden = delta ? new Color(0.44f, 0.37f, 0.26f, 0.75f) : new Color(0.7f, 0.585f, 0.44f, 0.55f);
         var holder = new GameObject("Roads").transform; holder.SetParent(root, false);
+        // the two tyre ruts of a dirt track: pressed floor, a lip of pushed-up earth each side, standing water or slick mud now and then in the Delta
+        var rutFloor = delta ? WorldPlaces.Dye(LookMat.Soil, 0.36f, 0.30f, 0.23f, 0.18f) : WorldPlaces.Dye(LookMat.Gravel, 0.66f, 0.54f, 0.40f, 0.04f);
+        var rutLip = delta ? WorldPlaces.Dye(LookMat.Soil, 0.50f, 0.42f, 0.31f, 0.06f) : WorldPlaces.Dye(LookMat.Gravel, 0.78f, 0.65f, 0.48f, 0.04f);
+        var wet = WorldPlaces.Dye(LookMat.Soil, 0.17f, 0.14f, 0.11f, 0.9f);
         var cells = new Dictionary<long, (WorldMesh m, Vector3 c)>();
         System.Func<Vector3, (WorldMesh m, Vector3 c)> at = p =>
         {
@@ -122,7 +126,9 @@ public partial class OpenWorld
                 row.half = w + flare; row.hidden = e < -1.8f;
                 for (int k = 0; k < n; k++)
                 {
-                    Vector3 q = c + row.side * (o[k] * row.half / w); q.y = RoadBed(q, dir, row.side) + lift;
+                    Vector3 q = c + row.side * (o[k] * row.half / w);
+                    if (r.asphalt && (k == 0 || k == n - 1)) q += row.side * (Mathf.Sign(o[k]) * (Mathf.PerlinNoise(c.x * 0.9f + k, c.z * 0.9f) - 0.55f) * 0.42f);   // the tarmac's edge is broken, never ruled
+                    q.y = RoadBed(q, dir, row.side) + lift;
                     float under = OtherEdge(q, ri, true); if (under < 0f) q.y -= Mathf.Min(0.16f, -under * 0.16f);   // dives under the bigger road
                     row.p[k + 2] = q;
                 }
@@ -146,10 +152,18 @@ public partial class OpenWorld
                         var worn = g.m.Edge(wornLine); var soil = g.m.Edge(trodden); float len = (c - last.c).magnitude, fade = Mathf.Clamp01(1f - toEnd / 7f) * 0.8f;
                         Vector3 c0 = (last.p[4] + last.p[5]) * 0.5f - g.c, c1 = (row.p[4] + row.p[5]) * 0.5f - g.c; c0.y -= 0.012f; c1.y -= 0.012f;
                         foreach (float eo in new[] { -1f, 1f }) soil.Quad(c0, c0 + last.side * (eo * (last.half + 0.7f)), c1, c1 + row.side * (eo * (row.half + 0.7f)), run + 3f + eo, run + len + 3f + eo, 0.12f + fade);
+                        float deep = Mathf.Clamp01(toEnd / 7f);
                         for (int k = 3; k <= 5; k += 2)
                         {
                             Vector3 m0 = (last.p[k] + last.p[k + 1]) * 0.5f - g.c, m1 = (row.p[k] + row.p[k + 1]) * 0.5f - g.c;
-                            foreach (float eo in new[] { -0.6f, 0.6f }) worn.Quad(m0, m0 + last.side * eo, m1, m1 + row.side * eo, run + k, run + len + k, fade);
+                            foreach (float eo in new[] { -0.62f, 0.62f }) worn.Quad(m0, m0 + last.side * eo, m1, m1 + row.side * eo, run + k, run + len + k, 0.4f + fade * 0.6f);
+                            if (deep <= 0.05f) continue;
+                            bool pool = delta && Mathf.PerlinNoise(row.c.x * 0.083f + k * 5.3f, row.c.z * 0.083f) > 0.68f;
+                            for (int q = 0; q < 5; q++)
+                            {
+                                var mq = q == 2 ? pool ? wet : rutFloor : rutLip;
+                                g.m.AddQuad(mq, m0 + Rut(last, k, q, deep), m1 + Rut(row, k, q, deep), m1 + Rut(row, k, q + 1, deep), m0 + Rut(last, k, q + 1, deep));
+                            }
                         }
                     }
                     else
@@ -166,6 +180,12 @@ public partial class OpenWorld
                         float shift = sd < 0 ? 0f : 4.3f;
                         dust.Quad(last.Dust(sd, true) - g.c, last.Dust(sd, false) - g.c, row.Dust(sd, true) - g.c, row.Dust(sd, false) - g.c, run - step + shift, run + shift);
                         if (r.asphalt) dust.Quad(last.Rim(sd, w, n, 0f) - g.c, last.Rim(sd, w, n, 1f) - g.c, row.Rim(sd, w, n, 0f) - g.c, row.Rim(sd, w, n, 1f) - g.c, run - step + shift + 2f, run + shift + 2f, 0.3f);
+                    }
+                    if (r.asphalt && !delta && Mathf.PerlinNoise(c.x * 0.047f + 9f, c.z * 0.047f) > 0.66f)
+                    {   // a tongue of sand the wind laid over one lane
+                        int sd = Mathf.PerlinNoise(c.x * 0.011f, c.z * 0.011f) > 0.5f ? 1 : -1;
+                        if (!row.OpenSide(sd) && !last.OpenSide(sd)) dust.Quad(last.Rim(sd, w, n, 0f) - g.c + Vector3.up * 0.006f, last.Rim(sd, w, n, 1f) * 0.4f + last.c * 0.6f + Vector3.up * (RoadLift + 0.02f) - g.c,
+                            row.Rim(sd, w, n, 0f) - g.c + Vector3.up * 0.006f, row.Rim(sd, w, n, 1f) * 0.4f + row.c * 0.6f + Vector3.up * (RoadLift + 0.02f) - g.c, run * 2f, run * 2f + step * 2f, 0.45f);
                     }
                     if (r.asphalt && r.width >= WorldLayout.AsphaltWidth)
                     {
@@ -192,6 +212,14 @@ public partial class OpenWorld
             v.m.Emit(go.transform, "Road", false);   // no colliders: the terrain under the road carries wheels and feet
             roadPieces.Add((go.transform, v.c));
         }
+    }
+
+    private static readonly float[] rutX = { -0.46f, -0.28f, -0.15f, 0.15f, 0.28f, 0.46f }, rutY = { -0.01f, 0.05f, 0.006f, 0.006f, 0.05f, -0.01f };
+    // A point of a rut's cross-section beside the row's middle line: uneven in width and height, the same from both segments that share it.
+    private static Vector3 Rut(RoadRow r, int k, int q, float deep)
+    {
+        float n = Mathf.PerlinNoise(r.c.x * 0.45f + q * 7.1f + k, r.c.z * 0.45f);
+        return r.side * (rutX[q] * (0.8f + n * 0.45f)) + Vector3.up * (rutY[q] > 0f ? rutY[q] * (0.35f + n * 1.3f) * deep : rutY[q]);
     }
 
     private static float[] Columns(float w)

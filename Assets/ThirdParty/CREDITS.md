@@ -133,3 +133,5 @@ Grown and built by Tools/blender/build_trees.py, build_crops.py, build_palm.py. 
 | Grass007 | https://ambientcg.com/a/Grass007 | CC0 1.0 | Textures2K/grass_* (4K, graded) |
 | bark_brown_02 | https://polyhaven.com/a/bark_brown_02 | CC0 1.0 | Textures2K/bark_* (2K, graded) |
 | Asphalt026A | https://ambientcg.com/a/Asphalt026A | CC0 1.0 | Textures2K/asphalt_* (2K) |
+| cliff_side | https://polyhaven.com/a/cliff_side | CC0 1.0 | Textures2K/rock_* (4K, colour graded; replaces marble_rock_02 on PC) |
+| asphalt_02 | https://polyhaven.com/a/asphalt_02 | CC0 1.0 | Textures2K/asphalt_* (2K, cracked; replaces Asphalt026A on PC) |
