@@ -31,7 +31,7 @@ public class FootMeter
             if (h[1 - carries] < h[carries] - 0.004f) carries = 1 - carries;
             for (int i = 0; i < 2; i++)
             {
-                bool planted = h[i] < 0.06f && carries == i;
+                bool planted = h[i] < 0.02f && carries == i;
                 if (planted && down[i]) { stance[i] += Mathf.Min(Flat(HeelAt(i) - wasF[i]), Flat(BallAt(i) - wasB[i])); }
                 else if (planted) stance[i] = 0f; else if (down[i]) End(i);
                 down[i] = planted;

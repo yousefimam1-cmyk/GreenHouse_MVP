@@ -75,5 +75,10 @@ public static class MoveTests
             var walk = typeof(NpcSim).GetMethod("Walk", BindingFlags.Static | BindingFlags.Public); Action<float> step = dt => { if (walk != null) { walk.Invoke(null, new object[] { c, dt }); return; } float left = c.speed * dt; while (left > 0f && c.leg < c.path.Count) { Vector3 to = c.path[c.leg] - c.pos; to.y = 0f; float m = to.magnitude; if (m <= left) { c.pos = c.path[c.leg++]; left -= m; continue; } to /= m; c.pos += to * left; c.yaw = Mathf.MoveTowardsAngle(c.yaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, 260f * dt); left = 0f; } };
             string n = fem ? "woman of the town" : "man of the town"; Got[n] = Film(n + ", four corners", b, 20f, t => { step(Dt); Call(w, "Update"); }); var you = new GameObject("You").transform; you.position = g.transform.position + new Vector3(2f, 0f, 0f); w.Hold(3f, you); Got[n + " talk"] = Film(n + ", stopped and turned to you", b, 2f, t => Call(w, "Update"));
         }
+        Func<string, float> slip = k => Got[k].PerStep; string all = string.Join(", ", Got.Select(g => g.Key + " " + g.Value.PerStep.ToString("F1")).ToArray());
+        T.Check("Moves: a planted foot stays put (people under 6 cm a step, the player under 16)", new[] { "man", "woman", "boy", "old", "work-hoe", "work-pick", "man of the town", "woman of the town" }.All(k => slip(k) < 6f) && new[] { "walk", "run", "start", "stop" }.All(k => slip(k) < 16f), all);
+        T.Check("Moves: standing people step round instead of turning like a plate", slip("look") < 4f && slip("man of the town talk") < 8f, all);
+        T.Check("Moves: soles on the ground, nobody turns faster than 260 degrees a second while walking", new[] { "man", "woman", "boy", "old" }.All(k => Got[k].Turn < 260f && Got[k].Low > -0.03f));
+        PersonFeet.Probe = null; foreach (var g in new[] { cap, camGo }) UnityEngine.Object.DestroyImmediate(g); foreach (var a in UnityEngine.Object.FindObjectsByType<Actor>(FindObjectsSortMode.None)) UnityEngine.Object.DestroyImmediate(a.gameObject); UnityEngine.Object.DestroyImmediate(tp.gameObject);
     }
 }

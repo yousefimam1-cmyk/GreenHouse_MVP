@@ -117,11 +117,12 @@ public class PersonBody : MonoBehaviour
     /// <summary>After Pace: run the step the other way round.</summary>
     public void Backwards(bool on) { if (on && paceState != null && paceState.speed > 0f) { paceState.speed = -paceState.speed; if (fading != null) fading.speed = -Mathf.Abs(fading.speed); } }
 
-    private PersonFeet feet; private AnimationState fading; private float fadeEnd; private bool otherFoot;
+    private PersonFeet feet; private AnimationState fading; private float fadeEnd, since; private bool otherFoot;
     /// <summary>In a saddle or on a seat: somebody else places the legs.</summary>
     public bool Seated;
     /// <summary>A walking clip plays.</summary>
     public bool Walking { get; private set; }
+    public bool Running => Walking && Time.time - since > 0.2f && (played == "run" || played == "sprint");
     /// <summary>A clip with both feet on the ground or walking (not sitting, kneeling, driving).</summary>
     public bool OnFeet { get; private set; } = true;
     private static bool Gaits(string c) => c != null && (c.StartsWith("walk", System.StringComparison.Ordinal) || c == "run" || c == "sprint" || c == "carry-walk");
@@ -152,7 +153,7 @@ public class PersonBody : MonoBehaviour
         if (anim[clip] == null) return false;
         string own = Own(clip); if (anim[own] == null) own = clip;
         bool gait = Gaits(own), was = Gaits(played); var old = was ? anim[played] : null; float phase = old != null ? Mathf.Repeat(old.normalizedTime, 1f) : 0f; if (gait && !was) blend = Mathf.Min(blend, 0.2f);
-        anim.CrossFade(own, blend); current = clip; played = own; Walking = gait; OnFeet = !(own.StartsWith("sit", System.StringComparison.Ordinal) || own == "drive" || own == "kneel-work" || own == "crouch" || own == "jump" || own == "push");
+        anim.CrossFade(own, blend); current = clip; played = own; since = Time.time; Walking = gait; OnFeet = !(own.StartsWith("sit", System.StringComparison.Ordinal) || own == "drive" || own == "kneel-work" || own == "crouch" || own == "jump" || own == "push");
         fading = null;
         if (gait && was) { anim[own].normalizedTime = phase; fading = old; fadeEnd = Time.time + blend; }   // from walking to running in step
         else if (gait) { anim[own].normalizedTime = (own == "run" || own == "sprint" ? 0.42f : 0.4f) + (otherFoot ? 0.5f : 0f); otherFoot = !otherFoot; }   // sets off with one foot under the body and the other on its way

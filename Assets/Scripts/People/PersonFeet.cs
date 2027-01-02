@@ -64,15 +64,18 @@ public class PersonFeet : MonoBehaviour
             Vector3 he = l.a + l.rot * new Vector3(0f, -heelY * size, -0.055f * size) - root, ba = l.a + l.rot * new Vector3(0f, -heelY * size, 0.125f * size) - root; l.high = Mathf.Min(he.y, ba.y); l.ahead = he.y < ba.y ? he - l.relHeel : ba - l.relBall; l.relHeel = he; l.relBall = ba; low = Mathf.Min(low, l.high);
         }
         // in the air (a jump, a fall): the bare clip
-        bool floor = false; for (int i = 0; i < 2; i++) { Ground(legs[i], legs[i].a + legs[i].off, root.y, dt, !had); floor |= Mathf.Abs(legs[i].groundGoal) < 0.3f; }
+        float up = had ? root.y - last.y : 0f; bool floor = false; for (int i = 0; i < 2; i++) { /* a standing foot keeps its height in the world while the body rises */ if (legs[i].down && Mathf.Abs(up) < 0.5f) legs[i].ground -= up; Ground(legs[i], legs[i].a + legs[i].off, root.y, dt, !had); floor |= Mathf.Abs(legs[i].groundGoal) < 0.3f; }
         weight = Mathf.MoveTowards(weight, floor ? 1f : 0f, dt * 7f);
         float rise = root.y - last.y; if (had && floor && Mathf.Abs(rise) > 0.05f && Mathf.Abs(rise) < 0.5f) bump = Mathf.Clamp(bump - rise, -0.4f, 0.4f); bump *= Mathf.Exp(-11f * dt);   // up a step at once: the body follows softly
 
         Vector3 way = Flat(root - last); float gone = way.magnitude; if (gone > 1e-5f) way /= gone;
         for (int i = 0; i < 2; i++)
         {
-            var l = legs[i]; var other = legs[1 - i]; float reach = Vector3.Distance(l.up.position, l.low.position) + Vector3.Distance(l.low.position, l.foot.position); bool low2 = l.high < 0.05f * size && l.high < low + 0.014f * size; if (going && had && low2) low2 = Vector3.Dot(l.ahead, way) < (l.down ? 0.15f : -0.4f) * gone;   // on its way forward already: low over the ground is not on the ground
-            if (!low2 || !going) l.loose = false; else if (l.down && other.down && Vector3.Dot(l.a - root, way) < 0f && (l.ta - l.up.position - way * gone).sqrMagnitude > reach * reach) l.loose = true;   // stretched out behind: up it goes
+            var l = legs[i]; var other = legs[1 - i]; float reach = Vector3.Distance(l.up.position, l.low.position) + Vector3.Distance(l.low.position, l.foot.position); bool near = l.high < 0.022f * size && l.high < low + 0.014f * size, low2 = near;
+            if (going && had && near) low2 = Vector3.Dot(l.ahead, way) < (!l.down ? -0.4f : body.Running ? -0.5f : 0.15f) * gone;   // on its way forward already: low over the ground is not on the ground
+            if (!near || !going || l.off.sqrMagnitude < 0.0009f && Vector3.Dot(l.ahead, way) < -0.5f * gone) l.loose = false;
+            else if (l.down && !low2) l.loose = true;   // let go while the clip still skims the ground: lifted
+            else if (l.down && other.down && Vector3.Dot(l.a - root, way) < 0f && (l.ta - l.up.position - way * gone).sqrMagnitude > reach * reach) l.loose = true;   // stretched out behind: up it goes
             bool down = floor && low2 && !l.loose;
             if (l.step >= 0f)
             {
