@@ -21,6 +21,12 @@ public partial class SladePlaytest
             foreach (var name in left.ToArray())
             {
                 var t = all.Where(x => x != null && x.name == "Props/" + name && Flat(x.position, at) < 120f).OrderBy(x => Flat(x.position, at)).FirstOrDefault();
+                if (t == null && g != null && name.StartsWith("Node_"))
+                {
+                    var near = g.Near(at, 120f, name.Substring(5)); var shown = near.FirstOrDefault(k => k.go != null);
+                    if (shown != null) t = shown.go.transform;
+                    else Note(name + ": " + near.Count + " spots near " + V(at) + ", seed " + g.Seed + ", shown " + g.LiveCount);
+                }
                 if (t == null) continue;
                 left.Remove(name);
                 Vector3 p = t.position, f = t.forward; bool tall = name == "Lantern";
