@@ -1,0 +1,121 @@
+# Unity room: guard, Linux build, robot run, Windows build. Artifacts only, no releases.
+name: Unity room
+on:
+  workflow_dispatch:
+  push:
+    branches: ['unity-room', 'unity-room-**']
+    paths: ['Assets/**', 'Packages/**', 'ProjectSettings/**', '.github/workflows/room.yml']
+permissions:
+  contents: read
+concurrency:
+  group: unity-room-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 Tests/ci/check.py
+
+  linux:
+    needs: guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android || true
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-UnityRoom-Linux-${{ hashFiles('Packages/*.json') }}
+          restore-keys: Library-UnityRoom-Linux-
+      - name: Build class (with its namespace)
+        id: m
+        run: |
+          ns=$(sed -n 's/^[[:space:]]*namespace[[:space:]]\+\([A-Za-z0-9_.]*\).*/\1/p' Assets/Editor/RoomBuild.cs | head -1)
+          echo "class=${ns:+$ns.}RoomBuild" >> "$GITHUB_OUTPUT"
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: StandaloneLinux64
+          buildMethod: ${{ steps.m.outputs.class }}.Linux
+          versioning: None
+          allowDirtyBuild: true
+      - name: Pack (tar keeps the executable bit)
+        run: |
+          bash Tests/ci/pack.sh UnityRoom
+          tar -I 'zstd -T0 -6' -cf player.tar.zst player
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unity-room-linux
+          path: player.tar.zst
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+
+  robot:
+    needs: linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: unity-room-linux
+      - name: Software Vulkan and virtual screen
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q mesa-vulkan-drivers libvulkan-dev xvfb xauth > /dev/null
+          tar -I zstd -xf player.tar.zst && rm player.tar.zst
+      - name: Robot
+        run: bash Tests/ci/robot.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unity-room-pictures
+          path: out
+          retention-days: 14
+      - name: Verdict
+        if: always()
+        run: python3 Tests/ci/verdict.py
+
+  windows:
+    needs: guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android || true
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-UnityRoom-Windows-${{ hashFiles('Packages/*.json') }}
+          restore-keys: Library-UnityRoom-Windows-
+      - name: Build class (with its namespace)
+        id: m
+        run: |
+          ns=$(sed -n 's/^[[:space:]]*namespace[[:space:]]\+\([A-Za-z0-9_.]*\).*/\1/p' Assets/Editor/RoomBuild.cs | head -1)
+          echo "class=${ns:+$ns.}RoomBuild" >> "$GITHUB_OUTPUT"
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: StandaloneWindows64
+          buildMethod: ${{ steps.m.outputs.class }}.Windows
+          versioning: None
+          allowDirtyBuild: true
+      - run: bash Tests/ci/pack.sh UnityRoom.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unity-room-windows
+          path: player
+          retention-days: 14
+          if-no-files-found: error
