@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -92,6 +93,10 @@ namespace UnityRoom
                 lightmapper = LightingSettings.Lightmapper.ProgressiveCPU,
                 mixedBakeMode = MixedLightingMode.IndirectOnly,
                 directionalityMode = LightmapsMode.NonDirectional,
+                lightmapResolution = 20,
+                directSampleCount = 32,
+                indirectSampleCount = 192,
+                environmentSampleCount = 64,
                 lightmapPadding = 2,
                 lightmapMaxSize = 2048,
                 maxBounces = 3,
@@ -103,18 +108,19 @@ namespace UnityRoom
             Lightmapping.lightingSettings = s;
             Need(EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), ScenePath), "scene not saved");
 
-            // a quick rough bake measures the lamps, then all lamps are scaled so the real bake lands on the wanted level
-            Samples(s, 5, 8, 48, 16);
-            Need(Lightmapping.Bake(), "test bake failed");
-            float first = Level(), scale = Mathf.Clamp(Target / first, .02f, 20);
-            var lamps = GameObject.Find("Lamps").GetComponentsInChildren<Light>();
-            foreach (var l in lamps) l.intensity *= scale;
-            Debug.Log($"ROOM first light {first:0.000}, lamps x {scale:0.000}");
-            Samples(s, 26, 32, 256, 64);
-            Need(Lightmapping.Bake(), "light bake failed");
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var real = Plain();
+            Debug.Log($"ROOM bake 1/3 plain materials {clock.Elapsed.TotalSeconds:0.0} s, {real.Count} parts");
+            clock.Restart();
+            bool baked;
+            using (Watchdog(15)) baked = Lightmapping.Bake();
+            Debug.Log($"ROOM bake 2/3 light and probes {clock.Elapsed.TotalSeconds:0.0} s");
+            clock.Restart();
+            foreach (var pair in real) pair.Key.sharedMaterials = pair.Value;
+            Need(baked, "light bake failed");
 
             // lamps that stay on at run time: direct light in proportion to the baked light
-            foreach (var l in lamps) if (l.lightmapBakeType == LightmapBakeType.Mixed) l.intensity = (l.shadows == LightShadows.None ? 1.5f : 4.5f) * Target;
+            foreach (var l in GameObject.Find("Lamps").GetComponentsInChildren<Light>()) if (l.lightmapBakeType == LightmapBakeType.Mixed) l.intensity = (l.shadows == LightShadows.None ? 1.5f : 4.5f) * Target;
             var maps = LightmapSettings.lightmaps;
             Need(maps.Length > 0 && maps.All(m => m.lightmapColor), "no lightmaps");
             var probes = LightmapSettings.lightProbes;
@@ -127,19 +133,61 @@ namespace UnityRoom
             AssetDatabase.SaveAssets();
             Need(EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), ScenePath), "scene not saved after the bake");
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            Debug.Log($"ROOM bake 3/3 exposure and saving {clock.Elapsed.TotalSeconds:0.0} s");
             Debug.Log($"ROOM {maps.Length} lightmaps, {probes.count} probes");
         }
 
         /// <summary>Wanted mean baked light at eye height; white cloth under a lamp then stays below 85% on screen.</summary>
         const float Target = .42f;
 
-        static void Samples(LightingSettings s, float texels, int direct, int indirect, int sky)
+        /// <summary>The baker gets one flat colour per material, no textures: large ones made it run for 40 minutes.</summary>
+        static Dictionary<MeshRenderer, Material[]> Plain()
         {
-            s.lightmapResolution = texels;
-            s.directSampleCount = direct;
-            s.indirectSampleCount = indirect;
-            s.environmentSampleCount = sky;
-            EditorUtility.SetDirty(s);
+            var real = new Dictionary<MeshRenderer, Material[]>();
+            var flat = new Dictionary<Material, Material>();
+            foreach (var r in UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+            {
+                if ((GameObjectUtility.GetStaticEditorFlags(r.gameObject) & StaticEditorFlags.ContributeGI) == 0) continue;
+                real[r] = r.sharedMaterials;
+                r.sharedMaterials = r.sharedMaterials.Select(m =>
+                {
+                    if (flat.TryGetValue(m, out var f)) return f;
+                    f = new Material(m.shader) { name = "Flat_" + m.name };
+                    var c = m.GetColor("_BaseColor").linear * Mean(m.GetTexture("_BaseMap"));
+                    c.a = 1;
+                    f.SetColor("_BaseColor", c.gamma);
+                    AssetDatabase.CreateAsset(f, $"{Gen}/{f.name}.mat");
+                    return flat[m] = f;
+                }).ToArray();
+            }
+            return real;
+        }
+
+        static Color Mean(Texture t)
+        {
+            var path = t ? AssetDatabase.GetAssetPath(t) : "";
+            if (!File.Exists(path)) return Color.white;
+            var copy = new Texture2D(2, 2);
+            Need(copy.LoadImage(File.ReadAllBytes(path)), "cannot read " + path);
+            var p = copy.GetPixels32();
+            var sum = Color.clear;
+            int n = 0;
+            for (int i = 0; i < p.Length; i += 211, n++) sum += ((Color)p[i]).linear;
+            UnityEngine.Object.DestroyImmediate(copy);
+            return sum / n;
+        }
+
+        /// <summary>The bake blocks the main thread, so a second thread ends the editor when it hangs (batch mode only).</summary>
+        static IDisposable Watchdog(int minutes)
+        {
+            bool batch = Application.isBatchMode;
+            return new System.Threading.Timer(_ =>
+            {
+                if (!batch) return;
+                Console.WriteLine($"ROOM BUILD FAILED: light bake ran over {minutes} min");
+                Console.Out.Flush();
+                System.Diagnostics.Process.GetCurrentProcess().Kill();
+            }, null, minutes * 60000, System.Threading.Timeout.Infinite);
         }
 
         static float Level()

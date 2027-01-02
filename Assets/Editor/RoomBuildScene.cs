@@ -208,6 +208,7 @@ namespace UnityRoom
 
         static void Static(MeshRenderer r, bool gi, bool mapped)
         {
+            gi &= mapped; // only large plain parts go to the light baker; the rest is lit by probes
             var flags = StaticEditorFlags.BatchingStatic | StaticEditorFlags.ReflectionProbeStatic;
             if (gi) flags |= StaticEditorFlags.ContributeGI;
             GameObjectUtility.SetStaticEditorFlags(r.gameObject, flags);
@@ -397,8 +398,12 @@ namespace UnityRoom
             Lamp(set, 0, 1.7f, new Vector3(0, 0, 1.7f), 6, 84, true, true);
             Lamp(set, -2.7f, 1.3f, new Vector3(-2.7f, .9f, .75f), 5, 66, true, false);
             Lamp(set, 3.4f, 2, new Vector3(3.5f, .4f, 1.9f), 5, 74, true, false);
+            foreach (var l in set.GetComponentsInChildren<Light>()) l.intensity *= LampScale;
             Merge(set);
         }
+
+        /// <summary>Measured in the cloud: with 1 the mean baked light was 6.876, wanted is Target.</summary>
+        const float LampScale = .061f;
 
         static void Strips(Transform parent, Vector3 at, float turn)
         {

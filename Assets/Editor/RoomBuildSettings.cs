@@ -155,9 +155,12 @@ namespace UnityRoom
             Prop(a, "m_AdditionalLightShadowsSupported").boolValue = true;
             Prop(a, "m_AdditionalLightsShadowmapResolution").intValue = atlas;
             Prop(a, "m_SoftShadowsSupported").boolValue = true;
-            Prop(a, "m_SoftShadowQuality").intValue = (int)(light ? SoftShadowQuality.Low : SoftShadowQuality.High);
+            Prop(a, "m_SoftShadowQuality").intValue = (int)SoftShadowQuality.Medium;
             Prop(a, "m_ReflectionProbeBlending").boolValue = true;
             Prop(a, "m_ReflectionProbeBoxProjection").boolValue = true;
+            // not used here; every switch left on multiplies the shader variants, and the build time
+            foreach (var off in new[] { "m_MainLightShadowsSupported", "m_SupportsLightCookies", "m_EnableLODCrossFade", "m_SupportsTerrainHoles", "m_SupportDataDrivenLensFlare", "m_SupportScreenSpaceLensFlare" })
+                Prop(a, off).boolValue = false;
             a.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.CreateAsset(asset, $"{Gen}/URP_{name}.asset");
             return asset;
