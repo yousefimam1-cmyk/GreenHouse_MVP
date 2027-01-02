@@ -47,7 +47,7 @@ def drape(W, H, rest, leg, loop, ys, R):
                 if lv: piv = piv + A @ Y[t] @ off
                 pr = (piv - c) @ d; rest_r = np.hypot(*(rest[26 + 2 * k + lv] - rest[0])[[0, 2]]); best = .5 * th[0, t, k] if lv else 0.
                 for x, r, low in q:
-                    h = (x - c) * [1, 0, 1]; m = np.linalg.norm(h); g = np.degrees(np.arccos(np.clip(h @ d / max(m, 1e-6), -1, 1))); out = m * np.cos(np.radians(max(0, g - 22))) if g < 90 else h @ d
+                    h = (x - c) * [1, 0, 1]; m = np.linalg.norm(h); g = np.degrees(np.arccos(np.clip(h @ d / max(m, 1e-6), -1, 1))); out = m * np.cos(np.radians(max(0, g - 34))) if g < 90 else h @ d
                     dn = piv[1] - x[1]
                     if dn < .05: continue
                     y0 = rest[26 + 2 * k + lv][1] - dn; a = np.degrees(np.arctan2(out + r - pr, dn) - np.arctan2(sr(k, y0) - rest_r, dn))
@@ -81,6 +81,7 @@ def fall(v, n, t, j, arm):
     an = np.arctan2(P[:, 0], z); hem = P[:, 1].min(); ys, R = surface(np.stack([P[:, 0], P[:, 1], P[:, 2]], 1)[a_ < .2], c, hem, hip - .02)   # a fall at least as wide as the line from hip to hem
     b = (an / (2 * np.pi) * 12) % 12; b0 = np.floor(b).astype(int) % 12; f = b - np.floor(b); top = R[b0, -1] * (1 - f) + R[(b0 + 1) % 12, -1] * f; bot = R[b0, 1] * (1 - f) + R[(b0 + 1) % 12, 1] * f; now = np.array([np.interp(y, ys, R[i]) * (1 - q) + np.interp(y, ys, R[(i + 1) % 12]) * q for y, i, q in zip(P[:, 1], b0, f)])
     line = bot + (top - bot) * np.clip((P[:, 1] - hem) / (hip - hem), 0, 1); r2 = r2 + k * np.maximum(0, line - now) * .9
+    dn = np.clip((hip - .02 - P[:, 1]) / .35, 0, 1); el = 1 / np.sqrt((np.sin(an) / (.175 + .03 * dn)) ** 2 + (np.cos(an) / (.115 + .035 * dn)) ** 2) * (hip / .96); r2 = r2 + k * dn * np.maximum(0, el - now) * .9   # room for the calves behind
     g = r2 / np.maximum(r, 1e-4); Q = P.copy(); Q[:, 0] *= g; Q[:, 2] = c[2] + z * g
     T_ = ix[t]; fn = np.cross(Q[T_[:, 1]] - Q[T_[:, 0]], Q[T_[:, 2]] - Q[T_[:, 0]]); nn = np.zeros((N_, 3))
     for a in range(3): np.add.at(nn, T_[:, a], fn)
@@ -119,7 +120,14 @@ def main(src):
         if D.parts[pi]['name'] not in ROBES: continue
         for l, (v, n) in enumerate(R_):
             v2, n2 = fall(v.astype(float), n.astype(float), D.parts[pi]['lods'][l]['t'], D.bodies[bi]['j'], even[pi, l]); o = S_[bi, pi, l]; raw[o:o + len(v) * 6] = np.round(v2 * 16000).astype('<i2').tobytes(); raw[o + len(v) * 6:o + len(v) * 9] = np.round(n2 * 127).astype('i1').tobytes()
-            if bi == 0 and l == 0 and D.parts[pi]['name'] == 'thobe': surf = surface(v2 * M, rest[0], .03, rest[0][1] - .02)
+            if bi == 0 and l == 0 and D.parts[pi]['name'] == 'thobe': surf = surface(v2 * M, rest[0], .03, rest[0][1] - .02); surf = surf[0], np.minimum(surf[1], np.array([.13, .15, .19, .20, .17, .12, .10, .12, .17, .20, .19, .15])[:, None])
+    pi = D.pi['feet']   # shins are always under a robe: thinner, so a calf never cuts through the cloth behind
+    for bi in {b for b, c in D.rec if c == pi}:
+        J = D.bodies[bi]['j']
+        for l, (v, n) in enumerate(D.rec[bi, pi]):
+            v = v.astype(float); k_ = sm(J[20][1] + .03, J[20][1] + .13, v[:, 1]); side = v[:, 0] * J[18][0] > 0
+            for q, a in ((side, 19), (~side, 23)): t = ((v[q, 1] - J[a + 1][1]) / (J[a][1] - J[a + 1][1]))[:, None]; ax = J[a + 1] * (1 - t) + J[a] * t; ax[:, 1] = v[q, 1]; v[q] = v[q] + (ax - v[q]) * (.5 * k_[q])[:, None]
+            o = S_[bi, pi, l]; raw[o:o + len(v) * 6] = np.round(v * 16000).astype('<i2').tobytes()
     out = bytes(raw); clips = {}
     for name, (loop, fps, H, q) in D.clips.items():
         if name in STAY: continue
