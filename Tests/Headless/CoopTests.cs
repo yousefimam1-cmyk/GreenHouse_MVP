@@ -45,7 +45,8 @@ class NetPair : INetBackend
         g.Connected = false; g.Reason = reason;
         ClientDisconnected?.Invoke(id);
     }
-    public void SendToHost(string msg, bool reliable) { }
+    public readonly List<string> ToHost = new List<string>();
+    public void SendToHost(string msg, bool reliable) { ToHost.Add(msg); }
     public void SendToClient(ulong id, string msg, bool reliable) { var g = Guests.FirstOrDefault(x => x.Id == id && x.Connected); if (g != null) ToGuest(g, msg, reliable); }
     public void SendToClients(string msg, bool reliable) { foreach (var id in ClientIds) SendToClient(id, msg, reliable); }
 #pragma warning disable 0067

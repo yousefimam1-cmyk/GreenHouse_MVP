@@ -199,7 +199,7 @@ sealed class PlayBot
     readonly HashSet<string> once = new HashSet<string>();
     /// <summary>Do what the current goal asks. False = nothing can be done for it now (waiting).</summary>
     bool FollowGoal() { foreach (var m in MM.Open) if (Follow(m)) return true; return false; }
-    bool Follow(MissionDef m)
+    public bool Follow(MissionDef m)
     {
         string t = m.type; var f = FF.Fields[0];
         switch (t)

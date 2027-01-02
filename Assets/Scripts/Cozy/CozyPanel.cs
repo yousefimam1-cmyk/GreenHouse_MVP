@@ -64,7 +64,9 @@ public class CozyPanel
         var shaped = new List<string>();
         foreach (var l in lines) shaped.Add(Loc.Display(CozyKeys.PadLabels(l)));
         body.text = string.Join("\n", shaped.ToArray());
-        footer.text = UiKit.Keycaps(Loc.Display(CozyKeys.PadLabels(footerText)));
+        string keys = Loc.Display(CozyKeys.PadLabels(footerText));
+        if (TouchInput.Active) keys = Glyphs.Apply(keys);   // a phone has no keys: they become buttons (TouchPrompt)
+        footer.text = UiKit.Keycaps(keys);
         var a = Loc.IsArabic ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
         title.alignment = body.alignment = footer.alignment = a;
     }

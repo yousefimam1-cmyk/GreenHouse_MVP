@@ -152,7 +152,7 @@ public class Villagers : MonoBehaviour
         return line;
     }
 
-    private static string Line(string id, int hearts)
+    public static string Line(string id, int hearts)
     {
         switch (id)
         {
@@ -164,10 +164,10 @@ public class Villagers : MonoBehaviour
                                      "You're family now. Anything you need, just ask.";
             case "buyer":
                 return hearts <= 1 ? "Bring me good produce and I'll pay a fair price." :
-                       hearts == 2 ? "The hotels in Buraidah want fresh vegetables every week." :
+                       hearts == 2 ? (Regions.IsEgypt ? "The hotels in Cairo want fresh vegetables every week." : "The hotels in Buraidah want fresh vegetables every week.") :
                        hearts == 3 ? "Your crops sell fast - I'll pay you a bit more." :
-                       hearts == 4 ? "During the date festival, everyone in Qassim comes to the market." :
-                                     "I tell every buyer in Qassim about your farm!";
+                       hearts == 4 ? (Regions.IsEgypt ? "At harvest time the whole Delta comes to the market." : "During the date festival, everyone in Qassim comes to the market.") :
+                                     (Regions.IsEgypt ? "I tell every buyer in the Delta about your farm!" : "I tell every buyer in Qassim about your farm!");
             default:
                 return hearts <= 1 ? "Salam! Still getting used to the heat? Water early in the morning." :
                        hearts == 2 ? "Rotate your wheat with onions - the soil will thank you." :

@@ -127,6 +127,7 @@ public class GatherNodes : MonoBehaviour
     {
         if (Flat(p - CozyFx.FarmStart) < FarmClear || FarmPlan.Reserved(p, 3.2f)) return 0f;
         if (FarmFields.Instance != null && FarmFields.Instance.FieldAt(p, 4f) != null) return 0f;
+        foreach (var lot in DesertDressing.SellLots) if (Flat(p - lot) < 7f) return 0f;
         if (world == null || !world.IsBuilt) return d.where == "any" || d.where == "dry" ? 1f : 0.4f;
         var S = world.Shape; var L = world.Layout;
         if (world.TreeNear(p)) return 0f;

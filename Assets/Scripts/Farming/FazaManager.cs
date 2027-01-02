@@ -350,7 +350,7 @@ public class FazaManager : MonoBehaviour
         if (FarmLevel.Instance != null) FarmLevel.Instance.AddXp(60f);
         SaveData.Save();
         if (here) CozyFx.Alert(Loc.Display(string.Format(Loc.Raw("{0} neighbours, {1} jobs, one meal. You owe each of them a favour."), came, work)));
-        GameEvents.RaiseCustom("faza_done", work);
+        GameEvents.RaiseCustom("faza_done", Mathf.Max(1, work));   // they came: the goal counts even when you slept through their work
     }
     private void SendHome()
     {

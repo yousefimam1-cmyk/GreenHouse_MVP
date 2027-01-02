@@ -284,12 +284,17 @@ static class WorldTests
             T.Check("Stuck: an open spot on a nearby road is found", StuckRescue.FindSpot(ring.path[5] + Vector3.right * 6f, 0.6f, false, out var spot, ref yaw) && Flat(spot - ring.path[5]).magnitude < 12f);
             var intro = UnityEngine.Object.FindAnyObjectByType<StoryIntro>();   // no panel open (pushing in a menu is not walking)
             if (intro != null) typeof(StoryIntro).GetMethod("Close", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(intro, null);
+            // nor a film or a card left over from a section run before this one: rescue rightly waits for those
+            bool auto = CutsceneDirector.AutoPlay; CutsceneDirector.AutoPlay = false;
+            for (int i = 0; i < 600 && CutsceneDirector.Busy; i++) { CutsceneDirector.Instance.Skip(); FakeEngine.Tick(0.1f); }
+            for (int i = 0; i < 8 && UIManager.Instance.IsUIOpened; i++) { UIManager.Instance.SetExternalPanel(false); FakeEngine.Tick(0.1f); }
+            CutsceneDirector.AutoPlay = auto;
             FakeEngine.Tick(0.1f);
             int r0 = sr.PlayerRescues;
             StuckRescue.ForceInput = true;
             FakeEngine.Run(StuckRescue.StuckSeconds + 0.6f);
             StuckRescue.ForceInput = false;
-            T.Check("Stuck: pushing without moving for 3 s moves the player to open ground", sr.PlayerRescues == r0 + 1, sr.PlayerRescues + $" ui {UIManager.Instance?.IsUIOpened} wall {StuckRescue.AgainstWall(pl, new Vector2(0, 1))} drive {Vehicle.Current?.IsDriving} ts {Time.timeScale} pos {pl.position}");
+            T.Check("Stuck: pushing without moving for 3 s moves the player to open ground", sr.PlayerRescues == r0 + 1, sr.PlayerRescues + $" busy {CutsceneDirector.Busy} open {string.Join(",", UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None).Where(c => c.gameObject.activeInHierarchy && c.sortingOrder > 45).Select(c => c.name))} ext {T.Get(UIManager.Instance, "externalCount")} ui {UIManager.Instance?.IsUIOpened} wall {StuckRescue.AgainstWall(pl, new Vector2(0, 1))} drive {Vehicle.Current?.IsDriving} ts {Time.timeScale} pos {pl.position}");
             // asked for by the player: nearest safe ground, free of charge, every 5 seconds
             var cage = new List<GameObject>(); Vector3 at = Build.OnGround(back); foreach (var o in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right }) { var g = new GameObject("Cage"); g.transform.position = at + o * 0.8f + Vector3.up; var bc = g.AddComponent<BoxCollider>(); bc.size = new Vector3(1.8f, 2f, 0.3f); g.transform.rotation = Quaternion.LookRotation(o); cage.Add(g); }
             pl.position = at; FakeEngine.Run(StuckRescue.Cooldown + 0.5f); int money = eco.Money, u0 = sr.Unstucks; bool went = StuckRescue.Unstuck(); Vector3 spot2 = pl.position;

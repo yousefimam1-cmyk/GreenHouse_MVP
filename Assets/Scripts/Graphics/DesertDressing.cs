@@ -716,8 +716,12 @@ public class DesertDressing : MonoBehaviour
 
     // The map's selling-point buildings (market.json points with "building", e.g. the Delta's cotton gin, rice mill and
     // village souq) as small buildings with signs behind the market pad. Their prices come from MarketManager.
+    /// <summary>Where the selling-point buildings stand: nothing else is put there.</summary>
+    public static readonly System.Collections.Generic.List<Vector3> SellLots = new System.Collections.Generic.List<Vector3>();
+
     private void BuildSellPoints()
     {
+        SellLots.Clear();
         var points = MarketManager.Buildings(Regions.CurrentId);
         if (points.Count == 0 || DeliveryZone.Market == null) return;
         Vector3 m = Flat(DeliveryZone.Market.transform.position);
@@ -737,7 +741,7 @@ public class DesertDressing : MonoBehaviour
                 // a parapet board on the roof's front edge
                 Build.Part(PrimitiveType.Cube, go.transform, new Vector3(0f, 3.98f, 2.55f), new Vector3(4.8f, 0.76f, 0.1f), Build.Mat(new Color(0.16f, 0.36f, 0.22f), 0.3f), "Name board");
                 SignBoard.Paint(go.transform, new Vector3(0f, 3.98f, 2.55f), Quaternion.Euler(0f, 180f, 0f), 4.8f, 0.76f, 0.1f, sp.nameEn, Color.white, false);
-                Keep(p, 4f); Mark(p); SellPoints++; taken++;
+                Keep(p, 4f); Mark(p); SellPoints++; taken++; SellLots.Add(p);
                 break;
             }
         }
