@@ -36,7 +36,14 @@ static class SmashTests
         Throw(party, put, jar, hard);
         T.Check("Thrown hard: the jar breaks", party.PropBroken(jar));
         T.Check("Pieces fly", Smash.Alive > 0, "" + Smash.Alive);
-        int hen = Find(party, Party.Thing.Hen); Throw(party, put, hen, hard);
+        int hen = Find(party, Party.Thing.Hen); var body = party.PropBody(hen); float tall = body.localScale.y, low = tall;
+        Throw(party, put, hen, Vector3.zero); FakeEngine.Run(2f, 0.02f);
+        put(party.PropPosition(hen) + new Vector3(0f, 0f, -0.8f)); FakeEngine.Run(0.1f, 0.05f);
+        NetActions.Run(new NetActor { Id = 7, Name = "Sara", Level = NetPermission.Visitor, Position = party.PropPosition(hen) }, "party", new[] { "grab", "p" + hen });
+        for (int i = 0; i < 5; i++) { FakeEngine.Run(0.02f, 0.02f); low = Mathf.Min(low, body.localScale.y); }
+        T.Check("A caught hen squashes", low < tall * 0.9f, low + " of " + tall);
+        NetActions.Run(new NetActor { Id = 7, Name = "Sara", Level = NetPermission.Visitor, Position = party.PropPosition(hen) }, "party", new[] { "throw", "0,0,0", "0,0,0" }); FakeEngine.Run(2f, 0.02f);
+        Throw(party, put, hen, hard);
         T.Check("A thrown hen is fine and squashes back", !party.PropBroken(hen));
         FakeEngine.Run(9f, 0.05f);
         T.Check("Pieces are gone after 8 s", Smash.Alive == 0, "" + Smash.Alive);

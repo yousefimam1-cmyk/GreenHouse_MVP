@@ -88,6 +88,7 @@ public partial class Party
     public static bool Breakable(Thing t) => t == Thing.Melon || t == Thing.Pumpkin || t == Thing.Tomato || t == Thing.Jar || t == Thing.Crate || t == Thing.Bale || t == Thing.Fence;
 
     public Thing PropKind(int i) => props[i].kind;
+    public Transform PropBody(int i) => props[i].t;
     public bool PropBroken(int i) => i >= 0 && i < props.Count && props[i].broken;
 
     private void SetBroken(int i, bool on)
