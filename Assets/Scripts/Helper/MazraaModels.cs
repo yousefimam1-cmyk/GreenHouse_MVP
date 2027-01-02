@@ -41,5 +41,28 @@ public static class MazraaModels
         return go.transform;
     }
 
+    public const string Zir = "Props/WaterJar";
+    // colour variants of the one texture set: as baked, older and paler, darker red
+    private static readonly Color[] ZirTints = { Color.white, new Color(0.86f, 0.9f, 0.88f), new Color(0.9f, 0.76f, 0.7f) };
+    private static readonly Material[] zirMats = new Material[3];
+
+    /// <summary>Give the zir at a spot one of its colours (the same spot always the same colour).</summary>
+    public static void TintZir(GameObject go, float x, float z)
+    {
+        int v = (int)Mathf.Repeat(Mathf.Floor(x * 3f + z * 7f), 3f);
+        if (go == null || v == 0) return;
+        foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+        {
+            var src = r.sharedMaterial; if (src == null) continue;
+            if (zirMats[v] == null)
+            {
+                zirMats[v] = new Material(src) { name = src.name + " tint " + v };
+                if (zirMats[v].HasProperty("_BaseColor")) zirMats[v].SetColor("_BaseColor", ZirTints[v]);
+                if (zirMats[v].HasProperty("_Color")) zirMats[v].SetColor("_Color", ZirTints[v]);
+            }
+            r.sharedMaterial = zirMats[v];
+        }
+    }
+
     private static float Inv(float v) => Mathf.Abs(v) < 1e-4f ? 1f : 1f / v;
 }

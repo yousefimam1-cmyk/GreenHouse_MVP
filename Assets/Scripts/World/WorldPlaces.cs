@@ -371,7 +371,13 @@ public static partial class WorldPlaces
     }
     public static void Trough(Ctx c, float x, float z, float len, float yaw, Material mat) { var q = Y(yaw); Vector3 o = V(x, 0, z); foreach (float s in new[] { -1f, 1f }) { c.m.Box(o + q * V(s * 0.38f, 0, 0), V(0.12f, 0.6f, len), q, mat); c.m.Box(o + q * V(0, 0, s * (len * 0.5f - 0.06f)), V(0.8f, 0.6f, 0.12f), q, mat); } c.m.Box(o, V(0.7f, 0.45f, len - 0.1f), q, WaterFlat); Solid(c, x, z, 0.9f, 0.6f, len, yaw); }
     public static Material WaterFlat => WorldMesh.Mat(new Color(0.16f, 0.28f, 0.3f), 0.9f);
-    public static void Jar(Ctx c, float x, float z, float s = 1f) { var m = Dye(LookMat.Plaster, 0.6f, 0.38f, 0.26f); c.m.Cone(V(x, 0, z), 0.14f * s, 0.35f * s, 10, m, 0.28f * s); c.m.Cone(V(x, 0.35f * s, z), 0.28f * s, 0.28f * s, 10, m, 0.12f * s); c.m.Cylinder(V(x, 0.63f * s, z), 0.14f * s, 0.07f * s, 10, Quaternion.identity, m); }
+    /// <summary>The zir on its stand; the generated clay pot where the model is not in the build. Row spacing allows width 0.6 to 0.72 m.</summary>
+    public static void Jar(Ctx c, float x, float z, float s = 1f)
+    {
+        float k = Mathf.Clamp(0.82f + (s - 1.1f) * 0.6f, 0.82f, 1.05f);
+        if (!c.Model("m:" + MazraaModels.Zir, x, z, Mathf.Repeat(x * 137f + z * 71f, 360f), 0.69f * k)) Pot(c, x, z, s);
+    }
+    private static void Pot(Ctx c, float x, float z, float s) { var m = Dye(LookMat.Plaster, 0.6f, 0.38f, 0.26f); c.m.Cone(V(x, 0, z), 0.14f * s, 0.35f * s, 10, m, 0.28f * s); c.m.Cone(V(x, 0.35f * s, z), 0.28f * s, 0.28f * s, 10, m, 0.12f * s); c.m.Cylinder(V(x, 0.63f * s, z), 0.14f * s, 0.07f * s, 10, Quaternion.identity, m); }
     public static void Bales(Ctx c, float x, float z, int nx, int nz, int ny, float yaw = 0f)
     {
         for (int y = 0; y < ny; y++) for (int i = 0; i < nx; i++) for (int k = 0; k < nz; k++) if (y < ny - 1 || (i + k) % 3 != 0) c.m.Box(V(x, y * 0.82f, z) + Y(yaw) * V((i - (nx - 1) * 0.5f) * 1.24f, 0, (k - (nz - 1) * 0.5f) * 2.46f), V(1.18f, 0.8f, 2.4f), Y(yaw + c.R * 1.5f), Hay);
@@ -1193,9 +1199,9 @@ public static partial class WorldPlaces
             case "najd_meteor": c.m.Dome(V(0, 0.2f, 0), 0.9f, WorldMesh.Mat(new Color(0.06f, 0.05f, 0.07f), 0.9f), false); for (int i = 0; i < 16; i++) { var q = Y(i * 22.5f); Taper(m, q * V(0, -0.2f, 3.6f), 1.7f, 1.2f, 0.8f, 0.35f, q, Dye(LookMat.Sand, 0.42f, 0.2f, 0.13f)); } break;
             case "najd_grandfather_palm": if (!MazraaModels.Has(OldPalm)) { c.m.Cylinder(V(0, 0, 0), 0.34f, 11f, 9, Quaternion.Euler(3f, 0, 0), Trunk); for (int i = 0; i < 12; i++) { var q = Y(i * 30f) * Quaternion.Euler(i % 2 == 0 ? 20f : -12f, 0, 0); m.Box(V(0, 11f, 0.55f) + q * V(0, 0, 1.9f), V(0.6f, 0.06f, 3.8f), q, Dye(LookMat.Grass, 0.26f, 0.4f, 0.16f)); } } Box(c, 0, 1.4f, 0.4f, 0.32f, 0.26f, 0.05f, WoodPale); Bench(c, 1.6f, 1.6f, 200f, Trunk); break;
             case "najd_truck_wreck": case "delta_sunk_boat": if (id == "delta_sunk_boat") { Boat(c, 0, 0.5f, 0, 8f, 25f, 1, false); m.Cylinder(V(0.4f, 0.4f, 0.8f), 0.08f, 6f, 7, Quaternion.Euler(18f, 0, 12f), Wood); Box(c, 0.6f, 0.75f, -1.2f, 0.7f, 0.45f, 0.45f, Wood, 30f); } else { var q = Quaternion.Euler(4f, 35f, -6f); m.Box(q * V(0, 0.2f, 0), V(1.7f, 0.55f, 4.4f), q, SheetRust); m.Box(q * V(0, 0.75f, 0.5f), V(1.5f, 0.75f, 1.4f), q, SheetRust); m.Box(q * V(0, 0.85f, 1.22f), V(1.3f, 0.5f, 0.05f), q, Dark); m.Box(q * V(0, 0.75f, -1.2f), V(1.5f, 0.06f, 1.7f), q, Dark); foreach (float s in new[] { -0.82f, 0.82f }) m.Box(q * V(s, 0.75f, -1.2f), V(0.07f, 0.4f, 1.9f), q, SheetRust); Rocks(m, Vector3.zero, 4f, 6, c.rnd, Stone, ground); Solid(c, 0, 0, 2f, 1.5f, 4.4f, 35f); } break;
-            case "delta_sakia": Box(c, 0, 0, 0, 0.9f, 0.35f, 0.9f, BrickOld); Jar(c, 0, 0, 1.6f); break;
+            case "delta_sakia": Box(c, 0, 0, 0, 0.9f, 0.35f, 0.9f, BrickOld); Pot(c, 0, 0, 1.6f); break;
             case "delta_grandma_tree": Box(c, 0, 0, 0, 0.5f, 0.5f, 0.12f, WoodPale, 20f); break;
-            case "delta_kiln_cat": Box(c, 0, 0, 0, 0.8f, 0.25f, 0.6f, Mat); Jar(c, 0.8f, 0.2f, 0.6f); break;
+            case "delta_kiln_cat": Box(c, 0, 0, 0, 0.8f, 0.25f, 0.6f, Mat); Pot(c, 0.8f, 0.2f, 0.6f); break;
             case "delta_lock_key": Box(c, 0, 0, 0, 0.5f, 0.3f, 0.35f, SteelGreen, 25f); break;
         }
     }
