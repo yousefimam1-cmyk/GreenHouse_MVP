@@ -68,7 +68,8 @@ public static partial class WorldPlaces
     public static Material Sack => LookLibrary.Tinted(LookMat.Hessian, Color.white);
     public static Material Goat => Dye(LookMat.Wool, 0.13f, 0.11f, 0.1f);
     public static Material Cream => Dye(LookMat.Linen, 0.85f, 0.79f, 0.68f);
-    public static Material Carpet => Dye(LookMat.Wool, 0.52f, 0.1f, 0.09f);
+    public static Material Carpet => rug != null ? rug : (rug = Resources.Load<Material>("Models/Mazraa/Props/Materials/PH_rug")) != null ? rug : Dye(LookMat.Wool, 0.52f, 0.1f, 0.09f);   // woven stripes (WorldMesh gives it world UVs)
+    private static Material rug;
     public static Material Cloth(int i) { switch (((i % 6) + 6) % 6) { case 0: return Dye(LookMat.Linen, 0.75f, 0.2f, 0.15f); case 1: return Dye(LookMat.Linen, 0.16f, 0.42f, 0.6f); case 2: return Dye(LookMat.Linen, 0.85f, 0.65f, 0.2f); case 3: return Dye(LookMat.Linen, 0.2f, 0.48f, 0.3f); case 4: return Cream; default: return Dye(LookMat.Linen, 0.5f, 0.2f, 0.42f); } }
     public static Material Door(int i) { switch (((i % 4) + 4) % 4) { case 0: return Dye(LookMat.Wood, 0.16f, 0.4f, 0.38f); case 1: return Dye(LookMat.Wood, 0.5f, 0.17f, 0.12f); case 2: return Dye(LookMat.Wood, 0.17f, 0.3f, 0.52f); default: return Dye(LookMat.Wood, 0.62f, 0.44f, 0.18f); } }
     public static Material Pastel(int i) { switch (((i % 4) + 4) % 4) { case 0: return Dye(LookMat.Plaster, 0.82f, 0.72f, 0.5f); case 1: return Dye(LookMat.Plaster, 0.46f, 0.68f, 0.65f); case 2: return Dye(LookMat.Plaster, 0.8f, 0.52f, 0.4f); default: return Dye(LookMat.Plaster, 0.85f, 0.82f, 0.72f); } }
@@ -306,9 +307,26 @@ public static partial class WorldPlaces
     public static void Rail(Ctx c, float ax, float az, float bx, float bz, float h, Material mat, int rails = 3, bool solid = true, float gap = 2.5f)
     {
         Vector3 a = V(ax, 0, az), d = V(bx - ax, 0, bz - az); float len = d.magnitude, yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; int n = Mathf.Max(1, Mathf.RoundToInt(len / gap));
-        for (int i = 0; i <= n; i++) c.m.Box(a + d * (i / (float)n), V(0.09f, h, 0.09f), Y(yaw), mat);
-        for (int i = 1; i <= rails; i++) c.m.Box(a + d * 0.5f + Vector3.up * (h * i / rails - 0.08f), V(0.05f, 0.06f, len), Y(yaw), mat);
+        if (mat == Wood || mat == WoodPale) Poles(c.m, a, d, n, h, mat, rails);
+        else
+        {
+            for (int i = 0; i <= n; i++) c.m.Box(a + d * (i / (float)n), V(0.09f, h, 0.09f), Y(yaw), mat);
+            for (int i = 1; i <= rails; i++) c.m.Box(a + d * 0.5f + Vector3.up * (h * i / rails - 0.08f), V(0.05f, 0.06f, len), Y(yaw), mat);
+        }
         if (solid) Solid(c, a.x + d.x * 0.5f, a.z + d.z * 0.5f, 0.12f, h, len, yaw);
+    }
+
+    /// <summary>A pole fence: posts of uneven height leaning a little, each rail its own branch tied a bit higher or lower.</summary>
+    private static void Poles(WorldMesh m, Vector3 a, Vector3 d, int n, float h, Material mat, int rails)
+    {
+        System.Func<int, float> j = k => Mathf.Repeat(Mathf.Sin((a.x + a.z * 7f + k * 13.7f) * 12.9f) * 43758f, 1f) - 0.5f;   // the same every visit
+        for (int i = 0; i <= n; i++) m.Cylinder(a + d * (i / (float)n), 0.055f + 0.012f * j(i), h + 0.14f * j(i + 50), 7, Quaternion.Euler(j(i + 9) * 7f, j(i) * 90f, j(i + 31) * 7f), mat);
+        for (int r = 1; r <= rails; r++)
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 p = a + d * (i / (float)n) + Vector3.up * (h * r / rails - 0.09f + 0.07f * j(r * 100 + i)), q = a + d * ((i + 1f) / n) + Vector3.up * (h * r / rails - 0.09f + 0.07f * j(r * 100 + i + 1));
+                Vector3 e = q - p; m.Cylinder(p - e * 0.04f, 0.032f + 0.01f * j(i + r), e.magnitude * 1.08f, 6, Quaternion.FromToRotation(Vector3.up, e.normalized), mat);
+            }
     }
 
     /// <summary>Yard fence round a place (a wall or rails), open toward the road (+z) for the gate.</summary>
@@ -402,7 +420,11 @@ public static partial class WorldPlaces
     private static void Pot(Ctx c, float x, float z, float s) { var m = Dye(LookMat.Plaster, 0.6f, 0.38f, 0.26f); c.m.Cone(V(x, 0, z), 0.14f * s, 0.35f * s, 10, m, 0.28f * s); c.m.Cone(V(x, 0.35f * s, z), 0.28f * s, 0.28f * s, 10, m, 0.12f * s); c.m.Cylinder(V(x, 0.63f * s, z), 0.14f * s, 0.07f * s, 10, Quaternion.identity, m); }
     public static void Bales(Ctx c, float x, float z, int nx, int nz, int ny, float yaw = 0f)
     {
-        for (int y = 0; y < ny; y++) for (int i = 0; i < nx; i++) for (int k = 0; k < nz; k++) if (y < ny - 1 || (i + k) % 3 != 0) c.m.Box(V(x, y * 0.82f, z) + Y(yaw) * V((i - (nx - 1) * 0.5f) * 1.24f, 0, (k - (nz - 1) * 0.5f) * 2.46f), V(1.18f, 0.8f, 2.4f), Y(yaw + c.R * 1.5f), Hay);
+        for (int y = 0; y < ny; y++) for (int i = 0; i < nx; i++) for (int k = 0; k < nz; k++) if (y < ny - 1 || (i + k) % 3 != 0)
+        {
+            Vector3 p = V(x, y * 0.82f, z) + Y(yaw) * V((i - (nx - 1) * 0.5f) * 1.24f, 0, (k - (nz - 1) * 0.5f) * 2.46f); float turn = yaw + c.R * 1.5f;
+            if (!c.Model("m:Props/Bale", p.x, p.z, turn, 0f, p.y)) c.m.Box(p, V(1.18f, 0.8f, 2.4f), Y(turn), Hay);
+        }
         Solid(c, x, z, nx * 1.24f, ny * 0.82f, nz * 2.46f, yaw);
     }
     public static void Tank(Ctx c, float x, float z, float h, float r, float t, Material mat)
@@ -991,7 +1013,10 @@ public static partial class WorldPlaces
     }
     private static void Cart(Ctx c, float x, float z, float yaw, Material load)
     {
-        var q = Y(yaw); Vector3 o = V(x, 0, z); c.m.Box(o + Vector3.up * 0.75f, V(1.4f, 0.1f, 2.4f), q, WoodPale); foreach (float s in new[] { -0.7f, 0.7f }) { c.m.Box(o + q * V(s, 0.85f, 0), V(0.06f, 0.35f, 2.4f), q, Wood); c.m.Box(o + q * V(s * 0.7f, 0.7f, 2.2f), V(0.08f, 0.08f, 2.2f), q, Wood); c.m.Cylinder(o + q * V(s * 1.15f - 0.05f, 0.6f, 0), 0.6f, 0.1f, 16, q * Quaternion.Euler(0, 0, -90f), Wood); } if (load != null) c.m.Box(o + Vector3.up * 0.85f, V(1.2f, 0.7f, 2f), q, load); Solid(c, x, z, 1.7f, 1.5f, 2.6f, yaw);
+        var q = Y(yaw); Vector3 o = V(x, 0, z), mid = o + q * V(0, 0, 1.05f);   // the model's middle: the shafts reach forward
+        if (!c.Model("m:Props/Cart", mid.x, mid.z, yaw)) { c.m.Box(o + Vector3.up * 0.75f, V(1.4f, 0.1f, 2.4f), q, WoodPale); foreach (float s in new[] { -0.7f, 0.7f }) { c.m.Box(o + q * V(s, 0.85f, 0), V(0.06f, 0.35f, 2.4f), q, Wood); c.m.Box(o + q * V(s * 0.7f, 0.7f, 2.2f), V(0.08f, 0.08f, 2.2f), q, Wood); c.m.Cylinder(o + q * V(s * 1.15f - 0.05f, 0.6f, 0), 0.6f, 0.1f, 16, q * Quaternion.Euler(0, 0, -90f), Wood); } }
+        if (load != null && !(load == Hay && c.Model("m:Props/Bale", x, z, yaw, 0f, 0.77f))) c.m.Box(o + Vector3.up * 0.77f, V(1.2f, 0.5f, 2f), q, load);
+        Solid(c, x, z, 1.7f, 1.5f, 2.6f, yaw);
     }
 
     private static void PigeonTower(Ctx c, float x, float z, float r, float h)
@@ -1093,7 +1118,7 @@ public static partial class WorldPlaces
         if (c.roadside) { Box(c, 0, 5.75f, 5f, 9f, 2f, 0.18f, brand); foreach (float s in new[] { -1f, 1f }) Box(c, s * 7.55f, 5.75f, 0, 0.18f, 2f, 9f, brand); }
         Box(c, 0, 5f, 0, 15f, 0.75f, 10f, Lime); Box(c, 0, 5.12f, 0, 15.3f, 0.35f, 10.3f, brand); Box(c, 0, 4.94f, 0, 14f, 0.06f, 9f, Lime);
         for (int i = 0; i < 4; i++) { float x = i % 2 == 0 ? -6f : 6f, z = i < 2 ? -3.2f : 3.2f; Box(c, x, 0, z, 0.45f, 5f, 0.45f, Lime); Box(c, x, 0, z, 0.6f, 1.1f, 0.6f, brand); }
-        foreach (float s in new[] { -2.6f, 2.6f }) { Box(c, s, 0, 0, 1.4f, 0.22f, 4.6f, Concrete); foreach (float z in new[] { -1.1f, 1.1f }) { Box(c, s, 0.22f, z, 0.62f, 1.75f, 0.9f, Lime); Box(c, s, 1.2f, z, 0.68f, 0.5f, 0.7f, Glass); Box(c, s, 1.97f, z, 0.7f, 0.28f, 1f, brand); foreach (float e in new[] { -0.36f, 0.36f }) { Box(c, s + e, 0.9f, z + 0.25f, 0.08f, 0.4f, 0.12f, SteelDark); Beam(c.m, V(s + e, 0.9f, z + 0.25f), V(s + e * 1.3f, 0.4f, z), 0.04f, Rubber); } } foreach (float z in new[] { -2.5f, 2.5f }) Cyl(c, s, 0, z, 0.1f, 1f, Paint(0.85f, 0.65f, 0.1f), 8); Solid(c, s, 0, 1.4f, 2.2f, 4.6f); c.m.Box(V(s, 4.88f, 0), V(1.6f, 0.06f, 0.4f), Quaternion.identity, Glow(1f, 0.95f, 0.85f)); c.lamps.Add(V(s, 4.3f, 0)); }
+        foreach (float s in new[] { -2.6f, 2.6f }) { Box(c, s, 0, 0, 1.4f, 0.22f, 4.6f, Concrete); foreach (float z in new[] { -1.1f, 1.1f }) { bool made = c.Model("m:Props/FuelPump", s, z, 0f, 0f, 0.22f); Box(c, s, 1.97f, z, 0.7f, 0.28f, 1f, brand); if (made) continue; Box(c, s, 0.22f, z, 0.62f, 1.75f, 0.9f, Lime); Box(c, s, 1.2f, z, 0.68f, 0.5f, 0.7f, Glass); foreach (float e in new[] { -0.36f, 0.36f }) { Box(c, s + e, 0.9f, z + 0.25f, 0.08f, 0.4f, 0.12f, SteelDark); Beam(c.m, V(s + e, 0.9f, z + 0.25f), V(s + e * 1.3f, 0.4f, z), 0.04f, Rubber); } } foreach (float z in new[] { -2.5f, 2.5f }) Cyl(c, s, 0, z, 0.1f, 1f, Paint(0.85f, 0.65f, 0.1f), 8); Solid(c, s, 0, 1.4f, 2.2f, 4.6f); c.m.Box(V(s, 4.88f, 0), V(1.6f, 0.06f, 0.4f), Quaternion.identity, Glow(1f, 0.95f, 0.85f)); c.lamps.Add(V(s, 4.3f, 0)); }
         c.m.Box(V(0, 0, -14f), V(13f, 3.8f, 6f), Quaternion.identity, Lime); Box(c, 0, 3.8f, -14f, 13.6f, 0.5f, 6.8f, brand); foreach (float x in new[] { -4.2f, 0.4f, 3.6f }) { Window(c, V(0, 0, -14f), Quaternion.identity, x, 0.7f, 3f, 2.6f, 2f, SteelDark, Glass); Shelves(c, x, 0.7f, -10.97f, 2.5f, 1.95f, (int)(x * 3f) + 20); } Foot(c, 0f, -14f, 13f, 6f, 0f); c.m.Box(V(0, 0, -14f), V(13.03f, 0.45f, 6.03f), Quaternion.identity, Grime(Lime)); DoorAt(c, V(0, 0, -14f), Quaternion.identity, -1.8f, 3.02f, 1.3f, 2.3f, Door(2), SteelDark); Solid(c, 0, -14f, 13f, 4.2f, 6f);
         Cyl(c, poleX, 0, poleZ, 0.2f, 7f, Steel, 8); Box(c, poleX, 5f, poleZ, sign ? 1.8f : 2.8f, 3.4f, sign ? 0.46f : 0.35f, brand); foreach (float s in new[] { 1f, -1f }) SponsorWorld.Face("fuel.pole", V(poleX, 6.7f, poleZ + s * 0.236f), s > 0f ? 0f : 180f, 1.65f, 3.3f); for (int i = 0; i < (sign ? 0 : 3); i++) Box(c, poleX, 5.3f + i * 0.95f, poleZ + 0.2f, 2.3f, 0.7f, 0.04f, Glow(0.95f, 0.8f, 0.35f)); Solid(c, poleX, poleZ, 0.5f, 7f, 0.5f); Tank(c, 14f, -12f, 2.6f, 1.2f, 1.8f, Sheet); Tyres(c, -8.4f, -10f, 4); Tyres(c, -9.5f, -10.2f, 3); Barrel(c, 8.2f, -9.9f, SheetRed); Barrel(c, 9f, -10.2f, SheetBlue); Crates(c, -5.8f, -10.3f, 5); Lamp(c, V(c.roadside ? -15f : -13f, 6f, lampZ), Quaternion.identity, true);
         foreach (float s in new[] { 1f, -1f }) SponsorWorld.Face("fuel.canopy", V(0, 5.38f, s * 5.16f), s > 0f ? 0f : 180f);

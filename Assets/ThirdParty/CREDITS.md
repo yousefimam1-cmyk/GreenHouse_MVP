@@ -29,6 +29,7 @@
 | namaqualand_stones_01 (polyhaven.com/a/namaqualand_stones_01) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/Node_loose_stone |
 | hessian_230 (polyhaven.com/a/hessian_230) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/Sacks (texture) |
 | weathered_brown_planks (polyhaven.com/a/weathered_brown_planks) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/Sacks (pallet texture) |
+| thatch_roof_angled (polyhaven.com/a/thatch_roof_angled) | Poly Haven | CC0 1.0 | Resources/Models/Mazraa/Props/Bale, Sheaf (straw texture, recoloured) |
 
 Recommended next imports (all free):
 - Quaternius "Farm Buildings" (CC0) - barn, silo, shop stall: Resources/Models/Barn, ShopStall.

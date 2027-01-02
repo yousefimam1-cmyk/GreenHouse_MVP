@@ -80,9 +80,12 @@ Original designs; plants use CC0 leaf and bark scans (CREDITS.md). Sheets: docs/
 | NajdTower | Models/Mazraa/NajdKit/NajdTower | 3.74 x 3.74 x 9.33 | 406/406/310 | 2048 | Round watch tower (marqab), landmark | Najd map: hill tops, village corner, late farm upgrade |
 | NajdWall_4m | Models/Mazraa/NajdKit/NajdWall_4m | 4.36 x 0.36 x 2.52 | 96/96/56 | 2048 | Yard wall segment 4 m long, 2.1 m high, runs along X | Najd map: villages, farm yard edges, qasr ruins. Snap walls end to end (4 m), put a Corner on each joint. |
 | NajdWall_Corner | Models/Mazraa/NajdKit/NajdWall_Corner | 0.62 x 0.62 x 3 | 48/48/12 | 2048 | Corner / end pier with stepped finial | Najd map: villages, farm yard edges, qasr ruins. Snap walls end to end (4 m), put a Corner on each joint. |
+| Bale | Models/Mazraa/Props/Bale | 1.42 x 2.53 x 0.95 | 2944/883/234 | 2048 | Straw bale tied with two twines | Barns, farm yards, depots (WorldPlaces.Bales) |
+| Bell | Models/Mazraa/Props/Bell | 0.41 x 0.41 x 0.45 | 772/308/115 | 2048 | Brass bell with its clapper | Roadside school bell |
 | Bench | Models/Mazraa/Props/Bench | 1.8 x 0.55 x 0.93 | 680/204 | 2048 | Plank bench with back and arms | Yards, squares, roadside shade (WorldPlaces.Bench) |
 | Campfire | Models/Mazraa/Props/Campfire | 1.62 x 1.57 x 0.47 | 276/276/266 | 2048 | Fire place: stone ring, charred logs, ash (flame and smoke come from the vfx) | Camps, farm yard evenings, tea spots |
-| Crates | Models/Mazraa/Props/Crates | 2.06 x 0.66 x 0.66 | 960/240/240 | 2048 | Stack of produce crates | Markets, packing shed, farm store (WorldPlaces.Crates) |
+| Cart | Models/Mazraa/Props/Cart | 1.9 x 4.52 x 1.26 | 2892/1156/346 | 2048 | Wooden farm cart with spoked, iron-tyred wheels | Yards, depots, markets |
+| Crates | Models/Mazraa/Props/Crates | 2.03 x 0.52 x 0.63 | 8720/3488/1045 | 2048 | Slatted crates of tomatoes, lemons, cucumbers, onions and aubergines | Markets, farm yard, shops |
 | Cushions | Models/Mazraa/Props/Cushions | 3.64 x 2.45 x 0.67 | 450/364/144 | 2048 | Floor seating: rug, three long cushions, back rests, coffee tray | Majlis, tents, cafe corners, house decor (FarmDecor / Decorations) |
 | Drum | Models/Mazraa/Props/Drum | 0.63 x 0.64 x 0.93 | 1473/589/220 | 2048 | Blue steel drum | Yards, depots (WorldPlaces.Barrel) |
 | DrumRed | Models/Mazraa/Props/DrumRed | 0.58 x 0.58 x 0.9 | 2000/799/299 | 2048 | Red steel drum | Yards, depots |
@@ -90,6 +93,7 @@ Original designs; plants use CC0 leaf and bark scans (CREDITS.md). Sheets: docs/
 | Fence_Gate | Models/Mazraa/Props/Fence_Gate | 2.3 x 0.18 x 1.95 | 184/184/100 | 2048 | Wooden gate 2 m between posts with a top bar | Pens and yards |
 | FirePit | Models/Mazraa/Props/FirePit | 1.3 x 1.29 x 0.35 | 3499/1399/524 | 2048 | Ring of stones with ash | Camps, tea spots |
 | FlowerPot | Models/Mazraa/Props/FlowerPot | 0.6 x 0.59 x 0.5 | 1200/480/179 | 2048 | Clay planter | Decor, doorways |
+| FuelPump | Models/Mazraa/Props/FuelPump | 0.68 x 1.18 x 1.77 | 1108/442/166 | 2048 | Fuel pump with counter, hoses and nozzles (brand head drawn in code) | Fuel stations |
 | Jars | Models/Mazraa/Props/Jars | 1.82 x 0.76 x 1.07 | 473/429/429 | 2048 | Three clay water jars | Doorways, wells, markets (WorldPlaces.Jar) |
 | Lantern | Models/Mazraa/Props/Lantern | 0.28 x 0.29 x 0.66 | 3000/1200/450 | 2048 | Wood and iron lantern; the lit panes are drawn in code | Every lamp post and gate lamp |
 | Node_clay_bank | Models/Mazraa/Props/Node_clay_bank | 2.22 x 1.54 x 0.69 | 120/120/110 | 2048 | Clay bank: red-brown lumps | Gathering spot (crafting); about 1.6 m footprint |
@@ -99,10 +103,14 @@ Original designs; plants use CC0 leaf and bark scans (CREDITS.md). Sheets: docs/
 | Node_rock | Models/Mazraa/Props/Node_rock | 2.25 x 1.1 x 0.78 | 2500/1000/375 | 2048 | Boulders: stone | Gathering spot |
 | Node_salt_crust | Models/Mazraa/Props/Node_salt_crust | 1.67 x 1.65 x 0.28 | 156/156/152 | 2048 | Salt crust: white plates and small mounds | Gathering spot (crafting); about 1.6 m footprint |
 | Node_twigs | Models/Mazraa/Props/Node_twigs | 1.46 x 1.44 x 0.12 | 108/108/108 | 2048 | Fallen twigs: a scatter of dry sticks | Gathering spot (crafting); about 1.6 m footprint |
-| Sacks | Models/Mazraa/Props/Sacks | 2.05 x 1.35 x 0.79 | 4048/1618/606 | 2048 | Burlap grain sacks on a pallet | Mills, markets, farm store |
+| Radio | Models/Mazraa/Props/Radio | 0.66 x 0.22 x 0.72 | 464/184/68 | 2048 | Old wooden radio | Roadside radio spot |
+| Sack | Models/Mazraa/Props/Sack | 0.68 x 0.54 x 0.82 | 1084/432/162 | 2048 | One tied grain sack | Roadside and story spots |
+| Sacks | Models/Mazraa/Props/Sacks | 2.05 x 1.35 x 0.88 | 7884/3152/1182 | 2048 | Woven grain sacks, tied and stitched, on a pallet | Mills, markets, farm store |
+| Sheaf | Models/Mazraa/Props/Sheaf | 1.87 x 0.93 x 1.93 | 3756/3016/3016 | 2048 | Three standing sheaves of dry stalks, tied | Against the farm yard wall |
 | Stall | Models/Mazraa/Props/Stall | 3.82 x 2.35 x 2.73 | 962/962/416 | 2048 | Market stall with striped awning, baskets of produce; counter faces +Z | Souqs, roadside stand, farm shop (catalog id ShopStall) |
 | StrawHeap | Models/Mazraa/Props/StrawHeap | 2.64 x 2.54 x 1.91 | 120/108/108 | 2048 | Straw heap 2.6 m wide with a pitchfork | Farm yards, threshing floors, Delta roofs and fields |
 | TeaChair | Models/Mazraa/Props/TeaChair | 0.48 x 0.52 x 0.95 | 448/156 | 2048 | Cafe chair with a rush seat | Round the tea tables (WorldPlaces.TeaTable) |
+| TeaSet | Models/Mazraa/Props/TeaSet | 0.55 x 0.55 x 0.26 | 1558/623/233 | 2048 | Enamel tea pot and glasses on a brass tray | Tea spots |
 | TeaTable | Models/Mazraa/Props/TeaTable | 0.86 x 0.86 x 0.96 | 1010/281 | 2048 | Round cafe table with a tray, brass teapot and two glasses of tea | Tea spots, yards, village squares (WorldPlaces.TeaTable) |
 | Tent | Models/Mazraa/Props/Tent | 5.85 x 6.02 x 2.51 | 440/392/304 | 2048 | Goat-hair camp tent, open to +Z, rug, cushions, Sadu-style divider | Bedouin camp, desert rest stops, herders (WorldPlaces.Tent) |
 | ToolRack | Models/Mazraa/Props/ToolRack | 3.67 x 0.53 x 1.45 | 9196/3218/1103 | 2048 | Spades, axe, broom, sledge and a bucket leaning on a wall | Farm yard lean-to |

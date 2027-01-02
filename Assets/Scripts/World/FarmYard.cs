@@ -113,7 +113,8 @@ public class FarmYard : MonoBehaviour
         foreach (float s in new[] { -1f, 1f }) { c.m.Box(new Vector3(s * 3.1f, 0f, f), new Vector3(0.75f, 2.6f, 0.75f), Quaternion.identity, WorldPlaces.Brick); c.m.Box(new Vector3(s * 3.1f, 2.6f, f), new Vector3(0.95f, 0.16f, 0.95f), Quaternion.identity, WorldPlaces.Lime); WorldPlaces.Solid(c, s * 3.1f, f, 0.75f, 2.7f, 0.75f); Leaf(c, s, f, WorldPlaces.Paint(0.16f, 0.52f, 0.52f, 0.4f)); }
         if (c.Model("m:Delta/PigeonTower", 11.2f, -8.4f, -30f, 3.9f)) WorldPlaces.Solid(c, 11.2f, -8.4f, 3f, 10f, 3f);
         c.m.Box(new Vector3(-12.6f, 0f, 1.5f), new Vector3(0.8f, 0.48f, 6f), Quaternion.identity, mud); WorldPlaces.Solid(c, -12.6f, 1.5f, 0.8f, 0.5f, 6f);   // the mastaba
-        for (int i = 0; i < 6; i++) c.m.Box(new Vector3(7.6f + i * 0.55f, 0f, -11.2f), new Vector3(0.5f, 1.6f + 0.3f * (i % 3), 0.7f), Quaternion.Euler(-6f, 0f, (i % 2) * 5f), WorldPlaces.Hay);   // maize stalks
+        bool sheaves = c.Model("m:Props/Sheaf", 8.3f, -11.2f, 0f) | c.Model("m:Props/Sheaf", 10.1f, -11.15f, 180f);
+        if (!sheaves) for (int i = 0; i < 6; i++) c.m.Box(new Vector3(7.6f + i * 0.55f, 0f, -11.2f), new Vector3(0.5f, 1.6f + 0.3f * (i % 3), 0.7f), Quaternion.Euler(-6f, 0f, (i % 2) * 5f), WorldPlaces.Hay);   // maize stalks
     }
 
     private static void Leaf(WorldPlaces.Ctx c, float s, float f, Material mat)

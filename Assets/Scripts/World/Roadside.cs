@@ -189,7 +189,7 @@ public class Roadside : MonoBehaviour
         var t = s.go.transform; s.presses = 0;
         switch (s.kind)
         {
-            case "tea": s.thing = Prop("fire", t, 0f, 0.6f); Prop("mat", t, 1.4f, 0f); break;
+            case "tea": s.thing = Prop("fire", t, 0f, 0.6f); Place("Props/TeaSet", Prop("mat", t, 1.4f, 0f).transform, 0f, 0.06f, 0f); break;
             case "car": s.thing = StuckCar(t, s.index); break;
             case "well": s.thing = Prop("v_well", t, 0f, -0.6f); break;
             case "bell":   // a frame with the bell hanging in it
@@ -200,6 +200,8 @@ public class Roadside : MonoBehaviour
                     var post = new GameObject("Bell post"); post.transform.SetParent(t, false); Solid(post, x, 1.1f, 0f, 0.2f, 2.2f, 0.2f);
                 }
                 Build.Part(PrimitiveType.Cube, t, new Vector3(0f, 2.2f, 0f), new Vector3(1.35f, 0.14f, 0.16f), wood);
+                s.thing = Place("Props/Bell", t, 0f, 1.69f, 0f);
+                if (s.thing != null) break;
                 s.thing = Build.Part(PrimitiveType.Cylinder, t, new Vector3(0f, 1.88f, 0f), new Vector3(0.34f, 0.18f, 0.34f), brass);
                 Build.Part(PrimitiveType.Cylinder, t, new Vector3(0f, 1.69f, 0f), new Vector3(0.48f, 0.04f, 0.48f), brass); break;
             case "fruit": Prop("palm", t, 0f, -1.2f); s.thing = Prop("sack", t, 0.6f, 0.2f); break;
@@ -207,7 +209,10 @@ public class Roadside : MonoBehaviour
             case "cat":
                 var cat = Actor.Spawn("cat", 0.5f, true, ActorMode.Stand, s.pos, t);
                 s.thing = cat != null ? cat.gameObject : null; break;
-            case "radio": Prop("crates", t, 0f, -0.4f); s.thing = Build.Part(PrimitiveType.Cube, t, new Vector3(0f, 1.05f, -0.4f), new Vector3(0.5f, 0.3f, 0.2f), Build.Mat(new Color(0.45f, 0.16f, 0.12f), 0.4f)); break;
+            case "radio":
+                var drum = Place("Props/DrumRed", t, 0f, 0f, -0.4f);
+                if (drum != null) { Solid(drum, 0f, 0.45f, 0f, 0.65f, 0.9f, 0.65f); s.thing = Place("Props/Radio", t, 0f, 0.9f, -0.4f); if (s.thing != null) break; }
+                Prop("crates", t, 0f, -0.4f); s.thing = Build.Part(PrimitiveType.Cube, t, new Vector3(0f, 1.05f, -0.4f), new Vector3(0.5f, 0.3f, 0.2f), Build.Mat(new Color(0.45f, 0.16f, 0.12f), 0.4f)); break;
             case "peddler": s.thing = Prop("crates", t, 0.9f, 0.3f); break;
             case "stranger": s.thing = Prop("sack", t, 0.6f, 0.4f); break;
             case "lift": Prop("sack", t, -1.9f, 0.5f); break;   // the traveller's bag
@@ -228,6 +233,13 @@ public class Roadside : MonoBehaviour
             if (!w.RoadNear(p, 1.2f) && !Physics.CheckCapsule(p + Vector3.up * 1.8f, p + Vector3.up * 2.2f, 1.3f, ~0, QueryTriggerInteraction.Ignore)) return p;
         }
         return at;
+    }
+
+    private static GameObject Place(string model, Transform parent, float x, float y, float z)
+    {
+        var go = MazraaModels.Spawn(model, parent);
+        if (go != null) go.transform.localPosition = new Vector3(x, y, z);
+        return go;
     }
 
     private static GameObject Prop(string id, Transform parent, float x, float z)
