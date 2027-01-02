@@ -41,6 +41,12 @@ public struct PlaceModel
         go = new GameObject(n); go.transform.SetParent(parent, false);
         var m = MazraaModels.Spawn(n, go.transform);
         if (m == null) { Object.Destroy(go); return null; }
+        var house = Houses.Find(n);
+        if (house != null)
+        {   // stands by its own origin, size = its scale
+            if (tint.a > 0f) MazraaModels.Tint(go, tint); Houses.Extras(go.transform, house); go.transform.localScale = Vector3.one * (size > 0f ? size : 1f);
+            go.transform.localPosition = new Vector3(x, y, z); go.transform.localRotation = rot; return go;
+        }
         // the models' origins are at their first room: bring the footprint's middle to x / z
         Bounds b = LocalBounds(go.transform);
         float k = size > 0f && b.size.x > 0.1f ? Mathf.Clamp(size / b.size.x, 0.82f, 1.6f) : 1f;

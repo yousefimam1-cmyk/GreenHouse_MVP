@@ -145,11 +145,7 @@ public static partial class WorldPlaces
     /// <summary>Najdi mud house: leaning plastered walls, stepped crenellations, triangle vents, white trim, painted door, roof spouts.</summary>
     public static void NajdHouse(Ctx c, float x, float z, float w, float d, float h, float yaw, int style = 0, bool door = true)
     {
-        if (door && c.Model(h > 5f ? "m:NajdHouse/NajdHouse_3" : w < 7.6f ? "m:NajdHouse/NajdHouse_1" : "m:NajdHouse/NajdHouse_2", x, z, yaw, w))
-        {   // the collider takes the model's own footprint (sizes in MODELS.md)
-            float mw = h > 5f || w >= 7.6f ? 11.6f : 5.85f, md = h > 5f ? 10.61f : w >= 7.6f ? 9.3f : 4.78f, k = Mathf.Clamp(w / mw, 0.82f, 1.6f);
-            Solid(c, x, z, mw * k, h, md * k, yaw); Vector3 dp = V(x, 0, z) + Y(yaw) * V(0, 0, md * k * 0.5f); c.doors.Add(new Vector3(dp.x, yaw, dp.z)); c.homes.Add(new Vector3(dp.x, yaw, dp.z)); return;
-        }
+        if (door && Houses.Place(c, false, x, z, w, d, h > 5f ? 2 : 1, yaw, style)) return;
         var q = Y(yaw); Vector3 o = V(x, 0, z); var wall = style % 3 == 2 ? MudOld : Mud;
         c.m.Box(o, V(w + 0.3f, 0.45f, d + 0.3f), q, Stone);
         Taper(c.m, o, w, d, h, 0.22f, q, wall);
@@ -202,7 +198,7 @@ public static partial class WorldPlaces
     /// <summary>Delta house: concrete frame with brick infill, painted front, shutters, balcony, rebar waiting for the next floor, laundry.</summary>
     public static void DeltaHouse(Ctx c, float x, float z, float w, float d, int floors, float yaw, int style, bool painted)
     {
-        if (style % 3 != 2 && c.Model(floors > 1 ? "m:Delta/DeltaHouse_Brick" : "m:Delta/DeltaHouse_Wash", x, z, yaw, w)) { Solid(c, x, z, w, floors * 3.2f, d, yaw); Vector3 dp = V(x, 0, z) + Y(yaw) * V(-w * 0.24f, 0, d * 0.5f); c.doors.Add(new Vector3(dp.x, yaw, dp.z)); c.homes.Add(new Vector3(dp.x, yaw, dp.z)); return; }   // every third keeps the concrete frame: villages are mixed
+        if (Houses.Place(c, true, x, z, w, d, floors, yaw, style)) return;
         var q = Y(yaw); Vector3 o = V(x, 0, z); const float F = 3.2f; float h = floors * F;
         c.m.Box(o, V(w + 0.2f, 0.4f, d + 0.2f), q, Concrete);
         c.m.Box(o, V(w - 0.16f, h - 0.05f, d - 0.16f), q, Brick);   // under the roof slab, not in its plane
