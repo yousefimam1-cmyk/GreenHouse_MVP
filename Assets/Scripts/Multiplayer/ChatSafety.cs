@@ -18,7 +18,7 @@ public static class ChatSafety
     public enum ChatMode { Everyone, FriendsOnly, Off }
     public enum JoinMode { Anyone, FriendsOnly }
 
-    public const string ReportEmail = "moimam@gmail.com";
+    public const string ReportEmail = "yousefimam@sonic.com.eg";
     private const string ChatKey = "mazraa.chat.mode", JoinKey = "mazraa.join.mode", BlockedKey = "mazraa.chat.blocked", FriendsKey = "mazraa.chat.friends";
 
     public static string ReportPath => Path.Combine(Application.persistentDataPath, "mazraa_reports.txt");

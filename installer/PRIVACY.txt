@@ -1,5 +1,5 @@
 Mazraa - Privacy Policy
-Last updated: 17 October 2026
+Last updated: 2 January 2027
 
 Mazraa is a farming game by Almadarek Games (publisher account: Sladewilsontv). You can play alone, or farm together
 with up to 3 other players over the internet or on your local network (co-op).
@@ -7,8 +7,11 @@ with up to 3 other players over the internet or on your local network (co-op).
 What we collect: no personal information. The game does not ask for your real name, e-mail, phone number, location,
 contacts or photos, has no accounts or passwords, does not show third-party ads and does not sell or share data.
 
+Time check: to work out how long your crops grew while you were away, the game asks a public web server (Cloudflare)
+for the current time. It sends no information about you; as with any web request, that server sees your IP address.
+
 What stays on your PC: your save games, settings, friends / blocked lists and a small local gameplay statistics file
-are stored only in your Windows user folder (AppData). They never leave your computer. Uninstalling the game removes
+are stored only in your Windows user folder (AppData), or in the game's private storage on Android. They never leave your device. Uninstalling the game removes
 them (Microsoft Store version) or you can delete the "Almadarek Games\Mazraa" folder under AppData\LocalLow.
 
 Online co-op (only when you choose Multiplayer > Host an online game, Join with a code or Browse public games):
@@ -35,4 +38,4 @@ Crash reports: the Unity engine may write a local crash log; it is not sent anyw
 Children: the game asks no one, including children, for personal information. Online chat can be turned off in
 Multiplayer settings, and "Friends only" keeps strangers out of your farm and your chat.
 
-Contact: moimam@gmail.com
+Contact: yousefimam@sonic.com.eg
