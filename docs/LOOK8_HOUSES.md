@@ -17,3 +17,6 @@
 
 Shared: wall sets BuildMud / BuildPlaster / BuildBrick (2K, Poly Haven), kit atlas BuildKit (2K) with 13 pieces
 (Tools/blender/build_buildtex.py, build_buildkit.py; merged by BuildingKit.cs into each place's mesh).
+
+Wave 1 left out: the NajdHouse / DeltaHouse prefab models (farm house and most village houses) keep their own textures;
+shop fronts, stairs and cables are not in the kit yet; no interiors changed. Pictures: scenarios houses, houses_delta.

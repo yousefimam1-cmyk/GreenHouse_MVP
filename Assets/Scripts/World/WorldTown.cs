@@ -102,16 +102,16 @@ public static class WorldTown
         if (!delta)
             m.walls = new[]
             {
-                LookLibrary.Tinted(LookMat.BuildMud, new Color(0.74f, 0.57f, 0.4f)), LookLibrary.Tinted(LookMat.BuildMud, new Color(0.66f, 0.49f, 0.34f)),
+                LookLibrary.Tinted(LookMat.BuildMud, new Color(0.68f, 0.59f, 0.48f)), LookLibrary.Tinted(LookMat.BuildMud, new Color(0.62f, 0.49f, 0.37f)),
                 LookLibrary.Tinted(LookMat.BuildPlaster, new Color(0.97f, 0.92f, 0.82f)), LookLibrary.Tinted(LookMat.BuildPlaster, new Color(0.93f, 0.84f, 0.7f)),
-                LookLibrary.Tinted(LookMat.BuildPlaster, Color.white), LookLibrary.Tinted(LookMat.BuildMud, new Color(0.6f, 0.45f, 0.33f)),
+                LookLibrary.Tinted(LookMat.BuildPlaster, Color.white), LookLibrary.Tinted(LookMat.BuildMud, new Color(0.57f, 0.43f, 0.3f)),
             };
         else
             m.walls = new[]
             {
-                LookLibrary.Tinted(LookMat.BuildBrick, new Color(0.92f, 0.86f, 0.82f)), LookLibrary.Tinted(LookMat.BuildPlaster, new Color(0.96f, 0.88f, 0.68f)),
+                LookLibrary.Tinted(LookMat.BuildBrick, new Color(0.66f, 0.45f, 0.35f)), LookLibrary.Tinted(LookMat.BuildPlaster, new Color(0.96f, 0.88f, 0.68f)),
                 LookLibrary.Tinted(LookMat.BuildPlaster, new Color(0.76f, 0.86f, 0.9f)), LookLibrary.Tinted(LookMat.BuildPlaster, new Color(0.95f, 0.76f, 0.66f)),
-                LookLibrary.Tinted(LookMat.Concrete, Color.white), LookLibrary.Tinted(LookMat.BuildBrick, new Color(0.76f, 0.7f, 0.68f)),
+                LookLibrary.Tinted(LookMat.Concrete, Color.white), LookLibrary.Tinted(LookMat.BuildBrick, new Color(0.58f, 0.4f, 0.33f)),
             };
         m.trim = LookLibrary.Tinted(LookMat.Concrete, new Color(0.95f, 0.93f, 0.88f));
         m.roof = LookLibrary.Tinted(LookMat.Concrete, new Color(0.8f, 0.77f, 0.72f));

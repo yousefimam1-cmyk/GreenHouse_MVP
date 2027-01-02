@@ -124,9 +124,9 @@ public static class LookLibrary
             case LookMat.Wool: return new Color(0.88f, 0.84f, 0.76f);
             case LookMat.Hessian: return new Color(0.7f, 0.6f, 0.44f);
             case LookMat.PalmBark: return new Color(0.54f, 0.45f, 0.34f);
-            case LookMat.BuildMud: return new Color(0.83f, 0.83f, 0.8f);
-            case LookMat.BuildPlaster: return new Color(0.87f, 0.87f, 0.86f);
-            case LookMat.BuildBrick: return new Color(0.68f, 0.46f, 0.33f);
+            case LookMat.BuildMud: return new Color(0.91f, 0.83f, 0.74f);
+            case LookMat.BuildPlaster: return new Color(0.88f, 0.86f, 0.85f);
+            case LookMat.BuildBrick: return new Color(0.76f, 0.53f, 0.38f);
             case LookMat.BuildKit: return new Color(0.5f, 0.42f, 0.34f);
             case LookMat.Bark: return new Color(0.36f, 0.29f, 0.23f);
             case LookMat.EucBark: return new Color(0.72f, 0.69f, 0.62f);
