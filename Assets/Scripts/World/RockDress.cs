@@ -81,6 +81,8 @@ public class RockDress : MonoBehaviour
         return new Vector2(w.GroundY(p + Vector3.right * e) - w.GroundY(p - Vector3.right * e), w.GroundY(p + Vector3.forward * e) - w.GroundY(p - Vector3.forward * e)) * (1f / (2f * e));
     }
 
+    private static bool Floats(OpenWorld w, Vector3 p) => p.y - w.GroundY(p) > 2f;
+
     private Cell Make(int ix, int iz, OpenWorld world)
     {
         var cell = new Cell(); var list = new List<Matrix4x4>[Slots];
@@ -113,7 +115,14 @@ public class RockDress : MonoBehaviour
                     var normal = new Vector3(-g.x, 1f, -g.y).normalized;
                     var up = Vector3.ProjectOnPlane(Vector3.up, normal).normalized;
                     float along = Mathf.Clamp(Step * Mathf.Sqrt(1f + grade * grade) * 1.2f, 9f, 22f);
-                    put(pick % Faces, Matrix4x4.TRS(p, Quaternion.LookRotation(normal, up), new Vector3(Step * (1.35f + size * 0.5f), along, 1.4f + size * 1.4f)), p.y);
+                    // a slab must not stick out over the crest or past a corner: shrink it until its ends meet the land
+                    var right = Vector3.Cross(up, normal).normalized;
+                    float wide = Step * (1.35f + size * 0.5f), fit = 1f;
+                    while (fit > 0.35f && (Floats(world, p + up * (along * 0.5f * fit)) || Floats(world, p - up * (along * 0.5f * fit))
+                           || Floats(world, p + right * (wide * 0.5f * fit)) || Floats(world, p - right * (wide * 0.5f * fit)))) fit *= 0.7f;
+                    if (fit <= 0.35f) continue;
+                    along *= fit;
+                    put(pick % Faces, Matrix4x4.TRS(p, Quaternion.LookRotation(normal, up), new Vector3(wide * fit, along, (1.4f + size * 1.4f) * fit)), p.y);
                 }
                 else
                 {   // scree: only under a face
@@ -170,7 +179,7 @@ public class RockDress : MonoBehaviour
         if (ripple != null) return ripple;
         const int lines = 15, segs = 10;
         var v = new List<Vector3>(); var t = new List<int>(); var uv = new List<Vector2>();
-        float[] dz = { -0.5f, 0.2f, 0.5f }, h = { -0.03f, 0.04f, -0.03f };   // a long windward side, a short lee side
+        float[] dz = { -0.5f, 0.2f, 0.5f }, h = { -0.04f, 0.065f, -0.04f };   // a long windward side, a short lee side
         for (int i = 0; i < lines; i++)
             for (int s = 0; s <= segs; s++)
             {
@@ -179,7 +188,7 @@ public class RockDress : MonoBehaviour
                 for (int k = 0; k < 3; k++)
                 {
                     var p = new Vector3(x, h[k] > 0f ? h[k] * fade - 0.004f : h[k], line + dz[k] / lines);
-                    v.Add(p); uv.Add(new Vector2(p.x * 2.9f, p.z * 2.9f));
+                    v.Add(p); uv.Add(new Vector2(p.x * 14f, p.z * 14f));
                     if (s == 0 || k == 2) continue;
                     int at = v.Count - 1, back = at - 3;
                     t.Add(back); t.Add(back + 1); t.Add(at); t.Add(at); t.Add(back + 1); t.Add(at + 1);

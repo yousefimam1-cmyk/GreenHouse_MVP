@@ -103,7 +103,7 @@ public class FarmFieldObject : Interactable
             for (int k = 0; k <= nx; k++, i++)
             {
                 float x = (k / (float)nx - 0.5f) * w, z = (j / (float)nz - 0.5f) * d;
-                float edge = Mathf.Clamp01(Mathf.Min(w * 0.5f - Mathf.Abs(x), d * 0.5f - Mathf.Abs(z)) / 0.35f);
+                float edge = Mathf.Clamp01(Mathf.Min(w * 0.5f - Mathf.Abs(x), d * 0.5f - Mathf.Abs(z)) / 1.3f);
                 float wander = (Mathf.PerlinNoise(x * 0.9f + 3f, z * 0.7f) - 0.5f) * 0.14f;
                 float ridge = 0.5f + 0.5f * Mathf.Cos((x + wander) * 2f * Mathf.PI / period);
                 float clod = Mathf.Max(0f, Mathf.PerlinNoise(x * 7f + 11f, z * 7f) - 0.42f);

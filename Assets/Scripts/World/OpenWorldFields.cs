@@ -253,7 +253,7 @@ public partial class OpenWorld
         for (int i = 1; i < run.Count; i++)
         {
             Vector3 side = Vector3.Cross(Vector3.up, Flat(run[i] - run[i - 1]).normalized);
-            for (int k = 0; k < 7 && tufts.InstanceCount < 45000; k++)
+            for (int k = 0; k < 16 && tufts.InstanceCount < 70000; k++)
             {
                 float t = (float)rnd.NextDouble(), s = k % 2 == 0 ? 1f : -1f, off = 1.25f + (float)rnd.NextDouble() * 0.9f;
                 Vector3 p = Vector3.Lerp(run[i - 1], run[i], t) + side * (s * off);
