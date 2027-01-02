@@ -244,12 +244,22 @@ public partial class GrowFarm : MonoBehaviour, INetSection
         Box(pit.transform, new Vector3(0, 0.03f, 0), new Vector3(2.4f, 0.06f, 2.4f), new Color(0.3f, 0.2f, 0.12f), "Pit");
         for (int i = 0; i < 4; i++) Box(pit.transform, Quaternion.Euler(0, i * 90f, 0) * new Vector3(0, 0.15f, 1.3f), i % 2 == 0 ? new Vector3(2.7f, 0.3f, 0.15f) : new Vector3(0.15f, 0.3f, 2.7f), new Color(0.6f, 0.55f, 0.45f), "Kerb");
         var chest = Spot("Chest spot", home + side * 2.4f + fwd, new Vector3(0.9f, 0.8f, 0.7f), () => Core.ChestWaiting < 0 ? "" : E("Open the chest"), () => Do("chest"));
-        chestBox = Box(chest.transform, new Vector3(0, 0.25f, 0), new Vector3(0.8f, 0.45f, 0.55f), Color.grey, "Chest").GetComponent<Renderer>();
-        lid = Box(chest.transform, new Vector3(0, 0.52f, 0), new Vector3(0.84f, 0.12f, 0.59f), Color.grey, "Lid").transform;
+        var wood = LookLibrary.Tinted(LookMat.Wood, new Color(0.62f, 0.42f, 0.25f));
+        bands.Clear();
+        lid = new GameObject("Lid").transform; lid.SetParent(chest.transform, false); lid.localPosition = new Vector3(0, 0.42f, -0.28f);
+        for (int i = 0; i < 3; i++) global::Build.Part(PrimitiveType.Cube, chest.transform, new Vector3(0, 0.07f + i * 0.13f, 0), new Vector3(0.8f, 0.122f, 0.56f), wood, "Plank");
+        for (int i = 0; i < 4; i++) global::Build.Part(PrimitiveType.Cube, lid, new Vector3(0, 0.04f + (i == 1 || i == 2 ? 0.05f : 0f), 0.07f + i * 0.14f), new Vector3(0.8f, 0.07f, 0.138f), wood, "Lid plank");
+        foreach (float x in new[] { -0.29f, 0.29f })
+        {
+            bands.Add(Box(chest.transform, new Vector3(x, 0.2f, 0), new Vector3(0.07f, 0.41f, 0.59f), Color.grey, "Band").GetComponent<Renderer>());
+            bands.Add(Box(lid, new Vector3(x, 0.115f, 0.28f), new Vector3(0.07f, 0.03f, 0.56f), Color.grey, "Lid band").GetComponent<Renderer>());
+        }
+        bands.Add(Box(chest.transform, new Vector3(0, 0.34f, 0.29f), new Vector3(0.12f, 0.14f, 0.03f), Color.grey, "Latch").GetComponent<Renderer>());
+        chestRoot = chest;
         if (Core.small) BuildSmall();
         builtStep = -1; Show();
     }
-    private Renderer chestBox; private Transform lid;
+    private readonly List<Renderer> bands = new List<Renderer>(); private GameObject chestRoot; private Transform lid;
 
     private void BuildSmall()
     {
@@ -257,7 +267,7 @@ public partial class GrowFarm : MonoBehaviour, INetSection
         {
             int at = b;
             var go = Spot("Home bed " + b, home + fwd * (4f + b * 2.2f) + side * 0.5f, new Vector3(3.8f, 0.7f, 1.2f), () => BedPrompt(), () => Do("work", at));
-            Box(go.transform, new Vector3(0, 0.08f, 0), new Vector3(3.8f, 0.16f, 1.1f), Najd ? new Color(0.42f, 0.28f, 0.16f) : new Color(0.2f, 0.15f, 0.1f), "Soil");
+            Surface(go.transform, "Soil", LookMat.Tilled, new Color(0.42f, 0.28f, 0.16f), FarmFieldObject.Furrows(1.3f, 3.9f, 0.3f)).transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
             beds[b] = go;
         }
         plotAt = home + fwd * 8f + side * 8f;
@@ -265,7 +275,8 @@ public partial class GrowFarm : MonoBehaviour, INetSection
         plot.transform.position = global::Build.OnGround(plotAt); plot.transform.rotation = Quaternion.LookRotation(fwd);
         Box(plot.transform, new Vector3(0, 0.01f, 0), new Vector3(8.6f, 0.02f, 8.6f), new Color(0.33f, 0.24f, 0.15f), "Clean ground");
         sand = new GameObject[GrowCore.Land * GrowCore.Land];
-        var col = Najd ? new Color(0.86f, 0.68f, 0.42f) : new Color(0.38f, 0.36f, 0.22f);
+        drift = Surface(plot.transform, "Drifts", Najd ? LookMat.Sand : LookMat.Soil, Najd ? new Color(0.86f, 0.68f, 0.42f) : new Color(0.38f, 0.36f, 0.22f), null);
+        drifted = -1;
         for (int y = 0; y < GrowCore.Land; y++)
             for (int x = 0; x < GrowCore.Land; x++)
             {
@@ -273,10 +284,50 @@ public partial class GrowFarm : MonoBehaviour, INetSection
                 var cell = new GameObject("Sand"); cell.transform.SetParent(plot.transform, false);
                 cell.transform.localPosition = new Vector3((x - 5.5f) * 0.7f, 0f, (y - 5.5f) * 0.7f);
                 CozyFx.MakeInteractable(cell, new Vector3(0, 0.15f, 0), new Vector3(0.7f, 0.3f, 0.7f), () => Loc.Display("[E] " + Loc.Raw("Sweep") + " " + Mathf.RoundToInt(Core.Cleared * 100) + "%  " + Core.sacks + "/" + Core.SackSize), () => Do("sweep", cx, cy));
-                Box(cell.transform, new Vector3(0, 0.09f, 0), new Vector3(0.69f, 0.18f, 0.69f), col, "Drift");
                 sand[y * GrowCore.Land + x] = cell;
             }
     }
+
+    private static GameObject Surface(Transform at, string name, LookMat look, Color fallback, Mesh mesh)
+    {
+        var go = new GameObject(name); go.transform.SetParent(at, false);
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+        go.AddComponent<MeshRenderer>().sharedMaterial = LookLibrary.IsTextured(look) ? LookLibrary.Get(look) : global::Build.Mat(fallback, 0.1f);
+        if (mesh != null) LookLibrary.PlanarUV(mesh, Vector3.zero, LookLibrary.TileSize(look));
+        return go;
+    }
+
+    private GameObject drift; private int drifted = -1;
+    /// <summary>The sand as one surface: heights follow the cells, smoothed, with wind ripples; swept ground shows through.</summary>
+    private void Drifts()
+    {
+        int sum = 0; foreach (var v in Core.land) sum = sum * 31 + v;
+        if (drift == null || sum == drifted) return;
+        drifted = sum;
+        const int n = GrowCore.Land * 3;
+        var verts = new Vector3[(n + 1) * (n + 1)]; var tris = new int[n * n * 6];
+        for (int j = 0, i = 0; j <= n; j++)
+            for (int k = 0; k <= n; k++, i++)
+            {
+                float u = k / 3f - 0.5f, w = j / 3f - 0.5f; int x0 = Mathf.FloorToInt(u), y0 = Mathf.FloorToInt(w); float fx = u - x0, fy = w - y0;
+                float h = Mathf.Lerp(Mathf.Lerp(Sand(x0, y0), Sand(x0 + 1, y0), fx), Mathf.Lerp(Sand(x0, y0 + 1), Sand(x0 + 1, y0 + 1), fx), fy);
+                float x = (k / (float)n - 0.5f) * 8.4f, z = (j / (float)n - 0.5f) * 8.4f;
+                float rough = Mathf.PerlinNoise(x * 1.9f + 5f, z * 1.9f) * 0.12f + Mathf.PerlinNoise(x * 6f, z * 6f) * 0.03f;
+                verts[i] = new Vector3(x, h < 0.05f ? -0.02f : h * 0.17f + rough * Mathf.Min(1f, h), z);
+            }
+        for (int j = 0, i = 0; j < n; j++)
+            for (int k = 0; k < n; k++)
+            {
+                int a = j * (n + 1) + k, b = a + n + 1;
+                tris[i++] = a; tris[i++] = b; tris[i++] = a + 1; tris[i++] = a + 1; tris[i++] = b; tris[i++] = b + 1;
+            }
+        var mf = drift.GetComponent<MeshFilter>();
+        if (mf.sharedMesh != null) Destroy(mf.sharedMesh);
+        var m = new Mesh { name = "Drifts" }; m.vertices = verts; m.uv = new Vector2[verts.Length]; m.triangles = tris; m.RecalculateNormals(); m.RecalculateBounds();
+        LookLibrary.PlanarUV(m, Vector3.zero, LookLibrary.TileSize(Najd ? LookMat.Sand : LookMat.Soil)); m.RecalculateTangents();
+        mf.sharedMesh = m;
+    }
+    private float Sand(int x, int y) => x < 0 || y < 0 || x >= GrowCore.Land || y >= GrowCore.Land ? 0f : Core.land[y * GrowCore.Land + x];
 
     private string BedPrompt()
     {
@@ -297,7 +348,7 @@ public partial class GrowFarm : MonoBehaviour, INetSection
         var c = Core;
         if (c.small && beds[0] == null) BuildSmall();   // a guest learns it from the host's state
         int t = c.ChestWaiting;
-        if (lid != null) { lid.parent.gameObject.SetActive(t >= 0 || opening); if (t >= 0) { var m = global::Build.Mat(ChestColors[t], 0.5f); chestBox.sharedMaterial = m; lid.GetComponent<Renderer>().sharedMaterial = m; } }
+        if (chestRoot != null) { chestRoot.SetActive(t >= 0 || opening); if (t >= 0) foreach (var b in bands) b.sharedMaterial = LookLibrary.Tinted(LookMat.Metal, ChestColors[t]); }
         ShowPit();
         if (!c.small) return;
         for (int b = 0; b < GrowCore.MaxBeds; b++) beds[b].SetActive(b < c.Beds);
@@ -318,16 +369,17 @@ public partial class GrowFarm : MonoBehaviour, INetSection
                 int r = c.rank[i];
                 go.transform.localScale = Vector3.one * (1f + 0.15f * r);
                 CozyFx.Tint(go, RankColors[r], 0.05f * r);
-                Box(go.transform, new Vector3(0, 0.75f, 0), Vector3.one * (0.05f + 0.02f * r), RankColors[r], "Gleam").transform.localEulerAngles = new Vector3(45f, 0f, 45f);
-                if (r >= 4) { var l = go.AddComponent<Light>(); l.type = LightType.Point; l.color = RankColors[r]; l.range = 1.2f; l.intensity = 0.6f; }
+                if (r >= 2)
+                    for (int k = 0; k < r + 1; k++)
+                        global::Build.Part(PrimitiveType.Sphere, go.transform, new Vector3(Mathf.Sin(k * 2.4f) * 0.18f, 0.18f + 0.09f * k, Mathf.Cos(k * 2.4f) * 0.18f), Vector3.one * 0.018f, global::Build.Mat(RankColors[r], 0.8f, 0f, RankColors[r]), "Sparkle");
             }
             plants[i] = go;
         }
         for (int i = 0; i < sand.Length; i++)
         {
             if (sand[i].activeSelf != c.land[i] > 0) sand[i].SetActive(c.land[i] > 0);
-            if (c.land[i] > 0) sand[i].transform.localScale = new Vector3(1f, 0.6f + 0.6f * c.land[i], 1f);
         }
+        Drifts();
         for (int i = 0; i < c.landSeen && i < 4; i++)
         {
             if (finds[i] != null) continue;
@@ -390,12 +442,7 @@ public partial class GrowFarm : MonoBehaviour, INetSection
         room = new GameObject("Pit room"); room.transform.position = new Vector3(pitTop.x, pitTop.y + PitHeight, pitTop.z);
         var floor = Box(room.transform, new Vector3(0, -0.3f, 0), new Vector3(4.4f, 0.4f, 4.4f), new Color(0.25f, 0.17f, 0.1f), "Floor");
         floor.AddComponent<BoxCollider>();
-        walls = new GameObject("Walls"); walls.transform.SetParent(room.transform, false);
-        for (int i = 0; i < 4; i++)
-        {
-            var w = Box(walls.transform, Quaternion.Euler(0, i * 90f, 0) * new Vector3(0, 0.5f, 2.3f), i % 2 == 0 ? new Vector3(4.8f, 1f, 0.3f) : new Vector3(0.3f, 1f, 4.8f), new Color(0.42f, 0.3f, 0.18f), "Wall");
-            w.AddComponent<BoxCollider>();
-        }
+        walls = null; layered = -1;
         tiles = new GameObject[GrowCore.Pit * GrowCore.Pit];
         for (int i = 0; i < tiles.Length; i++)
         {
@@ -411,14 +458,44 @@ public partial class GrowFarm : MonoBehaviour, INetSection
         CozyFx.MakeInteractable(tools, new Vector3(0, 0.5f, 0), new Vector3(0.6f, 1f, 0.6f), () => E("Digging tools"), PitMenu);
         Box(tools.transform, new Vector3(0, 0.3f, 0), new Vector3(0.5f, 0.6f, 0.5f), new Color(0.35f, 0.35f, 0.4f), "Toolbox");
         var light = new GameObject("Light").AddComponent<Light>(); light.transform.SetParent(room.transform, false); light.transform.localPosition = new Vector3(0, 2.4f, 0);
-        light.type = LightType.Point; light.range = 8f; light.intensity = 3f; light.color = new Color(1f, 0.85f, 0.6f);
+        light.type = LightType.Point; light.range = 6f; light.intensity = 1f; light.color = new Color(1f, 0.85f, 0.6f);
+    }
+
+    private int layered = -1;
+    private static readonly LookMat[] Strata = { LookMat.Soil, LookMat.Sand, LookMat.Gravel, LookMat.Soil, LookMat.Rock };
+    private static readonly Color[] StrataTint = { new Color(0.5f, 0.36f, 0.24f), new Color(0.75f, 0.58f, 0.38f), new Color(0.55f, 0.48f, 0.4f), new Color(0.32f, 0.22f, 0.16f), new Color(0.45f, 0.42f, 0.4f) };
+    /// <summary>The walls in bands of earth, with stones, roots and old things showing; deeper pits have more of them.</summary>
+    private void Layers()
+    {
+        int high = Mathf.Min(9, 4 + Core.depth / 2);
+        if (room == null || high * 100 + Core.depth == layered) return;
+        layered = high * 100 + Core.depth;
+        if (walls != null) Destroy(walls);
+        walls = new GameObject("Walls"); walls.transform.SetParent(room.transform, false);
+        var rnd = new System.Random(Core.depth + 3); var stone = LookLibrary.Tinted(LookMat.Rock, new Color(0.65f, 0.6f, 0.55f)); var root = LookLibrary.Tinted(LookMat.Bark, new Color(0.55f, 0.4f, 0.25f));
+        for (int side4 = 0; side4 < 4; side4++)
+        {
+            var face = new GameObject("Face").transform; face.SetParent(walls.transform, false); face.localRotation = Quaternion.Euler(0, side4 * 90f, 0);
+            for (int row = 0; row < high; row++)
+            {
+                int kind = ((Core.depth + high - 1 - row) / 2) % Strata.Length;
+                global::Build.Part(PrimitiveType.Cube, face, new Vector3(0, row + 0.5f, 2.35f), new Vector3(4.8f, 1.04f, 0.3f), LookLibrary.Tinted(Strata[kind], StrataTint[kind]), "Layer").AddComponent<BoxCollider>();
+                for (int k = 0; k < 4; k++)
+                {
+                    var at = new Vector3((float)rnd.NextDouble() * 4f - 2f, row + (float)rnd.NextDouble(), 2.18f);
+                    global::Build.Part(PrimitiveType.Sphere, face, at, new Vector3(0.12f + 0.2f * (float)rnd.NextDouble(), 0.1f + 0.1f * (float)rnd.NextDouble(), 0.14f), stone, "Stone");
+                }
+                if (row % 2 == 1) global::Build.Part(PrimitiveType.Cylinder, face, new Vector3((float)rnd.NextDouble() * 3f - 1.5f, row + 0.5f, 2.18f), new Vector3(0.05f, 0.45f, 0.05f), root, "Root", new Vector3(0, 0, 35f + rnd.Next(100)));
+                if (row == 1 + side4 % 2) global::Build.Part(PrimitiveType.Sphere, face, new Vector3(0.9f - side4 * 0.5f, row + 0.3f, 2.17f), side4 % 2 == 0 ? new Vector3(0.22f, 0.3f, 0.18f) : new Vector3(0.14f, 0.14f, 0.03f), global::Build.Mat(side4 % 2 == 0 ? new Color(0.72f, 0.36f, 0.2f) : new Color(0.85f, 0.68f, 0.25f), 0.5f, side4 % 2 == 0 ? 0f : 0.9f), "Find");
+            }
+        }
     }
 
     private void ShowPit()
     {
         if (room == null) return;
         var c = Core;
-        walls.transform.localScale = new Vector3(1f, Mathf.Min(9f, 2f + c.depth * 0.4f), 1f);
+        Layers();
         for (int i = 0; i < tiles.Length; i++) { bool on = !c.AtMystery && c.pit[i] > 0; if (tiles[i].activeSelf != on) tiles[i].SetActive(on); }
         if (c.AtMystery && orb == null)
         {
@@ -437,28 +514,26 @@ public partial class GrowFarm : MonoBehaviour, INetSection
     private bool opening;
     private void ChestShow(int tier)
     {
-        if (lid != null) { lid.parent.gameObject.SetActive(true); opening = true; StartCoroutine(Open(tier)); }
+        if (lid != null) { chestRoot.SetActive(true); opening = true; StartCoroutine(Open(tier)); }
     }
     private System.Collections.IEnumerator Open(int tier)
     {
-        var hinge = lid.localPosition;
         for (float t = 0f; t < 1f; t += Time.deltaTime * 1.4f)
         {
-            lid.localPosition = hinge + new Vector3(0f, 0.25f * t, -0.2f * t);
-            lid.localEulerAngles = new Vector3(-70f * t, 0f, 0f);
+            lid.localEulerAngles = new Vector3(-105f * t, 0f, 0f);
             yield return null;
         }
         Fly(ChestColors[tier], tier >= 2); Sound();
         FarmLife.Card(Loc.Raw(GrowCore.Chests[tier]), "+" + GrowCore.ChestCoins[tier] + " " + Loc.Raw("SAR") + ", " + GrowCore.ChestSeeds[tier] + " " + Loc.Raw("Seeds") + ", " + (tier + 1) + " " + Loc.Raw("Compost"));
         yield return new WaitForSeconds(0.8f);
-        lid.localPosition = hinge; lid.localEulerAngles = Vector3.zero; opening = false;
+        lid.localEulerAngles = Vector3.zero; opening = false;
     }
 
     private void Fly(Color color, bool rare)
     {
         var p = CozyFx.Player; if (p == null) return;
         var go = Box(null, p.position + p.forward * 1.6f + Vector3.up * 0.3f, Vector3.one * (rare ? 0.22f : 0.12f), color, "Drop");
-        if (rare) { var l = go.AddComponent<Light>(); l.type = LightType.Point; l.color = color; l.range = 3f; l.intensity = 4f; }
+        if (rare) { var l = go.AddComponent<Light>(); l.type = LightType.Point; l.color = color; l.range = 1.5f; l.intensity = 0.4f; }
         StartCoroutine(FlyTo(go.transform, p));
     }
     private System.Collections.IEnumerator FlyTo(Transform t, Transform to)

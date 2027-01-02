@@ -24,10 +24,12 @@ public partial class SladePlaytest
         GrowFarm.Do("sweep", 2, 2); GrowFarm.Do("sweep", 7, 4); yield return Game(3f); yield return CloseAll();
         yield return Tour("grow_farm", b - fwd * 7f - side * 6f + Vector3.up * 6f, b + fwd * 4f + side * 3f);
         var chest = GameObject.Find("Chest spot"); c.chests[3] = 1; yield return Game(0.5f);
-        yield return Teleport(chest.transform.position - fwd * 2f, 0.4f, "the chest"); GrowFarm.Do("chest"); yield return Game(0.5f);
+        yield return Teleport(chest.transform.position - fwd * 2f, 0.4f, "the chest"); GrowFarm.Do("chest"); yield return Game(0.75f);
         yield return Tour("grow_chest", chest.transform.position - fwd * 1.8f + Vector3.up * 1.4f, chest.transform.position + Vector3.up * 0.4f);
         yield return CloseAll();
-        c.depth = GrowCore.MysteryDepth; c.lamp = true; c.strikes = 74; g.Down(); yield return Game(2f); yield return Shot("grow_pit", 6, false); g.Up(); yield return Game(0.5f);
+        var plotAt = GameObject.Find("Buried plot").transform.position; yield return Tour("grow_plot", plotAt - fwd * 7f + Vector3.up * 3.5f, plotAt);
+        c.depth = GrowCore.MysteryDepth; c.lamp = true; c.strikes = 74; g.Down(); yield return Game(2f);
+        var pit = GameObject.Find("Pit room").transform.position; yield return Tour("grow_pit", pit + new Vector3(-1.5f, 3.2f, -1.9f), pit + new Vector3(0.4f, 0.5f, 1.4f)); g.Up(); yield return Game(0.5f);
     }
 }
 #endif

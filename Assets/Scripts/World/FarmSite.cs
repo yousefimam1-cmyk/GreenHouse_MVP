@@ -294,7 +294,7 @@ public class FarmSite : MonoBehaviour
             float z = 70f + i * 7f; foreach (float x in new[] { 11.7f, 16.6f }) { Box(x, 0f, z, 0.14f, 2.9f, 0.14f, WorldPlaces.Trunk); Solid(x, z, 0.2f, 2.9f, 0.2f); }
             Box(13.9f, 2.9f, z, 5.6f, 0.1f, 0.1f, WorldPlaces.Trunk);
         }
-        c.m.Box(P(13.9f, 80.5f, 3f), new Vector3(5.9f, 0.07f, 22.6f), Quaternion.identity, delta ? WorldPlaces.Dye(LookMat.Linen, 0.75f, 0.68f, 0.5f) : WorldPlaces.Dye(LookMat.Linen, 0.62f, 0.5f, 0.32f));
+        c.m.Box(P(13.9f, 80.5f, 3f), new Vector3(5.9f, 0.07f, 22.6f), Quaternion.identity, delta ? WorldPlaces.Dye(LookMat.Hessian, 0.75f, 0.68f, 0.5f) : WorldPlaces.Dye(LookMat.Hessian, 0.6f, 0.46f, 0.27f));   // woven cloth, seen from above too
     }
 
     // A yard that is driven on every day: the gravel frays into the land instead of ending in a ruled line, wheels have

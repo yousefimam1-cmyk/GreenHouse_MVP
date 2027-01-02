@@ -116,7 +116,7 @@ public class FarmFieldObject : Interactable
         m.Emit(parent, "Furrow shade", false);
     }
 
-    private static Mesh Furrows(float w, float d, float high)
+    internal static Mesh Furrows(float w, float d, float high)
     {
         const float period = Period;
         int nx = Mathf.Clamp(Mathf.CeilToInt(w / period * 6f), 8, 220), nz = Mathf.Clamp(Mathf.CeilToInt(d / 0.18f), 8, 260);
