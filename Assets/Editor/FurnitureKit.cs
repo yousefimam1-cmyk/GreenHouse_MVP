@@ -16,7 +16,7 @@ namespace UnityRoom
         public static Func<string, Material> Materials;
 
         /// <summary>Height of a resting frame's nose bridge above the board.</summary>
-        public const float SlotLift = .028f;
+        public const float SlotLift = .032f;
         public const float SlotPitch = .19f;
 
         public static GameObject Shelf(float w, float h, float d, int boards)
