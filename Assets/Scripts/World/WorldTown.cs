@@ -102,16 +102,16 @@ public static class WorldTown
         if (!delta)
             m.walls = new[]
             {
-                LookLibrary.Tinted(LookMat.MudBrick, Color.white), LookLibrary.Tinted(LookMat.MudBrick, new Color(0.9f, 0.84f, 0.76f)),
-                LookLibrary.Tinted(LookMat.Plaster, new Color(0.97f, 0.92f, 0.82f)), LookLibrary.Tinted(LookMat.Plaster, new Color(0.93f, 0.84f, 0.7f)),
-                LookLibrary.Tinted(LookMat.Plaster, Color.white), LookLibrary.Tinted(LookMat.MudBrick, new Color(0.82f, 0.72f, 0.6f)),
+                LookLibrary.Tinted(LookMat.BuildMud, new Color(0.74f, 0.57f, 0.4f)), LookLibrary.Tinted(LookMat.BuildMud, new Color(0.66f, 0.49f, 0.34f)),
+                LookLibrary.Tinted(LookMat.BuildPlaster, new Color(0.97f, 0.92f, 0.82f)), LookLibrary.Tinted(LookMat.BuildPlaster, new Color(0.93f, 0.84f, 0.7f)),
+                LookLibrary.Tinted(LookMat.BuildPlaster, Color.white), LookLibrary.Tinted(LookMat.BuildMud, new Color(0.6f, 0.45f, 0.33f)),
             };
         else
             m.walls = new[]
             {
-                LookLibrary.Tinted(LookMat.MudBrick, new Color(0.78f, 0.45f, 0.34f)), LookLibrary.Tinted(LookMat.Plaster, new Color(0.96f, 0.88f, 0.68f)),
-                LookLibrary.Tinted(LookMat.Plaster, new Color(0.76f, 0.86f, 0.9f)), LookLibrary.Tinted(LookMat.Plaster, new Color(0.95f, 0.76f, 0.66f)),
-                LookLibrary.Tinted(LookMat.Concrete, Color.white), LookLibrary.Tinted(LookMat.MudBrick, new Color(0.7f, 0.4f, 0.3f)),
+                LookLibrary.Tinted(LookMat.BuildBrick, new Color(0.92f, 0.86f, 0.82f)), LookLibrary.Tinted(LookMat.BuildPlaster, new Color(0.96f, 0.88f, 0.68f)),
+                LookLibrary.Tinted(LookMat.BuildPlaster, new Color(0.76f, 0.86f, 0.9f)), LookLibrary.Tinted(LookMat.BuildPlaster, new Color(0.95f, 0.76f, 0.66f)),
+                LookLibrary.Tinted(LookMat.Concrete, Color.white), LookLibrary.Tinted(LookMat.BuildBrick, new Color(0.76f, 0.7f, 0.68f)),
             };
         m.trim = LookLibrary.Tinted(LookMat.Concrete, new Color(0.95f, 0.93f, 0.88f));
         m.roof = LookLibrary.Tinted(LookMat.Concrete, new Color(0.8f, 0.77f, 0.72f));
@@ -448,6 +448,7 @@ public static class WorldTown
             Q(m, h.pane, P(h.u0, h.v0, dep), P(h.u0, h.v1, dep), P(h.u1, h.v1, dep), P(h.u1, h.v0, dep), N);
             var fr = Quaternion.LookRotation(N, Vector3.up);
             float cu = (h.u0 + h.u1) * 0.5f, w = h.u1 - h.u0, hh = h.v1 - h.v0;
+            if (h.kind == 0 && BuildingKit.Get("najd_window") != null) continue;   // the kit window covers the opening
             if (h.kind == 0 || h.kind == 3)
             {
                 // sill, frame cross
@@ -494,7 +495,7 @@ public static class WorldTown
         else
         {
             doorU = w * (0.3f + 0.4f * (float)r.NextDouble());
-            front.Add(Win(doorU, 0f, 1.2f, 2.3f, M.door, 1)); l.doorX = w * 0.5f - doorU;
+            if (BuildingKit.Get("najd_door") == null) front.Add(Win(doorU, 0f, 1.2f, 2.3f, M.door, 1)); l.doorX = w * 0.5f - doorU;
             for (float u = 1.4f; u < w - 1f; u += 2.6f) if (Mathf.Abs(u - doorU) > 1.6f) front.Add(Win(u, 1.0f, delta ? 1.1f : 0.85f, delta ? 1.3f : 1.05f, M.glass));
         }
         var bayU = new List<float>();
@@ -534,6 +535,7 @@ public static class WorldTown
             for (int i = 0; i < 4; i++) t.m.Box(l.P(-w * 0.42f + i * w * 0.28f, 0f, d * 0.5f + 0.15f), new Vector3(0.5f, H, 0.3f), fr, M.trim);
         // ---- mashrabiya bays (Najd) / balconies (Delta) on the first upper floor
         var used = new HashSet<int>();
+        KitFacade(t, l, delta, front, w, d, H, fh, floors, shop, doorU, r);
         if (floors > 1 && bayU.Count > 0 && l.use != Use.Bank)
         {
             int k = r.Next(bayU.Count);
@@ -579,6 +581,24 @@ public static class WorldTown
         }
         l.Height = H + par;
         t.cols.Add(new WorldCollider(new Vector3(l.c.x, (H + par) * 0.5f, l.c.z), Size(l, w, H + par, d)));
+    }
+
+    // Kit windows over the front's openings, a painted door, spouts and earth at the foot. Each house picks its own shutters and door.
+    private static void KitFacade(T t, Lot l, bool delta, List<Hole> front, float w, float d, float H, float fh, int floors, bool shop, float doorU, System.Random r)
+    {
+        var q = l.Rot; int pick = (l.style >> 4) & 3;
+        System.Func<float, float, Vector3> at = (u, v) => l.P(w * 0.5f - u, v, d * 0.5f);
+        foreach (var h in front)
+        {
+            if (h.kind != 0) continue;
+            float cu = (h.u0 + h.u1) * 0.5f, ww = h.u1 - h.u0, hh = h.v1 - h.v0;
+            if (delta) BuildingKit.Put(t.m, pick == 0 ? "delta_window" : pick == 1 ? "delta_window2" : pick == 2 ? "delta_window_shut" : "delta_window", at(cu, h.v0), q, ww, hh / 1.25f, 0.9f);
+            else BuildingKit.Put(t.m, "najd_window", at(cu, h.v0), q, ww / 0.6f, hh / 0.75f, 0.9f);
+        }
+        if (!shop) BuildingKit.Put(t.m, !delta ? "najd_door" : pick % 2 == 0 ? "delta_door" : "delta_door2", at(doorU, 0f), q, delta ? 1.1f : 1f, delta ? 1.07f : 1.1f);
+        BuildingKit.Put(t.m, "spout", at(pick % 2 == 0 ? 0.5f : w - 0.5f, H - 0.15f), q);
+        if (!delta) for (float u = 0.6f; u < w - 0.4f; u += 0.9f) BuildingKit.Put(t.m, "beam", at(u, H - 0.35f), q);
+        t.m.Grime(new Vector3(l.c.x, 0f, l.c.z), q, w, d, delta);
     }
 
     // Collider size in the place frame: lots face +-x (yaw 90 / -90), so width runs along z.
@@ -651,6 +671,7 @@ public static class WorldTown
     {
         var M = t.mat; var fr = l.Rot;
         float x = l.w * 0.5f - u, z = d * 0.5f, bw = 2.4f, bd = 1.0f;
+        if (BuildingKit.Put(t.m, "balcony", l.P(x, floorY, z - 0.02f), fr, bw / 2.24f, 1f, 0.9f)) return;
         t.m.Box(l.P(x, floorY - 0.15f, z + bd * 0.5f), new Vector3(bw, 0.15f, bd), fr, M.walls[4]);
         t.m.Box(l.P(x, floorY + 0.95f, z + bd), new Vector3(bw, 0.06f, 0.06f), fr, M.steel);
         foreach (float sx in new[] { -1f, 1f }) t.m.Box(l.P(x + sx * bw * 0.5f, floorY + 0.95f, z + bd * 0.5f), new Vector3(0.06f, 0.06f, bd), fr, M.steel);
@@ -662,6 +683,7 @@ public static class WorldTown
     {
         var fr = l.Rot;
         float x = l.w * 0.5f - u, z = d * 0.5f;
+        if (BuildingKit.Put(t.m, "ac", l.P(x, v, z), fr)) return;
         t.m.Box(l.P(x, v, z + 0.16f), new Vector3(0.78f, 0.52f, 0.32f), fr, t.mat.metal);
         Q(t.m, t.mat.dark, l.P(x - 0.3f, v + 0.06f, z + 0.325f), l.P(x - 0.3f, v + 0.46f, z + 0.325f), l.P(x + 0.18f, v + 0.46f, z + 0.325f), l.P(x + 0.18f, v + 0.06f, z + 0.325f), fr * Vector3.forward);
     }
@@ -694,6 +716,7 @@ public static class WorldTown
         for (int i = 0; i < tanks; i++)
         {
             Vector3 b = l.P((i == 0 ? -1f : 1f) * w * 0.22f, H, -d * 0.25f + (float)r.NextDouble() * 0.5f);
+            if (BuildingKit.Put(t.m, "tank", b, fr, 1.05f, 1.05f, 1.05f)) continue;
             t.m.Box(b, new Vector3(1.3f, 0.35f, 1.3f), fr, M.steel);
             t.m.Cylinder(b + Vector3.up * 0.35f, 0.55f, 1.15f, 10, Quaternion.identity, M.tank);
         }

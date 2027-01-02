@@ -8,7 +8,7 @@ using UnityEngine;
 /// </summary>
 public class WorldMesh
 {
-    private class Part { public readonly List<Vector3> v = new List<Vector3>(); public readonly List<int> t = new List<int>(); }
+    private class Part { public readonly List<Vector3> v = new List<Vector3>(); public readonly List<int> t = new List<int>(); public List<Vector2> uv; /* only kit pieces bring their own */ }
     private readonly Dictionary<Material, Part> parts = new Dictionary<Material, Part>();
     public int Triangles { get; private set; }
     /// <summary>Soft borders of the ground slabs and yards in this mesh (GroundEdge), by colour.</summary>
@@ -54,11 +54,37 @@ public class WorldMesh
             var p = P(kv.Key); int n = p.v.Count;
             foreach (var v in kv.Value.v) p.v.Add(at + rot * v);
             foreach (int i in kv.Value.t) p.t.Add(n + i);
+            if (kv.Value.uv != null) (p.uv ?? (p.uv = new List<Vector2>())).AddRange(kv.Value.uv);
         }
         foreach (var kv in o.edges) { var e = Edge(kv.Key); int n = e.v.Count; foreach (var v in kv.Value.v) e.v.Add(at + rot * v); e.uv.AddRange(kv.Value.uv); foreach (int i in kv.Value.t) e.t.Add(n + i); }
         foreach (var q in o.Shapes) { var k = q; k.at = at + rot * q.at; k.rot = rot * q.rot; Shapes.Add(k); }
         o.edges.Clear(); o.Shapes.Clear();
         Triangles += o.Triangles; o.parts.Clear(); o.Triangles = 0;
+    }
+
+    /// <summary>A building-kit piece with its own texture coordinates (BuildingKit). Never noted as solid.</summary>
+    public void AddPiece(Material m, Vector3[] v, Vector2[] uv, int[] t, Vector3 at, Quaternion q, Vector3 scale)
+    {
+        var p = P(m); if (p.uv == null) p.uv = new List<Vector2>();
+        int n = p.v.Count;
+        foreach (var x in v) p.v.Add(at + q * Vector3.Scale(x, scale));
+        p.uv.AddRange(uv);
+        foreach (int i in t) p.t.Add(n + i);
+        Triangles += t.Length / 3;
+    }
+
+    /// <summary>Splashed earth and damp climbing the foot of a building's four walls.</summary>
+    public void Grime(Vector3 o, Quaternion q, float w, float d, bool delta, float high = 0.9f)
+    {
+        var s = Edge(delta ? new Color(0.25f, 0.18f, 0.12f, 0.75f) : new Color(0.42f, 0.28f, 0.17f, 0.7f));
+        float x = w * 0.5f + 0.012f, z = d * 0.5f + 0.012f, run = Mathf.Repeat(o.x * 1.7f + o.z * 2.3f, 9f);
+        Vector3[] c = { new Vector3(x, 0f, z), new Vector3(-x, 0f, z), new Vector3(-x, 0f, -z), new Vector3(x, 0f, -z) };   // right to left seen from outside
+        for (int i = 0; i < 4; i++)
+        {
+            Vector3 a = o + q * c[i], b = o + q * c[(i + 1) % 4], up = Vector3.up * high; float len = (b - a).magnitude;
+            s.Quad(a, a + up, b, b + up, run, run + len);
+            run += len;
+        }
     }
 
     /// <summary>One quad (a b c d counter-clockwise seen from its front) / triangle of a material (custom shapes: facades, roofs).</summary>
@@ -242,7 +268,8 @@ public class WorldMesh
             var mesh = ProcMesh.Finish(name, kv.Value.v, kv.Value.t);
             // textured look materials (plaster, mud brick, concrete...): world-space box UVs, same texel density everywhere
             var look = LookLibrary.Classify(kv.Key);
-            if (look.HasValue) LookLibrary.BoxUV(mesh, Matrix4x4.TRS(parent.position, parent.rotation, parent.lossyScale), LookLibrary.TileSize(look.Value));
+            if (kv.Value.uv != null) mesh.uv = kv.Value.uv.ToArray();
+            else if (look.HasValue) LookLibrary.BoxUV(mesh, Matrix4x4.TRS(parent.position, parent.rotation, parent.lossyScale), LookLibrary.TileSize(look.Value));
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
