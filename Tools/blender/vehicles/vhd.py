@@ -75,7 +75,7 @@ def headlamp(kit, node, c, r, sx):
     for i in range(-2, 3):                                                           # the flutes in the glass
         u = i * r * 0.24; hz = math.sqrt(max(0.0, (r * 0.92) ** 2 - u * u))
         pts = [(x + u, f + 0.037 - 0.033 * ((u * u + v * v) / (r * r)), z + v) for v in (-hz, -hz / 2, 0, hz / 2, hz)]
-        tube(g, pts, 0.0016, 'glass', 4, caps=False)
+        tube(g, pts, 0.0016, 'glass', 3, caps=False)
     for j in (0, 1, 2):                                                              # screws of the ring
         an = math.radians(90 + 120 * j)
         cyl(body, (x + math.cos(an) * r * 1.17, f + 0.016, z + math.sin(an) * r * 1.17), (x + math.cos(an) * r * 1.17, f + 0.027, z + math.sin(an) * r * 1.17), 0.006, 'steel', 6)

@@ -118,6 +118,12 @@ class HD(Pickup):
                 z = self.hood_z(f) + 0.008 + p['hood_crown'] * (1 - u * u) + p['hood_bulge'] * smooth((p['bulge_w'] - u) / 0.14)
                 pts.append((a * u * hwd, f + p['bow'] * (1 - u * u) * (i / 8) ** 6, z - 0.002))
             tube(B, pts, 0.007, 'paint', 4)
+        A = [-1, -0.94, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 0.94, 1]             # the lip under the front edge of the hood (no open slot)
+        g = p['gap']; e = self.fn - 0.117 - g; hwd = self.w(e) - 0.117 - g; lo = []; hi = []
+        for a in A:
+            z = self.hood_z(e) + 0.006 + p['hood_crown'] * (1 - a * a) + p['hood_bulge'] * smooth((p['bulge_w'] - abs(a)) / 0.14) - 0.006
+            lo.append(V(a * hwd, self.nose_f(a * hwd) - 0.125, p['hood_z0'] - 0.02)); hi.append(V(a * hwd, e + p['bow'] * (1 - a * a) - 0.004, z - 0.006))
+        grid(B, [lo, hi], 'paint', c=(0, 1.5, 0.5))
         box(B, (0, hf1 + 0.02, p['hood_z0'] + 0.036), (0.07, 0.03, 0.012), 'chrome', 0.004, seg=1)
         cf = p['cowl_f'] + p['cowl_len'] / 2
         for sx in (1, -1):

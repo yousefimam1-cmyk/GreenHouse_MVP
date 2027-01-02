@@ -27,9 +27,9 @@
  ],
  "id": "PickupClassic",
  "triangles": {
-  "lod0": 40036,
+  "lod0": 39976,
   "lod1": 12000,
-  "lod2": 3000
+  "lod2": 2999
  },
  "anchors": {
   "Anchor_Bed": [
