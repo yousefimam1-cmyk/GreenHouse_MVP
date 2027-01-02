@@ -26,6 +26,8 @@ Checked in the 6000.3 docs, UnityCsReference 6000.3 and Graphics 6000.3/staging.
 
 ## Findings (open unless marked)
 
+Last state: all runtime files compile together (stubs for URP, Input System, UI); build 3 was still running when this review ended.
+
 **CONTRACT (Contract.cs)**
 - C1 FIXED in d403a2c: three scene components shared Contract.cs, so the player lost their fields and stopped with "level0 is corrupted" (run 533_04953681). A check in RoomBuild on the re-opened scene would catch it next time.
 
