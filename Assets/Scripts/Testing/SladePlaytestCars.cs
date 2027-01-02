@@ -49,6 +49,28 @@ public partial class SladePlaytest
         }
     }
 
+    /// <summary>Scenario carlook: the farm pickup from close by, its cab, and at night with the lamps on.</summary>
+    private IEnumerator PickupLookBody()
+    {
+        yield return CloseAll(); Pace(0.05f, 4);
+        Vehicle v = FarmTruck.Instance; var t = v.transform; var c = WorldClock.Instance;
+        foreach (var night in new[] { false, true })
+        {
+            c.ApplyRemote(c.Day, night ? 0.9f : 0.45f, Weather.Sunny); yield return Game(4f);
+            string n = night ? "night" : "day"; Vector3 mid = t.position + Vector3.up * 0.9f;
+            if (night) { yield return Use(v, "pickup"); yield return Until(() => Vehicle.Current == v, 10f, "sitting in the pickup"); yield return Game(1f); }
+            yield return Tour("look_" + n + "_front", mid + t.rotation * new Vector3(2.9f, 0.7f, 4.3f), mid);
+            yield return Tour("look_" + n + "_rear", mid + t.rotation * new Vector3(-2.9f, 1.1f, -4.6f), mid);
+            if (!night)
+            {
+                yield return Tour("look_day_wheel", mid + t.rotation * new Vector3(2.4f, 0f, 1.6f), mid + t.rotation * new Vector3(0.7f, -0.3f, 1.3f));
+                yield return Use(v, "pickup"); yield return Until(() => Vehicle.Current == v, 10f, "sitting in the pickup"); yield return Game(1.5f); yield return Shot("look_day_seat");
+            }
+            yield return CabShot("look_" + n);
+            yield return Press(Key.E); yield return Game(1f);
+        }
+    }
+
     private IEnumerator CabShot(string n)
     {
         yield return Press(Key.C); yield return Press(Key.C); yield return Game(0.5f); Hold(Key.W, true); yield return Game(1.6f); yield return Shot("cab_" + n); ReleaseAll();
