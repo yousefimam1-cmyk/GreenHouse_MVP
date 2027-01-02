@@ -53,7 +53,7 @@ Last state: all runtime files compile together (stubs for URP, Input System, UI)
 - P6 LOW: Player.Dress takes Eye and ahead from InverseTransformPoint, which divides by the body's scale (.965-1.045), but uses them as metres: up to 7 cm wrong. Use `Face.position - transform.position`, turned by the inverse rotation.
 
 **STAFF**
-- T1 FIXED in 7a793c2. T2 LOW: Body.Kind.Staff (staff clothes) is still not used by Staff.Create.
+- T1 FIXED in 7a793c2. T2 FIXED in 7673bdc.
 
 **BODY**
 - B6 MEDIUM: the beard looks like loose dark flakes on the cheek (06_hud, run 533_08646597, older person files): check it in the next pictures.
