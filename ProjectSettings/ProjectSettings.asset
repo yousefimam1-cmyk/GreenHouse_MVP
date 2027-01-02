@@ -1,0 +1,15 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!129 &1
+PlayerSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 28
+  productGUID: 7c1e5a90b3d84f6c9a2e41d07f58b6c3
+  companyName: Sample
+  productName: Unity Room
+  defaultScreenWidth: 1920
+  defaultScreenHeight: 1080
+  m_ActiveColorSpace: 1
+  m_MTRendering: 1
+  bundleVersion: 0.1
+  activeInputHandler: 1
