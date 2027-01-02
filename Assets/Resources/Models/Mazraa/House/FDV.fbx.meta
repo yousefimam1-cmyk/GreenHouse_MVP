@@ -9,6 +9,16 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: FDV
     second: {fileID: 2100000, guid: 053f17c74effe8b2d3e8be64b1bd75c4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FDV_mid
+    second: {fileID: 2100000, guid: 9b1638b548c972f28a190577a89651ee, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FDV_far
+    second: {fileID: 2100000, guid: 7c30c2b032131e4ab1f13b9ea19ed64a, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

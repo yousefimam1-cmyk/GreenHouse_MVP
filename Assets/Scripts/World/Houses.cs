@@ -71,6 +71,26 @@ public static class Houses
 
     public static string Front(bool delta, bool shop, int floor, int style) => "m:House/" + (!delta ? (floor == 0 ? "FNS" : "FNU") : floor == 0 ? (shop || !PlaceModel.Has("m:House/FDG") ? "FDS" : "FDG") : ((style >> 3) + floor) % 2 == 0 && PlaceModel.Has("m:House/FDV") ? "FDV" : "FDU");
 
+    /// <summary>A place's own building (mosque, minaret, station...) at a spot, by its own origin. False when it is not in this build.</summary>
+    public static bool Put(WorldPlaces.Ctx c, string name, float x, float z, float yaw) => c.Model("m:House/" + name, x, z, yaw);
+
+    /// <summary>A shed's walls dressed with 5 m bays (steel sheets or old brick): back, both ends and the piers between the doors.</summary>
+    public static bool Bays(WorldPlaces.Ctx c, Vector3 o, float yaw, float w, float d, float h, Material wall, int doors, float slot, float dw)
+    {
+        bool brick = wall == WorldPlaces.Brick || wall == WorldPlaces.BrickOld, sheet = wall == WorldPlaces.Sheet || wall == WorldPlaces.SheetRust || wall == WorldPlaces.SheetCream || wall == WorldPlaces.SheetBlue;
+        string id = brick ? "m:House/BB1" : "m:House/BS1"; if (c.models == null || (!brick && !sheet) || !PlaceModel.Has(id)) return false;
+        Color tint = wall == WorldPlaces.SheetRust ? new Color(0.8f, 0.58f, 0.45f, 1f) : wall == WorldPlaces.SheetCream ? new Color(1f, 0.94f, 0.78f, 1f) : wall == WorldPlaces.SheetBlue ? new Color(0.5f, 0.68f, 0.85f, 1f) : default;
+        int rows = h > 9.5f ? 2 : 1; var q = Quaternion.Euler(0f, yaw, 0f);
+        System.Action<float, float, float, float> run = (x, z, len, turn) =>
+        {
+            int n = Mathf.Max(1, Mathf.RoundToInt(len / 5f)); var t = q * Quaternion.Euler(0f, turn, 0f);
+            for (int i = 0; i < n; i++) for (int k = 0; k < rows; k++) { Vector3 p = o + q * new Vector3(x, 0f, z) + t * new Vector3((i + 0.5f) / n * len - len * 0.5f, k * h / rows, 0f); c.models.Add(new PlaceModel { id = id, x = p.x, y = p.y, z = p.z, yaw = yaw + turn, tint = tint, wide = len / n / 5f, high = h / rows / 5f }); }
+        };
+        const float e = 0.16f; run(0f, -d * 0.5f - e, w + 0.3f, 180f); run(w * 0.5f + e, 0f, d + 0.3f, 90f); run(-w * 0.5f - e, 0f, d + 0.3f, -90f);
+        if (doors < 1) run(0f, d * 0.5f + e, w + 0.3f, 0f);
+        return true;
+    }
+
     /// <summary>A yard wall from a to b made of 4 m pieces, every other one turned round. False: not in this build, or a wall of another kind.</summary>
     public static bool Wall(WorldPlaces.Ctx c, Vector3 a, Vector3 b, float h, Material mat)
     {
@@ -99,7 +119,7 @@ public static class Houses
         foreach (var r in from)
         {
             if (r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly) continue; var f = r.GetComponent<MeshFilter>(); if (f == null) continue;
-            var t = new GameObject("Shadow").transform; t.SetParent(r.transform, false); bool front = r.name[0] == 'F', wall = r.name[0] == 'W'; t.localScale = front ? Vector3.one : wall ? new Vector3(1f, 0.99f, 0.85f) : new Vector3(0.985f, 0.995f, 0.985f); if (front) t.localPosition = new Vector3(0f, 0f, -0.06f);
+            var t = new GameObject("Shadow").transform; t.SetParent(r.transform, false); bool front = r.name[0] == 'F' || r.name[0] == 'B', wall = r.name[0] == 'W'; t.localScale = front ? Vector3.one : wall ? new Vector3(1f, 0.99f, 0.85f) : new Vector3(0.985f, 0.995f, 0.985f); if (front) t.localPosition = new Vector3(0f, 0f, -0.06f);
             t.gameObject.AddComponent<MeshFilter>().sharedMesh = f.sharedMesh; var s = t.gameObject.AddComponent<MeshRenderer>(); s.sharedMaterial = r.sharedMaterial; s.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly; into.Add(s);
         }
     }

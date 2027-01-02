@@ -9,6 +9,16 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: DS2
     second: {fileID: 2100000, guid: 3e36e3f8326c2f4bd6b7bce261d85468, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: DS2_mid
+    second: {fileID: 2100000, guid: c6a363f4d1cf2bfd82eb15d671ca2232, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: DS2_far
+    second: {fileID: 2100000, guid: 7f09f039e4b81d79ff414ebc836c2e9e, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

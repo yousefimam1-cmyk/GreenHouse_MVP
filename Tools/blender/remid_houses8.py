@@ -11,7 +11,7 @@ H.tube = lambda n, p, r, mat=None, segs=6, **k: _tube(n, p, r, mat, 3, **k)
 
 
 def built(name, top):
-    c = dict(SPEC[name]); c['name'] = name; b, main = {'delta': H.delta, 'front': H.front}[c['kind']](c); P = [o for o in b.P if o.data.polygons and level(o) <= top]
+    c = dict(SPEC[name]); c['name'] = name; b, main = H.KINDS[c['kind']](c); P = [o for o in b.P if o.data.polygons and level(o) <= top]
     if top == 0: P = [o for o in P if o.name.split('.')[0] not in ('sk', 'bk', 'hay', 'col', 'bnd', 'cor', 'cap') or c['kind'] == 'delta']
     return join([dup(o) for o in P], name + '_LOD%d' % (2 - top))
 
@@ -27,7 +27,7 @@ for n in names:
     for x in list(bpy.data.objects):
         if not x.name.endswith('_LOD0'): bpy.data.objects.remove(x, do_unlink=True)
     hi = bpy.data.objects[n + '_LOD0']; apply(hi); hi.data.materials.clear(); hm = final_material(n, [os.path.join(T, n + e) for e in ('_d.jpg', '_n.jpg', '_m.png')]); hi.data.materials.append(hm); hi.data.uv_layers[0].name = 'UVMap'
-    mats = {n: guid(os.path.relpath(os.path.join(d, 'Materials', n + '.mat'), ROOT))}; L = [hi]; S = 2048 if n[0] == 'D' else 1024
+    mats = {n: guid(os.path.relpath(os.path.join(d, 'Materials', n + '.mat'), ROOT))}; L = [hi]; S = 1024 if n[0] in 'FB' else 2048
     for lv, z, cage, fn in ((1, S, .03, n + '_mid'), (2, S // 2, .2, n + '_far')):
         V, F, sm = out[lv]; me = bpy.data.meshes.new(n); me.from_pydata(V, [], F); me.materials.append(hm); o = bpy.data.objects.new(n + '_LOD%d' % lv, me); bpy.context.scene.collection.objects.link(o)
         if lv == 2 and tris(o) > 1200: sel([o]); m = o.modifiers.new('d', 'DECIMATE'); m.ratio = 1200 / tris(o); bpy.ops.object.modifier_apply(modifier='d')

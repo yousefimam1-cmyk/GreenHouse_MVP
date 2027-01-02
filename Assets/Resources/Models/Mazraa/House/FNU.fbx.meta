@@ -9,6 +9,16 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: FNU
     second: {fileID: 2100000, guid: a7a9d5a0396e20c93498281a09329e4d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FNU_mid
+    second: {fileID: 2100000, guid: 9f0ccfdff99a7b241f0fe65be95067a7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FNU_far
+    second: {fileID: 2100000, guid: d360631a0bf7781682c9e7d0acea4f30, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

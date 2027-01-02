@@ -9,6 +9,16 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: DT3
     second: {fileID: 2100000, guid: f92fb9ffd8e722c4b0265312b8eacbc3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: DT3_mid
+    second: {fileID: 2100000, guid: bca19f2b31b7799f294f3dc981880470, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: DT3_far
+    second: {fileID: 2100000, guid: ee207e05cc76fa801abf0ebd24790e82, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

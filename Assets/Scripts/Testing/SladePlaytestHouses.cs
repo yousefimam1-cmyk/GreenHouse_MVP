@@ -51,6 +51,18 @@ public partial class SladePlaytest
                 }
             }
         }
+        // mosques, station, bank, cafe, sheds: each finished model once from its front, by day and at sunset
+        foreach (float t in new[] { 0.34f, 0.655f })
+        {
+            c.ApplyRemote(c.Day, t, Weather.Sunny); string m = "pv_" + map + "_" + (t < 0.5f ? "day" : "set") + "_";
+            foreach (string id in new[] { "QN1", "MN1", "QD1", "MD1", "QT1", "MT1", "ST1", "FBG", "FCG", "BS1", "BB1" })
+            {
+                Transform at = null; foreach (var x in FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (x.name == "House/" + id) { at = x; break; }
+                if (at == null) continue; if (t > 0.5f && id[0] != 'Q' && id[0] != 'S') continue;
+                float far = id[0] == 'M' ? 17f : id == "QT1" ? 19f : id[0] == 'Q' ? 14f : id[0] == 'S' ? 13f : 8f; Vector3 p = at.position, f = at.forward, r = at.right;
+                ow.StreamNow(p); yield return Game(2f); yield return Tour(m + id, ow.OnGround(p + f * far + r * far * 0.4f) + Vector3.up * 1.7f, p + Vector3.up * (id[0] == 'M' ? 8f : id[0] == 'F' ? 2.4f : 3.2f));
+            }
+        }
         foreach (var g in FindObjectsByType<LODGroup>(FindObjectsSortMode.None)) if (g.name.Contains("House/")) { Note("levels of " + g.name + ": " + g.lodCount); break; }
         Note("frame " + (Time.unscaledDeltaTime * 1000f).ToString("F1") + " ms at " + map);
     }
