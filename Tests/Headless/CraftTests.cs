@@ -170,7 +170,8 @@ static class CraftTests
         G.Apply(G.Seed + ";"); foreach (var t in new[] { "axe_2", "pick_2", "sickle_2", "shovel_2" }) CraftStore.Add(t, 1);
         var spots = G.Near(farm, 900f, "reed_bed"); if (spots.Count == 0) spots = G.Near(farm, 900f, "grass");
         var a = spots.Take(40).OrderByDescending(q => G.Near(q.pos, 200f, q.def.id).Count).First(); int fast = G.ReturnDays(a);
-        foreach (var s in G.Near(a.pos, 200f, a.def.id)) if (s != a) while (G.Ready(s)) if (CraftNet.Handle(s.pos, "gather.hit", new[] { s.key, "0" }) != null) break;
+        // keep the tool sharp: how big the patch is follows the seed, and a blunt sickle would leave it standing
+        foreach (var s in G.Near(a.pos, 200f, a.def.id)) if (s != a) while (G.Ready(s)) { if (CraftStore.UsesLeft(a.def.tool + "_2") <= 0f) CraftStore.Sharpen(CraftData.Item(a.def.tool + "_2")); var no = CraftNet.Handle(s.pos, "gather.hit", new[] { s.key, "0" }); if (no != null) { T.Check("The patch can be cut", false, no); break; } }
         int slow = G.ReturnDays(a);
         T.Check("Leaving a third of a patch standing brings it back sooner", fast < slow, fast + " vs " + slow + " days");
         while (G.Ready(a)) CraftNet.Handle(a.pos, "gather.hit", new[] { a.key, "0" });
