@@ -26,7 +26,7 @@ public class MazraaShaderStripper : IPreprocessShaders
         // VR / XR
         "STEREO_INSTANCING_ON", "STEREO_MULTIVIEW_ON", "STEREO_CUBEMAP_RENDER_ON", "UNITY_SINGLE_PASS_STEREO", "_FOVEATED_RENDERING_NON_UNIFORM_RASTER",
         // Debug views and entities
-        "DEBUG_DISPLAY",
+        "DEBUG_DISPLAY", "DOTS_INSTANCING_ON",
         // Adaptive probe volumes are not used
         "PROBE_VOLUMES_L1", "PROBE_VOLUMES_L2",
         // LOD cross-fade is off (MazraaHDRP_*: supportDitheringCrossFade 0)

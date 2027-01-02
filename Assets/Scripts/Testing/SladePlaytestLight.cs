@@ -9,7 +9,7 @@ using UnityEngine.Rendering.HighDefinition;
 /// light, then what each part costs, measured in the same run (software GPU: compare only).</summary>
 public partial class SladePlaytest
 {
-    private void OldLight(bool old) { PhysicalSky.Allowed = !old; HdrpLook.BounceAllowed = !old; HdrpLook.CloudShadows = !old; HdrpLook.Instance.MarkDirty(); }
+    private void OldLight(bool old) { PhysicalSky.Allowed = !old; HdrpLook.CloudShadows = !old; HdrpLook.Instance.MarkDirty(); }
 
     private IEnumerator LightView(string name, Vector3 from, Vector3 at, int settle)
     {
@@ -61,17 +61,12 @@ public partial class SladePlaytest
         yield return LightExtra(views, hours);
         // cost of every part at noon in the yard
         clock.ApplyRemote(clock.Day, 0.25f, Weather.Sunny); yield return Teleport(ow.OnGround(views[0].Value[0]), 0.3f, "the yard"); OldLight(false);
-        var asset = GraphicsSettings.currentRenderPipeline as HDRenderPipelineAsset;
-        foreach (string part in new[] { "warm_up", "all", "old", "bounce", "no_cloud_shadow", "no_sky", "again", "drawer", "drawer_again" })
+        foreach (string part in new[] { "warm_up", "all", "old", "no_cloud_shadow", "again", "old_again" })
         {
-            bool drawer = part.StartsWith("drawer"); HdrpLook.BounceFrom = part == "bounce" ? 0 : 3;
-            if (asset != null && drawer) { asset.gpuResidentDrawerMode = GPUResidentDrawerMode.InstancedDrawing; }
-            PhysicalSky.Allowed = part != "no_sky" && part != "old"; HdrpLook.BounceAllowed = part != "no_bounce" && part != "old"; HdrpLook.CloudShadows = part != "no_cloud_shadow" && part != "old"; HdrpLook.Instance.MarkDirty();
+            PhysicalSky.Allowed = part != "no_sky" && !part.StartsWith("old"); HdrpLook.CloudShadows = part != "no_cloud_shadow" && !part.StartsWith("old"); HdrpLook.Instance.MarkDirty();
             TourOn(views[0].Value[0], views[0].Value[1]); yield return Frames(20); float p0 = Time.realtimeSinceStartup; yield return Frames(30);
             float ms = (Time.realtimeSinceStartup - p0) * 1000f / 30f; TourOff(); Note("part " + part + " " + ms.ToString("F0") + " ms, cpu " + Counters());
         }
-        foreach (var v in views) { yield return Teleport(ow.OnGround(v.Value[0]), 0.3f, v.Key); yield return LightView("drawer_" + v.Key, v.Value[0], v.Value[1], 14); }
-        if (asset != null) asset.gpuResidentDrawerMode = GPUResidentDrawerMode.Disabled;
         OldLight(false);
     }
 
@@ -88,18 +83,7 @@ public partial class SladePlaytest
     private IEnumerator LightExtra(List<KeyValuePair<string, Vector3[]>> views, float[] hours)
     {
         var ow = OpenWorld.Instance; var clock = WorldClock.Instance; var a = views[0].Value; yield return Teleport(ow.OnGround(a[0]), 0.3f, "the yard");
-        var go = new GameObject("Light AB"); var vol = go.AddComponent<Volume>(); vol.isGlobal = true; vol.priority = 3000f; vol.weight = 1f; var prof = ScriptableObject.CreateInstance<VolumeProfile>(); vol.sharedProfile = prof;
-        var tm = prof.Add<Tonemapping>(true); tm.mode.Override(TonemappingMode.ACES); tm.active = false;
-        foreach (int h in new[] { 1, 2 })
-        {
-            clock.ApplyRemote(clock.Day, hours[h], Weather.Sunny); yield return Game(1f); string t = h == 1 ? "x_noon_" : "x_sunset_";
-            HdrpLook.BounceFrom = 0; HdrpLook.Instance.MarkDirty(); yield return LightView(t + "bounce", a[0], a[1], 45); HdrpLook.BounceFrom = 3; HdrpLook.Instance.MarkDirty();
-            var last = views[views.Count - 1]; yield return Teleport(ow.OnGround(last.Value[0]), 0.3f, last.Key);
-            yield return LightView(t + "close_plain", last.Value[0], last.Value[1], 14); HdrpLook.BounceFrom = 0; HdrpLook.Instance.MarkDirty(); yield return LightView(t + "close_bounce", last.Value[0], last.Value[1], 45); HdrpLook.BounceFrom = 3; HdrpLook.Instance.MarkDirty();
-            yield return Teleport(ow.OnGround(a[0]), 0.3f, "the yard"); tm.active = true; yield return LightView(t + "aces", a[0], a[1], 12); tm.active = false;
-            float s = PhysicalSky.SkyGain; PhysicalSky.SkyGain = 2.8f; yield return Game(1f); yield return LightView(t + "sky_bright", a[0], a[1], 14); PhysicalSky.SkyGain = s;
-        }
-        Destroy(go); clock.ApplyRemote(clock.Day, 0.2f, Weather.Sunny); yield return Game(1f);
+        clock.ApplyRemote(clock.Day, 0.2f, Weather.Sunny); yield return Game(1f);
         PersonBody face = null; float best = 1e9f; foreach (var b in FindObjectsByType<PersonBody>(FindObjectsSortMode.None)) { float d = (b.transform.position - a[0]).sqrMagnitude; if (d < best) { best = d; face = b; } }
         if (face != null) { Transform f = face.transform; yield return Teleport(ow.OnGround(f.position + f.forward * 4f), 0.3f, "a face"); yield return LightView("x_face", f.position + f.forward * 1.1f + f.right * 0.35f + Vector3.up * 1.62f, f.position + Vector3.up * 1.58f, 14); }
         yield return Teleport(ow.OnGround(a[0]), 0.3f, "the yard");

@@ -103,7 +103,6 @@ public static class MazraaHdrpSetup
         const string S = "m_RenderPipelineSettings.";
         bool high = level >= 2;
         Set(so, S + "supportSSR", high);
-        Set(so, S + "supportSSGI", high);
         Set(so, S + "supportSubsurfaceScattering", high);
         Set(so, S + "supportSSAO", level >= 1);
         Set(so, S + "supportVolumetrics", high);

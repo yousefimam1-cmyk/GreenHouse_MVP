@@ -18,7 +18,7 @@ public static class PhysicalSky
     public static bool On => Allowed && Rp.IsHdrp && GraphicsEnhancer.Preset >= GraphicsEnhancer.PresetMedium;
 #endif
     /// <summary>Sun scale (the air takes about a fifth of it at noon), sky light in the shade by day and by night, haze reach.</summary>
-    public static float SunGain = 1.3f, SkyGain = 2f, ShadeDay = 0.95f, ShadeNight = 1.2f, HazeReach = 1.7f, TwilightLift = 1f;
+    public static float SunGain = 1.45f, SkyGain = 1.75f, ShadeDay = 1f, ShadeNight = 1.2f, HazeReach = 2f, TwilightLift = 1f;
     /// <summary>Dust in the air (share of light it takes from straight above): dry Najd, humid Delta.</summary>
     public static float DustNajd = 0.02f, DustDelta = 0.03f;
 
@@ -28,10 +28,10 @@ public static class PhysicalSky
     public static Color Transmittance { get; private set; } = Color.white;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { Allowed = true; TwilightEV = 0f; Transmittance = Color.white; stars = null; lit = null; }
+    private static void ResetStatics() { Allowed = true; TwilightEV = 0f; Transmittance = Color.white; stars = null; lit = null; Dusk = 0f; lastAlt = 999f; hurry = 0; }
 
     // sun altitude (degrees) -> extra EV
-    private static readonly Vector2[] lift = { new Vector2(-14f, 0f), new Vector2(-8f, 0.5f), new Vector2(-4f, 1f), new Vector2(0f, 1f), new Vector2(5f, 0.9f), new Vector2(12f, 0.7f), new Vector2(25f, 0.35f), new Vector2(45f, 0.18f) };
+    private static readonly Vector2[] lift = { new Vector2(-14f, 0f), new Vector2(-8f, 0.5f), new Vector2(-4f, 1f), new Vector2(0f, 1f), new Vector2(5f, 0.9f), new Vector2(12f, 0.7f), new Vector2(25f, 0.3f), new Vector2(42f, 0f) };
     public static float LiftFor(float alt)
     {
         if (alt <= lift[0].x) return lift[0].y;
@@ -50,9 +50,12 @@ public static class PhysicalSky
     /// <summary>The sun above the air: near white at noon, warmer when it is low (so evenings are orange, not lemon).</summary>
     public static Color SunColor(float alt, bool morning)
     {
-        float low = 1f - Mathf.Clamp01((alt - 2f) / 20f); return Color.Lerp(new Color(1f, 0.97f, 0.93f), morning ? new Color(1f, 0.86f, 0.72f) : new Color(1f, 0.78f, 0.56f), low * low);
+        float low = 1f - Mathf.Clamp01((alt - 2f) / 20f); return Color.Lerp(new Color(1f, 0.97f, 0.93f), morning ? new Color(1f, 0.86f, 0.72f) : new Color(1f, 0.86f, 0.72f), low * low);
     }
 
+    /// <summary>1 while the sun is near the horizon: the shade gets a little more light then, and the picture a little less contrast.</summary>
+    public static float Dusk { get; private set; }
+    private static float lastAlt = 999f; private static int hurry;
     private static Light lit;
     private static Texture stars;
 
@@ -79,8 +82,13 @@ public static class PhysicalSky
         // bad weather takes the blue out; a dust wall turns everything brown
         sky.colorSaturation.Override(Mathf.Round(Mathf.Lerp(Mathf.Lerp(1f, 0.25f, grey), 0.15f, storm) * 100f) / 100f);
         Color tint = Color.Lerp(Color.white, new Color(1f, 0.72f, 0.44f), storm);
+        // after a jump of the clock (sleep, load) the sky's light on the land follows at once, else in small steps
+        if (Mathf.Abs(alt - lastAlt) > 1f) hurry = 40; lastAlt = alt; if (hurry > 0) hurry--;
+        sky.updatePeriod.Override(hurry > 0 ? 0f : 0.4f);
+        Dusk = Mathf.Clamp01(1f - Mathf.Abs(alt - 1f) / 16f);
+        if (GraphicsEnhancer.Instance != null) GraphicsEnhancer.Instance.DayContrast(alt < -6f ? 0f : 1f - Dusk);
         float dusk = Mathf.Round(Mathf.Clamp01(1f - Mathf.Abs(alt - 1f) / 16f) * 50f) / 50f * (1f - grey) * (1f - storm);
-        sky.horizonTint.Override(tint * Color.Lerp(Color.white, new Color(1f, 0.84f, 0.7f), dusk)); sky.zenithTint.Override(tint * Color.Lerp(new Color(0.88f, 0.95f, 1f), new Color(0.95f, 0.78f, 1f), dusk));
+        sky.horizonTint.Override(tint * Color.Lerp(Color.white, new Color(1f, 0.82f, 0.7f), dusk)); sky.zenithTint.Override(tint * Color.Lerp(new Color(0.88f, 0.95f, 1f), new Color(0.9f, 0.74f, 1f), dusk));
         float night = Mathf.Round(Mathf.Clamp01((-alt - 5f) / 8f) * 20f) / 20f * (1f - Mathf.Max(grey, storm));
         if (night > 0f && stars == null) { stars = Stars(); sky.spaceEmissionTexture.Override(stars); }
         sky.spaceEmissionMultiplier.Override(night * 0.07f);

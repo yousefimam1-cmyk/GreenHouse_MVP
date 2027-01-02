@@ -54,7 +54,7 @@ public class GraphicsEnhancer : MonoBehaviour
     public const float MinExposure = -0.5f, MaxExposure = 0.45f;
     /// <summary>Per-preset exposure compensation (EV): High / Ultra grade in HDR and add the reflection probe, so a touch less.</summary>
     private static readonly float[] presetExposure = { 0f, 0f, -0.05f, -0.05f };
-    public const float LookContrast = 14f, BloomIntensity = 0.4f, BloomThreshold = 1.1f;
+    public const float LookContrast = 10f, BloomIntensity = 0.4f, BloomThreshold = 1.1f;
 
     /// <summary>Post-exposure (EV) for a preset and a Brightness setting (0.5..1.5): linear, +-0.45 EV at the ends, clamped.</summary>
     public static float ExposureFor(int preset, float brightness)
@@ -115,10 +115,16 @@ public class GraphicsEnhancer : MonoBehaviour
     public void ApplyRegionGrade()
     {
         var look = Regions.Look;
-        if (grade != null) grade.saturation.Override(look.saturation);
+        if (grade != null) { grade.saturation.Override(look.saturation); if (!PhysicalSky.On) grade.contrast.Override(LookContrast); }
         bool real = PhysicalSky.On;   // the real sky and the land below it already carry the warmth: a strong warm grade turned the blue sky grey
         if (balance != null) balance.temperature.Override(look.temperature * (real ? 0.3f : 1f));
         if (shade != null) shade.shadows.Override(real ? new Vector4(1.02f, 1f, 0.98f, 0f) : new Vector4(1.07f, 1f, 0.89f, 0.01f));
+    }
+
+    /// <summary>Hard light at noon, soft at dusk and at night (the real sky only; 0..1).</summary>
+    public void DayContrast(float k)
+    {
+        float c = LookContrast - 4f * (1f - k); if (grade != null && Mathf.Abs(grade.contrast.value - c) > 0.2f) grade.contrast.Override(c);
     }
 
     /// <summary>Saturation of the post-processing grade now (tests).</summary>

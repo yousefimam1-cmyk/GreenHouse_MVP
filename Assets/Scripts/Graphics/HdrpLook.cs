@@ -79,7 +79,7 @@ public class HdrpLook : MonoBehaviour
 
     /// <summary>The exposure the game wants now (the sun as it is lit this frame).</summary>
     public static float TargetExposureEV => Mathf.Clamp(ExposureForSun(CurrentSun(), SunReference) - PhysicalSky.TwilightEV, MinExposureEV, MaxExposureEV);
-    public static float TargetAmbient => PhysicalSky.On ? Mathf.Lerp(PhysicalSky.ShadeNight, PhysicalSky.ShadeDay, Mathf.Clamp01(CurrentSun() / Mathf.Max(1e-4f, SunReference) * 2f - 0.3f)) : AmbientForSun(CurrentSun(), SunReference);
+    public static float TargetAmbient => PhysicalSky.On ? Mathf.Lerp(PhysicalSky.ShadeNight, PhysicalSky.ShadeDay, Mathf.Clamp01(CurrentSun() / Mathf.Max(1e-4f, SunReference) * 2f - 0.3f)) + 0.45f * PhysicalSky.Dusk : AmbientForSun(CurrentSun(), SunReference);
 
     public Volume Environment { get; private set; }
     public float AppliedExposureEV => exposure != null ? exposure.fixedExposure.value : 0f;
@@ -104,12 +104,10 @@ public class HdrpLook : MonoBehaviour
     private HDShadowSettings shadows;
     private VisualEnvironment env;
 #if !MAZRAA_URP
-    /// <summary>HDRP's physically based sky (PhysicalSky drives it), and light bounced between the surfaces on screen (High, Ultra).</summary>
+    /// <summary>HDRP's physically based sky (PhysicalSky drives it).</summary>
     public PhysicallyBasedSky RealSky { get; private set; }
-    public GlobalIllumination Bounce { get; private set; }
-    /// <summary>First quality level with bounced light: it costs about as much as everything else this look added, so only Ultra.</summary>
-    public static int BounceFrom = 3;
-    public static bool BounceAllowed = true, CloudShadows = true;
+    /// <summary>(Screen-space bounced light was tried and left out: 40 % more frame time, hardly visible. The sky's own ground throws the light up instead.)</summary>
+    public static bool CloudShadows = true;
 #endif
     private bool realWas;
     private int lastPreset = -1;
@@ -167,8 +165,6 @@ public class HdrpLook : MonoBehaviour
         RealSky.atmosphericScattering.Override(true);   // aerial perspective: far things take the colour of the air
         RealSky.aerosolAnisotropy.Override(0.76f);
         RealSky.updateMode.Override(EnvironmentUpdateMode.Realtime); RealSky.updatePeriod.Override(0.4f);   // the sky's light on the land follows in small steps, not every frame
-        Bounce = profile.Add<GlobalIllumination>(false);
-        Bounce.enable.Override(false); Bounce.tracing.Override(RayCastingMode.RayMarching); Bounce.fullResolutionSS.Override(false);
 #endif
 
         clouds = profile.Add<VolumetricClouds>(true);
@@ -255,7 +251,6 @@ public class HdrpLook : MonoBehaviour
         if (contact != null) contact.enable.Override(p >= GraphicsEnhancer.PresetHigh);
         if (ssr != null) ssr.enabled.Override(p >= GraphicsEnhancer.PresetHigh);
 #if !MAZRAA_URP
-        if (Bounce != null) { Bounce.enable.Override(BounceAllowed && p >= BounceFrom); Bounce.fullResolutionSS.Override(p >= GraphicsEnhancer.PresetUltra); }
         if (clouds != null) clouds.shadows.Override(CloudShadows && PhysicalSky.On && p >= GraphicsEnhancer.PresetHigh);   // cloud shadows drift over the land
 #endif
         SyncExposure();   // same on every preset

@@ -171,7 +171,7 @@ Shader "Mazraa/Water"
                     float2 carried = float2(i.uv.x, i.uv.y - length(flow) * t * calm);
                     float n = Noise(carried * float2(0.5, 0.22)).a, n2 = Noise(carried * float2(0.21, 0.05) + 0.3).r;
                     float bank = 1.0 - saturate(i.uv.x / (0.12 + 0.38 * n2));
-                    foam = saturate(bank * 1.6 - (1.0 - n) * 0.9) + smoothstep(0.80, 0.95, n * n2 * 1.9) * 0.35;
+                    foam = saturate(bank * 1.6 - (1.0 - n) * 0.9) + smoothstep(0.80, 0.95, n * n2 * 1.9) * 0.06;   // only a hint in the open: bright nets of foam looked like a swimming pool
                     foam = saturate(foam) * _Foam * saturate(1.0 - dist / 90.0);
                 }
 
