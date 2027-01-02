@@ -25,6 +25,7 @@ public class FieldGate : Interactable
         var b = Part(go.transform, new Vector3(0f, 0.25f, 0f), new Vector3(0.74f, 0.42f, 0.05f), wood, "Board");
         var look = WaterLook.PuddleMaterial();
         var w = Part(go.transform, new Vector3(0f, 0.09f, -1.35f), new Vector3(0.85f, 0.01f, 2.6f), look != null ? look : Build.Mat(new Color(0.2f, 0.3f, 0.3f), 0.92f), "Ditch water");
+        var frame = go.AddComponent<BoxCollider>(); frame.center = new Vector3(0f, 0.41f, 0f); frame.size = new Vector3(0.95f, 0.82f, 0.1f);   // posts, beam and board are wood: nobody walks through them
         var box = go.AddComponent<BoxCollider>();
         box.isTrigger = true; box.center = new Vector3(0f, 0.45f, 0f); box.size = new Vector3(1.2f, 1f, 0.7f);
         var g = go.AddComponent<FieldGate>();

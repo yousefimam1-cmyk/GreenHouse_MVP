@@ -696,7 +696,9 @@ namespace UnityEngine
         public void GetPropertyBlock(MaterialPropertyBlock b) { } public void SetPropertyBlock(MaterialPropertyBlock b) { block = b; }
         public Bounds bounds => new Bounds(transform.position, transform.lossyScale);
     }
-    public class MeshRenderer : Renderer { }
+    public class MeshRenderer : Renderer { public bool isPartOfStaticBatch; public int subMeshStartIndex; }
+    public class Animator : Behaviour { }
+    public partial struct Bounds { public Vector3 ClosestPoint(Vector3 p) => new Vector3(Mathf.Clamp(p.x, min.x, max.x), Mathf.Clamp(p.y, min.y, max.y), Mathf.Clamp(p.z, min.z, max.z)); }
     public partial class SkinnedMeshRenderer : Renderer { public bool updateWhenOffscreen; }
     public class Collider : Component { public bool enabled = true, isTrigger; public PhysicsMaterial material; public Bounds bounds => this is BoxCollider b ? FakePhysics.WorldBounds(b) : new Bounds(transform.position, transform.lossyScale); }
     public class BoxCollider : Collider { public Vector3 center, size; }
@@ -782,6 +784,10 @@ namespace UnityEngine
     public struct Ray { public Vector3 origin, direction; }
     public struct LayerMask { public int value; public static implicit operator int(LayerMask m) => m.value; }
     public enum QueryTriggerInteraction { UseGlobal, Ignore, Collide }
+    public static partial class Physics
+    {
+        public static void SyncTransforms() { }
+    }
     public static partial class Physics
     {
         public static bool Raycast(Vector3 o, Vector3 d, out RaycastHit h, float dist, int mask, QueryTriggerInteraction q)

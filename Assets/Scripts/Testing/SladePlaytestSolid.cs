@@ -40,8 +40,7 @@ public partial class SladePlaytest
         meshPoints[id] = v; meshTris[id] = t; return v != null;
     }
 
-    private static readonly string[] Soft = { "leaves", "leaf", "grass", "frond", "foliage", "crop", "water", "smoke", "decal", "glow", "particle", "shadow", "fx", "reed", "tuft", "sleepers", "horizon", "farstand", "lamp_", "badge", "sponsor", "glass_", "tool", "wheel tracks", "road edge", "far trees", "linen", "rimth", "arfaj", "tarfa", "typha" };   // hanging cloth and bushes stay passable
-    private static bool IsSoft(Renderer r) { string n = (r.name + " " + (r.sharedMaterial != null ? r.sharedMaterial.name : "") + " " + (r.sharedMaterial != null && r.sharedMaterial.shader != null ? r.sharedMaterial.shader.name : "")).ToLowerInvariant(); foreach (var s in Soft) if (n.Contains(s)) return true; return false; }
+    private static bool IsSoft(Renderer r) => SolidCover.Passable(r.name + " " + (r.sharedMaterial != null ? r.sharedMaterial.name : "") + " " + (r.sharedMaterial != null && r.sharedMaterial.shader != null ? r.sharedMaterial.shader.name : ""));
 
     private bool SolidAt(Vector3 p, float room)
     {
@@ -211,6 +210,9 @@ public partial class SladePlaytest
             foreach (var h in w.Homes) if (h.place == p.id) goals.Add(new KeyValuePair<string, Vector3>("door " + h.id, h.Step(1f)));
             if (w.Places.TryGetValue(p.id, out place) && place != null) { foreach (var a in place.GetComponentsInChildren<PlaceActionSpot>()) goals.Add(new KeyValuePair<string, Vector3>(a.Def.action, a.transform.position)); foreach (var a in place.GetComponentsInChildren<TownShop>()) goals.Add(new KeyValuePair<string, Vector3>(a.name, a.transform.position)); }
             if (farm) foreach (var i in FindObjectsByType<Interactable>(FindObjectsSortMode.None)) if (i.CanInteract && Flat(i.transform.position, start) < 110f && i.GetComponentInParent<Animator>() == null) goals.Add(new KeyValuePair<string, Vector3>(i.name, i.transform.position));
+            foreach (var s in farm ? WorldPlan.Bases(w.Layout.Delta).Concat(WorldPlan.Secrets(w.Layout.Delta)) : Enumerable.Empty<SpotDef>()) { var q = w.SpotPos(s); Put(q + new Vector3(0f, 0f, -12f)); w.StreamNow(q); if (SolidCover.Instance != null) SolidCover.Instance.Now(q, 25f); yield return Frames(3); FindPath(Body.position, q, 2.4f, out fine, 60000); asked++; if (!fine) lost.Add("mission " + s.id + " " + V(q)); }
+            if (farm) { Put(start); w.StreamNow(start); yield return Frames(3); }
+            if (SolidCover.Instance != null) SolidCover.Instance.Now(start, farm ? 110f : Mathf.Clamp(p.radius + 20f, 40f, 110f));
             foreach (var g in goals) { asked++; FindPath(start, g.Value, farm ? 3.2f : 2.4f, out fine, 60000); if (!fine) { lost.Add(p.id + " " + g.Key + " " + V(g.Value)); } if (asked % 6 == 0) yield return null; }
         }
         Note(asked + " doors, shops, spots and things of the farm; no way on foot: " + lost.Count + ": " + string.Join("; ", lost.Take(25).ToArray())); Expect(lost.Count <= 2, lost.Count + " cannot be reached on foot");

@@ -12,6 +12,9 @@ public class BodyRoom : MonoBehaviour
     public static BodyRoom Instance { get; private set; }
     public const float Feet = 0.35f, Small = 0.3f, Yield = 0.35f, LetGo = 1.5f, Through = 2f;
     public int Held { get; private set; }
+    /// <summary>Does this one, off the bump list, take room too? (tests; Look() refreshes the list at once)</summary>
+    public bool Knows(Transform t) { foreach (var o in others) if (o != null && t.IsChildOf(o)) return true; return false; }
+    public void Look() { if (NpcBump.Instance != null && who != null) Standing(NpcBump.Instance.Targets); }
     private CharacterController cc; private Transform who; private float pinned; private Vector3 pinnedAt; private Transform ghost; private float ghostUntil;
     private readonly Dictionary<Transform, bool> own = new Dictionary<Transform, bool>(); private float forget;
     private void Awake() => Instance = this;
