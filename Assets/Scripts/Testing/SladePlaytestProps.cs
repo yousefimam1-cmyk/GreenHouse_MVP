@@ -10,7 +10,7 @@ public partial class SladePlaytest
     private IEnumerator PropsBody(string map)
     {
         yield return CloseAll(); Fast(); var w = OpenWorld.Instance; var c = WorldClock.Instance; c.ApplyRemote(c.Day, 0.2f, Weather.Sunny);
-        var left = new List<string> { "WaterJar", "TeaTable", "TeaChair", "Bench", "Drum", "WaterTrough", "Lantern", "ToolRack", "TyreStack", "Sacks", "DrumRed", "Bale", "Sheaf", "Stall", "Tent", "Crates", "Cart", "FuelPump", "Node_rock", "Node_loose_stone" };
+        var left = new List<string> { "WaterJar", "TeaTable", "TeaChair", "Bench", "Drum", "WaterTrough", "Lantern", "ToolRack", "TyreStack", "Sacks", "DrumRed", "Bale", "Sheaf", "Stall", "Tent", "Crates", "Cart", "FuelPump", "Node_rock", "Node_loose_stone", "ShopShelf", "Manger", "Pump" };
         var spots = new List<Vector3> { Body.position }; var g = GatherNodes.Instance; spots.AddRange(w.Layout.Pois.OrderBy(p => Flat(p.pos, Body.position)).Select(p => p.pos));
         if (g != null) foreach (var id in new[] { "rock", "loose_stone" }) { var n = g.Near(Body.position, 600f, id).FirstOrDefault(); if (n != null) spots.Insert(1, n.pos); }
         foreach (var s in spots)
@@ -40,6 +40,13 @@ public partial class SladePlaytest
                 if (t == null) continue;
                 yield return Tour(map + "_" + name, from, look);
                 if (name == "Sacks" || name == "Crates" || name == "Bale") { c.ApplyRemote(c.Day, 0.47f, Weather.Sunny); yield return Game(1f); yield return Tour(map + "_" + name + "_sunset", from, look); c.ApplyRemote(c.Day, 0.2f, Weather.Sunny); }
+                if (name == "TeaTable")   // scale: a standing person beside the table and chairs
+                {
+                    Put(p + side * 1.1f); yield return Game(0.6f);
+                    yield return Tour(map + "_scale", p + Vector3.Cross(Vector3.up, side) * 3.6f + Vector3.up * 1.2f, p + side * 0.4f + Vector3.up * 0.8f);
+                }
+                if (name == "Stall" || name == "Tent")   // the cloth from underneath
+                    yield return Tour(map + "_" + name + "_below", p + f * 0.9f + Vector3.up * 0.6f, p - f * 0.2f + Vector3.up * 2.4f);
                 Note(map + " " + name + " at " + V(p));
             }
         }

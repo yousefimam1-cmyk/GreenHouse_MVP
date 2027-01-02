@@ -26,9 +26,12 @@ Count = places in the code that put it down (each shows on whichever map has tha
 | Roadside bell, radio, mat, fence, village well | roadside | 1 m | boxes | own bell, radio, tea set, rug mat; fence and well unchanged | partly |
 | Fuel pumps, price pole | stations | 1 m | boxes | own pump model; price pole unchanged | pumps done |
 | Signs, posts, milestones | many | 2 m | boxes | wooden post and frame; milestones unchanged | signs done |
-| Greenhouse and irrigation parts | greenhouse | 1 m | own / boxes | | not |
-| House furniture, decor tent and lantern | homes | 1 m | boxes | shop decor tent, lantern use the models; furniture and shop shelves unchanged | partly |
-| Pigeon cots, beehives, feeders | farm | 1 m | boxes | | not |
+| Irrigation parts (pump, valve, sprinkler, filter, intake, tank, pivot wheel, couplings) | farm | 1 m | primitives | own models; greenhouse unchanged | done |
+| House furniture, shop shelves | homes, shops | 1 m | boxes | furniture already bevelled (kept); own shelf with goods in fuel shop; shaped goods in lit stores; decor tent/lantern models | done |
+| Pen gates, mangers | yards | 1 m | none / boxes | braced wooden gate, own hay rack | done |
+| Pigeon cots, beehives, poultry feeders | farm | 1 m | boxes | soft edges only | not |
 | Deadwood, logs, twigs, clay, salt, gypsum | gathering | 1 m | own low poly | | not |
 | Street lamps, power poles | many | 2 m | square sticks | round tapered posts, braced crossarms (code) | done |
-| Courtyard bench jars (Najd) | 3 | 1 m | baked pots | the zir model on the bench; Delta baked pots unchanged | Najd done |
+| Courtyard pots baked into buildings (Najd, Delta) | 5 | 1 m | baked pots | the zir model | done |
+
+All remaining plain boxes (world mesh and Build.Part) now have 2 cm chamfered edges on PC (SoftBox.cs); phones keep flat boxes.

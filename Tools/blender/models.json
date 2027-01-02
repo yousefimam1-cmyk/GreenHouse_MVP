@@ -1657,6 +1657,24 @@
   ],
   "use": "Water of the house: tank, pump, filter, fertiliser drum. Wall at x 0, outlet at x -0.45 z 1.6 h 0.1"
  },
+ "Intake": {
+  "kb": 61,
+  "path": "Models/Mazraa/Props/Intake",
+  "place": "Canal nodes",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   1.6,
+   1.22,
+   1.56
+  ],
+  "tex": 2048,
+  "tris": [
+   836,
+   334,
+   124
+  ],
+  "use": "Canal intake: rendered basin, plank sluice and screw wheel"
+ },
  "Jars": {
   "kb": 0,
   "path": "Models/Mazraa/Props/Jars",
@@ -1692,6 +1710,24 @@
    450
   ],
   "use": "Wood and iron lantern; the lit panes are drawn in code"
+ },
+ "Manger": {
+  "kb": 159,
+  "path": "Models/Mazraa/Props/Manger",
+  "place": "Stock pens",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   2.11,
+   0.78,
+   0.98
+  ],
+  "tex": 2048,
+  "tris": [
+   1116,
+   446,
+   167
+  ],
+  "use": "Wooden hay rack full of straw"
  },
  "Mango_1": {
   "kb": 295,
@@ -2093,6 +2129,60 @@
   ],
   "use": "Delta pigeon tower (burj hamam): landmark seen from far, pigeons circle it"
  },
+ "PipeFilter": {
+  "kb": 52,
+  "path": "Models/Mazraa/Props/PipeFilter",
+  "place": "Drip fields",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   0.72,
+   0.46,
+   0.57
+  ],
+  "tex": 2048,
+  "tris": [
+   760,
+   304,
+   114
+  ],
+  "use": "Twin drip filters with a gauge"
+ },
+ "PivotWheel": {
+  "kb": 62,
+  "path": "Models/Mazraa/Props/PivotWheel",
+  "place": "Pivot irrigation",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   0.18,
+   0.9,
+   0.9
+  ],
+  "tex": 2048,
+  "tris": [
+   964,
+   384,
+   144
+  ],
+  "use": "Drive wheel of a pivot tower"
+ },
+ "Pump": {
+  "kb": 79,
+  "path": "Models/Mazraa/Props/Pump",
+  "place": "Wells (IrrigationSystem)",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   0.94,
+   0.67,
+   0.99
+  ],
+  "tex": 2048,
+  "tris": [
+   1480,
+   592,
+   222
+  ],
+  "use": "Electric pump with motor fins, flanged outlet and hand valve"
+ },
  "Radio": {
   "kb": 45,
   "path": "Models/Mazraa/Props/Radio",
@@ -2241,6 +2331,24 @@
   ],
   "use": "Three standing sheaves of dry stalks, tied"
  },
+ "ShopShelf": {
+  "kb": 293,
+  "path": "Models/Mazraa/Props/ShopShelf",
+  "place": "Shop windows",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   2.58,
+   0.21,
+   1.95
+  ],
+  "tex": 2048,
+  "tris": [
+   6222,
+   1865,
+   496
+  ],
+  "use": "Shop shelves with tins, jars, cartons and sacks (faces +Z)"
+ },
  "Sidr_1": {
   "kb": 302,
   "path": "Models/Mazraa/Trees/Sidr_1",
@@ -2279,21 +2387,39 @@
   ],
   "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
  },
+ "Sprinkler": {
+  "kb": 40,
+  "path": "Models/Mazraa/Props/Sprinkler",
+  "place": "Fields (IrrigationSystem)",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   0.45,
+   0.39,
+   1.28
+  ],
+  "tex": 2048,
+  "tris": [
+   388,
+   154,
+   58
+  ],
+  "use": "Impact sprinkler on a riser"
+ },
  "Stall": {
-  "kb": 641,
+  "kb": 488,
   "path": "Models/Mazraa/Props/Stall",
   "place": "Souqs, roadside stand, farm shop",
   "sheet": "docs/art/sheets/PH_props.jpg",
   "size": [
    3.97,
-   2.1,
+   2.11,
    2.76
   ],
   "tex": 2048,
   "tris": [
-   13468,
-   4712,
-   1346
+   10036,
+   3512,
+   1003
   ],
   "use": "Market stall: sagging striped awning with scalloped edge, crates, sacks and jars; counter faces +Z"
  },
@@ -2535,6 +2661,24 @@
   ],
   "use": "Three old tyres"
  },
+ "Valve": {
+  "kb": 51,
+  "path": "Models/Mazraa/Props/Valve",
+  "place": "Pipe junctions",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   0.6,
+   0.41,
+   0.39
+  ],
+  "tex": 2048,
+  "tris": [
+   732,
+   292,
+   108
+  ],
+  "use": "Gate valve with red hand wheel on a tee"
+ },
  "WaterJar": {
   "kb": 2764,
   "path": "Models/Mazraa/Props/WaterJar",
@@ -2551,6 +2695,24 @@
    414
   ],
   "use": "Zir: clay water jar in a wooden stand, lid and tin cup (MazraaModels.ZirTint for colour variants)"
+ },
+ "WaterTank": {
+  "kb": 116,
+  "path": "Models/Mazraa/Props/WaterTank",
+  "place": "Tank nodes",
+  "sheet": "docs/art/sheets/PH_props.jpg",
+  "size": [
+   3.47,
+   3.24,
+   3.02
+  ],
+  "tex": 2048,
+  "tris": [
+   2322,
+   928,
+   347
+  ],
+  "use": "Banded water tank with ladder and outlet"
  },
  "WaterTrough": {
   "kb": 2115,

@@ -584,14 +584,14 @@ if want("Stall"):
     parts.append(sheet("val", val, awn, 0.75, turn=True))
     for x in (-1.6, 1.6):
         parts.append(textured(tube("rail", [(x, -1.12, 2.25), (x, 0.95, 2.73)], 0.028, wood, segs=6), 2))
-    for x, g in ((-1.05, ("tomato", 0.055, 1.0, 4, 3)), (-0.35, ("lemon", 0.048, 1.3, 4, 3)), (0.35, ("onion", 0.056, 1.0, 4, 3)), (1.05, ("aubergine", 0.05, 2.0, 3, 3))):
+    for x, g in ((-1.05, ("tomato", 0.06, 1.0, 3, 3)), (-0.35, ("lemon", 0.052, 1.3, 3, 3)), (0.35, ("onion", 0.06, 1.0, 3, 3)), (1.05, ("aubergine", 0.05, 2.0, 3, 3))):
         for o in crate(wood, col, rnd, 0, 0, 0, g):
             o.data.transform(Matrix.Translation((x, -0.16, 0.99)) @ Matrix.Rotation(0.2, 4, 'X') @ Matrix.Scale(0.92, 4)); parts.append(o)
     for x, seed in ((-1.15, 3), (0.9, 9)):
-        parts += standing(burlap, col, x, 0.33, 0.945, seed, 0.46, 20)
+        parts += standing(burlap, col, x, 0.33, 0.945, seed, 0.46, 18)
     for x, h in ((-0.35, 0.3), (0.05, 0.24), (0.42, 0.33)):
         parts.append(paint(lathe("jar", [(0.06, 0), (0.11, 0.07), (0.12, h * 0.5), (0.06, h * 0.82), (0.07, h), (0.004, h * 0.96)], (x, 0.36, 0.945), col, segs=14), "orange"))
-    parts += standing(burlap, col, -1.95, 0.15, 0, 5, 0.7, 24)
+    parts += standing(burlap, col, -1.95, 0.15, 0, 5, 0.7, 22)
     done(parts, "Stall", "Market stall: sagging striped awning with scalloped edge, crates, sacks and jars; counter faces +Z", "Souqs, roadside stand, farm shop", lods=(0.35, 0.1))
 
 if want("Tent"):
