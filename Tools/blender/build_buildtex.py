@@ -92,7 +92,7 @@ def write(name, d, n, m):
 
 
 # ------------------------------------------------------------------ walls
-for name, asset, mean, keep, stain, seed in (('BuildMud', 'clay_plaster', 212, 0.35, 0.22, 3), ('BuildPlaster', 'painted_plaster_wall', 222, 0.5, 0.2, 7), ('BuildBrick', 'brick_wall_006', 150, 0.95, 0.14, 11)):
+for name, asset, mean, keep, stain, seed in (('BuildMud', 'clay_plaster', 212, 0.35, 0.22, 3), ('BuildPlaster', 'painted_plaster_wall', 222, 0.5, 0.11, 7), ('BuildBrick', 'brick_wall_006', 150, 0.95, 0.14, 11)):
     s = fetch(asset)
     write(name, grade(s['d'], mean, keep, seed, stain), s['n'], mask(s['arm']))
 

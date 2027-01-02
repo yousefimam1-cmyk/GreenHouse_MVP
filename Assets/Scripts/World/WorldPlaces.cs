@@ -51,7 +51,7 @@ public static partial class WorldPlaces
     public static Material Stone => Dye(LookMat.Rock, 0.6f, 0.52f, 0.43f);
     public static Material Brick => Dye(LookMat.BuildBrick, 0.92f, 0.84f, 0.8f);
     public static Material BrickOld => Dye(LookMat.BuildBrick, 0.74f, 0.66f, 0.62f);
-    public static Material BrickRaw => Dye(LookMat.BuildBrick, 0.66f, 0.7f, 0.66f);
+    public static Material BrickRaw => Dye(LookMat.BuildBrick, 0.66f, 0.56f, 0.46f);
     public static Material Concrete => LookLibrary.Tinted(LookMat.Concrete, Color.white);
     public static Material Sheet => LookLibrary.Tinted(LookMat.Corrugated, Color.white);
     public static Material SheetCream => Dye(LookMat.Corrugated, 0.8f, 0.75f, 0.62f);

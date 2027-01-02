@@ -448,7 +448,7 @@ public static class WorldTown
             Q(m, h.pane, P(h.u0, h.v0, dep), P(h.u0, h.v1, dep), P(h.u1, h.v1, dep), P(h.u1, h.v0, dep), N);
             var fr = Quaternion.LookRotation(N, Vector3.up);
             float cu = (h.u0 + h.u1) * 0.5f, w = h.u1 - h.u0, hh = h.v1 - h.v0;
-            if (h.kind == 0 && BuildingKit.Get("najd_window") != null) continue;   // the kit window covers the opening
+            if (h.kind == 0 && KitWindow(t, l, P(cu, h.v0, 0f), fr, w, hh)) continue;   // the kit window covers the opening, on every side of the house
             if (h.kind == 0 || h.kind == 3)
             {
                 // sill, frame cross
@@ -535,7 +535,7 @@ public static class WorldTown
             for (int i = 0; i < 4; i++) t.m.Box(l.P(-w * 0.42f + i * w * 0.28f, 0f, d * 0.5f + 0.15f), new Vector3(0.5f, H, 0.3f), fr, M.trim);
         // ---- mashrabiya bays (Najd) / balconies (Delta) on the first upper floor
         var used = new HashSet<int>();
-        KitFacade(t, l, delta, front, w, d, H, fh, floors, shop, doorU, r);
+        KitFacade(t, l, delta, w, d, H, shop, doorU);
         if (floors > 1 && bayU.Count > 0 && l.use != Use.Bank)
         {
             int k = r.Next(bayU.Count);
@@ -583,18 +583,19 @@ public static class WorldTown
         t.cols.Add(new WorldCollider(new Vector3(l.c.x, (H + par) * 0.5f, l.c.z), Size(l, w, H + par, d)));
     }
 
-    // Kit windows over the front's openings, a painted door, spouts and earth at the foot. Each house picks its own shutters and door.
-    private static void KitFacade(T t, Lot l, bool delta, List<Hole> front, float w, float d, float H, float fh, int floors, bool shop, float doorU, System.Random r)
+    // Each house picks its own shutters.
+    private static bool KitWindow(T t, Lot l, Vector3 at, Quaternion q, float w, float h)
+    {
+        if (!t.delta) return BuildingKit.Put(t.m, "najd_window", at, q, w / 0.6f, h / 0.75f, 0.9f);
+        int pick = (l.style >> 4) & 3;
+        return BuildingKit.Put(t.m, pick == 1 ? "delta_window2" : pick == 2 ? "delta_window_shut" : "delta_window", at, q, w, h / 1.25f, 0.9f);
+    }
+
+    // A painted door, spouts, roof beams and earth at the foot.
+    private static void KitFacade(T t, Lot l, bool delta, float w, float d, float H, bool shop, float doorU)
     {
         var q = l.Rot; int pick = (l.style >> 4) & 3;
         System.Func<float, float, Vector3> at = (u, v) => l.P(w * 0.5f - u, v, d * 0.5f);
-        foreach (var h in front)
-        {
-            if (h.kind != 0) continue;
-            float cu = (h.u0 + h.u1) * 0.5f, ww = h.u1 - h.u0, hh = h.v1 - h.v0;
-            if (delta) BuildingKit.Put(t.m, pick == 0 ? "delta_window" : pick == 1 ? "delta_window2" : pick == 2 ? "delta_window_shut" : "delta_window", at(cu, h.v0), q, ww, hh / 1.25f, 0.9f);
-            else BuildingKit.Put(t.m, "najd_window", at(cu, h.v0), q, ww / 0.6f, hh / 0.75f, 0.9f);
-        }
         if (!shop) BuildingKit.Put(t.m, !delta ? "najd_door" : pick % 2 == 0 ? "delta_door" : "delta_door2", at(doorU, 0f), q, delta ? 1.1f : 1f, delta ? 1.07f : 1.1f);
         BuildingKit.Put(t.m, "spout", at(pick % 2 == 0 ? 0.5f : w - 0.5f, H - 0.15f), q);
         if (!delta) for (float u = 0.6f; u < w - 0.4f; u += 0.9f) BuildingKit.Put(t.m, "beam", at(u, H - 0.35f), q);
