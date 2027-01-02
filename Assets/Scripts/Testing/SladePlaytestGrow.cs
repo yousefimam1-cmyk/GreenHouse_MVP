@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>Scenarios grow, grow_delta: a farm that starts small, its beds with every crop rank, a chest, drops, the plot and the pit.</summary>
 public partial class SladePlaytest
 {
-    private IEnumerator GrowBody()
+    private IEnumerator SmallFarmBody()
     {
         yield return CloseAll(); EventDirector.RandomEventsEnabled = false; WorldClock.Instance.ApplyRemote(WorldClock.Instance.Day, 0.3f, Weather.Sunny);
         var g = GrowFarm.Instance; g.BeginSmall(); yield return Game(2f);
