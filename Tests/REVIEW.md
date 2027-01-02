@@ -33,14 +33,18 @@ Checked in the 6000.3 docs, UnityCsReference 6000.3 and Graphics 6000.3/staging.
 - I1 FIXED in d403a2c: the relative -logFile path was resolved from the player's own folder.
 
 **ROOM**
-- R0 MEDIUM: Expose() clamps at -2 EV, but the cloud bake measured light 6.18, which needs -3.0 EV: the room is one stop too bright. Lower the baked lamps or widen the clamp.
+- R0: range widened in ba68cfa; check in the next pictures that white walls and white cloth keep detail (burnt in run 53308646597).
+- R01 LOW: SSAO shows as dark grain on wood and cloth seen from near (pictures 04, 05, 06): less intensity or more samples.
+- R02 LOW: 1967 draw calls on average; 100 fps on the target PC is not measured anywhere.
 - R00 LOW: the player step takes 20 min, mostly shader variants.
 
 **MIRROR**
-- M1 CHECK: SubmitRenderRequest is called inside beginCameraRendering; the manual only describes it outside the render loop. Look for "recursive" errors in the robot's Player.log and a real picture in the mirror shot.
+- M1: no error in the robot's Player.log, and the mirror shows a picture in 03_inside_b; the near view (09_mirror) is not proven yet. Was: SubmitRenderRequest is called inside beginCameraRendering; the manual only describes it outside the render loop. Look for "recursive" errors in the robot's Player.log and a real picture in the mirror shot.
 
 **ROBOT**
-- R1 FIXED once Robot.cs is committed (skips the slot's own shelf).
+- R1 FIXED in 3c9fbf1.
+- R2 HIGH, false alarm that keeps CI red: "feet" and "heads" fail only because a customer leaves at (-3.9, -3.1) and comes back at (-4, -3). That is under the .5 m that counts as a jump, so the robot compares the old visit with the new one. Forget `seen[l]` when l is not in Locomotion.All.
+- R3 HIGH: "pictures" was cut off at 9 of 15 (part limit 330 s on software Vulkan): no put-on and no mirror picture exists yet. The whole run took 7 of its 20 minutes, so give this part about 700 s.
 
 **PLAY**
 - P1, P2, P3, P5/B5 FIXED in 7a793c2. P4 LOW stays: no player shadow in the own view.
@@ -50,9 +54,10 @@ Checked in the 6000.3 docs, UnityCsReference 6000.3 and Graphics 6000.3/staging.
 - T1 FIXED in 7a793c2. T2 LOW: Body.Kind.Staff (staff clothes) is still not used by Staff.Create.
 
 **BODY**
+- B6 MEDIUM: the beard looks like loose dark flakes on the cheek (06_hud, run 53308646597, older person files): check it in the next pictures.
 - B1 FIXED in 37f49d4: all four person files read and checked (bones, anchors, indices, textures).
 - B2 MEDIUM: CREDITS.md does not name the MakeHuman CC0 base and skin picture, and its line "no photos, no downloads" is no longer true (ROOM owns the file, BODY knows the sources).
-- B3 LOW: Assets/People/tools/__pycache__/*.pyc are committed; remove them and ignore `__pycache__/`.
+- B3 LOW: 4 .pyc files are still tracked: `git rm --cached` them (the ignore file is there).
 - B4 LOW: at rest the man's soles are at y 0 but woman +1.9 cm, staff and casual +1.5 cm: check that they do not float.
 
 **FRAMES**
