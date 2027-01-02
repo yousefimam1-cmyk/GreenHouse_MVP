@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// Our own Blender-made models (Tools/blender, Assets/Resources/Models/Mazraa/&lt;Group&gt;/&lt;Name&gt;.fbx; list in
 /// MODELS.md). All are in metres with the origin on the ground, face +Z, and carry LOD0-2 and one HDRP/Lit material.
-/// Spawn("NajdHouse/NajdHouse_1", parent, "Barn") gives the new model, or today's model (the fallback id of the
+/// Spawn("House/NM1", parent, "Barn") gives the new model, or today's model (the fallback id of the
 /// model catalog) when the new one is not in the build, or null: the caller then keeps its primitive placeholder.
 /// </summary>
 public static class MazraaModels

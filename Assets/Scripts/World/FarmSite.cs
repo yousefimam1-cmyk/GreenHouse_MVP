@@ -127,6 +127,7 @@ public class FarmSite : MonoBehaviour
         var visual = new GameObject("Visual"); visual.transform.SetParent(root, false);
         WorldSolids.Fill(c.m, c.cols, c.ground, c.doors);
         c.m.Emit(visual.transform, "Site", true);
+        PlaceModel.SpawnAll(visual.transform, c.models);
         foreach (var q in c.cols)
         {
             var h = new GameObject("Collider") { layer = DesertProps.PropLayer }; h.transform.SetParent(visual.transform, false); h.transform.localPosition = q.center; h.transform.localRotation = Quaternion.Euler(0f, q.yaw, 0f);
@@ -162,8 +163,11 @@ public class FarmSite : MonoBehaviour
         float len = Mathf.Sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az)); int n = Mathf.Max(1, Mathf.RoundToInt(len / 4f)); bool alongX = Mathf.Abs(bx - ax) > Mathf.Abs(bz - az);
         for (int i = 0; i < n; i++)
         {
-            float t = (i + 0.5f) / n, x = Mathf.Lerp(ax, bx, t), z = Mathf.Lerp(az, bz, t), l = len / n + 0.02f;
-            Box(x, -0.3f, z, alongX ? l : 0.4f, h + 0.3f, alongX ? 0.4f : l, Wall); Box(x, h, z, alongX ? l : 0.54f, 0.12f, alongX ? 0.54f : l, Cap);
+            float t = (i + 0.5f) / n, x = Mathf.Lerp(ax, bx, t), z = Mathf.Lerp(az, bz, t), l = len / n + 0.02f; Vector3 e = alongX ? new Vector3(l * 0.5f, 0f, 0f) : new Vector3(0f, 0f, l * 0.5f);
+            if (Houses.Wall(c, P(x, z) + (i % 2 == 0 ? e : -e), P(x, z) - (i % 2 == 0 ? e : -e), h, Wall)) continue;
+            Box(x, -0.3f, z, alongX ? l : 0.4f, h + 0.3f, alongX ? 0.4f : l, Wall);
+            c.m.Grime(P(x, z), Quaternion.identity, alongX ? l : 0.4f, alongX ? 0.4f : l, delta, 0.7f);
+            if (!delta) for (float k = -1f; k <= 1f; k += 1f) c.m.Box(P(x + (alongX ? k * l / 3f : 0f), z + (alongX ? 0f : k * l / 3f), h + 0.12f), new Vector3(0.42f, 0.22f, 0.42f), Quaternion.identity, Wall); Box(x, h, z, alongX ? l : 0.54f, 0.12f, alongX ? 0.54f : l, Cap);
         }
         Solid((ax + bx) * 0.5f, (az + bz) * 0.5f, alongX ? len : 0.45f, h, alongX ? 0.45f : len);
     }
@@ -178,6 +182,7 @@ public class FarmSite : MonoBehaviour
     {
         WorldPlaces.Taper(c.m, P(x, z, -0.3f), 0.95f, 0.95f, h + 0.3f, delta ? 0f : 0.08f, Quaternion.identity, Wall); Box(x, h, z, 1.05f, 0.18f, 1.05f, Cap);
         if (!delta) c.m.Cone(P(x, z, h + 0.18f), 0.5f, 0.55f, 4, Cap);
+        c.m.Grime(P(x, z), Quaternion.identity, 0.95f, 0.95f, delta, 0.7f);
         Solid(x, z, 0.95f, h, 0.95f);
     }
     /// <summary>A small sign post people would put up: one post, one board (no glow, no beam).</summary>

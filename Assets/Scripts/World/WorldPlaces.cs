@@ -43,15 +43,15 @@ public static partial class WorldPlaces
         var a = LookLibrary.AverageColor(m);
         return mats[k] = LookLibrary.Tinted(m, new Color(Mathf.Min(1.6f, r / a.r), Mathf.Min(1.6f, g / a.g), Mathf.Min(1.6f, b / a.b)), smooth);
     }
-    public static Material Mud => Dye(LookMat.Plaster, 0.71f, 0.54f, 0.37f);
-    public static Material MudOld => Dye(LookMat.MudBrick, 0.62f, 0.46f, 0.32f);
-    public static Material Gypsum => Dye(LookMat.Plaster, 0.88f, 0.85f, 0.78f);
-    public static Material Lime => Dye(LookMat.Plaster, 0.86f, 0.86f, 0.82f);
+    public static Material Mud => Dye(LookMat.BuildMud, 0.71f, 0.54f, 0.37f);
+    public static Material MudOld => Dye(LookMat.BuildMud, 0.6f, 0.44f, 0.31f);
+    public static Material Gypsum => Dye(LookMat.BuildPlaster, 0.88f, 0.85f, 0.78f);
+    public static Material Lime => Dye(LookMat.BuildPlaster, 0.86f, 0.86f, 0.82f);
     public static Material Limestone => Dye(LookMat.Rock, 0.78f, 0.68f, 0.54f);
     public static Material Stone => Dye(LookMat.Rock, 0.6f, 0.52f, 0.43f);
-    public static Material Brick => Dye(LookMat.MudBrick, 0.56f, 0.28f, 0.2f);
-    public static Material BrickOld => Dye(LookMat.MudBrick, 0.46f, 0.23f, 0.17f);
-    public static Material BrickRaw => Dye(LookMat.MudBrick, 0.5f, 0.42f, 0.33f);
+    public static Material Brick => Dye(LookMat.BuildBrick, 0.56f, 0.28f, 0.2f);
+    public static Material BrickOld => Dye(LookMat.BuildBrick, 0.46f, 0.23f, 0.17f);
+    public static Material BrickRaw => Dye(LookMat.BuildBrick, 0.5f, 0.42f, 0.33f);
     public static Material Concrete => LookLibrary.Tinted(LookMat.Concrete, Color.white);
     public static Material Sheet => LookLibrary.Tinted(LookMat.Corrugated, Color.white);
     public static Material SheetCream => Dye(LookMat.Corrugated, 0.8f, 0.75f, 0.62f);
@@ -72,7 +72,7 @@ public static partial class WorldPlaces
     private static Material rug;
     public static Material Cloth(int i) { switch (((i % 6) + 6) % 6) { case 0: return Dye(LookMat.Linen, 0.75f, 0.2f, 0.15f); case 1: return Dye(LookMat.Linen, 0.16f, 0.42f, 0.6f); case 2: return Dye(LookMat.Linen, 0.85f, 0.65f, 0.2f); case 3: return Dye(LookMat.Linen, 0.2f, 0.48f, 0.3f); case 4: return Cream; default: return Dye(LookMat.Linen, 0.5f, 0.2f, 0.42f); } }
     public static Material Door(int i) { switch (((i % 4) + 4) % 4) { case 0: return Dye(LookMat.Wood, 0.16f, 0.4f, 0.38f); case 1: return Dye(LookMat.Wood, 0.5f, 0.17f, 0.12f); case 2: return Dye(LookMat.Wood, 0.17f, 0.3f, 0.52f); default: return Dye(LookMat.Wood, 0.62f, 0.44f, 0.18f); } }
-    public static Material Pastel(int i) { switch (((i % 4) + 4) % 4) { case 0: return Dye(LookMat.Plaster, 0.82f, 0.72f, 0.5f); case 1: return Dye(LookMat.Plaster, 0.46f, 0.68f, 0.65f); case 2: return Dye(LookMat.Plaster, 0.8f, 0.52f, 0.4f); default: return Dye(LookMat.Plaster, 0.85f, 0.82f, 0.72f); } }
+    public static Material Pastel(int i) { switch (((i % 4) + 4) % 4) { case 0: return Dye(LookMat.BuildPlaster, 0.82f, 0.72f, 0.5f); case 1: return Dye(LookMat.BuildPlaster, 0.46f, 0.68f, 0.65f); case 2: return Dye(LookMat.BuildPlaster, 0.8f, 0.52f, 0.4f); default: return Dye(LookMat.BuildPlaster, 0.85f, 0.82f, 0.72f); } }
     public static Material Gravel => LookLibrary.Tinted(LookMat.Gravel, Color.white);
     public static Material Yard(bool delta) => delta ? Dye(LookMat.Soil, 0.42f, 0.35f, 0.27f) : Dye(LookMat.Gravel, 0.7f, 0.59f, 0.44f);
     public static Material Asphalt => LookLibrary.Tinted(LookMat.Asphalt, Color.white, 0.12f);
@@ -120,6 +120,10 @@ public static partial class WorldPlaces
     private static void Window(Ctx c, Vector3 o, Quaternion q, float u, float v, float d, float w, float h, Material frame, Material pane, bool bars = false)
     {
         Vector3 p = o + q * V(u, v, d);
+        // house windows come from the building kit; sheds and shops keep their steel frames
+        Vector3 k = p + q * V(0, 0, 0.035f);   // proud of the wall face, never in its plane
+        if (bars && BuildingKit.Put(c.m, ((int)Mathf.Abs(p.x * 3f + p.z) % 5) == 0 ? "delta_window_shut" : ((int)Mathf.Abs(o.x + o.z) % 2) == 0 ? "delta_window" : "delta_window2", k, q, w / 1f, h / 1.25f)) return;
+        if (!bars && frame == Gypsum && BuildingKit.Put(c.m, "najd_window", k, q, w / 0.6f, h / 0.75f)) return;
         c.m.Box(p + q * V(0, 0, 0.0f), V(w, h, 0.06f), q, pane);
         c.m.Box(p + q * V(0, -0.1f, 0.05f), V(w + 0.24f, 0.1f, 0.2f), q, frame); c.m.Box(p + q * V(0, h, 0.04f), V(w + 0.24f, 0.12f, 0.12f), q, frame);
         foreach (float s in new[] { -1f, 1f }) c.m.Box(p + q * V(s * (w * 0.5f + 0.06f), 0, 0.03f), V(0.12f, h, 0.1f), q, frame);
@@ -130,6 +134,7 @@ public static partial class WorldPlaces
     private static void DoorAt(Ctx c, Vector3 o, Quaternion q, float u, float d, float w, float h, Material leaf, Material frame)
     {
         Vector3 p = o + q * V(u, 0, d); Vector3 face = q * Vector3.forward; c.doors.Add(new Vector3(p.x, Mathf.Atan2(face.x, face.z) * Mathf.Rad2Deg, p.z));
+        if (BuildingKit.Put(c.m, !c.delta ? "najd_door" : ((int)Mathf.Abs(p.x + p.z) % 2) == 0 ? "delta_door" : "delta_door2", p, q, w / (c.delta ? 1.1f : 1.2f), h / (c.delta ? 2.15f : 2.1f))) return;
         c.m.Box(p, V(w, h, 0.09f), q, leaf);
         c.m.Box(p + q * V(0, h, 0.02f), V(w + 0.36f, 0.18f, 0.16f), q, frame);
         foreach (float s in new[] { -1f, 1f }) c.m.Box(p + q * V(s * (w * 0.5f + 0.09f), 0, 0.02f), V(0.18f, h, 0.14f), q, frame);
@@ -141,11 +146,7 @@ public static partial class WorldPlaces
     /// <summary>Najdi mud house: leaning plastered walls, stepped crenellations, triangle vents, white trim, painted door, roof spouts.</summary>
     public static void NajdHouse(Ctx c, float x, float z, float w, float d, float h, float yaw, int style = 0, bool door = true)
     {
-        if (door && c.Model(h > 5f ? "m:NajdHouse/NajdHouse_3" : w < 7.6f ? "m:NajdHouse/NajdHouse_1" : "m:NajdHouse/NajdHouse_2", x, z, yaw, w))
-        {   // the collider takes the model's own footprint (sizes in MODELS.md)
-            float mw = h > 5f || w >= 7.6f ? 11.6f : 5.85f, md = h > 5f ? 10.61f : w >= 7.6f ? 9.3f : 4.78f, k = Mathf.Clamp(w / mw, 0.82f, 1.6f);
-            Solid(c, x, z, mw * k, h, md * k, yaw); Vector3 dp = V(x, 0, z) + Y(yaw) * V(0, 0, md * k * 0.5f); c.doors.Add(new Vector3(dp.x, yaw, dp.z)); c.homes.Add(new Vector3(dp.x, yaw, dp.z)); return;
-        }
+        if (door && Houses.Place(c, false, x, z, w, d, h > 5f ? 2 : 1, yaw, style)) return;
         var q = Y(yaw); Vector3 o = V(x, 0, z); var wall = style % 3 == 2 ? MudOld : Mud;
         c.m.Box(o, V(w + 0.3f, 0.45f, d + 0.3f), q, Stone);
         Taper(c.m, o, w, d, h, 0.22f, q, wall);
@@ -167,7 +168,15 @@ public static partial class WorldPlaces
         if (door) { DoorAt(c, o, q, style % 2 == 0 ? 0f : -w * 0.22f, d * 0.5f - 0.02f, 1.2f, 2.1f, Door(style), Gypsum); c.homes.Add(c.doors[c.doors.Count - 1]); }
         foreach (float u in new[] { w * 0.3f, style % 2 == 0 ? -w * 0.3f : w * 0.08f }) Window(c, o, q, u, h > 5f ? 1.3f : h * 0.45f, d * 0.5f - 0.08f, 0.6f, 0.75f, Gypsum, Dark);
         if (h > 5f) foreach (float u in new[] { -w * 0.28f, 0f, w * 0.28f }) Window(c, o, q, u, h - 2.6f, d * 0.5f - 0.17f, 0.65f, 0.9f, Gypsum, Dark);
-        for (float u = -w * 0.35f; u <= w * 0.36f; u += w * 0.35f) { c.m.Box(o + q * V(u, h - 0.3f, -d * 0.5f - 0.2f), V(0.14f, 0.12f, 0.9f), q, WoodPale); c.m.Box(o + q * V(w * 0.5f, h - 0.35f, u * d / w), V(0.8f, 0.12f, 0.12f), q, WoodPale); }
+        c.m.Grime(o, q, w, d, false);
+        bool kit = BuildingKit.Put(c.m, "spout", o + q * V(-w * 0.31f, h - 0.12f, d * 0.5f - 0.1f), q);
+        if (kit)
+        {
+            for (float u = -W * 0.5f + 0.7f; u < W * 0.5f - 0.5f; u += 0.85f) BuildingKit.Put(c.m, "beam", o + q * V(u, h - 0.42f, d * 0.5f - 0.09f), q);
+            BuildingKit.Put(c.m, "spout", o + q * V(w * 0.5f - 0.1f, h - 0.12f, -d * 0.15f), q * Y(90f));
+            if (style % 2 == 1) BuildingKit.Put(c.m, "tank", o + q * V(W * 0.18f, h, -D * 0.2f), q, 0.85f, 0.85f, 0.85f);
+        }
+        else for (float u = -w * 0.35f; u <= w * 0.36f; u += w * 0.35f) { c.m.Box(o + q * V(u, h - 0.3f, -d * 0.5f - 0.2f), V(0.14f, 0.12f, 0.9f), q, WoodPale); c.m.Box(o + q * V(w * 0.5f, h - 0.35f, u * d / w), V(0.8f, 0.12f, 0.12f), q, WoodPale); }
         Solid(c, x, z, w, h + 0.6f, d, yaw);
     }
 
@@ -180,9 +189,11 @@ public static partial class WorldPlaces
             Vector3 a = V(ax, 0, az), dir = V(bx - ax, 0, bz - az); float len = dir.magnitude; dir /= len; var wq = q * Quaternion.LookRotation(Vector3.Cross(dir, Vector3.up));
             for (float s = 0.5f; s < len; s += 1f) { float hh = 0.6f + c.R * 2.3f; c.m.Box(o + q * (a + dir * s), V(1.02f, hh, 0.55f), wq, MudOld); }
         };
-        wall(-w / 2, -d / 2, w / 2, -d / 2); wall(-w / 2, -d / 2, -w / 2, d / 2); wall(w / 2, -d / 2, w / 2, d / 2); wall(-w / 2, d / 2, -0.8f, d / 2);
+        bool model = c.Model("m:House/NR1", x, z, yaw, Mathf.Clamp(w / 9f, 0.86f, 1.12f));
+        if (!model) { wall(-w / 2, -d / 2, w / 2, -d / 2); wall(-w / 2, -d / 2, -w / 2, d / 2); wall(w / 2, -d / 2, w / 2, d / 2); wall(-w / 2, d / 2, -0.8f, d / 2);
         for (int i = 0; i < 9; i++) c.m.Box(o + q * V((c.R - 0.5f) * w, -0.1f, (c.R - 0.5f) * d), V(0.4f + c.R * 0.7f, 0.25f + c.R * 0.3f, 0.4f + c.R * 0.5f), Y(c.R * 360f), MudOld);
-        c.m.Box(o + q * V(0.4f, 0.1f, 0.3f), V(0.22f, 0.22f, d * 0.8f), q * Quaternion.Euler(9f, 24f, 0f), Trunk);
+        c.m.Box(o + q * V(0.4f, 0.1f, 0.3f), V(0.22f, 0.22f, d * 0.8f), q * Quaternion.Euler(9f, 24f, 0f), Trunk); }
+        else c.cols.Add(new WorldCollider(o + q * V(-w * 0.5f + (w * 0.5f - 0.8f) * 0.5f, 0.8f, d / 2 - 0.3f), V(w * 0.5f - 0.8f, 1.6f, 0.6f), yaw));
         foreach (float s in new[] { -1f, 1f }) c.cols.Add(new WorldCollider(o + q * V(s * w / 2, 1f, 0), V(0.7f, 2f, d), yaw));
         c.cols.Add(new WorldCollider(o + q * V(0, 1f, -d / 2), V(w, 2f, 0.7f), yaw));
     }
@@ -190,7 +201,7 @@ public static partial class WorldPlaces
     /// <summary>Delta house: concrete frame with brick infill, painted front, shutters, balcony, rebar waiting for the next floor, laundry.</summary>
     public static void DeltaHouse(Ctx c, float x, float z, float w, float d, int floors, float yaw, int style, bool painted)
     {
-        if (style % 3 != 2 && c.Model(floors > 1 ? "m:Delta/DeltaHouse_Brick" : "m:Delta/DeltaHouse_Wash", x, z, yaw, w)) { Solid(c, x, z, w, floors * 3.2f, d, yaw); Vector3 dp = V(x, 0, z) + Y(yaw) * V(-w * 0.24f, 0, d * 0.5f); c.doors.Add(new Vector3(dp.x, yaw, dp.z)); c.homes.Add(new Vector3(dp.x, yaw, dp.z)); return; }   // every third keeps the concrete frame: villages are mixed
+        if (Houses.Place(c, true, x, z, w, d, floors, yaw, style)) return;
         var q = Y(yaw); Vector3 o = V(x, 0, z); const float F = 3.2f; float h = floors * F;
         c.m.Box(o, V(w + 0.2f, 0.4f, d + 0.2f), q, Concrete);
         c.m.Box(o, V(w - 0.16f, h - 0.05f, d - 0.16f), q, Brick);   // under the roof slab, not in its plane
@@ -202,17 +213,21 @@ public static partial class WorldPlaces
             foreach (float u in f == 0 ? new[] { w * 0.24f } : new[] { -w * 0.26f, w * 0.26f })
             {
                 Window(c, o, q, u, f * F + 1.05f, d * 0.5f - 0.02f, 1f, 1.25f, Door(style), Dark, true);
-                foreach (float s in new[] { -1f, 1f }) c.m.Box(o + q * V(u + s * 0.82f, f * F + 1.05f, d * 0.5f + 0.06f), V(0.5f, 1.25f, 0.06f), q, Door(style));
-                if (f == 1 && u < 0f) { c.m.Box(o + q * V(u, F - 0.05f, d * 0.5f + 0.6f), V(2.2f, 0.14f, 1.2f), q, Concrete); for (float k = -1f; k <= 1.01f; k += 0.25f) c.m.Box(o + q * V(u + k, F + 0.08f, d * 0.5f + 1.15f), V(0.04f, 0.9f, 0.04f), q, SteelDark); c.m.Box(o + q * V(u, F + 0.95f, d * 0.5f + 1.15f), V(2.2f, 0.06f, 0.08f), q, SteelDark); c.m.Box(o + q * V(u + 0.3f, F + 0.2f, d * 0.5f + 1.22f), V(0.9f, 0.8f, 0.03f), q, Cloth(style)); }
+                if (BuildingKit.Get("delta_window") == null) foreach (float s in new[] { -1f, 1f }) c.m.Box(o + q * V(u + s * 0.82f, f * F + 1.05f, d * 0.5f + 0.06f), V(0.5f, 1.25f, 0.06f), q, Door(style));
+                if (f == 1 && u < 0f && !BuildingKit.Put(c.m, "balcony", o + q * V(u, F + 0.04f, d * 0.5f - 0.02f), q)) { c.m.Box(o + q * V(u, F - 0.05f, d * 0.5f + 0.6f), V(2.2f, 0.14f, 1.2f), q, Concrete); for (float k = -1f; k <= 1.01f; k += 0.25f) c.m.Box(o + q * V(u + k, F + 0.08f, d * 0.5f + 1.15f), V(0.04f, 0.9f, 0.04f), q, SteelDark); c.m.Box(o + q * V(u, F + 0.95f, d * 0.5f + 1.15f), V(2.2f, 0.06f, 0.08f), q, SteelDark); c.m.Box(o + q * V(u + 0.3f, F + 0.2f, d * 0.5f + 1.22f), V(0.9f, 0.8f, 0.03f), q, Cloth(style)); }
             }
         for (int s = -1; s <= 1; s += 2) for (int e = -1; e <= 1; e += 2) for (int k = 0; k < 3; k++) c.m.Box(o + q * V(s * (w * 0.5f - 0.14f) + (k - 1) * 0.08f, h, e * (d * 0.5f - 0.14f)), V(0.025f, 0.9f + 0.15f * k, 0.025f), q * Quaternion.Euler(k * 4f, 0, s * 3f), SteelDark);
         foreach (float s in new[] { -1f, 1f }) { c.m.Box(o + q * V(0, h, s * (d * 0.5f - 0.1f)), V(w - 0.6f, 0.8f, 0.14f), q, Brick); c.m.Box(o + q * V(s * (w * 0.5f - 0.1f), h, 0), V(0.14f, 0.8f, d - 0.6f), q, Brick); }
         switch (style % 3)
         {
             case 0: for (int k = 0; k < 5; k++) c.m.Box(o + q * V(-w * 0.25f + k * 0.5f, h, -d * 0.2f), V(0.7f, 0.7f + c.R * 0.8f, 2f), q * Quaternion.Euler(0, c.R * 20f, 0), Hay); break;
-            case 1: c.m.Cylinder(o + q * V(w * 0.2f, h, -d * 0.2f), 0.7f, 1.5f, 10, Quaternion.identity, Sheet); break;
+            case 1: if (!BuildingKit.Put(c.m, "tank", o + q * V(w * 0.2f, h, -d * 0.2f), q)) c.m.Cylinder(o + q * V(w * 0.2f, h, -d * 0.2f), 0.7f, 1.5f, 10, Quaternion.identity, Sheet); break;
             default: foreach (float s in new[] { -1f, 1f }) c.m.Box(o + q * V(s * w * 0.3f, h, 0), V(0.07f, 1.9f, 0.07f), q, Wood); c.m.Box(o + q * V(0, h + 1.8f, 0), V(w * 0.6f, 0.02f, 0.02f), q, SteelDark); for (int k = 0; k < 5; k++) c.m.Box(o + q * V(-w * 0.24f + k * w * 0.12f, h + 1.05f, 0), V(0.55f, 0.75f, 0.03f), q, Cloth(k + style)); break;
         }
+        c.m.Grime(o, q, w - 0.16f, d - 0.16f, true);
+        BuildingKit.Put(c.m, "spout", o + q * V(w * 0.38f, h - 0.3f, d * 0.5f - 0.08f), q);
+        if (style % 2 == 0) BuildingKit.Put(c.m, "ac", o + q * V(w * 0.5f - 0.08f, F - 0.95f, -d * 0.2f), q * Y(90f));
+        if (floors == 1) BuildingKit.Put(c.m, "awning", o + q * V(w * 0.24f, 2.75f, d * 0.5f), q, 1.7f, 1f, 0.8f);
         Solid(c, x, z, w, h + 0.8f, d, yaw);
     }
 
@@ -304,7 +319,8 @@ public static partial class WorldPlaces
     public static void Wall(Ctx c, float ax, float az, float bx, float bz, float h, float t, Material mat, Material cap)
     {
         Vector3 a = V(ax, 0, az), d = V(bx - ax, 0, bz - az); float len = d.magnitude, yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; Vector3 m = a + d * 0.5f;
-        c.m.Box(m, V(t, h, len), Y(yaw), mat); if (cap != null) c.m.Box(m + Vector3.up * h, V(t + 0.14f, 0.12f, len + 0.1f), Y(yaw), cap);
+        if (Houses.Wall(c, a, a + d, h, mat)) { Solid(c, m.x, m.z, t, h, len, yaw); return; }
+        c.m.Box(m, V(t, h, len), Y(yaw), mat); if (h > 1f && t > 0.2f) c.m.Grime(m, Y(yaw), t, len, c.delta, 0.6f); if (cap != null) c.m.Box(m + Vector3.up * h, V(t + 0.14f, 0.12f, len + 0.1f), Y(yaw), cap);
         Solid(c, m.x, m.z, t, h, len, yaw);
     }
 
@@ -671,7 +687,7 @@ public static partial class WorldPlaces
         }
         for (int i = 0; i < 5; i++) Jar(c, 12.4f, -29.4f - i * 0.6f, 1.1f);
         Trough(c, 13.6f, -34f, 6f, 0f, Stone); Crates(c, 4.2f, 31f, 6, 90f); Sacks(c, -4.6f, 45f, 7, 90f);
-        for (int i = 0; i < 6; i++) { float z = 54f - i * 18f; Box(c, (i % 2 * 2 - 1) * 3.3f, 2.7f, z, 0.5f, 0.06f, 0.06f, Wood); Vector3 h = V((i % 2 * 2 - 1) * 2.9f, 2.5f, z); c.m.Box(h, V(0.22f, 0.32f, 0.22f), Quaternion.identity, Glow(1f, 0.72f, 0.36f)); c.lamps.Add(h); }
+        for (int i = 0; i < 6; i++) { float z = 54f - i * 18f; Box(c, (i % 2 * 2 - 1) * 3.3f, 2.7f, z, 0.5f, 0.06f, 0.06f, Wood); Lamp(c, V((i % 2 * 2 - 1) * 2.9f, 2.78f, z), Quaternion.identity, false); }
         foreach (float s in new[] { -1f, 1f }) { Taper(c.m, V(s * 4.6f, 0, 64f), 2.6f, 2.6f, 6f, 0.4f, Quaternion.identity, Mud); c.m.Cone(V(s * 4.6f, 6f, 64f), 0.5f, 0.9f, 4, Gypsum); Solid(c, s * 4.6f, 64f, 2.6f, 6f, 2.6f); }   // gate towers
         Box(c, 0, 4.6f, 64f, 7f, 0.5f, 0.8f, Trunk);
     }
@@ -1085,6 +1101,7 @@ public static partial class WorldPlaces
     }
     private static void MudHouse(Ctx c, float x, float z, float w, float d, float h, float yaw, int k)
     {
+        if (Houses.Place(c, true, x, z, w, d, 0, yaw, k)) return;
         var q = Y(yaw); Vector3 o = V(x, 0, z); var wall = k % 2 == 0 ? BrickRaw : Dye(LookMat.Plaster, 0.55f, 0.43f, 0.32f); Taper(c.m, o, w, d, h, 0.1f, q, wall); c.m.Box(o + Vector3.up * h, V(w + 0.3f, 0.18f, d + 0.3f), q, Mat); for (float u = -w * 0.5f + 0.4f; u < w * 0.5f; u += 0.8f) c.m.Box(o + q * V(u, h - 0.15f, 0), V(0.14f, 0.14f, d + 0.9f), q, Trunk);
         for (int i = 0; i < 6; i++) c.m.Box(o + q * V((c.R - 0.5f) * w * 0.7f, h + 0.18f, (c.R - 0.5f) * d * 0.7f), V(1.4f, 0.4f + c.R * 0.6f, 1.2f), q * Y(c.R * 60f), Hay);
         DoorAt(c, o, q, -w * 0.15f, d * 0.5f, 1f, 2f, Door(k), Wood); c.homes.Add(c.doors[c.doors.Count - 1]); Window(c, o, q, w * 0.28f, 1.3f, d * 0.5f - 0.05f, 0.6f, 0.7f, Wood, Dark); c.m.Box(o + q * V(w * 0.25f, 0, d * 0.5f + 0.5f), V(2.2f, 0.45f, 0.7f), q, wall); Solid(c, x, z, w, h + 0.3f, d, yaw);

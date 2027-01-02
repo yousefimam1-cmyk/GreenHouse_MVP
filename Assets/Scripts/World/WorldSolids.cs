@@ -176,8 +176,6 @@ public static class WorldSolids
     // x0, z0, x1, z1, height in the model's own metres, read off its shape between knee and head (robot scenario solid_dump)
     private static readonly Dictionary<string, float[]> models = new Dictionary<string, float[]>
     {
-        { "Delta/DeltaHouse_Brick", new[] { -3.8f, -3.8f, 3.8f, 3.9f, 8f } },
-        { "Delta/DeltaHouse_Wash", new[] { -3.4f, -2.4f, 3.4f, 2.4f, 5f, -5.6f, -0.2f, -3.6f, 1.5f, 1.4f, 2.2f, 2.6f, 3f, 3.2f, 1.4f, -3.2f, 4.2f, -2.8f, 4.6f, 2.4f, -0.2f, 4.2f, 0.2f, 4.6f, 2.4f } },
         { "Delta/PigeonTower", new[] { -1.8f, -1.8f, 1.8f, 1.8f, 10f } },
         { "NajdKit/NajdTower", new[] { -1.8f, -0.9f, 1.8f, 0.9f, 9f, -0.9f, -1.8f, 0.9f, 1.8f, 9f, -1.4f, -1.4f, 1.4f, 1.4f, 9f } },
         { "Props/Stall", new[] { -1.6f, -0.8f, 1.6f, 0.8f, 1.1f, 1.6f, -0.4f, 2.2f, 0.2f, 1.2f, -1.6f, 0.75f, -1.4f, 1f, 2.6f, 1.4f, 0.75f, 1.6f, 1f, 2.6f } },
@@ -199,10 +197,10 @@ public static class WorldSolids
     }
     private static void Put(Transform root, Vector3 at, Vector3 size) { var g = new GameObject("Collider") { layer = DesertProps.PropLayer }; g.transform.SetParent(root, false); g.transform.localPosition = at; g.AddComponent<BoxCollider>().size = size; Added++; }
 
-    /// <summary>A finished model without a collider of its own: its boxes from the table, a trunk for trees, else its size. The Najd houses have theirs from the place.</summary>
+    /// <summary>A finished model without a collider of its own: its boxes from the table, a trunk for trees, else its size.</summary>
     public static void Dress(GameObject go, string name, Bounds b)
     {
-        if (go == null || go.GetComponentInChildren<Collider>() != null || name.StartsWith("NajdHouse/") || Fit(go.transform, name, new Vector3(-b.center.x, 0f, -b.center.z))) return;
+        if (go == null || go.GetComponentInChildren<Collider>() != null || Fit(go.transform, name, new Vector3(-b.center.x, 0f, -b.center.z))) return;
         if (name.StartsWith("DatePalm") || name.StartsWith("Trees/")) { float r = name.Contains("Banana") ? 0.35f : 0.6f; Put(go.transform, new Vector3(0f, 1.5f, 0f), new Vector3(r, 3f, r)); return; }
         if (b.size.y >= Knee) Put(go.transform, new Vector3(0f, b.center.y, 0f), b.size);
     }

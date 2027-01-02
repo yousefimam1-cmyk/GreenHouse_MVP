@@ -9,6 +9,10 @@ using UnityEngine;
 public struct PlaceModel
 {
     public string id; public float x, y, z, yaw, size; public Color tint;
+    /// <summary>Width of a street front against its own 9 m (0 = as it is).</summary>
+    public float wide;
+    /// <summary>Height of a wall piece against its own 2 m (0 = as it is).</summary>
+    public float high;
 
     /// <summary>Is it in this build? (headless tests and stripped builds fall back to the generated shapes)</summary>
     public static bool Has(string id)
@@ -50,6 +54,12 @@ public struct PlaceModel
         }
         var m = MazraaModels.Spawn(n, go.transform);
         if (m == null) { Object.Destroy(go); return null; }
+        var house = Houses.Find(n);
+        if (n.StartsWith("House/"))
+        {   // stands by its own origin, size = its scale
+            Houses.Levels(m); if (tint.a > 0f) MazraaModels.Tint(go, tint); if (house != null) Houses.Extras(go.transform, house); go.transform.localScale = new Vector3(wide > 0f ? wide : 1f, high > 0f ? high : 1f, 1f) * (size > 0f ? size : 1f);
+            go.transform.localPosition = new Vector3(x, y, z); go.transform.localRotation = rot; return go;
+        }
         // the models' origins are at their first room: bring the footprint's middle to x / z
         Bounds b = LocalBounds(go.transform);
         float k = size > 0f && b.size.x > 0.1f ? Mathf.Clamp(size / b.size.x, 0.82f, 1.6f) : 1f;

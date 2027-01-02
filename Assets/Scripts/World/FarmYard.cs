@@ -77,7 +77,7 @@ public class FarmYard : MonoBehaviour
     {
         float len = Mathf.Sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az)); int n = Mathf.Max(1, Mathf.RoundToInt(len / 4f)); bool alongX = Mathf.Abs(bx - ax) > Mathf.Abs(bz - az);
         if (!PlaceModel.Has("m:NajdKit/NajdWall_4m")) { WorldPlaces.Wall(c, ax, az, bx, bz, 1.9f, 0.4f, WorldPlaces.Mud, WorldPlaces.Gypsum); return; }
-        for (int i = 0; i < n; i++) { float t = (i + 0.5f) / n; c.Model("m:NajdKit/NajdWall_4m", Mathf.Lerp(ax, bx, t), Mathf.Lerp(az, bz, t), alongX ? 0f : 90f, len / n * 1.09f); }
+        if (!Houses.Wall(c, new Vector3(ax, 0f, az), new Vector3(bx, 0f, bz), 1.9f, WorldPlaces.Mud)) for (int i = 0; i < n; i++) { float t = (i + 0.5f) / n; c.Model("m:NajdKit/NajdWall_4m", Mathf.Lerp(ax, bx, t), Mathf.Lerp(az, bz, t), alongX ? 0f : 90f, len / n * 1.09f); }
         WorldPlaces.Solid(c, (ax + bx) * 0.5f, (az + bz) * 0.5f, alongX ? len : 0.45f, 2.3f, alongX ? 0.45f : len);
     }
 
@@ -109,7 +109,7 @@ public class FarmYard : MonoBehaviour
             WorldPlaces.Solid(c, m.x, m.z, x ? len : 0.25f, 2f, x ? 0.25f : len);
         };
         reed(-w, -f, w, -f); reed(-w, -f, -w, f); reed(w, -f, w, -2f);
-        WorldPlaces.Wall(c, -w, f, -3f, f, 1.15f, 0.4f, mud, WorldPlaces.Lime); WorldPlaces.Wall(c, 3f, f, 9f, f, 1.15f, 0.4f, mud, WorldPlaces.Lime);
+        WorldPlaces.Wall(c, -w, f, -3f, f, 1.5f, 0.4f, WorldPlaces.Brick, WorldPlaces.Lime); WorldPlaces.Wall(c, 3f, f, 9f, f, 1.5f, 0.4f, WorldPlaces.Brick, WorldPlaces.Lime);
         foreach (float s in new[] { -1f, 1f }) { c.m.Box(new Vector3(s * 3.1f, 0f, f), new Vector3(0.75f, 2.6f, 0.75f), Quaternion.identity, WorldPlaces.Brick); c.m.Box(new Vector3(s * 3.1f, 2.6f, f), new Vector3(0.95f, 0.16f, 0.95f), Quaternion.identity, WorldPlaces.Lime); WorldPlaces.Solid(c, s * 3.1f, f, 0.75f, 2.7f, 0.75f); Leaf(c, s, f, WorldPlaces.Paint(0.16f, 0.52f, 0.52f, 0.4f)); }
         if (c.Model("m:Delta/PigeonTower", 11.2f, -8.4f, -30f, 3.9f)) WorldPlaces.Solid(c, 11.2f, -8.4f, 3f, 10f, 3f);
         c.m.Box(new Vector3(-12.6f, 0f, 1.5f), new Vector3(0.8f, 0.48f, 6f), Quaternion.identity, mud); WorldPlaces.Solid(c, -12.6f, 1.5f, 0.8f, 0.5f, 6f);   // the mastaba
@@ -149,7 +149,7 @@ public class FarmYard : MonoBehaviour
         else WorldPlaces.Solid(c, 12.8f, 8.2f, 1.4f, 1.3f, 1.2f);
         c.Model("m:Props/Feeder", 10.6f, 6.3f, 0f);
         // three pools of light: door, yard tree, gate
-        c.lamps.Add(new Vector3(-5.5f, 2.6f, -2.2f)); c.lamps.Add(new Vector3(4.6f, 2.7f, 4.4f)); c.lamps.Add(new Vector3(3.1f, 3.5f, HalfDepth + 0.6f));
+        c.lamps.Add(new Vector3(-5.5f, 2.6f, -0.6f)); c.lamps.Add(new Vector3(4.6f, 2.7f, 4.4f)); c.lamps.Add(new Vector3(3.1f, 3.5f, HalfDepth + 0.6f));
         foreach (var l in new[] { new Vector3(4.6f, 2.7f, 4.4f), new Vector3(3.1f, 3.5f, HalfDepth + 0.6f), new Vector3(-3.1f, 3.5f, HalfDepth + 0.6f) }) c.m.Box(l, new Vector3(0.24f, 0.32f, 0.24f), Quaternion.identity, WorldPlaces.Glow(1f, 0.74f, 0.4f));
     }
 
@@ -175,14 +175,13 @@ public class FarmYard : MonoBehaviour
         if (extra != null) Destroy(extra.gameObject);
         house = new GameObject("Farmhouse").transform; house.SetParent(transform, false); house.localPosition = new Vector3(-5.6f, 0f, -5.6f);
         extra = new GameObject("Farmhouse additions").transform; extra.SetParent(transform, false);
-        string id = delta ? (ready <= 1 ? "Delta/DeltaHouse_Wash" : "Delta/DeltaHouse_Brick") : "NajdHouse/NajdHouse_" + Mathf.Clamp(ready <= 1 ? 1 : ready, 1, 4);
+        string id = delta ? (ready <= 1 ? "House/DS1" : "House/DT1") : ready <= 1 ? "House/NS1" : ready == 2 ? "House/NM1" : ready == 3 ? "House/NL2" : "House/NL1"; var kind = Houses.Find(id);
         if (MazraaModels.Has(id))
         {
             // Najd: the stages share the first room, so the model is put down by its own origin and only grows
             var m = MazraaModels.Spawn(id, house); Bounds b = PlaceModel.LocalBounds(house);
-            if (delta) m.transform.localPosition -= new Vector3(b.center.x, 0f, b.center.z); else Fit(b);
-            b = PlaceModel.LocalBounds(house); if (b.size.y < 1f) b = new Bounds(new Vector3(0f, 2f, 0f), new Vector3(6f + ready, 4.4f + ready * 1.2f, 5f + ready));   // a model without readable meshes
-            Box(house, new Vector3(b.center.x, b.size.y * 0.5f, b.center.z), new Vector3(b.size.x * 0.92f, b.size.y, b.size.z * 0.9f));
+            Fit(b); Houses.Levels(m); Houses.Extras(m.transform, kind);
+            Box(house, new Vector3(0f, kind.h * 0.5f, 0f), new Vector3(kind.w, kind.h, kind.d));
         }
         else
         {
@@ -194,8 +193,8 @@ public class FarmYard : MonoBehaviour
         var add = new List<PlaceModel>();
         if (!delta && ready == 1) add.Add(new PlaceModel { id = "m:NajdKit/NajdRoom", x = -11.4f, z = -8.8f, yaw = 90f });
         if (!delta && ready >= 5) add.Add(new PlaceModel { id = "m:NajdKit/NajdTower", x = 13f, z = -5.2f, yaw = 0f });
-        if (delta && ready >= 3) add.Add(new PlaceModel { id = "m:Delta/DeltaHouse_Wash", x = 3.4f, z = -8.4f, yaw = 0f, size = 7.4f });
-        foreach (var a in add) if (PlaceModel.Has(a.id)) { a.Spawn(extra); Box(extra, new Vector3(a.x, 1.6f, a.z), a.id.Contains("Tower") ? new Vector3(3.2f, 9f, 3.2f) : a.id.Contains("Wash") ? new Vector3(6.6f, 4.6f, 5.6f) : new Vector3(3.6f, 3.4f, 4.2f)); }
+        if (delta && ready >= 3) add.Add(new PlaceModel { id = "m:House/DM1", x = 3.4f, z = -8.4f, yaw = 0f, size = 0.84f });
+        foreach (var a in add) if (PlaceModel.Has(a.id)) { a.Spawn(extra); Box(extra, new Vector3(a.x, 1.6f, a.z), a.id.Contains("Tower") ? new Vector3(3.2f, 9f, 3.2f) : a.id.Contains("DM1") ? new Vector3(5.9f, 2.8f, 5.5f) : new Vector3(3.6f, 3.4f, 4.2f)); }
         GroundSnap.Invalidate();
     }
 

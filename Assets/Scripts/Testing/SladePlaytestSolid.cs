@@ -97,7 +97,7 @@ public partial class SladePlaytest
     private IEnumerator SolidDumpBody()
     {
         var sb = new StringBuilder(); const float C = 0.2f;
-        foreach (string group in new[] { "NajdHouse", "NajdKit", "Delta", "Props", "Well", "Greenhouse", "Trees" }) foreach (var pre in Resources.LoadAll<GameObject>("Models/Mazraa/" + group))
+        foreach (string group in new[] { "House", "NajdKit", "Delta", "Props", "Well", "Greenhouse", "Trees" }) foreach (var pre in Resources.LoadAll<GameObject>("Models/Mazraa/" + group))
         {
             var go = new GameObject("dump"); go.transform.position = new Vector3(0f, 500f, 0f); var m = MazraaModels.Spawn(group + "/" + pre.name, go.transform); if (m == null) { Destroy(go); continue; } yield return null; var cells = new HashSet<long>(); bool tree = group == "Trees"; int tris = 0; Bounds b = PlaceModel.LocalBounds(go.transform);
             var lower = new HashSet<Renderer>(); foreach (var g in go.GetComponentsInChildren<LODGroup>()) { var l = g.GetLODs(); for (int i = 1; i < l.Length; i++) foreach (var r in l[i].renderers) if (r != null) lower.Add(r); }
