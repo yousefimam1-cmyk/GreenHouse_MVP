@@ -7,15 +7,39 @@ using UnityEngine.InputSystem;
 /// <summary>Scenarios water, water_delta (the greenhouse water played from the dry house to the green one, every part looked at) and signs, signs_delta (every painted sign measured and photographed).</summary>
 public partial class SladePlaytest
 {
-    /// <summary>The control station is open: tune every module with the keys; the water row has a page of its own and is passed over.</summary>
+    /// <summary>The greenhouse screen is open: do every missing care with the keys (water has a page of its own).</summary>
     private IEnumerator TuneRows()
     {
-        for (int i = 0; i < 9; i++)
+        for (int i = 0; i < 6; i++)
         {
             var st = UIManager.Instance.Station; if (st == null || !st.IsOpen) yield break;
-            if (GreenhousePanel.Modules[st.List.Selected] == ModuleType.Irrigation) { yield return Tap(Key.DownArrow, 0.15f); if (GreenhousePanel.Modules[st.List.Selected] == ModuleType.Irrigation) yield break; }
-            yield return Tap(Key.Enter, 0.2f);
+            int need = -1; var house = st.House; for (int c = 1; c < CareSim.Count && need < 0; c++) if (!house.Good((Care)c)) need = c;
+            if (need < 0) yield break;
+            for (int n = 0; n < 5 && st.Selected != need; n++) yield return Tap(Loc.IsArabic ? Key.LeftArrow : Key.RightArrow, 0.15f);
+            yield return Tap(Key.Enter, 0.2f); yield return Real(5.4f);
         }
+    }
+
+    /// <summary>The smart greenhouse in pictures: untouched on a hot noon, the screen, after every care, and at night.</summary>
+    private IEnumerator CareBody(bool delta)
+    {
+        yield return CloseAll(); var clock = WorldClock.Instance; clock.ApplyRemote(clock.Day, 0.27f, Weather.Sunny); yield return Game(2f);
+        foreach (var well in FindObjectsByType<WellController>(FindObjectsSortMode.None)) if (!well.IsRunning) well.StartWell();
+        GreenhouseManager house = null; foreach (var g in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None)) if (g.randomizeModules) house = g; Need(house != null, "no second greenhouse");
+        house.Do(Care.Water, false); yield return Game(2f); var t = GreenhouseHouse.Of(house);
+        yield return Views(t, "care_before");
+        yield return Use(house.GetComponentInChildren<ControllStation>(), "greenhouse screen", "care_post"); Need(UiOpen, "the screen did not open"); yield return Real(0.5f); yield return Shot("care_screen_sad");
+        var st = UIManager.Instance.Station; st.Press((int)Care.Air); yield return Real(1.2f); yield return Shot("care_screen_busy"); yield return Real(4f);
+        yield return TuneRows(); yield return Shot("care_screen_five"); Expect(house.Stars == 5, "five stars expected, got " + house.Stars); yield return CloseAll();
+        yield return Game(4f); yield return Views(t, "care_after");
+        clock.ApplyRemote(clock.Day, 0.62f, Weather.Sunny); yield return Game(3f); yield return Views(t, "care_night");
+    }
+
+    private IEnumerator Views(Transform t, string n)
+    {
+        Pace(0.05f, 2); yield return Tour(n + "_inside", t.TransformPoint(new Vector3(-0.1f, 1.7f, 7.6f)), t.TransformPoint(new Vector3(0.2f, 1.7f, -6f)));
+        yield return Tour(n + "_beebox", t.TransformPoint(new Vector3(1.4f, 1.8f, -5f)), t.TransformPoint(new Vector3(3.3f, 1.1f, -7.35f)));
+        yield return Tour(n + "_outside", t.TransformPoint(new Vector3(-9f, 6.5f, 13f)), t.TransformPoint(new Vector3(0f, 3.5f, 0f)));
     }
 
     private IEnumerator WaterRow(int row) { var l = UIManager.Instance.WaterPage.List; for (int n = 0; n < 30 && l.Selected != row; n++) yield return Press(l.Selected < row ? Key.DownArrow : Key.UpArrow); Need(l.Selected == row, "arrow keys do not reach water row " + row + " (at " + l.Selected + ")"); }

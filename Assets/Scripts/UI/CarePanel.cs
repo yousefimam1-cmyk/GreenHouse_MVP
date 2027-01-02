@@ -27,6 +27,7 @@ public class CarePanel
 
     public bool IsOpen => greenhouse != null;
     public int Selected { get; private set; }
+    public GreenhouseManager House => greenhouse;
     public bool OnAuto { get; private set; }
     public bool Busy => busy >= 0;
 

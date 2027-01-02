@@ -116,7 +116,7 @@ public partial class SladePlaytest
         switch (g.type)
         {
             case "startWell": yield return OnFoot(); yield return Use(Nearest<WellController>(Body.position, w => !w.IsRunning), "well"); break;
-            case "optimize": case "healthyGreenhouse": case "allHealthy":
+            case "care": case "healthyGreenhouse": case "allHealthy":
                 yield return OnFoot();
                 foreach (var s in FindObjectsByType<ControllStation>(FindObjectsSortMode.None))
                 {

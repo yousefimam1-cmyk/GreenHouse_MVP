@@ -99,7 +99,7 @@ public partial class SladePlaytest
             yield return Tour(n + "station", at + t.right * 1.9f + t.forward * 0.5f + Vector3.up * 1f, at + Vector3.up * 0.2f);
         }
         // every bed ripe, close up: the plants must be the crop of its prompt
-        foreach (var g in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None)) foreach (ModuleType m in System.Enum.GetValues(typeof(ModuleType))) g.OptimizeModule(m);
+        foreach (var g in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None)) for (int c = 0; c < CareSim.Count; c++) g.Do((Care)c, false);
         yield return Game(1f); foreach (var b in FindObjectsByType<Cropbed>(FindObjectsSortMode.None)) b.SetRemoteGrowth(1f); yield return Game(1.5f);
         var looks = FindAnyObjectByType<CropbedVisuals>();
         foreach (var g in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None))

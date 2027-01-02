@@ -85,7 +85,7 @@ public partial class SladePlaytest
         {   // changed before the guest comes: a late join must bring all of it
             Note("robot help: money and materials given to the host's farm");
             foreach (var it in CraftData.Items) CraftStore.Add(it.id, 80); eco.AddGood("straw", 80f);
-            var f = FieldNo(1) ?? FieldNo(0); foreach (var gh in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None)) if (gh.randomizeModules) { gh.BreakModule(ModuleType.Irrigation); gh.BreakModule(ModuleType.Energy); } Note("robot help: two modules of the untuned greenhouse broken, for the guest to repair");
+            var f = FieldNo(1) ?? FieldNo(0); foreach (var gh in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None)) if (gh.randomizeModules) { gh.BreakCare(Care.Water); gh.BreakCare(Care.Light); } Note("robot help: two modules of the untuned greenhouse broken, for the guest to repair");
             FarmFields.Instance.HandJob(f.center); FarmFields.Instance.HandJob(f.center + f.Rotation * Vector3.right * 3f); eco.TryBuy(eco.Data.animals[0].id);
         }
         yield return Game(2f); SaveData.Save(); SaveData.Flush(true); ownBefore = OwnSave(); Note("own farm: " + ownBefore.Replace('\t', ' ').Replace('\n', ',')); yield return Shot("own_farm");
@@ -124,7 +124,7 @@ public partial class SladePlaytest
         b.Append("\nmission=").Append(m.Index).Append("\n~missionProgress=").Append(R(m.Progress)).Append("=0.5\nfarm=").Append(new FarmSection().Capture().Replace('\u001f', '/').Replace('\u001e', ',').Replace('\u001d', ':'));
         foreach (var g in eco.Data.goods) if (eco.Stored(g.id) > 0.05f) b.Append("\n~store ").Append(g.id).Append('=').Append(R(eco.Stored(g.id))).Append("=0.6");
         int wells = 0; foreach (var w in FindObjectsByType<WellController>(FindObjectsSortMode.None)) if (w.IsRunning) wells++; b.Append("\nwells=").Append(wells);
-        foreach (var gh in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None)) b.Append("\ngreenhouse ").Append(gh.name).Append('=').Append(gh.CaptureModules());
+        foreach (var gh in FindObjectsByType<GreenhouseManager>(FindObjectsSortMode.None)) b.Append("\ngreenhouse ").Append(gh.name).Append('=').Append(gh.CaptureCare());
         foreach (var f in FarmFields.Instance.Fields)
         {
             float g = 0f, w = 0f; for (int i = 0; i < f.Cells; i++) { g += f.Get(FieldLayer.Growth, i); w += f.Get(FieldLayer.Moisture, i); }
