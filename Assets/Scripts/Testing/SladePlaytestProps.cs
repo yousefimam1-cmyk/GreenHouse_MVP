@@ -19,13 +19,19 @@ public partial class SladePlaytest
             var all = FindObjectsByType<Transform>(FindObjectsSortMode.None);
             foreach (var name in left.ToArray())
             {
-                var t = all.Where(x => x.name == "Props/" + name && Flat(x.position, at) < 120f).OrderBy(x => Flat(x.position, at)).FirstOrDefault();
+                var t = all.Where(x => x != null && x.name == "Props/" + name && Flat(x.position, at) < 120f).OrderBy(x => Flat(x.position, at)).FirstOrDefault();
                 if (t == null) continue;
                 left.Remove(name);
-                Vector3 p = t.position, f = t.forward, r = t.right; bool tall = name == "Lantern";
-                Put(p - r * (name == "WaterTrough" ? 0.9f : 1.3f) + (name == "WaterTrough" ? r * 0f - f * 2.2f : f * 0.2f)); Body.rotation = Quaternion.LookRotation(f); yield return Game(1f);
-                Vector3 look = p + Vector3.up * (tall ? -0.4f : 0.7f) - r * 0.4f;
-                yield return Tour(map + "_" + name, look + f * (tall ? 4.5f : 2.9f) + r * 1.1f + Vector3.up * (tall ? 0.2f : 1f), look);
+                Vector3 p = t.position, f = t.forward; bool tall = name == "Lantern";
+                Vector3 look = p + Vector3.up * (tall ? -0.4f : 0.7f), from = look; float far = tall ? 4.5f : name == "WaterJar" ? 2.2f : 2.9f;
+                foreach (float turn in new[] { 20f, -35f, 75f, -90f, 135f, -150f, 180f })   // the first side with a clear view
+                {
+                    from = look + Quaternion.Euler(0f, turn, 0f) * f * far + Vector3.up * (tall ? 0.2f : 1f);
+                    Vector3 d = from - look; if (!Physics.Raycast(look + d.normalized * 0.8f, d.normalized, d.magnitude - 0.8f, ~0, QueryTriggerInteraction.Ignore)) break;
+                }
+                Vector3 side = Vector3.Cross(Vector3.up, (from - look).normalized).normalized; Put(p + side * (name == "WaterTrough" ? 2.4f : 1.2f)); Body.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(from - p, Vector3.up)); yield return Game(0.6f);
+                if (t == null) continue;
+                yield return Tour(map + "_" + name, from, look);
                 Note(map + " " + name + " at " + V(p));
             }
         }
