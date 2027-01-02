@@ -63,7 +63,7 @@ Material:
     - _MaterialID: 5
     - _Thickness: 0.35
     - _TransmissionEnable: 1
-    - _TransmissionMask: 1
+    - _TransmissionMask: 0.6
     - _Metallic: 0
     - _MetallicRemapMax: 1
     - _MetallicRemapMin: 0
