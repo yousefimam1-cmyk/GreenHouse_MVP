@@ -86,6 +86,7 @@ Original designs; plants use CC0 leaf and bark scans (CREDITS.md). Sheets: docs/
 | Campfire | Models/Mazraa/Props/Campfire | 1.62 x 1.57 x 0.47 | 276/276/266 | 2048 | Fire place: stone ring, charred logs, ash (flame and smoke come from the vfx) | Camps, farm yard evenings, tea spots |
 | Cart | Models/Mazraa/Props/Cart | 1.9 x 4.52 x 1.26 | 2892/1156/346 | 2048 | Wooden farm cart with spoked, iron-tyred wheels | Yards, depots, markets |
 | Crates | Models/Mazraa/Props/Crates | 2.03 x 0.52 x 0.63 | 8720/3488/1045 | 2048 | Slatted crates of tomatoes, lemons, cucumbers, onions and aubergines | Markets, farm yard, shops |
+| Cushion | Models/Mazraa/Props/Cushion | 1.2 x 0.55 x 0.28 | 800/319/120 | 2048 | Floor cushion | Majlis corners |
 | Cushions | Models/Mazraa/Props/Cushions | 3.64 x 2.45 x 0.67 | 450/364/144 | 2048 | Floor seating: rug, three long cushions, back rests, coffee tray | Majlis, tents, cafe corners, house decor (FarmDecor / Decorations) |
 | Drum | Models/Mazraa/Props/Drum | 0.63 x 0.64 x 0.93 | 1473/589/220 | 2048 | Blue steel drum | Yards, depots (WorldPlaces.Barrel) |
 | DrumRed | Models/Mazraa/Props/DrumRed | 0.58 x 0.58 x 0.9 | 2000/799/299 | 2048 | Red steel drum | Yards, depots |
@@ -107,12 +108,12 @@ Original designs; plants use CC0 leaf and bark scans (CREDITS.md). Sheets: docs/
 | Sack | Models/Mazraa/Props/Sack | 0.68 x 0.54 x 0.82 | 1084/432/162 | 2048 | One tied grain sack | Roadside and story spots |
 | Sacks | Models/Mazraa/Props/Sacks | 2.05 x 1.35 x 0.88 | 7884/3152/1182 | 2048 | Woven grain sacks, tied and stitched, on a pallet | Mills, markets, farm store |
 | Sheaf | Models/Mazraa/Props/Sheaf | 1.87 x 0.93 x 1.93 | 3756/3016/3016 | 2048 | Three standing sheaves of dry stalks, tied | Against the farm yard wall |
-| Stall | Models/Mazraa/Props/Stall | 3.82 x 2.35 x 2.73 | 962/962/416 | 2048 | Market stall with striped awning, baskets of produce; counter faces +Z | Souqs, roadside stand, farm shop (catalog id ShopStall) |
+| Stall | Models/Mazraa/Props/Stall | 3.97 x 2.1 x 2.76 | 13468/4712/1345 | 2048 | Market stall: sagging striped awning with scalloped edge, crates, sacks and jars; counter faces +Z | Souqs, roadside stand, farm shop |
 | StrawHeap | Models/Mazraa/Props/StrawHeap | 2.64 x 2.54 x 1.91 | 120/108/108 | 2048 | Straw heap 2.6 m wide with a pitchfork | Farm yards, threshing floors, Delta roofs and fields |
 | TeaChair | Models/Mazraa/Props/TeaChair | 0.48 x 0.52 x 0.95 | 448/156 | 2048 | Cafe chair with a rush seat | Round the tea tables (WorldPlaces.TeaTable) |
 | TeaSet | Models/Mazraa/Props/TeaSet | 0.55 x 0.55 x 0.26 | 1558/623/233 | 2048 | Enamel tea pot and glasses on a brass tray | Tea spots |
 | TeaTable | Models/Mazraa/Props/TeaTable | 0.86 x 0.86 x 0.96 | 1010/281 | 2048 | Round cafe table with a tray, brass teapot and two glasses of tea | Tea spots, yards, village squares (WorldPlaces.TeaTable) |
-| Tent | Models/Mazraa/Props/Tent | 5.85 x 6.02 x 2.51 | 440/392/304 | 2048 | Goat-hair camp tent, open to +Z, rug, cushions, Sadu-style divider | Bedouin camp, desert rest stops, herders (WorldPlaces.Tent) |
+| Tent | Models/Mazraa/Props/Tent | 5.89 x 6.06 x 2.5 | 15818/6326/1897 | 2048 | Goat-hair camp tent, open to +Z: sagging cloth, rug with fringe, cushions, divider | Bedouin camp, desert rest stops, herders |
 | ToolRack | Models/Mazraa/Props/ToolRack | 3.67 x 0.53 x 1.45 | 9196/3218/1103 | 2048 | Spades, axe, broom, sledge and a bucket leaning on a wall | Farm yard lean-to |
 | TyreStack | Models/Mazraa/Props/TyreStack | 0.99 x 0.99 x 0.75 | 4200/1680/630 | 2048 | Three old tyres | Workshops, yards, fuel stations |
 | WaterJar | Models/Mazraa/Props/WaterJar | 0.69 x 0.68 x 1.06 | 1482/414 | 2048 | Zir: clay water jar in a wooden stand, lid and tin cup (MazraaModels.ZirTint for colour variants) | Yards, doorways, markets, wells, shop decor (fl_zir) |

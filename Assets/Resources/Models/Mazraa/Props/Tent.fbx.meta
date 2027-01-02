@@ -7,8 +7,23 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Props
-    second: {fileID: 2100000, guid: 2214144c88c0bf061929b8928947a756, type: 2}
+      name: PH_weathered_brown_planks
+    second: {fileID: 2100000, guid: 445e740598b99ea6a7f035f958c9de28, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: PH_goat
+    second: {fileID: 2100000, guid: bb6381e8beb2bfeed299c8737f623671, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: PH_rug
+    second: {fileID: 2100000, guid: a9f0660c0779eaa9bad43dbe1dc12bdc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: PH_atlas
+    second: {fileID: 2100000, guid: 6e8ea5b1a324ae2effaaa923fac48059, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -23,11 +38,11 @@ ModelImporter:
     importConstraints: 0
     animationCompression: 1
     clipAnimations: []
-    isReadable: 1
+    isReadable: 0
   meshes:
     lODScreenPercentages:
-    - 0.15
-    - 0.05
+    - 0.12
+    - 0.04
     - 0.008
     globalScale: 1
     meshCompression: 0
