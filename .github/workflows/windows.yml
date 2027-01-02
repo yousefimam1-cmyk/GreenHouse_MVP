@@ -7,6 +7,8 @@
 name: Windows build
 on:
   workflow_dispatch:
+    inputs:
+      store: { description: 'Microsoft Store release: new version number, package saved as a GitHub release, LAMMA repo publishes it', type: boolean, default: false }
   push:
     branches: [mazraa-dev]
     paths: ['Assets/**', 'Packages/**', 'ProjectSettings/**']
@@ -17,6 +19,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    permissions: { contents: write }
     steps:
       - uses: actions/checkout@v4
       - name: Free disk space
@@ -26,6 +29,11 @@ jobs:
           path: Library
           key: Library-Win-${{ hashFiles('Packages/packages-lock.json') }}
           restore-keys: Library-Win-
+      # Store packages need a higher number every time. Co-op compares only the first two numbers, so friends on 1.0.x can play together.
+      - if: ${{ inputs.store }}
+        run: |
+          v="1.0.${{ github.run_number }}"; echo "STORE_V=$v" >> "$GITHUB_ENV"
+          sed -i "s/^  bundleVersion: .*/  bundleVersion: $v/" ProjectSettings/ProjectSettings.asset; grep bundleVersion ProjectSettings/ProjectSettings.asset
       - uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -34,6 +42,7 @@ jobs:
         with:
           targetPlatform: StandaloneWindows64
           buildMethod: MazraaRelease.BuildAllBatch
+          allowDirtyBuild: true
       - uses: actions/upload-artifact@v4
         with:
           name: Mazraa-Windows
@@ -47,3 +56,8 @@ jobs:
         with:
           name: Mazraa-Release-Zip
           path: release/*.zip
+      - if: ${{ inputs.store }}
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          f=$(ls release/*.msix | head -1); sha256sum "$f"
+          gh release create "store-v$STORE_V" "$f" --target "$GITHUB_SHA" --prerelease --title "Microsoft Store $STORE_V" --notes "Package for the Microsoft Store (Microsoft signs it)."
