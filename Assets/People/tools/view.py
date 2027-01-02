@@ -25,7 +25,7 @@ def shot(meshes, eye, at, fov, size, path=None, ss=2, bg=(.62, .60, .57)):
             ix = tuple(yx.T); tr = Tl[I[ix]]; o = sum(len(x['P']) for x in meshes[:mi]); tr0 = tr - o; a_ = A[ix]; zi = 1 / z[tr]; bb = np.stack([1 - a_.sum(1), a_[:, 0], a_[:, 1]], 1); mix = lambda X: (X[tr0] * bb[..., None]).sum(1)
             uv = mix(m['uv']); n = unit(mix(m['N'])); p = mix(m['P']); tg = mix(m['T'])
             if m.get('alpha') is not None:
-                al = tex(m['alpha'][..., None], uv)[:, 0] > m.get('cut', .5); yx, uv, n, p, tg = yx[al], uv[al], n[al], p[al], tg[al]; ix = tuple(yx.T)
+                av = tex(m['alpha'][..., None], uv)[:, 0]; al = av > .02; av = av[al][:, None]; yx, uv, n, p, tg = yx[al], uv[al], n[al], p[al], tg[al]; ix = tuple(yx.T)
                 if not len(yx): continue
             vd = unit(eye - p); 
             if m.get('two'): n = n * np.sign((n * vd).sum(1))[:, None]
@@ -42,7 +42,8 @@ def shot(meshes, eye, at, fov, size, path=None, ss=2, bg=(.62, .60, .57)):
                 else: df = np.clip(nl, 0, 1)[:, None]
                 hv = unit(l + vd); sp_ = np.clip((n * hv).sum(1), 0, 1)**e * (e + 8) / 25 * (.04 + .96 * (1 - (vd * hv).sum(1).clip(0, 1))**5); out = out + (c * df * .62 + (sp_ * np.clip(nl, 0, 1))[:, None]) * lc * s_
             if m.get('sheen'): out = out + m['sheen'] * ((1 - np.clip((n * vd).sum(1), 0, 1))**3)[:, None]
-            img[ix] = out; ZB[ix] = Z[ix]
+            if m.get('alpha') is not None: img[ix] = img[ix] * (1 - av) + out * av
+            else: img[ix] = out; ZB[ix] = Z[ix]
     img = np.clip(img * .95, 0, None); img = img * (1 + img / 6) / (1 + img * .55) * 1.18; o = (np.clip(img, 0, 1)**(1 / 2.2) * 255).astype(np.uint8); im = Image.fromarray(o).resize(size, Image.LANCZOS)
     if path: im.save(path, quality=88)
     return im

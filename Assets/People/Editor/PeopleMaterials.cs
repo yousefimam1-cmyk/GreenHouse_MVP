@@ -23,10 +23,11 @@ namespace UnityRoom
             var m = AssetDatabase.LoadAssetAtPath<Material>(dir + name + ".mat"); if (!m) { m = new Material(s); AssetDatabase.CreateAsset(m, dir + name + ".mat"); } else m.shader = s;
             if (name == "hair")
             {
-                m.SetFloat("_AlphaClip", 1); m.SetFloat("_Cutoff", .35f); m.SetFloat("_Cull", 0); m.SetFloat("_AlphaToMask", 1); m.EnableKeyword("_ALPHATEST_ON");
-                m.SetOverrideTag("RenderType", "TransparentCutout"); m.renderQueue = 2450; m.doubleSidedGI = true;
+                m.SetFloat("_Surface", 1); m.SetFloat("_Blend", 0); m.SetFloat("_BlendModePreserveSpecular", 0); m.SetFloat("_Cull", 0); m.SetFloat("_ZWrite", 0); m.SetFloat("_AlphaClip", 0);
+                m.SetFloat("_SrcBlend", 5); m.SetFloat("_DstBlend", 10); m.SetFloat("_SrcBlendAlpha", 1); m.SetFloat("_DstBlendAlpha", 10); m.DisableKeyword("_ALPHATEST_ON"); m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                m.SetOverrideTag("RenderType", "Transparent"); m.renderQueue = 2900; m.SetShaderPassEnabled("ShadowCaster", false); m.SetShaderPassEnabled("DepthOnly", false);
             }
-            m.EnableKeyword("_NORMALMAP"); EditorUtility.SetDirty(m);
+            if (name != "hair") m.EnableKeyword("_NORMALMAP"); EditorUtility.SetDirty(m);
         }
     }
 }

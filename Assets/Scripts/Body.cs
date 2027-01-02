@@ -98,7 +98,7 @@ namespace UnityRoom
                 if (sub.StartsWith("skin")) { type = "skin"; c = skin; smooth = .42f; }
                 else if (sub.StartsWith("cloth")) { type = "cloth"; c = cloth; smooth = .22f; }
                 else if (sub.StartsWith("scarf")) { type = "cloth"; c = scarf; smooth = .22f; }
-                else if (sub.StartsWith("hair") || sub.StartsWith("beard")) { type = "hair"; c = hair; smooth = .36f; }
+                else if (sub.StartsWith("hair") || sub.StartsWith("beard")) { type = "hair"; c = hair; smooth = .25f; }
                 else if (sub.StartsWith("lash") || sub.StartsWith("brow")) { type = "hair"; c = new Color(.5f, .45f, .42f); smooth = .1f; }
                 else if (sub == "trouser") { type = "cloth"; c = file == "staff" ? new Color(.07f, .08f, .08f) : new Color(.16f, .17f, .20f); smooth = .2f; }
                 else if (sub == "cord") { c = new Color(.03f, .03f, .03f); smooth = .3f; }
@@ -122,10 +122,12 @@ namespace UnityRoom
                 return made[key] = m;
             }
 
+            /// <summary>Hair, brows and lashes blend softly over the skin, and are drawn before spectacle lenses.</summary>
             static void Hair(Material m)
             {
-                m.SetFloat("_AlphaClip", 1); m.SetFloat("_Cutoff", .35f); m.SetFloat("_Cull", 0); m.SetFloat("_AlphaToMask", 1); m.EnableKeyword("_ALPHATEST_ON");
-                m.SetOverrideTag("RenderType", "TransparentCutout"); m.renderQueue = (int)RenderQueue.AlphaTest; m.doubleSidedGI = true;
+                m.SetFloat("_Surface", 1); m.SetFloat("_Blend", 0); m.SetFloat("_BlendModePreserveSpecular", 0); m.SetFloat("_Cull", 0); m.SetFloat("_ZWrite", 0);
+                m.SetFloat("_SrcBlend", 5); m.SetFloat("_DstBlend", 10); m.SetFloat("_SrcBlendAlpha", 1); m.SetFloat("_DstBlendAlpha", 10); m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                m.SetOverrideTag("RenderType", "Transparent"); m.renderQueue = 2900; m.SetShaderPassEnabled("ShadowCaster", false); m.SetShaderPassEnabled("DepthOnly", false);
             }
 
             static Texture2D Pic(string name, bool line)
