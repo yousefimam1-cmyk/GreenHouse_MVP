@@ -91,7 +91,7 @@ public class UtilityYard : MonoBehaviour
             Build.Part(PrimitiveType.Cylinder, grid, new Vector3(-1.2f, 4f, 0), new Vector3(0.25f, 4f, 0.25f), Build.Mat(new Color(0.45f, 0.4f, 0.35f), 0.1f), "Pole");
             Build.Part(PrimitiveType.Cube, grid, new Vector3(-1.2f, 7.6f, 0), new Vector3(2.2f, 0.15f, 0.15f), steel, "Crossarm");
             Build.Part(PrimitiveType.Cube, grid, new Vector3(0, 0.9f, 0), new Vector3(1.4f, 1.8f, 1.2f) * (1f + 0.2f * m.GridLevel), green, "Transformer");
-            Build.Part(PrimitiveType.Cube, grid, new Vector3(0, 0.05f, 0), new Vector3(2.2f, 0.1f, 2f), concrete, "Base");
+            Build.Part(PrimitiveType.Cube, grid, new Vector3(0, 0.04f, 0), new Vector3(2.2f, 0.1f, 2f), concrete, "Base");
         }
         SignBoard.Stand(grid, new Vector3(0f, 0f, -1.35f), 0f, "SEC grid connection");
 

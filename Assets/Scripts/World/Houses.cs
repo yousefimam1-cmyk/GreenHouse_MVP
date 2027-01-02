@@ -86,7 +86,7 @@ public static class Houses
             int n = Mathf.Max(1, Mathf.RoundToInt(len / 5f)); var t = q * Quaternion.Euler(0f, turn, 0f);
             for (int i = 0; i < n; i++) for (int k = 0; k < rows; k++) { Vector3 p = o + q * new Vector3(x, 0f, z) + t * new Vector3((i + 0.5f) / n * len - len * 0.5f, k * h / rows, 0f); c.models.Add(new PlaceModel { id = id, x = p.x, y = p.y, z = p.z, yaw = yaw + turn, tint = tint, wide = len / n / 5f, high = h / rows / 5f }); }
         };
-        const float e = 0.16f; run(0f, -d * 0.5f - e, w + 0.3f, 180f); run(w * 0.5f + e, 0f, d + 0.3f, 90f); run(-w * 0.5f - e, 0f, d + 0.3f, -90f);
+        const float e = 0.2f; run(0f, -d * 0.5f - e, w + 0.3f, 180f); run(w * 0.5f + e, 0f, d + 0.3f, 90f); run(-w * 0.5f - e, 0f, d + 0.3f, -90f);
         if (doors < 1) run(0f, d * 0.5f + e, w + 0.3f, 0f);
         return true;
     }
@@ -96,9 +96,14 @@ public static class Houses
     {
         if (c.models == null || h < 1f || h > 3f) return false;
         string id = mat == WorldPlaces.Mud || mat == WorldPlaces.MudOld ? "m:House/WN1" : mat == WorldPlaces.Brick || mat == WorldPlaces.BrickOld ? "m:House/WD1" : ""; if (id == "" || !PlaceModel.Has(id)) return false;
+        Run(c.models, id, a, b, h); return true;
+    }
+
+    /// <summary>The pieces of a wall from a to b.</summary>
+    public static void Run(List<PlaceModel> models, string id, Vector3 a, Vector3 b, float h)
+    {
         Vector3 d = b - a; float y = a.y, len = new Vector2(d.x, d.z).magnitude, yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg + 90f; int n = Mathf.Max(1, Mathf.RoundToInt(len / 4f));
-        for (int i = 0; i < n; i++) { Vector3 p = a + d * ((i + 0.5f) / n); c.models.Add(new PlaceModel { id = id, x = p.x, y = y, z = p.z, yaw = yaw + (i % 2) * 180f, wide = len / n / 4f, high = h / 2f, tint = Shade(p.x, p.z) }); }
-        return true;
+        for (int i = 0; i < n; i++) { Vector3 p = a + d * ((i + 0.5f) / n); models.Add(new PlaceModel { id = id, x = p.x, y = y, z = p.z, yaw = yaw + (i % 2) * 180f, wide = len / n / 4f, high = h / 2f, tint = Shade(p.x, p.z) }); }
     }
 
     /// <summary>One detail level at a time, whatever the import made of the _LOD0-2 meshes.</summary>

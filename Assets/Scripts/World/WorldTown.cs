@@ -853,8 +853,12 @@ public static class WorldTown
         Vector3 mid = (a + b) * 0.5f, dir = b - a; float len = dir.magnitude;
         if (len < 0.2f) return;
         var rot = Quaternion.LookRotation(dir / len);
-        t.m.Box(mid, new Vector3(0.35f, h, len), rot, mat);
-        t.m.Box(mid + Vector3.up * h, new Vector3(0.45f, 0.12f, len + 0.1f), rot, t.mat.trim);
+        string piece = t.delta ? "m:House/WD1" : "m:House/WN1"; if (PlaceModel.Has(piece)) Houses.Run(t.pl.models, piece, a, b, h);
+        else
+        {
+            t.m.Box(mid, new Vector3(0.35f, h, len), rot, mat);
+            t.m.Box(mid + Vector3.up * h, new Vector3(0.45f, 0.12f, len + 0.1f), rot, t.mat.trim);
+        }
         bool alongX = Mathf.Abs(dir.x) > Mathf.Abs(dir.z);
         t.cols.Add(new WorldCollider(new Vector3(mid.x, h * 0.5f, mid.z), alongX ? new Vector3(len, h, 0.35f) : new Vector3(0.35f, h, len)));
     }

@@ -458,7 +458,7 @@ def bake8(ob, size):
     ao = _do_bake(ob, 'AO', size // 4, 110, m, others=[g])[..., 0]; ao = np.repeat(np.repeat(ao, 2, 0), 2, 1)
     for s, k in zip(ob.material_slots, keep): s.material = k
     bpy.data.objects.remove(g, do_unlink=True); print('ao', time.time() - t0, flush=True)
-    ao = _blur(ao, size / 1100); ao = np.clip((ao - .06) / .88, 0, 1); big = np.repeat(np.repeat(ao, 2, 0), 2, 1)[..., None]
+    cv = alb.max(-1) > .006; cv = (cv[::2, ::2] | cv[1::2, 1::2]).astype(np.float32); ao = _blur(ao, size / 1100) / np.maximum(_blur(cv, size / 1100), .25); ao = np.clip((ao - .06) / .88, 0, 1); big = np.repeat(np.repeat(ao, 2, 0), 2, 1)[..., None]
     col = alb * (1 - (1 - big) * .42 * np.array([.85, 1, 1.1], np.float32))      # a little dirt in every corner
     f8 = lambda a: (np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)
     return f8(_srgb(np.clip(col, .004, .9))), f8(nrm), f8(np.stack([np.zeros_like(ao), ao * .85 + .15, det, 1 - ro], -1))
