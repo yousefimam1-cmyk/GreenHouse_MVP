@@ -492,7 +492,12 @@ def cloth_set(name, palette=None, rows=None, seed=3):
 def sheet(name, grid, mat, k=0.5, turn=False, thick=0.008):
     """A cloth surface through grid[j][i] (rows of points), seen from both sides; uv by length along it."""
     nv, nu = len(grid), len(grid[0])
-    V_ = [tuple(p) for r in grid for p in r] + [(p[0], p[1], p[2] - thick) for r in grid for p in r]
+    def normal(j, i):      # out of the surface's first side; the second side lies behind it
+        a = Vector(grid[j][min(i + 1, nu - 1)]) - Vector(grid[j][max(i - 1, 0)]); b = Vector(grid[min(j + 1, nv - 1)][i]) - Vector(grid[max(j - 1, 0)][i])
+        return a.cross(b).normalized()
+    N_ = [normal(j, i) for j in range(nv) for i in range(nu)]
+    V_ = [tuple(p) for r in grid for p in r]
+    V_ += [tuple(Vector(p) - N_[k] * thick) for k, p in enumerate(V_)]
     F_, U_ = [], []
     lu = [0.0]; lv = [0.0]
     for i in range(1, nu): lu.append(lu[-1] + (Vector(grid[0][i]) - Vector(grid[0][i - 1])).length)
@@ -506,6 +511,10 @@ def sheet(name, grid, mat, k=0.5, turn=False, thick=0.008):
                 F_.append([o + a * nu + b for a, b in q])
                 U_.append([(lv[a] * k, lu[b] * k) if turn else (lu[b] * k, lv[a] * k) for a, b in q])
     o = raw(name, V_, F_, mat, sharp=80)
+    # raw() turns all normals "outward", which makes both sides of an open cloth face the same way and one side vanish
+    bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table(); bm.normal_update()
+    wrong = [f for f in bm.faces if f.normal.dot(N_[f.verts[0].index % (nu * nv)]) * (1 if f.verts[0].index < nu * nv else -1) < 0]
+    bmesh.ops.reverse_faces(bm, faces=wrong); bm.to_mesh(o.data); bm.free(); shade(o, True, 80)
     uv = o.data.uv_layers.new(name="UVMap")
     for p, u in zip(o.data.polygons, U_):
         for li in p.loop_indices:

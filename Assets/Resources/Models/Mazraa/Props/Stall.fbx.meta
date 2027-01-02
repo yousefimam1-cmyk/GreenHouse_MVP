@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: PH_awning
+    second: {fileID: 2100000, guid: 23f5f1c370b27eb7ae4d9614007720d1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: PH_hessian_230
     second: {fileID: 2100000, guid: 3761c1bdfc58593c10a7b4542ce1379c, type: 2}
   - first:
@@ -17,18 +22,13 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: PH_atlas
-    second: {fileID: 2100000, guid: 6e8ea5b1a324ae2effaaa923fac48059, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: PH_awning
-    second: {fileID: 2100000, guid: 23f5f1c370b27eb7ae4d9614007720d1, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
       name: PH_rug
     second: {fileID: 2100000, guid: a9f0660c0779eaa9bad43dbe1dc12bdc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: PH_atlas
+    second: {fileID: 2100000, guid: 6e8ea5b1a324ae2effaaa923fac48059, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
