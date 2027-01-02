@@ -172,7 +172,7 @@ public class FarmYard : MonoBehaviour
         {
             // Najd: the stages share the first room, so the model is put down by its own origin and only grows
             var m = MazraaModels.Spawn(id, house); Bounds b = PlaceModel.LocalBounds(house);
-            Fit(b); Houses.Extras(m.transform, kind);
+            Fit(b); Houses.Levels(m); Houses.Extras(m.transform, kind);
             Box(house, new Vector3(0f, kind.h * 0.5f, 0f), new Vector3(kind.w, kind.h, kind.d));
         }
         else

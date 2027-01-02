@@ -53,7 +53,8 @@ public static class Houses
     public static bool Place(WorldPlaces.Ctx c, bool delta, float x, float z, float w, float d, int floors, float yaw, int style)
     {
         var k = Pick(delta, w, d, floors, style); if (k == null) return false;
-        float s = Scale(k, w, d); if (!c.Model("m:" + k.id, x, z, yaw, s, 0f, Shade(x, z))) return false;
+        float s = Scale(k, w, d); Vector3 fwd = Quaternion.Euler(0f, yaw, 0f) * new Vector3(0f, 0f, (d - k.d * s) * 0.5f); x += fwd.x; z += fwd.z;   // the front stays on the plot's front line
+        if (!c.Model("m:" + k.id, x, z, yaw, s, 0f, Shade(x, z))) return false;
         WorldPlaces.Solid(c, x, z, k.w * s, k.h * s, k.d * s, yaw);
         Vector3 p = new Vector3(x, 0f, z) + Quaternion.Euler(0f, yaw, 0f) * new Vector3(k.door * k.w * s, 0f, k.d * s * 0.5f), at = new Vector3(p.x, yaw, p.z);
         c.doors.Add(at); c.homes.Add(at); return true;
@@ -69,6 +70,16 @@ public static class Houses
     public static bool Fronts(bool delta) => PlaceModel.Has(delta ? "m:House/FDS" : "m:House/FNS") && PlaceModel.Has(delta ? "m:House/FDU" : "m:House/FNU");
 
     public static string Front(bool delta, bool shop, int floor, int style) => "m:House/" + (!delta ? (floor == 0 ? "FNS" : "FNU") : floor == 0 ? (shop || !PlaceModel.Has("m:House/FDG") ? "FDS" : "FDG") : ((style >> 3) + floor) % 2 == 0 && PlaceModel.Has("m:House/FDV") ? "FDV" : "FDU");
+
+    /// <summary>One detail level at a time, whatever the import made of the _LOD0-2 meshes.</summary>
+    public static void Levels(GameObject go, float near = 0.2f, float mid = 0.06f, float far = 0.006f)
+    {
+        var l = new List<Renderer>[] { new List<Renderer>(), new List<Renderer>(), new List<Renderer>() };
+        foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true)) for (int i = 0; i < 3; i++) if (r.name.EndsWith("_LOD" + i)) l[i].Add(r);
+        if (l[0].Count == 0 || l[1].Count == 0 || l[2].Count == 0) return;
+        var g = go.GetComponentInChildren<LODGroup>(true); if (g == null) g = go.AddComponent<LODGroup>();
+        g.SetLODs(new[] { new LOD(near, l[0].ToArray()), new LOD(mid, l[1].ToArray()), new LOD(far, l[2].ToArray()) }); g.RecalculateBounds();
+    }
 
     /// <summary>The bench, the jars...: boxes on the model itself (the walls are the caller's).</summary>
     public static void Extras(Transform root, Kind k)

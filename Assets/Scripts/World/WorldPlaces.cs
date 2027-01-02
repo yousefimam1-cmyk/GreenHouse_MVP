@@ -188,9 +188,11 @@ public static partial class WorldPlaces
             Vector3 a = V(ax, 0, az), dir = V(bx - ax, 0, bz - az); float len = dir.magnitude; dir /= len; var wq = q * Quaternion.LookRotation(Vector3.Cross(dir, Vector3.up));
             for (float s = 0.5f; s < len; s += 1f) { float hh = 0.6f + c.R * 2.3f; c.m.Box(o + q * (a + dir * s), V(1.02f, hh, 0.55f), wq, MudOld); }
         };
-        wall(-w / 2, -d / 2, w / 2, -d / 2); wall(-w / 2, -d / 2, -w / 2, d / 2); wall(w / 2, -d / 2, w / 2, d / 2); wall(-w / 2, d / 2, -0.8f, d / 2);
+        bool model = c.Model("m:House/NR1", x, z, yaw, Mathf.Clamp(w / 9f, 0.86f, 1.12f));
+        if (!model) { wall(-w / 2, -d / 2, w / 2, -d / 2); wall(-w / 2, -d / 2, -w / 2, d / 2); wall(w / 2, -d / 2, w / 2, d / 2); wall(-w / 2, d / 2, -0.8f, d / 2);
         for (int i = 0; i < 9; i++) c.m.Box(o + q * V((c.R - 0.5f) * w, -0.1f, (c.R - 0.5f) * d), V(0.4f + c.R * 0.7f, 0.25f + c.R * 0.3f, 0.4f + c.R * 0.5f), Y(c.R * 360f), MudOld);
-        c.m.Box(o + q * V(0.4f, 0.1f, 0.3f), V(0.22f, 0.22f, d * 0.8f), q * Quaternion.Euler(9f, 24f, 0f), Trunk);
+        c.m.Box(o + q * V(0.4f, 0.1f, 0.3f), V(0.22f, 0.22f, d * 0.8f), q * Quaternion.Euler(9f, 24f, 0f), Trunk); }
+        else c.cols.Add(new WorldCollider(o + q * V(-w * 0.5f + (w * 0.5f - 0.8f) * 0.5f, 0.8f, d / 2 - 0.3f), V(w * 0.5f - 0.8f, 1.6f, 0.6f), yaw));
         foreach (float s in new[] { -1f, 1f }) c.cols.Add(new WorldCollider(o + q * V(s * w / 2, 1f, 0), V(0.7f, 2f, d), yaw));
         c.cols.Add(new WorldCollider(o + q * V(0, 1f, -d / 2), V(w, 2f, 0.7f), yaw));
     }
@@ -617,7 +619,7 @@ public static partial class WorldPlaces
         }
         for (int i = 0; i < 5; i++) Jar(c, 12.4f, -29.4f - i * 0.6f, 1.1f);
         Trough(c, 13.6f, -34f, 6f, 0f, Stone); Crates(c, 4.2f, 31f, 6, 90f); Sacks(c, -4.6f, 45f, 7, 90f);
-        for (int i = 0; i < 6; i++) { float z = 54f - i * 18f; Box(c, (i % 2 * 2 - 1) * 3.3f, 2.7f, z, 0.5f, 0.06f, 0.06f, Wood); Vector3 h = V((i % 2 * 2 - 1) * 2.9f, 2.5f, z); c.m.Box(h, V(0.22f, 0.32f, 0.22f), Quaternion.identity, Glow(1f, 0.72f, 0.36f)); c.lamps.Add(h); }
+        for (int i = 0; i < 6; i++) { float z = 54f - i * 18f; Box(c, (i % 2 * 2 - 1) * 3.3f, 2.7f, z, 0.5f, 0.06f, 0.06f, Wood); Lamp(c, V((i % 2 * 2 - 1) * 2.9f, 2.78f, z), Quaternion.identity, false); }
         foreach (float s in new[] { -1f, 1f }) { Taper(c.m, V(s * 4.6f, 0, 64f), 2.6f, 2.6f, 6f, 0.4f, Quaternion.identity, Mud); c.m.Cone(V(s * 4.6f, 6f, 64f), 0.5f, 0.9f, 4, Gypsum); Solid(c, s * 4.6f, 64f, 2.6f, 6f, 2.6f); }   // gate towers
         Box(c, 0, 4.6f, 64f, 7f, 0.5f, 0.8f, Trunk);
     }

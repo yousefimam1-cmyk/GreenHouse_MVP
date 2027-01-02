@@ -1,8 +1,8 @@
 """LOOK 8 houses. python3 build_houses8.py <name|all> [draft|final]   draft: pictures of the unbaked model only."""
 import sys, os, random, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import bpy
-from mathutils import Vector
+import bpy, bmesh
+from mathutils import Vector, noise, Matrix
 from mzlib import *
 import patterns
 from house8 import *
@@ -53,7 +53,7 @@ def najd_door(b, F, u, w=1.15, h=2.1, mat='door0', cuts=None, arch=True):
 def najd_window(b, F, u, v, w=.56, h=.72, cuts=None, kind=0, frame=True):
     M, r = b.M, b.r; cuts.append(F.pocket(u, v, w, h, 0.34, 0.055))
     b.add(F.put(soft_box('pane', (w + .04, .01, h + .04), (0, .3, -.02), M['room'], 0), u, v))
-    if kind != 2: b.add(F.put(raw('cur', *curtain(w * .62, h * .9, r), M['cur'], (-w * .19, .27, .02)), u, v), 1)
+    if kind != 2: b.add(F.put(two('cur', *curtain(w * .62, h * .9, r), M['cur'], (-w * .19, .27, .02)), u, v), 1)
     for s in (-1, 1): b.add(F.put(box('j', (.05, .07, h), (s * (w / 2 - .02), .19, 0), M['old']), u, v), 1)
     for z in (-.01, h - .05): b.add(F.put(box('j', (w, .07, .055), (0, .19, z), M['old']), u, v), 1)
     if kind == 0:      # iron bars, leaf folded back on the wall
@@ -150,6 +150,27 @@ def wire(b, a, c, sag=.25):
     a, c = Vector(a), Vector(c); b.add(tube('wire', [a.lerp(c, t / 7) - Vector((0, 0, sag * 4 * (t / 7) * (1 - t / 7))) for t in range(8)], .008, b.M['iron'], 4), 2)
 
 
+def ruin(c):
+    """A house the rain is taking back: broken walls, rubble, two fallen trunks."""
+    b = B(c['seed']); M = b.M; w, d = c['size']; M['mud'] = flat('mudtmp', 'b98a5e'); M['beam'] = stuff('beam', 'bark_brown_02', 0.7, '77583d', bump=.02, rot=(0, R(90), 0)); parts = []
+    def wall(x0, y0, x1, y1, hi):
+        L = math.hypot(x1 - x0, y1 - y0); o = soft_box('ru', (L, .58, 1.0), (0, 0, 0), M['mud'], .05); bm = bmesh.new(); bm.from_mesh(o.data)
+        for ax, step, n0 in ((0, .3, L), (2, .16, 1.0)):
+            for k in range(1, int(n0 / step)):
+                co = [0, 0, 0]; no = [0, 0, 0]; no[ax] = 1; co[ax] = -L / 2 + k * step if ax == 0 else k * step; bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=co, plane_no=no)
+        a = math.atan2(y1 - y0, x1 - x0); m = Matrix.Translation(((x0 + x1) / 2, (y0 + y1) / 2, 0)) @ Matrix.Rotation(a, 4, 'Z')
+        for v in bm.verts:
+            x = v.co.x; p = m @ Vector((x, 0, 0)); q = noise.noise(Vector((p.x * .55, p.y * .55, b.seed))) * .5 + .5; e = noise.noise(Vector((p.x * 2.1, p.y * 2.1, b.seed + 4))) * .28; top = max(.35, hi * (.25 + q * .9) + e); z = v.co.z
+            v.co.z = -.2 + z * (top + .2); v.co.y *= 1.25 - .5 * z * min(1, top / 2.4)
+        bm.to_mesh(o.data); bm.free(); o.data.transform(m); rough(o, .09, b.seed); b.add(o)
+    wall(w / 2, d / 2 - .3, -w / 2, d / 2 - .3, 3.0); wall(-w / 2 + .3, d / 2, -w / 2 + .3, -d / 2, 2.6); wall(w / 2 - .3, -d / 2, w / 2 - .3, d / 2, 3.2); wall(.8, -d / 2 + .3, w / 2, -d / 2 + .3, 2.2); wall(-.4, d / 2, -.4, .6, 1.9)
+    for k in range(34):
+        t = b.r.random(); x, y = b.r.uniform(-w * .45, w * .45), b.r.uniform(-d * .45, d * .45); z = b.r.uniform(.25, .75); o = soft_box('rb', (z, z * b.r.uniform(.6, 1), z * b.r.uniform(.4, .7)), (x, y, -.1), M['mud'], .08, rot=(b.r.uniform(-.5, .5), b.r.uniform(-.5, .5), b.r.random() * 6), cuts=0); rough(o, .12, b.r.random() * 9); b.add(o, 0 if z > .5 else 1)
+    for x, y, rr in ((-2.6, 2.2, 1.7), (2.4, -1.6, 1.4), (2.6, 2.6, 1.6)): o = lathe('hp', [(rr, -.1), (rr * .7, .22), (rr * .35, .42), (.02, .5)], (x, y, 0), M['mud'], 16); rough(o, .2, x); b.add(o)
+    b.add(tube('bm', [(-3.2, 3.6, 2.1), (.4, .2, .25)], .11, M['beam'], 9)); b.add(tube('bm', [(3.9, 1.2, 1.7), (.9, -.9, .2)], .1, M['beam'], 9)); b.add(tube('bm', [(-1.5, -1.8, .12), (1.9, -2.6, .16)], .1, M['beam'], 9), 1)
+    return b, {M['mud']: mud('mud8', 'a97f57', '6f4f37', 'c49c70', 3, b.seed, 1.7, base=.8)}
+
+
 def level(o):
     a = o.data.attributes.get('detail'); return a.data[0].value if a else 0
 
@@ -166,7 +187,7 @@ def najd(c):
     lows = [shell('lo%d' % i, M['mud'], cx, cy, w, d, h, parapet=pp, cell=1.5) for i, (cx, cy, w, d, h, pp) in enumerate(c['mass'])]
     lo = lows[0] if len(lows) == 1 else boolean(lows[0], lows[1:], 'UNION'); rough(lo, c.get('amp', .1), b.seed); 
     mid = [shell('mi%d' % i, M['mud'], cx, cy, w, d, h, parapet=pp, cell=.9) for i, (cx, cy, w, d, h, pp) in enumerate(c['mass'])]
-    mi = mid[0] if len(mid) == 1 else boolean(mid[0], mid[1:], 'UNION'); boolean(mi, [dup(o) for o in cuts if o.name.startswith('cut')]); rough(mi, c.get('amp', .1), b.seed)
+    mi = mid[0] if len(mid) == 1 else boolean(mid[0], mid[1:], 'UNION'); boolean(mi, [dup(o) for o in cuts if o.name.startswith('cut') or o.data.vertices[0].co.y < -2]); rough(mi, c.get('amp', .1), b.seed)
     b.mid = [mi] + [dup(o) for o in b.P if level(o) < 2]; b.low = [lo] + [dup(o) for o in b.P if o.name.split('.')[0] in ('mer', 'fin', 'mas', 'zir')]
     boolean(sh, cuts); shade(sh, True, 50); rough(sh, c.get('amp', .1), b.seed); b.add(sh)
     return b, mud('mud', c['mud'], c.get('dark', '7d573a'), c.get('light', 'cda87c'), c['mass'][0][4], b.seed, c.get('crumble', .5), b.spots)
@@ -307,7 +328,7 @@ def delta_window(b, F, u, v, w=1.0, h=1.25, cuts=None, shut=(6, 9), curt=True, s
     M, r = b.M, b.r; cuts.append(F.pocket(u, v, w, h, .24, .012))
     b.add(F.put(box('pane', (w, .01, h), (0, .17, 0), M['room']), u, v))
     if curt:
-        for s in ((-1, 1) if r.random() > .4 else (r.choice((-1, 1)),)): k = w * r.uniform(.26, .44); b.add(F.put(raw('cur', *curtain(k, h * .93, r), M['lace'], (s * (w / 2 - k / 2 - .05), .145, .03)), u, v), 1)
+        for s in ((-1, 1) if r.random() > .4 else (r.choice((-1, 1)),)): k = w * r.uniform(.26, .44); b.add(F.put(two('cur', *curtain(k, h * .93, r), M['lace'], (s * (w / 2 - k / 2 - .05), .145, .03)), u, v), 1)
     for x in (-w / 2 + .03, -.03, .03, w / 2 - .03): b.add(F.put(soft_box('fr', (.055, .05, h), (x, .11, 0), M['pwood'], .006), u, v), 1)
     for z in (0, h * (.72 if not tall else .8), h - .055): b.add(F.put(soft_box('fr', (w, .05, .055), (0, .11, z), M['pwood'], .006), u, v), 1)
     if sill: o = soft_box('sill', (w + .22, .24, .07), (0, .0, -.075), M['conc'], .012); b.add(F.put(o, u, v), 1)
@@ -345,7 +366,7 @@ def delta_door(b, F, u, w=1.1, h=2.15, cuts=None, lamp=True):
 def sheet8(b, F, u, v, w, h, mat, out):
     n, m = 7, 3; V = [(-w / 2 + w * i / n + .01 * math.sin(j * 2 + i), .035 * math.sin(i * 1.5 + b.r.random()) * (j / m + .2), -h * j / m - (.02 if 0 < i < n else 0)) for j in range(m + 1) for i in range(n + 1)]
     f = [(j * (n + 1) + i, (j + 1) * (n + 1) + i, (j + 1) * (n + 1) + i + 1, j * (n + 1) + i + 1) for j in range(m) for i in range(n)]
-    b.add(F.put(raw('sh', V, f + [x[::-1] for x in f], b.M[mat]), u, v, out), 1)
+    b.add(F.put(two('sh', V, f, b.M[mat]), u, v, out), 1)
 
 
 def balcony(b, F, u, v, w=2.5, d=1.05, cuts=None):
@@ -432,7 +453,7 @@ def delta(c):
                 for k in range(4): a = b.r.uniform(-.12, .12); b.add(tube('rb', [(sx * (w / 2 - .17) + (k % 2 - .5) * .14, sy * (d / 2 - .17) + (k // 2 - .5) * .14, h + .5), (sx * (w / 2 - .17) + (k % 2 - .5) * .14 + a * .3, sy * (d / 2 - .17) + (k // 2 - .5) * .14, h + 1.15), (sx * (w / 2 - .17) + (k % 2 - .5) * .14 + a, sy * (d / 2 - .17) + (k // 2 - .5) * .14 + a * .5, h + 1.35 + b.r.random() * .3)], .011, M['iron'], 4), 2)
     delta_roof(b, w, d, h, c)
     main = plaster('wall8', c['col'], c['dado'], c['line'], h, c.get('dz', 1.15), b.seed, c.get('worn', .5), b.spots, floors=())
-    side = brick('side8', c.get('brick', '7f4a37'), 1.5, b.seed, c.get('mortar', 0.0), spots=b.spots)
+    side = brick('side8', c.get('brick', '85583f'), 1.5, b.seed, c.get('mortar', 0.0), spots=b.spots)
     return b, {M['wall']: main, M['side']: side}
 
 
@@ -608,6 +629,7 @@ SPEC = {
     'FDV': dict(kind='front', h=3.05, seed=24.0, col='c9b48a', dado='c9b48a', line='c9b48a', shut='6b4a30', door='6b4a30', dress=dress_FDU, worn=.55),
     'FNS': dict(kind='front', najd=True, h=3.3, seed=25.0, mud='b98a5e', shut='2f6f68', door='5f4531', foot=True, dress=dress_FNS, goods=['jar', 'roll', 'box', 'sack']),
     'FNU': dict(kind='front', najd=True, h=3.3, seed=26.0, mud='b98a5e', shut='5f4531', door='5f4531', dress=dress_FNU),
+    'NR1': dict(kind='ruin', size=(9.0, 7.6), seed=31.0),
     'NS1': dict(kind='najd', mud='b88b60', mass=[(0, 0, 6.2, 5.2, 3.3, .55)], seed=3.0, dress=dress_NS1, doors=[(5, patterns.BLU)], dseed=3),
     'NM2': dict(kind='najd', mud='b07a50', light='c69a6c', dark='744b33', trim='dccfb4', mass=[(0, 0, 9.6, 8.2, 3.35, .6), (2.95, -2.25, 3.7, 3.7, 6.3, .48)], seed=4.0, dress=dress_NM2, doors=[(7, patterns.BLU)], leaves=2, dseed=6, crumble=.8, curtain=['27423f', 'c9b78a', '27423f', '8c2f26']),
     'NL1': dict(kind='najd', mud='c29a6c', light='d6b488', mass=[(0, 0, 9.6, 8.2, 6.95, .6)], seed=5.0, dress=dress_NL1, doors=[(9, patterns.GRN)], dseed=9, crumble=.35, sacc=patterns.GRN, leaves=2),
@@ -624,11 +646,11 @@ LOW = [None, None]
 
 
 def make(name):
-    reset(); c = dict(SPEC[name]); c['name'] = name; b, main = {'najd': najd, 'delta': delta, 'front': front}[c['kind']](c)
+    reset(); c = dict(SPEC[name]); c['name'] = name; b, main = {'najd': najd, 'delta': delta, 'front': front, 'ruin': ruin}[c['kind']](c)
     if c['kind'] == 'najd': main = {b.M['mud']: main}
     LOW[:] = [None, None]
     if getattr(b, 'low', None):
-        for i, (ps, goal) in enumerate(((b.mid, 6900), (b.low, 1400))):
+        for i, (ps, goal) in enumerate(((b.mid, 8300), (b.low, 1400))):
             lo = ps[0]; rest = join(ps[1:], 'rest'); m = rest.modifiers.new('d', 'DECIMATE'); m.ratio = min(1, max(400, goal - tris(lo)) / tris(rest)); sel([rest]); bpy.ops.object.modifier_apply(modifier='d')
             print('far shell', tris(lo), 'parts', tris(rest)); LOW[i] = join([lo, rest], name + '_LOD%d' % (i + 1)); LOW[i].hide_render = True
     n = {}
