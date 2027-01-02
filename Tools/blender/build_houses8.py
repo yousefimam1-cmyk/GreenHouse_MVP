@@ -150,6 +150,10 @@ def wire(b, a, c, sag=.25):
     a, c = Vector(a), Vector(c); b.add(tube('wire', [a.lerp(c, t / 7) - Vector((0, 0, sag * 4 * (t / 7) * (1 - t / 7))) for t in range(8)], .008, b.M['iron'], 4), 2)
 
 
+def level(o):
+    a = o.data.attributes.get('detail'); return a.data[0].value if a else 0
+
+
 def najd(c):
     """c: masses [(cx, cy, w, d, h, parapet)], the first one carries the door. Front = -Y."""
     b = B(c['seed']); najd_mats(b, c); M = b.M; M['mud'] = flat('mudtmp', 'b98a5e'); shells = []; cuts = []
@@ -159,6 +163,11 @@ def najd(c):
         for s in 'SENW': F[i, s] = Face(cx, cy, w, d, s)
     c['dress'](b, F, cuts)
     sh = shells[0] if len(shells) == 1 else boolean(shells[0], shells[1:], 'UNION')
+    lows = [shell('lo%d' % i, M['mud'], cx, cy, w, d, h, parapet=pp, cell=1.5) for i, (cx, cy, w, d, h, pp) in enumerate(c['mass'])]
+    lo = lows[0] if len(lows) == 1 else boolean(lows[0], lows[1:], 'UNION'); rough(lo, c.get('amp', .1), b.seed); 
+    mid = [shell('mi%d' % i, M['mud'], cx, cy, w, d, h, parapet=pp, cell=.9) for i, (cx, cy, w, d, h, pp) in enumerate(c['mass'])]
+    mi = mid[0] if len(mid) == 1 else boolean(mid[0], mid[1:], 'UNION'); boolean(mi, [dup(o) for o in cuts if o.name.startswith('cut')]); rough(mi, c.get('amp', .1), b.seed)
+    b.mid = [mi] + [dup(o) for o in b.P if level(o) < 2]; b.low = [lo] + [dup(o) for o in b.P if o.name.split('.')[0] in ('mer', 'fin', 'mas', 'zir')]
     boolean(sh, cuts); shade(sh, True, 50); rough(sh, c.get('amp', .1), b.seed); b.add(sh)
     return b, mud('mud', c['mud'], c.get('dark', '7d573a'), c.get('light', 'cda87c'), c['mass'][0][4], b.seed, c.get('crumble', .5), b.spots)
 
@@ -384,9 +393,17 @@ SPEC = {
 }
 
 
+LOW = [None, None]
+
+
 def make(name):
     reset(); c = dict(SPEC[name]); c['name'] = name; b, main = najd(c) if c['kind'] == 'najd' else delta(c)
     if c['kind'] == 'najd': main = {b.M['mud']: main}
+    LOW[:] = [None, None]
+    if getattr(b, 'low', None):
+        for i, (ps, goal) in enumerate(((b.mid, 6900), (b.low, 1400))):
+            lo = ps[0]; rest = join(ps[1:], 'rest'); m = rest.modifiers.new('d', 'DECIMATE'); m.ratio = min(1, max(400, goal - tris(lo)) / tris(rest)); sel([rest]); bpy.ops.object.modifier_apply(modifier='d')
+            print('far shell', tris(lo), 'parts', tris(rest)); LOW[i] = join([lo, rest], name + '_LOD%d' % (i + 1)); LOW[i].hide_render = True
     n = {}
     for o in b.P:
         n[o.name.split('.')[0]] = n.get(o.name.split('.')[0], 0) + tris(o)
@@ -417,8 +434,11 @@ def android(meta, size):
 
 def final(name):
     """Bake, write textures, material, three LODs, and pictures of what the game gets."""
-    ob = make(name); k = unwrap8(ob); col, nrm, mask = bake8(ob, SIZE); d = os.path.join(OUT, GROUP)
-    guids, paths = save_textures(os.path.join(d, 'Textures'), name, col, nrm, mask)
+    ob = make(name); k = unwrap8(ob); again = os.environ.get('GEO')
+    if not again: col, nrm, mask = bake8(ob, SIZE)
+    d = os.path.join(OUT, GROUP)
+    if again: paths = [os.path.join(d, 'Textures', name + e) for e in ('_d.jpg', '_n.jpg', '_m.png')]; guids = [guid(os.path.relpath(p, ROOT)) for p in paths]     # same sheet, new LODs
+    else: guids, paths = save_textures(os.path.join(d, 'Textures'), name, col, nrm, mask)
     for p, z in zip(paths, (2048, 1024, 512)): android(p + '.meta', z)
     dp = os.path.join(d, 'Textures', 'House_detail.png')
     if not os.path.exists(dp): detail_map(os.path.dirname(dp))
@@ -428,10 +448,18 @@ def final(name):
     t = t[:i] + '    - _DetailMap:\n        m_Texture: {fileID: 2800000, guid: %s, type: 3}\n        m_Scale: {x: %.3f, y: %.3f}\n        m_Offset: {x: 0, y: 0}\n' % (dg, q, q) + t[i:]
     i = t.index('    m_Floats:\n') + len('    m_Floats:\n'); t = t[:i] + '    - _DetailAlbedoScale: 1\n    - _DetailNormalScale: 0.8\n    - _DetailSmoothnessScale: 0.5\n    - _LinkDetailsWithBase: 0\n' + t[i:]; open(mp, 'w').write(t)
     fm = final_material(name, paths); to_final(ob, fm); ob.name = name + '_LOD0'
-    l1, l2 = fewer(ob, name + '_LOD1', 2, 6500), fewer(ob, name + '_LOD2', 1, 1300); fx = os.path.join(d, name + '.fbx')
-    export_fbx([ob, l1, l2], fx); fbx_meta(fx, {name: mg}, (.2, .06, .006)); print(name, 'LODs', tris(ob), tris(l1), tris(l2), 'KB', os.path.getsize(fx) // 1024, [os.path.getsize(p) // 1024 for p in paths], flush=True)
+    fx = os.path.join(d, name + '.fbx'); mats = {name: mg}
+    if LOW[0]:
+        l1, l2 = LOW
+        for l, z, cage, fn in ((l1, SIZE // 2, .06, name + '_mid'), (l2, SIZE // 4, .35, name + '_far')):
+            g2, p2 = save_textures(os.path.join(d, 'Textures'), fn, *low_bake(l, ob, z, cage))
+            for p in p2: android(p + '.meta', z // 2 if p == p2[0] else z // 4)
+            m2 = os.path.join(d, 'Materials', fn + '.mat'); mats[fn] = mat_file(m2, fn, *g2); l.data.materials.clear(); l.data.materials.append(final_material(fn, p2))
+    else: l1, l2 = fewer(ob, name + '_LOD1', 2, 6500), fewer(ob, name + '_LOD2', 1, 1300)
+    export_fbx([ob, l1, l2], fx); fbx_meta(fx, mats, (.2, .06, .006)); print(name, 'LODs', tris(ob), tris(l1), tris(l2), 'KB', os.path.getsize(fx) // 1024, [os.path.getsize(p) // 1024 for p in paths], flush=True)
     for o, v in ((l1, 'l1'), (l2, 'l2'), (ob, 'f')):
         for x in (ob, l1, l2): x.location.z = 0 if x == o else -50
+        if os.environ.get('NOPIC', '') == v[0] or os.environ.get('NOPIC') == 'all': continue
         if v == 'f': studio('/tmp/h8/%s_f3.jpg' % name, (1.6, -8.2, 1.7), (-.6, -4, 1.9), res=(1120, 630), spp=24); studio('/tmp/h8/%s_f15.jpg' % name, (9, -17, 1.7), (0, 0, 2.6), res=(1120, 630), spp=24); studio('/tmp/h8/%s_back.jpg' % name, (-9, 14, 6.5), (0, 0, 3), res=(700, 440), spp=16)
         else: studio('/tmp/h8/%s_%s.jpg' % (name, v), (9, -17, 1.7), (0, 0, 2.6), res=(700, 440), spp=12)
 

@@ -321,7 +321,7 @@ class Face:
         V = []
         for k, y in ((0.05, -0.3), (0.03, -0.01), (0, 0.04), (-0.02, depth)): V += [(-w / 2 - k, y, -k * .6), (w / 2 + k, y, -k * .6), (0, y, h + k * 1.5)]
         F = [(r * 3 + i, r * 3 + 3 + i, r * 3 + 3 + (i + 1) % 3, r * 3 + (i + 1) % 3) for r in range(3) for i in range(3)] + [(0, 1, 2), (11, 10, 9)]
-        return s.put(fix(raw('cut', V, F, None, smooth=False)), u, v)
+        return s.put(fix(raw('hole', V, F, None, smooth=False)), u, v)
 
 
 def fix(ob):
@@ -419,6 +419,28 @@ def bake8(ob, size):
     col = alb * (1 - (1 - big) * .42 * np.array([.85, 1, 1.1], np.float32))      # a little dirt in every corner
     f8 = lambda a: (np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)
     return f8(_srgb(np.clip(col, .004, .9))), f8(nrm), f8(np.stack([np.zeros_like(ao), ao * .85 + .15, det, 1 - ro], -1))
+
+
+def low_bake(low, high, size, cage=.35):
+    """Paint the near model onto the far one: its own small sheet."""
+    from mzlib import _np, _img, _nodes as N, _emit_from, _emit_restore
+    me = low.data
+    for l in list(me.uv_layers): me.uv_layers.remove(l)
+    me.uv_layers.new(name='UVMap'); sel([low]); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=R(60), island_margin=0.002); bpy.ops.object.mode_set(mode='OBJECT')
+    m, nt, p = N('__low'); me.materials.clear(); me.materials.append(m)
+    for q in me.polygons: q.material_index = 0
+    t = nt.nodes.new('ShaderNodeTexImage'); nt.nodes.active = t; out = []; sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 4
+    for o in sc.objects: o.hide_render = o not in (low, high)
+    for kind in ('Base Color', 'NORMAL'):
+        im = _img('low' + kind, size, (.5, .5, 1, 1) if kind == 'NORMAL' else (0, 0, 0, 1)); t.image = im; saved = _emit_from(high, kind) if kind != 'NORMAL' else None; sel([low, high], low)
+        bpy.ops.object.bake(type='NORMAL' if kind == 'NORMAL' else 'EMIT', margin=6, use_clear=True, target='IMAGE_TEXTURES', use_selected_to_active=True, cage_extrusion=cage, max_ray_distance=cage * 2.6, normal_space='TANGENT')
+        if saved: _emit_restore(saved)
+        out.append(_np(im).copy()[..., :3])
+    from mzlib import _srgb, _blur
+    ok = (out[0].sum(-1) > .012).astype(np.float32); w = _blur(ok, size / 40) + 1e-3          # rays that started inside a part: the colour round about
+    out[0] = np.where(ok[..., None] > 0, out[0], np.stack([_blur(out[0][..., i] * ok, size / 40) / w for i in range(3)], -1))
+    f8 = lambda a: (np.clip(a, 0, 1) * 255 + .5).astype(np.uint8); mk = np.zeros((size, size, 4), np.uint8); mk[..., 1] = 235; mk[..., 3] = 25
+    return f8(_srgb(out[0])), f8(out[1]), mk
 
 
 def fewer(ob, name, drop, target):

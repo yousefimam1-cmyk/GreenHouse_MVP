@@ -34,7 +34,7 @@ Material:
     m_TexEnvs:
     - _DetailMap:
         m_Texture: {fileID: 2800000, guid: 157c20cf769bbed854cf72caabacf2ab, type: 3}
-        m_Scale: {x: 65.976, y: 65.976}
+        m_Scale: {x: 65.319, y: 65.319}
         m_Offset: {x: 0, y: 0}
     - _BaseColorMap:
         m_Texture: {fileID: 2800000, guid: 382810347c86256aa9189bbd442af643, type: 3}

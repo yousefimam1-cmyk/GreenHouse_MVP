@@ -26,6 +26,15 @@ public partial class SladePlaytest
                 Vector3[] from = { new Vector3(1.5f, 0f, 26f), new Vector3(-2f, 0f, -20f), new Vector3(3f, 0f, 14f), new Vector3(-24f, 0f, 20f) }, to = { new Vector3(-3f, 2f, 0f), new Vector3(4f, 2f, 6f), new Vector3(-9f, 2f, 18f), new Vector3(0f, 2f, 0f) };
                 for (int a = 0; a < from.Length; a++) yield return Tour(m + "village_" + a, ow.OnGround(at + from[a]) + Vector3.up * 1.7f, at + to[a]);
             }
+            // the finished houses from 4 m and 15 m in front of the door, neighbours of the village one after the other
+            int seen = 0; string vid = village != null ? village.id : "";
+            foreach (var h in ow.Homes)
+            {
+                if (h.place != vid || seen >= 6) continue; Vector3 f = Quaternion.Euler(0f, h.yaw, 0f) * Vector3.forward, r = new Vector3(f.z, 0f, -f.x); if (seen == 0) { ow.StreamNow(h.door); yield return Game(2f); }
+                yield return Tour(m + "front_" + seen, ow.OnGround(h.door + f * 4.2f + r * 2f) + Vector3.up * 1.7f, h.door - r * 0.8f + Vector3.up * 1.9f);
+                if (seen < 2) yield return Tour(m + "front_" + seen + "_far", ow.OnGround(h.door + f * 7f + r * 9f) + Vector3.up * 1.7f, h.door - f * 3f + Vector3.up * 2.4f);
+                seen++;
+            }
             if (town != null)
             {
                 Vector3 at = ow.OnGround(town.pos); ow.StreamNow(at); yield return Game(2.5f);

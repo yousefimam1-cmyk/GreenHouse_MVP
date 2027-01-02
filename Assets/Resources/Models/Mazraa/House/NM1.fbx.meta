@@ -9,6 +9,16 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: NM1
     second: {fileID: 2100000, guid: 42383cc55e27964397a197d0d6e172ce, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: NM1_mid
+    second: {fileID: 2100000, guid: 67352b0730ff9aa9403237173fe82e61, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: NM1_far
+    second: {fileID: 2100000, guid: 78e16a5e82c9ce6a500d199890189e4c, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
