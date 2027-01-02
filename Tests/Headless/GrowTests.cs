@@ -101,7 +101,7 @@ static class GrowTests
         T.Check("Grow world: a new small farm climbs, with no money", GrowFarm.Climbing && EconomyManager.Instance.Money == 0, "" + EconomyManager.Instance.Money);
         float p; string icon; T.Check("Grow world: the next step is the goal, with a bar", GameHUD.GoalShort(out p, out icon) != "" && p == 0f);
         T.Check("Grow world: no vehicles yet", !FarmTruck.Instance.gameObject.activeSelf && !Tractor.Instance.gameObject.activeSelf);
-        Console.WriteLine($"  dbg why={NetActions.Run(new NetActor { Level = NetPermission.Host, IsLocal = true, Name = "" }, "grow", new[] { "work", "0", "0" })} seed {g.Core.seed[0]} {g.Core.grown[0]} h {g.Core.harvests} earned {g.Core.earned} same {g == GrowFarm.Instance} {string.Join("|", FakeEngine.Errors.Take(2))}");
+        for (int i = 0; i < 12; i++) GrowFarm.Do("work", 0); FakeEngine.Run(25f, 0.5f); GrowFarm.Do("work", 0); GrowFarm.Do("sell"); FakeEngine.Run(1f, 0.25f);
         T.Check("Grow world: sown, watered, picked and sold for real money", EconomyManager.Instance.Money > 0, "" + EconomyManager.Instance.Money);
         EconomyManager.Instance.AddMoney(200000);
         for (int i = 0; i < GrowCore.Steps.Length; i++) GrowFarm.Do("next");
