@@ -28,6 +28,8 @@ static class SmashTests
         foreach (var k in (Smash.Kind[])Enum.GetValues(typeof(Smash.Kind)))
             T.Check(k + ": 6 to 12 pieces", Smash.PieceCount(k) >= 6 && Smash.PieceCount(k) <= 12, "" + Smash.PieceCount(k));
         T.Check("Animals and people never break", !Party.Breakable(Party.Thing.Hen) && !Party.Breakable(Party.Thing.Friend) && !Party.Breakable(Party.Thing.Sack) && !Party.Breakable(Party.Thing.Tyre));
+        // sprinklers left running by earlier sections keep billing water: hold the fields while the money is watched
+        var fields = FarmFields.Instance; bool ran = fields.enabled; fields.enabled = false;
         int goods = Carriable.All.Count, money = EconomyManager.Instance.Money;
 
         int jar = Find(party, Party.Thing.Jar), jar2 = Find(party, Party.Thing.Jar, 1);
@@ -114,6 +116,7 @@ static class SmashTests
         Smash.Cap = null;
         T.Check("Nothing left over", Smash.Alive == 0 && Smash.Bits == 0, Smash.Alive + " " + Smash.Bits);
         T.Check("Goods and money untouched", Carriable.All.Count == goods && EconomyManager.Instance.Money >= money, Carriable.All.Count + "/" + goods);
+        fields.enabled = ran;
 
         var probe = new GameObject("probe").transform; var solid = new GameObject("solid").transform; solid.SetParent(probe, false); solid.gameObject.AddComponent<BoxCollider>();
         var skin = new GameObject("skin").transform; skin.SetParent(probe, false);
