@@ -13,12 +13,13 @@ public struct PlaceModel
     /// <summary>Is it in this build? (headless tests and stripped builds fall back to the generated shapes)</summary>
     public static bool Has(string id)
     {
+        if (id.StartsWith("s:")) return true;   // a weak fence piece (Smash)
         if (id.StartsWith("m:")) return MazraaModels.Has(id.Substring(2));
         if (id.StartsWith("v:")) { var d = VehicleCatalogue.Find(id.Substring(2)); return d != null && VehicleModel.Exists(d.model); }
         return id.StartsWith("t:") && LookLibrary.IsTextured(LookMat.LeavesSidr);
     }
 
-    public GameObject Spawn(Transform parent)
+    public GameObject Spawn(Transform parent, bool mayBreak = true)
     {
         GameObject go = null; string n = id.Substring(2); Quaternion rot = Quaternion.Euler(0f, yaw, 0f);
         if (id.StartsWith("t:"))
@@ -39,6 +40,14 @@ public struct PlaceModel
             return t.gameObject;
         }
         go = new GameObject(n); go.transform.SetParent(parent, false);
+        if (id.StartsWith("s:"))
+        {   // size = its length, y = its height
+            var rail = Smash.Whole(Smash.Kind.Fence, go.transform); rail.localScale = new Vector3(size / 1.8f, y / 0.85f, 1f);
+            go.transform.localPosition = new Vector3(x, 0f, z); go.transform.localRotation = rot;
+            go.layer = DesertProps.PropLayer; var body = go.AddComponent<BoxCollider>(); body.center = new Vector3(0f, y * 0.5f, 0f); body.size = new Vector3(size, y, 0.14f);
+            if (mayBreak) WorldBreak.Add(go, Smash.Kind.Fence);
+            return go;
+        }
         var m = MazraaModels.Spawn(n, go.transform);
         if (m == null) { Object.Destroy(go); return null; }
         // the models' origins are at their first room: bring the footprint's middle to x / z
@@ -48,6 +57,7 @@ public struct PlaceModel
         if (n == MazraaModels.Zir) MazraaModels.TintZir(go, x, z); else if (tint.a > 0f) MazraaModels.Tint(go, tint);
         WorldSolids.Dress(go, n, b); go.transform.localScale = Vector3.one * k;
         go.transform.localPosition = new Vector3(x, y, z); go.transform.localRotation = rot;
+        if (mayBreak && (n == MazraaModels.Zir || n == "Props/Crates")) WorldBreak.Add(go, n == MazraaModels.Zir ? Smash.Kind.Jar : Smash.Kind.Crate);
         return go;
     }
 
@@ -69,5 +79,5 @@ public struct PlaceModel
     }
 
     /// <summary>Put a list of models into a place.</summary>
-    public static int SpawnAll(Transform parent, List<PlaceModel> list) { int n = 0; foreach (var m in list) if (m.Spawn(parent) != null) n++; return n; }
+    public static int SpawnAll(Transform parent, List<PlaceModel> list, bool mayBreak = true) { int n = 0; foreach (var m in list) if (m.Spawn(parent, mayBreak) != null) n++; return n; }
 }
