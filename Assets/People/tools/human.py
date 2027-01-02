@@ -81,7 +81,7 @@ class Human:
             elif on and p[0].lstrip('-').isdigit():
                 if len(p) == 1: rows.append([int(p[0])] * 3 + [1, 0, 0, 0, 0, 0])
                 elif len(p) >= 9: rows.append([int(x) for x in p[:3]] + [float(x) for x in p[3:9]])
-            elif on: on = False
+            elif on and p[0] in ('delete_verts', 'weights'): on = False
         A = np.array(rows); i = A[:, :3].astype(int); w = A[:, 3:6]; k = [abs(s.v[sc[c][0]][q] - s.v[sc[c][1]][q]) / sc[c][2] if c in sc else .1 for q, c in enumerate('xyz')]
         v, vt, f, ft, _ = obj(o); P = np.einsum('ik,ikj->ij', w, s.v[i]) + A[:, 6:9] * k; W = np.einsum('ik,ikj->ij', w, BW[i]); W = np.clip(W, 0, None); W /= W.sum(1)[:, None]; return P, W, vt, f, ft
 def corners(P, W, vt, f, ft, N=None):

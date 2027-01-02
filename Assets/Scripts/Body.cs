@@ -100,8 +100,10 @@ namespace UnityRoom
                 else if (sub.StartsWith("scarf")) { type = "cloth"; c = scarf; smooth = .22f; }
                 else if (sub.StartsWith("hair") || sub.StartsWith("beard")) { type = "hair"; c = hair; smooth = .36f; }
                 else if (sub.StartsWith("lash") || sub.StartsWith("brow")) { type = "hair"; c = new Color(.5f, .45f, .42f); smooth = .1f; }
+                else if (sub == "trouser") { type = "cloth"; c = file == "staff" ? new Color(.07f, .08f, .08f) : new Color(.16f, .17f, .20f); smooth = .2f; }
+                else if (sub == "cord") { c = new Color(.03f, .03f, .03f); smooth = .3f; }
                 else if (sub.StartsWith("eye")) smooth = .93f;
-                else if (sub.StartsWith("shoe")) smooth = .5f;
+                else if (sub.StartsWith("shoe")) { smooth = .5f; if (file == "man") c = new Color(.16f, .09f, .055f); }
                 string key = file + sub + ColorUtility.ToHtmlStringRGB(c);
                 if (made.TryGetValue(key, out var m) && m) return m;
                 var asset = Resources.Load<Material>("People/" + type);

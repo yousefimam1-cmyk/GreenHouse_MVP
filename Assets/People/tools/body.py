@@ -168,7 +168,8 @@ def fur(name, H, m, reg, depth, layers=3, size=(1024, 512), seed=4, su=.8, sv=9,
 def sandals(H, body):
     v = H.v[H.body]; b = v[v[:, 1] < .028]; kd = cKDTree(b[:, [0, 2]]); ft = v[v[:, 1] < .12]; z1 = ft[:, 2].max(); ank = H.j['footR'][2]
     def sole(P): d = kd.query(P[:, [0, 2]], 3)[0].mean(1) - .0135; return np.maximum(d, np.maximum(-.020 - P[:, 1], P[:, 1] - .0015)).astype(F)
-    def strap(z, w, tilt): return lambda P: np.maximum(np.abs(body(P) - .0035) - .0016, np.maximum(np.abs(P[:, 2] - z + tilt * P[:, 1]) - w, np.maximum(P[:, 1] - .10, -P[:, 1]))).astype(F)
+    bd = lambda P: (lambda q: np.where(q[2] > .015, q[2], q[0]))(body.q(P))
+    def strap(z, w, tilt): return lambda P: np.maximum(np.abs(bd(P) - .0035) - .0016, np.maximum(np.abs(P[:, 2] - z + tilt * P[:, 1]) - w, np.maximum(P[:, 1] - .085, -P[:, 1]))).astype(F)
     O = [solid_piece(sole, (-.17, -.03, -.13), (.17, .01, .25), .0035, 900, 'footR'), solid_piece(U(strap(z1 - .105, .017, .55), strap(z1 - .062, .011, .15)), (-.17, -.01, 0), (.17, .12, .25), .0026, 1500, 'footR')]
     for m in O: l = m['P'][:, 0] < 0; m['W'][l] = 0; m['W'][l, BI['footL']] = 1
     return O
@@ -203,18 +204,18 @@ def adder():
     return near, far, X, add
 def person(mix, size): H = Human(mix, arm=30, size=size); H.top = H.v[H.body][:, 1].max(); H.bset = set(H.body.tolist()); H.skin = outer(H, *dense(H.v, BF[ALL])); return H, Solid(H.skin)
 def hijab(H, body):
-    E = H.j['eyeR']; y, z = H.j['neck'][1], H.j['neck'][2]; e = E[1]; c = E[2] - .085; hd = ell((0, e + .012, c - .004), (.088, .112, .112)); ck = loft([(y - .17, .205, .155, z + .030), (y - .11, .198, .150, z + .026), (y - .05, .172, .135, z + .018), (y - .015, .125, .115, z + .014), (y + .03, .082, .092, z + .020), (y + .09, .080, .092, z + .018)]); fo = ell((0, e - .028, E[2] + .03), (.066, .088, .080)); foc = np.array([0, e - .06, E[2] + .01])
+    E = H.j['eyeR']; y, z = H.j['neck'][1], H.j['neck'][2]; e = E[1]; c = E[2] - .085; hd = ell((0, e + .012, c - .004), (.0915, .112, .114)); ck = loft([(y - .17, .205, .155, z + .030), (y - .11, .198, .150, z + .026), (y - .05, .172, .135, z + .018), (y - .015, .125, .115, z + .014), (y + .03, .082, .092, z + .020), (y + .09, .080, .092, z + .018)]); fo = ell((0, e - .028, E[2] + .03), (.066, .088, .080)); foc = np.array([0, e - .06, E[2] + .01])
     def folds(P):
         q = P - foc; D = np.linalg.norm(q * (1, .8, .7), axis=1); lowr = sm(e - .05, e - .14, P[:, 1]); an = np.arctan2(P[:, 0], P[:, 2] - c); ph = D / .021 + .9 * np.sin(1.3 * an + .5) + 1.1 * P[:, 0] / .05 * lowr + n3(P, .06); return (np.abs(np.sin(ph * 2.2)) ** 1.5 * .0052 - .002) * (.22 + .78 * lowr) * sm(0, .012, fo(P))
-    hull = 0; bd = lambda P: (lambda q: np.where(q[2] > .03, q[2], q[0]))(body.q(P)); f0 = lambda P: smin(smin(hd(P), ck(P), .035), bd(P) - .0085, .012) - folds(P); f = lambda P: -smin(-f0(P), fo(P), .004)
+    hull = 0; bd = lambda P: (lambda q: np.where(q[2] > .03, q[2], q[0]))(body.q(P)) + .06 * sm(y - .02, y + .04, P[:, 1]); f0 = lambda P: smin(smin(hd(P), ck(P), .035), bd(P) - .0085, .012) - folds(P); f = lambda P: -smin(-f0(P), fo(P), .004)
     v, t = surf(f, (-.24, y - .18, -.2), (.24, H.top + .05, .24), .0055); n = vnorm(v, t); low = y - .165 + .25 * np.maximum(0, np.abs(v[:, 0]) - .1) + .02 * np.sin(v[:, 0] * 14 + 1); v, t = keep(v, t, (v[:, 1] > low) & (np.abs(fo(v)) > .0012)); v, i = rim(v, t, 20); return smooth(v, t, 2), t
 def woman(file='woman'):
     H, body = person(WOMAN, 1.645); near, far, X, add = adder(); E = H.j['eyeR']; nk = H.j['neck'][1]; hd = lambda P, s: np.linalg.norm(P - H.j['hand' + s], axis=1); ends = lambda P: np.minimum(hd(P, 'R'), hd(P, 'L'))
-    v, t = robe(H, .055, .085, .03, (.072, .070, .072, .076), cuff=.03); top = H.j['uarmR'][1]; x = cloth(v, t, body, grow=ease(v, .07), pin=np.maximum(sm(top + .03, top + .07, v[:, 1]), .8 * (ends(v) < .085)), steps=150, it=14, gap=.007, g=5, damp=.9, hook=hang(v)); x = smooth(x, t, 2)
+    v, t = robe(H, .055, .075, .02, (.072, .070, .072, .076), cuff=.03); top = H.j['uarmR'][1]; x = cloth(v, t, body, grow=ease(v, .03), pin=np.maximum(sm(top + .03, top + .07, v[:, 1]), .8 * (ends(v) < .085)), steps=150, it=14, gap=.007, g=5, damp=.9, hook=hang(v)); x = smooth(x, t, 2)
     def detail(P): o = -.0012 * sm(.0008, -.0008, np.abs(P[:, 0] - .03 - .0) - .012) * (P[:, 2] > 0) * (P[:, 1] < nk); d = ends(P); return o.astype(F)
     (a, b), tx = garment(file + '_cloth', x, t, 8600, 1600, robe_charts(H), lambda P: robe_w(H, P), solid=Solid((x, vnorm(x, t))), lit=.5, detail=detail, both=lambda P: (ends(P) < .11) | (P[:, 1] < .13)); near.append(('cloth', a)); far.append(('cloth', b)); X['cloth'] = tx
     G, gt = hijab(H, Solid(H.skin, (x, vnorm(x, t)))); (a, b), tx = garment(file + '_scarf', G, gt, 6500, 1000, scarf_charts(H), drape_w(H), solid=Solid((G, vnorm(G, gt))), lit=.6, both=lambda P: P[:, 1] > 9); near.append(('scarf', a)); far.append(('scarf', b)); X['scarf'] = tx
-    S = bare(H, False); add('skin', trim(S), 1700, skin_tex(file + '_skin', H, S, SYS + 'skins/young_caucasian_female/young_lightskinned_female_diffuse.png', None, (.95, .875, .815))); add('eye', eyes(H), 120, small(file + '_eye', SYS + 'eyes/materials/brown_eye.png', 512, f=brown)); face(H, file, add, 'eyebrow001')
+    S = bare(H, False); add('skin', trim(S), 1700, skin_tex(file + '_skin', H, S, SYS + 'skins/young_caucasian_female/young_lightskinned_female_diffuse.png', None, (.95, .875, .815))); add('eye', eyes(H), 120, small(file + '_eye', SYS + 'eyes/materials/brown_eye.png', 512, f=brown)); face(H, file, add, 'eyebrow008', None)
     shoes(H, file, add); finish(file, H, merge(near), merge(far), anchors(H), .018); return H, near, far, X
 def shoes(H, file, add, n=2000):
     d = SYS + 'clothes/shoes04/'; m = card(H, d + 'shoes04.mhclo'); im = [p for p in glob.glob(d + '*diffuse*.png')][0]; m = part(m, (m['P'][m['t']][:, :, 1].mean(1) < .085)); add('shoe', coarse(m, n), 160, small(file + '_shoe', im, 512))
@@ -268,8 +269,8 @@ def man(file='man'):
     finish(file, H, merge(near), merge(far), anchors(H), .020); return H, near, far, X
 def brown(c): g = c.mean(-1, keepdims=True); red = np.clip((c[..., :1] - c[..., 2:3]) * 3, 0, 1); return c * (1 - red) + red * (g * V(1.45, .95, .58) + V(.03, .018, .01))
 def solider(a): a = a.copy(); a[..., 3] **= .6; return a
-def face(H, file, add, brow):
-    add('brow', card(H, SYS + f'eyebrows/{brow}/{brow}.mhclo'), 60, small(file + '_brow', SYS + f'eyebrows/{brow}/{brow}.png', 512, 'RGBA', solider)); add('lash', card(H, SYS + 'eyelashes/eyelashes01/eyelashes01.mhclo'), 0, small(file + '_lash', SYS + 'eyelashes/eyelashes01/eyelashes01.png', 512, 'RGBA'))
+def face(H, file, add, brow, f=solider):
+    add('brow', card(H, SYS + f'eyebrows/{brow}/{brow}.mhclo'), 60, small(file + '_brow', SYS + f'eyebrows/{brow}/{brow}.png', 512, 'RGBA', f)); add('lash', card(H, SYS + 'eyelashes/eyelashes01/eyelashes01.mhclo'), 0, small(file + '_lash', SYS + 'eyelashes/eyelashes01/eyelashes01.png', 512, 'RGBA'))
 LOOK = dict(trouser=dict(base=(.13, .13, .14), gloss=.2), skin=dict(skin=1, gloss=.42), cloth=dict(base=(.95, .95, .94), gloss=.2), scarf=dict(base=(.96, .96, .96), gloss=.2), cord=dict(base=(.05, .05, .05), gloss=.3), eye=dict(gloss=.93), brow=dict(base=(.5, .45, .42), gloss=.1, two=1, cut=.35), lash=dict(base=(.5, .45, .42), gloss=.1, two=1, cut=.35), beard=dict(base=(.5, .42, .38), gloss=.36, two=1, cut=.35), hair=dict(base=(.5, .42, .38), gloss=.36, two=1, cut=.35), shoe=dict(base=(.16, .09, .055), gloss=.5))
 def show(file, H, pieces, X, skip=(), look=None, tag=''):
     import view
