@@ -156,8 +156,9 @@ public partial class OpenWorld
                         for (int k = 3; k <= 5; k += 2)
                         {
                             Vector3 m0 = (last.p[k] + last.p[k + 1]) * 0.5f - g.c, m1 = (row.p[k] + row.p[k + 1]) * 0.5f - g.c;
-                            foreach (float eo in new[] { -0.62f, 0.62f }) worn.Quad(m0, m0 + last.side * eo, m1, m1 + row.side * eo, run + k, run + len + k, 0.4f + fade * 0.6f);
-                            if (deep <= 0.05f) continue;
+                            // the ruts come and go along the track; only near its end is there the soft worn line
+                            if (deep <= 0.05f) { foreach (float eo in new[] { -0.62f, 0.62f }) worn.Quad(m0, m0 + last.side * eo, m1, m1 + row.side * eo, run + k, run + len + k, 0.4f + fade * 0.6f); continue; }
+                            if (Show(last) <= 0.02f && Show(row) <= 0.02f) continue;
                             bool pool = delta && Mathf.PerlinNoise(row.c.x * 0.083f + k * 5.3f, row.c.z * 0.083f) > 0.68f;
                             for (int q = 0; q < 5; q++)
                             {
@@ -165,6 +166,12 @@ public partial class OpenWorld
                                 g.m.AddQuad(mq, m0 + Rut(last, k, q, deep), m1 + Rut(row, k, q, deep), m1 + Rut(row, k, q + 1, deep), m0 + Rut(last, k, q + 1, deep));
                             }
                         }
+                        // grass holds on between the wheels
+                        var grass = FoliageGrass.Ensure(); var gr = new System.Random(Mathf.RoundToInt(c.x * 31f + c.z * 7f));
+                        Vector3 g0 = (last.p[4] + last.p[5]) * 0.5f, g1 = (row.p[4] + row.p[5]) * 0.5f;
+                        if (deep > 0.5f && Mathf.PerlinNoise(c.x * 0.06f + 40f, c.z * 0.06f) > 0.42f)
+                            for (int t = 0; t < 4 && grass.InstanceCount < 70000; t++)
+                                grass.Add(Vector3.Lerp(g0, g1, (float)gr.NextDouble()) + row.side * ((float)gr.NextDouble() * 0.5f - 0.25f), !delta, 0.25f + (float)gr.NextDouble() * 0.3f, gr.Next());
                     }
                     else
                     for (int k = 0; k + 1 < n + 4; k++)
@@ -219,8 +226,10 @@ public partial class OpenWorld
     private static Vector3 Rut(RoadRow r, int k, int q, float deep)
     {
         float n = Mathf.PerlinNoise(r.c.x * 0.45f + q * 7.1f + k, r.c.z * 0.45f);
-        return r.side * (rutX[q] * (0.8f + n * 0.45f)) + Vector3.up * (rutY[q] > 0f ? rutY[q] * (0.35f + n * 1.3f) * deep : rutY[q]);
+        float show = Show(r);
+        return r.side * (rutX[q] * (0.8f + n * 0.45f) * (0.1f + 0.9f * show)) + Vector3.up * (rutY[q] > 0f ? rutY[q] * (0.35f + n * 1.3f) * deep * show : rutY[q]);
     }
+    private static float Show(RoadRow r) => Mathf.Clamp01((Mathf.PerlinNoise(r.c.x * 0.031f + 5f, r.c.z * 0.031f) - 0.3f) * 3.5f);
 
     private static float[] Columns(float w)
     {

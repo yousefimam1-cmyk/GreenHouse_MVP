@@ -747,12 +747,45 @@ public partial class OpenWorld : MonoBehaviour
                 loops[k][i] = new Vector3(q.x, y, q.z);
             }
         }
+        // the far plain is patched: darker gravel pans and pale sand in the desert, fields of different crops on the Delta
+        var tones = new Material[4]; tones[0] = mat;
+        Color[] tint = Shape.Delta ? new[] { new Color(0.72f, 1.02f, 0.6f), new Color(1.22f, 1.12f, 0.7f), new Color(0.8f, 0.72f, 0.66f) }
+                                   : new[] { new Color(0.86f, 0.83f, 0.8f), new Color(1.08f, 1.06f, 1.02f), new Color(0.94f, 0.85f, 0.76f) };
+        for (int t = 0; t < 3; t++) tones[t + 1] = WorldMesh.Mat(ground * tint[t] * 0.97f, 0.05f);
+        int[] bands = { 3, 6, 6 };
         for (int k = 0; k + 1 < reach.Length; k++)
-            for (int i = 0; i < n; i++)
+            for (int b = 0; b < bands[k]; b++)
+                for (int i = 0; i < n; i++)
+                {
+                    int j = (i + 1) % n; float u = b / (float)bands[k], v = (b + 1f) / bands[k];
+                    Vector3 a = Vector3.Lerp(loops[k][i], loops[k + 1][i], u), q = Vector3.Lerp(loops[k][i], loops[k + 1][i], v),
+                            r = Vector3.Lerp(loops[k][j], loops[k + 1][j], v), s = Vector3.Lerp(loops[k][j], loops[k + 1][j], u);
+                    float noise = Mathf.PerlinNoise(a.x * 0.011f + 31f, a.z * 0.011f + 17f);
+                    int t = k == 0 && b == 0 ? 0 : noise < 0.36f ? 1 : noise > 0.64f ? 2 : noise > 0.52f ? 3 : 0;   // the first band meets the tiles
+                    m.AddQuad(tones[t], a, q, r, s);
+                }
+        // groves far off: a trunk and a ragged crown are all that reads at that distance
+        var trunk = WorldMesh.Mat(new Color(0.27f, 0.2f, 0.13f), 0.02f); var crown = WorldMesh.Mat(Shape.Delta ? new Color(0.15f, 0.24f, 0.1f) : new Color(0.22f, 0.29f, 0.15f), 0.02f);
+        var rnd = new System.Random(4411);
+        for (int grove = 0; grove < (Shape.Delta ? 110 : 60); grove++)
+        {
+            int i = rnd.Next(n), k = rnd.Next(3) == 0 ? 1 : 0; float u = (float)rnd.NextDouble();
+            Vector3 centre = Vector3.Lerp(Vector3.Lerp(loops[k][i], loops[k][(i + 1) % n], (float)rnd.NextDouble()), loops[k + 1][i], k == 0 ? 0.15f + u * 0.85f : u * 0.5f);
+            for (int p = 3 + rnd.Next(8); p > 0; p--)
             {
-                int j = (i + 1) % n;
-                m.AddQuad(mat, loops[k][i], loops[k + 1][i], loops[k + 1][j], loops[k][j]);
+                Vector3 foot = centre + new Vector3((float)rnd.NextDouble() * 26f - 13f, -0.4f, (float)rnd.NextDouble() * 26f - 13f);
+                float high = 5f + (float)rnd.NextDouble() * 5f;
+                Vector3 side = Vector3.Cross(Vector3.up, Flat(foot - L.Center).normalized), head = foot + Vector3.up * high;
+                m.AddQuad(trunk, foot - side * 0.25f, head - side * 0.2f, head + side * 0.2f, foot + side * 0.25f);
+                for (int f = 0; f < 7; f++)
+                {
+                    float a = Mathf.PI * (f / 6f) * 1.3f - 0.47f;
+                    Vector3 tip = head + side * (Mathf.Cos(a) * (2.2f + (float)rnd.NextDouble() * 1.2f)) + Vector3.up * (Mathf.Sin(a) * 2f - 0.5f);
+                    Vector3 wide = Vector3.up * 0.75f;
+                    m.AddTri(crown, head + wide, tip, head - wide * 0.4f); m.AddTri(crown, head - wide * 0.4f, tip, head + wide);
+                }
             }
+        }
         // skirt under the scene terrain's edge (both faces), 6 m deep
         if (CoreTerrain != null)
         {
