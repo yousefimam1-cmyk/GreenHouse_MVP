@@ -255,10 +255,12 @@ public static partial class WorldPlaces
     /// <summary>Lamp: a post (or only a bracket) with a warm head; WorldLamps gives the nearest ones a real light at night.</summary>
     private static void Lamp(Ctx c, Vector3 head, Quaternion q, bool post)
     {
-        if (post) { c.m.Box(V(head.x, 0, head.z), V(0.12f, head.y, 0.12f), q, SteelDark); c.m.Box(V(head.x, 0, head.z), V(0.35f, 0.3f, 0.35f), q, Concrete); }
-        if (c.Model("m:Props/Lantern", head.x, head.z, q.eulerAngles.y, 0f, head.y - 0.2f)) { c.m.Box(head + Vector3.down * 0.125f, V(0.36f, 0.28f, 0.36f), q, Glow(1f, 0.78f, 0.45f)); c.lamps.Add(head + Vector3.down * 0.35f); return; }
-        c.m.Box(head + Vector3.down * 0.12f, V(0.45f, 0.16f, 0.45f), q, Glow(1f, 0.78f, 0.45f)); c.m.Box(head + Vector3.up * 0.04f, V(0.6f, 0.06f, 0.6f), q, SteelDark);
         c.lamps.Add(head + Vector3.down * 0.35f);
+        bool ours = c.Model("m:Props/Lantern", head.x, head.z, q.eulerAngles.y, 0f, head.y - 0.34f);
+        float top = ours ? head.y - 0.34f : head.y;   // the post carries the lantern, it does not run through it
+        if (post) { c.m.Box(V(head.x, 0, head.z), V(0.12f, top, 0.12f), q, SteelDark); c.m.Box(V(head.x, 0, head.z), V(0.35f, 0.3f, 0.35f), q, Concrete); }
+        if (ours) { c.m.Box(head + Vector3.down * 0.27f, V(0.17f, 0.34f, 0.17f), q, Glow(1f, 0.78f, 0.45f)); return; }
+        c.m.Box(head + Vector3.down * 0.12f, V(0.45f, 0.16f, 0.45f), q, Glow(1f, 0.78f, 0.45f)); c.m.Box(head + Vector3.up * 0.04f, V(0.6f, 0.06f, 0.6f), q, SteelDark);
     }
     public static void LampPost(Ctx c, float x, float z, float h = 4.5f) => Lamp(c, V(x, h, z), Quaternion.identity, true);
 
@@ -330,9 +332,10 @@ public static partial class WorldPlaces
 
     public static void Barrel(Ctx c, float x, float z, Material mat)
     {
-        Color t = mat == SheetBlue ? new Color(0.35f, 0.55f, 0.82f) : mat == SteelGreen ? new Color(0.4f, 0.64f, 0.45f) : mat == SheetRed ? new Color(0.82f, 0.32f, 0.26f) : new Color(0.74f, 0.46f, 0.3f);
-        if (c.Model("m:Props/Drum", x, z, Mathf.Repeat(x * 91f + z * 53f, 360f), 0f, 0f, t)) return;
-        Cyl(c, x, 0, z, 0.3f, 0.9f, mat, 12); Cyl(c, x, 0.28f, z, 0.32f, 0.05f, SteelDark, 12); Cyl(c, x, 0.6f, z, 0.32f, 0.05f, SteelDark, 12); }
+        bool red = mat == SheetRed || mat == SheetRust;
+        if (c.Model(red ? "m:Props/DrumRed" : "m:Props/Drum", x, z, Mathf.Repeat(x * 91f + z * 53f, 360f), 0f, 0f, mat == SteelGreen ? new Color(0.65f, 1f, 0.6f) : default)) return;
+        Cyl(c, x, 0, z, 0.3f, 0.9f, mat, 12); Cyl(c, x, 0.28f, z, 0.32f, 0.05f, SteelDark, 12); Cyl(c, x, 0.6f, z, 0.32f, 0.05f, SteelDark, 12);
+    }
     public static void Crates(Ctx c, float x, float z, int n, float yaw = 0f)
     {
         if (n > 2 && c.Model("m:Props/Crates", x, z, yaw)) return;
@@ -359,6 +362,7 @@ public static partial class WorldPlaces
     }
     public static void Tyres(Ctx c, float x, float z, int n)
     {
+        if (n > 1 && c.Model("m:Props/TyreStack", x, z, Mathf.Repeat(x * 47f + z * 11f, 360f))) return;
         for (int i = 0; i < n; i++) { float y = i * 0.24f; c.m.Cone(V(x + c.R * 0.08f, y, z + c.R * 0.08f), 0.42f, 0.11f, 14, Rubber, 0.46f); c.m.Cone(V(x, y + 0.11f, z), 0.46f, 0.11f, 14, Rubber, 0.4f); }
         Cyl(c, x, n * 0.24f - 0.03f, z, 0.24f, 0.02f, Dark, 12);
     }

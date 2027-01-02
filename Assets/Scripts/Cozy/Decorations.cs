@@ -268,7 +268,7 @@ public class Decorations : MonoBehaviour
             default:
             {
                 var clay = Build.Mat(new Color(0.72f, 0.42f, 0.25f), 0.15f);
-                Build.Part(PrimitiveType.Cylinder, t, new Vector3(0, 0.25f, 0), new Vector3(0.5f, 0.25f, 0.5f), clay, "Pot");
+                if (MazraaModels.Spawn("Props/FlowerPot", t) == null) Build.Part(PrimitiveType.Cylinder, t, new Vector3(0, 0.25f, 0), new Vector3(0.5f, 0.25f, 0.5f), clay, "Pot");
                 Build.Part(PrimitiveType.Sphere, t, new Vector3(0, 0.65f, 0), new Vector3(0.6f, 0.45f, 0.6f), Build.Mat(new Color(0.22f, 0.5f, 0.2f), 0.2f), "Leaves");
                 var colors = new[] { new Color(0.95f, 0.3f, 0.5f), new Color(1f, 0.85f, 0.25f), new Color(0.95f, 0.95f, 0.95f) };
                 for (int i = 0; i < 5; i++)

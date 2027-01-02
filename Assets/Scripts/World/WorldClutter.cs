@@ -20,8 +20,7 @@ public static partial class WorldPlaces
     {
         for (int i = 0; i < n; i++)
         {
-            float px = x + (i % 2) * 0.64f, pz = z + (i / 2) * 0.66f; var m = i % 3 == 0 ? Paint(0.2f, 0.36f, 0.5f) : i % 3 == 1 ? SheetRust : Paint(0.24f, 0.38f, 0.24f);
-            Cyl(c, px, 0f, pz, 0.29f, 0.88f, m, 14); foreach (float y in new[] { 0.28f, 0.58f, 0.86f }) c.m.Cylinder(V(px, y, pz), 0.305f, 0.03f, 14, Quaternion.identity, m);
+            Barrel(c, x + (i % 2) * 0.64f, z + (i / 2) * 0.66f, i % 3 == 0 ? SheetBlue : i % 3 == 1 ? SheetRust : SteelGreen);
         }
         Solid(c, x + 0.32f, z + (n - 1) / 2 * 0.33f, 1.3f, 0.9f, 0.6f + (n - 1) / 2 * 0.66f);
     }
@@ -86,6 +85,6 @@ public static partial class WorldPlaces
         if (w < 13f) return;
         var side = q * Quaternion.Euler(0f, 90f, 0f); Vector3 a = o + q * V(s + 0.75f, 0f, f - 1.6f);
         for (int i = 0; i < 5; i++) c.m.Box(a + Vector3.up * (i * 0.14f), V(1f, 0.1f, 1.2f), side, i % 2 == 0 ? WoodPale : Wood);
-        for (int i = 0; i < 2; i++) { Vector3 p = o + q * V(s + 0.6f, 0f, f - 3.2f - i * 0.7f); c.m.Cylinder(p, 0.29f, 0.88f, 12, Quaternion.identity, i == 0 ? SheetRust : Paint(0.2f, 0.36f, 0.5f)); }
+        for (int i = 0; i < 2; i++) { Vector3 p = o + q * V(s + 0.6f, 0f, f - 3.2f - i * 0.7f); Barrel(c, p.x, p.z, i == 0 ? SheetRust : SheetBlue); }
     }
 }
