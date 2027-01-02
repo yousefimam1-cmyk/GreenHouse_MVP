@@ -3,20 +3,19 @@ using UnityEngine;
 
 /// <summary>
 /// Relief on the land that the height map draws smooth (High / Ultra on PC): ledged rock faces and fallen stones along
-/// cliffs and wadi walls, and wind ripples on the red dunes near the player. Instanced, no colliders (the terrain under
+/// cliffs and wadi walls. Instanced, no colliders (the terrain under
 /// them carries feet and wheels), made a square a frame round the camera, the same every time.
 /// </summary>
 public class RockDress : MonoBehaviour
 {
-    public const float Chunk = 56f, Step = 7f, Reach = 430f, RippleReach = 55f;
-    private const int Faces = 4, Slots = Faces + 3 + 1;   // rock faces, stones, ripples
+    public const float Chunk = 56f, Step = 7f, Reach = 430f;
+    private const int Faces = 4, Slots = Faces + 3;   // rock faces, stones
     private class Cell { public Bounds bounds; public Matrix4x4[][] m = new Matrix4x4[Slots][]; public int count; }
     private readonly Dictionary<long, Cell> cells = new Dictionary<long, Cell>();
     private readonly List<long> gone = new List<long>();
     private readonly Plane[] planes = new Plane[6];
     private static readonly Mesh[] faces = new Mesh[Faces];
-    private static Mesh ripple;
-    private Material rock, sand;
+    private Material rock;
     private string region;
     private static RockDress instance;
 
@@ -40,8 +39,8 @@ public class RockDress : MonoBehaviour
         if (region != Regions.CurrentId || rock == null)
         {
             region = Regions.CurrentId; cells.Clear();
-            rock = LookLibrary.Tinted(LookMat.Rock, new Color(1f, 0.93f, 0.84f)); sand = LookLibrary.Tinted(LookMat.Sand, new Color(1f, 0.93f, 0.82f));
-            if (rock != null) rock.enableInstancing = true; if (sand != null) sand.enableInstancing = true;
+            rock = LookLibrary.Tinted(LookMat.Rock, new Color(1f, 0.93f, 0.84f));
+            if (rock != null) rock.enableInstancing = true;
         }
         Vector3 eye = cam.transform.position;
         int n = Mathf.CeilToInt(Reach / Chunk), cx = Mathf.FloorToInt(eye.x / Chunk), cz = Mathf.FloorToInt(eye.z / Chunk);
@@ -66,9 +65,8 @@ public class RockDress : MonoBehaviour
             for (int s = 0; s < Slots; s++)
             {
                 var arr = c.m[s]; if (arr == null) continue;
-                if (s >= Faces && s < Slots - 1 && d2 > 150f * 150f) continue;                                  // small stones: near only
-                if (s == Slots - 1 && d2 > (RippleReach + Chunk * 0.7f) * (RippleReach + Chunk * 0.7f)) continue;
-                FoliageGrass.DrawInstanced(s == Slots - 1 ? sand : rock, s < Faces ? Face(s) : s < Slots - 1 ? GroundCover.Stone(s - Faces) : Ripple(), arr, arr.Length, c.bounds);
+                if (s >= Faces && d2 > 150f * 150f) continue;                                  // small stones: near only
+                FoliageGrass.DrawInstanced(rock, s < Faces ? Face(s) : GroundCover.Stone(s - Faces), arr, arr.Length, c.bounds);
                 Drawn += arr.Length;
             }
         }
@@ -97,16 +95,7 @@ public class RockDress : MonoBehaviour
                 float turn = R(), size = R(); int pick = rnd.Next(1000);
                 if (!L.InWorld(p, -10f) || L.InCore(p, 20f)) continue;
                 var g = Slope(world, p); float grade = g.magnitude;
-                if (grade < 0.18f)
-                {
-                    if (!L.Delta && S.RedSands(p.x, p.z) > 0.55f && !world.RoadNear(p, 5f))
-                    {
-                        p.y = world.GroundY(p);
-                        var up = new Vector3(-g.x, 1f, -g.y).normalized;
-                        put(Slots - 1, Matrix4x4.TRS(p, Quaternion.FromToRotation(Vector3.up, up) * Quaternion.Euler(0f, 24f + turn * 14f, 0f), new Vector3(Step * 1.25f, 1f, Step * 1.25f)), p.y);
-                    }
-                    continue;
-                }
+                if (grade < 0.18f) continue;
                 if (world.RoadNear(p, 7f)) continue;
                 p.y = world.GroundY(p);
                 var outward = new Vector3(-g.x, 0f, -g.y).normalized;
@@ -173,32 +162,6 @@ public class RockDress : MonoBehaviour
         return faces[k] = mesh;
     }
 
-    /// <summary>Wind ripples, 1 x 1 in x and z, heights in metres: the troughs lie under the sand, so only the crests show.</summary>
-    private static Mesh Ripple()
-    {
-        if (ripple != null) return ripple;
-        const int lines = 15, segs = 10;
-        var v = new List<Vector3>(); var t = new List<int>(); var uv = new List<Vector2>();
-        float[] dz = { -0.5f, 0.2f, 0.5f }, h = { -0.04f, 0.065f, -0.04f };   // a long windward side, a short lee side
-        for (int i = 0; i < lines; i++)
-            for (int s = 0; s <= segs; s++)
-            {
-                float x = s / (float)segs - 0.5f, fade = Mathf.Clamp01((0.5f - Mathf.Abs(x)) * 4f) * (0.5f + Mathf.PerlinNoise(i * 3.7f, s * 0.6f));
-                float line = (i + 0.5f) / lines - 0.5f + Mathf.Sin(s * 0.9f + i * 0.7f) * 0.012f + (Mathf.PerlinNoise(i * 1.3f, s * 0.35f) - 0.5f) * 0.05f;
-                for (int k = 0; k < 3; k++)
-                {
-                    var p = new Vector3(x, h[k] > 0f ? h[k] * fade - 0.004f : h[k], line + dz[k] / lines);
-                    v.Add(p); uv.Add(new Vector2(p.x * 14f, p.z * 14f));
-                    if (s == 0 || k == 2) continue;
-                    int at = v.Count - 1, back = at - 3;
-                    t.Add(back); t.Add(back + 1); t.Add(at); t.Add(at); t.Add(back + 1); t.Add(at + 1);
-                }
-            }
-        ripple = new Mesh { name = "Wind ripples" };
-        ripple.SetVertices(v); ripple.SetTriangles(t, 0); ripple.SetUVs(0, uv); ripple.RecalculateNormals(); ripple.RecalculateTangents(); ripple.RecalculateBounds();
-        return ripple;
-    }
-
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { for (int i = 0; i < Faces; i++) faces[i] = null; ripple = null; }
+    private static void ResetStatics() { for (int i = 0; i < Faces; i++) faces[i] = null; }
 }
