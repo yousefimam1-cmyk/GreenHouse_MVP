@@ -163,9 +163,10 @@ public class WeatherFX : MonoBehaviour
         Vector3 to = sun != null ? -sun.transform.forward : Vector3.up;
         Color c = sun != null && sun.enabled ? sun.color.linear * sun.intensity : Color.black;
         if (sun == null) c = Color.white * HdrpLook.SunReference;
+        else if (PhysicalSky.On) c *= PhysicalSky.Transmittance;   // HDRP takes this off its own lights by itself
         Shader.SetGlobalVector(SunId, new Vector4(c.r, c.g, c.b, 1f));
         Shader.SetGlobalVector(SunDirId, new Vector4(to.x, to.y, to.z, Time.time % 3600f));
-        Color a = HdrpLook.SkyZenith * 0.35f + HdrpLook.SkyHorizon * 0.45f + HdrpLook.SkyGround * 0.2f;
+        Color a = HdrpLook.SkyZenith * 0.35f + HdrpLook.SkyHorizon * 0.45f + HdrpLook.SkyGround * 0.2f; if (PhysicalSky.On) a *= 0.7f;
         TreeModels.SunThrough(c, to.y, a);
         Shader.SetGlobalVector(AmbientId, new Vector4(a.r, a.g, a.b, calmNow ? 1f : 0f));
         Shader.SetGlobalVector(WetId, new Vector4(Model.Rain, Model.Puddles, Mathf.Min(WaterLook.Quality, seeThrough), Model.StormDust));

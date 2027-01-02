@@ -78,8 +78,8 @@ public class HdrpLook : MonoBehaviour
     public const float FogReach = 2.4f;
 
     /// <summary>The exposure the game wants now (the sun as it is lit this frame).</summary>
-    public static float TargetExposureEV => ExposureForSun(CurrentSun(), SunReference);
-    public static float TargetAmbient => AmbientForSun(CurrentSun(), SunReference);
+    public static float TargetExposureEV => Mathf.Clamp(ExposureForSun(CurrentSun(), SunReference) - PhysicalSky.TwilightEV, MinExposureEV, MaxExposureEV);
+    public static float TargetAmbient => PhysicalSky.On ? Mathf.Lerp(PhysicalSky.ShadeNight, PhysicalSky.ShadeDay, Mathf.Clamp01(CurrentSun() / Mathf.Max(1e-4f, SunReference) * 2f - 0.3f)) + 0.45f * PhysicalSky.Dusk : AmbientForSun(CurrentSun(), SunReference);
 
     public Volume Environment { get; private set; }
     public float AppliedExposureEV => exposure != null ? exposure.fixedExposure.value : 0f;
@@ -102,6 +102,14 @@ public class HdrpLook : MonoBehaviour
     private ContactShadows contact;
     private ScreenSpaceReflection ssr;
     private HDShadowSettings shadows;
+    private VisualEnvironment env;
+#if !MAZRAA_URP
+    /// <summary>HDRP's physically based sky (PhysicalSky drives it).</summary>
+    public PhysicallyBasedSky RealSky { get; private set; }
+#endif
+    /// <summary>(Screen-space bounced light was tried and left out: 40 % more frame time, hardly visible. The sky's own ground throws the light up instead.)</summary>
+    public static bool CloudShadows = true;
+    private bool realWas;
     private int lastPreset = -1;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -140,7 +148,7 @@ public class HdrpLook : MonoBehaviour
         var profile = ScriptableObject.CreateInstance<VolumeProfile>();
         profile.name = "Mazraa HDRP environment (runtime)";
 
-        var env = profile.Add<VisualEnvironment>(true);
+        env = profile.Add<VisualEnvironment>(true);
         // A painted gradient sky the day / night cycle colours (dawn, noon, dusk, night): one coherent, stylised sky on every
         // preset. Dynamic ambient: the sky lights the shadows (the default, Static, read an empty baked probe = black shadows).
         env.skyType.Override((int)SkyType.Gradient);
@@ -150,6 +158,14 @@ public class HdrpLook : MonoBehaviour
         sky.gradientDiffusion.Override(2.2f);
         sky.multiplier.Override(1f);
         sky.exposure.Override(0f);
+
+#if !MAZRAA_URP
+        RealSky = profile.Add<PhysicallyBasedSky>(false);
+        RealSky.type.Override(PhysicallyBasedSkyModel.EarthAdvanced);
+        RealSky.atmosphericScattering.Override(true);   // aerial perspective: far things take the colour of the air
+        RealSky.aerosolAnisotropy.Override(0.76f);
+        RealSky.updateMode.Override(EnvironmentUpdateMode.Realtime); RealSky.updatePeriod.Override(0.4f);   // the sky's light on the land follows in small steps, not every frame
+#endif
 
         clouds = profile.Add<VolumetricClouds>(true);
         clouds.enable.Override(true);
@@ -234,6 +250,9 @@ public class HdrpLook : MonoBehaviour
         if (ssao != null) ssao.active = p >= GraphicsEnhancer.PresetMedium && GameSettings.AmbientOcclusion;
         if (contact != null) contact.enable.Override(p >= GraphicsEnhancer.PresetHigh);
         if (ssr != null) ssr.enabled.Override(p >= GraphicsEnhancer.PresetHigh);
+#if !MAZRAA_URP
+        if (clouds != null) clouds.shadows.Override(CloudShadows && PhysicalSky.On && p >= GraphicsEnhancer.PresetHigh);   // cloud shadows drift over the land
+#endif
         SyncExposure();   // same on every preset
     }
 
@@ -250,6 +269,7 @@ public class HdrpLook : MonoBehaviour
             shadows.maxShadowDistance.Override(Mathf.Max(1f, s.shadowDistance));
             shadows.cascadeShadowSplitCount.Override(Mathf.Clamp(s.shadowCascadeCount, 1, 4));
         }
+        if (PhysicalSky.On != realWas) SwitchSky();
         SyncFog();
         SyncExposure();
         if (bakedChecks < 5 || Time.frameCount % 240 == 0) { bakedChecks++; DropBakedLighting(); }   // the getter makes an array: not every frame
@@ -257,6 +277,17 @@ public class HdrpLook : MonoBehaviour
         if (defaultsAt < 0f || (Time.unscaledTime - defaultsAt > 5f && Mathf.Abs(defaultsEV - TargetExposureEV) > 0.25f)) OwnDefaults();
         GuardAmbient();
         if (GoodFrames < 6 || (Time.frameCount & 3) == 0) GroundLook.SyncAmbient();   // sky light on the ground changes slowly: every 4th frame
+    }
+
+    private void SwitchSky()
+    {
+        realWas = PhysicalSky.On; settingsDirty = true; defaultsAt = -1f;
+        if (GraphicsEnhancer.Instance != null) GraphicsEnhancer.Instance.ApplyRegionGrade();
+        if (env != null) env.skyType.Override((int)(realWas ? SkyType.PhysicallyBased : SkyType.Gradient));
+        if (fog == null) return;
+#if !MAZRAA_URP
+        fog.anisotropy.Override(realWas ? 0.55f : 0f);   // haze glows towards the sun
+#endif
     }
 
     /// <summary>Baked light probes and lightmaps (from before HDRP, baked at noon) light meshes the same day and night. None are kept.</summary>
@@ -297,7 +328,7 @@ public class HdrpLook : MonoBehaviour
         if (guardQuiet > 0) { guardQuiet--; return; }
         var sh = RenderSettings.ambientProbe;
         float l0 = Mathf.Max(sh[0, 0], Mathf.Max(sh[1, 0], sh[2, 0]));
-        float sky = Mathf.Max(skyTop.maxColorComponent, Mathf.Max(skyMid.maxColorComponent, skyLow.maxColorComponent));
+        float sky = PhysicalSky.On ? 0.25f * Mathf.Max(0.03f, LightLevel / Mathf.Max(1e-4f, SunReference)) : Mathf.Max(skyTop.maxColorComponent, Mathf.Max(skyMid.maxColorComponent, skyLow.maxColorComponent));
         // The scene no longer carries baked lighting (its old bake put a day-bright ambient probe, light probes and a lightmap
         // under everything: that was the 493 after every scene load, and why pale meshes glowed at midnight). A probe of zero
         // under a bright sky means HDRP has not written its own yet: re-register too, a few times at most.
@@ -316,7 +347,7 @@ public class HdrpLook : MonoBehaviour
     {
         if (exposure != null) { exposure.mode.Override(ExposureMode.Fixed); exposure.fixedExposure.Override(TargetExposureEV); }
         if (indirect != null) indirect.indirectDiffuseLightingMultiplier.Override(TargetAmbient);
-        if (clouds != null) clouds.sunLightDimmer.Override(Mathf.Lerp(0.6f, 2.2f, Mathf.Clamp01(CurrentSun() / Mathf.Max(1e-4f, SunReference) * 1.4f - 0.15f)));   // white by day, dim grey under the moon
+        if (clouds != null) clouds.sunLightDimmer.Override(PhysicalSky.On ? 1.9f : Mathf.Lerp(0.6f, 2.2f, Mathf.Clamp01(CurrentSun() / Mathf.Max(1e-4f, SunReference) * 1.4f - 0.15f)));   // white by day, dim grey under the moon
         SyncClouds(); SyncSky();
     }
 
@@ -335,12 +366,12 @@ public class HdrpLook : MonoBehaviour
                 {
                     float u = x / (float)n, v = y / (float)n, f = 0f; foreach (var o in new[] { new Vector2(3f, 0.6f), new Vector2(7f, 0.3f), new Vector2(17f, 0.2f) })
                     { System.Func<float, float, float> P = (a, b) => Mathf.PerlinNoise(a * o.x + 31.7f, b * o.x + 11.3f); f += o.y * (P(u, v) * (1f - u) * (1f - v) + P(u - 1f, v) * u * (1f - v) + P(u, v - 1f) * (1f - u) * v + P(u - 1f, v - 1f) * u * v); }
-                    byte c = (byte)(255f * Mathf.Clamp01((f - 0.5f) * 3.4f)); px[y * n + x] = new Color32(c, c, c, 255);
+                    byte c = (byte)(255f * Mathf.Clamp01((f - 0.455f) * 3.4f)); px[y * n + x] = new Color32(c, c, c, 255);
                 }
                 coverage.SetPixels32(px); coverage.Apply(false, false);
             }
             clouds.cumulusMap.Override(coverage); clouds.cumulusMapMultiplier.Override(0.85f); clouds.cloudTiling.Override(new Vector2(2f, 2f)); clouds.cloudOffset.Override(new Vector2(FxRandom.Hash(day, 5, 91), FxRandom.Hash(day, 9, 93)));
-            clouds.shapeScale.Override(6.5f); clouds.shapeFactor.Override(0.82f); clouds.erosionFactor.Override(0.75f); return;
+            clouds.shapeScale.Override(6.5f); clouds.shapeFactor.Override(0.8f); clouds.erosionFactor.Override(0.75f); return;
         }
         clouds.shapeScale.Override(CloudLook == 1 ? 14f : CloudLook == 3 ? 10f : 8.4f); clouds.erosionFactor.Override(CloudLook == 1 ? 0.66f : 0.76f);
         if (CloudLook == 1) clouds.shapeFactor.Override(0.95f); if (CloudLook == 3) { clouds.shapeFactor.Override(0.975f); clouds.altitudeRange.Override(2300f); }
@@ -381,9 +412,9 @@ public class HdrpLook : MonoBehaviour
         fog.enabled.Override(on);
         if (!on) return;
         float d = Mathf.Max(1e-5f, RenderSettings.fogDensity);
-        fog.meanFreePath.Override(Mathf.Clamp(FogReach / d, MinFogDistance, MaxFogDistance));
+        fog.meanFreePath.Override(Mathf.Clamp(FogReach * (PhysicalSky.On ? Mathf.Lerp(PhysicalSky.HazeReach, 1f, Mathf.Clamp01(d / 0.01f)) : 1f) / d, MinFogDistance, MaxFogDistance));
         Color c = RenderSettings.fogColor; float mx = Mathf.Max(0.001f, Mathf.Max(c.r, Mathf.Max(c.g, c.b)));
-        fog.tint.Override(Color.Lerp(Color.white, new Color(c.r / mx, c.g / mx, c.b / mx), 0.4f) * 1.2f);   // hue of the weather's fog, brightness of the sky
+        fog.tint.Override(Color.Lerp(Color.white, new Color(c.r / mx, c.g / mx, c.b / mx), PhysicalSky.On ? 0.2f : 0.4f) * (PhysicalSky.On ? 1f : 1.2f));   // hue of the weather's fog, brightness of the sky
     }
 
     /// <summary>Directional shadow map resolution for the sun (Settings > Shadow quality); ignored when the HDRP API differs.</summary>

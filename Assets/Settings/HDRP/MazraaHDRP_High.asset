@@ -18,7 +18,7 @@ MonoBehaviour:
     supportSSRTransparent: 0
     supportSSAO: 1
     supportSSGI: 0
-    supportSubsurfaceScattering: 0
+    supportSubsurfaceScattering: 1
     supportVolumetrics: 1
     supportVolumetricClouds: 1
     supportWater: 0

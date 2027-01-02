@@ -144,3 +144,10 @@ LOOK 8 houses (Models/Mazraa/House, baked from Poly Haven, CC0): clay_plaster, c
 | Asphalt026A | https://ambientcg.com/a/Asphalt026A | CC0 1.0 | Textures2K/asphalt_* (2K) |
 | cliff_side | https://polyhaven.com/a/cliff_side | CC0 1.0 | Textures2K/rock_* (4K, colour graded; replaces marble_rock_02 on PC) |
 | asphalt_02 | https://polyhaven.com/a/asphalt_02 | CC0 1.0 | Textures2K/asphalt_* (2K, cracked; replaces Asphalt026A on PC) |
+## Buildings (LOOK 8)
+| Asset | Source | Licence | Used as |
+| clay_plaster | https://polyhaven.com/a/clay_plaster | CC0 1.0 | Resources/Look/Textures/buildmud_* (graded) |
+| painted_plaster_wall | https://polyhaven.com/a/painted_plaster_wall | CC0 1.0 | buildplaster_* (graded) |
+| brick_wall_006 | https://polyhaven.com/a/brick_wall_006 | CC0 1.0 | buildbrick_* |
+| worn_planks | https://polyhaven.com/a/worn_planks | CC0 1.0 | wood of the kit atlas buildkit_* |
+LOOK 8 houses (Models/Mazraa/House, baked from Poly Haven, CC0): clay_plaster, coral_mud_01, clay_block_wall, white_plaster_02, rough_plaster_broken, large_red_bricks, blue_painted_planks, weathered_planks, reed_roof_03, rough_concrete, bark_brown_02

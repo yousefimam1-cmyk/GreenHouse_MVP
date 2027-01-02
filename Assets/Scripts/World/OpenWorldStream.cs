@@ -111,6 +111,11 @@ public partial class OpenWorld
         var holder = new GameObject("Water").transform;
         holder.SetParent(root, false);
         var mat = MaxLook.WaterMaterial();
+        Material nile = null;
+        if (Shape.Delta && mat != null && WaterLook.Channel() != null)
+        {   // the Nile carries silt: green-brown and deep, not pool blue
+            nile = new Material(mat) { name = "Water river" }; Rp.SetColor(nile, new Color(0.24f, 0.33f, 0.22f, 0.92f)); nile.SetColor("_Deep", new Color(0.11f, 0.17f, 0.125f, 1f)); owned.Add(nile);
+        }
         foreach (var l in Shape.Lines)
         {
             if (float.IsNaN(l.def.water)) continue;
@@ -121,7 +126,7 @@ public partial class OpenWorld
                 var pts = l.pts.GetRange(i, Mathf.Min(26, l.pts.Count - i));
                 if (pts.Count < 2) break;
                 var hs = new List<float>(); foreach (var p in pts) hs.Add(BaseY + l.def.water);
-                WaterLook.Strip(holder, pts, hs, width, speed, mat, "Water " + l.def.name);
+                WaterLook.Strip(holder, pts, hs, width, speed, nile != null ? nile : mat, "Water " + l.def.name);
             }
             Water.Add(l.def.name);
         }
