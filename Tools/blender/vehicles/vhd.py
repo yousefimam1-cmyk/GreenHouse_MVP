@@ -28,9 +28,21 @@ def tube(part, path, r, k, sides=6, closed=False, caps=True):
     if caps and not closed:
         part.face(rings[0][::-1], k); part.face(rings[-1][:], k)
 
+def close_holes(part, outer, inner, hole, k):
+    """a two-sided strip from the outer grid to the inner one along every edge between a hole cell and a solid one"""
+    ni, nj = len(outer) - 1, len(outer[0]) - 1
+    for i in range(ni):
+        for j in range(nj):
+            if not hole(i, j): continue
+            for di, dj, a, b in ((-1, 0, (i, j), (i, j + 1)), (1, 0, (i + 1, j), (i + 1, j + 1)), (0, -1, (i, j), (i + 1, j)), (0, 1, (i, j + 1), (i + 1, j + 1))):
+                x, y = i + di, j + dj
+                if 0 <= x < ni and 0 <= y < nj and hole(x, y): continue
+                q = [[outer[a[0]][a[1]], outer[b[0]][b[1]]], [inner[a[0]][a[1]], inner[b[0]][b[1]]]]
+                grid(part, q, k); grid(part, q, k, flip=True)
+
 def hd_wheel(kit, name, x, f, R, W, side, rimk='paint2', nuts=5):
     """road-and-track tyre (two grooves, zigzag centre rib, shoulder blocks, sidewall rings) on a pressed steel rim with eight holes"""
-    p = kit.part(name, (x, f, R)); rr = R * 0.60; s = side; h = W / 2; c = (x, f, R); segs = 40
+    p = kit.part(name, (x, f, R)); rr = R * 0.60; s = side; h = W / 2; c = (x, f, R); segs = 36
     prof = [(rr, -h * 0.72), (rr + 0.014, -h * 0.88), (R * 0.80, -h * 1.02), (R * 0.93, -h * 0.97), (R * 0.975, -h * 0.87), (R, -h * 0.72), (R, -h * 0.44),
             (R - 0.016, -h * 0.40), (R - 0.016, -h * 0.28), (R, -h * 0.24), (R, 0.0), (R, h * 0.24), (R - 0.016, h * 0.28), (R - 0.016, h * 0.40), (R, h * 0.44),
             (R, h * 0.72), (R * 0.975, h * 0.87), (R * 0.93, h * 0.97), (R * 0.80, h * 1.02), (rr + 0.014, h * 0.88), (rr, h * 0.72)]

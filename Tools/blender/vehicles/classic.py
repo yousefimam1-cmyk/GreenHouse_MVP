@@ -98,8 +98,8 @@ class HD(Pickup):
         for sx in (1, -1):
             for fc in (self.fF, self.fR):                                            # rolled lip round the arches
                 a0 = math.asin((p['sill'] - R) / Ra); pts = []
-                for i in range(19):
-                    a = a0 + (math.pi - 2 * a0) * i / 18; f = fc + Ra * math.cos(a); z = R + Ra * math.sin(a)
+                for i in range(16):
+                    a = a0 + (math.pi - 2 * a0) * i / 15; f = fc + Ra * math.cos(a); z = R + Ra * math.sin(a)
                     pts.append((sx * (self.w(f) + self.flare(f, z) - 0.008), f, z))
                 tube(B, pts, 0.012, 'paint', 5)
             fa, fb = self.fF - Ra - 0.01, self.fR + Ra + 0.01                        # rounded sill with a step edge
@@ -194,6 +194,8 @@ class HD(Pickup):
     def interior(self):
         super().interior(); p = self.p; B = self.B; belt = p['belt']; fl = p['sill'] + 0.07
         w = p['hw'] - 0.13; cf = p['cowl_f']; dz = belt - 0.09; dx = p['driver_x']
+        for sx in (1, -1):                                                           # kick panels: no slot beside the feet
+            box(B, (sx * (self.w(p['door_f0']) - 0.085), p['door_f0'] - 0.01, (fl + belt) / 2 - 0.02), (0.11, 0.08, belt - fl), 'dash')
         for sf, bench, tag in p['seats']: vhd.seat_bench(B, w, sf, fl + p['seat_h'])
         tube(B, [(-w, cf - 0.352, dz + 0.078), (0, cf - 0.364, dz + 0.080), (w, cf - 0.352, dz + 0.078)], 0.022, 'plastic', 6)   # padded lip
         for x in (-w + 0.07, -0.16, 0.16, w - 0.07):                                 # air vents

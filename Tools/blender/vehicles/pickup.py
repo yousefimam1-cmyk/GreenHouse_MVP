@@ -165,6 +165,12 @@ class Pickup:
         gp = [[P(u, j, 0.012) for j in range(nj)] for u in us]
         grid(DG, gp, 'glass', c=self.C, cell=lambda i, j: 'glass' if win(i, j) else None)
         grid(DG, gp, 'glass', c=self.C, inside=True, cell=lambda i, j: 'glass' if win(i, j) else None)
+        if p.get('hd'):   # no daylight through: the window reveal, and a seal behind the gap round the door
+            from vhd import tube, close_holes
+            ins = lambda j: 0.07 if j < nl else 0.03
+            close_holes(D, pts, [[P(u, j, ins(j)) for j in range(nj)] for u in us], win, 'dash')
+            ring = [(i, 0) for i in range(len(us))] + [(len(us) - 1, j) for j in range(1, nj)] + [(i, nj - 1) for i in range(len(us) - 2, -1, -1)] + [(0, j) for j in range(nj - 2, 0, -1)]
+            tube(D, [(v.x, -v.y, v.z) for v in (P(us[i], j, 0.016) for i, j in ring)], 0.012, 'rubber', 3, closed=True)
         # inner card and frame liner (seen from the cab)
         ip = [[P(u, j, 0.07 if j < nl else 0.03) for j in range(nj)] for u in us]
         grid(D, ip, 'dash', c=self.C, inside=True, cell=lambda i, j: None if win(i, j) else ('liner' if j >= nl - 1 else 'dash'))
@@ -236,6 +242,11 @@ class Pickup:
             gc = lambda i, j: 'glass' if ((i < 3 and 1 <= j <= 3) or (i >= i_rear0 and j == 2)) else None
             grid(G, gp, 'glass', c=self.CC, cell=gc); grid(G, gp, 'glass', c=self.CC, inside=True, cell=gc)
             grid(B, mk(0.035, False), 'liner', c=self.CC, inside=True, cell=lambda i, j: 'liner' if cell(i, j) else None)
+            if p.get('hd'):   # jambs: the outer shell joined to the liner round every opening
+                from vhd import close_holes
+                q = mk(0.035, False); close_holes(B, mk(0.0, False), q, lambda i, j: cell(i, j) is None, 'liner')
+                top_ = [V(sx * x, f, zr + 0.006) for (x, f) in colsat(zr, 0.11)]      # and the headliner joined to the walls
+                grid(B, [[r[-1] for r in q], top_], 'liner'); grid(B, [[r[-1] for r in q], top_], 'liner', flip=True)
             # drip rail
             top = colsat(zr, -0.004)
             sweep(B, [(sx * top[7][0], top[7][1] + 0.02, zr + 0.012), (sx * top[7][0], top[-7][1], zr + 0.012)], 0.012, 0.014, 'paint')
