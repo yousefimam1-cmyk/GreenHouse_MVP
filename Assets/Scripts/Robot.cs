@@ -227,7 +227,8 @@ namespace UnityRoom
                 if (vertices < 300 || box.size.x < .11f || box.size.x > .18f || box.size.y < .02f || box.size.y > .09f || box.size.z < .025f || box.size.z > .19f)
                     Bad($"not a real 3D pair, design {i % Glasses.Count}, {vertices} vertices, size {At(box.size)}", s);
                 int n = Physics.OverlapBoxNonAlloc(s.transform.TransformPoint(box.center), box.extents - Vector3.one * .004f, hits, s.transform.rotation, ~0, QueryTriggerInteraction.Ignore);
-                for (int k = 0; k < n; k++) if (Solid(hits[k]) && !hits[k].transform.IsChildOf(g.transform)) { Bad("pair inside " + Name(hits[k]), s); break; }
+                for (int k = 0; k < n; k++) if (Solid(hits[k]) && hits[k].transform != s.transform.parent)   // the shelf's own box covers its slots
+                        { Bad("pair inside " + Name(hits[k]), s); break; }
                 made.Add((s, g, box));
                 if (i % 20 == 19) yield return null;
             }
