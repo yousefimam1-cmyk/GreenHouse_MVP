@@ -7,10 +7,6 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>Scenario "moves": how people walk, seen from the side, ten pictures a game second, with stripes half a metre apart on the ground, and the numbers of FootMeter.</summary>
-/// <summary>Called when everything of a frame has moved.</summary>
-[DefaultExecutionOrder(30000)]
-public class PlaytestLate : MonoBehaviour { public Action each; private void LateUpdate() { if (each != null) each(); } }
-
 public partial class SladePlaytest
 {
     private Camera sideCam; private FootMeter meter; private const float MoveDt = 1f / 30f;
@@ -49,7 +45,7 @@ public partial class SladePlaytest
         set(0f, 0f); yield return Game(0.5f); yield return MoveSeq("p_look", 1.4f, me, right, t => { if (t > 0.1f) b.rotation = Quaternion.Euler(0f, Mathf.Min(150f, (t - 0.1f) * 300f), 0f); });
         set(3f, 0f); yield return Game(0.5f); yield return MoveSeq("p_back", 1.2f, me, right, t => Hold(Key.S, t >= 0.2f));
         // a ramp of 15 degrees and three steps of 17 cm
-        var ramp = Build.Part(PrimitiveType.Cube, root, Vector3.zero, new Vector3(1.1f, 0.2f, 9f), Build.Mat(new Color(0.6f, 0.52f, 0.4f)), "Ramp"); ramp.AddComponent<BoxCollider>();   // Build.Part takes its own away at the end of the frame ramp.transform.rotation = Quaternion.Euler(-15f, 0f, 0f); ramp.transform.position = mid + new Vector3(0f, 1.0f, 1f);
+        var ramp = Build.Part(PrimitiveType.Cube, root, Vector3.zero, new Vector3(1.1f, 0.2f, 9f), Build.Mat(new Color(0.6f, 0.52f, 0.4f)), "Ramp"); /* Build.Part takes its own away at the end of the frame */ ramp.AddComponent<BoxCollider>(); ramp.transform.rotation = Quaternion.Euler(-15f, 0f, 0f); ramp.transform.position = mid + new Vector3(0f, 1.0f, 1f);
         set(-5.5f, 0f); yield return Game(0.5f); Hold(Key.W, true); yield return Game(0.35f); yield return MoveSeq("p_slope", 1.3f, me, right, t => Hold(Key.W, t >= 0f)); 
         b.GetComponent<CharacterController>().enabled = false; b.position = mid + new Vector3(0f, 1.3f, 1f); b.GetComponent<CharacterController>().enabled = true; yield return Game(0.6f); yield return MoveSeq("p_slope_stand", 0.5f, me, right);
         ramp.SetActive(false); var steps = new List<GameObject>(); for (int i = 0; i < 5; i++) { var s = Build.Part(PrimitiveType.Cube, root, Vector3.zero, new Vector3(1.1f, 0.17f * (i + 1), 4f), Build.Mat(new Color(0.62f, 0.6f, 0.55f)), "Step"); s.AddComponent<BoxCollider>(); s.transform.position = mid + new Vector3(0f, 0.085f * (i + 1), i * 0.4f + 2f); steps.Add(s); }
