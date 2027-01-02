@@ -72,12 +72,20 @@ def relax(v, t, f, k=8):
     L = adj(t, len(v))
     for _ in range(k): v = v + .5 * (L @ v - v); g = grad(f, v.astype(F)); v = v - unit(g) * f(v.astype(F))[:, None]
     return v.astype(F)
+def rim(v, t, k=12, flat=None):
+    """smooth open edges along themselves"""
+    e = np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), 1); u, c = np.unique(e, axis=0, return_counts=True); b = u[c == 1]; n = len(v); A = sp.csr_matrix((np.ones(len(b)), (b[:, 0], b[:, 1])), (n, n)); A = A + A.T; d = np.asarray(A.sum(1)).ravel(); i = np.where(d == 2)[0]; v = v.copy()
+    if flat is not None: A = A.tocsr(); nb = A[i]; v0 = v.copy()
+    for _ in range(k): m = (A @ v)[i] / 2; v[i] += .5 * (m - v[i])
+    return v, i
 # ---------- cloth ----------
-def cloth(x, t, body, grow=1.0, pin=None, steps=200, it=12, g=9.8, gap=.004, bend=.15, pull=0, seg=None, selfgap=0, damp=.97, fric=.5, hook=None, rest=None, maxv=.012):
+def cloth(x, t, body, grow=1.0, pin=None, steps=200, it=12, g=9.8, gap=.004, bend=.15, pin_in=0, pull=0, seg=None, selfgap=0, damp=.97, fric=.5, hook=None, rest=None, maxv=.012):
     """position based cloth: keeps edge lengths (x grow), falls, rests on `body` (distance function)"""
     x = x.astype(np.float64); x0 = x.copy(); n = len(x); e = edges(t); r0 = (x if rest is None else rest); d0 = r0[e[:, 1]] - r0[e[:, 0]]; L = np.linalg.norm(d0, axis=1); L = L * (grow(r0[e[:, 0]], d0 / L[:, None]) if callable(grow) else grow)
     w = np.ones(n) if pin is None else 1 - pin; E = sp.csr_matrix((np.r_[-np.ones(len(e)), np.ones(len(e))], (np.r_[e[:, 0], e[:, 1]], np.r_[np.arange(len(e)), np.arange(len(e))])), (n, len(e)))
-    val = np.asarray(abs(E).sum(1)).ravel(); Lp = adj(t, n); v = np.zeros_like(x); dt = 1 / 90; w3 = w[:, None]; ws = np.maximum(w[e[:, 0]] + w[e[:, 1]], 1e-6); med = np.median(L)
+    val = np.maximum(np.asarray(abs(E).sum(1)).ravel(), 1); Lp = adj(t, n); v = np.zeros_like(x); dt = 1 / 90; w3 = w[:, None]; ws = np.maximum(w[e[:, 0]] + w[e[:, 1]], 1e-6); med = np.median(L)
+    for _ in range(6):
+        d, gn, _ = body.q(x); h = (d < gap) | (w == 0) * (pin_in > 0); x[h] += gn[h] * (gap - d[h])[:, None]
     for s in range(steps):
         p = x + v * damp * dt * w3; p[:, 1] -= g * dt * dt * w
         m = np.clip(p - x, -maxv, maxv); p = x + m
@@ -87,9 +95,11 @@ def cloth(x, t, body, grow=1.0, pin=None, steps=200, it=12, g=9.8, gap=.004, ben
         if pull: p += pull * (x0 - p) * w3
         if selfgap and s % 4 == 0:
             q = cKDTree(p).query_pairs(selfgap, output_type='ndarray'); q = q[np.linalg.norm(r0[q[:, 0]] - r0[q[:, 1]], axis=1) > 2.2 * med] if len(q) else q
-            if len(q): d = p[q[:, 1]] - p[q[:, 0]]; l = np.linalg.norm(d, axis=1); c = d * ((selfgap - l) / np.maximum(l, 1e-6) * .25)[:, None]; np.add.at(p, q[:, 1], c * w3[q[:, 1]]); np.add.at(p, q[:, 0], -c * w3[q[:, 0]])
-        d = body(p.astype(F)); h = np.where(d < gap)[0]
-        if len(h): gn = unit(grad(body, p[h].astype(F), .002)); p[h] += gn * (gap - d[h])[:, None] * w3[h]; mv = p[h] - x[h]; tn = mv - (mv * gn).sum(1)[:, None] * gn; p[h] -= fric * tn * w3[h]
+            if len(q):
+                d = p[q[:, 1]] - p[q[:, 0]]; l = np.linalg.norm(d, axis=1); c = d * ((selfgap - l) / np.maximum(l, 1e-3) * .5)[:, None]; i = np.r_[q[:, 1], q[:, 0]]; c = np.r_[c, -c]; num = np.maximum(np.bincount(i, minlength=n), 1)
+                p += np.stack([np.bincount(i, c[:, a], n) for a in range(3)], 1) / num[:, None] * w3
+        d, G, _ = body.q(p); h = np.where(d < gap)[0]
+        if len(h): gn = G[h]; p[h] += gn * (gap - d[h])[:, None] * w3[h]; mv = p[h] - x[h]; tn = mv - (mv * gn).sum(1)[:, None] * gn; p[h] -= fric * tn * w3[h]
         if hook: p = hook(p, s)
         v = (p - x) / dt; x = p
     return x.astype(F)

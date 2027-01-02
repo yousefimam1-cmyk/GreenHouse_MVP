@@ -91,7 +91,7 @@ def corners(P, W, vt, f, ft, N=None):
 class Solid:
     """distance to a dense skin of points with normals"""
     def __init__(s, *parts): s.p = np.concatenate([a for a, _ in parts]); s.n = np.concatenate([b for _, b in parts]); s.k = cKDTree(s.p)
-    def q(s, P): d, j = s.k.query(P, 4); w = 1 / (d + 1e-4)**2; w /= w.sum(1)[:, None]; n = s.n[j]; e = ((P[:, None] - s.p[j]) * n).sum(2); return (e * w).sum(1), unit((n * w[..., None]).sum(1)), d[:, 0]
+    def q(s, P): d, j = s.k.query(P, 8); w = 1 / (d + .004)**2; w /= w.sum(1)[:, None]; n = s.n[j]; e = ((P[:, None] - s.p[j]) * n).sum(2); return (e * w).sum(1), unit((n * w[..., None]).sum(1)), d[:, 0]
     def __call__(s, P): return s.q(P)[0]
 MAN = {'macrodetails/caucasian-male-young': .62, 'macrodetails/asian-male-young': .18, 'macrodetails/african-male-young': .20, 'macrodetails/universal-male-young-averagemuscle-averageweight': .8, 'macrodetails/universal-male-young-averagemuscle-maxweight': .2}
 WOMAN = {'macrodetails/caucasian-female-young': .66, 'macrodetails/asian-female-young': .17, 'macrodetails/african-female-young': .17, 'macrodetails/universal-female-young-averagemuscle-averageweight': 1.}

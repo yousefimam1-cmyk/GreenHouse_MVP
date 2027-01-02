@@ -19,7 +19,7 @@ namespace UnityRoom
 
         static void One(string name, string shader)
         {
-            const string dir = "Assets/People/Resources/People/"; var s = shader == null ? null : Shader.Find(shader); if (!s) s = Shader.Find("Universal Render Pipeline/Lit");
+            const string dir = "Assets/People/Resources/People/"; System.IO.Directory.CreateDirectory(dir); var s = shader == null ? null : Shader.Find(shader); if (!s) s = Shader.Find("Universal Render Pipeline/Lit");
             var m = AssetDatabase.LoadAssetAtPath<Material>(dir + name + ".mat"); if (!m) { m = new Material(s); AssetDatabase.CreateAsset(m, dir + name + ".mat"); } else m.shader = s;
             if (name == "hair")
             {
