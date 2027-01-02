@@ -334,6 +334,7 @@ static class UxTests
         CutsceneDirector.Ended += onEnd;
 
         for (int i = 0; i < 300 && LoadingScreen.Visible; i++) FakeEngine.Tick(0.1f);   // a section before this one may have reloaded the world
+        for (int i = 0; i < 8 && UIManager.Instance != null && UIManager.Instance.IsUIOpened; i++) { UIManager.Instance.SetExternalPanel(false); FakeEngine.Tick(0.05f); }   // or left a panel open
         CutsceneDirector.AutoPlay = false;
         T.Check("AutoPlay off: triggers queue nothing", !dir.Request("firstHarvest") && dir.Queued == 0);
         CutsceneDirector.AutoPlay = true;
