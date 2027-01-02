@@ -21,10 +21,10 @@ public static partial class WorldPlaces
         /// <summary>Finished models to stand here; null = only generated shapes (tests of the shapes, base sites).</summary>
         public List<PlaceModel> models;
         /// <summary>Use a finished model at a spot. False when it is not in the build: then the shape is generated.</summary>
-        public bool Model(string id, float x, float z, float yaw, float size = 0f, float y = 0f)
+        public bool Model(string id, float x, float z, float yaw, float size = 0f, float y = 0f, Color tint = default)
         {
             if (models == null || !PlaceModel.Has(id)) return false;
-            models.Add(new PlaceModel { id = id, x = x, y = y, z = z, yaw = yaw, size = size });
+            models.Add(new PlaceModel { id = id, x = x, y = y, z = z, yaw = yaw, size = size, tint = tint });
             return true;
         }
     }
@@ -256,6 +256,7 @@ public static partial class WorldPlaces
     private static void Lamp(Ctx c, Vector3 head, Quaternion q, bool post)
     {
         if (post) { c.m.Box(V(head.x, 0, head.z), V(0.12f, head.y, 0.12f), q, SteelDark); c.m.Box(V(head.x, 0, head.z), V(0.35f, 0.3f, 0.35f), q, Concrete); }
+        if (c.Model("m:Props/Lantern", head.x, head.z, q.eulerAngles.y, 0f, head.y - 0.2f)) { c.m.Box(head + Vector3.down * 0.125f, V(0.36f, 0.28f, 0.36f), q, Glow(1f, 0.78f, 0.45f)); c.lamps.Add(head + Vector3.down * 0.35f); return; }
         c.m.Box(head + Vector3.down * 0.12f, V(0.45f, 0.16f, 0.45f), q, Glow(1f, 0.78f, 0.45f)); c.m.Box(head + Vector3.up * 0.04f, V(0.6f, 0.06f, 0.6f), q, SteelDark);
         c.lamps.Add(head + Vector3.down * 0.35f);
     }
@@ -327,7 +328,11 @@ public static partial class WorldPlaces
 
     // ------------------------------------------------------------------ props
 
-    public static void Barrel(Ctx c, float x, float z, Material mat) { Cyl(c, x, 0, z, 0.3f, 0.9f, mat, 12); Cyl(c, x, 0.28f, z, 0.32f, 0.05f, SteelDark, 12); Cyl(c, x, 0.6f, z, 0.32f, 0.05f, SteelDark, 12); }
+    public static void Barrel(Ctx c, float x, float z, Material mat)
+    {
+        Color t = mat == SheetBlue ? new Color(0.35f, 0.55f, 0.82f) : mat == SteelGreen ? new Color(0.4f, 0.64f, 0.45f) : mat == SheetRed ? new Color(0.82f, 0.32f, 0.26f) : new Color(0.74f, 0.46f, 0.3f);
+        if (c.Model("m:Props/Drum", x, z, Mathf.Repeat(x * 91f + z * 53f, 360f), 0f, 0f, t)) return;
+        Cyl(c, x, 0, z, 0.3f, 0.9f, mat, 12); Cyl(c, x, 0.28f, z, 0.32f, 0.05f, SteelDark, 12); Cyl(c, x, 0.6f, z, 0.32f, 0.05f, SteelDark, 12); }
     public static void Crates(Ctx c, float x, float z, int n, float yaw = 0f)
     {
         if (n > 2 && c.Model("m:Props/Crates", x, z, yaw)) return;
@@ -357,9 +362,18 @@ public static partial class WorldPlaces
         for (int i = 0; i < n; i++) { float y = i * 0.24f; c.m.Cone(V(x + c.R * 0.08f, y, z + c.R * 0.08f), 0.42f, 0.11f, 14, Rubber, 0.46f); c.m.Cone(V(x, y + 0.11f, z), 0.46f, 0.11f, 14, Rubber, 0.4f); }
         Cyl(c, x, n * 0.24f - 0.03f, z, 0.24f, 0.02f, Dark, 12);
     }
-    public static void Bench(Ctx c, float x, float z, float yaw, Material mat) { var q = Y(yaw); foreach (float s in new[] { -0.75f, 0.75f }) c.m.Box(V(x, 0, z) + q * V(s, 0, 0), V(0.1f, 0.42f, 0.4f), q, mat); for (int i = 0; i < 3; i++) c.m.Box(V(x, 0.42f, z) + q * V(0, 0, (i - 1) * 0.15f), V(1.8f, 0.05f, 0.13f), q, mat); for (int i = 0; i < 2; i++) c.m.Box(V(x, 0.62f + i * 0.2f, z) + q * V(0, 0, -0.24f), V(1.8f, 0.13f, 0.04f), q, mat); }
+    public static void Bench(Ctx c, float x, float z, float yaw, Material mat)
+    {
+        Color t = mat == SteelGreen ? new Color(0.55f, 0.82f, 0.6f) : mat == Trunk ? new Color(0.76f, 0.72f, 0.68f) : default;
+        if (c.Model("m:Props/Bench", x, z, yaw, 0f, 0f, t)) return;
+        var q = Y(yaw); foreach (float s in new[] { -0.75f, 0.75f }) c.m.Box(V(x, 0, z) + q * V(s, 0, 0), V(0.1f, 0.42f, 0.4f), q, mat); for (int i = 0; i < 3; i++) c.m.Box(V(x, 0.42f, z) + q * V(0, 0, (i - 1) * 0.15f), V(1.8f, 0.05f, 0.13f), q, mat); for (int i = 0; i < 2; i++) c.m.Box(V(x, 0.62f + i * 0.2f, z) + q * V(0, 0, -0.24f), V(1.8f, 0.13f, 0.04f), q, mat); }
     public static void TeaTable(Ctx c, float x, float z, int chairs)
     {
+        if (c.Model("m:Props/TeaTable", x, z, Mathf.Repeat(x * 61f + z * 29f, 360f)))
+        {
+            for (int i = 0; i < chairs; i++) { float a = i * 360f / chairs + 20f; Vector3 p = V(x, 0, z) + Y(a) * V(0, 0, 0.95f); c.Model("m:Props/TeaChair", p.x, p.z, a + 180f); }
+            return;
+        }
         Cyl(c, x, 0, z, 0.05f, 0.7f, SteelDark, 6); Cyl(c, x, 0.7f, z, 0.42f, 0.04f, Steel, 14); Cyl(c, x, 0.74f, z, 0.1f, 0.18f, Paint(0.7f, 0.5f, 0.2f, 0.6f), 8);
         for (int i = 0; i < 2; i++) Cyl(c, x + 0.2f - i * 0.4f, 0.74f, z + 0.12f, 0.035f, 0.09f, Paint(0.55f, 0.2f, 0.06f, 0.6f), 6);
         for (int i = 0; i < chairs; i++)
@@ -369,9 +383,19 @@ public static partial class WorldPlaces
             c.m.Box(p + Vector3.up * 0.45f, V(0.42f, 0.05f, 0.42f), q, Mat); foreach (float s in new[] { -0.18f, 0.18f }) c.m.Box(p + q * V(s, 0.45f, -0.19f), V(0.045f, 0.5f, 0.045f), q, Wood); c.m.Box(p + q * V(0, 0.75f, -0.19f), V(0.4f, 0.16f, 0.03f), q, Wood);
         }
     }
-    public static void Trough(Ctx c, float x, float z, float len, float yaw, Material mat) { var q = Y(yaw); Vector3 o = V(x, 0, z); foreach (float s in new[] { -1f, 1f }) { c.m.Box(o + q * V(s * 0.38f, 0, 0), V(0.12f, 0.6f, len), q, mat); c.m.Box(o + q * V(0, 0, s * (len * 0.5f - 0.06f)), V(0.8f, 0.6f, 0.12f), q, mat); } c.m.Box(o, V(0.7f, 0.45f, len - 0.1f), q, WaterFlat); Solid(c, x, z, 0.9f, 0.6f, len, yaw); }
+    public static void Trough(Ctx c, float x, float z, float len, float yaw, Material mat)
+    {
+        // the model is 3.6 m long along its x; very long troughs stay generated so they are not made twice as tall
+        if (len >= 3f && len <= 4.2f && c.Model("m:Props/WaterTrough", x, z, yaw + 90f, 3.6f * len / 3.5f)) { Solid(c, x, z, 0.9f, 0.6f, len, yaw); return; }
+        var q = Y(yaw); Vector3 o = V(x, 0, z); foreach (float s in new[] { -1f, 1f }) { c.m.Box(o + q * V(s * 0.38f, 0, 0), V(0.12f, 0.6f, len), q, mat); c.m.Box(o + q * V(0, 0, s * (len * 0.5f - 0.06f)), V(0.8f, 0.6f, 0.12f), q, mat); } c.m.Box(o, V(0.7f, 0.45f, len - 0.1f), q, WaterFlat); Solid(c, x, z, 0.9f, 0.6f, len, yaw); }
     public static Material WaterFlat => WorldMesh.Mat(new Color(0.16f, 0.28f, 0.3f), 0.9f);
-    public static void Jar(Ctx c, float x, float z, float s = 1f) { var m = Dye(LookMat.Plaster, 0.6f, 0.38f, 0.26f); c.m.Cone(V(x, 0, z), 0.14f * s, 0.35f * s, 10, m, 0.28f * s); c.m.Cone(V(x, 0.35f * s, z), 0.28f * s, 0.28f * s, 10, m, 0.12f * s); c.m.Cylinder(V(x, 0.63f * s, z), 0.14f * s, 0.07f * s, 10, Quaternion.identity, m); }
+    /// <summary>The zir on its stand; the generated clay pot where the model is not in the build. Row spacing allows width 0.6 to 0.72 m.</summary>
+    public static void Jar(Ctx c, float x, float z, float s = 1f)
+    {
+        float k = Mathf.Clamp(0.82f + (s - 1.1f) * 0.6f, 0.82f, 1.05f);
+        if (!c.Model("m:" + MazraaModels.Zir, x, z, Mathf.Repeat(x * 137f + z * 71f, 360f), 0.69f * k)) Pot(c, x, z, s);
+    }
+    private static void Pot(Ctx c, float x, float z, float s) { var m = Dye(LookMat.Plaster, 0.6f, 0.38f, 0.26f); c.m.Cone(V(x, 0, z), 0.14f * s, 0.35f * s, 10, m, 0.28f * s); c.m.Cone(V(x, 0.35f * s, z), 0.28f * s, 0.28f * s, 10, m, 0.12f * s); c.m.Cylinder(V(x, 0.63f * s, z), 0.14f * s, 0.07f * s, 10, Quaternion.identity, m); }
     public static void Bales(Ctx c, float x, float z, int nx, int nz, int ny, float yaw = 0f)
     {
         for (int y = 0; y < ny; y++) for (int i = 0; i < nx; i++) for (int k = 0; k < nz; k++) if (y < ny - 1 || (i + k) % 3 != 0) c.m.Box(V(x, y * 0.82f, z) + Y(yaw) * V((i - (nx - 1) * 0.5f) * 1.24f, 0, (k - (nz - 1) * 0.5f) * 2.46f), V(1.18f, 0.8f, 2.4f), Y(yaw + c.R * 1.5f), Hay);
@@ -1193,9 +1217,9 @@ public static partial class WorldPlaces
             case "najd_meteor": c.m.Dome(V(0, 0.2f, 0), 0.9f, WorldMesh.Mat(new Color(0.06f, 0.05f, 0.07f), 0.9f), false); for (int i = 0; i < 16; i++) { var q = Y(i * 22.5f); Taper(m, q * V(0, -0.2f, 3.6f), 1.7f, 1.2f, 0.8f, 0.35f, q, Dye(LookMat.Sand, 0.42f, 0.2f, 0.13f)); } break;
             case "najd_grandfather_palm": if (!MazraaModels.Has(OldPalm)) { c.m.Cylinder(V(0, 0, 0), 0.34f, 11f, 9, Quaternion.Euler(3f, 0, 0), Trunk); for (int i = 0; i < 12; i++) { var q = Y(i * 30f) * Quaternion.Euler(i % 2 == 0 ? 20f : -12f, 0, 0); m.Box(V(0, 11f, 0.55f) + q * V(0, 0, 1.9f), V(0.6f, 0.06f, 3.8f), q, Dye(LookMat.Grass, 0.26f, 0.4f, 0.16f)); } } Box(c, 0, 1.4f, 0.4f, 0.32f, 0.26f, 0.05f, WoodPale); Bench(c, 1.6f, 1.6f, 200f, Trunk); break;
             case "najd_truck_wreck": case "delta_sunk_boat": if (id == "delta_sunk_boat") { Boat(c, 0, 0.5f, 0, 8f, 25f, 1, false); m.Cylinder(V(0.4f, 0.4f, 0.8f), 0.08f, 6f, 7, Quaternion.Euler(18f, 0, 12f), Wood); Box(c, 0.6f, 0.75f, -1.2f, 0.7f, 0.45f, 0.45f, Wood, 30f); } else { var q = Quaternion.Euler(4f, 35f, -6f); m.Box(q * V(0, 0.2f, 0), V(1.7f, 0.55f, 4.4f), q, SheetRust); m.Box(q * V(0, 0.75f, 0.5f), V(1.5f, 0.75f, 1.4f), q, SheetRust); m.Box(q * V(0, 0.85f, 1.22f), V(1.3f, 0.5f, 0.05f), q, Dark); m.Box(q * V(0, 0.75f, -1.2f), V(1.5f, 0.06f, 1.7f), q, Dark); foreach (float s in new[] { -0.82f, 0.82f }) m.Box(q * V(s, 0.75f, -1.2f), V(0.07f, 0.4f, 1.9f), q, SheetRust); Rocks(m, Vector3.zero, 4f, 6, c.rnd, Stone, ground); Solid(c, 0, 0, 2f, 1.5f, 4.4f, 35f); } break;
-            case "delta_sakia": Box(c, 0, 0, 0, 0.9f, 0.35f, 0.9f, BrickOld); Jar(c, 0, 0, 1.6f); break;
+            case "delta_sakia": Box(c, 0, 0, 0, 0.9f, 0.35f, 0.9f, BrickOld); Pot(c, 0, 0, 1.6f); break;
             case "delta_grandma_tree": Box(c, 0, 0, 0, 0.5f, 0.5f, 0.12f, WoodPale, 20f); break;
-            case "delta_kiln_cat": Box(c, 0, 0, 0, 0.8f, 0.25f, 0.6f, Mat); Jar(c, 0.8f, 0.2f, 0.6f); break;
+            case "delta_kiln_cat": Box(c, 0, 0, 0, 0.8f, 0.25f, 0.6f, Mat); Pot(c, 0.8f, 0.2f, 0.6f); break;
             case "delta_lock_key": Box(c, 0, 0, 0, 0.5f, 0.3f, 0.35f, SteelGreen, 25f); break;
         }
     }

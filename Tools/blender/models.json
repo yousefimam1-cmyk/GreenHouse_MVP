@@ -627,6 +627,23 @@
   ],
   "use": "One plant, growth stage 4 of 4"
  },
+ "Bench": {
+  "kb": 572,
+  "path": "Models/Mazraa/Props/Bench",
+  "place": "Yards, squares, roadside shade (WorldPlaces.Bench)",
+  "sheet": "docs/art/sheets/Bench.jpg",
+  "size": [
+   1.8,
+   0.55,
+   0.93
+  ],
+  "tex": 512,
+  "tris": [
+   680,
+   204
+  ],
+  "use": "Plank bench with back and arms"
+ },
  "Campfire": {
   "kb": 0,
   "path": "Models/Mazraa/Props/Campfire",
@@ -1258,6 +1275,23 @@
   ],
   "use": "Older Delta farmhouse: whitewashed mud brick with a blue dado, reed porch, bread oven, rooftop straw"
  },
+ "Drum": {
+  "kb": 448,
+  "path": "Models/Mazraa/Props/Drum",
+  "place": "Yards, workshops, depots (WorldPlaces.Barrel)",
+  "sheet": "docs/art/sheets/Drum.jpg",
+  "size": [
+   0.61,
+   0.6,
+   0.9
+  ],
+  "tex": 512,
+  "tris": [
+   940,
+   376
+  ],
+  "use": "Steel drum with rolled hoops; pale paint, tinted in game"
+ },
  "Eucalyptus_1": {
   "kb": 313,
   "path": "Models/Mazraa/Trees/Eucalyptus_1",
@@ -1495,6 +1529,23 @@
    429
   ],
   "use": "Three clay water jars"
+ },
+ "Lantern": {
+  "kb": 409,
+  "path": "Models/Mazraa/Props/Lantern",
+  "place": "Every lamp post and gate lamp (WorldPlaces.Lamp)",
+  "sheet": "docs/art/sheets/Lantern.jpg",
+  "size": [
+   0.74,
+   0.74,
+   0.63
+  ],
+  "tex": 512,
+  "tris": [
+   250,
+   99
+  ],
+  "use": "Iron and brass lantern cage; the lit glass is drawn in code"
  },
  "Mango_1": {
   "kb": 295,
@@ -2140,6 +2191,40 @@
   ],
   "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
  },
+ "TeaChair": {
+  "kb": 521,
+  "path": "Models/Mazraa/Props/TeaChair",
+  "place": "Round the tea tables (WorldPlaces.TeaTable)",
+  "sheet": "docs/art/sheets/TeaChair.jpg",
+  "size": [
+   0.48,
+   0.52,
+   0.95
+  ],
+  "tex": 512,
+  "tris": [
+   448,
+   156
+  ],
+  "use": "Cafe chair with a rush seat"
+ },
+ "TeaTable": {
+  "kb": 625,
+  "path": "Models/Mazraa/Props/TeaTable",
+  "place": "Tea spots, yards, village squares (WorldPlaces.TeaTable)",
+  "sheet": "docs/art/sheets/TeaTable.jpg",
+  "size": [
+   0.86,
+   0.86,
+   0.96
+  ],
+  "tex": 512,
+  "tris": [
+   1010,
+   281
+  ],
+  "use": "Round cafe table with a tray, brass teapot and two glasses of tea"
+ },
  "Tent": {
   "kb": 0,
   "path": "Models/Mazraa/Props/Tent",
@@ -2195,6 +2280,40 @@
    6
   ],
   "use": "Bark + leaf cut-out, 4 LODs (last: picture cards). Vertex colour R bend, G flutter, B phase, A occlusion"
+ },
+ "WaterJar": {
+  "kb": 668,
+  "path": "Models/Mazraa/Props/WaterJar",
+  "place": "Yards, doorways, markets, wells, shop decor (fl_zir)",
+  "sheet": "docs/art/sheets/WaterJar.jpg",
+  "size": [
+   0.69,
+   0.68,
+   1.06
+  ],
+  "tex": 512,
+  "tris": [
+   1482,
+   414
+  ],
+  "use": "Zir: clay water jar in a wooden stand, lid and tin cup (MazraaModels.ZirTint for colour variants)"
+ },
+ "WaterTrough": {
+  "kb": 507,
+  "path": "Models/Mazraa/Props/WaterTrough",
+  "place": "Wells, pens, markets (WorldPlaces.Trough)",
+  "sheet": "docs/art/sheets/WaterTrough.jpg",
+  "size": [
+   3.62,
+   0.96,
+   0.59
+  ],
+  "tex": 512,
+  "tris": [
+   496,
+   198
+  ],
+  "use": "Stone water trough, 3.5 m"
  },
  "Well/Handle": {
   "kb": 0,

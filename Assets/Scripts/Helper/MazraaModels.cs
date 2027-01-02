@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -39,6 +40,35 @@ public static class MazraaModels
         WorldSolids.Fit(go.transform, "Well/Well", Vector3.zero);
         foreach (var t in go.GetComponentsInChildren<Transform>(true)) if (t != null && t.name == "Handle") return t;
         return go.transform;
+    }
+
+    public const string Zir = "Props/WaterJar";
+    // colour variants of the one texture set: as baked, older and paler, darker red
+    private static readonly Color[] ZirTints = { Color.white, new Color(0.86f, 0.9f, 0.88f), new Color(0.9f, 0.76f, 0.7f) };
+    private static readonly Dictionary<(Material, Color), Material> tinted = new Dictionary<(Material, Color), Material>();
+
+    /// <summary>Give the zir at a spot one of its colours (the same spot always the same colour).</summary>
+    public static void TintZir(GameObject go, float x, float z)
+    {
+        int v = (int)Mathf.Repeat(Mathf.Floor(x * 3f + z * 7f), 3f);
+        if (v != 0) Tint(go, ZirTints[v]);
+    }
+
+    /// <summary>Colour variant of a model without a second texture: one shared material copy per colour.</summary>
+    public static void Tint(GameObject go, Color colour)
+    {
+        if (go == null) return;
+        foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+        {
+            var src = r.sharedMaterial; if (src == null) continue;
+            if (!tinted.TryGetValue((src, colour), out var m) || m == null)
+            {
+                tinted[(src, colour)] = m = new Material(src) { name = src.name + " tint" };
+                if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", colour);
+                if (m.HasProperty("_Color")) m.SetColor("_Color", colour);
+            }
+            r.sharedMaterial = m;
+        }
     }
 
     private static float Inv(float v) => Mathf.Abs(v) < 1e-4f ? 1f : 1f / v;

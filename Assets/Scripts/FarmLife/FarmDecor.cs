@@ -43,6 +43,8 @@ public class FarmDecor : MonoBehaviour
         {
             case "zir":
             {
+                var ours = MazraaModels.Spawn(MazraaModels.Zir, t);
+                if (ours != null) return new Vector3(0.75f, 1.15f, 0.75f);   // the pick-up box is its solid box
                 var clay = M(0.7f, 0.45f, 0.28f, 0.15f);
                 Build.Part(PrimitiveType.Cube, t, new Vector3(0, 0.25f, 0), new Vector3(0.7f, 0.5f, 0.7f), M(0.4f, 0.3f, 0.2f), "Stand");
                 Build.Part(PrimitiveType.Sphere, t, new Vector3(0, 0.85f, 0), new Vector3(0.6f, 0.8f, 0.6f), clay, "Jar");

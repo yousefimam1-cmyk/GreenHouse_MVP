@@ -1,0 +1,41 @@
+#if UNITY_5_3_OR_NEWER
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+/// <summary>Scenario "props7": one picture of each new yard prop beside the player, on both maps.</summary>
+public partial class SladePlaytest
+{
+    private IEnumerator PropsBody(string map)
+    {
+        yield return CloseAll(); Fast(); var w = OpenWorld.Instance; var c = WorldClock.Instance; c.ApplyRemote(c.Day, 0.2f, Weather.Sunny);
+        var left = new List<string> { "WaterJar", "TeaTable", "TeaChair", "Bench", "Drum", "WaterTrough", "Lantern" };
+        var spots = new List<Vector3> { Body.position }; spots.AddRange(w.Layout.Pois.OrderBy(p => Flat(p.pos, Body.position)).Select(p => p.pos));
+        foreach (var s in spots)
+        {
+            if (left.Count == 0) break;
+            Vector3 at = new Vector3(s.x, 0f, s.z); at.y = w.TerrainY(at); Put(at); w.StreamNow(at); yield return Game(0.8f);
+            var all = FindObjectsByType<Transform>(FindObjectsSortMode.None);
+            foreach (var name in left.ToArray())
+            {
+                var t = all.Where(x => x != null && x.name == "Props/" + name && Flat(x.position, at) < 120f).OrderBy(x => Flat(x.position, at)).FirstOrDefault();
+                if (t == null) continue;
+                left.Remove(name);
+                Vector3 p = t.position, f = t.forward; bool tall = name == "Lantern";
+                Vector3 look = p + Vector3.up * (tall ? -0.4f : 0.7f), from = look; float far = tall ? 4.5f : name == "WaterJar" ? 2.2f : 2.9f;
+                foreach (float turn in new[] { 20f, -35f, 75f, -90f, 135f, -150f, 180f })   // the first side with a clear view
+                {
+                    from = look + Quaternion.Euler(0f, turn, 0f) * f * far + Vector3.up * (tall ? 0.2f : 1f);
+                    Vector3 d = from - look; if (!Physics.Raycast(look + d.normalized * 0.8f, d.normalized, d.magnitude - 0.8f, ~0, QueryTriggerInteraction.Ignore)) break;
+                }
+                Vector3 side = Vector3.Cross(Vector3.up, (from - look).normalized).normalized; Put(p + side * (name == "WaterTrough" ? 2.4f : 1.2f)); Body.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(from - p, Vector3.up)); yield return Game(0.6f);
+                if (t == null) continue;
+                yield return Tour(map + "_" + name, from, look);
+                Note(map + " " + name + " at " + V(p));
+            }
+        }
+        Expect(left.Count == 0, map + ": not found: " + string.Join(", ", left.ToArray()));
+    }
+}
+#endif
