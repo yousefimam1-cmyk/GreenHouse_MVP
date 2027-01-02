@@ -259,7 +259,12 @@ public static partial class WorldPlaces
         c.lamps.Add(head + Vector3.down * 0.35f);
         bool ours = c.Model("m:Props/Lantern", head.x, head.z, q.eulerAngles.y, 0f, head.y - 0.34f);
         float top = ours ? head.y - 0.34f : head.y;   // the post carries the lantern, it does not run through it
-        if (post) { c.m.Box(V(head.x, 0, head.z), V(0.12f, top, 0.12f), q, SteelDark); c.m.Box(V(head.x, 0, head.z), V(0.35f, 0.3f, 0.35f), q, Concrete); }
+        if (post)
+        {
+            Vector3 foot = V(head.x, 0, head.z);
+            c.m.Cone(foot, 0.085f, top, 10, SteelDark, 0.05f); c.m.Cone(foot, 0.2f, 0.28f, 10, Concrete, 0.15f);
+            foreach (float y in new[] { 0.5f, top - 0.16f }) c.m.Cylinder(foot + Vector3.up * y, 0.095f, 0.07f, 10, Quaternion.identity, SteelDark);
+        }
         if (ours) { c.m.Box(head + Vector3.down * 0.27f, V(0.17f, 0.34f, 0.17f), q, Glow(1f, 0.78f, 0.45f)); return; }
         c.m.Box(head + Vector3.down * 0.12f, V(0.45f, 0.16f, 0.45f), q, Glow(1f, 0.78f, 0.45f)); c.m.Box(head + Vector3.up * 0.04f, V(0.6f, 0.06f, 0.6f), q, SteelDark);
     }
@@ -343,7 +348,23 @@ public static partial class WorldPlaces
     {
         var q = Y(yaw); Vector3 o = V(x, y, z);
         if (y < 0.12f && Mathf.Min(w, d) > 2.5f) c.m.Edge(GroundEdge.Dust(c.delta)).Rect(V(x, y + 0.012f, z), q, w, d, 0.5f, 1.4f);   // no ruler-straight cut on the ground
+        if (mat == Carpet) { Rug(c, o, q, w, d); return; }
         c.m.AddQuad(mat, o + q * V(-w / 2, 0, -d / 2), o + q * V(-w / 2, 0, d / 2), o + q * V(w / 2, 0, d / 2), o + q * V(w / 2, 0, -d / 2));
+    }
+
+    /// <summary>A rug with thickness, dark bound edges and a knotted fringe at both ends (low enough to walk over).</summary>
+    private static void Rug(Ctx c, Vector3 o, Quaternion q, float w, float d)
+    {
+        c.m.Box(o + Vector3.down * 0.02f, V(w, 0.045f, d), q, Carpet);
+        foreach (float s in new[] { -1f, 1f })
+        {
+            c.m.Box(o + q * V(s * (w / 2 - 0.03f), 0.026f, 0), V(0.06f, 0.008f, d), q, Dark);
+            for (float x = -w / 2 + 0.03f; x < w / 2 - 0.02f; x += 0.07f)
+            {
+                float len = 0.1f + 0.05f * Mathf.Repeat(Mathf.Sin(x * 91f) * 437f, 1f);
+                c.m.Box(o + q * V(x, -0.01f, s * (d / 2 + len / 2)), V(0.018f, 0.012f, len), q * Y(Mathf.Sin(x * 57f) * 9f), Cream);
+            }
+        }
     }
 
     // ------------------------------------------------------------------ props
@@ -492,6 +513,7 @@ public static partial class WorldPlaces
     {
         m.Cylinder(o + Vector3.down * 0.3f, 0.13f, 8.2f, 6, Quaternion.identity, Wood, true);
         m.Box(o + Vector3.up * 7.2f, V(1.8f, 0.12f, 0.12f), q, Wood);
+        foreach (float s in new[] { -0.55f, 0.55f }) { Vector3 a = o + Vector3.up * 6.65f, e = o + q * V(s, 7.22f, 0) - a; m.Box(a, V(0.05f, e.magnitude, 0.05f), Quaternion.FromToRotation(Vector3.up, e), SteelDark); }   // braces
         foreach (float s in new[] { -0.75f, 0.75f }) m.Cylinder(o + q * V(s, 7.3f, 0), 0.05f, 0.16f, 6, Quaternion.identity, Gypsum);
     }
     public static void Wire(WorldMesh m, Vector3 a, Vector3 b)

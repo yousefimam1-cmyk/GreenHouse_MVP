@@ -46,7 +46,14 @@ public struct PlaceModel
         float k = size > 0f && b.size.x > 0.1f ? Mathf.Clamp(size / b.size.x, 0.82f, 1.6f) : 1f;
         m.transform.localPosition -= new Vector3(b.center.x, 0f, b.center.z);
         if (n == MazraaModels.Zir) MazraaModels.TintZir(go, x, z); else if (tint.a > 0f) MazraaModels.Tint(go, tint);
-        WorldSolids.Dress(go, n, b); go.transform.localScale = Vector3.one * k;
+        WorldSolids.Dress(go, n, b);
+        if (n == "NajdKit/NajdBench" && MazraaModels.Has(MazraaModels.Zir))   // the courtyard bench's two water jars are the real zir
+            foreach (var at in new[] { new Vector3(0.55f, 0.45f, -0.05f), new Vector3(-0.3f, 0.45f, 0f) })
+            {
+                var jar = MazraaModels.Spawn(MazraaModels.Zir, go.transform); jar.transform.localPosition = at - new Vector3(b.center.x, 0f, b.center.z);
+                jar.transform.localScale = Vector3.one * 0.72f; MazraaModels.TintZir(jar, at.x * 9f + x, z);
+            }
+        go.transform.localScale = Vector3.one * k;
         go.transform.localPosition = new Vector3(x, y, z); go.transform.localRotation = rot;
         return go;
     }

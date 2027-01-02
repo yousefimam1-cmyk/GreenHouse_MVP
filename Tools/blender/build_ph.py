@@ -365,31 +365,32 @@ if want("Sheaf"):
         parts.append(ring("twine", 0.105, 0.016, 0.85, col, sy=0.9, n=14, cx=cx))
     done(parts, "Sheaf", "Three standing sheaves of dry stalks, tied", "Against the farm yard wall", lods=(0.35, 0.12))
 
+def crate(wood, col, rnd, x, z, rz, goods):
+    o = [textured(box("bot", (0.6, 0.42, 0.025), (0, 0, 0), wood, bevel=0.004), 1.4)]
+    for s in (-1, 1):
+        for h in (0.02, 0.115, 0.21):
+            o.append(textured(box("side", (0.62, 0.018, 0.07), (0, s * 0.21, h), wood, bevel=0.004), 1.5))
+            o.append(textured(box("end", (0.018, 0.4, 0.07), (s * 0.3, 0, h), wood, bevel=0.004), 1.5))
+        for t in (-1, 1):
+            o.append(textured(box("post", (0.04, 0.04, 0.3), (s * 0.29, t * 0.19, 0), wood, bevel=0.005), 2.0))
+    cell, r, sx, nx, ny = goods
+    o.append(paint(box("fill", (0.54, 0.36, 0.14), (0, 0, 0.03), col), cell))
+    for layer in range(2):
+        for i in range(nx - layer):
+            for j in range(ny - layer):
+                p = (-0.27 + 0.54 * (i + 0.5 + layer * 0.5) / nx + rnd.uniform(-.012, .012), -0.18 + 0.36 * (j + 0.5 + layer * 0.5) / ny + rnd.uniform(-.012, .012), 0.22 + layer * r * 1.1)
+                f = lathe("veg", [(0.004, -r), (r * 0.85, -r * 0.55), (r * 0.9, r * 0.5), (0.004, r * 0.85)], (0, 0, 0), col, segs=6, sharp=80)
+                paint(f, cell); f.data.transform(Matrix.Translation(p) @ Matrix.Rotation(rnd.uniform(0, 3.1), 4, 'Z') @ Matrix.Rotation(rnd.uniform(-.3, .3), 4, 'Y') @ Matrix.Diagonal(Vector((sx, 1, 1, 1))))
+                o.append(f)
+    return [place(q, (x, 0, z), rz) for q in o]
+
+
 if want("Crates"):
     wood, col = planks(), atlas(); rnd = random.Random(2); parts = []
 
-    def crate(x, z, rz, goods):
-        o = [textured(box("bot", (0.6, 0.42, 0.025), (0, 0, 0), wood, bevel=0.004), 1.4)]
-        for s in (-1, 1):
-            for h in (0.02, 0.115, 0.21):
-                o.append(textured(box("side", (0.62, 0.018, 0.07), (0, s * 0.21, h), wood, bevel=0.004), 1.5))
-                o.append(textured(box("end", (0.018, 0.4, 0.07), (s * 0.3, 0, h), wood, bevel=0.004), 1.5))
-            for t in (-1, 1):
-                o.append(textured(box("post", (0.04, 0.04, 0.3), (s * 0.29, t * 0.19, 0), wood, bevel=0.005), 2.0))
-        cell, r, sx, nx, ny = goods
-        o.append(paint(box("fill", (0.54, 0.36, 0.14), (0, 0, 0.03), col), cell))
-        for layer in range(2):
-            for i in range(nx - layer):
-                for j in range(ny - layer):
-                    p = (-0.27 + 0.54 * (i + 0.5 + layer * 0.5) / nx + rnd.uniform(-.012, .012), -0.18 + 0.36 * (j + 0.5 + layer * 0.5) / ny + rnd.uniform(-.012, .012), 0.22 + layer * r * 1.1)
-                    f = lathe("veg", [(0.004, -r), (r * 0.85, -r * 0.55), (r * 0.9, r * 0.5), (0.004, r * 0.85)], (0, 0, 0), col, segs=6, sharp=80)
-                    paint(f, cell); f.data.transform(Matrix.Translation(p) @ Matrix.Rotation(rnd.uniform(0, 3.1), 4, 'Z') @ Matrix.Rotation(rnd.uniform(-.3, .3), 4, 'Y') @ Matrix.Diagonal(Vector((sx, 1, 1, 1))))
-                    o.append(f)
-        return [place(q, (x, 0, z), rz) for q in o]
-
     for x, z, rz, g in ((-0.69, 0, 0.05, ("tomato", 0.048, 1.0, 5, 4)), (0.0, 0, -0.03, ("lemon", 0.04, 1.3, 5, 4)), (0.69, 0, 0.08, ("green", 0.032, 3.2, 3, 5)),
                         (-0.36, 0.305, -0.1, ("onion", 0.052, 1.0, 4, 3)), (0.35, 0.305, 0.14, ("aubergine", 0.045, 2.1, 3, 4))):
-        parts += crate(x, z, rz, g)
+        parts += crate(wood, col, rnd, x, z, rz, g)
     done(parts, "Crates", "Slatted crates of tomatoes, lemons, cucumbers, onions and aubergines", "Markets, farm yard, shops", lods=(0.4, 0.12))
 
 if want("Cart"):
@@ -477,3 +478,145 @@ if want("Rug"):
     flat = d + "/rug_arm.png"; Image.new("RGB", (64, 64), (235, 240, 0)).save(flat)
     texset("rug", "rug", p, d + "/hessian_230_nor_gl.jpg", flat)
     print("DONE Rug")
+
+
+# ---------------------------------------------------------------- wave 3: cloth
+def cloth_set(name, palette=None, rows=None, seed=3):
+    """An own woven stripe pattern over the weave normal of the hessian; tiled."""
+    import patterns
+    d = fetch_texture("hessian_230"); p = patterns.stripe_cloth("w3_" + name, 1024, 1024, seed=seed, palette=palette, rows=rows)
+    flat = d + "/cloth_arm.png"; Image.new("RGB", (64, 64), (235, 240, 0)).save(flat)
+    return texset(name, name, p, d + "/hessian_230_nor_gl.jpg", flat)
+
+
+def sheet(name, grid, mat, k=0.5, turn=False, thick=0.008):
+    """A cloth surface through grid[j][i] (rows of points), seen from both sides; uv by length along it."""
+    nv, nu = len(grid), len(grid[0])
+    V_ = [tuple(p) for r in grid for p in r] + [(p[0], p[1], p[2] - thick) for r in grid for p in r]
+    F_, U_ = [], []
+    lu = [0.0]; lv = [0.0]
+    for i in range(1, nu): lu.append(lu[-1] + (Vector(grid[0][i]) - Vector(grid[0][i - 1])).length)
+    for j in range(1, nv): lv.append(lv[-1] + (Vector(grid[j][0]) - Vector(grid[j - 1][0])).length)
+    for side in (0, 1):
+        o = side * nv * nu
+        for j in range(nv - 1):
+            for i in range(nu - 1):
+                q = [(j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i)]
+                if side: q.reverse()
+                F_.append([o + a * nu + b for a, b in q])
+                U_.append([(lv[a] * k, lu[b] * k) if turn else (lu[b] * k, lv[a] * k) for a, b in q])
+    o = raw(name, V_, F_, mat, sharp=80)
+    uv = o.data.uv_layers.new(name="UVMap")
+    for p, u in zip(o.data.polygons, U_):
+        for li in p.loop_indices:
+            co = o.data.vertices[o.data.loops[li].vertex_index].co
+            n = min(range(len(F_[p.index])), key=lambda t: (Vector(V_[F_[p.index][t]]) - co).length_squared)
+            uv.data[li].uv = u[n]
+    return o
+
+
+def pillow(mat, w, d, h, loc, rz=0.0, seed=0, k=0.9):
+    """A stuffed cushion: puffed middle, pinched seams, pointed corners."""
+    n = 10; top, bot = [], []
+    for j in range(n + 1):
+        a, b = [], []
+        for i in range(n + 1):
+            u, v = i / n * 2 - 1, j / n * 2 - 1
+            puff = max(0.0, (1 - abs(u) ** 4) * (1 - abs(v) ** 4)) ** 0.4
+            x, y = u * w / 2 * (1 - 0.06 * (1 - v * v) * abs(u)), v * d / 2 * (1 - 0.08 * (1 - u * u) * abs(v))
+            z = h * puff * (0.9 + 0.2 * noise.noise(Vector((u * 2 + seed, v * 2, 0))))
+            a.append((x, y, h * 0.22 + z * 0.78)); b.append((x, y, h * 0.22 - min(h * 0.22, z * 0.3)))
+        top.append(a); bot.append(b)
+    parts = [sheet("pt", top, mat, k, thick=0.001), sheet("pb", bot, mat, k, thick=0.001)]
+    return [place(o, loc, rz) for o in parts]
+
+
+def floor_rug(mat, col, w, d, loc, rz=0.0):
+    """A rug with thickness, a few soft wrinkles and a knotted fringe at both ends."""
+    nx, ny = 24, 16
+    top = [[(-w / 2 + w * i / nx, -d / 2 + d * j / ny, 0.025 + 0.012 * max(0.0, noise.noise(Vector((i * 0.35, j * 0.35, 2))))) for i in range(nx + 1)] for j in range(ny + 1)]
+    parts = [sheet("rug", top, mat, 0.45, thick=0.022)]
+    rnd = random.Random(8)
+    for s in (-1, 1):
+        for j in range(int(d / 0.035)):
+            y = -d / 2 + 0.02 + j * 0.035
+            parts.append(paint(raw("fr", [(s * w / 2, y - 0.007, 0.018), (s * w / 2, y + 0.007, 0.018), (s * (w / 2 + rnd.uniform(0.09, 0.13)), y + rnd.uniform(-0.015, 0.015), 0.004)],
+                                   [(0, 1, 2), (2, 1, 0)] if s > 0 else [(2, 1, 0), (0, 1, 2)]), "cream"))
+            parts[-1].data.materials.clear(); parts[-1].data.materials.append(col)
+    for y in (-d / 2, d / 2):
+        parts.append(paint(tube("edge", [(-w / 2, y, 0.012), (w / 2, y, 0.012)], 0.014, col, segs=5), "red"))
+    return [place(o, loc, rz) for o in parts]
+
+
+if want("Stall"):
+    wood, col, burlap = planks(), atlas(), hessian(); rnd = random.Random(6)
+    awn = cloth_set("awning", palette=[(176, 74, 34), (236, 226, 204), (236, 226, 204), (176, 74, 34), (176, 74, 34)], rows=[("plain", 0, 40), ("line", 2, 4), ("plain", 1, 40), ("line", 2, 4)] * 3)
+    skirt = texset("rug", "rug", None, None, None)
+    parts = []
+    for i in range(9):
+        parts.append(textured(box("top", (3.15, 0.135, 0.045), (0, -0.56 + i * 0.14, 0.9), wood, bevel=0.007), 1.1))
+    for sx in (-1.45, 1.45):
+        for sy in (-0.5, 0.5):
+            parts.append(textured(box("leg", (0.09, 0.09, 0.9), (sx, sy, 0), wood, bevel=0.012), 1.6))
+        parts.append(textured(box("brace", (0.05, 1.0, 0.07), (sx, 0, 0.22), wood, bevel=0.008), 1.6))
+    parts.append(textured(box("back", (2.9, 0.04, 0.5), (0, 0.52, 0.3), wood, bevel=0.006), 1.1))
+    parts.append(sheet("skirt", [[(-1.55 + 3.1 * i / 40, -0.6 - 0.035 * math.sin(i * 1.6) * (1 - j / 6), 0.14 + 0.78 * j / 6) for i in range(41)] for j in range(7)], skirt, 0.8))
+    for sx in (-1.5, 1.5):
+        for sy, hh in ((-0.85, 2.27), (0.75, 2.7)):
+            parts.append(textured(cyl("post", 0.05, hh, (sx, sy, 0), wood, segs=9, r_top=0.04), 1.6))
+    roof = []
+    for j in range(13):
+        v = j / 12; y = -1.12 + 2.07 * v; z = 2.25 + 0.5 * v - 0.11 * math.sin(math.pi * v)
+        roof.append([(-1.68 + 3.36 * i / 36, y, z - 0.09 * math.sin(math.pi * i / 36) * math.sin(math.pi * v) + 0.014 * math.sin(i * 1.7 + j)) for i in range(37)])
+    parts.append(sheet("awn", roof, awn, 0.75, turn=True))
+    val = []
+    for j, drop in enumerate((1.0, 0.5, 0.0)):
+        val.append([(-1.68 + 3.36 * i / 60, -1.13 - 0.02 * drop * math.sin(i * 0.9), 2.25 - drop * (0.17 + 0.11 * abs(math.sin(i / 60 * math.pi * 9)))) for i in range(61)])
+    parts.append(sheet("val", val, awn, 0.75, turn=True))
+    for x in (-1.6, 1.6):
+        parts.append(textured(tube("rail", [(x, -1.12, 2.25), (x, 0.95, 2.73)], 0.028, wood, segs=6), 2))
+    for x, g in ((-1.05, ("tomato", 0.055, 1.0, 4, 3)), (-0.35, ("lemon", 0.048, 1.3, 4, 3)), (0.35, ("onion", 0.056, 1.0, 4, 3)), (1.05, ("aubergine", 0.05, 2.0, 3, 3))):
+        for o in crate(wood, col, rnd, 0, 0, 0, g):
+            o.data.transform(Matrix.Translation((x, -0.16, 0.99)) @ Matrix.Rotation(0.2, 4, 'X') @ Matrix.Scale(0.92, 4)); parts.append(o)
+    for x, seed in ((-1.15, 3), (0.9, 9)):
+        parts += standing(burlap, col, x, 0.33, 0.945, seed, 0.46)
+    for x, h in ((-0.35, 0.3), (0.05, 0.24), (0.42, 0.33)):
+        parts.append(paint(lathe("jar", [(0.06, 0), (0.11, 0.07), (0.12, h * 0.5), (0.06, h * 0.82), (0.07, h), (0.004, h * 0.96)], (x, 0.36, 0.945), col, segs=14), "orange"))
+    parts += standing(burlap, col, -1.95, 0.15, 0, 5, 0.7)
+    done(parts, "Stall", "Market stall: sagging striped awning with scalloped edge, crates, sacks and jars; counter faces +Z", "Souqs, roadside stand, farm shop", lods=(0.35, 0.1))
+
+if want("Tent"):
+    wood, col = planks(), atlas(); sadu = texset("rug", "rug", None, None, None)
+    goat = cloth_set("goat", palette=[(62, 50, 42), (40, 33, 30), (206, 196, 174), (62, 50, 42), (62, 50, 42)],
+                     rows=[("plain", 0, 60), ("plain", 1, 26), ("line", 2, 7), ("plain", 1, 26), ("plain", 0, 60), ("plain", 1, 14)], seed=5)
+    tw, td = 5.2, 3.6; parts = []
+    def roofz(x, y):
+        u = x / tw + 0.5; peak = 1.0 - abs(y / td) * 2; sag = 0.2 * abs(math.sin(u * math.pi * 3))
+        return 1.5 + (1.0 - sag) * max(0.0, peak) ** 0.8 - sag * 0.2
+    xs = [-tw / 2 - 0.1 + (tw + 0.2) * i / 42 for i in range(43)]; ys = [-td / 2 - 0.12 + (td + 0.24) * j / 20 for j in range(21)]
+    parts.append(sheet("roof", [[(x, y, roofz(x, y) + 0.012 * noise.noise(Vector((x * 3, y * 3, 0)))) for x in xs] for y in ys], goat, 0.55, thick=0.025))
+    parts.append(sheet("back", [[(x, td / 2 - 0.05 + 0.05 * math.sin(x * 5) * math.sin(math.pi * j / 6), roofz(x, td / 2 - 0.05) * j / 6) for x in xs[1:-1]] for j in range(7)], goat, 0.55))
+    for sx in (-1, 1):
+        parts.append(sheet("side", [[(sx * (tw / 2 - 0.03) + 0.04 * math.sin(y * 6) * math.sin(math.pi * j / 6), y, roofz(sx * (tw / 2 - 0.03), y) * j / 6) for y in ys[1:-1]] for j in range(7)], goat, 0.55))
+    val = [[(x, -td / 2 - 0.13, roofz(x, -td / 2) - drop * (0.12 + 0.07 * abs(math.sin(x * 7)))) for x in xs] for drop in (1.0, 0.0)]
+    parts.append(sheet("val", val, sadu, 1.2))
+    for px in (-tw / 3, 0, tw / 3):
+        parts.append(textured(cyl("pole", 0.05, roofz(px, 0), (px, 0, 0), wood, segs=7), 1.6))
+        parts.append(textured(cyl("front", 0.042, roofz(px, -td / 2), (px, -td / 2 + 0.05, 0), wood, segs=7), 1.6))
+    for px in (-tw / 2, -tw / 6, tw / 6, tw / 2):
+        for sy in (-1, 1):
+            parts.append(rope("twine", [(px, sy * td / 2, 1.45), (px * 1.12, sy * (td / 2 + 1.2), 0.02)], 0.012, col, 4))
+            parts.append(textured(cyl("peg", 0.035, 0.18, (px * 1.12, sy * (td / 2 + 1.2), 0), wood, segs=5), 3))
+    parts += floor_rug(sadu, col, 3.6, 2.3, (0, -0.15, 0))
+    div = [[(0.9 + 0.035 * math.sin(y * 7) * (1 - j / 5), y, 1.35 * j / 5) for y in [-0.3 + 2.0 * i / 20 for i in range(21)]] for j in range(6)]
+    parts.append(sheet("div", div, sadu, 0.9))
+    for i, x in enumerate((-2.0, -1.25, -0.5, 0.25)):
+        parts += pillow(sadu, 0.72, 0.52, 0.22, (x, 1.35, 0.03), 0.04 * (i % 2), i)
+        parts += pillow(sadu, 0.6, 0.18, 0.42, (x, 1.64, 0.18), 0.02, i + 7)
+    for i, y in enumerate((-0.4, 0.45)):
+        parts += pillow(sadu, 0.75, 0.5, 0.2, (-2.2, y, 0.03), math.pi / 2, i + 3)
+    done(parts, "Tent", "Goat-hair camp tent, open to +Z: sagging cloth, rug with fringe, cushions, divider", "Bedouin camp, desert rest stops, herders", lods=(0.4, 0.12))
+
+if want("Cushion"):
+    sadu = texset("rug", "rug", None, None, None)
+    done(pillow(sadu, 1.2, 0.55, 0.28, (0, 0, 0), 0, 2), "Cushion", "Floor cushion", "Majlis corners", lods=(0.4, 0.15))
