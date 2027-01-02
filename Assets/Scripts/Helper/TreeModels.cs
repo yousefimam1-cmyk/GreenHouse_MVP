@@ -53,8 +53,18 @@ public static class TreeModels
         string n = Pick(type.ToString(), variant); if (n == null) return false;
         var go = MazraaModels.Spawn(n, root.transform); if (go == null) return false;
         foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = root.layer;
+        if (!Application.isEditor) foreach (var r in go.GetComponentsInChildren<Renderer>(true)) foreach (var m in r.sharedMaterials) Dull(m);
         TreeSway.Add(go.transform);
         return true;
+    }
+
+    private static readonly HashSet<Material> dulled = new HashSet<Material>();
+    /// <summary>Leaves and bark are not plastic: little shine, and a touch less of the photograph's green.</summary>
+    private static void Dull(Material m)
+    {
+        if (m == null || !dulled.Add(m) || !m.HasProperty("_SmoothnessRemapMax")) return;
+        m.SetFloat("_SmoothnessRemapMax", Mathf.Min(m.GetFloat("_SmoothnessRemapMax"), 0.22f));
+        var c = Rp.GetColor(m); Rp.SetColor(m, new Color(c.r * 0.93f, c.g * 0.88f, c.b * 0.88f, c.a));
     }
 
     // ------------------------------------------------------------------ far cells: one merged mesh of picture cards
@@ -96,7 +106,7 @@ public static class TreeModels
     private static readonly Dictionary<string, P> found = new Dictionary<string, P>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { found.Clear(); ripe.Clear(); ripeOwn.Clear(); warmth = Color.white; through = new Color(0f, 0f, 0f, 0f); farTones.Clear(); System.Array.Clear(coverParts, 0, coverParts.Length); }
+    private static void ResetStatics() { found.Clear(); ripe.Clear(); ripeOwn.Clear(); warmth = Color.white; through = new Color(0f, 0f, 0f, 0f); farTones.Clear(); dulled.Clear(); System.Array.Clear(coverParts, 0, coverParts.Length); }
 
     public static bool Part(string name, int lod, out Mesh mesh, out Material mat) { Matrix4x4 own; return Part(name, lod, out mesh, out mat, out own); }
 

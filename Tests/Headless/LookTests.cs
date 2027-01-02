@@ -254,7 +254,7 @@ static class LookTests
         long bytesUltra = LookLibrary.TextureBytes();
         T.Check("Look: Ultra swaps the main sets to 2K / 4K (materials and terrain layers)", LookLibrary.HighRes && W(sandU.GetTexture("_BaseColorMap")) == 4096 && W(sandU.GetTexture("_NormalMap")) == 4096
             && LookLibrary.HiResSets.All(m => W(LookLibrary.Get(m).GetTexture("_BaseColorMap")) >= 2048 && W(LookLibrary.Get(m).GetTexture("_NormalMap")) >= 2048)
-            && W(GroundLook.Layer(LookMat.Rock).diffuseTexture) == 2048 && W(GroundLook.Layer(LookMat.Rock).normalMapTexture) == 2048 && W(LookLibrary.Get(LookMat.Wood).GetTexture("_BaseColorMap")) <= 1024,
+            && W(GroundLook.Layer(LookMat.Rock).diffuseTexture) == 4096 && W(GroundLook.Layer(LookMat.Rock).normalMapTexture) == 4096 && W(LookLibrary.Get(LookMat.Wood).GetTexture("_BaseColorMap")) <= 1024,
             W(sandU.GetTexture("_BaseColorMap")) + "");
         T.Check("Look: Ultra texture budget (" + (bytesUltra / (1024 * 1024)) + " MB, more than High's " + (bytes / (1024 * 1024)) + " MB)", bytesUltra >= bytes && bytesUltra < LookLibrary.TextureBudgetBytesUltra);
         var sandMeshU = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).FirstOrDefault(r => r.name == "Sand" && r.transform.IsChildOf(dd.transform));

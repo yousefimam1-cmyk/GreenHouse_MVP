@@ -7,6 +7,8 @@ using UnityEngine;
 /// towards sunset, with the drawn frame time of every view (software GPU: compare runs only).</summary>
 public partial class SladePlaytest
 {
+    private static Vector3 GridCenter0() { var f = FarmFields.Instance; return f.GridCenter + f.GridRotation * new Vector3(-7f, 0f, 0f); }
+
     private IEnumerator Look8Body()
     {
         var ow = OpenWorld.Instance; var clock = WorldClock.Instance; Vector3 farm = FarmFields.Instance.GridCenter;
@@ -27,10 +29,18 @@ public partial class SladePlaytest
         if (ow != null && ow.IsBuilt)
             foreach (var p in ow.Layout.Pois)
             {
-                if (p.kind != PoiKind.WadiDam && p.kind != PoiKind.Oasis && p.kind != PoiKind.OldVillage && p.kind != PoiKind.Barrage && p.kind != PoiKind.Ferry && p.kind != PoiKind.Ezba) continue;
+                if (p.kind != PoiKind.WadiDam && p.kind != PoiKind.Oasis && p.kind != PoiKind.OldVillage && p.kind != PoiKind.Marqab && p.kind != PoiKind.RedDunes && p.kind != PoiKind.Barrage && p.kind != PoiKind.Ferry && p.kind != PoiKind.Ezba) continue;
                 Vector3 a = ow.OnGround(p.arrival, 1.7f), c = ow.OnGround(p.pos, 1f); add(p.id, a, c);
                 add(p.id + "_road", a, a + Vector3.ProjectOnPlane(a - c, Vector3.up).normalized * 12f + Vector3.down * 1.4f);
             }
+        var fs = FarmFields.Instance.Fields;
+        if (fs.Count > 0) { var c0 = Build.OnGround(GridCenter0()); add("field", c0 + new Vector3(-7f, 1.6f, -9f), c0); }
+        if (ow != null && ow.IsBuilt && !ow.Layout.Delta)
+        {   // the foot of the west cliff and the back of a red dune
+            bool cliff = false, dune = false;
+            for (float x = -900f; x > -1950f && !cliff; x -= 6f) { var p = ow.OnGround(ow.Layout.Center + new Vector3(x, 0f, 100f)); if (ow.GroundY(p + Vector3.left * 6f) - p.y > 7f) { add("cliff", p + new Vector3(30f, 2f, 0f), p + new Vector3(-12f, 14f, 6f)); cliff = true; } }
+            for (float z = -900f; z > -1900f && !dune; z -= 20f) for (float x = -600f; x < 900f && !dune; x += 40f) { var p = ow.OnGround(ow.Layout.Center + new Vector3(x, 0f, z)); if (ow.Shape.RedSands(p.x, p.z) > 0.8f) { add("dune", p + Vector3.up * 1.7f, ow.OnGround(p + new Vector3(4f, 0f, 5f))); dune = true; } }
+        }
         foreach (float h in new[] { 0.25f, 0.46f })
         {
             clock.ApplyRemote(clock.Day, h, Weather.Sunny); yield return Game(3f); string tag = h < 0.3f ? "day_" : "sunset_";
@@ -42,18 +52,12 @@ public partial class SladePlaytest
                 var main = Camera.main; tourCam.enabled = true; main.enabled = false; Pace(0.05f, 1); yield return Frames(3);
                 float r0 = Time.realtimeSinceStartup; yield return Frames(10); float ms = (Time.realtimeSinceStartup - r0) * 100f;
                 tourCam.enabled = false; main.enabled = true; Fast(); Note("frame " + v.Key + " " + ms.ToString("F0") + " ms");
-                if (v.Key != "yard" && v.Key != "ground") continue;
-                // what each new thing costs, measured in the same run: all on, near ground off, 1K textures, all on again
-                foreach (string part in new[] { "all", "nonear", "lowtex", "again" })
-                {
-                    NearGround.Off = part == "nonear"; if (part == "lowtex") { LookLibrary.SetHighRes(false); GroundLook.SetHighRes(false); }
-                    tourCam.enabled = true; main.enabled = false; Pace(0.05f, 1); yield return Frames(30);
-                    float p0 = Time.realtimeSinceStartup; yield return Frames(30); float pm = (Time.realtimeSinceStartup - p0) * 1000f / 30f;
-                    tourCam.enabled = false; main.enabled = true; Fast(); NearGround.Off = false; Note("part " + v.Key + " " + part + " " + pm.ToString("F0") + " ms, " + NearGround.Drawn + " things");
-                    if (part == "lowtex") { LookLibrary.SetHighRes(true); GroundLook.SetHighRes(true); }
-                }
             }
         }
+        // the same yard and road as a phone draws them (Low preset): the ground must not turn orange
+        int was = GraphicsEnhancer.Preset; GraphicsEnhancer.SetPreset(GraphicsEnhancer.PresetLow); clock.ApplyRemote(clock.Day, 0.25f, Weather.Sunny); yield return Game(3f);
+        foreach (var v in views) if (v.Key == "yard" || v.Key == "ground") yield return Tour("phone_" + v.Key, v.Value[0], v.Value[1]);
+        GraphicsEnhancer.SetPreset(was);
     }
 }
 #endif
