@@ -1,0 +1,1 @@
+- skin_c: after the script, contrast around the mean colour was cut to 22%.
