@@ -285,6 +285,7 @@ public static class WorldTown
     private class T
     {
         public WorldMesh m; public List<WorldCollider> cols; public Mats mat; public Plan pl; public System.Random rnd; public bool delta;
+        public bool plain;   // the wall being built faces a back yard: simple windows
     }
 
     /// <summary>Build the town's merged meshes and colliders (local frame) and remember the plan for Populate.</summary>
@@ -449,7 +450,7 @@ public static class WorldTown
             Q(m, h.pane, P(h.u0, h.v0, dep), P(h.u0, h.v1, dep), P(h.u1, h.v1, dep), P(h.u1, h.v0, dep), N);
             var fr = Quaternion.LookRotation(N, Vector3.up);
             float cu = (h.u0 + h.u1) * 0.5f, w = h.u1 - h.u0, hh = h.v1 - h.v0;
-            if (h.kind == 0 && KitWindow(t, l, P(cu, h.v0, 0f), fr, w, hh)) continue;   // the kit window covers the opening, on every side of the house
+            if (h.kind == 0 && !t.plain && KitWindow(t, l, P(cu, h.v0, 0f), fr, w, hh)) continue;   // the kit window covers the opening, on every side of the house
             if (h.kind == 0 || h.kind == 3)
             {
                 // sill, frame cross
@@ -519,7 +520,7 @@ public static class WorldTown
         // ---- back wall: windows on the upper floors, a back door
         var back = new List<Hole> { Win(w * 0.7f, 0f, 1f, 2.2f, M.door, 1) };
         for (int f = 0; f < floors; f++) for (float u = 1.6f; u < w - 1.2f; u += 3.2f) if (f > 0 || Mathf.Abs(u - w * 0.7f) > 1.5f) back.Add(Win(u, f * fh + 1f, 0.8f, 1f, M.glass));
-        Wall(t, l, wall, new Vector3(-w * 0.5f, 0f, -d * 0.5f), Vector3.right, Vector3.back, w, H + par, back);
+        t.plain = true; Wall(t, l, wall, new Vector3(-w * 0.5f, 0f, -d * 0.5f), Vector3.right, Vector3.back, w, H + par, back); t.plain = false;
         // ---- sides (windows only where the side is a street corner)
         var left = new List<Hole>(); var right = new List<Hole>();
         for (int f = 0; f < floors; f++)

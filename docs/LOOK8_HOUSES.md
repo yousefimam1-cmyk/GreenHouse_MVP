@@ -1,22 +1,16 @@
 # LOOK 8: every building on both maps
 
-| Kind | Code | Count | Player gets | Wave |
-|---|---|---|---|---|
-| Farm house + stages | FarmYard, NajdHouse/Delta models | 1 per map | inside yard | 1 |
-| Farm gate, yard walls, machine sheds | FarmSite | 1 set per map | touching | 1 |
-| Village houses (mud / brick / painted) | WorldPlaces NajdHouse, DeltaHouse, MudHouse | ~40 per map | touching, doors | 1 |
-| Town houses and shops, bank | WorldTown.Building | ~30 per map | touching | 1 |
-| Mosques, minarets | WorldTown.Mosque, MosqueSmall, Minaret | 3-4 per map | close | 2 |
-| Factory sheds (silo, dairy, gin, port, dates, sugar) | WorldPlaces.Shed | ~15 | close, interiors | 2 |
-| Silos, dairy, mill, kiln, station | WorldPlaces | 8 | close | 2 |
-| Fuel station, dealer, showroom | FuelStations, Dealer | 2-4 | touching | 2 |
-| Market stalls, cafe, tents | Stall, Cafe, Tent | ~30 | touching | 2 |
-| Pigeon towers, watch tower, ruins | PigeonTower, Marqab, Ruin | ~12 | near | 2 |
-| Barrage, bridges, arches | Barrage, Arches | 3 | near | 3 |
-| Greenhouse shell | GreenhouseHouse | 1-4 | inside | 3 |
+Houses are modelled in Blender (`Tools/blender/build_houses8.py` + `house8.py`) as real architecture, baked to one 4K sheet each
+(albedo, normal, mask) plus one shared close-up grain (HDRP detail map). `Assets/Scripts/World/Houses.cs` picks one per plot, puts the door,
+the solid boxes and the detail levels. Nothing in the build = the old box shapes (headless tests).
 
-Shared: wall sets BuildMud / BuildPlaster / BuildBrick (2K, Poly Haven), kit atlas BuildKit (2K) with 13 pieces
-(Tools/blender/build_buildtex.py, build_buildkit.py; merged by BuildingKit.cs into each place's mesh).
+| Models | What | Used by |
+|---|---|---|
+| NS1, NM1, NM2, NL1, NL2 | Najdi mud houses, one and two floors | Old village, oasis, neighbours, town houses, farm house stages |
+| DS1, DS2, DT1, DT2, DT3, DM1 | Delta houses: painted, bare brick, mud | Village, ezba, hamlets, neighbours, town houses, farm house |
+| FNS, FNU / FDS, FDG, FDU, FDV | street front of one storey, 9 m: shop, door, upper floors | town shops, Delta town houses of 3 floors and more |
+| WN1, WD1 | 4 m of yard wall, two different faces | farm yard, farm site, village yards |
+| NR1 | ruin | old village |
 
-Wave 1 left out: the NajdHouse / DeltaHouse prefab models (farm house and most village houses) keep their own textures;
-shop fronts, stairs and cables are not in the kit yet; no interiors changed. Pictures: scenarios houses, houses_delta.
+Build one: `H8SRC=<Poly Haven 2K files> python3 Tools/blender/build_houses8.py NM1 draft` (pictures) or `final` (bake + Unity files, 6 min).
+Source photos: see CREDITS.md. Still old: mosques, sheds, silos, bank front, side and back walls of town shops, Najd farm tower and room.

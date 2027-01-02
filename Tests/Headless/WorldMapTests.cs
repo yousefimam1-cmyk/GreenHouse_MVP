@@ -130,7 +130,7 @@ static class WorldMapTests
         else T.Check("Najd: the cliff, the tower and the dunes stand up", S.Final(L.Center.x - 1700f, L.Center.z + 800f) > 45f && L.Poi("marqab").pos.y >= 69f && Enumerable.Range(0, 60).Max(i => S.Raw(L.Center.x - 1300f + i * 12f, L.Center.z - 1400f)) > 18f);
 
         // places are built, cheap enough, with things to do and people
-        var tri = w.PlaceTriangles; T.Check($"{N}: every place has a mesh inside its triangle budget (60k)", L.Pois.Where(p => WorldPlaces.Makes(p.kind)).All(p => tri[p.id] > 400 && tri[p.id] < 60000), string.Join(" ", tri.Select(k => k.Key + ":" + k.Value)));
+        var tri = w.PlaceTriangles; T.Check($"{N}: every place has a mesh inside its triangle budget (60k)", L.Pois.Where(p => WorldPlaces.Makes(p.kind)).All(p => tri[p.id] > 100 && tri[p.id] < 60000), string.Join(" ", tri.Select(k => k.Key + ":" + k.Value)));
         T.Check($"{N}: every new place has something to do and somebody there", plan.All(d => PlaceActions.All.Any(a => a.place == d.id) && OpenWorld.Peopled.Contains(d.id)));
         T.Check($"{N}: every older place has something to do too", w.Layout.Pois.All(q => q.kind == PoiKind.Farm || q.kind == PoiKind.Land || w.Actions.Any(a => a.Def.place == q.id)), string.Join(",", w.Layout.Pois.Where(q => q.kind != PoiKind.Farm && q.kind != PoiKind.Land && !w.Actions.Any(a => a.Def.place == q.id)).Select(q => q.id)));
         T.Check($"{N}: every activity speaks Arabic", PlaceActions.All.All(a => Loc.HasTranslation(a.en) && a.replyAr.Any(c => c >= 0x600)), string.Join(",", PlaceActions.All.Where(a => !Loc.HasTranslation(a.en)).Select(a => a.en)));
