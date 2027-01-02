@@ -85,7 +85,7 @@ public class Actor : MonoBehaviour
         person = People.BodyOf(model);
         if (person != null)
         {
-            foreach (var pair in new[] { "walking=walk", "walk=walk", "run=run", "sprint=sprint", "idle=idle", "drive=drive", "pick-up=work-pick", "interact-right=interact-right", "emote-yes=emote-greet", "sit=sit", "talk=talk" })
+            foreach (var pair in new[] { "walking=walk", "walk=walk", "run=run", "sprint=sprint", "idle=idle", "drive=drive", "pick-up=work-pick", "interact-right=interact-right", "emote-yes=emote-greet", "sit=sit", "talk=talk", "idle-back=idle-back" })
             { var kv = pair.Split('='); clips[kv[0]] = kv[1]; }
             anim = person.GetComponent<Animation>();
             return;
@@ -248,7 +248,7 @@ public class Actor : MonoBehaviour
         }
         // set off and slow down gently, turn on the spot first when the way lies far to the side
         float off = Vector3.Angle(transform.forward, to);
-        going = Mathf.MoveTowards(going, off > 60f ? 0f : Mathf.Min(speed, 0.3f + to.magnitude * 1.5f), (speed + 0.5f) * 2f * dt);
+        going = Mathf.MoveTowards(going, off > 60f ? 0f : Mathf.Min(speed, 0.15f + (to.magnitude - 0.35f) * 1.5f), (speed + 0.5f) * 2f * dt);
         MoveTowards(to, going);
         if (going < 0.08f) { Play("idle"); return; }
         if (carrying && person != null) { person.Play("carry-walk", BlendTime); playing = "carry-walk"; playKey = null; }
@@ -256,7 +256,7 @@ public class Actor : MonoBehaviour
         SyncSpeed(going);
     }
 
-    private float going; private bool carrying;
+    private float going, turning; private bool carrying;
     /// <summary>Field workers go along the rows: a few strokes at a plant, a step to the next one, back along the next row. Pickers and carriers take the full crate to the edge.</summary>
     private void NextSpot()
     {
@@ -388,7 +388,8 @@ public class Actor : MonoBehaviour
     private void MoveTowards(Vector3 to, float s)
     {
         Quaternion look = Quaternion.LookRotation(to.normalized);
-        transform.rotation = Quaternion.RotateTowards(transform.rotation, look, 240f * dt);
+        if (person != null) transform.rotation = Quaternion.Euler(0f, PersonFeet.Turn(transform.eulerAngles.y, look.eulerAngles.y, ref turning, 0.3f, 200f, dt), 0f);
+        else transform.rotation = Quaternion.RotateTowards(transform.rotation, look, 240f * dt);
         Vector3 next = transform.position + transform.forward * s * dt;
         transform.position = Footing(next, s);
     }

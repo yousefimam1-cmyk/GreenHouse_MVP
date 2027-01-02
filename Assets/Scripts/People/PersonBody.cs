@@ -67,7 +67,7 @@ public class PersonBody : MonoBehaviour
             anim = gameObject.AddComponent<Animation>();
             anim.playAutomatically = false; anim.cullingType = AnimationCullingType.BasedOnRenderers;
         }
-        if (fresh) gameObject.AddComponent<PersonFace>().Setup(this);
+        if (fresh) { gameObject.AddComponent<PersonFace>().Setup(this); feet = gameObject.AddComponent<PersonFeet>(); } feet.Setup(this);
         paced = null;
         // legs of another length: the clip set of that length replaces the old one
         string playing = played;
@@ -107,11 +107,24 @@ public class PersonBody : MonoBehaviour
         if (anim == null || string.IsNullOrEmpty(played)) return;
         if (!ReferenceEquals(paced, played)) { paced = played; paceSpeed = PeopleData.GroundSpeed(played); paceState = paceSpeed > 0f ? anim[played] : null; }   // looked up once per clip: the search makes garbage
         float v = paceSpeed; if (v <= 0f) return;
-        var st = paceState; if (st != null) st.speed = Mathf.Clamp(metresPerSecond / (v * Data.LegLength * Mathf.Max(0.3f, transform.lossyScale.y)), 0.35f, 2.2f);
+        var st = paceState; if (st == null) return;
+        // near the camera the legs share a change of speed between longer steps and quicker ones, like people do
+        float k = metresPerSecond / (v * Data.LegLength * Mathf.Max(0.3f, transform.lossyScale.y)), longer = feet != null && feet.Holding ? Mathf.Clamp(Mathf.Sqrt(k), 0.72f, 1.22f) : 1f;
+        if (feet != null) feet.Stride = longer; st.speed = Mathf.Clamp(k / longer, 0.35f, 2.2f);
+        if (fading != null) { if (Time.time < fadeEnd) fading.speed = st.speed * fading.length / Mathf.Max(0.1f, st.length); else fading = null; }   // both gaits put the same foot down while one turns into the other
     }
 
     /// <summary>After Pace: run the step the other way round.</summary>
-    public void Backwards(bool on) { if (on && paceState != null && paceState.speed > 0f) paceState.speed = -paceState.speed; }
+    public void Backwards(bool on) { if (on && paceState != null && paceState.speed > 0f) { paceState.speed = -paceState.speed; if (fading != null) fading.speed = -Mathf.Abs(fading.speed); } }
+
+    private PersonFeet feet; private AnimationState fading; private float fadeEnd; private bool otherFoot;
+    /// <summary>In a saddle or on a seat: somebody else places the legs.</summary>
+    public bool Seated;
+    /// <summary>A walking clip plays.</summary>
+    public bool Walking { get; private set; }
+    /// <summary>A clip with both feet on the ground or walking (not sitting, kneeling, driving).</summary>
+    public bool OnFeet { get; private set; } = true;
+    private static bool Gaits(string c) => c != null && (c.StartsWith("walk", System.StringComparison.Ordinal) || c == "run" || c == "sprint" || c == "carry-walk");
 
     private string current, played, paced; private float paceSpeed; private AnimationState paceState;
     /// <summary>The general clip that plays (walk, idle, talk...).</summary>
@@ -138,7 +151,11 @@ public class PersonBody : MonoBehaviour
         if (current == clip) return true;
         if (anim[clip] == null) return false;
         string own = Own(clip); if (anim[own] == null) own = clip;
-        anim.CrossFade(own, blend); current = clip; played = own;
+        bool gait = Gaits(own), was = Gaits(played); var old = was ? anim[played] : null; float phase = old != null ? Mathf.Repeat(old.normalizedTime, 1f) : 0f; if (gait && !was) blend = Mathf.Min(blend, 0.2f);
+        anim.CrossFade(own, blend); current = clip; played = own; Walking = gait; OnFeet = !(own.StartsWith("sit", System.StringComparison.Ordinal) || own == "drive" || own == "kneel-work" || own == "crouch" || own == "jump" || own == "push");
+        fading = null;
+        if (gait && was) { anim[own].normalizedTime = phase; fading = old; fadeEnd = Time.time + blend; }   // from walking to running in step
+        else if (gait) { anim[own].normalizedTime = (own == "run" || own == "sprint" ? 0.04f : 0.3f) + (otherFoot ? 0.5f : 0f); otherFoot = !otherFoot; }   // sets off with one foot under the body and the other on its way
         if (tools == null && PersonTools.For(clip) != PersonTools.Kind.None) tools = new PersonTools(this);
         if (tools != null) tools.Show(PersonTools.For(clip));
         return true;
