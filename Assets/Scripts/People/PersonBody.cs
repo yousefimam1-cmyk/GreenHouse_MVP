@@ -155,7 +155,7 @@ public class PersonBody : MonoBehaviour
         anim.CrossFade(own, blend); current = clip; played = own; Walking = gait; OnFeet = !(own.StartsWith("sit", System.StringComparison.Ordinal) || own == "drive" || own == "kneel-work" || own == "crouch" || own == "jump" || own == "push");
         fading = null;
         if (gait && was) { anim[own].normalizedTime = phase; fading = old; fadeEnd = Time.time + blend; }   // from walking to running in step
-        else if (gait) { anim[own].normalizedTime = (own == "run" || own == "sprint" ? 0.09f : 0.4f) + (otherFoot ? 0.5f : 0f); otherFoot = !otherFoot; }   // sets off with one foot under the body and the other on its way
+        else if (gait) { anim[own].normalizedTime = (own == "run" || own == "sprint" ? 0.42f : 0.4f) + (otherFoot ? 0.5f : 0f); otherFoot = !otherFoot; }   // sets off with one foot under the body and the other on its way
         if (tools == null && PersonTools.For(clip) != PersonTools.Kind.None) tools = new PersonTools(this);
         if (tools != null) tools.Show(PersonTools.For(clip));
         return true;

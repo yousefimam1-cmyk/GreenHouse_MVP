@@ -7,7 +7,7 @@ using UnityEngine;
 /// <summary>How people move, measured with the game's own code: the clips play on the skeleton as in Unity, FootMeter reads the planted foot.</summary>
 public static class MoveTests
 {
-    const float Dt = 1f / 30f;
+    const float Dt = 1f / 60f;
     static readonly BindingFlags All = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
     static void Call(object o, string m) { if (o == null) return; var f = o.GetType().GetMethod(m, All); if (f != null) f.Invoke(o, null); }
     static readonly Dictionary<string, PeopleData.Clip> clip = new Dictionary<string, PeopleData.Clip>();
@@ -26,6 +26,7 @@ public static class MoveTests
         p.Bones[0].localPosition = hips; for (int b = 0; b < n; b++) { var v = q[b]; float m = Mathf.Sqrt(v.x * v.x + v.y * v.y + v.z * v.z + v.w * v.w); p.Bones[b].localRotation = new Quaternion(v.x / m, v.y / m, v.z / m, v.w / m); }
     }
 
+    static string feetState(Component f) { if (f == null) return ""; var ls = (Array)T.Get(f, "legs"); string o = ""; foreach (var l in ls) o += " [" + ((bool)T.Get(l, "down") ? "D" : "-") + ((bool)T.Get(l, "loose") ? "L" : "-") + ((float)T.Get(l, "step") >= 0f ? "S" : "-") + " " + ((Vector3)T.Get(l, "off")).magnitude.ToString("F3") + " h" + ((float)T.Get(l, "high")).ToString("F3") + "]"; return o + " drop " + ((float)T.Get(f, "reach1")).ToString("F3"); }
     static Func<Vector3, float> ground = p => 0f;
     static readonly List<string> lines = new List<string>();
     static FootMeter Film(string name, PersonBody p, float seconds, Action<float> act, Component late = null)
@@ -34,7 +35,7 @@ public static class MoveTests
         for (float t = 0f; t < seconds; t += Dt)
         {
             Time.deltaTime = Dt; Time.time += Dt; Time.frameCount++; act(t); if (Camera.main != null) Camera.main.transform.position = p.transform.position + new Vector3(3f, 1.5f, 0f); Animate(p, Dt); Call(face, "LateUpdate"); if (late != null) Call(late, "LateUpdate"); Call(feet, "LateUpdate"); m.Sample(Dt);
-            if (Environment.GetEnvironmentVariable("MOVE_DUMP") == name) { Vector3 o = p.transform.position; Func<string, string> v = b => { var q = p.transform.InverseTransformPoint(p.Bone(b).position); return q.y.ToString("F3") + "/" + q.z.ToString("F3"); }; Console.WriteLine("      " + t.ToString("F2") + " hips " + v("Hips") + " kneeL " + v("LeftLowerLeg") + " footL " + v("LeftFoot") + " kneeR " + v("RightLowerLeg") + " footR " + v("RightFoot") + " " + string.Join(" ", p.GetComponent<Animation>().Playing.Select(s => s.name + " " + s.weight.ToString("F2") + "@" + s.normalizedTime.ToString("F2")).ToArray())); }
+            if (Environment.GetEnvironmentVariable("MOVE_DUMP") == name && t < 50f) { Vector3 o = p.transform.position; Func<string, string> v = b => { var q = p.transform.InverseTransformPoint(p.Bone(b).position); return q.y.ToString("F3") + "/" + q.z.ToString("F3"); }; Console.WriteLine("      " + t.ToString("F2") + " hips " + v("Hips") + " kneeL " + v("LeftLowerLeg") + " footL " + v("LeftFoot") + " kneeR " + v("RightLowerLeg") + " footR " + v("RightFoot") + feetState(feet) + " " + string.Join(" ", p.GetComponent<Animation>().Playing.Select(s => s.name + " " + s.weight.ToString("F2") + "@" + s.normalizedTime.ToString("F2")).ToArray())); }
         }
         Console.WriteLine("    " + name + ": " + m); lines.Add(name); return m;
     }

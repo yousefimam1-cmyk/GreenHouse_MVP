@@ -267,11 +267,12 @@ public class ThirdPersonView : MonoBehaviour
         // Animation from the capsule's ground speed.
         Vector3 d = player.position - lastPos; d.y = 0f;
         lastPos = player.position;
-        speed = Mathf.Lerp(speed, d.magnitude / dt, MoveFeel.Ease(12f, dt));
+        float now = d.magnitude / dt, gain = Mathf.Clamp((now - wasNow) / dt, 0f, 40f); wasNow = now; if (now > 20f) now = gain = 0f;   // set down somewhere else
+        speed = Mathf.Lerp(speed, now, MoveFeel.Ease(now > speed ? 24f : 14f, dt));
         Stance(d, dt, riding);
         if (riding) return;
         bool moving = speed > (playing == "walk" ? 0.15f : 0.3f);
-        if (moving && person != null) Play(person.Gait(speed), "walk");
+        if (moving && person != null) Play(person.Gait(Mathf.Min(speed + gain * 0.12f, Mathf.Max(speed, 5f))), "walk");   // where the start leads: no walking step on the way from standing to running
         else if (speed > 3.2f) Play("sprint", "run", "walk");
         else if (moving) Play("walk", "run");
         else if (Hold == null) Play("idle");
@@ -302,7 +303,7 @@ public class ThirdPersonView : MonoBehaviour
         // backing off: the same legs, played backwards
         backwards = speed > 0.3f && step.sqrMagnitude > 0f && Mathf.Abs(Mathf.DeltaAngle(facing, Mathf.Atan2(step.x, step.z) * Mathf.Rad2Deg)) > 120f;
     }
-    private bool backwards; private float facingRate;
+    private bool backwards; private float wasNow; private float facingRate;
 
     /// <summary>On a horse, camel or donkey (or climbing on or off): RideRig moves the body, the walking clips rest. Also in films.</summary>
     private bool Saddle()
