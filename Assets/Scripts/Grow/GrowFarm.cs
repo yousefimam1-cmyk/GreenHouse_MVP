@@ -311,15 +311,15 @@ public partial class GrowFarm : MonoBehaviour, INetSection
             var bed = beds[i / GrowCore.Plants].transform;
             var go = new GameObject("Plant"); go.transform.SetParent(bed, false);
             go.transform.localPosition = new Vector3((i % GrowCore.Plants - 2.5f) * 0.6f, 0.16f, 0f);
-            var model = MazraaModels.Spawn("Crops/" + GrowCore.Seeds[c.seed[i] - 1].model + "_" + stage, go.transform);
+            var model = MazraaModels.Spawn("BedCrops/" + GrowCore.Seeds[c.seed[i] - 1].model + "_" + stage, go.transform);
             if (model == null) Box(go.transform, new Vector3(0, 0.08f * stage, 0), new Vector3(0.3f, 0.16f * stage, 0.3f), RankColors[0], "Leaf");
             if (stage == 4 && c.rank[i] > 0)
             {
                 int r = c.rank[i];
                 go.transform.localScale = Vector3.one * (1f + 0.15f * r);
-                CozyFx.Tint(go, RankColors[r], 0.15f * r);
+                CozyFx.Tint(go, RankColors[r], 0.05f * r);
                 Box(go.transform, new Vector3(0, 0.75f, 0), Vector3.one * (0.05f + 0.02f * r), RankColors[r], "Gleam").transform.localEulerAngles = new Vector3(45f, 0f, 45f);
-                if (r >= 3) { var l = go.AddComponent<Light>(); l.type = LightType.Point; l.color = RankColors[r]; l.range = 1.6f; l.intensity = 2f; }
+                if (r >= 4) { var l = go.AddComponent<Light>(); l.type = LightType.Point; l.color = RankColors[r]; l.range = 1.2f; l.intensity = 0.6f; }
             }
             plants[i] = go;
         }
@@ -373,6 +373,7 @@ public partial class GrowFarm : MonoBehaviour, INetSection
     {
         if (room == null) BuildRoom();
         Warp(room.transform.position + new Vector3(0f, 0.2f, -1.4f));
+        if (CozyFx.Player != null) CozyFx.Player.rotation = Quaternion.identity;   // facing the digging, not a wall
     }
     public void Up() { Warp(global::Build.OnGround(pitTop + fwd * 2f, 0.2f)); if (Core.lift) Do("sell"); }
     private static void Warp(Vector3 to)

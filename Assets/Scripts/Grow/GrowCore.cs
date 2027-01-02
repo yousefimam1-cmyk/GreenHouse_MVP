@@ -13,8 +13,8 @@ public class GrowCore
     public static readonly Step[] Steps = {
         new Step("gloves", "Gloves", 40), new Step("can", "Tin watering can", 100), new Step("hoe", "Hand hoe", 150), new Step("basket", "Big basket", 180),
         new Step("bed2", "Second bed", 300), new Step("broom", "Broom", 420), new Step("sickle", "Sickle", 420), new Step("hose", "Water hose", 450),
-        new Step("shop", "Farm shop", 470), new Step("shovel", "Sand shovel", 550), new Step("barrow", "Wheelbarrow", 1100), new Step("licence2", "Medium farm licence", 1300),
-        new Step("iron", "Iron hoe", 1500), new Step("bed3", "Third bed", 1700), new Step("harvester", "Harvest blade", 2000), new Step("drip", "Drip lines", 2400),
+        new Step("shop", "Farm shop", 420), new Step("shovel", "Sand shovel", 550), new Step("barrow", "Wheelbarrow", 1100), new Step("licence2", "Medium farm licence", 1300),
+        new Step("iron", "Iron hoe", 1300), new Step("bed3", "Third bed", 1700), new Step("harvester", "Harvest blade", 1600), new Step("drip", "Drip lines", 2400),
         new Step("cart", "Donkey cart", 2800), new Step("sweeper", "Push sweeper", 3500), new Step("tractor", "Tractor", 6000), new Step("licence3", "Big farm licence", 8000),
         new Step("pickup", "Pickup truck", 10000), new Step("blade", "Tractor blade", 13000), new Step("land", "More land", 17000), new Step("licence4", "Estate licence", 24000) };
     public static int IndexOf(string id) => Array.FindIndex(Steps, s => s.id == id);

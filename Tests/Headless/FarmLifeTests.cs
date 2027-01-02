@@ -287,7 +287,7 @@ static class FarmLifeTests
         DailyGift.Clock = () => d0.AddDays(3);
         T.Check("Missed a day: your place on the ladder is kept", dg.CheckIn() == 3 && DailyGift.Step == 2);
         int lantern = dec.Stock("fl_gold_lantern");
-        for (int i = 4; i <= 9; i++) { var di = d0.AddDays(i); DailyGift.Clock = () => di; dg.CheckIn(); dg.Claim(); }
+        for (int i = 4; i <= 7; i++) { var di = d0.AddDays(i); DailyGift.Clock = () => di; dg.CheckIn(); dg.Claim(); }
         T.Check("7 days in a row: golden lantern on day 7", DailyGift.Streak == 7 && dec.Stock("fl_gold_lantern") == lantern + 1, DailyGift.Streak + "");
         for (int i = 10; i <= 16; i++) { var di = d0.AddDays(i); DailyGift.Clock = () => di; dg.CheckIn(); dg.Claim(); }
         T.Check("The lantern is given once (second week: coins)", DailyGift.Streak == 14 && dec.Stock("fl_gold_lantern") == lantern + 1 && string.IsNullOrEmpty(DailyGift.Reward(6).decor));

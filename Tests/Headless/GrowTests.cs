@@ -95,9 +95,9 @@ static class GrowTests
 
     static void World()
     {
-        PlaythroughTests.Boot(); StoryTests.Farm("najd");
+        PlaythroughTests.Boot(); Time.timeScale = 1f;
         GameMenu.Instance.StartCareer(new NewFarm { region = "najd", small = true }); FakeEngine.Run(5f, 0.5f);
-        var g = GrowFarm.Instance; g.enabled = true;   // the test bench switches systems off
+        var g = GrowFarm.Instance;
         T.Check("Grow world: a new small farm climbs, with no money", GrowFarm.Climbing && EconomyManager.Instance.Money == 0, "" + EconomyManager.Instance.Money);
         float p; string icon; T.Check("Grow world: the next step is the goal, with a bar", GameHUD.GoalShort(out p, out icon) != "" && p == 0f);
         T.Check("Grow world: no vehicles yet", !FarmTruck.Instance.gameObject.activeSelf && !Tractor.Instance.gameObject.activeSelf);
@@ -112,6 +112,7 @@ static class GrowTests
         T.Check("Grow world: crew hired through the farm's workers", g.Core.crew[GrowCore.Picker] > 0 && WorkerManager.Instance.IsHired(WorkerRole.Picker));
         g.Save(); T.Check("Grow world: saved", SaveData.GetString(GrowFarm.Key, "").Contains("\"step\""));
         
+        ChoiceCard.Instance.Close(); FakeEngine.Run(1f, 0.25f);
         GameHUD.Instance.StartNewGame(); FakeEngine.Run(3f, 0.5f);
         T.Check("Grow world: a normal new game skips the ladder", !GrowFarm.Climbing && FarmTruck.Instance.gameObject.activeSelf);
         T.Check("Grow world: no errors", FakeEngine.Errors.Count == 0, string.Join(" | ", FakeEngine.Errors.Take(3)));
