@@ -33,7 +33,7 @@ Shader "UnityRoom/Skin"
             #include "Assets/Art/Shaders/SkinInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
 
-            #define SKIN_F0 0.028
+            #define SKIN_F0 half(0.028)
 
             half3 RoomDirect(Light light, InputData inputData, SurfaceData s)
             {
@@ -79,7 +79,7 @@ Shader "UnityRoom/Skin"
                 half rough = 1 - s.smoothness * lerp(half(1.0), _Smoothness2, _LobeMix);
                 half f = lerp(SKIN_F0, max(1 - rough, SKIN_F0), fresnel) / (1 + Sq(Sq(rough)));
                 // Blocked ambient light goes red first, not grey.
-                half3 skinAO = pow(max(ao.indirectAmbientOcclusion, 0.01), 1 - 0.5 * _Scatter * _ScatterColor.rgb);
+                half3 skinAO = pow(max(ao.indirectAmbientOcclusion, 0.01).xxx, 1 - 0.5 * _Scatter * _ScatterColor.rgb);
                 color += inputData.bakedGI * s.albedo * skinAO;
                 color += RoomReflection(inputData, rough) * f * ao.indirectAmbientOcclusion;
                 outColor = half4(MixFog(color, inputData.fogCoord), 1);
