@@ -42,6 +42,16 @@ public partial class SladePlaytest
                 var main = Camera.main; tourCam.enabled = true; main.enabled = false; Pace(0.05f, 1); yield return Frames(3);
                 float r0 = Time.realtimeSinceStartup; yield return Frames(10); float ms = (Time.realtimeSinceStartup - r0) * 100f;
                 tourCam.enabled = false; main.enabled = true; Fast(); Note("frame " + v.Key + " " + ms.ToString("F0") + " ms");
+                if (v.Key != "yard" && v.Key != "ground") continue;
+                // what each new thing costs, measured in the same run: all on, near ground off, 1K textures, all on again
+                foreach (string part in new[] { "all", "nonear", "lowtex", "again" })
+                {
+                    NearGround.Off = part == "nonear"; if (part == "lowtex") { LookLibrary.SetHighRes(false); GroundLook.SetHighRes(false); }
+                    tourCam.enabled = true; main.enabled = false; Pace(0.05f, 1); yield return Frames(30);
+                    float p0 = Time.realtimeSinceStartup; yield return Frames(30); float pm = (Time.realtimeSinceStartup - p0) * 1000f / 30f;
+                    tourCam.enabled = false; main.enabled = true; Fast(); NearGround.Off = false; Note("part " + v.Key + " " + part + " " + pm.ToString("F0") + " ms, " + NearGround.Drawn + " things");
+                    if (part == "lowtex") { LookLibrary.SetHighRes(true); GroundLook.SetHighRes(true); }
+                }
             }
         }
     }

@@ -19,7 +19,9 @@ public class NearGround : MonoBehaviour
     private string region;
     private static NearGround instance;
 
-    public static bool On => GraphicsEnhancer.Preset >= GraphicsEnhancer.PresetHigh && !Application.isMobilePlatform && GraphicsEnhancer.DressingDensity > 0.01f;
+    /// <summary>Robot measuring only: switches the layer off.</summary>
+    public static bool Off;
+    public static bool On => !Off && GraphicsEnhancer.Preset >= GraphicsEnhancer.PresetHigh && !Application.isMobilePlatform && GraphicsEnhancer.DressingDensity > 0.01f;
     /// <summary>Things drawn now (tests, diagnostics).</summary>
     public static int Drawn { get; private set; }
 
@@ -41,7 +43,7 @@ public class NearGround : MonoBehaviour
         {
             region = Regions.CurrentId; cells.Clear(); dirty = true; delta = Vegetation.Current == Biome.Delta;
             stone = LookLibrary.Tinted(LookMat.Rock, delta ? new Color(0.5f, 0.4f, 0.3f) : new Color(0.9f, 0.76f, 0.6f));
-            tuft = LookLibrary.Tinted(delta ? LookMat.GrassGreen : LookMat.GrassDry, delta ? new Color(1.75f, 1.8f, 1.15f) : new Color(1.5f, 1.4f, 1.15f));
+            tuft = LookLibrary.Tinted(delta ? LookMat.GrassGreen : LookMat.GrassDry, delta ? new Color(1.15f, 1.15f, 0.85f) : new Color(1.5f, 1.4f, 1.15f));
             if (stone != null) stone.enableInstancing = true; if (tuft != null) tuft.enableInstancing = true;
         }
         Vector3 eye = cam.transform.position;
@@ -88,6 +90,7 @@ public class NearGround : MonoBehaviour
             bool isStone = i < stones; float a = R(), size = R(), yaw = R() * 360f;
             if (!Physics.Raycast(new Vector3(p.x, eyeY + 6f, p.z), Vector3.down, out RaycastHit hit, 60f, Build.GroundMask, QueryTriggerInteraction.Ignore)) continue;
             if (!(hit.collider is TerrainCollider) || world.RoadNear(hit.point, 0.4f)) continue;
+            if (FarmFields.Instance != null && FarmFields.Instance.FieldAt(hit.point, 0.6f) != null) continue;   // ploughed land stays clean
             p.y = hit.point.y;
             if (isStone)
             {
