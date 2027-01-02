@@ -29,6 +29,11 @@ MonoBehaviour:
     supportRayTracing: 0
     supportDitheringCrossFade: 0
     supportTerrainHole: 0
+    gpuResidentDrawerSettings:
+      mode: 1
+      smallMeshScreenPercentage: 0
+      enableOcclusionCullingInCameras: 1
+      useDepthPrimingWithResidentDrawer: 0
     hdShadowInitParams:
       maxShadowRequests: 128
       directionalShadowsDepthBits: 32

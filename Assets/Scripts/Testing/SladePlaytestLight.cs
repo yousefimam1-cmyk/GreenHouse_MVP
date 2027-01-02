@@ -71,8 +71,9 @@ public partial class SladePlaytest
         yield return LightExtra(views, hours);
         // cost of every part at noon in the yard
         clock.ApplyRemote(clock.Day, 0.25f, Weather.Sunny); yield return Teleport(ow.OnGround(views[0].Value[0]), 0.3f, "the yard"); OldLight(false);
-        foreach (string part in new[] { "warm_up", "all", "again" })
+        foreach (string part in new[] { "warm_up", "drawer_on", "drawer_off", "drawer_on_again", "drawer_off_again" })
         {
+            var asset = GraphicsSettings.currentRenderPipeline as HDRenderPipelineAsset; if (asset != null) asset.gpuResidentDrawerMode = part.StartsWith("drawer_off") ? GPUResidentDrawerMode.Disabled : GPUResidentDrawerMode.InstancedDrawing;
             PhysicalSky.Allowed = part != "no_sky" && !part.StartsWith("old"); HdrpLook.CloudShadows = part != "no_cloud_shadow" && !part.StartsWith("old"); HdrpLook.Instance.MarkDirty();
             TourOn(views[0].Value[0], views[0].Value[1]); yield return Frames(20); ResetCounters(); float p0 = Time.realtimeSinceStartup; yield return Frames(30);
             float ms = (Time.realtimeSinceStartup - p0) * 1000f / 30f; TourOff(); Note("part " + part + " " + ms.ToString("F0") + " ms, cpu " + Counters());

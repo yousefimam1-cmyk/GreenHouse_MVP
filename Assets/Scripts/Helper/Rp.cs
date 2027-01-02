@@ -13,6 +13,12 @@ public static class Rp
 {
     public const string LitName = "HDRP/Lit", UnlitName = "HDRP/Unlit", TerrainLitName = "HDRP/TerrainLit";
     /// <summary>Fixed exposure (EV100) used by HdrpLook: exposure x pi, so a Lambert surface under a 1-lux sun reads like URP intensity 1.</summary>
+    /// <summary>High and Ultra on PC hand mesh drawing to HDRP's GPU Resident Drawer; statically batched objects would fall out of it.</summary>
+#if MAZRAA_URP
+    public static bool ResidentDrawer => false;
+#else
+    public static bool ResidentDrawer => IsHdrp && GraphicsEnhancer.Preset >= GraphicsEnhancer.PresetHigh && !Application.isMobilePlatform;
+#endif
     public const float ExposureEV = -1.91f;
     /// <summary>HDRP divides diffuse light by pi and HdrpLook's exposure multiplies by pi: emissive colours are divided by pi to keep the URP brightness.</summary>
     public const float EmissiveScale = 1f / Mathf.PI;

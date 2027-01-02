@@ -568,7 +568,7 @@ public partial class OpenWorld : MonoBehaviour
         go.transform.SetParent(signs, false);
         var cols = new List<WorldCollider>(); WorldSolids.Fill(m, cols, TerrainY, null, OnRoad);
         m.Emit(go.transform, "Signpost", true);
-        StaticBatchingUtility.Combine(go); Colliders(go, cols);
+        if (!Rp.ResidentDrawer) StaticBatchingUtility.Combine(go); Colliders(go, cols);
     }
 
     /// <summary>The nearest place round a junction where a board that faces it stands clear of every road (7.5 m beside one road was often in the middle of the next).</summary>

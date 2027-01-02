@@ -335,7 +335,7 @@ public partial class OpenWorld
         {
             var go = new GameObject("Roadside"); go.transform.SetParent(parent, false); go.transform.position = v.c;
             var cols = new List<WorldCollider>(); Vector3 at0 = v.c; WorldSolids.Fill(v.m, cols, q => TerrainY(q + at0), null, q => OnRoad(q + at0));
-            v.m.Emit(go.transform, "Roadside", true); StaticBatchingUtility.Combine(go); Colliders(go, cols);
+            v.m.Emit(go.transform, "Roadside", true); if (!Rp.ResidentDrawer) StaticBatchingUtility.Combine(go); Colliders(go, cols);
             culled.Add((go, v.c, 750f));
         }
     }
