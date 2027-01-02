@@ -10,7 +10,7 @@ public partial class SladePlaytest
     private IEnumerator PropsBody(string map)
     {
         yield return CloseAll(); Fast(); var w = OpenWorld.Instance; var c = WorldClock.Instance; c.ApplyRemote(c.Day, 0.2f, Weather.Sunny);
-        var left = new List<string> { "WaterJar", "TeaTable", "TeaChair", "Bench", "Drum", "WaterTrough", "Lantern" };
+        var left = new List<string> { "WaterJar", "TeaTable", "TeaChair", "Bench", "Drum", "WaterTrough", "Lantern", "ToolRack", "TyreStack", "Sacks", "DrumRed", "Node_rock", "Node_loose_stone" };
         var spots = new List<Vector3> { Body.position }; spots.AddRange(w.Layout.Pois.OrderBy(p => Flat(p.pos, Body.position)).Select(p => p.pos));
         foreach (var s in spots)
         {
@@ -32,6 +32,7 @@ public partial class SladePlaytest
                 Vector3 side = Vector3.Cross(Vector3.up, (from - look).normalized).normalized; Put(p + side * (name == "WaterTrough" ? 2.4f : 1.2f)); Body.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(from - p, Vector3.up)); yield return Game(0.6f);
                 if (t == null) continue;
                 yield return Tour(map + "_" + name, from, look);
+                if (name == "WaterJar" || name == "Lantern" || name == "ToolRack") { c.ApplyRemote(c.Day, 0.47f, Weather.Sunny); yield return Game(1f); yield return Tour(map + "_" + name + "_sunset", from, look); c.ApplyRemote(c.Day, 0.2f, Weather.Sunny); }
                 Note(map + " " + name + " at " + V(p));
             }
         }
