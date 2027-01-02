@@ -127,7 +127,7 @@ public class RockDress : MonoBehaviour
                     var flat = Quaternion.LookRotation(outward, Vector3.up);
                     if (ledge || R() < 0.25f)   // sand lying on the shelf
                         put(Ledge, Matrix4x4.TRS(p + up * (along * 0.46f) + normal * (depth * 0.3f), flat, new Vector3(wide * 0.7f, 0.3f, depth * 0.8f)), p.y);
-                    if (pick % 23 == 1)
+                    if (pick % 23 == 1 && !Floats(world, p + up * 6f))
                     {   // now and then a great buttress of rock, its own shape
                         float s = 4f + R() * 5f;
                         put(Big + pick % 3, Matrix4x4.TRS(p, Quaternion.Euler(R() * 24f - 12f, R() * 360f, R() * 24f - 12f), new Vector3(s, s * (0.9f + R()), s * 0.8f)), p.y);

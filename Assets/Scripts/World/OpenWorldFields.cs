@@ -259,8 +259,7 @@ public partial class OpenWorld
             }
             if (j > 0) for (int k = 0; k < 7; k++)
             {
-                bool green = Mathf.PerlinNoise(at.x * 0.13f + k * 2f, at.z * 0.13f) > 0.52f;
-                m.AddQuad(k >= 2 && k <= 4 ? mud : (k == 0 || k == 6) && green ? grass : earth, last[k], row[k], row[k + 1], last[k + 1]);
+                m.AddQuad(k >= 2 && k <= 4 ? mud : earth, last[k], row[k], row[k + 1], last[k + 1]);
             }
             if (rnd.Next(4) == 0)
             {   // a stone on the bank
