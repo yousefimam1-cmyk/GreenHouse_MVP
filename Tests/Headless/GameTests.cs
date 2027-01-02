@@ -850,6 +850,15 @@ static class Program
             Environment.Exit(T.Fail > 0 ? 1 : 0);
         }
 
+        // the full run in three parts side by side (tests.yml): MAZRAA_PART=1, 2, 3; without it all in one go
+        var part = Environment.GetEnvironmentVariable("MAZRAA_PART");
+        if (part == "2" || part == "3")
+        {
+            BuildWorld(); FakeEngine.Run(2f);
+            if (part == "2") Part2(); else Part3();
+            Finish();
+        }
+
         Console.WriteLine("Boot");
         BuildWorld();
         FakeEngine.Run(2f);
@@ -1198,6 +1207,14 @@ static class Program
         BumpTests.Run();
         DriveTests.Run();      // driving feel, trailer, cameras, exits, catalogue, garage, traffic
         FrontEndTests.Run();   // title screen, main menu, Career slots + new-farm wizard, play modes, multiplayer screen
+        if (part == "1") Finish();
+        Part2();
+        Part3();
+        Finish();
+    }
+
+    static void Part2()
+    {
         WeatherTests.Run();   // rain, haboob, thunder, water, particle budget (Tests/Headless/WeatherTests.cs)
         RidingTests.Run();     // rider, saddle, robe and reins on horse, camel, donkey (Tests/Headless/RidingTests.cs)
         AnimalTests.Run();     // herds, gaits, petting, riding, wildlife (Tests/Headless/AnimalTests.cs)
@@ -1216,7 +1233,12 @@ static class Program
         PerfTests.Run();       // F3 overlay maths (avg / 1% low), dynamic resolution, benchmark log, minimap throttle, background save (Tests/Headless/PerfTests.cs)
         ArabicTests.Rules();
         UxTests.Run();         // UX pass: Arabic line wrapping, tweens, cutscenes, day summary, first-day guide (Tests/Headless/UxTests.cs)
-        StoryTests.Run(); HomeTests.Run(); MissionTests.Run(); RoadsideTests.Run(); SolidTests.Run(); SpotTests.Run(); FazaTests.Run(); LoopTests.Run();
+        StoryTests.Run(); HomeTests.Run();
+    }
+
+    static void Part3()
+    {
+        MissionTests.Run(); RoadsideTests.Run(); SolidTests.Run(); SpotTests.Run(); FazaTests.Run(); LoopTests.Run();
         CoopTests.Run();       // co-op over a bad connection: late join, permissions, reconnect, budget (Tests/Headless/CoopTests.cs)
         TouchTests.Scene();    // phone and tablet layer in the running farm
         BuildingTests.Run();   // free building: snap, support, undo, save, blueprints, 2,000 parts (Tests/Headless/BuildingTests.cs)
@@ -1230,6 +1252,10 @@ static class Program
         ReloadTests.Run();     // last: it leaves its own world behind. Saving, a real scene reload and loading: every system the same as before (Tests/Headless/ReloadTests.cs)
         LayoutTests.Run();     // after everything: both maps rebuilt, the placed objects judged like a site plan (Tests/Headless/LayoutTests.cs)
 
+    }
+
+    static void Finish()
+    {
         Console.WriteLine($"\n{T.Pass} passed, {T.Fail} failed");
         if (FakeEngine.Errors.Count > 0) { Console.WriteLine("Logged errors:"); foreach (var e in FakeEngine.Errors.Distinct().Take(10)) Console.WriteLine("  " + e.Split('\n')[0]); }
         Environment.Exit(T.Fail == 0 ? 0 : 1);

@@ -21,7 +21,12 @@ permissions: { contents: read, checks: write, actions: read }
 jobs:
   headless:
     runs-on: ubuntu-latest
-    timeout-minutes: 85   # the merged game has 3,200 checks: 23 to 31 minutes, 30 cut runs off before the end
+    strategy:
+      fail-fast: false
+      matrix:
+        # the full run in three parts side by side; picked sections run once
+        part: ${{ fromJSON(inputs.only && '["0"]' || '["1","2","3"]') }}
+    timeout-minutes: 85   # one job ran over this with everything in it
     steps:
       - uses: actions/checkout@v4
       - name: Install mono
@@ -29,7 +34,7 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q mono-complete
       - name: Headless gameplay tests
-        env: { MAZRAA_ONLY: '${{ inputs.only }}', MAZRAA_DIFF: '${{ inputs.diff }}', MAZRAA_WORLD_OUT: "${{ contains(inputs.only, 'WorldMap') && '/tmp/worldview' || '' }}" }
+        env: { MAZRAA_PART: '${{ matrix.part }}', MAZRAA_ONLY: '${{ inputs.only }}', MAZRAA_DIFF: '${{ inputs.diff }}', MAZRAA_WORLD_OUT: "${{ contains(inputs.only, 'WorldMap') && '/tmp/worldview' || '' }}" }
         run: bash Tests/Headless/run.sh
       # pictures of the map and its places from the generated geometry (only=WorldMap)
       - name: World pictures
