@@ -41,7 +41,17 @@ public partial class SladePlaytest
                 Vector3[] from = { new Vector3(2f, 0f, 30f), new Vector3(0f, 0f, -16f), new Vector3(3f, 0f, -24f) }, to = { new Vector3(-6f, 3f, 0f), new Vector3(20f, 2f, -30f), new Vector3(-16f, 3f, -17f) };
                 for (int a = 0; a < from.Length; a++) yield return Tour(m + "town_" + a, ow.OnGround(at + from[a]) + Vector3.up * 1.7f, at + to[a]);
             }
+            if (ow.Town != null && ow.Town.plan != null)
+            {   // street fronts of the town, across the pavement
+                int shops = 0, homes = 0; var root = ow.Town.root;
+                foreach (var l in ow.Town.plan.lots)
+                {
+                    bool shop = l.use == WorldTown.Use.Shop || l.use == WorldTown.Use.GeneralStore; if (!shop && l.use != WorldTown.Use.House) continue; if (shop ? shops >= 3 : homes >= 2) continue;
+                    yield return Tour(m + (shop ? "shop_" + shops : "townhouse_" + homes), root.TransformPoint(l.P(3f, 0f, l.d * 0.5f + 6.5f)) + Vector3.up * 1.7f, root.TransformPoint(l.P(-0.5f, 2.3f, l.d * 0.5f))); if (shop) shops++; else homes++;
+                }
+            }
         }
+        foreach (var g in FindObjectsByType<LODGroup>(FindObjectsSortMode.None)) if (g.name.Contains("House/")) { Note("levels of " + g.name + ": " + g.lodCount); break; }
         Note("frame " + (Time.unscaledDeltaTime * 1000f).ToString("F1") + " ms at " + map);
     }
 }
