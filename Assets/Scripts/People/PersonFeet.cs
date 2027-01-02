@@ -20,7 +20,7 @@ public class PersonFeet : MonoBehaviour
     private class Leg
     {
         public Transform up, low, foot; public Vector3 off, from, heel, ball, a, ta, normal = Vector3.up; public float lift, rise, yaw, fromYaw, step = -1f, ground, groundGoal, high; public Vector3 probed = new Vector3(1e9f, 0f, 0f);
-        public Quaternion rot, tr; public bool down, loose; public Vector3 speed, relHeel, relBall, ahead; public float turning;
+        public Quaternion rot, tr; public bool down, loose; public Vector3 speed, relHeel, relBall, ahead, was; public float turning;
     }
     private PersonBody body; private readonly Leg[] legs = { new Leg(), new Leg() }; private Transform hips, spine;
     private bool on, had; private float heelY, sink, bump, reach1, weight, pitch, bank, lastYaw; private Vector3 last, slow, reachRate;
@@ -92,7 +92,8 @@ public class PersonFeet : MonoBehaviour
                 if (!going && other.step < 0f && (l.off.sqrMagnitude > 0.0025f || Mathf.Abs(l.yaw) > 16f) && Need(l) >= Need(other)) { l.step = 0f; l.from = l.off; l.fromYaw = l.yaw; }
             }
             else { l.off = Glide(l.off, Vector3.zero, ref l.speed, going ? 0.14f : 0.18f, dt); l.yaw = Turn(l.yaw, 0f, ref l.turning, 0.16f, 400f, dt); }
-            if (down || l.step >= 0f) { l.speed = Vector3.zero; l.turning = 0f; }
+            if (down || l.step >= 0f) { l.speed = had ? Capped((l.off - l.was) / dt, 6f) : Vector3.zero; l.turning = 0f; }   // let go later with the speed it has
+            l.was = l.off;
             l.down = down;
             l.tr = Quaternion.AngleAxis(l.yaw, Vector3.up) * l.rot; l.ta = l.a + l.off; l.heel = l.ta + l.tr * new Vector3(0f, -heelY * size, -0.055f * size); l.ball = l.ta + l.tr * new Vector3(0f, -heelY * size, 0.125f * size);
         }
@@ -104,18 +105,19 @@ public class PersonFeet : MonoBehaviour
         {
             var l = legs[i]; float lift = l.lift += ((l.step >= 0f ? Mathf.Sin(l.step * Mathf.PI) * StepLift * size : l.loose ? Mathf.Min(0.11f, l.off.magnitude * 0.35f) * size : 0f) - l.lift) * (1f - Mathf.Exp(-28f * dt)); l.ta.y += (l.ground * weight) + lift + (floor ? Mathf.Max(0f, -l.high) : 0f);
         }
-        reach1 = Glide(new Vector3(0f, reach1, 0f), new Vector3(0f, going ? -0.22f * Mathf.Max(0f, stride - 1f) : 0f, 0f), ref reachRate, 0.13f, dt).y; drop += reach1 * weight;   // longer steps: a little lower, steadily (a straight knee jumps far for a centimetre of hip)
+        reach1 = Glide(new Vector3(0f, reach1, 0f), new Vector3(0f, going ? -0.008f - 0.22f * Mathf.Max(0f, stride - 1f) : 0f, 0f), ref reachRate, 0.13f, dt).y; drop += reach1 * weight;   // longer steps: a little lower, steadily (a straight knee jumps far for a centimetre of hip)
         if (Mathf.Abs(drop) > 0.001f) hips.position += Vector3.up * drop;
         Lean(root, yaw, fwd, side, dt, going);
         for (int i = 0; i < 2; i++)
         {
             var l = legs[i]; if (l.normal.y < 0.999f && floor) l.tr = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(Vector3.up, l.normal), l.down ? weight : 0.4f * weight) * l.tr;
-            if ((l.ta - l.foot.position).sqrMagnitude > 1e-6f) Solve(l, fwd); if (l.yaw != 0f || l.normal.y < 0.999f || Mathf.Abs(drop) > 0.001f || l.off != Vector3.zero || l.high < 0f) l.foot.rotation = l.tr;
+            if (going || (l.ta - l.foot.position).sqrMagnitude > 1e-6f) Solve(l, fwd); if (l.yaw != 0f || l.normal.y < 0.999f || Mathf.Abs(drop) > 0.001f || l.off != Vector3.zero || l.high < 0f) l.foot.rotation = l.tr;
         }
         last = root; lastYaw = yaw; had = true;
     }
 
     private static float Need(Leg l) => l.off.sqrMagnitude * 400f + Mathf.Abs(l.yaw) * 0.06f;
+    private static Vector3 Capped(Vector3 v, float most) { float m = v.magnitude; return m > most ? v * (most / m) : v; }
     private static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
 
     /// <summary>Height of the ground under a foot over the body's own, asked again after 5 cm.</summary>
@@ -142,7 +144,7 @@ public class PersonFeet : MonoBehaviour
 
     private static void Solve(Leg l, Vector3 fwd)
     {
-        Vector3 u = l.up.position, k = l.low.position, a = l.foot.position; float ab = (k - u).magnitude, bc = (a - k).magnitude; Vector3 d = l.ta - u; float m = Mathf.Clamp(d.magnitude, Mathf.Abs(ab - bc) + 0.02f, (ab + bc) * 0.999f);
+        Vector3 u = l.up.position, k = l.low.position, a = l.foot.position; float ab = (k - u).magnitude, bc = (a - k).magnitude; Vector3 d = l.ta - u; float all = ab + bc, m = Mathf.Max(d.magnitude, Mathf.Abs(ab - bc) + 0.02f), soft = all * 0.975f; if (m > soft) m = soft + all * 0.018f * (1f - Mathf.Exp(-(m - soft) / (all * 0.018f)));   // never quite straight: a straight knee jumps
         Vector3 dir = d.normalized, pole = Vector3.ProjectOnPlane(k - (u + a) * 0.5f, dir) + Vector3.ProjectOnPlane(fwd, dir) * 0.02f; pole = pole.normalized;
         float cos = Mathf.Clamp((ab * ab + m * m - bc * bc) / (2f * ab * m), -1f, 1f); Vector3 knee = u + (dir * cos + pole * Mathf.Sqrt(1f - cos * cos)) * ab, end = u + dir * m;
         l.up.rotation = Quaternion.FromToRotation(k - u, knee - u) * l.up.rotation;

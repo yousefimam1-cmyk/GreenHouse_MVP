@@ -118,6 +118,8 @@ public class PersonBody : MonoBehaviour
     public void Backwards(bool on) { if (on && paceState != null && paceState.speed > 0f) { paceState.speed = -paceState.speed; if (fading != null) fading.speed = -Mathf.Abs(fading.speed); } }
 
     private PersonFeet feet; private AnimationState fading; private float fadeEnd, since; private bool otherFoot;
+    /// <summary>The player's own body stands still in the picture: no motion blur on it.</summary>
+    public void Sharp() { for (int i = 0; i < 3; i++) if (skins[i] != null) { skins[i].skinnedMotionVectors = false; skins[i].motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion; } }
     /// <summary>In a saddle or on a seat: somebody else places the legs.</summary>
     public bool Seated;
     /// <summary>A walking clip plays.</summary>

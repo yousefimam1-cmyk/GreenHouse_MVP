@@ -336,8 +336,6 @@ public class GraphicsEnhancer : MonoBehaviour
     {
         if (volume != null && volume.sharedProfile != null)
         {
-            motionBlur = volume.sharedProfile.Add<MotionBlur>(true);
-            motionBlur.intensity.Override(0.25f);
             depthOfField = volume.sharedProfile.Add<DepthOfField>(true);
             depthOfField.focusMode.Override(DepthOfFieldMode.Manual);
             depthOfField.farFocusStart.Override(80f);
@@ -353,6 +351,7 @@ public class GraphicsEnhancer : MonoBehaviour
         var profile = ScriptableObject.CreateInstance<VolumeProfile>();
         profile.name = "Mazraa Brightness (runtime)";
         brightness = profile.Add<ColorAdjustments>(true);
+        motionBlur = profile.Add<MotionBlur>(true); motionBlur.maximumVelocity.Override(60f); motionBlur.minimumVelocity.Override(4f);   // here, not in the look volume: that one weighs 0 on Low
         brightnessVolume.sharedProfile = profile;
     }
 
@@ -360,7 +359,7 @@ public class GraphicsEnhancer : MonoBehaviour
     {
         ApplyQuality();
         if (bloom != null) bloom.active = BloomOn;
-        if (motionBlur != null) motionBlur.active = MotionBlurOn;
+        if (motionBlur != null) motionBlur.intensity.Override(MotionBlurOn ? 0.2f : 0f);   // switched off as a component, HDRP's own default of 0.5 came through: blur with the setting off
         if (depthOfField != null) depthOfField.active = DepthOfFieldOn;
         if (brightness != null) brightness.postExposure.Override(ExposureFor(Preset, GameSettings.Brightness));
         if (HdrpLook.Instance != null) HdrpLook.Instance.MarkDirty();   // SSAO follows Settings > Ambient occlusion there
