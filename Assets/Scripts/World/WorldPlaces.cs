@@ -193,9 +193,14 @@ public static partial class WorldPlaces
         if (!model) { wall(-w / 2, -d / 2, w / 2, -d / 2); wall(-w / 2, -d / 2, -w / 2, d / 2); wall(w / 2, -d / 2, w / 2, d / 2); wall(-w / 2, d / 2, -0.8f, d / 2);
         for (int i = 0; i < 9; i++) c.m.Box(o + q * V((c.R - 0.5f) * w, -0.1f, (c.R - 0.5f) * d), V(0.4f + c.R * 0.7f, 0.25f + c.R * 0.3f, 0.4f + c.R * 0.5f), Y(c.R * 360f), MudOld);
         c.m.Box(o + q * V(0.4f, 0.1f, 0.3f), V(0.22f, 0.22f, d * 0.8f), q * Quaternion.Euler(9f, 24f, 0f), Trunk); }
-        else c.cols.Add(new WorldCollider(o + q * V(-w * 0.5f + (w * 0.5f - 0.8f) * 0.5f, 0.8f, d / 2 - 0.3f), V(w * 0.5f - 0.8f, 1.6f, 0.6f), yaw));
-        foreach (float s in new[] { -1f, 1f }) c.cols.Add(new WorldCollider(o + q * V(s * w / 2, 1f, 0), V(0.7f, 2f, d), yaw));
-        c.cols.Add(new WorldCollider(o + q * V(0, 1f, -d / 2), V(w, 2f, 0.7f), yaw));
+        else
+        {   // the model's own walls, rubble heaps and inner wall (ruin() in build_houses8.py), at its own size
+            float k = Mathf.Clamp(w / 9f, 0.86f, 1.12f);
+            System.Action<float, float, float, float, float> box = (bx, bz, sx, h, sz) => c.cols.Add(new WorldCollider(o + q * V(bx * k, h * 0.5f, bz * k), V(sx * k, h, sz * k), yaw));
+            box(0f, -3.5f, 9f, 2f, 0.75f); box(4.2f, 0f, 0.75f, 2f, 7.6f); box(-4.2f, 0f, 0.75f, 2f, 7.6f); box(-2.65f, 3.5f, 3.7f, 1.6f, 0.75f); box(0.4f, -2.2f, 0.75f, 1.6f, 3.2f);
+            box(2.6f, -2.2f, 2.4f, 0.35f, 2.4f); box(-2.4f, 1.6f, 2f, 0.35f, 2f); box(-2.6f, -2.6f, 2.2f, 0.35f, 2.2f);
+            return;
+        }
     }
 
     /// <summary>Delta house: concrete frame with brick infill, painted front, shutters, balcony, rebar waiting for the next floor, laundry.</summary>

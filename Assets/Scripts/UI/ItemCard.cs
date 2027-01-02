@@ -183,7 +183,8 @@ public class ItemCard
         if (id.StartsWith("leaseland_")) return "poi_field";
         if (id == "spreader" || id == "sprayer") return "implement_sprayer";
         if (id == "plow" || id == "seeder" || id == "cultivator") return "implement_" + id;
-        if (id == "roller" || id == "mulcher" || id == "mower" || id == "baler" || id == "stonepicker") return "implement_cultivator";
+        if (id == "roller" || id == "mulcher" || id == "mower" || id == "baler" || id == "stonepicker" || id == "forks") return "implement_cultivator";
+        if (id.StartsWith("fieldjob_")) return "implement_plow";
         if (id == "water") return "water";
         if (id == "capacity") return "vehicle_pickup";
         if (id == "growth") return "season";

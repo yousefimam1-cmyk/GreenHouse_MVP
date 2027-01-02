@@ -81,6 +81,17 @@ public partial class SladePlaytest
             }
         }
 
+        // the bee box by the flowers, and what the barber, phone and building shops show
+        var box = FindObjectsByType<Transform>(FindObjectsSortMode.None).FirstOrDefault(x => x.name == "Bee box");
+        if (box != null) { Put(box.position + box.parent.right * 2.5f); w.StreamNow(box.position); yield return Game(1f); yield return Tour("bee_box", box.position + box.parent.right * 3f + box.parent.forward * 2f + Vector3.up * 0.6f, box.position); }
+        foreach (var shop in new[] { "Barber", "Mobile phones", "Hardware" })
+        {
+            if (w.Town == null) { var t = w.Layout.Pois.First(k => k.kind == PoiKind.Town); Put(t.arrival); w.StreamNow(t.arrival); yield return Game(3f); }
+            var lot = w.Town == null ? null : w.Town.plan.lots.FirstOrDefault(l => l.nameEn == shop); if (lot == null) { Note("no " + shop); continue; }
+            Vector3 front = w.Town.root.TransformPoint(lot.P(0f, 1.6f, lot.d * 0.5f)), eye = w.Town.root.TransformPoint(lot.P(1.5f, 1.8f, lot.d * 0.5f + 4.5f)); Put(eye); w.StreamNow(front); yield return Game(2f);
+            yield return Tour("shop_" + shop.Replace(" ", "_"), eye, front);
+        }
+
         if (w.Layout.Delta) yield break;
         // cliffs, the wadi dam and the marqab road
         foreach (var p in w.Layout.Pois.Where(k => k.kind == PoiKind.Marqab || k.kind == PoiKind.WadiDam))

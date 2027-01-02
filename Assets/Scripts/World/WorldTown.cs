@@ -494,8 +494,10 @@ public static class WorldTown
             for (int f = 0; f < floors; f++) { Vector3 at = l.P(0f, f * fh, d * 0.5f); t.pl.models.Add(new PlaceModel { id = bank ? (f == 0 ? "m:House/FBG" : "m:House/FBU") : cafe && f == 0 ? "m:House/FCG" : shop && delta && f == 1 ? "m:House/FDU" : Houses.Front(delta, shop, f, l.style), x = at.x, y = at.y, z = at.z, yaw = l.yaw, tint = tone, wide = (w - 0.03f) / 9f, high = bank || cafe && f == 0 ? tall : 1f });
                 string far = bank ? "m:House/FBU" : Houses.Front(delta, shop, Mathf.Max(1, f), l.style + 8); float hi = bank ? tall : 1f;
                 // the yard side and the open corners have windows too
+                bool lattice = !delta && !bank && f == 0;   // the ground floor back and sides carry the upper storey's lattice bay: it is solid
                 Vector3 bk = l.P(0f, f * fh, -d * 0.5f); t.pl.models.Add(new PlaceModel { id = far, high = hi, x = bk.x, y = bk.y, z = bk.z, yaw = l.yaw + 180f, tint = tone, wide = (w - 0.03f) / 9f });
-                foreach (float e in new[] { -1f, 1f }) if (d > 7f && (e < 0f ? l.openLeft : l.openRight)) { Vector3 sd = l.P(e * w * 0.5f, f * fh, 0f); t.pl.models.Add(new PlaceModel { id = far, high = hi, x = sd.x, y = sd.y, z = sd.z, yaw = l.yaw + e * 90f, tint = tone, wide = (d - 0.03f) / 9f }); }
+                if (lattice) t.cols.Add(new WorldCollider(Mid(l.P(0f, 0f, -d * 0.5f - 0.33f), 1.55f), Size(l, 1.8f * (w - 0.03f) / 9f, 2.55f, 0.66f)));
+                foreach (float e in new[] { -1f, 1f }) if (d > 7f && (e < 0f ? l.openLeft : l.openRight)) { Vector3 sd = l.P(e * w * 0.5f, f * fh, 0f); t.pl.models.Add(new PlaceModel { id = far, high = hi, x = sd.x, y = sd.y, z = sd.z, yaw = l.yaw + e * 90f, tint = tone, wide = (d - 0.03f) / 9f }); if (lattice) t.cols.Add(new WorldCollider(Mid(l.P(e * (w * 0.5f + 0.33f), 0f, 0f), 1.55f), Size(l, 0.66f, 2.55f, 1.8f * (d - 0.03f) / 9f))); }
             }
         }
         if (fronts && shop) Window(t, l, delta, w, d);
