@@ -41,17 +41,27 @@ public partial class SladePlaytest
             if (nile) { views[2] = new KeyValuePair<string, Vector3[]>("nile", new[] { mid + new Vector3(60f, 6f, -90f), mid }); views[3] = new KeyValuePair<string, Vector3[]>("nile_low", new[] { mid + new Vector3(6f, 1.5f, -34f), mid + new Vector3(-60f, 0f, 30f) }); }
             else foreach (var p in ow.Layout.Pois) if (p.kind == PoiKind.OldVillage) { Vector3 f = (p.pos - p.arrival).normalized; add("street", ow.OnGround(p.pos - f * 6f, 1.7f), ow.OnGround(p.pos + f * 20f, 2f)); break; }
         }
+        foreach (var p in ow.Layout.Pois)
+        {   // inside a village: along its street, and a house front with its tree
+            if (p.kind != PoiKind.OldVillage && p.kind != PoiKind.Ezba) continue; Vector3 f = (p.pos - p.arrival).normalized, side = Vector3.Cross(Vector3.up, f);
+            add("village", ow.OnGround(p.pos - f * 14f, 1.7f), ow.OnGround(p.pos + f * 10f, 2.5f)); add("village_side", ow.OnGround(p.pos + f * 12f - side * 9f, 1.7f), ow.OnGround(p.pos - f * 2f + side * 8f, 2.5f)); break;
+        }
+        {   // plants against the light
+            Vector3 b = farm; float best = 1e9f; foreach (var t in TreeMark.All) { if (t == null || (t.species ?? "").Contains("Palm")) continue; float d = (t.transform.position - farm).sqrMagnitude; if (d < best) { best = d; b = t.transform.position; } }
+            add("leaves", b + new Vector3(4.5f, 1.7f, 3f), b + Vector3.up * 3.6f);
+        }
         yield return Tour("warm", views[0].Value[0], views[0].Value[1]);
         string[] tags = { "0700", "noon", "sunset", "night" }; float[] hours = { 0.0417f, 0.25f, 0.483f, 0.75f };
         foreach (var v in views)
         {
             yield return Teleport(ow.OnGround(v.Value[0]), 0.3f, v.Key); step.helped = false;
-            for (int old = 1; old >= 0; old--)
+            for (int old = 0; old >= 0; old--)
             {
                 OldLight(old == 1);
                 for (int h = 0; h < 4; h++)
                 {
                     clock.ApplyRemote(clock.Day, hours[h], Weather.Sunny); yield return Game(1f); Vector3 at = v.Value[1];
+                    if (v.Key == "leaves") { Vector3 s0 = -RenderSettings.sun.transform.forward; s0.y = 0f; s0 = s0.normalized; Vector3 c0 = new Vector3(v.Value[1].x, v.Value[0].y, v.Value[1].z); v.Value[0] = c0 - s0 * 6f; }
                     if (v.Key == "sun") { Vector3 to = -RenderSettings.sun.transform.forward; to.y = 0f; at = v.Value[0] + to.normalized * 20f + Vector3.up * (h == 1 ? 1f : 2.5f); }
                     if (h == 3 && old == 0) { TourOn(v.Value[0], at); yield return Frames(6); TourOff(); }
                     yield return LightView(tags[h] + "_" + v.Key + (old == 1 ? "_old" : "_new"), v.Value[0], at, 14);
@@ -61,21 +71,25 @@ public partial class SladePlaytest
         yield return LightExtra(views, hours);
         // cost of every part at noon in the yard
         clock.ApplyRemote(clock.Day, 0.25f, Weather.Sunny); yield return Teleport(ow.OnGround(views[0].Value[0]), 0.3f, "the yard"); OldLight(false);
-        foreach (string part in new[] { "warm_up", "all", "old", "no_cloud_shadow", "again", "old_again" })
+        foreach (string part in new[] { "warm_up", "all", "again" })
         {
             PhysicalSky.Allowed = part != "no_sky" && !part.StartsWith("old"); HdrpLook.CloudShadows = part != "no_cloud_shadow" && !part.StartsWith("old"); HdrpLook.Instance.MarkDirty();
-            TourOn(views[0].Value[0], views[0].Value[1]); yield return Frames(20); float p0 = Time.realtimeSinceStartup; yield return Frames(30);
+            TourOn(views[0].Value[0], views[0].Value[1]); yield return Frames(20); ResetCounters(); float p0 = Time.realtimeSinceStartup; yield return Frames(30);
             float ms = (Time.realtimeSinceStartup - p0) * 1000f / 30f; TourOff(); Note("part " + part + " " + ms.ToString("F0") + " ms, cpu " + Counters());
         }
         OldLight(false);
     }
 
     private readonly Dictionary<string, Unity.Profiling.ProfilerRecorder> recorders = new Dictionary<string, Unity.Profiling.ProfilerRecorder>();
+    private static readonly string[] counterNames = { "Draw Calls Count", "SetPass Calls Count", "CPU Render Thread Frame Time", "CPU Main Thread Frame Time" };
+    private void ResetCounters()
+    {
+        foreach (var n in counterNames) { if (recorders.ContainsKey(n)) recorders[n].Dispose(); recorders[n] = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, n, 30); }
+    }
     private string Counters()
     {
         var b = new System.Text.StringBuilder();
-        foreach (var n in new[] { "Draw Calls Count", "Batches Count", "SetPass Calls Count", "CPU Render Thread Frame Time", "CPU Main Thread Frame Time" })
-        { if (!recorders.ContainsKey(n)) recorders[n] = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, n); var r = recorders[n]; b.Append(n + " " + (r.Valid ? r.LastValue.ToString() : "-") + ", "); }
+        foreach (var n in counterNames) { var r = recorders[n]; double sum = 0; for (int k = 0; k < r.Count; k++) sum += r.GetSample(k).Value; b.Append(n + " " + (r.Valid && r.Count > 0 ? (sum / r.Count).ToString("F0") : "-") + ", "); }
         return b.ToString();
     }
 

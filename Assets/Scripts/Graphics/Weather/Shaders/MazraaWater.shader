@@ -84,8 +84,8 @@ Shader "Mazraa/Water"
             float3 Reflection(float3 rws, float3 R, float quality, float2 pixel, float3 sky)
             {
                 if (quality < 1.5) return sky;
-                int steps = quality > 2.5 ? 28 : 12;
-                float len = quality > 2.5 ? 60.0 : 30.0;
+                int steps = quality > 2.5 ? 32 : 18;
+                float len = quality > 2.5 ? 140.0 : 90.0;
                 float jitter = InterleavedGradientNoise(pixel, 0);
                 float last = 0.0;
                 for (int s = 1; s <= steps; s++)
@@ -119,7 +119,7 @@ Shader "Mazraa/Water"
 
                 // ---- ripples
                 float2 flow = _Mode > 0.5 && _Mode < 1.5 ? i.flow : _MazraaWind.xz * 0.12;
-                float2 r = 0.0;
+                float2 r = 0.0; float wide = _Mode > 0.5 && _Mode < 1.5 ? saturate((i.uv.x - 1.5) / 5.0) : 0.0;   // a river has real waves, a ditch has ripples
                 if (q > 0.5)
                 {
                     float close = saturate(1.0 - dist / 160.0);
@@ -128,6 +128,7 @@ Shader "Mazraa/Water"
                     float gust = smoothstep(0.32, 0.68, Noise(p * 0.017 + _MazraaWind.xz * t * calm * 0.006).r);
                     r = r * (0.45 + 1.1 * gust) + Ripples(p, _MazraaWind.xz * 0.35, t * calm * 0.6 + 3.1, 0.075) * 0.55;
                     r *= _Ripple * (0.11 + 0.13 * close) * (0.7 + 0.8 * saturate(_MazraaWind.w));
+                    r *= 1.0 + 1.3 * wide;
                     if (_MazraaWet.x > 0.02) r += RainRings(p, t * calm) * 0.22 * _MazraaWet.x * close;
                 }
                 float3 N = normalize(float3(-r.x, 1.0, -r.y));
@@ -150,18 +151,26 @@ Shader "Mazraa/Water"
 
                 // ---- body colour, sky, sun
                 float3 sun = MzSun(), amb = _MazraaAmbient.rgb;
-                float3 body = lerp(_BaseColor.rgb, _Deep.rgb, saturate(murk * murk)) * (sun * saturate(_MazraaSunDir.y) + amb);
+                float3 silt = _BaseColor.rgb * (1.0 + 1.1 * (1.0 - wide) * step(0.5, _Mode) * step(_Mode, 1.5) * exp(-i.uv.x * 0.5));   // stirred up and lighter along the banks
+                float3 body = lerp(silt, _Deep.rgb, saturate(murk * murk) * (_Mode > 0.5 && _Mode < 1.5 ? 0.55 + 0.45 * saturate(i.uv.x / 8.0) : 1.0)) * (sun * saturate(_MazraaSunDir.y) + amb);
                 // far away many small waves share one pixel: together they mirror a higher, darker part of the sky, and less of it
-                float rough = _Ripple * (0.05 + 0.13 * saturate(dist / 90.0)) * (0.6 + 0.8 * saturate(_MazraaWind.w)) * up;
+                float rough = _Ripple * (0.05 + (0.13 + 0.05 * wide) * saturate(dist / 90.0)) * (0.6 + 0.8 * saturate(_MazraaWind.w)) * up;
                 float3 R = reflect(-V, N); R.y = abs(R.y) + 0.02 + rough * 1.6; R = normalize(R);
                 float3 sky = q > 0.5 ? SampleSkyTexture(R, 1.0 + rough * 8.0, 0).rgb * GetCurrentExposureMultiplier() : amb;
-                sky = Reflection(i.rws, R, q, i.cs.xy, sky);
+                float3 mirror = reflect(-V, N); mirror.y = abs(mirror.y) + 0.02;   // banks, trees and bridges stand in the water where they are
+                sky = Reflection(i.rws, normalize(mirror), q, i.cs.xy, sky);
                 float NdotV = saturate(dot(N, V));
                 float fres = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0 * exp(-2.69 * rough)) / (1.0 + 22.7 * pow(rough, 1.5));
                 fres = lerp(0.04, fres, up) * _Smoothness;
                 float3 H = normalize(V + _MazraaSunDir.xyz);
                 float tight = lerp(420.0, 90.0, saturate(rough * 5.0));   // a glittering path under a low sun
                 float spec = q > 0.5 ? pow(saturate(dot(N, H)), tight) * 0.062 * tight * step(0.0, _MazraaSunDir.y) : 0.0;
+                if (q > 0.5 && wide > 0.0)
+                {   // single wave faces that catch the sun: a path of sparks
+                    float2 f = Ripples(p * 1.7 + 11.0, flow * 1.7 + _MazraaWind.xz * 0.5, t * calm * 1.6, 1.9) * 0.34 + r;
+                    float3 Nf = normalize(float3(-f.x, 1.0, -f.y)); float spark = pow(saturate(dot(Nf, H)), 900.0) * step(0.0, _MazraaSunDir.y);
+                    spec += spark * 34.0 * wide * saturate(1.0 - dist / 260.0) * saturate(fres * 6.0);
+                }
                 float3 shine = sky * fres + min(sun * spec, 6.0) * fres * 4.0;
 
                 // ---- foam: a broken line at the bank, thin streaks carried by the flow

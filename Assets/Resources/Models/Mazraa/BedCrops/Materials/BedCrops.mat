@@ -15,6 +15,7 @@ Material:
   - _ALPHATEST_ON
   - _DOUBLESIDED_ON
   - _MASKMAP
+  - _MATERIAL_FEATURE_TRANSMISSION
   - _NORMALMAP
   - _NORMALMAP_TANGENT_SPACE
   m_InvalidKeywords: []
@@ -69,7 +70,11 @@ Material:
     - _EmissiveExposureWeight: 1
     - _EmissiveIntensity: 1
     - _EnableFogOnTransparent: 1
-    - _MaterialID: 1
+    - _DiffusionProfileHash: 3.8956573
+    - _MaterialID: 5
+    - _Thickness: 0.6
+    - _TransmissionEnable: 1
+    - _TransmissionMask: 1
     - _Metallic: 0
     - _MetallicRemapMax: 1
     - _MetallicRemapMin: 0
