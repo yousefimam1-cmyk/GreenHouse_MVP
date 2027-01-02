@@ -223,7 +223,7 @@ public partial class SladePlaytest
     /// <summary>A built gate: shut it stops the player, open it lets them through.</summary>
     private IEnumerator GateBody(List<string> bad)
     {
-        var site = BuildSite.Instance; var def = BuildData.Find("gate"); var cc = Body.GetComponent<CharacterController>(); var w = OpenWorld.Instance; if (site == null || def == null) { bad.Add("no gate to test"); yield break; }
+        var site = Buildings.Instance != null ? Buildings.Instance.Site : null; var def = BuildData.Find("gate"); var cc = Body.GetComponent<CharacterController>(); var w = OpenWorld.Instance; if (site == null || def == null) { bad.Add("no gate to test"); yield break; }
         Vector3 at = w.Layout.Pois[w.Layout.FarmPoi].pos; Put(at); w.StreamNow(at); yield return Game(0.6f); if (!StuckRescue.Clear(at, 2.5f)) at = Body.position; at.y = w.TerrainY(at);
         var piece = new BuildPiece { uid = 999999, def = def, pos = at, grounded = true }; site.Put(piece); yield return Frames(3);
         for (int open = 0; open < 2; open++)
