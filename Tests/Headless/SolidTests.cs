@@ -18,7 +18,7 @@ static class SolidTests
         {
             foreach (var b in FakeEngine.Objects.Where(g => !g.destroyed && !Off(g)).SelectMany(g => g.components).OfType<BoxCollider>())
             {
-                if (b.destroyed || b.isTrigger || !b.enabled || b.gameObject.name == "PlayerCapsule") continue; Vector3 c = b.transform.TransformPoint(b.center), k = b.transform.lossyScale, s = new Vector3(Math.Abs(b.size.x * k.x), Math.Abs(b.size.y * k.y), Math.Abs(b.size.z * k.z));
+                if (b.destroyed || b.isTrigger || !b.enabled || b.gameObject.name == "PlayerCapsule" || b.GetComponentInParent<Vehicle>() != null) continue;   /* where an earlier section left the farm truck is no wall of the map */ Vector3 c = b.transform.TransformPoint(b.center), k = b.transform.lossyScale, s = new Vector3(Math.Abs(b.size.x * k.x), Math.Abs(b.size.y * k.y), Math.Abs(b.size.z * k.z));
                 if (s.x > 600f || s.z > 600f) continue; var w = new WorldCollider(c, s, b.transform.eulerAngles.y); float r = new Vector2(s.x, s.z).magnitude * 0.5f + 1f; Count++;
                 for (int x = Mathf.FloorToInt((c.x - r) / 6f); x <= Mathf.FloorToInt((c.x + r) / 6f); x++) for (int z = Mathf.FloorToInt((c.z - r) / 6f); z <= Mathf.FloorToInt((c.z + r) / 6f); z++) { if (!grid.TryGetValue(K(x, z), out var l)) grid[K(x, z)] = l = new List<WorldCollider>(); l.Add(w); }
             }
