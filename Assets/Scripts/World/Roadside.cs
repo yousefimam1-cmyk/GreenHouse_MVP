@@ -245,7 +245,7 @@ public class Roadside : MonoBehaviour
             case "palm": Solid(go, 0f, 1.5f, 0f, 0.5f, 3f, 0.5f); break;
             case "crates": Solid(go, 0.5f, 0.6f, 0.05f, 1.9f, 1.2f, 0.7f); break;
             case "sack": Solid(go, 0f, 0.4f, 0f, 0.7f, 0.8f, 0.7f); break;
-            case "fence": Solid(go, 0f, 0.6f, 0f, 2.7f, 1.2f, 0.2f); break;
+            case "fence": Solid(go, 0f, 0.75f, 0f, 2.75f, 2f, 0.24f); break;   // taller than the posts: the ground rises and falls along it
         }
         return go;
     }
