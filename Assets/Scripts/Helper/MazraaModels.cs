@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -44,23 +45,29 @@ public static class MazraaModels
     public const string Zir = "Props/WaterJar";
     // colour variants of the one texture set: as baked, older and paler, darker red
     private static readonly Color[] ZirTints = { Color.white, new Color(0.86f, 0.9f, 0.88f), new Color(0.9f, 0.76f, 0.7f) };
-    private static readonly Material[] zirMats = new Material[3];
+    private static readonly Dictionary<(Material, Color), Material> tinted = new Dictionary<(Material, Color), Material>();
 
     /// <summary>Give the zir at a spot one of its colours (the same spot always the same colour).</summary>
     public static void TintZir(GameObject go, float x, float z)
     {
         int v = (int)Mathf.Repeat(Mathf.Floor(x * 3f + z * 7f), 3f);
-        if (go == null || v == 0) return;
+        if (v != 0) Tint(go, ZirTints[v]);
+    }
+
+    /// <summary>Colour variant of a model without a second texture: one shared material copy per colour.</summary>
+    public static void Tint(GameObject go, Color colour)
+    {
+        if (go == null) return;
         foreach (var r in go.GetComponentsInChildren<Renderer>(true))
         {
             var src = r.sharedMaterial; if (src == null) continue;
-            if (zirMats[v] == null)
+            if (!tinted.TryGetValue((src, colour), out var m) || m == null)
             {
-                zirMats[v] = new Material(src) { name = src.name + " tint " + v };
-                if (zirMats[v].HasProperty("_BaseColor")) zirMats[v].SetColor("_BaseColor", ZirTints[v]);
-                if (zirMats[v].HasProperty("_Color")) zirMats[v].SetColor("_Color", ZirTints[v]);
+                tinted[(src, colour)] = m = new Material(src) { name = src.name + " tint" };
+                if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", colour);
+                if (m.HasProperty("_Color")) m.SetColor("_Color", colour);
             }
-            r.sharedMaterial = zirMats[v];
+            r.sharedMaterial = m;
         }
     }
 

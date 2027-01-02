@@ -8,7 +8,7 @@ using UnityEngine;
 /// </summary>
 public struct PlaceModel
 {
-    public string id; public float x, y, z, yaw, size;
+    public string id; public float x, y, z, yaw, size; public Color tint;
 
     /// <summary>Is it in this build? (headless tests and stripped builds fall back to the generated shapes)</summary>
     public static bool Has(string id)
@@ -45,7 +45,7 @@ public struct PlaceModel
         Bounds b = LocalBounds(go.transform);
         float k = size > 0f && b.size.x > 0.1f ? Mathf.Clamp(size / b.size.x, 0.82f, 1.6f) : 1f;
         m.transform.localPosition -= new Vector3(b.center.x, 0f, b.center.z);
-        if (n == MazraaModels.Zir) MazraaModels.TintZir(go, x, z);
+        if (n == MazraaModels.Zir) MazraaModels.TintZir(go, x, z); else if (tint.a > 0f) MazraaModels.Tint(go, tint);
         WorldSolids.Dress(go, n, b); go.transform.localScale = Vector3.one * k;
         go.transform.localPosition = new Vector3(x, y, z); go.transform.localRotation = rot;
         return go;
