@@ -686,11 +686,12 @@ static class UxTests
         T.Check("Shop: icons for the usual ids", ItemCard.IconFor("cow") == "animal_cow" && ItemCard.IconFor("seed_wheat") == "crop_wheat" && ItemCard.IconFor("feed") == "shop_feed" && ItemCard.IconFor("nothing_like_this") == "star");
 
         Console.WriteLine("UX: storage cards");
+        if (eco.Stored("wheat") > 0f) eco.TakeGood("wheat", eco.Stored("wheat"));   // a section before this one may have left some
         eco.AddGood("wheat", 40f); eco.AddGood("eggs", 12f);
         var stored = FarmInfoScreen.StoredGoods();
         T.Check("Storage: goods listed most valuable first", stored.Count >= 2 && stored.Any(g => g.Key == "wheat") && stored.Any(g => g.Key == "eggs"), string.Join(",", stored.Select(g => g.Key)));
         FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Inventory);
-        T.Check("Storage: the Inventory page shows one card per stored good", FarmInfoScreen.Instance.StorageCardsShown == stored.Count && FarmInfoScreen.InventoryText().Contains("40"));
+        T.Check("Storage: the Inventory page shows one card per stored good", FarmInfoScreen.Instance.StorageCardsShown == stored.Count && FarmInfoScreen.InventoryText().Contains("40"), FarmInfoScreen.Instance.StorageCardsShown + " of " + stored.Count + ": " + FarmInfoScreen.InventoryText().Replace("\n", " / "));
         FarmInfoScreen.Instance.Show(FarmInfoScreen.Page.Stats);
         T.Check("Storage: cards hide on the other pages", FarmInfoScreen.Instance.StorageCardsShown == 0);
         TabletCardScene();
