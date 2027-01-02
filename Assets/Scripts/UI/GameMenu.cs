@@ -453,6 +453,12 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
     private List<MenuRow> StartRows()
     {
         var rows = new List<MenuRow>();
+        rows.Add(new MenuRow   // first, so it is what a new player gets
+        {
+            label = () => UiText.T("Start small") + Line2(UiText.T("One bed and your hands, then build it all up")),
+            item = "sacks",
+            confirm = () => { pending.start = Career.Start.NewFarmer; pending.small = true; Go(PageId.Economy); },
+        });
         foreach (Career.Start st in Enum.GetValues(typeof(Career.Start)))
         {
             var start = st;
@@ -461,7 +467,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
                 label = () => UiText.T(Career.StartName(start)) + Line2(UiText.T(Career.StartDesc(start))),
                 item = start == Career.Start.NewFarmer ? "farm_tractor" : start == Career.Start.FarmManager ? "combine" : "sacks",
                 value = () => Loc.Display(Career.StartMoney(start, pending.region).ToString("N0") + " " + Currency(Regions.Find(pending.region), Loc.IsArabic)),   // in the money of the chosen map
-                confirm = () => { pending.start = start; Go(PageId.Economy); },
+                confirm = () => { pending.start = start; pending.small = false; Go(PageId.Economy); },
             });
         }
         rows.Add(MenuRow.BackRow(Back));
@@ -512,6 +518,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
         Regions.Select(region);   // raises RegionChanged: crops, story, events, quests, market and look switch to this map
         Career.Apply(start, economy);
         GameModes.AfterCareer(f.freeMoney);
+        if (f.small && f.mode == GameModes.Mode.Campaign && GrowFarm.Instance != null) GrowFarm.Instance.BeginSmall();
         if (f.slot >= 1 && f.slot <= SaveSlots.Count) SaveSlots.Save(f.slot);   // the farm takes its Career slot (autosaves go there)
         Close();
         LoadingScreen.Show();

@@ -828,6 +828,12 @@ public class GameHUD : MonoBehaviour
     public static string GoalShort(out float progress, out string icon)
     {
         progress = -1f; icon = "flag";
+        if (GrowFarm.Climbing)
+        {
+            var n = GrowFarm.Instance.Core.Next; int have = EconomyManager.Instance != null ? EconomyManager.Instance.Money : 0;
+            progress = Mathf.Clamp01(have / (float)n.price);
+            return Loc.Display(Loc.Raw(n.name) + "  " + Mathf.Min(have, n.price) + " / " + n.price);
+        }
         var sm = ScenarioManager.Instance;
         if (sm != null && sm.Running) { icon = "vehicle_tractor"; return HudText.Short(sm.ProgressText(), HudText.GoalWords); }
         var mm = MissionManager.Instance;

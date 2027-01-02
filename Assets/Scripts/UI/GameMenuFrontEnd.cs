@@ -10,6 +10,7 @@ public class NewFarm
     public string region = Regions.DefaultId;
     public Career.Start start = Career.Start.NewFarmer;
     public Career.Economy economy = Career.Economy.Normal;
+    public bool small;                                   // start small (the developing ladder)
     public int freeMoney = GameModes.DefaultFreeMoney;   // index into GameModes.FreeMoney (free play)
     public string challenge = GameModes.Challenges[0].id;
     public int nameIndex;                                // GameModes.FarmNames

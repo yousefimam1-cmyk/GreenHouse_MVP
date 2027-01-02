@@ -62,7 +62,7 @@ public class StartPlots : MonoBehaviour
         wait = 0.5f; Helper();
     }
 
-    private static bool Wanted() => On && GameModes.HasStory && Career.CurrentStart == Career.Start.NewFarmer && !NetSession.IsOnline && FarmFields.Instance != null && FarmFields.Instance.Ready && Field(1) != null && Field(2) != null;
+    private static bool Wanted() => On && !GrowFarm.Climbing && GameModes.HasStory && Career.CurrentStart == Career.Start.NewFarmer && !NetSession.IsOnline && FarmFields.Instance != null && FarmFields.Instance.Ready && Field(1) != null && Field(2) != null;
 
     /// <summary>Set the plots, the tractor and the seed, and put the first goals before the rest.</summary>
     public void Prepare()

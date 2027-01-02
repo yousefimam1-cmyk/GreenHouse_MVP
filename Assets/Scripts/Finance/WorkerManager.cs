@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum WorkerRole { FieldHand, GreenhouseWorker, Herder, Driver }
+public enum WorkerRole { FieldHand, GreenhouseWorker, Herder, Driver, Planter, Waterer, Picker, Sweeper, Stocker, Cashier, TractorDriver }
 
 /// <summary>
 /// Hired workers (shop page "Workers"). Each costs a daily wage in SAR, paid every in-game morning;
@@ -26,6 +26,14 @@ public class WorkerManager : MonoBehaviour
         new WorkerDef { role = WorkerRole.GreenhouseWorker, id = "ghworker", nameKey = "Greenhouse worker", basic = 150, model = "Characters/character-female-b" },
         new WorkerDef { role = WorkerRole.Herder, id = "herder", nameKey = "Herder", basic = 150, model = "Characters/character-male-a" },
         new WorkerDef { role = WorkerRole.Driver, id = "driver", nameKey = "Driver", basic = 220, model = "Characters/character-female-d" },
+        // the home crew of a farm that started small (GrowCore does their work and training; wages are paid here like everyone's)
+        new WorkerDef { role = WorkerRole.Planter, id = "planter", nameKey = "Planter", basic = 60, model = "Characters/character-male-c" },
+        new WorkerDef { role = WorkerRole.Waterer, id = "waterer", nameKey = "Waterer", basic = 50, model = "Characters/character-male-a" },
+        new WorkerDef { role = WorkerRole.Picker, id = "picker", nameKey = "Picker", basic = 80, model = "Characters/character-female-b" },
+        new WorkerDef { role = WorkerRole.Sweeper, id = "sweeper", nameKey = "Sweeper", basic = 60, model = "Characters/character-male-c" },
+        new WorkerDef { role = WorkerRole.Stocker, id = "stocker", nameKey = "Shelf stocker", basic = 70, model = "Characters/character-female-d" },
+        new WorkerDef { role = WorkerRole.Cashier, id = "cashier", nameKey = "Cashier", basic = 90, model = "Characters/character-female-b" },
+        new WorkerDef { role = WorkerRole.TractorDriver, id = "tractordriver", nameKey = "Tractor driver", basic = 160, model = "Characters/character-male-a" },
     };
 
     public float workInterval = 4f;          // seconds between jobs
@@ -44,6 +52,7 @@ public class WorkerManager : MonoBehaviour
     private static readonly Func<string> Line = () => Instance != null ? Instance.HudLine() : null;
 
     public bool IsHired(WorkerRole r) => hired.Contains(r);
+    public Actor ActorOf(WorkerRole r) => actors.TryGetValue(r, out var a) ? a : null;
     public int HiredCount => hired.Count;
     public int DailyWages { get { int w = 0; foreach (var d in Defs) if (hired.Contains(d.role)) w += d.wage; return w; } }
     public static WorkerDef Def(WorkerRole r) => Array.Find(Defs, d => d.role == r);
@@ -59,7 +68,7 @@ public class WorkerManager : MonoBehaviour
             float v;
             if (kv.Length == 2 && float.TryParse(kv[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v) && v > 0f) TripCargo[kv[0]] = v;
         }
-        foreach (var d in Defs) RegisterShop(d);
+        foreach (var d in Defs) if (d.role <= WorkerRole.Driver) RegisterShop(d);
         if (!HudLines.Status.Contains(Line)) HudLines.Status.Add(Line);
     }
 
@@ -156,7 +165,8 @@ public class WorkerManager : MonoBehaviour
             case WorkerRole.FieldHand: return FieldJob();
             case WorkerRole.GreenhouseWorker: return GreenhouseJob();
             case WorkerRole.Herder: return HerdJob();
-            default: return DriverJob();
+            case WorkerRole.Driver: return DriverJob();
+            default: return false;   // the home crew (GrowCore)
         }
     }
 

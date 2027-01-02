@@ -11,7 +11,7 @@ public class CollectionBook : MonoBehaviour
     public static CollectionBook Instance;
     public PagePanel Panel { get; private set; }
 
-    public static readonly string[] Categories = { "crops", "animals", "fish", "sponsors", "feats", "rare", "trees" };
+    public static readonly string[] Categories = { "crops", "animals", "fish", "sponsors", "feats", "rare", "trees", "finds", "chicks" };
     private readonly Dictionary<string, HashSet<string>> found = new Dictionary<string, HashSet<string>>();
     private readonly List<CropProfile> greenhouseCrops = new List<CropProfile>();
     public int FishCaught { get; private set; }
@@ -128,6 +128,8 @@ public class CollectionBook : MonoBehaviour
             case "sponsors": return SponsorManager.Instance != null ? SponsorManager.Instance.Brands.Count : 0;
             case "feats": return 2;   // falconer, Mazraa Academy
             case "rare": return ComeBackRules.Rare.Length;
+            case "finds": return Count("finds");   // open ended: shows what you have
+            case "chicks": return GrowCore.Breeds.Length;
             case "trees": int trees = 0; foreach (var t in CropsData.Data.trees) if (Regions.Allows(t.regions)) trees++; return trees;
         }
         return 0;
@@ -162,6 +164,8 @@ public class CollectionBook : MonoBehaviour
             case "sponsors": return SponsorManager.Instance != null ? SponsorManager.Instance.BrandName(id) : id;
             case "feats": return Loc.Raw(id == "falconer" ? "Falconer" : id);
             case "rare": return RareCrops.Name(System.Array.IndexOf(ComeBackRules.Rare, id));
+            case "finds": return id.StartsWith("rank") ? Loc.Raw(ComeBackRules.Ranks[Mathf.Clamp(id[4] - '0', 0, 4)]) : id.StartsWith("graft ") ? Loc.Raw("Grafted") + " " + Loc.Raw(id.Substring(6)) : Loc.Raw(id);
+            case "chicks": return Loc.Raw(id);
             case "trees": return CropsData.Tree(id) != null ? CropsData.Name(CropsData.Tree(id)) : id;
         }
         return id;
@@ -178,7 +182,7 @@ public class CollectionBook : MonoBehaviour
 
     public void Open() => Panel.Open();
 
-    private static readonly string[] Names = { "Crops harvested", "Animals raised", "Fish caught", "Sponsors met", "Feats", "Rare harvests", "Trees planted" }, Icons = { "crop_wheat", "animal_cow", "animal_fish", "friends", "medal_gold", "medal_gold", "crop_dates" };
+    private static readonly string[] Names = { "Crops harvested", "Animals raised", "Fish caught", "Sponsors met", "Feats", "Rare harvests", "Trees planted", "Finds", "Chicks" }, Icons = { "crop_wheat", "animal_cow", "animal_fish", "friends", "medal_gold", "medal_gold", "crop_dates", "sacks", "animal_chicken" };
 
     /// <summary>The page of the menu: a line per kind with how much of it is found, beside it the things themselves.</summary>
     public void Table(TablePage t, int sel)

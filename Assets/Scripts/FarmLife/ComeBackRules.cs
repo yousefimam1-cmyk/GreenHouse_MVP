@@ -18,6 +18,18 @@ public static class ComeBackRules
         return d < AwayMin ? 0 : Math.Min(d, AwayCap);
     }
 
+    // ---- crop rank of the home beds: one shared function (tool tiers, care, soil, seed and the crop's mastery stars) ----
+    public static readonly string[] Ranks = { "Common", "Good", "Rare", "Golden", "Legendary" };
+    public static readonly float[] RankWorth = { 1f, 1.6f, 3f, 6f, 15f };
+    public static int RankPoints(int toolTiers, bool byHand, bool compost, int seedBonus, int stars) => toolTiers + (byHand ? 2 : 0) + (compost ? 3 : 0) + seedBonus + stars;
+    /// <summary>Chance of each rank (sums to 1).</summary>
+    public static float[] RankOdds(int p)
+    {
+        float l = Math.Min(0.012f, 0.0005f + 0.0005f * p), g = Math.Min(0.05f, 0.003f + 0.002f * p), r = Math.Min(0.12f, 0.015f + 0.006f * p), d = Math.Min(0.35f, 0.08f + 0.018f * p);
+        return new[] { 1f - l - g - r - d, d, r, g, l };
+    }
+    public static int RankOf(double roll, int p) { var o = RankOdds(p); for (int i = 4; i > 0; i--) { if (roll < o[i]) return i; roll -= o[i]; } return 0; }
+
     public static readonly string[] Rare = { "golden", "giant", "striped", "moonlit", "storm" };
     public static readonly float[] RareMult = { 2.6f, 2.4f, 2.1f, 2.5f, 2.5f };
     public const float RareBase = 0.03f, RareMax = 0.055f;

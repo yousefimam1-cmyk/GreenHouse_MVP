@@ -68,6 +68,9 @@ public class CoopGoals : MonoBehaviour, INetSection
         Store();
     }
 
+    /// <summary>Work done outside the fields (sweeping, digging) counts for the shared goal too.</summary>
+    public static void Report(Kind kind, float amount) { if (Instance != null) Instance.Add(kind, amount); }
+
     private void Add(Kind kind, float amount)
     {
         if (!NetSession.IsHost || kind != Type || amount <= 0f || Target <= 0 || Done) return;

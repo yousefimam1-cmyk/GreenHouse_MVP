@@ -1238,7 +1238,7 @@ static class Program
 
     static void Part3()
     {
-        MissionTests.Run(); RoadsideTests.Run(); SolidTests.Run(); SpotTests.Run(); FazaTests.Run(); LoopTests.Run();
+        MissionTests.Run(); RoadsideTests.Run(); GrowTests.Run(); SolidTests.Run(); SpotTests.Run(); FazaTests.Run(); LoopTests.Run();
         CoopTests.Run();       // co-op over a bad connection: late join, permissions, reconnect, budget (Tests/Headless/CoopTests.cs)
         TouchTests.Scene();    // phone and tablet layer in the running farm
         BuildingTests.Run();   // free building: snap, support, undo, save, blueprints, 2,000 parts (Tests/Headless/BuildingTests.cs)

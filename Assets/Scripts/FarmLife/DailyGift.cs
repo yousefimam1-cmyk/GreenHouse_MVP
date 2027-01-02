@@ -2,9 +2,9 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// Daily gift and play streak (like Animal Crossing / mobile farm games), by real calendar day: playing on
-/// consecutive days climbs a 7-day ladder of small gifts (coins, seeds, feed, XP; day 7 adds a golden lantern the
-/// first time). Missing a day starts the ladder again - no penalty, nothing to buy, no real money anywhere.
+/// Daily gift and play streak (like Animal Crossing / mobile farm games), by real calendar day: each day you
+/// play climbs one step of a 7-day ladder of small gifts (coins, seeds, feed, XP; day 7 adds a golden lantern the
+/// first time). A missed day keeps your place - no penalty, nothing to buy, no real money anywhere.
 /// The gift waits until you collect it ([Y] journal). The streak is account-wide (PlayerPrefs
 /// "mazraa.account.gift.*"), so starting a new farm the same day doesn't give a second gift.
 /// </summary>
@@ -29,7 +29,6 @@ public class DailyGift : MonoBehaviour
 
     public static int DayNumber(DateTime d) => d.Year * 10000 + d.Month * 100 + d.Day;
     private static int Today => DayNumber(Clock().Date);
-    private static int Yesterday => DayNumber(Clock().Date.AddDays(-1));
 
     public static int Streak => PlayerPrefs.GetInt(StreakKey, 0);
     public static bool Ready => PlayerPrefs.GetInt(LastKey, 0) == Today && PlayerPrefs.GetInt(ClaimedKey, 0) != Today;
@@ -42,7 +41,7 @@ public class DailyGift : MonoBehaviour
         int last = PlayerPrefs.GetInt(LastKey, 0);
         if (last != Today)
         {
-            int streak = last == Yesterday ? Streak + 1 : 1;
+            int streak = Streak + 1;   // a missed day never costs the place on the ladder
             PlayerPrefs.SetInt(StreakKey, streak);
             PlayerPrefs.SetInt(LastKey, Today);
             PlayerPrefs.Save();
