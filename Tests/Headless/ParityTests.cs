@@ -81,14 +81,16 @@ static class ParityTests
         FakeEngine.Run(0.6f);
         // the name of a tree looked at is wanted in the prompt's place: look at the sky for the "nothing to use" check
         var eyeT = Camera.main.transform; var wasLooking = eyeT.rotation; var wasEye = eyeT.position;
-        eyeT.position = wasEye + Vector3.up * 200f; eyeT.rotation = Quaternion.LookRotation(Vector3.up); FakeEngine.Run(0.4f);   // straight up is still a palm's crown if you stand under one
+        eyeT.position = wasEye + Vector3.up * 200f; eyeT.rotation = Quaternion.LookRotation(Vector3.up); FakeEngine.Run(0.4f);
+        var walker = CozyFx.Player; Vector3 stood = walker.position;   // a run that starts here may stand beside something with a prompt of its own: step to open ground
+        for (int i = 1; i <= 24 && (hud.PromptShown || hud.ContextText != ""); i++) { walker.position = stood + Quaternion.Euler(0f, i * 55f, 0f) * Vector3.forward * (2f + i); eyeT.position = walker.position + Vector3.up * 200f; FakeEngine.Run(0.4f); }   // straight up is still a palm's crown if you stand under one
         T.Check("HUD: clock block top-right with time, day, season, weather, temperature and money", hud.ClockPanel.anchorMin.x == 1f && hud.ClockPanel.anchorMin.y == 1f
             && GameHUD.ClockText().Contains(WorldClock.Instance.TimeText()) && GameHUD.ClockText().Contains("Spring") && GameHUD.ClockText().Contains(" C") && GameHUD.ClockText().Contains("SAR"), GameHUD.ClockText());
         var badClock = System.Linq.Enumerable.Range(-300, 6000).Select(k => 15.9f + k * 0.0001f).Concat(new[] { 15.9999999f, 23.999999f, 24f, 30f, -1.5f }).Select(WorldClock.ClockText).Where(s => !System.Text.RegularExpressions.Regex.IsMatch(s, "^([01][0-9]|2[0-3]):[0-5]0$")).ToList();
         T.Check("Clock text is always a real time (never 16:-10)", badClock.Count == 0 && WorldClock.ClockText(16f) == "16:00" && WorldClock.ClockText(30f) == "06:00", string.Join(" ", badClock.Take(3)));
         T.Check("HUD: no key list on foot - the one button prompt sits centre-bottom and is hidden with nothing to use", hud.ContextPanel.anchorMin.x == 0.5f && hud.ContextPanel.anchorMin.y == 0f
             && !hud.PromptShown && hud.ContextText == "", hud.ContextText);
-        eyeT.rotation = wasLooking; eyeT.position = wasEye;
+        eyeT.rotation = wasLooking; eyeT.position = wasEye; walker.position = stood;
         T.Check("HUD: minimap bottom-left", Minimap.Instance.MiniRoot.anchorMin.x == 0f && Minimap.Instance.MiniRoot.anchorMin.y == 0f);
         Minimap.Instance.ScanWorld();
         T.Check("HUD: FarmCore fields carry their field number on the map", FarmFields.Instance.Fields.Count > 0 && FarmFields.Instance.Fields.All(f => f.View != null && f.View.GetComponent<MinimapIcon>() != null && f.View.GetComponent<MinimapIcon>().letter == FarmCoreFields.Number(f, -1).ToString()));
@@ -223,7 +225,7 @@ static class ParityTests
         T.Check("Menu: Q goes back a tab", fis.Open == FarmInfoScreen.Page.Calendar);
         fis.Show(FarmInfoScreen.Page.Vehicles);
         FakeEngine.Tick(0.02f);
-        T.Check("Menu: Vehicles tab lists the vehicles and the implements", MenuPages.RowCount(FarmInfoScreen.Page.Vehicles) == 5 && MenuPages.VehiclesText(0, 0).Contains("Tractor") && MenuPages.VehiclesText(0, 0).Contains("Farm truck")
+        T.Check("Menu: Vehicles tab lists the vehicles and the implements", MenuPages.RowCount(FarmInfoScreen.Page.Vehicles) == VehicleSwitcher.All().Count + MenuPages.Implements.Length && VehicleSwitcher.All().Count == 2 && MenuPages.VehiclesText(0, 0).Contains("Pallet forks") && MenuPages.VehiclesText(0, 0).Contains("Tractor") && MenuPages.VehiclesText(0, 0).Contains("Farm truck")
             && MenuPages.VehiclesText(0, 0).Contains("Palm green") && MenuPages.VehiclesText(0, 0).Contains("Harvester"), MenuPages.VehiclesText(0, 0));
         // sell the parked harvester, buy it back
         int harvesterRow = 2 + Array.IndexOf(MenuPages.Implements, Implement.Harvester);
@@ -324,7 +326,8 @@ static class ParityTests
         }
         T.Check("Parity: no errors", FakeEngine.Errors.Count == e0, string.Join(" | ", FakeEngine.Errors.Skip(e0).Take(3)));
 
-        // ---- save, restart
+        // ---- save, restart (the drive above may have lifted the tool for the road: put it down, so the save holds "lowered")
+        tractor.SetLowered(true);
         SaveData.Flush(true);
         Boot();
         tractor = Tractor.Instance;
@@ -332,7 +335,7 @@ static class ParityTests
         GiveTestLivery(tractor);
         plowGo = tractor.Visual(Implement.Plow);
         T.Check("Restart: attached implement, its lowered state and parked poses restored", tractor.ActiveImplement == Implement.Seeder && tractor.ImplementLowered && plowGo.transform.parent == null
-            && Flat(plowGo.transform.position - plowPos).magnitude < 0.5f, tractor.ActiveImplement + " " + plowGo.transform.position + " vs " + plowPos);
+            && Flat(plowGo.transform.position - plowPos).magnitude < 0.5f, tractor.ActiveImplement + " lowered " + tractor.ImplementLowered + " parent " + (plowGo.transform.parent != null ? plowGo.transform.parent.name : "-") + " " + plowGo.transform.position + " vs " + plowPos);
         T.Check("Restart: dealer paint and wheels restored", VehicleConfig.Paint("tractor") == 2 && VehicleConfig.Wheels("tractor") == VehicleConfig.WheelType.Wide
             && Math.Abs(VehicleConfig.BodyColor(tractor).g - VehicleConfig.PaintColors[2].g) < 0.05f && Math.Abs(VehicleConfig.WheelWidthFactor(tractor) - 1.3f) < 0.01f);
         T.Check("Restart: distance driven restored", VehicleSwitcher.Instance.Distance("tractor") > 1f);

@@ -398,7 +398,6 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
         rows.Add(MenuRow.Button(() => UiText.T("Resume"), Close).WithIcon("play"));
         rows.Add(MenuRow.Button(() => UiText.T("Save game"), () => Go(PageId.Save)).WithIcon("save"));
         rows.Add(MenuRow.Button(() => UiText.T("Load game"), () => Go(PageId.Load)).WithIcon("load"));
-        rows.Add(MenuRow.Button(() => TouchInput.Active || GameInput.UsingGamepad ? UiText.T("Unstuck") : Loc.Display(UiText.Raw("Unstuck") + " (" + Glyphs.For(GameAction.Unstuck) + ")"), () => { Close(); StuckRescue.Unstuck(); }).WithIcon("compass"));
         var town = WorldMap.Instance != null ? WorldMap.Instance.TownLine() : "";
         if (town != "") rows.Add(MenuRow.Button(() => TownRow(), () => { Close(); WorldMap.Instance.GoToTown(); }).WithIcon("poi_town"));
         rows.Add(MenuRow.Button(() => UiText.T("Settings"), () => Go(PageId.Settings)).WithIcon("settings"));
@@ -422,6 +421,7 @@ public partial class GameMenu : MonoBehaviour   // settings hub and pages: GameM
             MenuRow.Button(() => UiText.T("Photo mode"), () => { Close(); if (PhotoMode.Instance != null) PhotoMode.Instance.Enter(); }).WithPicture("photo"),
             MenuRow.Button(() => UiText.T("Learn the keys"), StartControls).WithPicture("controls"),
             MenuRow.Button(() => UiText.T("Tour"), StartTutorial).WithPicture("help"),
+            MenuRow.Button(() => TouchInput.Active || GameInput.UsingGamepad ? UiText.T("Unstuck") : Loc.Display(UiText.Raw("Unstuck") + " (" + Glyphs.For(GameAction.Unstuck) + ")"), () => { Close(); StuckRescue.Unstuck(); }).WithPicture("compass"),   // here, not on the first page: that one stays short (it has a key, and the game frees you by itself too)
         };
     }
 
