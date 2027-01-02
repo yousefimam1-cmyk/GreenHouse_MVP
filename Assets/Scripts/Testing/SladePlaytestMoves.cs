@@ -17,7 +17,7 @@ public partial class SladePlaytest
         while (t < seconds && who != null)
         {
             if (act != null) act(t); Vector3 c = who.transform.position; Vector3 v = c - last; last = c; c += v + Vector3.up * 0.85f; sideCam.transform.position = c + side * far + Vector3.up * 0.25f; sideCam.transform.rotation = Quaternion.LookRotation(c - sideCam.transform.position);
-            if (pictures && f % 3 == 0) { yield return RawShot(name + "_" + (f / 3).ToString("00")); Pace(MoveDt, 3); } else yield return new WaitForEndOfFrame();
+            if (pictures && f % 3 == 0) { yield return RawShot(name + "_" + (f / 3).ToString("00")); Pace(MoveDt, 3); }   // (the end of a frame comes only on drawn frames: waiting for it skipped most of them)
             meter.Sample(Time.deltaTime); t += Time.deltaTime; f++; yield return null;
         }
         sideCam.enabled = false; foreach (var c in others) if (c != null) c.enabled = true; if (act != null) act(-1f); an.cullingType = was; Note(name + ": " + meter);
